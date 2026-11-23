@@ -75,6 +75,14 @@ class NativeBboEdgeAccumulator(BboEdgeAccumulator):
                 self.component_finder = self._connected_components
             if hasattr(native.library, 'pair_bbo_positive_axes'):
                 self.positive_axes = self._positive_axes
+            if hasattr(native.library, 'pair_bbo_single_side_nodes'):
+                self.single_side_node_codes = self._single_side_node_codes
+
+    def _single_side_node_codes(self, graph, ts, seq):
+        from .formal_pair_native import pair_native_execution
+        from .formal_pair_native_batch import bbo_single_side_node_codes
+        with pair_native_execution(self.execution):
+            return bbo_single_side_node_codes(graph, ts, seq)
 
     def _connected_components(self, rows, columns, left_count, right_count):
         from .formal_pair_native import pair_native_execution
@@ -151,6 +159,17 @@ class BboSideSink(PairReducerSink):
         indexed.consume(arrays)
         indexed_seconds = time.perf_counter()-started
         comparison = compare_complete_graphs(reference,indexed)
+        if self.diagnostic_backend == 'native_graph':
+            started = time.perf_counter()
+            expected = reference._accumulator.match(reference.ts, reference.seq, reference.penalty)
+            reference_matching = time.perf_counter() - started
+            started = time.perf_counter()
+            actual = indexed._accumulator.match(indexed.ts, indexed.seq, indexed.penalty)
+            candidate_matching = time.perf_counter() - started
+            pd.testing.assert_frame_equal(expected, actual, check_exact=True)
+            comparison.update(matched_edges=len(actual), matching_exact=True,
+                reference_matching_seconds=reference_matching,
+                candidate_matching_seconds=candidate_matching)
         raise BboBatchDiagnostic(dict(diagnostic=True,factor_production_accepted=False,
             input_candidate_rows=view.num_rows,reference_seconds=reference_seconds,candidate_seconds=indexed_seconds,
             candidate_backend=self.diagnostic_backend,

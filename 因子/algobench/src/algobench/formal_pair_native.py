@@ -196,6 +196,9 @@ class NativePairLibrary:
         positive_axes = getattr(self.library, 'pair_bbo_positive_axes', None)
         if positive_axes is not None:
             positive_axes.argtypes = [_I] * 3 + [ct.c_double] + [_P] * 9
+        single_side_nodes = getattr(self.library, 'pair_bbo_single_side_nodes', None)
+        if single_side_nodes is not None:
+            single_side_nodes.argtypes = [_I] * 3 + [_P] * 6
         self.library.pair_f40_linear_features.argtypes = [_I]*3 + [_P]*3 + [_I] + [_P]*5
         self.library.pair_bbo_graph_size.restype = _I
         if self.library.pair_bbo_graph_size() != 48:

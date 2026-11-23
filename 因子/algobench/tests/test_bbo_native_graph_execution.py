@@ -56,6 +56,39 @@ def test_native_backend_preserves_selected_interval_layout():
     assert storage.slots is original
 
 
+def test_native_single_side_node_codes_and_matching():
+    manifest = os.environ.get('PAIR_NATIVE_TEST_BUILD')
+    if not manifest:
+        pytest.skip('requires an explicitly frozen PAIR_NATIVE_TEST_BUILD')
+    from algobench.formal_bbo_matching import _complete_graph_node_codes
+
+    native = NativeBboEdgeAccumulator(manifest)
+    reference = BboEdgeAccumulator()
+    rng = np.random.default_rng(20261123)
+    event, order = np.indices((330, 230)).reshape(2, -1)
+    shuffle = rng.permutation(len(event))
+    event, order = event[shuffle], order[shuffle]
+    ts = rng.permutation(len(np.unique(event))).astype(np.int64) // 2
+    seq = rng.permutation(len(ts)).astype(np.int64)
+    count = len(event)
+    data = np.vstack((event, np.zeros(count, np.int64), 10**12 + order * 3,
+        (event + order) % 4, event % 3, event % 2, order % 17, order % 13, np.arange(count)))
+    scores = rng.choice([0.1, 0.2, 0.3, 0.4], size=count)
+    for graph in (native, reference):
+        graph.data, graph.scores, graph.count = data, scores, count
+    actual = native.single_side_node_codes(data, ts, seq)
+    assert actual is not None
+    for result, expected in zip(actual, _complete_graph_node_codes(data, np.arange(count), ts, seq)):
+        np.testing.assert_array_equal(result, expected)
+    pd.testing.assert_frame_equal(native.match(ts, seq, .15), reference.match(ts, seq, .15), check_exact=True)
+    # A repeated timestamp and sequence must retain the stable edge-order fallback.
+    ts[:2], seq[:2] = 0, 0
+    assert native.single_side_node_codes(data, ts, seq) is None
+    pd.testing.assert_frame_equal(native.match(ts, seq, .15), reference.match(ts, seq, .15), check_exact=True)
+    data[1, -1] = 1
+    assert native.single_side_node_codes(data, ts, seq) is None
+
+
 def test_native_product_ranges_preserve_underflow_and_penalty_boundaries():
     from algobench.formal_bbo_matching import _product_ranges
 

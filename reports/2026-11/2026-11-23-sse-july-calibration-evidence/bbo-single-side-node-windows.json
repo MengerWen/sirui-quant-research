@@ -1,0 +1,62 @@
+{
+  "platform": "Windows",
+  "numpy": "2.5.2",
+  "sample": "synthetic single-side BBO edge arrays",
+  "seed": 20261123,
+  "source_sha256": "0e245c20f7108375ae2341c2b4d5404c3b8e60ed928e4c3d0ae91fd89ca8b95e",
+  "library_sha256": "5a2989327beb669ebbb93e68cb5ca7989b7182ad8350efaed6855f5cbf9d563d",
+  "build_manifest_sha256": "65a69db3d20ede60fd7e709f111db708ae9689e91aa1907f1b49a66f40d6363a",
+  "results": [
+    {
+      "edges": 1000000,
+      "event_axis": 3800,
+      "order_axis": 28000,
+      "node_codes_exact": true,
+      "reference_wall_seconds": [
+        0.0465528999993694,
+        0.045954200002597645,
+        0.04751319999922998,
+        0.048310300000594,
+        0.04694340000060038
+      ],
+      "native_wall_seconds": [
+        0.027213000001211185,
+        0.027189199998247204,
+        0.0286056999975699,
+        0.026965999997628387,
+        0.026782600001752144
+      ],
+      "reference_median_seconds": 0.04694340000060038,
+      "native_median_seconds": 0.027189199998247204,
+      "node_preparation_speedup": 1.7265458345087998
+    },
+    {
+      "edges": 6500000,
+      "event_axis": 29000,
+      "order_axis": 54000,
+      "node_codes_exact": true,
+      "reference_wall_seconds": [
+        0.27077339999959804,
+        0.25476419999904465,
+        0.2520537999989756,
+        0.24687129999801982,
+        0.23585610000009183
+      ],
+      "native_wall_seconds": [
+        0.21204070000021602,
+        0.19117809999806923,
+        0.21180930000264198,
+        0.20483709999825805,
+        0.18008409999674768
+      ],
+      "reference_median_seconds": 0.2520537999989756,
+      "native_median_seconds": 0.20483709999825805,
+      "node_preparation_speedup": 1.2305085358126973
+    }
+  ],
+  "regression": {
+    "windows_runner": "scripts/run_windows_pytest.py",
+    "passed": 288,
+    "skipped": 9
+  }
+}

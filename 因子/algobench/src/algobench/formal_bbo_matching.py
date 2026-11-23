@@ -425,6 +425,7 @@ class BboEdgeAccumulator:
 
     component_finder = None
     positive_axes = None
+    single_side_node_codes = None
 
     def __init__(self):
         self.count = 0
@@ -579,12 +580,16 @@ class BboEdgeAccumulator:
         """Rank the complete graph on numeric columns and expand matched rows only."""
         d = self.data[:, :self.count]
         scores = self.scores[:self.count]
+        single_side = (self.single_side_node_codes(d, ts, seq)
+            if accelerated and self.single_side_node_codes is not None and self.count >= 65536 else None)
         selections = []
-        for side in (0, 1):
-            positions = np.flatnonzero(d[1] == side)
-            if not len(positions):
+        sides = (None,) if single_side is not None else (0, 1)
+        for side in sides:
+            positions = None if side is None else np.flatnonzero(d[1] == side)
+            if positions is not None and not len(positions):
                 continue
-            codes = (_complete_graph_node_codes(d, positions, ts, seq)
+            codes = single_side if positions is None else (
+                _complete_graph_node_codes(d, positions, ts, seq)
                 if accelerated and njit is not None and len(positions) >= 65536 else None)
             if codes is None:
                 # Stable edge ordering also handles distinct events with equal
@@ -603,12 +608,12 @@ class BboEdgeAccumulator:
             else:
                 left, right = codes
                 matched_left, matched_right = _positive_numeric_pairs(
-                    left, right, scores[positions], penalty,
+                    left, right, scores if positions is None else scores[positions], penalty,
                     component_finder=self.component_finder, positive_axes=self.positive_axes
                 )
             selected = unique_matching_edge_positions(left, right, matched_left,
                 matched_right, left_count=int(left.max())+1)
-            winners = positions[selected]
+            winners = selected if positions is None else positions[selected]
             order = np.lexsort((right[selected], d[7, winners], d[6, winners],
                 seq[d[0, winners]], ts[d[0, winners]]))
             selections.append(winners[order])

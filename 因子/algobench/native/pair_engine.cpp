@@ -3294,6 +3294,70 @@ int pair_bbo_connected_components(std::int64_t edges, std::int64_t left_count, s
     });
 }
 
+int pair_bbo_single_side_nodes(std::int64_t edges, std::int64_t events, std::int64_t order_budget,
+                              const std::int64_t* const* graph, const std::int64_t* ts,
+                              const std::int64_t* seq, std::int64_t* left, std::int64_t* right,
+                              std::int64_t* accepted) noexcept {
+    return checked([&] {
+        *accepted = 0;
+        if (edges <= 0 || events <= 0 || order_budget <= 0)
+            throw std::invalid_argument("invalid BBO graph dimensions");
+        const auto side = graph[1][0];
+        if ((side != 0 && side != 1) ||
+            !std::all_of(graph[1], graph[1] + edges, [side](auto value) { return side == value; }))
+            return;
+
+        std::vector<std::int64_t> event_rank(events, -1), event_ids;
+        std::unordered_map<std::int64_t, std::int64_t> order_codes;
+        std::vector<std::int64_t> first_action;
+        const auto action = [&](auto edge) {
+            return std::tie(graph[3][edge], graph[4][edge], graph[5][edge]);
+        };
+        for (std::int64_t edge = 0; edge < edges; ++edge) {
+            const auto event = graph[0][edge], order = graph[2][edge];
+            if (event < 0 || event >= events)
+                throw std::invalid_argument("BBO graph event is outside its axis");
+            if (event_rank[event] < 0) {
+                event_ids.push_back(event);
+                event_rank[event] = 0;
+            }
+            const auto [position, inserted] = order_codes.try_emplace(order, std::ssize(first_action));
+            if (inserted) {
+                if (std::ssize(first_action) == order_budget) return;
+                first_action.push_back(edge);
+            } else {
+                auto& first = first_action[position->second];
+                if (action(edge) < action(first)) first = edge;
+            }
+            right[edge] = position->second;
+        }
+        const auto event_key = [&](auto event) { return std::tie(ts[event], seq[event]); };
+        std::sort(event_ids.begin(), event_ids.end(),
+            [&](auto a, auto b) { return event_key(a) < event_key(b); });
+        for (std::int64_t rank = 0; rank < std::ssize(event_ids); ++rank) {
+            const auto event = event_ids[rank];
+            // 相同时间和序号的不同事件沿用逐边稳定排序。
+            if (rank && event_key(event_ids[rank - 1]) == event_key(event)) return;
+            event_rank[event] = rank;
+        }
+        std::vector<std::int64_t> order_ranks(first_action.size());
+        std::iota(order_ranks.begin(), order_ranks.end(), std::int64_t{0});
+        std::sort(order_ranks.begin(), order_ranks.end(), [&](auto a, auto b) {
+            const auto x = first_action[a], y = first_action[b];
+            return std::tie(graph[3][x], graph[4][x], graph[5][x], graph[2][x])
+                 < std::tie(graph[3][y], graph[4][y], graph[5][y], graph[2][y]);
+        });
+        // 排序已结束，复用最早动作的位置数组保存新单的最终排名。
+        for (std::int64_t rank = 0; rank < std::ssize(order_ranks); ++rank)
+            first_action[order_ranks[rank]] = rank;
+        for (std::int64_t edge = 0; edge < edges; ++edge) {
+            left[edge] = event_rank[graph[0][edge]];
+            right[edge] = first_action[right[edge]];
+        }
+        *accepted = 1;
+    });
+}
+
 int pair_bbo_positive_axes(std::int64_t edges, std::int64_t left_count, std::int64_t right_count,
                            double penalty, const std::int64_t* left, const std::int64_t* right,
                            const double* scores, std::int64_t* left_ids, std::int64_t* right_ids,

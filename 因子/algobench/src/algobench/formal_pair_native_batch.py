@@ -143,6 +143,26 @@ def bbo_connected_components(rows, columns, left_count, right_count):
     return int(count[0]), labels.astype(np.int32) if nodes <= np.iinfo(np.int32).max else labels
 
 
+def bbo_single_side_node_codes(graph, ts, seq):
+    native = current_native_library()
+    if (graph.ndim != 2 or graph.shape[0] != 9 or graph.shape[1] == 0
+            or ts.ndim != 1 or seq.shape != ts.shape):
+        raise ValueError('native BBO node input dimensions differ')
+    columns = tuple(graph[index] for index in range(6))
+    if any(column.dtype != np.int64 or not column.flags.c_contiguous for column in (*columns, ts, seq)):
+        return None
+    # 边排名数组交给求解器，工作区预算只计原生节点表及其排序索引。
+    order_budget = (current_pair_native_execution().maximum_workspace_bytes - 32 * len(ts)) // 128
+    if not len(ts) or order_budget <= 0:
+        return None
+    edges = graph.shape[1]
+    left, right = np.empty(edges, np.int64), np.empty(edges, np.int64)
+    accepted = np.empty(1, np.int64)
+    native.check(native.library.pair_bbo_single_side_nodes(edges, len(ts), order_budget, _pointers(columns),
+        *(_pointer(value) for value in (ts, seq, left, right, accepted))))
+    return (left, right) if accepted[0] else None
+
+
 def bbo_positive_axes(left, right, scores, penalty):
     native = current_native_library()
     for array, dtype in ((left, np.int64), (right, np.int64), (scores, np.float64)):
