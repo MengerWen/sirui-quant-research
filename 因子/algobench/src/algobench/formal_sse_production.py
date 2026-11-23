@@ -116,7 +116,8 @@ def f40_cache_entries_by_stock(roots):
 def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings, candidate_memory_bytes=1024**3,
                       f40_cache_roots=(), worker_reclaim_threshold_bytes=1536*1024**2,
                       additional_stock_metadata=None, assignment_build=None, exact_object_build=None, *,
-                      interval_probe=False, fixed_interval_upstream=None, cancel_phase_library=None):
+                      interval_probe=False, fixed_interval_upstream=None, cancel_phase_library=None,
+                      native_stock_stream=None):
     from .formal_runtime_corrected344 import local_parameter_sources
     from .formal_worker_memory import freeze_shared_runtime
     if type(worker_reclaim_threshold_bytes) is not int or worker_reclaim_threshold_bytes < 0:
@@ -136,6 +137,7 @@ def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings,
     _WORKER['fixed_interval_upstream']=fixed_interval_upstream
     _WORKER['assignment_build']=assignment_build
     _WORKER['exact_object_build']=exact_object_build
+    _WORKER['native_stock_stream']=native_stock_stream
     if cancel_phase_library:
         from .formal_cancel_phase_native import load_cancel_phase_reducer
         _WORKER['cancel_phase_reducer'] = load_cancel_phase_reducer(**cancel_phase_library)
@@ -144,7 +146,7 @@ def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings,
 
 def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
                 f40_memo=None, on_phase=None, use_native_exact_object=True, f40_candidate_reservation_bytes=0,
-                post_quote_projection=False, use_native_cancel_phase=True):
+                post_quote_projection=False, use_native_cancel_phase=True, use_native_stock_stream=True):
     """股票临时对象退出作用域后回收，完整计时覆盖回收与子进程收尾。"""
     import gc
     import resource
@@ -163,7 +165,7 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             value = _score_stock(item, phase, reference=reference, shards=shards,
                 audit_root=audit_root, f40_memo=f40_memo, on_phase=on_phase,
                 f40_candidate_reservation_bytes=f40_candidate_reservation_bytes,post_quote_projection=post_quote_projection,
-                use_native_cancel_phase=use_native_cancel_phase)
+                use_native_cancel_phase=use_native_cancel_phase,use_native_stock_stream=use_native_stock_stream)
     finally:
         if enabled:
             gc.enable()
@@ -194,7 +196,7 @@ def f40_candidate_workload(telemetry):
 
 def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
                  f40_memo=None, on_phase=None, f40_candidate_reservation_bytes=0, post_quote_projection=False,
-                 use_native_cancel_phase=True):
+                 use_native_cancel_phase=True, use_native_stock_stream=True):
     """同一公开生命周期用于主因子、撤单和深度来源；原始输入不返回父进程。"""
     import resource
     import numpy as np
@@ -208,6 +210,7 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
     from .cancel_phase_panel import compute_phase_from_lifecycle
     from .formal_raw_bank_diagnostics import verify_in_memory_order_audits
     from .formal_pair_shard_execution import PairShardExecution, pair_shard_execution
+    from .formal_sse_pair_dispatch import sse_stock_stream, stock_stream_settings
     from .formal_f40_execution import F40Execution, f40_execution
     from .formal_runtime_corrected344 import local_parameter_sources
     start, cpu = timing.perf_counter(), timing.process_time()
@@ -243,6 +246,10 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
                 additional_stock_metadata=state.get('additional_stock_metadata'),interval_probe=state.get('interval_probe',False),
                 fixed_interval_upstream=state.get('fixed_interval_upstream'))
     settings = dict(state['shard_settings'] if shards is None else shards)
+    stock_stream = stock_stream_settings(state.get('native_stock_stream'),item.input_rows) \
+        if use_native_stock_stream and not reference else None
+    if stock_stream is not None:
+        settings['enabled'] = False
     settings = PairShardExecution(**settings,ledger=state['ledger'],input_rows=item.input_rows)
     result = None
     try:
@@ -270,7 +277,8 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
         if on_phase: on_phase('main_engine_begin')
         from .formal_calibration_assignment_native import calibration_assignment_execution
         assignment = None if reference else state.get('assignment_build')
-        with pair_shard_execution(settings), f40_execution(f40), calibration_assignment_execution(assignment):
+        with pair_shard_execution(settings), f40_execution(f40), calibration_assignment_execution(assignment), \
+                sse_stock_stream(stock_stream):
             result = engine.run_stock_day(events,date=item.date,code=item.code,factor_input=public)
         if f40.require_matching_cache and (not f40_cache_telemetry.get('reused_keys')
                 or f40_cache_telemetry.get('requested_keys')!=f40_cache_telemetry.get('reused_keys')):
@@ -321,6 +329,7 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             events=len(events),orders=len(public.lifecycle),audit_fragments=fragments,
             auxiliary_seconds=auxiliary_seconds,audit_seconds=timing.perf_counter()-mark,
             cancel_phase_backend='native' if phase_reducer is not None else 'python',
+            **({'native_pair_stream_used':True} if stock_stream is not None else {}),
             wall_seconds=timing.perf_counter()-start,
             cpu_seconds=timing.process_time()-cpu+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-child_cpu,
             phases=dict(result.phase_seconds),scorers=dict(result.scorer_phase_seconds),

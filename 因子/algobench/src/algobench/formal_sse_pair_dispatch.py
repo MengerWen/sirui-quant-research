@@ -10,9 +10,43 @@ from types import SimpleNamespace
 import numpy as np
 
 from .formal_parallel_production_pairs import estimate_candidate_pairs
-from .formal_pair_native import PairNativeExecution,pair_native_execution
+from .formal_pair_native import PairNativeExecution,NativePairLibrary,pair_native_execution
 
 _ACTIVE=ContextVar('sse_pair_dispatch',default=None)
+_STOCK_STREAM=ContextVar('sse_frozen_stock_stream',default=None)
+STOCK_STREAM_MAX_INPUT_ROWS=24_000
+STOCK_STREAM_STATE_BYTES=1024**3
+STOCK_STREAM_WORKSPACE_BYTES=256*1024**2
+
+
+def stock_stream_identity(path):
+    path=str(Path(path).resolve(strict=True))
+    identity=NativePairLibrary(path).identity
+    if identity.get('frozen_math',{}).get('backend')!='numpy_svml_avx512':
+        raise ValueError('沪市原生逐股配对需要冻结的向量数学构建')
+    return dict(path=path,build=identity,max_input_rows=STOCK_STREAM_MAX_INPUT_ROWS,
+        memory_reservation_bytes=STOCK_STREAM_STATE_BYTES+2*STOCK_STREAM_WORKSPACE_BYTES)
+
+
+def stock_stream_settings(identity, input_rows):
+    if identity is None or input_rows>identity['max_input_rows']:
+        return None
+    return PairNativeExecution(enabled=True,build_manifest=identity['path'],fused_stock=True,
+        logical_partitions=1,maximum_state_bytes=STOCK_STREAM_STATE_BYTES,
+        maximum_workspace_bytes=STOCK_STREAM_WORKSPACE_BYTES)
+
+
+@contextmanager
+def sse_stock_stream(settings):
+    token=_STOCK_STREAM.set(settings)
+    try:
+        yield
+    finally:
+        _STOCK_STREAM.reset(token)
+
+
+def current_sse_stock_stream():
+    return _STOCK_STREAM.get()
 
 
 def load_sse_pair_policy(path):

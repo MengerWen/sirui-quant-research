@@ -63,13 +63,13 @@ _WORKER_TRACE = None
 _WORKER_PHASE_TRACE = False
 
 
-def initialize_observed_worker(trace_root, phase_trace, cancel_phase_library, *arguments):
+def initialize_observed_worker(trace_root, phase_trace, cancel_phase_library, native_stock_stream, *arguments):
     global _WORKER_TRACE, _WORKER_PHASE_TRACE
     faulthandler.enable(all_threads=True)
     _WORKER_TRACE = Path(trace_root)/f'{os.getpid()}.json'
     _WORKER_PHASE_TRACE = phase_trace
     durable_json(_WORKER_TRACE,dict(pid=os.getpid(),stage='initialize',epoch=time.time()))
-    initialize_worker(*arguments,cancel_phase_library=cancel_phase_library)
+    initialize_worker(*arguments,cancel_phase_library=cancel_phase_library,native_stock_stream=native_stock_stream)
     durable_json(_WORKER_TRACE,dict(pid=os.getpid(),stage='idle',epoch=time.time()))
 
 
@@ -509,6 +509,10 @@ def prepare(args):
     if prepared_mysql is not None:
         from snapshot.native_doris_prepared import prepared_mysql_identity
         resources['prepared_mysql'] = prepared_mysql_identity(prepared_mysql)
+    stock_stream_build = getattr(args,'native_stock_pair_build',None)
+    if stock_stream_build is not None:
+        from algobench.formal_sse_pair_dispatch import stock_stream_identity
+        resources['native_stock_pair_stream'] = stock_stream_identity(stock_stream_build)
     clock_workers = getattr(args,'clock_finalize_workers',1)
     if clock_workers != 1:
         resources['clock_finalize_workers'] = clock_workers
@@ -618,6 +622,14 @@ def load_preflight(args):
     if frozen_cancel_phase:
         from algobench.formal_cancel_phase_native import load_cancel_phase_reducer
         load_cancel_phase_reducer(**frozen_cancel_phase)
+    stock_stream = value['resources'].get('native_stock_pair_stream')
+    requested_stock_stream = getattr(args,'native_stock_pair_build',None)
+    if requested_stock_stream is not None and str(requested_stock_stream.resolve()) != (stock_stream or {}).get('path'):
+        raise ValueError('原生逐股配对库与已冻结预检不一致')
+    if stock_stream is not None:
+        from algobench.formal_sse_pair_dispatch import stock_stream_identity
+        if stock_stream_identity(stock_stream['path']) != stock_stream:
+            raise ValueError('沪市原生逐股配对构建身份改变')
     from algobench.formal_sse_order_ledger_native import order_ledger_build
     order_ledger = order_ledger_build()
     if (None if order_ledger is None else order_ledger[1]) != value.get('native_order_ledger'):
@@ -803,6 +815,11 @@ def consume_production_stock(item):
     return ConsumerOutput(payload=observed_score_stock(item,item.phase))
 
 
+def stock_stream_reservation(resources, input_rows):
+    stream=resources.get('native_stock_pair_stream')
+    return stream['memory_reservation_bytes'] if stream is not None and input_rows<=stream['max_input_rows'] else 0
+
+
 def collect_stock_rows(preflight, shared, day, codes, phases, clock, queries, tail):
     """共享深市堆回填、大任务许可和有界逐股消费，不改变沪市评分输入。"""
     from algobench.formal_model328_sources import resource_settings
@@ -835,6 +852,7 @@ def collect_stock_rows(preflight, shared, day, codes, phases, clock, queries, ta
             size=max(size,known.get('reserved_peak_bytes',0),
                 item.input_rows*settings.streaming_memory_bytes_per_input_row+
                 40*known.get('f40_maximum_side_edges',0)+4*1024**3)
+        size += stock_stream_reservation(resources,item.input_rows)
         return ProductionStockInput(date=item.date,code=item.code,order=item.order,trade=item.trade,
             cancel=item.cancel,channel_closure_evidence=getattr(item,'channel_closure_evidence',None),
             phase=phases[item.code],compute_bytes=size,post_quote_projection=resources.get('post_quote_projection',False))
@@ -855,6 +873,8 @@ def collect_stock_rows(preflight, shared, day, codes, phases, clock, queries, ta
         'scheduler_queue_fill_seconds','scheduler_initial_queue_fill_seconds')}
     measured.update(extraction_seconds=result.extraction_seconds,compute_seconds=result.compute_seconds,
         priority_codes=priority,raw_parent_buffer_limit_bytes=scheduler.streaming_buffer_limit_bytes)
+    if resources.get('native_stock_pair_stream'):
+        measured['native_pair_stream_stocks']=sum(row.get('native_pair_stream_used',False) for row in rows)
     return rows,measured
 
 
@@ -919,7 +939,8 @@ def stock_probe(args, preflight):
         (preflight.get('native_exact_object') or {}).get('path'),
         interval_probe=bool(preflight.get('interval_calibration')),
         fixed_interval_upstream=preflight.get('interval_calibration',{}).get('fixed_upstream_sha256'),
-        cancel_phase_library=preflight.get('native_cancel_phase'))
+        cancel_phase_library=preflight.get('native_cancel_phase'),
+        native_stock_stream=preflight['resources'].get('native_stock_pair_stream'))
     records,queries = [],[]
     diagnostic = None
     items = recovered_inputs(read_stocks(day,sorted(args.code),queries,**stock_transport(preflight)),preflight)
@@ -930,7 +951,8 @@ def stock_probe(args, preflight):
         if descriptor:validate_stock(item,phases[item.code],described[item.code])
         if not item.input_rows:
             raise ValueError('单股验收输入为空')
-        lease = ledger.acquire(1,max(64*1024**2,item.input_rows*20000)+f40_reservation,label='probe-parent')
+        stream_bytes=stock_stream_reservation(preflight['resources'],item.input_rows)
+        lease = ledger.acquire(1,max(64*1024**2,item.input_rows*20000)+f40_reservation+stream_bytes,label='probe-parent')
         if lease is None:
             raise ValueError('单股父进程资源准入失败')
         with lease:
@@ -940,7 +962,7 @@ def stock_probe(args, preflight):
                 reference = accepted_stock_reference(args,preflight,day,item.code)
             else:
                 reference = (score_stock(item,phases[item.code],shards={**shard_config,'enabled':False},
-                                         use_native_exact_object=False,use_native_cancel_phase=False)
+                                         use_native_exact_object=False,use_native_cancel_phase=False,use_native_stock_stream=False)
                     if args.stock_mode=='compare' else None)
             from algobench.formal_bbo_side_execution import BboBatchDiagnostic
             try:
@@ -961,8 +983,12 @@ def stock_probe(args, preflight):
         if reference is not None:
             left,right = reference['values'],candidate['values']
             equal = (left.view(np.uint64)==right.view(np.uint64)) | (np.isnan(left)&np.isnan(right))
-            keys = ('status','reason','input_rows','events','orders','audit','pair_counts','special_positive_gap_edges','censoring')
-            if not equal.all() or any(reference.get(key)!=candidate.get(key) for key in keys):
+            keys = ('status','reason','input_rows','events','orders','audit','special_positive_gap_edges','censoring')
+            pair_counts = [dict(row.get('pair_counts') or {}) for row in (reference,candidate)]
+            if candidate.get('native_pair_stream_used'):
+                for counts in pair_counts:
+                    counts.pop('pair_reduction_accepted_batch_count',None)
+            if not equal.all() or pair_counts[0]!=pair_counts[1] or any(reference.get(key)!=candidate.get(key) for key in keys):
                 raise ValueError('沪市股内分片改变正式输出或完整审计身份')
         paired = reference is not None and not reference.get('baseline_reused',False)
         if paired:
@@ -1290,6 +1316,7 @@ def run(args,preflight):
         with ProcessPoolExecutor(max_workers=16,mp_context=context,initializer=initialize_observed_worker,
                 initargs=(trace_root,getattr(args,'worker_phase_trace',False),
                     preflight.get('native_cancel_phase'),
+                    resources.get('native_stock_pair_stream'),
                     preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,
                     resources['production_pair_sharding'],resources['f40_candidate_memory_mib']*1024**2,
                     resources.get('f40_cache_roots',()),
@@ -1418,6 +1445,7 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--source-publication-workers',type=int,choices=(1,2,4),default=1,
                         help='每组正式因子来源的独立持久对象发布工位数')
     result.add_argument('--cancel-phase-library',type=Path,help='冻结并使用已核验的撤单相位原生归约库')
+    result.add_argument('--native-stock-pair-build',type=Path,help='在有界因子运行中使用冻结的普通股原生配对流')
     result.add_argument('--f40-cache-root',type=Path,action='append',help='复用完整依赖身份一致的 F40 已选匹配边')
     result.add_argument('--bbo-side-checkpoints',action='store_true',help='为完整 BBO 买卖侧匹配保存有身份校验的断点')
     result.add_argument('--bbo-checkpoint-root',type=Path,help='复用同一数学身份的完整侧断点目录，保留各次运行的独立 preflight')
@@ -1451,6 +1479,8 @@ def main(argv=None):
         raise ValueError('全池后态列投影须在准备和运行时同时登记')
     if args.source_publication_workers != 1 and args.command not in ('prepare','run'):
         raise ValueError('全池来源发布工位须在准备和运行时同时登记')
+    if args.native_stock_pair_build is not None and (args.formal_production or args.stock_mode=='bbo-diagnostic'):
+        raise ValueError('原生逐股配对试算要求有界正常评分入口')
     args.date=list(selected_dates(args))
     args.date_file=None
     revision(args.expected_revision)
@@ -1471,6 +1501,8 @@ def main(argv=None):
     if args.command == 'prepare':
         return prepare(args)
     preflight = load_preflight(args)
+    if preflight['resources'].get('native_stock_pair_stream') and (args.formal_production or args.stock_mode=='bbo-diagnostic'):
+        raise ValueError('原生逐股配对试算要求有界正常评分入口')
     if args.command=='stock':
         with require_bbo_reuse(args.require_bbo_reuse):return stock_probe(args,preflight)
     return run(args,preflight)

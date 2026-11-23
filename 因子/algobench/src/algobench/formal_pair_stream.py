@@ -989,14 +989,24 @@ def produce_pair_candidate_stream(
 
     from .formal_pair_native import current_pair_native_execution
     native_settings = current_pair_native_execution()
-    if native_settings.enabled and native_settings.fused_stock:
+    from .formal_sse_pair_dispatch import current_sse_stock_stream
+    sse_stock_stream = current_sse_stock_stream()
+    if sse_stock_stream is not None or native_settings.enabled and native_settings.fused_stock:
         from .formal_pair_native_stream import produce_native_pair_stream
         if cancel_shard_count != 1 or cancel_shard_index != 0:
             raise ValueError('native stock fusion owns cancel partitioning; external shards must be disabled')
-        return produce_native_pair_stream(orders, cancels, csr, child_lookup=child_lookup, order_segments=order_segments,
+        native_arguments = dict(child_lookup=child_lookup, order_segments=order_segments,
             cancel_segments=cancel_segments, cancel_spreads=cancel_spreads, tick_projection=tick_projection,
             config=gate_config, metadata=metadata, quote=quote_metadata, schema=stream_schema,
             dispatcher=dispatcher, started=started, telemetry_enabled=telemetry_enabled)
+        if sse_stock_stream is not None:
+            from .formal_pair_native import pair_native_execution
+            from .formal_pair_native_bbo import frozen_bbo_math
+            from .formal_pair_native_stock import frozen_score_math
+            with pair_native_execution(sse_stock_stream), frozen_score_math(True), \
+                    frozen_bbo_math(window_exp=True, action_amplitudes=True):
+                return produce_native_pair_stream(orders,cancels,csr,**native_arguments)
+        return produce_native_pair_stream(orders,cancels,csr,**native_arguments)
 
     prepare_native_score_codes = bool(native_settings.enabled and native_settings.production_algorithms
         and any(getattr(getattr(sink, 'plan', None), 'signatures', ()) for sink in dispatcher._sinks))
