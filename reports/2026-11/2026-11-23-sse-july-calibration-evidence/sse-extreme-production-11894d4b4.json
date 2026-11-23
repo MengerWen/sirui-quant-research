@@ -1,0 +1,572 @@
+{
+  "revision": "11894d4b44190a07c4a5264e4fed6a929ca34026",
+  "date": "2025-07-16",
+  "compared_columns": 340,
+  "stock_days": 2282,
+  "runtime_sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+  "source_comparisons": {
+    "old": {
+      "reference": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/old256/days/2025-07-16/A-r07/factors.parquet",
+        "sha256": "e83a7c6be325c2a02a09a1aacbe0cb75bb6e953347fe65ba154040a5d06c54b0",
+        "rows": 2282,
+        "receipt_sha256": "1c96c512f05d015ff659ce405fe114f7aecdaab1d9193b35fa1ea9d341846b36",
+        "input_keys_sha256": "66387521f34d87a9dbdbe53516854afcaf0a2444e8ac60be499f6257a98ac044",
+        "run_identity_sha256": "1b26e7e5e440e97173148ef51b2a150a817163704483168a00eb705eb1de16a1"
+      },
+      "candidate": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/extreme-20250716-audited-11894d4b4/factor-bank/old256/days/2025-07-16/extreme-20250716-audited-11894d4b4/factors.parquet",
+        "sha256": "e83a7c6be325c2a02a09a1aacbe0cb75bb6e953347fe65ba154040a5d06c54b0",
+        "rows": 2282,
+        "receipt_sha256": "09bc2eb97b5f17eeb59209216b99ea36bb0c27a863f9de57b76c4293156daa85",
+        "input_keys_sha256": "66387521f34d87a9dbdbe53516854afcaf0a2444e8ac60be499f6257a98ac044",
+        "run_identity_sha256": "c1054cc35e57bdb955b20f1b27a729671b9b020093ae3f43f0c5bbd2cdf7aef7"
+      },
+      "raw_bytes_equal": true,
+      "column_count": 274,
+      "values_and_missing_exact": true
+    },
+    "depth": {
+      "reference": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/depth24/days/2025-07-16/A-r07/factors.parquet",
+        "sha256": "8765c1b474bc18364781b3ff714119f0c0ac77cc94e9a1770e5972729ff25d6c",
+        "rows": 2282,
+        "receipt_sha256": "166f604c37d011f8f00ebce467a94c8d8432f6cc179fd299ca220e8b071e246f",
+        "input_keys_sha256": "66387521f34d87a9dbdbe53516854afcaf0a2444e8ac60be499f6257a98ac044",
+        "run_identity_sha256": "1b26e7e5e440e97173148ef51b2a150a817163704483168a00eb705eb1de16a1"
+      },
+      "candidate": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/extreme-20250716-audited-11894d4b4/factor-bank/depth24/days/2025-07-16/extreme-20250716-audited-11894d4b4/factors.parquet",
+        "sha256": "8765c1b474bc18364781b3ff714119f0c0ac77cc94e9a1770e5972729ff25d6c",
+        "rows": 2282,
+        "receipt_sha256": "b1b325e637128da3b04824d5e2397e367e3eb6189ed4b65dee07192bbbf84f64",
+        "input_keys_sha256": "66387521f34d87a9dbdbe53516854afcaf0a2444e8ac60be499f6257a98ac044",
+        "run_identity_sha256": "c1054cc35e57bdb955b20f1b27a729671b9b020093ae3f43f0c5bbd2cdf7aef7"
+      },
+      "raw_bytes_equal": true,
+      "column_count": 22,
+      "values_and_missing_exact": true
+    },
+    "cancel_buy": {
+      "reference": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/cancel-buy24/days/2025-07-16/A-r07/factors.parquet",
+        "sha256": "62221f4947776c2233990fcb599b9c3b809f3a55618b8dedce67fa79ca31f821",
+        "rows": 2282,
+        "receipt_sha256": "df8690f81e82326703f36e7ec5b4e9632e8b8952591b316f93fd354189bd4be7",
+        "input_keys_sha256": "66387521f34d87a9dbdbe53516854afcaf0a2444e8ac60be499f6257a98ac044",
+        "run_identity_sha256": "1b26e7e5e440e97173148ef51b2a150a817163704483168a00eb705eb1de16a1"
+      },
+      "candidate": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/extreme-20250716-audited-11894d4b4/factor-bank/cancel-buy24/days/2025-07-16/extreme-20250716-audited-11894d4b4/factors.parquet",
+        "sha256": "62221f4947776c2233990fcb599b9c3b809f3a55618b8dedce67fa79ca31f821",
+        "rows": 2282,
+        "receipt_sha256": "03263f2fe4bf176342c09654f72abab0258a037e2c90cdd267c65267daf770d5",
+        "input_keys_sha256": "66387521f34d87a9dbdbe53516854afcaf0a2444e8ac60be499f6257a98ac044",
+        "run_identity_sha256": "c1054cc35e57bdb955b20f1b27a729671b9b020093ae3f43f0c5bbd2cdf7aef7"
+      },
+      "raw_bytes_equal": true,
+      "column_count": 26,
+      "values_and_missing_exact": true
+    },
+    "cancel_sell": {
+      "reference": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/cancel-sell24/days/2025-07-16/A-r07/factors.parquet",
+        "sha256": "a25ace70917da35e29afb56bc5549c4dba9e61361ff762a11c4a87eeea3f5ca6",
+        "rows": 2282,
+        "receipt_sha256": "65b485bfa1aee153648f397b753e35c07066f59ea8979cf1f4c8454a1b85d997",
+        "input_keys_sha256": "66387521f34d87a9dbdbe53516854afcaf0a2444e8ac60be499f6257a98ac044",
+        "run_identity_sha256": "1b26e7e5e440e97173148ef51b2a150a817163704483168a00eb705eb1de16a1"
+      },
+      "candidate": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/extreme-20250716-audited-11894d4b4/factor-bank/cancel-sell24/days/2025-07-16/extreme-20250716-audited-11894d4b4/factors.parquet",
+        "sha256": "a25ace70917da35e29afb56bc5549c4dba9e61361ff762a11c4a87eeea3f5ca6",
+        "rows": 2282,
+        "receipt_sha256": "b7b393c78cb9ddb3afd3cec3be48b3dbfef210e383cf9750cfe87bb0c9e27666",
+        "input_keys_sha256": "66387521f34d87a9dbdbe53516854afcaf0a2444e8ac60be499f6257a98ac044",
+        "run_identity_sha256": "c1054cc35e57bdb955b20f1b27a729671b9b020093ae3f43f0c5bbd2cdf7aef7"
+      },
+      "raw_bytes_equal": true,
+      "column_count": 26,
+      "values_and_missing_exact": true
+    },
+    "model328": {
+      "reference": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/model328/shards/date=2025-07-16.parquet",
+        "sha256": "365ea1798e2c1dfa1ae25d8d69527f635123a46efa4789d93fa6fdaa601aa45a",
+        "rows": 2282,
+        "receipt_sha256": "d6228f2a6ab81e5f56b867d18409016641fc647957adb375f708bb98800c350b",
+        "input_keys_sha256": "66387521f34d87a9dbdbe53516854afcaf0a2444e8ac60be499f6257a98ac044",
+        "run_identity_sha256": "1b26e7e5e440e97173148ef51b2a150a817163704483168a00eb705eb1de16a1"
+      },
+      "candidate": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/extreme-20250716-audited-11894d4b4/factor-bank/model328/shards/date=2025-07-16.parquet",
+        "sha256": "556dc59517be5251002a959a328bc6a5bf9d0d0312c396800e12e4fa61b1f15c",
+        "rows": 2282,
+        "receipt_sha256": "4e2c070e1220d513225716eab054b304ab2712930fbcf0038b8b1a3f7c345726",
+        "input_keys_sha256": "66387521f34d87a9dbdbe53516854afcaf0a2444e8ac60be499f6257a98ac044",
+        "run_identity_sha256": "c1054cc35e57bdb955b20f1b27a729671b9b020093ae3f43f0c5bbd2cdf7aef7"
+      },
+      "raw_bytes_equal": false,
+      "column_count": 342,
+      "values_and_missing_exact": true
+    }
+  },
+  "diagnostics": {
+    "reference_sha256": "d7113a8a84bbf425d0c5d351d2810374cc65e11062f9c950d31dd78df255e0f7",
+    "candidate_sha256": "7cae60bb357d802a2419d451ca76de83354910c8a1a32e2f7f0ee333072bcfac",
+    "scientific_match": true,
+    "measurement": {
+      "clock": {
+        "cpu_seconds": 76.146548,
+        "effective_cores": 2.1888172357593394,
+        "memory_peak_bytes": 2935619584,
+        "wall_seconds": 34.78890185803175
+      },
+      "clock_cpu_seconds": 16.684361065,
+      "dispatch": {
+        "completed_stock_frames_released": 2275,
+        "compute_seconds": 12310.572444165125,
+        "extraction_seconds": 177.32140940614045,
+        "max_busy_workers": 14,
+        "max_compute_tasks_in_flight": 15,
+        "priority_codes": [
+          "600930",
+          "600744",
+          "603300",
+          "600111",
+          "600392",
+          "601908",
+          "600589",
+          "600588",
+          "600822",
+          "600366",
+          "601519",
+          "601138",
+          "603881",
+          "601360",
+          "601609",
+          "600604"
+        ],
+        "raw_day_parent_retained_bytes_current": 0,
+        "raw_day_parent_retained_bytes_peak": 268434688,
+        "raw_parent_buffer_limit_bytes": 268435456,
+        "scheduler_initial_queue_fill_seconds": 0.0,
+        "scheduler_queue_fill_seconds": 6.2224503345787525,
+        "submitted_stock_frames": 2275
+      },
+      "input_rows": 12340621,
+      "priority_codes": [
+        "600930",
+        "600744",
+        "603300",
+        "600111",
+        "600392",
+        "601908",
+        "600589",
+        "600588",
+        "600822",
+        "600366",
+        "601519",
+        "601138",
+        "603881",
+        "601360",
+        "601609",
+        "600604"
+      ],
+      "queries": [
+        {
+          "bytes_read": 422842334,
+          "code_count": 2275,
+          "data_time_intervals": [
+            {
+              "end_exclusive": "2025-07-16 09:35:00",
+              "start_inclusive": null
+            }
+          ],
+          "data_time_intervals_fingerprint": "41ed15826ad22d805337cdd2b1253e38ed700783b7823a2c87dc0ed22f322d82",
+          "data_time_upper_bound": "2025-07-16 09:35:00",
+          "date": "2025-07-16",
+          "density_seed_date": null,
+          "discarded_rows": 0,
+          "drain_seconds": 6.132044650614262,
+          "elapsed_seconds": 9.577027384191751,
+          "first_row_seconds": 0.02936334668825531,
+          "grouping_seconds": 2.7064169254153967,
+          "initial_page_widths": [
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80
+          ],
+          "max_completed_query_bytes": 42018902,
+          "max_completed_query_rows": 666697,
+          "parse_seconds": 0.6606218405067921,
+          "parser_threads_per_query": 4,
+          "peak_rss_bytes": 1765068800,
+          "planned_tables": [
+            "order",
+            "trade",
+            "cancel"
+          ],
+          "query_count": 43,
+          "query_pushdown_fallback": false,
+          "read_rows": 6641191,
+          "retained_rows": 6641191,
+          "rows": 6641191,
+          "sql_first_byte_seconds": 3.154083658361653,
+          "sql_lock_wait_seconds": 0.04649166017770767,
+          "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+          "table": "order",
+          "table_parallelism": 1,
+          "trading_window_wait_seconds": 0.001318715512752533,
+          "transfer_after_first_byte_seconds": 2.746062962
+        },
+        {
+          "bytes_read": 293247625,
+          "code_count": 2275,
+          "data_time_intervals": [
+            {
+              "end_exclusive": "2025-07-16 09:35:00",
+              "start_inclusive": null
+            }
+          ],
+          "data_time_intervals_fingerprint": "41ed15826ad22d805337cdd2b1253e38ed700783b7823a2c87dc0ed22f322d82",
+          "data_time_upper_bound": "2025-07-16 09:35:00",
+          "date": "2025-07-16",
+          "density_seed_date": null,
+          "discarded_rows": 0,
+          "drain_seconds": 4.126565773040056,
+          "elapsed_seconds": 7.5377911403775215,
+          "first_row_seconds": 0.026118357585201264,
+          "grouping_seconds": 2.8431786578148603,
+          "initial_page_widths": [
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80
+          ],
+          "max_completed_query_bytes": 43730130,
+          "max_completed_query_rows": 636211,
+          "parse_seconds": 0.497751347720623,
+          "parser_threads_per_query": 4,
+          "peak_rss_bytes": 1765068800,
+          "planned_tables": [
+            "order",
+            "trade",
+            "cancel"
+          ],
+          "query_count": 43,
+          "query_pushdown_fallback": false,
+          "read_rows": 4228683,
+          "retained_rows": 4228683,
+          "rows": 4228683,
+          "sql_first_byte_seconds": 2.026345224007495,
+          "sql_lock_wait_seconds": 0.0456906221807003,
+          "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+          "table": "trade",
+          "table_parallelism": 1,
+          "trading_window_wait_seconds": 0.0013663340359926224,
+          "transfer_after_first_byte_seconds": 1.905353576
+        },
+        {
+          "bytes_read": 80084910,
+          "code_count": 2275,
+          "data_time_intervals": [
+            {
+              "end_exclusive": "2025-07-16 09:35:00",
+              "start_inclusive": null
+            }
+          ],
+          "data_time_intervals_fingerprint": "41ed15826ad22d805337cdd2b1253e38ed700783b7823a2c87dc0ed22f322d82",
+          "data_time_upper_bound": "2025-07-16 09:35:00",
+          "date": "2025-07-16",
+          "density_seed_date": null,
+          "discarded_rows": 0,
+          "drain_seconds": 5.4856455232948065,
+          "elapsed_seconds": 7.077063286677003,
+          "first_row_seconds": 0.028899884115890503,
+          "grouping_seconds": 1.3260512705892324,
+          "initial_page_widths": [
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80
+          ],
+          "max_completed_query_bytes": 11206072,
+          "max_completed_query_rows": 205762,
+          "parse_seconds": 0.18316619284451008,
+          "parser_threads_per_query": 4,
+          "peak_rss_bytes": 1765068800,
+          "planned_tables": [
+            "order",
+            "trade",
+            "cancel"
+          ],
+          "query_count": 43,
+          "query_pushdown_fallback": false,
+          "read_rows": 1470747,
+          "retained_rows": 1470747,
+          "rows": 1470747,
+          "sql_first_byte_seconds": 4.55707816810596,
+          "sql_lock_wait_seconds": 0.04259340651333332,
+          "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+          "table": "cancel",
+          "table_parallelism": 1,
+          "trading_window_wait_seconds": 0.0014922060072422028,
+          "transfer_after_first_byte_seconds": 0.754691684
+        }
+      ],
+      "resources": {
+        "active_large_tasks": 0,
+        "active_tasks": 0,
+        "child_ledger": {
+          "active_slots": 0,
+          "leases": {},
+          "memory_budget_bytes": 85899345920,
+          "peak_reserved_bytes": 78816390000,
+          "peak_slots": 16,
+          "reserved_bytes": 0,
+          "workers": 16
+        },
+        "dispatch_memory_budget_bytes": 85899345920,
+        "failure": null,
+        "large_task_limit": 1,
+        "large_task_threshold_bytes": 5000000000,
+        "memory_budget_bytes": 85899345920,
+        "peak_large_tasks": 1,
+        "peak_reserved_bytes": 47128420000,
+        "peak_tasks": 14,
+        "reserved_bytes": 0,
+        "stopped": false,
+        "workers": 16
+      },
+      "worker_cpu_seconds": 16314.955727929,
+      "worker_wall_seconds": 14558.0154313799
+    }
+  },
+  "method_audit": {
+    "reference_sha256": "47e36a650efafa70dc737f0ced36742bd4062ae9e984ece55d54abf00ae18b08",
+    "candidate_sha256": "6193a7694a93ef2609723060c402fe577fb68c0fa3bc9a4438c31f6a541ac0df",
+    "scientific_match": true
+  },
+  "completion_timing": {
+    "sha256": "b476e6dc9a223701735bcc81a6405f6c1add96d18416d41bdfa5dfbc6b8fdfb2",
+    "value": {
+      "attempt": "extreme-20250716-audited-11894d4b4",
+      "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+      "business_wall_seconds": 12383.148380745202,
+      "complete_business_timing": true,
+      "date": "2025-07-16",
+      "finalization_pending": false,
+      "finish_active_seconds": 11224884.85654963,
+      "receipt_sha256": "4e2c070e1220d513225716eab054b304ab2712930fbcf0038b8b1a3f7c345726",
+      "run_identity_sha256": "c1054cc35e57bdb955b20f1b27a729671b9b020093ae3f43f0c5bbd2cdf7aef7",
+      "start_active_seconds": 11212501.708168885
+    }
+  },
+  "native_exact_object": {
+    "abi": 1,
+    "build_log_sha256": "77259a18d1c8b1fc2261d693c8be7a82497fb14dbc831cc1e5f5e85a83432706",
+    "compiler": "g++",
+    "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "flags": [
+      "-O3",
+      "-std=c++20",
+      "-fPIC",
+      "-shared",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-march=x86-64",
+      "-mtune=generic",
+      "-pthread"
+    ],
+    "library": "libalgobench_exact_object.so",
+    "library_sha256": "3122d4509c39d1dc05086b54bcf0ede1e243a70c6c245671cf44ebfaf9ed43b1",
+    "linked_libraries": [
+      "\tlinux-vdso.so.1 (0x0000778f3c22f000)",
+      "\tlibstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6 (0x0000778f3be00000)",
+      "\tlibgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 (0x0000778f3c1df000)",
+      "\tlibc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x0000778f3ba00000)",
+      "\tlibm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x0000778f3c0b9000)",
+      "\t/lib64/ld-linux-x86-64.so.2 (0x0000778f3c231000)"
+    ],
+    "manifest": "/home/wenjie/src/sirui-quant-research/.local-output/native/exact-object-fb7f74ae8/BUILD.json",
+    "manifest_sha256": "cf3c6fd71c4a2dde7381d8d9746f55328216ad075a805154baafa2d8b5c7b363",
+    "platform": "Linux-7.0.0-27-generic-x86_64-with-glibc2.43",
+    "schema_version": "formal-exact-object-native-build-v1",
+    "source": "/tmp/wenjie-cpp-migration-20261122-01a200ec/july-ordered-f40-fb7f74ae8-linux-checkout/因子/algobench/native/exact_object_hash.cpp",
+    "source_sha256": "824a97c47817f8342771800eaec4b76ce8446633821850fa89e96fd59d830292",
+    "third_party_notices": {}
+  },
+  "audited_release": {
+    "sha256": "51836c49ded964527b641abf9fda96f8149e4f131ab8f090e5c9e62eaa5494a4",
+    "measurement": {
+      "wall_seconds": 12384.37414707616,
+      "cpu_seconds": 16447.750061000002,
+      "effective_cores": 1.328105067375017,
+      "memory_peak_bytes": 99166818304
+    }
+  },
+  "extreme_stock_600930": {
+    "input_rows": 1501909,
+    "factor_column_count": 340,
+    "factor_nan_count": 20,
+    "factor_values_sha256": "365f374ba3bb2b8a63c74fe56199b6d00d9cbec1c541212102c9f1844ca19a27",
+    "pair_counts": {
+      "bbo_global_matching_spec_count": 2,
+      "pair_reduction_accepted_batch_count": 275,
+      "pair_reduction_accepted_pair_rows": 246161884,
+      "pair_reduction_arrow_to_pandas_count": 0,
+      "pair_reduction_burst_count": 0,
+      "pair_reduction_group_count": 0,
+      "pair_reduction_pandas_dataframe_build_count": 0,
+      "pair_reduction_pandas_dataframe_copy_count": 0,
+      "pair_reduction_pandas_dataframe_copy_estimated_bytes": 0,
+      "pair_reduction_signature_count": 8,
+      "pair_reduction_transform_count": 11,
+      "response_compute_group_count": 6,
+      "response_kernel_signature_count": 1,
+      "response_output_count": 6,
+      "response_rule_count": 8
+    }
+  },
+  "guards": {
+    "prepare": {
+      "key": "outputs/sirui/algobench/reports/guard/cpp-sse-extreme-20250716-audited-11894d4b4-prepare_20261123T031837Z_d70b232e7a4a4ec9a59a410471f9353a.json",
+      "sha256": "a7c5cedd43d462f49142809a437d272c42f7522177d760b3824aa5d528142576",
+      "resources": {
+        "average_effective_cores": 0.9013147880381776,
+        "cpu_system_seconds": 0.33221,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 2.721371,
+        "cpu_user_seconds": 2.389162,
+        "io_read_bytes": 0,
+        "io_read_operations": 8790,
+        "io_write_bytes": 6930432,
+        "io_write_operations": 476,
+        "memory_current_end_bytes": 22745088,
+        "memory_peak_bytes": 294662144,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3.0193346831947565
+      },
+      "active_wall_seconds": 2.7361230365931988
+    },
+    "run": {
+      "key": "outputs/sirui/algobench/reports/guard/cpp-sse-extreme-20250716-audited-11894d4b4-run_20261123T031841Z_3b4b8f8a83ac4e01ac7901276bfe9ed4.json",
+      "sha256": "cbe86cda2a0d135687e667c19623387a16b12d75bc453e1ec864a4b3200eb02a",
+      "resources": {
+        "average_effective_cores": 1.3282501922474863,
+        "cpu_system_seconds": 1467.434539,
+        "cpu_throttled_seconds": 0.183567,
+        "cpu_usage_seconds": 16455.640918,
+        "cpu_user_seconds": 14988.206378,
+        "io_read_bytes": 96129024,
+        "io_read_operations": 1361130,
+        "io_write_bytes": 74874880,
+        "io_write_operations": 1027499,
+        "memory_current_end_bytes": 155590656,
+        "memory_peak_bytes": 99166818304,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 12388.96181912534
+      },
+      "active_wall_seconds": 12388.482520189136
+    }
+  },
+  "passed": true
+}
