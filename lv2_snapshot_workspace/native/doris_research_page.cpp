@@ -189,7 +189,7 @@ double seconds_until_allowed(const Json& calendar, std::chrono::sys_seconds beij
     const year_month_day date(day);
     const auto year = std::to_string(int(date.year()));
     if (calendar.contains(year)) {
-        char buffer[11];
+        char buffer[32];
         std::snprintf(buffer, sizeof(buffer), "%04d-%02u-%02u",
                       int(date.year()), unsigned(date.month()), unsigned(date.day()));
         const std::string text(buffer);
@@ -243,6 +243,7 @@ Page ResearchGateway::read(const Json& spec, QueryMetrics& metrics) const {
         }
     });
     PageRead observed{};
+    const auto spawn_seconds = elapsed(started);
     const auto status = bounded_page_read(child.output.get(), payload.get(), max_bytes, max_rows, &observed);
     if (status) kill(pid, SIGKILL);
     siginfo_t child_status{};
@@ -260,7 +261,7 @@ Page ResearchGateway::read(const Json& spec, QueryMetrics& metrics) const {
     metrics.read_rows += observed.newlines + observed.partial_line;
     metrics.bytes_read += observed.bytes;
     metrics.drain_seconds += elapsed(started);
-    metrics.sql_first_byte_seconds += observed.first_seconds;
+    if (observed.bytes) metrics.sql_first_byte_seconds += spawn_seconds + observed.first_seconds;
     metrics.transfer_after_first_byte_seconds += observed.last_seconds - observed.first_seconds;
     if (timed_out) throw std::runtime_error("Doris page exceeded query time budget");
     if (status == 2) return {{}, 0, true};

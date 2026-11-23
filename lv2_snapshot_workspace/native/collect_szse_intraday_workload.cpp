@@ -162,7 +162,8 @@ private:
         const std::size_t count = table == 0 ? 6 : table == 1 ? 4 : 5;
         const std::vector<std::string_view> columns(fields.begin(), fields.begin() + count);
         const std::vector<std::string> selected(codes.begin(), codes.end());
-        const doris::Json interval{{"start_inclusive", start < 0 ? doris::Json(nullptr) : timestamp(day_, start)},
+        const doris::Json lower = start < 0 ? doris::Json(nullptr) : doris::Json(timestamp(day_, start));
+        const doris::Json interval{{"start_inclusive", lower},
                                    {"end_exclusive", timestamp(day_, end)}};
         const doris::Json spec{{"date", day_}, {"table", names[table]}, {"columns", columns},
                                {"codes", selected}, {"code_range", {codes.front(), codes.back()}},
