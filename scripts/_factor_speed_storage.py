@@ -5,8 +5,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from _open5m_t1_storage import local_bytes
+from algobench.artifact_io import ObjectPublication
 from cleanup_s3_retired_trials import client
-from cleanup_wangly_s3 import inventory, tree_inventory
+from cleanup_wangly_s3 import inventory, mc_inventory, tree_inventory
 from inspect_factor_computation_sse_inputs import LEGACY_SSE_CALIBRATION_PREFIX, storage_inventory
 from _storage_reads import storage_read
 from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
@@ -25,15 +26,19 @@ STRUCTURAL_HOT_BYTES = 8 * 1024**3
 STRUCTURAL_COMPARISON_BYTES = 2 * 5 * STRUCTURAL_DAY_BYTES
 
 
-def bounded_directory_inventory(objects, prefix, hot_root):
+def bounded_directory_inventory(objects, prefix, hot_root, *, publication=None):
     # The retained SSE calibration has 601 daily directories in addition to its control objects.
     max_pages = 1024 if prefix == LEGACY_SSE_CALIBRATION_PREFIX else 512
     hot_root.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix='capacity-inventory-', dir=hot_root) as out:
         directory = Path(out)
         summary = None
-        if prefix == LEGACY_SSE_CALIBRATION_PREFIX:
-            directory = directory / 'flat'
+        if publication is not None:
+            directory = directory / 'native'
+            summary = mc_inventory(objects, prefix, directory, max_pages=8, seconds=8, page_size=1000,
+                                   publication=publication)
+        if (summary is None or not summary['complete']) and prefix == LEGACY_SSE_CALIBRATION_PREFIX:
+            directory = Path(out) / 'flat'
             summary = inventory(objects, prefix, directory, max_pages=16, seconds=90, page_size=64)
         if summary is None or not summary['complete']:
             directory = Path(out) / 'tree'
@@ -68,8 +73,9 @@ def benchmark_storage(hot, *, campaign='factor-speed-20261026', structural_days=
     objects=client('wenjie')
     inventory_options = {}
     if campaign == SZSE_TRIAL:
+        publication = ObjectPublication('/home/wenjie/hdd-store', 'quota/wenjie', native_control_reads=True)
         def scoped_inventory(prefix):
-            return bounded_directory_inventory(objects, prefix, hot_root)
+            return bounded_directory_inventory(objects, prefix, hot_root, publication=publication)
         inventory_options['inventory_prefix'] = scoped_inventory
     base=storage_read(storage_inventory,objects,task_budget=planned,hot_path=hot_root,
         hot_budget=hot_limit,control_budget=100*1024**2,control_within_h2=True,**inventory_options)

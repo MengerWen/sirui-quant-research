@@ -269,7 +269,8 @@ def summarize_inventory(state, out):
     return summary
 
 
-def mc_inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_size=1000, runner=None):
+def mc_inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_size=1000, runner=None,
+                 publication=None):
     """使用原生客户端复查单个已登记任务段；失败结果不进入完整清单。"""
     task_prefix(prefix)
     if max_pages < 1 or not 1 <= page_size <= 1000 or seconds <= 0:
@@ -291,7 +292,10 @@ def mc_inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_siz
                 raise ValueError("原生列表已保存页的身份不符")
             rows = page["rows"]
         else:
-            publication = ObjectPublication(os.path.abspath(MOUNT), "sirui-wangly/" + BUCKET)
+            publication = publication or ObjectPublication(os.path.abspath(MOUNT), "sirui-wangly/" + BUCKET)
+            if (os.path.abspath(publication.mount_root) != os.path.abspath(MOUNT)
+                    or publication.prefix.rsplit('/', 1)[-1] != BUCKET):
+                raise ValueError("原生列表账户与对象读取账户不同")
             argv = [publication.executable, "ls", "--json", "--recursive", publication.target(MOUNT + prefix) + "/"]
             result = (runner or subprocess.run)(argv, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                 timeout=min(seconds, getattr(objects, "timeout", seconds)))

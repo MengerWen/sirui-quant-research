@@ -31,6 +31,9 @@ def test_structural_admission_counts_retained_packs_and_next_day(tmp_path, monke
         system_quota={'available_bytes': 5 * 1024**3}, hot_bytes=0)
     held = {'bytes': 587706639}
     monkeypatch.setattr(storage, 'HOT_ROOT', tmp_path/'factor-speed')
+    publication = storage.ObjectPublication(str(tmp_path / 'mount'), 'quota/wenjie')
+    monkeypatch.setattr(storage, 'ObjectPublication', lambda *a, **k: publication)
+    monkeypatch.setattr(storage, 'mc_inventory', lambda *a, **k: dict(complete=False))
     prefix = f'outputs/sirui/{storage.SZSE_TRIAL}/'
     def page(current, *, delimiter, **kwargs):
         assert delimiter == '/'
@@ -111,3 +114,21 @@ def test_shenzhen_admission_counts_all_601_legacy_shanghai_directories(tmp_path,
     assert storage.bounded_directory_inventory(objects, prefix, tmp_path) == dict(bytes=7813, objects=601)
     assert calls['flat'] == (10 if flat_available else 2)
     assert bool(calls['directories']) == (not flat_available)
+
+
+def test_shenzhen_inventory_accepts_complete_native_listing(tmp_path, monkeypatch):
+    import json
+    publication = storage.ObjectPublication(str(tmp_path / 'mount'), 'quota/wenjie')
+    prefix = storage.LEGACY_SSE_CALIBRATION_PREFIX
+
+    def native(objects, requested, root, **settings):
+        assert requested == prefix and settings['publication'] is publication
+        root.mkdir()
+        rows = [dict(key=f'{prefix}phases/{day:03}/phases.parquet', bytes=17) for day in range(601)]
+        (root / 'page-00001.json').write_text(json.dumps({'rows': rows}), encoding='utf-8')
+        return dict(complete=True, objects=len(rows), logical_bytes=601*17)
+
+    monkeypatch.setattr(storage, 'mc_inventory', native)
+    monkeypatch.setattr(storage, 'inventory', lambda *a, **k: pytest.fail('native list already complete'))
+    assert storage.bounded_directory_inventory(object(), prefix, tmp_path, publication=publication) == {
+        'objects': 601, 'bytes': 601*17}
