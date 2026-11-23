@@ -105,11 +105,39 @@ def test_fixed_stage_benchmark_requires_one_day_and_full_source():
     base = ['--output','output','--hot','hot','--control','control','--expected-revision','revision',
             '--fixed-stage-inputs']
     source = ['--engineering-kernel','runtime.json','--engineering-kernel-sha256','a'*64]
-    assert job.parse_args(base + source + ['--timing-only','--dates','2024-10-29']).fixed_stage_inputs
+    bounded = base + source + ['--timing-only','--dates','2024-10-29']
+    assert job.parse_args(bounded).fixed_stage_inputs
+    assert job.parse_args(bounded + ['--reuse-fixed-day-inputs']).reuse_fixed_day_inputs
+    with pytest.raises(SystemExit):
+        job.parse_args(bounded + ['--reuse-fixed-day-inputs','--overlap-days','2'])
     for incomplete in (['--timing-only','--dates','2024-10-29'], source + ['--dates','2024-10-29'],
                        source + ['--timing-only','--dates','2024-10-28','2024-10-29']):
         with pytest.raises(SystemExit):
             job.parse_args(base + incomplete)
+
+
+def test_fixed_day_input_reuse_only_borrows_the_current_kernel_inputs(tmp_path, monkeypatch):
+    campaign = object.__new__(job.Calibration)
+    campaign.a = SimpleNamespace(hot=tmp_path, reuse_fixed_day_inputs=True)
+    campaign.fixed_day_input = (dict(tables=[{'retained_rows': 2}], cpu_seconds=1.0),
+                                dict(wall_seconds=1.0))
+    raw = object()
+    clocks = object()
+    day = '2024-10-29'
+    monkeypatch.setattr(job, 'STATE', dict(day=day, phase='kernel', phases={'600839': None},
+                                         raw=raw, clocks=clocks))
+    monkeypatch.setattr(job.adapter, 'scope_sample', lambda: {'wall': 1.0})
+    monkeypatch.setattr(job, 'load_memory_day', lambda *a, **k: pytest.fail('fixed day fetched again'))
+    with pytest.raises(ValueError, match='stock pool'):
+        campaign.prepare_day('structural', day, ['600171'], None, {})
+    timing, clock, _ = campaign.prepare_day('structural', day, ['600839'], None, {'scale': 1.0})
+    assert timing['reused_from_phase'] == clock['reused_from_phase'] == 'kernel'
+    assert timing['tables'] == [{'retained_rows': 2}]
+    assert timing['cpu_seconds'] == clock['wall_seconds'] == 0.0
+    assert campaign.fixed_day_input is None
+    assert job.STATE['raw'] is raw and job.STATE['clocks'] is clocks
+    assert job.STATE['hot'] == tmp_path / 'structural' / day
+    assert job.STATE['scales'] == {'scale': 1.0}
 
 
 def test_six_f40_dates_use_the_existing_shared_cpu_budget():

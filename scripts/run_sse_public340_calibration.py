@@ -580,6 +580,7 @@ class Calibration:
         self.receipt_bytes={}
         self.config = kernel_config(method_version=3)
         self.identity = None
+        self.fixed_day_input = None
         self.capacity_objects = None
         self.capacity_registered = {}
         self.f40_inventory_pending = False
@@ -724,7 +725,8 @@ class Calibration:
                 daily_schedule=dict(overlap_days=self.a.overlap_days,raw_memory_budget_bytes=16*1024**3,
                     parser_threads=getattr(self.a,'parser_threads',4),
                     clock_gc='disabled_during_channel_task',raw_admission='shared_actual_bytes_v1',
-                    maximum_raw_day_bytes=raw_day_limit(self.a.overlap_days)),
+                    maximum_raw_day_bytes=raw_day_limit(self.a.overlap_days),
+                    **({'fixed_day_inputs':'shared_memory'} if getattr(self.a,'reuse_fixed_day_inputs',False) else {})),
                 batch_input_identities=getattr(self.a,'batch_input_identities',False)))
         self.identity=signed({k:v for k,v in self.identity.items() if k!='content_sha256'} |
             dict(page_workload=dict(model_sha256=page_model,target=getattr(self.a,'page_workload_target',.8))))
@@ -795,6 +797,20 @@ class Calibration:
 
     def prepare_day(self, phase, day, codes, catalog, scales):
         global STATE
+        hot = self.a.hot / phase / day
+        reuse = getattr(self.a, 'reuse_fixed_day_inputs', False)
+        if reuse and phase == 'structural' and self.fixed_day_input is not None:
+            if STATE['day'] != day or STATE['phase'] != 'kernel' or set(STATE['phases']) != set(codes):
+                raise ValueError('fixed-day input cache differs from the structural date or stock pool')
+            telemetry, clock_timing = self.fixed_day_input
+            self.fixed_day_input = None
+            hot.mkdir(parents=True, exist_ok=True)
+            STATE = dict(STATE, phase=phase, scales=scales, hot=hot)
+            return (dict(telemetry, cache_state='reused_kernel_phase', reused_from_phase='kernel',
+                         elapsed_seconds=0.0, cpu_seconds=0.0),
+                    dict(wall_seconds=0.0, cpu_seconds=0.0, reused_from_phase='kernel',
+                         source_measurement=clock_timing),
+                    adapter.scope_sample())
         import resource
         extraction_cpu=time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])
         resource_ledger=getattr(self.a,'resource_ledger',None)
@@ -811,7 +827,6 @@ class Calibration:
         telemetry['cache_state'] = 'first_recorded_task_read' if cold else 'previously_read_task_date'
         telemetry['cpu_seconds']=time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-extraction_cpu
         extraction = adapter.scope_sample()
-        hot = self.a.hot / phase / day
         hot.mkdir(parents=True, exist_ok=True)
         with resource_lease(resource_ledger,1,4*1024**3):
             pa.set_cpu_count(1)
@@ -865,6 +880,8 @@ class Calibration:
             input_identities=input_identities,
             function_profile_root=profile_root,
             stop_event=getattr(self.a,'stop_event',None))
+        if reuse and phase == 'kernel':
+            self.fixed_day_input = telemetry, clock_timing
         return telemetry,clock_timing,extraction
 
     def collect_day(self, phase, day, codes, catalog, scales):
@@ -900,14 +917,15 @@ class Calibration:
             self.publish('D8_H3_DETERMINISM.json',proof)
         after = adapter.scope_sample()
         compute_ended=active_monotonic()
-        if not getattr(self.a,'retain_day_memory',False):
+        retained = getattr(self.a,'retain_day_memory',False) or self.fixed_day_input is not None
+        if not retained:
             STATE = {}
         elif not self.a.timing_only:
             raise ValueError('raw day retention is restricted to the bounded correctness anchor')
         del raw, clocks
         gc.collect()
         resize=getattr(self.a,'raw_day_resize',None)
-        if resize is not None and not getattr(self.a,'retain_day_memory',False):resize(0)
+        if resize is not None and not retained:resize(0)
         good = sorted((row for row in rows if row['status'] == 'passed'), key=lambda row: row['code'])
         artifacts = {}
         with resource_lease(resource_ledger,1,2*1024**3):
@@ -986,6 +1004,9 @@ class Calibration:
         existing={day:None if getattr(self,'fresh_day_checkpoints',False) else self.accepted(phase,day) for day in dates}
         if self.a.overlap_days==1:
             for day in dates:
+                if phase == 'structural' and existing[day] is not None and self.fixed_day_input is not None:
+                    self.fixed_day_input = None
+                    STATE.clear()
                 yield existing[day] or self.collect_day(phase,day,members[day],catalog,scales)
             return
         from snapshot.day_pipeline import DayPipeline
@@ -1518,6 +1539,8 @@ def parse_args(argv=None):
     parser.add_argument('--engineering-kernel-sha256')
     parser.add_argument('--fixed-stage-inputs', action='store_true',
                         help='单日定参测速逐阶段采用完整正式冻结包的六核和 F40 上游输入')
+    parser.add_argument('--reuse-fixed-day-inputs', action='store_true',
+                        help='固定上游的单日试算在两遍计算间共用已核验的内存行情和时钟')
     parser.add_argument('--workers', type=int, choices=(1,4,8,16), default=16)
     parser.add_argument('--day-timeout-seconds', type=int, default=1800)
     parser.add_argument('--f40-borrow-sides',action='store_true')
@@ -1551,6 +1574,8 @@ def parse_args(argv=None):
         parser.error('engineering kernel requires both its path and SHA-256')
     if args.fixed_stage_inputs and (not args.timing_only or len(args.dates or ()) != 1 or not args.engineering_kernel):
         parser.error("fixed stage inputs require one timing-only date and an authenticated full-period runtime")
+    if args.reuse_fixed_day_inputs and (not args.fixed_stage_inputs or args.overlap_days != 1 or args.profile_daily_only):
+        parser.error('fixed-day input reuse requires the single-date fixed-stage timing entry')
     if bool(args.pair_dispatch_policy)!=bool(args.pair_dispatch_build):
         parser.error('SSE selective pairing requires both policy and native build')
     if args.pair_dispatch_policy is not None and (args.pair_native_build is not None or args.overlap_days<2):
@@ -1592,6 +1617,10 @@ def main(argv=None):
         campaign.publish('STOPPED.json',dict(error=str(error),traceback=traceback.format_exc(),
             stopped_new_dates=True,revision=revision))
         raise
+    finally:
+        if campaign.fixed_day_input is not None:
+            campaign.fixed_day_input = None
+            STATE.clear()
 
 
 if __name__=='__main__':
