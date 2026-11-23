@@ -1,8 +1,12 @@
 """Bounded benchmark accounting, independent of full-period calibration reservations."""
+from concurrent.futures import ThreadPoolExecutor
+import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from _open5m_t1_storage import local_bytes
 from cleanup_s3_retired_trials import client
+from cleanup_wangly_s3 import tree_inventory
 from inspect_factor_computation_sse_inputs import storage_inventory
 from _storage_reads import storage_read
 from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
@@ -19,6 +23,22 @@ STRUCTURAL_DAY_BYTES = 2 * 1024**3
 STRUCTURAL_HOT_BYTES = 8 * 1024**3
 # The campaign retains independent candidate and control intervals of up to five days each.
 STRUCTURAL_COMPARISON_BYTES = 2 * 5 * STRUCTURAL_DAY_BYTES
+
+
+def shenzhen_campaign_bytes(objects, prefix, hot_root):
+    hot_root.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix='capacity-inventory-', dir=hot_root) as out:
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            summary = tree_inventory(objects, prefix, out, max_pages=512, seconds=180,
+                page_size=100, page_executor=executor)
+        if not summary['complete'] or summary['objects'] > 8000:
+            status = {name: summary.get(name) for name in ('pages', 'objects', 'pending', 'error')}
+            raise ValueError(f'Shenzhen benchmark directory inventory incomplete or outside its budget: {status}')
+        sizes = [row['bytes'] for page in Path(out).glob('page-*.json')
+                 for row in json.loads(page.read_bytes())['rows']]
+        if len(sizes) != summary['objects'] or any(size < 0 for size in sizes) or sum(sizes) != summary['logical_bytes']:
+            raise ValueError('Shenzhen benchmark directory inventory contains inconsistent object sizes')
+        return summary['logical_bytes']
 
 
 def benchmark_storage(hot, *, campaign='factor-speed-20261026', structural_days=0):
@@ -38,18 +58,21 @@ def benchmark_storage(hot, *, campaign='factor-speed-20261026', structural_days=
     objects=client('wenjie')
     base=storage_read(storage_inventory,objects,task_budget=planned,hot_path=hot_root,
         hot_budget=hot_limit,control_budget=100*1024**2,control_within_h2=True)
-    token=None;tokens=set();seen=set();total=0
-    for _ in range(8):
-        page=storage_read(objects.page,prefix,token=token)
-        for row in page['rows']:
-            if row['key'] in seen or row['bytes']<0:
-                raise ValueError('benchmark inventory contains duplicate or invalid objects')
-            seen.add(row['key']);total+=row['bytes']
-        if page['complete']:break
-        token=page['next_token']
-        if not token or token in tokens:raise ValueError('benchmark inventory did not advance')
-        tokens.add(token)
-    else:raise ValueError('benchmark inventory exceeds bounded pages')
+    if campaign == SZSE_TRIAL:
+        total = shenzhen_campaign_bytes(objects, prefix, hot_root)
+    else:
+        token=None;tokens=set();seen=set();total=0
+        for _ in range(8):
+            page=storage_read(objects.page,prefix,token=token)
+            for row in page['rows']:
+                if row['key'] in seen or row['bytes']<0:
+                    raise ValueError('benchmark inventory contains duplicate or invalid objects')
+                seen.add(row['key']);total+=row['bytes']
+            if page['complete']:break
+            token=page['next_token']
+            if not token or token in tokens:raise ValueError('benchmark inventory did not advance')
+            tokens.add(token)
+        else:raise ValueError('benchmark inventory exceeds bounded pages')
     control=local_bytes(control_root)
     required=SYSTEM_FREE_RESERVE_BYTES+max(0,CONTROL_LIMIT-control)
     peak=base['conservative_peak_bytes']+total

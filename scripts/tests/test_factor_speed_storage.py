@@ -25,12 +25,21 @@ def test_bounded_task_reserves_its_own_control_and_keeps_the_system_and_failure_
         storage.benchmark_storage('/unregistered')
 
 
-def test_structural_admission_counts_retained_packs_and_next_day(monkeypatch):
+def test_structural_admission_counts_retained_packs_and_next_day(tmp_path, monkeypatch):
     base = dict(conservative_peak_bytes=300_000_000_000, admitted=True,
         account={'details': {'quota': {'quota': 500_000_000_000}}},
         system_quota={'available_bytes': 5 * 1024**3}, hot_bytes=0)
     held = {'bytes': 587706639}
-    objects = SimpleNamespace(page=lambda *a, **k: dict(rows=[dict(key='prior/supports', **held)], complete=True))
+    monkeypatch.setattr(storage, 'HOT_ROOT', tmp_path/'factor-speed')
+    prefix = f'outputs/sirui/{storage.SZSE_TRIAL}/'
+    def page(current, *, delimiter, **kwargs):
+        assert delimiter == '/'
+        if current == prefix:
+            return dict(rows=[], children=[prefix+'prior/'], complete=True)
+        assert current == prefix+'prior/'
+        return dict(rows=[dict(key=current+'supports', **held)], children=[], complete=True)
+
+    objects = SimpleNamespace(page=page)
     monkeypatch.setattr(storage, 'client', lambda _: objects)
     monkeypatch.setattr(storage, 'storage_inventory', lambda *a, **k: base)
     monkeypatch.setattr(storage, 'local_bytes', lambda path: 0)
