@@ -16,6 +16,9 @@ JOURNAL_LIBRARY := $(BIN_DIR)/libsirui_jsonl.so
 AUCTION := $(BIN_DIR)/indicative_auction
 AUCTION_LIBRARY := $(BIN_DIR)/libindicative_auction.so
 AUCTION_SOURCE := ../../../lv2_snapshot_workspace/native/indicative_auction.cpp
+SNAPSHOT_GRID := $(BIN_DIR)/snapshot_grid
+SNAPSHOT_GRID_LIBRARY := $(BIN_DIR)/libsnapshot_grid.so
+SNAPSHOT_GRID_SOURCE := ../../../lv2_snapshot_workspace/native/snapshot_grid.cpp
 PARQUET_FITTER := $(BIN_DIR)/fit_open5m_kernel_parquet
 PANEL_MERGER := $(BIN_DIR)/merge_factor_panels
 FACTOR_LAB_PANEL := $(BIN_DIR)/factor_lab_ofi
@@ -24,7 +27,19 @@ PARQUET_CFLAGS ?= $(shell pkg-config --cflags arrow parquet openssl)
 PARQUET_LIBS ?= $(shell pkg-config --libs arrow parquet openssl)
 
 .PHONY: all check-assignment-bounds
-all: $(SELECTOR) $(INTERVAL) $(FITTER) $(CLOCK) $(PAGE_GROUP) $(AUCTION) $(AUCTION_LIBRARY) $(JOURNAL) $(JOURNAL_LIBRARY) $(DORIS_SQL) $(DORIS_SQL_LIBRARY) $(STOCK_SCALES) $(FACTOR_LAB_OFI)
+all: $(SELECTOR) $(INTERVAL) $(FITTER) $(CLOCK) $(PAGE_GROUP) $(AUCTION) $(AUCTION_LIBRARY) $(JOURNAL) $(JOURNAL_LIBRARY) $(DORIS_SQL) $(DORIS_SQL_LIBRARY) $(STOCK_SCALES) $(FACTOR_LAB_OFI) snapshot-grid
+
+.PHONY: snapshot-grid
+snapshot-grid: $(SNAPSHOT_GRID) $(SNAPSHOT_GRID_LIBRARY)
+
+$(SNAPSHOT_GRID): CPPFLAGS += -DSNAPSHOT_GRID_CLI
+$(SNAPSHOT_GRID_LIBRARY): CPPFLAGS += -fPIC -shared
+$(SNAPSHOT_GRID) $(SNAPSHOT_GRID_LIBRARY): $(SNAPSHOT_GRID_SOURCE)
+	mkdir -p "$(BIN_DIR)"
+	@set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	    $(CXX) $(CPPFLAGS) -O3 -std=c++17 -Wall -Wextra -Werror \
+	    -DSNAPSHOT_GRID_SOURCE_HASH=$$(sha256sum "$<" | cut -d' ' -f1) "$<" -o "$$tmp"; \
+	    chmod 755 "$$tmp"; mv -f "$$tmp" "$@"
 
 $(FACTOR_LAB_OFI): ../../factor_lab/native/ofi_l1.cpp ../../factor_lab/native/ofi_l1.hpp
 	mkdir -p "$(BIN_DIR)"

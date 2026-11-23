@@ -61,7 +61,17 @@ def iter_time_grid(day: str | date | datetime, grid_ms: int = 100) -> Iterable[d
 
 
 def trading_grid(day: str | date | datetime, grid_ms: int = 100) -> pd.DatetimeIndex:
-    # 把上面的时间点列表包成 `pandas.DatetimeIndex`，方便后面循环使用
+    if type(grid_ms) is int and 0 < grid_ms <= 86_400_000:
+        from .native_snapshot_grid import grid_offsets
+
+        parsed_day = _as_date(day)
+        if parsed_day == date.max:
+            return pd.DatetimeIndex(list(iter_time_grid(parsed_day, grid_ms=grid_ms)))
+        offsets = grid_offsets(grid_ms)
+        if offsets is not None:
+            midnight = datetime.combine(parsed_day, time())
+            dtype = pd.DatetimeIndex([midnight]).dtype
+            return pd.DatetimeIndex(midnight + pd.to_timedelta(offsets, unit="ms"), dtype=dtype)
     return pd.DatetimeIndex(list(iter_time_grid(day, grid_ms=grid_ms)))
 
 
