@@ -90,6 +90,35 @@ def test_historical_snapshot_projection_matches_the_gateway(date_column):
     )
 
 
+def test_native_snapshot_event_clock_matches_reference_for_disjoint_ranges(monkeypatch):
+    from snapshot import native_query_sql
+    from snapshot.external_snapshot import external_gateway
+
+    binary = select_cli()
+    day = "2024-02-29"
+    columns = ("code", "source_event_time", "source_time_basis", "run_id")
+    rule_pairs = (("DISK_SZ_ORIGTIME_MILLISECONDS", "first_run", 8),
+                  ("xtp_data_time;receiver_unavailable", "second-run", 0))
+    rules = {f"{basis}|{run}": hours for basis, run, hours in rule_pairs}
+    intervals = (io.DataTimeInterval(day + " 09:30:00", day + " 09:35:00"),
+                 io.DataTimeInterval(day + " 17:25:00", day + " 17:26:00"))
+    bounds = ("600000", "600010")
+    with external_gateway(day, columns, history=False, date_column="date", physical={}, clock_rules=rules):
+        spec = io.make_query_spec(day, "snapshot", ["600000", "600010"], columns=columns,
+                                  code_range=bounds, data_time_intervals=intervals)
+        actual = io.build_select_sql(spec)
+        with monkeypatch.context() as context:
+            context.setattr(native_query_sql, 'query_library', lambda: None)
+            assert actual == io.build_select_sql(spec)
+    record = dict(date=day, table="snapshot_event_time", columns=columns, code_range=bounds,
+                  data_time_intervals=[vars(interval) for interval in intervals],
+                  rules=[dict(basis=basis, run_id=run, shift_hours=hours) for basis, run, hours in rule_pairs])
+    assert json.loads(subprocess.check_output([binary], input=json.dumps(record) + "\n", text=True)) == actual
+    assert "source_event_time >= '2024-03-01 01:25:00'" in actual
+    assert "source_event_time < '2024-02-29 17:26:00'" in actual
+    assert "source_time_basis IS NULL OR run_id IS NULL" in actual
+
+
 @pytest.mark.parametrize("change", [
     {"date": "2025-02-29"}, {"date": "0000-01-01"}, {"columns": ["price", "price"]},
     {"columns": ["bid_id"]}, {"codes": []}, {"codes": ["60000"]}, {"priority_codes": ["600001"]},

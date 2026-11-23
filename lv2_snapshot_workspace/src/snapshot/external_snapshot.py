@@ -16,13 +16,21 @@ _PROJECTION_LOCK = threading.RLock()
 def event_time_sql(spec, rules):
     """按已核实的时间来源与入库批次选择原生时钟窗口。"""
     from algobench.factor_candidates_gap import TIME_BASES
+    from .native_query_sql import query_library, render_snapshot_event_time
+
     if spec.table!='snapshot' or spec.code_range is None or not rules:
         raise ValueError('single-day snapshot range and verified clocks required')
-    lo,hi=spec.code_range;branches=[];known=[]
+    clocks = []
     for key,hours in rules.items():
         basis,run_id=key.split('|',1)
         if basis not in TIME_BASES or not re.fullmatch(r'[A-Za-z0-9_-]+',run_id) or hours not in (0,8):
             raise ValueError('unverified native clock mapping')
+        clocks.append((basis,run_id,hours))
+    library = query_library()
+    if library is not None:
+        return render_snapshot_event_time(library,spec,clocks)
+    lo,hi=spec.code_range;branches=[];known=[]
+    for basis,run_id,hours in clocks:
         identity=f"(source_time_basis = '{basis}' AND run_id = '{run_id}')";known.append(identity)
         ranges=[]
         for interval in spec.data_time_intervals:

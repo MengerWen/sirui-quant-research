@@ -1,5 +1,6 @@
 #include "../../third_party/nlohmann-json/json.hpp"
 #include <algorithm>
+#include <cstdio>
 #include <iostream>
 #include <set>
 #include <stdexcept>
@@ -29,13 +30,16 @@ int number(const std::string& text, size_t start, size_t count) {
     }
     return value;
 }
+int month_days(int year, int month) {
+    const int days[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    bool leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    return days[month - 1] + (month == 2 && leap);
+}
 void validate_day(const std::string& day) {
     require(day.size() == 10 && day[4] == '-' && day[7] == '-', "invalid trading date");
     int year = number(day, 0, 4), month = number(day, 5, 2), date = number(day, 8, 2);
-    const int days[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
     require(year > 0 && month >= 1 && month <= 12, "invalid year or month");
-    bool leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-    require(date >= 1 && date <= days[month - 1] + (month == 2 && leap), "invalid day of month");
+    require(date >= 1 && date <= month_days(year, month), "invalid day of month");
 }
 std::string timestamp(const Json& field, const std::string& day) {
     std::string t = field.get<std::string>();
@@ -118,6 +122,75 @@ std::string history_snapshot_sql(const Json& spec) {
         + mdtime(start) + " AND mdtime < " + mdtime(end);
 }
 
+std::string snapshot_source_timestamp(const Json& field, const std::string& day, int shift) {
+    auto time = timestamp(field, day);
+    int hour = number(time, 11, 2) + shift;
+    if (hour >= 24) {
+        int year = number(day, 0, 4), month = number(day, 5, 2), date = number(day, 8, 2);
+        if (++date > month_days(year, month)) {
+            date = 1;
+            if (++month > 12) {
+                month = 1;
+                ++year;
+            }
+        }
+        require(year <= 9999, "snapshot clock shift exceeds supported dates");
+        char next_day[40];
+        require(std::snprintf(next_day, sizeof(next_day), "%04d-%02d-%02d", year, month, date) == 10,
+                "invalid shifted snapshot date");
+        time.replace(0, 10, next_day, 10);
+        hour -= 24;
+    }
+    time[11] = static_cast<char>('0' + hour / 10);
+    time[12] = static_cast<char>('0' + hour % 10);
+    return time;
+}
+
+std::string snapshot_event_time_sql(const Json& spec) {
+    static const std::set<std::string> fields{"table", "date", "columns", "code_range", "data_time_intervals", "rules"};
+    for (auto item = spec.begin(); item != spec.end(); ++item)
+        require(fields.count(item.key()) != 0, "unknown snapshot event time field");
+    const auto day = spec.at("date").get<std::string>();
+    validate_day(day);
+    const auto columns = spec.at("columns").get<Names>();
+    require(!columns.empty() && std::all_of(columns.begin(), columns.end(), snapshot_column),
+            "invalid snapshot columns");
+    const auto& range = spec.at("code_range");
+    require(range.is_array() && range.size() == 2, "invalid snapshot stock range");
+    const auto first = stock(range[0]), last = stock(range[1]);
+    require(first <= last, "invalid snapshot stock range");
+    const auto& intervals = spec.at("data_time_intervals");
+    require(intervals.is_array() && !intervals.empty(), "expected snapshot time intervals");
+    const auto& rules = spec.at("rules");
+    require(rules.is_array() && !rules.empty(), "expected verified snapshot clocks");
+    Names branches, known;
+    for (const auto& rule : rules) {
+        const auto basis = rule.at("basis").get<std::string>();
+        const auto run = rule.at("run_id").get<std::string>();
+        const auto& shift = rule.at("shift_hours");
+        const auto word = [](char c) { return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+                                             || (c >= '0' && c <= '9') || c == '_'; };
+        require(!basis.empty() && std::all_of(basis.begin(), basis.end(), [&](char c) { return word(c) || c == ';'; })
+            && !run.empty() && std::all_of(run.begin(), run.end(), [&](char c) { return word(c) || c == '-'; })
+            && shift.is_number_integer() && (shift == 0 || shift == 8), "invalid snapshot clock rule");
+        const auto identity = "(source_time_basis = '" + basis + "' AND run_id = '" + run + "')";
+        known.push_back(identity);
+        Names ranges;
+        std::string previous;
+        for (const auto& interval : intervals) {
+            auto start = snapshot_source_timestamp(interval.at("start_inclusive"), day, shift.get<int>());
+            auto end = snapshot_source_timestamp(interval.at("end_exclusive"), day, shift.get<int>());
+            require(start < end && start >= previous, "invalid snapshot event time interval");
+            ranges.push_back("(source_event_time >= '" + start + "' AND source_event_time < '" + end + "')");
+            previous = end;
+        }
+        branches.push_back("(" + identity + " AND (" + join(ranges, " OR ") + "))");
+    }
+    branches.push_back("(source_time_basis IS NULL OR run_id IS NULL OR NOT (" + join(known, " OR ") + "))");
+    return "SELECT " + join(columns, ",") + " FROM l2.snapshot WHERE date = '" + day
+        + "' AND code >= '" + first + "' AND code <= '" + last + "' AND (" + join(branches, " OR ") + ")";
+}
+
 std::string time_filter(const Json& spec, const std::string& day, const std::string& clock) {
     auto intervals = spec.value("data_time_intervals", Json::array());
     require(intervals.is_array(), "time intervals must be an array");
@@ -145,6 +218,7 @@ std::string time_filter(const Json& spec, const std::string& day, const std::str
 std::string select_sql(const Json& spec) {
     require(spec.is_object(), "expected a query specification");
     if (spec.at("table") == "official_snapshot_history_raw") return history_snapshot_sql(spec);
+    if (spec.at("table") == "snapshot_event_time") return snapshot_event_time_sql(spec);
     static const std::set<std::string> fields{"date","table","columns","codes","priority_codes","code_range",
         "order_by_code_only","data_time_intervals","data_time_upper_bound"};
     for (auto it = spec.begin(); it != spec.end(); ++it) require(fields.count(it.key()) != 0, "unknown query field");

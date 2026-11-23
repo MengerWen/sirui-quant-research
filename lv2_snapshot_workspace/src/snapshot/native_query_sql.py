@@ -46,6 +46,13 @@ def render_history_snapshot(library, spec, date_column, physical):
         start=interval.start_inclusive, end=interval.end_exclusive))
 
 
+def render_snapshot_event_time(library, spec, clocks):
+    return _render_payload(library, dict(table="snapshot_event_time", date=spec.date, columns=spec.columns,
+        code_range=spec.code_range, data_time_intervals=[dict(start_inclusive=interval.start_inclusive,
+            end_exclusive=interval.end_exclusive) for interval in spec.data_time_intervals],
+        rules=[dict(basis=basis, run_id=run, shift_hours=int(hours)) for basis, run, hours in clocks]))
+
+
 def _render_payload(library, payload):
     data = json.dumps(payload, separators=(",", ":")).encode("ascii")
     status = ctypes.c_int()
