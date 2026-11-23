@@ -1,0 +1,151 @@
+{
+  "p75-audited-11894d4b4": {
+    "guard_or_runner": {
+      "wall_seconds": 294.7997653372586,
+      "cpu_seconds": 3117.426775,
+      "effective_cores": 10.574726107510916,
+      "memory_peak_bytes": 48055668736
+    },
+    "business_seconds": 293.26379850693047,
+    "clock": {
+      "wall_seconds": 20.92740934342146,
+      "cpu_seconds": 81.482737,
+      "effective_cores": 3.8935892954000124,
+      "memory_peak_bytes": 2889031680
+    },
+    "clock_sha256": "cdd0b48de0a6584a30be756d5f2db000ea801eee24608f5dde3ce5e11bf8fc60",
+    "clock_stock_days": 2258,
+    "complete_sha256": "1c0ce2fc0c9b93e770553890df320dd2ecfebe864065f4bfac461598f2d93b4c",
+    "day_sha256": "b1ad1ef3ec43afa55526476a6e303239442d9873136908c0aca609d048f16c93",
+    "stock_receipt_sha256": "ee59f45c5fd687d747892d09315809cd3b16de0f70dc8088a9b24b563ab0f20d",
+    "preflight_sha256": "f402371f0fccca0cdcf9fea48954d24a79de761d0b842966d5d538e6e85124fc",
+    "ordered_inputs_exact": true,
+    "source_rows": 15189853,
+    "worker_cpu_seconds": 2993.88883502,
+    "extraction": 173.57767682895064,
+    "worker_maximum": 16,
+    "retained_raw_peak": 268435392,
+    "raw_cap": 268435456,
+    "actual_stock_600839_wall_seconds": 155.43721508793533
+  },
+  "p75-strict-clock-audited-40212f082-r01": {
+    "guard_or_runner": {
+      "wall_seconds": 326.5037569385022,
+      "cpu_seconds": 3339.358249,
+      "effective_cores": 10.227625802262901,
+      "memory_peak_bytes": 45294067712
+    },
+    "business_seconds": 325.1739016715437,
+    "clock": {
+      "wall_seconds": 35.08433662541211,
+      "cpu_seconds": 74.548015,
+      "effective_cores": 2.1248232735859616,
+      "memory_peak_bytes": 2898030592
+    },
+    "clock_sha256": "78edc78ba6788edcd2b45b4dc666ce4f43e15adfafc338b8758ba0190fe193d9",
+    "clock_stock_days": 2258,
+    "complete_sha256": "cd3ee73deff5927c4372366101ecd84e0b8f6dcf7e360fb4a335c4154560d10c",
+    "day_sha256": "a4e9f0887675bd4a9f11d22cea23de27b7ae5ea2535dac81d9d05ce9fcfffea1",
+    "stock_receipt_sha256": "5a37ee131f5d53b37cdc1aa57411b5e49ba482498e586c8b7d72743f05a658a0",
+    "preflight_sha256": "ab16a5c4a8a13d7db6f4c0e1fe716d695b86e973968e1e5d884dea7bfa7fc773",
+    "ordered_inputs_exact": true,
+    "source_rows": 15189853,
+    "worker_cpu_seconds": 3218.505173983999,
+    "extraction": 191.37017816118896,
+    "worker_maximum": 16,
+    "retained_raw_peak": 268435392,
+    "raw_cap": 268435456,
+    "actual_stock_600839_wall_seconds": 185.43736148811877
+  },
+  "p75-parent-buffer2g-audited-40212f082-r01": {
+    "guard_or_runner": {
+      "wall_seconds": 445.7873424831778,
+      "cpu_seconds": 3395.284196,
+      "effective_cores": 7.6163764028991565,
+      "memory_peak_bytes": 52157358080
+    },
+    "business_seconds": 442.11175452917814,
+    "clock": {
+      "wall_seconds": 66.86182964034379,
+      "cpu_seconds": 72.39176099999999,
+      "effective_cores": 1.0827068506710367,
+      "memory_peak_bytes": 2873143296
+    },
+    "clock_sha256": "628dc3929462888204451a997c929e9d8f824a2302b4010908f992ab8f900f82",
+    "clock_stock_days": 2258,
+    "complete_sha256": "f5b6951bf782bc448135f3d2ca9b623fccfd3418b6ca32a764bc79974a7b47a0",
+    "day_sha256": "6664cc7abe25b9cf603889c169515cfe7db92f2d911512746674e153737be878",
+    "stock_receipt_sha256": "5b16ee238456dc5e12be066b5ca5975f434dac32eafd43a32fbef48661a6a2be",
+    "preflight_sha256": "2c974e429724757eea3598867389fe18421af17a67f329f2ec21101c3b09c040",
+    "ordered_inputs_exact": true,
+    "source_rows": 15189853,
+    "worker_cpu_seconds": 3283.2022300369995,
+    "extraction": 7.796827353537083,
+    "worker_maximum": 16,
+    "retained_raw_peak": 1037208912,
+    "raw_cap": 2147483648,
+    "actual_stock_600839_wall_seconds": 225.97568888030946
+  },
+  "ordered_clock_prototype": {
+    "date": "2024-10-29",
+    "stocks": [
+      {
+        "code": "600000",
+        "rows": 7180
+      },
+      {
+        "code": "600171",
+        "rows": 186778
+      },
+      {
+        "code": "600811",
+        "rows": 178561
+      },
+      {
+        "code": "600839",
+        "rows": 576444
+      },
+      {
+        "code": "601012",
+        "rows": 172967
+      },
+      {
+        "code": "601162",
+        "rows": 269581
+      },
+      {
+        "code": "601318",
+        "rows": 18954
+      },
+      {
+        "code": "601727",
+        "rows": 277621
+      },
+      {
+        "code": "601933",
+        "rows": 92703
+      },
+      {
+        "code": "603259",
+        "rows": 71297
+      },
+      {
+        "code": "605499",
+        "rows": 2863
+      },
+      {
+        "code": "688001",
+        "rows": 1598
+      }
+    ],
+    "observations": {},
+    "sort_step_seconds": {
+      "reference": 0.2082344200462103,
+      "candidate": 0.018926048651337624
+    },
+    "clock_identity_loop_seconds": {
+      "reference": 3.8423081934452057,
+      "candidate": 2.95734865963459
+    }
+  }
+}
