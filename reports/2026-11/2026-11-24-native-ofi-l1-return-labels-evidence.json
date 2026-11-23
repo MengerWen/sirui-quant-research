@@ -1,0 +1,319 @@
+{
+  "binary_sha256": "d162b3e992086b189ec110e6b35846645bf286b7341057bc75184906e4061b55",
+  "scope": "real local snapshots from raw Parquet to persistent readback with Python absent from native PATH",
+  "horizons": [
+    0,
+    5,
+    30
+  ],
+  "runs": [
+    {
+      "date": "2024-01-02",
+      "source_sha256": "b0e3b2028c451ec27410bee93fe0a39841aa34786f524f1536f4e01a5b5ee91d",
+      "rows": 150003,
+      "sampled_rows": 14221,
+      "delta_s": 1,
+      "window_s": 3,
+      "shifted_base": false,
+      "labels": {
+        "ret_mid_0": {
+          "finite": 14221,
+          "bit_exact": 14221,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_micro_0": {
+          "finite": 14221,
+          "bit_exact": 14221,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_mid_5": {
+          "finite": 14211,
+          "bit_exact": 14211,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_micro_5": {
+          "finite": 14211,
+          "bit_exact": 14211,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_mid_30": {
+          "finite": 14161,
+          "bit_exact": 14161,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_micro_30": {
+          "finite": 14161,
+          "bit_exact": 14161,
+          "max_ulp": 0,
+          "max_abs": 0
+        }
+      },
+      "outputs_sha256": "f3d5707bb08dd9bf9d54824f125da7ffb6d9a5006520482e2d89841532bcfafd",
+      "native_seconds_all": 0.1731870000003255,
+      "reference_seconds_all": 1.3735359999991488
+    },
+    {
+      "date": "2024-01-02",
+      "source_sha256": "b0e3b2028c451ec27410bee93fe0a39841aa34786f524f1536f4e01a5b5ee91d",
+      "rows": 150003,
+      "sampled_rows": 14221,
+      "delta_s": 1,
+      "window_s": 3,
+      "shifted_base": true,
+      "labels": {
+        "ret_mid_0": {
+          "finite": 14219,
+          "bit_exact": 14219,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_micro_0": {
+          "finite": 14219,
+          "bit_exact": 14219,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_mid_5": {
+          "finite": 14209,
+          "bit_exact": 14209,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_micro_5": {
+          "finite": 14209,
+          "bit_exact": 14209,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_mid_30": {
+          "finite": 14159,
+          "bit_exact": 14159,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_micro_30": {
+          "finite": 14159,
+          "bit_exact": 14159,
+          "max_ulp": 0,
+          "max_abs": 0
+        }
+      },
+      "outputs_sha256": "d9528a96e9c2ee3dfabe597af25825573b947970822d94943eab51208404cfdd",
+      "native_seconds_all": 0.10524889999942388,
+      "reference_seconds_all": 1.3859494999996969
+    },
+    {
+      "date": "2024-01-16",
+      "source_sha256": "df8c4f8f5c2c20fbac359e1258b06731f18dac26cf7fdf3880b5cea6cffac5e8",
+      "rows": 150003,
+      "sampled_rows": 4741,
+      "delta_s": 3,
+      "window_s": 10,
+      "shifted_base": false,
+      "labels": {
+        "ret_mid_0": {
+          "finite": 4741,
+          "bit_exact": 4741,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_micro_0": {
+          "finite": 4741,
+          "bit_exact": 4741,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_mid_5": {
+          "finite": 4738,
+          "bit_exact": 4738,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_micro_5": {
+          "finite": 4738,
+          "bit_exact": 4738,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_mid_30": {
+          "finite": 4721,
+          "bit_exact": 4721,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_micro_30": {
+          "finite": 4721,
+          "bit_exact": 4721,
+          "max_ulp": 0,
+          "max_abs": 0
+        }
+      },
+      "outputs_sha256": "923c3bcf376a972d49b3306c8013f6f5704ac379f6bcccf778361e1409604151",
+      "native_seconds_all": 0.11005440000008093,
+      "reference_seconds_all": 1.1817169999994803
+    },
+    {
+      "date": "2024-01-16",
+      "source_sha256": "df8c4f8f5c2c20fbac359e1258b06731f18dac26cf7fdf3880b5cea6cffac5e8",
+      "rows": 150003,
+      "sampled_rows": 4741,
+      "delta_s": 3,
+      "window_s": 10,
+      "shifted_base": true,
+      "labels": {
+        "ret_mid_0": {
+          "finite": 4739,
+          "bit_exact": 4739,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_micro_0": {
+          "finite": 4739,
+          "bit_exact": 4739,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_mid_5": {
+          "finite": 4736,
+          "bit_exact": 4736,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_micro_5": {
+          "finite": 4736,
+          "bit_exact": 4736,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_mid_30": {
+          "finite": 4719,
+          "bit_exact": 4719,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_micro_30": {
+          "finite": 4719,
+          "bit_exact": 4719,
+          "max_ulp": 0,
+          "max_abs": 0
+        }
+      },
+      "outputs_sha256": "6ff30b36189c6028cdc967a9a1f1f3e0349ac71f3d819e5b692b1a6a46f810cc",
+      "native_seconds_all": 0.09606589999748394,
+      "reference_seconds_all": 1.2799731000013708
+    },
+    {
+      "date": "2024-02-06",
+      "source_sha256": "f77e44624ddf56b9a22a1fd505f9527fc6568e48e7b1a8e25a4195de546c4ead",
+      "rows": 150003,
+      "sampled_rows": 14221,
+      "delta_s": 1,
+      "window_s": 3,
+      "shifted_base": false,
+      "labels": {
+        "ret_mid_0": {
+          "finite": 14221,
+          "bit_exact": 14221,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_micro_0": {
+          "finite": 14221,
+          "bit_exact": 14221,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_mid_5": {
+          "finite": 14211,
+          "bit_exact": 14211,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_micro_5": {
+          "finite": 14211,
+          "bit_exact": 14211,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_mid_30": {
+          "finite": 14161,
+          "bit_exact": 14161,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_micro_30": {
+          "finite": 14161,
+          "bit_exact": 14161,
+          "max_ulp": 0,
+          "max_abs": 0
+        }
+      },
+      "outputs_sha256": "fd65917e7e22fb31a7e4d9a432ca329ec49ba871ad14f652b7f4273d5f1cc975",
+      "native_seconds_all": 0.1241470000022673,
+      "reference_seconds_all": 1.1295355999973253
+    },
+    {
+      "date": "2024-02-06",
+      "source_sha256": "f77e44624ddf56b9a22a1fd505f9527fc6568e48e7b1a8e25a4195de546c4ead",
+      "rows": 150003,
+      "sampled_rows": 14221,
+      "delta_s": 1,
+      "window_s": 3,
+      "shifted_base": true,
+      "labels": {
+        "ret_mid_0": {
+          "finite": 14219,
+          "bit_exact": 14219,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_micro_0": {
+          "finite": 14219,
+          "bit_exact": 14219,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_mid_5": {
+          "finite": 14209,
+          "bit_exact": 14209,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_micro_5": {
+          "finite": 14209,
+          "bit_exact": 14209,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_mid_30": {
+          "finite": 14159,
+          "bit_exact": 14159,
+          "max_ulp": 0,
+          "max_abs": 0
+        },
+        "ret_micro_30": {
+          "finite": 14159,
+          "bit_exact": 14159,
+          "max_ulp": 0,
+          "max_abs": 0
+        }
+      },
+      "outputs_sha256": "3d45f4b800972fbfd296b49caec6a8be5dd366dd486ddd1fea39f7d204a27091",
+      "native_seconds_all": 0.10071139999854495,
+      "reference_seconds_all": 1.1937682000025234
+    }
+  ],
+  "research_revision": "ba04540ea4a8e64c6d0c14866326e08c7e02b650",
+  "local_checks": {
+    "reference_tests_passed": 6,
+    "reference_tests_skipped": 2,
+    "duplicate_timestamp_gap_and_signed_horizons": true,
+    "retry_kept_existing_output": true
+  },
+  "platform": "Windows x64 MSVC 19.29 with Arrow 25.0.1"
+}

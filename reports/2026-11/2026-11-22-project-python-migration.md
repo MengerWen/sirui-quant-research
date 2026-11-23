@@ -219,6 +219,8 @@ N02-p1 的 `0afdfc7c4` 在 `OpeningBboWindow::prepare` 直接读取已证明合�
 
 ## 历史快照的一档委托流失衡（OFI_L1）
 
+`ba04540ea` 在 `factor_lab_ofi` 增加可重复传入的 `--horizon`，以及 `--label-base-shift`，沿用 `factor_lab.labels.attach_labels` 的精确时刻查找、重复时刻取末条、同段约束和中间价／微观价对数收益。正常原生入口从历史快照生成因子与标签并回读 Parquet。000001 三个交易日、两种基准模式的六轮均核对有序行、缺失位置和所有有效值位型，原生子进程的 PATH 中没有 Python，重复运行保留已发布文件。原生完整轮次为 0.096–0.173 秒，冻结 pandas 路径为 1.130–1.386 秒。现有综合研究入口仍需 Python 执行预处理、评估和报告。[三个股日的输入、标签和计时回读](2026-11-24-native-ofi-l1-return-labels-evidence.json)
+
 研究仓库 `84e22a1f6` 的 `.local-output/native/bin/factor_lab_ofi 000001 1 3 panel.parquet snapshots.parquet` 从原始 Parquet 读取连续竞价快照，按交易时段、股票和报价有效性筛选，计算一档 OFI、中间价和微观价格，写出十列面板并回读核对。最后以硬链接发布到新路径，重复运行保留原文件。运行需要 Arrow、Arrow Compute、Parquet 的 C++ 动态库。编译入口为 `make -C 因子/algobench/native parquet`。可以一次传入多个输入文件。旧的 `factor_lab run` 综合研究入口仍使用 Python。
 
 在 Windows 已存的 000001 三个股日（2024-01-02、01-16、02-06）上逐日从 150,003 行原始快照开始，约束筛选各保留 142,201 行。三日分别验证 1 秒采样／3 秒窗、3 秒采样／10 秒窗、1 秒采样／30 秒窗。C++ 进程启动到独立持久回读的九次墙钟范围为 0.090–0.130 秒，冻结 pandas 路径读取完整快照、归一化、计算、写出及回读为 1.046–1.249 秒。两者在同一台 Windows 机器先后运行，共享文件缓存。日期、股票、时序、分段、缺失位置和三个浮点字段的有效位型全部一致。单股结果单独计量，不计入沪深正式全池测速。[原始快照哈希、逐窗结果与墙钟](2026-11-22-native-calibration-stock-support-evidence/factor-lab-ofi-parquet.json)
