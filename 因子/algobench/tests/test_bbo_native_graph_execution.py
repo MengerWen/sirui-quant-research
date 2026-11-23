@@ -12,6 +12,36 @@ from algobench.formal_pair_native import current_pair_native_execution
 from test_production_pair_shards import _append,_graph_rows
 
 
+def test_bbo_diagnostic_uses_the_same_scored_prefix_for_both_collectors(monkeypatch):
+    from algobench import formal_bbo_side_execution as execution
+    from algobench.formal_response_engine import ScoredPairArrays
+
+    class Collector:
+        _accumulator = None
+        traversal_diagnostics = {}
+
+        def consume(self, arrays):
+            seen.append((arrays.array('edge_score').tolist(), arrays.cancel_anchor_position.tolist()))
+
+    seen = []
+    reference, candidate = Collector(), Collector()
+    monkeypatch.setattr('algobench.formal_bbo_matching.BboResponseCollector', lambda *args: candidate)
+    monkeypatch.setattr(execution, 'compare_complete_graphs', lambda *args: {'passed': True})
+    spec = type('Spec', (), {'signature': 's', 'params': None})()
+    sink = object.__new__(execution.BboSideSink)
+    sink.first_batch_diagnostic = True
+    sink.diagnostic_rows = 2
+    sink._bbo_collectors = {spec: reference}
+    sink._native_artifacts = None
+    scores = ScoredPairArrays({'edge_score': np.array([.1, .3, .2])}, np.array([3, 3, 5]))
+
+    with pytest.raises(execution.BboBatchDiagnostic) as stopped:
+        sink._consume_response_sources(SimpleNamespace(num_rows=5), {'s': scores}, {})
+    assert seen == [([.1, .3], [3, 3])] * 2
+    assert stopped.value.record['input_candidate_rows'] == 2
+    assert stopped.value.record['available_batch_rows'] == 5
+
+
 @pytest.mark.parametrize('tied', [False, True])
 def test_sparse_bbo_uses_adjusted_canonical_csr_and_preserves_matching(tied):
     from scipy import sparse

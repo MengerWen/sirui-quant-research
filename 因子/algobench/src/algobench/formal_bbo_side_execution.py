@@ -138,6 +138,7 @@ def native_graph_accumulator(storage,manifest):
 class BboSideSink(PairReducerSink):
     first_batch_diagnostic = False
     diagnostic_backend = 'range_index'
+    diagnostic_rows = None
     native_build_manifest = None
 
     def _consume_response_sources(self,view,scored_arrays,response_arrays):
@@ -146,6 +147,11 @@ class BboSideSink(PairReducerSink):
         from .formal_bbo_matching import BboResponseCollector
         spec, reference = next(iter(self._bbo_collectors.items()))
         arrays = scored_arrays[spec.signature]
+        if self.diagnostic_rows is not None and self.diagnostic_rows < arrays.num_rows:
+            prefix = slice(0, self.diagnostic_rows)
+            anchors = arrays.cancel_anchor_position
+            arrays = replace(arrays, columns={name: arrays.take_rows(name, prefix) for name in arrays.columns},
+                cancel_anchor_position=None if anchors is None else anchors[prefix])
         reference.general_range_index = False
         started = time.perf_counter()
         reference.consume(arrays)
@@ -186,7 +192,8 @@ class BboSideSink(PairReducerSink):
                 reference_matching_seconds=reference_matching,
                 candidate_matching_seconds=candidate_matching)
         raise BboBatchDiagnostic(dict(diagnostic=True,factor_production_accepted=False,
-            input_candidate_rows=view.num_rows,reference_seconds=reference_seconds,candidate_seconds=indexed_seconds,
+            input_candidate_rows=arrays.num_rows,available_batch_rows=view.num_rows,
+            reference_seconds=reference_seconds,candidate_seconds=indexed_seconds,
             candidate_backend=self.diagnostic_backend,
             native_identity=getattr(indexed._accumulator,'native_identity',None),
             reference_accumulator=type(reference._accumulator).__name__,
@@ -238,6 +245,7 @@ def run_bbo_side(source, task):
     sink.bind_context(source['context'])
     sink.first_batch_diagnostic = source.get('bbo_first_batch_diagnostic',False)
     sink.diagnostic_backend = source.get('bbo_diagnostic_backend','range_index')
+    sink.diagnostic_rows = source.get('bbo_diagnostic_rows')
     sink.native_build_manifest = source.get('bbo_native_build_manifest')
     native_identity = None
     if sink.native_build_manifest and not sink.first_batch_diagnostic:

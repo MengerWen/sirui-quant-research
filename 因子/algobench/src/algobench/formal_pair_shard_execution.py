@@ -25,6 +25,7 @@ class PairShardExecution:
     bbo_diagnostic_backend: str = 'range_index'
     bbo_first_batch_diagnostic: bool = False
     bbo_diagnostic_target: str | None = None
+    bbo_diagnostic_rows: int | None = None
     ledger: object = None
     input_rows: int = 0
 
@@ -43,6 +44,9 @@ class PairShardExecution:
                 not self.bbo_first_batch_diagnostic or self.bbo_diagnostic_target not in
                 ('own-buy', 'own-sell', 'opposite-buy', 'opposite-sell')):
             raise ValueError('BBO diagnostic target requires a named first-batch quote side')
+        if self.bbo_diagnostic_rows is not None and (not self.bbo_first_batch_diagnostic
+                or type(self.bbo_diagnostic_rows) is not int or not 1 <= self.bbo_diagnostic_rows <= 250_000):
+            raise ValueError('BBO diagnostic row limit requires one through 250000 first-batch rows')
         checkpoint=(self.bbo_checkpoint_root,self.bbo_checkpoint_scratch,self.bbo_checkpoint_contract)
         if any(value is not None for value in checkpoint) and not all(isinstance(value,str) and value for value in checkpoint):
             raise ValueError('BBO checkpoint requires result root, local scratch and frozen contract together')

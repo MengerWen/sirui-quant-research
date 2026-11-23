@@ -250,6 +250,7 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, owner
             bbo_native_build_manifest=settings.bbo_native_build_manifest,
             bbo_diagnostic_backend=settings.bbo_diagnostic_backend,
             bbo_first_batch_diagnostic=settings.bbo_first_batch_diagnostic,
+            bbo_diagnostic_rows=settings.bbo_diagnostic_rows,
             shard_cuts=contiguous_workload_cuts(workload, lease.slots),
             enable_adaptive_response_prelookup=sink.enable_adaptive_response_prelookup)
         if side_partitioned_bbo and settings.bbo_checkpoint_root and not settings.bbo_first_batch_diagnostic:

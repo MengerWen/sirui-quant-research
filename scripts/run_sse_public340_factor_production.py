@@ -784,8 +784,9 @@ def stock_probe(args, preflight):
     if args.stock_mode=='bbo-diagnostic' and len(args.code)!=1:
         raise ValueError('BBO 首批对照只接受一只明确股票')
     diagnostic_target = getattr(args, 'bbo_diagnostic_target', None)
-    if diagnostic_target is not None and args.stock_mode != 'bbo-diagnostic':
-        raise ValueError('指定 BBO 规格及方向时必须使用首批诊断')
+    diagnostic_rows = getattr(args, 'bbo_diagnostic_rows', None)
+    if (diagnostic_target is not None or diagnostic_rows is not None) and args.stock_mode != 'bbo-diagnostic':
+        raise ValueError('指定 BBO 规格、方向或候选行数时必须使用首批诊断')
     day = args.date[0]
     ensure_clock(args,preflight,day)
     pub = publication()
@@ -801,7 +802,7 @@ def stock_probe(args, preflight):
     if args.stock_mode == 'bbo-diagnostic':
         shard_config.update(bbo_side_partition_minimum_pairs=1,bbo_first_batch_diagnostic=True,
             bbo_diagnostic_backend=getattr(args,'bbo_diagnostic_backend','range_index'),
-            bbo_diagnostic_target=diagnostic_target)
+            bbo_diagnostic_target=diagnostic_target,bbo_diagnostic_rows=diagnostic_rows)
     initialize_worker(preflight['runtime_path'],preflight['sources'],clock_root(args),ledger,shard_config,
         preflight['resources']['f40_candidate_memory_mib']*1024**2,preflight['resources'].get('f40_cache_roots',()),
         preflight['resources'].get('worker_reclaim_threshold_mib',1536)*1024**2,
@@ -1289,6 +1290,7 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--bbo-diagnostic-backend',choices=('range_index','native_graph'),default='range_index')
     result.add_argument('--bbo-diagnostic-target', choices=('own-buy', 'own-sell', 'opposite-buy', 'opposite-sell'),
         help='只对指定规格和方向的第一个候选批次做完整结果对照')
+    result.add_argument('--bbo-diagnostic-rows', type=int, help='按原顺序比较首批候选的指定行数')
     return result
 
 
