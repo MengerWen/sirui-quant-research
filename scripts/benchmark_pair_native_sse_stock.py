@@ -1,5 +1,5 @@
 """只读既有 Q_equity 时钟，单股验收 H2 与 H3 双 BBO 变体。"""
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from contextlib import contextmanager, nullcontext
 import argparse
 import json
@@ -67,10 +67,10 @@ def structural_score_differences(left, right):
         order = np.lexsort(keys.T[::-1])
         return keys[order], values[order]
 
-    if left['candidates'].keys() != right['candidates'].keys() or left['events'].keys() != right['events'].keys():
-        raise ValueError('structural score modes produced different specifications')
+    if left['events'].keys() != right['events'].keys():
+        raise ValueError('structural score modes produced different quote specifications')
     candidates, events = {}, {}
-    for name in left['candidates']:
+    for name in sorted(left['candidates'].keys() & right['candidates'].keys()):
         akeys, a = order_candidates(left['candidates'][name])
         bkeys, b = order_candidates(right['candidates'][name])
         equal_keys = np.array_equal(akeys, bkeys)
@@ -89,7 +89,8 @@ def structural_score_differences(left, right):
             examples=[dict(quote_seq=int(aseq[event]), quote_ts_ns=int(ats[event]),
                 order_side='B' if side == 0 else 'S', **score_difference(a[side, event], b[side, event]))
                 for side, event in diff[:5]])
-    return dict(candidates=candidates, event_best=events)
+    return dict(candidates=candidates, event_best=events, candidate_trace_specs={
+        'reference': sorted(left['candidates']), 'comparison': sorted(right['candidates'])})
 
 
 def run(args,settings,*,context_consumer=None):
@@ -177,9 +178,14 @@ def run(args,settings,*,context_consumer=None):
             results[stage] = context_consumer(calls[0])
             continue
         outputs,rows,traces = {},{},{}
-        for mode in ('python','native'):
+        trace_scores = stage == 'structural' and getattr(args, 'trace_structural_scores', False)
+        modes = ('python','native','native_batch') if trace_scores else ('python','native')
+        for mode in modes:
             print(json.dumps(dict(phase=stage,mode=mode,date=args.date,code=args.code)),flush=True)
-            active = settings if mode == 'native' else PairNativeExecution()
+            if mode == 'native_batch':
+                active = replace(settings, threads=1, fused_stock=False, logical_partitions=1)
+            else:
+                active = settings if mode == 'native' else PairNativeExecution()
             execution,entry = {},{}
             gap = SpecialGapSink()
             folder = args.hot/stage/mode
@@ -192,7 +198,7 @@ def run(args,settings,*,context_consumer=None):
                 return collect_structural(public,window_spec=SPEC,quote=quote,scales=scales,
                     f40_source_path=folder/'f40.parquet',telemetry_out=execution,method_version=3)
             scope = nullcontext()
-            if stage == 'structural' and getattr(args, 'trace_structural_scores', False):
+            if trace_scores:
                 traces[mode] = dict(candidates={}, events={})
                 scope = capture_structural_scores(traces[mode])
             with pair_native_execution(active),capture_pair_stream(capture_graphs=False) as calls,scope:
@@ -217,7 +223,8 @@ def run(args,settings,*,context_consumer=None):
             table('structural/lineage',pd.DataFrame([a[2]]),pd.DataFrame([b[2]]))
         results[stage] = dict(input_timing=input_timing,input_phases=diagnostics['phases'],modes=rows)
         if traces:
-            results[stage]['score_differences'] = structural_score_differences(traces['python'], traces['native'])
+            results[stage]['score_differences'] = {mode: structural_score_differences(traces['python'], traces[mode])
+                for mode in ('native', 'native_batch')}
     return dict(read=read_timing,queries=queries,input_rows=item.input_rows,events=len(events),
         clock_path=str(clock_path),clock_identity=clock.identity,phase_source=phase_entry,
         engineering_source=str(engineering_source),engineering_sha256=digest,engineering_scales=scales,
