@@ -30,7 +30,14 @@ def phase_statuses(frame, codes):
     identity = frame['nescsecurityid'] if 'nescsecurityid' in frame else frame.get('code', pd.Series(dtype='string'))
     clock = pd.to_numeric(frame.mdtime, errors='raise')
     phase = pd.to_numeric(frame.tradingphasecode, errors='coerce')
-    selected = pd.DataFrame(dict(code=identity.astype('string').str.slice(0,6), excluded=phase.ne(3)))
+    identity = identity.astype('string').str.slice(0,6)
+    excluded = phase.ne(3)
+    if len(identity) == len(clock):
+        from .sse_phase_native import native_phase_flags
+        native = native_phase_flags(identity, clock, excluded, codes)
+        if native is not None:
+            return {code:PhaseStatus(bool(flag & 1), bool(flag & 2)) for code,flag in zip(codes,native,strict=True)}
+    selected = pd.DataFrame(dict(code=identity, excluded=excluded))
     selected = selected.loc[clock.ge(93000000) & clock.lt(93500000) & selected.code.isin(codes)]
     flags = selected.groupby('code',sort=False).excluded.any().to_dict()
     return {c:PhaseStatus(c in flags,bool(flags.get(c,False))) for c in codes}

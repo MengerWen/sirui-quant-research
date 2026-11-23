@@ -24,6 +24,8 @@ SNAPSHOT_GRID_SOURCE := ../../../lv2_snapshot_workspace/native/snapshot_grid.cpp
 TRADING_WINDOW := $(BIN_DIR)/trading_window
 TRADING_WINDOW_LIBRARY := $(BIN_DIR)/libtrading_window.so
 TRADING_WINDOW_SOURCES := $(L2_NATIVE)/trading_window.cpp $(L2_NATIVE)/trading_window_core.hpp ../../../third_party/nlohmann-json/json.hpp
+SSE_PHASE_STATUS := $(BIN_DIR)/sse_phase_status
+SSE_PHASE_STATUS_LIBRARY := $(BIN_DIR)/libsse_phase_status.so
 PARQUET_FITTER := $(BIN_DIR)/fit_open5m_kernel_parquet
 PANEL_MERGER := $(BIN_DIR)/merge_factor_panels
 FACTOR_LAB_PANEL := $(BIN_DIR)/factor_lab_ofi
@@ -32,7 +34,7 @@ PARQUET_CFLAGS ?= $(shell pkg-config --cflags arrow parquet openssl)
 PARQUET_LIBS ?= $(shell pkg-config --libs arrow parquet openssl)
 
 .PHONY: all check-assignment-bounds
-all: $(SELECTOR) $(INTERVAL) $(FITTER) $(CLOCK) $(PAGE_GROUP) $(AUCTION) $(AUCTION_LIBRARY) $(JOURNAL) $(JOURNAL_LIBRARY) $(DORIS_SQL) $(DORIS_SQL_LIBRARY) $(STOCK_SCALES) $(FACTOR_LAB_OFI) snapshot-grid trading-window
+all: $(SELECTOR) $(INTERVAL) $(FITTER) $(CLOCK) $(PAGE_GROUP) $(AUCTION) $(AUCTION_LIBRARY) $(JOURNAL) $(JOURNAL_LIBRARY) $(DORIS_SQL) $(DORIS_SQL_LIBRARY) $(STOCK_SCALES) $(FACTOR_LAB_OFI) snapshot-grid trading-window sse-phase-status
 
 .PHONY: snapshot-grid
 snapshot-grid: $(SNAPSHOT_GRID) $(SNAPSHOT_GRID_LIBRARY)
@@ -56,6 +58,18 @@ $(TRADING_WINDOW) $(TRADING_WINDOW_LIBRARY): $(TRADING_WINDOW_SOURCES)
 	@set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
 	    $(CXX) $(CPPFLAGS) -O3 -std=c++20 -Wall -Wextra -Werror \
 	    -DTRADING_WINDOW_HASH=$$(cat $^ | sha256sum | cut -d' ' -f1) "$<" -o "$$tmp"; \
+	    chmod 755 "$$tmp"; mv -f "$$tmp" "$@"
+
+.PHONY: sse-phase-status
+sse-phase-status: $(SSE_PHASE_STATUS) $(SSE_PHASE_STATUS_LIBRARY)
+
+$(SSE_PHASE_STATUS): CPPFLAGS += -DSSE_PHASE_STATUS_CLI
+$(SSE_PHASE_STATUS_LIBRARY): CPPFLAGS += -fPIC -shared
+$(SSE_PHASE_STATUS) $(SSE_PHASE_STATUS_LIBRARY): sse_phase_status.cpp
+	mkdir -p "$(BIN_DIR)"
+	@set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	    $(CXX) $(CPPFLAGS) -O3 -std=c++17 -Wall -Wextra -Werror \
+	    -DSSE_PHASE_STATUS_HASH=$$(sha256sum "$<" | cut -d' ' -f1) "$<" -o "$$tmp"; \
 	    chmod 755 "$$tmp"; mv -f "$$tmp" "$@"
 
 $(FACTOR_LAB_OFI): ../../factor_lab/native/ofi_l1.cpp ../../factor_lab/native/ofi_l1.hpp

@@ -16,6 +16,16 @@ def test_batch_phase_status_preserves_missing_window_and_any_frame_rule():
     assert phase_statuses(pd.DataFrame(),codes) == {c:PhaseStatus() for c in codes}
 
 
+def test_phase_status_preserves_nullable_phases_and_opening_cutoff():
+    from algobench.sse_phase import phase_statuses
+
+    frame = pd.DataFrame(dict(nescsecurityid=['600000.SH', '600000.SH', '600001.SH', '600002.SH', None],
+        mdtime=pd.Series([93_000_000, 93_500_000, 93_499_999.5, None, 93_000_000], dtype='Float64'),
+        tradingphasecode=pd.Series([None, 8, 8, 8, 8], dtype='Int64')))
+    assert phase_statuses(frame, ['600002', '600001', '600000', '600001']) == {
+        '600002': PhaseStatus(), '600001': PhaseStatus(True, True), '600000': PhaseStatus(True)}
+
+
 def test_any_noncontinuous_phase_excludes_before_replay(monkeypatch):
     frame = pd.DataFrame(dict(nescsecurityid=['600000.SH']*3,
         mdtime=[92959000, 93000000, 93459000], tradingphasecode=[8, 3, 8]))
