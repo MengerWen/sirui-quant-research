@@ -1359,5 +1359,456 @@
         }
       ]
     }
+  },
+  "shared_stock_preparation_full_pool": {
+    "readback": {
+      "revision": "35699e6a13717dc45702d32e9591b73a000a57ad",
+      "root": "outputs/sirui/sse-cpp-calibration-20261124/cpp-migration-20261122-01a200ec-p75-fixed-shared-stock-01a2090a-r01/",
+      "complete_sha256": "62d09969a7f19b59eb3e3b85f95d981fb310c18c5de1a620014ab1182503e7b0",
+      "runtime_sha256": "a3538bef13ec5bcb53e0f446edd0683ca37e0224272da1448543046fb3a34f7c",
+      "calendar": [
+        "2024-10-29"
+      ],
+      "acceptance": {
+        "passed": true,
+        "stock_days": 2266,
+        "dates": 1
+      },
+      "scope_sha256": "4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666",
+      "parameter_values_sha256": "f2e245aedf294150c98ffca319b1ee9cc112e47e7ea439fafc3851cd7410b30a",
+      "eight_group_values_sha256": "a89e1088d3ae3084d4ca5f49c936627022c32fa54bab1ad391385fb0ac4beb3a",
+      "coordinator_active_seconds": 379.1124292239547,
+      "fixed_inputs": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+      "guard": {
+        "key": "outputs/sirui/algobench/reports/guard/p75-fixed-shared-stock-01a2090a-r01_20261123T172537Z_21ed22c60aa441dca41c54cb671a5184.json",
+        "sha256": "bcd77f7dccc85109ee63e568df54708b3ef73332377995a4b3a8efeed790b50f",
+        "start": "2026-11-23T17:25:37.352084Z",
+        "end": "2026-11-23T17:32:00.419840Z",
+        "resources": {
+          "average_effective_cores": 3.2798432851673107,
+          "cpu_system_seconds": 272.924227,
+          "cpu_throttled_seconds": 2.118113,
+          "cpu_usage_seconds": 1255.623526,
+          "cpu_user_seconds": 982.699298,
+          "io_read_bytes": 352256,
+          "io_read_operations": 1451843,
+          "io_write_bytes": 24428544,
+          "io_write_operations": 1696770,
+          "memory_current_end_bytes": 28147712,
+          "memory_peak_bytes": 13869060096,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 382.83034182712436
+        },
+        "trading_window": {
+          "active_wall_seconds": 382.83034182712436,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-11-24T08:57:00+08:00",
+              "missing_started": "2026-11-24T08:52:00+08:00",
+              "thaw": "2026-11-24T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/home/wenjie/.local/state/sirui/cpp-migration-20261122-01a200ec/guard/trading-events/guard-p75-fixed-shared-stock-01a2090a-r01-50fdaab6.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 0.00033299999999999996,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        }
+      },
+      "native_assignment": {
+        "build_manifest": "/tmp/wenjie-cpp-migration-20261122-01a200ec/sse-p75-stock-profiles-01a2090a-r02-assignment-build/BUILD.json",
+        "library": {
+          "schema_version": "calibration-assignment-native-build-v2",
+          "abi": 1,
+          "source_sha256": "f8856ca251addde3bb1f053756bb9ba1890f33971bf5bb6ea3a95452ba5496a1",
+          "source": "/home/wenjie/src/sirui-quant-research/因子/algobench/native/calibration_assignment.cpp",
+          "library": "libalgobench_calibration_assignment.so",
+          "library_sha256": "ca39e7aad2d7861af868bae158fe5477eb48081595208128929d537f5251ec37",
+          "compiler": "g++",
+          "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+          "flags": [
+            "-O3",
+            "-std=c++20",
+            "-fPIC",
+            "-shared",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-fno-fast-math",
+            "-ffp-contract=off",
+            "-march=x86-64",
+            "-mtune=generic",
+            "-pthread"
+          ],
+          "linked_libraries": [
+            "\tlinux-vdso.so.1 (0x000073339ea72000)",
+            "\tlibstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6 (0x000073339e600000)",
+            "\tlibm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x000073339e8b4000)",
+            "\tlibgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 (0x000073339e5d2000)",
+            "\tlibc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x000073339e200000)",
+            "\t/lib64/ld-linux-x86-64.so.2 (0x000073339ea74000)"
+          ],
+          "platform": "Linux-7.0.0-27-generic-x86_64-with-glibc2.43",
+          "build_log_sha256": "d8f62a6e694323c3b47d9bca53a054e13a99b9fb322180616c6dee425dcbfca9",
+          "third_party_notices": {
+            "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29",
+            "pair_engine-NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+          },
+          "additional_sources": {
+            "pair_engine.cpp": "ab1d5183bbfb169128fd77795b07f2ef9439734cdff2b9cdba4784d41c0ae422"
+          },
+          "build_manifest_sha256": "7c95f15d595ead3132c6d28e13912f70a6a3e99326b086872cb8e6346ad0eb54"
+        }
+      },
+      "days": {
+        "2024-10-29": [
+          {
+            "phase": "kernel",
+            "input_content_sha256": "492a47ef276cb035012249da1a3ae9b3f54437b694c546d86b2c87c8084020a5",
+            "expected_stock_days": 2266,
+            "passed_stock_days": 2257,
+            "status_counts": {
+              "passed": 2257,
+              "excluded": 0,
+              "no_evidence": 9,
+              "error": 0
+            },
+            "special_positive_gap_edges": 0
+          },
+          {
+            "phase": "structural",
+            "input_content_sha256": "492a47ef276cb035012249da1a3ae9b3f54437b694c546d86b2c87c8084020a5",
+            "expected_stock_days": 2266,
+            "passed_stock_days": 2257,
+            "status_counts": {
+              "passed": 2257,
+              "excluded": 0,
+              "no_evidence": 9,
+              "error": 0
+            },
+            "special_positive_gap_edges": 0
+          }
+        ]
+      },
+      "stages": {
+        "2024-10-29/episode": {
+          "facts": {
+            "schema_version": "open5m-f40-staged-single-match-v2",
+            "stage": "episode",
+            "completed_stocks": 2257,
+            "counts": {
+              "candidates": 0,
+              "episodes": 2656058,
+              "matches": 0,
+              "nonzero_orders": 0,
+              "simple_path_edges": 0
+            },
+            "eligible": {
+              "episode_event_gate": 2108780,
+              "episode_wall_seconds": 1271216
+            },
+            "support_sha256": "6578682a1c2488764d422652eeb70515cf8d6652d55670c4fb0774a987733b5b",
+            "parameters": {},
+            "stock_audit_science_sha256": "429307628251948a41aef6d41ef736d51c916054d03755bf83bf60b547bddaad"
+          },
+          "audit_sha256": "5c3f27ef5c451d365ee7c077eb0afd842ac86757a0e94d11d1c0cfb7abcb5fb0",
+          "modified": "2026-11-24T01:29:44+08:00"
+        },
+        "2024-10-29/anchor": {
+          "facts": {
+            "schema_version": "open5m-f40-staged-single-match-v2",
+            "stage": "anchor",
+            "completed_stocks": 2257,
+            "counts": {
+              "candidates": 0,
+              "episodes": 2597742,
+              "matches": 0,
+              "nonzero_orders": 0,
+              "simple_path_edges": 0
+            },
+            "eligible": {
+              "price_upper_ticks": 1864232,
+              "search_event_gate": 2595125,
+              "search_wall_seconds": 2595125
+            },
+            "support_sha256": "c2d2ba8f670bcc37d4430d84918ea9e473d4dc1d00c797c42a3c353cf0160a86",
+            "parameters": {
+              "f40_episode_event_gap": 217992,
+              "f40_episode_wall_seconds": 46.16
+            },
+            "stock_audit_science_sha256": "341cb86c537f353eeef844848750e5915ef99b35bcc797c208f4214e6b67ef2f"
+          },
+          "audit_sha256": "7f82c7043aab9ad0061d3da5b7415cd78d9702aac5e43f2bf7ea8ed8ec1d9718",
+          "modified": "2026-11-24T01:30:08+08:00"
+        },
+        "2024-10-29/cost": {
+          "facts": {
+            "schema_version": "open5m-f40-staged-single-match-v2",
+            "stage": "cost",
+            "completed_stocks": 2257,
+            "counts": {
+              "candidates": 2733560447,
+              "episodes": 2597742,
+              "matches": 0,
+              "nonzero_orders": 0,
+              "simple_path_edges": 0
+            },
+            "eligible": {
+              "lambda40": 2594998
+            },
+            "support_sha256": "4dfca14f20848283ef2cfae6647ef2cdd107618811ddca244749606df78be985",
+            "parameters": {
+              "f40_episode_event_gap": 217992,
+              "f40_episode_wall_seconds": 46.16,
+              "f40_price_upper_ticks": 1215,
+              "f40_search_event_gap": 166138,
+              "f40_search_wall_seconds": 31.53,
+              "p": 1.0,
+              "theta_events": 14602.237856357644,
+              "theta_price_ticks": 4.328085122666891,
+              "theta_qty": 0.09953567355091437,
+              "theta_wall_seconds": 2.1207617101067764
+            },
+            "stock_audit_science_sha256": "286e5352433bcd5be63dcb0d1e5a86d35e72018227fa0f46d1af28e2a4cf34d8"
+          },
+          "audit_sha256": "5c0745964e97dc698afe3a3402fc199462c9efecdc6be8f4883659f1b8c4f6d4",
+          "modified": "2026-11-24T01:30:43+08:00"
+        },
+        "2024-10-29/match_1": {
+          "facts": {
+            "schema_version": "open5m-f40-staged-single-match-v2",
+            "stage": "match_1",
+            "completed_stocks": 2257,
+            "counts": {
+              "candidates": 2733560447,
+              "episodes": 2597742,
+              "matches": 2370861,
+              "nonzero_orders": 3788770,
+              "simple_path_edges": 2351717
+            },
+            "eligible": {
+              "theta40_L": 1437053
+            },
+            "support_sha256": "4bd34a2c6c679c89bf747650f9f7563fe8d0640cce71ad82fa2d5de8ea6ece34",
+            "parameters": {
+              "f40_episode_event_gap": 217992,
+              "f40_episode_wall_seconds": 46.16,
+              "f40_price_upper_ticks": 1215,
+              "f40_search_event_gap": 166138,
+              "f40_search_wall_seconds": 31.53,
+              "lambda40": 0.01969435181397171,
+              "p": 1.0,
+              "theta_events": 14602.237856357644,
+              "theta_price_ticks": 4.328085122666891,
+              "theta_qty": 0.09953567355091437,
+              "theta_wall_seconds": 2.1207617101067764
+            },
+            "stock_audit_science_sha256": "82e431aaa3613b2828775eaafe7530a54d170b6c8d5d68c5dc7db6a3fd01be76"
+          },
+          "audit_sha256": "1fbb5585026eb461ca3a028f814ba0f1677d83ed97bfd87d78b9f3919e05e1f5",
+          "modified": "2026-11-24T01:31:34+08:00"
+        }
+      },
+      "match_delivery_intervals_seconds": [],
+      "final_match_to_complete_seconds": 25.0
+    },
+    "comparison_to_frozen_reference": {
+      "revision": "35699e6a13717dc45702d32e9591b73a000a57ad",
+      "checks": {
+        "calendar": true,
+        "acceptance": true,
+        "days": true,
+        "scope_sha256": true,
+        "parameter_values_sha256": true,
+        "eight_group_values_sha256": true
+      },
+      "stages": {
+        "2024-10-29/episode": true,
+        "2024-10-29/anchor": true,
+        "2024-10-29/cost": true,
+        "2024-10-29/match_1": true
+      },
+      "passed": true
+    },
+    "timing": {
+      "business_scope": {
+        "active_wall_seconds": 382.3667990863323,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-SB",
+          "scripts/run_sse_public340_calibration.py",
+          "--expected-revision",
+          "35699e6a13717dc45702d32e9591b73a000a57ad",
+          "--timing-only",
+          "--dates",
+          "2024-10-29",
+          "--engineering-kernel",
+          "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/runtime_parameters.json",
+          "--fixed-stage-inputs",
+          "--share-fixed-stock-preparation",
+          "--engineering-kernel-sha256",
+          "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+          "--output",
+          "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261124/cpp-migration-20261122-01a200ec-p75-fixed-shared-stock-01a2090a-r01",
+          "--control",
+          "/home/wenjie/.local/state/sirui/sse-cpp-calibration-20261124/cpp-migration-20261122-01a200ec-p75-fixed-shared-stock-01a2090a-r01",
+          "--hot",
+          "/tmp/wenjie-sse-cpp-calibration-20261124/cpp-migration-20261122-01a200ec-p75-fixed-shared-stock-01a2090a-r01",
+          "--overlap-days",
+          "1",
+          "--workers",
+          "16",
+          "--batch-input-identities",
+          "--sql-limit",
+          "3",
+          "--parser-threads",
+          "4",
+          "--f40-day-concurrency",
+          "1",
+          "--f40-anchor-concurrency",
+          "1",
+          "--f40-assignment-build",
+          "/tmp/wenjie-cpp-migration-20261122-01a200ec/sse-p75-stock-profiles-01a2090a-r02-assignment-build/BUILD.json"
+        ],
+        "end_epoch": 1795455119.8369002,
+        "exit_code": 0,
+        "raw_wall_seconds": 382.3667786065489,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795454737.47012
+      },
+      "guard_sha256": "bcd77f7dccc85109ee63e568df54708b3ef73332377995a4b3a8efeed790b50f",
+      "phases": {
+        "kernel": {
+          "phase_timing_sha256": "9543b0fbc633b134e0887808bd66c3f2e9813aa143da46ff3710fe4beb1bbe60",
+          "receipt_sha256": "15a949acf5805cee0f10eb814b2e905733a2cda7dbd875b247e595cc11382b95",
+          "active_wall_seconds": 122.17268981970847,
+          "cpu_seconds": 833.8634069999999,
+          "overlap_days": 1,
+          "completed_dates": [
+            "2024-10-29"
+          ],
+          "per_date_control_seconds": [
+            6.254250755533576
+          ],
+          "collection_seconds": 110.70535667613149,
+          "extraction_seconds": 13.63381902128458,
+          "extraction_cpu_seconds": 22.070050173,
+          "clock_seconds": 6.632692312821746,
+          "collection_compute_wall_seconds": 67.18426739796996,
+          "longest_stock_seconds": 65.57172319293022,
+          "raw_rows": 15196719,
+          "coalesced_compute": {
+            "cpu_seconds": 769.513758,
+            "shared_candidate_peak_bytes": 536084484,
+            "shared_candidate_replays": 2250
+          }
+        },
+        "structural": {
+          "phase_timing_sha256": "1083eb61d4a0e40e4ccba3b42ad45fc586705985c79932b4264f861eb847e5d9",
+          "receipt_sha256": "9c26fd55f135cd317f083ff9b2d399f8db48afb9d48b3131037e5bfb50c3c6e8",
+          "active_wall_seconds": 66.55449366569519,
+          "cpu_seconds": 3.6563449999999875,
+          "overlap_days": 1,
+          "completed_dates": [
+            "2024-10-29"
+          ],
+          "per_date_control_seconds": [
+            23.079756304621696
+          ],
+          "collection_seconds": 40.80140489153564,
+          "extraction_seconds": 0.0,
+          "extraction_cpu_seconds": 0.0,
+          "clock_seconds": 0.0,
+          "collection_compute_wall_seconds": 0.0022741537541151047,
+          "longest_stock_seconds": 32.19341936521232,
+          "raw_rows": 15196719,
+          "coalesced_compute": {
+            "reused_from_phase": "kernel",
+            "cpu_seconds": 0.0
+          }
+        },
+        "f40": {
+          "phase_timing_sha256": "abb24f55eda475bef82eeb27ffae70ef58b224edb8610e1358996057bc22d52f",
+          "seconds": 129.27365856058896,
+          "cpu_seconds": 393.968472,
+          "stages": {
+            "episode": {
+              "startup_wall_seconds": 0.22141260653734207,
+              "startup_cpu_seconds": 0.2511549999999261,
+              "days": {
+                "2024-10-29": {
+                  "compute_started_active_seconds": 11263550.402106235,
+                  "ended_active_seconds": 11263562.868533002
+                }
+              },
+              "wall_seconds": 12.75386206060648,
+              "cpu_seconds": 60.97177599999998
+            },
+            "anchor": {
+              "startup_wall_seconds": 0.25124840438365936,
+              "startup_cpu_seconds": 0.2759879999999839,
+              "days": {
+                "2024-10-29": {
+                  "compute_started_active_seconds": 11263563.631941564,
+                  "ended_active_seconds": 11263588.521806158
+                }
+              },
+              "wall_seconds": 25.22208116017282,
+              "cpu_seconds": 86.28328399999998
+            },
+            "cost": {
+              "startup_wall_seconds": 0.2501149959862232,
+              "startup_cpu_seconds": 0.2844029999999975,
+              "days": {
+                "2024-10-29": {
+                  "compute_started_active_seconds": 11263595.463196104,
+                  "ended_active_seconds": 11263621.258944152
+                }
+              },
+              "wall_seconds": 26.31130894832313,
+              "cpu_seconds": 59.76984399999992
+            },
+            "match_1": {
+              "startup_wall_seconds": 0.2946717757731676,
+              "startup_cpu_seconds": 0.32453399999985777,
+              "days": {
+                "2024-10-29": {
+                  "compute_started_active_seconds": 11263628.864477566,
+                  "ended_active_seconds": 11263676.117921544
+                }
+              },
+              "wall_seconds": 47.74621229991317,
+              "cpu_seconds": 186.19316099999992
+            }
+          }
+        },
+        "runtime": {
+          "phase_timing_sha256": "672229763762ee6b710e5393dc663b042371c713ba500accec5ca7b97c7bcd97",
+          "seconds": 1.0515752546489239,
+          "cpu_seconds": 0.13011299999993753
+        },
+        "kernel_freeze": {
+          "phase_timing_sha256": "beb2b227adb22b8a34798a613b6ef044126a2d4173b53204f475299201a76047",
+          "seconds": 2.10323004797101,
+          "cpu_seconds": 0.1235829999999396
+        },
+        "structural_freeze": {
+          "phase_timing_sha256": "c791479e35ac5000d44f639b76b44f2e1a0311e06a1b9ff916989cf4f004d6cc",
+          "seconds": 6.945406263694167,
+          "cpu_seconds": 6.350640999999996
+        }
+      }
+    }
   }
 }
