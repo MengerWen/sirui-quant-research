@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <set>
 #include <vector>
 
 #if defined(_WIN32)
@@ -29,11 +30,37 @@ struct Level {
 };
 
 struct Book {
-    explicit Book(Index prices) : levels{std::vector<Level>(prices), std::vector<Level>(prices)},
-                                  best{-1, prices} {}
+    Book(Index prices, bool capture) : levels{std::vector<Level>(prices), std::vector<Level>(prices)},
+                                      best{-1, prices}, capture_(capture) {}
+
+    void change(Index leg, Index price, Index delta) {
+        auto& depth = levels[leg][price].depth;
+        const auto updated = depth + delta;
+        if (capture_) {
+            if (!depth && updated) active_[leg].insert(price);
+            else if (depth && !updated) active_[leg].erase(price);
+        }
+        depth = updated;
+    }
+
+    void checkpoint(const Index* prices, Index* output) const {
+        std::fill_n(output, 8, Index{0});
+        auto write = [&](Index leg, auto at, auto end) {
+            for (Index level = 0; level < 2 && at != end; ++level, ++at) {
+                output[4 * leg + 2 * level] = prices[*at];
+                output[4 * leg + 2 * level + 1] = levels[leg][*at].depth;
+            }
+        };
+        write(0, active_[0].rbegin(), active_[0].rend());
+        write(1, active_[1].begin(), active_[1].end());
+    }
 
     std::array<std::vector<Level>, 2> levels;
     std::array<Index, 2> best;
+
+private:
+    bool capture_;
+    std::array<std::set<Index>, 2> active_;
 };
 
 Index lane(std::int8_t side) { return side == 1 ? 0 : 1; }
@@ -47,7 +74,7 @@ void extend_extreme(Index& extreme_price, Index price, std::int8_t side) {
 bool scan(Index count, Index order_count, Index price_count,
           const std::int8_t* kind, const std::int8_t* side, const std::uint8_t* continuous,
           const Index* const* columns, const Index* prices, Index window_start, bool close_initial,
-          Index* data, std::int8_t* order_side, std::int8_t* initial_legs, Index& proof) {
+          Index* data, std::int8_t* order_side, std::int8_t* initial_legs, Index& proof, Index* checkpoints) {
     const auto seq = columns[0], ts = columns[1], quantity = columns[2], event_price = columns[3];
     const auto owner = columns[4], bid = columns[5], ask = columns[6];
     const auto row = [&](Index slot) { return data + slot * fields; };
@@ -55,7 +82,7 @@ bool scan(Index count, Index order_count, Index price_count,
         return static_cast<Index>(std::lower_bound(prices, prices + price_count, price) - prices);
     };
     std::vector<Order> orders(order_count);
-    Book book(price_count);
+    Book book(price_count, checkpoints != nullptr);
     std::fill_n(data, order_count * fields, Index{0});
     for (Index slot = 0; slot < order_count; ++slot)
         for (const auto field : {first, added, closed, exhausted, last_initial, first_in_window, last_in_window})
@@ -122,7 +149,7 @@ bool scan(Index count, Index order_count, Index price_count,
             if (level.head < 0) level.head = slot;
             else orders[level.tail].next = slot;
             level.tail = slot;
-            level.depth += qty;
+            book.change(leg, coordinate, qty);
             if (leg == 0) book.best[0] = std::max(book.best[0], coordinate);
             else book.best[1] = std::min(book.best[1], coordinate);
             pending = -1;
@@ -151,7 +178,7 @@ bool scan(Index count, Index order_count, Index price_count,
                 const auto slot = trade_slots[leg];
                 if (slot != active) {
                     row(slot)[remaining] -= qty;
-                    book.levels[leg][orders[slot].price].depth -= qty;
+                    book.change(leg, orders[slot].price, -qty);
                 }
                 orders[slot].traded += qty;
             }
@@ -167,11 +194,12 @@ bool scan(Index count, Index order_count, Index price_count,
             if (order[added] < 0 || qty > order[remaining] || (direction && direction != order_side[slot]))
                 return false;
             order[remaining] -= qty;
-            book.levels[lane(order_side[slot])][orders[slot].price].depth -= qty;
+            book.change(lane(order_side[slot]), orders[slot].price, -qty);
             orders[slot].cancelled += qty;
         }
         while (book.best[0] >= 0 && !book.levels[0][book.best[0]].depth) --book.best[0];
         while (book.best[1] < price_count && !book.levels[1][book.best[1]].depth) ++book.best[1];
+        if (checkpoints) book.checkpoint(prices, checkpoints + 8 * pos);
     }
     proof = close_initial ? pending : -1;
     if (proof >= 0) row(proof)[closed] = seq[count - 1];
@@ -184,14 +212,14 @@ bool scan(Index count, Index order_count, Index price_count,
 
 LEDGER_API const char* sse_order_ledger_source() { return LEDGER_HASH(SSE_ORDER_LEDGER_HASH); }
 
-LEDGER_API int sse_order_ledger_v1(Index count, Index orders, Index prices,
+LEDGER_API int sse_order_ledger_v2(Index count, Index orders, Index prices,
         const std::int8_t* kind, const std::int8_t* side, const std::uint8_t* continuous,
         const Index* const* columns, const Index* price_axis, Index window_start, int close_initial,
-        Index* data, std::int8_t* order_side, std::int8_t* initial_legs, Index* proof) noexcept {
+        Index* data, std::int8_t* order_side, std::int8_t* initial_legs, Index* proof, Index* checkpoints) noexcept {
     try {
         if (count <= 0 || orders <= 0 || prices <= 0) return 1;
         return scan(count, orders, prices, kind, side, continuous, columns, price_axis,
-                    window_start, close_initial != 0, data, order_side, initial_legs, *proof) ? 0 : 1;
+                    window_start, close_initial != 0, data, order_side, initial_legs, *proof, checkpoints) ? 0 : 1;
     } catch (const std::exception&) {
         return 2;
     }

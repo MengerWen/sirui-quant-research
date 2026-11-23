@@ -109,6 +109,19 @@ def test_numeric_native_ledger_preserves_every_logical_field_and_public_fact(bac
             public_order_facts(expected,include_source_endpoints=endpoints),check_exact=True)
         pd.testing.assert_frame_equal(public_order_facts(compact,include_source_endpoints=endpoints),
             public_order_facts(expected,include_source_endpoints=endpoints),check_exact=True)
+    if backend == 'cpp':
+        from snapshot.sse_orderbook import SSEOrderBook
+        frozen = reconstruct_sse_orders(frame, window_spec=WINDOW, accelerated=False)
+        with monkeypatch.context() as patch:
+            def unexpected_source_replay(*args):
+                pytest.fail('the certified fixture must capture checkpoints in the native ledger')
+            patch.setattr(SSEOrderBook, 'apply_source_event', unexpected_source_replay)
+            captured = reconstruct_sse_orders(frame, window_spec=WINDOW, materialize_orders=False)
+        np.testing.assert_array_equal(captured.checkpoints, frozen.checkpoints)
+        assert captured.diagnostics() == frozen.diagnostics()
+        assert list(captured.orders) == list(frozen.orders)
+        assert {key: asdict(value) for key, value in captured.orders.items()} == {
+            key: asdict(value) for key, value in frozen.orders.items()}
 
 
 @pytest.mark.parametrize('fault',['quantity','price','fifo','side','duplicate','direction','cancel','residual'])

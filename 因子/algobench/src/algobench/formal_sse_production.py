@@ -231,7 +231,8 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
         if on_phase: on_phase('public_input_begin')
         mark = timing.perf_counter()
         try:
-            replay = reconstruct_eligible(events,window_spec=production_window(),status=phase,capture_book_state=True)
+            replay = reconstruct_eligible(events,window_spec=production_window(),status=phase,capture_book_state=True,
+                accelerated=not reference)
         except SSEDayExcluded as error:
             return dict(**basic,values=np.full(340,np.nan),status='excluded',reason=error.reason,audit=None,
                 wall_seconds=timing.perf_counter()-start,cpu_seconds=timing.process_time()-cpu)

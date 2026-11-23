@@ -252,9 +252,9 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
         raise TypeError('capture_book_state must be a boolean')
     if type(materialize_orders) is not bool:
         raise TypeError('materialize_orders must be a boolean')
-    if accelerated and not capture_book_state and source_checkpoint is None and not submissions:
+    if accelerated and source_checkpoint is None and not submissions:
         projected=_numeric_reconstruction(frame,window_spec,day,cutoff,replay_options,
-            materialize_orders=materialize_orders)
+            materialize_orders=materialize_orders or capture_book_state,capture_book_state=capture_book_state)
         if projected is not None:
             return projected
     book = SSEOrderBook()
@@ -361,35 +361,45 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
                              book_state_captured=capture_book_state)
 
 
-def _numeric_reconstruction(frame,window_spec,day,cutoff,replay_options,*,materialize_orders):
+def _numeric_reconstruction(frame,window_spec,day,cutoff,replay_options,*,materialize_orders,capture_book_state):
     from .event_prestate_accel import scan_sse_order_ledger
     from snapshot.replay.options import SSE_CUTOFF_CLOSURE_CONTRACT
     if replay_options.sse_cutoff_closure not in (None,SSE_CUTOFF_CLOSURE_CONTRACT):
         return None
     projection=scan_sse_order_ledger(frame,window_start=day+pd.Timedelta(hours=9,minutes=30),
-        close_initial=replay_options.sse_cutoff_closure is not None)
+        close_initial=replay_options.sse_cutoff_closure is not None,capture_book_state=capture_book_state)
     if projection is None:
         return None
-    ids,sides,data,initial_legs,proof=projection
-    orders=_materialize_numeric_orders(frame,ids,sides,data,initial_legs) if materialize_orders else None
+    ids,sides,data,initial_legs,proof,checkpoints=projection
+    orders=_materialize_numeric_orders(frame,ids,sides,data,initial_legs,checkpoints) if materialize_orders else None
     for values in (ids,sides,data):
         values.setflags(write=False)
-    return SSEReconstruction(frame,orders,np.zeros((0,8),dtype=np.int64),window_spec,day,
+    return SSEReconstruction(frame,orders,checkpoints if capture_book_state else np.zeros((0,8),dtype=np.int64),window_spec,day,
         str(frame.code.iloc[0]),int(frame.channel_no.iloc[0]),cutoff,replay_options.version,
         dict(contract=replay_options.sse_cutoff_closure,blocks=int(proof is not None),
             observed_quantity=int(data[ids==proof,6][0]) if proof is not None else 0),
-        book_state_captured=False,_numeric_order_projection=(ids,sides,data),
+        book_state_captured=capture_book_state,_numeric_order_projection=None if capture_book_state else (ids,sides,data),
         _legal_unrested_trade_legs=int(np.count_nonzero(initial_legs)))
 
 
-def _materialize_numeric_orders(frame,ids,sides,data,initial_legs):
+def _materialize_numeric_orders(frame,ids,sides,data,initial_legs,checkpoints):
     timestamps=frame.ts.tolist()
     sequence,quantities,prices=frame.seq.tolist(),frame.qty.tolist(),frame.price_tick.tolist()
     orders={}
     for oid,sign,row in zip(ids.tolist(),sides.tolist(),data.tolist()):
         first,add=row[:2]
+        quotes = (((), ()), ((), ()))
+        if checkpoints is not None and first:
+            before = checkpoints[first - 1].tolist()
+            books = []
+            for offset in (0, 4):
+                level_prices = before[offset:offset + 4:2]
+                level_sizes = before[offset + 1:offset + 4:2]
+                count = sum(price > 0 for price in level_prices)
+                books.append((tuple(level_prices[:count]), tuple(level_sizes[:count])))
+            quotes = books
         order=LogicalOrder(oid,'B' if sign==1 else 'S',sequence[first],timestamps[first],first,
-            ((),()),((),()),observed_qty=row[2],live_qty=row[3],
+            *quotes,observed_qty=row[2],live_qty=row[3],
             episode_closed_seq=None if row[4]<0 else row[4],
             execution_exhausted_level=None if row[5]<0 else bool(row[5]))
         if add>=0:

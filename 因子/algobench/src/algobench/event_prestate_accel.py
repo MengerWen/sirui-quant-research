@@ -174,11 +174,11 @@ SSE_ORDER_PROJECTION_COLUMNS=('first_pos','add_pos','observed_qty','remaining','
     'first_window_initial_pos','window_extreme','last_window_initial_pos')
 
 
-def scan_sse_order_ledger(events,*,window_start,close_initial):
+def scan_sse_order_ledger(events,*,window_start,close_initial,capture_book_state=False):
     """严格原生账本的数组入口；不满足值域或资格时交回源状态机。"""
     from .formal_sse_order_ledger_native import order_ledger_build, scan_order_ledger
     native = order_ledger_build()
-    if native is None and njit is None:
+    if native is None and (njit is None or capture_book_state):
         return None
     kinds=events.etype.map({'order':0,'trade':1,'cancel':2})
     side=events.side.map({'B':1,'S':-1,'':0,'N':0})
@@ -205,15 +205,16 @@ def scan_sse_order_ledger(events,*,window_start,close_initial):
         events.seq.to_numpy(np.int64),events.ts.to_numpy('datetime64[ns]').view(np.int64),qty,price,
         _slots(ids,owner),_slots(ids,bid),_slots(ids,ask),sides,ids,prices,continuous,
         int(pd.Timestamp(window_start).value),bool(close_initial))
+    checkpoints = np.empty((len(kind), 8), dtype=np.int64) if capture_book_state else None
     if native is None:
         data,order_sides,initial_legs,pending,valid=_compiled_sse_order_ledger(*arguments)
     else:
-        data,order_sides,initial_legs,pending,valid=scan_order_ledger(native,*arguments)
+        data,order_sides,initial_legs,pending,valid=scan_order_ledger(native,*arguments,checkpoints=checkpoints)
     if not valid:
         return None
     born=np.flatnonzero(data[:,0]>=0)
     born=born[np.argsort(data[born,0],kind='stable')]
-    return ids[born],order_sides[born],data[born],initial_legs,(int(ids[pending]) if pending>=0 else None)
+    return ids[born],order_sides[born],data[born],initial_legs,(int(ids[pending]) if pending>=0 else None),checkpoints
 
 
 def _sse_order_ledger(kind,seq,ts,quantity,event_price,owner,bid,ask,side,ids,prices,continuous,
