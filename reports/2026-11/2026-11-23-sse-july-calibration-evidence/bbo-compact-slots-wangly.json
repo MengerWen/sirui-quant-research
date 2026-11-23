@@ -1,0 +1,121 @@
+{
+  "sample": "shaped event-grouped BBO candidates",
+  "measured": "accumulator allocation and all updates",
+  "manifest_sha256": "a1c99ed920f3fe7f86ec7e0adf82f71adf4d3ec4c389d65354db9efc10b9f3b8",
+  "results": [
+    {
+      "candidates": 1048576,
+      "unique_edges": 521525,
+      "slots_bytes": {
+        "wide": 16777216,
+        "compact": 8388608
+      },
+      "retained_bytes": {
+        "wide": 102825984,
+        "compact": 94437376
+      },
+      "exact_graph_and_index_sha256": "1dd863d13708552842530d9d350cd594f30b66d86377bab87393ac57efba8b1e",
+      "seconds": {
+        "wide": [
+          0.056335752829909325,
+          1.085669256746769,
+          1.8077293075621128,
+          1.2373084872961044,
+          1.5885401461273432,
+          0.0788098368793726
+        ],
+        "compact": [
+          0.03879576921463013,
+          0.03595361486077309,
+          3.3281521294265985,
+          2.514271343126893,
+          0.2899110447615385,
+          0.09022047743201256
+        ]
+      },
+      "medians": {
+        "wide": 1.1614888720214367,
+        "compact": 0.19006576109677553
+      }
+    },
+    {
+      "candidates": 8388608,
+      "unique_edges": 4166556,
+      "slots_bytes": {
+        "wide": 134217728,
+        "compact": 67108864
+      },
+      "retained_bytes": {
+        "wide": 807469056,
+        "compact": 740360192
+      },
+      "exact_graph_and_index_sha256": "40f76d44ae517014c84d0feb57b429d445d73631a310d1aeb0d096136f9fee7d",
+      "seconds": {
+        "wide": [
+          4.684652481228113,
+          6.9395575020462275,
+          25.007179517298937,
+          3.954074302688241,
+          7.902754336595535,
+          15.95453729853034
+        ],
+        "compact": [
+          5.9637163039296865,
+          10.612603375688195,
+          14.574333185330033,
+          4.4556017480790615,
+          8.403933195397258,
+          6.371375698596239
+        ]
+      },
+      "medians": {
+        "wide": 7.421155919320881,
+        "compact": 7.3876544469967484
+      }
+    }
+  ],
+  "tests_passed": 579,
+  "test_guard": {
+    "object": "sirui-wangly/wangly/outputs/sirui/algobench/reports/guard/compact-native-bbo-e82b28bde-r01_20261123T105359Z_1b1ce2a381ec44909a6969246f6de202.json",
+    "sha256": "8560a84a171afcd4ca480b0660883aa5af5e63dea0bfe1c899f608f83ca54449",
+    "revision": "e82b28bded3d9538852f49c5ed79e05c82e91c97",
+    "exit_code": 0,
+    "resource_usage": {
+      "average_effective_cores": 0.9918548097835584,
+      "cpu_system_seconds": 3.851945,
+      "cpu_throttled_seconds": 0.000959,
+      "cpu_usage_seconds": 66.083373,
+      "cpu_user_seconds": 62.231427,
+      "io_read_bytes": 4911104,
+      "io_read_operations": 50839,
+      "io_write_bytes": 8192,
+      "io_write_operations": 82865,
+      "memory_current_end_bytes": 34443264,
+      "memory_peak_bytes": 1010302976,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 66.62605489045382
+    }
+  },
+  "paired_guard": {
+    "object": "sirui-wangly/wangly/outputs/sirui/algobench/reports/guard/compact-native-bbo-paired-e82b28bde-r01_20261123T105848Z_aae0b5cee3254b18b9f6b159bc9d315f.json",
+    "sha256": "80fae7379047d2c02bb5ae025feeeea8be9716377dd40485db01a3c8d10f854c",
+    "revision": "e82b28bded3d9538852f49c5ed79e05c82e91c97",
+    "exit_code": 0,
+    "resource_usage": {
+      "average_effective_cores": 0.9985038191408174,
+      "cpu_system_seconds": 120.145329,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 131.012576,
+      "cpu_user_seconds": 10.867248,
+      "io_read_bytes": 0,
+      "io_read_operations": 4798,
+      "io_write_bytes": 20480,
+      "io_write_operations": 8,
+      "memory_current_end_bytes": 12320768,
+      "memory_peak_bytes": 6915690496,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 131.20888822712004
+    }
+  },
+  "scope": "Synthetic graphs establish exact construction and reduced memory. Repeated Linux wall times varied under shared load."
+}
