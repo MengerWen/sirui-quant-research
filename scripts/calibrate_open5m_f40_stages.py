@@ -505,17 +505,22 @@ def stage_workers(stage, workers, date_concurrency=1):
     return min(workers,16-date_concurrency) if stage == 'anchor' else workers
 
 
-def fixed_day_stage_inputs(stages, day):
+def fixed_interval_stage_inputs(stages, dates):
     body = {k:v for k,v in stages.items() if k != "content_sha256"}
+    dates = list(dates)
+    upstream_dates = stages["dates"]
     if (stages.get("schema_version") != STAGE_SCHEMA
             or hashlib.sha256(_canonical(body)).hexdigest() != stages.get("content_sha256")
-            or day not in stages["dates"]
+            or not 1 <= len(dates) <= 5 or dates[0] not in upstream_dates
             or [s["stage"] for s in stages["stages"]] != ["episode","anchor","cost","match_1"]):
         raise ValueError("invalid fixed F40 stage reference")
+    first = upstream_dates.index(dates[0])
+    if dates != upstream_dates[first:first + len(dates)]:
+        raise ValueError("fixed F40 stages require consecutive reference dates")
     result = {}
     for row in stages["stages"]:
-        if day not in row["daily_receipt_hashes"] or not (0 < row["theta40_L_input"] < math.inf):
-            raise ValueError("fixed F40 stage lacks its day receipt or length scale")
+        if not set(dates).issubset(row["daily_receipt_hashes"]) or not (0 < row["theta40_L_input"] < math.inf):
+            raise ValueError("fixed F40 stage lacks interval receipts or length scale")
         result[row["stage"]] = (StructuralCalibrationParameters(**row["input_parameters"]), row["theta40_L_input"])
     return result
 
@@ -538,9 +543,7 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
     source_revision = source_revision or revision
     manifests = _load_sources(source_root, dates, source_revision)
     parameters = initial_parameters or StructuralCalibrationParameters()
-    if fixed_stages is not None and len(dates) != 1:
-        raise ValueError("fixed F40 inputs require one benchmark date")
-    fixed = fixed_day_stage_inputs(fixed_stages, dates[0]) if fixed_stages is not None else {}
+    fixed = fixed_interval_stage_inputs(fixed_stages, dates) if fixed_stages is not None else {}
     assignment_identity = None
     if assignment_build is not None:
         from algobench.formal_calibration_assignment_native import load_calibration_assignment

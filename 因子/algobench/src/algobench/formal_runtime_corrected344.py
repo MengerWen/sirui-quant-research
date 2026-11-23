@@ -205,16 +205,17 @@ def fixed_v7_stage_sources(root):
 
 
 def read_fixed_v7_stages(sources, dates):
-    if (len(dates) != 1 or set(sources) != {"kernel", "stages"}
+    if (set(sources) != {"kernel", "stages"}
             or sources["kernel"].get("sha256") != FIXED_V7_KERNEL_SHA
             or sources["stages"].get("sha256") != FIXED_V7_STAGES_SHA):
-        raise ValueError("fixed-stage timing requires one day and the signed v7 inputs")
+        raise ValueError("fixed-stage timing requires the signed v7 inputs")
     kernel = read_verified_parameter_source(sources["kernel"])
     stages = read_verified_parameter_source(sources["stages"])
     validate_kernel_bundle(kernel)
     if (stages.get("content_sha256") != FIXED_V7_STAGE_CONTENT or stages["dates"] != kernel["dates"]
-            or len(stages["dates"]) != 601 or dates[0] not in stages["dates"]):
+            or len(stages["dates"]) != 601):
         raise ValueError("fixed-stage upstream dates or F40 identity differ")
+    validate_trial_dates(list(dates), kernel["dates"])
     return stages
 
 

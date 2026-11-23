@@ -537,8 +537,8 @@ def build_selected_date_bundle(
         if not corrected:
             raise ValueError('core structural freeze requires corrected 344 provenance')
         support_ids = tuple(name for name in support_ids if not name.startswith(('f40.', 'lambda40.')))
-    if fixed_stage_sources is not None and (bounded_kernel is None or len(expected_dates) != 1):
-        raise ValueError("fixed-stage measurement requires a single-day estimate")
+    if fixed_stage_sources is not None and bounded_kernel is None:
+        raise ValueError("fixed-stage measurement requires a bounded interval estimate")
     if bounded_kernel is not None:
         from algobench.formal_runtime_corrected344 import validate_trial_cohort
         if group_ids != CORRECTED344_GROUPS or benchmark_only or structural_only or not corrected:

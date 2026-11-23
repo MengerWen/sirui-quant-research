@@ -1465,9 +1465,11 @@ class Calibration:
         kernel_receipts,structural_receipts = [],[]
         values = None
         fixed_stages = None
-        engineering = None
+        engineering = self.engineering_inputs() if getattr(self.a, 'fixed_stage_inputs', False) else None
+        if engineering is not None:
+            from calibrate_open5m_f40_stages import fixed_interval_stage_inputs
+            fixed_interval_stage_inputs(engineering[1], dates)
         if getattr(self.a, 'share_fixed_stock_preparation', False):
-            engineering = self.engineering_inputs()
             if self.accepted('structural', dates[0]) is None:
                 self.fixed_stock_scales = engineering[0]
         for phase,receipts in (('kernel',kernel_receipts),('structural',structural_receipts)):
@@ -1684,11 +1686,13 @@ def parse_args(argv=None):
         parser.error(str(error))
     if (args.engineering_kernel is None) != (args.engineering_kernel_sha256 is None):
         parser.error('engineering kernel requires both its path and SHA-256')
-    if args.fixed_stage_inputs and (not args.timing_only or len(args.dates or ()) != 1 or not args.engineering_kernel):
-        parser.error("fixed stage inputs require one timing-only date and an authenticated full-period runtime")
-    if args.reuse_fixed_day_inputs and (not args.fixed_stage_inputs or args.overlap_days != 1 or args.profile_daily_only):
+    date_count = len(args.dates or ())
+    if args.fixed_stage_inputs and (not args.timing_only or not 1 <= date_count <= 5 or not args.engineering_kernel):
+        parser.error("fixed stage inputs require one to five timing-only dates and an authenticated full-period runtime")
+    if args.reuse_fixed_day_inputs and (not args.fixed_stage_inputs or date_count != 1
+            or args.overlap_days != 1 or args.profile_daily_only):
         parser.error('fixed-day input reuse requires the single-date fixed-stage timing entry')
-    if args.share_fixed_stock_preparation and (not args.fixed_stage_inputs or args.overlap_days != 1
+    if args.share_fixed_stock_preparation and (not args.fixed_stage_inputs or date_count != 1 or args.overlap_days != 1
             or args.profile_daily_only or args.reuse_fixed_day_inputs):
         parser.error('shared stock preparation requires one fixed-stage date and its own timing scope')
     if bool(args.pair_dispatch_policy)!=bool(args.pair_dispatch_build):

@@ -1552,8 +1552,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         parser.error("F40 workers times component workers must be between 1 and 16")
     if args.max_day_attempts < 1:
         parser.error("--max-day-attempts must be positive")
-    if args.fixed_v7_stage_root and (not args.bounded_kernel_sha256 or args.expected_date_count != 1):
-        parser.error("fixed v7 stages require a single-day bounded calibration")
+    if args.fixed_v7_stage_root and not args.bounded_kernel_sha256:
+        parser.error("fixed v7 stages require a bounded calibration")
     if args.bounded_kernel_sha256 is None:
         try:
             validate_date_inventory(args.expected_date_count, args.expected_dates_sha256)

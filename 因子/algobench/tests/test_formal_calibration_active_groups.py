@@ -26,17 +26,19 @@ def test_structural_support_collection_uses_production_float64_scoring(monkeypat
     assert current_pair_native_execution() == before
 
 
-def test_fixed_day_references_bind_the_601_day_kernel_and_each_f40_stage(tmp_path, monkeypatch):
+def test_fixed_interval_references_bind_the_601_day_kernel_and_each_f40_stage(tmp_path, monkeypatch):
     from algobench import formal_runtime_corrected344 as runtime
     refs = runtime.fixed_v7_stage_sources(tmp_path)
     dates = pd.bdate_range("2023-01-02", periods=601).strftime("%Y-%m-%d").tolist()
     documents = {runtime.FIXED_V7_KERNEL_SHA: {"dates": dates}, runtime.FIXED_V7_STAGES_SHA:
                  {"dates": dates, "content_sha256": runtime.FIXED_V7_STAGE_CONTENT}}
     monkeypatch.setattr(runtime, "validate_kernel_bundle", lambda _: None)
+    monkeypatch.setattr(runtime, "validate_full_dates", lambda calendar: None)
     monkeypatch.setattr(runtime, "read_verified_parameter_source", lambda ref: documents[ref["sha256"]])
     assert runtime.read_fixed_v7_stages(refs, dates[:1]) is documents[runtime.FIXED_V7_STAGES_SHA]
-    for invalid in ([], dates[:2], ["2099-01-01"]):
-        with pytest.raises(ValueError, match="fixed-stage"):
+    assert runtime.read_fixed_v7_stages(refs, dates[:3]) is documents[runtime.FIXED_V7_STAGES_SHA]
+    for invalid in ([], dates[::2][:3], dates[:6], ["2099-01-01"]):
+        with pytest.raises(ValueError, match="consecutive formal dates"):
             runtime.read_fixed_v7_stages(refs, invalid)
     with pytest.raises(ValueError, match="signed v7"):
         runtime.read_fixed_v7_stages({**refs, "stages": refs["kernel"]}, dates[:1])

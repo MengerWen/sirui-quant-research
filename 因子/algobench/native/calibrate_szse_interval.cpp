@@ -59,7 +59,6 @@ Interval parse(const Args& argv) {
         !std::regex_match(job.id,std::regex("[a-z0-9][a-z0-9-]{0,70}")) ||
         !std::regex_match(job.sql_limit,std::regex("([1-9]|1[0-6])"))) throw std::invalid_argument(usage);
     job.dates.assign(argv.begin()+i,argv.end());
-    if (!job.fixed_root.empty() && job.dates.size()!=1) throw std::invalid_argument(usage);
     for (const auto& day:job.dates)
         if (!std::regex_match(day,std::regex("[0-9]{4}-[0-9]{2}-[0-9]{2}"))) throw std::invalid_argument(usage);
     if (!std::is_sorted(job.dates.begin(),job.dates.end()) ||
