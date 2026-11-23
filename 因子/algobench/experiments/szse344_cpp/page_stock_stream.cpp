@@ -11,12 +11,10 @@
 #include <limits>
 #include <memory>
 #include <mutex>
-#include <optional>
 #include <semaphore>
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <syncstream>
 #include <thread>
 #include <vector>
 
@@ -147,35 +145,13 @@ private:
         const bool early_bbo = !config.empty() && std::string_view(config.back()) == "allow-early-bbo";
         const bool overlap_reserved = early_bbo || (!config.empty() && std::string_view(config.back()) == "allow-heavy-overlap");
         if (overlap_reserved) config.pop_back();
-        constexpr std::string_view helper_prefix = "reserve-heavy-helpers=";
-        std::uint64_t helper_limit = 0;
-        if (overlap_reserved && !config.empty() && std::string_view(config.back()).starts_with(helper_prefix)) {
-            helper_limit = number(std::string_view(config.back()).substr(helper_prefix.size()));
-            config.pop_back();
-            if (helper_limit > 8) throw std::invalid_argument("heavy stock helper limit exceeds eight");
-        }
         const bool overlap = parallel_iceberg_ && overlap_reserved && request.bytes >= parallel_iceberg_bytes
             && auxiliary.try_lock() && slots_.try_acquire();
         const std::unique_ptr<ComputeSlots, decltype(&release_slot)> extra(overlap ? &slots_ : nullptr, release_slot);
         if (auxiliary.owns_lock() && !overlap) auxiliary.unlock();
-        std::ptrdiff_t reserved = 0;
-        const auto return_helpers = [&](ComputeSlots* slots) { if (reserved) slots->release(reserved); };
-        const std::unique_ptr<ComputeSlots, decltype(return_helpers)> helpers(
-            overlap && helper_limit ? &slots_ : nullptr, return_helpers);
-        if (helpers) {
-            while (reserved < static_cast<std::ptrdiff_t>(helper_limit) && helpers->try_acquire()) ++reserved;
-        }
-        std::optional<ComputeSlots> stock_helpers;
-        if (reserved) stock_helpers.emplace(reserved);
-        if (helper_limit) {
-            std::osyncstream(std::clog) << "SZSE344_HEAVY_HELPERS " << request.ordinal << " "
-                << helper_limit << " " << reserved << '\n';
-        }
-        auto* available_helpers = stock_helpers ? &*stock_helpers : &slots_;
         const auto* mode = overlap ? "opening-four-sources-parallel-iceberg" : "opening-four-sources";
         if (szse344_page_run_with_slots(request.pages.data(), request.pages.size(), mode,
-                config.size(), config.data(), &output, &length, &lease, overlap ? available_helpers : nullptr,
-                overlap && early_bbo)) {
+                config.size(), config.data(), &output, &length, &lease, overlap ? &slots_ : nullptr, overlap && early_bbo)) {
             fail(request.ordinal, szse344_page_last_error());
             return;
         }
