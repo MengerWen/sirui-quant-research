@@ -1,0 +1,142 @@
+{
+  "schema_version": "sirui-sse-bbo-quote-coverage-evidence-v1",
+  "date": "2025-07-16",
+  "code": "600930",
+  "acceptance_scope": "Subset coverage on the first 100,000 ordered own-sell rows; no graph update, matching, completed side, or full-day performance acceptance.",
+  "native_windows_synthetic": {
+    "randomized_exhaustive_fixtures": 64,
+    "masked_candidate_rows": 719
+  },
+  "matching_regression": {
+    "passed": 292
+  },
+  "trials": {
+    "nominal_bounds": {
+      "diagnostic": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-600930-own-sell-verified-coverage-01a2090a-r01/bbo_diagnostics/sse-600930-own-sell-verified-coverage-01a2090a-r01.json",
+      "diagnostic_readback": {
+        "sha256": "d8e12056cf5640ab5dc260b6cdc6c5a657c00c78ae1e6946226be7ecf7f3b9d1",
+        "code": "600930",
+        "input_rows": 1501909,
+        "partition": {
+          "diagnostic": true,
+          "factor_production_accepted": false,
+          "candidate_backend": "replacement_overlap",
+          "input_candidate_rows": 100000,
+          "available_batch_rows": 998642,
+          "replacement_overlap": {
+            "viable_rows": 97874,
+            "replacement_keys": 51902,
+            "action_keys": 83462,
+            "repeated_replacements": 23443,
+            "repeated_action_rows": 14412,
+            "largest_replacement_group": 4,
+            "coverage_build": {
+              "path": "/tmp/wenjie-cpp-migration-20261123-01a2090a/sse-600930-own-sell-verified-coverage-01a2090a-r01-build/libbbo_action_coverage.so",
+              "sha256": "ae9940172e0cb294af750ac700805aa2bf68928cd848478e6fe25af378ef96af"
+            },
+            "chase_covered_rows": 6,
+            "retreat_covered_rows": 0,
+            "all_active_amplitudes_covered_rows": 6
+          },
+          "observation_seconds": 0.03359820321202278,
+          "specification": 1,
+          "side": "S",
+          "pid": 343754
+        }
+      },
+      "guard": "usage/wenjie/outputs/sirui/algobench/reports/guard/sse-600930-own-sell-verified-coverage-01a2090a-r01-stock_20261123T193427Z_9fcf82f736f14f0a8396fbf3a19cd5a9.json",
+      "guard_readback": {
+        "sha256": "1a9f16ca9b881cb1703be6485554b7807acde1a9278513662fec4fd8a8b104b7",
+        "git_revision": "c6d9435d5ad6b4cb145639950cb776c6d42a4700",
+        "resource_usage": {
+          "average_effective_cores": 0.5649946487677739,
+          "cpu_system_seconds": 11.394234,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 76.96483,
+          "cpu_user_seconds": 65.570596,
+          "io_read_bytes": 122880,
+          "io_read_operations": 104060,
+          "io_write_bytes": 24576,
+          "io_write_operations": 52058,
+          "memory_current_end_bytes": 13557760,
+          "memory_peak_bytes": 17965998080,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 136.22222824208438
+        },
+        "name": "sse-600930-own-sell-verified-coverage-01a2090a-r01-stock",
+        "exit_code": 0,
+        "cpu_quota": "1600%",
+        "memory_max": "100G",
+        "memory_swap_max": "0"
+      },
+      "native_source_sha256": "d0a7a544d22f4e6016db80f917bf78ed014b95ae5addfa174766970d780620e1"
+    },
+    "actual_quotes": {
+      "diagnostic": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-600930-own-sell-actual-quote-coverage-01a2090a-r01/bbo_diagnostics/sse-600930-own-sell-actual-quote-coverage-01a2090a-r01.json",
+      "diagnostic_readback": {
+        "sha256": "15c2d5c1f54f8d2869d5c64e35b9069ffff7dd57531cc8fd445bc74a571c62a1",
+        "code": "600930",
+        "input_rows": 1501909,
+        "partition": {
+          "diagnostic": true,
+          "factor_production_accepted": false,
+          "candidate_backend": "replacement_overlap",
+          "input_candidate_rows": 100000,
+          "available_batch_rows": 998642,
+          "replacement_overlap": {
+            "viable_rows": 97874,
+            "replacement_keys": 51902,
+            "action_keys": 83462,
+            "repeated_replacements": 23443,
+            "repeated_action_rows": 14412,
+            "largest_replacement_group": 4,
+            "coverage_build": {
+              "path": "/tmp/wenjie-cpp-migration-20261123-01a2090a/sse-600930-own-sell-actual-quote-coverage-01a2090a-r01-build/libbbo_action_coverage.so",
+              "sha256": "0d4ad13df5975b05758a3dd9460595ad87912c1923e62a9305ac8fb5c0cb5847"
+            },
+            "chase_covered_rows": 6,
+            "retreat_covered_rows": 0,
+            "all_active_amplitudes_covered_rows": 6,
+            "actual_quote_coverage": {
+              "chase_covered_rows": 8188,
+              "retreat_covered_rows": 2773,
+              "all_active_amplitudes_covered_rows": 10959,
+              "quotes_examined": 2533983,
+              "eligible_quotes_for_fully_covered_rows": 2532048
+            }
+          },
+          "observation_seconds": 0.048494743183255196,
+          "specification": 1,
+          "side": "S",
+          "pid": 510721
+        }
+      },
+      "guard": "usage/wenjie/outputs/sirui/algobench/reports/guard/sse-600930-own-sell-actual-quote-coverage-01a2090a-r01-stock_20261123T194441Z_0444229d7b904f14a721474e2e3f1c1b.json",
+      "guard_readback": {
+        "sha256": "8e8c8910761da14af1008a1e9aa7e5d8e900f295328d3e5f0ce0ac81510d4aac",
+        "git_revision": "5df3971ac46fd9535f9bb0be170dd3a904d6e36d",
+        "resource_usage": {
+          "average_effective_cores": 0.5739818257950434,
+          "cpu_system_seconds": 12.968027,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 78.779226,
+          "cpu_user_seconds": 65.811198,
+          "io_read_bytes": 49152,
+          "io_read_operations": 101848,
+          "io_write_bytes": 16384,
+          "io_write_operations": 61254,
+          "memory_current_end_bytes": 13758464,
+          "memory_peak_bytes": 17984684032,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 137.25038400106132
+        },
+        "name": "sse-600930-own-sell-actual-quote-coverage-01a2090a-r01-stock",
+        "exit_code": 0,
+        "cpu_quota": "1600%",
+        "memory_max": "100G",
+        "memory_swap_max": "0"
+      },
+      "native_source_sha256": "0c107dd77a46800e763c593726afd0c25493bc58b6bb33a4c52ee822211acaeb"
+    }
+  }
+}
