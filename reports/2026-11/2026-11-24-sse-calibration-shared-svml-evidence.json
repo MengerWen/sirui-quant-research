@@ -1,0 +1,1004 @@
+{
+  "compared_date": "2024-10-29",
+  "build": {
+    "path": "/tmp/wenjie-cpp-migration-20261123-01a2090a/sse-calibration-svml-01a2090a-r03-build/BUILD.json",
+    "sha256": "4cd40ec8791268b4737703985284131e293b22d6d84b7a7c70cfbec5a81d7373",
+    "identity": {
+      "schema_version": "formal-pair-native-build-v1",
+      "abi": 1,
+      "source_sha256": "ea2a6c27601c8664b3dfafb9483a77a3fa3b676fb0024b5d06f3ee43ae89f923",
+      "source": "/tmp/wenjie-cpp-migration-20261123-01a2090a/sirui-quant-research/因子/algobench/native/pair_engine.cpp",
+      "library": "libalgobench_pair.so",
+      "library_sha256": "8e9c0037a2fa92345e8e9a2cf31587fb3a64f8c7d0eb87b76282ec860e4cc5d2",
+      "compiler": "g++",
+      "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "flags": [
+        "-O3",
+        "-std=c++20",
+        "-fPIC",
+        "-shared",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fno-fast-math",
+        "-ffp-contract=off",
+        "-march=x86-64",
+        "-mtune=generic",
+        "-pthread"
+      ],
+      "linked_libraries": [
+        "\tlinux-vdso.so.1 (0x00007d4e5483e000)",
+        "\tlibstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007d4e54400000)",
+        "\tlibm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x00007d4e542da000)",
+        "\tlibgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007d4e54778000)",
+        "\tlibc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x00007d4e54000000)",
+        "\t/lib64/ld-linux-x86-64.so.2 (0x00007d4e54840000)"
+      ],
+      "platform": "Linux-7.0.0-27-generic-x86_64-with-glibc2.43",
+      "build_log_sha256": "760f7c030a834f6d0bbf3f13d8b7f07b5aaf9c5af4981bdddc50844900851830",
+      "third_party_notices": {
+        "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29",
+        "SVML-LICENSE.txt": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9"
+      },
+      "additional_sources": {
+        "pair_svml_math.cpp": "bba5a527353af0af1a54988150dbb09ac4074e3580caf14c72eb0840ecae6b3e",
+        "svml_z0_exp_d_ha.s": "fd6538e25d5f689e34e35b136d3bda0d09b78142e468e15e6b895a889f5b0b60",
+        "svml_z0_pow_d_ha.s": "24282a2d15f708249486a519a47e11a8d2696c14c6437115b0613e21cbf71e01",
+        "svml_z0_log_d_ha.s": "24708becd6d7676ddc33c4030ed8a3bed86f82614a4eaf017f74017b3a3cc995",
+        "svml_z0_expm1_d_ha.s": "fbe1d10456ca98fd600203802c6eda843baf1d488bccb51378f8eb96399f06f3"
+      },
+      "source_headers": {
+        "pair_frozen_loop.hpp": "9fa8815e66421e5b8f12b3c8d9938738c78f8dcf4fc8b70bcd4eb2942859ed13",
+        "pair_svml_math.hpp": "5eabce209009bbc2587e36eada5d4c3e8a21a7f9005ee3c1a33c7a797f9903ed"
+      },
+      "frozen_math": {
+        "backend": "numpy_svml_avx512",
+        "revision": "3a713b13018325451c1b939d3914ceff5ec68e19",
+        "files": {
+          "LICENSE": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9",
+          "linux/avx512/svml_z0_exp_d_ha.s": "fd6538e25d5f689e34e35b136d3bda0d09b78142e468e15e6b895a889f5b0b60",
+          "linux/avx512/svml_z0_pow_d_ha.s": "24282a2d15f708249486a519a47e11a8d2696c14c6437115b0613e21cbf71e01",
+          "linux/avx512/svml_z0_log_d_ha.s": "24708becd6d7676ddc33c4030ed8a3bed86f82614a4eaf017f74017b3a3cc995",
+          "linux/avx512/svml_z0_expm1_d_ha.s": "fbe1d10456ca98fd600203802c6eda843baf1d488bccb51378f8eb96399f06f3"
+        }
+      }
+    },
+    "guard": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-calibration-svml-01a2090a-r03-build_20261123T210609Z_ee96d3aad44942eb8278651f45845f09.json",
+      "sha256": "41a31624fa0dfc64558cbaf7c8205fde475ca53b7f35c1428ef93cea35ac8972",
+      "receipt": {
+        "argv": [
+          "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-SB",
+          "scripts/build_pair_native.py",
+          "--output-root",
+          "/tmp/wenjie-cpp-migration-20261123-01a2090a/sse-calibration-svml-01a2090a-r03-build",
+          "--svml-source",
+          "/tmp/wenjie-cpp-migration-20261123-01a2090a/svml-frozen-source-3a713b13"
+        ],
+        "git_revision": "9f95ac0707653ba3bd851c375b96ef727ab8050e",
+        "exit_code": 0,
+        "cpu_quota": "1600%",
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "resource_usage": {
+          "average_effective_cores": 0.9816228777291406,
+          "cpu_system_seconds": 0.332896,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 12.304214,
+          "cpu_user_seconds": 11.971318,
+          "io_read_bytes": 0,
+          "io_read_operations": 5873,
+          "io_write_bytes": 8192,
+          "io_write_operations": 2309,
+          "memory_current_end_bytes": 14254080,
+          "memory_peak_bytes": 625520640,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 12.534563200548291
+        }
+      }
+    }
+  },
+  "stocks": [
+    {
+      "code": "600865",
+      "inputs": 6249,
+      "evidence": {
+        "path": "/home/wenjie/.local/state/sirui/cpp-migration-20261122-01a200ec/sse-calibration-svml-600865-01a2090a-r03.json",
+        "sha256": "7b0ec9c31f50bb3bf108b00fc43bf218e3b0f09c70bfde4684d8a220c879d30a"
+      },
+      "exact": {
+        "candidates": {},
+        "event_best": {
+          "px/best_quote_response_opposite_bbo": {
+            "events": [
+              319,
+              319
+            ],
+            "quote_axis_exact": true,
+            "differing_best_bits": 0,
+            "examples": []
+          },
+          "px/best_quote_response_own_bbo": {
+            "events": [
+              319,
+              319
+            ],
+            "quote_axis_exact": true,
+            "differing_best_bits": 0,
+            "examples": []
+          },
+          "act/best_quote_response_opposite_bbo": {
+            "events": [
+              319,
+              319
+            ],
+            "quote_axis_exact": true,
+            "differing_best_bits": 0,
+            "examples": []
+          },
+          "act/best_quote_response_own_bbo": {
+            "events": [
+              319,
+              319
+            ],
+            "quote_axis_exact": true,
+            "differing_best_bits": 0,
+            "examples": []
+          }
+        },
+        "candidate_trace_specs": {
+          "reference": [
+            "best_quote_response_opposite_bbo",
+            "best_quote_response_own_bbo"
+          ],
+          "comparison": []
+        },
+        "support_bits": {
+          "f16.queue_improvement_ratio": {
+            "eligible": [
+              2,
+              2
+            ],
+            "rows": [
+              2,
+              2
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          },
+          "f16.price_priority_ticks": {
+            "eligible": [
+              205,
+              205
+            ],
+            "rows": [
+              34,
+              34
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          },
+          "f31.bottleneck_quality": {
+            "eligible": [
+              1,
+              1
+            ],
+            "rows": [
+              1,
+              1
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          },
+          "lambda42.best_R": {
+            "eligible": [
+              361,
+              361
+            ],
+            "rows": [
+              361,
+              361
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          },
+          "p03.depletion": {
+            "eligible": [
+              1369,
+              1369
+            ],
+            "rows": [
+              233,
+              233
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          },
+          "f85.two_sided_best_depth": {
+            "eligible": [
+              3023,
+              3023
+            ],
+            "rows": [
+              1538,
+              1538
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          },
+          "lambda_RV.v32": {
+            "eligible": [
+              68,
+              68
+            ],
+            "rows": [
+              68,
+              68
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          }
+        }
+      },
+      "timings": {
+        "python": {
+          "wall_seconds": 0.18020186014473438,
+          "cpu_seconds": 0.18017981900000013,
+          "scope_cpu_seconds": 0.1801080000000006,
+          "memory_peak_bytes": 426483712,
+          "memory_current_bytes": 403435520
+        },
+        "native": {
+          "wall_seconds": 0.09041890688240528,
+          "cpu_seconds": 0.08949108500000058,
+          "scope_cpu_seconds": 0.08922800000000031,
+          "memory_peak_bytes": 426483712,
+          "memory_current_bytes": 403697664
+        },
+        "native_batch": {
+          "wall_seconds": 0.06996031664311886,
+          "cpu_seconds": 0.06995837299999952,
+          "scope_cpu_seconds": 0.06979500000000005,
+          "memory_peak_bytes": 426483712,
+          "memory_current_bytes": 403935232
+        },
+        "native_exact_bbo": {
+          "wall_seconds": 0.07263735309243202,
+          "cpu_seconds": 0.07263509800000012,
+          "scope_cpu_seconds": 0.07243900000000014,
+          "memory_peak_bytes": 426483712,
+          "memory_current_bytes": 404721664
+        },
+        "native_exact_scores": {
+          "wall_seconds": 0.07410364411771297,
+          "cpu_seconds": 0.07410131399999997,
+          "scope_cpu_seconds": 0.07391799999999993,
+          "memory_peak_bytes": 426483712,
+          "memory_current_bytes": 410828800
+        },
+        "native_exact_action": {
+          "wall_seconds": 0.07227268256247044,
+          "cpu_seconds": 0.07227051100000015,
+          "scope_cpu_seconds": 0.07200399999999973,
+          "memory_peak_bytes": 426483712,
+          "memory_current_bytes": 419479552
+        },
+        "native_frozen_math": {
+          "wall_seconds": 0.07241535559296608,
+          "cpu_seconds": 0.0724129299999996,
+          "scope_cpu_seconds": 0.07224699999999995,
+          "memory_peak_bytes": 428126208,
+          "memory_current_bytes": 428126208
+        }
+      },
+      "guard": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-calibration-svml-600865-01a2090a-r03_20261123T210647Z_3060cb9ca5314d0bbcf2b396c9ddcc1b.json",
+        "sha256": "350fc77f5e213428166438410762a6a16312a58f7967a25f6c5a8c4b69969f04",
+        "receipt": {
+          "argv": [
+            "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-SB",
+            "scripts/benchmark_pair_native_sse_stock.py",
+            "--expected-revision",
+            "9f95ac0707653ba3bd851c375b96ef727ab8050e",
+            "--date",
+            "2024-10-29",
+            "--code",
+            "600865",
+            "--sse-stage",
+            "structural",
+            "--trace-structural-scores",
+            "--exact-fused-scores",
+            "--exact-bbo-exponential",
+            "--exact-bbo-amplitudes",
+            "--native-threads",
+            "4",
+            "--build-manifest",
+            "/tmp/wenjie-cpp-migration-20261123-01a2090a/sse-calibration-svml-01a2090a-r03-build/BUILD.json",
+            "--engineering-source",
+            "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/runtime_parameters.json",
+            "--engineering-sha256",
+            "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+            "--clock-root",
+            "/tmp/wenjie-sse-cpp-calibration-20261122/factor-days/sse-p75-cold-integrated-native-01a2090a-r01/clocks/2024-10-29",
+            "--output",
+            "/home/wenjie/.local/state/sirui/cpp-migration-20261122-01a200ec/sse-calibration-svml-600865-01a2090a-r03.json",
+            "--hot",
+            "/tmp/wenjie-cpp-migration-20261123-01a2090a/sse-calibration-svml-600865-01a2090a-r03"
+          ],
+          "git_revision": "9f95ac0707653ba3bd851c375b96ef727ab8050e",
+          "exit_code": 0,
+          "cpu_quota": "1600%",
+          "memory_max": "100G",
+          "memory_swap_max": "0",
+          "resource_usage": {
+            "average_effective_cores": 0.9789528859909107,
+            "cpu_system_seconds": 0.492517,
+            "cpu_throttled_seconds": 0,
+            "cpu_usage_seconds": 5.406168,
+            "cpu_user_seconds": 4.91365,
+            "io_read_bytes": 0,
+            "io_read_operations": 17200,
+            "io_write_bytes": 655360,
+            "io_write_operations": 2962,
+            "memory_current_end_bytes": 18890752,
+            "memory_peak_bytes": 443330560,
+            "swap_peak_bytes": 0,
+            "wall_seconds": 5.522398551926017
+          }
+        }
+      },
+      "clock_identity": {
+        "clock": "sse-reconstructed-seq-equity-v1",
+        "day": "2024-10-29",
+        "channel_no": 3,
+        "kappa_enabled": false,
+        "descriptive_kappa": null,
+        "input_sha256": "5d4afd8b552db17d1484996222b4f7cfc61b048c982c500110e971df381197cf",
+        "code_version": "0961f59f15d3a3d7a6dc490906a30e27da244cfaf1e49b989cceed7103b54a77",
+        "arrays": {
+          "births": "0c5a2935a8e12c2d7f61527c7adc8533bd996aa65074612944fcf73c487ebc55",
+          "residuals": "85e3202be4b2ae8adb3c2c18201847d06e877b99ec9532d1a983be4c433e3e4c",
+          "observed": "ac0f0562147765e970f4e8884d40a683435c53b9b32d2caad27c036edcbd449c"
+        },
+        "completeness": {
+          "birth_ratio": 0.17585428298420175,
+          "births": 433963,
+          "births_window": 433963,
+          "cancel_window_known": true,
+          "completeness_applicable": false,
+          "cutoff_exclusive": "2024-10-29 09:35:00",
+          "missing_positions": 194805,
+          "native_max": 2663193,
+          "native_min": 647,
+          "native_span": 2662547,
+          "native_window_messages": 2020947,
+          "observed_messages": 2467742,
+          "reconstructed_window_messages": 2425885,
+          "residuals": 29025,
+          "residuals_window": 29025,
+          "securities": 422,
+          "securities_basis": "all observed equity prefixes",
+          "stock_messages": 2467742
+        },
+        "content_sha256": "08479788bd22848e1c0f9612a9ad7f3a4ded6cb18fbdd49aa522f59d4bfcd1dc"
+      },
+      "engineering_sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9"
+    },
+    {
+      "code": "601728",
+      "inputs": 10467,
+      "evidence": {
+        "path": "/home/wenjie/.local/state/sirui/cpp-migration-20261122-01a200ec/sse-calibration-svml-601728-01a2090a-r03.json",
+        "sha256": "0b325cfb8a77d6f1f2f7f1e9292cbb107093d5bf5f083fcda5cde5ae0eaf7984"
+      },
+      "exact": {
+        "candidates": {},
+        "event_best": {
+          "px/best_quote_response_opposite_bbo": {
+            "events": [
+              5,
+              5
+            ],
+            "quote_axis_exact": true,
+            "differing_best_bits": 0,
+            "examples": []
+          },
+          "px/best_quote_response_own_bbo": {
+            "events": [
+              5,
+              5
+            ],
+            "quote_axis_exact": true,
+            "differing_best_bits": 0,
+            "examples": []
+          },
+          "act/best_quote_response_opposite_bbo": {
+            "events": [
+              5,
+              5
+            ],
+            "quote_axis_exact": true,
+            "differing_best_bits": 0,
+            "examples": []
+          },
+          "act/best_quote_response_own_bbo": {
+            "events": [
+              5,
+              5
+            ],
+            "quote_axis_exact": true,
+            "differing_best_bits": 0,
+            "examples": []
+          }
+        },
+        "candidate_trace_specs": {
+          "reference": [
+            "best_quote_response_opposite_bbo",
+            "best_quote_response_own_bbo"
+          ],
+          "comparison": []
+        },
+        "support_bits": {
+          "f16.queue_improvement_ratio": {
+            "eligible": [
+              0,
+              0
+            ],
+            "rows": [
+              0,
+              0
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          },
+          "f16.price_priority_ticks": {
+            "eligible": [
+              134,
+              134
+            ],
+            "rows": [
+              17,
+              17
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          },
+          "f31.bottleneck_quality": {
+            "eligible": [
+              3,
+              3
+            ],
+            "rows": [
+              3,
+              3
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          },
+          "lambda42.best_R": {
+            "eligible": [
+              7,
+              7
+            ],
+            "rows": [
+              7,
+              7
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          },
+          "p03.depletion": {
+            "eligible": [
+              2548,
+              2548
+            ],
+            "rows": [
+              245,
+              245
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          },
+          "f85.two_sided_best_depth": {
+            "eligible": [
+              4844,
+              4844
+            ],
+            "rows": [
+              2226,
+              2226
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          },
+          "lambda_RV.v32": {
+            "eligible": [
+              267,
+              267
+            ],
+            "rows": [
+              267,
+              267
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          }
+        }
+      },
+      "timings": {
+        "python": {
+          "wall_seconds": 0.16393974795937538,
+          "cpu_seconds": 0.163925565,
+          "scope_cpu_seconds": 0.1645430000000001,
+          "memory_peak_bytes": 444002304,
+          "memory_current_bytes": 423182336
+        },
+        "native": {
+          "wall_seconds": 0.08240168541669846,
+          "cpu_seconds": 0.08239904300000012,
+          "scope_cpu_seconds": 0.08226799999999956,
+          "memory_peak_bytes": 444002304,
+          "memory_current_bytes": 423682048
+        },
+        "native_batch": {
+          "wall_seconds": 0.06988765299320221,
+          "cpu_seconds": 0.06987761400000014,
+          "scope_cpu_seconds": 0.06972000000000023,
+          "memory_peak_bytes": 444002304,
+          "memory_current_bytes": 423133184
+        },
+        "native_exact_bbo": {
+          "wall_seconds": 0.07524041272699833,
+          "cpu_seconds": 0.0752380829999999,
+          "scope_cpu_seconds": 0.07507700000000028,
+          "memory_peak_bytes": 444002304,
+          "memory_current_bytes": 432570368
+        },
+        "native_exact_scores": {
+          "wall_seconds": 0.07457728870213032,
+          "cpu_seconds": 0.07456412900000009,
+          "scope_cpu_seconds": 0.07430800000000026,
+          "memory_peak_bytes": 444538880,
+          "memory_current_bytes": 444538880
+        },
+        "native_exact_action": {
+          "wall_seconds": 0.07199932262301445,
+          "cpu_seconds": 0.07199684399999962,
+          "scope_cpu_seconds": 0.07176599999999933,
+          "memory_peak_bytes": 456597504,
+          "memory_current_bytes": 456597504
+        },
+        "native_frozen_math": {
+          "wall_seconds": 0.0707624964416027,
+          "cpu_seconds": 0.07076032599999937,
+          "scope_cpu_seconds": 0.0706150000000001,
+          "memory_peak_bytes": 468914176,
+          "memory_current_bytes": 468914176
+        }
+      },
+      "guard": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-calibration-svml-601728-01a2090a-r03_20261123T210655Z_f05e5685d76e44c0891748b37f59f48a.json",
+        "sha256": "1ee29b6865533f572f44c1acec6e5c9ad3d08a332ffe3aad7461993d7e15d169",
+        "receipt": {
+          "argv": [
+            "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-SB",
+            "scripts/benchmark_pair_native_sse_stock.py",
+            "--expected-revision",
+            "9f95ac0707653ba3bd851c375b96ef727ab8050e",
+            "--date",
+            "2024-10-29",
+            "--code",
+            "601728",
+            "--sse-stage",
+            "structural",
+            "--trace-structural-scores",
+            "--exact-fused-scores",
+            "--exact-bbo-exponential",
+            "--exact-bbo-amplitudes",
+            "--native-threads",
+            "4",
+            "--build-manifest",
+            "/tmp/wenjie-cpp-migration-20261123-01a2090a/sse-calibration-svml-01a2090a-r03-build/BUILD.json",
+            "--engineering-source",
+            "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/runtime_parameters.json",
+            "--engineering-sha256",
+            "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+            "--clock-root",
+            "/tmp/wenjie-sse-cpp-calibration-20261122/factor-days/sse-p75-cold-integrated-native-01a2090a-r01/clocks/2024-10-29",
+            "--output",
+            "/home/wenjie/.local/state/sirui/cpp-migration-20261122-01a200ec/sse-calibration-svml-601728-01a2090a-r03.json",
+            "--hot",
+            "/tmp/wenjie-cpp-migration-20261123-01a2090a/sse-calibration-svml-601728-01a2090a-r03"
+          ],
+          "git_revision": "9f95ac0707653ba3bd851c375b96ef727ab8050e",
+          "exit_code": 0,
+          "cpu_quota": "1600%",
+          "memory_max": "100G",
+          "memory_swap_max": "0",
+          "resource_usage": {
+            "average_effective_cores": 0.9495320435194395,
+            "cpu_system_seconds": 0.387261,
+            "cpu_throttled_seconds": 0,
+            "cpu_usage_seconds": 4.769647,
+            "cpu_user_seconds": 4.382387,
+            "io_read_bytes": 0,
+            "io_read_operations": 17450,
+            "io_write_bytes": 589824,
+            "io_write_operations": 3166,
+            "memory_current_end_bytes": 18702336,
+            "memory_peak_bytes": 480448512,
+            "swap_peak_bytes": 0,
+            "wall_seconds": 5.023155387490988
+          }
+        }
+      },
+      "clock_identity": {
+        "clock": "sse-reconstructed-seq-equity-v1",
+        "day": "2024-10-29",
+        "channel_no": 6,
+        "kappa_enabled": false,
+        "descriptive_kappa": null,
+        "input_sha256": "5d4afd8b552db17d1484996222b4f7cfc61b048c982c500110e971df381197cf",
+        "code_version": "0961f59f15d3a3d7a6dc490906a30e27da244cfaf1e49b989cceed7103b54a77",
+        "arrays": {
+          "births": "8c2e1a189f4585dea5b5181581f4eb16528816af75ea29252198a220b86c2290",
+          "residuals": "f89b0e96df1dcd247279fc1e910d32e330a921f2ef7ac3e313e1a8952544e468",
+          "observed": "cf4c76ba9e3897602edc7ac9f30baac94a6fb371f85ed5407a64f64fb41619ed"
+        },
+        "completeness": {
+          "birth_ratio": 0.17771725681594808,
+          "births": 508464,
+          "births_window": 508464,
+          "cancel_window_known": true,
+          "completeness_applicable": false,
+          "cutoff_exclusive": "2024-10-29 09:35:00",
+          "missing_positions": 223808,
+          "native_max": 3085532,
+          "native_min": 641,
+          "native_span": 3084892,
+          "native_window_messages": 2346189,
+          "observed_messages": 2861084,
+          "reconstructed_window_messages": 2823203,
+          "residuals": 31450,
+          "residuals_window": 31450,
+          "securities": 422,
+          "securities_basis": "all observed equity prefixes",
+          "stock_messages": 2861084
+        },
+        "content_sha256": "b1d88e5131027220b9d6b9df64229f9f1ac33899baf3bafd7425b486763642c9"
+      },
+      "engineering_sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9"
+    },
+    {
+      "code": "600506",
+      "inputs": 3962,
+      "evidence": {
+        "path": "/home/wenjie/.local/state/sirui/cpp-migration-20261122-01a200ec/sse-calibration-svml-600506-01a2090a-r03.json",
+        "sha256": "2ba5b208f00b851cafab97bee766ac0d71aff9f0f9af6c8f9ad6986c2bec17d9"
+      },
+      "exact": {
+        "candidates": {},
+        "event_best": {
+          "px/best_quote_response_opposite_bbo": {
+            "events": [
+              368,
+              368
+            ],
+            "quote_axis_exact": true,
+            "differing_best_bits": 0,
+            "examples": []
+          },
+          "px/best_quote_response_own_bbo": {
+            "events": [
+              368,
+              368
+            ],
+            "quote_axis_exact": true,
+            "differing_best_bits": 0,
+            "examples": []
+          },
+          "act/best_quote_response_opposite_bbo": {
+            "events": [
+              368,
+              368
+            ],
+            "quote_axis_exact": true,
+            "differing_best_bits": 0,
+            "examples": []
+          },
+          "act/best_quote_response_own_bbo": {
+            "events": [
+              368,
+              368
+            ],
+            "quote_axis_exact": true,
+            "differing_best_bits": 0,
+            "examples": []
+          }
+        },
+        "candidate_trace_specs": {
+          "reference": [
+            "best_quote_response_opposite_bbo",
+            "best_quote_response_own_bbo"
+          ],
+          "comparison": []
+        },
+        "support_bits": {
+          "f16.queue_improvement_ratio": {
+            "eligible": [
+              7,
+              7
+            ],
+            "rows": [
+              7,
+              7
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          },
+          "f16.price_priority_ticks": {
+            "eligible": [
+              182,
+              182
+            ],
+            "rows": [
+              27,
+              27
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          },
+          "f31.bottleneck_quality": {
+            "eligible": [
+              1,
+              1
+            ],
+            "rows": [
+              1,
+              1
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          },
+          "lambda42.best_R": {
+            "eligible": [
+              261,
+              261
+            ],
+            "rows": [
+              261,
+              261
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          },
+          "p03.depletion": {
+            "eligible": [
+              1162,
+              1162
+            ],
+            "rows": [
+              145,
+              145
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          },
+          "f85.two_sided_best_depth": {
+            "eligible": [
+              2113,
+              2113
+            ],
+            "rows": [
+              310,
+              310
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          },
+          "lambda_RV.v32": {
+            "eligible": [
+              172,
+              172
+            ],
+            "rows": [
+              172,
+              172
+            ],
+            "values_exact": true,
+            "weights_exact": true
+          }
+        }
+      },
+      "timings": {
+        "python": {
+          "wall_seconds": 0.16021121107041836,
+          "cpu_seconds": 0.16020585200000026,
+          "scope_cpu_seconds": 0.15999599999999958,
+          "memory_peak_bytes": 423464960,
+          "memory_current_bytes": 398090240
+        },
+        "native": {
+          "wall_seconds": 0.07154198363423347,
+          "cpu_seconds": 0.0715397289999995,
+          "scope_cpu_seconds": 0.0716360000000007,
+          "memory_peak_bytes": 423464960,
+          "memory_current_bytes": 398143488
+        },
+        "native_batch": {
+          "wall_seconds": 0.05393718183040619,
+          "cpu_seconds": 0.05393550900000044,
+          "scope_cpu_seconds": 0.053904000000000174,
+          "memory_peak_bytes": 423464960,
+          "memory_current_bytes": 398270464
+        },
+        "native_exact_bbo": {
+          "wall_seconds": 0.05426863953471184,
+          "cpu_seconds": 0.05426683499999996,
+          "scope_cpu_seconds": 0.054231999999999836,
+          "memory_peak_bytes": 423464960,
+          "memory_current_bytes": 398532608
+        },
+        "native_exact_scores": {
+          "wall_seconds": 0.05112633481621742,
+          "cpu_seconds": 0.05112466600000065,
+          "scope_cpu_seconds": 0.05108300000000021,
+          "memory_peak_bytes": 423464960,
+          "memory_current_bytes": 399048704
+        },
+        "native_exact_action": {
+          "wall_seconds": 0.05189250223338604,
+          "cpu_seconds": 0.05188611899999973,
+          "scope_cpu_seconds": 0.05181400000000025,
+          "memory_peak_bytes": 423464960,
+          "memory_current_bytes": 399572992
+        },
+        "native_frozen_math": {
+          "wall_seconds": 0.05178959108889103,
+          "cpu_seconds": 0.05178795000000047,
+          "scope_cpu_seconds": 0.05171700000000001,
+          "memory_peak_bytes": 423464960,
+          "memory_current_bytes": 399736832
+        }
+      },
+      "guard": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-calibration-svml-600506-01a2090a-r03_20261123T210702Z_8ce7f770d19f4ec8a301ae5721fca4e6.json",
+        "sha256": "cc34e984192d408c16a6a1e04362bff954bf6e1a0427f90ec3e5286529cfb02c",
+        "receipt": {
+          "argv": [
+            "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-SB",
+            "scripts/benchmark_pair_native_sse_stock.py",
+            "--expected-revision",
+            "9f95ac0707653ba3bd851c375b96ef727ab8050e",
+            "--date",
+            "2024-10-29",
+            "--code",
+            "600506",
+            "--sse-stage",
+            "structural",
+            "--trace-structural-scores",
+            "--exact-fused-scores",
+            "--exact-bbo-exponential",
+            "--exact-bbo-amplitudes",
+            "--native-threads",
+            "4",
+            "--build-manifest",
+            "/tmp/wenjie-cpp-migration-20261123-01a2090a/sse-calibration-svml-01a2090a-r03-build/BUILD.json",
+            "--engineering-source",
+            "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/runtime_parameters.json",
+            "--engineering-sha256",
+            "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+            "--clock-root",
+            "/tmp/wenjie-sse-cpp-calibration-20261122/factor-days/sse-p75-cold-integrated-native-01a2090a-r01/clocks/2024-10-29",
+            "--output",
+            "/home/wenjie/.local/state/sirui/cpp-migration-20261122-01a200ec/sse-calibration-svml-600506-01a2090a-r03.json",
+            "--hot",
+            "/tmp/wenjie-cpp-migration-20261123-01a2090a/sse-calibration-svml-600506-01a2090a-r03"
+          ],
+          "git_revision": "9f95ac0707653ba3bd851c375b96ef727ab8050e",
+          "exit_code": 0,
+          "cpu_quota": "1600%",
+          "memory_max": "100G",
+          "memory_swap_max": "0",
+          "resource_usage": {
+            "average_effective_cores": 0.9889530494369745,
+            "cpu_system_seconds": 0.331158,
+            "cpu_throttled_seconds": 0,
+            "cpu_usage_seconds": 4.970367,
+            "cpu_user_seconds": 4.63921,
+            "io_read_bytes": 0,
+            "io_read_operations": 17086,
+            "io_write_bytes": 331776,
+            "io_write_operations": 2888,
+            "memory_current_end_bytes": 19906560,
+            "memory_peak_bytes": 423464960,
+            "swap_peak_bytes": 0,
+            "wall_seconds": 5.025887733325362
+          }
+        }
+      },
+      "clock_identity": {
+        "clock": "sse-reconstructed-seq-equity-v1",
+        "day": "2024-10-29",
+        "channel_no": 3,
+        "kappa_enabled": false,
+        "descriptive_kappa": null,
+        "input_sha256": "5d4afd8b552db17d1484996222b4f7cfc61b048c982c500110e971df381197cf",
+        "code_version": "0961f59f15d3a3d7a6dc490906a30e27da244cfaf1e49b989cceed7103b54a77",
+        "arrays": {
+          "births": "0c5a2935a8e12c2d7f61527c7adc8533bd996aa65074612944fcf73c487ebc55",
+          "residuals": "85e3202be4b2ae8adb3c2c18201847d06e877b99ec9532d1a983be4c433e3e4c",
+          "observed": "ac0f0562147765e970f4e8884d40a683435c53b9b32d2caad27c036edcbd449c"
+        },
+        "completeness": {
+          "birth_ratio": 0.17585428298420175,
+          "births": 433963,
+          "births_window": 433963,
+          "cancel_window_known": true,
+          "completeness_applicable": false,
+          "cutoff_exclusive": "2024-10-29 09:35:00",
+          "missing_positions": 194805,
+          "native_max": 2663193,
+          "native_min": 647,
+          "native_span": 2662547,
+          "native_window_messages": 2020947,
+          "observed_messages": 2467742,
+          "reconstructed_window_messages": 2425885,
+          "residuals": 29025,
+          "residuals_window": 29025,
+          "securities": 422,
+          "securities_basis": "all observed equity prefixes",
+          "stock_messages": 2467742
+        },
+        "content_sha256": "08479788bd22848e1c0f9612a9ad7f3a4ded6cb18fbdd49aa522f59d4bfcd1dc"
+      },
+      "engineering_sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9"
+    }
+  ],
+  "native_tests": {
+    "count": 378,
+    "guard": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-calibration-svml-tests-01a2090a-r03_20261123T210626Z_b8915c3fc06940fb84cfd99d77d06845.json",
+      "sha256": "521a71411bc89bc6240a7fab0187c8e2d1d78b88d5bc5efdc4506e0f806e8553",
+      "receipt": {
+        "argv": [
+          "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-SB",
+          "-m",
+          "pytest",
+          "-q",
+          "-p",
+          "no:cacheprovider",
+          "--basetemp",
+          "/tmp/wenjie-cpp-migration-20261123-01a2090a/sse-calibration-svml-tests-01a2090a-r03",
+          "因子/algobench/tests/test_formal_pair_native.py",
+          "因子/algobench/tests/test_formal_pair_native_batch.py"
+        ],
+        "git_revision": "9f95ac0707653ba3bd851c375b96ef727ab8050e",
+        "exit_code": 0,
+        "cpu_quota": "1600%",
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "resource_usage": {
+          "average_effective_cores": 0.9810642903176416,
+          "cpu_system_seconds": 0.908531,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 19.666564,
+          "cpu_user_seconds": 18.758033,
+          "io_read_bytes": 0,
+          "io_read_operations": 13822,
+          "io_write_bytes": 8192,
+          "io_write_operations": 15534,
+          "memory_current_end_bytes": 14307328,
+          "memory_peak_bytes": 1228660736,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 20.04615211673081
+        }
+      }
+    }
+  }
+}
