@@ -47,12 +47,11 @@ std::string query(int argc, char** argv) {
         check(std::string_view(argv[8]) == "-e", "invalid prepared Doris argument");
         return argv[9];
     }
-    std::array<char, max_sql_bytes + 2> line{};
-    std::cin.getline(line.data(), line.size());
-    check(!std::cin.fail(), "invalid prepared Doris input length");
-    const auto size = std::cin.gcount() - static_cast<int>(!std::cin.eof());
-    check(std::cin.peek() == std::char_traits<char>::eof(), "invalid prepared Doris input length");
-    std::string sql(line.data(), static_cast<std::size_t>(size));
+    std::array<char, max_sql_bytes + 3> input{};
+    std::cin.read(input.data(), input.size());
+    check(std::cin.eof() && !std::cin.bad(), "invalid prepared Doris input length");
+    std::string sql(input.data(), static_cast<std::size_t>(std::cin.gcount()));
+    if (!sql.empty() && sql.back() == '\n') sql.pop_back();
     if (!sql.empty() && sql.back() == '\r') sql.pop_back();
     return sql;
 }
