@@ -25,7 +25,7 @@ STRUCTURAL_HOT_BYTES = 8 * 1024**3
 STRUCTURAL_COMPARISON_BYTES = 2 * 5 * STRUCTURAL_DAY_BYTES
 
 
-def shenzhen_campaign_bytes(objects, prefix, hot_root):
+def bounded_directory_inventory(objects, prefix, hot_root):
     hot_root.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix='capacity-inventory-', dir=hot_root) as out:
         with ThreadPoolExecutor(max_workers=4) as executor:
@@ -33,12 +33,12 @@ def shenzhen_campaign_bytes(objects, prefix, hot_root):
                 page_size=100, page_executor=executor)
         if not summary['complete'] or summary['objects'] > 8000:
             status = {name: summary.get(name) for name in ('pages', 'objects', 'pending', 'error')}
-            raise ValueError(f'Shenzhen benchmark directory inventory incomplete or outside its budget: {status}')
+            raise ValueError(f'Benchmark directory inventory incomplete or outside its budget: {prefix} {status}')
         sizes = [row['bytes'] for page in Path(out).glob('page-*.json')
                  for row in json.loads(page.read_bytes())['rows']]
         if len(sizes) != summary['objects'] or any(size < 0 for size in sizes) or sum(sizes) != summary['logical_bytes']:
-            raise ValueError('Shenzhen benchmark directory inventory contains inconsistent object sizes')
-        return summary['logical_bytes']
+            raise ValueError('Benchmark directory inventory contains inconsistent object sizes')
+        return dict(bytes=summary['logical_bytes'], objects=summary['objects'])
 
 
 def benchmark_storage(hot, *, campaign='factor-speed-20261026', structural_days=0):
@@ -56,10 +56,15 @@ def benchmark_storage(hot, *, campaign='factor-speed-20261026', structural_days=
     if '..' in Path(hot).parts or not Path(hot).is_relative_to(hot_root):
         raise ValueError('benchmark hot root lies outside its registered namespace')
     objects=client('wenjie')
-    base=storage_read(storage_inventory,objects,task_budget=planned,hot_path=hot_root,
-        hot_budget=hot_limit,control_budget=100*1024**2,control_within_h2=True)
+    inventory_options = {}
     if campaign == SZSE_TRIAL:
-        total = shenzhen_campaign_bytes(objects, prefix, hot_root)
+        def scoped_inventory(prefix):
+            return bounded_directory_inventory(objects, prefix, hot_root)
+        inventory_options['inventory_prefix'] = scoped_inventory
+    base=storage_read(storage_inventory,objects,task_budget=planned,hot_path=hot_root,
+        hot_budget=hot_limit,control_budget=100*1024**2,control_within_h2=True,**inventory_options)
+    if campaign == SZSE_TRIAL:
+        total = scoped_inventory(prefix)['bytes']
     else:
         token=None;tokens=set();seen=set();total=0
         for _ in range(8):
