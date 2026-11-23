@@ -23,7 +23,8 @@ def order_ledger_build():
     path = Path(explicit) if explicit else SOURCE.parents[3] / ".local-output/native/bin" / filename
     if mode == "auto" and not explicit and not path.exists():
         return None
-    library = ct.CDLL(str(path.resolve(strict=True)))
+    path = path.resolve(strict=True)
+    library = ct.CDLL(str(path))
     source_hash = hashlib.sha256(SOURCE.read_bytes()).hexdigest()
     library.sse_order_ledger_source.restype = ct.c_char_p
     if library.sse_order_ledger_source() != source_hash.encode("ascii"):
@@ -31,7 +32,8 @@ def order_ledger_build():
     kernel = library.sse_order_ledger_v2
     kernel.argtypes = [ct.c_int64] * 3 + [ct.c_void_p] * 5 + [ct.c_int64, ct.c_int] + [ct.c_void_p] * 5
     kernel.restype = ct.c_int
-    return kernel
+    return kernel, {"abi": 2, "source_sha256": source_hash,
+                    "library_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
 
 def scan_order_ledger(kernel, kind, seq, ts, quantity, event_price, owner, bid, ask,

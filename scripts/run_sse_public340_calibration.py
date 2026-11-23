@@ -761,6 +761,7 @@ class Calibration:
 
     def scientific_code(self):
         from algobench.formal_sse_clock_native import clock_build
+        from algobench.formal_sse_order_ledger_native import order_ledger_build
         from algobench.formal_calibration_lineage import scientific_code_identity
         source=scientific_code_identity()
         native=self.native_identity()
@@ -770,11 +771,14 @@ class Calibration:
         event_order=self.event_order_identity()
         dispatch=self.dispatch_identity()
         clock = clock_build()
-        if all(item is None for item in (native, assignment, priority, exact_object, event_order, dispatch, clock)):
+        order_ledger = order_ledger_build()
+        if all(item is None for item in (native, assignment, priority, exact_object, event_order, dispatch, clock, order_ledger)):
             return source
         return signed(dict(source_identity=source,pair_native_execution=native,
             f40_assignment_native=assignment,priority_native=priority,exact_object_native=exact_object,
-            event_order_native=event_order,pair_dispatch=dispatch,**({"clock_support_native": clock[1]} if clock else {})))
+            event_order_native=event_order,pair_dispatch=dispatch,
+            **({"clock_support_native": clock[1]} if clock else {}),
+            **({"order_ledger_native": order_ledger[1]} if order_ledger else {})))
 
     def accepted(self, phase, day):
         name='receipt.json.gz' if self.identity.get('daily_control_codec')=='gzip-v1' else 'receipt.json'

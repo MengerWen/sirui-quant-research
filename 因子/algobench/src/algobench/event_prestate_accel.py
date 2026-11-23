@@ -209,7 +209,7 @@ def scan_sse_order_ledger(events,*,window_start,close_initial,capture_book_state
     if native is None:
         data,order_sides,initial_legs,pending,valid=_compiled_sse_order_ledger(*arguments)
     else:
-        data,order_sides,initial_legs,pending,valid=scan_order_ledger(native,*arguments,checkpoints=checkpoints)
+        data,order_sides,initial_legs,pending,valid=scan_order_ledger(native[0],*arguments,checkpoints=checkpoints)
     if not valid:
         return None
     born=np.flatnonzero(data[:,0]>=0)

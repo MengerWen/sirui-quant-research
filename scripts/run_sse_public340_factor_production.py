@@ -481,6 +481,10 @@ def prepare(args):
             system=system,retained_limit=output_limit(args),hot_limit=HOT_LIMIT),raw_three_tables_persisted=False)
     if recovery is not None:value['trade_side_recovery']=recovery
     if native_exact_object is not None:value['native_exact_object']=native_exact_object
+    from algobench.formal_sse_order_ledger_native import order_ledger_build
+    order_ledger = order_ledger_build()
+    if order_ledger is not None:
+        value['native_order_ledger']=order_ledger[1]
     if interval_probe:
         value['interval_calibration']=dict(path=str(args.interval_complete),sha256=args.interval_complete_sha256)
     if getattr(args,'clock_root',None) is not None:
@@ -554,6 +558,10 @@ def load_preflight(args):
         from algobench.formal_exactness_native import load_exact_object_library
         if load_exact_object_library(frozen_exact_object['path']).identity != frozen_exact_object['identity']:
             raise ValueError('对象哈希构建身份改变')
+    from algobench.formal_sse_order_ledger_native import order_ledger_build
+    order_ledger = order_ledger_build()
+    if (None if order_ledger is None else order_ledger[1]) != value.get('native_order_ledger'):
+        raise ValueError('沪市盘口重放构建与已冻结预检不一致')
     if requested_native is not None and str(requested_native)!=((value.get('native_bbo') or {}).get('path')):
         raise ValueError('BBO 原生构建与已冻结 preflight 不一致')
     requested_f40=getattr(args,'f40_cache_root',None)
