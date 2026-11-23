@@ -24,10 +24,10 @@ using Args = std::vector<std::string>;
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
 namespace {
-const char* usage = "calibrate_szse_interval [--resume] [--pair-native-build BUILD.json] [--fixed-v7-stage-root DIR] [--structural-native-build BUILD.json] [--stock-pair-workers N] REVISION RUN_ID SQL_LIMIT DATE [DATE ...]\n";
+const char* usage = "calibrate_szse_interval [--resume] [--pair-native-build BUILD.json] [--fixed-v7-stage-root DIR] [--structural-native-build BUILD.json] [--stock-pair-workers N] [--prepared-mysql CLIENT] REVISION RUN_ID SQL_LIMIT DATE [DATE ...]\n";
 struct Interval {
     bool resume = false;
-    std::string pair_build, fixed_root, structural_build, stock_pair_workers, revision, id, sql_limit;
+    std::string pair_build, fixed_root, structural_build, stock_pair_workers, prepared_mysql, revision, id, sql_limit;
     Args dates;
 };
 Interval parse(const Args& argv) {
@@ -46,6 +46,8 @@ Interval parse(const Args& argv) {
         }
         else if (argv[i]=="--fixed-v7-stage-root" && job.fixed_root.empty() && i+1<argv.size())
             job.fixed_root=fs::absolute(argv[++i]).string();
+        else if (argv[i]=="--prepared-mysql" && job.prepared_mysql.empty() && i+1<argv.size())
+            job.prepared_mysql=fs::canonical(argv[++i]).string();
         else throw std::invalid_argument(usage);
         ++i;
     }
@@ -125,6 +127,14 @@ Json execute(const Interval& job) {
     std::string date_bytes;
     for (const auto& date:job.dates) date_bytes+=date+"\n";
     Json identity={{"revision",job.revision},{"id",job.id},{"dates",job.dates},{"sql_limit",job.sql_limit},{"pair_build",job.pair_build}};
+    Args transport;
+    if (!job.prepared_mysql.empty()) {
+        const auto sha=capture({"sha256sum",job.prepared_mysql}).substr(0,64);
+        if (!std::regex_match(sha,std::regex("[a-f0-9]{64}")))
+            throw std::runtime_error("prepared Doris transport digest is invalid");
+        identity["prepared_mysql"]={{"path",job.prepared_mysql},{"sha256",sha}};
+        transport={"--prepared-mysql",job.prepared_mysql,"--prepared-mysql-sha256",sha};
+    }
     if (!job.fixed_root.empty()) identity["fixed_v7_stage_root"]=job.fixed_root;
     if (!job.structural_build.empty()) identity["structural_native_build"]=job.structural_build;
     if (!job.stock_pair_workers.empty()) identity["stock_pair_workers"]=std::stoi(job.stock_pair_workers);
@@ -146,11 +156,14 @@ Json execute(const Interval& job) {
         collect.insert(collect.end(),job.dates.begin(),job.dates.end());
         if (job.resume) collect.push_back("--resume");
         if (!job.pair_build.empty()) collect.insert(collect.end(),{"--pair-native-build",job.pair_build});
+        collect.insert(collect.end(),transport.begin(),transport.end());
         run(collect);
     }
     auto kernel=Json::parse(capture({"mc","cat",key+"-kernel/kernel-comparison.json"}));
     if (kernel.at("revision")!=job.revision || kernel.at("dates")!=job.dates || kernel.at("sql_limit")!=std::stoi(job.sql_limit))
         throw std::runtime_error("kernel completion identity differs");
+    if (!transport.empty() && kernel.at("prepared_mysql")!=identity.at("prepared_mysql"))
+        throw std::runtime_error("kernel Doris transport differs from its interval binding");
     const auto frozen=persistent/campaign/(job.id+"-kernel")/"BOUNDED_KERNEL_SCALE_BUNDLE.json";
     const auto& fit=kernel.at("frozen_kernel");
     if (fit.at("bundle_path")!=frozen.string()) throw std::runtime_error("kernel delivery path differs");
@@ -173,6 +186,7 @@ Json execute(const Interval& job) {
         "--f40-workers","16","--f40-component-workers","1","--f40-day-concurrency","1","--mode","selected-date-calibration"};
     if (!job.fixed_root.empty()) structural.insert(structural.end(),{"--fixed-v7-stage-root",job.fixed_root});
     if (!job.structural_build.empty()) structural.insert(structural.end(),{"--structural-native-build",job.structural_build});
+    structural.insert(structural.end(),transport.begin(),transport.end());
     run(structural);
     auto delivery=Json::parse(capture({"mc","cat",key+"-structural/result.json"}));
     auto check=Json::parse(capture({"mc","cat",key+"-structural/bounded_parameter_conformance.json"}));
@@ -180,19 +194,26 @@ Json execute(const Interval& job) {
         delivery.at("runtime_parameters")!=(out/"BOUNDED_RUNTIME_PARAMETERS.json").string() ||
         check.at("passed")!=true || check.at("dates")!=job.dates)
         throw std::runtime_error("parameter delivery or durable readback differs");
+    if (!transport.empty()) {
+        const auto binding=Json::parse(capture({"mc","cat",key+"-structural/run_identity.json"}));
+        if (binding.at("prepared_mysql")!=identity.at("prepared_mysql"))
+            throw std::runtime_error("structural Doris transport differs from its interval binding");
+    }
     const auto readback=local/"runtime-readback.json";
     {
         File copy(fopen(readback.c_str(),"wb"));
         if (!copy) throw std::runtime_error("cannot stage final parameter readback");
         run({"mc","cat",key+"-structural/BOUNDED_RUNTIME_PARAMETERS.json"},copy.get());
     }
-    if (capture({"sha256sum",readback.string()}).substr(0,64)!=check.at("runtime_file_sha256"))
+    if (capture({"sha256sum",readback.string()}).substr(0,64)!=check.at("runtime_file_sha256").get<std::string>())
         throw std::runtime_error("final parameter bytes differ from conformance receipt");
     const double wall=seconds();
-    return {{"revision",job.revision},{"dates",job.dates},{"resumed",job.resume},{"kernel_reused",reuse_kernel},
+    Json result={{"revision",job.revision},{"dates",job.dates},{"resumed",job.resume},{"kernel_reused",reuse_kernel},
         {"fixed_v7_stage_root",job.fixed_root},{"kernel_delivery_seconds",kernel_end},{"wall_seconds",wall},{"seconds_per_day",wall/job.dates.size()},
         {"kernel_sha256",fit.at("bundle_file_sha256")},{"runtime_path",delivery.at("runtime_parameters")},
         {"runtime_sha256",check.at("runtime_file_sha256")}};
+    if (!transport.empty()) result["prepared_mysql"]=identity.at("prepared_mysql");
+    return result;
 }
 #endif
 }

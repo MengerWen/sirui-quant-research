@@ -631,7 +631,7 @@ def _child_log(target):
 
 
 def _run_child(
-    *, config_path: Path, day: str, child_root: Path, scratch_day: Path, revision: str, log_path: Path, kernel_bundle=None, reuse_depth_root=None, daily_output_root=None, cancel_event=None, priority_codes=None, source_complete=None, bounded_kernel_sha256=None, structural_native_build=None
+    *, config_path: Path, day: str, child_root: Path, scratch_day: Path, revision: str, log_path: Path, kernel_bundle=None, reuse_depth_root=None, daily_output_root=None, cancel_event=None, priority_codes=None, source_complete=None, bounded_kernel_sha256=None, structural_native_build=None, prepared_mysql=None
 ) -> float:
     command = [
         sys.executable,
@@ -655,6 +655,8 @@ def _run_child(
         command.extend(["--kernel-bundle", str(kernel_bundle)])
     if structural_native_build is not None:
         command.extend(["--structural-native-build", str(structural_native_build)])
+    if prepared_mysql:
+        command.extend(['--prepared-mysql',prepared_mysql['path'],'--prepared-mysql-sha256',prepared_mysql['sha256']])
     if bounded_kernel_sha256 is not None:
         command.extend(["--bounded-kernel-sha256", bounded_kernel_sha256])
     if reuse_depth_root is not None:
@@ -938,12 +940,18 @@ def validate_bounded_destination(args):
         expected["fixed_v7_stage_root"] = str(fixed_root.resolve()) if fixed_root else None
         native_build = getattr(args, "structural_native_build", None)
         expected["structural_native_build_sha256"] = _sha256_file(native_build) if native_build else None
+        from snapshot.native_doris_prepared import prepared_mysql_identity
+        expected['prepared_mysql'] = prepared_mysql_identity(getattr(args,'prepared_mysql',None),
+            expected_sha256=getattr(args,'prepared_mysql_sha256',None))
         if any(previous.get(k) != v for k, v in expected.items()):
             raise ValueError("bounded resume requires the original dates, configuration, kernel and revision")
 
 
 def run(args: argparse.Namespace) -> int:
     started = time.perf_counter()
+    from snapshot.native_doris_prepared import prepared_mysql_identity
+    prepared = prepared_mysql_identity(getattr(args,'prepared_mysql',None),
+        expected_sha256=getattr(args,'prepared_mysql_sha256',None))
     output_root = args.output_root.resolve()
     immutable_source = getattr(args, "reuse_completed_root", None)
     if immutable_source is not None:
@@ -1079,6 +1087,7 @@ def run(args: argparse.Namespace) -> int:
             "collection_only_date": collection_date,
             **({"structural_native_build_sha256": _sha256_file(args.structural_native_build)}
                if getattr(args, "structural_native_build", None) else {}),
+            **({'prepared_mysql': prepared} if prepared else {}),
             **({"fixed_v7_stage_root": str(fixed_root.resolve())} if fixed_root else {}),
             "execution_dates": list(run_dates),
             **({"bounded_kernel_sha256": args.bounded_kernel_sha256, "timing_only": True} if bounded_kernel is not None else {}),
@@ -1194,6 +1203,7 @@ def run(args: argparse.Namespace) -> int:
                     log_path=log_path,
                     kernel_bundle=stage_kernel,
                     **({"structural_native_build": args.structural_native_build} if getattr(args,"structural_native_build",None) else {}),
+                    **({'prepared_mysql': prepared} if prepared else {}),
                     reuse_depth_root=getattr(args, "reuse_depth_root", None),
                     daily_output_root=None if staged_t1 else output_root,
                     priority_codes=priority_codes,
@@ -1496,6 +1506,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument('--compatibility-declaration', type=Path)
     parser.add_argument('--expected-compatibility-sha256')
     parser.add_argument("--structural-native-build", type=Path)
+    parser.add_argument("--prepared-mysql", type=Path)
+    parser.add_argument("--prepared-mysql-sha256")
     parser.add_argument("--fixed-v7-stage-root", type=Path, help="signed 601-day six-kernel and F40 inputs for a single-day trial")
     parser.add_argument("--dates-file", type=Path, required=True)
     parser.add_argument("--expected-dates-sha256", required=True)

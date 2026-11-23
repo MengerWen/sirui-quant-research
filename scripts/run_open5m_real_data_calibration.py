@@ -1223,8 +1223,16 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         handler = StructuralCalibrationWorker()
     else:
         handler = consumer
+    from snapshot.native_doris_prepared import prepared_mysql_factory, prepared_mysql_identity
+    prepared = prepared_mysql_identity(getattr(args,'prepared_mysql',None),
+        expected_sha256=getattr(args,'prepared_mysql_sha256',None))
+    transport = {}
+    if prepared:
+        if not section.get('feature_scope_identity'):
+            raise ValueError('prepared Doris calibration requires the corrected bounded stock-page contract')
+        transport['popen_factory'] = prepared_mysql_factory(prepared['path'],expected_sha256=prepared['sha256'])
     if section.get("feature_scope_identity"):
-        kwargs["streaming_loader"] = streaming_loader or structural_streaming_loader
+        kwargs["streaming_loader"] = partial(streaming_loader or structural_streaming_loader, **transport)
         ready_path = getattr(args, 'source_ready_path', None)
         if ready_path is not None:
             if streaming_loader is not None:
@@ -1234,7 +1242,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
                     raise ValueError('source-ready handoff date differs')
                 atomic_write_json(ready_path, dict(date=day, native_source_complete=True))
             kwargs['streaming_loader'] = partial(structural_streaming_loader,
-                on_source_complete=source_complete)
+                on_source_complete=source_complete,**transport)
     scheduler = DailyScheduler(settings, telemetry_sink=lambda row: query_telemetry.append(asdict(row)), **kwargs)
     scheduler.register("open5m_structural_calibration_v2", handler)
     plan = structural_query_plan(args.date, codes, FORMAL_L2_COLUMNS_BY_TABLE)
@@ -1410,6 +1418,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--kernel-bundle", type=Path)
     parser.add_argument("--structural-native-build", type=Path)
+    parser.add_argument("--prepared-mysql", type=Path)
+    parser.add_argument("--prepared-mysql-sha256")
     parser.add_argument("--bounded-kernel-sha256", help="read a verified interval kernel for this trial date")
     parser.add_argument("--reuse-depth-root", type=Path)
     parser.add_argument("--date", required=True)

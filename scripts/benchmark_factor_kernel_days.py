@@ -88,6 +88,11 @@ def run(args):
     identity = dict(revision=revision, dates=dates, overlap_days=args.overlap_days,
         baseline=args.baseline_run_id, sql_limit=expected_sql_limit,
         pair_build=str(args.pair_native_build.resolve()) if getattr(args,'pair_native_build',None) else None)
+    from snapshot.native_doris_prepared import prepared_mysql_identity
+    prepared = prepared_mysql_identity(getattr(args,'prepared_mysql',None),
+        expected_sha256=getattr(args,'prepared_mysql_sha256',None))
+    if prepared:
+        identity['prepared_mysql'] = prepared
     marker = control / 'kernel-invocation.json'
     if resume and marker.is_file():
         if json.loads(marker.read_bytes()) != {**identity, 'dates': list(dates)}:
@@ -121,6 +126,8 @@ def run(args):
         native_build = getattr(args, "pair_native_build", None)
         if native_build:
             argv.extend(["--pair-native-build", str(native_build)])
+        if prepared:
+            argv.extend(['--prepared-mysql',prepared['path'],'--prepared-mysql-sha256',prepared['sha256']])
         before=scope_sample()
         started=time.perf_counter()
         code=kernel.run(kernel.build_parser().parse_args(argv))
@@ -150,6 +157,8 @@ def run(args):
             progress=kernel.read_committed_json(output/'progress.json'),raw_three_table_persisted=False)
         if frozen:
             result.update(frozen_kernel=frozen,dates=dates,sql_limit=expected_sql_limit)
+        if prepared:
+            result['prepared_mysql'] = prepared
         result['average_effective_cores']=result['cpu_seconds']/result['wall_seconds']
         durable_json(control/'kernel-comparison.json',result)
         publication.upload(control/'kernel-comparison.json',output/'kernel-comparison.json')
@@ -168,5 +177,7 @@ if __name__=='__main__':
     parser.add_argument('--baseline-run-id')
     parser.add_argument('--dates',nargs='+',help='one to five contiguous formal dates for an isolated trial with final kernel fit')
     parser.add_argument('--pair-native-build', type=Path, help='verified C++ pair engine build manifest')
+    parser.add_argument('--prepared-mysql', type=Path, help='frozen Doris prepared-statement client')
+    parser.add_argument('--prepared-mysql-sha256')
     parser.add_argument('--expected-sql-limit',type=int,choices=range(1,17),default=2)
     run(parser.parse_args())

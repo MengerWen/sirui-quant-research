@@ -295,6 +295,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--compute-memory-budget-gib", type=int, default=32)
     parser.add_argument("--compute-memory-bytes-per-input-row", type=int, default=20000)
     parser.add_argument("--pair-native-build", type=Path, help="Use the verified C++ stock cursor and six calibration histograms")
+    parser.add_argument("--prepared-mysql", type=Path, help="Use a verified Doris prepared-statement client")
+    parser.add_argument("--prepared-mysql-sha256")
     parser.add_argument("--large-stock-shards", type=int, choices=(1, 4, 8, 16), default=1)
     parser.add_argument('--overlap-days', type=int, choices=(1, 2), default=1)
     parser.add_argument(
@@ -2632,6 +2634,14 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
         native_build = Path(native_build).resolve(strict=True)
         with kernel_pair_execution(native_build):
             native_identity = dict(current_native_library().identity)
+    from snapshot.native_doris_prepared import prepared_mysql_factory, prepared_mysql_identity
+    prepared = prepared_mysql_identity(getattr(args,'prepared_mysql',None),
+        expected_sha256=getattr(args,'prepared_mysql_sha256',None))
+    transport = {}
+    if prepared:
+        if config.provenance is None:
+            raise ValueError('prepared Doris calibration requires the corrected bounded stock-page contract')
+        transport['popen_factory'] = prepared_mysql_factory(prepared['path'],expected_sha256=prepared['sha256'])
     full_dates = load_history_dates(args.reference_root)
     if config.provenance is not None and sequence_hash(full_dates) != config.provenance["dates_sha256"]:
         raise ValueError("corrected kernel calibration requires the exact frozen full-period calendar")
@@ -2788,8 +2798,12 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
             continue
         if (prior or {}).get("pair_native_build") != native_identity:
             raise ValueError("resume requires the same kernel candidate engine and binary")
+        if (prior or {}).get('prepared_mysql') != prepared:
+            raise ValueError('kernel resume requires the same prepared Doris transport')
     if native_identity is not None:
         manifest["pair_native_build"] = native_identity
+    if prepared:
+        manifest['prepared_mysql'] = prepared
     atomic_write_json(manifest_path, manifest)
     if args.manifest_only:
         return 0
@@ -2891,7 +2905,7 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
         compute_executor_factory=calibration_compute_executor,
         telemetry_sink=record_telemetry,
         **({"streaming_loader": partial(iter_channel_closed_inputs, overlap_preparation=True,
-            early_row_limit=LARGE_STOCK_EVENT_THRESHOLD)}
+            early_row_limit=LARGE_STOCK_EVENT_THRESHOLD, **transport)}
            if config.provenance is not None else {}),
         stop_on_failed_streaming_date=config.provenance is not None,
         overlap_days=getattr(args, 'overlap_days', 1),

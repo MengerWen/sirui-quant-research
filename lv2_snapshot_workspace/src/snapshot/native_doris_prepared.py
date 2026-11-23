@@ -8,16 +8,23 @@ import subprocess
 from .paths import DB_LOGIN_PATH
 
 
-def prepared_mysql_identity(binary):
+def prepared_mysql_identity(binary, *, expected_sha256=None):
+    if binary is None:
+        if expected_sha256 is not None:
+            raise ValueError('prepared Doris transport digest requires its binary path')
+        return None
     path = Path(binary).resolve(strict=True)
-    return dict(path=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if expected_sha256 is not None and digest != expected_sha256:
+        raise ValueError('prepared Doris transport binary differs from its recorded build')
+    return dict(path=str(path), sha256=digest)
 
 
 def prepared_mysql_factory(binary, *, login_path=DB_LOGIN_PATH, expected_sha256=None):
     """Read masked login metadata once. The client reads its password from the same login group."""
     driver = str(Path(binary).resolve(strict=True))
-    if expected_sha256 is not None and prepared_mysql_identity(driver)['sha256'] != expected_sha256:
-        raise ValueError('prepared Doris transport binary differs from its recorded build')
+    if expected_sha256 is not None:
+        prepared_mysql_identity(driver, expected_sha256=expected_sha256)
     login_option = '--login-path=' + login_path
     profile = subprocess.check_output(['mysql_config_editor', 'print', login_option],
                                       encoding='utf-8', timeout=10)
