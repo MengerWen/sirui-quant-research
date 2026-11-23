@@ -2,17 +2,20 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <charconv>
 #include <cstdio>
 #include <ctime>
 #include <deque>
 #include <dlfcn.h>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <future>
 #include <iostream>
 #include <span>
 #include <stdexcept>
+#include <thread>
 
 namespace {
 using doris::Clock;
@@ -21,6 +24,8 @@ using Seconds = std::chrono::seconds;
 constexpr std::int64_t nanos = 1'000'000'000;
 constexpr int close_bound = 15 * 3600 + 15;
 constexpr std::size_t initial_width = 8;
+constexpr std::size_t default_stock_workers = 6;
+constexpr std::size_t max_stock_workers = 8;
 constexpr int max_code_gap = 8;
 constexpr std::array names{"order", "trade", "cancel"};
 constexpr std::array<std::string_view, 6> fields{
@@ -230,14 +235,49 @@ Json stock_receipt(const std::string& code, const std::string& day, const Tables
             {"counts", counts}, {"phases", phases}, {"native_seconds", native_seconds}};
 }
 
+struct StockResult {
+    Json receipt;
+    double seconds = 0;
+    std::exception_ptr failure;
+};
+
+std::vector<StockResult> count_stocks(std::span<const std::string> codes, const std::string& day,
+                                     const Tables& pages, std::int64_t start, Count count,
+                                     const std::vector<int>& times, std::size_t worker_limit) {
+    std::vector<StockResult> results(codes.size());
+    std::atomic_size_t next{0};
+    auto work = [&] {
+        for (auto i = next.fetch_add(1, std::memory_order_relaxed); i < codes.size();
+             i = next.fetch_add(1, std::memory_order_relaxed)) {
+            auto& result = results[i];
+            const auto started = Clock::now();
+            try {
+                result.receipt = stock_receipt(codes[i], day, pages, i, start, count, times);
+            } catch (...) {
+                result.failure = std::current_exception();
+            }
+            result.seconds = elapsed(started);
+        }
+    };
+    {
+        std::vector<std::jthread> workers;
+        const auto worker_count = std::min(codes.size(), worker_limit);
+        workers.reserve(worker_count - 1);
+        for (std::size_t i = 1; i < worker_count; ++i) workers.emplace_back(work);
+        work();
+    }
+    return results;
+}
+
 Json collect(const doris::ResearchGateway& gateway, const std::string& day,
-             const std::vector<std::string>& codes, Count count, const std::vector<int>& times) {
+             const std::vector<std::string>& codes, Count count, const std::vector<int>& times,
+             std::size_t stock_workers) {
     const DayInput input(gateway, day);
     std::vector<int> numeric;
     for (const auto& code : codes) numeric.push_back(stock_code(code));
     const auto started = Clock::now();
     const auto cpu_started = std::clock();
-    double stock_seconds = 0, parse_seconds = 0;
+    double stock_seconds = 0, stock_stage_seconds = 0, parse_seconds = 0;
     doris::QueryMetrics sql;
     std::size_t retained = 0;
     Json stocks = Json::array();
@@ -297,18 +337,23 @@ Json collect(const doris::ResearchGateway& gateway, const std::string& day,
         }
         auto& scale = blocks[next.block].scale;
         scale = std::max(.05, .5 * scale + .5 * load * initial_width / next.width);
-        for (std::size_t i = 0; i < next.width; ++i) {
-            const auto before = Clock::now();
-            auto receipt = stock_receipt(codes[next.offset + i], day, pages, i, input.start(), count, times);
-            retained += receipt.value("input_rows", std::size_t{0});
-            stocks.push_back(std::move(receipt));
-            stock_seconds += elapsed(before);
-        }
+        // 上游页宽已更新，立即补齐 SQL 在途页，让取数与当前页计数重叠。
         prefetch();
+        const auto stock_started = Clock::now();
+        auto results = count_stocks(std::span(codes).subspan(next.offset, next.width), day, pages,
+                                    input.start(), count, times, stock_workers);
+        for (auto& result : results) {
+            if (result.failure) std::rethrow_exception(result.failure);
+            retained += result.receipt.value("input_rows", std::size_t{0});
+            stocks.push_back(std::move(result.receipt));
+            stock_seconds += result.seconds;
+        }
+        stock_stage_seconds += elapsed(stock_started);
     }
 
     return {{"date", day}, {"stocks", std::move(stocks)}, {"collection_seconds", elapsed(started)},
-            {"stock_seconds", stock_seconds}, {"cpu_seconds", double(std::clock() - cpu_started) / CLOCKS_PER_SEC},
+            {"stock_seconds", stock_seconds}, {"stock_stage_seconds", stock_stage_seconds},
+            {"cpu_seconds", double(std::clock() - cpu_started) / CLOCKS_PER_SEC},
             {"queries", {{"query_count", sql.query_count}, {"read_rows", sql.read_rows}, {"bytes_read", sql.bytes_read},
                          {"retained_rows", retained}, {"discarded_rows", sql.read_rows - retained},
                          {"parse_seconds", parse_seconds}, {"grouping_seconds", 0.0},
@@ -327,11 +372,17 @@ struct CloseLibrary {
 }  // namespace
 
 int main(int argc, char** argv) {
-    if (argc != 5 || std::string_view(argv[1]) != "--library" || std::string_view(argv[3]) != "--picks") {
-        std::cerr << "usage: collect_szse_intraday_workload --library LIBRARY --picks PICKS.json\n";
+    if ((argc != 5 && argc != 7) || std::string_view(argv[1]) != "--library"
+            || std::string_view(argv[3]) != "--picks"
+            || (argc == 7 && std::string_view(argv[5]) != "--stock-workers")) {
+        std::cerr << "usage: collect_szse_intraday_workload --library LIBRARY --picks PICKS.json"
+                     " [--stock-workers 1..8]\n";
         return 2;
     }
     try {
+        const auto stock_workers = argc == 7 ? integer<std::size_t>(argv[6]) : default_stock_workers;
+        if (!stock_workers || stock_workers > max_stock_workers)
+            throw std::runtime_error("expected 1 to 8 SZSE stock workers");
         const auto library = std::filesystem::canonical(argv[2]);
         const auto hash = doris::capture({"sha256sum", "--", library.string()}).substr(0, 64);
         const std::unique_ptr<void, CloseLibrary> module(dlopen(library.c_str(), RTLD_NOW | RTLD_LOCAL));
@@ -363,8 +414,9 @@ int main(int argc, char** argv) {
         std::cout << Json{{"revision", revision}, {"library_sha256", hash}, {"cutoffs", labels},
                           {"metrics", {"order", "trade", "cancel", "cancel_submit_1s"}},
                           {"phases", {"before_open", "lunch", "closing"}}, {"day_workers", 1},
-                          {"collector", "cpp"}}.dump() << std::endl;
-        for (const auto& [day, codes] : days) std::cout << collect(gateway, day, codes, count, times).dump() << std::endl;
+                          {"collector", "cpp"}, {"stock_workers", stock_workers}}.dump() << std::endl;
+        for (const auto& [day, codes] : days)
+            std::cout << collect(gateway, day, codes, count, times, stock_workers).dump() << std::endl;
         if (!std::cout) throw std::runtime_error("could not write SZSE workload receipts");
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
