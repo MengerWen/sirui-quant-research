@@ -1,0 +1,233 @@
+{
+  "published": {
+    "path": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261124/sse-f40-finite-ordered-01a2090a-r01.json",
+    "sha256": "e49ada5b0860618e81071b2647b0bab0f06f5435f166a809ba2361031d674373",
+    "identity": {
+      "passed": true,
+      "date": "2024-10-29",
+      "revision": "ce5368e52c88706f56b05067df3f13a32ec9e14b",
+      "derived_source_root": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261124/cpp-migration-20261122-01a200ec-sse-p75-fixed-svml-reused-day-01a2090a-r01",
+      "source_complete_sha256": "c648e96b35dbc0fc9fb6ecda7186960a1f4021c56bd399e9af3c7b40684f494a",
+      "stage_definitions_sha256": "7f303ea568963ff2ac8db26f6e7eb63b7887b8b072956a67d657e103d6e1127e",
+      "prepared_source_manifest_sha256": "5f85910505a7802488198e7f7a858324be65e4f79fc1e3258d3170e73d8c1478",
+      "native_build": {
+        "schema_version": "calibration-assignment-native-build-v2",
+        "abi": 1,
+        "source_sha256": "f8856ca251addde3bb1f053756bb9ba1890f33971bf5bb6ea3a95452ba5496a1",
+        "source": "/tmp/wenjie-cpp-migration-20261123-01a2090a/sirui-quant-research/因子/algobench/native/calibration_assignment.cpp",
+        "library": "libalgobench_calibration_assignment.so",
+        "library_sha256": "a43367e04a29abd2eca323a4614f4d0add485cf7b6483cc760498b9718f89f15",
+        "compiler": "g++",
+        "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+        "flags": [
+          "-O3",
+          "-std=c++20",
+          "-fPIC",
+          "-shared",
+          "-Wall",
+          "-Wextra",
+          "-Werror",
+          "-fno-fast-math",
+          "-ffp-contract=off",
+          "-march=x86-64",
+          "-mtune=generic",
+          "-pthread"
+        ],
+        "linked_libraries": [
+          "\tlinux-vdso.so.1 (0x0000717c24b76000)",
+          "\tlibstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6 (0x0000717c24800000)",
+          "\tlibm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x0000717c246da000)",
+          "\tlibgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 (0x0000717c24aad000)",
+          "\tlibc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x0000717c24400000)",
+          "\t/lib64/ld-linux-x86-64.so.2 (0x0000717c24b78000)"
+        ],
+        "platform": "Linux-7.0.0-27-generic-x86_64-with-glibc2.43",
+        "build_log_sha256": "a4bf96dcf6a5285bc34ab6e9555945d8671de2bf879519b1efaa503af2c91b11",
+        "third_party_notices": {
+          "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29",
+          "pair_engine-NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+        },
+        "additional_sources": {
+          "pair_engine.cpp": "f1a69ac21e05a8358d5865cda4b5a85fd480a95bf85981c508faf5d30e55c10d"
+        },
+        "source_headers": {
+          "pair_frozen_loop.hpp": "9fa8815e66421e5b8f12b3c8d9938738c78f8dcf4fc8b70bcd4eb2942859ed13"
+        },
+        "build_manifest_sha256": "8d34bedac49db08cbd1e631a988004055707e0603894922bf43d6630b4d88e7c"
+      },
+      "raw_queries": 0,
+      "content_sha256": "13401a1453cec6e06c722ccc0063b9848086eb02d9a29e40b246397bc900c7c7"
+    }
+  },
+  "checks": {
+    "600000": {
+      "identical_science_sha256": "355993aa1b186b2c221c166a0ed41fce16794c8c72b3a45d585783f15c2260de",
+      "source": {
+        "bytes": 57503,
+        "code": "600000",
+        "date": "2024-10-29",
+        "episode_event_gap": 217992,
+        "episode_wall_seconds": 46.16,
+        "episodes": 1019,
+        "file": "600000.parquet",
+        "orders": 3124,
+        "raw_units_per_tick": 100,
+        "schema_version": "open5m-f40-frozen-episodes-v1",
+        "sha256": "35bed5d94307a76c61059e9a554c80bc28b3ceea91a1bbe54b6cde29d3b492fd",
+        "source_sha256": "3fb7bb24809f6d571838f86a14c4e23ba7399c96369b869664b514184cf3d8d9"
+      },
+      "timed": [
+        {
+          "role": "ordered",
+          "repeat": 0,
+          "measurements": {
+            "cpu_seconds": 0.2766424660000002,
+            "wall_seconds": 0.2766657155007124
+          },
+          "finite_entry_windows": 2,
+          "finite_entry_pairs": 177925,
+          "original_entry_windows": 0,
+          "original_entry_pairs": 0
+        },
+        {
+          "role": "finite",
+          "repeat": 1,
+          "measurements": {
+            "cpu_seconds": 0.022843119000000023,
+            "wall_seconds": 0.02286030910909176
+          },
+          "finite_entry_windows": 2,
+          "finite_entry_pairs": 177925,
+          "original_entry_windows": 0,
+          "original_entry_pairs": 0
+        },
+        {
+          "role": "finite",
+          "repeat": 2,
+          "measurements": {
+            "cpu_seconds": 0.02452604300000072,
+            "wall_seconds": 0.02452993020415306
+          },
+          "finite_entry_windows": 2,
+          "finite_entry_pairs": 177925,
+          "original_entry_windows": 0,
+          "original_entry_pairs": 0
+        },
+        {
+          "role": "ordered",
+          "repeat": 3,
+          "measurements": {
+            "cpu_seconds": 0.021463961999999448,
+            "wall_seconds": 0.021466996520757675
+          },
+          "finite_entry_windows": 2,
+          "finite_entry_pairs": 177925,
+          "original_entry_windows": 0,
+          "original_entry_pairs": 0
+        }
+      ],
+      "matching_frame": "fdc4b1a53faed5dab2f07e406cf4018f5f6f3b446a42a9192683efceb9de1cf6",
+      "supports": {
+        "theta40_L": {
+          "observations": 595,
+          "unique_values": 7,
+          "sha256": "f0acbb276b7f7867e038cffea01d821ddce9fb5b3d8cf1d783d7b228e653b884"
+        }
+      }
+    },
+    "600839": {
+      "identical_science_sha256": "d1fe3050c4679411256c77ba45425252ef97b6dd51d227b2481a7a72847e1ec1",
+      "source": {
+        "bytes": 2885195,
+        "code": "600839",
+        "date": "2024-10-29",
+        "episode_event_gap": 217992,
+        "episode_wall_seconds": 46.16,
+        "episodes": 96853,
+        "file": "600839.parquet",
+        "orders": 268905,
+        "raw_units_per_tick": 100,
+        "schema_version": "open5m-f40-frozen-episodes-v1",
+        "sha256": "da159e640d85c994aad29928bcb345abbb21095b1b443a211c01fcbb4a100ef5",
+        "source_sha256": "f2d0c74213c5f29c6a1381facd033bc700130aa45073f6be64340ad556d3da4b"
+      },
+      "timed": [
+        {
+          "role": "ordered",
+          "repeat": 0,
+          "measurements": {
+            "cpu_seconds": 46.679746325,
+            "wall_seconds": 46.68434301763773
+          },
+          "finite_entry_windows": 11350,
+          "finite_entry_pairs": 2837275660,
+          "original_entry_windows": 0,
+          "original_entry_pairs": 0
+        },
+        {
+          "role": "finite",
+          "repeat": 1,
+          "measurements": {
+            "cpu_seconds": 41.120667162000004,
+            "wall_seconds": 41.12603488378227
+          },
+          "finite_entry_windows": 11350,
+          "finite_entry_pairs": 2837275660,
+          "original_entry_windows": 0,
+          "original_entry_pairs": 0
+        },
+        {
+          "role": "finite",
+          "repeat": 2,
+          "measurements": {
+            "cpu_seconds": 36.27964682200002,
+            "wall_seconds": 36.283748246729374
+          },
+          "finite_entry_windows": 11350,
+          "finite_entry_pairs": 2837275660,
+          "original_entry_windows": 0,
+          "original_entry_pairs": 0
+        },
+        {
+          "role": "ordered",
+          "repeat": 3,
+          "measurements": {
+            "cpu_seconds": 40.193576232,
+            "wall_seconds": 40.19819547049701
+          },
+          "finite_entry_windows": 11350,
+          "finite_entry_pairs": 2837275660,
+          "original_entry_windows": 0,
+          "original_entry_pairs": 0
+        }
+      ],
+      "matching_frame": "0f12606e25e64d71c74b332db6e50cf75038fe0d0a421e1eb5f5fdd9c8799e7c",
+      "supports": {
+        "theta40_L": {
+          "observations": 40205,
+          "unique_values": 24,
+          "sha256": "f40f981872e86115cb489c34154b68dbf3b1c8ae3d6d29965c5e85bfed834714"
+        }
+      }
+    }
+  },
+  "guard": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-f40-finite-ordered-01a2090a-r01_20261123T215106Z_065b4bf88685425e93f78bff9874b87b.json",
+    "sha256": "188edefc73919c968a4a3a289b886239eaa0ca97cafffd3a8ad7b3c85f98405f",
+    "resource_usage": {
+      "average_effective_cores": 0.9833489565020054,
+      "cpu_system_seconds": 50.885668,
+      "cpu_throttled_seconds": 0,
+      "cpu_usage_seconds": 194.042569,
+      "cpu_user_seconds": 143.156901,
+      "io_read_bytes": 35651584,
+      "io_read_operations": 45222,
+      "io_write_bytes": 8192,
+      "io_write_operations": 17803,
+      "memory_current_end_bytes": 28557312,
+      "memory_peak_bytes": 2910625792,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 197.32829095609486
+    }
+  }
+}
