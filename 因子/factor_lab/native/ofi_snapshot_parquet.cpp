@@ -10,7 +10,9 @@
 #include <cmath>
 #include <filesystem>
 #include <iostream>
+#include <iterator>
 #include <limits>
+#include <memory>
 #include <parquet/arrow/reader.h>
 #include <parquet/arrow/writer.h>
 #include <string>
@@ -23,7 +25,8 @@ using Ptr = std::shared_ptr<arrow::Array>;
 constexpr I second = 1'000'000'000, day_ns = 86400 * second;
 constexpr char usage[] =
     "factor_lab_ofi CODE DELTA_SECONDS WINDOW_SECONDS OUTPUT.parquet "
-    "[--price-scale N] [--session AM_FROM AM_TO PM_FROM PM_TO] INPUT.parquet [INPUT.parquet ...]";
+    "[--price-scale N] [--session AM_FROM AM_TO PM_FROM PM_TO] "
+    "[--horizon SECONDS ...] [--label-base-shift] INPUT.parquet [INPUT.parquet ...]";
 
 template <class T> T take(arrow::Result<T> value) {
     if (!value.ok())
@@ -59,11 +62,13 @@ struct Settings {
     fs::path output;
     std::array<int, 4> session{570, 690, 780, 897};
     std::vector<std::string> inputs;
+    std::vector<I> horizons;
+    bool label_base_shift = false;
 };
 Settings parse(int argc, char **argv) {
     if (argc < 6)
         throw std::invalid_argument(usage);
-    Settings s{argv[1], number(argv[2]), number(argv[3]), 10000, fs::u8path(argv[4]), {570, 690, 780, 897}, {}};
+    Settings s{argv[1], number(argv[2]), number(argv[3]), 10000, fs::u8path(argv[4]), {570, 690, 780, 897}, {}, {}};
     if (s.code.empty() || s.delta <= 0 || s.delta > INT64_MAX / second || s.window > INT64_MAX / second ||
         s.window < INT64_MIN / second)
         throw std::invalid_argument("invalid OFI grid");
@@ -74,6 +79,14 @@ Settings parse(int argc, char **argv) {
         else if (value == "--session" && i + 4 < argc)
             for (auto &clock : s.session)
                 clock = minute(argv[++i]);
+        else if (value == "--horizon" && i + 1 < argc) {
+            const auto horizon = number(argv[++i]);
+            if (horizon > INT64_MAX / second || horizon < INT64_MIN / second)
+                throw std::invalid_argument("label horizon exceeds the timestamp range");
+            if (std::find(s.horizons.begin(), s.horizons.end(), horizon) == s.horizons.end())
+                s.horizons.push_back(horizon);
+        } else if (value == "--label-base-shift")
+            s.label_base_shift = true;
         else if (value.rfind("--", 0) == 0)
             throw std::invalid_argument(usage);
         else
@@ -88,6 +101,8 @@ struct Row {
     I ns, ticks;
     std::int32_t day;
     double bid, bq, ask, aq, mid, micro;
+    I segment = 0;
+    double factor = 0.;
 };
 Ptr cast(const Ptr &array, const std::shared_ptr<arrow::DataType> &type) {
     if (array->type()->Equals(*type))
@@ -164,13 +179,7 @@ void read_stock(const std::string &path, const Settings &s, std::vector<Row> &ro
     }
 }
 
-std::shared_ptr<arrow::Table> panel(const Settings &s, const std::shared_ptr<arrow::TimestampType> &clock,
-                                    std::vector<Row> &rows) {
-    std::stable_sort(rows.begin(), rows.end(), [](const Row &a, const Row &b) { return a.ns < b.ns; });
-    arrow::StringBuilder dates, codes, names;
-    arrow::TimestampBuilder times(clock, arrow::default_memory_pool());
-    arrow::Int64Builder segments, deltas, windows;
-    arrow::DoubleBuilder raw, mid, micro;
+void compute_ofi(const Settings &s, std::vector<Row> &rows) {
     for (std::size_t start = 0; start < rows.size();) {
         auto stop = start + 1;
         while (stop < rows.size() && rows[stop].day == rows[start].day)
@@ -179,44 +188,108 @@ std::shared_ptr<arrow::Table> panel(const Settings &s, const std::shared_ptr<arr
         std::vector<I> ts(count), segment(count);
         std::vector<double> b(count), bv(count), a(count), av(count), steps(count), factor(count);
         for (std::size_t i = 0; i < count; ++i) {
-            const auto &v = rows[start + i];
-            ts[i] = v.ns;
-            b[i] = v.bid;
-            bv[i] = v.bq;
-            a[i] = v.ask;
-            av[i] = v.aq;
+            const auto &row = rows[start + i];
+            ts[i] = row.ns;
+            b[i] = row.bid;
+            bv[i] = row.bq;
+            a[i] = row.ask;
+            av[i] = row.aq;
         }
         if (factor_lab_ofi_l1(static_cast<I>(count), ts.data(), b.data(), bv.data(), a.data(), av.data(),
                               s.window * second, segment.data(), steps.data(), factor.data()))
             throw std::invalid_argument("invalid OFI snapshot clock");
-        const auto date = arrow::Date32Scalar(rows[start].day).ToString();
         for (std::size_t i = 0; i < count; ++i) {
-            const auto &v = rows[start + i];
-            if (v.ticks % (s.delta * second))
-                continue;
-            check(dates.Append(date));
-            check(times.Append(v.ticks));
-            check(codes.Append(s.code));
-            check(segments.Append(segment[i]));
-            check(names.Append("OFI_L1"));
-            check(deltas.Append(s.delta));
-            check(windows.Append(s.window));
-            check(std::isnan(factor[i]) ? raw.AppendNull() : raw.Append(factor[i]));
-            check(mid.Append(v.mid));
-            check(micro.Append(v.micro));
+            rows[start + i].segment = segment[i];
+            rows[start + i].factor = factor[i];
         }
         start = stop;
     }
-    return arrow::Table::Make(
-        arrow::schema({arrow::field("date", arrow::utf8()), arrow::field("dt", clock),
-                       arrow::field("code", arrow::utf8()), arrow::field("segment_id", arrow::int64()),
-                       arrow::field("factor_name", arrow::utf8()), arrow::field("delta_s", arrow::int64()),
-                       arrow::field("W_s", arrow::int64()), arrow::field("raw_factor", arrow::float64()),
-                       arrow::field("mid_price", arrow::float64()),
-                       arrow::field("micro_price", arrow::float64())}),
-        {take(dates.Finish()), take(times.Finish()), take(codes.Finish()), take(segments.Finish()),
-         take(names.Finish()), take(deltas.Finish()), take(windows.Finish()), take(raw.Finish()),
-         take(mid.Finish()), take(micro.Finish())});
+}
+
+const Row *price_at(const std::vector<Row> &rows, I timestamp, I offset) {
+    if ((offset > 0 && timestamp > INT64_MAX - offset) || (offset < 0 && timestamp < INT64_MIN - offset))
+        throw std::overflow_error("label lookup timestamp overflows");
+    const auto wanted = timestamp + offset;
+    const auto stop = std::upper_bound(rows.begin(), rows.end(), wanted,
+                                      [](I ns, const Row &row) { return ns < row.ns; });
+    // As in the reference, the price lookup retains the last row at each timestamp.
+    if (stop == rows.begin() || std::prev(stop)->ns != wanted)
+        return nullptr;
+    return &*std::prev(stop);
+}
+
+void append_return(arrow::DoubleBuilder &column, double base, double target) {
+    const auto value = base > 0. && target > 0. ? std::log(target / base) : std::numeric_limits<double>::quiet_NaN();
+    check(std::isnan(value) ? column.AppendNull() : column.Append(value));
+}
+
+struct ReturnColumns {
+    explicit ReturnColumns(I seconds) : horizon(seconds) {}
+    I horizon;
+    arrow::DoubleBuilder mid, micro;
+};
+
+std::shared_ptr<arrow::Table> panel(const Settings &s, const std::shared_ptr<arrow::TimestampType> &clock,
+                                    std::vector<Row> &rows) {
+    std::stable_sort(rows.begin(), rows.end(), [](const Row &a, const Row &b) { return a.ns < b.ns; });
+    compute_ofi(s, rows);
+    arrow::StringBuilder dates, codes, names;
+    arrow::TimestampBuilder times(clock, arrow::default_memory_pool());
+    arrow::Int64Builder segments, deltas, windows;
+    arrow::DoubleBuilder raw, mid, micro;
+    std::vector<std::unique_ptr<ReturnColumns>> labels;
+    for (auto horizon : s.horizons)
+        labels.push_back(std::make_unique<ReturnColumns>(horizon));
+    auto last_day = rows.front().day;
+    auto date = arrow::Date32Scalar(last_day).ToString();
+    for (const auto &row : rows) {
+        if (row.ticks % (s.delta * second))
+            continue;
+        if (row.day != last_day) {
+            last_day = row.day;
+            date = arrow::Date32Scalar(last_day).ToString();
+        }
+        check(dates.Append(date));
+        check(times.Append(row.ticks));
+        check(codes.Append(s.code));
+        check(segments.Append(row.segment));
+        check(names.Append("OFI_L1"));
+        check(deltas.Append(s.delta));
+        check(windows.Append(s.window));
+        check(std::isnan(row.factor) ? raw.AppendNull() : raw.Append(row.factor));
+        check(mid.Append(row.mid));
+        check(micro.Append(row.micro));
+        if (labels.empty())
+            continue;
+        const auto *base = s.label_base_shift ? price_at(rows, row.ns, s.delta * second) : &row;
+        for (auto &label : labels) {
+            const auto *target = base ? price_at(rows, base->ns, label->horizon * second) : nullptr;
+            if (target && base->segment == target->segment) {
+                append_return(label->mid, base->mid, target->mid);
+                append_return(label->micro, base->micro, target->micro);
+            } else {
+                check(label->mid.AppendNull());
+                check(label->micro.AppendNull());
+            }
+        }
+    }
+    std::vector<std::shared_ptr<arrow::Field>> fields{
+        arrow::field("date", arrow::utf8()), arrow::field("dt", clock),
+        arrow::field("code", arrow::utf8()), arrow::field("segment_id", arrow::int64()),
+        arrow::field("factor_name", arrow::utf8()), arrow::field("delta_s", arrow::int64()),
+        arrow::field("W_s", arrow::int64()), arrow::field("raw_factor", arrow::float64()),
+        arrow::field("mid_price", arrow::float64()), arrow::field("micro_price", arrow::float64())};
+    std::vector<Ptr> columns{take(dates.Finish()), take(times.Finish()), take(codes.Finish()),
+        take(segments.Finish()), take(names.Finish()), take(deltas.Finish()), take(windows.Finish()),
+        take(raw.Finish()), take(mid.Finish()), take(micro.Finish())};
+    for (auto &label : labels) {
+        const auto suffix = std::to_string(label->horizon);
+        fields.push_back(arrow::field("ret_mid_" + suffix, arrow::float64()));
+        fields.push_back(arrow::field("ret_micro_" + suffix, arrow::float64()));
+        columns.push_back(take(label->mid.Finish()));
+        columns.push_back(take(label->micro.Finish()));
+    }
+    return arrow::Table::Make(arrow::schema(std::move(fields)), std::move(columns));
 }
 
 void publish(const fs::path &target, const arrow::Table &table) {
