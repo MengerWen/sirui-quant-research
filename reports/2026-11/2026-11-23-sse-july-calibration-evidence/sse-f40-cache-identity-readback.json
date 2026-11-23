@@ -1,0 +1,90 @@
+{
+  "date": "2025-07-16",
+  "code": "600930",
+  "cache_schema": "f40-exact-matching-edges-v1",
+  "parameter_fields_used_to_build_and_match_candidates": [
+    "f40_search_wall_seconds",
+    "f40_search_event_gap",
+    "f40_price_upper_ticks",
+    "lambda40",
+    "p",
+    "theta_events",
+    "theta_price_ticks",
+    "theta_qty",
+    "theta_wall_seconds"
+  ],
+  "interval_reestimate": {
+    "revision": "fb7f74ae803f4ef80402fe96fbc385529436e1e2",
+    "parameters": {
+      "path": "outputs/sirui/sse-cpp-calibration-20261122/cpp-migration-20261122-01a200ec-july-ordered-f40-fb7f74ae8/f40/f40_stages.json",
+      "sha256": "ef9f44467f0b9996e149f069ba7aefaff194b5e5c5f6c486d022c420182c7c75"
+    },
+    "matching_parameter_differences": {
+      "f40_search_wall_seconds": {
+        "calibration": 26.19,
+        "scoring": 31.53
+      },
+      "f40_search_event_gap": {
+        "calibration": 147588,
+        "scoring": 166138
+      },
+      "f40_price_upper_ticks": {
+        "calibration": 1040,
+        "scoring": 1215
+      },
+      "lambda40": {
+        "calibration": 0.02265843244995447,
+        "scoring": 0.01969435181397171
+      },
+      "theta_events": {
+        "calibration": 15650.355803563476,
+        "scoring": 14602.237856357644
+      },
+      "theta_wall_seconds": {
+        "calibration": 2.135188660515666,
+        "scoring": 2.1207617101067764
+      }
+    },
+    "exactly_reusable": false
+  },
+  "formal_calibration": {
+    "revision": "f0396042fd4048d1758f84ac7f5abae5d3828062",
+    "parameters": {
+      "path": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages.json",
+      "sha256": "88e58bd001dcb6a29000b3eae0d6a50d4ea701085a9974eb9e76c7eef3c10a87"
+    },
+    "matching_parameter_differences": {},
+    "current_cache_parameter_differences": {
+      "theta_bbo_ticks": {
+        "calibration": 4.328085122666891,
+        "scoring": 2.8853900817779268
+      },
+      "theta_marketability_ticks": {
+        "calibration": 5.7707801635558535,
+        "scoring": 2.8853900817779268
+      }
+    },
+    "archive_manifest": {
+      "path": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_episode_cache/date=2025-07-16/fb491050935e392a7fe81988a397bf385a3b10c1c54064b7518108fe71b86fd2/manifest.json",
+      "sha256": "331af175081086faca0ce3293df7ad9a43496bc3b561b962d98608274a3635fa"
+    },
+    "prepared_archive": {
+      "status": "error",
+      "message": "Unable to stat `usage/wenjie/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_episode_cache/date=2025-07-16/fb491050935e392a7fe81988a397bf385a3b10c1c54064b7518108fe71b86fd2/episodes.tar`.",
+      "cause": "Object does not exist",
+      "path": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_episode_cache/date=2025-07-16/fb491050935e392a7fe81988a397bf385a3b10c1c54064b7518108fe71b86fd2/episodes.tar"
+    },
+    "ordered_axes_equality_verified": false
+  },
+  "production": {
+    "revision": "27d26bad7c55ac7919cbc69c00e99645c64dd570",
+    "manifest": {
+      "path": "outputs/sirui/sse-factor-production-20261031-01a18fa1/memory-r06/prepared-f40/manifest.json",
+      "sha256": "3babbc4b94c74bfbf2374c06c6f3abc48a23c7d27b3f571c5b7790eed4009cda"
+    },
+    "episodes_sha256": "0a6687bd1923aaebdd6b35183cc54a307a32de300517118a12fabebc7301030b",
+    "orders_sha256": "7065e15906ec808e202fd46d163c2b494c435f7e09c9e359c8487fb01ebc58f1",
+    "raw_units_per_tick": 100
+  },
+  "reuse_executed": false
+}
