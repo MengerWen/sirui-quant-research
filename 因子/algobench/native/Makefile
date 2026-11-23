@@ -21,6 +21,9 @@ AUCTION_SOURCE := ../../../lv2_snapshot_workspace/native/indicative_auction.cpp
 SNAPSHOT_GRID := $(BIN_DIR)/snapshot_grid
 SNAPSHOT_GRID_LIBRARY := $(BIN_DIR)/libsnapshot_grid.so
 SNAPSHOT_GRID_SOURCE := ../../../lv2_snapshot_workspace/native/snapshot_grid.cpp
+TRADING_WINDOW := $(BIN_DIR)/trading_window
+TRADING_WINDOW_LIBRARY := $(BIN_DIR)/libtrading_window.so
+TRADING_WINDOW_SOURCES := $(L2_NATIVE)/trading_window.cpp $(L2_NATIVE)/trading_window_core.hpp ../../../third_party/nlohmann-json/json.hpp
 PARQUET_FITTER := $(BIN_DIR)/fit_open5m_kernel_parquet
 PANEL_MERGER := $(BIN_DIR)/merge_factor_panels
 FACTOR_LAB_PANEL := $(BIN_DIR)/factor_lab_ofi
@@ -29,7 +32,7 @@ PARQUET_CFLAGS ?= $(shell pkg-config --cflags arrow parquet openssl)
 PARQUET_LIBS ?= $(shell pkg-config --libs arrow parquet openssl)
 
 .PHONY: all check-assignment-bounds
-all: $(SELECTOR) $(INTERVAL) $(FITTER) $(CLOCK) $(PAGE_GROUP) $(AUCTION) $(AUCTION_LIBRARY) $(JOURNAL) $(JOURNAL_LIBRARY) $(DORIS_SQL) $(DORIS_SQL_LIBRARY) $(STOCK_SCALES) $(FACTOR_LAB_OFI) snapshot-grid
+all: $(SELECTOR) $(INTERVAL) $(FITTER) $(CLOCK) $(PAGE_GROUP) $(AUCTION) $(AUCTION_LIBRARY) $(JOURNAL) $(JOURNAL_LIBRARY) $(DORIS_SQL) $(DORIS_SQL_LIBRARY) $(STOCK_SCALES) $(FACTOR_LAB_OFI) snapshot-grid trading-window
 
 .PHONY: snapshot-grid
 snapshot-grid: $(SNAPSHOT_GRID) $(SNAPSHOT_GRID_LIBRARY)
@@ -41,6 +44,18 @@ $(SNAPSHOT_GRID) $(SNAPSHOT_GRID_LIBRARY): $(SNAPSHOT_GRID_SOURCE)
 	@set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
 	    $(CXX) $(CPPFLAGS) -O3 -std=c++17 -Wall -Wextra -Werror \
 	    -DSNAPSHOT_GRID_SOURCE_HASH=$$(sha256sum "$<" | cut -d' ' -f1) "$<" -o "$$tmp"; \
+	    chmod 755 "$$tmp"; mv -f "$$tmp" "$@"
+
+.PHONY: trading-window
+trading-window: $(TRADING_WINDOW) $(TRADING_WINDOW_LIBRARY)
+
+$(TRADING_WINDOW): CPPFLAGS += -DTRADING_WINDOW_CLI
+$(TRADING_WINDOW_LIBRARY): CPPFLAGS += -fPIC -shared
+$(TRADING_WINDOW) $(TRADING_WINDOW_LIBRARY): $(TRADING_WINDOW_SOURCES)
+	mkdir -p "$(BIN_DIR)"
+	@set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	    $(CXX) $(CPPFLAGS) -O3 -std=c++20 -Wall -Wextra -Werror \
+	    -DTRADING_WINDOW_HASH=$$(cat $^ | sha256sum | cut -d' ' -f1) "$<" -o "$$tmp"; \
 	    chmod 755 "$$tmp"; mv -f "$$tmp" "$@"
 
 $(FACTOR_LAB_OFI): ../../factor_lab/native/ofi_l1.cpp ../../factor_lab/native/ofi_l1.hpp
@@ -106,7 +121,7 @@ szse-intraday-preflight: szse-intraday-counts $(INTRADAY_COLLECTOR)
 
 $(INTRADAY_COLLECTOR): $(L2_NATIVE)/collect_szse_intraday_workload.cpp $(L2_NATIVE)/doris_research_page.cpp \
 		$(L2_NATIVE)/doris_select.cpp $(L2_NATIVE)/code_page_groups.cpp $(L2_NATIVE)/doris_research_page.hpp \
-		../../../third_party/nlohmann-json/json.hpp
+		$(L2_NATIVE)/trading_window_core.hpp ../../../third_party/nlohmann-json/json.hpp
 	mkdir -p "$(BIN_DIR)"
 	@set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
 	    $(CXX) $(CPPFLAGS) -O3 -std=c++20 -Wall -Wextra -Werror -pthread $(filter %.cpp,$^) -o "$$tmp" -ldl; \

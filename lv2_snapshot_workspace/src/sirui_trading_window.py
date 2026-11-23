@@ -10,6 +10,8 @@ import time
 import threading
 import warnings
 
+from sirui_trading_window_native import native_calendar
+
 BEIJING = timezone(timedelta(hours=8))
 QUIET_WINDOW = (clock_time(8, 50), clock_time(9, 35))
 MYSQL_DRAIN_END = clock_time(8, 55)
@@ -29,6 +31,12 @@ def _unknown_year(year):
 
 
 def is_trading_day(day: date) -> bool:
+    native = native_calendar(CALENDAR_PATH) if type(day) is date else None
+    if native is not None:
+        status, _ = native.evaluate(day, 0, 0.0, 0, 0)
+        if status == 2:
+            _unknown_year(day.year)
+        return status != 0
     if day.weekday() >= 5:
         return False
     entry = calendar().get(str(day.year))
@@ -49,8 +57,21 @@ def window_bounds(moment):
                                 microsecond=0) for value in QUIET_WINDOW)
 
 
+@lru_cache(maxsize=8)
+def _window_seconds(bounds):
+    return tuple(value.hour * 3600 + value.minute * 60 + value.second for value in bounds)
+
+
 def seconds_until_allowed(now=None, *, query_budget_seconds=0.0):
     moment = (now or now_beijing()).astimezone(BEIJING)
+    native = native_calendar(CALENDAR_PATH)
+    if native is not None:
+        micros = ((moment.hour * 60 + moment.minute) * 60 + moment.second) * 1_000_000 + moment.microsecond
+        start, end = _window_seconds(QUIET_WINDOW)
+        status, wait = native.evaluate(moment.date(), micros, query_budget_seconds, start, end)
+        if status == 2:
+            _unknown_year(moment.year)
+        return wait
     if not is_trading_day(moment.date()):
         return 0.0
     start, end = window_bounds(moment)

@@ -37,6 +37,16 @@ def test_closed_days_allow_queries_with_a_budget(day):
     assert window.seconds_until_allowed(moment, query_budget_seconds=120) == 0
 
 
+@pytest.mark.parametrize("clock,budget,seconds", [
+    ("08:47:59.999999", 120, 0.0), ("08:48:00", 120, 2820.0),
+    ("08:49:59.999999", 0.000001, 2700.000001),
+    ("09:34:59.999999", 0, 0.000001), ("09:35:00", 120, 0.0),
+])
+def test_query_budget_and_window_keep_fractional_boundaries(clock, budget, seconds):
+    moment = datetime.fromisoformat("2026-10-09T" + clock).replace(tzinfo=window.BEIJING)
+    assert window.seconds_until_allowed(moment, query_budget_seconds=budget) == seconds
+
+
 def test_matches_accepted_calendar():
     root = Path(__file__).resolve().parents[2]
     accepted = {line.strip() for line in (root / "因子/algobench/configs/open5m_calibration_dates_full_2024_2026q2_v1.txt").read_text().splitlines()

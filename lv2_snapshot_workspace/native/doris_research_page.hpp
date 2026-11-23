@@ -44,5 +44,4 @@ private:
 };
 
 std::string capture(const std::vector<std::string>& arguments);
-double seconds_until_allowed(const Json& calendar, std::chrono::sys_seconds beijing);
 }  // namespace doris

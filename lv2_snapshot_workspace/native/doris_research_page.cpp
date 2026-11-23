@@ -1,4 +1,5 @@
 #include "doris_research_page.hpp"
+#include "trading_window_core.hpp"
 
 #include <algorithm>
 #include <cerrno>
@@ -182,27 +183,6 @@ std::string capture(const std::vector<std::string>& arguments) {
     return result;
 }
 
-double seconds_until_allowed(const Json& calendar, std::chrono::sys_seconds beijing) {
-    using namespace std::chrono;
-    const auto day = floor<days>(beijing);
-    if (weekday(day) == Saturday || weekday(day) == Sunday) return 0;
-    const year_month_day date(day);
-    const auto year = std::to_string(int(date.year()));
-    if (calendar.contains(year)) {
-        char buffer[32];
-        std::snprintf(buffer, sizeof(buffer), "%04d-%02u-%02u",
-                      int(date.year()), unsigned(date.month()), unsigned(date.day()));
-        const std::string text(buffer);
-        for (const auto& span : calendar.at(year).at("closed_ranges"))
-            if (span.at(0) <= text && text <= span.at(1)) return 0;
-    }
-    const auto start = day + hours(8) + minutes(50);
-    const auto end = day + hours(9) + minutes(35);
-    if (beijing >= start - seconds(query_timeout_seconds) && beijing < end)
-        return duration<double>(end - beijing).count();
-    return 0;
-}
-
 ResearchGateway::ResearchGateway(const std::string& calendar_path)
     : login_(option("SIRUI_DB_LOGIN_PATH", "l2")), database_(option("SIRUI_DB_NAME", "l2")) {
     std::ifstream file(calendar_path);
@@ -228,7 +208,8 @@ Page ResearchGateway::read(const Json& spec, QueryMetrics& metrics) const {
     const auto slot = acquire();
     metrics.sql_lock_wait_seconds += elapsed(slot_start);
     const auto window_start = Clock::now();
-    while (const auto delay = seconds_until_allowed(calendar_, floor<seconds>(system_clock::now() + hours(8))))
+    while (const auto delay = trading_window::evaluate(calendar_, floor<seconds>(system_clock::now() + hours(8)),
+            query_timeout_seconds).wait_seconds)
         std::this_thread::sleep_for(seconds(static_cast<int>(std::min(60., delay))));
     metrics.trading_window_wait_seconds += elapsed(window_start);
 
