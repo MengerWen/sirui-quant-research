@@ -215,9 +215,13 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             prior = next(day for day in state['clocks'] if day != item.date)
             state['clocks'].pop(prior)
             state['proofs'].pop(prior)
+    mark = timing.perf_counter()
     if clock_source_identity(item) != state['proofs'][item.date]['stock_sources'][item.code]:
         raise ValueError('沪市评分来源与已验收的频道时钟不一致')
+    source_identity_seconds = timing.perf_counter() - mark
+    mark = timing.perf_counter()
     events = stock_event_stream(item.order,item.trade,item.cancel,day=item.date)
+    event_normalization_seconds = timing.perf_counter() - mark
     channel = int(events.channel_no.iloc[0])
     engine = state['engine']
     if reference:
@@ -236,6 +240,7 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
         except SSEDayExcluded as error:
             return dict(**basic,values=np.full(340,np.nan),status='excluded',reason=error.reason,audit=None,
                 wall_seconds=timing.perf_counter()-start,cpu_seconds=timing.process_time()-cpu)
+        order_replay_seconds = timing.perf_counter() - mark
         public,diagnostic = build_public_input(events,window_spec=production_window(),
             channel_index=state['clocks'][item.date][channel],phase=phase,reconstruction=replay)
         input_seconds = timing.perf_counter()-mark
@@ -290,6 +295,9 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             raise ValueError('沪市特殊通道正 gap 计数缺失或不为零：'+str(gap))
         telemetry = getattr(result.pair_candidates,'stream_telemetry',{}) or {}
         return dict(**basic,values=vector,status='computed',audit=audit,input_seconds=input_seconds,
+            input_breakdown=dict(source_identity_seconds=source_identity_seconds,
+                event_normalization_seconds=event_normalization_seconds,order_replay_seconds=order_replay_seconds,
+                public_input_seconds=input_seconds-order_replay_seconds),
             factor_values_sha256=hashlib.sha256(vector.astype('<f8',copy=False).tobytes()).hexdigest(),
             factor_column_count=len(vector),factor_nan_count=int(np.isnan(vector).sum()),
             events=len(events),orders=len(public.lifecycle),audit_fragments=fragments,
@@ -302,6 +310,8 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             special_positive_gap_edges=gap,
             f40_matching_cache=f40_cache_telemetry,
             f40_candidate_workload=f40_candidate_workload(result.proxy_bank_telemetry),
+            f40_matching_timing=[row['phase_seconds'] for row in result.proxy_bank_telemetry.get('f40_matching', [])
+                if 'phase_seconds' in row],
             censoring=result.proxy_bank_telemetry.get('aggressive_censoring'),
             adapter_phases=diagnostic.get('phases',{}))
     finally:
