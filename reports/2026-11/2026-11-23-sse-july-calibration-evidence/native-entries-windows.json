@@ -1,0 +1,79 @@
+{
+  "platform": "Windows",
+  "environment": "system paths and Arrow libraries; Python is absent from child PATH",
+  "tests": {
+    "sql": {
+      "binary": "doris_select.exe",
+      "binary_sha256": "dbd8797d480637508f53a95bb0c74c096857662861f3551aa9a160bbcc375273",
+      "wall_seconds": 0.011879199999384582,
+      "records": 36,
+      "output_sha256": "609d08f4b31cad38856eeab8c5039cfdd7a704d0556c634cedf39b67d28a12fd",
+      "exact": true
+    },
+    "auction": {
+      "binary": "indicative_auction.exe",
+      "binary_sha256": "461736119525bd4b597bb76ac82833a74af9f98b40686add07e885f64a058c83",
+      "wall_seconds": 0.013330400000086229,
+      "records": 2,
+      "output_sha256": "c2a5317fcc69524b0acd7cd2cf3045b7b03544be05f6cc97b2b066dfa8728724",
+      "exact": true
+    },
+    "journal": {
+      "binary": "append_jsonl.exe",
+      "binary_sha256": "a455880400cbe7a0f51d42b3d6f9c27abb388cce6472dad9259de20a43963932",
+      "wall_seconds": 1.03005899999971,
+      "records": 12,
+      "output_sha256": "56403a5a15390e1a40d49dffc0c483dcebdf3d015e3bd18d0c246d2c55292f30",
+      "exact": true
+    },
+    "selection": {
+      "binary": "select_p75.exe",
+      "binary_sha256": "958149689c14e659a7501b36356f74e9d77c32f5ac2dbbe61b4c561a31de6ebd",
+      "wall_seconds": 0.01808419999997568,
+      "dates": 5,
+      "output_sha256": "37787a878d6bfcac79e1f947b851ea4478fcbf44627b76353c2e0f9237195a06",
+      "exact": true
+    },
+    "stock_scales": {
+      "binary": "stock_structural_scales.exe",
+      "binary_sha256": "c5b36e7450eaec30ea9e472f85a73f81859b246f275ea08bba375bfa660407af",
+      "wall_seconds": 0.02753450000000157,
+      "stocks": [
+        [
+          "600000",
+          "2025-07-16"
+        ],
+        [
+          "601318",
+          "2025-07-15"
+        ],
+        [
+          "600930",
+          "2025-07-16"
+        ]
+      ],
+      "source_sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+      "output_sha256": "9b2c414fd85a4741f548a0df4d86e6175396be9e5ba87ce2924524a7189d34ad",
+      "exact": true
+    },
+    "ofi": {
+      "binary": "factor_lab_ofi.exe",
+      "binary_sha256": "c9163b1664553b85b895d25912f78d81154786a087076b76ef6f29f5e337a4d9",
+      "wall_seconds": 0.05388470000070811,
+      "rows": 4,
+      "columns": 10,
+      "exact": true,
+      "source_sha256": "5c047d8c3f03c5e139c6a56909a8ee47e064a51bee0878717af74a872a0b98da",
+      "output_sha256": "1904d2624ed2fe332229c3556607d7e4c592995e05d40f7a69ffe7a8c6d701d5",
+      "separate_arrow_dll_directory": true
+    }
+  },
+  "passed": true,
+  "linked_libraries": {
+    "tool": "MSVC dumpbin /DEPENDENTS",
+    "python_import": false,
+    "checked": "six executables and Arrow, Arrow Compute and Parquet libraries",
+    "inventory_sha256": "fcf1c5ae249e560e566801bf69c157bd0b61438c2cb3240046ac50d99944d566"
+  },
+  "current_research_commit": "8ac6f3e0e2cd05f6d3f66a32d4adf5fb7a08c647"
+}
