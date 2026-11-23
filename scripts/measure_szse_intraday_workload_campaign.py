@@ -331,7 +331,7 @@ def main():
     parser.add_argument('--days', nargs='+')
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--lanes', type=int, choices=(1, 2), default=2)
-    parser.add_argument('--account-slots', type=int, choices=(3, 4), default=4)
+    parser.add_argument('--account-slots', type=int, choices=(3, 4, 5, 6), default=4)
     parser.add_argument('--stock-workers', type=int, choices=(2, 4, 6), default=4)
     parser.add_argument('--query-workers', type=int, choices=(1, 2, 3), default=2)
     args = parser.parse_args()
