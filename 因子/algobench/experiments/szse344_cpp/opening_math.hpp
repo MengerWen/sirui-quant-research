@@ -55,6 +55,27 @@ inline double geometric_mean(std::initializer_list<double> values) {
     return std::exp(total.value() / static_cast<double>(values.size()));
 }
 
+class ScalarEventDecay {
+public:
+    void prepare(double scale) {
+        if (scale_ == scale) return;
+        scale_ = scale;
+        for (std::size_t gap = 0; gap < values_.size(); ++gap) values_[gap] = scalar(gap, scale_);
+    }
+
+    // Candidate and response event gaps come from integer sequence differences.
+    double at(double gap) const {
+        if (0 <= gap && gap < values_.size()) return values_[static_cast<std::size_t>(gap)];
+        return scalar(gap, scale_);
+    }
+
+    static double scalar(double gap, double scale) { return std::exp(-(gap / scale)); }
+
+private:
+    double scale_ = 0.0;
+    std::array<double, 8192> values_{};
+};
+
 inline double numpy_pairwise_sum(std::span<const double> values) {
     if (values.size() < 8) {
         double result = -0.0;
