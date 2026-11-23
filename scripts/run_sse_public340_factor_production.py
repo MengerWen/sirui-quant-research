@@ -820,6 +820,7 @@ def stock_probe(args, preflight):
     diagnostic_rows = getattr(args, 'bbo_diagnostic_rows', None)
     if (diagnostic_target is not None or diagnostic_rows is not None) and args.stock_mode != 'bbo-diagnostic':
         raise ValueError('指定 BBO 规格、方向或候选行数时必须使用首批诊断')
+    f40_reservation = (getattr(args,'stock_f40_candidate_memory_mib',None) or 0)*1024**2
     day = args.date[0]
     ensure_clock(args,preflight,day)
     pub = publication()
@@ -853,7 +854,7 @@ def stock_probe(args, preflight):
         if descriptor:validate_stock(item,phases[item.code],described[item.code])
         if not item.input_rows:
             raise ValueError('单股验收输入为空')
-        lease = ledger.acquire(1,max(64*1024**2,item.input_rows*20000),label='probe-parent')
+        lease = ledger.acquire(1,max(64*1024**2,item.input_rows*20000)+f40_reservation,label='probe-parent')
         if lease is None:
             raise ValueError('单股父进程资源准入失败')
         with lease:
@@ -867,7 +868,7 @@ def stock_probe(args, preflight):
                     if args.stock_mode=='compare' else None)
             from algobench.formal_bbo_side_execution import BboBatchDiagnostic
             try:
-                candidate = score_stock(item,phases[item.code])
+                candidate = score_stock(item,phases[item.code],f40_candidate_reservation_bytes=f40_reservation)
             except BboBatchDiagnostic as error:
                 if args.stock_mode != 'bbo-diagnostic':
                     raise
@@ -905,6 +906,8 @@ def stock_probe(args, preflight):
         return save(args,Path('bbo_diagnostics')/(args.attempt+'.json'),
             dict(diagnostic,queries=queries,query_telemetry_complete=True))
     result=dict(records=records,queries=queries,ledger=ledger.snapshot())
+    if f40_reservation:
+        result['f40_candidate_reservation_bytes']=f40_reservation
     if preflight.get('interval_calibration'):
         result.update(interval_calibration=preflight['interval_calibration'],runtime_sha256=preflight['runtime_sha256'],
                       formal_production=False)
@@ -1308,6 +1311,8 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--stock-mode',choices=('compare','candidate','bbo-diagnostic'),default='compare')
     result.add_argument('--stock-bbo-side-partitions',action='store_true',
         help='单股对照时强制验证完整买卖侧 BBO 匹配路径')
+    result.add_argument('--stock-f40-candidate-memory-mib',type=int,choices=(1024,2048,3072,4096),
+        help='为单股 F40 一次构图和逐边复用预留内存')
     result.add_argument('--stock-baseline-output',type=Path,help='复用已签收的同参数完整日基准')
     result.add_argument('--bbo-native-build',type=Path,help='冻结并使用已核验的 BBO 原生图构建')
     result.add_argument('--bbo-shared-assignment',action='store_true',help='完整侧稀疏组件复用已核验的 F40 指派构建')
@@ -1331,6 +1336,9 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
 
 def main(argv=None):
     args = parser().parse_args(argv)
+    if args.stock_f40_candidate_memory_mib and (args.command!='stock' or args.stock_mode!='candidate'
+            or len(args.code or ())!=1 or args.formal_production):
+        raise ValueError('F40 候选复用内存试算要求单只股票及 candidate 入口')
     args.date=list(selected_dates(args))
     args.date_file=None
     revision(args.expected_revision)

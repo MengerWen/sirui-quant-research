@@ -28,6 +28,7 @@ class F40Execution:
     matching_memory_bytes: int = 0
     matching_compute_ledger: object | None = None
     matching_max_side_workers: int = 1
+    candidate_memory_reservation_bytes: int = 0
 
 
 _ACTIVE = ContextVar("f40_execution", default=None)
@@ -44,8 +45,12 @@ def current_f40_execution():
         raise ValueError("F40 component workers must be positive")
     if type(settings.matching_max_side_workers) is not int or settings.matching_max_side_workers not in (1,2):
         raise ValueError('F40 independent sides require one or two workers')
-    if type(settings.candidate_memory_bytes) is not int or not 0 <= settings.candidate_memory_bytes <= 1024**3:
-        raise ValueError("F40 candidate memory budget must be an integer within one GiB")
+    reservation = settings.candidate_memory_reservation_bytes
+    if type(reservation) is not int or not 0 <= reservation <= 4 * 1024**3:
+        raise ValueError('F40 candidate replay reservation must be within four GiB')
+    if (type(settings.candidate_memory_bytes) is not int
+            or not 0 <= settings.candidate_memory_bytes <= max(1024**3, reservation)):
+        raise ValueError('F40 candidate replay budget exceeds its worker reservation')
     if (type(settings.matching_memory_bytes) is not int or
             settings.matching_memory_bytes != 0 and not 1024**3 <= settings.matching_memory_bytes <= 64 * 1024**3):
         raise ValueError("F40 shared graph memory budget must be zero or within one to sixty-four GiB")

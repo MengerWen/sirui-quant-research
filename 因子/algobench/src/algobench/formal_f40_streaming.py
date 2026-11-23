@@ -187,6 +187,7 @@ class _CandidateMemoryReplay(_CandidateReplay):
         self.max_bytes = int(max_bytes)
         self.retained_bytes = 0
         self.batches = []
+        self.replayed_rows = 0
         self.available = self.max_bytes > 0
 
     def __call__(self, episodes, orders, parameters, **kwargs):
@@ -221,6 +222,7 @@ class _CandidateMemoryReplay(_CandidateReplay):
         count = sum(len(batch["W"]) for batch in self.batches)
         if count != self.result[0].attrs["streamed_candidate_count"]:
             raise ValueError("F40 candidate replay row count changed")
+        self.replayed_rows += count
         if sink is not None:
             for batch in self.batches:
                 sink(batch)
@@ -414,7 +416,12 @@ def match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, buil
                 builder=_CandidateReplay(builder, Path(local)/"candidates.arrow"))
     replay = (_CandidateMemoryReplay(builder, execution.candidate_memory_bytes)
         if execution.candidate_memory_bytes > 0 else builder)
-    return _match_streamed_f40(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick, builder=replay)
+    result = _match_streamed_f40(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick, builder=replay)
+    if (isinstance(replay,_CandidateMemoryReplay) and execution.candidate_memory_reservation_bytes
+            and execution.matching_cache_telemetry is not None):
+        execution.matching_cache_telemetry.setdefault('candidate_memory_replays', []).append(
+            dict(retained_bytes=replay.retained_bytes, replayed_rows=replay.replayed_rows))
+    return result
 
 
 def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, builder):
