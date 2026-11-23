@@ -847,6 +847,16 @@ template<class Function> int checked(Function function) noexcept {
 
 struct ScoreComponents { double time, quantity, price, score; };
 
+std::array<double, 3> frozen_quantity_ratios(const CandidateStock& stock, const CandidateRow& row) {
+    const auto quantity = stock.floating[0][row.replacement];
+    const auto cancelled = stock.floating[9][row.cancel];
+    const auto residual = stock.floating[10][row.cancel];
+    const auto reference = (row.flags & 1U) ? cancelled : residual;
+    const auto padded_quantity = quantity + 1e-12;
+    return {padded_quantity / (cancelled + 1e-12), padded_quantity / (residual + 1e-12),
+        quantity / reference};
+}
+
 double numpy_scalar_power(const NumpyLoop& loop, double value, double power) {
     if (power == 1.) return value;
     char* data[] = {reinterpret_cast<char*>(&value), reinterpret_cast<char*>(&power),
@@ -1060,17 +1070,9 @@ struct NativeLocalPlan {
         double input[8] = {row.values[5], row.values[6], row.values[7], row.values[8], row.values[1],
             row.values[2], row.values[3], row.values[4]};
         if (exact_score_math) {
-            const auto quantity = stock.floating[0][row.replacement];
-            const auto cancelled = stock.floating[9][row.cancel];
-            const auto residual = stock.floating[10][row.cancel];
-            const auto reference = (row.flags & 1U) ? cancelled : residual;
-            const auto padded_quantity = quantity + 1e-12;
-            auto ratios = std::span(input).subspan<2, 3>();
-            ratios[0] = padded_quantity / (cancelled + 1e-12);
-            ratios[1] = padded_quantity / (residual + 1e-12);
-            ratios[2] = quantity / reference;
+            auto ratios = frozen_quantity_ratios(stock, row);
             numpy_unary(*exact_score_math[1], ratios);
-            for (auto& value : ratios) value = std::abs(value);
+            std::transform(ratios.begin(), ratios.end(), input + 2, [](double value) { return std::abs(value); });
         }
         const auto lane = static_cast<std::int8_t>(row.flags & (1U << 6) ? 1 : 2);
         const auto sequence = static_cast<std::int8_t>(row.mode & 1 ? 1 : 2);
@@ -1079,17 +1081,20 @@ struct NativeLocalPlan {
             if ((p.sequence == 0 || p.sequence == sequence) && p.include_price && lane == 2
                 && !(std::isfinite(p.marketability) && p.marketability > 0))
                 throw std::invalid_argument("native special lane requires a positive marketability scale");
-            auto score = score_candidate(p, lane, sequence, reuse.data()+s*3,
+            const auto score = score_candidate(p, lane, sequence, reuse.data()+s*3,
                 [&](std::int64_t column) { return input[column]; },
                 [&](std::int64_t previous, std::int64_t column) {
                     return column == 0 ? components[previous].time
                         : column == 1 ? components[previous].quantity : components[previous].price;
                 }, exact_score_math);
-            if (signature_display[s] && !order_display[row.replacement]) score.score = missing;
-            components[s] = score;
-            auto& winner = winners[s * winner_count + (row.cancel - winner_first)];
-            update_local_winner(winner, row, score, stock);
+            consume_scored(row, s, score);
         }
+    }
+    void consume_scored(const CandidateRow& row, std::size_t signature, ScoreComponents score) {
+        if (signature_display[signature] && !order_display[row.replacement]) score.score = missing;
+        components[signature] = score;
+        auto& winner = winners[signature * winner_count + (row.cancel - winner_first)];
+        update_local_winner(winner, row, score, cursor.p);
     }
     std::int64_t count() const {
         return std::count_if(winners.begin(), winners.end(), [](const auto& winner) { return winner.cancel >= 0; });
@@ -1600,6 +1605,8 @@ struct BboState {
 struct NativePairPlan {
     bool profile_components = false;
     NativeLocalPlan local;
+    const std::int64_t state_budget;
+    std::int64_t score_tile_bytes = 0;
     std::vector<GroupState> groups;
     std::vector<BurstState> bursts;
     std::vector<TransformSpec> transforms;
@@ -1624,7 +1631,7 @@ struct NativePairPlan {
                    std::int64_t burst_count, const std::int64_t* burst_specs,
                    std::int64_t transform_count, const TransformSpec* transform_specs, std::int64_t budget,
                    bool retain_local_winners = true)
-        : local(cursor, signatures, parameters, displayed, visible, budget, retain_local_winners) {
+        : local(cursor, signatures, parameters, displayed, visible, budget, retain_local_winners), state_budget(budget) {
         auto required = static_cast<__int128>(local.retained())+sizeof(NativePairPlan)-sizeof(NativeLocalPlan)
             +static_cast<__int128>(signatures)*8+static_cast<__int128>(group_count)*sizeof(GroupState);
         if (group_count < 0 || required > budget) throw std::length_error("native pair reducer state exceeds budget");
@@ -1665,7 +1672,7 @@ struct NativePairPlan {
     std::int64_t retained() const {
         std::int64_t result = local.retained()+sizeof(NativePairPlan)-sizeof(NativeLocalPlan)
             +groups.capacity()*sizeof(GroupState)+bursts.capacity()*sizeof(BurstState)+source_rows.capacity()*8
-            +transforms.capacity()*sizeof(TransformSpec)+transformed_winners.capacity()*sizeof(LocalWinner);
+            +transforms.capacity()*sizeof(TransformSpec)+transformed_winners.capacity()*sizeof(LocalWinner)+score_tile_bytes;
         result += responses.capacity()*sizeof(ResponseSpec)+response_profiles.capacity()*sizeof(ResponseProfile)
             +action_profiles.capacity()*sizeof(ActionProfile)+response_winners.capacity()*sizeof(ResponseWinner);
         result += response_action_hits.capacity()*sizeof(ResponseRuleHit);
@@ -1863,11 +1870,17 @@ struct NativePairPlan {
     }
     void consume(const CandidateRow& row) {
         local.consume(row);
+        consume_scored(row);
+    }
+    void consume_scored(const CandidateRow& row) {
         consume_structural(row);
         consume_responses(row);
         consume_bbo(row);
     }
 };
+
+std::int64_t advance_pair_plan(NativePairPlan& plan, std::int64_t bound, std::int64_t* counts,
+                               std::int64_t scratch_budget);
 }
 
 
@@ -2112,7 +2125,7 @@ struct PairPartition {
         if (plan->profile_components) {
             advance_profiled(bound,current);
             emitted_rows = last_emitted;
-        } else emitted_rows = cursor.advance(bound,current,[&](const CandidateRow& row,std::int64_t) { plan->consume(row); });
+        } else emitted_rows = advance_pair_plan(*plan, bound, current, budget - retained());
         emitted += emitted_rows;
         last_scanned = current[14]; last_emitted = emitted_rows;
         for (std::int64_t i = 0; i < 15; ++i) counts[i] += current[i];
@@ -2886,6 +2899,76 @@ private:
     std::vector<double> a, b, c;
 };
 
+std::int64_t advance_pair_plan(NativePairPlan& plan, std::int64_t bound, std::int64_t* counts,
+                              std::int64_t scratch_budget) {
+    // Graph continuation can pause after any row. A batch may run ahead only when there is no such barrier.
+    auto& local = plan.local;
+    auto& cursor = local.cursor;
+    const auto signatures = local.signatures.size();
+    constexpr std::int64_t maximum_tile = 256;
+    const auto tile = std::min(bound, maximum_tile);
+    const auto tile_bytes = static_cast<__int128>(tile) * (sizeof(CandidateRow) + 128 + 32 * signatures)
+        + 24 * signatures + sizeof(ProductionScoreWorkspace) + 512;
+    if (!local.exact_score_math || !signatures || cursor.pause_after_row || tile_bytes > scratch_budget)
+        return cursor.advance(bound, counts, [&](const CandidateRow& row, std::int64_t) { plan.consume(row); });
+
+    struct TileReservation {
+        std::int64_t& bytes;
+        ~TileReservation() { bytes = 0; }
+    } reservation{plan.score_tile_bytes};
+    plan.score_tile_bytes = static_cast<std::int64_t>(tile_bytes);
+    ProductionScoreWorkspace scorer(signatures, local.signatures.data());
+    std::vector<CandidateRow> candidates;
+    candidates.reserve(tile);
+    std::vector<double> inputs(8 * tile), output(4 * signatures * tile);
+    std::vector<std::int8_t> lanes(tile), sequences(tile);
+    std::array<const double*, 8> columns;
+    for (std::size_t i = 0; i < columns.size(); ++i) columns[i] = inputs.data() + i * tile;
+    static constexpr std::array<std::size_t, 8> value_columns{5, 6, 7, 8, 1, 2, 3, 4};
+    std::fill_n(counts, 15, 0);
+    std::int64_t emitted = 0, scanned = 0;
+    while (scanned < bound && cursor.cancel < cursor.stop) {
+        std::int64_t current[15]{};
+        candidates.clear();
+        cursor.advance(std::min(tile, bound - scanned), current,
+            [&](const CandidateRow& row, std::int64_t) { candidates.push_back(row); });
+        for (std::size_t i = 0; i < std::size(current); ++i) counts[i] += current[i];
+        scanned += current[14];
+        const auto size = candidates.size();
+        if (!size) continue;
+        for (std::size_t i = 0; i < size; ++i) {
+            const auto& row = candidates[i];
+            const auto ratios = frozen_quantity_ratios(cursor.p, row);
+            for (std::size_t j = 0; j < columns.size(); ++j)
+                inputs[j * tile + i] = j >= 2 && j <= 4 ? ratios[j - 2] : row.values[value_columns[j]];
+            lanes[i] = row.flags & (1U << 6) ? 1 : 2;
+            sequences[i] = row.mode & 1 ? 1 : 2;
+        }
+        for (std::size_t j = 2; j <= 4; ++j) {
+            auto distances = std::span(inputs).subspan(j * tile, size);
+            numpy_unary(*local.exact_score_math[1], distances);
+            for (auto& value : distances) value = std::abs(value);
+        }
+        for (const auto& signature : local.signatures) {
+            if (!signature.include_price || (std::isfinite(signature.marketability) && signature.marketability > 0)) continue;
+            for (std::size_t i = 0; i < size; ++i)
+                if (lanes[i] == 2 && (signature.sequence == 0 || signature.sequence == sequences[i]))
+                    throw std::invalid_argument("native special lane requires a positive marketability scale");
+        }
+        scorer.score(size, columns.data(), lanes.data(), sequences.data(), output.data(), local.exact_score_math);
+        for (std::size_t i = 0; i < size; ++i) {
+            const auto& row = candidates[i];
+            for (std::size_t s = 0; s < signatures; ++s) {
+                const auto* value = output.data() + s * 4 * size + i;
+                local.consume_scored(row, s, {value[0], value[size], value[2 * size], value[3 * size]});
+            }
+            plan.consume_scored(row);
+        }
+        emitted += size;
+    }
+    return emitted;
+}
+
 }  // namespace
 
 extern "C" {
@@ -3104,7 +3187,7 @@ int pair_plan_advance(void* handle, std::int64_t bound, std::int64_t* counts, st
     return checked([&] {
         if (bound < 1) throw std::invalid_argument("native pair reducer scan bound must be positive");
         auto& plan = *static_cast<NativePairPlan*>(handle);
-        *emitted = plan.local.cursor.advance(bound, counts, [&](const CandidateRow& row, std::int64_t) { plan.consume(row); });
+        *emitted = advance_pair_plan(plan, bound, counts, plan.state_budget - plan.retained());
     });
 }
 int pair_plan_export(const void* handle, std::int64_t* signatures, std::int64_t* cancels,

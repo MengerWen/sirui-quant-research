@@ -1833,7 +1833,8 @@ def test_fused_native_local_plan_retains_current_winners_without_candidate_array
         first = indices, scores
 
 
-def test_frozen_fused_pair_quantity_scores_match_reference_bits(native_settings):
+@pytest.mark.parametrize('scan_bound', [7, 127, 10000])
+def test_frozen_fused_pair_quantity_scores_match_reference_bits(native_settings, scan_bound):
     from algobench.formal_pair_native_batch import VERIFIED_NUMPY_MATH_VERSION
     from algobench.formal_pair_native_stock import NativeCandidateCursor, NativePairReducerPlan, frozen_score_math
     from algobench.formal_pairing import CandidateGateConfig
@@ -1858,7 +1859,7 @@ def test_frozen_fused_pair_quantity_scores_match_reference_bits(native_settings)
         counts = np.zeros(15, np.int64)
         try:
             while not cursor.finished:
-                current, _ = plan.advance(127)
+                current, _ = plan.advance(scan_bound)
                 counts += current
             indices, scores = plan.snapshot()
         finally:
