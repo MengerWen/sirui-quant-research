@@ -23,10 +23,13 @@ def stock_event_stream(order, trade, cancel, *, day, cutoff=None):
     from snapshot.events import build_event_stream
     events = build_event_stream(order, trade, cancel)
     events = events.loc[events.ts.lt(cutoff if cutoff is not None else day+' 09:35:00')].copy()
-    events = events.drop_duplicates([name for name in events if name != 'received_ts']).reset_index(drop=True)
-    events['event_pos'] = np.arange(len(events), dtype=np.int64)
     if events.channel_no.nunique() != 1:
         raise ValueError('stock requires one certified channel')
+    # 序号也参与去重。严格递增时，每条记录的去重键已经唯一。
+    if not has_strict_sequence(events.seq.to_numpy()):
+        events = events.drop_duplicates([name for name in events if name != 'received_ts'])
+    events = events.reset_index(drop=True)
+    events['event_pos'] = np.arange(len(events), dtype=np.int64)
     return events
 
 

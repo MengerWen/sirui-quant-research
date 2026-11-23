@@ -5,7 +5,8 @@ from algobench.formal_sse_inputs import context_plan, stock_row_identity, normal
 
 
 @pytest.mark.parametrize('bytes_values',[False,True])
-def test_stock_event_stream_preserves_stable_ties_duplicate_choice_and_cutoff(bytes_values):
+@pytest.mark.parametrize('strict_sequence',[False,True])
+def test_stock_event_stream_preserves_stable_ties_duplicate_choice_and_cutoff(bytes_values,strict_sequence):
     from algobench.formal_sse_inputs import stock_event_stream
     from snapshot.events import build_event_stream
     day='2026-06-30'
@@ -16,6 +17,10 @@ def test_stock_event_stream_preserves_stable_ties_duplicate_choice_and_cutoff(by
     trade=order.iloc[:1].copy().drop(columns=['order_id','ord_type'])
     trade['bid_id']=3;trade['ask_id']=1
     cancel=order.iloc[1:2].copy().drop(columns=['price','ord_type'])
+    if strict_sequence:
+        order = order.drop(index=2)
+        trade['seq'] = 2**53+2
+        cancel['seq'] = 2**53+4
     if bytes_values:
         for frame in (order,trade,cancel):
             for name in ('code','side','ord_type'):
@@ -27,7 +32,7 @@ def test_stock_event_stream_preserves_stable_ties_duplicate_choice_and_cutoff(by
     expected['event_pos']=np.arange(len(expected),dtype=np.int64)
     actual=stock_event_stream(order,trade,cancel,day=day)
     pd.testing.assert_frame_equal(actual,expected,check_exact=True)
-    assert len(actual)==4 and actual.seq.max()==2**53+3
+    assert len(actual)==4 and actual.seq.max()==2**53+(4 if strict_sequence else 3)
     cancel.loc[:,'channel_no']=2
     with pytest.raises(ValueError,match='one certified channel'):
         stock_event_stream(order,trade,cancel,day=day)
