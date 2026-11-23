@@ -67,6 +67,29 @@ def test_native_snapshot_projection_requires_a_range_and_valid_column_names(chan
     assert result.returncode and result.stdout == ""
 
 
+@pytest.mark.parametrize("date_column", ["date", "trade_date"])
+def test_historical_snapshot_projection_matches_the_gateway(date_column):
+    from snapshot.external_snapshot import external_gateway
+
+    day = "2024-02-29"
+    columns = ("code", "mdtime", "tradingphasecode")
+    span = io.DataTimeInterval(day + " 09:30:00", day + " 09:35:00")
+    with external_gateway(day, columns, history=True, date_column=date_column,
+                          physical={"code": "nescsecurityid"}):
+        spec = io.make_query_spec(day, "snapshot", ["600000", "600003"], columns=columns,
+                                  code_range=("600000", "600004"), data_time_intervals=(span,))
+        expected = io.build_select_sql(spec)
+    record = dict(date=day, date_column=date_column, table="official_snapshot_history_raw",
+                  columns=["nescsecurityid", "mdtime", "tradingphasecode"], code_range=spec.code_range,
+                  start=span.start_inclusive, end=span.end_exclusive)
+    actual = subprocess.check_output([select_cli()], input=json.dumps(record) + "\n", text=True)
+    assert json.loads(actual) == expected == (
+        f"SELECT `nescsecurityid`,`mdtime`,`tradingphasecode` FROM l2.official_snapshot_history_raw "
+        f"WHERE `{date_column}` = '{day}' AND nescsecurityid >= '600000.SH' "
+        "AND nescsecurityid <= '600004.SH' AND mdtime >= 93000000 AND mdtime < 93500000"
+    )
+
+
 @pytest.mark.parametrize("change", [
     {"date": "2025-02-29"}, {"date": "0000-01-01"}, {"columns": ["price", "price"]},
     {"columns": ["bid_id"]}, {"codes": []}, {"codes": ["60000"]}, {"priority_codes": ["600001"]},

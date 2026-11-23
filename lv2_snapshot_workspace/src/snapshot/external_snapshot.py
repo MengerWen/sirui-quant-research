@@ -49,8 +49,13 @@ def external_gateway(day, columns, *, history, date_column, physical, clock_rule
         if spec.table != 'snapshot' or spec.date != day or spec.code_range is None:
             raise ValueError('external snapshot requires the authorized single-day range')
         lo, hi = spec.code_range
-        projection = ','.join('`'+physical.get(c, c)+'`' for c in spec.columns)
         if history:
+            from .native_query_sql import query_library, render_history_snapshot
+
+            library = query_library()
+            if library is not None:
+                return render_history_snapshot(library, spec, date_column, physical)
+            projection = ','.join('`'+physical.get(c, c)+'`' for c in spec.columns)
             start = spec.data_time_intervals[0].start_inclusive
             end = spec.data_time_intervals[0].end_exclusive
             def clock(value):

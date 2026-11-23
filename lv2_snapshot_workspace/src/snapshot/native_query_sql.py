@@ -36,6 +36,17 @@ def render(library, spec):
         priority_codes=spec.priority_codes, code_range=spec.code_range, order_by_code_only=spec.order_by_code_only,
         data_time_intervals=[dict(start_inclusive=i.start_inclusive, end_exclusive=i.end_exclusive)
                              for i in spec.data_time_intervals])
+    return _render_payload(library, payload)
+
+
+def render_history_snapshot(library, spec, date_column, physical):
+    interval = spec.data_time_intervals[0]
+    return _render_payload(library, dict(table="official_snapshot_history_raw", date=spec.date, date_column=date_column,
+        columns=[physical.get(column, column) for column in spec.columns], code_range=spec.code_range,
+        start=interval.start_inclusive, end=interval.end_exclusive))
+
+
+def _render_payload(library, payload):
     data = json.dumps(payload, separators=(",", ":")).encode("ascii")
     status = ctypes.c_int()
     result = library.doris_select(data, len(data), ctypes.byref(status))

@@ -88,6 +88,36 @@ bool snapshot_column(const std::string& name) {
                        [&](char c) { return letter(c) || (c >= '0' && c <= '9'); });
 }
 
+std::string history_snapshot_sql(const Json& spec) {
+    static const std::set<std::string> fields{"table", "date", "date_column", "columns", "code_range", "start", "end"};
+    for (auto item = spec.begin(); item != spec.end(); ++item)
+        require(fields.count(item.key()) != 0, "unknown historical snapshot field");
+    const auto day = spec.at("date").get<std::string>();
+    validate_day(day);
+    const auto date_column = spec.at("date_column").get<std::string>();
+    require(snapshot_column(date_column), "invalid snapshot date column");
+    auto columns = spec.at("columns").get<Names>();
+    require(!columns.empty(), "expected historical snapshot columns");
+    for (auto& column : columns) {
+        require(snapshot_column(column), "invalid snapshot column");
+        column = '`' + column + '`';
+    }
+    const auto& range = spec.at("code_range");
+    require(range.is_array() && range.size() == 2, "invalid snapshot stock range");
+    const auto first = stock(range[0]), last = stock(range[1]);
+    require(first <= last, "invalid snapshot stock range");
+    const auto start = timestamp(spec.at("start"), day), end = timestamp(spec.at("end"), day);
+    require(start < end, "invalid historical snapshot time interval");
+    const auto mdtime = [](const std::string& time) {
+        return std::to_string((number(time, 11, 2) * 10000 + number(time, 14, 2) * 100
+                               + number(time, 17, 2)) * 1000);
+    };
+    return "SELECT " + join(columns, ",") + " FROM l2.official_snapshot_history_raw WHERE `"
+        + date_column + "` = '" + day + "' AND nescsecurityid >= '" + first
+        + ".SH' AND nescsecurityid <= '" + last + ".SH' AND mdtime >= "
+        + mdtime(start) + " AND mdtime < " + mdtime(end);
+}
+
 std::string time_filter(const Json& spec, const std::string& day, const std::string& clock) {
     auto intervals = spec.value("data_time_intervals", Json::array());
     require(intervals.is_array(), "time intervals must be an array");
@@ -114,6 +144,7 @@ std::string time_filter(const Json& spec, const std::string& day, const std::str
 }
 std::string select_sql(const Json& spec) {
     require(spec.is_object(), "expected a query specification");
+    if (spec.at("table") == "official_snapshot_history_raw") return history_snapshot_sql(spec);
     static const std::set<std::string> fields{"date","table","columns","codes","priority_codes","code_range",
         "order_by_code_only","data_time_intervals","data_time_upper_bound"};
     for (auto it = spec.begin(); it != spec.end(); ++it) require(fields.count(it.key()) != 0, "unknown query field");
