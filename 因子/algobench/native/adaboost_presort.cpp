@@ -223,3 +223,37 @@ extern "C" int algobench_fit_adaboost_tree(
   *node_count = context.node_count;
   return 0;
 }
+
+extern "C" int algobench_predict_adaboost_tree(
+    const float* x, int64_t rows, int32_t columns, int32_t node_count,
+    const int32_t* feature, const float* threshold, const double* value,
+    const int32_t* left, const int32_t* right, double* output) {
+  if (rows < 0 || columns <= 0 || node_count <= 0 || node_count > kMaxNodes ||
+      feature == nullptr || threshold == nullptr || value == nullptr ||
+      left == nullptr || right == nullptr ||
+      (rows > 0 && (x == nullptr || output == nullptr ||
+                    rows > std::numeric_limits<int64_t>::max() / columns))) {
+    return 2;
+  }
+  for (int32_t node = 0; node < node_count; ++node) {
+    if (feature[node] >= columns ||
+        (feature[node] >= 0 && (left[node] <= node || left[node] >= node_count ||
+                                right[node] <= node || right[node] >= node_count))) {
+      return 2;
+    }
+  }
+  if (rows == 0) return 0;
+  if (feature[0] < 0) {
+    std::fill_n(output, rows, value[0]);
+    return 0;
+  }
+  for (int64_t row = 0; row < rows; ++row) {
+    const float* input = x + row * columns;
+    int32_t node = input[feature[0]] <= threshold[0] ? left[0] : right[0];
+    while (feature[node] >= 0) {
+      node = input[feature[node]] <= threshold[node] ? left[node] : right[node];
+    }
+    output[row] = value[node];
+  }
+  return 0;
+}

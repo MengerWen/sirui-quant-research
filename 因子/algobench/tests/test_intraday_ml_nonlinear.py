@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 import hashlib
 import json
+import os
 import sys
 from types import SimpleNamespace
 
@@ -53,6 +54,7 @@ def test_native_adaboost_library_is_hash_bound_to_backend_freeze(
     }), encoding="utf-8")
     freeze_hash = hashlib.sha256(freeze.read_bytes()).hexdigest()
     monkeypatch.delenv("ALGOBENCH_ADABOOST_NATIVE_LIBRARY", raising=False)
+    monkeypatch.delenv("ALGOBENCH_ADABOOST_NATIVE_LIBRARY_SHA256", raising=False)
     monkeypatch.setenv("ALGOBENCH_ML_BACKEND_FREEZE", str(freeze))
     monkeypatch.setenv("ALGOBENCH_ML_BACKEND_FREEZE_SHA256", freeze_hash)
     assert _native_library_path() == library.resolve()
@@ -86,6 +88,51 @@ def test_mounted_native_adaboost_library_is_hash_bound_to_backend_freeze(
     mounted_library.write_bytes(b"tampered")
     with pytest.raises(ContractError, match="library hash differs"):
         _native_library_path()
+
+
+def test_native_adaboost_prediction_preserves_float32_thresholds_and_fit(monkeypatch) -> None:
+    from algobench.ml.adaboost_cuda import PresortedRegressionTree
+    from algobench.ml.adaboost_native import (
+        NativePresortedAdaBoostRegressor, NativePresortedShallowTreeBuilder,
+    )
+
+    if not os.environ.get("ALGOBENCH_ADABOOST_NATIVE_LIBRARY"):
+        pytest.skip("requires a locally built native Ada library")
+    lower = np.nextafter(np.float32(1), np.float32(2))
+    upper = np.nextafter(lower, np.float32(2))
+    features = np.array([[lower], [upper], [np.nan]], dtype=np.float32)
+    builder = NativePresortedShallowTreeBuilder(features, np.zeros(len(features)))
+    if builder.predict_function is None:
+        pytest.skip("requires a native Ada library with tree prediction")
+    leaf = dict(feature=None, threshold=None, left=None, right=None, sse=0.0)
+    nodes = (
+        dict(feature=0, threshold=(float(lower) + float(upper)) / 2,
+             left=1, right=2, value=0.0, sse=0.0),
+        dict(leaf, value=-0.0),
+        dict(leaf, value=1.0),
+    )
+    tree = PresortedRegressionTree(nodes, 1)
+    expected = tree.predict(features)
+    np.testing.assert_array_equal(builder.predict(tree).view(np.uint64), expected.view(np.uint64))
+    assert np.signbit(expected[1]) and expected[2] == 1.0
+
+    x, y, weights = data()
+    weights[:3] = 0.0
+    kwargs = dict(base_depth=2, learning_rate=0.5, seed32=7, n_estimators=16, device="native_cpu")
+    candidate = fit_adaboost(x, y, weights, **kwargs)
+    monkeypatch.setattr(
+        NativePresortedAdaBoostRegressor, "_predict_training_tree",
+        lambda self, builder, tree, features: tree.predict(features),
+    )
+    reference = fit_adaboost(x, y, weights, **kwargs)
+    assert candidate.termination_reason_ == reference.termination_reason_
+    assert candidate.estimators_ == reference.estimators_
+    for actual, expected in (
+        (candidate.estimator_weights_, reference.estimator_weights_),
+        (candidate.estimator_errors_, reference.estimator_errors_),
+        (candidate.predict(x), reference.predict(x)),
+    ):
+        np.testing.assert_array_equal(actual.view(np.uint64), expected.view(np.uint64))
 
 
 def test_tree_and_rf_consume_weighted_leaf_contract() -> None:

@@ -199,6 +199,9 @@ class CudaPresortedAdaBoostRegressor:
         torch.cuda.synchronize()
         torch.cuda.empty_cache()
 
+    def _predict_training_tree(self, builder, tree, features) -> np.ndarray:
+        return tree.predict(features)
+
     def fit(
         self, x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray,
     ) -> "CudaPresortedAdaBoostRegressor":
@@ -238,7 +241,7 @@ class CudaPresortedAdaBoostRegressor:
                 ).astype(np.float64, copy=False)
                 tree = builder.fit(counts, max_depth=self.base_depth)
                 self.estimators_.append(tree)
-                prediction = tree.predict(features)
+                prediction = self._predict_training_tree(builder, tree, features)
                 error_vector = np.abs(prediction - target)
                 sample_mask = weight > 0.0
                 masked_weight = weight[sample_mask]

@@ -65,8 +65,9 @@ def _native_library_path() -> Path:
 from ..artifact_io import sha256 as _sha256
 
 
-def _load_native_function():
-    function = ctypes.CDLL(str(_native_library_path())).algobench_fit_adaboost_tree
+def _load_native_functions():
+    library = ctypes.CDLL(str(_native_library_path()))
+    function = library.algobench_fit_adaboost_tree
     function.argtypes = [
         ctypes.POINTER(ctypes.c_float), ctypes.POINTER(ctypes.c_double),
         ctypes.POINTER(ctypes.c_double), ctypes.POINTER(ctypes.c_int64),
@@ -77,7 +78,15 @@ def _load_native_function():
         ctypes.POINTER(ctypes.c_int32), ctypes.POINTER(ctypes.c_char), ctypes.c_int32,
     ]
     function.restype = ctypes.c_int
-    return function
+    predict = getattr(library, "algobench_predict_adaboost_tree", None)
+    if predict is not None:
+        predict.argtypes = [
+            ctypes.c_void_p, ctypes.c_int64, ctypes.c_int32, ctypes.c_int32,
+            ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+            ctypes.c_void_p, ctypes.c_void_p,
+        ]
+        predict.restype = ctypes.c_int
+    return function, predict
 
 
 class NativePresortedShallowTreeBuilder:
@@ -89,7 +98,31 @@ class NativePresortedShallowTreeBuilder:
         self.order = np.asfortranarray(
             np.argsort(self.features, axis=0, kind="stable"), dtype=np.int64,
         )
-        self.function = _load_native_function()
+        self.function, self.predict_function = _load_native_functions()
+
+    def predict(self, tree: PresortedRegressionTree) -> np.ndarray:
+        if self.predict_function is None:
+            return tree.predict(self.features)
+        feature, threshold, value, left, right = (
+            np.array(
+                [node[key] if node[key] is not None else -1 for node in tree.nodes],
+                dtype=dtype,
+            )
+            for key, dtype in (
+                ("feature", np.int32), ("threshold", np.float32),
+                ("value", np.float64), ("left", np.int32), ("right", np.int32),
+            )
+        )
+        # The reference compares a float32 feature array with a Python scalar.
+        output = np.empty(self.features.shape[0], dtype=np.float64)
+        status = self.predict_function(
+            self.features.ctypes.data, *self.features.shape, len(tree.nodes),
+            feature.ctypes.data, threshold.ctypes.data, value.ctypes.data,
+            left.ctypes.data, right.ctypes.data, output.ctypes.data,
+        )
+        if status != 0:
+            raise ContractError("native Ada tree prediction has invalid inputs")
+        return output
 
     def fit(
         self, counts_value: np.ndarray, *, max_depth: int,
@@ -148,3 +181,6 @@ class NativePresortedAdaBoostRegressor(CudaPresortedAdaBoostRegressor):
     @staticmethod
     def _cleanup_builder(builder: NativePresortedShallowTreeBuilder) -> None:
         del builder
+
+    def _predict_training_tree(self, builder, tree, features) -> np.ndarray:
+        return builder.predict(tree)
