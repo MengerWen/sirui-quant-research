@@ -2311,24 +2311,40 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
             if constexpr (Bound) return extra_reached[rank];
             return rank < initial_count ? initial.column(rank) : extra_reached[rank - initial_count];
         };
-        for (std::int64_t t = 0; t < initial_count; ++t) {
-            const auto j = initial.column(t);
-            const auto value = initial.cost(t) - v[j];
-            if constexpr (Bound) {
-                if (value > free_distance) {
-                    if constexpr (Trace) ++above_bound;
-                    continue;
+        const auto scan_initial = [&](std::int64_t first, std::int64_t end) {
+            for (auto t = first; t < end; ++t) {
+                const auto j = initial.column(t);
+                const auto value = initial.cost(t) - v[j];
+                if constexpr (Bound) {
+                    if (value > free_distance) {
+                        if constexpr (Trace) ++above_bound;
+                        continue;
+                    }
+                    if (value < free_distance && y[j] == -1) free_distance = value;
+                    extra_reached[extra_count++] = j;
                 }
-                if (value < free_distance && y[j] == -1) free_distance = value;
-                extra_reached[extra_count++] = j;
+                // An initial column already has a known predecessor and position in the CSR row.
+                distance[j] = value; seen[j] = initial_visit;
+                if (value <= minimum) {
+                    if (value < minimum) { head = -1; minimum = value; }
+                    todo[++head] = j;
+                }
             }
-            // An initial column already has a known predecessor and position in the CSR row.
-            distance[j] = value; seen[j] = initial_visit;
-            if (value <= minimum) {
-                if (value < minimum) { head = -1; minimum = value; }
-                todo[++head] = j;
+        };
+        std::int64_t initial_position = 0;
+        if constexpr (Blocks) {
+            for (const auto& block : block_bounds->row(i0)) {
+                if (initial_position < block.first) scan_initial(initial_position, block.first);
+                // Equal-distance columns still take part in the original ordered tie break.
+                if (block_bounds->lower_bound(block, 0.) > free_distance) {
+                    if constexpr (Trace) skipped_block_edges += block.last - block.first;
+                } else {
+                    scan_initial(block.first, block.last);
+                }
+                initial_position = block.last;
             }
         }
+        scan_initial(initial_position, initial_count);
         bool finished = false;
         for (std::int64_t position = 0; position <= head; ++position) {
             const auto j = todo[position];

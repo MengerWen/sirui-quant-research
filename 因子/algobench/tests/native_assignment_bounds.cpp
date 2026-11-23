@@ -1,8 +1,28 @@
 #include "../native/pair_engine.cpp"
 
 #include <cassert>
+#include <numeric>
+
+void check_initial_block_tie() {
+    constexpr std::int32_t columns = 3 * 128;
+    const std::int32_t offsets[] = {0, columns};
+    std::vector<std::int32_t> indices(columns);
+    std::iota(indices.begin(), indices.end(), 0);
+    std::vector<double> weights(columns);
+    weights[3] = weights[2 * 128 + 5] = std::numeric_limits<double>::denorm_min();
+    const BorrowedWeightRows<std::int32_t> rows{offsets, indices.data(), weights.data(), 0, columns, 0.};
+
+    std::int64_t expected, actual;
+    solve_sparse_assignment(rows, 1, columns + 1, &expected);
+    assert(expected == 3);
+    for (const auto budget : {2, 32}) {
+        solve_sparse_assignment<false, true, true>(rows, 1, columns + 1, &actual, budget);
+        assert(actual == expected);
+    }
+}
 
 int main() {
+    check_initial_block_tie();
     constexpr int columns = 5 * 128 + 9;
     std::vector<std::int32_t> offsets{0}, indices;
     std::vector<double> weights;
