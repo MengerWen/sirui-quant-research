@@ -166,7 +166,12 @@ def bind_shared_sparse_assignment(storage, assignment):
     return dict(identity=assignment.identity, components=components)
 
 
-def bbo_replacement_overlap(prepared, coverage=None):
+class _BboQuoteAxis(ct.Structure):
+    _fields_ = (('sequence',ct.c_void_p),('bid',ct.c_void_p),('ask',ct.c_void_p),
+                ('changed',ct.c_void_p*2),('sizes',ct.c_size_t*2),('penalty',ct.c_double),('own',ct.c_uint8))
+
+
+def bbo_replacement_overlap(prepared, coverage=None, quote_inputs=None):
     """Count where the same-replacement action coverage test could apply."""
     if prepared is None:
         return dict(viable_rows=0,replacement_keys=0,action_keys=0,repeated_replacements=0,
@@ -200,14 +205,41 @@ def bbo_replacement_overlap(prepared, coverage=None):
             prepared['old_price'][viable],prepared['submit_seq'][viable],prepared['terminal_seq'][viable],*amplitudes))
         buy = np.ascontiguousarray(keys['buy'],dtype=np.uint8)
         masks = np.empty(len(keys),dtype=np.uint8)
-        status = call(len(keys),(pointer*len(integer))(*(array.ctypes.data for array in integer)),
-            (pointer*len(numeric))(*(array.ctypes.data for array in numeric)),buy.ctypes.data,masks.ctypes.data)
+        ints = (pointer*len(integer))(*(array.ctypes.data for array in integer))
+        nums = (pointer*len(numeric))(*(array.ctypes.data for array in numeric))
+        status = call(len(keys),ints,nums,buy.ctypes.data,masks.ctypes.data)
         if status:
             raise ValueError(f'BBO 同动作报价覆盖检查失败：{status}')
         active = (amplitudes[0] > 0.).astype(np.uint8) | ((amplitudes[1] > 0.).astype(np.uint8) << 1)
-        evidence.update(coverage_build=coverage, chase_covered_rows=int(np.count_nonzero(masks & 1)),
-            retreat_covered_rows=int(np.count_nonzero(masks & 2)),
-            all_active_amplitudes_covered_rows=int(np.count_nonzero((active != 0) & (masks == active))))
+
+        def counts():
+            return dict(chase_covered_rows=int(np.count_nonzero(masks & 1)),
+                retreat_covered_rows=int(np.count_nonzero(masks & 2)),
+                all_active_amplitudes_covered_rows=int(np.count_nonzero((active != 0) & (masks == active))))
+
+        evidence.update(coverage_build=coverage,**counts())
+        quote_call = getattr(library,'bbo_action_quote_coverage_v1',None)
+        if quote_inputs is not None and quote_call is not None:
+            library.bbo_action_quote_axis_size.restype = ct.c_size_t
+            if library.bbo_action_quote_axis_size() != ct.sizeof(_BboQuoteAxis):
+                raise ValueError('BBO 真实报价窗的原生布局不同')
+            inputs, own, penalty = quote_inputs
+            sequence = np.ascontiguousarray(inputs.seq,dtype=np.int64)
+            bid = np.ascontiguousarray(inputs.bid,dtype=np.float64)
+            ask = np.ascontiguousarray(inputs.ask,dtype=np.float64)
+            axes = tuple(np.ascontiguousarray(inputs.changed_axes[side],dtype=np.int64) for side in (False,True))
+            quotes = _BboQuoteAxis(sequence.ctypes.data,bid.ctypes.data,ask.ctypes.data,
+                (pointer*2)(*(axis.ctypes.data for axis in axes)),(ct.c_size_t*2)(*(len(axis) for axis in axes)),
+                float(penalty),int(own))
+            checked = np.empty(2,dtype=np.uint64)
+            quote_call.argtypes = (ct.c_size_t,ct.POINTER(pointer),ct.POINTER(pointer),pointer,
+                                    ct.POINTER(_BboQuoteAxis),pointer,pointer)
+            quote_call.restype = ct.c_int
+            status = quote_call(len(keys),ints,nums,buy.ctypes.data,ct.byref(quotes),masks.ctypes.data,checked.ctypes.data)
+            if status:
+                raise ValueError(f'BBO 真实报价窗覆盖检查失败：{status}')
+            evidence['actual_quote_coverage'] = dict(**counts(),quotes_examined=int(checked[0]),
+                eligible_quotes_for_fully_covered_rows=int(checked[1]))
     return evidence
 
 
@@ -231,7 +263,8 @@ class BboSideSink(PairReducerSink):
                 cancel_anchor_position=None if anchors is None else anchors[prefix])
         if self.diagnostic_backend == 'replacement_overlap':
             started = time.perf_counter()
-            overlap = bbo_replacement_overlap(reference.inputs.prepare_pairs(arrays,spec.params),self.action_coverage)
+            overlap = bbo_replacement_overlap(reference.inputs.prepare_pairs(arrays,spec.params),self.action_coverage,
+                (reference.inputs,reference.own,reference.penalty))
             raise BboBatchDiagnostic(dict(diagnostic=True,factor_production_accepted=False,
                 candidate_backend=self.diagnostic_backend,input_candidate_rows=arrays.num_rows,
                 available_batch_rows=view.num_rows,replacement_overlap=overlap,
