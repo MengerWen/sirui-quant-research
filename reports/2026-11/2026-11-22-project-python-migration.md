@@ -2,6 +2,8 @@
 
 清单按所属仓库列出 3,659 个文件。根仓库只计思瑞投资子目录。清单直接读取研究仓库 `c389dc0e4`、根仓库 `b99730757` 和 dashboard `74122915` 的 Git 对象。27,756 个函数、异步函数和类记录了限定名称、源码行号及 notebook 代码单元序号，其中根仓库 1,414 个、研究仓库 25,615 个、dashboard 727 个。[逐文件迁移清单](2026-11-22-project-python-migration-inventory.csv) · [逐符号索引（CSV，gzip）](2026-11-22-project-python-symbols.csv.gz)
 
+2026-11-23 20:16 已暂停本会话试算。沪市极端日三侧断点、停机 guard 和待恢复事项见[暂停记录](2026-11-23-project-python-migration-pause.md)。
+
 | 仓库 | 跟踪的 Python 文件 | 有代码单元的 notebook |
 | --- | ---: | ---: |
 | 根仓库的思瑞项目目录 | 160 | 42 |
