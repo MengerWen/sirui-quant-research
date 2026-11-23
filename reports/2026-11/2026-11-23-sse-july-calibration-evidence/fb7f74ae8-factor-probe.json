@@ -1,0 +1,101 @@
+{
+  "revision": "fb7f74ae803f4ef80402fe96fbc385529436e1e2",
+  "preflight_sha256": "50c0cba94ba294fa52af50daf2e21e00194e99d1c490845c8ddadbcc3ccc595c",
+  "probe_sha256": "7669196ee2074e09752b16ae6740cac51442b4203f3d9e3b347e1bee91ae6bfa",
+  "completed_calibration": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/cpp-migration-20261122-01a200ec-july-ordered-f40-fb7f74ae8/COMPLETE.json",
+    "sha256": "a59068b3509a4beaee54bcf8ebaa555eabb9501ece1c08c0357283c692a75d05"
+  },
+  "frozen_runtime_sha256": "ef8530823becfa5957953d1a05faafda77eeec6ec74cca7ebc688053c5918eda",
+  "guard": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/cpp-sse-july-ordered-f40-stock_20261123T030434Z_ea2270663bb64ce2ad6c096612145214.json",
+    "sha256": "aa1d7f0f8b157ef254b96b02afa68786240d13c398ff67b253abdb0adb03c292",
+    "resources": {
+      "average_effective_cores": 1.1184490776239726,
+      "cpu_system_seconds": 2.325097,
+      "cpu_throttled_seconds": 0,
+      "cpu_usage_seconds": 50.963243,
+      "cpu_user_seconds": 48.638146,
+      "io_read_bytes": 21839872,
+      "io_read_operations": 441741,
+      "io_write_bytes": 3883008,
+      "io_write_operations": 424586,
+      "memory_current_end_bytes": 51499008,
+      "memory_peak_bytes": 1197875200,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 45.56599314138293
+    }
+  },
+  "native_exact_object": {
+    "manifest": "/home/wenjie/src/sirui-quant-research/.local-output/native/exact-object-fb7f74ae8/BUILD.json",
+    "manifest_sha256": "cf3c6fd71c4a2dde7381d8d9746f55328216ad075a805154baafa2d8b5c7b363",
+    "schema_version": "formal-exact-object-native-build-v1",
+    "abi": 1,
+    "source_sha256": "824a97c47817f8342771800eaec4b76ce8446633821850fa89e96fd59d830292",
+    "source": "/tmp/wenjie-cpp-migration-20261122-01a200ec/july-ordered-f40-fb7f74ae8-linux-checkout/因子/algobench/native/exact_object_hash.cpp",
+    "library": "libalgobench_exact_object.so",
+    "library_sha256": "3122d4509c39d1dc05086b54bcf0ede1e243a70c6c245671cf44ebfaf9ed43b1",
+    "compiler": "g++",
+    "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "flags": [
+      "-O3",
+      "-std=c++20",
+      "-fPIC",
+      "-shared",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-march=x86-64",
+      "-mtune=generic",
+      "-pthread"
+    ],
+    "linked_libraries": [
+      "\tlinux-vdso.so.1 (0x0000778f3c22f000)",
+      "\tlibstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6 (0x0000778f3be00000)",
+      "\tlibgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 (0x0000778f3c1df000)",
+      "\tlibc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x0000778f3ba00000)",
+      "\tlibm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x0000778f3c0b9000)",
+      "\t/lib64/ld-linux-x86-64.so.2 (0x0000778f3c231000)"
+    ],
+    "platform": "Linux-7.0.0-27-generic-x86_64-with-glibc2.43",
+    "build_log_sha256": "77259a18d1c8b1fc2261d693c8be7a82497fb14dbc831cc1e5f5e85a83432706",
+    "third_party_notices": {}
+  },
+  "stocks": [
+    {
+      "code": "600000",
+      "input_rows": 12996,
+      "columns": 340,
+      "results_sha256": "d732c06ac11b6a8b92cd316310be02057309a51f6be83a339fe1c000ceabb020",
+      "missing": 20,
+      "audit_sha256": "31dce6d150e95e048ff91697d239171d2bdf5856fec2d822120861fd76e7a8ab",
+      "exactness_phase_seconds": {
+        "baseline": 0.1288366448134184,
+        "candidate": 0.07805191539227962
+      },
+      "wall_seconds": {
+        "baseline": 1.8645633552223444,
+        "candidate": 1.4072656501084566
+      }
+    },
+    {
+      "code": "601318",
+      "input_rows": 15650,
+      "columns": 340,
+      "results_sha256": "947867aa5eae3c298fb9381bef11ae5a2f9bd5be069b68cd66330818f0ff47a1",
+      "missing": 20,
+      "audit_sha256": "d52c1c72cb34de4bd32abfad71fab400bf769f1d2531590099b3023b5996839b",
+      "exactness_phase_seconds": {
+        "baseline": 0.12569504044950008,
+        "candidate": 0.08533107489347458
+      },
+      "wall_seconds": {
+        "baseline": 1.5691629238426685,
+        "candidate": 1.5095326080918312
+      }
+    }
+  ],
+  "passed": true
+}
