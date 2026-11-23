@@ -1,0 +1,225 @@
+{
+  "samples": [
+    {
+      "day": "2024-10-29",
+      "step": 1,
+      "points": 14999706,
+      "dtype": "datetime64[us]",
+      "sha256": "fae97176b90fc414d6e228c9904e8d979bab84e25bf62585d44e3f0a32f223bc"
+    },
+    {
+      "day": "2024-10-29",
+      "step": 10,
+      "points": 1499976,
+      "dtype": "datetime64[us]",
+      "sha256": "2aa66564c4317c4b699e833bd6c105343fef6d7de4d62d9aeacad0e5a8c12d7d"
+    },
+    {
+      "day": "2024-10-29",
+      "step": 100,
+      "points": 150003,
+      "dtype": "datetime64[us]",
+      "sha256": "6ac2c6da4e7548e7cd043c1d064aa226a29798fc37c79470d340372f343cf355"
+    },
+    {
+      "day": "2024-10-29",
+      "step": 137,
+      "points": 109491,
+      "dtype": "datetime64[us]",
+      "sha256": "7f0deba26d897521b906fcbcf6c4f58ece8755d7e6a41a69b3f959d2a864517c"
+    },
+    {
+      "day": "2024-10-29",
+      "step": 1000,
+      "points": 15003,
+      "dtype": "datetime64[us]",
+      "sha256": "122c30a54d5aa4e77c6e127b3086ff43bc5a5dd2842da9e20561088481ed87e5"
+    },
+    {
+      "day": "2024-10-29",
+      "step": 350123,
+      "points": 47,
+      "dtype": "datetime64[us]",
+      "sha256": "a14918e892dfae9b74de5b28ab2e0f4a50ee711e9a5028f3ddb022b620a8d4c6"
+    },
+    {
+      "day": "2024-10-29",
+      "step": 86400000,
+      "points": 6,
+      "dtype": "datetime64[us]",
+      "sha256": "2f921e86e8c072e514159e465339e0af7215ff44242e8447dbfc4d6bba8fba22"
+    },
+    {
+      "day": "2025-07-16",
+      "step": 1,
+      "points": 14999706,
+      "dtype": "datetime64[us]",
+      "sha256": "66e2edf57b5c6081c4049be29e81202eae35b71b19327a885e562b1c2ee9875c"
+    },
+    {
+      "day": "2025-07-16",
+      "step": 10,
+      "points": 1499976,
+      "dtype": "datetime64[us]",
+      "sha256": "892e43bb7f6a3aa2a63173ca8ec335439df209040b0288dcc702156dd37443d4"
+    },
+    {
+      "day": "2025-07-16",
+      "step": 100,
+      "points": 150003,
+      "dtype": "datetime64[us]",
+      "sha256": "10093ae325f92587b37e75c2a32713e6f325e37fefe5b7995f70498a08459735"
+    },
+    {
+      "day": "2025-07-16",
+      "step": 137,
+      "points": 109491,
+      "dtype": "datetime64[us]",
+      "sha256": "05aab399faa62c488c0ff599309af11b203b67e0984c201308e8e0d9c60ae043"
+    },
+    {
+      "day": "2025-07-16",
+      "step": 1000,
+      "points": 15003,
+      "dtype": "datetime64[us]",
+      "sha256": "22b5f507cd7080cae39d481645535722198ada9ee505ac888752f7f3c4a38c55"
+    },
+    {
+      "day": "2025-07-16",
+      "step": 350123,
+      "points": 47,
+      "dtype": "datetime64[us]",
+      "sha256": "161d8247b0e5c2683d1ec14302fd260d9bec875028c81e50966c7a11cac56891"
+    },
+    {
+      "day": "2025-07-16",
+      "step": 86400000,
+      "points": 6,
+      "dtype": "datetime64[us]",
+      "sha256": "8be9e858a5b4351dd1cecd34f3a5ee0e67fb9a944c232069e52fc1b087de824d"
+    },
+    {
+      "day": "2026-04-22 11:05:00",
+      "step": 1,
+      "points": 14999706,
+      "dtype": "datetime64[us]",
+      "sha256": "c925a660da096b8693311dc151ede962ba8541496dcffe0f5a3d8ca8b3b0cb7c"
+    },
+    {
+      "day": "2026-04-22 11:05:00",
+      "step": 10,
+      "points": 1499976,
+      "dtype": "datetime64[us]",
+      "sha256": "9bab28a344d4ad2c932488861cd20a05c2f6180e6a1819ce1865ec72e60d0dc4"
+    },
+    {
+      "day": "2026-04-22 11:05:00",
+      "step": 100,
+      "points": 150003,
+      "dtype": "datetime64[us]",
+      "sha256": "746b90fe2427e8ca4a7017abf77847ff94f12fd441f8eee10fdb8583b46ab72c"
+    },
+    {
+      "day": "2026-04-22 11:05:00",
+      "step": 137,
+      "points": 109491,
+      "dtype": "datetime64[us]",
+      "sha256": "ee7625994943eed90c96b73b764bb00c974c5888ba961396178062621e4ef208"
+    },
+    {
+      "day": "2026-04-22 11:05:00",
+      "step": 1000,
+      "points": 15003,
+      "dtype": "datetime64[us]",
+      "sha256": "d321f8331d56a89f70907f96705698df15d445628e445b13717ee1bde6bf78b7"
+    },
+    {
+      "day": "2026-04-22 11:05:00",
+      "step": 350123,
+      "points": 47,
+      "dtype": "datetime64[us]",
+      "sha256": "c13b74eaafbb7d29e5e97e4390567af8a37c88b6ce03851bda3950baf9efbd3a"
+    },
+    {
+      "day": "2026-04-22 11:05:00",
+      "step": 86400000,
+      "points": 6,
+      "dtype": "datetime64[us]",
+      "sha256": "46c2e50a710d55ce1fee24054f88ba23a76b84b992ae8485186846f982500d97"
+    },
+    {
+      "day": "1900-01-01",
+      "step": 1,
+      "points": 14999706,
+      "dtype": "datetime64[us]",
+      "sha256": "5a99957209273a878d402733f9ead88bb213f1718e32ca232155717ff8df2e88"
+    },
+    {
+      "day": "1900-01-01",
+      "step": 10,
+      "points": 1499976,
+      "dtype": "datetime64[us]",
+      "sha256": "dca7690b982100a2febe4e36f997bb2d109104e700542097201d4f07abba8206"
+    },
+    {
+      "day": "1900-01-01",
+      "step": 100,
+      "points": 150003,
+      "dtype": "datetime64[us]",
+      "sha256": "404432fe2f663e8675e6720d66e9fcf8bd628dd6b7dbc32f393123352f204944"
+    },
+    {
+      "day": "1900-01-01",
+      "step": 137,
+      "points": 109491,
+      "dtype": "datetime64[us]",
+      "sha256": "9597c4fa6615753c70ad27195e832ae65dc4c39e4446172cb323543573cb3491"
+    },
+    {
+      "day": "1900-01-01",
+      "step": 1000,
+      "points": 15003,
+      "dtype": "datetime64[us]",
+      "sha256": "be431cb3fa976148163ab16f94a8d85b0181ed6b17a2aeea46a0c54314c64860"
+    },
+    {
+      "day": "1900-01-01",
+      "step": 350123,
+      "points": 47,
+      "dtype": "datetime64[us]",
+      "sha256": "7f07765ac6d941681ffad46c1bf8801a347e69e3ef67316506e80f61fa28a8bf"
+    },
+    {
+      "day": "1900-01-01",
+      "step": 86400000,
+      "points": 6,
+      "dtype": "datetime64[us]",
+      "sha256": "e50ee9b6752bec6fe5830502f370ae627e00a37a287569e994103bb48a46bac1"
+    }
+  ],
+  "no_python_cli": true,
+  "invalid_step_rejected": true,
+  "native_binary_sha256": "1c2b25e45accc118876bf8712cf47c5f89c6dfd12f773ea0bf9a2caba5e8dfa7",
+  "measurements": {
+    "native": [
+      0.00788990000000922,
+      0.007122300001356052,
+      0.007012199999735458,
+      0.007098400001268601,
+      0.007286200001544785,
+      0.007222599997476209
+    ],
+    "reference": [
+      0.026566699998511467,
+      0.02612080000108108,
+      0.026992800001607975,
+      0.026371500000095693,
+      0.025695399999676738,
+      0.025809000002482207
+    ]
+  },
+  "medians": {
+    "native": 0.007172449999416131,
+    "reference": 0.026246150000588386
+  }
+}

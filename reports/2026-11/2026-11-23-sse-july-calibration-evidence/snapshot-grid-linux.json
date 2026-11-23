@@ -1,0 +1,244 @@
+{
+  "checks": [
+    {
+      "day": "2024-10-29",
+      "step": 1,
+      "points": 14999706,
+      "dtype": "datetime64[ns]",
+      "sha256": "9d33c34db6addcdc9423d58ef29f4f7160288099998d56405f2a5ea6dfee35ae"
+    },
+    {
+      "day": "2024-10-29",
+      "step": 10,
+      "points": 1499976,
+      "dtype": "datetime64[ns]",
+      "sha256": "6ea0cac817935d64a6375beb6c2830e766caed0594a4299dd60fb6ef6a06f780"
+    },
+    {
+      "day": "2024-10-29",
+      "step": 100,
+      "points": 150003,
+      "dtype": "datetime64[ns]",
+      "sha256": "02859688ab3e2e755862826ebf204b9a6da10da368a7fcdad8d7e808a9a7dd3e"
+    },
+    {
+      "day": "2024-10-29",
+      "step": 137,
+      "points": 109491,
+      "dtype": "datetime64[ns]",
+      "sha256": "9b107b4733811a916e865291e27f266b02048269907bad97adc0ef7fd26fc693"
+    },
+    {
+      "day": "2024-10-29",
+      "step": 1000,
+      "points": 15003,
+      "dtype": "datetime64[ns]",
+      "sha256": "04664ce0e3b1242f27704c6ae51e65c12b52f2570dc55f58c7bf46aff14887f6"
+    },
+    {
+      "day": "2024-10-29",
+      "step": 350123,
+      "points": 47,
+      "dtype": "datetime64[ns]",
+      "sha256": "26e11d6c397e79765d051cabbaba1e89e39d5d73b8c2dbae4d1967324ad95964"
+    },
+    {
+      "day": "2024-10-29",
+      "step": 86400000,
+      "points": 6,
+      "dtype": "datetime64[ns]",
+      "sha256": "421a9921f68ce29ebedcf98133c1dc6c39fe63be393a947b29277cea18bd8e17"
+    },
+    {
+      "day": "2025-07-16",
+      "step": 1,
+      "points": 14999706,
+      "dtype": "datetime64[ns]",
+      "sha256": "7935ddda087b0f65028d9d2dd0997434e85a34cc6d240567df8a8c095936f477"
+    },
+    {
+      "day": "2025-07-16",
+      "step": 10,
+      "points": 1499976,
+      "dtype": "datetime64[ns]",
+      "sha256": "d279555e0bf819e69217896b030fd2de760334ec737978c5fc6a085506065b21"
+    },
+    {
+      "day": "2025-07-16",
+      "step": 100,
+      "points": 150003,
+      "dtype": "datetime64[ns]",
+      "sha256": "b4a71c5e7e24ac28117f002f4ea050ad40dc076a6b96637eb3f537fb3d408e8c"
+    },
+    {
+      "day": "2025-07-16",
+      "step": 137,
+      "points": 109491,
+      "dtype": "datetime64[ns]",
+      "sha256": "8cd4578b3dc407d59621f881d9c26963fbd5fa87c1830c2dff0392fb8ee96848"
+    },
+    {
+      "day": "2025-07-16",
+      "step": 1000,
+      "points": 15003,
+      "dtype": "datetime64[ns]",
+      "sha256": "8061c5bfed0309548ee010e02869f517f437583ac3d5c0841d6423f8c0c03cab"
+    },
+    {
+      "day": "2025-07-16",
+      "step": 350123,
+      "points": 47,
+      "dtype": "datetime64[ns]",
+      "sha256": "fbc23d9ffb07958450146e761ab9e952dcf0b741713603aa2e614135e549f813"
+    },
+    {
+      "day": "2025-07-16",
+      "step": 86400000,
+      "points": 6,
+      "dtype": "datetime64[ns]",
+      "sha256": "0c38f5002b685de62034b69d8e9a3e9ef461cfae6d9f84088bb748194e75ba27"
+    },
+    {
+      "day": "2026-04-22 11:05:00",
+      "step": 1,
+      "points": 14999706,
+      "dtype": "datetime64[ns]",
+      "sha256": "e3b30f6a8a2cd87b8bff27b1e099b20a067589ad2f6c80f1aaa0373d40ff2146"
+    },
+    {
+      "day": "2026-04-22 11:05:00",
+      "step": 10,
+      "points": 1499976,
+      "dtype": "datetime64[ns]",
+      "sha256": "a9bcc9b78f5f8250b7c54d3d16f548452f6c3e2ea406c48d28fa4cd4f3844858"
+    },
+    {
+      "day": "2026-04-22 11:05:00",
+      "step": 100,
+      "points": 150003,
+      "dtype": "datetime64[ns]",
+      "sha256": "9cb04996bda5cf7a6f353b9e584c5c038f954945a234d25925ea4192ef1f5ef7"
+    },
+    {
+      "day": "2026-04-22 11:05:00",
+      "step": 137,
+      "points": 109491,
+      "dtype": "datetime64[ns]",
+      "sha256": "bc46c712d1b5a392734255b49ae0b6ea1b90ef91879b305537214930ada2b816"
+    },
+    {
+      "day": "2026-04-22 11:05:00",
+      "step": 1000,
+      "points": 15003,
+      "dtype": "datetime64[ns]",
+      "sha256": "1f9924ab0f1aef5a31f39f2c8e3c4220c2a71a074a58a99270169ee3517f35fd"
+    },
+    {
+      "day": "2026-04-22 11:05:00",
+      "step": 350123,
+      "points": 47,
+      "dtype": "datetime64[ns]",
+      "sha256": "5254449faa0a5f2449b2706cd5d8499c88693b43b5c047ef7466afa555efc664"
+    },
+    {
+      "day": "2026-04-22 11:05:00",
+      "step": 86400000,
+      "points": 6,
+      "dtype": "datetime64[ns]",
+      "sha256": "9d10258224b1abd2d0db4f37f527dd737ddf99f97807adb23686fafad10d6729"
+    },
+    {
+      "day": "1900-01-01",
+      "step": 1,
+      "points": 14999706,
+      "dtype": "datetime64[ns]",
+      "sha256": "9e13d4100470db596374d15e6d32890a73beebb32f0af97d70bbc9e3975f1a8f"
+    },
+    {
+      "day": "1900-01-01",
+      "step": 10,
+      "points": 1499976,
+      "dtype": "datetime64[ns]",
+      "sha256": "7e283f2c19cee9197e72b3da9fab3d51e34b8519e08bb930509f8def8e76ef79"
+    },
+    {
+      "day": "1900-01-01",
+      "step": 100,
+      "points": 150003,
+      "dtype": "datetime64[ns]",
+      "sha256": "5fd4ba8c6c1ce508297ab43ccf61da1550ff57df6357fd34006a5d28acca12f4"
+    },
+    {
+      "day": "1900-01-01",
+      "step": 137,
+      "points": 109491,
+      "dtype": "datetime64[ns]",
+      "sha256": "f9a0c9f6989293d387dd054c3898fe19167c36a2d44bdf8608d5fe0d31cd7275"
+    },
+    {
+      "day": "1900-01-01",
+      "step": 1000,
+      "points": 15003,
+      "dtype": "datetime64[ns]",
+      "sha256": "cd0b9b2808dd4702907506c54ba9f78972e0519304d09eb50a52b693b2131a00"
+    },
+    {
+      "day": "1900-01-01",
+      "step": 350123,
+      "points": 47,
+      "dtype": "datetime64[ns]",
+      "sha256": "026606d3af4c78781539e817fdf7dedb8e34f1682fd447a06c6317e2ebf0dcf6"
+    },
+    {
+      "day": "1900-01-01",
+      "step": 86400000,
+      "points": 6,
+      "dtype": "datetime64[ns]",
+      "sha256": "9e3f4bf30384a10aed1b0fc8ae58cecbbcaa3064119b2d16a4950a4c9b677ce9"
+    }
+  ],
+  "no_python_cli": true,
+  "pandas": "2.3.3",
+  "times": {
+    "native": [
+      0.0033335592597723007,
+      0.003531014546751976,
+      0.0034808237105607986,
+      0.0034199822694063187,
+      0.003344021737575531,
+      0.00360935740172863
+    ],
+    "reference": [
+      0.016767237335443497,
+      0.016420595347881317,
+      0.016155358403921127,
+      0.01610446721315384,
+      0.017409199848771095,
+      0.0190197192132473
+    ]
+  },
+  "medians": {
+    "native": 0.0034504029899835587,
+    "reference": 0.016593916341662407
+  },
+  "library_sha256": "7e281024428dfbd51fb66a7f0eeaac4789db334b51f25b36afd83f9c4d4faab7",
+  "guard": {
+    "key": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/snapshot-grid-cab3c5f87-linux-r01_20261123T092823Z_429437097d054f9e9363a71cee7b9f7e.json",
+    "sha256": "a419c7d264d17543689de85a8002f7994afc22f4e1590291849304993502fe6d",
+    "resources": {
+      "average_effective_cores": 0.9830722904697577,
+      "cpu_system_seconds": 1.381568,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 16.755629,
+      "cpu_user_seconds": 15.374061,
+      "io_read_bytes": 129552384,
+      "io_read_operations": 15924,
+      "io_write_bytes": 8192,
+      "io_write_operations": 762,
+      "memory_current_end_bytes": 54255616,
+      "memory_peak_bytes": 1352404992,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 17.04414737597108
+    }
+  }
+}
