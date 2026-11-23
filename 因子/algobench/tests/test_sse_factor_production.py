@@ -49,6 +49,33 @@ def test_stock_reclaims_after_local_arrays_leave_scope_with_configured_threshold
     assert gc.isenabled() == enabled
 
 
+def test_stock_binds_frozen_native_object_hashes_only_for_candidate(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    from algobench import formal_exactness_native as exact
+    from algobench import formal_sse_production as production
+
+    library = object()
+    calls = []
+    monkeypatch.setattr(production, '_WORKER', dict(exact_object_build='verified-build'))
+    monkeypatch.setattr(exact, 'load_exact_object_library', lambda path: library)
+    monkeypatch.setitem(sys.modules, 'resource', SimpleNamespace(RUSAGE_CHILDREN=0,
+        getrusage=lambda _: (0.,0.)))
+
+    def score(*args, **kwargs):
+        calls.append(exact._OBJECT_SCOPE.get())
+        return {}
+
+    monkeypatch.setattr(production, '_score_stock', score)
+    item = SimpleNamespace(date='2026-03-12', code='601868', input_rows=0)
+    phase = SimpleNamespace(excluded=False)
+    production.score_stock(item, phase)
+    production.score_stock(item, phase, use_native_exact_object=False)
+    production.score_stock(item, phase, reference=True)
+    assert calls == [library, None, None]
+    assert exact._OBJECT_SCOPE.get() is None
+
+
 def test_f40_reuse_inventory_is_scoped_before_ordinary_stock_scoring(tmp_path):
     from algobench.formal_sse_production import f40_cache_entries_by_stock
     cache=tmp_path/'matches'/'aa'

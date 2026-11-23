@@ -469,6 +469,7 @@ def test_required_bbo_reuse_stops_before_a_missing_side_can_be_recomputed(monkey
 
 
 @pytest.mark.parametrize('extra',[['--bbo-native-build','other/BUILD.json'],
+    ['--exact-object-build','other/BUILD.json'],
     ['--f40-cache-root','other/matches'],['--bbo-side-checkpoints'],['--bbo-checkpoint-root','other/parts']])
 def test_stock_cannot_override_frozen_execution_dependencies(tmp_path,extra):
     import json
@@ -480,7 +481,7 @@ def test_stock_cannot_override_frozen_execution_dependencies(tmp_path,extra):
     (tmp_path/'preflight.json').write_text(json.dumps(value))
     args=entry.parser().parse_args(['stock','--date','2025-07-16','--expected-revision','a'*40,
         '--control',str(tmp_path),'--resource-config',str(resources),*extra])
-    with pytest.raises(ValueError,match='preflight'):
+    with pytest.raises(ValueError,match='preflight|预检'):
         entry.load_preflight(args)
 
 

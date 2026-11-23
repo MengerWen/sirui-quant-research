@@ -1,5 +1,6 @@
 """沪市正式参数、公开输入和公共因子引擎的生产绑定。"""
 from collections import Counter
+from contextlib import nullcontext
 from copy import deepcopy
 from datetime import time
 from functools import lru_cache
@@ -111,7 +112,7 @@ def f40_cache_entries_by_stock(roots):
 
 def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings, candidate_memory_bytes=1024**3,
                       f40_cache_roots=(), worker_reclaim_threshold_bytes=1536*1024**2,
-                      additional_stock_metadata=None, assignment_build=None, *, interval_probe=False):
+                      additional_stock_metadata=None, assignment_build=None, exact_object_build=None, *, interval_probe=False):
     from .formal_runtime_corrected344 import local_parameter_sources
     from .formal_worker_memory import freeze_shared_runtime
     if type(worker_reclaim_threshold_bytes) is not int or worker_reclaim_threshold_bytes < 0:
@@ -128,23 +129,29 @@ def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings,
     _WORKER['additional_stock_metadata']=additional_stock_metadata
     _WORKER['interval_probe']=interval_probe
     _WORKER['assignment_build']=assignment_build
+    _WORKER['exact_object_build']=exact_object_build
     _WORKER['startup']=freeze_shared_runtime()
 
 
 def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
-                f40_memo=None, on_phase=None):
+                f40_memo=None, on_phase=None, use_native_exact_object=True):
     """股票临时对象退出作用域后回收，完整计时覆盖回收与子进程收尾。"""
     import gc
     import resource
+    from .formal_exactness_native import exact_object_execution
     from .formal_worker_memory import begin_worker_stock, reclaim_worker_memory
     started, cpu = timing.perf_counter(), timing.process_time()
     child_cpu = sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])
     lifecycle = begin_worker_stock(item.date)
+    exact_object_build = _WORKER.get('exact_object_build')
+    exact_object_scope = (exact_object_execution(exact_object_build if use_native_exact_object and not reference else None)
+        if exact_object_build else nullcontext())
     enabled = gc.isenabled()
     gc.disable()
     try:
-        value = _score_stock(item, phase, reference=reference, shards=shards,
-            audit_root=audit_root, f40_memo=f40_memo, on_phase=on_phase)
+        with exact_object_scope:
+            value = _score_stock(item, phase, reference=reference, shards=shards,
+                audit_root=audit_root, f40_memo=f40_memo, on_phase=on_phase)
     finally:
         if enabled:
             gc.enable()

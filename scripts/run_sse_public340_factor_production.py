@@ -457,6 +457,12 @@ def prepare(args):
     assignment = preferred_assignment_build(getattr(args,'f40_assignment_build',None))
     native_f40 = None if assignment is None else dict(path=str(assignment.resolve()),
         identity=load_calibration_assignment(str(assignment.resolve())).identity)
+    exact_object = getattr(args,'exact_object_build',None)
+    native_exact_object = None
+    if exact_object is not None:
+        from algobench.formal_exactness_native import load_exact_object_library
+        path = str(exact_object.resolve(strict=True))
+        native_exact_object = dict(path=path, identity=load_exact_object_library(path).identity)
     if resources['production_pair_sharding'].get('bbo_native_build_manifest'):
         from algobench.formal_pair_native import NativePairLibrary
         path = resources['production_pair_sharding']['bbo_native_build_manifest']
@@ -474,6 +480,7 @@ def prepare(args):
             campaign_capacity=capacity,
             system=system,retained_limit=output_limit(args),hot_limit=HOT_LIMIT),raw_three_tables_persisted=False)
     if recovery is not None:value['trade_side_recovery']=recovery
+    if native_exact_object is not None:value['native_exact_object']=native_exact_object
     if interval_probe:
         value['interval_calibration']=dict(path=str(args.interval_complete),sha256=args.interval_complete_sha256)
     if getattr(args,'clock_root',None) is not None:
@@ -539,6 +546,14 @@ def load_preflight(args):
         from algobench.formal_calibration_assignment_native import load_calibration_assignment
         if load_calibration_assignment(frozen_assignment['path']).identity != frozen_assignment['identity']:
             raise ValueError('F40 assignment build differs from the signed production preflight')
+    frozen_exact_object = value.get('native_exact_object')
+    requested_exact_object = getattr(args,'exact_object_build',None)
+    if requested_exact_object is not None and str(requested_exact_object.resolve()) != (frozen_exact_object or {}).get('path'):
+        raise ValueError('对象哈希构建与已冻结预检不一致')
+    if frozen_exact_object:
+        from algobench.formal_exactness_native import load_exact_object_library
+        if load_exact_object_library(frozen_exact_object['path']).identity != frozen_exact_object['identity']:
+            raise ValueError('对象哈希构建身份改变')
     if requested_native is not None and str(requested_native)!=((value.get('native_bbo') or {}).get('path')):
         raise ValueError('BBO 原生构建与已冻结 preflight 不一致')
     requested_f40=getattr(args,'f40_cache_root',None)
@@ -787,6 +802,7 @@ def stock_probe(args, preflight):
         preflight['resources']['f40_candidate_memory_mib']*1024**2,preflight['resources'].get('f40_cache_roots',()),
         preflight['resources'].get('worker_reclaim_threshold_mib',1536)*1024**2,
         preflight.get('additional_stock_metadata'),(preflight.get('native_f40_assignment') or {}).get('path'),
+        (preflight.get('native_exact_object') or {}).get('path'),
         interval_probe=bool(preflight.get('interval_calibration')))
     records,queries = [],[]
     diagnostic = None
@@ -807,7 +823,8 @@ def stock_probe(args, preflight):
                     raise ValueError('首批诊断使用同输入完整图对照')
                 reference = accepted_stock_reference(args,preflight,day,item.code)
             else:
-                reference = (score_stock(item,phases[item.code],shards={**shard_config,'enabled':False})
+                reference = (score_stock(item,phases[item.code],shards={**shard_config,'enabled':False},
+                                         use_native_exact_object=False)
                     if args.stock_mode=='compare' else None)
             from algobench.formal_bbo_side_execution import BboBatchDiagnostic
             try:
@@ -1109,6 +1126,8 @@ def run(args,preflight):
         identity['trade_side_recovery']=preflight['trade_side_recovery']
     if preflight.get('daily_method_audit'):
         identity['daily_method_audit']=True
+    if preflight.get('native_exact_object'):
+        identity['native_exact_object']=preflight['native_exact_object']['identity']
     prior=publication().read_json(args.output/'factor-bank/run_identity.json',optional=True)
     if prior is not None:
         stable=lambda value:{key:value[key] for key in value if key not in ('revision','preflight_sha256','resources')}
@@ -1143,7 +1162,8 @@ def run(args,preflight):
                     resources['production_pair_sharding'],resources['f40_candidate_memory_mib']*1024**2,
                     resources.get('f40_cache_roots',()),
                     resources.get('worker_reclaim_threshold_mib',1536)*1024**2,
-                    preflight.get('additional_stock_metadata'),(preflight.get('native_f40_assignment') or {}).get('path'))) as executor:
+                    preflight.get('additional_stock_metadata'),(preflight.get('native_f40_assignment') or {}).get('path'),
+                    (preflight.get('native_exact_object') or {}).get('path'))) as executor:
             shards=resources['production_pair_sharding']
             large_bytes=(shards['minimum_input_rows']*resources['scheduler']['streaming_memory_bytes_per_input_row']
                 if shards.get('enabled') and shards.get('serialize_heavy_stocks') else 0)
@@ -1252,6 +1272,7 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--stock-baseline-output',type=Path,help='复用已签收的同参数完整日基准')
     result.add_argument('--bbo-native-build',type=Path,help='冻结并使用已核验的 BBO 原生图构建')
     result.add_argument('--f40-assignment-build',type=Path,help='冻结并使用已核验的 F40 原生稀疏指派构建')
+    result.add_argument('--exact-object-build',type=Path,help='冻结并使用已核验的对象规范化与哈希构建')
     result.add_argument('--f40-cache-root',type=Path,action='append',help='复用完整依赖身份一致的 F40 已选匹配边')
     result.add_argument('--bbo-side-checkpoints',action='store_true',help='为完整 BBO 买卖侧匹配保存有身份校验的断点')
     result.add_argument('--bbo-checkpoint-root',type=Path,help='复用同一数学身份的完整侧断点目录，保留各次运行的独立 preflight')
