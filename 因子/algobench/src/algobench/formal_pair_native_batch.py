@@ -18,9 +18,12 @@ class _NumpyLoop(ct.Structure):
         ('requires_pyapi', ct.c_uint8), ('no_floatingpoint_errors', ct.c_uint8)]
 
 
+VERIFIED_NUMPY_MATH_VERSION = '2.4.6'
+
+
 def numpy_math_loops():
     """借用冻结环境的 float64 ufunc，capsule 存活期覆盖整个 C++ 调用。"""
-    if np.__version__ != '2.4.6':
+    if np.__version__ != VERIFIED_NUMPY_MATH_VERSION:
         raise RuntimeError('production native math requires the verified NumPy 2.4.6 capsule ABI')
     get_pointer = ct.pythonapi.PyCapsule_GetPointer
     get_pointer.argtypes = [ct.py_object, ct.c_char_p]

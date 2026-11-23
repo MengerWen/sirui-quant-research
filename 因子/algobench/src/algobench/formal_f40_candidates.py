@@ -115,6 +115,8 @@ def linear_candidate_blocks(starts, stops, index, end_sequence, episode_price, c
     settings = current_pair_native_execution()
     counts = stops - starts
     features = _linear_features
+    ordered_assignment = None
+    math_binding = None
     if settings.enabled and settings.production_algorithms:
         from .formal_pair_native_batch import f40_linear_features
         features = f40_linear_features
@@ -126,8 +128,10 @@ def linear_candidate_blocks(starts, stops, index, end_sequence, episode_price, c
             workspace = 8 * (6 * len(starts) + 5 * len(sequence) + 11 + 4 * max_pairs)
             if (workspace <= settings.maximum_workspace_bytes and np.isfinite(sequence).all()
                     and np.all(sequence[:-1] <= sequence[1:])):
-                from .formal_pair_native_batch import f40_linear_features
+                from .formal_pair_native_batch import VERIFIED_NUMPY_MATH_VERSION, f40_linear_features
                 features = partial(f40_linear_features, ordered_assignment=native)
+                if np.__version__ == VERIFIED_NUMPY_MATH_VERSION:
+                    ordered_assignment = native
     cumulative = np.cumsum(counts, dtype=np.int64)
     total = int(cumulative[-1]) if len(cumulative) else 0
     for begin in range(0, total, max_pairs):
@@ -140,7 +144,18 @@ def linear_candidate_blocks(starts, stops, index, end_sequence, episode_price, c
             float(parameters.f40_price_upper_ticks), *envelope,
             float(parameters.theta_wall_seconds), float(parameters.theta_events), float(parameters.theta_price_ticks),
             float(parameters.theta_qty), best_only, float(score_floor))
-        weight = np.exp((base - np.abs(np.log(ratios)) / parameters.theta_qty) / 3.0)
+        weight = None
+        if ordered_assignment is not None and len(base) >= 131_072:
+            if math_binding is None:
+                from .formal_pair_native_batch import numpy_math_loops
+                try:
+                    math_binding = numpy_math_loops()
+                except RuntimeError:
+                    ordered_assignment = None
+            if math_binding is not None:
+                weight = ordered_assignment.ordered_f40_weights(base, ratios, parameters.theta_qty, math_binding[0])
+        if weight is None:
+            weight = np.exp((base - np.abs(np.log(ratios)) / parameters.theta_qty) / 3.0)
         yield ep, op, weight, full_count
 
 

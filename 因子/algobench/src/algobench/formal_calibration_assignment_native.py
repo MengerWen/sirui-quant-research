@@ -68,6 +68,9 @@ class CalibrationAssignmentLibrary:
             ordered = self.library.pair_f40_ordered_linear_features
             ordered.argtypes = [ct.c_int64] * 3 + [ct.c_void_p] * 3 + [ct.c_int64] + [ct.c_void_p] * 5
             ordered.restype = ct.c_int
+            weights = self.library.pair_f40_ordered_weights
+            weights.argtypes = [ct.c_int64, ct.c_void_p, ct.c_void_p, ct.c_double, ct.c_void_p, ct.c_void_p]
+            weights.restype = ct.c_int
 
         self.library.calibration_observe_edges.argtypes = [
             ct.c_int64, ct.c_int64, ct.c_int64, ct.c_int, *([ct.c_void_p] * 10)]
@@ -78,6 +81,14 @@ class CalibrationAssignmentLibrary:
     def check(self, code):
         if code:
             raise RuntimeError(self.library.pair_engine_error().decode("utf-8"))
+
+    def ordered_f40_weights(self, base, ratios, theta, loops):
+        weights = np.empty_like(base)
+        if self.library.pair_f40_ordered_weights(len(base), base.ctypes.data, ratios.ctypes.data,
+                theta, weights.ctypes.data, loops):
+            return weights
+        # The normal ufunc path applies the caller's NumPy error policy.
+        return None
 
     def fill_edges(self, rows, columns, values, row_map, column_map, cursors, ends, indices, weights):
         integer_types = (np.int32, np.int64)

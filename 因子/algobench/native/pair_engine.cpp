@@ -5,6 +5,7 @@
 #include <bit>
 #include <unordered_map>
 #include <cmath>
+#include <cfenv>
 #include <cstddef>
 #include <cstring>
 #include <cstdint>
@@ -49,12 +50,16 @@ struct NumpyLoop {
     std::uint8_t requires_pyapi, no_floatingpoint_errors;
 };
 
-void numpy_unary(const NumpyLoop& loop, std::span<double> values) {
-    if (values.empty()) return;
-    char* data[] = {reinterpret_cast<char*>(values.data()), reinterpret_cast<char*>(values.data())};
-    const std::intptr_t dimensions[] = {static_cast<std::intptr_t>(values.size())}, strides[] = {8, 8};
+void numpy_unary(const NumpyLoop& loop, const double* input, std::span<double> output) {
+    if (output.empty()) return;
+    char* data[] = {reinterpret_cast<char*>(const_cast<double*>(input)), reinterpret_cast<char*>(output.data())};
+    const std::intptr_t dimensions[] = {static_cast<std::intptr_t>(output.size())}, strides[] = {8, 8};
     if (loop.loop(loop.context, data, dimensions, strides, loop.auxdata) != 0)
         throw std::runtime_error("NumPy float64 unary loop failed");
+}
+
+void numpy_unary(const NumpyLoop& loop, std::span<double> values) {
+    numpy_unary(loop, values.data(), values);
 }
 
 void numpy_power(const NumpyLoop& loop, std::vector<double>& values, double power) {
@@ -4188,6 +4193,32 @@ int pair_f40_finite_linear_features(std::int64_t episode, std::int64_t order, st
     std::int64_t* episodes, std::int64_t* orders, double* bases, double* ratios, std::int64_t* counts) noexcept {
     return f40_linear_features<true>(episode, order, count, integers, values, p, 0,
         episodes, orders, bases, ratios, counts);
+}
+
+int pair_f40_ordered_weights(std::int64_t count, const double* bases, const double* ratios,
+    double theta, double* weights, const NumpyLoop* const* loops) noexcept {
+    // Raw loops bypass np.errstate. Retry exceptional batches through the ufuncs.
+    std::fenv_t original;
+    if (!(theta > 0. && std::isfinite(theta)) || std::feholdexcept(&original) != 0) return 0;
+    constexpr int errors = FE_INVALID | FE_DIVBYZERO | FE_OVERFLOW | FE_UNDERFLOW;
+    bool complete = false;
+    try {
+        const auto output = std::span(weights, static_cast<std::size_t>(count));
+        numpy_unary(*loops[1], ratios, output);
+        if (!std::fetestexcept(errors)) {
+            for (std::int64_t i = 0; i < count; ++i) {
+                output[i] = (bases[i] - std::abs(output[i]) / theta) / 3.0;
+            }
+            if (!std::fetestexcept(errors)) {
+                numpy_unary(*loops[0], output);
+                complete = !std::fetestexcept(errors);
+            }
+        }
+    } catch (const std::runtime_error&) {
+        complete = false;
+    }
+    std::fesetenv(&original);
+    return complete;
 }
 
 int pair_response_group(std::int64_t rows, std::int64_t rules, std::int64_t kind0,
