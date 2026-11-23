@@ -79,6 +79,7 @@ class BboIntervalAccumulator:
     prefer_direct_ranges = True
     indexed_candidates_evaluated = 0
     indexed_nodes_visited = 0
+    sparse_solver = None
 
     def __init__(self, order_ids, starts, stops, event_sides):
         self.order_axis = pd.Index(order_ids)
@@ -200,7 +201,9 @@ class BboIntervalAccumulator:
         return self._complete_graph().frame(ts, seq)
 
     def match(self, ts, seq, penalty):
-        return self._complete_graph().match(ts, seq, penalty)
+        graph = self._complete_graph()
+        graph.sparse_solver = self.sparse_solver
+        return graph.match(ts, seq, penalty)
 
     def retained_bytes(self):
         return (self.direct.retained_bytes() + self.fallback.retained_bytes() + self.slots.nbytes

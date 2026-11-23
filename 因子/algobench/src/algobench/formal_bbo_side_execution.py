@@ -135,6 +135,23 @@ def native_graph_accumulator(storage,manifest):
     raise ValueError('原生 BBO 后端不支持此完整图布局')
 
 
+def bind_shared_sparse_assignment(storage, assignment):
+    if assignment is None or not assignment.shared_f40:
+        raise ValueError('BBO 共用稀疏指派需要已核验的 F40 求解器')
+    components = []
+
+    def solve_component(graph):
+        # 输入权重已经扣除罚项，按同一顺序给每行添加最小正虚边。
+        started = time.perf_counter()
+        selected = assignment.solve_f40(graph, 0.0, 0, graph.shape[1])
+        components.append(dict(rows=graph.shape[0], columns=graph.shape[1],
+            edges=graph.nnz, seconds=time.perf_counter()-started))
+        return np.arange(graph.shape[0]), selected
+
+    storage.sparse_solver = solve_component
+    return dict(identity=assignment.identity, components=components)
+
+
 class BboSideSink(PairReducerSink):
     first_batch_diagnostic = False
     diagnostic_backend = 'range_index'
@@ -165,14 +182,7 @@ class BboSideSink(PairReducerSink):
             from .formal_calibration_assignment_native import current_calibration_assignment
             assignment = current_calibration_assignment()
             if assignment is not None and assignment.shared_f40:
-                def solve_component(graph):
-                    # 权重已扣除匹配罚项，共用求解器按相同次序补入每行的最小正虚边。
-                    started = time.perf_counter()
-                    selected = assignment.solve_f40(graph, 0.0, 0, graph.shape[1])
-                    sparse_components.append(dict(rows=graph.shape[0], columns=graph.shape[1],
-                        edges=graph.nnz, seconds=time.perf_counter()-started))
-                    return np.arange(graph.shape[0]), selected
-                indexed._accumulator.sparse_solver = solve_component
+                sparse_components = bind_shared_sparse_assignment(indexed._accumulator, assignment)['components']
         else:
             configure_range_index_comparison(indexed)
         started = time.perf_counter()
@@ -248,10 +258,17 @@ def run_bbo_side(source, task):
     sink.diagnostic_rows = source.get('bbo_diagnostic_rows')
     sink.native_build_manifest = source.get('bbo_native_build_manifest')
     native_identity = None
+    shared_assignment = None
     if sink.native_build_manifest and not sink.first_batch_diagnostic:
         for collector in sink._bbo_collectors.values():
             collector._accumulator = native_graph_accumulator(collector._accumulator,sink.native_build_manifest)
             native_identity = getattr(collector._accumulator,'native_identity',None)
+            if source.get('bbo_shared_assignment') is not None:
+                from .formal_calibration_assignment_native import current_calibration_assignment
+                assignment = current_calibration_assignment()
+                shared_assignment = bind_shared_sparse_assignment(collector._accumulator, assignment)
+                if shared_assignment['identity'] != source['bbo_shared_assignment']:
+                    raise ValueError('BBO 子进程稀疏指派构建与父进程不一致')
     try:
         with pair_batch_execution(PairBatchExecution()):
             value = _produce_pair_candidate_source(source['lifecycle'], source['prestate'],
@@ -268,6 +285,8 @@ def run_bbo_side(source, task):
             traversal=dict(result.telemetry['traversal_diagnostics']),
             native_graph_identity=native_identity,
             wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu)
+        if shared_assignment is not None:
+            row['shared_sparse_assignment'] = shared_assignment
         save_side(source,task,row)
         print(json.dumps({k:v for k,v in row.items() if k not in {'stats','matches','best_positive','telemetry'}},
             default=str), flush=True)

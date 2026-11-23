@@ -61,6 +61,8 @@ def source_identity(source,contract):
     if source.get('bbo_native_build_manifest'):
         from .formal_pair_native import NativePairLibrary
         value['native_identity']=NativePairLibrary(source['bbo_native_build_manifest']).identity
+    if source.get('bbo_shared_assignment') is not None:
+        value['shared_sparse_assignment']=source['bbo_shared_assignment']
     return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
 
 

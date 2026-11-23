@@ -45,6 +45,7 @@ def test_bbo_diagnostic_uses_the_same_scored_prefix_for_both_collectors(monkeypa
 @pytest.mark.parametrize('tied', [False, True])
 def test_sparse_bbo_uses_adjusted_canonical_csr_and_preserves_matching(tied):
     from scipy import sparse
+    from algobench.formal_bbo_side_execution import bind_shared_sparse_assignment
     from algobench.formal_sparse_assignment import rectangular_sparse_assignment
     from test_formal_bbo_node_axes import complete_graph
 
@@ -52,16 +53,22 @@ def test_sparse_bbo_uses_adjusted_canonical_csr_and_preserves_matching(tied):
     expected = graph.match(ts, seq, .2)
     visited = []
 
-    def solve(weights):
+    def solve(weights, penalty, first, width):
+        assert penalty == 0 and first == 0 and width == weights.shape[1]
         assert weights.has_canonical_format and np.all(weights.data > 0)
-        visited.append(weights.shape)
         dummy = sparse.eye(weights.shape[0], format='csr') * np.nextafter(0., 1.)
-        return rectangular_sparse_assignment(sparse.hstack((weights, dummy), format='csr'),
-                                             maximize=True)
+        rows, columns = rectangular_sparse_assignment(sparse.hstack((weights, dummy), format='csr'),
+                                                       maximize=True)
+        np.testing.assert_array_equal(rows, np.arange(weights.shape[0]))
+        visited.append(weights.shape)
+        return columns
 
-    graph.sparse_solver = solve
+    build = SimpleNamespace(shared_f40=True, identity={'frozen': 'assignment'}, solve_f40=solve)
+    observed = bind_shared_sparse_assignment(graph, build)
     pd.testing.assert_frame_equal(graph.match(ts, seq, .2), expected, check_exact=True)
     assert visited == [(400, 200), (400, 200)]
+    assert observed['identity'] == build.identity
+    assert [(record['rows'], record['columns']) for record in observed['components']] == visited
 
 
 def test_native_graph_context_is_confined_to_graph_mutation(monkeypatch):
@@ -106,6 +113,16 @@ def test_native_backend_preserves_selected_interval_layout():
     original=storage.slots
     assert native_graph_accumulator(storage,'unused-manifest') is storage
     assert storage.slots is original
+
+
+def test_interval_layout_passes_the_sparse_solver_to_its_complete_graph():
+    from algobench.formal_bbo_interval import BboIntervalAccumulator
+    storage = BboIntervalAccumulator(np.array([7]), np.array([0]), np.array([3]), np.zeros(3, dtype=np.int8))
+    def solver(graph):
+        pytest.fail('an empty graph has no sparse components')
+    storage.sparse_solver = solver
+    assert storage.match(np.arange(3), np.arange(3), 0.).empty
+    assert storage.direct.sparse_solver is solver
 
 
 def test_native_single_side_node_codes_and_matching():

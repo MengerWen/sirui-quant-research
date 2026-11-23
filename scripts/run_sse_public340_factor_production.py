@@ -465,13 +465,19 @@ def prepare(args):
             bbo_checkpoint_contract=content_hash(dict(runtime=runtime_sha,scope=production_manifest()['scope_sha256'])))
     if getattr(args,'bbo_native_build',None) is not None:
         resources['production_pair_sharding']['bbo_native_build_manifest'] = str(args.bbo_native_build)
+    if getattr(args,'bbo_shared_assignment',False):
+        resources['production_pair_sharding']['bbo_shared_sparse_assignment'] = True
     from algobench.formal_model328_sources import resource_settings
     resource_settings(resources)
     native_bbo = None
     from algobench.formal_calibration_assignment_native import load_calibration_assignment, preferred_assignment_build
     assignment = preferred_assignment_build(getattr(args,'f40_assignment_build',None))
-    native_f40 = None if assignment is None else dict(path=str(assignment.resolve()),
-        identity=load_calibration_assignment(str(assignment.resolve())).identity)
+    assignment_library = None if assignment is None else load_calibration_assignment(str(assignment.resolve()))
+    if resources['production_pair_sharding'].get('bbo_shared_sparse_assignment') and (
+            assignment_library is None or not assignment_library.shared_f40):
+        raise ValueError('BBO 共用稀疏指派需要已核验的 F40 构建')
+    native_f40 = None if assignment_library is None else dict(path=str(assignment.resolve()),
+        identity=assignment_library.identity)
     exact_object = getattr(args,'exact_object_build',None)
     native_exact_object = None
     if exact_object is not None:
@@ -581,6 +587,8 @@ def load_preflight(args):
         raise ValueError('沪市盘口重放构建与已冻结预检不一致')
     if requested_native is not None and str(requested_native)!=((value.get('native_bbo') or {}).get('path')):
         raise ValueError('BBO 原生构建与已冻结 preflight 不一致')
+    if getattr(args,'bbo_shared_assignment',False) and not value['resources']['production_pair_sharding'].get('bbo_shared_sparse_assignment'):
+        raise ValueError('BBO 共用稀疏指派未在 preflight 启用')
     requested_f40=getattr(args,'f40_cache_root',None)
     if requested_f40 and [str(path.resolve()) for path in requested_f40]!=value['resources'].get('f40_cache_roots',[]):
         raise ValueError('F40 缓存来源与已冻结 preflight 不一致')
@@ -1302,6 +1310,7 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
         help='单股对照时强制验证完整买卖侧 BBO 匹配路径')
     result.add_argument('--stock-baseline-output',type=Path,help='复用已签收的同参数完整日基准')
     result.add_argument('--bbo-native-build',type=Path,help='冻结并使用已核验的 BBO 原生图构建')
+    result.add_argument('--bbo-shared-assignment',action='store_true',help='完整侧稀疏组件复用已核验的 F40 指派构建')
     result.add_argument('--f40-assignment-build',type=Path,help='冻结并使用已核验的 F40 原生稀疏指派构建')
     result.add_argument('--exact-object-build',type=Path,help='冻结并使用已核验的对象规范化与哈希构建')
     result.add_argument('--f40-cache-root',type=Path,action='append',help='复用完整依赖身份一致的 F40 已选匹配边')
