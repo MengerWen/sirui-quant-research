@@ -24,6 +24,9 @@ using Seconds = std::chrono::seconds;
 constexpr std::int64_t nanos = 1'000'000'000;
 constexpr int close_bound = 15 * 3600 + 15;
 constexpr std::size_t initial_width = 8;
+constexpr std::size_t maximum_width = 32;
+constexpr std::uint64_t page_trade_budget = 480'000;
+constexpr std::uint64_t minimum_stock_workload = 2'000;
 constexpr std::size_t default_stock_workers = 6;
 constexpr std::size_t max_stock_workers = 8;
 constexpr int max_code_gap = 8;
@@ -269,9 +272,21 @@ std::vector<StockResult> count_stocks(std::span<const std::string> codes, const 
     return results;
 }
 
+std::size_t workload_width(std::span<const std::uint64_t> daily_trades) {
+    auto rows = std::max(daily_trades.front(), minimum_stock_workload);
+    std::size_t width = 1;
+    while (width < daily_trades.size()) {
+        const auto next = std::max(daily_trades[width], minimum_stock_workload);
+        if (rows + next > page_trade_budget) break;
+        rows += next;
+        ++width;
+    }
+    return width;
+}
+
 Json collect(const doris::ResearchGateway& gateway, const std::string& day,
              const std::vector<std::string>& codes, Count count, const std::vector<int>& times,
-             std::size_t stock_workers) {
+             std::size_t stock_workers, std::span<const std::uint64_t> daily_trades) {
     const DayInput input(gateway, day);
     std::vector<int> numeric;
     for (const auto& code : codes) numeric.push_back(stock_code(code));
@@ -306,8 +321,10 @@ Json collect(const doris::ResearchGateway& gateway, const std::string& day,
     auto prefetch = [&] {
         while (block < blocks.size() && pending.size() < 2) {
             const auto& next = blocks[block];
-            const auto guess = std::clamp(initial_width / next.scale, 1., 32.);
-            const auto width = std::min(next.end - offset, std::size_t(guess));
+            const auto remaining = next.end - offset;
+            const auto guess = std::clamp(initial_width / next.scale, 1., double(maximum_width));
+            const auto width = daily_trades.empty() ? std::min(remaining, std::size_t(guess))
+                : workload_width(daily_trades.subspan(offset, std::min(maximum_width, remaining)));
             pending.push_back({block, offset, width, std::async(std::launch::async, fetch, offset, width)});
             offset += width;
             if (offset == next.end) ++block;
@@ -335,8 +352,10 @@ Json collect(const doris::ResearchGateway& gateway, const std::string& day,
             sql.max_completed_query_rows = std::max(sql.max_completed_query_rows, q.max_completed_query_rows);
             sql.max_completed_query_bytes = std::max(sql.max_completed_query_bytes, q.max_completed_query_bytes);
         }
-        auto& scale = blocks[next.block].scale;
-        scale = std::max(.05, .5 * scale + .5 * load * initial_width / next.width);
+        if (daily_trades.empty()) {
+            auto& scale = blocks[next.block].scale;
+            scale = std::max(.05, .5 * scale + .5 * load * initial_width / next.width);
+        }
         // 上游页宽已更新，立即补齐 SQL 在途页，让取数与当前页计数重叠。
         prefetch();
         const auto stock_started = Clock::now();
@@ -369,19 +388,34 @@ Json collect(const doris::ResearchGateway& gateway, const std::string& day,
 struct CloseLibrary {
     void operator()(void* module) const { dlclose(module); }
 };
+
+std::vector<std::uint64_t> load_day_workload(const Json& day, const std::vector<std::string>& codes) {
+    if (!day.is_object() || day.size() != codes.size())
+        throw std::runtime_error("daily L1 trade count coverage differs from picks");
+    std::vector<std::uint64_t> counts;
+    counts.reserve(codes.size());
+    for (const auto& code : codes) {
+        const auto& count = day.at(code);
+        if (!count.is_number_unsigned() || count > UINT32_MAX)
+            throw std::runtime_error("invalid daily L1 trade count for " + code);
+        counts.push_back(count.get<std::uint64_t>());
+    }
+    return counts;
+}
 }  // namespace
 
 int main(int argc, char** argv) {
     if (argc < 5 || (argc - 5) % 2 || std::string_view(argv[1]) != "--library"
             || std::string_view(argv[3]) != "--picks") {
         std::cerr << "usage: collect_szse_intraday_workload --library LIBRARY --picks PICKS.json"
-                     " [--stock-workers 1..8] [--query-workers 1..3]\n";
+                     " [--stock-workers 1..8] [--query-workers 1..3] [--l1-trade-counts COUNTS.json]\n";
         return 2;
     }
     try {
         auto stock_workers = default_stock_workers;
         int query_workers = 2;
         bool stock_workers_set = false, query_workers_set = false;
+        const char* workload_file = nullptr;
         for (int arg = 5; arg < argc; arg += 2) {
             const std::string_view flag(argv[arg]);
             if (flag == "--stock-workers" && !stock_workers_set) {
@@ -390,6 +424,8 @@ int main(int argc, char** argv) {
             } else if (flag == "--query-workers" && !query_workers_set) {
                 query_workers = integer<int>(argv[arg + 1]);
                 query_workers_set = true;
+            } else if (flag == "--l1-trade-counts" && !workload_file) {
+                workload_file = argv[arg + 1];
             } else {
                 throw std::runtime_error("unknown or repeated SZSE collector option");
             }
@@ -407,7 +443,22 @@ int main(int argc, char** argv) {
         const auto picks = Json::parse(picks_file);
         if (!picks.is_object() || picks.empty())
             throw std::runtime_error("expected a nonempty date-to-stock mapping");
-        std::vector<std::pair<std::string, std::vector<std::string>>> days;
+        Json workload;
+        Json workload_hash;
+        if (workload_file) {
+            const auto path = std::filesystem::canonical(workload_file);
+            workload_hash = doris::capture({"sha256sum", "--", path.string()}).substr(0, 64);
+            std::ifstream workload_stream(path);
+            workload = Json::parse(workload_stream);
+            if (!workload.is_object() || workload.size() != picks.size())
+                throw std::runtime_error("L1 trade count dates differ from picks");
+        }
+        struct DateInput {
+            std::string date;
+            std::vector<std::string> codes;
+            std::vector<std::uint64_t> daily_trades;
+        };
+        std::vector<DateInput> days;
         for (const auto& [day, selected] : picks.items()) {
             midnight(day);
             auto codes = selected.get<std::vector<std::string>>();
@@ -416,7 +467,8 @@ int main(int argc, char** argv) {
                 throw std::runtime_error("each date must contain unique stock codes");
             for (const auto& code : codes)
                 if (code.size() != 6 || stock_code(code) < 0) throw std::runtime_error("expected a six-digit stock code");
-            days.emplace_back(day, std::move(codes));
+            auto daily_trades = workload_file ? load_day_workload(workload.at(day), codes) : std::vector<std::uint64_t>{};
+            days.push_back({day, std::move(codes), std::move(daily_trades)});
         }
 
         const auto revision = doris::capture({"git", "rev-parse", "HEAD"}).substr(0, 40);
@@ -428,9 +480,10 @@ int main(int argc, char** argv) {
                           {"metrics", {"order", "trade", "cancel", "cancel_submit_1s"}},
                           {"phases", {"before_open", "lunch", "closing"}}, {"day_workers", 1},
                           {"collector", "cpp"}, {"stock_workers", stock_workers},
-                          {"query_workers", gateway.query_workers()}}.dump() << std::endl;
-        for (const auto& [day, codes] : days)
-            std::cout << collect(gateway, day, codes, count, times, stock_workers).dump() << std::endl;
+                          {"query_workers", gateway.query_workers()},
+                          {"l1_trade_counts_sha256", workload_hash}}.dump() << std::endl;
+        for (const auto& [day, codes, daily_trades] : days)
+            std::cout << collect(gateway, day, codes, count, times, stock_workers, daily_trades).dump() << std::endl;
         if (!std::cout) throw std::runtime_error("could not write SZSE workload receipts");
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
