@@ -287,6 +287,10 @@ class NativePairLibrary:
         if exact_bbo is not None:
             exact_bbo.argtypes = [_P, _P, _I, _P]
             exact_bbo.restype = ct.c_int
+        exact_scoring = getattr(self.library, 'pair_plan_bind_exact_score_math', None)
+        if exact_scoring is not None:
+            exact_scoring.argtypes = [_P, _P]
+            exact_scoring.restype = ct.c_int
         self.library.pair_plan_bbo_info.argtypes = [_P, _I, _P]
         self.library.pair_plan_bbo_work.argtypes = [_P, _I, _P]
         self.library.pair_plan_bbo_best.argtypes = [_P, _I, _P]

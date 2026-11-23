@@ -93,11 +93,19 @@ def structural_score_differences(left, right):
         'reference': sorted(left['candidates']), 'comparison': sorted(right['candidates'])})
 
 
+def support_bits(reference, candidate):
+    return dict(eligible=[reference.eligible_observations, candidate.eligible_observations],
+        rows=[len(reference.values), len(candidate.values)],
+        values_exact=np.array_equal(reference.values.view(np.uint64), candidate.values.view(np.uint64)),
+        weights_exact=np.array_equal(reference.weights.view(np.uint64), candidate.weights.view(np.uint64)))
+
+
 def run(args,settings,*,context_consumer=None):
     from algobench.artifact_io import ObjectPublication
     from algobench.formal_sse_calibration import collect_kernels,collect_structural,kernel_config
     from algobench.formal_sse_inputs import FIELDS
     from algobench.formal_pair_native_bbo import frozen_bbo_exponential
+    from algobench.formal_pair_native_stock import frozen_score_math
     from algobench.formal_price_units import resolve_quote_tick_metadata
     from algobench.sse_channel_sequence import ChannelSequenceIndex,EQUITY_CLOCK
     from snapshot.query_plan import QueryPlan
@@ -183,12 +191,14 @@ def run(args,settings,*,context_consumer=None):
         modes = ('python','native','native_batch') if trace_scores else ('python','native')
         if stage == 'structural' and getattr(args, 'exact_bbo_exponential', False):
             modes = (*modes, 'native_exact_bbo')
+        if stage == 'structural' and getattr(args, 'exact_fused_scores', False):
+            modes = (*modes, 'native_exact_scores')
         for mode in modes:
             print(json.dumps(dict(phase=stage,mode=mode,date=args.date,code=args.code)),flush=True)
             if mode == 'native_batch':
                 active = replace(settings, threads=1, fused_stock=False, logical_partitions=1)
             else:
-                active = settings if mode in ('native', 'native_exact_bbo') else PairNativeExecution()
+                active = settings if mode.startswith('native') else PairNativeExecution()
             execution,entry = {},{}
             gap = SpecialGapSink()
             folder = args.hot/stage/mode
@@ -205,7 +215,7 @@ def run(args,settings,*,context_consumer=None):
                 traces[mode] = dict(candidates={}, events={})
                 scope = capture_structural_scores(traces[mode])
             with pair_native_execution(active),capture_pair_stream(capture_graphs=False) as calls,scope, \
-                    frozen_bbo_exponential(mode == 'native_exact_bbo'):
+                    frozen_bbo_exponential(mode == 'native_exact_bbo'),frozen_score_math(mode == 'native_exact_scores'):
                 output,timing = measured(collect)
             if len(calls) != 1: raise ValueError('SSE acceptance requires one complete pair stream')
             rows[mode] = dict(timing=timing,pair_timing=calls[0]['timing'],stats=asdict(calls[0]['result'].stats),
@@ -233,8 +243,12 @@ def run(args,settings,*,context_consumer=None):
             table('structural/lineage',pd.DataFrame([a[2]]),pd.DataFrame([b[2]]))
         results[stage] = dict(input_timing=input_timing,input_phases=diagnostics['phases'],modes=rows)
         if traces:
-            results[stage]['score_differences'] = {mode: structural_score_differences(traces['python'], traces[mode])
-                for mode in modes if mode != 'python'}
+            evidence = results[stage]['score_differences'] = {}
+            for mode in modes[1:]:
+                other = outputs[mode][0]
+                evidence[mode] = structural_score_differences(traces['python'], traces[mode])
+                evidence[mode]['support_bits'] = {name: support_bits(a[0].supports[name], other[0].supports[name])
+                    for name in a[0].supports}
     return dict(read=read_timing,queries=queries,input_rows=item.input_rows,events=len(events),
         clock_path=str(clock_path),clock_identity=clock.identity,phase_source=phase_entry,
         engineering_source=str(engineering_source),engineering_sha256=digest,engineering_scales=scales,
@@ -252,11 +266,12 @@ def main():
     parser.add_argument('--native-threads',type=int,choices=(1,2,4,8,16),default=16)
     parser.add_argument('--trace-structural-scores',action='store_true')
     parser.add_argument('--exact-bbo-exponential',action='store_true')
+    parser.add_argument('--exact-fused-scores',action='store_true')
     args = parser.parse_args()
     if (args.engineering_source is None) != (args.engineering_sha256 is None):
         parser.error('engineering source and signed hash are required together')
-    if args.exact_bbo_exponential and not args.trace_structural_scores:
-        parser.error('exact BBO exponential requires the structural score trace')
+    if (args.exact_bbo_exponential or args.exact_fused_scores) and not args.trace_structural_scores:
+        parser.error('frozen arithmetic comparison requires the structural score trace')
     revision = subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     if revision != args.expected_revision: raise ValueError('SSE acceptance revision differs')
     from algobench.formal_factor_resources import observe_scope_resources

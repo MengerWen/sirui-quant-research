@@ -1,5 +1,7 @@
 """逐股候选游标：借用原始列，在 C++ 内完成窗口、门槛和重叠判定。"""
 import ctypes as ct
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 import weakref
 import time
@@ -9,6 +11,16 @@ import numpy as np
 from .formal_pair_native import (_I, _P, _Signature, _signature_parameter, _array, _pointer,
     current_native_library, current_pair_native_execution)
 
+_EXACT_SCORE_MATH = ContextVar('frozen_native_score_math', default=False)
+
+
+@contextmanager
+def frozen_score_math(enabled):
+    token = _EXACT_SCORE_MATH.set(enabled)
+    try:
+        yield
+    finally:
+        _EXACT_SCORE_MATH.reset(token)
 
 class _Stock(ct.Structure):
     _fields_ = [(name, _I) for name in ('orders', 'cancels', 'children', 'axis_count', 'event_limit',
@@ -292,6 +304,10 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
             raise ValueError('native BBO bundle belongs to a different stock cursor')
         self._bbo_bundle = bbos
         self._bbo_results = None
+        self._exact_score_binding = None
+        if _EXACT_SCORE_MATH.get():
+            from .formal_pair_native_batch import numpy_math_loops
+            self._exact_score_binding = numpy_math_loops()
         self.response_groups = () if responses is None else responses.groups
         self.response_source_labels = () if responses is None else responses.source_labels
         transforms = tuple(transforms)
@@ -338,6 +354,9 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
             ct.byref(self._handle)))
         borrowed = []
         try:
+            if self._exact_score_binding is not None:
+                self.native.check(self.native.library.pair_plan_bind_exact_score_math(
+                    self._handle, self._exact_score_binding[0]))
             for bundle, name in ((self._response_bundle, 'response'), (self._bbo_bundle, 'bbo')):
                 if bundle is None:
                     continue
@@ -363,6 +382,7 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
 
     def close(self):
         super().close()
+        self._exact_score_binding = None
         self._response_bundle = None
         self._bbo_bundle = None
         self._native_borrowed = ()

@@ -853,27 +853,49 @@ template<class Function> int checked(Function function) noexcept {
 
 struct ScoreComponents { double time, quantity, price, score; };
 
+double numpy_scalar_power(const NumpyLoop& loop, double value, double power) {
+    if (power == 1.) return value;
+    char* data[] = {reinterpret_cast<char*>(&value), reinterpret_cast<char*>(&power),
+                    reinterpret_cast<char*>(&value)};
+    const std::intptr_t dimensions[] = {1}, strides[] = {8, 0, 8};
+    if (loop.loop(loop.context, data, dimensions, strides, loop.auxdata) != 0)
+        throw std::runtime_error("NumPy float64 power loop failed");
+    return value;
+}
+
 template<class Input, class Previous>
 ScoreComponents score_candidate(const Signature& p, std::int8_t lane, std::int8_t sequence,
-                                 const std::int64_t* reuse, Input input, Previous previous) {
+                                 const std::int64_t* reuse, Input input, Previous previous,
+                                 const NumpyLoop* const* exact = nullptr) {
     ScoreComponents result{missing, missing, missing, missing};
     if (p.sequence != 0 && p.sequence != sequence) return result;
+    auto power = [&](double value, double exponent) {
+        return exact ? numpy_scalar_power(*exact[3],value,exponent) : weighted(value,exponent);
+    };
+    auto exp = [&](double value) {
+        if (!exact) return std::exp(value);
+        numpy_unary(*exact[0],std::span(&value,1));
+        return value;
+    };
     if (reuse[0] >= 0) result.time = previous(reuse[0], 0);
     else {
-        const double wall = std::exp(-weighted(input(0)/p.wall, p.power));
-        const double event = std::exp(-weighted(input(1)/p.events, p.power));
-        result.time = std::sqrt(wall*event);
+        const double wall = exp(-power(input(0)/p.wall, p.power));
+        const double event = exp(-power(input(1)/p.events, p.power));
+        const double product = wall*event;
+        result.time = product;
+        if (exact) numpy_unary(*exact[2],std::span(&result.time,1));
+        else result.time = std::sqrt(product);
     }
     const double distance = input(2+p.quantity_source);
-    result.quantity = reuse[1] >= 0 ? previous(reuse[1], 1) : std::exp(-distance/p.quantity);
+    result.quantity = reuse[1] >= 0 ? previous(reuse[1], 1) : exp(-distance/p.quantity);
     if (p.include_price) result.price = reuse[2] >= 0 ? previous(reuse[2], 2)
-        : lane == 1 ? std::exp(-input(5)/p.price)
+        : lane == 1 ? exp(-input(5)/p.price)
         : std::max(std::exp(-input(7)/p.marketability), std::numeric_limits<double>::denorm_min());
     if (std::isfinite(result.time) && std::isfinite(result.quantity)
         && (p.quantity_gate < 0 || distance <= std::log1p(p.quantity_gate))
         && (!p.include_price || std::isfinite(result.price))) {
-        result.score = weighted(result.time, p.wt)*weighted(result.quantity, p.wq);
-        if (p.include_price) result.score *= weighted(result.price, p.wp);
+        result.score = power(result.time, p.wt)*power(result.quantity, p.wq);
+        if (p.include_price) result.score *= power(result.price, p.wp);
     }
     return result;
 }
@@ -1017,6 +1039,7 @@ struct NativeLocalPlan {
     std::vector<ScoreComponents> components;
     std::vector<LocalWinner> winners;
     std::int64_t winner_first, winner_count;
+    const NumpyLoop* const* exact_score_math = nullptr;
     NativeLocalPlan(CandidateCursor& source, std::int64_t count, const Signature* parameters,
                     const std::uint8_t* displayed, const std::uint8_t* visible, std::int64_t budget,
                     bool retain_winners = true, std::int64_t first = 0, std::int64_t last = -1)
@@ -1054,7 +1077,7 @@ struct NativeLocalPlan {
                 [&](std::int64_t previous, std::int64_t column) {
                     return column == 0 ? components[previous].time
                         : column == 1 ? components[previous].quantity : components[previous].price;
-                });
+                }, exact_score_math);
             if (signature_display[s] && !order_display[row.replacement]) score.score = missing;
             components[s] = score;
             auto& winner = winners[s * winner_count + (row.cancel - winner_first)];
@@ -1962,6 +1985,7 @@ struct PairPartition {
         plan = std::make_unique<NativePairPlan>(cursor,source.local.signatures.size(),source.local.signatures.data(),
             source.local.signature_display.data(),source.local.order_display,source.groups.size(),groups.data(),
             bursts.size(),bursts.data(),source.transforms.size(),source.transforms.data(),budget);
+        plan->local.exact_score_math = source.local.exact_score_math;
         plan->profile_components = source.profile_components;
         if (plan->profile_components) {
             const auto bytes = 1024*(sizeof(CandidateRow)+plan->local.signatures.size()*sizeof(ScoreComponents));
@@ -3137,6 +3161,18 @@ int pair_plan_bind_bbo_exact_exp(void* handle, const BboPlanConfig* config, std:
     return checked([&] {
         if (!exp) throw std::invalid_argument("exact BBO exponential loop is missing");
         static_cast<NativePairPlan*>(handle)->bind_bbo(*config, budget, exp);
+    });
+}
+
+int pair_plan_bind_exact_score_math(void* handle, const NumpyLoop* const* loops) noexcept {
+    return checked([&] {
+        auto& plan = static_cast<NativePairPlan*>(handle)->local;
+        if (plan.cursor.cancel || plan.cursor.offset || !loops)
+            throw std::invalid_argument("exact score arithmetic requires an unconsumed pair plan");
+        for (const auto index : {0, 2, 3})
+            if (!loops[index] || !loops[index]->loop || loops[index]->requires_pyapi)
+                throw std::invalid_argument("exact score arithmetic requires GIL-free float64 loops");
+        plan.exact_score_math = loops;
     });
 }
 int pair_plan_bbo_info(const void* handle, std::int64_t index, std::int64_t* output) noexcept {
