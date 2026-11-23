@@ -42,6 +42,19 @@ def test_interval_and_hash_partitions_preserve_complete_graph_across_batches(blo
         reference.match(np.arange(event_count), np.arange(event_count), 0.), check_exact=True)
 
 
+def test_replacement_overlap_counts_viable_rows_on_the_same_action_axis():
+    from algobench.formal_bbo_side_execution import bbo_replacement_overlap
+
+    prepared = dict(positions=np.array([2, 4, 5, 7, 6]), new_id=np.array([0, 0, 41, 0, 41, 41, 41, 52]),
+        is_limit=np.array([True, True, True, True, False]), old_price=np.full(5, 100),
+        starts=np.zeros(5), stops=np.ones(5), submit_ts=np.ones(5,dtype=np.int64),
+        aggressive=np.ones(5), retreat=np.zeros(5),
+        buy=np.array([True, True, True, False, True]), action_ts=np.array([10, 10, 12, 10, 10]),
+        action_seq=np.array([20, 20, 21, 20, 20]))
+    assert bbo_replacement_overlap(prepared) == dict(viable_rows=4, replacement_keys=2, action_keys=3,
+        repeated_replacements=1, repeated_action_rows=1, largest_replacement_group=3)
+
+
 def test_interval_layout_only_controls_storage_and_obeys_memory_bound():
     orders = pd.DataFrame({"order_id": [1, 2, 3],
         "submit_ts": pd.to_datetime([0, 10_000_000_000, None])}).set_index("order_id")

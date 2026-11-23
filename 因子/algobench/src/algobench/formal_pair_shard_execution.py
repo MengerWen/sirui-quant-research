@@ -42,7 +42,7 @@ class PairShardExecution:
         if (type(self.bbo_shared_sparse_assignment) is not bool or
                 self.bbo_shared_sparse_assignment and not self.bbo_native_build_manifest):
             raise ValueError('BBO shared sparse assignment requires the native graph build')
-        if self.bbo_diagnostic_backend not in ('range_index','native_graph'):
+        if self.bbo_diagnostic_backend not in ('range_index','native_graph','replacement_overlap'):
             raise ValueError('unknown BBO diagnostic backend')
         if self.bbo_diagnostic_target is not None and (
                 not self.bbo_first_batch_diagnostic or self.bbo_diagnostic_target not in

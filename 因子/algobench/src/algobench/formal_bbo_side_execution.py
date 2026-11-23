@@ -163,6 +163,24 @@ def bind_shared_sparse_assignment(storage, assignment):
     return dict(identity=assignment.identity, components=components)
 
 
+def bbo_replacement_overlap(prepared):
+    """Count where the same-replacement action coverage test could apply."""
+    if prepared is None:
+        return dict(viable_rows=0,replacement_keys=0,action_keys=0,repeated_replacements=0,
+                    repeated_action_rows=0,largest_replacement_group=0)
+    viable = (prepared['is_limit'] & (prepared['old_price'] > 0) & (prepared['starts'] < prepared['stops'])
+              & (prepared['submit_ts'] != np.iinfo(np.int64).min)
+              & ((prepared['aggressive'] > 0) | (prepared['retreat'] > 0)))
+    positions = prepared['positions'][viable]
+    keys = pd.DataFrame(dict(replacement=prepared['new_id'][positions],buy=prepared['buy'][viable],
+        action_ts=prepared['action_ts'][viable],action_seq=prepared['action_seq'][viable]))
+    replacements = keys.groupby(['replacement','buy'],sort=False).size()
+    actions = keys.drop_duplicates()
+    return dict(viable_rows=len(keys),replacement_keys=len(replacements),action_keys=len(actions),
+        repeated_replacements=int((replacements > 1).sum()),repeated_action_rows=len(keys)-len(actions),
+        largest_replacement_group=int(replacements.max()) if len(replacements) else 0)
+
+
 class BboSideSink(PairReducerSink):
     first_batch_diagnostic = False
     diagnostic_backend = 'range_index'
@@ -180,6 +198,13 @@ class BboSideSink(PairReducerSink):
             anchors = arrays.cancel_anchor_position
             arrays = replace(arrays, columns={name: arrays.take_rows(name, prefix) for name in arrays.columns},
                 cancel_anchor_position=None if anchors is None else anchors[prefix])
+        if self.diagnostic_backend == 'replacement_overlap':
+            started = time.perf_counter()
+            overlap = bbo_replacement_overlap(reference.inputs.prepare_pairs(arrays,spec.params))
+            raise BboBatchDiagnostic(dict(diagnostic=True,factor_production_accepted=False,
+                candidate_backend=self.diagnostic_backend,input_candidate_rows=arrays.num_rows,
+                available_batch_rows=view.num_rows,replacement_overlap=overlap,
+                observation_seconds=time.perf_counter()-started))
         reference.general_range_index = False
         started = time.perf_counter()
         reference.consume(arrays)
