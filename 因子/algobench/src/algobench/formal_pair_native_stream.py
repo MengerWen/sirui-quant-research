@@ -216,6 +216,7 @@ def produce_native_pair_stream(orders, cancels, csr, *, child_lookup, order_segm
         else:
             from .formal_pair_native_parallel import run_native_partitions
             counts, calls, maximum_scanned, maximum_emitted, parallel = run_native_partitions(plan, audit, summaries)
+        parallel['identity_prefix_skips'] = cursor.identity_prefix_skips
         elapsed = time.perf_counter()-compute_started
         native_clocks['scan_merge_cpu_seconds'] = time.process_time()-compute_cpu
         finalize_cpu = time.process_time()

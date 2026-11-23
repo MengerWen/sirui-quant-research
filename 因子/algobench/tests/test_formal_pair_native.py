@@ -1025,6 +1025,37 @@ def test_native_stock_cursor_fuses_complete_gates_overlap_and_derived_columns(na
         first = actual_i, actual_f, counts
 
 
+@pytest.mark.parametrize('code', ['000001', '600584'])
+def test_native_ordered_candidate_prefix_preserves_audit_and_resumption(native_settings, code):
+    from algobench.formal_pairing import CandidateGateConfig
+    from algobench.formal_pair_native_stock import NativeCandidateCursor
+
+    fixture = native_stock_fixture(code, count=250)
+    orders, cancels, csr, _, spread, projection = fixture
+    order_segments = np.zeros(len(orders), np.int64)
+    cancel_segments = np.zeros(len(cancels), np.int64)
+    config = CandidateGateConfig(pair_horizon_seconds=3.)
+    expected, _, expected_counts = reference_stock_candidates(fixture, config, order_segments, cancel_segments, True)
+    previous = None
+    for bound in (17, 16_384):
+        with pair_native_execution(native_settings):
+            cursor = NativeCandidateCursor(orders, cancels, csr, order_segments=order_segments,
+                cancel_segments=cancel_segments, cancel_spreads=spread, tick_projection=projection,
+                config=config)
+            chunks = []
+            while not cursor.finished:
+                chunks.append(cursor.next(bound))
+            assert cursor.identity_prefix_skips > 0
+            cursor.close()
+        indices = np.concatenate([(chunk.cancel_positions, chunk.replacement_positions) for chunk in chunks], axis=1)
+        value_bits = np.concatenate([chunk.values for chunk in chunks], axis=1).view(np.uint64)
+        np.testing.assert_array_equal(indices, expected)
+        np.testing.assert_array_equal(np.sum([chunk.counts for chunk in chunks], axis=0)[:-1], expected_counts[:-1])
+        if previous is not None:
+            np.testing.assert_array_equal(value_bits, previous)
+        previous = value_bits
+
+
 def local_stock_signatures():
     return (signature(), replace(signature(), p=.5, quantity_component='cancelled'),
         replace(signature(), p=2., sequence='seq_cancel_first'),

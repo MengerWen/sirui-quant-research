@@ -606,12 +606,31 @@ struct CandidateCursor {
         std::int64_t, std::int64_t, std::int64_t, std::vector<std::int64_t>&)> select_window;
     bool prepared = false, filtered = false, monotone_identity = false;
     std::int64_t identity_prefix_skips = 0;
+    std::shared_ptr<const std::vector<std::int64_t>> sequence_breaks;
     std::vector<std::int64_t> canonical_window;
     std::span<const std::int64_t> selected_window;
     explicit CandidateCursor(const CandidateStock& stock, const double* aligned_seconds = nullptr)
         : p(stock), clock_seconds(aligned_seconds), stop(stock.cancels) {}
     CandidateCursor(const CandidateCursor&) = delete;
     CandidateCursor& operator=(const CandidateCursor&) = delete;
+
+    void certify_sequence_windows() {
+        if (!p.canonical_axis || p.event_limit >= 0 || p.axis_count < 32) return;
+        const auto* axis = p.integer[10];
+        const auto* sequence = p.integer[1];
+        const auto maximum_breaks = std::min(p.axis_count/32, p.workspace_limit/32);
+        auto breaks = std::make_shared<std::vector<std::int64_t>>();
+        for (std::int64_t pos = 0; pos < p.axis_count; ++pos) {
+            const auto order = axis[pos];
+            if (order < 0 || order >= p.orders)
+                throw std::invalid_argument("native candidate window has an invalid order reference");
+            if (pos && sequence[order] < sequence[axis[pos-1]]) {
+                if (std::ssize(*breaks) >= maximum_breaks) return;
+                breaks->push_back(pos);
+            }
+        }
+        sequence_breaks = std::move(breaks);
+    }
 
     static std::uint64_t absolute_gap(std::int64_t left, std::int64_t right) {
         const auto a = static_cast<std::uint64_t>(left), b = static_cast<std::uint64_t>(right);
@@ -670,7 +689,7 @@ struct CandidateCursor {
         }
         prepared = true;
     }
-    std::int64_t rejected_identity_prefix(std::int64_t remaining) const {
+    std::int64_t rejected_identity_prefix(std::int64_t remaining, bool certified) const {
         const bool direct = p.canonical_axis && !filtered;
         const auto end = direct ? p.integer[12][cancel] : static_cast<std::int64_t>(selected_window.size());
         if (end - offset < 32) return 0;
@@ -678,6 +697,10 @@ struct CandidateCursor {
         const auto old_sequence = p.integer[1][p.integer[4][cancel]];
         if (p.integer[1][axis[offset]] > old_sequence) return 0;
         const auto limit = offset + std::min(remaining, end - offset);
+        if (certified) {
+            const auto first_break = std::upper_bound(sequence_breaks->begin(), sequence_breaks->end(), offset);
+            if (first_break != sequence_breaks->end() && *first_break < limit) return 0;
+        }
         const auto next = std::upper_bound(axis + offset, axis + limit, old_sequence,
             [&](auto seq, auto order) { return seq < p.integer[1][order]; });
         return next - (axis + offset);
@@ -697,16 +720,16 @@ struct CandidateCursor {
                 prepare();
                 if (filtered) skipped += p.integer[12][cancel] - p.integer[11][cancel]
                     - static_cast<std::int64_t>(selected_window.size());
-                if constexpr (!ScalarScoreInputs) {
-                    if (monotone_identity && p.event_limit < 0) {
-                        const auto rejected = rejected_identity_prefix(bound - scanned);
-                        counts[0] += rejected;
-                        counts[1] += rejected;
-                        offset += rejected;
-                        scanned += rejected;
-                        identity_prefix_skips += rejected;
-                        if (scanned == bound) break;
-                    }
+                const bool certified = sequence_breaks && !filtered;
+                if (p.event_limit < 0 && (certified || (!ScalarScoreInputs && monotone_identity))) {
+                    // 这些位置在事件窗内，并且在审计和数值门槛之前即被基本条件拒绝。
+                    const auto rejected = rejected_identity_prefix(bound - scanned, certified);
+                    counts[0] += rejected;
+                    counts[1] += rejected;
+                    offset += rejected;
+                    scanned += rejected;
+                    identity_prefix_skips += rejected;
+                    if (scanned == bound) break;
                 }
             }
             const bool direct = p.canonical_axis && !filtered;
@@ -1876,6 +1899,7 @@ struct PairPartition {
     PairPartition(NativePairPlan& source, std::int64_t begin, std::int64_t end, bool fingerprint,
                   std::int64_t state_budget) : cursor(source.local.cursor.p), start(begin), budget(state_budget) {
         if (begin < 0 || end < begin || end > cursor.p.cancels) throw std::invalid_argument("native partition outside cancel axis");
+        cursor.sequence_breaks = source.local.cursor.sequence_breaks;
         std::vector<std::int64_t> groups, bursts;
         for (const auto& group : source.groups) { groups.push_back(group.signature); groups.push_back(group.maximum); }
         for (const auto& burst : source.bursts) bursts.push_back(burst.signature);
@@ -2775,13 +2799,18 @@ int pair_candidate_create(const CandidateStock* stock, void** output) noexcept {
         if (stock->orders < 0 || stock->cancels < 0 || stock->children < 0 || stock->axis_count < 0
             || stock->event_limit < -1 || stock->wall_limit < 0 || stock->workspace_limit < 1)
             throw std::invalid_argument("invalid native candidate stock dimensions");
-        *output = new CandidateCursor(*stock);
+        auto cursor = std::make_unique<CandidateCursor>(*stock);
+        cursor->certify_sequence_windows();
+        *output = cursor.release();
     });
 }
 void pair_candidate_destroy(void* handle) noexcept { delete static_cast<CandidateCursor*>(handle); }
 std::int64_t pair_candidate_finished(const void* handle) noexcept {
     const auto& cursor = *static_cast<const CandidateCursor*>(handle);
     return cursor.cancel >= cursor.stop;
+}
+std::int64_t pair_candidate_identity_prefix_skips(const void* handle) noexcept {
+    return static_cast<const CandidateCursor*>(handle)->identity_prefix_skips;
 }
 int pair_candidate_next(void* handle, std::int64_t bound, std::int64_t* const* indices,
                          double* values, std::uint32_t* flags, std::uint8_t* modes,
@@ -2872,6 +2901,7 @@ int pair_partition_merge(void* root, void* handle, std::int64_t* counts, std::in
         merge_pair_plan(target,*part.plan);
         if (part.audit) merge_candidate_audit(*target.local.cursor.audit,*part.audit);
         target.local.cursor.cancel = part.cursor.stop;
+        target.local.cursor.identity_prefix_skips += part.cursor.identity_prefix_skips;
         std::copy_n(part.counts,15,counts);
         info[0] = part.emitted; info[1] = part.retained();
     });

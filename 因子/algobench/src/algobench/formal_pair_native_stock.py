@@ -160,6 +160,13 @@ class NativeCandidateCursor:
             raise RuntimeError('native candidate cursor is closed')
         return bool(self.native.library.pair_candidate_finished(self._handle))
 
+    @property
+    def identity_prefix_skips(self):
+        if not self._release.alive:
+            raise RuntimeError('native candidate cursor is closed')
+        count = getattr(self.native.library, 'pair_candidate_identity_prefix_skips', None)
+        return int(count(self._handle)) if count is not None else 0
+
     def close(self):
         if self._borrowers:
             raise RuntimeError('native candidate cursor is leased to a reducer')

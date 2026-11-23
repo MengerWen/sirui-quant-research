@@ -1,0 +1,121 @@
+{
+  "platform": "Windows",
+  "numpy": "2.5.2",
+  "samples": [
+    {
+      "stock_fixture": "000001",
+      "scrambled_time_order": false,
+      "orders": 2500,
+      "cancel_events": 358,
+      "raw_rows": 895000,
+      "emitted_rows": 201674,
+      "identity_prefix_skips": 424856,
+      "equal_candidate_bytes_and_counts": true,
+      "reference_seconds": [
+        0.02610090000234777,
+        0.02619829999821377,
+        0.026231299998471513,
+        0.026908899999398272,
+        0.026278800000000047,
+        0.02649119999841787,
+        0.026118900001165457
+      ],
+      "candidate_seconds": [
+        0.024935900000855327,
+        0.02526439999928698,
+        0.025628499999584164,
+        0.02684219999719062,
+        0.02504659999976866,
+        0.025112799998169066,
+        0.025044400001206668
+      ],
+      "reference_median": 0.026231299998471513,
+      "candidate_median": 0.025112799998169066,
+      "ratio": 1.0445390398674776
+    },
+    {
+      "stock_fixture": "600584",
+      "scrambled_time_order": false,
+      "orders": 2500,
+      "cancel_events": 358,
+      "raw_rows": 895000,
+      "emitted_rows": 201674,
+      "identity_prefix_skips": 424856,
+      "equal_candidate_bytes_and_counts": true,
+      "reference_seconds": [
+        0.025156200001219986,
+        0.02625130000160425,
+        0.024808399997709785,
+        0.02610840000124881,
+        0.026703100000304403,
+        0.02603399999861722,
+        0.0256106999986514
+      ],
+      "candidate_seconds": [
+        0.024092300001939293,
+        0.02407149999999092,
+        0.024532200000976445,
+        0.023748600000544684,
+        0.025277400000049965,
+        0.02435920000061742,
+        0.024759899999480695
+      ],
+      "reference_median": 0.02603399999861722,
+      "candidate_median": 0.02435920000061742,
+      "ratio": 1.0687543104025317
+    },
+    {
+      "stock_fixture": "600584",
+      "scrambled_time_order": true,
+      "orders": 2500,
+      "cancel_events": 358,
+      "raw_rows": 895000,
+      "emitted_rows": 103577,
+      "identity_prefix_skips": 0,
+      "equal_candidate_bytes_and_counts": true,
+      "reference_seconds": [
+        0.022734400001354516,
+        0.02267990000109421,
+        0.022494999997434206,
+        0.025436600000830367,
+        0.02270209999915096,
+        0.02386579999802052,
+        0.02325560000099358
+      ],
+      "candidate_seconds": [
+        0.022248799999943003,
+        0.022062699998059543,
+        0.022183400000358233,
+        0.022217100002308143,
+        0.022187599999597296,
+        0.022412499998608837,
+        0.022669199999654666
+      ],
+      "reference_median": 0.022734400001354516,
+      "candidate_median": 0.022217100002308143,
+      "ratio": 1.0232838668859856
+    }
+  ],
+  "build_sha256s": [
+    "5a2989327beb669ebbb93e68cb5ca7989b7182ad8350efaed6855f5cbf9d563d",
+    "ea0fcb0a7b81a46f4abd42704e5fbac221cdc984784b47d033629c5cb6bd2bb3"
+  ],
+  "regression": {
+    "focused_passed": 61,
+    "candidate_broad_passed": 279,
+    "baseline_and_candidate_identical_failures": [
+      "因子/algobench/tests/test_formal_pair_native.py::test_full_sequence_unit_weights_preserve_production_score_bits[7]",
+      "因子/algobench/tests/test_formal_pair_native.py::test_full_sequence_unit_weights_preserve_production_score_bits[8]",
+      "因子/algobench/tests/test_formal_pair_native.py::test_full_sequence_unit_weights_preserve_production_score_bits[9]",
+      "因子/algobench/tests/test_formal_pair_native.py::test_full_sequence_unit_weights_preserve_production_score_bits[16385]",
+      "因子/algobench/tests/test_formal_pair_native.py::test_native_burst_unions_preserve_merge_order_flags_and_log_sums",
+      "因子/algobench/tests/test_formal_pair_native.py::test_native_response_query_matches_current_rmq_exclusions_and_exact_time[0-int32]",
+      "因子/algobench/tests/test_formal_pair_native.py::test_native_response_query_matches_current_rmq_exclusions_and_exact_time[0-int64]",
+      "因子/algobench/tests/test_formal_pair_native.py::test_native_response_query_matches_current_rmq_exclusions_and_exact_time[224-int32]",
+      "因子/algobench/tests/test_formal_pair_native.py::test_native_response_query_matches_current_rmq_exclusions_and_exact_time[224-int64]",
+      "因子/algobench/tests/test_formal_pair_native.py::test_native_response_query_matches_current_rmq_exclusions_and_exact_time[65536-int32]",
+      "因子/algobench/tests/test_formal_pair_native.py::test_native_response_query_matches_current_rmq_exclusions_and_exact_time[65536-int64]"
+    ],
+    "baseline_broad_passed": 277
+  }
+}

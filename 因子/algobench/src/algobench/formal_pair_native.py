@@ -217,6 +217,10 @@ class NativePairLibrary:
         self.library.pair_candidate_destroy.restype = None
         self.library.pair_candidate_finished.argtypes = [_P]
         self.library.pair_candidate_finished.restype = _I
+        prefix_skips = getattr(self.library, 'pair_candidate_identity_prefix_skips', None)
+        if prefix_skips is not None:
+            prefix_skips.argtypes = [_P]
+            prefix_skips.restype = _I
         self.library.pair_candidate_next.argtypes = [_P, _I]+[_P]*6
         self.library.pair_audit_create.argtypes = [_P, _I, _P, _I, _P, _I, _I, _P]
         self.library.pair_audit_destroy.argtypes = [_P, _P]
