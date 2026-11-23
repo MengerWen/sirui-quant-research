@@ -93,6 +93,9 @@ def test_shared_stock_scheduler_backfills_light_stock_before_waiting_heavy_stock
     assert observed == [True]
     assert sorted(row['code'] for row in rows)==codes
     assert measured['submitted_stock_frames']==3
+    heavy={row['code']:row for row in measured['heavy_stock_workers']}
+    assert set(heavy)=={'600001','600002'}
+    assert heavy['600001']['finished_at']<=heavy['600002']['started_at']
     if reuse_clock_input:
         assert stock_inputs=={} and measured['retained_stock_input']==retained_bytes
     assert shared.snapshot()['peak_large_tasks']==1

@@ -901,6 +901,12 @@ def collect_stock_rows(preflight, shared, day, codes, phases, clock, queries, ta
         'scheduler_queue_fill_seconds','scheduler_initial_queue_fill_seconds')}
     measured.update(extraction_seconds=result.extraction_seconds,compute_seconds=result.compute_seconds,
         priority_codes=priority,raw_parent_buffer_limit_bytes=scheduler.streaming_buffer_limit_bytes)
+    shards=resources.get('production_pair_sharding',{})
+    if shards.get('enabled'):
+        measured['heavy_stock_workers'] = [dict(code=row.code,input_rows=row.input_rows,
+            started_at=row.worker_started_at,finished_at=row.worker_finished_at,queue_wait=row.queue_wait,
+            peak_process_rss_bytes=row.peak_rss_bytes)
+            for row in records if row.input_rows>=shards['minimum_input_rows']]
     if resources.get('native_stock_pair_stream'):
         measured['native_pair_stream_stocks']=sum(row.get('native_pair_stream_used',False) for row in rows)
     if stock_inputs is not None:
