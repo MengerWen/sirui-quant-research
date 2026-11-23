@@ -16,6 +16,8 @@ void check_initial_block_tie() {
     solve_sparse_assignment(rows, 1, columns + 1, &expected);
     assert(expected == 3);
     for (const auto budget : {2, 32}) {
+        PackedAssignmentBounds bounds(rows, 1, columns + 1, budget);
+        assert(bounds.initial_candidate(0) == expected);
         solve_sparse_assignment<false, true, true>(rows, 1, columns + 1, &actual, budget);
         assert(actual == expected);
     }
@@ -48,6 +50,7 @@ int main() {
         PackedAssignmentBounds index(rows, 12, axis, budget);
         std::vector<double> dual(axis, 0.);
         assert(index.row(0).empty());
+        assert(index.initial_candidate(0) == -1);
         assert(!index.row(11).empty());
         const auto check = [&] {
             std::size_t blocks = 0;

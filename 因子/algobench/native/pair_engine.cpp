@@ -2160,7 +2160,7 @@ public:
 
     template<class Rows>
     PackedAssignmentBounds(const Rows& rows, std::int64_t nr, std::int64_t nc, std::int64_t block_budget)
-        : offsets_(nr + 1), equal_((nc - 1) / group_width + 1, group_width) {
+        : offsets_(nr + 1), initial_candidates_(nr, -1), equal_((nc - 1) / group_width + 1, group_width) {
         std::int64_t edges = 0;
         for (std::int64_t i = 0; i < nr; ++i) edges += rows.row(i).count;
         // If even dense column groups exhaust the budget, partition by edge rank instead.
@@ -2205,7 +2205,22 @@ public:
             }
             offsets_[i + 1] = blocks_.size();
         }
+        for (std::int64_t i = 0; i < nr; ++i) {
+            const auto range = row(i);
+            if (range.empty()) continue;
+            const auto best = std::min_element(range.begin(), range.end(),
+                [](const Block& a, const Block& b) { return a.minimum_cost < b.minimum_cost; });
+            const auto input = rows.row(i);
+            for (auto t = best->first; t < best->last; ++t) {
+                if (input.cost(t) == best->minimum_cost) {
+                    initial_candidates_[i] = t;
+                    break;
+                }
+            }
+        }
     }
+
+    std::int32_t initial_candidate(std::int64_t i) const { return initial_candidates_[i]; }
 
     std::span<const Block> row(std::int64_t i) const {
         return std::span(blocks_).subspan(offsets_[i], offsets_[i + 1] - offsets_[i]);
@@ -2247,6 +2262,7 @@ public:
 private:
     std::size_t leaf_base_ = 0;
     std::vector<std::int64_t> offsets_;
+    std::vector<std::int32_t> initial_candidates_;
     std::vector<Block> blocks_;
     std::vector<double> maximum_;
     std::vector<std::int16_t> equal_;
@@ -2305,6 +2321,17 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
         if constexpr (Bound) {
             const auto dummy = initial.column(initial_count - 1);
             free_distance = initial.cost(initial_count - 1) - v[dummy];
+            if constexpr (Blocks) {
+                const auto candidate = block_bounds->initial_candidate(i0);
+                if (candidate >= 0) {
+                    const auto column = initial.column(candidate);
+                    // Seed the bound with a feasible free endpoint. The ordered
+                    // scan still determines the selected column, including ties.
+                    if (y[column] == -1) {
+                        free_distance = std::min(free_distance, initial.cost(candidate) - v[column]);
+                    }
+                }
+            }
         }
         if constexpr (Trace) initial_edges += initial_count;
         const auto reached_column = [&](std::int64_t rank) {
