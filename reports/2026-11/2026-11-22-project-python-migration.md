@@ -63,6 +63,8 @@
 
 沪市 `4f1bc6a5a` 的 2025-07-16 极端日已签收 600930 对侧 BBO 的买、卖断点。两侧分别有 88,175,616、172,807,108 条图边，S3 持久回读的匹配表和支持向量均与 `11894d4b4` 逐字节相同。买侧响应与匹配分别用时 866.704、164.816 秒，旧版为 822.288、119.178 秒。卖侧响应与匹配分别用时 3,314.399、171.345 秒，旧版为 3,613.789、229.833 秒。卖侧从启动到断点用时 3,549.828 秒，旧版为 3,908.915 秒。全池交付仍以整日面板及方法审计的签收为准。[买侧回读](2026-11-23-sse-july-calibration-evidence/sse-extreme-first-bbo-side-4f1bc6a5a.json) · [卖侧回读](2026-11-23-sse-july-calibration-evidence/sse-extreme-opposite-sell-4f1bc6a5a.json)
 
+同一极端日的 600930 本侧 BBO 买侧也已签收。69,147,827 条图边的匹配结果为 17,349 条，S3 上的匹配表和支持向量均与 `11894d4b4` 逐字节相同。新版从计算到断点用时 537.553 秒，旧版为 441.933 秒。[本侧买侧持久回读](2026-11-23-sse-july-calibration-evidence/sse-extreme-own-buy-4f1bc6a5a.json)
+
 `e82b28bde` 的 C++ 完整侧图复用 `BboEdgeAccumulator._reserve`、现有哈希混合和线性探测。槽只存图内位置，能表示时用 32 位整数，超出时沿用 64 位。订单编号、来源次序、分数及同分规则保留原表示。8,388,608 条合成候选的两种宽度得到相同的 4,166,556 条唯一边、表内位置、来源和分数位型，哈希槽由 134.2 MB 降至 67.1 MB。Windows 更新中位耗时由 1.198 秒降至 1.097 秒。wangly Linux 两臂中位为 7.421、7.388 秒，重复测量波动较大。Linux 全组 579 项通过。真行情整链收益待测。[Windows 分项](2026-11-23-sse-july-calibration-evidence/bbo-compact-slots-windows.json) · [Linux 分项、回归与 guard](2026-11-23-sse-july-calibration-evidence/bbo-compact-slots-wangly.json)
 
 在 Windows 清除子进程 PATH 上的 Python 路径后，直接运行六个 C++ 入口。Doris SQL 生成覆盖 36 份条件组合，集合竞价覆盖沪深各一例，并发日志完整写入 12 条记录，P75 选日在五日样本中与旧规则逐字节相同。三只沪市股票的冻结结构参数与原解析器相同，OFI 的十列和浮点位型与已归档样本相同。OFI 加载独立的 Arrow、Arrow Compute 和 Parquet 动态库。六个程序及三个 Arrow 库均无 Python DLL 导入。完整业务仍需验证取数连接、调度、账户资源保护、发布和恢复各自的运行入口。[可执行文件与结果哈希](2026-11-23-sse-july-calibration-evidence/native-entries-windows.json)
