@@ -18,6 +18,13 @@ PUBLIC_PRESTATE_ATTRIBUTES=frozenset(('szse_post_event_hold','szse_post_state_fr
 
 def public_price_level_quantities(events, facts, rows):
     """仅用公开挂出、成交和撤单的整数增量，查询动作前的同侧价位量。"""
+    from .formal_array_native import current_array_native_execution
+    execution = current_array_native_execution()
+    if execution.enabled and execution.public_level_manifest:
+        from .sse_public_levels_native import load_public_levels
+        result = load_public_levels(execution.public_level_manifest).before(events, facts, rows)
+        if result is not None:
+            return result
     resting = facts.loc[facts.has_add].copy()
     additions = resting[['side','display_price','initial_end_seq']].rename(
         columns={'display_price':'price','initial_end_seq':'seq'})

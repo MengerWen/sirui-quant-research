@@ -34,6 +34,7 @@ class ArrayNativeExecution:
     directional_minimum_c_cells: int = 0
     directional_minimum_f_rows: int = 0
     directional_f_columns: int = 0
+    public_level_manifest: str | None = None
 
     def __post_init__(self):
         if (type(self.enabled) is not bool or type(self.cancel_price) is not bool
@@ -69,7 +70,10 @@ def array_native_identity(resources):
     settings = array_native_settings(resources)
     if not settings.enabled:
         return None
-    result = dict(execution=asdict(settings), build=load_array_library(settings.build_manifest).identity)
+    execution = asdict(settings)
+    if settings.public_level_manifest is None:
+        execution.pop('public_level_manifest')
+    result = dict(execution=execution, build=load_array_library(settings.build_manifest).identity)
     if settings.object_hash_manifest:
         from .formal_exactness_native import load_exact_object_library
         result['object_build'] = load_exact_object_library(settings.object_hash_manifest).identity
@@ -79,6 +83,9 @@ def array_native_identity(resources):
     if settings.directional_reduction_manifest:
         from .formal_directional_native import load_directional_library
         result['directional_reduction_build'] = load_directional_library(settings.directional_reduction_manifest).identity
+    if settings.public_level_manifest:
+        from .sse_public_levels_native import load_public_levels
+        result['public_level_build'] = load_public_levels(settings.public_level_manifest).identity
     if settings.trade_payload_manifest:
         from .formal_trade_payload_native import load_trade_payload_library
         result['trade_payload_build'] = load_trade_payload_library(settings.trade_payload_manifest).identity
