@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from algobench.formal_sse_clock_stream import StreamingEquityClock, clock_columns, stock_clock_part
+from algobench.formal_sse_clock_stream import StreamingEquityClock, clock_columns, clock_source_identity, stock_clock_part
 from algobench.sse_channel_sequence import build_channel_index, EQUITY_CLOCK
 
 DAY = '2024-10-29'
@@ -95,6 +95,23 @@ def test_streaming_clock_isolated_channels_and_duplicate_stock_rejection():
 def test_clock_query_uses_only_required_fields_and_keeps_cancel_cutoff():
     assert clock_columns()['cancel'] == ('seq','channel_no','code','data_time')
     assert all('price' not in columns and 'qty' not in columns for columns in clock_columns().values())
+
+
+def test_clock_source_identity_matches_ordered_and_duplicate_projections(monkeypatch):
+    from algobench import formal_sse_clock_native as native
+
+    if native.clock_build() is None:
+        pytest.skip("native SSE clock is not installed")
+    item = stock('600000', 1, 0)
+    item.trade.index = [5, 3]
+    identity = clock_source_identity(item)
+    with monkeypatch.context() as context:
+        context.setattr(native, 'clock_build', lambda: None)
+        assert clock_source_identity(item) == identity
+    item.trade = pd.concat([item.trade.iloc[::-1], item.trade.iloc[[0]]])
+    assert clock_source_identity(item) == identity
+    item.trade.iloc[-1, item.trade.columns.get_loc('ask_id')] = 500
+    assert clock_source_identity(item) != identity
 
 
 def test_independently_built_stock_parts_merge_identically_in_reverse_order():

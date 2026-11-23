@@ -40,8 +40,20 @@ def clock_build():
                       + [ct.c_int64] * 3 + [pointer] * 4)
     stock.restype = ct.c_int
     function.stock_clock = stock
+    sequence = library.sse_clock_strict_sequence
+    sequence.argtypes = (pointer, ct.c_size_t)
+    sequence.restype = ct.c_int
+    function.strict_sequence = sequence
     return function, {"abi": 1, "source_sha256": source_sha,
                       "library_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+
+def has_strict_sequence(values):
+    build = clock_build()
+    if build is None:
+        return False
+    sequence = np.ascontiguousarray(values, dtype=np.int64)
+    return bool(build[0].strict_sequence(sequence.ctypes.data, sequence.size))
 
 
 def stock_support(function, frames, stock_code, midnight, start, end):

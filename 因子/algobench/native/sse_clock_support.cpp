@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <new>
 #include <unordered_map>
 #include <vector>
@@ -23,6 +24,12 @@ struct Order {
     std::size_t add = 0;  // One-based row; zero for an unpublished active order.
     bool has_birth = false;
 };
+}
+
+CLOCK_EXPORT int sse_clock_strict_sequence(const Id* sequence, std::size_t size) noexcept {
+    if (size < 2) return 1;
+    if (!sequence) return 0;
+    return std::adjacent_find(sequence, sequence + size, std::greater_equal<Id>{}) == sequence + size;
 }
 
 // Each table is in increasing native sequence order and belongs to one channel.

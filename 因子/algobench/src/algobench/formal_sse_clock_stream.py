@@ -6,6 +6,7 @@ import pandas as pd
 
 from .formal_model328_manifest import content_hash
 from .formal_exactness import frame_exactness_identity
+from .formal_sse_clock_native import has_strict_sequence
 from .sse_channel_sequence import build_channel_index, ChannelSequenceIndex, clock_code_version, EQUITY_CLOCK, FIELDS
 
 
@@ -24,7 +25,8 @@ def clock_source_identity(item):
                 frame[column] = frame[column].astype('int64')
         if 'side' in frame:
             frame['side'] = frame.side.fillna('').astype('string').str.strip().str.upper()
-        frame = frame.drop_duplicates().sort_values('seq',kind='stable').reset_index(drop=True)
+        if not has_strict_sequence(frame.seq.to_numpy()):
+            frame = frame.drop_duplicates().sort_values('seq',kind='stable').reset_index(drop=True)
         result[name] = frame_exactness_identity(frame)
     return content_hash(result)
 
