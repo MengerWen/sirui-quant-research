@@ -109,6 +109,10 @@ def test_fixed_stage_benchmark_requires_one_day_and_full_source():
     assert job.parse_args(bounded).fixed_stage_inputs
     assert job.parse_args(bounded + ['--reuse-fixed-day-inputs']).reuse_fixed_day_inputs
     assert job.parse_args(bounded + ['--share-fixed-stock-preparation']).share_fixed_stock_preparation
+    native = ['--pair-native-build','BUILD.json','--frozen-structural-pair-math']
+    assert job.parse_args(bounded + ['--reuse-fixed-day-inputs', *native]).frozen_structural_pair_math
+    with pytest.raises(SystemExit):
+        job.parse_args(bounded + native)
     with pytest.raises(SystemExit):
         job.parse_args(bounded + ['--reuse-fixed-day-inputs','--overlap-days','2'])
     for incompatible in (['--reuse-fixed-day-inputs'], ['--overlap-days','2'], ['--profile-daily-only']):
@@ -120,9 +124,12 @@ def test_fixed_stage_benchmark_requires_one_day_and_full_source():
             job.parse_args(base + incomplete)
 
 
-def test_fixed_day_input_reuse_only_borrows_the_current_kernel_inputs(tmp_path, monkeypatch):
+@pytest.mark.parametrize('frozen_math', [False, True])
+def test_fixed_day_input_reuse_only_borrows_the_current_kernel_inputs(tmp_path, monkeypatch, frozen_math):
     campaign = object.__new__(job.Calibration)
-    campaign.a = SimpleNamespace(hot=tmp_path, reuse_fixed_day_inputs=True)
+    campaign.a = SimpleNamespace(hot=tmp_path, reuse_fixed_day_inputs=True,
+        frozen_structural_pair_math=frozen_math, pair_native_build=tmp_path / 'BUILD.json' if frozen_math else None,
+        pair_native_threads=4)
     campaign.fixed_day_input = (dict(tables=[{'retained_rows': 2}], cpu_seconds=1.0),
                                 dict(wall_seconds=1.0))
     raw = object()
@@ -142,6 +149,8 @@ def test_fixed_day_input_reuse_only_borrows_the_current_kernel_inputs(tmp_path, 
     assert job.STATE['raw'] is raw and job.STATE['clocks'] is clocks
     assert job.STATE['hot'] == tmp_path / 'structural' / day
     assert job.STATE['scales'] == {'scale': 1.0}
+    assert job.STATE['frozen_structural_pair_math'] is frozen_math
+    assert job.STATE['pair_native_options'] == campaign.native_options()
 
 
 def test_six_f40_dates_use_the_existing_shared_cpu_budget():

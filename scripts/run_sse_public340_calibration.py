@@ -846,6 +846,10 @@ class Calibration:
     def prepare_day(self, phase, day, codes, catalog, scales):
         global STATE
         hot = self.a.hot / phase / day
+        structural_only = getattr(self.a, 'frozen_structural_pair_math', False)
+        native_options = self.native_options() if not structural_only or phase == 'structural' else None
+        phase_math = dict(pair_native_options=native_options,
+                          frozen_structural_pair_math=structural_only and phase == 'structural')
         reuse = getattr(self.a, 'reuse_fixed_day_inputs', False)
         if reuse and phase == 'structural' and self.fixed_day_input is not None:
             if STATE['day'] != day or STATE['phase'] != 'kernel' or set(STATE['phases']) != set(codes):
@@ -853,7 +857,7 @@ class Calibration:
             telemetry, clock_timing = self.fixed_day_input
             self.fixed_day_input = None
             hot.mkdir(parents=True, exist_ok=True)
-            STATE = dict(STATE, phase=phase, scales=scales, hot=hot)
+            STATE = dict(STATE, phase=phase, scales=scales, hot=hot, **phase_math)
             return (dict(telemetry, cache_state='reused_kernel_phase', reused_from_phase='kernel',
                          elapsed_seconds=0.0, cpu_seconds=0.0),
                     dict(wall_seconds=0.0, cpu_seconds=0.0, reused_from_phase='kernel',
@@ -926,19 +930,16 @@ class Calibration:
             clock_timing['batch_input_identity_cpu_seconds']=(time.process_time()
                 +sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-cpu_mark)
             clock_timing['batch_input_identity_workers']=identity_timing
-        structural_only = getattr(self.a, 'frozen_structural_pair_math', False)
-        native_options = self.native_options() if not structural_only or phase == 'structural' else None
         STATE = dict(raw=raw, templates=templates, phases=statuses, clocks=clocks,
             day=day, phase=phase, scales=scales, config=self.config, hot=hot,
-            resource_ledger=resource_ledger,pair_native_options=native_options,
-            frozen_structural_pair_math=structural_only and phase=='structural',
+            resource_ledger=resource_ledger,
             priority_build=str(self.a.priority_build) if getattr(self.a,'priority_build',None) else None,
             exact_object_build=str(self.a.exact_object_build) if getattr(self.a,'exact_object_build',None) else None,
             event_order_build=str(self.a.event_order_build) if getattr(self.a,'event_order_build',None) else None,
             pair_dispatch=self.dispatch_configuration(),
             input_identities=input_identities,
             function_profile_root=profile_root,
-            stop_event=getattr(self.a,'stop_event',None))
+            stop_event=getattr(self.a,'stop_event',None), **phase_math)
         if reuse and phase == 'kernel':
             self.fixed_day_input = telemetry, clock_timing
         return telemetry,clock_timing,extraction
@@ -1686,8 +1687,8 @@ def parse_args(argv=None):
         parser.error('F40 side borrowing requires the Python pairing path')
     if args.f40_anchor_concurrency>args.f40_day_concurrency:
         parser.error('F40 anchor concurrency must fit the date budget')
-    if args.pair_native_build is not None and args.overlap_days<2:
-        parser.error('native calibration requires the shared multi-day resource ledger')
+    if args.pair_native_build is not None and args.overlap_days < 2 and not args.reuse_fixed_day_inputs:
+        parser.error('single-day native calibration requires fixed-day input reuse')
     if args.frozen_structural_pair_math and (args.pair_native_build is None or not args.timing_only):
         parser.error('frozen structural math requires a bounded calibration and a native pair build')
     if args.profile_daily_only and (not args.timing_only or len(args.dates or [])!=1):
@@ -1714,6 +1715,10 @@ def main(argv=None):
         raise ValueError('formal calibration requires its own root and full-period kernels')
     os.environ['SIRUI_F40_TEMP_ROOT'] = str(args.hot/'f40-temp')
     Path(os.environ['SIRUI_F40_TEMP_ROOT']).mkdir(parents=True,exist_ok=True)
+    if args.reuse_fixed_day_inputs and args.pair_native_build is not None:
+        from snapshot.resource_ledger import ResourceLedger
+        ledger = args.hot / 'resource-ledgers' / 'fixed-day' / str(time.monotonic_ns())
+        args.resource_ledger = ResourceLedger(str(ledger), 16, 64*1024**3)
     campaign = Calibration(args)
     try:
         campaign.run()
