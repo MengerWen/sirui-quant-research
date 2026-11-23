@@ -477,7 +477,8 @@ class BboEdgeAccumulator:
             _graph_function('rehash_edges', _rehash_edges)(slots, self.data, self.count)
             self.slots = slots
 
-    def append_ranges(self, starts, stops, events, kernels, values, sources, prepared, *, block_size=250000):
+    def append_ranges(self, starts, stops, events, kernels, values, sources, prepared, *,
+                      block_size=250000, graph_coverage=None):
         """Traverse every ragged candidate directly into the complete unique graph."""
         if block_size <= 0 or np.any(stops < starts):
             raise ValueError("invalid BBO candidate ranges or block size")
@@ -485,19 +486,20 @@ class BboEdgeAccumulator:
         candidate, amplitude = 0, int(starts[0]) if len(starts) else 0
         arrays = tuple(prepared[name] for name in (
             "positions", "buy", "new_id", "action_ts", "action_seq", "old_id", "new_ts", "new_seq"))
+        options = {} if graph_coverage is None else {"graph_coverage": graph_coverage}
         while remaining:
             limit = min(block_size, remaining)
             self._reserve(limit)
             self.count, candidate, amplitude, consumed = _graph_function('accumulate_ranges', _accumulate_ranges)(
                 self.slots, self.data, self.scores, self.count, starts, stops, events, kernels,
-                values, sources, *arrays, candidate, amplitude, limit, self.source_count)
+                values, sources, *arrays, candidate, amplitude, limit, self.source_count, **options)
             if consumed != limit:
                 raise RuntimeError("BBO range traversal did not cover its declared candidates")
             self.source_count += consumed
             remaining -= consumed
 
     def append_event_ranges(self, starts, stops, events, kernels, values, sources, prepared, *,
-            block_size=250000, replacement_encoding=None, amplitude_encoding=None):
+            block_size=250000, replacement_encoding=None, amplitude_encoding=None, graph_coverage=None):
         """先归并同一事件内的重复边，再交给原全图累加器；保持来源序号。"""
         if block_size <= 0 or np.any(stops < starts):
             raise ValueError("invalid BBO candidate ranges or block size")
@@ -528,6 +530,7 @@ class BboEdgeAccumulator:
         candidate, amplitude = 0, int(starts[order[0]])
         total = remaining
         current_event, used = -1, 0
+        options = {} if graph_coverage is None else {"graph_coverage": graph_coverage}
         while remaining:
             limit = min(block_size, remaining)
             # 当前事件的唯一边跨块保留；预留其全部待归并边及本块最大新增量。
@@ -536,7 +539,7 @@ class BboEdgeAccumulator:
                 'accumulate_event_ranges', _accumulate_event_ranges)(
                 self.slots, self.data, self.scores, self.count, starts, stops, events, kernels,
                 values, sources, *arrays, row_codes, order, offsets, local, local_scores, ordinals, touched, present,
-                candidate, amplitude, limit, self.source_count, current_event, used)
+                candidate, amplitude, limit, self.source_count, current_event, used, **options)
             if consumed != limit:
                 raise RuntimeError("BBO event traversal did not cover its declared candidates")
             remaining -= consumed
@@ -1517,6 +1520,7 @@ class BboResponseCollector:
             if interval is not None:
                 self._accumulator = interval
         self._storage_telemetry = None
+        self.graph_coverage = None
         self.positive_count = 0
         self.rejected_count = 0
         self.traversal_diagnostics = {name: 0 for name in (
@@ -1567,6 +1571,7 @@ class BboResponseCollector:
         viable = p["is_limit"] & (p["old_price"] > 0) & (p["submit_ts"] != np.iinfo(np.int64).min)
         viable &= (amplitudes[0][2] > 0) | (amplitudes[1][2] > 0)
         product_ranges = getattr(self._accumulator, "product_ranges", _product_ranges)
+        graph_options = ({}, {}) if self.graph_coverage is None else self.graph_coverage(prepared, amplitudes)
         settings = current_pair_native_execution()
         if zero_penalty_support and settings.enabled and not settings.production_algorithms:
             for edge,event in self.inputs.support_windows(p,viable,own=self.own):
@@ -1623,10 +1628,11 @@ class BboResponseCollector:
                     self.traversal_diagnostics["event_candidates"] += candidate_count
                     self._accumulator.append_event_ranges(starts, stops, events, kernels, values, sources, prepared,
                         amplitude_encoding=self.inputs.amplitude_encoding(prepared, kind)
-                            if use_range_index else None)
+                            if use_range_index else None, **graph_options[kind])
                 else:
                     self.traversal_diagnostics["direct_candidates"] += candidate_count
-                    self._accumulator.append_ranges(starts, stops, events, kernels, values, sources, prepared)
+                    self._accumulator.append_ranges(starts, stops, events, kernels, values, sources, prepared,
+                        **graph_options[kind])
 
     def _weighted_action_windows(self, p, viable):
         cache = self.inputs.window_features

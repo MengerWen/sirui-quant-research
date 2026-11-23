@@ -43,7 +43,7 @@ class PairShardExecution:
         if (type(self.bbo_shared_sparse_assignment) is not bool or
                 self.bbo_shared_sparse_assignment and not self.bbo_native_build_manifest):
             raise ValueError('BBO shared sparse assignment requires the native graph build')
-        if self.bbo_diagnostic_backend not in ('range_index','native_graph','replacement_overlap'):
+        if self.bbo_diagnostic_backend not in ('range_index','native_graph','replacement_overlap','coverage_graph'):
             raise ValueError('unknown BBO diagnostic backend')
         if self.bbo_diagnostic_target is not None and (
                 not self.bbo_first_batch_diagnostic or self.bbo_diagnostic_target not in
@@ -53,13 +53,16 @@ class PairShardExecution:
                 or type(self.bbo_diagnostic_rows) is not int or not 1 <= self.bbo_diagnostic_rows <= 250_000):
             raise ValueError('BBO diagnostic row limit requires one through 250000 first-batch rows')
         if self.bbo_action_coverage is not None and (not self.bbo_first_batch_diagnostic
-                or self.bbo_diagnostic_backend != 'replacement_overlap'):
-            raise ValueError('BBO action coverage requires the replacement-overlap diagnostic')
+                or self.bbo_diagnostic_backend not in ('replacement_overlap','coverage_graph')):
+            raise ValueError('BBO action coverage requires a first-batch coverage diagnostic')
         checkpoint=(self.bbo_checkpoint_root,self.bbo_checkpoint_scratch,self.bbo_checkpoint_contract)
         if any(value is not None for value in checkpoint) and not all(isinstance(value,str) and value for value in checkpoint):
             raise ValueError('BBO checkpoint requires result root, local scratch and frozen contract together')
-        if self.bbo_first_batch_diagnostic and self.bbo_diagnostic_backend=='native_graph' and not self.bbo_native_build_manifest:
+        if (self.bbo_first_batch_diagnostic and self.bbo_diagnostic_backend in ('native_graph','coverage_graph')
+                and not self.bbo_native_build_manifest):
             raise ValueError('BBO native diagnostic requires a build manifest')
+        if self.bbo_diagnostic_backend == 'coverage_graph' and self.bbo_action_coverage is None:
+            raise ValueError('BBO graph coverage diagnostic requires an action coverage library')
         for name in ('max_shards', 'minimum_input_rows', 'minimum_candidate_pairs',
                      'target_pairs_per_shard', 'memory_mib_per_shard', 'memory_bytes_per_input_row',
                      'memory_reserve_mib', 'admission_wait_seconds'):

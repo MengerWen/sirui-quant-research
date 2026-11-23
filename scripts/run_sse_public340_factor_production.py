@@ -1412,7 +1412,8 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--require-bbo-reuse',action='store_true',help='单股恢复验收必须实际命中全部四侧断点；缺失即拒绝计算')
     result.add_argument('--worker-phase-trace',action='store_true',help='有界故障定位时保存 worker 当前评分阶段')
     result.add_argument('--clock-root',type=Path,help='单股准备和评分复用同一任务已验收的完整频道时钟')
-    result.add_argument('--bbo-diagnostic-backend',choices=('range_index','native_graph','replacement_overlap'),default='range_index')
+    result.add_argument('--bbo-diagnostic-backend',
+                        choices=('range_index','native_graph','replacement_overlap','coverage_graph'),default='range_index')
     result.add_argument('--bbo-action-coverage-library',type=Path,help='用原生内核核对同动作候选的覆盖条件')
     result.add_argument('--bbo-diagnostic-target', choices=('own-buy', 'own-sell', 'opposite-buy', 'opposite-sell'),
         help='只对指定规格和方向的第一个候选批次做完整结果对照')
@@ -1423,8 +1424,8 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
 def main(argv=None):
     args = parser().parse_args(argv)
     if args.bbo_action_coverage_library is not None and (args.command!='stock' or args.stock_mode!='bbo-diagnostic'
-            or args.bbo_diagnostic_backend!='replacement_overlap'):
-        raise ValueError('同动作报价覆盖库只用于有界替换候选诊断')
+            or args.bbo_diagnostic_backend not in ('replacement_overlap','coverage_graph')):
+        raise ValueError('同动作报价覆盖库只用于有界候选覆盖诊断')
     if args.stock_f40_candidate_memory_mib and (args.command!='stock' or args.stock_mode!='candidate'
             or len(args.code or ())!=1 or args.formal_production):
         raise ValueError('F40 候选复用内存试算要求单只股票及 candidate 入口')

@@ -70,30 +70,44 @@ def _range_inputs(starts, stops, events, kernels, values, sources, positions, bu
 
 def accumulate_ranges(slots, data, scores, count, starts, stops, events, kernels,
         values, sources, positions, buy, new_id, action_ts, action_seq, old_id, new_ts, new_seq,
-        candidate, amplitude, limit, source_offset):
+        candidate, amplitude, limit, source_offset, *, graph_coverage=None):
     native = current_native_library()
     graph = _graph(slots, data, scores, count)
     integers, floating, buy = _range_inputs(starts, stops, events, kernels, values, sources,
         positions, buy, new_id, action_ts, action_seq, old_id, new_ts, new_seq)
-    state = np.array((candidate, amplitude, 0, -1, 0), np.int64)
-    native.check(native.library.pair_bbo_graph_ranges(ct.byref(graph), len(starts), limit, source_offset, 0,
-        _pointers(integers), _pointers(floating), _pointer(buy), None, None, None, _pointer(state)))
+    state = np.array((candidate, amplitude, 0, -1, 0, 0), np.int64)
+    _advance_ranges(native, graph, len(starts), limit, source_offset, 0, integers, floating, buy,
+                    None, None, None, state, graph_coverage)
     return int(graph.count), *map(int, state[:3])
 
 
 def accumulate_event_ranges(slots, data, scores, count, starts, stops, events, kernels,
         values, sources, positions, buy, new_id, action_ts, action_seq, old_id, new_ts, new_seq,
         row_codes, order, offsets, local, local_scores, ordinals, touched, present,
-        candidate, amplitude, limit, source_offset, current_event, used):
+        candidate, amplitude, limit, source_offset, current_event, used, *, graph_coverage=None):
     native = current_native_library()
     graph = _graph(slots, data, scores, count)
     integers, floating, buy = _range_inputs(starts, stops, events, kernels, values, sources,
         positions, buy, new_id, action_ts, action_seq, old_id, new_ts, new_seq, row_codes, order, offsets)
-    state = np.array((candidate, amplitude, 0, current_event, used), np.int64)
-    native.check(native.library.pair_bbo_graph_ranges(ct.byref(graph), len(order), limit, source_offset, 1,
-        _pointers(integers), _pointers(floating), _pointer(buy), _pointers((local, ordinals, touched)),
-        _pointer(local_scores), _pointer(present), _pointer(state)))
-    return int(graph.count), *map(int, state)
+    state = np.array((candidate, amplitude, 0, current_event, used, 0), np.int64)
+    _advance_ranges(native, graph, len(order), limit, source_offset, 1, integers, floating, buy,
+                    _pointers((local, ordinals, touched)), _pointer(local_scores), _pointer(present),
+                    state, graph_coverage)
+    return int(graph.count), *map(int, state[:5])
+
+
+def _advance_ranges(native, graph, windows, limit, source_offset, event_mode, integers, floating,
+                    buy, work, local_scores, present, state, coverage):
+    args = (ct.byref(graph), windows, limit, source_offset, event_mode, _pointers(integers),
+            _pointers(floating), _pointer(buy), work, local_scores, present, _pointer(state))
+    if coverage is None:
+        native.check(native.library.pair_bbo_graph_ranges(*args))
+        return
+    successors, counters = coverage
+    successors = _array(successors, np.int64, len(floating[1])+1)
+    _workspace([*integers, *floating, buy, successors])
+    native.check(native.library.pair_bbo_graph_covered_ranges(*args, _pointer(successors)))
+    counters[0] += int(state[5])
 
 
 def flush_event_edges(slots, data, scores, count, event, local, local_scores, ordinals,

@@ -171,14 +171,107 @@ class _BboQuoteAxis(ct.Structure):
                 ('changed',ct.c_void_p*2),('sizes',ct.c_size_t*2),('penalty',ct.c_double),('own',ct.c_uint8))
 
 
+def _coverage_candidates(prepared):
+    return (prepared['is_limit'] & (prepared['old_price'] > 0) & (prepared['starts'] < prepared['stops'])
+              & (prepared['submit_ts'] != np.iinfo(np.int64).min)
+              & ((prepared['aggressive'] > 0) | (prepared['retreat'] > 0)))
+
+
+class BboActionCoverage:
+    def __init__(self, identity):
+        path = Path(identity['path'])
+        if sha256(path.read_bytes()).hexdigest() != identity['sha256']:
+            raise ValueError('BBO 报价覆盖二进制与试算身份不同')
+        self.library = ct.CDLL(str(path))
+        self.nominal = self.library.bbo_action_coverage_v1
+        pointer = ct.c_void_p
+        self.nominal.argtypes = (ct.c_size_t, ct.POINTER(pointer), ct.POINTER(pointer), pointer, pointer)
+        self.nominal.restype = ct.c_int
+        self.actual = getattr(self.library, 'bbo_action_quote_coverage_v1', None)
+        if self.actual is not None:
+            self.library.bbo_action_quote_axis_size.restype = ct.c_size_t
+            if self.library.bbo_action_quote_axis_size() != ct.sizeof(_BboQuoteAxis):
+                raise ValueError('BBO 真实报价窗的原生布局不同')
+            self.actual.argtypes = (ct.c_size_t, ct.POINTER(pointer), ct.POINTER(pointer), pointer,
+                                    ct.POINTER(_BboQuoteAxis), pointer, pointer)
+            self.actual.restype = ct.c_int
+
+    def evaluate(self, prepared, viable, quote_inputs=None, *, nominal=True):
+        pointer = ct.c_void_p
+        positions = prepared['positions'][viable]
+        score = prepared['scores'][positions]
+        amplitudes = tuple(np.clip(score * prepared[name][viable], 0., 1.) for name in ('aggressive', 'retreat'))
+        integer = tuple(np.ascontiguousarray(array, dtype=np.int64) for array in (
+            prepared['new_id'][positions], prepared['old_id'][positions], prepared['action_ts'][viable],
+            prepared['action_seq'][viable], prepared['starts'][viable], prepared['stops'][viable]))
+        numeric = tuple(np.ascontiguousarray(array, dtype=np.float64) for array in (
+            prepared['old_price'][viable], prepared['submit_seq'][viable], prepared['terminal_seq'][viable], *amplitudes))
+        buy = np.ascontiguousarray(prepared['buy'][viable], dtype=np.uint8)
+        masks = np.empty(len(positions), dtype=np.uint8)
+        ints = (pointer*len(integer))(*(array.ctypes.data for array in integer))
+        nums = (pointer*len(numeric))(*(array.ctypes.data for array in numeric))
+        active = (amplitudes[0] > 0.).astype(np.uint8) | ((amplitudes[1] > 0.).astype(np.uint8) << 1)
+
+        def counts():
+            return dict(chase_covered_rows=int(np.count_nonzero(masks & 1)),
+                retreat_covered_rows=int(np.count_nonzero(masks & 2)),
+                all_active_amplitudes_covered_rows=int(np.count_nonzero((active != 0) & (masks == active))))
+
+        evidence = {}
+        if nominal:
+            status = self.nominal(len(positions), ints, nums, buy.ctypes.data, masks.ctypes.data)
+            if status:
+                raise ValueError(f'BBO 同动作报价覆盖检查失败：{status}')
+            evidence.update(counts())
+        if quote_inputs is not None and self.actual is not None:
+            inputs, own, penalty = quote_inputs
+            sequence = np.ascontiguousarray(inputs.seq, dtype=np.int64)
+            bid = np.ascontiguousarray(inputs.bid, dtype=np.float64)
+            ask = np.ascontiguousarray(inputs.ask, dtype=np.float64)
+            axes = tuple(np.ascontiguousarray(inputs.changed_axes[side], dtype=np.int64) for side in (False, True))
+            quotes = _BboQuoteAxis(sequence.ctypes.data, bid.ctypes.data, ask.ctypes.data,
+                (pointer*2)(*(axis.ctypes.data for axis in axes)), (ct.c_size_t*2)(*(len(axis) for axis in axes)),
+                float(penalty), int(own))
+            checked = np.empty(2, dtype=np.uint64)
+            status = self.actual(len(positions), ints, nums, buy.ctypes.data, ct.byref(quotes),
+                                 masks.ctypes.data, checked.ctypes.data)
+            if status:
+                raise ValueError(f'BBO 真实报价窗覆盖检查失败：{status}')
+            evidence['actual_quote_coverage'] = dict(**counts(), quotes_examined=int(checked[0]),
+                eligible_quotes_for_fully_covered_rows=int(checked[1]))
+        return masks, evidence
+
+    def for_graph(self, collector, skipped_products, coverage_evidence):
+        if self.actual is None:
+            raise ValueError('BBO 原生图试算要求实际报价窗覆盖接口')
+
+        def lane_options(prepared, amplitudes):
+            viable = _coverage_candidates(prepared)
+            masks, evidence = self.evaluate(prepared, viable, (collector.inputs, collector.own, collector.penalty),
+                                            nominal=False)
+            coverage_evidence.update(evidence['actual_quote_coverage'])
+            candidate_masks = np.zeros(len(viable), dtype=np.uint8)
+            candidate_masks[viable] = masks
+            options = []
+            for lane, (_, _, _, sources) in enumerate(amplitudes):
+                successors = np.arange(len(sources) + 1, dtype=np.int64)
+                covered = (candidate_masks[sources] & (1 << lane)) != 0
+                if covered.any():
+                    successors[np.flatnonzero(covered)] = len(sources)
+                    np.minimum.accumulate(successors[::-1], out=successors[::-1])
+                    options.append(dict(graph_coverage=(successors, skipped_products)))
+                else:
+                    options.append({})
+            return options
+        return lane_options
+
+
 def bbo_replacement_overlap(prepared, coverage=None, quote_inputs=None):
     """Count where the same-replacement action coverage test could apply."""
     if prepared is None:
         return dict(viable_rows=0,replacement_keys=0,action_keys=0,repeated_replacements=0,
                     repeated_action_rows=0,largest_replacement_group=0)
-    viable = (prepared['is_limit'] & (prepared['old_price'] > 0) & (prepared['starts'] < prepared['stops'])
-              & (prepared['submit_ts'] != np.iinfo(np.int64).min)
-              & ((prepared['aggressive'] > 0) | (prepared['retreat'] > 0)))
+    viable = _coverage_candidates(prepared)
     positions = prepared['positions'][viable]
     keys = pd.DataFrame(dict(replacement=prepared['new_id'][positions],buy=prepared['buy'][viable],
         action_ts=prepared['action_ts'][viable],action_seq=prepared['action_seq'][viable]))
@@ -188,58 +281,8 @@ def bbo_replacement_overlap(prepared, coverage=None, quote_inputs=None):
         repeated_replacements=int((replacements > 1).sum()),repeated_action_rows=len(keys)-len(actions),
         largest_replacement_group=int(replacements.max()) if len(replacements) else 0)
     if coverage is not None:
-        path = Path(coverage['path'])
-        if sha256(path.read_bytes()).hexdigest() != coverage['sha256']:
-            raise ValueError('BBO 报价覆盖二进制与试算身份不同')
-        library = ct.CDLL(str(path))
-        call = library.bbo_action_coverage_v1
-        pointer = ct.c_void_p
-        call.argtypes = (ct.c_size_t, ct.POINTER(pointer), ct.POINTER(pointer), pointer, pointer)
-        call.restype = ct.c_int
-        score = prepared['scores'][positions]
-        amplitudes = tuple(np.clip(score * prepared[name][viable], 0., 1.) for name in ('aggressive','retreat'))
-        integer = tuple(np.ascontiguousarray(array,dtype=np.int64) for array in (
-            keys['replacement'],prepared['old_id'][positions],keys['action_ts'],keys['action_seq'],
-            prepared['starts'][viable],prepared['stops'][viable]))
-        numeric = tuple(np.ascontiguousarray(array,dtype=np.float64) for array in (
-            prepared['old_price'][viable],prepared['submit_seq'][viable],prepared['terminal_seq'][viable],*amplitudes))
-        buy = np.ascontiguousarray(keys['buy'],dtype=np.uint8)
-        masks = np.empty(len(keys),dtype=np.uint8)
-        ints = (pointer*len(integer))(*(array.ctypes.data for array in integer))
-        nums = (pointer*len(numeric))(*(array.ctypes.data for array in numeric))
-        status = call(len(keys),ints,nums,buy.ctypes.data,masks.ctypes.data)
-        if status:
-            raise ValueError(f'BBO 同动作报价覆盖检查失败：{status}')
-        active = (amplitudes[0] > 0.).astype(np.uint8) | ((amplitudes[1] > 0.).astype(np.uint8) << 1)
-
-        def counts():
-            return dict(chase_covered_rows=int(np.count_nonzero(masks & 1)),
-                retreat_covered_rows=int(np.count_nonzero(masks & 2)),
-                all_active_amplitudes_covered_rows=int(np.count_nonzero((active != 0) & (masks == active))))
-
-        evidence.update(coverage_build=coverage,**counts())
-        quote_call = getattr(library,'bbo_action_quote_coverage_v1',None)
-        if quote_inputs is not None and quote_call is not None:
-            library.bbo_action_quote_axis_size.restype = ct.c_size_t
-            if library.bbo_action_quote_axis_size() != ct.sizeof(_BboQuoteAxis):
-                raise ValueError('BBO 真实报价窗的原生布局不同')
-            inputs, own, penalty = quote_inputs
-            sequence = np.ascontiguousarray(inputs.seq,dtype=np.int64)
-            bid = np.ascontiguousarray(inputs.bid,dtype=np.float64)
-            ask = np.ascontiguousarray(inputs.ask,dtype=np.float64)
-            axes = tuple(np.ascontiguousarray(inputs.changed_axes[side],dtype=np.int64) for side in (False,True))
-            quotes = _BboQuoteAxis(sequence.ctypes.data,bid.ctypes.data,ask.ctypes.data,
-                (pointer*2)(*(axis.ctypes.data for axis in axes)),(ct.c_size_t*2)(*(len(axis) for axis in axes)),
-                float(penalty),int(own))
-            checked = np.empty(2,dtype=np.uint64)
-            quote_call.argtypes = (ct.c_size_t,ct.POINTER(pointer),ct.POINTER(pointer),pointer,
-                                    ct.POINTER(_BboQuoteAxis),pointer,pointer)
-            quote_call.restype = ct.c_int
-            status = quote_call(len(keys),ints,nums,buy.ctypes.data,ct.byref(quotes),masks.ctypes.data,checked.ctypes.data)
-            if status:
-                raise ValueError(f'BBO 真实报价窗覆盖检查失败：{status}')
-            evidence['actual_quote_coverage'] = dict(**counts(),quotes_examined=int(checked[0]),
-                eligible_quotes_for_fully_covered_rows=int(checked[1]))
+        _, observed = BboActionCoverage(coverage).evaluate(prepared, viable, quote_inputs)
+        evidence.update(coverage_build=coverage, **observed)
     return evidence
 
 
@@ -270,24 +313,42 @@ class BboSideSink(PairReducerSink):
                 available_batch_rows=view.num_rows,replacement_overlap=overlap,
                 observation_seconds=time.perf_counter()-started))
         reference.general_range_index = False
-        started = time.perf_counter()
-        reference.consume(arrays)
-        reference_seconds = time.perf_counter()-started
         indexed = BboResponseCollector(self._native_artifacts,spec.params)
         sparse_components = []
-        if self.diagnostic_backend=='native_graph':
+        coverage_comparison = self.diagnostic_backend == 'coverage_graph'
+        compare_matching = self.diagnostic_backend in ('native_graph', 'coverage_graph')
+        if compare_matching:
             indexed._accumulator = native_graph_accumulator(indexed._accumulator,self.native_build_manifest)
+            if coverage_comparison:
+                reference._accumulator = native_graph_accumulator(reference._accumulator,self.native_build_manifest)
+                if not isinstance(indexed._accumulator, NativeBboEdgeAccumulator):
+                    raise ValueError('BBO 报价覆盖构图试算限定原生哈希图')
+                # Compare the same graph traversal with and without the certified pruning.
+                reference._accumulator.supports_range_index = False
+                indexed._accumulator.supports_range_index = False
+                skipped_products = [0]
+                coverage_evidence = {}
+                indexed.graph_coverage = BboActionCoverage(self.action_coverage).for_graph(
+                    indexed, skipped_products, coverage_evidence)
             from .formal_calibration_assignment_native import current_calibration_assignment
             assignment = current_calibration_assignment()
             if assignment is not None and assignment.shared_f40:
                 sparse_components = bind_shared_sparse_assignment(indexed._accumulator, assignment)['components']
+                if coverage_comparison:
+                    bind_shared_sparse_assignment(reference._accumulator, assignment)
         else:
             configure_range_index_comparison(indexed)
+        started = time.perf_counter()
+        reference.consume(arrays)
+        reference_seconds = time.perf_counter()-started
         started = time.perf_counter()
         indexed.consume(arrays)
         indexed_seconds = time.perf_counter()-started
         comparison = compare_complete_graphs(reference,indexed)
-        if self.diagnostic_backend == 'native_graph':
+        if coverage_comparison:
+            comparison.update(coverage_evidence=coverage_evidence, skipped_graph_products=skipped_products[0],
+                              scored_graph_products=indexed._accumulator.source_count-skipped_products[0])
+        if compare_matching:
             started = time.perf_counter()
             expected = reference._accumulator.match(reference.ts, reference.seq, reference.penalty)
             reference_matching = time.perf_counter() - started
