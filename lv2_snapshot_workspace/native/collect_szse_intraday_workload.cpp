@@ -1,0 +1,370 @@
+#include "doris_research_page.hpp"
+
+#include <algorithm>
+#include <array>
+#include <charconv>
+#include <cstdio>
+#include <ctime>
+#include <deque>
+#include <dlfcn.h>
+#include <filesystem>
+#include <fstream>
+#include <future>
+#include <iostream>
+#include <span>
+#include <stdexcept>
+
+namespace {
+using doris::Clock;
+using Json = nlohmann::ordered_json;
+using Seconds = std::chrono::seconds;
+constexpr std::int64_t nanos = 1'000'000'000;
+constexpr int close_bound = 15 * 3600 + 15;
+constexpr std::size_t initial_width = 8;
+constexpr int max_code_gap = 8;
+constexpr std::array names{"order", "trade", "cancel"};
+constexpr std::array<std::string_view, 6> fields{
+    "code", "data_time", "channel_no", "seq", "order_id", "side"};
+
+struct Columns {
+    std::size_t rows;
+    const std::int64_t* timestamps;
+    const std::int32_t* channels;
+    const std::int64_t* sequences;
+    const std::int64_t* orders;
+    const std::uint8_t* sides;
+};
+using Count = int (*)(const Columns*, std::int64_t, const int*, std::size_t,
+                      std::uint64_t*, std::uint64_t*, std::uint64_t*);
+struct Events {
+    std::vector<std::int64_t> timestamps, sequences, orders;
+    std::vector<std::int32_t> channels;
+    std::vector<std::uint8_t> sides;
+    Columns columns() const {
+        return {timestamps.size(), timestamps.data(), channels.data(), sequences.data(),
+                orders.empty() ? nullptr : orders.data(), sides.empty() ? nullptr : sides.data()};
+    }
+};
+struct TablePage {
+    std::vector<Events> stocks;
+    doris::QueryMetrics sql;
+    double parse_seconds = 0;
+};
+using Tables = std::array<TablePage, 3>;
+
+double elapsed(Clock::time_point start) {
+    return std::chrono::duration<double>(Clock::now() - start).count();
+}
+
+template<class T>
+T integer(std::string_view text) {
+    T result{};
+    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), result);
+    if (error != std::errc{} || end != text.data() + text.size())
+        throw std::runtime_error("invalid integer in SZSE input");
+    return result;
+}
+
+int stock_code(std::string_view code) {
+    if (code.empty() || code.size() > 6 || code.find_first_not_of("0123456789") != code.npos)
+        throw std::runtime_error("invalid SZSE stock code");
+    return integer<int>(code);
+}
+
+std::int64_t midnight(std::string_view text) {
+    using namespace std::chrono;
+    if (text.size() != 10 || text[4] != '-' || text[7] != '-')
+        throw std::runtime_error("expected a canonical trading date");
+    const year_month_day date(year(integer<int>(text.substr(0, 4))),
+        month(integer<unsigned>(text.substr(5, 2))), day(integer<unsigned>(text.substr(8, 2))));
+    if (!date.ok() || int(date.year()) < 1971 || int(date.year()) > 2261)
+        throw std::runtime_error("invalid trading date in nanosecond range");
+    return duration_cast<nanoseconds>(sys_days(date).time_since_epoch()).count();
+}
+
+std::string timestamp(const std::string& day, int seconds) {
+    if (seconds < 0 || seconds >= 86400) throw std::runtime_error("invalid query clock");
+    char time[32];
+    std::snprintf(time, sizeof(time), "%02u:%02u:%02u",
+        unsigned(seconds / 3600), unsigned(seconds / 60 % 60), unsigned(seconds % 60));
+    return day + " " + time;
+}
+
+std::int64_t event_time(std::string_view value, std::string_view day, std::int64_t start) {
+    if (value.size() < 19 || value.substr(0, 10) != day || value[10] != ' '
+            || value[13] != ':' || value[16] != ':')
+        throw std::runtime_error("invalid SZSE event timestamp");
+    const auto hours = integer<unsigned>(value.substr(11, 2));
+    const auto minutes = integer<unsigned>(value.substr(14, 2));
+    const auto seconds = integer<unsigned>(value.substr(17, 2));
+    if (hours >= 24 || minutes >= 60 || seconds >= 60)
+        throw std::runtime_error("invalid SZSE event clock");
+    std::int64_t fraction = 0;
+    if (value.size() > 19) {
+        const auto digits = value.substr(20);
+        if (value[19] != '.' || digits.empty() || digits.size() > 9)
+            throw std::runtime_error("invalid SZSE event timestamp precision");
+        fraction = integer<unsigned>(digits);
+        for (std::size_t i = digits.size(); i < 9; ++i) fraction *= 10;
+    }
+    return start + (hours * 3600 + minutes * 60 + seconds) * nanos + fraction;
+}
+
+void parse_page(std::string_view payload, int table, std::string_view day, std::int64_t start,
+                std::span<const int> codes, std::span<Events> stocks) {
+    const std::size_t count = table == 0 ? 6 : table == 1 ? 4 : 5;
+    while (!payload.empty()) {
+        const auto newline = payload.find('\n');
+        auto line = payload.substr(0, newline);
+        payload.remove_prefix(newline == payload.npos ? payload.size() : newline + 1);
+        std::array<std::string_view, fields.size()> row;
+        for (std::size_t i = 0; i + 1 < count; ++i) {
+            const auto tab = line.find('\t');
+            if (tab == line.npos) throw std::runtime_error("short SZSE TSV row");
+            row[i] = line.substr(0, tab);
+            line.remove_prefix(tab + 1);
+        }
+        if (line.find('\t') != line.npos) throw std::runtime_error("wide SZSE TSV row");
+        row[count - 1] = line;
+        const int code = stock_code(row[0]);
+        const auto pos = std::lower_bound(codes.begin(), codes.end(), code);
+        if (pos == codes.end() || *pos != code) continue;
+        auto& stock = stocks[pos - codes.begin()];
+        stock.timestamps.push_back(event_time(row[1], day, start));
+        stock.channels.push_back(integer<std::int32_t>(row[2]));
+        stock.sequences.push_back(integer<std::int64_t>(row[3]));
+        if (table != 1) stock.orders.push_back(integer<std::int64_t>(row[4]));
+        if (table == 0) {
+            const auto side = row[5];
+            if (side != "B" && side != "S" && side != "\\N")
+                throw std::runtime_error("unsupported SZSE order side");
+            stock.sides.push_back(side == "B" ? 1 : side == "S" ? 2 : 0);
+        }
+    }
+}
+
+class DayInput {
+public:
+    DayInput(const doris::ResearchGateway& gateway, const std::string& day)
+        : gateway_(gateway), day_(day), midnight_(midnight(day)) {}
+
+    TablePage fetch(int table, std::span<const std::string> codes, std::span<const int> numeric) const {
+        TablePage result{std::vector<Events>(codes.size()), {}, 0};
+        load(table, codes, numeric, result.stocks, -1, close_bound, result);
+        return result;
+    }
+
+    std::int64_t start() const { return midnight_; }
+
+private:
+    void load(int table, std::span<const std::string> codes, std::span<const int> numeric,
+              std::span<Events> stocks, int start, int end, TablePage& result) const {
+        const std::size_t count = table == 0 ? 6 : table == 1 ? 4 : 5;
+        const std::vector<std::string_view> columns(fields.begin(), fields.begin() + count);
+        const std::vector<std::string> selected(codes.begin(), codes.end());
+        const doris::Json interval{{"start_inclusive", start < 0 ? doris::Json(nullptr) : timestamp(day_, start)},
+                                   {"end_exclusive", timestamp(day_, end)}};
+        const doris::Json spec{{"date", day_}, {"table", names[table]}, {"columns", columns},
+                               {"codes", selected}, {"code_range", {codes.front(), codes.back()}},
+                               {"data_time_intervals", doris::Json::array({interval})}};
+        const auto read = gateway_.read(spec, result.sql);
+        if (!read.exceeded) {
+            const auto parse_started = Clock::now();
+            parse_page(read.view(), table, day_, midnight_, numeric, stocks);
+            result.parse_seconds += elapsed(parse_started);
+            return;
+        }
+
+        if (codes.size() > 1) {
+            const auto middle = codes.size() / 2;
+            load(table, codes.first(middle), numeric.first(middle), stocks.first(middle), start, end, result);
+            load(table, codes.subspan(middle), numeric.subspan(middle), stocks.subspan(middle), start, end, result);
+            return;
+        }
+        constexpr int auction = 9 * 3600 + 15 * 60;
+        const int floor = start >= 0 ? start : (end - auction >= 2 ? auction : 0);
+        if (end - floor < 2) throw std::runtime_error("SZSE single-stock time page exceeded budget");
+        const int cut = floor + (end - floor) / 2;
+        load(table, codes, numeric, stocks, start, cut, result);
+        load(table, codes, numeric, stocks, cut, end, result);
+    }
+
+    const doris::ResearchGateway& gateway_;
+    const std::string& day_;
+    std::int64_t midnight_;
+};
+
+std::vector<int> cutoffs() {
+    std::vector<int> result;
+    for (int m = 570; m <= 600; ++m) result.push_back(m);
+    for (int m = 605; m <= 690; m += 5) result.push_back(m);
+    for (int m = 780; m <= 880; m += 5) result.push_back(m);
+    for (int m = 881; m <= 897; ++m) result.push_back(m);
+    result.push_back(900);
+    return result;
+}
+
+Json stock_receipt(const std::string& code, const std::string& day, const Tables& pages,
+                   std::size_t index, std::int64_t day_start, Count count, const std::vector<int>& times) {
+    const Columns inputs[]{pages[0].stocks[index].columns(), pages[1].stocks[index].columns(),
+                           pages[2].stocks[index].columns()};
+    const auto rows = inputs[0].rows + inputs[1].rows + inputs[2].rows;
+    if (!rows) return {{"code", code}, {"status", "missing_all_tables"}};
+    std::vector<std::array<std::uint64_t, 4>> counts(times.size());
+    std::array<std::array<std::uint64_t, 3>, 3> phases{};
+    std::array<std::uint64_t, 2> diagnostics{};
+    const auto started = Clock::now();
+    const int result = count(inputs, day_start, times.data(), times.size(), counts.front().data(),
+                              phases.front().data(), diagnostics.data());
+    const auto native_seconds = elapsed(started);
+    if (result) {
+        constexpr std::array errors{"success", "invalid time or cutoff", "conflicting sequence",
+                                    "ambiguous origin order", "native resource failure"};
+        throw std::runtime_error(day + " " + code + ": " +
+            (result > 0 && std::size_t(result) < errors.size() ? errors[result] : "unknown counter error"));
+    }
+    return {{"code", code}, {"status", "observed"}, {"input_rows", rows},
+            {"duplicates", diagnostics[0]}, {"unknown_cancel_origin", diagnostics[1]},
+            {"table_rows", {{"order", inputs[0].rows}, {"trade", inputs[1].rows}, {"cancel", inputs[2].rows}}},
+            {"counts", counts}, {"phases", phases}, {"native_seconds", native_seconds}};
+}
+
+Json collect(const doris::ResearchGateway& gateway, const std::string& day,
+             const std::vector<std::string>& codes, Count count, const std::vector<int>& times) {
+    const DayInput input(gateway, day);
+    std::vector<int> numeric;
+    for (const auto& code : codes) numeric.push_back(stock_code(code));
+    const auto started = Clock::now();
+    const auto cpu_started = std::clock();
+    double stock_seconds = 0, parse_seconds = 0;
+    doris::QueryMetrics sql;
+    std::size_t retained = 0;
+    Json stocks = Json::array();
+    struct Block { std::size_t end; double scale = 1.; };
+    std::vector<Block> blocks;
+    for (std::size_t begin = 0; begin < codes.size();) {
+        std::size_t end = begin + 1;
+        while (end < codes.size() && numeric[end] - numeric[end - 1] <= max_code_gap) ++end;
+        blocks.push_back({end});
+        begin = end;
+    }
+    auto fetch = [&](std::size_t offset, std::size_t width) {
+        const auto page = std::span(codes).subspan(offset, width);
+        const auto keys = std::span(numeric).subspan(offset, width);
+        auto order = std::async(std::launch::async, [&] { return input.fetch(0, page, keys); });
+        auto trade = std::async(std::launch::async, [&] { return input.fetch(1, page, keys); });
+        auto cancel = input.fetch(2, page, keys);
+        return Tables{order.get(), trade.get(), std::move(cancel)};
+    };
+    struct Pending {
+        std::size_t block, offset, width;
+        std::future<Tables> tables;
+    };
+    std::deque<Pending> pending;
+    std::size_t block = 0, offset = 0;
+    auto prefetch = [&] {
+        while (block < blocks.size() && pending.size() < 2) {
+            const auto& next = blocks[block];
+            const auto guess = std::clamp(initial_width / next.scale, 1., 32.);
+            const auto width = std::min(next.end - offset, std::size_t(guess));
+            pending.push_back({block, offset, width, std::async(std::launch::async, fetch, offset, width)});
+            offset += width;
+            if (offset == next.end) ++block;
+        }
+    };
+    prefetch();
+    while (!pending.empty()) {
+        auto next = std::move(pending.front());
+        pending.pop_front();
+        const auto pages = next.tables.get();
+        double load = 0;
+        for (const TablePage& result : pages) {
+            const auto& q = result.sql;
+            parse_seconds += result.parse_seconds;
+            load = std::max({load, q.read_rows / 800'000., q.bytes_read / double(48 << 20)});
+            sql.query_count += q.query_count;
+            sql.read_rows += q.read_rows;
+            sql.bytes_read += q.bytes_read;
+            sql.drain_seconds += q.drain_seconds;
+            sql.sql_first_byte_seconds += q.sql_first_byte_seconds;
+            sql.transfer_after_first_byte_seconds += q.transfer_after_first_byte_seconds;
+            sql.sql_lock_wait_seconds += q.sql_lock_wait_seconds;
+            sql.trading_window_wait_seconds += q.trading_window_wait_seconds;
+            sql.max_completed_query_rows = std::max(sql.max_completed_query_rows, q.max_completed_query_rows);
+            sql.max_completed_query_bytes = std::max(sql.max_completed_query_bytes, q.max_completed_query_bytes);
+        }
+        auto& scale = blocks[next.block].scale;
+        scale = std::max(.05, .5 * scale + .5 * load * initial_width / next.width);
+        for (std::size_t i = 0; i < next.width; ++i) {
+            const auto before = Clock::now();
+            auto receipt = stock_receipt(codes[next.offset + i], day, pages, i, input.start(), count, times);
+            retained += receipt.value("input_rows", std::size_t{0});
+            stocks.push_back(std::move(receipt));
+            stock_seconds += elapsed(before);
+        }
+        prefetch();
+    }
+
+    return {{"date", day}, {"stocks", std::move(stocks)}, {"collection_seconds", elapsed(started)},
+            {"stock_seconds", stock_seconds}, {"cpu_seconds", double(std::clock() - cpu_started) / CLOCKS_PER_SEC},
+            {"queries", {{"query_count", sql.query_count}, {"read_rows", sql.read_rows}, {"bytes_read", sql.bytes_read},
+                         {"retained_rows", retained}, {"discarded_rows", sql.read_rows - retained},
+                         {"parse_seconds", parse_seconds}, {"grouping_seconds", 0.0},
+                         {"drain_seconds", sql.drain_seconds}, {"sql_lock_wait_seconds", sql.sql_lock_wait_seconds},
+                         {"trading_window_wait_seconds", sql.trading_window_wait_seconds},
+                         {"sql_first_byte_seconds", sql.sql_first_byte_seconds},
+                         {"transfer_after_first_byte_seconds", sql.transfer_after_first_byte_seconds},
+                         {"max_completed_query_rows", sql.max_completed_query_rows},
+                         {"max_completed_query_bytes", sql.max_completed_query_bytes}}}};
+}
+
+struct CloseLibrary {
+    void operator()(void* module) const { dlclose(module); }
+};
+}  // namespace
+
+int main(int argc, char** argv) {
+    if (argc != 5 || std::string_view(argv[1]) != "--library" || std::string_view(argv[3]) != "--picks") {
+        std::cerr << "usage: collect_szse_intraday_workload --library LIBRARY --picks PICKS.json\n";
+        return 2;
+    }
+    try {
+        const auto library = std::filesystem::canonical(argv[2]);
+        const auto hash = doris::capture({"sha256sum", "--", library.string()}).substr(0, 64);
+        const std::unique_ptr<void, CloseLibrary> module(dlopen(library.c_str(), RTLD_NOW | RTLD_LOCAL));
+        if (!module) throw std::runtime_error("could not open native workload counter");
+        const auto count = reinterpret_cast<Count>(dlsym(module.get(), "szse_intraday_counts"));
+        if (!count) throw std::runtime_error("could not resolve native workload counter");
+
+        std::ifstream picks_file(argv[4]);
+        const auto picks = Json::parse(picks_file);
+        if (!picks.is_object() || picks.empty())
+            throw std::runtime_error("expected a nonempty date-to-stock mapping");
+        std::vector<std::pair<std::string, std::vector<std::string>>> days;
+        for (const auto& [day, selected] : picks.items()) {
+            midnight(day);
+            auto codes = selected.get<std::vector<std::string>>();
+            std::sort(codes.begin(), codes.end());
+            if (codes.empty() || std::adjacent_find(codes.begin(), codes.end()) != codes.end())
+                throw std::runtime_error("each date must contain unique stock codes");
+            for (const auto& code : codes)
+                if (code.size() != 6 || stock_code(code) < 0) throw std::runtime_error("expected a six-digit stock code");
+            days.emplace_back(day, std::move(codes));
+        }
+
+        const auto revision = doris::capture({"git", "rev-parse", "HEAD"}).substr(0, 40);
+        const doris::ResearchGateway gateway("lv2_snapshot_workspace/src/trading_holidays.json");
+        const auto times = cutoffs();
+        std::vector<std::string> labels;
+        for (const int minute : times) labels.push_back(timestamp("", minute * 60).substr(1, 5));
+        std::cout << Json{{"revision", revision}, {"library_sha256", hash}, {"cutoffs", labels},
+                          {"metrics", {"order", "trade", "cancel", "cancel_submit_1s"}},
+                          {"phases", {"before_open", "lunch", "closing"}}, {"day_workers", 1},
+                          {"collector", "cpp"}}.dump() << std::endl;
+        for (const auto& [day, codes] : days) std::cout << collect(gateway, day, codes, count, times).dump() << std::endl;
+        if (!std::cout) throw std::runtime_error("could not write SZSE workload receipts");
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

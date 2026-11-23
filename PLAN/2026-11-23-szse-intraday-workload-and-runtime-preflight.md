@@ -101,3 +101,5 @@ wangly 以同一 4 日、16 股日交叉比较 1／2／2／1 个在途日期。�
 | `load_receipts`、`summarize_szse_intraday_preflight` | 直接读取签收股票日，按原分层重算统计，读取前核对来源哈希和库身份。 |
 
 服务器短期目录为 `/tmp/wangly-szse-preflight-opt-01a207d6`。只存配置、库、收据、计时和检查输出，预算 32 MiB，原始行情不落盘。本地测试目录为 `D:/MG/_TaskRuntime/sirui/szse-preflight-opt-01a207d6`，同预算。Git 保留复算输入身份和紧凑结果，账目在验收回读后核对，2026-11-30 复查仍有消费者的材料。
+
+正常采集从仓库根目录运行 `make -C 因子/algobench/native szse-intraday-preflight` 生成的 `.local-output/native/bin/collect_szse_intraday_workload --library LIBRARY --picks PICKS.json`。日级 JSONL 供同目录下的 C++ 归约器读取。C++ 查询入口复用 `doris_select` 与 `bounded_page_read`，在同一个账户 gate 和工位协议下调用已配置的 MySQL 客户端。窄 TSV 按股直接读入有类型的列，计数库及其哈希保持原合同。运行继续使用项目外层资源 guard。Python 采集入口保留用于冻结参考对照。交叉计时使用已发布基线的临时只读检出，用完释放。

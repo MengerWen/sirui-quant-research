@@ -11,6 +11,8 @@ DORIS_SQL_LIBRARY := $(BIN_DIR)/libdoris_select.so
 PAGE_GROUP := $(BIN_DIR)/libcode_page_groups.so
 INTRADAY_COUNTS := $(BIN_DIR)/libszse_intraday_counts.so
 INTRADAY_SUMMARY := $(BIN_DIR)/summarize_szse_intraday_preflight
+INTRADAY_COLLECTOR := $(BIN_DIR)/collect_szse_intraday_workload
+L2_NATIVE := ../../../lv2_snapshot_workspace/native
 JOURNAL := $(BIN_DIR)/append_jsonl
 JOURNAL_LIBRARY := $(BIN_DIR)/libsirui_jsonl.so
 AUCTION := $(BIN_DIR)/indicative_auction
@@ -98,6 +100,17 @@ $(PAGE_GROUP): ../../../lv2_snapshot_workspace/native/code_page_groups.cpp
 
 .PHONY: szse-intraday-counts
 szse-intraday-counts: $(INTRADAY_COUNTS) $(INTRADAY_SUMMARY)
+
+.PHONY: szse-intraday-preflight
+szse-intraday-preflight: szse-intraday-counts $(INTRADAY_COLLECTOR)
+
+$(INTRADAY_COLLECTOR): $(L2_NATIVE)/collect_szse_intraday_workload.cpp $(L2_NATIVE)/doris_research_page.cpp \
+		$(L2_NATIVE)/doris_select.cpp $(L2_NATIVE)/code_page_groups.cpp $(L2_NATIVE)/doris_research_page.hpp \
+		../../../third_party/nlohmann-json/json.hpp
+	mkdir -p "$(BIN_DIR)"
+	@set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	    $(CXX) $(CPPFLAGS) -O3 -std=c++20 -Wall -Wextra -Werror -pthread $(filter %.cpp,$^) -o "$$tmp" -ldl; \
+	    chmod 755 "$$tmp"; mv -f "$$tmp" "$@"
 
 $(INTRADAY_COUNTS): ../../../lv2_snapshot_workspace/native/szse_intraday_counts.cpp
 	mkdir -p "$(BIN_DIR)"

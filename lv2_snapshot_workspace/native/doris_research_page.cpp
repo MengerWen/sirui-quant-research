@@ -1,0 +1,274 @@
+#include "doris_research_page.hpp"
+
+#include <algorithm>
+#include <cerrno>
+#include <condition_variable>
+#include <cstdio>
+#include <cstdlib>
+#include <fcntl.h>
+#include <fstream>
+#include <mutex>
+#include <signal.h>
+#include <spawn.h>
+#include <stdexcept>
+#include <sys/file.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <thread>
+#include <unistd.h>
+#include <utility>
+
+extern char** environ;
+extern "C" const char* doris_select(const char*, std::size_t, int*) noexcept;
+
+struct PageRead {
+    std::uint64_t bytes, newlines;
+    double first_seconds, last_seconds;
+    int partial_line, system_error;
+};
+extern "C" int bounded_page_read(std::intptr_t, char*, std::size_t, std::size_t, PageRead*) noexcept;
+
+namespace doris {
+namespace {
+using namespace std::chrono;
+
+double elapsed(Clock::time_point start) {
+    return duration<double>(Clock::now() - start).count();
+}
+
+class Fd {
+public:
+    explicit Fd(int value) : value_(value) {
+        if (value_ < 0) throw std::runtime_error("could not open descriptor");
+    }
+    Fd(Fd&& other) noexcept : value_(std::exchange(other.value_, -1)) {}
+    Fd(const Fd&) = delete;
+    ~Fd() { if (value_ >= 0) close(value_); }
+    int get() const { return value_; }
+
+private:
+    int value_;
+};
+
+struct Child {
+    Fd output;
+    pid_t pid;
+
+    int wait() {
+        int status = 0;
+        pid_t result;
+        do { result = waitpid(pid, &status, 0); } while (result < 0 && errno == EINTR);
+        pid = -1;
+        if (result < 0) throw std::runtime_error("could not wait for child");
+        return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
+    }
+
+    ~Child() {
+        if (pid < 0) return;
+        kill(pid, SIGKILL);
+        while (waitpid(pid, nullptr, 0) < 0 && errno == EINTR) {}
+    }
+};
+
+Child spawn(const std::vector<std::string>& arguments) {
+    std::vector<char*> argv;
+    for (const auto& argument : arguments) argv.push_back(const_cast<char*>(argument.c_str()));
+    argv.push_back(nullptr);
+
+    int pipe_fds[2];
+    if (pipe2(pipe_fds, O_CLOEXEC) < 0) throw std::runtime_error("could not create child pipe");
+    Fd reader(pipe_fds[0]), writer(pipe_fds[1]);
+    posix_spawn_file_actions_t actions;
+    if (posix_spawn_file_actions_init(&actions) != 0)
+        throw std::runtime_error("could not initialize child file actions");
+    int error = posix_spawn_file_actions_adddup2(&actions, writer.get(), STDOUT_FILENO);
+    if (!error) error = posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
+    if (!error) error = posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
+    pid_t child;
+    if (!error) error = posix_spawnp(&child, argv[0], &actions, nullptr, argv.data(), environ);
+    posix_spawn_file_actions_destroy(&actions);
+    if (error) throw std::runtime_error("could not start " + arguments.front());
+    return {std::move(reader), child};
+}
+
+std::string account_path(std::string_view suffix) {
+    return "/tmp/sirui-doris-sql-" + std::to_string(getuid()) + std::string(suffix);
+}
+
+void verify_account_file(int fd) {
+    struct stat info {};
+    if (fstat(fd, &info) < 0 || info.st_uid != getuid() || !S_ISREG(info.st_mode))
+        throw std::runtime_error("SQL admission requires an account-owned regular file");
+}
+
+Fd account_lock(std::string_view suffix) {
+    Fd fd(open(account_path(suffix).c_str(), O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0600));
+    verify_account_file(fd.get());
+    return fd;
+}
+
+bool lock(const Fd& fd, int mode) {
+    int result;
+    do { result = flock(fd.get(), mode); } while (result < 0 && errno == EINTR);
+    if (result == 0) return true;
+    if ((mode & LOCK_NB) && errno == EWOULDBLOCK) return false;
+    throw std::runtime_error("could not lock the shared SQL account gate");
+}
+
+int account_limit() {
+    const int handle = open(account_path(".json").c_str(), O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC);
+    if (handle < 0 && errno == ENOENT) return 2;
+    Fd fd(handle);
+    verify_account_file(fd.get());
+    std::string json;
+    char buffer[1024];
+    for (;;) {
+        const auto length = ::read(fd.get(), buffer, sizeof(buffer));
+        if (!length) break;
+        if (length < 0 || json.size() + length > 16384)
+            throw std::runtime_error("could not read SQL account configuration");
+        json.append(buffer, length);
+    }
+    const auto value = Json::parse(json);
+    const auto& limit = value.at("limit");
+    if (value.at("schema") != "sirui-account-sql-v1" || value.at("uid") != getuid()
+            || !limit.is_number_integer() || limit < 1 || limit > 16)
+        throw std::runtime_error("invalid SQL account configuration");
+    return limit.get<int>();
+}
+
+struct QuerySlot { Fd gate, slot; };
+
+// 同一账户的 Python 和 C++ 客户端共用配置、旧独占 gate 和固定工位文件。
+QuerySlot acquire() {
+    for (;;) {
+        {
+            auto gate = account_lock(".lock");
+            lock(gate, LOCK_SH);
+            const auto limit = account_limit();
+            for (int i = 0; i < limit; ++i) {
+                auto slot = account_lock(".slot-" + std::to_string(i) + ".lock");
+                if (lock(slot, LOCK_EX | LOCK_NB))
+                    return {std::move(gate), std::move(slot)};
+            }
+        }
+        std::this_thread::sleep_for(milliseconds(10));
+    }
+}
+
+std::string option(const char* variable, const char* default_value) {
+    const auto* setting = std::getenv(variable);
+    std::string value(setting ? setting : default_value);
+    if (value.empty() || value.find_first_not_of(
+        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") != std::string::npos)
+        throw std::runtime_error("invalid MySQL client option");
+    return value;
+}
+}  // namespace
+
+std::string capture(const std::vector<std::string>& arguments) {
+    auto child = spawn(arguments);
+    std::string result;
+    char chunk[1024];
+    for (;;) {
+        const auto count = ::read(child.output.get(), chunk, sizeof(chunk));
+        if (count < 0 && errno == EINTR) continue;
+        if (count < 0 || result.size() + count > 8192)
+            throw std::runtime_error("could not capture subprocess output");
+        if (!count) break;
+        result.append(chunk, count);
+    }
+    if (child.wait() != 0) throw std::runtime_error(arguments.front() + " failed");
+    return result;
+}
+
+double seconds_until_allowed(const Json& calendar, std::chrono::sys_seconds beijing) {
+    using namespace std::chrono;
+    const auto day = floor<days>(beijing);
+    if (weekday(day) == Saturday || weekday(day) == Sunday) return 0;
+    const year_month_day date(day);
+    const auto year = std::to_string(int(date.year()));
+    if (calendar.contains(year)) {
+        char buffer[11];
+        std::snprintf(buffer, sizeof(buffer), "%04d-%02u-%02u",
+                      int(date.year()), unsigned(date.month()), unsigned(date.day()));
+        const std::string text(buffer);
+        for (const auto& span : calendar.at(year).at("closed_ranges"))
+            if (span.at(0) <= text && text <= span.at(1)) return 0;
+    }
+    const auto start = day + hours(8) + minutes(50);
+    const auto end = day + hours(9) + minutes(35);
+    if (beijing >= start - seconds(query_timeout_seconds) && beijing < end)
+        return duration<double>(end - beijing).count();
+    return 0;
+}
+
+ResearchGateway::ResearchGateway(const std::string& calendar_path)
+    : login_(option("SIRUI_DB_LOGIN_PATH", "l2")), database_(option("SIRUI_DB_NAME", "l2")) {
+    std::ifstream file(calendar_path);
+    calendar_ = Json::parse(file).at("years");
+}
+
+Page ResearchGateway::read(const Json& spec, QueryMetrics& metrics) const {
+    using namespace std::chrono;
+    const auto input = spec.dump();
+    int render_status = 0;
+    const auto rendered = doris_select(input.data(), input.size(), &render_status);
+    if (render_status || !rendered) throw std::runtime_error("Doris rejected the research SQL specification");
+    const std::string sql(rendered);
+
+    const auto slot_start = Clock::now();
+    const auto slot = acquire();
+    metrics.sql_lock_wait_seconds += elapsed(slot_start);
+    const auto window_start = Clock::now();
+    while (const auto delay = seconds_until_allowed(calendar_, floor<seconds>(system_clock::now() + hours(8))))
+        std::this_thread::sleep_for(seconds(static_cast<int>(std::min(60., delay))));
+    metrics.trading_window_wait_seconds += elapsed(window_start);
+
+    // 一条 SELECT 仍只占一个共享工位，直至 mysql 已退出。
+    auto payload = std::make_unique_for_overwrite<char[]>(max_bytes + 1);
+    const auto started = Clock::now();
+    auto child = spawn({"mysql", "--login-path=" + login_, "--database=" + database_,
+                        "--batch", "--raw", "--quick", "--skip-column-names",
+                        "--default-character-set=utf8mb4", "-e", sql});
+    std::mutex mutex;
+    std::condition_variable condition;
+    bool finished = false, timed_out = false;
+    const pid_t pid = child.pid;
+    std::thread watchdog([&] {
+        std::unique_lock lock(mutex);
+        if (!condition.wait_until(lock, started + seconds(query_timeout_seconds), [&] { return finished; })) {
+            timed_out = true;
+            kill(pid, SIGKILL);
+        }
+    });
+    PageRead observed{};
+    const auto status = bounded_page_read(child.output.get(), payload.get(), max_bytes, max_rows, &observed);
+    if (status) kill(pid, SIGKILL);
+    siginfo_t child_status{};
+    int waited;
+    do { waited = waitid(P_PID, pid, &child_status, WEXITED | WNOWAIT); }
+    while (waited < 0 && errno == EINTR);
+    {
+        const std::lock_guard lock(mutex);
+        finished = true;
+    }
+    condition.notify_one();
+    watchdog.join();
+    const int exit_code = child.wait();
+    ++metrics.query_count;
+    metrics.read_rows += observed.newlines + observed.partial_line;
+    metrics.bytes_read += observed.bytes;
+    metrics.drain_seconds += elapsed(started);
+    metrics.sql_first_byte_seconds += observed.first_seconds;
+    metrics.transfer_after_first_byte_seconds += observed.last_seconds - observed.first_seconds;
+    if (timed_out) throw std::runtime_error("Doris page exceeded query time budget");
+    if (status == 2) return {{}, 0, true};
+    if (waited < 0 || status || exit_code)
+        throw std::runtime_error("Doris page failed (mysql exit " + std::to_string(exit_code) + ")");
+    metrics.max_completed_query_rows = std::max(metrics.max_completed_query_rows,
+                                                observed.newlines + observed.partial_line);
+    metrics.max_completed_query_bytes = std::max(metrics.max_completed_query_bytes, observed.bytes);
+    return {std::move(payload), observed.bytes, false};
+}
+}  // namespace doris
