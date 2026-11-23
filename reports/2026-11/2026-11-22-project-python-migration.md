@@ -61,6 +61,7 @@
 - 沪市定参的 F40 路径在装有原生库时，按已有候选顺序执行 CSR 计数、填充和精确稀疏求解。日级阶段编排、NumPy 权重、Numba 候选枚举及稠密图的 SciPy 路径仍会使用 Python 环境。`0bf18cd0d` 的首行分块剪枝已有 Windows 编译及同分测试，真实行情结论以 Linux 试算收据为准。[F40 调用](../../因子/algobench/src/algobench/formal_f40_streaming.py) · [同分测试](../../因子/algobench/tests/native_assignment_bounds.cpp)
 - dashboard 的 `build.py` 从两处调用 `scripts.page_renderer.render_page`，分别生成 Pagefind 索引页和日报下载页。独立 C++ renderer 可以直接执行这两个操作，`npm run deploy` 的发布入口仍以 Python 加载内容、构造清单和发布目录。
 - dashboard `74122915` 的本地子进程 PATH 上找不到 Python。两条 Node 命令入口调用 C++ 后，工作区审计和 12 份已登记导航页检查通过。独立 C++ renderer 对 178 份索引页、47 份下载页和两份边界输入的输出与冻结 Python 逐字节相同。[工作区、导航与 renderer 运行凭证](2026-11-23-sse-july-calibration-evidence/dashboard-entries-windows.json)
+- dashboard `22a4b04b` 的日报构建和独立报告脚本共用 C++ 展示文件路径解析。独立 `page_renderer validate-daily-source DIRECTORY RELATIVE_HTML` 在无 Python 的 Windows 子进程中通过。22 条实际路径的结果与原实现一致；每轮 352 次调用，C++ 和 Python 中位时间分别为 0.070572、0.140623 秒。工作区审计、12 份导航页和日报发布缓存测试通过。日报构建和整站发布仍依赖 Python。[Windows 路径对照](2026-11-23-sse-july-calibration-evidence/dashboard-daily-source-windows.json)
 - 日内训练的 `native_cpu` AdaBoost.R2 在现有 C++ 拟合库上增加弱树训练预测。新版冻结库直接计算每轮预测，旧版冻结库由原 NumPy 入口计算。163,840 行 × 344 列的合成样本中，一层和两层预测中位数分别快 2.33、2.51 倍。300 行、16 轮的合成适配器试验中，两种基准库得到的弱树、误差、权重及最终预测完全一致。Python 仍负责抽样、权重更新、检查点和正式训练编排。[同输入位型与局部计时](2026-11-23-sse-july-calibration-evidence/adaboost-tree-prediction-windows.json)
 
 | 业务 | 已查到的实际入口与消费者 | 迁移状态 |
