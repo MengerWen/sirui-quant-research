@@ -116,7 +116,7 @@ def f40_cache_entries_by_stock(roots):
 def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings, candidate_memory_bytes=1024**3,
                       f40_cache_roots=(), worker_reclaim_threshold_bytes=1536*1024**2,
                       additional_stock_metadata=None, assignment_build=None, exact_object_build=None, *,
-                      interval_probe=False, fixed_interval_upstream=None):
+                      interval_probe=False, fixed_interval_upstream=None, cancel_phase_library=None):
     from .formal_runtime_corrected344 import local_parameter_sources
     from .formal_worker_memory import freeze_shared_runtime
     if type(worker_reclaim_threshold_bytes) is not int or worker_reclaim_threshold_bytes < 0:
@@ -136,12 +136,15 @@ def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings,
     _WORKER['fixed_interval_upstream']=fixed_interval_upstream
     _WORKER['assignment_build']=assignment_build
     _WORKER['exact_object_build']=exact_object_build
+    if cancel_phase_library:
+        from .formal_cancel_phase_native import load_cancel_phase_reducer
+        _WORKER['cancel_phase_reducer'] = load_cancel_phase_reducer(**cancel_phase_library)
     _WORKER['startup']=freeze_shared_runtime()
 
 
 def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
                 f40_memo=None, on_phase=None, use_native_exact_object=True, f40_candidate_reservation_bytes=0,
-                post_quote_projection=False):
+                post_quote_projection=False, use_native_cancel_phase=True):
     """股票临时对象退出作用域后回收，完整计时覆盖回收与子进程收尾。"""
     import gc
     import resource
@@ -159,7 +162,8 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
         with exact_object_scope:
             value = _score_stock(item, phase, reference=reference, shards=shards,
                 audit_root=audit_root, f40_memo=f40_memo, on_phase=on_phase,
-                f40_candidate_reservation_bytes=f40_candidate_reservation_bytes,post_quote_projection=post_quote_projection)
+                f40_candidate_reservation_bytes=f40_candidate_reservation_bytes,post_quote_projection=post_quote_projection,
+                use_native_cancel_phase=use_native_cancel_phase)
     finally:
         if enabled:
             gc.enable()
@@ -189,7 +193,8 @@ def f40_candidate_workload(telemetry):
 
 
 def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
-                 f40_memo=None, on_phase=None, f40_candidate_reservation_bytes=0, post_quote_projection=False):
+                 f40_memo=None, on_phase=None, f40_candidate_reservation_bytes=0, post_quote_projection=False,
+                 use_native_cancel_phase=True):
     """同一公开生命周期用于主因子、撤单和深度来源；原始输入不返回父进程。"""
     import resource
     import numpy as np
@@ -273,10 +278,11 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
         if on_phase: on_phase('main_engine_complete')
         values = result.row.iloc[0].to_dict()
         mark = timing.perf_counter()
+        phase_reducer = state.get('cancel_phase_reducer') if use_native_cancel_phase and not reference else None
         for side in ('buy','sell'):
             if on_phase: on_phase('cancel_phase_begin',side=side)
             part,_,_ = compute_phase_from_lifecycle(public.lifecycle,public.events,
-                window_spec=production_window(),direction=side)
+                window_spec=production_window(),direction=side,reducer=phase_reducer)
             values.update({name+'__side_'+side:value for name,value in part.items()})
             if on_phase: on_phase('cancel_phase_complete',side=side)
         if on_phase: on_phase('depth_begin')
@@ -314,6 +320,7 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             factor_column_count=len(vector),factor_nan_count=int(np.isnan(vector).sum()),
             events=len(events),orders=len(public.lifecycle),audit_fragments=fragments,
             auxiliary_seconds=auxiliary_seconds,audit_seconds=timing.perf_counter()-mark,
+            cancel_phase_backend='native' if phase_reducer is not None else 'python',
             wall_seconds=timing.perf_counter()-start,
             cpu_seconds=timing.process_time()-cpu+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-child_cpu,
             phases=dict(result.phase_seconds),scorers=dict(result.scorer_phase_seconds),

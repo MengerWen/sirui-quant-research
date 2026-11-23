@@ -21,15 +21,17 @@ WINDOW = FactorWindowSpec(
 )
 
 
-def compute_phase_from_lifecycle(lifecycle, canonical_events, *, window_spec=WINDOW, direction="total"):
+def compute_phase_from_lifecycle(lifecycle, canonical_events, *, window_spec=WINDOW, direction="total", reducer=None):
     """Compute all columns once from the same lifecycle used by the formal engine."""
     started = time.perf_counter()
     table = build_cancel_phase_event_table(lifecycle, canonical_events, window_spec=window_spec, direction=direction)
     extracted = time.perf_counter()
-    values = compute_cancel_phase_bank(
-        lag_ns=table.lag_ns, order_index=table.order_index,
-        all_order_count=table.all_order_count,
-    )
+    if reducer is None:
+        values = compute_cancel_phase_bank(lag_ns=table.lag_ns, order_index=table.order_index,
+                                           all_order_count=table.all_order_count)
+        diagnostics = None
+    else:
+        values, diagnostics = reducer(table)
     unknown_origins = lifecycle.attrs.get("sse_unidentified_origins", [])
     unknown_cancels = lifecycle.attrs.get("sse_unidentified_cancel_origins", [])
     if direction != "total":
@@ -47,6 +49,20 @@ def compute_phase_from_lifecycle(lifecycle, canonical_events, *, window_spec=WIN
             if spec.family_id.startswith("cph04_"):
                 values[i] = np.nan
     computed = time.perf_counter()
+    if diagnostics is None:
+        diagnostics = _cancel_phase_counts(table)
+    if "sse_reconstruction" in lifecycle.attrs:
+        diagnostics.update(sse_reconstruction=lifecycle.attrs["sse_reconstruction"],
+                           unidentified_origin_orders=len(unknown_origins),
+                           unidentified_cancel_origin_orders=len(unknown_cancels),
+                           all_columns_identified=not bool(unknown_origins or unknown_cancels),
+                           finite_columns=int(np.isfinite(values).sum()))
+    telemetry = {"phase_event_table_extraction": extracted - started,
+                 "shared_24_factor_computation": computed - extracted}
+    return dict(zip(cancel_phase_columns(), map(float, values), strict=True)), diagnostics, telemetry
+
+
+def _cancel_phase_counts(table):
     n = len(table.lag_ns)
     counts = np.bincount(table.order_index)
     diagnostics = {
@@ -55,12 +71,6 @@ def compute_phase_from_lifecycle(lifecycle, canonical_events, *, window_spec=WIN
         "cross_order_pair_weight": int(n * n - counts @ counts),
         "n_eff": float(n * n / (counts @ counts)) if n else 0.0,
     }
-    if "sse_reconstruction" in lifecycle.attrs:
-        diagnostics.update(sse_reconstruction=lifecycle.attrs["sse_reconstruction"],
-                           unidentified_origin_orders=len(unknown_origins),
-                           unidentified_cancel_origin_orders=len(unknown_cancels),
-                           all_columns_identified=not bool(unknown_origins or unknown_cancels),
-                           finite_columns=int(np.isfinite(values).sum()))
     for period in (500, 1000):
         cycles = table.cycle_indices(period)
         _, cycle_counts = np.unique(cycles, return_counts=True)
@@ -69,9 +79,7 @@ def compute_phase_from_lifecycle(lifecycle, canonical_events, *, window_spec=WIN
             f"nonempty_cycles_{period}ms": len(cycle_counts),
             f"cross_cycle_pair_weight_{period}ms": int(n * n - cycle_counts @ cycle_counts),
         })
-    telemetry = {"phase_event_table_extraction": extracted - started,
-                 "shared_24_factor_computation": computed - extracted}
-    return dict(zip(cancel_phase_columns(), map(float, values), strict=True)), diagnostics, telemetry
+    return diagnostics
 
 
 def compute_cancel_phase_stock_day(events: pd.DataFrame, *, day: str, code: str,

@@ -63,13 +63,13 @@ _WORKER_TRACE = None
 _WORKER_PHASE_TRACE = False
 
 
-def initialize_observed_worker(trace_root, phase_trace, *arguments):
+def initialize_observed_worker(trace_root, phase_trace, cancel_phase_library, *arguments):
     global _WORKER_TRACE, _WORKER_PHASE_TRACE
     faulthandler.enable(all_threads=True)
     _WORKER_TRACE = Path(trace_root)/f'{os.getpid()}.json'
     _WORKER_PHASE_TRACE = phase_trace
     durable_json(_WORKER_TRACE,dict(pid=os.getpid(),stage='initialize',epoch=time.time()))
-    initialize_worker(*arguments)
+    initialize_worker(*arguments,cancel_phase_library=cancel_phase_library)
     durable_json(_WORKER_TRACE,dict(pid=os.getpid(),stage='idle',epoch=time.time()))
 
 
@@ -509,6 +509,12 @@ def prepare(args):
     if prepared_mysql is not None:
         driver = prepared_mysql.resolve(strict=True)
         resources['prepared_mysql'] = dict(path=str(driver),sha256=sha(driver))
+    cancel_phase_library = getattr(args,'cancel_phase_library',None)
+    if cancel_phase_library is not None:
+        from algobench.formal_cancel_phase_native import load_cancel_phase_reducer
+        library = cancel_phase_library.resolve(strict=True)
+        value['native_cancel_phase'] = dict(path=str(library),binary_sha256=sha(library))
+        load_cancel_phase_reducer(**value['native_cancel_phase'])
     if recovery is not None:value['trade_side_recovery']=recovery
     if native_exact_object is not None:value['native_exact_object']=native_exact_object
     from algobench.formal_sse_order_ledger_native import order_ledger_build
@@ -595,6 +601,13 @@ def load_preflight(args):
         from algobench.formal_exactness_native import load_exact_object_library
         if load_exact_object_library(frozen_exact_object['path']).identity != frozen_exact_object['identity']:
             raise ValueError('对象哈希构建身份改变')
+    frozen_cancel_phase = value.get('native_cancel_phase')
+    requested_cancel_phase = getattr(args,'cancel_phase_library',None)
+    if requested_cancel_phase is not None and str(requested_cancel_phase.resolve()) != (frozen_cancel_phase or {}).get('path'):
+        raise ValueError('撤单相位库与已冻结预检不一致')
+    if frozen_cancel_phase:
+        from algobench.formal_cancel_phase_native import load_cancel_phase_reducer
+        load_cancel_phase_reducer(**frozen_cancel_phase)
     from algobench.formal_sse_order_ledger_native import order_ledger_build
     order_ledger = order_ledger_build()
     if (None if order_ledger is None else order_ledger[1]) != value.get('native_order_ledger'):
@@ -872,7 +885,8 @@ def stock_probe(args, preflight):
         preflight.get('additional_stock_metadata'),(preflight.get('native_f40_assignment') or {}).get('path'),
         (preflight.get('native_exact_object') or {}).get('path'),
         interval_probe=bool(preflight.get('interval_calibration')),
-        fixed_interval_upstream=preflight.get('interval_calibration',{}).get('fixed_upstream_sha256'))
+        fixed_interval_upstream=preflight.get('interval_calibration',{}).get('fixed_upstream_sha256'),
+        cancel_phase_library=preflight.get('native_cancel_phase'))
     records,queries = [],[]
     diagnostic = None
     items = recovered_inputs(read_stocks(day,sorted(args.code),queries,**stock_transport(preflight)),preflight)
@@ -893,7 +907,7 @@ def stock_probe(args, preflight):
                 reference = accepted_stock_reference(args,preflight,day,item.code)
             else:
                 reference = (score_stock(item,phases[item.code],shards={**shard_config,'enabled':False},
-                                         use_native_exact_object=False)
+                                         use_native_exact_object=False,use_native_cancel_phase=False)
                     if args.stock_mode=='compare' else None)
             from algobench.formal_bbo_side_execution import BboBatchDiagnostic
             try:
@@ -1202,6 +1216,8 @@ def run(args,preflight):
         identity['daily_method_audit']=True
     if preflight.get('native_exact_object'):
         identity['native_exact_object']=preflight['native_exact_object']['identity']
+    if preflight.get('native_cancel_phase'):
+        identity['native_cancel_phase']=preflight['native_cancel_phase']['binary_sha256']
     prior=publication().read_json(args.output/'factor-bank/run_identity.json',optional=True)
     if prior is not None:
         stable=lambda value:{key:value[key] for key in value if key not in ('revision','preflight_sha256','resources')}
@@ -1232,6 +1248,7 @@ def run(args,preflight):
         trace_root.mkdir(parents=True,exist_ok=True)
         with ProcessPoolExecutor(max_workers=16,mp_context=context,initializer=initialize_observed_worker,
                 initargs=(trace_root,getattr(args,'worker_phase_trace',False),
+                    preflight.get('native_cancel_phase'),
                     preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,
                     resources['production_pair_sharding'],resources['f40_candidate_memory_mib']*1024**2,
                     resources.get('f40_cache_roots',()),
@@ -1355,6 +1372,7 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--f40-assignment-build',type=Path,help='冻结并使用已核验的 F40 原生稀疏指派构建')
     result.add_argument('--exact-object-build',type=Path,help='冻结并使用已核验的对象规范化与哈希构建')
     result.add_argument('--prepared-mysql',type=Path,help='用已核验的 Doris 预处理客户端读取股票页')
+    result.add_argument('--cancel-phase-library',type=Path,help='冻结并使用已核验的撤单相位原生归约库')
     result.add_argument('--f40-cache-root',type=Path,action='append',help='复用完整依赖身份一致的 F40 已选匹配边')
     result.add_argument('--bbo-side-checkpoints',action='store_true',help='为完整 BBO 买卖侧匹配保存有身份校验的断点')
     result.add_argument('--bbo-checkpoint-root',type=Path,help='复用同一数学身份的完整侧断点目录，保留各次运行的独立 preflight')
