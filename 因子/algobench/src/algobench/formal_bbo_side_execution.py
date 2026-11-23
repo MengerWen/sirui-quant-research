@@ -151,10 +151,22 @@ class BboSideSink(PairReducerSink):
         reference.consume(arrays)
         reference_seconds = time.perf_counter()-started
         indexed = BboResponseCollector(self._native_artifacts,spec.params)
+        sparse_components = []
         if self.diagnostic_backend=='native_graph':
             if not isinstance(indexed._accumulator,BboEdgeAccumulator):
                 raise ValueError('原生哈希图对照只适用于原已选哈希布局')
             indexed._accumulator = native_graph_accumulator(indexed._accumulator,self.native_build_manifest)
+            from .formal_calibration_assignment_native import current_calibration_assignment
+            assignment = current_calibration_assignment()
+            if assignment is not None and assignment.shared_f40:
+                def solve_component(graph):
+                    # 权重已扣除匹配罚项，共用求解器按相同次序补入每行的最小正虚边。
+                    started = time.perf_counter()
+                    selected = assignment.solve_f40(graph, 0.0, 0, graph.shape[1])
+                    sparse_components.append(dict(rows=graph.shape[0], columns=graph.shape[1],
+                        edges=graph.nnz, seconds=time.perf_counter()-started))
+                    return np.arange(graph.shape[0]), selected
+                indexed._accumulator.sparse_solver = solve_component
         else:
             configure_range_index_comparison(indexed)
         started = time.perf_counter()
@@ -170,6 +182,7 @@ class BboSideSink(PairReducerSink):
             candidate_matching = time.perf_counter() - started
             pd.testing.assert_frame_equal(expected, actual, check_exact=True)
             comparison.update(matched_edges=len(actual), matching_exact=True,
+                shared_sparse_components=sparse_components,
                 reference_matching_seconds=reference_matching,
                 candidate_matching_seconds=candidate_matching)
         raise BboBatchDiagnostic(dict(diagnostic=True,factor_production_accepted=False,

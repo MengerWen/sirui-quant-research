@@ -986,6 +986,7 @@ def _solve_matching_component_codes(
     left_count: int,
     right_count: int,
     allow_dense: bool = True,
+    sparse_solver=None,
 ) -> tuple[np.ndarray, np.ndarray]:
     size = max(left_count, right_count)
     if allow_dense and size <= _DENSE_MATCHING_MAX_NODES:
@@ -1000,6 +1001,11 @@ def _solve_matching_component_codes(
             right_count + np.arange(left_count, dtype=np.int64),
         ] = 0.0
         return scipy_optimize.linear_sum_assignment(objective, maximize=True)
+    if sparse_solver is not None:
+        graph = scipy_sparse.coo_matrix(
+            (adjusted, (row_index, column_index)), shape=(left_count, right_count)
+        ).tocsr()
+        return sparse_solver(graph)
     dummy = np.nextafter(0.0, 1.0)
     objective = scipy_sparse.coo_matrix(
         (
@@ -1029,6 +1035,7 @@ def _solve_matching_codes(
     left_count: int,
     right_count: int,
     component_finder=None,
+    sparse_solver=None,
 ) -> tuple[np.ndarray, np.ndarray]:
     size = max(left_count, right_count)
     if size <= _DENSE_MATCHING_MAX_NODES:
@@ -1038,6 +1045,7 @@ def _solve_matching_codes(
             adjusted,
             left_count=left_count,
             right_count=right_count,
+            sparse_solver=sparse_solver,
         )
     if component_finder is None:
         node_count = left_count + right_count
@@ -1062,6 +1070,7 @@ def _solve_matching_codes(
             adjusted,
             left_count=left_count,
             right_count=right_count,
+            sparse_solver=sparse_solver,
         )
 
     edge_components = node_components[row_index]
@@ -1088,6 +1097,7 @@ def _solve_matching_codes(
             adjusted[positions],
             left_count=len(global_rows),
             right_count=len(global_columns),
+            sparse_solver=sparse_solver,
             allow_dense=(
                 max(len(global_rows), len(global_columns))
                 <= _DENSE_COMPONENT_MATCHING_MAX_NODES

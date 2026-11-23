@@ -12,6 +12,28 @@ from algobench.formal_pair_native import current_pair_native_execution
 from test_production_pair_shards import _append,_graph_rows
 
 
+@pytest.mark.parametrize('tied', [False, True])
+def test_sparse_bbo_uses_adjusted_canonical_csr_and_preserves_matching(tied):
+    from scipy import sparse
+    from algobench.formal_sparse_assignment import rectangular_sparse_assignment
+    from test_formal_bbo_node_axes import complete_graph
+
+    graph, ts, seq = complete_graph(tied=tied)
+    expected = graph.match(ts, seq, .2)
+    visited = []
+
+    def solve(weights):
+        assert weights.has_canonical_format and np.all(weights.data > 0)
+        visited.append(weights.shape)
+        dummy = sparse.eye(weights.shape[0], format='csr') * np.nextafter(0., 1.)
+        return rectangular_sparse_assignment(sparse.hstack((weights, dummy), format='csr'),
+                                             maximize=True)
+
+    graph.sparse_solver = solve
+    pd.testing.assert_frame_equal(graph.match(ts, seq, .2), expected, check_exact=True)
+    assert visited == [(400, 200), (400, 200)]
+
+
 def test_native_graph_context_is_confined_to_graph_mutation(monkeypatch):
     import algobench.formal_bbo_matching as matching
     source=_graph_rows();reference=BboEdgeAccumulator();_append(reference,source)
