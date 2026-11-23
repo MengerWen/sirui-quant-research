@@ -138,6 +138,12 @@ int account_limit() {
     return limit.get<int>();
 }
 
+int dispatch_limit(int requested) {
+    if (requested < 1 || requested > max_local_query_workers)
+        throw std::runtime_error("invalid local Doris query worker count");
+    return std::min(requested, account_limit());
+}
+
 struct QuerySlot { Fd gate, slot; };
 
 // 同一账户的 Python 和 C++ 客户端共用配置、旧独占 gate 和固定工位文件。
@@ -183,8 +189,9 @@ std::string capture(const std::vector<std::string>& arguments) {
     return result;
 }
 
-ResearchGateway::ResearchGateway(const std::string& calendar_path)
-    : login_(option("SIRUI_DB_LOGIN_PATH", "l2")), database_(option("SIRUI_DB_NAME", "l2")) {
+ResearchGateway::ResearchGateway(const std::string& calendar_path, int query_workers)
+    : login_(option("SIRUI_DB_LOGIN_PATH", "l2")), database_(option("SIRUI_DB_NAME", "l2")),
+      query_workers_(dispatch_limit(query_workers)), dispatch_(query_workers_) {
     std::ifstream file(calendar_path);
     calendar_ = Json::parse(file).at("years");
 }
@@ -200,7 +207,7 @@ Page ResearchGateway::read(const Json& spec, QueryMetrics& metrics) const {
     const auto dispatch_start = Clock::now();
     dispatch_.acquire();
     struct ReleaseDispatch {
-        std::counting_semaphore<2>& semaphore;
+        std::counting_semaphore<max_local_query_workers>& semaphore;
         ~ReleaseDispatch() { semaphore.release(); }
     } dispatch{dispatch_};
     metrics.dispatch_wait_seconds += elapsed(dispatch_start);

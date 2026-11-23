@@ -372,15 +372,28 @@ struct CloseLibrary {
 }  // namespace
 
 int main(int argc, char** argv) {
-    if ((argc != 5 && argc != 7) || std::string_view(argv[1]) != "--library"
-            || std::string_view(argv[3]) != "--picks"
-            || (argc == 7 && std::string_view(argv[5]) != "--stock-workers")) {
+    if (argc < 5 || (argc - 5) % 2 || std::string_view(argv[1]) != "--library"
+            || std::string_view(argv[3]) != "--picks") {
         std::cerr << "usage: collect_szse_intraday_workload --library LIBRARY --picks PICKS.json"
-                     " [--stock-workers 1..8]\n";
+                     " [--stock-workers 1..8] [--query-workers 1..3]\n";
         return 2;
     }
     try {
-        const auto stock_workers = argc == 7 ? integer<std::size_t>(argv[6]) : default_stock_workers;
+        auto stock_workers = default_stock_workers;
+        int query_workers = 2;
+        bool stock_workers_set = false, query_workers_set = false;
+        for (int arg = 5; arg < argc; arg += 2) {
+            const std::string_view flag(argv[arg]);
+            if (flag == "--stock-workers" && !stock_workers_set) {
+                stock_workers = integer<std::size_t>(argv[arg + 1]);
+                stock_workers_set = true;
+            } else if (flag == "--query-workers" && !query_workers_set) {
+                query_workers = integer<int>(argv[arg + 1]);
+                query_workers_set = true;
+            } else {
+                throw std::runtime_error("unknown or repeated SZSE collector option");
+            }
+        }
         if (!stock_workers || stock_workers > max_stock_workers)
             throw std::runtime_error("expected 1 to 8 SZSE stock workers");
         const auto library = std::filesystem::canonical(argv[2]);
@@ -407,14 +420,15 @@ int main(int argc, char** argv) {
         }
 
         const auto revision = doris::capture({"git", "rev-parse", "HEAD"}).substr(0, 40);
-        const doris::ResearchGateway gateway("lv2_snapshot_workspace/src/trading_holidays.json");
+        const doris::ResearchGateway gateway("lv2_snapshot_workspace/src/trading_holidays.json", query_workers);
         const auto times = cutoffs();
         std::vector<std::string> labels;
         for (const int minute : times) labels.push_back(timestamp("", minute * 60).substr(1, 5));
         std::cout << Json{{"revision", revision}, {"library_sha256", hash}, {"cutoffs", labels},
                           {"metrics", {"order", "trade", "cancel", "cancel_submit_1s"}},
                           {"phases", {"before_open", "lunch", "closing"}}, {"day_workers", 1},
-                          {"collector", "cpp"}, {"stock_workers", stock_workers}}.dump() << std::endl;
+                          {"collector", "cpp"}, {"stock_workers", stock_workers},
+                          {"query_workers", gateway.query_workers()}}.dump() << std::endl;
         for (const auto& [day, codes] : days)
             std::cout << collect(gateway, day, codes, count, times, stock_workers).dump() << std::endl;
         if (!std::cout) throw std::runtime_error("could not write SZSE workload receipts");

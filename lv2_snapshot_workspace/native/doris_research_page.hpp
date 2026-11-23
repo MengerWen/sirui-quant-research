@@ -16,6 +16,7 @@ using Json = nlohmann::json;
 constexpr std::size_t max_rows = 1'000'000;
 constexpr std::size_t max_bytes = 64 * 1024 * 1024;
 constexpr int query_timeout_seconds = 120;
+constexpr int max_local_query_workers = 3;
 
 struct QueryMetrics {
     std::uint64_t query_count = 0, read_rows = 0, bytes_read = 0;
@@ -34,13 +35,15 @@ struct Page {
 
 class ResearchGateway {
 public:
-    explicit ResearchGateway(const std::string& calendar_path);
+    explicit ResearchGateway(const std::string& calendar_path, int query_workers = 2);
+    int query_workers() const { return query_workers_; }
     Page read(const Json& spec, QueryMetrics& metrics) const;
 
 private:
     Json calendar_;
     std::string login_, database_;
-    mutable std::counting_semaphore<2> dispatch_{2};
+    const int query_workers_;
+    mutable std::counting_semaphore<max_local_query_workers> dispatch_;
 };
 
 std::string capture(const std::vector<std::string>& arguments);
