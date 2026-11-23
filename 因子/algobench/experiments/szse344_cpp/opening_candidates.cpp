@@ -2992,11 +2992,8 @@ TemplateActions opening_template_actions(std::span<const Event> events, const Re
                 shard.stop = last;
                 const auto part_budget = overhead / parts + winner_bytes * (last - first);
                 NativeLocalPlan local(shard, 1, &spec, &display, nullptr, part_budget, true, first, last);
-                thread_local opening_math::ScalarEventDecay event_decay;
-                const bool cache_event_decay = time_bounds_score && last - first >= 128;
-                if (cache_event_decay) event_decay.prepare(spec.events);
                 const double* wall_decay = nullptr;
-                if (cache_event_decay && shard.clock_seconds) {
+                if (time_bounds_score && shard.clock_seconds && last - first >= 128) {
                     constexpr auto radius = CandidateCursor::max_clock_tick;
                     struct TemplateWallDecay {
                         double scale = -1.0;
@@ -3011,9 +3008,9 @@ TemplateActions opening_template_actions(std::span<const Event> events, const Re
                     wall_decay = decay.terms.data() + radius;
                 }
                 CandidateCounts counts{};
-                shard.advance<false, false>(INT64_MAX, counts.data(), [&](CandidateRow& row, std::int64_t) {
+                shard.advance<false>(INT64_MAX, counts.data(), [&](CandidateRow& row, std::int64_t) {
+                    const auto submitted = shard.p.floating[StockColumns::submit_qty][row.replacement];
                     const auto distance = [&] {
-                        const auto submitted = shard.p.floating[StockColumns::submit_qty][row.replacement];
                         return std::abs(std::log((submitted + 1e-12) / (cancel_remaining[row.cancel] + 1e-12)));
                     };
                     if (!time_bounds_score) {
@@ -3022,8 +3019,7 @@ TemplateActions opening_template_actions(std::span<const Event> events, const Re
                         return;
                     }
                     const auto wall = wall_decay ? wall_decay[row.clock_delta] : std::exp(-(row.values[5] / spec.wall));
-                    const auto event = cache_event_decay ? event_decay.at(row.values[6])
-                        : opening_math::ScalarEventDecay::scalar(row.values[6], spec.events);
+                    const auto event = std::exp(-(row.values[6] / spec.events));
                     const auto time = std::sqrt(wall * event);
                     auto& winner = local.winners[row.cancel - first];
                     // The quantity term is at most one. Equality can still improve the original tie order.
