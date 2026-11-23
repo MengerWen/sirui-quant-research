@@ -64,13 +64,15 @@ _WORKER_TRACE = None
 _WORKER_PHASE_TRACE = False
 
 
-def initialize_observed_worker(trace_root, phase_trace, cancel_phase_library, native_stock_stream, *arguments):
+def initialize_observed_worker(trace_root, phase_trace, cancel_phase_library, native_stock_stream, *arguments,
+                               native_arrays=None):
     global _WORKER_TRACE, _WORKER_PHASE_TRACE
     faulthandler.enable(all_threads=True)
     _WORKER_TRACE = Path(trace_root)/f'{os.getpid()}.json'
     _WORKER_PHASE_TRACE = phase_trace
     durable_json(_WORKER_TRACE,dict(pid=os.getpid(),stage='initialize',epoch=time.time()))
-    initialize_worker(*arguments,cancel_phase_library=cancel_phase_library,native_stock_stream=native_stock_stream)
+    initialize_worker(*arguments,cancel_phase_library=cancel_phase_library,native_stock_stream=native_stock_stream,
+        native_arrays=native_arrays)
     durable_json(_WORKER_TRACE,dict(pid=os.getpid(),stage='idle',epoch=time.time()))
 
 
@@ -475,6 +477,10 @@ def prepare(args):
         resources['production_pair_sharding']['bbo_shared_sparse_assignment'] = True
     from algobench.formal_model328_sources import resource_settings
     resource_settings(resources)
+    from algobench.formal_array_native import array_native_identity
+    native_arrays = array_native_identity(resources)
+    if native_arrays and getattr(args,'formal_production',False):
+        raise ValueError('共用原生数组须先通过沪市有界验收')
     native_bbo = None
     from algobench.formal_calibration_assignment_native import load_calibration_assignment, preferred_assignment_build
     assignment = preferred_assignment_build(getattr(args,'f40_assignment_build',None))
@@ -530,6 +536,7 @@ def prepare(args):
         load_cancel_phase_reducer(**value['native_cancel_phase'])
     if recovery is not None:value['trade_side_recovery']=recovery
     if native_exact_object is not None:value['native_exact_object']=native_exact_object
+    if native_arrays is not None:value['native_arrays']=native_arrays
     from algobench.formal_sse_order_ledger_native import order_ledger_build
     order_ledger = order_ledger_build()
     if order_ledger is not None:
@@ -618,6 +625,9 @@ def load_preflight(args):
         from algobench.formal_exactness_native import load_exact_object_library
         if load_exact_object_library(frozen_exact_object['path']).identity != frozen_exact_object['identity']:
             raise ValueError('对象哈希构建身份改变')
+    from algobench.formal_array_native import array_native_identity
+    if array_native_identity(value['resources']) != value.get('native_arrays'):
+        raise ValueError('原生数组构建与已冻结预检不一致')
     frozen_cancel_phase = value.get('native_cancel_phase')
     requested_cancel_phase = getattr(args,'cancel_phase_library',None)
     if requested_cancel_phase is not None and str(requested_cancel_phase.resolve()) != (frozen_cancel_phase or {}).get('path'):
@@ -978,7 +988,8 @@ def stock_probe(args, preflight):
         interval_probe=bool(preflight.get('interval_calibration')),
         fixed_interval_upstream=preflight.get('interval_calibration',{}).get('fixed_upstream_sha256'),
         cancel_phase_library=preflight.get('native_cancel_phase'),
-        native_stock_stream=preflight['resources'].get('native_stock_pair_stream'))
+        native_stock_stream=preflight['resources'].get('native_stock_pair_stream'),
+        native_arrays=preflight.get('native_arrays'))
     records,queries = [],[]
     diagnostic = None
     items = recovered_inputs(read_stocks(day,sorted(args.code),queries,**stock_transport(preflight)),preflight)
@@ -1000,7 +1011,7 @@ def stock_probe(args, preflight):
                 reference = accepted_stock_reference(args,preflight,day,item.code)
             else:
                 reference = (score_stock(item,phases[item.code],shards={**shard_config,'enabled':False},
-                                         use_native_exact_object=False,use_native_cancel_phase=False,use_native_stock_stream=False)
+                    use_native_exact_object=False,use_native_cancel_phase=False,use_native_stock_stream=False,use_native_arrays=False)
                     if args.stock_mode=='compare' else None)
             from algobench.formal_bbo_side_execution import BboBatchDiagnostic
             try:
@@ -1324,6 +1335,8 @@ def run(args,preflight):
         identity['daily_method_audit']=True
     if preflight.get('native_exact_object'):
         identity['native_exact_object']=preflight['native_exact_object']['identity']
+    if preflight.get('native_arrays'):
+        identity['native_arrays']=preflight['native_arrays']
     if preflight.get('native_cancel_phase'):
         identity['native_cancel_phase']=preflight['native_cancel_phase']['binary_sha256']
     prior=publication().read_json(args.output/'factor-bank/run_identity.json',optional=True)
@@ -1355,7 +1368,8 @@ def run(args,preflight):
         pipeline = CanonicalFactorPipeline(max_days=2,unsigned_backlog=resources.get('source_unsigned_backlog_days',2))
         trace_root=args.control/'worker_context'/args.attempt
         trace_root.mkdir(parents=True,exist_ok=True)
-        with ProcessPoolExecutor(max_workers=16,mp_context=context,initializer=initialize_observed_worker,
+        with ProcessPoolExecutor(max_workers=16,mp_context=context,
+                initializer=partial(initialize_observed_worker,native_arrays=preflight.get('native_arrays')),
                 initargs=(trace_root,getattr(args,'worker_phase_trace',False),
                     preflight.get('native_cancel_phase'),
                     resources.get('native_stock_pair_stream'),
@@ -1546,6 +1560,8 @@ def main(argv=None):
     if args.command == 'prepare':
         return prepare(args)
     preflight = load_preflight(args)
+    if preflight.get('native_arrays') and (args.formal_production or args.stock_mode=='bbo-diagnostic'):
+        raise ValueError('共用原生数组要求有界正常评分入口')
     if preflight['resources'].get('native_stock_pair_stream') and (args.formal_production or args.stock_mode=='bbo-diagnostic'):
         raise ValueError('原生逐股配对试算要求有界正常评分入口')
     if preflight['resources'].get('shared_day_input_limit_bytes') and (

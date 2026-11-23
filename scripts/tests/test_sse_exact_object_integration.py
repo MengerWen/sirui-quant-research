@@ -6,7 +6,8 @@ import pytest
 
 import run_sse_public340_calibration as job
 from algobench import formal_exactness_native as native
-from algobench.formal_array_native import current_array_native_execution
+from algobench import formal_sse_production
+from algobench.formal_array_native import ArrayNativeExecution, current_array_native_execution
 
 
 @pytest.mark.parametrize('failed',[False,True])
@@ -38,3 +39,20 @@ def test_object_build_identity_keeps_the_frozen_library_digest(monkeypatch):
     campaign=object.__new__(job.Calibration)
     campaign.a=SimpleNamespace(exact_object_build='object-build')
     assert campaign.exact_object_identity()==dict(build_manifest='object-build',library=expected)
+
+
+@pytest.mark.parametrize('reference,enabled',[(False,True),(True,True),(False,False)])
+def test_sse_stock_only_enables_frozen_arrays_in_candidate(monkeypatch,reference,enabled):
+    import sys
+    from algobench import formal_worker_memory
+
+    settings=ArrayNativeExecution(enabled=True,build_manifest='arrays/BUILD.json')
+    monkeypatch.setattr(formal_sse_production,'_WORKER',dict(native_arrays=settings))
+    monkeypatch.setattr(formal_worker_memory,'begin_worker_stock',lambda date:{})
+    monkeypatch.setitem(sys.modules,'resource',SimpleNamespace(RUSAGE_CHILDREN=0,getrusage=lambda _: (0.,0.)))
+    monkeypatch.setattr(formal_sse_production,'_score_stock',
+        lambda *args,**kwargs: dict(arrays=current_array_native_execution()))
+    result=formal_sse_production.score_stock(SimpleNamespace(date='2024-10-29',input_rows=0),
+        SimpleNamespace(excluded=False),reference=reference,use_native_arrays=enabled)
+    assert result['arrays']==(settings if enabled and not reference else ArrayNativeExecution())
+    assert not current_array_native_execution().enabled
