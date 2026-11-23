@@ -165,6 +165,32 @@ def test_single_stock_one_second_page_stops_without_unbounded_recursion():
     assert metrics.query_count==1
 
 
+def test_full_day_stock_retry_splits_the_session_instead_of_peeling_the_close(monkeypatch):
+    from snapshot import bounded_page_io
+
+    day = "2026-06-30"
+    page = replace(spec(), codes=("000001",), code_range=("000001", "000001"),
+                   data_time_upper_bound=f"{day} 15:00:15")
+    clocks = [f"{day} 09:40:00", f"{day} 10:00:00",
+              f"{day} 13:05:00", f"{day} 13:10:00"]
+    attempts = []
+
+    def read_one(query, **kwargs):
+        interval, = query.data_time_intervals
+        attempts.append(interval)
+        rows = [stamp for stamp in clocks if
+                (interval.start_inclusive is None or interval.start_inclusive <= stamp)
+                and stamp < interval.end_exclusive]
+        if len(rows) > 2:
+            raise PageBudgetExceeded("two-row test budget")
+        return {"000001": pd.DataFrame({"data_time": rows})}
+
+    monkeypatch.setattr(bounded_page_io, "_read_one", read_one)
+    result = load_bounded_code_range(page, max_rows=2)
+    assert result["000001"].data_time.tolist() == clocks
+    assert len(attempts) == 3
+
+
 def test_buffered_page_uses_bounded_large_reads_and_preserves_complete_rows():
     requests = []
     class ReadyPage(io.BytesIO):

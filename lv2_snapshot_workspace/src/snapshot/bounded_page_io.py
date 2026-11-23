@@ -208,10 +208,15 @@ def load_bounded_code_range(
                 else:
                     interval=intervals[0];end=pd.Timestamp(interval.end_exclusive)
                     if interval.start_inclusive is None:
-                        floor=pd.Timestamp(page.date)
-                        split=max(floor,end-pd.Timedelta(minutes=15))
-                        if split>=end:
+                        midnight = pd.Timestamp(page.date)
+                        auction = midnight + pd.Timedelta(hours=9, minutes=15)
+                        # Anchor the estimate to the morning auction for an L2 day.
+                        # The left query keeps its unbounded prefix, including early rows.
+                        floor = auction if (end - auction).total_seconds() >= 2 else midnight
+                        seconds = int((end - floor).total_seconds())
+                        if seconds < 2:
                             raise PageBudgetExceeded('unbounded single-stock time prefix exceeds page budget') from None
+                        split = floor + pd.Timedelta(seconds=seconds // 2)
                     else:
                         start=pd.Timestamp(interval.start_inclusive);seconds=int((end-start).total_seconds())
                         if seconds<2:
