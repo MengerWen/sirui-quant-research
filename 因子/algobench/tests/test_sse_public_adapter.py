@@ -64,6 +64,21 @@ def test_projected_integer_arrays_keep_the_original_list_inference(values):
     pd.testing.assert_series_equal(pd.Series(actual),pd.Series(list(integers)),check_exact=True)
 
 
+@pytest.mark.parametrize('accelerated',[False,True])
+def test_stock_post_quote_projection_keeps_residual_lifecycle_and_factor_inputs_exact(accelerated):
+    from test_sse_order_flow import tables,book
+    raw=tables(book()+[(6,'09:30:00',10,'B',400,10.)],[(5,'09:30:00',10,2,'B',600,10.)],[])
+    expected,_=adapt_tables(raw,accelerated=accelerated)
+    actual,_=adapt_tables(raw,accelerated=accelerated,post_quote_projection=True)
+    for name in ('events','lifecycle','event_prestate'):
+        left,right=(getattr(value,name).copy() for value in (expected,actual))
+        left.attrs={};right.attrs={}
+        pd.testing.assert_frame_equal(left,right,check_exact=True)
+    left,right=(value.event_prestate.attrs['szse_post_state_frame'].frame for value in (expected,actual))
+    pd.testing.assert_frame_equal(left.loc[:,right.columns],right,check_exact=True)
+    assert len(right.columns)==12
+
+
 @pytest.mark.parametrize('source', [residual, partial_level])
 def test_public_facts_follow_certified_logical_orders(source):
     replay = reconstruct_sse_orders(source(), window_spec=WINDOW)

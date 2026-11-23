@@ -125,7 +125,7 @@ def _sequence_positions(axis,keys):
 
 def build_public_input(events, *, window_spec, channel_index, variant='px', top_n=5,
                        reconstruction=None, phase=None, accelerated=True, kernel_projection=False,
-                       calibration_projection=False,reuse_certified_source=True):
+                       calibration_projection=False,reuse_certified_source=True,post_quote_projection=False):
     """复用原生盘口前后态；逻辑入场仅供公共整数账本和因子层消费。"""
     from types import SimpleNamespace
     from .event_windows import canonicalize_event_block, split_event_windows,attach_numeric_events
@@ -137,7 +137,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     from .sse_visible_input import substitute_public_input, summarize_public_input
     from .sse_channel_sequence import EQUITY_CLOCK
 
-    if kernel_projection and calibration_projection:
+    if sum((kernel_projection,calibration_projection,post_quote_projection))>1:
         raise ValueError("SSE input projections must be selected independently")
     phases = {}
     def begin():
@@ -179,14 +179,19 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     emitted_legs=None
     quote_columns=('ts','event_pos','best_bid_tick_pre','best_ask_tick_pre',
         'best_bid_qty_pre','best_ask_qty_pre')
+    post_columns = None
     if calibration_projection:
         from .formal_real_data_calibration import STRUCTURAL_EVENT_PRESTATE_LEGS
         emitted_legs=STRUCTURAL_EVENT_PRESTATE_LEGS
+        post_columns=(*quote_columns,'seq','event_leg')
+    if post_quote_projection:
+        post_columns=(*quote_columns,'seq','event_leg','action_order_id',
+            'bid_depth_topn_pre','ask_depth_topn_pre','microprice_tick_pre')
     if accelerated:
         from .event_prestate_accel import build_certified_sse_prestate
         pre = build_certified_sse_prestate(windows, replay, top_n=top_n,
             projected_columns=columns, capture_post=not kernel_projection,emitted_event_legs=emitted_legs,
-            post_projected_columns=(*quote_columns,'seq','event_leg') if calibration_projection else None)
+            post_projected_columns=post_columns)
     numeric_prestate = pre is not None
     if pre is None:
         pre = build_event_prestate(windows, top_n=top_n,
@@ -204,8 +209,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             native_post[side+'_topn_count_pre']=np.fromiter((len(book) for book in books),dtype=np.int64,count=len(books))
             native_post[side+'_topn_boundary_pre']=[float(reduce(book)) if len(book) else np.nan for book in books]
         native_post=native_post.loc[:,[name for name in columns if name in native_post]]
-    if calibration_projection:
-        native_post=native_post.loc[:,[*quote_columns,'seq','event_leg']]
+    if post_columns is not None:
+        native_post=native_post.loc[:,list(post_columns)]
     finish('prestate', start)
     phases['prestate']['certified_source_reused']=reused_source
     start = begin()
@@ -318,13 +323,17 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         result = result.iloc[state_order]
         result.index = pd.RangeIndex(len(result))
         result['event_pos'] = state_positions
-        result['ord_type'] = 'L'
-        trade = result.event_leg.astype(str).str.startswith('trade')
-        result.loc[trade, 'ref_complete_pre'] = True
+        if 'ord_type' in result:
+            result['ord_type'] = 'L'
+        if 'ref_complete_pre' in result:
+            trade = result.event_leg.astype(str).str.startswith('trade')
+            result.loc[trade, 'ref_complete_pre'] = True
         for name in ('best_bid_tick_pre', 'best_ask_tick_pre', 'spread_ticks_pre', 'qty_ahead_pre', 'amount_reference_price_tick_pre'):
-            result[name] = pd.array(result[name], dtype='Int64')
+            if name in result:
+                result[name] = pd.array(result[name], dtype='Int64')
         for name in ('pre_state_complete_pre', 'ref_complete_pre', 'count_eligible_pre', 'qty_eligible_pre', 'amount_eligible_pre'):
-            result[name] = pd.array(result[name], dtype='boolean')
+            if name in result:
+                result[name] = pd.array(result[name], dtype='boolean')
         for side in ('bid','ask'):
             count,boundary=side+'_topn_count_pre',side+'_topn_boundary_pre'
             if count in result:
@@ -347,7 +356,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         else:
             public_post = project_states(projected_post, birth_post)
             for name in ('best_bid_tick_pre', 'best_ask_tick_pre', 'spread_ticks_pre', 'pre_state_complete_pre'):
-                public_post[name] = list(public_post[name])
+                if name in public_post:
+                    public_post[name] = list(public_post[name])
         public_post.attrs = {}
         public_pre.attrs['szse_post_state_frame'] = _PostStateFrame(public_post)
     component('public_states')

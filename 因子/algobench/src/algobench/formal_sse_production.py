@@ -140,7 +140,8 @@ def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings,
 
 
 def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
-                f40_memo=None, on_phase=None, use_native_exact_object=True, f40_candidate_reservation_bytes=0):
+                f40_memo=None, on_phase=None, use_native_exact_object=True, f40_candidate_reservation_bytes=0,
+                post_quote_projection=False):
     """股票临时对象退出作用域后回收，完整计时覆盖回收与子进程收尾。"""
     import gc
     import resource
@@ -158,7 +159,7 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
         with exact_object_scope:
             value = _score_stock(item, phase, reference=reference, shards=shards,
                 audit_root=audit_root, f40_memo=f40_memo, on_phase=on_phase,
-                f40_candidate_reservation_bytes=f40_candidate_reservation_bytes)
+                f40_candidate_reservation_bytes=f40_candidate_reservation_bytes,post_quote_projection=post_quote_projection)
     finally:
         if enabled:
             gc.enable()
@@ -188,7 +189,7 @@ def f40_candidate_workload(telemetry):
 
 
 def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
-                 f40_memo=None, on_phase=None, f40_candidate_reservation_bytes=0):
+                 f40_memo=None, on_phase=None, f40_candidate_reservation_bytes=0, post_quote_projection=False):
     """同一公开生命周期用于主因子、撤单和深度来源；原始输入不返回父进程。"""
     import resource
     import numpy as np
@@ -250,7 +251,8 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
                 wall_seconds=timing.perf_counter()-start,cpu_seconds=timing.process_time()-cpu)
         order_replay_seconds = timing.perf_counter() - mark
         public,diagnostic = build_public_input(events,window_spec=production_window(),
-            channel_index=state['clocks'][item.date][channel],phase=phase,reconstruction=replay)
+            channel_index=state['clocks'][item.date][channel],phase=phase,reconstruction=replay,
+            post_quote_projection=post_quote_projection)
         input_seconds = timing.perf_counter()-mark
         if on_phase: on_phase('public_input_complete')
         f40_cache_telemetry={}

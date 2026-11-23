@@ -142,7 +142,8 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
         post = holder.frame if take_ownership else holder.frame.copy()
         post.attrs = {}
         known_post = post.action_order_id.isin(ids)
-        post['ord_type'] = 'L'
+        if 'ord_type' in post:
+            post['ord_type'] = 'L'
         for name in ('price_tick','effective_price_tick_pre','amount_reference_price_tick_pre'):
             if name in post:
                 post[name] = post[name].astype(float)
@@ -151,14 +152,17 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
                     selected &= ~post.event_leg.astype(str).str.startswith('trade')
                 post.loc[selected,name] = post.loc[selected,'action_order_id'].map(prices).to_numpy(float)
         order_post = post.event_leg.eq('order')
-        trade_post = post.event_leg.astype(str).str.startswith('trade')
-        trade_prices = canonical.loc[canonical.etype.eq('trade')].set_index('seq').price_tick
-        post.loc[trade_post,'price_tick'] = post.loc[trade_post,'seq'].map(trade_prices).to_numpy(float)
-        initial_post = post.action_order_id.map(facts.initial_quantity).fillna(0).gt(0)
-        post.loc[known_post & order_post & initial_post,'qty_ahead_pre'] = 0.
+        if 'price_tick' in post:
+            trade_post = post.event_leg.astype(str).str.startswith('trade')
+            trade_prices = canonical.loc[canonical.etype.eq('trade')].set_index('seq').price_tick
+            post.loc[trade_post,'price_tick'] = post.loc[trade_post,'seq'].map(trade_prices).to_numpy(float)
+        if 'qty_ahead_pre' in post:
+            initial_post = post.action_order_id.map(facts.initial_quantity).fillna(0).gt(0)
+            post.loc[known_post & order_post & initial_post,'qty_ahead_pre'] = 0.
         if 'amount_reference_reason_pre' in post:
             post.loc[known_post & order_post, 'amount_reference_reason_pre'] = 'submit_price'
-        post.loc[known_post & order_post,'qty'] = post.loc[known_post & order_post,'action_order_id'].map(facts.quantity).to_numpy()
+        if 'qty' in post:
+            post.loc[known_post & order_post,'qty'] = post.loc[known_post & order_post,'action_order_id'].map(facts.quantity).to_numpy()
         post.loc[known_post & order_post,'ts'] = to_datetime(post.loc[known_post & order_post,'action_order_id'].map(facts.first_time)).to_numpy()
         post = select(post, (~order_post | known_post)
             & ~(post.event_leg.eq('cancel') & post.seq.isin(removed)))
