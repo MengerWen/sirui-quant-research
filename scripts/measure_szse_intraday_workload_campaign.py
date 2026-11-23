@@ -181,7 +181,7 @@ def collect(day, codes, counts, hot, binary_dir, run):
     try:
         raw = subprocess.check_output([
             binary_dir / 'collect_szse_intraday_workload', '--library', binary_dir / 'libszse_intraday_counts.so',
-            '--prepared-mysql', binary_dir / 'doris_prepared_mysql', '--picks', picks, '--l1-trade-counts', hints,
+            '--picks', picks, '--prepared-mysql', binary_dir / 'doris_prepared_mysql', '--l1-trade-counts', hints,
             '--query-workers', str(run['query_workers']), '--stock-workers', str(run['stock_workers']),
         ], timeout=240)
     finally:
