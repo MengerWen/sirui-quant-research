@@ -14,6 +14,8 @@
 
 沪市 2025-07-15 至 17 的原版续跑已完成。三日 6,845 个股日、六核和八组结构值、12 份 F40 支撑与逐股科学审计均已回读，与历史从头结果一致。[独立恢复与回读记录](2026-11-23-sse-july-calibration-resume.md)
 
+同一三日的 `fb7f74ae8` 从头定参试算全量对账通过。从取数到持久回读用时 1,901.753 秒，平均 633.918 秒／日，较历史同区间少 78.258 秒。600930 最大分量的精确指派用时 1,063.192 秒。[候选运行及对账](2026-11-23-sse-july-calibration-cpp-trial.md)
+
 在 Windows 清除子进程 PATH 上的 Python 路径后，直接运行六个 C++ 入口。Doris SQL 生成覆盖 36 份条件组合，集合竞价覆盖沪深各一例，并发日志完整写入 12 条记录，P75 选日在五日样本中与旧规则逐字节相同。三只沪市股票的冻结结构参数与原解析器相同，OFI 的十列和浮点位型与已归档样本相同。OFI 加载独立的 Arrow、Arrow Compute 和 Parquet 动态库。六个程序及三个 Arrow 库均无 Python DLL 导入。完整业务仍需验证取数连接、调度、账户资源保护、发布和恢复各自的运行入口。[可执行文件与结果哈希](2026-11-23-sse-july-calibration-evidence/native-entries-windows.json)
 
 - 根项目和研究仓库分别声明 `lowlat → lowlat.cli:main`、`clusterlob → clusterlob.cli:main` 和 `factor-lab → factor_lab.cli:main`。wenjie 持久环境下的三个命令脚本均调用对应 Python 模块。研究仓库的默认环境构建会从本仓库安装这三个包，并按包入口元数据生成命令。三个入口的导入目标取决于安装的仓库版本。七月试算使用任务专用环境和显式脚本路径。[环境构建入口](../../scripts/prepare_server_environment.py)
