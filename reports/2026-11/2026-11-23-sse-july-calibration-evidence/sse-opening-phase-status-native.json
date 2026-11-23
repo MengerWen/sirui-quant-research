@@ -1,0 +1,112 @@
+{
+  "catalog_sha256": "cb1509ca339ae6a7d72f6d8ba4437b9309936df4d0e4b80bb038dfa1e3f3f908",
+  "days": [
+    {
+      "date": "2024-10-29",
+      "source_file_sha256": "3a250af35aa866e0b14f77a208c9fbd2572e5a22c533718b3db969864050418d",
+      "rows": 221250,
+      "requested": 2266,
+      "excluded": 0,
+      "missing": 9,
+      "phase_status_sha256": "4165d0f4d070d031aa7184816d94f0f9878301a0071c85c03764fc60a464d7f6",
+      "exact": true,
+      "timings": {
+        "python": [
+          0.05830959999730112,
+          0.05529430000024149,
+          0.058639700000640005,
+          0.05587039999954868,
+          0.05591909999930067,
+          0.05575449999741977,
+          0.05724870000267401,
+          0.05482100000517676
+        ],
+        "native": [
+          0.053190899998298846,
+          0.04965020000236109,
+          0.048233499997877516,
+          0.04881729999760864,
+          0.046873500003130175,
+          0.045789400006469805,
+          0.04694809999637073,
+          0.04730520000157412
+        ]
+      },
+      "medians": {
+        "python": 0.055894749999424675,
+        "native": 0.04776934999972582
+      },
+      "source": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261026/phases/2024-10-29/phases.parquet",
+        "bytes": 72689,
+        "revision": "0444528daa485b7ff13799d77756f95e80701ca1",
+        "content_sha256": "ce41069ae842e24f4eb52ecbf1ac968d17d01d86a8bbc63b5f54b2e01a80b49c",
+        "point_in_time_codes_sha256": "2ed4d8f7a72403aeddb2f9ffdf6fc240889a79da98ea7244d822947445ba9652",
+        "table": "l2.official_snapshot_history_raw"
+      }
+    },
+    {
+      "date": "2024-10-08",
+      "source_file_sha256": "874acc23ba977bf37de17b76562f7863ecf47333ea3591d3d05c9caba327a280",
+      "rows": 224319,
+      "requested": 2266,
+      "excluded": 1,
+      "missing": 7,
+      "phase_status_sha256": "a64dff577bbb758db5fe0982ba272edb2091e8c04a46d4438f6cf11307f5d2d5",
+      "exact": true,
+      "timings": {
+        "python": [
+          0.055857300001662225,
+          0.056597700000565965,
+          0.05657939999946393,
+          0.056140100001357496,
+          0.05509650000021793,
+          0.05794570000580279,
+          0.05708510000113165,
+          0.0588352999984636
+        ],
+        "native": [
+          0.04821979999542236,
+          0.04860880000342149,
+          0.045840799997677095,
+          0.04660660000081407,
+          0.04701590000331635,
+          0.046573400002671406,
+          0.04785170000104699,
+          0.051030000002356246
+        ]
+      },
+      "medians": {
+        "python": 0.05658855000001495,
+        "native": 0.04743380000218167
+      },
+      "source": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261026/phases/2024-10-08/phases.parquet",
+        "bytes": 68485,
+        "revision": "4a596175222c5d27f9683e318a766d7031d58573",
+        "content_sha256": "2691851d8b9d340f1eb8b0e7a4f781a1bcfb6ff38ce489cc5593df8d350930dc",
+        "point_in_time_codes_sha256": "d3e0c57702605788edbe02445549cf08f6d61befc0630a8a0b4c9b3fb1763efc",
+        "table": "l2.official_snapshot_history_raw"
+      }
+    }
+  ],
+  "revision": "0f4500eac07970b84263301594e430a8be3786d1",
+  "wall_seconds_boundary": "Existing opening-phase reducer on full frozen phase rows including stock validation, status generation and catalog verification. No SQL or full business timing.",
+  "windows_tests": {
+    "native_passed": 102,
+    "native_skipped": 2,
+    "fallback_selected_passed": 2
+  },
+  "linux_guard": {
+    "account": "wangly",
+    "path": "outputs/sirui/algobench/reports/guard/native-sse-phase-0f4500eac-r01_20261123T114447Z_2c7d1a041d9743b488b0f2831b9ca037.json",
+    "sha256_verified_direct_s3": "d8840e51f9bf02dfb84a3cc070d34992f2ac3420eb1d16f270424be837039c1b",
+    "passed": 104,
+    "standalone_path_empty": true,
+    "cores": 2,
+    "memory_max_bytes": 17179869184,
+    "memory_peak_bytes": 229638144,
+    "swap_peak_bytes": 0,
+    "business_wall_seconds": 4.306077819317579
+  }
+}
