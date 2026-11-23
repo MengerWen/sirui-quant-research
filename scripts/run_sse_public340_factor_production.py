@@ -505,6 +505,10 @@ def prepare(args):
         storage=dict(account_bytes=account['size'],conservative_peak_bytes=peak,quota=account['details']['quota']['quota'],
             campaign_capacity=capacity,
             system=system,retained_limit=output_limit(args),hot_limit=HOT_LIMIT),raw_three_tables_persisted=False)
+    prepared_mysql = getattr(args,'prepared_mysql',None)
+    if prepared_mysql is not None:
+        driver = prepared_mysql.resolve(strict=True)
+        resources['prepared_mysql'] = dict(path=str(driver),sha256=sha(driver))
     if recovery is not None:value['trade_side_recovery']=recovery
     if native_exact_object is not None:value['native_exact_object']=native_exact_object
     from algobench.formal_sse_order_ledger_native import order_ledger_build
@@ -563,6 +567,9 @@ def load_preflight(args):
         raise ValueError('逐日方法审计要求与预检不一致')
     if bool(value['resources'].get('post_quote_projection')) != bool(getattr(args,'production_post_quote_projection',False)):
         raise ValueError('盘口后态列投影与预检不一致')
+    requested_driver = getattr(args,'prepared_mysql',None)
+    if requested_driver is not None and str(requested_driver.resolve(strict=True)) != value['resources'].get('prepared_mysql',{}).get('path'):
+        raise ValueError('Doris 预处理客户端与预检不一致')
     requested_clock=getattr(args,'clock_root',None)
     admission=value.get('admission_inventory')
     if str(getattr(args,'admission_inventory',None))!=str((admission or {}).get('path')):
@@ -720,9 +727,21 @@ def ensure_clock(args, preflight, day, shared=None):
     return proof
 
 
-def read_stocks(day, codes, telemetry, *, priority_codes=()):
+def read_stocks(day, codes, telemetry, *, priority_codes=(), popen_factory=None):
     plan = stock_plan(day,codes,priority_codes=priority_codes)
-    return iter_raw_day_by_code(plan,arrow_threads=4,telemetry_sink=lambda row:telemetry.append(asdict(row)))
+    options=dict(popen_factory=popen_factory) if popen_factory is not None else {}
+    return iter_raw_day_by_code(plan,arrow_threads=4,telemetry_sink=lambda row:telemetry.append(asdict(row)),**options)
+
+
+def stock_transport(preflight):
+    prepared = preflight.get('resources',{}).get('prepared_mysql')
+    if prepared is None:
+        return {}
+    driver = Path(prepared['path'])
+    if sha(driver) != prepared['sha256']:
+        raise ValueError('Doris 预处理客户端构建与预检不一致')
+    from snapshot.native_doris_prepared import prepared_mysql_factory
+    return dict(popen_factory=prepared_mysql_factory(driver))
 
 
 def stock_plan(day, codes, *, priority_codes=()):
@@ -752,8 +771,9 @@ def collect_stock_rows(preflight, shared, day, codes, phases, clock, queries, ta
     descriptor=read_admission_day(preflight,day)
     described={row['code']:row for row in descriptor['stocks']} if descriptor else {}
     cached=[]
+    transport=stock_transport(preflight)
     def loader(plan, **kwargs):
-        for item in recovered_inputs(read_stocks(day,codes,queries,priority_codes=priority),preflight):
+        for item in recovered_inputs(read_stocks(day,codes,queries,priority_codes=priority,**transport),preflight):
             if descriptor:validate_stock(item,phases[item.code],described[item.code])
             restored=accepted_stock_result(preflight,item,phases[item.code])
             if restored is not None:
@@ -855,7 +875,7 @@ def stock_probe(args, preflight):
         fixed_interval_upstream=preflight.get('interval_calibration',{}).get('fixed_upstream_sha256'))
     records,queries = [],[]
     diagnostic = None
-    items = recovered_inputs(read_stocks(day,sorted(args.code),queries),preflight)
+    items = recovered_inputs(read_stocks(day,sorted(args.code),queries,**stock_transport(preflight)),preflight)
     from build_sse_admission_inventory import read_day as read_admission_day,validate_stock
     descriptor=read_admission_day(preflight,day)
     described={row['code']:row for row in descriptor['stocks']} if descriptor else {}
@@ -1334,6 +1354,7 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--bbo-shared-assignment',action='store_true',help='完整侧稀疏组件复用已核验的 F40 指派构建')
     result.add_argument('--f40-assignment-build',type=Path,help='冻结并使用已核验的 F40 原生稀疏指派构建')
     result.add_argument('--exact-object-build',type=Path,help='冻结并使用已核验的对象规范化与哈希构建')
+    result.add_argument('--prepared-mysql',type=Path,help='用已核验的 Doris 预处理客户端读取股票页')
     result.add_argument('--f40-cache-root',type=Path,action='append',help='复用完整依赖身份一致的 F40 已选匹配边')
     result.add_argument('--bbo-side-checkpoints',action='store_true',help='为完整 BBO 买卖侧匹配保存有身份校验的断点')
     result.add_argument('--bbo-checkpoint-root',type=Path,help='复用同一数学身份的完整侧断点目录，保留各次运行的独立 preflight')

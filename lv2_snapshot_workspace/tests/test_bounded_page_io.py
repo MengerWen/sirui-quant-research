@@ -345,3 +345,23 @@ def test_sql_slot_serializes_separate_account_processes_at_limit_one(tmp_path, m
         assert child.poll() is None
     stdout, stderr = child.communicate(timeout=10)
     assert child.returncode == 0 and stdout.strip() == "acquired", stderr
+
+
+def test_prepared_mysql_factory_uses_only_masked_login_metadata(tmp_path, monkeypatch):
+    from snapshot import native_doris_prepared as prepared
+
+    driver = tmp_path / 'doris_prepared_mysql'
+    driver.touch()
+
+    def metadata(command, **kwargs):
+        assert command == ['mysql_config_editor', 'print', '--login-path=profile']
+        return '[profile]\nuser = reader\npassword = *****\nhost = "market-data"\nport = 9030\n'
+
+    monkeypatch.setattr(prepared.subprocess, 'check_output', metadata)
+    monkeypatch.setattr(prepared.subprocess, 'Popen', lambda argv, **kwargs: (argv, kwargs))
+    launch = prepared.prepared_mysql_factory(driver, login_path='profile')
+    argv, binding = launch(['mysql', '--login-path=profile', '--batch'], stdin=-1)
+    assert argv == [str(driver.resolve()), '--login-path=profile', '--batch']
+    assert binding['stdin'] == -1 and binding['env']['SIRUI_DORIS_PREPARED_PORT'] == '9030'
+    assert binding['env']['SIRUI_DORIS_PREPARED_HOST'] == 'market-data'
+    assert '*****' not in binding['env'].values()
