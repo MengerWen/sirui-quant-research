@@ -1,0 +1,2222 @@
+{
+  "date": "2024-10-29",
+  "revision": "58d934e60ad44162921e26044b2d2da35669698f",
+  "stock_days": 2266,
+  "compared_columns": 340,
+  "panels": {
+    "old": {
+      "panel": {
+        "reference": {
+          "bytes": 5850293,
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-11894d4b4/factor-bank/old256/days/2024-10-29/p75-audited-11894d4b4/factors.parquet",
+          "role": "panel",
+          "sha256": "8ef7f2cb7b3ca513fc6e6c0b7f370bd7fe0ea666c20b9c574f4080a50992a0eb"
+        },
+        "candidate": {
+          "bytes": 5850293,
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-native-levels-01a2090a-r01/factor-bank/old256/days/2024-10-29/sse-p75-native-levels-01a2090a-r01/factors.parquet",
+          "role": "panel",
+          "sha256": "8ef7f2cb7b3ca513fc6e6c0b7f370bd7fe0ea666c20b9c574f4080a50992a0eb"
+        },
+        "hash_identical": true,
+        "bitwise_compared_columns": 272
+      },
+      "audit": {
+        "reference": {
+          "bytes": 163917,
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-11894d4b4/factor-bank/old256/days/2024-10-29/p75-audited-11894d4b4/audit.parquet",
+          "role": "audit",
+          "sha256": "c27f081eb529fbc2cadc64b6673fd3316ee74bddb59164e3534410773c731f0e"
+        },
+        "candidate": {
+          "bytes": 163917,
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-native-levels-01a2090a-r01/factor-bank/old256/days/2024-10-29/sse-p75-native-levels-01a2090a-r01/audit.parquet",
+          "role": "audit",
+          "sha256": "c27f081eb529fbc2cadc64b6673fd3316ee74bddb59164e3534410773c731f0e"
+        },
+        "hash_identical": true
+      }
+    },
+    "depth": {
+      "panel": {
+        "reference": {
+          "bytes": 33118,
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-11894d4b4/factor-bank/depth24/days/2024-10-29/p75-audited-11894d4b4/factors.parquet",
+          "role": "panel",
+          "sha256": "5fb3005219e9d2311c1d8c2b30d88e4302351b1f2a4da0210f9a9851e99e5a71"
+        },
+        "candidate": {
+          "bytes": 33118,
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-native-levels-01a2090a-r01/factor-bank/depth24/days/2024-10-29/sse-p75-native-levels-01a2090a-r01/factors.parquet",
+          "role": "panel",
+          "sha256": "5fb3005219e9d2311c1d8c2b30d88e4302351b1f2a4da0210f9a9851e99e5a71"
+        },
+        "hash_identical": true,
+        "bitwise_compared_columns": 20
+      },
+      "audit": {
+        "reference": {
+          "bytes": 163917,
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-11894d4b4/factor-bank/depth24/days/2024-10-29/p75-audited-11894d4b4/audit.parquet",
+          "role": "audit",
+          "sha256": "c27f081eb529fbc2cadc64b6673fd3316ee74bddb59164e3534410773c731f0e"
+        },
+        "candidate": {
+          "bytes": 163917,
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-native-levels-01a2090a-r01/factor-bank/depth24/days/2024-10-29/sse-p75-native-levels-01a2090a-r01/audit.parquet",
+          "role": "audit",
+          "sha256": "c27f081eb529fbc2cadc64b6673fd3316ee74bddb59164e3534410773c731f0e"
+        },
+        "hash_identical": true
+      }
+    },
+    "cancel_buy": {
+      "panel": {
+        "reference": {
+          "bytes": 565451,
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-11894d4b4/factor-bank/cancel-buy24/days/2024-10-29/p75-audited-11894d4b4/factors.parquet",
+          "role": "panel",
+          "sha256": "db47b868531c13df540347a3280ae8eeae2a13905e613e74d246456e56a61f00"
+        },
+        "candidate": {
+          "bytes": 565451,
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-native-levels-01a2090a-r01/factor-bank/cancel-buy24/days/2024-10-29/sse-p75-native-levels-01a2090a-r01/factors.parquet",
+          "role": "panel",
+          "sha256": "db47b868531c13df540347a3280ae8eeae2a13905e613e74d246456e56a61f00"
+        },
+        "hash_identical": true,
+        "bitwise_compared_columns": 24
+      },
+      "audit": {
+        "reference": {
+          "bytes": 163917,
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-11894d4b4/factor-bank/cancel-buy24/days/2024-10-29/p75-audited-11894d4b4/audit.parquet",
+          "role": "audit",
+          "sha256": "c27f081eb529fbc2cadc64b6673fd3316ee74bddb59164e3534410773c731f0e"
+        },
+        "candidate": {
+          "bytes": 163917,
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-native-levels-01a2090a-r01/factor-bank/cancel-buy24/days/2024-10-29/sse-p75-native-levels-01a2090a-r01/audit.parquet",
+          "role": "audit",
+          "sha256": "c27f081eb529fbc2cadc64b6673fd3316ee74bddb59164e3534410773c731f0e"
+        },
+        "hash_identical": true
+      }
+    },
+    "cancel_sell": {
+      "panel": {
+        "reference": {
+          "bytes": 563999,
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-11894d4b4/factor-bank/cancel-sell24/days/2024-10-29/p75-audited-11894d4b4/factors.parquet",
+          "role": "panel",
+          "sha256": "52af12c5ad7f6649d6aedd1886d118a71a3f766427b55efafadc804f3b1c3169"
+        },
+        "candidate": {
+          "bytes": 563999,
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-native-levels-01a2090a-r01/factor-bank/cancel-sell24/days/2024-10-29/sse-p75-native-levels-01a2090a-r01/factors.parquet",
+          "role": "panel",
+          "sha256": "52af12c5ad7f6649d6aedd1886d118a71a3f766427b55efafadc804f3b1c3169"
+        },
+        "hash_identical": true,
+        "bitwise_compared_columns": 24
+      },
+      "audit": {
+        "reference": {
+          "bytes": 163917,
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-11894d4b4/factor-bank/cancel-sell24/days/2024-10-29/p75-audited-11894d4b4/audit.parquet",
+          "role": "audit",
+          "sha256": "c27f081eb529fbc2cadc64b6673fd3316ee74bddb59164e3534410773c731f0e"
+        },
+        "candidate": {
+          "bytes": 163917,
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-native-levels-01a2090a-r01/factor-bank/cancel-sell24/days/2024-10-29/sse-p75-native-levels-01a2090a-r01/audit.parquet",
+          "role": "audit",
+          "sha256": "c27f081eb529fbc2cadc64b6673fd3316ee74bddb59164e3534410773c731f0e"
+        },
+        "hash_identical": true
+      }
+    },
+    "model328": {
+      "panel": {
+        "reference": {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-11894d4b4/factor-bank/model328/shards/date=2024-10-29.parquet",
+          "role": "panel",
+          "sha256": "f7f4e38779a10b14ef4f48631467321b0a79b087ad91592f69c1504a999775fd"
+        },
+        "candidate": {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-native-levels-01a2090a-r01/factor-bank/model328/shards/date=2024-10-29.parquet",
+          "role": "panel",
+          "sha256": "c1648484637d8f89b7cded45e7b971d82e6a5c58f8fc519023f1bbf207d5f299"
+        },
+        "hash_identical": false,
+        "bitwise_compared_columns": 340
+      },
+      "audit": {
+        "reference": {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-11894d4b4/factor-bank/model328/audits/2024-10-29.json",
+          "role": "audit",
+          "sha256": "639f47a57064974bfcadfef8433ce4bd8bababf0696d3d309f7c962df2f6e492"
+        },
+        "candidate": {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-native-levels-01a2090a-r01/factor-bank/model328/audits/2024-10-29.json",
+          "role": "audit",
+          "sha256": "c25772c4f2eca9e5de34be0b40abdeded48cd19ca57d710c8b671d6d769fe5ef"
+        },
+        "hash_identical": false
+      }
+    }
+  },
+  "diagnostics": {
+    "p75-audited-11894d4b4": {
+      "stock_diagnostics_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-11894d4b4/factor-bank/stock_diagnostics/2024-10-29.json",
+      "stock_diagnostics_sha256": "ee59f45c5fd687d747892d09315809cd3b16de0f70dc8088a9b24b563ab0f20d",
+      "stock_identity_digest": "cc70ebed431ee7c796484ab64c628628abccc7d8cbb71ba4b5f0d39045906a37",
+      "method_audit_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-11894d4b4/factor-bank/production_audits/2024-10.json",
+      "method_audit_sha256": "84033e2b4954f5d15cfe611c0463e8369d3593749f4347904b3b5211ab503317",
+      "method_audit_science": {
+        "market": "XSHG",
+        "month": "2024-10",
+        "through_date": "2024-10-29",
+        "message_axis": "Q_equity",
+        "censoring": {
+          "censored_node_fraction": 0.006580182618128538,
+          "censored_nodes": 17488,
+          "censored_positive_count_numerator": 652.1743441202112,
+          "censored_positive_numerator_fraction": 0.00628431492740324,
+          "nodes": 2657677,
+          "passed": true,
+          "positive_count_numerator": 103778.11291352613
+        },
+        "special_positive_gap_edges": 0,
+        "days": [
+          {
+            "censoring": {
+              "censored_node_fraction": 0.006580182618128538,
+              "censored_nodes": 17488,
+              "censored_positive_count_numerator": 652.1743441202112,
+              "censored_positive_numerator_fraction": 0.00628431492740324,
+              "nodes": 2657677,
+              "passed": true,
+              "positive_count_numerator": 103778.11291352613
+            },
+            "daily_audit_sha256": "68f04df789e1de72b8b7a163b15217a22856c87159cf820d8eb69b5646fc70bd",
+            "date": "2024-10-29",
+            "observed_stock_days": 2257,
+            "special_positive_gap_edges": 0,
+            "unavailable_stock_days": {
+              "no_evidence": 9,
+              "registered_source_gap": 0
+            }
+          }
+        ]
+      },
+      "clock_sha256": "cdd0b48de0a6584a30be756d5f2db000ea801eee24608f5dde3ce5e11bf8fc60",
+      "clock_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/p75-audited-11894d4b4/clocks/2024-10-29/clock.json",
+      "clock_science": "5d4afd8b552db17d1484996222b4f7cfc61b048c982c500110e971df381197cf",
+      "clock_files": [
+        {
+          "channel": "1",
+          "npz_sha256": "1e41dac08925683ed5b7729a21fcc40114aac0d944cf7cd13cfb03883e63bb38",
+          "sidecar_sha256": "44100803c34a3b65a19969d83c520e3fa14da46814d5c853664bda1604314f40",
+          "arrays": {
+            "births": "589b5eeab679595325ed485138e2e1edcf5c66a774189086277586b9d4affbba",
+            "observed": "ef2eeb00318e5a56b8c7a6b99afb3e17d9c97683abceb16af76ad2d468cf92ba",
+            "residuals": "1be15727ccc97ca572fee62eaae173a3a5205220e1c345f2adca449d6a7f8e88"
+          }
+        },
+        {
+          "channel": "2",
+          "npz_sha256": "00d9e84e98fe6e6121006019e6165409f923b2ae594aa0a5cd272456eb418fd0",
+          "sidecar_sha256": "6cfee697e0a4010e83f94547e87438e04f94e5637ef14e83a280674fd0980a3f",
+          "arrays": {
+            "births": "2603b22b1ba641d695d5018e6107ea48cfac0c136b95c8c0f12b186c4e561b28",
+            "observed": "6360849129b1273b9fefe0f79bf3c55ac5eca6b4a3acf8b36b4685caea63411c",
+            "residuals": "816cf6117d15b834258e17eae7feb10041150bc69110557c4d7c44afcc4c8849"
+          }
+        },
+        {
+          "channel": "3",
+          "npz_sha256": "dba313fe31e52c63d792b6b0ddffd6ecd0c86ad4f061e8661bc6b8bb9cdb945f",
+          "sidecar_sha256": "8b7249772dc923630152ef1183efc2a1708ffd9640c50496f8b3f74c63c9ba81",
+          "arrays": {
+            "births": "0c5a2935a8e12c2d7f61527c7adc8533bd996aa65074612944fcf73c487ebc55",
+            "observed": "ac0f0562147765e970f4e8884d40a683435c53b9b32d2caad27c036edcbd449c",
+            "residuals": "85e3202be4b2ae8adb3c2c18201847d06e877b99ec9532d1a983be4c433e3e4c"
+          }
+        },
+        {
+          "channel": "4",
+          "npz_sha256": "809a3c1a5b53e4096f98d3f40680b433ae402f9bec4f3dad0359cd1f04ed43bf",
+          "sidecar_sha256": "86304a52ee146efb3248ad0ac856a2da3fed1de0c0a56bb268ef0e945266ae65",
+          "arrays": {
+            "births": "1c1c43251ccb8eaf6a4bc26d35a2d1b15ce251f29a2261e93fc121a4b7dda837",
+            "observed": "e9c30f101de50e7a889b8f8279bd37775e2b0f65c11ddbcb9ce915fcaded4e1d",
+            "residuals": "ff9bd0efa3e5e054b80c5311118f40dd9606cb0576efe676caf7b83f42b31bec"
+          }
+        },
+        {
+          "channel": "5",
+          "npz_sha256": "7b90f2ca56c8e628205d86bab15609a557874694543c88c17b6871470e97af84",
+          "sidecar_sha256": "0e44b9e3d2e8da1758521f240f21a80af8d08bffb336d3107919d276433d6a10",
+          "arrays": {
+            "births": "c7fe5b5cacae554d8e514a5d00092cf0c82c97df163e6d0b3562b96363b4b503",
+            "observed": "77b869290feaeafb3f42b42b102db6c7b182f6b8b4a73105eeea4b2c3e5abb89",
+            "residuals": "f3d8253e3fe679393444a0e8dc1ae34d7a57e9717e1c16d7ee736fa13ecb422c"
+          }
+        },
+        {
+          "channel": "6",
+          "npz_sha256": "024a3ddd34b5790e76f22eac4ea2e888f83fa4d087ccb7e8ce66b624fca85e7d",
+          "sidecar_sha256": "f0e1a62aeac88e55cac67704dc536712de6171c1281ef277d9548385a685779c",
+          "arrays": {
+            "births": "8c2e1a189f4585dea5b5181581f4eb16528816af75ea29252198a220b86c2290",
+            "observed": "cf4c76ba9e3897602edc7ac9f30baac94a6fb371f85ed5407a64f64fb41619ed",
+            "residuals": "f89b0e96df1dcd247279fc1e910d32e330a921f2ef7ac3e313e1a8952544e468"
+          }
+        }
+      ],
+      "clock_timings": null,
+      "clock_measurement": {
+        "wall_seconds": 20.92740934342146,
+        "cpu_seconds": 81.482737,
+        "effective_cores": 3.8935892954000124,
+        "memory_peak_bytes": 2889031680
+      },
+      "completion_timing_sha256": "45797b22282865e89c6641e02272f553cf4929197c1fa210dca368c68881ccfb",
+      "completion_timing": {
+        "attempt": "p75-audited-11894d4b4",
+        "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+        "business_wall_seconds": 290.96373449265957,
+        "complete_business_timing": true,
+        "date": "2024-10-29",
+        "finalization_pending": false,
+        "finish_active_seconds": 11212443.44621227,
+        "receipt_sha256": "28adab243e70025ef8dc9d0f92e71ae5dee8bd15c52fe1aecfc0bb45d6728005",
+        "run_identity_sha256": "491485bfe13d278556e6374a0b6a9554daebc1b3704b63ff2a8e79dd9da70405",
+        "start_active_seconds": 11212152.482477777
+      },
+      "measurement": {
+        "clock": {
+          "cpu_seconds": 81.482737,
+          "effective_cores": 3.8935892954000124,
+          "memory_peak_bytes": 2889031680,
+          "wall_seconds": 20.92740934342146
+        },
+        "clock_cpu_seconds": 19.526244973999997,
+        "dispatch": {
+          "completed_stock_frames_released": 2257,
+          "compute_seconds": 244.0771667584777,
+          "extraction_seconds": 173.57767682895064,
+          "max_busy_workers": 16,
+          "max_compute_tasks_in_flight": 17,
+          "priority_codes": [
+            "600839",
+            "601727",
+            "601162",
+            "600171",
+            "600811",
+            "601012",
+            "600611",
+            "600198",
+            "600438",
+            "603887",
+            "601933",
+            "600520",
+            "600509",
+            "600203",
+            "603259",
+            "600745"
+          ],
+          "raw_day_parent_retained_bytes_current": 0,
+          "raw_day_parent_retained_bytes_peak": 268435392,
+          "raw_parent_buffer_limit_bytes": 268435456,
+          "scheduler_initial_queue_fill_seconds": 173.60068485327065,
+          "scheduler_queue_fill_seconds": 3.7605232428759336,
+          "submitted_stock_frames": 2257
+        },
+        "input_rows": 15189853,
+        "priority_codes": [
+          "600839",
+          "601727",
+          "601162",
+          "600171",
+          "600811",
+          "601012",
+          "600611",
+          "600198",
+          "600438",
+          "603887",
+          "601933",
+          "600520",
+          "600509",
+          "600203",
+          "603259",
+          "600745"
+        ],
+        "queries": [
+          {
+            "bytes_read": 499906438,
+            "code_count": 2257,
+            "data_time_intervals": [
+              {
+                "end_exclusive": "2024-10-29 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "data_time_intervals_fingerprint": "dabedfadd252be5c9e9f643bdc01c685518f30ac8b4db0ebb85a0e5ac557ddc5",
+            "data_time_upper_bound": "2024-10-29 09:35:00",
+            "date": "2024-10-29",
+            "density_seed_date": null,
+            "discarded_rows": 0,
+            "drain_seconds": 3.9765856452286243,
+            "elapsed_seconds": 7.818783100694418,
+            "first_row_seconds": 0.029841318675865175,
+            "grouping_seconds": 3.0844671558588743,
+            "initial_page_widths": [
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80
+            ],
+            "max_completed_query_bytes": 38757198,
+            "max_completed_query_rows": 602352,
+            "parse_seconds": 0.667313614860177,
+            "parser_threads_per_query": 4,
+            "peak_rss_bytes": 1680351232,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "query_count": 45,
+            "query_pushdown_fallback": false,
+            "read_rows": 7823868,
+            "retained_rows": 7823868,
+            "rows": 7823868,
+            "sql_first_byte_seconds": 1.3850294718994265,
+            "sql_lock_wait_seconds": 0.047725167125463486,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "table": "order",
+            "table_parallelism": 1,
+            "trading_window_wait_seconds": 0.0016423724591732025,
+            "transfer_after_first_byte_seconds": 2.341223879
+          },
+          {
+            "bytes_read": 385747662,
+            "code_count": 2257,
+            "data_time_intervals": [
+              {
+                "end_exclusive": "2024-10-29 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "data_time_intervals_fingerprint": "dabedfadd252be5c9e9f643bdc01c685518f30ac8b4db0ebb85a0e5ac557ddc5",
+            "data_time_upper_bound": "2024-10-29 09:35:00",
+            "date": "2024-10-29",
+            "density_seed_date": null,
+            "discarded_rows": 0,
+            "drain_seconds": 3.3158474639058113,
+            "elapsed_seconds": 7.034648880362511,
+            "first_row_seconds": 0.037246533491029736,
+            "grouping_seconds": 3.126416463404894,
+            "initial_page_widths": [
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80
+            ],
+            "max_completed_query_bytes": 27364485,
+            "max_completed_query_rows": 390628,
+            "parse_seconds": 0.5138224717229605,
+            "parser_threads_per_query": 4,
+            "peak_rss_bytes": 1680351232,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "query_count": 45,
+            "query_pushdown_fallback": false,
+            "read_rows": 5536566,
+            "retained_rows": 5536566,
+            "rows": 5536566,
+            "sql_first_byte_seconds": 1.3587387323087454,
+            "sql_lock_wait_seconds": 0.047221314162015915,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "table": "trade",
+            "table_parallelism": 1,
+            "trading_window_wait_seconds": 0.0013968516141176224,
+            "transfer_after_first_byte_seconds": 1.777261084
+          },
+          {
+            "bytes_read": 100091131,
+            "code_count": 2257,
+            "data_time_intervals": [
+              {
+                "end_exclusive": "2024-10-29 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "data_time_intervals_fingerprint": "dabedfadd252be5c9e9f643bdc01c685518f30ac8b4db0ebb85a0e5ac557ddc5",
+            "data_time_upper_bound": "2024-10-29 09:35:00",
+            "date": "2024-10-29",
+            "density_seed_date": null,
+            "discarded_rows": 0,
+            "drain_seconds": 1.9262006971985102,
+            "elapsed_seconds": 3.3507675789296627,
+            "first_row_seconds": 0.021606868980775833,
+            "grouping_seconds": 1.1252963207662106,
+            "initial_page_widths": [
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80
+            ],
+            "max_completed_query_bytes": 10150151,
+            "max_completed_query_rows": 185262,
+            "parse_seconds": 0.21989625692367554,
+            "parser_threads_per_query": 4,
+            "peak_rss_bytes": 1652527104,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "query_count": 45,
+            "query_pushdown_fallback": false,
+            "read_rows": 1829419,
+            "retained_rows": 1829419,
+            "rows": 1829419,
+            "sql_first_byte_seconds": 1.2938970838730717,
+            "sql_lock_wait_seconds": 0.04641036130487919,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "table": "cancel",
+            "table_parallelism": 1,
+            "trading_window_wait_seconds": 0.0014794431626796722,
+            "transfer_after_first_byte_seconds": 0.45604196
+          }
+        ],
+        "resources": {
+          "active_large_tasks": 0,
+          "active_tasks": 0,
+          "child_ledger": {
+            "active_slots": 0,
+            "leases": {},
+            "memory_budget_bytes": 85899345920,
+            "peak_reserved_bytes": 56311000000,
+            "peak_slots": 16,
+            "reserved_bytes": 0,
+            "workers": 16
+          },
+          "dispatch_memory_budget_bytes": 85899345920,
+          "failure": null,
+          "large_task_limit": 1,
+          "large_task_threshold_bytes": 5000000000,
+          "memory_budget_bytes": 85899345920,
+          "peak_large_tasks": 1,
+          "peak_reserved_bytes": 38226200000,
+          "peak_tasks": 16,
+          "reserved_bytes": 0,
+          "stopped": false,
+          "workers": 16
+        },
+        "worker_cpu_seconds": 2993.88883502,
+        "worker_wall_seconds": 2892.676791170612
+      },
+      "native_stream_stocks": 0,
+      "heavy_stock": 257.512591814,
+      "other_stock_cpu": 2736.376243206,
+      "phases": [
+        [
+          "scorer_total",
+          782.7818883210421
+        ],
+        [
+          "shared_artifact_build_total",
+          700.9112116191536
+        ],
+        [
+          "aggregation_total",
+          319.797524606809
+        ],
+        [
+          "shared_artifact_unattributed",
+          144.44749980419874
+        ],
+        [
+          "pair_dispatch_total",
+          141.85004225373268
+        ],
+        [
+          "shared_exactness_identity",
+          138.81634582020342
+        ],
+        [
+          "pair_sink_finish",
+          117.31066220067441
+        ],
+        [
+          "pair_score_derive",
+          99.54484055377543
+        ],
+        [
+          "market_impacts_build",
+          57.380717331543565
+        ],
+        [
+          "pair_window_enumeration",
+          37.03385167196393
+        ],
+        [
+          "pair_prepare",
+          30.751231469213963
+        ],
+        [
+          "pair_stream_prepare",
+          30.751231469213963
+        ],
+        [
+          "pair_score_reduce",
+          27.91540367156267
+        ],
+        [
+          "event_window_prepare",
+          16.957613928243518
+        ],
+        [
+          "pair_fingerprint",
+          10.448814187198877
+        ]
+      ]
+    },
+    "sse-p75-overlap-heavy-01a2090a-r01": {
+      "stock_diagnostics_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-overlap-heavy-01a2090a-r01/factor-bank/stock_diagnostics/2024-10-29.json",
+      "stock_diagnostics_sha256": "586503d5fe37e84cb6e5cf94402d170fdfbd5b626eeacae84fe8d38ef9dd116e",
+      "stock_identity_digest": "cc70ebed431ee7c796484ab64c628628abccc7d8cbb71ba4b5f0d39045906a37",
+      "method_audit_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-overlap-heavy-01a2090a-r01/factor-bank/production_audits/2024-10.json",
+      "method_audit_sha256": "022024feecc49ed2bb1d747d7f2102d776cbd80a5cd777330da940793a611445",
+      "method_audit_science": {
+        "market": "XSHG",
+        "month": "2024-10",
+        "through_date": "2024-10-29",
+        "message_axis": "Q_equity",
+        "censoring": {
+          "censored_node_fraction": 0.006580182618128538,
+          "censored_nodes": 17488,
+          "censored_positive_count_numerator": 652.1743441202112,
+          "censored_positive_numerator_fraction": 0.00628431492740324,
+          "nodes": 2657677,
+          "passed": true,
+          "positive_count_numerator": 103778.11291352613
+        },
+        "special_positive_gap_edges": 0,
+        "days": [
+          {
+            "censoring": {
+              "censored_node_fraction": 0.006580182618128538,
+              "censored_nodes": 17488,
+              "censored_positive_count_numerator": 652.1743441202112,
+              "censored_positive_numerator_fraction": 0.00628431492740324,
+              "nodes": 2657677,
+              "passed": true,
+              "positive_count_numerator": 103778.11291352613
+            },
+            "daily_audit_sha256": "68f04df789e1de72b8b7a163b15217a22856c87159cf820d8eb69b5646fc70bd",
+            "date": "2024-10-29",
+            "observed_stock_days": 2257,
+            "special_positive_gap_edges": 0,
+            "unavailable_stock_days": {
+              "no_evidence": 9,
+              "registered_source_gap": 0
+            }
+          }
+        ]
+      },
+      "clock_sha256": "3fd17e8da5d3f70d7e0ca98be6592d23c53c99d3efc7bed2717a31ed0e8cff10",
+      "clock_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-overlap-heavy-01a2090a-r01/clocks/2024-10-29/clock.json",
+      "clock_science": "5d4afd8b552db17d1484996222b4f7cfc61b048c982c500110e971df381197cf",
+      "clock_files": [
+        {
+          "channel": "1",
+          "npz_sha256": "1e41dac08925683ed5b7729a21fcc40114aac0d944cf7cd13cfb03883e63bb38",
+          "sidecar_sha256": "7a55720041513b0c60ba7012469a0ca46f579887dd13ee4f7814b100f745b6ff",
+          "arrays": {
+            "births": "589b5eeab679595325ed485138e2e1edcf5c66a774189086277586b9d4affbba",
+            "observed": "ef2eeb00318e5a56b8c7a6b99afb3e17d9c97683abceb16af76ad2d468cf92ba",
+            "residuals": "1be15727ccc97ca572fee62eaae173a3a5205220e1c345f2adca449d6a7f8e88"
+          }
+        },
+        {
+          "channel": "2",
+          "npz_sha256": "00d9e84e98fe6e6121006019e6165409f923b2ae594aa0a5cd272456eb418fd0",
+          "sidecar_sha256": "79647c0683f1dcde6f38b3732fd8e9877dd2dca38dd215eaa8f3b26307d3ec5a",
+          "arrays": {
+            "births": "2603b22b1ba641d695d5018e6107ea48cfac0c136b95c8c0f12b186c4e561b28",
+            "observed": "6360849129b1273b9fefe0f79bf3c55ac5eca6b4a3acf8b36b4685caea63411c",
+            "residuals": "816cf6117d15b834258e17eae7feb10041150bc69110557c4d7c44afcc4c8849"
+          }
+        },
+        {
+          "channel": "3",
+          "npz_sha256": "dba313fe31e52c63d792b6b0ddffd6ecd0c86ad4f061e8661bc6b8bb9cdb945f",
+          "sidecar_sha256": "08e544a1d39d9b3a5c7eb65b56454804ad31133018a0a8fb5148b13d08698bd5",
+          "arrays": {
+            "births": "0c5a2935a8e12c2d7f61527c7adc8533bd996aa65074612944fcf73c487ebc55",
+            "observed": "ac0f0562147765e970f4e8884d40a683435c53b9b32d2caad27c036edcbd449c",
+            "residuals": "85e3202be4b2ae8adb3c2c18201847d06e877b99ec9532d1a983be4c433e3e4c"
+          }
+        },
+        {
+          "channel": "4",
+          "npz_sha256": "809a3c1a5b53e4096f98d3f40680b433ae402f9bec4f3dad0359cd1f04ed43bf",
+          "sidecar_sha256": "db1041bdd4d32cb9789d4a4b59b70ae7fe755fec371a0bd0d96455e146b04348",
+          "arrays": {
+            "births": "1c1c43251ccb8eaf6a4bc26d35a2d1b15ce251f29a2261e93fc121a4b7dda837",
+            "observed": "e9c30f101de50e7a889b8f8279bd37775e2b0f65c11ddbcb9ce915fcaded4e1d",
+            "residuals": "ff9bd0efa3e5e054b80c5311118f40dd9606cb0576efe676caf7b83f42b31bec"
+          }
+        },
+        {
+          "channel": "5",
+          "npz_sha256": "7b90f2ca56c8e628205d86bab15609a557874694543c88c17b6871470e97af84",
+          "sidecar_sha256": "7f1a646b795baf252397022c466e9d9a08e26ba8619ae71e273e475cee9bcae9",
+          "arrays": {
+            "births": "c7fe5b5cacae554d8e514a5d00092cf0c82c97df163e6d0b3562b96363b4b503",
+            "observed": "77b869290feaeafb3f42b42b102db6c7b182f6b8b4a73105eeea4b2c3e5abb89",
+            "residuals": "f3d8253e3fe679393444a0e8dc1ae34d7a57e9717e1c16d7ee736fa13ecb422c"
+          }
+        },
+        {
+          "channel": "6",
+          "npz_sha256": "024a3ddd34b5790e76f22eac4ea2e888f83fa4d087ccb7e8ce66b624fca85e7d",
+          "sidecar_sha256": "31605ded401053eeba01fd541a087cd4ff3c3fda2bee0a95ada9b928b5fb8132",
+          "arrays": {
+            "births": "8c2e1a189f4585dea5b5181581f4eb16528816af75ea29252198a220b86c2290",
+            "observed": "cf4c76ba9e3897602edc7ac9f30baac94a6fb371f85ed5407a64f64fb41619ed",
+            "residuals": "f89b0e96df1dcd247279fc1e910d32e330a921f2ef7ac3e313e1a8952544e468"
+          }
+        }
+      ],
+      "clock_timings": {
+        "collect_seconds": 12.018511625006795,
+        "merge_seconds": 0.23474913835525513,
+        "serialize_publish_seconds": 3.5677121076732874,
+        "workers": 4,
+        "channels": {
+          "1": {
+            "serialize_seconds": 1.1411397960036993,
+            "publish_seconds": 1.7179374769330025
+          },
+          "2": {
+            "serialize_seconds": 1.0979232843965292,
+            "publish_seconds": 0.9280228763818741
+          },
+          "3": {
+            "serialize_seconds": 1.0016228649765253,
+            "publish_seconds": 0.30561447888612747
+          },
+          "4": {
+            "serialize_seconds": 0.808117100968957,
+            "publish_seconds": 1.2024101503193378
+          },
+          "5": {
+            "serialize_seconds": 0.983940951526165,
+            "publish_seconds": 0.8745760004967451
+          },
+          "6": {
+            "serialize_seconds": 1.1640245169401169,
+            "publish_seconds": 0.38873325288295746
+          }
+        }
+      },
+      "clock_measurement": {
+        "wall_seconds": 15.821353292092681,
+        "cpu_seconds": 75.17336200000001,
+        "effective_cores": 4.751386345539148,
+        "memory_peak_bytes": 2894471168
+      },
+      "completion_timing_sha256": "a13ca2eff3ef444ab983ef56a2049778e9f0bf37d7eabd0ca70b697f4e4d938d",
+      "completion_timing": {
+        "attempt": "sse-p75-overlap-heavy-01a2090a-r01",
+        "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+        "business_wall_seconds": 245.63274512253702,
+        "complete_business_timing": true,
+        "date": "2024-10-29",
+        "finalization_pending": false,
+        "finish_active_seconds": 11282173.637056464,
+        "receipt_sha256": "fde8d82603548aa370f23c32ea46c74efeee3407b0b166f82b0094b57fa4650b",
+        "run_identity_sha256": "f197c78099c4c31f9028e7b0feadcf1be105f808205d65775c92948bde4f7eee",
+        "start_active_seconds": 11281928.004311342
+      },
+      "measurement": {
+        "clock": {
+          "cpu_seconds": 75.17336200000001,
+          "effective_cores": 4.751386345539148,
+          "memory_peak_bytes": 2894471168,
+          "wall_seconds": 15.821353292092681
+        },
+        "clock_cpu_seconds": 18.275378242000002,
+        "dispatch": {
+          "completed_stock_frames_released": 2257,
+          "compute_seconds": 221.69077889993787,
+          "extraction_seconds": 164.61056062020361,
+          "heavy_stock_workers": [
+            {
+              "code": "601727",
+              "finished_at": 1795473402.3830657,
+              "input_rows": 277621,
+              "peak_process_rss_bytes": 4218146816,
+              "queue_wait": 0.07891392707824707,
+              "started_at": 1795473368.1114745
+            },
+            {
+              "code": "601162",
+              "finished_at": 1795473429.780111,
+              "input_rows": 269581,
+              "peak_process_rss_bytes": 5575876608,
+              "queue_wait": 0.06127572059631348,
+              "started_at": 1795473368.1308398
+            },
+            {
+              "code": "600839",
+              "finished_at": 1795473523.3618312,
+              "input_rows": 576444,
+              "peak_process_rss_bytes": 12775251968,
+              "queue_wait": 0.07013130187988281,
+              "started_at": 1795473368.1023524
+            }
+          ],
+          "max_busy_workers": 16,
+          "max_compute_tasks_in_flight": 18,
+          "native_pair_stream_stocks": 2168,
+          "priority_codes": [
+            "600839",
+            "601727",
+            "601162",
+            "600171",
+            "600811",
+            "601012",
+            "600611",
+            "600198",
+            "600438",
+            "603887",
+            "601933",
+            "600520",
+            "600509",
+            "600203",
+            "603259",
+            "600745"
+          ],
+          "raw_day_parent_retained_bytes_current": 0,
+          "raw_day_parent_retained_bytes_peak": 268435408,
+          "raw_parent_buffer_limit_bytes": 268435456,
+          "scheduler_initial_queue_fill_seconds": 164.6279569733888,
+          "scheduler_queue_fill_seconds": 3.7675934080034494,
+          "submitted_stock_frames": 2257
+        },
+        "input_rows": 15189853,
+        "priority_codes": [
+          "600839",
+          "601727",
+          "601162",
+          "600171",
+          "600811",
+          "601012",
+          "600611",
+          "600198",
+          "600438",
+          "603887",
+          "601933",
+          "600520",
+          "600509",
+          "600203",
+          "603259",
+          "600745"
+        ],
+        "queries": [
+          {
+            "bytes_read": 499906438,
+            "code_count": 2257,
+            "data_time_intervals": [
+              {
+                "end_exclusive": "2024-10-29 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "data_time_intervals_fingerprint": "dabedfadd252be5c9e9f643bdc01c685518f30ac8b4db0ebb85a0e5ac557ddc5",
+            "data_time_upper_bound": "2024-10-29 09:35:00",
+            "date": "2024-10-29",
+            "density_seed_date": null,
+            "discarded_rows": 0,
+            "drain_seconds": 3.105869797989726,
+            "elapsed_seconds": 7.250382332131267,
+            "first_row_seconds": 0.029248880302248002,
+            "grouping_seconds": 2.983550027012825,
+            "initial_page_widths": [
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80
+            ],
+            "max_completed_query_bytes": 38757198,
+            "max_completed_query_rows": 602352,
+            "parse_seconds": 1.045293815433979,
+            "parser_threads_per_query": 4,
+            "peak_rss_bytes": 1852080128,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "query_count": 45,
+            "query_pushdown_fallback": false,
+            "read_rows": 7823868,
+            "retained_rows": 7823868,
+            "rows": 7823868,
+            "sql_first_byte_seconds": 1.342695204388052,
+            "sql_lock_wait_seconds": 0.06207544915378094,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "table": "order",
+            "table_parallelism": 1,
+            "trading_window_wait_seconds": 0.0020056311041116714,
+            "transfer_after_first_byte_seconds": 1.526443595
+          },
+          {
+            "bytes_read": 385747662,
+            "code_count": 2257,
+            "data_time_intervals": [
+              {
+                "end_exclusive": "2024-10-29 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "data_time_intervals_fingerprint": "dabedfadd252be5c9e9f643bdc01c685518f30ac8b4db0ebb85a0e5ac557ddc5",
+            "data_time_upper_bound": "2024-10-29 09:35:00",
+            "date": "2024-10-29",
+            "density_seed_date": null,
+            "discarded_rows": 0,
+            "drain_seconds": 2.6087231934070587,
+            "elapsed_seconds": 6.646003942936659,
+            "first_row_seconds": 0.01996062487879467,
+            "grouping_seconds": 3.3930773604661226,
+            "initial_page_widths": [
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80
+            ],
+            "max_completed_query_bytes": 27364485,
+            "max_completed_query_rows": 390628,
+            "parse_seconds": 0.5228195209056139,
+            "parser_threads_per_query": 4,
+            "peak_rss_bytes": 1852080128,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "query_count": 45,
+            "query_pushdown_fallback": false,
+            "read_rows": 5536566,
+            "retained_rows": 5536566,
+            "rows": 5536566,
+            "sql_first_byte_seconds": 1.293802174485342,
+            "sql_lock_wait_seconds": 0.06785052828490734,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "table": "trade",
+            "table_parallelism": 1,
+            "trading_window_wait_seconds": 0.0017959251999855042,
+            "transfer_after_first_byte_seconds": 1.0678670129999999
+          },
+          {
+            "bytes_read": 100091131,
+            "code_count": 2257,
+            "data_time_intervals": [
+              {
+                "end_exclusive": "2024-10-29 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "data_time_intervals_fingerprint": "dabedfadd252be5c9e9f643bdc01c685518f30ac8b4db0ebb85a0e5ac557ddc5",
+            "data_time_upper_bound": "2024-10-29 09:35:00",
+            "date": "2024-10-29",
+            "density_seed_date": null,
+            "discarded_rows": 0,
+            "drain_seconds": 1.7486816812306643,
+            "elapsed_seconds": 3.7459278032183647,
+            "first_row_seconds": 0.020003938228899003,
+            "grouping_seconds": 1.7124002426862717,
+            "initial_page_widths": [
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80
+            ],
+            "max_completed_query_bytes": 10150151,
+            "max_completed_query_rows": 185262,
+            "parse_seconds": 0.19896956346929073,
+            "parser_threads_per_query": 4,
+            "peak_rss_bytes": 1852080128,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "query_count": 45,
+            "query_pushdown_fallback": false,
+            "read_rows": 1829419,
+            "retained_rows": 1829419,
+            "rows": 1829419,
+            "sql_first_byte_seconds": 1.2348386428530798,
+            "sql_lock_wait_seconds": 0.05950523354113102,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "table": "cancel",
+            "table_parallelism": 1,
+            "trading_window_wait_seconds": 0.0016850270330905914,
+            "transfer_after_first_byte_seconds": 0.284472237
+          }
+        ],
+        "resources": {
+          "active_tasks": 0,
+          "child_ledger": {
+            "active_slots": 0,
+            "leases": {},
+            "memory_budget_bytes": 85899345920,
+            "peak_reserved_bytes": 69383020000,
+            "peak_slots": 16,
+            "reserved_bytes": 0,
+            "workers": 16
+          },
+          "dispatch_memory_budget_bytes": 85899345920,
+          "failure": null,
+          "memory_budget_bytes": 85899345920,
+          "peak_reserved_bytes": 46236560000,
+          "peak_tasks": 16,
+          "reserved_bytes": 0,
+          "stopped": false,
+          "workers": 16
+        },
+        "source_publication": {
+          "accepted_sources_seconds": 3.4326069727540016,
+          "sources": {
+            "cancel_buy": 0.6524608135223389,
+            "cancel_sell": 0.6628467533737421,
+            "depth": 0.5323645491153002,
+            "old": 1.5778536889702082
+          },
+          "workers": 1
+        },
+        "worker_cpu_seconds": 2774.5641450649996,
+        "worker_wall_seconds": 2633.495905775577
+      },
+      "native_stream_stocks": 2168,
+      "heavy_stock": 297.769611695,
+      "other_stock_cpu": 2476.7945333699995,
+      "phases": [
+        [
+          "shared_artifact_build_total",
+          753.7767902761698
+        ],
+        [
+          "scorer_total",
+          751.7224591206759
+        ],
+        [
+          "aggregation_total",
+          315.32337297685444
+        ],
+        [
+          "shared_artifact_unattributed",
+          311.1367155034095
+        ],
+        [
+          "shared_exactness_identity",
+          128.46879964508116
+        ],
+        [
+          "pair_dispatch_total",
+          117.41154654696584
+        ],
+        [
+          "pair_score_derive",
+          82.5309171397239
+        ],
+        [
+          "pair_prepare",
+          66.0127953607589
+        ],
+        [
+          "pair_stream_prepare",
+          66.0127953607589
+        ],
+        [
+          "market_impacts_build",
+          56.92433697730303
+        ],
+        [
+          "pair_sink_finish",
+          32.75425833836198
+        ],
+        [
+          "event_window_prepare",
+          16.058485401794314
+        ],
+        [
+          "pair_window_enumeration",
+          14.317456496879458
+        ],
+        [
+          "pair_score_reduce",
+          11.648737637326121
+        ],
+        [
+          "pair_fingerprint",
+          6.224386578425765
+        ]
+      ]
+    },
+    "sse-p75-native-levels-01a2090a-r01": {
+      "stock_diagnostics_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-native-levels-01a2090a-r01/factor-bank/stock_diagnostics/2024-10-29.json",
+      "stock_diagnostics_sha256": "93b9089b563ca314b9fb7fd3801b54544f025739be74615ee1c7ce5b86043741",
+      "stock_identity_digest": "cc70ebed431ee7c796484ab64c628628abccc7d8cbb71ba4b5f0d39045906a37",
+      "method_audit_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-native-levels-01a2090a-r01/factor-bank/production_audits/2024-10.json",
+      "method_audit_sha256": "017e4436291e462a19f060b27c16ef776ef4b6eb8a55095d171680ed754e05cb",
+      "method_audit_science": {
+        "market": "XSHG",
+        "month": "2024-10",
+        "through_date": "2024-10-29",
+        "message_axis": "Q_equity",
+        "censoring": {
+          "censored_node_fraction": 0.006580182618128538,
+          "censored_nodes": 17488,
+          "censored_positive_count_numerator": 652.1743441202112,
+          "censored_positive_numerator_fraction": 0.00628431492740324,
+          "nodes": 2657677,
+          "passed": true,
+          "positive_count_numerator": 103778.11291352613
+        },
+        "special_positive_gap_edges": 0,
+        "days": [
+          {
+            "censoring": {
+              "censored_node_fraction": 0.006580182618128538,
+              "censored_nodes": 17488,
+              "censored_positive_count_numerator": 652.1743441202112,
+              "censored_positive_numerator_fraction": 0.00628431492740324,
+              "nodes": 2657677,
+              "passed": true,
+              "positive_count_numerator": 103778.11291352613
+            },
+            "daily_audit_sha256": "68f04df789e1de72b8b7a163b15217a22856c87159cf820d8eb69b5646fc70bd",
+            "date": "2024-10-29",
+            "observed_stock_days": 2257,
+            "special_positive_gap_edges": 0,
+            "unavailable_stock_days": {
+              "no_evidence": 9,
+              "registered_source_gap": 0
+            }
+          }
+        ]
+      },
+      "clock_sha256": "98260755a8fc4f1335b0c91ea8f5bb37502da1ae27df9ad4dc2c218080ada68e",
+      "clock_key": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-native-levels-01a2090a-r01/clocks/2024-10-29/clock.json",
+      "clock_science": "5d4afd8b552db17d1484996222b4f7cfc61b048c982c500110e971df381197cf",
+      "clock_files": [
+        {
+          "channel": "1",
+          "npz_sha256": "1e41dac08925683ed5b7729a21fcc40114aac0d944cf7cd13cfb03883e63bb38",
+          "sidecar_sha256": "7a55720041513b0c60ba7012469a0ca46f579887dd13ee4f7814b100f745b6ff",
+          "arrays": {
+            "births": "589b5eeab679595325ed485138e2e1edcf5c66a774189086277586b9d4affbba",
+            "observed": "ef2eeb00318e5a56b8c7a6b99afb3e17d9c97683abceb16af76ad2d468cf92ba",
+            "residuals": "1be15727ccc97ca572fee62eaae173a3a5205220e1c345f2adca449d6a7f8e88"
+          }
+        },
+        {
+          "channel": "2",
+          "npz_sha256": "00d9e84e98fe6e6121006019e6165409f923b2ae594aa0a5cd272456eb418fd0",
+          "sidecar_sha256": "79647c0683f1dcde6f38b3732fd8e9877dd2dca38dd215eaa8f3b26307d3ec5a",
+          "arrays": {
+            "births": "2603b22b1ba641d695d5018e6107ea48cfac0c136b95c8c0f12b186c4e561b28",
+            "observed": "6360849129b1273b9fefe0f79bf3c55ac5eca6b4a3acf8b36b4685caea63411c",
+            "residuals": "816cf6117d15b834258e17eae7feb10041150bc69110557c4d7c44afcc4c8849"
+          }
+        },
+        {
+          "channel": "3",
+          "npz_sha256": "dba313fe31e52c63d792b6b0ddffd6ecd0c86ad4f061e8661bc6b8bb9cdb945f",
+          "sidecar_sha256": "08e544a1d39d9b3a5c7eb65b56454804ad31133018a0a8fb5148b13d08698bd5",
+          "arrays": {
+            "births": "0c5a2935a8e12c2d7f61527c7adc8533bd996aa65074612944fcf73c487ebc55",
+            "observed": "ac0f0562147765e970f4e8884d40a683435c53b9b32d2caad27c036edcbd449c",
+            "residuals": "85e3202be4b2ae8adb3c2c18201847d06e877b99ec9532d1a983be4c433e3e4c"
+          }
+        },
+        {
+          "channel": "4",
+          "npz_sha256": "809a3c1a5b53e4096f98d3f40680b433ae402f9bec4f3dad0359cd1f04ed43bf",
+          "sidecar_sha256": "db1041bdd4d32cb9789d4a4b59b70ae7fe755fec371a0bd0d96455e146b04348",
+          "arrays": {
+            "births": "1c1c43251ccb8eaf6a4bc26d35a2d1b15ce251f29a2261e93fc121a4b7dda837",
+            "observed": "e9c30f101de50e7a889b8f8279bd37775e2b0f65c11ddbcb9ce915fcaded4e1d",
+            "residuals": "ff9bd0efa3e5e054b80c5311118f40dd9606cb0576efe676caf7b83f42b31bec"
+          }
+        },
+        {
+          "channel": "5",
+          "npz_sha256": "7b90f2ca56c8e628205d86bab15609a557874694543c88c17b6871470e97af84",
+          "sidecar_sha256": "7f1a646b795baf252397022c466e9d9a08e26ba8619ae71e273e475cee9bcae9",
+          "arrays": {
+            "births": "c7fe5b5cacae554d8e514a5d00092cf0c82c97df163e6d0b3562b96363b4b503",
+            "observed": "77b869290feaeafb3f42b42b102db6c7b182f6b8b4a73105eeea4b2c3e5abb89",
+            "residuals": "f3d8253e3fe679393444a0e8dc1ae34d7a57e9717e1c16d7ee736fa13ecb422c"
+          }
+        },
+        {
+          "channel": "6",
+          "npz_sha256": "024a3ddd34b5790e76f22eac4ea2e888f83fa4d087ccb7e8ce66b624fca85e7d",
+          "sidecar_sha256": "31605ded401053eeba01fd541a087cd4ff3c3fda2bee0a95ada9b928b5fb8132",
+          "arrays": {
+            "births": "8c2e1a189f4585dea5b5181581f4eb16528816af75ea29252198a220b86c2290",
+            "observed": "cf4c76ba9e3897602edc7ac9f30baac94a6fb371f85ed5407a64f64fb41619ed",
+            "residuals": "f89b0e96df1dcd247279fc1e910d32e330a921f2ef7ac3e313e1a8952544e468"
+          }
+        }
+      ],
+      "clock_timings": {
+        "collect_seconds": 12.0750402957201,
+        "merge_seconds": 0.8699962440878153,
+        "serialize_publish_seconds": 2.7485039085149765,
+        "workers": 4,
+        "channels": {
+          "1": {
+            "serialize_seconds": 1.1445338036864996,
+            "publish_seconds": 0.34872694313526154
+          },
+          "2": {
+            "serialize_seconds": 1.1073814164847136,
+            "publish_seconds": 0.2848059590905905
+          },
+          "3": {
+            "serialize_seconds": 1.016164654865861,
+            "publish_seconds": 0.28506386652588844
+          },
+          "4": {
+            "serialize_seconds": 0.8121846280992031,
+            "publish_seconds": 0.2911534793674946
+          },
+          "5": {
+            "serialize_seconds": 0.980731975287199,
+            "publish_seconds": 0.36958029493689537
+          },
+          "6": {
+            "serialize_seconds": 1.1735628508031368,
+            "publish_seconds": 0.2688738480210304
+          }
+        }
+      },
+      "clock_measurement": {
+        "wall_seconds": 15.693968506529927,
+        "cpu_seconds": 76.241067,
+        "effective_cores": 4.85798521694992,
+        "memory_peak_bytes": 2919534592
+      },
+      "completion_timing_sha256": "b917b46f40f9ad174d138053f318eb95a53f2150d2ac3ce0163f31754b89efd7",
+      "completion_timing": {
+        "attempt": "sse-p75-native-levels-01a2090a-r01",
+        "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+        "business_wall_seconds": 233.65925490483642,
+        "complete_business_timing": true,
+        "date": "2024-10-29",
+        "finalization_pending": false,
+        "finish_active_seconds": 11283775.58794916,
+        "receipt_sha256": "ea4568cf0bdc59f6abe0086272519c05b505500d34dae3b88be269a697b383c4",
+        "run_identity_sha256": "2aea38322be19b860bc516bf95b783e269022f204b0cd5723c7312a7bde69ab6",
+        "start_active_seconds": 11283541.928694256
+      },
+      "measurement": {
+        "clock": {
+          "cpu_seconds": 76.241067,
+          "effective_cores": 4.85798521694992,
+          "memory_peak_bytes": 2919534592,
+          "wall_seconds": 15.693968506529927
+        },
+        "clock_cpu_seconds": 19.591742734,
+        "dispatch": {
+          "completed_stock_frames_released": 2257,
+          "compute_seconds": 210.7786137573421,
+          "extraction_seconds": 155.44985591620207,
+          "heavy_stock_workers": [
+            {
+              "code": "601727",
+              "finished_at": 1795475016.3522093,
+              "input_rows": 277621,
+              "peak_process_rss_bytes": 4222357504,
+              "queue_wait": 0.09716582298278809,
+              "started_at": 1795474982.0203211
+            },
+            {
+              "code": "601162",
+              "finished_at": 1795475042.3563857,
+              "input_rows": 269581,
+              "peak_process_rss_bytes": 5571334144,
+              "queue_wait": 0.07915019989013672,
+              "started_at": 1795474982.0482364
+            },
+            {
+              "code": "600839",
+              "finished_at": 1795475126.3482199,
+              "input_rows": 576444,
+              "peak_process_rss_bytes": 14595878912,
+              "queue_wait": 0.08401942253112793,
+              "started_at": 1795474982.0066357
+            }
+          ],
+          "max_busy_workers": 16,
+          "max_compute_tasks_in_flight": 18,
+          "native_pair_stream_stocks": 2168,
+          "priority_codes": [
+            "600839",
+            "601727",
+            "601162",
+            "600171",
+            "600811",
+            "601012",
+            "600611",
+            "600198",
+            "600438",
+            "603887",
+            "601933",
+            "600520",
+            "600509",
+            "600203",
+            "603259",
+            "600745"
+          ],
+          "raw_day_parent_retained_bytes_current": 0,
+          "raw_day_parent_retained_bytes_peak": 268435408,
+          "raw_parent_buffer_limit_bytes": 268435456,
+          "scheduler_initial_queue_fill_seconds": 155.46706811897457,
+          "scheduler_queue_fill_seconds": 2.976874567568302,
+          "submitted_stock_frames": 2257
+        },
+        "input_rows": 15189853,
+        "priority_codes": [
+          "600839",
+          "601727",
+          "601162",
+          "600171",
+          "600811",
+          "601012",
+          "600611",
+          "600198",
+          "600438",
+          "603887",
+          "601933",
+          "600520",
+          "600509",
+          "600203",
+          "603259",
+          "600745"
+        ],
+        "queries": [
+          {
+            "bytes_read": 499906438,
+            "code_count": 2257,
+            "data_time_intervals": [
+              {
+                "end_exclusive": "2024-10-29 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "data_time_intervals_fingerprint": "dabedfadd252be5c9e9f643bdc01c685518f30ac8b4db0ebb85a0e5ac557ddc5",
+            "data_time_upper_bound": "2024-10-29 09:35:00",
+            "date": "2024-10-29",
+            "density_seed_date": null,
+            "discarded_rows": 0,
+            "drain_seconds": 3.156071150675416,
+            "elapsed_seconds": 8.198316860944033,
+            "first_row_seconds": 0.030271806930399894,
+            "grouping_seconds": 3.8577264919877052,
+            "initial_page_widths": [
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80
+            ],
+            "max_completed_query_bytes": 38757198,
+            "max_completed_query_rows": 602352,
+            "parse_seconds": 1.1001390777528286,
+            "parser_threads_per_query": 4,
+            "peak_rss_bytes": 1905823744,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "query_count": 45,
+            "query_pushdown_fallback": false,
+            "read_rows": 7823868,
+            "retained_rows": 7823868,
+            "rows": 7823868,
+            "sql_first_byte_seconds": 1.4087295163024827,
+            "sql_lock_wait_seconds": 0.04163387976586819,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "table": "order",
+            "table_parallelism": 1,
+            "trading_window_wait_seconds": 0.0017366930842399597,
+            "transfer_after_first_byte_seconds": 1.396556454
+          },
+          {
+            "bytes_read": 385747662,
+            "code_count": 2257,
+            "data_time_intervals": [
+              {
+                "end_exclusive": "2024-10-29 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "data_time_intervals_fingerprint": "dabedfadd252be5c9e9f643bdc01c685518f30ac8b4db0ebb85a0e5ac557ddc5",
+            "data_time_upper_bound": "2024-10-29 09:35:00",
+            "date": "2024-10-29",
+            "density_seed_date": null,
+            "discarded_rows": 0,
+            "drain_seconds": 3.370618650689721,
+            "elapsed_seconds": 7.71560862660408,
+            "first_row_seconds": 0.02584289910615158,
+            "grouping_seconds": 3.396299136802554,
+            "initial_page_widths": [
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80
+            ],
+            "max_completed_query_bytes": 27364485,
+            "max_completed_query_rows": 390628,
+            "parse_seconds": 0.8384745642542839,
+            "parser_threads_per_query": 4,
+            "peak_rss_bytes": 1905823744,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "query_count": 45,
+            "query_pushdown_fallback": false,
+            "read_rows": 5536566,
+            "retained_rows": 5536566,
+            "rows": 5536566,
+            "sql_first_byte_seconds": 1.3492300665930472,
+            "sql_lock_wait_seconds": 0.06612279638648033,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "table": "trade",
+            "table_parallelism": 1,
+            "trading_window_wait_seconds": 0.0016759224236011505,
+            "transfer_after_first_byte_seconds": 1.7202271630000001
+          },
+          {
+            "bytes_read": 100091131,
+            "code_count": 2257,
+            "data_time_intervals": [
+              {
+                "end_exclusive": "2024-10-29 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "data_time_intervals_fingerprint": "dabedfadd252be5c9e9f643bdc01c685518f30ac8b4db0ebb85a0e5ac557ddc5",
+            "data_time_upper_bound": "2024-10-29 09:35:00",
+            "date": "2024-10-29",
+            "density_seed_date": null,
+            "discarded_rows": 0,
+            "drain_seconds": 2.396090192720294,
+            "elapsed_seconds": 5.052394228056073,
+            "first_row_seconds": 0.025683305206871985,
+            "grouping_seconds": 2.0636226646602154,
+            "initial_page_widths": [
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80,
+              80
+            ],
+            "max_completed_query_bytes": 10150151,
+            "max_completed_query_rows": 185262,
+            "parse_seconds": 0.4756827522069216,
+            "parser_threads_per_query": 4,
+            "peak_rss_bytes": 1905823744,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "query_count": 45,
+            "query_pushdown_fallback": false,
+            "read_rows": 1829419,
+            "retained_rows": 1829419,
+            "rows": 1829419,
+            "sql_first_byte_seconds": 1.6053117244069377,
+            "sql_lock_wait_seconds": 0.06225787661969662,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "table": "cancel",
+            "table_parallelism": 1,
+            "trading_window_wait_seconds": 0.0015162527561187744,
+            "transfer_after_first_byte_seconds": 0.460734467
+          }
+        ],
+        "resources": {
+          "active_tasks": 0,
+          "child_ledger": {
+            "active_slots": 0,
+            "leases": {},
+            "memory_budget_bytes": 85899345920,
+            "peak_reserved_bytes": 69055340000,
+            "peak_slots": 16,
+            "reserved_bytes": 0,
+            "workers": 16
+          },
+          "dispatch_memory_budget_bytes": 85899345920,
+          "failure": null,
+          "memory_budget_bytes": 85899345920,
+          "peak_reserved_bytes": 46236560000,
+          "peak_tasks": 16,
+          "reserved_bytes": 0,
+          "stopped": false,
+          "workers": 16
+        },
+        "source_publication": {
+          "accepted_sources_seconds": 2.8226357847452164,
+          "sources": {
+            "cancel_buy": 0.6962363366037607,
+            "cancel_sell": 0.6870672274380922,
+            "depth": 0.5835353210568428,
+            "old": 0.8490423187613487
+          },
+          "workers": 1
+        },
+        "worker_cpu_seconds": 2646.5156363089995,
+        "worker_wall_seconds": 2530.4096511527896
+      },
+      "native_stream_stocks": 2168,
+      "heavy_stock": 264.251844443,
+      "other_stock_cpu": 2382.2637918659993,
+      "phases": [
+        [
+          "scorer_total",
+          738.7204584181309
+        ],
+        [
+          "shared_artifact_build_total",
+          711.3248763605952
+        ],
+        [
+          "aggregation_total",
+          307.6051864735782
+        ],
+        [
+          "shared_artifact_unattributed",
+          296.63994600996375
+        ],
+        [
+          "shared_exactness_identity",
+          116.28925721161067
+        ],
+        [
+          "pair_dispatch_total",
+          115.1837535072118
+        ],
+        [
+          "pair_score_derive",
+          80.86132828146219
+        ],
+        [
+          "pair_prepare",
+          63.77395035326481
+        ],
+        [
+          "pair_stream_prepare",
+          63.77395035326481
+        ],
+        [
+          "market_impacts_build",
+          50.885780496522784
+        ],
+        [
+          "pair_sink_finish",
+          28.961054228246212
+        ],
+        [
+          "event_window_prepare",
+          15.749814284965396
+        ],
+        [
+          "pair_window_enumeration",
+          13.964943446218967
+        ],
+        [
+          "pair_score_reduce",
+          11.66753363236785
+        ],
+        [
+          "pair_fingerprint",
+          6.026912655681372
+        ]
+      ]
+    }
+  },
+  "guards": {
+    "p75-audited-11894d4b4": {
+      "key": "usage/wenjie/outputs/sirui/algobench/reports/guard/cpp-sse-p75-audited-11894d4b4-run_20261123T031252Z_a45a6bd9ab4247a1ae2687ff89c0ea3d.json",
+      "sha256": "4c31cb3adacbd6a66b74fcf7b69f3c6be87fc5bf9533154114e2f3b85a70e186",
+      "revision": "11894d4b44190a07c4a5264e4fed6a929ca34026",
+      "measurement": {
+        "average_effective_cores": 10.477454708349718,
+        "cpu_system_seconds": 120.800767,
+        "cpu_throttled_seconds": 0.094662,
+        "cpu_usage_seconds": 3120.38964,
+        "cpu_user_seconds": 2999.588873,
+        "io_read_bytes": 24330240,
+        "io_read_operations": 1509281,
+        "io_write_bytes": 74317824,
+        "io_write_operations": 1078049,
+        "memory_current_end_bytes": 191893504,
+        "memory_peak_bytes": 48055668736,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 297.8194348588586
+      }
+    },
+    "sse-p75-overlap-heavy-01a2090a-r01": {
+      "key": "usage/wenjie/outputs/sirui/algobench/reports/guard/sse-p75-overlap-heavy-01a2090a-r01-run_20261123T223547Z_d5e90649bd8f4009b97e8b08cb3458c4.json",
+      "sha256": "19df44f9d2897b56b10d9882c6cf6d89715264cf97fa363193ee32a2bbb41054",
+      "revision": "cdfff10d3e08bc00aeedbba0933e34d7a2027db5",
+      "measurement": {
+        "average_effective_cores": 11.531262675984422,
+        "cpu_system_seconds": 247.487312,
+        "cpu_throttled_seconds": 0.279695,
+        "cpu_usage_seconds": 2890.107073,
+        "cpu_user_seconds": 2642.61976,
+        "io_read_bytes": 3473408,
+        "io_read_operations": 1072778,
+        "io_write_bytes": 74317824,
+        "io_write_operations": 599761,
+        "memory_current_end_bytes": 192626688,
+        "memory_peak_bytes": 46823202816,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 250.63231618329883
+      }
+    },
+    "sse-p75-native-levels-01a2090a-r01": {
+      "key": "usage/wenjie/outputs/sirui/algobench/reports/guard/sse-p75-native-levels-01a2090a-r01-run_20261123T230241Z_5fa461a8836b4d91aae9b2a95b9d6d05.json",
+      "sha256": "c7d8160e8d7341f39c5e316a6584333ce11307ee19c86b116f42365edf900eac",
+      "revision": "58d934e60ad44162921e26044b2d2da35669698f",
+      "measurement": {
+        "average_effective_cores": 11.57998535228484,
+        "cpu_system_seconds": 217.359321,
+        "cpu_throttled_seconds": 0.38132,
+        "cpu_usage_seconds": 2763.062872,
+        "cpu_user_seconds": 2545.70355,
+        "io_read_bytes": 3096576,
+        "io_read_operations": 1072620,
+        "io_write_bytes": 74317824,
+        "io_write_operations": 617215,
+        "memory_current_end_bytes": 72282112,
+        "memory_peak_bytes": 47714336768,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 238.60676744766533
+      }
+    }
+  },
+  "passed": true,
+  "paired_stocks": [
+    {
+      "mode": "control",
+      "stocks": [
+        {
+          "code": "600000",
+          "input_rows": 7180,
+          "passed": true,
+          "bitwise_baseline_checked": true,
+          "wall_seconds": 1.4712048303335905,
+          "cpu_seconds": 1.4729045670000003,
+          "public_price_level": {
+            "backend": "reference",
+            "wall_seconds": 0.009832635521888733
+          },
+          "values_sha256": "6ec245cbb046f067614cc625f3c1e0cc97ec898acd6d142915408c5669438f89",
+          "audit_sha256": "e3e0de864256df4f04b3e25c121ebc13de4beae83899ded6f35047a93ff14979"
+        },
+        {
+          "code": "600506",
+          "input_rows": 3962,
+          "passed": true,
+          "bitwise_baseline_checked": true,
+          "wall_seconds": 0.6611076630651951,
+          "cpu_seconds": 0.6626369350000001,
+          "public_price_level": {
+            "backend": "reference",
+            "wall_seconds": 0.008484594523906708
+          },
+          "values_sha256": "e8ec1360d7747636dbde15504938c79a818a32223862e02371504b4432b73f1a",
+          "audit_sha256": "42fccaf133a8f33026a3e69e38e63109538b778c62b1f7f051402a6cd0f34bb4"
+        },
+        {
+          "code": "600865",
+          "input_rows": 6249,
+          "passed": true,
+          "bitwise_baseline_checked": true,
+          "wall_seconds": 0.7976352963596582,
+          "cpu_seconds": 0.7986270509999986,
+          "public_price_level": {
+            "backend": "reference",
+            "wall_seconds": 0.009774850681424141
+          },
+          "values_sha256": "ba5dae15e6007f6235a93b563229b8bf11d58839bdc45cef177a1e7937761b21",
+          "audit_sha256": "fe007ef7ab46607270fe9bce7f58a4e8f4d1de4be9d1e1989fbf84f5cfddca69"
+        },
+        {
+          "code": "601318",
+          "input_rows": 18954,
+          "passed": true,
+          "bitwise_baseline_checked": true,
+          "wall_seconds": 1.6389609929174185,
+          "cpu_seconds": 1.645491479,
+          "public_price_level": {
+            "backend": "reference",
+            "wall_seconds": 0.015754638239741325
+          },
+          "values_sha256": "ea918370511d831a23fb7a55d4ed312a1b7d2a1eb9ce1f7e354de9e93053c40b",
+          "audit_sha256": "632ce15b2c82f2c173c2215aea3c5e26d8bc94e5043228cc00dd2025bd59af7c"
+        },
+        {
+          "code": "601728",
+          "input_rows": 10467,
+          "passed": true,
+          "bitwise_baseline_checked": true,
+          "wall_seconds": 1.0164115130901337,
+          "cpu_seconds": 1.018409384,
+          "public_price_level": {
+            "backend": "reference",
+            "wall_seconds": 0.012277765199542046
+          },
+          "values_sha256": "a85e8ffcf77c86ffd620223548c4abed75dbcda49b1ae3f558c54d06e10b7251",
+          "audit_sha256": "2539ba2662488e673bbb46c9d290c08d110738c0dd69aeb896c28db1d29ee8e7"
+        },
+        {
+          "code": "688322",
+          "input_rows": 2725,
+          "passed": true,
+          "bitwise_baseline_checked": true,
+          "wall_seconds": 0.6510701924562454,
+          "cpu_seconds": 0.650407028,
+          "public_price_level": {
+            "backend": "reference",
+            "wall_seconds": 0.007739044725894928
+          },
+          "values_sha256": "fa00ecf6a10594324c04ef0a34777f0ebea1395bd11f09c8e73cc7647c17b50f",
+          "audit_sha256": "5575f9d698943b5513f6af3b31f8d687cdb2e11e4a26f25b956697c9cbccf484"
+        }
+      ]
+    },
+    {
+      "mode": "native",
+      "stocks": [
+        {
+          "code": "600000",
+          "input_rows": 7180,
+          "passed": true,
+          "bitwise_baseline_checked": true,
+          "wall_seconds": 1.542723136022687,
+          "cpu_seconds": 1.5448611999999995,
+          "public_price_level": {
+            "backend": "native",
+            "wall_seconds": 0.0018882136791944504
+          },
+          "values_sha256": "6ec245cbb046f067614cc625f3c1e0cc97ec898acd6d142915408c5669438f89",
+          "audit_sha256": "e3e0de864256df4f04b3e25c121ebc13de4beae83899ded6f35047a93ff14979"
+        },
+        {
+          "code": "600506",
+          "input_rows": 3962,
+          "passed": true,
+          "bitwise_baseline_checked": true,
+          "wall_seconds": 0.642406253144145,
+          "cpu_seconds": 0.6431336999999999,
+          "public_price_level": {
+            "backend": "native",
+            "wall_seconds": 0.0018263645470142365
+          },
+          "values_sha256": "e8ec1360d7747636dbde15504938c79a818a32223862e02371504b4432b73f1a",
+          "audit_sha256": "42fccaf133a8f33026a3e69e38e63109538b778c62b1f7f051402a6cd0f34bb4"
+        },
+        {
+          "code": "600865",
+          "input_rows": 6249,
+          "passed": true,
+          "bitwise_baseline_checked": true,
+          "wall_seconds": 0.7850584238767624,
+          "cpu_seconds": 0.7873792269999997,
+          "public_price_level": {
+            "backend": "native",
+            "wall_seconds": 0.0019247960299253464
+          },
+          "values_sha256": "ba5dae15e6007f6235a93b563229b8bf11d58839bdc45cef177a1e7937761b21",
+          "audit_sha256": "fe007ef7ab46607270fe9bce7f58a4e8f4d1de4be9d1e1989fbf84f5cfddca69"
+        },
+        {
+          "code": "601318",
+          "input_rows": 18954,
+          "passed": true,
+          "bitwise_baseline_checked": true,
+          "wall_seconds": 1.6161139328032732,
+          "cpu_seconds": 1.6212211399999998,
+          "public_price_level": {
+            "backend": "native",
+            "wall_seconds": 0.004066037014126778
+          },
+          "values_sha256": "ea918370511d831a23fb7a55d4ed312a1b7d2a1eb9ce1f7e354de9e93053c40b",
+          "audit_sha256": "632ce15b2c82f2c173c2215aea3c5e26d8bc94e5043228cc00dd2025bd59af7c"
+        },
+        {
+          "code": "601728",
+          "input_rows": 10467,
+          "passed": true,
+          "bitwise_baseline_checked": true,
+          "wall_seconds": 0.9106081463396549,
+          "cpu_seconds": 0.9123099289999987,
+          "public_price_level": {
+            "backend": "native",
+            "wall_seconds": 0.0025343801826238632
+          },
+          "values_sha256": "a85e8ffcf77c86ffd620223548c4abed75dbcda49b1ae3f558c54d06e10b7251",
+          "audit_sha256": "2539ba2662488e673bbb46c9d290c08d110738c0dd69aeb896c28db1d29ee8e7"
+        },
+        {
+          "code": "688322",
+          "input_rows": 2725,
+          "passed": true,
+          "bitwise_baseline_checked": true,
+          "wall_seconds": 0.58713817037642,
+          "cpu_seconds": 0.5881018420000004,
+          "public_price_level": {
+            "backend": "native",
+            "wall_seconds": 0.0014186520129442215
+          },
+          "values_sha256": "fa00ecf6a10594324c04ef0a34777f0ebea1395bd11f09c8e73cc7647c17b50f",
+          "audit_sha256": "5575f9d698943b5513f6af3b31f8d687cdb2e11e4a26f25b956697c9cbccf484"
+        }
+      ]
+    }
+  ],
+  "business": {
+    "business": {
+      "attempt": "sse-p75-native-levels-01a2090a-r01",
+      "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+      "business_wall_seconds": 233.65925490483642,
+      "complete_business_timing": true,
+      "date": "2024-10-29",
+      "finalization_pending": false,
+      "finish_active_seconds": 11283775.58794916,
+      "receipt_sha256": "ea4568cf0bdc59f6abe0086272519c05b505500d34dae3b88be269a697b383c4",
+      "run_identity_sha256": "2aea38322be19b860bc516bf95b783e269022f204b0cd5723c7312a7bde69ab6",
+      "start_active_seconds": 11283541.928694256
+    },
+    "day": {
+      "wall_seconds": 234.57488402351737,
+      "cpu_seconds": 2758.144707,
+      "effective_cores": 11.758056360046975,
+      "memory_peak_bytes": 47714336768
+    },
+    "window": {
+      "wall_seconds": 235.835059389472,
+      "cpu_seconds": 2760.621465,
+      "effective_cores": 11.705729725455901,
+      "memory_peak_bytes": 47714336768
+    },
+    "heavy": [
+      {
+        "code": "601727",
+        "input_rows": 277621,
+        "started_at": 1795474982.0203211,
+        "finished_at": 1795475016.3522093,
+        "queue_wait": 0.09716582298278809,
+        "peak_process_rss_bytes": 4222357504
+      },
+      {
+        "code": "601162",
+        "input_rows": 269581,
+        "started_at": 1795474982.0482364,
+        "finished_at": 1795475042.3563857,
+        "queue_wait": 0.07915019989013672,
+        "peak_process_rss_bytes": 5571334144
+      },
+      {
+        "code": "600839",
+        "input_rows": 576444,
+        "started_at": 1795474982.0066357,
+        "finished_at": 1795475126.3482199,
+        "queue_wait": 0.08401942253112793,
+        "peak_process_rss_bytes": 14595878912
+      }
+    ],
+    "ledger": {
+      "workers": 16,
+      "memory_budget_bytes": 85899345920,
+      "leases": {},
+      "peak_slots": 16,
+      "peak_reserved_bytes": 69055340000,
+      "active_slots": 0,
+      "reserved_bytes": 0
+    }
+  },
+  "public_price_level_backend": [
+    {
+      "backend": "native",
+      "stocks": 2257,
+      "seconds": 4.997067736461759
+    }
+  ],
+  "scope": {
+    "revision": "58d934e60ad44162921e26044b2d2da35669698f",
+    "active": 238.21273882687092,
+    "usage": {
+      "average_effective_cores": 11.57998535228484,
+      "cpu_system_seconds": 217.359321,
+      "cpu_throttled_seconds": 0.38132,
+      "cpu_usage_seconds": 2763.062872,
+      "cpu_user_seconds": 2545.70355,
+      "io_read_bytes": 3096576,
+      "io_read_operations": 1072620,
+      "io_write_bytes": 74317824,
+      "io_write_operations": 617215,
+      "memory_current_end_bytes": 72282112,
+      "memory_peak_bytes": 47714336768,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 238.60676744766533
+    }
+  },
+  "windows_synthetic_loads": [
+    {
+      "orders": 1,
+      "events": 2,
+      "queries": 3,
+      "timing": {
+        "reference": 0.0075307000006432645,
+        "native": 0.0010869999969145283
+      }
+    },
+    {
+      "orders": 600,
+      "events": 1200,
+      "queries": 1800,
+      "timing": {
+        "reference": 0.007659599999897182,
+        "native": 0.0012255999972694553
+      }
+    },
+    {
+      "orders": 10000,
+      "events": 20000,
+      "queries": 30000,
+      "timing": {
+        "reference": 0.029498900003090966,
+        "native": 0.008067800001299474
+      }
+    },
+    {
+      "orders": 40000,
+      "events": 80000,
+      "queries": 120000,
+      "timing": {
+        "reference": 0.09845579999819165,
+        "native": 0.029985000001033768
+      }
+    }
+  ],
+  "performance_target_passed": false
+}
