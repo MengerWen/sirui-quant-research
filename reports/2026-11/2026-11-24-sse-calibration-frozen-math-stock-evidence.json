@@ -1,0 +1,3581 @@
+{
+  "schema_version": "sirui-sse-calibration-frozen-math-stock-evidence-v1",
+  "date": "2024-10-29",
+  "runs": {
+    "600506": {
+      "revision": "7868f1cd1a3b6b1f08ce17310f6a3779a71ef35d",
+      "input_rows": 3962,
+      "clock_identity": {
+        "clock": "sse-reconstructed-seq-equity-v1",
+        "day": "2024-10-29",
+        "channel_no": 3,
+        "kappa_enabled": false,
+        "descriptive_kappa": null,
+        "input_sha256": "5d4afd8b552db17d1484996222b4f7cfc61b048c982c500110e971df381197cf",
+        "code_version": "0961f59f15d3a3d7a6dc490906a30e27da244cfaf1e49b989cceed7103b54a77",
+        "arrays": {
+          "births": "0c5a2935a8e12c2d7f61527c7adc8533bd996aa65074612944fcf73c487ebc55",
+          "residuals": "85e3202be4b2ae8adb3c2c18201847d06e877b99ec9532d1a983be4c433e3e4c",
+          "observed": "ac0f0562147765e970f4e8884d40a683435c53b9b32d2caad27c036edcbd449c"
+        },
+        "completeness": {
+          "birth_ratio": 0.17585428298420175,
+          "births": 433963,
+          "births_window": 433963,
+          "cancel_window_known": true,
+          "completeness_applicable": false,
+          "cutoff_exclusive": "2024-10-29 09:35:00",
+          "missing_positions": 194805,
+          "native_max": 2663193,
+          "native_min": 647,
+          "native_span": 2662547,
+          "native_window_messages": 2020947,
+          "observed_messages": 2467742,
+          "reconstructed_window_messages": 2425885,
+          "residuals": 29025,
+          "residuals_window": 29025,
+          "securities": 422,
+          "securities_basis": "all observed equity prefixes",
+          "stock_messages": 2467742
+        },
+        "content_sha256": "08479788bd22848e1c0f9612a9ad7f3a4ded6cb18fbdd49aa522f59d4bfcd1dc"
+      },
+      "engineering_source": "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/runtime_parameters.json",
+      "engineering_sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+      "stage_modes": {
+        "python": {
+          "timing": {
+            "wall_seconds": 0.1513860933482647,
+            "cpu_seconds": 0.15133766800000004,
+            "scope_cpu_seconds": 0.15099600000000013,
+            "memory_peak_bytes": 434483200,
+            "memory_current_bytes": 410894336
+          },
+          "pair_timing": {
+            "wall_seconds": 0.03783227689564228,
+            "cpu_seconds": 0.03782096399999979,
+            "scope_cpu_seconds": 0.037986000000000075,
+            "memory_peak_bytes": 434483200,
+            "memory_current_bytes": 408797184
+          }
+        },
+        "native": {
+          "timing": {
+            "wall_seconds": 0.06733276695013046,
+            "cpu_seconds": 0.06731426900000015,
+            "scope_cpu_seconds": 0.0674800000000002,
+            "memory_peak_bytes": 434483200,
+            "memory_current_bytes": 404865024
+          },
+          "pair_timing": {
+            "wall_seconds": 0.0191054604947567,
+            "cpu_seconds": 0.01910415600000004,
+            "scope_cpu_seconds": 0.01972599999999991,
+            "memory_peak_bytes": 434483200,
+            "memory_current_bytes": 410894336
+          }
+        },
+        "native_batch": {
+          "timing": {
+            "wall_seconds": 0.05455396883189678,
+            "cpu_seconds": 0.05455235199999997,
+            "scope_cpu_seconds": 0.05445899999999959,
+            "memory_peak_bytes": 434483200,
+            "memory_current_bytes": 404992000
+          },
+          "pair_timing": {
+            "wall_seconds": 0.009705692529678345,
+            "cpu_seconds": 0.009705606000000255,
+            "scope_cpu_seconds": 0.010000000000000231,
+            "memory_peak_bytes": 434483200,
+            "memory_current_bytes": 405102592
+          }
+        },
+        "native_exact_bbo": {
+          "timing": {
+            "wall_seconds": 0.057557281106710434,
+            "cpu_seconds": 0.05754230299999996,
+            "scope_cpu_seconds": 0.05739300000000025,
+            "memory_peak_bytes": 434483200,
+            "memory_current_bytes": 405184512
+          },
+          "pair_timing": {
+            "wall_seconds": 0.012598419561982155,
+            "cpu_seconds": 0.012597847999999967,
+            "scope_cpu_seconds": 0.012711999999999612,
+            "memory_peak_bytes": 434483200,
+            "memory_current_bytes": 405184512
+          }
+        },
+        "native_exact_scores": {
+          "timing": {
+            "wall_seconds": 0.05553487129509449,
+            "cpu_seconds": 0.05550755499999971,
+            "scope_cpu_seconds": 0.055449000000000304,
+            "memory_peak_bytes": 434483200,
+            "memory_current_bytes": 405700608
+          },
+          "pair_timing": {
+            "wall_seconds": 0.00998460128903389,
+            "cpu_seconds": 0.00998407400000012,
+            "scope_cpu_seconds": 0.010596000000000494,
+            "memory_peak_bytes": 434483200,
+            "memory_current_bytes": 405700608
+          }
+        },
+        "native_exact_action": {
+          "timing": {
+            "wall_seconds": 0.054756684228777885,
+            "cpu_seconds": 0.05475512999999976,
+            "scope_cpu_seconds": 0.054718000000000266,
+            "memory_peak_bytes": 434483200,
+            "memory_current_bytes": 406224896
+          },
+          "pair_timing": {
+            "wall_seconds": 0.010033011436462402,
+            "cpu_seconds": 0.010032342999999777,
+            "scope_cpu_seconds": 0.010012999999999828,
+            "memory_peak_bytes": 434483200,
+            "memory_current_bytes": 406224896
+          }
+        },
+        "native_frozen_math": {
+          "timing": {
+            "wall_seconds": 0.06555475294589996,
+            "cpu_seconds": 0.06552521600000016,
+            "scope_cpu_seconds": 0.06532400000000038,
+            "memory_peak_bytes": 434483200,
+            "memory_current_bytes": 407089152
+          },
+          "pair_timing": {
+            "wall_seconds": 0.011691231280565262,
+            "cpu_seconds": 0.011688216999999668,
+            "scope_cpu_seconds": 0.01270300000000013,
+            "memory_peak_bytes": 434483200,
+            "memory_current_bytes": 406302720
+          }
+        }
+      },
+      "trace": {
+        "native": {
+          "candidates": {},
+          "event_best": {
+            "px/best_quote_response_opposite_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 18,
+              "examples": [
+                {
+                  "quote_seq": 1233909,
+                  "quote_ts_ns": 1730194260220000000,
+                  "order_side": "B",
+                  "left": 0.11639714316553525,
+                  "right": 0.11639714316553526,
+                  "left_bits": "3fbdcc34033e69ed",
+                  "right_bits": "3fbdcc34033e69ee"
+                }
+              ]
+            },
+            "px/best_quote_response_own_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 22,
+              "examples": [
+                {
+                  "quote_seq": 1043782,
+                  "quote_ts_ns": 1730194240950000000,
+                  "order_side": "B",
+                  "left": 0.2631194348232938,
+                  "right": 0.26311943482329375,
+                  "left_bits": "3fd0d6f2e5e083e6",
+                  "right_bits": "3fd0d6f2e5e083e5"
+                }
+              ]
+            },
+            "act/best_quote_response_opposite_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 17,
+              "examples": [
+                {
+                  "quote_seq": 1233909,
+                  "quote_ts_ns": 1730194260220000000,
+                  "order_side": "B",
+                  "left": 0.11639714316553525,
+                  "right": 0.11639714316553526,
+                  "left_bits": "3fbdcc34033e69ed",
+                  "right_bits": "3fbdcc34033e69ee"
+                }
+              ]
+            },
+            "act/best_quote_response_own_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 22,
+              "examples": [
+                {
+                  "quote_seq": 1043782,
+                  "quote_ts_ns": 1730194240950000000,
+                  "order_side": "B",
+                  "left": 0.2631194348232938,
+                  "right": 0.26311943482329375,
+                  "left_bits": "3fd0d6f2e5e083e6",
+                  "right_bits": "3fd0d6f2e5e083e5"
+                }
+              ]
+            }
+          },
+          "candidate_trace_specs": {
+            "reference": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ],
+            "comparison": []
+          },
+          "support_bits": {
+            "f16.queue_improvement_ratio": {
+              "eligible": [
+                7,
+                7
+              ],
+              "rows": [
+                7,
+                7
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f16.price_priority_ticks": {
+              "eligible": [
+                182,
+                182
+              ],
+              "rows": [
+                27,
+                27
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f31.bottleneck_quality": {
+              "eligible": [
+                1,
+                1
+              ],
+              "rows": [
+                1,
+                1
+              ],
+              "values_exact": false,
+              "weights_exact": true
+            },
+            "lambda42.best_R": {
+              "eligible": [
+                261,
+                261
+              ],
+              "rows": [
+                261,
+                261
+              ],
+              "values_exact": false,
+              "weights_exact": true
+            },
+            "p03.depletion": {
+              "eligible": [
+                1162,
+                1162
+              ],
+              "rows": [
+                145,
+                145
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f85.two_sided_best_depth": {
+              "eligible": [
+                2113,
+                2113
+              ],
+              "rows": [
+                310,
+                310
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda_RV.v32": {
+              "eligible": [
+                172,
+                172
+              ],
+              "rows": [
+                172,
+                172
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            }
+          }
+        },
+        "native_batch": {
+          "candidates": {
+            "best_quote_response_opposite_bbo": {
+              "rows": [
+                1108,
+                1108
+              ],
+              "candidate_keys_exact": true,
+              "differing_score_bits": 54,
+              "examples": [
+                {
+                  "cancel_id": 536768,
+                  "replacement_id": 768196,
+                  "cancel_seq": 1023435,
+                  "replacement_seq": 995545,
+                  "left": 0.2169987404995778,
+                  "right": 0.21699874049957782,
+                  "left_bits": "3fcbc69d5edc042c",
+                  "right_bits": "3fcbc69d5edc042d"
+                }
+              ]
+            },
+            "best_quote_response_own_bbo": {
+              "rows": [
+                1108,
+                1108
+              ],
+              "candidate_keys_exact": true,
+              "differing_score_bits": 54,
+              "examples": [
+                {
+                  "cancel_id": 536768,
+                  "replacement_id": 768196,
+                  "cancel_seq": 1023435,
+                  "replacement_seq": 995545,
+                  "left": 0.2169987404995778,
+                  "right": 0.21699874049957782,
+                  "left_bits": "3fcbc69d5edc042c",
+                  "right_bits": "3fcbc69d5edc042d"
+                }
+              ]
+            }
+          },
+          "event_best": {
+            "px/best_quote_response_opposite_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 7,
+              "examples": [
+                {
+                  "quote_seq": 1233909,
+                  "quote_ts_ns": 1730194260220000000,
+                  "order_side": "B",
+                  "left": 0.11639714316553525,
+                  "right": 0.11639714316553526,
+                  "left_bits": "3fbdcc34033e69ed",
+                  "right_bits": "3fbdcc34033e69ee"
+                }
+              ]
+            },
+            "px/best_quote_response_own_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 11,
+              "examples": [
+                {
+                  "quote_seq": 1178599,
+                  "quote_ts_ns": 1730194253210000000,
+                  "order_side": "B",
+                  "left": 0.0015464746978181001,
+                  "right": 0.0015464746978180997,
+                  "left_bits": "3f5956629013fdfc",
+                  "right_bits": "3f5956629013fdfa"
+                }
+              ]
+            },
+            "act/best_quote_response_opposite_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 8,
+              "examples": [
+                {
+                  "quote_seq": 1233909,
+                  "quote_ts_ns": 1730194260220000000,
+                  "order_side": "B",
+                  "left": 0.11639714316553525,
+                  "right": 0.11639714316553526,
+                  "left_bits": "3fbdcc34033e69ed",
+                  "right_bits": "3fbdcc34033e69ee"
+                }
+              ]
+            },
+            "act/best_quote_response_own_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 12,
+              "examples": [
+                {
+                  "quote_seq": 1178599,
+                  "quote_ts_ns": 1730194253210000000,
+                  "order_side": "B",
+                  "left": 0.0015464746978181001,
+                  "right": 0.0015464746978180997,
+                  "left_bits": "3f5956629013fdfc",
+                  "right_bits": "3f5956629013fdfa"
+                }
+              ]
+            }
+          },
+          "candidate_trace_specs": {
+            "reference": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ],
+            "comparison": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ]
+          },
+          "support_bits": {
+            "f16.queue_improvement_ratio": {
+              "eligible": [
+                7,
+                7
+              ],
+              "rows": [
+                7,
+                7
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f16.price_priority_ticks": {
+              "eligible": [
+                182,
+                182
+              ],
+              "rows": [
+                27,
+                27
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f31.bottleneck_quality": {
+              "eligible": [
+                1,
+                1
+              ],
+              "rows": [
+                1,
+                1
+              ],
+              "values_exact": false,
+              "weights_exact": true
+            },
+            "lambda42.best_R": {
+              "eligible": [
+                261,
+                261
+              ],
+              "rows": [
+                261,
+                261
+              ],
+              "values_exact": false,
+              "weights_exact": true
+            },
+            "p03.depletion": {
+              "eligible": [
+                1162,
+                1162
+              ],
+              "rows": [
+                145,
+                145
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f85.two_sided_best_depth": {
+              "eligible": [
+                2113,
+                2113
+              ],
+              "rows": [
+                310,
+                310
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda_RV.v32": {
+              "eligible": [
+                172,
+                172
+              ],
+              "rows": [
+                172,
+                172
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            }
+          }
+        },
+        "native_exact_bbo": {
+          "candidates": {},
+          "event_best": {
+            "px/best_quote_response_opposite_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 15,
+              "examples": [
+                {
+                  "quote_seq": 2069586,
+                  "quote_ts_ns": 1730194367120000000,
+                  "order_side": "B",
+                  "left": 0.015526462465056026,
+                  "right": 0.015526462465056028,
+                  "left_bits": "3f8fcc5684147428",
+                  "right_bits": "3f8fcc5684147429"
+                }
+              ]
+            },
+            "px/best_quote_response_own_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 19,
+              "examples": [
+                {
+                  "quote_seq": 1043782,
+                  "quote_ts_ns": 1730194240950000000,
+                  "order_side": "B",
+                  "left": 0.2631194348232938,
+                  "right": 0.26311943482329375,
+                  "left_bits": "3fd0d6f2e5e083e6",
+                  "right_bits": "3fd0d6f2e5e083e5"
+                }
+              ]
+            },
+            "act/best_quote_response_opposite_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 14,
+              "examples": [
+                {
+                  "quote_seq": 2069586,
+                  "quote_ts_ns": 1730194367120000000,
+                  "order_side": "B",
+                  "left": 0.015526462465056026,
+                  "right": 0.015526462465056028,
+                  "left_bits": "3f8fcc5684147428",
+                  "right_bits": "3f8fcc5684147429"
+                }
+              ]
+            },
+            "act/best_quote_response_own_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 19,
+              "examples": [
+                {
+                  "quote_seq": 1043782,
+                  "quote_ts_ns": 1730194240950000000,
+                  "order_side": "B",
+                  "left": 0.2631194348232938,
+                  "right": 0.26311943482329375,
+                  "left_bits": "3fd0d6f2e5e083e6",
+                  "right_bits": "3fd0d6f2e5e083e5"
+                }
+              ]
+            }
+          },
+          "candidate_trace_specs": {
+            "reference": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ],
+            "comparison": []
+          },
+          "support_bits": {
+            "f16.queue_improvement_ratio": {
+              "eligible": [
+                7,
+                7
+              ],
+              "rows": [
+                7,
+                7
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f16.price_priority_ticks": {
+              "eligible": [
+                182,
+                182
+              ],
+              "rows": [
+                27,
+                27
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f31.bottleneck_quality": {
+              "eligible": [
+                1,
+                1
+              ],
+              "rows": [
+                1,
+                1
+              ],
+              "values_exact": false,
+              "weights_exact": true
+            },
+            "lambda42.best_R": {
+              "eligible": [
+                261,
+                261
+              ],
+              "rows": [
+                261,
+                261
+              ],
+              "values_exact": false,
+              "weights_exact": true
+            },
+            "p03.depletion": {
+              "eligible": [
+                1162,
+                1162
+              ],
+              "rows": [
+                145,
+                145
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f85.two_sided_best_depth": {
+              "eligible": [
+                2113,
+                2113
+              ],
+              "rows": [
+                310,
+                310
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda_RV.v32": {
+              "eligible": [
+                172,
+                172
+              ],
+              "rows": [
+                172,
+                172
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            }
+          }
+        },
+        "native_exact_scores": {
+          "candidates": {},
+          "event_best": {
+            "px/best_quote_response_opposite_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 15,
+              "examples": [
+                {
+                  "quote_seq": 1233909,
+                  "quote_ts_ns": 1730194260220000000,
+                  "order_side": "B",
+                  "left": 0.11639714316553525,
+                  "right": 0.11639714316553526,
+                  "left_bits": "3fbdcc34033e69ed",
+                  "right_bits": "3fbdcc34033e69ee"
+                }
+              ]
+            },
+            "px/best_quote_response_own_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 18,
+              "examples": [
+                {
+                  "quote_seq": 1043782,
+                  "quote_ts_ns": 1730194240950000000,
+                  "order_side": "B",
+                  "left": 0.2631194348232938,
+                  "right": 0.26311943482329375,
+                  "left_bits": "3fd0d6f2e5e083e6",
+                  "right_bits": "3fd0d6f2e5e083e5"
+                }
+              ]
+            },
+            "act/best_quote_response_opposite_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 13,
+              "examples": [
+                {
+                  "quote_seq": 1233909,
+                  "quote_ts_ns": 1730194260220000000,
+                  "order_side": "B",
+                  "left": 0.11639714316553525,
+                  "right": 0.11639714316553526,
+                  "left_bits": "3fbdcc34033e69ed",
+                  "right_bits": "3fbdcc34033e69ee"
+                }
+              ]
+            },
+            "act/best_quote_response_own_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 17,
+              "examples": [
+                {
+                  "quote_seq": 1043782,
+                  "quote_ts_ns": 1730194240950000000,
+                  "order_side": "B",
+                  "left": 0.2631194348232938,
+                  "right": 0.26311943482329375,
+                  "left_bits": "3fd0d6f2e5e083e6",
+                  "right_bits": "3fd0d6f2e5e083e5"
+                }
+              ]
+            }
+          },
+          "candidate_trace_specs": {
+            "reference": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ],
+            "comparison": []
+          },
+          "support_bits": {
+            "f16.queue_improvement_ratio": {
+              "eligible": [
+                7,
+                7
+              ],
+              "rows": [
+                7,
+                7
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f16.price_priority_ticks": {
+              "eligible": [
+                182,
+                182
+              ],
+              "rows": [
+                27,
+                27
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f31.bottleneck_quality": {
+              "eligible": [
+                1,
+                1
+              ],
+              "rows": [
+                1,
+                1
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda42.best_R": {
+              "eligible": [
+                261,
+                261
+              ],
+              "rows": [
+                261,
+                261
+              ],
+              "values_exact": false,
+              "weights_exact": true
+            },
+            "p03.depletion": {
+              "eligible": [
+                1162,
+                1162
+              ],
+              "rows": [
+                145,
+                145
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f85.two_sided_best_depth": {
+              "eligible": [
+                2113,
+                2113
+              ],
+              "rows": [
+                310,
+                310
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda_RV.v32": {
+              "eligible": [
+                172,
+                172
+              ],
+              "rows": [
+                172,
+                172
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            }
+          }
+        },
+        "native_exact_action": {
+          "candidates": {},
+          "event_best": {
+            "px/best_quote_response_opposite_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 7,
+              "examples": [
+                {
+                  "quote_seq": 1233909,
+                  "quote_ts_ns": 1730194260220000000,
+                  "order_side": "B",
+                  "left": 0.11639714316553525,
+                  "right": 0.11639714316553526,
+                  "left_bits": "3fbdcc34033e69ed",
+                  "right_bits": "3fbdcc34033e69ee"
+                }
+              ]
+            },
+            "px/best_quote_response_own_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 11,
+              "examples": [
+                {
+                  "quote_seq": 1178599,
+                  "quote_ts_ns": 1730194253210000000,
+                  "order_side": "B",
+                  "left": 0.0015464746978181001,
+                  "right": 0.0015464746978180997,
+                  "left_bits": "3f5956629013fdfc",
+                  "right_bits": "3f5956629013fdfa"
+                }
+              ]
+            },
+            "act/best_quote_response_opposite_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 8,
+              "examples": [
+                {
+                  "quote_seq": 1233909,
+                  "quote_ts_ns": 1730194260220000000,
+                  "order_side": "B",
+                  "left": 0.11639714316553525,
+                  "right": 0.11639714316553526,
+                  "left_bits": "3fbdcc34033e69ed",
+                  "right_bits": "3fbdcc34033e69ee"
+                }
+              ]
+            },
+            "act/best_quote_response_own_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 12,
+              "examples": [
+                {
+                  "quote_seq": 1178599,
+                  "quote_ts_ns": 1730194253210000000,
+                  "order_side": "B",
+                  "left": 0.0015464746978181001,
+                  "right": 0.0015464746978180997,
+                  "left_bits": "3f5956629013fdfc",
+                  "right_bits": "3f5956629013fdfa"
+                }
+              ]
+            }
+          },
+          "candidate_trace_specs": {
+            "reference": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ],
+            "comparison": []
+          },
+          "support_bits": {
+            "f16.queue_improvement_ratio": {
+              "eligible": [
+                7,
+                7
+              ],
+              "rows": [
+                7,
+                7
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f16.price_priority_ticks": {
+              "eligible": [
+                182,
+                182
+              ],
+              "rows": [
+                27,
+                27
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f31.bottleneck_quality": {
+              "eligible": [
+                1,
+                1
+              ],
+              "rows": [
+                1,
+                1
+              ],
+              "values_exact": false,
+              "weights_exact": true
+            },
+            "lambda42.best_R": {
+              "eligible": [
+                261,
+                261
+              ],
+              "rows": [
+                261,
+                261
+              ],
+              "values_exact": false,
+              "weights_exact": true
+            },
+            "p03.depletion": {
+              "eligible": [
+                1162,
+                1162
+              ],
+              "rows": [
+                145,
+                145
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f85.two_sided_best_depth": {
+              "eligible": [
+                2113,
+                2113
+              ],
+              "rows": [
+                310,
+                310
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda_RV.v32": {
+              "eligible": [
+                172,
+                172
+              ],
+              "rows": [
+                172,
+                172
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            }
+          }
+        },
+        "native_frozen_math": {
+          "candidates": {},
+          "event_best": {
+            "px/best_quote_response_opposite_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "px/best_quote_response_own_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_opposite_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_own_bbo": {
+              "events": [
+                368,
+                368
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            }
+          },
+          "candidate_trace_specs": {
+            "reference": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ],
+            "comparison": []
+          },
+          "support_bits": {
+            "f16.queue_improvement_ratio": {
+              "eligible": [
+                7,
+                7
+              ],
+              "rows": [
+                7,
+                7
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f16.price_priority_ticks": {
+              "eligible": [
+                182,
+                182
+              ],
+              "rows": [
+                27,
+                27
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f31.bottleneck_quality": {
+              "eligible": [
+                1,
+                1
+              ],
+              "rows": [
+                1,
+                1
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda42.best_R": {
+              "eligible": [
+                261,
+                261
+              ],
+              "rows": [
+                261,
+                261
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "p03.depletion": {
+              "eligible": [
+                1162,
+                1162
+              ],
+              "rows": [
+                145,
+                145
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f85.two_sided_best_depth": {
+              "eligible": [
+                2113,
+                2113
+              ],
+              "rows": [
+                310,
+                310
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda_RV.v32": {
+              "eligible": [
+                172,
+                172
+              ],
+              "rows": [
+                172,
+                172
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            }
+          }
+        }
+      },
+      "native_identity": {
+        "schema_version": "formal-pair-native-build-v1",
+        "abi": 1,
+        "source_sha256": "9f1e4df168b90dbfc45c8a091f6b8f7b241201ef0a504427e40515fae1f57504",
+        "library_sha256": "c4bf85432ac038d6d5e26e96a46b35c822b7310e9352e97fcabe271163ec269e",
+        "build_manifest_sha256": "144412e11fecc2f59ffb72dfbd1e1cea7e1dc5eeb1e5646c5cc1cdbea4e8d235",
+        "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+        "flags": [
+          "-O3",
+          "-std=c++20",
+          "-fPIC",
+          "-shared",
+          "-Wall",
+          "-Wextra",
+          "-Werror",
+          "-fno-fast-math",
+          "-ffp-contract=off",
+          "-march=x86-64",
+          "-mtune=generic",
+          "-pthread"
+        ],
+        "third_party_notices": {
+          "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+        }
+      },
+      "tolerance_passed": true,
+      "trace_path": "/home/wenjie/.local/state/sirui/cpp-migration-20261122-01a200ec/sse-calibration-frozen-action-600506-01a2090a-r01.json",
+      "trace_sha256": "4ef577e3de7c927323302a9ac1b00a45d6c2964198623959dc68076f1ee0cccb",
+      "guard": "usage/wenjie/outputs/sirui/algobench/reports/guard/sse-calibration-frozen-action-600506-01a2090a-r01_20261123T203223Z_9445f3bbee9245489a8b32a014ae05b4.json",
+      "guard_sha256": "5eb3bb4d7d45c3c8bb6205d606fe784412d7922a2c54b3116e8626bba2f205d7",
+      "guard_resources": {
+        "average_effective_cores": 0.9367948825389216,
+        "cpu_system_seconds": 0.450551,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 4.703038,
+        "cpu_user_seconds": 4.252487,
+        "io_read_bytes": 2138112,
+        "io_read_operations": 17088,
+        "io_write_bytes": 655360,
+        "io_write_operations": 2892,
+        "memory_current_end_bytes": 22949888,
+        "memory_peak_bytes": 434483200,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 5.020349798724055
+      }
+    },
+    "600798": {
+      "revision": "7868f1cd1a3b6b1f08ce17310f6a3779a71ef35d",
+      "input_rows": 1851,
+      "clock_identity": {
+        "clock": "sse-reconstructed-seq-equity-v1",
+        "day": "2024-10-29",
+        "channel_no": 3,
+        "kappa_enabled": false,
+        "descriptive_kappa": null,
+        "input_sha256": "5d4afd8b552db17d1484996222b4f7cfc61b048c982c500110e971df381197cf",
+        "code_version": "0961f59f15d3a3d7a6dc490906a30e27da244cfaf1e49b989cceed7103b54a77",
+        "arrays": {
+          "births": "0c5a2935a8e12c2d7f61527c7adc8533bd996aa65074612944fcf73c487ebc55",
+          "residuals": "85e3202be4b2ae8adb3c2c18201847d06e877b99ec9532d1a983be4c433e3e4c",
+          "observed": "ac0f0562147765e970f4e8884d40a683435c53b9b32d2caad27c036edcbd449c"
+        },
+        "completeness": {
+          "birth_ratio": 0.17585428298420175,
+          "births": 433963,
+          "births_window": 433963,
+          "cancel_window_known": true,
+          "completeness_applicable": false,
+          "cutoff_exclusive": "2024-10-29 09:35:00",
+          "missing_positions": 194805,
+          "native_max": 2663193,
+          "native_min": 647,
+          "native_span": 2662547,
+          "native_window_messages": 2020947,
+          "observed_messages": 2467742,
+          "reconstructed_window_messages": 2425885,
+          "residuals": 29025,
+          "residuals_window": 29025,
+          "securities": 422,
+          "securities_basis": "all observed equity prefixes",
+          "stock_messages": 2467742
+        },
+        "content_sha256": "08479788bd22848e1c0f9612a9ad7f3a4ded6cb18fbdd49aa522f59d4bfcd1dc"
+      },
+      "engineering_source": "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/runtime_parameters.json",
+      "engineering_sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+      "stage_modes": {
+        "python": {
+          "timing": {
+            "wall_seconds": 0.1440121829509735,
+            "cpu_seconds": 0.1440071380000001,
+            "scope_cpu_seconds": 0.14408100000000035,
+            "memory_peak_bytes": 426692608,
+            "memory_current_bytes": 399593472
+          },
+          "pair_timing": {
+            "wall_seconds": 0.034586260095238686,
+            "cpu_seconds": 0.03458335500000009,
+            "scope_cpu_seconds": 0.03399900000000011,
+            "memory_peak_bytes": 426692608,
+            "memory_current_bytes": 399826944
+          }
+        },
+        "native": {
+          "timing": {
+            "wall_seconds": 0.05135001055896282,
+            "cpu_seconds": 0.05134840400000007,
+            "scope_cpu_seconds": 0.05136800000000008,
+            "memory_peak_bytes": 426692608,
+            "memory_current_bytes": 399503360
+          },
+          "pair_timing": {
+            "wall_seconds": 0.0158061683177948,
+            "cpu_seconds": 0.01580472799999999,
+            "scope_cpu_seconds": 0.016297999999999924,
+            "memory_peak_bytes": 426692608,
+            "memory_current_bytes": 399503360
+          }
+        },
+        "native_batch": {
+          "timing": {
+            "wall_seconds": 0.04038122855126858,
+            "cpu_seconds": 0.04037438999999976,
+            "scope_cpu_seconds": 0.040293000000000134,
+            "memory_peak_bytes": 426692608,
+            "memory_current_bytes": 399376384
+          },
+          "pair_timing": {
+            "wall_seconds": 0.006720529869198799,
+            "cpu_seconds": 0.006720314999999921,
+            "scope_cpu_seconds": 0.006999999999999673,
+            "memory_peak_bytes": 426692608,
+            "memory_current_bytes": 399503360
+          }
+        },
+        "native_exact_bbo": {
+          "timing": {
+            "wall_seconds": 0.04330735094845295,
+            "cpu_seconds": 0.04330599099999999,
+            "scope_cpu_seconds": 0.04327499999999995,
+            "memory_peak_bytes": 426692608,
+            "memory_current_bytes": 399638528
+          },
+          "pair_timing": {
+            "wall_seconds": 0.009756093844771385,
+            "cpu_seconds": 0.00975514600000027,
+            "scope_cpu_seconds": 0.009999999999999787,
+            "memory_peak_bytes": 426692608,
+            "memory_current_bytes": 399638528
+          }
+        },
+        "native_exact_scores": {
+          "timing": {
+            "wall_seconds": 0.040714943781495094,
+            "cpu_seconds": 0.040713826000000175,
+            "scope_cpu_seconds": 0.04059400000000002,
+            "memory_peak_bytes": 426692608,
+            "memory_current_bytes": 399638528
+          },
+          "pair_timing": {
+            "wall_seconds": 0.007422788068652153,
+            "cpu_seconds": 0.007421917999999916,
+            "scope_cpu_seconds": 0.007824999999999971,
+            "memory_peak_bytes": 426692608,
+            "memory_current_bytes": 399638528
+          }
+        },
+        "native_exact_action": {
+          "timing": {
+            "wall_seconds": 0.0410187728703022,
+            "cpu_seconds": 0.0410174539999999,
+            "scope_cpu_seconds": 0.04098500000000005,
+            "memory_peak_bytes": 426692608,
+            "memory_current_bytes": 399638528
+          },
+          "pair_timing": {
+            "wall_seconds": 0.007463216781616211,
+            "cpu_seconds": 0.00746233800000029,
+            "scope_cpu_seconds": 0.008064000000000071,
+            "memory_peak_bytes": 426692608,
+            "memory_current_bytes": 399638528
+          }
+        },
+        "native_frozen_math": {
+          "timing": {
+            "wall_seconds": 0.04062701389193535,
+            "cpu_seconds": 0.04062570799999987,
+            "scope_cpu_seconds": 0.040512000000000103,
+            "memory_peak_bytes": 426692608,
+            "memory_current_bytes": 399474688
+          },
+          "pair_timing": {
+            "wall_seconds": 0.007417688146233559,
+            "cpu_seconds": 0.007417027999999881,
+            "scope_cpu_seconds": 0.007899999999999796,
+            "memory_peak_bytes": 426692608,
+            "memory_current_bytes": 399638528
+          }
+        }
+      },
+      "trace": {
+        "native": {
+          "candidates": {},
+          "event_best": {
+            "px/best_quote_response_opposite_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 1,
+              "examples": [
+                {
+                  "quote_seq": 913054,
+                  "quote_ts_ns": 1730194230410000000,
+                  "order_side": "S",
+                  "left": 0.012337144812116342,
+                  "right": 0.012337144812116344,
+                  "left_bits": "3f8944378bf3d381",
+                  "right_bits": "3f8944378bf3d382"
+                }
+              ]
+            },
+            "px/best_quote_response_own_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_opposite_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 1,
+              "examples": [
+                {
+                  "quote_seq": 913054,
+                  "quote_ts_ns": 1730194230410000000,
+                  "order_side": "S",
+                  "left": 0.012337144812116342,
+                  "right": 0.012337144812116344,
+                  "left_bits": "3f8944378bf3d381",
+                  "right_bits": "3f8944378bf3d382"
+                }
+              ]
+            },
+            "act/best_quote_response_own_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            }
+          },
+          "candidate_trace_specs": {
+            "reference": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ],
+            "comparison": []
+          },
+          "support_bits": {
+            "f16.queue_improvement_ratio": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f16.price_priority_ticks": {
+              "eligible": [
+                34,
+                34
+              ],
+              "rows": [
+                5,
+                5
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f31.bottleneck_quality": {
+              "eligible": [
+                2,
+                2
+              ],
+              "rows": [
+                2,
+                2
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda42.best_R": {
+              "eligible": [
+                1,
+                1
+              ],
+              "rows": [
+                1,
+                1
+              ],
+              "values_exact": false,
+              "weights_exact": true
+            },
+            "p03.depletion": {
+              "eligible": [
+                215,
+                215
+              ],
+              "rows": [
+                57,
+                57
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f85.two_sided_best_depth": {
+              "eligible": [
+                804,
+                804
+              ],
+              "rows": [
+                486,
+                486
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda_RV.v32": {
+              "eligible": [
+                4,
+                4
+              ],
+              "rows": [
+                4,
+                4
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            }
+          }
+        },
+        "native_batch": {
+          "candidates": {
+            "best_quote_response_opposite_bbo": {
+              "rows": [
+                69,
+                69
+              ],
+              "candidate_keys_exact": true,
+              "differing_score_bits": 2,
+              "examples": [
+                {
+                  "cancel_id": 945373,
+                  "replacement_id": 1028336,
+                  "cancel_seq": 1474076,
+                  "replacement_seq": 1467488,
+                  "left": 0.48191517583342985,
+                  "right": 0.4819151758334299,
+                  "left_bits": "3fded7b2bfe9a497",
+                  "right_bits": "3fded7b2bfe9a498"
+                }
+              ]
+            },
+            "best_quote_response_own_bbo": {
+              "rows": [
+                69,
+                69
+              ],
+              "candidate_keys_exact": true,
+              "differing_score_bits": 2,
+              "examples": [
+                {
+                  "cancel_id": 945373,
+                  "replacement_id": 1028336,
+                  "cancel_seq": 1474076,
+                  "replacement_seq": 1467488,
+                  "left": 0.48191517583342985,
+                  "right": 0.4819151758334299,
+                  "left_bits": "3fded7b2bfe9a497",
+                  "right_bits": "3fded7b2bfe9a498"
+                }
+              ]
+            }
+          },
+          "event_best": {
+            "px/best_quote_response_opposite_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "px/best_quote_response_own_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_opposite_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_own_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            }
+          },
+          "candidate_trace_specs": {
+            "reference": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ],
+            "comparison": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ]
+          },
+          "support_bits": {
+            "f16.queue_improvement_ratio": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f16.price_priority_ticks": {
+              "eligible": [
+                34,
+                34
+              ],
+              "rows": [
+                5,
+                5
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f31.bottleneck_quality": {
+              "eligible": [
+                2,
+                2
+              ],
+              "rows": [
+                2,
+                2
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda42.best_R": {
+              "eligible": [
+                1,
+                1
+              ],
+              "rows": [
+                1,
+                1
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "p03.depletion": {
+              "eligible": [
+                215,
+                215
+              ],
+              "rows": [
+                57,
+                57
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f85.two_sided_best_depth": {
+              "eligible": [
+                804,
+                804
+              ],
+              "rows": [
+                486,
+                486
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda_RV.v32": {
+              "eligible": [
+                4,
+                4
+              ],
+              "rows": [
+                4,
+                4
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            }
+          }
+        },
+        "native_exact_bbo": {
+          "candidates": {},
+          "event_best": {
+            "px/best_quote_response_opposite_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 1,
+              "examples": [
+                {
+                  "quote_seq": 913054,
+                  "quote_ts_ns": 1730194230410000000,
+                  "order_side": "S",
+                  "left": 0.012337144812116342,
+                  "right": 0.012337144812116344,
+                  "left_bits": "3f8944378bf3d381",
+                  "right_bits": "3f8944378bf3d382"
+                }
+              ]
+            },
+            "px/best_quote_response_own_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_opposite_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 1,
+              "examples": [
+                {
+                  "quote_seq": 913054,
+                  "quote_ts_ns": 1730194230410000000,
+                  "order_side": "S",
+                  "left": 0.012337144812116342,
+                  "right": 0.012337144812116344,
+                  "left_bits": "3f8944378bf3d381",
+                  "right_bits": "3f8944378bf3d382"
+                }
+              ]
+            },
+            "act/best_quote_response_own_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            }
+          },
+          "candidate_trace_specs": {
+            "reference": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ],
+            "comparison": []
+          },
+          "support_bits": {
+            "f16.queue_improvement_ratio": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f16.price_priority_ticks": {
+              "eligible": [
+                34,
+                34
+              ],
+              "rows": [
+                5,
+                5
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f31.bottleneck_quality": {
+              "eligible": [
+                2,
+                2
+              ],
+              "rows": [
+                2,
+                2
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda42.best_R": {
+              "eligible": [
+                1,
+                1
+              ],
+              "rows": [
+                1,
+                1
+              ],
+              "values_exact": false,
+              "weights_exact": true
+            },
+            "p03.depletion": {
+              "eligible": [
+                215,
+                215
+              ],
+              "rows": [
+                57,
+                57
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f85.two_sided_best_depth": {
+              "eligible": [
+                804,
+                804
+              ],
+              "rows": [
+                486,
+                486
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda_RV.v32": {
+              "eligible": [
+                4,
+                4
+              ],
+              "rows": [
+                4,
+                4
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            }
+          }
+        },
+        "native_exact_scores": {
+          "candidates": {},
+          "event_best": {
+            "px/best_quote_response_opposite_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 1,
+              "examples": [
+                {
+                  "quote_seq": 913054,
+                  "quote_ts_ns": 1730194230410000000,
+                  "order_side": "S",
+                  "left": 0.012337144812116342,
+                  "right": 0.012337144812116344,
+                  "left_bits": "3f8944378bf3d381",
+                  "right_bits": "3f8944378bf3d382"
+                }
+              ]
+            },
+            "px/best_quote_response_own_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_opposite_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 1,
+              "examples": [
+                {
+                  "quote_seq": 913054,
+                  "quote_ts_ns": 1730194230410000000,
+                  "order_side": "S",
+                  "left": 0.012337144812116342,
+                  "right": 0.012337144812116344,
+                  "left_bits": "3f8944378bf3d381",
+                  "right_bits": "3f8944378bf3d382"
+                }
+              ]
+            },
+            "act/best_quote_response_own_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            }
+          },
+          "candidate_trace_specs": {
+            "reference": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ],
+            "comparison": []
+          },
+          "support_bits": {
+            "f16.queue_improvement_ratio": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f16.price_priority_ticks": {
+              "eligible": [
+                34,
+                34
+              ],
+              "rows": [
+                5,
+                5
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f31.bottleneck_quality": {
+              "eligible": [
+                2,
+                2
+              ],
+              "rows": [
+                2,
+                2
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda42.best_R": {
+              "eligible": [
+                1,
+                1
+              ],
+              "rows": [
+                1,
+                1
+              ],
+              "values_exact": false,
+              "weights_exact": true
+            },
+            "p03.depletion": {
+              "eligible": [
+                215,
+                215
+              ],
+              "rows": [
+                57,
+                57
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f85.two_sided_best_depth": {
+              "eligible": [
+                804,
+                804
+              ],
+              "rows": [
+                486,
+                486
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda_RV.v32": {
+              "eligible": [
+                4,
+                4
+              ],
+              "rows": [
+                4,
+                4
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            }
+          }
+        },
+        "native_exact_action": {
+          "candidates": {},
+          "event_best": {
+            "px/best_quote_response_opposite_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "px/best_quote_response_own_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_opposite_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_own_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            }
+          },
+          "candidate_trace_specs": {
+            "reference": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ],
+            "comparison": []
+          },
+          "support_bits": {
+            "f16.queue_improvement_ratio": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f16.price_priority_ticks": {
+              "eligible": [
+                34,
+                34
+              ],
+              "rows": [
+                5,
+                5
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f31.bottleneck_quality": {
+              "eligible": [
+                2,
+                2
+              ],
+              "rows": [
+                2,
+                2
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda42.best_R": {
+              "eligible": [
+                1,
+                1
+              ],
+              "rows": [
+                1,
+                1
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "p03.depletion": {
+              "eligible": [
+                215,
+                215
+              ],
+              "rows": [
+                57,
+                57
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f85.two_sided_best_depth": {
+              "eligible": [
+                804,
+                804
+              ],
+              "rows": [
+                486,
+                486
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda_RV.v32": {
+              "eligible": [
+                4,
+                4
+              ],
+              "rows": [
+                4,
+                4
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            }
+          }
+        },
+        "native_frozen_math": {
+          "candidates": {},
+          "event_best": {
+            "px/best_quote_response_opposite_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "px/best_quote_response_own_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_opposite_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_own_bbo": {
+              "events": [
+                6,
+                6
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            }
+          },
+          "candidate_trace_specs": {
+            "reference": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ],
+            "comparison": []
+          },
+          "support_bits": {
+            "f16.queue_improvement_ratio": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f16.price_priority_ticks": {
+              "eligible": [
+                34,
+                34
+              ],
+              "rows": [
+                5,
+                5
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f31.bottleneck_quality": {
+              "eligible": [
+                2,
+                2
+              ],
+              "rows": [
+                2,
+                2
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda42.best_R": {
+              "eligible": [
+                1,
+                1
+              ],
+              "rows": [
+                1,
+                1
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "p03.depletion": {
+              "eligible": [
+                215,
+                215
+              ],
+              "rows": [
+                57,
+                57
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f85.two_sided_best_depth": {
+              "eligible": [
+                804,
+                804
+              ],
+              "rows": [
+                486,
+                486
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda_RV.v32": {
+              "eligible": [
+                4,
+                4
+              ],
+              "rows": [
+                4,
+                4
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            }
+          }
+        }
+      },
+      "native_identity": {
+        "schema_version": "formal-pair-native-build-v1",
+        "abi": 1,
+        "source_sha256": "9f1e4df168b90dbfc45c8a091f6b8f7b241201ef0a504427e40515fae1f57504",
+        "library_sha256": "c4bf85432ac038d6d5e26e96a46b35c822b7310e9352e97fcabe271163ec269e",
+        "build_manifest_sha256": "144412e11fecc2f59ffb72dfbd1e1cea7e1dc5eeb1e5646c5cc1cdbea4e8d235",
+        "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+        "flags": [
+          "-O3",
+          "-std=c++20",
+          "-fPIC",
+          "-shared",
+          "-Wall",
+          "-Wextra",
+          "-Werror",
+          "-fno-fast-math",
+          "-ffp-contract=off",
+          "-march=x86-64",
+          "-mtune=generic",
+          "-pthread"
+        ],
+        "third_party_notices": {
+          "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+        }
+      },
+      "tolerance_passed": true,
+      "trace_path": "/home/wenjie/.local/state/sirui/cpp-migration-20261122-01a200ec/sse-calibration-frozen-action-600798-01a2090a-r01.json",
+      "trace_sha256": "b992eec72c88d7849b2166e4f125862d91bc504c91abe9cf9d83727c298b412a",
+      "guard": "usage/wenjie/outputs/sirui/algobench/reports/guard/sse-calibration-frozen-action-600798-01a2090a-r01_20261123T203203Z_a90d83c34b6445cc928cf7ba36aa2d08.json",
+      "guard_sha256": "b272db060fb09687933367726cdd5a04e18793e3f709c1149523e99e876e486a",
+      "guard_resources": {
+        "average_effective_cores": 0.9564534108176095,
+        "cpu_system_seconds": 0.29289,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 4.325345,
+        "cpu_user_seconds": 4.032454,
+        "io_read_bytes": 2015232,
+        "io_read_operations": 17066,
+        "io_write_bytes": 581632,
+        "io_write_operations": 2846,
+        "memory_current_end_bytes": 24547328,
+        "memory_peak_bytes": 426692608,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 4.522274635732174
+      }
+    },
+    "600898": {
+      "revision": "7868f1cd1a3b6b1f08ce17310f6a3779a71ef35d",
+      "input_rows": 745,
+      "clock_identity": {
+        "clock": "sse-reconstructed-seq-equity-v1",
+        "day": "2024-10-29",
+        "channel_no": 6,
+        "kappa_enabled": false,
+        "descriptive_kappa": null,
+        "input_sha256": "5d4afd8b552db17d1484996222b4f7cfc61b048c982c500110e971df381197cf",
+        "code_version": "0961f59f15d3a3d7a6dc490906a30e27da244cfaf1e49b989cceed7103b54a77",
+        "arrays": {
+          "births": "8c2e1a189f4585dea5b5181581f4eb16528816af75ea29252198a220b86c2290",
+          "residuals": "f89b0e96df1dcd247279fc1e910d32e330a921f2ef7ac3e313e1a8952544e468",
+          "observed": "cf4c76ba9e3897602edc7ac9f30baac94a6fb371f85ed5407a64f64fb41619ed"
+        },
+        "completeness": {
+          "birth_ratio": 0.17771725681594808,
+          "births": 508464,
+          "births_window": 508464,
+          "cancel_window_known": true,
+          "completeness_applicable": false,
+          "cutoff_exclusive": "2024-10-29 09:35:00",
+          "missing_positions": 223808,
+          "native_max": 3085532,
+          "native_min": 641,
+          "native_span": 3084892,
+          "native_window_messages": 2346189,
+          "observed_messages": 2861084,
+          "reconstructed_window_messages": 2823203,
+          "residuals": 31450,
+          "residuals_window": 31450,
+          "securities": 422,
+          "securities_basis": "all observed equity prefixes",
+          "stock_messages": 2861084
+        },
+        "content_sha256": "b1d88e5131027220b9d6b9df64229f9f1ac33899baf3bafd7425b486763642c9"
+      },
+      "engineering_source": "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/runtime_parameters.json",
+      "engineering_sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+      "stage_modes": {
+        "python": {
+          "timing": {
+            "wall_seconds": 0.15049264021217823,
+            "cpu_seconds": 0.15048650600000002,
+            "scope_cpu_seconds": 0.15055499999999977,
+            "memory_peak_bytes": 434253824,
+            "memory_current_bytes": 407416832
+          },
+          "pair_timing": {
+            "wall_seconds": 0.03415185026824474,
+            "cpu_seconds": 0.03415062000000013,
+            "scope_cpu_seconds": 0.03400000000000025,
+            "memory_peak_bytes": 434253824,
+            "memory_current_bytes": 434253824
+          }
+        },
+        "native": {
+          "timing": {
+            "wall_seconds": 0.050077810883522034,
+            "cpu_seconds": 0.05007615600000026,
+            "scope_cpu_seconds": 0.05002099999999965,
+            "memory_peak_bytes": 434253824,
+            "memory_current_bytes": 407416832
+          },
+          "pair_timing": {
+            "wall_seconds": 0.015642255544662476,
+            "cpu_seconds": 0.015641308000000187,
+            "scope_cpu_seconds": 0.01625999999999994,
+            "memory_peak_bytes": 434253824,
+            "memory_current_bytes": 407416832
+          }
+        },
+        "native_batch": {
+          "timing": {
+            "wall_seconds": 0.03960162028670311,
+            "cpu_seconds": 0.039600407000000004,
+            "scope_cpu_seconds": 0.03957200000000016,
+            "memory_peak_bytes": 434253824,
+            "memory_current_bytes": 407166976
+          },
+          "pair_timing": {
+            "wall_seconds": 0.0068008918315172195,
+            "cpu_seconds": 0.006800634000000194,
+            "scope_cpu_seconds": 0.006999999999999673,
+            "memory_peak_bytes": 434253824,
+            "memory_current_bytes": 407166976
+          }
+        },
+        "native_exact_bbo": {
+          "timing": {
+            "wall_seconds": 0.04176804982125759,
+            "cpu_seconds": 0.04176657700000019,
+            "scope_cpu_seconds": 0.041761999999999855,
+            "memory_peak_bytes": 434253824,
+            "memory_current_bytes": 407429120
+          },
+          "pair_timing": {
+            "wall_seconds": 0.009551048278808594,
+            "cpu_seconds": 0.009550277999999857,
+            "scope_cpu_seconds": 0.009784999999999933,
+            "memory_peak_bytes": 434253824,
+            "memory_current_bytes": 407429120
+          }
+        },
+        "native_exact_scores": {
+          "timing": {
+            "wall_seconds": 0.03947528637945652,
+            "cpu_seconds": 0.039466138999999956,
+            "scope_cpu_seconds": 0.039376999999999995,
+            "memory_peak_bytes": 434253824,
+            "memory_current_bytes": 407142400
+          },
+          "pair_timing": {
+            "wall_seconds": 0.007226541638374329,
+            "cpu_seconds": 0.00721796000000019,
+            "scope_cpu_seconds": 0.007395999999999958,
+            "memory_peak_bytes": 434253824,
+            "memory_current_bytes": 407142400
+          }
+        },
+        "native_exact_action": {
+          "timing": {
+            "wall_seconds": 0.03990013524889946,
+            "cpu_seconds": 0.03989882499999986,
+            "scope_cpu_seconds": 0.039869000000000376,
+            "memory_peak_bytes": 434253824,
+            "memory_current_bytes": 407142400
+          },
+          "pair_timing": {
+            "wall_seconds": 0.007199041545391083,
+            "cpu_seconds": 0.007198180999999693,
+            "scope_cpu_seconds": 0.00757899999999978,
+            "memory_peak_bytes": 434253824,
+            "memory_current_bytes": 407142400
+          }
+        },
+        "native_frozen_math": {
+          "timing": {
+            "wall_seconds": 0.0395402479916811,
+            "cpu_seconds": 0.03953899800000027,
+            "scope_cpu_seconds": 0.039509999999999934,
+            "memory_peak_bytes": 434253824,
+            "memory_current_bytes": 407142400
+          },
+          "pair_timing": {
+            "wall_seconds": 0.007288206368684769,
+            "cpu_seconds": 0.007287520000000214,
+            "scope_cpu_seconds": 0.007285999999999682,
+            "memory_peak_bytes": 434253824,
+            "memory_current_bytes": 407142400
+          }
+        }
+      },
+      "trace": {
+        "native": {
+          "candidates": {},
+          "event_best": {
+            "px/best_quote_response_opposite_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 1,
+              "examples": [
+                {
+                  "quote_seq": 2845117,
+                  "quote_ts_ns": 1730194418970000000,
+                  "order_side": "S",
+                  "left": 0.05408982084417399,
+                  "right": 0.054089820844174,
+                  "left_bits": "3fabb1a93724fadc",
+                  "right_bits": "3fabb1a93724fadd"
+                }
+              ]
+            },
+            "px/best_quote_response_own_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_opposite_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 1,
+              "examples": [
+                {
+                  "quote_seq": 2845117,
+                  "quote_ts_ns": 1730194418970000000,
+                  "order_side": "S",
+                  "left": 0.05408982084417399,
+                  "right": 0.054089820844174,
+                  "left_bits": "3fabb1a93724fadc",
+                  "right_bits": "3fabb1a93724fadd"
+                }
+              ]
+            },
+            "act/best_quote_response_own_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            }
+          },
+          "candidate_trace_specs": {
+            "reference": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ],
+            "comparison": []
+          },
+          "support_bits": {
+            "f16.queue_improvement_ratio": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f16.price_priority_ticks": {
+              "eligible": [
+                8,
+                8
+              ],
+              "rows": [
+                2,
+                2
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f31.bottleneck_quality": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda42.best_R": {
+              "eligible": [
+                1,
+                1
+              ],
+              "rows": [
+                1,
+                1
+              ],
+              "values_exact": false,
+              "weights_exact": true
+            },
+            "p03.depletion": {
+              "eligible": [
+                101,
+                101
+              ],
+              "rows": [
+                47,
+                47
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f85.two_sided_best_depth": {
+              "eligible": [
+                384,
+                384
+              ],
+              "rows": [
+                232,
+                232
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda_RV.v32": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            }
+          }
+        },
+        "native_batch": {
+          "candidates": {
+            "best_quote_response_opposite_bbo": {
+              "rows": [
+                22,
+                22
+              ],
+              "candidate_keys_exact": true,
+              "differing_score_bits": 6,
+              "examples": [
+                {
+                  "cancel_id": 921831,
+                  "replacement_id": 937265,
+                  "cancel_seq": 1270446,
+                  "replacement_seq": 1261790,
+                  "left": 0.4799696913628832,
+                  "right": 0.4799696913628833,
+                  "left_bits": "3fdeb7d2cbde6313",
+                  "right_bits": "3fdeb7d2cbde6315"
+                }
+              ]
+            },
+            "best_quote_response_own_bbo": {
+              "rows": [
+                22,
+                22
+              ],
+              "candidate_keys_exact": true,
+              "differing_score_bits": 6,
+              "examples": [
+                {
+                  "cancel_id": 921831,
+                  "replacement_id": 937265,
+                  "cancel_seq": 1270446,
+                  "replacement_seq": 1261790,
+                  "left": 0.4799696913628832,
+                  "right": 0.4799696913628833,
+                  "left_bits": "3fdeb7d2cbde6313",
+                  "right_bits": "3fdeb7d2cbde6315"
+                }
+              ]
+            }
+          },
+          "event_best": {
+            "px/best_quote_response_opposite_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "px/best_quote_response_own_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_opposite_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_own_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            }
+          },
+          "candidate_trace_specs": {
+            "reference": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ],
+            "comparison": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ]
+          },
+          "support_bits": {
+            "f16.queue_improvement_ratio": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f16.price_priority_ticks": {
+              "eligible": [
+                8,
+                8
+              ],
+              "rows": [
+                2,
+                2
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f31.bottleneck_quality": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda42.best_R": {
+              "eligible": [
+                1,
+                1
+              ],
+              "rows": [
+                1,
+                1
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "p03.depletion": {
+              "eligible": [
+                101,
+                101
+              ],
+              "rows": [
+                47,
+                47
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f85.two_sided_best_depth": {
+              "eligible": [
+                384,
+                384
+              ],
+              "rows": [
+                232,
+                232
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda_RV.v32": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            }
+          }
+        },
+        "native_exact_bbo": {
+          "candidates": {},
+          "event_best": {
+            "px/best_quote_response_opposite_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 1,
+              "examples": [
+                {
+                  "quote_seq": 2845117,
+                  "quote_ts_ns": 1730194418970000000,
+                  "order_side": "S",
+                  "left": 0.05408982084417399,
+                  "right": 0.054089820844174,
+                  "left_bits": "3fabb1a93724fadc",
+                  "right_bits": "3fabb1a93724fadd"
+                }
+              ]
+            },
+            "px/best_quote_response_own_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_opposite_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 1,
+              "examples": [
+                {
+                  "quote_seq": 2845117,
+                  "quote_ts_ns": 1730194418970000000,
+                  "order_side": "S",
+                  "left": 0.05408982084417399,
+                  "right": 0.054089820844174,
+                  "left_bits": "3fabb1a93724fadc",
+                  "right_bits": "3fabb1a93724fadd"
+                }
+              ]
+            },
+            "act/best_quote_response_own_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            }
+          },
+          "candidate_trace_specs": {
+            "reference": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ],
+            "comparison": []
+          },
+          "support_bits": {
+            "f16.queue_improvement_ratio": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f16.price_priority_ticks": {
+              "eligible": [
+                8,
+                8
+              ],
+              "rows": [
+                2,
+                2
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f31.bottleneck_quality": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda42.best_R": {
+              "eligible": [
+                1,
+                1
+              ],
+              "rows": [
+                1,
+                1
+              ],
+              "values_exact": false,
+              "weights_exact": true
+            },
+            "p03.depletion": {
+              "eligible": [
+                101,
+                101
+              ],
+              "rows": [
+                47,
+                47
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f85.two_sided_best_depth": {
+              "eligible": [
+                384,
+                384
+              ],
+              "rows": [
+                232,
+                232
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda_RV.v32": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            }
+          }
+        },
+        "native_exact_scores": {
+          "candidates": {},
+          "event_best": {
+            "px/best_quote_response_opposite_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 1,
+              "examples": [
+                {
+                  "quote_seq": 2845117,
+                  "quote_ts_ns": 1730194418970000000,
+                  "order_side": "S",
+                  "left": 0.05408982084417399,
+                  "right": 0.054089820844174,
+                  "left_bits": "3fabb1a93724fadc",
+                  "right_bits": "3fabb1a93724fadd"
+                }
+              ]
+            },
+            "px/best_quote_response_own_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_opposite_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 1,
+              "examples": [
+                {
+                  "quote_seq": 2845117,
+                  "quote_ts_ns": 1730194418970000000,
+                  "order_side": "S",
+                  "left": 0.05408982084417399,
+                  "right": 0.054089820844174,
+                  "left_bits": "3fabb1a93724fadc",
+                  "right_bits": "3fabb1a93724fadd"
+                }
+              ]
+            },
+            "act/best_quote_response_own_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            }
+          },
+          "candidate_trace_specs": {
+            "reference": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ],
+            "comparison": []
+          },
+          "support_bits": {
+            "f16.queue_improvement_ratio": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f16.price_priority_ticks": {
+              "eligible": [
+                8,
+                8
+              ],
+              "rows": [
+                2,
+                2
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f31.bottleneck_quality": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda42.best_R": {
+              "eligible": [
+                1,
+                1
+              ],
+              "rows": [
+                1,
+                1
+              ],
+              "values_exact": false,
+              "weights_exact": true
+            },
+            "p03.depletion": {
+              "eligible": [
+                101,
+                101
+              ],
+              "rows": [
+                47,
+                47
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f85.two_sided_best_depth": {
+              "eligible": [
+                384,
+                384
+              ],
+              "rows": [
+                232,
+                232
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda_RV.v32": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            }
+          }
+        },
+        "native_exact_action": {
+          "candidates": {},
+          "event_best": {
+            "px/best_quote_response_opposite_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "px/best_quote_response_own_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_opposite_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_own_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            }
+          },
+          "candidate_trace_specs": {
+            "reference": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ],
+            "comparison": []
+          },
+          "support_bits": {
+            "f16.queue_improvement_ratio": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f16.price_priority_ticks": {
+              "eligible": [
+                8,
+                8
+              ],
+              "rows": [
+                2,
+                2
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f31.bottleneck_quality": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda42.best_R": {
+              "eligible": [
+                1,
+                1
+              ],
+              "rows": [
+                1,
+                1
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "p03.depletion": {
+              "eligible": [
+                101,
+                101
+              ],
+              "rows": [
+                47,
+                47
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f85.two_sided_best_depth": {
+              "eligible": [
+                384,
+                384
+              ],
+              "rows": [
+                232,
+                232
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda_RV.v32": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            }
+          }
+        },
+        "native_frozen_math": {
+          "candidates": {},
+          "event_best": {
+            "px/best_quote_response_opposite_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "px/best_quote_response_own_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_opposite_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            },
+            "act/best_quote_response_own_bbo": {
+              "events": [
+                19,
+                19
+              ],
+              "quote_axis_exact": true,
+              "differing_best_bits": 0,
+              "examples": []
+            }
+          },
+          "candidate_trace_specs": {
+            "reference": [
+              "best_quote_response_opposite_bbo",
+              "best_quote_response_own_bbo"
+            ],
+            "comparison": []
+          },
+          "support_bits": {
+            "f16.queue_improvement_ratio": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f16.price_priority_ticks": {
+              "eligible": [
+                8,
+                8
+              ],
+              "rows": [
+                2,
+                2
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f31.bottleneck_quality": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda42.best_R": {
+              "eligible": [
+                1,
+                1
+              ],
+              "rows": [
+                1,
+                1
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "p03.depletion": {
+              "eligible": [
+                101,
+                101
+              ],
+              "rows": [
+                47,
+                47
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "f85.two_sided_best_depth": {
+              "eligible": [
+                384,
+                384
+              ],
+              "rows": [
+                232,
+                232
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            },
+            "lambda_RV.v32": {
+              "eligible": [
+                0,
+                0
+              ],
+              "rows": [
+                0,
+                0
+              ],
+              "values_exact": true,
+              "weights_exact": true
+            }
+          }
+        }
+      },
+      "native_identity": {
+        "schema_version": "formal-pair-native-build-v1",
+        "abi": 1,
+        "source_sha256": "9f1e4df168b90dbfc45c8a091f6b8f7b241201ef0a504427e40515fae1f57504",
+        "library_sha256": "c4bf85432ac038d6d5e26e96a46b35c822b7310e9352e97fcabe271163ec269e",
+        "build_manifest_sha256": "144412e11fecc2f59ffb72dfbd1e1cea7e1dc5eeb1e5646c5cc1cdbea4e8d235",
+        "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+        "flags": [
+          "-O3",
+          "-std=c++20",
+          "-fPIC",
+          "-shared",
+          "-Wall",
+          "-Wextra",
+          "-Werror",
+          "-fno-fast-math",
+          "-ffp-contract=off",
+          "-march=x86-64",
+          "-mtune=generic",
+          "-pthread"
+        ],
+        "third_party_notices": {
+          "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+        }
+      },
+      "tolerance_passed": true,
+      "trace_path": "/home/wenjie/.local/state/sirui/cpp-migration-20261122-01a200ec/sse-calibration-frozen-action-600898-01a2090a-r01.json",
+      "trace_sha256": "e2e531f9485ac5ae3d01c455893e3c4a14e9f2805db5f9bef873ab14bdd115b7",
+      "guard": "usage/wenjie/outputs/sirui/algobench/reports/guard/sse-calibration-frozen-action-600898-01a2090a-r01_20261123T203208Z_adac496049ae40d69c60e2a7442f21ef.json",
+      "guard_sha256": "dd5417e54e4e9c78fc47dbad6eb6151f6121396d4774fcc7e5354a5490642702",
+      "guard_resources": {
+        "average_effective_cores": 0.9845887175050078,
+        "cpu_system_seconds": 0.387884,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 4.452676,
+        "cpu_user_seconds": 4.064792,
+        "io_read_bytes": 0,
+        "io_read_operations": 16980,
+        "io_write_bytes": 294912,
+        "io_write_operations": 2798,
+        "memory_current_end_bytes": 20496384,
+        "memory_peak_bytes": 434253824,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 4.522371545433998
+      }
+    }
+  },
+  "f40_signed_stage_audit": {
+    "cost": {
+      "runs": [
+        {
+          "prefix": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/cpp-migration-20261122-01a200ec-p75-fixed-f40-11894d4b4/f40/f40_stages/cost/date=2024-10-29",
+          "receipt_sha256": "fe872a8e271f191fa7ae3f6bc55b42f07f8ad05cb128afff50aeece6136c2d11",
+          "audit_sha256": "d4bc533e98ec73465bfaf26bd064b5e7f6df2f1171401bd03be88ac316e302f9",
+          "facts": "d335e338ea73e6980bdaf23bce12e48ce047a7224a6526eb1230f8c2dd766d07",
+          "parameters": {
+            "f40_episode_event_gap": 217992,
+            "f40_episode_wall_seconds": 46.16,
+            "f40_price_upper_ticks": 1215,
+            "f40_search_event_gap": 166138,
+            "f40_search_wall_seconds": 31.53,
+            "p": 1,
+            "theta_events": 14602.237856357644,
+            "theta_price_ticks": 4.328085122666891,
+            "theta_qty": 0.09953567355091437,
+            "theta_wall_seconds": 2.1207617101067764
+          },
+          "support_sha256": "4dfca14f20848283ef2cfae6647ef2cdd107618811ddca244749606df78be985"
+        },
+        {
+          "prefix": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/cpp-migration-20261122-01a200ec-p75-fixed-pair-prefix-10630d9fa-r02/f40/f40_stages/cost/date=2024-10-29",
+          "receipt_sha256": "ce1ebaf406606ba660c84a890775715754593b704cbfee2164653597f5e1889c",
+          "audit_sha256": "605b6e51197604e9e881306fd8ee78254cee0f713d4ac17937c7437d572a52f7",
+          "facts": "d335e338ea73e6980bdaf23bce12e48ce047a7224a6526eb1230f8c2dd766d07",
+          "parameters": {
+            "f40_episode_event_gap": 217992,
+            "f40_episode_wall_seconds": 46.16,
+            "f40_price_upper_ticks": 1215,
+            "f40_search_event_gap": 166138,
+            "f40_search_wall_seconds": 31.53,
+            "p": 1,
+            "theta_events": 14602.237856357644,
+            "theta_price_ticks": 4.328085122666891,
+            "theta_qty": 0.09953567355091437,
+            "theta_wall_seconds": 2.1207617101067764
+          },
+          "support_sha256": "9295035b43ee182e8dc1545c9e32fb81a73bb25b2e9c5e7ea98c5969d518cd29"
+        }
+      ],
+      "count": 2257,
+      "changed": 2257,
+      "field_differences": {
+        "worker_pid": 2257,
+        "worker_process_peak_rss_bytes": 2257,
+        "worker_wall_seconds": 2257
+      }
+    },
+    "match_1": {
+      "runs": [
+        {
+          "prefix": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/cpp-migration-20261122-01a200ec-p75-fixed-f40-11894d4b4/f40/f40_stages/match_1/date=2024-10-29",
+          "receipt_sha256": "4b48aacf2d659041cc9f43ec792cb7ae553df9ef8f02aeef2e4138dfffe80189",
+          "audit_sha256": "2cd0e3fe32cbe7e0d8ca57d318d1a39d13735a05187a217b0dd4e02f0534b848",
+          "facts": "d335e338ea73e6980bdaf23bce12e48ce047a7224a6526eb1230f8c2dd766d07",
+          "parameters": {
+            "f40_episode_event_gap": 217992,
+            "f40_episode_wall_seconds": 46.16,
+            "f40_price_upper_ticks": 1215,
+            "f40_search_event_gap": 166138,
+            "f40_search_wall_seconds": 31.53,
+            "lambda40": 0.01969435181397171,
+            "p": 1,
+            "theta_events": 14602.237856357644,
+            "theta_price_ticks": 4.328085122666891,
+            "theta_qty": 0.09953567355091437,
+            "theta_wall_seconds": 2.1207617101067764
+          },
+          "support_sha256": "4bd34a2c6c679c89bf747650f9f7563fe8d0640cce71ad82fa2d5de8ea6ece34"
+        },
+        {
+          "prefix": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/cpp-migration-20261122-01a200ec-p75-fixed-pair-prefix-10630d9fa-r02/f40/f40_stages/match_1/date=2024-10-29",
+          "receipt_sha256": "e2ec6c0ba48f34a33da0fedec19408da73f57c3a05bdc3959c0a652aff905be3",
+          "audit_sha256": "6b35e409252f2d0129e68572a65024ebbc3d35078ba4a9c24695d127532302b9",
+          "facts": "d335e338ea73e6980bdaf23bce12e48ce047a7224a6526eb1230f8c2dd766d07",
+          "parameters": {
+            "f40_episode_event_gap": 217992,
+            "f40_episode_wall_seconds": 46.16,
+            "f40_price_upper_ticks": 1215,
+            "f40_search_event_gap": 166138,
+            "f40_search_wall_seconds": 31.53,
+            "lambda40": 0.01969435181397171,
+            "p": 1,
+            "theta_events": 14602.237856357644,
+            "theta_price_ticks": 4.328085122666891,
+            "theta_qty": 0.09953567355091437,
+            "theta_wall_seconds": 2.1207617101067764
+          },
+          "support_sha256": "4bd34a2c6c679c89bf747650f9f7563fe8d0640cce71ad82fa2d5de8ea6ece34"
+        }
+      ],
+      "count": 2257,
+      "changed": 2257,
+      "field_differences": {
+        "matching_sha256": 1531,
+        "positive_candidate_margin_by_side": 2231,
+        "worker_pid": 2257,
+        "worker_process_peak_rss_bytes": 2257,
+        "worker_wall_seconds": 2257
+      }
+    }
+  },
+  "scope": "Four BBO variant/side support axes and structural supports in three single stock inputs; historical F40 audits, no full calibration acceptance."
+}
