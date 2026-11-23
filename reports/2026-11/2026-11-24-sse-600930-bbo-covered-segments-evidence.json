@@ -1,0 +1,197 @@
+{
+  "diagnostic": "usage/wenjie/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-600930-own-sell-covered-runs-01a2090a-r01/bbo_diagnostics/sse-600930-own-sell-covered-runs-01a2090a-r01.json",
+  "diagnostic_sha256": "74e9388e9bfd4d13ec87a39b3dabf8226101d3d5be7cdee839cbe4818d16cc66",
+  "diag": {
+    "diagnostic": true,
+    "factor_production_accepted": false,
+    "input_candidate_rows": 100000,
+    "available_batch_rows": 998642,
+    "reference_seconds": 1.93857710249722,
+    "candidate_seconds": 5.007502960041165,
+    "candidate_backend": "coverage_graph",
+    "native_identity": {
+      "schema_version": "formal-pair-native-build-v1",
+      "abi": 1,
+      "source_sha256": "005f4469f69dd0005bde3af2d985d2214dbf3e6354578bafbb6be8dd5ff21e65",
+      "library_sha256": "3d7b8cd92dd221281ec3358039d97518647eac85d461b84aaf05a73b857a0ad3",
+      "build_manifest_sha256": "3dc792a2b573b0f653cc77cd7967421c962319551005aa7ece012799b60db9b2",
+      "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "flags": [
+        "-O3",
+        "-std=c++20",
+        "-fPIC",
+        "-shared",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fno-fast-math",
+        "-ffp-contract=off",
+        "-march=x86-64",
+        "-mtune=generic",
+        "-pthread"
+      ],
+      "third_party_notices": {
+        "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+      }
+    },
+    "reference_accumulator": "NativeBboEdgeAccumulator",
+    "reference_traversal": {
+      "indexed_candidates": 0,
+      "event_candidates": 11464007,
+      "direct_candidates": 1387317,
+      "low_density_candidates": 0,
+      "nonmonotone_candidates": 0,
+      "indexed_nodes_visited": 0,
+      "indexed_candidates_evaluated": 0
+    },
+    "candidate_traversal": {
+      "indexed_candidates": 0,
+      "event_candidates": 11464007,
+      "direct_candidates": 1387317,
+      "low_density_candidates": 0,
+      "nonmonotone_candidates": 0,
+      "indexed_nodes_visited": 0,
+      "indexed_candidates_evaluated": 0
+    },
+    "comparison": {
+      "passed": true,
+      "compared_graph_edges": 9493602,
+      "compared_candidate_products": 12851324,
+      "all_nine_integer_columns": true,
+      "float_bits_exact": true,
+      "source_ordinals_exact": true,
+      "best_support_exact": true,
+      "coverage_evidence": {
+        "chase_covered_rows": 8188,
+        "retreat_covered_rows": 2773,
+        "all_active_amplitudes_covered_rows": 10959,
+        "quotes_examined": 2533983,
+        "eligible_quotes_for_fully_covered_rows": 2532048,
+        "coverage_and_index_seconds": 0.012439239770174026
+      },
+      "shared_candidate_preparation_seconds": 0.030448103323578835,
+      "reference_graph_update_seconds": {
+        "append_event_ranges": 1.4592355713248253,
+        "append_ranges": 0.16527147963643074
+      },
+      "candidate_graph_update_seconds": {
+        "append_event_ranges": 4.561233207583427,
+        "append_ranges": 0.12875609286129475
+      },
+      "skipped_graph_products": 1277186,
+      "scored_graph_products": 11574138,
+      "matched_edges": 4750,
+      "matching_exact": true,
+      "shared_sparse_components": [
+        {
+          "rows": 615,
+          "columns": 24823,
+          "edges": 4223670,
+          "seconds": 0.04539434053003788
+        },
+        {
+          "rows": 579,
+          "columns": 831,
+          "edges": 275351,
+          "seconds": 0.14980589225888252
+        },
+        {
+          "rows": 503,
+          "columns": 2795,
+          "edges": 761944,
+          "seconds": 0.1741172969341278
+        },
+        {
+          "rows": 2288,
+          "columns": 338,
+          "edges": 200150,
+          "seconds": 0.06737281940877438
+        },
+        {
+          "rows": 1447,
+          "columns": 411,
+          "edges": 307665,
+          "seconds": 0.12734869308769703
+        },
+        {
+          "rows": 1061,
+          "columns": 3616,
+          "edges": 2071019,
+          "seconds": 1.1369117107242346
+        },
+        {
+          "rows": 784,
+          "columns": 57,
+          "edges": 13769,
+          "seconds": 0.0016007069498300552
+        },
+        {
+          "rows": 365,
+          "columns": 106,
+          "edges": 12692,
+          "seconds": 0.0019678566604852676
+        },
+        {
+          "rows": 473,
+          "columns": 3902,
+          "edges": 592160,
+          "seconds": 0.030102362856268883
+        },
+        {
+          "rows": 384,
+          "columns": 557,
+          "edges": 70301,
+          "seconds": 0.00954735092818737
+        },
+        {
+          "rows": 284,
+          "columns": 9454,
+          "edges": 769699,
+          "seconds": 0.003184596076607704
+        },
+        {
+          "rows": 40,
+          "columns": 1575,
+          "edges": 43608,
+          "seconds": 0.0001075994223356247
+        },
+        {
+          "rows": 32,
+          "columns": 355,
+          "edges": 7856,
+          "seconds": 0.00004446879029273987
+        },
+        {
+          "rows": 125,
+          "columns": 3046,
+          "edges": 143619,
+          "seconds": 0.0003764387220144272
+        }
+      ],
+      "reference_matching_seconds": 2.7504125479608774,
+      "candidate_matching_seconds": 2.439464323222637
+    },
+    "specification": 1,
+    "side": "S",
+    "pid": 953828
+  },
+  "guard": "usage/wenjie/outputs/sirui/algobench/reports/guard/sse-600930-own-sell-covered-runs-01a2090a-r01-stock_20261123T201048Z_08c1990934b1447b9a0782ee88552198.json",
+  "guard_sha256": "4e07c07a10b84efbfc6c7497b6627a4980a7c78cdb6ae9474b107ba28798dc58",
+  "guard_measurement": {
+    "average_effective_cores": 0.7361429853422423,
+    "cpu_system_seconds": 102.720257,
+    "cpu_throttled_seconds": 0,
+    "cpu_usage_seconds": 175.844594,
+    "cpu_user_seconds": 73.124337,
+    "io_read_bytes": 122880,
+    "io_read_operations": 104532,
+    "io_write_bytes": 32768,
+    "io_write_operations": 57627,
+    "memory_current_end_bytes": 13828096,
+    "memory_peak_bytes": 20360343552,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 238.87287864089012
+  },
+  "revision": "f1f854dcb1d4c8dfb632261c4462ad0a8df140c3",
+  "exit_code": 0
+}
