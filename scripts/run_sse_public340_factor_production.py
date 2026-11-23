@@ -371,7 +371,7 @@ def interval_runtime_reference(pub, complete_path, expected_sha, selected):
     runtime = Path(reference['path'])
     if runtime != complete_path.parent / 'runtime_parameters.json':
         raise ValueError('区间参数包与完成凭证目录不一致')
-    return runtime, reference['sha256']
+    return runtime, reference['sha256'], upstream
 
 
 def prepare(args):
@@ -419,8 +419,9 @@ def prepare(args):
     local = source_dir/'runtime_parameters.json'
     interval_probe = getattr(args,'command',None)=='interval-stock'
     runtime_source, runtime_sha = RUNTIME_ROOT/local.name, RUNTIME_SHA
+    fixed_interval_upstream = None
     if interval_probe:
-        runtime_source, runtime_sha = interval_runtime_reference(pub, args.interval_complete,
+        runtime_source, runtime_sha, fixed_interval_upstream = interval_runtime_reference(pub, args.interval_complete,
             args.interval_complete_sha256, selected)
     stage_parameter(pub,runtime_source,local,runtime_sha)
     runtime = json.loads(local.read_text(encoding='utf-8'))
@@ -501,6 +502,8 @@ def prepare(args):
         value['native_order_ledger']=order_ledger[1]
     if interval_probe:
         value['interval_calibration']=dict(path=str(args.interval_complete),sha256=args.interval_complete_sha256)
+        if fixed_interval_upstream is not None:
+            value['interval_calibration']['fixed_upstream_sha256'] = fixed_interval_upstream
     if getattr(args,'clock_root',None) is not None:
         value['shared_clock_root']=str(clock_root(args))
     if incremental_value is not None:
@@ -830,7 +833,8 @@ def stock_probe(args, preflight):
         preflight['resources'].get('worker_reclaim_threshold_mib',1536)*1024**2,
         preflight.get('additional_stock_metadata'),(preflight.get('native_f40_assignment') or {}).get('path'),
         (preflight.get('native_exact_object') or {}).get('path'),
-        interval_probe=bool(preflight.get('interval_calibration')))
+        interval_probe=bool(preflight.get('interval_calibration')),
+        fixed_interval_upstream=preflight.get('interval_calibration',{}).get('fixed_upstream_sha256'))
     records,queries = [],[]
     diagnostic = None
     items = recovered_inputs(read_stocks(day,sorted(args.code),queries),preflight)

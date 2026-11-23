@@ -35,7 +35,7 @@ def test_interval_parameters_require_the_signed_fixed_stage_inputs(tmp_path, ups
             return identity
 
     if admitted:
-        assert entry.interval_runtime_reference(Store(), complete_path, 'd' * 64, [day]) == (runtime_path, 'c' * 64)
+        assert entry.interval_runtime_reference(Store(), complete_path, 'd' * 64, [day]) == (runtime_path, 'c' * 64, upstream)
     else:
         with pytest.raises(ValueError, match='未绑定固定上游'):
             entry.interval_runtime_reference(Store(), complete_path, 'd' * 64, [day])
