@@ -59,6 +59,7 @@ DEFAULT_HOT = Path('/tmp/wenjie-sse-factor-production-20261031-01a18fa1')
 DEFAULT_OUTPUT = MOUNT/'outputs/sirui/sse-factor-production-20261031-01a18fa1'
 HOT_LIMIT = 8*1024**3
 OUTPUT_LIMIT = 2*1024**3
+SHARED_DAY_INPUT_LIMIT = 8*1024**3
 _WORKER_TRACE = None
 _WORKER_PHASE_TRACE = False
 
@@ -513,6 +514,8 @@ def prepare(args):
     if stock_stream_build is not None:
         from algobench.formal_sse_pair_dispatch import stock_stream_identity
         resources['native_stock_pair_stream'] = stock_stream_identity(stock_stream_build)
+    if getattr(args,'share_day_clock_input',False):
+        resources['shared_day_input_limit_bytes'] = SHARED_DAY_INPUT_LIMIT
     clock_workers = getattr(args,'clock_finalize_workers',1)
     if clock_workers != 1:
         resources['clock_finalize_workers'] = clock_workers
@@ -630,6 +633,9 @@ def load_preflight(args):
         from algobench.formal_sse_pair_dispatch import stock_stream_identity
         if stock_stream_identity(stock_stream['path']) != stock_stream:
             raise ValueError('沪市原生逐股配对构建身份改变')
+    day_input_limit = value['resources'].get('shared_day_input_limit_bytes')
+    if day_input_limit not in (None,SHARED_DAY_INPUT_LIMIT) or (getattr(args,'share_day_clock_input',False) and day_input_limit is None):
+        raise ValueError('行情共享预算与已冻结预检不一致')
     from algobench.formal_sse_order_ledger_native import order_ledger_build
     order_ledger = order_ledger_build()
     if (None if order_ledger is None else order_ledger[1]) != value.get('native_order_ledger'):
@@ -694,7 +700,7 @@ def validate_equity_channels(day, channels):
         raise ValueError(f'沪市完整上下文频道不符：date={day},expected={sorted(expected)},observed={sorted(observed)}')
 
 
-def ensure_clock(args, preflight, day, shared=None):
+def ensure_clock(args, preflight, day, shared=None, *, stock_inputs=None):
     directory = clock_root(args)/day
     path = directory/'clock.json'
     if not path.exists() and preflight.get('admission_inventory'):
@@ -723,14 +729,27 @@ def ensure_clock(args, preflight, day, shared=None):
     own_cpu = time.process_time()
     started = time.perf_counter()
     base = context_plan(day)
-    columns=FIELDS if preflight.get('trade_side_recovery') else clock_columns()
+    retain_stocks = set(preflight['members'][day]) if stock_inputs is not None else set()
+    retained_bytes = 0
+    if stock_inputs is not None and not retain_stocks.issubset(base.codes):
+        raise ValueError('沪市评分股票超出频道时钟的取数范围')
+    columns=FIELDS if stock_inputs is not None or preflight.get('trade_side_recovery') else clock_columns()
     plan = QueryPlan.for_research(day,base.codes,tables=tuple(FIELDS),columns_by_table=columns,
         data_time_upper_bound=day+' 09:35:00')
+    transport = stock_transport(preflight) if stock_inputs is not None else {}
     from contextlib import nullcontext
+    from snapshot.scheduler import _payload_retained_bytes
     with shared.extraction(4) if shared else nullcontext():
         parts = []
-        items=iter_raw_day_by_code(plan,arrow_threads=4,telemetry_sink=lambda row:telemetry.append(asdict(row)))
+        items=iter_raw_day_by_code(plan,arrow_threads=4,telemetry_sink=lambda row:telemetry.append(asdict(row)),**transport)
         for item in recovered_inputs(items,preflight):
+            if item.code in retain_stocks:
+                if item.code in stock_inputs:
+                    raise ValueError('沪市共用行情中有重复股票')
+                retained_bytes += _payload_retained_bytes((item.order,item.trade,item.cancel))
+                if retained_bytes>preflight['resources']['shared_day_input_limit_bytes']:
+                    raise MemoryError('沪市共用行情超过当日内存预算')
+                stock_inputs[item.code] = item
             if not item.input_rows:
                 continue
             if shared is None:
@@ -779,6 +798,10 @@ def ensure_clock(args, preflight, day, shared=None):
             channels={channel:timing for channel,_,timing in published}))
     if preflight.get('trade_side_recovery'):
         proof['trade_side_recovery']=preflight['trade_side_recovery']
+    if stock_inputs is not None:
+        if set(stock_inputs)!=retain_stocks:
+            raise ValueError('频道时钟取数未覆盖全部评分股票')
+        proof['retained_stock_input']=dict(stocks=len(stock_inputs),bytes=retained_bytes)
     durable_json(path,proof)
     publish_file(path,args.output/'clocks'/day/'clock.json',object_publication=publication(),prepare_parent=False)
     print(json.dumps(dict(event='sse_clock_ready',date=day,**proof['measurement'])),flush=True)
@@ -820,7 +843,7 @@ def stock_stream_reservation(resources, input_rows):
     return stream['memory_reservation_bytes'] if stream is not None and input_rows<=stream['max_input_rows'] else 0
 
 
-def collect_stock_rows(preflight, shared, day, codes, phases, clock, queries, tail):
+def collect_stock_rows(preflight, shared, day, codes, phases, clock, queries, tail, *, stock_inputs=None):
     """共享深市堆回填、大任务许可和有界逐股消费，不改变沪市评分输入。"""
     from algobench.formal_model328_sources import resource_settings
     resources=preflight['resources']
@@ -833,7 +856,12 @@ def collect_stock_rows(preflight, shared, day, codes, phases, clock, queries, ta
     cached=[]
     transport=stock_transport(preflight)
     def loader(plan, **kwargs):
-        for item in recovered_inputs(read_stocks(day,codes,queries,priority_codes=priority,**transport),preflight):
+        if stock_inputs is None:
+            items = recovered_inputs(read_stocks(day,codes,queries,priority_codes=priority,**transport),preflight)
+        else:
+            rest = sorted(set(codes)-set(priority),key=lambda code:(-stock_inputs[code].input_rows,code))
+            items = (stock_inputs.pop(code) for code in (*priority,*rest))
+        for item in items:
             if descriptor:validate_stock(item,phases[item.code],described[item.code])
             restored=accepted_stock_result(preflight,item,phases[item.code])
             if restored is not None:
@@ -875,6 +903,10 @@ def collect_stock_rows(preflight, shared, day, codes, phases, clock, queries, ta
         priority_codes=priority,raw_parent_buffer_limit_bytes=scheduler.streaming_buffer_limit_bytes)
     if resources.get('native_stock_pair_stream'):
         measured['native_pair_stream_stocks']=sum(row.get('native_pair_stream_used',False) for row in rows)
+    if stock_inputs is not None:
+        if stock_inputs:
+            raise ValueError('沪市共用行情未完成所有股票的所有权转移')
+        measured['retained_stock_input']=clock['retained_stock_input']
     return rows,measured
 
 
@@ -1163,12 +1195,15 @@ def collect_day(args, preflight, store, shared, day, tail):
     if all(store.load(day,source) is not None for source in SOURCES):
         tail()
         return dict(day=day,started=started,first=first,existing=None,recovered_sources=True)
-    clock = ensure_clock(args,preflight,day,shared)
+    stock_inputs = {} if preflight['resources'].get('shared_day_input_limit_bytes') else None
+    clock = ensure_clock(args,preflight,day,shared,stock_inputs=stock_inputs)
+    if not stock_inputs:
+        stock_inputs = None
     codes = preflight['members'][day]
     phase_options = dict(root=Path(preflight['phase_root'])) if preflight.get('phase_root') else {}
     phases = phase_statuses(read_day(publication(),preflight['phases'][day],scratch=args.hot,**phase_options),codes)
     queries=[]
-    rows,dispatch=collect_stock_rows(preflight,shared,day,codes,phases,clock,queries,tail)
+    rows,dispatch=collect_stock_rows(preflight,shared,day,codes,phases,clock,queries,tail,stock_inputs=stock_inputs)
     rows.sort(key=lambda row:row['code'])
     if [row['code'] for row in rows] != codes:
         raise ValueError('沪市股票日消费覆盖不完整')
@@ -1295,7 +1330,8 @@ def run(args,preflight):
         identity=prior
     store = ReceiptStore(args.output/'factor-bank',args.hot/'factor-bank',identity,preflight['manifest'],publisher=publication())
     store.write_json('run_identity.json',identity)
-    ledger = ResourceLedger(str(args.hot/'run-ledger'/args.attempt),16,80*1024**3)
+    compute_memory = 80*1024**3-resources.get('shared_day_input_limit_bytes',0)
+    ledger = ResourceLedger(str(args.hot/'run-ledger'/args.attempt),16,compute_memory)
     context = multiprocessing.get_context('forkserver')
     first = counter()
     accepted = []
@@ -1326,7 +1362,7 @@ def run(args,preflight):
             shards=resources['production_pair_sharding']
             large_bytes=(shards['minimum_input_rows']*resources['scheduler']['streaming_memory_bytes_per_input_row']
                 if shards.get('enabled') and shards.get('serialize_heavy_stocks') else 0)
-            shared = SharedCompute(executor,workers=16,memory_bytes=80*1024**3,resource_ledger=ledger,
+            shared = SharedCompute(executor,workers=16,memory_bytes=compute_memory,resource_ledger=ledger,
                 large_task_bytes=large_bytes)
             pipeline.admission = shared
             def capture_failure(day,error,stage):
@@ -1446,6 +1482,7 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
                         help='每组正式因子来源的独立持久对象发布工位数')
     result.add_argument('--cancel-phase-library',type=Path,help='冻结并使用已核验的撤单相位原生归约库')
     result.add_argument('--native-stock-pair-build',type=Path,help='在有界因子运行中使用冻结的普通股原生配对流')
+    result.add_argument('--share-day-clock-input',action='store_true',help='单日全池评分共用首次频道时钟取数的行情')
     result.add_argument('--f40-cache-root',type=Path,action='append',help='复用完整依赖身份一致的 F40 已选匹配边')
     result.add_argument('--bbo-side-checkpoints',action='store_true',help='为完整 BBO 买卖侧匹配保存有身份校验的断点')
     result.add_argument('--bbo-checkpoint-root',type=Path,help='复用同一数学身份的完整侧断点目录，保留各次运行的独立 preflight')
@@ -1482,6 +1519,8 @@ def main(argv=None):
     if args.native_stock_pair_build is not None and (args.formal_production or args.stock_mode=='bbo-diagnostic'):
         raise ValueError('原生逐股配对试算要求有界正常评分入口')
     args.date=list(selected_dates(args))
+    if args.share_day_clock_input and (args.formal_production or len(args.date)!=1 or args.command not in ('prepare','run')):
+        raise ValueError('共用日行情要求单日有界全池运行')
     args.date_file=None
     revision(args.expected_revision)
     if args.command=='interval-stock':
@@ -1503,6 +1542,9 @@ def main(argv=None):
     preflight = load_preflight(args)
     if preflight['resources'].get('native_stock_pair_stream') and (args.formal_production or args.stock_mode=='bbo-diagnostic'):
         raise ValueError('原生逐股配对试算要求有界正常评分入口')
+    if preflight['resources'].get('shared_day_input_limit_bytes') and (
+            args.formal_production or len(args.date)!=1 or args.command!='run'):
+        raise ValueError('共用日行情要求单日有界全池运行')
     if args.command=='stock':
         with require_bbo_reuse(args.require_bbo_reuse):return stock_probe(args,preflight)
     return run(args,preflight)

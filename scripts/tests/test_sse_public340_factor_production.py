@@ -41,7 +41,8 @@ def test_interval_parameters_require_the_signed_fixed_stage_inputs(tmp_path, ups
             entry.interval_runtime_reference(Store(), complete_path, 'd' * 64, [day])
 
 
-def test_shared_stock_scheduler_backfills_light_stock_before_waiting_heavy_stock(monkeypatch):
+@pytest.mark.parametrize('reuse_clock_input', [False, True])
+def test_shared_stock_scheduler_backfills_light_stock_before_waiting_heavy_stock(monkeypatch, reuse_clock_input):
     import threading
     from concurrent.futures import ThreadPoolExecutor
     from types import SimpleNamespace
@@ -67,7 +68,14 @@ def test_shared_stock_scheduler_backfills_light_stock_before_waiting_heavy_stock
         else:
             light_started.set()
         return dict(code=item.code,status='computed')
-    monkeypatch.setattr(entry,'read_stocks',loader)
+    day='2026-03-12'
+    retained_bytes=dict(bytes=500,stocks=3)
+    stock_inputs=None
+    if reuse_clock_input:
+        stock_inputs={item.code:item for item in loader(day,(),[])}
+        monkeypatch.setattr(entry,'read_stocks',lambda *a,**kw:pytest.fail('channel clock inputs were fetched again'))
+    else:
+        monkeypatch.setattr(entry,'read_stocks',loader)
     monkeypatch.setattr(entry,'observed_score_stock',score)
     monkeypatch.setattr(entry,'accepted_stock_result',lambda *a:None)
     resources=dict(schema_version='szse-model328-resources-v1',cpu_cores=16,memory_gib=100,
@@ -79,11 +87,14 @@ def test_shared_stock_scheduler_backfills_light_stock_before_waiting_heavy_stock
     codes=['600001','600002','600003']
     with ThreadPoolExecutor(max_workers=8) as pool:
         shared=SharedCompute(pool,workers=8,memory_bytes=80*1024**3,large_task_bytes=6*1024**3)
-        rows, measured=entry.collect_stock_rows(dict(resources=resources),shared,'2026-03-12',codes,
-            {code:code for code in codes},{'stock_rows':{}},[],lambda:None)
+        rows, measured=entry.collect_stock_rows(dict(resources=resources),shared,day,codes,
+            {code:code for code in codes},{'stock_rows':{},'retained_stock_input':retained_bytes},[],lambda:None,
+            stock_inputs=stock_inputs)
     assert observed == [True]
     assert sorted(row['code'] for row in rows)==codes
     assert measured['submitted_stock_frames']==3
+    if reuse_clock_input:
+        assert stock_inputs=={} and measured['retained_stock_input']==retained_bytes
     assert shared.snapshot()['peak_large_tasks']==1
     assert shared.snapshot()['active_tasks']==shared.snapshot()['reserved_bytes']==0
 
