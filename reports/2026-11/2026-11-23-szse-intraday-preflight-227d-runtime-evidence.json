@@ -1,0 +1,531 @@
+{
+  "guards": {
+    "base": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse-preflight-fullpool-baseline_20261123T143616Z_5070274049384b16bb6924fdf96be8a2.json",
+      "sha256": "ce5dd5c73feff7a59225aefd7c039deae4a62d5dd98d43a4187329ae7225f987",
+      "exit_code": 0,
+      "resources": {
+        "average_effective_cores": 1.2953268059737741,
+        "cpu_usage_seconds": 572.431878,
+        "cpu_throttled_seconds": 0,
+        "memory_peak_bytes": 968421376,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 441.9208151642233
+      },
+      "trading_wait_seconds": 0
+    },
+    "candidate": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse-preflight-fullpool-overlap_20261123T144359Z_472bf764c9134bee82e695d2d7678777.json",
+      "sha256": "21a5bf4b931feb88561aa91a40b73c1c57494e6ca190b4818daf6c9ca756e6ce",
+      "exit_code": 0,
+      "resources": {
+        "average_effective_cores": 2.6070448402338777,
+        "cpu_usage_seconds": 637.367076,
+        "cpu_throttled_seconds": 0,
+        "memory_peak_bytes": 3043024896,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 244.47875470481813
+      },
+      "trading_wait_seconds": 0
+    },
+    "holdout": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse-preflight-fullpool-holdout_20261123T144917Z_09b6201fdcc848a9811f70b1a1379f53.json",
+      "sha256": "b3702e2074225850a1d8734c3d9c9aa590c3cb4785b9674f2472e9d11e771ceb",
+      "exit_code": 0,
+      "resources": {
+        "average_effective_cores": 1.6431546217767106,
+        "cpu_usage_seconds": 371.011752,
+        "cpu_throttled_seconds": 0,
+        "memory_peak_bytes": 3133452288,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 225.79235519468784
+      },
+      "trading_wait_seconds": 0
+    },
+    "recovery": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse-preflight-fullpool-recovery_20261123T145931Z_9dd56b7f73894ccdacd428689cb29898.json",
+      "sha256": "716360a14cdd57cb057e5f7f474a5e9f47e49d94c2ae8fa849d3b863ac0dbffe",
+      "exit_code": 0,
+      "resources": {
+        "average_effective_cores": 0.1509605032727626,
+        "cpu_usage_seconds": 1.286987,
+        "cpu_throttled_seconds": 0,
+        "memory_peak_bytes": 258818048,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 8.525322664529085
+      },
+      "trading_wait_seconds": 0
+    },
+    "missing": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse-preflight-fullpool-l2-gap_20261123T150033Z_1257829007bf47babc607daa213049dc.json",
+      "sha256": "565c424f6af77906e14febd27ec170e2a95599bd24c10a8e44a765c9b9fbb0be",
+      "exit_code": 0,
+      "resources": {
+        "average_effective_cores": 0.0029120785597055157,
+        "cpu_usage_seconds": 0.294843,
+        "cpu_throttled_seconds": 0,
+        "memory_peak_bytes": 90169344,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 101.2482987511903
+      },
+      "trading_wait_seconds": 0
+    }
+  },
+  "versions": {
+    "paired": {
+      "header": {
+        "revision": "e8f61b6dd8e236df05cb58ec06339e155720b550",
+        "library_sha256": "f3013c3426d85ec4a08b8cf9d900d58d4c2398ce58ace3ddbeebfbb2f7b8dffa",
+        "stock_workers": 6
+      },
+      "picks_sha256": "b126da8a5d157c8ac436b3409651758c40b4af5c45e3a004fee8749b73787344",
+      "verification_file": "verification.json",
+      "verification_sha256": "05326db82463df719566890bfa91680120c7a9ff157f5bfa73a01824c6101044"
+    },
+    "holdout": {
+      "header": {
+        "revision": "e8f61b6dd8e236df05cb58ec06339e155720b550",
+        "library_sha256": "f3013c3426d85ec4a08b8cf9d900d58d4c2398ce58ace3ddbeebfbb2f7b8dffa",
+        "stock_workers": 6
+      },
+      "picks_sha256": "03c2c27c37398471aefb87f86feddaa9910805c7d02044afe292c936e0f94bb9",
+      "verification_file": "holdout-verification.json",
+      "verification_sha256": "a51b99d099ae4d92511f1569e2c3ec0d564c85a0171766020a56e5db09aa15c7"
+    }
+  },
+  "stock_days": {
+    "2025-11-20": {
+      "date": "2025-11-20",
+      "stocks": 2875,
+      "observed": 2871,
+      "science_sha256": "e579e60baca5e75c6bdb5b7a539c8fe82f2404a926e196cd04047795694a41c1",
+      "native_sha256": "f3013c3426d85ec4a08b8cf9d900d58d4c2398ce58ace3ddbeebfbb2f7b8dffa",
+      "verify_seconds": 0.35181854479014874,
+      "uncompressed_bytes": 6500337,
+      "rows": 208228763,
+      "baseline_seconds": 86.32678257,
+      "candidate_seconds": 40.310057502,
+      "candidate_stock_seconds": 39.013320064999924,
+      "candidate_stock_stage_seconds": 16.348282050999988,
+      "candidate_cpu_seconds": 62.935093,
+      "compressed_bytes": 2613477,
+      "object_sha256": "7575f4890d3ef141137b49d1ca78319c2956fad13ad0e06dd4f88b0bf34101c2",
+      "object_path": "/home/wangly/hdd-store/outputs/sirui/szse-full8h-01a208d2/candidate-2025-11-20.jsonl.zst",
+      "uncompressed_readback": true,
+      "persist_seconds": 1.1616848669946194,
+      "missing": 4,
+      "queries": {
+        "query_count": 649,
+        "discarded_rows": 20000762,
+        "bytes_read": 11785566385,
+        "drain_seconds": 67.41658708300007,
+        "parse_seconds": 12.341800344999998,
+        "sql_first_byte_seconds": 14.754243756999992,
+        "sql_lock_wait_seconds": 0.032887108000000005,
+        "max_completed_query_rows": 999257,
+        "max_completed_query_bytes": 55430512
+      },
+      "baseline_queries": {
+        "query_count": 649,
+        "discarded_rows": 20000729,
+        "bytes_read": 11785697457,
+        "drain_seconds": 132.92389159800013,
+        "parse_seconds": 12.873863346999984,
+        "sql_first_byte_seconds": 24.028676911999973,
+        "sql_lock_wait_seconds": 0.5836373469999994,
+        "max_completed_query_rows": 999257,
+        "max_completed_query_bytes": 55430512
+      }
+    },
+    "2025-11-21": {
+      "date": "2025-11-21",
+      "stocks": 2875,
+      "observed": 2873,
+      "science_sha256": "1d19b7f7497264ec704bc01df8fd2cb691463893182f070c7ebb3becc9c3d2e6",
+      "native_sha256": "f3013c3426d85ec4a08b8cf9d900d58d4c2398ce58ace3ddbeebfbb2f7b8dffa",
+      "verify_seconds": 0.3468404896557331,
+      "uncompressed_bytes": 6623857,
+      "rows": 245141469,
+      "baseline_seconds": 81.860135755,
+      "candidate_seconds": 48.000005731,
+      "candidate_stock_seconds": 50.679522772000034,
+      "candidate_stock_stage_seconds": 20.602745859000002,
+      "candidate_cpu_seconds": 79.087372,
+      "compressed_bytes": 2671939,
+      "object_sha256": "ec87856b7215ad477e6ad831d940161b565329c2c0b89202e788acdfe57174d1",
+      "object_path": "/home/wangly/hdd-store/outputs/sirui/szse-full8h-01a208d2/candidate-2025-11-21.jsonl.zst",
+      "uncompressed_readback": true,
+      "persist_seconds": 2.6585772912949324,
+      "missing": 2,
+      "queries": {
+        "query_count": 740,
+        "discarded_rows": 28001186,
+        "bytes_read": 14148402416,
+        "drain_seconds": 80.65593507699994,
+        "parse_seconds": 14.616368759999993,
+        "sql_first_byte_seconds": 16.87128514200003,
+        "sql_lock_wait_seconds": 0.06500932300000001,
+        "max_completed_query_rows": 982583,
+        "max_completed_query_bytes": 54589888
+      },
+      "baseline_queries": {
+        "query_count": 740,
+        "discarded_rows": 28001176,
+        "bytes_read": 14148562160,
+        "drain_seconds": 122.9700030759999,
+        "parse_seconds": 14.881881062000003,
+        "sql_first_byte_seconds": 19.158123806000006,
+        "sql_lock_wait_seconds": 0.2841175140000006,
+        "max_completed_query_rows": 982583,
+        "max_completed_query_bytes": 54589888
+      }
+    },
+    "2026-01-13": {
+      "date": "2026-01-13",
+      "stocks": 2883,
+      "observed": 2871,
+      "science_sha256": "881748d0e0062089f7a9706029404b4ce3faafa9579dcdda80ff2a6389ce6448",
+      "native_sha256": "f3013c3426d85ec4a08b8cf9d900d58d4c2398ce58ace3ddbeebfbb2f7b8dffa",
+      "verify_seconds": 0.45066436007618904,
+      "uncompressed_bytes": 6724534,
+      "rows": 355224527,
+      "baseline_seconds": 167.242496018,
+      "candidate_seconds": 92.151253136,
+      "candidate_stock_seconds": 89.90420377700018,
+      "candidate_stock_stage_seconds": 44.809399762999995,
+      "candidate_cpu_seconds": 134.107486,
+      "compressed_bytes": 2731265,
+      "object_sha256": "f05c3d19e54e22863d906329a14a2bbf023c0537892f23a4767e7adde0293230",
+      "object_path": "/home/wangly/hdd-store/outputs/sirui/szse-full8h-01a208d2/candidate-2026-01-13.jsonl.zst",
+      "uncompressed_readback": true,
+      "persist_seconds": 0.5127567928284407,
+      "missing": 12,
+      "queries": {
+        "query_count": 1108,
+        "discarded_rows": 98003597,
+        "bytes_read": 23495089643,
+        "drain_seconds": 134.1449717669999,
+        "parse_seconds": 21.22710132099997,
+        "sql_first_byte_seconds": 27.08682477000003,
+        "sql_lock_wait_seconds": 0.047470574999999966,
+        "max_completed_query_rows": 998238,
+        "max_completed_query_bytes": 55043418
+      },
+      "baseline_queries": {
+        "query_count": 1108,
+        "discarded_rows": 98003447,
+        "bytes_read": 23495679467,
+        "drain_seconds": 249.11195649900003,
+        "parse_seconds": 21.01364011100002,
+        "sql_first_byte_seconds": 37.548978369000025,
+        "sql_lock_wait_seconds": 0.053793564999999995,
+        "max_completed_query_rows": 998238,
+        "max_completed_query_bytes": 55043418
+      }
+    },
+    "2024-12-30": {
+      "date": "2024-12-30",
+      "stocks": 2848,
+      "observed": 2837,
+      "science_sha256": "9095556f15fc16292405dd28119860e3c860d5f5a1918c6f6eaac28d64fed9be",
+      "native_sha256": "f3013c3426d85ec4a08b8cf9d900d58d4c2398ce58ace3ddbeebfbb2f7b8dffa",
+      "verify_seconds": 0.3615510333329439,
+      "uncompressed_bytes": 6415526,
+      "rows": 175282036,
+      "baseline_seconds": 79.065660547,
+      "candidate_seconds": 36.909607647,
+      "candidate_stock_seconds": 32.17253961799992,
+      "candidate_stock_stage_seconds": 13.487318274000005,
+      "candidate_cpu_seconds": 52.737956,
+      "compressed_bytes": 2562619,
+      "object_sha256": "bf9cf0e0371c5156813974e6fbcd40e61dde8c725767cb7c5dd3aba2258626f8",
+      "object_path": "/home/wangly/hdd-store/outputs/sirui/szse-full8h-01a208d2/candidate-2024-12-30.jsonl.zst",
+      "uncompressed_readback": true,
+      "persist_seconds": 0.19186623394489288,
+      "missing": 11,
+      "queries": {
+        "query_count": 595,
+        "discarded_rows": 26002197,
+        "bytes_read": 10394709368,
+        "drain_seconds": 59.972288797999944,
+        "parse_seconds": 10.434968568000006,
+        "sql_first_byte_seconds": 13.057380215000002,
+        "sql_lock_wait_seconds": 0.029541501999999997,
+        "max_completed_query_rows": 998485,
+        "max_completed_query_bytes": 55442936
+      },
+      "baseline_queries": {
+        "query_count": 595,
+        "discarded_rows": 26001225,
+        "bytes_read": 10394692984,
+        "drain_seconds": 127.84336263800004,
+        "parse_seconds": 10.427127136000005,
+        "sql_first_byte_seconds": 32.49933533399999,
+        "sql_lock_wait_seconds": 0.027467531000000028,
+        "max_completed_query_rows": 998485,
+        "max_completed_query_bytes": 55442936
+      }
+    },
+    "2026-07-02": {
+      "date": "2026-07-02",
+      "stocks": 2895,
+      "observed": 2890,
+      "science_sha256": "d90e999a1065045a87a1b6848801304ab732678a5b215ca6461475f81b26ecb4",
+      "native_sha256": "f3013c3426d85ec4a08b8cf9d900d58d4c2398ce58ace3ddbeebfbb2f7b8dffa",
+      "verify_seconds": 0.2789329495280981,
+      "uncompressed_bytes": 6743661,
+      "rows": 323909610,
+      "candidate_seconds": 132.408289351,
+      "candidate_stock_seconds": 84.91374819000005,
+      "candidate_stock_stage_seconds": 44.433604614999986,
+      "candidate_cpu_seconds": 125.471869,
+      "compressed_bytes": 2730576,
+      "object_sha256": "c5430ca67efe1fbd7bbe60ddff3015a93cd54f54522480ffe4cc4ec39a372d59",
+      "object_path": "/home/wangly/hdd-store/outputs/sirui/szse-full8h-01a208d2/holdout-2026-07-02.jsonl.zst",
+      "uncompressed_readback": true,
+      "persist_seconds": 0.17658506333827972,
+      "missing": 5,
+      "queries": {
+        "query_count": 1016,
+        "discarded_rows": 100004126,
+        "bytes_read": 22023339322,
+        "drain_seconds": 210.55693115299997,
+        "parse_seconds": 19.288785899999993,
+        "sql_first_byte_seconds": 32.634064120000026,
+        "sql_lock_wait_seconds": 0.04439281300000002,
+        "max_completed_query_rows": 994520,
+        "max_completed_query_bytes": 55294446
+      },
+      "missing_with_l1_volume": 0
+    },
+    "2026-10-13": {
+      "date": "2026-10-13",
+      "stocks": 2905,
+      "observed": 2897,
+      "science_sha256": "4dedf25d26855d361472ce8b10b60c5e5c2b35b1657932895f957fe9821bb895",
+      "native_sha256": "f3013c3426d85ec4a08b8cf9d900d58d4c2398ce58ace3ddbeebfbb2f7b8dffa",
+      "verify_seconds": 0.3071662988513708,
+      "uncompressed_bytes": 6701562,
+      "rows": 235981451,
+      "candidate_seconds": 80.798505054,
+      "candidate_stock_seconds": 49.49535383899994,
+      "candidate_stock_stage_seconds": 21.288120566999993,
+      "candidate_cpu_seconds": 76.714912,
+      "compressed_bytes": 2700402,
+      "object_sha256": "a726e3cc82f1026421e57ae3993e4a9af23b9110abd5fd4c0f0a5ccd623e8bb3",
+      "object_path": "/home/wangly/hdd-store/outputs/sirui/szse-full8h-01a208d2/holdout-2026-10-13.jsonl.zst",
+      "uncompressed_readback": true,
+      "persist_seconds": 0.16096949949860573,
+      "missing": 8,
+      "queries": {
+        "query_count": 701,
+        "discarded_rows": 22000791,
+        "bytes_read": 13401212766,
+        "drain_seconds": 144.456493151,
+        "parse_seconds": 14.266800707999984,
+        "sql_first_byte_seconds": 21.974654099000016,
+        "sql_lock_wait_seconds": 0.02290962899999999,
+        "max_completed_query_rows": 990928,
+        "max_completed_query_bytes": 55003082
+      },
+      "missing_with_l1_volume": 0
+    }
+  },
+  "baseline_revision": "6823139da6918251fba8eeb2ba03f49145bdcf44",
+  "baseline_output_sha256": "70a1938d57f19991222fa08c5e3778f692d471137ebd659c4f7c58472a873e18",
+  "baseline_collection_wall_seconds": 415.107751694,
+  "candidate_collection_wall_seconds": 218.265203898,
+  "candidate_full_wall_seconds": 224.671064452,
+  "recovery": {
+    "recovery_seconds": 0.8913435786962509,
+    "restored_bytes": 16010278,
+    "six_day_coverage": true,
+    "restored_dates": {
+      "2025-11-20": 2613477,
+      "2025-11-21": 2671939,
+      "2026-01-13": 2731265,
+      "2024-12-30": 2562619,
+      "2026-07-02": 2730576,
+      "2026-10-13": 2700402
+    },
+    "wrong_hash_rejected": true,
+    "l2_queries": 0,
+    "l1_missing_check": {
+      "2025-11-20": {
+        "missing_l2": 4,
+        "positive_l1_volume": 0
+      },
+      "2025-11-21": {
+        "missing_l2": 2,
+        "positive_l1_volume": 0
+      },
+      "2026-01-13": {
+        "missing_l2": 12,
+        "positive_l1_volume": 0
+      },
+      "2024-12-30": {
+        "missing_l2": 11,
+        "positive_l1_volume": 1
+      }
+    }
+  },
+  "fixture": {
+    "worker_counts": [
+      1,
+      6,
+      8
+    ],
+    "science_unchanged": true,
+    "stocks": 20,
+    "exact_cutoffs": true,
+    "deterministic_failure": true,
+    "rejected": {
+      "conflict": "2026-06-30 000004: conflicting sequence",
+      "ambiguous-order": "ambiguous origin order",
+      "unsupported-side": "unsupported SZSE order side",
+      "failed-client": "mysql exit 9"
+    },
+    "rejected_worker_values": 5
+  },
+  "holdout_frozen": {
+    "candidate_verification_sha256": "05326db82463df719566890bfa91680120c7a9ff157f5bfa73a01824c6101044",
+    "primary_minimum_end_to_end_rows_per_second": 3814914.5632819757,
+    "primary_pooled_rows_per_second": 4403972.070210017,
+    "dates": {
+      "2026-07-02": {
+        "physical_rows": 323945727,
+        "point_seconds": 73.55762521549134,
+        "conservative_seconds": 84.91559158832357,
+        "eight_hour_per_row_budget_seconds": 202.72162757071837
+      },
+      "2026-10-13": {
+        "physical_rows": 236002679,
+        "point_seconds": 53.588595757998405,
+        "conservative_seconds": 61.86316235532326,
+        "eight_hour_per_row_budget_seconds": 147.68784771755855
+      }
+    }
+  },
+  "writers": [
+    "mc single PUT",
+    "native S3 full readback SHA-256"
+  ],
+  "missing_l2_gap": {
+    "date": "2024-12-30",
+    "code": "302132",
+    "l1_volume": 25577682,
+    "l1_trades": 60274,
+    "l2": {
+      "order": {
+        "full_rows": 0,
+        "before_cutoff_rows": 0
+      },
+      "trade": {
+        "full_rows": 0,
+        "before_cutoff_rows": 0
+      },
+      "cancel": {
+        "full_rows": 0,
+        "before_cutoff_rows": 0
+      }
+    }
+  },
+  "holdout_timing": {
+    "prepare_seconds": 0.04495104402303696,
+    "collection_wall_seconds": 213.72891358472407,
+    "wall_seconds": 214.70942007005215
+  },
+  "persistent_root": "/home/wangly/hdd-store/outputs/sirui/szse-full8h-01a208d2",
+  "scope": {
+    "account": "wangly",
+    "cpu_quota_cores": 16,
+    "memory_max_bytes": 107374182400,
+    "swap_max_bytes": 0,
+    "account_sql_slots": 2,
+    "maximum_completed_page_rows": 1000000,
+    "maximum_completed_page_bytes": 67108864
+  },
+  "local_checks": {
+    "pytest_passed": 65,
+    "pytest_skipped_posix_lock": 1,
+    "native_renderer_bound_to_source_and_json_header": true
+  },
+  "frame": {
+    "baseline_date_list": "因子/algobench/configs/open5m_calibration_dates_l1_regime_2024_2026q2_v1.txt",
+    "base_dates": 200,
+    "base_date_lines_sha256": "1ec2a1bfb58b51d02d8b3a707dad761ff56c505201bd85d9abec5f7a0b0cbf39",
+    "additional_dates": [
+      "2026-07-02",
+      "2026-07-07",
+      "2026-07-10",
+      "2026-07-15",
+      "2026-07-20",
+      "2026-07-24",
+      "2026-07-29",
+      "2026-08-04",
+      "2026-08-07",
+      "2026-08-12",
+      "2026-08-18",
+      "2026-08-21",
+      "2026-08-26",
+      "2026-08-28",
+      "2026-09-02",
+      "2026-09-04",
+      "2026-09-09",
+      "2026-09-11",
+      "2026-09-18",
+      "2026-09-24",
+      "2026-09-30",
+      "2026-10-09",
+      "2026-10-13",
+      "2026-10-20",
+      "2026-10-22",
+      "2026-10-27",
+      "2026-10-29"
+    ],
+    "dates": 227,
+    "date_lines_sha256": "e5fc5816bea2c5c8ed401d6ab38a27e2c912014be411329d36be3fcf0f158d2a",
+    "date_lines_encoding": "ASCII ISO dates in ascending order, separated and terminated by LF",
+    "stock_days": 650380,
+    "physical_rows": 46021912163,
+    "coverage_file": "2026-11-23-szse-intraday-workload-preflight-evidence/daily-coverage.csv",
+    "coverage_sha256": "f76c1eba17ba122c9241835e50677affb73054451e29ed62330ec540d4774ffd"
+  },
+  "projection": {
+    "target_seconds": 28800,
+    "target_physical_rows_per_second": 1597983.0612152778,
+    "additional_serial_seconds_per_date": 1,
+    "trading_window_seconds": 2700,
+    "slow_recent_full_pool_with_day_validation_and_readback": {
+      "effective_rows_per_second": 2437907.029962852,
+      "continuous_seconds": 19104.632164546187,
+      "one_trading_window_seconds": 21804.632164546187
+    },
+    "observed_baseline_slowest_full_pool_rate_stress": {
+      "effective_rows_per_second": 2124008.762472475,
+      "continuous_seconds": 21894.47754346724,
+      "one_trading_window_seconds": 24594.47754346724
+    },
+    "full_227_date_run_measured": false
+  },
+  "temporary_storage_closeout": {
+    "wangly_tmpfs": {
+      "path": "/tmp/wangly-szse-full8h-01a208d2",
+      "regular_files_removed": 49,
+      "logical_regular_file_bytes_removed": 100652640,
+      "allocated_bytes_before_removal": 100790272,
+      "symlinks_removed": 5,
+      "directories_removed": 6,
+      "retained_objects_checked_after_removal": 10,
+      "path_absence_verified": true
+    },
+    "windows": {
+      "path": "D:/MG/_TaskRuntime/sirui/szse-full8h-01a208d2",
+      "regular_files_removed": 4,
+      "logical_regular_file_bytes_removed": 28847,
+      "directories_removed": 5,
+      "path_absence_verified": true,
+      "command_policy": "The exec_command runtime rejected batching recursive inventory with Remove-Item (blocked by policy). Explicit regular files and separately checked empty directories were then removed with literal paths in PowerShell."
+    }
+  }
+}
