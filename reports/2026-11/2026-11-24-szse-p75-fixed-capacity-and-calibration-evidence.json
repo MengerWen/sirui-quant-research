@@ -718,5 +718,330 @@
     "f40_source_identities": true,
     "f40_stages": true
   },
-  "passed": true
+  "passed": true,
+  "downstream_consumer": {
+    "stocks": {
+      "000001": {
+        "modes": {
+          "reference": {
+            "root": "outputs/sirui/szse-cpp-calibration-20261122/szse-p75-fixed-r04-consumer-01a2090a-r01-000001-reference/",
+            "result_sha256": "fc56c2a855fcdb9b7b5eba5698b1679db5744a92f5b54a3ce654ea499c19d931",
+            "panel_sha256": "82f3a7383d125494c42fefdb1990279b44687fc51d0a4ba8a56304fd4e916f9c",
+            "measurements": {
+              "read": {
+                "wall_seconds": 0.24849298037588596,
+                "cpu_seconds": 0.258397,
+                "effective_cores": 1.0398563356161312,
+                "memory_peak_bytes": 208535552
+              },
+              "old": {
+                "wall_seconds": 12.706685822457075,
+                "cpu_seconds": 12.691334,
+                "effective_cores": 0.9987918311138264,
+                "memory_peak_bytes": 509100032
+              },
+              "auxiliary": {
+                "wall_seconds": 0.19331075996160507,
+                "cpu_seconds": 0.19307500000000033,
+                "effective_cores": 0.9987804095247902,
+                "memory_peak_bytes": 509100032
+              },
+              "through_scores": {
+                "wall_seconds": 13.307809127494693,
+                "cpu_seconds": 13.288983,
+                "effective_cores": 0.9985853323177143,
+                "memory_peak_bytes": 509100032
+              }
+            },
+            "nan_count": 0
+          },
+          "matrix": {
+            "root": "outputs/sirui/szse-cpp-calibration-20261122/szse-p75-fixed-r04-consumer-01a2090a-r01-000001-matrix/",
+            "result_sha256": "a1dadb772fa2343e8752521f80a8b6f794743fad1f34ec86963a2563cb802050",
+            "panel_sha256": "82f3a7383d125494c42fefdb1990279b44687fc51d0a4ba8a56304fd4e916f9c",
+            "measurements": {
+              "read": {
+                "wall_seconds": 0.30050486512482166,
+                "cpu_seconds": 0.33003499999999875,
+                "effective_cores": 1.0982684086093284,
+                "memory_peak_bytes": 509100032
+              },
+              "old": {
+                "wall_seconds": 1.6001809556037188,
+                "cpu_seconds": 1.5746450000000003,
+                "effective_cores": 0.9840418325725642,
+                "memory_peak_bytes": 509100032
+              },
+              "auxiliary": {
+                "wall_seconds": 0.18980966322124004,
+                "cpu_seconds": 0.19006600000000162,
+                "effective_cores": 1.0013504938284559,
+                "memory_peak_bytes": 509100032
+              },
+              "through_scores": {
+                "wall_seconds": 2.274766741320491,
+                "cpu_seconds": 2.2595460000000003,
+                "effective_cores": 0.9933088782053957,
+                "memory_peak_bytes": 509100032
+              }
+            },
+            "nan_count": 0
+          }
+        },
+        "all_344_bits_equal": true,
+        "ordered_inputs": {
+          "order": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 10161,
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "order_id",
+              "ord_type"
+            ],
+            "dtypes": {
+              "seq": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "qty": "int64",
+              "price": "float64",
+              "data_time": "datetime64[ns]",
+              "side": "object",
+              "order_id": "int64",
+              "ord_type": "object"
+            },
+            "values_sha256": "c0390ff127c1fc474606a5fb3b3edb774b2738f818bf4918fc5cd8c35ce6b7e1",
+            "null_mask_sha256": "a63d69d733fbcaa1ac001a3f167c895680b05d687d0ec088767e9fcd00ed14e6"
+          },
+          "trade": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 2351,
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "bid_id",
+              "ask_id"
+            ],
+            "dtypes": {
+              "seq": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "qty": "int64",
+              "price": "float64",
+              "data_time": "datetime64[ns]",
+              "side": "object",
+              "bid_id": "int64",
+              "ask_id": "int64"
+            },
+            "values_sha256": "bfac30dad7af6ee79ba50aca8dc86a57b4e381137e1b4139e38754d02ee3fb85",
+            "null_mask_sha256": "302f1c0c4dec194b6eeb57b9fb2188e0013ad6ab63f678bc33ffe277ecf5e992"
+          },
+          "cancel": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 1594,
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "data_time",
+              "side",
+              "order_id"
+            ],
+            "dtypes": {
+              "seq": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "qty": "int64",
+              "data_time": "datetime64[ns]",
+              "side": "object",
+              "order_id": "int64"
+            },
+            "values_sha256": "5bb8aed06873ca16ca85de655a7c9187acfbbf18f6170c32ed426c242e86474d",
+            "null_mask_sha256": "bd3b1d0ced2d82b9956842e6c7fc8a6ef3458bbbc1922c367a5a3c3526fac338"
+          }
+        }
+      },
+      "000002": {
+        "modes": {
+          "reference": {
+            "root": "outputs/sirui/szse-cpp-calibration-20261122/szse-p75-fixed-r04-consumer-01a2090a-r01-000002-reference/",
+            "result_sha256": "cc9208b84e2b205f77860c7a25308ffd4e9869c52393f1a38a4c92371aec5cac",
+            "panel_sha256": "3c11a228c53eba0a10688725730be310321cbee51f44260d6806dbc0d690235a",
+            "measurements": {
+              "read": {
+                "wall_seconds": 0.2578151561319828,
+                "cpu_seconds": 0.27037400000000034,
+                "effective_cores": 1.048712589501869,
+                "memory_peak_bytes": 509100032
+              },
+              "old": {
+                "wall_seconds": 1.1856829673051834,
+                "cpu_seconds": 1.1682009999999998,
+                "effective_cores": 0.9852557827115316,
+                "memory_peak_bytes": 509100032
+              },
+              "auxiliary": {
+                "wall_seconds": 0.1347289364784956,
+                "cpu_seconds": 0.13471799999999945,
+                "effective_cores": 0.9999188260608152,
+                "memory_peak_bytes": 509100032
+              },
+              "through_scores": {
+                "wall_seconds": 1.7618124037981033,
+                "cpu_seconds": 1.738894000000002,
+                "effective_cores": 0.9869915754091105,
+                "memory_peak_bytes": 509100032
+              }
+            },
+            "nan_count": 0
+          },
+          "matrix": {
+            "root": "outputs/sirui/szse-cpp-calibration-20261122/szse-p75-fixed-r04-consumer-01a2090a-r01-000002-matrix/",
+            "result_sha256": "e9ce88318edd6e3812b3441f8563e438a6f97ca4cdf2ee9b0934bbd1de534702",
+            "panel_sha256": "3c11a228c53eba0a10688725730be310321cbee51f44260d6806dbc0d690235a",
+            "measurements": {
+              "read": {
+                "wall_seconds": 0.263886159285903,
+                "cpu_seconds": 0.28097999999999956,
+                "effective_cores": 1.0647773295892209,
+                "memory_peak_bytes": 509100032
+              },
+              "old": {
+                "wall_seconds": 1.1314972769469023,
+                "cpu_seconds": 1.1135570000000001,
+                "effective_cores": 0.9841446574265649,
+                "memory_peak_bytes": 509100032
+              },
+              "auxiliary": {
+                "wall_seconds": 0.131600983440876,
+                "cpu_seconds": 0.1319949999999963,
+                "effective_cores": 1.0029940244276163,
+                "memory_peak_bytes": 509100032
+              },
+              "through_scores": {
+                "wall_seconds": 1.712138855829835,
+                "cpu_seconds": 1.6963289999999986,
+                "effective_cores": 0.9907660200713255,
+                "memory_peak_bytes": 509100032
+              }
+            },
+            "nan_count": 0
+          }
+        },
+        "all_344_bits_equal": true,
+        "ordered_inputs": {
+          "order": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 7527,
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "order_id",
+              "ord_type"
+            ],
+            "dtypes": {
+              "seq": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "qty": "int64",
+              "price": "float64",
+              "data_time": "datetime64[ns]",
+              "side": "object",
+              "order_id": "int64",
+              "ord_type": "object"
+            },
+            "values_sha256": "330d1870fd6d9174c74b3194f66d2bd80ab731ff74314cb259c36157e69baf87",
+            "null_mask_sha256": "3a99b291b2686080f2fcb0a233143dd50d9bcb43626f3292ea7534feea8acddd"
+          },
+          "trade": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 1448,
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "bid_id",
+              "ask_id"
+            ],
+            "dtypes": {
+              "seq": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "qty": "int64",
+              "price": "float64",
+              "data_time": "datetime64[ns]",
+              "side": "object",
+              "bid_id": "int64",
+              "ask_id": "int64"
+            },
+            "values_sha256": "ca0944e29b96697238d2dcf7db0ffe11b36f78739059a17e845985da2e037dd9",
+            "null_mask_sha256": "abb4f5249f0ff060d31c09862b4be379e43f66a9aaf6e6f02d96bb1fb53f48bc"
+          },
+          "cancel": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 514,
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "data_time",
+              "side",
+              "order_id"
+            ],
+            "dtypes": {
+              "seq": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "qty": "int64",
+              "data_time": "datetime64[ns]",
+              "side": "object",
+              "order_id": "int64"
+            },
+            "values_sha256": "e3098ee3dbfba4b331346cbc25afb8a510601711d1f037b6326c9a5d67e6d3f4",
+            "null_mask_sha256": "f2ae2acec9da4b230dcf08a9d61a590c21cc18a878828cb94ff17276f98b8d03"
+          }
+        }
+      }
+    },
+    "guard": "outputs/sirui/algobench/reports/guard/szse-p75-fixed-r04-consumer-01a2090a-r01_20261123T175527Z_4d1144817d1543c685c0c3ee72caf5a3.json",
+    "guard_sha256": "2ad4b3198056f43379b6421fbd3d777c89bad6e60200de80fed73ef79f4d96dd",
+    "resources": {
+      "average_effective_cores": 0.33039017431305934,
+      "cpu_system_seconds": 2.076732,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 34.918564,
+      "cpu_user_seconds": 32.841832,
+      "io_read_bytes": 3268608,
+      "io_read_operations": 114697,
+      "io_write_bytes": 8192,
+      "io_write_operations": 36696,
+      "memory_current_end_bytes": 32743424,
+      "memory_peak_bytes": 509100032,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 105.68886944837868
+    },
+    "revision": "0d42776408a3dc2f40c28751d7fb1fda96bfd3e0",
+    "calibration_runtime_sha256": "563ee475efabae526ec8d66a85dca394651e5ce00823a169da9decdebda7e497"
+  }
 }
