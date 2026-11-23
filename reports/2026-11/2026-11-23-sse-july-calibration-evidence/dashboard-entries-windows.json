@@ -1,0 +1,37 @@
+{
+  "boundary_cases": 2,
+  "child_path_python_launchers_unavailable": true,
+  "daily_downloads": 47,
+  "frozen_reference_sha256": "16904cdfeff7f87449b73046c70ef8c8fa26e61fa297560b9d3256b3c579d7c0",
+  "index_pages": 178,
+  "known_binaries": {
+    "nav_scrollspy.exe": "d5140844b6a39429c2456de675c60e05e8b0d01c6a3501bc994707b19e2338ec",
+    "page_renderer.exe": "720d6920eef21ca990d1b543d9f6b5ad293cb8cc91a339cb870c78cdfb3c22c0",
+    "workspace_inventory.exe": "3027636b1d06829769fe96d3ac9dc3c00280138e7a8d5b68c1cfe599197ea68a"
+  },
+  "programs": {
+    "navigation_check": {
+      "all_registered_pages_match": true,
+      "checked_pages": 12,
+      "output_sha256": "54cb7823f3e11d9e9e3f931c7a4bf6471843074da0f15647c23796128e117e25"
+    },
+    "workspace_audit": {
+      "errors": [],
+      "groups": [],
+      "local_limit_bytes": 1073741824,
+      "local_runs": {
+        "bytes": 0,
+        "errors": [],
+        "files": 0,
+        "links": []
+      },
+      "ok": true,
+      "output_sha256": "60aa3572433c59dfb41fa1421680b0f7fe94f179eaa1ae56510dc45d2caa4da1",
+      "untracked": [],
+      "untracked_entries": 0
+    }
+  },
+  "result_sha256": "16904cdfeff7f87449b73046c70ef8c8fa26e61fa297560b9d3256b3c579d7c0",
+  "revision": "74122915935677615d4285fc8be72f960e612aed",
+  "subprocess_page_renderer_seconds": 3.4390416000005644
+}

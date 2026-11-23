@@ -29,6 +29,7 @@
 - `snapshot.io.build_select_sql`、`bounded_page_io` 和 `page_processing` 分别接入原生 SQL 生成、读管道和按股票分组。Doris 客户端启动、账户共享 SQL 工位、页预算、失败二分和调度仍沿用 Python。沪市 `sse_channel_sequence` 和两个正式入口共同使用同一原生时钟。深市正式 `DepthConsumer` 及 N02 试算共用开盘深度的 C++ 计算，调用入口仍负责 Python 的数据整理。[SQL 入口](../../lv2_snapshot_workspace/src/snapshot/io.py) · [沪市时钟](../../因子/algobench/src/algobench/sse_channel_sequence.py) · [深市深度入口](../../scripts/run_open5m_depth_match_panel.py)
 - 沪市定参的 F40 路径在装有原生库时，按已有候选顺序执行 CSR 计数、填充和精确稀疏求解。日级阶段编排、NumPy 权重、Numba 候选枚举及稠密图的 SciPy 路径仍会使用 Python 环境。`0bf18cd0d` 的首行分块剪枝已有 Windows 编译及同分测试，真实行情结论以 Linux 试算收据为准。[F40 调用](../../因子/algobench/src/algobench/formal_f40_streaming.py) · [同分测试](../../因子/algobench/tests/native_assignment_bounds.cpp)
 - dashboard 的 `build.py` 从两处调用 `scripts.page_renderer.render_page`，分别生成 Pagefind 索引页和日报下载页。独立 C++ renderer 可以直接执行这两个操作，`npm run deploy` 的发布入口仍以 Python 加载内容、构造清单和发布目录。
+- dashboard `74122915` 的本地子进程 PATH 上找不到 Python。两条 Node 命令入口调用 C++ 后，工作区审计和 12 份已登记导航页检查通过。独立 C++ renderer 对 178 份索引页、47 份下载页和两份边界输入的输出与冻结 Python 逐字节相同。[工作区、导航与 renderer 运行凭证](2026-11-23-sse-july-calibration-evidence/dashboard-entries-windows.json)
 
 | 业务 | 已查到的实际入口与消费者 | 迁移状态 |
 | --- | --- | --- |
