@@ -71,6 +71,14 @@ class NativeBboEdgeAccumulator(BboEdgeAccumulator):
             native = current_native_library()
             self.native_identity = dict(native.identity)
             self._native_product_ranges = hasattr(native.library, 'pair_bbo_product_ranges')
+            if hasattr(native.library, 'pair_bbo_connected_components'):
+                self.component_finder = self._connected_components
+
+    def _connected_components(self, rows, columns, left_count, right_count):
+        from .formal_pair_native import pair_native_execution
+        from .formal_pair_native_batch import bbo_connected_components
+        with pair_native_execution(self.execution):
+            return bbo_connected_components(rows, columns, left_count, right_count)
 
     def product_ranges(self, values, offsets, groups, kernels, penalty):
         if not self._native_product_ranges:

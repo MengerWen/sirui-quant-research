@@ -126,6 +126,23 @@ def bbo_product_ranges(values, offsets, groups, kernels, penalty):
     return int(counts[0]), int(counts[1]), starts, stops
 
 
+def bbo_connected_components(rows, columns, left_count, right_count):
+    native = current_native_library()
+    for axis in (rows, columns):
+        if axis.ndim != 1 or axis.dtype != np.int64 or not axis.flags.c_contiguous:
+            raise ValueError('native BBO component edges must be contiguous int64 axes')
+    if len(rows) != len(columns) or left_count < 0 or right_count < 0:
+        raise ValueError('native BBO component axes do not align')
+    nodes = left_count + right_count
+    # The input edges are borrowed. Only the node labels need new workspace.
+    if nodes * 12 + 8 > current_pair_native_execution().maximum_workspace_bytes:
+        raise MemoryError('native BBO component labels exceed the configured workspace')
+    labels, count = np.empty(nodes, np.int64), np.empty(1, np.int64)
+    native.check(native.library.pair_bbo_connected_components(len(rows), left_count, right_count,
+        *(_pointer(value) for value in (rows, columns, labels, count))))
+    return int(count[0]), labels.astype(np.int32) if nodes <= np.iinfo(np.int32).max else labels
+
+
 def bbo_range_query(roots, lower, upper, left, right, first_group, last_group, maximum,
         first_priority, order, groups, values, priority, kernels, bases, maxima, logs, penalty, rows, successors):
     native = current_native_library()

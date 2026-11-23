@@ -190,6 +190,9 @@ class NativePairLibrary:
         product_ranges = getattr(self.library, 'pair_bbo_product_ranges', None)
         if product_ranges is not None:
             product_ranges.argtypes = [_I] * 3 + [ct.c_double] + [_P] * 7
+        components = getattr(self.library, 'pair_bbo_connected_components', None)
+        if components is not None:
+            components.argtypes = [_I] * 3 + [_P] * 4
         self.library.pair_f40_linear_features.argtypes = [_I]*3 + [_P]*3 + [_I] + [_P]*5
         self.library.pair_bbo_graph_size.restype = _I
         if self.library.pair_bbo_graph_size() != 48:

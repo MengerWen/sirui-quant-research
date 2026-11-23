@@ -71,7 +71,7 @@ def _complete_graph_node_codes(data, positions, ts, seq):
     return event_rank[event_codes], order_rank[order_codes]
 
 
-def _positive_numeric_pairs(left, right, values, penalty):
+def _positive_numeric_pairs(left, right, values, penalty, *, component_finder=None):
     adjusted = values - float(penalty)
     valid = np.isfinite(adjusted) & (adjusted > 0.)
     if not valid.any():
@@ -85,7 +85,7 @@ def _positive_numeric_pairs(left, right, values, penalty):
         matched = _global_positive_matching_pairs(graph, left="_left", right="_right", value="edge_score", penalty=penalty)
         return matched["_left"].to_numpy(dtype=np.int64), matched["_right"].to_numpy(dtype=np.int64)
     selected_rows, selected_columns = _solve_matching_codes(rows, columns, adjusted[valid],
-        left_count=len(left_ids), right_count=len(right_ids))
+        left_count=len(left_ids), right_count=len(right_ids), component_finder=component_finder)
     actual = (selected_rows < len(left_ids)) & (selected_columns < len(right_ids))
     return left_ids[selected_rows[actual]], right_ids[selected_columns[actual]]
 
@@ -419,6 +419,8 @@ def _graph_function(name, reference):
 class BboEdgeAccumulator:
     """逐批保留完整图的唯一边，使用原始整数键核对哈希碰撞。"""
 
+    component_finder = None
+
     def __init__(self):
         self.count = 0
         self.source_count = 0
@@ -595,7 +597,9 @@ class BboEdgeAccumulator:
                 matched_left, matched_right = matched["_left"].to_numpy(dtype=np.int64), matched["_right"].to_numpy(dtype=np.int64)
             else:
                 left, right = codes
-                matched_left, matched_right = _positive_numeric_pairs(left, right, scores[positions], penalty)
+                matched_left, matched_right = _positive_numeric_pairs(
+                    left, right, scores[positions], penalty, component_finder=self.component_finder
+                )
             selected = unique_matching_edge_positions(left, right, matched_left,
                 matched_right, left_count=int(left.max())+1)
             winners = positions[selected]

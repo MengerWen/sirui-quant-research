@@ -76,3 +76,40 @@ def test_native_product_ranges_preserve_underflow_and_penalty_boundaries():
         assert expected[:2] == actual[:2]
         for native, reference in zip(actual[2:], expected[2:]):
             np.testing.assert_array_equal(native, reference)
+
+
+def test_native_bbo_components_preserve_labels_and_complete_matching():
+    from scipy import sparse
+    from algobench.formal_bbo_matching import _positive_numeric_pairs
+    from test_formal_bbo_node_axes import complete_graph
+
+    manifest = os.environ.get('PAIR_NATIVE_TEST_BUILD')
+    if not manifest:
+        pytest.skip('requires an explicitly frozen PAIR_NATIVE_TEST_BUILD')
+    accumulator = NativeBboEdgeAccumulator(manifest)
+    if accumulator.component_finder is None:
+        pytest.skip('requires native BBO connected components')
+    rows = np.array([7, 3, 7, 0, 8, 1], dtype=np.int64)
+    columns = np.array([1, 3, 3, 0, 4, 0], dtype=np.int64)
+    graph = sparse.coo_matrix((np.ones(len(rows), dtype=np.int8), (rows, columns + 9)),
+                              shape=(16, 16)).tocsr()
+    expected_count, expected_labels = sparse.csgraph.connected_components(graph, directed=False)
+    count, labels = accumulator.component_finder(rows, columns, 9, 7)
+    assert count == expected_count
+    np.testing.assert_array_equal(labels, expected_labels)
+    assert labels.dtype == expected_labels.dtype
+
+    for tied in (False, True):
+        reference, ts, seq = complete_graph(tied=tied)
+        accumulator.data, accumulator.scores, accumulator.count = reference.data, reference.scores, reference.count
+        pd.testing.assert_frame_equal(accumulator.match(ts, seq, .2), reference.match(ts, seq, .2),
+                                      check_exact=True)
+
+    reference, _, _ = complete_graph(components=2)
+    edges = reference.data[1, :reference.count] == 0
+    left, right = reference.data[0, :reference.count][edges], reference.data[2, :reference.count][edges]
+    scores = reference.scores[:reference.count][edges]
+    expected = _positive_numeric_pairs(left, right, scores, .2)
+    actual = _positive_numeric_pairs(left, right, scores, .2, component_finder=accumulator.component_finder)
+    for first, second in zip(actual, expected):
+        np.testing.assert_array_equal(first, second)

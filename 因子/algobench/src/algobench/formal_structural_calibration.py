@@ -1028,6 +1028,7 @@ def _solve_matching_codes(
     *,
     left_count: int,
     right_count: int,
+    component_finder=None,
 ) -> tuple[np.ndarray, np.ndarray]:
     size = max(left_count, right_count)
     if size <= _DENSE_MATCHING_MAX_NODES:
@@ -1038,17 +1039,22 @@ def _solve_matching_codes(
             left_count=left_count,
             right_count=right_count,
         )
-    node_count = left_count + right_count
-    graph = scipy_sparse.coo_matrix(
-        (
-            np.ones(len(row_index), dtype=np.int8),
-            (row_index, left_count + column_index),
-        ),
-        shape=(node_count, node_count),
-    ).tocsr()
-    component_count, node_components = scipy_sparse.csgraph.connected_components(
-        graph, directed=False, return_labels=True
-    )
+    if component_finder is None:
+        node_count = left_count + right_count
+        graph = scipy_sparse.coo_matrix(
+            (
+                np.ones(len(row_index), dtype=np.int8),
+                (row_index, left_count + column_index),
+            ),
+            shape=(node_count, node_count),
+        ).tocsr()
+        component_count, node_components = scipy_sparse.csgraph.connected_components(
+            graph, directed=False, return_labels=True
+        )
+    else:
+        component_count, node_components = component_finder(
+            row_index, column_index, left_count, right_count
+        )
     if component_count == 1:
         return _solve_matching_component_codes(
             row_index,

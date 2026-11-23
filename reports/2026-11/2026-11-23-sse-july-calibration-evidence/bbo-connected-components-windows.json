@@ -1,0 +1,139 @@
+{
+  "build": {
+    "abi": 1,
+    "compiler_version": "Zig 0.14.1",
+    "flags": [
+      "-target",
+      "x86_64-windows-gnu",
+      "-O3",
+      "-std=c++20",
+      "-D_LIBCPP_ENABLE_EXPERIMENTAL",
+      "-fPIC",
+      "-shared",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-pthread",
+      "-mavx512f",
+      "-mavx512dq",
+      "-mevex512",
+      "-D__builtin_cpu_supports(x)=0",
+      "-Wl,--export-all-symbols"
+    ],
+    "library": "libalgobench_pair.so",
+    "library_sha256": "706348a13830c44da7a6154a24a87e56f0e302990e5396b886a84a841ce2e3d8",
+    "schema_version": "formal-pair-native-build-v1",
+    "source_sha256": "bf08dfc3debec31f13bd95f274a7e02360e7f9092f00bc1c987adeb35f657d61",
+    "third_party_notices": {
+      "THIRD_PARTY_NOTICE.txt": "cc77eae0cf3823fae3df1d74289b8eed5b5da57b27eb182fb0a9fe3afc42d765"
+    }
+  },
+  "build_manifest_sha256": "6823ab57121377a8c71ca159db57b1da29b129f4a82c2c8f3ac6798e08af1f9e",
+  "exact_component_labels": true,
+  "paired_runs_each": 4,
+  "seed": 800252,
+  "timings": [
+    {
+      "components": 108,
+      "edges": 1000000,
+      "label_sha256": "6c54bc71666a9e4bcca8ce6314bde37b1e42497ee98cfe5e6c5a31a4cbd4cc97",
+      "left": 24576,
+      "name": "several_components",
+      "relative_speed": 10.579076906897978,
+      "right": 24576,
+      "timings": {
+        "native": [
+          0.0033753000006981893,
+          0.00363889999971434,
+          0.003881500000716187,
+          0.0034307999994780403
+        ],
+        "scipy": [
+          0.03929419999985839,
+          0.03937150000092515,
+          0.03549670000029437,
+          0.03481330000067828
+        ]
+      }
+    },
+    {
+      "components": 1,
+      "edges": 6500000,
+      "label_sha256": "30e14955ebf1352266dc2ff8067e68104607e750abb9d3b36582b8af909fcb58",
+      "left": 65536,
+      "name": "shuffled_connected",
+      "relative_speed": 35.44130627403711,
+      "right": 65536,
+      "timings": {
+        "native": [
+          0.008854300000166404,
+          0.010381399999459973,
+          0.008866900001521572,
+          0.009508999999525258
+        ],
+        "scipy": [
+          0.3251485999990109,
+          0.3266358000000764,
+          0.2920824000011635,
+          0.3261172999991686
+        ]
+      }
+    },
+    {
+      "components": 112,
+      "edges": 4000000,
+      "label_sha256": "da16ec97c06823eb6998d76c750e5d06074c0edece1c372674c07f8297f429d7",
+      "left": 65536,
+      "name": "mixed_isolates",
+      "relative_speed": 11.45479692152413,
+      "right": 32768,
+      "timings": {
+        "native": [
+          0.01482880000003206,
+          0.01338939999914146,
+          0.014903199999025674,
+          0.013586299999587936
+        ],
+        "scipy": [
+          0.16092050000042946,
+          0.16205540000009933,
+          0.16343380000034813,
+          0.17242290000103822
+        ]
+      }
+    },
+    {
+      "components": 29,
+      "edges": 0,
+      "label_sha256": "e42d489f38967946c76d4b6b973c8e39a27e76d27de5c2965da378848c97d587",
+      "left": 16,
+      "name": "empty",
+      "relative_speed": 0.3171694849279963,
+      "right": 13,
+      "timings": {
+        "native": [
+          0.00029460000041581225,
+          0.00033849999999802094,
+          0.0003395000003365567,
+          0.00027429999863670673
+        ],
+        "scipy": [
+          0.00014840000039839651,
+          8.300000081362668e-05,
+          0.00011780000022554304,
+          8.140000136336312e-05
+        ]
+      }
+    }
+  ],
+  "verification": {
+    "basis": "SciPy CSR construction and connected components versus the C++ binding on the same edge arrays",
+    "complete_matching_fixtures_exact": true,
+    "note": "The separate Windows test contract records its own compiler flags and source identity.",
+    "passed": 377,
+    "platform": "Windows",
+    "skipped": 9
+  }
+}

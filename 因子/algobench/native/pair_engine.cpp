@@ -18,6 +18,7 @@
 #include <functional>
 #include <limits>
 #include <memory>
+#include <numeric>
 #include <optional>
 #include <span>
 #include <string>
@@ -1046,22 +1047,24 @@ struct GroupState {
     std::int64_t retained() const { return split.retained()+merge.retained(); }
 };
 
+std::int64_t component_root(std::int64_t* parent, std::int64_t node, std::int64_t nodes) {
+    while (parent[node] != node) {
+        const auto next = parent[node];
+        if (next < 0 || next >= nodes || parent[next] < 0 || parent[next] >= nodes)
+            throw std::invalid_argument("burst parent outside stock");
+        parent[node] = parent[next];
+        node = parent[node];
+    }
+    return node;
+}
+
 void burst_union_one(std::int64_t nodes, std::int64_t* const* integers, double* const* sums,
                      std::uint8_t* const* flags, std::int64_t cancel, std::int64_t replacement,
                      double time, double price) {
     auto* parent = integers[0];
-    const auto root_of = [&](std::int64_t node) {
-        if (node < 0 || node >= nodes) throw std::invalid_argument("burst node outside stock");
-        while (parent[node] != node) {
-            const auto next = parent[node];
-            if (next < 0 || next >= nodes || parent[next] < 0 || parent[next] >= nodes)
-                throw std::invalid_argument("burst parent outside stock");
-            parent[node] = parent[next];
-            node = parent[node];
-        }
-        return node;
-    };
-    const auto left = root_of(cancel), right = root_of(replacement);
+    if (cancel < 0 || cancel >= nodes || replacement < 0 || replacement >= nodes)
+        throw std::invalid_argument("burst node outside stock");
+    const auto left = component_root(parent, cancel, nodes), right = component_root(parent, replacement, nodes);
     auto root = left;
     if (left != right) {
         const auto keep = std::min(left, right), drop = std::max(left, right);
@@ -3255,6 +3258,39 @@ int pair_bbo_product_ranges(std::int64_t value_count, std::int64_t offset_count,
         }
         counts[0] = positive;
         counts[1] = rejected;
+    });
+}
+
+int pair_bbo_connected_components(std::int64_t edges, std::int64_t left_count, std::int64_t right_count,
+                                  const std::int64_t* rows, const std::int64_t* columns,
+                                  std::int64_t* labels, std::int64_t* count) noexcept {
+    return checked([&] {
+        if (edges < 0 || left_count < 0 || right_count < 0 ||
+            left_count > std::numeric_limits<std::int64_t>::max() - right_count)
+            throw std::invalid_argument("invalid BBO component axes");
+        const auto nodes = left_count + right_count;
+        std::iota(labels, labels + nodes, std::int64_t{0});
+        auto remaining = nodes;
+        for (std::int64_t edge = 0; edge < edges; ++edge) {
+            const auto row = rows[edge], column = columns[edge];
+            if (row < 0 || row >= left_count || column < 0 || column >= right_count)
+                throw std::invalid_argument("BBO component edge is outside its axes");
+            if (remaining <= 1) continue;
+            const auto left = component_root(labels, row, nodes);
+            const auto right = component_root(labels, left_count + column, nodes);
+            if (left != right) {
+                labels[std::max(left, right)] = std::min(left, right);
+                --remaining;
+            }
+        }
+        // Label components by their first node, as in the reference graph traversal.
+        for (std::int64_t node = 0; node < nodes; ++node)
+            labels[node] = component_root(labels, node, nodes);
+        *count = 0;
+        for (std::int64_t node = 0; node < nodes; ++node) {
+            const auto root = labels[node];
+            labels[node] = root == node ? (*count)++ : labels[root];
+        }
     });
 }
 
