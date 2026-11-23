@@ -940,6 +940,15 @@ def test_workload_pages_reject_unknown_codes_or_nonfinite_and_negative_budgets(w
             workload_by_code=weights,workload_target=target)
 
 
+def test_research_range_gap_keeps_sparse_picks_out_of_dense_pages():
+    codes = ("000001", "000002", "000011", "000012", "000020")
+    plan = QueryPlan.for_research("2026-06-30", codes, tables=("trade",),
+                                  code_range_max_gap=8)
+    assert plan.code_range_blocks() == (codes[:2], codes[2:])
+    default = QueryPlan.for_research("2026-06-30", codes, tables=("trade",))
+    assert default.code_range_blocks() == (codes,)
+
+
 def test_code_range_stream_failure_emits_no_partial_telemetry(monkeypatch) -> None:
     def failing(spec, **kwargs):
         if spec.code_range == ("000003", "000003"):

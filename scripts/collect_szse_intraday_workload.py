@@ -26,6 +26,8 @@ CUTOFFS = sorted(set(range(570, 601)) | set(range(605, 691, 5)) |
                  set(range(780, 881, 5)) | set(range(882, 898)) | {881, 900})
 METRICS = (*TABLES, "cancel_submit_1s")
 PHASES = ("before_open", "lunch", "closing")
+INITIAL_STOCKS_PER_PAGE = 8
+MAX_CODE_GAP = 8
 
 
 class Columns(c.Structure):
@@ -100,15 +102,22 @@ def collect_stock(stock, midnight, count, cutoffs):
 def collect_day(day, codes, count, cutoffs):
     midnight = int(np.datetime64(day, "ns").view("int64"))
     plan = QueryPlan.for_research(day, codes, tables=TABLES, columns_by_table=FIELDS,
-                                  data_time_upper_bound=f"{day} 15:00:15", code_range_page_size=1)
+                                  data_time_upper_bound=f"{day} 15:00:15",
+                                  code_range_page_size=INITIAL_STOCKS_PER_PAGE,
+                                  code_range_max_gap=MAX_CODE_GAP,
+                                  workload_by_code=dict.fromkeys(codes, 1 / INITIAL_STOCKS_PER_PAGE))
     telemetry = Counter()
+    largest_rows = largest_bytes = 0
 
     def record(row):
+        nonlocal largest_rows, largest_bytes
         telemetry.update({key: getattr(row, key) for key in (
-            "query_count", "read_rows", "bytes_read", "discarded_rows",
+            "query_count", "read_rows", "bytes_read", "retained_rows", "discarded_rows",
             "drain_seconds", "parse_seconds", "grouping_seconds", "sql_lock_wait_seconds",
-            "sql_first_byte_seconds", "transfer_after_first_byte_seconds",
+            "sql_first_byte_seconds", "transfer_after_first_byte_seconds", "trading_window_wait_seconds",
         )})
+        largest_rows = max(largest_rows, row.max_completed_query_rows)
+        largest_bytes = max(largest_bytes, row.max_completed_query_bytes)
 
     started, cpu_started = time.perf_counter(), time.process_time()
     stock_seconds = 0.
@@ -119,7 +128,9 @@ def collect_day(day, codes, count, cutoffs):
         stock_seconds += time.perf_counter() - before
     if {row["code"] for row in results} != set(codes) or len(results) != len(codes):
         raise ValueError(f"requested and observed code coverage differ for {day}")
-    return dict(date=day, stocks=results, queries=dict(telemetry),
+    return dict(date=day, stocks=results,
+                queries=dict(telemetry, max_completed_query_rows=largest_rows,
+                             max_completed_query_bytes=largest_bytes),
                 collection_seconds=time.perf_counter()-started,
                 cpu_seconds=time.process_time()-cpu_started, stock_seconds=stock_seconds)
 

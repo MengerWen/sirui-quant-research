@@ -75,8 +75,12 @@ class QueryPlan:
     page_density_history_path: str | None = None
     workload_by_code: Mapping[str, float] = field(default_factory=dict)
     workload_target: float = 1.0
+    code_range_max_gap: int = CODE_RANGE_MAX_GAP
 
     def __post_init__(self) -> None:
+        if (type(self.code_range_max_gap) is not int
+                or not 1 <= self.code_range_max_gap <= CODE_RANGE_MAX_GAP):
+            raise ValueError("code range gap must be an integer within the shared maximum")
         if not isinstance(self.adaptive_page_size, bool):
             raise TypeError("adaptive_page_size must be a boolean")
         if self.adaptive_page_size and self.code_range_page_size is None:
@@ -300,6 +304,7 @@ class QueryPlan:
         page_density_history_path: str | Path | None = None,
         workload_by_code: Mapping[str,float] | None = None,
         workload_target: float = 1.,
+        code_range_max_gap: int = CODE_RANGE_MAX_GAP,
     ) -> "QueryPlan":
         """后续研究任务入口：仅取需要的表，单查询范围分页。"""
         return cls(
@@ -311,6 +316,7 @@ class QueryPlan:
             range_priority_codes=tuple(range_priority_codes),
             page_density_history_path=None if page_density_history_path is None else str(page_density_history_path),
             workload_by_code=workload_by_code or {},workload_target=workload_target,
+            code_range_max_gap=code_range_max_gap,
         )
 
     def code_range_blocks(self) -> tuple[tuple[str, ...], ...]:
@@ -323,7 +329,7 @@ class QueryPlan:
                     blocks.append(tuple(current))
                     current = []
             else:
-                if current and int(code) - int(current[-1]) > CODE_RANGE_MAX_GAP:
+                if current and int(code) - int(current[-1]) > self.code_range_max_gap:
                     blocks.append(tuple(current))
                     current = []
                 current.append(code)
