@@ -25,7 +25,9 @@ constexpr std::int64_t nanos = 1'000'000'000;
 constexpr int close_bound = 15 * 3600 + 15;
 constexpr std::size_t initial_width = 8;
 constexpr std::size_t maximum_width = 32;
-constexpr std::uint64_t page_trade_budget = 480'000;
+constexpr std::size_t maximum_weighted_width = 64;
+constexpr std::uint64_t block_trade_budget = 2'400'000;
+constexpr std::array<std::uint64_t, 3> table_trade_budgets{520'000, 885'000, 1'750'000};
 constexpr std::uint64_t minimum_stock_workload = 2'000;
 constexpr std::size_t default_stock_workers = 6;
 constexpr std::size_t max_stock_workers = 8;
@@ -71,6 +73,18 @@ T integer(std::string_view text) {
     if (error != std::errc{} || end != text.data() + text.size())
         throw std::runtime_error("invalid integer in SZSE input");
     return result;
+}
+
+std::size_t workload_width(std::span<const std::uint64_t> daily_trades, std::uint64_t budget) {
+    auto rows = std::max(daily_trades.front(), minimum_stock_workload);
+    std::size_t width = 1;
+    while (width < daily_trades.size()) {
+        const auto next = std::max(daily_trades[width], minimum_stock_workload);
+        if (rows + next > budget) break;
+        rows += next;
+        ++width;
+    }
+    return width;
 }
 
 int stock_code(std::string_view code) {
@@ -156,9 +170,17 @@ public:
     DayInput(const doris::ResearchGateway& gateway, const std::string& day)
         : gateway_(gateway), day_(day), midnight_(midnight(day)) {}
 
-    TablePage fetch(int table, std::span<const std::string> codes, std::span<const int> numeric) const {
+    TablePage fetch(int table, std::span<const std::string> codes, std::span<const int> numeric,
+                    std::span<const std::uint64_t> daily_trades) const {
         TablePage result{std::vector<Events>(codes.size()), {}, 0};
-        load(table, codes, numeric, result.stocks, -1, close_bound, result);
+        // 三表行数与 L1 成交笔数的比例不同，各表按自己的页预算取数。
+        for (std::size_t offset = 0; offset < codes.size();) {
+            const auto width = daily_trades.empty() ? codes.size()
+                : workload_width(daily_trades.subspan(offset), table_trade_budgets[table]);
+            load(table, codes.subspan(offset, width), numeric.subspan(offset, width),
+                 std::span(result.stocks).subspan(offset, width), -1, close_bound, result);
+            offset += width;
+        }
         return result;
     }
 
@@ -272,18 +294,6 @@ std::vector<StockResult> count_stocks(std::span<const std::string> codes, const 
     return results;
 }
 
-std::size_t workload_width(std::span<const std::uint64_t> daily_trades) {
-    auto rows = std::max(daily_trades.front(), minimum_stock_workload);
-    std::size_t width = 1;
-    while (width < daily_trades.size()) {
-        const auto next = std::max(daily_trades[width], minimum_stock_workload);
-        if (rows + next > page_trade_budget) break;
-        rows += next;
-        ++width;
-    }
-    return width;
-}
-
 Json collect(const doris::ResearchGateway& gateway, const std::string& day,
              const std::vector<std::string>& codes, Count count, const std::vector<int>& times,
              std::size_t stock_workers, std::span<const std::uint64_t> daily_trades) {
@@ -307,9 +317,10 @@ Json collect(const doris::ResearchGateway& gateway, const std::string& day,
     auto fetch = [&](std::size_t offset, std::size_t width) {
         const auto page = std::span(codes).subspan(offset, width);
         const auto keys = std::span(numeric).subspan(offset, width);
-        auto order = std::async(std::launch::async, [&] { return input.fetch(0, page, keys); });
-        auto trade = std::async(std::launch::async, [&] { return input.fetch(1, page, keys); });
-        auto cancel = input.fetch(2, page, keys);
+        const auto weights = daily_trades.empty() ? daily_trades : daily_trades.subspan(offset, width);
+        auto order = std::async(std::launch::async, [&] { return input.fetch(0, page, keys, weights); });
+        auto trade = std::async(std::launch::async, [&] { return input.fetch(1, page, keys, weights); });
+        auto cancel = input.fetch(2, page, keys, weights);
         return Tables{order.get(), trade.get(), std::move(cancel)};
     };
     struct Pending {
@@ -324,7 +335,8 @@ Json collect(const doris::ResearchGateway& gateway, const std::string& day,
             const auto remaining = next.end - offset;
             const auto guess = std::clamp(initial_width / next.scale, 1., double(maximum_width));
             const auto width = daily_trades.empty() ? std::min(remaining, std::size_t(guess))
-                : workload_width(daily_trades.subspan(offset, std::min(maximum_width, remaining)));
+                : workload_width(daily_trades.subspan(offset, std::min(maximum_weighted_width, remaining)),
+                                 block_trade_budget);
             pending.push_back({block, offset, width, std::async(std::launch::async, fetch, offset, width)});
             offset += width;
             if (offset == next.end) ++block;
