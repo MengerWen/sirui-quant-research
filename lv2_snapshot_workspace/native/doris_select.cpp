@@ -79,7 +79,16 @@ const Names& columns_for(const std::string& table) {
     if (table == "cancel") return cancel;
     throw std::invalid_argument("unsupported market data table");
 }
-std::string time_filter(const Json& spec, const std::string& day) {
+bool snapshot_column(const std::string& name) {
+    const auto letter = [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
+    };
+    return !name.empty() && letter(name.front())
+        && std::all_of(name.begin() + 1, name.end(),
+                       [&](char c) { return letter(c) || (c >= '0' && c <= '9'); });
+}
+
+std::string time_filter(const Json& spec, const std::string& day, const std::string& clock) {
     auto intervals = spec.value("data_time_intervals", Json::array());
     require(intervals.is_array(), "time intervals must be an array");
     if (spec.contains("data_time_upper_bound") && !spec.at("data_time_upper_bound").is_null()) {
@@ -93,11 +102,11 @@ std::string time_filter(const Json& spec, const std::string& day) {
         auto& from = interval.at("start_inclusive");
         if (from.is_null()) {
             require(previous.empty(), "only the first interval can have an open start");
-            predicates.push_back("data_time < '" + end + "'");
+            predicates.push_back(clock + " < '" + end + "'");
         } else {
             auto start = timestamp(from, day);
             require(start < end && start >= previous, "invalid or overlapping time intervals");
-            predicates.push_back("(data_time >= '" + start + "' AND data_time < '" + end + "')");
+            predicates.push_back("(" + clock + " >= '" + start + "' AND " + clock + " < '" + end + "')");
         }
         previous = end;
     }
@@ -111,14 +120,24 @@ std::string select_sql(const Json& spec) {
     auto day = spec.at("date").get<std::string>();
     validate_day(day);
     auto table = spec.at("table").get<std::string>();
-    const auto& allowed = columns_for(table);
+    const bool snapshot = table == "snapshot";
+    const bool range = spec.contains("code_range") && !spec.at("code_range").is_null();
+    require(!snapshot || range, "snapshot projection requires a stock range");
+    static const Names no_default_projection;
+    const auto& allowed = snapshot ? no_default_projection : columns_for(table);
     auto columns = spec.value("columns", allowed);
     require(!columns.empty() && std::set<std::string>(columns.begin(),columns.end()).size() == columns.size(),
             "expected unique explicit columns");
-    for (const auto& column : columns)
-        require(std::find(allowed.begin(), allowed.end(), column) != allowed.end(), "unsupported column");
+    for (auto& column : columns) {
+        if (snapshot) {
+            require(snapshot_column(column), "invalid snapshot column");
+            if (column == "data_time") column = "source_event_time";
+        } else {
+            require(std::find(allowed.begin(), allowed.end(), column) != allowed.end(), "unsupported column");
+        }
+    }
     Names clauses{"date = '" + day + "'"};
-    auto time = time_filter(spec, day);
+    auto time = time_filter(spec, day, snapshot ? "source_event_time" : "data_time");
     if (!time.empty()) clauses.push_back(time);
     Names codes;
     if (!spec.at("codes").is_null()) {
@@ -129,7 +148,6 @@ std::string select_sql(const Json& spec) {
     std::sort(priority.begin(),priority.end());
     for (const auto& code : priority)
         require(std::find(codes.begin(),codes.end(),code) != codes.end(), "priority stock outside universe");
-    bool range = spec.contains("code_range") && !spec.at("code_range").is_null();
     std::string order_by = spec.value("order_by_code_only",false) ? "code" : "code, channel_no, seq";
     if (range) {
         const auto& bounds = spec.at("code_range");

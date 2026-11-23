@@ -44,6 +44,29 @@ def test_native_gateway_matches_frozen_order_and_time_predicates():
     assert [json.loads(line) for line in result.stdout.splitlines()] == expected
 
 
+def test_native_snapshot_projection_uses_the_source_clock_and_explicit_range():
+    record = dict(date="2024-02-29", table="snapshot", columns=["code", "data_time", "bid_price_1"],
+                  codes=["600000", "600003"], code_range=["600000", "600004"],
+                  data_time_intervals=[dict(start_inclusive="2024-02-29 09:30:00",
+                                            end_exclusive="2024-02-29 09:35:00")])
+    actual = subprocess.check_output([select_cli()], input=json.dumps(record) + "\n", text=True)
+    assert json.loads(actual) == (
+        "SELECT code, source_event_time, bid_price_1\n"
+        "FROM snapshot\n"
+        "WHERE date = '2024-02-29' AND ((source_event_time >= '2024-02-29 09:30:00' "
+        "AND source_event_time < '2024-02-29 09:35:00')) AND code >= '600000' AND code <= '600004';"
+    )
+
+
+@pytest.mark.parametrize("change", [dict(code_range=None), dict(columns=[]), dict(columns=["not a column"])])
+def test_native_snapshot_projection_requires_a_range_and_valid_column_names(change):
+    record = dict(date="2024-02-29", table="snapshot", columns=["code", "source_event_time"],
+                  codes=["600000"], code_range=["600000", "600004"])
+    result = subprocess.run([select_cli()], input=json.dumps({**record, **change}) + "\n",
+                            text=True, capture_output=True)
+    assert result.returncode and result.stdout == ""
+
+
 @pytest.mark.parametrize("change", [
     {"date": "2025-02-29"}, {"date": "0000-01-01"}, {"columns": ["price", "price"]},
     {"columns": ["bid_id"]}, {"codes": []}, {"codes": ["60000"]}, {"priority_codes": ["600001"]},
