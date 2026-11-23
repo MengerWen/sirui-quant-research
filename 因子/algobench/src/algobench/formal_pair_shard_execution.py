@@ -24,6 +24,7 @@ class PairShardExecution:
     bbo_checkpoint_contract: str | None = None
     bbo_diagnostic_backend: str = 'range_index'
     bbo_first_batch_diagnostic: bool = False
+    bbo_diagnostic_target: str | None = None
     ledger: object = None
     input_rows: int = 0
 
@@ -38,6 +39,10 @@ class PairShardExecution:
             raise ValueError('BBO native execution requires a build manifest path')
         if self.bbo_diagnostic_backend not in ('range_index','native_graph'):
             raise ValueError('unknown BBO diagnostic backend')
+        if self.bbo_diagnostic_target is not None and (
+                not self.bbo_first_batch_diagnostic or self.bbo_diagnostic_target not in
+                ('own-buy', 'own-sell', 'opposite-buy', 'opposite-sell')):
+            raise ValueError('BBO diagnostic target requires a named first-batch quote side')
         checkpoint=(self.bbo_checkpoint_root,self.bbo_checkpoint_scratch,self.bbo_checkpoint_contract)
         if any(value is not None for value in checkpoint) and not all(isinstance(value,str) and value for value in checkpoint):
             raise ValueError('BBO checkpoint requires result root, local scratch and frozen contract together')

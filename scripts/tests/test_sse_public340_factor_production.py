@@ -517,8 +517,11 @@ def test_bbo_diagnostic_cannot_publish_a_factor_stock_result(tmp_path,monkeypatc
     from types import SimpleNamespace
     from algobench.formal_bbo_side_execution import BboBatchDiagnostic
     day,code = '2024-10-29','600839'
-    for name in ('ensure_clock','initialize_worker'):
-        monkeypatch.setattr(entry,name,lambda *a,**k:None)
+    monkeypatch.setattr(entry,'ensure_clock',lambda *a,**k:None)
+    def initialize(runtime, sources, clock, ledger, settings, *args, **kwargs):
+        assert settings['bbo_first_batch_diagnostic']
+        assert settings['bbo_diagnostic_target'] == 'own-sell'
+    monkeypatch.setattr(entry,'initialize_worker',initialize)
     monkeypatch.setattr(entry,'publication',lambda:None)
     monkeypatch.setattr(entry,'read_day',lambda *a,**k:None)
     monkeypatch.setattr(entry,'phase_statuses',lambda *a,**k:{code:None})
@@ -532,7 +535,8 @@ def test_bbo_diagnostic_cannot_publish_a_factor_stock_result(tmp_path,monkeypatc
     monkeypatch.setattr(entry,'score_stock',score)
     saved=[]
     monkeypatch.setattr(entry,'save',lambda args,name,value:saved.append((str(name),value)) or value)
-    args=SimpleNamespace(date=[day],code=[code],workers=16,hot=tmp_path,stock_mode='bbo-diagnostic',attempt='diag')
+    args=SimpleNamespace(date=[day],code=[code],workers=16,hot=tmp_path,stock_mode='bbo-diagnostic',
+        bbo_diagnostic_target='own-sell',attempt='diag')
     preflight=dict(phases={day:None},members={day:[code]},runtime_path=None,sources={},
         resources=dict(production_pair_sharding={},f40_candidate_memory_mib=1))
     if measured:

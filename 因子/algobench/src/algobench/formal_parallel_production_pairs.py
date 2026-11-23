@@ -274,9 +274,18 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, owner
                 initializer=_initialize_production_shard) as pool:
             if settings.bbo_first_batch_diagnostic:
                 from .formal_bbo_side_execution import BboBatchDiagnostic
-                diagnostics = [pool.submit(_run_bbo_side, (0, side)).result() for side in (0, 1)]
+                tasks = [(0, 0), (0, 1)]
+                if settings.bbo_diagnostic_target is not None:
+                    quote, side = settings.bbo_diagnostic_target.split('-')
+                    logic = 'best_quote_response_' + quote + '_bbo'
+                    specs = [i for i, spec in enumerate(shared['bbo_specs'])
+                             if spec.params.registered_logic == logic]
+                    if len(specs) != 1:
+                        raise ValueError('BBO 首批诊断要求注册唯一的目标规格')
+                    tasks = [(specs[0], 0 if side == 'buy' else 1)]
+                diagnostics = [pool.submit(_run_bbo_side, task).result() for task in tasks]
                 if not all(row.get('diagnostic') for row in diagnostics):
-                    raise ValueError('BBO 首批诊断未获得两侧的完整对照')
+                    raise ValueError('BBO 首批诊断未获得所请求侧的完整对照')
                 raise BboBatchDiagnostic(dict(partitions=diagnostics, factor_production_accepted=False))
             futures = [pool.submit(_run_shard, index) for index in range(lease.slots)]
             serial_started = time.perf_counter()
