@@ -1,6 +1,6 @@
 # 项目 Python 入口与调用关系
 
-清单按所属仓库列出 3,659 个文件。根仓库只计思瑞投资子目录。清单直接读取研究仓库 `0bf18cd0d`、根仓库 `0158b52f` 和 dashboard `74122915` 的 Git 对象。27,733 个函数、异步函数和类记录了限定名称、源码行号及 notebook 代码单元序号，其中根仓库 1,414 个、研究仓库 25,592 个、dashboard 727 个。[逐文件迁移清单](2026-11-22-project-python-migration-inventory.csv) · [逐符号索引（CSV，gzip）](2026-11-22-project-python-symbols.csv.gz)
+清单按所属仓库列出 3,659 个文件。根仓库只计思瑞投资子目录。清单直接读取研究仓库 `1ea7a8f45`、根仓库 `0158b52f` 和 dashboard `74122915` 的 Git 对象。27,743 个函数、异步函数和类记录了限定名称、源码行号及 notebook 代码单元序号，其中根仓库 1,414 个、研究仓库 25,602 个、dashboard 727 个。[逐文件迁移清单](2026-11-22-project-python-migration-inventory.csv) · [逐符号索引（CSV，gzip）](2026-11-22-project-python-symbols.csv.gz)
 
 | 仓库 | 跟踪的 Python 文件 | 有代码单元的 notebook |
 | --- | ---: | ---: |
@@ -8,7 +8,7 @@
 | sirui-quant-research | 2,531 | 761 |
 | dashboard | 117 | 48 |
 
-清单记录了 886 个带 `__main__` 的入口、1,036 个测试文件、851 个 notebook 和 886 个其余 Python 文件。源码解析得到 11,366 条仓库内导入关系和 1,591 条无歧义的 Python 文件名引用。CSV 给出计数和最多四个调用方示例。文件名引用也可能来自注释或说明。35 份文件、28 个符号已有明确迁移状态，其余条目仍需查看运行调用或核实来源。10 份米筐示例保留来源待定，历史报告中的程序和 notebook 也保留在清单中。研究仓库未跟踪的 `reports/2026-11/2026-11-09-tradingagents-research-evidence/probe_overseas.py` 归属待核。
+清单记录了 886 个带 `__main__` 的入口、1,036 个测试文件、851 个 notebook 和 886 个其余 Python 文件。源码解析得到 11,374 条仓库内导入关系和 1,591 条无歧义的 Python 文件名引用。CSV 给出计数和最多四个调用方示例。文件名引用也可能来自注释或说明。41 份文件、40 个符号已有明确迁移状态，其余条目仍需查看运行调用或核实来源。10 份米筐示例保留来源待定，历史报告中的程序和 notebook 也保留在清单中。研究仓库未跟踪的 `reports/2026-11/2026-11-09-tradingagents-research-evidence/probe_overseas.py` 归属待核。
 
 ## 已核对的运行调用
 
