@@ -30,19 +30,23 @@ def test_frozen_math_loops_preserve_vector_results_and_scalar_power_stride(backe
     prototype = ct.CFUNCTYPE(ct.c_int, ct.c_void_p, ct.POINTER(ct.c_void_p),
         ct.POINTER(ct.c_ssize_t), ct.POINTER(ct.c_ssize_t), ct.c_void_p)
     values = np.linspace(.001, .999, 65537)
-    operations = ((np.exp, -730. * values), (np.log, 200. * values), (np.sqrt, values),
-                  (np.power, values), (np.expm1, -100. * values))
-    for index, (operation, source) in enumerate(operations):
+    operations = ((0, np.exp, -730. * values, None), (1, np.log, 200. * values, None),
+                  (2, np.sqrt, values, None), (4, np.expm1, -100. * values, None))
+    power_values = values.copy()
+    power_values[-3:] = [-np.inf, -0., np.inf]
+    operations += tuple((3, np.power, power_values, p) for p in (0., .5, .7, 1., 2., -1.))
+    for index, operation, source, exponent in operations:
         for size in (1, 3, 65537):
             batch = source[-size:]
             actual = batch.copy()
-            power = ct.c_double(.7)
+            power = ct.c_double(exponent) if exponent is not None else None
             addresses = [actual.ctypes.data, ct.addressof(power), actual.ctypes.data] if operation.nin == 2 else [actual.ctypes.data] * 2
             strides = (ct.c_ssize_t * len(addresses))(*((8, 0, 8) if operation.nin == 2 else (8, 8)))
             info = _NumpyLoop.from_address(loops[index])
-            assert prototype(info.loop)(info.context, (ct.c_void_p * len(addresses))(*addresses),
-                (ct.c_ssize_t * 1)(size), strides, info.auxdata) == 0
-            expected = operation(batch, .7) if operation.nin == 2 else operation(batch)
+            with np.errstate(invalid='ignore', divide='ignore'):
+                assert prototype(info.loop)(info.context, (ct.c_void_p * len(addresses))(*addresses),
+                    (ct.c_ssize_t * 1)(size), strides, info.auxdata) == 0
+                expected = operation(batch, exponent) if operation.nin == 2 else operation(batch)
             np.testing.assert_array_equal(actual.view(np.uint64), expected.view(np.uint64))
 
 

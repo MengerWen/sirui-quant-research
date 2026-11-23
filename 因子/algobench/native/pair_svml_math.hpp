@@ -30,12 +30,22 @@ int vector_unary(void*, char* const* args, Extent extent, Extent, void*) {
 inline int vector_power(void*, char* const* args, Extent extent, Extent, void*) {
     auto* input = reinterpret_cast<const double*>(args[0]);
     auto* output = reinterpret_cast<double*>(args[2]);
-    const auto exponent = _mm512_set1_pd(*reinterpret_cast<const double*>(args[1]));
+    const auto scalar = *reinterpret_cast<const double*>(args[1]);
+    const auto exponent = _mm512_set1_pd(scalar);
+    const auto one = _mm512_set1_pd(1.0);
     for (std::intptr_t i = 0; i < *extent; i += 8) {
         const auto width = std::min<std::intptr_t>(8, *extent - i);
         const auto mask = static_cast<__mmask8>((1u << width) - 1);
-        const auto values = _mm512_mask_loadu_pd(_mm512_set1_pd(1.0), mask, input + i);
-        _mm512_mask_storeu_pd(output + i, mask, __svml_pow8_ha(values, exponent));
+        const auto values = _mm512_mask_loadu_pd(one, mask, input + i);
+        // NumPy dispatches these broadcast exponents before calling SVML power.
+        __m512d result;
+        if (scalar == 0.5) result = _mm512_sqrt_pd(values);
+        else if (scalar == 2.0) result = _mm512_mul_pd(values, values);
+        else if (scalar == -1.0) result = _mm512_div_pd(one, values);
+        else if (scalar == 0.0) result = one;
+        else if (scalar == 1.0) result = values;
+        else result = __svml_pow8_ha(values, exponent);
+        _mm512_mask_storeu_pd(output + i, mask, result);
     }
     return 0;
 }
