@@ -46,17 +46,24 @@ def residual():
     ])
 
 
-@pytest.mark.parametrize('compiled',[False,True])
+@pytest.mark.parametrize('backend',['python','numba','cpp'])
 @pytest.mark.parametrize('side',['B','S'])
 @pytest.mark.parametrize('offset',[0,2**53+17])
 @pytest.mark.parametrize('shape',['residual','pure','partial','multi','beyond','delayed','auction'])
-def test_numeric_native_ledger_preserves_every_logical_field_and_public_fact(compiled,side,offset,shape,monkeypatch):
+def test_numeric_native_ledger_preserves_every_logical_field_and_public_fact(backend,side,offset,shape,monkeypatch):
     from dataclasses import asdict
     from algobench import event_prestate_accel as accel
+    from algobench import formal_sse_order_ledger_native as native
     from algobench.sse_public_adapter import public_order_facts
-    if compiled and accel.njit is None:
+    if backend == 'numba' and accel.njit is None:
         pytest.skip('Numba is optional on developer machines')
-    if not compiled:
+    if backend != 'cpp':
+        monkeypatch.setattr(native, 'order_ledger_build', lambda: None)
+    elif native.order_ledger_build() is None:
+        pytest.skip('requires the native SSE order ledger build')
+    else:
+        monkeypatch.setattr(accel, 'njit', None)
+    if backend == 'python':
         monkeypatch.setattr(accel,'njit',True)
         monkeypatch.setattr(accel,'_compiled_sse_order_ledger',accel._sse_order_ledger)
     frame=residual()

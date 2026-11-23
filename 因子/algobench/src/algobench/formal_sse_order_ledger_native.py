@@ -1,0 +1,55 @@
+"""Run the strict Shanghai order ledger over the certified dense integer axes."""
+import ctypes as ct
+from functools import lru_cache
+import hashlib
+import os
+from pathlib import Path
+
+import numpy as np
+
+
+SOURCE = Path(__file__).resolve().parents[2] / "native/sse_order_ledger.cpp"
+
+
+@lru_cache(maxsize=1)
+def order_ledger_build():
+    mode = os.environ.get("SIRUI_SSE_ORDER_LEDGER_ENGINE", "auto")
+    if mode not in ("auto", "native", "python"):
+        raise ValueError("SSE order ledger engine must be auto, native or python")
+    if mode == "python":
+        return None
+    explicit = os.environ.get("SIRUI_SSE_ORDER_LEDGER_LIBRARY")
+    filename = "sse_order_ledger.dll" if os.name == "nt" else "libsse_order_ledger.so"
+    path = Path(explicit) if explicit else SOURCE.parents[3] / ".local-output/native/bin" / filename
+    if mode == "auto" and not explicit and not path.exists():
+        return None
+    library = ct.CDLL(str(path.resolve(strict=True)))
+    source_hash = hashlib.sha256(SOURCE.read_bytes()).hexdigest()
+    library.sse_order_ledger_source.restype = ct.c_char_p
+    if library.sse_order_ledger_source() != source_hash.encode("ascii"):
+        raise ValueError("SSE order ledger library differs from its registered source")
+    kernel = library.sse_order_ledger_v1
+    kernel.argtypes = [ct.c_int64] * 3 + [ct.c_void_p] * 5 + [ct.c_int64, ct.c_int] + [ct.c_void_p] * 4
+    kernel.restype = ct.c_int
+    return kernel
+
+
+def scan_order_ledger(kernel, kind, seq, ts, quantity, event_price, owner, bid, ask,
+                      side, ids, prices, continuous, window_start, close_initial):
+    columns = tuple(np.ascontiguousarray(a, dtype=np.int64)
+                    for a in (seq, ts, quantity, event_price, owner, bid, ask))
+    ptrs = (ct.c_void_p * len(columns))(*(a.ctypes.data for a in columns))
+    kind = np.ascontiguousarray(kind, dtype=np.int8)
+    side = np.ascontiguousarray(side, dtype=np.int8)
+    continuous = np.ascontiguousarray(continuous, dtype=np.uint8)
+    prices = np.ascontiguousarray(prices, dtype=np.int64)
+    rows = np.empty((len(ids), 12), dtype=np.int64)
+    order_side = np.empty(len(ids), dtype=np.int8)
+    initial_legs = np.empty(len(kind), dtype=np.int8)
+    proof = ct.c_int64(-1)
+    status = kernel(len(kind), len(ids), len(prices), kind.ctypes.data, side.ctypes.data,
+        continuous.ctypes.data, ptrs, prices.ctypes.data, window_start, int(close_initial),
+        rows.ctypes.data, order_side.ctypes.data, initial_legs.ctypes.data, ct.byref(proof))
+    if status not in (0, 1):
+        raise RuntimeError(f"native SSE order ledger failed with status {status}")
+    return rows, order_side, initial_legs, proof.value, status == 0

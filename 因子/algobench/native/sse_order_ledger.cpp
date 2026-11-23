@@ -1,0 +1,198 @@
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <exception>
+#include <vector>
+
+#if defined(_WIN32)
+#define LEDGER_API extern "C" __declspec(dllexport)
+#else
+#define LEDGER_API extern "C" __attribute__((visibility("default")))
+#endif
+#define LEDGER_HASH_VALUE(value) #value
+#define LEDGER_HASH(value) LEDGER_HASH_VALUE(value)
+
+namespace {
+using Index = std::int64_t;
+enum Field {
+    first, added, observed, remaining, closed, exhausted, initial_quantity,
+    last_initial, extreme, first_in_window, window_extreme, last_in_window, fields
+};
+
+struct Order {
+    Index traded = 0, cancelled = 0, price = -1, next = -1;
+};
+
+struct Level {
+    Index head = -1, tail = -1, depth = 0;
+};
+
+struct Book {
+    explicit Book(Index prices) : levels{std::vector<Level>(prices), std::vector<Level>(prices)},
+                                  best{-1, prices} {}
+
+    std::array<std::vector<Level>, 2> levels;
+    std::array<Index, 2> best;
+};
+
+Index lane(std::int8_t side) { return side == 1 ? 0 : 1; }
+
+void extend_extreme(Index& extreme_price, Index price, std::int8_t side) {
+    if (!extreme_price) extreme_price = price;
+    else if (side == 1) extreme_price = std::max(extreme_price, price);
+    else extreme_price = std::min(extreme_price, price);
+}
+
+bool scan(Index count, Index order_count, Index price_count,
+          const std::int8_t* kind, const std::int8_t* side, const std::uint8_t* continuous,
+          const Index* const* columns, const Index* prices, Index window_start, bool close_initial,
+          Index* data, std::int8_t* order_side, std::int8_t* initial_legs, Index& proof) {
+    const auto seq = columns[0], ts = columns[1], quantity = columns[2], event_price = columns[3];
+    const auto owner = columns[4], bid = columns[5], ask = columns[6];
+    const auto row = [&](Index slot) { return data + slot * fields; };
+    const auto price_slot = [&](Index price) {
+        return static_cast<Index>(std::lower_bound(prices, prices + price_count, price) - prices);
+    };
+    std::vector<Order> orders(order_count);
+    Book book(price_count);
+    std::fill_n(data, order_count * fields, Index{0});
+    for (Index slot = 0; slot < order_count; ++slot)
+        for (const auto field : {first, added, closed, exhausted, last_initial, first_in_window, last_in_window})
+            row(slot)[field] = -1;
+    std::fill_n(order_side, order_count, std::int8_t{0});
+    std::fill_n(initial_legs, count, std::int8_t{0});
+    Index pending = -1;
+
+    for (Index pos = 0; pos < count; ++pos) {
+        const auto qty = quantity[pos], price = event_price[pos];
+        const auto direction = side[pos];
+        const auto event_kind = kind[pos];
+        const Index trade_slots[] = {bid[pos], ask[pos]};
+        Index active = -1;
+        if (event_kind == 1) {
+            if (trade_slots[0] < 0 || trade_slots[1] < 0 || trade_slots[0] >= order_count
+                    || trade_slots[1] >= order_count || trade_slots[0] == trade_slots[1]) return false;
+            if (continuous[pos] && direction) active = trade_slots[lane(direction)];
+            for (Index leg = 0; leg < 2; ++leg) {
+                const auto slot = trade_slots[leg];
+                const auto* order = row(slot);
+                if (slot == active) {
+                    if (order[added] >= 0) return false;
+                    continue;
+                }
+                if (order[added] < 0 || order_side[slot] != (leg == 0 ? 1 : -1)
+                        || qty > order[remaining]) return false;
+                const auto coordinate = orders[slot].price;
+                if (active >= 0) {
+                    if (coordinate != book.best[leg] || prices[coordinate] != price || order[remaining] <= 0)
+                        return false;
+                    auto& head = book.levels[leg][coordinate].head;
+                    while (head >= 0 && row(head)[remaining] == 0) head = orders[head].next;
+                    if (head != slot) return false;
+                } else if (leg == 0 ? prices[coordinate] < price : prices[coordinate] > price) {
+                    return false;
+                }
+            }
+        }
+        if (pending >= 0 && active != pending && !(event_kind == 0 && owner[pos] == pending)) {
+            row(pending)[closed] = seq[pos];
+            pending = -1;
+        }
+        if (event_kind == 0) {
+            const auto slot = owner[pos];
+            if (slot < 0 || slot >= order_count || !direction) return false;
+            auto* order = row(slot);
+            const bool known = order[first] >= 0;
+            if (order[added] >= 0 || (known && (order_side[slot] != direction
+                    || order[closed] >= 0 || order[exhausted] == 0))) return false;
+            if (!known) {
+                order[first] = pos;
+                order_side[slot] = direction;
+            }
+            order[added] = pos;
+            order[observed] += qty;
+            order[remaining] = qty;
+            order[closed] = seq[pos];
+            const auto coordinate = price_slot(price);
+            if (coordinate == price_count) return false;
+            orders[slot].price = coordinate;
+            const auto leg = lane(direction);
+            auto& level = book.levels[leg][coordinate];
+            if (level.head < 0) level.head = slot;
+            else orders[level.tail].next = slot;
+            level.tail = slot;
+            level.depth += qty;
+            if (leg == 0) book.best[0] = std::max(book.best[0], coordinate);
+            else book.best[1] = std::min(book.best[1], coordinate);
+            pending = -1;
+        } else if (event_kind == 1) {
+            if (active >= 0) {
+                auto* order = row(active);
+                if (order[first] < 0) {
+                    order[first] = pos;
+                    order_side[active] = direction;
+                } else if (order_side[active] != direction || order[closed] >= 0) {
+                    return false;
+                }
+                order[observed] += qty;
+                order[initial_quantity] += qty;
+                order[last_initial] = pos;
+                extend_extreme(order[extreme], price, direction);
+                if (ts[pos] >= window_start) {
+                    if (order[first_in_window] < 0) order[first_in_window] = pos;
+                    extend_extreme(order[window_extreme], price, direction);
+                    order[last_in_window] = pos;
+                }
+                initial_legs[pos] = direction;
+                pending = active;
+            }
+            for (Index leg = 0; leg < 2; ++leg) {
+                const auto slot = trade_slots[leg];
+                if (slot != active) {
+                    row(slot)[remaining] -= qty;
+                    book.levels[leg][orders[slot].price].depth -= qty;
+                }
+                orders[slot].traded += qty;
+            }
+            if (active >= 0) {
+                const auto coordinate = price_slot(price);
+                if (coordinate == price_count) return false;
+                row(active)[exhausted] = book.levels[1 - lane(direction)][coordinate].depth == 0;
+            }
+        } else {
+            const auto slot = owner[pos];
+            if (event_kind != 2 || slot < 0 || slot >= order_count) return false;
+            auto* order = row(slot);
+            if (order[added] < 0 || qty > order[remaining] || (direction && direction != order_side[slot]))
+                return false;
+            order[remaining] -= qty;
+            book.levels[lane(order_side[slot])][orders[slot].price].depth -= qty;
+            orders[slot].cancelled += qty;
+        }
+        while (book.best[0] >= 0 && !book.levels[0][book.best[0]].depth) --book.best[0];
+        while (book.best[1] < price_count && !book.levels[1][book.best[1]].depth) ++book.best[1];
+    }
+    proof = close_initial ? pending : -1;
+    if (proof >= 0) row(proof)[closed] = seq[count - 1];
+    for (Index slot = 0; slot < order_count; ++slot)
+        if (row(slot)[observed] != orders[slot].traded + orders[slot].cancelled + row(slot)[remaining])
+            return false;
+    return true;
+}
+} // namespace
+
+LEDGER_API const char* sse_order_ledger_source() { return LEDGER_HASH(SSE_ORDER_LEDGER_HASH); }
+
+LEDGER_API int sse_order_ledger_v1(Index count, Index orders, Index prices,
+        const std::int8_t* kind, const std::int8_t* side, const std::uint8_t* continuous,
+        const Index* const* columns, const Index* price_axis, Index window_start, int close_initial,
+        Index* data, std::int8_t* order_side, std::int8_t* initial_legs, Index* proof) noexcept {
+    try {
+        if (count <= 0 || orders <= 0 || prices <= 0) return 1;
+        return scan(count, orders, prices, kind, side, continuous, columns, price_axis,
+                    window_start, close_initial != 0, data, order_side, initial_legs, *proof) ? 0 : 1;
+    } catch (const std::exception&) {
+        return 2;
+    }
+}

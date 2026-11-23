@@ -26,6 +26,7 @@ TRADING_WINDOW_LIBRARY := $(BIN_DIR)/libtrading_window.so
 TRADING_WINDOW_SOURCES := $(L2_NATIVE)/trading_window.cpp $(L2_NATIVE)/trading_window_core.hpp ../../../third_party/nlohmann-json/json.hpp
 SSE_PHASE_STATUS := $(BIN_DIR)/sse_phase_status
 SSE_PHASE_STATUS_LIBRARY := $(BIN_DIR)/libsse_phase_status.so
+SSE_ORDER_LEDGER := $(BIN_DIR)/libsse_order_ledger.so
 PARQUET_FITTER := $(BIN_DIR)/fit_open5m_kernel_parquet
 PANEL_MERGER := $(BIN_DIR)/merge_factor_panels
 FACTOR_LAB_PANEL := $(BIN_DIR)/factor_lab_ofi
@@ -34,7 +35,17 @@ PARQUET_CFLAGS ?= $(shell pkg-config --cflags arrow parquet openssl)
 PARQUET_LIBS ?= $(shell pkg-config --libs arrow parquet openssl)
 
 .PHONY: all check-assignment-bounds
-all: $(SELECTOR) $(INTERVAL) $(FITTER) $(CLOCK) $(PAGE_GROUP) $(AUCTION) $(AUCTION_LIBRARY) $(JOURNAL) $(JOURNAL_LIBRARY) $(DORIS_SQL) $(DORIS_SQL_LIBRARY) $(STOCK_SCALES) $(FACTOR_LAB_OFI) snapshot-grid trading-window sse-phase-status
+all: $(SELECTOR) $(INTERVAL) $(FITTER) $(CLOCK) $(PAGE_GROUP) $(AUCTION) $(AUCTION_LIBRARY) $(JOURNAL) $(JOURNAL_LIBRARY) $(DORIS_SQL) $(DORIS_SQL_LIBRARY) $(STOCK_SCALES) $(FACTOR_LAB_OFI) snapshot-grid trading-window sse-phase-status sse-order-ledger
+
+.PHONY: sse-order-ledger
+sse-order-ledger: $(SSE_ORDER_LEDGER)
+
+$(SSE_ORDER_LEDGER): sse_order_ledger.cpp
+	mkdir -p "$(BIN_DIR)"
+	@set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	    $(CXX) $(CPPFLAGS) -O3 -std=c++17 -Wall -Wextra -Werror -fPIC -shared \
+	    -DSSE_ORDER_LEDGER_HASH=$$(sha256sum "$<" | cut -d' ' -f1) "$<" -o "$$tmp"; \
+	    chmod 755 "$$tmp"; mv -f "$$tmp" "$@"
 
 .PHONY: snapshot-grid
 snapshot-grid: $(SNAPSHOT_GRID) $(SNAPSHOT_GRID_LIBRARY)
