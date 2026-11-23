@@ -90,29 +90,52 @@ def test_native_graph_context_is_confined_to_graph_mutation(monkeypatch):
 
 
 @pytest.mark.parametrize('own',[True,False])
-def test_frozen_native_graph_preserves_complete_edges_and_matching(own):
+@pytest.mark.parametrize('interval',[False,True])
+def test_frozen_native_graph_preserves_complete_edges_and_matching(own,interval):
     manifest=os.environ.get('PAIR_NATIVE_TEST_BUILD')
     if not manifest:pytest.skip('requires an explicitly frozen PAIR_NATIVE_TEST_BUILD')
-    from test_formal_bbo_matching import _fixture,_pairs,PARAMS
+    from algobench.formal_bbo_interval import BboIntervalAccumulator
+    from test_formal_bbo_matching import _fixture,_pairs,_ts,PARAMS
     artifacts=_fixture(side='B' if own else 'S',old_price=99 if own else 105)
     params=replace(PARAMS,registered_logic='best_quote_response_own_bbo' if own else 'best_quote_response_opposite_bbo')
+    if interval:
+        artifacts.lifecycle['submit_ts']=artifacts.lifecycle['submit_ts'].astype('datetime64[ns]')
+        artifacts.lifecycle.loc[artifacts.lifecycle.order_id==2,'submit_ts']=_ts(2.01)
     reference,candidate=(BboResponseCollector(artifacts,params) for _ in range(2))
-    candidate._accumulator=NativeBboEdgeAccumulator(manifest)
-    for score in (.4,.9,.9,np.nextafter(.9,1.)):
-        arrays=_pairs(edge_score=[score],side=['B' if own else 'S'])
+    if not interval:
+        reference._accumulator,candidate._accumulator=BboEdgeAccumulator(),BboEdgeAccumulator()
+    candidate._accumulator=native_graph_accumulator(candidate._accumulator,manifest)
+    assert isinstance(candidate._accumulator,BboIntervalAccumulator)==interval
+    for score,replacement in ((.4,2),(.9,3),(.9,2),(np.nextafter(.9,1.),2)):
+        arrays=_pairs(edge_score=[score],replacement_order_id=[replacement],side=['B' if own else 'S'])
         reference.consume(arrays);candidate.consume(arrays)
     assert compare_complete_graphs(reference,candidate)['passed']
     pd.testing.assert_frame_equal(reference.finish().matches,candidate.finish().matches,check_exact=True)
     assert not current_pair_native_execution().enabled
 
 
-def test_native_backend_preserves_selected_interval_layout():
+def test_native_backend_preserves_selected_interval_layout(monkeypatch):
+    import algobench.formal_bbo_interval as intervals
     from algobench.formal_bbo_interval import BboIntervalAccumulator
     storage=BboIntervalAccumulator(np.array([7]),np.array([0]),np.array([3]),
         np.array([0,0,0],dtype=np.int8))
     original=storage.slots
-    assert native_graph_accumulator(storage,'unused-manifest') is storage
+    monkeypatch.setattr('algobench.formal_pair_native.current_native_library',
+        lambda:SimpleNamespace(identity={'frozen':'identity'}, library=SimpleNamespace()))
+    seen=[]
+
+    def selected(name,function):
+        settings=current_pair_native_execution()
+        assert settings.enabled and settings.threads==1 and not settings.production_algorithms
+        seen.append(name)
+        return function
+
+    monkeypatch.setattr(intervals,'_graph_function',selected)
+    assert native_graph_accumulator(storage,'frozen-build') is storage
     assert storage.slots is original
+    _append(storage,_graph_rows())
+    assert storage.native_identity == {'frozen':'identity'}
+    assert seen == ['accumulate_intervals'] and not current_pair_native_execution().enabled
 
 
 def test_interval_layout_passes_the_sparse_solver_to_its_complete_graph():

@@ -1,5 +1,6 @@
 """按独立的规格和买卖侧求完整 BBO 匹配，只向父进程传回匹配结果。"""
 from dataclasses import fields, replace
+from functools import partial
 import json
 import os
 import time
@@ -37,18 +38,23 @@ _same_graph_rows = njit(cache=True)(_same_graph_rows) if njit else _same_graph_r
 
 
 def compare_complete_graphs(reference, indexed):
-    left = reference._accumulator
-    left = left._complete_graph() if hasattr(left,'_complete_graph') else left
-    right = indexed._accumulator
-    if not isinstance(right,BboEdgeAccumulator):
-        raise ValueError('范围索引对照要求完整哈希目标图')
-    passed = (left.count == right.count and reference._accumulator.source_count==right.source_count
+    left, right = reference._accumulator, indexed._accumulator
+    if isinstance(right,BboEdgeAccumulator):
+        graph = left._complete_graph() if hasattr(left,'_complete_graph') else left
+        same_rows = graph.count == right.count and _same_graph_rows(graph.data,
+            graph.scores.view(np.uint64),graph.count,right.data,right.scores.view(np.uint64),right.slots)
+    else:
+        from .formal_bbo_interval import BboIntervalAccumulator
+        if not isinstance(left,BboIntervalAccumulator) or not isinstance(right,BboIntervalAccumulator):
+            raise ValueError('完整图对照需要可比较的哈希或区间布局')
+        same_rows = all(a.count == b.count and np.array_equal(a.data[:,:a.count], b.data[:,:b.count])
+            and np.array_equal(a.scores[:a.count].view(np.uint64), b.scores[:b.count].view(np.uint64))
+            for a,b in ((left.direct,right.direct),(left.fallback,right.fallback)))
+    passed = (same_rows and left.source_count==right.source_count
         and reference.positive_count==indexed.positive_count and reference.rejected_count==indexed.rejected_count
-        and np.array_equal(reference.best.view(np.uint64),indexed.best.view(np.uint64))
-        and _same_graph_rows(left.data,left.scores.view(np.uint64),left.count,
-            right.data,right.scores.view(np.uint64),right.slots))
+        and np.array_equal(reference.best.view(np.uint64),indexed.best.view(np.uint64)))
     if not passed:
-        raise ValueError('BBO 范围索引改变完整图、响应支持或获胜来源')
+        raise ValueError('BBO 对照改变完整图、响应支持或获胜来源')
     return dict(passed=True,compared_graph_edges=left.count,
         compared_candidate_products=reference._accumulator.source_count,all_nine_integer_columns=True,
         float_bits_exact=True,source_ordinals_exact=True,best_support_exact=True)
@@ -129,6 +135,11 @@ def native_graph_accumulator(storage,manifest):
     if storage.count:
         raise ValueError('原生 BBO 后端在候选消费前绑定')
     if isinstance(storage,BboIntervalAccumulator):
+        from .formal_pair_native import pair_native_execution
+        native = NativeBboEdgeAccumulator(manifest)
+        storage.graph_execution = partial(pair_native_execution, native.execution)
+        storage.native_identity = native.native_identity
+        storage.product_ranges = native.product_ranges
         return storage
     if isinstance(storage,BboEdgeAccumulator):
         return NativeBboEdgeAccumulator(manifest)
@@ -176,8 +187,6 @@ class BboSideSink(PairReducerSink):
         indexed = BboResponseCollector(self._native_artifacts,spec.params)
         sparse_components = []
         if self.diagnostic_backend=='native_graph':
-            if not isinstance(indexed._accumulator,BboEdgeAccumulator):
-                raise ValueError('原生哈希图对照只适用于原已选哈希布局')
             indexed._accumulator = native_graph_accumulator(indexed._accumulator,self.native_build_manifest)
             from .formal_calibration_assignment_native import current_calibration_assignment
             assignment = current_calibration_assignment()

@@ -1,4 +1,6 @@
 """用有界事件区间定位 BBO 图边；区间外的完整候选继续使用原哈希图。"""
+from contextlib import nullcontext
+
 import numpy as np
 import pandas as pd
 
@@ -80,6 +82,7 @@ class BboIntervalAccumulator:
     indexed_candidates_evaluated = 0
     indexed_nodes_visited = 0
     sparse_solver = None
+    graph_execution = staticmethod(nullcontext)
 
     def __init__(self, order_ids, starts, stops, event_sides):
         self.order_axis = pd.Index(order_ids)
@@ -130,22 +133,24 @@ class BboIntervalAccumulator:
         arrays = tuple(prepared[name] for name in (
             "positions", "new_id", "action_ts", "action_seq", "old_id", "new_ts", "new_seq"))
         candidate, amplitude = 0, int(starts[0])
-        while remaining:
-            limit = min(block_size, remaining)
-            self.direct._reserve(limit)
-            self.fallback._reserve(limit)
-            (self.direct.count, self.fallback.count, candidate, amplitude, consumed,
-                direct_count) = _graph_function('accumulate_intervals', _accumulate_intervals)(self.slots, self.starts, self.stops,
-                    self.offsets, self.event_sides, self.direct.data, self.direct.scores, self.direct.count,
-                    self.fallback.slots, self.fallback.data, self.fallback.scores, self.fallback.count,
-                    starts, stops, events, kernels, values, sources, codes, sides, *arrays,
-                    candidate, amplitude, limit, self.source_count, _multiply)
-            if consumed != limit:
-                raise RuntimeError("BBO interval traversal did not cover its declared candidates")
-            self.source_count += consumed
-            self.direct_candidates += direct_count
-            self.fallback_candidates += consumed - direct_count
-            remaining -= consumed
+        with self.graph_execution():
+            accumulate = _graph_function('accumulate_intervals', _accumulate_intervals)
+            while remaining:
+                limit = min(block_size, remaining)
+                self.direct._reserve(limit)
+                self.fallback._reserve(limit)
+                (self.direct.count, self.fallback.count, candidate, amplitude, consumed,
+                    direct_count) = accumulate(self.slots, self.starts, self.stops,
+                        self.offsets, self.event_sides, self.direct.data, self.direct.scores, self.direct.count,
+                        self.fallback.slots, self.fallback.data, self.fallback.scores, self.fallback.count,
+                        starts, stops, events, kernels, values, sources, codes, sides, *arrays,
+                        candidate, amplitude, limit, self.source_count, _multiply)
+                if consumed != limit:
+                    raise RuntimeError("BBO interval traversal did not cover its declared candidates")
+                self.source_count += consumed
+                self.direct_candidates += direct_count
+                self.fallback_candidates += consumed - direct_count
+                remaining -= consumed
 
     def append_event_ranges(self, starts, stops, events, kernels, values, sources, prepared, **kwargs):
         self.append_ranges(starts, stops, events, kernels, values, sources, prepared,
@@ -156,7 +161,8 @@ class BboIntervalAccumulator:
         self._indexed = True
         initial = self.source_count
         self.fallback.source_count = initial
-        self.fallback.append_indexed_event_ranges(starts, stops, events, kernels, groups, index, prepared, penalty)
+        with self.graph_execution():
+            self.fallback.append_indexed_event_ranges(starts, stops, events, kernels, groups, index, prepared, penalty)
         self.source_count = self.fallback.source_count
         self.fallback_candidates += self.source_count - initial
         self.indexed_candidates_evaluated = self.fallback.indexed_candidates_evaluated
