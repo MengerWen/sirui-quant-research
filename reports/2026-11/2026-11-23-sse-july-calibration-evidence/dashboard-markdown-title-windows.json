@@ -1,0 +1,89 @@
+{
+  "revision": "8087ccdc26cf58ff2a7db943492d67dd930bfd90",
+  "normal_input": {
+    "tracked_daily_markdown": 54,
+    "fallback_markdown": 0,
+    "full_normal_entry_exact": true,
+    "timings_seconds_per_54_pages": {
+      "python": [
+        7.869999899412506e-06,
+        7.249999907799065e-06,
+        7.704999916313682e-06,
+        7.46000005165115e-06,
+        7.2524999268352985e-06,
+        7.352499960688874e-06,
+        7.31999989511678e-06,
+        7.00999989931006e-06
+      ],
+      "native": [
+        7.43000000511529e-06,
+        7.272500079125166e-06,
+        7.795000055921263e-06,
+        7.262500002980232e-06,
+        8.715000149095431e-06,
+        7.360000017797574e-06,
+        7.352499960688874e-06,
+        7.81499984441325e-06
+      ]
+    },
+    "medians_seconds": {
+      "python": 7.336249927902827e-06,
+      "native": 7.395000011456432e-06
+    },
+    "standalone_path_empty_cases": 14
+  },
+  "deliberate_fallback": {
+    "daily_markdown_bodies": 54,
+    "title_metadata_deliberately_absent": true,
+    "first_heading_cases": 51,
+    "exact": true,
+    "timings_seconds_per_batch": {
+      "python": [
+        0.001793577999997069,
+        0.0017534440000599716,
+        0.0017669169999862788,
+        0.0016996500000095694,
+        0.0017195530000026337,
+        0.001698608000006061,
+        0.001717406999960076,
+        0.0017065739999816288
+      ],
+      "native": [
+        0.0013194199999998091,
+        0.0013913979999779257,
+        0.001309467000028235,
+        0.0012352300000202376,
+        0.001237332999953651,
+        0.001244723999989219,
+        0.0012095759999647272,
+        0.0012152889999561011
+      ]
+    },
+    "medians_seconds": {
+      "python": 0.0017184799999813549,
+      "native": 0.0012410284999714348
+    }
+  },
+  "tests": {
+    "ctest_passed": 3,
+    "existing_nav_pages_passed": 12,
+    "python_native_and_fallback_tests_each_passed": 35,
+    "nav_coverage_failed_in_both": [
+      "2026-10-25",
+      "2026-11-04",
+      "2026-11-09",
+      "2026-11-13",
+      "2026-11-16",
+      "2026-11-23"
+    ],
+    "journal_coverage_failed_in_both": [
+      "Missing signal-expansion research card on 2026-10-31",
+      "The C3.3 stop note does not contain the expected legacy wording"
+    ],
+    "workspace_audit": {
+      "preexisting_temporary_size_mib": 3239.94,
+      "untracked_entries": 0,
+      "exit": 1
+    }
+  }
+}
