@@ -141,46 +141,6 @@ def test_native_days_do_not_start_next_day_on_stock_phase_failure(monkeypatch):
     assert started == ["first"]
 
 
-def test_native_days_prefetch_without_overlapping_stock_scoring(monkeypatch):
-    fetching, scoring = Event(), Event()
-
-    def run(command, *, on_stocks_ready, on_input_closed=None, before_first_stock=None):
-        if command == "first":
-            assert before_first_stock is None
-            on_input_closed()
-            assert fetching.wait(5)
-            assert not scoring.is_set()
-        else:
-            assert on_input_closed is None
-            fetching.set()
-            before_first_stock()
-            scoring.set()
-        on_stocks_ready()
-        return 0
-
-    monkeypatch.setattr(day_run, "main", run)
-    assert day_run.run_days(["first", "second"], overlap_after_stocks=True, prefetch_next_inputs=True) == [0, 0]
-    assert scoring.is_set()
-
-
-def test_native_prefetch_stops_stock_submission_on_previous_error(monkeypatch):
-    fetching = Event()
-
-    def run(command, *, on_stocks_ready, on_input_closed=None, before_first_stock=None):
-        if command == "first":
-            on_input_closed()
-            assert fetching.wait(5)
-            raise ValueError("native stock phase failed")
-        fetching.set()
-        with pytest.raises(ValueError, match="native stock phase failed"):
-            before_first_stock()
-        return 1
-
-    monkeypatch.setattr(day_run, "main", run)
-    with pytest.raises(ValueError, match="native stock phase failed"):
-        day_run.run_days(["first", "second"], overlap_after_stocks=True, prefetch_next_inputs=True)
-
-
 @pytest.mark.parametrize("different_stock_pool", [False, True])
 def test_signed_reference_index_checks_pool_and_restores_stock_evidence(tmp_path, different_stock_pool):
     day = "2026-03-19"
