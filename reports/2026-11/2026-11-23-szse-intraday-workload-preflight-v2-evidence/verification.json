@@ -1,0 +1,149 @@
+{
+  "revision": "5d6d426854f553da1ff87350e347bde0a90f60e8",
+  "library_sha256": "f3013c3426d85ec4a08b8cf9d900d58d4c2398ce58ace3ddbeebfbb2f7b8dffa",
+  "historical_parity": {
+    "stock_days": 6,
+    "checkpoints": 54,
+    "integer_fields": 216,
+    "phase_counts_equal": true,
+    "duplicates_and_missing_origins_equal": true,
+    "queries": 18,
+    "bytes": 44079846,
+    "stock_seconds": 0.21539090760052204,
+    "native_seconds": 0.20284607261419296
+  },
+  "paired": {
+    "date": "2026-07-17",
+    "cutoffs": 88,
+    "stocks": [
+      {
+        "code": "000001",
+        "input_rows": 265345,
+        "native_seconds": [
+          0.07006021961569786,
+          0.03437051922082901,
+          0.028565870597958565
+        ],
+        "reference_seconds": [
+          1.9530950523912907,
+          1.9838234707713127,
+          1.8443816918879747
+        ]
+      },
+      {
+        "code": "300941",
+        "input_rows": 35192,
+        "native_seconds": [
+          0.004142925143241882,
+          0.003990679979324341,
+          0.003178289160132408
+        ],
+        "reference_seconds": [
+          0.3436948638409376,
+          0.3469073437154293,
+          0.3349381908774376
+        ]
+      }
+    ],
+    "all_counts_equal": true
+  },
+  "stress": [
+    {
+      "date": "2024-12-30",
+      "code": "001391",
+      "input_rows": 4783133,
+      "pairs": {
+        "09:35": 380465626,
+        "11:30": 532540978,
+        "14:57": 555141014
+      },
+      "collection_seconds": 10.565618064254522
+    },
+    {
+      "date": "2025-02-07",
+      "code": "002261",
+      "input_rows": 817954,
+      "pairs": {
+        "09:35": 18558607,
+        "11:30": 21594363,
+        "14:57": 21919436
+      },
+      "collection_seconds": 3.9225312396883965
+    },
+    {
+      "date": "2026-01-14",
+      "code": "002131",
+      "input_rows": 1024608,
+      "pairs": {
+        "09:35": 177156288,
+        "11:30": 179074807,
+        "14:57": 188244484
+      },
+      "collection_seconds": 2.1758415270596743
+    },
+    {
+      "date": "2026-07-30",
+      "code": "000636",
+      "input_rows": 1598698,
+      "pairs": {
+        "09:35": 10148610,
+        "11:30": 16233774,
+        "14:57": 19525605
+      },
+      "collection_seconds": 2.165279181674123
+    },
+    {
+      "date": "2026-10-23",
+      "code": "300502",
+      "input_rows": 1068461,
+      "pairs": {
+        "09:35": 3080810,
+        "11:30": 4802274,
+        "14:57": 7294480
+      },
+      "collection_seconds": 1.0456842221319675
+    }
+  ],
+  "guards": {
+    "reference": {
+      "name": "szse-preflight-reference-01a2077a",
+      "revision": "5d6d426854f553da1ff87350e347bde0a90f60e8",
+      "exit_code": 0,
+      "active_wall_seconds": 0.8777743894606829,
+      "effective_cores": 0.3590711662516162,
+      "cpu_seconds": 1.190528,
+      "peak_bytes": 330350592,
+      "swap_peak_bytes": 0
+    },
+    "expanded": {
+      "name": "szse-preflight-expanded-01a2077a",
+      "revision": "5d6d426854f553da1ff87350e347bde0a90f60e8",
+      "exit_code": 0,
+      "active_wall_seconds": 161.50684690475464,
+      "effective_cores": 0.05606819179354865,
+      "cpu_seconds": 9.107141,
+      "peak_bytes": 415363072,
+      "swap_peak_bytes": 0
+    },
+    "stress": {
+      "name": "szse-preflight-stress-01a2077a",
+      "revision": "5d6d426854f553da1ff87350e347bde0a90f60e8",
+      "exit_code": 0,
+      "active_wall_seconds": 20.210139829665422,
+      "effective_cores": 0.6077513465829011,
+      "cpu_seconds": 20.192763,
+      "peak_bytes": 1184321536,
+      "swap_peak_bytes": 0
+    }
+  },
+  "native_regression": {
+    "randomized_cases": 50,
+    "exclusive_cutoffs": true,
+    "minute_edges": true,
+    "lunch_boundary": true,
+    "rejects_conflicting_sequences": true,
+    "rejects_duplicate_cutoffs": true,
+    "dense_pair_count": 4928040000
+  },
+  "independent_reduction_checks": 704
+}
