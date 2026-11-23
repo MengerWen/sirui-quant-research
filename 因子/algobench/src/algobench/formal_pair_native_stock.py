@@ -341,8 +341,12 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
             for bundle, name in ((self._response_bundle, 'response'), (self._bbo_bundle, 'bbo')):
                 if bundle is None:
                     continue
-                self.native.check(getattr(self.native.library, 'pair_plan_bind_'+name)(self._handle,
-                    ct.byref(bundle.config), budget))
+                if name == 'bbo' and bundle.exact_exp is not None:
+                    self.native.check(self.native.library.pair_plan_bind_bbo_exact_exp(
+                        self._handle, ct.byref(bundle.config), budget, bundle.exact_exp))
+                else:
+                    self.native.check(getattr(self.native.library, 'pair_plan_bind_'+name)(self._handle,
+                        ct.byref(bundle.config), budget))
                 bundle.acquire()
                 borrowed.append(bundle)
             self._native_borrowed = tuple(borrowed)
