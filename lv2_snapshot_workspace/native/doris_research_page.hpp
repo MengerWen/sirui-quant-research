@@ -35,13 +35,16 @@ struct Page {
 
 class ResearchGateway {
 public:
-    explicit ResearchGateway(const std::string& calendar_path, int query_workers = 2);
+    explicit ResearchGateway(const std::string& calendar_path, int query_workers = 2,
+                             const std::string& prepared_mysql = {});
     int query_workers() const { return query_workers_; }
     Page read(const Json& spec, QueryMetrics& metrics) const;
 
 private:
     Json calendar_;
     std::string login_, database_;
+    std::string mysql_client_;
+    std::vector<std::string> mysql_environment_;
     const int query_workers_;
     mutable std::counting_semaphore<max_local_query_workers> dispatch_;
 };

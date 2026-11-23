@@ -420,7 +420,8 @@ int main(int argc, char** argv) {
     if (argc < 5 || (argc - 5) % 2 || std::string_view(argv[1]) != "--library"
             || std::string_view(argv[3]) != "--picks") {
         std::cerr << "usage: collect_szse_intraday_workload --library LIBRARY --picks PICKS.json"
-                     " [--stock-workers 1..8] [--query-workers 1..3] [--l1-trade-counts COUNTS.json]\n";
+                     " [--stock-workers 1..8] [--query-workers 1..3] [--l1-trade-counts COUNTS.json]"
+                     " [--prepared-mysql EXECUTABLE]\n";
         return 2;
     }
     try {
@@ -428,6 +429,7 @@ int main(int argc, char** argv) {
         int query_workers = 2;
         bool stock_workers_set = false, query_workers_set = false;
         const char* workload_file = nullptr;
+        const char* prepared_mysql = nullptr;
         for (int arg = 5; arg < argc; arg += 2) {
             const std::string_view flag(argv[arg]);
             if (flag == "--stock-workers" && !stock_workers_set) {
@@ -438,6 +440,8 @@ int main(int argc, char** argv) {
                 query_workers_set = true;
             } else if (flag == "--l1-trade-counts" && !workload_file) {
                 workload_file = argv[arg + 1];
+            } else if (flag == "--prepared-mysql" && !prepared_mysql) {
+                prepared_mysql = argv[arg + 1];
             } else {
                 throw std::runtime_error("unknown or repeated SZSE collector option");
             }
@@ -484,7 +488,11 @@ int main(int argc, char** argv) {
         }
 
         const auto revision = doris::capture({"git", "rev-parse", "HEAD"}).substr(0, 40);
-        const doris::ResearchGateway gateway("lv2_snapshot_workspace/src/trading_holidays.json", query_workers);
+        const auto prepared_path = prepared_mysql ? std::filesystem::canonical(prepared_mysql).string() : std::string{};
+        Json prepared_hash;
+        if (prepared_mysql) prepared_hash = doris::capture({"sha256sum", "--", prepared_path}).substr(0, 64);
+        const doris::ResearchGateway gateway("lv2_snapshot_workspace/src/trading_holidays.json", query_workers,
+                                             prepared_path);
         const auto times = cutoffs();
         std::vector<std::string> labels;
         for (const int minute : times) labels.push_back(timestamp("", minute * 60).substr(1, 5));
@@ -493,7 +501,8 @@ int main(int argc, char** argv) {
                           {"phases", {"before_open", "lunch", "closing"}}, {"day_workers", 1},
                           {"collector", "cpp"}, {"stock_workers", stock_workers},
                           {"query_workers", gateway.query_workers()},
-                          {"l1_trade_counts_sha256", workload_hash}}.dump() << std::endl;
+                          {"l1_trade_counts_sha256", workload_hash},
+                          {"prepared_mysql_sha256", prepared_hash}}.dump() << std::endl;
         for (const auto& [day, codes, daily_trades] : days)
             std::cout << collect(gateway, day, codes, count, times, stock_workers, daily_trades).dump() << std::endl;
         if (!std::cout) throw std::runtime_error("could not write SZSE workload receipts");

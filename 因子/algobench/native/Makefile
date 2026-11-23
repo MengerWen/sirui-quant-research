@@ -12,6 +12,7 @@ PAGE_GROUP := $(BIN_DIR)/libcode_page_groups.so
 INTRADAY_COUNTS := $(BIN_DIR)/libszse_intraday_counts.so
 INTRADAY_SUMMARY := $(BIN_DIR)/summarize_szse_intraday_preflight
 INTRADAY_COLLECTOR := $(BIN_DIR)/collect_szse_intraday_workload
+DORIS_PREPARED := $(BIN_DIR)/doris_prepared_mysql
 L2_NATIVE := ../../../lv2_snapshot_workspace/native
 JOURNAL := $(BIN_DIR)/append_jsonl
 JOURNAL_LIBRARY := $(BIN_DIR)/libsirui_jsonl.so
@@ -33,6 +34,8 @@ FACTOR_LAB_PANEL := $(BIN_DIR)/factor_lab_ofi
 ARROW_COMPUTE_LIBS ?= -larrow_compute
 PARQUET_CFLAGS ?= $(shell pkg-config --cflags arrow parquet openssl)
 PARQUET_LIBS ?= $(shell pkg-config --libs arrow parquet openssl)
+DORIS_MYSQL_CFLAGS ?= $(shell pkg-config --cflags mysqlclient)
+DORIS_MYSQL_LIBS ?= $(shell pkg-config --libs mysqlclient)
 
 .PHONY: all check-assignment-bounds
 all: $(SELECTOR) $(INTERVAL) $(FITTER) $(CLOCK) $(PAGE_GROUP) $(AUCTION) $(AUCTION_LIBRARY) $(JOURNAL) $(JOURNAL_LIBRARY) $(DORIS_SQL) $(DORIS_SQL_LIBRARY) $(STOCK_SCALES) $(FACTOR_LAB_OFI) snapshot-grid trading-window sse-phase-status sse-order-ledger
@@ -143,6 +146,15 @@ szse-intraday-counts: $(INTRADAY_COUNTS) $(INTRADAY_SUMMARY)
 
 .PHONY: szse-intraday-preflight
 szse-intraday-preflight: szse-intraday-counts $(INTRADAY_COLLECTOR)
+
+.PHONY: szse-intraday-preflight-prepared
+szse-intraday-preflight-prepared: szse-intraday-preflight $(DORIS_PREPARED)
+
+$(DORIS_PREPARED): $(L2_NATIVE)/doris_prepared_mysql.cpp
+	mkdir -p "$(BIN_DIR)"
+	@set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	    $(CXX) $(CPPFLAGS) -O3 -std=c++20 -Wall -Wextra -Werror $(DORIS_MYSQL_CFLAGS) "$<" -o "$$tmp" $(DORIS_MYSQL_LIBS); \
+	    chmod 755 "$$tmp"; mv -f "$$tmp" "$@"
 
 $(INTRADAY_COLLECTOR): $(L2_NATIVE)/collect_szse_intraday_workload.cpp $(L2_NATIVE)/doris_research_page.cpp \
 		$(L2_NATIVE)/doris_select.cpp $(L2_NATIVE)/code_page_groups.cpp $(L2_NATIVE)/doris_research_page.hpp \

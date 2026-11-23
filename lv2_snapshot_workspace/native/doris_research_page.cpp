@@ -2,6 +2,8 @@
 #include "trading_window_core.hpp"
 
 #include <algorithm>
+#include <array>
+#include <charconv>
 #include <cerrno>
 #include <condition_variable>
 #include <cstdio>
@@ -10,6 +12,7 @@
 #include <fstream>
 #include <mutex>
 #include <signal.h>
+#include <sstream>
 #include <spawn.h>
 #include <stdexcept>
 #include <sys/file.h>
@@ -71,10 +74,22 @@ struct Child {
     }
 };
 
-Child spawn(const std::vector<std::string>& arguments) {
+Child spawn(const std::vector<std::string>& arguments, const std::vector<std::string>& overrides = {}) {
     std::vector<char*> argv;
     for (const auto& argument : arguments) argv.push_back(const_cast<char*>(argument.c_str()));
     argv.push_back(nullptr);
+    std::vector<char*> child_environment;
+    if (!overrides.empty()) {
+        for (auto** entry = environ; *entry; ++entry) {
+            const std::string_view assignment(*entry);
+            const auto name = assignment.substr(0, assignment.find('=') + 1);
+            if (std::none_of(overrides.begin(), overrides.end(),
+                             [&](const std::string& value) { return value.starts_with(name); }))
+                child_environment.push_back(*entry);
+        }
+        for (const auto& assignment : overrides) child_environment.push_back(const_cast<char*>(assignment.c_str()));
+        child_environment.push_back(nullptr);
+    }
 
     int pipe_fds[2];
     if (pipe2(pipe_fds, O_CLOEXEC) < 0) throw std::runtime_error("could not create child pipe");
@@ -86,7 +101,8 @@ Child spawn(const std::vector<std::string>& arguments) {
     if (!error) error = posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
     if (!error) error = posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
     pid_t child;
-    if (!error) error = posix_spawnp(&child, argv[0], &actions, nullptr, argv.data(), environ);
+    if (!error) error = posix_spawnp(&child, argv[0], &actions, nullptr, argv.data(),
+                                     child_environment.empty() ? environ : child_environment.data());
     posix_spawn_file_actions_destroy(&actions);
     if (error) throw std::runtime_error("could not start " + arguments.front());
     return {std::move(reader), child};
@@ -171,6 +187,47 @@ std::string option(const char* variable, const char* default_value) {
         throw std::runtime_error("invalid MySQL client option");
     return value;
 }
+
+std::string_view trimmed(std::string_view value) {
+    const auto first = value.find_first_not_of(" \t\r");
+    if (first == value.npos) return {};
+    const auto last = value.find_last_not_of(" \t\r");
+    return value.substr(first, last - first + 1);
+}
+
+std::vector<std::string> prepared_environment(const std::string& login) {
+    constexpr std::array keys{std::string_view("host"), std::string_view("user"), std::string_view("port")};
+    constexpr std::array variables{"SIRUI_DORIS_PREPARED_HOST=", "SIRUI_DORIS_PREPARED_USER=",
+                                   "SIRUI_DORIS_PREPARED_PORT="};
+    std::array<std::string, keys.size()> values;
+    // mysql_config_editor masks the password. libmysqlclient reads it from the named login group.
+    std::istringstream profile(capture({"mysql_config_editor", "print", "--login-path=" + login}));
+    std::string line;
+    while (std::getline(profile, line)) {
+        const std::string_view entry(line);
+        const auto equals = entry.find('=');
+        if (equals == entry.npos) continue;
+        const auto key = trimmed(entry.substr(0, equals));
+        const auto found = std::find(keys.begin(), keys.end(), key);
+        if (found == keys.end()) continue;
+        auto value = trimmed(entry.substr(equals + 1));
+        if (value.size() >= 2 && (value.front() == '"' || value.front() == '\'') && value.back() == value.front())
+            value = value.substr(1, value.size() - 2);
+        if (value.empty() || value.find_first_of("\\\"'\r\n") != value.npos)
+            throw std::runtime_error("invalid masked MySQL login setting");
+        values[found - keys.begin()] = value;
+    }
+    if (values[0].empty() || values[1].empty() || values[2].empty())
+        throw std::runtime_error("prepared Doris transport requires a host, user and port in the login path");
+    const auto& port_text = values[2];
+    unsigned port = 0;
+    const auto [end, error] = std::from_chars(port_text.data(), port_text.data() + port_text.size(), port);
+    if (error != std::errc{} || end != port_text.data() + port_text.size() || port == 0 || port > 65535)
+        throw std::runtime_error("invalid port in the MySQL login path");
+    std::vector<std::string> environment;
+    for (std::size_t i = 0; i < keys.size(); ++i) environment.push_back(variables[i] + values[i]);
+    return environment;
+}
 }  // namespace
 
 std::string capture(const std::vector<std::string>& arguments) {
@@ -189,8 +246,10 @@ std::string capture(const std::vector<std::string>& arguments) {
     return result;
 }
 
-ResearchGateway::ResearchGateway(const std::string& calendar_path, int query_workers)
+ResearchGateway::ResearchGateway(const std::string& calendar_path, int query_workers, const std::string& prepared_mysql)
     : login_(option("SIRUI_DB_LOGIN_PATH", "l2")), database_(option("SIRUI_DB_NAME", "l2")),
+      mysql_client_(prepared_mysql.empty() ? "mysql" : prepared_mysql),
+      mysql_environment_(prepared_mysql.empty() ? std::vector<std::string>{} : prepared_environment(login_)),
       query_workers_(dispatch_limit(query_workers)), dispatch_(query_workers_) {
     std::ifstream file(calendar_path);
     calendar_ = Json::parse(file).at("years");
@@ -223,9 +282,9 @@ Page ResearchGateway::read(const Json& spec, QueryMetrics& metrics) const {
     // 一条 SELECT 仍只占一个共享工位，直至 mysql 已退出。
     auto payload = std::make_unique_for_overwrite<char[]>(max_bytes + 1);
     const auto started = Clock::now();
-    auto child = spawn({"mysql", "--login-path=" + login_, "--database=" + database_,
+    auto child = spawn({mysql_client_, "--login-path=" + login_, "--database=" + database_,
                         "--batch", "--raw", "--quick", "--skip-column-names",
-                        "--default-character-set=utf8mb4", "-e", sql});
+                        "--default-character-set=utf8mb4", "-e", sql}, mysql_environment_);
     std::mutex mutex;
     std::condition_variable condition;
     bool finished = false, timed_out = false;
