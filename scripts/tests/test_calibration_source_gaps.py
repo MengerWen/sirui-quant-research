@@ -57,7 +57,7 @@ def test_modified_registry_is_rejected(tmp_path):
 
 def test_registered_rejection_produces_a_complete_unavailable_stock_day(tmp_path, monkeypatch):
     registered, row, source = registry(tmp_path)
-    config = runner.REPO_ROOT/'因子/algobench/configs/formal_kernel_calibration_open5m_corrected_344_v1.yaml'
+    config = runner.REPO_ROOT/'因子/algobench/configs/formal_kernel_calibration_open5m_day_pipeline_v1.yaml'
     consumer = runner.CalibrationStockDayConsumer(str(config), str(tmp_path/'out'), str(tmp_path/'scratch'),
         'test', 'r'*40, candidate_retention_policy='none', replay_version=V7.version,
         source_gap_registry_path=registered['path'], source_gap_registry_sha256=registered['sha256'])
@@ -93,7 +93,7 @@ def test_registered_rejection_produces_a_complete_unavailable_stock_day(tmp_path
 def test_different_rejection_remains_failed(tmp_path, monkeypatch, change):
     registered, row, source = registry(tmp_path, **{change: 'a'*64 if change == 'source_identity'
         else '000999' if change == 'code' else 'some other error'})
-    config = runner.REPO_ROOT/'因子/algobench/configs/formal_kernel_calibration_open5m_corrected_344_v1.yaml'
+    config = runner.REPO_ROOT/'因子/algobench/configs/formal_kernel_calibration_open5m_day_pipeline_v1.yaml'
     consumer = runner.CalibrationStockDayConsumer(str(config), str(tmp_path/'out'), str(tmp_path/'scratch'),
         'test', 'r'*40, candidate_retention_policy='none', replay_version=V7.version,
         source_gap_registry_path=registered['path'], source_gap_registry_sha256=registered['sha256'])

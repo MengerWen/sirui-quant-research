@@ -32,11 +32,11 @@ def test_corrected_prestate_shards_preserve_every_sufficient_statistic(tmp_path,
         (4, 10, 'B', 200, '09:30:00.400'), (6, 20, 'B', 200, '09:30:00.600'),
         (8, 30, 'B', 200, '09:30:01.100')])
     config = benchmark.kernel.load_full_period_calibration_config(benchmark.kernel.REPO_ROOT/
-        '因子/algobench/configs/formal_kernel_calibration_open5m_corrected_344_v1.yaml')
+        '因子/algobench/configs/formal_kernel_calibration_open5m_day_pipeline_v1.yaml')
     item = CodeDayInput('2026-06-30', '000001', *source)
     context = benchmark.prepare_context(item, config)
     consumer = benchmark.kernel.CalibrationStockDayConsumer(str(benchmark.kernel.REPO_ROOT/
-        '因子/algobench/configs/formal_kernel_calibration_open5m_corrected_344_v1.yaml'),
+        '因子/algobench/configs/formal_kernel_calibration_open5m_day_pipeline_v1.yaml'),
         str(tmp_path/'output'), str(tmp_path/'scratch'), 'reference', 'a'*40,
         candidate_retention_policy='none')
     consumer(item)
@@ -69,7 +69,7 @@ def test_corrected_prestate_shards_preserve_every_sufficient_statistic(tmp_path,
 def test_benchmark_uses_verified_compact_date_receipt(monkeypatch):
     from algobench import artifact_io
     config = benchmark.kernel.load_full_period_calibration_config(benchmark.kernel.REPO_ROOT/
-        '因子/algobench/configs/formal_kernel_calibration_open5m_corrected_344_v1.yaml')
+        '因子/algobench/configs/formal_kernel_calibration_open5m_day_pipeline_v1.yaml')
     row = {'date': '2026-06-30', 'code': '000001', 'candidate_edge_count': 3,
         'sequence_cancel_first_count': 1, 'sequence_replace_first_count': 2,
         'input_identity': 'input-hash'}
