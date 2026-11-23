@@ -512,6 +512,9 @@ def prepare(args):
     clock_workers = getattr(args,'clock_finalize_workers',1)
     if clock_workers != 1:
         resources['clock_finalize_workers'] = clock_workers
+    source_workers = getattr(args, 'source_publication_workers', 1)
+    if source_workers != 1:
+        resources['source_publication_workers'] = source_workers
     cancel_phase_library = getattr(args,'cancel_phase_library',None)
     if cancel_phase_library is not None:
         from algobench.formal_cancel_phase_native import load_cancel_phase_reducer
@@ -578,6 +581,8 @@ def load_preflight(args):
         raise ValueError('盘口后态列投影与预检不一致')
     if value['resources'].get('clock_finalize_workers',1) != getattr(args,'clock_finalize_workers',1):
         raise ValueError('频道时钟发布工位数与预检不一致')
+    if value['resources'].get('source_publication_workers', 1) != getattr(args, 'source_publication_workers', 1):
+        raise ValueError('因子来源发布工位数与预检不一致')
     requested_driver = getattr(args,'prepared_mysql',None)
     if requested_driver is not None and str(requested_driver.resolve(strict=True)) != value['resources'].get('prepared_mysql',{}).get('path'):
         raise ValueError('Doris 预处理客户端与预检不一致')
@@ -1154,11 +1159,16 @@ def collect_day(args, preflight, store, shared, day, tail):
         worker_wall_seconds=sum(row['wall_seconds'] for row in rows),resources=shared.snapshot(),
         clock=clock['measurement'],clock_cpu_seconds=clock.get('coordinator_cpu_seconds'),
         input_rows=sum(row['input_rows'] for row in rows),priority_codes=dispatch['priority_codes'],dispatch=dispatch)
-    source_resources = {**preflight['resources'],'scheduler':{**preflight['resources']['scheduler'],'derived_publication_workers':1}}
-    with shared.publication(1):
+    workers = preflight['resources'].get('source_publication_workers', 1)
+    source_resources = {**preflight['resources'],
+        'scheduler':{**preflight['resources']['scheduler'], 'derived_publication_workers':workers}}
+    publication_started = business_clock()
+    sources = {}
+    with shared.publication(workers):
         for source in SOURCES:
             if store.load(day,source) is not None:
                 continue
+            source_started = business_clock()
             features = [feature for feature in manifest['features'] if feature['source']==source]
             mapping = {feature['model_column']:feature['original_column'] for feature in features}
             panel = frame[['date','code',*mapping]].rename(columns=mapping)
@@ -1167,6 +1177,9 @@ def collect_day(args, preflight, store, shared, day, tail):
                     **(dict(production_audits=[scientific]) if source=='old' and scientific else {})),
                 measured,source_resources,prepare_mounted_parent=False)
             store.accept(receipt)
+            sources[source] = business_clock() - source_started
+        measured['source_publication'] = dict(workers=workers, sources=sources,
+            accepted_sources_seconds=business_clock()-publication_started)
         if getattr(args,'formal_production',False):
             local=args.hot/'stock_diagnostics'/(day+'.json.gz')
             local.parent.mkdir(parents=True,exist_ok=True)
@@ -1402,6 +1415,8 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--prepared-mysql',type=Path,help='用已核验的 Doris 预处理客户端读取股票页')
     result.add_argument('--clock-finalize-workers',type=int,choices=(1,2,4),default=1,
                         help='频道时钟压缩和发布使用的有界工位数')
+    result.add_argument('--source-publication-workers',type=int,choices=(1,2,4),default=1,
+                        help='每组正式因子来源的独立持久对象发布工位数')
     result.add_argument('--cancel-phase-library',type=Path,help='冻结并使用已核验的撤单相位原生归约库')
     result.add_argument('--f40-cache-root',type=Path,action='append',help='复用完整依赖身份一致的 F40 已选匹配边')
     result.add_argument('--bbo-side-checkpoints',action='store_true',help='为完整 BBO 买卖侧匹配保存有身份校验的断点')
@@ -1434,6 +1449,8 @@ def main(argv=None):
         raise ValueError('盘口后态列投影须通过有界单股评分入口验收')
     if args.production_post_quote_projection and args.command not in ('prepare','run'):
         raise ValueError('全池后态列投影须在准备和运行时同时登记')
+    if args.source_publication_workers != 1 and args.command not in ('prepare','run'):
+        raise ValueError('全池来源发布工位须在准备和运行时同时登记')
     args.date=list(selected_dates(args))
     args.date_file=None
     revision(args.expected_revision)
