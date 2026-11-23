@@ -1,8 +1,11 @@
 """按独立的规格和买卖侧求完整 BBO 匹配，只向父进程传回匹配结果。"""
+import ctypes as ct
 from dataclasses import fields, replace
 from functools import partial
+from hashlib import sha256
 import json
 import os
+from pathlib import Path
 import time
 
 import numpy as np
@@ -15,7 +18,7 @@ from .formal_bbo_matching import BboEdgeAccumulator, _edge_slot, _product_ranges
 class BboBatchDiagnostic(RuntimeError):
     def __init__(self, record):
         self.record = record
-        super().__init__('BBO 首批完整图对照结束；没有生产因子结果')
+        super().__init__('BBO 首批诊断结束')
 
 
 def _same_graph_rows(data, score_bits, count, other, other_bits, slots):
@@ -163,7 +166,7 @@ def bind_shared_sparse_assignment(storage, assignment):
     return dict(identity=assignment.identity, components=components)
 
 
-def bbo_replacement_overlap(prepared):
+def bbo_replacement_overlap(prepared, coverage=None):
     """Count where the same-replacement action coverage test could apply."""
     if prepared is None:
         return dict(viable_rows=0,replacement_keys=0,action_keys=0,repeated_replacements=0,
@@ -176,9 +179,36 @@ def bbo_replacement_overlap(prepared):
         action_ts=prepared['action_ts'][viable],action_seq=prepared['action_seq'][viable]))
     replacements = keys.groupby(['replacement','buy'],sort=False).size()
     actions = keys.drop_duplicates()
-    return dict(viable_rows=len(keys),replacement_keys=len(replacements),action_keys=len(actions),
+    evidence = dict(viable_rows=len(keys),replacement_keys=len(replacements),action_keys=len(actions),
         repeated_replacements=int((replacements > 1).sum()),repeated_action_rows=len(keys)-len(actions),
         largest_replacement_group=int(replacements.max()) if len(replacements) else 0)
+    if coverage is not None:
+        path = Path(coverage['path'])
+        if sha256(path.read_bytes()).hexdigest() != coverage['sha256']:
+            raise ValueError('BBO 报价覆盖二进制与试算身份不同')
+        library = ct.CDLL(str(path))
+        call = library.bbo_action_coverage_v1
+        pointer = ct.c_void_p
+        call.argtypes = (ct.c_size_t, ct.POINTER(pointer), ct.POINTER(pointer), pointer, pointer)
+        call.restype = ct.c_int
+        score = prepared['scores'][positions]
+        amplitudes = tuple(np.clip(score * prepared[name][viable], 0., 1.) for name in ('aggressive','retreat'))
+        integer = tuple(np.ascontiguousarray(array,dtype=np.int64) for array in (
+            keys['replacement'],prepared['old_id'][positions],keys['action_ts'],keys['action_seq'],
+            prepared['starts'][viable],prepared['stops'][viable]))
+        numeric = tuple(np.ascontiguousarray(array,dtype=np.float64) for array in (
+            prepared['old_price'][viable],prepared['submit_seq'][viable],prepared['terminal_seq'][viable],*amplitudes))
+        buy = np.ascontiguousarray(keys['buy'],dtype=np.uint8)
+        masks = np.empty(len(keys),dtype=np.uint8)
+        status = call(len(keys),(pointer*len(integer))(*(array.ctypes.data for array in integer)),
+            (pointer*len(numeric))(*(array.ctypes.data for array in numeric)),buy.ctypes.data,masks.ctypes.data)
+        if status:
+            raise ValueError(f'BBO 同动作报价覆盖检查失败：{status}')
+        active = (amplitudes[0] > 0.).astype(np.uint8) | ((amplitudes[1] > 0.).astype(np.uint8) << 1)
+        evidence.update(coverage_build=coverage, chase_covered_rows=int(np.count_nonzero(masks & 1)),
+            retreat_covered_rows=int(np.count_nonzero(masks & 2)),
+            all_active_amplitudes_covered_rows=int(np.count_nonzero((active != 0) & (masks == active))))
+    return evidence
 
 
 class BboSideSink(PairReducerSink):
@@ -186,6 +216,7 @@ class BboSideSink(PairReducerSink):
     diagnostic_backend = 'range_index'
     diagnostic_rows = None
     native_build_manifest = None
+    action_coverage = None
 
     def _consume_response_sources(self,view,scored_arrays,response_arrays):
         if not self.first_batch_diagnostic:
@@ -200,7 +231,7 @@ class BboSideSink(PairReducerSink):
                 cancel_anchor_position=None if anchors is None else anchors[prefix])
         if self.diagnostic_backend == 'replacement_overlap':
             started = time.perf_counter()
-            overlap = bbo_replacement_overlap(reference.inputs.prepare_pairs(arrays,spec.params))
+            overlap = bbo_replacement_overlap(reference.inputs.prepare_pairs(arrays,spec.params),self.action_coverage)
             raise BboBatchDiagnostic(dict(diagnostic=True,factor_production_accepted=False,
                 candidate_backend=self.diagnostic_backend,input_candidate_rows=arrays.num_rows,
                 available_batch_rows=view.num_rows,replacement_overlap=overlap,
@@ -290,6 +321,7 @@ def run_bbo_side(source, task):
     sink.first_batch_diagnostic = source.get('bbo_first_batch_diagnostic',False)
     sink.diagnostic_backend = source.get('bbo_diagnostic_backend','range_index')
     sink.diagnostic_rows = source.get('bbo_diagnostic_rows')
+    sink.action_coverage = source.get('bbo_action_coverage')
     sink.native_build_manifest = source.get('bbo_native_build_manifest')
     native_identity = None
     shared_assignment = None

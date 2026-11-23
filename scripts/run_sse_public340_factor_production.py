@@ -876,6 +876,9 @@ def stock_probe(args, preflight):
         shard_config.update(bbo_side_partition_minimum_pairs=1,bbo_first_batch_diagnostic=True,
             bbo_diagnostic_backend=getattr(args,'bbo_diagnostic_backend','range_index'),
             bbo_diagnostic_target=diagnostic_target,bbo_diagnostic_rows=diagnostic_rows)
+        if getattr(args,'bbo_action_coverage_library',None) is not None:
+            library = args.bbo_action_coverage_library.resolve(strict=True)
+            shard_config['bbo_action_coverage'] = dict(path=str(library),sha256=sha(library))
     initialize_worker(preflight['runtime_path'],preflight['sources'],clock_root(args),ledger,shard_config,
         preflight['resources']['f40_candidate_memory_mib']*1024**2,preflight['resources'].get('f40_cache_roots',()),
         preflight['resources'].get('worker_reclaim_threshold_mib',1536)*1024**2,
@@ -1380,6 +1383,7 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--worker-phase-trace',action='store_true',help='有界故障定位时保存 worker 当前评分阶段')
     result.add_argument('--clock-root',type=Path,help='单股准备和评分复用同一任务已验收的完整频道时钟')
     result.add_argument('--bbo-diagnostic-backend',choices=('range_index','native_graph','replacement_overlap'),default='range_index')
+    result.add_argument('--bbo-action-coverage-library',type=Path,help='用原生内核核对同动作候选的覆盖条件')
     result.add_argument('--bbo-diagnostic-target', choices=('own-buy', 'own-sell', 'opposite-buy', 'opposite-sell'),
         help='只对指定规格和方向的第一个候选批次做完整结果对照')
     result.add_argument('--bbo-diagnostic-rows', type=int, help='按原顺序比较首批候选的指定行数')
@@ -1388,6 +1392,9 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
 
 def main(argv=None):
     args = parser().parse_args(argv)
+    if args.bbo_action_coverage_library is not None and (args.command!='stock' or args.stock_mode!='bbo-diagnostic'
+            or args.bbo_diagnostic_backend!='replacement_overlap'):
+        raise ValueError('同动作报价覆盖库只用于有界替换候选诊断')
     if args.stock_f40_candidate_memory_mib and (args.command!='stock' or args.stock_mode!='candidate'
             or len(args.code or ())!=1 or args.formal_production):
         raise ValueError('F40 候选复用内存试算要求单只股票及 candidate 入口')
