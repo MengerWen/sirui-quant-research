@@ -71,7 +71,12 @@ def _canonical(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
 
 
-def _initialize_f40_worker(matching_lock, component_workers=1, matching_memory_bytes=F40_GRAPH_MEMORY_BYTES, candidate_memory_bytes=F40_CANDIDATE_CACHE_BYTES,compute_ledger_path=None):
+_WORKER_ASSIGNMENT_BUILD = None
+
+
+def _initialize_f40_worker(matching_lock, component_workers=1, matching_memory_bytes=F40_GRAPH_MEMORY_BYTES,
+                           candidate_memory_bytes=F40_CANDIDATE_CACHE_BYTES,compute_ledger_path=None,
+                           assignment_build=None):
     # forkserver 可跨阶段存活；worker 必须使用当前阶段的锁路径。
     os.environ["SIRUI_F40_MATCH_LOCK"] = matching_lock
     os.environ["SIRUI_F40_COMPONENT_WORKERS"] = str(component_workers)
@@ -81,6 +86,8 @@ def _initialize_f40_worker(matching_lock, component_workers=1, matching_memory_b
         os.environ.pop('SIRUI_F40_COMPUTE_LEDGER',None)
     else:
         os.environ['SIRUI_F40_COMPUTE_LEDGER']=compute_ledger_path
+    global _WORKER_ASSIGNMENT_BUILD
+    _WORKER_ASSIGNMENT_BUILD = assignment_build
     import pyarrow as pa
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
@@ -91,21 +98,20 @@ def _f40_worker_ready():
 
 
 @contextmanager
-def _matching_pool(workers, component_workers=1, *, process_context=None, startup_measurements=None, resource_sample=None,borrow_sides=False):
+def _matching_pool(workers, component_workers=1, *, process_context=None, startup_measurements=None,
+                   resource_sample=None,borrow_sides=False,assignment_build=None):
     with tempfile.TemporaryDirectory(prefix="sirui-f40-memory-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local:
         previous = os.environ.get("SIRUI_F40_MATCH_LOCK")
         os.environ["SIRUI_F40_MATCH_LOCK"] = str(Path(local) / "matching.lock")
         try:
             if borrow_sides and component_workers!=1:
                 raise ValueError('side borrowing requires single-threaded component solvers')
+            ledger=None
             if borrow_sides:
                 from snapshot.resource_ledger import ResourceLedger
                 ledger=ResourceLedger(str(Path(local)/'compute-ledger'),16,64*1024**3)
-                initializer_args=(os.environ['SIRUI_F40_MATCH_LOCK'],component_workers,
-                    F40_GRAPH_MEMORY_BYTES,F40_CANDIDATE_CACHE_BYTES,ledger.path)
-            else:
-                ledger=None
-                initializer_args=(os.environ['SIRUI_F40_MATCH_LOCK'],component_workers)
+            initializer_args=(os.environ['SIRUI_F40_MATCH_LOCK'],component_workers,
+                F40_GRAPH_MEMORY_BYTES,F40_CANDIDATE_CACHE_BYTES,ledger.path if ledger else None,assignment_build)
             started=time.perf_counter()
             cpu=resource_sample()['cpu_seconds'] if resource_sample is not None else None
             options={} if process_context is None else {'mp_context':multiprocessing.get_context(process_context)}
@@ -135,7 +141,7 @@ def _collect_f40_stage_with_resources(task):
     os.environ["SIRUI_F40_CURRENT_STOCK"] = f"{task[1]['date']}/{task[1]['code']}"
     ledger_path=os.environ.get('SIRUI_F40_COMPUTE_LEDGER')
     if ledger_path is None:
-        return _stage_worker_resources(collect_f40_stage(task),started)
+        return _stage_worker_resources(_collect_f40_with_assignment(task),started)
     from dataclasses import replace
     from snapshot.resource_ledger import ResourceLedger
     from algobench.formal_f40_execution import current_f40_execution,f40_execution
@@ -145,8 +151,16 @@ def _collect_f40_stage_with_resources(task):
         lease=ledger.acquire(1,label='f40-stock')
         if lease is None:time.sleep(.005)
     with lease,f40_execution(replace(current_f40_execution(),matching_compute_ledger=ledger,matching_max_side_workers=2)):
-        result=collect_f40_stage(task)
+        result=_collect_f40_with_assignment(task)
     return _stage_worker_resources(result,started)
+
+
+def _collect_f40_with_assignment(task):
+    if _WORKER_ASSIGNMENT_BUILD is None:
+        return collect_f40_stage(task)
+    from algobench.formal_calibration_assignment_native import calibration_assignment_execution
+    with calibration_assignment_execution(_WORKER_ASSIGNMENT_BUILD):
+        return collect_f40_stage(task)
 
 
 def _prepare_f40_anchor_with_resources(task, *, use_dictionary=True):
@@ -506,7 +520,7 @@ def fixed_day_stage_inputs(stages, day):
     return result
 
 
-def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None, stage_admission=None, process_context=None, stage_measurements=None, resource_sample=None, borrow_sides=False,prepared_use_dictionary=True, fixed_stages=None):
+def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None, stage_admission=None, process_context=None, stage_measurements=None, resource_sample=None, borrow_sides=False,prepared_use_dictionary=True, fixed_stages=None, assignment_build=None):
     if workers < 1 or day_concurrency < 1:
         raise ValueError("F40 workers and day concurrency must be positive")
     if component_workers < 1 or workers * component_workers > 16:
@@ -527,6 +541,11 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
     if fixed_stages is not None and len(dates) != 1:
         raise ValueError("fixed F40 inputs require one benchmark date")
     fixed = fixed_day_stage_inputs(fixed_stages, dates[0]) if fixed_stages is not None else {}
+    assignment_identity = None
+    if assignment_build is not None:
+        from algobench.formal_calibration_assignment_native import load_calibration_assignment
+        assignment_build = str(Path(assignment_build).resolve(strict=True))
+        assignment_identity = load_calibration_assignment(assignment_build).identity
     rounds = []
     stages = []
     stage_timings = {}
@@ -548,6 +567,8 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
         # 阶段结束即关闭worker，归约前释放其堆与数值库临时内存。
         pool_options=({} if process_context is None and stage_measurements is None else dict(
             process_context=process_context,startup_measurements=measurement,resource_sample=resource_sample))
+        if assignment_build is not None:
+            pool_options['assignment_build'] = assignment_build
         with _matching_pool(stage_workers(stage, workers,min(date_resources[stage],len(dates))), component_workers,**pool_options,borrow_sides=borrow_sides and stage=='match_1') as pool:
             def run_day(day, inputs):
                 from sirui_trading_window import active_monotonic
@@ -626,6 +647,8 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
             result['source_gap_registry_sha256'] = next(iter(registries or audit_registries))
     if fixed_stages is not None:
         result["fixed_stage_inputs_sha256"] = fixed_stages["content_sha256"]
+    if assignment_identity is not None:
+        result["native_assignment"] = assignment_identity
     result["content_sha256"] = hashlib.sha256(_canonical(result)).hexdigest()
     atomic_write_json(root / "f40_stages.json", result)
     return result

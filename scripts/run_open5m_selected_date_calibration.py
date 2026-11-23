@@ -940,6 +940,8 @@ def validate_bounded_destination(args):
         expected["fixed_v7_stage_root"] = str(fixed_root.resolve()) if fixed_root else None
         native_build = getattr(args, "structural_native_build", None)
         expected["structural_native_build_sha256"] = _sha256_file(native_build) if native_build else None
+        assignment_build = getattr(args, "f40_assignment_build", None)
+        expected["f40_assignment_build_sha256"] = _sha256_file(assignment_build) if assignment_build else None
         from snapshot.native_doris_prepared import prepared_mysql_identity
         expected['prepared_mysql'] = prepared_mysql_identity(getattr(args,'prepared_mysql',None),
             expected_sha256=getattr(args,'prepared_mysql_sha256',None))
@@ -1006,6 +1008,14 @@ def run(args: argparse.Namespace) -> int:
             if occupied:
                 raise ValueError("single-day collection requires fresh output and scratch")
     raw_config = day_runner._load_raw_config(config_path)
+    assignment_build = getattr(args, "f40_assignment_build", None)
+    assignment_identity = None
+    if assignment_build is not None:
+        from algobench.formal_calibration_assignment_native import load_calibration_assignment
+        if not day_runner.uses_f40_sources(raw_config):
+            raise ValueError("F40 assignment build requires a staged F40 calibration")
+        assignment_build = str(assignment_build.resolve(strict=True))
+        assignment_identity = load_calibration_assignment(assignment_build).identity
     from algobench.formal_calibration_scope import T1_STRUCTURAL_GROUPS, configured_parameter_groups
     storage_budget = None
     if configured_parameter_groups(raw_config) == T1_STRUCTURAL_GROUPS:
@@ -1087,6 +1097,8 @@ def run(args: argparse.Namespace) -> int:
             "collection_only_date": collection_date,
             **({"structural_native_build_sha256": _sha256_file(args.structural_native_build)}
                if getattr(args, "structural_native_build", None) else {}),
+            **({"f40_assignment_build_sha256": assignment_identity["build_manifest_sha256"]}
+               if assignment_identity is not None else {}),
             **({'prepared_mysql': prepared} if prepared else {}),
             **({"fixed_v7_stage_root": str(fixed_root.resolve())} if fixed_root else {}),
             "execution_dates": list(run_dates),
@@ -1369,7 +1381,8 @@ def run(args: argparse.Namespace) -> int:
             component_workers=getattr(args, "f40_component_workers", 1),
             initial_parameters=initial_parameters,
             source_root=immutable_source, reuse_root=immutable_source, reuse_roots=f40_reuse_roots,
-            stage_admission=stage_admission, **({"fixed_stages": fixed_stages} if fixed_stages is not None else {}))
+            stage_admission=stage_admission, **({"fixed_stages": fixed_stages} if fixed_stages is not None else {}),
+            **({"assignment_build": assignment_build} if assignment_build is not None else {}))
     f40_seconds = time.perf_counter() - f40_started
     merge_started = time.perf_counter()
     first_bundle, first_correctness = result_builder.build_selected_date_bundle(
@@ -1506,6 +1519,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument('--compatibility-declaration', type=Path)
     parser.add_argument('--expected-compatibility-sha256')
     parser.add_argument("--structural-native-build", type=Path)
+    parser.add_argument("--f40-assignment-build", type=Path)
     parser.add_argument("--prepared-mysql", type=Path)
     parser.add_argument("--prepared-mysql-sha256")
     parser.add_argument("--fixed-v7-stage-root", type=Path, help="signed 601-day six-kernel and F40 inputs for a single-day trial")

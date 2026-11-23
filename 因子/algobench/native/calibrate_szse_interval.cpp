@@ -24,10 +24,10 @@ using Args = std::vector<std::string>;
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
 namespace {
-const char* usage = "calibrate_szse_interval [--resume] [--pair-native-build BUILD.json] [--fixed-v7-stage-root DIR] [--structural-native-build BUILD.json] [--stock-pair-workers N] [--prepared-mysql CLIENT] REVISION RUN_ID SQL_LIMIT DATE [DATE ...]\n";
+const char* usage = "calibrate_szse_interval [--resume] [--pair-native-build BUILD.json] [--fixed-v7-stage-root DIR] [--structural-native-build BUILD.json] [--f40-assignment-build BUILD.json] [--stock-pair-workers N] [--prepared-mysql CLIENT] REVISION RUN_ID SQL_LIMIT DATE [DATE ...]\n";
 struct Interval {
     bool resume = false;
-    std::string pair_build, fixed_root, structural_build, stock_pair_workers, prepared_mysql, revision, id, sql_limit;
+    std::string pair_build, fixed_root, structural_build, f40_assignment_build, stock_pair_workers, prepared_mysql, revision, id, sql_limit;
     Args dates;
 };
 Interval parse(const Args& argv) {
@@ -39,6 +39,8 @@ Interval parse(const Args& argv) {
             job.pair_build=fs::absolute(argv[++i]).string();
         else if (argv[i]=="--structural-native-build" && job.structural_build.empty() && i+1<argv.size())
             job.structural_build=fs::absolute(argv[++i]).string();
+        else if (argv[i]=="--f40-assignment-build" && job.f40_assignment_build.empty() && i+1<argv.size())
+            job.f40_assignment_build=fs::canonical(argv[++i]).string();
         else if (argv[i]=="--stock-pair-workers" && job.stock_pair_workers.empty() && i+1<argv.size()) {
             job.stock_pair_workers=argv[++i];
             if (!std::regex_match(job.stock_pair_workers,std::regex("([1-9]|1[0-6])")))
@@ -137,6 +139,12 @@ Json execute(const Interval& job) {
     }
     if (!job.fixed_root.empty()) identity["fixed_v7_stage_root"]=job.fixed_root;
     if (!job.structural_build.empty()) identity["structural_native_build"]=job.structural_build;
+    if (!job.f40_assignment_build.empty()) {
+        const auto digest=capture({"sha256sum",job.f40_assignment_build}).substr(0,64);
+        if (!std::regex_match(digest,std::regex("[a-f0-9]{64}")))
+            throw std::runtime_error("F40 assignment build digest is invalid");
+        identity["f40_assignment_build"]={{"path",job.f40_assignment_build},{"sha256",digest}};
+    }
     if (!job.stock_pair_workers.empty()) identity["stock_pair_workers"]=std::stoi(job.stock_pair_workers);
     const auto identity_path=local/"identity.json";
     if (job.resume) {
@@ -186,6 +194,7 @@ Json execute(const Interval& job) {
         "--f40-workers","16","--f40-component-workers","1","--f40-day-concurrency","1","--mode","selected-date-calibration"};
     if (!job.fixed_root.empty()) structural.insert(structural.end(),{"--fixed-v7-stage-root",job.fixed_root});
     if (!job.structural_build.empty()) structural.insert(structural.end(),{"--structural-native-build",job.structural_build});
+    if (!job.f40_assignment_build.empty()) structural.insert(structural.end(),{"--f40-assignment-build",job.f40_assignment_build});
     structural.insert(structural.end(),transport.begin(),transport.end());
     run(structural);
     auto delivery=Json::parse(capture({"mc","cat",key+"-structural/result.json"}));
@@ -194,10 +203,12 @@ Json execute(const Interval& job) {
         delivery.at("runtime_parameters")!=(out/"BOUNDED_RUNTIME_PARAMETERS.json").string() ||
         check.at("passed")!=true || check.at("dates")!=job.dates)
         throw std::runtime_error("parameter delivery or durable readback differs");
-    if (!transport.empty()) {
+    if (!transport.empty() || !job.f40_assignment_build.empty()) {
         const auto binding=Json::parse(capture({"mc","cat",key+"-structural/run_identity.json"}));
-        if (binding.at("prepared_mysql")!=identity.at("prepared_mysql"))
+        if (!transport.empty() && binding.at("prepared_mysql")!=identity.at("prepared_mysql"))
             throw std::runtime_error("structural Doris transport differs from its interval binding");
+        if (!job.f40_assignment_build.empty() && binding.at("f40_assignment_build_sha256")!=identity.at("f40_assignment_build").at("sha256"))
+            throw std::runtime_error("structural F40 assignment differs from its interval binding");
     }
     const auto readback=local/"runtime-readback.json";
     {
@@ -213,6 +224,7 @@ Json execute(const Interval& job) {
         {"kernel_sha256",fit.at("bundle_file_sha256")},{"runtime_path",delivery.at("runtime_parameters")},
         {"runtime_sha256",check.at("runtime_file_sha256")}};
     if (!transport.empty()) result["prepared_mysql"]=identity.at("prepared_mysql");
+    if (!job.f40_assignment_build.empty()) result["f40_assignment_build"]=identity.at("f40_assignment_build");
     return result;
 }
 #endif
