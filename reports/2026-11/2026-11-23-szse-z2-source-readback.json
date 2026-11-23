@@ -1,0 +1,98 @@
+{
+  "verified": "2026-11-23",
+  "record_type": "readback of archived business runs",
+  "frozen_runtime_comparison": {
+    "account": "wangly",
+    "source_files": [
+      [
+        "f40-full-period-20261024/calibration/runtime_parameters.json",
+        "7e086abb8abf3f33a1e97228c8cc9e6ba115e9a9c5a0de2fcfa6ab604d59dd25"
+      ],
+      [
+        "szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+        "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb"
+      ]
+    ],
+    "retained": [
+      "f16_priority_scales",
+      "f85_depth_scale",
+      "lambda_RV",
+      "p03_depletion_scale",
+      "f40_matching_gates",
+      "lambda40"
+    ],
+    "changed": {
+      "f31_bottleneck_threshold": [
+        {
+          "tau_hc": 0.6119958511959964,
+          "telemetry_quantiles": {
+            "p50": 0.37158750978687644,
+            "p90": 0.8090764365311872
+          }
+        },
+        {
+          "tau_hc": 0.6127664247513622,
+          "telemetry_quantiles": {
+            "p50": 0.3721882380565714,
+            "p90": 0.8090525565964004
+          }
+        }
+      ],
+      "lambda42": [
+        {
+          "lambda42": 0.003493679851098895,
+          "telemetry_quantiles": {
+            "p01": 0.0005339775600210546,
+            "p10": 0.008109518072529106
+          }
+        },
+        {
+          "lambda42": 0.0034936820747098443,
+          "telemetry_quantiles": {
+            "p01": 0.0005339770263663523,
+            "p10": 0.00810952139637673
+          }
+        }
+      ]
+    },
+    "kernel_sha256": "3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac"
+  },
+  "bounded_checks": {
+    "2024-10-08": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/z2-subset-2024-10-08-r01/subset-check.json",
+      "sha256": "8645ab254f5f4ddbdca3c3f7f82eca5b9326a8dc1349ec056b35a01ae5fcc4e2",
+      "revision": "7b1862dae45b8dbd379525004bc6d8ea01fbd9e9",
+      "status": "passed",
+      "stock_days": 2827,
+      "supports": [
+        "f31.bottleneck_quality",
+        "lambda42.best_R"
+      ],
+      "business_command_wall_seconds": 57.97381906956434
+    },
+    "2024-10-30": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/z2-subset-2024-10-30-r01/subset-check.json",
+      "sha256": "0ed9f9c8084fba74dd525a33c16813392c0d101d50eed4ee4bc74e02b23eab91",
+      "revision": "7b1862dae45b8dbd379525004bc6d8ea01fbd9e9",
+      "status": "passed",
+      "stock_days": 2833,
+      "supports": [
+        "f31.bottleneck_quality",
+        "lambda42.best_R"
+      ],
+      "business_command_wall_seconds": 49.934426214545965
+    },
+    "2026-03-19": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/z2-subset-2026-03-19-r01/subset-check.json",
+      "sha256": "6a78cc3ff58fe21c2d2314c0bd96c5ff8cac793e18aefd449c9e252ca50dd5d9",
+      "revision": "7b1862dae45b8dbd379525004bc6d8ea01fbd9e9",
+      "status": "passed",
+      "stock_days": 2878,
+      "supports": [
+        "f31.bottleneck_quality",
+        "lambda42.best_R"
+      ],
+      "business_command_wall_seconds": 47.15532519109547
+    }
+  }
+}
