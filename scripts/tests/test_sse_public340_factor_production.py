@@ -11,6 +11,36 @@ sys.modules[spec.name] = entry
 spec.loader.exec_module(entry)
 
 
+@pytest.mark.parametrize('upstream, fixed, admitted', [
+    (None, None, True), ('a' * 64, 'a' * 64, True), ('a' * 64, None, False),
+    ('a' * 64, 'b' * 64, False),
+])
+def test_interval_parameters_require_the_signed_fixed_stage_inputs(tmp_path, upstream, fixed, admitted):
+    complete_path = tmp_path / 'COMPLETE.json'
+    runtime_path = tmp_path / 'runtime_parameters.json'
+    day = '2024-10-29'
+    identity = dict(timing_only=True, dates=[day], engineering_kernel=upstream, fixed_f40_inputs=fixed)
+    identity['content_sha256'] = entry.content_hash(identity)
+    complete = dict(schema_version='sse-public340-calibration-complete-v1', dates=[day], timing_only=True,
+        engineering_kernel_used_for_second_pass=upstream, acceptance=dict(passed=True),
+        identity_sha256=identity['content_sha256'], runtime=dict(path=str(runtime_path), sha256='c' * 64))
+    complete['content_sha256'] = entry.content_hash(complete)
+
+    class Store:
+        def read_json(self, path, *, with_sha256=False):
+            if with_sha256:
+                assert path == complete_path
+                return complete, 'd' * 64
+            assert path == tmp_path / 'run_identity.json'
+            return identity
+
+    if admitted:
+        assert entry.interval_runtime_reference(Store(), complete_path, 'd' * 64, [day]) == (runtime_path, 'c' * 64)
+    else:
+        with pytest.raises(ValueError, match='未绑定固定上游'):
+            entry.interval_runtime_reference(Store(), complete_path, 'd' * 64, [day])
+
+
 def test_shared_stock_scheduler_backfills_light_stock_before_waiting_heavy_stock(monkeypatch):
     import threading
     from concurrent.futures import ThreadPoolExecutor

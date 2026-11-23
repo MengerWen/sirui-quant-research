@@ -351,6 +351,29 @@ def recovered_inputs(items,preflight):
     return (recover_stock(item,recovery['policy']) for item in items)
 
 
+def interval_runtime_reference(pub, complete_path, expected_sha, selected):
+    frozen, digest = pub.read_json(complete_path, with_sha256=True)
+    if (digest != expected_sha
+            or frozen.get('schema_version') != 'sse-public340-calibration-complete-v1'
+            or frozen.get('content_sha256') != content_hash({k: v for k, v in frozen.items() if k != 'content_sha256'})
+            or frozen.get('timing_only') is not True or frozen.get('acceptance', {}).get('passed') is not True
+            or not set(selected) <= set(frozen['dates'])):
+        raise ValueError('区间定参完成凭证、样本日期或用途不符')
+    upstream = frozen.get('engineering_kernel_used_for_second_pass')
+    if upstream is not None:
+        identity = pub.read_json(complete_path.parent / 'run_identity.json')
+        identity_sha = content_hash({k: v for k, v in identity.items() if k != 'content_sha256'})
+        if (identity.get('content_sha256') != identity_sha or frozen['identity_sha256'] != identity_sha
+                or identity.get('timing_only') is not True or identity.get('dates') != frozen['dates']
+                or identity.get('fixed_f40_inputs') != upstream or identity.get('engineering_kernel') != upstream):
+            raise ValueError('区间定参使用的工程参数未绑定固定上游和 F40 阶段输入')
+    reference = frozen['runtime']
+    runtime = Path(reference['path'])
+    if runtime != complete_path.parent / 'runtime_parameters.json':
+        raise ValueError('区间参数包与完成凭证目录不一致')
+    return runtime, reference['sha256']
+
+
 def prepare(args):
     revision(args.expected_revision)
     selected = selected_dates(args)
@@ -397,17 +420,8 @@ def prepare(args):
     interval_probe = getattr(args,'command',None)=='interval-stock'
     runtime_source, runtime_sha = RUNTIME_ROOT/local.name, RUNTIME_SHA
     if interval_probe:
-        frozen, digest = pub.read_json(args.interval_complete,with_sha256=True)
-        if (digest != args.interval_complete_sha256
-                or frozen.get('schema_version')!='sse-public340-calibration-complete-v1'
-                or frozen.get('content_sha256')!=content_hash({k:v for k,v in frozen.items() if k!='content_sha256'})
-                or frozen.get('timing_only') is not True or frozen.get('acceptance',{}).get('passed') is not True
-                or frozen.get('engineering_kernel_used_for_second_pass') is not None
-                or not set(selected)<=set(frozen['dates'])):
-            raise ValueError('区间定参完成凭证、样本日期或用途不符')
-        runtime_source, runtime_sha = Path(frozen['runtime']['path']), frozen['runtime']['sha256']
-        if runtime_source != args.interval_complete.parent/local.name:
-            raise ValueError('区间参数包与完成凭证目录不一致')
+        runtime_source, runtime_sha = interval_runtime_reference(pub, args.interval_complete,
+            args.interval_complete_sha256, selected)
     stage_parameter(pub,runtime_source,local,runtime_sha)
     runtime = json.loads(local.read_text(encoding='utf-8'))
     sources = {}
