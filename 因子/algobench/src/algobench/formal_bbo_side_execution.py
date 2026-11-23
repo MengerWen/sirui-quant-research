@@ -72,6 +72,7 @@ def configure_range_index_comparison(collector):
 class NativeBboEdgeAccumulator(BboEdgeAccumulator):
     """原生调用计算候选边界并更新既有图数组，完整匹配沿用共用实现。"""
     compact_slot_indices = True
+    timing = None
 
     def __init__(self,manifest):
         from .formal_pair_native import PairNativeExecution,pair_native_execution,current_native_library
@@ -117,8 +118,12 @@ class NativeBboEdgeAccumulator(BboEdgeAccumulator):
 
     def _native_call(self,name,*args,**kwargs):
         from .formal_pair_native import pair_native_execution
+        started = time.perf_counter() if self.timing is not None else None
         with pair_native_execution(self.execution):
-            return getattr(BboEdgeAccumulator,name)(self,*args,**kwargs)
+            result = getattr(BboEdgeAccumulator,name)(self,*args,**kwargs)
+        if started is not None:
+            self.timing[name] = self.timing.get(name, 0.) + time.perf_counter() - started
+        return result
 
     def append(self,*args,**kwargs):
         return self._native_call('append',*args,**kwargs)
@@ -246,6 +251,7 @@ class BboActionCoverage:
             raise ValueError('BBO 原生图试算要求实际报价窗覆盖接口')
 
         def lane_options(prepared, amplitudes):
+            started = time.perf_counter()
             viable = _coverage_candidates(prepared)
             masks, evidence = self.evaluate(prepared, viable, (collector.inputs, collector.own, collector.penalty),
                                             nominal=False)
@@ -254,14 +260,19 @@ class BboActionCoverage:
             candidate_masks[viable] = masks
             options = []
             for lane, (_, _, _, sources) in enumerate(amplitudes):
-                successors = np.arange(len(sources) + 1, dtype=np.int64)
                 covered = (candidate_masks[sources] & (1 << lane)) != 0
                 if covered.any():
-                    successors[np.flatnonzero(covered)] = len(sources)
-                    np.minimum.accumulate(successors[::-1], out=successors[::-1])
-                    options.append(dict(graph_coverage=(successors, skipped_products)))
+                    positions = np.arange(len(sources) + 1, dtype=np.int64)
+                    live_successors = positions.copy()
+                    covered_successors = positions
+                    live_successors[:-1][covered] = len(sources)
+                    covered_successors[:-1][~covered] = len(sources)
+                    for successors in (live_successors, covered_successors):
+                        np.minimum.accumulate(successors[::-1], out=successors[::-1])
+                    options.append(dict(graph_coverage=(live_successors, covered_successors, skipped_products)))
                 else:
                     options.append({})
+            coverage_evidence['coverage_and_index_seconds'] = time.perf_counter() - started
             return options
         return lane_options
 
@@ -313,9 +324,10 @@ class BboSideSink(PairReducerSink):
                 available_batch_rows=view.num_rows,replacement_overlap=overlap,
                 observation_seconds=time.perf_counter()-started))
         reference.general_range_index = False
-        indexed = BboResponseCollector(self._native_artifacts,spec.params)
         sparse_components = []
         coverage_comparison = self.diagnostic_backend == 'coverage_graph'
+        indexed = BboResponseCollector(self._native_artifacts,spec.params,
+            inputs=reference.inputs if coverage_comparison else None)
         compare_matching = self.diagnostic_backend in ('native_graph', 'coverage_graph')
         if compare_matching:
             indexed._accumulator = native_graph_accumulator(indexed._accumulator,self.native_build_manifest)
@@ -326,6 +338,14 @@ class BboSideSink(PairReducerSink):
                 # Compare the same graph traversal with and without the certified pruning.
                 reference._accumulator.supports_range_index = False
                 indexed._accumulator.supports_range_index = False
+                reference._accumulator.timing = {}
+                indexed._accumulator.timing = {}
+                reference._owns_inputs = False
+                started = time.perf_counter()
+                prepared = reference.inputs.prepare_pairs(arrays, spec.params)
+                if prepared is not None:
+                    reference.inputs.prepare_support(prepared)
+                preparation_seconds = time.perf_counter() - started
                 skipped_products = [0]
                 coverage_evidence = {}
                 indexed.graph_coverage = BboActionCoverage(self.action_coverage).for_graph(
@@ -346,7 +366,11 @@ class BboSideSink(PairReducerSink):
         indexed_seconds = time.perf_counter()-started
         comparison = compare_complete_graphs(reference,indexed)
         if coverage_comparison:
-            comparison.update(coverage_evidence=coverage_evidence, skipped_graph_products=skipped_products[0],
+            comparison.update(coverage_evidence=coverage_evidence,
+                              shared_candidate_preparation_seconds=preparation_seconds,
+                              reference_graph_update_seconds=reference._accumulator.timing,
+                              candidate_graph_update_seconds=indexed._accumulator.timing,
+                              skipped_graph_products=skipped_products[0],
                               scored_graph_products=indexed._accumulator.source_count-skipped_products[0])
         if compare_matching:
             started = time.perf_counter()

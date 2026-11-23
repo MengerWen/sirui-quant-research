@@ -3219,7 +3219,7 @@ static int bbo_graph_ranges(BboGraph* graph, std::int64_t windows, std::int64_t 
                           const std::int64_t* const* input, const double* const* values,
                           const std::uint8_t* buy, std::int64_t* const* work,
                           double* local_scores, std::uint8_t* present, std::int64_t* state,
-                          const std::int64_t* next_live) noexcept {
+                          const std::int64_t* next_live, const std::int64_t* next_covered) noexcept {
     return checked([&] {
         graph->validate();
         auto candidate = state[0], amplitude = state[1], event = state[3], used = state[4];
@@ -3266,9 +3266,12 @@ static int bbo_graph_ranges(BboGraph* graph, std::int64_t windows, std::int64_t 
             };
             if (next_live) {
                 // The cursor and all source ordinals still count the covered products.
-                for (auto live = next_live[amplitude]; live < stop; live = next_live[live + 1]) {
-                    visit(live);
-                    ++evaluated;
+                auto live = next_live[amplitude];
+                while (live < stop) {
+                    const auto live_end = std::min(stop, next_covered[live]);
+                    evaluated += live_end-live;
+                    for (auto index = live; index < live_end; ++index) visit(index);
+                    live = next_live[live_end];
                 }
                 amplitude = stop;
             } else {
@@ -3286,17 +3289,17 @@ int pair_bbo_graph_ranges(BboGraph* graph, std::int64_t windows, std::int64_t li
                           const std::uint8_t* buy, std::int64_t* const* work,
                           double* local_scores, std::uint8_t* present, std::int64_t* state) noexcept {
     return bbo_graph_ranges(graph, windows, limit, source_offset, event_mode, input, values,
-                            buy, work, local_scores, present, state, nullptr);
+                            buy, work, local_scores, present, state, nullptr, nullptr);
 }
 
-int pair_bbo_graph_covered_ranges(BboGraph* graph, std::int64_t windows, std::int64_t limit,
+int pair_bbo_graph_covered_ranges_v2(BboGraph* graph, std::int64_t windows, std::int64_t limit,
                           std::int64_t source_offset, std::int64_t event_mode,
                           const std::int64_t* const* input, const double* const* values,
                           const std::uint8_t* buy, std::int64_t* const* work,
                           double* local_scores, std::uint8_t* present, std::int64_t* state,
-                          const std::int64_t* next_live) noexcept {
+                          const std::int64_t* next_live, const std::int64_t* next_covered) noexcept {
     return bbo_graph_ranges(graph, windows, limit, source_offset, event_mode, input, values,
-                            buy, work, local_scores, present, state, next_live);
+                            buy, work, local_scores, present, state, next_live, next_covered);
 }
 
 static std::int64_t bbo_first_product_over(const double* values, double kernel, double cutoff,

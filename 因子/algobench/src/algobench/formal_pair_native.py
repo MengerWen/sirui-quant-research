@@ -206,9 +206,9 @@ class NativePairLibrary:
         self.library.pair_bbo_graph_rehash.argtypes = [_P]
         self.library.pair_bbo_graph_edges.argtypes = [_P, _I, _I, _P, _P, _P]
         self.library.pair_bbo_graph_ranges.argtypes = [_P]+[_I]*4+[_P]*7
-        covered_ranges = getattr(self.library, 'pair_bbo_graph_covered_ranges', None)
+        covered_ranges = getattr(self.library, 'pair_bbo_graph_covered_ranges_v2', None)
         if covered_ranges is not None:
-            covered_ranges.argtypes = [_P]+[_I]*4+[_P]*8
+            covered_ranges.argtypes = [_P]+[_I]*4+[_P]*9
             covered_ranges.restype = ct.c_int
         self.library.pair_bbo_graph_flush.argtypes = [_P]+[_I]*2+[_P]*5
         self.library.pair_bbo_graph_indexed.argtypes = [_P]+[_I]*2+[_P]*5
