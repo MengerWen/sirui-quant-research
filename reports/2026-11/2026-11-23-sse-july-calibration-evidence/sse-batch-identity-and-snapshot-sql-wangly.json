@@ -1,0 +1,120 @@
+{
+  "server": "wangly",
+  "input_entry": "snapshot.query_plan.iter_raw_day_by_code",
+  "identity_commit": "2f88d0a07e541ca1070b8bdba897b10c59dc4512",
+  "snapshot_query_commits": [
+    "7f4d163be",
+    "0c30541cf",
+    "f47f99ff3"
+  ],
+  "native_sha256": {
+    "libsse_clock_support.so": "11542898403139657ca0d5ed5ca530f3359d48ef9e55803b41da7b97649ec7b9",
+    "libcode_page_groups.so": "028ae24c587fe7c9a2995ada69183f01b23d0d96c6ef7fdd99fa8ee62f54555c",
+    "libdoris_select.so": "2a0f2cfc538fc7d9fd8c73e02160b65c109e82c1805480f91802b09752e6049e",
+    "doris_select": "af71af46ac027bfad8def5c4e89443765cbad66fc6f14b3fbe6490c906c35a10"
+  },
+  "real_paired": {
+    "date": "2024-10-29",
+    "stocks": {
+      "600000": 7180,
+      "600171": 186778,
+      "600811": 178561,
+      "600839": 576444,
+      "601012": 172967,
+      "601162": 269581,
+      "601318": 18954,
+      "601727": 277621,
+      "601933": 92703,
+      "603259": 71297,
+      "605499": 2863,
+      "688001": 1598
+    },
+    "rows_by_table": {
+      "order": 907541,
+      "trade": 707951,
+      "cancel": 241055
+    },
+    "exact": true,
+    "routing": {
+      "checks": 34,
+      "accepted": 33,
+      "accepted_rows": 1849146
+    },
+    "timings": {
+      "native_order_check": [
+        0.6627148035913706,
+        0.6854263991117477,
+        0.59968794696033,
+        0.6003214437514544,
+        0.62151213362813,
+        0.6241844091564417
+      ],
+      "global_sort": [
+        0.8342583812773228,
+        0.9208458084613085,
+        0.8599364459514618,
+        0.8168688900768757,
+        0.8511889223009348,
+        0.8232906516641378
+      ]
+    },
+    "medians": {
+      "native_order_check": 0.6228482713922858,
+      "global_sort": 0.8427236517891288
+    },
+    "source_hash": "a76529a1c9d21ed84993c434e67b6a4b4256bb0d07d924392260fa6272469f68"
+  },
+  "real_probe_guard": {
+    "object": "sirui-wangly/wangly/outputs/sirui/algobench/reports/guard/sse-batch-identity-real-f47f99ff3-r02_20261123T103844Z_26eddcbe5e6a45d793826b198f6d8a80.json",
+    "sha256": "ec677f0e3249408b20a7f2bb361ff8b20d5a129b2ba9d367cfd4346d68c0f682",
+    "revision": "f47f99ff34b031ac4ab84268b4a50fce6c3d921c",
+    "exit_code": 0,
+    "active_business_seconds": 15.993217876181006,
+    "resource_usage": {
+      "average_effective_cores": 1.2541030193288134,
+      "cpu_system_seconds": 4.694779,
+      "cpu_throttled_seconds": 1.077068,
+      "cpu_usage_seconds": 20.119576,
+      "cpu_user_seconds": 15.424797,
+      "io_read_bytes": 2396160,
+      "io_read_operations": 354769,
+      "io_write_bytes": 12288,
+      "io_write_operations": 391650,
+      "memory_current_end_bytes": 17809408,
+      "memory_peak_bytes": 845168640,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 16.04300100542605
+    },
+    "cpu_quota": "200%",
+    "memory_max": "16G",
+    "memory_swap_max": "0"
+  },
+  "linux_sql_test_guard": {
+    "object": "sirui-wangly/wangly/outputs/sirui/algobench/reports/guard/clocked-doris-native-f47f99ff3-r01_20261123T103927Z_cb846cf885b1461d9a9eb23d09722977.json",
+    "sha256": "7ab735deefb34cd0429e40f598c9008da6a0ec39cd5a61b550262167d32690aa",
+    "revision": "f47f99ff34b031ac4ab84268b4a50fce6c3d921c",
+    "exit_code": 0,
+    "active_business_seconds": 5.398467436432838,
+    "resource_usage": {
+      "average_effective_cores": 0.7648124479502412,
+      "cpu_system_seconds": 0.107975,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 4.223938,
+      "cpu_user_seconds": 4.115963,
+      "io_read_bytes": 3538944,
+      "io_read_operations": 6139,
+      "io_write_bytes": 8192,
+      "io_write_operations": 609,
+      "memory_current_end_bytes": 16551936,
+      "memory_peak_bytes": 138080256,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 5.522841595113277
+    },
+    "cpu_quota": "200%",
+    "memory_max": "16G",
+    "memory_swap_max": "0"
+  },
+  "linux_sql_tests_passed": 125,
+  "windows_sql_tests_passed": 125,
+  "scope": "identity timings exclude Doris input; entire guarded diagnostic covers Doris and twelve repeated comparisons; native clocked snapshot SQL verified against frozen predicates without a live current snapshot read"
+}
