@@ -115,9 +115,9 @@ def test_fixed_stage_benchmark_accepts_an_interval_with_a_full_source():
     assert job.parse_args(bounded).fixed_stage_inputs
     interval = bounded + ['2024-10-30', '2024-10-31']
     assert job.parse_args(interval).fixed_stage_inputs
-    for single_day in ('--reuse-fixed-day-inputs', '--share-fixed-stock-preparation'):
-        with pytest.raises(SystemExit):
-            job.parse_args(interval + [single_day])
+    with pytest.raises(SystemExit):
+        job.parse_args(interval + ['--reuse-fixed-day-inputs'])
+    assert job.parse_args(interval + ['--share-fixed-stock-preparation','--overlap-days','2']).share_fixed_stock_preparation
     assert job.parse_args(bounded + ['--reuse-fixed-day-inputs']).reuse_fixed_day_inputs
     assert job.parse_args(bounded + ['--share-fixed-stock-preparation']).share_fixed_stock_preparation
     native = ['--pair-native-build','BUILD.json','--frozen-structural-pair-math']
@@ -134,12 +134,53 @@ def test_fixed_stage_benchmark_accepts_an_interval_with_a_full_source():
         job.parse_args(bounded + native)
     with pytest.raises(SystemExit):
         job.parse_args(bounded + ['--reuse-fixed-day-inputs','--overlap-days','2'])
-    for incompatible in (['--reuse-fixed-day-inputs'], ['--overlap-days','2'], ['--profile-daily-only']):
+    for incompatible in (['--reuse-fixed-day-inputs'], ['--profile-daily-only']):
         with pytest.raises(SystemExit):
             job.parse_args(bounded + ['--share-fixed-stock-preparation', *incompatible])
     for incomplete in (['--timing-only','--dates','2024-10-29'], source + ['--dates','2024-10-29']):
         with pytest.raises(SystemExit):
             job.parse_args(base + incomplete)
+
+
+def test_fixed_stock_days_publish_both_receipts_and_resume_each_phase(monkeypatch):
+    campaign = object.__new__(job.Calibration)
+    campaign.a = SimpleNamespace(overlap_days=1)
+    campaign.fixed_day_input = None
+    campaign.fixed_stock_inputs = {'theta': 2.}
+    campaign.fixed_stock_results = None
+    campaign.precollected_structural = {}
+    dates = ['2024-10-29','2024-10-30','2024-10-31']
+    members = {day: ['600000'] for day in dates}
+    stored = {('kernel',dates[1]): {'date':dates[1],'phase':'kernel'},
+              ('structural',dates[2]): {'date':dates[2],'phase':'structural'}}
+    calls = []
+
+    def collect(phase,day,codes,catalog,scales):
+        paired = campaign.fixed_stock_scales is not None
+        calls.append((phase,day,paired))
+        receipt = dict(phase=phase,date=day,input_content_sha256=day,
+            timing={'compute':{'reused_from_phase':'kernel'} if paired and phase=='structural' else {}})
+        if not getattr(campaign.a,'defer_acceptance',False):
+            stored[phase,day] = receipt
+        return receipt
+
+    def publish(path, receipt):
+        phase, day, _ = path.parts
+        assert (phase,day) not in stored
+        stored[phase,day] = receipt
+
+    campaign.fixed_stock_scales = None
+    monkeypatch.setattr(job, 'STATE', {})
+    monkeypatch.setattr(campaign,'accepted',lambda phase,day:stored.get((phase,day)))
+    monkeypatch.setattr(campaign,'collect_day',collect)
+    monkeypatch.setattr(campaign,'publish',publish)
+    kernels = list(campaign.iter_days('kernel',dates,members,{},None))
+    structural = list(campaign.iter_days('structural',dates,members,{},campaign.fixed_stock_inputs))
+    assert calls == [('kernel',dates[0],True),('structural',dates[0],True),
+                     ('kernel',dates[2],False),('structural',dates[1],False)]
+    assert [row['date'] for row in kernels] == [row['date'] for row in structural] == dates
+    assert len(stored) == 6
+    assert campaign.fixed_stock_results is None and campaign.fixed_stock_scales is None
 
 
 @pytest.mark.parametrize('frozen_math', [False, True])
@@ -295,6 +336,7 @@ def test_daily_receipt_reader_uses_the_immutable_run_codec(codec,suffix):
 def test_verified_fresh_run_dispatches_without_probing_absent_daily_receipts():
     campaign=object.__new__(job.Calibration)
     campaign.a=SimpleNamespace(overlap_days=1)
+    campaign.fixed_stock_inputs=None
     campaign.fresh_day_checkpoints=True
     def unexpected(*args):
         raise AssertionError('verified empty phase has no checkpoint to read')

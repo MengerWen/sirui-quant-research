@@ -255,7 +255,7 @@ def record_day_read(path,day):
             fcntl.flock(handle,fcntl.LOCK_UN)
 
 
-def collect_day_process(task):
+def collect_day_process(task, paired_scales=None):
     from snapshot.resource_ledger import ResourceLedger
     ctx=DAY_CONTEXT
     if ctx['stop'].is_set():
@@ -275,6 +275,8 @@ def collect_day_process(task):
         budget.install('sse-public340-'+phase+'-day')
         with raw_day_lease(ctx.get('raw_budget'),ctx['stop'],raw_day_limit(args.overlap_days)) as resize:
             args.raw_day_resize=resize
+            if paired_scales is not None:
+                return campaign.collect_fixed_stock_day(day,codes,ctx['catalog'],paired_scales)
             return campaign.collect_day(phase,day,codes,ctx['catalog'],ctx['scales'])
     except BaseException as error:
         print(json.dumps(dict(event='day_failed', phase=phase, date=day,
@@ -702,8 +704,10 @@ class Calibration:
         self.config = kernel_config(method_version=3)
         self.identity = None
         self.fixed_day_input = None
+        self.fixed_stock_inputs = None
         self.fixed_stock_scales = None
         self.fixed_stock_results = None
+        self.precollected_structural = {}
         self.capacity_objects = None
         self.capacity_registered = {}
         self.f40_inventory_pending = False
@@ -865,7 +869,9 @@ class Calibration:
                     **({'structural_shard_min_rows': self.a.structural_shard_min_rows}
                        if getattr(self.a,'structural_shard_min_rows',None) is not None else {}),
                     **({'fixed_day_inputs':'shared_memory'} if getattr(self.a,'reuse_fixed_day_inputs',False) else {}),
-                    **({'fixed_stock_replay_bytes': FIXED_STOCK_REPLAY_BYTES} if getattr(self.a,'share_fixed_stock_preparation',False) else {})),
+                    **({'fixed_stock_replay_bytes': FIXED_STOCK_REPLAY_BYTES,
+                        'fixed_stock_preparation': 'per_date'}
+                       if getattr(self.a,'share_fixed_stock_preparation',False) else {})),
                 batch_input_identities=getattr(self.a,'batch_input_identities',False)))
         self.identity=signed({k:v for k,v in self.identity.items() if k!='content_sha256'} |
             dict(page_workload=dict(model_sha256=page_model,target=getattr(self.a,'page_workload_target',.8))))
@@ -1187,14 +1193,49 @@ class Calibration:
             stock_metadata={code:dict(exchange='XSHG',board='STAR' if code.startswith('688') else 'Main',
                 liquidity='global') for code in codes})
 
+    def collect_fixed_stock_day(self, day, codes, catalog, scales):
+        defer = getattr(self.a, 'defer_acceptance', False)
+        self.a.defer_acceptance = True
+        self.fixed_stock_scales = scales
+        try:
+            kernel = self.collect_day('kernel',day,codes,catalog,None)
+            structural = self.collect_day('structural',day,codes,catalog,scales)
+            if (kernel['input_content_sha256'] != structural['input_content_sha256']
+                    or structural['timing']['compute'].get('reused_from_phase') != 'kernel'):
+                raise ValueError('fixed-stock phases must share the same accepted input')
+            return kernel, structural
+        finally:
+            self.a.defer_acceptance = defer
+            self.fixed_stock_scales = None
+            self.fixed_stock_results = None
+            STATE.clear()
+
+    def publish_fixed_stock_day(self, receipts):
+        kernel, structural = receipts
+        day = kernel['date']
+        self.publish(Path('kernel')/day/'receipt.json',kernel)
+        self.publish(Path('structural')/day/'receipt.json',structural)
+        self.precollected_structural[day] = structural
+        return kernel
+
     def iter_days(self, phase, dates, members, catalog, scales):
-        existing={day:None if getattr(self,'fresh_day_checkpoints',False) else self.accepted(phase,day) for day in dates}
+        fresh = getattr(self,'fresh_day_checkpoints',False)
+        precollected = self.precollected_structural if phase == 'structural' else {}
+        existing = {day:precollected.get(day) or (None if fresh else self.accepted(phase,day)) for day in dates}
+        paired_days = set()
+        if phase == 'kernel' and self.fixed_stock_inputs is not None:
+            paired_days = {day for day in dates if existing[day] is None
+                           and (fresh or self.accepted('structural',day) is None)}
         if self.a.overlap_days==1:
             for day in dates:
                 if phase == 'structural' and existing[day] is not None and self.fixed_day_input is not None:
                     self.fixed_day_input = None
                     STATE.clear()
-                yield existing[day] or self.collect_day(phase,day,members[day],catalog,scales)
+                if day in paired_days:
+                    receipts = self.collect_fixed_stock_day(day,members[day],catalog,self.fixed_stock_inputs)
+                    yield self.publish_fixed_stock_day(receipts)
+                else:
+                    yield existing[day] or self.collect_day(phase,day,members[day],catalog,scales)
             return
         from snapshot.day_pipeline import DayPipeline
         context=multiprocessing.get_context('fork')
@@ -1212,7 +1253,10 @@ class Calibration:
             def collect(day,tail):
                 if stop.is_set():
                     raise RuntimeError('D7 stopped subsequent dates')
-                future=None if existing[day] is not None else pool.submit(collect_day_process,(phase,day,members[day]))
+                future = None
+                if existing[day] is None:
+                    paired = self.fixed_stock_inputs if day in paired_days else None
+                    future = pool.submit(collect_day_process,(phase,day,members[day]),paired)
                 tail()
                 return existing[day] if future is None else future.result()
             with PhaseSampler() as sampler:
@@ -1222,7 +1266,9 @@ class Calibration:
                         if result.error is not None:
                             raise result.error
                         receipt=result.value
-                        if existing[receipt['date']] is None:
+                        if isinstance(receipt, tuple):
+                            receipt = self.publish_fixed_stock_day(receipt)
+                        elif existing[receipt['date']] is None:
                             self.publish(Path(phase)/receipt['date']/'receipt.json',receipt)
                         yield receipt
                 finally:
@@ -1562,8 +1608,7 @@ class Calibration:
             from calibrate_open5m_f40_stages import fixed_interval_stage_inputs
             fixed_interval_stage_inputs(engineering[1], dates)
         if getattr(self.a, 'share_fixed_stock_preparation', False):
-            if self.accepted('structural', dates[0]) is None:
-                self.fixed_stock_scales = engineering[0]
+            self.fixed_stock_inputs = engineering[0]
         for phase,receipts in (('kernel',kernel_receipts),('structural',structural_receipts)):
             phase_before,phase_start=adapter.scope_sample(),active_monotonic()
             control_seconds=[]
@@ -1581,9 +1626,12 @@ class Calibration:
                         if not month['passed']:
                             raise ValueError('D9 monthly right-censoring gate failed: '+day[:7])
                     self.publish('progress.json',dict(phase=phase,completed_dates=[row['date'] for row in receipts]))
-                    self.publish('daily_capacity.json',self.incremental_capacity(kernel_receipts+structural_receipts))
+                    admitted_structural = (list(self.precollected_structural.values())
+                                           if phase == 'kernel' else structural_receipts)
+                    admitted_receipts = kernel_receipts+admitted_structural
+                    self.publish('daily_capacity.json',self.incremental_capacity(admitted_receipts))
                     if len(receipts)%50==0 or day==dates[-1] or len(receipts)==5:
-                        self.publish('capacity.json',self.capacity(completed=len(receipts),receipts=kernel_receipts+structural_receipts))
+                        self.publish('capacity.json',self.capacity(completed=len(receipts),receipts=admitted_receipts))
                     control_seconds.append(active_monotonic()-control_start)
             finally:
                 iterator.close()
@@ -1834,9 +1882,9 @@ def parse_args(argv=None):
     if args.reuse_fixed_day_inputs and (not args.fixed_stage_inputs or date_count != 1
             or args.overlap_days != 1 or args.profile_daily_only):
         parser.error('fixed-day input reuse requires the single-date fixed-stage timing entry')
-    if args.share_fixed_stock_preparation and (not args.fixed_stage_inputs or date_count != 1 or args.overlap_days != 1
+    if args.share_fixed_stock_preparation and (not args.fixed_stage_inputs
             or args.profile_daily_only or args.reuse_fixed_day_inputs):
-        parser.error('shared stock preparation requires one fixed-stage date and its own timing scope')
+        parser.error('shared stock preparation requires fixed stage inputs and its own timing scope')
     if bool(args.pair_dispatch_policy)!=bool(args.pair_dispatch_build):
         parser.error('SSE selective pairing requires both policy and native build')
     if args.pair_dispatch_policy is not None:
