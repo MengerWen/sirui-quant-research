@@ -380,3 +380,19 @@ def test_liquidity_projection_keeps_input_validation(invalid):
     for projection in [False, True]:
         with pytest.raises(ValueError):
             build_market_impacts(frame, liquidity_only=projection)
+
+
+def test_sse_single_leg_liquidity_projection_preserves_frozen_strengths():
+    source = _transition_prestate().drop_duplicates(["channel_no", "seq"]).copy()
+    source["code"] = "600000"
+    source["visible_initial_quantity"] = np.where(source.etype.eq("order"), 1, 0)
+    source["visible_has_add"] = source.etype.eq("order")
+    source["best_bid_tick_pre"] = source["best_bid_tick_pre"].astype("Int64")
+    source.loc[source.index[-1], "best_bid_tick_pre"] = pd.NA
+    options = dict(liquidity_only=True, public_order_behavior=True)
+    reference = build_market_impacts(source, **options)
+    source.attrs["sse_calibration_projection"] = "structural_v1"
+    projected = build_market_impacts(source, **options)
+    np.testing.assert_array_equal(projected.liquidity_shock_strength.to_numpy().view(np.uint64),
+                                  reference.liquidity_shock_strength.to_numpy().view(np.uint64))
+    pd.testing.assert_frame_equal(projected, reference, check_exact=True)

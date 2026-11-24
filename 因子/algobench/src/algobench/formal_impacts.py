@@ -187,12 +187,19 @@ def build_market_impacts(
             kind="mergesort",
         )
     )
-    if ordered.duplicated(["channel_no", "seq", "event_leg", "action_order_id"]).any():
-        raise ValueError("event_prestate contains duplicate action legs")
-    _validate_common_state_per_event(ordered)
-
-    unique_mask = ~ordered.duplicated(["channel_no", "seq"], keep="first")
-    unique = ordered.loc[unique_mask].reset_index(drop=True)
+    sse_single_leg = False
+    if liquidity_only and public_order_behavior and ordered.attrs.get("sse_calibration_projection") == "structural_v1":
+        sequence = ordered["seq"].to_numpy(copy=False)
+        sse_single_leg = (sequence.dtype == np.int64 and 0 <= sequence[0] <= sequence[-1] <= 2**53
+                          and np.all(sequence[1:] > sequence[:-1]))
+    if sse_single_leg:
+        unique = ordered
+    else:
+        if ordered.duplicated(["channel_no", "seq", "event_leg", "action_order_id"]).any():
+            raise ValueError("event_prestate contains duplicate action legs")
+        _validate_common_state_per_event(ordered)
+        unique_mask = ~ordered.duplicated(["channel_no", "seq"], keep="first")
+        unique = ordered.loc[unique_mask].reset_index(drop=True)
     event_count = max(len(unique) - 1, 0)
     if event_count == 0:
         return _empty_impacts(short_window=short_window, normal_window=normal_window)
@@ -218,27 +225,9 @@ def build_market_impacts(
         _numeric_array(after["spread_ticks_pre"]),
         _numeric_array(before["spread_ticks_pre"]),
     )
-    bid_up = _scaled_strength_array(np.maximum(bid_delta, 0.0), spread_before)
     bid_down = _scaled_strength_array(np.maximum(-bid_delta, 0.0), spread_before)
     ask_up = _scaled_strength_array(np.maximum(ask_delta, 0.0), spread_before)
-    ask_down = _scaled_strength_array(np.maximum(-ask_delta, 0.0), spread_before)
-    narrowing = _scaled_strength_array(np.maximum(-spread_delta, 0.0), spread_before)
     widening = _scaled_strength_array(np.maximum(spread_delta, 0.0), spread_before)
-
-    old_imbalance = _numeric_array(before["book_imbalance_pre"])
-    new_imbalance = _numeric_array(after["book_imbalance_pre"])
-    valid_flip = (
-        np.isfinite(old_imbalance)
-        & np.isfinite(new_imbalance)
-        & (np.abs(old_imbalance) <= 1.0)
-        & (np.abs(new_imbalance) <= 1.0)
-        & ((old_imbalance * new_imbalance) < 0.0)
-    )
-    flip_strength = np.where(
-        valid_flip, np.clip(np.abs(new_imbalance - old_imbalance) / 2.0, 0.0, 1.0), 0.0
-    )
-    buy_flip = np.where(valid_flip & (new_imbalance > 0.0), flip_strength, 0.0)
-    sell_flip = np.where(valid_flip & (new_imbalance < 0.0), flip_strength, 0.0)
 
     queue_side, queue_strength = _queue_dilution_arrays(before,
         public_order_behavior=public_order_behavior, queue_definition=queue_definition)
@@ -246,19 +235,41 @@ def build_market_impacts(
         _trade_pressure_arrays(before, after)
     )
 
-    old_microprice = _numeric_array(before["microprice_tick_pre"])
-    new_microprice = _numeric_array(after["microprice_tick_pre"])
-    valid_microprice = np.isfinite(old_microprice) & np.isfinite(new_microprice)
-    normalized_moves = np.where(
-        valid_microprice,
-        np.abs(new_microprice - old_microprice) / np.maximum(spread_before, 1.0),
-        0.0,
-    )
-    normal_volatility = _prior_rolling_rms(normalized_moves, normal_window)
-    short_volatility = _inclusive_rolling_rms(normalized_moves, short_window)
-    volatility_excess = np.maximum(short_volatility - normal_volatility, 0.0)
-    volatility_scale = np.maximum(normal_volatility, 1.0 / float(normal_window))
-    volatility_jump = _scaled_strength_array(volatility_excess, volatility_scale)
+    # The certified tick domain keeps squared microprice moves and rolling sums finite.
+    sse_liquidity = sse_single_leg and not np.any(np.abs(_numeric_array(unique["microprice_tick_pre"])) > 2**53)
+    other_strengths = ()
+    if not sse_liquidity:
+        bid_up = _scaled_strength_array(np.maximum(bid_delta, 0.0), spread_before)
+        ask_down = _scaled_strength_array(np.maximum(-ask_delta, 0.0), spread_before)
+        narrowing = _scaled_strength_array(np.maximum(-spread_delta, 0.0), spread_before)
+        old_imbalance = _numeric_array(before["book_imbalance_pre"])
+        new_imbalance = _numeric_array(after["book_imbalance_pre"])
+        valid_flip = (
+            np.isfinite(old_imbalance)
+            & np.isfinite(new_imbalance)
+            & (np.abs(old_imbalance) <= 1.0)
+            & (np.abs(new_imbalance) <= 1.0)
+            & ((old_imbalance * new_imbalance) < 0.0)
+        )
+        flip_strength = np.where(
+            valid_flip, np.clip(np.abs(new_imbalance - old_imbalance) / 2.0, 0.0, 1.0), 0.0
+        )
+        buy_flip = np.where(valid_flip & (new_imbalance > 0.0), flip_strength, 0.0)
+        sell_flip = np.where(valid_flip & (new_imbalance < 0.0), flip_strength, 0.0)
+        old_microprice = _numeric_array(before["microprice_tick_pre"])
+        new_microprice = _numeric_array(after["microprice_tick_pre"])
+        valid_microprice = np.isfinite(old_microprice) & np.isfinite(new_microprice)
+        normalized_moves = np.where(
+            valid_microprice,
+            np.abs(new_microprice - old_microprice) / np.maximum(spread_before, 1.0),
+            0.0,
+        )
+        normal_volatility = _prior_rolling_rms(normalized_moves, normal_window)
+        short_volatility = _inclusive_rolling_rms(normalized_moves, short_window)
+        volatility_excess = np.maximum(short_volatility - normal_volatility, 0.0)
+        volatility_scale = np.maximum(normal_volatility, 1.0 / float(normal_window))
+        volatility_jump = _scaled_strength_array(volatility_excess, volatility_scale)
+        other_strengths = (bid_up, ask_down, narrowing, buy_flip, sell_flip, volatility_jump)
 
     channels = pd.to_numeric(
         ordered["channel_no"], errors="raise"
@@ -270,14 +281,12 @@ def build_market_impacts(
         ordered["action_order_id"], errors="raise"
     ).to_numpy(dtype=np.int64, copy=False)
     if liquidity_only:
-        # Recovery consumes the row-wise maximum of these four components.
-        # Validate all computed strengths before projecting the numeric flow.
+        # Recovery consumes queue dilution, trade pressure, quote retreat and spread widening.
         queue_buy = np.where(queue_side == "B", queue_strength, 0.0)
         queue_sell = np.where(queue_side == "S", queue_strength, 0.0)
         for values in (
-            bid_up, bid_down, ask_up, ask_down, queue_buy, queue_sell,
-            buy_pressure, sell_pressure, narrowing, widening,
-            buy_flip, sell_flip, volatility_jump,
+            bid_down, ask_up, queue_buy, queue_sell,
+            buy_pressure, sell_pressure, widening, *other_strengths,
         ):
             if not np.isfinite(values).all():
                 raise ValueError("market-impact strengths must be finite")
