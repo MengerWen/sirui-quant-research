@@ -434,10 +434,15 @@ def collect_stock_support(row, value, quote, phase, *, hot, scales, replay=None)
         row['supports'] = {'theta_marketability_ticks': entry['sample'].support}
     else:
         telemetry = {}
+        threshold = STATE.get('structural_pruned_min_rows')
+        use_pruned_windows = threshold is not None and sum(row['rows'].values()) >= threshold
         mark = active_monotonic()
-        result, facts, lineage, variants = collect_structural(value, window_spec=SPEC, quote=quote,
-            scales=scales, f40_source_path=hot/'f40_sources'/f'{quote.code}.parquet',
-            telemetry_out=telemetry, method_version=3, candidate_replay=replay)
+        with stock_pair_math(None, frozen=False) if use_pruned_windows else nullcontext():
+            result, facts, lineage, variants = collect_structural(value, window_spec=SPEC, quote=quote,
+                scales=scales, f40_source_path=hot/'f40_sources'/f'{quote.code}.parquet',
+                telemetry_out=telemetry, method_version=3, candidate_replay=replay)
+        if threshold is not None:
+            telemetry['structural_pair_backend'] = 'pruned_windows' if use_pruned_windows else 'frozen_native'
         row['structural_collect_seconds'] = active_monotonic()-mark
         row.update(supports=dict(result.supports), variants=variants, f40_source=facts,
             lineage=lineage, collector_seconds=dict(result.telemetry.collector_seconds), execution=telemetry)
@@ -778,6 +783,8 @@ class Calibration:
                     parser_threads=getattr(self.a,'parser_threads',4),
                     clock_gc='disabled_during_channel_task',raw_admission='shared_actual_bytes_v1',
                     maximum_raw_day_bytes=raw_day_limit(self.a.overlap_days),
+                    **({'structural_pruned_min_rows': self.a.structural_pruned_min_rows}
+                       if getattr(self.a,'structural_pruned_min_rows',None) is not None else {}),
                     **({'fixed_day_inputs':'shared_memory'} if getattr(self.a,'reuse_fixed_day_inputs',False) else {}),
                     **({'fixed_stock_replay_bytes': FIXED_STOCK_REPLAY_BYTES} if getattr(self.a,'share_fixed_stock_preparation',False) else {})),
                 batch_input_identities=getattr(self.a,'batch_input_identities',False)))
@@ -858,7 +865,8 @@ class Calibration:
         structural_only = getattr(self.a, 'frozen_structural_pair_math', False)
         native_options = self.native_options() if not structural_only or phase == 'structural' else None
         phase_math = dict(pair_native_options=native_options,
-                          frozen_structural_pair_math=structural_only and phase == 'structural')
+                          frozen_structural_pair_math=structural_only and phase == 'structural',
+                          structural_pruned_min_rows=getattr(self.a,'structural_pruned_min_rows',None))
         reuse = getattr(self.a, 'reuse_fixed_day_inputs', False)
         if reuse and phase == 'structural' and self.fixed_day_input is not None:
             if STATE['day'] != day or STATE['phase'] != 'kernel' or set(STATE['phases']) != set(codes):
@@ -1675,6 +1683,8 @@ def parse_args(argv=None):
     parser.add_argument('--pair-native-build',type=Path)
     parser.add_argument('--frozen-structural-pair-math', action='store_true',
                         help='结构阶段使用原生融合和冻结浮点运算，六核与 F40 各自保留签收执行契约')
+    parser.add_argument('--structural-pruned-min-rows', type=int,
+                        help='达到该三表行数的股票使用已验证的报价窗口剪枝收集结构支持')
     parser.add_argument('--f40-assignment-build',type=Path)
     parser.add_argument('--priority-build',type=Path)
     parser.add_argument('--exact-object-build',type=Path)
@@ -1727,6 +1737,9 @@ def parse_args(argv=None):
             parser.error('single-day native calibration requires fixed-day inputs or frozen shared stock preparation')
     if args.frozen_structural_pair_math and (args.pair_native_build is None or not args.timing_only):
         parser.error('frozen structural math requires a bounded calibration and a native pair build')
+    if args.structural_pruned_min_rows is not None and (args.structural_pruned_min_rows < 1
+            or not args.frozen_structural_pair_math or args.share_fixed_stock_preparation):
+        parser.error('structural window pruning requires a positive row threshold and frozen structural scoring')
     if args.profile_daily_only and (not args.timing_only or len(args.dates or [])!=1):
         parser.error('daily profiling requires timing-only and exactly one date')
     return args

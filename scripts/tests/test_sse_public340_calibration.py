@@ -222,6 +222,25 @@ def test_stock_worker_receives_native_configuration_and_existing_ledger(monkeypa
     assert not native.current_pair_native_execution().enabled
 
 
+@pytest.mark.parametrize('rows, prune', [(999_999, False), (1_000_000, True)])
+def test_heavy_stock_structure_uses_the_pruned_window_backend(monkeypatch, tmp_path, rows, prune):
+    from algobench.formal_pair_native import current_pair_native_execution
+
+    class ObservedBackend(Exception):
+        pass
+
+    def capture(*args, **kwargs):
+        assert current_pair_native_execution().enabled is not prune
+        raise ObservedBackend
+
+    monkeypatch.setattr(job, 'STATE', {'structural_pruned_min_rows': 1_000_000})
+    monkeypatch.setattr(job, 'collect_structural', capture)
+    options = dict(enabled=True, fused_stock=True, build_manifest=str(tmp_path/'BUILD.json'))
+    with job.stock_pair_math(options, frozen=True), pytest.raises(ObservedBackend):
+        job.collect_stock_support({'rows': {'order': rows}}, object(), SimpleNamespace(code='600930'),
+                                  'structural', hot=tmp_path, scales={})
+
+
 def test_worker_function_profile_accumulates_calls_without_changing_results(tmp_path,monkeypatch):
     import pstats
     def counted(value):
