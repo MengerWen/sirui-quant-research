@@ -808,7 +808,8 @@ class Calibration:
                 pair_dispatch=self.dispatch_identity(),
                 **({'prepared_mysql': self.prepared_mysql} if self.prepared_mysql else {}),
                 f40_date_schedule=dict(days=self.a.f40_day_concurrency,anchor_days=self.a.f40_anchor_concurrency,borrow_sides=getattr(self.a,'f40_borrow_sides',False),
-                    prepared_use_dictionary=not getattr(self.a,'f40_prepared_plain',False)),
+                    prepared_use_dictionary=not getattr(self.a,'f40_prepared_plain',False),
+                    **({'grouped_cost': True} if getattr(self.a,'f40_grouped_cost',False) else {})),
                 structural_reduction_workers=self.a.structural_reduction_workers,
                 daily_schedule=dict(overlap_days=self.a.overlap_days,raw_memory_budget_bytes=16*1024**3,
                     parser_threads=getattr(self.a,'parser_threads',4),
@@ -1581,6 +1582,8 @@ class Calibration:
                 prepared_use_dictionary=not getattr(self.a,'f40_prepared_plain',False),
                 process_context='fork',stage_measurements=stage_measurements,resource_sample=adapter.scope_sample,
                 initial_parameters=StructuralCalibrationParameters(**values),input_cache_bytes=8*1024**3,
+                **({'grouped_cost': True, 'assignment_build': self.a.f40_assignment_build}
+                    if getattr(self.a,'f40_grouped_cost',False) else {}),
                 **({"fixed_stages": fixed_stages} if fixed_stages is not None else {}))
         stage_after=adapter.scope_sample()
         endpoints=[dict(active_seconds=row['wall'],cpu_seconds=row['cpu_seconds'],memory_bytes=row['memory_bytes'])
@@ -1752,6 +1755,8 @@ def parse_args(argv=None):
     parser.add_argument('--structural-pruned-min-rows', type=int,
                         help='达到该三表行数的股票使用已验证的报价窗口剪枝收集结构支持')
     parser.add_argument('--f40-assignment-build',type=Path)
+    parser.add_argument('--f40-grouped-cost',action='store_true',
+                        help='沪市 F40 成本定参对符合数值条件的重股按同价同量分组')
     parser.add_argument('--priority-build',type=Path)
     parser.add_argument('--exact-object-build',type=Path)
     parser.add_argument('--event-order-build',type=Path)
@@ -1765,6 +1770,8 @@ def parse_args(argv=None):
     parser.add_argument('--structural-config', type=Path,
         default=REPO/'因子/algobench/configs/formal_real_data_calibration_sse_public_340_v1.yaml')
     args=parser.parse_args(argv)
+    if args.f40_grouped_cost and args.f40_assignment_build is None:
+        parser.error('F40 grouped cost requires a native assignment build')
     from algobench.formal_calibration_assignment_native import preferred_assignment_build
     try:
         args.f40_assignment_build = preferred_assignment_build(args.f40_assignment_build)

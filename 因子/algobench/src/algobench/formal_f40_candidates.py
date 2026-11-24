@@ -1,4 +1,5 @@
 """按原顺序分块准备完整 F40 候选，保留 NumPy 的最终权重运算。"""
+import math
 import numpy as np
 from functools import lru_cache, partial
 
@@ -109,10 +110,78 @@ def candidate_axis_positions(index, sequences, ids, source_sequences):
     return np.where(valid, positions, -1).astype(dtype, copy=False)
 
 
+def _grouped_cost_inputs(starts, stops, index, end_sequence, episode_price, consumed,
+                        end_timestamp, raw_units, parameters):
+    if len(index["sequence"]) < 32768 or np.sum(stops - starts, dtype=np.int64) < 64_000_000:
+        return None
+    sequence, prices, quantities, order_ids = (
+        np.ascontiguousarray(index[name], dtype=np.float64)
+        for name in ("sequence", "price", "quantity", "order_id")
+    )
+    episode_price, consumed = (np.ascontiguousarray(column, dtype=np.float64)
+                                for column in (episode_price, consumed))
+    scales = (parameters.theta_wall_seconds, parameters.theta_events, parameters.theta_price_ticks, parameters.theta_qty)
+    if (not all(math.isfinite(value) and value > 0 for value in scales)
+            or not all(np.isfinite(column).all() for column in (sequence, prices, quantities, order_ids, episode_price, consumed))
+            or min(prices.min(), quantities.min(), consumed.min()) <= 0
+            or sequence[0] < 0 or sequence[-1] > 2**53 or np.any(sequence != np.trunc(sequence))
+            or np.any(sequence[1:] <= sequence[:-1]) or np.any(end_sequence < 0) or np.any(end_sequence > 2**53)):
+        return None
+    wall_limit, event_limit, price_limit = (parameters.f40_search_wall_seconds,
+        parameters.f40_search_event_gap, parameters.f40_price_upper_ticks)
+    if not all(math.isfinite(value) and value > 0 for value in (wall_limit, event_limit, price_limit)):
+        return None
+    min_ratio = float(quantities.min()) / float(consumed.max())
+    max_ratio = float(quantities.max()) / float(consumed.min())
+    if min_ratio <= 0 or not math.isfinite(max_ratio):
+        return None
+    wall_scale, event_scale, price_scale, qty_scale = scales
+    weight_bound = (0.5 * (wall_limit / wall_scale) + 0.5 * (event_limit / event_scale)
+        + price_limit / price_scale + max(abs(math.log(min_ratio)), abs(math.log(max_ratio))) / qty_scale)
+    # 同组相邻委托的序号距离至少增加一。留出原线性剪枝的浮点余量，
+    # 并限制指数运算在正规数域内，首条的有序权重即为该组最大值。
+    if weight_bound > 2000. or 0.5 / event_scale <= 1e-10 * max(1., weight_bound):
+        return None
+    end_float = end_sequence.astype(np.float64)
+    lower = np.maximum(starts, np.searchsorted(sequence, end_float, side="right"))
+    upper = np.minimum(stops, np.searchsorted(sequence, end_float + math.floor(event_limit), side="right"))
+    upper = np.maximum(lower, upper)
+    queries = np.ascontiguousarray(np.argsort(lower, kind="stable"), dtype=np.int64)
+    windows = tuple(np.ascontiguousarray(column, dtype=np.int64)
+                    for column in (lower, upper, index["timestamp_ns"], end_timestamp, end_sequence))
+    features = (sequence, prices, quantities, episode_price, consumed)
+    group_scales = np.array((raw_units, price_limit, wall_scale, event_scale, price_scale), dtype=np.float64)
+    return queries, windows, features, group_scales
+
+
 def linear_candidate_blocks(starts, stops, index, end_sequence, episode_price, consumed,
         end_timestamp, raw_units, parameters, envelope, *, max_pairs, best_only=False, score_floor=-np.inf):
     from .formal_pair_native import current_pair_native_execution
     settings = current_pair_native_execution()
+    if best_only and score_floor == -np.inf and envelope == (np.inf, np.inf, 0.) and not settings.production_algorithms:
+        from .formal_f40_execution import current_f40_execution
+        if current_f40_execution().grouped_cost:
+            from .formal_calibration_assignment_native import current_calibration_assignment
+            from .formal_pair_native_batch import VERIFIED_NUMPY_MATH_VERSION
+            native = current_calibration_assignment()
+            group_inputs = (_grouped_cost_inputs(starts, stops, index, end_sequence, episode_price, consumed,
+                end_timestamp, raw_units, parameters)
+                if native is not None and np.__version__ == VERIFIED_NUMPY_MATH_VERSION else None)
+            if group_inputs is not None:
+                queries, windows, stock_columns, group_scales = group_inputs
+                with native.f40_cost_groups(stock_columns[1], stock_columns[2]) as (handle, group_count):
+                    if handle and group_count <= max_pairs:
+                        episode_batch = max_pairs // group_count
+                        evaluated = 0
+                        for begin in range(0, len(queries), episode_batch):
+                            ep, op, base, ratios, full = native.f40_cost_group_heads(handle,
+                                queries[begin:begin + episode_batch], windows, stock_columns, group_scales, group_count)
+                            weights = np.exp((base - np.abs(np.log(ratios)) / parameters.theta_qty) / 3.0)
+                            evaluated += len(ep)
+                            yield ep, op, weights, full
+                        from .formal_f40_streaming import _observe
+                        _observe("grouped_cost", episodes=len(queries), groups=group_count, heads=evaluated)
+                        return
     counts = stops - starts
     features = _linear_features
     ordered_assignment = None

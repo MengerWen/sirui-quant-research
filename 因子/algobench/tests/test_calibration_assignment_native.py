@@ -73,6 +73,58 @@ def test_large_ordered_f40_batch_preserves_candidate_output(native, monkeypatch)
         np.testing.assert_array_equal(new, old)
 
 
+def test_grouped_f40_cost_keeps_candidate_counts_and_best_weight_bits(native, monkeypatch):
+    from algobench.formal_calibration_assignment_native import calibration_assignment_execution
+    from algobench.formal_f40_candidates import best_candidate_positions, linear_candidate_blocks
+    from algobench.formal_f40_execution import F40Execution, f40_execution
+    from algobench.formal_pair_native_batch import VERIFIED_NUMPY_MATH_VERSION
+    from algobench.formal_structural_calibration import StructuralCalibrationParameters
+
+    if np.__version__ != VERIFIED_NUMPY_MATH_VERSION:
+        pytest.skip("requires verified NumPy math")
+    positions = np.arange(40_000, dtype=np.int64)
+    sequence = 2**53 - 50_000 + positions
+    timestamp = positions * 1000
+    index = dict(sequence=sequence.astype(float), price=(100 + positions % 14).astype(float),
+        quantity=(100 + positions % 12 * 100).astype(float), order_id=positions.astype(float),
+        timestamp_ns=timestamp)
+    starts = np.random.default_rng(74).permutation(np.arange(1, 3001, dtype=np.int64))
+    stops = starts + 28_000
+    params = StructuralCalibrationParameters(f40_search_event_gap=23_500.5, f40_search_wall_seconds=.5,
+        f40_price_upper_ticks=24., theta_wall_seconds=1., theta_events=11_000.,
+        theta_price_ticks=6., theta_qty=.5)
+    args = (starts, stops, index, sequence[starts-1], index['price'][starts], index['quantity'][starts-1],
+        timestamp[starts-1], 1., params, (np.inf,np.inf,0.))
+    group_batches = []
+    observe = native.f40_cost_group_heads
+
+    def track(*args):
+        rows = observe(*args)
+        group_batches.append(len(rows[0]))
+        return rows
+
+    def reduce(grouped):
+        best = {}
+        total = 0
+        with f40_execution(F40Execution(grouped_cost=grouped)):
+            for ep, op, weight, count in linear_candidate_blocks(*args, max_pairs=250_000, best_only=True):
+                total += count
+                selected = best_candidate_positions(ep, weight, len(starts))
+                for i in selected:
+                    row, order, score = int(ep[i]), int(op[i]), weight[i]
+                    prior = best.get(row)
+                    if prior is None or score > prior[0] or (score == prior[0] and order < prior[1]):
+                        best[row] = (score, order)
+        return total, {k: (int(w.view(np.uint64)), order) for k, (w, order) in best.items()}
+
+    monkeypatch.setattr(native, 'f40_cost_group_heads', track)
+    with calibration_assignment_execution(os.environ['SIRUI_TEST_CALIBRATION_ASSIGNMENT_BUILD']):
+        expected = reduce(False)
+        actual = reduce(True)
+    assert len(group_batches) > 1 and sum(group_batches) > 0
+    assert actual == expected
+
+
 @pytest.mark.parametrize('finite_columns', [True, False])
 def test_ordered_f40_features_preserve_every_tile_and_rounded_boundary(native, monkeypatch, finite_columns):
     from algobench import formal_calibration_assignment_native as assignment

@@ -78,6 +78,14 @@ class CalibrationAssignmentLibrary:
         self.library.calibration_observe_edges.restype = ct.c_int
         self.library.calibration_fill_edges.argtypes = [ct.c_int64] * 5 + [ct.c_int] * 3 + [ct.c_void_p] * 9
         self.library.calibration_fill_edges.restype = ct.c_int
+        self.library.calibration_f40_cost_group_open.argtypes = [ct.c_int64] + [ct.c_void_p] * 4
+        self.library.calibration_f40_cost_group_open.restype = ct.c_int
+        self.library.calibration_f40_cost_group_collect.argtypes = (
+            [ct.c_void_p] + [ct.c_int64] * 2 + [ct.c_void_p] * 9
+        )
+        self.library.calibration_f40_cost_group_collect.restype = ct.c_int
+        self.library.calibration_f40_cost_group_close.argtypes = [ct.c_void_p]
+        self.library.calibration_f40_cost_group_close.restype = None
 
     def check(self, code):
         if code:
@@ -90,6 +98,37 @@ class CalibrationAssignmentLibrary:
             return weights
         # The normal ufunc path applies the caller's NumPy error policy.
         return None
+
+    @contextmanager
+    def f40_cost_groups(self, prices, quantities):
+        handle, groups = ct.c_void_p(), ct.c_int64()
+        code = self.library.calibration_f40_cost_group_open(
+            len(prices), prices.ctypes.data, quantities.ctypes.data, ct.byref(handle), ct.byref(groups)
+        )
+        if code:
+            raise ValueError(self.library.calibration_assignment_error().decode("utf-8"))
+        try:
+            yield handle, groups.value
+        finally:
+            self.library.calibration_f40_cost_group_close(handle)
+
+    def f40_cost_group_heads(self, handle, queries, windows, features, scales, group_count):
+        integers = (queries, *windows)
+        pointers = lambda arrays: (ct.c_void_p * len(arrays))(*(array.ctypes.data for array in arrays))
+        capacity = len(queries) * group_count
+        episodes = np.empty(capacity, dtype=np.int64)
+        orders = np.empty(capacity, dtype=np.int64)
+        bases = np.empty(capacity, dtype=np.float64)
+        ratios = np.empty(capacity, dtype=np.float64)
+        written, full = ct.c_int64(), ct.c_int64()
+        status = self.library.calibration_f40_cost_group_collect(
+            handle, len(queries), capacity, pointers(integers), pointers(features), scales.ctypes.data,
+            *(column.ctypes.data for column in (episodes, orders, bases, ratios)),
+            ct.byref(written), ct.byref(full)
+        )
+        if status:
+            raise ValueError(self.library.calibration_assignment_error().decode("utf-8"))
+        return episodes[:written.value], orders[:written.value], bases[:written.value], ratios[:written.value], full.value
 
     def fill_edges(self, rows, columns, values, row_map, column_map, cursors, ends, indices, weights):
         integer_types = (np.int32, np.int64)

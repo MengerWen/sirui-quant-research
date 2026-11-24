@@ -3,9 +3,13 @@
 #include <cstdint>
 #include <exception>
 #include <limits>
+#include <map>
+#include <memory>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -183,6 +187,74 @@ int assignment(std::int64_t nr, std::int64_t nc, std::int64_t edges,
 
 }
 namespace {
+class F40CostGroups {
+    using Index = std::int64_t;
+
+public:
+    F40CostGroups(Index orders, const double* price, const double* quantity) : groups_(orders), ranks_(orders) {
+        std::map<std::pair<double, double>, Index> ids;
+        for (Index order = 0; order < orders; ++order) {
+            if (!std::isfinite(price[order]) || !std::isfinite(quantity[order]) || price[order] <= 0 || quantity[order] <= 0)
+                throw std::invalid_argument("F40 cost grouping requires positive finite order price and quantity");
+            const auto [position, first] = ids.try_emplace({price[order], quantity[order]}, positions_.size());
+            const auto group = position->second;
+            if (first) {
+                positions_.emplace_back();
+                first_.insert(order);
+            }
+            groups_[order] = group;
+            ranks_[order] = positions_[group].size();
+            positions_[group].push_back(order);
+        }
+    }
+
+    Index size() const { return static_cast<Index>(positions_.size()); }
+
+    void collect(Index episodes, Index capacity, const Index* const* integers, const double* const* values,
+                 const double* scales, Index* episode, Index* order, double* base, double* ratios,
+                 Index& written, Index& full) {
+        const auto queries = integers[0], low = integers[1], high = integers[2];
+        const auto order_time = integers[3], end_time = integers[4], end_sequence = integers[5];
+        const auto seq = values[0], price = values[1], quantity = values[2];
+        const auto end_price = values[3], consumed = values[4];
+        written = full = 0;
+        for (Index query = 0; query < episodes; ++query) {
+            const auto ep = queries[query];
+            const auto left = low[ep], right = high[ep];
+            if (left < position_ || right < left || right > static_cast<Index>(groups_.size()))
+                throw std::invalid_argument("F40 cost windows must advance within the order axis");
+            while (position_ < left) {
+                const auto previous = position_++;
+                const auto& positions = positions_[groups_[previous]];
+                const auto rank = ranks_[previous] + 1;
+                first_.erase(previous);
+                if (rank < static_cast<Index>(positions.size())) first_.insert(positions[rank]);
+            }
+            for (const auto head : first_) {
+                if (head >= right) break;
+                const auto distance = std::abs(price[head] - end_price[ep]) / scales[0];
+                if (distance > scales[1]) continue;
+                const auto& positions = positions_[groups_[head]];
+                const auto begin = positions.begin() + ranks_[head];
+                full += std::lower_bound(begin, positions.end(), right) - begin;
+                if (written == capacity) throw std::invalid_argument("F40 cost group buffer is full");
+                const auto wall = (order_time[head] - end_time[ep]) / 1e9;
+                const auto gap = seq[head] - static_cast<double>(end_sequence[ep]);
+                episode[written] = ep;
+                order[written] = head;
+                base[written] = -0.5 * (wall / scales[2]) - 0.5 * (gap / scales[3]) - distance / scales[4];
+                ratios[written++] = quantity[head] / consumed[ep];
+            }
+        }
+    }
+
+private:
+    std::vector<std::vector<Index>> positions_;
+    std::vector<Index> groups_, ranks_;
+    std::set<Index> first_;
+    Index position_ = 0;
+};
+
 struct EdgeScatter {
     std::int64_t edges, left, right, active_rows, capacity;
     const std::int64_t *row_map, *column_map;
@@ -270,6 +342,32 @@ void observe_candidate_edges(std::int64_t edges, std::int64_t left, std::int64_t
 }  // namespace
 
 extern "C" {
+int calibration_f40_cost_group_open(std::int64_t orders, const double* price, const double* quantity,
+        void** handle, std::int64_t* groups) noexcept {
+    return checked([&] {
+        if (orders <= 0) throw std::invalid_argument("F40 cost grouping requires an order axis");
+        auto index = std::make_unique<F40CostGroups>(orders, price, quantity);
+        *groups = index->size();
+        *handle = *groups <= orders / 16 ? index.release() : nullptr;
+    });
+}
+
+int calibration_f40_cost_group_collect(void* handle, std::int64_t episodes, std::int64_t capacity,
+        const std::int64_t* const* integers, const double* const* values, const double* scales,
+        std::int64_t* left, std::int64_t* right, double* base, double* ratios,
+        std::int64_t* written, std::int64_t* full) noexcept {
+    return checked([&] {
+        if (!handle || episodes < 0 || capacity < 0)
+            throw std::invalid_argument("invalid F40 cost group batch");
+        static_cast<F40CostGroups*>(handle)->collect(episodes, capacity, integers, values, scales,
+                                                    left, right, base, ratios, *written, *full);
+    });
+}
+
+void calibration_f40_cost_group_close(void* handle) noexcept {
+    delete static_cast<F40CostGroups*>(handle);
+}
+
 int calibration_fill_edges(std::int64_t edges, std::int64_t left, std::int64_t right,
         std::int64_t active_rows, std::int64_t capacity, int input_width, int offset_width, int column_width,
         const void* rows, const void* columns, const double* values, const std::int64_t* row_map,
