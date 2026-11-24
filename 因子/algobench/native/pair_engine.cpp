@@ -2303,7 +2303,6 @@ struct BorrowedWeightRows {
 };
 
 class PackedAssignmentBounds {
-    static constexpr std::int64_t group_width = 128;
     static constexpr std::int64_t minimum_block_edges = 16;
 
 public:
@@ -2317,16 +2316,25 @@ public:
 
     template<class Rows>
     PackedAssignmentBounds(const Rows& rows, std::int64_t nr, std::int64_t nc, std::int64_t block_budget)
-        : offsets_(nr + 1), initial_candidates_(nr, -1), equal_((nc - 1) / group_width + 1, group_width) {
+        : offsets_(nr + 1), initial_candidates_(nr, -1) {
         std::int64_t edges = 0;
         for (std::int64_t i = 0; i < nr; ++i) edges += rows.row(i).count;
+        if constexpr (std::is_same_v<Rows, PackedAssignmentRows>) {
+            if (edges >= 256'000'000 && block_budget == default_block_budget) {
+                // Large stock graphs release well over this index budget when pending edges become CSR.
+                group_shift_ = 6;
+                block_budget *= 2;
+            }
+        }
+        const auto group_width = std::int64_t{1} << group_shift_;
+        equal_.assign(((nc - 1) >> group_shift_) + 1, group_width);
         // If even dense column groups exhaust the budget, partition by edge rank instead.
         const auto chunk = edges > block_budget * group_width ? 1 + (edges - 1) / block_budget : 0;
         if (chunk) leaf_base_ = std::bit_ceil(equal_.size());
         maximum_.resize(chunk ? 2 * leaf_base_ : equal_.size());
         const auto maximum_blocks = static_cast<std::size_t>(std::min(block_budget, edges / minimum_block_edges));
         blocks_.reserve(maximum_blocks);
-        equal_.back() = (nc - 1) % group_width + 1;
+        equal_.back() = ((nc - 1) & (group_width - 1)) + 1;
         for (std::int64_t i = 0; i < nr; ++i) {
             const auto row = rows.row(i);
             if (row.count > INT32_MAX) {
@@ -2336,8 +2344,8 @@ public:
             if (chunk) {
                 for (std::int64_t first = 0; row.count - first >= chunk; first += chunk) {
                     const auto end = first + chunk;
-                    const auto left = leaf_base_ + row.column(first) / group_width;
-                    const auto right = leaf_base_ + row.column(end - 1) / group_width;
+                    const auto left = leaf_base_ + (row.column(first) >> group_shift_);
+                    const auto right = leaf_base_ + (row.column(end - 1) >> group_shift_);
                     // Sorted columns put every dual in the subtree common to both endpoints.
                     const auto group = left >> std::bit_width(left ^ right);
                     auto least_cost = row.cost(first);
@@ -2349,10 +2357,10 @@ public:
                 continue;
             }
             for (std::int64_t first = 0, last = 0; first < row.count && blocks_.size() < maximum_blocks; first = last) {
-                const auto group = row.column(first) / group_width;
+                const auto group = row.column(first) >> group_shift_;
                 last = first + 1;
                 double least_cost = row.cost(first);
-                for (; last < row.count && row.column(last) / group_width == group; ++last) {
+                for (; last < row.count && (row.column(last) >> group_shift_) == group; ++last) {
                     least_cost = std::min(least_cost, row.cost(last));
                 }
                 if (last - first >= minimum_block_edges) {
@@ -2388,7 +2396,7 @@ public:
     }
 
     void update(std::span<double> dual, std::int64_t j, double value) {
-        const auto group = j / group_width;
+        const auto group = j >> group_shift_;
         auto node = leaf_base_ + group;
         auto& maximum = maximum_[node];
         auto& equal = equal_[group];
@@ -2400,8 +2408,8 @@ public:
         } else if (value == maximum && previous != maximum) {
             ++equal;
         } else if (value < maximum && previous == maximum && --equal == 0) {
-            const auto begin = group * group_width;
-            const auto end = std::min(begin + group_width, static_cast<std::int64_t>(dual.size()));
+            const auto begin = group << group_shift_;
+            const auto end = std::min((group + 1) << group_shift_, static_cast<std::int64_t>(dual.size()));
             const auto entries = dual.subspan(begin, end - begin);
             maximum = *std::max_element(entries.begin(), entries.end());
             equal = std::count(entries.begin(), entries.end(), maximum);
@@ -2417,6 +2425,7 @@ public:
     }
 
 private:
+    int group_shift_ = 7;
     std::size_t leaf_base_ = 0;
     std::vector<std::int64_t> offsets_;
     std::vector<std::int32_t> initial_candidates_;
