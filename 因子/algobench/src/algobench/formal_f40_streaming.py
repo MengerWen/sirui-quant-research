@@ -533,37 +533,44 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
         np.cumsum(counts[active_left], out=indptr[1:])
         indices = np.empty(edge_count, dtype=np.int32 if compact else dtype)
         weights = np.empty(edge_count, dtype=np.float64)
-        cursors = indptr[:-1].copy()
-
-        scatter = native.fill_edges if native is not None else _fill_edges
-
-        def fill(batch):
-            rows, columns = endpoints(batch)
-            scatter(rows, columns, batch["W"], left_map, right_map, cursors, indptr[1:], indices, weights)
-            if grouped:
-                _top_two_edges(rows, columns, batch["W"], *margins)
-
-        replay, _ = builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
-            minimum_weight=parameters.lambda40, candidate_sink=fill)
-        if replay.attrs["streamed_candidate_count"] != edge_count or replay.attrs["full_candidate_count"] != telemetry["candidates"] or not np.array_equal(cursors, indptr[1:]):
-            raise ValueError("F40 candidate replay differs from counting pass")
         if grouped:
+            replay, _ = builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
+                minimum_weight=parameters.lambda40, group_fill=(left_map, right_map, indptr, indices, weights, margins))
             telemetry["positive_candidate_margins"] = candidate_margin_summary(margins)
+        else:
+            cursors = indptr[:-1].copy()
+            scatter = native.fill_edges if native is not None else _fill_edges
+
+            def fill(batch):
+                rows, columns = endpoints(batch)
+                scatter(rows, columns, batch["W"], left_map, right_map, cursors, indptr[1:], indices, weights)
+
+            replay, _ = builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
+                minimum_weight=parameters.lambda40, candidate_sink=fill)
+            if not np.array_equal(cursors, indptr[1:]):
+                raise ValueError("F40 candidate replay differs from counted row sizes")
+        if (replay is None or replay.attrs["streamed_candidate_count"] != edge_count
+                or replay.attrs["full_candidate_count"] != telemetry["candidates"]):
+            raise ValueError("F40 candidate replay differs from counting pass")
         if isinstance(builder, _CandidateMemoryReplay):
             builder.release_batches()
+        filled_at = time.perf_counter()
         shape = (len(active_left), len(active_right))
-        if compact:
-            graph = _CompactF40Graph(weights, indices, indptr, shape)
+        graph = (_CompactF40Graph(weights, indices, indptr, shape) if compact
+                 else sparse.csr_matrix((weights, indices, indptr), shape=shape, copy=False))
+        if grouped:
+            graph.has_canonical_format = True
+        elif compact:
             graph.canonicalize()
         else:
-            graph = sparse.csr_matrix((weights, indices, indptr), shape=shape, copy=False)
             graph.sort_indices()
             if not graph.has_canonical_format:
                 raise ValueError("F40 streaming requires unique candidate pairs")
         csr_ready_at = time.perf_counter()
         if observed:
             _observe("csr_ready", edges=edge_count, csr_bytes=graph.data.nbytes+graph.indices.nbytes+graph.indptr.nbytes,
-                graph_build_seconds=csr_ready_at-graph_started)
+                graph_build_seconds=csr_ready_at-graph_started, fill_seconds=filled_at-graph_started,
+                canonicalization_seconds=csr_ready_at-filled_at, grouped_fill=grouped)
         selected_rows, selected_columns, selected_weights = [], [], []
         components, row_starts, row_counts = np.unique(left_components, return_index=True, return_counts=True)
         right_labels, column_starts, column_counts = np.unique(right_components, return_index=True, return_counts=True)

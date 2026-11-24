@@ -125,8 +125,9 @@ def test_grouped_f40_cost_keeps_candidate_counts_and_best_weight_bits(native, mo
     assert actual == expected
 
 
-def test_grouped_f40_observation_preserves_degrees_components_and_strict_cutoff(native):
-    from algobench.formal_f40_streaming import _count_edges, _roots
+@pytest.mark.parametrize('offset_type,column_type', [(np.int32,np.int32),(np.int64,np.int32),(np.int64,np.int64)])
+def test_grouped_f40_observation_preserves_degrees_components_and_strict_cutoff(native, offset_type, column_type):
+    from algobench.formal_f40_streaming import _count_edges, _roots, _top_two_edges, candidate_margin_arrays
     from algobench.formal_pair_native_batch import VERIFIED_NUMPY_MATH_VERSION, numpy_math_loops
 
     if np.__version__ != VERIFIED_NUMPY_MATH_VERSION:
@@ -148,8 +149,8 @@ def test_grouped_f40_observation_preserves_degrees_components_and_strict_cutoff(
     rows = np.repeat(np.arange(len(starts)), widths)
     columns = np.concatenate([np.arange(first, end) for first, end in zip(starts, stops)])
     distance = abs(prices[columns]-episode_prices[rows])
-    score = (-0.5*((time[columns]-time_end[rows])/1e9)/scales[2]
-             -0.5*(sequence[columns]-sequence_end[rows])/scales[3] - distance/scales[4]
+    score = (-0.5*(((time[columns]-time_end[rows])/1e9)/scales[2])
+             -0.5*((sequence[columns]-sequence_end[rows])/scales[3]) - distance/scales[4]
              -np.abs(np.log(quantities[columns]/consumed[rows]))/scales[5])/3.
     weights = np.exp(score)
     cutoff = weights[0]
@@ -163,17 +164,39 @@ def test_grouped_f40_observation_preserves_degrees_components_and_strict_cutoff(
     expected = counts.copy(), degrees.copy(), parents.copy()
     _count_edges(left_axis[rows[positive]],right_axis[columns[positive]],*expected,len(counts))
     binding = numpy_math_loops()
+    queries = np.arange(len(starts),dtype=np.int64)
+    windows = (starts,stops,time,time_end,sequence_end)
+    features = (sequence,prices,quantities,episode_prices,consumed)
     with native.f40_cost_groups(prices, quantities) as (handle, _):
         assert handle
-        tally = native.observe_f40_groups(handle, np.arange(len(starts), dtype=np.int64),
-            (starts, stops, time, time_end, sequence_end),
-            (sequence, prices, quantities, episode_prices, consumed), scales, cutoff, binding[0],
+        tally = native.observe_f40_groups(handle,queries,windows,features,scales,cutoff,binding[0],
             left_axis,right_axis,counts,degrees,parents)
     assert tally[:2] == (int(eligible.sum()), int(positive.sum()))
     assert tally[2] > 0 and tally[3] > 0
     np.testing.assert_array_equal(counts,expected[0])
     np.testing.assert_array_equal(degrees,expected[1])
     np.testing.assert_array_equal(_roots(parents),_roots(expected[2]))
+
+    row_map = np.full(len(counts),-1,np.int64)
+    row_map[counts>0] = np.arange(np.count_nonzero(counts))
+    column_map = np.full(len(degrees),-1,np.int64)
+    column_map[degrees>0] = np.arange(np.count_nonzero(degrees))
+    offsets = np.r_[0,np.cumsum(counts[counts>0])].astype(offset_type)
+    actual_columns = np.empty(tally[1],column_type)
+    actual_weights = np.empty(tally[1])
+    margins = candidate_margin_arrays(len(counts),len(degrees))
+    with native.f40_cost_groups(prices,quantities) as (handle,_):
+        assert handle
+        written = native.fill_f40_groups(handle,queries,windows,features,scales,cutoff,binding[0],
+            left_axis,right_axis,row_map,column_map,offsets,actual_columns,actual_weights,margins)
+    assert written==tally
+    positive_rows, positive_columns = left_axis[rows[positive]],right_axis[columns[positive]]
+    np.testing.assert_array_equal(actual_columns,column_map[positive_columns])
+    np.testing.assert_array_equal(actual_weights.view(np.uint64),weights[positive].view(np.uint64))
+    expected_margins = candidate_margin_arrays(len(counts),len(degrees))
+    _top_two_edges(positive_rows,positive_columns,weights[positive],*expected_margins)
+    for actual, reference in zip(margins,expected_margins,strict=True):
+        np.testing.assert_array_equal(actual.view(np.uint64),reference.view(np.uint64))
 
 
 @pytest.mark.parametrize('finite_columns', [True, False])

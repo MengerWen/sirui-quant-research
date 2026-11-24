@@ -767,6 +767,7 @@ def build_f40_candidates(
     candidate_sink=None,
     candidate_axes=None,
     group_observation=None,
+    group_fill=None,
 ) -> tuple[pd.DataFrame | None, Mapping[str, np.ndarray]]:
     if not math.isfinite(raw_units_per_tick) or raw_units_per_tick <= 0:
         raise ValueError("raw_units_per_tick must be positive and finite")
@@ -774,8 +775,10 @@ def build_f40_candidates(
         raise ValueError("minimum_weight must be nonnegative and finite")
     if candidate_sink is not None and best_only:
         raise ValueError("candidate streaming requires complete positive edges")
-    if group_observation is not None and (candidate_axes is None or candidate_sink is not None or best_only):
-        raise ValueError("F40 grouped observation requires candidate node axes")
+    grouped = group_observation is not None or group_fill is not None
+    if grouped and (candidate_axes is None or candidate_sink is not None or best_only
+                    or group_observation is not None and group_fill is not None):
+        raise ValueError("F40 grouped execution requires candidate node axes and one output")
     columns = (
         "episode_id",
         "episode_end_seq",
@@ -827,7 +830,7 @@ def build_f40_candidates(
     episode_frame = episode_frame[episode_frame["_end_ts"].notna()].reset_index(
         drop=True
     )
-    if group_observation is not None and (len(indexed) != 1 or episode_frame["side"].nunique() != 1
+    if grouped and (len(indexed) != 1 or episode_frame["side"].nunique() != 1
             or str(episode_frame["side"].iloc[0]) not in indexed):
         return None, {}
     anchors = {
@@ -893,17 +896,17 @@ def build_f40_candidates(
             anchors["wall"][output_positions] = (order_timestamp_ns[found] - end_timestamp_ns[existing]) / 1e9
             anchors["event"][output_positions] = side_index["sequence"][found] - episode_end_seq[existing]
             anchors["price"][output_positions] = np.abs(side_index["price"][found] - episode_price[existing]) / raw_units_per_tick
-        encoded = candidate_axes is not None and (candidate_sink is not None or group_observation is not None)
+        encoded = candidate_axes is not None and (candidate_sink is not None or grouped)
         if encoded:
             from .formal_f40_candidates import candidate_axis_positions
             left, right, end_seq, submit_seq = candidate_axes
             left_positions = candidate_axis_positions(left, end_seq, episode_id, episode_end_seq)
             right_positions = candidate_axis_positions(right, submit_seq, side_index["order_id"], side_index["sequence"])
-        if group_observation is not None:
-            from .formal_f40_candidates import observe_grouped_candidates
-            observed = observe_grouped_candidates(starts, stops, side_index, episode_end_seq, episode_price,
+        if grouped:
+            from .formal_f40_candidates import grouped_linear_candidates
+            observed = grouped_linear_candidates(starts, stops, side_index, episode_end_seq, episode_price,
                 consumed_qty, end_timestamp_ns, raw_units_per_tick, parameters, minimum_weight, left_positions,
-                right_positions, group_observation)
+                right_positions, group_observation, group_fill)
             if observed is None:
                 return None, {}
             full_candidate_count, candidate_count = observed
@@ -960,7 +963,7 @@ def build_f40_candidates(
         independent_matching_slices = []
     candidate_frame.attrs["unique_pairs"] = not orders["order_id"].duplicated().any()
     candidate_frame.attrs["full_candidate_count"] = full_candidate_count
-    if candidate_sink is not None or group_observation is not None:
+    if candidate_sink is not None or grouped:
         candidate_frame.attrs["streamed_candidate_count"] = candidate_count
         independent_matching_slices = []
     candidate_frame.attrs["independent_matching_slices"] = tuple(

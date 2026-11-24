@@ -154,8 +154,8 @@ def _grouped_linear_inputs(starts, stops, index, end_sequence, episode_price, co
     return queries, windows, features, group_scales
 
 
-def observe_grouped_candidates(starts, stops, index, end_sequence, episode_price, consumed, end_timestamp,
-                               raw_units, parameters, cutoff, left_axis, right_axis, observation):
+def grouped_linear_candidates(starts, stops, index, end_sequence, episode_price, consumed, end_timestamp,
+                              raw_units, parameters, cutoff, left_axis, right_axis, observation, output):
     from .formal_pair_native import current_pair_native_execution
     from .formal_pair_native_batch import VERIFIED_NUMPY_MATH_VERSION, numpy_math_loops
     from .formal_calibration_assignment_native import current_calibration_assignment
@@ -171,17 +171,20 @@ def observe_grouped_candidates(starts, stops, index, end_sequence, episode_price
         return None
     queries, windows, columns, scales = inputs
     try:
-        math, capsules = numpy_math_loops()
+        math, _math_owner = numpy_math_loops()
     except RuntimeError:
         return None
     with native.f40_cost_groups(columns[1], columns[2]) as (handle, groups):
         if not handle:
             return None
-        observed = native.observe_f40_groups(handle, queries, windows, columns,
-            np.append(scales, parameters.theta_qty), cutoff, math, left_axis, right_axis, *observation)
+        arguments = (handle, queries, windows, columns, np.append(scales, parameters.theta_qty),
+                     cutoff, math, left_axis, right_axis)
+        observed = (native.observe_f40_groups(*arguments,*observation) if output is None
+                    else native.fill_f40_groups(*arguments,*output))
     from .formal_f40_streaming import _observe
     full, positive, intervals, near = observed
-    _observe("grouped_observation", episodes=len(queries), groups=groups, eligible=full,
+    _observe("grouped_observation" if output is None else "grouped_fill",
+             episodes=len(queries), groups=groups, eligible=full,
              positive=positive, intervals=intervals, cutoff_checks=near)
     return full, positive
 
