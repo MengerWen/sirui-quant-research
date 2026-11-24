@@ -24,6 +24,7 @@ except ImportError:  # pragma: no cover - no-Numba developer environments.
 from .formal_chains import (
     AggressiveClusterArtifact,
     ChainArtifact,
+    _group_edges_by_chain,
     build_aggressive_clusters,
     build_order_chains,
 )
@@ -1436,7 +1437,9 @@ def _simple_path_scorer_output(artifacts, params, chain_artifact, *, high_confid
     if high_confidence and params.tau_hc is None:
         raise ValueError("high-confidence paths require frozen tau_hc")
     workspace = current_scoring_workspace()
-    compute = lambda: simple_path_quality(chain_artifact.edges)
+    def compute():
+        edges = chain_artifact.edges
+        return simple_path_quality(edges, components=_group_edges_by_chain(edges).values())
     quality = workspace.get_or_compute("simple_path_quality", (id(chain_artifact),), compute, phase="chain") if workspace else compute()
     by_node = {node: row for row in quality for node in row.nodes}
     scores = {}

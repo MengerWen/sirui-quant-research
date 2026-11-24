@@ -54,3 +54,21 @@ def test_bottleneck_support_equals_full_components_with_branches_cycles_and_miss
             replacement_order_id=lambda x: x.replacement_order_id + 100)], ignore_index=True).sample(frac=1, random_state=7)
         expected = [row.minimum for row in simple_path_quality(frame) if row.valid and row.minimum > 0]
         np.testing.assert_array_equal(simple_path_bottlenecks(frame), expected)
+
+
+def test_path_quality_preserves_branch_and_null_evidence_with_resolved_chain_groups():
+    from dataclasses import asdict
+
+    from algobench.formal_chains import _group_edges_by_chain
+
+    connected = edges().assign(chain_id="path")
+    missing = edges((.9, np.nan, .8)).assign(
+        cancel_order_id=lambda x: x.cancel_order_id + 10,
+        replacement_order_id=lambda x: x.replacement_order_id + 10, chain_id="missing")
+    branched = edges().assign(
+        cancel_order_id=[31, 32, 32], replacement_order_id=[32, 33, 34], chain_id="branch")
+    frame = pd.concat([connected, missing, branched], ignore_index=True).sample(frac=1, random_state=11)
+    expected = simple_path_quality(frame)
+    actual = simple_path_quality(frame, components=_group_edges_by_chain(frame).values())
+    pd.testing.assert_frame_equal(pd.DataFrame(map(asdict, actual)),
+        pd.DataFrame(map(asdict, expected)), check_exact=True)

@@ -97,16 +97,9 @@ def simple_path_positive_bottlenecks(edges):
     return _bottleneck_support(codes[:, 0], codes[:, 1], raw, len(nodes))
 
 
-def simple_path_quality(edges: pd.DataFrame) -> tuple[SimplePathQuality, ...]:
-    if edges.empty:
-        return ()
-    required = ("cancel_order_id", "replacement_order_id", "cancel_seq", "replacement_submit_seq", "edge_score")
-    missing = set(required)-set(edges)
-    if missing:
-        raise KeyError(f"path edges are missing columns: {sorted(missing)}")
-    ids = edges.loc[:, required[:2]].apply(pd.to_numeric, errors="raise").to_numpy(dtype=np.int64)
-    measurements = edges.loc[:, required[2:]].apply(pd.to_numeric, errors="coerce").to_numpy(dtype=float)
+def _edge_components(ids):
     parent = {}
+
     def find(node):
         parent.setdefault(node, node)
         while parent[node] != node:
@@ -120,18 +113,34 @@ def simple_path_quality(edges: pd.DataFrame) -> tuple[SimplePathQuality, ...]:
     groups = {}
     for index, (left, _) in enumerate(ids):
         groups.setdefault(find(int(left)), []).append(index)
+    return groups.values()
+
+
+def simple_path_quality(edges: pd.DataFrame, *, components=None) -> tuple[SimplePathQuality, ...]:
+    """Compute quality using the edge rows of the already resolved components when supplied."""
+    if edges.empty:
+        return ()
+    required = ("cancel_order_id", "replacement_order_id", "cancel_seq", "replacement_submit_seq", "edge_score")
+    missing = set(required)-set(edges)
+    if missing:
+        raise KeyError(f"path edges are missing columns: {sorted(missing)}")
+    ids = edges.loc[:, required[:2]].apply(pd.to_numeric, errors="raise").to_numpy(dtype=np.int64)
+    measurements = edges.loc[:, required[2:]].apply(pd.to_numeric, errors="coerce").to_numpy(dtype=float)
+    scores = measurements[:, 2]
+    observed_edges = np.isfinite(measurements).all(axis=1) & (scores >= 0) & (scores <= 1)
+    unbranched = ~(pd.Index(ids[:, 0]).duplicated(keep=False) | pd.Index(ids[:, 1]).duplicated(keep=False))
+    valid_edges = unbranched & (measurements[:, 1] > measurements[:, 0])
     result = []
-    for positions in groups.values():
-        pairs, raw = ids[positions], measurements[positions]
-        nodes = tuple(sorted(set(pairs.ravel().tolist())))
-        observed = bool(np.isfinite(raw).all() and np.all((raw[:,2] >= 0) & (raw[:,2] <= 1)))
+    for positions in _edge_components(ids) if components is None else components:
+        nodes = tuple(sorted(set(ids[positions].ravel().tolist())))
+        observed = bool(observed_edges[positions].all())
         # 连通性由上面的完整边表保证；度数与边数检查同时排除分支和环。
-        valid = (observed and len(pairs) >= 2 and len(pairs) == len(nodes)-1
-            and len(np.unique(pairs[:,0])) == len(pairs) and len(np.unique(pairs[:,1])) == len(pairs)
-            and bool(np.all(raw[:,1] > raw[:,0])))
-        minimum = float(raw[:,2].min()) if observed else math.nan
-        geometric = (float(np.exp(np.mean(np.log(raw[:,2])))) if minimum > 0 else 0.) if observed else math.nan
-        result.append(SimplePathQuality(nodes, observed, valid, len(pairs), minimum, geometric))
+        valid = (observed and len(positions) >= 2 and len(positions) == len(nodes)-1
+            and bool(valid_edges[positions].all()))
+        values = measurements[positions][:, 2]
+        minimum = float(values.min()) if observed else math.nan
+        geometric = (float(np.exp(np.mean(np.log(values)))) if minimum > 0 else 0.) if observed else math.nan
+        result.append(SimplePathQuality(nodes, observed, valid, len(positions), minimum, geometric))
     return tuple(result)
 
 
