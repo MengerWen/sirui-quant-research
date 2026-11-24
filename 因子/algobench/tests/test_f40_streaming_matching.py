@@ -362,3 +362,28 @@ def test_memory_candidate_replay_has_owned_immutable_buffers_and_exact_graph():
     replay.batches.clear()
     with pytest.raises(ValueError, match="row count changed"):
         replay(episodes, orders, params, **options)
+
+
+def test_memory_replay_releases_candidate_buffers_before_sparse_solve(monkeypatch):
+    from algobench import formal_f40_streaming as streaming
+    from algobench.formal_f40_execution import F40Execution, f40_execution
+
+    episodes, orders, params = graph_case(300)
+    released = []
+    release = streaming._CandidateMemoryReplay.release_batches
+    solve = streaming._solve_component
+
+    def record_release(replay):
+        assert replay.batches and replay.retained_bytes > 0
+        release(replay)
+        released.append(replay)
+
+    def inspect_solve(*args, **kwargs):
+        assert released and all(not replay.batches for replay in released)
+        return solve(*args, **kwargs)
+
+    monkeypatch.setattr(streaming._CandidateMemoryReplay, "release_batches", record_release)
+    monkeypatch.setattr(streaming, "_solve_component", inspect_solve)
+    with f40_execution(F40Execution(candidate_memory_bytes=16 * 1024 * 1024)):
+        matches, counts = stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
+    assert len(matches) > 0 and released[0].replayed_rows == counts["retained_candidates"]

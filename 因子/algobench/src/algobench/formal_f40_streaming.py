@@ -190,6 +190,11 @@ class _CandidateMemoryReplay(_CandidateReplay):
         self.replayed_rows = 0
         self.available = self.max_bytes > 0
 
+    def release_batches(self):
+        """Keep the measured cache size while releasing its candidate arrays."""
+        self.available = False
+        self.batches.clear()
+
     def __call__(self, episodes, orders, parameters, **kwargs):
         sink = kwargs.pop("candidate_sink", None)
         identity = (id(episodes), id(orders), parameters, kwargs)
@@ -522,6 +527,8 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
             minimum_weight=parameters.lambda40, candidate_sink=fill)
         if replay.attrs["streamed_candidate_count"] != edge_count or replay.attrs["full_candidate_count"] != telemetry["candidates"] or not np.array_equal(cursors, indptr[1:]):
             raise ValueError("F40 candidate replay differs from counting pass")
+        if isinstance(builder, _CandidateMemoryReplay):
+            builder.release_batches()
         shape = (len(active_left), len(active_right))
         if compact:
             graph = _CompactF40Graph(weights, indices, indptr, shape)
