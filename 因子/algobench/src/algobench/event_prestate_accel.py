@@ -1020,15 +1020,20 @@ def _attach_post_state(result, windows, events, output, *, top_n, trade_lookback
 def _materialize_post_state(windows, events, output, *, top_n, trade_lookback_ms, columns=None,
         replay_inputs=None):
     from .event_prestate import EVENT_PRESTATE_COLUMNS
+    from .formal_lifecycle_accel import inferred_optional_int64
     if replay_inputs is not None and (columns is None or set(columns) & _TOPN_LIST_COLUMNS):
         return _replay_post_state(windows, events, replay_inputs, top_n=top_n,
             trade_lookback_ms=trade_lookback_ms, columns=columns)
     post = _materialize(windows, events, (*output[:6], *output[14:22], *output[-3:]),
         top_n=top_n, trade_lookback_ms=trade_lookback_ms,
         columns=EVENT_PRESTATE_COLUMNS if columns is None else columns)
-    for name in ("best_bid_tick_pre", "best_ask_tick_pre", "spread_ticks_pre", "pre_state_complete_pre"):
+    for name in ("best_bid_tick_pre", "best_ask_tick_pre", "spread_ticks_pre"):
         if name in post:
-            post[name] = list(post[name])
+            values = post[name].array
+            post[name] = (inferred_optional_int64(values.to_numpy(dtype=np.int64, na_value=0), values.isna())
+                          if len(values) else [])
+    if "pre_state_complete_pre" in post:
+        post["pre_state_complete_pre"] = list(post["pre_state_complete_pre"])
     return post
 
 
