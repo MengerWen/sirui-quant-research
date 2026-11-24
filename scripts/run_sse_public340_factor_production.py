@@ -972,6 +972,12 @@ def stock_probe(args, preflight):
     if (diagnostic_target is not None or diagnostic_rows is not None) and args.stock_mode != 'bbo-diagnostic':
         raise ValueError('指定 BBO 规格、方向或候选行数时必须使用首批诊断')
     f40_reservation = (getattr(args,'stock_f40_candidate_memory_mib',None) or 0)*1024**2
+    f40_parallel_graph = None
+    f40_parallel_bytes = 0
+    if getattr(args,'stock_f40_parallel_sides',False):
+        graph_bytes = 16*1024**3
+        f40_parallel_graph = str(args.hot/'f40-side-admission'/args.attempt), graph_bytes
+        f40_parallel_bytes = graph_bytes + f40_reservation
     post_quote_projection = getattr(args,'stock_post_quote_projection',False)
     day = args.date[0]
     ensure_clock(args,preflight,day)
@@ -1019,7 +1025,8 @@ def stock_probe(args, preflight):
         if not item.input_rows:
             raise ValueError('单股验收输入为空')
         stream_bytes = native_probe_bytes or stock_stream_reservation(preflight['resources'], item.input_rows)
-        lease = ledger.acquire(1,max(64*1024**2,item.input_rows*20000)+f40_reservation+stream_bytes,label='probe-parent')
+        lease = ledger.acquire(1,max(64*1024**2,item.input_rows*20000)+f40_reservation+f40_parallel_bytes+stream_bytes,
+            label='probe-parent')
         if lease is None:
             raise ValueError('单股父进程资源准入失败')
         with lease:
@@ -1035,6 +1042,7 @@ def stock_probe(args, preflight):
             try:
                 candidate = score_stock(item,phases[item.code],f40_candidate_reservation_bytes=f40_reservation,
                     post_quote_projection=post_quote_projection,
+                    **({'f40_parallel_graph': f40_parallel_graph} if f40_parallel_graph else {}),
                     **({'native_stock_probe': native_probe} if native_probe is not None else {}))
             except BboBatchDiagnostic as error:
                 if args.stock_mode != 'bbo-diagnostic':
@@ -1048,6 +1056,8 @@ def stock_probe(args, preflight):
             sides=candidate.get('shards',{}).get('production_pair_bbo_side_records',[])
             if len(sides)!=4 or not all(row.get('checkpoint_reused') for row in sides):
                 raise ValueError('指定的四侧 BBO 断点没有全部实际复用')
+        if f40_parallel_graph and candidate['f40_matching_cache'].get('matching_side_workers') != 2:
+            raise ValueError('F40 双侧对照未实际借到额外工位')
         if reference is not None:
             left,right = reference['values'],candidate['values']
             equal = (left.view(np.uint64)==right.view(np.uint64)) | (np.isnan(left)&np.isnan(right))
@@ -1083,6 +1093,8 @@ def stock_probe(args, preflight):
         result['native_pair_probe']['parent_memory_bytes'] = native_probe_bytes
     if f40_reservation:
         result['f40_candidate_reservation_bytes']=f40_reservation
+    if f40_parallel_graph:
+        result['f40_parallel_graph_memory_bytes']=f40_parallel_graph[1]
     if post_quote_projection:
         result['post_quote_projection']=True
     if preflight.get('interval_calibration'):
@@ -1516,6 +1528,8 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
         help='复用股内原生配对分片完成一只已签收股票的有界对照')
     result.add_argument('--stock-f40-candidate-memory-mib',type=int,choices=(1024,2048,3072,4096),
         help='为单股 F40 一次构图和逐边复用预留内存')
+    result.add_argument('--stock-f40-parallel-sides', action='store_true',
+        help='使用已签收的单股基准对照 F40 买卖侧并行')
     result.add_argument('--stock-post-quote-projection',action='store_true',
         help='单股验收只物化正式因子读取的盘口后态列')
     result.add_argument('--production-post-quote-projection',action='store_true',
@@ -1559,6 +1573,9 @@ def main(argv=None):
     if args.stock_f40_candidate_memory_mib and (args.command!='stock' or args.stock_mode!='candidate'
             or len(args.code or ())!=1 or args.formal_production):
         raise ValueError('F40 候选复用内存试算要求单只股票及 candidate 入口')
+    if args.stock_f40_parallel_sides and (not args.stock_f40_candidate_memory_mib
+            or args.stock_baseline_output is None or args.f40_cache_root or args.save_stock_result):
+        raise ValueError('F40 双侧对照要求单股候选内存预约、额外工位和同参已签收基准')
     if args.stock_pair_threads is not None and (args.command != 'stock' or args.stock_mode != 'candidate'
             or len(args.code or ()) != 1 or args.formal_production or args.stock_baseline_output is None
             or args.save_stock_result or args.stock_bbo_side_partitions or args.require_bbo_reuse

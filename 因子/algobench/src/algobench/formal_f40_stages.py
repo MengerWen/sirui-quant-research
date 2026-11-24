@@ -765,6 +765,8 @@ def _match_f40_sources(episodes, orders, parameters, *, raw_units_per_tick):
             lease=settings.matching_compute_ledger.acquire(1,label='f40-independent-side')
             if lease is not None:
                 from contextvars import copy_context
+                if settings.matching_cache_telemetry is not None:
+                    settings.matching_cache_telemetry['matching_side_workers'] = 2
                 def side(group):
                     with f40_execution(replace(settings,matching_max_side_workers=1)):
                         return _match_f40_sources(*group,parameters,raw_units_per_tick=raw_units_per_tick)
