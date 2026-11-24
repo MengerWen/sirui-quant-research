@@ -1,0 +1,65 @@
+# 沪市开盘五分钟 C++ 辅助因子
+
+B1-1 的独立入口接收一个沪市股票日和所属频道的 EQUITY_CLOCK，输出撤单相位买卖各 24 列及公开深度 20 列。取数、全池调度、272 列主因子及发布由后续阶段接入。
+
+## 构建与调用
+
+Linux 使用与已签沪深内核一致的 NumPy 2.4.6 PocketFFT、AVX-512 SVML 和 ILP64 OpenBLAS，构建时核对这些依赖的 SHA-256。SciPy 1.18.0 的 LSAP 源码同时绑定，留给后续匹配阶段。Arrow 使用 25.0.0 C++ 头文件和共享库，OpenSSL 负责冻结配置字节校验。把下列变量指向已冻结的依赖，再从本目录执行。
+
+```bash
+export ARROW_INCLUDE=/path/to/arrow/include
+export ARROW_LIBRARY=/path/to/libarrow.so
+export POCKETFFT_SOURCE=/path/to/pocketfft-33ae5dc
+export SVML_SOURCE=/path/to/numpy-svml
+export OPENBLAS_LIBRARY=/path/to/libscipy_openblas64_.so
+export SCIPY_LSAP_SOURCE=/path/to/scipy-rectangular-lsap
+bash build-linux.sh /path/to/build
+env -i PATH=/nonexistent OPENBLAS_NUM_THREADS=1 LD_LIBRARY_PATH="$ARROW_LIBDIR:$OPENBLAS_LIBDIR" \
+    /path/to/build/sse340_page_probe opening-auxiliary /path/to/runtime.json \
+    < stock.shpages > stock.arrow
+```
+
+构建脚本对 `libsse340_page_core.so` 和 `sse340_page_probe` 分别运行 `ldd`。`ARROW_LIBDIR` 与 `OPENBLAS_LIBDIR` 分别指向 Arrow 和 OpenBLAS 共享库及其传递依赖所在目录。`opening-auxiliary` 和 `opening-audit` 要求正式 601 日 `runtime.json` 的原始字节 SHA-256 为 `36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9`，并检查配置 schema 和 v3 范围。B1-1 的 68 列公式无需读取其拟合参数值。
+
+Windows 本地合同构建使用 Arrow 24.0.0、同版本 PocketFFT、NumPy 2.4.6 的 Windows OpenBLAS 和 MSVC CRT 逐元素数学函数。仅启用 `contract` 与 `contract-audit`。编译与运行需要 AVX-512。
+
+```powershell
+cmake -S . -B D:/path/to/build -G 'Visual Studio 16 2019' -A x64 `
+    -DSSE340_WINDOWS_CONTRACT_ONLY=ON -DSSE340_BUILD_CONTRACT_FIXTURE=ON `
+    -DARROW_INCLUDE=D:/path/to/pyarrow/include -DARROW_LIBRARY=D:/path/to/pyarrow/arrow.lib `
+    -DPOCKETFFT_SOURCE=D:/path/to/pocketfft-33ae5dc `
+    -DOPENBLAS_LIBRARY=D:/path/to/numpy.libs/libscipy_openblas64_-63c857e738469261263c764a36be9436.dll
+cmake --build D:/path/to/build --config Release --parallel 4
+```
+
+`sse340_contract_fixture.exe EXISTING_DIR` 写出六个可重复生成的合成股票日。`sse340_page_probe.exe contract-audit` 从二进制 stdin 读一股，向 stdout 写 Arrow IPC。Windows 运行所需 PATH 目录为二进制、Arrow C++ DLL、Arrow 依赖 DLL、OpenBLAS DLL 和系统目录。
+
+## SHPAGES1
+
+- 头部依次是 8 字节 `SHPAGES1`、6 字节证券代码 和 int64 交易所裸时间午夜纳秒值。整数均为小端。随后是 order、trade、cancel 三段，各段包含 int64 字节长度和对应 Arrow IPC stream，允许多批次。
+- 三表共同字段为 `seq:i64`、`channel_no:i32`、`code:utf8`、`qty:i64`、`data_time:timestamp[ns]`、`side:utf8`。order 另有 `order_id:i64`、`ord_type:utf8`、`price:f64`，trade 另有 `bid_id:i64`、`ask_id:i64`、`price:f64`，cancel 另有 `order_id:i64`。价格按 10,000 倍及最近偶数舍入。保留当日开盘前上下文，09:35 起只读取日期时间用于截窗。
+- 第四段是同样长度前缀的频道时钟 IPC。全频道形式按原序号给出 `seq:i64`、`birth:bool`、`residual:bool`。股票切片形式在这三列后追加 `observed_rank:i64`、`births_through:i64`、`residuals_through:i64`，每条去重后的源消息一行。rank 从 1 开始，两个累计计数含本行与其他频道内股票的贡献。
+- 时钟 schema metadata 要有 `clock=sse-reconstructed-seq-equity-v1`、`day_ns`、`cutoff_ns`、`channel_no`、`source_sha256` 和 `phase`。上游交付已核验的源身份及阶段准入（`missing`、`continuous` 或 `excluded`）。本入口校验股票、日期、频道、截止点、序号覆盖及出生和余单标记，回显源 SHA-256。仅合同模式可省略第四段，此时以本股为频道全部股票建钟。
+- 每次调用最多接收 256 MiB，三表累计最多 200 万行，全频道时钟最多 1,600 万行。事件按原序号稳定归并，重复的规范源记录保留一条，冲突、逆序时间、账本或时钟错误终止当前股票。
+
+输出为两列 Arrow stream，`section:utf8` 与 `ipc:large_binary`。其各行 payload 是可独立读取的 Arrow stream。`factors` 顺序按正式 v3 范围中的 68 个辅助因子，另有 `cancel_buy`、`cancel_sell`、`depth`、`audits`。审计模式还输出 `clock`、`orders`、`events`、`prestate`、`poststate`、`lifecycle`、`children`。因子未知值使用 IEEE NaN，状态数量未知值用 int64 最小值，缺失位置和序号用 `-1`，缺失报价档用 `0`。C ABI 的 `sse340_page_run` 借用输入到函数返回，结果由 `sse340_page_release` 释放。
+
+## 本地验收与待签收样本
+
+- Debian 12 WSL、GCC 12.2、Arrow 25.0.0 通过独立 Release 构建。`ldd` 检查共享库和 CLI 的传递依赖，未发现 `libpython` 或缺库。`PATH=/nonexistent` 下，6 个合同审计、12 个带正式参数包的全频道及紧凑时钟审计、6 个正式辅助因子调用均成功。正式入口拒绝参数包摘要不符与缺少频道时钟的请求。
+- 同平台冻结参考对账使用 `stock_event_stream`、`reconstruct_eligible`、`build_public_input`、`score_public_depth` 和 `compute_phase_from_lifecycle`。Linux 六组夹具的 408 个 binary64 因子位置（含 NaN 和零的位型）逐位一致。每组还核对时钟映射、9 个公开事件字段、13 个订单事实字段、16 个生命周期字段及前后态各 39 个字段，涵盖两侧前五档和总量。Linux 全频道、紧凑时钟与合同入口的 17,004 个审计单元格一致。
+- Windows MSVC 19.29 的合同构建也在移除 Python 的 PATH 下独立运行。`dumpbin /dependents` 检查 CLI、共享库及 Arrow 和 OpenBLAS 依赖，未发现 Python DLL。与 Windows 同平台参考的 408 个因子位置逐位一致。直接比较 Windows CRT 与 Linux 冻结 SVML 的输出时有 16 个因子位置位型不同，正式 Linux 验收使用同平台参考。
+- 缺阶段码且余单跟在未耗尽成交之后时，Linux 与冻结参考均排除该股。显式标记为连续竞价时，仍拒绝这组无效输入。夹具生成器覆盖同刻及跨时刻余单、无余单、单侧无撤单、重复输入和 09:35 排除。
+- 合成夹具每股 21–25 条源消息。Linux 单线程热进程中，计时从解码结束开始，连续调用回放、深度和撤单相位 1,010 次，每股平均 30–54 微秒。此读数不含启动、Arrow 和冻结配置读回。真实 2024-10-29 的 `600000`、`601318`、`601069`、`600580`、`600520`、`600839` 原始三表留在公司侧，仍待服务器按真实频道时钟逐股签收 68 列、公开订单事实、盘口前后态和生命周期，并测单股耗时。
+
+## B1-2a 可复用入口
+
+`decode_page` 返回 `StockPage`。调用方先检查 `phase_excluded`，再将 `source`、`clock`、`window`、`phase_present` 交给 `replay_opening`，并传入 `capture_states=true`。返回值 `OpeningReplay` 拥有连续数组，`excluded` 标记回放时识别到的排除条件。以 `events[event_pos]` 联结公开事件和逐腿前后态。公开成交主动方向保存在 `vendor_side`，成交价格和订单公开参考价分别在状态的 `action_price`、`reference_price`。盘口每侧保留前五档及总量，逻辑单首笔初始成交前有合成提交，原生余单从公开事件轴移除。最后一次初始成交的后态承接余单入簿后的盘口。生命周期 `child_begin:child_end` 直接索引连续子事件，包括每笔扣减前后余额和对应腿。调用方可用此接口继续实现市场冲击、窗口状态、撤单生命周期及激进簇。
+
+函数级复用与边界
+
+- 源序号排序和合同样本建钟直接调用 `sse_event_order`、`sse_clock_strict_sequence`、`sse_clock_support_v1`。阶段码语义沿用 `sse_phase_status.cpp`，已筛好的阶段状态经时钟 metadata 输入。
+- 回放及队列复用 `sse_order_ledger_v3`、`sse_fifo_prestate`、`sse_public_level_before`。C++ 股票适配层按 `sse_public_adapter.py` 与 `sse_visible_input.py` 组装事实、盘口及生命周期。只有审计和后续需消费前后态的路径抓取五档快照。
+- 深度复用原生 `sse_public_depth_rows` 及深市的 NumPy 数学归约，按沪市识别掩码重新实现 20 列归约。`opening_cancel_phase_reduce_v1` 直接编译已有深市实现，沪市仅组装订单年龄、连续 owner 轴及两侧登记表。
+- 股票账本依赖消息因果顺序，单股核心串行。时钟切片避免每股再次扫描整条频道，后续全池入口可在账户预算内按股票并发。常规辅助入口略过审计明细序列化。
+- 缺阶段码时，沿用参考路径的开盘后交叉盘口检查，并根据原生账本首次失败位置识别未耗尽成交紧接同单余单的停牌证据。

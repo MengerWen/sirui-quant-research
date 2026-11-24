@@ -1,0 +1,52 @@
+#include "page_core.hpp"
+#include "sse_page_envelope.hpp"
+
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
+
+#include <array>
+#include <iostream>
+#include <memory>
+#include <stdexcept>
+#include <string_view>
+#include <vector>
+
+int main(int argc, char** argv) {
+    if (argc == 2 && std::string_view(argv[1]) == "--version") {
+        std::cout << "sse340_page_probe SHPAGES1 ABI 1\n";
+        return 0;
+    }
+    try {
+        if (argc < 2 || argc > 3) throw std::invalid_argument(
+            "usage: sse340_page_probe opening-auxiliary|opening-audit RUNTIME.json or contract[-audit]");
+#ifdef _WIN32
+        if (_setmode(_fileno(stdin), _O_BINARY) == -1 || _setmode(_fileno(stdout), _O_BINARY) == -1)
+            throw std::runtime_error("unable to set binary stream mode");
+#endif
+        std::ios::sync_with_stdio(false);
+        std::vector<char> buffer;
+        std::array<char, 65536> chunk;
+        while (std::cin.read(chunk.data(), chunk.size()) || std::cin.gcount()) {
+            const auto read = std::cin.gcount();
+            if (read > sse340::max_envelope_bytes - static_cast<std::int64_t>(buffer.size()))
+                throw std::invalid_argument("input exceeds the SHPAGES1 byte limit");
+            buffer.insert(buffer.end(), chunk.data(), chunk.data() + read);
+        }
+        if (!std::cin.eof()) throw std::runtime_error("failed to read SHPAGES1 stdin");
+        const void* result = nullptr;
+        std::int64_t bytes = 0;
+        void* lease = nullptr;
+        if (sse340_page_run(buffer.data(), buffer.size(), argv[1], argc == 3 ? argv[2] : nullptr,
+            &result, &bytes, &lease))
+            throw std::runtime_error(sse340_page_last_error());
+        const std::unique_ptr<void, decltype(&sse340_page_release)> owner(lease, sse340_page_release);
+        if (!std::cout.write(static_cast<const char*>(result), bytes) || !std::cout.flush())
+            throw std::runtime_error("failed to write Arrow stdout");
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << "sse340_page_probe: " << error.what() << '\n';
+        return 1;
+    }
+}
