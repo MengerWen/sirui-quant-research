@@ -319,6 +319,12 @@ class NativePairLibrary:
         self.library.pair_plan_bbo_best.argtypes = [_P, _I, _P]
         self.library.pair_plan_bbo_graph.argtypes = [_P, _I, _I, _I, _P, _P]
         self.library.pair_plan_bbo_graph_into.argtypes = [_P, _I, _I, _I, _I, _P, _P]
+        for name, arguments in (('pair_plan_seal_bbo_graphs', [_P]),
+                                ('pair_plan_release_bbo_graph', [_P, _I])):
+            function = getattr(self.library, name, None)
+            if function is not None:
+                function.argtypes = arguments
+                function.restype = ct.c_int
         for name, structure in (('pair_response_index_config_size', _ResponseIndexConfig),
                                 ('pair_response_strength_size', _StrengthColumn)):
             getattr(self.library, name).restype = _I

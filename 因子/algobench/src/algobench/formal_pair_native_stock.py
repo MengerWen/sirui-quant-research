@@ -417,7 +417,7 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
         self.native.check(self.native.library.pair_plan_bbo_work(self._handle,index,_pointer(output)))
         return output
 
-    def bbo_results(self):
+    def bbo_results(self, *, release_graphs=False):
         from .formal_bbo_matching import BboEdgeAccumulator
         from .formal_pair_native_batch import bbo_connected_components, bbo_positive_axes
         if self._bbo_results is not None:
@@ -425,6 +425,12 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
         if not self.cursor.finished or self._bbo_bundle is None:
             raise RuntimeError('native BBO results require a complete candidate cursor and bound collectors')
         results = []
+        seal = getattr(self.native.library, 'pair_plan_seal_bbo_graphs', None)
+        release = getattr(self.native.library, 'pair_plan_release_bbo_graph', None)
+        if release_graphs and seal is not None and release is not None:
+            self.native.check(seal(self._handle))
+        else:
+            release = None
         for index, collector in enumerate(self._bbo_bundle.collectors):
             started_wall,started_cpu = time.perf_counter(),time.process_time()
             info = self.bbo_info(index)
@@ -452,6 +458,8 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
                         min(limit,count-offset),count,_P(graph.data.ctypes.data+offset*8),
                         _P(graph.scores.ctypes.data+offset*8)))
                 collector._accumulator = graph
+                if release is not None:
+                    self.native.check(release(self._handle, index))
             export_wall,export_cpu = time.perf_counter()-started_wall,time.process_time()-started_cpu
             matching_wall,matching_cpu = time.perf_counter(),time.process_time()
             result = collector.finish()

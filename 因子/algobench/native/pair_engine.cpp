@@ -1340,6 +1340,14 @@ struct OwnedBboGraph {
     std::vector<std::unique_ptr<BboRecord[]>> blocks;
     std::vector<std::int64_t> source_offsets;
     std::function<void(std::int64_t)> admit;
+    bool exported = false;
+    void seal() { decltype(slots){}.swap(slots); }
+    void release_edges() {
+        decltype(blocks){}.swap(blocks);
+        decltype(source_offsets){}.swap(source_offsets);
+        capacity = 0;
+        exported = true;
+    }
     std::int64_t& at(std::int64_t column, std::int64_t row) { return blocks[row/block_size][row%block_size].integers[column]; }
     double& score(std::int64_t row) { return blocks[row/block_size][row%block_size].value; }
     std::int64_t& origin(std::int64_t row) { return blocks[row/block_size][row%block_size].origin; }
@@ -1384,6 +1392,7 @@ struct OwnedBboGraph {
 
 void copy_bbo_graph(OwnedBboGraph& graph, std::int64_t offset, std::int64_t count,
                     std::int64_t stride, std::int64_t* integers, double* values) {
+    if (graph.exported) throw std::invalid_argument("native BBO graph has already been transferred");
     std::int64_t emitted = 0;
     while (emitted < count) {
         const auto position = offset+emitted;
@@ -3131,8 +3140,9 @@ int pair_partition_advance(void* handle, std::int64_t bound, std::int64_t* info)
 int pair_partition_flush_bbo(void* root, void* handle) noexcept {
     return checked([&] {
         auto& target = *static_cast<NativePairPlan*>(root); auto& part = *static_cast<PairPartition*>(handle);
-        if (!part.streamed || part.plan->bbos.size() != target.bbos.size())
-            throw std::invalid_argument("BBO continuation graph belongs to a different root plan");
+        if (!part.streamed || part.plan->bbos.size() != target.bbos.size()
+            || target.local.cursor.cancel >= target.local.cursor.stop)
+            throw std::invalid_argument("BBO continuation graph requires an open matching root plan");
         for (std::size_t i = 0; i < part.plan->bbos.size(); ++i) {
             auto& source = part.plan->bbos[i]->graph; auto& destination = target.bbos[i]->graph;
             for (std::int64_t row = 0; row < source.count; ++row)
@@ -3404,6 +3414,23 @@ int pair_plan_bbo_graph_into(const void* handle, std::int64_t index, std::int64_
         auto& graph = plan.bbos[index]->graph;
         const auto count = std::min(bound,std::max<std::int64_t>(graph.count-offset,0));
         copy_bbo_graph(graph,offset,count,stride,integers,values);
+    });
+}
+int pair_plan_seal_bbo_graphs(void* handle) noexcept {
+    return checked([&] {
+        auto& plan = *static_cast<NativePairPlan*>(handle);
+        if (plan.local.cursor.cancel < plan.local.cursor.stop)
+            throw std::invalid_argument("native BBO graph sealing requires a complete pair plan");
+        for (auto& state : plan.bbos) state->graph.seal();
+    });
+}
+int pair_plan_release_bbo_graph(void* handle, std::int64_t index) noexcept {
+    return checked([&] {
+        auto& plan = *static_cast<NativePairPlan*>(handle);
+        if (index < 0 || static_cast<std::size_t>(index) >= plan.bbos.size()
+            || !plan.bbos[index]->graph.slots.empty())
+            throw std::invalid_argument("native BBO graph release requires a sealed graph");
+        plan.bbos[index]->graph.release_edges();
     });
 }
 std::int64_t pair_plan_response_count(const void* handle) noexcept {
