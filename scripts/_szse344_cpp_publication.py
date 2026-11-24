@@ -8,11 +8,18 @@ from algobench.formal_factor_run_schedule import ReceiptStore, business_clock
 from algobench.formal_model328_manifest import content_hash
 from algobench.formal_model328_sources import merge_factor_sources, publish_source, source_panel_frame
 from algobench.formal_production_audit import read_accepted_day_audit
+from algobench.object_reference_barrier import publication_operation
 
 
 class _ExperimentPublication(ObjectPublication):
     native_parquet_uploads = True
     native_readback_max_bytes = 16 * 1024**2
+
+
+class _ExperimentReceiptStore(ReceiptStore):
+    @publication_operation
+    def _hash(self, path):
+        return self.publisher._native_reader().verified_reference_sha256(path)
 
 
 SOURCE_READ_WORKERS = 4
@@ -42,7 +49,7 @@ def publish_experiment_panels(target, hot, *, day, manifest, scientific_identity
     identity = dict(schema_version="szse344-native-experiment-panel-run-v1", canonical_dates=[day], priority_dates=[],
         model_columns=list(merged.columns[2:]), stock_keys_sha256={day: content_hash(codes)},
         scientific_identity=scientific_identity, execution=execution, acceptance_scope="experiment_panels_and_retained_diagnostics")
-    store = ReceiptStore(target, hot, identity, manifest, publisher=account, source_read_workers=SOURCE_READ_WORKERS)
+    store = _ExperimentReceiptStore(target, hot, identity, manifest, publisher=account, source_read_workers=SOURCE_READ_WORKERS)
     if store.read_json("run_identity.json", optional=True) is not None:
         raise ValueError("native experimental day has an existing native object identity")
     store.root.mkdir(parents=True, exist_ok=False)
@@ -82,12 +89,15 @@ def publish_experiment_panels(target, hot, *, day, manifest, scientific_identity
     merged_receipt = store.accept_completed_day(
         merged_receipt, started=started, fresh_sources=True)
     complete_phase("day_commit")
-    restored = FactorCollection([store], exchange="XSHE").read_day(day)
+    # The completed day still goes through the standard reader's full artifact verification.
+    readback = ReceiptStore(target, hot, identity, manifest, publisher=account,
+                            source_read_workers=SOURCE_READ_WORKERS)
+    restored = FactorCollection([readback], exchange="XSHE").read_day(day)
     validate_readback(merged, restored)
-    restored_audit, _ = read_accepted_day_audit(store, day)
+    restored_audit, _ = read_accepted_day_audit(readback, day)
     if restored_audit != production_audit:
         raise ValueError("the original production auditing reader returned different native evidence")
-    receipt_sha256 = store.receipt_hash(day, "model328")
+    receipt_sha256 = readback.receipt_hash(day, "model328")
     complete_phase("accepted_reader")
     return dict(root=str(store.root), run_identity_sha256=store.identity_hash, scope=identity["acceptance_scope"],
         day_receipt_sha256=receipt_sha256, source_receipts=merged_receipt["source_receipts"],

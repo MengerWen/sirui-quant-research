@@ -340,6 +340,7 @@ class _ObjectControlReader:
         self.publication, self.objects = publication, objects
         self.bucket=publication.prefix.split('/')[1]
         self._verified_documents = OrderedDict()
+        self._verified_digests = OrderedDict()
         self._documents_lock = Lock()
 
     def key(self, path):
@@ -384,6 +385,15 @@ class _ObjectControlReader:
             return self.objects.hash(identity)
         return _parallel_object_sha256(self.objects, identity,bucket=self.bucket)
 
+    def verified_reference_sha256(self, path):
+        identity = tuple(sorted(self.objects.head(self.key(path)).items()))
+        with self._documents_lock:
+            digest = self._verified_digests.get(identity)
+            if digest is not None:
+                self._verified_digests.move_to_end(identity)
+                return digest
+        return self.readback_sha256(path)
+
     def _bounded_readback(self, path, limit):
         """Validate the entire GET against the current identity of the same key."""
         key = self.key(path)
@@ -400,6 +410,12 @@ class _ObjectControlReader:
         if len(raw) != size or self.objects.head(key) != identity:
             raise ValueError("complete readback size or object identity changed")
         digest = hashlib.sha256(raw).hexdigest()
+        identity_key = tuple(sorted(identity.items()))
+        with self._documents_lock:
+            self._verified_digests[identity_key] = digest
+            self._verified_digests.move_to_end(identity_key)
+            while len(self._verified_digests) > 128:
+                self._verified_digests.popitem(last=False)
         if Path(path).suffix == ".json":
             self._remember_document(identity, (json.loads(raw), digest))
         return digest

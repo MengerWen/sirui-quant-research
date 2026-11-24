@@ -62,6 +62,42 @@ def test_verified_control_reads_check_remote_identity_and_keep_return_values_ind
     assert objects.reads == 3
 
 
+def test_verified_reference_hash_reuses_only_the_current_object_identity(tmp_path):
+    from algobench.artifact_io import _ObjectControlReader
+
+    class Publication(ObjectPublication):
+        native_readback_max_bytes = 4096
+
+    class Objects:
+        data = b"first"
+        reads = 0
+
+        def head(self, key):
+            return dict(key=key, bytes=len(self.data), etag=hashlib.sha256(self.data).hexdigest(),
+                        modified="today", uid="44", mode="33152")
+
+        def request(self, method, path):
+            assert (method, path) == ("GET", "/bucket/owned/panel.parquet")
+            self.reads += 1
+            response = io.BytesIO(self.data)
+            response.status = 200
+            response.headers = {"Content-Length": str(len(self.data)), "ETag": self.head("owned/panel.parquet")["etag"],
+                                "Last-Modified": "today", "x-amz-meta-uid": "44", "x-amz-meta-mode": "33152"}
+            return response
+
+    path = tmp_path / "owned" / "panel.parquet"
+    objects = Objects()
+    reader = _ObjectControlReader(Publication(str(tmp_path), "alias/bucket"), objects)
+    assert reader.readback_sha256(path) == reader.verified_reference_sha256(path)
+    assert objects.reads == 1
+    objects.data = b"later"
+    expected = hashlib.sha256(objects.data).hexdigest()
+    assert reader.verified_reference_sha256(path) == expected
+    assert objects.reads == 2
+    assert reader.readback_sha256(path) == expected
+    assert objects.reads == 3
+
+
 def test_native_metadata_reads_size_and_direct_json_records_without_mount_probes(tmp_path, monkeypatch):
     from types import SimpleNamespace
     publisher = ObjectPublication(str(tmp_path), 'company/bucket', native_control_reads=True)
