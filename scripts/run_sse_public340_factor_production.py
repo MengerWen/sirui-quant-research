@@ -1390,7 +1390,9 @@ def run(args,preflight):
         identity=prior
     store = ReceiptStore(args.output/'factor-bank',args.hot/'factor-bank',identity,preflight['manifest'],publisher=publication())
     store.write_json('run_identity.json',identity)
-    compute_memory = 80*1024**3-resources.get('shared_day_input_limit_bytes',0)
+    concurrent_days = 2
+    retained_day_input = resources.get('shared_day_input_limit_bytes', 0)
+    compute_memory = 80*1024**3 - min(concurrent_days, len(selected)) * retained_day_input
     ledger = ResourceLedger(str(args.hot/'run-ledger'/args.attempt),16,compute_memory)
     context = multiprocessing.get_context('forkserver')
     context.set_forkserver_preload(['algobench.formal_sse_worker_startup'])
@@ -1407,7 +1409,7 @@ def run(args,preflight):
     worker_pools=[]
     for offset in range(0,len(selected),pool_days):
         batch=selected[offset:offset+pool_days]
-        pipeline = CanonicalFactorPipeline(max_days=2,unsigned_backlog=resources.get('source_unsigned_backlog_days',2))
+        pipeline = CanonicalFactorPipeline(max_days=concurrent_days,unsigned_backlog=resources.get('source_unsigned_backlog_days',2))
         trace_root=args.control/'worker_context'/args.attempt
         trace_root.mkdir(parents=True,exist_ok=True)
         with ProcessPoolExecutor(max_workers=16,mp_context=context,
@@ -1549,7 +1551,7 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
                         help='每组正式因子来源的独立持久对象发布工位数')
     result.add_argument('--cancel-phase-library',type=Path,help='冻结并使用已核验的撤单相位原生归约库')
     result.add_argument('--native-stock-pair-build',type=Path,help='在有界因子运行中使用冻结的普通股原生配对流')
-    result.add_argument('--share-day-clock-input',action='store_true',help='单日全池评分共用首次频道时钟取数的行情')
+    result.add_argument('--share-day-clock-input',action='store_true',help='有界全池评分按日共用频道时钟首次取数的行情')
     result.add_argument('--f40-cache-root',type=Path,action='append',help='复用完整依赖身份一致的 F40 已选匹配边')
     result.add_argument('--bbo-side-checkpoints',action='store_true',help='为完整 BBO 买卖侧匹配保存有身份校验的断点')
     result.add_argument('--bbo-checkpoint-root',type=Path,help='复用同一数学身份的完整侧断点目录，保留各次运行的独立 preflight')
@@ -1596,8 +1598,8 @@ def main(argv=None):
     if args.native_stock_pair_build is not None and (args.formal_production or args.stock_mode=='bbo-diagnostic'):
         raise ValueError('原生逐股配对试算要求有界正常评分入口')
     args.date=list(selected_dates(args))
-    if args.share_day_clock_input and (args.formal_production or len(args.date)!=1 or args.command not in ('prepare','run')):
-        raise ValueError('共用日行情要求单日有界全池运行')
+    if args.share_day_clock_input and (args.formal_production or args.command not in ('prepare','run')):
+        raise ValueError('共用日行情要求有界全池运行')
     args.date_file=None
     revision(args.expected_revision)
     if args.command=='interval-stock':
@@ -1622,8 +1624,8 @@ def main(argv=None):
     if preflight['resources'].get('native_stock_pair_stream') and (args.formal_production or args.stock_mode=='bbo-diagnostic'):
         raise ValueError('原生逐股配对试算要求有界正常评分入口')
     if preflight['resources'].get('shared_day_input_limit_bytes') and (
-            args.formal_production or len(args.date)!=1 or args.command!='run'):
-        raise ValueError('共用日行情要求单日有界全池运行')
+            args.formal_production or args.command!='run'):
+        raise ValueError('共用日行情要求有界全池运行')
     if args.command=='stock':
         with require_bbo_reuse(args.require_bbo_reuse):return stock_probe(args,preflight)
     return run(args,preflight)

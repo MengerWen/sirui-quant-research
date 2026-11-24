@@ -597,6 +597,18 @@ def test_window_inventory_binds_full_canonical_calendar_and_only_ready_day_refer
     with pytest.raises(ValueError):entry.admission_calendar(catalog,days,dict(document,requested_dates=days+['2026-07-06']))
 
 
+@pytest.mark.parametrize('command', ['prepare','run'])
+def test_bounded_two_day_entry_accepts_shared_clock_inputs(monkeypatch, command):
+    days = ['2025-02-10', '2025-02-11']
+    monkeypatch.setattr(entry, 'revision', lambda *_: None)
+    monkeypatch.setattr(entry, 'prepare', lambda args: (args.date, args.share_day_clock_input))
+    monkeypatch.setattr(entry, 'load_preflight', lambda args:
+        {'resources': {'shared_day_input_limit_bytes': entry.SHARED_DAY_INPUT_LIMIT}})
+    monkeypatch.setattr(entry, 'run', lambda args, preflight: (args.date, args.share_day_clock_input))
+    assert entry.main([command, '--expected-revision', 'a'*40, '--share-day-clock-input',
+        '--date', days[0], '--date', days[1]]) == (days, True)
+
+
 @pytest.mark.parametrize('measured',[True,False])
 @pytest.mark.parametrize('backend',['range_index','packed_slots'])
 def test_bbo_diagnostic_cannot_publish_a_factor_stock_result(tmp_path,monkeypatch,measured,backend):
