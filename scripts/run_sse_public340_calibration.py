@@ -537,10 +537,10 @@ def stock_worker(code):
         if not any(rows.values()):
             return {**row, 'status': 'no_evidence', 'reason': 'empty_three_table_stock_day'}
         template = {name: STATE['templates'][name] for name in FIELDS}
-        frames = [template[name].iloc[:0] if frame is None else frame.copy()
+        frames = [template[name].iloc[:0] if frame is None else frame
             for name, frame in zip(FIELDS, frames)]
-        for frame in frames:
-            frame['data_time'] = pd.to_datetime(frame.data_time, format='mixed')
+        frames = [frame if frame.data_time.dtype == np.dtype('datetime64[ns]')
+            else frame.assign(data_time=pd.to_datetime(frame.data_time, format='mixed')) for frame in frames]
         mark = active_monotonic()
         from algobench.formal_sse_inputs import stock_event_stream
         events = stock_event_stream(*frames, day=day)

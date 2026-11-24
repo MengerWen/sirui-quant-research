@@ -22,13 +22,15 @@ def stock_event_stream(order, trade, cancel, *, day, cutoff=None):
     """复用网关的稳定排序；截窗和保留首条去重保持相同事件次序。"""
     from snapshot.events import build_event_stream
     events = build_event_stream(order, trade, cancel)
-    events = events.loc[events.ts.lt(cutoff if cutoff is not None else day+' 09:35:00')].copy()
+    keep = events.ts.lt(cutoff if cutoff is not None else day+' 09:35:00')
+    if not keep.all():
+        events = events.loc[keep]
     if events.channel_no.nunique() != 1:
         raise ValueError('stock requires one certified channel')
     # 序号也参与去重。严格递增时，每条记录的去重键已经唯一。
     if not has_strict_sequence(events.seq.to_numpy()):
         events = events.drop_duplicates([name for name in events if name != 'received_ts'])
-    events = events.reset_index(drop=True)
+    events.index = pd.RangeIndex(len(events))
     events['event_pos'] = np.arange(len(events), dtype=np.int64)
     return events
 
