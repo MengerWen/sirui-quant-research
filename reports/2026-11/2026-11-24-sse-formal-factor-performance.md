@@ -45,6 +45,8 @@
 
 同版 600839 的 F40 候选缓存按 1 GiB、3 GiB 运行。3 GiB 复用重侧全部 145,375,342 条边，重侧 CSR 构建为 5.919→0.357 秒，双侧匹配为 25.156→19.435 秒。全股从 108.876 变为 113.071 秒。两轮 340 列、计数及审计一致，guard 均为零 swap。
 
+`a5a00889d` 的 600839 串行和并行轮均使用 3 GiB 每侧候选回放。股票工位用时 121.836→120.049 秒，F40 匹配 20.260→15.086 秒，股内 CPU 225.482→225.727 核秒。并行轮实际借到一个额外工位，使用 16 GiB 图内存准入，guard 峰值 14.35 GiB、零 swap。两轮 340 列值、候选数和逐股审计一致。
+
 `5a50e3d0f` 的 2,266 股中，89 股的三表行数超过原生逐股默认上限 24,000 行，17 股超过 60,000 行。剔除最重三股后的工位合计消耗 2,048.630 核秒。逐股阶段时长累计中，评分 620.745 股秒、共享中间表 550.081 股秒、归约 334.431 股秒、公开输入及回放 288.270 股秒。部分分项有共同计时段。
 
 ## 正常入口的执行变更
@@ -70,9 +72,11 @@
 | `40781b40d` | 建钟与评分复用有界 Arrow 页内分组，逐股使用原 pandas 数据契约 | Windows 原生时钟及入口 114 项、Linux 取数定向 2 项通过。P75 全池独立回读通过。 |
 | `6a9fae836` | 时钟来源归约重用规范列和字符串字典 | Windows 和 Linux 各 124 项时钟及身份回归通过。有序 4,800 行合成样例由 14.616→8.407 毫秒。Linux 全池和六频道独立回读通过。 |
 | `40a701234` | F30 及 F31 使用订单链已归并的组件，一次核对边的度数与因果 | 三个合成规模逐位一致。2,500 边的中位用时 10.070→3.348 毫秒，9 项定向和 76 项正式入口及公开输入回归通过。 |
+| `a5a00889d` | 单股入口复用定参 F40 双侧匹配调度与共享资源账本 | Windows 69 项回归通过。600839 真行情验证实际使用两个 F40 工位，两侧合并结果逐位一致。 |
 
 ## 持久证据
 
+- `a5a00889d` 的 F40 串行、并行签收对象 SHA-256 分别为 `41efbe1b90a611f5683e7ce334942fae3179c282d262c88f49dbca6c5efa2df3`、`602d0defa30e9759911693cbe064539979103a1d3bdad65d5ebb03e91f5d5d8f`。两个对象均已独立原生回读。
 - `6a9fae836` 的全池对照对象为 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-clock-projection-01a20b70-cold-r01/comparison/comparison.json`，SHA-256 为 `ee5d08c04b5f7b0006bf9e04d544e6c9b0a6a236fe6208f0cb33707578699051`。
 - `40781b40d` 的全池对照对象为 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-arrow-pages-01a20b70-cold-r01/comparison/comparison.json`，SHA-256 为 `0ff599d1857952f36f9c415b6c4444df7d903373cd7667da4316da76d33063f7`。600839 的 1 GiB 和 3 GiB 回放分别签收为 `13eb2f209ace254ca9b19e0bbd96a1688d84a3842f335275aaa16102166aba15` 和 `04833845c8f47abf4f10d40ae4376ebb92e6452fad707baabad9bc9464b0ac0e`，审计摘要相同。
 - `6209a88c6` 的全池对照对象为 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-native-matching-01a20b70-cold-r01/comparison/comparison.json`，SHA-256 为 `1374a6288302fcce81061807d7f43db6f6ee0c6af10f9c9e7d25294735c54b51`。四份来源面板和对应的审计均与历史最快轮字节一致，合并面板 340 列逐位一致，六个时钟逐个回读通过。独立原生读回的逐股科学摘要仍为 `de82c16da25fa8b867e00f79082612a1f5a5bc75768757da10c62378049e25bd`。
