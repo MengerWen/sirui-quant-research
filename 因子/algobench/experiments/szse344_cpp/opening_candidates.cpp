@@ -1191,10 +1191,7 @@ void score_winner_responses(std::span<OpeningPairWinner> winners, const StockCol
             const auto sequence = std::min<std::int64_t>(winner.cancel_sequence, winner.new_order_sequence);
             const auto side = stock.side[owners[cancel]] == 1 ? 0 : 1;
             const auto [left, right] = index.handle->bounds(time, sequence);
-            CandidateRow row{};
-            row.cancel = cancel;
-            row.replacement = replacement;
-            row.values[9] = winner.directed_price_ticks;
+            const PairResponseInput row{cancel, replacement, 0.0, winner.directed_price_ticks};
             const auto action = response_profile(profile, row, cursor.p);
             for (std::size_t rule = 0; rule < profiles.size(); ++rule) {
                 const auto consistency = std::clamp(winner.scores[3] * action.values[profiles[rule]], 0.0, 1.0);
