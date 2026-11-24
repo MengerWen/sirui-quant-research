@@ -190,6 +190,27 @@ def test_chain_v1_connected_component_statistics_have_known_answers():
     assert artifact.edges["chain_id"].nunique() == 1
 
 
+def test_chain_ids_follow_first_submit_sequence_and_order_id():
+    base = 2**54
+    lifecycle = pd.DataFrame(
+        [_life(base + offset, 10 if offset in {1, 3} else 20, "09:30:00", price=100)
+         for offset in (4, 2, 3, 1)]
+    )
+    edges = pd.DataFrame(
+        [_scored_edge(base + old, 19, base + new, 20, score=.9,
+                      quantity_similarity=1.0, old_price=100, new_price=100)
+         for old, new in ((3, 4), (2, 1), (1, 2), (2, 1))]
+    )
+    edges.attrs["formal_matching_mode"] = "match_local_best"
+    result = build_order_chains(lifecycle, pd.DataFrame(), edges,
+                                matching="match_local_best", order_prestate_by_id={})
+
+    assert result.edges["chain_id"].tolist() == ["chain_000002"] + ["chain_000001"] * 3
+    assert result.chains["order_ids"].tolist() == [(base + 1, base + 2), (base + 3, base + 4)]
+    assert result.chains["root_order_ids"].tolist() == [(base + 1,), (base + 3,)]
+    assert result.chains["tail_order_ids"].tolist() == [(base + 2,), (base + 4,)]
+
+
 def test_chain_edges_are_partitioned_once_not_rescanned_per_component(monkeypatch):
     lifecycle_rows = []
     edge_rows = []

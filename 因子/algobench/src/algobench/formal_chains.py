@@ -219,53 +219,40 @@ def build_order_chains(
         return ChainArtifact(edges=matched, chains=_empty_chains())
 
     lifecycle_ids = pd.to_numeric(lifecycle["order_id"], errors="raise").astype("int64")
-    referenced = set(pd.to_numeric(matched["cancel_order_id"], errors="raise").astype(int))
-    referenced |= set(
-        pd.to_numeric(matched["replacement_order_id"], errors="raise").astype(int)
-    )
-    needed = lifecycle_ids.isin(referenced)
+    cancel_order_ids = pd.to_numeric(
+        matched["cancel_order_id"], errors="raise"
+    ).astype("int64").to_numpy()
+    replacement_order_ids = pd.to_numeric(
+        matched["replacement_order_id"], errors="raise"
+    ).astype("int64").to_numpy()
+    order_ids = np.union1d(cancel_order_ids, replacement_order_ids)
+    needed = lifecycle_ids.isin(order_ids)
     life = lifecycle.loc[needed, [name for name in lifecycle.columns if name in {
         "date", "code", "order_id", "submit_seq", "submit_ts", "side", "submit_price_tick",
         "submit_qty", "traded_qty", "terminal_ts", "last_cancel_ts",
     }]].copy()
     life["order_id"] = lifecycle_ids.loc[needed]
     by_order = {int(row.order_id): row for row in life.itertuples(index=False)}
-    unknown = referenced - set(by_order)
-    if unknown:
-        raise KeyError(f"chain edges reference unknown order ids: {sorted(unknown)}")
-
-    parent: dict[int, int] = {}
-
-    def find(node: int) -> int:
-        parent.setdefault(node, node)
-        while parent[node] != node:
-            parent[node] = parent[parent[node]]
-            node = parent[node]
-        return node
-
-    def union(left: int, right: int) -> None:
-        root_left, root_right = find(left), find(right)
-        if root_left != root_right:
-            parent[max(root_left, root_right)] = min(root_left, root_right)
-
-    for old_id, new_id in zip(matched["cancel_order_id"], matched["replacement_order_id"]):
-        union(int(old_id), int(new_id))
-
-    components: dict[int, set[int]] = {}
-    for order_id in sorted(referenced):
-        components.setdefault(find(order_id), set()).add(order_id)
-    ordered_components = sorted(
-        components.values(),
-        key=lambda ids: min((int(by_order[value].submit_seq), value) for value in ids),
+    if len(by_order) != len(order_ids):
+        unknown = sorted(set(order_ids.tolist()) - by_order.keys())
+        raise KeyError(f"chain edges reference unknown order ids: {unknown}")
+    for name in ("cancel_order_id", "replacement_order_id"):
+        if matched[name].dtype.kind in "OUS":
+            # Coerced object columns still require valid integer order IDs.
+            for value in matched[name]:
+                int(value)
+    sequences = [int(by_order[value].submit_seq) for value in order_ids]
+    order_sequences = np.asarray(sequences)
+    if order_sequences.dtype.kind == "f":
+        order_sequences = np.asarray(sequences, dtype=object)
+    ordered_components, chain_numbers = _order_components(
+        order_ids, order_sequences, cancel_order_ids, replacement_order_ids
     )
-    chain_by_order: dict[int, str] = {}
-    for number, order_ids in enumerate(ordered_components, start=1):
-        chain_id = f"chain_{number:06d}"
-        for order_id in order_ids:
-            chain_by_order[order_id] = chain_id
-    matched["chain_id"] = pd.to_numeric(
-        matched["cancel_order_id"], errors="raise"
-    ).astype(int).map(chain_by_order)
+    chain_ids = np.asarray(
+        [f"chain_{number:06d}" for number in range(1, len(ordered_components) + 1)],
+        dtype=object,
+    )
+    matched["chain_id"] = chain_ids[chain_numbers]
 
     prestate = (
         order_prestate_by_id
@@ -273,12 +260,6 @@ def build_order_chains(
         else _order_prestate_map(event_prestate)
     )
     edges_by_chain = _group_edges_by_chain(matched)
-    cancel_order_ids = pd.to_numeric(
-        matched["cancel_order_id"], errors="raise"
-    ).to_numpy(dtype=np.int64)
-    replacement_order_ids = pd.to_numeric(
-        matched["replacement_order_id"], errors="raise"
-    ).to_numpy(dtype=np.int64)
     edge_score_values = _numeric_array(matched, "edge_score")
     quantity_similarity_values = _numeric_array(
         matched,
@@ -297,14 +278,7 @@ def build_order_chains(
     direction_values = directed_values if visibility is None else visibility.price_signs(matched)
     rows: list[dict[str, object]] = []
     quantile_groups: dict[int, list[tuple[int, list[float]]]] = {}
-    for order_ids_set in ordered_components:
-        ordered_ids = tuple(
-            sorted(
-                order_ids_set,
-                key=lambda value: (int(by_order[value].submit_seq), value),
-            )
-        )
-        chain_id = chain_by_order[ordered_ids[0]]
+    for chain_id, ordered_ids in zip(chain_ids, ordered_components, strict=True):
         positions = edges_by_chain[chain_id]
         sources = set(int(value) for value in cancel_order_ids[positions])
         targets = set(int(value) for value in replacement_order_ids[positions])
@@ -399,6 +373,31 @@ def build_order_chains(
     chains.attrs["chain_schema_version"] = CHAIN_SCHEMA_VERSION
     matched.attrs["chain_schema_version"] = CHAIN_SCHEMA_VERSION
     return ChainArtifact(edges=matched.reset_index(drop=True), chains=chains)
+
+
+def _order_components(order_ids, order_sequences, cancel_order_ids, replacement_order_ids):
+    """Label a shared order axis, then assign IDs in first-submission order."""
+    from scipy import sparse
+
+    rows = np.searchsorted(order_ids, cancel_order_ids)
+    columns = np.searchsorted(order_ids, replacement_order_ids)
+    graph = sparse.csr_matrix(
+        (np.ones(len(rows), dtype=bool), (rows, columns)),
+        shape=(len(order_ids), len(order_ids)),
+    )
+    count, labels = sparse.csgraph.connected_components(graph, directed=False)
+    order = np.lexsort((order_ids, order_sequences, labels))
+    offsets = np.r_[0, np.flatnonzero(np.diff(labels[order])) + 1, len(order)]
+    first = order[offsets[:-1]]
+    component_order = np.lexsort((order_ids[first], order_sequences[first]))
+    number_by_label = np.empty(count, dtype=np.intp)
+    number_by_label[labels[first[component_order]]] = np.arange(count)
+    ordered_ids = order_ids[order]
+    return (
+        [tuple(ordered_ids[offsets[index]:offsets[index + 1]].tolist())
+         for index in component_order],
+        number_by_label[labels[rows]],
+    )
 
 
 def _group_edges_by_chain(
