@@ -1769,7 +1769,7 @@ def parse_args(argv=None):
     if args.frozen_structural_pair_math and (args.pair_native_build is None or not args.timing_only):
         parser.error('frozen structural math requires a bounded calibration and a native pair build')
     if args.structural_pruned_min_rows is not None and (args.structural_pruned_min_rows < 1
-            or not args.frozen_structural_pair_math or args.share_fixed_stock_preparation):
+            or not args.frozen_structural_pair_math):
         parser.error('structural window pruning requires a positive row threshold and frozen structural scoring')
     if args.profile_daily_only and (not args.timing_only or len(args.dates or [])!=1):
         parser.error('daily profiling requires timing-only and exactly one date')

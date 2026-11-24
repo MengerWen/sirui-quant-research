@@ -123,6 +123,9 @@ def test_fixed_stage_benchmark_accepts_an_interval_with_a_full_source():
     native = ['--pair-native-build','BUILD.json','--frozen-structural-pair-math']
     assert job.parse_args(bounded + ['--reuse-fixed-day-inputs', *native]).frozen_structural_pair_math
     assert job.parse_args(bounded + ['--share-fixed-stock-preparation', *native]).frozen_structural_pair_math
+    shared = job.parse_args(bounded + ['--share-fixed-stock-preparation',
+        '--structural-pruned-min-rows','500000', *native])
+    assert shared.share_fixed_stock_preparation and shared.structural_pruned_min_rows == 500_000
     args = job.parse_args(bounded + ['--reuse-fixed-day-inputs','--f40-borrow-sides', *native])
     campaign = object.__new__(job.Calibration)
     campaign.a = args
