@@ -119,13 +119,21 @@ class ScorerMatrix(Mapping[str, np.ndarray]):
             if pd.Index(keys).has_duplicates:
                 raise ValueError('scorer result index must contain unique order_ids after integer coercion')
             raw[positions, columns] = flat_values
-        if np.any(np.isfinite(raw) & ((raw < 0.) | (raw > 1.))):
-            raise ValueError('scorer outputs must be inside [0, 1]')
         horizons = np.column_stack(masks) if masks else np.empty(raw.shape, dtype=bool)
-        available = quality[:, None] & horizons & np.isfinite(raw)
-        contributions = np.where(available, raw, 0.)
-        missing = np.isnan(raw).sum(axis=0, dtype=np.int64)
-        censored = (quality[:, None] & ~horizons).sum(axis=0, dtype=np.int64)
+        from .formal_array_native import current_array_native_execution, load_array_library
+        settings = current_array_native_execution()
+        finalized = (load_array_library(settings.build_manifest).finalize_score_matrix(raw, quality, horizons)
+            if settings.enabled else None)
+        if finalized is None:
+            finite = np.isfinite(raw)
+            if np.any(finite & ((raw < 0.) | (raw > 1.))):
+                raise ValueError('scorer outputs must be inside [0, 1]')
+            available = quality[:, None] & horizons & finite
+            contributions = np.where(available, raw, 0.)
+            missing = np.isnan(raw).sum(axis=0, dtype=np.int64)
+            censored = (quality[:, None] & ~horizons).sum(axis=0, dtype=np.int64)
+        else:
+            contributions, available, missing, censored = finalized
         for value in (ids, raw, contributions, available, missing, censored):
             value.setflags(write=False)
         return cls(names, ids, raw, contributions, available, missing, censored,

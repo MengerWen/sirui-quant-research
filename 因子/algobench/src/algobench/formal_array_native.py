@@ -13,6 +13,7 @@ import numpy as np
 from .formal_pair_native import FROZEN_FLAGS
 
 SOURCE = Path(__file__).resolve().parents[2] / 'native/factor_arrays.cpp'
+SCORER_MATRIX_SOURCE = SOURCE.with_name('scorer_matrix.cpp')
 _ACTIVE = ContextVar('factor_array_native_execution', default=None)
 
 
@@ -116,7 +117,32 @@ class NativeArrayLibrary:
             raise ValueError('native factor array ABI differs')
         self.library.factor_maximum_primitives.argtypes = [ct.c_int64]*2 + [ct.c_void_p]*8
         self.library.factor_maximum_primitives.restype = ct.c_int
+        self.score_matrix_kernel = getattr(self.library, 'factor_finalize_score_matrix', None)
+        matrix_source_sha256 = payload.get('additional_sources', {}).get(SCORER_MATRIX_SOURCE.name)
+        if matrix_source_sha256 is not None or self.score_matrix_kernel is not None:
+            if self.score_matrix_kernel is None or matrix_source_sha256 != _sha(SCORER_MATRIX_SOURCE):
+                raise ValueError('native scorer matrix source identity differs')
+            self.score_matrix_kernel.argtypes = [ct.c_int64]*2 + [ct.c_void_p]*7
+            self.score_matrix_kernel.restype = ct.c_int
         self.identity = dict(manifest=str(path), manifest_sha256=_sha(path), **payload)
+
+    def finalize_score_matrix(self, raw, quality, horizons):
+        if self.score_matrix_kernel is None:
+            return None
+        raw = np.require(raw, dtype=np.float64, requirements=['C', 'ALIGNED'])
+        quality = np.require(quality, dtype=bool, requirements=['C', 'ALIGNED'])
+        horizons = np.require(horizons, dtype=bool, requirements=['C', 'ALIGNED'])
+        if raw.ndim != 2 or horizons.shape != raw.shape or quality.shape != (raw.shape[0],):
+            raise ValueError('native scorer matrix masks differ from the order axis')
+        contributions = np.empty(raw.shape, dtype=np.float64)
+        available = np.empty(raw.shape, dtype=bool)
+        missing = np.zeros(raw.shape[1], dtype=np.int64)
+        censored = np.zeros_like(missing)
+        arrays = (raw, quality, horizons, contributions, available, missing, censored)
+        status = self.score_matrix_kernel(*raw.shape, *(ct.c_void_p(a.ctypes.data) for a in arrays))
+        if status:
+            raise ValueError('scorer outputs must be inside [0, 1]')
+        return contributions, available, missing, censored
 
     def maximum_primitives(self, columns, observables, members, count):
         raw, valid = [], []

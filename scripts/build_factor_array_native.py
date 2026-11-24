@@ -10,9 +10,11 @@ def main():
     parser.add_argument('--output-root', required=True, type=Path)
     parser.add_argument('--compiler', default='g++')
     args = parser.parse_args()
-    print(build(Path(__file__).resolve().parents[1]/'因子/algobench/native/factor_arrays.cpp',
+    source = Path(__file__).resolve().parents[1] / '因子/algobench/native'
+    print(build(source / 'factor_arrays.cpp',
         args.output_root, args.compiler, library_name='libalgobench_factor_arrays.so',
-        schema_version='formal-factor-array-native-build-v1'))
+        schema_version='formal-factor-array-native-build-v1',
+        additional_sources=(source / 'scorer_matrix.cpp',)))
 
 
 if __name__ == '__main__':

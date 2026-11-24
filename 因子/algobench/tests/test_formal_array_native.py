@@ -33,6 +33,31 @@ def test_native_array_context_survives_serialization_and_restores():
     assert not current_array_native_execution().enabled
 
 
+def test_native_score_matrix_preserves_aligned_contributions_and_censoring(native):
+    import pandas as pd
+    from algobench.formal_array_native import ArrayNativeExecution, array_native_execution
+    from algobench.formal_scoring_workspace import ScorerMatrix
+
+    if native.score_matrix_kernel is None:
+        pytest.skip('the frozen native array build has no score matrix kernel')
+    ids = np.array([2**54, 7, 11, 21, 31], dtype=np.int64)
+    scores = {
+        'full': pd.Series([-0.0, np.inf, .3, np.nan, 1.0], index=ids),
+        'partial': pd.Series([np.nan, .75, .1], index=ids[[4, 1, 0]]),
+    }
+    masks = {'full': [True, True, False, True, True], 'partial': [True, False, False, True, True]}
+    quality = np.array([True, True, True, False, True])
+    expected = ScorerMatrix.from_outputs(ids, scores, masks, quality)
+    with array_native_execution(ArrayNativeExecution(True, native.identity['manifest'])):
+        actual = ScorerMatrix.from_outputs(ids, scores, masks, quality)
+        scores['full'].iloc[-1] = np.nextafter(1., np.inf)
+        with pytest.raises(ValueError, match='inside'):
+            ScorerMatrix.from_outputs(ids, scores, masks, quality)
+    for name in ('raw_scores', 'contributions', 'available', 'score_na_counts', 'right_censored_counts'):
+        a, b = getattr(expected, name), getattr(actual, name)
+        assert a.dtype == b.dtype and a.shape == b.shape and a.tobytes() == b.tobytes()
+
+
 @pytest.fixture
 def native():
     manifest = os.environ.get('SIRUI_ARRAY_NATIVE_MANIFEST')
