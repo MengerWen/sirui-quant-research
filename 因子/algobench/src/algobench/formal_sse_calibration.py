@@ -137,7 +137,8 @@ def _build(value, *, window_spec, quote, sinks, execution, structural=True, dire
         columns=PAIR_REDUCER_STREAM_COLUMNS
         required={Artifact.PRESTATE, Artifact.LIFECYCLE, Artifact.ORDER_PRESTATE, Artifact.PAIRS, Artifact.IMPACTS}
         if liquidity_impacts:
-            if any(sink.plan.response_plan.outputs or sink.plan.transform_specs for sink in sinks):
+            if any(sink.plan.response_plan.outputs or sink.plan.transform_specs
+                   for sink in sinks if isinstance(sink, PairReducerSink)):
                 raise ValueError('SSE liquidity projection requires direct BBO collectors')
             required.remove(Artifact.IMPACTS)
     else:
@@ -172,17 +173,22 @@ def _build(value, *, window_spec, quote, sinks, execution, structural=True, dire
         full_pair_enumeration_audit=False)
 
 
-def collect_kernels(value, *, window_spec, quote, config, direct_pairs=True,candidate_replay=None,
-                    marketability_out=None,diagnostic_sinks=()):
-    from run_open5m_kernel_calibration_szse_history import _StreamingCalibrationSummarySink, PAIR_EXECUTION
-    entry = config.source_kind('theta_marketability_ticks') == 'public_order' if 'theta_marketability_ticks' in config.scale_names else False
+def kernel_summary_sink(quote, config):
+    from run_open5m_kernel_calibration_szse_history import (
+        _StreamingCalibrationSummarySink, CALIBRATION_SUMMARY_STREAM_COLUMNS,
+    )
     candidate_config = replace(config, scale_contract={name: spec for name, spec in config.scale_contract.items()
         if config.source_kind(name) == 'accepted_candidate'})
     sink = _StreamingCalibrationSummarySink('.', run_id='sse-public', date=quote.date,
         code=quote.code, config=candidate_config)
-    artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=(sink,*diagnostic_sinks),
-        execution=PAIR_EXECUTION, structural=False, direct_pairs=direct_pairs,candidate_replay=candidate_replay)
+    sink.required_columns = CALIBRATION_SUMMARY_STREAM_COLUMNS
+    return sink
+
+
+def finish_kernel_summary(value, sink, *, window_spec, quote, config, marketability_out):
     summary = dict(sink.result.summary)
+    entry = ('theta_marketability_ticks' in config.scale_names
+        and config.source_kind('theta_marketability_ticks') == 'public_order')
     if entry:
         from .formal_public_marketability_calibration import collect_public_marketability
         sample = collect_public_marketability(value, window_spec=window_spec, quote=quote)
@@ -191,6 +197,17 @@ def collect_kernels(value, *, window_spec, quote, config, direct_pairs=True,cand
             if not k.startswith('theta_marketability_ticks__')}
         if marketability_out is not None:
             marketability_out.update(sample=sample)
+    return summary
+
+
+def collect_kernels(value, *, window_spec, quote, config, direct_pairs=True,candidate_replay=None,
+                    marketability_out=None,diagnostic_sinks=()):
+    from run_open5m_kernel_calibration_szse_history import PAIR_EXECUTION
+    sink = kernel_summary_sink(quote, config)
+    artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=(sink,*diagnostic_sinks),
+        execution=PAIR_EXECUTION, structural=False, direct_pairs=direct_pairs,candidate_replay=candidate_replay)
+    summary = finish_kernel_summary(value, sink, window_spec=window_spec, quote=quote,
+        config=config, marketability_out=marketability_out)
     close = getattr(artifacts.pair_candidates, 'close', None)
     if close:
         close(remove_owned_staging=True)
@@ -256,7 +273,7 @@ class _PublicDualVariantReducer(_PublicVariantReducer):
 
 def collect_structural(value, *, window_spec, quote, scales, f40_source_path=None, both_variants=True,
                        direct_pairs=True, share_window_features=True, telemetry_out=None,candidate_replay=None,
-                       method_version=1, liquidity_impacts=True):
+                       method_version=1, liquidity_impacts=True, diagnostic_sinks=()):
     from .formal_real_data_calibration import _structural_pair_reducer_sink, _structural_pair_execution_plan
     from .formal_f40_stages import write_f40_source
     from .formal_calibration_lineage import observed_replay_lineage
@@ -280,7 +297,7 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
             sink = _PublicVariantReducer(sink.plan,variant='px',window_features=features)
             sinks = [sink,_PublicVariantReducer(sink.plan,variant='act',window_features=features)]
     mark=time.process_time()
-    artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=sinks,
+    artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=(*sinks, *diagnostic_sinks),
                        execution=_structural_pair_execution_plan(), direct_pairs=direct_pairs,
                        candidate_replay=candidate_replay,liquidity_impacts=liquidity_impacts)
     if liquidity_impacts:

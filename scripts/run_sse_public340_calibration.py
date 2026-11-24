@@ -33,7 +33,8 @@ from algobench.artifact_io import ObjectPublication, publish_file
 from algobench.durable_control import durable_json,durable_bytes
 from algobench.formal_model328_manifest import content_hash
 from algobench.formal_sse_calibration import (
-    collect_kernels, collect_structural, kernel_config, bind_marketability, scope_manifest,
+    collect_kernels, collect_structural, finish_kernel_summary, kernel_config, kernel_summary_sink,
+    bind_marketability, scope_manifest,
 )
 from algobench.formal_sse_inputs import load_memory_day, stock_row_identity, FIELDS
 from algobench.formal_calibration_quantiles import merge_equal_stock_days, WeightedSupportRun
@@ -422,7 +423,12 @@ class SpecialGapSink:
         return 0
 
 
-def collect_stock_support(row, value, quote, phase, *, hot, scales, replay=None):
+def uses_structural_pruning(row):
+    threshold = STATE.get('structural_pruned_min_rows')
+    return threshold is not None and sum(row['rows'].values()) >= threshold
+
+
+def collect_stock_support(row, value, quote, phase, *, hot, scales, replay=None, diagnostic_sinks=()):
     if phase == 'kernel':
         entry = {}
         gap = SpecialGapSink()
@@ -435,12 +441,13 @@ def collect_stock_support(row, value, quote, phase, *, hot, scales, replay=None)
     else:
         telemetry = {}
         threshold = STATE.get('structural_pruned_min_rows')
-        use_pruned_windows = threshold is not None and sum(row['rows'].values()) >= threshold
+        use_pruned_windows = uses_structural_pruning(row)
         mark = active_monotonic()
         with stock_pair_math(None, frozen=False) if use_pruned_windows else nullcontext():
             result, facts, lineage, variants = collect_structural(value, window_spec=SPEC, quote=quote,
                 scales=scales, f40_source_path=hot/'f40_sources'/f'{quote.code}.parquet',
-                telemetry_out=telemetry, method_version=3, candidate_replay=replay)
+                telemetry_out=telemetry, method_version=3, candidate_replay=replay,
+                diagnostic_sinks=diagnostic_sinks)
         if threshold is not None:
             telemetry['structural_pair_backend'] = 'pruned_windows' if use_pruned_windows else 'frozen_native'
         row['structural_collect_seconds'] = active_monotonic()-mark
@@ -450,6 +457,10 @@ def collect_stock_support(row, value, quote, phase, *, hot, scales, replay=None)
         mark = active_monotonic()
         row['censoring'] = monitor_censoring(value, scales)
         row['d9_seconds'] = active_monotonic()-mark
+    finish_stock_support(row)
+
+
+def finish_stock_support(row):
     if row['special_positive_gap_edges']:
         raise ValueError('SSE special lane has positive-gap edges')
     row['support_identity'] = {name: support_identity(run) for name, run in row['supports'].items()}
@@ -501,24 +512,37 @@ def stock_worker(code):
         if shared is None:
             collect_stock_support(row, value, quote, phase, hot=STATE['hot'], scales=STATE['scales'])
             return row
-        from algobench.formal_memory_pairs import CurrentRunPairReplay
-        from algobench.formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
-        native = shared['structural_native_options']
-        replay = CurrentRunPairReplay(value, window=SPEC, quote=quote,
-            columns=() if native else PAIR_REDUCER_STREAM_COLUMNS, budget=shared['budget'],
-            capture_candidates=not native)
         second = dict(row)
-        try:
-            collect_stock_support(row, value, quote, 'kernel', hot=STATE['hot'], scales=None, replay=replay)
+        if uses_structural_pruning(row):
             started, cpu_mark = active_monotonic(), time.process_time()
-            with stock_pair_math(native, frozen=bool(native)) if native else nullcontext():
-                collect_stock_support(second, value, quote, 'structural', hot=shared['hot'],
-                    scales=shared['scales'], replay=replay)
-            second.update(worker_seconds=active_monotonic()-started, cpu_seconds=time.process_time()-cpu_mark,
-                worker_pid=os.getpid(), shared_stock_preparation=True)
-            row['shared_structural_result'] = second
-        finally:
-            replay.close()
+            config = STATE['config']
+            sink, gap, entry = kernel_summary_sink(quote, config), SpecialGapSink(), {}
+            collect_stock_support(second, value, quote, 'structural', hot=shared['hot'],
+                scales=shared['scales'], diagnostic_sinks=(sink, gap))
+            second['execution']['shared_pair_collection'] = True
+            row['kernel'] = finish_kernel_summary(value, sink, window_spec=SPEC, quote=quote,
+                config=config, marketability_out=entry)
+            row.update(supports={'theta_marketability_ticks': entry['sample'].support},
+                special_positive_gap_edges=gap.count, kernel_collect_seconds=0.)
+            finish_stock_support(row)
+        else:
+            from algobench.formal_memory_pairs import CurrentRunPairReplay
+            from algobench.formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
+            native = shared['structural_native_options']
+            replay = CurrentRunPairReplay(value, window=SPEC, quote=quote,
+                columns=() if native else PAIR_REDUCER_STREAM_COLUMNS, budget=shared['budget'],
+                capture_candidates=not native)
+            try:
+                collect_stock_support(row, value, quote, 'kernel', hot=STATE['hot'], scales=None, replay=replay)
+                started, cpu_mark = active_monotonic(), time.process_time()
+                with stock_pair_math(native, frozen=bool(native)) if native else nullcontext():
+                    collect_stock_support(second, value, quote, 'structural', hot=shared['hot'],
+                        scales=shared['scales'], replay=replay)
+            finally:
+                replay.close()
+        second.update(worker_seconds=active_monotonic()-started, cpu_seconds=time.process_time()-cpu_mark,
+            worker_pid=os.getpid(), shared_stock_preparation=True)
+        row['shared_structural_result'] = second
         return row
     except SSEDayExcluded as error:
         return dict(code=code, status='excluded', reason=error.reason)
