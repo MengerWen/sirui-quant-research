@@ -35,8 +35,19 @@ def _scalar_cell_hash(value):
     return hash_array(normalized)[0]
 
 
+def _update_constant_values(digest, value, rows):
+    if rows:
+        block = np.full(min(rows, _OBJECT_HASH_BLOCK_ROWS), _scalar_cell_hash(value), dtype="<u8")
+        data = memoryview(block).cast("B")
+        repeats, remainder = divmod(rows, len(block))
+        for _ in range(repeats):
+            digest.update(data)
+        digest.update(data[:remainder * 8])
+
+
 def primitive_arrow_exactness_identity(table, *, stock_code_string=False, numeric_hash=None,
-                                     leading_strings: Mapping[str, str] | None = None) -> dict[str, object] | None:
+                                     leading_strings: Mapping[str, str] | None = None,
+                                     stock_code: str | None = None) -> dict[str, object] | None:
     """Compute the ordered v1 identity for Arrow's primitive audit columns."""
     import pyarrow as pa
     import pyarrow.compute as pc
@@ -64,13 +75,7 @@ def primitive_arrow_exactness_identity(table, *, stock_code_string=False, numeri
             key = label.encode("utf-8") + b"\0"
             dtypes[label] = string_dtype
             values_digest.update(key + string_dtype.encode("utf-8") + b"\0")
-            if rows:
-                block = np.full(min(rows, _OBJECT_HASH_BLOCK_ROWS), _scalar_cell_hash(value), dtype="<u8")
-                full_bytes = block.tobytes()
-                repeats, remainder = divmod(rows, len(block))
-                for _ in range(repeats):
-                    values_digest.update(full_bytes)
-                values_digest.update(full_bytes[:remainder * 8])
+            _update_constant_values(values_digest, value, rows)
             null_digest.update(key + bytes((rows + 7) // 8))
     for label, array in zip(table_columns, table.columns, strict=True):
         kind = array.type
@@ -83,7 +88,13 @@ def primitive_arrow_exactness_identity(table, *, stock_code_string=False, numeri
                 return None
         values_digest.update(label.encode("utf-8") + b"\0" + dtype.encode("utf-8") + b"\0")
         dtypes[label] = dtype
-        nulls = np.empty(len(array), dtype=np.bool_)
+        null_key = label.encode("utf-8") + b"\0"
+        if (is_stock_code and stock_code is not None and array.null_count == 0
+                and (len(array) == 0 or pc.all(pc.equal(array, stock_code)).as_py() is True)):
+            _update_constant_values(values_digest, stock_code, len(array))
+            null_digest.update(null_key + bytes((len(array) + 7) // 8))
+            continue
+        nulls = None if pa.types.is_integer(kind) else np.empty(len(array), dtype=np.bool_)
         offset = 0
         for chunk in array.chunks:
             positions = slice(offset, offset + len(chunk))
@@ -101,19 +112,18 @@ def primitive_arrow_exactness_identity(table, *, stock_code_string=False, numeri
                     nulls[positions] = np.isnan(values)
                 elif pa.types.is_timestamp(kind):
                     nulls[positions] = np.isnat(values)
-                else:
-                    nulls[positions] = False
             values_digest.update(hashes.astype("<u8", copy=False))
             offset += len(chunk)
-        null_digest.update(label.encode("utf-8") + b"\0" + np.packbits(nulls, bitorder="little").tobytes())
+        mask = bytes((len(array) + 7) // 8) if nulls is None else np.packbits(nulls, bitorder="little").tobytes()
+        null_digest.update(null_key + mask)
     return {"schema_version": EXACTNESS_IDENTITY_SCHEMA_VERSION,
             "rows": len(table), "columns": columns, "dtypes": dtypes,
             "values_sha256": values_digest.hexdigest(), "null_mask_sha256": null_digest.hexdigest()}
 
 
-def raw_stock_arrow_identity(table, *, numeric_hash=None) -> dict[str, object] | None:
+def raw_stock_arrow_identity(table, *, numeric_hash=None, stock_code=None) -> dict[str, object] | None:
     """Hash owned raw stock buffers with the signed stock-page dtype contract."""
-    return primitive_arrow_exactness_identity(table, stock_code_string=True, numeric_hash=numeric_hash)
+    return primitive_arrow_exactness_identity(table, stock_code_string=True, numeric_hash=numeric_hash, stock_code=stock_code)
 
 
 def frame_input_identities(frame: pd.DataFrame) -> dict[str, dict]:

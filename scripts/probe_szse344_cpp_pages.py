@@ -327,7 +327,7 @@ def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=Non
         arrow_identity = None
         if record_identities and isinstance(frame, pa.Table):
             if input_multisets is None:
-                arrow_identity = raw_stock_arrow_identity(frame, numeric_hash=numeric_hash)
+                arrow_identity = raw_stock_arrow_identity(frame, numeric_hash=numeric_hash, stock_code=code)
             if arrow_identity is None:
                 frame = stock_page_to_pandas(frame)
         if compact:

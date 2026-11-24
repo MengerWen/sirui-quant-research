@@ -163,10 +163,13 @@ def test_raw_stock_arrow_identity_preserves_v1_values_and_nulls_across_chunks(in
     ))
     table = pa.concat_tables([table.slice(0, 4), table.slice(4)]).slice(1)
     with pd.option_context("future.infer_string", infer_string):
-        for page in (table, table.slice(0, 0)):
+        for page in (table, table.slice(0, 6), table.slice(0, 0)):
             reference = page.to_pandas(split_blocks=True, use_threads=False)
             reference["code"] = reference["code"].astype("string")
-            assert raw_stock_arrow_identity(page) == frame_exactness_identity(reference)
+            expected = frame_exactness_identity(reference)
+            assert raw_stock_arrow_identity(page) == expected
+            assert raw_stock_arrow_identity(page, stock_code="000001") == expected
+            assert raw_stock_arrow_identity(page, stock_code="000002") == expected
     nullable_int = table.set_column(table.schema.get_field_index("seq"), "seq", pa.nulls(len(table), pa.int64()))
     assert raw_stock_arrow_identity(nullable_int) is None
 
