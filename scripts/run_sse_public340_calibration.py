@@ -783,6 +783,7 @@ class Calibration:
                     parser_threads=getattr(self.a,'parser_threads',4),
                     clock_gc='disabled_during_channel_task',raw_admission='shared_actual_bytes_v1',
                     maximum_raw_day_bytes=raw_day_limit(self.a.overlap_days),
+                    **({'group_arrow_pages': True} if getattr(self.a, 'arrow_page_grouping', False) else {}),
                     **({'structural_pruned_min_rows': self.a.structural_pruned_min_rows}
                        if getattr(self.a,'structural_pruned_min_rows',None) is not None else {}),
                     **({'fixed_day_inputs':'shared_memory'} if getattr(self.a,'reuse_fixed_day_inputs',False) else {}),
@@ -896,6 +897,7 @@ class Calibration:
         with resource_lease(resource_ledger,parser_threads):
             raw, telemetry = load_memory_day(day, maximum_bytes=raw_day_limit(self.a.overlap_days) if resource_ledger else 16*1024**3,
                 arrow_threads=parser_threads,
+                group_arrow_pages=getattr(self.a, 'arrow_page_grouping', False),
                 page_density_history_path=self.a.control/'paging-density.json',
                 workload_by_code=getattr(self.a,'page_workloads',{}).get(day),workload_target=getattr(self.a,'page_workload_target',.8),
                 **transport)
@@ -1711,6 +1713,8 @@ def parse_args(argv=None):
     parser.add_argument('--parser-threads',type=int,choices=(1,2,4),default=4)
     parser.add_argument('--sql-limit', type=int, default=2)
     parser.add_argument('--prepared-mysql', type=Path, help='绑定有界定参取数使用的 Doris 预处理客户端')
+    parser.add_argument('--arrow-page-grouping', action='store_true',
+                        help='有界试算在 Arrow 页内分组后转为逐股行情帧')
     parser.add_argument('--pair-native-build',type=Path)
     parser.add_argument('--frozen-structural-pair-math', action='store_true',
                         help='结构阶段使用原生融合和冻结浮点运算，六核与 F40 各自保留签收执行契约')
@@ -1773,6 +1777,8 @@ def parse_args(argv=None):
         parser.error('structural window pruning requires a positive row threshold and frozen structural scoring')
     if args.profile_daily_only and (not args.timing_only or len(args.dates or [])!=1):
         parser.error('daily profiling requires timing-only and exactly one date')
+    if args.arrow_page_grouping and not args.timing_only:
+        parser.error('Arrow page grouping requires bounded timing')
     return args
 
 

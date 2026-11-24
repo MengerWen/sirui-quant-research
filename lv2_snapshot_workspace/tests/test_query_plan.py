@@ -981,21 +981,31 @@ def test_code_range_stream_rejects_codes_outside_the_page(monkeypatch) -> None:
         list(iter_raw_day_by_code(_paged_plan(["000001"], page_size=1)))
 
 
-def test_load_raw_day_pages_code_range_plans(monkeypatch) -> None:
+@pytest.mark.parametrize("group_arrow_pages", [False, True])
+def test_load_raw_day_pages_code_range_plans(monkeypatch, group_arrow_pages) -> None:
     calls: list[tuple[str, tuple[str, str]]] = []
     table_codes = {"order": {"000001"}, "trade": {"000002"}, "cancel": set()}
+    load = _fake_page_loader(table_codes, calls)
+    def grouped(spec, **kwargs):
+        from pyarrow import Table
+        assert bool(kwargs.pop("arrow_frames", False)) == group_arrow_pages
+        frames = load(spec, **kwargs)
+        return {code: Table.from_pandas(frame) if group_arrow_pages else frame
+            for code, frame in frames.items()}
     monkeypatch.setattr(
         query_plan_module,
         "load_table_code_range",
-        _fake_page_loader(table_codes, calls),
+        grouped,
     )
     telemetry: list[QueryTelemetry] = []
 
-    raw = load_raw_day(_paged_plan(["000001", "000002"], page_size=1), telemetry_sink=telemetry.append)
+    raw = load_raw_day(_paged_plan(["000001", "000002"], page_size=1),
+        telemetry_sink=telemetry.append, group_arrow_pages=group_arrow_pages)
 
     assert raw.codes == ("000001", "000002")
     assert [len(frame) for frame in raw.for_code("000001")] == [1, 0, 0]
     assert [len(frame) for frame in raw.for_code("000002")] == [0, 1, 0]
+    assert isinstance(raw.table_frames["trade"]["000002"], pd.DataFrame)
     assert [item.query_count for item in telemetry] == [2, 2, 2]
     with pytest.raises(ValueError, match="retry"):
         load_raw_day(_paged_plan(["000001"], page_size=1), retries=1)

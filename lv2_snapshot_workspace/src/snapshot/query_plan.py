@@ -616,15 +616,19 @@ def load_raw_day(
     retries: int = 0,
     telemetry_sink: TelemetrySink | None = None,
     peak_rss_reader: Callable[[], int] = process_peak_rss_bytes,
+    group_arrow_pages: bool = False,
 ) -> RawDaySlice:
     """Execute exactly one query per table; retries rerun the whole table."""
 
     if retries < 0:
         raise ValueError("retries must not be negative")
+    if group_arrow_pages and plan.code_range_page_size is None:
+        raise ValueError("Arrow page grouping requires a bounded code-range plan")
     tables: dict[TableName, dict[str, pd.DataFrame]] = {
         table: {} for table in TABLE_COLUMNS
     }
     if plan.code_range_page_size is not None:
+        from .page_processing import stock_page_to_pandas
         if retries:
             raise ValueError("code-range plans do not retry partial days")
         for raw in _iter_code_range_pages(
@@ -635,10 +639,13 @@ def load_raw_day(
             arrow_threads=arrow_threads,
             telemetry_sink=telemetry_sink,
             peak_rss_reader=peak_rss_reader,
+            arrow_frames=group_arrow_pages,
         ):
             for table in TABLE_COLUMNS:
                 frame = getattr(raw, table)
                 if len(frame):
+                    if group_arrow_pages and not isinstance(frame, pd.DataFrame):
+                        frame = stock_page_to_pandas(frame)
                     tables[table][raw.code] = frame
         return RawDaySlice(plan=plan, table_frames=tables)
     specs = plan.specs()
