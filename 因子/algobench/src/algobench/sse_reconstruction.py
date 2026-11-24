@@ -192,7 +192,7 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
                            submissions: Mapping[int, SubmissionEvidence] | None = None,
                            source_checkpoint: Callable | None = None,
                            replay_options=None, capture_book_state=True,accelerated=True,
-                           materialize_orders=True) -> SSEReconstruction:
+                           materialize_orders=True, compact_public_depth=False) -> SSEReconstruction:
     """Reconstruct one source channel; never inspect post-cutoff event payloads."""
     ensure_reuse_paths()
     from lowlat.events import _normalize_string_dictionary
@@ -255,7 +255,8 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
         raise TypeError('materialize_orders must be a boolean')
     if accelerated and source_checkpoint is None and not submissions:
         projected=_numeric_reconstruction(frame,window_spec,day,cutoff,replay_options,
-            materialize_orders=materialize_orders or capture_book_state,capture_book_state=capture_book_state)
+            materialize_orders=materialize_orders or capture_book_state,capture_book_state=capture_book_state,
+            compact_public_depth=compact_public_depth)
         if projected is not None:
             return projected
     book = SSEOrderBook()
@@ -362,7 +363,8 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
                              book_state_captured=capture_book_state)
 
 
-def _numeric_reconstruction(frame,window_spec,day,cutoff,replay_options,*,materialize_orders,capture_book_state):
+def _numeric_reconstruction(frame,window_spec,day,cutoff,replay_options,*,materialize_orders,capture_book_state,
+                            compact_public_depth):
     from .event_prestate_accel import scan_sse_order_ledger
     from snapshot.replay.options import SSE_CUTOFF_CLOSURE_CONTRACT
     if replay_options.sse_cutoff_closure not in (None,SSE_CUTOFF_CLOSURE_CONTRACT):
@@ -372,14 +374,17 @@ def _numeric_reconstruction(frame,window_spec,day,cutoff,replay_options,*,materi
     if projection is None:
         return None
     ids,sides,data,initial_legs,proof,checkpoints,excess_cancel=projection
-    orders=_materialize_numeric_orders(frame,ids,sides,data,initial_legs,checkpoints) if materialize_orders else None
+    compact = compact_public_depth and capture_book_state and excess_cancel is not None
+    orders = (_materialize_numeric_orders(frame,ids,sides,data,initial_legs,checkpoints)
+              if materialize_orders and not compact else None)
     for values in (ids,sides,data):
         values.setflags(write=False)
     return SSEReconstruction(frame,orders,checkpoints if capture_book_state else np.zeros((0,8),dtype=np.int64),window_spec,day,
         str(frame.code.iloc[0]),int(frame.channel_no.iloc[0]),cutoff,replay_options.version,
         dict(contract=replay_options.sse_cutoff_closure,blocks=int(proof is not None),
             observed_quantity=int(data[ids==proof,6][0]) if proof is not None else 0),
-        book_state_captured=capture_book_state,_numeric_order_projection=None if capture_book_state else (ids,sides,data),
+        book_state_captured=capture_book_state,
+        _numeric_order_projection=(ids,sides,data) if compact or not capture_book_state else None,
         _legal_unrested_trade_legs=int(np.count_nonzero(initial_legs)),
         public_excess_cancel=None if excess_cancel is None else pd.Series(excess_cancel,index=ids))
 

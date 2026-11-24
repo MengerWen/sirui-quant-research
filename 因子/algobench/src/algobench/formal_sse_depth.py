@@ -3,6 +3,32 @@ import numpy as np
 import pandas as pd
 
 
+def score_public_depth(replay):
+    """直接用原生盘口检查点构造公开深度因子所需列。"""
+    from .depth_match_factors import aggregate_depth_match
+    from .sse_public_adapter import public_order_facts
+    from .sse_reconstruction import depth_projection
+
+    if replay.orders is not None or not replay.book_state_captured:
+        return public_depth_projection(depth_projection(replay),replay.events,public_order_facts(replay),
+            public_excess_cancel=replay.public_excess_cancel)
+
+    from .formal_sse_order_ledger_native import PUBLIC_DEPTH_COLUMNS, public_depth_rows
+
+    _, sides, data = replay._numeric_order_projection
+    timestamps = replay.events.ts.to_numpy(dtype='datetime64[ns]').view(np.int64)
+    start = replay.window_spec.evidence_start
+    evidence_start = replay.day + pd.Timedelta(hours=start.hour, minutes=start.minute, seconds=start.second)
+    rows = public_depth_rows(timestamps, data, sides, replay.checkpoints,
+        replay.public_excess_cancel.to_numpy(np.int8), evidence_start.value, replay.cutoff.value)
+    frame = pd.DataFrame(rows, columns=PUBLIC_DEPTH_COLUMNS)
+    frame['channel_no'] = replay.channel_no
+    frame['state_reason'] = 'observed'
+    frame.attrs.update(sse_reconstruction=replay.diagnostics(),
+        population_observable=bool(frame.origin_observable.all()), requires_identified_aggregate=True)
+    return aggregate_depth_match(frame)
+
+
 def public_depth_projection(original, events, facts, *, public_excess_cancel=None):
     """固定原生盘口证据，重新构造公开 DM 订单投影并归约。"""
     from algobench.depth_match_factors import aggregate_depth_match

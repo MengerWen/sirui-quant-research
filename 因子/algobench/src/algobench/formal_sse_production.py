@@ -211,9 +211,8 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
     from .sse_channel_sequence import ChannelSequenceIndex, EQUITY_CLOCK
     from .formal_sse_inputs import stock_event_stream
     from .sse_phase import reconstruct_eligible, SSEDayExcluded
-    from .sse_public_adapter import build_public_input, public_order_facts
-    from .sse_reconstruction import depth_projection
-    from .formal_sse_depth import public_depth_projection
+    from .sse_public_adapter import build_public_input
+    from .formal_sse_depth import score_public_depth
     from .cancel_phase_panel import compute_phase_from_lifecycle
     from .formal_raw_bank_diagnostics import verify_in_memory_order_audits
     from .formal_pair_shard_execution import PairShardExecution, pair_shard_execution
@@ -264,7 +263,7 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
         mark = timing.perf_counter()
         try:
             replay = reconstruct_eligible(events,window_spec=production_window(),status=phase,capture_book_state=True,
-                accelerated=not reference)
+                accelerated=not reference,compact_public_depth=not reference)
         except SSEDayExcluded as error:
             return dict(**basic,values=np.full(340,np.nan),status='excluded',reason=error.reason,audit=None,
                 wall_seconds=timing.perf_counter()-start,cpu_seconds=timing.process_time()-cpu)
@@ -301,8 +300,7 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             values.update({name+'__side_'+side:value for name,value in part.items()})
             if on_phase: on_phase('cancel_phase_complete',side=side)
         if on_phase: on_phase('depth_begin')
-        depth,_ = public_depth_projection(depth_projection(replay),replay.events,public_order_facts(replay),
-                                          public_excess_cancel=replay.public_excess_cancel)
+        depth,_ = score_public_depth(replay)
         if on_phase: on_phase('depth_complete')
         values.update(depth)
         missing = set(names)-set(values)

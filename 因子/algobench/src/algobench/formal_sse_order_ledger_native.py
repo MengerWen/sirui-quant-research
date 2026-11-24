@@ -32,8 +32,11 @@ def order_ledger_build():
     kernel = library.sse_order_ledger_v3
     kernel.argtypes = [ct.c_int64] * 3 + [ct.c_void_p] * 5 + [ct.c_int64, ct.c_int] + [ct.c_void_p] * 6
     kernel.restype = ct.c_int
+    depth_kernel = library.sse_public_depth_rows
+    depth_kernel.argtypes = [ct.c_int64] * 2 + [ct.c_void_p] * 5 + [ct.c_int64] * 2 + [ct.c_void_p]
+    depth_kernel.restype = ct.c_int64
     return kernel, {"abi": 3, "source_sha256": source_hash,
-                    "library_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+                    "library_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}, depth_kernel
 
 
 def scan_order_ledger(kernel, kind, seq, ts, quantity, event_price, owner, bid, ask,
@@ -58,3 +61,19 @@ def scan_order_ledger(kernel, kind, seq, ts, quantity, event_price, owner, bid, 
     if status not in (0, 1):
         raise RuntimeError(f"native SSE order ledger failed with status {status}")
     return rows, order_side, initial_legs, proof.value, status == 0
+
+
+PUBLIC_DEPTH_COLUMNS = ('side', 'Q', 'D1', 'D2', 'p1', 'p2', 'A', 'R2', 'B1', 'E',
+                        'excess_cancel', 'submit_ns', 'lag_D1', 'lag_p1', 'lag_observable',
+                        'Q_observable', 'origin_observable')
+
+
+def public_depth_rows(timestamps, data, sides, checkpoints, excess, start, end):
+    _, _, kernel = order_ledger_build()
+    inputs = tuple(np.ascontiguousarray(values) for values in (timestamps, data, sides, checkpoints, excess))
+    rows = np.empty((len(data), len(PUBLIC_DEPTH_COLUMNS)), dtype=np.int64)
+    count = kernel(len(timestamps), len(data), *(values.ctypes.data for values in inputs),
+                   start, end, rows.ctypes.data)
+    if not 0 <= count <= len(rows):
+        raise ValueError('native SSE depth projection received invalid ledger coordinates')
+    return rows[:count]

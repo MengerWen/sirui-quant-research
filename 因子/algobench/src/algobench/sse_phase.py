@@ -44,14 +44,14 @@ def phase_statuses(frame, codes):
 
 
 def reconstruct_eligible(events, *, window_spec, status=PhaseStatus(), capture_book_state=True,accelerated=True,
-        materialize_orders=True):
+        materialize_orders=True, compact_public_depth=False):
     from .sse_reconstruction import reconstruct_sse_orders
     if status.excluded:
         raise SSEDayExcluded('停牌（阶段码）')
     try:
         replay = reconstruct_sse_orders(events, window_spec=window_spec,
             capture_book_state=capture_book_state or not status.present,accelerated=accelerated,
-            materialize_orders=materialize_orders)
+            materialize_orders=materialize_orders, compact_public_depth=compact_public_depth)
     except ValueError as error:
         if not status.present and 'residual follows a non-exhausting execution' in str(error):
             raise SSEDayExcluded('疑似停牌（事件推断）') from error

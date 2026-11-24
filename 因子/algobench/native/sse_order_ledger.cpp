@@ -245,3 +245,46 @@ LEDGER_API int sse_order_ledger_v3(Index count, Index orders, Index prices,
         return 2;
     }
 }
+
+LEDGER_API Index sse_public_depth_rows(Index count, Index orders, const Index* ts,
+        const Index* data, const std::int8_t* sides, const Index* checkpoints,
+        const std::int8_t* excess_cancel, Index start, Index end, Index* output) noexcept {
+    constexpr Index columns = 17;
+    constexpr Index one_second = 1'000'000'000;
+    Index written = 0, lag = -1;
+    const Index empty_book[8] = {};
+    for (Index slot = 0; slot < orders; ++slot) {
+        const auto* order = data + slot * fields;
+        const auto first_pos = order[first], add_pos = order[added];
+        const auto execution_pos = order[first_in_window];
+        const auto sign = sides[slot];
+        if (first_pos < 0 || first_pos >= count || add_pos >= count || execution_pos >= count
+                || (sign != 1 && sign != -1)) return -1;
+        const auto origin = ts[first_pos];
+        if (origin < start || origin >= end) continue;
+        const bool has_add = add_pos >= 0;
+        const auto initial = order[initial_quantity];
+        // 公开数量用于评分，原始数量与提交时点的可识别性仍独立约束观测。
+        const bool origin_known = !has_add || ts[add_pos] == origin;
+        const bool quantity_known = has_add || (initial > 0 && order[exhausted] == 0);
+        const Index opposite = sign == 1 ? 4 : 0;
+        const auto* book = first_pos ? checkpoints + 8 * (first_pos - 1) : empty_book;
+        const auto p1 = book[opposite], d1 = book[opposite + 1];
+        const auto p2 = book[opposite + 2], d2 = book[opposite + 3];
+        // 逻辑订单按首个源消息排列，同时间戳严格排除在一秒滞后截点之外。
+        while (lag + 1 < first_pos && ts[lag + 1] < origin - one_second) ++lag;
+        const auto* previous = lag >= 0 ? checkpoints + 8 * lag : empty_book;
+        const bool lag_known = lag >= 0 && origin_known
+            && !(previous[0] > 0 && previous[4] > 0 && previous[0] >= previous[4]);
+        const bool two_levels = d1 > 0 && d2 > 0 && initial >= d1 && initial - d1 == d2;
+        const bool exact_execution = initial == d1 && initial > 0 && execution_pos >= 0
+            && static_cast<double>(order[window_extreme]) == static_cast<double>(p1);
+        const Index values[columns] = {sign, order[observed], d1, d2, p1, p2, initial > 0,
+            two_levels && !has_add && order[closed] >= 0, has_add && initial == d1 && d1 > 0,
+            exact_execution, has_add && initial == d1 ? excess_cancel[slot] : 0,
+            execution_pos >= 0 ? ts[execution_pos] : origin,
+            previous[opposite + 1], previous[opposite], lag_known, quantity_known, origin_known};
+        std::copy_n(values, columns, output + columns * written++);
+    }
+    return written;
+}

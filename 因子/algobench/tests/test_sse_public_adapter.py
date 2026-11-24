@@ -187,6 +187,31 @@ def test_public_factor_input_keeps_preopen_orders_in_context():
     assert set(value.lifecycle.order_id) == {10}
 
 
+def test_compact_native_ledger_keeps_full_public_input_exact():
+    from algobench.formal_sse_order_ledger_native import order_ledger_build
+    from algobench.sse_channel_sequence import build_channel_index, EQUITY_CLOCK
+    from snapshot.events import build_event_stream
+    from test_sse_order_flow import tables, book
+
+    if order_ledger_build() is None:
+        pytest.skip('requires the native SSE order ledger build')
+    raw = tables(book() + [(6, '09:30:00', 10, 'B', 400, 10.)], [(5, '09:30:00', 10, 2, 'B', 600, 10.)])
+    index = build_channel_index(raw[1], raw[0], raw[2], day='2026-06-30', channel_no=5, clock=EQUITY_CLOCK)
+    events = build_event_stream(*raw)
+    frozen = reconstruct_sse_orders(events, window_spec=WINDOW)
+    compact = reconstruct_sse_orders(events, window_spec=WINDOW, compact_public_depth=True)
+    assert compact.orders is None
+    expected, expected_audit = build_public_input(events, window_spec=WINDOW, channel_index=index,
+        reconstruction=frozen, post_quote_projection=True)
+    actual, audit = build_public_input(events, window_spec=WINDOW, channel_index=index,
+        reconstruction=compact, post_quote_projection=True)
+    for name in ('events', 'lifecycle', 'event_prestate'):
+        pd.testing.assert_frame_equal(getattr(actual, name), getattr(expected, name), check_exact=True)
+    pd.testing.assert_frame_equal(actual.event_prestate.attrs['szse_post_state_frame'].frame,
+        expected.event_prestate.attrs['szse_post_state_frame'].frame, check_exact=True)
+    assert audit['input_handoff'] == expected_audit['input_handoff']
+
+
 def test_response_variant_changes_only_factor_input_options():
     from test_sse_order_flow import tables, book
     from algobench.formal_exactness import frame_exactness_identity

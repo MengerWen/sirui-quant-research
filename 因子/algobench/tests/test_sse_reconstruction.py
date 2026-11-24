@@ -122,11 +122,27 @@ def test_numeric_native_ledger_preserves_every_logical_field_and_public_fact(bac
         assert list(captured.orders) == list(frozen.orders)
         assert {key: asdict(value) for key, value in captured.orders.items()} == {
             key: asdict(value) for key, value in frozen.orders.items()}
+        from algobench.formal_sse_depth import score_public_depth
+
+        compact_depth = reconstruct_sse_orders(frame, window_spec=WINDOW, compact_public_depth=True)
+        if frame.seq.max() <= 2**53:
+            assert compact_depth.orders is None
+        else:
+            assert compact_depth.orders is not None
+        np.testing.assert_array_equal(compact_depth.checkpoints, frozen.checkpoints)
+        assert compact_depth.diagnostics() == frozen.diagnostics()
+        for endpoints in (False, True):
+            pd.testing.assert_frame_equal(public_order_facts(compact_depth, include_source_endpoints=endpoints),
+                public_order_facts(frozen, include_source_endpoints=endpoints), check_exact=True)
+        expected_values, expected_audit = score_public_depth(frozen)
+        actual_values, actual_audit = score_public_depth(compact_depth)
+        pd.testing.assert_series_equal(pd.Series(actual_values), pd.Series(expected_values), check_exact=True)
+        pd.testing.assert_series_equal(pd.Series(actual_audit), pd.Series(expected_audit), check_exact=True)
 
 
 @pytest.mark.parametrize('delay, expected', [(100, 1), (101, 0)])
 def test_native_public_depth_counts_residual_cancels_through_the_certified_timeout(delay, expected):
-    from algobench.formal_sse_depth import public_depth_projection
+    from algobench.formal_sse_depth import public_depth_projection, score_public_depth
     from algobench.formal_sse_order_ledger_native import order_ledger_build
     from algobench.sse_public_adapter import public_order_facts
     from algobench.sse_reconstruction import depth_projection
@@ -147,6 +163,11 @@ def test_native_public_depth_counts_residual_cancels_through_the_certified_timeo
         public_excess_cancel=replay.public_excess_cancel)
     pd.testing.assert_series_equal(pd.Series(values), pd.Series(reference), check_exact=True)
     assert audit == ref_audit
+    compact = reconstruct_sse_orders(frame, window_spec=WINDOW, compact_public_depth=True)
+    assert compact.orders is None
+    direct_values, direct_audit = score_public_depth(compact)
+    pd.testing.assert_series_equal(pd.Series(direct_values), pd.Series(reference), check_exact=True)
+    pd.testing.assert_series_equal(pd.Series(direct_audit), pd.Series(ref_audit), check_exact=True)
 
 
 @pytest.mark.parametrize('fault',['quantity','price','fifo','side','duplicate','direction','cancel','residual'])
