@@ -7,6 +7,7 @@ import os
 import time
 import tempfile
 import hashlib
+import mmap
 from pathlib import Path
 from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor
@@ -20,6 +21,22 @@ _OBSERVATION_MIN_EDGES = 1_000_000
 
 
 _INT32_MAX = int(np.iinfo(np.int32).max)
+
+
+def _large_f40_graph_buffer(count, dtype):
+    """Keep first-touch compaction out of the grouped writer's large buffers."""
+    if not hasattr(mmap, "MADV_NOHUGEPAGE"):
+        return np.empty(count, dtype=dtype)
+    size = count * np.dtype(dtype).itemsize
+    mapping = None
+    try:
+        mapping = mmap.mmap(-1, size, flags=mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS)
+        mapping.madvise(mmap.MADV_NOHUGEPAGE)
+    except OSError:
+        if mapping is not None:
+            mapping.close()
+        return np.empty(count, dtype=dtype)
+    return np.ndarray(count, dtype=dtype, buffer=mapping)
 
 
 class _CompactF40Graph:
@@ -479,8 +496,9 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
             _top_two_edges(rows, columns, batch["W"], *margins)
 
     from .formal_f40_execution import current_f40_execution
+    execution = current_f40_execution()
     grouped = False
-    if (current_f40_execution().grouped_observation and source_builder is structural.build_f40_candidates
+    if (execution.grouped_observation and source_builder is structural.build_f40_candidates
             and left_count >= 8192 and right_count >= 32768):
         direct_builder = builder.generate if isinstance(builder, _CandidateReplay) else builder
         empty, _ = direct_builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
@@ -539,8 +557,9 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
         indptr = np.empty(len(active_left)+1, dtype=dtype)
         indptr[0] = 0
         np.cumsum(counts[active_left], out=indptr[1:])
-        indices = np.empty(edge_count, dtype=np.int32 if compact else dtype)
-        weights = np.empty(edge_count, dtype=np.float64)
+        allocate = _large_f40_graph_buffer if grouped and compact and execution.certified_reverse else np.empty
+        indices = allocate(edge_count, dtype=np.int32 if compact else dtype)
+        weights = allocate(edge_count, dtype=np.float64)
         if grouped:
             replay, _ = builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
                 minimum_weight=parameters.lambda40, group_fill=(left_map, right_map, indptr, indices, weights, margins))
@@ -578,7 +597,8 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
         if observed:
             _observe("csr_ready", edges=edge_count, csr_bytes=graph.data.nbytes+graph.indices.nbytes+graph.indptr.nbytes,
                 graph_build_seconds=csr_ready_at-graph_started, fill_seconds=filled_at-graph_started,
-                canonicalization_seconds=csr_ready_at-filled_at, grouped_fill=grouped)
+                canonicalization_seconds=csr_ready_at-filled_at, grouped_fill=grouped,
+                private_small_pages=isinstance(indices.base, mmap.mmap) and isinstance(weights.base, mmap.mmap))
         selected_rows, selected_columns, selected_weights = [], [], []
         components, row_starts, row_counts = np.unique(left_components, return_index=True, return_counts=True)
         right_labels, column_starts, column_counts = np.unique(right_components, return_index=True, return_counts=True)
