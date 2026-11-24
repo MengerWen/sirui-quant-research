@@ -152,7 +152,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         raise SSEDayExcluded('停牌（阶段码）')
     replay = reconstruction or reconstruct_eligible(events, window_spec=window_spec,
         status=phase if phase is not None else PhaseStatus(), capture_book_state=False,accelerated=accelerated,
-        materialize_orders=not (kernel_projection or calibration_projection))
+        materialize_orders=not (kernel_projection or calibration_projection),
+        capture_prestate_order_slots=kernel_projection or calibration_projection)
     finish('reconstruction', start)
     if channel_index.clock != EQUITY_CLOCK:
         raise ValueError('SSE public input requires Q_equity')
@@ -187,11 +188,12 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     if post_quote_projection:
         post_columns=(*quote_columns,'seq','event_leg','action_order_id',
             'bid_depth_topn_pre','ask_depth_topn_pre','microprice_tick_pre')
+    order_slots = replay._prestate_order_slots if reconstruction is None else None
     if accelerated:
         from .event_prestate_accel import build_certified_sse_prestate
         pre = build_certified_sse_prestate(block, replay, top_n=top_n,
             projected_columns=columns, capture_post=not kernel_projection,emitted_event_legs=emitted_legs,
-            post_projected_columns=post_columns)
+            post_projected_columns=post_columns, order_slots=order_slots)
     numeric_prestate = pre is not None
     if pre is None:
         pre = build_event_prestate(split_event_windows(block), top_n=top_n,
@@ -213,6 +215,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         native_post=native_post.loc[:,list(post_columns)]
     finish('prestate', start)
     phases['prestate']['certified_source_reused']=reused_source
+    phases['prestate']['certified_order_slots_reused']=numeric_prestate and order_slots is not None
     start = begin()
     component_start=begin()
     construction_components={}

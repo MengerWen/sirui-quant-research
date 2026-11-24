@@ -174,7 +174,8 @@ SSE_ORDER_PROJECTION_COLUMNS=('first_pos','add_pos','observed_qty','remaining','
     'first_window_initial_pos','window_extreme','last_window_initial_pos')
 
 
-def scan_sse_order_ledger(events,*,window_start,close_initial,capture_book_state=False):
+def scan_sse_order_ledger(events,*,window_start,close_initial,capture_book_state=False,
+                          capture_prestate_order_slots=False):
     """严格原生账本的数组入口；不满足值域或资格时交回源状态机。"""
     from .formal_sse_order_ledger_native import order_ledger_build, scan_order_ledger
     native = order_ledger_build()
@@ -202,9 +203,10 @@ def scan_sse_order_ledger(events,*,window_start,close_initial,capture_book_state
     seconds=events.ts.dt.hour*3600+events.ts.dt.minute*60+events.ts.dt.second
     continuous=(((seconds>=34200)&(seconds<=41400))|((seconds>=46800)&(seconds<53820))).to_numpy(bool)
     sequence = events.seq.to_numpy(np.int64)
+    order_slots = (_slots(ids,owner),_slots(ids,bid),_slots(ids,ask))
     arguments = (kind,
         sequence,events.ts.to_numpy('datetime64[ns]').view(np.int64),qty,price,
-        _slots(ids,owner),_slots(ids,bid),_slots(ids,ask),sides,ids,prices,continuous,
+        *order_slots,sides,ids,prices,continuous,
         int(pd.Timestamp(window_start).value),bool(close_initial))
     checkpoints = np.empty((len(kind), 8), dtype=np.int64) if capture_book_state else None
     # Mixed missing and present episode endpoints in the public facts may use float64.
@@ -218,8 +220,18 @@ def scan_sse_order_ledger(events,*,window_start,close_initial,capture_book_state
         return None
     born=np.flatnonzero(data[:,0]>=0)
     born=born[np.argsort(data[born,0],kind='stable')]
+    prestate_slots = None
+    if capture_prestate_order_slots:
+        submitted = data[:,1] >= 0
+        if submitted.any():
+            # The ledger also contains execution-born orders. The book uses the sorted native adds only.
+            selected = np.append(submitted, False)
+            slots = np.cumsum(selected, dtype=np.int64) - 1
+            slots[~selected] = -1
+            prestate_slots = (ids[submitted], *(slots[axis] for axis in order_slots))
     return (ids[born],order_sides[born],data[born],initial_legs,
-            int(ids[pending]) if pending>=0 else None,checkpoints,None if excess is None else excess[born])
+            int(ids[pending]) if pending>=0 else None,checkpoints,None if excess is None else excess[born],
+            prestate_slots)
 
 
 def _sse_order_ledger(kind,seq,ts,quantity,event_price,owner,bid,ask,side,ids,prices,continuous,
@@ -360,7 +372,7 @@ _compiled_sse_order_ledger=njit(cache=True,nogil=True)(_sse_order_ledger) if nji
 
 def build_certified_sse_prestate(block: CanonicalEventBlock, reconstruction, *, top_n=5, trade_lookback_ms=1000,
                                projected_columns=None, capture_post=True,emitted_event_legs=None,
-                               post_projected_columns=None):
+                               post_projected_columns=None, order_slots=None):
     """在原生状态机已认证的沪市流上复用公共盘口数值内核。"""
     if not NUMBA_EVENT_PRESTATE_AVAILABLE:
         return None
@@ -377,7 +389,7 @@ def build_certified_sse_prestate(block: CanonicalEventBlock, reconstruction, *, 
     if any(not np.array_equal(events[name].to_numpy(), reconstruction.events[name].to_numpy())
            for name in identity):
         raise ValueError('numeric SSE prestate differs from certified source')
-    prepared = _prepare_inputs(block, events)
+    prepared = _prepare_inputs(block, events, order_slots=order_slots)
     if prepared is None:
         return None
     kind, evidence, seq, event_pos, ts_ns, qty, price, owner, bid, ask, side, ord_type, ids, prices = prepared
@@ -1050,6 +1062,7 @@ def _prepare_inputs(
     events: pd.DataFrame,
     *,
     include_future: bool = False,
+    order_slots: tuple[np.ndarray, ...] | None = None,
 ) -> tuple[np.ndarray, ...] | None:
     compact = _compact_event_arrays(
         block,
@@ -1108,17 +1121,16 @@ def _prepare_inputs(
     if np.any(numeric["qty"] <= 0):
         return None
 
-    submitted = numeric["order_id"][kind == 0]
-    if (
-        not len(submitted)
-        or len(submitted) != len(np.unique(submitted))
-        or np.any(submitted <= 0)
-    ):
-        return None
-    order_ids = np.sort(submitted.astype(np.int64, copy=True))
-    order_slot = _slots(order_ids, numeric["order_id"])
-    bid_slot = _slots(order_ids, numeric["bid_id"])
-    ask_slot = _slots(order_ids, numeric["ask_id"])
+    if order_slots is None:
+        submitted = numeric["order_id"][kind == 0]
+        if (not len(submitted) or len(submitted) != len(np.unique(submitted))
+                or np.any(submitted <= 0)):
+            return None
+        order_ids = np.sort(submitted.astype(np.int64, copy=True))
+        order_slot, bid_slot, ask_slot = (_slots(order_ids, numeric[name])
+                                            for name in ("order_id", "bid_id", "ask_id"))
+    else:
+        order_ids, order_slot, bid_slot, ask_slot = order_slots
     # Opening-window extracts legitimately contain trades and cancels that
     # reference orders submitted before the query interval.  The compiled
     # replay represents those references with slot -1 and already preserves

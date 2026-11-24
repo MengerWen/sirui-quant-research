@@ -55,6 +55,34 @@ def test_certified_source_reuse_keeps_public_input_and_post_state_exact(projecti
             actual.event_prestate.attrs['szse_post_state_frame'].frame,check_exact=True)
 
 
+@pytest.mark.parametrize('projection', ['kernel_projection', 'calibration_projection'])
+def test_projected_prestate_reuses_only_native_add_order_slots(projection, monkeypatch):
+    pytest.importorskip('numba')
+    from algobench import event_prestate_accel
+    from algobench.sse_phase import PhaseStatus
+    from test_sse_order_flow import tables, book
+
+    # Order 10 is born in the trade without a native add.
+    raw = tables(book(), [(5, '09:30:00', 10, 2, 'B', 600, 10.)], [])
+    options = {projection: True, 'phase': PhaseStatus(present=True)}
+    actual, diagnostics = adapt_tables(raw, **options)
+    assert diagnostics['phases']['prestate']['certified_order_slots_reused']
+    scan = event_prestate_accel.scan_sse_order_ledger
+
+    def discard_order_slots(events, *, capture_prestate_order_slots, **kwargs):
+        assert capture_prestate_order_slots
+        return scan(events, **kwargs)
+
+    monkeypatch.setattr(event_prestate_accel, 'scan_sse_order_ledger', discard_order_slots)
+    expected, _ = adapt_tables(raw, **options)
+    for name in ('events', 'lifecycle', 'event_prestate'):
+        pd.testing.assert_frame_equal(getattr(actual, name), getattr(expected, name), check_exact=True)
+    if projection == 'calibration_projection':
+        actual_post, expected_post = (value.event_prestate.attrs['szse_post_state_frame'].frame
+                                      for value in (actual, expected))
+        pd.testing.assert_frame_equal(actual_post, expected_post, check_exact=True)
+
+
 @pytest.mark.parametrize('values',[[1,2],[pd.NA,1],[pd.NA,pd.NA],
     [2**53+17,2**63-1],[2**63-1,pd.NA]])
 def test_projected_integer_arrays_keep_the_original_list_inference(values):
