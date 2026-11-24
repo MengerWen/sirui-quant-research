@@ -105,7 +105,7 @@ def test_shared_stock_scheduler_backfills_light_stock_before_waiting_heavy_stock
 def test_run_signs_each_day_before_recycling_its_bounded_pool(tmp_path,monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
     from types import SimpleNamespace
-    pools, finalized = [], []
+    pools, finalized, preloaded = [], [], []
     def pool_factory(**kwargs):
         assert all(pool._shutdown for pool in pools)
         pool=ThreadPoolExecutor(max_workers=2)
@@ -126,7 +126,8 @@ def test_run_signs_each_day_before_recycling_its_bounded_pool(tmp_path,monkeypat
             finalized.append(value['date'])
         return value
     monkeypatch.setattr(entry,'ProcessPoolExecutor',pool_factory)
-    monkeypatch.setattr(entry.multiprocessing,'get_context',lambda _:None)
+    monkeypatch.setattr(entry.multiprocessing,'get_context',
+        lambda _:SimpleNamespace(set_forkserver_preload=preloaded.append))
     monkeypatch.setattr(entry,'ResourceLedger',lambda *a:None)
     monkeypatch.setattr(entry,'ReceiptStore',Store)
     monkeypatch.setattr(entry,'publication',lambda:SimpleNamespace(read_json=lambda *a,**k:None))
@@ -144,6 +145,7 @@ def test_run_signs_each_day_before_recycling_its_bounded_pool(tmp_path,monkeypat
         runtime_path=None,sources={},manifest={'scope_sha256':'scope'},
         members={day:['600000'] for day in days},content_sha256='preflight'))
     assert finalized==days and len(pools)==2
+    assert preloaded==[['algobench.formal_sse_worker_startup']]
     assert all(pool._shutdown for pool in pools)
     assert [row['dates'] for row in value['worker_pools']]==[days[:2],days[2:]]
 

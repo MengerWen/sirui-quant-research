@@ -1352,6 +1352,7 @@ def run(args,preflight):
     compute_memory = 80*1024**3-resources.get('shared_day_input_limit_bytes',0)
     ledger = ResourceLedger(str(args.hot/'run-ledger'/args.attempt),16,compute_memory)
     context = multiprocessing.get_context('forkserver')
+    context.set_forkserver_preload(['algobench.formal_sse_worker_startup'])
     first = counter()
     accepted = []
     failures=[]
