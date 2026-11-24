@@ -490,6 +490,47 @@ def _empty_encoded_response_events() -> _EncodedResponseEvents:
     )
 
 
+def _encoded_response_source_rows(frame):
+    keys = ('seq', 'event_pos', 'action_order_id')
+    if any(frame[name].dtype != np.dtype(np.int64) for name in keys):
+        return None
+    seq, positions, orders = (frame[name].to_numpy(copy=False) for name in keys)
+    if np.any(seq[1:] < seq[:-1]) or np.any(positions[1:] < positions[:-1]):
+        return None
+    right = np.flatnonzero(seq[1:] == seq[:-1]) + 1
+    if not len(right):
+        ends = np.arange(len(seq) + 1, dtype=np.int64)
+        return frame, ends[:-1], ends[1:], orders
+    left = right - 1
+    if (np.any(right[1:] == right[:-1] + 1) or not np.array_equal(positions[left], positions[right])
+            or isinstance(frame['event_leg'].dtype, pd.CategoricalDtype)):
+        return None
+    leg_order = pd.Index(('cancel', 'order', 'trade_ask', 'trade_bid'))
+    first_leg, second_leg = np.split(leg_order.get_indexer(frame['event_leg'].iloc[np.r_[left, right]]), 2)
+    if np.any(first_leg < 0) or np.any(second_leg < 0):
+        return None
+    same_leg = first_leg == second_leg
+    same_order = orders[left] == orders[right]
+    if np.any(same_leg & same_order):
+        raise ValueError("event_prestate contains duplicate response action legs")
+    swap = (first_leg > second_leg) | (same_leg & (orders[left] > orders[right]))
+    selected = np.ones(len(seq), dtype=bool)
+    selected[right] = False
+    first_rows = np.flatnonzero(selected)
+    groups = np.searchsorted(first_rows, left)
+    first_rows[groups[swap]] = right[swap]
+    order = np.arange(len(seq), dtype=np.int64)
+    order[left[swap]], order[right[swap]] = right[swap], left[swap]
+    selected[:] = True
+    selected[right[same_order]] = False
+    lengths = np.ones(len(first_rows), dtype=np.int64)
+    lengths[groups[~same_order]] = 2
+    ends = np.empty(len(lengths) + 1, dtype=np.int64)
+    ends[0] = 0
+    np.cumsum(lengths, out=ends[1:])
+    return frame.iloc[first_rows], ends[:-1], ends[1:], orders[order[selected]]
+
+
 def build_response_event_table(
     event_prestate: pd.DataFrame, *, encoded_only: bool = False
 ) -> pd.DataFrame | _EncodedResponseEvents:
@@ -516,12 +557,16 @@ def build_response_event_table(
         result = pd.DataFrame(columns=tuple(RESPONSE_EVENT_SCHEMA["fields"]))
         result.attrs.update(_response_event_attrs())
         return result
-    ordered = event_prestate.loc[:, [name for name in event_prestate.columns if name in required]].sort_values(
-        ["event_pos", "seq", "event_leg", "action_order_id"], kind="mergesort"
-    )
-    if ordered.duplicated(["seq", "event_leg", "action_order_id"]).any():
-        raise ValueError("event_prestate contains duplicate response action legs")
-    unique = ordered.drop_duplicates(["seq"], keep="first").reset_index(drop=True)
+    encoded_sources = _encoded_response_source_rows(event_prestate) if encoded_only else None
+    if encoded_sources is None:
+        ordered = event_prestate.loc[:, [name for name in event_prestate.columns if name in required]].sort_values(
+            ["event_pos", "seq", "event_leg", "action_order_id"], kind="mergesort"
+        )
+        if ordered.duplicated(["seq", "event_leg", "action_order_id"]).any():
+            raise ValueError("event_prestate contains duplicate response action legs")
+        unique = ordered.drop_duplicates(["seq"], keep="first").reset_index(drop=True)
+    else:
+        unique, source_trigger_starts, source_trigger_stops, trigger_pair_values = encoded_sources
     if len(unique) < 2:
         if encoded_only:
             return _empty_encoded_response_events()
@@ -563,7 +608,7 @@ def build_response_event_table(
         np.abs(microprice[1:] - microprice[:-1]) / np.maximum(spread[:-1], 1.0),
         np.nan,
     )
-    if encoded_only:
+    if encoded_only and encoded_sources is None:
         trigger_pairs = ordered.loc[:, ["seq", "action_order_id"]].copy()
         trigger_pairs["action_order_id"] = pd.to_numeric(
             trigger_pairs["action_order_id"], errors="coerce"
@@ -583,7 +628,7 @@ def build_response_event_table(
         source_trigger_stops = np.searchsorted(
             trigger_pair_sequences, sequence, side="right"
         )
-    else:
+    elif not encoded_only:
         grouped_triggers = {
             int(seq): tuple(
                 dict.fromkeys(
@@ -627,17 +672,7 @@ def build_response_event_table(
         if len(positions) == 0:
             return
         if encoded_only:
-            assignments = tuple(
-                (
-                    index,
-                    _PROFILE_CODE[
-                        specification.branch_to_action_profile[branch]
-                    ],
-                )
-                for index, specification in enumerate(RESPONSE_TEMPLATE_SPECS)
-                if specification.event_predicate_id == predicate
-                and branch in specification.branch_to_action_profile
-            )
+            assignments = _RESPONSE_EVENT_ASSIGNMENTS.get((predicate, branch), ())
             encoded_pieces.append(
                 (positions, 0 if side == "B" else 1, assignments, branch)
             )
@@ -835,16 +870,7 @@ def build_response_event_table(
                 for piece in encoded_pieces
             ]
         )
-        slots = max(
-            sum(
-                candidate.event_predicate_id
-                == specification.event_predicate_id
-                and branch in candidate.branch_to_action_profile
-                for candidate in RESPONSE_TEMPLATE_SPECS
-            )
-            for specification in RESPONSE_TEMPLATE_SPECS
-            for branch in specification.branch_to_action_profile
-        )
+        slots = _RESPONSE_EVENT_MAX_SLOTS
         event_specifications = np.full(
             (len(source_positions), slots), -1, dtype=np.int16
         )
@@ -1523,6 +1549,17 @@ _PROFILE_CODE = MappingProxyType(
         "target_repair_opp": 6,
     }
 )
+_RESPONSE_EVENT_ASSIGNMENTS = MappingProxyType({
+    (specification.event_predicate_id, branch): tuple(
+        (index, _PROFILE_CODE[candidate.branch_to_action_profile[branch]])
+        for index, candidate in enumerate(RESPONSE_TEMPLATE_SPECS)
+        if candidate.event_predicate_id == specification.event_predicate_id
+        and branch in candidate.branch_to_action_profile
+    )
+    for specification in RESPONSE_TEMPLATE_SPECS
+    for branch in specification.branch_to_action_profile
+})
+_RESPONSE_EVENT_MAX_SLOTS = max(map(len, _RESPONSE_EVENT_ASSIGNMENTS.values()))
 
 
 def _bounded_search(

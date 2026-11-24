@@ -35,7 +35,8 @@ ROOT = Path(__file__).resolve().parents[3]
 V4 = ROOT / "PLAN/factor_preregister_intraday_open5m_count_proxy_v4.yaml"
 
 
-def test_response_event_builder_materializes_trade_threshold_events() -> None:
+@pytest.mark.parametrize('event_legs', ([0, 1, 0], ['trade_bid', 'trade_ask', 'order']))
+def test_response_event_builder_materializes_trade_threshold_events(event_legs) -> None:
     frame = pd.DataFrame(
         {
             "seq": [1, 1, 2],
@@ -48,7 +49,7 @@ def test_response_event_builder_materializes_trade_threshold_events() -> None:
             ),
             "event_pos": [0, 0, 1],
             "etype": ["trade", "trade", "order"],
-            "event_leg": [0, 1, 0],
+            "event_leg": event_legs,
             "action_order_id": [10, 11, 20],
             "action_side": ["", "", ""],
             "ord_type": ["M", "M", "M"],
@@ -93,6 +94,20 @@ def test_response_event_builder_materializes_trade_threshold_events() -> None:
             encoded_arrays[position], materialized_arrays[position]
         )
     np.testing.assert_equal(encoded_arrays[7], materialized_arrays[7])
+
+
+def test_encoded_response_source_preserves_same_order_trigger_and_stable_legs() -> None:
+    from algobench.formal_response_templates import _encoded_response_source_rows
+
+    frame = pd.DataFrame(dict(seq=[1, 1, 2, 2, 3], event_pos=[0, 0, 1, 1, 2],
+        action_order_id=[9, 9, 12, 11, 13], event_leg=['trade_bid', 'trade_ask', 'order', 'order', 'cancel']))
+    canonical, starts, stops, triggers = _encoded_response_source_rows(frame)
+    assert canonical.index.tolist() == [1, 3, 4]
+    np.testing.assert_array_equal(starts, [0, 1, 3])
+    np.testing.assert_array_equal(stops, [1, 3, 4])
+    np.testing.assert_array_equal(triggers, [9, 11, 12, 13])
+    with pytest.raises(ValueError, match='duplicate response action legs'):
+        _encoded_response_source_rows(frame.assign(action_order_id=[9, 9, 12, 12, 13]))
 
 
 def test_final_v4_registry_is_exactly_the_63_member_consensus_inventory() -> None:
