@@ -1,0 +1,73 @@
+{
+  "plan": {
+    "date": "2024-01-02",
+    "codes": [
+      "300001",
+      "000009",
+      "000003",
+      "000001",
+      "000005",
+      "000001"
+    ],
+    "tables": [
+      "order",
+      "trade",
+      "cancel"
+    ],
+    "columns_by_table": {
+      "order": [
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "price",
+        "data_time",
+        "side",
+        "order_id",
+        "ord_type"
+      ],
+      "trade": [
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "price",
+        "data_time",
+        "side",
+        "bid_id",
+        "ask_id"
+      ],
+      "cancel": [
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "data_time",
+        "side",
+        "order_id"
+      ]
+    },
+    "data_time_upper_bound": "2024-01-02 09:35:00",
+    "code_range_page_size": 2,
+    "adaptive_page_size": false,
+    "range_priority_codes": [
+      "000005"
+    ]
+  },
+  "format": "SZPAGES3",
+  "batch_rows": 2,
+  "query_workers": 2,
+  "pandas_infer_string": false,
+  "replay_tables": {
+    "order": "order.tsv",
+    "trade": "trade.tsv",
+    "cancel": "cancel.tsv"
+  },
+  "expected_input_sha256": {
+    "000005": "28b02b227a28a6494aa7277c6052ac134b266f58f2c1b67f588e138fc628c59e",
+    "000001": "ccc0176f59e41d3abb453aa97ac25e9a5723957bf5d56395ead53a3bbbc665cb",
+    "000003": "8d1eb441c0021e058f12b6caaed4e9c2fef7c8870bfdcefb74f4e152974845ea",
+    "000009": "b1c89ca29424982dba693496def231e5d904d1f38290e15ef98319b3381eb1ca",
+    "300001": "b1c89ca29424982dba693496def231e5d904d1f38290e15ef98319b3381eb1ca"
+  }
+}

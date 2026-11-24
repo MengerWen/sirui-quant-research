@@ -1,0 +1,98 @@
+{
+  "layout": [
+    {
+      "codes": [
+        "600001"
+      ],
+      "sql": {
+        "order": "SELECT seq, channel_no, code, qty, price, data_time, side, order_id, ord_type\nFROM `order`\nWHERE date = '2024-01-02' AND (data_time < '2024-01-02 09:35:00') AND code >= '600001' AND code <= '600001';",
+        "trade": "SELECT seq, channel_no, code, qty, price, data_time, side, bid_id, ask_id\nFROM trade\nWHERE date = '2024-01-02' AND (data_time < '2024-01-02 09:35:00') AND code >= '600001' AND code <= '600001';",
+        "cancel": "SELECT seq, channel_no, code, qty, data_time, side, order_id\nFROM cancel\nWHERE date = '2024-01-02' AND (data_time < '2024-01-02 09:35:00') AND code >= '600001' AND code <= '600001';"
+      }
+    }
+  ],
+  "identities": {
+    "600001": {
+      "order": {
+        "schema_version": "formal-exactness-identity-v1",
+        "rows": 1,
+        "columns": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "dtypes": {
+          "seq": "int64",
+          "channel_no": "int32",
+          "code": "string",
+          "qty": "int64",
+          "price": "float64",
+          "data_time": "datetime64[ns]",
+          "side": "str",
+          "order_id": "int64",
+          "ord_type": "str"
+        },
+        "values_sha256": "bb707a87ca6ba19f8e8e1740eaa37101f5bbb94e4c67f7373bcca4e9c4c42491",
+        "null_mask_sha256": "14b7078968c7944f1657b13e7c5f391e7b068e80021837ad2332f3f662f16eb8"
+      },
+      "trade": {
+        "schema_version": "formal-exactness-identity-v1",
+        "rows": 1,
+        "columns": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "dtypes": {
+          "seq": "int64",
+          "channel_no": "int32",
+          "code": "string",
+          "qty": "int64",
+          "price": "float64",
+          "data_time": "datetime64[ns]",
+          "side": "str",
+          "bid_id": "int64",
+          "ask_id": "int64"
+        },
+        "values_sha256": "0f7fd149c0d6e257b6e2c9e5646344ed2b6d18cc85b428d44e961c941b614222",
+        "null_mask_sha256": "d4fa20f1c030abe0b2b7955c41b718b6d2684aeaaf66c07fb41a27e170ea4251"
+      },
+      "cancel": {
+        "schema_version": "formal-exactness-identity-v1",
+        "rows": 1,
+        "columns": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ],
+        "dtypes": {
+          "seq": "int64",
+          "channel_no": "int32",
+          "code": "string",
+          "qty": "int64",
+          "data_time": "datetime64[ns]",
+          "side": "str",
+          "order_id": "int64"
+        },
+        "values_sha256": "d5d719d5c5d0538f48264b2b372a06a963928fdd91fd84ac4f09e6f0b9194591",
+        "null_mask_sha256": "14ff01159b484ac692598a8cb373fefaa88e95e6fd4cfb95f4ba5c15a876d4e5"
+      }
+    }
+  }
+}
