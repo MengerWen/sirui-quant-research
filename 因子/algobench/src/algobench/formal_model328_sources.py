@@ -145,12 +145,8 @@ def publish_source(store, day, source, attempt, panel, audit, acceptance, measur
             prepare_parent=not bool(store.publisher))
         return dict(path=str(target), sha256=digest, bytes=size,
                     role={"factors.parquet": "panel", "audit.parquet": "audit"}.get(path.name, "evidence"))
-    workers = resources["scheduler"]["derived_publication_workers"]
-    if workers == 1:
-        artifacts = list(map(publish, files))
-    else:
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            artifacts = list(pool.map(publish, files))
+    with ThreadPoolExecutor(max_workers=resources["scheduler"]["derived_publication_workers"]) as pool:
+        artifacts = list(pool.map(publish, files))
     scope = observe_scope_resources()
     manifest = dict(date=day, source=source, attempt=attempt, rows=len(panel), columns=columns,
                     artifacts=artifacts, acceptance=acceptance, run_identity_sha256=store.identity_hash,
