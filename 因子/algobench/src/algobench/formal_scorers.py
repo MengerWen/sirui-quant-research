@@ -915,26 +915,12 @@ def score_queue_optimizing_run(
     """Factor 34: repeated chain steps that improve price-time queue position."""
 
     chain_artifact = _chain_artifact(artifacts, params)
-    cancel_prestate = _cancel_prestate_map(artifacts)
     improvement_sum_by_chain: dict[str, float] = {}
     improvement_count_by_chain: dict[str, int] = {}
-    # Accumulate every edge once.  Filtering the full edge table once per
-    # chain made this scorer quadratic in the number of local-best edges.
-    for edge in chain_artifact.edges.itertuples(index=False):
-        old = cancel_prestate.get(
-            (int(edge.cancel_order_id), int(edge.cancel_seq))
-        )
-        new = _prestate_for_order(artifacts, int(edge.replacement_order_id))
-        if old is None or new is None:
-            continue
-        old_ahead = _optional_non_negative(old.get("qty_ahead_pre"))
-        new_ahead = _optional_non_negative(new.get("qty_ahead_pre"))
-        if old_ahead is None or new_ahead is None:
-            continue
-        value = _queue_improvement(old_ahead, new_ahead, params)
+    for chain_id, value in _chain_queue_improvements(artifacts, chain_artifact.edges, params):
         if math.isnan(value):
             continue
-        chain_id = str(edge.chain_id)
+        chain_id = str(chain_id)
         improvement_sum_by_chain[chain_id] = (
             improvement_sum_by_chain.get(chain_id, 0.0) + value
         )
@@ -960,6 +946,37 @@ def score_queue_optimizing_run(
     return _chain_output(
         artifacts, "queue_optimizing_run", chain_artifact, scores
     )
+
+
+def _chain_queue_improvements(artifacts, edges, params):
+    if edges.empty:
+        return
+    context = artifacts.pair_stock_context
+    column = "qty_ahead_pre"
+    if isinstance(context, PairStockContext):
+        cancels, orders = context.cancel_prestate, context.order_prestate
+        if all(column in lookup.columns and lookup.columns[column].dtype.kind in "iuf"
+                for lookup in (cancels, orders)):
+            from .formal_factor_input import lookup_column
+            old = lookup_column(cancels, column, cancels.positions(
+                edges.cancel_order_id.to_numpy(np.int64), edges.cancel_seq.to_numpy(np.int64)))
+            new = lookup_column(orders, column, orders.positions(edges.replacement_order_id.to_numpy(np.int64)))
+            available = np.isfinite(old) & np.isfinite(new) & (old >= 0) & (new >= 0)
+            old, new = old[available], new[available]
+            improvements = np.zeros(len(old))
+            positive = old > 0
+            fractions = np.maximum(old[positive]-new[positive], 0.)/old[positive]
+            improvements[positive] = 1. - exponential_array_exact(-fractions/params.c_queue_improvement)
+            # The chain receives the same contributions in the original edge order.
+            yield from zip(edges.chain_id.to_numpy()[available], improvements.tolist(), strict=True)
+            return
+    cancel_prestate = _cancel_prestate_map(artifacts)
+    for edge in edges.itertuples(index=False):
+        old = cancel_prestate.get((int(edge.cancel_order_id), int(edge.cancel_seq)))
+        new = _prestate_for_order(artifacts, int(edge.replacement_order_id))
+        if old is not None and new is not None:
+            yield edge.chain_id, _queue_improvement(_optional_non_negative(old.get(column)),
+                _optional_non_negative(new.get(column)), params)
 
 
 def score_queue_dilution_response(

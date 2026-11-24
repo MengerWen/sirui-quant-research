@@ -457,6 +457,21 @@ def test_queue_optimizing_run_rewards_repeated_queue_improvement():
     assert improving_score > 0.0
 
 
+def test_queue_run_columnar_prestate_matches_scalar_contributions():
+    from dataclasses import replace
+
+    from algobench.formal_response_engine import build_pair_stock_context
+
+    artifacts = _chain_artifacts(
+        [100] * 6,
+        queue_pairs=[(80., 20.), (0., 60.), (40., 70.), (math.nan, 20.), (1e-12, 0.)],
+    )
+    context = build_pair_stock_context(artifacts, include_responses=False)
+    observed = _scores(score_queue_optimizing_run(artifacts, PARAMS))
+    projected = _scores(score_queue_optimizing_run(replace(artifacts, pair_stock_context=context), PARAMS))
+    pd.testing.assert_series_equal(observed, projected, check_exact=True)
+
+
 def _cost_cycle_artifacts(actual_price: int) -> SharedArtifacts:
     artifacts = _chain_artifacts([102, actual_price], fill_tail=True)
     lifecycle = artifacts.lifecycle.copy(deep=True)
