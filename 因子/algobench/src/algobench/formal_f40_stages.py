@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, replace
 from contextlib import contextmanager, ExitStack
+import errno
 import hashlib
 import io
 import json
@@ -52,6 +53,40 @@ class ValidatedF40SourceCache:
         self.entries = OrderedDict()
         self.lock = threading.RLock()
         self.bytes = self.hits = self.misses = 0
+        self.adopted = 0
+
+    @staticmethod
+    def _key(manifest):
+        identity = json.dumps({"archive": manifest["archive"], "sources": manifest["sources"]},
+                              sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(identity.encode()).hexdigest()
+
+    def adopt_verified_members(self, directory, manifest, object_identity):
+        """Move freshly verified archive members into the task's bounded input cache."""
+        size = sum(row['bytes'] for row in manifest['sources'])
+        if size > self.max_bytes or object_identity is None:
+            return False
+        key = self._key(manifest)
+        with self.lock:
+            if key in self.entries:
+                return False
+            self.trim_to(self.max_bytes - size)
+            if self.bytes + size > self.max_bytes:
+                return False
+            target = self.root / key
+            try:
+                Path(directory).rename(target)
+            except OSError as error:
+                if error.errno == errno.EXDEV:
+                    return False
+                raise
+            ready = Future()
+            ready.set_result(target)
+            self.entries[key] = {'path': target, 'bytes': size, 'pins': 0, 'ready': ready,
+                                 'object_identity': object_identity}
+            self.bytes += size
+            self.adopted += 1
+            return True
 
     def trim_to(self, budget):
         with self.lock:
@@ -79,8 +114,7 @@ class ValidatedF40SourceCache:
             with local_f40_sources(manifest_path, manifest) as root:
                 yield root
             return
-        identity = json.dumps({"archive": archive, "sources": manifest["sources"]}, sort_keys=True, separators=(",", ":"))
-        key = hashlib.sha256(identity.encode()).hexdigest()
+        key = self._key(manifest)
         created = False
         with self.lock:
             entry = self.entries.get(key)
@@ -144,7 +178,8 @@ class ValidatedF40SourceCache:
                 entry["pins"] -= 1
 
     def telemetry(self):
-        return {"max_bytes": self.max_bytes, "retained_bytes": self.bytes, "entries": len(self.entries), "hits": self.hits, "misses": self.misses}
+        return {"max_bytes": self.max_bytes, "retained_bytes": self.bytes, "entries": len(self.entries),
+                "hits": self.hits, "misses": self.misses, "adopted": self.adopted}
 
 
 def _archive_object_identity(manifest_path,manifest):

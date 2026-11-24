@@ -248,7 +248,8 @@ def _reuse_sources(reuse_root=None, reuse_roots=()):
 
 
 def _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=None, reuse_roots=(), input_cache=None, defer_archive_validation=False, collect_anchor_out=None,use_dictionary=True):
-    from algobench.formal_f40_stages import prepare_f40_source, archive_f40_sources, PREPARED_SCHEMA, StreamingF40Archive
+    from algobench.formal_f40_stages import (prepare_f40_source, archive_f40_sources, PREPARED_SCHEMA,
+                                             StreamingF40Archive, _archive_object_identity)
     identity = {"schema": PREPARED_SCHEMA, "facts": source["sources"], "episode_wall_seconds": parameters.f40_episode_wall_seconds,
         "episode_event_gap": parameters.f40_episode_event_gap, "universe_hash": source["universe_hash"]}
     if source.get("calibration_identity") is not None:
@@ -308,9 +309,15 @@ def _prepared_day(root, day, source_path, source, parameters, pool, progress_pat
                 archive = archive_f40_sources(prepared, cache / "episodes.tar", rows)
             else:
                 archive = capture.finish(rows)
+                archive_manifest = {'archive': archive, 'sources': rows}
+                object_identity = (_archive_object_identity(manifest_path, archive_manifest)
+                                   if input_cache is not None else None)
                 if publication.readback_sha256(cache / "episodes.tar") != archive["sha256"]:
                     raise ValueError("persisted F40 prepared archive hash mismatch")
-                capture.cleanup_sources()
+                if object_identity is not None and _archive_object_identity(manifest_path, archive_manifest) != object_identity:
+                    raise ValueError('F40 prepared archive changed during complete readback')
+                if object_identity is None or not input_cache.adopt_verified_members(prepared, archive_manifest, object_identity):
+                    capture.cleanup_sources()
             archive_seconds = time.perf_counter() - archive_started
         finally:
             if capture is not None:
