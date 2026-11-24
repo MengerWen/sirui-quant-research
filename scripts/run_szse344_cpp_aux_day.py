@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field, replace
-from functools import lru_cache
+from functools import cached_property, lru_cache
 import gzip
 import json
 from pathlib import Path
@@ -37,7 +37,7 @@ from algobench.formal_factor_run_schedule import business_clock
 from algobench.formal_model328_manifest import content_hash
 from algobench.formal_model328_sources import resource_settings, source_panel_frame, validate_source_keys
 from algobench.formal_panel import FORMAL_L2_COLUMNS_BY_TABLE, _dated_query_intervals
-from algobench.formal_price_units import resolve_quote_tick_metadata
+from algobench.formal_price_units import load_quote_tick_rules, resolve_quote_tick_metadata
 from algobench.formal_production_audit import CENSORING_FIELDS, daily_production_audit, read_accepted_day_audit
 from algobench.formal_production_source_gaps import production_source_registry, registered_source_candidate
 from algobench.formal_reference import load_formal_universe
@@ -49,8 +49,8 @@ from build_szse_model328_performance_gate import read_reference, scientific_audi
 from compare_factor_bank_days import accepted_sample
 from probe_szse344_cpp_pages import (
     OPENING_MAXIMUM_FIELDS, ROOT, TABLES, NativePageCore, check_assignment_dependency, check_auxiliary_dependencies,
-    compare_opening_attribution, decode_opening_attribution, envelope, opening_stock_options,
-    page_build, reference_opening_attribution, run_page, sha256,
+    compare_opening_attribution, decode_opening_attribution, envelope,
+    page_build, prepare_opening_stock_options, reference_opening_attribution, run_page, sha256,
 )
 from snapshot.native_doris_prepared import prepared_mysql_factory, prepared_mysql_identity
 from snapshot.page_processing import stock_page_to_pandas
@@ -162,13 +162,18 @@ class AuxiliaryConsumer:
         return max(estimate, iceberg + during_iceberg + 4 * 1024**3,
                    response + own_workspace + 4 * 1024**3)
 
+    @cached_property
+    def _opening_configuration(self):
+        return (load_quote_tick_rules(), prepare_opening_stock_options(
+            self.old_runtime, self.old_gate, purposes=True, structural_binding=self.old_structural))
+
     def command(self, item):
         if self.old_runtime is None:
             return ("opening-auxiliary",)
-        tick = resolve_quote_tick_metadata(date=item.date, code=item.code)
+        rules, configure = self._opening_configuration
+        tick = resolve_quote_tick_metadata(date=item.date, code=item.code, rules=rules)
         response, iceberg = self.workspace(item)
-        return ("opening-four-sources", *opening_stock_options(self.old_runtime, self.old_gate, tick,
-            item.date, item.code, purposes=True, structural_binding=self.old_structural,
+        return ("opening-four-sources", *configure(tick, item.date, item.code,
             response_budget=response, iceberg_budget=iceberg))
 
     def __call__(self, item):

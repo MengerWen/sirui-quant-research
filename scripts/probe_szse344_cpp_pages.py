@@ -1502,8 +1502,8 @@ def explain_scored_orders(day, code, tables, orders, stock, *, runtime_path, gat
             name for name, same in zip(old_columns, panel_same, strict=True) if not same])
 
 
-def opening_stock_options(runtime, gate, tick, day, code, *, proxies=False, purposes=False,
-                          response_budget=2 * 1024**3, iceberg_budget=1024**3, structural_binding=None):
+def prepare_opening_stock_options(runtime, gate, *, proxies=False, purposes=False, structural_binding=None):
+    """Freeze the common option segments for a run and bind only per-stock fields."""
     from dataclasses import replace
 
     from algobench.formal_aggregation import HorizonSpec
@@ -1528,25 +1528,42 @@ def opening_stock_options(runtime, gate, tick, day, code, *, proxies=False, purp
     threshold = groups["f31_bottleneck_threshold"]["values"]["tau_hc"]
     horizon = HorizonSpec("opening", "submit_ts", params.theta_wall_seconds, p=params.p)
     horizon_ns = min(pd.Timedelta(seconds=horizon.horizon_seconds).value, 300_000_000_001)
-    options = [*candidate_options(gate, tick, False)[:5], *packed, *map(str, (
+    before_response_budget = (*packed, *map(str, (
         params.theta_wall_seconds, params.theta_events, params.theta_bbo_ticks, params.theta_marketability_ticks,
         params.theta_qty, params.c_depth_consumption, params.c_state_response_ratio, params.theta_chain_length,
         params.theta_incident_strength, threshold, horizon_ns, params.c_price, params.c_queue_improvement,
-        params.c_marketability_gain, params.c_quantity_reduction, round(gate.response_lookback_seconds * 1e9), response_budget,
+        params.c_marketability_gain, params.c_quantity_reduction, round(gate.response_lookback_seconds * 1e9))))
+    before_iceberg_budget = tuple(map(str, (
         iceberg["episode_wall_seconds"], iceberg["episode_event_gate"], int(iceberg["search_wall_seconds"] * 1e9),
         iceberg["search_event_gate"], iceberg["price_upper_ticks"], iceberg["theta40_L"],
-        groups["lambda40"]["values"]["lambda40"], iceberg_budget, params.same_level_theta_ticks, params.c_price,
+        groups["lambda40"]["values"]["lambda40"])))
+    after_iceberg_budget = tuple(map(str, (params.same_level_theta_ticks, params.c_price,
         priority["c_priceprio"], priority["c_queue"], groups["lambda42"]["values"]["lambda42"],
-        THETA_PRICE_TICKS, THETA_MARKETABILITY_TICKS))]
+        THETA_PRICE_TICKS, THETA_MARKETABILITY_TICKS)))
+    binding = None
     if proxies or purposes:
         binding = structural_binding if structural_binding is not None else validate_structural_binding(runtime["structural_calibration"])
         if binding["content_sha256"] != runtime["structural_calibration_content_sha256"]:
             raise ValueError("opening proxy columns require the actual frozen structural binding")
-        scales = resolve_stock_structural_scales(binding, code, date=day)
-        options.extend(map(str, (scales["depth_scale"], params.c_level_span, scales["lambda_rv"], params.p)))
-        if purposes:
-            options.append(str(scales["theta_p03"]))
-    return options
+
+    def bind(tick, day, code, *, response_budget=2 * 1024**3, iceberg_budget=1024**3):
+        options = [*candidate_options(gate, tick, False)[:5], *before_response_budget, str(response_budget),
+                   *before_iceberg_budget, str(iceberg_budget), *after_iceberg_budget]
+        if binding is not None:
+            scales = resolve_stock_structural_scales(binding, code, date=day)
+            options.extend(map(str, (scales["depth_scale"], params.c_level_span, scales["lambda_rv"], params.p)))
+            if purposes:
+                options.append(str(scales["theta_p03"]))
+        return options
+
+    return bind
+
+
+def opening_stock_options(runtime, gate, tick, day, code, *, proxies=False, purposes=False,
+                          response_budget=2 * 1024**3, iceberg_budget=1024**3, structural_binding=None):
+    bind = prepare_opening_stock_options(runtime, gate, proxies=proxies, purposes=purposes,
+                                         structural_binding=structural_binding)
+    return bind(tick, day, code, response_budget=response_budget, iceberg_budget=iceberg_budget)
 
 
 def native_stock_output_identities(encoded):
