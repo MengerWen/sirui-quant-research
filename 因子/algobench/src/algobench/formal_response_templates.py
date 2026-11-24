@@ -93,6 +93,7 @@ class _EncodedResponseEvents:
     trigger_values: np.ndarray
     event_types: np.ndarray | None = None
     event_branches: np.ndarray | None = None
+    grouped_event_indices: dict[tuple[int, int, int], np.ndarray] | None = None
 
     def __len__(self) -> int:
         return len(self.event_sides)
@@ -877,14 +878,7 @@ def build_response_event_table(
         event_profiles = np.zeros(
             (len(source_positions), slots), dtype=np.int8
         )
-        cursor = 0
         event_branches = np.concatenate([np.full(len(piece[0]), piece[3], dtype=object) for piece in encoded_pieces])
-        for positions, _, assignments, _ in encoded_pieces:
-            stop = cursor + len(positions)
-            for slot, (specification, profile) in enumerate(assignments):
-                event_specifications[cursor:stop, slot] = specification
-                event_profiles[cursor:stop, slot] = profile
-            cursor = stop
         stable_positions = np.arange(len(source_positions), dtype=np.int64)
         event_order = np.lexsort(
             (
@@ -894,10 +888,28 @@ def build_response_event_table(
                 event_sides,
             )
         )
+        sorted_positions = np.empty_like(event_order)
+        sorted_positions[event_order] = stable_positions
+        by_slot: dict[tuple[int, int, int, int], list[np.ndarray]] = {}
+        cursor = 0
+        for positions, side, assignments, _ in encoded_pieces:
+            stop = cursor + len(positions)
+            rows = sorted_positions[cursor:stop]
+            for slot, (specification, profile) in enumerate(assignments):
+                event_specifications[rows, slot] = specification
+                event_profiles[rows, slot] = profile
+                by_slot.setdefault((slot, specification, profile, side), []).append(rows)
+            cursor = stop
+        grouped: dict[tuple[int, int, int], list[np.ndarray]] = {}
+        for key in sorted(by_slot):
+            _, specification, profile, side = key
+            parts = by_slot[key]
+            rows = parts[0] if len(parts) == 1 else np.concatenate(parts)
+            grouped.setdefault((specification, profile, side), []).append(np.sort(rows, kind='stable'))
+        grouped_indices = {key: parts[0] if len(parts) == 1 else np.concatenate(parts)
+                           for key, parts in grouped.items()}
         source_positions = source_positions[event_order]
         event_sides = event_sides[event_order]
-        event_specifications = event_specifications[event_order]
-        event_profiles = event_profiles[event_order]
         trigger_starts = source_trigger_starts[source_positions]
         trigger_lengths = (
             source_trigger_stops[source_positions] - trigger_starts
@@ -942,6 +954,7 @@ def build_response_event_table(
             trigger_values=trigger_values,
             event_types=event_type[source_positions],
             event_branches=event_branches[event_order],
+            grouped_event_indices=grouped_indices,
         )
     result = (
         pd.concat(pieces, ignore_index=True)
@@ -2444,6 +2457,7 @@ def _prepare_response_event_arrays(
     np.ndarray,
     dict[tuple[int, int, int], np.ndarray],
 ]:
+    group_values = None
     if isinstance(events, _EncodedResponseEvents):
         event_arrays = events.event_arrays
         event_specifications = events.event_specifications
@@ -2451,6 +2465,7 @@ def _prepare_response_event_arrays(
         event_sides = events.event_sides
         trigger_offsets = events.trigger_offsets
         trigger_values = events.trigger_values
+        group_values = events.grouped_event_indices
         side_offsets = np.asarray(
             [
                 0,
@@ -2558,22 +2573,23 @@ def _prepare_response_event_arrays(
             state_array(prestate_frame, "price_tick"),
             state_array(prestate_frame, "qty"),
         )
-    group_pieces: dict[tuple[int, int, int], list[np.ndarray]] = {}
-    for slot in range(event_specifications.shape[1]):
-        valid = event_specifications[:, slot] >= 0
-        for side in (0, 1):
-            selected = np.flatnonzero(valid & (event_sides == side))
-            if len(selected) == 0:
-                continue
-            specifications = event_specifications[selected, slot]
-            profiles = event_profiles[selected, slot]
-            for specification in np.unique(specifications):
-                matching = specifications == specification
-                for profile in np.unique(profiles[matching]):
-                    positions = selected[matching & (profiles == profile)]
-                    group_pieces.setdefault((int(specification), int(profile), side), []).append(positions)
-    group_values = {key: parts[0] if len(parts) == 1 else np.concatenate(parts)
-                    for key, parts in group_pieces.items()}
+    if group_values is None:
+        group_pieces: dict[tuple[int, int, int], list[np.ndarray]] = {}
+        for slot in range(event_specifications.shape[1]):
+            valid = event_specifications[:, slot] >= 0
+            for side in (0, 1):
+                selected = np.flatnonzero(valid & (event_sides == side))
+                if len(selected) == 0:
+                    continue
+                specifications = event_specifications[selected, slot]
+                profiles = event_profiles[selected, slot]
+                for specification in np.unique(specifications):
+                    matching = specifications == specification
+                    for profile in np.unique(profiles[matching]):
+                        positions = selected[matching & (profiles == profile)]
+                        group_pieces.setdefault((int(specification), int(profile), side), []).append(positions)
+        group_values = {key: parts[0] if len(parts) == 1 else np.concatenate(parts)
+                        for key, parts in group_pieces.items()}
     return (
         event_arrays,
         event_specifications,
