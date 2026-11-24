@@ -17,7 +17,7 @@
 
 namespace {
 using Index = std::int64_t;
-constexpr Index missing_timestamp = std::numeric_limits<Index>::min();
+constexpr Index missing_integer = std::numeric_limits<Index>::min();
 enum Field {
     first, added, observed, remaining, closed, exhausted, initial_quantity,
     last_initial, extreme, first_in_window, window_extreme, last_in_window, fields
@@ -25,7 +25,7 @@ enum Field {
 
 struct Order {
     Index traded = 0, cancelled = 0, price = -1, next = -1;
-    Index last_trade_seq = 0, latest_cancel_ts = missing_timestamp;
+    Index last_trade_seq = 0, latest_cancel_ts = missing_integer;
 };
 
 struct Level {
@@ -67,6 +67,81 @@ private:
 };
 
 Index lane(std::int8_t side) { return side == 1 ? 0 : 1; }
+
+class QuantityPrefix {
+public:
+    explicit QuantityPrefix(Index count) : quantities_(count + 1, 0) {}
+
+    void change(Index rank, Index delta) {
+        for (Index index = rank + 1; index < static_cast<Index>(quantities_.size()); index += index & -index)
+            quantities_[index] += delta;
+    }
+
+    Index before(Index rank) const {
+        Index total = 0;
+        for (Index index = rank; index > 0; index -= index & -index)
+            total += quantities_[index];
+        return total;
+    }
+
+private:
+    std::vector<Index> quantities_;
+};
+
+bool fifo_prestate(Index event_count, Index order_count, Index row_count,
+                   const std::int8_t* kind, const std::int8_t* side,
+                   const Index* const* columns, const std::int8_t* leg, Index* output) {
+    const auto qty = columns[0], price = columns[1], owner = columns[2];
+    const auto bid = columns[3], ask = columns[4], source = columns[5];
+    std::array<std::vector<Index>, 2> entries;
+    std::vector<Index> submit(order_count, event_count), ranks(order_count), remaining(order_count);
+    for (Index pos = 0; pos < event_count; ++pos) {
+        if (kind[pos] != 0) continue;
+        const auto slot = owner[pos];
+        if (slot < 0 || slot >= order_count || submit[slot] != event_count ||
+                (side[pos] != 1 && side[pos] != -1) || price[pos] <= 0) return false;
+        submit[slot] = pos;
+        entries[lane(side[pos])].push_back(pos);
+    }
+    // Native adds determine queue order, including the residual of an active order.
+    for (Index book_side = 0; book_side < 2; ++book_side) {
+        auto& positions = entries[book_side];
+        std::stable_sort(positions.begin(), positions.end(), [&](Index lhs, Index rhs) {
+            return book_side == 0 ? price[lhs] > price[rhs] : price[lhs] < price[rhs];
+        });
+        for (Index rank = 0; rank < static_cast<Index>(positions.size()); ++rank)
+            ranks[owner[positions[rank]]] = rank;
+    }
+    std::array<QuantityPrefix, 2> books{
+        QuantityPrefix(entries[0].size()), QuantityPrefix(entries[1].size())};
+    const auto book_for = [&](Index slot) -> QuantityPrefix& { return books[lane(side[submit[slot]])]; };
+    const auto deduct = [&](Index pos, Index slot) {
+        if (slot < 0 || submit[slot] >= pos) return;
+        const auto reduction = std::min(qty[pos], remaining[slot]);
+        remaining[slot] -= reduction;
+        book_for(slot).change(ranks[slot], -reduction);
+    };
+    Index row = 0;
+    for (Index pos = 0; pos < event_count; ++pos) {
+        while (row < row_count && source[row] == pos) {
+            const auto row_leg = leg[row];
+            const auto slot = row_leg == 1 ? bid[pos] : row_leg == 2 ? ask[pos] : owner[pos];
+            output[row++] = slot >= 0 && submit[slot] <= pos
+                ? book_for(slot).before(ranks[slot]) : missing_integer;
+        }
+        if (kind[pos] == 0) {
+            const auto slot = owner[pos];
+            remaining[slot] = qty[pos];
+            book_for(slot).change(ranks[slot], qty[pos]);
+        } else if (kind[pos] == 1) {
+            deduct(pos, bid[pos]);
+            deduct(pos, ask[pos]);
+        } else {
+            deduct(pos, owner[pos]);
+        }
+    }
+    return row == row_count;
+}
 
 void extend_extreme(Index& extreme_price, Index price, std::int8_t side) {
     if (!extreme_price) extreme_price = price;
@@ -216,7 +291,7 @@ bool scan(Index count, Index order_count, Index price_count,
             return false;
         if (!public_excess_cancel) continue;
         public_excess_cancel[slot] = 0;
-        if (facts[added] < 0 || order.latest_cancel_ts == missing_timestamp
+        if (facts[added] < 0 || order.latest_cancel_ts == missing_integer
                 || order.cancelled != facts[observed] - facts[initial_quantity]
                 || (facts[closed] >= 0 && order.last_trade_seq > facts[closed])) continue;
         const auto last_initial_ts = ts[facts[last_in_window] >= 0 ? facts[last_in_window] : facts[first]];
@@ -230,6 +305,17 @@ bool scan(Index count, Index order_count, Index price_count,
 } // namespace
 
 LEDGER_API const char* sse_order_ledger_source() { return LEDGER_HASH(SSE_ORDER_LEDGER_HASH); }
+
+LEDGER_API int sse_fifo_prestate(Index events, Index orders, Index rows,
+        const std::int8_t* kind, const std::int8_t* side, const Index* const* columns,
+        const std::int8_t* leg, Index* output) noexcept {
+    try {
+        if (events <= 0 || orders <= 0 || rows < 0) return 1;
+        return fifo_prestate(events, orders, rows, kind, side, columns, leg, output) ? 0 : 1;
+    } catch (const std::exception&) {
+        return 2;
+    }
+}
 
 LEDGER_API int sse_order_ledger_v3(Index count, Index orders, Index prices,
         const std::int8_t* kind, const std::int8_t* side, const std::uint8_t* continuous,

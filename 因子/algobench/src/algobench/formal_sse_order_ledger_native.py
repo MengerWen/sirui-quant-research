@@ -35,8 +35,11 @@ def order_ledger_build():
     depth_kernel = library.sse_public_depth_rows
     depth_kernel.argtypes = [ct.c_int64] * 2 + [ct.c_void_p] * 5 + [ct.c_int64] * 2 + [ct.c_void_p]
     depth_kernel.restype = ct.c_int64
+    fifo_kernel = library.sse_fifo_prestate
+    fifo_kernel.argtypes = [ct.c_int64] * 3 + [ct.c_void_p] * 5
+    fifo_kernel.restype = ct.c_int
     return kernel, {"abi": 3, "source_sha256": source_hash,
-                    "library_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}, depth_kernel
+                    "library_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}, depth_kernel, fifo_kernel
 
 
 def scan_order_ledger(kernel, kind, seq, ts, quantity, event_price, owner, bid, ask,
@@ -63,13 +66,26 @@ def scan_order_ledger(kernel, kind, seq, ts, quantity, event_price, owner, bid, 
     return rows, order_side, initial_legs, proof.value, status == 0
 
 
+def fifo_prestate(kernel, order_count, kind, side, qty, price, owner, bid, ask, source, legs):
+    columns = tuple(np.ascontiguousarray(values, dtype=np.int64)
+                    for values in (qty, price, owner, bid, ask, source))
+    pointers = (ct.c_void_p * len(columns))(*(values.ctypes.data for values in columns))
+    kind, side, legs = (np.ascontiguousarray(values, dtype=np.int8) for values in (kind, side, legs))
+    output = np.empty(len(source), dtype=np.int64)
+    status = kernel(len(kind), order_count, len(source), kind.ctypes.data, side.ctypes.data,
+                    pointers, legs.ctypes.data, output.ctypes.data)
+    if status != 0:
+        raise ValueError(f"native SSE queue prestate failed with status {status}")
+    return output
+
+
 PUBLIC_DEPTH_COLUMNS = ('side', 'Q', 'D1', 'D2', 'p1', 'p2', 'A', 'R2', 'B1', 'E',
                         'excess_cancel', 'submit_ns', 'lag_D1', 'lag_p1', 'lag_observable',
                         'Q_observable', 'origin_observable')
 
 
 def public_depth_rows(timestamps, data, sides, checkpoints, excess, start, end):
-    _, _, kernel = order_ledger_build()
+    kernel = order_ledger_build()[2]
     inputs = tuple(np.ascontiguousarray(values) for values in (timestamps, data, sides, checkpoints, excess))
     rows = np.empty((len(data), len(PUBLIC_DEPTH_COLUMNS)), dtype=np.int64)
     count = kernel(len(timestamps), len(data), *(values.ctypes.data for values in inputs),

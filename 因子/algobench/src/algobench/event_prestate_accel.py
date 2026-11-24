@@ -399,12 +399,23 @@ def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_look
     if emitted-set(leg_bits):
         raise ValueError('unknown SSE event prestate leg')
     emit_mask=sum(leg_bits[name] for name in emitted)
+    capture_fifo = 'qty_ahead_pre' in columns
+    native = None
+    if capture_fifo and projected_columns is not None and reconstruction._numeric_order_projection is not None:
+        from .formal_sse_order_ledger_native import order_ledger_build
+        native = order_ledger_build()
     output = _compiled_replay(kind, evidence, np.ones(len(kind), dtype=np.bool_),
         seq, event_pos, ts_ns, qty, price, owner, bid, ask, side, ord_type, ids, prices,
         numeric_top_n, int(trade_lookback_ms)*1_000_000, emit_mask, 0, False,
         np.zeros(len(ids), dtype=np.bool_), np.full(len(kind), -1, dtype=np.int64),
-        np.zeros(len(ids), dtype=np.int64), 'qty_ahead_pre' in columns, bool(capture_post))
+        np.zeros(len(ids), dtype=np.int64), capture_fifo and native is None, bool(capture_post))
     source, legs, actions = output[:3]
+    if native is not None:
+        from .formal_sse_order_ledger_native import fifo_prestate
+        ahead = fifo_prestate(native[3], len(ids), kind, side, qty, price, owner, bid, ask, source, legs)
+        output[6][:, _QTY_AHEAD] = ahead
+        if capture_post:
+            output[14][:, _QTY_AHEAD] = ahead
     # 沪市方向由成交消息给出；引用资格逐腿判断，不要求主动方先有 A。
     trades = np.flatnonzero((kind == 1) & evidence)
     prior = np.searchsorted(event_pos[trades], event_pos[source], side='left')-1

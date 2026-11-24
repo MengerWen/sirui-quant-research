@@ -212,6 +212,38 @@ def test_compact_native_ledger_keeps_full_public_input_exact():
     assert audit['input_handoff'] == expected_audit['input_handoff']
 
 
+def test_calibration_fifo_preserves_ahead_quantity_and_missing_references(monkeypatch):
+    from algobench import formal_sse_order_ledger_native as native
+    from test_sse_order_flow import book, tables
+
+    if native.order_ledger_build() is None:
+        pytest.skip('requires the native SSE order ledger build')
+    raw = tables(book() + [
+        (6, '09:30:00', 10, 'B', 400, 10.00),
+        (7, '09:30:01', 77, 'B', 800, 10.00),
+        (8, '09:30:01', 88, 'B', 200, 9.99),
+        (9, '09:30:01', 99, 'S', 300, 10.01),
+    ], [(5, '09:30:00', 10, 2, 'B', 600, 10.00)], [
+        (10, '09:30:02', 10, 'B', 150),
+        (11, '09:30:02', 77, 'B', 800),
+        (12, '09:30:02', 88, 'B', 100),
+        (13, '09:30:02', 3, 'S', 100),
+        (14, '09:30:02', 99, 'S', 300),
+    ])
+    actual, info = adapt_tables(raw, calibration_projection=True)
+    assert info['numeric_prestate']
+    monkeypatch.setattr(native, 'order_ledger_build', lambda: None)
+    expected, _ = adapt_tables(raw, calibration_projection=True)
+    for field in ('events', 'lifecycle', 'event_prestate'):
+        pd.testing.assert_frame_equal(getattr(actual, field), getattr(expected, field), check_exact=True)
+    state = actual.event_prestate
+    cancel = state.loc[state.event_leg.eq('cancel')].set_index('action_order_id')
+    assert cancel.qty_ahead_pre.loc[[10, 77, 88, 3, 99]].tolist() == [0, 250, 750, 0, 1900]
+    assert state.loc[state.event_leg.eq('trade_bid'), 'qty_ahead_pre'].isna().all()
+    pd.testing.assert_frame_equal(state.attrs['szse_post_state_frame'].frame,
+        expected.event_prestate.attrs['szse_post_state_frame'].frame, check_exact=True)
+
+
 def test_response_variant_changes_only_factor_input_options():
     from test_sse_order_flow import tables, book
     from algobench.formal_exactness import frame_exactness_identity
