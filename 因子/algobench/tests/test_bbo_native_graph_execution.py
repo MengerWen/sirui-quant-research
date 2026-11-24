@@ -285,6 +285,9 @@ def test_native_striped_intervals_preserve_complete_graph_and_winner_ordinals():
     event_sides = np.array([0] * 18 + [1] * 2, dtype=np.int8)
     order_sides = np.array([0, 0, 0, 1], dtype=np.int8)
     geometry = side_interval_geometry(left, right, event_sides, order_sides)
+    unstriped = native_graph_accumulator(BboIntervalAccumulator(
+        orders, left, right, event_sides, order_sides=order_sides,
+        geometry=geometry), manifest)
     candidate = native_graph_accumulator(BboIntervalAccumulator(
         orders, left, right, event_sides, order_sides=order_sides,
         geometry=geometry, striped=True), manifest)
@@ -301,13 +304,16 @@ def test_native_striped_intervals_preserve_complete_graph_and_winner_ordinals():
     weights = np.where(events % 4 == 0, .5, .75)
     amplitudes = np.array([.4, .4, .6, .8, .3, .4, .4])
     for block_size in (39, 113):
-        for graph in (reference, candidate):
+        for graph in (reference, unstriped, candidate):
             graph.append_ranges(first, last, events, weights, amplitudes, source, prepared,
                                 block_size=block_size)
     def collector(graph):
         return SimpleNamespace(_accumulator=graph, positive_count=0, rejected_count=0,
                                best=np.zeros(1, dtype=np.float64))
     assert compare_complete_graphs(collector(candidate), collector(reference))['passed']
+    assert not np.array_equal(candidate.direct.data[0, :candidate.direct.count],
+                              unstriped.direct.data[0, :unstriped.direct.count])
+    assert compare_complete_graphs(collector(candidate), collector(unstriped))['passed']
     evidence = candidate.telemetry()
     assert evidence['striped_products'] > 0 and evidence['striped_windows'] >= 4
     assert evidence['fallback_candidates'] > 0

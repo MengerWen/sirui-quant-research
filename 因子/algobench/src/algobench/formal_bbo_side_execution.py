@@ -43,6 +43,24 @@ def _same_graph_rows(data, score_bits, count, other, other_bits, slots, packed):
 _same_graph_rows = njit(cache=True)(_same_graph_rows) if njit else _same_graph_rows
 
 
+def _same_interval_slots(first, second, left_data, right_data, left_scores, right_scores):
+    for cell in range(len(first)):
+        left, right = first[cell], second[cell]
+        if left < 0 or right < 0:
+            if left != right:
+                return False
+            continue
+        if left_scores[left] != right_scores[right]:
+            return False
+        for column in range(9):
+            if left_data[column, left] != right_data[column, right]:
+                return False
+    return True
+
+
+_same_interval_slots = njit(cache=True)(_same_interval_slots) if njit else _same_interval_slots
+
+
 def compare_complete_graphs(reference, indexed):
     left, right = reference._accumulator, indexed._accumulator
     if isinstance(right,BboEdgeAccumulator):
@@ -54,9 +72,18 @@ def compare_complete_graphs(reference, indexed):
         from .formal_bbo_interval import BboIntervalAccumulator
         if not isinstance(left,BboIntervalAccumulator) or not isinstance(right,BboIntervalAccumulator):
             raise ValueError('完整图对照需要可比较的哈希或区间布局')
-        same_rows = all(a.count == b.count and np.array_equal(a.data[:,:a.count], b.data[:,:b.count])
-            and np.array_equal(a.scores[:a.count].view(np.uint64), b.scores[:b.count].view(np.uint64))
-            for a,b in ((left.direct,right.direct),(left.fallback,right.fallback)))
+        if not left.order_axis.equals(right.order_axis) or any(
+            not np.array_equal(getattr(left, name), getattr(right, name))
+            for name in ('starts', 'stops', 'offsets', 'origins', 'event_codes', 'event_sides', 'order_sides')
+        ):
+            raise ValueError('BBO 区间对照需要相同的订单和报价坐标')
+        a, b = left.direct, right.direct
+        c, d = left.fallback, right.fallback
+        same_rows = (a.count == b.count and c.count == d.count
+            and _same_interval_slots(left.slots, right.slots, a.data, b.data,
+                a.scores.view(np.uint64), b.scores.view(np.uint64))
+            and _same_graph_rows(c.data, c.scores.view(np.uint64), c.count,
+                d.data, d.scores.view(np.uint64), d.slots, d.slots.dtype == np.uint32))
     passed = (same_rows and left.source_count==right.source_count
         and reference.positive_count==indexed.positive_count and reference.rejected_count==indexed.rejected_count
         and np.array_equal(reference.best.view(np.uint64),indexed.best.view(np.uint64)))
@@ -420,6 +447,7 @@ class BboSideSink(PairReducerSink):
         coverage_comparison = self.diagnostic_backend == 'coverage_graph'
         slot_comparison = self.diagnostic_backend == 'packed_slots'
         interval_comparison = self.diagnostic_backend in BBO_INTERVAL_BACKENDS
+        striped_comparison = self.diagnostic_backend == 'interval_striped'
         component_csr = self.diagnostic_backend in ('interval_csr', 'interval_striped')
         compare_matching = interval_comparison or self.diagnostic_backend in ('native_graph', 'coverage_graph', 'packed_slots')
         if self._interval_trial is not None:
@@ -463,17 +491,24 @@ class BboSideSink(PairReducerSink):
                         full_side_cells=full_side_cells,full_side_compatible_cells=full_side_compatible_cells,
                         sampled_replacement_orders=replacement_count,
                         interval_admitted=False))
-                indexed._accumulator = BboIntervalAccumulator(indexed.orders.index.to_numpy(dtype=np.int64),
+                orders = indexed.orders.index.to_numpy(dtype=np.int64)
+                indexed._accumulator = BboIntervalAccumulator(orders,
                     *bounds,event_sides,order_sides=order_sides,geometry=geometry,
                     prune_incumbents=self.diagnostic_backend == 'interval_pruned',
-                    striped=self.diagnostic_backend == 'interval_striped')
+                    striped=striped_comparison)
                 interval_facts = dict(maximum_cells=cap,full_side_cells=full_side_cells,
                     full_side_compatible_cells=full_side_compatible_cells,
                     sampled_replacement_orders=replacement_count,interval_initialization_seconds=time.perf_counter()-interval_started,
                     interval_slot_bytes=indexed._accumulator.slots.nbytes)
-                reference._accumulator = native_graph_accumulator(BboEdgeAccumulator(),self.native_build_manifest)
-                reference._accumulator.supports_range_index = False
-                reference._accumulator.timing = {}
+                if striped_comparison:
+                    storage = BboIntervalAccumulator(orders, *bounds, event_sides,
+                        order_sides=order_sides, geometry=geometry)
+                    reference._accumulator = native_graph_accumulator(
+                        storage, self.native_build_manifest, component_csr=True)
+                else:
+                    reference._accumulator = native_graph_accumulator(BboEdgeAccumulator(),self.native_build_manifest)
+                    reference._accumulator.supports_range_index = False
+                    reference._accumulator.timing = {}
                 reference._owns_inputs = False
             indexed._accumulator = native_graph_accumulator(indexed._accumulator,self.native_build_manifest,
                 component_csr=component_csr)
@@ -517,18 +552,32 @@ class BboSideSink(PairReducerSink):
                     bind_shared_sparse_assignment(reference._accumulator, assignment)
         elif not compare_matching:
             configure_range_index_comparison(indexed)
-        started = time.perf_counter()
-        reference.consume(arrays)
-        reference_seconds = time.perf_counter()-started
-        started = time.perf_counter()
-        indexed.consume(arrays)
-        indexed_seconds = time.perf_counter()-started
+        if striped_comparison:
+            prepared_at = time.perf_counter()
+            prepared = reference.inputs.prepare_pairs(arrays, spec.params)
+            if prepared is not None:
+                reference.inputs.prepare_support(prepared)
+            preparation_seconds = time.perf_counter() - prepared_at
+
+        def consume(collector):
+            started, cpu_started = time.perf_counter(), time.process_time()
+            collector.consume(arrays)
+            return time.perf_counter() - started, time.process_time() - cpu_started
+
+        if striped_comparison and len(batch_measurements) % 2:
+            indexed_seconds, indexed_cpu = consume(indexed)
+            reference_seconds, reference_cpu = consume(reference)
+        else:
+            reference_seconds, reference_cpu = consume(reference)
+            indexed_seconds, indexed_cpu = consume(indexed)
         input_rows, available_rows = arrays.num_rows, view.num_rows
         if interval_comparison and self.diagnostic_batch_count > 1:
             batch_measurements.append(dict(candidate_rows=input_rows, available_rows=available_rows,
                 graph_edges=indexed._accumulator.count, candidate_products=indexed._accumulator.source_count,
                 interval_storage=indexed._accumulator.telemetry(),
-                reference_seconds=reference_seconds, candidate_seconds=indexed_seconds))
+                reference_seconds=reference_seconds, candidate_seconds=indexed_seconds,
+                reference_cpu_seconds=reference_cpu, candidate_cpu_seconds=indexed_cpu,
+                **({'shared_preparation_seconds': preparation_seconds} if striped_comparison else {})))
             if len(batch_measurements) < self.diagnostic_batch_count:
                 self._interval_trial = (indexed, sparse_components, interval_facts, batch_measurements)
                 return
@@ -537,12 +586,15 @@ class BboSideSink(PairReducerSink):
             available_rows = sum(row['available_rows'] for row in batch_measurements)
             reference_seconds = sum(row['reference_seconds'] for row in batch_measurements)
             indexed_seconds = sum(row['candidate_seconds'] for row in batch_measurements)
+            reference_cpu = sum(row['reference_cpu_seconds'] for row in batch_measurements)
+            indexed_cpu = sum(row['candidate_cpu_seconds'] for row in batch_measurements)
         comparison = (compare_complete_graphs(indexed,reference) if interval_comparison
                       else compare_complete_graphs(reference,indexed))
         if interval_comparison:
             comparison.update(**interval_facts,interval_admitted=True,
                 interval_storage=indexed._accumulator.telemetry(),
-                reference_graph_update_seconds=reference._accumulator.timing,
+                reference_graph_update_seconds=getattr(reference._accumulator, 'timing', None),
+                reference_interval_storage=reference._accumulator.telemetry() if striped_comparison else None,
                 component_csr=component_csr)
             if batch_measurements:
                 comparison['batch_measurements'] = batch_measurements
@@ -578,6 +630,7 @@ class BboSideSink(PairReducerSink):
         raise BboBatchDiagnostic(dict(diagnostic=True,factor_production_accepted=False,
             input_candidate_rows=input_rows,available_batch_rows=available_rows,
             reference_seconds=reference_seconds,candidate_seconds=indexed_seconds,
+            reference_cpu_seconds=reference_cpu,candidate_cpu_seconds=indexed_cpu,
             candidate_backend=self.diagnostic_backend,
             native_identity=getattr(indexed._accumulator,'native_identity',None),
             reference_accumulator=type(reference._accumulator).__name__,
