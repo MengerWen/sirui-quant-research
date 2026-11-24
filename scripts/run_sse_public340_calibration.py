@@ -1220,10 +1220,11 @@ class Calibration:
 
     def iter_days(self, phase, dates, members, catalog, scales):
         fresh = getattr(self,'fresh_day_checkpoints',False)
-        precollected = self.precollected_structural if phase == 'structural' else {}
+        precollected = getattr(self,'precollected_structural',{}) if phase == 'structural' else {}
+        fixed_inputs = getattr(self,'fixed_stock_inputs',None)
         existing = {day:precollected.get(day) or (None if fresh else self.accepted(phase,day)) for day in dates}
         paired_days = set()
-        if phase == 'kernel' and self.fixed_stock_inputs is not None:
+        if phase == 'kernel' and fixed_inputs is not None:
             paired_days = {day for day in dates if existing[day] is None
                            and (fresh or self.accepted('structural',day) is None)}
         if self.a.overlap_days==1:
@@ -1232,7 +1233,7 @@ class Calibration:
                     self.fixed_day_input = None
                     STATE.clear()
                 if day in paired_days:
-                    receipts = self.collect_fixed_stock_day(day,members[day],catalog,self.fixed_stock_inputs)
+                    receipts = self.collect_fixed_stock_day(day,members[day],catalog,fixed_inputs)
                     yield self.publish_fixed_stock_day(receipts)
                 else:
                     yield existing[day] or self.collect_day(phase,day,members[day],catalog,scales)
@@ -1255,8 +1256,8 @@ class Calibration:
                     raise RuntimeError('D7 stopped subsequent dates')
                 future = None
                 if existing[day] is None:
-                    paired = self.fixed_stock_inputs if day in paired_days else None
-                    future = pool.submit(collect_day_process,(phase,day,members[day]),paired)
+                    options = {'paired_scales':fixed_inputs} if day in paired_days else {}
+                    future = pool.submit(collect_day_process,(phase,day,members[day]),**options)
                 tail()
                 return existing[day] if future is None else future.result()
             with PhaseSampler() as sampler:
