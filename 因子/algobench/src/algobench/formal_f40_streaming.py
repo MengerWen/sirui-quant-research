@@ -21,6 +21,7 @@ _OBSERVATION_MIN_EDGES = 1_000_000
 
 
 _INT32_MAX = int(np.iinfo(np.int32).max)
+_GROUPED_PARALLEL_FILL_MIN_EDGES = 64_000_000
 
 
 def _large_f40_graph_buffer(count, dtype):
@@ -581,7 +582,8 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
         indptr = np.empty(len(active_left)+1, dtype=dtype)
         indptr[0] = 0
         np.cumsum(counts[active_left], out=indptr[1:])
-        allocate = _large_f40_graph_buffer if grouped and compact and execution.certified_reverse else np.empty
+        allocate = (_large_f40_graph_buffer if grouped and edge_count >= _GROUPED_PARALLEL_FILL_MIN_EDGES
+                    else np.empty)
         indices = allocate(edge_count, dtype=np.int32 if compact else dtype)
         weights = allocate(edge_count, dtype=np.float64)
         private_small_pages = isinstance(indices.base, mmap.mmap) and isinstance(weights.base, mmap.mmap)
