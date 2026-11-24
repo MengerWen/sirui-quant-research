@@ -1339,7 +1339,7 @@ def _positive_window_products(collectors,p,prepared,viable):
 
 
 def _counted_response_windows(collectors,p,prepared,viable,amplitude_viability,*,positive_products):
-    from .formal_bbo_response_features import _window_tree,_window_counts,_pruned_ranges,response_power_table
+    from .formal_bbo_response_features import _window_tree,_window_counts,_pruned_ranges
     first=collectors[0]
     inputs=first.inputs
     if njit is None or not positive_products:
@@ -1358,7 +1358,6 @@ def _counted_response_windows(collectors,p,prepared,viable,amplitude_viability,*
             lanes.append((buy,kind,groups,axis,starts,stops))
     if window_pairs<_PRUNED_MIN_WINDOW_PAIRS:
         return None
-    powers=response_power_table()
     counts=np.zeros(len(collectors),dtype=np.int64)
     eligible=0
     for buy,kind,groups,axis,starts,stops in lanes:
@@ -1389,7 +1388,7 @@ def _counted_response_windows(collectors,p,prepared,viable,amplitude_viability,*
                     p['old_price'][selected],buy,p['action_ts'][selected],p['action_seq'][selected],
                     maxima[:,positions],inputs.ts[events],inputs.seq[events],quotes,low,high,minimum,leaves,
                     float(first.params.theta_wall_seconds),float(first.params.theta_events),
-                    normalized,inputs.strength[events],powers)
+                    normalized,inputs.strength[events])
                 for slot,event in _ragged_window_pairs(begin,end):
                     yield selected[group[slot]],events[event]
     return counts,pairs(),dict(counted_eligible_pairs=eligible,queried_window_pairs=window_pairs)
