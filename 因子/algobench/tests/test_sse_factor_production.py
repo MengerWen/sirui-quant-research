@@ -170,6 +170,37 @@ def test_formal_sse_runtime_binds_shared_matrix_engine_without_deep_market_fallb
     assert engine.historical_baseline_kinds == ()
 
 
+def test_production_audits_match_with_shared_artifact_capture_disabled(runtime, tmp_path):
+    import numpy as np
+    import pandas as pd
+    from algobench.formal_raw_bank_diagnostics import verify_in_memory_order_audits
+    from snapshot.events import build_event_stream
+    from test_sse_order_flow import tables, book
+    from test_sse_public_adapter import adapt_tables
+
+    raw = tables(book() + [
+        (6, '09:30:00', 10, 'B', 400, 10.),
+        (8, '09:30:02', 11, 'B', 300, 9.98),
+    ], [(5, '09:30:00', 10, 2, 'B', 600, 10.)], [(7, '09:30:01', 10, 'B', 300)])
+    outputs = []
+    for capture in (True, False):
+        engine = build_production_engine(runtime, tmp_path, capture_exactness_evidence=capture)
+        public, _ = adapt_tables(raw)
+        result = engine.run_stock_day(build_event_stream(*raw), date='2026-06-30', code='600000',
+            factor_input=public)
+        try:
+            _, audit = verify_in_memory_order_audits(result.audit_tables, dict(result.proxy_bank_telemetry),
+                date='2026-06-30', code='600000', window_token=production_window().output_token)
+            outputs.append((result.row.loc[:, list(engine.formal_columns)], result.pair_reduction_counts, audit))
+            assert bool(result.exactness_evidence) is capture
+        finally:
+            result.pair_candidates.close()
+    left, right = (output[0] for output in outputs)
+    pd.testing.assert_frame_equal(left, right, check_exact=True)
+    np.testing.assert_array_equal(left.to_numpy(float).view(np.uint64), right.to_numpy(float).view(np.uint64))
+    assert outputs[0][1:] == outputs[1][1:]
+
+
 def test_parameter_source_change_is_rejected(runtime, tmp_path):
     source = Path(runtime['source_files']['kernel']['path'])
     source.write_text('{}')
