@@ -976,7 +976,9 @@ def stock_probe(args, preflight):
     f40_parallel_bytes = 0
     if getattr(args,'stock_f40_parallel_sides',False):
         graph_bytes = 16*1024**3
-        f40_parallel_graph = str(args.hot/'f40-side-admission'/args.attempt), graph_bytes
+        graph_lock = args.hot/'f40-side-admission'/args.attempt
+        graph_lock.parent.mkdir(parents=True,exist_ok=True)
+        f40_parallel_graph = str(graph_lock), graph_bytes
         f40_parallel_bytes = graph_bytes + f40_reservation
     post_quote_projection = getattr(args,'stock_post_quote_projection',False)
     day = args.date[0]
