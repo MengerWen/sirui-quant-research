@@ -178,6 +178,17 @@ class NativePairLibrary:
             build_manifest_sha256=_sha256(manifest), compiler_version=payload['compiler_version'],
             flags=payload['flags'], third_party_notices=notices)
         self.library = ct.CDLL(str(library))
+        price_counts_source = payload.get('additional_sources', {}).get('bbo_price_window_counts.cpp')
+        if price_counts_source is not None:
+            if price_counts_source != _sha256(NATIVE_SOURCE.with_name('bbo_price_window_counts.cpp')):
+                raise ValueError('native BBO price window source identity mismatch')
+            self.identity['bbo_price_window_source_sha256'] = price_counts_source
+            self.library.pair_bbo_price_window_create.argtypes = [_P, _I]
+            self.library.pair_bbo_price_window_create.restype = _P
+            self.library.pair_bbo_price_window_query.argtypes = [_P, _I, _P, _P, _P, ct.c_int, _P]
+            self.library.pair_bbo_price_window_query.restype = ct.c_int
+            self.library.pair_bbo_price_window_destroy.argtypes = [_P]
+            self.library.pair_bbo_price_window_destroy.restype = None
         self.frozen_math_loops = None
         if frozen_math:
             self.identity['frozen_math'] = frozen_math

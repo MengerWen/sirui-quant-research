@@ -484,7 +484,10 @@ def collect_stock_support(row, value, quote, phase, *, hot, scales, replay=None,
         threshold = STATE.get('structural_pruned_min_rows')
         use_pruned_windows = uses_structural_pruning(row)
         mark = active_monotonic()
+        from algobench.formal_bbo_response_features import native_price_window_execution
+        price_window_build = STATE.get('pruned_price_window_build') if use_pruned_windows else None
         with (stock_pair_math(None, frozen=False) if use_pruned_windows else nullcontext()), \
+                native_price_window_execution(price_window_build), \
                 structural_shard_workers(row) as pair_workers:
             result, facts, lineage, variants = collect_structural(value, window_spec=SPEC, quote=quote,
                 scales=scales, f40_source_path=hot/'f40_sources'/f'{quote.code}.parquet',
@@ -739,6 +742,9 @@ class Calibration:
         from algobench.formal_pair_native import PairNativeExecution,pair_native_execution,current_native_library
         with pair_native_execution(PairNativeExecution(**options)):
             library=dict(current_native_library().identity)
+        if (getattr(self.a,'native_bbo_price_window_count',False)
+                and 'bbo_price_window_source_sha256' not in library):
+            raise ValueError('pair build lacks the native BBO price window index')
         arithmetic = (dict(structural_math='frozen_float64_ufuncs_v1', kernel_execution=None)
             if getattr(self.a, 'frozen_structural_pair_math', False) else {})
         return dict(library=library,stock_execution=options,f40_execution=self.native_options(f40=True), **arithmetic,
@@ -873,6 +879,8 @@ class Calibration:
                        if getattr(self.a,'parallel_structural_publication',False) else {}),
                     **({'fixed_native_candidate_stream': 'shared'}
                        if getattr(self.a,'fuse_fixed_native_candidates',False) else {}),
+                    **({'structural_price_window_counter': 'native'}
+                       if getattr(self.a,'native_bbo_price_window_count',False) else {}),
                     **({'structural_pruned_min_rows': self.a.structural_pruned_min_rows}
                        if getattr(self.a,'structural_pruned_min_rows',None) is not None else {}),
                     **({'structural_shard_min_rows': self.a.structural_shard_min_rows}
@@ -1049,6 +1057,8 @@ class Calibration:
             priority_build=str(self.a.priority_build) if getattr(self.a,'priority_build',None) else None,
             exact_object_build=str(self.a.exact_object_build) if getattr(self.a,'exact_object_build',None) else None,
             event_order_build=str(self.a.event_order_build) if getattr(self.a,'event_order_build',None) else None,
+            pruned_price_window_build=str(self.a.pair_native_build)
+                if getattr(self.a,'native_bbo_price_window_count',False) else None,
             pair_dispatch=self.dispatch_configuration(),
             input_identities=input_identities,
             function_profile_root=profile_root,
@@ -1871,6 +1881,8 @@ def parse_args(argv=None):
     parser.add_argument('--f40-borrow-sides',action='store_true')
     parser.add_argument('--parallel-structural-publication', action='store_true',
                         help='有界定参并行发布结构支持与 F40 事实归档')
+    parser.add_argument('--native-bbo-price-window-count', action='store_true',
+                        help='在结构剪枝路径中复用原生报价区间计数')
     parser.add_argument('--f40-day-concurrency', type=int, choices=(1,2,3,6), default=1)
     parser.add_argument('--f40-anchor-concurrency', type=int, choices=(1,2,3,6), default=1)
     parser.add_argument('--overlap-days',type=int,choices=(1,2,3,4,6),default=1)
@@ -1909,6 +1921,9 @@ def parse_args(argv=None):
         parser.error('F40 grouped execution requires a native assignment build')
     if args.parallel_structural_publication and not args.timing_only:
         parser.error('parallel structural publication requires a bounded timing run')
+    if args.native_bbo_price_window_count and (not args.timing_only or args.pair_native_build is None
+            or args.structural_pruned_min_rows is None):
+        parser.error('native BBO price window counts require bounded structural pruning and a pair build')
     if args.fuse_fixed_native_candidates and (not args.share_fixed_stock_preparation
             or not args.frozen_structural_pair_math):
         parser.error('native candidate fusion requires shared stock preparation and frozen structural math')

@@ -1,5 +1,8 @@
 """在一次完整候选遍历中准备 BBO 线性响应核的输入。"""
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
+from pathlib import Path
 import numpy as np
 
 try:
@@ -56,7 +59,7 @@ def _window_tree(quotes,normalized):
     return low,high,minimum,leaves
 
 
-def _window_counts(starts,stops,prices,buy,quotes,low,high,leaves):
+def _reference_window_counts(starts,stops,prices,buy,quotes,low,high,leaves):
     counts=np.zeros(len(starts),dtype=np.int64)
     nodes=np.empty(64,dtype=np.int64)
     lefts=np.empty(64,dtype=np.int64)
@@ -84,6 +87,50 @@ def _window_counts(starts,stops,prices,buy,quotes,low,high,leaves):
                 nodes[size+1],lefts[size+1],rights[size+1]=2*node,left,middle
                 size+=2
     return counts
+
+
+_PRICE_WINDOW_INDEX = ContextVar('bbo_price_window_index', default=None)
+
+
+@contextmanager
+def native_price_window_execution(build_manifest):
+    if build_manifest is None:
+        yield
+        return
+    from .formal_pair_native import _load_library
+    native = _load_library(str(Path(build_manifest).resolve(strict=True)))
+    if 'bbo_price_window_source_sha256' not in native.identity:
+        raise ValueError('pair build lacks the native BBO price window index')
+    handles = {}
+    token = _PRICE_WINDOW_INDEX.set((native.library, handles))
+    try:
+        yield
+    finally:
+        _PRICE_WINDOW_INDEX.reset(token)
+        for handle in handles.values():
+            if handle:
+                native.library.pair_bbo_price_window_destroy(handle)
+
+
+def _window_counts(starts,stops,prices,buy,quotes,low,high,leaves):
+    execution = _PRICE_WINDOW_INDEX.get()
+    if execution is not None and len(starts) >= 1024 and 0 < len(quotes) <= 65535:
+        from .formal_pair_native import _array, _pointer
+        library, handles = execution
+        key = quotes.tobytes()
+        if key not in handles and len(handles) < 8:
+            axis = _array(quotes, np.float64)
+            handles[key] = library.pair_bbo_price_window_create(_pointer(axis), len(axis))
+        handle = handles.get(key)
+        if handle:
+            result = np.empty(len(starts), dtype=np.int64)
+            arrays = (_array(starts, np.int64), _array(stops, np.int64, len(starts)),
+                _array(prices, np.float64, len(starts)))
+            if library.pair_bbo_price_window_query(handle, len(starts), *map(_pointer, arrays),
+                    int(buy), _pointer(result)):
+                raise ValueError('native BBO price window query inputs differ')
+            return result
+    return _reference_window_counts(starts,stops,prices,buy,quotes,low,high,leaves)
 
 
 def _response_upper(x):
@@ -196,7 +243,7 @@ def _pruned_ranges(starts,stops,prices,buy,action_ts,action_seq,amplitudes,
 
 if njit:
     _window_tree=njit(cache=True,nogil=True)(_window_tree)
-    _window_counts=njit(cache=True,nogil=True)(_window_counts)
+    _reference_window_counts=njit(cache=True,nogil=True)(_reference_window_counts)
     _response_upper=njit(cache=True,nogil=True)(_response_upper)
     _response_lower=njit(cache=True,nogil=True)(_response_lower)
     _append_window_run=njit(cache=True,nogil=True)(_append_window_run)
@@ -218,7 +265,7 @@ def prepare_bbo_response_kernel():
     matrix=types.Array(types.float64,2,'A',readonly=True)
     signatures=(
         (_window_tree,(floating,matrix)),
-        (_window_counts,(integer,integer,floating,types.boolean,floating,floating,floating,types.int64)),
+        (_reference_window_counts,(integer,integer,floating,types.boolean,floating,floating,floating,types.int64)),
         (_pruned_ranges,(integer,integer,floating,types.boolean,integer,integer,matrix,
             integer,integer,floating,floating,floating,types.Array(types.float64,2,'A'),types.int64,
             types.float64,types.float64,types.Array(types.float64,2,'A'),floating)),
