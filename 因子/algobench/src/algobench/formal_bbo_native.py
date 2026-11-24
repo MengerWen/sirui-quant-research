@@ -140,18 +140,24 @@ def accumulate_intervals(slots, row_starts, row_stops, row_offsets, row_origins,
         data, scores, count, fallback_slots, fallback_data, fallback_scores, fallback_count,
         starts, stops, events, kernels, values, sources, row_codes, sides,
         positions, new_id, action_ts, action_seq, old_id, new_ts, new_seq,
-        candidate, amplitude, limit, source_offset, multiply):
+        candidate, amplitude, limit, source_offset, multiply, tiles):
     native = current_native_library()
     direct = _graph(np.empty(0, np.int64), data, scores, count)
     fallback = _graph(fallback_slots, fallback_data, fallback_scores, fallback_count)
     integers, floating, _ = _range_inputs(starts, stops, events, kernels, values, sources,
         positions, np.empty(0, np.uint8), new_id, action_ts, action_seq, old_id, new_ts, new_seq, row_codes)
     grid = [_array(a, np.int64) for a in (row_starts, row_stops, row_offsets, row_origins, event_codes)]
+    bounds = populations = None
+    if tiles is not None:
+        offsets, lower, filled = tiles
+        grid.append(_array(offsets, np.int64))
+        bounds, populations = _pointer(lower), _pointer(filled)
     event_sides, sides = _array(event_sides, np.int8), _array(sides, np.int8)
     if slots.dtype != np.int32 or not slots.flags.c_contiguous or not slots.flags.writeable:
         raise ValueError('native BBO interval slots must be writable contiguous int32')
-    state = np.array((candidate, amplitude, 0, 0, 0, 0, 0, 0), np.int64)
+    state = np.zeros(10, np.int64)
+    state[:2] = candidate, amplitude
     native.check(native.library.pair_bbo_graph_side_intervals(ct.byref(direct), ct.byref(fallback),
         _pointer(slots), _pointers(grid), _pointer(event_sides), _pointers(integers), _pointers(floating),
-        _pointer(sides), len(starts), limit, source_offset, int(multiply), _pointer(state)))
+        _pointer(sides), len(starts), limit, source_offset, int(multiply), bounds, populations, _pointer(state)))
     return int(direct.count), int(fallback.count), *map(int, state)

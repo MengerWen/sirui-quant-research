@@ -253,7 +253,7 @@ class NativePairLibrary:
             covered_ranges.restype = ct.c_int
         self.library.pair_bbo_graph_flush.argtypes = [_P]+[_I]*2+[_P]*5
         self.library.pair_bbo_graph_indexed.argtypes = [_P]+[_I]*2+[_P]*5
-        self.library.pair_bbo_graph_side_intervals.argtypes = [_P]*8+[_I]*4+[_P]
+        self.library.pair_bbo_graph_side_intervals.argtypes = [_P]*8+[_I]*4+[_P]*3
         self.library.pair_candidate_stock_size.restype = _I
         if self.library.pair_candidate_stock_size() != 112:
             raise ValueError('native candidate stock ABI mismatch')

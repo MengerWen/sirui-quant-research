@@ -3853,12 +3853,71 @@ int pair_bbo_graph_side_intervals(BboGraph* direct, BboGraph* fallback, std::int
                              const std::int64_t* const* grid, const std::int8_t* event_sides,
                              const std::int64_t* const* input, const double* const* values,
                              const std::int8_t* sides, std::int64_t windows, std::int64_t limit,
-                             std::int64_t source_offset, std::int64_t multiply, std::int64_t* state) noexcept {
+                             std::int64_t source_offset, std::int64_t multiply, double* bounds,
+                             std::uint8_t* populations, std::int64_t* state) noexcept {
     return checked([&] {
         fallback->validate();
+        constexpr std::int64_t width = 16;
         auto candidate = state[0], amplitude = state[1];
         std::int64_t consumed = 0, direct_count = 0;
         std::int64_t outside_directory = 0, before_interval = 0, after_interval = 0, wrong_side = 0;
+        std::int64_t pruned = 0, tile_windows = 0;
+        const auto tile_position = [&](auto code, auto base) {
+            return grid[5][code] + base - grid[3][code] / width;
+        };
+        auto write = [&](auto window, auto position, auto ordinal, auto event, auto event_code) {
+            const auto code = input[11][position];
+            const auto side = sides[position];
+            const auto score = multiply ? values[0][window]*values[1][position] : values[1][position];
+            const bool in_interval = code >= 0 && grid[0][code] <= event && event < grid[1][code]
+                && side == event_sides[event];
+            if (in_interval) {
+                ++direct_count;
+                const auto cell = grid[2][code]+event_code-grid[3][code];
+                auto row = static_cast<std::int64_t>(slots[cell]);
+                if (row >= 0 && score < direct->scores[row]) return;
+                const auto original = input[3][position], source = input[4][original];
+                if (row >= 0 && score == direct->scores[row]
+                    && std::tie(input[6][original], input[7][original], input[8][source])
+                        >= std::tie(direct->at(3, row), direct->at(4, row), direct->at(5, row))) return;
+                const bool inserted = row < 0;
+                if (inserted) {
+                    if (direct->count >= direct->capacity || direct->count > std::numeric_limits<std::int32_t>::max())
+                        throw std::invalid_argument("native BBO interval storage capacity exhausted");
+                    row = direct->count++; slots[cell] = static_cast<std::int32_t>(row);
+                    direct->at(0, row) = event; direct->at(1, row) = side; direct->at(2, row) = input[5][source];
+                }
+                direct->scores[row] = score;
+                direct->at(3, row) = input[6][original]; direct->at(4, row) = input[7][original];
+                direct->at(5, row) = input[8][source]; direct->at(6, row) = input[9][original];
+                direct->at(7, row) = input[10][original]; direct->at(8, row) = ordinal;
+                if (bounds && (inserted || !std::isfinite(score) || score <= 0.0)) {
+                    const auto base = event_code / width;
+                    const auto tile = tile_position(code, base);
+                    if (!std::isfinite(score) || score <= 0.0) bounds[tile] = 0.0;
+                    const auto offset = grid[2][code] - grid[3][code];
+                    const auto first = std::max(grid[2][code], offset + base * width);
+                    const auto last = std::min(grid[2][code + 1], offset + (base + 1) * width);
+                    if (inserted && ++populations[tile] == last - first) {
+                        auto lower = std::numeric_limits<double>::infinity();
+                        for (auto at = first; at < last; ++at) {
+                            const auto old = direct->scores[slots[at]];
+                            // A cached lower bound is usable only for positive finite incumbents.
+                            lower = std::isfinite(old) && old > 0.0 ? std::min(lower, old) : 0.0;
+                        }
+                        bounds[tile] = lower;
+                    }
+                }
+                return;
+            }
+            if (code < 0) ++outside_directory;
+            else if (event < grid[0][code]) ++before_interval;
+            else if (event >= grid[1][code]) ++after_interval;
+            else ++wrong_side;
+            const auto original = input[3][position], source = input[4][original];
+            fallback->put(event, side, input[5][source], score, input[6][original], input[7][original],
+                input[8][source], input[9][original], input[10][original], ordinal);
+        };
         while (candidate < windows && consumed < limit) {
             if (amplitude >= input[1][candidate]) {
                 ++candidate;
@@ -3867,47 +3926,77 @@ int pair_bbo_graph_side_intervals(BboGraph* direct, BboGraph* fallback, std::int
             }
             const auto event = input[2][candidate];
             const auto event_code = grid[4][event];
-            const auto stop = std::min(input[1][candidate], amplitude+limit-consumed);
+            const auto last_amplitude = input[1][candidate];
+            if (bounds && multiply && amplitude == input[0][candidate]
+                    && std::isfinite(values[0][candidate]) && values[0][candidate] > 0.0) {
+                const auto base = event_code / width;
+                const auto event_side = event_sides[event];
+                std::array<std::int64_t, width> ordinal_offsets{};
+                auto group_stop = candidate, products = std::int64_t{0};
+                auto first_amplitude = last_amplitude, latest_start = std::int64_t{0};
+                auto previous_code = event_code - 1;
+                double kernel_max = 0.0;
+                while (group_stop < windows && group_stop - candidate < width) {
+                    const auto start = input[0][group_stop];
+                    const auto next_event = input[2][group_stop], next_code = grid[4][next_event];
+                    const auto kernel = values[0][group_stop];
+                    if (input[1][group_stop] != last_amplitude || start == last_amplitude
+                            || next_code <= previous_code || next_code / width != base
+                            || event_sides[next_event] != event_side || !(std::isfinite(kernel) && kernel > 0.0)
+                            || last_amplitude - start > limit - consumed - products)
+                        break;
+                    ordinal_offsets[group_stop - candidate] = source_offset + consumed + products - start;
+                    products += last_amplitude - start;
+                    first_amplitude = std::min(first_amplitude, start);
+                    latest_start = std::max(latest_start, start);
+                    kernel_max = std::max(kernel_max, kernel);
+                    previous_code = next_code;
+                    ++group_stop;
+                }
+                if (group_stop - candidate >= 2) {
+                    tile_windows += group_stop - candidate;
+                    const auto last_event = input[2][group_stop - 1];
+                    for (auto position = first_amplitude; position < last_amplitude; ++position) {
+                        const auto code = input[11][position];
+                        const auto value = values[1][position];
+                        // Every event in this group fits the replacement's same side tile.
+                        const bool prune = code >= 0 && sides[position] == event_side
+                            && grid[0][code] <= event && last_event < grid[1][code]
+                            && std::isfinite(value) && value > 0.0
+                            && bounds[tile_position(code, base)] > kernel_max * value;
+                        if (prune && position >= latest_start) {
+                            pruned += group_stop - candidate;
+                            direct_count += group_stop - candidate;
+                            continue;
+                        }
+                        for (auto window = candidate; window < group_stop; ++window) {
+                            if (position < input[0][window]) continue;
+                            if (prune) {
+                                ++pruned;
+                                ++direct_count;
+                                continue;
+                            }
+                            const auto next_event = input[2][window];
+                            write(window, position, ordinal_offsets[window - candidate] + position,
+                                next_event, grid[4][next_event]);
+                        }
+                    }
+                    consumed += products;
+                    candidate = group_stop;
+                    if (candidate < windows) amplitude = input[0][candidate];
+                    continue;
+                }
+            }
+            const auto stop = std::min(last_amplitude, amplitude+limit-consumed);
             const auto ordinal_offset = source_offset+consumed-amplitude;
             consumed += stop-amplitude;
             for (; amplitude < stop; ++amplitude) {
-                const auto code = input[11][amplitude];
-                const auto side = sides[amplitude];
-                const auto score = multiply ? values[0][candidate]*values[1][amplitude] : values[1][amplitude];
-                const bool in_interval = code >= 0 && grid[0][code] <= event && event < grid[1][code]
-                    && side == event_sides[event];
-                if (in_interval) {
-                    ++direct_count;
-                    const auto cell = grid[2][code]+event_code-grid[3][code];
-                    auto row = static_cast<std::int64_t>(slots[cell]);
-                    if (row >= 0 && score < direct->scores[row]) continue;
-                    const auto original = input[3][amplitude], source = input[4][original];
-                    if (row >= 0 && score == direct->scores[row]
-                        && std::tie(input[6][original], input[7][original], input[8][source])
-                            >= std::tie(direct->at(3, row), direct->at(4, row), direct->at(5, row))) continue;
-                    if (row < 0) {
-                        if (direct->count >= direct->capacity || direct->count > std::numeric_limits<std::int32_t>::max())
-                            throw std::invalid_argument("native BBO interval storage capacity exhausted");
-                        row = direct->count++; slots[cell] = static_cast<std::int32_t>(row);
-                        direct->at(0, row) = event; direct->at(1, row) = side; direct->at(2, row) = input[5][source];
-                    }
-                    direct->scores[row] = score;
-                    direct->at(3, row) = input[6][original]; direct->at(4, row) = input[7][original];
-                    direct->at(5, row) = input[8][source]; direct->at(6, row) = input[9][original];
-                    direct->at(7, row) = input[10][original]; direct->at(8, row) = ordinal_offset+amplitude;
-                } else {
-                    if (code < 0) ++outside_directory;
-                    else if (event < grid[0][code]) ++before_interval;
-                    else if (event >= grid[1][code]) ++after_interval;
-                    else ++wrong_side;
-                    const auto original = input[3][amplitude], source = input[4][original];
-                    fallback->put(event, side, input[5][source], score, input[6][original], input[7][original],
-                        input[8][source], input[9][original], input[10][original], ordinal_offset+amplitude);
-                }
+                write(candidate, amplitude, ordinal_offset+amplitude, event, event_code);
             }
         }
         state[0] = candidate; state[1] = amplitude; state[2] = consumed; state[3] = direct_count;
         state[4] = outside_directory; state[5] = before_interval; state[6] = after_interval; state[7] = wrong_side;
+        state[8] = pruned; state[9] = tile_windows;
     });
 }
 std::int64_t pair_response_index_config_size() noexcept { return sizeof(ResponseIndexConfig); }

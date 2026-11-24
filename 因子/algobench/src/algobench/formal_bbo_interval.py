@@ -11,7 +11,7 @@ def _accumulate_intervals(slots, row_starts, row_stops, row_offsets, row_origins
         data, scores, count, fallback_slots, fallback_data, fallback_scores, fallback_count,
         starts, stops, events, kernels, values, sources, row_codes, sides,
         positions, new_id, action_ts, action_seq, old_id, new_ts, new_seq,
-        candidate, amplitude, limit, source_offset, multiply):
+        candidate, amplitude, limit, source_offset, multiply, tiles):
     consumed = direct_count = outside_directory = before_interval = after_interval = wrong_side = 0
     while candidate < len(starts) and consumed < limit:
         if amplitude >= stops[candidate]:
@@ -68,7 +68,7 @@ def _accumulate_intervals(slots, row_starts, row_stops, row_offsets, row_origins
                     new_ts[original], new_seq[original], ordinal_offset + amplitude)
             amplitude += 1
     return (count, fallback_count, candidate, amplitude, consumed, direct_count,
-        outside_directory, before_interval, after_interval, wrong_side)
+        outside_directory, before_interval, after_interval, wrong_side, 0, 0)
 
 
 _accumulate_intervals = njit(cache=True, nogil=True)(_accumulate_intervals) if njit else _accumulate_intervals
@@ -106,7 +106,7 @@ class BboIntervalAccumulator:
     unique_csr_builder = None
     graph_execution = staticmethod(nullcontext)
 
-    def __init__(self, order_ids, starts, stops, event_sides, *, order_sides=None, geometry=None):
+    def __init__(self, order_ids, starts, stops, event_sides, *, order_sides=None, geometry=None, prune_incumbents=False):
         self.order_axis = pd.Index(order_ids)
         self.starts, self.stops = starts, stops
         self.order_sides = order_sides
@@ -118,6 +118,17 @@ class BboIntervalAccumulator:
             raise ValueError("BBO interval grid exceeds its row index width")
         self.slots = np.full(int(self.offsets[-1]), -1, dtype=np.int32)
         self.event_sides = event_sides
+        self.tiles = None
+        self.pruned_products = self.grouped_tile_windows = 0
+        if prune_incumbents:
+            if order_sides is None:
+                raise ValueError('BBO incumbent pruning requires the side-specific event grid')
+            width = 16
+            tile_counts = np.where(lengths > 0,
+                (self.origins + lengths + width - 1) // width - self.origins // width, 0)
+            tile_offsets = np.r_[0, np.cumsum(tile_counts, dtype=np.int64)]
+            tile_count = int(tile_offsets[-1])
+            self.tiles = (tile_offsets, np.zeros(tile_count), np.zeros(tile_count, dtype=np.uint8))
         self.direct, self.fallback = _DirectEdgeStorage(), BboEdgeAccumulator()
         self.source_count = self.direct_candidates = self.fallback_candidates = 0
         self.fallback_reasons = dict(outside_directory=0, before_interval=0, after_interval=0, wrong_side=0)
@@ -170,17 +181,19 @@ class BboIntervalAccumulator:
                 self.direct._reserve(limit)
                 self.fallback._reserve(limit)
                 (self.direct.count, self.fallback.count, candidate, amplitude, consumed,
-                    direct_count, *fallback_reasons) = accumulate(self.slots, self.starts, self.stops,
+                    direct_count, *fallback_reasons, pruned, grouped) = accumulate(self.slots, self.starts, self.stops,
                         self.offsets, self.origins, self.event_codes, self.event_sides,
                         self.direct.data, self.direct.scores, self.direct.count,
                         self.fallback.slots, self.fallback.data, self.fallback.scores, self.fallback.count,
                         starts, stops, events, kernels, values, sources, codes, sides, *arrays,
-                        candidate, amplitude, limit, self.source_count, _multiply)
+                        candidate, amplitude, limit, self.source_count, _multiply, self.tiles)
                 if consumed != limit:
                     raise RuntimeError("BBO interval traversal did not cover its declared candidates")
                 self.source_count += consumed
                 self.direct_candidates += direct_count
                 self.fallback_candidates += consumed - direct_count
+                self.pruned_products += pruned
+                self.grouped_tile_windows += grouped
                 for reason, count in zip(self.fallback_reasons, fallback_reasons, strict=True):
                     self.fallback_reasons[reason] += count
                 remaining -= consumed
@@ -253,6 +266,7 @@ class BboIntervalAccumulator:
             + self.starts.nbytes + self.stops.nbytes + self.offsets.nbytes + self.event_sides.nbytes
             + self.event_codes.nbytes + (0 if self.origins is self.starts else self.origins.nbytes)
             + (0 if self.order_sides is None else self.order_sides.nbytes)
+            + sum(array.nbytes for array in self.tiles or ())
             + (0 if self._order_codes is None else self._order_codes.nbytes)
             + (0 if self._merged_graph is None else self._merged_graph.retained_bytes())
             + sum(codes.nbytes + sides.nbytes for _, codes, sides in self._encodings.values()))
@@ -263,6 +277,9 @@ class BboIntervalAccumulator:
             direct_edges=self.direct.count, fallback_edges=self.fallback.count)
         if self.order_sides is not None:
             evidence['fallback_reasons'] = dict(self.fallback_reasons)
+        if self.tiles is not None:
+            evidence.update(pruned_products=self.pruned_products, grouped_tile_windows=self.grouped_tile_windows,
+                tile_cache_bytes=sum(array.nbytes for array in self.tiles))
         return evidence
 
 

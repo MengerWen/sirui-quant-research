@@ -914,6 +914,49 @@ def test_native_bbo_component_csr_preserves_sparse_objective_and_matching(native
         np.testing.assert_array_equal(a, b)
 
 
+@pytest.mark.parametrize('block_size', [19, 47, 250000])
+def test_native_bbo_interval_tiles_preserve_winners_and_sources(native_settings, block_size):
+    from algobench.formal_bbo_interval import BboIntervalAccumulator, side_interval_geometry
+    from algobench.formal_bbo_matching import BboEdgeAccumulator
+    from algobench.formal_bbo_side_execution import compare_complete_graphs
+    from types import SimpleNamespace
+
+    events = np.arange(2, 20, dtype=np.int64)
+    orders = np.array([42, 43, 44, 45], dtype=np.int64)
+    order_sides = np.zeros(len(orders), dtype=np.int8)
+    event_sides = np.zeros(20, dtype=np.int8)
+    starts = np.array([2, 2, 4, 1], dtype=np.int64)
+    stops = np.array([20, 20, 20, 19], dtype=np.int64)
+    geometry = side_interval_geometry(starts, stops, event_sides, order_sides)
+    candidate = BboIntervalAccumulator(orders, starts, stops, event_sides, order_sides=order_sides,
+        geometry=geometry, prune_incumbents=True)
+    reference = BboEdgeAccumulator()
+    sources = np.arange(len(orders), dtype=np.int64)
+    prepared = dict(positions=sources, buy=np.ones(len(orders), bool), old_id=sources, new_id=orders,
+        action_ts=sources, action_seq=sources, new_ts=sources, new_seq=sources)
+
+    def run(graph):
+        stops = np.full(len(events), len(sources), dtype=np.int64)
+        graph.append_event_ranges(np.zeros(len(events), np.int64), stops, events,
+            np.ones(len(events)), np.ones(len(sources)), sources, prepared, block_size=block_size)
+        graph.append_event_ranges(np.arange(len(events), dtype=np.int64) % 2, stops, events,
+            np.ones(len(events)), np.array([.25, 1., 2., .125]), sources, prepared, block_size=block_size)
+        # A non-finite winner invalidates the cached finite lower bound for its tile.
+        graph.append(np.array([5]), np.array([0]), orders[:1], np.array([np.nan]),
+            np.array([11]), np.array([11]), sources[:1], sources[:1], sources[:1])
+        graph.append_event_ranges(np.zeros(len(events), np.int64), stops, events,
+            np.ones(len(events)), np.array([.5, .25, .25, .5]), sources, prepared, block_size=block_size)
+
+    run(reference)
+    with pair_native_execution(native_settings):
+        run(candidate)
+
+    assert candidate.pruned_products > 0 and candidate.grouped_tile_windows > 0
+    collector = lambda graph: SimpleNamespace(_accumulator=graph, positive_count=graph.source_count,
+        rejected_count=0, best=np.zeros(2))
+    assert compare_complete_graphs(collector(candidate), collector(reference))['passed']
+
+
 @pytest.mark.parametrize('method', ['ranges', 'event', 'interval', 'side_interval'])
 @pytest.mark.parametrize('block_size', [1, 17, 250000])
 def test_native_bbo_complete_graph_preserves_candidates_sources_and_growth(native_settings, method, block_size):

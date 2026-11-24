@@ -401,7 +401,8 @@ class BboSideSink(PairReducerSink):
                         sampled_replacement_orders=replacement_count,
                         interval_admitted=False))
                 indexed._accumulator = BboIntervalAccumulator(indexed.orders.index.to_numpy(dtype=np.int64),
-                    *bounds,event_sides,order_sides=order_sides,geometry=geometry)
+                    *bounds,event_sides,order_sides=order_sides,geometry=geometry,
+                    prune_incumbents=self.diagnostic_backend == 'interval_pruned')
                 interval_facts = dict(maximum_cells=cap,full_side_cells=full_side_cells,
                     full_side_compatible_cells=full_side_compatible_cells,
                     sampled_replacement_orders=replacement_count,interval_initialization_seconds=time.perf_counter()-interval_started,
