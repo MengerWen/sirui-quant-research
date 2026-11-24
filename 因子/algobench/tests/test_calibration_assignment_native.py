@@ -126,7 +126,8 @@ def test_grouped_f40_cost_keeps_candidate_counts_and_best_weight_bits(native, mo
 
 
 @pytest.mark.parametrize('offset_type,column_type', [(np.int32,np.int32),(np.int64,np.int32),(np.int64,np.int64)])
-def test_grouped_f40_observation_preserves_degrees_components_and_strict_cutoff(native, offset_type, column_type):
+@pytest.mark.parametrize('workers', [1, 3, 8])
+def test_grouped_f40_observation_preserves_degrees_components_and_strict_cutoff(native, offset_type, column_type, workers):
     from algobench.formal_f40_streaming import _count_edges, _roots, _top_two_edges, candidate_margin_arrays
     from algobench.formal_pair_native_batch import VERIFIED_NUMPY_MATH_VERSION, numpy_math_loops
 
@@ -188,7 +189,7 @@ def test_grouped_f40_observation_preserves_degrees_components_and_strict_cutoff(
     with native.f40_cost_groups(prices,quantities) as (handle,_):
         assert handle
         written = native.fill_f40_groups(handle,queries,windows,features,scales,cutoff,binding[0],
-            left_axis,right_axis,row_map,column_map,offsets,actual_columns,actual_weights,margins)
+            left_axis,right_axis,row_map,column_map,offsets,actual_columns,actual_weights,margins,workers)
     assert written==tally
     positive_rows, positive_columns = left_axis[rows[positive]],right_axis[columns[positive]]
     np.testing.assert_array_equal(actual_columns,column_map[positive_columns])

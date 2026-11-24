@@ -1,10 +1,12 @@
 #include "pair_frozen_loop.hpp"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
 #include <cstdint>
 #include <exception>
+#include <future>
 #include <limits>
 #include <map>
 #include <memory>
@@ -344,7 +346,9 @@ public:
     void fill(Index episodes, Index left_count, Index right_count, Index active_rows, Index capacity,
             const F40GroupBatch& batch, const Index* left_axis, const Index* right_axis,
             const Index* row_map, const Index* column_map, const Offset* offsets, Column* indices, double* weights,
-            double* left_best, double* left_second, double* right_best, double* right_second, Index* stats) {
+            double* left_best, double* left_second, double* right_best, double* right_second, Index* stats,
+            Index query_start = 0, Index query_stop = -1) {
+        if (query_stop < 0) query_stop = episodes;
         for (std::size_t order = 0; order < groups_.size(); ++order) {
             if (right_axis[order] < 0 || right_axis[order] >= right_count)
                 throw std::invalid_argument("F40 grouped fill order outside its axis");
@@ -354,7 +358,7 @@ public:
         std::vector<double> distances(positions_.size()), quantity_costs(positions_.size()), ratios, logs;
         std::vector<Index> active_groups, right_nodes;
         std::vector<bool> filled(active_rows);
-        for (Index query = 0; query < episodes; ++query) {
+        for (Index query = query_start; query < query_stop; ++query) {
             const auto ep = batch.integers[0][query];
             if (ep < 0 || ep >= episodes || left_axis[ep] < 0 || left_axis[ep] >= left_count)
                 throw std::invalid_argument("F40 grouped fill episode outside its axis");
@@ -422,11 +426,93 @@ public:
             left_second[left] = second;
             filled[row] = true;
         }
-        if (std::find(filled.begin(), filled.end(), false) != filled.end() || stats[1] != capacity)
+        if (query_start == 0 && query_stop == episodes
+                && (std::find(filled.begin(), filled.end(), false) != filled.end() || stats[1] != capacity))
             throw std::invalid_argument("F40 grouped fill differs from its counted graph");
     }
 
+    template<class Offset, class Column>
+    void fill_tiled(Index episodes, Index left_count, Index right_count, Index active_rows, Index capacity,
+            const F40GroupBatch& batch, const Index* left_axis, const Index* right_axis,
+            const Index* row_map, const Index* column_map, const Offset* offsets, Column* indices, double* weights,
+            double* left_best, double* left_second, double* right_best, double* right_second, Index* stats,
+            Index workers) const {
+        std::vector<Index> edge_prefix(episodes + 1);
+        std::vector<unsigned char> seen_episodes(episodes), seen_rows(active_rows);
+        for (Index query = 0; query < episodes; ++query) {
+            const auto ep = batch.integers[0][query];
+            if (ep < 0 || ep >= episodes || seen_episodes[ep]++)
+                throw std::invalid_argument("F40 tiled fill requires unique episodes");
+            const auto left = left_axis[ep];
+            if (left < 0 || left >= left_count)
+                throw std::invalid_argument("F40 tiled episode outside its axis");
+            const auto row = row_map[left];
+            if (row < -1 || row >= active_rows || (row >= 0 && seen_rows[row]++))
+                throw std::invalid_argument("F40 tiled fill requires disjoint CSR rows");
+            edge_prefix[query + 1] = edge_prefix[query];
+            if (row >= 0) {
+                const Index begin = offsets[row], end = offsets[row + 1];
+                if (begin < 0 || end <= begin || end > capacity || edge_prefix[query] > capacity - (end - begin))
+                    throw std::invalid_argument("F40 tiled fill row exceeds its capacity");
+                edge_prefix[query + 1] += end - begin;
+            }
+        }
+        if (edge_prefix.back() != capacity || std::find(seen_rows.begin(), seen_rows.end(), 0) != seen_rows.end())
+            throw std::invalid_argument("F40 tiled fill does not cover the counted graph");
+
+        std::vector<Index> cuts{0};
+        for (Index worker = 1; worker < workers; ++worker) {
+            const auto target = (capacity / workers) * worker;
+            cuts.push_back(std::lower_bound(edge_prefix.begin(), edge_prefix.end(), target) - edge_prefix.begin());
+        }
+        cuts.push_back(episodes);
+
+        struct Tile {
+            std::array<Index, 4> stats{};
+            std::vector<double> best, second;
+            Tile() = default;
+            explicit Tile(Index size) : best(size, -std::numeric_limits<double>::infinity()),
+                second(size, -std::numeric_limits<double>::infinity()) {}
+        };
+        std::vector<std::future<Tile>> jobs;
+        for (Index worker = 0; worker < workers; ++worker) {
+            const auto begin = cuts[worker], end = cuts[worker + 1];
+            if (begin == end) continue;
+            jobs.push_back(std::async(std::launch::async, [&, begin, end] {
+                F40CostGroups local = *this;
+                local.seek(batch.integers[1][batch.integers[0][begin]]);
+                Tile result(right_count);
+                local.fill(episodes, left_count, right_count, active_rows, capacity, batch,
+                    left_axis, right_axis, row_map, column_map, offsets, indices, weights,
+                    left_best, left_second, result.best.data(), result.second.data(), result.stats.data(), begin, end);
+                if (result.stats[1] != edge_prefix[end] - edge_prefix[begin])
+                    throw std::invalid_argument("F40 tiled fill changed the counted row sizes");
+                return result;
+            }));
+        }
+        std::fill_n(stats, 4, Index{0});
+        for (auto& job : jobs) {
+            const auto tile = job.get();
+            for (std::size_t i = 0; i < tile.stats.size(); ++i) stats[i] += tile.stats[i];
+            for (Index right = 0; right < right_count; ++right) {
+                update_margin(tile.best[right], right_best[right], right_second[right]);
+                update_margin(tile.second[right], right_best[right], right_second[right]);
+            }
+        }
+    }
+
 private:
+    void seek(Index lower) {
+        if (lower < 0 || lower > static_cast<Index>(groups_.size()))
+            throw std::invalid_argument("F40 tiled fill starts outside the order axis");
+        position_ = lower;
+        first_.clear();
+        for (const auto& orders : positions_) {
+            const auto head = std::lower_bound(orders.begin(), orders.end(), lower);
+            if (head != orders.end()) first_.insert(*head);
+        }
+    }
+
     template<class Visitor>
     void visit_positive(Index ep, const F40GroupBatch& batch, Index* stats, Visitor&& emit) {
         const auto low = batch.integers[1][ep], high = batch.integers[2][ep];
@@ -616,24 +702,32 @@ int calibration_f40_group_observe(void* handle, std::int64_t episodes, std::int6
     });
 }
 
-int calibration_f40_group_fill(void* handle, std::int64_t episodes, std::int64_t left, std::int64_t right,
+int calibration_f40_group_fill_tiled(void* handle, std::int64_t episodes, std::int64_t left, std::int64_t right,
         std::int64_t active_rows, std::int64_t capacity, int offset_width, int column_width, double cutoff,
         const std::int64_t* const* integers, const double* const* values, const double* scales,
         const NumpyLoop* const* math, const std::int64_t* left_axis, const std::int64_t* right_axis,
         const std::int64_t* row_map, const std::int64_t* column_map, const void* offsets, void* indices,
         double* weights, double* left_best, double* left_second, double* right_best, double* right_second,
-        std::int64_t* stats) noexcept {
+        std::int64_t* stats, int workers) noexcept {
     return checked([&] {
         if (!handle || episodes < 0 || left < episodes || right <= 0 || active_rows <= 0 || capacity <= 0
+                || workers < 1 || workers > 8
                 || !(cutoff > 0. && cutoff < 1.) || !math || !math[0] || !math[1])
             throw std::invalid_argument("invalid F40 grouped fill inputs");
         const auto log_cutoff = std::log(cutoff);
         const F40GroupBatch batch{integers,values,scales,math,cutoff,log_cutoff,
                                   1e-10 * std::max(1., std::abs(log_cutoff))};
         const auto emit = [&](const auto* in_offsets, auto* out_indices) {
-            static_cast<F40CostGroups*>(handle)->fill(episodes,left,right,active_rows,capacity,batch,
-                left_axis,right_axis,row_map,column_map,in_offsets,out_indices,weights,
-                left_best,left_second,right_best,right_second,stats);
+            auto& groups = *static_cast<F40CostGroups*>(handle);
+            if (workers == 1) {
+                groups.fill(episodes, left, right, active_rows, capacity, batch,
+                    left_axis, right_axis, row_map, column_map, in_offsets, out_indices, weights,
+                    left_best, left_second, right_best, right_second, stats);
+            } else {
+                groups.fill_tiled(episodes, left, right, active_rows, capacity, batch,
+                    left_axis, right_axis, row_map, column_map, in_offsets, out_indices, weights,
+                    left_best, left_second, right_best, right_second, stats, workers);
+            }
         };
         if (offset_width == 4 && column_width == 4)
             emit(static_cast<const std::int32_t*>(offsets),static_cast<std::int32_t*>(indices));
@@ -643,6 +737,18 @@ int calibration_f40_group_fill(void* handle, std::int64_t episodes, std::int64_t
             emit(static_cast<const std::int64_t*>(offsets),static_cast<std::int64_t*>(indices));
         else throw std::invalid_argument("invalid grouped CSR offset or column width");
     });
+}
+
+int calibration_f40_group_fill(void* handle, std::int64_t episodes, std::int64_t left, std::int64_t right,
+        std::int64_t active_rows, std::int64_t capacity, int offset_width, int column_width, double cutoff,
+        const std::int64_t* const* integers, const double* const* values, const double* scales,
+        const NumpyLoop* const* math, const std::int64_t* left_axis, const std::int64_t* right_axis,
+        const std::int64_t* row_map, const std::int64_t* column_map, const void* offsets, void* indices,
+        double* weights, double* left_best, double* left_second, double* right_best, double* right_second,
+        std::int64_t* stats) noexcept {
+    return calibration_f40_group_fill_tiled(handle, episodes, left, right, active_rows, capacity, offset_width,
+        column_width, cutoff, integers, values, scales, math, left_axis, right_axis, row_map, column_map,
+        offsets, indices, weights, left_best, left_second, right_best, right_second, stats, 1);
 }
 
 int calibration_fill_edges(std::int64_t edges, std::int64_t left, std::int64_t right,
