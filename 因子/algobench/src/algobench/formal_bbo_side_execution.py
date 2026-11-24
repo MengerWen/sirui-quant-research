@@ -160,6 +160,9 @@ def native_graph_accumulator(storage,manifest, *, packed_slots=True):
         storage.graph_execution = partial(pair_native_execution, native.execution)
         storage.native_identity = native.native_identity
         storage.product_ranges = native.product_ranges
+        storage.single_side_node_codes = native.single_side_node_codes
+        storage.component_finder = native.component_finder
+        storage.positive_axes = native.positive_axes
         return storage
     if isinstance(storage,BboEdgeAccumulator):
         return NativeBboEdgeAccumulator(manifest, packed_slots=packed_slots)

@@ -186,14 +186,16 @@ def test_native_backend_preserves_selected_interval_layout(monkeypatch):
     assert seen == ['accumulate_intervals'] and not current_pair_native_execution().enabled
 
 
-def test_interval_layout_passes_the_sparse_solver_to_its_complete_graph():
+def test_interval_layout_passes_matching_helpers_to_its_complete_graph():
     from algobench.formal_bbo_interval import BboIntervalAccumulator
     storage = BboIntervalAccumulator(np.array([7]), np.array([0]), np.array([3]), np.zeros(3, dtype=np.int8))
     def solver(graph):
         pytest.fail('an empty graph has no sparse components')
-    storage.sparse_solver = solver
+    for helper in ('sparse_solver', 'single_side_node_codes', 'component_finder', 'positive_axes'):
+        setattr(storage, helper, solver)
     assert storage.match(np.arange(3), np.arange(3), 0.).empty
-    assert storage.direct.sparse_solver is solver
+    for helper in ('sparse_solver', 'single_side_node_codes', 'component_finder', 'positive_axes'):
+        assert getattr(storage.direct, helper) is solver
 
 
 def test_native_single_side_node_codes_and_matching():

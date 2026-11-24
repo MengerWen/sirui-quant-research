@@ -100,6 +100,9 @@ class BboIntervalAccumulator:
     indexed_candidates_evaluated = 0
     indexed_nodes_visited = 0
     sparse_solver = None
+    single_side_node_codes = None
+    component_finder = None
+    positive_axes = None
     graph_execution = staticmethod(nullcontext)
 
     def __init__(self, order_ids, starts, stops, event_sides, *, order_sides=None, geometry=None):
@@ -238,6 +241,9 @@ class BboIntervalAccumulator:
     def match(self, ts, seq, penalty):
         graph = self._complete_graph()
         graph.sparse_solver = self.sparse_solver
+        graph.single_side_node_codes = self.single_side_node_codes
+        graph.component_finder = self.component_finder
+        graph.positive_axes = self.positive_axes
         return graph.match(ts, seq, penalty)
 
     def retained_bytes(self):
