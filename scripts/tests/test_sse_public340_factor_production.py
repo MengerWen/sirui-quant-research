@@ -150,10 +150,12 @@ def test_run_signs_each_day_before_recycling_its_bounded_pool(tmp_path,monkeypat
     assert [row['dates'] for row in value['worker_pools']]==[days[:2],days[2:]]
 
 
+@pytest.mark.parametrize('overlap_clock_publication', [False, True])
 @pytest.mark.parametrize('existing_sources', [(), ('old',), entry.SOURCES])
 def test_day_merge_reuses_staged_panels_when_all_sources_were_just_published(
-        monkeypatch, tmp_path, existing_sources):
+        monkeypatch, tmp_path, existing_sources, overlap_clock_publication):
     from contextlib import nullcontext
+    from threading import Event
     from types import SimpleNamespace
     import numpy as np
 
@@ -168,17 +170,31 @@ def test_day_merge_reuses_staged_panels_when_all_sources_were_just_published(
         accept=lambda receipt: None, write_json=lambda *args: None)
     args = SimpleNamespace(attempt='attempt', hot=tmp_path)
     preflight = dict(members={day: ['600000']}, phases={day: None},
-        resources=dict(scheduler={}))
+        resources=dict(scheduler={}, overlap_clock_publication=overlap_clock_publication))
+    scoring_started, clock_signed = Event(), Event()
+
+    def clock(*args, on_local_clock=None, **kwargs):
+        proof = {'measurement': {}}
+        if on_local_clock is not None:
+            on_local_clock(proof)
+            assert scoring_started.wait(timeout=5)
+        clock_signed.set()
+        return proof
+
     monkeypatch.setattr(entry, 'counter', lambda: {})
-    monkeypatch.setattr(entry, 'ensure_clock', lambda *args, **kwargs: {'measurement': {}})
+    monkeypatch.setattr(entry, 'ensure_clock', clock)
     monkeypatch.setattr(entry, 'publication', lambda: None)
     monkeypatch.setattr(entry, 'read_day', lambda *args, **kwargs: None)
     monkeypatch.setattr(entry, 'phase_statuses', lambda *args: None)
     rows = [dict(code='600000', values=np.zeros(340), status='computed', audit=None,
         input_rows=1, cpu_seconds=0., wall_seconds=0.)]
-    monkeypatch.setattr(entry, 'collect_stock_rows',
-        lambda *args, **kwargs: (rows, {'priority_codes': []}))
+    def collect_stock_rows(*args, **kwargs):
+        scoring_started.set()
+        return rows, {'priority_codes': []}
+
+    monkeypatch.setattr(entry, 'collect_stock_rows', collect_stock_rows)
     def publish(store, day, source, *args, keep_staged_panel, **kwargs):
+        assert clock_signed.is_set()
         published[source] = keep_staged_panel
     monkeypatch.setattr(entry, 'publish_source', publish)
 
@@ -187,6 +203,51 @@ def test_day_merge_reuses_staged_panels_when_all_sources_were_just_published(
     assert collected.get('use_staged_panels', False) is (not existing_sources)
     assert published == {source: not existing_sources for source in entry.SOURCES
                          if source not in existing_sources}
+
+
+def test_pending_clock_publication_retries_the_validated_local_artifacts(monkeypatch, tmp_path):
+    import json
+    from types import SimpleNamespace
+    from algobench.sse_channel_sequence import ChannelSequenceIndex
+
+    day = '2024-10-29'
+    args = SimpleNamespace(hot=tmp_path/'hot', output=tmp_path/'output')
+    directory = entry.clock_root(args)/day
+    directory.mkdir(parents=True)
+    clock = directory/'equity.npz'
+    clock.write_bytes(b'clock')
+    clock.with_suffix('.npz.json').write_text('{}', encoding='utf-8')
+    proof_path = directory/'clock.json'
+    pending = directory/'clock-publication-pending.json'
+    pending.write_text('{}', encoding='utf-8')
+    proof = dict(date=day, indices={'1':dict(name=clock.name, sha256=entry.sha(clock), identity='clock')},
+        phases={'channels':{'1':{'serialize_seconds':0.5}}}, measurement={'wall_seconds':1.0})
+    proof_path.write_text(json.dumps(proof), encoding='utf-8')
+    published = []
+    monkeypatch.setattr(entry, 'validate_equity_channels', lambda *args: None)
+    monkeypatch.setattr(ChannelSequenceIndex, 'load', lambda *args, **kwargs: None)
+    monkeypatch.setattr(entry, 'publication', lambda: object())
+
+    def publish(source, target, **kwargs):
+        assert pending.is_file()
+        if not published:
+            published.append('failed')
+            raise OSError('object publication interrupted')
+        assert target.parent == args.output/'clocks'/day
+        if source == clock:
+            assert kwargs['expected_sha256'] == proof['indices']['1']['sha256']
+        published.append(target.name)
+
+    monkeypatch.setattr(entry, 'publish_file', publish)
+    with pytest.raises(OSError, match='interrupted'):
+        entry.ensure_clock(args, {}, day)
+    assert pending.is_file()
+    assert json.loads(proof_path.read_text(encoding='utf-8')) == proof
+
+    result = entry.ensure_clock(args, {}, day)
+    assert published == ['failed', clock.name, 'equity.npz.json', proof_path.name]
+    assert result['indices'] == proof['indices'] and result['measurement'] == proof['measurement']
+    assert not pending.exists()
 
 
 def test_sse_execution_proof_binds_source_code_resources_and_frozen_science(monkeypatch):

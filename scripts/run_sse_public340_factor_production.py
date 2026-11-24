@@ -536,6 +536,8 @@ def prepare(args):
     clock_workers = getattr(args,'clock_finalize_workers',1)
     if clock_workers != 1:
         resources['clock_finalize_workers'] = clock_workers
+    if getattr(args, 'overlap_clock_publication', False):
+        resources['overlap_clock_publication'] = True
     source_workers = getattr(args, 'source_publication_workers', 1)
     if source_workers != 1:
         resources['source_publication_workers'] = source_workers
@@ -606,6 +608,8 @@ def load_preflight(args):
         raise ValueError('盘口后态列投影与预检不一致')
     if value['resources'].get('clock_finalize_workers',1) != getattr(args,'clock_finalize_workers',1):
         raise ValueError('频道时钟发布工位数与预检不一致')
+    if bool(value['resources'].get('overlap_clock_publication')) != getattr(args, 'overlap_clock_publication', False):
+        raise ValueError('建钟发布并行方式与预检不一致')
     if value['resources'].get('source_publication_workers', 1) != getattr(args, 'source_publication_workers', 1):
         raise ValueError('因子来源发布工位数与预检不一致')
     requested_driver = getattr(args,'prepared_mysql',None)
@@ -721,9 +725,39 @@ def validate_equity_channels(day, channels):
         raise ValueError(f'沪市完整上下文频道不符：date={day},expected={sorted(expected)},observed={sorted(observed)}')
 
 
-def ensure_clock(args, preflight, day, shared=None, *, stock_inputs=None):
+def clock_worker_map(shared, workers, function, items):
+    from concurrent.futures import ThreadPoolExecutor
+    from contextlib import nullcontext
+    with shared.publication(workers) if shared else nullcontext():
+        if workers == 1:
+            return list(map(function, items))
+        with ThreadPoolExecutor(max_workers=workers) as executor:
+            return list(executor.map(function, items))
+
+
+def publish_clock_entry(target, output, expected_sha256):
+    started = time.perf_counter()
+    pub = publication()
+    publish_file(target, output / target.name, expected_sha256=expected_sha256,
+        object_publication=pub, prepare_parent=False)
+    sidecar = target.with_suffix('.npz.json')
+    publish_file(sidecar, output / sidecar.name, object_publication=pub, prepare_parent=False)
+    return time.perf_counter() - started
+
+
+def publish_clock_entries(output, directory, entries, shared, workers):
+    def publish(item):
+        channel, entry = item
+        return channel, publish_clock_entry(directory / entry['name'], output, entry['sha256'])
+
+    return dict(clock_worker_map(shared, workers, publish, entries.items()))
+
+
+def ensure_clock(args, preflight, day, shared=None, *, stock_inputs=None, on_local_clock=None):
     directory = clock_root(args)/day
     path = directory/'clock.json'
+    pending = directory/'clock-publication-pending.json'
+    workers = preflight.get('resources',{}).get('clock_finalize_workers',1)
     if not path.exists() and preflight.get('admission_inventory'):
         from build_sse_admission_inventory import read_day
         from inspect_sse_factor_admission import restore_clock
@@ -740,9 +774,22 @@ def ensure_clock(args, preflight, day, shared=None, *, stock_inputs=None):
         for entry in proof['indices'].values():
             ChannelSequenceIndex.load(directory/entry['name'],expected_clock=EQUITY_CLOCK,
                 expected_identity=entry['identity'])
+        if pending.exists():
+            if getattr(args,'clock_root',None) is not None:
+                raise ValueError('共享时钟须先完成原输出目录的持久签收')
+            output = args.output/'clocks'/day
+            started = time.perf_counter()
+            timings = publish_clock_entries(output, directory, proof['indices'], shared, workers)
+            proof['phases']['resumed_publication_seconds'] = time.perf_counter() - started
+            for channel, seconds in timings.items():
+                proof['phases']['channels'][channel]['publish_seconds'] = seconds
+            durable_json(path,proof)
+            publish_file(path,output/path.name,object_publication=publication(),prepare_parent=False)
+            pending.unlink()
         return proof
     if getattr(args,'clock_root',None) is not None:
         raise ValueError('共享时钟须由完整日期描述符先行验收，单股入口不重建')
+    output = args.output/'clocks'/day
     directory.mkdir(parents=True,exist_ok=True)
     stream = StreamingEquityClock(day)
     telemetry = []
@@ -789,43 +836,45 @@ def ensure_clock(args, preflight, day, shared=None, *, stock_inputs=None):
     clocks,proof = stream.finish()
     merged = time.perf_counter()
     validate_equity_channels(day,clocks)
-    workers = preflight.get('resources',{}).get('clock_finalize_workers',1)
-
-    def publish_clock(item):
+    def serialize_clock(item):
         channel, clock = item
         target = directory/f'equity-{day}-channel-{channel}.npz'
         serialize_started = time.perf_counter()
         clock.save(target, compression_level=1)
-        serialized = time.perf_counter()
-        pub = publication()
-        for file in (target,target.with_suffix('.npz.json')):
-            publish_file(file,args.output/'clocks'/day/file.name,object_publication=pub,prepare_parent=False)
         entry = dict(name=target.name,sha256=sha(target),identity=clock.identity)
-        timing = dict(serialize_seconds=serialized-serialize_started,publish_seconds=time.perf_counter()-serialized)
-        return str(channel), entry, timing
+        timings = dict(serialize_seconds=time.perf_counter()-serialize_started)
+        if on_local_clock is None:
+            timings['publish_seconds'] = publish_clock_entry(target,output,entry['sha256'])
+        return str(channel), entry, timings
 
-    if workers == 1:
-        published = list(map(publish_clock,clocks.items()))
-    else:
-        from concurrent.futures import ThreadPoolExecutor
-        with shared.publication(workers) if shared else nullcontext():
-            with ThreadPoolExecutor(max_workers=workers) as executor:
-                published = list(executor.map(publish_clock,clocks.items()))
-    finished = time.perf_counter()
-    entries = {channel:entry for channel,entry,_ in published}
-    proof.update(indices=entries,measurement=delta(sample),queries=telemetry,
-        coordinator_cpu_seconds=time.process_time()-own_cpu,
+    staged = clock_worker_map(shared, workers, serialize_clock, clocks.items())
+    entries = {channel:entry for channel,entry,_ in staged}
+    channel_phases = {channel:timing for channel,_,timing in staged}
+    proof.update(indices=entries,queries=telemetry,
         phases=dict(collect_seconds=collected-started,merge_seconds=merged-collected,
-            serialize_publish_seconds=finished-merged,workers=workers,
-            channels={channel:timing for channel,_,timing in published}))
+            workers=workers,channels=channel_phases))
     if preflight.get('trade_side_recovery'):
         proof['trade_side_recovery']=preflight['trade_side_recovery']
     if stock_inputs is not None:
         if set(stock_inputs)!=retain_stocks:
             raise ValueError('频道时钟取数未覆盖全部评分股票')
         proof['retained_stock_input']=dict(stocks=len(stock_inputs),bytes=retained_bytes)
+    if on_local_clock is not None:
+        ready = time.perf_counter()
+        proof['phases']['local_clock_ready_seconds'] = ready - started
+        proof.update(measurement=delta(sample),coordinator_cpu_seconds=time.process_time()-own_cpu)
+        durable_json(pending, dict(date=day))
+        durable_json(path,proof)
+        on_local_clock(proof.copy())
+        publication_seconds = publish_clock_entries(output, directory, entries, shared, workers)
+        for channel, seconds in publication_seconds.items():
+            channel_phases[channel]['publish_seconds'] = seconds
+    proof.update(measurement=delta(sample),coordinator_cpu_seconds=time.process_time()-own_cpu)
+    proof['phases']['serialize_publish_seconds'] = time.perf_counter() - merged
     durable_json(path,proof)
-    publish_file(path,args.output/'clocks'/day/'clock.json',object_publication=publication(),prepare_parent=False)
+    publish_file(path,output/path.name,object_publication=publication(),prepare_parent=False)
+    if pending.exists():
+        pending.unlink()
     print(json.dumps(dict(event='sse_clock_ready',date=day,**proof['measurement'])),flush=True)
     return proof
 
@@ -1257,14 +1306,29 @@ def collect_day(args, preflight, store, shared, day, tail):
         tail()
         return dict(day=day,started=started,first=first,existing=None,recovered_sources=True)
     stock_inputs = {} if preflight['resources'].get('shared_day_input_limit_bytes') else None
-    clock = ensure_clock(args,preflight,day,shared,stock_inputs=stock_inputs)
-    if not stock_inputs:
-        stock_inputs = None
     codes = preflight['members'][day]
     phase_options = dict(root=Path(preflight['phase_root'])) if preflight.get('phase_root') else {}
-    phases = phase_statuses(read_day(publication(),preflight['phases'][day],scratch=args.hot,**phase_options),codes)
     queries=[]
-    rows,dispatch=collect_stock_rows(preflight,shared,day,codes,phases,clock,queries,tail,stock_inputs=stock_inputs)
+
+    def collect_stocks(clock):
+        phase = read_day(publication(),preflight['phases'][day],scratch=args.hot,**phase_options)
+        phases = phase_statuses(phase,codes)
+        return collect_stock_rows(preflight,shared,day,codes,phases,clock,queries,tail,stock_inputs=stock_inputs or None)
+
+    if preflight['resources'].get('overlap_clock_publication'):
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            stocks = None
+
+            def start_stocks(clock):
+                nonlocal stocks
+                stocks = executor.submit(collect_stocks, clock)
+
+            clock = ensure_clock(args,preflight,day,shared,stock_inputs=stock_inputs,on_local_clock=start_stocks)
+            rows,dispatch = stocks.result() if stocks is not None else collect_stocks(clock)
+    else:
+        clock = ensure_clock(args,preflight,day,shared,stock_inputs=stock_inputs)
+        rows,dispatch = collect_stocks(clock)
     rows.sort(key=lambda row:row['code'])
     if [row['code'] for row in rows] != codes:
         raise ValueError('沪市股票日消费覆盖不完整')
@@ -1557,6 +1621,7 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--cancel-phase-library',type=Path,help='冻结并使用已核验的撤单相位原生归约库')
     result.add_argument('--native-stock-pair-build',type=Path,help='在有界因子运行中使用冻结的普通股原生配对流')
     result.add_argument('--share-day-clock-input',action='store_true',help='有界全池评分按日共用频道时钟首次取数的行情')
+    result.add_argument('--overlap-clock-publication',action='store_true',help='本地频道时钟就绪后先评分，远端验签完成后才发布因子')
     result.add_argument('--f40-cache-root',type=Path,action='append',help='复用完整依赖身份一致的 F40 已选匹配边')
     result.add_argument('--bbo-side-checkpoints',action='store_true',help='为完整 BBO 买卖侧匹配保存有身份校验的断点')
     result.add_argument('--bbo-checkpoint-root',type=Path,help='复用同一数学身份的完整侧断点目录，保留各次运行的独立 preflight')
@@ -1615,6 +1680,8 @@ def main(argv=None):
     args.date=list(selected_dates(args))
     if args.share_day_clock_input and (args.formal_production or args.command not in ('prepare','run')):
         raise ValueError('共用日行情要求有界全池运行')
+    if args.overlap_clock_publication and not args.share_day_clock_input:
+        raise ValueError('时钟发布并行仅用于共用日行情的有界全池运行')
     args.date_file=None
     revision(args.expected_revision)
     if args.command=='interval-stock':
