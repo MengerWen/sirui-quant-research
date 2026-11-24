@@ -1,4 +1,5 @@
 #include "opening_response_templates.hpp"
+#include "../../native/kernels/response_pruning/causal_window.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -71,7 +72,14 @@ bool better(const TemplateEvidence& evidence, const TemplateEvidence& previous) 
 
 struct EventGroup {
     std::vector<std::uint32_t> positions;
+    Profile profile{};
     bool monotone = true;
+};
+
+struct ActiveFactor {
+    std::size_t index;
+    std::array<const EventGroup*, 6> profiles{};
+    std::size_t count = 0;
 };
 
 using Groups = std::array<std::array<std::array<EventGroup, 6>, factor_count>, 2>;
@@ -148,15 +156,26 @@ TemplateTelemetry opening_response_templates(std::span<const Event> events, cons
     const auto time_order = [&](auto a, auto b) {
         return std::tie(axis[a].timestamp, axis[a].sequence) < std::tie(axis[b].timestamp, axis[b].sequence);
     };
-    for (auto& side : groups) {
-        for (auto& factor : side) {
-            for (auto& group : factor) {
-                if (!std::is_sorted(group.positions.begin(), group.positions.end(), time_order)) {
+    const bool ordered_axis = std::adjacent_find(axis.begin(), axis.end(), [](const auto& a, const auto& b) {
+        return b.timestamp < a.timestamp || b.sequence < a.sequence;
+    }) == axis.end();
+    std::array<std::vector<ActiveFactor>, 2> active;
+    for (std::size_t side = 0; side < groups.size(); ++side) {
+        for (std::size_t factor = 0; factor < factor_count; ++factor) {
+            ActiveFactor entry{factor};
+            auto& profiles = groups[side][factor];
+            for (std::size_t k = 0; k < profiles.size(); ++k) {
+                auto& group = profiles[k];
+                if (group.positions.empty()) continue;
+                if (!ordered_axis && !std::is_sorted(group.positions.begin(), group.positions.end(), time_order)) {
                     std::sort(group.positions.begin(), group.positions.end(), time_order);
                     group.monotone = std::is_sorted(group.positions.begin(), group.positions.end(),
                         [&](auto a, auto b) { return axis[a].sequence < axis[b].sequence; });
                 }
+                group.profile = static_cast<Profile>(k + 1);
+                entry.profiles[entry.count++] = &group;
             }
+            if (entry.count) active[side].push_back(entry);
         }
     }
     const auto events_ready = Clock::now();
@@ -164,40 +183,65 @@ TemplateTelemetry opening_response_templates(std::span<const Event> events, cons
     local_decay.prepare(options.wall, options.events);
     const auto& decay = local_decay;
     std::vector<Scores> output(actions.orders.size());
+    const auto timestamp = [&](auto index) { return axis[index].timestamp; };
+    const auto sequence = [&](auto index) { return axis[index].sequence; };
     const auto score_action = [&](const TemplateAction& action) {
         if (!std::isfinite(action.quality) || action.quality <= 0.0 || !std::isfinite(action.old_price)) return;
-        const auto& side = groups[side_index(action.side)];
-        auto& scores = output[action.position];
-        for (std::size_t factor = 0; factor < side.size(); ++factor) {
-            if (new_only[factor] && !action.replacement) continue;
-            for (std::size_t k = 0; k < side[factor].size(); ++k) {
-                const auto profile = static_cast<Profile>(k + 1);
-                const auto& group = side[factor][k];
-                if (group.positions.empty()) continue;
-                const bool constant = profile == Profile::chase || profile == Profile::active_priority || profile == Profile::retreat;
-                if (constant && !(action_strength(action, axis[group.positions.front()], profile) > 0.0)) continue;
-                auto first = std::lower_bound(group.positions.begin(), group.positions.end(), action.timestamp - event_wall,
-                    [&](auto index, auto time) { return axis[index].timestamp < time; });
-                auto last = std::upper_bound(first, group.positions.end(), action.timestamp,
-                    [&](auto time, auto index) { return time < axis[index].timestamp; });
-                if (group.monotone) {
-                    first = std::upper_bound(first, last, action.old_submit_sequence,
-                        [&](auto seq, auto index) { return seq < axis[index].sequence; });
-                    const auto limit = action.old_terminal_sequence < 0 ? action.sequence
-                        : std::min(action.sequence, action.old_terminal_sequence);
-                    last = std::lower_bound(first, last, limit,
-                        [&](auto index, auto seq) { return axis[index].sequence < seq; });
+        const auto earliest = action.timestamp - event_wall;
+        const auto terminal = action.old_terminal_sequence < 0 ? action.sequence
+            : std::min(action.sequence, action.old_terminal_sequence);
+        std::uint32_t window_begin = 0, window_end = 0;
+        if (ordered_axis) {
+            const auto [first, last] = algobench::response_pruning::causal_window_v1(axis.begin(), axis.end(),
+                earliest, action.timestamp, action.old_submit_sequence, terminal,
+                [](const auto& event) { return event.timestamp; }, [](const auto& event) { return event.sequence; });
+            if (first == last) return;
+            window_begin = first - axis.begin();
+            window_end = last - axis.begin();
+        }
+        for (const auto& factor : active[side_index(action.side)]) {
+            auto& winner = output[action.position][factor.index];
+            // Scores are bounded by quality. Equality can still change the winning evidence.
+            if ((new_only[factor.index] && !action.replacement) || action.quality < winner.score) continue;
+            for (const auto* entry : std::span(factor.profiles).first(factor.count)) {
+                const auto& group = *entry;
+                const auto profile = group.profile;
+                const bool constant = profile == Profile::chase || profile == Profile::active_priority
+                    || profile == Profile::retreat;
+                double fixed_strength = 0.0;
+                if (constant) {
+                    fixed_strength = action_strength(action, axis[group.positions.front()], profile);
+                    if (!(fixed_strength > 0.0) || !std::isfinite(fixed_strength)
+                            || action.quality * fixed_strength < winner.score) continue;
+                }
+                auto first = group.positions.begin(), last = group.positions.end();
+                if (ordered_axis) {
+                    // The group is a subsequence of the stock axis, so only the upper position needs a search.
+                    last = std::lower_bound(first, last, window_end);
+                } else if (group.monotone) {
+                    std::tie(first, last) = algobench::response_pruning::causal_window_v1(first, last,
+                        earliest, action.timestamp, action.old_submit_sequence, terminal, timestamp, sequence);
+                } else {
+                    first = std::lower_bound(first, last, earliest,
+                        [&](auto index, auto time) { return timestamp(index) < time; });
+                    last = std::upper_bound(first, last, action.timestamp,
+                        [&](auto time, auto index) { return time < timestamp(index); });
                 }
                 while (last > first) {
-                    const auto& event = axis[*--last];
+                    const auto index = *--last;
+                    if (ordered_axis && index < window_begin) break;
+                    const auto& event = axis[index];
                     if (!passive_match(action, event)) continue;
-                    const auto strength = action_strength(action, event, profile);
+                    const auto strength = constant ? fixed_strength : action_strength(action, event, profile);
                     if (!(strength > 0.0) || !std::isfinite(strength)) continue;
                     const auto wall = decay.wall_at(action.timestamp - event.timestamp);
                     const auto event_decay = decay.event_at(action.sequence - event.sequence);
-                    const auto value = std::clamp(std::sqrt(wall * event_decay) * action.quality * strength, 0.0, 1.0);
+                    const auto bound = std::sqrt(wall * event_decay) * action.quality;
+                    // Older events in a monotone group have no larger decay weight.
+                    if (group.monotone && bound < winner.score) break;
+                    const auto value = std::clamp(bound * strength, 0.0, 1.0);
                     const TemplateEvidence current{event.sequence, action.sequence, action.old_id, strength, value, profile};
-                    if (better(current, scores[factor])) scores[factor] = current;
+                    if (better(current, winner)) winner = current;
                     if (constant && group.monotone) break;
                 }
             }

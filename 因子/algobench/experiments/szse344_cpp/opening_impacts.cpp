@@ -79,10 +79,10 @@ std::vector<Snapshot> prestate(std::span<const Event> events, const ReplayPlan& 
                 recent_quantity -= events[recent.front()].quantity;
                 recent.pop_front();
             }
-            const auto bid = top_levels(b.bids), ask = top_levels(b.asks);
-            const auto bid_size = static_cast<double>(bid.top_quantity), ask_size = static_cast<double>(ask.top_quantity);
-            const auto depth = bid_size+ask_size;
             if (visible) {
+                const auto bid = top_levels(b.bids), ask = top_levels(b.asks);
+                const auto bid_size = static_cast<double>(bid.top_quantity), ask_size = static_cast<double>(ask.top_quantity);
+                const auto depth = bid_size+ask_size;
                 result.push_back({bid, ask, bid.price && ask.price ? static_cast<double>(ask.price-bid.price) : missing,
                     depth > 0 ? (bid_size-ask_size)/depth : missing, microprice(bid, ask), recent_quantity,
                     static_cast<std::int64_t>(recent.size()), direction, i});
@@ -175,13 +175,18 @@ void visit_impacts(std::span<const Event> events, const ReplayPlan& plan,
         const auto normal_trade = !valid_trade ? 0.0 : before.recent_count > 0 && before.recent_quantity > 0
             ? static_cast<double>(before.recent_quantity)/static_cast<double>(before.recent_count)
             : std::max(static_cast<double>(other.quantity), 1.0);
-        std::array<double, 8> exponent{-std::max(bid, 0.0)/spread, -std::max(-bid, 0.0)/spread,
-            -std::max(ask, 0.0)/spread, -std::max(-ask, 0.0)/spread, -std::max(-change, 0.0)/spread,
-            -std::max(change, 0.0)/spread, volatility_exponent,
-            -static_cast<double>(event.quantity)/std::max(normal_trade, 1.0)};
-        opening_math::phase_exp(exponent);
-        for (auto& value : exponent) value = std::clamp(1.0-value, 0.0, 1.0);
-        const auto pressure = valid_trade ? std::max(exponent[7], visible > 0.0
+        std::array<double, 8> strength{};
+        // A zero exponent gives exactly zero strength. Lane 7 is used only for a valid trade.
+        if (bid != 0.0 || ask != 0.0 || change != 0.0 || volatility_exponent != 0.0 || valid_trade) {
+            if (bid != 0.0) strength[bid < 0.0 ? 1 : 0] = -std::abs(bid)/spread;
+            if (ask != 0.0) strength[ask < 0.0 ? 3 : 2] = -std::abs(ask)/spread;
+            if (change != 0.0) strength[change < 0.0 ? 4 : 5] = -std::abs(change)/spread;
+            strength[6] = volatility_exponent;
+            if (valid_trade) strength[7] = -static_cast<double>(event.quantity)/std::max(normal_trade, 1.0);
+            opening_math::phase_exp(strength);
+            for (auto& value : strength) value = std::clamp(1.0-value, 0.0, 1.0);
+        }
+        const auto pressure = valid_trade ? std::max(strength[7], visible > 0.0
             ? std::clamp((visible-later_other.top_quantity)/visible, 0.0, 1.0) : 0.0) : 0.0;
         const bool flip = before.imbalance*after.imbalance < 0.0;
         const auto flip_strength = flip ? std::clamp(std::abs(after.imbalance-before.imbalance)/2.0, 0.0, 1.0) : 0.0;
@@ -199,10 +204,10 @@ void visit_impacts(std::span<const Event> events, const ReplayPlan& plan,
             const auto trigger_first = event.kind == Kind::trade ? event.bid : event.id;
             const auto trigger_second = event.kind == Kind::trade ? event.ask : 0;
             visitor({event.sequence, event.timestamp, static_cast<std::int64_t>(before.event), trigger_first, trigger_second,
-                event.kind, side, {exponent[buy ? 0 : 3], exponent[buy ? 1 : 2], exponent[buy ? 3 : 0],
-                exponent[buy ? 2 : 1], info.side == side ? queue : 0.0, trade_aggresses ? pressure : 0.0,
-                trade_aggresses ? 0.0 : pressure, exponent[4], exponent[5], flip_same ? flip_strength : 0.0,
-                flip_same ? 0.0 : flip_strength, exponent[6], normal_trade, valid_trade ? visible : 0.0, short_vol, normal_vol}});
+                event.kind, side, {strength[buy ? 0 : 3], strength[buy ? 1 : 2], strength[buy ? 3 : 0],
+                strength[buy ? 2 : 1], info.side == side ? queue : 0.0, trade_aggresses ? pressure : 0.0,
+                trade_aggresses ? 0.0 : pressure, strength[4], strength[5], flip_same ? flip_strength : 0.0,
+                flip_same ? 0.0 : flip_strength, strength[6], normal_trade, valid_trade ? visible : 0.0, short_vol, normal_vol}});
         }
     }
 }
@@ -262,25 +267,24 @@ void visit_opening_template_events(std::span<const Event> events, const ReplayPl
     const auto& tape = shared ? shared->snapshots : owned;
     struct State {
         std::array<double, 5> response{missing, missing, missing, missing, missing};
-        double ofi = missing;
-        double move = missing;
         double trade_sign = 0.0;
     };
     const auto complete_quote = [](const Snapshot& state) { return state.bid.price > 0 && state.ask.price > 0; };
     const auto signed_price = [](std::int64_t value) { return value > 0 ? static_cast<double>(value) : missing; };
     std::vector<State> states(tape.size());
+    std::vector<double> ofi(tape.size(), missing), squared_moves(tape.size(), missing);
     for (std::size_t i = 1; i < tape.size(); ++i) {
         const auto& before = tape[i - 1];
         const auto& after = tape[i];
-        auto& state = states[i];
         if (complete_quote(before) && complete_quote(after)) {
             const double bp = before.bid.quantity, ap = before.ask.quantity;
             const double bq = after.bid.quantity, aq = after.ask.quantity;
-            state.ofi = (after.bid.price >= before.bid.price ? bq : 0.0)
+            ofi[i] = (after.bid.price >= before.bid.price ? bq : 0.0)
                 - (after.bid.price <= before.bid.price ? bp : 0.0)
                 - (after.ask.price <= before.ask.price ? aq : 0.0)
                 + (after.ask.price >= before.ask.price ? ap : 0.0);
-            state.move = std::abs(after.microprice - before.microprice) / std::max(before.spread, 1.0);
+            const auto move = std::abs(after.microprice - before.microprice) / std::max(before.spread, 1.0);
+            squared_moves[i] = move * move;
         }
         if (events[before.event].kind == Kind::trade) states[i - 1].trade_sign = after.trade_direction;
     }
@@ -291,9 +295,7 @@ void visit_opening_template_events(std::span<const Event> events, const ReplayPl
         for (std::size_t group = 0; group < 2; ++group) {
             const std::size_t horizon = group == 0 ? 8 : 32;
             if (i < horizon) continue;
-            std::array<double, 32> inc;
-            for (std::size_t j = 0; j < horizon; ++j) inc[j] = states[i - horizon + 1 + j].ofi;
-            const auto sum = opening_math::numpy_pairwise_sum(std::span(inc).first(horizon));
+            const auto sum = opening_math::numpy_pairwise_sum(std::span(ofi).subspan(i - horizon + 1, horizon));
             values[group] = sum / (std::abs(sum) + depth + 1e-12);
             const auto& earlier = tape[i - horizon];
             if (std::isfinite(now.spread)) {
@@ -334,9 +336,10 @@ void visit_opening_template_events(std::span<const Event> events, const ReplayPl
             && (event.quantity >= normal_quantity || consumed.top_quantity - remaining.top_quantity >= 1);
         double normal = missing, short_run = missing;
         if (i >= 32) {
-            normal = short_run = 0.0;
-            for (auto j = i - 31; j <= i; ++j) normal += states[j].move * states[j].move;
-            for (auto j = i - 2; j <= i + 1; ++j) short_run += states[j].move * states[j].move;
+            // Keep the original addition order. Prefix subtraction can move the volatility threshold.
+            const auto end = squared_moves.begin() + i + 1;
+            normal = std::accumulate(end - 32, end, 0.0);
+            short_run = std::accumulate(end - 3, end + 1, 0.0);
         }
         const bool sigma_jump = std::sqrt(short_run / 4.0) > std::sqrt(normal / 32.0);
         for (auto side : {Side::buy, Side::sell}) {
