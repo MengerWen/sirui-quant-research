@@ -2,7 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from algobench.artifact_io import ObjectPublication, publish_file
+from algobench.artifact_io import ObjectPublication, publish_file, sha256
 from algobench.formal_factor_collection import FactorCollection
 from algobench.formal_factor_run_schedule import ReceiptStore, business_clock
 from algobench.formal_model328_manifest import content_hash
@@ -61,19 +61,39 @@ def publish_experiment_panels(target, hot, *, day, manifest, scientific_identity
     def publish_and_accept(source):
         verified = dict(scope=identity["acceptance_scope"], panels_exact=True,
                         comparison=evidence["sources"][source])
+
+        def prepare_source(limits):
+            return publish_source(store, day, source, attempt, panels[source], audits[source], verified, execution,
+                                  limits, prepare_mounted_parent=False, keep_staged_panel=True)
+
         if source == "old":
-            maxima_sha = publish_file(order_maxima_path, maxima_target, object_publication=account,
-                                      remove_source=False, prepare_parent=False)
-            f40_sha = publish_file(f40_audit_path, f40_target, object_publication=account,
-                                   remove_source=False, prepare_parent=False)
-            verified["order_maxima"] = dict(path=str(maxima_target), sha256=maxima_sha)
-            verified["f40_matching_digests"] = dict(path=str(f40_target), sha256=f40_sha)
+            diagnostics = {"order_maxima": (order_maxima_path, maxima_target),
+                           "f40_matching_digests": (f40_audit_path, f40_target)}
+            for role, (local, remote) in diagnostics.items():
+                verified[role] = dict(path=str(remote), sha256=sha256(local))
             verified["production_audits"] = [production_audit]
-        receipt = publish_source(store, day, source, attempt, panels[source], audits[source], verified, execution, resources,
-                                 prepare_mounted_parent=False, keep_staged_panel=True)
-        if source == "old":
-            receipt["artifacts"].append(dict(role="order_maxima", path=str(maxima_target), sha256=maxima_sha))
-            receipt["artifacts"].append(dict(role="f40_matching_digests", path=str(f40_target), sha256=f40_sha))
+            scheduler = resources["scheduler"]
+            workers = scheduler["derived_publication_workers"]
+
+            def publish_diagnostic(role):
+                local, remote = diagnostics[role]
+                publish_file(local, remote, expected_sha256=verified[role]["sha256"],
+                             object_publication=account, remove_source=False, prepare_parent=False)
+
+            if workers >= 3:
+                limits = {**resources, "scheduler": {**scheduler, "derived_publication_workers": workers - 2}}
+                with ThreadPoolExecutor(max_workers=2) as writer:
+                    pending = [writer.submit(publish_diagnostic, role) for role in diagnostics]
+                    receipt = prepare_source(limits)
+                    for task in pending:
+                        task.result()
+            else:
+                for role in diagnostics:
+                    publish_diagnostic(role)
+                receipt = prepare_source(resources)
+            receipt["artifacts"].extend(dict(role=role, **verified[role]) for role in diagnostics)
+        else:
+            receipt = prepare_source(resources)
         store.accept(receipt)
         return source, verified
 
