@@ -8,12 +8,25 @@ from algobench.formal_factor_run_schedule import ReceiptStore, business_clock
 from algobench.formal_model328_manifest import content_hash
 from algobench.formal_model328_sources import merge_factor_sources, publish_source, source_panel_frame
 from algobench.formal_production_audit import read_accepted_day_audit
+from algobench.ml.artifacts import atomic_write_json
 from algobench.object_reference_barrier import publication_operation
 
 
 class _ExperimentPublication(ObjectPublication):
     native_parquet_uploads = True
     native_readback_max_bytes = 16 * 1024**2
+
+    @publication_operation
+    def create_run_identity(self, root, hot_root, identity):
+        reader = self._native_reader()
+        if not reader.objects.absent(reader.key(root)) or self.directory_has_entries(root):
+            raise ValueError("native experimental output prefix already has objects")
+        local = hot_root / "run_identity.json"
+        target = root / local.name
+        atomic_write_json(local, identity)
+        reader.upload_control_file(local, target, create_only=True)
+        if self.readback_sha256(target) != sha256(local):
+            raise ValueError("native experimental run identity differs after readback")
 
 
 class _ExperimentReceiptStore(ReceiptStore):
@@ -43,17 +56,14 @@ def publish_experiment_panels(target, hot, *, day, manifest, scientific_identity
     if target.parent != namespace or not target.name.startswith("native-panel-"):
         raise ValueError("native experiment publication requires a fresh task-specific panel prefix")
     attempt = target.name
-    if not attempt.replace("-", "").isalnum() or target.exists():
-        raise ValueError("native experimental day output already exists or has an invalid name")
+    if not attempt.replace("-", "").isalnum():
+        raise ValueError("native experimental day output has an invalid name")
     codes = merged["code"].tolist()
     identity = dict(schema_version="szse344-native-experiment-panel-run-v1", canonical_dates=[day], priority_dates=[],
         model_columns=list(merged.columns[2:]), stock_keys_sha256={day: content_hash(codes)},
         scientific_identity=scientific_identity, execution=execution, acceptance_scope="experiment_panels_and_retained_diagnostics")
     store = _ExperimentReceiptStore(target, hot, identity, manifest, publisher=account, source_read_workers=SOURCE_READ_WORKERS)
-    if store.read_json("run_identity.json", optional=True) is not None:
-        raise ValueError("native experimental day has an existing native object identity")
-    store.root.mkdir(parents=True, exist_ok=False)
-    store.write_json("run_identity.json", identity)
+    account.create_run_identity(store.root, store.hot_root, identity)
     complete_phase("run_identity")
     maxima_target = store.root / "native_diagnostics" / day / "old-order-maxima.parquet"
     f40_target = maxima_target.with_name(f40_audit_path.name)

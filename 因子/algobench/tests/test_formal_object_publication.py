@@ -98,6 +98,31 @@ def test_verified_reference_hash_reuses_only_the_current_object_identity(tmp_pat
     assert objects.reads == 3
 
 
+def test_native_run_identity_uses_a_conditional_object_create(tmp_path, monkeypatch):
+    import os
+    from types import SimpleNamespace
+
+    from algobench.artifact_io import _ObjectControlReader
+
+    payload = b'{"run":"first"}'
+    local = tmp_path / "identity.json"
+    local.write_bytes(payload)
+    calls = []
+
+    def request(method, path, *, data, headers):
+        assert method == "PUT" and path == "/bucket/attempt/run_identity.json"
+        assert data == payload and headers["If-None-Match"] == "*"
+        calls.append(path)
+        return io.BytesIO()
+
+    monkeypatch.setattr(os, "getuid", lambda: 1005, raising=False)
+    monkeypatch.setattr(os, "getgid", lambda: 1005, raising=False)
+    reader = _ObjectControlReader(ObjectPublication(str(tmp_path), "alias/bucket"),
+                                  SimpleNamespace(request=request))
+    reader.upload_control_file(local, tmp_path / "attempt/run_identity.json", create_only=True)
+    assert calls == ["/bucket/attempt/run_identity.json"]
+
+
 @pytest.mark.parametrize("suffix,content_type", [
     (".parquet", "application/vnd.apache.parquet"), (".npz", "application/zip")])
 def test_shanghai_small_data_publication_returns_verified_payload_hash(

@@ -354,13 +354,13 @@ class _ObjectControlReader:
     def key(self, path):
         return self.publication.target(path).split("/", 2)[2]
 
-    def upload_control_file(self, source, target):
+    def upload_control_file(self, source, target, *, create_only=False):
         content_types = {'.json': 'application/json', '.jsonl': 'application/x-ndjson', '.log': 'text/plain'}
         suffix = Path(source).suffix
         if suffix not in content_types or Path(target).suffix != suffix:
             raise ValueError("native control publication requires matching JSON, JSONL or log paths")
         self._upload_file(source, target, content_types[suffix], 4 * 1024**2,
-                          "native control publication exceeds four MiB")
+                          "native control publication exceeds four MiB", create_only=create_only)
 
     def upload_parquet_file(self, source, target):
         if Path(source).suffix != '.parquet' or Path(target).suffix != '.parquet':
@@ -376,15 +376,17 @@ class _ObjectControlReader:
                           min(16 * 1024**2, self.publication.single_put_max_bytes),
                           "native NPZ publication exceeds the configured single PUT limit")
 
-    def _upload_file(self, source, target, content_type, max_bytes, oversize_message):
+    def _upload_file(self, source, target, content_type, max_bytes, oversize_message, *, create_only=False):
         key = self.key(target)
         with Path(source).open("rb") as handle:
             data = handle.read(max_bytes + 1)
         if len(data) > max_bytes:
             raise ValueError(oversize_message)
-        with self.objects.request("PUT", "/"+self.bucket+"/" + key, data=data,
-                headers={"Content-Type": content_type, "x-amz-meta-uid": str(os.getuid()),
-                    "x-amz-meta-gid": str(os.getgid()), "x-amz-meta-mode": str(stat.S_IFREG | 0o600)}) as response:
+        headers = {"Content-Type": content_type, "x-amz-meta-uid": str(os.getuid()),
+                   "x-amz-meta-gid": str(os.getgid()), "x-amz-meta-mode": str(stat.S_IFREG | 0o600)}
+        if create_only:
+            headers["If-None-Match"] = "*"
+        with self.objects.request("PUT", "/"+self.bucket+"/" + key, data=data, headers=headers) as response:
             response.read()
 
     def readback_sha256(self, path):
