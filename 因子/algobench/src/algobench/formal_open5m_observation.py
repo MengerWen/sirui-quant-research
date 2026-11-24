@@ -33,19 +33,31 @@ class Open5mGrid:
 def causal_quote_rows(frame: pd.DataFrame) -> pd.DataFrame:
     if frame.empty:
         return frame
-    sort = [name for name in ("ts", "event_pos", "seq") if name in frame]
-    arrays=[frame[name].to_numpy(copy=False) for name in sort]
-    if arrays and all(values.dtype.kind in 'iuM' for values in arrays):
-        tied=np.ones(max(0,len(frame)-1),dtype=bool)
-        ordered=all(not np.isnat(values).any() for values in arrays if values.dtype.kind=='M')
-        for values in arrays:
-            ordered=ordered and not np.any(tied & (values[1:]<values[:-1]))
-            tied &= values[1:]==values[:-1]
-        positions=frame.event_pos.to_numpy(copy=False) if 'event_pos' in frame else None
-        unique=(positions is None or np.all(positions[1:]>positions[:-1]))
-        if ordered and unique:
-            return frame.reset_index(drop=True)
-    rows = frame.sort_values(sort, kind="stable")
+    sort = tuple(name for name in ("ts", "event_pos", "seq") if name in frame)
+    return first_event_rows(frame, sort)
+
+
+def first_event_rows(frame: pd.DataFrame, sort: tuple[str, ...]) -> pd.DataFrame:
+    """Keep the first stable occurrence of each event position on the requested axis."""
+    arrays = [frame[name].to_numpy(copy=False) for name in sort]
+    if len(frame) and arrays and all(values.dtype.kind in 'iuM' for values in arrays):
+        positions = frame.event_pos.to_numpy(copy=False) if "event_pos" in frame else None
+        positions_ordered = positions is None or (
+            positions.dtype.kind in 'iu' and not np.any(positions[1:] < positions[:-1]))
+        if positions_ordered and all(not np.isnat(values).any()
+                for values in arrays if values.dtype.kind == 'M'):
+            tied = np.ones(len(frame)-1, dtype=bool)
+            for values in arrays:
+                if np.any(tied & (values[1:] < values[:-1])):
+                    break
+                tied &= values[1:] == values[:-1]
+            else:
+                if positions is not None:
+                    repeated = positions[1:] == positions[:-1]
+                    if repeated.any():
+                        frame = frame.iloc[np.r_[True, ~repeated]]
+                return frame.reset_index(drop=True)
+    rows = frame.sort_values(list(sort), kind="stable")
     if "event_pos" in rows:
         rows = rows.drop_duplicates("event_pos", keep="first")
     return rows.reset_index(drop=True)

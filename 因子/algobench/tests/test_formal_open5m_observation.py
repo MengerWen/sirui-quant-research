@@ -57,7 +57,7 @@ def test_missing_quote_splits_path_without_using_future_or_preopen_state() -> No
 
 @pytest.mark.parametrize('case',['sorted','reversed','duplicate','missing','tie','nullable'])
 def test_causal_rows_preserve_lexical_order_duplicates_dtypes_and_source(case):
-    from algobench.formal_open5m_observation import causal_quote_rows
+    from algobench.formal_open5m_observation import causal_quote_rows, first_event_rows
     frame=quote_path(np.array([0,1,1,2]))
     frame['seq']=np.array([2**54+1,2**54+2,2**54+3,2**54+4],dtype=np.int64)
     frame.index=[9,8,7,6]
@@ -70,6 +70,8 @@ def test_causal_rows_preserve_lexical_order_duplicates_dtypes_and_source(case):
     expected=frame.sort_values(['ts','event_pos','seq'],kind='stable').drop_duplicates('event_pos',keep='first').reset_index(drop=True)
     actual=causal_quote_rows(frame)
     pd.testing.assert_frame_equal(actual,expected,check_exact=True)
+    by_position=frame.sort_values(['event_pos','seq'],kind='stable').drop_duplicates('event_pos',keep='first').reset_index(drop=True)
+    pd.testing.assert_frame_equal(first_event_rows(frame, ('event_pos', 'seq')), by_position, check_exact=True)
     actual.iloc[0,actual.columns.get_loc('best_bid_tick_pre')]=999.
     pd.testing.assert_frame_equal(frame,original,check_exact=True)
 

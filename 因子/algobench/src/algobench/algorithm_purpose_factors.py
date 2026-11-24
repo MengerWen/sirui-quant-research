@@ -645,11 +645,8 @@ def _cancel_price_association(
     columns = ("event_pos", "seq", "ts", "microprice_tick_pre", "spread_ticks_pre",
         "event_leg", "action_order_id")
     source = pd.DataFrame(event_prestate, copy=False)
-    events = (
-        source.loc[:, [name for name in columns if name in source]].sort_values(["event_pos", "seq"], kind="mergesort")
-        .drop_duplicates("event_pos", keep="first")
-        .reset_index(drop=True)
-    )
+    from .formal_open5m_observation import first_event_rows
+    events = first_event_rows(source.loc[:, [name for name in columns if name in source]], ("event_pos", "seq"))
     times = pd.to_datetime(events["ts"], errors="raise")
     time_ns = times.to_numpy(dtype="datetime64[ns]").astype(np.int64)
     micro = pd.to_numeric(events["microprice_tick_pre"], errors="coerce").to_numpy(

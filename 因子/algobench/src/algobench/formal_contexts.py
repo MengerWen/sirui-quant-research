@@ -765,9 +765,8 @@ def _build_event_axis(
         "spread_ticks_pre", "microprice_tick_pre", "best_bid_tick_pre", "best_ask_tick_pre",
         "best_bid_qty_pre", "best_ask_qty_pre", "trade_direction", "last_trade_direction_pre")
     source = pd.DataFrame(event_prestate, copy=False)
-    ordered = source.loc[:, [name for name in columns if name in source]].sort_values(
-        ["event_pos", "seq"], kind="mergesort")
-    frame = ordered.drop_duplicates("event_pos", keep="first").reset_index(drop=True)
+    from .formal_open5m_observation import first_event_rows
+    frame = first_event_rows(source.loc[:, [name for name in columns if name in source]], ("event_pos", "seq"))
     positions = pd.to_numeric(frame["event_pos"], errors="raise").to_numpy(
         dtype=np.int64, copy=True
     )
