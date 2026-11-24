@@ -89,6 +89,10 @@ class CalibrationAssignmentLibrary:
             [ct.c_void_p] + [ct.c_int64] * 2 + [ct.c_void_p] * 9
         )
         self.library.calibration_f40_cost_group_collect.restype = ct.c_int
+        self.library.calibration_f40_cost_group_best_collect.argtypes = (
+            self.library.calibration_f40_cost_group_collect.argtypes + [ct.c_double, ct.c_void_p]
+        )
+        self.library.calibration_f40_cost_group_best_collect.restype = ct.c_int
         self.library.calibration_f40_cost_group_close.argtypes = [ct.c_void_p]
         self.library.calibration_f40_cost_group_close.restype = None
         self.library.calibration_f40_group_observe.argtypes = (
@@ -158,7 +162,7 @@ class CalibrationAssignmentLibrary:
             raise ValueError(self.library.calibration_assignment_error().decode("utf-8"))
         return tuple(map(int, stats))
 
-    def f40_cost_group_heads(self, handle, queries, windows, features, scales, group_count):
+    def f40_cost_group_heads(self, handle, queries, windows, features, scales, group_count, weight_bound=None):
         integers = (queries, *windows)
         pointers = lambda arrays: (ct.c_void_p * len(arrays))(*(array.ctypes.data for array in arrays))
         capacity = len(queries) * group_count
@@ -167,11 +171,13 @@ class CalibrationAssignmentLibrary:
         bases = np.empty(capacity, dtype=np.float64)
         ratios = np.empty(capacity, dtype=np.float64)
         written, full = ct.c_int64(), ct.c_int64()
-        status = self.library.calibration_f40_cost_group_collect(
+        arguments = (
             handle, len(queries), capacity, pointers(integers), pointers(features), scales.ctypes.data,
             *(column.ctypes.data for column in (episodes, orders, bases, ratios)),
             ct.byref(written), ct.byref(full)
         )
+        status = (self.library.calibration_f40_cost_group_collect(*arguments) if weight_bound is None
+                  else self.library.calibration_f40_cost_group_best_collect(*arguments, *weight_bound))
         if status:
             raise ValueError(self.library.calibration_assignment_error().decode("utf-8"))
         return episodes[:written.value], orders[:written.value], bases[:written.value], ratios[:written.value], full.value

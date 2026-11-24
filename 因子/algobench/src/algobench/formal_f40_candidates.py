@@ -197,7 +197,7 @@ def linear_candidate_blocks(starts, stops, index, end_sequence, episode_price, c
         from .formal_f40_execution import current_f40_execution
         if current_f40_execution().grouped_cost:
             from .formal_calibration_assignment_native import current_calibration_assignment
-            from .formal_pair_native_batch import VERIFIED_NUMPY_MATH_VERSION
+            from .formal_pair_native_batch import VERIFIED_NUMPY_MATH_VERSION, numpy_math_loops
             native = current_calibration_assignment()
             group_inputs = (_grouped_linear_inputs(starts, stops, index, end_sequence, episode_price, consumed,
                 end_timestamp, raw_units, parameters)
@@ -206,11 +206,17 @@ def linear_candidate_blocks(starts, stops, index, end_sequence, episode_price, c
                 queries, windows, stock_columns, group_scales = group_inputs
                 with native.f40_cost_groups(stock_columns[1], stock_columns[2]) as (handle, group_count):
                     if handle and group_count <= max_pairs:
+                        try:
+                            loops, _math_owner = numpy_math_loops()
+                            weight_bound = (parameters.theta_qty, loops[1])
+                        except RuntimeError:
+                            weight_bound = None
                         episode_batch = max_pairs // group_count
                         evaluated = 0
                         for begin in range(0, len(queries), episode_batch):
                             ep, op, base, ratios, full = native.f40_cost_group_heads(handle,
-                                queries[begin:begin + episode_batch], windows, stock_columns, group_scales, group_count)
+                                queries[begin:begin + episode_batch], windows, stock_columns, group_scales,
+                                group_count, weight_bound)
                             weights = np.exp((base - np.abs(np.log(ratios)) / parameters.theta_qty) / 3.0)
                             evaluated += len(ep)
                             yield ep, op, weights, full

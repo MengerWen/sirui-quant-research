@@ -245,9 +245,10 @@ public:
 
     Index size() const { return static_cast<Index>(positions_.size()); }
 
+    template<bool BoundWeights = false>
     void collect(Index episodes, Index capacity, const Index* const* integers, const double* const* values,
                  const double* scales, Index* episode, Index* order, double* base, double* ratios,
-                 Index& written, Index& full) {
+                 Index& written, Index& full, double theta_quantity = 1., const NumpyLoop* log = nullptr) {
         const auto queries = integers[0], low = integers[1], high = integers[2];
         const auto order_time = integers[3], end_time = integers[4], end_sequence = integers[5];
         const auto seq = values[0], price = values[1], quantity = values[2];
@@ -255,18 +256,30 @@ public:
         written = full = 0;
         for (Index query = 0; query < episodes; ++query) {
             const auto ep = queries[query];
+            double lower_bound = -std::numeric_limits<double>::infinity();
             visit(low[ep], high[ep], [&](Index, Index head, const auto& positions, Index rank) {
                 const auto distance = std::abs(price[head] - end_price[ep]) / scales[0];
                 if (distance > scales[1]) return;
                 const auto begin = positions.begin() + rank;
                 full += std::lower_bound(begin, positions.end(), high[ep]) - begin;
-                if (written == capacity) throw std::invalid_argument("F40 cost group buffer is full");
                 const auto wall = (order_time[head] - end_time[ep]) / 1e9;
                 const auto gap = seq[head] - static_cast<double>(end_sequence[ep]);
+                const auto score = -0.5 * (wall / scales[2]) - 0.5 * (gap / scales[3]) - distance / scales[4];
+                if constexpr (BoundWeights) {
+                    if (score < lower_bound) return;
+                }
+                const auto ratio = quantity[head] / consumed[ep];
+                if constexpr (BoundWeights) {
+                    const auto adjusted = score - std::abs(frozen_f40_unary(*log, ratio)) / theta_quantity;
+                    if (adjusted < lower_bound) return;
+                    // Keep near ties for the final frozen exponential and stable winner selection.
+                    lower_bound = std::max(lower_bound, adjusted - 1e-10 * std::max(1., std::abs(adjusted)));
+                }
+                if (written == capacity) throw std::invalid_argument("F40 cost group buffer is full");
                 episode[written] = ep;
                 order[written] = head;
-                base[written] = -0.5 * (wall / scales[2]) - 0.5 * (gap / scales[3]) - distance / scales[4];
-                ratios[written++] = quantity[head] / consumed[ep];
+                base[written] = score;
+                ratios[written++] = ratio;
             });
         }
     }
@@ -570,6 +583,19 @@ int calibration_f40_cost_group_collect(void* handle, std::int64_t episodes, std:
             throw std::invalid_argument("invalid F40 cost group batch");
         static_cast<F40CostGroups*>(handle)->collect(episodes, capacity, integers, values, scales,
                                                     left, right, base, ratios, *written, *full);
+    });
+}
+
+int calibration_f40_cost_group_best_collect(void* handle, std::int64_t episodes, std::int64_t capacity,
+        const std::int64_t* const* integers, const double* const* values, const double* scales,
+        std::int64_t* left, std::int64_t* right, double* base, double* ratios,
+        std::int64_t* written, std::int64_t* full, double theta_quantity, const NumpyLoop* log) noexcept {
+    return checked([&] {
+        if (!handle || episodes < 0 || capacity < 0 || !log || !log->loop
+                || !std::isfinite(theta_quantity) || theta_quantity <= 0.)
+            throw std::invalid_argument("invalid F40 best-head batch");
+        static_cast<F40CostGroups*>(handle)->collect<true>(episodes, capacity, integers, values, scales,
+            left, right, base, ratios, *written, *full, theta_quantity, log);
     });
 }
 
