@@ -1209,7 +1209,8 @@ def collect_day(args, preflight, store, shared, day, tail):
     if existing is not None:
         tail()
         return dict(day=day,started=started,first=first,existing=existing)
-    if all(store.load(day,source) is not None for source in SOURCES):
+    accepted_sources = {source for source in SOURCES if store.load(day, source) is not None}
+    if len(accepted_sources) == len(SOURCES):
         tail()
         return dict(day=day,started=started,first=first,existing=None,recovered_sources=True)
     stock_inputs = {} if preflight['resources'].get('shared_day_input_limit_bytes') else None
@@ -1244,7 +1245,7 @@ def collect_day(args, preflight, store, shared, day, tail):
     sources = {}
     with shared.publication(workers):
         for source in SOURCES:
-            if store.load(day,source) is not None:
+            if source in accepted_sources:
                 continue
             source_started = business_clock()
             features = [feature for feature in manifest['features'] if feature['source']==source]
@@ -1253,7 +1254,8 @@ def collect_day(args, preflight, store, shared, day, tail):
             receipt = publish_source(store,day,source,args.attempt,panel,audits,
                 dict(passed=True,scope_sha256=manifest['scope_sha256'],stock_days=len(codes),
                     **(dict(production_audits=[scientific]) if source=='old' and scientific else {})),
-                measured,source_resources,prepare_mounted_parent=False)
+                measured,source_resources,prepare_mounted_parent=False,
+                keep_staged_panel=not accepted_sources)
             store.accept(receipt)
             sources[source] = business_clock() - source_started
         measured['source_publication'] = dict(workers=workers, sources=sources,
@@ -1267,7 +1269,8 @@ def collect_day(args, preflight, store, shared, day, tail):
                 prepare_parent=False,remove_source=True)
         else:
             store.write_json(Path('stock_diagnostics')/(day+'.json'),dict(stocks=rows,measurement=measured))
-    return dict(day=day,started=started,first=first,existing=None,measured=measured)
+    return dict(day=day,started=started,first=first,existing=None,measured=measured,
+        use_staged_panels=not accepted_sources)
 
 
 def resumed_production_journal(store,preflight,selected):
@@ -1415,7 +1418,8 @@ def run(args,preflight):
                     if value['existing'] is None:
                         with shared.publication(1):
                             receipt = merge_factor_sources(store,day,args.attempt,codes=preflight['members'][day],
-                                started=value['started'],prepare_parent=False)
+                                started=value['started'],prepare_parent=False,
+                                use_staged_panels=value.get('use_staged_panels',False))
                             store.accept_completed_day(receipt,started=value['started'],
                                 fresh_sources=not value.get('recovered_sources',False))
                     receipt = store.load(day,'model328')

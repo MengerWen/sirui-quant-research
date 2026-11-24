@@ -150,6 +150,45 @@ def test_run_signs_each_day_before_recycling_its_bounded_pool(tmp_path,monkeypat
     assert [row['dates'] for row in value['worker_pools']]==[days[:2],days[2:]]
 
 
+@pytest.mark.parametrize('existing_sources', [(), ('old',), entry.SOURCES])
+def test_day_merge_reuses_staged_panels_when_all_sources_were_just_published(
+        monkeypatch, tmp_path, existing_sources):
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+    import numpy as np
+
+    day = '2024-10-29'
+    published = {}
+    features = [dict(source=source, model_column=f'factor_{index}',
+        original_column=f'factor_{index}') for index, source in enumerate(entry.SOURCES)]
+    features += [dict(source='old', model_column=f'factor_{index}',
+        original_column=f'factor_{index}') for index in range(len(features), 340)]
+    store = SimpleNamespace(manifest=dict(features=features, scope_sha256='scope'),
+        load=lambda day, source: {} if source in existing_sources else None,
+        accept=lambda receipt: None, write_json=lambda *args: None)
+    args = SimpleNamespace(attempt='attempt', hot=tmp_path)
+    preflight = dict(members={day: ['600000']}, phases={day: None},
+        resources=dict(scheduler={}))
+    monkeypatch.setattr(entry, 'counter', lambda: {})
+    monkeypatch.setattr(entry, 'ensure_clock', lambda *args, **kwargs: {'measurement': {}})
+    monkeypatch.setattr(entry, 'publication', lambda: None)
+    monkeypatch.setattr(entry, 'read_day', lambda *args, **kwargs: None)
+    monkeypatch.setattr(entry, 'phase_statuses', lambda *args: None)
+    rows = [dict(code='600000', values=np.zeros(340), status='computed', audit=None,
+        input_rows=1, cpu_seconds=0., wall_seconds=0.)]
+    monkeypatch.setattr(entry, 'collect_stock_rows',
+        lambda *args, **kwargs: (rows, {'priority_codes': []}))
+    def publish(store, day, source, *args, keep_staged_panel, **kwargs):
+        published[source] = keep_staged_panel
+    monkeypatch.setattr(entry, 'publish_source', publish)
+
+    shared = SimpleNamespace(snapshot=lambda: {}, publication=lambda _: nullcontext())
+    collected = entry.collect_day(args, preflight, store, shared, day, lambda: None)
+    assert collected.get('use_staged_panels', False) is (not existing_sources)
+    assert published == {source: not existing_sources for source in entry.SOURCES
+                         if source not in existing_sources}
+
+
 def test_sse_execution_proof_binds_source_code_resources_and_frozen_science(monkeypatch):
     import copy,json
     from types import SimpleNamespace
