@@ -107,7 +107,8 @@ class BboIntervalAccumulator:
     unique_csr_builder = None
     graph_execution = staticmethod(nullcontext)
 
-    def __init__(self, order_ids, starts, stops, event_sides, *, order_sides=None, geometry=None, prune_incumbents=False):
+    def __init__(self, order_ids, starts, stops, event_sides, *, order_sides=None, geometry=None,
+                 prune_incumbents=False, striped=False):
         self.order_axis = pd.Index(order_ids)
         self.starts, self.stops = starts, stops
         self.order_sides = order_sides
@@ -120,7 +121,11 @@ class BboIntervalAccumulator:
         self.slots = np.full(int(self.offsets[-1]), -1, dtype=np.int32)
         self.event_sides = event_sides
         self.tiles = None
+        self.striped = striped
         self.pruned_products = self.grouped_tile_windows = 0
+        self.striped_products = self.striped_windows = 0
+        if striped and (prune_incumbents or order_sides is None):
+            raise ValueError('BBO 连续区间需要按方向压缩的独立区间图')
         if prune_incumbents:
             if order_sides is None:
                 raise ValueError('BBO incumbent pruning requires the side-specific event grid')
@@ -177,24 +182,31 @@ class BboIntervalAccumulator:
         candidate, amplitude = 0, int(starts[0])
         with self.graph_execution():
             accumulate = _graph_function('accumulate_intervals', _accumulate_intervals)
+            if self.striped and accumulate is _accumulate_intervals:
+                raise ValueError('BBO 连续区间需要已绑定的原生构图实现')
+            options = {'striped': True} if self.striped else {}
             while remaining:
                 limit = min(block_size, remaining)
                 self.direct._reserve(limit)
                 self.fallback._reserve(limit)
                 (self.direct.count, self.fallback.count, candidate, amplitude, consumed,
-                    direct_count, *fallback_reasons, pruned, grouped) = accumulate(self.slots, self.starts, self.stops,
+                    direct_count, *fallback_reasons, measured_products, grouped) = accumulate(self.slots, self.starts, self.stops,
                         self.offsets, self.origins, self.event_codes, self.event_sides,
                         self.direct.data, self.direct.scores, self.direct.count,
                         self.fallback.slots, self.fallback.data, self.fallback.scores, self.fallback.count,
                         starts, stops, events, kernels, values, sources, codes, sides, *arrays,
-                        candidate, amplitude, limit, self.source_count, _multiply, self.tiles)
+                        candidate, amplitude, limit, self.source_count, _multiply, self.tiles, **options)
                 if consumed != limit:
                     raise RuntimeError("BBO interval traversal did not cover its declared candidates")
                 self.source_count += consumed
                 self.direct_candidates += direct_count
                 self.fallback_candidates += consumed - direct_count
-                self.pruned_products += pruned
-                self.grouped_tile_windows += grouped
+                if self.striped:
+                    self.striped_products += measured_products
+                    self.striped_windows += grouped
+                else:
+                    self.pruned_products += measured_products
+                    self.grouped_tile_windows += grouped
                 for reason, count in zip(self.fallback_reasons, fallback_reasons, strict=True):
                     self.fallback_reasons[reason] += count
                 remaining -= consumed
@@ -281,6 +293,8 @@ class BboIntervalAccumulator:
         if self.tiles is not None:
             evidence.update(pruned_products=self.pruned_products, grouped_tile_windows=self.grouped_tile_windows,
                 tile_cache_bytes=sum(array.nbytes for array in self.tiles))
+        if self.striped:
+            evidence.update(striped_products=self.striped_products, striped_windows=self.striped_windows)
         return evidence
 
 

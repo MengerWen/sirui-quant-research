@@ -1715,7 +1715,7 @@ def main(argv=None):
         raise ValueError('BBO 区间对照要求使用指定交易侧的单股诊断')
     if args.bbo_diagnostic_backend in BBO_INTERVAL_BACKENDS and args.bbo_native_build is None:
         raise ValueError('BBO 区间图对照要求绑定原生构建')
-    if args.bbo_diagnostic_backend == 'interval_csr' and (not args.bbo_shared_assignment
+    if args.bbo_diagnostic_backend in ('interval_csr', 'interval_striped') and (not args.bbo_shared_assignment
             or args.f40_assignment_build is None):
         raise ValueError('BBO 区间 CSR 对照要求绑定已核验的 F40 稀疏求解器')
     if args.bbo_diagnostic_batch_count > 1 and args.bbo_diagnostic_backend not in BBO_BOUNDED_BATCH_BACKENDS:

@@ -140,7 +140,7 @@ def accumulate_intervals(slots, row_starts, row_stops, row_offsets, row_origins,
         data, scores, count, fallback_slots, fallback_data, fallback_scores, fallback_count,
         starts, stops, events, kernels, values, sources, row_codes, sides,
         positions, new_id, action_ts, action_seq, old_id, new_ts, new_seq,
-        candidate, amplitude, limit, source_offset, multiply, tiles):
+        candidate, amplitude, limit, source_offset, multiply, tiles, *, striped=False):
     native = current_native_library()
     direct = _graph(np.empty(0, np.int64), data, scores, count)
     fallback = _graph(fallback_slots, fallback_data, fallback_scores, fallback_count)
@@ -157,7 +157,15 @@ def accumulate_intervals(slots, row_starts, row_stops, row_offsets, row_origins,
         raise ValueError('native BBO interval slots must be writable contiguous int32')
     state = np.zeros(10, np.int64)
     state[:2] = candidate, amplitude
-    native.check(native.library.pair_bbo_graph_side_intervals(ct.byref(direct), ct.byref(fallback),
+    arguments = (ct.byref(direct), ct.byref(fallback),
         _pointer(slots), _pointers(grid), _pointer(event_sides), _pointers(integers), _pointers(floating),
-        _pointer(sides), len(starts), limit, source_offset, int(multiply), bounds, populations, _pointer(state)))
+        _pointer(sides), len(starts), limit, source_offset, int(multiply))
+    if striped:
+        accumulate = getattr(native.library, 'pair_bbo_graph_striped_side_intervals', None)
+        if accumulate is None:
+            raise ValueError('BBO 连续区间试算需要原生连续区间接口')
+        native.check(accumulate(*arguments, _pointer(state)))
+    else:
+        native.check(native.library.pair_bbo_graph_side_intervals(
+            *arguments, bounds, populations, _pointer(state)))
     return int(direct.count), int(fallback.count), *map(int, state)

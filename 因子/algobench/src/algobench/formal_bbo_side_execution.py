@@ -420,7 +420,7 @@ class BboSideSink(PairReducerSink):
         coverage_comparison = self.diagnostic_backend == 'coverage_graph'
         slot_comparison = self.diagnostic_backend == 'packed_slots'
         interval_comparison = self.diagnostic_backend in BBO_INTERVAL_BACKENDS
-        component_csr = self.diagnostic_backend == 'interval_csr'
+        component_csr = self.diagnostic_backend in ('interval_csr', 'interval_striped')
         compare_matching = interval_comparison or self.diagnostic_backend in ('native_graph', 'coverage_graph', 'packed_slots')
         if self._interval_trial is not None:
             indexed, sparse_components, interval_facts, batch_measurements = self._interval_trial
@@ -465,7 +465,8 @@ class BboSideSink(PairReducerSink):
                         interval_admitted=False))
                 indexed._accumulator = BboIntervalAccumulator(indexed.orders.index.to_numpy(dtype=np.int64),
                     *bounds,event_sides,order_sides=order_sides,geometry=geometry,
-                    prune_incumbents=self.diagnostic_backend == 'interval_pruned')
+                    prune_incumbents=self.diagnostic_backend == 'interval_pruned',
+                    striped=self.diagnostic_backend == 'interval_striped')
                 interval_facts = dict(maximum_cells=cap,full_side_cells=full_side_cells,
                     full_side_compatible_cells=full_side_compatible_cells,
                     sampled_replacement_orders=replacement_count,interval_initialization_seconds=time.perf_counter()-interval_started,

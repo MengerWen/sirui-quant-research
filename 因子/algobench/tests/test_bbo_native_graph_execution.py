@@ -269,6 +269,53 @@ def test_interval_clock_sample_compares_lifecycle_and_pair_order_timestamps():
     assert first['outside_pair_window'] == 1
 
 
+def test_native_striped_intervals_preserve_complete_graph_and_winner_ordinals():
+    from algobench.formal_bbo_interval import BboIntervalAccumulator, side_interval_geometry
+    from algobench.formal_pair_native import current_native_library, pair_native_execution
+
+    manifest = os.environ.get('PAIR_NATIVE_TEST_BUILD')
+    if not manifest:
+        pytest.skip('requires an explicitly frozen PAIR_NATIVE_TEST_BUILD')
+    reference = NativeBboEdgeAccumulator(manifest)
+    with pair_native_execution(reference.execution):
+        if not hasattr(current_native_library().library, 'pair_bbo_graph_striped_side_intervals'):
+            pytest.skip('requires a native build with striped interval traversal')
+    orders = np.array([41, 43, 47, 53], dtype=np.int64)
+    left, right = np.array([0, 0, 4, 0]), np.array([20, 15, 20, 20])
+    event_sides = np.array([0] * 18 + [1] * 2, dtype=np.int8)
+    order_sides = np.array([0, 0, 0, 1], dtype=np.int8)
+    geometry = side_interval_geometry(left, right, event_sides, order_sides)
+    candidate = native_graph_accumulator(BboIntervalAccumulator(
+        orders, left, right, event_sides, order_sides=order_sides,
+        geometry=geometry, striped=True), manifest)
+
+    source = np.arange(7, dtype=np.int64)
+    prepared = dict(positions=source, new_id=np.array([41, 41, 43, 47, 53, 97, 41]),
+        old_id=np.array([15, 11, 51, 56, 21, 31, 11]),
+        buy=np.array([True, True, True, True, False, False, True]), new_ts=source + 60,
+        new_seq=source + 80, action_ts=np.array([5, 5, 4, 3, 6, 7, 5]),
+        action_seq=np.array([3, 3, 1, 2, 4, 5, 3]))
+    events = np.r_[np.arange(10), np.arange(10, 20), 10, 10].astype(np.int64)
+    first = np.arange(len(events), dtype=np.int64) % 3
+    last = np.full(len(events), len(source), dtype=np.int64)
+    weights = np.where(events % 4 == 0, .5, .75)
+    amplitudes = np.array([.4, .4, .6, .8, .3, .4, .4])
+    for block_size in (39, 113):
+        for graph in (reference, candidate):
+            graph.append_ranges(first, last, events, weights, amplitudes, source, prepared,
+                                block_size=block_size)
+    def collector(graph):
+        return SimpleNamespace(_accumulator=graph, positive_count=0, rejected_count=0,
+                               best=np.zeros(1, dtype=np.float64))
+    assert compare_complete_graphs(collector(candidate), collector(reference))['passed']
+    evidence = candidate.telemetry()
+    assert evidence['striped_products'] > 0 and evidence['striped_windows'] >= 4
+    assert evidence['fallback_candidates'] > 0
+    axis = np.arange(len(event_sides), dtype=np.int64)
+    pd.testing.assert_frame_equal(candidate.match(axis, axis, 0.0),
+                                  reference.match(axis, axis, 0.0), check_exact=True)
+
+
 def test_interval_layout_passes_matching_helpers_to_its_complete_graph():
     from algobench.formal_bbo_interval import BboIntervalAccumulator
     storage = BboIntervalAccumulator(np.array([7]), np.array([0]), np.array([3]), np.zeros(3, dtype=np.int8))

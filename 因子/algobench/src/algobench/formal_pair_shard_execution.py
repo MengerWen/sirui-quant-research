@@ -5,7 +5,7 @@ from dataclasses import dataclass, asdict
 import math
 
 
-BBO_INTERVAL_BACKENDS = ('interval_graph', 'interval_csr', 'interval_pruned')
+BBO_INTERVAL_BACKENDS = ('interval_graph', 'interval_csr', 'interval_pruned', 'interval_striped')
 BBO_BOUNDED_BATCH_BACKENDS = (*BBO_INTERVAL_BACKENDS, 'interval_clock')
 BBO_DIAGNOSTIC_BACKENDS = ('range_index', 'native_graph', 'replacement_overlap', 'coverage_graph', 'packed_slots',
                            *BBO_BOUNDED_BATCH_BACKENDS)

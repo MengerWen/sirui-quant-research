@@ -264,6 +264,10 @@ class NativePairLibrary:
         self.library.pair_bbo_graph_flush.argtypes = [_P]+[_I]*2+[_P]*5
         self.library.pair_bbo_graph_indexed.argtypes = [_P]+[_I]*2+[_P]*5
         self.library.pair_bbo_graph_side_intervals.argtypes = [_P]*8+[_I]*4+[_P]*3
+        striped_intervals = getattr(self.library, 'pair_bbo_graph_striped_side_intervals', None)
+        if striped_intervals is not None:
+            striped_intervals.argtypes = [_P] * 8 + [_I] * 4 + [_P]
+            striped_intervals.restype = ct.c_int
         self.library.pair_candidate_stock_size.restype = _I
         if self.library.pair_candidate_stock_size() != 112:
             raise ValueError('native candidate stock ABI mismatch')
