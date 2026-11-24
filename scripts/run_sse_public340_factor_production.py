@@ -967,6 +967,12 @@ def stock_probe(args, preflight):
     phase_options = dict(root=Path(preflight['phase_root'])) if preflight.get('phase_root') else {}
     phases = phase_statuses(read_day(pub,preflight['phases'][day],scratch=args.hot,**phase_options),preflight['members'][day])
     ledger = ResourceLedger(str(args.hot/'probe-ledger'/args.attempt),args.workers,80*1024**3)
+    native_probe, native_probe_bytes = None, 0
+    threads = getattr(args, 'stock_pair_threads', None)
+    if threads is not None:
+        from algobench.formal_sse_pair_dispatch import parallel_stock_probe_settings
+        native_probe, native_probe_bytes = parallel_stock_probe_settings(
+            preflight['resources'].get('native_stock_pair_stream'), threads, ledger)
     original_shards=preflight['resources']['production_pair_sharding']
     shard_config = dict(original_shards,max_shards=min(original_shards.get('max_shards',15),args.workers-1))
     if getattr(args, 'stock_bbo_side_partitions', False):
@@ -1000,7 +1006,7 @@ def stock_probe(args, preflight):
         if descriptor:validate_stock(item,phases[item.code],described[item.code])
         if not item.input_rows:
             raise ValueError('单股验收输入为空')
-        stream_bytes=stock_stream_reservation(preflight['resources'],item.input_rows)
+        stream_bytes = native_probe_bytes or stock_stream_reservation(preflight['resources'], item.input_rows)
         lease = ledger.acquire(1,max(64*1024**2,item.input_rows*20000)+f40_reservation+stream_bytes,label='probe-parent')
         if lease is None:
             raise ValueError('单股父进程资源准入失败')
@@ -1016,7 +1022,8 @@ def stock_probe(args, preflight):
             from algobench.formal_bbo_side_execution import BboBatchDiagnostic
             try:
                 candidate = score_stock(item,phases[item.code],f40_candidate_reservation_bytes=f40_reservation,
-                    post_quote_projection=post_quote_projection)
+                    post_quote_projection=post_quote_projection,
+                    **({'native_stock_probe': native_probe} if native_probe is not None else {}))
             except BboBatchDiagnostic as error:
                 if args.stock_mode != 'bbo-diagnostic':
                     raise
@@ -1058,6 +1065,10 @@ def stock_probe(args, preflight):
         return save(args,Path('bbo_diagnostics')/(args.attempt+'.json'),
             dict(diagnostic,queries=queries,query_telemetry_complete=True))
     result=dict(records=records,queries=queries,ledger=ledger.snapshot())
+    if native_probe is not None:
+        from algobench.formal_factor_native_execution import native_pair_metadata
+        result['native_pair_probe'] = native_pair_metadata(native_probe)
+        result['native_pair_probe']['parent_memory_bytes'] = native_probe_bytes
     if f40_reservation:
         result['f40_candidate_reservation_bytes']=f40_reservation
     if post_quote_projection:
@@ -1489,6 +1500,8 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--stock-mode',choices=('compare','candidate','bbo-diagnostic'),default='compare')
     result.add_argument('--stock-bbo-side-partitions',action='store_true',
         help='单股对照时强制验证完整买卖侧 BBO 匹配路径')
+    result.add_argument('--stock-pair-threads', type=int, choices=(4, 8, 16),
+        help='复用股内原生配对分片完成一只已签收股票的有界对照')
     result.add_argument('--stock-f40-candidate-memory-mib',type=int,choices=(1024,2048,3072,4096),
         help='为单股 F40 一次构图和逐边复用预留内存')
     result.add_argument('--stock-post-quote-projection',action='store_true',
@@ -1534,6 +1547,11 @@ def main(argv=None):
     if args.stock_f40_candidate_memory_mib and (args.command!='stock' or args.stock_mode!='candidate'
             or len(args.code or ())!=1 or args.formal_production):
         raise ValueError('F40 候选复用内存试算要求单只股票及 candidate 入口')
+    if args.stock_pair_threads is not None and (args.command != 'stock' or args.stock_mode != 'candidate'
+            or len(args.code or ()) != 1 or args.formal_production or args.stock_baseline_output is None
+            or args.save_stock_result or args.stock_bbo_side_partitions or args.require_bbo_reuse
+            or args.stock_pair_threads > args.workers):
+        raise ValueError('重股原生配对要求单股候选、足额核数及同参已签收基准')
     if args.stock_post_quote_projection and (args.command!='stock' or args.stock_mode not in ('candidate','compare')
             or args.formal_production):
         raise ValueError('盘口后态列投影须通过有界单股评分入口验收')

@@ -153,7 +153,7 @@ def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings,
 def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
                 f40_memo=None, on_phase=None, use_native_exact_object=True, f40_candidate_reservation_bytes=0,
                 post_quote_projection=False, use_native_cancel_phase=True, use_native_stock_stream=True,
-                use_native_arrays=True):
+                use_native_arrays=True, native_stock_probe=None):
     """股票临时对象退出作用域后回收，完整计时覆盖回收与子进程收尾。"""
     import gc
     import resource
@@ -175,7 +175,8 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             value = _score_stock(item, phase, reference=reference, shards=shards,
                 audit_root=audit_root, f40_memo=f40_memo, on_phase=on_phase,
                 f40_candidate_reservation_bytes=f40_candidate_reservation_bytes,post_quote_projection=post_quote_projection,
-                use_native_cancel_phase=use_native_cancel_phase,use_native_stock_stream=use_native_stock_stream)
+                use_native_cancel_phase=use_native_cancel_phase,use_native_stock_stream=use_native_stock_stream,
+                native_stock_probe=native_stock_probe)
     finally:
         if enabled:
             gc.enable()
@@ -206,7 +207,7 @@ def f40_candidate_workload(telemetry):
 
 def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
                  f40_memo=None, on_phase=None, f40_candidate_reservation_bytes=0, post_quote_projection=False,
-                 use_native_cancel_phase=True, use_native_stock_stream=True):
+                 use_native_cancel_phase=True, use_native_stock_stream=True, native_stock_probe=None):
     """同一公开生命周期用于主因子、撤单和深度来源；原始输入不返回父进程。"""
     import resource
     import numpy as np
@@ -255,7 +256,7 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
                 additional_stock_metadata=state.get('additional_stock_metadata'),interval_probe=state.get('interval_probe',False),
                 fixed_interval_upstream=state.get('fixed_interval_upstream'))
     settings = dict(state['shard_settings'] if shards is None else shards)
-    stock_stream = stock_stream_settings(state.get('native_stock_stream'),item.input_rows) \
+    stock_stream = (native_stock_probe or stock_stream_settings(state.get('native_stock_stream'),item.input_rows)) \
         if use_native_stock_stream and not reference else None
     if stock_stream is not None:
         settings['enabled'] = False
@@ -338,6 +339,8 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             auxiliary_seconds=auxiliary_seconds,audit_seconds=timing.perf_counter()-mark,
             cancel_phase_backend='native' if phase_reducer is not None else 'python',
             **({'native_pair_stream_used':True} if stock_stream is not None else {}),
+            **({'native_pair_stock_probe': result.pair_reduction_telemetry.get('native_pair_engine')}
+                if native_stock_probe is not None else {}),
             wall_seconds=timing.perf_counter()-start,
             cpu_seconds=timing.process_time()-cpu+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-child_cpu,
             phases=dict(result.phase_seconds),scorers=dict(result.scorer_phase_seconds),

@@ -7,6 +7,21 @@ from algobench.formal_sse_pair_dispatch import sse_pair_dispatch_execution,sse_p
 from algobench.formal_pair_native import PairNativeExecution, current_pair_native_execution, pair_native_execution
 
 
+@pytest.mark.parametrize('threads', [4, 8, 16])
+def test_parallel_stock_probe_reserves_first_partition_and_final_graph(threads):
+    from algobench.formal_sse_pair_dispatch import parallel_stock_probe_settings, stock_stream_settings
+
+    identity = dict(path='/frozen/BUILD.json', max_input_rows=24_000)
+    ledger = object()
+    execution, parent_bytes = parallel_stock_probe_settings(identity, threads, ledger)
+    assert execution.ledger is ledger
+    assert execution.logical_partitions == 16 and execution.threads == threads
+    assert execution.partition_graph_bytes <= execution.partition_state_bytes
+    assert parent_bytes == (execution.root_state_bytes + execution.partition_state_bytes
+                            + execution.finalization_state_bytes + 2*execution.maximum_workspace_bytes)
+    assert stock_stream_settings(identity, 24_001) is None
+
+
 def value(submit,cancel):
     return SimpleNamespace(lifecycle=pd.DataFrame({'submit_ts':pd.to_datetime(submit)}),
         event_prestate=pd.DataFrame({'event_leg':['cancel']*len(cancel),'ts':pd.to_datetime(cancel)}))

@@ -36,6 +36,22 @@ def stock_stream_settings(identity, input_rows):
         maximum_workspace_bytes=STOCK_STREAM_WORKSPACE_BYTES)
 
 
+def parallel_stock_probe_settings(identity, threads, ledger):
+    """Use the shared native graph budget for a single, signed stock probe."""
+    from .formal_factor_native_execution import native_factor_settings
+    if identity is None or threads not in (4, 8, 16):
+        raise ValueError('沪市重股配对试算要求冻结的构建和 4、8 或 16 核')
+    gib = 1024**3
+    execution = dict(enabled=True, build_manifest=identity['path'], fused_stock=True,
+        threads=threads, logical_partitions=16, maximum_state_bytes=24*gib,
+        root_state_bytes=8*gib, partition_state_bytes=gib, finalization_state_bytes=12*gib,
+        partition_graph_bytes=128*1024**2)
+    parent_bytes = 21*gib + 2*STOCK_STREAM_WORKSPACE_BYTES
+    return native_factor_settings(dict(shared_compute_budget=True,
+        native_pair_engine=dict(execution, parent_memory_bytes=parent_bytes),
+        scheduler=dict(streaming_memory_budget_bytes=80*gib)), ledger=ledger)
+
+
 @contextmanager
 def sse_stock_stream(settings):
     token=_STOCK_STREAM.set(settings)
