@@ -1156,6 +1156,7 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
     auto ipc_options = arrow::ipc::IpcReadOptions::Defaults();
     ipc_options.ensure_alignment = arrow::ipc::Alignment::kDataTypeSpecificAlignment;
     std::int64_t total_bytes = 0;
+    std::array<std::size_t, 4> event_offsets{};
     for (const auto kind : {Kind::order, Kind::trade, Kind::cancel}) {
         std::int64_t size;
         read(source, &size, sizeof(size));
@@ -1177,6 +1178,7 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
             retained_pages.push_back(std::move(batch));
         }
         if (checked(stream->Tell()) != size) throw std::runtime_error("unexpected bytes after table IPC");
+        event_offsets[static_cast<std::size_t>(kind) + 1] = events.size();
     }
     std::vector<szse344::ChannelMessage> evidence;
     if (version == "SZPAGES2") {
@@ -1204,9 +1206,17 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
     if (checked(source.Read(1, &trailing))) throw std::runtime_error("unexpected trailing input");
     trace.mark("raw_pages");
 
-    std::stable_sort(events.begin(), events.end(), [](const Event& left, const Event& right) {
+    const auto event_order = [](const Event& left, const Event& right) {
         return std::tie(left.channel, left.sequence) < std::tie(right.channel, right.sequence);
-    });
+    };
+    for (std::size_t axis = 1; axis < event_offsets.size(); ++axis) {
+        const auto first = events.begin() + event_offsets[axis - 1];
+        const auto last = events.begin() + event_offsets[axis];
+        if (!std::is_sorted(first, last, event_order)) std::stable_sort(first, last, event_order);
+    }
+    // Stable merging preserves both the input order within a table and table order at equal keys.
+    std::inplace_merge(events.begin(), events.begin() + event_offsets[1], events.begin() + event_offsets[2], event_order);
+    std::inplace_merge(events.begin(), events.begin() + event_offsets[2], events.end(), event_order);
     trace.mark("event_order");
     std::shared_ptr<arrow::RecordBatch> batch;
     if (mode == "events") {
