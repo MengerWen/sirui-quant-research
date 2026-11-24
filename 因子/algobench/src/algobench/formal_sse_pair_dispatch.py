@@ -28,19 +28,21 @@ def stock_stream_identity(path):
         memory_reservation_bytes=STOCK_STREAM_STATE_BYTES+2*STOCK_STREAM_WORKSPACE_BYTES)
 
 
-def stock_stream_settings(identity, input_rows):
-    if identity is None or input_rows>identity['max_input_rows']:
+def stock_stream_settings(identity, input_rows=None):
+    if identity is None or input_rows is not None and input_rows>identity['max_input_rows']:
         return None
     return PairNativeExecution(enabled=True,build_manifest=identity['path'],fused_stock=True,
         logical_partitions=1,maximum_state_bytes=STOCK_STREAM_STATE_BYTES,
         maximum_workspace_bytes=STOCK_STREAM_WORKSPACE_BYTES)
 
 
-def parallel_stock_probe_settings(identity, threads, ledger):
-    """Use the shared native graph budget for a single, signed stock probe."""
+def stock_probe_settings(identity, threads, ledger):
+    """Borrow an admitted native graph route for a single signed stock."""
     from .formal_factor_native_execution import native_factor_settings
-    if identity is None or threads not in (4, 8, 16):
-        raise ValueError('沪市重股配对试算要求冻结的构建和 4、8 或 16 核')
+    if identity is None or threads not in (1, 4, 8, 16):
+        raise ValueError('沪市单股配对试算要求冻结的构建和 1、4、8 或 16 核')
+    if threads == 1:
+        return stock_stream_settings(identity), identity['memory_reservation_bytes']
     gib = 1024**3
     execution = dict(enabled=True, build_manifest=identity['path'], fused_stock=True,
         threads=threads, logical_partitions=16, maximum_state_bytes=24*gib,

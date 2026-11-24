@@ -991,8 +991,8 @@ def stock_probe(args, preflight):
     native_probe, native_probe_bytes = None, 0
     threads = getattr(args, 'stock_pair_threads', None)
     if threads is not None:
-        from algobench.formal_sse_pair_dispatch import parallel_stock_probe_settings
-        native_probe, native_probe_bytes = parallel_stock_probe_settings(
+        from algobench.formal_sse_pair_dispatch import stock_probe_settings
+        native_probe, native_probe_bytes = stock_probe_settings(
             preflight['resources'].get('native_stock_pair_stream'), threads, ledger)
     original_shards=preflight['resources']['production_pair_sharding']
     shard_config = dict(original_shards,max_shards=min(original_shards.get('max_shards',15),args.workers-1))
@@ -1527,8 +1527,8 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--stock-mode',choices=('compare','candidate','bbo-diagnostic'),default='compare')
     result.add_argument('--stock-bbo-side-partitions',action='store_true',
         help='单股对照时强制验证完整买卖侧 BBO 匹配路径')
-    result.add_argument('--stock-pair-threads', type=int, choices=(4, 8, 16),
-        help='复用股内原生配对分片完成一只已签收股票的有界对照')
+    result.add_argument('--stock-pair-threads', type=int, choices=(1, 4, 8, 16),
+        help='以指定工位数为一只已签收股票完成原生配对对照')
     result.add_argument('--stock-f40-candidate-memory-mib',type=int,choices=(1024,2048,3072,4096),
         help='为单股 F40 一次构图和逐边复用预留内存')
     result.add_argument('--stock-f40-parallel-sides', action='store_true',

@@ -9,16 +9,27 @@ from algobench.formal_pair_native import PairNativeExecution, current_pair_nativ
 
 @pytest.mark.parametrize('threads', [4, 8, 16])
 def test_parallel_stock_probe_reserves_first_partition_and_final_graph(threads):
-    from algobench.formal_sse_pair_dispatch import parallel_stock_probe_settings, stock_stream_settings
+    from algobench.formal_sse_pair_dispatch import stock_probe_settings, stock_stream_settings
 
     identity = dict(path='/frozen/BUILD.json', max_input_rows=24_000)
     ledger = object()
-    execution, parent_bytes = parallel_stock_probe_settings(identity, threads, ledger)
+    execution, parent_bytes = stock_probe_settings(identity, threads, ledger)
     assert execution.ledger is ledger
     assert execution.logical_partitions == 16 and execution.threads == threads
     assert execution.partition_graph_bytes <= execution.partition_state_bytes
     assert parent_bytes == (execution.root_state_bytes + execution.partition_state_bytes
                             + execution.finalization_state_bytes + 2*execution.maximum_workspace_bytes)
+    assert stock_stream_settings(identity, 24_001) is None
+
+
+def test_single_stock_probe_reuses_bounded_ordinary_execution():
+    from algobench.formal_sse_pair_dispatch import stock_probe_settings, stock_stream_settings
+
+    identity = dict(path='/frozen/BUILD.json', max_input_rows=24_000, memory_reservation_bytes=1536*1024**2)
+    usual = stock_stream_settings(identity, 24_000)
+    execution, reservation = stock_probe_settings(identity, 1, ledger=object())
+    assert execution == usual
+    assert reservation == execution.maximum_state_bytes + 2*execution.maximum_workspace_bytes
     assert stock_stream_settings(identity, 24_001) is None
 
 
