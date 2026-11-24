@@ -2455,7 +2455,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
     if constexpr (Blocks) block_bounds = std::make_unique<PackedAssignmentBounds>(rows, nr, nc, block_budget);
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
     constexpr bool packed_relaxation = Blocks && !Trace && std::is_same_v<Rows, PackedAssignmentRows>;
-    const bool vector_relaxation = packed_relaxation && __builtin_cpu_supports("avx512f");
+    [[maybe_unused]] const bool vector_relaxation = packed_relaxation && __builtin_cpu_supports("avx512f");
 #endif
     std::vector<std::uint64_t> seen(nc);
     std::vector<std::int64_t> y(nc, -1), todo(nc), lab(nc), extra_reached(nc);
