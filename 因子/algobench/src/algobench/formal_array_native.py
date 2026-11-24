@@ -118,12 +118,16 @@ class NativeArrayLibrary:
         self.library.factor_maximum_primitives.argtypes = [ct.c_int64]*2 + [ct.c_void_p]*8
         self.library.factor_maximum_primitives.restype = ct.c_int
         self.score_matrix_kernel = getattr(self.library, 'factor_finalize_score_matrix', None)
+        self.score_family_kernel = getattr(self.library, 'factor_score_family_maxima', None)
         matrix_source_sha256 = payload.get('additional_sources', {}).get(SCORER_MATRIX_SOURCE.name)
-        if matrix_source_sha256 is not None or self.score_matrix_kernel is not None:
+        if matrix_source_sha256 is not None or self.score_matrix_kernel is not None or self.score_family_kernel is not None:
             if self.score_matrix_kernel is None or matrix_source_sha256 != _sha(SCORER_MATRIX_SOURCE):
                 raise ValueError('native scorer matrix source identity differs')
             self.score_matrix_kernel.argtypes = [ct.c_int64]*2 + [ct.c_void_p]*7
             self.score_matrix_kernel.restype = ct.c_int
+        if self.score_family_kernel is not None:
+            self.score_family_kernel.argtypes = [ct.c_int64]*3 + [ct.c_void_p]*8
+            self.score_family_kernel.restype = ct.c_int
         self.identity = dict(manifest=str(path), manifest_sha256=_sha(path), **payload)
 
     def finalize_score_matrix(self, raw, quality, horizons):
@@ -143,6 +147,29 @@ class NativeArrayLibrary:
         if status:
             raise ValueError('scorer outputs must be inside [0, 1]')
         return contributions, available, missing, censored
+
+    def score_family_maxima(self, values, positions, offsets, masks):
+        if self.score_family_kernel is None or not values.flags.c_contiguous:
+            return None
+        values = np.require(values, dtype=np.float64, requirements=['C', 'ALIGNED'])
+        positions = np.require(positions, dtype=np.int64, requirements=['C', 'ALIGNED'])
+        offsets = np.require(offsets, dtype=np.int64, requirements=['C', 'ALIGNED'])
+        if (values.ndim != 2 or positions.ndim != 1 or offsets.ndim != 1
+                or len(masks) != len(positions) or len(offsets) < 2 or offsets[0] != 0
+                or offsets[-1] != len(positions) or np.any(np.diff(offsets) < 1)
+                or np.any(positions < 0) or np.any(positions >= values.shape[1])
+                or any(mask is not None and (mask.dtype != bool or mask.shape != (len(values),)) for mask in masks)):
+            raise ValueError('native scorer groups differ from the contribution matrix')
+        pointers = np.array([0 if mask is None else mask.ctypes.data for mask in masks], dtype=np.uintp)
+        strides = np.array([0 if mask is None else mask.strides[0] for mask in masks], dtype=np.int64)
+        shape = (len(values), len(offsets) - 1)
+        maxima = np.empty(shape)
+        observed = np.empty(shape, dtype=bool)
+        wins = np.zeros(len(positions), dtype=np.int64)
+        arrays = (values, offsets, positions, pointers, strides, maxima, observed, wins)
+        if self.score_family_kernel(*values.shape, shape[1], *(ct.c_void_p(a.ctypes.data) for a in arrays)):
+            return None
+        return maxima, observed, wins
 
     def maximum_primitives(self, columns, observables, members, count):
         raw, valid = [], []

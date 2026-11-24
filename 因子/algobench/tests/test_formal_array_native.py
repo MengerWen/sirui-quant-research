@@ -58,6 +58,48 @@ def test_native_score_matrix_preserves_aligned_contributions_and_censoring(nativ
         assert a.dtype == b.dtype and a.shape == b.shape and a.tobytes() == b.tobytes()
 
 
+@pytest.mark.parametrize('union_a', [False, True])
+@pytest.mark.parametrize('signed_zero', [False, True])
+def test_native_family_maxima_preserve_observability_and_first_winner(native, monkeypatch, union_a, signed_zero):
+    import pandas as pd
+    from algobench import formal_array_native
+    from algobench.formal_array_native import ArrayNativeExecution, array_native_execution
+    from algobench.formal_consensus import FORMAL_SCORER_MEMBER_ORDER
+    from algobench.formal_proxy_bank import build_mechanism_evidence
+    from algobench.formal_scoring_workspace import ScorerMatrix
+
+    if native.score_family_kernel is None:
+        pytest.skip('the frozen build has no score family kernel')
+    members = FORMAL_SCORER_MEMBER_ORDER
+    ids = np.arange(37, dtype=np.int64)
+    data = np.random.default_rng(321).choice([0., .5, .75, 1.], (len(ids), len(members)))
+    if signed_zero:
+        data[0, :] = -0.
+    scores = {name: pd.Series(data[:, position], index=ids) for position, name in enumerate(members)}
+    bank = ScorerMatrix.from_outputs(ids, scores, {name: np.ones(len(ids), bool) for name in members},
+        np.ones(len(ids), bool))
+    custom = {name: (ids % 3 != 1)[::-1] for name in members[::3]}
+    expected = build_mechanism_evidence(ids, bank, scorer_observable=custom, raw_member_contract=True, union_a=union_a)
+    measured = []
+    kernel = native.score_family_maxima
+
+    def observe(*args):
+        result = kernel(*args)
+        measured.append(result is not None)
+        return result
+
+    monkeypatch.setattr(native, 'score_family_maxima', observe)
+    monkeypatch.setattr(formal_array_native, 'load_array_library', lambda path: native)
+    with array_native_execution(ArrayNativeExecution(True, native.identity['manifest'])):
+        actual = build_mechanism_evidence(ids, bank, scorer_observable=custom,
+            raw_member_contract=True, union_a=union_a)
+    assert measured == [not signed_zero]
+    assert expected.audit == actual.audit
+    for name in ('family_values', 'family_observable', 'union', 'observable'):
+        a, b = getattr(expected, name), getattr(actual, name)
+        assert a.dtype == b.dtype and a.shape == b.shape and a.tobytes() == b.tobytes()
+
+
 @pytest.fixture
 def native():
     manifest = os.environ.get('SIRUI_ARRAY_NATIVE_MANIFEST')
