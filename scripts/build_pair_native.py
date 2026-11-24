@@ -23,11 +23,14 @@ def sha256(path):
 
 
 def build(source: Path, output_root: Path, compiler='g++', *, library_name='libalgobench_pair.so',
-          schema_version='formal-pair-native-build-v1', additional_sources=(), svml_source=None):
+          schema_version='formal-pair-native-build-v1', additional_sources=(), additional_headers=(),
+          svml_source=None):
     source = source.resolve(strict=True)
     dependencies = tuple(path.resolve(strict=True) for path in additional_sources)
     native_source = NATIVE_SOURCE.resolve()
-    headers = {native_source.with_name('pair_frozen_loop.hpp')} if native_source in (source, *dependencies) else set()
+    headers = {path.resolve(strict=True) for path in additional_headers}
+    if native_source in (source, *dependencies):
+        headers.add(native_source.with_name('pair_frozen_loop.hpp'))
     if source == native_source and library_name == 'libalgobench_pair.so':
         dependencies += tuple(native_source.with_name(name)
             for name in ('bbo_price_window_counts.cpp', 'bbo_linear_windows.cpp'))

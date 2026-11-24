@@ -1679,7 +1679,7 @@ def score_active_revision_cycle(
     geometry = _active_revision_public_geometry(artifacts, edges) if urgencies is not None else None
     if geometry is not None:
         present, old_distances, new_distances, fractions, old_queues, new_queues = geometry
-        scores = np.full(len(edges), np.nan, dtype=np.float64)
+        scores = None
         if market_observable:
             quality = edges.edge_score.to_numpy(dtype=np.float64)
             available = (present & np.isfinite(old_distances) & np.isfinite(new_distances)
@@ -1689,8 +1689,16 @@ def score_active_revision_cycle(
                 & np.isfinite(response_scores) & (response_scores >= 0.))
             columns = (old_distances, new_distances, fractions, urgencies, old_queues, new_queues,
                 edges.directed_price_change_ticks.to_numpy(), quality, response_scores)
-            scores[available] = [_active_revision_ring_score(params, *row)
-                for row in zip(*(values[available] for values in columns), strict=True)]
+            from .formal_array_native import current_array_native_execution, load_array_library
+            settings = current_array_native_execution()
+            if settings.enabled:
+                scores = load_array_library(settings.build_manifest).active_revision_ring(columns, available, params)
+            if scores is None:
+                scores = np.full(len(edges), np.nan, dtype=np.float64)
+                scores[available] = [_active_revision_ring_score(params, *row)
+                    for row in zip(*(values[available] for values in columns), strict=True)]
+        if scores is None:
+            scores = np.full(len(edges), np.nan, dtype=np.float64)
         edges["edge_score"] = scores
         return _matched_component_output(artifacts, "active_revision_cycle", edges)
     lifecycle = _lifecycle_by_order(artifacts)

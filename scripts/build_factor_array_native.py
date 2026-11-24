@@ -14,7 +14,8 @@ def main():
     print(build(source / 'factor_arrays.cpp',
         args.output_root, args.compiler, library_name='libalgobench_factor_arrays.so',
         schema_version='formal-factor-array-native-build-v1',
-        additional_sources=(source / 'scorer_matrix.cpp',)))
+        additional_sources=(source / 'scorer_matrix.cpp', source / 'active_revision_ring.cpp'),
+        additional_headers=(source.parent / 'experiments/szse344_cpp/opening_math.hpp',)))
 
 
 if __name__ == '__main__':

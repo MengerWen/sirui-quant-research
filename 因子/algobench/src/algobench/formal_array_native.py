@@ -6,7 +6,9 @@ from dataclasses import asdict, dataclass
 from functools import lru_cache
 import hashlib
 import json
+import math
 from pathlib import Path
+import sys
 
 import numpy as np
 
@@ -14,6 +16,8 @@ from .formal_pair_native import FROZEN_FLAGS
 
 SOURCE = Path(__file__).resolve().parents[2] / 'native/factor_arrays.cpp'
 SCORER_MATRIX_SOURCE = SOURCE.with_name('scorer_matrix.cpp')
+ACTIVE_REVISION_SOURCE = SOURCE.with_name('active_revision_ring.cpp')
+OPENING_MATH_SOURCE = SOURCE.parent.parent / 'experiments/szse344_cpp/opening_math.hpp'
 _ACTIVE = ContextVar('factor_array_native_execution', default=None)
 
 
@@ -101,6 +105,18 @@ def _sha(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
+@lru_cache(maxsize=1)
+def _python_scalar_math():
+    # F51 uses CPython's compensated float sum and the same scalar exp/log as Python.
+    if sys.implementation.name != 'cpython' or sys.version_info[:2] not in ((3, 12), (3, 13), (3, 14)):
+        return None
+    try:
+        runtime = ct.CDLL('ucrtbase.dll' if sys.platform == 'win32' else math.__file__)
+        return ct.cast(runtime.exp, ct.c_void_p), ct.cast(runtime.log, ct.c_void_p)
+    except (AttributeError, OSError):
+        return None
+
+
 class NativeArrayLibrary:
     def __init__(self, manifest):
         path = Path(manifest).resolve(strict=True)
@@ -128,6 +144,14 @@ class NativeArrayLibrary:
         if self.score_family_kernel is not None:
             self.score_family_kernel.argtypes = [ct.c_int64]*3 + [ct.c_void_p]*8
             self.score_family_kernel.restype = ct.c_int
+        self.active_revision_kernel = getattr(self.library, 'factor_active_revision_ring', None)
+        revision_source = payload.get('additional_sources', {}).get(ACTIVE_REVISION_SOURCE.name)
+        if revision_source is not None or self.active_revision_kernel is not None:
+            if (self.active_revision_kernel is None or revision_source != _sha(ACTIVE_REVISION_SOURCE)
+                    or payload.get('source_headers', {}).get(OPENING_MATH_SOURCE.name) != _sha(OPENING_MATH_SOURCE)):
+                raise ValueError('native active revision math source identity differs')
+            self.active_revision_kernel.argtypes = [ct.c_int64] + [ct.c_void_p]*4 + [ct.c_double]*3 + [ct.c_void_p]
+            self.active_revision_kernel.restype = None
         self.identity = dict(manifest=str(path), manifest_sha256=_sha(path), **payload)
 
     def finalize_score_matrix(self, raw, quality, horizons):
@@ -147,6 +171,23 @@ class NativeArrayLibrary:
         if status:
             raise ValueError('scorer outputs must be inside [0, 1]')
         return contributions, available, missing, censored
+
+    def active_revision_ring(self, columns, available, params):
+        if self.active_revision_kernel is None:
+            return None
+        math_functions = _python_scalar_math()
+        if math_functions is None:
+            return None
+        mask = np.require(available, dtype=np.bool_, requirements=['C', 'ALIGNED'])
+        arrays = tuple(np.require(array, dtype=np.float64, requirements=['C', 'ALIGNED']) for array in columns)
+        if len(arrays) != 9 or mask.ndim != 1 or any(array.shape != mask.shape for array in arrays):
+            raise ValueError('native active revision columns differ from their candidate mask')
+        pointer = ct.c_void_p
+        pointers = (pointer*len(arrays))(*(array.ctypes.data for array in arrays))
+        output = np.empty(len(mask), dtype=np.float64)
+        self.active_revision_kernel(len(mask), pointers, pointer(mask.ctypes.data), *math_functions,
+            params.theta_bbo_ticks, params.c_queue_improvement, params.c_price, pointer(output.ctypes.data))
+        return output
 
     def score_family_maxima(self, values, positions, offsets, masks):
         if self.score_family_kernel is None or not values.flags.c_contiguous:
