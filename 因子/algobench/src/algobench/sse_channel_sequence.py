@@ -17,11 +17,43 @@ from .formal_sse_clock_native import clock_build, order_support, stock_support
 CLOCK = "sse-reconstructed-seq-v1"
 EQUITY_CLOCK = "sse-reconstructed-seq-equity-v1"
 EQUITY_PREFIXES = ("600", "601", "603", "605", "688", "689")
+_CLOCK_ARRAYS = ("births", "residuals", "observed")
+_DELTA_ENCODING = "positive_deltas_v1"
 FIELDS = {
     "trade": ("seq", "channel_no", "code", "side", "bid_id", "ask_id", "data_time"),
     "order": ("seq", "channel_no", "code", "order_id", "data_time"),
     "cancel": ("seq", "channel_no", "code"),
 }
+
+
+def _encode_clock_deltas(arrays):
+    encoded = {}
+    for name, values in arrays.items():
+        deltas = np.diff(values)
+        encoded[name] = deltas.astype(np.min_scalar_type(int(deltas.max(initial=0))), copy=False)
+        encoded[name + "_initial"] = values[:1]
+    return encoded
+
+
+def _read_clock_arrays(archive, encoding):
+    if encoding is None:
+        return [archive[name] for name in _CLOCK_ARRAYS]
+    if encoding != _DELTA_ENCODING:
+        raise ValueError("unsupported channel sequence array encoding")
+    arrays = []
+    for name in _CLOCK_ARRAYS:
+        initial = archive[name + "_initial"]
+        deltas = archive[name]
+        if (initial.ndim != 1 or initial.size > 1 or initial.dtype != np.int64
+                or deltas.ndim != 1 or deltas.dtype.kind != "u"
+                or (deltas.size and (not initial.size or np.any(deltas > np.iinfo(np.int64).max)))):
+            raise ValueError("invalid channel sequence delta layout")
+        restored = np.empty(initial.size + deltas.size, dtype=np.int64)
+        restored[:initial.size] = initial
+        restored[initial.size:] = deltas
+        np.cumsum(restored, out=restored)
+        arrays.append(restored)
+    return arrays
 
 
 def load_equity_indices(root, days):
@@ -147,10 +179,12 @@ class ChannelSequenceIndex:
                      arrays=arrays, completeness=self.completeness)
         return dict(value, content_sha256=_digest(value))
 
-    def save(self, path, *, compression_level=None):
+    def save(self, path, *, compression_level=None, encode_deltas=False):
         path = Path(path)
         temporary = path.with_suffix(path.suffix + ".tmp")
-        arrays = dict(births=self.births, residuals=self.residuals, observed=self.observed)
+        arrays = {name: getattr(self, name) for name in _CLOCK_ARRAYS}
+        if encode_deltas:
+            arrays = _encode_clock_deltas(arrays)
         if compression_level is None:
             with temporary.open("wb") as stream:
                 np.savez_compressed(stream, **arrays)
@@ -161,6 +195,8 @@ class ChannelSequenceIndex:
                         np.lib.format.write_array(stream, values, allow_pickle=False)
         temporary.replace(path)
         manifest = dict(self.identity, payload_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+        if encode_deltas:
+            manifest["array_encoding"] = _DELTA_ENCODING
         path.with_suffix(path.suffix + ".json").write_text(
             json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")
 
@@ -173,8 +209,9 @@ class ChannelSequenceIndex:
         if hashlib.sha256(path.read_bytes()).hexdigest() != m["payload_sha256"]:
             raise ValueError("channel sequence payload hash mismatch")
         with np.load(path, allow_pickle=False) as a:
-            result = cls(m["day"], m["channel_no"], a["births"], a["residuals"],
-                         a["observed"], m["completeness"], m["input_sha256"],
+            births, residuals, observed = _read_clock_arrays(a, m.get("array_encoding"))
+            result = cls(m["day"], m["channel_no"], births, residuals,
+                         observed, m["completeness"], m["input_sha256"],
                          m["code_version"], m["descriptive_kappa"], m["clock"])
         if result.identity["content_sha256"] != m["content_sha256"]:
             raise ValueError("channel sequence identity mismatch")

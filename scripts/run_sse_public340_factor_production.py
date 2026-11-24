@@ -878,7 +878,8 @@ def ensure_clock(args, preflight, day, shared=None, *, stock_inputs=None, on_loc
         channel, clock = item
         target = directory/f'equity-{day}-channel-{channel}.npz'
         serialize_started = time.perf_counter()
-        clock.save(target, compression_level=1)
+        clock.save(target, compression_level=1,
+                   encode_deltas=resources.get('clock_delta_encoding', False))
         entry = dict(name=target.name,sha256=sha(target),identity=clock.identity)
         timings = dict(serialize_seconds=time.perf_counter()-serialize_started)
         if on_local_clock is None:

@@ -55,6 +55,21 @@ def index(o, t, c, channel=5):
     return build_channel_index(t, o, c, day=DAY, channel_no=channel, code_version="synthetic-v1")
 
 
+def test_channel_delta_cache_preserves_empty_axes_large_gaps_and_identity(tmp_path):
+    positions = np.array([1, 2**53 + 3, np.iinfo(np.int64).max], dtype=np.int64)
+    clock = ChannelSequenceIndex(DAY, 5, positions[1:2], positions[:0], positions, {},
+                                 "synthetic-input", "synthetic-code", clock=EQUITY_CLOCK)
+    for encode_deltas in (False, True):
+        path = tmp_path / f"clock-{encode_deltas}.npz"
+        clock.save(path, compression_level=1, encode_deltas=encode_deltas)
+        restored = ChannelSequenceIndex.load(path, expected_identity=clock.identity,
+                                             expected_clock=EQUITY_CLOCK)
+        for name in ("births", "residuals", "observed"):
+            np.testing.assert_array_equal(getattr(restored, name), getattr(clock, name))
+        np.testing.assert_array_equal(restored.map_sequence(positions), clock.map_sequence(positions))
+        assert restored.identity == clock.identity
+
+
 @pytest.mark.parametrize('clock',[CLOCK,EQUITY_CLOCK])
 @pytest.mark.parametrize('provenance',[None,'','a'*64])
 def test_channel_source_provenance_preserves_positions_and_full_validation(clock,provenance):

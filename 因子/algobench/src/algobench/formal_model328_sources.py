@@ -79,6 +79,8 @@ def resource_settings(resources):
         raise ValueError("model328 shared depth replay setting must be boolean")
     if type(resources.get('record_worker_cpu', False)) is not bool:
         raise ValueError('model328 worker CPU recording setting must be boolean')
+    if type(resources.get("clock_delta_encoding", False)) is not bool:
+        raise ValueError("channel clock delta encoding must be boolean")
     if resources.get("order_audit_storage", "full") not in ("full", "memory_summary"):
         raise ValueError("model328 order audit policy must be full or memory_summary")
     backlog = resources.get('source_unsigned_backlog_days', 2)
