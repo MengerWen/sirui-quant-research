@@ -5,7 +5,7 @@ import re
 
 import numpy as np
 
-from algobench.formal_exactness import frame_exactness_identity, frame_input_identities
+from algobench.formal_exactness import frame_exactness_identity, frame_input_identities, identities_sha256
 
 
 SCHEMA = "szse344-signed-order-permutation-v1"
@@ -66,3 +66,11 @@ def restore_order_permutation(frame, document):
     if frame_exactness_identity(restored) != identities["ordered"]:
         raise ValueError("restored order table differs from the signed row sequence")
     return restored
+
+
+def restore_signed_sequence_order(frame, identities, expected_sha256):
+    if frame["seq"].is_monotonic_increasing:
+        return None
+    ordered = frame.sort_values("seq", kind="stable", ignore_index=True)
+    candidate = {**identities, "order": frame_exactness_identity(ordered)}
+    return ordered if identities_sha256(candidate) == expected_sha256 else None

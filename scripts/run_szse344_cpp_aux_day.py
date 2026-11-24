@@ -24,7 +24,7 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from _szse344_cpp_checkpoints import NativeCheckpoints
-from _szse344_cpp_order_recovery import read_order_permutation, restore_order_permutation
+from _szse344_cpp_order_recovery import read_order_permutation, restore_order_permutation, restore_signed_sequence_order
 from algobench.cancel_phase_registry import cancel_phase_columns
 from algobench.config import load_config
 from algobench.depth_match_registry import depth_match_columns
@@ -272,16 +272,20 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
             if required_input_hashes is not None:
                 expected = required_input_hashes[item.code]
                 measured = identities_sha256(identities)
-                if measured != expected and order_permutation and order_permutation["code"] == item.code:
+                if measured != expected and "order" in identities:
                     order = tables["order"]
                     frame = stock_page_to_pandas(order) if isinstance(order, pa.Table) else order
-                    restored = restore_order_permutation(frame, order_permutation)
+                    restored = restore_signed_sequence_order(frame, identities, expected)
+                    recovery = dict(method="stable_sequence_order", original_sha256=measured)
+                    if restored is None and order_permutation and order_permutation["code"] == item.code:
+                        restored = restore_order_permutation(frame, order_permutation)
+                        recovery.update(method="signed_permutation", certificate_sha256=order_permutation["certificate_sha256"])
                     if restored is not None:
                         restore_started = perf_counter()
                         payload, pages, identities = envelope({**tables, "order": restored}, day, item.code, 65536,
                             input_multisets=multisets, numeric_hash=numeric_hash, compact=compact_pages)
                         pack_seconds += perf_counter() - restore_started
-                        restored_input = dict(original_sha256=measured, certificate_sha256=order_permutation["certificate_sha256"])
+                        restored_input = recovery
                         measured = identities_sha256(identities)
                 if measured != expected:
                     rejected[item.code] = dict(input_tables=identities, native_compute_skipped=True)

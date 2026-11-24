@@ -14,7 +14,9 @@ import pytest
 from algobench.formal_raw_consensus_audit import maximum_audit
 from algobench.formal_production_audit import daily_production_audit
 from algobench.formal_exactness import frame_exactness_identity, identities_sha256
-from _szse344_cpp_order_recovery import make_order_permutation, read_order_permutation, restore_order_permutation
+from _szse344_cpp_order_recovery import (
+    make_order_permutation, read_order_permutation, restore_order_permutation, restore_signed_sequence_order,
+)
 from probe_szse344_cpp_pages import (
     compare_opening_attribution, find_tied_input_order, native_stock_output_identities, reference_opening_attribution,
 )
@@ -114,6 +116,20 @@ def test_signed_order_permutation_reproduces_the_ordered_rows(tmp_path):
     path.write_text(json.dumps(document), encoding="utf-8")
     with pytest.raises(ValueError, match="cover each signed row"):
         read_order_permutation(path, date=chosen["date"], reference_sha256=chosen["reference_sha256"], codes={chosen["code"]})
+
+
+def test_signed_sequence_order_requires_the_full_stock_signature():
+    expected = pd.DataFrame({"seq": [5, 13, 13], "channel_no": [2, 3, 1], "qty": [7, 4, 2]})
+    incoming = expected.iloc[[1, 0, 2]].reset_index(drop=True)
+    trade = frame_exactness_identity(pd.DataFrame({"seq": [7], "qty": [1]}))
+    signature = identities_sha256({"order": frame_exactness_identity(expected), "trade": trade})
+    identities = {"order": frame_exactness_identity(incoming), "trade": trade}
+
+    pd.testing.assert_frame_equal(restore_signed_sequence_order(incoming, identities, signature), expected)
+    assert restore_signed_sequence_order(incoming, {**identities, "trade": {"rows": 1}}, signature) is None
+    changed = incoming.copy()
+    changed.loc[0, "qty"] += 1
+    assert restore_signed_sequence_order(changed, identities, signature) is None
 
 
 def test_native_days_overlap_only_after_stock_phase(monkeypatch):
