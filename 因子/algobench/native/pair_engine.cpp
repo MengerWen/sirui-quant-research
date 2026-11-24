@@ -2261,6 +2261,32 @@ struct PackedAssignmentRows {
     }
 };
 
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+__attribute__((target("avx512f")))
+unsigned packed_assignment_reachable(const PackedAssignmentRows::Row& row, std::int64_t first,
+                                     const double* dual, const std::uint64_t* seen,
+                                     std::uint64_t settled, double offset, double bound) {
+    const auto* edges = row.edges + 16 * first;
+    const auto low = _mm512_loadu_si512(edges);
+    const auto high = _mm512_loadu_si512(edges + 64);
+    const auto weight_positions = _mm512_setr_epi64(0, 2, 4, 6, 8, 10, 12, 14);
+    const auto column_positions = _mm512_setr_epi64(1, 3, 5, 7, 9, 11, 13, 15);
+    const auto columns = _mm512_and_si512(_mm512_permutex2var_epi64(low, column_positions, high),
+                                           _mm512_set1_epi64(0xffffffff));
+    const auto tags = _mm512_i64gather_epi64(columns, seen, 8);
+    const auto pending = _mm512_cmpneq_epi64_mask(_mm512_and_si512(tags, _mm512_set1_epi64(-2)),
+                                                 _mm512_set1_epi64(settled));
+    if (!pending) return 0;
+    const auto weights = _mm512_castsi512_pd(_mm512_permutex2var_epi64(low, weight_positions, high));
+    const auto margin = _mm512_sub_pd(weights, _mm512_set1_pd(row.penalty));
+    const auto costs = _mm512_castsi512_pd(_mm512_xor_si512(_mm512_castpd_si512(margin),
+                                                           _mm512_set1_epi64(INT64_MIN)));
+    const auto potential = _mm512_mask_i64gather_pd(_mm512_setzero_pd(), pending, columns, dual, 8);
+    const auto reduced = _mm512_sub_pd(_mm512_sub_pd(costs, potential), _mm512_set1_pd(offset));
+    return _mm512_mask_cmp_pd_mask(pending, reduced, _mm512_set1_pd(bound), _CMP_NGT_UQ);
+}
+#endif
+
 template<class Offset, class Column = Offset>
 struct BorrowedWeightRows {
     struct Row {
@@ -2427,6 +2453,10 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
     std::vector<double> v(nc, 0), distance(nc);
     std::unique_ptr<PackedAssignmentBounds> block_bounds;
     if constexpr (Blocks) block_bounds = std::make_unique<PackedAssignmentBounds>(rows, nr, nc, block_budget);
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+    constexpr bool packed_relaxation = Blocks && !Trace && std::is_same_v<Rows, PackedAssignmentRows>;
+    const bool vector_relaxation = packed_relaxation && __builtin_cpu_supports("avx512f");
+#endif
     std::vector<std::uint64_t> seen(nc);
     std::vector<std::int64_t> y(nc, -1), todo(nc), lab(nc), extra_reached(nc);
     std::unique_ptr<AssignmentFrontier> frontier;
@@ -2542,45 +2572,66 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
             // well, since floating-point relaxation can produce a value below its minimum.
             double bound = std::max(free_distance, minimum);
             if constexpr (Trace) ++relaxed_rows;
-            const auto relax = [&](std::int64_t first, std::int64_t end) {
-                for (auto t = first; t < end; ++t) {
-                    if constexpr (Trace) ++relaxed_edges;
-                    const auto j = reached_row.column(t);
-                    const auto visit = seen[j];
-                    if ((visit & ~alternate_predecessor) == settled_visit) {
-                        if constexpr (Trace) ++settled_edges;
-                        continue;
+            const auto relax_edge = [&](std::int64_t t) {
+                if constexpr (Trace) ++relaxed_edges;
+                const auto j = reached_row.column(t);
+                const auto visit = seen[j];
+                if ((visit & ~alternate_predecessor) == settled_visit) {
+                    if constexpr (Trace) ++settled_edges;
+                    return false;
+                }
+                const auto value = reached_row.cost(t) - v[j] - offset;
+                if constexpr (Bound) {
+                    if (value > bound) {
+                        if constexpr (Trace) ++above_bound;
+                        return false;
                     }
-                    const auto value = reached_row.cost(t) - v[j] - offset;
+                }
+                const auto known = (visit >> 2) == epoch;
+                const auto old = known ? distance[j] : std::numeric_limits<double>::infinity();
+                if (value < old) {
+                    if constexpr (Trace) { ++improvements; new_columns += !known; }
                     if constexpr (Bound) {
-                        if (value > bound) {
-                            if constexpr (Trace) ++above_bound;
-                            continue;
+                        if (value < free_distance && y[j] == -1) {
+                            free_distance = value;
+                            bound = std::max(free_distance, minimum);
                         }
                     }
-                    const auto known = (visit >> 2) == epoch;
-                    const auto old = known ? distance[j] : std::numeric_limits<double>::infinity();
-                    if (value < old) {
-                        if constexpr (Trace) { ++improvements; new_columns += !known; }
-                        if constexpr (Bound) {
-                            if (value < free_distance && y[j] == -1) {
-                                free_distance = value;
-                                bound = std::max(free_distance, minimum);
-                            }
+                    if (!known) extra_reached[extra_count++] = j;
+                    distance[j] = value; seen[j] = initial_visit | alternate_predecessor; lab[j] = i;
+                    if (indexed) frontier->decrease(j);
+                    if (value == minimum) {
+                        if (y[j] == -1) {
+                            update_dual(last);
+                            assign(j, i0);
+                            return true;
                         }
-                        if (!known) extra_reached[extra_count++] = j;
-                        distance[j] = value; seen[j] = initial_visit | alternate_predecessor; lab[j] = i;
-                        if (indexed) frontier->decrease(j);
-                        if (value == minimum) {
-                            if (y[j] == -1) {
-                                update_dual(last);
-                                assign(j, i0);
-                                return true;
+                        todo[++head] = j;
+                        seen[j] |= column_settled;
+                    }
+                }
+                return false;
+            };
+            const auto relax = [&](std::int64_t first, std::int64_t end) {
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+                if constexpr (packed_relaxation) {
+                    if (vector_relaxation) {
+                        const auto stop = std::min(end, reached_row.count);
+                        for (; first + 8 <= stop; first += 8) {
+                            // The bound can only tighten during this row. Relax surviving lanes
+                            // in the original order to preserve the solver's tie decisions.
+                            auto mask = packed_assignment_reachable(reached_row, first, v.data(), seen.data(),
+                                                                    settled_visit, offset, bound);
+                            while (mask) {
+                                if (relax_edge(first + std::countr_zero(mask))) return true;
+                                mask &= mask - 1;
                             }
-                            todo[++head] = j;
-                            seen[j] |= column_settled;
                         }
                     }
+                }
+#endif
+                for (; first < end; ++first) {
+                    if (relax_edge(first)) return true;
                 }
                 return false;
             };
