@@ -212,8 +212,10 @@ def test_compact_native_ledger_keeps_full_public_input_exact():
     assert audit['input_handoff'] == expected_audit['input_handoff']
 
 
-def test_calibration_fifo_preserves_ahead_quantity_and_missing_references(monkeypatch):
+@pytest.mark.parametrize('projection', [None, 'post_quote_projection', 'calibration_projection'])
+def test_certified_fifo_preserves_ahead_quantity_and_missing_references(monkeypatch, projection):
     from algobench import formal_sse_order_ledger_native as native
+    from algobench.sse_phase import PhaseStatus
     from test_sse_order_flow import book, tables
 
     if native.order_ledger_build() is None:
@@ -230,10 +232,23 @@ def test_calibration_fifo_preserves_ahead_quantity_and_missing_references(monkey
         (13, '09:30:02', 3, 'S', 100),
         (14, '09:30:02', 99, 'S', 300),
     ])
-    actual, info = adapt_tables(raw, calibration_projection=True)
+    options = dict(phase=PhaseStatus(present=True))
+    if projection is not None:
+        options[projection] = True
+    implementation = native.fifo_prestate
+    observations = []
+
+    def observe(*args):
+        result = implementation(*args)
+        observations.append(len(result))
+        return result
+
+    monkeypatch.setattr(native, 'fifo_prestate', observe)
+    actual, info = adapt_tables(raw, **options)
     assert info['numeric_prestate']
+    assert len(observations) == 1 and observations[0] > 0
     monkeypatch.setattr(native, 'order_ledger_build', lambda: None)
-    expected, _ = adapt_tables(raw, calibration_projection=True)
+    expected, _ = adapt_tables(raw, **options)
     for field in ('events', 'lifecycle', 'event_prestate'):
         pd.testing.assert_frame_equal(getattr(actual, field), getattr(expected, field), check_exact=True)
     state = actual.event_prestate

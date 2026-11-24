@@ -401,7 +401,7 @@ def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_look
     emit_mask=sum(leg_bits[name] for name in emitted)
     capture_fifo = 'qty_ahead_pre' in columns
     native = None
-    if capture_fifo and projected_columns is not None and reconstruction._numeric_order_projection is not None:
+    if capture_fifo and reconstruction._numeric_order_projection is not None:
         from .formal_sse_order_ledger_native import order_ledger_build
         native = order_ledger_build()
     output = _compiled_replay(kind, evidence, np.ones(len(kind), dtype=np.bool_),
@@ -414,7 +414,7 @@ def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_look
         from .formal_sse_order_ledger_native import fifo_prestate
         ahead = fifo_prestate(native[3], len(ids), kind, side, qty, price, owner, bid, ask, source, legs)
         output[6][:, _QTY_AHEAD] = ahead
-        if capture_post:
+        if capture_post and 'qty_ahead_pre' in post_columns:
             output[14][:, _QTY_AHEAD] = ahead
     # 沪市方向由成交消息给出；引用资格逐腿判断，不要求主动方先有 A。
     trades = np.flatnonzero((kind == 1) & evidence)
