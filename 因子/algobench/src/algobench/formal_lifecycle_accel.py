@@ -108,6 +108,21 @@ def prepare_lifecycle_kernel():
     _replay.disable_compile()
 
 
+def _ordered_submit_index(submitted, sequence, order_ids):
+    submit_sequence = submitted.seq.to_numpy(copy=False)
+    submit_orders = submitted.action_order_id.to_numpy(copy=False)
+    if (submit_sequence.dtype != np.int64 or submit_orders.dtype != np.int64
+            or np.any(submit_sequence[1:] <= submit_sequence[:-1])):
+        return None
+    positions = np.searchsorted(submit_sequence, sequence)
+    present = np.flatnonzero(positions < len(submit_sequence))
+    locations = positions[present]
+    matched = (submit_sequence[locations] == sequence[present]) & (submit_orders[locations] == order_ids[present])
+    found = np.full(len(sequence), -1, dtype=np.int64)
+    found[present[matched]] = locations[matched]
+    return found
+
+
 def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None, materialize_children=True):
     """Return the full v1 ledger, or None when its clean-ledger proof does not apply."""
     if njit is None or events.empty:
@@ -161,11 +176,14 @@ def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None, mater
     if not len(selected):
         return reference._empty_formal_lifecycle(window_spec)
     submitted = prestate.loc[prestate.event_leg.eq("order")]
-    key_columns = ["seq", "action_order_id"]
-    if submitted.duplicated(key_columns).any():
-        return None
-    keys = pd.MultiIndex.from_frame(submitted[key_columns])
-    found = keys.get_indexer(pd.MultiIndex.from_arrays((seq[order_pos], ids)))
+    order_sequences = seq[order_pos]
+    found = _ordered_submit_index(submitted, order_sequences, ids) if not materialize_children else None
+    if found is None:
+        key_columns = ["seq", "action_order_id"]
+        if submitted.duplicated(key_columns).any():
+            return None
+        keys = pd.MultiIndex.from_frame(submitted[key_columns])
+        found = keys.get_indexer(pd.MultiIndex.from_arrays((order_sequences, ids)))
     present = found >= 0
     def integer_column(name):
         column = submitted[name]

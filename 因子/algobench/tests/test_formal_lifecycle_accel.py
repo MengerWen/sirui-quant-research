@@ -5,7 +5,7 @@ import pytest
 from algobench.event_prestate import build_event_prestate
 from algobench.event_windows import canonicalize_event_block, split_event_windows
 from algobench.formal_lifecycle import build_formal_lifecycle, _formal_lifecycle_events
-from algobench.formal_lifecycle_accel import clean_lifecycle, njit, prepare_lifecycle_kernel
+from algobench.formal_lifecycle_accel import _ordered_submit_index, clean_lifecycle, njit, prepare_lifecycle_kernel
 from algobench.formal_exactness import frame_exactness_identity
 from test_formal_lifecycle import _event, _synthetic_windows
 
@@ -61,6 +61,16 @@ def resting_orders(frame):
     return result
 
 
+def test_ordered_submit_index_matches_both_keys_and_falls_back_for_repeated_sequences():
+    submitted = pd.DataFrame(dict(seq=np.array([2, 4, 8], dtype=np.int64),
+        action_order_id=np.array([9, 11, 13], dtype=np.int64)))
+    sequence = np.array([1, 2, 4, 8, 9], dtype=np.int64)
+    orders = np.array([9, 9, 99, 13, 13], dtype=np.int64)
+    np.testing.assert_array_equal(_ordered_submit_index(submitted, sequence, orders), [-1, 0, -1, 2, -1])
+    np.testing.assert_array_equal(_ordered_submit_index(submitted.iloc[:0], sequence, orders), -1)
+    assert _ordered_submit_index(submitted.iloc[[0, 0, 2]], sequence, orders) is None
+
+
 @pytest.mark.parametrize("seed", range(8))
 def test_clean_native_ledger_matches_complete_scalar_ledger_and_all_child_identities(seed):
     prepare_lifecycle_kernel()
@@ -76,6 +86,21 @@ def test_clean_native_ledger_matches_complete_scalar_ledger_and_all_child_identi
     assert frame_exactness_identity(actual) == frame_exactness_identity(expected)
     assert frame_exactness_identity(prestate) == before
     pd.testing.assert_frame_equal(build_formal_lifecycle(windows, event_prestate=prestate), expected, check_exact=True)
+
+
+def test_projected_lifecycle_keeps_the_exact_ledger_with_an_ordered_submit_axis(monkeypatch):
+    from algobench import formal_lifecycle_accel
+    windows = split_event_windows(canonicalize_event_block(clean_events(47)))
+    events = _formal_lifecycle_events(windows)
+    prestate = build_event_prestate(windows)
+    submitted = prestate.loc[prestate.event_leg.eq('order')]
+    births = events.loc[events.etype.eq('order')]
+    assert _ordered_submit_index(submitted, births.seq.to_numpy(), births.order_id.to_numpy()) is not None
+    actual = clean_lifecycle(events, prestate, windows.window_spec, materialize_children=False)
+    monkeypatch.setattr(formal_lifecycle_accel, '_ordered_submit_index', lambda *args: None)
+    reference = clean_lifecycle(events, prestate, windows.window_spec, materialize_children=False)
+    pd.testing.assert_frame_equal(actual, reference, check_exact=True)
+    assert actual.attrs == reference.attrs
 
 
 @pytest.mark.parametrize("failure", ["missing_ref", "over_reduction", "negative_qty", "vendor_mismatch", "duplicate_order", "large_integer"])
