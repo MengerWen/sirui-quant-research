@@ -1,10 +1,14 @@
 """原生回放与因子引擎之间的显式输入合同。"""
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
+
+if TYPE_CHECKING:
+    from .formal_pair_stream import ReplayedPairChildren
 
 
 @dataclass(frozen=True)
@@ -33,6 +37,7 @@ class FactorInput:
     lifecycle: pd.DataFrame
     event_prestate: pd.DataFrame
     options: FactorInputOptions = DEFAULT_FACTOR_INPUT_OPTIONS
+    _pair_children: ReplayedPairChildren | None = field(default=None, repr=False, compare=False)
 
     def __post_init__(self):
         if self.lifecycle.order_id.duplicated().any():

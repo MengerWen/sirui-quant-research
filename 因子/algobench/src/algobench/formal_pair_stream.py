@@ -128,6 +128,22 @@ class PreparedPairCandidateInputs:
 
 
 @dataclass(frozen=True)
+class ReplayedPairChildren:
+    """Pair child axes produced by a qualified lifecycle replay."""
+
+    order_id: np.ndarray
+    submit_seq: np.ndarray
+    cancels: pairing._CancelColumns
+    child_csr: pairing._ChildEventCSR
+
+    def bind(self, orders: pairing._OrderColumns) -> PreparedPairCandidateInputs | None:
+        if (not np.array_equal(orders.order_id, self.order_id)
+                or not np.array_equal(orders.submit_seq, self.submit_seq)):
+            return None
+        return PreparedPairCandidateInputs(orders, self.cancels, self.child_csr)
+
+
+@dataclass(frozen=True)
 class PairStreamSummary:
     stats: pairing.PairCandidateBuildStats
     replacement_order_ids: np.ndarray

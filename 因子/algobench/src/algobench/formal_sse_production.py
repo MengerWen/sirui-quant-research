@@ -2,6 +2,7 @@
 from collections import Counter
 from contextlib import nullcontext
 from copy import deepcopy
+from dataclasses import replace
 from datetime import time
 from functools import lru_cache
 from pathlib import Path
@@ -227,6 +228,8 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
     from .formal_pair_shard_execution import PairShardExecution, pair_shard_execution
     from .formal_sse_pair_dispatch import sse_stock_stream, stock_stream_settings
     from .formal_f40_execution import F40Execution, f40_execution
+    from .formal_array_native import current_array_native_execution
+    from .formal_lifecycle_accel import capture_replayed_pair_children
     from .formal_runtime_corrected344 import local_parameter_sources
     start, cpu = timing.perf_counter(), timing.process_time()
     child_cpu = sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])
@@ -267,6 +270,7 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
         settings['enabled'] = False
     settings = PairShardExecution(**settings,ledger=state['ledger'],input_rows=item.input_rows)
     result = None
+    capture_pair_children = current_array_native_execution().replay_pair_children and not reference
     try:
         if on_phase: on_phase('public_input_begin')
         mark = timing.perf_counter()
@@ -277,9 +281,13 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             return dict(**basic,values=np.full(340,np.nan),status='excluded',reason=error.reason,audit=None,
                 wall_seconds=timing.perf_counter()-start,cpu_seconds=timing.process_time()-cpu)
         order_replay_seconds = timing.perf_counter() - mark
-        public,diagnostic = build_public_input(events,window_spec=production_window(),
-            channel_index=state['clocks'][item.date][channel],phase=phase,reconstruction=replay,
-            post_quote_projection=post_quote_projection)
+        capture = capture_replayed_pair_children() if capture_pair_children else nullcontext(())
+        with capture as pair_children:
+            public,diagnostic = build_public_input(events,window_spec=production_window(),
+                channel_index=state['clocks'][item.date][channel],phase=phase,reconstruction=replay,
+                post_quote_projection=post_quote_projection)
+        if len(pair_children) == 1:
+            public = replace(public, _pair_children=pair_children[0])
         input_seconds = timing.perf_counter()-mark
         if on_phase: on_phase('public_input_complete')
         f40_cache_telemetry={}
@@ -358,6 +366,8 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             **({'scorer_execution_seconds':dict(result.proxy_bank_telemetry['scorer_execution_seconds'])}
                 if profile_scorers else {}),
             pair_counts=dict(result.pair_reduction_counts),shards=telemetry.get('production_pair_shards',{}),
+            **({'pair_child_axes_reused': bool(telemetry.get('pair_child_axes_reused'))}
+                if capture_pair_children else {}),
             shard_admission=result.pair_reduction_telemetry.get('production_pair_admission'),
             special_positive_gap_edges=gap,
             f40_matching_cache=f40_cache_telemetry,

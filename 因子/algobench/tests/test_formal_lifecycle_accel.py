@@ -106,6 +106,29 @@ def test_lifecycle_keeps_the_exact_ledger_with_an_ordered_submit_axis(monkeypatc
     assert actual.attrs == reference.attrs
 
 
+@pytest.mark.parametrize("seed", [7, 47])
+def test_clean_replay_reuses_exact_pair_children(seed):
+    from dataclasses import fields, replace
+    from algobench.formal_lifecycle_accel import capture_replayed_pair_children
+    from algobench.formal_pairing import _prepare_order_columns, _flatten_cancel_columns, _build_child_event_csr
+
+    windows = split_event_windows(canonicalize_event_block(clean_events(seed)))
+    prestate = build_event_prestate(windows)
+    with capture_replayed_pair_children() as children:
+        lifecycle = clean_lifecycle(_formal_lifecycle_events(windows), prestate, windows.window_spec)
+    assert len(children) == 1
+    orders = _prepare_order_columns(lifecycle)
+    prepared = children[0].bind(orders)
+    assert prepared is not None
+    assert children[0].bind(replace(orders, submit_seq=orders.submit_seq + 1)) is None
+    for actual, expected in ((prepared.cancels, _flatten_cancel_columns(orders)),
+                             (prepared.child_csr, _build_child_event_csr(orders))):
+        for column in fields(actual):
+            left, right = getattr(actual, column.name), getattr(expected, column.name)
+            assert left.dtype == right.dtype
+            np.testing.assert_array_equal(left.view(np.uint8), right.view(np.uint8))
+
+
 @pytest.mark.parametrize("failure", ["missing_ref", "over_reduction", "negative_qty", "vendor_mismatch", "duplicate_order", "large_integer"])
 def test_unproven_ledger_uses_scalar_replay_with_exact_anomalies(failure):
     frame = clean_events(7, 12)

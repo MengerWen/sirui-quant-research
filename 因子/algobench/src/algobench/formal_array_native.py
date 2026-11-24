@@ -40,9 +40,11 @@ class ArrayNativeExecution:
     directional_minimum_f_rows: int = 0
     directional_f_columns: int = 0
     public_level_manifest: str | None = None
+    replay_pair_children: bool = False
 
     def __post_init__(self):
         if (type(self.enabled) is not bool or type(self.cancel_price) is not bool
+                or type(self.replay_pair_children) is not bool
                 or self.enabled and not self.build_manifest):
             raise ValueError('native factor arrays require a boolean switch and a frozen build')
         if type(self.cancel_price_minimum_rows) is not int or self.cancel_price_minimum_rows < 0:
@@ -78,6 +80,8 @@ def array_native_identity(resources):
     execution = asdict(settings)
     if settings.public_level_manifest is None:
         execution.pop('public_level_manifest')
+    if not settings.replay_pair_children:
+        execution.pop('replay_pair_children')
     result = dict(execution=execution, build=load_array_library(settings.build_manifest).identity)
     if settings.object_hash_manifest:
         from .formal_exactness_native import load_exact_object_library

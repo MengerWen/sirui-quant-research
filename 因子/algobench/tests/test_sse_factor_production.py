@@ -171,8 +171,11 @@ def test_formal_sse_runtime_binds_shared_matrix_engine_without_deep_market_fallb
 
 
 def test_production_audits_match_with_shared_artifact_capture_disabled(runtime, tmp_path):
+    from contextlib import nullcontext
+    from dataclasses import replace
     import numpy as np
     import pandas as pd
+    from algobench.formal_lifecycle_accel import capture_replayed_pair_children
     from algobench.formal_raw_bank_diagnostics import verify_in_memory_order_audits
     from snapshot.events import build_event_stream
     from test_sse_order_flow import tables, book
@@ -183,10 +186,15 @@ def test_production_audits_match_with_shared_artifact_capture_disabled(runtime, 
         (8, '09:30:02', 11, 'B', 300, 9.98),
     ], [(5, '09:30:00', 10, 2, 'B', 600, 10.)], [(7, '09:30:01', 10, 'B', 300)])
     outputs = []
-    for capture in (True, False):
+    for capture, reuse_pairs in ((True, False), (False, False), (False, True)):
         engine = build_production_engine(runtime, tmp_path, capture_exactness_evidence=capture,
             capture_version_comparisons=capture)
-        public, _ = adapt_tables(raw)
+        pair_capture = capture_replayed_pair_children() if reuse_pairs else nullcontext(())
+        with pair_capture as children:
+            public, _ = adapt_tables(raw)
+        if reuse_pairs:
+            assert len(children) == 1
+            public = replace(public, _pair_children=children[0])
         result = engine.run_stock_day(build_event_stream(*raw), date='2026-06-30', code='600000',
             factor_input=public)
         try:
@@ -194,14 +202,16 @@ def test_production_audits_match_with_shared_artifact_capture_disabled(runtime, 
                 date='2026-06-30', code='600000', window_token=production_window().output_token)
             outputs.append((result.row.loc[:, list(engine.formal_columns)], result.pair_reduction_counts, audit))
             assert bool(result.exactness_evidence) is capture
+            assert bool(result.pair_candidates.stream_telemetry.get('pair_child_axes_reused')) is reuse_pairs
             for name in ('context_version_comparison', 'window_state_comparison'):
                 assert (name in result.proxy_bank_telemetry) is capture
         finally:
             result.pair_candidates.close()
-    left, right = (output[0] for output in outputs)
-    pd.testing.assert_frame_equal(left, right, check_exact=True)
-    np.testing.assert_array_equal(left.to_numpy(float).view(np.uint64), right.to_numpy(float).view(np.uint64))
-    assert outputs[0][1:] == outputs[1][1:]
+    left = outputs[0][0]
+    for right, counts, audit in outputs[1:]:
+        pd.testing.assert_frame_equal(left, right, check_exact=True)
+        np.testing.assert_array_equal(left.to_numpy(float).view(np.uint64), right.to_numpy(float).view(np.uint64))
+        assert outputs[0][1:] == (counts, audit)
 
 
 def test_parameter_source_change_is_rejected(runtime, tmp_path):

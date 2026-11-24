@@ -3492,9 +3492,16 @@ class _SharedArtifactBuild:
             lifecycle = graph.get(Artifact.LIFECYCLE)
             event_prestate = graph.get(Artifact.PRESTATE)
             from .formal_pair_workload_routing import route_stock_pairs
+            prepared = self.direct_pair_inputs if self.pair_direct_preparation else None
+            reused_pair_children = False
+            if prepared is None and self.factor_input is not None and self.active_policy() is None:
+                pair_children = self.factor_input._pair_children
+                if pair_children is not None:
+                    prepared = pair_children.bind(pairing._prepare_order_columns(lifecycle))
+                    reused_pair_children = prepared is not None
             prepared_inputs, _ = route_stock_pairs(
                 lifecycle,
-                self.direct_pair_inputs if self.pair_direct_preparation else None,
+                prepared,
                 self.candidate_gate_config.pair_horizon_nanoseconds / 1_000_000_000,
             )
             from .formal_pair_reducers import PairReducerSink
@@ -3617,6 +3624,8 @@ class _SharedArtifactBuild:
                 if isinstance(sink, CurrentRunPairReplay) and not sink.overflowed:
                     sink.canonical_events=self.canonical_events
             stats = value.stats
+            if reused_pair_children:
+                value._stream_telemetry = dict(value.stream_telemetry, pair_child_axes_reused=True)
             stream_telemetry = dict(value.stream_telemetry)
             stream_phases = dict(stream_telemetry.get("phase_seconds", {}))
             self.phase_seconds.update(

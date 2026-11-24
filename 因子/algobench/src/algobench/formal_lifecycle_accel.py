@@ -1,7 +1,10 @@
 """在引用完整、数量守恒的订单账本上执行原生数组回放。"""
+from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import lru_cache
+
 import numpy as np
 import pandas as pd
-from functools import lru_cache
 
 try:
     from numba import njit
@@ -10,6 +13,17 @@ except ImportError:
 
 
 _NA = np.iinfo(np.int64).min
+_PAIR_CHILD_CAPTURE = ContextVar("lifecycle_pair_child_capture", default=None)
+
+
+@contextmanager
+def capture_replayed_pair_children():
+    children = []
+    token = _PAIR_CHILD_CAPTURE.set(children)
+    try:
+        yield children
+    finally:
+        _PAIR_CHILD_CAPTURE.reset(token)
 
 
 def inferred_optional_int64(values, missing=None):
@@ -291,7 +305,49 @@ def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None, mater
         _column_hashes.update(date=constant_string_column_hashes(day.date().isoformat(), len(selected)),
             code=constant_string_column_hashes(code, len(selected)),
             anomaly_reasons=empty_sequence_column_hashes(len(selected)))
+    pair_children = _PAIR_CHILD_CAPTURE.get()
+    if pair_children is not None and np.all(np.isin(side[selected], ("B", "S"))):
+        pair_children.append(_pair_children_from_clean_replay(
+            ids[selected], order_sequences[selected], target, child_owner, child_pos, kind,
+            seq, quantities, events.ts.to_numpy(dtype="datetime64[ns]").view(np.int64), before,
+        ))
     return result
+
+
+def _pair_children_from_clean_replay(order_id, submit_seq, target, child_owner, child_pos,
+                                    kind, seq, quantities, timestamps, before):
+    from .formal_pairing import _CancelColumns, _ChildEventCSR
+    from .formal_pair_stream import ReplayedPairChildren
+
+    owners = target[child_owner]
+    keep = owners >= 0
+    owners, positions = owners[keep], child_pos[keep]
+    order = np.lexsort((seq[positions], owners))
+    owners, positions = owners[order], positions[order]
+    traded = kind[positions] == 1
+    offsets = np.r_[0, np.cumsum(np.bincount(owners, minlength=len(order_id)), dtype=np.int64)]
+
+    # Clean replay guarantees nonnegative integer quantities, a non-overflowing
+    # global sum, and per-order cumulative quantities representable as float64.
+    consumed = np.r_[0, np.cumsum(quantities[positions], dtype=np.int64)]
+    trade_count = np.r_[0, np.cumsum(traded, dtype=np.int64)]
+    starts = offsets[owners]
+    children = _ChildEventCSR(
+        offsets, seq[positions], (consumed[1:] - consumed[starts]).astype(np.float64),
+        trade_count[1:] - trade_count[starts],
+    )
+
+    cancel_positions, cancel_owners = positions[~traded], owners[~traded]
+    cancel_offsets = np.r_[0, np.cumsum(
+        np.bincount(cancel_owners, minlength=len(order_id)), dtype=np.int64)]
+    ordinals = np.arange(len(cancel_owners), dtype=np.int64) - cancel_offsets[cancel_owners]
+    valid = timestamps[cancel_positions] != _NA
+    cancel_positions = cancel_positions[valid]
+    cancels = _CancelColumns(
+        cancel_owners[valid], ordinals[valid], seq[cancel_positions], timestamps[cancel_positions],
+        before[cancel_positions, 0].astype(np.float64), quantities[cancel_positions].astype(np.float64),
+    )
+    return ReplayedPairChildren(order_id, submit_seq, cancels, children)
 
 
 def materialize_lifecycle_children(**arguments):
