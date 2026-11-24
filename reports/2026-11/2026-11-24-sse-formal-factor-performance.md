@@ -30,6 +30,12 @@
 
 分片按图容量合并后，同股的归并次数降至 117，协调开销降至 27.789 核秒，配对阶段用时 47.003 秒。最终 BBO 匹配从 9.590 秒升至 30.299 秒，整股用时 149.071 秒。两轮的原生引擎版本也有变化，整股耗时差异涵盖这些变化及服务波动。340 列、四份审计及候选计数再次通过。
 
+`7e1868e64` 的 C++ 图索引保留完整哈希，扩容复用哈希并批量扩充记录块目录。600839 的配对为 38.581 秒，协调开销 24.106 核秒，最终 BBO 匹配 14.930 秒。整股为 138.079 秒、242.796 核秒。
+
+`6129937fd` 配对用时 39.068 秒，最终 BBO 匹配用时 7.101 秒，F40 用时 26.200 秒。整股为 115.262 秒、215.823 核秒，guard 为 120.703 秒、峰值 15.40 GiB，零 swap。两轮的四份审计、11.718 亿个 F40 候选和 340 列逐位一致。该轮同时使用原生匹配轴、图连通分量和低分窗口批量归约，整股差值包含三个执行环节及读数波动。
+
+`5a50e3d0f` 的 2,266 股中，89 股的三表行数超过原生逐股默认上限 24,000 行，17 股超过 60,000 行。剔除最重三股后的工位合计消耗 2,048.630 核秒。逐股阶段时长累计中，评分 620.745 股秒、共享中间表 550.081 股秒、归约 334.431 股秒、公开输入及回放 288.270 股秒。部分分项有共同计时段。
+
 ## 正常入口的执行变更
 
 | 提交 | 执行变化 | 已完成核对 |
@@ -47,9 +53,13 @@
 | `5487584e4` | 正常入口为频道时钟使用一级 deflate 封装 | 76 项回归通过，1 项可选检查跳过。合成 250 万条观察序列的封装为 1.046→0.132 秒，三数组 SHA 一致。 |
 | `5a50e3d0f` | 沪市小 Parquet 与 NPZ 通过深市共用的原生对象传输入库 | 发布与入口回归 95 项通过。Linux 全池、四组来源、六个频道时钟和合并面板独立持久回读通过。 |
 | `2cca8a31f` | C++ 分片扫描到图容量或撤单分区结束后合图 | Windows 27 项入口及路由回归通过，Linux 两项原生分区检查及 600839 冻结真行情逐位核对通过。 |
+| `7e1868e64` | 原生 BBO 合图复用桶内哈希并批量扩充指针目录 | 约 314.6 万条合成唯一边、重复键和完整哈希冲突核对通过，构图中位 3.263→2.234 秒。Linux 63 项回归及 600839 真行情通过。 |
+| `1d469348a`、`fd68a8281` | 最终 BBO 复用 C++ 匹配轴和连通分量归约，按原罚项与浮点边界批量计数 | 400 万合成候选的匹配轴和分量归约中位 0.469→0.036 秒。低分窗口的 3,960 万个合成响应访问数降到 326,700，候选计数、支持和图一致。Linux 79 项及 600839 真行情通过。 |
+| `6209a88c6` | F34 一次对齐撤单及补单队列，按原链内顺序累加 | Linux 和 Windows 定向回归通过，2,500 边合成对照 8.475→2.432 毫秒，链级值逐位一致。 |
 
 ## 持久证据
 
+- 600839 原生图索引对照对象为 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-600839-packed-graph-01a20b70-r01/probes/sse-p75-600839-packed-graph-01a20b70-r01.json`，SHA-256 为 `77eb97ebef9b8055427265939335a45142fac65ead01fbbd48a8a537640f3eaa`。匹配轴与窗口归约的对照对象为 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-600839-window-bounds-01a20b70-r02/probes/sse-p75-600839-window-bounds-01a20b70-r02.json`，SHA-256 为 `c6441f1199177fa6cdeb3b6cfe3980616c54f5f9398f0d53203ea40381744f48`。
 - 600839 按容量合图的对照对象为 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-600839-capacity-flush-01a20b70-r01/probes/sse-p75-600839-capacity-flush-01a20b70-r01.json`，SHA-256 为 `33f7446387734c41430a465d92a6bf3eed1ae1e34e12e4154abba9edb992275d`。单股正式审计摘要为 `3840736dc704970ae937c1cce98bd5eaa48cc6d69c3b5a25ba81b168b04ccefd`。
 - 原生对象发布轮对照对象为 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-native-publication-01a20b70-cold-r01/comparison/comparison.json`，SHA-256 为 `468b62bb89a5196ae4c6d591bca6d08428f9d23747fcf3536f988fc684818364`。单股并行配对的对照对象为 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-600839-parallel-native-01a20b70-r04/probes/sse-p75-600839-parallel-native-01a20b70-r04.json`，SHA-256 为 `670372f956d617cf60f3e74088c4fa8a36aac20af7028498d7f21a3f0ffadcdb`。两轮均通过对象独立回读。
 - 原生账本全池对照由正常评分入口生成。对象 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-compact-depth-01a20b70-cold-r01/comparison/comparison.json` 的 SHA-256 为 `a72a6ece8b36bbae80e20aeca3d90b8745be55ffd0ba2e1f3194e96c632d4be9`。全池逐股科学证据 SHA-256 为 `de82c16da25fa8b867e00f79082612a1f5a5bc75768757da10c62378049e25bd`。
@@ -58,4 +68,4 @@
 - 批量评分与低级压缩轮对照对象为 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-shared-scorers-01a20b70-cold-r02/comparison/comparison.json`，SHA-256 为 `a2d9e2cc3f9476bf93bc95a5a73bd78e35a60c627c34404892c25d0ef503cbbf`。2,266 股、四来源、340 列及逐单审计独立回读通过。逐股科学证据 SHA-256 仍为 `de82c16da25fa8b867e00f79082612a1f5a5bc75768757da10c62378049e25bd`，guard 核验零 swap。
 - 极端日完整旧轮次 `11894d4b4` 用时 12,384.374 秒。600930 本侧卖 BBO 的响应构图为 6,109.787 秒。新版极端日、连续日及留出日的同版凭证待补。[极端日四侧和全池原始签收](2026-11-23-sse-extreme-cpp-factor-production.md)
 
-Windows 关闭本轮测试进程后移除了 14 个合成测试与状态写入目录，共 868 个文件及 64,628,849 逻辑字节。合成剖析、原生编译件及缓存仍供后续比对，保存在 `D:/MG/_TaskRuntime/sirui/sse-formal-optimization-01a20b70`。
+Windows 关闭本轮测试进程后移除了 17 个合成测试、构建与状态写入目录，共 950 个文件及 79,852,776 逻辑字节。合成剖析、原生编译件及缓存仍供后续比对，保存在 `D:/MG/_TaskRuntime/sirui/sse-formal-optimization-01a20b70`。
