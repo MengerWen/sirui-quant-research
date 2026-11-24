@@ -13,6 +13,7 @@ import pandas as pd
 
 from .formal_pair_reducers import PairReducerSink, PairReductionPlan
 from .formal_bbo_matching import BboEdgeAccumulator, _edge_slot, _product_ranges, njit
+from .formal_pair_shard_execution import BBO_INTERVAL_BACKENDS
 
 
 class BboBatchDiagnostic(RuntimeError):
@@ -120,6 +121,16 @@ class NativeBboEdgeAccumulator(BboEdgeAccumulator):
         with pair_native_execution(self.execution):
             return bbo_positive_axes(left, right, values, penalty)
 
+    def component_csr(self, rows, columns, weights, row_ranks, column_ranks):
+        from .formal_pair_native import pair_native_execution
+        from .formal_pair_native_batch import bbo_component_csr
+        started = time.perf_counter()
+        with pair_native_execution(self.execution):
+            csr = bbo_component_csr(rows, columns, weights, row_ranks, column_ranks)
+        self.csr_measurements.append(dict(edges=len(rows), left_nodes=len(row_ranks),
+            right_nodes=len(column_ranks), scatter_seconds=time.perf_counter()-started))
+        return csr
+
     def product_ranges(self, values, offsets, groups, kernels, penalty):
         if not self._native_product_ranges:
             return _product_ranges(values, offsets, groups, kernels, penalty)
@@ -150,7 +161,7 @@ class NativeBboEdgeAccumulator(BboEdgeAccumulator):
         return self._native_call('append_indexed_event_ranges',*args,**kwargs)
 
 
-def native_graph_accumulator(storage,manifest, *, packed_slots=True):
+def native_graph_accumulator(storage,manifest, *, packed_slots=True, component_csr=False):
     from .formal_bbo_interval import BboIntervalAccumulator
     if storage.count:
         raise ValueError('原生 BBO 后端在候选消费前绑定')
@@ -163,6 +174,9 @@ def native_graph_accumulator(storage,manifest, *, packed_slots=True):
         storage.single_side_node_codes = native.single_side_node_codes
         storage.component_finder = native.component_finder
         storage.positive_axes = native.positive_axes
+        if component_csr:
+            native.csr_measurements = storage.csr_measurements = []
+            storage.unique_csr_builder = native.component_csr
         return storage
     if isinstance(storage,BboEdgeAccumulator):
         return NativeBboEdgeAccumulator(manifest, packed_slots=packed_slots)
@@ -343,8 +357,9 @@ class BboSideSink(PairReducerSink):
         sparse_components = []
         coverage_comparison = self.diagnostic_backend == 'coverage_graph'
         slot_comparison = self.diagnostic_backend == 'packed_slots'
-        interval_comparison = self.diagnostic_backend == 'interval_graph'
-        compare_matching = self.diagnostic_backend in ('native_graph', 'coverage_graph', 'packed_slots', 'interval_graph')
+        interval_comparison = self.diagnostic_backend in BBO_INTERVAL_BACKENDS
+        component_csr = self.diagnostic_backend == 'interval_csr'
+        compare_matching = interval_comparison or self.diagnostic_backend in ('native_graph', 'coverage_graph', 'packed_slots')
         if self._interval_trial is not None:
             indexed, sparse_components, interval_facts, batch_measurements = self._interval_trial
         else:
@@ -395,7 +410,8 @@ class BboSideSink(PairReducerSink):
                 reference._accumulator.supports_range_index = False
                 reference._accumulator.timing = {}
                 reference._owns_inputs = False
-            indexed._accumulator = native_graph_accumulator(indexed._accumulator,self.native_build_manifest)
+            indexed._accumulator = native_graph_accumulator(indexed._accumulator,self.native_build_manifest,
+                component_csr=component_csr)
             if slot_comparison:
                 if not isinstance(indexed._accumulator, NativeBboEdgeAccumulator) or not indexed._accumulator.packed_slot_indices:
                     raise ValueError('BBO slot comparison requires the packed native hash graph')
@@ -428,6 +444,8 @@ class BboSideSink(PairReducerSink):
                     indexed, skipped_products, coverage_evidence)
             from .formal_calibration_assignment_native import current_calibration_assignment
             assignment = current_calibration_assignment()
+            if component_csr and (assignment is None or not assignment.shared_f40):
+                raise ValueError('BBO CSR 对照需要已核验的 F40 稀疏求解器')
             if assignment is not None and assignment.shared_f40:
                 sparse_components = bind_shared_sparse_assignment(indexed._accumulator, assignment)['components']
                 if coverage_comparison or slot_comparison or interval_comparison:
@@ -459,7 +477,8 @@ class BboSideSink(PairReducerSink):
         if interval_comparison:
             comparison.update(**interval_facts,interval_admitted=True,
                 interval_storage=indexed._accumulator.telemetry(),
-                reference_graph_update_seconds=reference._accumulator.timing)
+                reference_graph_update_seconds=reference._accumulator.timing,
+                component_csr=component_csr)
             if batch_measurements:
                 comparison['batch_measurements'] = batch_measurements
         if slot_comparison:
@@ -486,6 +505,8 @@ class BboSideSink(PairReducerSink):
                 shared_sparse_components=sparse_components,
                 reference_matching_seconds=reference_matching,
                 candidate_matching_seconds=candidate_matching)
+            if component_csr:
+                comparison['component_csr_measurements'] = indexed._accumulator.csr_measurements
         raise BboBatchDiagnostic(dict(diagnostic=True,factor_production_accepted=False,
             input_candidate_rows=input_rows,available_batch_rows=available_rows,
             reference_seconds=reference_seconds,candidate_seconds=indexed_seconds,

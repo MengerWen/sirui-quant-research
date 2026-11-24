@@ -72,7 +72,7 @@ def _complete_graph_node_codes(data, positions, ts, seq):
 
 
 def _positive_numeric_pairs(left, right, values, penalty, *, component_finder=None, positive_axes=None,
-                            sparse_solver=None):
+                            sparse_solver=None, unique_csr_builder=None):
     if positive_axes is None:
         adjusted = values - float(penalty)
         valid = np.isfinite(adjusted) & (adjusted > 0.)
@@ -91,7 +91,7 @@ def _positive_numeric_pairs(left, right, values, penalty, *, component_finder=No
         return matched["_left"].to_numpy(dtype=np.int64), matched["_right"].to_numpy(dtype=np.int64)
     selected_rows, selected_columns = _solve_matching_codes(rows, columns, weights,
         left_count=len(left_ids), right_count=len(right_ids), component_finder=component_finder,
-        sparse_solver=sparse_solver)
+        sparse_solver=sparse_solver, unique_csr_builder=unique_csr_builder)
     actual = (selected_rows < len(left_ids)) & (selected_columns < len(right_ids))
     return left_ids[selected_rows[actual]], right_ids[selected_columns[actual]]
 
@@ -430,6 +430,7 @@ class BboEdgeAccumulator:
     sparse_solver = None
     positive_axes = None
     single_side_node_codes = None
+    unique_csr_builder = None
     compact_slot_indices = False
 
     def __init__(self):
@@ -624,7 +625,7 @@ class BboEdgeAccumulator:
                 matched_left, matched_right = _positive_numeric_pairs(
                     left, right, scores if positions is None else scores[positions], penalty,
                     component_finder=self.component_finder, positive_axes=self.positive_axes,
-                    sparse_solver=self.sparse_solver
+                    sparse_solver=self.sparse_solver, unique_csr_builder=self.unique_csr_builder
                 )
             selected = unique_matching_edge_positions(left, right, matched_left,
                 matched_right, left_count=int(left.max())+1)

@@ -191,6 +191,25 @@ def bbo_positive_axes(left, right, scores, penalty):
     return left_ids[:left_size], right_ids[:right_size], rows[:edge_size], columns[:edge_size], weights[:edge_size]
 
 
+def bbo_component_csr(rows, columns, weights, row_ranks, column_ranks):
+    edge_count = len(rows)
+    edge_inputs = ((rows, np.int64), (columns, np.int64), (weights, np.float64))
+    rank_inputs = ((row_ranks, np.int64), (column_ranks, np.int64))
+    if (any(len(a) != edge_count for a, _ in edge_inputs)
+            or any(a.ndim != 1 or a.dtype != dtype or not a.flags.c_contiguous
+                for a, dtype in (*edge_inputs, *rank_inputs))):
+        raise ValueError('native BBO component CSR requires contiguous edges and ranks')
+    if len(row_ranks) * 4 > current_pair_native_execution().maximum_workspace_bytes:
+        raise MemoryError('native BBO component CSR cursors exceed the configured workspace')
+    offsets = np.empty(len(row_ranks) + 1, dtype=np.int32)
+    indices = np.empty(edge_count, dtype=np.int32)
+    data = np.empty(edge_count, dtype=np.float64)
+    native = current_native_library()
+    native.check(native.library.pair_bbo_component_csr(edge_count, len(row_ranks), len(column_ranks),
+        *(_pointer(v) for v in (rows, columns, weights, row_ranks, column_ranks, offsets, indices, data))))
+    return offsets, indices, data
+
+
 def bbo_range_query(roots, lower, upper, left, right, first_group, last_group, maximum,
         first_priority, order, groups, values, priority, kernels, bases, maxima, logs, penalty, rows, successors):
     native = current_native_library()

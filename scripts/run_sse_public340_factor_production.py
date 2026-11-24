@@ -31,7 +31,7 @@ from algobench.formal_model328_sources import publish_source, merge_factor_sourc
 from algobench.formal_factor_run_schedule import ReceiptStore, business_clock, SOURCES
 from algobench.formal_factor_day_overlap import CanonicalFactorPipeline
 from algobench.formal_factor_resources import observe_scope_resources, staging_bytes
-from algobench.formal_pair_shard_execution import BBO_DIAGNOSTIC_BACKENDS
+from algobench.formal_pair_shard_execution import BBO_DIAGNOSTIC_BACKENDS, BBO_INTERVAL_BACKENDS
 from algobench.formal_sse_production import production_manifest, initialize_worker, score_stock
 from algobench.formal_sse_clock_stream import StreamingEquityClock, clock_columns, stock_clock_part
 from algobench.formal_sse_inputs import context_plan, FIELDS
@@ -1666,10 +1666,13 @@ def main(argv=None):
     if args.bbo_diagnostic_backend=='packed_slots' and (args.command!='stock' or args.stock_mode!='bbo-diagnostic'
             or args.bbo_native_build is None):
         raise ValueError('BBO 哈希槽对照要求绑定原生构建并使用单股首批诊断')
-    if args.bbo_diagnostic_backend=='interval_graph' and (args.command!='stock' or args.stock_mode!='bbo-diagnostic'
+    if args.bbo_diagnostic_backend in BBO_INTERVAL_BACKENDS and (args.command!='stock' or args.stock_mode!='bbo-diagnostic'
             or args.bbo_native_build is None):
         raise ValueError('BBO 区间图对照要求绑定原生构建并使用指定交易侧的单股诊断')
-    if args.bbo_diagnostic_batch_count > 1 and args.bbo_diagnostic_backend != 'interval_graph':
+    if args.bbo_diagnostic_backend == 'interval_csr' and (not args.bbo_shared_assignment
+            or args.f40_assignment_build is None):
+        raise ValueError('BBO 区间 CSR 对照要求绑定已核验的 F40 稀疏求解器')
+    if args.bbo_diagnostic_batch_count > 1 and args.bbo_diagnostic_backend not in BBO_INTERVAL_BACKENDS:
         raise ValueError('BBO 多批累积对照限定区间图诊断')
     if args.stock_f40_candidate_memory_mib and (args.command!='stock' or args.stock_mode!='candidate'
             or len(args.code or ())!=1 or args.formal_production):

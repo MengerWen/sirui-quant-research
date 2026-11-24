@@ -671,7 +671,9 @@ def test_bounded_two_day_entry_accepts_shared_clock_inputs(monkeypatch, command)
 
 
 @pytest.mark.parametrize('measured',[True,False])
-@pytest.mark.parametrize('backend,batches',[('range_index',1),('packed_slots',1),('interval_graph',1),('interval_graph',3)])
+@pytest.mark.parametrize('backend,batches',[
+    ('range_index',1), ('packed_slots',1), ('interval_graph',1), ('interval_graph',3), ('interval_csr',3),
+])
 def test_bbo_diagnostic_cannot_publish_a_factor_stock_result(tmp_path,monkeypatch,measured,backend,batches):
     from types import SimpleNamespace
     from algobench.formal_bbo_side_execution import BboBatchDiagnostic
@@ -703,7 +705,7 @@ def test_bbo_diagnostic_cannot_publish_a_factor_stock_result(tmp_path,monkeypatc
     args=SimpleNamespace(date=[day],code=[code],workers=16,hot=tmp_path,stock_mode='bbo-diagnostic',
         bbo_diagnostic_target='own-sell',bbo_diagnostic_rows=20000,bbo_diagnostic_cancel_start_percent=50,attempt='diag',
         bbo_diagnostic_backend=backend,bbo_diagnostic_batch_count=batches,
-        bbo_native_build=tmp_path/'BUILD.json' if backend in ('packed_slots','interval_graph') else None)
+        bbo_native_build=tmp_path/'BUILD.json' if backend in ('packed_slots','interval_graph','interval_csr') else None)
     preflight=dict(phases={day:None},members={day:[code]},runtime_path=None,sources={},
         resources=dict(production_pair_sharding={},f40_candidate_memory_mib=1))
     if measured:

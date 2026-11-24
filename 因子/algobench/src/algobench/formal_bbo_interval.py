@@ -103,6 +103,7 @@ class BboIntervalAccumulator:
     single_side_node_codes = None
     component_finder = None
     positive_axes = None
+    unique_csr_builder = None
     graph_execution = staticmethod(nullcontext)
 
     def __init__(self, order_ids, starts, stops, event_sides, *, order_sides=None, geometry=None):
@@ -244,6 +245,7 @@ class BboIntervalAccumulator:
         graph.single_side_node_codes = self.single_side_node_codes
         graph.component_finder = self.component_finder
         graph.positive_axes = self.positive_axes
+        graph.unique_csr_builder = self.unique_csr_builder
         return graph.match(ts, seq, penalty)
 
     def retained_bytes(self):

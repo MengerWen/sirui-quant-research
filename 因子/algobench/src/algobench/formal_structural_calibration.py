@@ -1094,6 +1094,7 @@ def _solve_matching_codes(
     right_count: int,
     component_finder=None,
     sparse_solver=None,
+    unique_csr_builder=None,
 ) -> tuple[np.ndarray, np.ndarray]:
     size = max(left_count, right_count)
     if size <= _DENSE_MATCHING_MAX_NODES:
@@ -1120,6 +1121,11 @@ def _solve_matching_codes(
     else:
         component_count, node_components = component_finder(
             row_index, column_index, left_count, right_count
+        )
+    if unique_csr_builder is not None and sparse_solver is not None and len(row_index) < np.iinfo(np.int32).max:
+        return _solve_unique_matching_components(
+            row_index, column_index, adjusted, node_components, component_count,
+            left_count, unique_csr_builder, sparse_solver,
         )
     if component_count == 1:
         return _solve_matching_component_codes(
@@ -1168,6 +1174,48 @@ def _solve_matching_codes(
     if not matched_rows:
         return np.empty(0, dtype=np.int64), np.empty(0, dtype=np.int64)
     return np.concatenate(matched_rows), np.concatenate(matched_columns)
+
+
+def _solve_unique_matching_components(rows, columns, weights, labels, component_count,
+                                      left_count, build_csr, sparse_solver):
+    # Within each component, preserve the ascending global ranks used by the solver.
+    left_labels, right_labels = labels[:left_count], labels[left_count:]
+    left_order = np.argsort(left_labels, kind="stable")
+    right_order = np.argsort(right_labels, kind="stable")
+    left_offsets = np.r_[0, np.cumsum(np.bincount(left_labels, minlength=component_count))]
+    right_offsets = np.r_[0, np.cumsum(np.bincount(right_labels, minlength=component_count))]
+    row_ranks = np.empty(len(left_order), dtype=np.int64)
+    row_ranks[left_order] = np.arange(len(left_order))
+    column_ranks = np.empty(len(right_order), dtype=np.int64)
+    column_ranks[right_order] = np.arange(len(right_order)) - right_offsets[right_labels[right_order]]
+    indptr, indices, data = build_csr(rows, columns, weights, row_ranks, column_ranks)
+    matched_left, matched_right = [], []
+    dense_limit = _DENSE_MATCHING_MAX_NODES if component_count == 1 else _DENSE_COMPONENT_MATCHING_MAX_NODES
+    for component in np.flatnonzero(np.diff(left_offsets)):
+        left_start, left_stop = left_offsets[component:component + 2]
+        right_start, right_stop = right_offsets[component:component + 2]
+        height, width = left_stop - left_start, right_stop - right_start
+        if width == 0:
+            continue
+        start, stop = indptr[left_start], indptr[left_stop]
+        offsets = indptr[left_start:left_stop + 1] - start
+        if max(height, width) <= dense_limit:
+            local_rows = np.repeat(np.arange(height), np.diff(offsets))
+            selected_rows, selected_columns = _solve_matching_component_codes(
+                local_rows, indices[start:stop], data[start:stop],
+                left_count=height, right_count=width,
+            )
+        else:
+            graph = scipy_sparse.csr_matrix((data[start:stop], indices[start:stop], offsets),
+                shape=(height, width), copy=False)
+            graph.sort_indices()
+            selected_rows, selected_columns = sparse_solver(graph)
+        real = (selected_rows < height) & (selected_columns < width)
+        matched_left.append(left_order[left_start + selected_rows[real]])
+        matched_right.append(right_order[right_start + selected_columns[real]])
+    if not matched_left:
+        return np.empty(0, dtype=np.int64), np.empty(0, dtype=np.int64)
+    return np.concatenate(matched_left), np.concatenate(matched_right)
 
 
 def _global_positive_matching_pairs(

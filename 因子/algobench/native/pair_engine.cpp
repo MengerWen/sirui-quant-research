@@ -3821,6 +3821,34 @@ int pair_bbo_graph_indexed(BboGraph* graph, std::int64_t rows, std::int64_t even
     });
 }
 
+int pair_bbo_component_csr(std::int64_t edges, std::int64_t left_count, std::int64_t right_count,
+                           const std::int64_t* rows, const std::int64_t* columns, const double* weights,
+                           const std::int64_t* row_ranks, const std::int64_t* column_ranks,
+                           std::int32_t* offsets, std::int32_t* indices, double* output) noexcept {
+    return checked([&] {
+        if (edges < 0 || edges >= std::numeric_limits<std::int32_t>::max()
+            || left_count < 0 || right_count < 0 || right_count > std::numeric_limits<std::int32_t>::max())
+            throw std::invalid_argument("BBO component CSR dimensions exceed int32");
+        std::fill_n(offsets, left_count + 1, 0);
+        for (std::int64_t edge = 0; edge < edges; ++edge) {
+            const auto row = rows[edge];
+            if (row < 0 || row >= left_count || row_ranks[row] < 0 || row_ranks[row] >= left_count)
+                throw std::invalid_argument("BBO component CSR row is outside its axis");
+            ++offsets[row_ranks[row] + 1];
+        }
+        std::partial_sum(offsets, offsets + left_count + 1, offsets);
+        std::vector<std::int32_t> cursor(offsets, offsets + left_count);
+        for (std::int64_t edge = 0; edge < edges; ++edge) {
+            const auto column = columns[edge];
+            if (column < 0 || column >= right_count || column_ranks[column] < 0 || column_ranks[column] >= right_count)
+                throw std::invalid_argument("BBO component CSR column is outside its axis");
+            const auto position = cursor[row_ranks[rows[edge]]]++;
+            indices[position] = static_cast<std::int32_t>(column_ranks[column]);
+            output[position] = weights[edge];
+        }
+    });
+}
+
 int pair_bbo_graph_side_intervals(BboGraph* direct, BboGraph* fallback, std::int32_t* slots,
                              const std::int64_t* const* grid, const std::int8_t* event_sides,
                              const std::int64_t* const* input, const double* const* values,

@@ -876,6 +876,44 @@ def bbo_graph_fixture(method, rows=3017, block_size=17):
     return accumulator, ts, seq
 
 
+def test_native_bbo_component_csr_preserves_sparse_objective_and_matching(native_settings):
+    from algobench.formal_f40_streaming import _solve_component
+    from algobench.formal_pair_native_batch import bbo_component_csr, bbo_connected_components
+    from algobench.formal_structural_calibration import _solve_matching_codes
+
+    rng = np.random.default_rng(471)
+    rows, columns = np.indices((282, 612), dtype=np.int64)
+    local = (rows < 277) & (columns < 609) & (rows % 3 == columns % 3) & (np.abs(rows * 2 - columns) < 30)
+    small = (rows >= 277) & (columns >= 609)
+    rows, columns = rows[local | small], columns[local | small]
+    permutation = rng.permutation(len(rows))
+    rows, columns = rows[permutation], columns[permutation]
+    weights = rng.integers(1, 31, len(rows)).astype(float) / 32
+    canonical_graphs = []
+
+    def reference_solver(graph):
+        canonical_graphs.append(graph.copy())
+        return _solve_component(graph, 0.0, False)
+
+    def candidate_solver(graph):
+        reference = canonical_graphs.pop(0)
+        assert graph.has_sorted_indices and graph.shape == reference.shape
+        np.testing.assert_array_equal(graph.indptr, reference.indptr)
+        np.testing.assert_array_equal(graph.indices, reference.indices)
+        np.testing.assert_array_equal(graph.data.view(np.uint64), reference.data.view(np.uint64))
+        return _solve_component(graph, 0.0, False)
+
+    with pair_native_execution(native_settings):
+        options = dict(left_count=282, right_count=612, component_finder=bbo_connected_components)
+        expected = _solve_matching_codes(rows, columns, weights, **options, sparse_solver=reference_solver)
+        assert canonical_graphs
+        actual = _solve_matching_codes(rows, columns, weights, **options,
+            sparse_solver=candidate_solver, unique_csr_builder=bbo_component_csr)
+    assert not canonical_graphs
+    for a, b in zip(expected, actual, strict=True):
+        np.testing.assert_array_equal(a, b)
+
+
 @pytest.mark.parametrize('method', ['ranges', 'event', 'interval', 'side_interval'])
 @pytest.mark.parametrize('block_size', [1, 17, 250000])
 def test_native_bbo_complete_graph_preserves_candidates_sources_and_growth(native_settings, method, block_size):
