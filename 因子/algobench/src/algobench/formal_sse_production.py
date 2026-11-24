@@ -56,7 +56,7 @@ def production_manifest():
 
 def build_production_engine(runtime, output_root, *, scoring_mode='matrix', capture_scores=False,
                             additional_stock_metadata=None, interval_probe=False, fixed_interval_upstream=None,
-                            capture_exactness_evidence=True):
+                            capture_exactness_evidence=True, capture_version_comparisons=True):
     from .formal_sse_runtime import validate_sse_runtime
     from .formal_corrected344_manifest import load_corrected344_manifest, CURRENT_METHOD_SCOPE
     from .formal_feature_scope import dependency_inventory, scoped_registry
@@ -92,6 +92,7 @@ def build_production_engine(runtime, output_root, *, scoring_mode='matrix', capt
             pair_scoring_mode='stream', event_replay_mode='fused', response_execution_mode='optimized',
             stock_scoring_mode=scoring_mode, order_audit_storage='summary',
             capture_order_scores=capture_scores, capture_exactness_evidence=capture_exactness_evidence, prestate_top_n=5,
+            capture_version_comparisons=capture_version_comparisons,
             replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True),
             pair_candidate_window_seconds=3.11, pair_candidate_window_events=None,
             quantity_gate_fraction=.1, limit_price_gate_ticks=None, response_lookback_seconds=3.11,
@@ -126,10 +127,11 @@ def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings,
     runtime = json.loads(Path(runtime_path).read_text(encoding='utf-8'))
     with local_parameter_sources(sources):
         # 正式逐股收据由源行情身份、候选计数和逐单审计绑定。
-        # 中间表指纹用于直接调用引擎的分阶段排查。
+        # 直接调用引擎时可保留中间表指纹及历史公式对照。
         engine = build_production_engine(runtime, clock_root,
             additional_stock_metadata=additional_stock_metadata,interval_probe=interval_probe,
-            fixed_interval_upstream=fixed_interval_upstream,capture_exactness_evidence=False)
+            fixed_interval_upstream=fixed_interval_upstream,capture_exactness_evidence=False,
+            capture_version_comparisons=False)
     _WORKER.clear()
     _WORKER.update(runtime=runtime, sources=sources, engine=engine, clock_root=Path(clock_root),
         ledger=ledger, shard_settings=shard_settings, candidate_memory_bytes=candidate_memory_bytes,clocks={}, proofs={})

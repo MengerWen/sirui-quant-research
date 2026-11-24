@@ -1058,6 +1058,7 @@ class EngineConfig:
     order_audit_storage: str = "full"
     capture_exactness_evidence: bool = False
     capture_order_scores: bool = False
+    capture_version_comparisons: bool = True
     frozen_calibration_replay_through_date: str = ""
     output_root: Path = field(default_factory=lambda: DEFAULT_OUTPUT_ROOT)
     window_spec: FactorWindowSpec = field(default_factory=default_factor_window_spec)
@@ -4509,6 +4510,7 @@ class _StockDayExecution:
                     diagnostic_scores=self.proxy_scores,
                     tick_size=self.tick_size,
                     input_options=self.input_options,
+                    include_reference_contexts=self.engine.config.capture_version_comparisons,
                     **self.context_options,
                 ),
                 phase="proxy_context",
@@ -4690,10 +4692,6 @@ class _StockDayExecution:
                 ),
             }
             if self.engine.raw_bank:
-                from .formal_window_state_comparison import build_state_version_evidence
-                self.build_state_version_evidence = build_state_version_evidence
-                from .formal_context_version_comparison import build_context_version_evidence
-                self.build_context_version_evidence = build_context_version_evidence
                 self.audit_seconds: dict[str, float] = {}
                 def timed_audit(name, function, *args, **kwargs):
                     started = time.perf_counter()
@@ -4703,11 +4701,14 @@ class _StockDayExecution:
                         self.audit_seconds[name] = time.perf_counter() - started
                 self.timed_audit = timed_audit
                 self.proxy_bank_telemetry["audit_phase_seconds"] = self.audit_seconds
-                self.proxy_bank_telemetry["context_version_comparison"] = self.timed_audit("context_comparison", self.build_context_version_evidence,
-                    self.order_contexts, self.mechanisms, self.aggregation_context, self.engine.count_proxy_registry.registry_hash)
-                self.proxy_bank_telemetry["window_state_comparison"] = self.timed_audit("window_comparison", self.build_state_version_evidence,
-                    self.artifacts.lifecycle, self.artifacts.event_prestate, self.order_contexts, self.window_states,
-                    self.proxy_result.telemetry["window_state_attention"], market_impacts=self.artifacts.market_impacts)
+                if self.engine.config.capture_version_comparisons:
+                    from .formal_context_version_comparison import build_context_version_evidence
+                    from .formal_window_state_comparison import build_state_version_evidence
+                    self.proxy_bank_telemetry["context_version_comparison"] = self.timed_audit("context_comparison", build_context_version_evidence,
+                        self.order_contexts, self.mechanisms, self.aggregation_context, self.engine.count_proxy_registry.registry_hash)
+                    self.proxy_bank_telemetry["window_state_comparison"] = self.timed_audit("window_comparison", build_state_version_evidence,
+                        self.artifacts.lifecycle, self.artifacts.event_prestate, self.order_contexts, self.window_states,
+                        self.proxy_result.telemetry["window_state_attention"], market_impacts=self.artifacts.market_impacts)
                 from .formal_scale_invariants import fast_cancel_scale_invariant
                 self.fast_cancel_scale_invariant = fast_cancel_scale_invariant
                 self.proxy_bank_telemetry["fast_cancel_scale_invariant"] = self.timed_audit("fast_cancel_scale", self.fast_cancel_scale_invariant,

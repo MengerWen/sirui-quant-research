@@ -202,6 +202,7 @@ def build_order_context_matrix(
     book_decay_ticks: float | None = None,
     input_options=None,
     window_spec=None,
+    include_reference_contexts: bool = True,
 ) -> ContextMatrixResult:
     """Build all 28 order contexts with one shared event-history scan."""
 
@@ -215,6 +216,7 @@ def build_order_context_matrix(
     tick = _positive(tick_size, "tick_size")
     marketability_scale = _positive(marketability_scale_ticks, "marketability_scale_ticks")
     contract_v2 = depth_scale is not None
+    retain_reference = contract_v2 and include_reference_contexts
     if contract_v2:
         depth_scale = _positive(depth_scale, "depth_scale")
         if book_decay_ticks is None:
@@ -275,25 +277,27 @@ def build_order_context_matrix(
     )
     coverage[:, column["x03_opponent_thin"]] = valid_depth
 
-    imbalance = _numeric_column(prestates, "book_imbalance_pre")
-    valid_book = np.isfinite(imbalance) & (side != 0.0)
-    signed_book = side * np.clip(imbalance, -1.0, 1.0)
-    if contract_v2:
+    if not contract_v2 or retain_reference:
+        imbalance = _numeric_column(prestates, "book_imbalance_pre")
+        valid_book = np.isfinite(imbalance) & (side != 0.0)
+        signed_book = side * np.clip(imbalance, -1.0, 1.0)
+    if retain_reference:
         reference_values["x04_book_align"] = np.where(valid_book, np.maximum(signed_book, 0.0), 0.0)
         reference_values["x05_book_oppose"] = np.where(valid_book, np.maximum(-signed_book, 0.0), 0.0)
         reference_coverage["x04_book_align"] = reference_coverage["x05_book_oppose"] = valid_book.copy()
+    if contract_v2:
         bid_depth = _numeric_column(prestates, "bid_depth_topn_pre")
         ask_depth = _numeric_column(prestates, "ask_depth_topn_pre")
         total_depth = bid_depth + ask_depth
         valid_book = (side != 0) & np.isfinite(total_depth) & (bid_depth >= 0) & (ask_depth >= 0) & (total_depth > 0)
         signed_book = np.divide(side * (bid_depth - ask_depth), total_depth, out=np.zeros(count), where=valid_book)
-    values[:, column["x04_book_align"]] = np.where(valid_book, np.maximum(signed_book, 0.0), 0.0)
-    values[:, column["x05_book_oppose"]] = np.where(valid_book, np.maximum(-signed_book, 0.0), 0.0)
-    coverage[:, column["x04_book_align"]] = valid_book
-    coverage[:, column["x05_book_oppose"]] = valid_book
-    if contract_v2:
         values[:, column["x04_book_align"]] = np.where(valid_book, signed_book, 0.0)
         values[:, column["x05_book_oppose"]] = np.where(valid_book, np.abs(signed_book), 0.0)
+    else:
+        values[:, column["x04_book_align"]] = np.where(valid_book, np.maximum(signed_book, 0.0), 0.0)
+        values[:, column["x05_book_oppose"]] = np.where(valid_book, np.maximum(-signed_book, 0.0), 0.0)
+    coverage[:, column["x04_book_align"]] = valid_book
+    coverage[:, column["x05_book_oppose"]] = valid_book
 
     best_bid = _numeric_column(prestates, "best_bid_tick_pre")
     best_ask = _numeric_column(prestates, "best_ask_tick_pre")
@@ -334,9 +338,10 @@ def build_order_context_matrix(
             old_marketable, old_observed = marketable.copy(), marketable_coverage.copy()
         if not np.array_equal(old_observed, marketable_coverage):
             raise ValueError("marketability scale changes order coverage")
-        reference_near = np.isfinite(price) & np.isfinite(same_best) & (np.abs(price-same_best) <= tick+EPSILON) & np.isin(ord_type,("L","U"))
-        reference_values["x06_passive_neartouch"] = np.where(old_observed & reference_near, 1.0-old_marketable, 0.0)
-        reference_coverage["x06_passive_neartouch"] = old_observed & np.isfinite(same_best)
+        if retain_reference:
+            reference_near = np.isfinite(price) & np.isfinite(same_best) & (np.abs(price-same_best) <= tick+EPSILON) & np.isin(ord_type,("L","U"))
+            reference_values["x06_passive_neartouch"] = np.where(old_observed & reference_near, 1.0-old_marketable, 0.0)
+            reference_coverage["x06_passive_neartouch"] = old_observed & np.isfinite(same_best)
         old_passive = np.where(old_observed & near_touch, 1.0 - old_marketable, 0.0)
         scale_comparison = dict(
             old_context=old_passive,
@@ -479,10 +484,10 @@ def build_order_context_matrix(
         (opp_prices, opp_qty, "x26_opponent_book_frontloaded"),
     ):
         target = column[context_id]
-        old_scores = np.zeros(count) if contract_v2 else None
+        old_scores = np.zeros(count) if retain_reference else None
         scores, observed = _frontloaded_vectors(prices, quantities, tick, decay_ticks=book_decay_ticks if contract_v2 else None,
             reference_scores=old_scores)
-        if contract_v2:
+        if retain_reference:
             reference_values[context_id], reference_coverage[context_id] = old_scores, observed.copy()
         values[:, target] = scores
         coverage[:, target] = observed
@@ -500,9 +505,10 @@ def build_order_context_matrix(
     coverage[:, column["x27_same_best_thickness"]] = valid_best
     coverage[:, column["x28_opponent_best_thickness"]] = valid_best
 
-    if contract_v2:
+    if retain_reference:
         for name in ("x27_same_best_thickness", "x28_opponent_best_thickness"):
             reference_values[name], reference_coverage[name] = values[:, column[name]].copy(), coverage[:, column[name]].copy()
+    if contract_v2:
         own_at, opp_at = column["x25_same_book_frontloaded"], column["x26_opponent_book_frontloaded"]
         joint = coverage[:, own_at] & coverage[:, opp_at] & (side != 0)
         own, opp = values[:, own_at].copy(), values[:, opp_at].copy()
@@ -572,7 +578,7 @@ def build_order_context_matrix(
         reference_contexts=(ContextMatrixResult(order_ids=order_ids, ids=tuple(reference_values),
             values=np.clip(np.column_stack(list(reference_values.values())), 0., 1.),
             coverage=np.column_stack([reference_coverage[name] for name in reference_values]),
-            telemetry={"input_contract":"same order prestate; historical context formulas"}) if contract_v2 else None),
+            telemetry={"input_contract":"same order prestate; historical context formulas"}) if retain_reference else None),
     )
 
 
@@ -1091,15 +1097,14 @@ def _frontloaded_vectors(
         best = price_matrix[np.arange(len(positions)), first]
         distances = np.abs(price_matrix - best[:, None]) / tick_size
         masked_distances = np.where(valid, distances, 0.0)
-        maximum = np.maximum(np.max(masked_distances, axis=1), 1.0)
         weights = np.where(valid, quantity_matrix, 0.0)
-        weighted_distance = np.sum(
-            weights * (masked_distances / maximum[:, None]), axis=1
-        )
         totals = np.sum(weights, axis=1)
-        batch_scores = 1.0 - weighted_distance / (totals + EPSILON)
-        if reference_scores is not None:
-            reference_scores[positions] = np.where(row_observed, np.clip(batch_scores, 0., 1.), 0.)
+        if decay_ticks is None or reference_scores is not None:
+            maximum = np.maximum(np.max(masked_distances, axis=1), 1.0)
+            weighted_distance = np.sum(weights * (masked_distances / maximum[:, None]), axis=1)
+            batch_scores = 1.0 - weighted_distance / (totals + EPSILON)
+            if reference_scores is not None:
+                reference_scores[positions] = np.where(row_observed, np.clip(batch_scores, 0., 1.), 0.)
         if decay_ticks is not None:
             batch_scores = np.divide(np.sum(weights * np.exp(-masked_distances / decay_ticks), axis=1), totals, out=np.zeros(len(positions)), where=totals > 0)
         scores[positions] = np.where(

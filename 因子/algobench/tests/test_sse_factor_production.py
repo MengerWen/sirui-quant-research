@@ -184,7 +184,8 @@ def test_production_audits_match_with_shared_artifact_capture_disabled(runtime, 
     ], [(5, '09:30:00', 10, 2, 'B', 600, 10.)], [(7, '09:30:01', 10, 'B', 300)])
     outputs = []
     for capture in (True, False):
-        engine = build_production_engine(runtime, tmp_path, capture_exactness_evidence=capture)
+        engine = build_production_engine(runtime, tmp_path, capture_exactness_evidence=capture,
+            capture_version_comparisons=capture)
         public, _ = adapt_tables(raw)
         result = engine.run_stock_day(build_event_stream(*raw), date='2026-06-30', code='600000',
             factor_input=public)
@@ -193,6 +194,8 @@ def test_production_audits_match_with_shared_artifact_capture_disabled(runtime, 
                 date='2026-06-30', code='600000', window_token=production_window().output_token)
             outputs.append((result.row.loc[:, list(engine.formal_columns)], result.pair_reduction_counts, audit))
             assert bool(result.exactness_evidence) is capture
+            for name in ('context_version_comparison', 'window_state_comparison'):
+                assert (name in result.proxy_bank_telemetry) is capture
         finally:
             result.pair_candidates.close()
     left, right = (output[0] for output in outputs)
