@@ -5,7 +5,8 @@ from dataclasses import dataclass, asdict
 import math
 
 
-BBO_DIAGNOSTIC_BACKENDS = ('range_index', 'native_graph', 'replacement_overlap', 'coverage_graph', 'packed_slots')
+BBO_DIAGNOSTIC_BACKENDS = ('range_index', 'native_graph', 'replacement_overlap', 'coverage_graph', 'packed_slots',
+                           'interval_graph')
 
 
 @dataclass(frozen=True)
@@ -66,9 +67,13 @@ class PairShardExecution:
         checkpoint=(self.bbo_checkpoint_root,self.bbo_checkpoint_scratch,self.bbo_checkpoint_contract)
         if any(value is not None for value in checkpoint) and not all(isinstance(value,str) and value for value in checkpoint):
             raise ValueError('BBO checkpoint requires result root, local scratch and frozen contract together')
-        if (self.bbo_first_batch_diagnostic and self.bbo_diagnostic_backend in ('native_graph','coverage_graph','packed_slots')
+        if (self.bbo_first_batch_diagnostic and self.bbo_diagnostic_backend in ('native_graph','coverage_graph','packed_slots','interval_graph')
                 and not self.bbo_native_build_manifest):
             raise ValueError('BBO native diagnostic requires a build manifest')
+        if self.bbo_diagnostic_backend == 'interval_graph' and (
+                not self.bbo_first_batch_diagnostic or self.bbo_diagnostic_target is None
+                or self.bbo_diagnostic_rows is None or self.bbo_diagnostic_rows > 50_000):
+            raise ValueError('BBO interval diagnostic requires one named side and up to 50000 candidate rows')
         if self.bbo_diagnostic_backend == 'coverage_graph' and self.bbo_action_coverage is None:
             raise ValueError('BBO graph coverage diagnostic requires an action coverage library')
         for name in ('max_shards', 'minimum_input_rows', 'minimum_candidate_pairs',

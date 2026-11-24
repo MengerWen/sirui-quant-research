@@ -43,6 +43,17 @@ def test_bbo_diagnostic_uses_the_same_scored_prefix_for_both_collectors(monkeypa
     assert stopped.value.record['available_batch_rows'] == 5
 
 
+def test_interval_order_bounds_count_only_the_selected_replacement_side():
+    from algobench.formal_bbo_interval import interval_order_bounds, njit
+    if njit is None:
+        pytest.skip('requires the interval graph engine')
+    orders = pd.DataFrame(dict(submit_ts=pd.to_datetime([8, 8, 15], unit='s'), side=['B', 'S', 'S']))
+    times = np.array([0, 2, 4, 7, 8, 9, 10, 15], dtype=np.int64) * 1_000_000_000
+    starts, stops = interval_order_bounds(orders, times, side='S')
+    np.testing.assert_array_equal(starts, [0, 1, 5])
+    np.testing.assert_array_equal(stops, [0, 5, 8])
+
+
 @pytest.mark.parametrize('side', [0, 1])
 def test_bbo_diagnostic_starts_at_original_side_cancel_percent(monkeypatch, side):
     from hashlib import sha256
@@ -123,26 +134,30 @@ def test_native_graph_context_is_confined_to_graph_mutation(monkeypatch):
 
 
 @pytest.mark.parametrize('own',[True,False])
-@pytest.mark.parametrize('interval',[False,True])
-def test_frozen_native_graph_preserves_complete_edges_and_matching(own,interval):
+@pytest.mark.parametrize('layout',['hash','interval','cross'])
+def test_frozen_native_graph_preserves_complete_edges_and_matching(own,layout):
     manifest=os.environ.get('PAIR_NATIVE_TEST_BUILD')
     if not manifest:pytest.skip('requires an explicitly frozen PAIR_NATIVE_TEST_BUILD')
     from algobench.formal_bbo_interval import BboIntervalAccumulator
     from test_formal_bbo_matching import _fixture,_pairs,_ts,PARAMS
     artifacts=_fixture(side='B' if own else 'S',old_price=99 if own else 105)
     params=replace(PARAMS,registered_logic='best_quote_response_own_bbo' if own else 'best_quote_response_opposite_bbo')
+    interval = layout != 'hash'
     if interval:
         artifacts.lifecycle['submit_ts']=artifacts.lifecycle['submit_ts'].astype('datetime64[ns]')
         artifacts.lifecycle.loc[artifacts.lifecycle.order_id==2,'submit_ts']=_ts(2.01)
     reference,candidate=(BboResponseCollector(artifacts,params) for _ in range(2))
     if not interval:
         reference._accumulator,candidate._accumulator=BboEdgeAccumulator(),BboEdgeAccumulator()
+    if layout == 'cross':
+        reference._accumulator = native_graph_accumulator(BboEdgeAccumulator(),manifest)
     candidate._accumulator=native_graph_accumulator(candidate._accumulator,manifest)
     assert isinstance(candidate._accumulator,BboIntervalAccumulator)==interval
     for score,replacement in ((.4,2),(.9,3),(.9,2),(np.nextafter(.9,1.),2)):
         arrays=_pairs(edge_score=[score],replacement_order_id=[replacement],side=['B' if own else 'S'])
         reference.consume(arrays);candidate.consume(arrays)
-    assert compare_complete_graphs(reference,candidate)['passed']
+    left, right = (candidate, reference) if layout=='cross' else (reference, candidate)
+    assert compare_complete_graphs(left,right)['passed']
     pd.testing.assert_frame_equal(reference.finish().matches,candidate.finish().matches,check_exact=True)
     assert not current_pair_native_execution().enabled
 

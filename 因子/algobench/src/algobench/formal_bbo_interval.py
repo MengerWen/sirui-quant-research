@@ -224,16 +224,26 @@ class BboIntervalAccumulator:
             direct_edges=self.direct.count, fallback_edges=self.fallback.count)
 
 
-def build_interval_accumulator(orders, event_ts, bid_changed, *, own, max_cells=128000000):
+def interval_order_bounds(orders, event_ts, *, side=None):
     if njit is None or not len(event_ts) or np.any(event_ts[1:] < event_ts[:-1]):
         return None
     submitted = pd.to_datetime(orders["submit_ts"], errors="coerce").to_numpy(dtype="datetime64[ns]").astype(np.int64)
     valid = submitted != np.iinfo(np.int64).min
+    if side is not None:
+        valid &= orders['side'].eq(side).fillna(False).to_numpy(dtype=bool)
     starts, stops = np.zeros(len(orders), dtype=np.int64), np.zeros(len(orders), dtype=np.int64)
     # 6.22 秒仅决定直接寻址区间；任何区间外候选仍完整进入哈希分区。
     lower = np.maximum(submitted[valid], np.iinfo(np.int64).min + 6220000000) - 6220000000
     starts[valid] = np.searchsorted(event_ts, lower, side="left")
     stops[valid] = np.searchsorted(event_ts, submitted[valid], side="right")
+    return starts, stops
+
+
+def build_interval_accumulator(orders, event_ts, bid_changed, *, own, max_cells=128000000):
+    bounds = interval_order_bounds(orders, event_ts)
+    if bounds is None:
+        return None
+    starts, stops = bounds
     cells = int((stops - starts).sum())
     if not cells or cells > max_cells:
         return None

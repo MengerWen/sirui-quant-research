@@ -1589,6 +1589,9 @@ def main(argv=None):
     if args.bbo_diagnostic_backend=='packed_slots' and (args.command!='stock' or args.stock_mode!='bbo-diagnostic'
             or args.bbo_native_build is None):
         raise ValueError('BBO 哈希槽对照要求绑定原生构建并使用单股首批诊断')
+    if args.bbo_diagnostic_backend=='interval_graph' and (args.command!='stock' or args.stock_mode!='bbo-diagnostic'
+            or args.bbo_native_build is None):
+        raise ValueError('BBO 区间图对照要求绑定原生构建并使用指定交易侧的单股诊断')
     if args.stock_f40_candidate_memory_mib and (args.command!='stock' or args.stock_mode!='candidate'
             or len(args.code or ())!=1 or args.formal_production):
         raise ValueError('F40 候选复用内存试算要求单只股票及 candidate 入口')
