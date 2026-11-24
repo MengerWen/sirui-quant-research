@@ -3,8 +3,45 @@ import pandas as pd
 import pytest
 
 from algobench import formal_f40_stages as module
+from algobench import formal_f40_streaming as streaming
 from algobench.formal_f40_execution import F40Execution,f40_execution,current_f40_execution
+from snapshot import resource_ledger
 from snapshot.resource_ledger import ResourceLedger
+
+
+@pytest.mark.parametrize('release_slots', [0, 3])
+def test_large_f40_graph_can_borrow_released_slots_without_leaving_admission_pending(
+        tmp_path, monkeypatch, release_slots):
+    from types import SimpleNamespace
+
+    ledger = ResourceLedger(str(tmp_path/'cpu'), 5, 1024)
+    execution = F40Execution(matching_compute_ledger=ledger)
+    active = [ledger.acquire(1) for _ in range(5)]
+    monkeypatch.setattr(resource_ledger, 'scope_memory_headroom', lambda **_: 1024)
+    now = 0.
+
+    def finish_stocks(_):
+        nonlocal now
+        now = .75 if not release_slots else .025
+        for _ in range(release_slots):
+            active.pop().release()
+        assert ledger.acquire(1, label='next-stock') is None
+
+    monkeypatch.setattr(streaming, 'time', SimpleNamespace(monotonic=lambda: now, sleep=finish_stocks))
+    try:
+        assert streaming._borrow_f40_workers(execution, 'ordinary-graph', 100) is None
+        lease = streaming._borrow_f40_workers(execution, 'large-graph', 100, prioritize=True)
+        if release_slots:
+            with lease:
+                assert lease.slots == release_slots
+                assert ledger.snapshot()['active_slots'] == 5
+        else:
+            assert lease is None
+        assert 'child_admission' not in ledger.snapshot()
+    finally:
+        for stock in active:
+            stock.release()
+    assert ledger.snapshot()['active_slots'] == 0
 
 
 @pytest.mark.parametrize('fail',[False,True])

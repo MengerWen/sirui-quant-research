@@ -40,13 +40,34 @@ def _large_f40_graph_buffer(count, dtype):
     return np.ndarray(count, dtype=dtype, buffer=mapping)
 
 
-def _borrow_f40_workers(execution, label, memory_per_worker):
+def _borrow_f40_workers(execution, label, memory_per_worker, *, prioritize=False):
     ledger = execution.matching_compute_ledger
     if ledger is None or ledger.workers <= 1:
         return None
     from snapshot.resource_ledger import scope_memory_headroom
-    return ledger.acquire(min(7, ledger.workers - 1), memory_per_worker, label=label, allow_fewer=True,
-        headroom_bytes=scope_memory_headroom(reserve_bytes=1024**3))
+    slots = min(7, ledger.workers - 1)
+
+    def acquire(admission=None):
+        return ledger.acquire(slots, memory_per_worker, label=label, allow_fewer=True,
+            headroom_bytes=scope_memory_headroom(reserve_bytes=1024**3), admission_token=admission)
+
+    lease = acquire()
+    if lease is not None or not prioritize:
+        return lease
+    if scope_memory_headroom(reserve_bytes=1024**3) < memory_per_worker:
+        return None
+    # Leave current stock tasks running and let their released slots reach the large graph.
+    with ledger.child_admission() as admission:
+        if admission is None:
+            return None
+        deadline = time.monotonic() + .75
+        while True:
+            lease = acquire(admission)
+            if (lease is not None and lease.slots >= min(3, slots)) or time.monotonic() >= deadline:
+                return lease
+            if lease is not None:
+                lease.release()
+            time.sleep(.025)
 
 
 class _CompactF40Graph:
@@ -528,7 +549,8 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
             and left_count >= 8192 and right_count >= 32768):
         direct_builder = builder.generate if isinstance(builder, _CandidateReplay) else builder
         lease = (_borrow_f40_workers(execution, 'f40-grouped-observation',
-                                     max(64 * 1024**2, 192 * (left_count + right_count)))
+                                     max(64 * 1024**2, 192 * (left_count + right_count)),
+                                     prioritize=left_count >= 32_768)
                  if native is not None and left_count >= 16_384 and right_count >= 65_536 else None)
         with lease if lease is not None else nullcontext():
             observation_workers = 1 + lease.slots if lease is not None else 1
@@ -596,7 +618,8 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
         private_small_pages = isinstance(indices.base, mmap.mmap) and isinstance(weights.base, mmap.mmap)
         fill_workers = 1
         if grouped:
-            lease = (_borrow_f40_workers(execution, 'f40-grouped-csr-fill', 64 * 1024**2)
+            lease = (_borrow_f40_workers(execution, 'f40-grouped-csr-fill', 64 * 1024**2,
+                                         prioritize=edge_count >= 100_000_000)
                      if private_small_pages else None)
             with lease if lease is not None else nullcontext():
                 if lease is not None:
