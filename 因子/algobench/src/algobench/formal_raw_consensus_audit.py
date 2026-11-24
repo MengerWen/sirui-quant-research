@@ -43,13 +43,20 @@ def verify_order_audit(frame, audit):
         raise ValueError("unknown mechanism group")
     if not set(frame["side_code"]).issubset({-1, 0, 1}):
         raise ValueError("unknown order side code")
+    ids = frame["order_id"].to_numpy()
+    order = np.argsort(ids, kind="stable")
+    ids = ids[order]
+    group_codes = frame["mechanism_group"].to_numpy()[order]
+    side_codes = frame["side_code"].to_numpy()[order]
+    observed = frame["observed_member_count"].to_numpy()[order]
+    tied_bits = frame["tied_member_bits"].to_numpy(dtype=np.uint64)[order]
+    maxima = frame["maximum"].to_numpy(float)[order]
+    runners_up = frame["runner_up"].to_numpy(float)[order]
     for index, group in enumerate(groups):
-        evidence = frame.loc[frame["mechanism_group"] == index].sort_values("order_id", kind="stable")
+        selected = group_codes == index
         expected = audit["directional_maxima"][group]
-        count = evidence["observed_member_count"].to_numpy()
-        bits = evidence["tied_member_bits"].to_numpy(dtype=np.uint64)
-        maximum = evidence["maximum"].to_numpy(float)
-        runner = evidence["runner_up"].to_numpy(float)
+        count, bits = observed[selected], tied_bits[selected]
+        maximum, runner = maxima[selected], runners_up[selected]
         if (np.any(count < 0) or np.any(count > len(expected["canonical_members"]))
             or np.any(bits >> np.uint64(len(expected["canonical_members"])))
             or not np.array_equal(bits > 0, count > 0)
@@ -57,23 +64,25 @@ def verify_order_audit(frame, audit):
             or not np.array_equal(np.isfinite(runner), count > 1)
             or np.any(runner > maximum)):
             raise ValueError("invalid persisted maximum or tied-member evidence")
+        group_ids, sides = ids[selected], side_codes[selected]
         for side, side_code in (("buy", 1), ("sell", -1), ("unknown", 0)):
-            rows = evidence.loc[evidence["side_code"] == side_code]
+            side_positions = sides == side_code
+            side_bits = bits[side_positions]
             target = expected["by_side"][side]
-            patterns, counts = np.unique(rows.loc[rows.tied_member_bits > 0, "tied_member_bits"], return_counts=True)
+            patterns, counts = np.unique(side_bits[side_bits > 0], return_counts=True)
             counted_ties = {int(pattern): int(count) for pattern, count in zip(patterns, counts)}
             declared_ties = {_tied_member_bitmap(item, expected["canonical_members"]): item["count"]
                 for item in target["tied_member_sets"]}
             if counted_ties != declared_ties or len(declared_ties) != len(target["tied_member_sets"]):
                 raise ValueError("counted tie sets differ from persisted order attribution")
             digest = hashlib.sha256()
-            for name, dtype in (("order_id", "<i8"), ("tied_member_bits", "<u8"),
-                                ("maximum", "<f8"), ("runner_up", "<f8")):
-                values = rows[name].to_numpy(dtype=dtype)
-                if name in ("maximum", "runner_up"):
-                    values = np.where(np.isnan(values), -np.inf, values).astype(dtype)
+            digest.update(group_ids[side_positions].astype("<i8", copy=False).tobytes())
+            digest.update(side_bits.astype("<u8", copy=False).tobytes())
+            for source in (maximum, runner):
+                values = source[side_positions]
+                values = np.where(np.isnan(values), -np.inf, values).astype("<f8", copy=False)
                 digest.update(values.tobytes())
-            if len(rows) != target["order_count"] or digest.hexdigest() != target["order_winner_sha256"]:
+            if len(side_bits) != target["order_count"] or digest.hexdigest() != target["order_winner_sha256"]:
                 raise ValueError("persisted order attribution differs from the scored trace")
     return len(frame)
 
