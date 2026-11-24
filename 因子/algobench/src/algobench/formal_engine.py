@@ -1970,6 +1970,7 @@ class FormalFactorEngine:
         self.specifications = self.catalog.supported_specifications(scorer_registry)
         if not self.specifications:
             raise ValueError("no preregistered specifications match the scorer registry")
+        self._reset_stock_compilation()
         self.count_proxy_registry = self.catalog.count_proxy_registry
         self.raw_bank = self.count_proxy_registry is not None and self.count_proxy_registry.schema_version == COUNT_PROXY_RAW_BANK_SCHEMA_VERSION
         self.structural_parameters = self.catalog._document.get("open5m_structural_parameters")
@@ -2017,6 +2018,50 @@ class FormalFactorEngine:
             self.scorer_registry,
         )
 
+    def _reset_stock_compilation(self):
+        self._compiled_specifications = {id(spec): spec for spec in self.specifications
+            if isinstance(spec.parameters, MappingProxyType)}
+        self._compiled_parameters = {}
+        self._compiled_pair_coverage = None
+        self._compiled_pair_reduction = None
+
+    def _registered_parameters(self, specification, input_options=None):
+        identity = id(specification)
+        cacheable = identity in self._compiled_specifications
+        key = identity, input_options
+        if cacheable and key in self._compiled_parameters:
+            return self._compiled_parameters[key]
+        if input_options is None:
+            parameters = ScoreParameters.from_mapping(
+                specification.parameters, registered_scale=specification.scale,
+                registered_sequence=specification.sequence, registered_matching=specification.matching,
+                registered_calibration=specification.calibration, registered_logic=specification.logic,
+            )
+        else:
+            parameters = parameters_for_input(self._registered_parameters(specification),
+                specification.base_logic, input_options)
+        if cacheable:
+            self._compiled_parameters[key] = parameters
+        return parameters
+
+    def _stock_pair_reduction(self, specifications, input_options):
+        from .formal_pair_reducers import PairReductionPlan
+
+        cacheable = all(id(spec) in self._compiled_specifications for spec in specifications)
+        key = self.scorer_registry, tuple(map(id, specifications)), input_options
+        cached = self._compiled_pair_reduction if cacheable else None
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        parameters = tuple(
+            (spec.base_logic, self._registered_parameters(spec, input_options))
+            for spec in specifications
+            if Artifact.PAIRS in self.scorer_registry[spec.base_logic].artifacts
+        )
+        result = parameters, PairReductionPlan.from_parameter_specs(parameters)
+        if cacheable:
+            self._compiled_pair_reduction = key, result
+        return result
+
     def pair_execution_plan(
         self,
         *,
@@ -2038,28 +2083,23 @@ class FormalFactorEngine:
                 if _specification_skip_reason(specification) is None
             )
         )
-        pair_specifications = tuple(
-            specification
-            for specification in candidates
-            if Artifact.PAIRS
-            in self.scorer_registry[specification.base_logic].artifacts
-        )
-        stream_coverage_complete = True
-        for specification in pair_specifications:
-            parameters = ScoreParameters.from_mapping(
-                specification.parameters,
-                registered_scale=specification.scale,
-                registered_sequence=specification.sequence,
-                registered_matching=specification.matching,
-                registered_calibration=specification.calibration,
-                registered_logic=specification.logic,
+        cacheable = all(id(spec) in self._compiled_specifications for spec in candidates)
+        key = self.scorer_registry, tuple(map(id, candidates))
+        cached = self._compiled_pair_coverage if cacheable else None
+        if cached is not None and cached[0] == key:
+            has_pair_specs, stream_coverage_complete = cached[1:]
+        else:
+            pair_specifications = tuple(spec for spec in candidates
+                if Artifact.PAIRS in self.scorer_registry[spec.base_logic].artifacts)
+            has_pair_specs = bool(pair_specifications)
+            stream_coverage_complete = all(
+                PairReductionPlan.from_parameter_specs(
+                    ((spec.base_logic, self._registered_parameters(spec)),)
+                ).signatures
+                for spec in pair_specifications
             )
-            reduction = PairReductionPlan.from_parameter_specs(
-                ((specification.base_logic, parameters),)
-            )
-            if not reduction.signatures:
-                stream_coverage_complete = False
-                break
+            if cacheable:
+                self._compiled_pair_coverage = key, has_pair_specs, stream_coverage_complete
         return plan_pair_execution(
             phase=phase or self.config.phase,
             train_artifact_mode=(
@@ -2068,7 +2108,7 @@ class FormalFactorEngine:
             pair_scoring_mode=(
                 pair_scoring_mode or self.config.pair_scoring_mode
             ),
-            has_active_pair_specs=bool(pair_specifications),
+            has_active_pair_specs=has_pair_specs,
             stream_coverage_complete=stream_coverage_complete,
         )
 
@@ -2093,14 +2133,7 @@ class FormalFactorEngine:
         )
         if specification is None:
             raise RuntimeError("count proxy retreat requires f10_repost_both_c")
-        parameters = ScoreParameters.from_mapping(
-            specification.parameters,
-            registered_scale=specification.scale,
-            registered_sequence=specification.sequence,
-            registered_matching=specification.matching,
-            registered_calibration=specification.calibration,
-            registered_logic=specification.logic,
-        )
+        parameters = self._registered_parameters(specification)
         matched_edges = _collect_local_best_pair_edges(artifacts, parameters,
             quantity_component="best_of_cancelled_or_residual", include_price=True)
         return build_shared_retreat_profile(
@@ -2124,6 +2157,7 @@ class FormalFactorEngine:
         bound._bound_stock_day = key
         bound.specifications = tuple(replace(spec, parameters=MappingProxyType({**spec.parameters, **overlay}))
                                      for spec in self.specifications)
+        bound._reset_stock_compilation()
         return bound
 
     def run_stock_day(
@@ -3885,35 +3919,14 @@ class _StockDayExecution:
             from .formal_pair_reducers import (
                 PAIR_REDUCER_STREAM_COLUMNS,
                 PairReducerSink,
-                PairReductionPlan,
             )
             self.PAIR_REDUCER_STREAM_COLUMNS = PAIR_REDUCER_STREAM_COLUMNS
             self.PairReducerSink = PairReducerSink
-            self.PairReductionPlan = PairReductionPlan
             if self.engine.count_proxy_registry is not None:
                 self.pair_projected_columns = self.PAIR_REDUCER_STREAM_COLUMNS
 
-            self.reduction_parameters: list[tuple[str, ScoreParameters]] = []
-            for self.specification in self.active_specifications:
-                self.registration = self.engine.scorer_registry[self.specification.base_logic]
-                if Artifact.PAIRS not in self.registration.artifacts:
-                    continue
-                self.reduction_parameters.append(
-                    (
-                        self.specification.base_logic,
-                        parameters_for_input(ScoreParameters.from_mapping(
-                            self.specification.parameters,
-                            registered_scale=self.specification.scale,
-                            registered_sequence=self.specification.sequence,
-                            registered_matching=self.specification.matching,
-                            registered_calibration=self.specification.calibration,
-                            registered_logic=self.specification.logic,
-                        ), self.specification.base_logic, self.input_options),
-                    )
-                )
-            self.reduction_plan = self.PairReductionPlan.from_parameter_specs(
-                self.reduction_parameters
-            )
+            self.reduction_parameters, self.reduction_plan = self.engine._stock_pair_reduction(
+                self.active_specifications, self.input_options)
             if self.reduction_plan.signatures:
                 self.reduction_sink = self.PairReducerSink(
                     self.reduction_plan,
@@ -4140,15 +4153,7 @@ class _StockDayExecution:
             self.registration = self.engine.scorer_registry[
                 self.specification.base_logic
             ]
-            self.params = ScoreParameters.from_mapping(
-                self.specification.parameters,
-                registered_scale=self.specification.scale,
-                registered_sequence=self.specification.sequence,
-                registered_matching=self.specification.matching,
-                registered_calibration=self.specification.calibration,
-                registered_logic=self.specification.logic,
-            )
-            self.params = parameters_for_input(self.params, self.specification.base_logic, self.input_options)
+            self.params = self.engine._registered_parameters(self.specification, self.input_options)
             self.horizon = HorizonSpec(
                 logic=self.specification.specification_id,
                 anchor_column=self.registration.horizon_anchor_column,

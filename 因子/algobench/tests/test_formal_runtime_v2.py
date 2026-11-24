@@ -136,11 +136,16 @@ def test_different_stock_kernels_change_actual_weights_reducer_window_and_cache_
     ref = {**reference, "directory": str(tmp_path), "manifest_sha256": file_sha256(manifest_path)}
     engine = engine_for(original, window, tmp_path / "runtime.json")
     engine._kernel_table = table_from_reference(ref)
+    base_parameters = engine._registered_parameters(engine.specifications[0])
     a, b = [engine.bind_stock_day_kernels("2024-01-02", code) for code in ("000001", "300001")]
     from algobench.formal_engine import ScoreParameters
     from algobench.formal_pair_reducers import PairScoreSignature, BurstReductionSpec, _BurstReducer, _ArrayBurstReducer
     from algobench.formal_pairing import score_candidate_components
     params = [ScoreParameters.from_mapping(item.specifications[0].parameters) for item in (a, b)]
+    compiled = [item._registered_parameters(item.specifications[0]) for item in (a, b)]
+    assert [item.theta_qty for item in compiled] == [item.theta_qty for item in params]
+    assert compiled[0].theta_qty != compiled[1].theta_qty
+    assert engine._registered_parameters(engine.specifications[0]) is base_parameters
     candidates = pd.DataFrame({"abs_delta_t_seconds": [15.], "abs_delta_event_count": [0.],
                                "qty_log_distance_best": [0.], "price_distance_spread_units": [0.],
                                "cancel_order_id": [1], "cancel_seq": [1], "replacement_order_id": [2],
