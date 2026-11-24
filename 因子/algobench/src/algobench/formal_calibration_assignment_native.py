@@ -45,6 +45,7 @@ class CalibrationAssignmentLibrary:
                 raise ValueError('calibration assignment license identity differs')
         self.identity={**manifest,'build_manifest_sha256':sha(path)}
         self.library=ct.CDLL(str(library))
+        self.certified_reverse = self.shared_f40 and hasattr(self.library,'pair_f40_assignment_certified_reverse64_32')
         self.library.calibration_assignment_abi.restype=ct.c_int
         self.library.calibration_assignment_error.restype=ct.c_char_p
         if self.library.calibration_assignment_abi()!=1:
@@ -65,6 +66,10 @@ class CalibrationAssignmentLibrary:
             mixed = self.library.pair_sparse_assignment_borrowed64_32
             mixed.argtypes = self.library.pair_sparse_assignment_borrowed64.argtypes
             mixed.restype = ct.c_int
+            if self.certified_reverse:
+                certified = self.library.pair_f40_assignment_certified_reverse64_32
+                certified.argtypes = mixed.argtypes + [ct.POINTER(ct.c_int)]
+                certified.restype = ct.c_int
             for name in ('pair_f40_ordered_linear_features', 'pair_f40_finite_ordered_linear_features'):
                 ordered = getattr(self.library, name)
                 ordered.argtypes = [ct.c_int64] * 3 + [ct.c_void_p] * 3 + [ct.c_int64] + [ct.c_void_p] * 5
@@ -217,16 +222,30 @@ class CalibrationAssignmentLibrary:
         return self._solve('calibration_assignment', first, columns, costs, nr, nc)
 
     def solve_f40(self, graph, penalty, column_offset, right_count):
-        if (not graph.has_canonical_format or not np.isfinite(penalty) or column_offset < 0
-                or right_count <= 0 or column_offset + right_count > graph.shape[1]):
-            raise ValueError('invalid F40 component bounds or penalty')
-        rows = graph.shape[0]
+        rows = self._f40_rows(graph, penalty, column_offset, right_count)
         function = 'pair_sparse_assignment_borrowed' if self.shared_f40 else 'calibration_f40_assignment'
         return self._solve(function, graph.indptr, graph.indices,
                            graph.data, rows, rows + right_count, column_offset, penalty)
 
+    def solve_f40_certified_reverse(self, graph, penalty, column_offset, right_count):
+        rows = self._f40_rows(graph, penalty, column_offset, right_count)
+        if not self.certified_reverse or graph.indptr.dtype != np.int64 or graph.indices.dtype != np.int32:
+            raise ValueError('certified F40 reverse assignment requires the mixed-width native graph')
+        proved = ct.c_int()
+        result = self._solve('pair_f40_assignment_certified_reverse', graph.indptr, graph.indices,
+            graph.data, rows, rows + right_count, column_offset, penalty, ct.byref(proved))
+        return result, bool(proved.value)
+
+    @staticmethod
+    def _f40_rows(graph, penalty, column_offset, right_count):
+        if (not graph.has_canonical_format or not np.isfinite(penalty) or column_offset < 0
+                or right_count <= 0 or column_offset + right_count > graph.shape[1]):
+            raise ValueError('invalid F40 component bounds or penalty')
+        return graph.shape[0]
+
     def _solve(self, function_name, first, columns, costs, nr, nc, *options):
-        mixed = (function_name == 'pair_sparse_assignment_borrowed' and first.dtype == np.int64
+        shared = function_name in ('pair_sparse_assignment_borrowed','pair_f40_assignment_certified_reverse')
+        mixed = (shared and first.dtype == np.int64
                  and columns.dtype == np.int32)
         dtype = np.int32 if first.dtype == columns.dtype == np.int32 else np.int64
         suffix = '64_32' if mixed else '32' if dtype == np.int32 else '64'
@@ -240,7 +259,7 @@ class CalibrationAssignmentLibrary:
         function=getattr(self.library,function_name+suffix)
         code=function(nr,nc,len(costs),*(ct.c_void_p(a.ctypes.data) for a in (first,columns,costs,result)),*options)
         if code:
-            error = self.library.pair_engine_error if function_name == 'pair_sparse_assignment_borrowed' else self.library.calibration_assignment_error
+            error = self.library.pair_engine_error if shared else self.library.calibration_assignment_error
             raise ValueError(error().decode('utf-8'))
         return result
 

@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
+#include <deque>
 #include <exception>
 #include <functional>
 #include <limits>
@@ -2529,9 +2530,10 @@ private:
     std::vector<std::int16_t> equal_;
 };
 
-template<bool Trace = false, bool Bound = false, bool Blocks = false, class Rows>
+template<bool Trace = false, bool Bound = false, bool Blocks = false, bool Reverse = false, class Rows>
 void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc, std::int64_t* x,
-                             std::int64_t block_budget = PackedAssignmentBounds::default_block_budget) {
+                             std::int64_t block_budget = PackedAssignmentBounds::default_block_budget,
+                             double* dual = nullptr) {
     static_assert(!Bound || !std::is_same_v<Rows, CsrAssignmentRows>);
     static_assert(!Blocks || Bound);
     constexpr std::uint64_t alternate_predecessor = 1, column_settled = 2;
@@ -2557,9 +2559,10 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
             if (i == i0) return;
         }
     };
-    for (std::int64_t i0 = 0; i0 < nr; ++i0) {
+    for (std::int64_t step = 0; step < nr; ++step) {
+        const auto i0 = Reverse ? nr - 1 - step : step;
         if (frontier) frontier->clear();
-        const auto epoch = static_cast<std::uint64_t>(i0) + 1;
+        const auto epoch = static_cast<std::uint64_t>(step) + 1;
         const auto initial_visit = epoch << 2;
         const auto settled_visit = initial_visit | column_settled;
         // The heap can retain an entry settled after its last decrease.
@@ -2767,6 +2770,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
             }
         }
     }
+    if (dual) std::copy(v.begin(), v.end(), dual);
     if constexpr (Trace) {
         const auto elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
         std::fprintf(stderr, "SZSE344_PACKED_ASSIGNMENT rows=%" PRId64 " cols=%" PRId64 " seconds=%.6f"
@@ -2780,6 +2784,113 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
 }
 
 constexpr std::int64_t bound_edge_threshold = 2'000'000, block_edge_threshold = 32'000'000;
+
+template<class Offset, class Column>
+bool unique_f40_assignment(const BorrowedWeightRows<Offset, Column>& graph, std::int64_t n,
+        std::int64_t real_columns, const std::int64_t* x, std::span<const double> v, int exponent) {
+    using Index = std::int64_t;
+    struct Arc { Index to, cost; };
+    const auto source = n, sink = n + 1, vertices = n + 2;
+    const auto nc = real_columns + n;
+    // Positive F40 weights at or above the penalty have an exact integer scale.
+    // Private dummy costs round to zero at this scale. Uniqueness on that graph
+    // also rules out a tie from the strictly smaller dummy adjustment.
+    const auto scale = std::ldexp(1., 53 - exponent);
+    const auto rounding = 64 * std::numeric_limits<double>::epsilon() * scale;
+    const auto edge_error = static_cast<Index>(std::ceil(rounding));
+    const auto omitted_cost = static_cast<Index>(std::ceil(2 * rounding * (n + 4)));
+    std::vector<Index> owner(nc, -1), dual(nc);
+    for (Index j = 0; j < nc; ++j) {
+        if (!std::isfinite(v[j]) || std::abs(v[j]) >= 2.) return false;
+        dual[j] = std::llround(v[j] * scale);
+    }
+    for (Index i = 0; i < n; ++i) {
+        const auto j = x[i];
+        if (j < 0 || j >= nc || (j >= real_columns && j != real_columns + i) || owner[j] >= 0)
+            return false;
+        owner[j] = i;
+    }
+    for (Index j = 0; j < nc; ++j) {
+        if (owner[j] < 0 && dual[j] != 0) return false;
+    }
+    std::vector<std::vector<Arc>> arcs(vertices);
+    Index retained = 0;
+    const auto record = [&](Index from, Index to, Index cost) {
+        if (cost > omitted_cost) return true;
+        if (cost < -edge_error || ++retained > 2'000'000) return false;
+        arcs[from].push_back({to, cost});
+        return true;
+    };
+    for (Index i = 0; i < n; ++i) {
+        const auto j = x[i];
+        if (!record(source, i, -dual[j])) return false;
+        const auto row = graph.row(i);
+        auto assigned_position = row.count;
+        if (j < real_columns) {
+            const auto key = j + row.origin;
+            const auto* end = row.columns + row.count;
+            const auto* member = std::lower_bound(row.columns, end, key);
+            if (member == end || *member != key) return false;
+            assigned_position = member - row.columns;
+        }
+        const auto assigned = static_cast<Index>(row.cost(assigned_position) * scale);
+        for (Index t = 0; t < row.size(); ++t) {
+            const auto other = row.column(t);
+            if (other == j) continue;
+            const auto alternative = static_cast<Index>(row.cost(t) * scale);
+            const auto cost = alternative - assigned - (dual[other] - dual[j]);
+            if (!record(i, owner[other] < 0 ? sink : owner[other], cost)) return false;
+        }
+    }
+    if (!record(sink, source, 0)) return false;
+    std::vector<Index> potential(vertices), path_length(vertices), indegree(vertices);
+    std::vector<bool> queued(vertices, true);
+    std::deque<Index> pending;
+    for (Index i = 0; i < vertices; ++i) pending.push_back(i);
+    Index relaxations = 0;
+    while (!pending.empty()) {
+        const auto i = pending.front();
+        pending.pop_front();
+        queued[i] = false;
+        for (const auto& arc : arcs[i]) {
+            if (++relaxations > 32'000'000) return false;
+            const auto proposal = potential[i] + arc.cost;
+            if (proposal >= potential[arc.to]) continue;
+            path_length[arc.to] = path_length[i] + 1;
+            if (path_length[arc.to] >= vertices) return false;
+            potential[arc.to] = proposal;
+            if (!queued[arc.to]) {
+                pending.push_back(arc.to);
+                queued[arc.to] = true;
+            }
+        }
+    }
+    const auto [least, most] = std::minmax_element(potential.begin(), potential.end());
+    // A skipped arc stays strictly positive after the exact correction.
+    if (*most - *least >= omitted_cost) return false;
+    for (Index i = 0; i < vertices; ++i) {
+        for (const auto& arc : arcs[i]) {
+            const auto reduced = arc.cost + potential[i] - potential[arc.to];
+            if (reduced < 0) return false;
+            if (!reduced) ++indegree[arc.to];
+        }
+    }
+    std::vector<Index> order;
+    order.reserve(vertices);
+    for (Index i = 0; i < vertices; ++i) {
+        if (!indegree[i]) order.push_back(i);
+    }
+    for (std::size_t i = 0; i < order.size(); ++i) {
+        const auto vertex = order[i];
+        for (const auto& arc : arcs[vertex]) {
+            if (!(arc.cost + potential[vertex] - potential[arc.to]) && !--indegree[arc.to])
+                order.push_back(arc.to);
+        }
+    }
+    // A zero-cost alternating cycle, including a path closed through the
+    // unmatched-column vertices, would give a second minimum.
+    return order.size() == static_cast<std::size_t>(vertices);
+}
 
 template<class Rows>
 void solve_weight_assignment(const Rows& rows, std::int64_t nr, std::int64_t real_columns,
@@ -2801,11 +2912,16 @@ void solve_weight_assignment(const Rows& rows, std::int64_t nr, std::int64_t rea
 
 template<class Offset, class Column>
 int borrowed_weight_assignment(std::int64_t nr, std::int64_t nc, std::int64_t edges, const Offset* first,
-        const Column* columns, const double* weights, std::int64_t* x, std::int64_t origin, double penalty) noexcept {
+        const Column* columns, const double* weights, std::int64_t* x, std::int64_t origin, double penalty,
+        int* certified = nullptr) noexcept {
     return checked([&] {
         if (nr < 0 || nc <= nr || edges < 0 || !first || !columns || !weights || !x || origin < 0
                 || origin > INT64_MAX - (nc - nr) || !std::isfinite(penalty) || first[0] || first[nr] != edges)
             throw std::invalid_argument("invalid borrowed assignment axes");
+        int exponent = 0;
+        std::frexp(penalty, &exponent);
+        bool eligible = certified && nr > 0 && nr <= 1'000'000 && nc <= 2'000'000
+            && penalty > 0 && penalty < 1 && exponent >= -7;
         for (std::int64_t i = 0; i < nr; ++i) {
             if (first[i] < 0 || first[i] > first[i + 1] || first[i + 1] > edges)
                 throw std::invalid_argument("invalid borrowed row offsets");
@@ -2814,11 +2930,22 @@ int borrowed_weight_assignment(std::int64_t nr, std::int64_t nc, std::int64_t ed
                 const double cost = weights[k] - penalty;
                 if (columns[k] <= previous || columns[k] >= origin + (nc - nr) || !std::isfinite(cost) || cost == 0.)
                     throw std::invalid_argument("borrowed assignment needs sorted unique finite nonzero edges");
+                if (eligible && (cost < 0. || weights[k] > 1.)) eligible = false;
                 previous = columns[k];
             }
         }
-        solve_weight_assignment(BorrowedWeightRows<Offset, Column>{first, columns, weights, origin, nc - nr, penalty},
-                                nr, nc - nr, edges, x);
+        const BorrowedWeightRows<Offset, Column> rows{first, columns, weights, origin, nc - nr, penalty};
+        if (certified) *certified = 0;
+        if (eligible) {
+            std::vector<double> dual(nc);
+            solve_sparse_assignment<false, true, true, true>(rows, nr, nc, x,
+                PackedAssignmentBounds::default_block_budget, dual.data());
+            if (unique_f40_assignment(rows, nr, nc - nr, x, dual, exponent)) {
+                *certified = 1;
+                return;
+            }
+        }
+        solve_weight_assignment(rows, nr, nc - nr, edges, x);
     });
 }
 
@@ -4444,6 +4571,12 @@ int pair_sparse_assignment_borrowed64_32(std::int64_t nr, std::int64_t nc, std::
         const std::int64_t* first, const std::int32_t* columns, const double* weights,
         std::int64_t* x, std::int64_t origin, double penalty) noexcept {
     return borrowed_weight_assignment(nr, nc, edges, first, columns, weights, x, origin, penalty);
+}
+
+int pair_f40_assignment_certified_reverse64_32(std::int64_t nr, std::int64_t nc, std::int64_t edges,
+        const std::int64_t* first, const std::int32_t* columns, const double* weights,
+        std::int64_t* x, std::int64_t origin, double penalty, int* certified) noexcept {
+    return borrowed_weight_assignment(nr, nc, edges, first, columns, weights, x, origin, penalty, certified);
 }
 
 // The opening graph has already validated distinct, sorted real edges in each row.

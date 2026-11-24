@@ -378,11 +378,18 @@ def _solve_component(graph, penalty, allow_dense, column_offset=0, column_count=
         from .formal_calibration_assignment_native import current_calibration_assignment
         native = current_calibration_assignment()
         if native is not None:
-            matched = native.solve_f40(graph, penalty, column_offset, right_count)
+            from .formal_f40_execution import current_f40_execution
+            proof = {}
+            if (graph.nnz > 1_000_000_000 and graph.indptr.dtype == np.int64 and graph.indices.dtype == np.int32
+                    and current_f40_execution().certified_reverse):
+                matched, certified = native.solve_f40_certified_reverse(graph, penalty, column_offset, right_count)
+                proof['certified_reverse'] = certified
+            else:
+                matched = native.solve_f40(graph, penalty, column_offset, right_count)
             if graph.nnz >= _OBSERVATION_MIN_EDGES:
                 _observe("component_solver", edges=graph.nnz, left_nodes=left_count, right_nodes=right_count,
                          dense=False, objective_build_seconds=0., solver_seconds=time.perf_counter()-started,
-                         objective_storage="borrowed_csr")
+                         objective_storage="borrowed_csr", **proof)
             return np.arange(left_count), matched
     if allow_dense:
         objective = np.full((left_count, right_count + left_count), -np.inf)

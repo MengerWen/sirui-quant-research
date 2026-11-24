@@ -31,6 +31,7 @@ class F40Execution:
     candidate_memory_reservation_bytes: int = 0
     grouped_cost: bool = False
     grouped_observation: bool = False
+    certified_reverse: bool = False
 
 
 _ACTIVE = ContextVar("f40_execution", default=None)
@@ -47,8 +48,8 @@ def current_f40_execution():
         raise ValueError("F40 component workers must be positive")
     if type(settings.matching_max_side_workers) is not int or settings.matching_max_side_workers not in (1,2):
         raise ValueError('F40 independent sides require one or two workers')
-    if type(settings.grouped_cost) is not bool or type(settings.grouped_observation) is not bool:
-        raise ValueError("F40 grouped execution selections must be booleans")
+    if any(type(flag) is not bool for flag in (settings.grouped_cost, settings.grouped_observation, settings.certified_reverse)):
+        raise ValueError("F40 execution selections must be booleans")
     reservation = settings.candidate_memory_reservation_bytes
     if type(reservation) is not int or not 0 <= reservation <= 4 * 1024**3:
         raise ValueError('F40 candidate replay reservation must be within four GiB')
