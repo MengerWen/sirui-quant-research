@@ -346,6 +346,38 @@ def test_f40_borrowed_csr_matches_materialized_objective_and_ties(native, dtype)
         np.testing.assert_array_equal(graph.data.view(np.uint64), before)
 
 
+@pytest.mark.parametrize('tied', [False, True])
+def test_certified_reverse_accepts_int32_csr_and_keeps_original_tie_order(native, monkeypatch, tied):
+    from algobench import formal_f40_streaming as stream
+    from algobench.formal_calibration_assignment_native import calibration_assignment_execution
+    from algobench.formal_f40_execution import F40Execution, f40_execution
+
+    if not native.certified_reverse:
+        pytest.skip('requires the certified F40 solver')
+    weights = np.array([[.7, .7], [.7, .7]] if tied else [[.9, .7], [.7, .8]])
+    graph = sparse.csr_matrix(weights)
+    expected = native.solve_f40(graph, .1, 0, 2)
+    observed = []
+    solve = native.solve_f40_certified_reverse
+
+    def inspect(proof_graph, penalty, column_offset, right_count):
+        assert proof_graph.indptr.dtype == np.int64
+        assert np.shares_memory(proof_graph.data, graph.data)
+        assert np.shares_memory(proof_graph.indices, graph.indices)
+        matched, certified = solve(proof_graph, penalty, column_offset, right_count)
+        observed.append(certified)
+        return matched, certified
+
+    monkeypatch.setattr(stream, '_CERTIFIED_REVERSE_MIN_EDGES', 1)
+    monkeypatch.setattr(native, 'solve_f40_certified_reverse', inspect)
+    with calibration_assignment_execution(os.environ['SIRUI_TEST_CALIBRATION_ASSIGNMENT_BUILD']), \
+            f40_execution(F40Execution(certified_reverse=True)):
+        rows, matches = stream._solve_component(graph, .1, False)
+    np.testing.assert_array_equal(rows, [0, 1])
+    np.testing.assert_array_equal(matches, expected)
+    assert observed == [not tied]
+
+
 def test_free_endpoint_bound_preserves_large_tied_component(native):
     if not native.shared_f40:
         pytest.skip("requires the shared F40 assignment build")

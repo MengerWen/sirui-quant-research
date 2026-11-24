@@ -22,6 +22,7 @@ _OBSERVATION_MIN_EDGES = 1_000_000
 
 _INT32_MAX = int(np.iinfo(np.int32).max)
 _GROUPED_PARALLEL_FILL_MIN_EDGES = 64_000_000
+_CERTIFIED_REVERSE_MIN_EDGES = 32_000_000
 
 
 def _large_f40_graph_buffer(count, dtype):
@@ -429,22 +430,27 @@ def _solve_component(graph, penalty, allow_dense, column_offset=0, column_count=
             from .formal_f40_execution import current_f40_execution
             execution = current_f40_execution()
             proof = {}
-            if (graph.nnz > 1_000_000_000 and graph.indptr.dtype == np.int64 and graph.indices.dtype == np.int32
-                    and execution.certified_reverse):
+            if (execution.certified_reverse and graph.nnz >= _CERTIFIED_REVERSE_MIN_EDGES
+                    and graph.indices.dtype == np.int32):
+                proof_graph = graph
+                if graph.indptr.dtype != np.int64:
+                    # The proof interface needs wide row offsets and can borrow the edge arrays.
+                    proof_graph = _CompactF40Graph(graph.data, graph.indices, graph.indptr.astype(np.int64), graph.shape)
+                    proof_graph.has_canonical_format = graph.has_canonical_format
                 lease = None
-                if native.certified_priced and left_count <= 187_500:
+                if graph.nnz > 1_000_000_000 and native.certified_priced and left_count <= 187_500:
                     lease = _borrow_f40_workers(execution, 'f40-sparse-pricing', 192 * 1024**2)
                     if lease is not None and lease.slots < 3:
                         lease.release()
                         lease = None
                 if lease is None:
-                    matched, certified = native.solve_f40_certified_reverse(graph, penalty, column_offset, right_count)
+                    matched, certified = native.solve_f40_certified_reverse(proof_graph, penalty, column_offset, right_count)
                     proof['certified_reverse'] = certified
                 else:
                     with lease:
                         pricing_workers = 1 + lease.slots
                         matched, strategy = native.solve_f40_certified_priced(
-                            graph, penalty, column_offset, right_count, pricing_workers)
+                            proof_graph, penalty, column_offset, right_count, pricing_workers)
                     proof.update(certified_reverse=strategy == 'reverse', certified_priced=strategy == 'priced',
                         pricing_workers=pricing_workers)
             else:
