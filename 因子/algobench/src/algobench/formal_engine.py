@@ -122,6 +122,7 @@ from .formal_pair_stream import (
     PairStreamSummarySink,
     ParquetPairCandidateSink,
     PreparedPairCandidateInputs,
+    ReplayedPairChildren,
     ReducedPairCandidateSource,
     produce_pair_candidate_stream,
 )
@@ -1502,10 +1503,13 @@ def make_open5m_kernel_calibration_sink(
 def _prepare_direct_pair_inputs(
     windows: EventWindows,
     event_prestate: pd.DataFrame,
-    *,materialize_lifecycle: bool=True,
+    *,materialize_lifecycle: bool=True,replayed_children: ReplayedPairChildren | None=None,
 ) -> tuple[pd.DataFrame | None, PreparedPairCandidateInputs]:
     from .szse_replay import observable_factor_windows
-    windows = observable_factor_windows(windows, event_prestate)
+    observable_windows = observable_factor_windows(windows, event_prestate)
+    if observable_windows is not windows:
+        replayed_children = None
+    windows = observable_windows
     if windows.canonical_block is None:
         raise ValueError("direct pair preparation requires a canonical event block")
     block = windows.canonical_block
@@ -1608,6 +1612,13 @@ def _prepare_direct_pair_inputs(
         trade_events=empty_events.copy(),
         cancel_events=empty_events.copy(),
     )
+    # The direct path takes one float64 prefix sum across all orders.
+    if (not materialize_lifecycle and replayed_children is not None
+            and replayed_children.window_spec_hash == windows.window_spec.spec_hash
+            and replayed_children.quantity_total <= 2**53):
+        reused = replayed_children.bind(orders)
+        if reused is not None:
+            return None, reused
 
     id_sort = np.argsort(order_id, kind="stable")
     sorted_ids = order_id[id_sort]
@@ -3413,7 +3424,8 @@ class _SharedArtifactBuild:
                         self.direct_pair_inputs=self.pair_candidate_replay.prepared_inputs
                     else:
                         _, self.direct_pair_inputs = _prepare_direct_pair_inputs(
-                            self.windows, self.factor_input.event_prestate,materialize_lifecycle=False)
+                            self.windows, self.factor_input.event_prestate, materialize_lifecycle=False,
+                            replayed_children=self.factor_input._pair_children)
             elif self.prepared_pair_lifecycle is not None:
                 graph.get(Artifact.PRESTATE)
                 value = self.prepared_pair_lifecycle
@@ -3493,9 +3505,10 @@ class _SharedArtifactBuild:
             event_prestate = graph.get(Artifact.PRESTATE)
             from .formal_pair_workload_routing import route_stock_pairs
             prepared = self.direct_pair_inputs if self.pair_direct_preparation else None
-            reused_pair_children = False
+            pair_children = self.factor_input._pair_children if self.factor_input is not None else None
+            reused_pair_children = (prepared is not None and pair_children is not None
+                                    and prepared.child_csr is pair_children.child_csr)
             if prepared is None and self.factor_input is not None and self.active_policy() is None:
-                pair_children = self.factor_input._pair_children
                 if pair_children is not None:
                     prepared = pair_children.bind(pairing._prepare_order_columns(lifecycle))
                     reused_pair_children = prepared is not None

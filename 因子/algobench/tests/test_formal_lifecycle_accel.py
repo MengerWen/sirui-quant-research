@@ -109,6 +109,7 @@ def test_lifecycle_keeps_the_exact_ledger_with_an_ordered_submit_axis(monkeypatc
 @pytest.mark.parametrize("seed", [7, 47])
 def test_clean_replay_reuses_exact_pair_children(seed):
     from dataclasses import fields, replace
+    from algobench.formal_engine import _prepare_direct_pair_inputs
     from algobench.formal_lifecycle_accel import capture_replayed_pair_children
     from algobench.formal_pairing import _prepare_order_columns, _flatten_cancel_columns, _build_child_event_csr
 
@@ -121,8 +122,22 @@ def test_clean_replay_reuses_exact_pair_children(seed):
     prepared = children[0].bind(orders)
     assert prepared is not None
     assert children[0].bind(replace(orders, submit_seq=orders.submit_seq + 1)) is None
+    assert children[0].bind(replace(orders, submit_qty=orders.submit_qty + 1)) is None
     for actual, expected in ((prepared.cancels, _flatten_cancel_columns(orders)),
                              (prepared.child_csr, _build_child_event_csr(orders))):
+        for column in fields(actual):
+            left, right = getattr(actual, column.name), getattr(expected, column.name)
+            assert left.dtype == right.dtype
+            np.testing.assert_array_equal(left.view(np.uint8), right.view(np.uint8))
+
+    with capture_replayed_pair_children() as compact:
+        clean_lifecycle(_formal_lifecycle_events(windows), prestate, windows.window_spec,
+                        materialize_children=False)
+    _, baseline = _prepare_direct_pair_inputs(windows, prestate, materialize_lifecycle=False)
+    _, reused = _prepare_direct_pair_inputs(windows, prestate, materialize_lifecycle=False,
+                                           replayed_children=compact[0])
+    assert reused.child_csr is compact[0].child_csr
+    for actual, expected in ((reused.cancels, baseline.cancels), (reused.child_csr, baseline.child_csr)):
         for column in fields(actual):
             left, right = getattr(actual, column.name), getattr(expected, column.name)
             assert left.dtype == right.dtype

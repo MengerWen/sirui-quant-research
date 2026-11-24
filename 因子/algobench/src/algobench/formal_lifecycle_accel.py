@@ -308,14 +308,16 @@ def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None, mater
     pair_children = _PAIR_CHILD_CAPTURE.get()
     if pair_children is not None and np.all(np.isin(side[selected], ("B", "S"))):
         pair_children.append(_pair_children_from_clean_replay(
-            ids[selected], order_sequences[selected], target, child_owner, child_pos, kind,
+            ids[selected], order_sequences[selected], quantities[order_pos[selected]],
+            target, child_owner, child_pos, kind,
             seq, quantities, events.ts.to_numpy(dtype="datetime64[ns]").view(np.int64), before,
+            window_spec.spec_hash,
         ))
     return result
 
 
-def _pair_children_from_clean_replay(order_id, submit_seq, target, child_owner, child_pos,
-                                    kind, seq, quantities, timestamps, before):
+def _pair_children_from_clean_replay(order_id, submit_seq, submit_qty, target, child_owner, child_pos,
+                                    kind, seq, quantities, timestamps, before, window_spec_hash):
     from .formal_pairing import _CancelColumns, _ChildEventCSR
     from .formal_pair_stream import ReplayedPairChildren
 
@@ -347,7 +349,8 @@ def _pair_children_from_clean_replay(order_id, submit_seq, target, child_owner, 
         cancel_owners[valid], ordinals[valid], seq[cancel_positions], timestamps[cancel_positions],
         before[cancel_positions, 0].astype(np.float64), quantities[cancel_positions].astype(np.float64),
     )
-    return ReplayedPairChildren(order_id, submit_seq, cancels, children)
+    return ReplayedPairChildren(order_id, submit_seq, submit_qty, int(consumed[-1]), window_spec_hash,
+                                cancels, children)
 
 
 def materialize_lifecycle_children(**arguments):

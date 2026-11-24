@@ -1,6 +1,7 @@
 """原生沪市 v2 的公开订单事实与 v5 因子输入。"""
 from __future__ import annotations
 
+from contextlib import nullcontext
 import numpy as np
 import pandas as pd
 from .formal_datetime import to_datetime
@@ -131,7 +132,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     from .event_windows import canonicalize_event_block, split_event_windows,attach_numeric_events
     from .event_prestate import build_event_prestate, _PostStateFrame
     from .formal_lifecycle import FormalLifecycleReplay, _LIFECYCLE_PRESTATE_COLUMNS
-    from .formal_lifecycle_accel import clean_lifecycle,inferred_optional_int64
+    from .formal_lifecycle_accel import capture_replayed_pair_children, clean_lifecycle, inferred_optional_int64
     from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
     from .sse_phase import reconstruct_eligible, PhaseStatus, SSEDayExcluded
     from .sse_visible_input import substitute_public_input, summarize_public_input
@@ -366,8 +367,10 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     # 公开匹配末端是最后一笔执行；原生 episode_closed_seq 是后继闭合凭证。
     endpoints=facts.last_initial_seq.where(facts.initial_quantity.gt(0),facts.native_add_seq).to_numpy(np.int64)
     mapped_facts['initial_end_seq'] = sequence[_sequence_positions(native_sequences,endpoints)]
-    lifecycle = clean_lifecycle(public_events, public_pre, window_spec,
-        materialize_children=not (kernel_projection or calibration_projection))
+    capture = capture_replayed_pair_children() if kernel_projection or calibration_projection else nullcontext(())
+    with capture as pair_children:
+        lifecycle = clean_lifecycle(public_events, public_pre, window_spec,
+            materialize_children=not (kernel_projection or calibration_projection))
     numeric_lifecycle=lifecycle is not None
     if lifecycle is None:
         ledger = FormalLifecycleReplay(day=replay.day, code=replay.code, channel_no=replay.channel_no, window_spec=window_spec)
@@ -448,7 +451,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         public_pre.attrs={k:v for k,v in public_pre.attrs.items() if k in PUBLIC_PRESTATE_ATTRIBUTES}
         public_pre.attrs['sse_calibration_projection'] = 'structural_v1' if calibration_projection else 'pair_kernel_v1'
         result = FactorInput(canonical, lifecycle, public_pre, FactorInputOptions(
-            public_order_behavior=True, response_variant=variant, union_a=True, trade_price_concentration=True))
+            public_order_behavior=True, response_variant=variant, union_a=True, trade_price_concentration=True),
+            _pair_children=pair_children[0] if pair_children else None)
         assert_public_input(result, mapped_facts)
     else:
         if calibration_projection:

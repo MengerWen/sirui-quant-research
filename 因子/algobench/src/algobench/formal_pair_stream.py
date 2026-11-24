@@ -133,12 +133,16 @@ class ReplayedPairChildren:
 
     order_id: np.ndarray
     submit_seq: np.ndarray
+    submit_qty: np.ndarray
+    quantity_total: int
+    window_spec_hash: str
     cancels: pairing._CancelColumns
     child_csr: pairing._ChildEventCSR
 
     def bind(self, orders: pairing._OrderColumns) -> PreparedPairCandidateInputs | None:
         if (not np.array_equal(orders.order_id, self.order_id)
-                or not np.array_equal(orders.submit_seq, self.submit_seq)):
+                or not np.array_equal(orders.submit_seq, self.submit_seq)
+                or not np.array_equal(orders.submit_qty, self.submit_qty)):
             return None
         return PreparedPairCandidateInputs(orders, self.cancels, self.child_csr)
 

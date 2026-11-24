@@ -373,6 +373,8 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
         component_cpu['variant_supports']=time.process_time()-mark
         telemetry_out['component_cpu_seconds']=component_cpu
         telemetry_out['artifact_wall_seconds']=dict(artifacts.phase_seconds)
+        telemetry_out['pair_child_axes_reused']=bool(
+            artifacts.pair_candidates.stream_telemetry.get('pair_child_axes_reused', False))
         by_variant={value.options.response_variant:sink.result.bbo_results}
         if both_variants:
             by_variant['act']=act_results
