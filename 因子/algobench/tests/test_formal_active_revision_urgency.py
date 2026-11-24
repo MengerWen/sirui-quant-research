@@ -34,7 +34,9 @@ def inputs():
 
 
 @pytest.mark.parametrize('power', [1., 1.3, 2.7])
-def test_batch_urgency_matches_scalar_bits_with_missing_and_large_integer_coordinates(power):
+@pytest.mark.parametrize('native', [False, True])
+def test_batch_urgency_matches_scalar_bits_with_missing_and_large_integer_coordinates(power, native):
+    from algobench.formal_pair_native import PairNativeExecution, pair_native_execution
     artifacts, edges = inputs()
     params = ScoreParameters(theta_wall_seconds=20., theta_events=100., theta_qty=1., theta_price=1., p=power)
     expected = []
@@ -42,7 +44,8 @@ def test_batch_urgency_matches_scalar_bits_with_missing_and_large_integer_coordi
         old = artifacts.pair_stock_context.lifecycle.get(edge.cancel_order_id)
         expected.append(math.nan if old is None else scorers._hybrid_kernel(
             old.submit_ts, edge.cancel_ts, old.submit_seq, edge.cancel_seq, params))
-    actual = scorers._active_revision_urgencies(artifacts, params, edges)
+    with pair_native_execution(PairNativeExecution(enabled=native, build_manifest="unused-by-f51")):
+        actual = scorers._active_revision_urgencies(artifacts, params, edges)
     assert actual is not None
     np.testing.assert_array_equal(actual.view(np.uint64), np.asarray(expected).view(np.uint64))
     assert np.count_nonzero(actual > 0) > 450
@@ -68,14 +71,6 @@ def test_unproven_urgency_inputs_use_the_scalar_path(change):
         edges.loc[2, 'cancel_ts'] += pd.Timedelta(days=1)
     elif change == 'negative_sequence':
         edges.loc[2, 'cancel_seq'] = -1
-    assert scorers._active_revision_urgencies(artifacts, params, edges) is None
-
-
-def test_native_pair_execution_keeps_the_scalar_urgency_path(monkeypatch):
-    from algobench import formal_pair_native
-    artifacts, edges = inputs()
-    monkeypatch.setattr(formal_pair_native, 'current_pair_native_execution', lambda: SimpleNamespace(enabled=True))
-    params = ScoreParameters(theta_wall_seconds=20., theta_events=100., theta_qty=1., theta_price=1.)
     assert scorers._active_revision_urgencies(artifacts, params, edges) is None
 
 

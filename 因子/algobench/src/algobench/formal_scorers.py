@@ -89,6 +89,7 @@ from .formal_pair_reducers import (
     pair_transform_identity,
 )
 from .formal_response_engine import (
+    _response_time_kernel_hybrid_batch,
     _response_time_kernel_hybrid_exact_array,
     RESPONSE_EVALUATOR_IMPACT,
     PairStockContext,
@@ -7183,9 +7184,6 @@ def _active_revision_urgencies(
         return None
     if context.date != str(artifacts.date) or context.code != str(artifacts.code).zfill(6):
         return None
-    from .formal_pair_native import current_pair_native_execution
-    if current_pair_native_execution().enabled:
-        return None
     lookup = context.lifecycle
     submitted = lookup.columns.get('submit_ts')
     sequences = lookup.columns.get('submit_seq')
@@ -7218,12 +7216,11 @@ def _active_revision_urgencies(
             + wall.microsecond * 1000)
     valid = found & valid_start & valid_end
     result = np.full(len(edges), np.nan)
-    result[valid] = _response_time_kernel_hybrid_exact_array(
-        shock_timestamps_ns=starts[valid], action_timestamps_ns=ends[valid],
-        shock_sequences=first_seq[valid], action_sequences=last_seq[valid],
-        theta_wall_seconds=params.theta_wall_seconds, theta_events=params.theta_events, p=params.p,
-        boundary_start_ts_ns=boundary(window.evidence_start),
-        boundary_end_ts_ns=boundary(window.evidence_end_exclusive))
+    # F51 retains the scalar urgency's float64 values under either pair backend.
+    result[valid] = _response_time_kernel_hybrid_batch(
+        starts[valid], ends[valid], first_seq[valid], last_seq[valid],
+        float(params.theta_wall_seconds), float(params.theta_events), float(params.p),
+        boundary(window.evidence_start), boundary(window.evidence_end_exclusive))
     return result
 
 
