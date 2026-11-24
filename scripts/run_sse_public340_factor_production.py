@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 import faulthandler
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import asdict, dataclass, replace
@@ -1277,26 +1277,37 @@ def collect_day(args, preflight, store, shared, day, tail):
         clock=clock['measurement'],clock_cpu_seconds=clock.get('coordinator_cpu_seconds'),
         input_rows=sum(row['input_rows'] for row in rows),priority_codes=dispatch['priority_codes'],dispatch=dispatch)
     workers = preflight['resources'].get('source_publication_workers', 1)
+    pending_sources = tuple(source for source in SOURCES if source not in accepted_sources)
+    source_workers = min(workers, len(pending_sources))
     source_resources = {**preflight['resources'],
-        'scheduler':{**preflight['resources']['scheduler'], 'derived_publication_workers':workers}}
+        'scheduler':{**preflight['resources']['scheduler'],
+                     'derived_publication_workers':workers//source_workers}}
     publication_started = business_clock()
-    sources = {}
+
+    def publish_day_source(payload):
+        source, panel, audit = payload
+        source_started = business_clock()
+        receipt = publish_source(store,day,source,args.attempt,panel,audit,
+            dict(passed=True,scope_sha256=manifest['scope_sha256'],stock_days=len(codes),
+                **(dict(production_audits=[scientific]) if source=='old' and scientific else {})),
+            measured,source_resources,prepare_mounted_parent=False,
+            keep_staged_panel=not accepted_sources)
+        store.accept(receipt)
+        return source, business_clock() - source_started
+
     with shared.publication(workers):
-        for source in SOURCES:
-            if source in accepted_sources:
-                continue
-            source_started = business_clock()
-            features = [feature for feature in manifest['features'] if feature['source']==source]
-            mapping = {feature['model_column']:feature['original_column'] for feature in features}
+        payloads = []
+        for source in pending_sources:
+            mapping = {feature['model_column']:feature['original_column']
+                       for feature in manifest['features'] if feature['source']==source}
             panel = frame[['date','code',*mapping]].rename(columns=mapping)
-            receipt = publish_source(store,day,source,args.attempt,panel,audits,
-                dict(passed=True,scope_sha256=manifest['scope_sha256'],stock_days=len(codes),
-                    **(dict(production_audits=[scientific]) if source=='old' and scientific else {})),
-                measured,source_resources,prepare_mounted_parent=False,
-                keep_staged_panel=not accepted_sources)
-            store.accept(receipt)
-            sources[source] = business_clock() - source_started
-        measured['source_publication'] = dict(workers=workers, sources=sources,
+            payloads.append((source, panel, audits.copy(deep=False)))
+        if source_workers == 1:
+            sources = dict(map(publish_day_source, payloads))
+        else:
+            with ThreadPoolExecutor(max_workers=source_workers) as pool:
+                sources = dict(pool.map(publish_day_source, payloads))
+        measured['source_publication'] = dict(workers=workers, concurrent_sources=source_workers, sources=sources,
             accepted_sources_seconds=business_clock()-publication_started)
         if getattr(args,'formal_production',False):
             local=args.hot/'stock_diagnostics'/(day+'.json.gz')
@@ -1548,7 +1559,7 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--clock-finalize-workers',type=int,choices=(1,2,4),default=1,
                         help='频道时钟压缩和发布使用的有界工位数')
     result.add_argument('--source-publication-workers',type=int,choices=(1,2,4),default=1,
-                        help='每组正式因子来源的独立持久对象发布工位数')
+                        help='正式因子来源及其持久对象共用的发布工位数')
     result.add_argument('--cancel-phase-library',type=Path,help='冻结并使用已核验的撤单相位原生归约库')
     result.add_argument('--native-stock-pair-build',type=Path,help='在有界因子运行中使用冻结的普通股原生配对流')
     result.add_argument('--share-day-clock-input',action='store_true',help='有界全池评分按日共用频道时钟首次取数的行情')

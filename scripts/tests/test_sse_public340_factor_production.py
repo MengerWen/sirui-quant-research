@@ -151,9 +151,11 @@ def test_run_signs_each_day_before_recycling_its_bounded_pool(tmp_path,monkeypat
 
 
 @pytest.mark.parametrize('existing_sources', [(), ('old',), entry.SOURCES])
+@pytest.mark.parametrize('workers', [1, 4])
 def test_day_merge_reuses_staged_panels_when_all_sources_were_just_published(
-        monkeypatch, tmp_path, existing_sources):
+        monkeypatch, tmp_path, existing_sources, workers):
     from contextlib import nullcontext
+    from threading import Barrier
     from types import SimpleNamespace
     import numpy as np
 
@@ -168,7 +170,7 @@ def test_day_merge_reuses_staged_panels_when_all_sources_were_just_published(
         accept=lambda receipt: None, write_json=lambda *args: None)
     args = SimpleNamespace(attempt='attempt', hot=tmp_path)
     preflight = dict(members={day: ['600000']}, phases={day: None},
-        resources=dict(scheduler={}))
+        resources=dict(scheduler={}, source_publication_workers=workers))
     monkeypatch.setattr(entry, 'counter', lambda: {})
     monkeypatch.setattr(entry, 'ensure_clock', lambda *args, **kwargs: {'measurement': {}})
     monkeypatch.setattr(entry, 'publication', lambda: None)
@@ -178,7 +180,11 @@ def test_day_merge_reuses_staged_panels_when_all_sources_were_just_published(
         input_rows=1, cpu_seconds=0., wall_seconds=0.)]
     monkeypatch.setattr(entry, 'collect_stock_rows',
         lambda *args, **kwargs: (rows, {'priority_codes': []}))
-    def publish(store, day, source, *args, keep_staged_panel, **kwargs):
+    source_workers = min(workers, len(entry.SOURCES) - len(existing_sources))
+    barrier = Barrier(max(source_workers, 1))
+    def publish(store, day, source, attempt, panel, audit, acceptance, measured, resources, *, keep_staged_panel, **kwargs):
+        assert resources['scheduler']['derived_publication_workers'] == workers // source_workers
+        barrier.wait(timeout=5)
         published[source] = keep_staged_panel
     monkeypatch.setattr(entry, 'publish_source', publish)
 
