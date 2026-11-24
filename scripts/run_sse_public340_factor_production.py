@@ -787,7 +787,7 @@ def ensure_clock(args, preflight, day, shared=None, *, stock_inputs=None):
         channel, clock = item
         target = directory/f'equity-{day}-channel-{channel}.npz'
         serialize_started = time.perf_counter()
-        clock.save(target)
+        clock.save(target, compression_level=1)
         serialized = time.perf_counter()
         pub = publication()
         for file in (target,target.with_suffix('.npz.json')):

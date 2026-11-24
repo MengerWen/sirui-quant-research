@@ -6,6 +6,7 @@ from functools import cached_property
 import hashlib
 import json
 from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import numpy as np
 import pandas as pd
@@ -146,12 +147,19 @@ class ChannelSequenceIndex:
                      arrays=arrays, completeness=self.completeness)
         return dict(value, content_sha256=_digest(value))
 
-    def save(self, path):
+    def save(self, path, *, compression_level=None):
         path = Path(path)
-        with path.with_suffix(path.suffix + ".tmp").open("wb") as f:
-            np.savez_compressed(f, births=self.births, residuals=self.residuals,
-                                observed=self.observed)
-        path.with_suffix(path.suffix + ".tmp").replace(path)
+        temporary = path.with_suffix(path.suffix + ".tmp")
+        arrays = dict(births=self.births, residuals=self.residuals, observed=self.observed)
+        if compression_level is None:
+            with temporary.open("wb") as stream:
+                np.savez_compressed(stream, **arrays)
+        else:
+            with ZipFile(temporary, "w", compression=ZIP_DEFLATED, compresslevel=compression_level) as archive:
+                for name, values in arrays.items():
+                    with archive.open(name + ".npy", "w", force_zip64=True) as stream:
+                        np.lib.format.write_array(stream, values, allow_pickle=False)
+        temporary.replace(path)
         manifest = dict(self.identity, payload_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
         path.with_suffix(path.suffix + ".json").write_text(
             json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")

@@ -133,7 +133,8 @@ def test_residual_merge_and_all_channel_births_change_only_explicit_option():
     assert out.diagnostics["kappa_enabled"] is False
 
 
-def test_exclusive_0935_cutoff_and_cache_identity(tmp_path):
+@pytest.mark.parametrize("compression_level", [None, 1])
+def test_exclusive_0935_cutoff_and_cache_identity(tmp_path, compression_level):
     o, t, c = tables(book(), [(5, "09:30:00", 10, 2, "B", 600, 10.),
                               (6, "09:35:00", 11, 3, "B", 100, 10.01)])
     i = index(o, t, c)
@@ -141,9 +142,11 @@ def test_exclusive_0935_cutoff_and_cache_identity(tmp_path):
     out = sse_to_szse_tables(o, t, c, window_spec=WINDOW, clock=CLOCK, channel_index=i)
     assert out.trade.seq.tolist() == [6]
     path = tmp_path/"channel.npz"
-    i.save(path)
+    i.save(path, compression_level=compression_level)
     restored = ChannelSequenceIndex.load(path, expected_identity=i.identity)
     np.testing.assert_array_equal(restored.births, i.births)
+    np.testing.assert_array_equal(restored.residuals, i.residuals)
+    np.testing.assert_array_equal(restored.observed, i.observed)
     bad = dict(i.identity, code_version="other-code")
     with pytest.raises(ValueError, match="identity"):
         ChannelSequenceIndex.load(path, expected_identity=bad)
