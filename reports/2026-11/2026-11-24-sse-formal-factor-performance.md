@@ -66,6 +66,8 @@
 
 同版 2024-10-31 留出日覆盖 2,266 股，业务签收为 185.724 秒，guard 为 192.050 秒、2,088.404 核秒、峰值 31.84 GiB、零 swap。三天四份来源面板都与历史版本字节一致，340 列、四来源审计、候选条数和六频道数组均通过独立回读。逐股诊断的 `pair_reduction_accepted_batch_count` 是分批执行计数，分别有 2,192、2,203 和 2,153 股由 1 或 2 变为 0。签收凭证保留原诊断对象的 SHA 和该字段的实际差异。
 
+`3d67513bd` 在同两天共用建钟行情，评分查询每天由 3 次降至 0 次。首日和次日的业务签收分别为 368.826 和 271.702 秒，从首日取数到两天签收为 395.269 秒，折合 197.635 秒/日。guard 为 415.738 秒、3,849.568 核秒、峰值 31.30 GiB、零 swap。工位 CPU 两天分别为 2,058.122 和 1,651.110 核秒，早前轮为 1,668.614 和 1,656.021 核秒。两轮间亦有账本和公式归约变更。四来源字节一致、合并面板 340 列逐位一致，审计和频道时钟独立回读通过。
+
 ## 正常入口的执行变更
 
 | 提交 | 执行变化 | 已完成核对 |
@@ -105,6 +107,7 @@
 - `827bd1915` 的 600930 首批对象为 `sse-600930-own-sell-packed-slots-01a20b70-r03/bbo_diagnostics/sse-600930-own-sell-packed-slots-01a20b70-r03.json`，独立回读 SHA-256 为 `f9a06a6079ac868f058263bff487b8d5f596d36788bd8dbc26d464d39dcc6879`。
 - `afe0ea35c` 的 P75 结果为 `sse-p75-f51-native-urgency-01a20b70-cold-r01/historical_scientific_comparison.json`，对象 SHA-256 为 `df8aec453f219dcae7f2dcd322d3dbab653014c7e04f09da6423683fc70960e0`。原始逐股诊断的全部字段一致，包括执行批次数。
 - `40a701234` 的连续日与留出日分别写入 `sse-continuous-native-01a20b70-cold-r01` 和 `sse-holdout-native-01a20b70-cold-r01`。两组 `historical_scientific_comparison.json` 独立回读 SHA-256 为 `cdb0cb423f7ffd3b50e291a714154f07590ae64ca93a65c1fb9ab217430fa055`、`e0ab664ce7a5ecdb80a8c98aabb3c5ead4cb50f6f677452964d3ad226aba8aba`。
+- `3d67513bd` 的连续日独立回读为 `sse-continuous-shared-clock-01a20b70-cold-r01/historical_scientific_comparison.json`，SHA-256 为 `cdd7d1b93f01550a120571afba8e2184bd979df4927745a1388be230d263b9a8`。
 - `a5a00889d` 的 F40 串行、并行签收对象 SHA-256 分别为 `41efbe1b90a611f5683e7ce334942fae3179c282d262c88f49dbca6c5efa2df3`、`602d0defa30e9759911693cbe064539979103a1d3bdad65d5ebb03e91f5d5d8f`。两个对象均已独立原生回读。
 - `6a9fae836` 的全池对照对象为 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-clock-projection-01a20b70-cold-r01/comparison/comparison.json`，SHA-256 为 `ee5d08c04b5f7b0006bf9e04d544e6c9b0a6a236fe6208f0cb33707578699051`。
 - `40781b40d` 的全池对照对象为 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-arrow-pages-01a20b70-cold-r01/comparison/comparison.json`，SHA-256 为 `0ff599d1857952f36f9c415b6c4444df7d903373cd7667da4316da76d33063f7`。600839 的 1 GiB 和 3 GiB 回放分别签收为 `13eb2f209ace254ca9b19e0bbd96a1688d84a3842f335275aaa16102166aba15` 和 `04833845c8f47abf4f10d40ae4376ebb92e6452fad707baabad9bc9464b0ac0e`，审计摘要相同。
