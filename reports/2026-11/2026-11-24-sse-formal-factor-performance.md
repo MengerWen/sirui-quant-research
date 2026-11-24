@@ -14,6 +14,7 @@
 | 原生盘口匹配与 F34 队列投影 `6209a88c6` | 194.299 | 2,226.111 | 40.07 |
 | Arrow 页内股票分组 `40781b40d` | 203.629 | 2,286.171 | 38.07 |
 | 时钟来源列归约 `6a9fae836` | 240.771 | 2,460.360 | 38.62 |
+| F51 在原生配对下使用精确批式时间核 `afe0ea35c` | 253.227 | 2,742.051 | 39.79 |
 
 各轮覆盖 2,266 股，其中 2,257 股有评分证据，9 股按原口径无证据。四来源面板和对应逐股审计字节一致，合并面板的 340 列逐位一致，缺失位置与候选计数一致。六个频道时钟的来源身份、数组和日方法审计一致，各轮持久载荷的实际 SHA 单独核对。历史最快依据见 [签收与阶段耗时](2026-11-24-sse-p75-native-public-level-evidence.json)。
 
@@ -80,9 +81,11 @@
 | `40a701234` | F30 及 F31 使用订单链已归并的组件，一次核对边的度数与因果 | 三个合成规模逐位一致。2,500 边的中位用时 10.070→3.348 毫秒，9 项定向和 76 项正式入口及公开输入回归通过。 |
 | `a5a00889d` | 单股入口复用定参 F40 双侧匹配调度与共享资源账本 | Windows 69 项回归通过。600839 真行情验证实际使用两个 F40 工位，两侧合并结果逐位一致。 |
 | `c3717fb85` | F40 填充并校验 CSR 后释放候选批次缓存 | Windows 45 项、Linux 74 项相关回归通过，求解前的释放及候选诊断已核对。 |
+| `afe0ea35c` | F51 在原生配对下复用保持标量浮点位的批量时间核与公开盘口投影 | Windows 43 项、Linux 74 项相关回归通过。P75 的 2,266 股、340 列、逐股审计和六个时钟通过独立回读。 |
 
 ## 持久证据
 
+- `afe0ea35c` 的 P75 结果为 `sse-p75-f51-native-urgency-01a20b70-cold-r01/historical_scientific_comparison.json`，对象 SHA-256 为 `df8aec453f219dcae7f2dcd322d3dbab653014c7e04f09da6423683fc70960e0`。原始逐股诊断的全部字段一致，包括执行批次数。
 - `40a701234` 的连续日与留出日分别写入 `sse-continuous-native-01a20b70-cold-r01` 和 `sse-holdout-native-01a20b70-cold-r01`。两组 `historical_scientific_comparison.json` 独立回读 SHA-256 为 `cdb0cb423f7ffd3b50e291a714154f07590ae64ca93a65c1fb9ab217430fa055`、`e0ab664ce7a5ecdb80a8c98aabb3c5ead4cb50f6f677452964d3ad226aba8aba`。
 - `a5a00889d` 的 F40 串行、并行签收对象 SHA-256 分别为 `41efbe1b90a611f5683e7ce334942fae3179c282d262c88f49dbca6c5efa2df3`、`602d0defa30e9759911693cbe064539979103a1d3bdad65d5ebb03e91f5d5d8f`。两个对象均已独立原生回读。
 - `6a9fae836` 的全池对照对象为 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-clock-projection-01a20b70-cold-r01/comparison/comparison.json`，SHA-256 为 `ee5d08c04b5f7b0006bf9e04d544e6c9b0a6a236fe6208f0cb33707578699051`。
