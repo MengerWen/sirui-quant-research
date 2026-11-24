@@ -1248,11 +1248,26 @@ public:
         for (std::size_t i = 0; i < groups_.size(); ++i) {
             groups_[i] = {index.handle.get(), 0, 0, response_rule_counts[i], 2, response_descriptors[i]};
         }
+        const auto& columns = stock.integer;
+        const auto count = old_ahead_.size() + new_ahead_.size();
+        if (response.production_math && old_ahead_.size() >= 8192
+                && count <= static_cast<std::uint64_t>(response.memory_limit / 16 / sizeof(ResponseBounds))) {
+            const auto prepare_bounds = [&](auto time, auto sequence, auto& bounds) {
+                bounds.resize(columns[time].size());
+                for (std::size_t i = 0; i < bounds.size(); ++i) {
+                    bounds[i] = index.handle->bounds(columns[time][i], columns[sequence][i]);
+                }
+            };
+            prepare_bounds(StockColumns::cancel_time, StockColumns::cancel_seq, cancel_bounds_);
+            prepare_bounds(StockColumns::submit_time, StockColumns::submit_seq, submit_bounds_);
+        }
     }
 
     std::unique_ptr<NativePairPlan> bind(CandidateCursor& shard, const Signature& spec,
         const ImpactResponseOptions& options, std::int64_t first, std::int64_t last, std::int64_t shards) const {
-        const auto budget = options.memory_limit / 2;
+        const auto bounds_bytes = static_cast<std::int64_t>(cancel_bounds_.capacity() + submit_bounds_.capacity())
+            * static_cast<std::int64_t>(sizeof(ResponseBounds));
+        const auto budget = options.memory_limit / 2 - bounds_bytes;
         const auto bytes_per_cancel = static_cast<std::int64_t>(sizeof(ResponseWinner) * groups_.size());
         const auto per_part = (budget - bytes_per_cancel * shard.p.cancels) / shards + bytes_per_cancel * (last - first);
         const std::uint8_t display = 0;
@@ -1261,12 +1276,15 @@ public:
             &empty, per_part, !options.production_math);
         reducer->bind_response({1, static_cast<std::int64_t>(groups_.size()), &profile_, groups_.data()}, per_part,
             options.production_math, first, last);
+        reducer->response_cancel_bounds = cancel_bounds_;
+        reducer->response_submit_bounds = submit_bounds_;
         return reducer;
     }
 
 private:
     std::vector<double> old_ahead_, new_ahead_;
     std::vector<std::uint8_t> old_valid_, new_valid_;
+    std::vector<ResponseBounds> cancel_bounds_, submit_bounds_;
     ResponseProfile profile_;
     std::array<ResponseSpec, impact_response_factors> groups_;
 };

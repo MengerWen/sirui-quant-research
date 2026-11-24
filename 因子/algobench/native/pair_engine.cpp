@@ -239,6 +239,8 @@ struct ResponseRuleHit {
     bool known = false;
 };
 
+using ResponseBounds = std::pair<std::int64_t, std::int64_t>;
+
 std::uint64_t mix_key(std::uint64_t x) {
     x ^= x >> 30; x *= 0xbf58476d1ce4e5b9ULL;
     x ^= x >> 27; x *= 0x94d049bb133111ebULL;
@@ -353,7 +355,7 @@ struct ResponseIndex {
             *response_time_value(p.timestamps[event], ts, p.sequences[event], seq,
                 p.wall_scale, p.event_scale, p.power, p.boundary_start, p.boundary_end);
     }
-    std::pair<std::int64_t, std::int64_t> bounds(std::int64_t ts, std::int64_t seq) const {
+    ResponseBounds bounds(std::int64_t ts, std::int64_t seq) const {
         const auto lower = std::max(static_cast<__int128>(ts)-p.lookback, static_cast<__int128>(p.evidence_start));
         const auto safe = static_cast<std::int64_t>(std::clamp(lower,
             static_cast<__int128>(std::numeric_limits<std::int64_t>::min()),
@@ -1618,7 +1620,8 @@ struct NativePairPlan {
     std::int64_t response_first_cancel = 0, response_cancel_count = 0;
     std::vector<ResponseRuleHit> response_action_hits;
     std::array<std::int64_t, 3> response_action_key{0, 0, -1};
-    std::pair<std::int64_t, std::int64_t> response_action_bounds;
+    ResponseBounds response_action_bounds;
+    std::span<const ResponseBounds> response_cancel_bounds, response_submit_bounds;
     std::vector<std::unique_ptr<BboGeometry>> bbo_geometries;
     std::vector<std::unique_ptr<BboState>> bbos;
     std::int64_t bbo_budget = 0;
@@ -1791,7 +1794,16 @@ struct NativePairPlan {
                     const std::array<std::int64_t, 3> key{ts, seq, side};
                     if (response_action_key != key) {
                         response_action_key = key;
-                        response_action_bounds = responses.front().index->bounds(ts, seq);
+                        if (response_cancel_bounds.empty()) {
+                            response_action_bounds = responses.front().index->bounds(ts, seq);
+                        } else {
+                            const auto& cancel = response_cancel_bounds[row.cancel];
+                            const auto& submit = response_submit_bounds[row.replacement];
+                            // Both searches are monotone in their action coordinates. Combining
+                            // their minima gives the joint window even when time and sequence disagree.
+                            response_action_bounds = {std::min(cancel.first, submit.first),
+                                                      std::min(cancel.second, submit.second)};
+                        }
                         std::fill(response_action_hits.begin(), response_action_hits.end(), ResponseRuleHit{});
                     }
                 }
