@@ -155,7 +155,8 @@ def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings,
 def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
                 f40_memo=None, on_phase=None, use_native_exact_object=True, f40_candidate_reservation_bytes=0,
                 post_quote_projection=False, use_native_cancel_phase=True, use_native_stock_stream=True,
-                use_native_arrays=True, native_stock_probe=None, f40_parallel_graph=None, profile_scorers=False):
+                use_native_arrays=True, native_stock_probe=None, f40_parallel_graph=None,
+                f40_grouped_observation=False, profile_scorers=False):
     """股票临时对象退出作用域后回收，完整计时覆盖回收与子进程收尾。"""
     import gc
     import resource
@@ -179,7 +180,7 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
                 f40_candidate_reservation_bytes=f40_candidate_reservation_bytes,post_quote_projection=post_quote_projection,
                 use_native_cancel_phase=use_native_cancel_phase,use_native_stock_stream=use_native_stock_stream,
                 native_stock_probe=native_stock_probe,f40_parallel_graph=f40_parallel_graph,
-                profile_scorers=profile_scorers)
+                f40_grouped_observation=f40_grouped_observation,profile_scorers=profile_scorers)
     finally:
         if enabled:
             gc.enable()
@@ -211,7 +212,7 @@ def f40_candidate_workload(telemetry):
 def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
                  f40_memo=None, on_phase=None, f40_candidate_reservation_bytes=0, post_quote_projection=False,
                  use_native_cancel_phase=True, use_native_stock_stream=True, native_stock_probe=None,
-                 f40_parallel_graph=None, profile_scorers=False):
+                 f40_parallel_graph=None, f40_grouped_observation=False, profile_scorers=False):
     """同一公开生命周期用于主因子、撤单和深度来源；原始输入不返回父进程。"""
     import resource
     import numpy as np
@@ -292,6 +293,7 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             candidate_memory_reservation_bytes=f40_candidate_reservation_bytes,stock=item.date+'/'+item.code,
             matching_memo=f40_memo,cache_entries=f40_cache_entries,
             require_matching_cache=bool(f40_cache_entries),
+            grouped_observation=f40_grouped_observation and not reference,
             matching_cache_telemetry=f40_cache_telemetry,**parallel_f40)
         if on_phase: on_phase('main_engine_begin')
         from .formal_calibration_assignment_native import calibration_assignment_execution

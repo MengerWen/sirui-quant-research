@@ -1024,6 +1024,9 @@ def stock_probe(args, preflight):
             value is not None for value in (diagnostic_target, diagnostic_rows, diagnostic_cancel_start)):
         raise ValueError('BBO 规格、方向、候选行数和撤单轴位置仅用于单股诊断')
     f40_reservation = (getattr(args,'stock_f40_candidate_memory_mib',None) or 0)*1024**2
+    f40_grouped_observation = getattr(args,'stock_f40_grouped_observation',False)
+    if f40_grouped_observation and not preflight.get('native_f40_assignment'):
+        raise ValueError('F40 分组写图须使用预检绑定的原生指派库')
     f40_parallel_graph = None
     f40_parallel_bytes = 0
     if getattr(args,'stock_f40_parallel_sides',False):
@@ -1099,6 +1102,7 @@ def stock_probe(args, preflight):
             try:
                 candidate = score_stock(item,phases[item.code],f40_candidate_reservation_bytes=f40_reservation,
                     post_quote_projection=post_quote_projection,profile_scorers=monitor_scorers,
+                    f40_grouped_observation=f40_grouped_observation,
                     **({'f40_parallel_graph': f40_parallel_graph} if f40_parallel_graph else {}),
                     **({'native_stock_probe': native_probe} if native_probe is not None else {}))
             except BboBatchDiagnostic as error:
@@ -1152,6 +1156,8 @@ def stock_probe(args, preflight):
         result['f40_candidate_reservation_bytes']=f40_reservation
     if f40_parallel_graph:
         result['f40_parallel_graph_memory_bytes']=f40_parallel_graph[1]
+    if f40_grouped_observation:
+        result['f40_grouped_observation_requested']=True
     if post_quote_projection:
         result['post_quote_projection']=True
     if preflight.get('interval_calibration'):
@@ -1604,6 +1610,8 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
         help='为单股 F40 一次构图和逐边复用预留内存')
     result.add_argument('--stock-f40-parallel-sides', action='store_true',
         help='使用已签收的单股基准对照 F40 买卖侧并行')
+    result.add_argument('--stock-f40-grouped-observation',action='store_true',
+        help='在有同参签收基准的单股生产对照中复用 F40 分组有序图')
     result.add_argument('--stock-post-quote-projection',action='store_true',
         help='单股验收只物化正式因子读取的盘口后态列')
     result.add_argument('--production-post-quote-projection',action='store_true',
@@ -1663,6 +1671,10 @@ def main(argv=None):
     if args.stock_f40_parallel_sides and (not args.stock_f40_candidate_memory_mib
             or args.stock_baseline_output is None or args.f40_cache_root or args.save_stock_result):
         raise ValueError('F40 双侧对照要求单股候选内存预约、额外工位和同参已签收基准')
+    if args.stock_f40_grouped_observation and (args.command!='stock' or args.stock_mode!='candidate'
+            or len(args.code or ())!=1 or args.formal_production or args.stock_baseline_output is None
+            or args.f40_cache_root or args.save_stock_result):
+        raise ValueError('F40 分组写图要求单股候选对照和同参已签收基准')
     if args.stock_pair_threads is not None and (args.command != 'stock' or args.stock_mode != 'candidate'
             or len(args.code or ()) != 1 or args.formal_production or args.stock_baseline_output is None
             or args.save_stock_result or args.stock_bbo_side_partitions or args.require_bbo_reuse
