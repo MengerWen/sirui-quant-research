@@ -1199,6 +1199,7 @@ class BboResponseInputs:
         projection = {name: value for name, value in locals().items() if name in ('scores', 'old_id', 'new_id', 'positions', 'submit_seq', 'submit_ts', 'terminal_ts', 'terminal_seq', 'old_price', 'is_limit', 'buy', 'cancel_ts', 'new_ts', 'cancel_seq', 'new_seq', 'action_ts', 'action_seq', 'directed', 'aggressive', 'retreat', 'starts', 'stops')}
         self._cached_batch, self._cached_profile, self._cached_projection = arrays, profile, projection
         self._cached_support = None
+        self._cached_support_groups = None
         self._cached_zero_penalty_support = None
         self._cached_replacement_encoding = None
         self._cached_amplitude_encoding = {}

@@ -37,6 +37,30 @@ PARAMS = ScoreParameters(theta_wall_seconds=2, theta_events=100, contract_versio
     sequence="seq_both", matching="match_global1to1", registered_logic="best_quote_response_own_bbo", lambda42=.001)
 
 
+def test_bbo_shared_inputs_group_each_scored_batch_by_its_own_actions():
+    from algobench.formal_bbo_matching import BboResponseInputs
+    artifacts = _fixture()
+    shared = BboResponseInputs(artifacts)
+    batches = [
+        _pairs(edge_score=[.9, .8], cancel_order_id=[1, 1], replacement_order_id=[2, 3],
+            side=['B', 'B'], cancel_ts=[_ts(2), _ts(2)], replacement_submit_ts=[_ts(2.01), _ts(2.02)],
+            cancel_seq=[30, 30], replacement_submit_seq=[31, 32], directed_price_change_ticks=[1., 2.],
+            cancel_remaining_before=[100., 100.], replacement_submit_qty=[100., 100.]),
+        _pairs(edge_score=[.9, .8], cancel_order_id=[1, 1], replacement_order_id=[2, 3],
+            side=['B', 'B'], cancel_ts=[_ts(2), _ts(2)], replacement_submit_ts=[_ts(1.2), _ts(1.5)],
+            cancel_seq=[30, 30], replacement_submit_seq=[31, 32], directed_price_change_ticks=[1., 2.],
+            cancel_remaining_before=[100., 100.], replacement_submit_qty=[100., 100.]),
+    ]
+    reference = BboResponseCollector(artifacts, PARAMS)
+    candidate = BboResponseCollector(artifacts, PARAMS, inputs=shared)
+    for batch, groups in zip(batches, (1, 2)):
+        prepared = shared.prepare_pairs(batch, PARAMS)
+        assert len(shared.support_groups(prepared)[0]) == groups
+        reference.consume(batch)
+        candidate.consume(batch)
+    pd.testing.assert_frame_equal(reference.finish().matches, candidate.finish().matches, check_exact=True)
+
+
 @pytest.mark.parametrize('own',[True,False])
 @pytest.mark.parametrize('minimum_window_pairs',[0,100_000])
 @pytest.mark.parametrize('score',[.9,np.nextafter(0.,1.)])
