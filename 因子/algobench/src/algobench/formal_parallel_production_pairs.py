@@ -251,6 +251,7 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, owner
             bbo_diagnostic_backend=settings.bbo_diagnostic_backend,
             bbo_first_batch_diagnostic=settings.bbo_first_batch_diagnostic,
             bbo_diagnostic_rows=settings.bbo_diagnostic_rows,
+            bbo_diagnostic_batch_count=settings.bbo_diagnostic_batch_count,
             bbo_diagnostic_cancel_start_percent=settings.bbo_diagnostic_cancel_start_percent,
             bbo_action_coverage=settings.bbo_action_coverage,
             shard_cuts=contiguous_workload_cuts(workload, lease.slots),

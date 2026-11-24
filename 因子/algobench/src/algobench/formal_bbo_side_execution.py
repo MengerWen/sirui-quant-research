@@ -311,9 +311,11 @@ class BboSideSink(PairReducerSink):
     first_batch_diagnostic = False
     diagnostic_backend = 'range_index'
     diagnostic_rows = None
+    diagnostic_batch_count = 1
     native_build_manifest = None
     action_coverage = None
     diagnostic_side = None
+    _interval_trial = None
 
     def _consume_response_sources(self,view,scored_arrays,response_arrays):
         if not self.first_batch_diagnostic:
@@ -339,27 +341,35 @@ class BboSideSink(PairReducerSink):
         coverage_comparison = self.diagnostic_backend == 'coverage_graph'
         slot_comparison = self.diagnostic_backend == 'packed_slots'
         interval_comparison = self.diagnostic_backend == 'interval_graph'
-        indexed = BboResponseCollector(self._native_artifacts,spec.params,
-            inputs=reference.inputs if coverage_comparison or slot_comparison or interval_comparison else None)
         compare_matching = self.diagnostic_backend in ('native_graph', 'coverage_graph', 'packed_slots', 'interval_graph')
-        if compare_matching:
+        if self._interval_trial is not None:
+            indexed, sparse_components, interval_facts, batch_measurements = self._interval_trial
+        else:
+            indexed = BboResponseCollector(self._native_artifacts,spec.params,
+                inputs=reference.inputs if coverage_comparison or slot_comparison or interval_comparison else None)
+            batch_measurements = []
+        if compare_matching and self._interval_trial is None:
             if interval_comparison:
                 from .formal_bbo_interval import BboIntervalAccumulator, interval_order_bounds
+                interval_started = time.perf_counter()
                 bounds = interval_order_bounds(indexed.orders,indexed.ts,side=self.diagnostic_side)
-                cap = 384_000_000
-                full_side_cells = cells = replacement_count = 0
+                cap = 384_000_000 if self.diagnostic_batch_count == 1 else 768_000_000
+                full_side_cells = cells = 0
+                replacement_count = None
                 if bounds is not None:
                     starts, stops = bounds
                     full_side_cells = int((stops-starts).sum())
-                    replacements = np.unique(np.asarray(arrays.array('replacement_order_id'), dtype=np.int64))
-                    positions = indexed.orders.index.get_indexer(replacements)
-                    present = np.zeros(len(starts), dtype=bool)
-                    present[positions[positions >= 0]] = True
-                    # 本次消费只有这些替换委托，事件轴和全部匹配候选照常参与。
-                    starts[~present] = 0
-                    stops[~present] = 0
-                    cells = int((stops-starts).sum())
-                    replacement_count = len(replacements)
+                    cells = full_side_cells
+                    if self.diagnostic_batch_count == 1:
+                        replacements = np.unique(np.asarray(arrays.array('replacement_order_id'), dtype=np.int64))
+                        positions = indexed.orders.index.get_indexer(replacements)
+                        present = np.zeros(len(starts), dtype=bool)
+                        present[positions[positions >= 0]] = True
+                        # 本次消费只有这些替换委托，事件轴和全部匹配候选照常参与。
+                        starts[~present] = 0
+                        stops[~present] = 0
+                        cells = int((stops-starts).sum())
+                        replacement_count = len(replacements)
                 if not 0 < cells <= cap:
                     raise BboBatchDiagnostic(dict(diagnostic=True,factor_production_accepted=False,
                         candidate_backend=self.diagnostic_backend,input_candidate_rows=arrays.num_rows,
@@ -368,6 +378,9 @@ class BboSideSink(PairReducerSink):
                         interval_admitted=False))
                 indexed._accumulator = BboIntervalAccumulator(indexed.orders.index.to_numpy(dtype=np.int64),
                     *bounds,(~(indexed.bid_changed if indexed.own else ~indexed.bid_changed)).astype(np.int8))
+                interval_facts = dict(maximum_cells=cap,full_side_cells=full_side_cells,
+                    sampled_replacement_orders=replacement_count,interval_initialization_seconds=time.perf_counter()-interval_started,
+                    interval_slot_bytes=indexed._accumulator.slots.nbytes)
                 reference._accumulator = native_graph_accumulator(BboEdgeAccumulator(),self.native_build_manifest)
                 reference._accumulator.supports_range_index = False
                 reference._accumulator.timing = {}
@@ -409,7 +422,7 @@ class BboSideSink(PairReducerSink):
                 sparse_components = bind_shared_sparse_assignment(indexed._accumulator, assignment)['components']
                 if coverage_comparison or slot_comparison or interval_comparison:
                     bind_shared_sparse_assignment(reference._accumulator, assignment)
-        else:
+        elif not compare_matching:
             configure_range_index_comparison(indexed)
         started = time.perf_counter()
         reference.consume(arrays)
@@ -417,13 +430,27 @@ class BboSideSink(PairReducerSink):
         started = time.perf_counter()
         indexed.consume(arrays)
         indexed_seconds = time.perf_counter()-started
+        input_rows, available_rows = arrays.num_rows, view.num_rows
+        if interval_comparison and self.diagnostic_batch_count > 1:
+            batch_measurements.append(dict(candidate_rows=input_rows, available_rows=available_rows,
+                graph_edges=indexed._accumulator.count, candidate_products=indexed._accumulator.source_count,
+                reference_seconds=reference_seconds, candidate_seconds=indexed_seconds))
+            if len(batch_measurements) < self.diagnostic_batch_count:
+                self._interval_trial = (indexed, sparse_components, interval_facts, batch_measurements)
+                return
+            self._interval_trial = None
+            input_rows = sum(row['candidate_rows'] for row in batch_measurements)
+            available_rows = sum(row['available_rows'] for row in batch_measurements)
+            reference_seconds = sum(row['reference_seconds'] for row in batch_measurements)
+            indexed_seconds = sum(row['candidate_seconds'] for row in batch_measurements)
         comparison = (compare_complete_graphs(indexed,reference) if interval_comparison
                       else compare_complete_graphs(reference,indexed))
         if interval_comparison:
-            comparison.update(interval_admitted=True,maximum_cells=cap,
-                full_side_cells=full_side_cells,sampled_replacement_orders=replacement_count,
+            comparison.update(**interval_facts,interval_admitted=True,
                 interval_storage=indexed._accumulator.telemetry(),
                 reference_graph_update_seconds=reference._accumulator.timing)
+            if batch_measurements:
+                comparison['batch_measurements'] = batch_measurements
         if slot_comparison:
             comparison.update(reference_graph_update_seconds=reference._accumulator.timing,
                 candidate_graph_update_seconds=indexed._accumulator.timing,
@@ -449,7 +476,7 @@ class BboSideSink(PairReducerSink):
                 reference_matching_seconds=reference_matching,
                 candidate_matching_seconds=candidate_matching)
         raise BboBatchDiagnostic(dict(diagnostic=True,factor_production_accepted=False,
-            input_candidate_rows=arrays.num_rows,available_batch_rows=view.num_rows,
+            input_candidate_rows=input_rows,available_batch_rows=available_rows,
             reference_seconds=reference_seconds,candidate_seconds=indexed_seconds,
             candidate_backend=self.diagnostic_backend,
             native_identity=getattr(indexed._accumulator,'native_identity',None),
@@ -515,6 +542,7 @@ def run_bbo_side(source, task):
     sink.first_batch_diagnostic = source.get('bbo_first_batch_diagnostic',False)
     sink.diagnostic_backend = source.get('bbo_diagnostic_backend','range_index')
     sink.diagnostic_rows = source.get('bbo_diagnostic_rows')
+    sink.diagnostic_batch_count = source.get('bbo_diagnostic_batch_count', 1)
     sink.diagnostic_side = 'B' if side == 0 else 'S'
     sink.action_coverage = source.get('bbo_action_coverage')
     sink.native_build_manifest = source.get('bbo_native_build_manifest')

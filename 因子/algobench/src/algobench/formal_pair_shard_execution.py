@@ -31,6 +31,7 @@ class PairShardExecution:
     bbo_first_batch_diagnostic: bool = False
     bbo_diagnostic_target: str | None = None
     bbo_diagnostic_rows: int | None = None
+    bbo_diagnostic_batch_count: int = 1
     bbo_diagnostic_cancel_start_percent: int | None = None
     bbo_action_coverage: dict | None = None
     ledger: object = None
@@ -74,6 +75,9 @@ class PairShardExecution:
                 not self.bbo_first_batch_diagnostic or self.bbo_diagnostic_target is None
                 or self.bbo_diagnostic_rows is None or self.bbo_diagnostic_rows > 50_000):
             raise ValueError('BBO interval diagnostic requires one named side and up to 50000 candidate rows')
+        if (type(self.bbo_diagnostic_batch_count) is not int or not 1 <= self.bbo_diagnostic_batch_count <= 3
+                or self.bbo_diagnostic_batch_count > 1 and self.bbo_diagnostic_backend != 'interval_graph'):
+            raise ValueError('only interval graph diagnostics accept up to three input batches')
         if self.bbo_diagnostic_backend == 'coverage_graph' and self.bbo_action_coverage is None:
             raise ValueError('BBO graph coverage diagnostic requires an action coverage library')
         for name in ('max_shards', 'minimum_input_rows', 'minimum_candidate_pairs',

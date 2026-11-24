@@ -1019,6 +1019,7 @@ def stock_probe(args, preflight):
         raise ValueError('BBO 首批对照只接受一只明确股票')
     diagnostic_target = getattr(args, 'bbo_diagnostic_target', None)
     diagnostic_rows = getattr(args, 'bbo_diagnostic_rows', None)
+    diagnostic_batch_count = getattr(args, 'bbo_diagnostic_batch_count', 1)
     diagnostic_cancel_start = getattr(args, 'bbo_diagnostic_cancel_start_percent', None)
     if args.stock_mode != 'bbo-diagnostic' and any(
             value is not None for value in (diagnostic_target, diagnostic_rows, diagnostic_cancel_start)):
@@ -1059,6 +1060,7 @@ def stock_probe(args, preflight):
         shard_config.update(bbo_side_partition_minimum_pairs=1,bbo_first_batch_diagnostic=True,
             bbo_diagnostic_backend=getattr(args,'bbo_diagnostic_backend','range_index'),
             bbo_diagnostic_target=diagnostic_target,bbo_diagnostic_rows=diagnostic_rows,
+            bbo_diagnostic_batch_count=diagnostic_batch_count,
             bbo_diagnostic_cancel_start_percent=diagnostic_cancel_start)
         if getattr(args,'bbo_action_coverage_library',None) is not None:
             library = args.bbo_action_coverage_library.resolve(strict=True)
@@ -1645,6 +1647,8 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--bbo-diagnostic-target', choices=('own-buy', 'own-sell', 'opposite-buy', 'opposite-sell'),
         help='只对指定规格和方向的第一个候选批次做完整结果对照')
     result.add_argument('--bbo-diagnostic-rows', type=int, help='按原顺序比较首批候选的指定行数')
+    result.add_argument('--bbo-diagnostic-batch-count',type=int,choices=(1,2,3),default=1,
+        help='区间图在同一份归约状态上比较指定批数的原序候选前缀')
     result.add_argument('--bbo-diagnostic-cancel-start-percent',type=int,
                         help='从指定买卖侧撤单原序的分位位置开始生成首批候选')
     return result
@@ -1665,6 +1669,8 @@ def main(argv=None):
     if args.bbo_diagnostic_backend=='interval_graph' and (args.command!='stock' or args.stock_mode!='bbo-diagnostic'
             or args.bbo_native_build is None):
         raise ValueError('BBO 区间图对照要求绑定原生构建并使用指定交易侧的单股诊断')
+    if args.bbo_diagnostic_batch_count > 1 and args.bbo_diagnostic_backend != 'interval_graph':
+        raise ValueError('BBO 多批累积对照限定区间图诊断')
     if args.stock_f40_candidate_memory_mib and (args.command!='stock' or args.stock_mode!='candidate'
             or len(args.code or ())!=1 or args.formal_production):
         raise ValueError('F40 候选复用内存试算要求单只股票及 candidate 入口')
