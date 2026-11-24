@@ -54,6 +54,17 @@ def test_bounded_two_pass_kernel_override_requires_both_source_fields():
     assert job.parse_args(base + ['--engineering-kernel','pilot.json','--engineering-kernel-sha256','a'*64]).engineering_kernel == Path('pilot.json')
 
 
+def test_prepared_arrow_transport_requires_a_client_and_bounded_run():
+    args = ['--output','output','--control','control','--hot','hot','--expected-revision','revision',
+        '--prepared-mysql-arrow-ipc']
+    with pytest.raises(SystemExit):
+        job.parse_args([*args, '--timing-only'])
+    with pytest.raises(SystemExit):
+        job.parse_args([*args, '--prepared-mysql', 'driver'])
+    parsed = job.parse_args([*args, '--timing-only', '--prepared-mysql', 'driver'])
+    assert parsed.prepared_mysql_arrow_ipc
+
+
 @pytest.mark.parametrize('name', ['sse-cpp-calibration-20261122', 'sse-cpp-calibration-20261124'])
 def test_bounded_capacity_accounts_for_all_runs_in_the_registered_campaign(name):
     roots=(job.MOUNT/'outputs/sirui'/name, Path('/home/wenjie/.local/state/sirui')/name,
