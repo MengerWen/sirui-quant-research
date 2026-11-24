@@ -2322,13 +2322,8 @@ public:
         if constexpr (std::is_same_v<Rows, PackedAssignmentRows>) {
             if (edges >= 256'000'000 && block_budget == default_block_budget) {
                 // Large stock graphs release well over this index budget when pending edges become CSR.
-                if (edges <= 3 * default_block_budget * 32) {
-                    group_shift_ = 5;
-                    block_budget *= 3;
-                } else {
-                    group_shift_ = 6;
-                    block_budget *= 2;
-                }
+                group_shift_ = 6;
+                block_budget *= 2;
             }
         }
         const auto group_width = std::int64_t{1} << group_shift_;
