@@ -1,14 +1,19 @@
-"""Reproduce an accepted order-table row sequence from a verified input multiset."""
+"""Reproduce accepted level-2 row sequences from verified inputs."""
 import hashlib
+from itertools import combinations
 import json
 import re
 
 import numpy as np
+import pandas as pd
 
 from algobench.formal_exactness import frame_exactness_identity, frame_input_identities, identities_sha256
+from snapshot.page_processing import stock_page_to_pandas
 
 
 SCHEMA = "szse344-signed-order-permutation-v1"
+TABLE_SCHEMA = "szse344-signed-stock-table-permutation-v2"
+LEVEL2_TABLES = ("order", "trade", "cancel")
 MAX_ROWS = 65536
 MAX_BYTES = 1024 * 1024
 
@@ -22,7 +27,9 @@ def _canonical_positions(frame):
     return positions
 
 
-def make_order_permutation(frame, *, date, code, reference_sha256, expected_input_sha256, expected_order):
+def make_order_permutation(frame, *, date, code, reference_sha256, expected_input_sha256, expected_order, table="order"):
+    if table not in LEVEL2_TABLES:
+        raise ValueError("invalid level-2 table for a signed permutation")
     if not 0 < len(frame) <= MAX_ROWS:
         raise ValueError("order permutation row count is outside its bounded scope")
     identities = frame_input_identities(frame)
@@ -31,7 +38,8 @@ def make_order_permutation(frame, *, date, code, reference_sha256, expected_inpu
     canonical = _canonical_positions(frame)
     ranks = np.empty(len(frame), dtype=np.int64)
     ranks[canonical] = np.arange(len(frame))
-    return dict(schema_version=SCHEMA, date=date, code=code, reference_sha256=reference_sha256,
+    scope = dict(schema_version=SCHEMA) if table == "order" else dict(schema_version=TABLE_SCHEMA, table=table)
+    return dict(**scope, date=date, code=code, reference_sha256=reference_sha256,
         expected_input_sha256=expected_input_sha256, identities=identities, canonical_ranks=ranks.tolist())
 
 
@@ -41,7 +49,10 @@ def read_order_permutation(path, *, date, reference_sha256, codes):
     if len(raw) > MAX_BYTES:
         raise ValueError("order permutation exceeds its byte limit")
     document = json.loads(raw)
-    if (document.get("schema_version") != SCHEMA or document.get("date") != date
+    schema = document.get("schema_version")
+    table = "order" if schema == SCHEMA else document.get("table")
+    if (schema not in (SCHEMA, TABLE_SCHEMA) or table not in LEVEL2_TABLES
+            or document.get("date") != date
             or document.get("reference_sha256") != reference_sha256 or document.get("code") not in codes
             or not re.fullmatch(r"[0-9a-f]{64}", document.get("expected_input_sha256", ""))):
         raise ValueError("order permutation does not belong to the accepted day and stock pool")
@@ -52,6 +63,7 @@ def read_order_permutation(path, *, date, reference_sha256, codes):
             or identities["ordered"]["rows"] != len(ranks) or identities["multiset"]["rows"] != len(ranks)):
         raise ValueError("order permutation does not cover each signed row exactly once")
     document["certificate_sha256"] = hashlib.sha256(raw).hexdigest()
+    document["table"] = table
     return document
 
 
@@ -68,9 +80,19 @@ def restore_order_permutation(frame, document):
     return restored
 
 
-def restore_signed_sequence_order(frame, identities, expected_sha256):
-    if frame["seq"].is_monotonic_increasing:
-        return None
-    ordered = frame.sort_values("seq", kind="stable", ignore_index=True)
-    candidate = {**identities, "order": frame_exactness_identity(ordered)}
-    return ordered if identities_sha256(candidate) == expected_sha256 else None
+def restore_signed_stock_sequence_order(tables, identities, expected_sha256):
+    ordered, candidate_identities = {}, {}
+    for name, table in tables.items():
+        if name not in identities:
+            continue
+        frame = table if isinstance(table, pd.DataFrame) else stock_page_to_pandas(table)
+        if frame["seq"].is_monotonic_increasing:
+            continue
+        ordered[name] = frame.sort_values("seq", kind="stable", ignore_index=True)
+        candidate_identities[name] = frame_exactness_identity(ordered[name])
+    for count in range(1, len(ordered) + 1):
+        for names in combinations(ordered, count):
+            candidate = {**identities, **{name: candidate_identities[name] for name in names}}
+            if identities_sha256(candidate) == expected_sha256:
+                return {name: ordered[name] for name in names}
+    return {}

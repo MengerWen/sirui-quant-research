@@ -15,7 +15,7 @@ from algobench.formal_raw_consensus_audit import maximum_audit
 from algobench.formal_production_audit import daily_production_audit
 from algobench.formal_exactness import frame_exactness_identity, identities_sha256
 from _szse344_cpp_order_recovery import (
-    make_order_permutation, read_order_permutation, restore_order_permutation, restore_signed_sequence_order,
+    make_order_permutation, read_order_permutation, restore_order_permutation, restore_signed_stock_sequence_order,
 )
 from probe_szse344_cpp_pages import (
     compare_opening_attribution, find_tied_input_order, native_stock_output_identities, reference_opening_attribution,
@@ -81,7 +81,8 @@ def test_input_retry_skips_native_scoring_for_wrong_signature(monkeypatch, conte
     settings = SimpleNamespace(compute_workers=11, streaming_compute_workers_after_extraction=15,
         streaming_memory_budget_bytes=1 << 34, parser_threads_per_stream=4)
     proc = SimpleNamespace(stdin=Input(), stdout=io.BytesIO(), wait=lambda: 0)
-    items = [SimpleNamespace(code=value, **dict.fromkeys(day_run.TABLES)) for value in sorted((*context_codes, code))]
+    tables = dict.fromkeys(day_run.TABLES) | {"trade": pd.DataFrame({"seq": [1]})}
+    items = [SimpleNamespace(code=value, **tables) for value in sorted((*context_codes, code))]
     monkeypatch.setattr(day_run.subprocess, "Popen", lambda *args, **kwargs: nullcontext(proc))
     transport = {"trade": object()}
 
@@ -113,16 +114,18 @@ def test_full_publication_requires_independent_stock_matching_counts():
         inputs, maxima, {"stocks_without_signed_counts": 1}, f40, methods)
 
 
-def test_signed_order_permutation_reproduces_the_ordered_rows(tmp_path):
+@pytest.mark.parametrize("table", ["order", "trade"])
+def test_signed_table_permutation_reproduces_the_ordered_rows(tmp_path, table):
     frame = pd.DataFrame({"channel_no": [2, 1, 2], "seq": [13, 9, 6], "qty": [2, 4, 7]})
     expected = frame_exactness_identity(frame)
-    signature = identities_sha256({"order": expected})
+    signature = identities_sha256({table: expected})
     chosen = dict(date="2024-12-30", code="000721", reference_sha256="a" * 64)
-    document = make_order_permutation(frame, **chosen, expected_input_sha256=signature, expected_order=expected)
+    document = make_order_permutation(frame, **chosen, expected_input_sha256=signature, expected_order=expected, table=table)
     path = tmp_path / "order-permutation.json"
     path.write_text(json.dumps(document), encoding="utf-8")
     readback = read_order_permutation(path, date=chosen["date"], reference_sha256=chosen["reference_sha256"],
                                      codes={chosen["code"]})
+    assert readback["table"] == table
     other = frame.iloc[[1, 2, 0]].reset_index(drop=True)
     assert frame_exactness_identity(other) != expected
     pd.testing.assert_frame_equal(restore_order_permutation(other, readback), frame)
@@ -141,11 +144,17 @@ def test_signed_sequence_order_requires_the_full_stock_signature():
     signature = identities_sha256({"order": frame_exactness_identity(expected), "trade": trade})
     identities = {"order": frame_exactness_identity(incoming), "trade": trade}
 
-    pd.testing.assert_frame_equal(restore_signed_sequence_order(incoming, identities, signature), expected)
-    assert restore_signed_sequence_order(incoming, {**identities, "trade": {"rows": 1}}, signature) is None
+    pd.testing.assert_frame_equal(restore_signed_stock_sequence_order({"order": incoming}, identities, signature)["order"], expected)
+    assert restore_signed_stock_sequence_order({"order": incoming}, {**identities, "trade": {"rows": 1}}, signature) == {}
     changed = incoming.copy()
     changed.loc[0, "qty"] += 1
-    assert restore_signed_sequence_order(changed, identities, signature) is None
+    assert restore_signed_stock_sequence_order({"order": changed}, identities, signature) == {}
+    signed_tables = {"order": frame_exactness_identity(expected), "trade": frame_exactness_identity(expected)}
+    recovered = restore_signed_stock_sequence_order({"order": incoming, "trade": incoming},
+        {"order": frame_exactness_identity(incoming), "trade": frame_exactness_identity(incoming)},
+        identities_sha256(signed_tables))
+    assert set(recovered) == signed_tables.keys()
+    pd.testing.assert_frame_equal(recovered["trade"], expected)
 
 
 def test_native_days_overlap_only_after_stock_phase(monkeypatch):

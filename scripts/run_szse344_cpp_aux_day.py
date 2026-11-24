@@ -22,7 +22,9 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from _szse344_cpp_checkpoints import NativeCheckpoints
-from _szse344_cpp_order_recovery import read_order_permutation, restore_order_permutation, restore_signed_sequence_order
+from _szse344_cpp_order_recovery import (
+    read_order_permutation, restore_order_permutation, restore_signed_stock_sequence_order,
+)
 from algobench.cancel_phase_registry import cancel_phase_columns
 from algobench.config import load_config
 from algobench.depth_match_registry import depth_match_columns
@@ -271,18 +273,21 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
             if required_input_hashes is not None:
                 expected = required_input_hashes[item.code]
                 measured = identities_sha256(identities)
-                if measured != expected and "order" in identities:
-                    order = tables["order"]
-                    frame = stock_page_to_pandas(order) if isinstance(order, pa.Table) else order
-                    restored = restore_signed_sequence_order(frame, identities, expected)
+                if measured != expected:
+                    restored = restore_signed_stock_sequence_order(tables, identities, expected)
                     recovery = dict(method="stable_sequence_order", original_sha256=measured)
-                    if restored is None and order_permutation and order_permutation["code"] == item.code:
-                        restored = restore_order_permutation(frame, order_permutation)
-                        recovery.update(method="signed_permutation", certificate_sha256=order_permutation["certificate_sha256"])
-                    if restored is not None:
-                        payload, pages, identities = envelope({**tables, "order": restored}, day, item.code, 65536,
+                    if not restored and order_permutation and order_permutation["code"] == item.code:
+                        name = order_permutation["table"]
+                        table = tables[name]
+                        frame = stock_page_to_pandas(table) if isinstance(table, pa.Table) else table
+                        result = restore_order_permutation(frame, order_permutation)
+                        if result is not None:
+                            restored = {name: result}
+                            recovery.update(method="signed_permutation", certificate_sha256=order_permutation["certificate_sha256"])
+                    if restored:
+                        payload, pages, identities = envelope({**tables, **restored}, day, item.code, 65536,
                             input_multisets=multisets, numeric_hash=numeric_hash, compact=compact_pages, segments=True)
-                        restored_input = recovery
+                        restored_input = dict(recovery, tables=list(restored))
                         measured = identities_sha256(identities)
                 if measured != expected:
                     rejected[item.code] = dict(input_tables=identities, native_compute_skipped=True)
@@ -591,8 +596,8 @@ def main(argv=None, *, on_stocks_ready=None):
     parser.add_argument("--verify-signed-inputs", action="store_true")
     parser.add_argument("--retry-signed-inputs", type=int, default=0)
     parser.add_argument("--retry-signed-input-rounds", type=int, choices=(1, 2), default=1)
-    parser.add_argument("--signed-order-permutation", type=Path,
-                        help="allow a verified order permutation during the final signed retry")
+    parser.add_argument("--signed-order-permutation", "--signed-table-permutation", type=Path,
+                        help="allow a verified level-2 table permutation during the final signed retry")
     parser.add_argument("--trace-input-codes", nargs="+", default=[])
     parser.add_argument("--publish-experiment", type=Path)
     args = parser.parse_args(argv)
@@ -801,7 +806,7 @@ def main(argv=None, *, on_stocks_ready=None):
                              retried={}, query_count=0)
         if permutation:
             input_retries["signed_order_permutation"] = {key: permutation[key] for key in
-                ("code", "certificate_sha256", "expected_input_sha256", "reference_sha256")}
+                ("code", "table", "certificate_sha256", "expected_input_sha256", "reference_sha256")}
         if 0 < len(differing) <= args.retry_signed_inputs:
             pending = differing
             for attempt in range(args.retry_signed_input_rounds):
