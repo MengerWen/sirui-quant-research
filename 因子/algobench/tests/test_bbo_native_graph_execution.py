@@ -43,6 +43,38 @@ def test_bbo_diagnostic_uses_the_same_scored_prefix_for_both_collectors(monkeypa
     assert stopped.value.record['available_batch_rows'] == 5
 
 
+@pytest.mark.parametrize('side', [0, 1])
+def test_bbo_diagnostic_starts_at_original_side_cancel_percent(monkeypatch, side):
+    from hashlib import sha256
+    from algobench import formal_bbo_side_execution as execution
+    from algobench.formal_pair_stream import PreparedPairCandidateInputs
+    from test_formal_pair_native import native_stock_fixture, stock_bbo_setup
+
+    fixture = native_stock_fixture(count=103)
+    orders, cancels, csr = fixture[:3]
+    axis = np.flatnonzero(orders.side_code[cancels.cancel_old_position] == (1 if side == 0 else -1))
+    begin = len(axis)*50//100
+    remaining = axis[begin:]
+    artifacts, specs = stock_bbo_setup(fixture)
+    monkeypatch.setattr(execution.BboSideSink, 'bind_context', lambda *_: None)
+    monkeypatch.setattr('algobench.formal_worker_memory.reclaim_worker_memory', lambda: None)
+
+    def produce(*args, prepared_inputs, **kwargs):
+        assert prepared_inputs.orders is orders and prepared_inputs.child_csr is csr
+        np.testing.assert_array_equal(prepared_inputs.cancels.cancel_ts_ns, cancels.cancel_ts_ns[remaining])
+        raise execution.BboBatchDiagnostic({'diagnostic': True})
+
+    monkeypatch.setattr('algobench.formal_engine._produce_pair_candidate_source', produce)
+    result = execution.run_bbo_side(dict(lifecycle=artifacts.lifecycle, prestate=artifacts.event_prestate,
+        context=artifacts.pair_stock_context, bbo_specs=specs.bbo_specs, bbo_first_batch_diagnostic=True,
+        bbo_diagnostic_cancel_start_percent=50,
+        kwargs=dict(prepared_inputs=PreparedPairCandidateInputs(orders, cancels, csr))), (0, side))
+    assert result['cancel_sample'] == dict(cancel_start_percent=50, side_start_position=begin,
+        side_cancel_count=len(axis), sampled_axis_count=len(remaining),
+        original_cancel_positions_sha256=sha256(remaining.astype('<i8').tobytes()).hexdigest(),
+        full_replacement_and_event_context=True)
+
+
 @pytest.mark.parametrize('tied', [False, True])
 def test_sparse_bbo_uses_adjusted_canonical_csr_and_preserves_matching(tied):
     from scipy import sparse

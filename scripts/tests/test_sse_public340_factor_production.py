@@ -629,6 +629,7 @@ def test_bbo_diagnostic_cannot_publish_a_factor_stock_result(tmp_path,monkeypatc
         assert execution.bbo_diagnostic_backend == backend
         assert execution.bbo_diagnostic_target == 'own-sell'
         assert execution.bbo_diagnostic_rows == 20000
+        assert execution.bbo_diagnostic_cancel_start_percent == 50
     monkeypatch.setattr(entry,'initialize_worker',initialize)
     monkeypatch.setattr(entry,'publication',lambda:None)
     monkeypatch.setattr(entry,'read_day',lambda *a,**k:None)
@@ -644,7 +645,7 @@ def test_bbo_diagnostic_cannot_publish_a_factor_stock_result(tmp_path,monkeypatc
     saved=[]
     monkeypatch.setattr(entry,'save',lambda args,name,value:saved.append((str(name),value)) or value)
     args=SimpleNamespace(date=[day],code=[code],workers=16,hot=tmp_path,stock_mode='bbo-diagnostic',
-        bbo_diagnostic_target='own-sell',bbo_diagnostic_rows=20000,attempt='diag',
+        bbo_diagnostic_target='own-sell',bbo_diagnostic_rows=20000,bbo_diagnostic_cancel_start_percent=50,attempt='diag',
         bbo_diagnostic_backend=backend,bbo_native_build=tmp_path/'BUILD.json' if backend=='packed_slots' else None)
     preflight=dict(phases={day:None},members={day:[code]},runtime_path=None,sources={},
         resources=dict(production_pair_sharding={},f40_candidate_memory_mib=1))

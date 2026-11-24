@@ -457,6 +457,18 @@ def run_bbo_side(source, task):
     kwargs = source['kwargs']
     prepared = kwargs['prepared_inputs']
     selected = prepared.orders.side_code[prepared.cancels.cancel_old_position] == (1 if side == 0 else -1)
+    cancel_sample = None
+    percent = source.get('bbo_diagnostic_cancel_start_percent')
+    if percent is not None:
+        axis = np.flatnonzero(selected)
+        if not len(axis):
+            raise ValueError('BBO 诊断所选交易侧没有撤单')
+        begin = len(axis)*percent//100
+        selected = axis[begin:]
+        cancel_sample = dict(cancel_start_percent=percent, side_start_position=begin,
+            side_cancel_count=len(axis), sampled_axis_count=len(selected),
+            original_cancel_positions_sha256=sha256(selected.astype('<i8', copy=False).tobytes()).hexdigest(),
+            full_replacement_and_event_context=True)
     cancels = replace(prepared.cancels,
         **{field.name:getattr(prepared.cancels, field.name)[selected] for field in fields(prepared.cancels)})
     plan = PairReductionPlan((spec.signature,), bbo_specs=(spec,))
@@ -503,7 +515,8 @@ def run_bbo_side(source, task):
             default=str), flush=True)
         return row
     except BboBatchDiagnostic as error:
-        return dict(error.record,specification=specification,side='B' if side==0 else 'S',pid=os.getpid())
+        evidence = dict(cancel_sample=cancel_sample) if cancel_sample is not None else {}
+        return dict(error.record,specification=specification,side='B' if side==0 else 'S',pid=os.getpid(),**evidence)
     finally:
         del sink
         reclaim_worker_memory()

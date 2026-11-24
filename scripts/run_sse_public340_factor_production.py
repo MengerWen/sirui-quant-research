@@ -970,8 +970,10 @@ def stock_probe(args, preflight):
         raise ValueError('BBO 首批对照只接受一只明确股票')
     diagnostic_target = getattr(args, 'bbo_diagnostic_target', None)
     diagnostic_rows = getattr(args, 'bbo_diagnostic_rows', None)
-    if (diagnostic_target is not None or diagnostic_rows is not None) and args.stock_mode != 'bbo-diagnostic':
-        raise ValueError('指定 BBO 规格、方向或候选行数时必须使用首批诊断')
+    diagnostic_cancel_start = getattr(args, 'bbo_diagnostic_cancel_start_percent', None)
+    if args.stock_mode != 'bbo-diagnostic' and any(
+            value is not None for value in (diagnostic_target, diagnostic_rows, diagnostic_cancel_start)):
+        raise ValueError('BBO 规格、方向、候选行数和撤单轴位置仅用于单股诊断')
     f40_reservation = (getattr(args,'stock_f40_candidate_memory_mib',None) or 0)*1024**2
     f40_parallel_graph = None
     f40_parallel_bytes = 0
@@ -1003,7 +1005,8 @@ def stock_probe(args, preflight):
     if args.stock_mode == 'bbo-diagnostic':
         shard_config.update(bbo_side_partition_minimum_pairs=1,bbo_first_batch_diagnostic=True,
             bbo_diagnostic_backend=getattr(args,'bbo_diagnostic_backend','range_index'),
-            bbo_diagnostic_target=diagnostic_target,bbo_diagnostic_rows=diagnostic_rows)
+            bbo_diagnostic_target=diagnostic_target,bbo_diagnostic_rows=diagnostic_rows,
+            bbo_diagnostic_cancel_start_percent=diagnostic_cancel_start)
         if getattr(args,'bbo_action_coverage_library',None) is not None:
             library = args.bbo_action_coverage_library.resolve(strict=True)
             shard_config['bbo_action_coverage'] = dict(path=str(library),sha256=sha(library))
@@ -1577,11 +1580,17 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--bbo-diagnostic-target', choices=('own-buy', 'own-sell', 'opposite-buy', 'opposite-sell'),
         help='只对指定规格和方向的第一个候选批次做完整结果对照')
     result.add_argument('--bbo-diagnostic-rows', type=int, help='按原顺序比较首批候选的指定行数')
+    result.add_argument('--bbo-diagnostic-cancel-start-percent',type=int,
+                        help='从指定买卖侧撤单原序的分位位置开始生成首批候选')
     return result
 
 
 def main(argv=None):
     args = parser().parse_args(argv)
+    if args.bbo_diagnostic_cancel_start_percent is not None and (args.command!='stock'
+            or args.stock_mode!='bbo-diagnostic' or args.bbo_diagnostic_target is None
+            or not 0 <= args.bbo_diagnostic_cancel_start_percent < 100):
+        raise ValueError('BBO 撤单轴位置要求单股诊断、明确的规格方向和 0 至 99 的整数百分比')
     if args.bbo_action_coverage_library is not None and (args.command!='stock' or args.stock_mode!='bbo-diagnostic'
             or args.bbo_diagnostic_backend not in ('replacement_overlap','coverage_graph')):
         raise ValueError('同动作报价覆盖库只用于有界候选覆盖诊断')

@@ -30,6 +30,7 @@ class PairShardExecution:
     bbo_first_batch_diagnostic: bool = False
     bbo_diagnostic_target: str | None = None
     bbo_diagnostic_rows: int | None = None
+    bbo_diagnostic_cancel_start_percent: int | None = None
     bbo_action_coverage: dict | None = None
     ledger: object = None
     input_rows: int = 0
@@ -55,6 +56,10 @@ class PairShardExecution:
         if self.bbo_diagnostic_rows is not None and (not self.bbo_first_batch_diagnostic
                 or type(self.bbo_diagnostic_rows) is not int or not 1 <= self.bbo_diagnostic_rows <= 250_000):
             raise ValueError('BBO diagnostic row limit requires one through 250000 first-batch rows')
+        percent = self.bbo_diagnostic_cancel_start_percent
+        if percent is not None and (not self.bbo_first_batch_diagnostic or self.bbo_diagnostic_target is None
+                or type(percent) is not int or not 0 <= percent < 100):
+            raise ValueError('BBO cancel offset requires a named diagnostic side and an integer percent from 0 to 99')
         if self.bbo_action_coverage is not None and (not self.bbo_first_batch_diagnostic
                 or self.bbo_diagnostic_backend not in ('replacement_overlap','coverage_graph')):
             raise ValueError('BBO action coverage requires a first-batch coverage diagnostic')
