@@ -45,7 +45,7 @@ def parallel_stock_probe_settings(identity, threads, ledger):
     execution = dict(enabled=True, build_manifest=identity['path'], fused_stock=True,
         threads=threads, logical_partitions=16, maximum_state_bytes=24*gib,
         root_state_bytes=8*gib, partition_state_bytes=gib, finalization_state_bytes=12*gib,
-        partition_graph_bytes=128*1024**2)
+        partition_graph_bytes=384*1024**2)
     parent_bytes = 21*gib + 2*STOCK_STREAM_WORKSPACE_BYTES
     return native_factor_settings(dict(shared_compute_budget=True,
         native_pair_engine=dict(execution, parent_memory_bytes=parent_bytes),

@@ -40,7 +40,8 @@ def _run_streamed_partitions(plan,audit,summaries,cuts,estimated,worker_budget,m
     def advance(handle):
         wall,cpu = time.perf_counter(),time.thread_time()
         info = np.empty(5,np.int64)
-        native.check(native.library.pair_partition_advance(handle,1_000_000,_pointer(info)))
+        # The native cursor pauses when the partition graph reaches its admitted limit.
+        native.check(native.library.pair_partition_advance(handle,np.iinfo(np.int64).max,_pointer(info)))
         return info,time.thread_time()-cpu,time.perf_counter()-wall
     with _thread_slots(replace(settings,threads=memory_limited_workers),estimated,worker_budget) as workers:
         with (ThreadPoolExecutor(max_workers=workers) if workers > 1 else nullcontext(None)) as pool:
