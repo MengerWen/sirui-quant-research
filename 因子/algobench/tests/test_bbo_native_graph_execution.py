@@ -186,6 +186,36 @@ def test_native_backend_preserves_selected_interval_layout(monkeypatch):
     assert seen == ['accumulate_intervals'] and not current_pair_native_execution().enabled
 
 
+def test_interval_clock_sample_compares_lifecycle_and_pair_order_timestamps():
+    from algobench.formal_bbo_side_execution import BboBatchDiagnostic, BboSideSink
+    from algobench.formal_response_engine import ScoredPairArrays
+
+    sink = BboSideSink.__new__(BboSideSink)
+    sink.diagnostic_backend = 'interval_clock'
+    sink.diagnostic_batch_count = 2
+    sink.diagnostic_pair_orders = SimpleNamespace(order_id=np.array([1, 2, 3]),
+        submit_ts_ns=np.array([11, 19, 25], dtype=np.int64))
+    reference = SimpleNamespace(orders=SimpleNamespace(index=pd.Index([2, 1])),
+        inputs=SimpleNamespace(order_projection={'submit_ts': np.array([18, 11], dtype=np.int64)}))
+    arrays = ScoredPairArrays({
+        'replacement_order_id': np.array([1, 2, 3]),
+        'replacement_submit_ts': np.array([11, 19, 25], dtype='datetime64[ns]'),
+        'cancel_ts': np.array([11, 19, 3_110_000_026], dtype='datetime64[ns]'),
+    })
+    sink._record_interval_clock_sample(arrays, reference, 105)
+    with pytest.raises(BboBatchDiagnostic) as error:
+        sink._record_interval_clock_sample(arrays, reference, 101)
+    record = error.value.record
+    assert not record['factor_production_accepted'] and record['input_candidate_rows'] == 6
+    first, second = record['clock_batches']
+    assert [first['available_rows'], second['available_rows']] == [105, 101]
+    assert first['lifecycle'] == dict(missing_orders=1, comparable_rows=2, differing_rows=1,
+        minimum_delta_ns=0, maximum_delta_ns=1)
+    assert first['prepared_orders'] == dict(missing_orders=0, comparable_rows=3, differing_rows=0,
+        minimum_delta_ns=0, maximum_delta_ns=0)
+    assert first['outside_pair_window'] == 1
+
+
 def test_interval_layout_passes_matching_helpers_to_its_complete_graph():
     from algobench.formal_bbo_interval import BboIntervalAccumulator
     storage = BboIntervalAccumulator(np.array([7]), np.array([0]), np.array([3]), np.zeros(3, dtype=np.int8))

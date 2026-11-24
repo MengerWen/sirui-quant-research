@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from .formal_pair_reducers import PairReducerSink, PairReductionPlan
-from .formal_bbo_matching import BboEdgeAccumulator, _edge_slot, _product_ranges, njit
+from .formal_bbo_matching import BboEdgeAccumulator, _edge_slot, _ns, _product_ranges, njit
 from .formal_pair_shard_execution import BBO_INTERVAL_BACKENDS
 
 
@@ -332,7 +332,44 @@ class BboSideSink(PairReducerSink):
     native_build_manifest = None
     action_coverage = None
     diagnostic_side = None
+    diagnostic_pair_orders = None
     _interval_trial = None
+
+    def _record_interval_clock_sample(self, arrays, reference, available_rows):
+        orders = self.diagnostic_pair_orders
+        replacements = np.asarray(arrays.array('replacement_order_id'), dtype=np.int64)
+        submitted = _ns(arrays.array('replacement_submit_ts'))
+        cancelled = _ns(arrays.array('cancel_ts'))
+        nat = np.iinfo(np.int64).min
+
+        def against(ids, reference_times):
+            rows = ids.get_indexer(replacements)
+            present = rows >= 0
+            expected = np.full(len(rows), nat, dtype=np.int64)
+            expected[present] = reference_times[rows[present]]
+            comparable = (expected != nat) & (submitted != nat)
+            difference = submitted[comparable] - expected[comparable]
+            return dict(missing_orders=int(np.count_nonzero(~present)),
+                comparable_rows=int(np.count_nonzero(comparable)),
+                differing_rows=int(np.count_nonzero(difference)),
+                minimum_delta_ns=int(difference.min()) if len(difference) else None,
+                maximum_delta_ns=int(difference.max()) if len(difference) else None)
+
+        comparable = (submitted != nat) & (cancelled != nat)
+        relative = submitted[comparable] - cancelled[comparable]
+        if self._interval_trial is None:
+            self._interval_trial = []
+        self._interval_trial.append(dict(candidate_rows=arrays.num_rows, available_rows=available_rows,
+            lifecycle=against(reference.orders.index, reference.inputs.order_projection['submit_ts']),
+            prepared_orders=against(pd.Index(orders.order_id), orders.submit_ts_ns),
+            missing_candidate_times=int(np.count_nonzero(~comparable)),
+            outside_pair_window=int(np.count_nonzero(np.abs(relative) > 3_110_000_000)),
+            earliest_relative_ns=int(relative.min()) if len(relative) else None,
+            latest_relative_ns=int(relative.max()) if len(relative) else None))
+        if len(self._interval_trial) == self.diagnostic_batch_count:
+            raise BboBatchDiagnostic(dict(diagnostic=True, factor_production_accepted=False,
+                candidate_backend=self.diagnostic_backend, clock_batches=self._interval_trial,
+                input_candidate_rows=sum(batch['candidate_rows'] for batch in self._interval_trial)))
 
     def _consume_response_sources(self,view,scored_arrays,response_arrays):
         if not self.first_batch_diagnostic:
@@ -345,6 +382,9 @@ class BboSideSink(PairReducerSink):
             anchors = arrays.cancel_anchor_position
             arrays = replace(arrays, columns={name: arrays.take_rows(name, prefix) for name in arrays.columns},
                 cancel_anchor_position=None if anchors is None else anchors[prefix])
+        if self.diagnostic_backend == 'interval_clock':
+            self._record_interval_clock_sample(arrays, reference, view.num_rows)
+            return
         if self.diagnostic_backend == 'replacement_overlap':
             started = time.perf_counter()
             overlap = bbo_replacement_overlap(reference.inputs.prepare_pairs(arrays,spec.params),self.action_coverage,
@@ -577,6 +617,7 @@ def run_bbo_side(source, task):
     sink.diagnostic_rows = source.get('bbo_diagnostic_rows')
     sink.diagnostic_batch_count = source.get('bbo_diagnostic_batch_count', 1)
     sink.diagnostic_side = 'B' if side == 0 else 'S'
+    sink.diagnostic_pair_orders = prepared.orders if sink.diagnostic_backend == 'interval_clock' else None
     sink.action_coverage = source.get('bbo_action_coverage')
     sink.native_build_manifest = source.get('bbo_native_build_manifest')
     native_identity = None

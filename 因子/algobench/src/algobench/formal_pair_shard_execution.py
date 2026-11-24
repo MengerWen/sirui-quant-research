@@ -6,8 +6,9 @@ import math
 
 
 BBO_INTERVAL_BACKENDS = ('interval_graph', 'interval_csr', 'interval_pruned')
+BBO_BOUNDED_BATCH_BACKENDS = (*BBO_INTERVAL_BACKENDS, 'interval_clock')
 BBO_DIAGNOSTIC_BACKENDS = ('range_index', 'native_graph', 'replacement_overlap', 'coverage_graph', 'packed_slots',
-                           *BBO_INTERVAL_BACKENDS)
+                           *BBO_BOUNDED_BATCH_BACKENDS)
 
 
 @dataclass(frozen=True)
@@ -73,12 +74,12 @@ class PairShardExecution:
                 ('native_graph', 'coverage_graph', 'packed_slots', *BBO_INTERVAL_BACKENDS)
                 and not self.bbo_native_build_manifest):
             raise ValueError('BBO native diagnostic requires a build manifest')
-        if self.bbo_diagnostic_backend in BBO_INTERVAL_BACKENDS and (
+        if self.bbo_diagnostic_backend in BBO_BOUNDED_BATCH_BACKENDS and (
                 not self.bbo_first_batch_diagnostic or self.bbo_diagnostic_target is None
                 or self.bbo_diagnostic_rows is None or self.bbo_diagnostic_rows > 50_000):
             raise ValueError('BBO interval diagnostic requires one named side and up to 50000 candidate rows')
         if (type(self.bbo_diagnostic_batch_count) is not int or not 1 <= self.bbo_diagnostic_batch_count <= 3
-                or self.bbo_diagnostic_batch_count > 1 and self.bbo_diagnostic_backend not in BBO_INTERVAL_BACKENDS):
+                or self.bbo_diagnostic_batch_count > 1 and self.bbo_diagnostic_backend not in BBO_BOUNDED_BATCH_BACKENDS):
             raise ValueError('only interval graph diagnostics accept up to three input batches')
         if self.bbo_diagnostic_backend == 'coverage_graph' and self.bbo_action_coverage is None:
             raise ValueError('BBO graph coverage diagnostic requires an action coverage library')
