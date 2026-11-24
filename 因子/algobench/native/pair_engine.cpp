@@ -89,23 +89,32 @@ std::uint64_t bbo_hash_slot(std::int64_t event, std::int64_t side, std::int64_t 
     return bbo_edge_hash(event, side, replacement) & static_cast<std::uint64_t>(slots-1);
 }
 
+struct BboSlot {
+    std::int64_t row;
+    bool hash_matches;
+};
+
 template<class Graph>
 void put_bbo_edge(Graph& graph, std::int64_t event, std::int64_t side, std::int64_t replacement, double score,
                   std::int64_t action_ts, std::int64_t action_seq, std::int64_t cancel,
                   std::int64_t new_ts, std::int64_t new_seq, std::int64_t ordinal, std::int64_t origin = 0) {
-    auto index = graph.slot(event, side, replacement);
-    auto row = graph.slot_value(index);
-    for (std::int64_t probe = 0; row >= 0 && (graph.at(0, row) != event || graph.at(1, row) != side
-            || graph.at(2, row) != replacement); ++probe) {
+    const auto hash = bbo_edge_hash(event, side, replacement);
+    auto index = hash & static_cast<std::uint64_t>(graph.slot_count-1);
+    auto slot = graph.lookup_slot(index, hash);
+    for (std::int64_t probe = 0; slot.row >= 0 && (!slot.hash_matches || graph.at(0, slot.row) != event
+            || graph.at(1, slot.row) != side || graph.at(2, slot.row) != replacement); ++probe) {
         if (probe >= graph.slot_count) throw std::invalid_argument("native BBO graph hash table is full");
-        index = (index+1)&(graph.slot_count-1); row = graph.slot_value(index);
+        index = (index+1)&(graph.slot_count-1);
+        slot = graph.lookup_slot(index, hash);
     }
+    auto row = slot.row;
     if (row < 0) {
         if (graph.prepare_insert()) {
-            index = graph.slot(event, side, replacement);
-            while (graph.slot_value(index) >= 0) index = (index+1)&(graph.slot_count-1);
+            index = hash & static_cast<std::uint64_t>(graph.slot_count-1);
+            while (graph.lookup_slot(index, hash).row >= 0) index = (index+1)&(graph.slot_count-1);
         }
-        row = graph.count++; graph.set_slot(index, row);
+        row = graph.count++;
+        graph.set_slot(index, row, hash);
         graph.at(0, row) = event; graph.at(1, row) = side; graph.at(2, row) = replacement;
     } else {
         if (score < graph.score(row)) return;
@@ -145,7 +154,8 @@ struct BboGraph {
         if (slot_width == 4) return static_cast<const std::int32_t*>(slots)[index];
         return static_cast<const std::int64_t*>(slots)[index];
     }
-    void set_slot(std::int64_t index, std::int64_t row) {
+    BboSlot lookup_slot(std::int64_t index, std::uint32_t) const { return {slot_value(index), true}; }
+    void set_slot(std::int64_t index, std::int64_t row, std::uint32_t = 0) {
         if (slot_width == 4) static_cast<std::int32_t*>(slots)[index] = static_cast<std::int32_t>(row);
         else static_cast<std::int64_t*>(slots)[index] = row;
     }
@@ -1310,38 +1320,48 @@ struct BboRecord { std::int64_t integers[9]; double value; std::int64_t origin; 
 static_assert(sizeof(BboRecord) == 88);
 struct OwnedBboGraph {
     static constexpr std::int64_t block_size = 4096;
+    static constexpr auto empty_slot = std::numeric_limits<std::uint64_t>::max();
     std::int64_t count = 0, capacity = 0, slot_count = 128;
-    std::vector<std::int64_t> slots = std::vector<std::int64_t>(slot_count, -1);
+    // Compare full hashes before loading record keys and reuse those hashes when growing the table.
+    std::vector<std::uint64_t> slots = std::vector<std::uint64_t>(slot_count, empty_slot);
     std::vector<std::unique_ptr<BboRecord[]>> blocks;
     std::vector<std::int64_t> source_offsets;
     std::function<void(std::int64_t)> admit;
     std::int64_t& at(std::int64_t column, std::int64_t row) { return blocks[row/block_size][row%block_size].integers[column]; }
     double& score(std::int64_t row) { return blocks[row/block_size][row%block_size].value; }
     std::int64_t& origin(std::int64_t row) { return blocks[row/block_size][row%block_size].origin; }
-    std::int64_t& slot_value(std::int64_t index) { return slots[index]; }
-    void set_slot(std::int64_t index, std::int64_t row) { slots[index] = row; }
-    std::uint64_t slot(std::int64_t event, std::int64_t side, std::int64_t replacement) const {
-        return bbo_hash_slot(event, side, replacement, slot_count);
+    BboSlot lookup_slot(std::int64_t index, std::uint32_t hash) const {
+        const auto value = slots[index];
+        if (value == empty_slot) return {-1, false};
+        return {static_cast<std::uint32_t>(value), static_cast<std::uint32_t>(value >> 32) == hash};
+    }
+    void set_slot(std::int64_t index, std::int64_t row, std::uint32_t hash) {
+        slots[index] = (static_cast<std::uint64_t>(hash) << 32) | static_cast<std::uint32_t>(row);
     }
     std::int64_t retained() const { return slots.capacity()*8+capacity*sizeof(BboRecord)+blocks.capacity()*sizeof(void*)
         +source_offsets.capacity()*8; }
     bool prepare_insert() {
+        if (count == std::numeric_limits<std::uint32_t>::max())
+            throw std::length_error("native BBO graph row exceeds packed slot capacity");
         const bool grow = count == capacity, rehash = (count+1)*2 >= slot_count;
         const bool grow_pointers = grow && blocks.size() == blocks.capacity();
+        const auto pointer_capacity = std::max<std::size_t>(1, blocks.capacity()*2);
         if (grow || rehash) admit((grow ? block_size*static_cast<std::int64_t>(sizeof(BboRecord)) : 0)
-            +(grow_pointers ? (blocks.size()+1)*sizeof(void*) : 0)
+            +(grow_pointers ? pointer_capacity*sizeof(void*) : 0)
             +(rehash ? slot_count*16 : 0));
         if (grow) {
-            if (grow_pointers) blocks.reserve(blocks.size()+1);
-            blocks.push_back(std::make_unique<BboRecord[]>(block_size));
+            if (grow_pointers) blocks.reserve(pointer_capacity);
+            blocks.push_back(std::make_unique_for_overwrite<BboRecord[]>(block_size));
             capacity += block_size;
         }
         if (rehash) {
-            std::vector<std::int64_t> next(slot_count*2, -1);
-            for (std::int64_t row = 0; row < count; ++row) {
-                auto index = bbo_hash_slot(at(0, row), at(1, row), at(2, row), slot_count*2);
-                while (next[index] >= 0) index = (index+1)&(slot_count*2-1);
-                next[index] = row;
+            const auto mask = static_cast<std::uint64_t>(slot_count*2-1);
+            std::vector<std::uint64_t> next(slot_count*2, empty_slot);
+            for (const auto value : slots) {
+                if (value == empty_slot) continue;
+                auto index = (value >> 32) & mask;
+                while (next[index] != empty_slot) index = (index+1)&mask;
+                next[index] = value;
             }
             slots.swap(next); slot_count *= 2;
         }
