@@ -1,4 +1,5 @@
 #include "ofi_l1.hpp"
+#include "ofi_snapshot_parquet.hpp"
 #include <algorithm>
 #include <array>
 #include <arrow/api.h>
@@ -97,20 +98,15 @@ Settings parse(int argc, char **argv) {
     return s;
 }
 
-struct Row {
-    I ns, ticks;
-    std::int32_t day;
-    double bid, bq, ask, aq, mid, micro;
-    I segment = 0;
-    double factor = 0.;
-};
+using Row = factor_lab::SnapshotRow;
 Ptr cast(const Ptr &array, const std::shared_ptr<arrow::DataType> &type) {
     if (array->type()->Equals(*type))
         return array;
     return take(arrow::compute::Cast(array, type, arrow::compute::CastOptions::Unsafe())).make_array();
 }
 
-void read_stock(const std::string &path, const Settings &s, std::vector<Row> &rows,
+void read_stock(const std::string &path, const std::string &security, I scale,
+                const std::array<int, 4>& session, std::vector<Row> &rows,
                 std::shared_ptr<arrow::TimestampType> &clock) {
     auto input = take(arrow::io::ReadableFile::Open(path));
     auto reader = take(parquet::arrow::OpenFile(input, arrow::default_memory_pool()));
@@ -157,7 +153,7 @@ void read_stock(const std::string &path, const Settings &s, std::vector<Row> &ro
         std::string code(codes->GetView(i));
         if (code.size() < 6)
             code.insert(0, 6 - code.size(), '0');
-        if (code != s.code)
+        if (code != security)
             continue;
         I date = local->Value(i) / day_ns, within = local->Value(i) % day_ns;
         if (within < 0) {
@@ -165,14 +161,14 @@ void read_stock(const std::string &path, const Settings &s, std::vector<Row> &ro
             within += day_ns;
         }
         const auto m = within / (60 * second);
-        if (!((m >= s.session[0] && m <= s.session[1]) || (m >= s.session[2] && m < s.session[3])))
+        if (!((m >= session[0] && m <= session[1]) || (m >= session[2] && m < session[3])))
             continue;
         if (bid->IsNull(i) || ask->IsNull(i) || bq->IsNull(i) || aq->IsNull(i))
             continue;
         const double b = bid->Value(i), a = ask->Value(i), bv = bq->Value(i), av = aq->Value(i);
         if (!(b > 0 && a > 0 && bv > 0 && av > 0))
             continue;
-        const double mid = (b + a) / 2. / s.scale, micro = (a * bv + b * av) / (bv + av) / s.scale;
+        const double mid = (b + a) / 2. / scale, micro = (a * bv + b * av) / (bv + av) / scale;
         if (mid > 0 && micro > 0)
             rows.push_back(
                 {ts->Value(i), ticks->Value(i), static_cast<std::int32_t>(date), b, bv, a, av, mid, micro});
@@ -321,6 +317,32 @@ void publish(const fs::path &target, const arrow::Table &table) {
     fs::remove(staging);
 }
 } // namespace
+
+namespace factor_lab {
+std::size_t add_snapshot(StockSnapshots& stock, const fs::path& input, I price_scale,
+                         const std::array<int, 4>& session) {
+    const auto before = stock.rows.size();
+    read_stock(utf8_path(input), stock.code, price_scale, session, stock.rows, stock.clock);
+    return stock.rows.size() - before;
+}
+
+std::shared_ptr<arrow::Table> build_ofi_panel(const StockSnapshots& stock, I delta, I window,
+    const std::vector<I>& horizons, bool shift_base) {
+    if (stock.rows.empty() || !stock.clock || delta <= 0 || delta > INT64_MAX / second ||
+        window < 0 || window > INT64_MAX / second)
+        throw std::invalid_argument("invalid stock snapshot input or OFI grid");
+    for (const auto horizon : horizons)
+        if (horizon > INT64_MAX / second || horizon < INT64_MIN / second)
+            throw std::invalid_argument("label horizon exceeds the timestamp range");
+    auto rows = stock.rows;
+    Settings s{stock.code, delta, window};
+    s.horizons = horizons;
+    s.label_base_shift = shift_base;
+    return panel(s, stock.clock, rows);
+}
+} // namespace factor_lab
+
+#ifndef SIRUI_OFI_LIBRARY_ONLY
 int run(int argc, char **argv) {
     try {
         if (argc == 2 && std::string(argv[1]) == "--help") {
@@ -332,7 +354,7 @@ int run(int argc, char **argv) {
         std::vector<Row> rows;
         std::shared_ptr<arrow::TimestampType> clock;
         for (const auto &input : s.inputs)
-            read_stock(input, s, rows, clock);
+            read_stock(input, s.code, s.scale, s.session, rows, clock);
         if (rows.empty())
             throw std::invalid_argument("no usable continuous snapshot rows for " + s.code);
         publish(s.output, *panel(s, clock, rows));
@@ -356,4 +378,5 @@ int wmain(int argc, wchar_t **argv) {
 int main(int argc, char **argv) {
     return run(argc, argv);
 }
+#endif
 #endif
