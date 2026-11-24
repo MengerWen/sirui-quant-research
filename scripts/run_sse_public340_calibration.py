@@ -380,7 +380,7 @@ def monitor_censoring(value, scales):
     from algobench.formal_scorers import score_aggressive_burst, _aggressive_cluster_artifact
     from algobench.formal_scoring_workspace import ScoringWorkspace
     from algobench.formal_chains import aggressive_observation_spec
-    from algobench.formal_aggregation import AggregationContext, factor_observability
+    from algobench.formal_aggregation import _bool_array, factor_observability
     from algobench.formal_production_audit import aggressive_censoring_counts
     params = ScoreParameters(theta_wall_seconds=scales['theta_wall_seconds'],
         theta_events=scales['theta_events'], theta_qty=scales['theta_qty'])
@@ -391,7 +391,14 @@ def monitor_censoring(value, scales):
     with ScoringWorkspace().activate():
         scored = score_aggressive_burst(artifacts, params, specification_id='f26_adjacent_v2')
         cluster = _aggressive_cluster_artifact(artifacts, params, specification_id='f26_adjacent_v2')
-    context = AggregationContext.from_lifecycle(value.lifecycle, price_tick_scale=10000)
+    lifecycle = value.lifecycle
+    if lifecycle.order_id.duplicated().any():
+        raise ValueError('lifecycle order_id must be unique')
+    context = SimpleNamespace(
+        order_id=pd.to_numeric(lifecycle.order_id, errors='raise').to_numpy(dtype=np.int64),
+        lifecycle_quality_mask=_bool_array(lifecycle.observable_for_lifecycle),
+        count_base_mask=_bool_array(lifecycle.count_eligible_pre),
+    )
     scores = scored.scores.reindex(context.order_id).to_numpy(float)
     anchors = scored.horizon_anchors.reindex(context.order_id)
     observable = factor_observability(anchors, aggressive_observation_spec('f26_adjacent_v2', params),
