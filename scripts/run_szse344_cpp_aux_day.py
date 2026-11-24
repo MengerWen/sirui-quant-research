@@ -576,6 +576,8 @@ def main(argv=None, *, on_stocks_ready=None):
     parser.add_argument("--checkpoints", type=Path)
     parser.add_argument("--inject-stop-after", type=int, default=0)
     parser.add_argument("--native-workers", type=int)
+    parser.add_argument("--native-parser-threads", type=int, choices=(1, 2, 3, 4),
+                        help="Divide the native day guard between Arrow parsing and stock scoring")
     parser.add_argument("--arrow-pages", action="store_true")
     parser.add_argument("--prepared-mysql", type=Path, help="Use a verified Doris prepared-statement client")
     parser.add_argument("--prepared-mysql-sha256")
@@ -610,6 +612,8 @@ def main(argv=None, *, on_stocks_ready=None):
         parser.error("interrupt injection requires a proper synchronized subset of a checkpointed sample")
     if args.native_workers is not None and args.driver != "native-stream":
         parser.error("native worker count is used by the independent C++ stream")
+    if args.native_parser_threads is not None and args.driver != "native-stream":
+        parser.error("native parser adjustment requires the independent C++ stream")
     if args.arrow_pages and args.driver != "native-stream":
         parser.error("Arrow stock pages require the independent C++ stream")
     if args.prepared_mysql is not None and args.driver != "native-stream":
@@ -688,6 +692,8 @@ def main(argv=None, *, on_stocks_ready=None):
     intervals = specs.consumer_required_time_intervals(["intraday_open5m_vwap0944_0945_v1"], build_labels=False)
     resources = json.loads(args.resource_config.read_bytes())
     settings = resource_settings(resources)
+    if args.native_parser_threads is not None:
+        settings = replace(settings, parser_threads_per_stream=args.native_parser_threads)
     worker_budget = 16 - settings.parser_threads_per_stream - int(overlap_reference_audits)
     after_extraction = min(settings.streaming_compute_workers_after_extraction, 16 - int(overlap_reference_audits))
     settings = replace(settings, compute_workers=min(settings.compute_workers, worker_budget),
@@ -707,6 +713,7 @@ def main(argv=None, *, on_stocks_ready=None):
         reference_sha256=reference_hash, stock_keys_sha256=content_hash(codes), input_preflight=sha256(args.input_preflight),
         resource_config=sha256(args.resource_config), response_budget_mib=args.response_budget_mib,
         iceberg_budget_mib=args.iceberg_budget_mib, stock_workspace=workspace_identity,
+        **({"native_parser_threads": args.native_parser_threads} if args.native_parser_threads is not None else {}),
         **({"code_range_page_size": args.code_range_page_size} if args.code_range_page_size != 80 else {}),
         **({"arrow_pages": True} if args.arrow_pages else {}),
         **({"compact_stock_pages": True} if args.compact_stock_pages else {}),
@@ -998,6 +1005,7 @@ def main(argv=None, *, on_stocks_ready=None):
         reference_receipt_sha256=reference_hash, input_preflight_sha256=sha256(args.input_preflight),
         native_workers=settings.compute_workers, response_budget_mib=args.response_budget_mib, iceberg_budget_mib=args.iceberg_budget_mib,
         native_workers_after_extraction=settings.streaming_compute_workers_after_extraction,
+        native_parser_threads=settings.parser_threads_per_stream,
         stock_workspace=workspace_identity,
         runtime_sha256=sha256(args.runtime), universe_sha256=content_hash(codes), queries=query,
         code_range_page_size=args.code_range_page_size,
@@ -1030,7 +1038,7 @@ def main(argv=None, *, on_stocks_ready=None):
         execution = {key: evidence[key] for key in ("date", "driver", "revision", "library_sha256", "arrow_pages", "compact_stock_pages",
             "overlap_reference_audits", "parallel_iceberg",
             "runtime_sha256", "input_preflight_sha256", "universe_sha256", "panel_ready_seconds",
-            "native_workers", "native_workers_after_extraction", "code_range_page_size", "page_density_history")}
+            "native_workers", "native_workers_after_extraction", "native_parser_threads", "code_range_page_size", "page_density_history")}
         execution["retry_signed_inputs"] = args.retry_signed_inputs
         execution["retry_signed_input_rounds"] = args.retry_signed_input_rounds
         if input_retries:
