@@ -1509,7 +1509,7 @@ def _prepare_direct_pair_inputs(
     if windows.canonical_block is None:
         raise ValueError("direct pair preparation requires a canonical event block")
     block = windows.canonical_block
-    events = block.frame.iloc[block.replay_positions]
+    events = block.frame.iloc[block.replay_positions] if len(block.future_positions) else block.frame
     if events.empty:
         raise NoEvidenceOrders("formal stock-day has no evidence-window order")
     dates = events["ts"].dt.normalize().drop_duplicates()
@@ -1517,7 +1517,8 @@ def _prepare_direct_pair_inputs(
     channels = events["channel_no"].astype("int64").drop_duplicates()
     if len(dates) != 1 or len(codes) != 1 or len(channels) != 1:
         raise ValueError("direct pair preparation requires one stock-day channel")
-    if events.duplicated(["channel_no", "seq"]).any():
+    event_seq = events["seq"].to_numpy(dtype=np.int64, copy=False)
+    if np.any(event_seq[1:] <= event_seq[:-1]) and len(np.unique(event_seq)) != len(event_seq):
         raise ValueError(
             "formal lifecycle requires unique seq within the stock-day channel"
         )
@@ -1528,17 +1529,13 @@ def _prepare_direct_pair_inputs(
     target_event_positions = np.flatnonzero(target_mask)
     if not target_event_positions.size:
         raise NoEvidenceOrders("formal stock-day has no evidence-window order")
-    target = events.iloc[target_event_positions]
-    order_sort = np.argsort(
-        target["seq"].to_numpy(dtype=np.int64, copy=False),
-        kind="stable",
-    )
-    target = target.iloc[order_sort]
-    target_event_positions = target_event_positions[order_sort]
-    order_id = target["order_id"].to_numpy(dtype=np.int64, copy=True)
+    target_event_positions = target_event_positions[
+        np.argsort(event_seq[target_event_positions], kind="stable")
+    ]
+    order_id = events["order_id"].to_numpy(dtype=np.int64, copy=False)[target_event_positions]
     if len(np.unique(order_id)) != len(order_id):
         raise ValueError("pair candidate lifecycle requires unique order_id")
-    submit_seq = target["seq"].to_numpy(dtype=np.int64, copy=True)
+    submit_seq = event_seq[target_event_positions]
 
     prestate_orders = event_prestate.loc[
         event_prestate["event_leg"].eq("order"),
@@ -1573,42 +1570,41 @@ def _prepare_direct_pair_inputs(
             missing=np.nan,
         )
 
-    side_text = normalized_text(target["side"].astype(str), strip=True).to_numpy()
+    side_text = normalized_text(events["side"].iloc[target_event_positions].astype(str), strip=True).to_numpy()
     side_code = np.where(side_text == "B", 1, np.where(side_text == "S", -1, 0))
     ord_type_text = (
-        normalized_text(target["ord_type"].astype(str), strip=True).to_numpy()
+        normalized_text(events["ord_type"].iloc[target_event_positions].astype(str), strip=True).to_numpy()
     )
     ord_type_code = np.where(
         ord_type_text == "L",
         1,
         np.where(ord_type_text == "M", 2, np.where(ord_type_text == "U", 3, 0)),
     ).astype(np.int8)
-    submit_price_tick = target["price_tick"].to_numpy(
-        dtype=np.float64,
-        copy=True,
-    )
+    submit_price_tick = events["price_tick"].to_numpy(dtype=np.float64, copy=False)[target_event_positions]
     effective_price = prestate_values("amount_reference_price_tick_pre")
     limit_fallback = (ord_type_code == 1) & (
         ~np.isfinite(effective_price) | (effective_price <= 0)
     )
     effective_price[limit_fallback] = submit_price_tick[limit_fallback]
-    empty_events = np.empty(len(target), dtype=object)
+    empty_events = np.empty(len(target_event_positions), dtype=object)
     empty_events.fill(None)
+    event_qty = events["qty"].to_numpy(dtype=np.float64, copy=False)
+    event_ts_ns = events["ts"].to_numpy(dtype="datetime64[ns]").view(np.int64)
     orders = pairing._OrderColumns(
         date=pd.Timestamp(dates.iloc[0]).date().isoformat(),
         code=str(codes.iloc[0]),
         order_id=order_id,
         submit_seq=submit_seq,
-        submit_ts_ns=target["ts"].to_numpy(dtype="datetime64[ns]").astype(np.int64),
+        submit_ts_ns=event_ts_ns[target_event_positions],
         side_code=side_code.astype(np.int8),
         ord_type_code=ord_type_code,
         submit_price_tick=submit_price_tick,
         pre_best_bid_tick=prestate_values("best_bid_tick_pre"),
         pre_best_ask_tick=prestate_values("best_ask_tick_pre"),
         effective_price_tick_pre=effective_price,
-        submit_qty=target["qty"].to_numpy(dtype=np.float64, copy=True),
-        channel_no=target["channel_no"].to_numpy(dtype=np.int64, copy=True),
-        canonical_position=np.arange(len(target), dtype=np.int64),
+        submit_qty=event_qty[target_event_positions],
+        channel_no=events["channel_no"].to_numpy(dtype=np.int64, copy=False)[target_event_positions],
+        canonical_position=np.arange(len(target_event_positions), dtype=np.int64),
         trade_events=empty_events.copy(),
         cancel_events=empty_events.copy(),
     )
@@ -1626,30 +1622,18 @@ def _prepare_direct_pair_inputs(
         result[valid] = id_sort[clipped[valid]]
         return result
 
-    event_seq = events["seq"].to_numpy(dtype=np.int64, copy=False)
-    event_qty = events["qty"].to_numpy(dtype=np.float64, copy=False)
-    event_ts_ns = events["ts"].to_numpy(dtype="datetime64[ns]").astype(np.int64)
     trade_positions = np.flatnonzero(kinds == "trade")
     cancel_positions = np.flatnonzero(kinds == "cancel")
     child_order_positions = np.concatenate(
         [
             lookup_order_positions(
-                events.iloc[trade_positions]["bid_id"].to_numpy(
-                    dtype=np.int64,
-                    copy=False,
-                )
+                events["bid_id"].to_numpy(dtype=np.int64, copy=False)[trade_positions]
             ),
             lookup_order_positions(
-                events.iloc[trade_positions]["ask_id"].to_numpy(
-                    dtype=np.int64,
-                    copy=False,
-                )
+                events["ask_id"].to_numpy(dtype=np.int64, copy=False)[trade_positions]
             ),
             lookup_order_positions(
-                events.iloc[cancel_positions]["order_id"].to_numpy(
-                    dtype=np.int64,
-                    copy=False,
-                )
+                events["order_id"].to_numpy(dtype=np.int64, copy=False)[cancel_positions]
             ),
         ]
     )
@@ -1808,11 +1792,11 @@ def _prepare_direct_pair_inputs(
             "channel_no": orders.channel_no,
             "order_id": orders.order_id,
             "submit_seq": orders.submit_seq,
-            "submit_ts": target["ts"].to_numpy(copy=True),
+            "submit_ts": events["ts"].to_numpy(copy=False)[target_event_positions],
             "side": side_values,
             "ord_type": ord_type_values,
-            "submit_price_tick": target["price_tick"].to_numpy(copy=True),
-            "submit_qty": target["qty"].to_numpy(copy=True),
+            "submit_price_tick": events["price_tick"].to_numpy(copy=False)[target_event_positions],
+            "submit_qty": events["qty"].to_numpy(copy=False)[target_event_positions],
             "pre_best_bid_tick": pre_best_bid_values,
             "pre_best_ask_tick": pre_best_ask_values,
             "effective_price_tick_pre": effective_price_values,
