@@ -63,7 +63,7 @@ def publish_experiment_panels(target, hot, *, day, manifest, scientific_identity
             verified["f40_matching_digests"] = dict(path=str(f40_target), sha256=f40_sha)
             verified["production_audits"] = [production_audit]
         receipt = publish_source(store, day, source, attempt, panels[source], audits[source], verified, execution, resources,
-                                 prepare_mounted_parent=False)
+                                 prepare_mounted_parent=False, keep_staged_panel=True)
         if source == "old":
             receipt["artifacts"].append(dict(role="order_maxima", path=str(maxima_target), sha256=maxima_sha))
             receipt["artifacts"].append(dict(role="f40_matching_digests", path=str(f40_target), sha256=f40_sha))
@@ -74,7 +74,8 @@ def publish_experiment_panels(target, hot, *, day, manifest, scientific_identity
     with ThreadPoolExecutor(max_workers=4) as writers:
         source_evidence = dict(writers.map(publish_and_accept, panels))
     complete_phase("sources")
-    merged_receipt = merge_factor_sources(store, day, attempt, codes=codes, started=started, prepare_parent=False)
+    merged_receipt = merge_factor_sources(store, day, attempt, codes=codes, started=started,
+                                          prepare_parent=False, use_staged_panels=True)
     merged_artifact = next(row for row in merged_receipt["artifacts"] if row["role"] == "panel")
     validate_readback(merged, source_panel_frame(store, merged_artifact))
     complete_phase("merge_and_readback")

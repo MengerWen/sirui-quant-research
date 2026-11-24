@@ -119,7 +119,7 @@ def validate_source_keys(panel, day, codes, columns):
 
 
 def publish_source(store, day, source, attempt, panel, audit, acceptance, measured, resources,
-                   *, prepare_mounted_parent=True):
+                   *, prepare_mounted_parent=True, keep_staged_panel=False):
     columns = list(source_columns(store.manifest, source))
     validate_source_keys(panel, day, panel.code.astype(str).tolist(), columns)
     if content_hash(panel.code.astype(str).tolist()) != store.identity["stock_keys_sha256"][day]:
@@ -140,7 +140,8 @@ def publish_source(store, day, source, attempt, panel, audit, acceptance, measur
     def publish(path):
         target = store.root / relative / path.name
         size = path.stat().st_size
-        digest = publish_file(path, target, object_publication=store.publisher, remove_source=True,
+        digest = publish_file(path, target, object_publication=store.publisher,
+            remove_source=not (keep_staged_panel and path.name == "factors.parquet"),
             prepare_parent=not bool(store.publisher))
         return dict(path=str(target), sha256=digest, bytes=size,
                     role={"factors.parquet": "panel", "audit.parquet": "audit"}.get(path.name, "evidence"))
@@ -168,7 +169,8 @@ def _order_audit_result(future):
         raise SourceFailure("old256 independent order evidence failed", "global_contract") from error
 
 
-def merge_factor_sources(store, day, attempt, *, codes, started, source_gap_registry=None, prepare_parent=True):
+def merge_factor_sources(store, day, attempt, *, codes, started, source_gap_registry=None, prepare_parent=True,
+                         use_staged_panels=False):
     from .formal_factor_merge_native import panel_merger, write_native_panel
     from .formal_production_source_gaps import validate_gap_proofs, validate_gap_rows
     def read_receipt(source):
@@ -199,16 +201,25 @@ def merge_factor_sources(store, day, attempt, *, codes, started, source_gap_regi
     written = False
     with TemporaryDirectory(prefix="merge-panel-",dir=store.hot_root) as directory:
         paths = {}
-        if native is not None:
+        if native is not None or use_staged_panels:
             def stage(source):
                 artifact = artifacts[source]
                 path = Path(artifact["path"])
-                if store.publisher:
+                if use_staged_panels:
+                    relative_source = Path(DIRECTORIES[source]) / "days" / day / attempt / "factors.parquet"
+                    if path != store.root / relative_source:
+                        raise SourceFailure("staged panel receipt is outside its current source attempt")
+                    path = store.hot_root / relative_source
+                    # Publication has already read back the full remote bytes for this digest.
+                    if sha256_file(path) != artifact["sha256"]:
+                        raise SourceFailure("staged source panel differs from its accepted object receipt")
+                elif store.publisher:
                     path = Path(directory)/(source+".parquet")
                     store.publisher.stage_verified(artifact["path"],path,expected_sha256=artifact["sha256"],
                                                    maximum_bytes=64*1024**2)
                 return source,path
             paths = dict(store.read_sources(stage,sources=DIRECTORIES))
+        if native is not None:
             request = dict(date=day,codes=list(codes),gap_codes=sorted(validate_gap_proofs(gaps,day)),model_columns=model_columns,
                 sources={source:dict(path=str(path),sha256=artifacts[source]["sha256"],features=features[source])
                          for source,path in paths.items()})
@@ -226,6 +237,9 @@ def merge_factor_sources(store, day, attempt, *, codes, started, source_gap_regi
             result = pd.concat([keys,*panels],axis=1)[["date","code",*model_columns]]
             validate_gap_rows(result,model_columns,gaps,day)
             result.to_parquet(local,index=False)
+        if use_staged_panels:
+            for path in paths.values():
+                path.unlink()
     digest = publish_file(local, store.root / relative, object_publication=store.publisher, remove_source=True, prepare_parent=prepare_parent)
     audit_relative = Path("model328/audits") / (day + ".json")
     audit_hash = store.write_json(audit_relative, dict(date=day, rows=len(codes), columns=model_columns,

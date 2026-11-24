@@ -219,7 +219,8 @@ def test_shared_commit_followed_by_attempt_state_failure_stops_the_complete_day(
     assert state["status"] == "failed" and state["failure_kind"] == "global_contract"
 
 
-def test_all_four_source_panels_merge_in_frozen_328_order_and_keep_nan(tmp_path, monkeypatch):
+@pytest.mark.parametrize("use_staged_panels", [False, True])
+def test_all_four_source_panels_merge_in_frozen_328_order_and_keep_nan(tmp_path, monkeypatch, use_staged_panels):
     instance, store = fixture(tmp_path, monkeypatch)
     expected = []
     for index, source in enumerate(SOURCES):
@@ -229,9 +230,14 @@ def test_all_four_source_panels_merge_in_frozen_328_order_and_keep_nan(tmp_path,
         expected.extend(values)
         panel = pd.DataFrame([dict(date=DAY, code=code, **dict(zip(columns, values))) for code in instance.codes(DAY)])
         receipt = module.publish_source(store, DAY, source, "first", panel, panel[["date", "code"]],
-                                        dict(rows=2, columns=len(columns)), {}, resources())
+                                        dict(rows=2, columns=len(columns)), {}, resources(),
+                                        keep_staged_panel=use_staged_panels)
         store.accept(receipt)
-    receipt = instance.merge(DAY, "first", store)
+    if use_staged_panels:
+        receipt = module.merge_factor_sources(store, DAY, "first", codes=instance.codes(DAY),
+                                               started=module.business_clock(), use_staged_panels=True)
+    else:
+        receipt = instance.merge(DAY, "first", store)
     store.accept(receipt)
     artifact = next(item for item in receipt["artifacts"] if item["role"] == "panel")
     frame = pd.read_parquet(artifact["path"])
