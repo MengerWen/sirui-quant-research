@@ -100,7 +100,8 @@ std::vector<F40Episode> opening_f40_episodes(std::span<const Event> events, cons
                 continue;
             }
         }
-        result.push_back({id, trade.price, trade.timestamp, trade.sequence, order.side, static_cast<double>(trade.quantity)});
+        result.push_back({id, trade.price, trade.timestamp, trade.sequence, order.side,
+            static_cast<double>(trade.quantity), leg.owner});
     }
     return result;
 }
@@ -249,7 +250,7 @@ std::array<F40CandidateScan, 2> visit_f40_candidates(std::span<const Event> even
         [&](Side side, std::size_t episode, std::size_t order, double weight) {
             const auto& submit = events[plan.orders[order].event];
             visitor(side, {static_cast<std::int64_t>(episode), episodes[episode].end_sequence,
-                submit.id, submit.sequence, weight});
+                submit.id, submit.sequence, weight, order});
         });
 }
 #endif

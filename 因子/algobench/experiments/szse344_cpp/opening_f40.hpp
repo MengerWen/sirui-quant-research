@@ -10,6 +10,7 @@ struct F40Episode {
     std::int64_t order_id, price, end_time, end_sequence;
     Side side;
     double consumed;
+    std::size_t order_slot = static_cast<std::size_t>(-1);
 };
 
 std::vector<F40Episode> opening_f40_episodes(std::span<const Event> events, const ReplayPlan& plan,
@@ -25,6 +26,7 @@ struct F40CandidateOptions {
 struct F40Candidate {
     std::int64_t episode_id, episode_end_seq, replacement_order_id, replacement_submit_seq;
     double weight;
+    std::size_t replacement_slot = static_cast<std::size_t>(-1);
 };
 
 struct F40CandidateScan {
