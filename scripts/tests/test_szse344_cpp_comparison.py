@@ -50,6 +50,24 @@ def test_bundled_depth_keeps_math_sources_and_arrow_notices_after_relocation(tmp
     assert licenses == {name: pages.sha256(moved / name) for name in ("ARROW-LICENSE.txt", "ARROW-NOTICE.txt")}
 
 
+@pytest.mark.parametrize("compact", [False, True])
+def test_segmented_stock_payload_has_the_same_wire_bytes_and_input_signatures(compact):
+    day, code = "2026-03-19", "300658"
+    stock = day_run.empty_stock(day, code)
+    tables = {name: getattr(stock, name) for name in day_run.TABLES}
+    order = pd.DataFrame(dict(seq=[1, 2], channel_no=[1, 1], code=[code, code], qty=[100, 200], price=[1000, 2000],
+        data_time=pd.to_datetime([day + " 09:30:01", day + " 09:30:02"]), side=["B", "S"], order_id=[1, 2],
+        ord_type=["2", "2"]))
+    columns = day_run.FORMAL_L2_COLUMNS_BY_TABLE["order"]
+    tables["order"] = order[list(columns)]
+    original, pages, identities = day_run.envelope(tables, day, code, 1, compact=compact)
+    segments, segment_pages, segment_identities = day_run.envelope(tables, day, code, 1, compact=compact, segments=True)
+    wire = io.BytesIO()
+    wire.writelines(segments)
+    assert wire.getvalue() == original
+    assert pages == segment_pages and identities == segment_identities
+
+
 @pytest.mark.parametrize("context_codes", [(), ("002194", "002196")])
 def test_input_retry_skips_native_scoring_for_wrong_signature(monkeypatch, context_codes):
     code = "002195"

@@ -261,7 +261,7 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
             multisets = {} if item.code in consumer.trace_input_codes else None
             tables = {kind: getattr(item, kind) for kind in TABLES}
             payload, pages, identities = envelope(tables, day, item.code, 65536,
-                input_multisets=multisets, numeric_hash=numeric_hash, compact=compact_pages)
+                input_multisets=multisets, numeric_hash=numeric_hash, compact=compact_pages, segments=True)
             restored_input = None
             if required_input_hashes is not None:
                 expected = required_input_hashes[item.code]
@@ -276,7 +276,7 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
                         recovery.update(method="signed_permutation", certificate_sha256=order_permutation["certificate_sha256"])
                     if restored is not None:
                         payload, pages, identities = envelope({**tables, "order": restored}, day, item.code, 65536,
-                            input_multisets=multisets, numeric_hash=numeric_hash, compact=compact_pages)
+                            input_multisets=multisets, numeric_hash=numeric_hash, compact=compact_pages, segments=True)
                         restored_input = recovery
                         measured = identities_sha256(identities)
                 if measured != expected:
@@ -300,18 +300,19 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
                     parameters.append("allow-heavy-overlap")
                     estimate = concurrent
             options = ("\0".join(parameters) + "\0").encode("ascii")
-            budget = max(16 * 1024**2, estimate, len(payload) + len(options))
+            payload_bytes = sum(map(len, payload))
+            budget = max(16 * 1024**2, estimate, payload_bytes + len(options))
             submitted[ordinal] = dict(code=item.code, pack_seconds=packed-started, option_seconds=perf_counter()-packed,
-                raw_rows=raw, payload_bytes=len(payload), input_pages=pages, input_tables=identities, submitted_at=perf_counter(),
+                raw_rows=raw, payload_bytes=payload_bytes, input_pages=pages, input_tables=identities, submitted_at=perf_counter(),
                 page_available_seconds=started-consumer.clock_start,
                 response_budget_bytes=response, iceberg_budget_bytes=iceberg)
             if multisets is not None:
                 submitted[ordinal]["input_table_multisets"] = multisets
             if restored_input is not None:
                 submitted[ordinal]["input_order_recovery"] = restored_input
-            proc.stdin.write(request_header.pack(ordinal, budget, len(options), len(payload)))
+            proc.stdin.write(request_header.pack(ordinal, budget, len(options), payload_bytes))
             proc.stdin.write(options)
-            proc.stdin.write(payload)
+            proc.stdin.writelines(payload)
             proc.stdin.flush()
 
         with ThreadPoolExecutor(max_workers=1) as reader:

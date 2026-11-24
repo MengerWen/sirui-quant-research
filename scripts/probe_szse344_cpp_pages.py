@@ -308,7 +308,7 @@ def typed_raw_table(frame, label, *, compact=False):
 
 
 def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=None,
-             numeric_hash=None, compact=False, record_identities=True):
+             numeric_hash=None, compact=False, record_identities=True, segments=False):
     from algobench.formal_exactness import frame_input_identities
 
     if not record_identities and input_multisets is not None:
@@ -359,7 +359,7 @@ def envelope(data, day, code, page_rows, *, channel_rows=(), input_multisets=Non
             raise MemoryError("channel evidence exceeds the serialized limit")
         pieces.extend((struct.pack("<q", len(channel_rows)),
                        *(struct.pack("<5q", *row) for row in channel_rows)))
-    payload = b"".join(pieces)
+    payload = tuple(pieces) if segments else b"".join(pieces)
     return payload, pages, identities
 
 

@@ -36,7 +36,8 @@ std::uint64_t number(std::string_view arg) {
 struct Request {
     std::uint64_t ordinal, bytes;
     std::string options;
-    std::vector<char> pages;
+    std::unique_ptr<char[]> pages;
+    std::uint64_t page_bytes;
 };
 
 class StockStream {
@@ -64,9 +65,9 @@ public:
                 if (stopped_) return;
                 active_ += budget;
             }
-            Request request{ordinal, budget, std::string(options, '\0'), std::vector<char>(pages)};
+            Request request{ordinal, budget, std::string(options, '\0'), std::make_unique_for_overwrite<char[]>(pages), pages};
             if (!std::cin.read(request.options.data(), request.options.size())
-                    || !std::cin.read(request.pages.data(), request.pages.size())) {
+                    || !std::cin.read(request.pages.get(), request.page_bytes)) {
                 throw std::runtime_error("truncated stock stream payload");
             }
             {
@@ -150,7 +151,7 @@ private:
         const std::unique_ptr<ComputeSlots, decltype(&release_slot)> extra(overlap ? &slots_ : nullptr, release_slot);
         if (auxiliary.owns_lock() && !overlap) auxiliary.unlock();
         const auto* mode = overlap ? "opening-four-sources-parallel-iceberg" : "opening-four-sources";
-        if (szse344_page_run_with_slots(request.pages.data(), request.pages.size(), mode,
+        if (szse344_page_run_with_slots(request.pages.get(), request.page_bytes, mode,
                 config.size(), config.data(), &output, &length, &lease, overlap ? &slots_ : nullptr, overlap && early_bbo)) {
             fail(request.ordinal, szse344_page_last_error());
             return;
