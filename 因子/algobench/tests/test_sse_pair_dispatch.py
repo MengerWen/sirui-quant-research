@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 from algobench.formal_sse_pair_dispatch import sse_pair_workload
 from algobench.formal_sse_pair_dispatch import sse_pair_dispatch_execution,sse_pair_backend,load_sse_pair_policy
-from algobench.formal_pair_native import current_pair_native_execution
+from algobench.formal_pair_native import PairNativeExecution, current_pair_native_execution, pair_native_execution
 
 
 def value(submit,cancel):
@@ -46,6 +46,18 @@ def test_sse_backend_separates_h2_threshold_from_h3_and_restores_after_failure()
     assert [r['native_selected'] for r in routes]==[True,False,False,True]
     with sse_pair_dispatch_execution(None),sse_pair_backend(public,structural=False):
         assert not current_pair_native_execution().enabled
+
+
+def test_kernel_dispatch_leaves_frozen_structural_backend_in_place():
+    outer = PairNativeExecution(enabled=True, fused_stock=True,
+                                build_manifest='/frozen/structural/BUILD.json')
+    configuration = dict(policy=dict(minimum_workload=dict(kernel=4, structural=None)),
+                         native_options=dict(enabled=True, production_algorithms=True,
+                                             build_manifest='/frozen/kernel/BUILD.json'))
+    with pair_native_execution(outer), sse_pair_dispatch_execution(configuration) as routes:
+        with sse_pair_backend(None, structural=True):
+            assert current_pair_native_execution() is outer
+    assert routes == [dict(phase='structural', workload=None, minimum_workload=None, native_selected=False)]
 
 
 def test_policy_binds_execution_thresholds_and_rejects_scientific_gates(tmp_path):

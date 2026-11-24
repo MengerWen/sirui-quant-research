@@ -88,6 +88,9 @@ def sse_pair_backend(value,*,structural):
     workload=sse_pair_workload(value) if minimum is not None else None
     selected=minimum is not None and workload>=minimum
     routes.append(dict(phase=phase,workload=workload,minimum_workload=minimum,native_selected=selected))
+    if minimum is None:
+        yield
+        return
     with pair_native_execution(replace(settings,enabled=selected)):
         yield
 

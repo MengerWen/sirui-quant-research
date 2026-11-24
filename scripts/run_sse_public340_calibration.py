@@ -1706,8 +1706,17 @@ def parse_args(argv=None):
         parser.error('shared stock preparation requires one fixed-stage date and its own timing scope')
     if bool(args.pair_dispatch_policy)!=bool(args.pair_dispatch_build):
         parser.error('SSE selective pairing requires both policy and native build')
-    if args.pair_dispatch_policy is not None and (args.pair_native_build is not None or args.overlap_days<2):
-        parser.error('SSE selective pairing requires the shared ledger and its own native scope')
+    if args.pair_dispatch_policy is not None:
+        if args.overlap_days < 2 and not (args.reuse_fixed_day_inputs and args.frozen_structural_pair_math):
+            parser.error('SSE selective pairing requires the shared stock ledger')
+        if args.pair_native_build is not None:
+            from algobench.formal_sse_pair_dispatch import load_sse_pair_policy
+            try:
+                policy = load_sse_pair_policy(args.pair_dispatch_policy)['policy']
+            except (OSError, ValueError) as error:
+                parser.error(str(error))
+            if not args.frozen_structural_pair_math or policy['minimum_workload']['structural'] is not None:
+                parser.error('combined SSE native pairing requires kernel-only dispatch and frozen structural math')
     if args.f40_borrow_sides and args.pair_native_build is not None:
         parser.error('F40 side borrowing requires the Python pairing path')
     if args.f40_anchor_concurrency>args.f40_day_concurrency:

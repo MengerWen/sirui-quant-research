@@ -171,6 +171,26 @@ def test_six_f40_dates_use_the_existing_shared_cpu_budget():
     assert stage_workers('match_1',16,6)==16
 
 
+def test_fixed_day_can_use_selective_native_kernel_and_frozen_structural_scoring(tmp_path):
+    source = job.REPO/'因子/algobench/configs/sse_pair_dispatch_v1.json'
+    policy = tmp_path/'policy.json'
+    policy.write_bytes(source.read_bytes())
+    argv = ['--output','output','--control','control','--hot','hot','--expected-revision','revision',
+            '--timing-only','--dates','2024-10-29','--engineering-kernel','upstream.json',
+            '--engineering-kernel-sha256','a'*64,'--fixed-stage-inputs','--reuse-fixed-day-inputs',
+            '--pair-native-build','structural.json','--frozen-structural-pair-math',
+            '--pair-dispatch-policy',str(policy),'--pair-dispatch-build','kernel.json']
+    args = job.parse_args(argv)
+    assert args.pair_dispatch_build == Path('kernel.json')
+    assert args.pair_native_build == Path('structural.json')
+
+    config = job.json.loads(policy.read_bytes())
+    config['minimum_workload']['structural'] = 10
+    policy.write_text(job.json.dumps(config), encoding='utf-8')
+    with pytest.raises(SystemExit):
+        job.parse_args(argv)
+
+
 def test_native_calibration_binds_library_and_bounded_stock_execution(monkeypatch):
     import algobench.formal_pair_native as native
     campaign=object.__new__(job.Calibration)
