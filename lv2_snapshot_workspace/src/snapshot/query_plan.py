@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from bisect import bisect_right
 from itertools import accumulate
 import json
@@ -628,10 +628,9 @@ def load_raw_day(
         table: {} for table in TABLE_COLUMNS
     }
     if plan.code_range_page_size is not None:
-        from .page_processing import stock_page_to_pandas
         if retries:
             raise ValueError("code-range plans do not retry partial days")
-        for raw in _iter_code_range_pages(
+        for raw in iter_raw_day_by_code(
             plan,
             backend=backend,
             popen_factory=popen_factory,
@@ -639,13 +638,11 @@ def load_raw_day(
             arrow_threads=arrow_threads,
             telemetry_sink=telemetry_sink,
             peak_rss_reader=peak_rss_reader,
-            arrow_frames=group_arrow_pages,
+            group_arrow_pages=group_arrow_pages,
         ):
             for table in TABLE_COLUMNS:
                 frame = getattr(raw, table)
                 if len(frame):
-                    if group_arrow_pages and not isinstance(frame, pd.DataFrame):
-                        frame = stock_page_to_pandas(frame)
                     tables[table][raw.code] = frame
         return RawDaySlice(plan=plan, table_frames=tables)
     specs = plan.specs()
@@ -692,6 +689,7 @@ def iter_raw_day_by_code(
     telemetry_sink: TelemetrySink | None = None,
     peak_rss_reader: Callable[[], int] = process_peak_rss_bytes,
     arrow_frames: bool = False,
+    group_arrow_pages: bool = False,
 ) -> Iterator[RawCodeFrames]:
     """Drain ordered table-query shards and release complete codes early.
 
@@ -706,8 +704,10 @@ def iter_raw_day_by_code(
     factories = dict(popen_factory_by_table or {})
     if factories.keys() - set(plan.tables):
         raise ValueError("streaming transport table is absent from the query plan")
+    if group_arrow_pages and arrow_frames:
+        raise ValueError("choose either Arrow stock frames or pandas stock frames")
     if plan.code_range_page_size is not None:
-        yield from _iter_code_range_pages(
+        items = _iter_code_range_pages(
             plan,
             backend=backend,
             popen_factory=popen_factory,
@@ -715,10 +715,22 @@ def iter_raw_day_by_code(
             arrow_threads=arrow_threads,
             telemetry_sink=telemetry_sink,
             peak_rss_reader=peak_rss_reader,
-            arrow_frames=arrow_frames,
+            arrow_frames=arrow_frames or group_arrow_pages,
         )
+        if group_arrow_pages:
+            from .page_processing import stock_page_to_pandas
+
+            for item in items:
+                frames = {}
+                for table in (*TABLE_COLUMNS, "snapshot"):
+                    frame = getattr(item, table)
+                    if frame is not None and not isinstance(frame, pd.DataFrame):
+                        frames[table] = stock_page_to_pandas(frame)
+                yield replace(item, **frames)
+        else:
+            yield from items
         return
-    if arrow_frames:
+    if arrow_frames or group_arrow_pages:
         raise ValueError("Arrow stock pages require a bounded code-range plan")
     if set(plan.tables) != set(TABLE_COLUMNS):
         raise ValueError(

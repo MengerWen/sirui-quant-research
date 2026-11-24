@@ -761,7 +761,8 @@ def ensure_clock(args, preflight, day, shared=None, *, stock_inputs=None):
     from snapshot.scheduler import _payload_retained_bytes
     with shared.extraction(4) if shared else nullcontext():
         parts = []
-        items=iter_raw_day_by_code(plan,arrow_threads=4,telemetry_sink=lambda row:telemetry.append(asdict(row)),**transport)
+        items=iter_raw_day_by_code(plan,arrow_threads=4,group_arrow_pages=True,
+            telemetry_sink=lambda row:telemetry.append(asdict(row)),**transport)
         for item in recovered_inputs(items,preflight):
             if item.code in retain_stocks:
                 if item.code in stock_inputs:
@@ -831,7 +832,8 @@ def ensure_clock(args, preflight, day, shared=None, *, stock_inputs=None):
 def read_stocks(day, codes, telemetry, *, priority_codes=(), popen_factory=None):
     plan = stock_plan(day,codes,priority_codes=priority_codes)
     options=dict(popen_factory=popen_factory) if popen_factory is not None else {}
-    return iter_raw_day_by_code(plan,arrow_threads=4,telemetry_sink=lambda row:telemetry.append(asdict(row)),**options)
+    return iter_raw_day_by_code(plan,arrow_threads=4,group_arrow_pages=True,
+        telemetry_sink=lambda row:telemetry.append(asdict(row)),**options)
 
 
 def stock_transport(preflight):
