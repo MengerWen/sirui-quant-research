@@ -2992,9 +2992,15 @@ def _build_response_stock_context(
         "trigger_order_ids",
         *_IMPACT_COMMON_NUMERIC_COLUMNS,
     ):
-        left = buy[column].tolist()
-        right = sell[column].tolist()
-        if left != right:
+        source = frame[column]
+        if isinstance(source.dtype, np.dtype) and source.dtype.kind in 'iufbM':
+            values = source.to_numpy(copy=False)
+            if source.dtype.kind == 'M':
+                values = values.view(np.int64)
+            equal = np.array_equal(values[::2], values[1::2])
+        else:
+            equal = buy[column].tolist() == sell[column].tolist()
+        if not equal:
             raise ValueError(
                 f"market impact B/S metadata differs for column {column}"
             )

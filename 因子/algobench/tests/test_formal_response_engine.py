@@ -831,6 +831,15 @@ def test_response_context_rejects_nonmonotonic_shock_timestamps():
         )
 
 
+@pytest.mark.parametrize(('column', 'value'), [('shock_seq', 2**54+1), ('normal_trade_qty', np.nan)])
+def test_response_context_rejects_mismatched_numeric_metadata(column, value):
+    artifacts = _response_boundary_artifacts()
+    impacts = artifacts.market_impacts.copy()
+    impacts.loc[impacts.index[1], column] = value
+    with pytest.raises(ValueError, match=f'market impact B/S metadata differs for column {column}'):
+        build_pair_stock_context(SharedArtifacts(**{**artifacts.__dict__, 'market_impacts': impacts}))
+
+
 def test_response_best_states_are_bounded_and_preserve_ties_across_updates():
     candidates = ResponseCandidateState.allocate(
         compute_group_count=2,
