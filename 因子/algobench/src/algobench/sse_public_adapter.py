@@ -291,7 +291,9 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     residual_post_sequences=dict(zip(residual.last_initial_seq.to_numpy(np.int64),
         residual.native_add_seq.to_numpy(np.int64)))
     if residual_post_sequences and not kernel_projection:
-        order_positions = {int(s): i for i, (s, leg) in enumerate(zip(native_post.seq, native_post.event_leg)) if leg == 'order'}
+        native_orders = np.flatnonzero(native_post.event_leg.eq('order').to_numpy())
+        native_order_sequences = native_post.seq.to_numpy(np.int64)[native_orders].tolist()
+        order_positions = dict(zip(native_order_sequences, native_orders.tolist(), strict=True))
         mapped_sources = projected_post.seq.map(residual_post_sequences)
         targets = mapped_sources.notna() & mapped_sources.isin(order_positions)
         sources = mapped_sources.loc[targets].map(order_positions).to_numpy(np.int64)
@@ -325,7 +327,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         if 'ord_type' in result:
             result['ord_type'] = 'L'
         if 'ref_complete_pre' in result:
-            trade = result.event_leg.astype(str).str.startswith('trade')
+            trade = result.event_leg.isin(('trade_bid', 'trade_ask'))
             result.loc[trade, 'ref_complete_pre'] = True
         for name in ('best_bid_tick_pre', 'best_ask_tick_pre', 'spread_ticks_pre', 'qty_ahead_pre', 'amount_reference_price_tick_pre'):
             if name in result:
