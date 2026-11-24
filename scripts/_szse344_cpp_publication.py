@@ -73,7 +73,7 @@ def publish_experiment_panels(target, hot, *, day, manifest, scientific_identity
                 verified[role] = dict(path=str(remote), sha256=sha256(local))
             verified["production_audits"] = [production_audit]
             scheduler = resources["scheduler"]
-            workers = scheduler["derived_publication_workers"]
+            workers = min(4, scheduler["derived_publication_workers"])
 
             def publish_diagnostic(role):
                 local, remote = diagnostics[role]
