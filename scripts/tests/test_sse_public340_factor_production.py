@@ -598,15 +598,19 @@ def test_window_inventory_binds_full_canonical_calendar_and_only_ready_day_refer
 
 
 @pytest.mark.parametrize('measured',[True,False])
-def test_bbo_diagnostic_cannot_publish_a_factor_stock_result(tmp_path,monkeypatch,measured):
+@pytest.mark.parametrize('backend',['range_index','packed_slots'])
+def test_bbo_diagnostic_cannot_publish_a_factor_stock_result(tmp_path,monkeypatch,measured,backend):
     from types import SimpleNamespace
     from algobench.formal_bbo_side_execution import BboBatchDiagnostic
+    from algobench.formal_pair_shard_execution import PairShardExecution
     day,code = '2024-10-29','600839'
     monkeypatch.setattr(entry,'ensure_clock',lambda *a,**k:None)
     def initialize(runtime, sources, clock, ledger, settings, *args, **kwargs):
-        assert settings['bbo_first_batch_diagnostic']
-        assert settings['bbo_diagnostic_target'] == 'own-sell'
-        assert settings['bbo_diagnostic_rows'] == 20000
+        execution = PairShardExecution(**settings, ledger=ledger)
+        assert execution.bbo_first_batch_diagnostic
+        assert execution.bbo_diagnostic_backend == backend
+        assert execution.bbo_diagnostic_target == 'own-sell'
+        assert execution.bbo_diagnostic_rows == 20000
     monkeypatch.setattr(entry,'initialize_worker',initialize)
     monkeypatch.setattr(entry,'publication',lambda:None)
     monkeypatch.setattr(entry,'read_day',lambda *a,**k:None)
@@ -622,7 +626,8 @@ def test_bbo_diagnostic_cannot_publish_a_factor_stock_result(tmp_path,monkeypatc
     saved=[]
     monkeypatch.setattr(entry,'save',lambda args,name,value:saved.append((str(name),value)) or value)
     args=SimpleNamespace(date=[day],code=[code],workers=16,hot=tmp_path,stock_mode='bbo-diagnostic',
-        bbo_diagnostic_target='own-sell',bbo_diagnostic_rows=20000,attempt='diag')
+        bbo_diagnostic_target='own-sell',bbo_diagnostic_rows=20000,attempt='diag',
+        bbo_diagnostic_backend=backend,bbo_native_build=tmp_path/'BUILD.json' if backend=='packed_slots' else None)
     preflight=dict(phases={day:None},members={day:[code]},runtime_path=None,sources={},
         resources=dict(production_pair_sharding={},f40_candidate_memory_mib=1))
     if measured:

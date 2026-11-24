@@ -5,6 +5,9 @@ from dataclasses import dataclass, asdict
 import math
 
 
+BBO_DIAGNOSTIC_BACKENDS = ('range_index', 'native_graph', 'replacement_overlap', 'coverage_graph', 'packed_slots')
+
+
 @dataclass(frozen=True)
 class PairShardExecution:
     enabled: bool = False
@@ -43,7 +46,7 @@ class PairShardExecution:
         if (type(self.bbo_shared_sparse_assignment) is not bool or
                 self.bbo_shared_sparse_assignment and not self.bbo_native_build_manifest):
             raise ValueError('BBO shared sparse assignment requires the native graph build')
-        if self.bbo_diagnostic_backend not in ('range_index','native_graph','replacement_overlap','coverage_graph'):
+        if self.bbo_diagnostic_backend not in BBO_DIAGNOSTIC_BACKENDS:
             raise ValueError('unknown BBO diagnostic backend')
         if self.bbo_diagnostic_target is not None and (
                 not self.bbo_first_batch_diagnostic or self.bbo_diagnostic_target not in
@@ -58,7 +61,7 @@ class PairShardExecution:
         checkpoint=(self.bbo_checkpoint_root,self.bbo_checkpoint_scratch,self.bbo_checkpoint_contract)
         if any(value is not None for value in checkpoint) and not all(isinstance(value,str) and value for value in checkpoint):
             raise ValueError('BBO checkpoint requires result root, local scratch and frozen contract together')
-        if (self.bbo_first_batch_diagnostic and self.bbo_diagnostic_backend in ('native_graph','coverage_graph')
+        if (self.bbo_first_batch_diagnostic and self.bbo_diagnostic_backend in ('native_graph','coverage_graph','packed_slots')
                 and not self.bbo_native_build_manifest):
             raise ValueError('BBO native diagnostic requires a build manifest')
         if self.bbo_diagnostic_backend == 'coverage_graph' and self.bbo_action_coverage is None:

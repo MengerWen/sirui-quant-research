@@ -31,6 +31,7 @@ from algobench.formal_model328_sources import publish_source, merge_factor_sourc
 from algobench.formal_factor_run_schedule import ReceiptStore, business_clock, SOURCES
 from algobench.formal_factor_day_overlap import CanonicalFactorPipeline
 from algobench.formal_factor_resources import observe_scope_resources, staging_bytes
+from algobench.formal_pair_shard_execution import BBO_DIAGNOSTIC_BACKENDS
 from algobench.formal_sse_production import production_manifest, initialize_worker, score_stock
 from algobench.formal_sse_clock_stream import StreamingEquityClock, clock_columns, stock_clock_part
 from algobench.formal_sse_inputs import context_plan, FIELDS
@@ -1558,8 +1559,7 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--require-bbo-reuse',action='store_true',help='单股恢复验收必须实际命中全部四侧断点；缺失即拒绝计算')
     result.add_argument('--worker-phase-trace',action='store_true',help='有界故障定位时保存 worker 当前评分阶段')
     result.add_argument('--clock-root',type=Path,help='单股准备和评分复用同一任务已验收的完整频道时钟')
-    result.add_argument('--bbo-diagnostic-backend',
-                        choices=('range_index','native_graph','replacement_overlap','coverage_graph','packed_slots'),default='range_index')
+    result.add_argument('--bbo-diagnostic-backend', choices=BBO_DIAGNOSTIC_BACKENDS, default='range_index')
     result.add_argument('--bbo-action-coverage-library',type=Path,help='用原生内核核对同动作候选的覆盖条件')
     result.add_argument('--bbo-diagnostic-target', choices=('own-buy', 'own-sell', 'opposite-buy', 'opposite-sell'),
         help='只对指定规格和方向的第一个候选批次做完整结果对照')
