@@ -155,7 +155,7 @@ def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings,
 def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
                 f40_memo=None, on_phase=None, use_native_exact_object=True, f40_candidate_reservation_bytes=0,
                 post_quote_projection=False, use_native_cancel_phase=True, use_native_stock_stream=True,
-                use_native_arrays=True, native_stock_probe=None, f40_parallel_graph=None):
+                use_native_arrays=True, native_stock_probe=None, f40_parallel_graph=None, profile_scorers=False):
     """股票临时对象退出作用域后回收，完整计时覆盖回收与子进程收尾。"""
     import gc
     import resource
@@ -178,7 +178,8 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
                 audit_root=audit_root, f40_memo=f40_memo, on_phase=on_phase,
                 f40_candidate_reservation_bytes=f40_candidate_reservation_bytes,post_quote_projection=post_quote_projection,
                 use_native_cancel_phase=use_native_cancel_phase,use_native_stock_stream=use_native_stock_stream,
-                native_stock_probe=native_stock_probe,f40_parallel_graph=f40_parallel_graph)
+                native_stock_probe=native_stock_probe,f40_parallel_graph=f40_parallel_graph,
+                profile_scorers=profile_scorers)
     finally:
         if enabled:
             gc.enable()
@@ -210,7 +211,7 @@ def f40_candidate_workload(telemetry):
 def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
                  f40_memo=None, on_phase=None, f40_candidate_reservation_bytes=0, post_quote_projection=False,
                  use_native_cancel_phase=True, use_native_stock_stream=True, native_stock_probe=None,
-                 f40_parallel_graph=None):
+                 f40_parallel_graph=None, profile_scorers=False):
     """同一公开生命周期用于主因子、撤单和深度来源；原始输入不返回父进程。"""
     import resource
     import numpy as np
@@ -352,6 +353,8 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             wall_seconds=timing.perf_counter()-start,
             cpu_seconds=timing.process_time()-cpu+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-child_cpu,
             phases=dict(result.phase_seconds),scorers=dict(result.scorer_phase_seconds),
+            **({'scorer_execution_seconds':dict(result.proxy_bank_telemetry['scorer_execution_seconds'])}
+                if profile_scorers else {}),
             pair_counts=dict(result.pair_reduction_counts),shards=telemetry.get('production_pair_shards',{}),
             shard_admission=result.pair_reduction_telemetry.get('production_pair_admission'),
             special_positive_gap_edges=gap,

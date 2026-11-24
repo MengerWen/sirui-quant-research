@@ -984,6 +984,7 @@ def stock_probe(args, preflight):
         f40_parallel_graph = str(graph_lock), graph_bytes
         f40_parallel_bytes = graph_bytes + f40_reservation
     post_quote_projection = getattr(args,'stock_post_quote_projection',False)
+    monitor_scorers = getattr(args,'worker_phase_trace',False) and args.stock_mode!='bbo-diagnostic'
     day = args.date[0]
     ensure_clock(args,preflight,day)
     pub = publication()
@@ -1042,12 +1043,13 @@ def stock_probe(args, preflight):
                 reference = accepted_stock_reference(args,preflight,day,item.code)
             else:
                 reference = (score_stock(item,phases[item.code],shards={**shard_config,'enabled':False},
-                    use_native_exact_object=False,use_native_cancel_phase=False,use_native_stock_stream=False,use_native_arrays=False)
+                    use_native_exact_object=False,use_native_cancel_phase=False,use_native_stock_stream=False,
+                    use_native_arrays=False,profile_scorers=monitor_scorers)
                     if args.stock_mode=='compare' else None)
             from algobench.formal_bbo_side_execution import BboBatchDiagnostic
             try:
                 candidate = score_stock(item,phases[item.code],f40_candidate_reservation_bytes=f40_reservation,
-                    post_quote_projection=post_quote_projection,
+                    post_quote_projection=post_quote_projection,profile_scorers=monitor_scorers,
                     **({'f40_parallel_graph': f40_parallel_graph} if f40_parallel_graph else {}),
                     **({'native_stock_probe': native_probe} if native_probe is not None else {}))
             except BboBatchDiagnostic as error:
@@ -1562,7 +1564,8 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--stock-result-root',type=Path,action='append')
     result.add_argument('--tail-inventory',type=Path,help='已签收全期尾部名单，供实际图规模内存准入')
     result.add_argument('--require-bbo-reuse',action='store_true',help='单股恢复验收必须实际命中全部四侧断点；缺失即拒绝计算')
-    result.add_argument('--worker-phase-trace',action='store_true',help='有界故障定位时保存 worker 当前评分阶段')
+    result.add_argument('--worker-phase-trace',action='store_true',
+                        help='全池保存工位阶段，单股对照保留各评分规格耗时')
     result.add_argument('--clock-root',type=Path,help='单股准备和评分复用同一任务已验收的完整频道时钟')
     result.add_argument('--bbo-diagnostic-backend', choices=BBO_DIAGNOSTIC_BACKENDS, default='range_index')
     result.add_argument('--bbo-action-coverage-library',type=Path,help='用原生内核核对同动作候选的覆盖条件')
