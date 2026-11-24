@@ -411,7 +411,7 @@ def _solve_component(graph, penalty, allow_dense, column_offset=0, column_count=
                     and execution.certified_reverse):
                 lease = None
                 if native.certified_priced and left_count <= 187_500:
-                    lease = _borrow_f40_workers(execution, 'f40-sparse-pricing', 128 * 1024**2)
+                    lease = _borrow_f40_workers(execution, 'f40-sparse-pricing', 192 * 1024**2)
                     if lease is not None and lease.slots < 3:
                         lease.release()
                         lease = None

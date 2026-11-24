@@ -2493,6 +2493,21 @@ public:
         return block.minimum_cost - maximum_[block.group] - offset;
     }
 
+    void refresh_duals(std::span<const double> dual) {
+        const auto width = std::size_t{1} << group_shift_;
+        for (std::size_t group = 0; group < equal_.size(); ++group) {
+            const auto begin = group * width;
+            const auto values = dual.subspan(begin, std::min(width, dual.size() - begin));
+            const auto maximum = *std::max_element(values.begin(), values.end());
+            maximum_[leaf_base_ + group] = maximum;
+            equal_[group] = static_cast<std::int16_t>(std::count(values.begin(), values.end(), maximum));
+        }
+        for (auto node = leaf_base_; node > 1;) {
+            --node;
+            maximum_[node] = std::max(maximum_[2 * node], maximum_[2 * node + 1]);
+        }
+    }
+
     void update(std::span<double> dual, std::int64_t j, double value) {
         const auto group = j >> group_shift_;
         auto node = leaf_base_ + group;
@@ -2917,9 +2932,12 @@ bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& 
     using Index = std::int64_t;
     using Score = std::pair<double, Index>;
     constexpr Index best_width = 24, keep_width = 8, sample_intervals = 40, edge_budget = 12'000'000;
+    constexpr Index pricing_block_threshold = 500'000'000;
+    constexpr int first_bounded_iteration = 3;
     constexpr double tolerance = 32 * std::numeric_limits<double>::epsilon();
     if (rows > edge_budget / (sample_intervals + best_width)) return false;
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(210);
+    std::unique_ptr<PackedAssignmentBounds> pricing_bounds;
     std::vector<std::vector<Index>> selected(rows);
     std::vector<Index> offsets(rows + 1);
     std::vector<std::int32_t> indices;
@@ -2949,6 +2967,11 @@ bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& 
         }
     };
     for (int iteration = 0; iteration < 64 && std::chrono::steady_clock::now() < deadline; ++iteration) {
+        if (iteration == first_bounded_iteration && complete.offsets[rows] >= pricing_block_threshold) {
+            pricing_bounds = std::make_unique<PackedAssignmentBounds>(
+                complete, rows, columns, PackedAssignmentBounds::default_block_budget);
+        }
+        if (pricing_bounds) pricing_bounds->refresh_duals({dual, static_cast<std::size_t>(columns)});
         parallel_rows([&](Index i) {
             const auto row = complete.row(i);
             const auto base = iteration ? row.cost_for_column(matches[i]) - dual[matches[i]] : 0.;
@@ -2965,7 +2988,7 @@ bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& 
             auto next = keep.begin();
             std::priority_queue<Score> added_edges, nearby_edges;
             std::vector<Index> retained;
-            for (Index j = 0; j < row.count; ++j) {
+            const auto visit = [&](Index j) {
                 const auto rank = iteration ? row.cost(j) - dual[row.column(j)] - base : row.cost(j);
                 if (next != keep.end() && j == *next) {
                     ++next;
@@ -2976,7 +2999,21 @@ bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& 
                 } else if (!iteration || rank < -tolerance) {
                     retain(added_edges, {rank, j}, best_width);
                 }
+            };
+            Index first = 0;
+            if (pricing_bounds) {
+                for (const auto& block : pricing_bounds->row(i)) {
+                    for (; first < block.first; ++first) visit(first);
+                    if (pricing_bounds->lower_bound(block, base) < -tolerance) {
+                        for (; first < block.last; ++first) visit(first);
+                    } else {
+                        // Selected edges still influence retention, even if the block cannot add a new edge.
+                        while (next != keep.end() && *next < block.last) visit(*next);
+                        first = block.last;
+                    }
+                }
             }
+            for (; first < row.count; ++first) visit(first);
             if (iteration) {
                 while (!nearby_edges.empty()) {
                     retained.push_back(nearby_edges.top().second);
