@@ -555,18 +555,22 @@ def stock_worker(code):
             collect_stock_support(row, value, quote, phase, hot=STATE['hot'], scales=STATE['scales'])
             return row
         second = dict(row)
+        pruned_windows = uses_structural_pruning(row)
         if uses_structural_sharding(row):
             collect_stock_support(row, value, quote, 'kernel', hot=STATE['hot'], scales=None)
             started, cpu_mark = active_monotonic(), time.process_time()
             collect_stock_support(second, value, quote, 'structural', hot=shared['hot'],
                 scales=shared['scales'])
-        elif uses_structural_pruning(row):
+        elif pruned_windows or shared.get('fuse_native_candidates',False):
             started, cpu_mark = active_monotonic(), time.process_time()
             config = STATE['config']
             sink, gap, entry = kernel_summary_sink(quote, config), SpecialGapSink(), {}
-            collect_stock_support(second, value, quote, 'structural', hot=shared['hot'],
-                scales=shared['scales'], diagnostic_sinks=(sink, gap))
+            native = shared['structural_native_options'] if not pruned_windows else None
+            with stock_pair_math(native, frozen=True) if native else nullcontext():
+                collect_stock_support(second, value, quote, 'structural', hot=shared['hot'],
+                    scales=shared['scales'], diagnostic_sinks=(sink, gap))
             second['execution']['shared_pair_collection'] = True
+            second['execution']['native_shared_pair_collection'] = native is not None
             row['kernel'] = finish_kernel_summary(value, sink, window_spec=SPEC, quote=quote,
                 config=config, marketability_out=entry)
             row.update(supports={'theta_marketability_ticks': entry['sample'].support},
@@ -867,6 +871,8 @@ class Calibration:
                     **({'group_arrow_pages': True} if getattr(self.a, 'arrow_page_grouping', False) else {}),
                     **({'structural_artifact_workers': 2}
                        if getattr(self.a,'parallel_structural_publication',False) else {}),
+                    **({'fixed_native_candidate_stream': 'shared'}
+                       if getattr(self.a,'fuse_fixed_native_candidates',False) else {}),
                     **({'structural_pruned_min_rows': self.a.structural_pruned_min_rows}
                        if getattr(self.a,'structural_pruned_min_rows',None) is not None else {}),
                     **({'structural_shard_min_rows': self.a.structural_shard_min_rows}
@@ -1079,7 +1085,8 @@ class Calibration:
                 from algobench.formal_worker_memory import SharedByteBudget
                 shared = dict(budget=SharedByteBudget(FIXED_STOCK_REPLAY_BYTES,multiprocessing.get_context('fork')),
                     scales=self.fixed_stock_scales, hot=self.a.hot/'structural'/day,
-                    structural_native_options=self.native_options() if getattr(self.a,'frozen_structural_pair_math',False) else None)
+                    structural_native_options=self.native_options() if getattr(self.a,'frozen_structural_pair_math',False) else None,
+                    fuse_native_candidates=getattr(self.a,'fuse_fixed_native_candidates',False))
                 STATE['fixed_stock_preparation'] = shared
             compute_started=active_monotonic()
             if resource_ledger is None:
@@ -1857,6 +1864,8 @@ def parse_args(argv=None):
                         help='固定上游的单日试算在两遍计算间共用已核验的内存行情和时钟')
     parser.add_argument('--share-fixed-stock-preparation', action='store_true',
                         help='固定上游试算按日期和股票复用盘口制备与候选流')
+    parser.add_argument('--fuse-fixed-native-candidates', action='store_true',
+                        help='共享固定上游逐股制备时，一遍原生候选扫描同时归约六核和结构支持')
     parser.add_argument('--workers', type=int, choices=(1,4,8,16), default=16)
     parser.add_argument('--day-timeout-seconds', type=int, default=1800)
     parser.add_argument('--f40-borrow-sides',action='store_true')
@@ -1900,6 +1909,9 @@ def parse_args(argv=None):
         parser.error('F40 grouped execution requires a native assignment build')
     if args.parallel_structural_publication and not args.timing_only:
         parser.error('parallel structural publication requires a bounded timing run')
+    if args.fuse_fixed_native_candidates and (not args.share_fixed_stock_preparation
+            or not args.frozen_structural_pair_math):
+        parser.error('native candidate fusion requires shared stock preparation and frozen structural math')
     if args.f40_grouped_observation and not args.timing_only:
         parser.error('F40 grouped observation requires bounded timing')
     from algobench.formal_calibration_assignment_native import preferred_assignment_build
