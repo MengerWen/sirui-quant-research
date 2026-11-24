@@ -143,9 +143,10 @@ def test_recovered_descriptor_cannot_be_reused_with_another_policy():
 
 
 def test_complete_channel_clock_and_stock_input_share_recovered_directions(tmp_path,monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
     from types import SimpleNamespace
     import run_sse_public340_factor_production as production
-    from algobench.formal_sse_clock_stream import clock_source_identity
+    from algobench.formal_sse_clock_stream import clock_source_identity, stock_clock_part
     items=[]
     for channel in range(1,7):
         item=sample();code=f'60000{channel}'
@@ -170,3 +171,13 @@ def test_complete_channel_clock_and_stock_input_share_recovered_directions(tmp_p
         fixed=recovery.recover_stock(item,p['policy'])
         assert proof['stock_sources'][item.code]==clock_source_identity(fixed)
         assert item.trade.side.tolist()==['NULL']*3
+    monkeypatch.setattr(production, 'observed_stock_clock_part', stock_clock_part)
+    batched_args = SimpleNamespace(hot=tmp_path/'batched', output=args.output, clock_root=None)
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        shared = production.SharedCompute(workers, workers=6, memory_bytes=512*1024**2)
+        batched = production.ensure_clock(batched_args, dict(trade_side_recovery=p,
+            resources={'clock_stock_batch_size': 2}), '2026-07-13', shared)
+    assert batched['phases']['stock_tasks'] == 3 and proof['phases']['stock_tasks'] == 6
+    assert batched['content_sha256'] == proof['content_sha256']
+    assert {key: row['identity'] for key, row in batched['indices'].items()} == {
+        key: row['identity'] for key, row in proof['indices'].items()}

@@ -63,6 +63,7 @@ DEFAULT_OUTPUT = MOUNT/'outputs/sirui/sse-factor-production-20261031-01a18fa1'
 HOT_LIMIT = 8*1024**3
 OUTPUT_LIMIT = 2*1024**3
 SHARED_DAY_INPUT_LIMIT = 8*1024**3
+CLOCK_STOCK_BATCH_BYTES = 512*1024**2
 _WORKER_TRACE = None
 _WORKER_PHASE_TRACE = False
 
@@ -114,6 +115,26 @@ def observed_stock_clock_part(item):
         raise
     write_worker_trace('clock_completed', context)
     return value
+
+
+def observed_stock_clock_batch(items):
+    return tuple(observed_stock_clock_part(item) for item in items)
+
+
+def clock_stock_batches(items, maximum_stocks, maximum_bytes):
+    batch, size = [], 0
+    for item in items:
+        reservation = max(16*1024**2, item.input_rows*4096)
+        if batch and size + reservation > maximum_bytes:
+            yield tuple(batch), size
+            batch, size = [], 0
+        batch.append(item)
+        size += reservation
+        if len(batch) == maximum_stocks or size >= maximum_bytes:
+            yield tuple(batch), size
+            batch, size = [], 0
+    if batch:
+        yield tuple(batch), size
 
 
 def worker_failure_context(executor, trace_root):
@@ -538,6 +559,9 @@ def prepare(args):
     clock_workers = getattr(args,'clock_finalize_workers',1)
     if clock_workers != 1:
         resources['clock_finalize_workers'] = clock_workers
+    clock_stock_batch_size = getattr(args, 'clock_stock_batch_size', 1)
+    if clock_stock_batch_size != 1:
+        resources['clock_stock_batch_size'] = clock_stock_batch_size
     if getattr(args, 'overlap_clock_publication', False):
         resources['overlap_clock_publication'] = True
     source_workers = getattr(args, 'source_publication_workers', 1)
@@ -610,6 +634,8 @@ def load_preflight(args):
         raise ValueError('盘口后态列投影与预检不一致')
     if value['resources'].get('clock_finalize_workers',1) != getattr(args,'clock_finalize_workers',1):
         raise ValueError('频道时钟发布工位数与预检不一致')
+    if value['resources'].get('clock_stock_batch_size', 1) != getattr(args, 'clock_stock_batch_size', 1):
+        raise ValueError('逐股建钟批大小与预检不一致')
     if bool(value['resources'].get('overlap_clock_publication')) != getattr(args, 'overlap_clock_publication', False):
         raise ValueError('建钟发布并行方式与预检不一致')
     if value['resources'].get('source_publication_workers', 1) != getattr(args, 'source_publication_workers', 1):
@@ -759,7 +785,8 @@ def ensure_clock(args, preflight, day, shared=None, *, stock_inputs=None, on_loc
     directory = clock_root(args)/day
     path = directory/'clock.json'
     pending = directory/'clock-publication-pending.json'
-    workers = preflight.get('resources',{}).get('clock_finalize_workers',1)
+    resources = preflight.get('resources', {})
+    workers = resources.get('clock_finalize_workers', 1)
     if not path.exists() and preflight.get('admission_inventory'):
         from build_sse_admission_inventory import read_day
         from inspect_sse_factor_admission import restore_clock
@@ -809,8 +836,9 @@ def ensure_clock(args, preflight, day, shared=None, *, stock_inputs=None, on_loc
     transport = stock_transport(preflight) if stock_inputs is not None else {}
     from contextlib import nullcontext
     from snapshot.scheduler import _payload_retained_bytes
-    with shared.extraction(4) if shared else nullcontext():
-        parts = []
+
+    def clock_items():
+        nonlocal retained_bytes
         items=iter_raw_day_by_code(plan,arrow_threads=4,group_arrow_pages=True,
             telemetry_sink=lambda row:telemetry.append(asdict(row)),**transport)
         for item in recovered_inputs(items,preflight):
@@ -821,19 +849,27 @@ def ensure_clock(args, preflight, day, shared=None, *, stock_inputs=None, on_loc
                 if retained_bytes>preflight['resources']['shared_day_input_limit_bytes']:
                     raise MemoryError('沪市共用行情超过当日内存预算')
                 stock_inputs[item.code] = item
-            if not item.input_rows:
-                continue
-            if shared is None:
+            if item.input_rows:
+                yield item
+
+    stock_tasks = 0
+    with shared.extraction(4) if shared else nullcontext():
+        if shared is None:
+            for item in clock_items():
                 stream.consume(item)
-                continue
-            while True:
-                future = shared.try_submit(max(16*1024**2,item.input_rows*4096),observed_stock_clock_part,item)
-                if future is not None:
-                    parts.append(future)
-                    break
-                shared.wait_change()
-        for part in parts:
-            stream.merge(part.result())
+                stock_tasks += 1
+        else:
+            parts = []
+            target_stocks = resources.get('clock_stock_batch_size', 1)
+            target_bytes = min(CLOCK_STOCK_BATCH_BYTES, shared.dispatch_memory_bytes or CLOCK_STOCK_BATCH_BYTES)
+            for batch, size in clock_stock_batches(clock_items(), target_stocks, target_bytes):
+                while (future := shared.try_submit(size, observed_stock_clock_batch, batch)) is None:
+                    shared.wait_change()
+                parts.append(future)
+            for part in parts:
+                for index in part.result():
+                    stream.merge(index)
+            stock_tasks = len(parts)
     collected = time.perf_counter()
     clocks,proof = stream.finish()
     merged = time.perf_counter()
@@ -854,7 +890,7 @@ def ensure_clock(args, preflight, day, shared=None, *, stock_inputs=None, on_loc
     channel_phases = {channel:timing for channel,_,timing in staged}
     proof.update(indices=entries,queries=telemetry,
         phases=dict(collect_seconds=collected-started,merge_seconds=merged-collected,
-            workers=workers,channels=channel_phases))
+            workers=workers,channels=channel_phases,stock_tasks=stock_tasks))
     if preflight.get('trade_side_recovery'):
         proof['trade_side_recovery']=preflight['trade_side_recovery']
     if stock_inputs is not None:
@@ -1630,6 +1666,8 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
     result.add_argument('--prepared-mysql',type=Path,help='用已核验的 Doris 预处理客户端读取股票页')
     result.add_argument('--clock-finalize-workers',type=int,choices=(1,2,4),default=1,
                         help='频道时钟压缩和发布使用的有界工位数')
+    result.add_argument('--clock-stock-batch-size', type=int, choices=range(1, 17), default=1,
+                        help='一次建钟派发最多包含的股票数，重股可单独提交')
     result.add_argument('--source-publication-workers',type=int,choices=(1,2,4),default=1,
                         help='每组正式因子来源的独立持久对象发布工位数')
     result.add_argument('--cancel-phase-library',type=Path,help='冻结并使用已核验的撤单相位原生归约库')
@@ -1714,6 +1752,8 @@ def main(argv=None):
         raise ValueError('共用日行情要求有界全池运行')
     if args.overlap_clock_publication and not args.share_day_clock_input:
         raise ValueError('时钟发布并行仅用于共用日行情的有界全池运行')
+    if args.clock_stock_batch_size != 1 and (args.formal_production or args.command not in ('prepare', 'run')):
+        raise ValueError('逐股建钟批大小须在有界全池准备和运行时同时登记')
     args.date_file=None
     revision(args.expected_revision)
     if args.command=='interval-stock':

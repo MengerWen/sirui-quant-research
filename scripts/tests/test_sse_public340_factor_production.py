@@ -335,6 +335,19 @@ def test_clock_failure_keeps_current_stock_and_excludes_retired_workers(tmp_path
     assert context['worker_contexts'][0]['stage']=='clock_failed'
 
 
+def test_clock_stock_batches_preserve_order_and_admit_heavy_stock_separately():
+    from types import SimpleNamespace
+    items = [SimpleNamespace(input_rows=size) for size in (100, 130_000, 15, 8, 10)]
+    limit = 500 * 1024**2
+    parts = list(entry.clock_stock_batches(items, 2, limit))
+    assert parts == [
+        ((items[0],), 16 * 1024**2),
+        ((items[1],), 130_000 * 4096),
+        ((items[2], items[3]), 32 * 1024**2),
+        ((items[4],), 16 * 1024**2),
+    ]
+
+
 def test_capacity_inventory_schedule_survives_four_day_process_boundaries():
     days=[f'2026-05-{index:02}' for index in range(1,22)]
     due=entry.capacity_inventory_dates(days)
