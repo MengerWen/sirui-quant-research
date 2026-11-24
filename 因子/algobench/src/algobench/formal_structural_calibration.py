@@ -239,6 +239,24 @@ def simple_path_bottlenecks(edges: pd.DataFrame) -> np.ndarray:
     return simple_path_positive_bottlenecks(edges)
 
 
+def _f40_sort_generated_passive_trades(frame):
+    columns = ["order_id", "price_tick", "trade_ts", "trade_seq"]
+    ordered = frame.sort_values(columns, kind="mergesort")
+    equal = np.ones(len(ordered) - 1, dtype=bool)
+    for name in columns:
+        axis = ordered[name].to_numpy(copy=False)
+        equal &= axis[1:] == axis[:-1]
+    if not equal.any():
+        return ordered
+    tied = np.flatnonzero(np.r_[equal, False] | np.r_[False, equal])
+    # 并列项的原身份只差十进制位置后缀，保持字符串顺序。
+    groups = np.cumsum(np.r_[False, ~equal])[tied]
+    identity_tail = ordered.index.to_numpy()[tied].astype(str)
+    selection = np.arange(len(ordered))
+    selection[tied] = tied[np.lexsort((identity_tail, groups))]
+    return ordered.iloc[selection]
+
+
 def build_f40_trade_episodes(
     lifecycle: pd.DataFrame,
     *,
@@ -257,17 +275,21 @@ def build_f40_trade_episodes(
         "end_seq",
         "consumed_qty",
     )
+    generated_from_events = passive_trades is None and canonical_events is not None
     if passive_trades is not None:
         frame = passive_trades
     elif canonical_events is not None:
-        frame = _f40_passive_trade_frame(lifecycle, canonical_events)
+        frame = _f40_passive_trade_frame(lifecycle, canonical_events, identify_trades=False)
     else:
         frame = _f40_passive_trade_frame_from_lifecycle(lifecycle)
     if frame.empty:
         return pd.DataFrame(columns=columns), np.empty(0), np.empty(0)
-    frame = frame.drop_duplicates("trade_identity", keep="first").sort_values(
-        ["order_id", "price_tick", "trade_ts", "trade_seq", "trade_identity"], kind="mergesort"
-    ).reset_index(drop=True)
+    if generated_from_events:
+        frame = _f40_sort_generated_passive_trades(frame)
+    else:
+        frame = frame.drop_duplicates("trade_identity", keep="first").sort_values(
+            ["order_id", "price_tick", "trade_ts", "trade_seq", "trade_identity"], kind="mergesort"
+        ).reset_index(drop=True)
     order_array = frame["order_id"].to_numpy(dtype=np.int64, copy=False)
     price_array = frame["price_tick"].to_numpy(dtype=np.float64, copy=False)
     timestamp_array = frame["trade_ts"].to_numpy(
@@ -439,6 +461,8 @@ def _f40_passive_inputs(lifecycle, canonical_events):
 def _f40_passive_trade_frame(
     lifecycle: pd.DataFrame,
     canonical_events: pd.DataFrame,
+    *,
+    identify_trades: bool = True,
 ) -> pd.DataFrame:
     columns = (
         "order_id",
@@ -692,26 +716,23 @@ def _f40_passive_trade_frame(
         & np.isfinite(quantities)
         & (quantities > 0.0)
     )
-    return pd.DataFrame(
-        {
-            "order_id": selected_ids[valid],
-            "side": target_side[source_target][valid],
-            "price_tick": prices[valid],
-            "trade_ts": timestamps[valid],
-            "trade_seq": selected_seq[valid],
-            "trade_identity": np.asarray(
-                [
-                    f"{order_id}:{sequence}:{position}"
-                    for position, (order_id, sequence) in enumerate(
-                        zip(selected_ids[valid], selected_seq[valid], strict=True)
-                    )
-                ],
-                dtype=object,
-            ),
-            "qty": quantities[valid],
-        },
-        columns=columns,
-    )
+    payload = {
+        "order_id": selected_ids[valid],
+        "side": target_side[source_target][valid],
+        "price_tick": prices[valid],
+        "trade_ts": timestamps[valid],
+        "trade_seq": selected_seq[valid],
+        "qty": quantities[valid],
+    }
+    if identify_trades:
+        payload["trade_identity"] = np.asarray([
+            f"{order_id}:{sequence}:{position}"
+            for position, (order_id, sequence) in enumerate(
+                zip(payload["order_id"], payload["trade_seq"], strict=True)
+            )
+        ], dtype=object)
+        return pd.DataFrame(payload, columns=columns)
+    return pd.DataFrame(payload)
 
 
 def _f40_eligible_pairs_impl(episode_positions, order_positions, sequence, price, quantity,

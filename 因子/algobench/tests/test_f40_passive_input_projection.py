@@ -74,3 +74,17 @@ def test_immediate_passive_classification_respects_gaps_in_visible_coordinates()
     result = calibration._f40_passive_trade_frame(life, events)
     assert result.order_id.to_list() == [2**54 + order for order in (4, 1, 3, 5)]
     assert result.trade_seq.to_list() == [6, 3, 6, 9]
+
+
+def test_generated_episodes_preserve_identity_suffix_order_for_tied_trades():
+    life, events = inputs()
+    same_trade = events.iloc[[2]].loc[lambda frame: frame.index.repeat(23)].copy()
+    same_trade['qty'] = np.resize([1e16, .1, 1., 2., 3.5, 13., .025], len(same_trade))
+    events = pd.concat([events, same_trade], ignore_index=True)
+    opts = dict(episode_wall_seconds=1., episode_event_gap=5)
+    retained_trades = calibration._f40_passive_trade_frame(life, events)
+    expected = calibration.build_f40_trade_episodes(life, passive_trades=retained_trades, **opts)
+    actual = calibration.build_f40_trade_episodes(life, canonical_events=events, **opts)
+    pd.testing.assert_frame_equal(actual[0], expected[0], check_exact=True)
+    for actual_support, expected_support in zip(actual[1:], expected[1:], strict=True):
+        assert actual_support.tobytes() == expected_support.tobytes()
