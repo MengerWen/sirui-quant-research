@@ -500,10 +500,12 @@ def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_p
         capture_exactness_evidence=True, enable_adaptive_response_prelookup=True) for _ in range(2))
     for current in (reference, sink): current.bind_context(context)
     expected = _produce_pair_candidate_source(lifecycle, prestate, pair_candidate_sinks=(reference,), **kwargs)
-    ledger = ResourceLedger(str(tmp_path/'ledger'), 4, 16*1024**3)
-    settings = PairShardExecution(enabled=True, max_shards=3, input_rows=1, minimum_input_rows=1,
+    share_bbo_workers = bbo and bounded_bbo
+    ledger = ResourceLedger(str(tmp_path/'ledger'), 5 if share_bbo_workers else 4, 16*1024**3)
+    settings = PairShardExecution(enabled=True, max_shards=4 if share_bbo_workers else 3, input_rows=1, minimum_input_rows=1,
         minimum_candidate_pairs=1, target_pairs_per_shard=1, ledger=ledger,
-        bbo_side_partition_minimum_pairs=1 if bounded_bbo else 0)
+        bbo_side_partition_minimum_pairs=1 if bounded_bbo else 0,
+        bbo_parallel_specifications=share_bbo_workers)
     if bbo and bounded_bbo:
         settings=replace(settings,bbo_checkpoint_root=str(tmp_path/'checkpoints'),
             bbo_checkpoint_scratch=str(tmp_path/'checkpoint-hot'),bbo_checkpoint_contract='frozen-test-contract')
@@ -537,6 +539,7 @@ def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_p
         records = sink.result.telemetry_details.get('production_pair_bbo_side_records', [])
         if bounded_bbo:
             assert len(records) == 2*len(plan.bbo_specs)
+            assert sink.result.telemetry_details['production_pair_bbo_max_scheduled_tasks'] == 4
             assert {row['side'] for row in records} == {'B', 'S'}
             assert all(row['transferred_graph_edges'] == 0 for row in records)
             assert all(row['checkpoint_reused'] is False for row in records)

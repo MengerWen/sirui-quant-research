@@ -24,6 +24,7 @@ class PairShardExecution:
     admission_wait_seconds: int = 30
     serialize_heavy_stocks: bool = False
     bbo_side_partition_minimum_pairs: int = 0
+    bbo_parallel_specifications: bool = False
     bbo_native_build_manifest: str | None = None
     bbo_shared_sparse_assignment: bool = False
     bbo_checkpoint_root: str | None = None
@@ -45,7 +46,7 @@ class PairShardExecution:
             raise ValueError('pair sharding enabled must be boolean')
         if type(self.serialize_heavy_stocks) is not bool:
             raise ValueError('heavy stock serialization must be boolean')
-        if type(self.bbo_first_batch_diagnostic) is not bool:
+        if type(self.bbo_first_batch_diagnostic) is not bool or type(self.bbo_parallel_specifications) is not bool:
             raise ValueError('BBO execution switches must be boolean')
         if self.bbo_native_build_manifest is not None and (not isinstance(self.bbo_native_build_manifest,str) or not self.bbo_native_build_manifest):
             raise ValueError('BBO native execution requires a build manifest path')

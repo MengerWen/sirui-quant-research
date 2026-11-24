@@ -109,6 +109,16 @@ def _run_bbo_side(task):
     return run_bbo_side(_FORK_INPUT, task)
 
 
+def _bbo_specification_results(pool, count, specifications_per_wave):
+    for begin in range(0, count, specifications_per_wave):
+        end = min(begin + specifications_per_wave, count)
+        wave = [(index, tuple(pool.submit(_run_bbo_side, (index, side)) for side in (0, 1)))
+                for index in range(begin, end)]
+        # Collect each complete pair in registered order regardless of worker finish order.
+        for index, sides in wave:
+            yield index, [future.result() for future in sides]
+
+
 def merge_local_frames(current, incoming):
     from .formal_pairing import reduce_local_best
     for key, frame in incoming.items():
@@ -327,9 +337,10 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, owner
                 merge_seconds += time.perf_counter()-merge_started
             if side_partitioned_bbo:
                 from .formal_bbo_side_execution import merge_bbo_sides
-                for specification, spec in enumerate(original_plan.bbo_specs):
-                    futures = [pool.submit(_run_bbo_side, (specification, side)) for side in (0, 1)]
-                    sides = [future.result() for future in futures]
+                bbo_specs = original_plan.bbo_specs
+                specifications_per_wave = lease.slots // 2 if settings.bbo_parallel_specifications else 1
+                for specification, sides in _bbo_specification_results(pool, len(bbo_specs), specifications_per_wave):
+                    spec = bbo_specs[specification]
                     if sum(row['stats'].candidate_row_count for row in sides) != value.stats.candidate_row_count:
                         raise ValueError('BBO 买卖侧分区改变候选计数')
                     side_results[spec.identity] = merge_bbo_sides(sides)
@@ -339,7 +350,6 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, owner
                         | {key:row[key] for key in ('checkpoint_reused','checkpoint_key','historical_cost',
                                                    'shared_sparse_assignment','component_csr_measurements') if key in row}
                         for row in sides)
-                    del futures, sides
     finally:
         _FORK_INPUT = None
     # Original serial summary remains authoritative; the independent partitions
@@ -399,6 +409,7 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, owner
     if side_partitioned_bbo:
         details['production_pair_bbo_side_records'] = side_records
         details['production_pair_bbo_side_cpu_seconds'] = sum(row['cpu_seconds'] for row in side_records)
+        details['production_pair_bbo_max_scheduled_tasks'] = 2 * min(specifications_per_wave, len(bbo_specs))
     for name in ('special_gap_audited_rows', 'special_positive_gap_edges'):
         values = [row.get(name) for row in children_details]
         details[name] = sum(values) if all(value is not None for value in values) else None
