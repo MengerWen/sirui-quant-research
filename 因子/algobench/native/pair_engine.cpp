@@ -85,10 +85,6 @@ std::uint32_t bbo_edge_hash(std::int64_t event, std::int64_t side, std::int64_t 
     return hash ^ (hash >> 16);
 }
 
-std::uint64_t bbo_hash_slot(std::int64_t event, std::int64_t side, std::int64_t replacement, std::int64_t slots) {
-    return bbo_edge_hash(event, side, replacement) & static_cast<std::uint64_t>(slots-1);
-}
-
 struct BboSlot {
     std::int64_t row;
     bool hash_matches;
@@ -136,6 +132,8 @@ void put_bbo_edge(Graph& graph, std::int64_t event, std::int64_t side, std::int6
 }
 
 struct BboGraph {
+    static constexpr std::int64_t packed_slots = -4;
+    static constexpr auto empty_packed = std::numeric_limits<std::uint32_t>::max();
     void* slots;
     std::int64_t* data;
     double* scores;
@@ -144,28 +142,41 @@ struct BboGraph {
     void validate() const {
         if (count < 0 || capacity < count || slot_count < 2 || count >= slot_count || (slot_count & (slot_count-1)))
             throw std::invalid_argument("invalid native BBO graph dimensions");
-        if ((slot_width != 4 && slot_width != 8) || (slot_width == 4 && count > compact_capacity))
+        if ((slot_width != 4 && slot_width != 8 && slot_width != packed_slots)
+                || (slot_width == 4 && count > compact_capacity)
+                || (slot_width == packed_slots && (slot_count > 2*compact_capacity || count > slot_count/2)))
             throw std::invalid_argument("invalid native BBO graph index width");
     }
-    std::uint64_t slot(std::int64_t event, std::int64_t side, std::int64_t replacement) const {
-        return bbo_hash_slot(event, side, replacement, slot_count);
-    }
     std::int64_t slot_value(std::int64_t index) const {
+        if (slot_width == packed_slots) {
+            const auto value = static_cast<const std::uint32_t*>(slots)[index];
+            return value == empty_packed ? -1 : static_cast<std::int64_t>(value & packed_row_mask());
+        }
         if (slot_width == 4) return static_cast<const std::int32_t*>(slots)[index];
         return static_cast<const std::int64_t*>(slots)[index];
     }
-    BboSlot lookup_slot(std::int64_t index, std::uint32_t) const { return {slot_value(index), true}; }
-    void set_slot(std::int64_t index, std::int64_t row, std::uint32_t = 0) {
-        if (slot_width == 4) static_cast<std::int32_t*>(slots)[index] = static_cast<std::int32_t>(row);
+    BboSlot lookup_slot(std::int64_t index, std::uint32_t hash) const {
+        if (slot_width != packed_slots) return {slot_value(index), true};
+        const auto value = static_cast<const std::uint32_t*>(slots)[index];
+        if (value == empty_packed) return {-1, false};
+        const auto mask = packed_row_mask();
+        return {value & mask, ((value ^ hash) & ~mask) == 0};
+    }
+    void set_slot(std::int64_t index, std::int64_t row, std::uint32_t hash) {
+        if (slot_width == packed_slots)
+            static_cast<std::uint32_t*>(slots)[index] = (hash & ~packed_row_mask()) | static_cast<std::uint32_t>(row);
+        else if (slot_width == 4) static_cast<std::int32_t*>(slots)[index] = static_cast<std::int32_t>(row);
         else static_cast<std::int64_t*>(slots)[index] = row;
     }
     void clear_slots() {
-        if (slot_width == 4) std::fill_n(static_cast<std::int32_t*>(slots), slot_count, -1);
+        if (slot_width == packed_slots) std::fill_n(static_cast<std::uint32_t*>(slots), slot_count, empty_packed);
+        else if (slot_width == 4) std::fill_n(static_cast<std::int32_t*>(slots), slot_count, -1);
         else std::fill_n(static_cast<std::int64_t*>(slots), slot_count, -1);
     }
     double& score(std::int64_t row) { return scores[row]; }
     bool prepare_insert() {
-        if (count >= capacity || (slot_width == 4 && count == compact_capacity))
+        if (count >= capacity || (slot_width == 4 && count == compact_capacity)
+                || (slot_width == packed_slots && count >= slot_count/2))
             throw std::invalid_argument("native BBO graph capacity exhausted");
         return false;
     }
@@ -177,6 +188,8 @@ struct BboGraph {
 
 private:
     static constexpr auto compact_capacity = std::int64_t{1} + std::numeric_limits<std::int32_t>::max();
+    // At most half of the slots are occupied, so a row cannot encode the empty sentinel.
+    std::uint32_t packed_row_mask() const { return static_cast<std::uint32_t>(slot_count-1); }
 };
 static_assert(sizeof(BboGraph) == 56);
 
@@ -3416,15 +3429,17 @@ int pair_plan_response_export(const void* handle, std::int64_t* indices, double*
     });
 }
 std::int64_t pair_bbo_graph_size() noexcept { return sizeof(BboGraph); }
+std::int64_t pair_bbo_graph_packed_slot_width() noexcept { return BboGraph::packed_slots; }
 
 int pair_bbo_graph_rehash(BboGraph* graph) noexcept {
     return checked([&] {
         graph->validate();
         graph->clear_slots();
         for (std::int64_t row = 0; row < graph->count; ++row) {
-            auto slot = graph->slot(graph->at(0, row), graph->at(1, row), graph->at(2, row));
+            const auto hash = bbo_edge_hash(graph->at(0, row), graph->at(1, row), graph->at(2, row));
+            auto slot = hash & static_cast<std::uint64_t>(graph->slot_count-1);
             while (graph->slot_value(slot) >= 0) slot = (slot+1)&(graph->slot_count-1);
-            graph->set_slot(slot, row);
+            graph->set_slot(slot, row, hash);
         }
     });
 }

@@ -931,22 +931,31 @@ def test_native_bbo_covered_ranges_preserve_original_winner_positions(native_set
 
 
 @pytest.mark.parametrize('method', ['ranges', 'event'])
-def test_compact_native_bbo_slots_preserve_rows_and_source_order(native_settings, method):
-    from algobench.formal_bbo_side_execution import NativeBboEdgeAccumulator
+@pytest.mark.parametrize('packed', [False, True])
+def test_compact_native_bbo_slots_preserve_rows_and_source_order(native_settings, method, packed):
+    from algobench.formal_bbo_side_execution import NativeBboEdgeAccumulator, _same_graph_rows
 
     reference, ts, seq = bbo_graph_fixture(method)
     compact, _, _, consume = prepare_bbo_graph_fixture(method,
-        graph_factory=lambda: NativeBboEdgeAccumulator(native_settings.build_manifest))
+        graph_factory=lambda: NativeBboEdgeAccumulator(native_settings.build_manifest, packed_slots=packed))
     consume()
-    assert compact.slots.dtype == np.int32
+    dtype = np.uint32 if compact.packed_slot_indices else np.int32
+    assert compact.slots.dtype == dtype
     assert compact.slots.nbytes * 2 == reference.slots.nbytes
     assert compact.count == reference.count and compact.source_count == reference.source_count
-    np.testing.assert_array_equal(compact.slots, reference.slots)
+    decoded = compact.slots
+    if compact.packed_slot_indices:
+        decoded = np.where(decoded == np.iinfo(np.uint32).max, -1,
+            (decoded & (len(decoded)-1)).astype(np.int64))
+        assert np.any((compact.slots != np.iinfo(np.uint32).max) & (compact.slots >= len(decoded)))
+    np.testing.assert_array_equal(decoded, reference.slots)
+    assert _same_graph_rows(reference.data, reference.scores.view(np.uint64), reference.count,
+        compact.data, compact.scores.view(np.uint64), compact.slots, compact.packed_slot_indices)
     np.testing.assert_array_equal(compact.data[:, :compact.count], reference.data[:, :reference.count])
     np.testing.assert_array_equal(compact.scores[:compact.count].view(np.uint64),
         reference.scores[:reference.count].view(np.uint64))
     pd.testing.assert_frame_equal(compact.match(ts, seq, .001), reference.match(ts, seq, .001), check_exact=True)
-    assert compact._slot_dtype(2**31) == np.int32
+    assert compact._slot_dtype(2**31) == dtype
     assert compact._slot_dtype(2**31 + 1) == np.int64
 
 

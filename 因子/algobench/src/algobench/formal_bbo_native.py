@@ -12,14 +12,15 @@ class _Graph(ct.Structure):
 
 
 def _graph(slots, data, scores, count):
-    for values, dtypes in ((slots, (np.int32, np.int64)), (data, (np.int64,)), (scores, (np.float64,))):
+    for values, dtypes in ((slots, (np.int32, np.uint32, np.int64)), (data, (np.int64,)), (scores, (np.float64,))):
         if values is not None and (values.dtype not in dtypes or not values.flags.c_contiguous
                 or not values.flags.writeable):
             raise ValueError('native BBO graph state must be typed writable contiguous arrays')
     if data.ndim != 2 or data.shape[0] != 9 or scores is not None and scores.shape != (data.shape[1],):
         raise ValueError('native BBO graph state has invalid shape')
+    slot_width = -4 if slots.dtype == np.uint32 else slots.itemsize
     return _Graph(_pointer(slots), _pointer(data), None if scores is None else _pointer(scores),
-        count, data.shape[1], len(slots), slots.itemsize)
+        count, data.shape[1], len(slots), slot_width)
 
 
 def _pointers(arrays):

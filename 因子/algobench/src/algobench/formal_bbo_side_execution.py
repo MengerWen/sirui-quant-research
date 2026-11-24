@@ -21,14 +21,16 @@ class BboBatchDiagnostic(RuntimeError):
         super().__init__('BBO 首批诊断结束')
 
 
-def _same_graph_rows(data, score_bits, count, other, other_bits, slots):
+def _same_graph_rows(data, score_bits, count, other, other_bits, slots, packed):
     for row in range(count):
         slot = _edge_slot(data[0,row],data[1,row],data[2,row],len(slots)-1)
-        position = slots[slot]
-        while position >= 0 and (other[0,position]!=data[0,row]
-                or other[1,position]!=data[1,row] or other[2,position]!=data[2,row]):
+        while True:
+            value = np.int64(slots[slot])
+            position = (-1 if value == 0xffffffff else value & (len(slots)-1)) if packed else value
+            if position < 0 or (other[0,position]==data[0,row]
+                    and other[1,position]==data[1,row] and other[2,position]==data[2,row]):
+                break
             slot = (slot+1)&(len(slots)-1)
-            position = slots[slot]
         if position < 0 or score_bits[row] != other_bits[position]:
             return False
         for column in range(9):
@@ -45,7 +47,8 @@ def compare_complete_graphs(reference, indexed):
     if isinstance(right,BboEdgeAccumulator):
         graph = left._complete_graph() if hasattr(left,'_complete_graph') else left
         same_rows = graph.count == right.count and _same_graph_rows(graph.data,
-            graph.scores.view(np.uint64),graph.count,right.data,right.scores.view(np.uint64),right.slots)
+            graph.scores.view(np.uint64),graph.count,right.data,right.scores.view(np.uint64),
+            right.slots,right.slots.dtype==np.uint32)
     else:
         from .formal_bbo_interval import BboIntervalAccumulator
         if not isinstance(left,BboIntervalAccumulator) or not isinstance(right,BboIntervalAccumulator):
@@ -72,9 +75,10 @@ def configure_range_index_comparison(collector):
 class NativeBboEdgeAccumulator(BboEdgeAccumulator):
     """原生调用计算候选边界并更新既有图数组，完整匹配沿用共用实现。"""
     compact_slot_indices = True
+    packed_slot_indices = False
     timing = None
 
-    def __init__(self,manifest):
+    def __init__(self,manifest, *, packed_slots=True):
         from .formal_pair_native import PairNativeExecution,pair_native_execution,current_native_library
         super().__init__()
         self.execution = PairNativeExecution(enabled=True,build_manifest=str(manifest),
@@ -82,6 +86,9 @@ class NativeBboEdgeAccumulator(BboEdgeAccumulator):
         with pair_native_execution(self.execution):
             native = current_native_library()
             self.native_identity = dict(native.identity)
+            self.packed_slot_indices = packed_slots and hasattr(native.library, 'pair_bbo_graph_packed_slot_width')
+            if self.packed_slot_indices:
+                self.slots = np.full(len(self.slots), np.iinfo(np.uint32).max, dtype=np.uint32)
             self._native_product_ranges = hasattr(native.library, 'pair_bbo_product_ranges')
             if hasattr(native.library, 'pair_bbo_connected_components'):
                 self.component_finder = self._connected_components
@@ -89,6 +96,11 @@ class NativeBboEdgeAccumulator(BboEdgeAccumulator):
                 self.positive_axes = self._positive_axes
             if hasattr(native.library, 'pair_bbo_single_side_nodes'):
                 self.single_side_node_codes = self._single_side_node_codes
+
+    def _slot_dtype(self, count):
+        if self.packed_slot_indices and count <= 2**31:
+            return np.uint32
+        return super()._slot_dtype(count)
 
     def _single_side_node_codes(self, graph, ts, seq):
         from .formal_pair_native import pair_native_execution
@@ -138,7 +150,7 @@ class NativeBboEdgeAccumulator(BboEdgeAccumulator):
         return self._native_call('append_indexed_event_ranges',*args,**kwargs)
 
 
-def native_graph_accumulator(storage,manifest):
+def native_graph_accumulator(storage,manifest, *, packed_slots=True):
     from .formal_bbo_interval import BboIntervalAccumulator
     if storage.count:
         raise ValueError('原生 BBO 后端在候选消费前绑定')
@@ -150,7 +162,7 @@ def native_graph_accumulator(storage,manifest):
         storage.product_ranges = native.product_ranges
         return storage
     if isinstance(storage,BboEdgeAccumulator):
-        return NativeBboEdgeAccumulator(manifest)
+        return NativeBboEdgeAccumulator(manifest, packed_slots=packed_slots)
     raise ValueError('原生 BBO 后端不支持此完整图布局')
 
 
@@ -324,11 +336,23 @@ class BboSideSink(PairReducerSink):
         reference.general_range_index = False
         sparse_components = []
         coverage_comparison = self.diagnostic_backend == 'coverage_graph'
+        slot_comparison = self.diagnostic_backend == 'packed_slots'
         indexed = BboResponseCollector(self._native_artifacts,spec.params,
-            inputs=reference.inputs if coverage_comparison else None)
-        compare_matching = self.diagnostic_backend in ('native_graph', 'coverage_graph')
+            inputs=reference.inputs if coverage_comparison or slot_comparison else None)
+        compare_matching = self.diagnostic_backend in ('native_graph', 'coverage_graph', 'packed_slots')
         if compare_matching:
             indexed._accumulator = native_graph_accumulator(indexed._accumulator,self.native_build_manifest)
+            if slot_comparison:
+                if not isinstance(indexed._accumulator, NativeBboEdgeAccumulator) or not indexed._accumulator.packed_slot_indices:
+                    raise ValueError('BBO slot comparison requires the packed native hash graph')
+                reference._accumulator = native_graph_accumulator(reference._accumulator,
+                    self.native_build_manifest, packed_slots=False)
+                reference._owns_inputs = False
+                reference._accumulator.timing = {}
+                indexed._accumulator.timing = {}
+                prepared = reference.inputs.prepare_pairs(arrays, spec.params)
+                if prepared is not None:
+                    reference.inputs.prepare_support(prepared)
             if coverage_comparison:
                 reference._accumulator = native_graph_accumulator(reference._accumulator,self.native_build_manifest)
                 if not isinstance(indexed._accumulator, NativeBboEdgeAccumulator):
@@ -352,7 +376,7 @@ class BboSideSink(PairReducerSink):
             assignment = current_calibration_assignment()
             if assignment is not None and assignment.shared_f40:
                 sparse_components = bind_shared_sparse_assignment(indexed._accumulator, assignment)['components']
-                if coverage_comparison:
+                if coverage_comparison or slot_comparison:
                     bind_shared_sparse_assignment(reference._accumulator, assignment)
         else:
             configure_range_index_comparison(indexed)
@@ -363,6 +387,11 @@ class BboSideSink(PairReducerSink):
         indexed.consume(arrays)
         indexed_seconds = time.perf_counter()-started
         comparison = compare_complete_graphs(reference,indexed)
+        if slot_comparison:
+            comparison.update(reference_graph_update_seconds=reference._accumulator.timing,
+                candidate_graph_update_seconds=indexed._accumulator.timing,
+                reference_slot_bytes=reference._accumulator.slots.nbytes,
+                candidate_slot_bytes=indexed._accumulator.slots.nbytes)
         if coverage_comparison:
             comparison.update(coverage_evidence=coverage_evidence,
                               shared_candidate_preparation_seconds=preparation_seconds,
