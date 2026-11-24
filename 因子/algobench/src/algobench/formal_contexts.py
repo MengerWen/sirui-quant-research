@@ -17,7 +17,18 @@ from typing import Mapping, Sequence
 import numpy as np
 import pandas as pd
 from .formal_datetime import to_datetime
-from scipy.stats import kurtosis, skew
+
+
+def kurtosis(*args, **kwargs):
+    from scipy.stats import kurtosis as scipy_kurtosis
+
+    return scipy_kurtosis(*args, **kwargs)
+
+
+def skew(*args, **kwargs):
+    from scipy.stats import skew as scipy_skew
+
+    return scipy_skew(*args, **kwargs)
 
 EPSILON = 1.0e-12
 EVIDENCE_START = pd.Timedelta(hours=9, minutes=30)
