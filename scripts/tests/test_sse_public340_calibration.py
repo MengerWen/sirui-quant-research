@@ -498,6 +498,36 @@ def test_capacity_directory_discovery_rejects_a_partial_permission_failure(tmp_p
         job.discover_calibration_artifacts(Objects(),'outputs/sirui/sse-h2-h3-speed-20261027/',tmp_path)
 
 
+@pytest.mark.parametrize('native_complete', [True, False])
+def test_bounded_capacity_discovery_uses_only_a_complete_native_list(tmp_path, monkeypatch, native_complete):
+    import cleanup_wangly_s3 as storage
+
+    prefix = 'outputs/sirui/sse-cpp-calibration-20261124/'
+    publication = object()
+    expected = dict(key=prefix+'receipt.json', bytes=19, etag='etag', modified='date')
+    calls = []
+
+    def native(objects, requested, out, **options):
+        assert requested == prefix and options['publication'] is publication
+        calls.append('native')
+        out.mkdir()
+        storage.write_json(out/'page-00001.json', {'rows': [expected if native_complete else
+            dict(expected, key=prefix+'partial.json')]})
+        return {'complete': native_complete, 'objects': 1}
+
+    class Objects:
+        def page(self, requested, *, delimiter, **kwargs):
+            assert requested == prefix and delimiter == '/'
+            calls.append('tree')
+            return dict(rows=[expected], children=[], complete=True, next_token=None)
+
+    monkeypatch.setattr(storage, 'mc_inventory', native)
+    rows = job.discover_calibration_artifacts(Objects(), prefix, tmp_path, publication=publication)
+    assert rows == [expected]
+    assert calls == (['native'] if native_complete else ['native', 'tree'])
+    assert not list(tmp_path.iterdir())
+
+
 def test_checkpoint_compatibility_preserves_every_consumed_scorer_body():
     source='def score_response_template():\n return 1\ndef score_aggressive_burst():\n return 2\n'
     template=source.replace('return 1','return 3')

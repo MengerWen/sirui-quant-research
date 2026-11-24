@@ -1259,7 +1259,9 @@ class Calibration:
                 registered.setdefault(str(sidecar/'receipt.json'),None)
         discovery_prefix=prefix if self.capacity_objects is None else current_prefix if self.f40_inventory_pending else None
         if discovery_prefix is not None:
-            for row in discover_calibration_artifacts(objects,discovery_prefix,self.a.hot):
+            publication = self.pub if self.a.timing_only else None
+            for row in discover_calibration_artifacts(objects, discovery_prefix, self.a.hot,
+                                                      publication=publication):
                 registered.setdefault(str(MOUNT/row['key']),row['bytes'])
         inventory=reconcile_capacity_inventory(objects,retained_root,self.capacity_objects or [],registered,
             changed=set(self.capacity_registered),pending=unaccepted_capacity_paths(
@@ -1611,17 +1613,24 @@ def reconcile_capacity_inventory(objects,root,prior,registered,*,changed=(),pend
     return actual
 
 
-def discover_calibration_artifacts(objects,prefix,hot):
+def discover_calibration_artifacts(objects, prefix, hot, *, publication=None):
     from concurrent.futures import ThreadPoolExecutor
-    from cleanup_wangly_s3 import tree_inventory
+    from cleanup_wangly_s3 import mc_inventory, tree_inventory
     with tempfile.TemporaryDirectory(prefix='capacity-discovery-',dir=hot) as directory:
-        out=Path(directory)
-        with ThreadPoolExecutor(max_workers=4) as executor:
-            for _ in range(3):
-                summary=tree_inventory(objects,prefix,out,max_pages=10_000,seconds=180,
-                    page_size=100,page_executor=executor)
-                if summary['complete']:
-                    break
+        root = Path(directory)
+        summary = None
+        if publication is not None:
+            out = root/'native'
+            summary = mc_inventory(objects, prefix, out, max_pages=8, seconds=8, page_size=1000,
+                                   publication=publication)
+        if summary is None or not summary['complete']:
+            out = root/'tree'
+            with ThreadPoolExecutor(max_workers=4) as executor:
+                for _ in range(3):
+                    summary=tree_inventory(objects,prefix,out,max_pages=10_000,seconds=180,
+                        page_size=100,page_executor=executor)
+                    if summary['complete']:
+                        break
         if not summary['complete']:
             raise ValueError('bounded calibration directory inventory incomplete: '+str({key:summary.get(key)
                 for key in ('pages','objects','pending','blocked','error')}))
