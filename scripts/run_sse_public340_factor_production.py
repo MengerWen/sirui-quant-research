@@ -1021,10 +1021,11 @@ def stock_probe(args, preflight):
         raise ValueError('BBO 首批对照只接受一只明确股票')
     diagnostic_target = getattr(args, 'bbo_diagnostic_target', None)
     diagnostic_rows = getattr(args, 'bbo_diagnostic_rows', None)
+    diagnostic_replacements = getattr(args, 'bbo_diagnostic_replacements', None)
     diagnostic_batch_count = getattr(args, 'bbo_diagnostic_batch_count', 1)
     diagnostic_cancel_start = getattr(args, 'bbo_diagnostic_cancel_start_percent', None)
     if args.stock_mode != 'bbo-diagnostic' and any(
-            value is not None for value in (diagnostic_target, diagnostic_rows, diagnostic_cancel_start)):
+            value is not None for value in (diagnostic_target, diagnostic_rows, diagnostic_cancel_start, diagnostic_replacements)):
         raise ValueError('BBO 规格、方向、候选行数和撤单轴位置仅用于单股诊断')
     f40_reservation = (getattr(args,'stock_f40_candidate_memory_mib',None) or 0)*1024**2
     f40_grouped_observation = getattr(args,'stock_f40_grouped_observation',False)
@@ -1062,6 +1063,7 @@ def stock_probe(args, preflight):
         shard_config.update(bbo_side_partition_minimum_pairs=1,bbo_first_batch_diagnostic=True,
             bbo_diagnostic_backend=getattr(args,'bbo_diagnostic_backend','range_index'),
             bbo_diagnostic_target=diagnostic_target,bbo_diagnostic_rows=diagnostic_rows,
+            bbo_diagnostic_replacements=diagnostic_replacements,
             bbo_diagnostic_batch_count=diagnostic_batch_count,
             bbo_diagnostic_cancel_start_percent=diagnostic_cancel_start)
         if getattr(args,'bbo_action_coverage_library',None) is not None:
@@ -1645,6 +1647,8 @@ def parser(*, commands=('prepare','stock','run','interval-stock')):
                         help='全池保存工位阶段，单股对照保留各评分规格耗时')
     result.add_argument('--clock-root',type=Path,help='单股准备和评分复用同一任务已验收的完整频道时钟')
     result.add_argument('--bbo-diagnostic-backend', choices=BBO_DIAGNOSTIC_BACKENDS, default='range_index')
+    result.add_argument('--bbo-diagnostic-replacements', type=int,
+        help='按首批配对次数选定替换委托，后续各批使用同一批委托')
     result.add_argument('--bbo-action-coverage-library',type=Path,help='用原生内核核对同动作候选的覆盖条件')
     result.add_argument('--bbo-diagnostic-target', choices=('own-buy', 'own-sell', 'opposite-buy', 'opposite-sell'),
         help='只对指定规格和方向的第一个候选批次做完整结果对照')
@@ -1678,6 +1682,9 @@ def main(argv=None):
         raise ValueError('BBO 区间 CSR 对照要求绑定已核验的 F40 稀疏求解器')
     if args.bbo_diagnostic_batch_count > 1 and args.bbo_diagnostic_backend not in BBO_BOUNDED_BATCH_BACKENDS:
         raise ValueError('BBO 多批累积对照限定区间图诊断')
+    if args.bbo_diagnostic_replacements is not None and (args.bbo_diagnostic_backend not in BBO_INTERVAL_BACKENDS
+            or args.bbo_diagnostic_rows is None or not 1 <= args.bbo_diagnostic_replacements <= args.bbo_diagnostic_rows):
+        raise ValueError('BBO 替换委托样本要求区间图诊断且不得超过候选行上限')
     if args.stock_f40_candidate_memory_mib and (args.command!='stock' or args.stock_mode!='candidate'
             or len(args.code or ())!=1 or args.formal_production):
         raise ValueError('F40 候选复用内存试算要求单只股票及 candidate 入口')

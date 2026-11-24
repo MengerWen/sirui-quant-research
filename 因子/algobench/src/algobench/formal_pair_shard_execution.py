@@ -33,6 +33,7 @@ class PairShardExecution:
     bbo_first_batch_diagnostic: bool = False
     bbo_diagnostic_target: str | None = None
     bbo_diagnostic_rows: int | None = None
+    bbo_diagnostic_replacements: int | None = None
     bbo_diagnostic_batch_count: int = 1
     bbo_diagnostic_cancel_start_percent: int | None = None
     bbo_action_coverage: dict | None = None
@@ -78,6 +79,10 @@ class PairShardExecution:
                 not self.bbo_first_batch_diagnostic or self.bbo_diagnostic_target is None
                 or self.bbo_diagnostic_rows is None or self.bbo_diagnostic_rows > 50_000):
             raise ValueError('BBO interval diagnostic requires one named side and up to 50000 candidate rows')
+        replacements = self.bbo_diagnostic_replacements
+        if replacements is not None and (self.bbo_diagnostic_backend not in BBO_INTERVAL_BACKENDS
+                or type(replacements) is not int or not 1 <= replacements <= self.bbo_diagnostic_rows):
+            raise ValueError('BBO replacement sample must be inside the candidate row budget of an interval graph diagnostic')
         if (type(self.bbo_diagnostic_batch_count) is not int or not 1 <= self.bbo_diagnostic_batch_count <= 3
                 or self.bbo_diagnostic_batch_count > 1 and self.bbo_diagnostic_backend not in BBO_BOUNDED_BATCH_BACKENDS):
             raise ValueError('only interval graph diagnostics accept up to three input batches')

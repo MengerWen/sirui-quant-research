@@ -331,12 +331,14 @@ class BboSideSink(PairReducerSink):
     first_batch_diagnostic = False
     diagnostic_backend = 'range_index'
     diagnostic_rows = None
+    diagnostic_replacements = None
     diagnostic_batch_count = 1
     native_build_manifest = None
     action_coverage = None
     diagnostic_side = None
     diagnostic_pair_orders = None
     _interval_trial = None
+    _replacement_sample = None
 
     def _record_interval_clock_sample(self, arrays, reference, available_rows):
         orders = self.diagnostic_pair_orders
@@ -374,17 +376,29 @@ class BboSideSink(PairReducerSink):
                 candidate_backend=self.diagnostic_backend, clock_batches=self._interval_trial,
                 input_candidate_rows=sum(batch['candidate_rows'] for batch in self._interval_trial)))
 
+    def _diagnostic_pair_sample(self, arrays):
+        selection = None
+        if self.diagnostic_replacements is not None:
+            replacements = arrays.array('replacement_order_id')
+            if self._replacement_sample is None:
+                ids, counts = np.unique(replacements, return_counts=True)
+                ranking = np.lexsort((ids, -counts))
+                self._replacement_sample = np.sort(ids[ranking[:self.diagnostic_replacements]])
+            selection = np.flatnonzero(np.isin(replacements, self._replacement_sample))[:self.diagnostic_rows]
+        elif self.diagnostic_rows is not None and self.diagnostic_rows < arrays.num_rows:
+            selection = slice(0, self.diagnostic_rows)
+        if selection is not None:
+            anchors = arrays.cancel_anchor_position
+            arrays = replace(arrays, columns={name: arrays.take_rows(name, selection) for name in arrays.columns},
+                cancel_anchor_position=None if anchors is None else anchors[selection])
+        return arrays
+
     def _consume_response_sources(self,view,scored_arrays,response_arrays):
         if not self.first_batch_diagnostic:
             return super()._consume_response_sources(view,scored_arrays,response_arrays)
         from .formal_bbo_matching import BboResponseCollector
         spec, reference = next(iter(self._bbo_collectors.items()))
-        arrays = scored_arrays[spec.signature]
-        if self.diagnostic_rows is not None and self.diagnostic_rows < arrays.num_rows:
-            prefix = slice(0, self.diagnostic_rows)
-            anchors = arrays.cancel_anchor_position
-            arrays = replace(arrays, columns={name: arrays.take_rows(name, prefix) for name in arrays.columns},
-                cancel_anchor_position=None if anchors is None else anchors[prefix])
+        arrays = self._diagnostic_pair_sample(scored_arrays[spec.signature])
         if self.diagnostic_backend == 'interval_clock':
             self._record_interval_clock_sample(arrays, reference, view.num_rows)
             return
@@ -425,8 +439,9 @@ class BboSideSink(PairReducerSink):
                     full_side_cells = int((stops-starts).sum())
                     geometry = side_interval_geometry(starts, stops, event_sides, order_sides)
                     full_side_compatible_cells = cells = int(geometry[1].sum())
-                    if self.diagnostic_batch_count == 1:
-                        replacements = np.unique(np.asarray(arrays.array('replacement_order_id'), dtype=np.int64))
+                    if self.diagnostic_batch_count == 1 or self._replacement_sample is not None:
+                        replacements = (self._replacement_sample if self._replacement_sample is not None
+                            else np.unique(np.asarray(arrays.array('replacement_order_id'), dtype=np.int64)))
                         positions = indexed.orders.index.get_indexer(replacements)
                         present = np.zeros(len(starts), dtype=bool)
                         present[positions[positions >= 0]] = True
@@ -525,6 +540,9 @@ class BboSideSink(PairReducerSink):
                 component_csr=component_csr)
             if batch_measurements:
                 comparison['batch_measurements'] = batch_measurements
+            if self._replacement_sample is not None:
+                comparison['replacement_sample_sha256'] = sha256(
+                    self._replacement_sample.astype('<i8', copy=False).tobytes()).hexdigest()
         if slot_comparison:
             comparison.update(reference_graph_update_seconds=reference._accumulator.timing,
                 candidate_graph_update_seconds=indexed._accumulator.timing,
@@ -618,6 +636,7 @@ def run_bbo_side(source, task):
     sink.first_batch_diagnostic = source.get('bbo_first_batch_diagnostic',False)
     sink.diagnostic_backend = source.get('bbo_diagnostic_backend','range_index')
     sink.diagnostic_rows = source.get('bbo_diagnostic_rows')
+    sink.diagnostic_replacements = source.get('bbo_diagnostic_replacements')
     sink.diagnostic_batch_count = source.get('bbo_diagnostic_batch_count', 1)
     sink.diagnostic_side = 'B' if side == 0 else 'S'
     sink.diagnostic_pair_orders = prepared.orders if sink.diagnostic_backend == 'interval_clock' else None

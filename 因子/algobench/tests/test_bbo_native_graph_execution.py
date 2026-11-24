@@ -54,6 +54,23 @@ def test_interval_order_bounds_count_only_the_selected_replacement_side():
     np.testing.assert_array_equal(stops, [0, 5, 8])
 
 
+def test_interval_replacement_sample_keeps_the_same_orders_and_input_order():
+    from algobench.formal_bbo_side_execution import BboSideSink
+    from algobench.formal_response_engine import ScoredPairArrays
+
+    sink = BboSideSink.__new__(BboSideSink)
+    sink.diagnostic_replacements = 2
+    sink.diagnostic_rows = 3
+    for received, wanted in (([13, 11, 19, 13, 19, 11, 23], [13, 11, 13]),
+                             ([19, 11, 23, 13, 19, 13], [11, 13, 13])):
+        ids = np.array(received, dtype=np.int64)
+        arrays = ScoredPairArrays({'replacement_order_id': ids}, np.arange(len(ids), dtype=np.int64))
+        sampled = sink._diagnostic_pair_sample(arrays)
+        np.testing.assert_array_equal(sampled.array('replacement_order_id'), wanted)
+        np.testing.assert_array_equal(sampled.cancel_anchor_position, np.flatnonzero(np.isin(ids, [11, 13]))[:3])
+    np.testing.assert_array_equal(sink._replacement_sample, [11, 13])
+
+
 @pytest.mark.parametrize('side', [0, 1])
 def test_bbo_diagnostic_starts_at_original_side_cancel_percent(monkeypatch, side):
     from hashlib import sha256
