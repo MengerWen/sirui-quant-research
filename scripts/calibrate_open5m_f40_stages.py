@@ -73,11 +73,12 @@ def _canonical(value):
 
 _WORKER_ASSIGNMENT_BUILD = None
 _WORKER_GROUPED_COST = False
+_WORKER_GROUPED_OBSERVATION = False
 
 
 def _initialize_f40_worker(matching_lock, component_workers=1, matching_memory_bytes=F40_GRAPH_MEMORY_BYTES,
                            candidate_memory_bytes=F40_CANDIDATE_CACHE_BYTES,compute_ledger_path=None,
-                           assignment_build=None, grouped_cost=False):
+                           assignment_build=None, grouped_cost=False, grouped_observation=False):
     # forkserver 可跨阶段存活；worker 必须使用当前阶段的锁路径。
     os.environ["SIRUI_F40_MATCH_LOCK"] = matching_lock
     os.environ["SIRUI_F40_COMPONENT_WORKERS"] = str(component_workers)
@@ -87,9 +88,10 @@ def _initialize_f40_worker(matching_lock, component_workers=1, matching_memory_b
         os.environ.pop('SIRUI_F40_COMPUTE_LEDGER',None)
     else:
         os.environ['SIRUI_F40_COMPUTE_LEDGER']=compute_ledger_path
-    global _WORKER_ASSIGNMENT_BUILD, _WORKER_GROUPED_COST
+    global _WORKER_ASSIGNMENT_BUILD, _WORKER_GROUPED_COST, _WORKER_GROUPED_OBSERVATION
     _WORKER_ASSIGNMENT_BUILD = assignment_build
     _WORKER_GROUPED_COST = grouped_cost
+    _WORKER_GROUPED_OBSERVATION = grouped_observation
     import pyarrow as pa
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
@@ -101,7 +103,8 @@ def _f40_worker_ready():
 
 @contextmanager
 def _matching_pool(workers, component_workers=1, *, process_context=None, startup_measurements=None,
-                   resource_sample=None,borrow_sides=False,assignment_build=None,grouped_cost=False):
+                   resource_sample=None,borrow_sides=False,assignment_build=None,grouped_cost=False,
+                   grouped_observation=False):
     with tempfile.TemporaryDirectory(prefix="sirui-f40-memory-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local:
         previous = os.environ.get("SIRUI_F40_MATCH_LOCK")
         os.environ["SIRUI_F40_MATCH_LOCK"] = str(Path(local) / "matching.lock")
@@ -114,7 +117,7 @@ def _matching_pool(workers, component_workers=1, *, process_context=None, startu
                 ledger=ResourceLedger(str(Path(local)/'compute-ledger'),16,64*1024**3)
             initializer_args=(os.environ['SIRUI_F40_MATCH_LOCK'],component_workers,
                 F40_GRAPH_MEMORY_BYTES,F40_CANDIDATE_CACHE_BYTES,ledger.path if ledger else None,
-                assignment_build,grouped_cost)
+                assignment_build,grouped_cost,grouped_observation)
             started=time.perf_counter()
             cpu=resource_sample()['cpu_seconds'] if resource_sample is not None else None
             options={} if process_context is None else {'mp_context':multiprocessing.get_context(process_context)}
@@ -163,9 +166,10 @@ def _collect_f40_with_assignment(task):
         if _WORKER_ASSIGNMENT_BUILD is not None:
             from algobench.formal_calibration_assignment_native import calibration_assignment_execution
             stack.enter_context(calibration_assignment_execution(_WORKER_ASSIGNMENT_BUILD))
-        if _WORKER_GROUPED_COST:
+        if _WORKER_GROUPED_COST or _WORKER_GROUPED_OBSERVATION:
             from algobench.formal_f40_execution import current_f40_execution, f40_execution
-            stack.enter_context(f40_execution(replace(current_f40_execution(), grouped_cost=True)))
+            stack.enter_context(f40_execution(replace(current_f40_execution(),
+                grouped_cost=_WORKER_GROUPED_COST, grouped_observation=_WORKER_GROUPED_OBSERVATION)))
         return collect_f40_stage(task)
 
 
@@ -531,7 +535,7 @@ def fixed_interval_stage_inputs(stages, dates):
     return result
 
 
-def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None, stage_admission=None, process_context=None, stage_measurements=None, resource_sample=None, borrow_sides=False,prepared_use_dictionary=True, fixed_stages=None, assignment_build=None, grouped_cost=False):
+def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None, stage_admission=None, process_context=None, stage_measurements=None, resource_sample=None, borrow_sides=False,prepared_use_dictionary=True, fixed_stages=None, assignment_build=None, grouped_cost=False, grouped_observation=False):
     if workers < 1 or day_concurrency < 1:
         raise ValueError("F40 workers and day concurrency must be positive")
     if component_workers < 1 or workers * component_workers > 16:
@@ -580,6 +584,8 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
             pool_options['assignment_build'] = assignment_build
         if grouped_cost and stage == 'cost':
             pool_options['grouped_cost'] = True
+        if grouped_observation and stage == 'match_1':
+            pool_options['grouped_observation'] = True
         with _matching_pool(stage_workers(stage, workers,min(date_resources[stage],len(dates))), component_workers,**pool_options,borrow_sides=borrow_sides and stage=='match_1') as pool:
             def run_day(day, inputs):
                 from sirui_trading_window import active_monotonic

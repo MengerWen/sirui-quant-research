@@ -440,6 +440,7 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
     order_axis = pd.DataFrame(orders, copy=False).loc[:, order_keys].sort_values(order_keys, kind="stable")
     left_ids = pd.Index(episode_axis.episode_id)
     right_ids = pd.Index(order_axis.order_id)
+    source_builder = builder.builder if isinstance(builder, _CandidateReplay) else builder
     if isinstance(builder, _CandidateReplay):
         builder.bind_node_axes(episode_axis, order_axis)
     else:
@@ -470,13 +471,30 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
             _count_edges(rows, columns, counts, right_degrees, parent, left_count)
             _top_two_edges(rows, columns, batch["W"], *margins)
 
-    empty, _ = builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
-        minimum_weight=parameters.lambda40, candidate_sink=count)
+    from .formal_f40_execution import current_f40_execution
+    grouped = False
+    if (current_f40_execution().grouped_observation and source_builder is structural.build_f40_candidates
+            and left_count >= 8192 and right_count >= 32768):
+        direct_builder = builder.generate if isinstance(builder, _CandidateReplay) else builder
+        empty, _ = direct_builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
+            minimum_weight=parameters.lambda40, group_observation=(counts, right_degrees, parent))
+        if empty is not None:
+            grouped = max(np.count_nonzero(counts), np.count_nonzero(right_degrees)) > structural._DENSE_MATCHING_MAX_NODES
+            if grouped:
+                builder = direct_builder
+            else:
+                counts.fill(0)
+                right_degrees.fill(0)
+                parent[:] = np.arange(len(parent), dtype=parent.dtype)
+    if not grouped:
+        empty, _ = builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
+            minimum_weight=parameters.lambda40, candidate_sink=count)
     telemetry = {"candidates": empty.attrs["full_candidate_count"],
         "retained_candidates": empty.attrs["streamed_candidate_count"]}
     from .formal_f40_stages import candidate_degree_summary
     telemetry["positive_candidate_degrees"] = candidate_degree_summary(counts, right_degrees)
-    telemetry["positive_candidate_margins"] = candidate_margin_summary(margins)
+    if not grouped:
+        telemetry["positive_candidate_margins"] = candidate_margin_summary(margins)
     edge_count = int(counts.sum())
     if edge_count != telemetry["retained_candidates"]:
         raise ValueError("F40 streaming count mismatch")
@@ -522,11 +540,15 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
         def fill(batch):
             rows, columns = endpoints(batch)
             scatter(rows, columns, batch["W"], left_map, right_map, cursors, indptr[1:], indices, weights)
+            if grouped:
+                _top_two_edges(rows, columns, batch["W"], *margins)
 
         replay, _ = builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
             minimum_weight=parameters.lambda40, candidate_sink=fill)
         if replay.attrs["streamed_candidate_count"] != edge_count or replay.attrs["full_candidate_count"] != telemetry["candidates"] or not np.array_equal(cursors, indptr[1:]):
             raise ValueError("F40 candidate replay differs from counting pass")
+        if grouped:
+            telemetry["positive_candidate_margins"] = candidate_margin_summary(margins)
         if isinstance(builder, _CandidateMemoryReplay):
             builder.release_batches()
         shape = (len(active_left), len(active_right))

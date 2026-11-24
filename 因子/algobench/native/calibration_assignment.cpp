@@ -1,3 +1,5 @@
+#include "pair_frozen_loop.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -187,6 +189,17 @@ int assignment(std::int64_t nr, std::int64_t nc, std::int64_t edges,
 
 }
 namespace {
+std::int64_t component_root(std::int64_t node, std::int64_t* parent);
+
+double frozen_f40_unary(const NumpyLoop& loop, double value) {
+    double result;
+    char* data[] = {reinterpret_cast<char*>(&value), reinterpret_cast<char*>(&result)};
+    const std::intptr_t dimensions[] = {1}, strides[] = {8, 8};
+    if (loop.loop(loop.context, data, dimensions, strides, loop.auxdata))
+        throw std::runtime_error("F40 threshold requires the frozen NumPy weight");
+    return result;
+}
+
 class F40CostGroups {
     using Index = std::int64_t;
 
@@ -220,23 +233,11 @@ public:
         written = full = 0;
         for (Index query = 0; query < episodes; ++query) {
             const auto ep = queries[query];
-            const auto left = low[ep], right = high[ep];
-            if (left < position_ || right < left || right > static_cast<Index>(groups_.size()))
-                throw std::invalid_argument("F40 cost windows must advance within the order axis");
-            while (position_ < left) {
-                const auto previous = position_++;
-                const auto& positions = positions_[groups_[previous]];
-                const auto rank = ranks_[previous] + 1;
-                first_.erase(previous);
-                if (rank < static_cast<Index>(positions.size())) first_.insert(positions[rank]);
-            }
-            for (const auto head : first_) {
-                if (head >= right) break;
+            visit(low[ep], high[ep], [&](Index, Index head, const auto& positions, Index rank) {
                 const auto distance = std::abs(price[head] - end_price[ep]) / scales[0];
-                if (distance > scales[1]) continue;
-                const auto& positions = positions_[groups_[head]];
-                const auto begin = positions.begin() + ranks_[head];
-                full += std::lower_bound(begin, positions.end(), right) - begin;
+                if (distance > scales[1]) return;
+                const auto begin = positions.begin() + rank;
+                full += std::lower_bound(begin, positions.end(), high[ep]) - begin;
                 if (written == capacity) throw std::invalid_argument("F40 cost group buffer is full");
                 const auto wall = (order_time[head] - end_time[ep]) / 1e9;
                 const auto gap = seq[head] - static_cast<double>(end_sequence[ep]);
@@ -244,11 +245,108 @@ public:
                 order[written] = head;
                 base[written] = -0.5 * (wall / scales[2]) - 0.5 * (gap / scales[3]) - distance / scales[4];
                 ratios[written++] = quantity[head] / consumed[ep];
+            });
+        }
+    }
+
+    void observe(Index episodes, Index left_count, Index right_count,
+                 const Index* const* integers, const double* const* values, const double* scales,
+                 double cutoff, const NumpyLoop* const* math, const Index* left_axis, const Index* right_axis,
+                 Index* counts, Index* degrees, Index* parent, Index* stats) {
+        const auto queries = integers[0], low = integers[1], high = integers[2];
+        const auto order_time = integers[3], end_time = integers[4], end_sequence = integers[5];
+        const auto seq = values[0], price = values[1], quantity = values[2];
+        const auto end_price = values[3], consumed = values[4];
+        for (std::size_t order = 0; order < groups_.size(); ++order) {
+            if (right_axis[order] < 0 || right_axis[order] >= right_count)
+                throw std::invalid_argument("F40 grouped order outside its axis");
+        }
+        std::vector<std::vector<Index>> degree_delta, connected_delta;
+        degree_delta.reserve(positions_.size());
+        connected_delta.reserve(positions_.size());
+        for (const auto& positions : positions_) {
+            degree_delta.emplace_back(positions.size()+1);
+            connected_delta.emplace_back(positions.size()+1);
+        }
+        std::fill_n(stats, 4, Index{0});
+        const auto log_cutoff = std::log(cutoff);
+        const auto tolerance = 1e-10 * std::max(1., std::abs(log_cutoff));
+        const auto link = [&](Index a, Index b) {
+            a = component_root(a, parent);
+            b = component_root(b, parent);
+            if (a != b) parent[std::max(a, b)] = std::min(a, b);
+        };
+        for (Index query = 0; query < episodes; ++query) {
+            const auto ep = queries[query];
+            if (ep < 0 || ep >= episodes || left_axis[ep] < 0 || left_axis[ep] >= left_count)
+                throw std::invalid_argument("F40 grouped episode outside its axis");
+            const auto row = left_axis[ep];
+            visit(low[ep], high[ep], [&](Index group, Index head, const auto& positions, Index rank) {
+                const auto distance = std::abs(price[head] - end_price[ep]) / scales[0];
+                if (distance > scales[1]) return;
+                const auto first = positions.begin() + rank;
+                const auto stop = std::lower_bound(first, positions.end(), high[ep]);
+                stats[0] += stop-first;
+                const auto ratio = quantity[head] / consumed[ep];
+                const auto quantity_cost = std::abs(std::log(ratio)) / scales[5];
+                const auto positive = [&](Index position) {
+                    const auto wall = (order_time[position] - end_time[ep]) / 1e9;
+                    const auto gap = seq[position] - static_cast<double>(end_sequence[ep]);
+                    const auto base = -0.5 * (wall / scales[2]) - 0.5 * (gap / scales[3]) - distance / scales[4];
+                    const auto score = (base - quantity_cost) / 3.;
+                    if (std::abs(score-log_cutoff) > tolerance) return score > log_cutoff;
+                    ++stats[3];
+                    const auto exact_quantity = std::abs(frozen_f40_unary(*math[1], ratio)) / scales[5];
+                    return frozen_f40_unary(*math[0], (base - exact_quantity) / 3.) > cutoff;
+                };
+                if (!positive(head)) return;
+                const auto end = std::partition_point(first+1, stop, positive) - positions.begin();
+                const auto count = end-rank;
+                counts[row] += count;
+                ++degree_delta[group][rank];
+                --degree_delta[group][end];
+                if (count > 1) {
+                    ++connected_delta[group][rank];
+                    --connected_delta[group][end-1];
+                }
+                link(row, left_count + right_axis[head]);
+                stats[1] += count;
+                ++stats[2];
+            });
+        }
+        // Every covered interval connects its adjacent orders. This recovers
+        // the same components without visiting the individual candidate edges.
+        for (std::size_t group = 0; group < positions_.size(); ++group) {
+            const auto& positions = positions_[group];
+            Index degree = 0, adjacent = 0;
+            for (std::size_t rank = 0; rank < positions.size(); ++rank) {
+                degree += degree_delta[group][rank];
+                adjacent += connected_delta[group][rank];
+                const auto column = right_axis[positions[rank]];
+                degrees[column] = degree;
+                if (adjacent > 0) link(left_count+column, left_count+right_axis[positions[rank+1]]);
             }
         }
     }
 
 private:
+    template<class Visitor>
+    void visit(Index left, Index right, Visitor&& visitor) {
+        if (left < position_ || right < left || right > static_cast<Index>(groups_.size()))
+            throw std::invalid_argument("F40 group windows must advance within the order axis");
+        while (position_ < left) {
+            const auto previous = position_++;
+            const auto& positions = positions_[groups_[previous]];
+            const auto rank = ranks_[previous] + 1;
+            first_.erase(previous);
+            if (rank < static_cast<Index>(positions.size())) first_.insert(positions[rank]);
+        }
+        for (const auto head : first_) {
+            if (head >= right) break;
+            const auto group = groups_[head];
+            visitor(group, head, positions_[group], ranks_[head]);
+        }
+    }
     std::vector<std::vector<Index>> positions_;
     std::vector<Index> groups_, ranks_;
     std::set<Index> first_;
@@ -366,6 +464,19 @@ int calibration_f40_cost_group_collect(void* handle, std::int64_t episodes, std:
 
 void calibration_f40_cost_group_close(void* handle) noexcept {
     delete static_cast<F40CostGroups*>(handle);
+}
+
+int calibration_f40_group_observe(void* handle, std::int64_t episodes, std::int64_t left, std::int64_t right,
+        double cutoff, const std::int64_t* const* integers, const double* const* values, const double* scales,
+        const NumpyLoop* const* math, const std::int64_t* left_axis, const std::int64_t* right_axis,
+        std::int64_t* counts, std::int64_t* degrees, std::int64_t* parent, std::int64_t* stats) noexcept {
+    return checked([&] {
+        if (!handle || episodes < 0 || left < episodes || right <= 0 || left > INT64_MAX-right ||
+                !(cutoff > 0. && cutoff < 1.) || !math || !math[0] || !math[1])
+            throw std::invalid_argument("invalid F40 grouped observation inputs");
+        static_cast<F40CostGroups*>(handle)->observe(episodes,left,right,integers,values,scales,cutoff,math,
+            left_axis,right_axis,counts,degrees,parent,stats);
+    });
 }
 
 int calibration_fill_edges(std::int64_t edges, std::int64_t left, std::int64_t right,

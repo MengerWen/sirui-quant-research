@@ -86,6 +86,10 @@ class CalibrationAssignmentLibrary:
         self.library.calibration_f40_cost_group_collect.restype = ct.c_int
         self.library.calibration_f40_cost_group_close.argtypes = [ct.c_void_p]
         self.library.calibration_f40_cost_group_close.restype = None
+        self.library.calibration_f40_group_observe.argtypes = (
+            [ct.c_void_p] + [ct.c_int64] * 3 + [ct.c_double] + [ct.c_void_p] * 10
+        )
+        self.library.calibration_f40_group_observe.restype = ct.c_int
 
     def check(self, code):
         if code:
@@ -111,6 +115,22 @@ class CalibrationAssignmentLibrary:
             yield handle, groups.value
         finally:
             self.library.calibration_f40_cost_group_close(handle)
+
+    def observe_f40_groups(self, handle, queries, windows, columns, scales, cutoff, math,
+                           left_axis, right_axis, counts, degrees, parent):
+        integers = (queries, *windows)
+        pointers = lambda arrays: (ct.c_void_p * len(arrays))(*(array.ctypes.data for array in arrays))
+        left_axis = np.ascontiguousarray(left_axis, dtype=np.int64)
+        right_axis = np.ascontiguousarray(right_axis, dtype=np.int64)
+        stats = np.empty(4, dtype=np.int64)
+        code = self.library.calibration_f40_group_observe(
+            handle, len(queries), len(counts), len(degrees), cutoff, pointers(integers), pointers(columns),
+            scales.ctypes.data, math, left_axis.ctypes.data, right_axis.ctypes.data, counts.ctypes.data,
+            degrees.ctypes.data, parent.ctypes.data, stats.ctypes.data,
+        )
+        if code:
+            raise ValueError(self.library.calibration_assignment_error().decode("utf-8"))
+        return tuple(map(int, stats))
 
     def f40_cost_group_heads(self, handle, queries, windows, features, scales, group_count):
         integers = (queries, *windows)

@@ -125,6 +125,57 @@ def test_grouped_f40_cost_keeps_candidate_counts_and_best_weight_bits(native, mo
     assert actual == expected
 
 
+def test_grouped_f40_observation_preserves_degrees_components_and_strict_cutoff(native):
+    from algobench.formal_f40_streaming import _count_edges, _roots
+    from algobench.formal_pair_native_batch import VERIFIED_NUMPY_MATH_VERSION, numpy_math_loops
+
+    if np.__version__ != VERIFIED_NUMPY_MATH_VERSION:
+        pytest.skip("requires verified NumPy math")
+    order_axis = np.arange(8_192, dtype=np.int64)
+    sequence = (order_axis * 3 + 19).astype(float)
+    time = order_axis * 819
+    prices = (100 + order_axis % 3).astype(float)
+    quantities = (100 + order_axis % 7 * 100).astype(float)
+    starts = np.array([3, 8, 220, 4501, 4877, 7230], np.int64)
+    stops = starts + 740
+    sequence_end = sequence[starts].astype(np.int64) - 1
+    time_end = time[starts] - 25
+    episode_prices = prices[starts]
+    consumed = quantities[starts].copy()
+    consumed[0] /= 2.
+    scales = np.array([1., 1., .4, 5000., 2., .45])
+    widths = stops-starts
+    rows = np.repeat(np.arange(len(starts)), widths)
+    columns = np.concatenate([np.arange(first, end) for first, end in zip(starts, stops)])
+    distance = abs(prices[columns]-episode_prices[rows])
+    score = (-0.5*((time[columns]-time_end[rows])/1e9)/scales[2]
+             -0.5*(sequence[columns]-sequence_end[rows])/scales[3] - distance/scales[4]
+             -np.abs(np.log(quantities[columns]/consumed[rows]))/scales[5])/3.
+    weights = np.exp(score)
+    cutoff = weights[0]
+    eligible = distance<=scales[1]
+    positive = eligible & (weights > cutoff)
+    left_axis = np.arange(2, len(starts)+2, dtype=np.int64)
+    right_axis = order_axis + 1
+    counts = np.zeros(len(left_axis)+2, np.int64)
+    degrees = np.zeros(len(order_axis)+1, np.int64)
+    parents = np.arange(len(counts)+len(degrees), dtype=np.int64)
+    expected = counts.copy(), degrees.copy(), parents.copy()
+    _count_edges(left_axis[rows[positive]],right_axis[columns[positive]],*expected,len(counts))
+    binding = numpy_math_loops()
+    with native.f40_cost_groups(prices, quantities) as (handle, _):
+        assert handle
+        tally = native.observe_f40_groups(handle, np.arange(len(starts), dtype=np.int64),
+            (starts, stops, time, time_end, sequence_end),
+            (sequence, prices, quantities, episode_prices, consumed), scales, cutoff, binding[0],
+            left_axis,right_axis,counts,degrees,parents)
+    assert tally[:2] == (int(eligible.sum()), int(positive.sum()))
+    assert tally[2] > 0 and tally[3] > 0
+    np.testing.assert_array_equal(counts,expected[0])
+    np.testing.assert_array_equal(degrees,expected[1])
+    np.testing.assert_array_equal(_roots(parents),_roots(expected[2]))
+
+
 @pytest.mark.parametrize('finite_columns', [True, False])
 def test_ordered_f40_features_preserve_every_tile_and_rounded_boundary(native, monkeypatch, finite_columns):
     from algobench import formal_calibration_assignment_native as assignment

@@ -857,7 +857,8 @@ class Calibration:
                 **({'prepared_mysql': self.prepared_mysql} if self.prepared_mysql else {}),
                 f40_date_schedule=dict(days=self.a.f40_day_concurrency,anchor_days=self.a.f40_anchor_concurrency,borrow_sides=getattr(self.a,'f40_borrow_sides',False),
                     prepared_use_dictionary=not getattr(self.a,'f40_prepared_plain',False),
-                    **({'grouped_cost': True} if getattr(self.a,'f40_grouped_cost',False) else {})),
+                    **({'grouped_cost': True} if getattr(self.a,'f40_grouped_cost',False) else {}),
+                    **({'grouped_observation': True} if getattr(self.a,'f40_grouped_observation',False) else {})),
                 structural_reduction_workers=self.a.structural_reduction_workers,
                 daily_schedule=dict(overlap_days=self.a.overlap_days,raw_memory_budget_bytes=16*1024**3,
                     parser_threads=getattr(self.a,'parser_threads',4),
@@ -1666,6 +1667,8 @@ class Calibration:
         stage_measurements={}
         from algobench.formal_pair_native import PairNativeExecution,pair_native_execution
         native=self.native_options(f40=True)
+        grouped_cost = getattr(self.a,'f40_grouped_cost',False)
+        grouped_observation = getattr(self.a,'f40_grouped_observation',False)
         from algobench.formal_calibration_assignment_native import calibration_assignment_execution
         with PhaseSampler() as f40_sampler, pair_native_execution(PairNativeExecution(**native) if native else PairNativeExecution()), calibration_assignment_execution(getattr(self.a,'f40_assignment_build',None)):
             stages = calibrate_f40_stages(output_root=self.a.output/'f40',source_root=self.a.output,
@@ -1678,8 +1681,8 @@ class Calibration:
                 prepared_use_dictionary=not getattr(self.a,'f40_prepared_plain',False),
                 process_context='fork',stage_measurements=stage_measurements,resource_sample=adapter.scope_sample,
                 initial_parameters=StructuralCalibrationParameters(**values),input_cache_bytes=8*1024**3,
-                **({'grouped_cost': True, 'assignment_build': self.a.f40_assignment_build}
-                    if getattr(self.a,'f40_grouped_cost',False) else {}),
+                **({'grouped_cost': grouped_cost, 'grouped_observation': grouped_observation,
+                    'assignment_build': self.a.f40_assignment_build} if grouped_cost or grouped_observation else {}),
                 **({"fixed_stages": fixed_stages} if fixed_stages is not None else {}))
         stage_after=adapter.scope_sample()
         endpoints=[dict(active_seconds=row['wall'],cpu_seconds=row['cpu_seconds'],memory_bytes=row['memory_bytes'])
@@ -1832,7 +1835,7 @@ def parse_args(argv=None):
     parser.add_argument('--reuse-fixed-day-inputs', action='store_true',
                         help='固定上游的单日试算在两遍计算间共用已核验的内存行情和时钟')
     parser.add_argument('--share-fixed-stock-preparation', action='store_true',
-                        help='固定上游单日试算中，在同一股票工位复用盘口制备和候选流')
+                        help='固定上游试算按日期和股票复用盘口制备与候选流')
     parser.add_argument('--workers', type=int, choices=(1,4,8,16), default=16)
     parser.add_argument('--day-timeout-seconds', type=int, default=1800)
     parser.add_argument('--f40-borrow-sides',action='store_true')
@@ -1855,6 +1858,8 @@ def parse_args(argv=None):
     parser.add_argument('--f40-assignment-build',type=Path)
     parser.add_argument('--f40-grouped-cost',action='store_true',
                         help='沪市 F40 成本定参对符合数值条件的重股按同价同量分组')
+    parser.add_argument('--f40-grouped-observation',action='store_true',
+                        help='沪市 F40 匹配对重股按同价同量区间统计候选')
     parser.add_argument('--priority-build',type=Path)
     parser.add_argument('--exact-object-build',type=Path)
     parser.add_argument('--event-order-build',type=Path)
@@ -1868,8 +1873,10 @@ def parse_args(argv=None):
     parser.add_argument('--structural-config', type=Path,
         default=REPO/'因子/algobench/configs/formal_real_data_calibration_sse_public_340_v1.yaml')
     args=parser.parse_args(argv)
-    if args.f40_grouped_cost and args.f40_assignment_build is None:
-        parser.error('F40 grouped cost requires a native assignment build')
+    if (args.f40_grouped_cost or args.f40_grouped_observation) and args.f40_assignment_build is None:
+        parser.error('F40 grouped execution requires a native assignment build')
+    if args.f40_grouped_observation and not args.timing_only:
+        parser.error('F40 grouped observation requires bounded timing')
     from algobench.formal_calibration_assignment_native import preferred_assignment_build
     try:
         args.f40_assignment_build = preferred_assignment_build(args.f40_assignment_build)

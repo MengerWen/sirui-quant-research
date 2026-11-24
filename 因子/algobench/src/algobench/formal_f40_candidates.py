@@ -110,7 +110,7 @@ def candidate_axis_positions(index, sequences, ids, source_sequences):
     return np.where(valid, positions, -1).astype(dtype, copy=False)
 
 
-def _grouped_cost_inputs(starts, stops, index, end_sequence, episode_price, consumed,
+def _grouped_linear_inputs(starts, stops, index, end_sequence, episode_price, consumed,
                         end_timestamp, raw_units, parameters):
     if len(index["sequence"]) < 32768 or np.sum(stops - starts, dtype=np.int64) < 64_000_000:
         return None
@@ -154,6 +154,38 @@ def _grouped_cost_inputs(starts, stops, index, end_sequence, episode_price, cons
     return queries, windows, features, group_scales
 
 
+def observe_grouped_candidates(starts, stops, index, end_sequence, episode_price, consumed, end_timestamp,
+                               raw_units, parameters, cutoff, left_axis, right_axis, observation):
+    from .formal_pair_native import current_pair_native_execution
+    from .formal_pair_native_batch import VERIFIED_NUMPY_MATH_VERSION, numpy_math_loops
+    from .formal_calibration_assignment_native import current_calibration_assignment
+    native = current_calibration_assignment()
+    settings = current_pair_native_execution()
+    if (native is None or not native.shared_f40 or settings.enabled or parameters.p != 1
+            or np.__version__ != VERIFIED_NUMPY_MATH_VERSION or not 1e-200 <= cutoff < 1
+            or np.any(left_axis < 0) or np.any(right_axis < 0)):
+        return None
+    inputs = _grouped_linear_inputs(starts, stops, index, end_sequence, episode_price, consumed,
+                                    end_timestamp, raw_units, parameters)
+    if inputs is None:
+        return None
+    queries, windows, columns, scales = inputs
+    try:
+        math, capsules = numpy_math_loops()
+    except RuntimeError:
+        return None
+    with native.f40_cost_groups(columns[1], columns[2]) as (handle, groups):
+        if not handle:
+            return None
+        observed = native.observe_f40_groups(handle, queries, windows, columns,
+            np.append(scales, parameters.theta_qty), cutoff, math, left_axis, right_axis, *observation)
+    from .formal_f40_streaming import _observe
+    full, positive, intervals, near = observed
+    _observe("grouped_observation", episodes=len(queries), groups=groups, eligible=full,
+             positive=positive, intervals=intervals, cutoff_checks=near)
+    return full, positive
+
+
 def linear_candidate_blocks(starts, stops, index, end_sequence, episode_price, consumed,
         end_timestamp, raw_units, parameters, envelope, *, max_pairs, best_only=False, score_floor=-np.inf):
     from .formal_pair_native import current_pair_native_execution
@@ -164,7 +196,7 @@ def linear_candidate_blocks(starts, stops, index, end_sequence, episode_price, c
             from .formal_calibration_assignment_native import current_calibration_assignment
             from .formal_pair_native_batch import VERIFIED_NUMPY_MATH_VERSION
             native = current_calibration_assignment()
-            group_inputs = (_grouped_cost_inputs(starts, stops, index, end_sequence, episode_price, consumed,
+            group_inputs = (_grouped_linear_inputs(starts, stops, index, end_sequence, episode_price, consumed,
                 end_timestamp, raw_units, parameters)
                 if native is not None and np.__version__ == VERIFIED_NUMPY_MATH_VERSION else None)
             if group_inputs is not None:
