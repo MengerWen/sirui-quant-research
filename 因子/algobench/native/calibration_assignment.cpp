@@ -10,6 +10,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <numeric>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -289,7 +290,9 @@ public:
     void observe(Index episodes, Index left_count, Index right_count,
                  const Index* const* integers, const double* const* values, const double* scales,
                  double cutoff, const NumpyLoop* const* math, const Index* left_axis, const Index* right_axis,
-                 Index* counts, Index* degrees, Index* parent, Index* stats) {
+                 Index* counts, Index* degrees, Index* parent, Index* stats,
+                 Index query_start = 0, Index query_stop = -1) {
+        if (query_stop < 0) query_stop = episodes;
         for (std::size_t order = 0; order < groups_.size(); ++order) {
             if (right_axis[order] < 0 || right_axis[order] >= right_count)
                 throw std::invalid_argument("F40 grouped order outside its axis");
@@ -310,7 +313,7 @@ public:
             b = component_root(b, parent);
             if (a != b) parent[std::max(a, b)] = std::min(a, b);
         };
-        for (Index query = 0; query < episodes; ++query) {
+        for (Index query = query_start; query < query_stop; ++query) {
             const auto ep = integers[0][query];
             if (ep < 0 || ep >= episodes || left_axis[ep] < 0 || left_axis[ep] >= left_count)
                 throw std::invalid_argument("F40 grouped episode outside its axis");
@@ -340,6 +343,72 @@ public:
                 if (adjacent > 0) link(left_count+column, left_count+right_axis[positions[rank+1]]);
             }
         }
+    }
+
+    void observe_tiled(Index episodes, Index left_count, Index right_count,
+                 const Index* const* integers, const double* const* values, const double* scales,
+                 double cutoff, const NumpyLoop* const* math, const Index* left_axis, const Index* right_axis,
+                 Index* counts, Index* degrees, Index* parent, Index* stats, Index workers) {
+        const auto queries = integers[0], low = integers[1], high = integers[2];
+        std::vector<Index> work(episodes + 1);
+        Index previous_low = position_;
+        for (Index query = 0; query < episodes; ++query) {
+            const auto ep = queries[query];
+            if (ep < 0 || ep >= episodes || low[ep] < previous_low || high[ep] < low[ep]
+                    || high[ep] > static_cast<Index>(groups_.size()))
+                throw std::invalid_argument("F40 grouped observation windows must advance within the order axis");
+            const auto weight = std::max<Index>(1, high[ep] - low[ep]);
+            if (work[query] > INT64_MAX - weight)
+                throw std::invalid_argument("F40 grouped observation workload exceeds its axis");
+            work[query + 1] = work[query] + weight;
+            previous_low = low[ep];
+        }
+        std::vector<Index> cuts{0};
+        for (Index worker = 1; worker < workers; ++worker) {
+            const auto target = (work.back() / workers) * worker;
+            cuts.push_back(std::lower_bound(work.begin(), work.end(), target) - work.begin());
+        }
+        cuts.push_back(episodes);
+        struct Tile {
+            std::vector<Index> counts, degrees, parent;
+            std::array<Index, 4> stats{};
+            Tile() = default;
+            Tile(Index left, Index right) : counts(left), degrees(right), parent(left + right) {
+                std::iota(parent.begin(), parent.end(), Index{0});
+            }
+        };
+        std::vector<std::future<Tile>> jobs;
+        for (Index worker = 0; worker < workers; ++worker) {
+            const auto begin = cuts[worker], end = cuts[worker + 1];
+            if (begin == end) continue;
+            jobs.push_back(std::async(std::launch::async, [&, begin, end] {
+                F40CostGroups local = *this;
+                local.seek(low[queries[begin]]);
+                Tile tile(left_count, right_count);
+                local.observe(episodes, left_count, right_count, integers, values, scales, cutoff, math,
+                    left_axis, right_axis, tile.counts.data(), tile.degrees.data(), tile.parent.data(),
+                    tile.stats.data(), begin, end);
+                return tile;
+            }));
+        }
+        std::fill_n(stats, 4, Index{0});
+        std::vector<Index> degree_sum(right_count);
+        for (auto& job : jobs) {
+            const auto tile = job.get();
+            for (std::size_t i = 0; i < tile.stats.size(); ++i) stats[i] += tile.stats[i];
+            for (Index row = 0; row < left_count; ++row) counts[row] += tile.counts[row];
+            for (Index column = 0; column < right_count; ++column) degree_sum[column] += tile.degrees[column];
+            for (Index index = 0; index < left_count + right_count; ++index) {
+                if (tile.parent[index] == index) continue;
+                const auto a = component_root(index, parent);
+                const auto b = component_root(tile.parent[index], parent);
+                if (a != b) parent[std::max(a, b)] = std::min(a, b);
+            }
+        }
+        for (std::size_t order = 0; order < groups_.size(); ++order) {
+            degrees[right_axis[order]] = degree_sum[right_axis[order]];
+        }
+        if (episodes) seek(previous_low);
     }
 
     template<class Offset, class Column>
@@ -689,17 +758,31 @@ void calibration_f40_cost_group_close(void* handle) noexcept {
     delete static_cast<F40CostGroups*>(handle);
 }
 
+int calibration_f40_group_observe_tiled(void* handle, std::int64_t episodes, std::int64_t left, std::int64_t right,
+        double cutoff, const std::int64_t* const* integers, const double* const* values, const double* scales,
+        const NumpyLoop* const* math, const std::int64_t* left_axis, const std::int64_t* right_axis,
+        std::int64_t* counts, std::int64_t* degrees, std::int64_t* parent, std::int64_t* stats, int workers) noexcept {
+    return checked([&] {
+        if (!handle || episodes < 0 || left < episodes || right <= 0 || left > INT64_MAX-right || workers < 1 || workers > 8 ||
+                !(cutoff > 0. && cutoff < 1.) || !math || !math[0] || !math[1])
+            throw std::invalid_argument("invalid F40 grouped observation inputs");
+        auto& groups = *static_cast<F40CostGroups*>(handle);
+        if (workers == 1 || episodes < workers) {
+            groups.observe(episodes,left,right,integers,values,scales,cutoff,math,
+                left_axis,right_axis,counts,degrees,parent,stats);
+        } else {
+            groups.observe_tiled(episodes,left,right,integers,values,scales,cutoff,math,
+                left_axis,right_axis,counts,degrees,parent,stats,workers);
+        }
+    });
+}
+
 int calibration_f40_group_observe(void* handle, std::int64_t episodes, std::int64_t left, std::int64_t right,
         double cutoff, const std::int64_t* const* integers, const double* const* values, const double* scales,
         const NumpyLoop* const* math, const std::int64_t* left_axis, const std::int64_t* right_axis,
         std::int64_t* counts, std::int64_t* degrees, std::int64_t* parent, std::int64_t* stats) noexcept {
-    return checked([&] {
-        if (!handle || episodes < 0 || left < episodes || right <= 0 || left > INT64_MAX-right ||
-                !(cutoff > 0. && cutoff < 1.) || !math || !math[0] || !math[1])
-            throw std::invalid_argument("invalid F40 grouped observation inputs");
-        static_cast<F40CostGroups*>(handle)->observe(episodes,left,right,integers,values,scales,cutoff,math,
-            left_axis,right_axis,counts,degrees,parent,stats);
-    });
+    return calibration_f40_group_observe_tiled(handle,episodes,left,right,cutoff,integers,values,scales,math,
+        left_axis,right_axis,counts,degrees,parent,stats,1);
 }
 
 int calibration_f40_group_fill_tiled(void* handle, std::int64_t episodes, std::int64_t left, std::int64_t right,

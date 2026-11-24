@@ -138,8 +138,8 @@ def test_grouped_f40_observation_preserves_degrees_components_and_strict_cutoff(
     time = order_axis * 819
     prices = (100 + order_axis % 3).astype(float)
     quantities = (100 + order_axis % 7 * 100).astype(float)
-    starts = np.array([3, 8, 220, 4501, 4877, 7230], np.int64)
-    stops = starts + 740
+    starts = np.array([3, 8, 220, 312, 850, 1070, 4501, 4877, 6510, 7111, 7230], np.int64)
+    stops = starts + np.array([740, 12, 900, 81, 790, 164, 740, 740, 35, 466, 740], np.int64)
     sequence_end = sequence[starts].astype(np.int64) - 1
     time_end = time[starts] - 25
     episode_prices = prices[starts]
@@ -171,7 +171,7 @@ def test_grouped_f40_observation_preserves_degrees_components_and_strict_cutoff(
     with native.f40_cost_groups(prices, quantities) as (handle, _):
         assert handle
         tally = native.observe_f40_groups(handle,queries,windows,features,scales,cutoff,binding[0],
-            left_axis,right_axis,counts,degrees,parents)
+            left_axis,right_axis,counts,degrees,parents,workers)
     assert tally[:2] == (int(eligible.sum()), int(positive.sum()))
     assert tally[2] > 0 and tally[3] > 0
     np.testing.assert_array_equal(counts,expected[0])

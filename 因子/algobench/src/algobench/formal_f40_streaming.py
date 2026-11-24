@@ -523,11 +523,18 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
     from .formal_f40_execution import current_f40_execution
     execution = current_f40_execution()
     grouped = False
+    observation_workers = 1
     if (execution.grouped_observation and source_builder is structural.build_f40_candidates
             and left_count >= 8192 and right_count >= 32768):
         direct_builder = builder.generate if isinstance(builder, _CandidateReplay) else builder
-        empty, _ = direct_builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
-            minimum_weight=parameters.lambda40, group_observation=(counts, right_degrees, parent))
+        lease = (_borrow_f40_workers(execution, 'f40-grouped-observation',
+                                     max(64 * 1024**2, 192 * (left_count + right_count)))
+                 if native is not None and left_count >= 16_384 and right_count >= 65_536 else None)
+        with lease if lease is not None else nullcontext():
+            observation_workers = 1 + lease.slots if lease is not None else 1
+            empty, _ = direct_builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
+                minimum_weight=parameters.lambda40,
+                group_observation=(counts, right_degrees, parent, observation_workers))
         if empty is not None:
             active_nodes = int(max(np.count_nonzero(counts), np.count_nonzero(right_degrees)))
             grouped = active_nodes > structural._DENSE_MATCHING_MAX_NODES
@@ -553,7 +560,7 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
     counted_at = time.perf_counter()
     if observed:
         _observe("counted", edges=edge_count, left_nodes=left_count, right_nodes=right_count,
-            count_seconds=counted_at-started)
+            count_seconds=counted_at-started, observation_workers=observation_workers if grouped else 1)
     if not edge_count:
         empty.attrs.clear()
         return empty, telemetry
