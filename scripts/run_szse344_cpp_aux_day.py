@@ -204,7 +204,7 @@ def empty_stock(day, code):
 
 def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_after=0, arrow_pages=False,
                         numeric_hash=None, compact_pages=False, required_input_hashes=None, context_codes=(),
-                        order_permutation=None, popen_factory=None):
+                        order_permutation=None, popen_factory_by_table=None):
     """Use the common gateway and let the C++ executable schedule all scored stocks."""
     if context_codes and required_input_hashes is None:
         raise ValueError("unscored extraction context requires an ordered input signature")
@@ -315,7 +315,8 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
             try:
                 for item in iter_raw_day_by_code(plan, arrow_threads=settings.parser_threads_per_stream,
                                                  telemetry_sink=lambda row: query.append(asdict(row)),
-                                                 arrow_frames=arrow_pages, popen_factory=popen_factory):
+                                                 arrow_frames=arrow_pages,
+                                                 popen_factory_by_table=popen_factory_by_table):
                     if item.code in seen or item.code not in extraction_codes:
                         raise ValueError("gateway stock identity differs from the frozen stream pool")
                     seen.add(item.code)
@@ -563,6 +564,8 @@ def main(argv=None, *, on_stocks_ready=None):
     parser.add_argument("--arrow-pages", action="store_true")
     parser.add_argument("--prepared-mysql", type=Path, help="Use a verified Doris prepared-statement client")
     parser.add_argument("--prepared-mysql-sha256")
+    parser.add_argument("--prepared-mysql-tables", nargs="+", choices=TABLES,
+                        help="Select tables for the prepared transport, defaulting to all tables")
     parser.add_argument("--compact-stock-pages", action="store_true")
     parser.add_argument("--code-range-page-size", type=int, default=80)
     parser.add_argument("--page-density-history", type=Path)
@@ -597,6 +600,11 @@ def main(argv=None, *, on_stocks_ready=None):
     if args.prepared_mysql is not None and args.driver != "native-stream":
         parser.error("prepared Doris transport requires the independent C++ stream")
     prepared_mysql = prepared_mysql_identity(args.prepared_mysql, expected_sha256=args.prepared_mysql_sha256)
+    if args.prepared_mysql_tables and not prepared_mysql:
+        parser.error("prepared Doris tables require the verified client")
+    if prepared_mysql:
+        prepared_mysql["tables"] = [table for table in TABLES
+                                    if args.prepared_mysql_tables is None or table in args.prepared_mysql_tables]
     if args.code_range_page_size < 1:
         parser.error("the initial code range must contain at least one stock")
     if args.overlap_reference_audits and (args.driver != "native-stream" or not args.verify_signed_inputs):
@@ -710,8 +718,10 @@ def main(argv=None, *, on_stocks_ready=None):
                 payloads[code] = dict(sources=decode_sources(encoded, day, code, old=True, numeric_hash=numeric_hash), **metrics)
     reused = len(payloads)
     missing = tuple(code for code in codes if code not in payloads)
-    popen_factory = (prepared_mysql_factory(prepared_mysql["path"], expected_sha256=prepared_mysql["sha256"])
-                     if prepared_mysql and missing else None)
+    popen_factory_by_table = None
+    if prepared_mysql and missing:
+        factory = prepared_mysql_factory(prepared_mysql["path"], expected_sha256=prepared_mysql["sha256"])
+        popen_factory_by_table = dict.fromkeys(prepared_mysql["tables"], factory)
     signed_reference = None
     reference_stock_index = None
     signed_reference_wait_seconds = None
@@ -731,7 +741,7 @@ def main(argv=None, *, on_stocks_ready=None):
             payloads.update(native_stock_stream(consumer, plan, day, frozenset(missing), settings, query,
                                                stop_after=args.inject_stop_after, arrow_pages=args.arrow_pages,
                                                numeric_hash=numeric_hash, compact_pages=args.compact_stock_pages,
-                                               popen_factory=popen_factory))
+                                               popen_factory_by_table=popen_factory_by_table))
             if reference_job is not None:
                 wait_started = perf_counter()
                 signed_reference = reference_job.result()

@@ -63,10 +63,10 @@ def test_input_retry_skips_native_scoring_for_wrong_signature(monkeypatch, conte
     proc = SimpleNamespace(stdin=Input(), stdout=io.BytesIO(), wait=lambda: 0)
     items = [SimpleNamespace(code=value, **dict.fromkeys(day_run.TABLES)) for value in sorted((*context_codes, code))]
     monkeypatch.setattr(day_run.subprocess, "Popen", lambda *args, **kwargs: nullcontext(proc))
-    transport = object()
+    transport = {"trade": object()}
 
-    def read(*args, popen_factory, **kwargs):
-        assert popen_factory is transport
+    def read(*args, popen_factory_by_table, **kwargs):
+        assert popen_factory_by_table is transport
         return iter(items)
 
     monkeypatch.setattr(day_run, "iter_raw_day_by_code", read)
@@ -77,7 +77,7 @@ def test_input_retry_skips_native_scoring_for_wrong_signature(monkeypatch, conte
 
     monkeypatch.setattr(day_run, "envelope", digest)
     actual = day_run.native_stock_stream(consumer, None, "2026-01-09", {code}, settings, [],
-        required_input_hashes={code: "a" * 64}, context_codes=context_codes, popen_factory=transport)
+        required_input_hashes={code: "a" * 64}, context_codes=context_codes, popen_factory_by_table=transport)
     assert actual == {code: {"input_tables": identities, "native_compute_skipped": True}}
 
 

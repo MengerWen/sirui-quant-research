@@ -733,17 +733,21 @@ def test_code_range_stream_queries_pages_serially_and_yields_every_code(monkeypa
     }
     calls: list[tuple[str, tuple[str, str]]] = []
     active = {"lock": threading.Lock(), "now": 0, "max": 0}
-    monkeypatch.setattr(
-        query_plan_module,
-        "load_table_code_range",
-        _fake_page_loader(table_codes, calls, active=active, delay=0.01),
-    )
+    trade_factory = object()
+    load = _fake_page_loader(table_codes, calls, active=active, delay=0.01)
+
+    def load_with_transport(spec, **kwargs):
+        assert kwargs.get("popen_factory") is (trade_factory if spec.table == "trade" else None)
+        return load(spec, **kwargs)
+
+    monkeypatch.setattr(query_plan_module, "load_table_code_range", load_with_transport)
     telemetry: list[QueryTelemetry] = []
 
     rows = list(
         iter_raw_day_by_code(
             _paged_plan(["000003", "000001", "000002"], page_size=2),
             arrow_threads=8,
+            popen_factory_by_table={"trade": trade_factory},
             telemetry_sink=telemetry.append,
         )
     )

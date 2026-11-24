@@ -631,6 +631,7 @@ def load_raw_day(
             plan,
             backend=backend,
             popen_factory=popen_factory,
+            popen_factory_by_table={},
             arrow_threads=arrow_threads,
             telemetry_sink=telemetry_sink,
             peak_rss_reader=peak_rss_reader,
@@ -679,6 +680,7 @@ def iter_raw_day_by_code(
     *,
     backend: ParserBackend = "pyarrow",
     popen_factory: PopenFactory | None = None,
+    popen_factory_by_table: Mapping[TableName, PopenFactory] | None = None,
     arrow_threads: int | None = None,
     telemetry_sink: TelemetrySink | None = None,
     peak_rss_reader: Callable[[], int] = process_peak_rss_bytes,
@@ -694,11 +696,15 @@ def iter_raw_day_by_code(
 
     if plan.codes is None:
         raise ValueError("streaming daily extraction requires explicit codes")
+    factories = dict(popen_factory_by_table or {})
+    if factories.keys() - set(plan.tables):
+        raise ValueError("streaming transport table is absent from the query plan")
     if plan.code_range_page_size is not None:
         yield from _iter_code_range_pages(
             plan,
             backend=backend,
             popen_factory=popen_factory,
+            popen_factory_by_table=factories,
             arrow_threads=arrow_threads,
             telemetry_sink=telemetry_sink,
             peak_rss_reader=peak_rss_reader,
@@ -759,8 +765,9 @@ def iter_raw_day_by_code(
                 "metrics": metrics,
                 "peak_rss_reader": peak_rss_reader,
             }
-            if popen_factory is not None:
-                kwargs["popen_factory"] = popen_factory
+            factory = factories.get(spec.table, popen_factory)
+            if factory is not None:
+                kwargs["popen_factory"] = factory
             for code, frame in iter_table_by_code(spec, **kwargs):
                 if stop.is_set():
                     return
@@ -978,6 +985,7 @@ def _iter_code_range_pages(
     *,
     backend: ParserBackend,
     popen_factory: PopenFactory | None,
+    popen_factory_by_table: Mapping[TableName, PopenFactory],
     arrow_threads: int | None,
     telemetry_sink: TelemetrySink | None,
     peak_rss_reader: Callable[[], int],
@@ -1025,8 +1033,9 @@ def _iter_code_range_pages(
             "metrics": metrics,
             "peak_rss_reader": peak_rss_reader,
         }
-        if popen_factory is not None:
-            kwargs["popen_factory"] = popen_factory
+        factory = popen_factory_by_table.get(spec.table, popen_factory)
+        if factory is not None:
+            kwargs["popen_factory"] = factory
         if arrow_frames:
             kwargs["arrow_frames"] = True
         return load_table_code_range(spec, **kwargs), metrics
