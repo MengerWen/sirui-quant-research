@@ -1492,7 +1492,8 @@ def reference_bbo_stock(fixture, config, os, cs, artifacts, specs, *, support_on
 
 @pytest.mark.parametrize('own', [False, True])
 @pytest.mark.parametrize('variant,support,penalty,power', [('native', True, 0., .5), ('native', False, .001, 1.),
-    ('px', True, 0., 1.), ('act', True, 0., 2.), ('px', False, .001, 2.), ('act', False, .001, .5)])
+    ('px', True, 0., 1.), ('act', True, 0., 2.), ('px', False, .001, 2.), ('act', False, .001, .5),
+    ('px', False, 1., 1.)])
 def test_fused_native_bbo_preserves_complete_graph_supports_counts_and_final_matching(native_settings, own, variant, support, penalty, power):
     from algobench.formal_pairing import CandidateGateConfig
     from algobench.formal_bbo_matching import BboResponseCollector

@@ -1425,7 +1425,7 @@ struct BboGeometry {
     std::int64_t old = -1, timestamp = 0, sequence = 0, generation = 0, left = 0, right = 0;
     std::vector<BboWindowRow> window;
     std::int64_t positive[2] = {0, 0}, traversals = 0, hits = 0;
-    double minimum[2] = {0, 0};
+    double minimum[2] = {0, 0}, maximum[2] = {0, 0};
     bool cached = false;
     BboGeometry(const BboSpec& spec, BboMath loops) : p(spec), math(loops) {}
     std::int64_t retained() const { return sizeof(BboGeometry)+window.capacity()*sizeof(BboWindowRow); }
@@ -1461,6 +1461,14 @@ struct BboGeometry {
         }
         std::fill_n(positive, 2, 0);
         std::fill_n(minimum, 2, std::numeric_limits<double>::infinity());
+        std::fill_n(maximum, 2, 0.);
+        const auto record = [&](const BboWindowRow& row) {
+            if (std::isfinite(row.weight) && row.weight > 0) {
+                ++positive[row.kind];
+                minimum[row.kind] = std::min(minimum[row.kind], row.weight);
+                maximum[row.kind] = std::max(maximum[row.kind], row.weight);
+            }
+        };
         if (math.window_exp) {
             std::array<double, 256> inputs;
             std::size_t count = 0;
@@ -1470,10 +1478,7 @@ struct BboGeometry {
                 for (std::size_t i = 0; i < count; ++i) {
                     auto& row = window[first+i];
                     row.weight = p.strength[row.event]*inputs[i];
-                    if (std::isfinite(row.weight) && row.weight > 0) {
-                        ++positive[row.kind];
-                        minimum[row.kind] = std::min(minimum[row.kind], row.weight);
-                    }
+                    record(row);
                 }
                 count = 0;
             };
@@ -1493,9 +1498,7 @@ struct BboGeometry {
             if (!value.first) continue;
             const std::int64_t kind = (buy ? 1 : -1)*p.delta[event] > 0 ? 0 : 1;
             window.push_back({event, value.second, kind});
-            if (std::isfinite(value.second) && value.second > 0) {
-                ++positive[kind]; minimum[kind] = std::min(minimum[kind], value.second);
-            }
+            record(window.back());
         }
     }
 };
@@ -1612,8 +1615,25 @@ struct BboState {
             }
             if (active_memo) std::copy_n(maximum,2,active_memo->maximum);
         } else if (geometry.cached) {
-            if (collect_work) work[6] += geometry.window.size();
-            for (const auto& entry : geometry.window) apply(entry, true, true);
+            bool count[2]{}, update[2]{};
+            for (std::int64_t kind = 0; kind < 2; ++kind) {
+                const auto cap = geometry.maximum[kind]*amplitude[kind];
+                if (!(std::isfinite(cap) && cap > 0)) continue;
+                if (cap <= p.penalty && geometry.minimum[kind]*amplitude[kind] > 0) {
+                    // The same rounded products are positive and below or equal to the penalty.
+                    positive += geometry.positive[kind];
+                    rejected += geometry.positive[kind];
+                    if (collect_work) ++work[3];
+                } else count[kind] = true;
+                update[kind] = amplitude[kind] > maximum[kind];
+                if (update[kind]) maximum[kind] = amplitude[kind];
+            }
+            if (count[0] || count[1] || update[0] || update[1]) {
+                if (collect_work) work[6] += geometry.window.size();
+                for (const auto& entry : geometry.window)
+                    if (count[entry.kind] || update[entry.kind])
+                        apply(entry, count[entry.kind], update[entry.kind]);
+            }
         } else {
             if (collect_work) work[7] += geometry.right-geometry.left;
             for (auto event = geometry.left; event < geometry.right; ++event) {
