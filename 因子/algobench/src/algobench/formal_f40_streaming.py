@@ -479,7 +479,8 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
         empty, _ = direct_builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
             minimum_weight=parameters.lambda40, group_observation=(counts, right_degrees, parent))
         if empty is not None:
-            grouped = max(np.count_nonzero(counts), np.count_nonzero(right_degrees)) > structural._DENSE_MATCHING_MAX_NODES
+            active_nodes = int(max(np.count_nonzero(counts), np.count_nonzero(right_degrees)))
+            grouped = active_nodes > structural._DENSE_MATCHING_MAX_NODES
             if grouped:
                 builder = direct_builder
             else:
