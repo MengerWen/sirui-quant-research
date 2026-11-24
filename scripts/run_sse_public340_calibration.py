@@ -637,8 +637,6 @@ class Calibration:
         if driver is not None:
             from snapshot.native_doris_prepared import prepared_mysql_identity
             self.prepared_mysql = prepared_mysql_identity(driver)
-            if getattr(args, 'prepared_mysql_arrow_ipc', False):
-                self.prepared_mysql['format'] = 'arrow-ipc'
 
     def native_options(self, *, f40=False):
         manifest=getattr(self.a,'pair_native_build',None)
@@ -894,8 +892,7 @@ class Calibration:
             raise ValueError('Doris 预处理客户端与沪市定参签收身份不同')
         if prepared:
             from snapshot.native_doris_prepared import prepared_mysql_factory
-            transport['popen_factory'] = prepared_mysql_factory(prepared['path'],expected_sha256=prepared['sha256'],
-                arrow_ipc=prepared.get('format') == 'arrow-ipc')
+            transport['popen_factory'] = prepared_mysql_factory(prepared['path'],expected_sha256=prepared['sha256'])
         with resource_lease(resource_ledger,parser_threads):
             raw, telemetry = load_memory_day(day, maximum_bytes=raw_day_limit(self.a.overlap_days) if resource_ledger else 16*1024**3,
                 arrow_threads=parser_threads,
@@ -1714,8 +1711,6 @@ def parse_args(argv=None):
     parser.add_argument('--parser-threads',type=int,choices=(1,2,4),default=4)
     parser.add_argument('--sql-limit', type=int, default=2)
     parser.add_argument('--prepared-mysql', type=Path, help='绑定有界定参取数使用的 Doris 预处理客户端')
-    parser.add_argument('--prepared-mysql-arrow-ipc', action='store_true',
-                        help='有界试算使用已验证的预处理客户端读取 Arrow IPC 行情页')
     parser.add_argument('--pair-native-build',type=Path)
     parser.add_argument('--frozen-structural-pair-math', action='store_true',
                         help='结构阶段使用原生融合和冻结浮点运算，六核与 F40 各自保留签收执行契约')
@@ -1778,8 +1773,6 @@ def parse_args(argv=None):
         parser.error('structural window pruning requires a positive row threshold and frozen structural scoring')
     if args.profile_daily_only and (not args.timing_only or len(args.dates or [])!=1):
         parser.error('daily profiling requires timing-only and exactly one date')
-    if args.prepared_mysql_arrow_ipc and (not args.timing_only or args.prepared_mysql is None):
-        parser.error('prepared Doris Arrow transport requires a bounded run and the verified client')
     return args
 
 

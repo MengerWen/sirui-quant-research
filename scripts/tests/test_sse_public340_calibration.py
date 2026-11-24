@@ -54,17 +54,6 @@ def test_bounded_two_pass_kernel_override_requires_both_source_fields():
     assert job.parse_args(base + ['--engineering-kernel','pilot.json','--engineering-kernel-sha256','a'*64]).engineering_kernel == Path('pilot.json')
 
 
-def test_prepared_arrow_transport_requires_a_client_and_bounded_run():
-    args = ['--output','output','--control','control','--hot','hot','--expected-revision','revision',
-        '--prepared-mysql-arrow-ipc']
-    with pytest.raises(SystemExit):
-        job.parse_args([*args, '--timing-only'])
-    with pytest.raises(SystemExit):
-        job.parse_args([*args, '--prepared-mysql', 'driver'])
-    parsed = job.parse_args([*args, '--timing-only', '--prepared-mysql', 'driver'])
-    assert parsed.prepared_mysql_arrow_ipc
-
-
 @pytest.mark.parametrize('name', ['sse-cpp-calibration-20261122', 'sse-cpp-calibration-20261124'])
 def test_bounded_capacity_accounts_for_all_runs_in_the_registered_campaign(name):
     roots=(job.MOUNT/'outputs/sirui'/name, Path('/home/wenjie/.local/state/sirui')/name,
@@ -670,11 +659,22 @@ def test_identity_workers_can_use_the_full_ledger_after_clock_tables_are_release
     campaign.a=SimpleNamespace(control=tmp_path/'control',hot=tmp_path/'hot',overlap_days=6,
         parser_threads=1,profile_daily_only=False,batch_input_identities=True,resource_ledger=ledger)
     campaign.pub=object();campaign.config=object();campaign.native_options=lambda:None
+    campaign.prepared_mysql = dict(path='driver', sha256='a'*64)
+    campaign.identity = dict(prepared_mysql=campaign.prepared_mysql)
     monkeypatch.setitem(sys.modules,'resource',SimpleNamespace(RUSAGE_CHILDREN=-1,getrusage=lambda who:(0.,0.)))
     monkeypatch.setattr(job,'STATE',{})
     monkeypatch.setattr(job,'DAY_CONTEXT',{})
     monkeypatch.setattr(job,'record_day_read',lambda *args:False)
-    monkeypatch.setattr(job,'load_memory_day',lambda *args,**kwargs:(raw,{'tables':[]}))
+    from snapshot import native_doris_prepared
+    connection = object()
+    def prepared_factory(path, *, expected_sha256):
+        assert path == 'driver' and expected_sha256 == 'a'*64
+        return connection
+    monkeypatch.setattr(native_doris_prepared, 'prepared_mysql_factory', prepared_factory)
+    def load_day(*args, popen_factory, **kwargs):
+        assert popen_factory is connection
+        return raw, {'tables': []}
+    monkeypatch.setattr(job, 'load_memory_day', load_day)
     monkeypatch.setattr(job,'read_day',lambda *args,**kwargs:{})
     monkeypatch.setattr(job.pa,'set_cpu_count',lambda count:None)
     monkeypatch.setattr(job.pa,'set_io_thread_count',lambda count:None)
