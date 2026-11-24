@@ -17,7 +17,7 @@
 
 #ifdef SIRUI_DORIS_ARROW_IPC
 #include <arrow/api.h>
-#include <arrow/io/api.h>
+#include <arrow/io/stdio.h>
 #include <arrow/ipc/api.h>
 #endif
 
@@ -161,7 +161,7 @@ public:
         }
         check(mysql_stmt_bind_result(stmt, bindings_.data()) == 0, "doris Arrow statement bind", mysql_stmt_errno(stmt));
         schema_ = arrow::schema(std::move(schema));
-        sink_ = arrow_value(arrow::io::FileOutputStream::Open(fileno(stdout)));
+        sink_ = std::make_shared<arrow::io::StdoutStream>();
         writer_ = arrow_value(arrow::ipc::MakeStreamWriter(sink_, schema_));
         reserve();
     }
@@ -206,6 +206,7 @@ public:
         flush();
         require_arrow(writer_->Close());
         require_arrow(sink_->Close());
+        check(std::fflush(stdout) == 0, "doris prepared Arrow flush");
     }
 
 private:
@@ -242,7 +243,7 @@ private:
     std::array<Cell, max_fields> cells_{};
     std::array<std::unique_ptr<arrow::ArrayBuilder>, max_fields> builders_;
     std::shared_ptr<arrow::Schema> schema_;
-    std::shared_ptr<arrow::io::FileOutputStream> sink_;
+    std::shared_ptr<arrow::io::StdoutStream> sink_;
     std::shared_ptr<arrow::ipc::RecordBatchWriter> writer_;
 };
 
