@@ -77,14 +77,14 @@ def write_worker_trace(stage, context, *, failure=False, **details):
 
 
 def initialize_observed_worker(trace_root, phase_trace, cancel_phase_library, native_stock_stream, *arguments,
-                               native_arrays=None):
+                               native_arrays=None, f40_grouped_assignment=False):
     global _WORKER_TRACE, _WORKER_PHASE_TRACE
     faulthandler.enable(all_threads=True)
     _WORKER_TRACE = Path(trace_root)/f'{os.getpid()}.json'
     _WORKER_PHASE_TRACE = phase_trace
     write_worker_trace('initialize', dict(pid=os.getpid()))
     initialize_worker(*arguments,cancel_phase_library=cancel_phase_library,native_stock_stream=native_stock_stream,
-        native_arrays=native_arrays)
+        native_arrays=native_arrays,f40_grouped_assignment=f40_grouped_assignment)
     write_worker_trace('idle', dict(pid=os.getpid()))
 
 
@@ -522,6 +522,9 @@ def prepare(args):
     if resources['production_pair_sharding'].get('bbo_shared_sparse_assignment') and (
             assignment_library is None or not assignment_library.shared_f40):
         raise ValueError('BBO 共用稀疏指派需要已核验的 F40 构建')
+    if resources.get('f40_grouped_assignment') and (
+            assignment_library is None or not assignment_library.certified_reverse):
+        raise ValueError('F40 分组指派需要已核验的原生匹配证书接口')
     native_f40 = None if assignment_library is None else dict(path=str(assignment.resolve()),
         identity=assignment_library.identity)
     exact_object = getattr(args,'exact_object_build',None)
@@ -1115,7 +1118,8 @@ def stock_probe(args, preflight):
         fixed_interval_upstream=preflight.get('interval_calibration',{}).get('fixed_upstream_sha256'),
         cancel_phase_library=preflight.get('native_cancel_phase'),
         native_stock_stream=preflight['resources'].get('native_stock_pair_stream'),
-        native_arrays=preflight.get('native_arrays'))
+        native_arrays=preflight.get('native_arrays'),
+        f40_grouped_assignment=preflight['resources'].get('f40_grouped_assignment', False))
     records,queries = [],[]
     diagnostic = None
     items = recovered_inputs(read_stocks(day,sorted(args.code),queries,**stock_transport(preflight)),preflight)
@@ -1531,7 +1535,8 @@ def run(args,preflight):
         trace_root=args.control/'worker_context'/args.attempt
         trace_root.mkdir(parents=True,exist_ok=True)
         with ProcessPoolExecutor(max_workers=16,mp_context=context,
-                initializer=partial(initialize_observed_worker,native_arrays=preflight.get('native_arrays')),
+                initializer=partial(initialize_observed_worker,native_arrays=preflight.get('native_arrays'),
+                    f40_grouped_assignment=resources.get('f40_grouped_assignment', False)),
                 initargs=(trace_root,getattr(args,'worker_phase_trace',False),
                     preflight.get('native_cancel_phase'),
                     resources.get('native_stock_pair_stream'),

@@ -102,12 +102,14 @@ def test_shared_stock_scheduler_backfills_light_stock_before_waiting_heavy_stock
     assert shared.snapshot()['active_tasks']==shared.snapshot()['reserved_bytes']==0
 
 
-def test_run_signs_each_day_before_recycling_its_bounded_pool(tmp_path,monkeypatch):
+@pytest.mark.parametrize('grouped_assignment', [False, True])
+def test_run_signs_each_day_before_recycling_its_bounded_pool(tmp_path,monkeypatch,grouped_assignment):
     from concurrent.futures import ThreadPoolExecutor
     from types import SimpleNamespace
     pools, finalized, preloaded = [], [], []
     def pool_factory(**kwargs):
         assert all(pool._shutdown for pool in pools)
+        assert kwargs['initializer'].keywords['f40_grouped_assignment'] is grouped_assignment
         pool=ThreadPoolExecutor(max_workers=2)
         pools.append(pool)
         return pool
@@ -140,7 +142,8 @@ def test_run_signs_each_day_before_recycling_its_bounded_pool(tmp_path,monkeypat
     days=['2024-02-22','2024-10-29','2026-03-12']
     args=SimpleNamespace(workers=16,date=days,hot=tmp_path/'hot',control=tmp_path/'control',
         output=tmp_path/'output',expected_revision='a'*40,attempt='bounded')
-    resources=dict(production_pair_sharding={},f40_candidate_memory_mib=1,bounded_pool_days=2)
+    resources=dict(production_pair_sharding={},f40_candidate_memory_mib=1,bounded_pool_days=2,
+        f40_grouped_assignment=grouped_assignment)
     value=entry.run(args,dict(dates=days,resources=resources,runtime_sha256='runtime',
         runtime_path=None,sources={},manifest={'scope_sha256':'scope'},
         members={day:['600000'] for day in days},content_sha256='preflight'))

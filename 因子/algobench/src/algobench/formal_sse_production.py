@@ -120,7 +120,7 @@ def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings,
                       f40_cache_roots=(), worker_reclaim_threshold_bytes=1536*1024**2,
                       additional_stock_metadata=None, assignment_build=None, exact_object_build=None, *,
                       interval_probe=False, fixed_interval_upstream=None, cancel_phase_library=None,
-                      native_stock_stream=None, native_arrays=None):
+                      native_stock_stream=None, native_arrays=None, f40_grouped_assignment=False):
     from .formal_runtime_corrected344 import local_parameter_sources
     from .formal_worker_memory import freeze_shared_runtime
     if type(worker_reclaim_threshold_bytes) is not int or worker_reclaim_threshold_bytes < 0:
@@ -144,6 +144,7 @@ def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings,
     _WORKER['assignment_build']=assignment_build
     _WORKER['exact_object_build']=exact_object_build
     _WORKER['native_stock_stream']=native_stock_stream
+    _WORKER['f40_grouped_assignment'] = f40_grouped_assignment
     if native_arrays is not None:
         from .formal_array_native import ArrayNativeExecution
         _WORKER['native_arrays'] = ArrayNativeExecution(**native_arrays['execution'])
@@ -292,7 +293,8 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
         if on_phase: on_phase('public_input_complete')
         f40_cache_telemetry={}
         f40_cache_entries=state.get('f40_cache_by_stock',{}).get(item.date+'/'+item.code,{})
-        parallel_f40 = {}
+        grouped_assignment = state.get('f40_grouped_assignment', False) and not reference
+        parallel_f40 = {'matching_compute_ledger': state['ledger']} if grouped_assignment else {}
         if f40_parallel_graph and not reference:
             path, graph_bytes = f40_parallel_graph
             parallel_f40 = dict(matching_lock=path, matching_memory_bytes=graph_bytes,
@@ -301,7 +303,8 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             candidate_memory_reservation_bytes=f40_candidate_reservation_bytes,stock=item.date+'/'+item.code,
             matching_memo=f40_memo,cache_entries=f40_cache_entries,
             require_matching_cache=bool(f40_cache_entries),
-            grouped_observation=f40_grouped_observation and not reference,
+            grouped_observation=(f40_grouped_observation or grouped_assignment) and not reference,
+            certified_reverse=grouped_assignment,
             matching_cache_telemetry=f40_cache_telemetry,**parallel_f40)
         if on_phase: on_phase('main_engine_begin')
         from .formal_calibration_assignment_native import calibration_assignment_execution

@@ -81,6 +81,8 @@ def resource_settings(resources):
         raise ValueError('model328 worker CPU recording setting must be boolean')
     if type(resources.get("clock_delta_encoding", False)) is not bool:
         raise ValueError("channel clock delta encoding must be boolean")
+    if type(resources.get("f40_grouped_assignment", False)) is not bool:
+        raise ValueError("F40 grouped assignment must be boolean")
     if resources.get("order_audit_storage", "full") not in ("full", "memory_summary"):
         raise ValueError("model328 order audit policy must be full or memory_summary")
     backlog = resources.get('source_unsigned_backlog_days', 2)
