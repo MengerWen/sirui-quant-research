@@ -2,20 +2,33 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from algobench.formal_bbo_interval import BboIntervalAccumulator, build_interval_accumulator
+from algobench.formal_bbo_interval import (
+    BboIntervalAccumulator,
+    build_interval_accumulator,
+    side_interval_geometry,
+)
 from algobench.formal_bbo_matching import BboEdgeAccumulator
 
 
 @pytest.mark.parametrize("block_size", [1, 31, 250000])
 @pytest.mark.parametrize("method", ["append_ranges", "append_event_ranges"])
-def test_interval_and_hash_partitions_preserve_complete_graph_across_batches(block_size, method):
+@pytest.mark.parametrize("side_geometry", [False, True])
+def test_interval_and_hash_partitions_preserve_complete_graph_across_batches(block_size, method, side_geometry):
     rng = np.random.default_rng(3135)
     count, event_count = 103, 17
     ids = np.arange(13, dtype=np.int64) + 2**54
     starts = rng.integers(0, 8, len(ids), dtype=np.int64)
     stops = starts + rng.integers(1, 10, len(ids), dtype=np.int64)
     sides = rng.integers(0, 2, event_count, dtype=np.int8)
-    actual = BboIntervalAccumulator(ids, starts, stops, sides)
+    geometry = {}
+    if side_geometry:
+        order_sides = (np.arange(len(ids)) % 3 - 1).astype(np.int8)
+        compact = side_interval_geometry(starts, stops, sides, order_sides)
+        expected_cells = sum(np.count_nonzero(sides[start:stop] == side)
+            for start, stop, side in zip(starts, stops, order_sides, strict=True))
+        assert compact[1].sum() == expected_cells < (stops - starts).sum()
+        geometry = dict(order_sides=order_sides, geometry=compact)
+    actual = BboIntervalAccumulator(ids, starts, stops, sides, **geometry)
     reference = BboEdgeAccumulator()
     for _ in range(3):
         sources = rng.integers(0, count, 160, dtype=np.int64)
@@ -38,6 +51,10 @@ def test_interval_and_hash_partitions_preserve_complete_graph_across_batches(blo
     assert actual.source_count == reference.source_count
     assert actual.direct_candidates > 0 and actual.fallback_candidates > 0
     assert actual.direct_candidates + actual.fallback_candidates == actual.source_count
+    if side_geometry:
+        reasons = actual.telemetry()["fallback_reasons"]
+        assert all(value > 0 for value in reasons.values())
+        assert sum(reasons.values()) == actual.fallback_candidates
     pd.testing.assert_frame_equal(actual.match(np.arange(event_count), np.arange(event_count), 0.),
         reference.match(np.arange(event_count), np.arange(event_count), 0.), check_exact=True)
 

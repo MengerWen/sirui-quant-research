@@ -350,16 +350,20 @@ class BboSideSink(PairReducerSink):
             batch_measurements = []
         if compare_matching and self._interval_trial is None:
             if interval_comparison:
-                from .formal_bbo_interval import BboIntervalAccumulator, interval_order_bounds
+                from .formal_bbo_interval import BboIntervalAccumulator, interval_order_bounds, side_interval_geometry
                 interval_started = time.perf_counter()
                 bounds = interval_order_bounds(indexed.orders,indexed.ts,side=self.diagnostic_side)
                 cap = 384_000_000 if self.diagnostic_batch_count == 1 else 768_000_000
-                full_side_cells = cells = 0
+                event_sides = (~(indexed.bid_changed if indexed.own else ~indexed.bid_changed)).astype(np.int8)
+                sides = indexed.orders['side']
+                order_sides = (sides.map({'B': 0, 'S': 1}).fillna(-1).to_numpy(dtype=np.int8))
+                full_side_cells = full_side_compatible_cells = cells = 0
                 replacement_count = None
                 if bounds is not None:
                     starts, stops = bounds
                     full_side_cells = int((stops-starts).sum())
-                    cells = full_side_cells
+                    geometry = side_interval_geometry(starts, stops, event_sides, order_sides)
+                    full_side_compatible_cells = cells = int(geometry[1].sum())
                     if self.diagnostic_batch_count == 1:
                         replacements = np.unique(np.asarray(arrays.array('replacement_order_id'), dtype=np.int64))
                         positions = indexed.orders.index.get_indexer(replacements)
@@ -368,17 +372,20 @@ class BboSideSink(PairReducerSink):
                         # 本次消费只有这些替换委托，事件轴和全部匹配候选照常参与。
                         starts[~present] = 0
                         stops[~present] = 0
-                        cells = int((stops-starts).sum())
+                        geometry = side_interval_geometry(starts, stops, event_sides, order_sides)
+                        cells = int(geometry[1].sum())
                         replacement_count = len(replacements)
                 if not 0 < cells <= cap:
                     raise BboBatchDiagnostic(dict(diagnostic=True,factor_production_accepted=False,
                         candidate_backend=self.diagnostic_backend,input_candidate_rows=arrays.num_rows,
                         available_batch_rows=view.num_rows,potential_cells=cells,maximum_cells=cap,
-                        full_side_cells=full_side_cells,sampled_replacement_orders=replacement_count,
+                        full_side_cells=full_side_cells,full_side_compatible_cells=full_side_compatible_cells,
+                        sampled_replacement_orders=replacement_count,
                         interval_admitted=False))
                 indexed._accumulator = BboIntervalAccumulator(indexed.orders.index.to_numpy(dtype=np.int64),
-                    *bounds,(~(indexed.bid_changed if indexed.own else ~indexed.bid_changed)).astype(np.int8))
+                    *bounds,event_sides,order_sides=order_sides,geometry=geometry)
                 interval_facts = dict(maximum_cells=cap,full_side_cells=full_side_cells,
+                    full_side_compatible_cells=full_side_compatible_cells,
                     sampled_replacement_orders=replacement_count,interval_initialization_seconds=time.perf_counter()-interval_started,
                     interval_slot_bytes=indexed._accumulator.slots.nbytes)
                 reference._accumulator = native_graph_accumulator(BboEdgeAccumulator(),self.native_build_manifest)
@@ -434,6 +441,7 @@ class BboSideSink(PairReducerSink):
         if interval_comparison and self.diagnostic_batch_count > 1:
             batch_measurements.append(dict(candidate_rows=input_rows, available_rows=available_rows,
                 graph_edges=indexed._accumulator.count, candidate_products=indexed._accumulator.source_count,
+                interval_storage=indexed._accumulator.telemetry(),
                 reference_seconds=reference_seconds, candidate_seconds=indexed_seconds))
             if len(batch_measurements) < self.diagnostic_batch_count:
                 self._interval_trial = (indexed, sparse_components, interval_facts, batch_measurements)

@@ -240,7 +240,7 @@ class NativePairLibrary:
             covered_ranges.restype = ct.c_int
         self.library.pair_bbo_graph_flush.argtypes = [_P]+[_I]*2+[_P]*5
         self.library.pair_bbo_graph_indexed.argtypes = [_P]+[_I]*2+[_P]*5
-        self.library.pair_bbo_graph_intervals.argtypes = [_P]*8+[_I]*4+[_P]
+        self.library.pair_bbo_graph_side_intervals.argtypes = [_P]*8+[_I]*4+[_P]
         self.library.pair_candidate_stock_size.restype = _I
         if self.library.pair_candidate_stock_size() != 112:
             raise ValueError('native candidate stock ABI mismatch')
@@ -347,7 +347,7 @@ class NativePairLibrary:
                      'pair_response_features', 'pair_response_time', 'pair_response_profiles',
                      'pair_response_index_create', 'pair_response_index_query', 'pair_response_group',
                      'pair_bbo_graph_rehash', 'pair_bbo_graph_edges', 'pair_bbo_graph_ranges',
-                     'pair_bbo_graph_flush', 'pair_bbo_graph_indexed', 'pair_bbo_graph_intervals',
+                     'pair_bbo_graph_flush', 'pair_bbo_graph_indexed', 'pair_bbo_graph_side_intervals',
                      'pair_candidate_create', 'pair_candidate_next',
                      'pair_local_plan_create', 'pair_local_plan_advance', 'pair_local_plan_export',
                      'pair_plan_create', 'pair_plan_advance', 'pair_plan_export', 'pair_plan_group_export',

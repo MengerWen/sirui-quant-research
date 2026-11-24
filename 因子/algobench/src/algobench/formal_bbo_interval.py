@@ -7,12 +7,12 @@ import pandas as pd
 from .formal_bbo_matching import BboEdgeAccumulator, _put_edge, _graph_function, njit
 
 
-def _accumulate_intervals(slots, row_starts, row_stops, row_offsets, event_sides,
+def _accumulate_intervals(slots, row_starts, row_stops, row_offsets, row_origins, event_codes, event_sides,
         data, scores, count, fallback_slots, fallback_data, fallback_scores, fallback_count,
         starts, stops, events, kernels, values, sources, row_codes, sides,
         positions, new_id, action_ts, action_seq, old_id, new_ts, new_seq,
         candidate, amplitude, limit, source_offset, multiply):
-    consumed = direct_count = 0
+    consumed = direct_count = outside_directory = before_interval = after_interval = wrong_side = 0
     while candidate < len(starts) and consumed < limit:
         if amplitude >= stops[candidate]:
             candidate += 1
@@ -30,7 +30,7 @@ def _accumulate_intervals(slots, row_starts, row_stops, row_offsets, event_sides
                 and side == event_sides[event])
             if direct:
                 direct_count += 1
-                cell = row_offsets[code] + event - row_starts[code]
+                cell = row_offsets[code] + event_codes[event] - row_origins[code]
                 row = slots[cell]
                 if row >= 0 and score < scores[row]:
                     amplitude += 1
@@ -52,6 +52,14 @@ def _accumulate_intervals(slots, row_starts, row_stops, row_offsets, event_sides
                 data[6, row], data[7, row] = new_ts[original], new_seq[original]
                 data[8, row] = ordinal_offset + amplitude
             else:
+                if code < 0:
+                    outside_directory += 1
+                elif event < row_starts[code]:
+                    before_interval += 1
+                elif event >= row_stops[code]:
+                    after_interval += 1
+                else:
+                    wrong_side += 1
                 original = sources[amplitude]
                 source = positions[original]
                 fallback_count = _put_edge(fallback_slots, fallback_data, fallback_scores,
@@ -59,7 +67,8 @@ def _accumulate_intervals(slots, row_starts, row_stops, row_offsets, event_sides
                     action_ts[original], action_seq[original], old_id[source],
                     new_ts[original], new_seq[original], ordinal_offset + amplitude)
             amplitude += 1
-    return count, fallback_count, candidate, amplitude, consumed, direct_count
+    return (count, fallback_count, candidate, amplitude, consumed, direct_count,
+        outside_directory, before_interval, after_interval, wrong_side)
 
 
 _accumulate_intervals = njit(cache=True, nogil=True)(_accumulate_intervals) if njit else _accumulate_intervals
@@ -76,6 +85,15 @@ class _DirectEdgeStorage(BboEdgeAccumulator):
             self.data, self.scores = data, scores
 
 
+def side_interval_geometry(starts, stops, event_sides, order_sides):
+    buy_prefix = np.r_[0, np.cumsum(event_sides == 0, dtype=np.int64)]
+    sell_prefix = np.arange(len(buy_prefix), dtype=np.int64) - buy_prefix
+    origins = np.where(order_sides == 0, buy_prefix[starts], sell_prefix[starts])
+    ends = np.where(order_sides == 0, buy_prefix[stops], sell_prefix[stops])
+    event_codes = np.where(event_sides == 0, buy_prefix[:-1], sell_prefix[:-1])
+    return origins, np.where(order_sides >= 0, ends - origins, 0), event_codes
+
+
 class BboIntervalAccumulator:
     supports_range_index = True
     prefer_direct_ranges = True
@@ -84,16 +102,21 @@ class BboIntervalAccumulator:
     sparse_solver = None
     graph_execution = staticmethod(nullcontext)
 
-    def __init__(self, order_ids, starts, stops, event_sides):
+    def __init__(self, order_ids, starts, stops, event_sides, *, order_sides=None, geometry=None):
         self.order_axis = pd.Index(order_ids)
         self.starts, self.stops = starts, stops
-        self.offsets = np.r_[0, np.cumsum(stops - starts)].astype(np.int64)
+        self.order_sides = order_sides
+        if geometry is None:
+            geometry = (starts, stops - starts, np.arange(len(event_sides), dtype=np.int64))
+        self.origins, lengths, self.event_codes = geometry
+        self.offsets = np.r_[0, np.cumsum(lengths)].astype(np.int64)
         if self.offsets[-1] > np.iinfo(np.int32).max:
             raise ValueError("BBO interval grid exceeds its row index width")
         self.slots = np.full(int(self.offsets[-1]), -1, dtype=np.int32)
         self.event_sides = event_sides
         self.direct, self.fallback = _DirectEdgeStorage(), BboEdgeAccumulator()
         self.source_count = self.direct_candidates = self.fallback_candidates = 0
+        self.fallback_reasons = dict(outside_directory=0, before_interval=0, after_interval=0, wrong_side=0)
         self._indexed = False
         self.clear_batch()
 
@@ -118,6 +141,9 @@ class BboIntervalAccumulator:
         if key not in self._encodings:
             codes = self._order_codes[prepared["positions"][sources]]
             sides = (~prepared["buy"][sources]).astype(np.int8)
+            if self.order_sides is not None and len(self.order_sides):
+                mismatched = (codes >= 0) & (self.order_sides[codes] != sides)
+                codes[mismatched] = -1
             self._encodings[key] = sources, codes, sides
         _, codes, sides = self._encodings[key]
         return codes, sides
@@ -140,8 +166,9 @@ class BboIntervalAccumulator:
                 self.direct._reserve(limit)
                 self.fallback._reserve(limit)
                 (self.direct.count, self.fallback.count, candidate, amplitude, consumed,
-                    direct_count) = accumulate(self.slots, self.starts, self.stops,
-                        self.offsets, self.event_sides, self.direct.data, self.direct.scores, self.direct.count,
+                    direct_count, *fallback_reasons) = accumulate(self.slots, self.starts, self.stops,
+                        self.offsets, self.origins, self.event_codes, self.event_sides,
+                        self.direct.data, self.direct.scores, self.direct.count,
                         self.fallback.slots, self.fallback.data, self.fallback.scores, self.fallback.count,
                         starts, stops, events, kernels, values, sources, codes, sides, *arrays,
                         candidate, amplitude, limit, self.source_count, _multiply)
@@ -150,6 +177,8 @@ class BboIntervalAccumulator:
                 self.source_count += consumed
                 self.direct_candidates += direct_count
                 self.fallback_candidates += consumed - direct_count
+                for reason, count in zip(self.fallback_reasons, fallback_reasons, strict=True):
+                    self.fallback_reasons[reason] += count
                 remaining -= consumed
 
     def append_event_ranges(self, starts, stops, events, kernels, values, sources, prepared, **kwargs):
@@ -214,14 +243,19 @@ class BboIntervalAccumulator:
     def retained_bytes(self):
         return (self.direct.retained_bytes() + self.fallback.retained_bytes() + self.slots.nbytes
             + self.starts.nbytes + self.stops.nbytes + self.offsets.nbytes + self.event_sides.nbytes
+            + self.event_codes.nbytes + (0 if self.origins is self.starts else self.origins.nbytes)
+            + (0 if self.order_sides is None else self.order_sides.nbytes)
             + (0 if self._order_codes is None else self._order_codes.nbytes)
             + (0 if self._merged_graph is None else self._merged_graph.retained_bytes())
             + sum(codes.nbytes + sides.nbytes for _, codes, sides in self._encodings.values()))
 
     def telemetry(self):
-        return dict(mode="bounded_event_intervals", potential_cells=len(self.slots),
+        evidence = dict(mode="bounded_event_intervals", potential_cells=len(self.slots),
             direct_candidates=self.direct_candidates, fallback_candidates=self.fallback_candidates,
             direct_edges=self.direct.count, fallback_edges=self.fallback.count)
+        if self.order_sides is not None:
+            evidence['fallback_reasons'] = dict(self.fallback_reasons)
+        return evidence
 
 
 def interval_order_bounds(orders, event_ts, *, side=None):

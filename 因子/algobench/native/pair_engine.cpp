@@ -3821,7 +3821,7 @@ int pair_bbo_graph_indexed(BboGraph* graph, std::int64_t rows, std::int64_t even
     });
 }
 
-int pair_bbo_graph_intervals(BboGraph* direct, BboGraph* fallback, std::int32_t* slots,
+int pair_bbo_graph_side_intervals(BboGraph* direct, BboGraph* fallback, std::int32_t* slots,
                              const std::int64_t* const* grid, const std::int8_t* event_sides,
                              const std::int64_t* const* input, const double* const* values,
                              const std::int8_t* sides, std::int64_t windows, std::int64_t limit,
@@ -3830,6 +3830,7 @@ int pair_bbo_graph_intervals(BboGraph* direct, BboGraph* fallback, std::int32_t*
         fallback->validate();
         auto candidate = state[0], amplitude = state[1];
         std::int64_t consumed = 0, direct_count = 0;
+        std::int64_t outside_directory = 0, before_interval = 0, after_interval = 0, wrong_side = 0;
         while (candidate < windows && consumed < limit) {
             if (amplitude >= input[1][candidate]) {
                 ++candidate;
@@ -3837,6 +3838,7 @@ int pair_bbo_graph_intervals(BboGraph* direct, BboGraph* fallback, std::int32_t*
                 continue;
             }
             const auto event = input[2][candidate];
+            const auto event_code = grid[4][event];
             const auto stop = std::min(input[1][candidate], amplitude+limit-consumed);
             const auto ordinal_offset = source_offset+consumed-amplitude;
             consumed += stop-amplitude;
@@ -3848,7 +3850,7 @@ int pair_bbo_graph_intervals(BboGraph* direct, BboGraph* fallback, std::int32_t*
                     && side == event_sides[event];
                 if (in_interval) {
                     ++direct_count;
-                    const auto cell = grid[2][code]+event-grid[0][code];
+                    const auto cell = grid[2][code]+event_code-grid[3][code];
                     auto row = static_cast<std::int64_t>(slots[cell]);
                     if (row >= 0 && score < direct->scores[row]) continue;
                     const auto original = input[3][amplitude], source = input[4][original];
@@ -3866,6 +3868,10 @@ int pair_bbo_graph_intervals(BboGraph* direct, BboGraph* fallback, std::int32_t*
                     direct->at(5, row) = input[8][source]; direct->at(6, row) = input[9][original];
                     direct->at(7, row) = input[10][original]; direct->at(8, row) = ordinal_offset+amplitude;
                 } else {
+                    if (code < 0) ++outside_directory;
+                    else if (event < grid[0][code]) ++before_interval;
+                    else if (event >= grid[1][code]) ++after_interval;
+                    else ++wrong_side;
                     const auto original = input[3][amplitude], source = input[4][original];
                     fallback->put(event, side, input[5][source], score, input[6][original], input[7][original],
                         input[8][source], input[9][original], input[10][original], ordinal_offset+amplitude);
@@ -3873,6 +3879,7 @@ int pair_bbo_graph_intervals(BboGraph* direct, BboGraph* fallback, std::int32_t*
             }
         }
         state[0] = candidate; state[1] = amplitude; state[2] = consumed; state[3] = direct_count;
+        state[4] = outside_directory; state[5] = before_interval; state[6] = after_interval; state[7] = wrong_side;
     });
 }
 std::int64_t pair_response_index_config_size() noexcept { return sizeof(ResponseIndexConfig); }

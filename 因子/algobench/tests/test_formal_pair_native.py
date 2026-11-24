@@ -836,15 +836,21 @@ def test_native_response_rule_selection_preserves_nan_zero_and_full_integer_ties
 
 def prepare_bbo_graph_fixture(method, rows=3017, block_size=17, *, graph_factory=None):
     from algobench.formal_bbo_matching import BboEdgeAccumulator
-    from algobench.formal_bbo_interval import BboIntervalAccumulator
+    from algobench.formal_bbo_interval import BboIntervalAccumulator, side_interval_geometry
     rng = np.random.default_rng(3135)
     count, event_count, amplitude_count = 103, 257, 4096
     ids = np.r_[np.arange(128, dtype=np.int64)+2**60, np.iinfo(np.int64).min, np.iinfo(np.int64).max]
     starts = rng.integers(0, 128, len(ids), dtype=np.int64)
     stops = starts+rng.integers(1, 129, len(ids), dtype=np.int64)
     sides = rng.integers(0, 2, event_count, dtype=np.int8)
-    accumulator = (BboIntervalAccumulator(ids, starts, stops, sides) if method == 'interval'
-        else (graph_factory or BboEdgeAccumulator)())
+    if method == 'side_interval':
+        order_sides = (np.arange(len(ids)) % 3 - 1).astype(np.int8)
+        geometry = side_interval_geometry(starts, stops, sides, order_sides)
+        accumulator = BboIntervalAccumulator(ids, starts, stops, sides, order_sides=order_sides, geometry=geometry)
+    elif method == 'interval':
+        accumulator = BboIntervalAccumulator(ids, starts, stops, sides)
+    else:
+        accumulator = (graph_factory or BboEdgeAccumulator)()
     windows = (rows+31)//32
     lower = rng.integers(0, amplitude_count-32, windows, dtype=np.int64)
     upper = lower+32
@@ -870,19 +876,24 @@ def bbo_graph_fixture(method, rows=3017, block_size=17):
     return accumulator, ts, seq
 
 
-@pytest.mark.parametrize('method', ['ranges', 'event', 'interval'])
+@pytest.mark.parametrize('method', ['ranges', 'event', 'interval', 'side_interval'])
 @pytest.mark.parametrize('block_size', [1, 17, 250000])
 def test_native_bbo_complete_graph_preserves_candidates_sources_and_growth(native_settings, method, block_size):
     expected, ts, seq = bbo_graph_fixture(method, block_size=block_size)
     with pair_native_execution(native_settings):
         actual, _, _ = bbo_graph_fixture(method, block_size=block_size)
         actual_frame = actual.frame(ts, seq)
-        if method != 'interval':
+        if method in ('ranges', 'event'):
             # 原生 rehash 与当前整数混合规则共用相同桶布局。
             np.testing.assert_array_equal(actual.slots, expected.slots)
         else:
             assert actual.direct_candidates == expected.direct_candidates
             assert actual.fallback_candidates == expected.fallback_candidates
+            assert actual.fallback_reasons == expected.fallback_reasons
+        a, b = ((actual._complete_graph(), expected._complete_graph())
+            if method in ('interval', 'side_interval') else (actual, expected))
+        np.testing.assert_array_equal(a.data[:, :a.count], b.data[:, :b.count])
+        np.testing.assert_array_equal(a.scores[:a.count].view(np.uint64), b.scores[:b.count].view(np.uint64))
         pd.testing.assert_frame_equal(expected.frame(ts, seq), actual_frame, check_exact=True)
         expected_match = expected.match(ts, seq, .001)
         actual_match = actual.match(ts, seq, .001)

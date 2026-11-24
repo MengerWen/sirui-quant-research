@@ -136,7 +136,7 @@ def accumulate_indexed_edges(slots, data, scores, count, event, winners, values,
     return int(graph.count)
 
 
-def accumulate_intervals(slots, row_starts, row_stops, row_offsets, event_sides,
+def accumulate_intervals(slots, row_starts, row_stops, row_offsets, row_origins, event_codes, event_sides,
         data, scores, count, fallback_slots, fallback_data, fallback_scores, fallback_count,
         starts, stops, events, kernels, values, sources, row_codes, sides,
         positions, new_id, action_ts, action_seq, old_id, new_ts, new_seq,
@@ -146,12 +146,12 @@ def accumulate_intervals(slots, row_starts, row_stops, row_offsets, event_sides,
     fallback = _graph(fallback_slots, fallback_data, fallback_scores, fallback_count)
     integers, floating, _ = _range_inputs(starts, stops, events, kernels, values, sources,
         positions, np.empty(0, np.uint8), new_id, action_ts, action_seq, old_id, new_ts, new_seq, row_codes)
-    grid = [_array(a, np.int64) for a in (row_starts, row_stops, row_offsets)]
+    grid = [_array(a, np.int64) for a in (row_starts, row_stops, row_offsets, row_origins, event_codes)]
     event_sides, sides = _array(event_sides, np.int8), _array(sides, np.int8)
     if slots.dtype != np.int32 or not slots.flags.c_contiguous or not slots.flags.writeable:
         raise ValueError('native BBO interval slots must be writable contiguous int32')
-    state = np.array((candidate, amplitude, 0, 0), np.int64)
-    native.check(native.library.pair_bbo_graph_intervals(ct.byref(direct), ct.byref(fallback),
+    state = np.array((candidate, amplitude, 0, 0, 0, 0, 0, 0), np.int64)
+    native.check(native.library.pair_bbo_graph_side_intervals(ct.byref(direct), ct.byref(fallback),
         _pointer(slots), _pointers(grid), _pointer(event_sides), _pointers(integers), _pointers(floating),
         _pointer(sides), len(starts), limit, source_offset, int(multiply), _pointer(state)))
     return int(direct.count), int(fallback.count), *map(int, state)
