@@ -556,17 +556,19 @@ def _validate_common_state_per_event(frame: pd.DataFrame) -> None:
             )
         return
     positions = np.flatnonzero(same_event)
+    next_positions = positions + 1
     for column in _COMMON_PRESTATE_COLUMNS:
         values = frame[column].to_numpy(copy=False)
         left = values[positions]
-        right = values[positions + 1]
-        comparable = ~pd.isna(left) & ~pd.isna(right)
-        unequal = np.zeros(len(left), dtype=bool)
-        comparable_positions = np.flatnonzero(comparable)
-        unequal[comparable_positions] = (
-            left[comparable_positions] != right[comparable_positions]
-        )
-        conflicting = comparable & unequal
+        right = values[next_positions]
+        if values.dtype.kind in "biu":
+            conflicting = left != right
+        elif values.dtype.kind == "f":
+            conflicting = (left != right) & ~np.isnan(left) & ~np.isnan(right)
+        else:
+            comparable = ~pd.isna(left) & ~pd.isna(right)
+            conflicting = np.zeros(len(left), dtype=bool)
+            conflicting[comparable] = left[comparable] != right[comparable]
         if np.any(conflicting):
             position = int(positions[np.flatnonzero(conflicting)[0]])
             keys = (int(channels[position]), int(sequences[position]))
