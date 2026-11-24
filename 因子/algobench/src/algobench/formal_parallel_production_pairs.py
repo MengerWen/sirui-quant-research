@@ -336,7 +336,7 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, owner
                         'wall_seconds', 'cpu_seconds', 'matching_seconds', 'response_seconds',
                         'graph_edges', 'traversal', 'native_graph_identity','transferred_graph_edges')}
                         | {key:row[key] for key in ('checkpoint_reused','checkpoint_key','historical_cost',
-                                                   'shared_sparse_assignment') if key in row}
+                                                   'shared_sparse_assignment','component_csr_measurements') if key in row}
                         for row in sides)
                     del futures, sides
     finally:

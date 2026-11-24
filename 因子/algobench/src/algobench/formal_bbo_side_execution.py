@@ -165,9 +165,14 @@ def native_graph_accumulator(storage,manifest, *, packed_slots=True, component_c
     from .formal_bbo_interval import BboIntervalAccumulator
     if storage.count:
         raise ValueError('原生 BBO 后端在候选消费前绑定')
+    if not isinstance(storage,(BboIntervalAccumulator,BboEdgeAccumulator)):
+        raise ValueError('原生 BBO 后端不支持此完整图布局')
+    native = NativeBboEdgeAccumulator(manifest, packed_slots=packed_slots)
+    if component_csr:
+        native.csr_measurements = []
+        native.unique_csr_builder = native.component_csr
     if isinstance(storage,BboIntervalAccumulator):
         from .formal_pair_native import pair_native_execution
-        native = NativeBboEdgeAccumulator(manifest)
         storage.graph_execution = partial(pair_native_execution, native.execution)
         storage.native_identity = native.native_identity
         storage.product_ranges = native.product_ranges
@@ -175,12 +180,10 @@ def native_graph_accumulator(storage,manifest, *, packed_slots=True, component_c
         storage.component_finder = native.component_finder
         storage.positive_axes = native.positive_axes
         if component_csr:
-            native.csr_measurements = storage.csr_measurements = []
-            storage.unique_csr_builder = native.component_csr
+            storage.csr_measurements = native.csr_measurements
+            storage.unique_csr_builder = native.unique_csr_builder
         return storage
-    if isinstance(storage,BboEdgeAccumulator):
-        return NativeBboEdgeAccumulator(manifest, packed_slots=packed_slots)
-    raise ValueError('原生 BBO 后端不支持此完整图布局')
+    return native
 
 
 def bind_shared_sparse_assignment(storage, assignment):
@@ -622,11 +625,15 @@ def run_bbo_side(source, task):
     sink.native_build_manifest = source.get('bbo_native_build_manifest')
     native_identity = None
     shared_assignment = None
+    csr_measurements = []
     if sink.native_build_manifest and not sink.first_batch_diagnostic:
+        use_shared_assignment = source.get('bbo_shared_assignment') is not None
         for collector in sink._bbo_collectors.values():
-            collector._accumulator = native_graph_accumulator(collector._accumulator,sink.native_build_manifest)
+            collector._accumulator = native_graph_accumulator(collector._accumulator,sink.native_build_manifest,
+                component_csr=use_shared_assignment)
             native_identity = getattr(collector._accumulator,'native_identity',None)
-            if source.get('bbo_shared_assignment') is not None:
+            if use_shared_assignment:
+                csr_measurements.append(collector._accumulator.csr_measurements)
                 from .formal_calibration_assignment_native import current_calibration_assignment
                 assignment = current_calibration_assignment()
                 shared_assignment = bind_shared_sparse_assignment(collector._accumulator, assignment)
@@ -650,6 +657,7 @@ def run_bbo_side(source, task):
             wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu)
         if shared_assignment is not None:
             row['shared_sparse_assignment'] = shared_assignment
+            row['component_csr_measurements'] = [entry for batch in csr_measurements for entry in batch]
         save_side(source,task,row)
         print(json.dumps({k:v for k,v in row.items() if k not in {'stats','matches','best_positive','telemetry'}},
             default=str), flush=True)

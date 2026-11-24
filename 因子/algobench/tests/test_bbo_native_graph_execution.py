@@ -253,6 +253,12 @@ def test_native_single_side_node_codes_and_matching():
     for result, expected in zip(actual, _complete_graph_node_codes(data, np.arange(count), ts, seq)):
         np.testing.assert_array_equal(result, expected)
     pd.testing.assert_frame_equal(native.match(ts, seq, .15), reference.match(ts, seq, .15), check_exact=True)
+    from algobench.formal_f40_streaming import _solve_component
+    candidate = native_graph_accumulator(BboEdgeAccumulator(), manifest, component_csr=True)
+    candidate.data, candidate.scores, candidate.count = data, scores, count
+    native.sparse_solver = candidate.sparse_solver = lambda graph: _solve_component(graph, 0., False)
+    pd.testing.assert_frame_equal(candidate.match(ts, seq, .15), native.match(ts, seq, .15), check_exact=True)
+    assert candidate.csr_measurements[0]['edges'] == int(np.count_nonzero(scores > .15))
     # A repeated timestamp and sequence must retain the stable edge-order fallback.
     ts[:2], seq[:2] = 0, 0
     assert native.single_side_node_codes(data, ts, seq) is None
