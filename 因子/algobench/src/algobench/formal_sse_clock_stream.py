@@ -7,6 +7,7 @@ import pandas as pd
 from .formal_model328_manifest import content_hash
 from .formal_exactness import frame_exactness_identity
 from .formal_sse_clock_native import has_strict_sequence
+from .formal_text import normalized_text
 from .sse_channel_sequence import build_channel_index, ChannelSequenceIndex, clock_code_version, EQUITY_CLOCK, FIELDS
 
 
@@ -17,14 +18,15 @@ def clock_columns():
 def clock_source_identity(item):
     result = {}
     for name,columns in clock_columns().items():
-        frame = getattr(item,name).loc[:,list(columns)].copy()
-        frame['code'] = frame.code.astype('string').str.slice(0,6)
-        frame['data_time'] = pd.to_datetime(frame.data_time, format='mixed')
+        frame = getattr(item,name).loc[:,list(columns)].copy(deep=False)
+        frame['code'] = frame.code.astype('string', copy=False).str.slice(0, 6)
+        if frame.data_time.dtype != np.dtype('datetime64[ns]'):
+            frame['data_time'] = pd.to_datetime(frame.data_time, format='mixed')
         for column in ('seq','channel_no','order_id','bid_id','ask_id'):
             if column in frame:
-                frame[column] = frame[column].astype('int64')
+                frame[column] = frame[column].astype('int64', copy=False)
         if 'side' in frame:
-            frame['side'] = frame.side.fillna('').astype('string').str.strip().str.upper()
+            frame['side'] = normalized_text(frame.side.fillna('').astype('string', copy=False), strip=True)
         if not has_strict_sequence(frame.seq.to_numpy()):
             frame = frame.drop_duplicates().sort_values('seq',kind='stable').reset_index(drop=True)
         result[name] = frame_exactness_identity(frame)
