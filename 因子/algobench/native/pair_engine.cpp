@@ -2559,16 +2559,6 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                     free_distance = std::min(free_distance, reached_row.cost(last_edge) - v[dummy] - offset);
                 }
             }
-            if constexpr (Blocks && std::is_same_v<Rows, PackedAssignmentRows>) {
-                const auto candidate = block_bounds->initial_candidate(i);
-                if (candidate >= 0) {
-                    const auto column = reached_row.column(candidate);
-                    // A free column on the reached row bounds this augmentation before the ordered scan.
-                    if (y[column] == -1) {
-                        free_distance = std::min(free_distance, reached_row.cost(candidate) - v[column] - offset);
-                    }
-                }
-            }
             // A free endpoint remains available until augmentation. Keep the current layer as
             // well, since floating-point relaxation can produce a value below its minimum.
             double bound = std::max(free_distance, minimum);
