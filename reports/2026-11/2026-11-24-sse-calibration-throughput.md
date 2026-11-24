@@ -230,3 +230,13 @@ P75 复测出现两个运行子前缀超时，重新遍历了整个试算前缀�
 随保留对象增至 1,073 个，直接逐层发现的两轮耗时 33.764／34.466 秒，按运行前缀混合发现为 18.173 秒，三轮键和尺寸一致。逐对象 HEAD 对账 0.578 秒，覆盖 8,501,442,243 B。保留混合发现和独立 HEAD。
 
 持久运行目录位于 wenjie 的 `outputs/sirui/sse-cpp-calibration-20261124/`。P75 当前最快的第二十五轮目录为 `sse-p75-fixed-certified-medium-f40-01a20b73-r25`。七月三日的基准为 `sse-july3-fixed-shared-f40-01a2090a-r01`，共用制备试算为 `sse-july3-fixed-share-shards-01a20b73-r02`，累计最快为 `sse-july3-fixed-priced-tiled-f40-01a20b73-r04`，最近签收为 `sse-july3-fixed-bounded-pricing-01a20b73-r05`。原始行情由公司服务器按既有查询网关读取。Windows 测试载荷累计核实释放 2,623 个文件、17,703,103 B，实验源码、验证摘要和复用记录保留在本机任务目录 `D:/MG/_TaskRuntime/sirui/sse-calibration-20261124-01a20b73`。
+
+## 2026-11-24 20:39 暂停记录
+
+按用户指令停止 P75 第二十六轮 `sse-p75-fixed-adopted-f40-input-01a20b73-r26`。服务器于 20:39:42 停止该轮专用 scope，复核为 inactive/dead。Guard 在 scope 移除后无法读取末次 cgroup 统计，本轮不计速度成绩。此后没有派发其他沪市定参试算。
+
+已保留运行身份、准入、账户基线和 SQL 审计。42 次查询全部完成，共取回 15,196,719 行。停止时对象存储还没有日级收据、F40 收据或完成标记。该入口未将原始行情落盘，恢复需按同一输入与版本从该日取数开始。
+
+版本为 `bc4957bb5e2905a67631753e5720ce3ceb01dc83`。归档候选文件复用的 Linux 定向回归 141 项通过，实盘整链尚待验证。服务器检出为 `/tmp/wenjie-sse-calibration-01a20b73/f40-fill-native-worktree`，任务控制目录位于 `~/.local/state/sirui/sse-calibration-01a20b73/`。该目录的 `p75-r26-user-pause-request.txt` 记录暂停时刻，`sse-p75-fixed-adopted-f40-input-01a20b73-r26-guard.path` 指向含实际参数的收据。Guard 收据 SHA-256 为 `f79cf329c938f373cf1bd72128208cb2c5ab4abfd771b1d2da171c78ab56c68b`，测试 guard 收据 SHA-256 为 `6cef351073fc075840ac20e2698a473f0389c20b91199acf2711e96fe1b4ae26`。
+
+恢复时复用同一冻结参考、原生组件和运行身份，继续保持 16 核、100 GiB、零 swap。已签对照为 P75 第二十五轮的 140.622 秒及七月第四轮的 141.002 秒/日。七月尚未启用第二十六轮变更，深市定参留待沪市达到目标后再处理。
