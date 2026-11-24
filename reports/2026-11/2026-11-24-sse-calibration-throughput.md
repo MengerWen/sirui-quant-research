@@ -113,6 +113,11 @@ P75 第二轮的两遍逐股公开输入制备合计 417.814 股秒。输入构�
 
 同版 Linux 实编回归 205 项通过。运行包 SHA-256 为 `1b03619db092244b90d6e13eaa72d663227298b21f622915a2eb06dd5771c60a`，guard 和回读 guard 收据为 `f9606bbd78755b197eda949da1a7b2fc470a610d09ba146c0da40823b89da8bf` 和 `7b8105a52c9587de49c3391c0ba7a6af436d9fcaf3ba503ba35252608b83da4d`。独立回读摘要为 `f92e14251b759b4f437b36700b680d677539ee6964659c84ee1b1881d4e3a679`。
 
+
+`2f4c500f7` 的第二十一轮中，2,257 股直接消费生命周期重放已生成的撤单和未成交量子事件坐标。运行身份确认启用原生逐股加权支持与跨股归约。两份日收据的逐股输入和支持、F40 事实归档、四阶段支持及最终参数均与第二十轮一致。逐股工位累计用时为 493.432 核秒，上一轮为 514.141 核秒。工位墙钟从 33.584 降至 32.232 秒。该轮的原始行情提取为 9.374 秒。
+
+这轮端到端业务为 261.876 秒，guard 262.040 秒、784.568 核秒、峰值 11,783,835,648 B、零 swap。结构阶段发布墙钟和 F40 阶段耗时均比第二十轮高。Linux 实编回归 238 项通过。运行包 SHA-256 为 `7b19c257d6319124733c1536007820180dddcf7de72849f175e1255adc1e5f94`，运行 guard 和回读 guard 收据分别为 `6991c7cf75c0b6346943f91c8f153e1d5670b51106abc6140d4e62c193ed2c72` 和 `81c7cf2d11cb5562fa7c0e005b1c303292267ea1c2d933af2a17f8cc62f68348`，回读记录 SHA-256 为 `0653bc58eb897b6e24cf60921537ac4b42f6ae370d3060cffc617698538ac9e7`。
+
 ## F40 全股成本与匹配候选扫描
 
 `7ceca8c38` 在沪市有界试算入口提供 `--f40-grouped-cost`。同价同量组内用时间和事件序号定位候选区间，以原 NumPy 权重计算最终入选委托。7 月 16 日 600930 的全股成本阶段覆盖 243,606 个成交片段和 6,987,253,562 个候选，原路径 46.724 秒，分组路径 13.152 秒。两次均保留 243,602 条候选，分组收益来自卖侧。片段、候选计数和成本参数支持均与签收数据一致。Guard 用时 63.604 秒、零 swap，收据 SHA-256 为 `06e59598889289d5e054692bd0247c44fc6ca629b8ac30745822c4c2169c1d86`。
@@ -199,4 +204,4 @@ P75 复测出现两个运行子前缀超时，重新遍历了整个试算前缀�
 
 随保留对象增至 1,073 个，直接逐层发现的两轮耗时 33.764／34.466 秒，按运行前缀混合发现为 18.173 秒，三轮键和尺寸一致。逐对象 HEAD 对账 0.578 秒，覆盖 8,501,442,243 B。保留混合发现和独立 HEAD。
 
-持久运行目录位于 wenjie 的 `outputs/sirui/sse-cpp-calibration-20261124/`。P75 当前最快的第六轮目录为 `sse-p75-fixed-shared-stream-01a20b73-r06`，最近签收为 `sse-p75-fixed-grouped-parallel-count-01a20b73-r20`。七月三日的基准为 `sse-july3-fixed-shared-f40-01a2090a-r01`，共用制备试算为 `sse-july3-fixed-share-shards-01a20b73-r02`，累计最快为 `sse-july3-fixed-priced-tiled-f40-01a20b73-r04`，最近签收为 `sse-july3-fixed-bounded-pricing-01a20b73-r05`。原始行情由公司服务器按既有查询网关读取。Windows 测试载荷累计核实释放 2,505 个文件、14,081,297 B，实验源码、验证摘要和复用记录保留在本机任务目录 `D:/MG/_TaskRuntime/sirui/sse-calibration-20261124-01a20b73`。
+持久运行目录位于 wenjie 的 `outputs/sirui/sse-cpp-calibration-20261124/`。P75 当前最快的第六轮目录为 `sse-p75-fixed-shared-stream-01a20b73-r06`，最近签收为 `sse-p75-fixed-native-support-shared-axes-01a20b73-r21`。七月三日的基准为 `sse-july3-fixed-shared-f40-01a2090a-r01`，共用制备试算为 `sse-july3-fixed-share-shards-01a20b73-r02`，累计最快为 `sse-july3-fixed-priced-tiled-f40-01a20b73-r04`，最近签收为 `sse-july3-fixed-bounded-pricing-01a20b73-r05`。原始行情由公司服务器按既有查询网关读取。Windows 测试载荷累计核实释放 2,505 个文件、14,081,297 B，实验源码、验证摘要和复用记录保留在本机任务目录 `D:/MG/_TaskRuntime/sirui/sse-calibration-20261124-01a20b73`。
