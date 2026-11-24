@@ -1,0 +1,176 @@
+{
+  "oracle_commit": "f9a2335dadce1fccc28468ba7ad60ab28b92233a",
+  "pandas": "2.3.3",
+  "pyarrow": "24.0.0",
+  "day": "2026-04-22",
+  "attempt": "frozen-a2",
+  "codes": [
+    "000001",
+    "000002",
+    "000003"
+  ],
+  "identity": {
+    "canonical_dates": [
+      "2026-04-22"
+    ],
+    "priority_dates": [],
+    "stock_keys_sha256": {
+      "2026-04-22": "d668c1d8dd008509c8ae5c8f488e425c3a522ad78fe82585de4fa96a361ec0e9"
+    },
+    "contract_probe": [
+      0.0001,
+      1e-05,
+      1000000000000000.0,
+      1e+16,
+      -0.0,
+      2.2250738585072014e-308,
+      9007199254740993
+    ]
+  },
+  "run_identity_sha256": "80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b",
+  "manifest": {
+    "features": [
+      {
+        "source": "depth",
+        "original_column": "factor_z",
+        "model_column": "depth__factor_z"
+      },
+      {
+        "source": "cancel_sell",
+        "original_column": "factor_z",
+        "model_column": "cancel_sell__factor_z"
+      },
+      {
+        "source": "cancel_buy",
+        "original_column": "factor_z",
+        "model_column": "cancel_buy__factor_z"
+      },
+      {
+        "source": "old",
+        "original_column": "factor_z",
+        "model_column": "old__factor_z"
+      },
+      {
+        "source": "depth",
+        "original_column": "factor_a",
+        "model_column": "depth__factor_a"
+      },
+      {
+        "source": "cancel_sell",
+        "original_column": "factor_a",
+        "model_column": "cancel_sell__factor_a"
+      },
+      {
+        "source": "cancel_buy",
+        "original_column": "factor_a",
+        "model_column": "cancel_buy__factor_a"
+      },
+      {
+        "source": "old",
+        "original_column": "factor_a",
+        "model_column": "old__factor_a"
+      }
+    ]
+  },
+  "scope": {
+    "cpu_cores": 16,
+    "label": "A2 fixture"
+  },
+  "telemetry": {
+    "seconds": 1e-05,
+    "ids": [
+      9007199254740993,
+      -0.0
+    ]
+  },
+  "acceptance": {
+    "rows": 3,
+    "passed": true
+  },
+  "native_merger": {
+    "abi": 1,
+    "arrow_version": "24.0.0",
+    "binary_sha256": "66c571199c61bc16de63555c1069b16fe5ecee5394fe067927a2d2998d7a4a97",
+    "json_header_sha256": "aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63",
+    "parquet_header_sha256": "b25a5e86f89fdc8728263be381cae74538e9821f09f87ef6dad3fd56f05eb0c3",
+    "source_sha256": "ac51a6747036cc550b0aafaf7a313f4d6936f640d283f7403b036073a303259d"
+  },
+  "durable_document": {
+    "z": [
+      1e-05,
+      1e+16,
+      -0.0
+    ],
+    "a": "签收",
+    "nested": {
+      "rows": [
+        2,
+        0.0001,
+        1000000000000000.0
+      ]
+    }
+  },
+  "portable_assets": {
+    "audit.parquet": "bb8f7b26c0f93307d9cf00d453873bcd90c513570576707d3d478988e8181a33",
+    "cancel_buy.parquet": "123b315df39bf6ea33955538b26801d6266bf96b3d3db9ef3ebae5fc0c081345",
+    "cancel_sell.parquet": "ac0caf03ab79fb8124cf34d7ffa2b7984ed73f9a9d43c6142bab78d2cdfe2e5f",
+    "depth.parquet": "a74f69f1732552efb13c5dca9105adfee76d5a9d3479a6566f844c42271a4e92",
+    "durable.json": "418de1dc87c54898f52c8c40ceb84877d4c2b483de3ae96de2962c9190df45dd",
+    "merged.parquet": "8b901ec61b4749f33ff48a325ef38f721a70f45e2d8ee18348f1107f8e971cb7",
+    "old.parquet": "d9bb9417c64a133dc478c4955d2cd6ca82c9d88ccbfdf2850e66a1891b452c71"
+  },
+  "windows_records": {
+    "old256/days/2026-04-22/frozen-a2/telemetry.json": "{\"ids\":[9007199254740993,-0.0],\"seconds\":1e-05}\n",
+    "old256/days/2026-04-22/frozen-a2/acceptance.json": "{\"passed\":true,\"rows\":3}\n",
+    "old256/days/2026-04-22/frozen-a2/manifest.json": "{\"acceptance\":{\"passed\":true,\"rows\":3},\"artifacts\":[{\"bytes\":2818,\"path\":\"C:\\\\sirui-a2-oracle\\\\old256\\\\days\\\\2026-04-22\\\\frozen-a2\\\\factors.parquet\",\"role\":\"panel\",\"sha256\":\"d9bb9417c64a133dc478c4955d2cd6ca82c9d88ccbfdf2850e66a1891b452c71\"},{\"bytes\":1670,\"path\":\"C:\\\\sirui-a2-oracle\\\\old256\\\\days\\\\2026-04-22\\\\frozen-a2\\\\audit.parquet\",\"role\":\"audit\",\"sha256\":\"bb8f7b26c0f93307d9cf00d453873bcd90c513570576707d3d478988e8181a33\"},{\"bytes\":48,\"path\":\"C:\\\\sirui-a2-oracle\\\\old256\\\\days\\\\2026-04-22\\\\frozen-a2\\\\telemetry.json\",\"role\":\"evidence\",\"sha256\":\"2f39c2b3d5ff0476658aba12c3a7fe0bbd853d435490288be4e2f6ff640b58b1\"},{\"bytes\":25,\"path\":\"C:\\\\sirui-a2-oracle\\\\old256\\\\days\\\\2026-04-22\\\\frozen-a2\\\\acceptance.json\",\"role\":\"evidence\",\"sha256\":\"3ee5ea4c4f9be8870d6538a42a936f111f3d74e714bcba3664e451aa03084123\"}],\"attempt\":\"frozen-a2\",\"columns\":[\"factor_z\",\"factor_a\"],\"date\":\"2026-04-22\",\"rows\":3,\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"scope_resource_observation\":{\"cpu_cores\":16,\"label\":\"A2 fixture\"},\"source\":\"old\"}\n",
+    "day_receipts/2026-04-22/old/receipt.json": "{\"artifacts\":[{\"bytes\":2818,\"path\":\"C:\\\\sirui-a2-oracle\\\\old256\\\\days\\\\2026-04-22\\\\frozen-a2\\\\factors.parquet\",\"role\":\"panel\",\"sha256\":\"d9bb9417c64a133dc478c4955d2cd6ca82c9d88ccbfdf2850e66a1891b452c71\"},{\"bytes\":1670,\"path\":\"C:\\\\sirui-a2-oracle\\\\old256\\\\days\\\\2026-04-22\\\\frozen-a2\\\\audit.parquet\",\"role\":\"audit\",\"sha256\":\"bb8f7b26c0f93307d9cf00d453873bcd90c513570576707d3d478988e8181a33\"},{\"bytes\":48,\"path\":\"C:\\\\sirui-a2-oracle\\\\old256\\\\days\\\\2026-04-22\\\\frozen-a2\\\\telemetry.json\",\"role\":\"evidence\",\"sha256\":\"2f39c2b3d5ff0476658aba12c3a7fe0bbd853d435490288be4e2f6ff640b58b1\"},{\"bytes\":25,\"path\":\"C:\\\\sirui-a2-oracle\\\\old256\\\\days\\\\2026-04-22\\\\frozen-a2\\\\acceptance.json\",\"role\":\"evidence\",\"sha256\":\"3ee5ea4c4f9be8870d6538a42a936f111f3d74e714bcba3664e451aa03084123\"},{\"path\":\"C:\\\\sirui-a2-oracle\\\\old256\\\\days\\\\2026-04-22\\\\frozen-a2\\\\manifest.json\",\"role\":\"manifest\",\"sha256\":\"be141c577bc0a5d7f32251c50110f924427b212c2d05290d0bba785b0b04eca0\"}],\"attempt\":\"frozen-a2\",\"business_correctness_passed\":true,\"columns\":[\"factor_z\",\"factor_a\"],\"date\":\"2026-04-22\",\"resource_passed\":true,\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"scope_resource_observation\":{\"cpu_cores\":16,\"label\":\"A2 fixture\"},\"source\":\"old\",\"status\":\"accepted\",\"stock_keys_sha256\":\"d668c1d8dd008509c8ae5c8f488e425c3a522ad78fe82585de4fa96a361ec0e9\"}\n",
+    "day_receipts/2026-04-22/old/COMMIT.json": "{\"receipt_sha256\":\"88e8c49642378f1893855e00c2394555ad32b6033bef240e8f10a4d38298b9d1\",\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\"}\n",
+    "attempts/frozen-a2/source_states/2026-04-22/old.json": "{\"attempt\":\"frozen-a2\",\"date\":\"2026-04-22\",\"receipt_sha256\":\"88e8c49642378f1893855e00c2394555ad32b6033bef240e8f10a4d38298b9d1\",\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"source\":\"old\",\"status\":\"accepted\"}\n",
+    "cancel-buy24/days/2026-04-22/frozen-a2/telemetry.json": "{\"ids\":[9007199254740993,-0.0],\"seconds\":1e-05}\n",
+    "cancel-buy24/days/2026-04-22/frozen-a2/acceptance.json": "{\"passed\":true,\"rows\":3}\n",
+    "cancel-buy24/days/2026-04-22/frozen-a2/manifest.json": "{\"acceptance\":{\"passed\":true,\"rows\":3},\"artifacts\":[{\"bytes\":2818,\"path\":\"C:\\\\sirui-a2-oracle\\\\cancel-buy24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\factors.parquet\",\"role\":\"panel\",\"sha256\":\"123b315df39bf6ea33955538b26801d6266bf96b3d3db9ef3ebae5fc0c081345\"},{\"bytes\":1670,\"path\":\"C:\\\\sirui-a2-oracle\\\\cancel-buy24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\audit.parquet\",\"role\":\"audit\",\"sha256\":\"bb8f7b26c0f93307d9cf00d453873bcd90c513570576707d3d478988e8181a33\"},{\"bytes\":48,\"path\":\"C:\\\\sirui-a2-oracle\\\\cancel-buy24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\telemetry.json\",\"role\":\"evidence\",\"sha256\":\"2f39c2b3d5ff0476658aba12c3a7fe0bbd853d435490288be4e2f6ff640b58b1\"},{\"bytes\":25,\"path\":\"C:\\\\sirui-a2-oracle\\\\cancel-buy24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\acceptance.json\",\"role\":\"evidence\",\"sha256\":\"3ee5ea4c4f9be8870d6538a42a936f111f3d74e714bcba3664e451aa03084123\"}],\"attempt\":\"frozen-a2\",\"columns\":[\"factor_z\",\"factor_a\"],\"date\":\"2026-04-22\",\"rows\":3,\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"scope_resource_observation\":{\"cpu_cores\":16,\"label\":\"A2 fixture\"},\"source\":\"cancel_buy\"}\n",
+    "day_receipts/2026-04-22/cancel_buy/receipt.json": "{\"artifacts\":[{\"bytes\":2818,\"path\":\"C:\\\\sirui-a2-oracle\\\\cancel-buy24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\factors.parquet\",\"role\":\"panel\",\"sha256\":\"123b315df39bf6ea33955538b26801d6266bf96b3d3db9ef3ebae5fc0c081345\"},{\"bytes\":1670,\"path\":\"C:\\\\sirui-a2-oracle\\\\cancel-buy24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\audit.parquet\",\"role\":\"audit\",\"sha256\":\"bb8f7b26c0f93307d9cf00d453873bcd90c513570576707d3d478988e8181a33\"},{\"bytes\":48,\"path\":\"C:\\\\sirui-a2-oracle\\\\cancel-buy24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\telemetry.json\",\"role\":\"evidence\",\"sha256\":\"2f39c2b3d5ff0476658aba12c3a7fe0bbd853d435490288be4e2f6ff640b58b1\"},{\"bytes\":25,\"path\":\"C:\\\\sirui-a2-oracle\\\\cancel-buy24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\acceptance.json\",\"role\":\"evidence\",\"sha256\":\"3ee5ea4c4f9be8870d6538a42a936f111f3d74e714bcba3664e451aa03084123\"},{\"path\":\"C:\\\\sirui-a2-oracle\\\\cancel-buy24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\manifest.json\",\"role\":\"manifest\",\"sha256\":\"5c30ec3152c60ee51ff12ba97744643ce6b5a56ac8ff4bd32a0c30cd043e66b2\"}],\"attempt\":\"frozen-a2\",\"business_correctness_passed\":true,\"columns\":[\"factor_z\",\"factor_a\"],\"date\":\"2026-04-22\",\"resource_passed\":true,\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"scope_resource_observation\":{\"cpu_cores\":16,\"label\":\"A2 fixture\"},\"source\":\"cancel_buy\",\"status\":\"accepted\",\"stock_keys_sha256\":\"d668c1d8dd008509c8ae5c8f488e425c3a522ad78fe82585de4fa96a361ec0e9\"}\n",
+    "day_receipts/2026-04-22/cancel_buy/COMMIT.json": "{\"receipt_sha256\":\"f5f59cf4a058818b6cb2ea86cea9c9b153392afd81001da5ec13540561415dec\",\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\"}\n",
+    "attempts/frozen-a2/source_states/2026-04-22/cancel_buy.json": "{\"attempt\":\"frozen-a2\",\"date\":\"2026-04-22\",\"receipt_sha256\":\"f5f59cf4a058818b6cb2ea86cea9c9b153392afd81001da5ec13540561415dec\",\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"source\":\"cancel_buy\",\"status\":\"accepted\"}\n",
+    "cancel-sell24/days/2026-04-22/frozen-a2/telemetry.json": "{\"ids\":[9007199254740993,-0.0],\"seconds\":1e-05}\n",
+    "cancel-sell24/days/2026-04-22/frozen-a2/acceptance.json": "{\"passed\":true,\"rows\":3}\n",
+    "cancel-sell24/days/2026-04-22/frozen-a2/manifest.json": "{\"acceptance\":{\"passed\":true,\"rows\":3},\"artifacts\":[{\"bytes\":2818,\"path\":\"C:\\\\sirui-a2-oracle\\\\cancel-sell24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\factors.parquet\",\"role\":\"panel\",\"sha256\":\"ac0caf03ab79fb8124cf34d7ffa2b7984ed73f9a9d43c6142bab78d2cdfe2e5f\"},{\"bytes\":1670,\"path\":\"C:\\\\sirui-a2-oracle\\\\cancel-sell24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\audit.parquet\",\"role\":\"audit\",\"sha256\":\"bb8f7b26c0f93307d9cf00d453873bcd90c513570576707d3d478988e8181a33\"},{\"bytes\":48,\"path\":\"C:\\\\sirui-a2-oracle\\\\cancel-sell24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\telemetry.json\",\"role\":\"evidence\",\"sha256\":\"2f39c2b3d5ff0476658aba12c3a7fe0bbd853d435490288be4e2f6ff640b58b1\"},{\"bytes\":25,\"path\":\"C:\\\\sirui-a2-oracle\\\\cancel-sell24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\acceptance.json\",\"role\":\"evidence\",\"sha256\":\"3ee5ea4c4f9be8870d6538a42a936f111f3d74e714bcba3664e451aa03084123\"}],\"attempt\":\"frozen-a2\",\"columns\":[\"factor_z\",\"factor_a\"],\"date\":\"2026-04-22\",\"rows\":3,\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"scope_resource_observation\":{\"cpu_cores\":16,\"label\":\"A2 fixture\"},\"source\":\"cancel_sell\"}\n",
+    "day_receipts/2026-04-22/cancel_sell/receipt.json": "{\"artifacts\":[{\"bytes\":2818,\"path\":\"C:\\\\sirui-a2-oracle\\\\cancel-sell24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\factors.parquet\",\"role\":\"panel\",\"sha256\":\"ac0caf03ab79fb8124cf34d7ffa2b7984ed73f9a9d43c6142bab78d2cdfe2e5f\"},{\"bytes\":1670,\"path\":\"C:\\\\sirui-a2-oracle\\\\cancel-sell24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\audit.parquet\",\"role\":\"audit\",\"sha256\":\"bb8f7b26c0f93307d9cf00d453873bcd90c513570576707d3d478988e8181a33\"},{\"bytes\":48,\"path\":\"C:\\\\sirui-a2-oracle\\\\cancel-sell24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\telemetry.json\",\"role\":\"evidence\",\"sha256\":\"2f39c2b3d5ff0476658aba12c3a7fe0bbd853d435490288be4e2f6ff640b58b1\"},{\"bytes\":25,\"path\":\"C:\\\\sirui-a2-oracle\\\\cancel-sell24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\acceptance.json\",\"role\":\"evidence\",\"sha256\":\"3ee5ea4c4f9be8870d6538a42a936f111f3d74e714bcba3664e451aa03084123\"},{\"path\":\"C:\\\\sirui-a2-oracle\\\\cancel-sell24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\manifest.json\",\"role\":\"manifest\",\"sha256\":\"b25c71f88fdd1125d7dfa30220aac6f0689c8160b67eee77465a6e521d3472f5\"}],\"attempt\":\"frozen-a2\",\"business_correctness_passed\":true,\"columns\":[\"factor_z\",\"factor_a\"],\"date\":\"2026-04-22\",\"resource_passed\":true,\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"scope_resource_observation\":{\"cpu_cores\":16,\"label\":\"A2 fixture\"},\"source\":\"cancel_sell\",\"status\":\"accepted\",\"stock_keys_sha256\":\"d668c1d8dd008509c8ae5c8f488e425c3a522ad78fe82585de4fa96a361ec0e9\"}\n",
+    "day_receipts/2026-04-22/cancel_sell/COMMIT.json": "{\"receipt_sha256\":\"6e5b8f6fc648cae5b2b284f8ad0f1e4761ae367162c250ffd919833b80af755f\",\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\"}\n",
+    "attempts/frozen-a2/source_states/2026-04-22/cancel_sell.json": "{\"attempt\":\"frozen-a2\",\"date\":\"2026-04-22\",\"receipt_sha256\":\"6e5b8f6fc648cae5b2b284f8ad0f1e4761ae367162c250ffd919833b80af755f\",\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"source\":\"cancel_sell\",\"status\":\"accepted\"}\n",
+    "depth24/days/2026-04-22/frozen-a2/telemetry.json": "{\"ids\":[9007199254740993,-0.0],\"seconds\":1e-05}\n",
+    "depth24/days/2026-04-22/frozen-a2/acceptance.json": "{\"passed\":true,\"rows\":3}\n",
+    "depth24/days/2026-04-22/frozen-a2/manifest.json": "{\"acceptance\":{\"passed\":true,\"rows\":3},\"artifacts\":[{\"bytes\":2818,\"path\":\"C:\\\\sirui-a2-oracle\\\\depth24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\factors.parquet\",\"role\":\"panel\",\"sha256\":\"a74f69f1732552efb13c5dca9105adfee76d5a9d3479a6566f844c42271a4e92\"},{\"bytes\":1670,\"path\":\"C:\\\\sirui-a2-oracle\\\\depth24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\audit.parquet\",\"role\":\"audit\",\"sha256\":\"bb8f7b26c0f93307d9cf00d453873bcd90c513570576707d3d478988e8181a33\"},{\"bytes\":48,\"path\":\"C:\\\\sirui-a2-oracle\\\\depth24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\telemetry.json\",\"role\":\"evidence\",\"sha256\":\"2f39c2b3d5ff0476658aba12c3a7fe0bbd853d435490288be4e2f6ff640b58b1\"},{\"bytes\":25,\"path\":\"C:\\\\sirui-a2-oracle\\\\depth24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\acceptance.json\",\"role\":\"evidence\",\"sha256\":\"3ee5ea4c4f9be8870d6538a42a936f111f3d74e714bcba3664e451aa03084123\"}],\"attempt\":\"frozen-a2\",\"columns\":[\"factor_z\",\"factor_a\"],\"date\":\"2026-04-22\",\"rows\":3,\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"scope_resource_observation\":{\"cpu_cores\":16,\"label\":\"A2 fixture\"},\"source\":\"depth\"}\n",
+    "day_receipts/2026-04-22/depth/receipt.json": "{\"artifacts\":[{\"bytes\":2818,\"path\":\"C:\\\\sirui-a2-oracle\\\\depth24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\factors.parquet\",\"role\":\"panel\",\"sha256\":\"a74f69f1732552efb13c5dca9105adfee76d5a9d3479a6566f844c42271a4e92\"},{\"bytes\":1670,\"path\":\"C:\\\\sirui-a2-oracle\\\\depth24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\audit.parquet\",\"role\":\"audit\",\"sha256\":\"bb8f7b26c0f93307d9cf00d453873bcd90c513570576707d3d478988e8181a33\"},{\"bytes\":48,\"path\":\"C:\\\\sirui-a2-oracle\\\\depth24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\telemetry.json\",\"role\":\"evidence\",\"sha256\":\"2f39c2b3d5ff0476658aba12c3a7fe0bbd853d435490288be4e2f6ff640b58b1\"},{\"bytes\":25,\"path\":\"C:\\\\sirui-a2-oracle\\\\depth24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\acceptance.json\",\"role\":\"evidence\",\"sha256\":\"3ee5ea4c4f9be8870d6538a42a936f111f3d74e714bcba3664e451aa03084123\"},{\"path\":\"C:\\\\sirui-a2-oracle\\\\depth24\\\\days\\\\2026-04-22\\\\frozen-a2\\\\manifest.json\",\"role\":\"manifest\",\"sha256\":\"c43c4008937a30e8f0bb098ce779719579680ccf18e752dd62ad43bb53aa71ef\"}],\"attempt\":\"frozen-a2\",\"business_correctness_passed\":true,\"columns\":[\"factor_z\",\"factor_a\"],\"date\":\"2026-04-22\",\"resource_passed\":true,\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"scope_resource_observation\":{\"cpu_cores\":16,\"label\":\"A2 fixture\"},\"source\":\"depth\",\"status\":\"accepted\",\"stock_keys_sha256\":\"d668c1d8dd008509c8ae5c8f488e425c3a522ad78fe82585de4fa96a361ec0e9\"}\n",
+    "day_receipts/2026-04-22/depth/COMMIT.json": "{\"receipt_sha256\":\"cf3a45c2a4bddb70929c4ba69e36568be4a00ed44081f0af7b4b2dc2433ba8ac\",\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\"}\n",
+    "attempts/frozen-a2/source_states/2026-04-22/depth.json": "{\"attempt\":\"frozen-a2\",\"date\":\"2026-04-22\",\"receipt_sha256\":\"cf3a45c2a4bddb70929c4ba69e36568be4a00ed44081f0af7b4b2dc2433ba8ac\",\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"source\":\"depth\",\"status\":\"accepted\"}\n",
+    "model328/audits/2026-04-22.json": "{\"columns\":[\"depth__factor_z\",\"cancel_sell__factor_z\",\"cancel_buy__factor_z\",\"old__factor_z\",\"depth__factor_a\",\"cancel_sell__factor_a\",\"cancel_buy__factor_a\",\"old__factor_a\"],\"date\":\"2026-04-22\",\"rows\":3,\"source_receipts\":{\"cancel_buy\":\"f5f59cf4a058818b6cb2ea86cea9c9b153392afd81001da5ec13540561415dec\",\"cancel_sell\":\"6e5b8f6fc648cae5b2b284f8ad0f1e4761ae367162c250ffd919833b80af755f\",\"depth\":\"cf3a45c2a4bddb70929c4ba69e36568be4a00ed44081f0af7b4b2dc2433ba8ac\",\"old\":\"88e8c49642378f1893855e00c2394555ad32b6033bef240e8f10a4d38298b9d1\"},\"stock_keys_sha256\":\"d668c1d8dd008509c8ae5c8f488e425c3a522ad78fe82585de4fa96a361ec0e9\"}\n"
+  },
+  "posix_records": {
+    "cancel-buy24/days/2026-04-22/frozen-a2/acceptance.json": "{\"passed\":true,\"rows\":3}\n",
+    "cancel-buy24/days/2026-04-22/frozen-a2/manifest.json": "{\"acceptance\":{\"passed\":true,\"rows\":3},\"artifacts\":[{\"bytes\":2818,\"path\":\"/sirui-a2-oracle/cancel-buy24/days/2026-04-22/frozen-a2/factors.parquet\",\"role\":\"panel\",\"sha256\":\"123b315df39bf6ea33955538b26801d6266bf96b3d3db9ef3ebae5fc0c081345\"},{\"bytes\":1670,\"path\":\"/sirui-a2-oracle/cancel-buy24/days/2026-04-22/frozen-a2/audit.parquet\",\"role\":\"audit\",\"sha256\":\"bb8f7b26c0f93307d9cf00d453873bcd90c513570576707d3d478988e8181a33\"},{\"bytes\":48,\"path\":\"/sirui-a2-oracle/cancel-buy24/days/2026-04-22/frozen-a2/telemetry.json\",\"role\":\"evidence\",\"sha256\":\"2f39c2b3d5ff0476658aba12c3a7fe0bbd853d435490288be4e2f6ff640b58b1\"},{\"bytes\":25,\"path\":\"/sirui-a2-oracle/cancel-buy24/days/2026-04-22/frozen-a2/acceptance.json\",\"role\":\"evidence\",\"sha256\":\"3ee5ea4c4f9be8870d6538a42a936f111f3d74e714bcba3664e451aa03084123\"}],\"attempt\":\"frozen-a2\",\"columns\":[\"factor_z\",\"factor_a\"],\"date\":\"2026-04-22\",\"rows\":3,\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"scope_resource_observation\":{\"cpu_cores\":16,\"label\":\"A2 fixture\"},\"source\":\"cancel_buy\"}\n",
+    "cancel-buy24/days/2026-04-22/frozen-a2/telemetry.json": "{\"ids\":[9007199254740993,-0.0],\"seconds\":1e-05}\n",
+    "cancel-sell24/days/2026-04-22/frozen-a2/acceptance.json": "{\"passed\":true,\"rows\":3}\n",
+    "cancel-sell24/days/2026-04-22/frozen-a2/manifest.json": "{\"acceptance\":{\"passed\":true,\"rows\":3},\"artifacts\":[{\"bytes\":2818,\"path\":\"/sirui-a2-oracle/cancel-sell24/days/2026-04-22/frozen-a2/factors.parquet\",\"role\":\"panel\",\"sha256\":\"ac0caf03ab79fb8124cf34d7ffa2b7984ed73f9a9d43c6142bab78d2cdfe2e5f\"},{\"bytes\":1670,\"path\":\"/sirui-a2-oracle/cancel-sell24/days/2026-04-22/frozen-a2/audit.parquet\",\"role\":\"audit\",\"sha256\":\"bb8f7b26c0f93307d9cf00d453873bcd90c513570576707d3d478988e8181a33\"},{\"bytes\":48,\"path\":\"/sirui-a2-oracle/cancel-sell24/days/2026-04-22/frozen-a2/telemetry.json\",\"role\":\"evidence\",\"sha256\":\"2f39c2b3d5ff0476658aba12c3a7fe0bbd853d435490288be4e2f6ff640b58b1\"},{\"bytes\":25,\"path\":\"/sirui-a2-oracle/cancel-sell24/days/2026-04-22/frozen-a2/acceptance.json\",\"role\":\"evidence\",\"sha256\":\"3ee5ea4c4f9be8870d6538a42a936f111f3d74e714bcba3664e451aa03084123\"}],\"attempt\":\"frozen-a2\",\"columns\":[\"factor_z\",\"factor_a\"],\"date\":\"2026-04-22\",\"rows\":3,\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"scope_resource_observation\":{\"cpu_cores\":16,\"label\":\"A2 fixture\"},\"source\":\"cancel_sell\"}\n",
+    "cancel-sell24/days/2026-04-22/frozen-a2/telemetry.json": "{\"ids\":[9007199254740993,-0.0],\"seconds\":1e-05}\n",
+    "depth24/days/2026-04-22/frozen-a2/acceptance.json": "{\"passed\":true,\"rows\":3}\n",
+    "depth24/days/2026-04-22/frozen-a2/manifest.json": "{\"acceptance\":{\"passed\":true,\"rows\":3},\"artifacts\":[{\"bytes\":2818,\"path\":\"/sirui-a2-oracle/depth24/days/2026-04-22/frozen-a2/factors.parquet\",\"role\":\"panel\",\"sha256\":\"a74f69f1732552efb13c5dca9105adfee76d5a9d3479a6566f844c42271a4e92\"},{\"bytes\":1670,\"path\":\"/sirui-a2-oracle/depth24/days/2026-04-22/frozen-a2/audit.parquet\",\"role\":\"audit\",\"sha256\":\"bb8f7b26c0f93307d9cf00d453873bcd90c513570576707d3d478988e8181a33\"},{\"bytes\":48,\"path\":\"/sirui-a2-oracle/depth24/days/2026-04-22/frozen-a2/telemetry.json\",\"role\":\"evidence\",\"sha256\":\"2f39c2b3d5ff0476658aba12c3a7fe0bbd853d435490288be4e2f6ff640b58b1\"},{\"bytes\":25,\"path\":\"/sirui-a2-oracle/depth24/days/2026-04-22/frozen-a2/acceptance.json\",\"role\":\"evidence\",\"sha256\":\"3ee5ea4c4f9be8870d6538a42a936f111f3d74e714bcba3664e451aa03084123\"}],\"attempt\":\"frozen-a2\",\"columns\":[\"factor_z\",\"factor_a\"],\"date\":\"2026-04-22\",\"rows\":3,\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"scope_resource_observation\":{\"cpu_cores\":16,\"label\":\"A2 fixture\"},\"source\":\"depth\"}\n",
+    "depth24/days/2026-04-22/frozen-a2/telemetry.json": "{\"ids\":[9007199254740993,-0.0],\"seconds\":1e-05}\n",
+    "old256/days/2026-04-22/frozen-a2/acceptance.json": "{\"passed\":true,\"rows\":3}\n",
+    "old256/days/2026-04-22/frozen-a2/manifest.json": "{\"acceptance\":{\"passed\":true,\"rows\":3},\"artifacts\":[{\"bytes\":2818,\"path\":\"/sirui-a2-oracle/old256/days/2026-04-22/frozen-a2/factors.parquet\",\"role\":\"panel\",\"sha256\":\"d9bb9417c64a133dc478c4955d2cd6ca82c9d88ccbfdf2850e66a1891b452c71\"},{\"bytes\":1670,\"path\":\"/sirui-a2-oracle/old256/days/2026-04-22/frozen-a2/audit.parquet\",\"role\":\"audit\",\"sha256\":\"bb8f7b26c0f93307d9cf00d453873bcd90c513570576707d3d478988e8181a33\"},{\"bytes\":48,\"path\":\"/sirui-a2-oracle/old256/days/2026-04-22/frozen-a2/telemetry.json\",\"role\":\"evidence\",\"sha256\":\"2f39c2b3d5ff0476658aba12c3a7fe0bbd853d435490288be4e2f6ff640b58b1\"},{\"bytes\":25,\"path\":\"/sirui-a2-oracle/old256/days/2026-04-22/frozen-a2/acceptance.json\",\"role\":\"evidence\",\"sha256\":\"3ee5ea4c4f9be8870d6538a42a936f111f3d74e714bcba3664e451aa03084123\"}],\"attempt\":\"frozen-a2\",\"columns\":[\"factor_z\",\"factor_a\"],\"date\":\"2026-04-22\",\"rows\":3,\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"scope_resource_observation\":{\"cpu_cores\":16,\"label\":\"A2 fixture\"},\"source\":\"old\"}\n",
+    "old256/days/2026-04-22/frozen-a2/telemetry.json": "{\"ids\":[9007199254740993,-0.0],\"seconds\":1e-05}\n",
+    "day_receipts/2026-04-22/cancel_buy/receipt.json": "{\"artifacts\":[{\"bytes\":2818,\"path\":\"/sirui-a2-oracle/cancel-buy24/days/2026-04-22/frozen-a2/factors.parquet\",\"role\":\"panel\",\"sha256\":\"123b315df39bf6ea33955538b26801d6266bf96b3d3db9ef3ebae5fc0c081345\"},{\"bytes\":1670,\"path\":\"/sirui-a2-oracle/cancel-buy24/days/2026-04-22/frozen-a2/audit.parquet\",\"role\":\"audit\",\"sha256\":\"bb8f7b26c0f93307d9cf00d453873bcd90c513570576707d3d478988e8181a33\"},{\"bytes\":48,\"path\":\"/sirui-a2-oracle/cancel-buy24/days/2026-04-22/frozen-a2/telemetry.json\",\"role\":\"evidence\",\"sha256\":\"2f39c2b3d5ff0476658aba12c3a7fe0bbd853d435490288be4e2f6ff640b58b1\"},{\"bytes\":25,\"path\":\"/sirui-a2-oracle/cancel-buy24/days/2026-04-22/frozen-a2/acceptance.json\",\"role\":\"evidence\",\"sha256\":\"3ee5ea4c4f9be8870d6538a42a936f111f3d74e714bcba3664e451aa03084123\"},{\"path\":\"/sirui-a2-oracle/cancel-buy24/days/2026-04-22/frozen-a2/manifest.json\",\"role\":\"manifest\",\"sha256\":\"c78b7c76b050264284ab0542bd72b9f6c950f1b341f08b78c66e34adc9f24de7\"}],\"attempt\":\"frozen-a2\",\"business_correctness_passed\":true,\"columns\":[\"factor_z\",\"factor_a\"],\"date\":\"2026-04-22\",\"resource_passed\":true,\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"scope_resource_observation\":{\"cpu_cores\":16,\"label\":\"A2 fixture\"},\"source\":\"cancel_buy\",\"status\":\"accepted\",\"stock_keys_sha256\":\"d668c1d8dd008509c8ae5c8f488e425c3a522ad78fe82585de4fa96a361ec0e9\"}\n",
+    "day_receipts/2026-04-22/cancel_sell/receipt.json": "{\"artifacts\":[{\"bytes\":2818,\"path\":\"/sirui-a2-oracle/cancel-sell24/days/2026-04-22/frozen-a2/factors.parquet\",\"role\":\"panel\",\"sha256\":\"ac0caf03ab79fb8124cf34d7ffa2b7984ed73f9a9d43c6142bab78d2cdfe2e5f\"},{\"bytes\":1670,\"path\":\"/sirui-a2-oracle/cancel-sell24/days/2026-04-22/frozen-a2/audit.parquet\",\"role\":\"audit\",\"sha256\":\"bb8f7b26c0f93307d9cf00d453873bcd90c513570576707d3d478988e8181a33\"},{\"bytes\":48,\"path\":\"/sirui-a2-oracle/cancel-sell24/days/2026-04-22/frozen-a2/telemetry.json\",\"role\":\"evidence\",\"sha256\":\"2f39c2b3d5ff0476658aba12c3a7fe0bbd853d435490288be4e2f6ff640b58b1\"},{\"bytes\":25,\"path\":\"/sirui-a2-oracle/cancel-sell24/days/2026-04-22/frozen-a2/acceptance.json\",\"role\":\"evidence\",\"sha256\":\"3ee5ea4c4f9be8870d6538a42a936f111f3d74e714bcba3664e451aa03084123\"},{\"path\":\"/sirui-a2-oracle/cancel-sell24/days/2026-04-22/frozen-a2/manifest.json\",\"role\":\"manifest\",\"sha256\":\"4b27eb42c52e48694fb58466d6c8f60f971a6687cbcbeac0e17a9580c9a136db\"}],\"attempt\":\"frozen-a2\",\"business_correctness_passed\":true,\"columns\":[\"factor_z\",\"factor_a\"],\"date\":\"2026-04-22\",\"resource_passed\":true,\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"scope_resource_observation\":{\"cpu_cores\":16,\"label\":\"A2 fixture\"},\"source\":\"cancel_sell\",\"status\":\"accepted\",\"stock_keys_sha256\":\"d668c1d8dd008509c8ae5c8f488e425c3a522ad78fe82585de4fa96a361ec0e9\"}\n",
+    "day_receipts/2026-04-22/depth/receipt.json": "{\"artifacts\":[{\"bytes\":2818,\"path\":\"/sirui-a2-oracle/depth24/days/2026-04-22/frozen-a2/factors.parquet\",\"role\":\"panel\",\"sha256\":\"a74f69f1732552efb13c5dca9105adfee76d5a9d3479a6566f844c42271a4e92\"},{\"bytes\":1670,\"path\":\"/sirui-a2-oracle/depth24/days/2026-04-22/frozen-a2/audit.parquet\",\"role\":\"audit\",\"sha256\":\"bb8f7b26c0f93307d9cf00d453873bcd90c513570576707d3d478988e8181a33\"},{\"bytes\":48,\"path\":\"/sirui-a2-oracle/depth24/days/2026-04-22/frozen-a2/telemetry.json\",\"role\":\"evidence\",\"sha256\":\"2f39c2b3d5ff0476658aba12c3a7fe0bbd853d435490288be4e2f6ff640b58b1\"},{\"bytes\":25,\"path\":\"/sirui-a2-oracle/depth24/days/2026-04-22/frozen-a2/acceptance.json\",\"role\":\"evidence\",\"sha256\":\"3ee5ea4c4f9be8870d6538a42a936f111f3d74e714bcba3664e451aa03084123\"},{\"path\":\"/sirui-a2-oracle/depth24/days/2026-04-22/frozen-a2/manifest.json\",\"role\":\"manifest\",\"sha256\":\"2a1b4dfa997cdd24dca3eefd5ebd9c463a4cc4378d5ba4a455dfd6513b9ab3ba\"}],\"attempt\":\"frozen-a2\",\"business_correctness_passed\":true,\"columns\":[\"factor_z\",\"factor_a\"],\"date\":\"2026-04-22\",\"resource_passed\":true,\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"scope_resource_observation\":{\"cpu_cores\":16,\"label\":\"A2 fixture\"},\"source\":\"depth\",\"status\":\"accepted\",\"stock_keys_sha256\":\"d668c1d8dd008509c8ae5c8f488e425c3a522ad78fe82585de4fa96a361ec0e9\"}\n",
+    "day_receipts/2026-04-22/old/receipt.json": "{\"artifacts\":[{\"bytes\":2818,\"path\":\"/sirui-a2-oracle/old256/days/2026-04-22/frozen-a2/factors.parquet\",\"role\":\"panel\",\"sha256\":\"d9bb9417c64a133dc478c4955d2cd6ca82c9d88ccbfdf2850e66a1891b452c71\"},{\"bytes\":1670,\"path\":\"/sirui-a2-oracle/old256/days/2026-04-22/frozen-a2/audit.parquet\",\"role\":\"audit\",\"sha256\":\"bb8f7b26c0f93307d9cf00d453873bcd90c513570576707d3d478988e8181a33\"},{\"bytes\":48,\"path\":\"/sirui-a2-oracle/old256/days/2026-04-22/frozen-a2/telemetry.json\",\"role\":\"evidence\",\"sha256\":\"2f39c2b3d5ff0476658aba12c3a7fe0bbd853d435490288be4e2f6ff640b58b1\"},{\"bytes\":25,\"path\":\"/sirui-a2-oracle/old256/days/2026-04-22/frozen-a2/acceptance.json\",\"role\":\"evidence\",\"sha256\":\"3ee5ea4c4f9be8870d6538a42a936f111f3d74e714bcba3664e451aa03084123\"},{\"path\":\"/sirui-a2-oracle/old256/days/2026-04-22/frozen-a2/manifest.json\",\"role\":\"manifest\",\"sha256\":\"4a98eb3a741d8b03786637de11851c8d586765c2e65548d603fe62861c3cf372\"}],\"attempt\":\"frozen-a2\",\"business_correctness_passed\":true,\"columns\":[\"factor_z\",\"factor_a\"],\"date\":\"2026-04-22\",\"resource_passed\":true,\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"scope_resource_observation\":{\"cpu_cores\":16,\"label\":\"A2 fixture\"},\"source\":\"old\",\"status\":\"accepted\",\"stock_keys_sha256\":\"d668c1d8dd008509c8ae5c8f488e425c3a522ad78fe82585de4fa96a361ec0e9\"}\n",
+    "attempts/frozen-a2/source_states/2026-04-22/cancel_buy.json": "{\"attempt\":\"frozen-a2\",\"date\":\"2026-04-22\",\"receipt_sha256\":\"75ebd5c564286d966c7a4ee93d12c178d596900c266eac4473b42ccadab5506e\",\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"source\":\"cancel_buy\",\"status\":\"accepted\"}\n",
+    "attempts/frozen-a2/source_states/2026-04-22/cancel_sell.json": "{\"attempt\":\"frozen-a2\",\"date\":\"2026-04-22\",\"receipt_sha256\":\"11d5038fa261b51b43da7f469391ed77fbae78365f9e439701d63a717757c567\",\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"source\":\"cancel_sell\",\"status\":\"accepted\"}\n",
+    "attempts/frozen-a2/source_states/2026-04-22/depth.json": "{\"attempt\":\"frozen-a2\",\"date\":\"2026-04-22\",\"receipt_sha256\":\"3af933eb7fde5cb0557d852adb01b70d3dc1ab7171a56589bb2a2be8f7b377db\",\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"source\":\"depth\",\"status\":\"accepted\"}\n",
+    "attempts/frozen-a2/source_states/2026-04-22/old.json": "{\"attempt\":\"frozen-a2\",\"date\":\"2026-04-22\",\"receipt_sha256\":\"5e92c927f9ef1afb6f9cbb9251f086d6b3aa9078801f7124b3710bf51c364a85\",\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\",\"source\":\"old\",\"status\":\"accepted\"}\n",
+    "day_receipts/2026-04-22/cancel_buy/COMMIT.json": "{\"receipt_sha256\":\"75ebd5c564286d966c7a4ee93d12c178d596900c266eac4473b42ccadab5506e\",\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\"}\n",
+    "day_receipts/2026-04-22/cancel_sell/COMMIT.json": "{\"receipt_sha256\":\"11d5038fa261b51b43da7f469391ed77fbae78365f9e439701d63a717757c567\",\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\"}\n",
+    "day_receipts/2026-04-22/depth/COMMIT.json": "{\"receipt_sha256\":\"3af933eb7fde5cb0557d852adb01b70d3dc1ab7171a56589bb2a2be8f7b377db\",\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\"}\n",
+    "day_receipts/2026-04-22/old/COMMIT.json": "{\"receipt_sha256\":\"5e92c927f9ef1afb6f9cbb9251f086d6b3aa9078801f7124b3710bf51c364a85\",\"run_identity_sha256\":\"80bef8fc1e219ce775a2b21f49e0dede56584c3fa308a5cff050e2efd0f5370b\"}\n",
+    "model328/audits/2026-04-22.json": "{\"columns\":[\"depth__factor_z\",\"cancel_sell__factor_z\",\"cancel_buy__factor_z\",\"old__factor_z\",\"depth__factor_a\",\"cancel_sell__factor_a\",\"cancel_buy__factor_a\",\"old__factor_a\"],\"date\":\"2026-04-22\",\"rows\":3,\"source_receipts\":{\"cancel_buy\":\"75ebd5c564286d966c7a4ee93d12c178d596900c266eac4473b42ccadab5506e\",\"cancel_sell\":\"11d5038fa261b51b43da7f469391ed77fbae78365f9e439701d63a717757c567\",\"depth\":\"3af933eb7fde5cb0557d852adb01b70d3dc1ab7171a56589bb2a2be8f7b377db\",\"old\":\"5e92c927f9ef1afb6f9cbb9251f086d6b3aa9078801f7124b3710bf51c364a85\"},\"stock_keys_sha256\":\"d668c1d8dd008509c8ae5c8f488e425c3a522ad78fe82585de4fa96a361ec0e9\"}\n"
+  }
+}
