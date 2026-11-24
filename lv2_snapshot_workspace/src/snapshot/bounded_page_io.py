@@ -12,8 +12,7 @@ import pandas as pd
 
 from . import io as gateway
 from .account_sql import query_slot
-from .page_processing import (_group_arrow_page, arrow_column_types, group_code_page,
-                              process_code_range_payload, stock_page_to_pandas)
+from .page_processing import group_code_page, process_code_range_payload, stock_page_to_pandas
 from sirui_trading_window import ActiveTimer, seconds_until_allowed
 
 MAX_PAGE_BYTES = 64 << 20
@@ -30,18 +29,13 @@ class PageBudgetExceeded(gateway.DorisQueryError):
 
 
 class _BudgetRaw(gateway._CountingRaw):
-    def __init__(self, raw, *, started, max_bytes, max_rows, count_lines=True):
+    def __init__(self, raw, *, started, max_bytes, max_rows):
         super().__init__(raw, started=started)
         self.max_bytes, self.max_rows = max_bytes, max_rows
         self.lines = 0
         self.last_byte = b""
         self.started = started
         self.last_byte_seconds = 0.
-        self.count_lines = count_lines
-
-    @property
-    def rows(self):
-        return self.lines + int(bool(self.bytes_read) and self.last_byte != b"\n") if self.count_lines else 0
 
     def readinto(self, buffer):
         # Limit over-read when the Arrow reader requests an entire parser block.
@@ -49,11 +43,11 @@ class _BudgetRaw(gateway._CountingRaw):
         count = super().readinto(view)
         if count:
             self.last_byte_seconds = time.perf_counter()-self.started
-            if self.count_lines:
-                data = bytes(view[:count])
-                self.lines += data.count(b"\n")
-                self.last_byte = data[-1:]
-        if self.bytes_read > self.max_bytes or self.rows > self.max_rows:
+            data = bytes(view[:count])
+            self.lines += data.count(b"\n")
+            self.last_byte = data[-1:]
+        rows = self.lines + int(bool(self.bytes_read) and self.last_byte != b"\n")
+        if self.bytes_read > self.max_bytes or rows > self.max_rows:
             raise PageBudgetExceeded("Doris page exceeded row or byte budget")
         return count
 
@@ -65,9 +59,6 @@ def _read_one(
 ):
     query_started = time.perf_counter()
     parts, data = [], b""
-    arrow_ipc = getattr(popen_factory, "arrow_ipc", False) is True
-    if arrow_ipc and (backend != "pyarrow" or page_parser != "buffered"):
-        raise ValueError("prepared Arrow transport requires the buffered Arrow parser")
     slot_started = time.perf_counter()
     with query_slot():
         metrics.sql_lock_wait_seconds += time.perf_counter()-slot_started
@@ -77,15 +68,14 @@ def _read_one(
         metrics.trading_window_wait_seconds += time.perf_counter()-window_started
         started = time.perf_counter()
         process = popen_factory(gateway._mysql_command(login_path=login_path, database=database),
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0,
-            **({"arrow_max_rows": max_rows} if arrow_ipc else {}))
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0)
         if any(pipe is None for pipe in (process.stdin, process.stdout, process.stderr)):
             gateway._terminate_process(process)
             raise gateway.DorisQueryError("mysql subprocess did not expose all required pipes")
         stderr = gateway._StderrDrain(process.stderr)
         stderr.start()
         pipe = io.BufferedReader(process.stdout, buffer_size=1 << 20)
-        raw = _BudgetRaw(pipe, started=started, max_bytes=max_bytes, max_rows=max_rows, count_lines=not arrow_ipc)
+        raw = _BudgetRaw(pipe, started=started, max_bytes=max_bytes, max_rows=max_rows)
         expired = threading.Event()
 
         def abort():
@@ -101,9 +91,7 @@ def _read_one(
             process.stdin.write((gateway.build_select_sql(spec) + "\n").encode("utf-8"))
             process.stdin.close()
             submitted_at = time.perf_counter()
-            if arrow_ipc:
-                data = io.BufferedReader(raw, buffer_size=1 << 20).read(max_bytes + 1)
-            elif page_parser == "buffered" and backend == "pyarrow":
+            if page_parser == "buffered" and backend == "pyarrow":
                 from .native_page_groups import page_group_build, read_pipe_page
                 native = page_group_build() if isinstance(process.stdout, io.FileIO) else None
                 if native is None:
@@ -127,10 +115,13 @@ def _read_one(
             stderr.join()
             metrics.query_count += 1
             metrics.bytes_read += raw.bytes_read
-            metrics.read_rows += raw.rows
-            if completed and returncode == 0 and not arrow_ipc:
+            metrics.read_rows += raw.lines + int(bool(raw.bytes_read) and raw.last_byte != b"\n")
+            if completed and returncode == 0:
+                metrics.max_completed_query_rows = max(
+                    metrics.max_completed_query_rows,
+                    raw.lines + int(bool(raw.bytes_read) and raw.last_byte != b"\n"),
+                )
                 metrics.max_completed_query_bytes = max(metrics.max_completed_query_bytes, raw.bytes_read)
-                metrics.max_completed_query_rows = max(metrics.max_completed_query_rows, raw.rows)
             if metrics.query_count == 1:
                 metrics.first_row_seconds = raw.first_byte_seconds
             metrics.drain_seconds += time.perf_counter() - started
@@ -141,30 +132,7 @@ def _read_one(
                 raise gateway.DorisQueryError("Doris page exceeded query time budget")
             if completed and returncode:
                 raise gateway.DorisQueryError(gateway._safe_diagnostic(stderr.text()))
-    if arrow_ipc:
-        import pyarrow as pa
-
-        parse_started = time.perf_counter()
-        buffer = pa.BufferReader(data)
-        with pa.ipc.open_stream(buffer) as reader:
-            if reader.schema != pa.schema(list(arrow_column_types(spec.columns).items())):
-                raise gateway.DorisQueryError("prepared Doris Arrow column types differ from the requested projection")
-            table = reader.read_all()
-        if buffer.tell() != len(data):
-            raise gateway.DorisQueryError("prepared Doris Arrow page contains unexpected trailing bytes")
-        metrics.read_rows += len(table)
-        if len(table) > max_rows:
-            raise PageBudgetExceeded("Doris page exceeded row budget")
-        metrics.max_completed_query_rows = max(metrics.max_completed_query_rows, len(table))
-        metrics.max_completed_query_bytes = max(metrics.max_completed_query_bytes, raw.bytes_read)
-        metrics.parse_seconds += time.perf_counter() - parse_started
-        grouping_started = time.perf_counter()
-        if arrow_frames:
-            frames, retained = _group_arrow_page(table, spec.codes)
-        else:
-            frames, retained = group_code_page(table.to_pandas(split_blocks=True), spec.codes)
-        metrics.grouping_seconds += time.perf_counter() - grouping_started
-    elif page_parser == "buffered" and backend == "pyarrow":
+    if page_parser == "buffered" and backend == "pyarrow":
         result = process_code_range_payload(
             data, spec, parser="buffered", threads=int(arrow_threads or 1),
             max_bytes=max_bytes, max_rows=max_rows, block_size=parser_block_size,

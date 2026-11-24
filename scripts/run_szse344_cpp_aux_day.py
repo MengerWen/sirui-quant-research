@@ -579,8 +579,6 @@ def main(argv=None, *, on_stocks_ready=None):
     parser.add_argument("--arrow-pages", action="store_true")
     parser.add_argument("--prepared-mysql", type=Path, help="Use a verified Doris prepared-statement client")
     parser.add_argument("--prepared-mysql-sha256")
-    parser.add_argument("--prepared-mysql-arrow-ipc", action="store_true",
-                        help="Read typed Arrow pages from a compatible prepared-statement client")
     parser.add_argument("--prepared-mysql-tables", nargs="+", choices=TABLES,
                         help="Select tables for the prepared transport, defaulting to all tables")
     parser.add_argument("--compact-stock-pages", action="store_true")
@@ -619,10 +617,6 @@ def main(argv=None, *, on_stocks_ready=None):
     prepared_mysql = prepared_mysql_identity(args.prepared_mysql, expected_sha256=args.prepared_mysql_sha256)
     if args.prepared_mysql_tables and not prepared_mysql:
         parser.error("prepared Doris tables require the verified client")
-    if args.prepared_mysql_arrow_ipc:
-        if not prepared_mysql or not args.arrow_pages:
-            parser.error("prepared Doris Arrow transport requires the verified client and Arrow stock pages")
-        prepared_mysql["format"] = "arrow-ipc"
     if prepared_mysql:
         prepared_mysql["tables"] = [table for table in TABLES
                                     if args.prepared_mysql_tables is None or table in args.prepared_mysql_tables]
@@ -741,8 +735,7 @@ def main(argv=None, *, on_stocks_ready=None):
     missing = tuple(code for code in codes if code not in payloads)
     popen_factory_by_table = None
     if prepared_mysql and missing:
-        factory = prepared_mysql_factory(prepared_mysql["path"], expected_sha256=prepared_mysql["sha256"],
-                                         arrow_ipc=args.prepared_mysql_arrow_ipc)
+        factory = prepared_mysql_factory(prepared_mysql["path"], expected_sha256=prepared_mysql["sha256"])
         popen_factory_by_table = dict.fromkeys(prepared_mysql["tables"], factory)
     signed_reference = None
     reference_stock_index = None

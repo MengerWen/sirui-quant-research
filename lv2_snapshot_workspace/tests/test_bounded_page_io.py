@@ -65,43 +65,6 @@ class Process:
         return 0
 
 
-def test_prepared_arrow_pages_split_on_logical_rows_and_preserve_stock_order():
-    import pyarrow as pa
-    import pyarrow.compute as pc
-
-    table = pa.table(dict(seq=[2, 1, 3, 4], channel_no=pa.array([1, 1, 1, 1], type=pa.int32()),
-                          code=["000002", "000001", "000002", "000001"], qty=[20, 10, 30, 40]))
-
-    class Input(io.BytesIO):
-        def __init__(self, stream):
-            super().__init__()
-            self.stream = stream
-
-        def close(self):
-            if self.closed:
-                return
-            lo, hi = re.findall(r"code (?:>=|<=) '([0-9]{6})'", self.getvalue().decode())
-            page = table.filter(pc.and_(pc.greater_equal(table["code"], lo), pc.less_equal(table["code"], hi)))
-            with pa.ipc.new_stream(self.stream, table.schema) as writer:
-                writer.write_table(page, max_chunksize=2)
-            self.stream.seek(0)
-            super().close()
-
-    def factory(*args, arrow_max_rows, **kwargs):
-        assert arrow_max_rows == 3
-        process = Process(b"")
-        process.stdin = Input(process.stdout)
-        return process
-
-    factory.arrow_ipc = True
-    metrics = gateway.StreamMetrics()
-    stocks = load_bounded_code_range(spec(), popen_factory=factory, max_rows=3,
-                                     arrow_frames=True, metrics=metrics)
-    assert {code: page["seq"].to_pylist() for code, page in stocks.items()} == {"000001": [1, 4], "000002": [2, 3]}
-    assert all(page.schema == table.schema for page in stocks.values())
-    assert (metrics.query_count, metrics.read_rows, metrics.retained_rows, metrics.max_completed_query_rows) == (3, 8, 4, 2)
-
-
 @pytest.mark.parametrize("parser", ["incremental", "buffered"])
 def test_bounded_reader_preserves_values_types_and_stock_row_order(parser):
     expected = gateway._load_table_code_range_sorted(spec(), popen_factory=lambda *a, **k: Process())

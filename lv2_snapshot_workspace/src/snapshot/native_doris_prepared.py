@@ -20,7 +20,7 @@ def prepared_mysql_identity(binary, *, expected_sha256=None):
     return dict(path=str(path), sha256=digest)
 
 
-def prepared_mysql_factory(binary, *, login_path=DB_LOGIN_PATH, expected_sha256=None, arrow_ipc=False):
+def prepared_mysql_factory(binary, *, login_path=DB_LOGIN_PATH, expected_sha256=None):
     """Read masked login metadata once. The client reads its password from the same login group."""
     driver = str(Path(binary).resolve(strict=True))
     if expected_sha256 is not None:
@@ -46,16 +46,10 @@ def prepared_mysql_factory(binary, *, login_path=DB_LOGIN_PATH, expected_sha256=
         raise ValueError('prepared Doris transport needs the login host, user and port')
 
     environment = {**os.environ, **{'SIRUI_DORIS_PREPARED_' + key.upper(): value for key, value in values.items()}}
-    environment.pop('SIRUI_DORIS_PREPARED_ARROW_ROWS', None)
 
-    def launch(argv, *, arrow_max_rows=None, **kwargs):
+    def launch(argv, **kwargs):
         if argv[:2] != ['mysql', login_option]:
             raise ValueError('prepared Doris transport requires its frozen login group')
-        if arrow_ipc != (arrow_max_rows is not None):
-            raise ValueError('prepared Doris Arrow transport requires an explicit page row limit')
-        env = environment if arrow_max_rows is None else {
-            **environment, 'SIRUI_DORIS_PREPARED_ARROW_ROWS': str(arrow_max_rows)}
-        return subprocess.Popen([driver, *argv[1:]], env=env, **kwargs)
+        return subprocess.Popen([driver, *argv[1:]], env=environment, **kwargs)
 
-    launch.arrow_ipc = arrow_ipc
     return launch
