@@ -296,6 +296,7 @@ def build_order_chains(
     visibility = active_policy()
     direction_values = directed_values if visibility is None else visibility.price_signs(matched)
     rows: list[dict[str, object]] = []
+    quantile_groups: dict[int, list[tuple[int, list[float]]]] = {}
     for order_ids_set in ordered_components:
         ordered_ids = tuple(
             sorted(
@@ -315,6 +316,8 @@ def build_order_chains(
             tail_ids = (ordered_ids[-1],)
 
         edge_scores = _finite_values(edge_score_values[positions])
+        if edge_scores:
+            quantile_groups.setdefault(len(edge_scores), []).append((len(rows), edge_scores))
         quantity_similarity = _finite_values(
             quantity_similarity_values[positions]
         )
@@ -363,7 +366,7 @@ def build_order_chains(
                 "node_count": len(ordered_ids),
                 "edge_count": len(positions),
                 "edge_quality_mean": _mean(edge_scores),
-                "edge_quality_q20": _quantile(edge_scores, 0.2),
+                "edge_quality_q20": math.nan,
                 "edge_quality_geomean": _geometric_mean(edge_scores),
                 "quantity_log_error_mean": _mean(log_error),
                 "quantity_conservation": _geometric_mean(quantity_similarity),
@@ -387,6 +390,11 @@ def build_order_chains(
             }
         )
 
+    for group in quantile_groups.values():
+        positions, scores = zip(*group)
+        quantiles = np.quantile(np.asarray(scores, dtype=np.float64), 0.2, axis=1)
+        for position, quantile in zip(positions, quantiles, strict=True):
+            rows[position]["edge_quality_q20"] = float(quantile)
     chains = pd.DataFrame(rows, columns=CHAIN_COLUMNS)
     chains.attrs["chain_schema_version"] = CHAIN_SCHEMA_VERSION
     matched.attrs["chain_schema_version"] = CHAIN_SCHEMA_VERSION
@@ -1012,10 +1020,6 @@ def _non_negative_or_zero(value: object) -> float:
 
 def _mean(values: list[float]) -> float:
     return sum(values) / len(values) if values else math.nan
-
-
-def _quantile(values: list[float], q: float) -> float:
-    return float(np.quantile(np.asarray(values, dtype="float64"), q)) if values else math.nan
 
 
 def _geometric_mean(values: list[float]) -> float:
