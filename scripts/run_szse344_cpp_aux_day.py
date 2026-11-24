@@ -52,8 +52,9 @@ from probe_szse344_cpp_pages import (
     compare_opening_attribution, decode_opening_attribution, envelope, opening_stock_options,
     page_build, reference_opening_attribution, run_page, sha256,
 )
-from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
+from snapshot.native_doris_prepared import prepared_mysql_factory, prepared_mysql_identity
 from snapshot.page_processing import stock_page_to_pandas
+from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
 from snapshot.scheduler import CodeDayInput, ConsumerOutput, DailyScheduler
 
 
@@ -203,7 +204,7 @@ def empty_stock(day, code):
 
 def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_after=0, arrow_pages=False,
                         numeric_hash=None, compact_pages=False, required_input_hashes=None, context_codes=(),
-                        order_permutation=None):
+                        order_permutation=None, popen_factory=None):
     """Use the common gateway and let the C++ executable schedule all scored stocks."""
     if context_codes and required_input_hashes is None:
         raise ValueError("unscored extraction context requires an ordered input signature")
@@ -314,7 +315,7 @@ def native_stock_stream(consumer, plan, day, codes, settings, query, *, stop_aft
             try:
                 for item in iter_raw_day_by_code(plan, arrow_threads=settings.parser_threads_per_stream,
                                                  telemetry_sink=lambda row: query.append(asdict(row)),
-                                                 arrow_frames=arrow_pages):
+                                                 arrow_frames=arrow_pages, popen_factory=popen_factory):
                     if item.code in seen or item.code not in extraction_codes:
                         raise ValueError("gateway stock identity differs from the frozen stream pool")
                     seen.add(item.code)
@@ -560,6 +561,8 @@ def main(argv=None, *, on_stocks_ready=None):
     parser.add_argument("--inject-stop-after", type=int, default=0)
     parser.add_argument("--native-workers", type=int)
     parser.add_argument("--arrow-pages", action="store_true")
+    parser.add_argument("--prepared-mysql", type=Path, help="Use a verified Doris prepared-statement client")
+    parser.add_argument("--prepared-mysql-sha256")
     parser.add_argument("--compact-stock-pages", action="store_true")
     parser.add_argument("--code-range-page-size", type=int, default=80)
     parser.add_argument("--page-density-history", type=Path)
@@ -591,6 +594,9 @@ def main(argv=None, *, on_stocks_ready=None):
         parser.error("native worker count is used by the independent C++ stream")
     if args.arrow_pages and args.driver != "native-stream":
         parser.error("Arrow stock pages require the independent C++ stream")
+    if args.prepared_mysql is not None and args.driver != "native-stream":
+        parser.error("prepared Doris transport requires the independent C++ stream")
+    prepared_mysql = prepared_mysql_identity(args.prepared_mysql, expected_sha256=args.prepared_mysql_sha256)
     if args.code_range_page_size < 1:
         parser.error("the initial code range must contain at least one stock")
     if args.overlap_reference_audits and (args.driver != "native-stream" or not args.verify_signed_inputs):
@@ -681,6 +687,7 @@ def main(argv=None, *, on_stocks_ready=None):
         **({"code_range_page_size": args.code_range_page_size} if args.code_range_page_size != 80 else {}),
         **({"arrow_pages": True} if args.arrow_pages else {}),
         **({"compact_stock_pages": True} if args.compact_stock_pages else {}),
+        **({"prepared_mysql": prepared_mysql} if prepared_mysql else {}),
         **({"parallel_iceberg": True} if args.parallel_iceberg else {}))) if args.checkpoints else None
     numeric_hash = binding(str(core)).numeric_hash if args.driver == "native-stream" else None
     consumer = AuxiliaryConsumer(str(core if use_binding else executable), use_binding,
@@ -703,6 +710,8 @@ def main(argv=None, *, on_stocks_ready=None):
                 payloads[code] = dict(sources=decode_sources(encoded, day, code, old=True, numeric_hash=numeric_hash), **metrics)
     reused = len(payloads)
     missing = tuple(code for code in codes if code not in payloads)
+    popen_factory = (prepared_mysql_factory(prepared_mysql["path"], expected_sha256=prepared_mysql["sha256"])
+                     if prepared_mysql and (missing or args.retry_signed_inputs) else None)
     signed_reference = None
     reference_stock_index = None
     signed_reference_wait_seconds = None
@@ -721,7 +730,8 @@ def main(argv=None, *, on_stocks_ready=None):
                 reference_job = reference_pool.submit(read_signed_reference, baseline, codes, args.include_old)
             payloads.update(native_stock_stream(consumer, plan, day, frozenset(missing), settings, query,
                                                stop_after=args.inject_stop_after, arrow_pages=args.arrow_pages,
-                                               numeric_hash=numeric_hash, compact_pages=args.compact_stock_pages))
+                                               numeric_hash=numeric_hash, compact_pages=args.compact_stock_pages,
+                                               popen_factory=popen_factory))
             if reference_job is not None:
                 wait_started = perf_counter()
                 signed_reference = reference_job.result()
@@ -784,7 +794,7 @@ def main(argv=None, *, on_stocks_ready=None):
                     retried = native_stock_stream(consumer, retry_plan, day, frozenset(requested), settings, retry_queries,
                         arrow_pages=args.arrow_pages, numeric_hash=numeric_hash, compact_pages=args.compact_stock_pages,
                         required_input_hashes=expected_inputs, context_codes=extraction if attempt else (),
-                        order_permutation=permutation if attempt else None)
+                        order_permutation=permutation if attempt else None, popen_factory=popen_factory)
                     query.extend(retry_queries)
                     input_retries["query_count"] += sum(row["query_count"] for row in retry_queries)
                     for code, replay in retried.items():
@@ -980,6 +990,8 @@ def main(argv=None, *, on_stocks_ready=None):
         arrow_pages=args.arrow_pages, compact_stock_pages=args.compact_stock_pages, raw_tables_persisted=False)
     if reference_stock_index:
         evidence["reference_stock_index"] = reference_stock_index
+    if prepared_mysql:
+        evidence["prepared_mysql"] = prepared_mysql
     atomic_write_json(root / "comparison.json", evidence)
     if args.publish_experiment:
         if not accepted or not signed_stock_coverage:
@@ -1000,6 +1012,8 @@ def main(argv=None, *, on_stocks_ready=None):
         execution["executable_sha256"] = manifest["executable_sha256"]
         if reference_stock_index:
             execution["reference_stock_index"] = reference_stock_index
+        if prepared_mysql:
+            execution["prepared_mysql"] = prepared_mysql
         published = publish_experiment_panels(args.publish_experiment, root / "publish-stage",
             day=day, manifest=mirror.manifest, scientific_identity=baseline["identity"]["scientific_identity"],
             execution=execution, panels=panels, audits=audits, merged=merged, order_maxima_path=maxima_path,
