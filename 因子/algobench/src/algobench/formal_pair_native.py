@@ -45,6 +45,7 @@ class PairNativeExecution:
     profile_components: bool = False
     production_algorithms: bool = False
     minimum_stock_workload: int = 0
+    direct_stock: bool = False
 
     def __post_init__(self):
         if type(self.minimum_stock_workload) is not int or self.minimum_stock_workload < 0:
@@ -61,6 +62,10 @@ class PairNativeExecution:
             raise ValueError('native component profiling requires a boolean switch')
         if type(self.fused_stock) is not bool or type(self.enabled) is not bool or type(self.threads) is not int or not 1 <= self.threads <= 16:
             raise ValueError('native pair execution requires a boolean switch and one to sixteen threads')
+        if type(self.direct_stock) is not bool or (self.direct_stock and (
+                not self.fused_stock or self.threads != 1 or self.logical_partitions not in (0, 1)
+                or self.profile_components or self.partition_graph_bytes)):
+            raise ValueError('direct native stock requires one unprofiled fused plan without graph partitions')
         if (type(self.minimum_parallel_rows) is not int or self.minimum_parallel_rows < 1
             or type(self.maximum_workspace_bytes) is not int or self.maximum_workspace_bytes < 1
             or type(self.maximum_state_bytes) is not int or self.maximum_state_bytes < 1):

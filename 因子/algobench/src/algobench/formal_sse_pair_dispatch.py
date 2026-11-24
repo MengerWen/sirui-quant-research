@@ -32,7 +32,7 @@ def stock_stream_settings(identity, input_rows=None):
     if identity is None or input_rows is not None and input_rows>identity['max_input_rows']:
         return None
     return PairNativeExecution(enabled=True,build_manifest=identity['path'],fused_stock=True,
-        logical_partitions=1,maximum_state_bytes=STOCK_STREAM_STATE_BYTES,
+        direct_stock=True,logical_partitions=1,maximum_state_bytes=STOCK_STREAM_STATE_BYTES,
         maximum_workspace_bytes=STOCK_STREAM_WORKSPACE_BYTES)
 
 

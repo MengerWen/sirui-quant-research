@@ -2097,16 +2097,17 @@ def test_fused_candidate_audit_hashes_and_calibration_histograms(native_settings
         audit.close(); cursor.close()
 
 
-@pytest.mark.parametrize('score', ['summary', 'transforms', 'response', 'calibration', 'bbo_px', 'bbo_act', 'bbo_dual'])
-def test_formal_stream_native_fusion_preserves_counts_summary_and_winner_schema(native_settings, score):
+@pytest.mark.parametrize('score', ['summary', 'transforms', 'response', 'calibration', 'bbo_px', 'bbo_act', 'bbo_dual', 'bbo_full'])
+@pytest.mark.parametrize('fingerprint', [False, True])
+def test_formal_stream_native_fusion_preserves_counts_summary_and_winner_schema(native_settings, score, fingerprint):
     from algobench.formal_pair_stream import produce_pair_candidate_stream, PreparedPairCandidateInputs, PairStreamSummarySink
     from algobench.formal_pair_reducers import PairReducerSink, PairReductionPlan
     from algobench.formal_pairing import CandidateGateConfig
     fixture = native_stock_fixture(count=173)
     orders, cancels, csr, quote, spread, projection = fixture
-    artifacts, response_plan = (stock_bbo_setup(fixture, variant='px' if score == 'bbo_dual' else score[4:])
+    artifacts, response_plan = (stock_bbo_setup(fixture, variant='px' if score in ('bbo_dual', 'bbo_full') else score[4:])
         if score.startswith('bbo_') else stock_response_setup(fixture))
-    if score.startswith('bbo_'):
+    if score.startswith('bbo_') and score != 'bbo_full':
         response_plan = replace(response_plan, bbo_support_only=True, bbo_whole_day_actions=True,
             bbo_record_action_diagnostics=True)
     event_prestate = artifacts.event_prestate.assign(spread_ticks_pre=200.)
@@ -2116,7 +2117,7 @@ def test_formal_stream_native_fusion_preserves_counts_summary_and_winner_schema(
     dual_outputs = []
     def run(settings):
         with pair_native_execution(settings):
-            summary = PairStreamSummarySink()
+            summary = PairStreamSummarySink(compute_logical_fingerprint=fingerprint)
             sink = PairReducerSink(plan, response_execution_mode='optimized') if score in ('transforms', 'response') or score.startswith('bbo_') else None
             calibration, diagnostics = [], []
             if score == 'bbo_dual':
@@ -2144,7 +2145,8 @@ def test_formal_stream_native_fusion_preserves_counts_summary_and_winner_schema(
                 assert sink.telemetry_details()['special_gap_audited_rows'] == result.stats.accepted_pair_count
             return result
     expected = run(PairNativeExecution())
-    actual = run(replace(native_settings, fused_stock=True, minimum_parallel_rows=1))
+    partitioned = replace(native_settings, fused_stock=True, minimum_parallel_rows=1)
+    actual = run(replace(partitioned, direct_stock=True))
     for name in ('order_count','valid_cancel_count','raw_pair_count','basic_rejected_count','overlap_checked_count',
             'accepted_pair_count','replace_first_live_count','replace_first_traded_count','segment_rejected_count',
             'missing_segment_rejected_count','pair_qty_gate_rejected_count','pair_limit_price_gate_rejected_count',
@@ -2162,6 +2164,8 @@ def test_formal_stream_native_fusion_preserves_counts_summary_and_winner_schema(
             pd.DataFrame([actual.sink_results[1].summary]))['passed']
     if score in ('transforms', 'response') or score.startswith('bbo_'):
         before, after = expected.sink_results[1], actual.sink_results[1]
+        stock = after.telemetry_details['native_pair_engine']['stock_parallel']
+        assert stock.get('direct_stock', False) is (not fingerprint)
         for key in before.local_best:
             comparison = frame_tolerance_comparison(before.local_best[key],after.local_best[key])
             assert comparison['passed'], comparison
@@ -2172,7 +2176,10 @@ def test_formal_stream_native_fusion_preserves_counts_summary_and_winner_schema(
         before, after = expected.sink_results[1], actual.sink_results[1]
         for identity in before.bbo_results:
             a, b = before.bbo_results[identity], after.bbo_results[identity]
-            assert frame_tolerance_comparison(pd.DataFrame(a.event_best.T), pd.DataFrame(b.event_best.T))['passed']
+            if score == 'bbo_full':
+                assert frame_tolerance_comparison(a.matches, b.matches)['passed']
+            else:
+                assert frame_tolerance_comparison(pd.DataFrame(a.event_best.T), pd.DataFrame(b.event_best.T))['passed']
             for name in ('positive_response_candidates', 'penalty_rejected_candidates', 'matching_graph_edges'):
                 assert a.telemetry[name] == b.telemetry[name]
     if score == 'bbo_dual':
@@ -2180,8 +2187,18 @@ def test_formal_stream_native_fusion_preserves_counts_summary_and_winner_schema(
             a,b = dual_outputs[0][identity], dual_outputs[1][identity]
             assert frame_tolerance_comparison(pd.DataFrame(a.event_best.T),pd.DataFrame(b.event_best.T))['passed']
             assert a.telemetry['positive_response_candidates'] == b.telemetry['positive_response_candidates']
-    again = run(replace(native_settings, fused_stock=True, minimum_parallel_rows=1))
+    again = run(partitioned)
     assert actual.sink_results[0].logical_fingerprint == again.sink_results[0].logical_fingerprint
+    if score in ('transforms', 'response') or score.startswith('bbo_'):
+        direct, merged = actual.sink_results[1], again.sink_results[1]
+        for direct_frames, merged_frames in ((direct.local_best, merged.local_best),
+                                             (direct.transformed_local_best, merged.transformed_local_best)):
+            for key, frame in direct_frames.items():
+                pd.testing.assert_frame_equal(frame, merged_frames[key], check_exact=True)
+        for key, left in direct.bbo_results.items():
+            right = merged.bbo_results[key]
+            pd.testing.assert_frame_equal(left.matches, right.matches, check_exact=True)
+            np.testing.assert_array_equal(left.best_positive.view(np.uint64), right.best_positive.view(np.uint64))
 
 
 

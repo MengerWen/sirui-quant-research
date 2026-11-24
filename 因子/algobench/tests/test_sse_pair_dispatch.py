@@ -29,6 +29,7 @@ def test_single_stock_probe_reuses_bounded_ordinary_execution():
     usual = stock_stream_settings(identity, 24_000)
     execution, reservation = stock_probe_settings(identity, 1, ledger=object())
     assert execution == usual
+    assert execution.direct_stock
     assert reservation == execution.maximum_state_bytes + 2*execution.maximum_workspace_bytes
     assert stock_stream_settings(identity, 24_001) is None
 
