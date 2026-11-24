@@ -24,7 +24,7 @@ import _bootstrap
 import numpy as np
 import pandas as pd
 
-from algobench.artifact_io import ObjectPublication, publish_file
+from algobench.artifact_io import ObjectPublication, publish_file, write_json
 from algobench.durable_control import durable_json
 from algobench.formal_model328_manifest import content_hash, source_columns
 from algobench.formal_model328_sources import publish_source, merge_factor_sources, source_panel_frame
@@ -64,32 +64,38 @@ _WORKER_TRACE = None
 _WORKER_PHASE_TRACE = False
 
 
+def write_worker_trace(stage, context, *, failure=False, **details):
+    document = dict(context, stage=stage, epoch=time.time(), details=details)
+    if failure:
+        durable_json(_WORKER_TRACE, document)
+    else:
+        write_json(_WORKER_TRACE, document, allow_nan=False)
+
+
 def initialize_observed_worker(trace_root, phase_trace, cancel_phase_library, native_stock_stream, *arguments,
                                native_arrays=None):
     global _WORKER_TRACE, _WORKER_PHASE_TRACE
     faulthandler.enable(all_threads=True)
     _WORKER_TRACE = Path(trace_root)/f'{os.getpid()}.json'
     _WORKER_PHASE_TRACE = phase_trace
-    durable_json(_WORKER_TRACE,dict(pid=os.getpid(),stage='initialize',epoch=time.time()))
+    write_worker_trace('initialize', dict(pid=os.getpid()))
     initialize_worker(*arguments,cancel_phase_library=cancel_phase_library,native_stock_stream=native_stock_stream,
         native_arrays=native_arrays)
-    durable_json(_WORKER_TRACE,dict(pid=os.getpid(),stage='idle',epoch=time.time()))
+    write_worker_trace('idle', dict(pid=os.getpid()))
 
 
 def observed_score_stock(item, phase):
     context=dict(pid=os.getpid(),date=item.date,code=item.code,input_rows=item.input_rows)
-    def record(stage, **details):
-        durable_json(_WORKER_TRACE,dict(context,stage=stage,epoch=time.time(),details=details))
-    record('running')
+    write_worker_trace('running', context)
     try:
-        options={'on_phase':record} if _WORKER_PHASE_TRACE else {}
+        options = {'on_phase': partial(write_worker_trace, context=context)} if _WORKER_PHASE_TRACE else {}
         if getattr(item,'post_quote_projection',False):
             options['post_quote_projection']=True
         value=score_stock(item,phase,**options)
     except BaseException as error:
-        record('failed',error_type=type(error).__name__,message=str(error))
+        write_worker_trace('failed', context, failure=True, error_type=type(error).__name__, message=str(error))
         raise
-    record('completed')
+    write_worker_trace('completed', context)
     marker=getattr(getattr(item,'trade',None),'attrs',{}).get('sse_trade_side_recovery')
     if marker is not None:value['input_recovery']=marker
     return value
@@ -97,15 +103,13 @@ def observed_score_stock(item, phase):
 
 def observed_stock_clock_part(item):
     context=dict(pid=os.getpid(),date=item.date,code=item.code,input_rows=item.input_rows)
-    def record(stage, **details):
-        durable_json(_WORKER_TRACE,dict(context,stage=stage,epoch=time.time(),details=details))
-    record('clock_running')
+    write_worker_trace('clock_running', context)
     try:
         value=stock_clock_part(item)
     except BaseException as error:
-        record('clock_failed',error_type=type(error).__name__,message=str(error))
+        write_worker_trace('clock_failed', context, failure=True, error_type=type(error).__name__, message=str(error))
         raise
-    record('clock_completed')
+    write_worker_trace('clock_completed', context)
     return value
 
 
