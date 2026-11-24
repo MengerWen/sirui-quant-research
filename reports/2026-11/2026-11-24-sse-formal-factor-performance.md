@@ -18,6 +18,7 @@
 | 建钟与评分分别取数 `161c41425` | 254.919 | 2,564.654 | 36.92 |
 | 建钟与评分共用取数 `161c41425` | 232.506 | 2,275.487 | 39.68 |
 | 四来源顺序签收 `1c2634b02` | 199.134 | 2,186.075 | 40.75 |
+| 共用响应事件表及评分分组 `b505d3340` | 204.156 | 2,091.678 | 41.10 |
 
 各轮覆盖 2,266 股，其中 2,257 股有评分证据，9 股按原口径无证据。四来源面板和对应逐股审计字节一致，合并面板的 340 列逐位一致，缺失位置与候选计数一致。六个频道时钟的来源身份、数组和日方法审计一致，各轮持久载荷的实际 SHA 单独核对。历史最快依据见 [签收与阶段耗时](2026-11-24-sse-p75-native-public-level-evidence.json)。
 
@@ -64,6 +65,12 @@
 601069、603039、600580 和 688303 的四股规格计时中，首个 F42 eventmatch 的共用响应模板用时累计 0.335 秒，F40 为 0.283 秒，F26 为 0.159 秒。四股均通过 340 列及逐股科学审计。首次调用计入共享表构建，两轮按同一股票顺序执行。
 
 `7d353be42` 同四股的响应事件表制备累计由 0.120 降至 0.091 秒，首个 F42 eventmatch 为 0.335→0.289 秒。四股 340 列和审计独立对账。`b505d3340` 在编码阶段复用各事件谓词对应的评分组。18,000 源事件及 267,431 个编码事件的构建与分组为 94.862→75.037 毫秒，原顺序、全部列位型及评分分组一致。
+
+共用事件表和评分分组版独立回读了 P75 全池。响应事件表为 44.212→33.242 股秒，响应模板库为 67.985→60.872 股秒，工位用量为 2,140.021→2,007.609 核秒。完整签收 233.181→204.156 秒，期间建钟用时 35.355→19.472 秒、四来源签收 21.149→18.260 秒。四来源及合并面板字节一致，逐股科学字段、四份审计和六个频道时钟均通过，零 swap。
+
+`550af5a80` 允许有界全池在本地时钟就绪后开始逐股评分。四来源发布等待远端六频道回读，重试可补签本地已验证时钟。Windows 103 项回归通过；同版本串行和并行整日签收在守护队列中。
+
+F40 沿用沪深共用的被动成交、片段和匹配合同。`d2ea0c393` 在严格有序的事件轴上直接判断上一条可见消息是否引用同一订单，45 万行合成为 601.651→560.050 毫秒。`d69dfd56e` 仅为四个业务主键完全相同的内部记录恢复原成交身份的字典序；同一合成规模的片段制备为 810.064→361.475 毫秒。所有浮点位型和定参支持一致。两版分别通过 Windows 60 和 108 项回归，整股真行情对照待签收。
 
 同版 600839 的 F40 候选缓存按 1 GiB、3 GiB 运行。3 GiB 复用重侧全部 145,375,342 条边，重侧 CSR 构建为 5.919→0.357 秒，双侧匹配为 25.156→19.435 秒。全股从 108.876 变为 113.071 秒。两轮 340 列、计数及审计一致，guard 均为零 swap。
 
@@ -130,6 +137,7 @@
 - F51 与后态投影组合轮为 `sse-p75-quote-and-f51-01a20b70-cold-r01/historical_scientific_comparison.json`，独立回读 SHA-256 为 `f6d4d25f568e34e4bab933d21f52d5f9ab99a468b8d95d439ef47bcc4dc82b66`。单工位直连的 P75 对照 `sse-p75-direct-plan-01a20b70-cold-r01/historical_scientific_comparison.json` 为 `09e2a71a0ed23ff0390d8233fd6fccf743a243c2e5ba15b8e2f810609223bc7f`。
 - 600520 的单工位和四工位签收 SHA-256 分别为 `1c0fdb40ce5ac3b2a430e583364918f488b6cc989efd75a6e6d734818892074e`、`f28789e69c35c9cf15626a7212622c0cf51ac7a7df5b3871f7e2daacd1b33320`。四股规格计时的独立回读 SHA-256 为 `bcef394ef4abccc6566fab98d076ddc4245cb6325731dabf5f8dcb5462e3fbf3`。
 - `7d353be42` 的四股签收对象位于 `sse-p75-four-stock-f42-source-axis-01a20b70-r01/probes/`，独立原生回读 SHA-256 为 `390779adbbd894708f47add7f91688e56f4538df969d9212f020db1c6eb979b0`。
+- `b505d3340` 的 P75 对照为 `sse-p75-response-event-groups-01a20b70-cold-r01/historical_scientific_comparison.json`，独立回读 SHA-256 为 `833c3ba18c5a5b978dc9f70c3e5821972a213787d9fa0dedc7e9ce0592988105`。
 - `161c41425` 的同版取数对照为 `sse-p75-shared-clock-input-01a20b70-cold-r02/historical_scientific_comparison.json`，独立回读 SHA-256 为 `d646351a4b90db3a9df2fb8748b552d8c466e8460d174804c0c32477cbba2af4`。
 - `827bd1915` 的 600930 首批对象为 `sse-600930-own-sell-packed-slots-01a20b70-r03/bbo_diagnostics/sse-600930-own-sell-packed-slots-01a20b70-r03.json`，独立回读 SHA-256 为 `f9a06a6079ac868f058263bff487b8d5f596d36788bd8dbc26d464d39dcc6879`。
 - `afe0ea35c` 的 P75 结果为 `sse-p75-f51-native-urgency-01a20b70-cold-r01/historical_scientific_comparison.json`，对象 SHA-256 为 `df8aec453f219dcae7f2dcd322d3dbab653014c7e04f09da6423683fc70960e0`。原始逐股诊断的全部字段一致，包括执行批次数。
@@ -148,4 +156,4 @@
 - 批量评分与低级压缩轮对照对象为 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-shared-scorers-01a20b70-cold-r02/comparison/comparison.json`，SHA-256 为 `a2d9e2cc3f9476bf93bc95a5a73bd78e35a60c627c34404892c25d0ef503cbbf`。2,266 股、四来源、340 列及逐单审计独立回读通过。逐股科学证据 SHA-256 仍为 `de82c16da25fa8b867e00f79082612a1f5a5bc75768757da10c62378049e25bd`，guard 核验零 swap。
 - 极端日完整旧轮次 `11894d4b4` 用时 12,384.374 秒。600930 本侧卖 BBO 的响应构图为 6,109.787 秒。当前已完整核验代表日、连续日和留出日，极端日仍待新版冷读签收。[极端日四侧和全池原始签收](2026-11-23-sse-extreme-cpp-factor-production.md)
 
-Windows 关闭测试进程后核实移除了 49 个合成测试、构建与状态写入目录，共 3,193 个文件及 255,098,150 逻辑字节。合成对照、原生编译件及缓存保存在 `D:/MG/_TaskRuntime/sirui/sse-formal-optimization-01a20b70`，供后续比对。
+Windows 关闭测试进程后核实移除了 56 个合成测试、构建与状态写入目录及部分可普通清理的文件，共释放 3,738 个文件及 313,070,444 逻辑字节。合成对照、原生编译件及缓存保存在 `D:/MG/_TaskRuntime/sirui/sse-formal-optimization-01a20b70`，供后续比对。时钟回归目录 `sse-clock-publication-overlap-test` 和 `sse-clock-publication-overlap-verified` 含只读文件，剩余 202 个文件及 100,277 逻辑字节。
