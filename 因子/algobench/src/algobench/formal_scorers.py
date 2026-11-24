@@ -1385,6 +1385,22 @@ def score_soft_run_membership(
     """Factor 29: incident matched-edge quality saturation at each node."""
 
     chain_artifact = _chain_artifact(artifacts, params)
+    edges = chain_artifact.edges
+    order_axis = pd.Index(artifacts.lifecycle['order_id'])
+    keys = ['cancel_order_id', 'replacement_order_id']
+    if (not edges.empty and order_axis.dtype == np.dtype(np.int64) and order_axis.is_unique
+            and all(edges[name].dtype == np.dtype(np.int64) for name in keys)):
+        endpoints = edges[keys].to_numpy(dtype=np.int64).ravel()
+        positions = order_axis.get_indexer(endpoints)
+        if (positions >= 0).all():
+            strength = np.zeros(len(order_axis), dtype=np.float64)
+            # Keep each edge's cancel and replacement updates in the scalar traversal order.
+            np.add.at(strength, positions, np.repeat(edges.edge_score.to_numpy(dtype=np.float64), 2))
+            if np.isfinite(strength).all() and (strength >= 0).all():
+                scale = params.theta_incident_strength
+                scores = 1.0 - exponential_array_exact(-strength / scale)
+                return _chain_node_output(artifacts, "soft_run_membership", chain_artifact,
+                    pd.Series(scores, index=order_axis))
     order_ids = [int(value) for value in artifacts.lifecycle["order_id"]]
     scores = {order_id: 0.0 for order_id in order_ids}
     for edge in chain_artifact.edges.itertuples(index=False):
