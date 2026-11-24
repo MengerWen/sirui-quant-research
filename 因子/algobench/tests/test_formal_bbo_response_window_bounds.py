@@ -1,7 +1,9 @@
 import numpy as np
 import pytest
 
-from algobench.formal_bbo_response_features import _window_tree,_window_counts,_pruned_ranges,_response_upper,_response_lower
+from algobench.formal_bbo_response_features import (
+    _window_tree, _window_counts, _pruned_ranges, _response_upper, _response_lower, response_power_table,
+)
 
 
 def test_fragmented_leaf_runs_grow_without_reintroducing_ineligible_or_dominated_events():
@@ -20,7 +22,7 @@ def test_fragmented_leaf_runs_grow_without_reintroducing_ineligible_or_dominated
     action_seq=np.full(g,seq[-1]+2,dtype=np.int64)
     group,start,stop=_pruned_ranges(first,last,np.full(g,100.),True,
         action_ts,action_seq,np.ones((2,g)),ts,seq,quotes,low,high,minimum,leaves,
-        2.5,30_000.,normalized,strength)
+        2.5,30_000.,normalized,strength,response_power_table())
     assert len(group)>256
     retained=np.zeros((g,n),dtype=bool)
     for key,a,b in zip(group,start,stop):
@@ -34,9 +36,11 @@ def test_response_upper_covers_original_numpy_exponential_at_step_and_underflow_
     boundary=np.r_[np.arange(1,1024)*.0010006,np.arange(1,1024)*.0010004]
     values=np.r_[0.,np.nextafter(0.,1.),np.logspace(-18,5,4001),boundary,
         np.nextafter(boundary,0.),np.nextafter(boundary,np.inf),np.inf]
-    actual=np.asarray([_response_upper(float(x)) for x in values])
+    powers=response_power_table()
+    assert not powers.flags.writeable
+    actual=np.asarray([_response_upper(float(x),powers) for x in values])
     assert np.all(actual>=np.exp(-values))
-    lower=np.asarray([_response_lower(float(x)) for x in values])
+    lower=np.asarray([_response_lower(float(x),powers) for x in values])
     assert np.all(lower<=np.exp(-values))
 
 
@@ -75,7 +79,7 @@ def test_pruned_ranges_preserve_complete_numpy_maxima_for_both_variants(buy,stre
     normalized=best/strength
     low,high,minimum,leaves=_window_tree(quotes,normalized)
     group,start,stop=_pruned_ranges(first,last,price,buy,action_ts,action_seq,amplitudes,
-        ts,seq,quotes,low,high,minimum,leaves,2.5,30_000.,normalized,strength)
+        ts,seq,quotes,low,high,minimum,leaves,2.5,30_000.,normalized,strength,response_power_table())
     retained=np.zeros((g,n),dtype=bool)
     for key,a,b in zip(group,start,stop):
         retained[key,a:b]=True

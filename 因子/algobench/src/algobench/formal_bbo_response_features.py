@@ -86,18 +86,39 @@ def _window_counts(starts,stops,prices,buy,quotes,low,high,leaves):
     return counts
 
 
-def _response_upper(x):
+_RESPONSE_POWER_LIMIT = 80_000
+
+
+def _build_response_power_table():
+    powers = np.empty(_RESPONSE_POWER_LIMIT + 1, dtype=np.float64)
+    for step in range(len(powers)):
+        powers[step] = .999 ** step
+    return powers
+
+
+if njit:
+    _build_response_power_table = njit(cache=True, nogil=True)(_build_response_power_table)
+
+
+@lru_cache(maxsize=1)
+def response_power_table():
+    powers = _build_response_power_table()
+    powers.setflags(write=False)
+    return powers
+
+
+def _response_upper(x, powers):
     # exp(0.0010006)>1/0.999；截断步数放宽界，余量覆盖界计算和归一化舍入。
-    steps=int(min(x/.0010006,80_000.)) if np.isfinite(x) else 0
-    return (.999**max(steps,0))*(1.+1e-12)
+    steps=int(min(x/.0010006,_RESPONSE_POWER_LIMIT)) if np.isfinite(x) else 0
+    return powers[max(steps,0)]*(1.+1e-12)
 
 
-def _response_lower(x):
+def _response_lower(x, powers):
     # exp(0.0010004)<1/0.999；最终响应仍由原 NumPy 指数与乘法计算。
     if not np.isfinite(x) or x>80.:
         return 0.
     steps=int(np.ceil((max(x,0.)*(1.+1e-12)+1e-12)/.0010004))
-    return (.999**steps)*(1.-1e-12)
+    return powers[steps]*(1.-1e-12)
 
 
 def _append_window_run(groups,first,last,count,group,start,stop):
@@ -115,7 +136,7 @@ def _append_window_run(groups,first,last,count,group,start,stop):
 
 
 def _pruned_ranges(starts,stops,prices,buy,action_ts,action_seq,amplitudes,
-        ts,seq,quotes,low,high,minimum,leaves,theta_wall,theta_events,normalized,strength):
+        ts,seq,quotes,low,high,minimum,leaves,theta_wall,theta_events,normalized,strength,powers):
     capacity=max(16,min(65536,int(np.sum((stops-starts+15)//16+2))))
     groups=np.empty(capacity,dtype=np.int64)
     first=np.empty(capacity,dtype=np.int64)
@@ -137,7 +158,7 @@ def _pruned_ranges(starts,stops,prices,buy,action_ts,action_seq,amplitudes,
             end=min(right,len(ts))-1
             wall=max(action_ts[group]-ts[end],0)/1e9
             gap=max(action_seq[group]-seq[end]-1,0)
-            upper=_response_upper(.5*(wall/theta_wall)+.5*(gap/theta_events))
+            upper=_response_upper(.5*(wall/theta_wall)+.5*(gap/theta_events),powers)
             discard=True
             for variant in range(amplitudes.shape[0]):
                 if amplitudes[variant,group]>0. and amplitudes[variant,group]*upper>=minimum[variant,node]:
@@ -154,13 +175,13 @@ def _pruned_ranges(starts,stops,prices,buy,action_ts,action_seq,amplitudes,
                         wall=(action_ts[group]-ts[event])/1e9
                         gap=max(action_seq[group]-seq[event]-1,0)
                         cost=.5*(wall/theta_wall)+.5*(gap/theta_events)
-                        upper=_response_upper(cost)
+                        upper=_response_upper(cost,powers)
                         for variant in range(amplitudes.shape[0]):
                             if amplitudes[variant,group]>0. and amplitudes[variant,group]*upper>=normalized[variant,event]:
                                 keep=True
                                 break
                         if keep:
-                            lower=_response_lower(cost)
+                            lower=_response_lower(cost,powers)
                             weighted=np.nextafter(strength[event]*lower,0.)
                             for variant in range(amplitudes.shape[0]):
                                 value=np.nextafter(weighted*amplitudes[variant,group],0.)
@@ -208,6 +229,7 @@ def prepare_bbo_response_kernel():
     if njit is None:
         return
     from numba import types
+    response_power_table()
     integer = types.Array(types.int64, 1, "A", readonly=True)
     floating = types.Array(types.float64, 1, "A", readonly=True)
     boolean = types.Array(types.boolean, 1, "A", readonly=True)
@@ -221,7 +243,7 @@ def prepare_bbo_response_kernel():
         (_window_counts,(integer,integer,floating,types.boolean,floating,floating,floating,types.int64)),
         (_pruned_ranges,(integer,integer,floating,types.boolean,integer,integer,matrix,
             integer,integer,floating,floating,floating,types.Array(types.float64,2,'A'),types.int64,
-            types.float64,types.float64,types.Array(types.float64,2,'A'),floating)),
+            types.float64,types.float64,types.Array(types.float64,2,'A'),floating,floating)),
     )
     for kernel,signature in signatures:
         kernel.compile(signature)
