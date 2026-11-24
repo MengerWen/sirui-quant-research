@@ -98,6 +98,53 @@ def test_verified_reference_hash_reuses_only_the_current_object_identity(tmp_pat
     assert objects.reads == 3
 
 
+@pytest.mark.parametrize("suffix,content_type", [
+    (".parquet", "application/vnd.apache.parquet"), (".npz", "application/zip")])
+def test_shanghai_small_data_publication_returns_verified_payload_hash(
+        tmp_path, monkeypatch, suffix, content_type):
+    import os
+    from algobench.artifact_io import _ObjectControlReader
+
+    class Publication(ObjectPublication):
+        native_parquet_uploads = True
+        native_npz_uploads = True
+        native_readback_max_bytes = 16 * 1024**2
+
+    objects = {}
+    uploaded_key = "output/day" + suffix
+
+    def request(method, path, **kwargs):
+        assert path == f"/wenjie/{uploaded_key}"
+        if method == "PUT":
+            assert kwargs["headers"]["Content-Type"] == content_type
+            objects[uploaded_key] = kwargs["data"]
+            return io.BytesIO()
+        assert method == "GET"
+        receipt = head(uploaded_key)
+        response = io.BytesIO(objects[uploaded_key])
+        response.status = 200
+        response.headers = {"Content-Length": str(receipt["bytes"]), "ETag": receipt["etag"],
+            "Last-Modified": receipt["modified"], "x-amz-meta-uid": receipt["uid"],
+            "x-amz-meta-mode": receipt["mode"]}
+        return response
+
+    def head(key):
+        payload = objects[key]
+        return dict(key=key, bytes=len(payload), etag=hashlib.sha256(payload).hexdigest(),
+            modified="today", uid="1005", mode="33152")
+
+    from types import SimpleNamespace
+    source = tmp_path / ("test" + suffix)
+    source.write_bytes(b"known complete payload")
+    publication = Publication(str(tmp_path), "quota/wenjie", native_control_reads=True)
+    reader = _ObjectControlReader(publication, SimpleNamespace(request=request, head=head))
+    monkeypatch.setattr(Publication, "_native_reader", lambda self: reader)
+    monkeypatch.setattr(os, "getuid", lambda: 1005, raising=False)
+    monkeypatch.setattr(os, "getgid", lambda: 1005, raising=False)
+    digest = publish_file(source, tmp_path / uploaded_key, object_publication=publication, prepare_parent=False)
+    assert digest == hashlib.sha256(source.read_bytes()).hexdigest()
+
+
 def test_native_metadata_reads_size_and_direct_json_records_without_mount_probes(tmp_path, monkeypatch):
     from types import SimpleNamespace
     publisher = ObjectPublication(str(tmp_path), 'company/bucket', native_control_reads=True)

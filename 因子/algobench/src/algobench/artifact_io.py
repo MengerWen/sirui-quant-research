@@ -79,6 +79,7 @@ class ObjectPublication:
     single_put_max_bytes: int = 512 * 1024**2
     native_control_reads: bool = False
     native_parquet_uploads: ClassVar[bool] = False
+    native_npz_uploads: ClassVar[bool] = False
     native_readback_max_bytes: ClassVar[int] = 0
 
     @classmethod
@@ -98,8 +99,8 @@ class ObjectPublication:
             raise ValueError("single PUT byte limit must be between zero and five GiB")
         if type(self.native_control_reads) is not bool:
             raise ValueError("native object control reads must be a boolean")
-        if self.native_parquet_uploads and not self.native_control_reads:
-            raise ValueError("native Parquet uploads require the native object reader")
+        if (self.native_parquet_uploads or self.native_npz_uploads) and not self.native_control_reads:
+            raise ValueError("native data uploads require the native object reader")
 
     @lru_cache(maxsize=8)
     def _native_reader(self):
@@ -137,8 +138,11 @@ class ObjectPublication:
         if migrated is not None and migrated['category'] == 'telemetry' and migrated['status'] == 'summarized':
             return hashlib.sha256(summary_payload(path)).hexdigest()
         require_full(path)
-        control=Path(path).suffix in {'.json','.gz','.jsonl','.log'}
-        if self.native_control_reads and (control or self.prefix!='quota/wenjie'):
+        suffix = Path(path).suffix
+        control = suffix in {'.json', '.gz', '.jsonl', '.log'}
+        native_data = (suffix == '.npz' and self.native_npz_uploads
+                       or suffix == '.parquet' and self.native_parquet_uploads)
+        if self.native_control_reads and (control or native_data or self.prefix != 'quota/wenjie'):
             return self._native_reader().readback_sha256(path)
         digest = hashlib.sha256()
         # stderr is discarded here: a client error can include configured
@@ -314,14 +318,18 @@ class ObjectPublication:
     @publication_operation
     def upload(self, source, target):
         source = Path(source)
-        parquet_limit = min(16 * 1024**2, self.single_put_max_bytes)
+        binary_limit = min(16 * 1024**2, self.single_put_max_bytes)
         if self.native_control_reads and Path(target).suffix == source.suffix:
             if source.suffix in {'.json', '.jsonl', '.log'} and source.stat().st_size <= 4 * 1024**2:
                 self._native_reader().upload_control_file(source, target)
                 return
-            if (self.native_parquet_uploads and parquet_limit and source.suffix == '.parquet'
-                    and source.stat().st_size <= parquet_limit):
+            if (self.native_parquet_uploads and binary_limit and source.suffix == '.parquet'
+                    and source.stat().st_size <= binary_limit):
                 self._native_reader().upload_parquet_file(source, target)
+                return
+            if (self.native_npz_uploads and binary_limit and source.suffix == '.npz'
+                    and source.stat().st_size <= binary_limit):
+                self._native_reader().upload_npz_file(source, target)
                 return
         attributes = f"uid={os.getuid()};gid={os.getgid()};mode={stat.S_IFREG | 0o600}"
         arguments = [self.executable, "cp", "--quiet", "--attr", attributes]
@@ -360,6 +368,13 @@ class _ObjectControlReader:
         self._upload_file(source, target, "application/vnd.apache.parquet",
                           min(16 * 1024**2, self.publication.single_put_max_bytes),
                           "native Parquet publication exceeds the configured single PUT limit")
+
+    def upload_npz_file(self, source, target):
+        if Path(source).suffix != '.npz' or Path(target).suffix != '.npz':
+            raise ValueError("native NPZ publication requires matching archive paths")
+        self._upload_file(source, target, "application/zip",
+                          min(16 * 1024**2, self.publication.single_put_max_bytes),
+                          "native NPZ publication exceeds the configured single PUT limit")
 
     def _upload_file(self, source, target, content_type, max_bytes, oversize_message):
         key = self.key(target)

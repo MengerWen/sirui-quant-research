@@ -275,8 +275,14 @@ def revision(expected):
     return actual
 
 
+class _SSEPublication(ObjectPublication):
+    native_parquet_uploads = True
+    native_npz_uploads = True
+    native_readback_max_bytes = 16 * 1024**2
+
+
 def publication():
-    return ObjectPublication(str(MOUNT),'quota/wenjie',native_control_reads=True)
+    return _SSEPublication(str(MOUNT),'quota/wenjie',native_control_reads=True)
 
 
 def stage_parameter(pub,source,target,expected,maximum_bytes=2*1024**2):
