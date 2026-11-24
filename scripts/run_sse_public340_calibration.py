@@ -1269,7 +1269,8 @@ class Calibration:
         if discovery_prefix is not None:
             publication = self.pub if self.a.timing_only else None
             for row in discover_calibration_artifacts(objects, discovery_prefix, self.a.hot,
-                                                      publication=publication):
+                                                      publication=publication,
+                                                      campaign=discovery_prefix != current_prefix):
                 registered.setdefault(str(MOUNT/row['key']),row['bytes'])
         inventory=reconcile_capacity_inventory(objects,retained_root,self.capacity_objects or [],registered,
             changed=set(self.capacity_registered),pending=unaccepted_capacity_paths(
@@ -1622,17 +1623,46 @@ def reconcile_capacity_inventory(objects,root,prior,registered,*,changed=(),pend
     return actual
 
 
-def discover_calibration_artifacts(objects, prefix, hot, *, publication=None):
+def discover_calibration_artifacts(objects, prefix, hot, *, publication=None, campaign=False):
     from concurrent.futures import ThreadPoolExecutor
-    from cleanup_wangly_s3 import mc_inventory, tree_inventory
+    from cleanup_wangly_s3 import StorageError, mc_inventory, tree_inventory
+
+    def read_rows(directory, summary):
+        rows = [row for page in sorted(directory.glob('page-*.json'))
+                for row in json.loads(page.read_text(encoding='utf-8'))['rows']]
+        if len(rows) != summary['objects']:
+            raise ValueError('calibration directory inventory coverage differs')
+        return rows
+
+    def native_rows(request):
+        requested, directory = request
+        summary = mc_inventory(objects, requested, directory, max_pages=8, seconds=8, page_size=1000,
+                               publication=publication)
+        return read_rows(directory, summary) if summary['complete'] else None
+
     with tempfile.TemporaryDirectory(prefix='capacity-discovery-',dir=hot) as directory:
         root = Path(directory)
-        summary = None
+        rows = None
         if publication is not None:
-            out = root/'native'
-            summary = mc_inventory(objects, prefix, out, max_pages=8, seconds=8, page_size=1000,
-                                   publication=publication)
-        if summary is None or not summary['complete']:
+            if campaign:
+                try:
+                    page = objects.page(prefix, delimiter='/', limit=100)
+                except StorageError:
+                    page = None
+                if page is not None and page['complete']:
+                    children = page['children']
+                    if len(set(children)) != len(children) or any(not child.startswith(prefix)
+                            or '/' in child[len(prefix):-1] or child == prefix or not child.endswith('/')
+                            for child in children):
+                        raise ValueError('calibration campaign inventory contains invalid child prefixes')
+                    with ThreadPoolExecutor(max_workers=4) as executor:
+                        children_rows = list(executor.map(native_rows, ((key, root/f'run-{index}')
+                            for index, key in enumerate(children))))
+                    if all(values is not None for values in children_rows):
+                        rows = [*page['rows'], *(row for values in children_rows for row in values)]
+            else:
+                rows = native_rows((prefix, root/'native'))
+        if rows is None:
             out = root/'tree'
             with ThreadPoolExecutor(max_workers=4) as executor:
                 for _ in range(3):
@@ -1640,14 +1670,12 @@ def discover_calibration_artifacts(objects, prefix, hot, *, publication=None):
                         page_size=100,page_executor=executor)
                     if summary['complete']:
                         break
-        if not summary['complete']:
-            raise ValueError('bounded calibration directory inventory incomplete: '+str({key:summary.get(key)
-                for key in ('pages','objects','pending','blocked','error')}))
-        rows=[]
-        for page in sorted(out.glob('page-*.json')):
-            rows.extend(json.loads(page.read_text(encoding='utf-8'))['rows'])
+            if not summary['complete']:
+                raise ValueError('bounded calibration directory inventory incomplete: '+str({key:summary.get(key)
+                    for key in ('pages','objects','pending','blocked','error')}))
+            rows = read_rows(out, summary)
         keys=[row['key'] for row in rows]
-        if len(rows)>100_000 or len(rows)!=summary['objects'] or len(keys)!=len(set(keys)):
+        if len(rows)>100_000 or len(keys)!=len(set(keys)) or any(not key.startswith(prefix) for key in keys):
             raise ValueError('calibration directory inventory coverage differs')
         return sorted(rows,key=lambda row:row['key'])
 

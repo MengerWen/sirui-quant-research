@@ -582,6 +582,40 @@ def test_bounded_capacity_discovery_uses_only_a_complete_native_list(tmp_path, m
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize('incomplete_child', [False, True])
+def test_campaign_capacity_discovery_lists_run_prefixes_independently(tmp_path, monkeypatch, incomplete_child):
+    import cleanup_wangly_s3 as storage
+
+    prefix = 'outputs/sirui/sse-cpp-calibration-20261124/'
+    children = [prefix+'a/', prefix+'b/']
+    root_row = dict(key=prefix+'coverage.json', bytes=7, etag='e', modified='date')
+    children_rows = {key: dict(root_row, key=key+'receipt.json') for key in children}
+    native_requests = []
+    tree_requests = []
+
+    def native(objects, requested, out, **options):
+        native_requests.append(requested)
+        out.mkdir()
+        storage.write_json(out/'page-00001.json', {'rows': [children_rows[requested]]})
+        return dict(complete=not (incomplete_child and requested == children[-1]), objects=1)
+
+    class Objects:
+        def page(self, requested, *, delimiter, **kwargs):
+            assert delimiter == '/'
+            if requested == prefix:
+                return dict(rows=[root_row], children=children, complete=True, next_token=None)
+            tree_requests.append(requested)
+            return dict(rows=[children_rows[requested]], children=[], complete=True, next_token=None)
+
+    monkeypatch.setattr(storage, 'mc_inventory', native)
+    rows = job.discover_calibration_artifacts(Objects(), prefix, tmp_path,
+                                             publication=object(), campaign=True)
+    assert sorted(native_requests) == children
+    assert sorted(tree_requests) == (children if incomplete_child else [])
+    assert rows == sorted([root_row, *children_rows.values()], key=lambda row: row['key'])
+    assert not list(tmp_path.iterdir())
+
+
 def test_checkpoint_compatibility_preserves_every_consumed_scorer_body():
     source='def score_response_template():\n return 1\ndef score_aggressive_burst():\n return 2\n'
     template=source.replace('return 1','return 3')
