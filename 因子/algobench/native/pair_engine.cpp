@@ -19,10 +19,12 @@
 #include <deque>
 #include <exception>
 #include <functional>
+#include <future>
 #include <limits>
 #include <memory>
 #include <numeric>
 #include <optional>
+#include <queue>
 #include <span>
 #include <string>
 #include <stdexcept>
@@ -2910,13 +2912,118 @@ void solve_weight_assignment(const Rows& rows, std::int64_t nr, std::int64_t rea
     }
 }
 
+bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& complete,
+        std::int64_t rows, std::int64_t columns, std::int64_t* matches, double* dual, int workers) {
+    using Index = std::int64_t;
+    using Score = std::pair<double, Index>;
+    constexpr Index best_width = 24, keep_width = 8, sample_intervals = 40, edge_budget = 12'000'000;
+    constexpr double tolerance = 32 * std::numeric_limits<double>::epsilon();
+    if (rows > edge_budget / (sample_intervals + best_width)) return false;
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(210);
+    std::vector<std::vector<Index>> selected(rows);
+    std::vector<Index> offsets(rows + 1);
+    std::vector<std::int32_t> indices;
+    std::vector<double> weights;
+    std::vector<unsigned char> added(rows);
+    const auto parallel_rows = [&](const auto& work) {
+        std::atomic<Index> next{0};
+        const auto process = [&] {
+            constexpr Index block_size = 64;
+            for (auto begin = next.fetch_add(block_size, std::memory_order_relaxed); begin < rows;
+                    begin = next.fetch_add(block_size, std::memory_order_relaxed)) {
+                for (auto row = begin; row < std::min(rows, begin + block_size); ++row) work(row);
+            }
+        };
+        std::vector<std::future<void>> jobs;
+        for (int worker = 1; worker < workers; ++worker)
+            jobs.push_back(std::async(std::launch::async, process));
+        process();
+        for (auto& job : jobs) job.get();
+    };
+    const auto retain = [](auto& heap, Score score, std::size_t limit) {
+        if (heap.size() < limit) {
+            heap.push(score);
+        } else if (score < heap.top()) {
+            heap.pop();
+            heap.push(score);
+        }
+    };
+    for (int iteration = 0; iteration < 64 && std::chrono::steady_clock::now() < deadline; ++iteration) {
+        parallel_rows([&](Index i) {
+            const auto row = complete.row(i);
+            const auto base = iteration ? row.cost_for_column(matches[i]) - dual[matches[i]] : 0.;
+            auto& keep = selected[i];
+            if (!iteration) {
+                for (Index interval = 0; interval < sample_intervals; ++interval) {
+                    const auto begin = row.count * interval / sample_intervals;
+                    const auto end = row.count * (interval + 1) / sample_intervals;
+                    if (begin == end) continue;
+                    const auto seed = static_cast<std::uint64_t>(i + 1) * 0x9e3779b97f4a7c15ULL + interval;
+                    keep.push_back(begin + static_cast<Index>(mix_key(seed) % (end - begin)));
+                }
+            }
+            auto next = keep.begin();
+            std::priority_queue<Score> added_edges, nearby_edges;
+            std::vector<Index> retained;
+            for (Index j = 0; j < row.count; ++j) {
+                const auto rank = iteration ? row.cost(j) - dual[row.column(j)] - base : row.cost(j);
+                if (next != keep.end() && j == *next) {
+                    ++next;
+                    if (iteration) {
+                        if (row.column(j) == matches[i] || rank <= tolerance) retained.push_back(j);
+                        else retain(nearby_edges, {rank, j}, keep_width);
+                    }
+                } else if (!iteration || rank < -tolerance) {
+                    retain(added_edges, {rank, j}, best_width);
+                }
+            }
+            if (iteration) {
+                while (!nearby_edges.empty()) {
+                    retained.push_back(nearby_edges.top().second);
+                    nearby_edges.pop();
+                }
+                keep.swap(retained);
+            }
+            added[i] = !added_edges.empty();
+            while (!added_edges.empty()) {
+                keep.push_back(added_edges.top().second);
+                added_edges.pop();
+            }
+            std::sort(keep.begin(), keep.end());
+        });
+        if (iteration && std::none_of(added.begin(), added.end(), [](auto value) { return value != 0; }))
+            return true;
+
+        for (Index row = 0; row < rows; ++row)
+            offsets[row + 1] = offsets[row] + static_cast<Index>(selected[row].size());
+        const auto edges = offsets.back();
+        if (edges > edge_budget) return false;
+        indices.resize(edges);
+        weights.resize(edges);
+        parallel_rows([&](Index row) {
+            const auto source = complete.row(row);
+            auto destination = offsets[row];
+            for (const auto index : selected[row]) {
+                indices[destination] = source.columns[index];
+                weights[destination++] = source.weights[index];
+            }
+        });
+        solve_sparse_assignment<false, true, true>(
+            BorrowedWeightRows<Index, std::int32_t>{offsets.data(), indices.data(), weights.data(),
+                complete.origin, complete.real_columns, complete.penalty},
+            rows, columns, matches, PackedAssignmentBounds::default_block_budget, dual);
+    }
+    return false;
+}
+
 template<class Offset, class Column>
 int borrowed_weight_assignment(std::int64_t nr, std::int64_t nc, std::int64_t edges, const Offset* first,
         const Column* columns, const double* weights, std::int64_t* x, std::int64_t origin, double penalty,
-        int* certified = nullptr) noexcept {
+        int* certified = nullptr, int pricing_workers = 0) noexcept {
     return checked([&] {
         if (nr < 0 || nc <= nr || edges < 0 || !first || !columns || !weights || !x || origin < 0
-                || origin > INT64_MAX - (nc - nr) || !std::isfinite(penalty) || first[0] || first[nr] != edges)
+                || origin > INT64_MAX - (nc - nr) || !std::isfinite(penalty) || first[0] || first[nr] != edges
+                || pricing_workers < 0 || pricing_workers > 8)
             throw std::invalid_argument("invalid borrowed assignment axes");
         int exponent = 0;
         std::frexp(penalty, &exponent);
@@ -2938,6 +3045,20 @@ int borrowed_weight_assignment(std::int64_t nr, std::int64_t nc, std::int64_t ed
         if (certified) *certified = 0;
         if (eligible) {
             std::vector<double> dual(nc);
+            if constexpr (std::is_same_v<Offset, std::int64_t> && std::is_same_v<Column, std::int32_t>) {
+                bool priced = false;
+                if (pricing_workers) {
+                    try {
+                        priced = price_f40_assignment(rows, nr, nc, x, dual.data(), pricing_workers);
+                    } catch (const std::exception&) {
+                        // A failed proposal still permits the full-graph solver.
+                    }
+                }
+                if (priced && unique_f40_assignment(rows, nr, nc - nr, x, dual, exponent)) {
+                    *certified = 2;
+                    return;
+                }
+            }
             solve_sparse_assignment<false, true, true, true>(rows, nr, nc, x,
                 PackedAssignmentBounds::default_block_budget, dual.data());
             if (unique_f40_assignment(rows, nr, nc - nr, x, dual, exponent)) {
@@ -4577,6 +4698,12 @@ int pair_f40_assignment_certified_reverse64_32(std::int64_t nr, std::int64_t nc,
         const std::int64_t* first, const std::int32_t* columns, const double* weights,
         std::int64_t* x, std::int64_t origin, double penalty, int* certified) noexcept {
     return borrowed_weight_assignment(nr, nc, edges, first, columns, weights, x, origin, penalty, certified);
+}
+
+int pair_f40_assignment_certified_priced64_32(std::int64_t nr, std::int64_t nc, std::int64_t edges,
+        const std::int64_t* first, const std::int32_t* columns, const double* weights,
+        std::int64_t* x, std::int64_t origin, double penalty, int* certified, int workers) noexcept {
+    return borrowed_weight_assignment(nr, nc, edges, first, columns, weights, x, origin, penalty, certified, workers);
 }
 
 // The opening graph has already validated distinct, sorted real edges in each row.

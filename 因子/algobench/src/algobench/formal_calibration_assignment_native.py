@@ -46,6 +46,7 @@ class CalibrationAssignmentLibrary:
         self.identity={**manifest,'build_manifest_sha256':sha(path)}
         self.library=ct.CDLL(str(library))
         self.certified_reverse = self.shared_f40 and hasattr(self.library,'pair_f40_assignment_certified_reverse64_32')
+        self.certified_priced = self.certified_reverse and hasattr(self.library,'pair_f40_assignment_certified_priced64_32')
         self.library.calibration_assignment_abi.restype=ct.c_int
         self.library.calibration_assignment_error.restype=ct.c_char_p
         if self.library.calibration_assignment_abi()!=1:
@@ -70,6 +71,10 @@ class CalibrationAssignmentLibrary:
                 certified = self.library.pair_f40_assignment_certified_reverse64_32
                 certified.argtypes = mixed.argtypes + [ct.POINTER(ct.c_int)]
                 certified.restype = ct.c_int
+            if self.certified_priced:
+                priced = self.library.pair_f40_assignment_certified_priced64_32
+                priced.argtypes = mixed.argtypes + [ct.POINTER(ct.c_int), ct.c_int]
+                priced.restype = ct.c_int
             for name in ('pair_f40_ordered_linear_features', 'pair_f40_finite_ordered_linear_features'):
                 ordered = getattr(self.library, name)
                 ordered.argtypes = [ct.c_int64] * 3 + [ct.c_void_p] * 3 + [ct.c_int64] + [ct.c_void_p] * 5
@@ -241,13 +246,25 @@ class CalibrationAssignmentLibrary:
                            graph.data, rows, rows + right_count, column_offset, penalty)
 
     def solve_f40_certified_reverse(self, graph, penalty, column_offset, right_count):
+        result, strategy = self._solve_f40_certified(graph, penalty, column_offset, right_count, 0)
+        return result, bool(strategy)
+
+    def solve_f40_certified_priced(self, graph, penalty, column_offset, right_count, workers):
+        if not self.certified_priced or type(workers) is not int or not 1 <= workers <= 8:
+            raise ValueError('priced F40 assignment requires a native build and one to eight workers')
+        result, strategy = self._solve_f40_certified(graph, penalty, column_offset, right_count, workers)
+        return result, ('original', 'reverse', 'priced')[strategy]
+
+    def _solve_f40_certified(self, graph, penalty, column_offset, right_count, workers):
         rows = self._f40_rows(graph, penalty, column_offset, right_count)
         if not self.certified_reverse or graph.indptr.dtype != np.int64 or graph.indices.dtype != np.int32:
-            raise ValueError('certified F40 reverse assignment requires the mixed-width native graph')
+            raise ValueError('certified F40 assignment requires the mixed-width native graph')
         proved = ct.c_int()
-        result = self._solve('pair_f40_assignment_certified_reverse', graph.indptr, graph.indices,
-            graph.data, rows, rows + right_count, column_offset, penalty, ct.byref(proved))
-        return result, bool(proved.value)
+        function = 'pair_f40_assignment_certified_priced' if workers else 'pair_f40_assignment_certified_reverse'
+        tail = (workers,) if workers else ()
+        result = self._solve(function, graph.indptr, graph.indices,
+            graph.data, rows, rows + right_count, column_offset, penalty, ct.byref(proved), *tail)
+        return result, proved.value
 
     @staticmethod
     def _f40_rows(graph, penalty, column_offset, right_count):
@@ -257,7 +274,8 @@ class CalibrationAssignmentLibrary:
         return graph.shape[0]
 
     def _solve(self, function_name, first, columns, costs, nr, nc, *options):
-        shared = function_name in ('pair_sparse_assignment_borrowed','pair_f40_assignment_certified_reverse')
+        shared = function_name in ('pair_sparse_assignment_borrowed','pair_f40_assignment_certified_reverse',
+            'pair_f40_assignment_certified_priced')
         mixed = (shared and first.dtype == np.int64
                  and columns.dtype == np.int32)
         dtype = np.int32 if first.dtype == columns.dtype == np.int32 else np.int64

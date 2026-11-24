@@ -388,6 +388,22 @@ def test_f40_borrowed_csr_preserves_zero_cost_rejection(native):
         native.solve_f40(graph, .2, 0, 2)
 
 
+@pytest.mark.parametrize('tied', [False, True])
+def test_priced_f40_adopts_the_unique_solution_and_preserves_canonical_ties(native, tied):
+    from algobench.formal_f40_streaming import _CompactF40Graph
+
+    if not native.certified_priced:
+        pytest.skip('requires the native priced assignment build')
+    weights = np.full(4, .625) if tied else np.array([.875, .375, .75, .625])
+    graph = _CompactF40Graph(weights, np.array([5, 6, 5, 6], np.int32),
+                            np.array([0, 2, 4], np.int64), (2, 7))
+    graph.has_canonical_format = True
+    reference = native.solve_f40(graph, .125, 5, 2)
+    matching, strategy = native.solve_f40_certified_priced(graph, .125, 5, 2, 4)
+    np.testing.assert_array_equal(matching, reference)
+    assert strategy == ('original' if tied else 'priced')
+
+
 def test_shared_wrapper_uses_typed_assignment_and_restores_python_context(native,monkeypatch):
     from algobench import formal_sparse_assignment as assignment
     from algobench.formal_pair_native import current_pair_native_execution

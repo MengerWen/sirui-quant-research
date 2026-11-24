@@ -39,6 +39,15 @@ def _large_f40_graph_buffer(count, dtype):
     return np.ndarray(count, dtype=dtype, buffer=mapping)
 
 
+def _borrow_f40_workers(execution, label, memory_per_worker):
+    ledger = execution.matching_compute_ledger
+    if ledger is None or ledger.workers <= 1:
+        return None
+    from snapshot.resource_ledger import scope_memory_headroom
+    return ledger.acquire(min(7, ledger.workers - 1), memory_per_worker, label=label, allow_fewer=True,
+        headroom_bytes=scope_memory_headroom(reserve_bytes=1024**3))
+
+
 class _CompactF40Graph:
     """Use int64 row offsets and int32 stock-local columns for graphs above two billion edges."""
 
@@ -396,11 +405,26 @@ def _solve_component(graph, penalty, allow_dense, column_offset=0, column_count=
         native = current_calibration_assignment()
         if native is not None:
             from .formal_f40_execution import current_f40_execution
+            execution = current_f40_execution()
             proof = {}
             if (graph.nnz > 1_000_000_000 and graph.indptr.dtype == np.int64 and graph.indices.dtype == np.int32
-                    and current_f40_execution().certified_reverse):
-                matched, certified = native.solve_f40_certified_reverse(graph, penalty, column_offset, right_count)
-                proof['certified_reverse'] = certified
+                    and execution.certified_reverse):
+                lease = None
+                if native.certified_priced and left_count <= 187_500:
+                    lease = _borrow_f40_workers(execution, 'f40-sparse-pricing', 128 * 1024**2)
+                    if lease is not None and lease.slots < 3:
+                        lease.release()
+                        lease = None
+                if lease is None:
+                    matched, certified = native.solve_f40_certified_reverse(graph, penalty, column_offset, right_count)
+                    proof['certified_reverse'] = certified
+                else:
+                    with lease:
+                        pricing_workers = 1 + lease.slots
+                        matched, strategy = native.solve_f40_certified_priced(
+                            graph, penalty, column_offset, right_count, pricing_workers)
+                    proof.update(certified_reverse=strategy == 'reverse', certified_priced=strategy == 'priced',
+                        pricing_workers=pricing_workers)
             else:
                 matched = native.solve_f40(graph, penalty, column_offset, right_count)
             if graph.nnz >= _OBSERVATION_MIN_EDGES:
@@ -563,13 +587,8 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
         private_small_pages = isinstance(indices.base, mmap.mmap) and isinstance(weights.base, mmap.mmap)
         fill_workers = 1
         if grouped:
-            lease = None
-            ledger = execution.matching_compute_ledger
-            if private_small_pages and ledger is not None and ledger.workers > 1:
-                from snapshot.resource_ledger import scope_memory_headroom
-                lease = ledger.acquire(min(7, ledger.workers - 1), 64 * 1024**2,
-                    label="f40-grouped-csr-fill", allow_fewer=True,
-                    headroom_bytes=scope_memory_headroom(reserve_bytes=1024**3))
+            lease = (_borrow_f40_workers(execution, 'f40-grouped-csr-fill', 64 * 1024**2)
+                     if private_small_pages else None)
             with lease if lease is not None else nullcontext():
                 if lease is not None:
                     fill_workers += lease.slots
