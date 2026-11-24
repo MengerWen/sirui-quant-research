@@ -613,8 +613,10 @@ def test_campaign_capacity_discovery_lists_run_prefixes_independently(tmp_path, 
     def native(objects, requested, out, **options):
         native_requests.append(requested)
         out.mkdir()
-        storage.write_json(out/'page-00001.json', {'rows': [children_rows[requested]]})
-        return dict(complete=not (incomplete_child and requested == children[-1]), objects=1)
+        complete = not (incomplete_child and requested == children[-1])
+        row = children_rows[requested] if complete else dict(root_row, key=requested+'partial.json')
+        storage.write_json(out/'page-00001.json', {'rows': [row]})
+        return dict(complete=complete, objects=1)
 
     class Objects:
         def page(self, requested, *, delimiter, **kwargs):
@@ -628,7 +630,7 @@ def test_campaign_capacity_discovery_lists_run_prefixes_independently(tmp_path, 
     rows = job.discover_calibration_artifacts(Objects(), prefix, tmp_path,
                                              publication=object(), campaign=True)
     assert sorted(native_requests) == children
-    assert sorted(tree_requests) == (children if incomplete_child else [])
+    assert tree_requests == (children[-1:] if incomplete_child else [])
     assert rows == sorted([root_row, *children_rows.values()], key=lambda row: row['key'])
     assert not list(tmp_path.iterdir())
 

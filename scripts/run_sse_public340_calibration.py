@@ -1643,6 +1643,15 @@ def discover_calibration_artifacts(objects, prefix, hot, *, publication=None, ca
                                publication=publication)
         return read_rows(directory, summary) if summary['complete'] else None
 
+    def tree_rows(requested, directory, executor):
+        for _ in range(3):
+            summary = tree_inventory(objects, requested, directory, max_pages=10_000, seconds=180,
+                page_size=100, page_executor=executor)
+            if summary['complete']:
+                return read_rows(directory, summary)
+        raise ValueError('bounded calibration directory inventory incomplete: '+str({key:summary.get(key)
+            for key in ('pages','objects','pending','blocked','error')}))
+
     with tempfile.TemporaryDirectory(prefix='capacity-discovery-',dir=hot) as directory:
         root = Path(directory)
         rows = None
@@ -1661,22 +1670,16 @@ def discover_calibration_artifacts(objects, prefix, hot, *, publication=None, ca
                     with ThreadPoolExecutor(max_workers=4) as executor:
                         children_rows = list(executor.map(native_rows, ((key, root/f'run-{index}')
                             for index, key in enumerate(children))))
-                    if all(values is not None for values in children_rows):
-                        rows = [*page['rows'], *(row for values in children_rows for row in values)]
+                        rows = list(page['rows'])
+                        for index, (key, values) in enumerate(zip(children, children_rows, strict=True)):
+                            if values is None:
+                                values = tree_rows(key, root/f'tree-{index}', executor)
+                            rows.extend(values)
             else:
                 rows = native_rows((prefix, root/'native'))
         if rows is None:
-            out = root/'tree'
             with ThreadPoolExecutor(max_workers=4) as executor:
-                for _ in range(3):
-                    summary=tree_inventory(objects,prefix,out,max_pages=10_000,seconds=180,
-                        page_size=100,page_executor=executor)
-                    if summary['complete']:
-                        break
-            if not summary['complete']:
-                raise ValueError('bounded calibration directory inventory incomplete: '+str({key:summary.get(key)
-                    for key in ('pages','objects','pending','blocked','error')}))
-            rows = read_rows(out, summary)
+                rows = tree_rows(prefix, root/'tree', executor)
         keys=[row['key'] for row in rows]
         if len(rows)>100_000 or len(keys)!=len(set(keys)) or any(not key.startswith(prefix) for key in keys):
             raise ValueError('calibration directory inventory coverage differs')
