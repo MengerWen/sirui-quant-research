@@ -21,6 +21,22 @@ class Publication:
         return "0" * 64 if self.corrupt else hashlib.sha256(target.read_bytes()).hexdigest()
 
 
+@pytest.mark.parametrize('positions', [[0, 1, 2, 3], [0, 2, 1, 3], [0, 1]])
+def test_f40_kind_reader_preserves_contiguous_interleaved_and_empty_blocks(positions):
+    import pandas as pd
+
+    table = facts.pa.table({'kind': ['order', 'order', 'episode', 'episode'],
+                            'order_id': [2**53 + 1, 2**53 + 2, None, None],
+                            'episode_weight': [None, None, -0., .5]}).take(positions)
+    counts = (('order', 2), ('episode', len(positions) - 2))
+    result = facts._f40_kind_frames(table, counts)
+    for current, (kind, _) in zip(result, counts, strict=True):
+        column, = (name for name in table.column_names if name.startswith(kind + '_'))
+        expected = table.select([column]).filter(facts.pc.equal(table['kind'], kind)).to_pandas()
+        expected.columns = [column.removeprefix(kind + '_')]
+        pd.testing.assert_frame_equal(expected, current, check_exact=True)
+
+
 @pytest.mark.parametrize("corrupt", [False, True])
 def test_archive_uses_verified_object_publication_before_releasing_sources(tmp_path, corrupt):
     source, row = write_source(tmp_path / "local" / "facts")

@@ -557,13 +557,27 @@ def read_f40_source(path: Path, expected: Mapping[str, object]):
     table = pq.ParquetFile(path).read()
     _validate_f40_table(table, expected)
     identity = json.loads(table.schema.metadata[b"f40_source"])
-    frames = []
-    for kind in ("order", "trade"):
-        columns = [column for column in table.column_names if column.startswith(kind + "_")]
-        rows = table.select(columns).filter(pc.equal(table["kind"], kind)).to_pandas().rename(columns=lambda name: name[len(kind)+1:]).reset_index(drop=True)
-        frames.append(rows)
-    orders, trades = frames
+    orders, trades = _f40_kind_frames(table, (("order", expected["orders"]),
+                                              ("trade", expected["passive_trades"])))
     return orders, trades, float(identity["raw_units_per_tick"])
+
+
+def _f40_kind_frames(table, counts):
+    kind_axis = table["kind"]
+    complete_layout = table.num_rows == sum(count for _, count in counts)
+    offset = 0
+    for kind, count in counts:
+        prefix = kind + "_"
+        columns = [column for column in table.column_names if column.startswith(prefix)]
+        selected = table.select(columns)
+        # The writer concatenates complete kind blocks. Historical files can be interleaved.
+        if complete_layout and (not count or pc.all(pc.equal(kind_axis.slice(offset, count), kind),
+                                                    skip_nulls=False).as_py() is True):
+            selected = selected.slice(offset, count)
+        else:
+            selected = selected.filter(pc.equal(kind_axis, kind))
+        yield selected.to_pandas().rename(columns=lambda name: name[len(prefix):]).reset_index(drop=True)
+        offset += count
 
 
 def _validate_f40_table(table, expected):
@@ -879,14 +893,11 @@ def read_f40_prepared_source(path, expected, parameters):
         raise ValueError("F40 prepared source identity mismatch")
     if identity["episode_wall_seconds"] != parameters.f40_episode_wall_seconds or identity["episode_event_gap"] != parameters.f40_episode_event_gap:
         raise ValueError("F40 prepared episode gates differ")
-    frames = []
-    for kind, count in (("order", "orders"), ("episode", "episodes")):
-        columns = [name for name in table.column_names if name.startswith(kind + "_")]
-        frame = table.select(columns).filter(pc.equal(table["kind"], kind)).to_pandas().rename(columns=lambda name: name[len(kind)+1:]).reset_index(drop=True)
-        if len(frame) != expected[count]:
-            raise ValueError("F40 prepared source row count mismatch")
-        frames.append(frame)
-    return *frames, identity["raw_units_per_tick"]
+    order_count, episode_count = expected["orders"], expected["episodes"]
+    orders, episodes = _f40_kind_frames(table, (("order", order_count), ("episode", episode_count)))
+    if len(orders) != order_count or len(episodes) != episode_count:
+        raise ValueError("F40 prepared source row count mismatch")
+    return orders, episodes, identity["raw_units_per_tick"]
 
 
 def f40_path_components(matches: pd.DataFrame, episodes: pd.DataFrame):
