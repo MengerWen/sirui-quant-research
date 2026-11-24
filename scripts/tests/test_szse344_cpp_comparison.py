@@ -51,8 +51,7 @@ def test_bundled_depth_keeps_math_sources_and_arrow_notices_after_relocation(tmp
 
 
 @pytest.mark.parametrize("context_codes", [(), ("002194", "002196")])
-@pytest.mark.parametrize("pack_workers", [1, 2])
-def test_input_retry_skips_native_scoring_for_wrong_signature(monkeypatch, context_codes, pack_workers):
+def test_input_retry_skips_native_scoring_for_wrong_signature(monkeypatch, context_codes):
     code = "002195"
     identities = {"trade": {"rows": 229665}}
 
@@ -80,8 +79,7 @@ def test_input_retry_skips_native_scoring_for_wrong_signature(monkeypatch, conte
 
     monkeypatch.setattr(day_run, "envelope", digest)
     actual = day_run.native_stock_stream(consumer, None, "2026-01-09", {code}, settings, [],
-        required_input_hashes={code: "a" * 64}, context_codes=context_codes, popen_factory_by_table=transport,
-        pack_workers=pack_workers)
+        required_input_hashes={code: "a" * 64}, context_codes=context_codes, popen_factory_by_table=transport)
     assert actual == {code: {"input_tables": identities, "native_compute_skipped": True}}
 
 
