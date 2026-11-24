@@ -1668,8 +1668,6 @@ def score_active_revision_cycle(
         params,
         include_price=True,
     ).copy()
-    lifecycle = _lifecycle_by_order(artifacts)
-    cancel_rows = _cancel_prestate_map(artifacts)
     market_observable = _response_surface_observable(artifacts)
     response_scores = _unified_response_scores_for_edges(
         artifacts,
@@ -1681,16 +1679,22 @@ def score_active_revision_cycle(
     geometry = _active_revision_public_geometry(artifacts, edges) if urgencies is not None else None
     if geometry is not None:
         present, old_distances, new_distances, fractions, old_queues, new_queues = geometry
-        responses = response_scores if market_observable else np.full(len(edges), math.nan)
-        edges["edge_score"] = [
-            _active_revision_ring_score(params, old_distance, new_distance, fraction, urgency,
-                old_queue, new_queue, directed, float(edge_score), float(response)) if available else math.nan
-            for available, old_distance, new_distance, fraction, urgency, old_queue, new_queue,
-                directed, edge_score, response
-            in zip(present, old_distances, new_distances, fractions, urgencies, old_queues, new_queues,
-                edges.directed_price_change_ticks, edges.edge_score, responses, strict=True)
-        ]
+        scores = np.full(len(edges), np.nan, dtype=np.float64)
+        if market_observable:
+            quality = edges.edge_score.to_numpy(dtype=np.float64)
+            available = (present & np.isfinite(old_distances) & np.isfinite(new_distances)
+                & np.isfinite(fractions) & (fractions >= 0.) & (fractions <= 1.)
+                & np.isfinite(urgencies) & (urgencies >= 0.)
+                & np.isfinite(quality) & (quality >= 0.)
+                & np.isfinite(response_scores) & (response_scores >= 0.))
+            columns = (old_distances, new_distances, fractions, urgencies, old_queues, new_queues,
+                edges.directed_price_change_ticks.to_numpy(), quality, response_scores)
+            scores[available] = [_active_revision_ring_score(params, *row)
+                for row in zip(*(values[available] for values in columns), strict=True)]
+        edges["edge_score"] = scores
         return _matched_component_output(artifacts, "active_revision_cycle", edges)
+    lifecycle = _lifecycle_by_order(artifacts)
+    cancel_rows = _cancel_prestate_map(artifacts)
     scores: list[float] = []
     for edge_position, edge in enumerate(edges.itertuples(index=False)):
         old = lifecycle.get(int(edge.cancel_order_id))
