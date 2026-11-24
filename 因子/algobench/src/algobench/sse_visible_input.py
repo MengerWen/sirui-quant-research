@@ -93,9 +93,10 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
     lifecycle['ord_type'] = 'L'
     if 'amount_reference_reason_pre' in lifecycle:
         lifecycle['amount_reference_reason_pre'] = 'submit_price'
+    lifecycle_prices = lifecycle.order_id.map(prices).to_numpy(float)
     for name in ('submit_price_tick','effective_price_tick_pre','amount_reference_price_tick_pre'):
         if name in lifecycle:
-            lifecycle[name] = lifecycle.order_id.map(prices).to_numpy(float)
+            lifecycle[name] = lifecycle_prices
     lifecycle['submit_qty'] = aligned.quantity.to_numpy(np.int64)
     lifecycle['submit_ts'] = to_datetime(aligned.first_time.to_numpy())
     lifecycle['fill_ratio'] = lifecycle.traded_qty/lifecycle.submit_qty
@@ -104,29 +105,31 @@ def substitute_public_input(events, replay, facts, *, variant, public_definition
     prestate = replay.event_prestate if take_ownership else replay.event_prestate.copy()
     known = prestate.action_order_id.isin(ids)
     order = prestate.event_leg.eq('order')
+    known_orders = known & order
+    trade = prestate.event_leg.astype(str).str.startswith('trade')
     prestate['visible_has_add'] = prestate.action_order_id.map(facts.has_add).fillna(True).to_numpy(bool)
     prestate['visible_initial_quantity'] = prestate.action_order_id.map(facts.initial_quantity).fillna(0).to_numpy(np.int64)
     prestate['visible_side_sign'] = np.where(prestate.action_order_id.map(facts.side).eq('B'),1.,-1.)
+    initial_orders = known_orders & prestate.visible_initial_quantity.gt(0)
+    ends = prestate.loc[initial_orders,'action_order_id'].map(facts.initial_end_seq).to_numpy(np.int64)
+    positions = np.searchsorted(prestate.seq.to_numpy(np.int64), ends, side='right')
+    valid = positions < len(prestate)
+    targets = np.flatnonzero(initial_orders)[valid]
     for name in ('best_bid_tick_pre','best_ask_tick_pre'):
         prestate['visible_display_'+name] = prestate[name].to_numpy(copy=True)
-        selected = known & order & prestate.visible_initial_quantity.gt(0)
-        ends = prestate.loc[selected,'action_order_id'].map(facts.initial_end_seq).to_numpy(np.int64)
-        positions = np.searchsorted(prestate.seq.to_numpy(np.int64), ends, side='right')
-        valid = positions < len(prestate)
-        targets = np.flatnonzero(selected)[valid]
         prestate.iloc[targets,prestate.columns.get_loc('visible_display_'+name)] = prestate[name].to_numpy()[positions[valid]]
     prestate['ord_type'] = 'L'
     if 'amount_reference_reason_pre' in prestate:
-        prestate.loc[known & order, 'amount_reference_reason_pre'] = 'submit_price'
+        prestate.loc[known_orders, 'amount_reference_reason_pre'] = 'submit_price'
+    prestate_prices = prestate.action_order_id.map(prices)
     for name in ('price_tick','effective_price_tick_pre','amount_reference_price_tick_pre'):
         if name in prestate:
             prestate[name] = prestate[name].astype(float)
-            selected = known & (~prestate.event_leg.astype(str).str.startswith('trade') if name == 'price_tick' else True)
-            prestate.loc[selected,name] = prestate.loc[selected,'action_order_id'].map(prices).to_numpy(float)
-    prestate.loc[known & order,'qty'] = prestate.loc[known & order,'action_order_id'].map(facts.quantity).to_numpy()
-    prestate.loc[known & order,'ts'] = to_datetime(prestate.loc[known & order,'action_order_id'].map(facts.first_time)).to_numpy()
-    prestate.loc[known & order & prestate.visible_initial_quantity.gt(0),'qty_ahead_pre'] = 0.
-    trade = prestate.event_leg.astype(str).str.startswith('trade')
+            selected = known & ~trade if name == 'price_tick' else known
+            prestate.loc[selected,name] = prestate_prices[selected].to_numpy(float)
+    prestate.loc[known_orders,'qty'] = prestate.loc[known_orders,'action_order_id'].map(facts.quantity).to_numpy()
+    prestate.loc[known_orders,'ts'] = to_datetime(prestate.loc[known_orders,'action_order_id'].map(facts.first_time)).to_numpy()
+    prestate.loc[initial_orders,'qty_ahead_pre'] = 0.
     if 'trade_price_tick' in prestate:
         prestate.loc[trade,'price_tick'] = prestate.loc[trade,'trade_price_tick']
 
