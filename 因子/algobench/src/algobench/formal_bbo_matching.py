@@ -1,5 +1,6 @@
 """Single-sided BBO responses reduced after the response transformation."""
 
+from copy import copy
 from dataclasses import dataclass
 from functools import lru_cache
 import time
@@ -967,7 +968,6 @@ class BboResponseInputs:
     def __init__(self, artifacts):
         from .formal_factor_input import DEFAULT_FACTOR_INPUT_OPTIONS
         self.input_options = getattr(artifacts, 'input_options', DEFAULT_FACTOR_INPUT_OPTIONS)
-        self.window_features = None
         self._lifecycle_source = artifacts.lifecycle
         self.pair_context = getattr(artifacts, 'pair_stock_context', None)
         self.orders = artifacts.lifecycle.set_index("order_id", drop=False)
@@ -999,23 +999,24 @@ class BboResponseInputs:
         self.strength = -np.expm1(-np.abs(self.delta) / (self.ask - self.bid))
         self.event_count = len(before)
         self._action_prestate = artifacts.event_prestate
+        self._reset_variant_state()
+
+    def for_variant(self, artifacts):
+        if artifacts.lifecycle is not self._lifecycle_source or artifacts.event_prestate is not self._action_prestate:
+            raise ValueError('BBO variants require the same lifecycle and event geometry')
+        variant = copy(self)
+        variant.input_options = artifacts.input_options
+        variant.pair_context = artifacts.pair_stock_context
+        variant._reset_variant_state()
+        return variant
+
+    def _reset_variant_state(self):
+        self.window_features = None
         self.action_axis = None
         self.record_action_diagnostics = False
         self.whole_day_actions = False
         self.action_totals = dict(batch_action_groups=0, unique_actions=0, cross_batch_duplicate_actions=0)
-        self._cached_batch = None
-        self._cached_profile = None
-        self._cached_projection = None
-        self._cached_support = None
-        self._cached_support_groups = None
-        self._cached_zero_penalty_support = None
-        self._cached_zero_pair_batch = None
-        self._cached_zero_pair_profile = None
-        self._cached_zero_pairs = None
-        self._cached_replacement_encoding = None
-        self._cached_amplitude_encoding = {}
-        self._cached_range_indexes = {}
-        self._cached_group_priority = None
+        self.clear_batch()
 
     def _prepare_action_axis(self):
         if self.action_axis is not None:

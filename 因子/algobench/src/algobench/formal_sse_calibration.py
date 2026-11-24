@@ -244,12 +244,12 @@ class _PublicDualVariantReducer(_PublicVariantReducer):
         self.shared_windows=dict(shared_window_pairs=0,shared_window_chunks=0)
 
     def bind_context(self,artifacts):
-        from .formal_bbo_matching import BboResponseInputs,BboResponseCollector
+        from .formal_bbo_matching import BboResponseCollector
         super().bind_context(artifacts)
         options=replace(artifacts.input_options,response_variant='act')
         context=replace(artifacts.pair_stock_context,input_options=options)
         act=replace(artifacts,input_options=options,pair_stock_context=context)
-        self.act_inputs=BboResponseInputs(act)
+        self.act_inputs=self._bbo_inputs.for_variant(act)
         self.window_features.bind(self.act_inputs)
         self.act_collectors={spec:BboResponseCollector(act,c.params,support_only=True,inputs=self.act_inputs)
             for spec,c in self._bbo_collectors.items()}
