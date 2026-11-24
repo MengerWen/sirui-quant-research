@@ -40,6 +40,8 @@ def test_native_three_day_schedule_keeps_explicit_shared_configuration():
     assert args.overlap_days==3 and args.pair_native_threads==4
     with pytest.raises(SystemExit):
         job.parse_args([*base,'--overlap-days','1'])
+    with pytest.raises(SystemExit):
+        job.parse_args([*base,'--overlap-days','3','--f40-borrow-sides'])
 
 
 def test_bounded_two_pass_kernel_override_requires_both_source_fields():
@@ -121,6 +123,10 @@ def test_fixed_stage_benchmark_accepts_an_interval_with_a_full_source():
     native = ['--pair-native-build','BUILD.json','--frozen-structural-pair-math']
     assert job.parse_args(bounded + ['--reuse-fixed-day-inputs', *native]).frozen_structural_pair_math
     assert job.parse_args(bounded + ['--share-fixed-stock-preparation', *native]).frozen_structural_pair_math
+    args = job.parse_args(bounded + ['--reuse-fixed-day-inputs','--f40-borrow-sides', *native])
+    campaign = object.__new__(job.Calibration)
+    campaign.a = args
+    assert args.f40_borrow_sides and campaign.native_options(f40=True) is None
     with pytest.raises(SystemExit):
         job.parse_args(bounded + native)
     with pytest.raises(SystemExit):

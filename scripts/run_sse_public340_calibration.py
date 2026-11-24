@@ -1756,7 +1756,7 @@ def parse_args(argv=None):
                 parser.error(str(error))
             if not args.frozen_structural_pair_math or policy['minimum_workload']['structural'] is not None:
                 parser.error('combined SSE native pairing requires kernel-only dispatch and frozen structural math')
-    if args.f40_borrow_sides and args.pair_native_build is not None:
+    if args.f40_borrow_sides and args.pair_native_build is not None and not args.frozen_structural_pair_math:
         parser.error('F40 side borrowing requires the Python pairing path')
     if args.f40_anchor_concurrency>args.f40_day_concurrency:
         parser.error('F40 anchor concurrency must fit the date budget')
