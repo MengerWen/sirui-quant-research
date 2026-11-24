@@ -165,7 +165,6 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
     block=_certified_source_block(replay,window_spec) if reuse_certified_source else None
     reused_source=block is not None
     block = attach_numeric_events(block if reused_source else canonicalize_event_block(replay.events, window_spec=window_spec))
-    windows = split_event_windows(block)
     columns = None
     if kernel_projection:
         from .event_prestate import EVENT_IDENTITY_COLUMNS, PAIR_CANDIDATE_PRESTATE_COLUMNS
@@ -189,12 +188,12 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
             'bid_depth_topn_pre','ask_depth_topn_pre','microprice_tick_pre')
     if accelerated:
         from .event_prestate_accel import build_certified_sse_prestate
-        pre = build_certified_sse_prestate(windows, replay, top_n=top_n,
+        pre = build_certified_sse_prestate(block, replay, top_n=top_n,
             projected_columns=columns, capture_post=not kernel_projection,emitted_event_legs=emitted_legs,
             post_projected_columns=post_columns)
     numeric_prestate = pre is not None
     if pre is None:
-        pre = build_event_prestate(windows, top_n=top_n,
+        pre = build_event_prestate(split_event_windows(block), top_n=top_n,
             replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True), capture_post=not kernel_projection,
             projected_columns=columns,emitted_event_legs=emitted_legs)
     holder = pre.attrs.get('szse_post_state_frame')

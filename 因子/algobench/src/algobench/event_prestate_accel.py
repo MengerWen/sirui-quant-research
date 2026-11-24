@@ -17,7 +17,7 @@ import pandas as pd
 from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions, attach_replay_metadata
 
 if TYPE_CHECKING:
-    from .event_windows import EventWindows
+    from .event_windows import CanonicalEventBlock, EventWindows
 
 try:  # Optional on developer machines; present in the formal server runtime.
     from numba import njit
@@ -358,7 +358,7 @@ def _sse_order_ledger(kind,seq,ts,quantity,event_price,owner,bid,ask,side,ids,pr
 _compiled_sse_order_ledger=njit(cache=True,nogil=True)(_sse_order_ledger) if njit else _sse_order_ledger
 
 
-def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_lookback_ms=1000,
+def build_certified_sse_prestate(block: CanonicalEventBlock, reconstruction, *, top_n=5, trade_lookback_ms=1000,
                                projected_columns=None, capture_post=True,emitted_event_legs=None,
                                post_projected_columns=None):
     """在原生状态机已认证的沪市流上复用公共盘口数值内核。"""
@@ -371,13 +371,13 @@ def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_look
     from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
     if not isinstance(reconstruction, SSEReconstruction) or reconstruction.replay_version != NATIVE_SSE_CUTOFF_REPLAY:
         raise ValueError('numeric SSE prestate requires certified cutoff reconstruction')
-    events = windows.canonical_block.frame.iloc[windows.canonical_block.replay_positions]
+    events = block.frame.iloc[block.replay_positions] if len(block.future_positions) else block.frame
     identity = ('seq', 'ts', 'code', 'channel_no', 'etype', 'order_id', 'bid_id', 'ask_id',
                 'side', 'ord_type', 'price_tick', 'qty')
     if any(not np.array_equal(events[name].to_numpy(), reconstruction.events[name].to_numpy())
            for name in identity):
         raise ValueError('numeric SSE prestate differs from certified source')
-    prepared = _prepare_inputs(windows, events)
+    prepared = _prepare_inputs(block, events)
     if prepared is None:
         return None
     kind, evidence, seq, event_pos, ts_ns, qty, price, owner, bid, ask, side, ord_type, ids, prices = prepared
@@ -433,10 +433,10 @@ def build_certified_sse_prestate(windows, reconstruction, *, top_n=5, trade_look
     for matrix in ((output[6], output[14]) if capture_post else (output[6],)):
         matrix[:, _LAST_DIRECTION] = directions
         matrix[:, _REF_COMPLETE] = references
-    result = _materialize(windows, events, output, top_n=top_n,
+    result = _materialize(block, events, output, top_n=top_n,
         trade_lookback_ms=trade_lookback_ms, columns=columns)
     if capture_post:
-        post = _materialize_post_state(windows, events, output, top_n=top_n,
+        post = _materialize_post_state(block, events, output, top_n=top_n,
             trade_lookback_ms=trade_lookback_ms, columns=post_columns)
         result.attrs['szse_post_state_frame'] = _PostStateFrame(post)
     options = ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True)
@@ -477,7 +477,7 @@ def build_event_prestate_accelerated(
     if is_sse_frame(events):
         return None
     replay_options = replay_options.resolve(is_sse=False)
-    prepared = _prepare_inputs(windows, events)
+    prepared = _prepare_inputs(windows.canonical_block, events)
     if prepared is None:
         return None
     (
@@ -639,7 +639,7 @@ def build_event_prestate_with_depth_accelerated(
     if is_sse_frame(events):
         return None
     replay_options = replay_options.resolve(is_sse=False)
-    prepared = _prepare_inputs(windows, events, include_future=include_future)
+    prepared = _prepare_inputs(block, events, include_future=include_future)
     if prepared is None:
         return None
     (
@@ -1046,13 +1046,13 @@ def _replay_post_state(windows, events, replay_inputs, *, top_n, trade_lookback_
 
 
 def _prepare_inputs(
-    windows: EventWindows,
+    block: CanonicalEventBlock | None,
     events: pd.DataFrame,
     *,
     include_future: bool = False,
 ) -> tuple[np.ndarray, ...] | None:
     compact = _compact_event_arrays(
-        windows,
+        block,
         events,
         include_future=include_future,
     )
@@ -1149,7 +1149,7 @@ def _prepare_inputs(
 
 
 def _compact_event_arrays(
-    windows: EventWindows,
+    block: CanonicalEventBlock | None,
     events: pd.DataFrame,
     *,
     include_future: bool = False,
@@ -1161,25 +1161,20 @@ def _compact_event_arrays(
     np.ndarray,
     np.ndarray,
 ] | None:
-    block = windows.canonical_block
     if block is None or block.event_arrays is None:
         return None
-    positions = (
-        np.arange(len(block.event_arrays.kind), dtype=np.int64)
-        if include_future
-        else block.replay_positions
-    )
-    if len(events) != len(positions) or not np.array_equal(
-        events.index.to_numpy(dtype=np.int64, copy=False), positions
-    ):
-        return None
     arrays = block.event_arrays
-    complete = len(positions) == len(arrays.kind) and np.array_equal(
-        positions, np.arange(len(positions), dtype=np.int64)
-    )
+    positions = None
+    if events is not block.frame or (not include_future and len(block.future_positions)):
+        positions = (np.arange(len(arrays.kind), dtype=np.int64)
+                     if include_future else block.replay_positions)
+        if len(events) != len(positions) or not np.array_equal(
+            events.index.to_numpy(dtype=np.int64, copy=False), positions
+        ):
+            return None
 
     def select(values: np.ndarray) -> np.ndarray:
-        return values if complete else values[positions]
+        return values if positions is None or len(positions) == len(values) else values[positions]
 
     numeric = {
         "seq": select(arrays.seq),
@@ -2001,7 +1996,7 @@ def _topn_lists(values, counts):
 
 
 def _materialize(
-    windows: EventWindows,
+    windows: EventWindows | CanonicalEventBlock,
     events: pd.DataFrame,
     output: tuple[np.ndarray, ...],
     *,
