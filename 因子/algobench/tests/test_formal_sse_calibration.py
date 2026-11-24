@@ -276,13 +276,25 @@ def test_public_shared_windows_preserve_both_variant_supports_across_batches(mon
         assert diagnostics[1]['bbo_window_features']['shared_window_chunks']>0
         assert diagnostics[1]['bbo_window_features']['shared_window_pairs']>0
     assert diagnostics[0]['bbo_positive_candidate_counts']==diagnostics[1]['bbo_positive_candidate_counts']
-    for lane in (0,3):
-        a,b = (r[0].supports if lane==0 else r[3] for r in results)
-        assert set(a)==set(b)
-        for name in a:
-            assert a[name].eligible_observations==b[name].eligible_observations
-            np.testing.assert_array_equal(a[name].values.view(np.uint64),b[name].values.view(np.uint64))
-            np.testing.assert_array_equal(a[name].weights.view(np.uint64),b[name].weights.view(np.uint64))
+    from multiprocessing import get_all_start_methods
+    if projection and replacement_kind == 'visible' and 'fork' in get_all_start_methods():
+        shard_diagnostics = {}
+        sharded = collect_structural(value, window_spec=replace(WINDOW, market='XSHG'), quote=quote,
+            scales=scales, telemetry_out=shard_diagnostics, pair_workers=4,
+            f40_source_path=tmp_path/'sharded.parquet')
+        assert shard_diagnostics['structural_pair_shards']['parallel_workers'] == 4
+        assert shard_diagnostics['bbo_positive_candidate_counts'] == diagnostics[1]['bbo_positive_candidate_counts']
+        assert frame_exactness_identity(pd.read_parquet(tmp_path/'sharded.parquet')) == frame_exactness_identity(
+            pd.read_parquet(tmp_path/'True.parquet'))
+        assert sharded[2] == results[1][2]
+        results.append(sharded)
+    for other in results[1:]:
+        for a,b in ((results[0][0].supports,other[0].supports),(results[0][3],other[3])):
+            assert set(a)==set(b)
+            for name in a:
+                assert a[name].eligible_observations==b[name].eligible_observations
+                np.testing.assert_array_equal(a[name].values.view(np.uint64),b[name].values.view(np.uint64))
+                np.testing.assert_array_equal(a[name].weights.view(np.uint64),b[name].weights.view(np.uint64))
 
 
 def test_nonmarketability_structural_supports_are_exact_with_a_distinct_sixth_kernel():

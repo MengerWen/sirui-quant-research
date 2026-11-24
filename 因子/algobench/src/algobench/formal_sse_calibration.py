@@ -120,7 +120,7 @@ def bind_marketability(scales, *, source_sha256, marketability_method='public-en
 
 
 def _build(value, *, window_spec, quote, sinks, execution, structural=True, direct_pairs=True,
-           candidate_replay=None, liquidity_impacts=False):
+           candidate_replay=None, liquidity_impacts=False, pair_workers=1):
     from .formal_artifact_graph import Artifact
     from .formal_engine import build_shared_artifacts, COUNT_PROXY_PAIR_BATCH_CONFIG
     from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
@@ -166,6 +166,8 @@ def _build(value, *, window_spec, quote, sinks, execution, structural=True, dire
         pair_lifecycle_projection=direct_pairs, pair_direct_preparation=direct_pairs,
         pair_candidate_batch_config=COUNT_PROXY_PAIR_BATCH_CONFIG,
         pair_candidate_sinks=tuple(sinks), pair_execution_plan=execution, pair_scoring_mode='stream',
+        pair_cancel_workers=pair_workers,
+        pair_cancel_shard_mode='interleaved' if pair_workers > 1 else 'contiguous',
         pair_candidate_replay=candidate_replay if structural and candidate_replay is not None
             and (candidate_replay.ready or candidate_replay.prepared_inputs is not None) else None,
         retain_market_impacts_dataframe=True, capture_exactness_evidence=False,
@@ -270,10 +272,22 @@ class _PublicDualVariantReducer(_PublicVariantReducer):
         self.act_bbo_results={spec.identity:c.finish() for spec,c in self.act_collectors.items()}
         return result
 
+    def accept_structural_shards(self, result, window_metrics):
+        self.act_bbo_results = {name: value for (variant, name), value in result.bbo_results.items()
+                                if variant == 'act'}
+        px = {name: value for (variant, name), value in result.bbo_results.items() if variant == 'px'}
+        if set(px) != set(self.act_bbo_results):
+            raise ValueError('SSE structural shards returned differing response variants')
+        self.result = replace(result, bbo_results=px)
+        maxima = {'limit_bytes', 'peak_bytes', 'action_projection_limit_bytes', 'action_projection_peak_bytes'}
+        self.shard_window_metrics = {name: (max if name in maxima else sum)(
+            row.get(name, 0) for row in window_metrics) for name in set().union(*window_metrics)}
+        return self.result
+
 
 def collect_structural(value, *, window_spec, quote, scales, f40_source_path=None, both_variants=True,
                        direct_pairs=True, share_window_features=True, telemetry_out=None,candidate_replay=None,
-                       method_version=1, liquidity_impacts=True, diagnostic_sinks=()):
+                       method_version=1, liquidity_impacts=True, diagnostic_sinks=(), pair_workers=1):
     from .formal_real_data_calibration import _structural_pair_reducer_sink, _structural_pair_execution_plan
     from .formal_f40_stages import write_f40_source
     from .formal_calibration_lineage import observed_replay_lineage
@@ -282,6 +296,9 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
         raise ValueError('SSE structure requires all six explicit runtime fields')
     if any(not math.isfinite(float(v)) or float(v) <= 0 for v in scales.values()):
         raise ValueError('SSE structure requires six positive finite runtime scales')
+    if pair_workers > 1 and (not both_variants or not share_window_features
+                            or candidate_replay is not None or diagnostic_sinks):
+        raise ValueError('SSE structural shards require both shared response variants and one support sink')
     parameters = StructuralCalibrationParameters(**scales)
     sink = _structural_pair_reducer_sink(parameters)
     sinks = [sink]
@@ -299,7 +316,8 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
     mark=time.process_time()
     artifacts = _build(value, window_spec=window_spec, quote=quote, sinks=(*sinks, *diagnostic_sinks),
                        execution=_structural_pair_execution_plan(), direct_pairs=direct_pairs,
-                       candidate_replay=candidate_replay,liquidity_impacts=liquidity_impacts)
+                       candidate_replay=candidate_replay,liquidity_impacts=liquidity_impacts,
+                       pair_workers=pair_workers)
     if liquidity_impacts:
         from .formal_impacts import build_market_impacts
         artifacts=replace(artifacts,market_impacts=build_market_impacts(artifacts.event_prestate,
@@ -319,8 +337,13 @@ def collect_structural(value, *, window_spec, quote, scales, f40_source_path=Non
         telemetry_out.update(bbo_window_features=features.telemetry())
         if share_window_features:
             telemetry_out['bbo_window_features'].update(sink.shared_windows)
+        if pair_workers > 1:
+            stream = artifacts.pair_candidates.stream_telemetry
+            telemetry_out.update(bbo_window_features=sink.shard_window_metrics,
+                structural_pair_shards={name: stream[name] for name in (
+                    'parallel_workers', 'parallel_wall_seconds', 'parallel_child_cpu_seconds', 'shards')})
     if telemetry_out is not None and method_version == 3:
-        details = sink.telemetry_details()
+        details = sink.result.telemetry_details if pair_workers > 1 else sink.telemetry_details()
         telemetry_out.update({name: details[name] for name in
             ('special_positive_gap_edges', 'special_gap_audited_rows', 'accepted_pair_rows')})
         if details['special_positive_gap_edges'] is None:

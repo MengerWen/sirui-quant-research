@@ -181,10 +181,14 @@ def _run_shard(index):
     from .formal_pair_reducers import PairReducerSink
     source = _FORK_INPUT
     started = time.perf_counter()
+    cpu_started = time.process_time()
     with structural_cpu_slot(source["cpu_slots"]):
         admitted = time.perf_counter()
-        sink = PairReducerSink(source["plan"], response_execution_mode="optimized")
-        sink.bind_context(source["context"])
+        dual_sink = source.get("dual_sink")
+        sink = dual_sink
+        if sink is None:
+            sink = PairReducerSink(source["plan"], response_execution_mode="optimized")
+            sink.bind_context(source["context"])
         kwargs = source["kwargs"]
         shard_index, shard_count = index, source["shards"]
         if "cancel_ranges" in source:
@@ -194,14 +198,21 @@ def _run_shard(index):
             shard_index, shard_count = 0, 1
         result = _produce_pair_candidate_source(source["lifecycle"], source["prestate"],
             pair_candidate_sinks=(sink,), cancel_shard_index=shard_index,
-            cancel_shard_count=shard_count, cancel_shard_mode="contiguous", **kwargs)
+            cancel_shard_count=shard_count, cancel_shard_mode=source["shard_mode"], **kwargs)
         reduced = result._pair_reduction_result
         if reduced.split_groups or reduced.merge_groups or reduced.burst_evidence or reduced.transformed_local_best or reduced.transform_errors:
             raise ValueError("structural parallel pairs require only local best and BBO supports")
+        bbo = dict(reduced.bbo_results)
+        window_metrics = {}
+        if dual_sink is not None:
+            bbo = {("px", name): part for name, part in bbo.items()}
+            bbo.update({("act", name): part for name, part in dual_sink.act_bbo_results.items()})
+            window_metrics = dual_sink.window_features.telemetry() | dual_sink.shared_windows
         return {"index": index, "pid": os.getpid(), "stats": result.stats,
-            "local_best": dict(reduced.local_best), "bbo_results": dict(reduced.bbo_results),
+            "local_best": dict(reduced.local_best), "bbo_results": bbo,
             "telemetry_counts": dict(reduced.telemetry_counts), "stream_telemetry": dict(result.stream_telemetry),
             "telemetry_details": dict(reduced.telemetry_details),
+            "window_metrics": window_metrics, "cpu_seconds": time.process_time()-cpu_started,
             "slot_wait_seconds": admitted-started, "compute_seconds": time.perf_counter()-admitted}
 
 
@@ -267,7 +278,8 @@ def merge_shards(shards):
     return PairCandidateBuildStats(**stats), reduced
 
 
-def produce_parallel_structural_pairs(*, lifecycle, prestate, context, plan, workers, cpu_slots=None, **kwargs):
+def produce_parallel_structural_pairs(*, lifecycle, prestate, context, plan, workers, cpu_slots=None,
+                                      dual_sink=None, shard_mode="contiguous", **kwargs):
     import multiprocessing as mp
     from concurrent.futures import ProcessPoolExecutor
     from .formal_pair_stream import PairStreamSummary, ReducedPairCandidateSource
@@ -275,13 +287,17 @@ def produce_parallel_structural_pairs(*, lifecycle, prestate, context, plan, wor
         raise ValueError("structural pair workers require Linux fork and a budget from two to sixteen")
     if not plan.bbo_support_only or plan.transform_specs or plan.group_specs or plan.burst_specs:
         raise ValueError("parallel structural pair plan must contain only exact local best and BBO supports")
+    if dual_sink is not None and (shard_mode != "interleaved" or cpu_slots is not None
+                                  or kwargs.get("pair_candidate_replay") is not None):
+        raise ValueError("dual structural shards require interleaved input and an admitted worker budget")
     global _FORK_INPUT
     if _FORK_INPUT is not None:
         raise RuntimeError("structural pair fork input is already active")
     shared = {"lifecycle": lifecycle, "prestate": prestate, "context": context, "plan": plan,
-        "shards": workers, "kwargs": kwargs, "cpu_slots": cpu_slots}
+        "shards": workers, "kwargs": kwargs, "cpu_slots": cpu_slots,
+        "dual_sink": dual_sink, "shard_mode": shard_mode}
     prepared = kwargs.get("prepared_inputs")
-    if prepared is not None and kwargs.get("pair_candidate_replay") is None:
+    if prepared is not None and shard_mode == "contiguous" and kwargs.get("pair_candidate_replay") is None:
         from .formal_parallel_production_pairs import candidate_pair_workload, contiguous_workload_cuts
         weights = candidate_pair_workload(prepared, kwargs["max_wall_seconds"])
         cuts = contiguous_workload_cuts(weights, workers)
@@ -293,18 +309,26 @@ def produce_parallel_structural_pairs(*, lifecycle, prestate, context, plan, wor
     started = time.perf_counter()
     try:
         with suspended_structural_cpu_slot():
-            with ProcessPoolExecutor(max_workers=shared["shards"], mp_context=mp.get_context("fork"),
+            child_count = shared["shards"] - int(dual_sink is not None)
+            with ProcessPoolExecutor(max_workers=child_count, mp_context=mp.get_context("fork"),
                     initializer=_initialize_structural_shard) as pool:
-                shards = list(pool.map(_run_shard, range(shared["shards"])))
+                if dual_sink is None:
+                    shards = list(pool.map(_run_shard, range(shared["shards"])))
+                else:
+                    pending = [pool.submit(_run_shard, index) for index in range(1, shared["shards"])]
+                    shards = [_run_shard(0), *(future.result() for future in pending)]
     finally:
         _FORK_INPUT = None
     stats, result = merge_shards(shards)
-    layout = {}
+    layout = {"parallel_shard_mode": shard_mode}
+    if dual_sink is not None:
+        result = dual_sink.accept_structural_shards(result, [row["window_metrics"] for row in shards])
+        layout["parallel_child_cpu_seconds"] = sum(row["cpu_seconds"] for row in shards[1:])
     if "cancel_ranges" in shared:
         if sum(row["stats"].valid_cancel_count for row in shards) != len(prepared.cancels):
             raise ValueError("structural shards must cover the full cancel axis")
         stats = replace(stats, valid_cancel_count=len(prepared.cancels))
-        layout = {"cancel_ranges": ranges, "estimated_candidates": [int(weights[a:b].sum()) for a, b in ranges]}
+        layout.update(cancel_ranges=ranges, estimated_candidates=[int(weights[a:b].sum()) for a, b in ranges])
     phases = {name: sum(row["stream_telemetry"].get("phase_seconds", {}).get(name, 0.) for row in shards)
         for name in shards[0]["stream_telemetry"].get("phase_seconds", {})}
     return ReducedPairCandidateSource(PairStreamSummary(stats, np.empty(0, dtype=np.int64), None),

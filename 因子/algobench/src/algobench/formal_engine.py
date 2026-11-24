@@ -3583,9 +3583,13 @@ class _SharedArtifactBuild:
                 if len(reduction_sinks) != 1 or len(self.pair_candidate_sinks) != 1 or self.pair_cancel_shard_count != 1 or self.execution.create_parquet_sink or self.compute_pair_logical_fingerprint or self.collect_pair_replacement_order_ids:
                     raise ValueError("parallel structural pairs require one support sink and no persisted pair rows")
                 from .formal_parallel_structural_pairs import produce_parallel_structural_pairs
+                mode = self.pair_cancel_shard_mode
+                sink = reduction_sinks[0]
                 value = produce_parallel_structural_pairs(lifecycle=lifecycle, prestate=event_prestate,
-                    context=transform_context, plan=reduction_sinks[0].plan, workers=self.pair_cancel_workers,
-                    cpu_slots=self.pair_cpu_slot_root, **producer_arguments)
+                    context=transform_context, plan=sink.plan, workers=self.pair_cancel_workers,
+                    cpu_slots=self.pair_cpu_slot_root, shard_mode=mode,
+                    dual_sink=sink if mode == "interleaved" and hasattr(sink, "accept_structural_shards") else None,
+                    **producer_arguments)
             else:
                 value = _produce_pair_candidate_source(lifecycle, event_prestate, pair_candidate_sinks=self.pair_candidate_sinks,
                     cancel_shard_index=self.pair_cancel_shard_index, cancel_shard_count=self.pair_cancel_shard_count,

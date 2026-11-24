@@ -435,6 +435,38 @@ def uses_structural_pruning(row):
     return threshold is not None and sum(row['rows'].values()) >= threshold
 
 
+def uses_structural_sharding(row):
+    threshold = STATE.get('structural_shard_min_rows')
+    return threshold is not None and sum(row['rows'].values()) >= threshold
+
+
+@contextmanager
+def structural_shard_workers(row):
+    ledger = STATE.get('resource_ledger')
+    if ledger is None or not uses_structural_sharding(row):
+        yield 1
+        return
+    from snapshot.resource_ledger import scope_memory_headroom
+    lease = None
+    with ledger.child_admission() as admission:
+        if admission is not None:
+            deadline = time.monotonic()+2.0
+            while True:
+                lease = ledger.acquire(3, 5*1024**3, allow_fewer=True,
+                    label=f"sse-structural:{STATE['day']}/{row['code']}", admission_token=admission,
+                    headroom_bytes=scope_memory_headroom(reserve_bytes=12*1024**3))
+                if (lease is not None and lease.slots == 3) or time.monotonic() >= deadline:
+                    break
+                if lease is not None:
+                    lease.release()
+                time.sleep(.05)
+    if lease is None:
+        yield 1
+    else:
+        with lease:
+            yield 1+lease.slots
+
+
 def collect_stock_support(row, value, quote, phase, *, hot, scales, replay=None, diagnostic_sinks=()):
     if phase == 'kernel':
         entry = {}
@@ -450,11 +482,12 @@ def collect_stock_support(row, value, quote, phase, *, hot, scales, replay=None,
         threshold = STATE.get('structural_pruned_min_rows')
         use_pruned_windows = uses_structural_pruning(row)
         mark = active_monotonic()
-        with stock_pair_math(None, frozen=False) if use_pruned_windows else nullcontext():
+        with (stock_pair_math(None, frozen=False) if use_pruned_windows else nullcontext()), \
+                structural_shard_workers(row) as pair_workers:
             result, facts, lineage, variants = collect_structural(value, window_spec=SPEC, quote=quote,
                 scales=scales, f40_source_path=hot/'f40_sources'/f'{quote.code}.parquet',
                 telemetry_out=telemetry, method_version=3, candidate_replay=replay,
-                diagnostic_sinks=diagnostic_sinks)
+                diagnostic_sinks=diagnostic_sinks, pair_workers=pair_workers)
         if threshold is not None:
             telemetry['structural_pair_backend'] = 'pruned_windows' if use_pruned_windows else 'frozen_native'
         row['structural_collect_seconds'] = active_monotonic()-mark
@@ -520,7 +553,12 @@ def stock_worker(code):
             collect_stock_support(row, value, quote, phase, hot=STATE['hot'], scales=STATE['scales'])
             return row
         second = dict(row)
-        if uses_structural_pruning(row):
+        if uses_structural_sharding(row):
+            collect_stock_support(row, value, quote, 'kernel', hot=STATE['hot'], scales=None)
+            started, cpu_mark = active_monotonic(), time.process_time()
+            collect_stock_support(second, value, quote, 'structural', hot=shared['hot'],
+                scales=shared['scales'])
+        elif uses_structural_pruning(row):
             started, cpu_mark = active_monotonic(), time.process_time()
             config = STATE['config']
             sink, gap, entry = kernel_summary_sink(quote, config), SpecialGapSink(), {}
@@ -547,7 +585,8 @@ def stock_worker(code):
                         scales=shared['scales'], replay=replay)
             finally:
                 replay.close()
-        second.update(worker_seconds=active_monotonic()-started, cpu_seconds=time.process_time()-cpu_mark,
+        second.update(worker_seconds=active_monotonic()-started,
+            cpu_seconds=time.process_time()-cpu_mark+structural_child_cpu(second),
             worker_pid=os.getpid(), shared_stock_preparation=True)
         row['shared_structural_result'] = second
         return row
@@ -573,6 +612,10 @@ def stock_pair_math(options, *, frozen):
         yield
 
 
+def structural_child_cpu(row):
+    return row.get('execution', {}).get('structural_pair_shards', {}).get('parallel_child_cpu_seconds', 0.)
+
+
 def measured_stock_worker(code):
     stop=STATE.get('stop_event')
     if stop is not None and stop.is_set():
@@ -592,7 +635,8 @@ def measured_stock_worker(code):
         row['pair_dispatch']=routes
     if row['status']=='error' and stop is not None:
         stop.set()
-    row.update(worker_seconds=active_monotonic()-start, cpu_seconds=time.process_time()-cpu,
+    child_cpu = structural_child_cpu(row.get('shared_structural_result') or row)
+    row.update(worker_seconds=active_monotonic()-start, cpu_seconds=time.process_time()-cpu+child_cpu,
         worker_pid=os.getpid())
     return row
 
@@ -818,6 +862,8 @@ class Calibration:
                     **({'group_arrow_pages': True} if getattr(self.a, 'arrow_page_grouping', False) else {}),
                     **({'structural_pruned_min_rows': self.a.structural_pruned_min_rows}
                        if getattr(self.a,'structural_pruned_min_rows',None) is not None else {}),
+                    **({'structural_shard_min_rows': self.a.structural_shard_min_rows}
+                       if getattr(self.a,'structural_shard_min_rows',None) is not None else {}),
                     **({'fixed_day_inputs':'shared_memory'} if getattr(self.a,'reuse_fixed_day_inputs',False) else {}),
                     **({'fixed_stock_replay_bytes': FIXED_STOCK_REPLAY_BYTES} if getattr(self.a,'share_fixed_stock_preparation',False) else {})),
                 batch_input_identities=getattr(self.a,'batch_input_identities',False)))
@@ -899,7 +945,8 @@ class Calibration:
         native_options = self.native_options() if not structural_only or phase == 'structural' else None
         phase_math = dict(pair_native_options=native_options,
                           frozen_structural_pair_math=structural_only and phase == 'structural',
-                          structural_pruned_min_rows=getattr(self.a,'structural_pruned_min_rows',None))
+                          structural_pruned_min_rows=getattr(self.a,'structural_pruned_min_rows',None),
+                          structural_shard_min_rows=getattr(self.a,'structural_shard_min_rows',None))
         reuse = getattr(self.a, 'reuse_fixed_day_inputs', False)
         if reuse and phase == 'structural' and self.fixed_day_input is not None:
             if STATE['day'] != day or STATE['phase'] != 'kernel' or set(STATE['phases']) != set(codes):
@@ -1754,6 +1801,8 @@ def parse_args(argv=None):
                         help='结构阶段使用原生融合和冻结浮点运算，六核与 F40 各自保留签收执行契约')
     parser.add_argument('--structural-pruned-min-rows', type=int,
                         help='达到该三表行数的股票使用已验证的报价窗口剪枝收集结构支持')
+    parser.add_argument('--structural-shard-min-rows', type=int,
+                        help='达到该三表行数的剪枝股票可借用空闲工位，按交错撤单锚归约结构支持')
     parser.add_argument('--f40-assignment-build',type=Path)
     parser.add_argument('--f40-grouped-cost',action='store_true',
                         help='沪市 F40 成本定参对符合数值条件的重股按同价同量分组')
@@ -1813,6 +1862,9 @@ def parse_args(argv=None):
     if args.structural_pruned_min_rows is not None and (args.structural_pruned_min_rows < 1
             or not args.frozen_structural_pair_math):
         parser.error('structural window pruning requires a positive row threshold and frozen structural scoring')
+    if args.structural_shard_min_rows is not None and (args.structural_pruned_min_rows is None
+            or args.structural_shard_min_rows < args.structural_pruned_min_rows):
+        parser.error('structural sharding requires a row threshold within the pruned structural path')
     if args.profile_daily_only and (not args.timing_only or len(args.dates or [])!=1):
         parser.error('daily profiling requires timing-only and exactly one date')
     if args.arrow_page_grouping and not args.timing_only:
