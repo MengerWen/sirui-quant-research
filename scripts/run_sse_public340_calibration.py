@@ -1265,7 +1265,7 @@ class Calibration:
                 registered.setdefault(str(MOUNT/row['key']),row['bytes'])
         inventory=reconcile_capacity_inventory(objects,retained_root,self.capacity_objects or [],registered,
             changed=set(self.capacity_registered),pending=unaccepted_capacity_paths(
-                retained_root,self.capacity_objects or [],self.identity['dates']))
+                self.a.output,self.capacity_objects or [],self.identity['dates']))
         self.capacity_objects=inventory
         self.capacity_registered.clear()
         self.f40_inventory_pending=False
@@ -1577,7 +1577,8 @@ def storage_forecast(payload_bytes,completed,total,fixed_bytes=0):
 
 
 def unaccepted_capacity_paths(root,prior,dates):
-    rows=[(MOUNT/row['key'],(MOUNT/row['key']).relative_to(root).parts) for row in prior]
+    paths = (MOUNT/row['key'] for row in prior)
+    rows = [(path, path.relative_to(root).parts) for path in paths if path.is_relative_to(root)]
     committed={(parts[0],parts[1]) for _,parts in rows if len(parts)==3
         and parts[0] in ('kernel','structural') and parts[2] in ('receipt.json','receipt.json.gz')}
     calendar=set(dates)

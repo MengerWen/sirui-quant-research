@@ -478,6 +478,21 @@ def test_registered_capacity_inventory_rejects_foreign_namespace():
         job.reconcile_capacity_inventory(object(),root,[],{str(job.MOUNT/'outputs/sirui/other/value.json'):7})
 
 
+def test_capacity_matches_unaccepted_structural_outputs_to_the_current_run():
+    campaign = job.MOUNT/'outputs/sirui/sse-cpp-calibration-20261124'
+    run = campaign/'resumed'
+    accepted = run/'daily_supports/date=2025-07-15/f40-facts.tar.zst'
+    pending = run/'daily_supports/date=2025-07-17/f40-facts.tar.zst'
+    day_pack = run/'structural/2025-07-17/day_pack.arrow'
+    keys = (accepted, pending, day_pack, run/'structural/2025-07-15/receipt.json.gz',
+            run/'kernel/2025-07-17/receipt.json.gz',
+            campaign/'sibling/daily_supports/date=2025-07-17/f40-facts.tar.zst')
+    prior = [dict(key=path.relative_to(job.MOUNT).as_posix()) for path in keys]
+    assert job.unaccepted_capacity_paths(run, prior, ['2025-07-15', '2025-07-16', '2025-07-17']) == {
+        str(pending), str(day_pack),
+    }
+
+
 @pytest.mark.parametrize('transient',[False,True])
 @pytest.mark.parametrize('bounded_slice',[False,True])
 def test_capacity_directory_discovery_covers_nested_prefixes_and_resumes_failed_children(tmp_path,monkeypatch,transient,bounded_slice):
