@@ -84,6 +84,24 @@ def test_persistence_and_recency():
     assert score_depth_match(rows)[0][:,10].tolist() == [1/32,1/16,1/8,1/4,1/2]
 
 
+@pytest.mark.parametrize('identified', [False, True])
+def test_depth_values_keep_observability_while_omitting_row_reasons(identified):
+    start = pd.Timestamp('2026-04-01 09:30').value
+    frame = pd.DataFrame([
+        order(seq=1, submit_ns=start, origin_observable=False, Q_observable=True),
+        order(seq=2, submit_ns=start + 10, Q=250, D1=250, origin_observable=True, Q_observable=True),
+        order(seq=3, submit_ns=start + 60_000_000_010, A=-1, side=-1,
+            origin_observable=True, Q_observable=False, state_reason='missing_book'),
+        order(seq=4, submit_ns=start + 60_000_000_020, Q=350, D1=350,
+            origin_observable=True, Q_observable=True),
+    ])
+    frame.attrs.update(requires_identified_aggregate=identified, population_observable=True)
+    expected, _ = aggregate_depth_match(frame)
+    observed, diagnostics = aggregate_depth_match(frame.drop(columns='state_reason'), collect_diagnostics=False)
+    assert diagnostics == {} and list(observed) == list(expected)
+    assert np.array(list(observed.values())).tobytes() == np.array(list(expected.values())).tobytes()
+
+
 def test_random_known_rows_against_scalar_reference():
     rng = np.random.default_rng(34)
     rows=[]

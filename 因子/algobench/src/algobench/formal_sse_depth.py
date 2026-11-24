@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 
 
-def score_public_depth(replay):
+def score_public_depth(replay, *, collect_diagnostics=True):
     """直接用原生盘口检查点构造公开深度因子所需列。"""
     from .depth_match_factors import aggregate_depth_match
     from .sse_public_adapter import public_order_facts
@@ -11,7 +11,7 @@ def score_public_depth(replay):
 
     if replay.orders is not None or not replay.book_state_captured:
         return public_depth_projection(depth_projection(replay),replay.events,public_order_facts(replay),
-            public_excess_cancel=replay.public_excess_cancel)
+            public_excess_cancel=replay.public_excess_cancel, collect_diagnostics=collect_diagnostics)
 
     from .formal_sse_order_ledger_native import PUBLIC_DEPTH_COLUMNS, public_depth_rows
 
@@ -23,13 +23,15 @@ def score_public_depth(replay):
         replay.public_excess_cancel.to_numpy(np.int8), evidence_start.value, replay.cutoff.value)
     frame = pd.DataFrame(rows, columns=PUBLIC_DEPTH_COLUMNS)
     frame['channel_no'] = replay.channel_no
-    frame['state_reason'] = 'observed'
-    frame.attrs.update(sse_reconstruction=replay.diagnostics(),
-        population_observable=bool(frame.origin_observable.all()), requires_identified_aggregate=True)
-    return aggregate_depth_match(frame)
+    if collect_diagnostics:
+        frame['state_reason'] = 'observed'
+        frame.attrs['sse_reconstruction'] = replay.diagnostics()
+    frame.attrs.update(population_observable=bool(frame.origin_observable.all()),
+                       requires_identified_aggregate=True)
+    return aggregate_depth_match(frame, collect_diagnostics=collect_diagnostics)
 
 
-def public_depth_projection(original, events, facts, *, public_excess_cancel=None):
+def public_depth_projection(original, events, facts, *, public_excess_cancel=None, collect_diagnostics=True):
     """固定原生盘口证据，重新构造公开 DM 订单投影并归约。"""
     from algobench.depth_match_factors import aggregate_depth_match
     visible = original.copy()
@@ -61,8 +63,7 @@ def public_depth_projection(original, events, facts, *, public_excess_cancel=Non
             else:
                 excess = _excess_cancel_reference(events, selected, eligible)
         visible['excess_cancel'] = excess
-    public, public_diag = aggregate_depth_match(visible)
-    return public, public_diag
+    return aggregate_depth_match(visible, collect_diagnostics=collect_diagnostics)
 
 
 def _excess_cancel_reference(events, selected, eligible):

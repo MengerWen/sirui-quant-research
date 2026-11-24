@@ -315,7 +315,7 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             values.update({name+'__side_'+side:value for name,value in part.items()})
             if on_phase: on_phase('cancel_phase_complete',side=side)
         if on_phase: on_phase('depth_begin')
-        depth,_ = score_public_depth(replay)
+        depth,_ = score_public_depth(replay, collect_diagnostics=reference)
         if on_phase: on_phase('depth_complete')
         values.update(depth)
         missing = set(names)-set(values)

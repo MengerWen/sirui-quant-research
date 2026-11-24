@@ -29,7 +29,11 @@ def test_public_depth_respects_both_trade_legs_cancel_exclusion_and_time_boundar
     ])
     events = pd.DataFrame(rows).sample(frac=1, random_state=41)
     captured = []
-    monkeypatch.setattr(dm, 'aggregate_depth_match', lambda frame: (captured.append(frame.copy()) or {}, {}))
+    def capture(frame, *, collect_diagnostics):
+        assert collect_diagnostics
+        captured.append(frame.copy())
+        return {}, {}
+    monkeypatch.setattr(dm, 'aggregate_depth_match', capture)
     common.public_depth_projection(book, events, facts)
     assert captured[0].excess_cancel.tolist() == [1, 0, 0, 0, 0, 0, 0, 1]
     assert events.index.tolist() != sorted(events.index)

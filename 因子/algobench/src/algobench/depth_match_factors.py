@@ -47,8 +47,12 @@ def window_bounds(day, start, cutoff):
 def score_depth_match(p: pd.DataFrame, *, window_start=OPEN_START,
                       cutoff=OPEN_END) -> tuple[np.ndarray, np.ndarray]:
     """Audit interface; production releases this stock-local array after reduction."""
+    return _score_depth_match(p, window_start, cutoff, collect_reasons=True)
+
+
+def _score_depth_match(p, window_start, cutoff, *, collect_reasons):
     if p.empty:
-        return np.empty((0,12)), np.empty((0,12), dtype=object)
+        return np.empty((0,12)), np.empty((0,12), dtype=object) if collect_reasons else None
     q,d,d2 = (p[c].to_numpy(np.int64) for c in ('Q','D1','D2'))
     if np.any(q <= 0) or np.any(d < 0) or np.any(d2 < 0):
         raise ValueError('invalid quantity')
@@ -86,53 +90,64 @@ def score_depth_match(p: pd.DataFrame, *, window_start=OPEN_START,
         raise ValueError('submission outside factor window')
     s[:,10]=exact*np.exp2(-(end-ts)/60_000_000_000)
     s[:,11]=exact
-    s[A<0,:]=np.nan
-    reasons=np.full(s.shape,'observed',dtype=object)
-    reasons[np.isnan(s)]='dependency_unknown'
-    for j in range(12):
-        reasons[(A<0),j]=p.state_reason.to_numpy(object)[A<0]
-    reasons[np.isnan(s[:,6]),6]='lag_state_unknown'
-    reasons[np.isnan(s[:,7]),7]='adjacent_order_unknown'
-    reasons[np.isnan(s[:,1]),1]='initial_execution_unknown'
-    reasons[np.isnan(s[:,9]),9]='remainder_cancel_unknown'
+    book_unknown = A < 0
+    s[book_unknown,:] = np.nan
+    reasons = None
+    if collect_reasons:
+        reasons = np.full(s.shape, 'observed', dtype=object)
+        reasons[np.isnan(s)] = 'dependency_unknown'
+        reasons[book_unknown, :] = p.state_reason.to_numpy(object)[book_unknown, None]
+        reasons[np.isnan(s[:,6]),6]='lag_state_unknown'
+        reasons[np.isnan(s[:,7]),7]='adjacent_order_unknown'
+        reasons[np.isnan(s[:,1]),1]='initial_execution_unknown'
+        reasons[np.isnan(s[:,9]),9]='remainder_cancel_unknown'
+    q_known = None
     if 'Q_observable' in p:
-        unknown = ~p.Q_observable.to_numpy(bool)
+        q_known = p.Q_observable.to_numpy(bool)
+        unknown = ~q_known
         s[unknown,:] = np.nan
-        reasons[unknown,:] = 'original_quantity_unknown'
+        if reasons is not None:
+            reasons[unknown,:] = 'original_quantity_unknown'
     if 'origin_observable' in p:
         unknown = ~p.origin_observable.to_numpy(bool)
         for column in (6,7,10,11):
             s[unknown,column] = np.nan
-            reasons[unknown,column] = 'original_time_unknown'
+            if reasons is not None:
+                reasons[unknown,column] = 'original_time_unknown'
         # Adjacency depends on the preceding candidate's time and quantity too.
-        previous = {}
-        q_known = p.Q_observable.to_numpy(bool) if 'Q_observable' in p else np.ones(len(p),bool)
-        for i,side in enumerate(sides):
-            prior = previous.get(int(side))
-            if prior is not None and (unknown[prior] or not q_known[prior]):
-                if exact[i] != 0:
+        needs_predecessor_mask = unknown if q_known is None else unknown | ~q_known
+        if needs_predecessor_mask.any():
+            previous = {}
+            for i,side in enumerate(sides):
+                prior = previous.get(int(side))
+                if prior is not None and needs_predecessor_mask[prior] and exact[i] != 0:
                     s[i,7] = np.nan
-                    reasons[i,7] = 'adjacent_order_unknown'
-            if A[i] != 0:
-                previous[int(side)] = i
+                    if reasons is not None:
+                        reasons[i,7] = 'adjacent_order_unknown'
+                if A[i] != 0:
+                    previous[int(side)] = i
     return s,reasons
 
 
-def aggregate_depth_match(p: pd.DataFrame, *, window_start=OPEN_START, cutoff=OPEN_END) -> tuple[dict,dict]:
-    scores,reasons=score_depth_match(p, window_start=window_start, cutoff=cutoff)
+def aggregate_depth_match(p: pd.DataFrame, *, window_start=OPEN_START, cutoff=OPEN_END,
+                          collect_diagnostics=True) -> tuple[dict,dict]:
+    scores,reasons=_score_depth_match(p, window_start, cutoff, collect_reasons=collect_diagnostics)
     n=len(p)
     values={}
-    diag={'N':n}
+    diag={'N':n} if collect_diagnostics else {}
+    sides = p.side.to_numpy(np.int8) if n else np.empty(0, dtype=np.int8)
     for side_code,side in ((1,'buy'),(-1,'sell')):
-        mask=p.side.to_numpy(np.int8)==side_code if n else np.zeros(0,bool)
-        count=int(mask.sum()); diag[f'{side}_orders']=count
+        mask=sides==side_code
+        count=int(mask.sum())
+        if collect_diagnostics:
+            diag[f'{side}_orders'] = count
         for k,name in enumerate(NAMES):
             column=f'{name}_{side}'
             v=scores[mask,k]
             observable=int(np.isfinite(v).sum())
             numerator=float(np.nansum(v))
             if k == 11 and numerator:
-                selected=p.loc[mask].submit_ns.to_numpy(np.int64)[v==1]
+                selected=p.submit_ns.to_numpy(np.int64)[mask & (scores[:,k]==1)]
                 start, _ = window_bounds(pd.Timestamp(int(selected[0]), unit='ns').date(),
                                          window_start, cutoff)
                 minutes=(selected-start)//MINUTE_NS
@@ -140,18 +155,21 @@ def aggregate_depth_match(p: pd.DataFrame, *, window_start=OPEN_START, cutoff=OP
                 prob=bins[bins>0]/numerator
                 entropy=float(-np.sum(prob*np.log(prob))/np.log(5))
                 numerator*=entropy
-                diag[f'{column}__entropy']=entropy
+                if collect_diagnostics:
+                    diag[f'{column}__entropy']=entropy
             values[column]=(np.nan if n==0 or (count>0 and observable==0) else numerator/n)
             if p.attrs.get('requires_identified_aggregate', False):
                 if not p.attrs.get('population_observable', False) or observable != count:
                     values[column] = np.nan
+            if not collect_diagnostics:
+                continue
             diag[f'{column}__numerator']=numerator
             diag[f'{column}__observable']=observable
             diag[f'{column}__unknown']=count-observable
             diag[f'{column}__observable_rate']=observable/count if count else np.nan
             for reason in sorted(set(reasons[mask,k]) - {'observed'}):
                 diag[f'{column}__reason__{reason}']=int(np.sum(reasons[mask,k]==reason))
-    if 'sse_reconstruction' in p.attrs:
+    if collect_diagnostics and 'sse_reconstruction' in p.attrs:
         diag['sse_reconstruction'] = p.attrs['sse_reconstruction']
         diag['population_observable'] = bool(p.attrs.get('population_observable',False))
         diag['all_columns_identified'] = all(np.isfinite(value) for value in values.values())
