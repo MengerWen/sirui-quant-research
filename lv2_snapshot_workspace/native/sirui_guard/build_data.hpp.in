@@ -1,0 +1,3 @@
+#pragma once
+inline constexpr auto guard_calendar = R"guard_calendar(@GUARD_CALENDAR@)guard_calendar";
+inline constexpr auto guard_revision = "@GUARD_REVISION@";
