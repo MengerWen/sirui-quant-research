@@ -110,6 +110,32 @@ def test_f36_pure_replacement_enters_price_branch_with_same_formula():
                                     options=options('v3'))['one'] == 0.
 
 
+def test_f36_groups_interleaved_edges_and_preserves_chain_evidence():
+    artifact = SimpleNamespace(
+        edges=pd.DataFrame(dict(
+            chain_id=['a', 'b', 'a', 'b', 'a'],
+            cancel_order_id=[1, 5, 2, 6, 3],
+            replacement_order_id=[2, 6, 3, 7, 4],
+            directed_price_change_ticks=[2., 3., -1., np.nan, 2.],
+        ), index=[9, 5, 7, 9, 3]),
+        chains=pd.DataFrame([
+            dict(chain_id=key, order_ids=orders, edge_quality_mean=1.,
+                 node_count=len(orders), quantity_conservation=1.)
+            for key, orders in [('b', (5, 6, 7)), ('a', (1, 2, 3, 4)), ('missing', (8,))]
+        ]),
+    )
+    lifecycle = pd.DataFrame(dict(order_id=range(1, 9),
+        visible_has_add=[True, True, True, False, True, True, True, True]))
+    params = ScoreParameters(theta_wall_seconds=1., theta_events=10.)
+    marketability = {order: 1. for order in range(1, 9)}
+    expected_b = sat(2, c=params.theta_chain_length) * sat(3., c=params.c_price)
+    expected_a = sat(3, c=params.theta_chain_length) * ((1. / 3) * sat(4., c=params.c_price))
+    assert public_escalation_scores(artifact, lifecycle, marketability, params,
+        options=options()) == {'b': expected_b, 'a': expected_a, 'missing': 0.}
+    assert public_escalation_scores(artifact, lifecycle, marketability, params,
+        options=options('v3')) == {'b': expected_b, 'a': 0., 'missing': 0.}
+
+
 @pytest.mark.parametrize('logic', ['same_level_refresh', 'bbo_following_run'])
 def test_refresh_and_bbo_follow_score_a_pure_execution_new_order(logic):
     from test_formal_scorers import _event

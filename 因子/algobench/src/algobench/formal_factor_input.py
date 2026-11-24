@@ -124,19 +124,21 @@ def display_marketability(lifecycle, prestates, theta, tick, *, options):
 
 def public_escalation_scores(artifact, lifecycle, marketability, params, *, options):
     from .formal_primitives import sat
-    displayed = lifecycle.set_index('order_id').visible_has_add
-    edges_by_chain = dict(tuple(artifact.edges.groupby('chain_id', sort=False)))
+    edges = artifact.edges
+    positions_by_chain = edges.groupby('chain_id', sort=False).indices
+    if positions_by_chain:
+        directed = pd.to_numeric(edges.directed_price_change_ticks, errors='coerce').to_numpy(float)
+        eligible = np.isfinite(directed)
+        if options.public_definition == 'v3':
+            displayed = lifecycle.set_index('order_id').visible_has_add
+            eligible &= displayed.reindex(edges.cancel_order_id).to_numpy(bool)
+            eligible &= displayed.reindex(edges.replacement_order_id).to_numpy(bool)
     scores = {}
     for chain in artifact.chains.itertuples(index=False):
-        edges = edges_by_chain.get(chain.chain_id)
+        positions = positions_by_chain.get(chain.chain_id)
         price_strength = 0.
-        if edges is not None:
-            eligible = displayed.reindex(edges.cancel_order_id).to_numpy(bool)
-            eligible &= displayed.reindex(edges.replacement_order_id).to_numpy(bool)
-            if options.public_definition != 'v3':
-                eligible[:] = True
-            directed = pd.to_numeric(edges.directed_price_change_ticks, errors='coerce').to_numpy(float)
-            selected = directed[eligible & np.isfinite(directed)]
+        if positions is not None:
+            selected = directed[positions[eligible[positions]]]
             nonzero = selected[selected != 0.]
             consistency = abs(float(np.sign(nonzero).sum()))/len(nonzero) if len(nonzero) else 0.
             price_strength = consistency*sat(float(np.maximum(selected,0.).sum()),c=params.c_price)
