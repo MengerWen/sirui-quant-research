@@ -25,7 +25,8 @@ def test_bbo_diagnostic_uses_the_same_scored_prefix_for_both_collectors(monkeypa
 
     seen = []
     reference, candidate = Collector(), Collector()
-    monkeypatch.setattr('algobench.formal_bbo_matching.BboResponseCollector', lambda *args: candidate)
+    monkeypatch.setattr('algobench.formal_bbo_matching.BboResponseCollector',
+        lambda artifacts, params, *, inputs=None: candidate)
     monkeypatch.setattr(execution, 'compare_complete_graphs', lambda *args: {'passed': True})
     spec = type('Spec', (), {'signature': 's', 'params': None})()
     sink = object.__new__(execution.BboSideSink)
