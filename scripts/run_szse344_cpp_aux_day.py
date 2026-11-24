@@ -711,7 +711,7 @@ def main(argv=None, *, on_stocks_ready=None):
     reused = len(payloads)
     missing = tuple(code for code in codes if code not in payloads)
     popen_factory = (prepared_mysql_factory(prepared_mysql["path"], expected_sha256=prepared_mysql["sha256"])
-                     if prepared_mysql and (missing or args.retry_signed_inputs) else None)
+                     if prepared_mysql and missing else None)
     signed_reference = None
     reference_stock_index = None
     signed_reference_wait_seconds = None
@@ -770,7 +770,7 @@ def main(argv=None, *, on_stocks_ready=None):
                            for code in codes if code in expected_inputs}
         differing = [code for code, digest in original_inputs.items() if digest != expected_inputs[code]]
         input_retries = dict(budget=args.retry_signed_inputs, maximum_rounds=args.retry_signed_input_rounds,
-                             first_pass_differences=differing,
+                             first_pass_differences=differing, transport="text",
                              retried={}, query_count=0)
         if permutation:
             input_retries["signed_order_permutation"] = {key: permutation[key] for key in
@@ -791,10 +791,11 @@ def main(argv=None, *, on_stocks_ready=None):
                         columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
                         data_time_intervals_by_table=_dated_query_intervals(day, intervals), range_priority_codes=priority)
                     retry_queries = []
+                    # The signed input uses the original text gateway's within-stock order.
                     retried = native_stock_stream(consumer, retry_plan, day, frozenset(requested), settings, retry_queries,
                         arrow_pages=args.arrow_pages, numeric_hash=numeric_hash, compact_pages=args.compact_stock_pages,
                         required_input_hashes=expected_inputs, context_codes=extraction if attempt else (),
-                        order_permutation=permutation if attempt else None, popen_factory=popen_factory)
+                        order_permutation=permutation if attempt else None)
                     query.extend(retry_queries)
                     input_retries["query_count"] += sum(row["query_count"] for row in retry_queries)
                     for code, replay in retried.items():
@@ -1007,6 +1008,8 @@ def main(argv=None, *, on_stocks_ready=None):
             "native_workers", "native_workers_after_extraction", "code_range_page_size", "page_density_history")}
         execution["retry_signed_inputs"] = args.retry_signed_inputs
         execution["retry_signed_input_rounds"] = args.retry_signed_input_rounds
+        if input_retries:
+            execution["signed_input_retry_transport"] = input_retries["transport"]
         if input_retries and "signed_order_permutation" in input_retries:
             execution["signed_order_permutation"] = input_retries["signed_order_permutation"]
         execution["executable_sha256"] = manifest["executable_sha256"]
