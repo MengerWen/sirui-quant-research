@@ -344,9 +344,10 @@ def mc_inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_siz
             raise ValueError("原生列表页越界")
         write_json(page_path, page)
         state.update(pages=1, objects=len(rows), logical_bytes=sum(row["bytes"] for row in rows),
-                     complete=True, error=None, updated_utc=utc())
+                     complete=True, error=None, error_kind=None, updated_utc=utc())
     except (OSError, ValueError, KeyError, TypeError, StorageError, subprocess.TimeoutExpired) as error:
-        state.update(complete=False, error="原生列表未完成：" + type(error).__name__, updated_utc=utc())
+        kind = type(error).__name__
+        state.update(complete=False, error="原生列表未完成：" + kind, error_kind=kind, updated_utc=utc())
     write_json(progress, state)
     emit("inventory_native", prefix=prefix, complete=state["complete"], objects=state["objects"],
          logical_bytes=state["logical_bytes"], error=state.get("error"))

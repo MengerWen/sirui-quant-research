@@ -669,6 +669,33 @@ def test_campaign_capacity_discovery_lists_run_prefixes_independently(tmp_path, 
     assert not list(tmp_path.iterdir())
 
 
+def test_campaign_capacity_discovery_uses_directory_listing_after_four_native_timeouts(tmp_path, monkeypatch):
+    import cleanup_wangly_s3 as storage
+
+    prefix = 'outputs/sirui/sse-cpp-calibration-20261124/'
+    children = [prefix + f'run-{index}/' for index in range(6)]
+    expected = [dict(key=child+'receipt.json', bytes=7) for child in children]
+    native_requests = []
+
+    def native(objects, requested, out, **options):
+        native_requests.append(requested)
+        return dict(complete=False, objects=0, error_kind='TimeoutExpired')
+
+    class Objects:
+        def page(self, requested, *, delimiter, **kwargs):
+            assert delimiter == '/'
+            if requested == prefix:
+                return dict(rows=[], children=children, complete=True, next_token=None)
+            row, = [row for row in expected if row['key'].startswith(requested)]
+            return dict(rows=[row], children=[], complete=True, next_token=None)
+
+    monkeypatch.setattr(storage, 'mc_inventory', native)
+    assert job.discover_calibration_artifacts(Objects(), prefix, tmp_path,
+        publication=object(), campaign=True) == expected
+    assert sorted(native_requests) == children[:4]
+    assert not list(tmp_path.iterdir())
+
+
 def test_checkpoint_compatibility_preserves_every_consumed_scorer_body():
     source='def score_response_template():\n return 1\ndef score_aggressive_burst():\n return 2\n'
     template=source.replace('return 1','return 3')

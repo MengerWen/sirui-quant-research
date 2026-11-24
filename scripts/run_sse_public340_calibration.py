@@ -1817,7 +1817,8 @@ def discover_calibration_artifacts(objects, prefix, hot, *, publication=None, ca
         requested, directory = request
         summary = mc_inventory(objects, requested, directory, max_pages=8, seconds=8, page_size=1000,
                                publication=publication)
-        return read_rows(directory, summary) if summary['complete'] else None
+        values = read_rows(directory, summary) if summary['complete'] else None
+        return values, summary.get('error_kind') == 'TimeoutExpired'
 
     def tree_rows(requested, directory, executor):
         for _ in range(3):
@@ -1843,16 +1844,20 @@ def discover_calibration_artifacts(objects, prefix, hot, *, publication=None, ca
                             or '/' in child[len(prefix):-1] or child == prefix or not child.endswith('/')
                             for child in children):
                         raise ValueError('calibration campaign inventory contains invalid child prefixes')
-                    with ThreadPoolExecutor(max_workers=4) as executor:
-                        children_rows = list(executor.map(native_rows, ((key, root/f'run-{index}')
-                            for index, key in enumerate(children))))
-                        rows = list(page['rows'])
-                        for index, (key, values) in enumerate(zip(children, children_rows, strict=True)):
-                            if values is None:
-                                values = tree_rows(key, root/f'tree-{index}', executor)
-                            rows.extend(values)
+                    native_workers = 4
+                    requests = [(key, root/f'run-{index}') for index, key in enumerate(children)]
+                    with ThreadPoolExecutor(max_workers=native_workers) as executor:
+                        initial = list(executor.map(native_rows, requests[:native_workers]))
+                        # A full wave of timeouts is enough to use bounded directory reads for this inventory.
+                        if len(initial) < native_workers or not all(timeout for _, timeout in initial):
+                            results = initial + list(executor.map(native_rows, requests[native_workers:]))
+                            rows = list(page['rows'])
+                            for index, (key, (values, _)) in enumerate(zip(children, results, strict=True)):
+                                if values is None:
+                                    values = tree_rows(key, root/f'tree-{index}', executor)
+                                rows.extend(values)
             else:
-                rows = native_rows((prefix, root/'native'))
+                rows, _ = native_rows((prefix, root/'native'))
         if rows is None:
             with ThreadPoolExecutor(max_workers=4) as executor:
                 rows = tree_rows(prefix, root/'tree', executor)
