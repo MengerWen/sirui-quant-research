@@ -11,7 +11,6 @@
 #include <map>
 #include <memory>
 #include <numeric>
-#include <set>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -229,7 +228,8 @@ class F40CostGroups {
     using Index = std::int64_t;
 
 public:
-    F40CostGroups(Index orders, const double* price, const double* quantity) : groups_(orders), ranks_(orders) {
+    F40CostGroups(Index orders, const double* price, const double* quantity) : groups_(orders), ranks_(orders),
+        head_words_((orders + 63) / 64), occupied_words_((head_words_.size() + 63) / 64) {
         std::map<std::pair<double, double>, Index> ids;
         for (Index order = 0; order < orders; ++order) {
             if (!std::isfinite(price[order]) || !std::isfinite(quantity[order]) || price[order] <= 0 || quantity[order] <= 0)
@@ -238,7 +238,7 @@ public:
             const auto group = position->second;
             if (first) {
                 positions_.emplace_back();
-                first_.insert(order);
+                insert_head(order);
             }
             groups_[order] = group;
             ranks_[order] = positions_[group].size();
@@ -571,14 +571,27 @@ public:
     }
 
 private:
+    void insert_head(Index order) {
+        const auto word = order / 64;
+        head_words_[word] |= std::uint64_t{1} << (order % 64);
+        occupied_words_[word / 64] |= std::uint64_t{1} << (word % 64);
+    }
+
+    void remove_head(Index order) {
+        const auto word = order / 64;
+        head_words_[word] &= ~(std::uint64_t{1} << (order % 64));
+        if (!head_words_[word]) occupied_words_[word / 64] &= ~(std::uint64_t{1} << (word % 64));
+    }
+
     void seek(Index lower) {
         if (lower < 0 || lower > static_cast<Index>(groups_.size()))
             throw std::invalid_argument("F40 tiled fill starts outside the order axis");
         position_ = lower;
-        first_.clear();
+        std::fill(head_words_.begin(), head_words_.end(), 0);
+        std::fill(occupied_words_.begin(), occupied_words_.end(), 0);
         for (const auto& orders : positions_) {
             const auto head = std::lower_bound(orders.begin(), orders.end(), lower);
-            if (head != orders.end()) first_.insert(*head);
+            if (head != orders.end()) insert_head(*head);
         }
     }
 
@@ -617,18 +630,30 @@ private:
             const auto previous = position_++;
             const auto& positions = positions_[groups_[previous]];
             const auto rank = ranks_[previous] + 1;
-            first_.erase(previous);
-            if (rank < static_cast<Index>(positions.size())) first_.insert(positions[rank]);
+            remove_head(previous);
+            if (rank < static_cast<Index>(positions.size())) insert_head(positions[rank]);
         }
-        for (const auto head : first_) {
-            if (head >= right) break;
-            const auto group = groups_[head];
-            visitor(group, head, positions_[group], ranks_[head]);
+        if (left == right) return;
+        const auto first_word = left / 64, last_word = (right - 1) / 64;
+        for (auto block = first_word / 64; block <= last_word / 64; ++block) {
+            auto words = occupied_words_[block];
+            if (block == first_word / 64) words &= ~std::uint64_t{0} << (first_word % 64);
+            for (; words; words &= words - 1) {
+                const auto word = block * 64 + std::countr_zero(words);
+                if (word > last_word) return;
+                for (auto heads = head_words_[word]; heads; heads &= heads - 1) {
+                    const auto head = word * 64 + std::countr_zero(heads);
+                    if (head >= right) return;
+                    const auto group = groups_[head];
+                    visitor(group, head, positions_[group], ranks_[head]);
+                }
+            }
         }
     }
     std::vector<std::vector<Index>> positions_;
     std::vector<Index> groups_, ranks_;
-    std::set<Index> first_;
+    // One active head per group. The outer bitmap skips empty stretches of the order axis.
+    std::vector<std::uint64_t> head_words_, occupied_words_;
     Index position_ = 0;
 };
 
