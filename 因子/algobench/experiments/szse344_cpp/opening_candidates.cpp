@@ -905,7 +905,7 @@ std::shared_ptr<const OpeningCandidateStock> prepare_opening_candidate_stock(std
 }
 
 bool shares_opening_bbo_scan(const OpeningCandidateStock& prepared) {
-    return prepared.window_pairs >= 125'000 && prepared.window_pairs < 8'000'000;
+    return prepared.window_pairs >= 250'000 && prepared.window_pairs < 8'000'000;
 }
 
 OpeningScores score_opening_edges(std::span<const CandidateEdge> edges, std::span<const std::byte> signature) {
