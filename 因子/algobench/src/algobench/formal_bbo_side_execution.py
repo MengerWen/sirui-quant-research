@@ -347,11 +347,24 @@ class BboSideSink(PairReducerSink):
                 from .formal_bbo_interval import BboIntervalAccumulator, interval_order_bounds
                 bounds = interval_order_bounds(indexed.orders,indexed.ts,side=self.diagnostic_side)
                 cap = 384_000_000
-                cells = int((bounds[1]-bounds[0]).sum()) if bounds is not None else 0
+                full_side_cells = cells = replacement_count = 0
+                if bounds is not None:
+                    starts, stops = bounds
+                    full_side_cells = int((stops-starts).sum())
+                    replacements = np.unique(np.asarray(arrays.array('replacement_order_id'), dtype=np.int64))
+                    positions = indexed.orders.index.get_indexer(replacements)
+                    present = np.zeros(len(starts), dtype=bool)
+                    present[positions[positions >= 0]] = True
+                    # 本次消费只有这些替换委托，事件轴和全部匹配候选照常参与。
+                    starts[~present] = 0
+                    stops[~present] = 0
+                    cells = int((stops-starts).sum())
+                    replacement_count = len(replacements)
                 if not 0 < cells <= cap:
                     raise BboBatchDiagnostic(dict(diagnostic=True,factor_production_accepted=False,
                         candidate_backend=self.diagnostic_backend,input_candidate_rows=arrays.num_rows,
                         available_batch_rows=view.num_rows,potential_cells=cells,maximum_cells=cap,
+                        full_side_cells=full_side_cells,sampled_replacement_orders=replacement_count,
                         interval_admitted=False))
                 indexed._accumulator = BboIntervalAccumulator(indexed.orders.index.to_numpy(dtype=np.int64),
                     *bounds,(~(indexed.bid_changed if indexed.own else ~indexed.bid_changed)).astype(np.int8))
@@ -408,6 +421,7 @@ class BboSideSink(PairReducerSink):
                       else compare_complete_graphs(reference,indexed))
         if interval_comparison:
             comparison.update(interval_admitted=True,maximum_cells=cap,
+                full_side_cells=full_side_cells,sampled_replacement_orders=replacement_count,
                 interval_storage=indexed._accumulator.telemetry(),
                 reference_graph_update_seconds=reference._accumulator.timing)
         if slot_comparison:
