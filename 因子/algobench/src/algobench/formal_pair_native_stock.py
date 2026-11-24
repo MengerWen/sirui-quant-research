@@ -419,6 +419,7 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
 
     def bbo_results(self):
         from .formal_bbo_matching import BboEdgeAccumulator
+        from .formal_pair_native_batch import bbo_connected_components, bbo_positive_axes
         if self._bbo_results is not None:
             return self._bbo_results
         if not self.cursor.finished or self._bbo_bundle is None:
@@ -438,6 +439,10 @@ class NativePairReducerPlan(NativeLocalReducerPlan):
                 if count*80+self.retained_bytes() > transfer_budget:
                     raise MemoryError('native BBO final graph transfer exceeds reducer state budget')
                 graph = BboEdgeAccumulator()
+                if hasattr(self.native.library, 'pair_bbo_positive_axes'):
+                    graph.positive_axes = bbo_positive_axes
+                if hasattr(self.native.library, 'pair_bbo_connected_components'):
+                    graph.component_finder = bbo_connected_components
                 graph.data, graph.scores = np.empty((9, count), np.int64), np.empty(count)
                 graph.count, graph.source_count = count, int(info[3])
                 limit = current_pair_native_execution().maximum_workspace_bytes//80
