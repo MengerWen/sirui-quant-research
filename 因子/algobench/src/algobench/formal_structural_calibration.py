@@ -479,10 +479,10 @@ def _f40_passive_trade_frame(
     target_ids = pd.to_numeric(
         limit_orders["order_id"], errors="raise"
     ).to_numpy(dtype=np.int64)
-    if len(np.unique(target_ids)) != len(target_ids):
-        raise ValueError("f40 lifecycle order_id must be unique")
     target_sort = np.argsort(target_ids, kind="stable")
     sorted_target_ids = target_ids[target_sort]
+    if np.any(sorted_target_ids[1:] == sorted_target_ids[:-1]):
+        raise ValueError("f40 lifecycle order_id must be unique")
 
     def target_positions(values: np.ndarray) -> np.ndarray:
         query = np.asarray(values, dtype=np.int64)
@@ -510,10 +510,10 @@ def _f40_passive_trade_frame(
     submitted_ids = pd.to_numeric(
         events.iloc[order_event_positions]["order_id"], errors="raise"
     ).to_numpy(dtype=np.int64)
-    if len(np.unique(submitted_ids)) != len(submitted_ids):
-        raise ValueError("f40 canonical order_id must be unique")
     submitted_sort = np.argsort(submitted_ids, kind="stable")
     sorted_submitted_ids = submitted_ids[submitted_sort]
+    if np.any(sorted_submitted_ids[1:] == sorted_submitted_ids[:-1]):
+        raise ValueError("f40 canonical order_id must be unique")
 
     def submitted_positions(values: np.ndarray) -> np.ndarray:
         query = np.asarray(values, dtype=np.int64)
@@ -534,48 +534,68 @@ def _f40_passive_trade_frame(
     cancel_ids = pd.to_numeric(
         events.iloc[cancel_event_positions]["order_id"], errors="raise"
     ).to_numpy(dtype=np.int64)
-    relation_ids = np.concatenate(
-        [submitted_ids, bid_ids, ask_ids, cancel_ids]
-    )
-    relation_event_rows = np.concatenate(
-        [
-            order_event_positions,
-            trade_event_positions,
-            trade_event_positions,
-            cancel_event_positions,
-        ]
-    )
-    relation_positions = event_positions[relation_event_rows]
-    relation_order = np.lexsort((relation_event_rows, relation_ids))
-    ordered_ids = relation_ids[relation_order]
-    ordered_rows = relation_event_rows[relation_order]
-    ordered_event_positions = relation_positions[relation_order]
-    run_start = np.r_[
-        True,
-        (ordered_ids[1:] != ordered_ids[:-1])
-        | (ordered_rows[1:] != ordered_rows[:-1]),
-    ]
-    starts = np.flatnonzero(run_start)
-    stops = np.r_[starts[1:], len(relation_order)]
-    previous_by_run = np.full(len(starts), -1, dtype=np.int64)
-    if len(starts) > 1:
-        same_order = ordered_ids[starts[1:]] == ordered_ids[starts[:-1]]
-        previous_by_run[1:][same_order] = ordered_event_positions[
-            starts[:-1][same_order]
-        ]
-    previous_ordered = np.repeat(previous_by_run, stops - starts)
-    previous_relation_position = np.empty(len(relation_ids), dtype=np.int64)
-    previous_relation_position[relation_order] = previous_ordered
-
     trade_count = len(trade_event_positions)
-    bid_relation_offset = len(submitted_ids)
-    ask_relation_offset = bid_relation_offset + trade_count
-    bid_previous = previous_relation_position[
-        bid_relation_offset : bid_relation_offset + trade_count
-    ]
-    ask_previous = previous_relation_position[
-        ask_relation_offset : ask_relation_offset + trade_count
-    ]
+    trade_position = event_positions[trade_event_positions]
+    complete_axis = len(submitted_ids) + trade_count + len(cancel_ids) == len(events)
+    if complete_axis and event_positions[0] >= 0 and np.all(event_positions[1:] > event_positions[:-1]):
+        # 绝对事件坐标相邻时，只需核对前一条可见消息的订单引用。
+        first_ref = np.empty(len(events), dtype=np.int64)
+        first_ref[order_event_positions] = submitted_ids
+        first_ref[trade_event_positions] = bid_ids
+        first_ref[cancel_event_positions] = cancel_ids
+        second_ref = np.zeros(len(events), dtype=np.int64)
+        second_ref[trade_event_positions] = ask_ids
+        previous = np.maximum(trade_event_positions - 1, 0)
+        adjacent = (trade_event_positions > 0) & (trade_position - event_positions[previous] == 1)
+        first = first_ref[previous]
+        second = second_ref[previous]
+        previous_trade = trade_mask[previous]
+        bid_immediate = adjacent & ((first == bid_ids) | (previous_trade & (second == bid_ids)))
+        ask_immediate = adjacent & ((first == ask_ids) | (previous_trade & (second == ask_ids)))
+    else:
+        relation_ids = np.concatenate(
+            [submitted_ids, bid_ids, ask_ids, cancel_ids]
+        )
+        relation_event_rows = np.concatenate(
+            [
+                order_event_positions,
+                trade_event_positions,
+                trade_event_positions,
+                cancel_event_positions,
+            ]
+        )
+        relation_positions = event_positions[relation_event_rows]
+        relation_order = np.lexsort((relation_event_rows, relation_ids))
+        ordered_ids = relation_ids[relation_order]
+        ordered_rows = relation_event_rows[relation_order]
+        ordered_event_positions = relation_positions[relation_order]
+        run_start = np.r_[
+            True,
+            (ordered_ids[1:] != ordered_ids[:-1])
+            | (ordered_rows[1:] != ordered_rows[:-1]),
+        ]
+        starts = np.flatnonzero(run_start)
+        stops = np.r_[starts[1:], len(relation_order)]
+        previous_by_run = np.full(len(starts), -1, dtype=np.int64)
+        if len(starts) > 1:
+            same_order = ordered_ids[starts[1:]] == ordered_ids[starts[:-1]]
+            previous_by_run[1:][same_order] = ordered_event_positions[
+                starts[:-1][same_order]
+            ]
+        previous_ordered = np.repeat(previous_by_run, stops - starts)
+        previous_relation_position = np.empty(len(relation_ids), dtype=np.int64)
+        previous_relation_position[relation_order] = previous_ordered
+
+        bid_relation_offset = len(submitted_ids)
+        ask_relation_offset = bid_relation_offset + trade_count
+        bid_previous = previous_relation_position[
+            bid_relation_offset : bid_relation_offset + trade_count
+        ]
+        ask_previous = previous_relation_position[
+            ask_relation_offset : ask_relation_offset + trade_count
+        ]
+        bid_immediate = trade_position == bid_previous + 1
+        ask_immediate = trade_position == ask_previous + 1
     bid_submitted = submitted_positions(bid_ids)
     ask_submitted = submitted_positions(ask_ids)
     bid_target = target_positions(bid_ids)
@@ -588,7 +608,6 @@ def _f40_passive_trade_frame(
     ) & (order_event_positions[clipped_ask] < trade_event_positions)
     submitted_seq = sequences[order_event_positions]
     trade_seq = sequences[trade_event_positions]
-    trade_position = event_positions[trade_event_positions]
     target_submit_seq = pd.to_numeric(
         limit_orders["submit_seq"], errors="raise"
     ).to_numpy(dtype=np.int64)
@@ -607,7 +626,7 @@ def _f40_passive_trade_frame(
         target: np.ndarray,
         own_submitted: np.ndarray,
         other_submitted: np.ndarray,
-        previous: np.ndarray,
+        immediate: np.ndarray,
         expected_side: str,
     ) -> tuple[np.ndarray, np.ndarray]:
         present = target >= 0
@@ -630,7 +649,7 @@ def _f40_passive_trade_frame(
             & (target_side[clipped_target] == expected_side)
             & (own_seq > other_seq)
             & (trade_seq > target_submit_seq[clipped_target])
-            & (trade_position == previous + 1)
+            & immediate
             & np.isfinite(opponent_best)
             & (opponent_best > 0.0)
             & np.isfinite(target_price[clipped_target])
@@ -640,10 +659,10 @@ def _f40_passive_trade_frame(
         return np.flatnonzero(present & ~active), clipped_target
 
     bid_keep, bid_target_clipped = passive_target_legs(
-        bid_target, bid_submitted, ask_submitted, bid_previous, "B"
+        bid_target, bid_submitted, ask_submitted, bid_immediate, "B"
     )
     ask_keep, ask_target_clipped = passive_target_legs(
-        ask_target, ask_submitted, bid_submitted, ask_previous, "S"
+        ask_target, ask_submitted, bid_submitted, ask_immediate, "S"
     )
     source_trade = np.concatenate([bid_keep, ask_keep])
     source_target = np.concatenate(

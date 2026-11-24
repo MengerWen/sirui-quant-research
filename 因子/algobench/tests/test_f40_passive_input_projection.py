@@ -65,3 +65,12 @@ def test_projection_keeps_duplicate_order_rejection():
     with pytest.raises(ValueError, match='lifecycle order_id must be unique'):
         calibration.build_f40_trade_episodes(pd.concat([life, life.iloc[:1]]), canonical_events=events,
             episode_wall_seconds=1., episode_event_gap=5)
+
+
+def test_immediate_passive_classification_respects_gaps_in_visible_coordinates():
+    life, events = inputs()
+    life.loc[life.side.eq('B'), 'submit_price_tick'] = 101
+    events.loc[events.event_pos.ge(5), 'event_pos'] += 1
+    result = calibration._f40_passive_trade_frame(life, events)
+    assert result.order_id.to_list() == [2**54 + order for order in (4, 1, 3, 5)]
+    assert result.trade_seq.to_list() == [6, 3, 6, 9]
