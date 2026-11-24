@@ -90,45 +90,45 @@ struct BboSlot {
     bool hash_matches;
 };
 
-template<class Graph>
-void put_bbo_edge(Graph& graph, std::int64_t event, std::int64_t side, std::int64_t replacement, double score,
-                  std::int64_t action_ts, std::int64_t action_seq, std::int64_t cancel,
-                  std::int64_t new_ts, std::int64_t new_seq, std::int64_t ordinal, std::int64_t origin = 0) {
-    const auto hash = bbo_edge_hash(event, side, replacement);
+template<class Graph, class Matches>
+std::pair<std::int64_t, bool> find_or_insert_bbo_edge(Graph& graph, std::uint32_t hash, Matches matches) {
     auto index = hash & static_cast<std::uint64_t>(graph.slot_count-1);
     auto slot = graph.lookup_slot(index, hash);
-    for (std::int64_t probe = 0; slot.row >= 0 && (!slot.hash_matches || graph.at(0, slot.row) != event
-            || graph.at(1, slot.row) != side || graph.at(2, slot.row) != replacement); ++probe) {
+    for (std::int64_t probe = 0; slot.row >= 0 && (!slot.hash_matches || !matches(slot.row)); ++probe) {
         if (probe >= graph.slot_count) throw std::invalid_argument("native BBO graph hash table is full");
         index = (index+1)&(graph.slot_count-1);
         slot = graph.lookup_slot(index, hash);
     }
-    auto row = slot.row;
-    if (row < 0) {
-        if (graph.prepare_insert()) {
-            index = hash & static_cast<std::uint64_t>(graph.slot_count-1);
-            while (graph.lookup_slot(index, hash).row >= 0) index = (index+1)&(graph.slot_count-1);
-        }
-        row = graph.count++;
-        graph.set_slot(index, row, hash);
+    if (slot.row >= 0) return {slot.row, false};
+    if (graph.prepare_insert()) {
+        index = hash & static_cast<std::uint64_t>(graph.slot_count-1);
+        while (graph.lookup_slot(index, hash).row >= 0) index = (index+1)&(graph.slot_count-1);
+    }
+    const auto row = graph.count++;
+    graph.set_slot(index, row, hash);
+    return {row, true};
+}
+
+template<class Graph>
+void put_bbo_edge(Graph& graph, std::int64_t event, std::int64_t side, std::int64_t replacement, double score,
+                  std::int64_t action_ts, std::int64_t action_seq, std::int64_t cancel,
+                  std::int64_t new_ts, std::int64_t new_seq, std::int64_t ordinal) {
+    const auto [row, inserted] = find_or_insert_bbo_edge(graph, bbo_edge_hash(event, side, replacement),
+        [&](auto index) { return graph.at(0,index) == event && graph.at(1,index) == side
+            && graph.at(2,index) == replacement; });
+    if (inserted) {
         graph.at(0, row) = event; graph.at(1, row) = side; graph.at(2, row) = replacement;
     } else {
         if (score < graph.score(row)) return;
         if (score == graph.score(row)) {
             const auto next = std::tie(action_ts,action_seq,cancel);
             const auto previous = std::tie(graph.at(3,row),graph.at(4,row),graph.at(5,row));
-            if (next > previous) return;
-            if (next == previous) {
-                if constexpr (requires { graph.origin(row); }) {
-                    if (std::tie(origin,ordinal) >= std::tie(graph.origin(row),graph.at(8,row))) return;
-                } else return;
-            }
+            if (next >= previous) return;
         }
     }
     graph.score(row) = score;
     graph.at(3, row) = action_ts; graph.at(4, row) = action_seq; graph.at(5, row) = cancel;
     graph.at(6, row) = new_ts; graph.at(7, row) = new_seq; graph.at(8, row) = ordinal;
-    if constexpr (requires { graph.origin(row); }) graph.origin(row) = origin;
 }
 
 struct BboGraph {
@@ -1329,8 +1329,20 @@ static_assert(sizeof(ResponsePlanConfig) == 32);
 struct ResponseWinner { LocalWinner local; std::int64_t kind = -1, shock_sequence = -1, action_timestamp = 0; };
 static_assert(sizeof(ResponseWinner) == 80);
 
-struct BboRecord { std::int64_t integers[9]; double value; std::int64_t origin; };
-static_assert(sizeof(BboRecord) == 88);
+struct BboRecord {
+    std::int64_t event, cancel;
+    std::uint64_t replacement_and_side;
+    std::int64_t ordinal, origin;
+    double value;
+    std::int64_t replacement() const { return replacement_and_side >> 1; }
+    std::int64_t side() const { return replacement_and_side & 1; }
+    auto action(const CandidateStock& stock) const {
+        return std::tuple(std::min(stock.integer[6][cancel], stock.integer[2][replacement()]),
+            std::min(stock.integer[5][cancel], stock.integer[1][replacement()]),
+            stock.integer[0][stock.integer[4][cancel]]);
+    }
+};
+static_assert(sizeof(BboRecord) == 48);
 struct OwnedBboGraph {
     static constexpr std::int64_t block_size = 4096;
     static constexpr auto empty_slot = std::numeric_limits<std::uint64_t>::max();
@@ -1348,9 +1360,27 @@ struct OwnedBboGraph {
         capacity = 0;
         exported = true;
     }
-    std::int64_t& at(std::int64_t column, std::int64_t row) { return blocks[row/block_size][row%block_size].integers[column]; }
-    double& score(std::int64_t row) { return blocks[row/block_size][row%block_size].value; }
-    std::int64_t& origin(std::int64_t row) { return blocks[row/block_size][row%block_size].origin; }
+    BboRecord& record(std::int64_t row) { return blocks[row/block_size][row%block_size]; }
+    void put(const CandidateStock& stock, BboRecord candidate) {
+        const auto* ids = stock.integer[0];
+        const auto replacement = ids[candidate.replacement()];
+        const auto hash = bbo_edge_hash(candidate.event,candidate.side(),replacement);
+        const auto [row, inserted] = find_or_insert_bbo_edge(*this, hash, [&](auto index) {
+            const auto& edge = record(index);
+            return edge.event == candidate.event && edge.side() == candidate.side()
+                && ids[edge.replacement()] == replacement;
+        });
+        auto& incumbent = record(row);
+        if (!inserted) {
+            if (candidate.value < incumbent.value) return;
+            if (candidate.value == incumbent.value) {
+                const auto next = candidate.action(stock), previous = incumbent.action(stock);
+                if (next > previous || (next == previous
+                    && std::tie(candidate.origin,candidate.ordinal) >= std::tie(incumbent.origin,incumbent.ordinal))) return;
+            }
+        }
+        incumbent = candidate;
+    }
     BboSlot lookup_slot(std::int64_t index, std::uint32_t hash) const {
         const auto value = slots[index];
         if (value == empty_slot) return {-1, false};
@@ -1390,7 +1420,7 @@ struct OwnedBboGraph {
     }
 };
 
-void copy_bbo_graph(OwnedBboGraph& graph, std::int64_t offset, std::int64_t count,
+void copy_bbo_graph(OwnedBboGraph& graph, const CandidateStock& stock, std::int64_t offset, std::int64_t count,
                     std::int64_t stride, std::int64_t* integers, double* values) {
     if (graph.exported) throw std::invalid_argument("native BBO graph has already been transferred");
     std::int64_t emitted = 0;
@@ -1399,14 +1429,17 @@ void copy_bbo_graph(OwnedBboGraph& graph, std::int64_t offset, std::int64_t coun
         const auto start = position%OwnedBboGraph::block_size;
         const auto length = std::min(count-emitted,OwnedBboGraph::block_size-start);
         const auto* records = graph.blocks[position/OwnedBboGraph::block_size].get()+start;
-        for (std::int64_t column = 0; column < 9; ++column) {
-            if (column == 8 && !graph.source_offsets.empty()) {
-                for (std::int64_t row = 0; row < length; ++row)
-                    integers[column*stride+emitted+row] = records[row].integers[column]+graph.source_offsets[records[row].origin];
-            } else for (std::int64_t row = 0; row < length; ++row)
-                    integers[column*stride+emitted+row] = records[row].integers[column];
+        for (std::int64_t row = 0; row < length; ++row) {
+            const auto& edge = records[row];
+            const auto [timestamp,sequence,cancel] = edge.action(stock);
+            const auto replacement = edge.replacement();
+            const auto destination = emitted+row;
+            const auto ordinal = edge.ordinal+(graph.source_offsets.empty() ? 0 : graph.source_offsets[edge.origin]);
+            const std::int64_t columns[] = {edge.event,edge.side(),stock.integer[0][replacement],timestamp,
+                sequence,cancel,stock.integer[2][replacement],stock.integer[1][replacement],ordinal};
+            for (std::int64_t column = 0; column < 9; ++column) integers[column*stride+destination] = columns[column];
+            values[destination] = edge.value;
         }
-        for (std::int64_t row = 0; row < length; ++row) values[emitted+row] = records[row].value;
         emitted += length;
     }
 }
@@ -1610,9 +1643,9 @@ struct BboState {
             if (count) {
                 ++positive;
                 if (value <= p.penalty) ++rejected;
-                else if (!p.support_only) put_bbo_edge(graph, entry.event, buy ? 0 : 1,
-                    stock.integer[0][row.replacement], value, ts, seq, stock.integer[0][old],
-                    stock.integer[2][row.replacement], stock.integer[1][row.replacement], sources++);
+                else if (!p.support_only) graph.put(stock, {entry.event,row.cancel,
+                    (static_cast<std::uint64_t>(row.replacement) << 1) | static_cast<std::uint64_t>(!buy),
+                    sources++,0,value});
             }
             auto& previous = best[(buy ? 0 : p.events)+entry.event];
             if (update && value > previous) previous = value;
@@ -2032,9 +2065,9 @@ void merge_pair_plan(NativePairPlan& target, NativePairPlan& part) {
         auto& from = *part.bbos[i]; auto& to = *target.bbos[i];
         for (std::size_t j = 0; j < from.best.size(); ++j) to.best[j] = std::max(to.best[j],from.best[j]);
         for (std::int64_t j = 0; j < from.graph.count; ++j) {
-            auto& graph = from.graph;
-            put_bbo_edge(to.graph,graph.at(0,j),graph.at(1,j),graph.at(2,j),graph.score(j),
-                graph.at(3,j),graph.at(4,j),graph.at(5,j),graph.at(6,j),graph.at(7,j),graph.at(8,j)+to.sources);
+            auto edge = from.graph.record(j);
+            edge.ordinal += to.sources;
+            to.graph.put(target.local.cursor.p,edge);
         }
         to.positive += from.positive; to.rejected += from.rejected; to.sources += from.sources;
         for (std::int64_t j = 0; j < 8; ++j) to.work[j] += from.work[j];
@@ -3145,10 +3178,11 @@ int pair_partition_flush_bbo(void* root, void* handle) noexcept {
             throw std::invalid_argument("BBO continuation graph requires an open matching root plan");
         for (std::size_t i = 0; i < part.plan->bbos.size(); ++i) {
             auto& source = part.plan->bbos[i]->graph; auto& destination = target.bbos[i]->graph;
-            for (std::int64_t row = 0; row < source.count; ++row)
-                put_bbo_edge(destination,source.at(0,row),source.at(1,row),source.at(2,row),source.score(row),
-                    source.at(3,row),source.at(4,row),source.at(5,row),source.at(6,row),source.at(7,row),
-                    source.at(8,row),part.start);
+            for (std::int64_t row = 0; row < source.count; ++row) {
+                auto edge = source.record(row);
+                edge.origin = part.start;
+                destination.put(target.local.cursor.p,edge);
+            }
             const auto admission = source.admit;
             source = OwnedBboGraph{};
             source.admit = admission;
@@ -3402,7 +3436,7 @@ int pair_plan_bbo_graph(const void* handle, std::int64_t index, std::int64_t off
             throw std::invalid_argument("invalid native BBO graph export");
         auto& graph = plan.bbos[index]->graph;
         const auto count = std::min(bound, std::max<std::int64_t>(graph.count-offset, 0));
-        copy_bbo_graph(graph,offset,count,count,integers,values);
+        copy_bbo_graph(graph,plan.local.cursor.p,offset,count,count,integers,values);
     });
 }
 int pair_plan_bbo_graph_into(const void* handle, std::int64_t index, std::int64_t offset, std::int64_t bound,
@@ -3413,7 +3447,7 @@ int pair_plan_bbo_graph_into(const void* handle, std::int64_t index, std::int64_
             throw std::invalid_argument("invalid native BBO strided graph export");
         auto& graph = plan.bbos[index]->graph;
         const auto count = std::min(bound,std::max<std::int64_t>(graph.count-offset,0));
-        copy_bbo_graph(graph,offset,count,stride,integers,values);
+        copy_bbo_graph(graph,plan.local.cursor.p,offset,count,stride,integers,values);
     });
 }
 int pair_plan_seal_bbo_graphs(void* handle) noexcept {

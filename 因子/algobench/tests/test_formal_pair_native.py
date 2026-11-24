@@ -1661,7 +1661,7 @@ def test_fused_native_bbo_complete_graph_grows_across_blocks_without_losing_edge
         limit = before + count*80 - 1
         with pair_native_execution(replace(native_settings, finalization_state_bytes=limit)):
             actual = plan.bbo_results(release_graphs=True)
-        assert plan.retained_bytes() < before - count*88
+        assert plan.retained_bytes() < before - count*48
         assert plan.bbo_info(0)[0] == count
         with pytest.raises(RuntimeError, match='already been transferred'):
             next(plan.bbo_graph_chunks(0))
