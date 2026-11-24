@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 import ast
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from contextlib import contextmanager, nullcontext
 from copy import copy
 from dataclasses import asdict
@@ -865,6 +865,8 @@ class Calibration:
                     clock_gc='disabled_during_channel_task',raw_admission='shared_actual_bytes_v1',
                     maximum_raw_day_bytes=raw_day_limit(self.a.overlap_days),
                     **({'group_arrow_pages': True} if getattr(self.a, 'arrow_page_grouping', False) else {}),
+                    **({'structural_artifact_workers': 2}
+                       if getattr(self.a,'parallel_structural_publication',False) else {}),
                     **({'structural_pruned_min_rows': self.a.structural_pruned_min_rows}
                        if getattr(self.a,'structural_pruned_min_rows',None) is not None else {}),
                     **({'structural_shard_min_rows': self.a.structural_shard_min_rows}
@@ -1122,18 +1124,27 @@ class Calibration:
         if resize is not None and not retained:resize(0)
         good = sorted((row for row in rows if row['status'] == 'passed'), key=lambda row: row['code'])
         artifacts = {}
-        with resource_lease(resource_ledger,1,2*1024**3):
+        parallel = phase == 'structural' and getattr(self.a,'parallel_structural_publication',False)
+        publishers = ThreadPoolExecutor(max_workers=1) if parallel else nullcontext()
+        artifact_workers = 2 if parallel else 1
+        artifact_seconds = {}
+        with resource_lease(resource_ledger,artifact_workers,(artifact_workers+1)*1024**3), publishers as publisher:
+            if phase == 'structural':
+                sources = [row['f40_source'] for row in good]
+                sidecar = Path('daily_supports')/('date='+day)
+                archive_task = publisher.submit(self.publish_f40_archive, hot, sidecar, sources) if parallel else None
+            pack_started = active_monotonic()
             pack = self.make_pack(good, codes, day)
             local = hot/'day_pack.arrow'
             day_runner._write_day_pack_arrow(pack, local)
             artifacts['supports'] = self.publish_file(local, self.a.output/phase/day/'day_pack.arrow')
             local.unlink()
+            artifact_seconds['supports'] = active_monotonic()-pack_started
             if phase == 'structural':
-                from algobench.formal_f40_stages import archive_f40_sources
-                sources = [row['f40_source'] for row in good]
-                archive = archive_f40_sources(hot/'f40_sources', hot/'f40-facts.tar.zst', sources, compression='zstd')
-                sidecar = Path('daily_supports')/('date='+day)
-                artifacts['f40_archive'] = self.publish_file(hot/'f40-facts.tar.zst', self.a.output/sidecar/'f40-facts.tar.zst')
+                archive, archive_reference, archive_seconds = (archive_task.result() if archive_task is not None
+                    else self.publish_f40_archive(hot, sidecar, sources))
+                artifacts['f40_archive'] = archive_reference
+                artifact_seconds['f40_archive'] = archive_seconds
                 source = dict(date=day, business_revision=self.a.expected_revision, universe_hash=content_hash(codes),
                     expected_stock_days=len(codes), sources=sources, archive=archive,
                     no_evidence_codes=sorted(set(codes)-{row['code'] for row in good}))
@@ -1141,13 +1152,15 @@ class Calibration:
                 reference = self.publish(sidecar/'f40_sources.json', source)
                 self.publish(sidecar/'receipt.json', dict(date=day, business_revision=self.a.expected_revision,
                     universe_hash=content_hash(codes), f40_sources_sha256=reference['sha256']))
-                (hot/'f40-facts.tar.zst').unlink()
             science_rows = []
             for row in sorted(rows, key=lambda row: row['code']):
                 science_rows.append({key: value for key, value in row.items()
                     if key not in ('supports','variants','f40_source')})
+            stocks_started = active_monotonic()
             artifacts['stocks'] = self.publish(Path(phase)/day/'stocks.json', science_rows)
+            artifact_seconds['stock_audit'] = active_monotonic()-stocks_started
             timing = dict(date=day, phase=phase, extraction=telemetry, clock=clock_timing, compute=compute,
+                artifact_publication_seconds=artifact_seconds, artifact_workers=artifact_workers,
                 day_owner_pid=os.getpid(),
                 started_active_seconds=start,compute_started_active_seconds=compute_started,
                 compute_ended_active_seconds=compute_ended,ended_active_seconds=active_monotonic(),
@@ -1175,6 +1188,15 @@ class Calibration:
         print(json.dumps(dict(event='day_computed' if getattr(self.a,'defer_acceptance',False) else 'day_accepted', phase=phase, date=day,
             seconds=active_monotonic()-start, stocks=len(codes))), flush=True)
         return receipt
+
+    def publish_f40_archive(self, hot, sidecar, sources):
+        from algobench.formal_f40_stages import archive_f40_sources
+        started = active_monotonic()
+        local = hot/'f40-facts.tar.zst'
+        archive = archive_f40_sources(hot/'f40_sources', local, sources, compression='zstd')
+        reference = self.publish_file(local, self.a.output/sidecar/local.name)
+        local.unlink()
+        return archive, reference, active_monotonic()-started
 
     def make_pack(self, rows, codes, day):
         names = tuple(sorted(rows[0]['supports'])) if rows else ()
@@ -1759,7 +1781,6 @@ def reconcile_capacity_inventory(objects,root,prior,registered,*,changed=(),pend
 
 
 def discover_calibration_artifacts(objects, prefix, hot, *, publication=None, campaign=False):
-    from concurrent.futures import ThreadPoolExecutor
     from cleanup_wangly_s3 import StorageError, mc_inventory, tree_inventory
 
     def read_rows(directory, summary):
@@ -1839,6 +1860,8 @@ def parse_args(argv=None):
     parser.add_argument('--workers', type=int, choices=(1,4,8,16), default=16)
     parser.add_argument('--day-timeout-seconds', type=int, default=1800)
     parser.add_argument('--f40-borrow-sides',action='store_true')
+    parser.add_argument('--parallel-structural-publication', action='store_true',
+                        help='有界定参并行发布结构支持与 F40 事实归档')
     parser.add_argument('--f40-day-concurrency', type=int, choices=(1,2,3,6), default=1)
     parser.add_argument('--f40-anchor-concurrency', type=int, choices=(1,2,3,6), default=1)
     parser.add_argument('--overlap-days',type=int,choices=(1,2,3,4,6),default=1)
@@ -1875,6 +1898,8 @@ def parse_args(argv=None):
     args=parser.parse_args(argv)
     if (args.f40_grouped_cost or args.f40_grouped_observation) and args.f40_assignment_build is None:
         parser.error('F40 grouped execution requires a native assignment build')
+    if args.parallel_structural_publication and not args.timing_only:
+        parser.error('parallel structural publication requires a bounded timing run')
     if args.f40_grouped_observation and not args.timing_only:
         parser.error('F40 grouped observation requires bounded timing')
     from algobench.formal_calibration_assignment_native import preferred_assignment_build
