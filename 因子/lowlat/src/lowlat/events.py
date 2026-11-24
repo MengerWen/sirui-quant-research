@@ -85,8 +85,8 @@ def standardize_events(
         | ((channel[1:] == channel[:-1]) & (sequence[1:] >= sequence[:-1])))
     if not ordered:
         out = out.sort_values(["channel_no", "seq"], kind="mergesort")
-    out = out.reset_index(drop=True)
-    out["event_pos"] = range(len(out))
+    out.index = pd.RangeIndex(len(out))
+    out["event_pos"] = np.arange(len(out), dtype=np.int64)
     return out
 
 
