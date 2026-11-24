@@ -166,18 +166,19 @@ def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None, mater
     if not np.isin(types, ("L", "M", "U", "")).all():
         return None
     cancel_vendor=events.vendor_cancel_side_raw.iloc[cancel_pos] if 'vendor_cancel_side_raw' in events else None
-    vendor_cancel = ([reference._optional_vendor_side(value) for value in cancel_vendor]
-        if cancel_vendor is not None and not cancel_vendor.isna().all() else [None] * len(cancel_pos))
-    if any(vendor in ("B", "S") and side[owner[pos]] in ("B", "S") and vendor != side[owner[pos]]
-        for pos, vendor in zip(cancel_pos, vendor_cancel)):
-        return None
+    vendor_cancel = [None] * len(cancel_pos)
+    if cancel_vendor is not None and not cancel_vendor.isna().all():
+        vendor_cancel = [reference._optional_vendor_side(value) for value in cancel_vendor]
+        if any(vendor in ("B", "S") and side[owner[pos]] in ("B", "S") and vendor != side[owner[pos]]
+               for pos, vendor in zip(cancel_pos, vendor_cancel)):
+            return None
     evidence = events.formal_view.to_numpy()[order_pos] == "evidence"
     selected = np.flatnonzero(evidence)
     if not len(selected):
         return reference._empty_formal_lifecycle(window_spec)
     submitted = prestate.loc[prestate.event_leg.eq("order")]
     order_sequences = seq[order_pos]
-    found = _ordered_submit_index(submitted, order_sequences, ids) if not materialize_children else None
+    found = _ordered_submit_index(submitted, order_sequences, ids)
     if found is None:
         key_columns = ["seq", "action_order_id"]
         if submitted.duplicated(key_columns).any():
@@ -212,8 +213,10 @@ def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None, mater
     target = np.full(len(ids), -1, dtype=np.int64)
     target[selected] = np.arange(len(selected))
     timestamps = events.ts.tolist() if materialize_children else events.ts.to_numpy('datetime64[ns]')
-    vendor_trade = ([reference._optional_vendor_side(value) for value in events.vendor_aggressor_side_raw.iloc[trade_pos]]
-        if materialize_children and "vendor_aggressor_side_raw" in events else [None] * len(trade_pos))
+    trade_vendor = (events.vendor_aggressor_side_raw.iloc[trade_pos]
+        if materialize_children and "vendor_aggressor_side_raw" in events else None)
+    vendor_trade = ([reference._optional_vendor_side(value) for value in trade_vendor]
+        if trade_vendor is not None and not trade_vendor.isna().all() else [None] * len(trade_pos))
     if materialize_children:
         trades,cancels = materialize_lifecycle_children(selected_count=len(selected),target=target,
             trade_pos=trade_pos,cancel_pos=cancel_pos,bid=bid,ask=ask,owner=owner,aggressors=aggressors,

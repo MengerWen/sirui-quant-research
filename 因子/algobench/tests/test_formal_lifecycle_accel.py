@@ -88,7 +88,8 @@ def test_clean_native_ledger_matches_complete_scalar_ledger_and_all_child_identi
     pd.testing.assert_frame_equal(build_formal_lifecycle(windows, event_prestate=prestate), expected, check_exact=True)
 
 
-def test_projected_lifecycle_keeps_the_exact_ledger_with_an_ordered_submit_axis(monkeypatch):
+@pytest.mark.parametrize("materialize_children", [False, True])
+def test_lifecycle_keeps_the_exact_ledger_with_an_ordered_submit_axis(monkeypatch, materialize_children):
     from algobench import formal_lifecycle_accel
     windows = split_event_windows(canonicalize_event_block(clean_events(47)))
     events = _formal_lifecycle_events(windows)
@@ -96,9 +97,11 @@ def test_projected_lifecycle_keeps_the_exact_ledger_with_an_ordered_submit_axis(
     submitted = prestate.loc[prestate.event_leg.eq('order')]
     births = events.loc[events.etype.eq('order')]
     assert _ordered_submit_index(submitted, births.seq.to_numpy(), births.order_id.to_numpy()) is not None
-    actual = clean_lifecycle(events, prestate, windows.window_spec, materialize_children=False)
+    actual = clean_lifecycle(events, prestate, windows.window_spec,
+                             materialize_children=materialize_children)
     monkeypatch.setattr(formal_lifecycle_accel, '_ordered_submit_index', lambda *args: None)
-    reference = clean_lifecycle(events, prestate, windows.window_spec, materialize_children=False)
+    reference = clean_lifecycle(events, prestate, windows.window_spec,
+                                materialize_children=materialize_children)
     pd.testing.assert_frame_equal(actual, reference, check_exact=True)
     assert actual.attrs == reference.attrs
 
