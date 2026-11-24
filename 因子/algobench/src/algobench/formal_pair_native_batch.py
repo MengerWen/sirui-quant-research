@@ -7,6 +7,7 @@ from .formal_pair_native import (
     _Amplitude, _BboVariant, _I, _P, _array, _pointer,
     current_native_library, current_pair_native_execution,
 )
+from .formal_primitives import DEFAULT_RAGGED_PAIR_BATCH
 
 
 def _pointers(arrays):
@@ -132,6 +133,38 @@ def bbo_product_ranges(values, offsets, groups, kernels, penalty):
     native.check(native.library.pair_bbo_product_ranges(len(values), len(offsets), len(groups), float(penalty),
         *(_pointer(value) for value in arrays)))
     return int(counts[0]), int(counts[1]), starts, stops
+
+
+def bbo_linear_windows(kernel, inputs, prepared, ranges, theta_wall, theta_events):
+    """Preserve the raw batch boundaries that establish BBO graph ordinals."""
+    events, groups = len(inputs.ts), len(prepared['buy'])
+    integer_axes = (_array(inputs.ts, np.int64), _array(inputs.seq, np.int64, events),
+        *(_array(prepared[name], np.int64, groups)
+          for name in ('submit_ts', 'terminal_ts', 'action_ts', 'action_seq')))
+    float_axes = (*(_array(values, np.float64, events) for values in (inputs.bid, inputs.ask)),
+        *(_array(prepared[name], np.float64, groups) for name in ('old_price', 'submit_seq', 'terminal_seq')),
+        _array(inputs.delta, np.float64, events))
+    side = _array(prepared['buy'], np.bool_)
+    float_pointers = _pointers(float_axes)
+    for group, starts, stops, axis in ranges:
+        group = _array(group, np.int64)
+        starts, stops = (_array(values, np.int64, len(group)) for values in (starts, stops))
+        axis = _array(axis, np.int64)
+        if not len(group):
+            continue
+        if (group.min() < 0 or group.max() >= groups or np.any(starts < 0)
+                or np.any(starts > stops) or np.any(stops > len(axis))
+                or len(axis) and (axis[0] < 0 or axis[-1] >= events)):
+            raise ValueError('native BBO linear window indices are outside the prepared axes')
+        cumulative = np.cumsum(stops - starts, dtype=np.int64)
+        integer_pointers = _pointers((group, starts, cumulative, axis, *integer_axes))
+        total = int(cumulative[-1])
+        for begin in range(0, total, DEFAULT_RAGGED_PAIR_BATCH):
+            end = min(begin + DEFAULT_RAGGED_PAIR_BATCH, total)
+            output = tuple(np.empty(end - begin, dtype) for dtype in (np.int64, np.int64, np.bool_, np.float64))
+            count = kernel(len(group), begin, end, integer_pointers, float_pointers, _pointer(side),
+                           float(theta_wall), float(theta_events), *(_pointer(values) for values in output))
+            yield tuple(values[:count] for values in output)
 
 
 def bbo_connected_components(rows, columns, left_count, right_count):

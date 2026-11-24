@@ -429,6 +429,7 @@ class BboEdgeAccumulator:
     component_finder = None
     sparse_solver = None
     positive_axes = None
+    linear_windows = None
     single_side_node_codes = None
     unique_csr_builder = None
     compact_slot_indices = False
@@ -1304,6 +1305,12 @@ class BboResponseInputs:
 
     def support_windows(self, prepared, viable, *, own,amplitude_viability=None):
         """Enumerate the exact BBO side sub-axis, retaining original event IDs."""
+        for groups, starts, stops, axis in self.support_ranges(prepared, viable,
+                own=own, amplitude_viability=amplitude_viability):
+            for group, event in _ragged_window_pairs(starts, stops):
+                yield groups[group], axis[event]
+
+    def support_ranges(self, prepared, viable, *, own, amplitude_viability=None):
         for buy in (True, False):
             lanes=((viable,self.changed_axes[buy==own]),) if amplitude_viability is None else tuple(
                 (viable & active,self.direction_axes[buy==own,chase==buy])
@@ -1314,8 +1321,7 @@ class BboResponseInputs:
                     continue
                 starts = np.searchsorted(axis, prepared["starts"][groups], side="left")
                 stops = np.searchsorted(axis, prepared["stops"][groups], side="left")
-                for group, event in _ragged_window_pairs(starts, stops):
-                    yield groups[group], axis[event]
+                yield groups, starts, stops, axis
 
 
 def _positive_window_products(collectors,p,prepared,viable):
@@ -1672,6 +1678,15 @@ class BboResponseCollector:
             cache.store(key,p,viable,chunks,size)
 
     def _compute_weighted_action_windows(self, p, viable,*,amplitude_viability=None):
+        linear_windows = self._accumulator.linear_windows
+        if linear_windows is not None and self.params.p == 1 and njit is not None:
+            ranges = self.inputs.support_ranges(p, viable, own=self.own, amplitude_viability=amplitude_viability)
+            for edge, event, chase, exponent in linear_windows(
+                    self.inputs, p, ranges, self.params.theta_wall_seconds, self.params.theta_events):
+                np.exp(exponent, out=exponent)
+                np.multiply(self.strength[event], exponent, out=exponent)
+                yield edge, event, chase, exponent
+            return
         yield from self._weight_action_windows(p,self.inputs.support_windows(p,viable,
             own=self.own,amplitude_viability=amplitude_viability))
 

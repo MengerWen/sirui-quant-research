@@ -29,7 +29,8 @@ def build(source: Path, output_root: Path, compiler='g++', *, library_name='liba
     native_source = NATIVE_SOURCE.resolve()
     headers = {native_source.with_name('pair_frozen_loop.hpp')} if native_source in (source, *dependencies) else set()
     if source == native_source and library_name == 'libalgobench_pair.so':
-        dependencies += (native_source.with_name('bbo_price_window_counts.cpp'),)
+        dependencies += tuple(native_source.with_name(name)
+            for name in ('bbo_price_window_counts.cpp', 'bbo_linear_windows.cpp'))
     frozen_math = None
     if svml_source is not None:
         if source != native_source or library_name != 'libalgobench_pair.so':

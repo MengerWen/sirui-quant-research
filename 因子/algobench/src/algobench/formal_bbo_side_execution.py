@@ -87,6 +87,10 @@ class NativeBboEdgeAccumulator(BboEdgeAccumulator):
         with pair_native_execution(self.execution):
             native = current_native_library()
             self.native_identity = dict(native.identity)
+            linear_windows = getattr(native, 'bbo_linear_windows', None)
+            if linear_windows is not None:
+                from .formal_pair_native_batch import bbo_linear_windows
+                self.linear_windows = partial(bbo_linear_windows, linear_windows)
             self.packed_slot_indices = packed_slots and hasattr(native.library, 'pair_bbo_graph_packed_slot_width')
             if self.packed_slot_indices:
                 self.slots = np.full(len(self.slots), np.iinfo(np.uint32).max, dtype=np.uint32)
@@ -179,6 +183,7 @@ def native_graph_accumulator(storage,manifest, *, packed_slots=True, component_c
         storage.single_side_node_codes = native.single_side_node_codes
         storage.component_finder = native.component_finder
         storage.positive_axes = native.positive_axes
+        storage.linear_windows = native.linear_windows
         if component_csr:
             storage.csr_measurements = native.csr_measurements
             storage.unique_csr_builder = native.unique_csr_builder

@@ -189,6 +189,16 @@ class NativePairLibrary:
             self.library.pair_bbo_price_window_query.restype = ct.c_int
             self.library.pair_bbo_price_window_destroy.argtypes = [_P]
             self.library.pair_bbo_price_window_destroy.restype = None
+        self.bbo_linear_windows = None
+        linear_windows_source = payload.get('additional_sources', {}).get('bbo_linear_windows.cpp')
+        if linear_windows_source is not None:
+            if linear_windows_source != _sha256(NATIVE_SOURCE.with_name('bbo_linear_windows.cpp')):
+                raise ValueError('native BBO linear window source identity mismatch')
+            self.identity['bbo_linear_windows_source_sha256'] = linear_windows_source
+            self.bbo_linear_windows = self.library.pair_bbo_linear_windows
+            self.bbo_linear_windows.argtypes = [_I, _I, _I, _P, _P, _P, ct.c_double, ct.c_double,
+                                               _P, _P, _P, _P]
+            self.bbo_linear_windows.restype = _I
         self.frozen_math_loops = None
         if frozen_math:
             self.identity['frozen_math'] = frozen_math

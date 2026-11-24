@@ -103,6 +103,7 @@ class BboIntervalAccumulator:
     single_side_node_codes = None
     component_finder = None
     positive_axes = None
+    linear_windows = None
     unique_csr_builder = None
     graph_execution = staticmethod(nullcontext)
 

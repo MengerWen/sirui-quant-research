@@ -179,6 +179,42 @@ def test_frozen_native_graph_preserves_complete_edges_and_matching(own,layout):
     assert not current_pair_native_execution().enabled
 
 
+@pytest.mark.parametrize('buy,own', [(True, True), (False, False), (True, False), (False, True)])
+def test_native_bbo_linear_windows_preserve_ragged_chunks_and_score_bits(buy, own):
+    manifest = os.environ.get('PAIR_NATIVE_TEST_BUILD')
+    if not manifest:
+        pytest.skip('requires an explicitly frozen PAIR_NATIVE_TEST_BUILD')
+    from algobench.formal_bbo_response_features import _linear_features
+    from algobench.formal_primitives import DEFAULT_RAGGED_PAIR_BATCH, _ragged_window_pairs
+    accumulation = NativeBboEdgeAccumulator(manifest)
+    if accumulation.linear_windows is None:
+        pytest.skip('requires the native linear windows translation unit')
+    length = DEFAULT_RAGGED_PAIR_BATCH + 9
+    sequence = np.arange(length, dtype=np.int64)
+    inputs = SimpleNamespace(seq=sequence, ts=1_000_001 * sequence,
+        bid=np.full(length, 101.), ask=np.full(length, 104.),
+        delta=np.where(sequence % 2, -1., 1.))
+    inputs.bid[3] = 111.
+    inputs.ask[3] = 90.
+    prepared = dict(buy=np.full(3, buy), old_price=np.full(3, 102.),
+        submit_seq=np.array([-1., 15., 0.]), submit_ts=np.array([-1, -1, 0]),
+        terminal_ts=np.full(3, inputs.ts[-1]), terminal_seq=np.array([np.inf, 20., np.nan]),
+        action_seq=np.full(3, length + 2), action_ts=np.full(3, inputs.ts[-1] + 1_000_001))
+    starts, stops, groups = np.array([3, 20, 7]), np.array([length, 20, 37]), np.arange(3)
+    theta_wall, theta_events = 2.3, 9_123.7
+    expected = [_linear_features(group, event, np.full(length, buy == own), inputs.bid, inputs.ask,
+        inputs.ts, inputs.seq, own, prepared['buy'], prepared['old_price'], prepared['submit_seq'],
+        prepared['submit_ts'], prepared['terminal_ts'], prepared['terminal_seq'], prepared['action_seq'],
+        prepared['action_ts'], inputs.delta, theta_wall, theta_events)
+        for group, event in _ragged_window_pairs(starts, stops)]
+    observed = list(accumulation.linear_windows(inputs, prepared,
+        [(groups, starts, stops, sequence)], theta_wall, theta_events))
+    assert len(expected) == len(observed) == 2
+    for actual_chunk, expected_chunk in zip(observed, expected):
+        for actual, reference in zip(actual_chunk, expected_chunk):
+            assert actual.dtype == reference.dtype and actual.tobytes() == reference.tobytes()
+
+
 def test_native_backend_preserves_selected_interval_layout(monkeypatch):
     import algobench.formal_bbo_interval as intervals
     from algobench.formal_bbo_interval import BboIntervalAccumulator
