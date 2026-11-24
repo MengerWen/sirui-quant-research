@@ -70,7 +70,8 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         const auto began = Clock::now();
         const auto episodes = opening_f40_episodes(events, plan, day, options.episode_wall, options.episode_event_gate,
             marketable);
-        const auto matching = match_f40_opening(events, plan, day, episodes, options.iceberg, options.iceberg_graph_budget);
+        const auto matching = match_f40_opening(events, plan, day, episodes, options.iceberg,
+            options.iceberg_graph_budget, options.idle_slots);
         const auto f40 = score_f40_opening(events, plan, day, episodes, matching, options.iceberg_length,
             options.chain.horizon_ns, output);
         if (evidence) {

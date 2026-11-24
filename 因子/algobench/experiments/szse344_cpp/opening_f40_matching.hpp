@@ -2,6 +2,8 @@
 
 #include "opening_f40.hpp"
 
+#include <semaphore>
+
 namespace szse344 {
 
 struct RankedMatchingEdge {
@@ -21,7 +23,8 @@ struct F40Matching {
 };
 
 F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
-    std::span<const F40Episode> episodes, const F40CandidateOptions& options, std::int64_t graph_budget_bytes);
+    std::span<const F40Episode> episodes, const F40CandidateOptions& options, std::int64_t graph_budget_bytes,
+    std::counting_semaphore<16>* idle_slots = nullptr);
 
 struct F40Direction {
     double value, numerator;

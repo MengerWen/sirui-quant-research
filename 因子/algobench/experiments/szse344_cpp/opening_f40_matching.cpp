@@ -7,9 +7,14 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <cstdlib>
+#include <future>
+#include <iostream>
 #include <limits>
+#include <memory>
 #include <numeric>
 #include <stdexcept>
+#include <syncstream>
 #include <tuple>
 #include <unordered_map>
 
@@ -150,7 +155,8 @@ std::vector<std::int64_t> match_ranked_positive_graph(std::span<const RankedMatc
 }
 
 F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
-    std::span<const F40Episode> episodes, const F40CandidateOptions& options, std::int64_t graph_budget_bytes) {
+    std::span<const F40Episode> episodes, const F40CandidateOptions& options, std::int64_t graph_budget_bytes,
+    std::counting_semaphore<16>* idle_slots) {
     using Clock = std::chrono::steady_clock;
     const auto started = Clock::now();
     const auto duration = [](auto begin, auto finish) {
@@ -283,12 +289,21 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
     const auto built = Clock::now();
     result.graph_nanoseconds = duration(scanned, built);
     result.components = components.size();
-    for (const auto& [key, component] : components) {
-        const auto dense = key < 0 || std::max(component.left.size(), component.right.size()) <= 128;
+    const Component* largest = nullptr;
+    std::int64_t second_largest = 0;
+    for (const auto& entry : components) {
+        const auto& component = entry.second;
         std::int64_t component_edges = 0;
         for (auto i : component.left) component_edges += offsets[i+1]-offsets[i];
-        result.maximum_component_edges = std::max(result.maximum_component_edges, component_edges);
-        const auto selected = solve_component(component, offsets, graph, options.penalty, dense);
+        if (component_edges > result.maximum_component_edges) {
+            second_largest = result.maximum_component_edges;
+            result.maximum_component_edges = component_edges;
+            largest = &component;
+        } else {
+            second_largest = std::max(second_largest, component_edges);
+        }
+    }
+    const auto append = [&](const Component& component, std::span<const std::int64_t> selected) {
         for (std::size_t index = 0; index < selected.size(); ++index) {
             if (selected[index] < 0) throw std::logic_error("F40 assignment did not account for a left node");
             if (selected[index] >= static_cast<std::int64_t>(component.right.size())) continue;
@@ -299,6 +314,43 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
                 throw std::logic_error("F40 optimal edge is missing from the graph");
             }
             result.selected.push_back({left[i].identity, left[i].sequence, right[j].identity, right[j].sequence, edge->weight});
+        }
+    };
+    std::future<std::vector<std::int64_t>> primary_assignment;
+    // The two sparse solves fit in the edge workspace already released after creating CSR.
+    if (idle_slots && result.maximum_component_edges >= 32'000'000 && second_largest >= 8'000'000
+            && idle_slots->try_acquire()) {
+        const auto release = [](auto* slots) { slots->release(); };
+        std::unique_ptr<std::counting_semaphore<16>, decltype(release)> permit(idle_slots, release);
+        primary_assignment = std::async(std::launch::async, [&, permit = std::move(permit)]() mutable {
+            auto selected = solve_component(*largest, offsets, graph, options.penalty, false);
+            permit.reset();
+            return selected;
+        });
+        if (std::getenv("SIRUI_SZSE344_TRACE_STAGES")) {
+            std::osyncstream(std::clog) << "SZSE344_F40_ASSIGNMENT_WORKERS 2 " << result.maximum_component_edges
+                << ' ' << second_largest << std::endl;
+        }
+    }
+    const bool parallel_assignment = primary_assignment.valid();
+    std::vector<std::vector<std::int64_t>> deferred(parallel_assignment ? components.size() : 0);
+    std::size_t component_index = 0;
+    for (const auto& [key, component] : components) {
+        if (!parallel_assignment || &component != largest) {
+            const auto dense = key < 0 || std::max(component.left.size(), component.right.size()) <= 128;
+            auto selected = solve_component(component, offsets, graph, options.penalty, dense);
+            if (parallel_assignment) deferred[component_index] = std::move(selected);
+            else append(component, selected);
+        }
+        ++component_index;
+    }
+    if (parallel_assignment) {
+        // Emit components in their original order before the stable match-key sort.
+        component_index = 0;
+        for (const auto& entry : components) {
+            const auto& component = entry.second;
+            if (&component == largest) deferred[component_index] = primary_assignment.get();
+            append(component, deferred[component_index++]);
         }
     }
     std::stable_sort(result.selected.begin(), result.selected.end(), [](const auto& a, const auto& b) {
