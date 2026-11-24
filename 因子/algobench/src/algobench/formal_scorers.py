@@ -1641,6 +1641,19 @@ def score_active_revision_cycle(
         cache_variant="standard_local_best",
     )
     urgencies = _active_revision_urgencies(artifacts, params, edges)
+    geometry = _active_revision_public_geometry(artifacts, edges) if urgencies is not None else None
+    if geometry is not None:
+        present, old_distances, new_distances, fractions, old_queues, new_queues = geometry
+        responses = response_scores if market_observable else np.full(len(edges), math.nan)
+        edges["edge_score"] = [
+            _active_revision_ring_score(params, old_distance, new_distance, fraction, urgency,
+                old_queue, new_queue, directed, float(edge_score), float(response)) if available else math.nan
+            for available, old_distance, new_distance, fraction, urgency, old_queue, new_queue,
+                directed, edge_score, response
+            in zip(present, old_distances, new_distances, fractions, urgencies, old_queues, new_queues,
+                edges.directed_price_change_ticks, edges.edge_score, responses, strict=True)
+        ]
+        return _matched_component_output(artifacts, "active_revision_cycle", edges)
     scores: list[float] = []
     for edge_position, edge in enumerate(edges.itertuples(index=False)):
         old = lifecycle.get(int(edge.cancel_order_id))
@@ -1658,56 +1671,30 @@ def score_active_revision_cycle(
             replacement,
             replacement_pre,
         )
-        k_bbo = _geometric_mean(
-            [
-                bbo_proximity(old_distance, theta_bbo=params.theta_bbo_ticks)
-                if math.isfinite(old_distance)
-                else math.nan,
-                bbo_proximity(new_distance, theta_bbo=params.theta_bbo_ticks)
-                if math.isfinite(new_distance)
-                else math.nan,
-            ]
-        )
-        cancel_fraction = _fraction(getattr(old, "cancel_ratio", math.nan))
         urgency = (float(urgencies[edge_position]) if urgencies is not None else _hybrid_kernel(
             old.submit_ts, edge.cancel_ts, old.submit_seq, edge.cancel_seq, params))
-        cancel_evidence = _geometric_mean([cancel_fraction, urgency])
-        queue = _queue_improvement(
-            _optional_non_negative(cancel.get("qty_ahead_pre")),
-            _optional_non_negative(replacement_pre.get("qty_ahead_pre")),
-            params,
-        )
-        directed = _optional_signed(edge.directed_price_change_ticks)
-        cost_logic = (
-            sat(abs(directed), c=params.c_price)
-            if directed is not None
-            else math.nan
-        )
-        cost_or_queue = (
-            math.nan
-            if math.isnan(cost_logic) and math.isnan(queue)
-            else 1.0
-            - (1.0 - (0.0 if math.isnan(cost_logic) else cost_logic))
-            * (1.0 - (0.0 if math.isnan(queue) else queue))
-        )
-        response = (
-            float(response_scores[edge_position])
-            if market_observable
-            else math.nan
-        )
-        scores.append(
-            _geometric_mean(
-                [
-                    k_bbo,
-                    cancel_evidence,
-                    float(edge.edge_score),
-                    cost_or_queue,
-                    response,
-                ]
-            )
-        )
+        scores.append(_active_revision_ring_score(params, old_distance, new_distance,
+            getattr(old, "cancel_ratio", math.nan), urgency, cancel.get("qty_ahead_pre"),
+            replacement_pre.get("qty_ahead_pre"), edge.directed_price_change_ticks,
+            float(edge.edge_score), float(response_scores[edge_position]) if market_observable else math.nan))
     edges["edge_score"] = scores
     return _matched_component_output(artifacts, "active_revision_cycle", edges)
+
+
+def _active_revision_ring_score(params, old_distance, new_distance, cancel_fraction,
+                                urgency, old_queue, new_queue, directed, edge_score, response):
+    quotes = _geometric_mean([
+        bbo_proximity(distance, theta_bbo=params.theta_bbo_ticks) if math.isfinite(distance) else math.nan
+        for distance in (old_distance, new_distance)
+    ])
+    cancellation = _geometric_mean([_fraction(cancel_fraction), urgency])
+    queue = _queue_improvement(_optional_non_negative(old_queue), _optional_non_negative(new_queue), params)
+    directed = _optional_signed(directed)
+    cost = sat(abs(directed), c=params.c_price) if directed is not None else math.nan
+    cost_or_queue = (math.nan if math.isnan(cost) and math.isnan(queue)
+        else 1.0 - (1.0 - (0.0 if math.isnan(cost) else cost))
+                 * (1.0 - (0.0 if math.isnan(queue) else queue)))
+    return _geometric_mean([quotes, cancellation, edge_score, cost_or_queue, response])
 
 
 def score_cost_improving_completed_cycle(
@@ -7115,6 +7102,56 @@ def _hybrid_kernel(
         theta_events=params.theta_events,
         p=params.p,
     ).hybrid
+
+
+def _active_revision_public_geometry(artifacts, edges):
+    """Read F51 geometry once from the certified public limit-order axes."""
+    from .formal_factor_input import lookup_column
+
+    if not artifacts.input_options.public_order_behavior:
+        return None
+    context = artifacts.pair_stock_context
+    life, orders, cancels = context.lifecycle, context.order_prestate, context.cancel_prestate
+    types, sides = life.columns.get("ord_type"), life.columns.get("side")
+    if types is None or sides is None or not np.all(types.astype(str) == "L"):
+        return None
+    columns = ((life, ("submit_price_tick", "cancel_ratio")),
+        (orders, ("best_bid_tick_pre", "best_ask_tick_pre", "qty_ahead_pre")),
+        (cancels, ("best_bid_tick_pre", "best_ask_tick_pre", "qty_ahead_pre")))
+    if any(lookup.columns[name].dtype.kind not in "iuf" for lookup, names in columns
+            for name in names if name in lookup.columns):
+        return None
+
+    old_ids = edges.cancel_order_id.to_numpy(dtype=np.int64)
+    new_ids = edges.replacement_order_id.to_numpy(dtype=np.int64)
+    old, new = life.positions(old_ids), life.positions(new_ids)
+    cancel = cancels.positions(old_ids, edges.cancel_seq.to_numpy(dtype=np.int64))
+    order = orders.positions(new_ids)
+    present = (old >= 0) & (new >= 0) & (cancel >= 0) & (order >= 0)
+    if not present.any():
+        return None
+
+    def distances(action_lookup, action_positions, life_positions):
+        side = sides[np.maximum(life_positions, 0)].astype(str)
+        bid = lookup_column(action_lookup, "best_bid_tick_pre", action_positions)
+        ask = lookup_column(action_lookup, "best_ask_tick_pre", action_positions)
+        best = np.where(side == "B", bid, ask)
+        price = lookup_column(life, "submit_price_tick", life_positions)
+        valid = present & ((side == "B") | (side == "S")) & np.isfinite(best) & (best > 0)
+        valid &= np.isfinite(price) & (price > 0)
+        gaps = np.abs(price[valid] - best[valid])
+        if np.any(gaps >= 2**53):
+            return None
+        result = np.full(len(edges), np.nan)
+        if len(gaps):
+            result[valid] = raw_gaps_to_ticks(gaps, _raw_units_per_tick(artifacts))
+        return result
+
+    old_distances, new_distances = distances(cancels, cancel, old), distances(orders, order, new)
+    if old_distances is None or new_distances is None:
+        return None
+    return (present, old_distances, new_distances, lookup_column(life, "cancel_ratio", old),
+        lookup_column(cancels, "qty_ahead_pre", cancel), lookup_column(orders, "qty_ahead_pre", order))
 
 
 def _active_revision_urgencies(

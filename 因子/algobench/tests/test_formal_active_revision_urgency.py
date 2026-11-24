@@ -79,12 +79,14 @@ def test_native_pair_execution_keeps_the_scalar_urgency_path(monkeypatch):
     assert scorers._active_revision_urgencies(artifacts, params, edges) is None
 
 
-def test_active_revision_output_keeps_all_five_rings_when_urgencies_are_batched(monkeypatch):
+@pytest.mark.parametrize('public_orders', [False, True])
+def test_active_revision_output_keeps_all_five_rings_when_urgencies_are_batched(monkeypatch, public_orders):
     from test_formal_response_scorers import _artifacts, _params
     artifacts = _artifacts(new_price=101, shock_column='own_bbo_aggressive_strength', replacement_ahead=0.)
     impacts = artifacts.market_impacts.loc[artifacts.market_impacts.index.repeat(2)].reset_index(drop=True)
     impacts.loc[1, 'response_side'] = 'S'
-    artifacts = replace(artifacts, market_impacts=impacts)
+    artifacts = replace(artifacts, market_impacts=impacts, input_options=replace(artifacts.input_options,
+        public_order_behavior=public_orders))
     artifacts = replace(artifacts, pair_stock_context=build_pair_stock_context(artifacts))
     params = replace(_params('active_revision_cycle'), theta_marketability_ticks=1.)
     edges = pd.concat([scorers._collect_local_best_pair_edges(artifacts, params, include_price=True)] * 128,
@@ -92,6 +94,7 @@ def test_active_revision_output_keeps_all_five_rings_when_urgencies_are_batched(
     monkeypatch.setattr(scorers, '_collect_local_best_pair_edges', lambda *args, **kwargs: edges.copy())
     monkeypatch.setattr(scorers, '_unified_response_scores_for_edges', lambda *args, **kwargs: np.full(len(edges), .75))
     assert scorers._active_revision_urgencies(artifacts, params, edges) is not None
+    assert (scorers._active_revision_public_geometry(artifacts, edges) is not None) is public_orders
     actual = scorers.score_active_revision_cycle(artifacts, params)
     monkeypatch.setattr(scorers, '_active_revision_urgencies', lambda *args: None)
     expected = scorers.score_active_revision_cycle(artifacts, params)
