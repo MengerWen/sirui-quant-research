@@ -11,6 +11,7 @@
 | 逐股审计精简与共享预编译 `330f53ce6` | 254.015 | 2,532.745 | 37.66 |
 | 批量评分、暂存归并及一级压缩 `5487584e4` | 250.419 | 2,476.191 | 39.51 |
 | 共用原生对象发布 `5a50e3d0f` | 253.972 | 2,588.188 | 41.60 |
+| 原生盘口匹配与 F34 队列投影 `6209a88c6` | 194.299 | 2,226.111 | 40.07 |
 
 各轮覆盖 2,266 股，其中 2,257 股有评分证据，9 股按原口径无证据。四来源面板和对应逐股审计字节一致，合并面板的 340 列逐位一致，缺失位置与候选计数一致。六个频道时钟的来源身份、数组和日方法审计一致，各轮持久载荷的实际 SHA 单独核对。历史最快依据见 [签收与阶段耗时](2026-11-24-sse-p75-native-public-level-evidence.json)。
 
@@ -33,6 +34,8 @@
 `7e1868e64` 的 C++ 图索引保留完整哈希，扩容复用哈希并批量扩充记录块目录。600839 的配对为 38.581 秒，协调开销 24.106 核秒，最终 BBO 匹配 14.930 秒。整股为 138.079 秒、242.796 核秒。
 
 `6129937fd` 配对用时 39.068 秒，最终 BBO 匹配用时 7.101 秒，F40 用时 26.200 秒。整股为 115.262 秒、215.823 核秒，guard 为 120.703 秒、峰值 15.40 GiB，零 swap。两轮的四份审计、11.718 亿个 F40 候选和 340 列逐位一致。该轮同时使用原生匹配轴、图连通分量和低分窗口批量归约，整股差值包含三个执行环节及读数波动。
+
+`6209a88c6` 的完整日签收较历史最快轮缩短 39.360 秒。与前一全池轮相比，股票计算派发窗口为 198.969→169.395 秒，工位 CPU 为 2,474.419→2,127.464 核秒，四来源发布及验入为 25.565→4.466 秒。建钟用时 15.269 秒。全池重股沿用原派发策略，600839 从 164.273 秒降到 125.762 秒。完整 guard 为 202.569 秒、2,231.193 核秒、零 swap，日内用满 16 个计算工位。以日内 2,226.111 核秒计算，16 核均摊也需 139.13 秒，当前代表日仍高于 10 秒目标。
 
 `5a50e3d0f` 的 2,266 股中，89 股的三表行数超过原生逐股默认上限 24,000 行，17 股超过 60,000 行。剔除最重三股后的工位合计消耗 2,048.630 核秒。逐股阶段时长累计中，评分 620.745 股秒、共享中间表 550.081 股秒、归约 334.431 股秒、公开输入及回放 288.270 股秒。部分分项有共同计时段。
 
@@ -59,6 +62,7 @@
 
 ## 持久证据
 
+- `6209a88c6` 的全池对照对象为 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-native-matching-01a20b70-cold-r01/comparison/comparison.json`，SHA-256 为 `1374a6288302fcce81061807d7f43db6f6ee0c6af10f9c9e7d25294735c54b51`。四份来源面板和对应的审计均与历史最快轮字节一致，合并面板 340 列逐位一致，六个时钟逐个回读通过。独立原生读回的逐股科学摘要仍为 `de82c16da25fa8b867e00f79082612a1f5a5bc75768757da10c62378049e25bd`。
 - 600839 原生图索引对照对象为 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-600839-packed-graph-01a20b70-r01/probes/sse-p75-600839-packed-graph-01a20b70-r01.json`，SHA-256 为 `77eb97ebef9b8055427265939335a45142fac65ead01fbbd48a8a537640f3eaa`。匹配轴与窗口归约的对照对象为 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-600839-window-bounds-01a20b70-r02/probes/sse-p75-600839-window-bounds-01a20b70-r02.json`，SHA-256 为 `c6441f1199177fa6cdeb3b6cfe3980616c54f5f9398f0d53203ea40381744f48`。
 - 600839 按容量合图的对照对象为 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-600839-capacity-flush-01a20b70-r01/probes/sse-p75-600839-capacity-flush-01a20b70-r01.json`，SHA-256 为 `33f7446387734c41430a465d92a6bf3eed1ae1e34e12e4154abba9edb992275d`。单股正式审计摘要为 `3840736dc704970ae937c1cce98bd5eaa48cc6d69c3b5a25ba81b168b04ccefd`。
 - 原生对象发布轮对照对象为 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-native-publication-01a20b70-cold-r01/comparison/comparison.json`，SHA-256 为 `468b62bb89a5196ae4c6d591bca6d08428f9d23747fcf3536f988fc684818364`。单股并行配对的对照对象为 `/home/wenjie/hdd-store/outputs/sirui/sse-cpp-calibration-20261122/factor-days/sse-p75-600839-parallel-native-01a20b70-r04/probes/sse-p75-600839-parallel-native-01a20b70-r04.json`，SHA-256 为 `670372f956d617cf60f3e74088c4fa8a36aac20af7028498d7f21a3f0ffadcdb`。两轮均通过对象独立回读。
