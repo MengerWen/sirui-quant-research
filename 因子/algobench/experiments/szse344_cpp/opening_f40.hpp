@@ -3,6 +3,7 @@
 #include "opening_replay.hpp"
 
 #include <array>
+#include <semaphore>
 
 namespace szse344 {
 
@@ -36,9 +37,25 @@ struct F40CandidateScan {
 using F40CandidateVisitor = std::function<void(Side, const F40Candidate&)>;
 using F40PositionVisitor = std::function<void(Side, std::size_t, std::size_t, double)>;
 
+struct F40PositiveEdge {
+    std::size_t episode, order;
+    double weight;
+};
+using F40ParallelPrepare = std::function<void(std::size_t, std::size_t)>;
+using F40ParallelBatchVisitor = std::function<void(std::size_t, std::size_t, Side, std::span<const F40PositiveEdge>)>;
+
 std::array<F40CandidateScan, 2> visit_f40_positions(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, std::span<const F40Episode> episodes, const F40CandidateOptions& options,
     const F40PositionVisitor& visitor);
+
+std::array<F40CandidateScan, 2> visit_f40_positions(std::span<const Event> events, const ReplayPlan& plan,
+    std::int64_t day, std::span<const F40Episode> episodes, const F40CandidateOptions& options,
+    const F40PositionVisitor& visitor, std::counting_semaphore<16>* idle_slots);
+
+std::array<F40CandidateScan, 2> visit_f40_positions_parallel(std::span<const Event> events, const ReplayPlan& plan,
+    std::int64_t day, std::span<const F40Episode> episodes, const F40CandidateOptions& options,
+    std::counting_semaphore<16>* idle_slots, const F40ParallelPrepare& prepare,
+    const F40ParallelBatchVisitor& visitor);
 
 std::array<F40CandidateScan, 2> visit_f40_candidates(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, std::span<const F40Episode> episodes, const F40CandidateOptions& options,

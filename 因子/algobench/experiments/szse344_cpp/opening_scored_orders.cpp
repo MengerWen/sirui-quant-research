@@ -201,7 +201,6 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             if (trace) std::osyncstream(std::clog) << "SZSE344_STAGE bbo_before_f40 1" << std::endl;
         }
     };
-    if (impact_fused) try_start_bbo();
     const auto aggressive = opening_aggressive_factors(events, plan, day, options.aggressive,
         sink(aggressive_begin, chain_begin - aggressive_begin), tape);
     complete_stage("aggressive");

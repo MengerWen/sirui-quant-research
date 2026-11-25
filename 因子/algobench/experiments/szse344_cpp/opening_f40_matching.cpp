@@ -5,6 +5,7 @@
 #include "rectangular_lsap.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -229,25 +230,120 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
     for (std::size_t i = 0; i < right.size(); ++i) order_positions[right[i].slot] = static_cast<Position>(i);
     std::iota(parent.begin(), parent.end(), 0);
     std::optional<f40_assignment::CsrBuilderV1> builder(std::in_place, left_count, edge_limit);
-    Position current_left = -1, current_root = -1;
-    const auto retain_edge = [&](Side, std::size_t episode, std::size_t order, double weight) {
-        const auto i = episodes_to_left[episode];
-        const auto rank = order_positions[order];
-        const auto j = left_count+rank;
-        builder->append(i, rank, weight);
-        if (current_left != i) {
-            current_left = i;
-            current_root = root(parent, i);
-        }
-        if (parent[j] == current_root) return;
-        const auto other = root(parent, j);
-        if (other != current_root) {
-            const auto merged = std::min(current_root, other);
-            parent[std::max(current_root, other)] = merged;
-            current_root = merged;
+    constexpr std::int64_t chunk_page_size = 4096;
+    struct ChunkEdgeStore {
+        struct Page {
+            Position columns[chunk_page_size];
+            double weights[chunk_page_size];
+        };
+        struct RowSpan {
+            Position row;
+            std::int64_t count;
+        };
+        std::vector<RowSpan> rows;
+        std::vector<std::unique_ptr<Page>> pages;
+        std::int64_t count = 0;
+
+        void append(Position row, Position col, double weight) {
+            if (rows.empty() || rows.back().row != row) rows.push_back({row, 1});
+            else ++rows.back().count;
+            const auto pos = count % chunk_page_size;
+            if (!pos) pages.push_back(std::make_unique_for_overwrite<Page>());
+            auto& page = *pages.back();
+            page.columns[pos] = col;
+            page.weights[pos] = weight;
+            ++count;
         }
     };
-    const auto scans = visit_f40_positions(events, plan, day, episodes, options, retain_edge);
+    struct WorkerDsu {
+        std::vector<Position> parent;
+        Position current_left = -1, current_root = -1;
+    };
+    bool parallel_scan = false;
+    std::vector<ChunkEdgeStore> chunk_stores;
+    std::vector<WorkerDsu> worker_dsus;
+    std::atomic<std::int64_t> global_edges{0};
+    Position current_left = -1, current_root = -1;
+    const auto union_edge = [&](std::span<Position> dsu_parent, Position& active_left, Position& active_root,
+            Position i, Position j) {
+        if (active_left != i) {
+            active_left = i;
+            active_root = root(dsu_parent, i);
+        }
+        if (dsu_parent[j] == active_root) return;
+        const auto other = root(dsu_parent, j);
+        if (other != active_root) {
+            const auto merged = std::min(active_root, other);
+            dsu_parent[std::max(active_root, other)] = merged;
+            active_root = merged;
+        }
+    };
+    const auto scans = visit_f40_positions_parallel(events, plan, day, episodes, options, idle_slots,
+        [&](std::size_t workers, std::size_t chunk_count) {
+            parallel_scan = workers > 1;
+            if (parallel_scan) {
+                chunk_stores.resize(chunk_count);
+                worker_dsus.resize(workers);
+            }
+        },
+        [&](std::size_t worker_id, std::size_t chunk_id, Side, std::span<const F40PositiveEdge> batch) {
+            if (!parallel_scan) {
+                for (const auto& edge : batch) {
+                    const auto i = episodes_to_left[edge.episode];
+                    const auto rank = order_positions[edge.order];
+                    builder->append(i, rank, edge.weight);
+                    union_edge(parent, current_left, current_root, i, left_count + rank);
+                }
+                return;
+            }
+            const auto batch_count = static_cast<std::int64_t>(batch.size());
+            if (batch_count > 0 && global_edges.fetch_add(batch_count, std::memory_order_relaxed) + batch_count > edge_limit) {
+                throw std::runtime_error("F40 graph exceeds the recorded edge budget");
+            }
+            auto& dsu = worker_dsus[worker_id];
+            if (dsu.parent.empty()) {
+                dsu.parent.resize(parent.size());
+                std::iota(dsu.parent.begin(), dsu.parent.end(), 0);
+            }
+            auto& store = chunk_stores[chunk_id];
+            for (const auto& edge : batch) {
+                const auto i = episodes_to_left[edge.episode];
+                const auto rank = order_positions[edge.order];
+                store.append(i, rank, edge.weight);
+                union_edge(dsu.parent, dsu.current_left, dsu.current_root, i, left_count + rank);
+            }
+        });
+    if (parallel_scan) {
+        for (auto& dsu : worker_dsus) {
+            if (dsu.parent.empty()) continue;
+            for (Position node = 0; node < static_cast<Position>(parent.size()); ++node) {
+                const auto p = dsu.parent[node];
+                if (p == node) continue;
+                const auto a = root(parent, node), b = root(parent, p);
+                if (a != b) parent[std::max(a, b)] = std::min(a, b);
+            }
+            std::vector<Position>().swap(dsu.parent);
+        }
+        std::vector<WorkerDsu>().swap(worker_dsus);
+        for (auto& store : chunk_stores) {
+            std::int64_t cursor = 0;
+            for (const auto& span : store.rows) {
+                for (std::int64_t k = 0; k < span.count; ++k) {
+                    const auto page_index = cursor / chunk_page_size;
+                    const auto pos = cursor % chunk_page_size;
+                    const auto& page = *store.pages[page_index];
+                    builder->append(span.row, page.columns[pos], page.weights[pos]);
+                    ++cursor;
+                    if (pos + 1 == chunk_page_size || cursor == store.count) {
+                        store.pages[page_index].reset();
+                    }
+                }
+            }
+            std::vector<ChunkEdgeStore::RowSpan>().swap(store.rows);
+            std::vector<std::unique_ptr<ChunkEdgeStore::Page>>().swap(store.pages);
+        }
+        std::vector<ChunkEdgeStore>().swap(chunk_stores);
+    }
     const auto scanned = Clock::now();
     const auto edge_count = scans[0].positive + scans[1].positive;
     F40Matching result{scans, {}, 0, 0};
