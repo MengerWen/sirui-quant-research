@@ -227,7 +227,7 @@ void InputRecovery::check(const std::string& code, const Json& identities) const
 
 Json InputRecovery::verify(ds::Stock& stock, bool infer_string, const std::function<ds::Stock()>& reread) const {
     const auto observed = ds::input_identities(stock, infer_string);
-    if (hashes_.empty() || ds::identities_sha256(observed) == hashes_.at(stock.code)) return observed;
+    if (hashes_.empty() || ds::identities_sha256(observed) == hashes_.at(stock.code).get<std::string>()) return observed;
     struct Candidate { std::string name; ds::StockTable table; Json identity; };
     std::array<std::vector<Candidate>, table_names.size()> alternatives;
     const auto certs = certificates_.find(stock.code);
@@ -271,7 +271,7 @@ Json InputRecovery::verify(ds::Stock& stock, bool infer_string, const std::funct
         for (const auto& trade : alternatives[1])
             for (const auto& cancel : alternatives[2]) {
                 const Json identities{{order.name, order.identity}, {trade.name, trade.identity}, {cancel.name, cancel.identity}};
-                if (ds::identities_sha256(identities) == hashes_.at(stock.code)) {
+                if (ds::identities_sha256(identities) == hashes_.at(stock.code).get<std::string>()) {
                     stock.tables[order.name] = order.table;
                     stock.tables[trade.name] = trade.table;
                     stock.tables[cancel.name] = cancel.table;

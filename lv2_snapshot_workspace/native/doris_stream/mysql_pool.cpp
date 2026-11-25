@@ -425,7 +425,12 @@ public:
                 ++metrics.connection_opens;
                 connection.handle = connect(end, options.stop);
             }
-            doris::Fd socket(fcntl(mysql_get_socket(connection.handle.get()), F_DUPFD_CLOEXEC, 0));
+#ifdef MARIADB_BASE_VERSION
+            const int raw_socket = mysql_get_socket(connection.handle.get());
+#else
+            const int raw_socket = connection.handle->net.fd;
+#endif
+            doris::Fd socket(fcntl(raw_socket, F_DUPFD_CLOEXEC, 0));
             Deadline deadline(end, options.stop, [&] { ::shutdown(socket.get(), SHUT_RDWR); });
             ReadResult result;
             try {
