@@ -21,6 +21,84 @@ std::string file_sha(const fs::path& path) {
     return pub::hash_file(path).sha256;
 }
 
+void compare_panels(const fs::path& audit, const fs::path& fast) {
+    const auto left = parquet_table(audit), right = parquet_table(fast);
+    require(left->schema()->Equals(*right->schema(), true) && left->num_columns() == 346 &&
+        left->num_rows() == right->num_rows(), "fast and audit panel schema, metadata or coverage differ");
+    std::size_t values = 0, missing = 0, positive_zero = 0, negative_zero = 0;
+    for (int i = 0; i < left->num_columns(); ++i) {
+        const auto a = left->column(i)->chunk(0);
+        const auto b = right->column(i)->chunk(0);
+        if (i < 2) {
+            require(a->Equals(*b), "fast stock-day order differs");
+            continue;
+        }
+        const auto& x = static_cast<const arrow::DoubleArray&>(*a);
+        const auto& y = static_cast<const arrow::DoubleArray&>(*b);
+        for (std::int64_t row = 0; row < a->length(); ++row) {
+            require(x.IsNull(row) == y.IsNull(row), "fast factor missing mask differs");
+            if (x.IsNull(row)) {
+                ++missing;
+                continue;
+            }
+            const auto bits = std::bit_cast<std::uint64_t>(x.Value(row));
+            require(bits == std::bit_cast<std::uint64_t>(y.Value(row)),
+                "nonzero ULP or changed bit pattern at " + left->field(i)->name() + "/" + std::to_string(row));
+            ++values;
+            positive_zero += bits == 0;
+            negative_zero += bits == (UINT64_C(1) << 63);
+        }
+    }
+    require(values && missing, "both finite and missing factors must be represented");
+    std::cout << "0 differing bits, 344 factors, " << left->num_rows() << " rows, " << values
+        << " finite values (" << positive_zero << " positive and " << negative_zero << " negative zeros), "
+        << missing << " missing positions, exact Arrow schema and pandas metadata\n";
+}
+
+Json signatures(const fs::path& panel) {
+    const auto table = parquet_table(panel);
+    require(table->num_columns() == 346, "signed reference requires a 344-column panel");
+    const auto& codes = static_cast<const arrow::StringArray&>(*table->column(1)->chunk(0));
+    Json result = Json::object();
+    for (std::int64_t i = 0; i < table->num_rows(); ++i) {
+        FactorRow row;
+        for (std::size_t j = 0; j < row.size(); ++j) {
+            const auto& values = static_cast<const arrow::DoubleArray&>(*table->column(j + 2)->chunk(0));
+            row[j] = values.IsNull(i) ? missing_factor() : values.Value(i);
+        }
+        result[codes.GetString(i)] = factor_row_sha256(row);
+    }
+    return result;
+}
+
+Json input_signatures(const fs::path& path) {
+    const auto input = read_json(path);
+    const auto plan = ds::Plan::from_json(input.at("plan"));
+    std::map<std::string, fs::path> tables;
+    for (const auto& table : plan.tables)
+        tables[table.name] = path.parent_path() / utf8_path(input.at("replay_tables").at(table.name).get<std::string>());
+    Json result = Json::object();
+    ds::stream(plan, ds::replay_source(tables), [&](ds::Stock stock) {
+        result[stock.code] = ds::identities_sha256(ds::input_identities(stock));
+    });
+    return result;
+}
+
+void signed_zero_roundtrip(const fs::path& panel) {
+    std::array<FactorRow, 3> rows{};
+    rows[1].fill(-0.0);
+    rows[2].fill(missing_factor());
+    std::vector<std::string> names;
+    for (std::size_t i = 0; i < rows.front().size(); ++i) names.push_back("factor_" + std::to_string(i));
+    auto data = encode_panel("2024-01-02", {"000001", "000003", "300001"}, names, rows);
+    pub::durable_bytes(panel, {reinterpret_cast<const char*>(data->data()), static_cast<std::size_t>(data->size())});
+    const auto observed = signatures(panel);
+    const std::array codes{"000001", "000003", "300001"};
+    for (std::size_t i = 0; i < codes.size(); ++i)
+        require(observed.at(codes[i]).get<std::string>() == factor_row_sha256(rows[i]),
+            "Parquet changed a signed zero or missing mask");
+}
+
 void verify(const fs::path& root, const Json& manifest, const Json& reference, const Json& outcome) {
     const auto day = outcome.at("date").get<std::string>();
     const auto base = root / "day_receipts" / day;
@@ -111,6 +189,22 @@ void verify(const fs::path& root, const Json& manifest, const Json& reference, c
 
 int main(int argc, char** argv) {
     try {
+        if (argc == 4 && std::string_view(argv[1]) == "--compare-panels") {
+            compare_panels(b2::utf8_path(argv[2]), b2::utf8_path(argv[3]));
+            return 0;
+        }
+        if (argc == 3 && std::string_view(argv[1]) == "--panel-signatures") {
+            std::cout << signatures(b2::utf8_path(argv[2])).dump() << '\n';
+            return 0;
+        }
+        if (argc == 3 && std::string_view(argv[1]) == "--input-signatures") {
+            std::cout << input_signatures(b2::utf8_path(argv[2])).dump() << '\n';
+            return 0;
+        }
+        if (argc == 3 && std::string_view(argv[1]) == "--signed-zero") {
+            signed_zero_roundtrip(b2::utf8_path(argv[2]));
+            return 0;
+        }
         if (argc == 3 && std::string_view(argv[1]) == "--corrupt") {
             std::fstream file(b2::utf8_path(argv[2]), std::ios::in | std::ios::out | std::ios::binary);
             const auto first = file.get();

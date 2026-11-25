@@ -24,10 +24,10 @@ function(add_foundations)
 endfunction()
 add_foundations()
 
-add_library(szse344_driver_core STATIC packet.cpp process.cpp)
+add_library(szse344_driver_core STATIC packet.cpp process.cpp fast_probe.cpp priority_pool.cpp)
 target_include_directories(szse344_driver_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(szse344_driver_core PUBLIC sirui::doris_stream sirui_object_publication
-    PRIVATE OpenSSL::Crypto Threads::Threads)
+    PRIVATE OpenSSL::Crypto Threads::Threads ${CMAKE_DL_LIBS})
 add_executable(szse344_driver driver.cpp prepare.cpp "${A3}/contract.cpp" "${A3}/trading.cpp"
     "${A3}/../append_jsonl.cpp")
 target_include_directories(szse344_driver PRIVATE "${A3}" "${CMAKE_CURRENT_BINARY_DIR}/guard")
@@ -61,9 +61,21 @@ if(BUILD_TESTING)
     target_link_libraries(szse344_protocol_fixture PRIVATE szse344_driver_core Threads::Threads)
     add_executable(szse344_readback_test tests/readback.cpp)
     target_link_libraries(szse344_readback_test PRIVATE szse344_driver_core)
+    add_executable(szse344_priority_test tests/priority.cpp)
+    target_link_libraries(szse344_priority_test PRIVATE szse344_driver_core Threads::Threads)
+    add_test(NAME szse344-priority-and-memory COMMAND szse344_priority_test)
+    set_tests_properties(szse344-priority-and-memory PROPERTIES TIMEOUT 30)
     set(B2_TEST_PATH "" CACHE STRING "PATH with only native DLLs, no Python executables")
     set(B2_REAL_PROBE "" CACHE FILEPATH "Optional frozen Track S probe for the same replay")
+    set(B2_REAL_CORE "" CACHE FILEPATH "Optional frozen Track S page core for fast replay")
     set(B2_REAL_LIBRARY_DIRS "" CACHE STRING "Optional native ELF search paths for testing")
+    set(B2_TEST_WORK "${CMAKE_CURRENT_BINARY_DIR}/offline" CACHE PATH "Root for temporary acceptance payloads")
+    if(UNIX AND B2_REAL_CORE AND B2_REAL_PROBE)
+        add_library(szse344_slow_test_core SHARED tests/slow_core.cpp)
+        target_include_directories(szse344_slow_test_core PRIVATE "${TRACK_S}")
+        target_link_libraries(szse344_slow_test_core PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
+        set(B2_SLOW_TEST_CORE "$<TARGET_FILE:szse344_slow_test_core>")
+    endif()
     add_test(NAME szse344-offline-chain COMMAND "${CMAKE_COMMAND}"
         "-DDRIVER=$<TARGET_FILE:szse344_driver>" "-DMERGER=$<TARGET_FILE:merge_factor_panels>"
         "-DDORIS=$<TARGET_FILE:doris-stream>"
@@ -72,8 +84,9 @@ if(BUILD_TESTING)
         "-DREADBACK=$<TARGET_FILE:szse344_readback_test>"
         "-DMANIFEST=${SCOPE}" "-DSCALES=$<TARGET_FILE:stock_structural_scales>"
         "-DFIXTURES=${CMAKE_CURRENT_SOURCE_DIR}/tests/frozen"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/offline"
+        "-DWORK=${B2_TEST_WORK}"
         "-DTEST_PATH=${B2_TEST_PATH}" "-DRUNTIME_DIRS=${B2_REAL_LIBRARY_DIRS}"
-        "-DREAL_PROBE=${B2_REAL_PROBE}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/offline.cmake")
-    set_tests_properties(szse344-offline-chain PROPERTIES TIMEOUT 240)
+        "-DREAL_PROBE=${B2_REAL_PROBE}" "-DREAL_CORE=${B2_REAL_CORE}" "-DSLOW_CORE=${B2_SLOW_TEST_CORE}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/offline.cmake")
+    set_tests_properties(szse344-offline-chain PROPERTIES TIMEOUT 420)
 endif()

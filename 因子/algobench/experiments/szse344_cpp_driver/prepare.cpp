@@ -254,8 +254,30 @@ Json prepare_reference(const fs::path& config) {
     }
     Json digests = Json::object();
     for (const auto& [code, data] : results) digests[code] = digest_of(comparable_stock(data));
-    return {{"schema_version", "szse344-driver-reference-v1"}, {"date", day},
+    Json reference{{"schema_version", "szse344-driver-reference-v1"}, {"date", day},
             {"stock_result_sha256", digests}, {"production_audit_sha256", audit.at("content_sha256")},
             {"accepted_comparison_sha256", input.at("comparison").at("sha256")}};
+    if (input.contains("feature_manifest")) {
+        const auto& binding = input.at("feature_manifest");
+        require(binding.at("sha256").get<std::string>() == B2_FEATURE_SCOPE_SHA,
+                "fast reference needs the registered corrected344 scope");
+        const auto manifest = signed_json(directory, binding);
+        const auto& features = manifest.at("features");
+        require(features.size() == FactorRow{}.size(), "fast reference factor count differs");
+        Json rows = Json::object();
+        for (const auto& [code, data] : results) {
+            FactorRow values;
+            for (std::size_t i = 0; i < values.size(); ++i) {
+                const auto& feature = features.at(i);
+                require(feature.at("index") == i, "fast reference factor order differs");
+                const auto& raw = data.at("result").at("panels")
+                    .at(feature.at("source").get<std::string>()).at(feature.at("original_column").get<std::string>());
+                values[i] = raw.is_null() ? missing_factor() : raw.get<double>();
+            }
+            rows[code] = factor_row_sha256(values);
+        }
+        reference["fast_panel_row_sha256"] = std::move(rows);
+    }
+    return reference;
 }
 }  // namespace b2

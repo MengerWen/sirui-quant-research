@@ -1,13 +1,16 @@
 #include "driver.hpp"
 #include "contract.hpp"
 #include "build_data.hpp"
+#include "priority_pool.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <charconv>
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <mutex>
 #include <numeric>
 #include <set>
@@ -52,6 +55,13 @@ const Columns raw_columns{
 };
 const std::array<std::size_t, 4> widths{272, 24, 24, 24};
 constexpr std::uint64_t scope_limit = 100 * gib;
+constexpr std::uint64_t fast_memory_limit = 75 * gib;
+enum class ScoreMode { audit, fast };
+
+ScoreMode score_mode(std::string_view value) {
+    require(value == "audit" || value == "production-fast", "expected audit or production-fast");
+    return value == "audit" ? ScoreMode::audit : ScoreMode::fast;
+}
 
 std::string environment(const char* name) {
     const auto value = std::getenv(name);
@@ -84,22 +94,28 @@ void check_code_map(const Json& mapping, const ds::Codes& codes, const char* lab
 }
 
 struct Config {
-    fs::path directory, input_directory, probe, merger, scratch, artifact_root;
+    fs::path directory, input_directory, probe, page_core, merger, scratch, artifact_root;
+    std::string page_core_sha;
     Json run, input, manifest, option_vectors, reference, expected_inputs, identity;
+    Json resolved_dependencies = Json::array();
     ds::Plan plan;
     ds::Options extraction;
     ds::EnvelopeFormat format;
     Columns columns;
-    bool live;
+    bool live, fast;
     std::int64_t batch_rows;
     unsigned workers, final_workers;
     std::uint64_t compute_bytes, bytes_per_row;
     bool parallel_iceberg;
 
-    explicit Config(const fs::path& path);
+    explicit Config(const fs::path& path, std::optional<ScoreMode> requested = {});
+    unsigned extraction_slots() const { return extraction.query_workers + unsigned(extraction.query_workers > 1) + 1; }
+    std::uint64_t extraction_bytes() const { return 2 * extraction.page_bytes + extraction.query_workers * ds::hard_bytes * 3ULL; }
 };
 
-Config::Config(const fs::path& path) : directory(fs::absolute(path).parent_path()), run(read_json(path)) {
+Config::Config(const fs::path& path, std::optional<ScoreMode> requested)
+    : directory(fs::absolute(path).parent_path()), run(read_json(path)),
+      fast(requested.value_or(score_mode(run.value("driver_mode", std::string("audit")))) == ScoreMode::fast) {
     require(run.at("schema_version") == "szse344-driver-day-v1", "unrecognized day configuration");
     const auto mode = run.at("mode").get<std::string>();
     require(mode == "doris" || mode == "replay", "expected doris or replay inputs");
@@ -125,7 +141,7 @@ Config::Config(const fs::path& path) : directory(fs::absolute(path).parent_path(
     else if (encoding == "SZPAGES2") format = ds::EnvelopeFormat::szpages2;
     else require(encoding == "SZPAGES3", "unsupported Shenzhen stock envelope");
     batch_rows = limit<std::int64_t>(input, "batch_rows", 65536, 1, 65536);
-    extraction.query_workers = limit<unsigned>(input, "query_workers", 2, 1, 3);
+    extraction.query_workers = limit<unsigned>(input, "query_workers", 2, 1, fast ? 2 : 3);
     extraction.page_bytes = limit<std::uint64_t>(input, "page_bytes", 768 * mib, mib, 4 * gib);
     extraction.pandas_infer_string = input.value("pandas_infer_string", false);
     const auto& resources = run.at("resources");
@@ -133,7 +149,8 @@ Config::Config(const fs::path& path) : directory(fs::absolute(path).parent_path(
     // Reserve one additional thread for packet encoding/decoding and bookkeeping.
     workers = limit<unsigned>(resources, "workers", std::min(12U, 15 - extraction_threads), 1, 15 - extraction_threads);
     final_workers = limit<unsigned>(resources, "final_workers", 16, workers, 16);
-    compute_bytes = limit<std::uint64_t>(resources, "compute_bytes", 80 * gib, 16 * mib, 90 * gib);
+    compute_bytes = limit<std::uint64_t>(resources, "compute_bytes", (fast ? 64 : 80) * gib, 16 * mib,
+                                        fast ? fast_memory_limit : 90 * gib);
     bytes_per_row = limit<std::uint64_t>(resources, "bytes_per_input_row", 20000, 1024, 1000000);
     parallel_iceberg = resources.value("parallel_iceberg", false);
     require(compute_bytes + 2 * gib + 2 * extraction.page_bytes +
@@ -186,18 +203,42 @@ Config::Config(const fs::path& path) : directory(fs::absolute(path).parent_path(
             const auto sha = reference.at("stock_result_sha256").at(code).get<std::string>();
             ds::verify_sha256(sha, sha);
         }
+        if (fast && reference.contains("fast_panel_row_sha256")) {
+            const auto& hashes = reference.at("fast_panel_row_sha256");
+            check_code_map(hashes, plan.codes, "fast reference rows");
+            for (const auto& code : plan.codes) {
+                const auto sha = hashes.at(code).get<std::string>();
+                ds::verify_sha256(sha, sha);
+            }
+        }
     }
 
-    probe = resolve(directory, run.at("probe"), "path");
-    const auto probe_sha = run.at("probe").at("sha256").get<std::string>();
-    ds::verify_sha256(pub::hash_file(probe).sha256, probe_sha);
-    const auto dependencies = run.at("probe").value("dependencies", Json::array());
+    const auto probe_config = run.value("probe", Json::object());
+    const auto transport = fast ? run.value("fast_transport", std::string("auto")) : "subprocess";
+    require(transport == "auto" || transport == "subprocess", "invalid fast transport");
+    if (fast && transport == "auto" && run.contains("page_core")) {
+        page_core = resolve(directory, run.at("page_core"), "path");
+        page_core_sha = run.at("page_core").at("sha256").get<std::string>();
+        ds::verify_sha256(page_core_sha, page_core_sha);
+    }
+    const auto& kernel_binding = page_core.empty() ? probe_config : run.at("page_core");
+    const auto probe_sha = kernel_binding.at("sha256").get<std::string>();
+    if (page_core.empty()) {
+        probe = resolve(directory, probe_config, "path");
+        if (fast) ds::verify_sha256(probe_sha, probe_sha);
+        else ds::verify_sha256(pub::hash_file(probe).sha256, probe_sha);
+    }
+    const auto dependencies = kernel_binding.value("dependencies", Json::array());
     require(dependencies.is_array(), "probe dependencies must be an array of signed files");
     for (const auto& dependency : dependencies) {
         const auto path = resolve(directory, dependency, "path");
-        ds::verify_sha256(pub::hash_file(path).sha256, dependency.at("sha256").get<std::string>());
+        const auto expected = dependency.at("sha256").get<std::string>();
+        if (fast) {
+            ds::verify_sha256(expected, expected);
+            resolved_dependencies.push_back({{"path", path_text(path)}, {"sha256", expected}});
+        } else ds::verify_sha256(pub::hash_file(path).sha256, expected);
     }
-    merger = resolve(directory, run, "merger");
+    if (!fast) merger = resolve(directory, run, "merger");
     scratch = resolve(directory, run, "scratch_root");
     artifact_root = resolve(directory, run, "artifact_root");
     require(disjoint(scratch, artifact_root), "scratch and durable artifact paths overlap");
@@ -208,6 +249,7 @@ Config::Config(const fs::path& path) : directory(fs::absolute(path).parent_path(
                 parameter_binding.at("runtime_content_sha256") == runtime_content &&
                 !plan.l1_trade_counts.empty(),
                 "live run requires S3, shared ledger, verified clients, L1 weights, frozen replay parameters and signed outputs");
+        require(!fast || reference.contains("fast_panel_row_sha256"), "live production-fast requires signed binary64 factor rows");
         require(input.at("plan").at("codes") == Json(plan.codes) &&
                 plan.l1_trade_counts.size() == plan.codes.size(), "live plan must contain the complete signed pool and L1 coverage");
         const auto cutoff = plan.date + " 09:35:00";
@@ -234,6 +276,10 @@ Config::Config(const fs::path& path) : directory(fs::absolute(path).parent_path(
             {"reference_sha256", run.contains("reference") ? run.at("reference").at("sha256") : Json(nullptr)},
             {"arrow_pages", true}, {"compact_stock_pages", format == ds::EnvelopeFormat::szpages3}}},
         {"acceptance_scope", live ? "signed_business_day" : "offline_replay"}};
+    if (fast) {
+        identity["execution"]["score_mode"] = "production-fast";
+        identity["execution"]["transport"] = page_core.empty() ? "stock-stream" : "in-process";
+    }
 }
 
 std::unique_ptr<pub::ObjectStore> make_store(const Config& cfg) {
@@ -284,6 +330,54 @@ Json scope_observation(bool live) {
 #else
     throw std::runtime_error("live Doris requires Linux");
 #endif
+}
+
+ds::Fetch fetch_for(const Config& cfg) {
+    const auto& input = cfg.input;
+    if (cfg.live) {
+        const auto client = resolve(cfg.input_directory, input, "prepared_mysql");
+        ds::verify_sha256(pub::hash_file(client).sha256, input.at("prepared_mysql_sha256").get<std::string>());
+        return ds::doris_source(resolve(cfg.input_directory, input, "trading_calendar"), cfg.extraction.query_workers, client);
+    }
+    std::map<std::string, fs::path> sources;
+    for (const auto& [name, columns] : raw_columns) {
+        (void)columns;
+        sources.emplace(name, resolve(cfg.input_directory, input.at("replay_tables"), name.c_str()));
+    }
+    return ds::replay_source(sources);
+}
+
+using Channels = std::map<std::string, std::vector<ds::ChannelRow>>;
+
+ds::Envelope stock_envelope(const Config& cfg, const ds::Stock& stock, const Channels& channels) {
+    const auto found = channels.find(stock.code);
+    const std::vector<ds::ChannelRow> empty;
+    const auto& channel = found == channels.end() ? empty : found->second;
+    // The frozen Python packet uses SZPAGES2 only when it has channel evidence.
+    const auto format = cfg.format == ds::EnvelopeFormat::szpages2 && channel.empty()
+        ? ds::EnvelopeFormat::szpages1 : cfg.format;
+    return ds::opening_envelope(stock, format, channel, cfg.batch_rows);
+}
+
+struct StockWork {
+    std::vector<std::string> options;
+    std::uint64_t estimate, response, iceberg;
+};
+
+StockWork stock_work(const Config& cfg, const std::string& code, std::uint64_t rows) {
+    require(rows <= cfg.compute_bytes / cfg.bytes_per_row, "stock input exceeds probe memory reservation");
+    auto estimate = rows * cfg.bytes_per_row;
+    auto options = cfg.option_vectors.at(code).get<std::vector<std::string>>();
+    const auto response_floor = unsigned_number(options[26]);
+    const auto iceberg_floor = unsigned_number(options[34]);
+    if (response_floor != 2 * gib || iceberg_floor != gib)
+        estimate = std::max(estimate, std::max(response_floor, iceberg_floor) + 2 * gib);
+    const auto usable = cfg.live ? (rows * cfg.bytes_per_row) * 3 / 4 : 0;
+    const auto response = std::max(response_floor, std::min(usable, 32 * gib));
+    const auto iceberg = std::max(iceberg_floor, std::min(usable, 16 * gib));
+    options[26] = std::to_string(response);
+    options[34] = std::to_string(iceberg);
+    return {std::move(options), estimate, response, iceberg};
 }
 
 struct DayClock {
@@ -355,19 +449,7 @@ void Day::load_checkpoints() {
 
 Json Day::score() {
     const auto& input = cfg.input;
-    ds::Fetch fetch;
-    if (cfg.live) {
-        const auto client = resolve(cfg.input_directory, input, "prepared_mysql");
-        ds::verify_sha256(pub::hash_file(client).sha256, input.at("prepared_mysql_sha256").get<std::string>());
-        fetch = ds::doris_source(resolve(cfg.input_directory, input, "trading_calendar"), cfg.extraction.query_workers, client);
-    } else {
-        std::map<std::string, fs::path> sources;
-        for (const auto& [name, columns] : raw_columns) {
-            (void)columns;
-            sources.emplace(name, resolve(cfg.input_directory, input.at("replay_tables"), name.c_str()));
-        }
-        fetch = ds::replay_source(sources);
-    }
+    const auto fetch = fetch_for(cfg);
     std::optional<ds::ResourceLedger> ledger;
     std::optional<ds::ResourceLedger::Lease> running_lease, final_lease;
     const unsigned first_slots = cfg.workers + 1;
@@ -378,7 +460,7 @@ Json Day::score() {
         running_lease = ledger->try_acquire(first_slots, cfg.compute_bytes + 2 * gib, "szse344-probe");
         require(running_lease.has_value(), "shared ledger did not admit Shenzhen probe");
     }
-    const auto channels = input.value("channel_rows", std::map<std::string, std::vector<ds::ChannelRow>>{});
+    const auto channels = input.value("channel_rows", Channels{});
     std::vector<std::string> args{"opening-stock-stream", std::to_string(cfg.workers),
                                   std::to_string(cfg.compute_bytes), std::to_string(cfg.final_workers)};
     if (cfg.parallel_iceberg) args.emplace_back("parallel-iceberg");
@@ -386,6 +468,7 @@ Json Day::score() {
     std::mutex jobs_lock;
     std::map<std::uint64_t, Json> jobs;
     std::uint64_t submitted = 0;
+    std::uint64_t request_pipe_bytes = 0, response_pipe_bytes = 0;
     unsigned completed = 0;
     const std::set<std::string> cached = [&] {
         std::set<std::string> keys;
@@ -401,6 +484,7 @@ Json Day::score() {
             Header header;
             std::string reply;
             while (probe.receive(header, reply)) {
+                response_pipe_bytes += sizeof(header) + reply.size();
                 if (header[1]) throw std::runtime_error("probe rejected ordinal " + std::to_string(header[0]) + ": " + reply);
                 Json stock;
                 {
@@ -439,18 +523,7 @@ Json Day::score() {
             catch (const std::exception& error) { throw std::runtime_error(day + "/" + stock.code + " " + error.what()); }
             std::uint64_t rows = 0;
             for (const auto& table : identities) rows += table.at("rows").get<std::uint64_t>();
-            require(rows <= cfg.compute_bytes / cfg.bytes_per_row, "stock input exceeds probe memory reservation");
-            auto estimate = rows * cfg.bytes_per_row;
-            auto options = cfg.option_vectors.at(stock.code).get<std::vector<std::string>>();
-            const auto response_floor = unsigned_number(options[26]);
-            const auto iceberg_floor = unsigned_number(options[34]);
-            if (response_floor != 2 * gib || iceberg_floor != gib)
-                estimate = std::max(estimate, std::max(response_floor, iceberg_floor) + 2 * gib);
-            const auto usable = cfg.live ? (rows * cfg.bytes_per_row) * 3 / 4 : 0;
-            const auto response = std::max(response_floor, std::min(usable, 32 * gib));
-            const auto iceberg = std::max(iceberg_floor, std::min(usable, 16 * gib));
-            options[26] = std::to_string(response);
-            options[34] = std::to_string(iceberg);
+            auto [options, estimate, response, iceberg] = stock_work(cfg, stock.code, rows);
             std::string parameters;
             for (const auto& option : options) parameters += option + '\0';
             if (cfg.parallel_iceberg && estimate >= 8 * gib) {
@@ -466,13 +539,7 @@ Json Day::score() {
                     estimate = limited;
                 }
             }
-            const auto channel_rows = channels.find(stock.code);
-            const std::vector<ds::ChannelRow> empty;
-            const auto& channel = channel_rows == channels.end() ? empty : channel_rows->second;
-            // The frozen Python packet uses SZPAGES2 only when it has channel evidence.
-            const auto format = cfg.format == ds::EnvelopeFormat::szpages2 && channel.empty()
-                ? ds::EnvelopeFormat::szpages1 : cfg.format;
-            const auto envelope = ds::opening_envelope(stock, format, channel, cfg.batch_rows);
+            const auto envelope = stock_envelope(cfg, stock, channels);
             const auto reserved = std::max({16 * mib, estimate, envelope.size + parameters.size()});
             require(reserved <= cfg.compute_bytes, "stock exceeds probe memory reservation: " + stock.code);
             {
@@ -482,6 +549,7 @@ Json Day::score() {
                     {"response_budget_bytes", response}, {"iceberg_budget_bytes", iceberg}});
             }
             probe.send({submitted++, reserved, parameters.size(), envelope.size}, parameters, envelope);
+            request_pipe_bytes += sizeof(Header) + parameters.size() + envelope.size;
         }, cfg.extraction, ledger ? &*ledger : nullptr);
         if (ledger && cfg.final_workers > first_slots) {
             final_lease = ledger->try_acquire(cfg.final_workers - first_slots, 0, "szse344-probe-drain");
@@ -498,6 +566,8 @@ Json Day::score() {
     if (extraction_error) std::rethrow_exception(extraction_error);
     require(status == 0 && jobs.empty() && stocks.size() == cfg.plan.codes.size() &&
             metrics.stocks == cfg.plan.codes.size(), "probe or gateway did not deliver the complete ordered pool");
+    if (!environment("SIRUI_SZSE344_PIPE_METRICS").empty())
+        std::clog << "audit_pipe_bytes=" << request_pipe_bytes + response_pipe_bytes << '\n';
     return metrics.json();
 }
 
@@ -638,8 +708,296 @@ Json Day::run() {
     return result(store.load(day, "model328").value(), resumed);
 }
 
+std::string fast_key(const Config& cfg, std::string relative) {
+    const auto prefix = cfg.run.value("key_prefix", std::string{});
+    return prefix.empty() ? relative : prefix + "/" + relative;
+}
+
+std::string fast_panel_key(const Config& cfg) {
+    return fast_key(cfg, "model328/shards/date=" + cfg.plan.date + ".parquet");
+}
+
+std::string fast_commit_key(const Config& cfg) {
+    return fast_key(cfg, "day_receipts/" + cfg.plan.date + "/model328/COMMIT.json");
+}
+
+std::optional<Json> load_fast_commit(const Config& cfg, pub::ObjectStore& store) {
+    const auto stored = pub::read_object(store, fast_commit_key(cfg), 4 * mib);
+    if (!stored) return std::nullopt;
+    auto commit = Json::parse(stored->bytes);
+    const auto content = commit.at("content_sha256").get<std::string>();
+    commit.erase("content_sha256");
+    ds::verify_sha256(digest_of(commit), content);
+    require(commit.at("schema_version") == "szse344-production-fast-commit-v1" &&
+        commit.at("date").get<std::string>() == cfg.plan.date &&
+        commit.at("run_identity_sha256").get<std::string>() == digest_of(cfg.identity) &&
+        commit.at("rows") == cfg.plan.codes.size() && commit.at("factor_columns") == FactorRow{}.size(),
+        "fast day COMMIT identity differs");
+    const auto& panel = commit.at("panel");
+    const auto key = fast_panel_key(cfg);
+    require(panel.at("key").get<std::string>() == key, "fast COMMIT points to a foreign panel");
+    pub::verify(store, key, panel.at("sha256").get<std::string>(), panel.at("bytes").get<std::uint64_t>());
+    commit["content_sha256"] = content;
+    return Json{{"complete", true}, {"date", cfg.plan.date}, {"rows", cfg.plan.codes.size()},
+        {"factor_columns", FactorRow{}.size()}, {"day_receipt_sha256", stored->digest.sha256},
+        {"receipt", std::move(commit)}, {"resumed", true}, {"scored_stocks", 0}};
+}
+
+class FastDay {
+    using Pool = PrioritySlotPool;
+    using Steady = std::chrono::steady_clock;
+
+public:
+    FastDay(Config cfg, const DayClock& clock)
+        : cfg(std::move(cfg)), store(make_store(this->cfg)), clock(clock), start(clock.now()),
+          lock(this->cfg.scratch / (".szse344-fast-" + this->cfg.plan.date + ".lock")),
+          decoder(this->cfg.manifest), channels(this->cfg.input.value("channel_rows", Channels{})) {}
+
+    const Config cfg;
+    std::unique_ptr<pub::ObjectStore> store;
+    const DayClock& clock;
+    const double start;
+
+    std::uint64_t reservation() const {
+        // Result rows, Arrow builders, Parquet encoding, and two full object payloads.
+        return 64 * mib + 12 * sizeof(FactorRow) * cfg.plan.codes.size();
+    }
+
+    void extract(std::size_t index, Pool& pool, FastProbe& probe, std::uint64_t cap,
+            unsigned stop_stocks, unsigned light_rows, unsigned total_slots) {
+        values.resize(cfg.plan.codes.size());
+        const auto& keys = cfg.plan.codes;
+        std::vector<bool> delivered(keys.size());
+        const std::set<std::string> priority(cfg.plan.priority.begin(), cfg.plan.priority.end());
+        const auto fetch_slots = cfg.extraction_slots();
+        const auto fetch_bytes = cfg.extraction_bytes();
+        require(reservation() + fetch_bytes + 16 * mib <= cap, "day setup exceeds shared memory budget");
+        pool.acquire_service(fetch_slots, fetch_bytes, index);
+        try {
+            queries = ds::stream(cfg.plan, fetch_for(cfg), [&](ds::Stock stock) {
+                const auto position = std::lower_bound(keys.begin(), keys.end(), stock.code);
+                require(position != keys.end() && *position == stock.code && stock.date == cfg.plan.date,
+                        "unexpected stock-day from A1");
+                const auto ordinal = static_cast<std::size_t>(position - keys.begin());
+                require(!delivered[ordinal], "duplicate stock-day from A1");
+                delivered[ordinal] = true;
+                std::uint64_t rows = 0;
+                std::map<const arrow::Buffer*, std::shared_ptr<arrow::Buffer>> owned;
+                for (const auto& [name, source] : stock.tables) {
+                    (void)name;
+                    rows += source.table->num_rows();
+                    // A1 stock slices may retain the entire page's backing arrays.
+                    for (const auto& column : source.table->columns())
+                        for (const auto& chunk : column->chunks())
+                            for (auto buffer : chunk->data()->buffers) {
+                                if (!buffer) continue;
+                                while (auto parent = buffer->parent()) buffer = std::move(parent);
+                                owned.try_emplace(buffer.get(), buffer);
+                            }
+                }
+                auto work = stock_work(cfg, stock.code, rows);
+                const auto channel = channels.find(stock.code);
+                const auto evidence_bytes = channel == channels.end() ? 0 : channel->second.size() * 128;
+                auto bytes = std::max(16 * mib, work.estimate + evidence_bytes);
+                std::uint64_t backing_bytes = 0;
+                Pool::Buffers buffers;
+                for (auto& [buffer, handle] : owned) {
+                    backing_bytes += buffer->capacity();
+                    buffers.push_back(std::move(handle));
+                }
+                const auto available = cap - reservation() - fetch_bytes;
+                require(bytes <= cfg.compute_bytes && bytes + backing_bytes <= available,
+                        "stock and retained Arrow page exceed shared memory budget: " + stock.code);
+                const auto parallel_bytes = std::max({bytes, work.iceberg + work.response / 2 + 4 * gib,
+                    work.response + rows * cfg.bytes_per_row + 4 * gib});
+                const bool overlap = cfg.parallel_iceberg && fetch_slots + 2 <= total_slots && bytes >= 8 * gib &&
+                    parallel_bytes <= cfg.compute_bytes && parallel_bytes + backing_bytes <= available;
+                if (overlap) bytes = parallel_bytes;
+                const auto kind = priority.contains(stock.code) || bytes >= 8 * gib ? Pool::StockClass::heavy :
+                    rows <= light_rows && evidence_bytes == 0 ? Pool::StockClass::light : Pool::StockClass::normal;
+                pool.submit(index, kind, bytes, std::move(buffers), [&, stock = std::move(stock), ordinal, bytes,
+                        work = std::move(work), kind, stop_stocks, overlap] {
+                    const auto started = Steady::now();
+                    try {
+                        const auto tables = ds::input_identities(stock, cfg.extraction.pandas_infer_string);
+                        ds::verify_sha256(ds::identities_sha256(tables), cfg.expected_inputs.at(stock.code).get<std::string>());
+                        const auto envelope = stock_envelope(cfg, stock, channels);
+                        const auto result = probe.score(envelope, work.options, bytes, decoder, overlap);
+                        if (cfg.reference.contains("fast_panel_row_sha256"))
+                            ds::verify_sha256(factor_row_sha256(result),
+                                cfg.reference.at("fast_panel_row_sha256").at(stock.code).get<std::string>());
+                        values[ordinal] = result;
+                    } catch (const std::exception& error) {
+                        throw std::runtime_error(cfg.plan.date + "/" + stock.code + " " + error.what());
+                    }
+                    const auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(Steady::now() - started).count();
+                    score_ns += ns;
+                    if (kind == Pool::StockClass::light && ns >= 50'000'000) ++light_overruns;
+                    if (++scored == stop_stocks) throw Interrupted("stopped during an uncommitted fast day");
+                }, overlap ? 2 : 1);
+            }, cfg.extraction);
+        } catch (...) {
+            pool.release_service(fetch_slots, fetch_bytes, false);
+            throw;
+        }
+        pool.release_service(fetch_slots, fetch_bytes, false);
+        pool.seal(index);
+    }
+
+    Json publish(const std::string& attempt) {
+        require(queries.stocks == values.size() && scored == values.size(), "incomplete fast stock-day");
+        const auto before_publish = clock.now();
+        const auto panel = encode_panel(cfg.plan.date, cfg.plan.codes,
+            cfg.identity.at("model_columns").get<std::vector<std::string>>(), values);
+        const auto key = fast_panel_key(cfg);
+        const auto observed = pub::publish_bytes(*store, key,
+            {reinterpret_cast<const char*>(panel->data()), static_cast<std::size_t>(panel->size())});
+        Json commit{{"schema_version", "szse344-production-fast-commit-v1"}, {"date", cfg.plan.date},
+            {"attempt", attempt}, {"run_identity_sha256", digest_of(cfg.identity)}, {"rows", values.size()},
+            {"factor_columns", FactorRow{}.size()}, {"panel", {{"key", key}, {"sha256", observed.sha256}, {"bytes", observed.bytes}}},
+            {"signed_stock_result_comparison", cfg.reference.contains("fast_panel_row_sha256")},
+            {"queries", queries.json()}, {"scope_resources", scope_observation(cfg.live)},
+            {"stock_scoring_seconds_sum", score_ns.load() / 1e9}, {"light_stock_overruns_50ms", light_overruns.load()}};
+        commit["content_sha256"] = digest_of(commit);
+        const auto signed_commit = pub::publish_bytes(*store, fast_commit_key(cfg), pub::canonical_json(commit) + "\n");
+        const auto end = clock.now();
+        const auto result = Json{{"complete", true}, {"date", cfg.plan.date}, {"rows", values.size()},
+            {"factor_columns", FactorRow{}.size()}, {"day_receipt_sha256", signed_commit.sha256},
+            {"run_identity_sha256", commit.at("run_identity_sha256")}, {"resumed", false}, {"scored_stocks", scored.load()},
+            {"stock_checkpoint_files", 0}, {"published_objects", 2}, {"panel_bytes", observed.bytes},
+            {"signed_stock_result_comparison", commit.at("signed_stock_result_comparison")},
+            {"prepublication_wall_seconds", std::max(1e-9, before_publish - start)},
+            {"publication_seconds", std::max(1e-9, end - before_publish)},
+            {"light_stock_overruns_50ms", light_overruns.load()},
+            {"business_wall_seconds", std::max(1e-9, end - start)}};
+        std::clog << "production-fast " << cfg.plan.date << " committed " << observed.sha256 << '\n';
+        return result;
+    }
+
+private:
+    guard::Lock lock;
+    FastDecoder decoder;
+    Channels channels;
+    std::vector<FactorRow> values;
+    ds::Metrics queries;
+    std::atomic_size_t scored{}, light_overruns{};
+    std::atomic_uint64_t score_ns{};
+};
+
+struct Campaign {
+    std::vector<fs::path> days;
+    std::string attempt;
+    unsigned slots = 16, prefetch = 2, light_rows = 256, stop_days = 0, stop_stocks = 0;
+    std::uint64_t memory = fast_memory_limit;
+};
+
+void check_attempt(std::string_view attempt) {
+    require(!attempt.empty() && attempt.size() <= 120 &&
+            attempt.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789") != 0 &&
+            attempt.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-") == attempt.npos,
+            "run requires an alphanumeric publication attempt");
+}
+
+Json run_fast(const DayClock& clock, Campaign plan, Config first) {
+    check_attempt(plan.attempt);
+    const bool live = first.live;
+    (void)scope_observation(live);
+    require(!live || (plan.slots == 16 && !plan.stop_days && !plan.stop_stocks),
+            "live production-fast requires 16 slots and disables replay interruptions");
+    const auto ledger_config = [&](const Config& cfg) -> Json {
+        if (!cfg.input.contains("resource_ledger")) return nullptr;
+        auto binding = cfg.input.at("resource_ledger");
+        binding["path"] = path_text(resolve(cfg.input_directory, binding, "path"));
+        return binding;
+    };
+    const auto binding = ledger_config(first);
+    std::optional<ds::ResourceLedger::Lease> lease;
+    if (!binding.is_null()) {
+        const auto bytes = binding.at("memory_bytes").get<std::uint64_t>();
+        plan.memory = std::min(plan.memory, bytes);
+        // One reservation covers the pool, A1 and publication. A1's ResearchGateway
+        // continues to acquire the independent shared account SQL locks.
+        const ds::ResourceLedger ledger(utf8_path(binding.at("path").get<std::string>()),
+            binding.at("workers").get<unsigned>(), bytes);
+        lease = ledger.try_acquire(plan.slots, plan.memory, "szse344-production-fast");
+        require(lease.has_value(), "shared ledger did not admit production-fast");
+    }
+#ifdef _WIN32
+    _putenv_s("OPENBLAS_NUM_THREADS", "1");
+#else
+    if (setenv("OPENBLAS_NUM_THREADS", "1", 1)) throw std::runtime_error("cannot limit OpenBLAS threads");
+#endif
+    const auto kernel = [](const Config& cfg) {
+        return Json{{"path", path_text(cfg.page_core.empty() ? cfg.probe : cfg.page_core)},
+            {"transport", cfg.identity.at("execution").at("transport")},
+            {"sha256", cfg.identity.at("execution").at("executable_sha256")},
+            {"dependencies", cfg.resolved_dependencies}};
+    };
+    const auto execution = kernel(first);
+    std::unique_ptr<FastProbe> probe;
+    PrioritySlotPool pool(plan.slots, plan.memory, plan.prefetch);
+    std::vector<Json> results(plan.days.size());
+    std::jthread publisher([&] {
+        try {
+            unsigned committed = 0;
+            while (auto publication = pool.next_publication()) {
+                pool.acquire_service(1, 0, std::nullopt);
+                publication->work();
+                pool.release_service(1, 0, true);
+                publication->work = {};
+                pool.published(publication->reservation);
+                if (++committed == plan.stop_days) throw Interrupted("stopped after a durable fast day COMMIT");
+            }
+        } catch (...) {
+            pool.fail(std::current_exception());
+        }
+    });
+    std::string previous;
+    try {
+        for (std::size_t i = 0; i < plan.days.size(); ++i) {
+            pool.check();
+            auto cfg = i == 0 ? std::move(first) : Config(plan.days[i], ScoreMode::fast);
+            require(cfg.plan.date > previous && cfg.live == live && ledger_config(cfg) == binding &&
+                kernel(cfg) == execution, "campaign days must be chronological and share mode, ledger and kernel");
+            previous = cfg.plan.date;
+            auto day = std::make_shared<FastDay>(std::move(cfg), clock);
+            if (auto existing = load_fast_commit(day->cfg, *day->store)) {
+                existing->erase("receipt");
+                (*existing)["verification_wall_seconds"] = std::max(1e-9, clock.now() - day->start);
+                results[i] = std::move(*existing);
+                continue;
+            }
+            if (!probe) {
+                const auto& config = day->cfg;
+                for (const auto& asset : config.resolved_dependencies)
+                    ds::verify_sha256(pub::hash_file(utf8_path(asset.at("path").get<std::string>())).sha256,
+                        asset.at("sha256").get<std::string>());
+                if (config.page_core.empty())
+                    ds::verify_sha256(pub::hash_file(config.probe).sha256, execution.at("sha256").get<std::string>());
+                probe = std::make_unique<FastProbe>(config.page_core, config.page_core_sha, config.probe,
+                    plan.slots, plan.memory);
+            }
+            pool.begin(i, day->reservation(), day->cfg.compute_bytes, [&, i, day] { results[i] = day->publish(plan.attempt); });
+            day->extract(i, pool, *probe, plan.memory, plan.stop_stocks, plan.light_rows, plan.slots);
+        }
+    } catch (...) {
+        pool.fail(std::current_exception());
+    }
+    pool.close();
+    publisher.join();
+    pool.check();
+    if (probe) probe->finish();
+    auto metrics = pool.metrics();
+    metrics["pipe_bytes"] = probe ? probe->pipe_bytes() : 0;
+    metrics["memory_limit_bytes"] = plan.memory;
+    metrics["slots"] = plan.slots;
+    metrics["prefetch_days"] = plan.prefetch;
+    metrics["wall_seconds"] = clock.elapsed();
+    return {{"complete", true}, {"days", std::move(results)}, {"metrics", std::move(metrics)}};
+}
+
 int run(int argc, char** argv) {
-    require(argc >= 3, "usage: szse344_driver run|verify|prepare-options|prepare-reference CONFIG.json [--attempt NAME]");
+    require(argc >= 3, "usage: szse344_driver run|verify|campaign|prepare-options|prepare-reference CONFIG.json [--mode MODE]");
     const std::string command = argv[1];
     if (command == "prepare-options" || command == "prepare-reference") {
         require(argc == 3, "prepare command accepts only a configuration");
@@ -649,12 +1007,76 @@ int run(int argc, char** argv) {
         return 0;
     }
     const DayClock clock;
+#ifdef __linux__
+    std::signal(SIGPIPE, SIG_IGN);
+#endif
+    if (command == "campaign") {
+        const auto path = utf8_path(argv[2]);
+        const auto document = read_json(path);
+        require(document.at("schema_version") == "szse344-driver-campaign-v1", "unknown campaign configuration");
+        Campaign plan;
+        plan.attempt = document.at("attempt").get<std::string>();
+        plan.slots = limit<unsigned>(document, "slots", 16, 5, 16);
+        plan.prefetch = limit<unsigned>(document, "prefetch_days", 2, 1, 2);
+        plan.light_rows = limit<unsigned>(document, "light_stock_max_rows", 256, 0, 256);
+        plan.memory = limit<std::uint64_t>(document, "memory_bytes", fast_memory_limit, 256 * mib, fast_memory_limit);
+        const auto& days = document.at("days");
+        require(days.is_array() && !days.empty() && days.size() <= 683, "campaign requires 1–683 day configurations");
+        for (const auto& day : days)
+            plan.days.push_back(resolve(fs::absolute(path).parent_path(), Json{{"path", day}}, "path"));
+        if (argc == 5 && std::string_view(argv[3]) == "--stop-after-days") {
+            const auto count = unsigned_number(argv[4]);
+            require(count > 0 && count <= days.size(), "invalid replay interrupt day count");
+            plan.stop_days = static_cast<unsigned>(count);
+        } else require(argc == 3, "invalid campaign option");
+        Config first(plan.days.front(), ScoreMode::fast);
+        auto result = run_fast(clock, std::move(plan), std::move(first));
+        result["schema_version"] = "szse344-driver-campaign-result-v1";
+        std::cout << result.dump() << '\n';
+        return 0;
+    }
     require(command == "run" || command == "verify", "unknown driver command");
-    const Config cfg(utf8_path(argv[2]));
+    std::optional<ScoreMode> mode;
+    Hooks hooks;
+    std::string attempt;
+    for (int i = 3; i < argc; ++i) {
+        const std::string_view arg = argv[i];
+        if (arg == "--mode" && i + 1 < argc && !mode) mode = score_mode(argv[++i]);
+        else if (command == "verify") throw std::invalid_argument("verify accepts only a configuration and mode");
+        else if (arg == "--stop-after-commit") hooks.stop_commit = true;
+        else if (arg == "--attempt" && i + 1 < argc) attempt = argv[++i];
+        else if ((arg == "--stop-after-stock" || arg == "--stop-after-source") && i + 1 < argc) {
+            const auto count = unsigned_number(argv[++i]);
+            require(count > 0 && count <= std::numeric_limits<unsigned>::max(), "invalid replay interrupt count");
+            if (arg == "--stop-after-stock") hooks.stop_stocks = static_cast<unsigned>(count);
+            else hooks.stop_sources = static_cast<unsigned>(count);
+        } else throw std::invalid_argument("invalid driver option");
+    }
+    const auto path = utf8_path(argv[2]);
+    Config cfg(path, mode);
+    if (cfg.fast) {
+        if (command == "verify") {
+            auto storage = make_store(cfg);
+            const auto receipt = load_fast_commit(cfg, *storage);
+            require(receipt.has_value(), "no verified production-fast day COMMIT");
+            std::cout << receipt->dump() << '\n';
+            return 0;
+        }
+        require(!hooks.stop_sources && hooks.stop_stocks <= cfg.plan.codes.size(), "invalid fast replay interrupt");
+        Campaign plan;
+        plan.days = {path};
+        plan.attempt = std::move(attempt);
+        plan.stop_days = hooks.stop_commit;
+        plan.stop_stocks = hooks.stop_stocks;
+        const auto result = run_fast(clock, std::move(plan), std::move(cfg));
+        auto day = result.at("days").at(0);
+        day["metrics"] = result.at("metrics");
+        std::cout << day.dump() << '\n';
+        return 0;
+    }
     auto storage = make_store(cfg);
     pub::ReceiptStore store(*storage, cfg.artifact_root, cfg.run.value("key_prefix", std::string{}), cfg.identity, cfg.manifest);
     if (command == "verify") {
-        require(argc == 3, "verify accepts only a configuration");
         require(store.read_json("run_identity.json") == cfg.identity, "durable run identity differs");
         const auto receipt = store.load(cfg.plan.date, "model328");
         require(receipt.has_value(), "no fully verified model328 day receipt");
@@ -663,29 +1085,10 @@ int run(int argc, char** argv) {
         return 0;
     }
     (void)scope_observation(cfg.live);
-    Hooks hooks;
-    std::string attempt;
-    for (int i = 3; i < argc; ++i) {
-        const std::string_view arg = argv[i];
-        if (arg == "--stop-after-commit") hooks.stop_commit = true;
-        else if (arg == "--attempt" && i + 1 < argc) attempt = argv[++i];
-        else if ((arg == "--stop-after-stock" || arg == "--stop-after-source") && i + 1 < argc) {
-            const auto count = unsigned_number(argv[++i]);
-            require(count > 0 && count <= (arg == "--stop-after-stock" ? cfg.plan.codes.size() : 4),
-                    "invalid replay interrupt count");
-            if (arg == "--stop-after-stock") hooks.stop_stocks = static_cast<unsigned>(count);
-            else hooks.stop_sources = static_cast<unsigned>(count);
-        } else throw std::invalid_argument("invalid driver option");
-    }
-    require(!attempt.empty() && attempt.size() <= 120 &&
-            attempt.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789") != 0 &&
-            attempt.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-") == attempt.npos,
-            "run requires an alphanumeric publication attempt");
+    check_attempt(attempt);
+    require(hooks.stop_stocks <= cfg.plan.codes.size() && hooks.stop_sources <= 4, "invalid replay interrupt count");
     require(!cfg.live || !(hooks.stop_stocks || hooks.stop_sources || hooks.stop_commit),
             "interrupt injection is only enabled for offline replay");
-#ifdef __linux__
-    std::signal(SIGPIPE, SIG_IGN);
-#endif
     // Share the A3 advisory lock implementation. It also serializes the
     // offline entry point and two commands using the same hot run directory.
     const auto lock = guard::Lock(cfg.scratch / ".szse344-driver.lock");

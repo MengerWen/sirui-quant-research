@@ -6,6 +6,7 @@
 #include <parquet/arrow/writer.h>
 
 #include <bit>
+#include <bitset>
 #include <cmath>
 #include <fstream>
 #include <numeric>
@@ -351,6 +352,32 @@ std::shared_ptr<arrow::Array> parquet_column(const std::string& name, const std:
     }
     return checked(builder.Finish());
 }
+
+std::shared_ptr<arrow::Table> parquet_table(const std::vector<std::string>& names, const arrow::ArrayVector& arrays) {
+    arrow::FieldVector fields;
+    Json pandas_columns = Json::array();
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        const auto& name = names[i];
+        const auto& array = arrays[i];
+        const bool text = array->type_id() == arrow::Type::STRING;
+        const auto dtype = array->type_id() == arrow::Type::INT64 ? "int64" : "float64";
+        pandas_columns.push_back({{"name", name}, {"field_name", name},
+            {"pandas_type", text ? "unicode" : dtype}, {"numpy_type", text ? "object" : dtype},
+            {"metadata", nullptr}});
+        fields.push_back(arrow::field(name, array->type()));
+    }
+    const Json pandas{{"columns", std::move(pandas_columns)}, {"index_columns", Json::array()},
+        {"column_indexes", Json::array()}, {"creator", {{"library", "szse344_driver"}, {"version", "1"}}},
+        {"pandas_version", "2.3.3"}};
+    auto schema = arrow::schema(std::move(fields), arrow::key_value_metadata({"pandas"}, {pandas.dump()}));
+    return arrow::Table::Make(std::move(schema), arrays);
+}
+
+void write_table(const arrow::Table& table, const std::shared_ptr<arrow::io::OutputStream>& out, std::int64_t group_size) {
+    const auto properties = parquet::WriterProperties::Builder().compression(parquet::Compression::SNAPPY)->build();
+    const auto arrow_properties = parquet::ArrowWriterProperties::Builder().store_schema()->build();
+    checked(parquet::arrow::WriteTable(table, arrow::default_memory_pool(), out, group_size, properties, arrow_properties));
+}
 }  // namespace
 
 Json read_json(const fs::path& path, std::uint64_t limit) {
@@ -367,6 +394,119 @@ Batch read_packet(std::string_view bytes) {
             checked(raw->Tell()) == static_cast<std::int64_t>(bytes.size()), "invalid stock response IPC extent");
     checked(batch->ValidateFull());
     return batch;
+}
+
+double missing_factor() { return std::bit_cast<double>(UINT64_C(0x7ff8000000000000)); }
+
+std::string factor_row_sha256(const FactorRow& row) {
+    static_assert(std::endian::native == std::endian::little);
+    static_assert(sizeof(FactorRow) == 344 * sizeof(double));
+    return pub::hash_bytes({reinterpret_cast<const char*>(row.data()), sizeof(row)}).sha256;
+}
+
+FastDecoder::FastDecoder(const Json& manifest) {
+    std::array<std::size_t, 2> cancels{};
+    std::size_t depths = 0;
+    for (const auto& feature : manifest.at("features")) {
+        const auto index = feature.at("index").get<std::size_t>();
+        require(index < FactorRow{}.size(), "fast factor index outside panel");
+        const auto& source = feature.at("source");
+        if (source == "old") {
+            auto name = feature.at("original_column").get<std::string>();
+            constexpr std::string_view suffix = "__den_all_orders__win_0930_0935";
+            require(name.ends_with(suffix), "invalid original factor name");
+            name.resize(name.size() - suffix.size());
+            const bool buy = name.ends_with("__side_buy");
+            require(buy || name.ends_with("__side_sell"), "invalid original factor direction");
+            name.resize(name.size() - (buy ? std::string_view("__side_buy").size() : std::string_view("__side_sell").size()));
+            if (name == "f26_aggburst_c__score_v2" || name == "f27_childseq_c__score_v2")
+                name.resize(name.size() - std::string_view("__score_v2").size());
+            auto& position = old_.try_emplace(name, std::array{-1, -1}).first->second[!buy];
+            require(position == -1, "duplicate original factor direction");
+            position = static_cast<int>(index);
+        } else if (source == "depth") {
+            depth_.at(depths++) = index;
+        } else {
+            require(source == "cancel_buy" || source == "cancel_sell", "unknown factor source");
+            const unsigned side = source == "cancel_sell";
+            require(cancels[side] < 24, "too many directional cancellation factors");
+            cancel_[24 * side + cancels[side]++] = index;
+        }
+    }
+    require(depths == depth_.size() && cancels[0] == 24 && cancels[1] == 24, "fast factor dimensions differ");
+}
+
+FactorRow FastDecoder::decode(std::string_view bytes) const {
+    const auto packet = read_packet(bytes);
+    require(packet->schema()->field_names() == std::vector<std::string>{"factors", "proxies", "cancel", "depth"},
+            "production-fast four-field response differs");
+    FactorRow result;
+    std::bitset<344> seen;
+    const auto set = [&](std::size_t index, double value) {
+        require(!seen.test(index) && !std::isinf(value), "duplicate or infinite fast factor");
+        seen.set(index);
+        result[index] = std::isnan(value) ? missing_factor() : value;
+    };
+    for (const auto& rows : {records(packet, "factors"), records(packet, "proxies")}) {
+        const auto alias = field<arrow::StringArray>(rows, "alias");
+        const auto side = field<arrow::Int64Array>(rows, "side");
+        const auto value = field<arrow::DoubleArray>(rows, "value");
+        for (std::int64_t i = 0; i < rows->num_rows(); ++i) {
+            const auto found = old_.find(alias->GetView(i));
+            const auto direction = side->Value(i);
+            require(found != old_.end() && (direction == 1 || direction == -1), "unknown original factor");
+            const auto index = found->second[direction == -1];
+            require(index >= 0, "unknown original factor direction");
+            set(index, value->Value(i));
+        }
+    }
+    const auto cancel = records(packet, "cancel");
+    const auto depth = records(packet, "depth");
+    require(cancel->num_rows() == 48 && depth->num_rows() == 24, "fast cancel or depth factor coverage differs");
+    const auto cancel_index = field<arrow::Int64Array>(cancel, "factor_index");
+    const auto direction = field<arrow::Int64Array>(cancel, "direction");
+    const auto cancel_values = field<arrow::DoubleArray>(cancel, "value");
+    const auto depth_index = field<arrow::Int64Array>(depth, "factor_index");
+    const auto depth_values = field<arrow::DoubleArray>(depth, "value");
+    for (std::int64_t i = 0; i < 48; ++i) {
+        require(cancel_index->Value(i) == i % 24 && direction->Value(i) == i / 24,
+                "fast cancellation factor axes differ");
+        set(cancel_[i], cancel_values->Value(i));
+    }
+    for (std::int64_t i = 0; i < 24; ++i) {
+        require(depth_index->Value(i) == i, "fast depth factor order differs");
+        set(depth_[i], depth_values->Value(i));
+    }
+    require(seen.all(), "fast response omits registered factors");
+    return result;
+}
+
+std::shared_ptr<arrow::Buffer> encode_panel(const std::string& day, const ds::Codes& codes,
+    const std::vector<std::string>& names, std::span<const FactorRow> rows) {
+    require(names.size() == FactorRow{}.size() && !codes.empty() && codes.size() == rows.size(),
+            "fast panel dimensions differ");
+    arrow::ArrayVector columns;
+    arrow::StringBuilder dates, keys;
+    for (const auto& code : codes) {
+        checked(dates.Append(day));
+        checked(keys.Append(code));
+    }
+    columns.push_back(checked(dates.Finish()));
+    columns.push_back(checked(keys.Finish()));
+    for (std::size_t col = 0; col < names.size(); ++col) {
+        arrow::DoubleBuilder builder;
+        checked(builder.Reserve(rows.size()));
+        for (const auto& row : rows) {
+            if (std::isnan(row[col])) builder.UnsafeAppendNull();
+            else builder.UnsafeAppend(row[col]);
+        }
+        columns.push_back(checked(builder.Finish()));
+    }
+    std::vector<std::string> all_names{"date", "code"};
+    all_names.insert(all_names.end(), names.begin(), names.end());
+    auto stream = checked(arrow::io::BufferOutputStream::Create());
+    write_table(*parquet_table(all_names, columns), stream, 1024 * 1024);
+    return checked(stream->Finish());
 }
 
 Json decode_stock(std::string_view bytes, const std::string& day, const std::string& code,
@@ -463,8 +603,6 @@ void write_parquet(const fs::path& path, const std::vector<std::string>& names,
                    const std::vector<Json>& rows, bool panel) {
     require(!rows.empty(), "cannot write an empty day table");
     std::vector<std::shared_ptr<arrow::Array>> arrays;
-    std::vector<std::shared_ptr<arrow::Field>> fields;
-    Json pandas_columns = Json::array();
     for (const auto& name : names) {
         const auto& sample = rows.front().at(name);
         std::shared_ptr<arrow::Array> array;
@@ -474,26 +612,12 @@ void write_parquet(const fs::path& path, const std::vector<std::string>& names,
             array = parquet_column<arrow::Int64Builder, std::int64_t>(name, rows);
         else
             array = parquet_column<arrow::DoubleBuilder, double>(name, rows);
-        const bool is_text = array->type_id() == arrow::Type::STRING;
-        const auto dtype = array->type_id() == arrow::Type::INT64 ? "int64" : "float64";
-        pandas_columns.push_back({{"name", name}, {"field_name", name},
-            {"pandas_type", is_text ? "unicode" : dtype}, {"numpy_type", is_text ? "object" : dtype},
-            {"metadata", nullptr}});
-        fields.push_back(arrow::field(name, array->type()));
         arrays.push_back(std::move(array));
     }
     // The unchanged four-source merger consumes the pandas flat dtype
     // metadata to preserve the old reader's schema across the merged panel.
-    const Json pandas{{"columns", pandas_columns}, {"index_columns", Json::array()},
-        {"column_indexes", Json::array()}, {"creator", {{"library", "szse344_driver"}, {"version", "1"}}},
-        {"pandas_version", "2.3.3"}};
-    const auto schema = arrow::schema(std::move(fields), arrow::key_value_metadata({"pandas"}, {pandas.dump()}));
-    const auto table = arrow::Table::Make(schema, arrays);
     auto stream = checked(arrow::io::FileOutputStream::Open(path_text(path)));
-    parquet::WriterProperties::Builder builder;
-    const auto properties = builder.compression(parquet::Compression::SNAPPY)->build();
-    const auto arrow_properties = parquet::ArrowWriterProperties::Builder().store_schema()->build();
-    checked(parquet::arrow::WriteTable(*table, arrow::default_memory_pool(), stream, 64 * 1024, properties, arrow_properties));
+    write_table(*parquet_table(names, arrays), stream, 64 * 1024);
     checked(stream->Close());
 }
 }  // namespace b2

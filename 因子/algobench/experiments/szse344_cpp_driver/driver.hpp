@@ -15,12 +15,13 @@ namespace fs = std::filesystem;
 using Json = ds::Json;
 using Columns = std::map<std::string, std::vector<std::string>, std::less<>>;
 using Header = std::array<std::uint64_t, 4>;
+using FactorRow = std::array<double, 344>;
 inline constexpr std::uint64_t mib = 1ULL << 20;
 inline constexpr std::uint64_t gib = 1ULL << 30;
 inline constexpr std::uint64_t max_reply = 16 * mib;
 
-inline void require(bool good, const std::string& reason) {
-    if (!good) throw std::invalid_argument(reason);
+inline void require(bool good, std::string_view reason) {
+    if (!good) throw std::invalid_argument(std::string(reason));
 }
 
 inline void checked(const arrow::Status& status) {
@@ -57,6 +58,39 @@ Json production_audit(const std::string& day, const ds::Codes& codes,
                       const std::map<std::string, Json>& stocks);
 void write_parquet(const fs::path& path, const std::vector<std::string>& names,
                    const std::vector<Json>& rows, bool panel = false);
+double missing_factor();
+std::string factor_row_sha256(const FactorRow& row);
+std::shared_ptr<arrow::Buffer> encode_panel(const std::string& day, const ds::Codes& codes,
+    const std::vector<std::string>& names, std::span<const FactorRow> rows);
+
+class FastDecoder {
+public:
+    explicit FastDecoder(const Json& manifest);
+    FactorRow decode(std::string_view bytes) const;
+
+private:
+    std::map<std::string, std::array<int, 2>, std::less<>> old_;
+    std::array<std::size_t, 48> cancel_{};
+    std::array<std::size_t, 24> depth_{};
+};
+
+// Both transports feed the same four-field decoder while the response is alive.
+class FastProbe {
+public:
+    FastProbe(const fs::path& library, const std::string& sha256, const fs::path& executable,
+        unsigned workers, std::uint64_t memory);
+    ~FastProbe();
+    FastProbe(const FastProbe&) = delete;
+    FastProbe& operator=(const FastProbe&) = delete;
+    FactorRow score(const ds::Envelope& pages, const std::vector<std::string>& options,
+        std::uint64_t reserved_bytes, const FastDecoder& decoder, bool overlap);
+    void finish();
+    std::uint64_t pipe_bytes() const;
+
+private:
+    struct Transport;
+    std::unique_ptr<Transport> transport_;
+};
 
 // Owns only the directly launched probe. The caller drains stdout on a second
 // thread while submitting requests on stdin. Stderr stays in the guard log.
