@@ -1,6 +1,6 @@
 #include "opening_scored_orders.hpp"
 
-#include "../szse344_cpp/opening_math.hpp"
+#include "../../native/opening_cpp/opening_math.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -10,7 +10,7 @@
 namespace sse340 {
 namespace {
 
-namespace math = szse344::opening_math;
+namespace math = opening_cpp::opening_math;
 constexpr std::array cancel_ids{"f02_cfrac_c", "f03_curg_hybrid_c", "f04_fastcancel_1s_c",
     "f04_fastcancel_3s_c", "f05_fleet_c", "f06_touchfleet_c", "f07_pfexit_c"};
 constexpr std::array aggressive_ids{"f26_aggburst_c", "f27_childseq_c"};

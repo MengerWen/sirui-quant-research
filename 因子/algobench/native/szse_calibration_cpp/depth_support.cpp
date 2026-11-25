@@ -1,4 +1,5 @@
 #include "calibration.hpp"
+#include "../opening_cpp/opening_math.hpp"
 #include "../kernels/response_pruning/causal_window.hpp"
 
 // The existing top-five and impact tape owns the observable event axis.
@@ -58,7 +59,7 @@ Values rolling_energy(const StockDay& day, const szse344::OpeningPrestate& tape)
     for (std::size_t i = 0; i + 32 <= squares.size(); ++i) {
         const auto values = std::span(squares).subspan(i, 32);
         if (std::all_of(values.begin(), values.end(), [](double value) { return std::isfinite(value); }))
-            result.push_back(szse344::opening_math::numpy_pairwise_sum(values) / 32);
+            result.push_back(opening_cpp::opening_math::numpy_pairwise_sum(values) / 32);
     }
     return result;
 }

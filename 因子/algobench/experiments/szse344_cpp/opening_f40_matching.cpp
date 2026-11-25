@@ -2,7 +2,7 @@
 #include "opening_math.hpp"
 #include "../../native/kernels/f40_assignment/f40_assignment_v1.hpp"
 
-#include "rectangular_lsap.h"
+#include "../../native/opening_cpp/opening_assignment.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -62,41 +62,7 @@ Component& component_at(std::span<Position> indices, std::vector<Component>& com
     return components[index];
 }
 
-class IdleWorkers {
-public:
-    IdleWorkers(std::counting_semaphore<16>* slots, std::int64_t edges, std::int64_t threshold) : slots_(slots) {
-        if (!slots_ || edges < threshold) return;
-        while (workers_ < f40_assignment::maximum_workers && slots_->try_acquire()) ++workers_;
-    }
-    ~IdleWorkers() { if (workers_ > 1) slots_->release(workers_-1); }
-    IdleWorkers(const IdleWorkers&) = delete;
-    IdleWorkers& operator=(const IdleWorkers&) = delete;
-    int count() const { return workers_; }
-
-private:
-    std::counting_semaphore<16>* slots_;
-    int workers_ = 1;
-};
-
-template<class WriteRow>
-void solve_dense(std::int64_t rows, std::int64_t actual_columns, WriteRow write_row,
-        std::span<std::int64_t> solution) {
-    const auto columns = actual_columns + rows;
-    std::vector<double> objective(rows*columns, -std::numeric_limits<double>::infinity());
-    for (std::int64_t row = 0; row < rows; ++row) {
-        auto costs = std::span(objective).subspan(row*columns, columns);
-        write_row(row, costs);
-        costs[actual_columns+row] = 0.0;
-    }
-    std::vector<std::int64_t> row_order(rows);
-    if (solve_rectangular_linear_sum_assignment(rows, columns, objective.data(), true,
-            row_order.data(), solution.data())) {
-        throw std::runtime_error("dense assignment failed");
-    }
-    for (std::int64_t row = 0; row < rows; ++row) {
-        if (row_order[row] != row) throw std::logic_error("dense assignment row axis differs");
-    }
-}
+using opening_cpp::OpeningWorkerLease;
 
 std::vector<std::int64_t> solve_component(const Component& component, std::span<const std::int64_t> offsets,
         std::span<const Edge> graph, double penalty) {
@@ -104,12 +70,12 @@ std::vector<std::int64_t> solve_component(const Component& component, std::span<
     const auto actual_columns = static_cast<std::int64_t>(component.right.size());
     std::vector<std::int64_t> solution(rows, -1);
     if (component.dense()) {
-        solve_dense(rows, actual_columns, [&](auto row, auto costs) {
+        opening_cpp::solve_opening_dense(solution, actual_columns, [&](auto row, auto costs) {
             const auto left = component.left[row];
             for (auto edge = offsets[left]; edge < offsets[left+1]; ++edge) {
                 costs[graph[edge].right] = graph[edge].weight-penalty;
             }
-        }, solution);
+        }, "dense assignment failed", "dense assignment row axis differs");
     } else if (pair_sparse_assignment_packed(rows, actual_columns, component.left.data(), offsets.data(),
             graph.data(), penalty, solution.data())) {
         throw std::runtime_error("sparse assignment failed");
@@ -387,7 +353,8 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
         std::int64_t component_edges = 0;
         for (auto i : component.left) component_edges += builder->degree(i);
         result.maximum_component_edges = std::max(result.maximum_component_edges, component_edges);
-        const IdleWorkers workers(idle_slots, component_edges, f40_assignment::reverse_threshold);
+        const OpeningWorkerLease workers(idle_slots,
+            component_edges >= f40_assignment::reverse_threshold ? f40_assignment::maximum_workers - 1 : 0);
         graphs.push_back(builder->compact(component.left, local_right, workers.count()));
     }
     builder.reset();
@@ -400,13 +367,14 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
         const auto columns = static_cast<std::int64_t>(component.right.size());
         std::vector<std::int64_t> selected(rows, -1);
         if (component.dense()) {
-            solve_dense(rows, columns, [&](auto row, auto costs) {
+            opening_cpp::solve_opening_dense(selected, columns, [&](auto row, auto costs) {
                 for (auto edge = graph.offsets[row]; edge < graph.offsets[row+1]; ++edge) {
                     costs[graph.columns[edge]] = graph.weights[edge]-options.penalty;
                 }
-            }, selected);
+            }, "dense assignment failed", "dense assignment row axis differs");
         } else if (!graphs[index].select_unique_row_maxima(columns, options.penalty, selected)) {
-            const IdleWorkers workers(idle_slots, graph.offsets.back(), f40_assignment::parallel_priced_threshold);
+            const OpeningWorkerLease workers(idle_slots,
+                graph.offsets.back() >= f40_assignment::parallel_priced_threshold ? f40_assignment::maximum_workers - 1 : 0);
             const auto method = f40_assignment::solve_v1(graph, columns, options.penalty, selected, workers.count());
             if (workers.count() > 1 && std::getenv("SIRUI_SZSE344_TRACE_STAGES")) {
                 std::osyncstream(std::clog) << "SZSE344_F40_ASSIGNMENT_WORKERS " << workers.count() << ' '

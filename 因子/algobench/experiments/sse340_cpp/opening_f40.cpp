@@ -1,14 +1,10 @@
 #include "opening_f40.hpp"
 
-#include "../szse344_cpp/opening_math.hpp"
+#include "../../native/opening_cpp/opening_f40_scan.hpp"
 
 #include <numeric>
 #include <tuple>
 #include <unordered_map>
-
-extern "C" int pair_f40_finite_linear_features(std::int64_t episode, std::int64_t order,
-    std::int64_t count, const std::int64_t* const* integers, const double* const* values, const double* parameters,
-    std::int64_t* episodes, std::int64_t* orders, double* bases, double* ratios, std::int64_t* counts) noexcept;
 
 namespace sse340 {
 
@@ -74,7 +70,7 @@ F40CandidateScan visit_f40_positions_parallel(const OpeningCandidateStock& stock
     std::span<const F40Episode> episodes, std::span<const std::size_t> rows,
     std::span<const std::size_t> columns, const F40CandidateOptions& options,
     OpeningWorkerSlots* idle_slots, int worker_limit, const F40ScanPrepare& prepare, const F40BatchVisitor& visit) {
-    using namespace szse344::opening_math;
+    using namespace opening_cpp::opening_math;
     if (options.wall_ns < 0 || options.wall_ns > day_ns || options.maximum_event_gap < 0
             || !(options.maximum_price_gap >= 0.0) || !std::isfinite(options.maximum_price_gap)
             || !(options.penalty >= 0.0 && options.penalty <= 1.0))
@@ -151,11 +147,8 @@ F40CandidateScan visit_f40_positions_parallel(const OpeningCandidateStock& stock
     OpeningWorkerLease slots(idle_slots, parallel ? std::min(worker_limit - 1, int(blocks.size()) - 1) : 0);
     if (slots.count() == 1) blocks = {{0, total}};
     if (prepare) prepare(slots.count(), blocks.size());
-    std::vector<std::size_t> dispatch(blocks.size());
-    std::iota(dispatch.begin(), dispatch.end(), 0);
-    std::stable_sort(dispatch.begin(), dispatch.end(), [&](auto a, auto b) {
-        return blocks[a].last - blocks[a].first > blocks[b].last - blocks[b].first;
-    });
+    const auto dispatch = opening_cpp::largest_blocks_first(blocks.size(),
+        [&](auto index) { return blocks[index].last - blocks[index].first; });
     struct Scratch {
         std::vector<Integer> output_rows, output_columns;
         std::vector<double> bases, ratios;
@@ -173,15 +166,10 @@ F40CandidateScan visit_f40_positions_parallel(const OpeningCandidateStock& stock
         for (Integer begin = block.first; begin < block.last; begin += tile) {
             const auto row = std::upper_bound(cumulative.begin(), cumulative.end(), begin) - cumulative.begin();
             const auto column = starts[row] + begin - (row ? cumulative[row - 1] : 0);
-            std::array<Integer, 2> counts;
-            if (pair_f40_finite_linear_features(row, column, std::min(tile, block.last - begin),
-                    integers.data(), columns_data.data(), params.data(), output_rows.data(), output_columns.data(),
-                    bases.data(), ratios.data(), counts.data())) throw std::runtime_error("F40 feature cursor failed");
+            const auto counts = opening_cpp::score_f40_tile(row, column, std::min(tile, block.last - begin),
+                integers.data(), columns_data.data(), params.data(), output_rows, output_columns, bases, ratios,
+                options.quantity_scale, "F40 feature cursor failed");
             scan.eligible += counts[1];
-            depth_log(std::span(ratios).first(counts[0]));
-            for (Integer i = 0; i < counts[0]; ++i)
-                bases[i] = (bases[i] - std::abs(ratios[i]) / options.quantity_scale) / 3.0;
-            phase_exp(std::span(bases).first(counts[0]));
             std::size_t positive = 0;
             for (Integer i = 0; i < counts[0]; ++i) {
                 if (bases[i] > options.penalty) {

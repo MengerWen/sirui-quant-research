@@ -1,7 +1,7 @@
 #include "opening_f40_matching.hpp"
 
 #include "opening_assignment.hpp"
-#include "../szse344_cpp/opening_math.hpp"
+#include "../../native/opening_cpp/opening_math.hpp"
 #include "../../native/kernels/bbo_sweep/bbo_sweep.hpp"
 #include "../../native/kernels/f40_assignment/f40_assignment_v1.hpp"
 
@@ -291,7 +291,7 @@ F40Matching match_f40_opening(const OpeningCandidateStock& stock, std::span<cons
 
 OpeningF40Factors score_f40_opening(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
     const F40Matching& matching, double length_scale, Integer horizon_ns, const OpeningOrderScoreSink& sink) {
-    using namespace szse344::opening_math;
+    using namespace opening_cpp::opening_math;
     if (!(length_scale > 0.0) || !std::isfinite(length_scale) || horizon_ns < 0 || horizon_ns > day_ns)
         throw std::invalid_argument("invalid F40 path scale or horizon");
     if (stock.orders.size() > static_cast<std::size_t>(INT32_MAX)) throw std::length_error("F40 order axis too large");

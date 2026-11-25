@@ -1,10 +1,11 @@
 #include "opening_cancel_lifecycle.hpp"
+#include "../../native/opening_cpp/opening_cancel_lifecycle.hpp"
 #include "opening_impacts.hpp"
-#include "../szse344_cpp/opening_math.hpp"
+#include "../../native/opening_cpp/opening_math.hpp"
 
 namespace sse340 {
 namespace {
-namespace math = szse344::opening_math;
+namespace math = opening_cpp::opening_math;
 constexpr double missing = std::numeric_limits<double>::quiet_NaN();
 constexpr double seconds = static_cast<double>(second);
 
@@ -34,12 +35,12 @@ std::array<double, 7> score_order(const OpeningReplay& replay, const Lifecycle& 
         const auto dt = static_cast<double>(cancel.ts - life.submit_ts) / seconds;
         const auto gap = static_cast<double>(cancel.seq) - static_cast<double>(life.submit_seq);
         const auto mass = cancel.qty / total;
-        const auto elapsed = -0.5 * (dt / options.wall_seconds + std::max(gap - 1.0, 0.0) / options.event_scale);
+        const auto elapsed = opening_cpp::cancel_lifecycle_exponent(dt, gap, options);
         std::array weights{elapsed, -dt, -dt / 3.0, 0.0};
         const auto post_gap = last_fill ? static_cast<double>(cancel.seq) - static_cast<double>(last_fill->seq) : 0.0;
         if (post_gap > 0.0) {
             const auto post_dt = static_cast<double>(cancel.ts - last_fill->ts) / seconds;
-            weights[3] = -0.5 * (post_dt / options.wall_seconds + std::max(post_gap - 1.0, 0.0) / options.event_scale);
+            weights[3] = opening_cpp::cancel_lifecycle_exponent(post_dt, post_gap, options);
         }
         math::phase_exp(weights);
         values[1] += mass * weights[0];
@@ -79,9 +80,7 @@ CancelLifecycleFactors opening_cancel_lifecycle_factors(const OpeningReplay& rep
     math::require_frozen_svml();
     const auto owning = shared ? nullptr : prepare_opening_prestate(replay, window);
     const auto submits = opening_submit_states(shared ? *shared : *owning);
-    const auto horizon = [](double scale) { return static_cast<Integer>(scale * -std::log(0.01) * seconds); };
-    const auto ordinary = horizon(options.wall_seconds);
-    const std::array horizons{ordinary, ordinary, horizon(1.0), horizon(3.0), ordinary, ordinary, ordinary};
+    const auto horizons = opening_cpp::cancel_lifecycle_horizons(options);
     CancelLifecycleFactors result{};
     for (std::size_t i = 0; i < replay.lifecycle.size(); ++i) {
         const auto& life = replay.lifecycle[i];

@@ -1,4 +1,5 @@
 #include "opening_cancel_lifecycle.hpp"
+#include "../../native/opening_cpp/opening_cancel_lifecycle.hpp"
 #include "opening_math.hpp"
 #include "opening_prestate.hpp"
 
@@ -145,7 +146,7 @@ CancelLifecycleFactors opening_cancel_lifecycle_factors(std::span<const Event> e
             for (std::size_t offset = 0; offset < 4; ++offset) weights[offset].invalid[child.order] = true;
         } else {
             const auto mass = static_cast<double>(cancel.quantity) / static_cast<double>(order.submitted);
-            const auto score = -0.5 * (wall / options.wall_seconds + std::max(gap - 1.0, 0.0) / options.event_scale);
+            const auto score = opening_cpp::cancel_lifecycle_exponent(wall, gap, options);
             weights[0].append(child.order, score, mass);
             weights[1].append(child.order, -wall, mass);
             weights[2].append(child.order, -wall / 3.0, mass);
@@ -161,8 +162,7 @@ CancelLifecycleFactors opening_cancel_lifecycle_factors(std::span<const Event> e
             weights[4].invalid[child.order] = true;
             continue;
         }
-        const auto score = -0.5 * (post_wall / options.wall_seconds +
-                                   std::max(post_gap - 1.0, 0.0) / options.event_scale);
+        const auto score = opening_cpp::cancel_lifecycle_exponent(post_wall, post_gap, options);
         weights[4].append(child.order, score, static_cast<double>(cancel.quantity) /
                                 static_cast<double>(order.last_fill_remaining));
     }
@@ -206,11 +206,7 @@ CancelLifecycleFactors opening_cancel_lifecycle_factors(std::span<const Event> e
     // Directional sums follow the lifecycle's native submit sequence.
     CancelLifecycleFactors result{};
     result.denominator = static_cast<std::int64_t>(selected.size());
-    const auto horizon = [](double theta) {
-        return static_cast<std::int64_t>(theta * -std::log(0.01) * seconds);
-    };
-    const auto ordinary = horizon(options.wall_seconds);
-    const std::array horizons{ordinary, ordinary, horizon(1.0), horizon(3.0), ordinary, ordinary, ordinary};
+    const auto horizons = opening_cpp::cancel_lifecycle_horizons(options);
     for (auto i : selected) {
         const auto& order = lifecycle.orders[i];
         const auto& event = events[plan.orders[i].event];

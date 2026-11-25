@@ -1,7 +1,7 @@
 #include "calibration.hpp"
 #include "opening_window_states.hpp"
 #include "../kernels/response_pruning/causal_window.hpp"
-#include "../../experiments/szse344_cpp/opening_math.hpp"
+#include "../opening_cpp/opening_math.hpp"
 
 #include <bit>
 #include <deque>
@@ -19,7 +19,7 @@ Values rolling_energy(const StockDay& day) {
         if (!std::ranges::all_of(observed, std::identity{})) continue;
         std::ranges::transform(std::span(path.returns).subspan(i, squares.size()), squares.begin(),
             [](double value) { return value * value; });
-        result.push_back(szse344::opening_math::numpy_pairwise_sum(squares) / squares.size());
+        result.push_back(opening_cpp::opening_math::numpy_pairwise_sum(squares) / squares.size());
     }
     return result;
 }

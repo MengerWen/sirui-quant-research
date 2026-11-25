@@ -1,6 +1,7 @@
 #include "opening_chains.hpp"
+#include "../../native/opening_cpp/opening_chains.hpp"
 
-#include "../szse344_cpp/opening_math.hpp"
+#include "../../native/opening_cpp/opening_math.hpp"
 
 #include <numeric>
 #include <tuple>
@@ -12,21 +13,14 @@ extern "C" void factor_active_revision_ring(std::int64_t rows, const double* con
 namespace sse340 {
 namespace {
 
-namespace math = szse344::opening_math;
+namespace math = opening_cpp::opening_math;
 constexpr auto chain_columns = opening_chain_ids.size();
 constexpr double tick = 100.0;
 
 std::size_t side_index(Side side) { return side == Side::buy ? 0 : 1; }
 
-double saturation(double value, double scale) { return 1.0 - std::exp(-value / scale); }
+using opening_cpp::chain_saturation;
 
-std::size_t component_root(std::vector<std::size_t>& parents, std::size_t i) {
-    while (i != parents[i]) {
-        parents[i] = parents[parents[i]];
-        i = parents[i];
-    }
-    return i;
-}
 
 struct Component {
     std::vector<std::size_t> members, edges;
@@ -154,7 +148,7 @@ ComponentScores score_component(const OpeningCandidateStock& stock, const Compon
         if (old_ahead < 0 || new_ahead < 0) continue;
         ++known_queue;
         if (old_ahead > 0)
-            queue += saturation(static_cast<double>(std::max<Integer>(old_ahead - new_ahead, 0))
+            queue += chain_saturation(static_cast<double>(std::max<Integer>(old_ahead - new_ahead, 0))
                 / static_cast<double>(old_ahead), options.queue_scale);
     }
 
@@ -190,7 +184,7 @@ ComponentScores score_component(const OpeningCandidateStock& stock, const Compon
     const auto edge_count = static_cast<double>(qualities.size());
     const auto completion = std::min(filled.value() / target.value(), 1.0);
     const auto quantity = positive_quantity ? std::exp(qty_log.value() / edge_count) : 0.0;
-    const auto length = saturation(static_cast<double>(component.members.size() - 1), options.length_scale);
+    const auto length = chain_saturation(static_cast<double>(component.members.size() - 1), options.length_scale);
     const auto common = (quality.value() / edge_count) * length;
     const auto lower = percentile20(qualities) * length;
     const auto nonzero = positive + negative;
@@ -201,7 +195,7 @@ ComponentScores score_component(const OpeningCandidateStock& stock, const Compon
     ComponentScores result;
     auto& values = result.values;
     values[0] = marketability_known ? lower * math::geometric_mean(
-        {1.0 - start, most_aggressive, saturation(switching.value(), options.marketability_gain_scale), completion})
+        {1.0 - start, most_aggressive, chain_saturation(switching.value(), options.marketability_gain_scale), completion})
         : opening_missing;
     result.valid_path = strictly_causal && unbranched && qualities.size() >= 2 && qualities.size() + 1 == component.members.size();
     if (result.valid_path) {
@@ -216,18 +210,18 @@ ComponentScores score_component(const OpeningCandidateStock& stock, const Compon
         values[3] = std::max(minimum - options.bottleneck_threshold, 0.0)
             / (1.0 - options.bottleneck_threshold) * path_length;
     }
-    values[4] = common * repriced * consistency * saturation(price_delta.value() / edge_count, options.price_scale);
+    values[4] = common * repriced * consistency * chain_saturation(price_delta.value() / edge_count, options.price_scale);
     values[5] = bbo_known ? lower * repriced * std::exp(-(bbo_residual.value() /
         static_cast<double>(component.members.size() - 1)) / options.bbo_scale) : opening_missing;
     values[6] = known_queue ? lower * quantity * (queue / static_cast<double>(known_queue)) : opening_missing;
-    values[7] = common * quantity * completion * consistency * saturation(savings.value(), options.price_scale);
+    values[7] = common * quantity * completion * consistency * chain_saturation(savings.value(), options.price_scale);
     double active = 0.0;
     if (marketability_known) {
         const auto movement = math::numpy_pairwise_sum(absolute_moves);
         const auto gain = math::numpy_pairwise_sum(gains);
-        if (movement > 0.0) active = (gain / movement) * saturation(gain, options.marketability_gain_scale);
+        if (movement > 0.0) active = (gain / movement) * chain_saturation(gain, options.marketability_gain_scale);
     }
-    const auto price = consistency * saturation(increases.value(), options.price_scale);
+    const auto price = consistency * chain_saturation(increases.value(), options.price_scale);
     values[8] = common * quantity * std::max(price, active);
     values[9] = common * quantity * completion;
     values[10] = lower * (responses / edge_count);
@@ -260,7 +254,7 @@ OpeningChainFactors opening_chain_factors(const OpeningCandidateStock& stock, st
         const auto& edge = link.winner;
         const auto& cancel = stock.retreats.at(edge.candidate.retreat);
         const auto replacement = edge.candidate.replacement;
-        const auto a = component_root(parents, cancel.owner), b = component_root(parents, replacement);
+        const auto a = opening_cpp::chain_root(std::span<std::size_t>(parents), cancel.owner), b = opening_cpp::chain_root(std::span<std::size_t>(parents), replacement);
         parents[std::max(a, b)] = std::min(a, b);
         ++nodes[cancel.owner].outgoing;
         ++nodes[replacement].incoming;
@@ -279,7 +273,7 @@ OpeningChainFactors opening_chain_factors(const OpeningCandidateStock& stock, st
     for (std::size_t i = 0; i < count; ++i) {
         auto& node = nodes[i];
         if (!(node.incoming || node.outgoing)) continue;
-        auto& index = nodes[component_root(parents, i)].component;
+        auto& index = nodes[opening_cpp::chain_root(std::span<std::size_t>(parents), i)].component;
         if (index == std::numeric_limits<std::size_t>::max()) {
             index = components.size();
             components.emplace_back();
@@ -331,7 +325,7 @@ OpeningChainFactors opening_chain_factors(const OpeningCandidateStock& stock, st
             reactive(order.life->order_id, 0, observed ? value : 0.0, observed);
         }
         auto values = node.component < computed.size() ? computed[node.component].values : ComponentScores{}.values;
-        values[1] = saturation(node.incident, options.incident_scale);
+        values[1] = chain_saturation(node.incident, options.incident_scale);
         for (std::size_t j = 0; j < chain_columns; ++j) {
             const bool revision = j == chain_columns - 1;
             const auto value = revision ? node.revision : values[j];

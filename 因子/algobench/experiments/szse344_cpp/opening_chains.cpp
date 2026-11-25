@@ -1,4 +1,5 @@
 #include "opening_chains.hpp"
+#include "../../native/opening_cpp/opening_chains.hpp"
 #include "opening_math.hpp"
 
 #include <cmath>
@@ -51,13 +52,6 @@ std::vector<Ledger> opening_ledger(std::span<const Event> events, const ReplayPl
     return ledger;
 }
 
-std::size_t find_component(std::span<std::size_t> parent, std::size_t slot) {
-    while (parent[slot] != slot) {
-        parent[slot] = parent[parent[slot]];
-        slot = parent[slot];
-    }
-    return slot;
-}
 
 struct Chain {
     std::vector<std::size_t> members;
@@ -70,7 +64,7 @@ struct Chain {
     std::int64_t latest_tail = -1;
 };
 
-double saturation(double value, double scale) { return 1.0 - std::exp(-value / scale); }
+using opening_cpp::chain_saturation;
 
 double nonperiodicity(std::span<const double> intervals) {
     if (intervals.size() < 2) return 0.0;
@@ -114,7 +108,7 @@ std::array<double, 9> chain_statistics(Chain& chain, std::span<const Ledger> led
     const auto completion = std::min(fills.value() / targets.value(), 1.0);
     const auto nonzero = positive + negative;
     const auto consistency = nonzero ? static_cast<double>(std::abs(positive-negative)) / nonzero : 0.0;
-    const auto length = saturation(static_cast<double>(chain.members.size()-1), options.length_scale);
+    const auto length = chain_saturation(static_cast<double>(chain.members.size()-1), options.length_scale);
     const auto mean = quality.value() / static_cast<double>(chain.strengths.size());
     const auto common = mean * length;
     const auto conservation = chain.quantity_strengths.empty() ? missing
@@ -122,7 +116,7 @@ std::array<double, 9> chain_statistics(Chain& chain, std::span<const Ledger> led
             ? 0.0 : std::exp(log_qty.value() / static_cast<double>(chain.quantity_strengths.size()));
     const auto repricing = chain.directed.empty() ? missing
         : (common * (static_cast<double>(nonzero) / chain.directed.size())) * consistency
-            * saturation(absolute_change.value() / static_cast<double>(chain.directed.size()), options.price_scale);
+            * chain_saturation(absolute_change.value() / static_cast<double>(chain.directed.size()), options.price_scale);
     auto ordered = chain.strengths;
     std::sort(ordered.begin(), ordered.end());
     const auto location = static_cast<double>(ordered.size()-1) * 0.2;
@@ -153,17 +147,17 @@ std::array<double, 9> chain_statistics(Chain& chain, std::span<const Ledger> led
         finish = std::max(finish, order.marketability);
         bbo_residual.add(std::abs((order.price - previous.price) - (order.best_own - previous.best_own)));
     }
-    const auto gain = marketability_known ? saturation(marketability_gain.value(), options.marketability_gain_scale) : 0.0;
+    const auto gain = marketability_known ? chain_saturation(marketability_gain.value(), options.marketability_gain_scale) : 0.0;
     const auto switching = marketability_known ? (quality_q20 * length) * opening_math::geometric_mean(
         {1.0 - first.marketability, finish, gain, completion}) : missing;
     const auto follows = bbo_known && chain.members.size() > 1 && !chain.directed.empty()
         ? ((quality_q20 * length) * (static_cast<double>(nonzero) / chain.directed.size()))
             * std::exp(-(bbo_residual.value() / static_cast<double>(chain.members.size() - 1)) / options.bbo_scale)
         : missing;
-    const auto urgency = std::max(saturation(aggressive.value(), options.price_scale), gain);
+    const auto urgency = std::max(chain_saturation(aggressive.value(), options.price_scale), gain);
     const auto escalation = common * conservation * consistency * urgency;
     const auto adaptation = (quality_q20 * length) * (chain.response_sum / chain.strengths.size());
-    return {repricing, queue, common * conservation * completion * consistency * saturation(saving.value(), options.price_scale),
+    return {repricing, queue, common * conservation * completion * consistency * chain_saturation(saving.value(), options.price_scale),
         common * conservation * completion, switching, follows, escalation, adaptation, adaptation * nonperiodicity(intervals)};
 }
 }  // namespace
@@ -216,7 +210,7 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
         const auto& edge = matched.rows[index];
         const auto left = owner(edge.old_order_id), right = owner(edge.new_order_id);
         left_slots[index] = left;
-        const auto a = find_component(parent, left), b = find_component(parent, right);
+        const auto a = opening_cpp::chain_root(std::span<std::size_t>(parent), left), b = opening_cpp::chain_root(std::span<std::size_t>(parent), right);
         parent[std::max(a, b)] = std::min(a, b);
         ++outgoing[left];
         ++incoming[right];
@@ -236,7 +230,7 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
     std::vector<Chain> chains;
     for (auto index : axis) {
         const auto& edge = matched.rows[index];
-        const auto slot = find_component(parent, left_slots[index]);
+        const auto slot = opening_cpp::chain_root(std::span<std::size_t>(parent), left_slots[index]);
         auto& position = chain_index[slot];
         if (position == OrderSlotIndex::missing) {
             position = chains.size();
@@ -249,7 +243,7 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
         if (std::isfinite(edge.directed_price_ticks)) chain.directed.push_back(edge.directed_price_ticks);
         if (edge.old_queue_ahead >= 0 && edge.new_queue_ahead >= 0) {
             const auto old = static_cast<double>(edge.old_queue_ahead), next = static_cast<double>(edge.new_queue_ahead);
-            chain.improvement_sum += old > 0 ? saturation(std::max(old-next, 0.0) / old, options.queue_scale) : 0.0;
+            chain.improvement_sum += old > 0 ? chain_saturation(std::max(old-next, 0.0) / old, options.queue_scale) : 0.0;
             ++chain.improvement_count;
         }
         chain.strict_time &= static_cast<double>(edge.new_order_sequence) > static_cast<double>(edge.cancel_sequence);
@@ -264,7 +258,7 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
         if (!ledger[slot].eligible) continue;
         anchor[slot] = ledger[slot].last_cancel >= 0 ? ledger[slot].last_cancel : terminal(slot);
         if (!(incoming[slot] || outgoing[slot])) continue;
-        auto& chain = chains[chain_index[find_component(parent, slot)]];
+        auto& chain = chains[chain_index[opening_cpp::chain_root(std::span<std::size_t>(parent), slot)]];
         chain.members.push_back(slot);
         if (!outgoing[slot]) chain.latest_tail = std::max(chain.latest_tail, terminal(slot));
     }
@@ -313,7 +307,7 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
         const bool timely = anchor[slot] >= start && anchor[slot] < end && anchor[slot] <= end - options.horizon_ns;
         const auto& values = path[slot];
         std::array<double, 12> score;
-        score[0] = saturation(incident[slot], options.incident_scale);
+        score[0] = chain_saturation(incident[slot], options.incident_scale);
         std::copy(values.begin(), values.end(), score.begin() + 1);
         for (std::size_t col = 0; col < score.size(); ++col) {
             const bool observed = timely && std::isfinite(score[col]);

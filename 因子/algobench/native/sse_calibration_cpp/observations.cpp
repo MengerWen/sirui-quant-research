@@ -24,7 +24,7 @@ std::array<std::vector<double>, 2> bbo_support(const OpeningCandidateStock& stoc
     for (std::size_t side = 0; side < axes.size(); ++side) {
         auto& axis = axes[side];
         axis.ordered_sequence = std::is_sorted(axis.sequences.begin(), axis.sequences.end());
-        szse344::opening_math::numpy_expm1(axis.strengths);
+        opening_cpp::opening_math::numpy_expm1(axis.strengths);
         for (auto& x : axis.strengths) x = -x;
         std::vector<sweep::QuoteWindow> cancels(cancelled.size()), submits(submitted.size());
         sweep::linear_windows_v1(axis.times, cancelled, opening_pair_window_ns,
@@ -33,7 +33,8 @@ std::array<std::vector<double>, 2> bbo_support(const OpeningCandidateStock& stoc
             [&](auto i, auto range) { submits[i] = range; });
         for (auto& best : result) best.reserve(best.size() + axis.moves.size());
         std::array<std::vector<double>, 2> winners{std::vector<double>(axis.moves.size()), std::vector<double>(axis.moves.size())};
-        OpeningBboWindow window(axis, moves, options.pair);
+        OpeningBboWindow window(axis, moves, options.pair, 1);
+        BboAmplitudeCache amplitudes;
         visit_opening_candidates(stock, options.pair, [&](const OpeningCandidate& edge) {
             const auto& old = stock.orders[stock.retreats[edge.retreat].owner];
             if (!old.order->has_add()) return;
@@ -41,9 +42,9 @@ std::array<std::vector<double>, 2> bbo_support(const OpeningCandidateStock& stoc
             const auto range = action.time == cancelled[edge.retreat] ? cancels[edge.retreat] : submits[edge.replacement];
             if (range.first == range.last) return;
             auto& best = winners[side ^ side_index(old.side)];
-            window.consume(range, bbo_old_order(stock, edge.retreat), action, bbo_amplitudes(stock, edge, options),
+            window.consume(range, bbo_old_order(stock, edge.retreat), action, bbo_amplitudes(stock, edge, options, amplitudes),
                 0.0, [](auto) -> const sweep::IncumbentTile* { return nullptr; },
-                [&](auto quote, double score) { best[quote] = std::max(best[quote], score); });
+                [&](auto quote, double score) { best[quote] = std::max(best[quote], score); }, nullptr);
         });
         for (std::size_t lane = 0; lane < winners.size(); ++lane)
             result[lane].insert(result[lane].end(), winners[lane].begin(), winners[lane].end());

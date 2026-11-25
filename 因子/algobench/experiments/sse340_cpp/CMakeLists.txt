@@ -46,7 +46,7 @@ add_library(sse340_page_core SHARED page_core.cpp sse_page_envelope.cpp sse_cloc
     "${native}/sse_clock_support.cpp" "${native}/sse_event_order.cpp"
     "${native}/sse_order_ledger.cpp" "${native}/sse_public_levels.cpp"
     "${native}/active_revision_ring.cpp"
-    frozen_cancel_phase.cpp)
+    "${native}/opening_cpp/opening_cancel_phase.cpp")
 target_include_directories(sse340_page_core SYSTEM PRIVATE "${ARROW_INCLUDE}" "${POCKETFFT_SOURCE}" "${json}" "${SCIPY_LSAP_SOURCE}")
 target_compile_definitions(sse340_page_core PRIVATE SSE340_BUILDING SZSE344_DEPTH_SVML SZSE344_OPENING_PHASE SZSE344_OPENING_CANDIDATES)
 target_link_libraries(sse340_page_core PRIVATE "${ARROW_LIBRARY}")

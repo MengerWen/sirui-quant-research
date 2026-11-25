@@ -2,12 +2,13 @@
 #include "opening_prestate.hpp"
 #include "opening_impacts.hpp"
 #include "opening_math.hpp"
+#include "../../native/opening_cpp/opening_matching_resources.hpp"
 #include "opening_response_templates.hpp"
 #include "score_probe.hpp"
 #include "../../native/kernels/response_pruning/impact_query_v1.hpp"
 #ifdef SZSE344_F40_MATCHING
-#include "../../native/kernels/bbo_sweep/bbo_sweep.hpp"
-#include "rectangular_lsap.h"
+#include "../../native/opening_cpp/opening_assignment.hpp"
+#include "../../native/opening_cpp/opening_bbo.hpp"
 #endif
 
 #include <algorithm>
@@ -38,7 +39,14 @@
 #include "../../native/pair_engine.cpp"
 #pragma GCC diagnostic pop
 #ifdef SZSE344_DEPTH_SVML
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
 #include "../../native/pair_svml_math.hpp"
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 #endif
 
 namespace szse344 {
@@ -565,7 +573,7 @@ auto score_cancel_shards(const CandidateStock& stock, std::counting_semaphore<16
         std::counting_semaphore<16>* idle_slots;
         const Score& score;
         std::int64_t max_workers;
-        std::atomic<std::size_t> next_chunk{0};
+        opening_cpp::OpeningBlockQueue next_chunk;
         std::atomic<std::int64_t> spawned{1};
         std::atomic<bool> failed{false};
         std::mutex state_mutex{};
@@ -580,7 +588,7 @@ auto score_cancel_shards(const CandidateStock& stock, std::counting_semaphore<16
         void try_scale_up(bool blocking) {
             if (failed.load(std::memory_order_relaxed)
                     || spawned.load(std::memory_order_relaxed) >= max_workers
-                    || next_chunk.load(std::memory_order_relaxed) + 1 >= parts.size()) {
+                    || next_chunk.claimed() + 1 >= parts.size()) {
                 return;
             }
             std::unique_lock lock(state_mutex, std::defer_lock);
@@ -589,7 +597,7 @@ auto score_cancel_shards(const CandidateStock& stock, std::counting_semaphore<16
             if (closing || failed.load(std::memory_order_relaxed)) return;
             const auto release_one = [](std::counting_semaphore<16>* s) { s->release(); };
             while (spawned.load(std::memory_order_relaxed) < max_workers
-                    && next_chunk.load(std::memory_order_relaxed) + 1 < parts.size()
+                    && next_chunk.claimed() + 1 < parts.size()
                     && idle_slots->try_acquire()) {
                 std::unique_ptr<std::counting_semaphore<16>, decltype(release_one)> slot(idle_slots, release_one);
                 const auto worker_id = static_cast<std::size_t>(spawned.load(std::memory_order_relaxed));
@@ -610,7 +618,7 @@ auto score_cancel_shards(const CandidateStock& stock, std::counting_semaphore<16
             try {
                 while (!failed.load(std::memory_order_relaxed)) {
                     try_scale_up(false);
-                    const auto chunk = next_chunk.fetch_add(1, std::memory_order_relaxed);
+                    const auto chunk = next_chunk.claim();
                     if (chunk >= parts.size()) break;
                     parts[chunk] = score(bounds[chunk], bounds[chunk + 1], max_workers, worker_id);
                 }
@@ -2365,7 +2373,7 @@ public:
         // Strength and decay are both at most one on an eligible quote. A
         // proof over the full time slice also covers every eligible subset.
         if (!repeated && use_bounds && quote_window
-                && bbo_sweep::defeats_window_v1(*quote_window, std::max(amplitude[0], amplitude[1]), lower_bound)) {
+                && opening_cpp::OpeningBboWindow::covered(*quote_window, amplitude, lower_bound)) {
             return;
         }
         if (!repeated) prepare(p, old, ts, seq, buy, range, quote_window);
@@ -2395,7 +2403,8 @@ public:
         }
         const auto passes = [&](const QuoteBlock& block) {
             const auto& bounds = block.bounds;
-            const auto chase = bounds.maximum[0] * amplitude[0], retreat = bounds.maximum[1] * amplitude[1];
+            const auto chase = opening_cpp::OpeningBboWindow::upper_bound(bounds, amplitude, 0);
+            const auto retreat = opening_cpp::OpeningBboWindow::upper_bound(bounds, amplitude, 1);
             const auto* existing = use_bounds ? lower_bound(block.tile) : nullptr;
             return (!(chase <= p.penalty) && !(existing && existing->defeats(bounds.positions[0], chase)))
                 || (!(retreat <= p.penalty) && !(existing && existing->defeats(bounds.positions[1], retreat)));
@@ -2457,9 +2466,8 @@ private:
     };
 
     static double decay_argument(const BboSpec& p, std::int64_t time, std::int64_t sequence, std::int64_t event) {
-        const auto wall = static_cast<double>(time - p.timestamps[event]) / 1e9;
-        const auto gap = static_cast<double>(sequence - p.sequences[event] - 1);
-        return -.5 * weighted(wall / p.wall, p.power) - .5 * weighted(gap / p.event_scale, p.power);
+        return opening_cpp::OpeningBboWindow::decay_argument(time - p.timestamps[event],
+            sequence - p.sequences[event] - 1, p.wall, p.event_scale, p.power, weighted);
     }
 
     const ActionWeights* cached_action(const BboSpec& p, std::int64_t ts, std::int64_t seq, bool quote_side,
@@ -2518,14 +2526,8 @@ private:
             const auto last = std::upper_bound(first, end, ts);
             return bbo_sweep::QuoteWindow{static_cast<std::size_t>(first - begin), static_cast<std::size_t>(last - begin)};
         }();
-        auto [first, last] = bounds;
-        const auto begin = axis.timestamps.begin();
-        if (first < last && axis.timestamps[first] <= p.submit_timestamps[old]) {
-            first = std::upper_bound(begin + first, begin + last, p.submit_timestamps[old]) - begin;
-        }
-        if (first < last && axis.timestamps[last - 1] > p.terminal_timestamps[old]) {
-            last = std::upper_bound(begin + first, begin + last, p.terminal_timestamps[old]) - begin;
-        }
+        const auto [first, last] = opening_cpp::OpeningBboWindow::clip_times(axis.timestamps, bounds,
+            p.submit_timestamps[old], p.terminal_timestamps[old]);
         if (last - first > static_cast<std::uint64_t>(p.cache_budget / 32)) {
             throw std::length_error("opening BBO action window exceeds the recorded byte budget");
         }
@@ -2567,47 +2569,8 @@ private:
     std::vector<ActionWeights> actions_;
 };
 
-class OpeningBboGraphBudget : public std::length_error {
-public:
-    using std::length_error::length_error;
-};
-
-class SharedByteBudget {
-public:
-    explicit SharedByteBudget(std::int64_t limit) : limit_(std::max<std::int64_t>(limit, 0)) {}
-
-    void reserve(std::int64_t bytes) {
-        if (bytes <= 0) return;
-        const auto after = total_retained_bytes_.fetch_add(bytes, std::memory_order_relaxed) + bytes;
-        if (after > limit_) {
-            total_retained_bytes_.fetch_sub(bytes, std::memory_order_relaxed);
-            throw OpeningBboGraphBudget("opening BBO compact graphs exceed the recorded byte budget");
-        }
-    }
-
-    bool try_reserve(std::int64_t bytes) noexcept {
-        if (bytes <= 0) return true;
-        auto current = total_retained_bytes_.load(std::memory_order_relaxed);
-        while (current <= limit_ - bytes) {
-            if (total_retained_bytes_.compare_exchange_weak(current, current + bytes, std::memory_order_relaxed)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    void release(std::int64_t bytes) noexcept {
-        if (bytes > 0) total_retained_bytes_.fetch_sub(bytes, std::memory_order_relaxed);
-    }
-
-    std::int64_t used() const noexcept { return total_retained_bytes_.load(std::memory_order_relaxed); }
-    std::int64_t available() const noexcept { return std::max<std::int64_t>(0, limit_ - used()); }
-    std::int64_t limit() const noexcept { return limit_; }
-
-private:
-    std::int64_t limit_;
-    std::atomic<std::int64_t> total_retained_bytes_{0};
-};
+using opening_cpp::OpeningBboGraphBudget;
+using opening_cpp::SharedByteBudget;
 
 class OpeningBboEdges {
     struct Record {
@@ -3001,21 +2964,12 @@ std::vector<LocatedBboMatch> solve_bbo_graph(const Graph& graph, const StockColu
             const auto real_columns = component.right_count;
             std::vector<std::int64_t> selected(rows, -1);
             if (csr.whole_dense || std::max(rows, static_cast<std::int64_t>(real_columns)) <= 128) {
-                const auto columns = rows + real_columns;
-                std::vector<double> objective(rows * columns, -std::numeric_limits<double>::infinity());
-                for (std::int64_t i = 0; i < rows; ++i) {
-                    const auto left = component.left[i];
+                opening_cpp::solve_opening_dense(selected, real_columns, [&](auto row, auto costs) {
+                    const auto left = component.left[row];
                     for (auto edge = csr.offsets[left]; edge < csr.offsets[left + 1]; ++edge) {
-                        objective[i * columns + edges[edge].right] = edges[edge].score - penalty;
+                        costs[edges[edge].right] = edges[edge].score - penalty;
                     }
-                    objective[i * columns + real_columns + i] = 0.0;
-                }
-                std::vector<std::int64_t> row_order(rows);
-                if (solve_rectangular_linear_sum_assignment(rows, columns, objective.data(), true,
-                        row_order.data(), selected.data())) throw std::runtime_error("dense BBO assignment failed");
-                for (std::int64_t i = 0; i < rows; ++i) {
-                    if (row_order[i] != i) throw std::logic_error("dense BBO assignment row axis differs");
-                }
+                }, "dense BBO assignment failed", "dense BBO assignment row axis differs");
             } else if (pair_sparse_assignment_packed(rows, real_columns, component.left.data(),
                     csr.offsets.data(), edges, penalty, selected.data())) {
                 throw std::runtime_error("sparse BBO assignment failed");
@@ -3745,13 +3699,8 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         && fixed_overhead + desired_workers * worker_scan_bytes >= graph_budget / 2) {
                     --desired_workers;
                 }
-                std::ptrdiff_t borrowed = 0;
-                const auto release_scan = [&](auto* slots) { if (borrowed > 0) slots->release(borrowed); };
-                std::unique_ptr<std::counting_semaphore<16>, decltype(release_scan)> scan_permits(idle_slots, release_scan);
-                if (idle_slots) {
-                    while (borrowed + 1 < desired_workers && idle_slots->try_acquire()) ++borrowed;
-                }
-                const auto worker_count = 1 + borrowed;
+                opening_cpp::OpeningWorkerLease scan_permits(idle_slots, static_cast<int>(desired_workers - 1));
+                const auto worker_count = scan_permits.count();
                 const auto cache_budget = std::max<std::int64_t>(0,
                     graph_budget / 3 - fixed_overhead - worker_count * worker_scan_bytes);
                 const auto action_slots = OpeningBboWindow::choose_action_cache(max_action_quotes, worker_count,
@@ -3770,7 +3719,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     std::array<std::int64_t, 2> action_hits{};
                 };
                 std::vector<WorkerTotals> worker_totals(static_cast<std::size_t>(worker_count));
-                std::atomic<std::size_t> next_chunk{0};
+                opening_cpp::OpeningBlockQueue next_chunk;
                 std::atomic<bool> failed{false};
                 std::mutex error_mutex;
                 std::exception_ptr first_exception;
@@ -3785,7 +3734,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         std::vector<std::int64_t> lower(cursor.p.cancels), upper(cursor.p.cancels), selected_scratch;
                         auto& stats = worker_totals[worker_id];
                         while (!failed.load(std::memory_order_relaxed)) {
-                            const auto slot_index = next_chunk.fetch_add(1, std::memory_order_relaxed);
+                            const auto slot_index = next_chunk.claim();
                             if (slot_index >= dispatch_order.size()) break;
                             auto& chunk = chunks[dispatch_order[slot_index]];
                             const Side chunk_side = chunk.side == 0 ? Side::buy : Side::sell;
@@ -3937,21 +3886,8 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         if (!first_exception) first_exception = std::current_exception();
                     }
                 };
-                std::vector<std::thread> scan_threads;
-                scan_threads.reserve(static_cast<std::size_t>(worker_count - 1));
-                const auto join_all = [](std::vector<std::thread>* list) {
-                    for (auto& thread : *list) {
-                        if (thread.joinable()) thread.join();
-                    }
-                };
-                {
-                    std::unique_ptr<std::vector<std::thread>, decltype(join_all)> guard(&scan_threads, join_all);
-                    for (std::ptrdiff_t w = 1; w < worker_count; ++w) {
-                        scan_threads.emplace_back(run_worker, static_cast<std::size_t>(w));
-                    }
-                    run_worker(0);
-                }
-                scan_permits.reset();
+                opening_cpp::run_opening_workers(worker_count, run_worker);
+                scan_permits.release();
                 if (first_exception) std::rethrow_exception(first_exception);
                 std::int64_t total_enumerated = 0, total_scored = 0;
                 std::array<std::int64_t, 2> total_hits{};
@@ -4035,14 +3971,14 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                 }
                 std::array<std::array<PartitionResult, 2>, 2> solved;
                 if (!tasks.empty()) {
-                    std::atomic<std::size_t> next_task{0};
+                    opening_cpp::OpeningBlockQueue next_task;
                     std::atomic<bool> solve_failed{false};
                     std::mutex solve_error_mutex;
                     std::exception_ptr solve_exception;
                     const auto run_solve = [&] {
                         try {
                             while (!solve_failed.load(std::memory_order_relaxed)) {
-                                const auto idx = next_task.fetch_add(1, std::memory_order_relaxed);
+                                const auto idx = next_task.claim();
                                 if (idx >= tasks.size()) break;
                                 const auto& task = tasks[idx];
                                 auto& output = solved[task.side][task.factor];
@@ -4058,13 +3994,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                             if (!solve_exception) solve_exception = std::current_exception();
                         }
                     };
-                    std::vector<std::thread> solve_threads;
-                    solve_threads.reserve(static_cast<std::size_t>(solve_workers - 1));
-                    {
-                        std::unique_ptr<std::vector<std::thread>, decltype(join_all)> guard(&solve_threads, join_all);
-                        for (std::ptrdiff_t w = 1; w < solve_workers; ++w) solve_threads.emplace_back(run_solve);
-                        run_solve();
-                    }
+                    opening_cpp::run_opening_workers(solve_workers, [&](std::size_t) { run_solve(); });
                     solve_permits.reset();
                     if (solve_exception) std::rethrow_exception(solve_exception);
                 }

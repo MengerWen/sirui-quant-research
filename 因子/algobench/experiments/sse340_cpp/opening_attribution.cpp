@@ -1,5 +1,5 @@
 #include "opening_attribution.hpp"
-#include "../szse344_cpp/opening_math.hpp"
+#include "../../native/opening_cpp/opening_math.hpp"
 
 #include <arrow/api.h>
 #include <json.hpp>
@@ -20,7 +20,7 @@ namespace sse340 {
 namespace {
 
 using Json = nlohmann::json;
-namespace math = szse344::opening_math;
+namespace math = opening_cpp::opening_math;
 using Batch = std::shared_ptr<arrow::RecordBatch>;
 static_assert(std::endian::native == std::endian::little);
 

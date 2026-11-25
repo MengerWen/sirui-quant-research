@@ -1,5 +1,5 @@
 #include "sse_opening_depth.hpp"
-#include "../szse344_cpp/opening_math.hpp"
+#include "../../native/opening_cpp/opening_math.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -19,7 +19,7 @@ double conjunction(std::initializer_list<double> inputs) {
 
 double numpy_sum(std::span<const double> input) {
     // NumPy's zero-initialized reduction wraps the pairwise summation.
-    return 0.0 + szse344::opening_math::numpy_pairwise_sum(input);
+    return 0.0 + opening_cpp::opening_math::numpy_pairwise_sum(input);
 }
 
 double persistent_entropy(const std::array<Integer, 5>& counts, double total) {
@@ -28,7 +28,7 @@ double persistent_entropy(const std::array<Integer, 5>& counts, double total) {
         if (count) probability.push_back(static_cast<double>(count) / total);
     }
     auto log = probability;
-    szse344::opening_math::depth_log(log);
+    opening_cpp::opening_math::depth_log(log);
     for (std::size_t i = 0; i < log.size(); ++i) log[i] *= probability[i];
     return -numpy_sum(log) / std::log(5.0);
 }
@@ -97,7 +97,7 @@ DepthFactors opening_depth(std::span<const DepthRow> rows, const Window& window)
         }
     }
     for (std::size_t side = 0; side < result.values.size(); ++side) {
-        if (!exponents[side].empty()) szse344::opening_math::depth_exp2(exponents[side]);
+        if (!exponents[side].empty()) opening_cpp::opening_math::depth_exp2(exponents[side]);
         for (std::size_t i = 0; i < exponents[side].size(); ++i)
             contributions[side][recent][recent_indices[side][i]] = exponents[side][i];
         for (std::size_t i = 0; i < depth_columns.size(); ++i) {

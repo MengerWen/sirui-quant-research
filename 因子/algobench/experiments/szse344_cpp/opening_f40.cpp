@@ -16,11 +16,8 @@
 #include <tuple>
 
 #ifdef SZSE344_OPENING_CANDIDATES
-#include "opening_math.hpp"
-
-extern "C" int pair_f40_finite_linear_features(std::int64_t episode, std::int64_t order, std::int64_t count,
-    const std::int64_t* const* integers, const double* const* values, const double* parameters,
-    std::int64_t* episodes, std::int64_t* orders, double* bases, double* ratios, std::int64_t* counts) noexcept;
+#include "../../native/opening_cpp/opening_f40_scan.hpp"
+#include "../../native/opening_cpp/opening_matching_resources.hpp"
 #endif
 
 namespace szse344 {
@@ -128,7 +125,7 @@ std::array<F40CandidateScan, 2> visit_f40_positions_parallel(std::span<const Eve
     std::int64_t day, std::span<const F40Episode> episodes, const F40CandidateOptions& options,
     std::counting_semaphore<16>* idle_slots, const F40ParallelPrepare& prepare,
     const F40ParallelBatchVisitor& visitor) {
-    opening_math::require_frozen_svml();
+    opening_cpp::opening_math::require_frozen_svml();
     if (options.wall_ns < 0 || options.wall_ns > 86400000000000LL || options.maximum_event_gap < 0
             || options.raw_units_per_tick <= 0 || !(options.penalty > 0 && options.penalty < 1)) {
         throw std::invalid_argument("invalid recorded F40 candidate parameters");
@@ -284,16 +281,10 @@ std::array<F40CandidateScan, 2> visit_f40_positions_parallel(std::span<const Eve
         }
     }
 
-    std::ptrdiff_t borrowed = 0;
-    const auto release_slots = [&](std::counting_semaphore<16>* slots) {
-        if (borrowed > 0) slots->release(borrowed);
-    };
-    std::unique_ptr<std::counting_semaphore<16>, decltype(release_slots)> permits(idle_slots, release_slots);
-    if (allow_parallel && chunks.size() > 1) {
-        const auto max_borrow = std::min<std::ptrdiff_t>(max_workers - 1, std::ssize(chunks) - 1);
-        while (borrowed < max_borrow && idle_slots->try_acquire()) ++borrowed;
-    }
-    const auto worker_count = static_cast<std::size_t>(1 + borrowed);
+    const auto borrow_limit = allow_parallel && chunks.size() > 1
+        ? std::min<std::ptrdiff_t>(max_workers - 1, std::ssize(chunks) - 1) : 0;
+    opening_cpp::OpeningWorkerLease permits(idle_slots, static_cast<int>(borrow_limit));
+    const auto worker_count = static_cast<std::size_t>(permits.count());
     if (prepare) prepare(worker_count, chunks.size());
 
     const auto scan_chunk = [&](std::size_t worker_id, const Chunk& chunk,
@@ -310,21 +301,13 @@ std::array<F40CandidateScan, 2> visit_f40_positions_parallel(std::span<const Eve
                 data.cumulative.begin() + chunk.ep_end, global_pos) - data.cumulative.begin();
             const auto order = data.starts[episode] + global_pos - (episode ? data.cumulative[episode - 1] : 0);
             const auto count = std::min(tile, chunk.total - rel);
-            std::array<std::int64_t, 2> counts{};
-            // The stock replay derives its numeric columns from bounded integer events.
-            if (pair_f40_finite_linear_features(episode, order, count, data.integers.data(), data.values.data(),
-                    params.data(), output_episode.data(), output_order.data(), base.data(), ratio.data(),
-                    counts.data())) {
-                throw std::runtime_error("F40 native feature cursor failed");
-            }
+            // 盘口回放使用有界整数事件生成数值列。
+            const auto counts = opening_cpp::score_f40_tile(episode, order, count, data.integers.data(), data.values.data(),
+                params.data(), output_episode, output_order, base, ratio, options.quantity_scale,
+                "F40 native feature cursor failed");
             local_scans[chunk.side].eligible += counts[1];
             const auto size = static_cast<std::size_t>(counts[0]);
             if (size == 0) continue;
-            opening_math::depth_log(std::span(ratio).first(size));
-            for (std::size_t row = 0; row < size; ++row) {
-                base[row] = (base[row] - std::abs(ratio[row]) / options.quantity_scale) / 3.0;
-            }
-            opening_math::phase_exp(std::span(base).first(size));
             batch.clear();
             for (std::size_t row = 0; row < size; ++row) {
                 if (!(base[row] > options.penalty)) continue;
@@ -345,12 +328,9 @@ std::array<F40CandidateScan, 2> visit_f40_positions_parallel(std::span<const Eve
             scan_chunk(0, chunk, output_episode, output_order, base, ratio, batch, result, nullptr);
         }
     } else {
-        std::vector<std::size_t> dispatch_order(chunks.size());
-        std::iota(dispatch_order.begin(), dispatch_order.end(), 0);
-        std::stable_sort(dispatch_order.begin(), dispatch_order.end(), [&](std::size_t a, std::size_t b) {
-            return chunks[a].total > chunks[b].total;
-        });
-        std::atomic<std::size_t> next_chunk{0};
+        const auto dispatch_order = opening_cpp::largest_blocks_first(chunks.size(),
+            [&](auto index) { return chunks[index].total; });
+        opening_cpp::OpeningBlockQueue next_chunk;
         std::atomic<bool> failed{false};
         std::mutex error_mutex;
         std::exception_ptr first_exception;
@@ -361,7 +341,7 @@ std::array<F40CandidateScan, 2> visit_f40_positions_parallel(std::span<const Eve
                 std::vector<double> base(tile), ratio(tile);
                 std::vector<F40PositiveEdge> batch;
                 while (!failed.load(std::memory_order_relaxed)) {
-                    const auto next = next_chunk.fetch_add(1, std::memory_order_relaxed);
+                    const auto next = next_chunk.claim();
                     if (next >= dispatch_order.size()) break;
                     scan_chunk(worker_id, chunks[dispatch_order[next]], output_episode, output_order,
                         base, ratio, batch, worker_scans[worker_id], &failed);
@@ -372,21 +352,8 @@ std::array<F40CandidateScan, 2> visit_f40_positions_parallel(std::span<const Eve
                 if (!first_exception) first_exception = std::current_exception();
             }
         };
-        std::vector<std::thread> threads;
-        threads.reserve(worker_count - 1);
-        const auto join_all = [&](std::vector<std::thread>* list) {
-            for (auto& thread : *list) {
-                if (thread.joinable()) thread.join();
-            }
-        };
-        {
-            std::unique_ptr<std::vector<std::thread>, decltype(join_all)> join_guard(&threads, join_all);
-            for (std::size_t worker = 1; worker < worker_count; ++worker) {
-                threads.emplace_back(run_worker, worker);
-            }
-            run_worker(0);
-        }
-        permits.reset();
+        opening_cpp::run_opening_workers(worker_count, run_worker);
+        permits.release();
         if (first_exception) std::rethrow_exception(first_exception);
         for (const auto& scans : worker_scans) {
             for (std::size_t side = 0; side < result.size(); ++side) {

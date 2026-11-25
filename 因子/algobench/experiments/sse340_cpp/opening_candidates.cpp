@@ -1,6 +1,6 @@
 #include "opening_candidates.hpp"
 
-#include "../szse344_cpp/opening_math.hpp"
+#include "../../native/opening_cpp/opening_math.hpp"
 #include "../../native/kernels/response_pruning/causal_window.hpp"
 #include "../../native/kernels/response_pruning/impact_query_v1.hpp"
 
@@ -12,6 +12,7 @@
 
 #ifdef SSE340_STAGE2C
 #include "opening_assignment.hpp"
+#include "../../native/opening_cpp/opening_bbo.hpp"
 #include "../../native/kernels/bbo_sweep/bbo_sweep.hpp"
 
 #include <unordered_map>
@@ -24,8 +25,8 @@ extern "C" int pair_sparse_assignment_packed(std::int64_t rows, std::int64_t col
 namespace sse340 {
 namespace {
 
-using szse344::opening_math::depth_log;
-using szse344::opening_math::phase_exp;
+using opening_cpp::opening_math::depth_log;
+using opening_cpp::opening_math::phase_exp;
 constexpr double tick = 100.0;
 
 std::size_t side_index(Side side) { return side == Side::buy ? 0 : 1; }
@@ -169,7 +170,7 @@ OpeningFactorReduction<N> summarize(const OpeningCandidateStock& stock,
     }
     for (std::size_t side = 0; side < 2; ++side) {
         for (std::size_t j = 0; j < N; ++j) {
-            const auto sum = 0.0 + szse344::opening_math::numpy_pairwise_sum(contributions[side][j]);
+            const auto sum = 0.0 + opening_cpp::opening_math::numpy_pairwise_sum(contributions[side][j]);
             result.numerators[side][j] = sum;
             result.values[side][j] = result.denominator ? sum / static_cast<double>(result.denominator) : opening_missing;
         }
@@ -778,14 +779,13 @@ BboOldOrder bbo_old_order(const OpeningCandidateStock& stock, std::size_t c) {
 
 sweep::QuoteWindow clip_bbo_window(const BboQuoteAxis& axis, sweep::QuoteWindow window,
     const BboOldOrder& old, Integer action_sequence) {
-    const auto first = std::upper_bound(axis.times.begin() + window.first, axis.times.begin() + window.last, old.time);
-    const auto last = std::upper_bound(first, axis.times.begin() + window.last, old.terminal_time);
-    if (!axis.ordered_sequence) return {std::size_t(first - axis.times.begin()), std::size_t(last - axis.times.begin())};
+    const auto [first, last] = opening_cpp::OpeningBboWindow::clip_times(axis.times, window, old.time, old.terminal_time);
+    if (!axis.ordered_sequence) return {first, last};
     // On the actual time slice, old's birth is exclusive and terminal is inclusive.
     // A mapped sequence equal to the reacting action cannot explain that action.
-    const auto begin = std::upper_bound(axis.sequences.begin() + (first - axis.times.begin()),
-        axis.sequences.begin() + (last - axis.times.begin()), old.sequence);
-    const auto end = std::partition_point(begin, axis.sequences.begin() + (last - axis.times.begin()),
+    const auto begin = std::upper_bound(axis.sequences.begin() + first,
+        axis.sequences.begin() + last, old.sequence);
+    const auto end = std::partition_point(begin, axis.sequences.begin() + last,
         [&](Integer sequence) { return sequence < action_sequence && sequence <= old.terminal_sequence; });
     return {std::size_t(begin - axis.sequences.begin()), std::size_t(end - axis.sequences.begin())};
 }
@@ -821,7 +821,7 @@ public:
         // Strength and both decays are at most one, so strict defeat is safe.
         const auto width = static_cast<Integer>(window.last - window.first);
         if (diagnostics) diagnostics->quote_positions += width;
-        if (sweep::defeats_window_v1(window, maximum, lower)) {
+        if (opening_cpp::OpeningBboWindow::covered(window, amplitude, lower)) {
             if (diagnostics) diagnostics->covered_positions += width;
             return;
         }
@@ -834,7 +834,7 @@ public:
             const auto* incumbent = lower(block.tile);
             std::array<bool, 2> viable{};
             for (std::size_t kind = 0; kind < viable.size(); ++kind) {
-                const auto upper = block.bounds.maximum[kind] * amplitude[kind];
+                const auto upper = opening_cpp::OpeningBboWindow::upper_bound(block.bounds, amplitude, kind);
                 const bool defeated = incumbent && incumbent->defeats(block.bounds.positions[kind], upper);
                 viable[kind] = upper > penalty && !defeated;
                 if (diagnostics && upper > penalty && defeated)
@@ -864,12 +864,10 @@ private:
         for (auto rank = window.first; rank < window.last; ++rank) {
             const auto& move = moves_[axis_.moves[rank]];
             if (!old.covers(move, action.sequence)) continue;
-            const auto elapsed = static_cast<double>(action.time - move.timestamp) / 1e9;
-            const auto gap = static_cast<double>(action.sequence - move.sequence - 1);
             const auto chase = old.buy ? move.delta > 0 : move.delta < 0;
             quotes.push_back({rank, chase ? 0u : 1u});
-            weights.push_back(-0.5 * power(elapsed / pair_.wall_scale, pair_.power)
-                - 0.5 * power(gap / pair_.event_scale, pair_.power));
+            weights.push_back(opening_cpp::OpeningBboWindow::decay_argument(action.time - move.timestamp,
+                action.sequence - move.sequence - 1, pair_.wall_scale, pair_.event_scale, pair_.power, power));
         }
         phase_exp(weights);
         for (std::size_t i = 0; i < quotes.size(); ++i) {
@@ -901,7 +899,7 @@ std::array<double, 2> bbo_amplitudes(const OpeningCandidateStock& stock, const O
     const auto& old = stock.orders[cancel.owner];
     auto chase = cache.chase.get(std::max(row.directed, 0.0), [&](double input) {
         auto value = -input / options.chase_price_scale;
-        szse344::opening_math::numpy_expm1({&value, 1});
+        opening_cpp::opening_math::numpy_expm1({&value, 1});
         return -value;
     });
     double retreat;
@@ -1083,8 +1081,8 @@ OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::s
     const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, Integer graph_budget_bytes,
     OpeningWorkerSlots* idle_slots, const OpeningOrderScoreSink& sink, const OpeningBboEvidenceSink& evidence,
     StreamTimings* timings, OpeningBboDiagnostics* diagnostics) {
-    using szse344::opening_math::numpy_expm1;
-    using szse344::opening_math::numpy_pairwise_sum;
+    using opening_cpp::opening_math::numpy_expm1;
+    using opening_cpp::opening_math::numpy_pairwise_sum;
     if (stock.orders.size() > static_cast<std::size_t>(INT32_MAX) || stock.retreats.size() > static_cast<std::size_t>(INT32_MAX)
             || moves.size() > static_cast<std::size_t>(INT32_MAX)) throw std::length_error("BBO graph exceeds native node ranks");
     OpeningGraphBudget budget(graph_budget_bytes);
