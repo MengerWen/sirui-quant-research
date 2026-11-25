@@ -320,6 +320,13 @@ public:
           host_(login_value(0)), user_(login_value(1)), port_(std::stoul(login_value(2))),
           workers_(doris::dispatch_limit(workers)), dispatch_(workers_),
           connections_(workers_, [this] { return wait_seconds() > 0; }) {
+        // Ensure libmysqlclient's MYSQL_READ_DEFAULT_GROUP resolves ~/.mylogin.cnf even under env -i PATH=/nonexistent.
+        const char* current_home = std::getenv("HOME");
+        const char* login_file = std::getenv("MYSQL_TEST_LOGIN_FILE");
+        if ((!current_home || !*current_home) && (!login_file || !*login_file)) {
+            const auto home = doris::account_home_dir();
+            if (!home.empty()) ::setenv("HOME", home.c_str(), 0);
+        }
         static const int status = mysql_library_init(0, nullptr, nullptr);
         if (status) throw std::runtime_error("Doris mysql_library_init failed");
     }

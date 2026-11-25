@@ -11,6 +11,7 @@
 #include <fcntl.h>
 #include <fstream>
 #include <mutex>
+#include <pwd.h>
 #include <signal.h>
 #include <sstream>
 #include <spawn.h>
@@ -195,13 +196,86 @@ std::string_view trimmed(std::string_view value) {
     return value.substr(first, last - first + 1);
 }
 
+bool is_executable_file(const std::string& path) {
+    struct stat info {};
+    return !path.empty() && stat(path.c_str(), &info) == 0 && S_ISREG(info.st_mode) && access(path.c_str(), X_OK) == 0;
+}
+
+std::string resolve_tool(const char* env_override, std::string_view name) {
+    if (env_override) {
+        if (const char* configured = std::getenv(env_override); configured && *configured)
+            return std::string(configured);
+    }
+    if (const char* path_env = std::getenv("PATH"); path_env && *path_env) {
+        std::string_view remaining(path_env);
+        while (!remaining.empty()) {
+            const auto colon = remaining.find(':');
+            const auto dir = colon == remaining.npos ? remaining : remaining.substr(0, colon);
+            if (!dir.empty()) {
+                std::string candidate(dir);
+                if (candidate.back() != '/') candidate.push_back('/');
+                candidate.append(name);
+                if (is_executable_file(candidate)) return candidate;
+            }
+            if (colon == remaining.npos) break;
+            remaining.remove_prefix(colon + 1);
+        }
+    }
+    for (const std::string_view prefix : {"/usr/bin/", "/usr/local/bin/"}) {
+        std::string candidate(prefix);
+        candidate.append(name);
+        if (is_executable_file(candidate)) return candidate;
+    }
+    return std::string(name);
+}
+
+std::string account_home_dir() {
+    if (const char* home = std::getenv("HOME"); home && *home) return std::string(home);
+    std::vector<char> buffer(4096);
+    passwd entry{};
+    passwd* result = nullptr;
+    for (;;) {
+        const int rc = getpwuid_r(getuid(), &entry, buffer.data(), buffer.size(), &result);
+        if (rc == 0) {
+            return (result && result->pw_dir && *result->pw_dir) ? std::string(result->pw_dir) : std::string{};
+        }
+        if (rc != ERANGE || buffer.size() >= 65536) return {};
+        buffer.resize(buffer.size() * 2);
+    }
+}
+
+std::string capture_with_env(const std::vector<std::string>& arguments, const std::vector<std::string>& overrides) {
+    auto child = spawn(arguments, overrides);
+    std::string result;
+    char chunk[1024];
+    for (;;) {
+        const auto count = ::read(child.output.get(), chunk, sizeof(chunk));
+        if (count < 0 && errno == EINTR) continue;
+        if (count < 0 || result.size() + count > 8192)
+            throw std::runtime_error("could not capture subprocess output");
+        if (!count) break;
+        result.append(chunk, count);
+    }
+    if (child.wait() != 0) throw std::runtime_error(arguments.front() + " failed");
+    return result;
+}
+
 std::vector<std::string> prepared_environment(const std::string& login) {
     constexpr std::array keys{std::string_view("host"), std::string_view("user"), std::string_view("port")};
     constexpr std::array variables{"SIRUI_DORIS_PREPARED_HOST=", "SIRUI_DORIS_PREPARED_USER=",
                                    "SIRUI_DORIS_PREPARED_PORT="};
     std::array<std::string, keys.size()> values;
+    std::vector<std::string> editor_overrides;
+    const char* current_home = std::getenv("HOME");
+    const char* login_file = std::getenv("MYSQL_TEST_LOGIN_FILE");
+    std::string resolved_home;
+    if ((!current_home || !*current_home) && (!login_file || !*login_file)) {
+        resolved_home = account_home_dir();
+        if (!resolved_home.empty()) editor_overrides.push_back("HOME=" + resolved_home);
+    }
     // mysql_config_editor masks the password. libmysqlclient reads it from the named login group.
-    std::istringstream profile(capture({"mysql_config_editor", "print", "--login-path=" + login}));
+    const auto editor = resolve_tool("SIRUI_MYSQL_CONFIG_EDITOR", "mysql_config_editor");
+    std::istringstream profile(capture_with_env({editor, "print", "--login-path=" + login}, editor_overrides));
     std::string line;
     while (std::getline(profile, line)) {
         const std::string_view entry(line);
@@ -226,31 +300,28 @@ std::vector<std::string> prepared_environment(const std::string& login) {
         throw std::runtime_error("invalid port in the MySQL login path");
     std::vector<std::string> environment;
     for (std::size_t i = 0; i < keys.size(); ++i) environment.push_back(variables[i] + values[i]);
+    if (!resolved_home.empty()) environment.push_back("HOME=" + resolved_home);
     return environment;
 }
 }  // namespace
 
 std::string capture(const std::vector<std::string>& arguments) {
-    auto child = spawn(arguments);
-    std::string result;
-    char chunk[1024];
-    for (;;) {
-        const auto count = ::read(child.output.get(), chunk, sizeof(chunk));
-        if (count < 0 && errno == EINTR) continue;
-        if (count < 0 || result.size() + count > 8192)
-            throw std::runtime_error("could not capture subprocess output");
-        if (!count) break;
-        result.append(chunk, count);
-    }
-    if (child.wait() != 0) throw std::runtime_error(arguments.front() + " failed");
-    return result;
+    return capture_with_env(arguments, {});
 }
 
 ResearchGateway::ResearchGateway(const std::string& calendar_path, int query_workers, const std::string& prepared_mysql)
     : login_(option("SIRUI_DB_LOGIN_PATH", "l2")), database_(option("SIRUI_DB_NAME", "l2")),
-      mysql_client_(prepared_mysql.empty() ? "mysql" : prepared_mysql),
+      mysql_client_(prepared_mysql.empty() ? resolve_tool("SIRUI_MYSQL_CLIENT", "mysql") : prepared_mysql),
       mysql_environment_(prepared_mysql.empty() ? std::vector<std::string>{} : prepared_environment(login_)),
       query_workers_(dispatch_limit(query_workers)), dispatch_(query_workers_) {
+    if (prepared_mysql.empty()) {
+        const char* current_home = std::getenv("HOME");
+        const char* login_file = std::getenv("MYSQL_TEST_LOGIN_FILE");
+        if ((!current_home || !*current_home) && (!login_file || !*login_file)) {
+            const auto home = account_home_dir();
+            if (!home.empty()) mysql_environment_.push_back("HOME=" + home);
+        }
+    }
     std::ifstream file(calendar_path);
     calendar_ = Json::parse(file).at("years");
 }
