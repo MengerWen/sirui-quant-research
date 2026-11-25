@@ -708,11 +708,13 @@ std::shared_ptr<arrow::RecordBatch> encode_bbo_matches(const std::vector<Event>&
 
 std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event>& events,
         const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config, std::string_view mode,
-        std::counting_semaphore<16>* idle_slots, bool early_bbo, PageStageTrace& trace) {
+        std::counting_semaphore<16>* idle_slots, bool early_bbo, PageStageTrace& trace,
+        bool production_fast) {
     const bool include_proxies = mode != "opening-scored-orders";
     const bool parallel_iceberg = mode == "opening-four-sources-parallel-iceberg";
     const bool day_sources = mode == "opening-four-sources" || parallel_iceberg;
     const bool include_purposes = mode == "opening-full-orders" || day_sources;
+    const bool collect_matching = day_sources && !production_fast;
     const auto integer = [&] { return parse_number<std::int64_t>(*config++); };
     const auto real = [&] { return parse_number<double>(*config++); };
     const auto candidate_wall = integer(), candidate_event = integer(), tick = integer();
@@ -751,7 +753,7 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
     const auto tape = szse344::prepare_opening_prestate(events, plan, day, true, include_proxies);
     trace.mark("opening_prestate");
     const auto rows = szse344::opening_scored_orders(events, plan, day, options, include_purposes ? &retreat : nullptr,
-        day_sources ? &matching : nullptr, tape.get());
+        collect_matching ? &matching : nullptr, tape.get());
     trace.mark("order_scoring");
     static_assert(szse344::opening_scored_order_columns.size() == 65);
     IntegerBatch identity{"order_id", "side"};
@@ -845,7 +847,7 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
             {checked(aliases.Finish()), checked(side.Finish()), checked(value.Finish())});
         append("proxies", source_rows(*factors));
         trace.mark("proxies");
-        if (include_purposes) {
+        if (include_purposes && !production_fast) {
             IntegerBatch counts{"group", "side", "order_count", "observable_count", "positive_count"};
             arrow::StringBuilder digest;
             for (const auto& row : szse344::opening_attribution(rows)) {
@@ -858,7 +860,7 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
             append("order_maxima", source_rows(*attribution));
             trace.mark("order_maxima");
         }
-        if (day_sources) {
+        if (collect_matching) {
             IntegerBatch matching_audit{"chain_candidates_examined", "chain_candidates_retained", "chain_matches",
                 "repost_nanoseconds", "chain_nanoseconds", "impact_response_nanoseconds",
                 "f40_episodes", "f40_candidates", "f40_positive_edges", "f40_matches", "f40_valid_paths",
@@ -902,6 +904,8 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
             edges = checked(edges->AddColumn(2, arrow::field("W", arrow::float64()), checked(weights.Finish())));
             append("f40_matching_edges", source_rows(*edges));
             trace.mark("matching_evidence");
+        }
+        if (day_sources) {
             const auto auxiliary = encode_opening_auxiliary(events, plan, day, &trace, tape.get());
             append("cancel", auxiliary->GetColumnByName("cancel"));
             append("depth", auxiliary->GetColumnByName("depth"));
@@ -1116,6 +1120,7 @@ int option_count(std::string_view mode) {
     if (mode == "opening-proxy-orders") return 46;
     if (mode == "opening-full-orders") return 47;
     if (mode == "opening-four-sources" || mode == "opening-four-sources-parallel-iceberg") return 47;
+    if (mode == "opening-four-sources-fast" || mode == "opening-four-sources-fast-parallel-iceberg") return 47;
 #endif
 #endif
 #endif
@@ -1137,6 +1142,11 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
     if (count != option_count(mode) || (count && (!config
             || std::any_of(config, config + count, [](const char* option) { return !option; })))) {
         throw std::invalid_argument("invalid SZSE page options");
+    }
+    // Share input, tracing and scientific dispatch with the corresponding signature mode.
+    const bool production_fast = mode == "opening-four-sources-fast" || mode == "opening-four-sources-fast-parallel-iceberg";
+    if (production_fast) {
+        mode = mode == "opening-four-sources-fast" ? "opening-four-sources" : "opening-four-sources-parallel-iceberg";
     }
     std::array<char, 8> magic;
     std::array<char, 6> stock;
@@ -1251,7 +1261,7 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
             batch = encode_f40_matching(events, plan, day, config);
         } else if (mode == "opening-scored-orders" || mode == "opening-proxy-orders" || mode == "opening-full-orders"
                 || mode == "opening-four-sources" || mode == "opening-four-sources-parallel-iceberg") {
-            batch = encode_scored_orders(events, plan, day, config, mode, idle_slots, early_bbo, trace);
+            batch = encode_scored_orders(events, plan, day, config, mode, idle_slots, early_bbo, trace, production_fast);
         } else if (mode == "opening-bbo-matches" || mode == "opening-production-bbo-matches"
                 || mode == "opening-production-bbo-matches-parallel") {
             const auto workers = mode == "opening-production-bbo-matches-parallel" ? parse_number<std::int64_t>(config[11]) : 1;

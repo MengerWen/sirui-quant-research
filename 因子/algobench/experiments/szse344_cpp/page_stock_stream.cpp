@@ -45,8 +45,8 @@ class StockStream {
     static void release_slot(ComputeSlots* slots) { slots->release(); }
 
 public:
-    StockStream(std::uint64_t limit, bool parallel_iceberg, std::uint64_t workers)
-        : limit_(limit), parallel_iceberg_(parallel_iceberg), slots_(workers) {}
+    StockStream(std::uint64_t limit, bool parallel_iceberg, bool production_fast, std::uint64_t workers)
+        : limit_(limit), parallel_iceberg_(parallel_iceberg), production_fast_(production_fast), slots_(workers) {}
 
     void receive() {
         std::uint64_t expected_ordinal = 0;
@@ -143,14 +143,29 @@ private:
         void* lease = nullptr;
         const auto started = std::chrono::steady_clock::now();
         std::unique_lock auxiliary(auxiliary_, std::defer_lock);
-        const bool early_bbo = !config.empty() && std::string_view(config.back()) == "allow-early-bbo";
-        const bool overlap_reserved = early_bbo || (!config.empty() && std::string_view(config.back()) == "allow-heavy-overlap");
-        if (overlap_reserved) config.pop_back();
+        bool production_fast = production_fast_;
+        bool early_bbo = false, overlap_reserved = false;
+        while (!config.empty()) {
+            const std::string_view flag(config.back());
+            if (flag == "production-fast") {
+                production_fast = true;
+            } else if (flag == "allow-early-bbo") {
+                early_bbo = overlap_reserved = true;
+            } else if (flag == "allow-heavy-overlap") {
+                overlap_reserved = true;
+            } else {
+                break;
+            }
+            config.pop_back();
+        }
         const bool overlap = parallel_iceberg_ && overlap_reserved && request.bytes >= parallel_iceberg_bytes
             && auxiliary.try_lock() && slots_.try_acquire();
         const std::unique_ptr<ComputeSlots, decltype(&release_slot)> extra(overlap ? &slots_ : nullptr, release_slot);
         if (auxiliary.owns_lock() && !overlap) auxiliary.unlock();
         const auto* mode = overlap ? "opening-four-sources-parallel-iceberg" : "opening-four-sources";
+        if (production_fast) {
+            mode = overlap ? "opening-four-sources-fast-parallel-iceberg" : "opening-four-sources-fast";
+        }
         if (szse344_page_run_with_slots(request.pages.get(), request.page_bytes, mode,
                 config.size(), config.data(), &output, &length, &lease, overlap ? &slots_ : nullptr, overlap && early_bbo)) {
             fail(request.ordinal, szse344_page_last_error());
@@ -173,6 +188,7 @@ private:
 
     const std::uint64_t limit_;
     const bool parallel_iceberg_;
+    const bool production_fast_;
     ComputeSlots slots_;
     std::uint64_t active_ = 0;
     bool stopped_ = false, finished_ = false;
@@ -183,21 +199,32 @@ private:
 }  // namespace
 
 int run_opening_stock_stream(int argc, char** argv) {
-    if (argc < 4 || argc > 6) {
-        std::cerr << "opening-stock-stream requires workers and bytes; optional final worker count and parallel-iceberg\n";
+    if (argc < 4 || argc > 7) {
+        std::cerr << "opening-stock-stream requires workers and bytes; optional final worker count, "
+                     "parallel-iceberg and production-fast\n";
         return 1;
     }
     try {
         const auto workers = number(argv[2]), memory = number(argv[3]);
-        const bool parallel_iceberg = argc > 4 && std::string_view(argv[argc - 1]) == "parallel-iceberg";
-        const auto option_count = argc - static_cast<int>(parallel_iceberg);
-        if (option_count > 5) throw std::invalid_argument("unexpected stock stream option");
-        const auto final_workers = option_count == 5 ? number(argv[4]) : workers;
+        auto final_workers = workers;
+        bool parallel_iceberg = false, production_fast = false;
+        for (int i = 4; i < argc; ++i) {
+            const std::string_view option(argv[i]);
+            if (option == "parallel-iceberg" && !parallel_iceberg) {
+                parallel_iceberg = true;
+            } else if (option == "production-fast" && !production_fast) {
+                production_fast = true;
+            } else if (i == 4 && option != "parallel-iceberg" && option != "production-fast") {
+                final_workers = number(option);
+            } else {
+                throw std::invalid_argument("unexpected stock stream option");
+            }
+        }
         if (workers < 1 || final_workers < workers || final_workers > 16 || memory == 0)
             throw std::invalid_argument("invalid stock stream resource limit");
         std::cin.tie(nullptr);
         std::ios::sync_with_stdio(false);
-        StockStream stream(memory, parallel_iceberg, workers);
+        StockStream stream(memory, parallel_iceberg, production_fast, workers);
         std::vector<std::jthread> tasks;
         tasks.reserve(final_workers);
         std::ptrdiff_t added = 0;
