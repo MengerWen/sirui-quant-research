@@ -113,7 +113,10 @@ double nonperiodicity(const OpeningCandidateStock& stock, const Component& compo
     const auto mean = interval_sum.value() / static_cast<double>(intervals.size());
     if (!(mean > 0.0)) return 0.0;
     math::CompensatedSum variance;
-    for (const auto interval : intervals) variance.add(std::pow(interval - mean, 2.0));
+    // The frozen scalar formula calls libm for float ** 2. Even with strict
+    // floating-point flags, GCC can fold pow(x, 2.0) to x * x and change a bit.
+    double (*volatile scalar_power)(double, double) = std::pow;
+    for (const auto interval : intervals) variance.add(scalar_power(interval - mean, 2.0));
     const auto cv = std::sqrt(variance.value() / static_cast<double>(intervals.size())) / mean;
     return cv / (1.0 + cv);
 }

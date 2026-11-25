@@ -118,6 +118,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GN
         target_compile_options(sse340_response_performance_test PRIVATE -fno-fast-math -ffp-contract=off)
         add_test(NAME sse340_response_performance COMMAND sse340_response_performance_test)
         add_test(NAME sse340_response_heavy COMMAND sse340_response_performance_test heavy)
+        add_test(NAME sse340_f41_reactive_rounding COMMAND sse340_response_performance_test f41)
         target_compile_definitions(sse340_contract_fixture PRIVATE SSE340_STAGE2D_FIXTURE)
         target_link_libraries(sse340_contract_fixture PRIVATE sse340_page_core)
         add_executable(sse340_stage2c_matching_check stage2c_matching_check.cpp)

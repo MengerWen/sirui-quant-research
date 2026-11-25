@@ -1,4 +1,5 @@
 #include "opening_candidates.hpp"
+#include "opening_chains.hpp"
 
 #include <bit>
 #include <ctime>
@@ -13,6 +14,46 @@ using OrderScore = std::tuple<Integer, std::size_t, std::uint64_t, bool>;
 using Evidence = std::tuple<std::size_t, std::size_t, std::size_t, Integer, std::int32_t, std::uint64_t>;
 
 std::uint64_t bits(double value) { return std::bit_cast<std::uint64_t>(value); }
+
+void check_f41_rounding() {
+    const Window window{0};
+    OpeningCandidateStock stock{window, {}, {}, {}, {}, {}, {}, {}};
+    ActionState before{};
+    std::array<Lifecycle, 3> lifecycle{};
+    const PublicOrder order{};
+    constexpr std::array<Integer, 3> submit_offsets{0, 1'000'000, 5'520'000'000};
+    for (std::size_t i = 0; i < lifecycle.size(); ++i) {
+        auto& life = lifecycle[i];
+        life.order_id = i + 1;
+        life.submit_seq = 2 * i + 1;
+        life.submit_ts = window.start + submit_offsets[i];
+        life.quantity = 100;
+        life.count_eligible = true;
+        stock.orders.push_back({&life, &order, &before, Side::buy, false});
+        if (i + 1 < lifecycle.size())
+            stock.retreats.push_back({i, life.submit_seq + 1, life.submit_ts + 1, 100, 100, &before});
+    }
+    std::array<OpeningChainLink, 2> links{};
+    for (std::size_t i = 0; i < links.size(); ++i) {
+        links[i].winner.candidate.retreat = i;
+        links[i].winner.candidate.replacement = i + 1;
+        links[i].winner.score = 1.0;
+        links[i].winner.quantity = 1.0;
+        links[i].unified_response = 1.0;
+    }
+    // The unit response and unit chain quality expose the variance rounding
+    // directly. The golden is the frozen scalar interval formula using libm pow.
+    const auto expected = 0x3fdffe840327794bULL;
+    std::vector<std::uint64_t> observed;
+    opening_chain_factors(stock, links, {1, 1, 1, 1, 1}, {1, .01, .5, 1, 1, 1, 1}, {},
+        [&](Integer, std::size_t, double score, bool known) {
+            if (known) observed.push_back(bits(score));
+        });
+    if (observed != std::vector<std::uint64_t>(lifecycle.size(), expected)) {
+        for (auto value : observed) std::cerr << "F41 " << std::hex << value << " expected " << expected << '\n';
+        throw std::runtime_error("F41 reactive chain differs from the scalar variance reference");
+    }
+}
 
 struct Fixture {
     Window window{0};
@@ -134,8 +175,12 @@ Result run(const Fixture& data, int threads) {
 }
 }
 
-int main(int argc, char**) {
+int main(int argc, char** argv) {
     try {
+        if (argc > 1 && std::string_view(argv[1]) == "f41") {
+            check_f41_rounding();
+            return 0;
+        }
         const bool heavy = argc > 1;
         const Fixture data(heavy ? 384 : 104, heavy ? 640 : 192, heavy ? 8192 : 2048);
 #ifdef SSE340_RESPONSE_BASELINE
