@@ -133,12 +133,19 @@ struct ImpactResponseOptions {
     bool production_math = false;
 };
 
+struct ImpactResponseWinner {
+    std::int64_t factor, old_id, cancel_sequence, new_id, new_sequence, action_time, shock_sequence;
+    std::string_view source;
+    double score;
+};
+
 struct OpeningImpactLinkScan {
     std::span<const std::byte> signature;
     const ImpactResponseOptions& options;
     const OpeningResponseIndex& index;
     OpeningOrderScoreSink scores;
     bool consumed = false;
+    std::function<void(ImpactResponseWinner)> audit = {};
 };
 
 std::shared_ptr<const OpeningResponseIndex> prepare_opening_response_index(std::span<const Event> events,
@@ -153,12 +160,6 @@ void complete_opening_chain_links(const OpeningChainLinkScan& links, const Openi
     std::span<const Event> events, const ReplayPlan& plan, std::int64_t day, const CandidateOptions& options,
     const ImpactResponseOptions& response, const OpeningPrestate* tape = nullptr,
     const OpeningResponseIndex* shared = nullptr);
-
-struct ImpactResponseWinner {
-    std::int64_t factor, old_id, cancel_sequence, new_id, new_sequence, action_time, shock_sequence;
-    std::string_view source;
-    double score;
-};
 
 struct ImpactResponseDirection {
     std::array<double, impact_response_factors> value, numerator;

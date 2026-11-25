@@ -130,16 +130,11 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     const auto residual = options.repost.last(signature_bytes);
     auto candidate_stock = prepare_opening_candidate_stock(events, plan, day, options.candidate, residual, tape);
     const auto candidate_prepare_nanoseconds = complete_stage("candidate_prepare");
-    std::shared_ptr<const OpeningResponseIndex> response_index;
-    std::int64_t response_index_nanoseconds = 0;
-    std::optional<OpeningImpactLinkScan> linked_impact;
-    if (!options.parallel_iceberg) {
-        response_index = prepare_opening_response_index(events, plan, day, options.impact_scoring, options.impact_response,
-            tape);
-        response_index_nanoseconds = complete_stage("response_index");
-        linked_impact.emplace(OpeningImpactLinkScan{options.impact_scoring, options.impact_response, *response_index,
-            sink(response_begin, impact_response_factors)});
-    }
+    auto response_index = prepare_opening_response_index(events, plan, day, options.impact_scoring,
+        options.impact_response, tape);
+    const auto response_index_nanoseconds = complete_stage("response_index");
+    std::optional<OpeningImpactLinkScan> linked_impact(std::in_place, options.impact_scoring,
+        options.impact_response, *response_index, sink(response_begin, impact_response_factors));
     OpeningPairWinners winners{};
     OpeningChainLinkScan chain_links{options.scoring, winners};
     std::int64_t repost_elapsed = 0;
@@ -149,7 +144,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         opening_repost_factors(events, plan, day, options.candidate, options.repost, options.refresh_ticks,
             options.repost_price_ticks, options.priority_price_ticks, options.priority_queue,
             sink(repost_begin, aggressive_begin - repost_begin), retreat, options.impact_response.quantity_reduction,
-            candidate_stock.get(), &chain_links, options.idle_slots, linked_impact ? &*linked_impact : nullptr, links);
+            candidate_stock.get(), &chain_links, options.idle_slots, &*linked_impact, links);
         repost_elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - began).count();
         repost_finished = true;
     };
@@ -180,6 +175,33 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     if (!repost_finished) score_repost(nullptr);
     complete_stage(shared_bbo ? "repost_bbo" : "repost");
     const auto repost_nanoseconds = candidate_prepare_nanoseconds + repost_elapsed;
+    std::vector<std::array<ScoredContribution, bbo_count>> bbo_contributions;
+    std::future<void> bbo_job;
+    const auto start_bbo = [&](std::counting_semaphore<16>* borrowed) {
+        const auto release = [](auto* slots) { slots->release(); };
+        std::unique_ptr<std::counting_semaphore<16>, decltype(release)> slot(borrowed, release);
+        bbo_contributions.resize(rows.size());
+        bbo_job = std::async(std::launch::async, [&, slot = std::move(slot)]() mutable {
+            // Release the permit when the worker exits, including on failure.
+            const auto worker_slot = std::move(slot);
+            score_bbo([&](std::int64_t id, std::size_t factor, double value, bool observed) {
+                auto& fields = bbo_contributions[row_for(id)];
+                if (factor >= fields.size() || fields[factor].received) throw std::logic_error("invalid parallel BBO contribution");
+                fields[factor] = {value, observed, true};
+            });
+        });
+    };
+    const bool impact_fused = linked_impact->consumed;
+    linked_impact.reset();
+    const auto try_start_bbo = [&] {
+        if (iceberg_job.valid() && options.early_bbo && options.idle_slots
+                && iceberg_job.wait_for(std::chrono::seconds(0)) != std::future_status::ready
+                && options.idle_slots->try_acquire()) {
+            start_bbo(options.idle_slots);
+            if (trace) std::osyncstream(std::clog) << "SZSE344_STAGE bbo_before_f40 1" << std::endl;
+        }
+    };
+    if (impact_fused) try_start_bbo();
     const auto aggressive = opening_aggressive_factors(events, plan, day, options.aggressive,
         sink(aggressive_begin, chain_begin - aggressive_begin), tape);
     complete_stage("aggressive");
@@ -202,29 +224,9 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     }
     winners = {};
     const auto chain_nanoseconds = prestate_nanoseconds + response_index_nanoseconds + complete_stage("chain");
-    std::vector<std::array<ScoredContribution, bbo_count>> bbo_contributions;
-    std::future<void> bbo_job;
-    const auto start_bbo = [&](std::counting_semaphore<16>* borrowed) {
-        const auto release = [](auto* slots) { slots->release(); };
-        std::unique_ptr<std::counting_semaphore<16>, decltype(release)> slot(borrowed, release);
-        bbo_contributions.resize(rows.size());
-        bbo_job = std::async(std::launch::async, [&, slot = std::move(slot)]() mutable {
-            score_bbo([&](std::int64_t id, std::size_t factor, double value, bool observed) {
-                auto& fields = bbo_contributions[row_for(id)];
-                if (factor >= fields.size() || fields[factor].received) throw std::logic_error("invalid parallel BBO contribution");
-                fields[factor] = {value, observed, true};
-            });
-            slot.reset();
-        });
-    };
     const auto iceberg_sink = sink(iceberg_begin, response_begin - iceberg_begin);
     if (iceberg_job.valid()) {
-        if (options.early_bbo && options.idle_slots
-                && iceberg_job.wait_for(std::chrono::seconds(0)) != std::future_status::ready
-                && options.idle_slots->try_acquire()) {
-            start_bbo(options.idle_slots);
-            if (trace) std::osyncstream(std::clog) << "SZSE344_STAGE bbo_before_f40 1" << std::endl;
-        }
+        if (!impact_fused) try_start_bbo();
         iceberg_job.get();
         for (std::size_t i = 0; i < rows.size(); ++i) {
             const auto& contribution = iceberg_contributions[i];
@@ -233,17 +235,19 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         }
         std::vector<ScoredContribution>().swap(iceberg_contributions);
         complete_stage("f40_join");
-        if (!bbo_job.valid()) start_bbo(nullptr);
+        if (!impact_fused && !bbo_job.valid()) start_bbo(nullptr);
     } else {
         score_iceberg(iceberg_sink, opening_marketable_orders(*tape));
         complete_stage("f40");
     }
-    if (!linked_impact || !linked_impact->consumed) {
+    std::int64_t impact_response_nanoseconds = 0;
+    if (!impact_fused) {
         opening_impact_responses(events, plan, day, options.candidate, options.impact_scoring, options.impact_response,
             {}, sink(response_begin, impact_response_factors), options.idle_slots, candidate_stock.get(), tape,
             response_index.get());
+        impact_response_nanoseconds = complete_stage("impact_response");
     }
-    const auto impact_response_nanoseconds = complete_stage("impact_response");
+    response_index.reset();
     if (bbo_job.valid()) {
         bbo_job.get();
         for (std::size_t i = 0; i < rows.size(); ++i) {
