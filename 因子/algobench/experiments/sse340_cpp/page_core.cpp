@@ -2,6 +2,10 @@
 #include "sse_page_envelope.hpp"
 #include "sse_opening_depth.hpp"
 #include "opening_cancel_phase.hpp"
+#include "opening_aggressive.hpp"
+#include "opening_cancel_lifecycle.hpp"
+#include "opening_impacts.hpp"
+#include "opening_window_states.hpp"
 
 #include <arrow/api.h>
 #include <arrow/io/api.h>
@@ -202,9 +206,174 @@ void encode_replay(Sections& sections, const OpeningReplay& replay, const StockP
     section(sections, "children", children);
 }
 
+void encode_stage2a(Sections& sections, const OpeningReplay& replay, const Window& window, bool detailed) {
+    // Contract parameters are intentionally fixed so the same reference can be run on both platforms.
+    constexpr CancelLifecycleOptions cancel_parameters{1.0, 16.0, 2.0, 1.0, 100};
+    constexpr AggressiveOptions aggressive_parameters{1.0, 16.0, 1.0, 1.0, 1.0, 1.0};
+    constexpr OpeningContextOptions context_parameters{100.0, 200.0, 1.0, 2.0, 1.0, 16.0, 1.0, 1.0, 1.0};
+    constexpr std::array factor_ids{"f02", "f03", "f04_1s", "f04_3s", "f05", "f06", "f07", "f26", "f27"};
+    struct Score { Integer id; std::size_t factor; double value; bool observed; };
+    std::vector<Score> scores;
+    const auto sink = [&](std::size_t offset) -> OpeningOrderScoreSink {
+        if (!detailed) return {};
+        return [&, offset](Integer id, std::size_t slot, double score, bool observed) {
+            scores.push_back({id, slot + offset, score, observed});
+        };
+    };
+    const auto shared = prepare_opening_prestate(replay, window);
+    const auto cancel = opening_cancel_lifecycle_factors(replay, window, cancel_parameters, sink(0), shared.get());
+    const auto aggressive = opening_aggressive_factors(replay, window, aggressive_parameters, sink(7), shared.get());
+    OpeningPricePath path;
+    const auto states = opening_window_states(replay, window, 100.0, 1e-6, detailed ? &path : nullptr);
+
+    Columns factors(2 * factor_ids.size());
+    const auto side = [](auto i) { return static_cast<std::size_t>(i % 2); };
+    const auto slot = [](auto i) { return static_cast<std::size_t>(i / 2); };
+    factors.add<arrow::StringBuilder>("factor", [&](auto i) { return factor_ids[slot(i)]; });
+    factors.integer("side", [&](auto i) { return side(i) == 0 ? 1 : -1; });
+    factors.add<arrow::DoubleBuilder>("value", [&](auto i) {
+        return slot(i) < 7 ? cancel.directions[side(i)].value[slot(i)] : aggressive.directions[side(i)].value[slot(i) - 7];
+    });
+    factors.add<arrow::DoubleBuilder>("numerator", [&](auto i) {
+        return slot(i) < 7 ? cancel.directions[side(i)].numerator[slot(i)] : aggressive.directions[side(i)].numerator[slot(i) - 7];
+    });
+    factors.integer("observed", [&](auto i) {
+        return slot(i) < 7 ? cancel.directions[side(i)].observable[slot(i)] : aggressive.directions[side(i)].observable[slot(i) - 7];
+    });
+    factors.integer("denominator", [&](auto i) { return slot(i) < 7 ? cancel.denominator : aggressive.denominator; });
+    section(sections, "stage2a_factors", factors);
+    Columns state_values(opening_window_state_ids.size());
+    state_values.add<arrow::StringBuilder>("state", [&](auto i) { return opening_window_state_ids[i]; });
+    state_values.add<arrow::DoubleBuilder>("value", [&](auto i) { return states.values[i]; });
+    state_values.add<arrow::BooleanBuilder>("observed", [&](auto i) { return states.observed[i]; });
+    section(sections, "window_states", state_values);
+    Columns counts(1);
+    counts.integer("valid_changes", [&](auto) { return states.changes; });
+    counts.integer("trade_count", [&](auto) { return states.trades; });
+    counts.integer("valid_trade_pairs", [&](auto) { return states.trade_pairs; });
+    counts.integer("observable_impact_trades", [&](auto) { return states.impact_trades; });
+    counts.integer("aggressive_orders", [&](auto) { return aggressive.aggressive_orders; });
+    counts.integer("aggressive_clusters", [&](auto) { return aggressive.clusters; });
+    counts.integer("censored_aggressive_orders", [&](auto) { return aggressive.censored_nodes; });
+    section(sections, "stage2a_counts", counts);
+    if (!detailed) return;
+
+    Columns quotes(path.microprice.size());
+    quotes.integer("ts", [&](auto i) { return window.start + i * second; });
+    quotes.add<arrow::DoubleBuilder>("microprice", [&](auto i) { return path.microprice[i]; });
+    quotes.add<arrow::DoubleBuilder>("spread", [&](auto i) { return path.spread[i]; });
+    quotes.add<arrow::BooleanBuilder>("observed", [&](auto i) { return path.observed[i]; });
+    section(sections, "window_quotes", quotes);
+    Columns returns(path.returns.size());
+    returns.integer("ts", [&](auto i) { return window.start + (i + 1) * second; });
+    returns.add<arrow::DoubleBuilder>("value", [&](auto i) { return path.returns[i]; });
+    returns.add<arrow::BooleanBuilder>("observed", [&](auto i) { return path.return_observed[i]; });
+    section(sections, "window_returns", returns);
+    Columns order_scores(scores.size());
+    order_scores.integer("order_id", [&](auto i) { return scores[i].id; });
+    order_scores.add<arrow::StringBuilder>("factor", [&](auto i) { return factor_ids[scores[i].factor]; });
+    order_scores.add<arrow::DoubleBuilder>("value", [&](auto i) { return scores[i].value; });
+    order_scores.add<arrow::BooleanBuilder>("observed", [&](auto i) { return scores[i].observed; });
+    section(sections, "stage2a_order_scores", order_scores);
+
+    std::vector<OpeningImpact> impacts;
+    visit_opening_impacts(replay, window, [&](const auto& row) { impacts.push_back(row); }, shared.get());
+    Columns shocks(impacts.size());
+    shocks.integer("shock_seq", [&](auto i) { return impacts[i].sequence; });
+    shocks.integer("shock_ts", [&](auto i) { return impacts[i].timestamp; });
+    shocks.integer("shock_event_pos", [&](auto i) { return impacts[i].event_position; });
+    shocks.integer("shock_kind", [&](auto i) { return static_cast<Integer>(impacts[i].kind); });
+    shocks.integer("response_side", [&](auto i) { return static_cast<Integer>(impacts[i].response_side); });
+    shocks.integer("trigger_first", [&](auto i) { return impacts[i].trigger_first; });
+    shocks.integer("trigger_second", [&](auto i) { return impacts[i].trigger_second; });
+    constexpr std::array impact_names{"own_bbo_aggressive_strength", "own_bbo_retreat_strength",
+        "opponent_bbo_toward_strength", "opponent_bbo_away_strength", "queue_dilution_strength",
+        "aggressive_trade_pressure_strength", "retreat_trade_pressure_strength",
+        "spread_narrowing_strength", "spread_widening_strength", "aggressive_imbalance_flip_strength",
+        "retreat_imbalance_flip_strength", "volatility_jump_strength", "normal_trade_qty",
+        "visible_trade_depth", "short_volatility", "normal_volatility"};
+    for (std::size_t j = 0; j < impact_names.size(); ++j)
+        shocks.add<arrow::DoubleBuilder>(impact_names[j], [&](auto i) { return impacts[i].values[j]; });
+    section(sections, "market_impacts", shocks);
+
+    const auto moves = opening_bbo_moves(replay, window, shared.get());
+    Columns bbo(moves.size());
+    bbo.integer("shock_seq", [&](auto i) { return moves[i].sequence; });
+    bbo.integer("shock_ts", [&](auto i) { return moves[i].timestamp; });
+    bbo.integer("before_bid", [&](auto i) { return moves[i].bid; });
+    bbo.integer("before_ask", [&](auto i) { return moves[i].ask; });
+    bbo.integer("delta", [&](auto i) { return moves[i].delta; });
+    bbo.add<arrow::BooleanBuilder>("bid_changed", [&](auto i) { return moves[i].bid_changed; });
+    bbo.add<arrow::DoubleBuilder>("strength", [&](auto i) { return moves[i].strength; });
+    section(sections, "bbo_moves", bbo);
+
+    struct Trigger { std::size_t factor; Side side; TemplateProfile profile; TemplateEvent event; };
+    std::vector<Trigger> triggers;
+    visit_opening_template_events(replay, window, [&](auto factor, auto side, auto profile, const auto& event) {
+        triggers.push_back({factor, side, profile, event});
+    }, shared.get());
+    Columns templates(triggers.size());
+    templates.integer("template_slot", [&](auto i) { return triggers[i].factor; });
+    templates.integer("response_side", [&](auto i) { return static_cast<Integer>(triggers[i].side); });
+    templates.integer("profile", [&](auto i) { return static_cast<Integer>(triggers[i].profile); });
+    templates.integer("trigger_side", [&](auto i) { return static_cast<Integer>(triggers[i].event.trigger_side); });
+    const auto trigger_integer = [&](const char* name, auto field) {
+        templates.integer(name, [&](auto i) { return triggers[i].event.*field; });
+    };
+    trigger_integer("shock_seq", &TemplateEvent::sequence);
+    trigger_integer("shock_ts", &TemplateEvent::timestamp);
+    trigger_integer("trigger_first", &TemplateEvent::first_trigger);
+    trigger_integer("trigger_second", &TemplateEvent::second_trigger);
+    const auto trigger_number = [&](const char* name, auto field) {
+        templates.add<arrow::DoubleBuilder>(name, [&](auto i) { return triggers[i].event.*field; });
+    };
+    trigger_number("before_bid", &TemplateEvent::before_bid);
+    trigger_number("before_ask", &TemplateEvent::before_ask);
+    trigger_number("after_bid", &TemplateEvent::after_bid);
+    trigger_number("after_ask", &TemplateEvent::after_ask);
+    trigger_number("trigger_price", &TemplateEvent::trigger_price);
+    trigger_number("trigger_quantity", &TemplateEvent::trigger_quantity);
+    section(sections, "template_events", templates);
+
+    std::vector<PurposeMarketInput> purpose_inputs;
+    for (const auto& life : replay.lifecycle) {
+        const auto action_time = life.first_cancel == absent ? life.submit_ts : replay.events[life.first_cancel].event.ts;
+        purpose_inputs.push_back({life.order_id, action_time});
+    }
+    const auto market = build_opening_order_market(replay, window, context_parameters, purpose_inputs, 200.0, shared.get());
+    Columns contexts(market.contexts.size() * 28);
+    contexts.integer("order_id", [&](auto i) { return market.contexts[i / 28].order_id; });
+    contexts.integer("context_slot", [&](auto i) { return i % 28; });
+    contexts.add<arrow::DoubleBuilder>("value", [&](auto i) { return market.contexts[i / 28].values[i % 28]; });
+    contexts.add<arrow::BooleanBuilder>("observed", [&](auto i) { return market.contexts[i / 28].observed[i % 28]; });
+    section(sections, "order_contexts", contexts);
+    Columns purposes(market.purposes.size());
+    purposes.integer("order_id", [&](auto i) { return market.purposes[i].order_id; });
+    for (std::size_t j = 0; j < 3; ++j) {
+        purposes.add<arrow::DoubleBuilder>("submission_liquidity_" + std::to_string(j),
+            [&](auto i) { return market.purposes[i].submission_liquidity[j]; });
+        purposes.add<arrow::DoubleBuilder>("withdrawal_strength_" + std::to_string(j),
+            [&](auto i) { return market.purposes[i].withdrawal_strength[j]; });
+    }
+    const auto purpose_number = [&](const char* name, auto member) {
+        purposes.add<arrow::DoubleBuilder>(name, [&](auto i) { return market.purposes[i].*member; });
+    };
+    purpose_number("action_liquidity", &PurposeMarketEvidence::action_liquidity);
+    purpose_number("directional_strength", &PurposeMarketEvidence::directional_strength);
+    purpose_number("cancel_impact", &PurposeMarketEvidence::cancel_impact);
+    purpose_number("refill", &PurposeMarketEvidence::refill);
+    purposes.integer("directional_sign", [&](auto i) { return market.purposes[i].directional_sign; });
+    purposes.add<arrow::BooleanBuilder>("recovery_observed", [&](auto i) { return market.purposes[i].recovery_observed; });
+    purposes.add<arrow::BooleanBuilder>("shock_feed_known", [&](auto i) { return market.purposes[i].shock_feed_known; });
+    purposes.add<arrow::BooleanBuilder>("cancel_impact_observed", [&](auto i) { return market.purposes[i].cancel_impact_observed; });
+    purposes.add<arrow::BooleanBuilder>("cancel_impact_truncated", [&](auto i) { return market.purposes[i].cancel_impact_truncated; });
+    section(sections, "purpose_market", purposes);
+}
+
 Buffer run(Buffer input, std::string_view mode, const char* runtime_path) {
-    const bool contract = mode == "contract" || mode == "contract-audit";
-    const bool detailed = mode == "contract-audit" || mode == "opening-audit";
+    const bool stage2a = mode == "contract-stage2a" || mode == "contract-stage2a-audit";
+    const bool contract = mode == "contract" || mode == "contract-audit" || stage2a;
+    const bool detailed = mode == "contract-audit" || mode == "opening-audit" || mode == "contract-stage2a-audit";
     if (!contract && mode != "opening-auxiliary" && mode != "opening-audit")
         throw std::invalid_argument("unknown sse340 mode");
 #ifdef SSE340_CONTRACT_MATH
@@ -216,7 +385,7 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path) {
     const auto page = decode_page(std::move(input), contract);
     OpeningReplay replay;
     if (!page.phase_excluded)
-        replay = replay_opening(page.source, page.clock, page.window, page.phase_present, detailed);
+        replay = replay_opening(page.source, page.clock, page.window, page.phase_present, detailed || stage2a);
     const auto depth = opening_depth(replay.depth, page.window);
     const auto cancel = opening_cancel_phase(replay, page.window);
     Sections sections;
@@ -269,6 +438,7 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path) {
     }
     section(sections, "audits", audit);
     if (detailed) encode_replay(sections, replay, page);
+    if (stage2a) encode_stage2a(sections, replay, page.window, detailed);
     Columns pack(sections.size());
     pack.add<arrow::StringBuilder>("section", [&](auto i) { return sections[i].first; });
     pack.add<arrow::LargeBinaryBuilder>("ipc", [&](auto i) {

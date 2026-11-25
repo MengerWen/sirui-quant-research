@@ -20,7 +20,7 @@ int main(int argc, char** argv) {
     }
     try {
         if (argc < 2 || argc > 3) throw std::invalid_argument(
-            "usage: sse340_page_probe opening-auxiliary|opening-audit RUNTIME.json or contract[-audit]");
+            "usage: sse340_page_probe opening-auxiliary|opening-audit RUNTIME.json or contract[-audit]|contract-stage2a[-audit]");
 #ifdef _WIN32
         if (_setmode(_fileno(stdin), _O_BINARY) == -1 || _setmode(_fileno(stdout), _O_BINARY) == -1)
             throw std::runtime_error("unable to set binary stream mode");

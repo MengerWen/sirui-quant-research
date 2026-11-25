@@ -73,6 +73,27 @@ std::vector<Event> fixture(int variant) {
             return e.kind == Kind::cancel && e.side == Side::sell;
         }), result.end());
     }
+    if (variant >= 6) {
+        // Keep the wall grid observable while alternating quote and displayed depth.
+        for (Integer t = 3; t < 300; ++t) {
+            const auto id = 1'000 + t;
+            add(t * 1'000 - 100, b, id, 50 + (t % 7) * 5, 100'200 + (t % 3) * 100);
+            cancel(t * 1'000 + 400, b, id, 50 + (t % 7) * 5);
+        }
+        const auto aggressive = [&](Integer t, Integer id, Side side) {
+            const bool buy = side == b;
+            add(t - 10, buy ? s : b, id, 100, buy ? 100'900 : 100'500);
+            deal(t, side, buy ? id + 1 : id, buy ? id : id + 1, 100, buy ? 100'900 : 100'500);
+        };
+        for (Integer i = 0; i < 12; ++i) {
+            aggressive(10'550 + i * 2'000, 2'000 + 2 * i, i < 7 ? b : s);
+        }
+        aggressive(294'900, 2'100, b);
+        aggressive(variant == 6 ? 296'889 : 296'890, 2'102, b);
+        add(299'500, s, 2'104, 120, 101'200);
+        cancel(299'900, s, 2'104, 60);
+        cancel(300'000, s, 2'104, 60);
+    }
     std::stable_sort(result.begin(), result.end(), [](const auto& a, const auto& b) { return a.ts < b.ts; });
     for (std::size_t i = 0; i < result.size(); ++i) result[i].seq = 10 + 3 * i;
     if (variant == 5) result.push_back(result[4]);
@@ -129,10 +150,12 @@ std::shared_ptr<arrow::Buffer> raw_ipc(Kind kind, std::string_view code, int cha
 
 int main(int argc, char** argv) {
     try {
-        if (argc != 2) throw std::invalid_argument("usage: sse340_contract_fixture existing-output-directory");
+        if (argc < 2 || argc > 3 || (argc == 3 && std::string_view(argv[2]) != "--stage2a"))
+            throw std::invalid_argument("usage: sse340_contract_fixture existing-output-directory [--stage2a]");
         const auto dir = std::filesystem::u8path(argv[1]);
-        constexpr std::array codes{"600000", "601318", "601069", "600580", "600520", "600839"};
-        for (std::size_t i = 0; i < codes.size(); ++i) {
+        constexpr std::array codes{"600000", "601318", "601069", "600580", "600520", "600839", "600701", "600702"};
+        const auto count = argc == 3 ? codes.size() : codes.size() - 2;
+        for (std::size_t i = 0; i < count; ++i) {
             const std::string code = codes[i];
             const auto path = dir / (code + ".shpages");
             if (std::filesystem::exists(path)) throw std::invalid_argument("fixture output already exists");
@@ -141,7 +164,7 @@ int main(int argc, char** argv) {
             out.write("SHPAGES1", 8).write(code.data(), 6);
             out.write(reinterpret_cast<const char*>(&midnight), sizeof(midnight));
             for (auto kind : {Kind::order, Kind::trade, Kind::cancel}) {
-                const auto table = raw_ipc(kind, code, i + 1, events);
+                const auto table = raw_ipc(kind, code, static_cast<int>(i % 6 + 1), events);
                 const auto bytes = table->size();
                 out.write(reinterpret_cast<const char*>(&bytes), sizeof(bytes));
                 out.write(reinterpret_cast<const char*>(table->data()), bytes);

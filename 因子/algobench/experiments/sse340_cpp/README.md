@@ -1,4 +1,4 @@
-# 沪市开盘五分钟 C++ 辅助因子
+# 沪市开盘五分钟 C++ 因子底座
 
 B1-1 的独立入口接收一个沪市股票日和所属频道的 EQUITY_CLOCK，输出撤单相位买卖各 24 列及公开深度 20 列。取数、全池调度、272 列主因子及发布由后续阶段接入。
 
@@ -63,3 +63,34 @@ cmake --build D:/path/to/build --config Release --parallel 4
 - 深度复用原生 `sse_public_depth_rows` 及深市的 NumPy 数学归约，按沪市识别掩码重新实现 20 列归约。`opening_cancel_phase_reduce_v1` 直接编译已有深市实现，沪市仅组装订单年龄、连续 owner 轴及两侧登记表。
 - 股票账本依赖消息因果顺序，单股核心串行。时钟切片避免每股再次扫描整条频道，后续全池入口可在账户预算内按股票并发。常规辅助入口略过审计明细序列化。
 - 缺阶段码时，沿用参考路径的开盘后交叉盘口检查，并根据原生账本首次失败位置识别未耗尽成交紧接同单余单的停牌证据。
+
+## B1-2a 合同复验
+
+`contract-stage2a` 在 B1-1 结果后追加 `stage2a_factors`、`window_states` 和 `stage2a_counts`。`contract-stage2a-audit` 进一步输出固定秒网格和收益序列、逐单分数、成对冲击、BBO 变动、21 个模板的触发记录、28 个订单上下文和目的市场证据。两种入口均从二进制 stdin 读一个 SHPAGES1，向 stdout 写 Arrow IPC。
+
+F02–F07 含 F04 的 1 秒和 3 秒两档。因子表按 `F02, F03, F04_1s, F04_3s, F05, F06, F07, F26, F27` 排序，每项先买后卖，分母为全窗口合格订单数。逐单分数和窗口状态用独立掩码表达观测性，未观测分数和状态写正零。路径保留原始浮点缺失位置。两个新合同模式采用可复现的合成参数，正式入口仍校验原有 601 日参数包的 SHA-256，正式逐股评分由调用方传入同一冻结包解析出的尺度。
+
+构建时启用 `SSE340_BUILD_CONTRACT_FIXTURE` 后可运行以下回归。Windows 先按上文配置 DLL 搜索路径并运行 `where.exe python python3 py`，预期找不到三个可执行文件。Linux 追加上文的动态库目录。
+
+```powershell
+ctest --test-dir .local-build/msvc -C Release --output-on-failure
+```
+
+```bash
+env -i PATH=/nonexistent LD_LIBRARY_PATH="$ARROW_LIBDIR:$OPENBLAS_LIBDIR" \
+    /usr/bin/ctest --test-dir .local-build/linux --output-on-failure
+```
+
+回归生成六组原有夹具及两组高覆盖夹具，后两组覆盖密集盘口、买卖双侧激进簇、09:35 排除及严格的 3.11 秒观察期限。每个平台运行八组夹具的四种合同模式，并核对完整审计 IPC 的 SHA-256。两平台分别使用 MSVC CRT 和 Linux 冻结 SVML 的基准。
+
+在 Windows MSVC x64 Release 与 Debian 12 WSL GCC x64 Release 上，分别使用各自平台的冻结 Python 实现从原始夹具重建公开输入。逐平台对比 470,422 个单元格，全部通过，包括 13,752 个 F02–F07/F26–F27 数值、掩码及计数单元，14,680 个窗口状态和网格单元，63,316 个冲击单元，8,974 个 BBO 单元，318,444 个模板单元，40,992 个上下文单元，10,248 个目的市场单元和 16 个激进簇计数单元。浮点按 binary64 位型比较。Windows 原有六组 `contract-audit` 输出与 B1-1 存档逐字节一致。Windows 导入表和 Linux 传递依赖未发现 Python 运行库，Linux 依赖全部解析。
+
+## B1-2b 接口交接
+
+1. `replay_opening(..., capture_states=true)` 每股运行一次。用 `prepare_opening_prestate(replay, window)` 构建借用回放的视图，保持回放存活且不再修改。 `opening_event_states` 按公开事件顺序返回每个事件的首腿，`opening_submit_states` 和 `opening_marketable_orders` 与 `replay.lifecycle` 同轴。跨模块传入同一个视图。
+2. `visit_opening_impacts` 依次发出买侧和卖侧冲击，`OpeningImpact::values` 与审计列顺序一致。冲击用当前与下一公开事件的前态，窗口网格和撤单价格终点使用实际后态。冲击的成交触发 ID 保持买腿、卖腿顺序，模板按冻结字典顺序使用卖腿、买腿。
+3. `visit_opening_template_events` 返回与 `RESPONSE_TEMPLATE_SPECS` 同序的 0 基槽位、响应方向、动作 profile 和触发证据。按时间及映射序号索引同一方向和槽位的事件后，可直接交给 `response_pruning::causal_window_v1`，并用严格序号边界排除自触发。 `opening_bbo_moves` 提供单侧变价及冻结 F42 强度。
+4. `opening_cancel_lifecycle_factors` 与 `opening_aggressive_factors` 的 `OpeningOrderScoreSink` 都按公开生命周期提交顺序回调。撤单槽位为 F02 至 F07（F04 先 1 秒后 3 秒），激进槽位为 F26、F27。原生成交方向由 `vendor_side` 恢复用于盘口状态。激进簇沿用公开生命周期的主动腿判定，检查逻辑提交价格、对手 BBO 和订单相关事件相邻性，并使用公开提交量。簇末时间严格早于 09:35 减 3.11 秒才可观测。
+5. `build_opening_order_contexts` 返回与 `ORDER_CONTEXT_IDS_V2` 同序的 28 个值及掩码。`build_opening_order_market` 还接受按生命周期顺序排列的 `(order_id, action_time)`，输出三个提交前流动性窗、撤出冲击、方向、撤单影响及恢复证据。`opening_window_states` 返回 11 个 `opening_window_state_ids` 对应的值和掩码，可选返回 300 个秒网格点与 299 个收益位置。
+
+本地工作限于合成回放及合同对账。2024-10-29 的六股真实行情、正式 601 日参数下的真实逐股签收和耗时，仍需公司侧按真实频道时钟执行。构建、依赖和本地证据集中保存在当前工作树的 `.local-build/`，待合入后与工作树一并回收。

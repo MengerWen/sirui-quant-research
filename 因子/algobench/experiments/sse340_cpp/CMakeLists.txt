@@ -12,7 +12,7 @@ set(SVML_SOURCE "" CACHE PATH "NumPy 2.4.6 SVML source directory")
 set(OPENBLAS_LIBRARY "" CACHE FILEPATH "NumPy 2.4.6 ILP64 OpenBLAS shared library")
 set(SCIPY_LSAP_SOURCE "" CACHE PATH "SciPy 1.18.0 rectangular LSAP source directory")
 option(SSE340_WINDOWS_CONTRACT_ONLY "Build the Windows fixture runner with local CRT math" OFF)
-option(SSE340_BUILD_CONTRACT_FIXTURE "Build the six-stock SHPAGES1 fixture writer" OFF)
+option(SSE340_BUILD_CONTRACT_FIXTURE "Build the SHPAGES1 fixture writer and enable the contract regression" OFF)
 
 function(require_sha path expected)
     if(NOT EXISTS "${path}")
@@ -40,16 +40,25 @@ set(native "${CMAKE_CURRENT_SOURCE_DIR}/../../native")
 set(json "${CMAKE_CURRENT_SOURCE_DIR}/../../../../third_party/nlohmann-json")
 add_library(sse340_page_core SHARED page_core.cpp sse_page_envelope.cpp sse_clock_map.cpp sse_opening_replay.cpp
     sse_opening_depth.cpp opening_cancel_phase.cpp
+    opening_impacts.cpp opening_window_states.cpp opening_cancel_lifecycle.cpp opening_aggressive.cpp
     "${native}/sse_clock_support.cpp" "${native}/sse_event_order.cpp"
     "${native}/sse_order_ledger.cpp" "${native}/sse_public_levels.cpp"
     frozen_cancel_phase.cpp)
 target_include_directories(sse340_page_core SYSTEM PRIVATE "${ARROW_INCLUDE}" "${POCKETFFT_SOURCE}" "${json}")
-target_compile_definitions(sse340_page_core PRIVATE SSE340_BUILDING SZSE344_DEPTH_SVML SZSE344_OPENING_PHASE)
+target_compile_definitions(sse340_page_core PRIVATE SSE340_BUILDING SZSE344_DEPTH_SVML SZSE344_OPENING_PHASE SZSE344_OPENING_CANDIDATES)
 target_link_libraries(sse340_page_core PRIVATE "${ARROW_LIBRARY}")
 
 add_executable(sse340_page_probe page_cli.cpp)
 target_link_libraries(sse340_page_probe PRIVATE sse340_page_core)
 set_target_properties(sse340_page_probe PROPERTIES BUILD_RPATH_USE_ORIGIN ON INSTALL_RPATH "$ORIGIN")
+
+if(SSE340_BUILD_CONTRACT_FIXTURE)
+    enable_testing()
+    add_test(NAME sse340_stage2a_contract COMMAND "${CMAKE_COMMAND}"
+        "-Dprobe=$<TARGET_FILE:sse340_page_probe>" "-Dfixture=$<TARGET_FILE:sse340_contract_fixture>"
+        "-Dbuild_dir=${CMAKE_CURRENT_BINARY_DIR}" "-Dwindows_contract=${SSE340_WINDOWS_CONTRACT_ONLY}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/stage2a_contract.cmake")
+endif()
 
 if(MSVC AND SSE340_WINDOWS_CONTRACT_ONLY)
     require_sha("${OPENBLAS_LIBRARY}" 63c857e738469261263c764a36be9436ebdeaa272e340a828f42047a97131080)
@@ -74,6 +83,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GN
     set(svml "${SVML_SOURCE}/linux/avx512")
     require_sha("${svml}/svml_z0_exp_d_ha.s" fd6538e25d5f689e34e35b136d3bda0d09b78142e468e15e6b895a889f5b0b60)
     require_sha("${svml}/svml_z0_exp2_d_ha.s" c7bee9116061694cc7b85ff6071333b3e36c9e25c6eb64ca9c6b54cbe2902022)
+    require_sha("${svml}/svml_z0_expm1_d_ha.s" fbe1d10456ca98fd600203802c6eda843baf1d488bccb51378f8eb96399f06f3)
     require_sha("${svml}/svml_z0_log_d_ha.s" 24708becd6d7676ddc33c4030ed8a3bed86f82614a4eaf017f74017b3a3cc995)
     require_sha("${svml}/svml_z0_pow_d_ha.s" 24282a2d15f708249486a519a47e11a8d2696c14c6437115b0613e21cbf71e01)
     require_sha("${OPENBLAS_LIBRARY}" 05c9f9eb89ee68a4b9d673184fa91c99587e736392c0c2d49180a8aa5303d080)
@@ -81,6 +91,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GN
     require_sha("${SCIPY_LSAP_SOURCE}/rectangular_lsap.h" 12127316115bb13a2927e84f532d09428a86a5cbf8f41e9773f0c3e0e1293197)
     require_sha("${SCIPY_LSAP_SOURCE}/LICENSE.txt" 221e59f5e910fd7f94e44f0dac77436a11338c285c6346232e4a850a50da0e94)
     target_sources(sse340_page_core PRIVATE "${svml}/svml_z0_exp_d_ha.s" "${svml}/svml_z0_exp2_d_ha.s"
+        "${svml}/svml_z0_expm1_d_ha.s"
         "${svml}/svml_z0_log_d_ha.s" "${svml}/svml_z0_pow_d_ha.s"
         "${SCIPY_LSAP_SOURCE}/rectangular_lsap.cpp")
     target_link_libraries(sse340_page_core PRIVATE "${OPENBLAS_LIBRARY}" OpenSSL::Crypto Threads::Threads)

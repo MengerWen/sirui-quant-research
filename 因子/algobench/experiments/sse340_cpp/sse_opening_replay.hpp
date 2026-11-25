@@ -3,6 +3,7 @@
 #include "sse_clock_map.hpp"
 
 #include <array>
+#include <functional>
 #include <limits>
 
 namespace sse340 {
@@ -87,6 +88,9 @@ struct OpeningReplay {
     Integer cutoff_proof_order = absent;
     bool excluded = false;
 };
+
+using OpeningOrderScoreSink = std::function<void(Integer order_id, std::size_t factor,
+    double score, bool observed)>;
 
 OpeningReplay replay_opening(std::span<const Event> source, std::span<const ClockPosition> clock,
     const Window& window, bool phase_present, bool capture_states = true);
