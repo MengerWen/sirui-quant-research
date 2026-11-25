@@ -1952,8 +1952,12 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         if (impacts) part.impacts = std::move(impacts->winners);
         return part;
     };
-    const auto reserved_rows = 512LL * 1024 * 1024 / static_cast<std::int64_t>(sizeof(RepostOrder));
-    const auto worker_limit = std::min<std::int64_t>(8,
+    const auto repost_budget = std::max(512LL * 1024 * 1024,
+        fuse_impact ? impact_links->options.memory_limit / 16 : 0LL);
+    const auto reserved_rows = repost_budget / static_cast<std::int64_t>(sizeof(RepostOrder));
+    const auto max_workers = fuse_impact && impact_links->options.memory_limit > 2LL * 1024 * 1024 * 1024
+        ? std::int64_t{12} : std::int64_t{8};
+    const auto worker_limit = std::min<std::int64_t>(max_workers,
         reserved_rows / std::max<std::int64_t>(orders.size(), 1) - 1);
     auto shards = with_prepared_candidate_cursor(stock, options, [&](const CandidateCursor& cursor) {
         return score_cancel_shards(cursor.p, fuse_bbo ? nullptr : idle_slots, worker_limit, "repost_workers",
@@ -2899,10 +2903,10 @@ void scan_bbo_replacement_shard(const CandidateCursor& original, std::span<const
     CandidateCursor cursor(input, original.clock_seconds);
     cursor.monotone_identity = original.monotone_identity;
     std::vector<std::int64_t> selected;
+    const auto* axis = input.integer[StockColumns::axis];
     if (original.select_window) {
-        const auto* axis = input.integer[StockColumns::axis];
         // Filter the original selection so its density and workspace gates see the same input.
-        cursor.select_window = [&](auto cancel, auto low, auto high, auto& workspace)
+        cursor.select_window = [&, axis](auto cancel, auto low, auto high, auto& workspace)
                 -> std::optional<std::span<const std::int64_t>> {
             if (low == high) return std::nullopt;
             const auto rows = original.select_window(cancel, begin[cancel], end[cancel], selected);
@@ -3064,8 +3068,8 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         std::int64_t axis_begin, axis_end;
                         std::int64_t dominated = 0;
                         std::int64_t partially_dominated = 0;
-                        BboSaturationCache<64> price_retreat;
-                        BboSaturationCache<1024> quantity_retreat;
+                        BboSaturationCache<64> price_retreat{};
+                        BboSaturationCache<1024> quantity_retreat{};
                     };
                     std::ptrdiff_t borrowed = 0;
                     const auto give_back = [&](auto* slots) { if (borrowed) slots->release(borrowed); };

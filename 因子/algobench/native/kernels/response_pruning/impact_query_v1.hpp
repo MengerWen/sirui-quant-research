@@ -52,7 +52,7 @@ public:
             for (std::int32_t i = 0; i < count; ++i) events_in_block[i] = first + i;
             entry(0, block) = summarize({events_in_block.data(), static_cast<std::size_t>(count)});
         }
-        for (std::uint32_t level = 1; level < std::bit_width(blocks_); ++level) {
+        for (std::uint32_t level = 1; level < static_cast<std::uint32_t>(std::bit_width(blocks_)); ++level) {
             const auto half = 1U << (level - 1);
             for (std::uint32_t block = 0; block + 2 * half <= blocks_; ++block) {
                 std::array<std::int32_t, 2 * Summary{}.size()> merged;
