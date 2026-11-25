@@ -12,6 +12,7 @@
 #include <queue>
 #include <thread>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace sirui::doris_stream {
 namespace {
@@ -36,14 +37,39 @@ std::uint64_t count_bytes(const Groups& groups) {
     return result;
 }
 
+std::uint64_t buffer_capacity(const arrow::ArrayData& array, std::unordered_set<const arrow::Buffer*>& seen) {
+    std::uint64_t bytes = 0;
+    for (auto buffer : array.buffers) {
+        if (!buffer) continue;
+        while (auto parent = buffer->parent()) buffer = std::move(parent);
+        if (seen.insert(buffer.get()).second) bytes += buffer->capacity();
+    }
+    for (const auto& child : array.child_data) bytes += buffer_capacity(*child, seen);
+    if (array.dictionary) bytes += buffer_capacity(*array.dictionary, seen);
+    return bytes;
+}
+
+std::uint64_t retained_capacity(const Groups& groups) {
+    // Legacy TSV stock slices can share the same larger backing allocation.
+    std::unordered_set<const arrow::Buffer*> seen;
+    std::uint64_t bytes = 0;
+    for (const auto& [code, stock] : groups)
+        for (const auto& column : stock.table->columns())
+            for (const auto& chunk : column->chunks())
+                bytes += buffer_capacity(*chunk->data(), seen);
+    return bytes;
+}
+
+struct RetryRetainedWindow {};
+
 class PageWork {
 public:
     PageWork(const Plan& plan, const Codes& codes, const Fetch& fetch, const Options& options,
-             std::stop_source& cancel, detail::Concurrency* control,
-             std::vector<detail::PageSizer>* sizing, bool measure_memory)
+             detail::Concurrency* control, std::vector<detail::PageSizer>* sizing, bool measure_memory)
         : plan_(plan), fetch_(fetch), limits_(options), tables_(plan.tables.size()),
-          cancel_(cancel), control_(control), sizing_(sizing),
-          live_(fetch.target<detail::LiveFetch>()), measure_memory_(measure_memory) {
+          external_(options.stop, [this] { cancel_.request_stop(); }), control_(control), sizing_(sizing),
+          live_(fetch.target<detail::LiveFetch>()), measure_memory_(measure_memory),
+          can_shrink_(sizing && codes.size() > 1) {
         limits_.stop = cancel_.get_token();
         limits_.page_bytes /= tables_.size();
         for (const auto& code : codes)
@@ -81,9 +107,11 @@ public:
         {
             std::unique_lock lock(mutex_);
             const auto stock = stocks_.find(code);
-            changed_.wait(lock, limits_.stop, [&] { return failure_ || stock->second.pending == 0; });
-            if (failure_) std::rethrow_exception(failure_);
-            if (limits_.stop.stop_requested()) throw std::runtime_error("Doris stream cancelled");
+            changed_.wait(lock, limits_.stop, [&] {
+                return failure_ || retained_overflow_ || stock->second.pending == 0;
+            });
+            check_failure();
+            if (retained_overflow_) throw RetryRetainedWindow{};
             ready = std::move(stocks_.extract(stock).mapped());
         }
         Stock result{plan_.date, code, {}};
@@ -117,10 +145,20 @@ public:
 
     std::optional<std::vector<TableResult>> completed() {
         std::lock_guard lock(mutex_);
-        if (failure_) std::rethrow_exception(failure_);
+        check_failure();
+        if (retained_overflow_) throw RetryRetainedWindow{};
         if (remaining_) return std::nullopt;
         if (sizing_) learn();
         return tables_;
+    }
+
+    std::vector<TableResult> abandon() {
+        // Overflow stops dispatch. Let active queries finish so their metrics
+        // and retained-capacity observations are available before retrying.
+        workers_.clear();
+        check_failure();
+        learn();
+        return std::move(tables_);
     }
 
 private:
@@ -146,6 +184,11 @@ private:
         std::size_t pending = 0;
         std::array<std::map<std::string, StockTable>, 3> parts;
     };
+
+    void check_failure() const {
+        if (failure_) std::rethrow_exception(failure_);
+        if (limits_.stop.stop_requested()) throw std::runtime_error("Doris stream cancelled");
+    }
 
     void stop() {
         bool unfinished;
@@ -214,15 +257,22 @@ private:
         } else {
             auto groups = result.payload ? detail::parse_groups(query, *result.payload, limits_, metrics)
                                          : std::move(result.stocks);
-            const auto bytes = result.retained_capacity ? result.retained_capacity : count_bytes(groups);
+            const auto bytes = result.retained_capacity ? result.retained_capacity
+                : (sizing_ ? retained_capacity(groups) : count_bytes(groups));
             std::lock_guard lock(mutex_);
             auto& table = tables_[task.table];
-            if (bytes > limits_.page_bytes - table.retained_bytes)
-                throw std::runtime_error("one table's retained Arrow pages exceed its memory budget");
-            table.retained_bytes += bytes;
             table.metrics.add(metrics);
             if (sizing_ && query.table.intervals == plan_.tables[task.table].intervals)
-                samples_.push_back({task.table, task.density, metrics});
+                samples_.push_back({task.table, task.density, metrics, bytes});
+            if (retained_overflow_ || bytes > limits_.page_bytes - table.retained_bytes) {
+                if (!can_shrink_)
+                    throw std::runtime_error("one table's retained Arrow pages exceed its memory budget");
+                retained_overflow_ = true;
+                penalize();
+                changed_.notify_all();
+                return;
+            }
+            table.retained_bytes += bytes;
             for (const auto& code : query.codes) {
                 auto& stock = stocks_.at(code);
                 auto present = groups.extract(code);
@@ -238,10 +288,9 @@ private:
     }
 
     void learn() {
-        // Called while holding the work mutex, only after every query in this
-        // window has finished and before the next window uses the estimator.
+        // All queries have finished before the next window uses the estimator.
         for (const auto& sample : samples_)
-            (*sizing_)[sample.table].observe(sample.metrics, sample.weight);
+            (*sizing_)[sample.table].observe(sample.metrics, sample.weight, sample.retained_bytes);
     }
 
     void penalize() {
@@ -337,10 +386,10 @@ private:
                 {
                     std::unique_lock lock(mutex_);
                     changed_.wait(lock, limits_.stop, [&] {
-                        return stopping_ || !remaining_ ||
+                        return stopping_ || retained_overflow_ || !remaining_ ||
                             !ready_.empty() || (!waiting_window_ && !group_.pending && !queue_.empty());
                     });
-                    if (stopping_ || limits_.stop.stop_requested() || !remaining_) return;
+                    if (stopping_ || retained_overflow_ || limits_.stop.stop_requested() || !remaining_) return;
                     if (!control_) {
                         task = pop();
                     } else {
@@ -374,13 +423,21 @@ private:
     std::size_t remaining_ = 0;
     bool stopping_ = false;
     bool waiting_window_ = false;
+    bool retained_overflow_ = false;
     std::exception_ptr failure_;
-    std::stop_source& cancel_;
+    std::stop_source cancel_;
+    std::stop_callback<std::function<void()>> external_;
     detail::Concurrency* control_;
     std::vector<detail::PageSizer>* sizing_;
     const detail::LiveFetch* live_;
     bool measure_memory_;
-    struct Observation { std::size_t table; double weight; Metrics metrics; };
+    bool can_shrink_;
+    struct Observation {
+        std::size_t table;
+        double weight;
+        Metrics metrics;
+        std::uint64_t retained_bytes;
+    };
     std::vector<Observation> samples_;
     struct Group {
         Clock::time_point begin;
@@ -421,7 +478,7 @@ public:
 
     struct Page { std::size_t block, start; Codes codes; };
 
-    std::optional<Page> next() {
+    std::optional<Page> next(std::size_t max_width = std::numeric_limits<std::size_t>::max()) {
         if (index_ == blocks_.size()) return std::nullopt;
         const auto& block = blocks_[index_];
         const auto start = offset_;
@@ -442,12 +499,15 @@ public:
             }
             // One consumer window can hold several independently sized SQL
             // pages. Bound its predicted retained bytes before adding each code.
-            width = std::min(remaining.size(), width * (learned ? limits_.query_workers : 1));
+            width = std::min({remaining.size(), max_width, width * (learned ? limits_.query_workers : 1)});
             const auto peak_density = std::max_element(sizing_->begin(), sizing_->end(),
-                [](const auto& l, const auto& r) { return l.bytes_per_weight() < r.bytes_per_weight(); });
-            const auto weight_limit = peak_density->bytes_per_weight() > 0
-                ? static_cast<double>(limits_.page_bytes / sizing_->size()) / peak_density->bytes_per_weight()
+                [](const auto& l, const auto& r) { return l.window_bytes_per_weight() < r.window_bytes_per_weight(); });
+            constexpr double retained_target_fraction = .60;
+            const auto density = peak_density->window_bytes_per_weight();
+            const auto weight_limit = density > 0
+                ? retained_target_fraction * (limits_.page_bytes / sizing_->size()) / density
                 : std::numeric_limits<double>::infinity();
+            // Even if one stock exceeds the prediction, try it against the hard cap.
             double weight = detail::density_weight(plan_, remaining.front());
             end = start + 1;
             while (end - start < width) {
@@ -468,6 +528,12 @@ public:
             offset_ = 0;
         }
         return page;
+    }
+
+    std::optional<Page> shrink(const Page& page, std::size_t consumed) {
+        index_ = page.block;
+        offset_ = page.start + consumed;
+        return next(std::max<std::size_t>(1, (page.codes.size() - consumed) / 2));
     }
 
     void observe(const Page& page, const std::vector<TableResult>& tables) {
@@ -694,13 +760,11 @@ Metrics stream(const Plan& plan, const Fetch& fetch, const Consumer& consume, co
     }
 
     Metrics metrics;
-    std::stop_source cancel;
-    std::stop_callback external(options.stop, [&] { cancel.request_stop(); });
     detail::Concurrency controller(options.first_row_target_seconds);
     std::vector<detail::PageSizer> sizing(plan.tables.size());
     PageCursor cursor(plan, limits, live, adaptive ? &sizing : nullptr);
     const auto start = [&](const PageCursor::Page& page) {
-        return std::make_unique<PageWork>(plan, page.codes, fetch, limits, cancel,
+        return std::make_unique<PageWork>(plan, page.codes, fetch, limits,
             live ? &controller : nullptr, adaptive ? &sizing : nullptr, headroom != 0);
     };
     auto page = cursor.next();
@@ -709,19 +773,38 @@ Metrics stream(const Plan& plan, const Fetch& fetch, const Consumer& consume, co
         std::optional<PageCursor::Page> next;
         std::unique_ptr<PageWork> prefetched;
         bool measured = false;
-        for (const auto& code : page->codes) {
-            auto stock = building->take(code);
-            if (!measured) {
-                if (const auto tables = building->completed()) {
-                    cursor.observe(*page, *tables);
-                    for (const auto& table : *tables) metrics.add(table.metrics);
-                    next = cursor.next();
-                    if (next) prefetched = start(*next);
-                    measured = true;
+        std::size_t consumed = 0;
+        std::uint64_t consumed_rows = 0;
+        try {
+            for (const auto& code : page->codes) {
+                auto stock = building->take(code);
+                if (!measured) {
+                    if (const auto tables = building->completed()) {
+                        cursor.observe(*page, *tables);
+                        for (const auto& table : *tables) metrics.add(table.metrics);
+                        next = cursor.next();
+                        if (next) prefetched = start(*next);
+                        measured = true;
+                    } else if (adaptive) {
+                        for (const auto& [name, table] : stock.tables) consumed_rows += table.table->num_rows();
+                    }
                 }
+                consume(std::move(stock));
+                ++metrics.stocks;
+                ++consumed;
             }
-            consume(std::move(stock));
-            ++metrics.stocks;
+        } catch (const RetryRetainedWindow&) {
+            auto abandoned = building->abandon();
+            building.reset();
+            for (auto& table : abandoned) {
+                table.metrics.retained_rows = 0;
+                metrics.add(table.metrics);
+            }
+            metrics.retained_rows += consumed_rows;
+            ++metrics.splits;
+            page = cursor.shrink(*page, consumed);
+            building = start(*page);
+            continue;
         }
         if (!measured) throw std::logic_error("Doris page completion lost");
         ++metrics.completed_pages;

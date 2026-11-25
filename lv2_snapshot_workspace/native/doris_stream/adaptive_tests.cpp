@@ -2,8 +2,10 @@
 #include "deadline.hpp"
 
 #include <atomic>
+#include <bit>
 #include <condition_variable>
 #include <cstdio>
+#include <cstring>
 #include <future>
 #include <iostream>
 #include <thread>
@@ -55,16 +57,25 @@ void pagination() {
     const std::map<std::string, std::uint64_t> row_rates{{"order", 5'000}, {"trade", 2'700}, {"cancel", 1'000}};
     std::map<std::string, ds::Codes> reads;
     std::mutex mutex;
+    std::promise<void> bootstrap_consumed;
+    const auto bootstrap = bootstrap_consumed.get_future().share();
     const ds::Fetch fetch = detail::LiveFetch{[&](const ds::Query& q, const ds::Options& o, ds::Metrics& m) {
+        if (q.codes.front() >= plan.codes[80])
+            require(bootstrap.wait_for(seconds(2)) == std::future_status::ready, "bootstrap was not consumed");
         m = measured(q.codes.size(), row_rates.at(q.table.name));
         require(m.bytes <= o.max_bytes && m.read_rows <= o.max_rows, "predicted page exceeded a hard limit");
         std::lock_guard lock(mutex);
         auto& codes = reads[q.table.name];
         codes.insert(codes.end(), q.codes.begin(), q.codes.end());
-        return ds::ReadResult{};
+        ds::ReadResult result;
+        result.retained_capacity = 3 * m.bytes;
+        return result;
     }, [] { return open; }};
     ds::Codes delivered;
-    const auto metrics = ds::stream(plan, fetch, [&](const ds::Stock& row) { delivered.push_back(row.code); });
+    const auto metrics = ds::stream(plan, fetch, [&](const ds::Stock& row) {
+        delivered.push_back(row.code);
+        if (delivered.size() == 80) bootstrap_consumed.set_value();
+    });
     require(delivered == plan.codes && metrics.stocks == plan.codes.size(), "adaptive consumer lost ordered coverage");
     require(metrics.queries >= 80 && metrics.queries <= 140, "physical layout did not reach the P75 SQL-count band");
     for (auto& [table, codes] : reads) {
@@ -80,6 +91,107 @@ void pagination() {
         "approaching the trading window did not constrain page transfer time");
     std::cout << "adaptive page simulation: " << old_queries << " -> " << metrics.queries
               << " SQL, " << metrics.read_rows << " modeled rows, near-cutoff width " << ordinary << " -> " << near << '\n';
+}
+
+void retained_budget_spike() {
+    auto plan = make_plan(320, 24);
+    for (auto& table : plan.tables) table.columns = {"code", "qty", "price"};
+    const auto& heavy = plan.codes[100];
+    const std::map<std::string, std::uint64_t> row_rates{{"order", 5'000}, {"trade", 2'700}, {"cancel", 1'000}};
+    std::atomic_size_t heavy_queries{};
+    std::atomic_size_t queries{};
+    const ds::Fetch fetch = detail::LiveFetch{[&](const ds::Query& q, const ds::Options& o, ds::Metrics& m) {
+        ++queries;
+        std::string rows;
+        for (const auto& code : q.codes)
+            rows += code + "\t9007199254740993\t-0\n" + code + "\t7\t0.10000000000000002\n";
+        m = measured(q.codes.size(), row_rates.at(q.table.name));
+        ds::ReadResult result;
+        result.stocks = detail::parse_groups(q, *arrow::Buffer::FromString(std::move(rows)), o, m);
+        // Mocks the capacity reported by text_fast while keeping the Arrow
+        // data small enough to check every emitted row in the contract test.
+        result.retained_capacity = 3 * m.bytes;
+        if (q.table.name == "order" && std::binary_search(q.codes.begin(), q.codes.end(), heavy)) {
+            result.retained_capacity += 145ULL << 20;
+            ++heavy_queries;
+        }
+        return result;
+    }, [] { return open; }};
+
+    std::vector<std::string> identities;
+    auto reference = plan;
+    reference.adaptive = false;
+    ds::Options roomy;
+    roomy.page_bytes = 2ULL << 30;
+    ds::stream(reference, fetch, [&](const ds::Stock& stock) {
+        identities.push_back(ds::input_identities(stock).dump());
+    }, roomy);
+
+    heavy_queries = 0;
+    queries = 0;
+    std::size_t delivered = 0;
+    const auto metrics = ds::stream(plan, fetch, [&](const ds::Stock& stock) {
+        require(stock.code == plan.codes.at(delivered), "budget recovery duplicated or dropped a stock");
+        require(ds::input_identities(stock).dump() == identities.at(delivered++),
+            "budget recovery changed the input identity bytes");
+        const auto& table = stock.tables.at("order").table;
+        const auto qty = std::static_pointer_cast<arrow::Int64Array>(table->GetColumnByName("qty")->chunk(0));
+        const auto price = std::static_pointer_cast<arrow::DoubleArray>(table->GetColumnByName("price")->chunk(0));
+        require(qty->Value(0) == 9'007'199'254'740'993LL && qty->Value(1) == 7 &&
+            std::bit_cast<std::uint64_t>(price->Value(0)) == 0x8000000000000000ULL &&
+            std::bit_cast<std::uint64_t>(price->Value(1)) == 0x3fb999999999999bULL,
+            "budget recovery changed Arrow integer or floating-point bytes");
+    });
+    require(heavy_queries > 1 && metrics.splits > 0 && metrics.queries == queries &&
+            delivered == plan.codes.size() && metrics.retained_rows == 6 * delivered,
+        "density spike did not exercise recovery or recovery counted discarded rows as retained");
+    std::cout << "default retained budget recovered a density spike with " << metrics.queries
+              << " SQL and bit-identical Arrow rows\n";
+}
+
+void irreducible_retained_budget() {
+    auto plan = make_plan(2, 2);
+    plan.tables.resize(1);
+    plan.tables.front().columns = {"code", "qty"};
+    ds::Options options;
+    options.page_bytes = 1ULL << 20;
+    std::uint64_t capacity = 768ULL << 10;
+    std::atomic_size_t queries{};
+    const ds::Fetch fetch = detail::LiveFetch{[&](const ds::Query& query, const ds::Options&, ds::Metrics& m) {
+        ++queries;
+        m = measured(query.codes.size(), 1);
+        m.retained_rows = m.read_rows;
+        ds::ReadResult result;
+        // Each stock keeps an eight-byte slice of a much larger allocation,
+        // as can happen when legacy TSV groups share backing buffers.
+        const auto schema = ds::schema_for(query.table.columns);
+        std::shared_ptr<arrow::Buffer> backing(detail::value(arrow::AllocateBuffer(capacity)));
+        std::size_t offset = 0;
+        for (const auto& code : query.codes) {
+            const std::int64_t qty = 17;
+            std::memcpy(backing->mutable_data() + offset, &qty, sizeof(qty));
+            arrow::ArrayVector columns{
+                detail::value(arrow::MakeArrayFromScalar(arrow::StringScalar(code), 1)),
+                std::make_shared<arrow::Int64Array>(1, arrow::SliceBuffer(backing, offset, sizeof(qty)))};
+            result.stocks.emplace(code, ds::StockTable{arrow::Table::Make(schema, std::move(columns)), {}});
+            offset += sizeof(qty);
+        }
+        return result;
+    }, [] { return open; }};
+    const auto metrics = ds::stream(plan, fetch, [](const ds::Stock&) {}, options);
+    require(metrics.queries == 1 && metrics.stocks == 2 && metrics.retained_rows == 2,
+        "shared Arrow backing allocation was charged more than once");
+
+    capacity = options.page_bytes + 64;
+    queries = 0;
+    try {
+        ds::stream(plan, fetch, [](const ds::Stock&) { throw std::runtime_error("consumed rejected stock"); }, options);
+        throw std::runtime_error("missing hard retained budget rejection");
+    } catch (const std::runtime_error& error) {
+        require(std::string_view(error.what()) == "one table's retained Arrow pages exceed its memory budget",
+            "hard retained budget rejection was lost");
+    }
+    require(queries == 2, "hard retained budget did not narrow to a single stock");
 }
 
 void bisection() {
@@ -220,6 +332,8 @@ void socket_cancellation() {
 int main() {
     try {
         pagination();
+        retained_budget_spike();
+        irreducible_retained_budget();
         bisection();
         concurrency();
         concurrent_dispatch();

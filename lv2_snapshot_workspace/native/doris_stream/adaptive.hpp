@@ -20,8 +20,10 @@ inline std::uint64_t page_load(const Metrics& m) {
 
 class PageSizer {
 public:
-    void observe(const Metrics& sample, double weight) {
-        if (sample.queries != 1 || sample.retries || sample.trading_window_wait_seconds > 0 || !weight)
+    void observe(const Metrics& sample, double weight, std::uint64_t retained_bytes = 0) {
+        if (!weight) return;
+        upper_retained_bytes_ = std::max(upper_retained_bytes_, retained_bytes / weight);
+        if (sample.queries != 1 || sample.retries || sample.trading_window_wait_seconds > 0)
             return;
         const auto bytes = page_load(sample);
         upper_rows_ = std::max(upper_rows_, sample.read_rows / weight);
@@ -59,9 +61,10 @@ public:
     }
 
     double bytes_per_weight() const { return upper_bytes_; }
+    double window_bytes_per_weight() const { return std::max(upper_bytes_, upper_retained_bytes_); }
 
 private:
-    double upper_rows_ = 0, upper_bytes_ = 0;
+    double upper_rows_ = 0, upper_bytes_ = 0, upper_retained_bytes_ = 0;
     double useful_bytes_ = 0, transfer_seconds_ = 0, first_row_seconds_ = 0;
     unsigned timed_ = 0;
 };
