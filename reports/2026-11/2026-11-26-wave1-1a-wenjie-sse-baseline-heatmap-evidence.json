@@ -1,0 +1,5088 @@
+{
+  "binaries_sha256": {
+    "build-cal-sse/sirui-guard/sirui_guard": "516ab24d6bc7b2a5739ad0336aca7afdcf09de1854e7e01e9e15e8646e49fd42",
+    "build-cal-sse/sse-calibration": "1b5d94dc18eedbe4a43fda5535a7d2e424e25455c3c775a9f6b249f63b3b7ffd",
+    "build-doris/doris_stream_mysql": "66aeaff03f4076540b57f81d9ce054f2c689e0c844bc241c2288dd788287cb45",
+    "build-sse340/guard/sirui_guard": "516ab24d6bc7b2a5739ad0336aca7afdcf09de1854e7e01e9e15e8646e49fd42",
+    "build-sse340/libsse340_page_core.so": "9bc425a741832797ca267bcd1adbd9b645aadcee349b2442aa03b2d51f78f7f2",
+    "build-sse340/sse340_driver": "ac81b5db1f8fb2b0243c546a3c6c27633e29ba6775c8f0ae1054119bb3f30616"
+  },
+  "calibration": {
+    "july3": {
+      "comparison": {
+        "artifact_bindings": {
+          "f40_stages.json": {
+            "bytes": 529111,
+            "sha256": "c5ce61b39558edd386e90e18a28780f3ec1e32b29fc575818be6b79e61cfc7d2"
+          },
+          "kernel.json": {
+            "bytes": 5747,
+            "sha256": "e2f01083d585e03caadd62eae808938b9de0e46d372b088ae21b21f9d7aed89d"
+          },
+          "runtime.json": {
+            "bytes": 894562,
+            "sha256": "f984872b0e79fc1b6612e721b9f62a6c700d2fc28a7ce47b1b952b7b3db83256"
+          },
+          "structural.json": {
+            "bytes": 887874,
+            "sha256": "81b734642b6da7ae74c0560d95ea1033ad872aeab6c38d56ef3d0b4648739499"
+          }
+        },
+        "business_cpu_before_receipt_seconds": 2124.615523,
+        "business_wall_before_receipt_seconds": 420.025355287,
+        "candidate_runtime_sha256": "f984872b0e79fc1b6612e721b9f62a6c700d2fc28a7ce47b1b952b7b3db83256",
+        "comparison_seconds": 0.41323320381343365,
+        "dates": {
+          "2025-07-15": {
+            "clock_sha256": "38092d35962cd1941b9c6f2a026ebd16a72dba8959fb31909ac7b8fd6dd2924c",
+            "excluded_codes": [],
+            "fetch": {
+              "after_first_row_seconds": 2.146258778,
+              "binary_wire_bytes": 0,
+              "bytes_read": 800502563,
+              "completed_pages": 11,
+              "concurrency_decreases": 0,
+              "concurrency_increases": 0,
+              "connection_opens": 2,
+              "discarded_rows": 0,
+              "drain_seconds": 3.535968499,
+              "first_row_seconds": 1.466860038,
+              "group_seconds": 0.07715031700000002,
+              "lock_wait_seconds": 0.0012263080000000004,
+              "max_completed_query_bytes": 24513454,
+              "max_completed_query_rows": 353459,
+              "parse_seconds": 0.0,
+              "peak_query_workers": 2,
+              "queries": 89,
+              "read_rows": 12369719,
+              "retained_rows": 12369719,
+              "retries": 0,
+              "splits": 0,
+              "stocks": 2281,
+              "text_wire_bytes": 849981439,
+              "trading_window_wait_seconds": 0.0,
+              "wall_seconds": 6.890870081
+            },
+            "known_stock_days": 2281,
+            "missing_status_membership_diff": [],
+            "no_evidence_codes": [
+              "600287",
+              "600462",
+              "600579",
+              "603377",
+              "603719",
+              "605008"
+            ],
+            "passed_stock_days": 2275,
+            "reference_day_receipt_sha256": "94880dd0a2a470e719f74c36140321183a5d07d739ef22d79cd688bf6f855ef5",
+            "reference_passed_stock_days": 2275,
+            "reference_status_counts": {
+              "error": 0,
+              "excluded": 0,
+              "no_evidence": 6,
+              "passed": 2275
+            },
+            "reference_stock_summary_sha256": "54abc87e6682cef7a7825ad9b13d05287eb8814314584fd3ac3202ab0f44aa80"
+          },
+          "2025-07-16": {
+            "clock_sha256": "a9f9bfbf393b936d35f2caeb0bb2431ddbc6962672b256a4244dd79c3e6821be",
+            "excluded_codes": [],
+            "fetch": {
+              "after_first_row_seconds": 2.3214133009999998,
+              "binary_wire_bytes": 0,
+              "bytes_read": 796174869,
+              "completed_pages": 15,
+              "concurrency_decreases": 0,
+              "concurrency_increases": 0,
+              "connection_opens": 0,
+              "discarded_rows": 0,
+              "drain_seconds": 4.666677974999999,
+              "first_row_seconds": 2.426675864,
+              "group_seconds": 0.08141119000000001,
+              "lock_wait_seconds": 0.0019351979999999995,
+              "max_completed_query_bytes": 58749679,
+              "max_completed_query_rows": 929431,
+              "parse_seconds": 0.0,
+              "peak_query_workers": 2,
+              "queries": 141,
+              "read_rows": 12340621,
+              "retained_rows": 12340621,
+              "retries": 0,
+              "splits": 0,
+              "stocks": 2282,
+              "text_wire_bytes": 845537353,
+              "trading_window_wait_seconds": 0.0,
+              "wall_seconds": 6.107777185
+            },
+            "known_stock_days": 2282,
+            "missing_status_membership_diff": [],
+            "no_evidence_codes": [
+              "600462",
+              "600500",
+              "600579",
+              "603377",
+              "603389",
+              "603719",
+              "605008"
+            ],
+            "passed_stock_days": 2275,
+            "reference_day_receipt_sha256": "1d83c42745fb8ee9cd6bf11969d6cd928f4dda5aae88aeddfadd441d37da6773",
+            "reference_passed_stock_days": 2275,
+            "reference_status_counts": {
+              "error": 0,
+              "excluded": 0,
+              "no_evidence": 7,
+              "passed": 2275
+            },
+            "reference_stock_summary_sha256": "3e6c905f2005dcc082f1783f7f743f2cda28e6cfe22c084e21d2649bd31bbf85"
+          },
+          "2025-07-17": {
+            "clock_sha256": "5dc96f1c8e9c100af152782b1e9095d83d2d00620b7372201d99581458f77a34",
+            "excluded_codes": [],
+            "fetch": {
+              "after_first_row_seconds": 7.3147077199999995,
+              "binary_wire_bytes": 0,
+              "bytes_read": 689904163,
+              "completed_pages": 11,
+              "concurrency_decreases": 0,
+              "concurrency_increases": 0,
+              "connection_opens": 0,
+              "discarded_rows": 0,
+              "drain_seconds": 11.919100717999997,
+              "first_row_seconds": 4.669207341000002,
+              "group_seconds": 0.06481434300000001,
+              "lock_wait_seconds": 0.0014916430000000004,
+              "max_completed_query_bytes": 31534714,
+              "max_completed_query_rows": 456476,
+              "parse_seconds": 0.0,
+              "peak_query_workers": 2,
+              "queries": 104,
+              "read_rows": 10720828,
+              "retained_rows": 10720828,
+              "retries": 0,
+              "splits": 0,
+              "stocks": 2282,
+              "text_wire_bytes": 732787475,
+              "trading_window_wait_seconds": 0.0,
+              "wall_seconds": 11.701748428
+            },
+            "known_stock_days": 2282,
+            "missing_status_membership_diff": [],
+            "no_evidence_codes": [
+              "600462",
+              "600500",
+              "600579",
+              "603377",
+              "603389",
+              "603719",
+              "605008"
+            ],
+            "passed_stock_days": 2275,
+            "reference_day_receipt_sha256": "1954aaa711513fabc8eff72fea2b3a03b0bf1e94db4be6586cc1ecf7c58e6e4b",
+            "reference_passed_stock_days": 2275,
+            "reference_status_counts": {
+              "error": 0,
+              "excluded": 0,
+              "no_evidence": 7,
+              "passed": 2275
+            },
+            "reference_stock_summary_sha256": "f0ec42ca6a9da7562f93a0aa2358a86acb1003f3dc0ffd57b9ac1bd7b56ed1fd"
+          }
+        },
+        "inflight_replay_reserved_peak_bytes": 4235487232,
+        "output_verification": {
+          "date_count": 3,
+          "known_stock_count": 2282,
+          "runtime_content_sha256": "dbff46b97c81f21abf36bdab8637e27643a446c4663d5c5cda7fc7bf7d696141",
+          "runtime_sha256": "f984872b0e79fc1b6612e721b9f62a6c700d2fc28a7ce47b1b952b7b3db83256"
+        },
+        "p03_candidate_support": {
+          "eligible_observations": 10915982,
+          "merged_support_sha256": "45860d1bae9b2ecc2d43261cc542d6e082195f73eed7d1747553fc24aac08d59",
+          "support_count": 76482
+        },
+        "p03_reference_support": {
+          "eligible_observations": 10915511,
+          "merged_support_sha256": "cc17d4a99c519c8ee13635eb19fe442e0964d0bdd7e59c8771c56a5d42d08f75",
+          "support_count": 76466
+        },
+        "reference_runtime_sha256": "cae99d1a7665c5a7c24bd509208673e0ff58ccbddd819eb5f84fd64c2db70c22",
+        "retained_replay_peak_bytes": 2127681936,
+        "science": {
+          "differences": [
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/600462/board",
+              "reason": "missing_key",
+              "reference": "Main"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/600462/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/600462/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/600579/board",
+              "reason": "missing_key",
+              "reference": "Main"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/600579/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/600579/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/603377/board",
+              "reason": "missing_key",
+              "reference": "Main"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/603377/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/603377/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/603719/board",
+              "reason": "missing_key",
+              "reference": "Main"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/603719/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/603719/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/605008/board",
+              "reason": "missing_key",
+              "reference": "Main"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/605008/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/605008/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            }
+          ],
+          "exact_numeric_leaves": 159,
+          "mismatches": 15,
+          "numeric_leaves": 159,
+          "other_leaves": 15975
+        },
+        "shared_quality_field_differences": [
+          {
+            "candidate": "f37869f3fdf82423006b0aaf70dc63cd3a2c2884dc471bc8f0619ed5558028d3",
+            "group": "lambda40",
+            "path": "/sample_quality/stages/0/daily_receipt_hashes/2025-07-15",
+            "reference": "9dd1d9d90ced55260531c3a392c32b6172faa4c69875a1d6fc9206db9c92f40b"
+          },
+          {
+            "candidate": "4679234b11f87425b53ff705ab0bb26e293f2667da22f8accec8e5cbdd64c45b",
+            "group": "lambda40",
+            "path": "/sample_quality/stages/0/daily_receipt_hashes/2025-07-16",
+            "reference": "dbd8d9e6f4bd3ea1478ce296f0c3ca2e102d38050d329c0a3fecf9ad9ec8ce3d"
+          },
+          {
+            "candidate": "288a11ffc39f8c0713c9e5bad23d5fac4f3a48c9d57e3acdb78ae10c132852d1",
+            "group": "lambda40",
+            "path": "/sample_quality/stages/0/daily_receipt_hashes/2025-07-17",
+            "reference": "c5807082f4c6828f4630f1c3b05056c3bae5cf4da77e764a6719d21b848198d9"
+          },
+          {
+            "candidate": 10915982,
+            "group": "p03_depletion_scale",
+            "path": "/sample_quality/p03.depletion/eligible_observations",
+            "reference": 10915511
+          },
+          {
+            "candidate": "45860d1bae9b2ecc2d43261cc542d6e082195f73eed7d1747553fc24aac08d59",
+            "group": "p03_depletion_scale",
+            "path": "/sample_quality/p03.depletion/merged_support_sha256",
+            "reference": "cc17d4a99c519c8ee13635eb19fe442e0964d0bdd7e59c8771c56a5d42d08f75"
+          },
+          {
+            "candidate": 76482,
+            "group": "p03_depletion_scale",
+            "path": "/sample_quality/p03.depletion/support_count",
+            "reference": 76466
+          },
+          {
+            "candidate": "782f0b89426670d021a787537f225d14e27d379eb99f149a8029a1f4d6ecc6a8",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/0/daily_receipt_hashes/2025-07-15",
+            "reference": "0038806d3300b3007a124fdb976cbb8051224e7b70d3ed20accb09a97de34838"
+          },
+          {
+            "candidate": "5eb616b072b28823d55b1d4edb94fea69b6cb08a0f2ea59c4ff3916b3d1621e7",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/0/daily_receipt_hashes/2025-07-16",
+            "reference": "afb6261a71ca926d687c430d192c5bbea53bffc141ad80cae2f4898ea50aa91b"
+          },
+          {
+            "candidate": "68ead28c6c2a9be0b2487548c99a323a53539644d3f61efec32d6527892065dd",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/0/daily_receipt_hashes/2025-07-17",
+            "reference": "c2464442c7406acf57025ccfbafd28b079d616e5118d9f5c80479c614056d4b5"
+          },
+          {
+            "candidate": "d7cc0a4fd7b57352b90b5a456ca4d90d95dd57eb2d83990ea2a93fe607e961db",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/1/daily_receipt_hashes/2025-07-15",
+            "reference": "f3acc7c1dc47831e8cdd83ac40da5e9f2663ab2166d9dde47cd075ff321b0c68"
+          },
+          {
+            "candidate": "fdf2e4c3f9e64bf6f7457e43398c209fe7b1376de0442d745143754076530be8",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/1/daily_receipt_hashes/2025-07-16",
+            "reference": "b60a957b1bc1ce02e65782605fa10bd5393279cea34473cd78be503338e22c23"
+          },
+          {
+            "candidate": "f9f7c316a761a642fd097a9668ee691eb3b085ccebca2c16b8f7e73449a227d8",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/1/daily_receipt_hashes/2025-07-17",
+            "reference": "46a8d503ae7bf52f8c4a9acada85803baddf963c26059f35876d785dbd062944"
+          },
+          {
+            "candidate": "f37869f3fdf82423006b0aaf70dc63cd3a2c2884dc471bc8f0619ed5558028d3",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/2/daily_receipt_hashes/2025-07-15",
+            "reference": "9dd1d9d90ced55260531c3a392c32b6172faa4c69875a1d6fc9206db9c92f40b"
+          },
+          {
+            "candidate": "4679234b11f87425b53ff705ab0bb26e293f2667da22f8accec8e5cbdd64c45b",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/2/daily_receipt_hashes/2025-07-16",
+            "reference": "dbd8d9e6f4bd3ea1478ce296f0c3ca2e102d38050d329c0a3fecf9ad9ec8ce3d"
+          },
+          {
+            "candidate": "288a11ffc39f8c0713c9e5bad23d5fac4f3a48c9d57e3acdb78ae10c132852d1",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/2/daily_receipt_hashes/2025-07-17",
+            "reference": "c5807082f4c6828f4630f1c3b05056c3bae5cf4da77e764a6719d21b848198d9"
+          },
+          {
+            "candidate": "2b06c06db6492cc5c0fdf598470ca6e23e229e2b58328269feefa0d911e4d7c0",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/3/daily_receipt_hashes/2025-07-15",
+            "reference": "20c80a8afb81c26be66ba235cbdcbab81cdf18d2b7d1cd660e7f67000a06f835"
+          },
+          {
+            "candidate": "594b1da570d92ed478276d755c86985e78f678bb11580dd931dd76326ab6a4a9",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/3/daily_receipt_hashes/2025-07-16",
+            "reference": "e361fa73143d08db8dfb5a9c76ffd0859fedd41944c24f3c66551bc02ec94b1e"
+          },
+          {
+            "candidate": "3ff4a20a518dd1d27da99cac516c4b8d273f4957851a8fab0c0e6d1bc9a62091",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/3/daily_receipt_hashes/2025-07-17",
+            "reference": "c362ae6de06bb9cd3fbdcfde36baeda31a034321361cf60b40cc5f3dfded722e"
+          }
+        ],
+        "temporary_support_peak_bytes": 257090320,
+        "trial": "july3"
+      },
+      "config": {
+        "configuration": {
+          "audit_selected": false,
+          "daily_support_bytes": 2147483648,
+          "graph_bytes_per_worker": 536870912,
+          "heavy_graph_extra_bytes": 68719476736,
+          "query_workers": 2,
+          "retained_input_bytes": 12884901888,
+          "revision": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+          "temporary_support_bytes": 8589934592,
+          "timing_only": true,
+          "workers": 16
+        },
+        "fixed_upstream": {
+          "kernel": {
+            "path": "/tmp/wenjie-w7-verify/refs/sse-cal/FROZEN_KERNEL_SCALE_BUNDLE.json",
+            "sha256": "6a115a2ef76f6ebd44c53bd539c1e985f70e9b7817cb7bc5d550f1e9369e1c72"
+          },
+          "stages": {
+            "path": "/tmp/wenjie-w7-verify/refs/sse-cal/f40_stages.json",
+            "sha256": "88e58bd001dcb6a29000b3eae0d6a50d4ea701085a9974eb9e76c7eef3c10a87"
+          }
+        },
+        "plans": [
+          {
+            "adaptive_page_size": true,
+            "clock": {
+              "path": "/tmp/wenjie-w7-verify/run-cal-sse/2025-07-15-clock.json",
+              "sha256": "38092d35962cd1941b9c6f2a026ebd16a72dba8959fb31909ac7b8fd6dd2924c"
+            },
+            "columns_by_table": {
+              "cancel": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "order_id"
+              ],
+              "order": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "price",
+                "order_id",
+                "ord_type"
+              ],
+              "trade": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "price",
+                "bid_id",
+                "ask_id"
+              ]
+            },
+            "date": "2025-07-15",
+            "stock_codes": 2281
+          },
+          {
+            "adaptive_page_size": true,
+            "clock": {
+              "path": "/tmp/wenjie-w7-verify/run-cal-sse/2025-07-16-clock.json",
+              "sha256": "a9f9bfbf393b936d35f2caeb0bb2431ddbc6962672b256a4244dd79c3e6821be"
+            },
+            "columns_by_table": {
+              "cancel": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "order_id"
+              ],
+              "order": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "price",
+                "order_id",
+                "ord_type"
+              ],
+              "trade": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "price",
+                "bid_id",
+                "ask_id"
+              ]
+            },
+            "date": "2025-07-16",
+            "stock_codes": 2282
+          },
+          {
+            "adaptive_page_size": true,
+            "clock": {
+              "path": "/tmp/wenjie-w7-verify/run-cal-sse/2025-07-17-clock.json",
+              "sha256": "5dc96f1c8e9c100af152782b1e9095d83d2d00620b7372201d99581458f77a34"
+            },
+            "columns_by_table": {
+              "cancel": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "order_id"
+              ],
+              "order": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "price",
+                "order_id",
+                "ord_type"
+              ],
+              "trade": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "price",
+                "bid_id",
+                "ask_id"
+              ]
+            },
+            "date": "2025-07-17",
+            "stock_codes": 2282
+          }
+        ],
+        "sha256": "257544cc0d86978380c1293f752aac1c3545cb8c261474fa33d318b5b950239e",
+        "sources": {
+          "calendar": "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/trading_holidays.json",
+          "prepared_client": "/tmp/wenjie-w7-verify/build-doris/doris_stream_mysql"
+        }
+      },
+      "guard": {
+        "manifest_sha256": "5048b68ec1129325ef9174cb8c8760e3e96b59a1fe48de5871de9d1f5cc899ac",
+        "receipt": {
+          "argv": [
+            "/bin/bash",
+            "/tmp/wenjie-w7-verify/w1-1a-control/cal-profile-env.sh",
+            "/tmp/wenjie-w7-verify/w1-1a-control/cal-july3-profile.prof",
+            "/tmp/wenjie-w7-verify/build-cal-sse/sse-calibration",
+            "run",
+            "/tmp/wenjie-w7-verify/w1-1a-control/cal-july3-profile-job.json"
+          ],
+          "business_command_timing": {
+            "active_wall_seconds": 420.8358838111162,
+            "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+            "command": [
+              "/bin/bash",
+              "/tmp/wenjie-w7-verify/w1-1a-control/cal-profile-env.sh",
+              "/tmp/wenjie-w7-verify/w1-1a-control/cal-july3-profile.prof",
+              "/tmp/wenjie-w7-verify/build-cal-sse/sse-calibration",
+              "run",
+              "/tmp/wenjie-w7-verify/w1-1a-control/cal-july3-profile-job.json"
+            ],
+            "end_epoch": 1795625958.705818,
+            "exit_code": 0,
+            "raw_wall_seconds": 420.83588136173785,
+            "schema_version": "guard-business-command-timing-v1",
+            "start_epoch": 1795625537.869936
+          },
+          "cleanup_elapsed_seconds": 0.0,
+          "cpu_quota": "1600%",
+          "end_ts": "2026-11-25T16:59:19.124316+00:00",
+          "exit_code": 0,
+          "git_revision": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+          "guard_error": null,
+          "guard_exit_code": 0,
+          "hostname": "dataserver-1",
+          "killed_by_guard": false,
+          "lock_name": "heavy_task",
+          "memory_high": "90G",
+          "memory_max": "100G",
+          "memory_swap_max": "0",
+          "mode": "systemd",
+          "name": "w1-1a-cal-july3-profile",
+          "parent_slice": {
+            "events_delta": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_end": {
+              "high": 23015259,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_source": "memory.events.local",
+            "events_start": {
+              "high": 23015259,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "high": 128849018880,
+            "max": 137438953472,
+            "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+            "peak_bytes": 50477113344
+          },
+          "peak_source": "memory.peak",
+          "psi_memory": {
+            "end": "some avg10=14.75 avg60=4.38 avg300=2.18 total=28391321409\nfull avg10=14.68 avg60=4.35 avg300=2.17 total=28177783733",
+            "start": "some avg10=0.08 avg60=0.05 avg300=0.59 total=28379813314\nfull avg10=0.08 avg60=0.05 avg300=0.59 total=28166280797"
+          },
+          "resource_evidence": {
+            "average_effective_cores": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_system_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_throttled_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_usage_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_user_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "io_read_bytes": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "io_read_operations": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "io_write_bytes": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "io_write_operations": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "memory_current_end_bytes": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "memory_peak_bytes": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "swap_peak_bytes": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "wall_seconds": {
+              "source": "guard_monotonic_clock",
+              "status": "observed"
+            }
+          },
+          "resource_usage": {
+            "average_effective_cores": 5.049117952482675,
+            "cpu_system_seconds": 28.059931,
+            "cpu_throttled_seconds": 0.709102,
+            "cpu_usage_seconds": 2125.541481,
+            "cpu_user_seconds": 2097.48155,
+            "io_read_bytes": 163840,
+            "io_read_operations": 1001171,
+            "io_write_bytes": 0,
+            "io_write_operations": 741784,
+            "memory_current_end_bytes": 15306752,
+            "memory_peak_bytes": 36489224192,
+            "swap_peak_bytes": 0,
+            "wall_seconds": 420.9728314932436
+          },
+          "scope": {
+            "events_delta": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_end": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_source": "memory.events",
+            "events_start": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            }
+          },
+          "scope_cleanup_by_guard": false,
+          "scope_empty_after_cleanup": null,
+          "scope_kill_escalated": false,
+          "scope_memory_peak_bytes": 36489224192,
+          "scope_unit": "guard-w1-1a-cal-july3-profile-ac0115040c19.scope",
+          "sentinel_exit_code": 0,
+          "start_ts": "2026-11-25T16:52:17.670062+00:00",
+          "termination_reason": null,
+          "trading_window": {
+            "active_wall_seconds": 420.9728314932436,
+            "backup": {
+              "attempts": [],
+              "check_failures": 0,
+              "checkpoints": {
+                "missing_requested": "2026-11-26T08:57:00+08:00",
+                "missing_started": "2026-11-26T08:52:00+08:00",
+                "thaw": "2026-11-26T09:36:00+08:00"
+              },
+              "errors": [],
+              "last_check_error": null,
+              "retry_seconds": 30
+            },
+            "freeze_intervals": [],
+            "frozen_seconds": 0.0,
+            "helper_binary": "/tmp/wenjie-w7-verify/build-cal-sse/sirui-guard/sirui_guard",
+            "helper_event_log": "/tmp/wenjie-w7-verify/w1-1a-control/guard-runtime/trading-events/guard-w1-1a-cal-july3-profile-ac0115040c19.scope.jsonl",
+            "helper_events": [],
+            "helper_python": null,
+            "policy": "freeze",
+            "start_wait_seconds": 3.661401569843292e-05,
+            "test_override": null,
+            "test_pause_grace_seconds": null,
+            "test_skipped_timers": []
+          },
+          "watchdog": {
+            "check_interval_seconds": 30.0,
+            "cpu_progress": {
+              "enabled": true,
+              "last_observed_delta_usec": 84184658,
+              "marks": 13,
+              "min_delta_usec": 1000000,
+              "usage_baseline_usec": 2011029255
+            },
+            "enabled": true,
+            "idle_seconds": 0.5014252290129662,
+            "last_progress_source": "guard_log",
+            "last_progress_ts": "2026-11-25T16:59:18.330619+00:00",
+            "paths": [],
+            "termination_reason": null,
+            "timeout_seconds": 3600.0,
+            "trigger_ts": null,
+            "triggered": false
+          }
+        }
+      },
+      "initial_config": {
+        "configuration": {
+          "audit_selected": false,
+          "daily_support_bytes": 2147483648,
+          "graph_bytes_per_worker": 536870912,
+          "heavy_graph_extra_bytes": 42949672960,
+          "query_workers": 2,
+          "retained_input_bytes": 34359738368,
+          "revision": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+          "temporary_support_bytes": 8589934592,
+          "timing_only": true,
+          "workers": 16
+        },
+        "fixed_upstream": {
+          "kernel": {
+            "path": "/tmp/wenjie-w7-verify/refs/sse-cal/FROZEN_KERNEL_SCALE_BUNDLE.json",
+            "sha256": "6a115a2ef76f6ebd44c53bd539c1e985f70e9b7817cb7bc5d550f1e9369e1c72"
+          },
+          "stages": {
+            "path": "/tmp/wenjie-w7-verify/refs/sse-cal/f40_stages.json",
+            "sha256": "88e58bd001dcb6a29000b3eae0d6a50d4ea701085a9974eb9e76c7eef3c10a87"
+          }
+        },
+        "plans": [
+          {
+            "adaptive_page_size": true,
+            "clock": {
+              "path": "/tmp/wenjie-w7-verify/run-cal-sse/2025-07-15-clock.json",
+              "sha256": "38092d35962cd1941b9c6f2a026ebd16a72dba8959fb31909ac7b8fd6dd2924c"
+            },
+            "columns_by_table": {
+              "cancel": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "order_id"
+              ],
+              "order": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "price",
+                "order_id",
+                "ord_type"
+              ],
+              "trade": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "price",
+                "bid_id",
+                "ask_id"
+              ]
+            },
+            "date": "2025-07-15",
+            "stock_codes": 2281
+          },
+          {
+            "adaptive_page_size": true,
+            "clock": {
+              "path": "/tmp/wenjie-w7-verify/run-cal-sse/2025-07-16-clock.json",
+              "sha256": "a9f9bfbf393b936d35f2caeb0bb2431ddbc6962672b256a4244dd79c3e6821be"
+            },
+            "columns_by_table": {
+              "cancel": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "order_id"
+              ],
+              "order": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "price",
+                "order_id",
+                "ord_type"
+              ],
+              "trade": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "price",
+                "bid_id",
+                "ask_id"
+              ]
+            },
+            "date": "2025-07-16",
+            "stock_codes": 2282
+          },
+          {
+            "adaptive_page_size": true,
+            "clock": {
+              "path": "/tmp/wenjie-w7-verify/run-cal-sse/2025-07-17-clock.json",
+              "sha256": "5dc96f1c8e9c100af152782b1e9095d83d2d00620b7372201d99581458f77a34"
+            },
+            "columns_by_table": {
+              "cancel": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "order_id"
+              ],
+              "order": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "price",
+                "order_id",
+                "ord_type"
+              ],
+              "trade": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "price",
+                "bid_id",
+                "ask_id"
+              ]
+            },
+            "date": "2025-07-17",
+            "stock_codes": 2282
+          }
+        ],
+        "sha256": "6c8fee351e1a97801b9fc004ce2cb43830a9bd80dca61051cbac4b5e082adbd9",
+        "sources": {
+          "calendar": "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/trading_holidays.json",
+          "prepared_client": "/tmp/wenjie-w7-verify/build-doris/doris_stream_mysql"
+        }
+      },
+      "initial_error": "sse-calibration: 2025-07-16/600930: opening matching graph exceeds its byte budget",
+      "initial_guard": {
+        "manifest_sha256": "6e8bdf0247fe0a287c5dd4d75224846ce08faaad1dbb1ab1eaee10225184afb9",
+        "receipt": {
+          "argv": [
+            "/bin/bash",
+            "/tmp/wenjie-w7-verify/w1-1a-control/native-env.sh",
+            "/tmp/wenjie-w7-verify/build-cal-sse/sse-calibration",
+            "run",
+            "/tmp/wenjie-w7-verify/run-cal-sse/july3-job.json"
+          ],
+          "business_command_timing": {
+            "active_wall_seconds": 306.69063905254006,
+            "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+            "command": [
+              "/bin/bash",
+              "/tmp/wenjie-w7-verify/w1-1a-control/native-env.sh",
+              "/tmp/wenjie-w7-verify/build-cal-sse/sse-calibration",
+              "run",
+              "/tmp/wenjie-w7-verify/run-cal-sse/july3-job.json"
+            ],
+            "end_epoch": 1795625441.416817,
+            "exit_code": 1,
+            "raw_wall_seconds": 306.69063481129706,
+            "schema_version": "guard-business-command-timing-v1",
+            "start_epoch": 1795625134.726182
+          },
+          "cleanup_elapsed_seconds": 0.0,
+          "cpu_quota": "1600%",
+          "end_ts": "2026-11-25T16:50:41.695619+00:00",
+          "exit_code": 1,
+          "git_revision": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+          "guard_error": null,
+          "guard_exit_code": 1,
+          "hostname": "dataserver-1",
+          "killed_by_guard": false,
+          "lock_name": "heavy_task",
+          "memory_high": "90G",
+          "memory_max": "100G",
+          "memory_swap_max": "0",
+          "mode": "systemd",
+          "name": "w1-1a-cal-july3",
+          "parent_slice": {
+            "events_delta": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_end": {
+              "high": 23015259,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_source": "memory.events.local",
+            "events_start": {
+              "high": 23015259,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "high": 128849018880,
+            "max": 137438953472,
+            "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+            "peak_bytes": 47546396672
+          },
+          "peak_source": "memory.peak",
+          "psi_memory": {
+            "end": "some avg10=0.00 avg60=0.16 avg300=0.83 total=28379772485\nfull avg10=0.00 avg60=0.16 avg300=0.83 total=28166239970",
+            "start": "some avg10=6.66 avg60=2.74 avg300=0.73 total=28375617140\nfull avg10=6.66 avg60=2.74 avg300=0.73 total=28162084927"
+          },
+          "resource_evidence": {
+            "average_effective_cores": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_system_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_throttled_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_usage_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_user_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "io_read_bytes": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "io_read_operations": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "io_write_bytes": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "io_write_operations": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "memory_current_end_bytes": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "memory_peak_bytes": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "swap_peak_bytes": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "wall_seconds": {
+              "source": "guard_monotonic_clock",
+              "status": "observed"
+            }
+          },
+          "resource_usage": {
+            "average_effective_cores": 6.0584189336348855,
+            "cpu_system_seconds": 24.101577,
+            "cpu_throttled_seconds": 0.436379,
+            "cpu_usage_seconds": 1858.823259,
+            "cpu_user_seconds": 1834.721681,
+            "io_read_bytes": 0,
+            "io_read_operations": 64328,
+            "io_write_bytes": 0,
+            "io_write_operations": 13208,
+            "memory_current_end_bytes": 1503232,
+            "memory_peak_bytes": 34653638656,
+            "swap_peak_bytes": 0,
+            "wall_seconds": 306.81656045280397
+          },
+          "scope": {
+            "events_delta": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_end": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_source": "memory.events",
+            "events_start": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            }
+          },
+          "scope_cleanup_by_guard": false,
+          "scope_empty_after_cleanup": null,
+          "scope_kill_escalated": false,
+          "scope_memory_peak_bytes": 34653638656,
+          "scope_unit": "guard-w1-1a-cal-july3-520b82416cf5.scope",
+          "sentinel_exit_code": 1,
+          "start_ts": "2026-11-25T16:45:34.525207+00:00",
+          "termination_reason": "command_nonzero_exit",
+          "trading_window": {
+            "active_wall_seconds": 306.81656045280397,
+            "backup": {
+              "attempts": [],
+              "check_failures": 0,
+              "checkpoints": {
+                "missing_requested": "2026-11-26T08:57:00+08:00",
+                "missing_started": "2026-11-26T08:52:00+08:00",
+                "thaw": "2026-11-26T09:36:00+08:00"
+              },
+              "errors": [],
+              "last_check_error": null,
+              "retry_seconds": 30
+            },
+            "freeze_intervals": [],
+            "frozen_seconds": 0.0,
+            "helper_binary": "/tmp/wenjie-w7-verify/build-cal-sse/sirui-guard/sirui_guard",
+            "helper_event_log": "/tmp/wenjie-w7-verify/w1-1a-control/guard-runtime/trading-events/guard-w1-1a-cal-july3-520b82416cf5.scope.jsonl",
+            "helper_events": [],
+            "helper_python": null,
+            "policy": "freeze",
+            "start_wait_seconds": 3.0260533094406128e-05,
+            "test_override": null,
+            "test_pause_grace_seconds": null,
+            "test_skipped_timers": []
+          },
+          "watchdog": {
+            "check_interval_seconds": 30.0,
+            "cpu_progress": {
+              "enabled": true,
+              "last_observed_delta_usec": 417555223,
+              "marks": 10,
+              "min_delta_usec": 1000000,
+              "usage_baseline_usec": 1852865705
+            },
+            "enabled": true,
+            "idle_seconds": 6.089890960603952,
+            "last_progress_source": "cgroup_cpu_usage",
+            "last_progress_ts": "2026-11-25T16:50:35.442368+00:00",
+            "paths": [],
+            "termination_reason": null,
+            "timeout_seconds": 3600.0,
+            "trigger_ts": null,
+            "triggered": false
+          }
+        }
+      },
+      "profile": {
+        "sampling": {
+          "period_microseconds": 10101,
+          "profile_bytes": 8035706,
+          "sampled_cpu_seconds": 1536.513615,
+          "samples_by_stack_depth": {
+            "10": 8707,
+            "11": 3150,
+            "12": 10579,
+            "13": 2775,
+            "14": 1087,
+            "15": 56,
+            "16": 23,
+            "17": 23,
+            "18": 4,
+            "19": 5,
+            "2": 11,
+            "20": 1,
+            "27": 1,
+            "3": 2,
+            "36": 1,
+            "4": 7,
+            "5": 19148,
+            "6": 68684,
+            "7": 17167,
+            "8": 13425,
+            "9": 7259
+          },
+          "stages": {
+            "calibration_main_other": {
+              "cpu_seconds": 2.989896,
+              "hot_frames": [
+                [
+                  "nlohmann::json_abi_v3_12_0::detail::lexer<nlohmann::json_abi_v3_12_0::basic_json<std::map, std::vector, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, bool, long, uns",
+                  63
+                ],
+                [
+                  "bool nlohmann::json_abi_v3_12_0::detail::parser<nlohmann::json_abi_v3_12_0::basic_json<std::map, std::vector, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, bool, lon",
+                  46
+                ],
+                [
+                  "__isoc23_strtoull",
+                  33
+                ],
+                [
+                  "nlohmann::json_abi_v3_12_0::basic_json<std::map, std::vector, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, bool, long, unsigned long, double, std::allocator, nlohma",
+                  26
+                ],
+                [
+                  "sse_calibration::read_verified(nlohmann::json_abi_v3_12_0::basic_json<std::map, std::vector, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, bool, long, unsigned long,",
+                  22
+                ]
+              ],
+              "samples": 296,
+              "shares": 0.0019458961969562503
+            },
+            "clock": {
+              "cpu_seconds": 0.252525,
+              "hot_frames": [
+                [
+                  "sse340::align_clock(std::span<sse340::Event const, 18446744073709551615ul>, std::span<long const, 18446744073709551615ul>, std::span<long const, 18446744073709551615ul>, std::span<long const, 18446744",
+                  10
+                ],
+                [
+                  "decltype (((from_json_array_impl({parm#1}, {parm#2}, nlohmann::json_abi_v3_12_0::detail::priority_tag<3u>{})),(({parm#1}.(get<std::vector<long, std::allocator<long> >::value_type>))())),((void)())) nl",
+                  9
+                ],
+                [
+                  "sse_clock_strict_sequence",
+                  3
+                ],
+                [
+                  "void nlohmann::json_abi_v3_12_0::detail::get_arithmetic_value<nlohmann::json_abi_v3_12_0::basic_json<std::map, std::vector, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char",
+                  3
+                ]
+              ],
+              "samples": 25,
+              "shares": 0.00016434934095914275
+            },
+            "f40_cost_or_matching_scan_unresolved": {
+              "cpu_seconds": 3.424239,
+              "hot_frames": [
+                [
+                  "std::_Function_handler<long (int, unsigned long, sse340::F40ScoredTile const&), sse340::visit_f40_positions_parallel(sse340::OpeningCandidateStock const&, std::span<sse340::F40Episode const, 184467440",
+                  339
+                ]
+              ],
+              "samples": 339,
+              "shares": 0.0022285770634059756
+            },
+            "f40_cost_scan": {
+              "cpu_seconds": 41.242383,
+              "hot_frames": [
+                [
+                  "std::_Function_handler<void (int, unsigned long, std::span<long const, 18446744073709551615ul>, std::span<long const, 18446744073709551615ul>, std::span<double const, 18446744073709551615ul>), sse_cal",
+                  2332
+                ],
+                [
+                  "void (anonymous namespace)::scan_f40_vectors<true>(long, long&, long, long, double, double, double, double, double, bool, long const*, double const* const*, double const*, long*, long*, double*, doubl",
+                  540
+                ],
+                [
+                  "sse340::visit_f40_scored_tiles(sse340::OpeningCandidateStock const&, std::span<sse340::F40Episode const, 18446744073709551615ul>, std::span<unsigned long const, 18446744073709551615ul>, std::span<unsi",
+                  433
+                ],
+                [
+                  "std::_Function_handler<long (int, unsigned long, sse340::F40ScoredTile const&), sse340::visit_f40_positions_parallel(sse340::OpeningCandidateStock const&, std::span<sse340::F40Episode const, 184467440",
+                  323
+                ],
+                [
+                  "__svml_exp8_ha",
+                  168
+                ]
+              ],
+              "samples": 4083,
+              "shares": 0.026841534365447194
+            },
+            "f40_match_1": {
+              "cpu_seconds": 163.201857,
+              "hot_frames": [
+                [
+                  "void (anonymous namespace)::solve_sparse_assignment<false, true, true, false, (anonymous namespace)::BorrowedWeightRows<long, int> >((anonymous namespace)::BorrowedWeightRows<long, int> const&, long, ",
+                  7030
+                ],
+                [
+                  "std::_Function_handler<long (int, unsigned long, sse340::F40ScoredTile const&), sse340::(anonymous namespace)::match_side(sse340::OpeningCandidateStock const&, std::span<sse340::F40Episode const, 1844",
+                  2568
+                ],
+                [
+                  "void (anonymous namespace)::scan_f40_vectors<true>(long, long&, long, long, double, double, double, double, double, bool, long const*, double const* const*, double const*, long*, long*, double*, doubl",
+                  1863
+                ],
+                [
+                  "(anonymous namespace)::borrowed_weight_assignment<long, int>(long, long, long, long const*, int const*, double const*, long*, long, double, int*, int)::{lambda()#1}::operator()() const",
+                  1343
+                ],
+                [
+                  "(anonymous namespace)::price_f40_assignment((anonymous namespace)::BorrowedWeightRows<long, int> const&, long, long, long*, double*, (anonymous namespace)::F40PricingRows const&)::{lambda(long)#1}::op",
+                  619
+                ]
+              ],
+              "samples": 16157,
+              "shares": 0.10621569207507478
+            },
+            "f40_shared_episode_anchor_cost": {
+              "cpu_seconds": 13.494936,
+              "hot_frames": [
+                [
+                  "__default_morecore",
+                  287
+                ],
+                [
+                  "sse340::opening_f40_episodes(sse340::OpeningCandidateStock const&, double, long, bool)",
+                  272
+                ],
+                [
+                  "sse_calibration::path_support(std::span<sse_calibration::PathEdge const, 18446744073709551615ul>, bool)",
+                  130
+                ],
+                [
+                  "sse_calibration::f40_observations(sse_calibration::StockDay const&, sse_calibration::Evaluation const&, sse_calibration::StageParameters const&, unsigned long, sse340::OpeningScoreResources const&, nl",
+                  127
+                ],
+                [
+                  "nlohmann::json_abi_v3_12_0::basic_json<std::map, std::vector, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, bool, long, unsigned long, double, std::allocator, nlohma",
+                  122
+                ]
+              ],
+              "samples": 1336,
+              "shares": 0.008782828780856589
+            },
+            "fetch_decode_group": {
+              "cpu_seconds": 9.767667,
+              "hot_frames": [
+                [
+                  "sse_calibration::normalize(sirui::doris_stream::Stock const&, nlohmann::json_abi_v3_12_0::basic_json<std::map, std::vector, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char",
+                  244
+                ],
+                [
+                  "sha256_block_data_order_shaext",
+                  113
+                ],
+                [
+                  "sirui::doris_stream::detail::TextPage::append(char const* const*, unsigned long const*)",
+                  91
+                ],
+                [
+                  "sirui::doris_stream::(anonymous namespace)::cell(arrow::Array const&, long, bool, std::unordered_map<std::basic_string_view<char, std::char_traits<char> >, unsigned long, std::hash<std::basic_string_v",
+                  86
+                ],
+                [
+                  "_dl_mcount_wrapper",
+                  43
+                ]
+              ],
+              "samples": 967,
+              "shares": 0.006357032508299641
+            },
+            "kernel_observations": {
+              "cpu_seconds": 92.767584,
+              "hot_frames": [
+                [
+                  "sse340::visit_opening_candidates(sse340::OpeningCandidateStock const&, sse340::OpeningPairOptions const&, std::function<void (sse340::OpeningCandidate const&)> const&)",
+                  5290
+                ],
+                [
+                  "sse_calibration::(anonymous namespace)::Distance::add(double)",
+                  2869
+                ],
+                [
+                  "__svml_log8_ha",
+                  334
+                ],
+                [
+                  "std::_Function_handler<void (sse340::OpeningCandidate const&), sse_calibration::kernel_observations[abi:cxx11](sse_calibration::StockDay const&, sse_calibration::Evaluation const&)::{lambda(sse340::Op",
+                  265
+                ],
+                [
+                  "void opening_cpp::opening_math::unary<&__svml_log8_ha, 1>(std::span<double, 18446744073709551615ul>) [clone .constprop.0]",
+                  134
+                ]
+              ],
+              "samples": 9184,
+              "shares": 0.06037537389475068
+            },
+            "publish_verify": {
+              "cpu_seconds": 0.010101,
+              "hot_frames": [
+                [
+                  "sha256_block_data_order_shaext",
+                  1
+                ]
+              ],
+              "samples": 1,
+              "shares": 6.57397363836571e-06
+            },
+            "reduction": {
+              "cpu_seconds": 5.242419,
+              "hot_frames": [
+                [
+                  "calibration_merge_support_v1",
+                  311
+                ],
+                [
+                  "sse_calibration::DailySupports::estimate(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::span<double const, 18446744073709551615ul>, bool)",
+                  59
+                ],
+                [
+                  "void std::__introsort_loop<__gnu_cxx::__normal_iterator<double*, std::vector<double, std::allocator<double> > >, long, __gnu_cxx::__ops::_Iter_less_iter>(__gnu_cxx::__normal_iterator<double*, std::vec",
+                  37
+                ],
+                [
+                  "sem_trywait",
+                  19
+                ],
+                [
+                  "sse_calibration::DailySupports::add(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, szse_calibration::Support)",
+                  15
+                ]
+              ],
+              "samples": 519,
+              "shares": 0.0034118923183118037
+            },
+            "replay": {
+              "cpu_seconds": 11.696958,
+              "hot_frames": [
+                [
+                  "sse340::replay_opening(std::span<sse340::Event const, 18446744073709551615ul>, std::span<sse340::ClockPosition const, 18446744073709551615ul>, sse340::Window const&, bool, bool)",
+                  338
+                ],
+                [
+                  "sse340::(anonymous namespace)::Ledger::Ledger(std::span<sse340::Event const, 18446744073709551615ul>, sse340::Window const&)",
+                  139
+                ],
+                [
+                  "void std::__introsort_loop<__gnu_cxx::__normal_iterator<long*, std::vector<long, std::allocator<long> > >, long, __gnu_cxx::__ops::_Iter_less_iter>(__gnu_cxx::__normal_iterator<long*, std::vector<long",
+                  102
+                ],
+                [
+                  "__default_morecore",
+                  81
+                ],
+                [
+                  "sse_public_level_before",
+                  80
+                ]
+              ],
+              "samples": 1158,
+              "shares": 0.0076126614732274925
+            },
+            "structural_observations": {
+              "cpu_seconds": 1076.786802,
+              "hot_frames": [
+                [
+                  "sse340::(anonymous namespace)::OpeningBboWindow::prepare(sse340::(anonymous namespace)::OpeningBboWindow::CachedAction&, algobench::bbo_sweep::QuoteWindow, sse340::(anonymous namespace)::BboOldOrder c",
+                  62880
+                ],
+                [
+                  "void sse340::(anonymous namespace)::visit_candidate_window<sse340::(anonymous namespace)::bbo_support(sse340::OpeningCandidateStock const&, std::span<sse340::OpeningBboMove const, 18446744073709551615",
+                  20187
+                ],
+                [
+                  "sse340::visit_opening_candidates(sse340::OpeningCandidateStock const&, sse340::OpeningPairOptions const&, std::function<void (sse340::OpeningCandidate const&)> const&)",
+                  8722
+                ],
+                [
+                  "__svml_exp8_ha",
+                  6191
+                ],
+                [
+                  "void opening_cpp::opening_math::unary<&__svml_exp8_ha, 0>(std::span<double, 18446744073709551615ul>)",
+                  1830
+                ]
+              ],
+              "samples": 106602,
+              "shares": 0.7007987377970615
+            },
+            "unattributed": {
+              "cpu_seconds": 115.636248,
+              "hot_frames": [
+                [
+                  "(anonymous namespace)::price_f40_assignment((anonymous namespace)::BorrowedWeightRows<long, int> const&, long, long, long*, double*, (anonymous namespace)::F40PricingRows const&)::{lambda(long)#1}::op",
+                  6087
+                ],
+                [
+                  "void (anonymous namespace)::scan_f40_vectors<true>(long, long&, long, long, double, double, double, double, double, bool, long const*, double const* const*, double const*, long*, long*, double*, doubl",
+                  2398
+                ],
+                [
+                  "sse340::visit_f40_scored_tiles(sse340::OpeningCandidateStock const&, std::span<sse340::F40Episode const, 18446744073709551615ul>, std::span<unsigned long const, 18446744073709551615ul>, std::span<unsi",
+                  1114
+                ],
+                [
+                  "__svml_log8_ha",
+                  455
+                ],
+                [
+                  "__svml_exp8_ha",
+                  390
+                ]
+              ],
+              "samples": 11448,
+              "shares": 0.07525885021201065
+            }
+          },
+          "total_samples": 152115
+        },
+        "sha256": "8911ff0282ea02deebd320b47cf014eeded59673d9266fb72e0f84389d552548"
+      },
+      "s3_verify": {
+        "bytes_after": 0,
+        "deleted_objects": 5,
+        "files": {
+          "f40_stages.json": {
+            "bytes": 529111,
+            "sha256": "c5ce61b39558edd386e90e18a28780f3ec1e32b29fc575818be6b79e61cfc7d2"
+          },
+          "kernel.json": {
+            "bytes": 5747,
+            "sha256": "e2f01083d585e03caadd62eae808938b9de0e46d372b088ae21b21f9d7aed89d"
+          },
+          "receipt.json": {
+            "bytes": 523819,
+            "sha256": "9cdf218140a22aff953e4f7381fbafc6e0ca719010e0a186370f0d727ba2e557"
+          },
+          "runtime.json": {
+            "bytes": 894562,
+            "sha256": "f984872b0e79fc1b6612e721b9f62a6c700d2fc28a7ce47b1b952b7b3db83256"
+          },
+          "structural.json": {
+            "bytes": 887874,
+            "sha256": "81b734642b6da7ae74c0560d95ea1033ad872aeab6c38d56ef3d0b4648739499"
+          }
+        },
+        "objects_after": 0,
+        "objects_before": 0,
+        "publish_and_independent_readback_seconds": 0.793230905,
+        "published_bytes": 2841113,
+        "published_objects": 5,
+        "trial": "july3",
+        "verified_readback": {
+          "date_count": 3,
+          "known_stock_count": 2282,
+          "runtime_content_sha256": "dbff46b97c81f21abf36bdab8637e27643a446c4663d5c5cda7fc7bf7d696141",
+          "runtime_sha256": "f984872b0e79fc1b6612e721b9f62a6c700d2fc28a7ce47b1b952b7b3db83256"
+        }
+      }
+    },
+    "p75": {
+      "comparison": {
+        "artifact_bindings": {
+          "f40_stages.json": {
+            "bytes": 177718,
+            "sha256": "7f05f2ec1bb12ce706ac5d5167d4684ec80482184dd465c6d99bf55b9918b18d"
+          },
+          "kernel.json": {
+            "bytes": 3795,
+            "sha256": "47ef135d612d77ed8992be22ec41712964fe82a5bd3d6dcbef501058cf053a30"
+          },
+          "runtime.json": {
+            "bytes": 537477,
+            "sha256": "80d5a2e76c554bf3d286f1b51f200288e7a1bb676cb721e95bca6a86e3eaccbe"
+          },
+          "structural.json": {
+            "bytes": 532773,
+            "sha256": "f7e4589fc13e39b3e5147d07cfc909d26fdc11c16209472dc874b4108834647b"
+          }
+        },
+        "business_cpu_before_receipt_seconds": 204.042852,
+        "business_wall_before_receipt_seconds": 46.901320293,
+        "candidate_runtime_sha256": "80d5a2e76c554bf3d286f1b51f200288e7a1bb676cb721e95bca6a86e3eaccbe",
+        "comparison_seconds": 0.16611241176724434,
+        "dates": {
+          "2024-10-29": {
+            "clock_sha256": "5cfbe1d3c3de06b89e4634bef72a82858dc9b3a8e47c181bfb914c7273cb333b",
+            "excluded_codes": [],
+            "fetch": {
+              "after_first_row_seconds": 3.0646228730000007,
+              "binary_wire_bytes": 0,
+              "bytes_read": 985745231,
+              "completed_pages": 15,
+              "concurrency_decreases": 0,
+              "concurrency_increases": 0,
+              "connection_opens": 2,
+              "discarded_rows": 0,
+              "drain_seconds": 6.069644842000001,
+              "first_row_seconds": 3.1035177689999998,
+              "group_seconds": 0.0984958,
+              "lock_wait_seconds": 0.0024628570000000006,
+              "max_completed_query_bytes": 32033893,
+              "max_completed_query_rows": 473127,
+              "parse_seconds": 0.0,
+              "peak_query_workers": 2,
+              "queries": 162,
+              "read_rows": 15189853,
+              "retained_rows": 15189853,
+              "retries": 0,
+              "splits": 0,
+              "stocks": 2266,
+              "text_wire_bytes": 1046504643,
+              "trading_window_wait_seconds": 0.0,
+              "wall_seconds": 12.403929231
+            },
+            "known_stock_days": 2266,
+            "missing_status_membership_diff": [],
+            "no_evidence_codes": [
+              "600190",
+              "600482",
+              "603196",
+              "603922",
+              "605077",
+              "688089",
+              "688368",
+              "688622",
+              "688656"
+            ],
+            "passed_stock_days": 2257,
+            "reference_day_receipt_sha256": "a7d9fd90317e2cbcaf52a2228e37f548049fbd06cf6385eb5ccccffdbaebabcc",
+            "reference_passed_stock_days": 2257,
+            "reference_status_counts": {
+              "error": 0,
+              "excluded": 0,
+              "no_evidence": 9,
+              "passed": 2257
+            },
+            "reference_stock_summary_sha256": "541be5327bc76ca9419c89231a986f22fea6fa6eda06d33588d65b935bfd64ae"
+          }
+        },
+        "inflight_replay_reserved_peak_bytes": 4198772736,
+        "output_verification": {
+          "date_count": 1,
+          "known_stock_count": 2266,
+          "runtime_content_sha256": "a37a4fb52058c1766b47371bd707ff5e73510875e1339d3eb3d3762b422a3e0d",
+          "runtime_sha256": "80d5a2e76c554bf3d286f1b51f200288e7a1bb676cb721e95bca6a86e3eaccbe"
+        },
+        "p03_candidate_support": {
+          "eligible_observations": 4642928,
+          "merged_support_sha256": "91a85be24f5a626f1f7c25cc9b5281cd2673bac0cb5e6ae21fd88e4ce5aeeef2",
+          "support_count": 53667
+        },
+        "p03_reference_support": {
+          "eligible_observations": 4642582,
+          "merged_support_sha256": "f241d42e3a7e77e210b542f6d427cde75c06dd990d60dc9108f1624ef521f100",
+          "support_count": 53652
+        },
+        "reference_runtime_sha256": "4a2004e0116196c3aa36c4ed72fb8d9210bd697a11c5602f521a1e45e66c7699",
+        "retained_replay_peak_bytes": 2413464560,
+        "science": {
+          "differences": [
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/600190/board",
+              "reason": "missing_key",
+              "reference": "Main"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/600190/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/600190/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/600482/board",
+              "reason": "missing_key",
+              "reference": "Main"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/600482/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/600482/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/603196/board",
+              "reason": "missing_key",
+              "reference": "Main"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/603196/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/603196/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/603922/board",
+              "reason": "missing_key",
+              "reference": "Main"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/603922/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/603922/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/605077/board",
+              "reason": "missing_key",
+              "reference": "Main"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/605077/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/605077/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688089/board",
+              "reason": "missing_key",
+              "reference": "STAR"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688089/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688089/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688368/board",
+              "reason": "missing_key",
+              "reference": "STAR"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688368/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688368/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688622/board",
+              "reason": "missing_key",
+              "reference": "STAR"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688622/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688622/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688656/board",
+              "reason": "missing_key",
+              "reference": "STAR"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688656/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688656/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            }
+          ],
+          "exact_numeric_leaves": 159,
+          "mismatches": 27,
+          "numeric_leaves": 159,
+          "other_leaves": 15851
+        },
+        "shared_quality_field_differences": [
+          {
+            "candidate": "28dc771535e515f3643c4b4b38dd03dc13488920d8604a83205e99d4f34e8393",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/0/daily_receipt_hashes/2024-10-29",
+            "reference": "8c2f1666b84f24cd691370b76fd29e4a1ccb9e842d1f34ec63f9d71970a2a8d4"
+          },
+          {
+            "candidate": "a6937b4aaf8facf44d9196d1bef0674af5ce61baf4fe82808175369cefa01823",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/1/daily_receipt_hashes/2024-10-29",
+            "reference": "bfd3f2ee712236e63f2038cd7d59d53df60b71b514cb87d73acba1bca707a134"
+          },
+          {
+            "candidate": "5f6065fe860a31c003577218acd8a72563d7360bae345b7061e35d891f4ce995",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/2/daily_receipt_hashes/2024-10-29",
+            "reference": "25815df1e80be5ca6a577b0eaf7ca3afa27f4ea02dbdca43a8c1b21732b2bf74"
+          },
+          {
+            "candidate": "90c8da7e590c6329818a81871e9a0e7cdd1ddea033d2150df0d15b65251bcddb",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/3/daily_receipt_hashes/2024-10-29",
+            "reference": "7980710921db0828d55c6e7ff8ebde3d5fdb856523bb97f0fa33a5ed75683a31"
+          },
+          {
+            "candidate": 4642928,
+            "group": "p03_depletion_scale",
+            "path": "/sample_quality/p03.depletion/eligible_observations",
+            "reference": 4642582
+          },
+          {
+            "candidate": "91a85be24f5a626f1f7c25cc9b5281cd2673bac0cb5e6ae21fd88e4ce5aeeef2",
+            "group": "p03_depletion_scale",
+            "path": "/sample_quality/p03.depletion/merged_support_sha256",
+            "reference": "f241d42e3a7e77e210b542f6d427cde75c06dd990d60dc9108f1624ef521f100"
+          },
+          {
+            "candidate": 53667,
+            "group": "p03_depletion_scale",
+            "path": "/sample_quality/p03.depletion/support_count",
+            "reference": 53652
+          },
+          {
+            "candidate": "5f6065fe860a31c003577218acd8a72563d7360bae345b7061e35d891f4ce995",
+            "group": "lambda40",
+            "path": "/sample_quality/stages/0/daily_receipt_hashes/2024-10-29",
+            "reference": "25815df1e80be5ca6a577b0eaf7ca3afa27f4ea02dbdca43a8c1b21732b2bf74"
+          }
+        ],
+        "temporary_support_peak_bytes": 90206304,
+        "trial": "p75"
+      },
+      "config": {
+        "configuration": {
+          "audit_selected": false,
+          "daily_support_bytes": 2147483648,
+          "graph_bytes_per_worker": 536870912,
+          "heavy_graph_extra_bytes": 42949672960,
+          "query_workers": 2,
+          "retained_input_bytes": 34359738368,
+          "revision": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+          "temporary_support_bytes": 8589934592,
+          "timing_only": true,
+          "workers": 16
+        },
+        "fixed_upstream": {
+          "kernel": {
+            "path": "/tmp/wenjie-w7-verify/refs/sse-cal/FROZEN_KERNEL_SCALE_BUNDLE.json",
+            "sha256": "6a115a2ef76f6ebd44c53bd539c1e985f70e9b7817cb7bc5d550f1e9369e1c72"
+          },
+          "stages": {
+            "path": "/tmp/wenjie-w7-verify/refs/sse-cal/f40_stages.json",
+            "sha256": "88e58bd001dcb6a29000b3eae0d6a50d4ea701085a9974eb9e76c7eef3c10a87"
+          }
+        },
+        "plans": [
+          {
+            "adaptive_page_size": true,
+            "clock": {
+              "path": "/tmp/wenjie-w7-verify/run-cal-sse/2024-10-29-clock.json",
+              "sha256": "5cfbe1d3c3de06b89e4634bef72a82858dc9b3a8e47c181bfb914c7273cb333b"
+            },
+            "columns_by_table": {
+              "cancel": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "order_id"
+              ],
+              "order": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "price",
+                "order_id",
+                "ord_type"
+              ],
+              "trade": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "price",
+                "bid_id",
+                "ask_id"
+              ]
+            },
+            "date": "2024-10-29",
+            "stock_codes": 2266
+          }
+        ],
+        "sha256": "de49e4824c76ab78286293237e2ee11d8bea63ec1e7e1e203ed5ac4e8cda7812",
+        "sources": {
+          "calendar": "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/trading_holidays.json",
+          "prepared_client": "/tmp/wenjie-w7-verify/build-doris/doris_stream_mysql"
+        }
+      },
+      "guard": {
+        "manifest_sha256": "9c12b78e3258dcdbb9f8ddc9bcc00635504e75720734887e33bd49c754641161",
+        "receipt": {
+          "argv": [
+            "/bin/bash",
+            "/tmp/wenjie-w7-verify/w1-1a-control/native-env.sh",
+            "/tmp/wenjie-w7-verify/build-cal-sse/sse-calibration",
+            "run",
+            "/tmp/wenjie-w7-verify/run-cal-sse/p75-job.json"
+          ],
+          "business_command_timing": {
+            "active_wall_seconds": 47.11457853205502,
+            "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+            "command": [
+              "/bin/bash",
+              "/tmp/wenjie-w7-verify/w1-1a-control/native-env.sh",
+              "/tmp/wenjie-w7-verify/build-cal-sse/sse-calibration",
+              "run",
+              "/tmp/wenjie-w7-verify/run-cal-sse/p75-job.json"
+            ],
+            "end_epoch": 1795625060.694135,
+            "exit_code": 0,
+            "raw_wall_seconds": 47.11457648128271,
+            "schema_version": "guard-business-command-timing-v1",
+            "start_epoch": 1795625013.579558
+          },
+          "cleanup_elapsed_seconds": 0.0,
+          "cpu_quota": "1600%",
+          "end_ts": "2026-11-25T16:44:20.979396+00:00",
+          "exit_code": 0,
+          "git_revision": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+          "guard_error": null,
+          "guard_exit_code": 0,
+          "hostname": "dataserver-1",
+          "killed_by_guard": false,
+          "lock_name": "heavy_task",
+          "memory_high": "90G",
+          "memory_max": "100G",
+          "memory_swap_max": "0",
+          "mode": "systemd",
+          "name": "w1-1a-cal-p75-r02",
+          "parent_slice": {
+            "events_delta": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_end": {
+              "high": 23015259,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_source": "memory.events.local",
+            "events_start": {
+              "high": 23015259,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "high": 128849018880,
+            "max": 137438953472,
+            "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+            "peak_bytes": 20346302464
+          },
+          "peak_source": "memory.peak",
+          "psi_memory": {
+            "end": "some avg10=0.08 avg60=0.34 avg300=0.11 total=28373473876\nfull avg10=0.08 avg60=0.34 avg300=0.11 total=28159941741",
+            "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=28373000636\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=28159468531"
+          },
+          "resource_evidence": {
+            "average_effective_cores": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_system_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_throttled_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_usage_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_user_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "io_read_bytes": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "io_read_operations": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "io_write_bytes": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "io_write_operations": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "memory_current_end_bytes": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "memory_peak_bytes": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "swap_peak_bytes": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "wall_seconds": {
+              "source": "guard_monotonic_clock",
+              "status": "observed"
+            }
+          },
+          "resource_usage": {
+            "average_effective_cores": 4.3228935693361175,
+            "cpu_system_seconds": 7.11397,
+            "cpu_throttled_seconds": 0.0,
+            "cpu_usage_seconds": 204.26245,
+            "cpu_user_seconds": 197.148481,
+            "io_read_bytes": 0,
+            "io_read_operations": 82354,
+            "io_write_bytes": 0,
+            "io_write_operations": 21298,
+            "memory_current_end_bytes": 17350656,
+            "memory_peak_bytes": 6338781184,
+            "swap_peak_bytes": 0,
+            "wall_seconds": 47.251325234770775
+          },
+          "scope": {
+            "events_delta": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_end": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_source": "memory.events",
+            "events_start": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            }
+          },
+          "scope_cleanup_by_guard": false,
+          "scope_empty_after_cleanup": null,
+          "scope_kill_escalated": false,
+          "scope_memory_peak_bytes": 6338781184,
+          "scope_unit": "guard-w1-1a-cal-p75-r02-1d1e6acabd38.scope",
+          "sentinel_exit_code": 0,
+          "start_ts": "2026-11-25T16:43:33.432422+00:00",
+          "termination_reason": null,
+          "trading_window": {
+            "active_wall_seconds": 47.251325234770775,
+            "backup": {
+              "attempts": [],
+              "check_failures": 0,
+              "checkpoints": {
+                "missing_requested": "2026-11-26T08:57:00+08:00",
+                "missing_started": "2026-11-26T08:52:00+08:00",
+                "thaw": "2026-11-26T09:36:00+08:00"
+              },
+              "errors": [],
+              "last_check_error": null,
+              "retry_seconds": 30
+            },
+            "freeze_intervals": [],
+            "frozen_seconds": 0.0,
+            "helper_binary": "/tmp/wenjie-w7-verify/build-cal-sse/sirui-guard/sirui_guard",
+            "helper_event_log": "/tmp/wenjie-w7-verify/w1-1a-control/guard-runtime/trading-events/guard-w1-1a-cal-p75-r02-1d1e6acabd38.scope.jsonl",
+            "helper_events": [],
+            "helper_python": null,
+            "policy": "freeze",
+            "start_wait_seconds": 2.925284206867218e-05,
+            "test_override": null,
+            "test_pause_grace_seconds": null,
+            "test_skipped_timers": []
+          },
+          "watchdog": {
+            "check_interval_seconds": 30.0,
+            "cpu_progress": {
+              "enabled": true,
+              "last_observed_delta_usec": 127836562,
+              "marks": 1,
+              "min_delta_usec": 1000000,
+              "usage_baseline_usec": 127838569
+            },
+            "enabled": true,
+            "idle_seconds": 0.4015302639454603,
+            "last_progress_source": "guard_log",
+            "last_progress_ts": "2026-11-25T16:44:20.419362+00:00",
+            "paths": [],
+            "termination_reason": null,
+            "timeout_seconds": 3600.0,
+            "trigger_ts": null,
+            "triggered": false
+          }
+        }
+      },
+      "profile": {
+        "sampling": {
+          "period_microseconds": 10101,
+          "profile_bytes": 907132,
+          "sampled_cpu_seconds": 174.595785,
+          "samples_by_stack_depth": {
+            "10": 1697,
+            "11": 919,
+            "12": 1887,
+            "13": 1006,
+            "14": 261,
+            "15": 10,
+            "16": 9,
+            "17": 2,
+            "18": 7,
+            "19": 4,
+            "2": 3,
+            "20": 1,
+            "24": 1,
+            "4": 4,
+            "5": 1609,
+            "6": 2383,
+            "7": 3037,
+            "8": 2970,
+            "9": 1475
+          },
+          "stages": {
+            "calibration_main_other": {
+              "cpu_seconds": 1.272726,
+              "hot_frames": [
+                [
+                  "nlohmann::json_abi_v3_12_0::detail::lexer<nlohmann::json_abi_v3_12_0::basic_json<std::map, std::vector, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, bool, long, uns",
+                  32
+                ],
+                [
+                  "bool nlohmann::json_abi_v3_12_0::detail::parser<nlohmann::json_abi_v3_12_0::basic_json<std::map, std::vector, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, bool, lon",
+                  25
+                ],
+                [
+                  "nlohmann::json_abi_v3_12_0::basic_json<std::map, std::vector, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, bool, long, unsigned long, double, std::allocator, nlohma",
+                  13
+                ],
+                [
+                  "sse_calibration::read_verified(nlohmann::json_abi_v3_12_0::basic_json<std::map, std::vector, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, bool, long, unsigned long,",
+                  10
+                ],
+                [
+                  "std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::push_back(char)",
+                  10
+                ]
+              ],
+              "samples": 126,
+              "shares": 0.007289557419728088
+            },
+            "clock": {
+              "cpu_seconds": 0.111111,
+              "hot_frames": [
+                [
+                  "sse340::align_clock(std::span<sse340::Event const, 18446744073709551615ul>, std::span<long const, 18446744073709551615ul>, std::span<long const, 18446744073709551615ul>, std::span<long const, 18446744",
+                  5
+                ],
+                [
+                  "decltype (((from_json_array_impl({parm#1}, {parm#2}, nlohmann::json_abi_v3_12_0::detail::priority_tag<3u>{})),(({parm#1}.(get<std::vector<long, std::allocator<long> >::value_type>))())),((void)())) nl",
+                  5
+                ],
+                [
+                  "void nlohmann::json_abi_v3_12_0::detail::get_arithmetic_value<nlohmann::json_abi_v3_12_0::basic_json<std::map, std::vector, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char",
+                  1
+                ]
+              ],
+              "samples": 11,
+              "shares": 0.0006363899334683251
+            },
+            "f40_cost_or_matching_scan_unresolved": {
+              "cpu_seconds": 0.949494,
+              "hot_frames": [
+                [
+                  "std::_Function_handler<long (int, unsigned long, sse340::F40ScoredTile const&), sse340::visit_f40_positions_parallel(sse340::OpeningCandidateStock const&, std::span<sse340::F40Episode const, 184467440",
+                  94
+                ]
+              ],
+              "samples": 94,
+              "shares": 0.005438241249638415
+            },
+            "f40_cost_scan": {
+              "cpu_seconds": 14.707056,
+              "hot_frames": [
+                [
+                  "std::_Function_handler<void (int, unsigned long, std::span<long const, 18446744073709551615ul>, std::span<long const, 18446744073709551615ul>, std::span<double const, 18446744073709551615ul>), sse_cal",
+                  738
+                ],
+                [
+                  "void (anonymous namespace)::scan_f40_vectors<true>(long, long&, long, long, double, double, double, double, double, bool, long const*, double const* const*, double const*, long*, long*, double*, doubl",
+                  198
+                ],
+                [
+                  "sse340::visit_f40_scored_tiles(sse340::OpeningCandidateStock const&, std::span<sse340::F40Episode const, 18446744073709551615ul>, std::span<unsigned long const, 18446744073709551615ul>, std::span<unsi",
+                  172
+                ],
+                [
+                  "std::_Function_handler<long (int, unsigned long, sse340::F40ScoredTile const&), sse340::visit_f40_positions_parallel(sse340::OpeningCandidateStock const&, std::span<sse340::F40Episode const, 184467440",
+                  144
+                ],
+                [
+                  "__svml_log8_ha",
+                  89
+                ]
+              ],
+              "samples": 1456,
+              "shares": 0.08423488573908013
+            },
+            "f40_match_1": {
+              "cpu_seconds": 32.515119,
+              "hot_frames": [
+                [
+                  "void (anonymous namespace)::scan_f40_vectors<true>(long, long&, long, long, double, double, double, double, double, bool, long const*, double const* const*, double const*, long*, long*, double*, doubl",
+                  733
+                ],
+                [
+                  "std::_Function_handler<long (int, unsigned long, sse340::F40ScoredTile const&), sse340::(anonymous namespace)::match_side(sse340::OpeningCandidateStock const&, std::span<sse340::F40Episode const, 1844",
+                  708
+                ],
+                [
+                  "void (anonymous namespace)::solve_sparse_assignment<false, true, true, false, (anonymous namespace)::BorrowedWeightRows<long, int> >((anonymous namespace)::BorrowedWeightRows<long, int> const&, long, ",
+                  522
+                ],
+                [
+                  "(anonymous namespace)::borrowed_weight_assignment<long, int>(long, long, long, long const*, int const*, double const*, long*, long, double, int*, int)::{lambda()#1}::operator()() const",
+                  439
+                ],
+                [
+                  "sse340::visit_f40_scored_tiles(sse340::OpeningCandidateStock const&, std::span<sse340::F40Episode const, 18446744073709551615ul>, std::span<unsigned long const, 18446744073709551615ul>, std::span<unsi",
+                  201
+                ]
+              ],
+              "samples": 3219,
+              "shares": 0.18623083598495804
+            },
+            "f40_shared_episode_anchor_cost": {
+              "cpu_seconds": 5.444439,
+              "hot_frames": [
+                [
+                  "sse340::opening_f40_episodes(sse340::OpeningCandidateStock const&, double, long, bool)",
+                  141
+                ],
+                [
+                  "__default_morecore",
+                  122
+                ],
+                [
+                  "nlohmann::json_abi_v3_12_0::basic_json<std::map, std::vector, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, bool, long, unsigned long, double, std::allocator, nlohma",
+                  42
+                ],
+                [
+                  "sse_calibration::path_support(std::span<sse_calibration::PathEdge const, 18446744073709551615ul>, bool)",
+                  33
+                ],
+                [
+                  "sse_calibration::f40_observations(sse_calibration::StockDay const&, sse_calibration::Evaluation const&, sse_calibration::StageParameters const&, unsigned long, sse340::OpeningScoreResources const&, nl",
+                  32
+                ]
+              ],
+              "samples": 539,
+              "shares": 0.03118310673994793
+            },
+            "fetch_decode_group": {
+              "cpu_seconds": 5.636358,
+              "hot_frames": [
+                [
+                  "sse_calibration::normalize(sirui::doris_stream::Stock const&, nlohmann::json_abi_v3_12_0::basic_json<std::map, std::vector, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char",
+                  156
+                ],
+                [
+                  "sirui::doris_stream::detail::TextPage::append(char const* const*, unsigned long const*)",
+                  58
+                ],
+                [
+                  "sha256_block_data_order_shaext",
+                  42
+                ],
+                [
+                  "sirui::doris_stream::(anonymous namespace)::cell(arrow::Array const&, long, bool, std::unordered_map<std::basic_string_view<char, std::char_traits<char> >, unsigned long, std::hash<std::basic_string_v",
+                  39
+                ],
+                [
+                  "_dl_mcount_wrapper",
+                  34
+                ]
+              ],
+              "samples": 558,
+              "shares": 0.03228232571593868
+            },
+            "kernel_observations": {
+              "cpu_seconds": 18.202002,
+              "hot_frames": [
+                [
+                  "sse_calibration::(anonymous namespace)::Distance::add(double)",
+                  791
+                ],
+                [
+                  "sse340::visit_opening_candidates(sse340::OpeningCandidateStock const&, sse340::OpeningPairOptions const&, std::function<void (sse340::OpeningCandidate const&)> const&)",
+                  775
+                ],
+                [
+                  "std::_Function_handler<void (sse340::OpeningCandidate const&), sse_calibration::kernel_observations[abi:cxx11](sse_calibration::StockDay const&, sse_calibration::Evaluation const&)::{lambda(sse340::Op",
+                  55
+                ],
+                [
+                  "__svml_log8_ha",
+                  55
+                ],
+                [
+                  "void opening_cpp::opening_math::unary<&__svml_log8_ha, 1>(std::span<double, 18446744073709551615ul>) [clone .constprop.0]",
+                  28
+                ]
+              ],
+              "samples": 1802,
+              "shares": 0.10425224182817472
+            },
+            "publish_verify": {
+              "cpu_seconds": 0.010101,
+              "hot_frames": [
+                [
+                  "sha256_block_data_order_shaext",
+                  1
+                ]
+              ],
+              "samples": 1,
+              "shares": 5.785363031530229e-05
+            },
+            "reduction": {
+              "cpu_seconds": 2.010099,
+              "hot_frames": [
+                [
+                  "calibration_merge_support_v1",
+                  132
+                ],
+                [
+                  "void std::__introsort_loop<__gnu_cxx::__normal_iterator<double*, std::vector<double, std::allocator<double> > >, long, __gnu_cxx::__ops::_Iter_less_iter>(__gnu_cxx::__normal_iterator<double*, std::vec",
+                  17
+                ],
+                [
+                  "sse_calibration::DailySupports::estimate(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::span<double const, 18446744073709551615ul>, bool)",
+                  14
+                ],
+                [
+                  "sse_calibration::DailySupports::add(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, szse_calibration::Support)",
+                  6
+                ],
+                [
+                  "_dl_mcount_wrapper",
+                  6
+                ]
+              ],
+              "samples": 199,
+              "shares": 0.011512872432745154
+            },
+            "replay": {
+              "cpu_seconds": 6.494943,
+              "hot_frames": [
+                [
+                  "sse340::replay_opening(std::span<sse340::Event const, 18446744073709551615ul>, std::span<sse340::ClockPosition const, 18446744073709551615ul>, sse340::Window const&, bool, bool)",
+                  184
+                ],
+                [
+                  "sse340::(anonymous namespace)::Ledger::Ledger(std::span<sse340::Event const, 18446744073709551615ul>, sse340::Window const&)",
+                  78
+                ],
+                [
+                  "void std::__introsort_loop<__gnu_cxx::__normal_iterator<long*, std::vector<long, std::allocator<long> > >, long, __gnu_cxx::__ops::_Iter_less_iter>(__gnu_cxx::__normal_iterator<long*, std::vector<long",
+                  60
+                ],
+                [
+                  "sse_public_level_before",
+                  47
+                ],
+                [
+                  "__default_morecore",
+                  42
+                ]
+              ],
+              "samples": 643,
+              "shares": 0.03719988429273937
+            },
+            "structural_observations": {
+              "cpu_seconds": 69.535284,
+              "hot_frames": [
+                [
+                  "void sse340::(anonymous namespace)::visit_candidate_window<sse340::(anonymous namespace)::bbo_support(sse340::OpeningCandidateStock const&, std::span<sse340::OpeningBboMove const, 18446744073709551615",
+                  2340
+                ],
+                [
+                  "sse340::(anonymous namespace)::OpeningBboWindow::prepare(sse340::(anonymous namespace)::OpeningBboWindow::CachedAction&, algobench::bbo_sweep::QuoteWindow, sse340::(anonymous namespace)::BboOldOrder c",
+                  1320
+                ],
+                [
+                  "sse340::visit_opening_candidates(sse340::OpeningCandidateStock const&, sse340::OpeningPairOptions const&, std::function<void (sse340::OpeningCandidate const&)> const&)",
+                  1206
+                ],
+                [
+                  "__svml_exp8_ha",
+                  375
+                ],
+                [
+                  "sse340::(anonymous namespace)::score_pair(sse340::OpeningCandidateStock const&, sse340::OpeningCandidate const&, sse340::OpeningPairOptions const&, sse340::OpeningMatchOptions const&)",
+                  362
+                ]
+              ],
+              "samples": 6884,
+              "shares": 0.39826439109054096
+            },
+            "unattributed": {
+              "cpu_seconds": 17.707053,
+              "hot_frames": [
+                [
+                  "void (anonymous namespace)::scan_f40_vectors<true>(long, long&, long, long, double, double, double, double, double, bool, long const*, double const* const*, double const*, long*, long*, double*, doubl",
+                  556
+                ],
+                [
+                  "(anonymous namespace)::price_f40_assignment((anonymous namespace)::BorrowedWeightRows<long, int> const&, long, long, long*, double*, (anonymous namespace)::F40PricingRows const&)::{lambda(long)#1}::op",
+                  548
+                ],
+                [
+                  "sse340::visit_f40_scored_tiles(sse340::OpeningCandidateStock const&, std::span<sse340::F40Episode const, 18446744073709551615ul>, std::span<unsigned long const, 18446744073709551615ul>, std::span<unsi",
+                  235
+                ],
+                [
+                  "__svml_exp8_ha",
+                  82
+                ],
+                [
+                  "__svml_log8_ha",
+                  69
+                ]
+              ],
+              "samples": 1753,
+              "shares": 0.10141741394272491
+            }
+          },
+          "total_samples": 17285
+        },
+        "sha256": "9ffdf9202d3df56587067603036bb2891be538c444119c5b609e9d77d4736f6a"
+      },
+      "profile_comparison": {
+        "artifact_bindings": {
+          "f40_stages.json": {
+            "bytes": 177718,
+            "sha256": "7f05f2ec1bb12ce706ac5d5167d4684ec80482184dd465c6d99bf55b9918b18d"
+          },
+          "kernel.json": {
+            "bytes": 3795,
+            "sha256": "47ef135d612d77ed8992be22ec41712964fe82a5bd3d6dcbef501058cf053a30"
+          },
+          "runtime.json": {
+            "bytes": 537519,
+            "sha256": "623d558d10c6ceb35f97af08db1b91c4513aac9cd9fa86820ad67790b3789fed"
+          },
+          "structural.json": {
+            "bytes": 532787,
+            "sha256": "6aca8640d57663b166e521667a7b583f1c0744bd784e4925b6224c6986c86221"
+          }
+        },
+        "business_cpu_before_receipt_seconds": 194.988794,
+        "business_wall_before_receipt_seconds": 45.509304279,
+        "candidate_runtime_sha256": "623d558d10c6ceb35f97af08db1b91c4513aac9cd9fa86820ad67790b3789fed",
+        "comparison_seconds": 0.15298965014517307,
+        "dates": {
+          "2024-10-29": {
+            "clock_sha256": "5cfbe1d3c3de06b89e4634bef72a82858dc9b3a8e47c181bfb914c7273cb333b",
+            "excluded_codes": [],
+            "fetch": {
+              "after_first_row_seconds": 2.753231163,
+              "binary_wire_bytes": 0,
+              "bytes_read": 985745231,
+              "completed_pages": 17,
+              "concurrency_decreases": 0,
+              "concurrency_increases": 0,
+              "connection_opens": 2,
+              "discarded_rows": 0,
+              "drain_seconds": 5.5283091289999975,
+              "first_row_seconds": 2.8551313390000006,
+              "group_seconds": 0.08005337300000001,
+              "lock_wait_seconds": 0.002280789,
+              "max_completed_query_bytes": 32589673,
+              "max_completed_query_rows": 511086,
+              "parse_seconds": 0.0,
+              "peak_query_workers": 2,
+              "queries": 170,
+              "read_rows": 15189853,
+              "retained_rows": 15189853,
+              "retries": 0,
+              "splits": 0,
+              "stocks": 2266,
+              "text_wire_bytes": 1046504643,
+              "trading_window_wait_seconds": 0.0,
+              "wall_seconds": 11.234401327
+            },
+            "known_stock_days": 2266,
+            "missing_status_membership_diff": [],
+            "no_evidence_codes": [
+              "600190",
+              "600482",
+              "603196",
+              "603922",
+              "605077",
+              "688089",
+              "688368",
+              "688622",
+              "688656"
+            ],
+            "passed_stock_days": 2257,
+            "reference_day_receipt_sha256": "a7d9fd90317e2cbcaf52a2228e37f548049fbd06cf6385eb5ccccffdbaebabcc",
+            "reference_passed_stock_days": 2257,
+            "reference_status_counts": {
+              "error": 0,
+              "excluded": 0,
+              "no_evidence": 9,
+              "passed": 2257
+            },
+            "reference_stock_summary_sha256": "541be5327bc76ca9419c89231a986f22fea6fa6eda06d33588d65b935bfd64ae"
+          }
+        },
+        "inflight_replay_reserved_peak_bytes": 3969126400,
+        "output_verification": {
+          "date_count": 1,
+          "known_stock_count": 2266,
+          "runtime_content_sha256": "8e554230306998a46a4caeba4d834cba1d5ce1e3794843f778a09db74a98b826",
+          "runtime_sha256": "623d558d10c6ceb35f97af08db1b91c4513aac9cd9fa86820ad67790b3789fed"
+        },
+        "p03_candidate_support": {
+          "eligible_observations": 4642928,
+          "merged_support_sha256": "91a85be24f5a626f1f7c25cc9b5281cd2673bac0cb5e6ae21fd88e4ce5aeeef2",
+          "support_count": 53667
+        },
+        "p03_reference_support": {
+          "eligible_observations": 4642582,
+          "merged_support_sha256": "f241d42e3a7e77e210b542f6d427cde75c06dd990d60dc9108f1624ef521f100",
+          "support_count": 53652
+        },
+        "reference_runtime_sha256": "4a2004e0116196c3aa36c4ed72fb8d9210bd697a11c5602f521a1e45e66c7699",
+        "retained_replay_peak_bytes": 2375561744,
+        "science": {
+          "differences": [
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/600190/board",
+              "reason": "missing_key",
+              "reference": "Main"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/600190/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/600190/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/600482/board",
+              "reason": "missing_key",
+              "reference": "Main"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/600482/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/600482/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/603196/board",
+              "reason": "missing_key",
+              "reference": "Main"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/603196/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/603196/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/603922/board",
+              "reason": "missing_key",
+              "reference": "Main"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/603922/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/603922/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/605077/board",
+              "reason": "missing_key",
+              "reference": "Main"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/605077/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/605077/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688089/board",
+              "reason": "missing_key",
+              "reference": "STAR"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688089/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688089/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688368/board",
+              "reason": "missing_key",
+              "reference": "STAR"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688368/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688368/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688622/board",
+              "reason": "missing_key",
+              "reference": "STAR"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688622/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688622/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688656/board",
+              "reason": "missing_key",
+              "reference": "STAR"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688656/exchange",
+              "reason": "missing_key",
+              "reference": "XSHG"
+            },
+            {
+              "candidate": null,
+              "key": "/structural_group_values/f85_depth_scale/stock_metadata/688656/liquidity",
+              "reason": "missing_key",
+              "reference": "global"
+            }
+          ],
+          "exact_numeric_leaves": 159,
+          "mismatches": 27,
+          "numeric_leaves": 159,
+          "other_leaves": 15851
+        },
+        "shared_quality_field_differences": [
+          {
+            "candidate": 4642928,
+            "group": "p03_depletion_scale",
+            "path": "/sample_quality/p03.depletion/eligible_observations",
+            "reference": 4642582
+          },
+          {
+            "candidate": "91a85be24f5a626f1f7c25cc9b5281cd2673bac0cb5e6ae21fd88e4ce5aeeef2",
+            "group": "p03_depletion_scale",
+            "path": "/sample_quality/p03.depletion/merged_support_sha256",
+            "reference": "f241d42e3a7e77e210b542f6d427cde75c06dd990d60dc9108f1624ef521f100"
+          },
+          {
+            "candidate": 53667,
+            "group": "p03_depletion_scale",
+            "path": "/sample_quality/p03.depletion/support_count",
+            "reference": 53652
+          },
+          {
+            "candidate": "5f6065fe860a31c003577218acd8a72563d7360bae345b7061e35d891f4ce995",
+            "group": "lambda40",
+            "path": "/sample_quality/stages/0/daily_receipt_hashes/2024-10-29",
+            "reference": "25815df1e80be5ca6a577b0eaf7ca3afa27f4ea02dbdca43a8c1b21732b2bf74"
+          },
+          {
+            "candidate": "28dc771535e515f3643c4b4b38dd03dc13488920d8604a83205e99d4f34e8393",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/0/daily_receipt_hashes/2024-10-29",
+            "reference": "8c2f1666b84f24cd691370b76fd29e4a1ccb9e842d1f34ec63f9d71970a2a8d4"
+          },
+          {
+            "candidate": "a6937b4aaf8facf44d9196d1bef0674af5ce61baf4fe82808175369cefa01823",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/1/daily_receipt_hashes/2024-10-29",
+            "reference": "bfd3f2ee712236e63f2038cd7d59d53df60b71b514cb87d73acba1bca707a134"
+          },
+          {
+            "candidate": "5f6065fe860a31c003577218acd8a72563d7360bae345b7061e35d891f4ce995",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/2/daily_receipt_hashes/2024-10-29",
+            "reference": "25815df1e80be5ca6a577b0eaf7ca3afa27f4ea02dbdca43a8c1b21732b2bf74"
+          },
+          {
+            "candidate": "90c8da7e590c6329818a81871e9a0e7cdd1ddea033d2150df0d15b65251bcddb",
+            "group": "f40_matching_gates",
+            "path": "/sample_quality/stages/3/daily_receipt_hashes/2024-10-29",
+            "reference": "7980710921db0828d55c6e7ff8ebde3d5fdb856523bb97f0fa33a5ed75683a31"
+          }
+        ],
+        "temporary_support_peak_bytes": 90206304,
+        "trial": "p75"
+      },
+      "profile_config": {
+        "configuration": {
+          "audit_selected": false,
+          "daily_support_bytes": 2147483648,
+          "graph_bytes_per_worker": 536870912,
+          "heavy_graph_extra_bytes": 42949672960,
+          "query_workers": 2,
+          "retained_input_bytes": 34359738368,
+          "revision": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+          "temporary_support_bytes": 8589934592,
+          "timing_only": true,
+          "workers": 16
+        },
+        "fixed_upstream": {
+          "kernel": {
+            "path": "/tmp/wenjie-w7-verify/refs/sse-cal/FROZEN_KERNEL_SCALE_BUNDLE.json",
+            "sha256": "6a115a2ef76f6ebd44c53bd539c1e985f70e9b7817cb7bc5d550f1e9369e1c72"
+          },
+          "stages": {
+            "path": "/tmp/wenjie-w7-verify/refs/sse-cal/f40_stages.json",
+            "sha256": "88e58bd001dcb6a29000b3eae0d6a50d4ea701085a9974eb9e76c7eef3c10a87"
+          }
+        },
+        "plans": [
+          {
+            "adaptive_page_size": true,
+            "clock": {
+              "path": "/tmp/wenjie-w7-verify/run-cal-sse/2024-10-29-clock.json",
+              "sha256": "5cfbe1d3c3de06b89e4634bef72a82858dc9b3a8e47c181bfb914c7273cb333b"
+            },
+            "columns_by_table": {
+              "cancel": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "order_id"
+              ],
+              "order": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "price",
+                "order_id",
+                "ord_type"
+              ],
+              "trade": [
+                "seq",
+                "channel_no",
+                "code",
+                "qty",
+                "data_time",
+                "side",
+                "price",
+                "bid_id",
+                "ask_id"
+              ]
+            },
+            "date": "2024-10-29",
+            "stock_codes": 2266
+          }
+        ],
+        "sha256": "17e29d5cd9d637465b8185e03d4c45946094932a8f122cbb7946da58b9d76ad9",
+        "sources": {
+          "calendar": "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/trading_holidays.json",
+          "prepared_client": "/tmp/wenjie-w7-verify/build-doris/doris_stream_mysql"
+        }
+      },
+      "profile_guard": {
+        "manifest_sha256": "29d793d40526dc6bb5a97dfe9c93cc7b68d14dd2bd5658d170a76af2e2463a3f",
+        "receipt": {
+          "argv": [
+            "/bin/bash",
+            "/tmp/wenjie-w7-verify/w1-1a-control/cal-profile-env.sh",
+            "/tmp/wenjie-w7-verify/w1-1a-control/cal-p75-profile.prof",
+            "/tmp/wenjie-w7-verify/build-cal-sse/sse-calibration",
+            "run",
+            "/tmp/wenjie-w7-verify/w1-1a-control/cal-p75-profile-job.json"
+          ],
+          "business_command_timing": {
+            "active_wall_seconds": 45.807903315871954,
+            "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+            "command": [
+              "/bin/bash",
+              "/tmp/wenjie-w7-verify/w1-1a-control/cal-profile-env.sh",
+              "/tmp/wenjie-w7-verify/w1-1a-control/cal-p75-profile.prof",
+              "/tmp/wenjie-w7-verify/build-cal-sse/sse-calibration",
+              "run",
+              "/tmp/wenjie-w7-verify/w1-1a-control/cal-p75-profile-job.json"
+            ],
+            "end_epoch": 1795626005.152178,
+            "exit_code": 0,
+            "raw_wall_seconds": 45.80790042690933,
+            "schema_version": "guard-business-command-timing-v1",
+            "start_epoch": 1795625959.344277
+          },
+          "cleanup_elapsed_seconds": 0.0,
+          "cpu_quota": "1600%",
+          "end_ts": "2026-11-25T17:00:05.326953+00:00",
+          "exit_code": 0,
+          "git_revision": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+          "guard_error": null,
+          "guard_exit_code": 0,
+          "hostname": "dataserver-1",
+          "killed_by_guard": false,
+          "lock_name": "heavy_task",
+          "memory_high": "90G",
+          "memory_max": "100G",
+          "memory_swap_max": "0",
+          "mode": "systemd",
+          "name": "w1-1a-cal-p75-profile",
+          "parent_slice": {
+            "events_delta": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_end": {
+              "high": 23015259,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_source": "memory.events.local",
+            "events_start": {
+              "high": 23015259,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "high": 128849018880,
+            "max": 137438953472,
+            "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+            "peak_bytes": 20353060864
+          },
+          "peak_source": "memory.peak",
+          "psi_memory": {
+            "end": "some avg10=0.15 avg60=2.09 avg300=1.88 total=28391462437\nfull avg10=0.15 avg60=2.08 avg300=1.87 total=28177924542",
+            "start": "some avg10=14.75 avg60=4.38 avg300=2.18 total=28391458526\nfull avg10=14.68 avg60=4.35 avg300=2.17 total=28177920676"
+          },
+          "resource_evidence": {
+            "average_effective_cores": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_system_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_throttled_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_usage_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "cpu_user_seconds": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "io_read_bytes": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "io_read_operations": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "io_write_bytes": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "io_write_operations": {
+              "source": "procfs_cgroup_processes",
+              "status": "observed"
+            },
+            "memory_current_end_bytes": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "memory_peak_bytes": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "swap_peak_bytes": {
+              "source": "cgroup_v2",
+              "status": "observed"
+            },
+            "wall_seconds": {
+              "source": "guard_monotonic_clock",
+              "status": "observed"
+            }
+          },
+          "resource_usage": {
+            "average_effective_cores": 4.251688603828989,
+            "cpu_system_seconds": 5.946446,
+            "cpu_throttled_seconds": 0.0,
+            "cpu_usage_seconds": 195.272804,
+            "cpu_user_seconds": 189.326357,
+            "io_read_bytes": 3989504,
+            "io_read_operations": 208020,
+            "io_write_bytes": 0,
+            "io_write_operations": 110759,
+            "memory_current_end_bytes": 10125312,
+            "memory_peak_bytes": 6348562432,
+            "swap_peak_bytes": 0,
+            "wall_seconds": 45.92829395458102
+          },
+          "scope": {
+            "events_delta": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_end": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_source": "memory.events",
+            "events_start": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            }
+          },
+          "scope_cleanup_by_guard": false,
+          "scope_empty_after_cleanup": null,
+          "scope_kill_escalated": false,
+          "scope_memory_peak_bytes": 6348562432,
+          "scope_unit": "guard-w1-1a-cal-p75-profile-f8188201d889.scope",
+          "sentinel_exit_code": 0,
+          "start_ts": "2026-11-25T16:59:19.129409+00:00",
+          "termination_reason": null,
+          "trading_window": {
+            "active_wall_seconds": 45.92829395458102,
+            "backup": {
+              "attempts": [],
+              "check_failures": 0,
+              "checkpoints": {
+                "missing_requested": "2026-11-26T08:57:00+08:00",
+                "missing_started": "2026-11-26T08:52:00+08:00",
+                "thaw": "2026-11-26T09:36:00+08:00"
+              },
+              "errors": [],
+              "last_check_error": null,
+              "retry_seconds": 30
+            },
+            "freeze_intervals": [],
+            "frozen_seconds": 0.0,
+            "helper_binary": "/tmp/wenjie-w7-verify/build-cal-sse/sirui-guard/sirui_guard",
+            "helper_event_log": "/tmp/wenjie-w7-verify/w1-1a-control/guard-runtime/trading-events/guard-w1-1a-cal-p75-profile-f8188201d889.scope.jsonl",
+            "helper_events": [],
+            "helper_python": null,
+            "policy": "freeze",
+            "start_wait_seconds": 2.810359001159668e-05,
+            "test_override": null,
+            "test_pause_grace_seconds": null,
+            "test_skipped_timers": []
+          },
+          "watchdog": {
+            "check_interval_seconds": 30.0,
+            "cpu_progress": {
+              "enabled": true,
+              "last_observed_delta_usec": 133277125,
+              "marks": 1,
+              "min_delta_usec": 1000000,
+              "usage_baseline_usec": 133279091
+            },
+            "enabled": true,
+            "idle_seconds": 0.3983354866504669,
+            "last_progress_source": "guard_log",
+            "last_progress_ts": "2026-11-25T17:00:04.814812+00:00",
+            "paths": [],
+            "termination_reason": null,
+            "timeout_seconds": 3600.0,
+            "trigger_ts": null,
+            "triggered": false
+          }
+        }
+      },
+      "s3_verify": {
+        "bytes_after": 0,
+        "deleted_objects": 5,
+        "files": {
+          "f40_stages.json": {
+            "bytes": 177718,
+            "sha256": "7f05f2ec1bb12ce706ac5d5167d4684ec80482184dd465c6d99bf55b9918b18d"
+          },
+          "kernel.json": {
+            "bytes": 3795,
+            "sha256": "47ef135d612d77ed8992be22ec41712964fe82a5bd3d6dcbef501058cf053a30"
+          },
+          "receipt.json": {
+            "bytes": 174070,
+            "sha256": "17b859d4dfe92dd81d12689a85d2b710e01ca02ef2fea75a478d65feb78cbcaa"
+          },
+          "runtime.json": {
+            "bytes": 537477,
+            "sha256": "80d5a2e76c554bf3d286f1b51f200288e7a1bb676cb721e95bca6a86e3eaccbe"
+          },
+          "structural.json": {
+            "bytes": 532773,
+            "sha256": "f7e4589fc13e39b3e5147d07cfc909d26fdc11c16209472dc874b4108834647b"
+          }
+        },
+        "objects_after": 0,
+        "objects_before": 0,
+        "publish_and_independent_readback_seconds": 0.55981009,
+        "published_bytes": 1425833,
+        "published_objects": 5,
+        "trial": "p75",
+        "verified_readback": {
+          "date_count": 1,
+          "known_stock_count": 2266,
+          "runtime_content_sha256": "a37a4fb52058c1766b47371bd707ff5e73510875e1339d3eb3d3762b422a3e0d",
+          "runtime_sha256": "80d5a2e76c554bf3d286f1b51f200288e7a1bb676cb721e95bca6a86e3eaccbe"
+        }
+      }
+    }
+  },
+  "calibration_launcher_preflight_failure": {
+    "manifest_sha256": "eb1ea68492994b7029af21844f5270b03d28eb4244f543ebd36f5b725ae60de1",
+    "receipt": {
+      "argv": [
+        "/bin/bash",
+        "-c",
+        "\n  inherited=()\n  for key in SIRUI_TRADING_EVENT_LOGS SIRUI_DB_LOGIN_PATH SIRUI_DB_NAME SIRUI_SCRATCH_ROOT XDG_RUNTIME_DIR; do\n    if [[ -v $key ]]; then inherited+=(\"$key=${!key}\"); fi\n  done\n  exec /usr/bin/env -i HOME=\"$HOME\" PATH=/nonexistent TMPDIR=\"$TMPDIR\" LD_LIBRARY_PATH=\"$LD_LIBRARY_PATH\" OPENBLAS_NUM_THREADS=1 \"${inherited[@]}\" \"$@\"\n",
+        "w1-1a-native",
+        "/tmp/wenjie-w7-verify/build-cal-sse/sse-calibration",
+        "run",
+        "/tmp/wenjie-w7-verify/run-cal-sse/p75-job.json"
+      ],
+      "business_command_timing": {
+        "active_wall_seconds": 0.05020854063332081,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/bin/bash",
+          "-c",
+          "\n  inherited=()\n  for key in SIRUI_TRADING_EVENT_LOGS SIRUI_DB_LOGIN_PATH SIRUI_DB_NAME SIRUI_SCRATCH_ROOT XDG_RUNTIME_DIR; do\n    if [[ -v $key ]]; then inherited+=(\"$key=\"); fi\n  done\n  exec /usr/bin/env -i HOME=\"$HOME\" PATH=/nonexistent TMPDIR=\"$TMPDIR\" LD_LIBRARY_PATH=\"$LD_LIBRARY_PATH\" OPENBLAS_NUM_THREADS=1 \"\" \"$@\"\n",
+          "w1-1a-native",
+          "/tmp/wenjie-w7-verify/build-cal-sse/sse-calibration",
+          "run",
+          "/tmp/wenjie-w7-verify/run-cal-sse/p75-job.json"
+        ],
+        "end_epoch": 1795624977.65038,
+        "exit_code": 127,
+        "raw_wall_seconds": 0.05020726099610329,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795624977.600173
+      },
+      "cleanup_elapsed_seconds": 0.0,
+      "cpu_quota": "1600%",
+      "end_ts": "2026-11-25T16:42:57.974825+00:00",
+      "exit_code": 127,
+      "git_revision": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+      "guard_error": null,
+      "guard_exit_code": 127,
+      "hostname": "dataserver-1",
+      "killed_by_guard": false,
+      "lock_name": "heavy_task",
+      "memory_high": "90G",
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "mode": "systemd",
+      "name": "w1-1a-cal-p75",
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 23015259,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 23015259,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+        "peak_bytes": 14003662848
+      },
+      "peak_source": "memory.peak",
+      "psi_memory": {
+        "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=28373000635\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=28159468530",
+        "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=28373000635\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=28159468530"
+      },
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.011184752676637395,
+        "cpu_system_seconds": 0.001279,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.003532,
+        "cpu_user_seconds": 0.002252,
+        "io_read_bytes": 0,
+        "io_read_operations": 61,
+        "io_write_bytes": 0,
+        "io_write_operations": 11,
+        "memory_current_end_bytes": 1040384,
+        "memory_peak_bytes": 2637824,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 0.3157870452851057
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "scope_cleanup_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "scope_kill_escalated": false,
+      "scope_memory_peak_bytes": 2637824,
+      "scope_unit": "guard-w1-1a-cal-p75-19d093e8791c.scope",
+      "sentinel_exit_code": 127,
+      "start_ts": "2026-11-25T16:42:57.400823+00:00",
+      "termination_reason": "command_nonzero_exit",
+      "trading_window": {
+        "active_wall_seconds": 0.3157870452851057,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-26T08:57:00+08:00",
+            "missing_started": "2026-11-26T08:52:00+08:00",
+            "thaw": "2026-11-26T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0.0,
+        "helper_binary": "/tmp/wenjie-w7-verify/build-cal-sse/sirui-guard/sirui_guard",
+        "helper_event_log": "/tmp/wenjie-w7-verify/w1-1a-control/guard-runtime/trading-events/guard-w1-1a-cal-p75-19d093e8791c.scope.jsonl",
+        "helper_events": [],
+        "helper_python": null,
+        "policy": "freeze",
+        "start_wait_seconds": 2.9578804969787598e-05,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "watchdog": {
+        "check_interval_seconds": 30.0,
+        "cpu_progress": {
+          "enabled": true,
+          "last_observed_delta_usec": 0,
+          "marks": 0,
+          "min_delta_usec": 1000000,
+          "usage_baseline_usec": 1639
+        },
+        "enabled": true,
+        "idle_seconds": 0.2580609079450369,
+        "last_progress_source": "command_started",
+        "last_progress_ts": "2026-11-25T16:42:57.595845+00:00",
+        "paths": [],
+        "termination_reason": null,
+        "timeout_seconds": 3600.0,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    }
+  },
+  "date": "2026-11-26",
+  "factors": {
+    "campaign_config_sha256": "d1690735051732c4174ddad3a30bec3a3641e68db35f0a7dd654c2850db07fc7",
+    "configs": {
+      "2024-10-29": {
+        "day_config_sha256": "1a3d2f497c53f3e996ca36bacc2bd94bcc77f726dfd42b8897e2a13b8001da76",
+        "input_sha256": "1431cc3e365753a3c18417ad275ffbc829197019075afa0b379eb3fb040fc602",
+        "page_core": {
+          "path": "/tmp/wenjie-w7-verify/build-sse340/libsse340_page_core.so",
+          "sha256": "9bc425a741832797ca267bcd1adbd9b645aadcee349b2442aa03b2d51f78f7f2"
+        },
+        "plan": {
+          "adaptive_page_size": true,
+          "columns_by_table": {
+            "cancel": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "data_time",
+              "side",
+              "order_id"
+            ],
+            "order": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "data_time",
+              "side",
+              "order_id",
+              "ord_type",
+              "price"
+            ],
+            "trade": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "data_time",
+              "side",
+              "bid_id",
+              "ask_id",
+              "price"
+            ]
+          },
+          "date": "2024-10-29",
+          "pool_codes": 2258,
+          "priority_code_count": 16,
+          "scored_stock_count": 2257,
+          "upper": "2024-10-29 09:35:00"
+        },
+        "prepared_mysql": {
+          "path": "/tmp/wenjie-w7-verify/build-doris/doris_stream_mysql",
+          "sha256": "66aeaff03f4076540b57f81d9ce054f2c689e0c844bc241c2288dd788287cb45"
+        },
+        "resources": {
+          "bytes_per_input_row": 4096,
+          "compute_bytes": 80530636800,
+          "graph_overrides": {
+            "600171": 4294967296,
+            "600198": 4294967296,
+            "600438": 4294967296,
+            "600520": 4294967296,
+            "600611": 4294967296,
+            "600811": 4294967296,
+            "600839": 4294967296,
+            "601012": 4294967296,
+            "601162": 4294967296,
+            "601727": 4294967296,
+            "601933": 4294967296,
+            "603887": 4294967296
+          },
+          "heavy_rows": 80000,
+          "page_bytes": 805306368,
+          "pending_packet_bytes": 3221225472,
+          "query_workers": 2
+        },
+        "runtime": {
+          "path": "/home/wenjie/src/sirui-quant-research/reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/runtime_parameters.json",
+          "sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9"
+        },
+        "scope": {
+          "path": "/home/wenjie/src/sirui-quant-research/因子/algobench/configs/sse_public_340_scope_v3.json",
+          "sha256": "ccad3d9868155c36dbe6f07ed8e5e9e3967e1c61a6ae675353ad1429c6f28c2d"
+        },
+        "store": {
+          "backend": "s3",
+          "bucket": "wenjie",
+          "endpoint": "http://127.0.0.1:9000",
+          "prefix": "outputs/sirui/tmp-verify/w1-1a-sse340-20261126"
+        }
+      },
+      "2025-07-16": {
+        "day_config_sha256": "0051c547384308a3fc6c14f3759253393583574c9f5479f400e81df104a49e48",
+        "input_sha256": "6ee055f65b7f5647b9ca01f69a12c9b91d9c59587b0ed97d4ef0f85ad1d7fd38",
+        "page_core": {
+          "path": "/tmp/wenjie-w7-verify/build-sse340/libsse340_page_core.so",
+          "sha256": "9bc425a741832797ca267bcd1adbd9b645aadcee349b2442aa03b2d51f78f7f2"
+        },
+        "plan": {
+          "adaptive_page_size": true,
+          "columns_by_table": {
+            "cancel": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "data_time",
+              "side",
+              "order_id"
+            ],
+            "order": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "data_time",
+              "side",
+              "order_id",
+              "ord_type",
+              "price"
+            ],
+            "trade": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "data_time",
+              "side",
+              "bid_id",
+              "ask_id",
+              "price"
+            ]
+          },
+          "date": "2025-07-16",
+          "pool_codes": 2276,
+          "priority_code_count": 16,
+          "scored_stock_count": 2275,
+          "upper": "2025-07-16 09:35:00"
+        },
+        "prepared_mysql": {
+          "path": "/tmp/wenjie-w7-verify/build-doris/doris_stream_mysql",
+          "sha256": "66aeaff03f4076540b57f81d9ce054f2c689e0c844bc241c2288dd788287cb45"
+        },
+        "resources": {
+          "bytes_per_input_row": 4096,
+          "compute_bytes": 80530636800,
+          "graph_overrides": {
+            "600010": 4294967296,
+            "600111": 4294967296,
+            "600366": 4294967296,
+            "600392": 4294967296,
+            "600588": 4294967296,
+            "600589": 4294967296,
+            "600744": 4294967296,
+            "600822": 4294967296,
+            "600930": 56908316672,
+            "601360": 4294967296,
+            "601908": 4294967296,
+            "603300": 4294967296
+          },
+          "heavy_rows": 80000,
+          "page_bytes": 805306368,
+          "pending_packet_bytes": 3221225472,
+          "query_workers": 2
+        },
+        "runtime": {
+          "path": "/home/wenjie/src/sirui-quant-research/reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/runtime_parameters.json",
+          "sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9"
+        },
+        "scope": {
+          "path": "/home/wenjie/src/sirui-quant-research/因子/algobench/configs/sse_public_340_scope_v3.json",
+          "sha256": "ccad3d9868155c36dbe6f07ed8e5e9e3967e1c61a6ae675353ad1429c6f28c2d"
+        },
+        "store": {
+          "backend": "s3",
+          "bucket": "wenjie",
+          "endpoint": "http://127.0.0.1:9000",
+          "prefix": "outputs/sirui/tmp-verify/w1-1a-sse340-20261126"
+        }
+      }
+    },
+    "p75_comparison": {
+      "changed_columns": {},
+      "columns": 340,
+      "comparison_seconds": 22.50296495296061,
+      "date": "2024-10-29",
+      "entries": 767380,
+      "examples": [],
+      "finite_pairs": 709838,
+      "max_finite_ulp": 0,
+      "mismatches": 0,
+      "missing_pairs": 57542,
+      "omitted_all_missing_codes": [
+        "600190",
+        "600482",
+        "603196",
+        "603922",
+        "605077",
+        "688089",
+        "688368",
+        "688622",
+        "688656"
+      ],
+      "readback_panel_bytes": 6959003,
+      "readback_panel_sha256": "883959b03846adcb6e52680555cc6e6e8debbb7fdc1b4d584e778d6a751d082c",
+      "reference_panel_sha256": "c1648484637d8f89b7cded45e7b971d82e6a5c58f8fc519023f1bbf207d5f299",
+      "reference_total_rows": 2266,
+      "rows": 2257
+    },
+    "p75_native_verify": {
+      "clock_receipts": {
+        "1": {
+          "clock_source_sha256": "749f8e8cb14c67ac9fb9165dc390d6f67f3b9e5cb3a2d5db7f080607aba35dc4",
+          "manifest": {
+            "bytes": 1252,
+            "path": "/tmp/wenjie-w7-verify/w1-1a-control/factor/2024-10-29/artifact/clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-1.npz.json",
+            "role": "clock_manifest",
+            "sha256": "300770fceaa8787860b25f8fd425790cff765743a3a8628b96e5af3c2551b254"
+          },
+          "payload": {
+            "bytes": 695880,
+            "path": "/tmp/wenjie-w7-verify/w1-1a-control/factor/2024-10-29/artifact/clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-1.npz",
+            "role": "clock_payload",
+            "sha256": "ee2e105881a453b5429ee08534ba86313978ec0636df97d7d108f326ac324f64"
+          }
+        },
+        "2": {
+          "clock_source_sha256": "c0184904ff1810f2f2c9cdedeb4d1bef1f1a4c2552014a6e06b1fcc9fd322871",
+          "manifest": {
+            "bytes": 1252,
+            "path": "/tmp/wenjie-w7-verify/w1-1a-control/factor/2024-10-29/artifact/clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-2.npz.json",
+            "role": "clock_manifest",
+            "sha256": "97dba49161849cbd739543cdff4615dc7563429a548da3a1a61283543e726a0e"
+          },
+          "payload": {
+            "bytes": 636652,
+            "path": "/tmp/wenjie-w7-verify/w1-1a-control/factor/2024-10-29/artifact/clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-2.npz",
+            "role": "clock_payload",
+            "sha256": "a31ef0e65accab8168f8e5c29b2c77052ff8ac90f672577db0c5ee460a7856a8"
+          }
+        },
+        "3": {
+          "clock_source_sha256": "9f73bdb6c33024b897067ac1cc2083def85ef0aef1f04e96415df1eebd434b56",
+          "manifest": {
+            "bytes": 1252,
+            "path": "/tmp/wenjie-w7-verify/w1-1a-control/factor/2024-10-29/artifact/clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-3.npz.json",
+            "role": "clock_manifest",
+            "sha256": "50cadfd96b23bf01c61d407d8f31aba73f8b5ab8a5ce1b29a671d4a5c54548d7"
+          },
+          "payload": {
+            "bytes": 613101,
+            "path": "/tmp/wenjie-w7-verify/w1-1a-control/factor/2024-10-29/artifact/clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-3.npz",
+            "role": "clock_payload",
+            "sha256": "f8561f865ceb1adf9e1a2e8e085d7fdcfaed43c408907661b7af6321a6814c21"
+          }
+        },
+        "4": {
+          "clock_source_sha256": "5adc16845a6709ea67b645244fcbbf61203340ee19f9014b2c6a38f4536a7cfc",
+          "manifest": {
+            "bytes": 1252,
+            "path": "/tmp/wenjie-w7-verify/w1-1a-control/factor/2024-10-29/artifact/clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-4.npz.json",
+            "role": "clock_manifest",
+            "sha256": "a000d55fada2875acf50df148202930b96b5c0ebe50974f672c2b6d1c191014a"
+          },
+          "payload": {
+            "bytes": 411662,
+            "path": "/tmp/wenjie-w7-verify/w1-1a-control/factor/2024-10-29/artifact/clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-4.npz",
+            "role": "clock_payload",
+            "sha256": "9927b394e5076c5ef3cb27bc3cf1ab72c5c5923b0a637341bea7986d179ed9d5"
+          }
+        },
+        "5": {
+          "clock_source_sha256": "2b3d52a9acc26c7636b21e92694ab83e5403b0dc3b5c3d0040b68a5c66975618",
+          "manifest": {
+            "bytes": 1251,
+            "path": "/tmp/wenjie-w7-verify/w1-1a-control/factor/2024-10-29/artifact/clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-5.npz.json",
+            "role": "clock_manifest",
+            "sha256": "4f497c042d5af83564db64e3109a76d826878d881bc42743bbffcfbfa5bdf840"
+          },
+          "payload": {
+            "bytes": 693852,
+            "path": "/tmp/wenjie-w7-verify/w1-1a-control/factor/2024-10-29/artifact/clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-5.npz",
+            "role": "clock_payload",
+            "sha256": "54064683b6a9afedcfdbf44b7aee332e1a0e7bc48dcbc6b08d3f53799b2f9c0c"
+          }
+        },
+        "6": {
+          "clock_source_sha256": "f1cf45351c58a60e67fabcfdbd3e4a4db7baaed4b3d8103fbab7a2554fa67361",
+          "manifest": {
+            "bytes": 1252,
+            "path": "/tmp/wenjie-w7-verify/w1-1a-control/factor/2024-10-29/artifact/clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-6.npz.json",
+            "role": "clock_manifest",
+            "sha256": "abc4172a73e4f83613b46775bb4ca11aaa68fd9144dc73a3e218020f55de08a2"
+          },
+          "payload": {
+            "bytes": 712658,
+            "path": "/tmp/wenjie-w7-verify/w1-1a-control/factor/2024-10-29/artifact/clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-6.npz",
+            "role": "clock_payload",
+            "sha256": "b22df756b345da3f119694eabfa61d0b0ba6c8adebc56eacbce960f2cebb15d9"
+          }
+        }
+      },
+      "complete": true,
+      "date": "2024-10-29",
+      "day_receipt_sha256": "82324475efefa3b58c3c868cd7b2891b3fc8e0fc3fefebb0d542b1f122c1b36c",
+      "factor_columns": 340,
+      "input_identities_sha256": "10cb2910f14ec37b3e91cfe2f9359a94c2350cfe666d5732195bf74d897692fb",
+      "panel_bytes": 6959003,
+      "panel_sha256": "883959b03846adcb6e52680555cc6e6e8debbb7fdc1b4d584e778d6a751d082c",
+      "published_objects": 0,
+      "resumed": true,
+      "rows": 2257,
+      "run_identity_sha256": "5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7",
+      "scored_stocks": 0,
+      "stock_checkpoint_files": 0,
+      "verification_wall_seconds": 0.05231720022857189
+    },
+    "p75_verify_timing": {
+      "native_verify_seconds": 0.119090944,
+      "panel_full_get_seconds": 0.03190912
+    },
+    "startup_failed_guard": {
+      "manifest_sha256": "e7f38eeaa7471057a147ec097a06b764ec7feefe0525a6950d1425c315063d6f",
+      "receipt": {
+        "argv": [
+          "/bin/bash",
+          "/tmp/wenjie-w7-verify/w1-1a-control/factor-env.sh",
+          "profile",
+          "/tmp/wenjie-w7-verify/build-sse340/sse340_driver",
+          "campaign",
+          "/tmp/wenjie-w7-verify/w1-1a-control/factor/campaign.json"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 0.10036700777709484,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/bin/bash",
+            "/tmp/wenjie-w7-verify/w1-1a-control/factor-env.sh",
+            "profile",
+            "/tmp/wenjie-w7-verify/build-sse340/sse340_driver",
+            "campaign",
+            "/tmp/wenjie-w7-verify/w1-1a-control/factor/campaign.json"
+          ],
+          "end_epoch": 1795626011.767488,
+          "exit_code": 1,
+          "raw_wall_seconds": 0.10036523453891277,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795626011.667123
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-11-25T17:00:12.228604+00:00",
+        "exit_code": 1,
+        "git_revision": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+        "guard_error": null,
+        "guard_exit_code": 1,
+        "hostname": "dataserver-1",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": "90G",
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "w1-1a-sse340-campaign",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 23015259,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 23015259,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+          "peak_bytes": 14013648896
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.08 avg60=1.89 avg300=1.84 total=28391462437\nfull avg10=0.08 avg60=1.88 avg300=1.83 total=28177924542",
+          "start": "some avg10=0.08 avg60=1.89 avg300=1.84 total=28391462437\nfull avg10=0.08 avg60=1.88 avg300=1.83 total=28177924542"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.11890638786055935,
+          "cpu_system_seconds": 0.019978,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 0.044825,
+          "cpu_user_seconds": 0.024846,
+          "io_read_bytes": 0,
+          "io_read_operations": 283,
+          "io_write_bytes": 0,
+          "io_write_operations": 53,
+          "memory_current_end_bytes": 5914624,
+          "memory_peak_bytes": 26447872,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 0.37697722390294075
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 26447872,
+        "scope_unit": "guard-w1-1a-sse340-campaign-a8cf494bf880.scope",
+        "sentinel_exit_code": 1,
+        "start_ts": "2026-11-25T17:00:11.418144+00:00",
+        "termination_reason": "command_nonzero_exit",
+        "trading_window": {
+          "active_wall_seconds": 0.37697722390294075,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-11-26T08:57:00+08:00",
+              "missing_started": "2026-11-26T08:52:00+08:00",
+              "thaw": "2026-11-26T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0.0,
+          "helper_binary": "/tmp/wenjie-w7-verify/build-sse340/guard/sirui_guard",
+          "helper_event_log": "/tmp/wenjie-w7-verify/w1-1a-control/guard-runtime/trading-events/guard-w1-1a-sse340-campaign-a8cf494bf880.scope.jsonl",
+          "helper_events": [],
+          "helper_python": null,
+          "policy": "freeze",
+          "start_wait_seconds": 3.345869481563568e-05,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 30.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 1826
+          },
+          "enabled": true,
+          "idle_seconds": 0.3190220408141613,
+          "last_progress_source": "command_started",
+          "last_progress_ts": "2026-11-25T17:00:11.664190+00:00",
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 3600.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    },
+    "status": "p75_verified_extreme_stopped",
+    "guard_stop": {
+      "receipt": {
+        "argv": [
+          "/bin/bash",
+          "/tmp/wenjie-w7-verify/w1-1a-control/factor-env.sh",
+          "profile",
+          "/tmp/wenjie-w7-verify/build-sse340/sse340_driver",
+          "campaign",
+          "/tmp/wenjie-w7-verify/w1-1a-control/factor/campaign.json"
+        ],
+        "business_command_timing": null,
+        "cleanup_elapsed_seconds": 0.5603843759745359,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-11-25T17:46:30.155265+00:00",
+        "exit_code": 4,
+        "git_revision": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+        "guard_error": "systemd-run exited before sentinel recorded the command status",
+        "guard_exit_code": 4,
+        "hostname": "dataserver-1",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": "90G",
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "w1-1a-sse340-campaign",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 23015259,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 23015259,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+          "peak_bytes": 22995415040
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.01 avg60=0.16 avg300=0.32 total=28476972281\nfull avg10=0.01 avg60=0.16 avg300=0.32 total=28263430593",
+          "start": "some avg10=1.16 avg60=2.11 avg300=1.88 total=28392929854\nfull avg10=1.16 avg60=2.10 avg300=1.88 total=28179391849"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 1.143520088625863,
+          "cpu_system_seconds": 26.186811,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 3102.699271,
+          "cpu_user_seconds": 3076.51246,
+          "io_read_bytes": 397312,
+          "io_read_operations": 2321677,
+          "io_write_bytes": 0,
+          "io_write_operations": 2318214,
+          "memory_current_end_bytes": 7012155392,
+          "memory_peak_bytes": 8896016384,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 2713.2879447080195
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": true,
+        "scope_empty_after_cleanup": true,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 8896016384,
+        "scope_unit": "guard-w1-1a-sse340-campaign-f6e0868c8224.scope",
+        "sentinel_exit_code": null,
+        "start_ts": "2026-11-25T17:01:16.150153+00:00",
+        "termination_reason": "guard_infrastructure_error",
+        "trading_window": {
+          "active_wall_seconds": 2713.2879447080195,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-11-26T08:57:00+08:00",
+              "missing_started": "2026-11-26T08:52:00+08:00",
+              "thaw": "2026-11-26T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0.0,
+          "helper_binary": "/tmp/wenjie-w7-verify/build-sse340/guard/sirui_guard",
+          "helper_event_log": "/tmp/wenjie-w7-verify/w1-1a-control/guard-runtime/trading-events/guard-w1-1a-sse340-campaign-f6e0868c8224.scope.jsonl",
+          "helper_events": [],
+          "helper_python": null,
+          "policy": "freeze",
+          "start_wait_seconds": 3.0860304832458496e-05,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 30.0,
+          "enabled": true,
+          "idle_seconds": 0.0,
+          "last_progress_source": null,
+          "last_progress_ts": null,
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 3600.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      },
+      "manifest_sha256": "857f4593765a39b66a8ae54a3181cc11854840909a87828bb5ab9c750d935f84"
+    },
+    "p75_trace": {
+      "stocks": 2257,
+      "root_worker_wall_stock_seconds": 695.360803938,
+      "root_worker_cpu_seconds": 692.49452352,
+      "direct": {
+        "replay": {
+          "stock_wall_seconds": 16.645421439,
+          "wall_union_seconds": 14.626571969,
+          "caller_thread_cpu_seconds": 16.62152385,
+          "positive_stocks": 2257
+        },
+        "cancel_phase": {
+          "stock_wall_seconds": 1.081433307,
+          "wall_union_seconds": 1.064272827,
+          "caller_thread_cpu_seconds": 1.079128452,
+          "positive_stocks": 2257
+        },
+        "cancel_lifecycle": {
+          "stock_wall_seconds": 1.914706555,
+          "wall_union_seconds": 1.884418968,
+          "caller_thread_cpu_seconds": 1.909981443,
+          "positive_stocks": 2257
+        },
+        "f40_match": {
+          "stock_wall_seconds": 21.089111847,
+          "wall_union_seconds": 19.903546159,
+          "caller_thread_cpu_seconds": 19.957288522,
+          "positive_stocks": 2257
+        },
+        "bbo_match": {
+          "stock_wall_seconds": 19.482533132,
+          "wall_union_seconds": 17.804798446,
+          "caller_thread_cpu_seconds": 18.53098028,
+          "positive_stocks": 2257
+        },
+        "templates": {
+          "stock_wall_seconds": 14.497797242,
+          "wall_union_seconds": 13.199735469,
+          "caller_thread_cpu_seconds": 14.487974908,
+          "positive_stocks": 2257
+        },
+        "scored": {
+          "stock_wall_seconds": 677.228076089,
+          "wall_union_seconds": 532.036537845,
+          "caller_thread_cpu_seconds": 674.791248609,
+          "positive_stocks": 2257
+        },
+        "cancel": {
+          "stock_wall_seconds": 2.996139862,
+          "wall_union_seconds": 2.915760731,
+          "caller_thread_cpu_seconds": 2.989109895
+        },
+        "f40": {
+          "stock_wall_seconds": 23.560985799,
+          "wall_union_seconds": 21.902079206,
+          "matching_caller_thread_cpu_seconds": 19.957288522
+        },
+        "bbo": {
+          "stock_wall_seconds": 19.613823243,
+          "wall_union_seconds": 17.911495166,
+          "matching_caller_thread_cpu_seconds": 18.53098028
+        },
+        "scored_orders_other": {
+          "wall_union_seconds": 509.492872106,
+          "stock_wall_seconds": 617.64076325,
+          "caller_cpu_including_f40_and_bbo_side_work_seconds": 619.905023456
+        }
+      },
+      "native_stock_seconds": {
+        "decode_ns": 0.0,
+        "replay_ns": 16.645421439,
+        "auxiliary_ns": 1.081433307,
+        "old_score_ns": 0.0,
+        "audit_ns": 0.0,
+        "encode_ns": 0.0,
+        "f40_episodes_ns": 1.49923111,
+        "f40_match_ns": 21.091421658,
+        "f40_reduce_ns": 0.972642842,
+        "f42_moves_ns": 0.131290111,
+        "f42_match_ns": 19.486910829,
+        "admission_wait_ns": 0.0,
+        "stock_thread_cpu_ns": 0.0,
+        "f40_buy_scan_ns": 2.924024965,
+        "f40_buy_graph_ns": 2.941462835,
+        "f40_buy_solve_ns": 9.447059011,
+        "f40_sell_scan_ns": 3.693887358,
+        "f40_sell_graph_ns": 3.363884185,
+        "f40_sell_solve_ns": 4.6100331,
+        "f42_own_buy_scan_ns": 4.526000169,
+        "f42_own_buy_solve_ns": 2.435020462,
+        "f42_own_sell_scan_ns": 3.40441511,
+        "f42_own_sell_solve_ns": 1.340842064,
+        "f42_opp_buy_scan_ns": 3.995374461,
+        "f42_opp_buy_solve_ns": 1.657200842,
+        "f42_opp_sell_scan_ns": 2.933791398,
+        "f42_opp_sell_solve_ns": 1.220588833
+      },
+      "slowest_stocks": [
+        {
+          "code": "600839",
+          "rows": 576444,
+          "wall_seconds": 307.804247625,
+          "caller_cpu_seconds": 307.271323453,
+          "native": {
+            "decode_ns": 0,
+            "replay_ns": 1173884614,
+            "auxiliary_ns": 30469102,
+            "old_score_ns": 0,
+            "audit_ns": 0,
+            "encode_ns": 0,
+            "f40_episodes_ns": 86717903,
+            "f40_match_ns": 4652377217,
+            "f40_reduce_ns": 30336698,
+            "f42_moves_ns": 14346749,
+            "f42_match_ns": 3618990358,
+            "f40_workers": 11,
+            "f42_workers": 11,
+            "admission_wait_ns": 0,
+            "concurrent_stocks": 0,
+            "stock_thread_cpu_ns": 0,
+            "f40_buy_scan_ns": 572612153,
+            "f40_buy_graph_ns": 565888984,
+            "f40_buy_solve_ns": 3309938123,
+            "f40_sell_scan_ns": 1278882920,
+            "f40_sell_graph_ns": 960975425,
+            "f40_sell_solve_ns": 2199987222,
+            "f42_own_buy_scan_ns": 1125196322,
+            "f42_own_buy_solve_ns": 884882014,
+            "f42_own_sell_scan_ns": 649150655,
+            "f42_own_sell_solve_ns": 559759709,
+            "f42_opp_buy_scan_ns": 1096378910,
+            "f42_opp_buy_solve_ns": 678443258,
+            "f42_opp_sell_scan_ns": 553286176,
+            "f42_opp_sell_solve_ns": 431129654
+          },
+          "direct": {
+            "replay": [
+              11434661017518357,
+              1173884614,
+              1173821243
+            ],
+            "cancel_phase": [
+              11434662198931579,
+              30469102,
+              30464266
+            ],
+            "cancel_lifecycle": [
+              11434662435220402,
+              114103621,
+              114073757
+            ],
+            "f40_match": [
+              11434958870511486,
+              4652364567,
+              4539460683
+            ],
+            "bbo_match": [
+              11434963567575601,
+              3618973557,
+              3382385353
+            ],
+            "templates": [
+              11434967186569269,
+              992986113,
+              992943492
+            ],
+            "scored": [
+              11434662229587615,
+              306592178327,
+              306067037274
+            ]
+          }
+        },
+        {
+          "code": "600171",
+          "rows": 186778,
+          "wall_seconds": 68.690530591,
+          "caller_cpu_seconds": 68.436724003,
+          "native": {
+            "decode_ns": 0,
+            "replay_ns": 219595618,
+            "auxiliary_ns": 10764625,
+            "old_score_ns": 0,
+            "audit_ns": 0,
+            "encode_ns": 0,
+            "f40_episodes_ns": 42346192,
+            "f40_match_ns": 625851344,
+            "f40_reduce_ns": 14221566,
+            "f42_moves_ns": 5344717,
+            "f42_match_ns": 911054073,
+            "f40_workers": 11,
+            "f42_workers": 11,
+            "admission_wait_ns": 0,
+            "concurrent_stocks": 0,
+            "stock_thread_cpu_ns": 0,
+            "f40_buy_scan_ns": 48066328,
+            "f40_buy_graph_ns": 55952344,
+            "f40_buy_solve_ns": 497938476,
+            "f40_sell_scan_ns": 140795182,
+            "f40_sell_graph_ns": 144359197,
+            "f40_sell_solve_ns": 52342999,
+            "f42_own_buy_scan_ns": 238026204,
+            "f42_own_buy_solve_ns": 241712951,
+            "f42_own_sell_scan_ns": 246068874,
+            "f42_own_sell_solve_ns": 143604939,
+            "f42_opp_buy_scan_ns": 179667292,
+            "f42_opp_buy_solve_ns": 99753481,
+            "f42_opp_sell_scan_ns": 206425826,
+            "f42_opp_sell_solve_ns": 55972135
+          },
+          "direct": {
+            "replay": [
+              11435055859342304,
+              219595618,
+              219461498
+            ],
+            "cancel_phase": [
+              11435056081507352,
+              10764625,
+              10762986
+            ],
+            "cancel_lifecycle": [
+              11435056157899351,
+              27052990,
+              27049868
+            ],
+            "f40_match": [
+              11435122308045333,
+              625847864,
+              611253739
+            ],
+            "bbo_match": [
+              11435122953464430,
+              911048543,
+              728237831
+            ],
+            "templates": [
+              11435123864520124,
+              437135376,
+              437119645
+            ],
+            "scored": [
+              11435056092308828,
+              68457564027,
+              68206498639
+            ]
+          }
+        },
+        {
+          "code": "601012",
+          "rows": 172967,
+          "wall_seconds": 38.999380026,
+          "caller_cpu_seconds": 38.545089134,
+          "native": {
+            "decode_ns": 0,
+            "replay_ns": 377161337,
+            "auxiliary_ns": 28563446,
+            "old_score_ns": 0,
+            "audit_ns": 0,
+            "encode_ns": 0,
+            "f40_episodes_ns": 40110619,
+            "f40_match_ns": 571298862,
+            "f40_reduce_ns": 22702638,
+            "f42_moves_ns": 1429834,
+            "f42_match_ns": 521411071,
+            "f40_workers": 11,
+            "f42_workers": 11,
+            "admission_wait_ns": 0,
+            "concurrent_stocks": 0,
+            "stock_thread_cpu_ns": 0,
+            "f40_buy_scan_ns": 25167525,
+            "f40_buy_graph_ns": 32846488,
+            "f40_buy_solve_ns": 185763047,
+            "f40_sell_scan_ns": 207122283,
+            "f40_sell_graph_ns": 208528755,
+            "f40_sell_solve_ns": 144008539,
+            "f42_own_buy_scan_ns": 127524569,
+            "f42_own_buy_solve_ns": 87937831,
+            "f42_own_sell_scan_ns": 119350105,
+            "f42_own_sell_solve_ns": 27040490,
+            "f42_opp_buy_scan_ns": 157910478,
+            "f42_opp_buy_solve_ns": 38553373,
+            "f42_opp_sell_scan_ns": 104292889,
+            "f42_opp_sell_solve_ns": 47003262
+          },
+          "direct": {
+            "replay": [
+              11435159567800564,
+              377161337,
+              374207531
+            ],
+            "cancel_phase": [
+              11435159949922989,
+              28563446,
+              28559584
+            ],
+            "cancel_lifecycle": [
+              11435160084009633,
+              45259531,
+              45254673
+            ],
+            "f40_match": [
+              11435196691175767,
+              571294552,
+              254503551
+            ],
+            "bbo_match": [
+              11435197286608971,
+              521404321,
+              414060516
+            ],
+            "templates": [
+              11435197808022482,
+              470872055,
+              470831779
+            ],
+            "scored": [
+              11435159978543066,
+              38588637484,
+              38142320499
+            ]
+          }
+        },
+        {
+          "code": "601162",
+          "rows": 269581,
+          "wall_seconds": 35.965366414,
+          "caller_cpu_seconds": 35.361419295,
+          "native": {
+            "decode_ns": 0,
+            "replay_ns": 378269543,
+            "auxiliary_ns": 12114207,
+            "old_score_ns": 0,
+            "audit_ns": 0,
+            "encode_ns": 0,
+            "f40_episodes_ns": 27750337,
+            "f40_match_ns": 957254447,
+            "f40_reduce_ns": 17079844,
+            "f42_moves_ns": 6873033,
+            "f42_match_ns": 799402501,
+            "f40_workers": 11,
+            "f42_workers": 11,
+            "admission_wait_ns": 0,
+            "concurrent_stocks": 0,
+            "stock_thread_cpu_ns": 0,
+            "f40_buy_scan_ns": 66778920,
+            "f40_buy_graph_ns": 78205321,
+            "f40_buy_solve_ns": 268224319,
+            "f40_sell_scan_ns": 375702553,
+            "f40_sell_graph_ns": 395276576,
+            "f40_sell_solve_ns": 160579960,
+            "f42_own_buy_scan_ns": 176747934,
+            "f42_own_buy_solve_ns": 276066254,
+            "f42_own_sell_scan_ns": 106085441,
+            "f42_own_sell_solve_ns": 56467157,
+            "f42_opp_buy_scan_ns": 168452847,
+            "f42_opp_buy_solve_ns": 206840915,
+            "f42_opp_sell_scan_ns": 97231241,
+            "f42_opp_sell_solve_ns": 126424142
+          },
+          "direct": {
+            "replay": [
+              11434978077128708,
+              378269543,
+              378088875
+            ],
+            "cancel_phase": [
+              11434978459202511,
+              12114207,
+              12112173
+            ],
+            "cancel_lifecycle": [
+              11434978559420783,
+              48696203,
+              48680121
+            ],
+            "f40_match": [
+              11435011575977412,
+              957251437,
+              442060074
+            ],
+            "bbo_match": [
+              11435012557186876,
+              799396661,
+              722097920
+            ],
+            "templates": [
+              11435013356590437,
+              369233569,
+              369112192
+            ],
+            "scored": [
+              11434978471444631,
+              35571050461,
+              34971217347
+            ]
+          }
+        },
+        {
+          "code": "600198",
+          "rows": 142068,
+          "wall_seconds": 15.550481035,
+          "caller_cpu_seconds": 15.416668723,
+          "native": {
+            "decode_ns": 0,
+            "replay_ns": 236178620,
+            "auxiliary_ns": 7638370,
+            "old_score_ns": 0,
+            "audit_ns": 0,
+            "encode_ns": 0,
+            "f40_episodes_ns": 17680578,
+            "f40_match_ns": 264953692,
+            "f40_reduce_ns": 9628257,
+            "f42_moves_ns": 815730,
+            "f42_match_ns": 356496708,
+            "f40_workers": 11,
+            "f42_workers": 11,
+            "admission_wait_ns": 0,
+            "concurrent_stocks": 0,
+            "stock_thread_cpu_ns": 0,
+            "f40_buy_scan_ns": 28974046,
+            "f40_buy_graph_ns": 33714458,
+            "f40_buy_solve_ns": 185185123,
+            "f40_sell_scan_ns": 52714507,
+            "f40_sell_graph_ns": 51697894,
+            "f40_sell_solve_ns": 32148641,
+            "f42_own_buy_scan_ns": 71216666,
+            "f42_own_buy_solve_ns": 170403523,
+            "f42_own_sell_scan_ns": 38186924,
+            "f42_own_sell_solve_ns": 38498031,
+            "f42_opp_buy_scan_ns": 57535282,
+            "f42_opp_buy_solve_ns": 57544722,
+            "f42_opp_sell_scan_ns": 40294873,
+            "f42_opp_sell_solve_ns": 60194835
+          },
+          "direct": {
+            "replay": [
+              11435143900502905,
+              236178620,
+              236167547
+            ],
+            "cancel_phase": [
+              11435144138688353,
+              7638370,
+              7636397
+            ],
+            "cancel_lifecycle": [
+              11435144206794195,
+              29990880,
+              29986860
+            ],
+            "f40_match": [
+              11435158458839146,
+              264950492,
+              263884880
+            ],
+            "bbo_match": [
+              11435158734238735,
+              356491138,
+              235718091
+            ],
+            "templates": [
+              11435159090736403,
+              185118851,
+              185112141
+            ],
+            "scored": [
+              11435144146401845,
+              15304582055,
+              15172864149
+            ]
+          }
+        }
+      ]
+    },
+    "p75_scope_to_s3_commit_seconds": 546.114,
+    "p75_commit_timestamp": "2026-11-26T01:10:22.114+08:00",
+    "p75_s3_object_timestamp_span_seconds": 1.596,
+    "stock_trace_sha256": "b456c9c618564905172056f9af3987b6e47ceaec0ff74fb41d92de6d401212ae",
+    "trace_helper_sha256": "d558f20821e04e3c710be6a44152c414ae4090ee9d5d99fe7afbb8ee1731c4f5",
+    "extreme_stop": {
+      "request": "MASTER_TIMEBOX_CUT",
+      "stop_at": "2026-11-26T01:46:29+08:00",
+      "post_p75_commit_seconds": 2166.886,
+      "cpu_stat": {
+        "usage_usec": 3102550479,
+        "user_usec": 3076493579,
+        "system_usec": 26056900,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 27132,
+        "nr_throttled": 0,
+        "throttled_usec": 0,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "cgroup_memory_peak_bytes": 8896016384,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "stock_rows_completed": 0,
+      "machine_profile_not_finalized": true,
+      "cpu_profile_partial_sha256": "aaf1ed3a8a85d1366feae679e74ea278ee229f6191ec8ed57167bb7a9985c992",
+      "cpu_profile_flushed": {
+        "incomplete_evicted_samples": 209559,
+        "bytes": 25165184,
+        "category_counts": {
+          "fetch_decode_group": 364,
+          "clock": 405,
+          "replay": 729,
+          "cancel": 71,
+          "scored_orders_other": 2326,
+          "unattributed": 9771,
+          "orders_chain_response": 4571,
+          "orders_impact_response": 184482,
+          "scorer_other": 47,
+          "f40": 2086,
+          "bbo": 3990,
+          "templates": 686,
+          "publish_verify": 31
+        },
+        "top_functions": [
+          [
+            "sse340::(anonymous namespace)::score_responses(sse340::OpeningCandidateStock const&, sse340::OpeningPairWinner const&, sse340::OpeningResponseIndex const&, sse340::Openin",
+            161347
+          ],
+          [
+            "?",
+            23745
+          ],
+          [
+            "sse340::score_opening_reposts(sse340::OpeningCandidateStock const&, sse340::OpeningRepostOptions const&, std::function<void (long, unsigned long, double, bool)> const&, s",
+            5735
+          ],
+          [
+            "sse340::(anonymous namespace)::collect_bbo_replacement_shard(sse340::OpeningCandidateStock const&, sse340::OpeningBboOptions const&, sse340::(anonymous namespace)::BboQuo",
+            2264
+          ],
+          [
+            "sse340::(anonymous namespace)::score_pair(sse340::OpeningCandidateStock const&, sse340::OpeningCandidate const&, sse340::OpeningPairOptions const&, sse340::OpeningMatchOp",
+            2159
+          ],
+          [
+            "sse340::visit_opening_candidates(sse340::OpeningCandidateStock const&, sse340::OpeningPairOptions const&, std::function<void (sse340::OpeningCandidate const&)> const&)",
+            1644
+          ],
+          [
+            "std::once_flag::_Prepare_execution::_Prepare_execution<std::call_once<sse340::OpeningResponseIndex::exclusions(unsigned long, unsigned long) const::{lambda()#1}>(std::onc",
+            1515
+          ],
+          [
+            "void (anonymous namespace)::scan_f40_vectors<true>(long, long&, long, long, double, double, double, double, double, bool, long const*, double const* const*, double const*",
+            993
+          ]
+        ]
+      },
+      "cpu_profile_late_block": {
+        "incomplete_evicted_samples": 135141,
+        "bytes": 25165184,
+        "category_counts": {
+          "orders_impact_response": 135021,
+          "replay": 37,
+          "clock": 5,
+          "scorer_other": 3,
+          "scored_orders_other": 4,
+          "f40": 16,
+          "bbo": 27,
+          "fetch_decode_group": 16,
+          "unattributed": 9,
+          "publish_verify": 1,
+          "cancel": 1,
+          "orders_chain_response": 1
+        },
+        "top_functions": [
+          [
+            "sse340::(anonymous namespace)::score_responses(sse340::OpeningCandidateStock const&, sse340::OpeningPairWinner const&, sse340::OpeningResponseIndex const&, sse340::Openin",
+            117663
+          ],
+          [
+            "?",
+            16032
+          ],
+          [
+            "sse340::visit_opening_candidates(sse340::OpeningCandidateStock const&, sse340::OpeningPairOptions const&, std::function<void (sse340::OpeningCandidate const&)> const&)",
+            729
+          ],
+          [
+            "pthread_once",
+            192
+          ],
+          [
+            "??",
+            125
+          ],
+          [
+            "sse340::(anonymous namespace)::hybrid_decay(long, long, double, double, double)",
+            95
+          ],
+          [
+            "auto sse340::opening_impact_responses(sse340::OpeningCandidateStock const&, sse340::OpeningPairOptions const&, sse340::OpeningResponseIndex const&, sse340::OpeningRespons",
+            85
+          ],
+          [
+            "sse340::(anonymous namespace)::score_pair(sse340::OpeningCandidateStock const&, sse340::OpeningCandidate const&, sse340::OpeningPairOptions const&, sse340::OpeningMatchOp",
+            39
+          ]
+        ]
+      },
+      "cpu_rate_observation": {
+        "first_at": "2026-11-26T01:13:10+08:00",
+        "first_scope_cpu_seconds": 1103.136974,
+        "last_at": "2026-11-26T01:46:29+08:00",
+        "last_scope_cpu_seconds": 3102.550479
+      }
+    },
+    "s3_cleanup": {
+      "prefix": "usage/wenjie/outputs/sirui/tmp-verify/w1-1a-sse340-20261126/",
+      "unversioned_bucket": true,
+      "objects_before": 14,
+      "bytes_before": 10735348,
+      "verified_p75_objects": [
+        {
+          "status": "success",
+          "type": "file",
+          "lastModified": "2026-11-26T01:10:20.518+08:00",
+          "size": 695880,
+          "key": "clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-1.npz",
+          "etag": "a18d61f06ff4ad3e2487a32bec5a0276",
+          "url": "http://127.0.0.1:9000/wenjie/outputs/sirui/tmp-verify/w1-1a-sse340-20261126/",
+          "versionOrdinal": 1,
+          "storageClass": "STANDARD"
+        },
+        {
+          "status": "success",
+          "type": "file",
+          "lastModified": "2026-11-26T01:10:20.532+08:00",
+          "size": 1252,
+          "key": "clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-1.npz.json",
+          "etag": "e527d28e9d860ae55dadf8a45ba2fa4f",
+          "url": "http://127.0.0.1:9000/wenjie/outputs/sirui/tmp-verify/w1-1a-sse340-20261126/",
+          "versionOrdinal": 1,
+          "storageClass": "STANDARD"
+        },
+        {
+          "status": "success",
+          "type": "file",
+          "lastModified": "2026-11-26T01:10:20.704+08:00",
+          "size": 636652,
+          "key": "clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-2.npz",
+          "etag": "97d88671e295a4ebe355b5253b330b55",
+          "url": "http://127.0.0.1:9000/wenjie/outputs/sirui/tmp-verify/w1-1a-sse340-20261126/",
+          "versionOrdinal": 1,
+          "storageClass": "STANDARD"
+        },
+        {
+          "status": "success",
+          "type": "file",
+          "lastModified": "2026-11-26T01:10:20.717+08:00",
+          "size": 1252,
+          "key": "clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-2.npz.json",
+          "etag": "4fd58c40eb3d8d41a23e325b54deee36",
+          "url": "http://127.0.0.1:9000/wenjie/outputs/sirui/tmp-verify/w1-1a-sse340-20261126/",
+          "versionOrdinal": 1,
+          "storageClass": "STANDARD"
+        },
+        {
+          "status": "success",
+          "type": "file",
+          "lastModified": "2026-11-26T01:10:20.891+08:00",
+          "size": 613101,
+          "key": "clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-3.npz",
+          "etag": "2a2b36a462d96c42be4764ed688874c8",
+          "url": "http://127.0.0.1:9000/wenjie/outputs/sirui/tmp-verify/w1-1a-sse340-20261126/",
+          "versionOrdinal": 1,
+          "storageClass": "STANDARD"
+        },
+        {
+          "status": "success",
+          "type": "file",
+          "lastModified": "2026-11-26T01:10:20.905+08:00",
+          "size": 1252,
+          "key": "clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-3.npz.json",
+          "etag": "9fe36dc9f12751ff2080ad1e7a211bc7",
+          "url": "http://127.0.0.1:9000/wenjie/outputs/sirui/tmp-verify/w1-1a-sse340-20261126/",
+          "versionOrdinal": 1,
+          "storageClass": "STANDARD"
+        },
+        {
+          "status": "success",
+          "type": "file",
+          "lastModified": "2026-11-26T01:10:21.084+08:00",
+          "size": 411662,
+          "key": "clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-4.npz",
+          "etag": "0b247d4378165c607d0ebe8cab3bb54d",
+          "url": "http://127.0.0.1:9000/wenjie/outputs/sirui/tmp-verify/w1-1a-sse340-20261126/",
+          "versionOrdinal": 1,
+          "storageClass": "STANDARD"
+        },
+        {
+          "status": "success",
+          "type": "file",
+          "lastModified": "2026-11-26T01:10:21.15+08:00",
+          "size": 1252,
+          "key": "clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-4.npz.json",
+          "etag": "fd8651bbc9c0e15bb036917214adfe6a",
+          "url": "http://127.0.0.1:9000/wenjie/outputs/sirui/tmp-verify/w1-1a-sse340-20261126/",
+          "versionOrdinal": 1,
+          "storageClass": "STANDARD"
+        },
+        {
+          "status": "success",
+          "type": "file",
+          "lastModified": "2026-11-26T01:10:21.403+08:00",
+          "size": 693852,
+          "key": "clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-5.npz",
+          "etag": "85685daf0ae6b973197eaa8234ab0dd1",
+          "url": "http://127.0.0.1:9000/wenjie/outputs/sirui/tmp-verify/w1-1a-sse340-20261126/",
+          "versionOrdinal": 1,
+          "storageClass": "STANDARD"
+        },
+        {
+          "status": "success",
+          "type": "file",
+          "lastModified": "2026-11-26T01:10:21.469+08:00",
+          "size": 1251,
+          "key": "clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-5.npz.json",
+          "etag": "470200f9db6067b8f4f7cf52a8202a0d",
+          "url": "http://127.0.0.1:9000/wenjie/outputs/sirui/tmp-verify/w1-1a-sse340-20261126/",
+          "versionOrdinal": 1,
+          "storageClass": "STANDARD"
+        },
+        {
+          "status": "success",
+          "type": "file",
+          "lastModified": "2026-11-26T01:10:21.658+08:00",
+          "size": 712658,
+          "key": "clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-6.npz",
+          "etag": "af829565bd6f52760c7d4e1eeae0de05",
+          "url": "http://127.0.0.1:9000/wenjie/outputs/sirui/tmp-verify/w1-1a-sse340-20261126/",
+          "versionOrdinal": 1,
+          "storageClass": "STANDARD"
+        },
+        {
+          "status": "success",
+          "type": "file",
+          "lastModified": "2026-11-26T01:10:21.728+08:00",
+          "size": 1252,
+          "key": "clocks/2024-10-29/5d79c42e4626f0ce5d4a3f4cdf413c0b7baadca5c52afe9e2edffdb5f79b17f7/equity-2024-10-29-channel-6.npz.json",
+          "etag": "a16664f742d0500094974a673235e20d",
+          "url": "http://127.0.0.1:9000/wenjie/outputs/sirui/tmp-verify/w1-1a-sse340-20261126/",
+          "versionOrdinal": 1,
+          "storageClass": "STANDARD"
+        },
+        {
+          "status": "success",
+          "type": "file",
+          "lastModified": "2026-11-26T01:10:22.114+08:00",
+          "size": 5029,
+          "key": "day_receipts/2024-10-29/model328/COMMIT.json",
+          "etag": "8a7a84a55426c331e7d390422640246f",
+          "url": "http://127.0.0.1:9000/wenjie/outputs/sirui/tmp-verify/w1-1a-sse340-20261126/",
+          "versionOrdinal": 1,
+          "storageClass": "STANDARD"
+        },
+        {
+          "status": "success",
+          "type": "file",
+          "lastModified": "2026-11-26T01:10:22.022+08:00",
+          "size": 6959003,
+          "key": "model328/shards/date=2024-10-29.parquet",
+          "etag": "1312aba519d548547c7c1f754850067d",
+          "url": "http://127.0.0.1:9000/wenjie/outputs/sirui/tmp-verify/w1-1a-sse340-20261126/",
+          "versionOrdinal": 1,
+          "storageClass": "STANDARD"
+        }
+      ],
+      "deleted_objects": 14,
+      "objects_after": 0,
+      "bytes_after": 0
+    },
+    "historical_projection": {
+      "trade_dates": 601,
+      "type": "ordinary_only_scenario",
+      "ordinary_seconds": 546.114,
+      "single_host_hours": 91.17069833333333,
+      "two_host_ideal_hours": 45.58534916666667,
+      "extreme_and_shared_doris_not_measured": true
+    }
+  },
+  "formal_s3_writes": 0,
+  "full_history_started": false,
+  "raw_l2_disk_writes": 0,
+  "schema_version": "sirui-wave1-1a-sse-v1",
+  "server": {
+    "base": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+    "owner": "wenjie",
+    "server_path": "/home/wenjie/src/sirui-quant-research",
+    "status": "clean on preflight"
+  },
+  "task": "W1-1A-wenjie-sse-profile",
+  "calibration_test_prefix_after": {
+    "objects": 0,
+    "bytes": 0
+  },
+  "remote_cleanup": {
+    "verified_at": "2026-11-26T01:49:21+08:00",
+    "root": "/tmp/wenjie-w7-verify",
+    "root_absent": true,
+    "files": 2481,
+    "directories": 777,
+    "logical_file_bytes": 943012948,
+    "allocated_file_bytes": 949444608,
+    "inside_mounts": 0,
+    "other_owners": 0,
+    "live_task_references": 0,
+    "task_processes": 0,
+    "task_scopes": 0,
+    "task_services": 0,
+    "task_timers": 0,
+    "unreadable_proc_entries_resolved_as_init_scope": [
+      "systemd",
+      "(sd-pam)"
+    ],
+    "quota_kib_before": 8942184,
+    "quota_kib_after": 8942184,
+    "quota_soft_kib": 10000000,
+    "quota_hard_kib": 10000000,
+    "s3_empty_prefixes": [
+      "w1-1a-sse340-20261126",
+      "w1-1a-sse-cal-20261126",
+      "w7-sse340-20261125-r05"
+    ],
+    "server_checkout_clean_at_original_sha": true
+  }
+}
