@@ -121,19 +121,22 @@ Layer 0：制度硬门禁 + 统一 C++ 构建与第三方依赖基线
 
 ## 6. 总纲级里程碑追踪台账（每次子会话交接同步回填）
 
+> 更新于 2026-11-25 18:15（北京时间）。原始全栈迁移 DAG（`22 / 22`）与 Phase E（双机对等 sysroot + A2 OpenSSL SigV4 + `E2-A1` + `E2-B2` + GCC 15 修复）已 100% 合入 `origin/main`（三仓累计 `.cpp/.hpp` `+40,633 / -3,327`，净 `+37,306` 行；`.py +0 / -0`）。`wenjie` 与 `wangly` 均已部署对等用户态 sysroot 并同步至 `ac953f80c` 完成 GCC 15.2.0 原生编译与空 `PATH` 验签；真机实数单日/跨日一跑四验（`2026-03-19` P75 + `2024-12-30` 极端日 `001391`）待 Track S `S4d` 合入后合并执行一次 `campaign --mode production-fast` 终审。
+
 | 编号 | 模块 | 所属子 PLAN / 负责人会话 | 迁移状态 | 无 Python 独立运行 | 关键性能实测 | 最新签收 Commit |
 | --- | --- | --- | --- | --- | --- | --- |
-| L0 | `AGENTS.md` + `cpp-migration.md` 硬门禁 | 轨道 1（Stage 0） | 待启动 | N/A | N/A | — |
-| A1 | Doris 原生取数与 Arrow 页管 | 轨道 2 | 部分内核已有，编排仍 Python | 否 | 待测 | — |
-| A2 | S3 对象发布、回读与收据库 | 轨道 2 | 仅四来源合并有 C++ | 否 | 待测 | — |
-| A3 | `sirui_guard` 守护与交易窗口 | 轨道 2 | 仅交易窗口判断有 C++ | 否 | 待测 | — |
-| B1 | 沪市正式因子 340 列（`sse340_cpp`） | 轨道 1（[子计划](2026-11-24-sse-public340-end-to-end-cpp-engine-plan.md)） | Python 主框架（未迁） | 否 | P75 194.3s / 2,226 核秒 | `6209a88c6`（旧基线） |
-| B2 | 深市正式因子 344 列去壳 | 轨道 4 | 计算已 C++，外壳仍 Python | 否 | P75 23.1s / 极端 140.9s | `1e202ef4a`（旧基线） |
-| B3 | 沪市 & 深市定标定参全流程 | 轨道 4 | 零散内核 C++，主流程 Python | 否 | 沪 P75 156–179s / 深 P75 113s | `ae2d7b393` / `ed1b11860` |
-| B4 | 两市共享核心库 `opening_cpp` | 后续收口 | 待 B1/B2/B3 完成后启动 | — | — | — |
-| C1 | 日内 ML 330 列训练与重拟合 | 轨道 5 | 仅 AdaBoost 弱树片段有 C++ | 否 | 待测 | — |
-| C2 | 回测与 N04 结算台账 | 轨道 5 | 仅校验雏形 | 否 | 待测 | — |
-| C3 | `factor_lab` / `lowlat` / `clusterlob` / `snapshot` | 轨道 5 | 零散 CLI 有 C++ | 否 | 待测 | — |
-| D1 | `dashboard` 全 C++ 构建发布 | 轨道 3 | 渲染/盘点已有 C++，`build.py` 仍 Python | 否 | 待测 | — |
-| D2 | 根仓库现役工具 | 轨道 3 | 极少量有 C++ | 否 | 待测 | — |
-| D3 | 3,659 份清单三分类清零 | 轨道 3 | 3,598 / 3,659 待审 | N/A | N/A | — |
+| L0 | `AGENTS.md` + `cpp-migration.md` 硬门禁 | 轨道 1（Stage 0） | 已合入 | N/A | 规则门禁 + D 盘工作区铁律生效 | `research:f9a2335da` / `root:bd704e01d` |
+| A1 | Doris 原生取数与 Arrow 页管（含 `E2-A1` 重构） | 轨道 2 / Phase E | 已合入 + 双机 `LIVE=ON` 验签 | 是（`ldd` 洁净 + 空 `PATH` 3/3） | 消 2 工位表屏障（400→314ms）；持久 Oracle 池（6 查询→2 连接 + 08:48 预排空）；二进制直写 Arrow 400k 行 1.91×、峰值内存 -57.6%（0-ULP） | `e8d9d6d9c` → `9930cead7` |
+| A2 | S3 对象发布、回读与收据库（含 OpenSSL SigV4） | 轨道 2 / Phase E | 已合入 + 双机验签 | 是（`ldd` 洁净 + 空 `PATH` 1/1） | 原生 OpenSSL HMAC-SHA256 SigV4 + `CURLOPT_PATH_AS_IS`；Debian 12（9.38s）与 `wenjie`/`wangly`（0.55s/0.49s）均 1,278/1,278 S3 请求 0 失败 | `40f72a094` → `7e2af778c` |
+| A3 | `sirui_guard` 守护与交易窗口 | 轨道 2 | 已合入 + 双机验签 | 是（`ldd` 洁净 + 空 `PATH` 3/3） | 实测真 systemd 16c/100GiB/0-swap、OOM/watchdog/信号清理与交易静默窗冻结解冻 | `cdf0b6d2f` |
+| B1 | 沪市正式因子 340 列（`sse340_cpp`） | 轨道 1（[子计划](2026-11-24-sse-public340-end-to-end-cpp-engine-plan.md)） | 代码与离线全链已合入（B1-1..4B-M2）；双机编译 7/7 过；真机全池实测待合流 | 是（`ldd` 洁净 + 空 `PATH` 8/8） | 集成 Track S S2c Tier-E 0-ULP（BBO 1.28× / 弹性重报 6.51× / 8T F40 1.87×）+ 单遍流式六时钟异步重叠（29.01s→12.57s） | `11a759f7e` / `42ec13f24` / `23243398d` |
+| B2 | 深市正式因子 344 列去壳（含 `E2-B2` 快路径与 `campaign`） | 轨道 4 / Phase E | 代码已合入 + 双机 `LIVE=ON` 验签；真机一跑四验待 `S4d` 合流 | 是（`ldd` 洁净 + 空 `PATH` 2/2） | `--mode production-fast` 进程内 `dlopen` 与真探针 0-ULP 逐位一致；夹具墙钟 17.324s→0.644s（26.9×），管道 122,850→0 B，对象 48→2；跨日 16 槽 `campaign` + `<=75 GiB` 准入通过 | `c3bc37a6d` → `134b8a135` → `ac953f80c` |
+| B3 | 沪市 & 深市定标定参全流程 | 轨道 4 | 沪深纯 C++ 引擎已合入；真机连续区间实测待安排 | 是（`ldd` 洁净 + 空 `PATH` 1/1） | 沪市 `sse-calibration` 1,058 F40 边 0-ULP + 340 列消费回读（12.56s）；深市 `szse-calibration` 6 核/7 尺度/F40 4 阶段 0-ULP（2.86s） | `a89d81f0d` / `93ea2d41e` |
+| B4 | 两市共享核心库 `opening_cpp` | 终局收口 | 已合入 | 是（39 ELF `ldd` 洁净 + 4 消费方全过） | 抽取公共核心库，净删生产 C++ 386 行；S2c 38.16M 字段与两市/定参 0-ULP 零退步 | `a1775aa09` |
+| C1 | 日内 ML 330 列训练与重拟合 | 轨道 5 | 已合入 | 是（无 Python `PATH` 全过） | 纯 C++ Arrow/Parquet + LightGBM C API + AdaBoost.R2 全闭环逐项对齐 | `cc502ea8a` |
+| C2 | 回测与 N04 结算台账 | 轨道 5 | 已合入 | 是（无 Python `PATH` 全过） | 独立 C++ 回放、持仓成本结算与审计收据逐笔一致 | `822684e1e` |
+| C3 | `factor_lab` / `lowlat` / `clusterlob` / `snapshot` | 轨道 5 | 已合入 | 是（无 Python `PATH` 全过） | 现役研究包核心 CLI 统一迁入独立 C++ 入口并通过契约验收 | `4c78cd8fa` |
+| D1 | `dashboard` 全 C++ 构建发布 | 轨道 3（汇报仓） | 已合入（未触发线上 `deploy`） | 是（无 Python/Node `PATH`） | 9,136 文件 / 2.37 GB 逐字节一致；冷构 89.90s→22.97s，增量 54.03s→6.87s | `dashboard:8bf92deff` |
+| D2 | 根仓库现役工具 | 轨道 3（根仓） | 已合入 | 是（无 Python `PATH` 全过） | 根仓库现役工具全量盘点并迁移独立 C++ CLI | `root:638767e57` |
+| D3 | 3,659 份清单三分类清零 | 轨道 3 | 已合入 | N/A | `requires review`: 3,598 → **0**（`active-migrate` 572 / `frozen-oracle` 158 / `archived-legacy` 2,929） | `1605de092` |
+| E1 | `wenjie` 与 `wangly` 对等用户态 C++ sysroot | Phase E | 已合入 + 双机部署验收 | 是（零 root / 零 IT） | 22 包锁版对等安装（`wenjie` 93.57 MiB 余 1.70 GiB；`wangly` 88.05 MiB 余 3.10 GiB），Oracle `libmysqlclient.so.24` + Arrow 25 SDK + 五目标 GCC 15.2.0 实编通过 | `1a1aad48b` |
