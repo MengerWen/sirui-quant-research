@@ -138,6 +138,9 @@ using OpeningImpactEvidenceSink = std::function<void(std::size_t, const OpeningP
 OpeningFactorReduction<opening_repost_ids.size()> opening_repost_factors(const OpeningCandidateStock& stock,
     const OpeningRepostOptions& options, const OpeningOrderScoreSink& scores = {},
     const OpeningPairEvidenceSink& evidence = {});
+OpeningFactorReduction<opening_repost_ids.size()> opening_repost_factors(const OpeningCandidateStock& stock,
+    const OpeningRepostOptions& options, const OpeningOrderScoreSink& scores, const OpeningPairEvidenceSink& evidence,
+    OpeningWorkerSlots* idle_slots, Integer workspace_bytes, int* workers = nullptr);
 OpeningFactorReduction<opening_impact_response_ids.size()> opening_impact_responses(const OpeningCandidateStock& stock,
     const OpeningPairOptions& pair, const OpeningResponseIndex& index, const OpeningResponseOptions& options,
     const OpeningOrderScoreSink& scores = {}, const OpeningImpactEvidenceSink& evidence = {});
@@ -162,6 +165,11 @@ struct OpeningBboMatches {
     int maximum_scan_workers = 1;
 };
 
+struct OpeningBboDiagnostics {
+    Integer quote_positions{}, products{}, covered_positions{}, dominated_products{};
+    int scan_workers = 1, assignment_workers = 1, budget_retries{};
+};
+
 using OpeningBboEvidenceSink = std::function<void(std::size_t factor, const OpeningBboMatch&)>;
 
 // Slot 0 is own BBO, slot 1 is opponent BBO. Match slots refer to the input axes.
@@ -169,5 +177,9 @@ OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::s
     const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, Integer graph_budget_bytes,
     OpeningWorkerSlots* idle_slots = nullptr, const OpeningOrderScoreSink& scores = {},
     const OpeningBboEvidenceSink& retained = {}, StreamTimings* timings = nullptr);
+OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::span<const OpeningBboMove> moves,
+    const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, Integer graph_budget_bytes,
+    OpeningWorkerSlots* idle_slots, const OpeningOrderScoreSink& scores,
+    const OpeningBboEvidenceSink& retained, StreamTimings* timings, OpeningBboDiagnostics* diagnostics);
 
 }  // namespace sse340

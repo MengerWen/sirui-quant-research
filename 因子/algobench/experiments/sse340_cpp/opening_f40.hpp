@@ -20,6 +20,9 @@ struct F40CandidateOptions {
 struct F40CandidateScan { Integer eligible{}, positive{}; };
 
 using F40PositionVisitor = std::function<void(std::size_t row, std::size_t column, double weight)>;
+using F40ScanPrepare = std::function<void(int workers, std::size_t blocks)>;
+using F40BatchVisitor = std::function<void(int worker, std::size_t block,
+    std::span<const Integer> rows, std::span<const Integer> columns, std::span<const double> weights)>;
 
 std::vector<F40Episode> opening_f40_episodes(const OpeningCandidateStock& stock,
     double maximum_seconds, Integer maximum_event_gap, bool public_price = false);
@@ -29,5 +32,10 @@ F40CandidateScan visit_f40_positions(const OpeningCandidateStock& stock,
     std::span<const F40Episode> episodes, std::span<const std::size_t> rows,
     std::span<const std::size_t> columns, const F40CandidateOptions& options,
     const F40PositionVisitor& visit);
+
+F40CandidateScan visit_f40_positions_parallel(const OpeningCandidateStock& stock,
+    std::span<const F40Episode> episodes, std::span<const std::size_t> rows,
+    std::span<const std::size_t> columns, const F40CandidateOptions& options,
+    OpeningWorkerSlots* idle_slots, int worker_limit, const F40ScanPrepare& prepare, const F40BatchVisitor& visit);
 
 }  // namespace sse340

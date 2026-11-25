@@ -131,6 +131,16 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GN
             "-Dcontract_check=$<TARGET_FILE:sse340_stage2d_contract_check>" "-Druntime=${sse_runtime}"
             "-Dexpected=${CMAKE_CURRENT_SOURCE_DIR}/stage2d_expected.json" "-Dbuild_dir=${CMAKE_CURRENT_BINARY_DIR}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/stage2d_contract.cmake")
+        add_executable(sse340_stage4b_extreme_check stage4b_extreme_check.cpp)
+        target_link_libraries(sse340_stage4b_extreme_check PRIVATE sse340_page_core Threads::Threads ${CMAKE_DL_LIBS})
+        target_compile_options(sse340_stage4b_extreme_check PRIVATE
+            -O3 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off)
+        set(SSE340_STAGE4B_BASELINE_LIBRARY "" CACHE FILEPATH "Independent SSE340 library from 11a759f7e")
+        if(SSE340_STAGE4B_BASELINE_LIBRARY)
+            add_test(NAME sse340_stage4b_extreme COMMAND "${CMAKE_COMMAND}" -E env OPENBLAS_NUM_THREADS=1
+                $<TARGET_FILE:sse340_stage4b_extreme_check> "${SSE340_STAGE4B_BASELINE_LIBRARY}" "${sse_runtime}" all)
+            set_tests_properties(sse340_stage4b_extreme PROPERTIES TIMEOUT 600 RUN_SERIAL TRUE)
+        endif()
     endif()
     target_sources(sse340_page_core PRIVATE opening_f40.cpp opening_f40_matching.cpp
         opening_runtime.cpp opening_scored_orders.cpp opening_attribution.cpp "${native}/pair_engine.cpp"

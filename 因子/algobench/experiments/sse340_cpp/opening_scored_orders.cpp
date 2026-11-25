@@ -246,17 +246,20 @@ OpeningScoredStock opening_scored_orders(const OpeningReplay& replay, const Wind
     counts.positive_count_numerator = aggressive.positive_count_numerator;
     counts.censored_positive_count_numerator = aggressive.censored_positive_count_numerator;
 
-    opening_repost_factors(stock, p.repost, bank.sink(opening_repost_ids));
+    opening_repost_factors(stock, p.repost, bank.sink(opening_repost_ids), {},
+        resources.idle_slots, resources.graph_budget_bytes);
     const auto& pair = p.repost.pair;
     const auto winners = match_opening_candidates(stock, pair, {}, {}, &counts.pair_candidates);
     counts.pair_winners = winners.size();
-    const auto responses = prepare_opening_response_index(replay, window, shared.get());
-    const auto links = complete_opening_chain_links(stock, winners, *responses, p.response);
-    const auto chains = opening_chain_factors(stock, links, pair, p.chain, bank.sink(opening_chain_ids), bank.sink(reactive_ids));
-    counts.chain_edges = chains.edges;
-    counts.chain_components = chains.components;
-    counts.chain_paths = chains.valid_paths;
-    opening_impact_responses(stock, pair, *responses, p.response, bank.sink(opening_impact_response_ids));
+    {
+        const auto responses = prepare_opening_response_index(replay, window, shared.get());
+        const auto links = complete_opening_chain_links(stock, winners, *responses, p.response);
+        const auto chains = opening_chain_factors(stock, links, pair, p.chain, bank.sink(opening_chain_ids), bank.sink(reactive_ids));
+        counts.chain_edges = chains.edges;
+        counts.chain_components = chains.components;
+        counts.chain_paths = chains.valid_paths;
+        opening_impact_responses(stock, pair, *responses, p.response, bank.sink(opening_impact_response_ids));
+    }
 
     using Clock = std::chrono::steady_clock;
     auto mark = resources.timings ? Clock::now() : Clock::time_point{};
@@ -266,35 +269,34 @@ OpeningScoredStock opening_scored_orders(const OpeningReplay& replay, const Wind
         (*resources.timings)[index] = std::chrono::duration_cast<std::chrono::nanoseconds>(now - mark).count();
         mark = now;
     };
-    const auto episodes = opening_f40_episodes(stock, p.f40_episode_seconds, p.f40_episode_events, p.f40.public_price);
-    measure(f40_episodes_ns);
-    const auto f40 = match_f40_opening(stock, episodes, p.f40, resources.graph_budget_bytes,
-        resources.idle_slots, false, resources.timings);
-    measure(f40_match_ns);
-    const auto iceberg = score_f40_opening(stock, episodes, f40, p.f40_length, p.f40_horizon_ns, bank.sink(opening_f40_ids));
-    counts.f40_episodes = episodes.size();
-    counts.f40_eligible = f40.scans[0].eligible + f40.scans[1].eligible;
-    counts.f40_positive = f40.scans[0].positive + f40.scans[1].positive;
-    counts.f40_paths = iceberg.valid_paths;
-    counts.f40_matches = f40.selected.size();
-    counts.f40_max_component_edges = f40.maximum_component_edges;
-    for (const auto& match : f40.selected) {
-        const auto& episode = episodes[match.episode];
-        const auto& replacement = *stock.orders[match.replacement].life;
-        result.f40_edges.push_back({static_cast<Integer>(match.episode), replacement.order_id, match.weight,
-            episode.end_sequence, replacement.submit_seq, stock.orders[episode.order_slot].life->order_id});
+    {
+        const auto episodes = opening_f40_episodes(stock, p.f40_episode_seconds, p.f40_episode_events, p.f40.public_price);
+        measure(f40_episodes_ns);
+        const auto f40 = match_f40_opening(stock, episodes, p.f40, resources.graph_budget_bytes,
+            resources.idle_slots, false, resources.timings);
+        measure(f40_match_ns);
+        const auto iceberg = score_f40_opening(stock, episodes, f40, p.f40_length, p.f40_horizon_ns, bank.sink(opening_f40_ids));
+        counts.f40_episodes = episodes.size();
+        counts.f40_eligible = f40.scans[0].eligible + f40.scans[1].eligible;
+        counts.f40_positive = f40.scans[0].positive + f40.scans[1].positive;
+        counts.f40_paths = iceberg.valid_paths;
+        counts.f40_matches = f40.selected.size();
+        counts.f40_max_component_edges = f40.maximum_component_edges;
+        for (const auto& match : f40.selected) {
+            const auto& episode = episodes[match.episode];
+            const auto& replacement = *stock.orders[match.replacement].life;
+            result.f40_edges.push_back({static_cast<Integer>(match.episode), replacement.order_id, match.weight,
+                episode.end_sequence, replacement.submit_seq, stock.orders[episode.order_slot].life->order_id});
+        }
+        measure(f40_reduce_ns);
     }
-    measure(f40_reduce_ns);
 
     const auto moves = opening_bbo_moves(replay, window, shared.get());
     measure(f42_moves_ns);
     const auto bbo = opening_bbo_matches(stock, moves, p.bbo, resources.graph_budget_bytes,
         resources.idle_slots, bank.sink(opening_bbo_ids), {}, resources.timings);
     measure(f42_match_ns);
-    if (resources.timings) {
-        (*resources.timings)[f40_workers] = f40.maximum_assignment_workers + f40.parallel_sides;
-        (*resources.timings)[f42_workers] = bbo.maximum_scan_workers;
-    }
+    if (resources.timings) (*resources.timings)[f42_workers] = bbo.maximum_scan_workers;
     counts.bbo_moves = moves.size();
     for (std::size_t i = 0; i < bbo.selected.size(); ++i) {
         counts.bbo_edges[i] = bbo.retained_edges[i][0] + bbo.retained_edges[i][1];

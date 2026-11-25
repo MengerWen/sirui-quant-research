@@ -2,6 +2,7 @@
 
 #include "../szse344_cpp/opening_math.hpp"
 
+#include <numeric>
 #include <tuple>
 #include <unordered_map>
 
@@ -69,10 +70,10 @@ std::vector<F40Episode> opening_f40_episodes(const OpeningCandidateStock& stock,
     return episodes;
 }
 
-F40CandidateScan visit_f40_positions(const OpeningCandidateStock& stock,
+F40CandidateScan visit_f40_positions_parallel(const OpeningCandidateStock& stock,
     std::span<const F40Episode> episodes, std::span<const std::size_t> rows,
     std::span<const std::size_t> columns, const F40CandidateOptions& options,
-    const F40PositionVisitor& visit) {
+    OpeningWorkerSlots* idle_slots, int worker_limit, const F40ScanPrepare& prepare, const F40BatchVisitor& visit) {
     using namespace szse344::opening_math;
     if (options.wall_ns < 0 || options.wall_ns > day_ns || options.maximum_event_gap < 0
             || !(options.maximum_price_gap >= 0.0) || !std::isfinite(options.maximum_price_gap)
@@ -132,28 +133,84 @@ F40CandidateScan visit_f40_positions(const OpeningCandidateStock& stock,
     std::array<const double*, 6> columns_data;
     for (std::size_t i = 0; i < values.size(); ++i) columns_data[i] = values[i].data();
     const auto tile = std::min<Integer>(total, 16'384);
-    std::vector<Integer> output_rows(tile), output_columns(tile);
-    std::vector<double> bases(tile), ratios(tile);
-    F40CandidateScan scan;
-    for (Integer begin = 0; begin < total; begin += tile) {
-        const auto row = std::upper_bound(cumulative.begin(), cumulative.end(), begin) - cumulative.begin();
-        const auto column = starts[row] + begin - (row ? cumulative[row - 1] : 0);
-        std::array<Integer, 2> counts;
-        if (pair_f40_finite_linear_features(row, column, std::min(tile, total - begin),
-                integers.data(), columns_data.data(), params.data(), output_rows.data(), output_columns.data(),
-                bases.data(), ratios.data(), counts.data())) throw std::runtime_error("F40 feature cursor failed");
-        scan.eligible += counts[1];
-        depth_log(std::span(ratios).first(counts[0]));
-        for (Integer i = 0; i < counts[0]; ++i)
-            bases[i] = (bases[i] - std::abs(ratios[i]) / options.quantity_scale) / 3.0;
-        phase_exp(std::span(bases).first(counts[0]));
-        for (Integer i = 0; i < counts[0]; ++i) {
-            if (!(bases[i] > options.penalty)) continue;
-            ++scan.positive;
-            if (visit) visit(output_rows[i], output_columns[i], bases[i]);
+    const bool parallel = idle_slots && worker_limit > 1 && total >= 4'000'000;
+    struct Block { Integer first, last; };
+    std::vector<Block> blocks;
+    if (parallel) {
+        const Integer target = (total - 1) / 64 + 1;
+        Integer first = 0;
+        for (const auto end : cumulative) {
+            if (end - first < target) continue;
+            blocks.push_back({first, end});
+            first = end;
         }
+        if (first != total) blocks.push_back({first, total});
+    } else {
+        blocks.push_back({0, total});
+    }
+    OpeningWorkerLease slots(idle_slots, parallel ? std::min(worker_limit - 1, int(blocks.size()) - 1) : 0);
+    if (slots.count() == 1) blocks = {{0, total}};
+    if (prepare) prepare(slots.count(), blocks.size());
+    std::vector<std::size_t> dispatch(blocks.size());
+    std::iota(dispatch.begin(), dispatch.end(), 0);
+    std::stable_sort(dispatch.begin(), dispatch.end(), [&](auto a, auto b) {
+        return blocks[a].last - blocks[a].first > blocks[b].last - blocks[b].first;
+    });
+    struct Scratch {
+        std::vector<Integer> output_rows, output_columns;
+        std::vector<double> bases, ratios;
+        F40CandidateScan scan;
+    };
+    std::vector<Scratch> scratch(slots.count());
+    score_opening_blocks(blocks.size(), slots, 1, [&](int worker, std::size_t job) {
+        const auto index = dispatch[job];
+        const auto& block = blocks[index];
+        auto& [output_rows, output_columns, bases, ratios, scan] = scratch[worker];
+        output_rows.resize(tile);
+        output_columns.resize(tile);
+        bases.resize(tile);
+        ratios.resize(tile);
+        for (Integer begin = block.first; begin < block.last; begin += tile) {
+            const auto row = std::upper_bound(cumulative.begin(), cumulative.end(), begin) - cumulative.begin();
+            const auto column = starts[row] + begin - (row ? cumulative[row - 1] : 0);
+            std::array<Integer, 2> counts;
+            if (pair_f40_finite_linear_features(row, column, std::min(tile, block.last - begin),
+                    integers.data(), columns_data.data(), params.data(), output_rows.data(), output_columns.data(),
+                    bases.data(), ratios.data(), counts.data())) throw std::runtime_error("F40 feature cursor failed");
+            scan.eligible += counts[1];
+            depth_log(std::span(ratios).first(counts[0]));
+            for (Integer i = 0; i < counts[0]; ++i)
+                bases[i] = (bases[i] - std::abs(ratios[i]) / options.quantity_scale) / 3.0;
+            phase_exp(std::span(bases).first(counts[0]));
+            std::size_t positive = 0;
+            for (Integer i = 0; i < counts[0]; ++i) {
+                if (bases[i] > options.penalty) {
+                    output_rows[positive] = output_rows[i];
+                    output_columns[positive] = output_columns[i];
+                    bases[positive++] = bases[i];
+                }
+            }
+            scan.positive += static_cast<Integer>(positive);
+            if (visit && positive) visit(worker, index, std::span(output_rows).first(positive),
+                std::span(output_columns).first(positive), std::span(bases).first(positive));
+        }
+    });
+    F40CandidateScan scan;
+    for (const auto& thread : scratch) {
+        scan.eligible += thread.scan.eligible;
+        scan.positive += thread.scan.positive;
     }
     return scan;
+}
+
+F40CandidateScan visit_f40_positions(const OpeningCandidateStock& stock,
+    std::span<const F40Episode> episodes, std::span<const std::size_t> rows,
+    std::span<const std::size_t> columns, const F40CandidateOptions& options, const F40PositionVisitor& visit) {
+    return visit_f40_positions_parallel(stock, episodes, rows, columns, options, nullptr, 1, {},
+        [&](int, std::size_t, auto left, auto right, auto weights) {
+            if (visit)
+                for (std::size_t i = 0; i < weights.size(); ++i) visit(left[i], right[i], weights[i]);
+        });
 }
 
 }  // namespace sse340

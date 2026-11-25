@@ -21,12 +21,65 @@ struct F40Side {
     std::vector<F40Match> selected, candidates;
     Integer components{}, max_edges{};
     int assignment_workers = 1;
+    int scan_workers = 1;
+};
+
+constexpr Integer f40_page_size = 4096;
+constexpr Integer f40_page_budget = f40_page_size * 32;
+
+struct F40BlockEdges {
+    struct Page {
+        Position columns[f40_page_size];
+        double weights[f40_page_size];
+    };
+    struct Row { Position rank; Integer count; };
+    explicit F40BlockEdges(OpeningGraphBudget& budget) : retained(budget) {}
+
+    void append(Position row, Position column, double weight) {
+        const auto index = count % f40_page_size;
+        if (!index) {
+            retained.grow(f40_page_budget);
+            pages.push_back(std::make_unique_for_overwrite<Page>());
+        }
+        if (rows.empty() || rows.back().rank != row) rows.push_back({row, 0});
+        ++rows.back().count;
+        pages.back()->columns[index] = column;
+        pages.back()->weights[index] = weight;
+        ++count;
+    }
+
+    OpeningGraphBudget::Reservation retained;
+    std::vector<Row> rows;
+    std::vector<std::unique_ptr<Page>> pages;
+    Integer count{};
+};
+
+struct F40Dsu {
+    std::vector<Position> parent;
+    Position row = -1, row_root = -1;
+
+    void reset(std::size_t nodes) {
+        parent.resize(nodes);
+        std::iota(parent.begin(), parent.end(), 0);
+    }
+
+    void connect(Position left, Position right) {
+        if (row != left) {
+            row = left;
+            row_root = root(parent, left);
+        }
+        if (parent[right] == row_root) return;
+        const auto other = root(parent, right);
+        const auto merged = std::min(row_root, other);
+        parent[std::max(row_root, other)] = merged;
+        row_root = merged;
+    }
 };
 
 F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
     std::span<const std::size_t> rows, std::span<const std::size_t> columns, const F40CandidateOptions& options,
     OpeningGraphBudget& budget, OpeningWorkerSlots* idle_slots, OpeningGraphBudget::Reservation* audit,
-    std::uint64_t* timings) {
+    std::uint64_t* timings, int scan_limit) {
     OpeningMatchClock clock(timings != nullptr);
     if (rows.size() + columns.size() > static_cast<std::size_t>(INT32_MAX))
         throw std::length_error("F40 graph exceeds native node ranks");
@@ -34,33 +87,63 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
     if (!rows.empty() && !columns.empty())
         retained.grow(256 * static_cast<Integer>(rows.size() + columns.size()) + 32 * 16'384);
     const auto left_count = static_cast<Position>(rows.size());
-    f40_assignment::CsrBuilderV1 builder(left_count, INT64_MAX);
-    std::vector<Position> parent(rows.size() + columns.size());
-    std::iota(parent.begin(), parent.end(), 0);
-    Position current_row = -1, current_root = -1;
+    const auto edge_limit = budget.capacity() / 32;
+    f40_assignment::CsrBuilderV1 builder(left_count, edge_limit);
+    F40Dsu merged;
+    merged.reset(rows.size() + columns.size());
+    auto& parent = merged.parent;
     F40Side result;
-    result.scan = visit_f40_positions(stock, episodes, rows, columns, options,
-        [&](std::size_t row, std::size_t column, double weight) {
-            // Reserve a full builder page, its compact CSR and assignment scratch.
-            if (builder.size() % 4096 == 0) {
-                retained.grow(4096 * 32);
-                if (audit) audit->grow(4096 * 72);
+    std::vector<std::unique_ptr<F40BlockEdges>> blocks;
+    std::vector<F40Dsu> worker_dsus;
+    const auto append = [&](Position left, Position right, double weight, bool staged) {
+        if (builder.size() % f40_page_size == 0) {
+            if (!staged) retained.grow(f40_page_budget);
+            if (audit) audit->grow(f40_page_size * 72);
+        }
+        builder.append(left, right, weight);
+        if (audit) result.candidates.push_back({rows[left], columns[right], weight});
+    };
+    result.scan = visit_f40_positions_parallel(stock, episodes, rows, columns, options, idle_slots, scan_limit,
+        [&](int workers, std::size_t count) {
+            result.scan_workers = workers;
+            if (workers == 1) return;
+            retained.grow((workers - 1) * (32 * 16'384 + 4 * static_cast<Integer>(parent.size())));
+            blocks.reserve(count);
+            for (std::size_t i = 0; i < count; ++i) blocks.push_back(std::make_unique<F40BlockEdges>(budget));
+            worker_dsus.resize(workers);
+        },
+        [&](int worker, std::size_t block, auto left_axis, auto right_axis, auto weights) {
+            auto& dsu = blocks.empty() ? merged : worker_dsus[worker];
+            if (dsu.parent.empty()) dsu.reset(parent.size());
+            for (std::size_t i = 0; i < weights.size(); ++i) {
+                const auto left = static_cast<Position>(left_axis[i]);
+                const auto right = static_cast<Position>(right_axis[i]);
+                if (blocks.empty()) append(left, right, weights[i], false);
+                else blocks[block]->append(left, right, weights[i]);
+                dsu.connect(left, left_count + right);
             }
-            const auto left = static_cast<Position>(row);
-            const auto right = static_cast<Position>(column);
-            builder.append(left, right, weight);
-            if (audit) result.candidates.push_back({rows[row], columns[column], weight});
-            if (current_row != left) {
-                current_row = left;
-                current_root = root(parent, left);
-            }
-            const auto right_node = left_count + right;
-            if (parent[right_node] == current_root) return;
-            const auto right_root = root(parent, right_node);
-            const auto merged = std::min(current_root, right_root);
-            parent[std::max(current_root, right_root)] = merged;
-            current_root = merged;
         });
+    for (const auto& dsu : worker_dsus) {
+        for (Position node = 0; node < std::ssize(dsu.parent); ++node) {
+            const auto previous = dsu.parent[node];
+            if (previous != node) {
+                const auto a = root(parent, node), b = root(parent, previous);
+                parent[std::max(a, b)] = std::min(a, b);
+            }
+        }
+    }
+    worker_dsus.clear();
+    for (auto& block : blocks) {
+        Integer cursor = 0;
+        for (const auto& row : block->rows) {
+            for (Integer j = 0; j < row.count; ++j) {
+                auto& page = block->pages[cursor / f40_page_size];
+                const auto i = cursor % f40_page_size;
+                append(row.rank, page->columns[i], page->weights[i], true);
+                if (++cursor == block->count || i + 1 == f40_page_size) page.reset();
+            }
+        }
+    }
     if (timings) timings[0] = clock.step();
     if (!builder.size()) return result;
 
@@ -161,25 +244,32 @@ F40Matching match_f40_opening(const OpeningCandidateStock& stock, std::span<cons
         std::sort(columns[side].begin(), columns[side].end(), [&](auto a, auto b) { return order_key(a) < order_key(b); });
     }
     OpeningGraphBudget::Reservation buy_audit(budget), sell_audit(budget);
-    const auto work = [&](std::size_t side) {
+    const auto work = [&](std::size_t side, int scan_limit) {
         auto* audit = capture_candidates ? (side == 0 ? &buy_audit : &sell_audit) : nullptr;
+        auto* side_timings = timings ? timings->data() + (side ? f40_sell_scan_ns : f40_buy_scan_ns) : nullptr;
         return match_side(stock, episodes, rows[side], columns[side], options, budget, idle_slots, audit,
-            timings ? timings->data() + (side ? f40_sell_scan_ns : f40_buy_scan_ns) : nullptr);
+            side_timings, scan_limit);
     };
     std::array<F40Side, 2> sides;
     const OpeningWorkerLease side_worker(idle_slots,
         !rows[0].empty() && !rows[1].empty() && !columns[0].empty() && !columns[1].empty() ? 1 : 0);
     const bool parallel = side_worker.count() > 1;
     if (parallel) {
-        auto pending = std::async(std::launch::async, work, 1);
-        sides[0] = work(0);
-        sides[1] = pending.get();
+        const auto potential = [&](std::size_t side) { return std::uint64_t(rows[side].size()) * columns[side].size(); };
+        const auto heavy = potential(1) > potential(0) ? 1u : 0u;
+        auto pending = std::async(std::launch::async, work, 1 - heavy, 1);
+        sides[heavy] = work(heavy, 7);
+        sides[1 - heavy] = pending.get();
     } else {
-        sides[0] = work(0);
-        sides[1] = work(1);
+        sides[0] = work(0, 8);
+        sides[1] = work(1, 8);
     }
     F40Matching result;
     result.parallel_sides = parallel;
+    if (timings) {
+        const auto peak = [](const auto& side) { return std::max(side.scan_workers, side.assignment_workers); };
+        (*timings)[f40_workers] = std::max(peak(sides[0]), peak(sides[1])) + parallel;
+    }
     for (std::size_t i = 0; i < sides.size(); ++i) {
         auto& side = sides[i];
         result.scans[i] = side.scan;
