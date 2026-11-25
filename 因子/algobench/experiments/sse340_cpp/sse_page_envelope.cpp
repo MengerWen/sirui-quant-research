@@ -26,7 +26,6 @@ namespace sse340 {
 namespace {
 
 using Batch = std::shared_ptr<arrow::RecordBatch>;
-constexpr std::string_view runtime_sha = "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9";
 constexpr std::string_view scope_sha = "4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666";
 
 template <class T>
@@ -49,7 +48,7 @@ const Array& column(const arrow::RecordBatch& batch, const char* name, bool null
 }
 
 template <class VisitSchema, class VisitBatch>
-void read_ipc(arrow::io::BufferReader& reader, Integer max_rows, VisitSchema visit_schema,
+Integer read_ipc(arrow::io::BufferReader& reader, Integer max_rows, VisitSchema visit_schema,
     VisitBatch visit_batch) {
     Integer size;
     read(reader, &size, sizeof(size));
@@ -62,14 +61,16 @@ void read_ipc(arrow::io::BufferReader& reader, Integer max_rows, VisitSchema vis
     options.use_threads = false;
     auto batches = checked(arrow::ipc::RecordBatchStreamReader::Open(stream, options));
     visit_schema(*batches->schema());
+    Integer rows = 0;
     while (auto batch = checked(batches->Next())) {
-        if (batch->num_rows() > max_rows) throw std::invalid_argument("SHPAGES1 row budget exceeded");
-        max_rows -= batch->num_rows();
+        if (batch->num_rows() > max_rows - rows) throw std::invalid_argument("SHPAGES1 row budget exceeded");
+        rows += batch->num_rows();
         const auto valid = batch->ValidateFull();
         if (!valid.ok()) throw std::invalid_argument(valid.ToString());
         visit_batch(*batch);
     }
     if (checked(stream->Tell()) != size) throw std::invalid_argument("trailing bytes in Arrow IPC section");
+    return rows;
 }
 
 Side decode_side(std::string_view text, Kind kind) {
@@ -228,7 +229,7 @@ std::string sha256(std::string_view bytes) {
 
 }  // namespace
 
-StockPage decode_page(std::shared_ptr<arrow::Buffer> buffer, bool contract) {
+StockPage decode_page(std::shared_ptr<arrow::Buffer> buffer, bool contract, Integer expected_rows) {
     static_assert(std::endian::native == std::endian::little);
     const auto size = buffer->size();
     arrow::io::BufferReader reader(std::move(buffer));
@@ -242,11 +243,13 @@ StockPage decode_page(std::shared_ptr<arrow::Buffer> buffer, bool contract) {
     if (std::string_view(magic.data(), magic.size()) != envelope_magic || !equity_code(stock))
         throw std::invalid_argument("invalid SHPAGES1 magic or equity symbol");
     StockPage page{stock, Window(day), 0, {}, {}, {}};
+    Integer remaining = expected_rows < 0 ? max_stock_rows : expected_rows;
     for (auto kind : {Kind::order, Kind::trade, Kind::cancel}) {
-        read_ipc(reader, max_stock_rows - page.source.size(),
+        remaining -= read_ipc(reader, remaining,
             [&](const arrow::Schema& schema) { check_table(schema, kind); },
             [&](const arrow::RecordBatch& batch) { read_events(batch, kind, page); });
     }
+    if (expected_rows >= 0 && remaining != 0) throw std::invalid_argument("SHPAGES1 raw row claim differs");
     sort_source(page.source, page.channel, page.window);
     if (checked(reader.Tell()) == size && contract)
         page.clock = single_stock_clock(page.source, page.window);
@@ -255,7 +258,7 @@ StockPage decode_page(std::shared_ptr<arrow::Buffer> buffer, bool contract) {
     return page;
 }
 
-std::string read_frozen_runtime(const char* path, std::string* verified_bytes) {
+std::string read_frozen_runtime(const char* path, std::string* verified_bytes, std::string_view expected_sha256) {
     if (!path || !*path) throw std::invalid_argument("opening-auxiliary requires the frozen runtime JSON");
     std::ifstream in(std::filesystem::u8path(path), std::ios::binary | std::ios::ate);
     const auto size = in.tellg();
@@ -265,11 +268,15 @@ std::string read_frozen_runtime(const char* path, std::string* verified_bytes) {
     if (!in.read(bytes.data(), size) || in.peek() != std::char_traits<char>::eof())
         throw std::runtime_error("runtime file changed during read");
     const auto digest = sha256(bytes);
-    if (digest != runtime_sha) throw std::invalid_argument("frozen SSE runtime SHA-256 differs");
+    const bool calibrated = !expected_sha256.empty();
+    if (digest != (calibrated ? expected_sha256 : frozen_runtime_sha256))
+        throw std::invalid_argument("frozen SSE runtime SHA-256 differs");
     const auto json = nlohmann::json::parse(bytes);
+    const auto& dates = json.at("structural_calibration").at("dates");
+    const auto timing_only = json.at("timing_only").get<bool>();
     if (json.at("schema_version").get<std::string_view>() != "sse-public340-runtime-v1"
-        || json.at("scope_sha256").get<std::string_view>() != scope_sha || json.at("timing_only").get<bool>()
-        || json.at("structural_calibration").at("dates").size() != 601)
+        || json.at("scope_sha256").get<std::string_view>() != scope_sha || !dates.is_array() || dates.empty()
+        || (!calibrated && (timing_only || dates.size() != 601)))
         throw std::invalid_argument("frozen SSE runtime schema differs");
     if (verified_bytes) *verified_bytes = std::move(bytes);
     return digest;

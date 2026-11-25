@@ -7,6 +7,7 @@
 #include "opening_response_templates.hpp"
 #include "opening_scope.hpp"
 #include "opening_window_states.hpp"
+#include "page_stock_stream.hpp"
 
 #include <bitset>
 
@@ -30,7 +31,7 @@ struct OpeningScoreParameters {
 // Load once per stream and share the immutable parameter index across workers.
 class OpeningRuntime {
 public:
-    explicit OpeningRuntime(const char* path);
+    explicit OpeningRuntime(const char* path, std::string_view authorized_sha256 = {});
     OpeningScoreParameters resolve(std::string_view code, std::string_view date) const;
     std::string_view sha256() const;
 
@@ -42,8 +43,10 @@ private:
 std::string opening_date(Integer midnight);
 
 struct OpeningScoreResources {
-    Integer graph_budget_bytes = 512 * 1024 * 1024;
+    Integer graph_budget_bytes = default_graph_bytes;
     OpeningWorkerSlots* idle_slots = nullptr;
+    StreamTimings* timings = nullptr;
+    Integer expected_raw_rows = -1;
 };
 
 struct OpeningScoredOrder {

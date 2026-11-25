@@ -95,7 +95,7 @@ OpeningScoreParameters common_parameters(const Json& runtime) {
     pair.horizon_ns = observation;
     const auto& gates = values("f40_matching_gates");
     const auto& priority = values("f16_priority_scales");
-    if (positive(priority, "c_priceprio") != price || priority.at("q0") != 0.0)
+    if (priority.at("q0") != 0.0)
         throw std::invalid_argument("frozen priority coefficients differ from shared repost contract");
     const auto quote_penalty = positive(values("lambda42"), "lambda42");
     if (runtime.at("structural_calibration").at("response_variant_quantiles").at("px").at("0.05") != quote_penalty)
@@ -103,7 +103,8 @@ OpeningScoreParameters common_parameters(const Json& runtime) {
     const OpeningBboOptions quote{pair, price, unit_coefficient, quote_penalty};
 
     OpeningScoreParameters out{};
-    out.repost = {pair, unit_coefficient, price, positive(priority, "c_queue")};
+    const auto price_priority = priority.contains("c_priceprio") ? positive(priority, "c_priceprio") : price;
+    out.repost = {pair, unit_coefficient, price_priority, positive(priority, "c_queue")};
     out.response = {wall, events, marketability, price, unit_coefficient, unit_coefficient, exponent, 0.0, observation, horizon};
     out.chain = {unit_coefficient, unit_coefficient, positive(values("f31_bottleneck_threshold"), "tau_hc"),
         price, unit_coefficient, bbo, unit_coefficient, observation};
@@ -134,9 +135,9 @@ struct OpeningRuntime::Data {
     Json depth_group;
 };
 
-OpeningRuntime::OpeningRuntime(const char* path) {
+OpeningRuntime::OpeningRuntime(const char* path, std::string_view authorized_sha256) {
     std::string bytes;
-    auto digest = read_frozen_runtime(path, &bytes);
+    auto digest = read_frozen_runtime(path, &bytes, authorized_sha256);
     const auto runtime = Json::parse(bytes);
     auto parameters = common_parameters(runtime);
     data_ = std::make_shared<Data>(Data{std::move(digest), std::move(parameters),

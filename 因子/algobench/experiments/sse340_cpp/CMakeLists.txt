@@ -13,6 +13,7 @@ set(OPENBLAS_LIBRARY "" CACHE FILEPATH "NumPy 2.4.6 ILP64 OpenBLAS shared librar
 set(SCIPY_LSAP_SOURCE "" CACHE PATH "SciPy 1.18.0 rectangular LSAP source directory")
 option(SSE340_WINDOWS_CONTRACT_ONLY "Build the Windows fixture runner with local CRT math" OFF)
 option(SSE340_BUILD_CONTRACT_FIXTURE "Build the SHPAGES1 fixture writer and enable the contract regression" OFF)
+option(SSE340_BUILD_DRIVER "Build the GNU/Linux SSE day driver and shared foundations" OFF)
 
 function(require_sha path expected)
     if(NOT EXISTS "${path}")
@@ -108,6 +109,9 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GN
     require_sha("${OPENBLAS_LIBRARY}" 05c9f9eb89ee68a4b9d673184fa91c99587e736392c0c2d49180a8aa5303d080)
     target_compile_definitions(sse340_page_core PRIVATE SSE340_STAGE2C)
     target_compile_definitions(sse340_page_probe PRIVATE SSE340_STAGE2C)
+    target_sources(sse340_page_probe PRIVATE page_stock_stream.cpp)
+    target_include_directories(sse340_page_probe SYSTEM PRIVATE "${ARROW_INCLUDE}")
+    target_link_libraries(sse340_page_probe PRIVATE "${ARROW_LIBRARY}" "${OPENBLAS_LIBRARY}" Threads::Threads)
     if(SSE340_BUILD_CONTRACT_FIXTURE)
         target_compile_definitions(sse340_contract_fixture PRIVATE SSE340_STAGE2D_FIXTURE)
         target_link_libraries(sse340_contract_fixture PRIVATE sse340_page_core)
@@ -136,6 +140,9 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GN
     target_link_libraries(sse340_page_core PRIVATE "${OPENBLAS_LIBRARY}" OpenSSL::Crypto Threads::Threads)
     target_compile_options(sse340_page_core PRIVATE
         "$<$<COMPILE_LANGUAGE:CXX>:-O3;-Wall;-Wextra;-Werror;-fno-fast-math;-ffp-contract=off;-march=x86-64;-mtune=generic>")
+    if(SSE340_BUILD_DRIVER)
+        include(driver.cmake)
+    endif()
 else()
     message(FATAL_ERROR "Use the frozen GNU/Linux build or explicitly select the Windows contract build")
 endif()

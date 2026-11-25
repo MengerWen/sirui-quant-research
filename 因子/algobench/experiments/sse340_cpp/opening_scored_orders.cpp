@@ -3,6 +3,7 @@
 #include "../szse344_cpp/opening_math.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <numeric>
 #include <unordered_map>
 
@@ -257,8 +258,19 @@ OpeningScoredStock opening_scored_orders(const OpeningReplay& replay, const Wind
     counts.chain_paths = chains.valid_paths;
     opening_impact_responses(stock, pair, *responses, p.response, bank.sink(opening_impact_response_ids));
 
+    using Clock = std::chrono::steady_clock;
+    auto mark = resources.timings ? Clock::now() : Clock::time_point{};
+    const auto measure = [&](StreamMetric index) {
+        if (!resources.timings) return;
+        const auto now = Clock::now();
+        (*resources.timings)[index] = std::chrono::duration_cast<std::chrono::nanoseconds>(now - mark).count();
+        mark = now;
+    };
     const auto episodes = opening_f40_episodes(stock, p.f40_episode_seconds, p.f40_episode_events, p.f40.public_price);
-    const auto f40 = match_f40_opening(stock, episodes, p.f40, resources.graph_budget_bytes, resources.idle_slots);
+    measure(f40_episodes_ns);
+    const auto f40 = match_f40_opening(stock, episodes, p.f40, resources.graph_budget_bytes,
+        resources.idle_slots, false, resources.timings);
+    measure(f40_match_ns);
     const auto iceberg = score_f40_opening(stock, episodes, f40, p.f40_length, p.f40_horizon_ns, bank.sink(opening_f40_ids));
     counts.f40_episodes = episodes.size();
     counts.f40_eligible = f40.scans[0].eligible + f40.scans[1].eligible;
@@ -272,10 +284,17 @@ OpeningScoredStock opening_scored_orders(const OpeningReplay& replay, const Wind
         result.f40_edges.push_back({static_cast<Integer>(match.episode), replacement.order_id, match.weight,
             episode.end_sequence, replacement.submit_seq, stock.orders[episode.order_slot].life->order_id});
     }
+    measure(f40_reduce_ns);
 
     const auto moves = opening_bbo_moves(replay, window, shared.get());
+    measure(f42_moves_ns);
     const auto bbo = opening_bbo_matches(stock, moves, p.bbo, resources.graph_budget_bytes,
-        resources.idle_slots, bank.sink(opening_bbo_ids));
+        resources.idle_slots, bank.sink(opening_bbo_ids), {}, resources.timings);
+    measure(f42_match_ns);
+    if (resources.timings) {
+        (*resources.timings)[f40_workers] = f40.maximum_assignment_workers + f40.parallel_sides;
+        (*resources.timings)[f42_workers] = bbo.maximum_scan_workers;
+    }
     counts.bbo_moves = moves.size();
     for (std::size_t i = 0; i < bbo.selected.size(); ++i) {
         counts.bbo_edges[i] = bbo.retained_edges[i][0] + bbo.retained_edges[i][1];

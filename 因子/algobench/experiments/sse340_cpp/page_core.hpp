@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <memory>
+#include "page_stock_stream.hpp"
 
 #if defined(_WIN32)
 #if defined(SSE340_BUILDING)
@@ -33,6 +34,9 @@ struct OpeningScoreResources;
 // GNU/Linux full scorer. The stream caller shares runtime across stocks and
 // passes its graph reservation and idle-worker semaphore for each admission.
 SSE340_API std::shared_ptr<arrow::Buffer> opening_full_page(std::shared_ptr<arrow::Buffer> input,
-    const OpeningRuntime& runtime, const OpeningScoreResources& resources, bool detailed);
+    const OpeningRuntime& runtime, const OpeningScoreResources& resources, bool detailed,
+    StreamTimings* timings = nullptr);
+SSE340_API std::shared_ptr<arrow::Buffer> opening_authorized_page(const void* input, std::int64_t size,
+    const char* mode, const char* runtime, std::string_view expected_sha256);
 
 }  // namespace sse340

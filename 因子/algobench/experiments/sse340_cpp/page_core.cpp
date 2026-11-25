@@ -19,6 +19,7 @@
 #include <arrow/ipc/api.h>
 
 #include <cfenv>
+#include <chrono>
 #include <cmath>
 #include <optional>
 #include <stdexcept>
@@ -668,10 +669,27 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
     const auto runtime_sha = contract ? std::string{} : read_frozen_runtime(runtime_path);
 #endif
     if (contract && runtime_path && *runtime_path) throw std::invalid_argument("contract mode does not accept a runtime");
+#ifdef SSE340_STAGE2C
+    auto* timings = bound_resources ? bound_resources->timings : nullptr;
+    using Clock = std::chrono::steady_clock;
+    auto mark = timings ? Clock::now() : Clock::time_point{};
+    const auto measure = [&](StreamMetric index) {
+        if (!timings) return;
+        const auto now = Clock::now();
+        (*timings)[index] = std::chrono::duration_cast<std::chrono::nanoseconds>(now - mark).count();
+        mark = now;
+    };
+    const auto page = decode_page(std::move(input), contract, bound_resources ? bound_resources->expected_raw_rows : -1);
+    measure(decode_ns);
+#else
     const auto page = decode_page(std::move(input), contract);
+#endif
     OpeningReplay replay;
     if (!page.phase_excluded)
         replay = replay_opening(page.source, page.clock, page.window, page.phase_present, detailed || stage2a || full);
+#ifdef SSE340_STAGE2C
+    measure(replay_ns);
+#endif
     const auto depth = opening_depth(replay.depth, page.window);
     const auto cancel = opening_cancel_phase(replay, page.window);
     const bool excluded = page.phase_excluded || replay.excluded;
@@ -679,6 +697,7 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
     Sections sections;
     Columns combined(1);
 #ifdef SSE340_STAGE2C
+    measure(auxiliary_ns);
     OpeningScoredStock scored;
     const auto append_old = [&](std::size_t first, std::size_t last) {
         for (auto i = first; i < last; ++i) combined.numeric(std::string(opening_old_columns[i]), scored.values[i]);
@@ -694,6 +713,7 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
             const auto& resources = bound_resources ? *bound_resources : local_resources;
             scored = opening_scored_orders(replay, page.window, *params, resources);
         }
+        measure(old_score_ns);
         Columns old(1), proxies(1);
         for (std::size_t i = 0; i < opening_old_columns.size(); ++i) {
             const std::string name(opening_old_columns[i]);
@@ -753,6 +773,7 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
                 if (mode != "opening-full") sections.emplace_back(std::string(table.name), ipc);
             }
         }
+        measure(audit_ns);
     }
 #endif
     for (std::size_t side = 0; side < 2; ++side) {
@@ -824,17 +845,32 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
         const auto& bytes = *sections[i].second;
         return std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size());
     });
-    return to_ipc(pack.finish());
+    auto packet = to_ipc(pack.finish());
+#ifdef SSE340_STAGE2C
+    measure(encode_ns);
+#endif
+    return packet;
 }
 
 }  // namespace
 
 #ifdef SSE340_STAGE2C
 std::shared_ptr<arrow::Buffer> sse340::opening_full_page(std::shared_ptr<arrow::Buffer> input,
-    const OpeningRuntime& runtime, const OpeningScoreResources& resources, bool detailed) {
+    const OpeningRuntime& runtime, const OpeningScoreResources& resources, bool detailed, StreamTimings* timings) {
     if (!input || input->size() <= 0 || input->size() > max_envelope_bytes)
         throw std::invalid_argument("invalid page input or byte limit");
-    return run(std::move(input), detailed ? "opening-full-audit" : "opening-full", nullptr, &runtime, &resources);
+    auto request = resources;
+    request.timings = timings;
+    return run(std::move(input), detailed ? "opening-full-audit" : "opening-full", nullptr, &runtime, &request);
+}
+
+std::shared_ptr<arrow::Buffer> sse340::opening_authorized_page(const void* input, std::int64_t size,
+    const char* mode, const char* runtime, std::string_view expected_sha256) {
+    if (expected_sha256.empty() || (!full_mode(mode) && std::string_view(mode) != "opening-auxiliary"
+        && std::string_view(mode) != "opening-audit"))
+        throw std::invalid_argument("invalid authorization for calibrated SSE runtime");
+    const OpeningRuntime checked_runtime(runtime, expected_sha256);
+    return run(arrow::Buffer::Wrap(static_cast<const char*>(input), size), mode, nullptr, &checked_runtime);
 }
 #endif
 

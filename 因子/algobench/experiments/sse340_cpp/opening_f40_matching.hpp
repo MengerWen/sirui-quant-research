@@ -1,6 +1,7 @@
 #pragma once
 
 #include "opening_f40.hpp"
+#include "page_stock_stream.hpp"
 #include "opening_matching_resources.hpp"
 
 namespace sse340 {
@@ -24,7 +25,7 @@ struct F40Matching {
 // graph_budget_bytes covers the combined graph and solver workspace of both sides.
 F40Matching match_f40_opening(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
     const F40CandidateOptions& options, Integer graph_budget_bytes, OpeningWorkerSlots* idle_slots = nullptr,
-    bool capture_candidates = false);
+    bool capture_candidates = false, StreamTimings* timings = nullptr);
 
 struct OpeningF40Factors {
     OpeningFactorReduction<opening_f40_ids.size()> factors;

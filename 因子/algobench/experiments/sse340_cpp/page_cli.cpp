@@ -12,13 +12,25 @@
 #include <stdexcept>
 #include <string_view>
 #include <vector>
+#ifdef SSE340_STAGE2C
+#include <arrow/buffer.h>
+#endif
 
 int main(int argc, char** argv) {
+#ifdef SSE340_STAGE2C
+    if (argc >= 2 && std::string_view(argv[1]) == "opening-stock-stream")
+        return sse340::run_opening_stock_stream(argc, argv);
+#endif
     if (argc == 2 && std::string_view(argv[1]) == "--version") {
         std::cout << "sse340_page_probe SHPAGES1 ABI 1\n";
         return 0;
     }
     try {
+#ifdef SSE340_STAGE2C
+        const auto authorized_sha = sse340::calibrated_runtime_sha(argc, argv);
+        if (!authorized_sha.empty() && argc != 3)
+            throw std::invalid_argument("calibrated runtime authorization requires mode and path");
+#endif
         if (argc < 2 || argc > 3) throw std::invalid_argument(
             "usage: sse340_page_probe opening-auxiliary|opening-audit RUNTIME.json "
             "or contract[-audit]|contract-stage2a[-audit]|contract-stage2b[-audit]"
@@ -41,6 +53,14 @@ int main(int argc, char** argv) {
             buffer.insert(buffer.end(), chunk.data(), chunk.data() + read);
         }
         if (!std::cin.eof()) throw std::runtime_error("failed to read SHPAGES1 stdin");
+#ifdef SSE340_STAGE2C
+        if (!authorized_sha.empty()) {
+            const auto packet = sse340::opening_authorized_page(buffer.data(), buffer.size(), argv[1], argv[2], authorized_sha);
+            if (!std::cout.write(reinterpret_cast<const char*>(packet->data()), packet->size()) || !std::cout.flush())
+                throw std::runtime_error("failed to write Arrow stdout");
+            return 0;
+        }
+#endif
         const void* result = nullptr;
         std::int64_t bytes = 0;
         void* lease = nullptr;

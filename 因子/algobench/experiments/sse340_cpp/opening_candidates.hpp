@@ -2,6 +2,7 @@
 
 #include "opening_impacts.hpp"
 #include "opening_matching_resources.hpp"
+#include "page_stock_stream.hpp"
 
 namespace sse340 {
 
@@ -167,6 +168,6 @@ using OpeningBboEvidenceSink = std::function<void(std::size_t factor, const Open
 OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::span<const OpeningBboMove> moves,
     const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, Integer graph_budget_bytes,
     OpeningWorkerSlots* idle_slots = nullptr, const OpeningOrderScoreSink& scores = {},
-    const OpeningBboEvidenceSink& retained = {});
+    const OpeningBboEvidenceSink& retained = {}, StreamTimings* timings = nullptr);
 
 }  // namespace sse340

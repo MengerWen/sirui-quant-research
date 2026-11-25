@@ -1,6 +1,7 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <semaphore>
 #include <stdexcept>
@@ -8,6 +9,22 @@
 namespace sse340 {
 
 using OpeningWorkerSlots = std::counting_semaphore<16>;
+
+class OpeningMatchClock {
+    using Clock = std::chrono::steady_clock;
+public:
+    explicit OpeningMatchClock(bool enabled) : enabled_(enabled), start_(enabled ? Clock::now() : Clock::time_point{}) {}
+    std::uint64_t step() {
+        if (!enabled_) return 0;
+        const auto now = Clock::now();
+        const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(now - start_).count();
+        start_ = now;
+        return elapsed;
+    }
+private:
+    bool enabled_;
+    Clock::time_point start_;
+};
 
 class OpeningWorkerLease {
 public:

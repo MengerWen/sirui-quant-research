@@ -1,6 +1,6 @@
 # 沪市开盘五分钟 C++ 因子底座
 
-独立入口接收一个沪市股票日和所属频道的 EQUITY_CLOCK。B1-1 提供 68 列辅助因子。B1-2d 加入 272 列主因子与四类逐单科学审计，输出沪市 v3 正式 340 列。实盘取数、全池调度和发布由后续阶段接入。
+独立入口接收一个沪市股票日和所属频道的 EQUITY_CLOCK。B1-1 提供 68 列辅助因子。B1-2d 加入 272 列主因子与四类逐单科学审计，输出沪市 v3 正式 340 列。B1-3-M1 提供 C++ 全池取数、调度、持久发布与独立回读。
 
 ## 构建与调用
 
@@ -13,7 +13,7 @@ export POCKETFFT_SOURCE=/path/to/pocketfft-33ae5dc
 export SVML_SOURCE=/path/to/numpy-svml
 export OPENBLAS_LIBRARY=/path/to/libscipy_openblas64_.so
 export SCIPY_LSAP_SOURCE=/path/to/scipy-rectangular-lsap
-bash build-linux.sh /path/to/build
+SSE340_BUILD_DRIVER=OFF bash build-linux.sh /path/to/build
 env -i PATH=/nonexistent OPENBLAS_NUM_THREADS=1 LD_LIBRARY_PATH="$ARROW_LIBDIR:$OPENBLAS_LIBDIR" \
     /path/to/build/sse340_page_probe opening-auxiliary /path/to/runtime.json \
     < stock.shpages > stock.arrow
@@ -173,31 +173,113 @@ Linux 在 `env -i PATH=/nonexistent` 下通过 4 项 CTest。十组共核对 3,4
 
 Linux `ldd` 核心库与 CLI 的依赖全部解析，均无 `libpython`。MSVC 19.29 x64 Release 的既有两项合同在无 Python 的 PATH 下通过，`dumpbin /dependents` 未发现 Python DLL。Linux 完整评分入口使用带 GNU `__int128` 的共享 `pair_engine.cpp`。Windows 完整链接仍限于既有合同，B1-2c 适配器另作编译检查。
 
-### B1-3-M1 交接
+## B1-3-M1 全池日驱动
 
-1. 在 `page_stock_stream` 中每个进程加载一次 `OpeningRuntime`，将其共享给各工位。调用 `opening_full_page(input, runtime, resources, detailed)`，其中 `input` 是带认证频道时钟的 SHPAGES1 Arrow 缓冲。此接口返回与单股 CLI 同构的 Arrow 封包，适合已有流式帧协议。四来源消费字段分别为 `old`、`cancel_buy`、`cancel_sell`、`depth`。
-2. 默认 `OpeningScoreResources::graph_budget_bytes` 为 512 MiB。F40 与 F42 在同一股内依次归还构图内存。派发前还应单独计入单股输入、回放和前后态、逐单分数、Arrow 编码与审计等驻留量。SHPAGES1 单股输入上限为 256 MiB，三表累计上限为 200 万行。512 MiB 图预算由调用方按实际准入证据调配，超预算抛出 `std::length_error`。
-3. 评分线程本身计入账户 16 核。将全局可用空闲工位传给 `OpeningScoreResources::idle_slots`，管理外层股票、内层 F40/F42 和其他原生线程的总预算。无空闲工位时同一路径按串行归约。生产准入仍以 16 核、100 GiB guard 和零 swap 为边界，重股按图规模计量。
-4. 公司侧签收使用 2024-10-29 的 `600000 601318 601069 600580 600520 600839`，由正式研究网关与当天已签收的频道时钟为两端供给同一批输入。命令在合入版本、服务器同步及 guard 获准后执行。
+`sse340_driver` 用 A1 的 `Plan::from_json`、`stream`、`replay_source` 或 `doris_source` 读取三张原始表。`encode_stock` 保留 `opening_envelope` 的三张 IPC 表，把它的旧频道尾段换成与 B1-2d `align_clock_slice` 相容的紧凑 `EQUITY_CLOCK`。六路时钟沿用签收的 `equity-YYYY-MM-DD-channel-N.npz` 和 `.npz.json`，单日每频道读一次，校验 NPZ 字节和还原后三根序列的 SHA-256。签收文件同时绑定交易日、频道、09:35 排他截点及序列身份。支持原始 int64 或 `positive_deltas_v1`。股票落在同一频道内，构造切片时保留由全频道决定的 observed、birth、residual 前缀。
+
+`opening-stock-stream` 进程启动后只创建一次不可变 `OpeningRuntime`。各股共享同一冻结包，各自调用 `opening_full_page`，继承 B1-2d 的打分与审计口径。A1 提取期默认 12 个评分工位，另给取数与管道留 4 核。关闭输入时，评分池从 12 扩到 16。F40 和 F42 从同一 `std::counting_semaphore<16>` 借空闲工位，BLAS 限 1 线程。默认 80,000 原始行及以上或有加配图预算的股票可借核。
+
+单股准入检查原始三表合计 ≤ 200 万行、SHPAGES1 ≤ 256 MiB。收到头部后、分配帧前按 `16 MiB + SHPAGES1 字节 + 原始行数 × bytes_per_input_row + 图预算` 申请进程预算。默认行数系数 8,192，F40/F42 图预算 512 MiB，`resources.graph_overrides` 可按股加配。图内分配受 `OpeningGraphBudget` 限制，行系数是常驻量估计。真实进程峰值由 A3 100 GiB、零 swap 及测量收据约束。
+
+### 流式协议
 
 ```bash
-PY=/usr/bin/python3.14
-"$PY" scripts/run_guarded.py --name sse340-b1-3-m1-p75-six --cpu-quota 1600% \
-  --memory-max 100G --memory-swap-max 0 --manifest-out "$P75_CONTROL/guard.json" -- \
-  "$PY" scripts/run_sse_public340_factor_production.py stock --date 2024-10-29 \
-  --code 600000 --code 601318 --code 601069 --code 600580 --code 600520 --code 600839 \
-  --expected-revision "$(git rev-parse HEAD)" --attempt b1-3-m1-p75-six \
-  --stock-mode compare --clock-root "$SIGNED_CLOCK_ROOT" \
-  --control "$P75_CONTROL" --hot "$P75_HOT" --output "$P75_OUTPUT"
-
-for code in 600000 601318 601069 600580 600520 600839; do
-  env -i PATH=/nonexistent OPENBLAS_NUM_THREADS=1 LD_LIBRARY_PATH="$ARROW_LIBDIR:$OPENBLAS_LIBDIR" \
-    "$BUILD/sse340_page_probe" opening-full-audit "$RUNTIME" \
-    < "$P75_INPUT/$code.shpages" > "$P75_HOT/$code.arrow"
-  "$BUILD/sse340_stage2d_contract_check" "$P75_HOT/$code.arrow" "$P75_EXPECTED_JSON" "$code" detailed
-done
+"$BUILD/sse340_page_probe" opening-stock-stream "$RUNTIME" 12 16 85899345920 8192 80000
 ```
 
-`B1-3-M1` 将同批读数封装为 `$P75_INPUT`，由冻结参考结果按 `stage2d_expected.json` 同结构生成 `$P75_EXPECTED_JSON`。因子摘要按列写入 UTF-8 列名、NUL 和小端 binary64。六股签收后再按 PLAN 执行 2,266 股冷读、四来源发布及回读，分别记录普通股核秒、全池核秒、真实峰值及墙钟。
+- 请求头固定为四个 little-endian uint64，依次为 `ordinal`、原始行数、图预算字节数（0 表示默认）和 SHPAGES1 字节数。后接完整 SHPAGES1。`ordinal` 在同一输入流从 0 连续递增。
+- 响应头固定为四个 little-endian uint64，依次为 `ordinal`、状态、正文长度、评分墙钟纳秒。成功帧状态为 0，头部后先写 `StreamTimings` 定长 uint64 数组，再写同 `opening-full` 逐字节一致的 Arrow IPC。追加 `--audit` 后，成功正文与 `opening-full-audit` 一致。响应按完工顺序，通过序号关联输入。缺失和排除仍使用单股合同。
+- 状态 1 表示该股拒收，正文为错误文本，读取后可继续接收后续帧。状态 2 表示头部错序、截断等协议错误，序号为 UINT64_MAX，进程非零退出。单股图预算不足、伪报行数及内存准入失败也保留错误原因。
+- 持久 `old` 来源的 `telemetry.json` 包含 `clock_load_seconds`、A1 drain/parse/group/retry/锁等待、送完时间、评分区间、有效核、股票单阶段时钟和候选计数。`old_score_ns` 包含 F40/F42，汇总时避免重复相加。F40 分 episode、买卖侧扫描、CSR/组件和指派。F42 分变动准备、`own/opp × buy/sell` 扫描构图和求解。`stock_thread_cpu_ns` 只计该股主工位；进程总核秒包含已退出的借核线程及取数子进程。并行侧的墙钟可重叠。逐股四张表的行数、逻辑指纹、`content_sha256` 和逐单最大值覆盖由 `old` 审计收据保留，详细逐单 IPC 可从探针提取。
 
-本轮保留编译、10 组参考输出、库依赖及 CTest 日志在当前 worktree 的 `.local-build/`。源码和独立对照摘要随本分支提交。临时文件由总指挥官合入后随工作树回收，本轮释放 0 字节。真实行情的逐股与全池验收交由 B1-3-M1。
+### 发布、独立回读与断点
+
+驱动解析四来源及合并 IPC，逐列验证 binary64 位型和 V3 列序，并验四种逐单审计指纹及整份 `content_sha256`。`reference` 可绑定结构同 `stage2d_expected.json` 的独立签收数据，比较每只股票的来源、总列、代理列摘要和逐单签收摘要。若该股没有逐单表，参考中的 `content_sha256` 可为空。
+
+股票检查点写入 `scratch_root/<run_identity_sha256>/<day>/stocks/`，保存参数输入身份和 SHA。恢复会先读回检查点，只向 A1 请求还缺的股票。四来源经 A2 `publish_source` 写入列式面板、审计与证据，`ReceiptStore::accept` 签收每源。A2 `merge_factor_sources` 复读四源、调用 `merge_factor_panels`，持久发布 340 列并签署日级 `COMMIT.json`，沿用 A2 的 `model328` 对象路径协议。`sse340_driver verify DAY.json` 单独发起回读，核对日级和四来源收据、所有持久对象字节与 SHA-256。已有源收据不会在续跑中重算或覆盖，已签日提交若缺计时只补 `completion-timing.json` 并标为部分计时。恢复另传新的 `--attempt`。`--stop-after-stock N`、`--stop-after-source N`、`--stop-before-timing` 供离线复验。
+
+### `wenjie` 构建并签收
+
+在 `origin/main` 已包含实现且服务器检出完成同步后，用该账户已签的冻结数学依赖与 Arrow/Parquet C++ SDK 构建。需要 GCC 12、CMake ≥ 3.20、OpenSSL 3、libarchive、libcurl、libxml2、zlib 和 A1 的 `mysqlclient`。以下命令在仓库根目录运行，环境变量指向已核验的实际绝对路径。
+
+```bash
+SRC="$PWD/因子/algobench/experiments/sse340_cpp"
+RUNTIME="$PWD/reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/runtime_parameters.json"
+SCOPE="$PWD/因子/algobench/configs/sse_public_340_scope_v3.json"
+export ARROW_INCLUDE="$SIRUI_ARROW_ROOT/include" ARROW_LIBRARY="$SIRUI_ARROW_ROOT/lib/libarrow.so"
+export LD_LIBRARY_PATH="$ARROW_LIBDIR:$OPENBLAS_LIBDIR" OPENBLAS_NUM_THREADS=1
+SSE340_BUILD_DRIVER=ON SSE340_BUILD_CONTRACT_FIXTURE=ON bash "$SRC/build-linux.sh" "$BUILD"
+
+env -i PATH=/nonexistent LD_LIBRARY_PATH="$LD_LIBRARY_PATH" OPENBLAS_NUM_THREADS=1 \
+  TMPDIR="$TEST_TMP" TMP="$TEST_TMP" TEMP="$TEST_TMP" \
+  /usr/bin/ctest --test-dir "$BUILD" --output-on-failure -V
+```
+
+`build-linux.sh` 对核心库、探针、日驱动、合并、发布、A1 网关和 A3 `sirui_guard` 运行 `ldd`，拒绝 `libpython` 或缺库。纯离线构建可设 `DORIS_STREAM_BUILD_LIVE=OFF`。Windows 使用前文 MSVC 合同构建，完整流式评分和日驱动链接限 Linux。
+
+本地 Debian 12 WSL、GCC 12.2、Arrow 25.0.0 x64 Release 在 `env -i PATH=/nonexistent` 下通过 6 项 CTest。Stage 2a–2d 四项保留通过。Stage 3 的 10 股详细 IPC 与单股入口逐字节一致，覆盖并发、F40/F42 借核、三种股票拒收后继续评分、错序和截断。六股离线闭环完成冷启动及股票、来源、计时三处恢复，分别独立回读 2,040 个合并因子值，并拒收篡改的股票及面板。A3 dry-run 核对 16 核、100 GiB、零 swap。11 个 ELF 的 `ldd` 全部解析，零 `libpython`。Windows MSVC 19.29 x64 合同 2/2 通过，`dumpbin /dependents` 检查的 5 个目标无 Python DLL。
+
+签收配置由 `sse340-driver-day-v1` 与签过文件 SHA 的 `input` 组成，配置示例由离线 CTest 的 `sse340_stage3_check prepare` 生成。正式 `input` 提供下列现成证据。
+
+- `plan` 使用 A1 JSON。包含日期、排序后的完整股票池、order/trade/cancel 列序与 09:35:00 排他上界，按当天 L1 成交计数设置 `l1_trade_counts`。`stocks` 的键与股票池相同，每股提供 `channel`、`phase`（`continuous`、`excluded` 或 `missing`），可附 `input_sha256`（A1 `identities_sha256(input_identities(...))`）。
+- `clocks` 为六个对象，每个含 NPZ `path` 和 `manifest` 文件绑定。文件绑定统一用 `{ "path": "绝对路径", "sha256": "64 位小写十六进制" }`。正式记录复用已签频道时钟，独立回读证据仍在上游签收目录。
+- `prepared_mysql`、`trading_calendar` 是 A1 文件绑定。`resource_ledger` 是共享账本的 `path`、`workers`、`memory_bytes`。离线改用 `replay_tables`，按 `plan.columns_by_table` 签三张 TSV。`store` 使用 S3 的 `endpoint`、`bucket`、`prefix`，凭据走已有 `AWS_*` 环境；离线可用 `backend: file`、`root` 和 `prefix`。
+- 顶层提供 `input`、`runtime`、`scope`、`probe`、`merger` 的文件绑定。`probe.dependencies` 至少绑定 `libsse340_page_core.so`。`reference` 取原先同一日、同一池、同一钟的科学结果摘要。`scratch_root` 与 `artifact_root` 分离。真实重股的 `resources.graph_overrides` 按具体证据配置。
+
+下列命令假定 `$RUN/<case>/input.json` 和 `reference.json` 已由已签数据准备完成，`$RUN` 负责签收和容量登记。`$SIRUI_SCRATCH_ROOT`、`$SIRUI_OUTPUT_ROOT` 和 `AWS_*` 沿用 `wenjie` 已配置的账户环境。运行按照 A3 和账户计算锁串行，全部操作都以同步后实际 Git SHA 为证据。
+
+```bash
+bind() {
+  local path sha
+  path=$(realpath "$1")
+  read -r sha _ < <(sha256sum "$path")
+  jq -nc --arg path "$path" --arg sha "$sha" '{path:$path,sha256:$sha}'
+}
+
+make_case() {
+  local case_dir="$RUN/$1" day=$2 resources=$3
+  jq -nc --arg day "$day" --arg scratch "$SIRUI_SCRATCH_ROOT/$1" \
+    --arg artifacts "$SIRUI_OUTPUT_ROOT/$1" --arg endpoint "$S3_ENDPOINT" \
+    --arg bucket "$S3_BUCKET" --arg prefix "$S3_RUN_PREFIX/$1" \
+    --argjson input "$(bind "$case_dir/input.json")" \
+    --argjson reference "$(bind "$case_dir/reference.json")" \
+    --argjson runtime "$(bind "$RUNTIME")" --argjson scope "$(bind "$SCOPE")" \
+    --argjson probe "$(bind "$BUILD/sse340_page_probe")" \
+    --argjson core "$(bind "$BUILD/libsse340_page_core.so")" \
+    --argjson merger "$(bind "$BUILD/publication/merge_factor_panels")" --argjson resources "$resources" \
+    '{schema_version:"sse340-driver-day-v1",date:$day,mode:"doris",input:$input,reference:$reference,
+      runtime:$runtime,scope:$scope,probe:($probe+{dependencies:[$core]}),merger:$merger,
+      scratch_root:$scratch,artifact_root:$artifacts,resources:$resources,
+      store:{backend:"s3",endpoint:$endpoint,bucket:$bucket,prefix:$prefix}}' > "$case_dir/day.json"
+}
+
+sign_case() {
+  local case_dir="$RUN/$1"
+  /bin/bash "$SRC/run_guarded_day.sh" --dry-run "$BUILD" "$case_dir/day.json" m1 "$case_dir/control"
+  /bin/bash "$SRC/run_guarded_day.sh" "$BUILD" "$case_dir/day.json" m1 "$case_dir/control"
+  "$BUILD/sse340_driver" verify "$case_dir/day.json" > "$case_dir/verified.json"
+}
+
+test "$(jq -r '.plan.codes | sort | join(" ")' "$RUN/p75-six/input.json")" = \
+  '600000 600520 600580 600839 601069 601318'
+test "$(jq -r '.plan.codes | length' "$RUN/p75-full/input.json")" = 2266
+make_case p75-six 2024-10-29 "$P75_RESOURCES_JSON"
+sign_case p75-six
+make_case p75-full 2024-10-29 "$P75_RESOURCES_JSON"
+sign_case p75-full
+for day in 2025-02-10 2025-02-11 2024-10-31; do
+  make_case "$day" "$day" "$NEXT_DAY_RESOURCES_JSON"
+  sign_case "$day"
+done
+test "$(jq -r '.plan.codes | join(" ")' "$RUN/600930/input.json")" = 600930
+make_case 600930 2025-07-16 "$EXTREME_RESOURCES_JSON"
+sign_case 600930
+```
+
+资源 JSON 中 `graph_overrides` 的键只能是当日池内股票。P75 六股和全池可以共用只含 `600839` 的覆盖配置，连续日与留出日各自核对覆盖。记录 P75 全池冷读、对象持久回读、实际峰值和核秒，目标按 M1 PLAN 验收。此次本地试验覆盖签收组件与恢复，未给出这几日真实行情的延迟或内存结论。
+
+### 下游接口
+
+- **B1-4A-M2** 从 `driver_clock.cpp::read_clocks`、`encode_stock` 和 `driver.cpp::Day::score/publish` 接入。对照 A1 提取墙钟、频道轴加载、工位释放、逐源发布、合并和独立回读时间。报告上游建钟是否包含在计时内。
+- **B1-4B-M2** 从 `OpeningScoreResources::graph_budget_bytes/idle_slots`、`opening_scored_orders`、`match_f40_opening` 与 `opening_bbo_matches` 接入。`600930` 配置应保留真实行数、图预算、买卖及本侧/对侧剖面、候选计数、工位与时钟拆账，并与同一 SHA 的原始逐单审计对照。
+- **B3-SSE** 若要验证新定参包，在单股入口或 `opening-stock-stream` 参数末尾显式追加 `--expected-runtime-sha256 HEX --allow-calibrated-runtime`。此路径允许有合法字段合同的非 601 日或 `timing_only` 包，`c_priceprio` 独立读取，省略时用 `theta_price_ticks`。未传授权时校验固定 601 日字节 SHA，日驱动固定使用该正式包。

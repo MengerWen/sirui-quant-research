@@ -914,7 +914,8 @@ std::vector<OpeningBboMatch> solve_bbo_side(const OpeningCandidateStock& stock, 
 
 OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::span<const OpeningBboMove> moves,
     const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, Integer graph_budget_bytes,
-    OpeningWorkerSlots* idle_slots, const OpeningOrderScoreSink& sink, const OpeningBboEvidenceSink& evidence) {
+    OpeningWorkerSlots* idle_slots, const OpeningOrderScoreSink& sink, const OpeningBboEvidenceSink& evidence,
+    StreamTimings* timings) {
     using szse344::opening_math::numpy_expm1;
     using szse344::opening_math::numpy_pairwise_sum;
     if (stock.orders.size() > static_cast<std::size_t>(INT32_MAX) || stock.retreats.size() > static_cast<std::size_t>(INT32_MAX)
@@ -957,6 +958,8 @@ OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::s
             const auto& axis = quotes[side ^ factor];
             const auto& replacement = replacements[side];
             if (axis.moves.empty() || replacement.empty()) continue;
+            OpeningMatchClock clock(timings != nullptr);
+            const auto time_slot = f42_own_buy_scan_ns + 2 * (2 * factor + side);
             std::vector<sweep::QuoteWindow> submits(stock.orders.size()), cancels(stock.retreats.size());
             sweep::linear_windows_v1(axis.times, submit_times, opening_pair_window_ns,
                 [&](auto index, auto range) { submits[index] = range; });
@@ -998,7 +1001,10 @@ OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::s
                 if (first != last) candidates.push_back({c, std::size_t(first - replacement.begin()),
                     std::size_t(last - replacement.begin())});
             }
-            if (candidates.empty()) continue;
+            if (candidates.empty()) {
+                if (timings) (*timings)[time_slot] = clock.step();
+                continue;
+            }
             std::vector<std::unique_ptr<OpeningGraphBudget::Reservation>> reservations;
             std::vector<std::vector<BboEdge>> shards;
             {
@@ -1034,7 +1040,9 @@ OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::s
                 for (const auto& edge : edges) evidence(factor, {axis.moves[edge.quote], static_cast<std::size_t>(edge.retreat),
                     static_cast<std::size_t>(edge.replacement), edge.score});
             }
+            if (timings) (*timings)[time_slot] = clock.step();
             auto selected = solve_bbo_side(stock, axis, moves, edges, params.penalty, budget);
+            if (timings) (*timings)[time_slot + 1] = clock.step();
             result.selected[factor].insert(result.selected[factor].end(), selected.begin(), selected.end());
         }
     }

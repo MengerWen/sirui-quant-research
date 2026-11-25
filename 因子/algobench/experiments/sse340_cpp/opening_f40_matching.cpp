@@ -25,7 +25,9 @@ struct F40Side {
 
 F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
     std::span<const std::size_t> rows, std::span<const std::size_t> columns, const F40CandidateOptions& options,
-    OpeningGraphBudget& budget, OpeningWorkerSlots* idle_slots, OpeningGraphBudget::Reservation* audit) {
+    OpeningGraphBudget& budget, OpeningWorkerSlots* idle_slots, OpeningGraphBudget::Reservation* audit,
+    std::uint64_t* timings) {
+    OpeningMatchClock clock(timings != nullptr);
     if (rows.size() + columns.size() > static_cast<std::size_t>(INT32_MAX))
         throw std::length_error("F40 graph exceeds native node ranks");
     OpeningGraphBudget::Reservation retained(budget);
@@ -59,6 +61,7 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
             parent[std::max(current_root, right_root)] = merged;
             current_root = merged;
         });
+    if (timings) timings[0] = clock.step();
     if (!builder.size()) return result;
 
     std::vector<Position> active_rows, active_columns;
@@ -88,6 +91,7 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
     }
 
     result.components = static_cast<Integer>(components.size());
+    if (timings) timings[1] = clock.step();
     for (std::size_t i = 0; i < components.size(); ++i) {
         const auto& component = components[i];
         result.max_edges = std::max(result.max_edges, component.edges);
@@ -97,6 +101,7 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
             result.assignment_workers = std::max(result.assignment_workers, workers.count());
             return builder.compact(component.rows, column_rank, workers.count());
         }();
+        if (timings) timings[1] += clock.step();
         const auto view = graph.view();
         const auto real_columns = static_cast<Integer>(component.columns.size());
         std::vector<Integer> selected(component.rows.size(), -1);
@@ -121,6 +126,7 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
             result.selected.push_back({rows[component.rows[row]], columns[component.columns[column]],
                 view.weights[edge - view.columns.begin()]});
         }
+        if (timings) timings[2] += clock.step();
     }
     return result;
 }
@@ -129,7 +135,7 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
 
 F40Matching match_f40_opening(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
     const F40CandidateOptions& options, Integer graph_budget_bytes, OpeningWorkerSlots* idle_slots,
-    bool capture_candidates) {
+    bool capture_candidates, StreamTimings* timings) {
     OpeningGraphBudget budget(graph_budget_bytes);
     OpeningGraphBudget::Reservation axes(budget);
     axes.grow(16 * static_cast<Integer>(episodes.size() + stock.orders.size()));
@@ -157,7 +163,8 @@ F40Matching match_f40_opening(const OpeningCandidateStock& stock, std::span<cons
     OpeningGraphBudget::Reservation buy_audit(budget), sell_audit(budget);
     const auto work = [&](std::size_t side) {
         auto* audit = capture_candidates ? (side == 0 ? &buy_audit : &sell_audit) : nullptr;
-        return match_side(stock, episodes, rows[side], columns[side], options, budget, idle_slots, audit);
+        return match_side(stock, episodes, rows[side], columns[side], options, budget, idle_slots, audit,
+            timings ? timings->data() + (side ? f40_sell_scan_ns : f40_buy_scan_ns) : nullptr);
     };
     std::array<F40Side, 2> sides;
     const OpeningWorkerLease side_worker(idle_slots,
