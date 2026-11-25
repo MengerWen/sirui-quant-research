@@ -1,4 +1,5 @@
 #include "calibration.hpp"
+#include "graph_pool.hpp"
 #include "opening_f40_matching.hpp"
 
 #include <algorithm>
@@ -75,10 +76,52 @@ Observations anchor_support(const StockDay& day, std::span<const szse344::F40Epi
     }
     return result;
 }
+
+std::uint64_t time_window_edges(const StockDay& day, std::span<const szse344::F40Episode> episodes,
+                               std::int64_t wall_ns) {
+    using namespace szse344;
+    if (episodes.empty()) return 0;
+    std::array<std::vector<std::int64_t>, 2> times;
+    for (const auto& order : day.replay.orders) {
+        const auto& submit = day.events[order.event];
+        if (order.type == OrderType::limit && submit.timestamp >= day.midnight + opening)
+            times[order.side == Side::buy ? 0 : 1].push_back(submit.timestamp);
+    }
+    for (auto& side : times) if (!std::is_sorted(side.begin(), side.end())) std::sort(side.begin(), side.end());
+    std::uint64_t edges = 0;
+    for (const auto& episode : episodes) {
+        const auto& side = times[episode.side == Side::buy ? 0 : 1];
+        const auto first = std::upper_bound(side.begin(), side.end(), episode.end_time);
+        const auto latest = episode.end_time > INT64_MAX - wall_ns ? INT64_MAX : episode.end_time + wall_ns;
+        edges += std::upper_bound(first, side.end(), latest) - first;
+    }
+    return edges;
+}
 }  // namespace
 
+szse344::F40Matching match_f40_admitted(const StockDay& day, std::span<const szse344::F40Episode> episodes,
+                                       const szse344::F40CandidateOptions& options, GraphPool& pool,
+                                       WorkerSlots* idle_slots) {
+    if (options.wall_ns < 0) throw std::invalid_argument("F40 search window must be nonnegative");
+    const auto orders = day.replay.orders.size();
+    const auto nodes = episodes.size() + orders;
+    std::uint64_t edges = episodes.size() * orders;
+    auto bytes = f40_reservation(pool, nodes, edges);
+    try {
+        if (256 * nodes + 32 * edges > minimum_graph_bytes) {
+            edges = time_window_edges(day, episodes, options.wall_ns);
+            bytes = f40_reservation(pool, nodes, edges);
+        }
+        const auto reserved = pool.acquire(bytes, idle_slots);
+        return szse344::match_f40_opening(day.events, day.replay, day.midnight, episodes, options, bytes, idle_slots);
+    } catch (const std::exception& failure) {
+        throw std::runtime_error(day.date + "/" + day.code + " F40 estimated_edge_upper_bound="
+            + std::to_string(edges) + " graph_budget_bytes=" + std::to_string(bytes) + ": " + failure.what());
+    }
+}
+
 Observations f40_observations(const StockDay& day, const Scales& scales, const StageParameters& parameters,
-                              std::string_view stage, std::int64_t workspace, Json& audit,
+                              std::string_view stage, GraphPool& pool, Json& audit,
                               WorkerSlots* idle_slots) {
     using namespace szse344;
     const auto episodes = opening_f40_episodes(day.events, day.replay, day.midnight,
@@ -109,8 +152,7 @@ Observations f40_observations(const StockDay& day, const Scales& scales, const S
         return {{"lambda40", std::move(best)}};
     }
     if (stage != "match_1") throw std::invalid_argument("unknown F40 stage");
-    const auto matching = match_f40_opening(day.events, day.replay, day.midnight, episodes, options,
-                                            workspace, idle_slots);
+    const auto matching = match_f40_admitted(day, episodes, options, pool, idle_slots);
     std::vector<PathEdge> paths;
     Json selected = Json::array();
     for (const auto& row : matching.selected) {

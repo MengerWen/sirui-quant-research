@@ -1,4 +1,5 @@
 #include "calibration.hpp"
+#include "graph_pool.hpp"
 #include "receipt_store.hpp"
 #include "stock_pipeline.hpp"
 #include "stream_reductions.hpp"
@@ -108,8 +109,7 @@ struct Cohort {
     Json metrics = Json::object(), receipts = Json::object();
     source::Fetch live;
     std::map<std::string, std::vector<StockDay>> cache;
-    std::atomic<std::uint64_t> retained{0};
-    std::uint64_t peak_admitted = 0, stock_days = 0;
+    std::uint64_t retained = 0, peak_admitted = 0, stock_days = 0;
 };
 
 void progress(const Json& manifest, const fs::path& root, Json fields) {
@@ -137,115 +137,196 @@ std::vector<szse344::ChannelMessage> channel_rows(const Json& day, const std::st
     return result;
 }
 
+// The source cursor sends explicit priority codes as single-stock pages. Keep
+// caller priorities and isolate one clear workload outlier when none was set.
+void prioritize_heavy_stock(source::Plan& plan) {
+    const auto promote = [&](const auto& costs) {
+        if (costs.size() < 4) return;
+        const auto largest = std::max_element(costs.begin(), costs.end(), [](const auto& a, const auto& b) {
+            return a.second < b.second;
+        });
+        const auto total = std::accumulate(costs.begin(), costs.end(), 0.0, [](double sum, const auto& row) {
+            return sum + static_cast<double>(row.second);
+        });
+        if (largest->second > 4 * (total / costs.size())) plan.priority.push_back(largest->first);
+    };
+    if (!plan.priority.empty()) return;
+    if (!plan.l1_trade_counts.empty()) promote(plan.l1_trade_counts);
+    else promote(plan.workload);
+}
+
+source::Metrics read_day(Cohort& cohort, const Json& day, const Json& manifest, const fs::path& root,
+                         source::Options options, StockPipeline& pipeline, std::size_t day_index) {
+    auto plan_document = day.at("plan");
+    const auto date = plan_document.at("date").get<std::string>();
+    const auto end = date + " 09:35:00";
+    if (plan_document.contains("data_time_upper_bound")
+            && plan_document.at("data_time_upper_bound").get<std::string>() != end)
+        throw std::invalid_argument("calibration uses the open-five-minute source cutoff");
+    plan_document["data_time_upper_bound"] = end;
+    auto plan = source::Plan::from_json(plan_document);
+    if (plan.tables.size() != 3 || plan.codes.empty())
+        throw std::invalid_argument("calibration requires exactly three source tables and a stock pool");
+    for (const auto& table : plan.tables)
+        if (!table.intervals.empty()) throw std::invalid_argument("calibration requires pre-open context");
+    prioritize_heavy_stock(plan);
+    const auto fetch = [&]() -> source::Fetch {
+        if (day.contains("replay_tables")) {
+            std::map<std::string, fs::path> paths;
+            for (const std::string name : {"order", "trade", "cancel"})
+                paths.emplace(name, relative_to(root, day.at("replay_tables").at(name)));
+            return source::replay_source(paths);
+        }
+        const auto& live = manifest.at("doris");
+        if (!cohort.live)
+            cohort.live = source::doris_source(relative_to(root, live.at("calendar")), options.query_workers,
+                                               relative_to(root, live.at("prepared_client")));
+        return cohort.live;
+    }();
+    return source::stream(plan, fetch, [&](source::Stock input) {
+        std::uint64_t bytes = 4096, rows = 0;
+        for (const auto& [name, table] : input.tables) {
+            rows += table.table->num_rows();
+            bytes += arrow::util::TotalBufferSize(*table.table);
+        }
+        bytes += rows * (3 * sizeof(szse344::Event) + sizeof(szse344::Order) + 5 * sizeof(szse344::EventSlots));
+        const auto proxy = plan.workload.find(input.code);
+        const auto priority = proxy == plan.workload.end() ? static_cast<double>(rows) : proxy->second;
+        pipeline.submit(day_index, std::move(input), bytes, priority);
+    }, options);
+}
+
 template<class Start, class Process, class Finish>
 void stream_days(Cohort& cohort, const Json& manifest, const fs::path& root, const Json& contract,
-                 const Json& science, std::uint64_t input_budget, unsigned workers, unsigned query_workers,
+                 const Json& science, std::uint64_t input_budget, unsigned workers, source::Options options,
                  bool retain, const Start& start, const Process& process, const Finish& finish) {
-    for (const auto& day : manifest.at("days")) {
-        auto plan_document = day.at("plan");
-        const auto date = plan_document.at("date").get<std::string>();
-        if (const auto cached = cohort.cache.find(date); cached != cohort.cache.end()) {
-            const auto& stocks = cached->second;
+    if (!cohort.cache.empty()) {
+        for (const auto& date : cohort.dates) {
+            const auto& stocks = cohort.cache.at(date);
             start(date, stocks.size());
             parallel_stocks(stocks, workers, process);
             finish(date);
-            continue;
         }
-        const auto end = date + " 09:35:00";
-        if (plan_document.contains("data_time_upper_bound")
-                && plan_document.at("data_time_upper_bound").get<std::string>() != end)
-            throw std::invalid_argument("calibration uses the open-five-minute source cutoff");
-        plan_document["data_time_upper_bound"] = end;
-        const auto plan = source::Plan::from_json(plan_document);
-        if (plan.tables.size() != 3 || plan.codes.empty())
-            throw std::invalid_argument("calibration requires exactly three source tables and a stock pool");
-        for (const auto& table : plan.tables)
-            if (!table.intervals.empty()) throw std::invalid_argument("calibration requires pre-open context");
-        source::Options options;
-        options.query_workers = query_workers;
-        const auto fetch = [&]() -> source::Fetch {
-            if (day.contains("replay_tables")) {
-                std::map<std::string, fs::path> paths;
-                for (const std::string name : {"order", "trade", "cancel"})
-                    paths.emplace(name, relative_to(root, day.at("replay_tables").at(name)));
-                return source::replay_source(paths);
-            }
-            const auto& live = manifest.at("doris");
-            if (!cohort.live)
-                cohort.live = source::doris_source(relative_to(root, live.at("calendar")), query_workers,
-                                                   relative_to(root, live.at("prepared_client")));
-            return cohort.live;
-        }();
-        auto codes = plan.codes;
-        std::sort(codes.begin(), codes.end());
-        start(date, codes.size());
-        std::vector<StockDay> cached(retain ? codes.size() : 0);
-        std::vector<std::string> digests(codes.size());
-        std::vector<std::uint8_t> has_events(codes.size());
-        const auto first_pass = !cohort.receipts.contains(date);
-        const auto input_reserve = input_budget - cohort.retained.load();
-        StockPipeline pipeline(workers, query_workers + 1, retain ? input_reserve / 2 : input_reserve,
-            [&](source::Stock input, WorkerSlots* slots) {
-                const auto index = static_cast<std::size_t>(std::lower_bound(codes.begin(), codes.end(), input.code)
+        return;
+    }
+    struct DayWork {
+        const Json* job;
+        bool first_pass;
+        std::vector<std::string> codes, digests;
+        std::vector<std::uint8_t> has_events;
+        std::vector<StockDay> cached;
+    };
+    struct DayTiming {
+        Clock::time_point source_begin, source_end, reduction_end;
+        source::Metrics metrics;
+    };
+    std::vector<DayTiming> timing(cohort.dates.size());
+    std::optional<DayWork> active;
+    StockPipeline pipeline(workers, options.query_workers + 1, input_budget,
+        [&](source::Stock input, WorkerSlots* slots) -> std::uint64_t {
+            const auto& date = input.date;
+            const auto& code = input.code;
+            try {
+                auto& [day, first_pass, codes, digests, has_events, cached] = *active;
+                const auto index = static_cast<std::size_t>(std::lower_bound(codes.begin(), codes.end(), code)
                                                            - codes.begin());
-                if (index == codes.size() || codes[index] != input.code)
-                    throw std::runtime_error("unexpected calibration stock: " + input.code);
-                const auto& stock = day.at("stocks").at(input.code);
+                if (index == codes.size() || codes[index] != code)
+                    throw std::runtime_error("unexpected calibration stock");
+                const Json& stock = day->at("stocks").at(code);
                 auto normalized = normalize(input, stock.at("metadata"), stock.at("raw_units_per_tick").get<std::int64_t>(),
-                                            channel_rows(day, input.code));
+                                            channel_rows(*day, code));
                 digests[index] = source::identities_sha256(normalized.input);
-                if (day.contains("expected_input_sha256"))
-                    source::verify_sha256(digests[index], day.at("expected_input_sha256").at(input.code).get<std::string>());
+                if (day->contains("expected_input_sha256")) {
+                    const Json& expected = day->at("expected_input_sha256").at(code);
+                    source::verify_sha256(digests[index], expected.get<std::string>());
+                }
                 if (!first_pass)
                     source::verify_sha256(digests[index],
-                        cohort.receipts.at(date).at("input_sha256_by_stock").at(input.code).get<std::string>());
+                        cohort.receipts.at(date).at("input_sha256_by_stock").at(code).get<std::string>());
                 has_events[index] = !normalized.events.empty();
                 input.tables.clear();
                 process(index, normalized, slots);
-                if (retain) {
-                    const auto bytes = normalized.events.capacity() * sizeof(szse344::Event)
-                        + normalized.replay.orders.capacity() * (sizeof(szse344::Order) + 4 * sizeof(szse344::EventSlots))
-                        + normalized.replay.slots.capacity() * sizeof(szse344::EventSlots);
-                    const auto previous = cohort.retained.fetch_add(bytes, std::memory_order_relaxed);
-                    if (previous + bytes > input_budget - input_reserve / 2)
-                        throw std::length_error("bounded replay cache exceeds input budget");
-                    cached[index] = std::move(normalized);
-                }
-            });
-        const auto telemetry = source::stream(plan, fetch, [&](source::Stock input) {
-            std::uint64_t bytes = 0, rows = 0;
-            for (const auto& [name, table] : input.tables) {
-                rows += table.table->num_rows();
-                bytes += arrow::util::TotalBufferSize(*table.table);
+                if (!retain) return 0;
+                const auto bytes = normalized.events.capacity() * sizeof(szse344::Event)
+                    + normalized.replay.orders.capacity() * (sizeof(szse344::Order) + 4 * sizeof(szse344::EventSlots))
+                    + normalized.replay.slots.capacity() * sizeof(szse344::EventSlots);
+                cached[index] = std::move(normalized);
+                return bytes;
+            } catch (const std::exception& failure) {
+                throw std::runtime_error(date + "/" + code + ": " + failure.what());
             }
-            bytes += rows * (3 * sizeof(szse344::Event) + sizeof(szse344::Order) + 5 * sizeof(szse344::EventSlots));
-            const auto proxy = plan.workload.find(input.code);
-            const auto priority = proxy == plan.workload.end() ? static_cast<double>(rows) : proxy->second;
-            pipeline.submit(std::move(input), bytes, priority);
-        }, options);
-        cohort.peak_admitted = std::max(cohort.peak_admitted, pipeline.finish() + cohort.retained.load());
-        Json identities = Json::object(), no_evidence = Json::array();
-        std::size_t evidence = 0;
-        for (std::size_t i = 0; i < codes.size(); ++i) {
-            if (digests[i].empty()) throw std::runtime_error("missing calibration stock: " + codes[i]);
-            identities[codes[i]] = std::move(digests[i]);
-            if (!has_events[i]) no_evidence.push_back(codes[i]);
-            else ++evidence;
+        });
+    const auto& days = manifest.at("days");
+    std::jthread producer([&] {
+        try {
+            for (std::size_t i = 0; i < days.size(); ++i) {
+                pipeline.read_day(i, [&](std::stop_token stop) {
+                    timing[i].source_begin = Clock::now();
+                    options.stop = stop;
+                    timing[i].metrics = read_day(cohort, days.at(i), manifest, root, options, pipeline, i);
+                    timing[i].source_end = Clock::now();
+                });
+            }
+        } catch (...) {
+            pipeline.fail(std::current_exception());
         }
-        if (!evidence || identities.size() != plan.codes.size())
-            throw std::runtime_error("day stock coverage differs: " + date);
-        if (first_pass) {
-            cohort.stock_days += codes.size();
-            cohort.metrics[date] = telemetry.json();
-            cohort.receipts[date] = {{"scientific_code_sha256", science.at("content_sha256")},
-                {"replay_options", contract.at("replay_options")}, {"resolved_replay_options", contract.at("resolved_replay_options")},
-                {"worker_lineage_sha256", hash(identities)}, {"expected_stock_days", plan.codes.size()},
-                {"evidence_stock_days", evidence}, {"no_evidence_codes", no_evidence}, {"rejected_stock_days", 0},
-                {"input_sha256_by_stock", identities}};
+    });
+    const bool first_scan = cohort.receipts.empty();
+    try {
+        for (std::size_t i = 0; i < days.size(); ++i) {
+            const auto& date = cohort.dates[i];
+            const auto& day = days.at(i);
+            auto codes = day.at("plan").at("codes").get<std::vector<std::string>>();
+            std::sort(codes.begin(), codes.end());
+            codes.erase(std::unique(codes.begin(), codes.end()), codes.end());
+            const auto count = codes.size();
+            active.emplace(DayWork{&day, !cohort.receipts.contains(date), std::move(codes),
+                std::vector<std::string>(count), std::vector<std::uint8_t>(count),
+                std::vector<StockDay>(retain ? count : 0)});
+            start(date, count);
+            pipeline.activate(i);
+            pipeline.drain(i);
+            Json identities = Json::object(), no_evidence = Json::array();
+            std::size_t evidence = 0;
+            for (std::size_t j = 0; j < count; ++j) {
+                if (active->digests[j].empty()) throw std::runtime_error("missing calibration stock: " + active->codes[j]);
+                identities[active->codes[j]] = std::move(active->digests[j]);
+                if (!active->has_events[j]) no_evidence.push_back(active->codes[j]);
+                else ++evidence;
+            }
+            if (!evidence || identities.size() != count)
+                throw std::runtime_error("day stock coverage differs: " + date);
+            if (active->first_pass) {
+                cohort.stock_days += count;
+                cohort.receipts[date] = {{"scientific_code_sha256", science.at("content_sha256")},
+                    {"replay_options", contract.at("replay_options")}, {"resolved_replay_options", contract.at("resolved_replay_options")},
+                    {"worker_lineage_sha256", hash(identities)}, {"expected_stock_days", count},
+                    {"evidence_stock_days", evidence}, {"no_evidence_codes", no_evidence}, {"rejected_stock_days", 0},
+                    {"input_sha256_by_stock", identities}};
+            }
+            if (retain) cohort.cache.emplace(date, std::move(active->cached));
+            finish(date);
+            timing[i].reduction_end = Clock::now();
+            progress(manifest, root, {{"phase", "source_day"}, {"date", date}, {"stocks", count}});
         }
-        if (retain) cohort.cache.emplace(date, std::move(cached));
-        finish(date);
-        progress(manifest, root, {{"phase", "source_day"}, {"date", date}, {"stocks", identities.size()}});
+    } catch (...) {
+        pipeline.fail(std::current_exception());
+        throw;
+    }
+    producer.join();
+    cohort.retained = pipeline.retained_bytes();
+    cohort.peak_admitted = std::max(cohort.peak_admitted, pipeline.peak_bytes());
+    if (first_scan) {
+        for (std::size_t i = 0; i < timing.size(); ++i) {
+            auto metrics = timing[i].metrics.json();
+            double overlap = 0;
+            if (i > 0) {
+                const auto end = std::min(timing[i - 1].reduction_end, timing[i].source_end);
+                overlap = std::max(0., std::chrono::duration<double>(end - timing[i].source_begin).count());
+            }
+            metrics["source_overlap_with_previous_day_seconds"] = overlap;
+            cohort.metrics[cohort.dates[i]] = std::move(metrics);
+        }
     }
 }
 
@@ -271,9 +352,9 @@ struct StageRun {
         audit.resize(count);
     }
 
-    void score(std::size_t index, const StockDay& stock, const Scales& scales, std::int64_t workspace,
+    void score(std::size_t index, const StockDay& stock, const Scales& scales, GraphPool& pool,
                WorkerSlots* slots) {
-        stocks[index] = reduce_observations(f40_observations(stock, scales, input, name, workspace, audit[index], slots));
+        stocks[index] = reduce_observations(f40_observations(stock, scales, input, name, pool, audit[index], slots));
         for (const auto& [id, run] : stocks[index]) audit[index]["supports"][id] = quality(run);
     }
 
@@ -391,16 +472,27 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     const auto science = setup_science(job, root);
     const auto workers = job.value("workers", 12U);
     const auto query_workers = job.value("query_workers", 2U);
-    const auto graph_bytes = job.value("graph_bytes_per_worker", 1LL << 30);
+    const auto legacy_graph_bytes = job.value("graph_bytes_per_worker", gib);
     const auto input_bytes = job.value("retained_input_bytes", 48ULL << 30);
     const auto support_bytes = job.value("support_memory_bytes", 4ULL << 30);
     const auto spill_bytes = job.value("support_spill_bytes", 32ULL << 30);
-    constexpr auto source_memory = 2ULL * (768ULL << 20) + 2ULL * 3 * source::hard_bytes;
-    if (!workers || workers > 16 || !query_workers || query_workers > 2 || graph_bytes < 64LL << 20
-        || graph_bytes > 16LL << 30 || input_bytes < 1 * (1ULL << 20) || input_bytes > 80ULL << 30
-        || support_bytes > 16ULL << 30 || spill_bytes > 128ULL << 30
-        || static_cast<std::uint64_t>(graph_bytes) * workers + input_bytes + support_bytes + source_memory > 88ULL << 30)
+    source::Options source_options;
+    source_options.query_workers = query_workers;
+    // At most one source stream can run, with two PageWork instances. F40
+    // scoring uses at most 8 MiB of tile columns per occupied compute slot.
+    const auto source_memory = 2 * (source_options.page_bytes + source_options.inflight_bytes);
+    const auto tile_memory = workers * (8ULL << 20);
+    constexpr auto admission_limit = 88 * gib;
+    if (!workers || workers > 16 || !query_workers || query_workers > 2 || legacy_graph_bytes < minimum_graph_bytes
+        || legacy_graph_bytes > admission_limit || input_bytes < (1ULL << 20) || input_bytes > 80 * gib
+        || support_bytes > 16 * gib || spill_bytes > 128 * gib
+        || input_bytes + support_bytes + source_memory + tile_memory >= admission_limit)
         throw std::invalid_argument("worker, retained input, or workspace budget differs");
+    const std::uint64_t graph_headroom = admission_limit - input_bytes - support_bytes - source_memory - tile_memory;
+    const auto pool_bytes = job.value("graph_pool_bytes", graph_headroom);
+    if (pool_bytes > graph_headroom)
+        throw std::invalid_argument("graph_pool_bytes exceeds the 88 GiB in-flight admission limit");
+    GraphPool graph_pool(pool_bytes, job.value("max_stock_graph_bytes", std::min(32 * gib, pool_bytes)));
     const auto calendar = contract.at("full_calendar").get<std::vector<std::string>>();
     if (calendar.size() != 601 || sha_dates(calendar) != full_dates_sha)
         throw std::invalid_argument("frozen 601-day calendar differs");
@@ -418,7 +510,7 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     Cohort cohort;
     cohort.dates = requested_dates;
     const auto scan = [&](bool retain, const auto& start, const auto& score, const auto& finish) {
-        stream_days(cohort, job, root, contract, science, input_bytes, workers, query_workers,
+        stream_days(cohort, job, root, contract, science, input_bytes, workers, source_options,
                     retain, start, score, finish);
     };
     Scales scales{};
@@ -463,7 +555,21 @@ Json calibrate(const Json& job, const fs::path& manifest) {
         day_support_bytes = 0;
     };
     const auto structural_score = [&](std::size_t i, const StockDay& stock, WorkerSlots* slots) {
-        structural_rows[i] = reduce_observations(structural_observations(stock, scales, graph_bytes, slots));
+        const auto cap = graph_pool.stock_limit();
+        auto bytes = std::min(cap, minimum_graph_bytes + stock.events.size() * std::uint64_t{2048});
+        for (;;) {
+            const auto reserved = graph_pool.acquire(bytes, slots);
+            try {
+                structural_rows[i] = reduce_observations(structural_observations(stock, scales, bytes, slots));
+                break;
+            } catch (const StructuralWorkspaceExceeded& failure) {
+                if (bytes == cap)
+                    throw std::length_error(std::string(failure.what()) + " estimated_edge_upper_bound="
+                        + std::to_string(stock.events.size() * stock.replay.orders.size())
+                        + " graph_budget_bytes=" + std::to_string(bytes));
+            }
+            bytes = std::min(cap, std::max(bytes * 2, legacy_graph_bytes));
+        }
         account(structural_rows[i]);
         metadata[i] = stock.metadata;
         metadata[i]["code"] = stock.code;
@@ -495,7 +601,7 @@ Json calibrate(const Json& job, const fs::path& manifest) {
         if (!fused) return;
         structural_score(i, stock, slots);
         for (const auto& stage : stages) {
-            stage->score(i, stock, scales, graph_bytes, slots);
+            stage->score(i, stock, scales, graph_pool, slots);
             account(stage->stocks[i]);
         }
     }, [&](const auto& date) {
@@ -570,7 +676,7 @@ Json calibrate(const Json& job, const fs::path& manifest) {
         [&](StageRun& stage) {
             scan(false, [&](const auto&, auto count) { stage.start(count); day_support_bytes = 0; },
                 [&](std::size_t i, const StockDay& stock, WorkerSlots* slots) {
-                    stage.score(i, stock, scales, graph_bytes, slots);
+                    stage.score(i, stock, scales, graph_pool, slots);
                     account(stage.stocks[i]);
                 }, [&](const auto& date) { stage.finish_day(date); });
         }, resident, disk, reduction_resources);
@@ -643,7 +749,11 @@ Json calibrate(const Json& job, const fs::path& manifest) {
         {"dates", cohort.dates}, {"manifest_sha256", publication::hash_file(manifest).sha256},
         {"artifacts", artifacts}, {"source_metrics", cohort.metrics}, {"worker_count", workers},
         {"legacy_calibration_assignment_abi", calibration_assignment_abi()},
-        {"retained_event_and_replay_bytes", cohort.retained.load()}, {"phase_wall_seconds", wall},
+        {"retained_event_and_replay_bytes", cohort.retained}, {"phase_wall_seconds", wall},
+        {"graph_resources", graph_pool.metrics()},
+        {"memory_admission", {{"limit_bytes", admission_limit}, {"graph_pool_bytes", pool_bytes},
+            {"input_budget_bytes", input_bytes}, {"support_budget_bytes", support_bytes},
+            {"source_reserved_bytes", source_memory}, {"tile_reserved_bytes", tile_memory}}},
         {"peak_admitted_input_and_replay_bytes", cohort.peak_admitted}, {"reduction_resources", reduction_resources},
         {"process_cpu_seconds", static_cast<double>(std::clock() - cpu_started) / CLOCKS_PER_SEC},
         {"factor_scale_readback", consumer}};

@@ -1,4 +1,5 @@
 #include "calibration.hpp"
+#include "graph_pool.hpp"
 
 // Extend the stock cursor at its existing batch-scoring and support-only
 // reduction boundaries without exporting production-private layouts.
@@ -194,7 +195,8 @@ std::array<OpeningPairWinners, 2> structural_pairs(
             for (auto& state : bbo) {
                 state.graph.admit = [&](std::int64_t bytes) {
                     const auto used = bbo[0].retained() + bbo[1].retained() + geometry[0].retained() + geometry[1].retained();
-                    if (bytes > budget - used) throw std::length_error("BBO calibration support exceeds worker budget");
+                    if (bytes > budget - used)
+                        throw szse_calibration::StructuralWorkspaceExceeded("BBO calibration support exceeds worker budget");
                 };
             }
             with_prepared_candidate_cursor(stock, options, [&](CandidateCursor& cursor) {

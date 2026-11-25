@@ -1,3 +1,4 @@
+#include "graph_pool.hpp"
 #include "stock_pipeline.hpp"
 #include "stream_reductions.hpp"
 #include "opening_f40.hpp"
@@ -6,6 +7,7 @@
 #include <atomic>
 #include <chrono>
 #include <iostream>
+#include <latch>
 #include <sys/resource.h>
 
 namespace {
@@ -40,20 +42,97 @@ Json pipeline(bool optimized, unsigned workers) {
         const auto i = std::stoul(stock.code);
         std::this_thread::sleep_for(score_delay);
         rows.at(i) = static_cast<unsigned>(i * (i + 1));
+        return std::uint64_t{0};
     };
     StockPipeline pool(workers, 1, count * 64, score);
-    std::vector<source::Stock> collected;
-    for (unsigned i = 0; i < count; ++i) {
-        std::this_thread::sleep_for(source_delay);
-        source::Stock stock{"2026-04-21", std::to_string(i), {}};
-        if (optimized) pool.submit(std::move(stock), 64, i);
-        else collected.push_back(std::move(stock));
-    }
-    reading = false;
-    for (auto& stock : collected) pool.submit(std::move(stock), 64, 0);
-    require(pool.finish() <= count * 64, "input queue exceeded byte budget");
+    pool.activate(0);
+    pool.read_day(0, [&](std::stop_token) {
+        std::vector<source::Stock> collected;
+        for (unsigned i = 0; i < count; ++i) {
+            std::this_thread::sleep_for(source_delay);
+            source::Stock stock{"2026-04-21", std::to_string(i), {}};
+            if (optimized) pool.submit(0, std::move(stock), 64, i);
+            else collected.push_back(std::move(stock));
+        }
+        reading = false;
+        for (auto& stock : collected) pool.submit(0, std::move(stock), 64, 0);
+    });
+    pool.drain(0);
+    require(pool.peak_bytes() <= count * 64, "input queue exceeded byte budget");
     require(overlapped == optimized, "source and scoring overlap differs");
     return rows;
+}
+
+Json cross_day(unsigned workers) {
+    std::latch buffered(1);
+    std::atomic<unsigned> earliest = 0;
+    std::array<double, 3> observations{};
+    StockPipeline pipe(workers, 0, 256, [&](source::Stock stock, WorkerSlots*) -> std::uint64_t {
+        const auto index = std::stoul(stock.code);
+        if (index == 0) {
+            buffered.wait();
+            require(earliest == 0, "next date scored before previous date completed");
+        } else {
+            unsigned unset = 0;
+            earliest.compare_exchange_strong(unset, index);
+        }
+        observations.at(index) = static_cast<double>(1 + index) / 7;
+        return index == 0 ? 32 : 0;
+    });
+    pipe.activate(0);
+    std::jthread reader([&] {
+        try {
+            pipe.read_day(0, [&](std::stop_token) { pipe.submit(0, {"2026-04-21", "0", {}}, 128, 1); });
+            pipe.read_day(1, [&](std::stop_token) {
+                pipe.submit(1, {"2026-04-22", "1", {}}, 64, 10);
+                pipe.submit(1, {"2026-04-22", "2", {}}, 64, 100);
+            });
+        } catch (...) {
+            pipe.fail(std::current_exception());
+        }
+        buffered.count_down();
+    });
+    pipe.drain(0);
+    require(earliest == 0, "next date scored before reduction");
+    pipe.activate(1);
+    pipe.drain(1);
+    require(pipe.peak_bytes() == 256 && pipe.retained_bytes() == 32, "cross-day admission accounting changed");
+    if (workers == 1) require(earliest == 2, "heavy stock did not run first");
+    return {observations.at(0), observations.at(1), observations.at(2)};
+}
+
+void graph_budget() {
+    GraphPool pool(32 * gib, 24 * gib);
+    constexpr std::uint64_t edges = 570'171'361, nodes = 500'000;
+    const auto heavy = f40_reservation(pool, nodes, edges);
+    require(heavy == 32 * edges + 256 * nodes && heavy > 16 * gib, "extreme F40 reservation differs");
+    {
+        const auto main = pool.acquire(heavy, nullptr);
+        const auto small = pool.acquire(minimum_graph_bytes, nullptr);
+        require(pool.metrics().at("peak_admitted_bytes") == heavy + minimum_graph_bytes,
+                "shared pool did not fit the heavy and small stocks");
+    }
+    WorkerSlots slots(1);
+    std::latch waiting(1);
+    std::atomic_bool admitted = false;
+    std::jthread contender;
+    {
+        const auto all = pool.acquire(24 * gib, nullptr);
+        contender = std::jthread([&] {
+            slots.acquire();
+            waiting.count_down();
+            const auto lease = pool.acquire(24 * gib, &slots);
+            admitted = true;
+            slots.release();
+        });
+        waiting.wait();
+        slots.acquire();
+        const bool premature = admitted;
+        slots.release();
+        require(!premature, "concurrent graphs exceeded the shared pool");
+    }
+    contender.join();
+    require(admitted && pool.metrics().at("peak_admitted_bytes") == 24 * gib, "released graph bytes were not reusable");
 }
 
 Support sample(std::size_t day) {
@@ -111,6 +190,21 @@ Json f40(unsigned workers) {
         });
     require(scans[0].positive > 4'000'000, "F40 fixture did not cross the parallel-work threshold");
     require(leased == workers, "F40 scan did not borrow the available workers");
+    if (workers == 1) {
+        StockDay day{"2024-12-30", "001391", 0, 1, {}, {}, std::move(events), plan};
+        GraphPool restricted(minimum_graph_bytes, minimum_graph_bytes);
+        try {
+            match_f40_admitted(day, episodes, options, restricted, nullptr);
+            throw std::logic_error("over-budget F40 graph was admitted");
+        } catch (const std::runtime_error& failure) {
+            const std::string_view message(failure.what());
+            require(message.starts_with("2024-12-30/001391 F40 estimated_edge_upper_bound=11758600"),
+                    "F40 failure does not identify stock and estimated edge count");
+            require(message.find("graph_budget_bytes=67108864") != message.npos &&
+                    message.find("F40 graph exceeds the recorded edge budget") != message.npos,
+                    "F40 failure lacks graph budget and native error");
+        }
+    }
     return {scans[0].eligible, scans[0].positive, quality(stock_support(std::move(best)))};
 }
 
@@ -161,6 +255,9 @@ int main(int argc, char** argv) {
         abba("pipeline", [](bool optimized) { return pipeline(optimized, 16); });
         const auto admission = pipeline(true, 1);
         require(admission == pipeline(true, 4) && admission == pipeline(true, 16), "pipeline result changed by workers");
+        const auto prefetched = cross_day(1);
+        require(prefetched == cross_day(4) && prefetched == cross_day(16), "cross-day result changed by workers");
+        graph_budget();
         abba("f40", [](bool optimized) { return f40(optimized ? 16 : 1); });
         require(f40(1) == f40(4), "F40 support changed by workers");
         require(support(false) == support(true), "exact 683-day merge changed support digest");

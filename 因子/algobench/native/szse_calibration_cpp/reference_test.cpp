@@ -87,12 +87,43 @@ void check(const Json& oracle, const path& output) {
         }
     }
 }
+
+void check_large_graph_configuration(const path& output) {
+    constexpr auto gib = 1ULL << 30;
+    const auto root = output.parent_path();
+    auto job = read_json(root / "job.json");
+    job["workers"] = 4;
+    job["graph_bytes_per_worker"] = 17 * gib;
+    job["graph_pool_bytes"] = 32 * gib;
+    job["max_stock_graph_bytes"] = 24 * gib;
+    const auto target = root / "large-graph-configuration";
+    job["output"]["root"] = "large-graph-configuration";
+    const auto manifest = root / "large-graph-job.json";
+    szse_calibration::publication::durable_bytes(manifest, job.dump());
+    szse_calibration::calibrate(job, manifest);
+    const auto receipt = read_json(target / "receipt.json");
+    const auto& graph = receipt.at("graph_resources");
+    require_equal(graph.at("pool_bytes"), 32 * gib, "shared graph pool");
+    require_equal(graph.at("max_stock_bytes"), 24 * gib, "large per-stock graph limit");
+    if (graph.at("peak_admitted_bytes").get<std::uint64_t>() > gib)
+        throw std::runtime_error("small stocks used disproportionate graph reservations");
+    const auto& memory = receipt.at("memory_admission");
+    std::uint64_t reserved = 0;
+    for (const auto part : {"graph_pool_bytes", "input_budget_bytes", "support_budget_bytes",
+                            "source_reserved_bytes", "tile_reserved_bytes"})
+        reserved += memory.at(part).get<std::uint64_t>();
+    if (reserved > 88 * gib || reserved > memory.at("limit_bytes").get<std::uint64_t>())
+        throw std::runtime_error("combined memory reservations exceed the 88 GiB limit");
+    for (const auto artifact : {"kernel.json", "f40_stages.json"})
+        require_equal(read_json(target / artifact), read_json(output / artifact), artifact);
+}
 }  // namespace
 
 int main(int argc, char** argv) {
     try {
         if (argc != 3) throw std::invalid_argument("expected oracle file and output directory");
         check(read_json(argv[1]), argv[2]);
+        check_large_graph_configuration(argv[2]);
         std::cout << "Frozen kernel, structure and F40 reference passed\n";
         return 0;
     } catch (const std::exception& failure) {

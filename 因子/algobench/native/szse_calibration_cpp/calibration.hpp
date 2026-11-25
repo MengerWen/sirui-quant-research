@@ -70,8 +70,9 @@ Observations structural_observations(const StockDay&, const Scales&, std::int64_
 void collect_book_support(Observations&, const StockDay&, const Scales&, const szse344::OpeningPrestate&,
                           WorkerSlots* idle_slots = nullptr);
 Values path_support(std::span<const PathEdge>, bool bottleneck);
+class GraphPool;
 Observations f40_observations(const StockDay&, const Scales&, const StageParameters&,
-                              std::string_view stage, std::int64_t workspace, Json& audit,
+                              std::string_view stage, GraphPool&, Json& audit,
                               WorkerSlots* idle_slots = nullptr);
 
 Support stock_support(Values values);
