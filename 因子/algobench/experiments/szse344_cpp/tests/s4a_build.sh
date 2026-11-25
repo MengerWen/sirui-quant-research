@@ -3,7 +3,7 @@ set -eu
 ulimit -c 0
 
 build=.local-build/scratch
-deps=.local-build/keep/frozen-deps
+deps=${S4A_FROZEN_DEPS:-.local-build/keep/frozen-deps}
 src=因子/algobench/experiments/szse344_cpp
 native=因子/algobench/native
 mkdir -p "$build/tmp" "$build/common"
@@ -30,17 +30,22 @@ case "$1" in
             gcc -c "$assembly" -o "$build/common/${assembly##*/}.o"
         done
         ;;
-    baseline|baseline-audit|current|current-*)
+    baseline|baseline-audit|baseline-hotfix-audit|current|current-*)
         file="$src/opening_candidates.cpp"
         case "$1" in baseline*) file="$build/baseline.cpp" ;; esac
         case "$1" in
             *-audit)
                 marker='    if (!graph.count) return {};'
-                awk -v marker="$marker" '
+                awk -v marker="$marker" -v version="$1" '
                     { sub(/\r$/, "") }
                     $0 == marker { print "    s4a::capture_graph(factor, graph);"; ++hits }
+                    version == "baseline-hotfix-audit" && /const auto release_batch_bytes =/ {
+                        print "if (trace) std::osyncstream(std::clog) << \"S4A_BASELINE_CHUNK \""
+                        print "    << chunk.side << \" \" << chunk.work << \" \" << replacement_batch << std::endl;"
+                        ++baseline_hits
+                    }
                     { print }
-                    END { if (hits != 1) exit 1 }
+                    END { if (hits != 1 || (version == "baseline-hotfix-audit" && baseline_hits != 1)) exit 1 }
                 ' "$file" > "$build/$1.cpp"
                 compile -include "$src/tests/s4a_edge_capture.hpp" -c "$build/$1.cpp" -o "$build/$1.o"
                 ;;

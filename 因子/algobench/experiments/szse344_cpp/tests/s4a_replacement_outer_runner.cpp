@@ -5,67 +5,78 @@
 
 namespace {
 
-std::vector<Event> small_window(int stock) {
+std::vector<Event> window_fixture(int stock, int shape) {
+    const bool chunk_stress = shape >= 5;
     EventBuilder b{{}, opening - second, 0, 370 + stock};
     b.submit(true, 99'500, 1000);
     b.submit(false, 100'500, 1000);
-    for (int wave = 0; wave < 3 + stock % 4; ++wave) {
+    const int waves = chunk_stress ? 5 : 3 + stock % 4;
+    for (int wave = 0; wave < waves; ++wave) {
+        const bool dense_quotes = shape == 6 && wave == 0;
         const auto start = opening + (5 + 4 * wave) * second;
         b.time = start;
-        const int width = 36 + (stock % 5) * 11;
-        std::array<std::vector<std::int64_t>, 2> old_orders;
-        for (int i = 0; i < width; ++i) {
-            old_orders[0].push_back(b.submit(true, 99'600, 120));
-            old_orders[1].push_back(b.submit(false, 100'400, 120));
+        const int width = chunk_stress ? 3'400 : 36 + (stock % 5) * 11;
+        const int sell_width = chunk_stress ? 7'200 : width;
+        struct Order { std::int64_t id, quantity; };
+        std::array<std::vector<Order>, 2> old_orders;
+        for (int i = 0; i < sell_width; ++i) {
+            const auto quantity = dense_quotes ? 105 + i % 29 : 120;
+            if (i < width) old_orders[0].push_back({b.submit(true, 99'600, quantity), quantity});
+            old_orders[1].push_back({b.submit(false, 100'400, quantity), quantity});
         }
-        for (int step = 0; step < 7 + stock % 3; ++step) {
-            b.time += 10 * ms;
+        const int quote_steps = dense_quotes ? 240 : (chunk_stress ? 80 : 7 + stock % 3);
+        for (int step = 0; step < quote_steps; ++step) {
+            b.time += (dense_quotes ? 1 : (chunk_stress ? 2 : 10)) * ms;
             const auto bid = b.submit(true, 99'800 + (step % 2) * 100, 135);
             const auto ask = b.submit(false, 100'200 - (step % 2) * 100, 135);
             b.cancel(bid, 135);
             b.cancel(ask, 135);
         }
-        b.time = start + 100 * ms;
-        for (int i = 0; i < width; ++i) {
-            b.submit(true, 99'700 + (i % 2) * 100, 75);
-            b.submit(false, 100'300 - (i % 2) * 100, 75);
+        b.time = start + (dense_quotes ? 260 : (chunk_stress ? 200 : 100)) * ms;
+        for (int i = 0; i < sell_width; ++i) {
+            const auto quantity = dense_quotes ? 75 + i % 27 : 75;
+            if (i < width) b.submit(true, 99'700 + (i % 2) * 100, quantity);
+            b.submit(false, 100'300 - (i % 2) * 100, quantity);
         }
         b.time += 4 * ms;
         for (const auto& side : old_orders) {
-            for (const auto id : side) {
+            for (const auto& [id, quantity] : side) {
                 b.cancel(id, 10);
                 b.cancel(id, 10);
             }
         }
         b.time += 5 * ms;
-        for (int i = 0; i < width; ++i) {
-            b.submit(true, 99'800, 75);
-            b.submit(false, 100'200, 75);
+        for (int i = 0; i < sell_width; ++i) {
+            const auto quantity = dense_quotes ? 75 + i % 27 : 75;
+            if (i < width) b.submit(true, 99'800, quantity);
+            b.submit(false, 100'200, quantity);
         }
         b.time += 50 * ms;
         for (const auto& side : old_orders) {
-            for (const auto id : side) b.cancel(id, 100);
+            for (const auto& [id, quantity] : side) b.cancel(id, quantity - 20);
         }
     }
     keep_opening_events(b.events, 0);
     return b.events;
 }
 
-void ordinary(bool full, bool small_budget, int permits, bool verify, S2cRunResult& result) {
-    const Signature sig{.3, 4000., .45, 3., 1., 1., 1., 1., .4, 2., 0, 2, 0};
+void window_bbo(int shape, int permits, bool verify, S2cRunResult& result) {
+    const bool full = shape == 3, small_budget = shape == 4, chunk_stress = shape >= 5;
+    const Signature sig{.3, chunk_stress ? 100'000. : 4000., .45, 3., 1., 1., 1., 1., .4, 2., 0, 2, 0};
     auto repost = std::array{sig, sig, sig};
     repost[0].quantity_source = 0;
     repost[1].quantity_source = repost[2].quantity_source = 1;
     repost[0].include_price = repost[1].include_price = 1;
     const auto residual = std::as_bytes(std::span(&repost[2], 1));
     std::counting_semaphore<16> slots(permits);
-    auto options = make_options((small_budget ? 4LL : 160LL) << 20, &slots, sig, repost, 4000);
+    const auto memory_mib = chunk_stress ? 8192LL : (small_budget ? 4LL : 160LL);
+    auto options = make_options(memory_mib << 20, &slots, sig, repost, 4000);
     options.parallel_iceberg = false;
     Capture capture{result};
-    const int stock_count = small_budget ? 1 : 16;
-    if (verify) capture.section("ordinary stock BBO matches and order scores");
+    const int stock_count = small_budget || chunk_stress ? 1 : 16;
+    if (verify) capture.section("window fixture BBO matches and order scores");
     for (int stock = 0; stock < stock_count; ++stock) {
-        const auto events = small_window(stock);
+        const auto events = window_fixture(stock, shape);
         const auto plan = make_replay_plan(events, 0);
         s4a::audit_stock = stock;
         if (full) {
@@ -99,7 +110,10 @@ void ordinary(bool full, bool small_budget, int permits, bool verify, S2cRunResu
             result.bbo_scored += bbo.scored_candidates;
             result.bbo_edges += bbo.retained_edges[0] + bbo.retained_edges[1];
             result.bbo_matches += bbo.rows.size();
+            result.bbo_ordering_ns += bbo.ordering_nanoseconds;
+            result.bbo_assignment_ns += bbo.assignment_nanoseconds;
             if (verify) {
+                capture.range(bbo.retained_edges);
                 capture.row(bbo.rows.size(), bbo.transitions, bbo.enumerated_candidates, bbo.scored_candidates);
                 for (const auto& row : bbo.rows) {
                     capture.row(row.factor, row.event_sequence, row.side, row.old_id, row.new_id, row.action_time,
@@ -109,7 +123,7 @@ void ordinary(bool full, bool small_budget, int permits, bool verify, S2cRunResu
         }
         check_permits(slots, permits);
     }
-    if (result.bbo_matches == 0) throw std::logic_error("ordinary fixture produced no BBO matches");
+    if (result.bbo_matches == 0) throw std::logic_error("window fixture produced no BBO matches");
 }
 
 std::int64_t peak_rss_kib() {
@@ -141,7 +155,7 @@ void run_s4a_case(int shape, int permits, bool verify, S2cRunResult& result, std
     try {
         if (shape == 0) run_s2c_skewed_bbo(permits, (2LL << 30) + (64LL << 20), verify, result);
         else if (shape == 1) run_s2c_heavy_full(permits, verify, result);
-        else ordinary(shape == 3, shape == 4, permits, verify, result);
+        else window_bbo(shape, permits, verify, result);
     } catch (...) {
         s4a::audit = nullptr;
         throw;
