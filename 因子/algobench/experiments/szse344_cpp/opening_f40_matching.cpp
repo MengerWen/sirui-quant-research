@@ -195,38 +195,12 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
     std::vector<Position> order_positions(plan.orders.size(), -1);
     for (std::size_t i = 0; i < right.size(); ++i) order_positions[right[i].slot] = static_cast<Position>(i);
     std::iota(parent.begin(), parent.end(), 0);
-    std::optional<f40_assignment::CsrBuilderV1> builder(std::in_place, left_count, edge_limit);
-    constexpr std::int64_t chunk_page_size = 4096;
-    struct ChunkEdgeStore {
-        struct Page {
-            Position columns[chunk_page_size];
-            double weights[chunk_page_size];
-        };
-        struct RowSpan {
-            Position row;
-            std::int64_t count;
-        };
-        std::vector<RowSpan> rows;
-        std::vector<std::unique_ptr<Page>> pages;
-        std::int64_t count = 0;
-
-        void append(Position row, Position col, double weight) {
-            if (rows.empty() || rows.back().row != row) rows.push_back({row, 1});
-            else ++rows.back().count;
-            const auto pos = count % chunk_page_size;
-            if (!pos) pages.push_back(std::make_unique_for_overwrite<Page>());
-            auto& page = *pages.back();
-            page.columns[pos] = col;
-            page.weights[pos] = weight;
-            ++count;
-        }
-    };
+    std::optional<f40_assignment::CsrBuilderV1> builder;
+    std::optional<f40_assignment::ChunkedCsrBuilderV2> chunk_builder;
     struct WorkerDsu {
         std::vector<Position> parent;
         Position current_left = -1, current_root = -1;
     };
-    bool parallel_scan = false;
-    std::vector<ChunkEdgeStore> chunk_stores;
     std::vector<WorkerDsu> worker_dsus;
     std::atomic<std::int64_t> global_edges{0};
     Position current_left = -1, current_root = -1;
@@ -244,26 +218,26 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
             active_root = merged;
         }
     };
-    const auto scans = visit_f40_positions_parallel(events, plan, day, episodes, options, idle_slots,
+    const auto scans = visit_f40_scored_tiles(events, plan, day, episodes, options, idle_slots,
         [&](std::size_t workers, std::size_t chunk_count) {
-            parallel_scan = workers > 1;
-            if (parallel_scan) {
-                chunk_stores.resize(chunk_count);
+            if (workers > 1) {
+                chunk_builder.emplace(left_count, chunk_count);
                 worker_dsus.resize(workers);
+            } else {
+                builder.emplace(left_count, edge_limit);
             }
         },
-        [&](std::size_t worker_id, std::size_t chunk_id, Side, std::span<const F40PositiveEdge> batch) {
-            if (!parallel_scan) {
-                for (const auto& edge : batch) {
-                    const auto i = episodes_to_left[edge.episode];
-                    const auto rank = order_positions[edge.order];
-                    builder->append(i, rank, edge.weight);
+        [&](std::size_t worker_id, std::size_t chunk_id, Side, const F40ScoredTile& tile) {
+            if (!chunk_builder) {
+                tile.visit_positive([&](std::size_t episode, std::size_t order, double weight) {
+                    const auto i = episodes_to_left[episode];
+                    const auto rank = order_positions[order];
+                    builder->append(i, rank, weight);
                     union_edge(parent, current_left, current_root, i, left_count + rank);
-                }
+                });
                 return;
             }
-            const auto batch_count = static_cast<std::int64_t>(batch.size());
-            if (batch_count > 0 && global_edges.fetch_add(batch_count, std::memory_order_relaxed) + batch_count > edge_limit) {
+            if (global_edges.fetch_add(tile.positive, std::memory_order_relaxed) + tile.positive > edge_limit) {
                 throw std::runtime_error("F40 graph exceeds the recorded edge budget");
             }
             auto& dsu = worker_dsus[worker_id];
@@ -271,15 +245,14 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
                 dsu.parent.resize(parent.size());
                 std::iota(dsu.parent.begin(), dsu.parent.end(), 0);
             }
-            auto& store = chunk_stores[chunk_id];
-            for (const auto& edge : batch) {
-                const auto i = episodes_to_left[edge.episode];
-                const auto rank = order_positions[edge.order];
-                store.append(i, rank, edge.weight);
+            tile.visit_positive([&](std::size_t episode, std::size_t order, double weight) {
+                const auto i = episodes_to_left[episode];
+                const auto rank = order_positions[order];
+                chunk_builder->append(chunk_id, i, rank, weight);
                 union_edge(dsu.parent, dsu.current_left, dsu.current_root, i, left_count + rank);
-            }
+            });
         });
-    if (parallel_scan) {
+    if (chunk_builder) {
         for (auto& dsu : worker_dsus) {
             if (dsu.parent.empty()) continue;
             for (Position node = 0; node < static_cast<Position>(parent.size()); ++node) {
@@ -288,37 +261,22 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
                 const auto a = root(parent, node), b = root(parent, p);
                 if (a != b) parent[std::max(a, b)] = std::min(a, b);
             }
-            std::vector<Position>().swap(dsu.parent);
         }
         std::vector<WorkerDsu>().swap(worker_dsus);
-        for (auto& store : chunk_stores) {
-            std::int64_t cursor = 0;
-            for (const auto& span : store.rows) {
-                for (std::int64_t k = 0; k < span.count; ++k) {
-                    const auto page_index = cursor / chunk_page_size;
-                    const auto pos = cursor % chunk_page_size;
-                    const auto& page = *store.pages[page_index];
-                    builder->append(span.row, page.columns[pos], page.weights[pos]);
-                    ++cursor;
-                    if (pos + 1 == chunk_page_size || cursor == store.count) {
-                        store.pages[page_index].reset();
-                    }
-                }
-            }
-            std::vector<ChunkEdgeStore::RowSpan>().swap(store.rows);
-            std::vector<std::unique_ptr<ChunkEdgeStore::Page>>().swap(store.pages);
-        }
-        std::vector<ChunkEdgeStore>().swap(chunk_stores);
     }
+    const auto stored_edges = chunk_builder ? chunk_builder->index_rows() : builder ? builder->size() : 0;
     const auto scanned = Clock::now();
     const auto edge_count = scans[0].positive + scans[1].positive;
     F40Matching result{scans, {}, 0, 0};
     result.candidate_nanoseconds = duration(started, scanned);
     if (!edge_count) return result;
-    if (edge_count != builder->size()) throw std::logic_error("F40 candidate and positive graph counts differ");
+    if (edge_count != stored_edges) throw std::logic_error("F40 candidate and positive graph counts differ");
+    const auto degree = [&](Position row) {
+        return chunk_builder ? chunk_builder->degree(row) : builder->degree(row);
+    };
     const auto active_node = [&](Position i) {
         // A connected right node always has a smaller left node as an ancestor.
-        return i < left_count ? builder->degree(i) != 0 : parent[i] != i;
+        return i < left_count ? degree(i) != 0 : parent[i] != i;
     };
     std::array<std::array<std::size_t, 2>, 2> active{};
     for (Position i = 0; i < static_cast<Position>(parent.size()); ++i) {
@@ -348,21 +306,33 @@ F40Matching match_f40_opening(std::span<const Event> events, const ReplayPlan& p
     }
     result.components = components.size();
     std::vector<f40_assignment::Csr> graphs;
-    graphs.reserve(components.size());
-    for (const auto& component : components) {
-        std::int64_t component_edges = 0;
-        for (auto i : component.left) component_edges += builder->degree(i);
-        result.maximum_component_edges = std::max(result.maximum_component_edges, component_edges);
-        const OpeningWorkerLease workers(idle_slots,
-            component_edges >= f40_assignment::reverse_threshold ? f40_assignment::maximum_workers - 1 : 0);
-        graphs.push_back(builder->compact(component.left, local_right, workers.count()));
+    if (chunk_builder) {
+        std::vector<f40_assignment::ChunkedCsrBuilderV2::ComponentRows> rows;
+        rows.reserve(components.size());
+        for (const auto& component : components) {
+            std::int64_t count = 0;
+            for (auto i : component.left) count += degree(i);
+            rows.push_back({component.left, !component.dense() && count >= f40_assignment::reverse_threshold});
+        }
+        graphs = chunk_builder->compact(rows, local_right, idle_slots);
+        chunk_builder.reset();
+    } else {
+        graphs.reserve(components.size());
+        for (const auto& component : components) {
+            std::int64_t count = 0;
+            for (auto i : component.left) count += degree(i);
+            const OpeningWorkerLease workers(idle_slots,
+                count >= f40_assignment::reverse_threshold ? f40_assignment::maximum_workers - 1 : 0);
+            graphs.push_back(builder->compact(component.left, local_right, workers.count()));
+        }
+        builder.reset();
     }
-    builder.reset();
     const auto built = Clock::now();
     result.graph_nanoseconds = duration(scanned, built);
     for (std::size_t index = 0; index < components.size(); ++index) {
         const auto& component = components[index];
         const auto graph = graphs[index].view();
+        result.maximum_component_edges = std::max(result.maximum_component_edges, graph.offsets.back());
         const auto rows = static_cast<std::int64_t>(component.left.size());
         const auto columns = static_cast<std::int64_t>(component.right.size());
         std::vector<std::int64_t> selected(rows, -1);

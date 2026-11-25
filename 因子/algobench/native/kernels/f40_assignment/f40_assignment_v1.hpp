@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../../opening_cpp/opening_matching_resources.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -28,7 +30,7 @@ namespace f40_assignment {
 
 using Position = std::int32_t;
 using Offset = std::int64_t;
-inline constexpr int maximum_workers = 8;
+inline constexpr int maximum_workers = 16;
 inline constexpr Offset reverse_threshold = 1'000'000;
 inline constexpr Offset priced_threshold = 32'000'000;
 inline constexpr Offset parallel_priced_threshold = 8'000'000;
@@ -131,6 +133,7 @@ private:
 
     std::vector<RowMaximum> maxima_;
     friend class CsrBuilderV1;
+    friend class ChunkedCsrBuilderV2;
 };
 
 // Each nonempty source row arrives once, with finite weights and strictly
@@ -231,6 +234,163 @@ private:
     std::vector<std::unique_ptr<Page>> pages_;
     Offset size_ = 0, edge_limit_;
     Position last_row_ = -1, last_column_ = -1;
+};
+
+// 扫描块独占完整且不重复的行，行内列按原始秩递增。调用方负责边数准入。
+class ChunkedCsrBuilderV2 {
+    static constexpr Offset page_size = 16'384;
+    struct Page {
+        Position columns[page_size];
+        double weights[page_size];
+    };
+    struct Row {
+        Position source;
+        Offset count;
+    };
+    struct Chunk {
+        Offset count = 0;
+        std::vector<Row> rows;
+        std::vector<std::unique_ptr<Page>> pages;
+    };
+
+public:
+    struct ComponentRows {
+        std::span<const Position> rows;
+        bool summarize;
+    };
+
+    ChunkedCsrBuilderV2(Position rows, std::size_t chunks) : chunks_(chunks), degrees_(rows) {}
+
+    void append(std::size_t chunk_index, Position row, Position column, double weight) {
+        auto& chunk = chunks_[chunk_index];
+        if (chunk.rows.empty() || chunk.rows.back().source != row) chunk.rows.push_back({row, 0});
+        const auto position = chunk.count % page_size;
+        if (!position) chunk.pages.push_back(std::make_unique_for_overwrite<Page>());
+        auto& page = *chunk.pages.back();
+        page.columns[position] = column;
+        page.weights[position] = weight;
+        ++chunk.count;
+        ++chunk.rows.back().count;
+    }
+
+    Offset index_rows() {
+        Offset count = 0;
+        for (const auto& chunk : chunks_) {
+            count += chunk.count;
+            for (const auto& row : chunk.rows) {
+                if (degrees_[row.source]) throw std::logic_error("F40 CSR source row repeated");
+                degrees_[row.source] = row.count;
+            }
+        }
+        return count;
+    }
+
+    Offset degree(Position row) const { return degrees_[row]; }
+
+    std::vector<Csr> compact(std::span<const ComponentRows> components, std::span<const Position> column_map,
+                            opening_cpp::OpeningWorkerSlots* idle_slots) {
+        struct Destination {
+            std::size_t graph, row;
+        };
+        std::vector<Destination> destinations(degrees_.size());
+        std::vector<Csr> graphs(components.size());
+        for (std::size_t index = 0; index < components.size(); ++index) {
+            const auto [rows, summarize] = components[index];
+            auto& graph = graphs[index];
+            graph.offsets.resize(rows.size()+1);
+            for (std::size_t row = 0; row < rows.size(); ++row) {
+                destinations[rows[row]] = {index, row};
+                graph.offsets[row+1] = graph.offsets[row] + degree(rows[row]);
+            }
+            const auto count = graph.offsets.back();
+            graph.columns = std::make_unique_for_overwrite<Position[]>(count);
+            graph.weights = std::make_unique_for_overwrite<double[]>(count);
+            if (summarize) graph.maxima_.resize(rows.size());
+        }
+
+        struct Task {
+            std::size_t chunk, first, last;
+            Offset begin, end;
+        };
+        constexpr Offset task_edges = 8 * page_size;
+        std::vector<Task> tasks;
+        Offset total_edges = 0;
+        for (std::size_t index = 0; index < chunks_.size(); ++index) {
+            const auto& chunk = chunks_[index];
+            total_edges += chunk.count;
+            Offset edge = 0;
+            std::size_t first = 0;
+            while (first < chunk.rows.size()) {
+                auto last = first;
+                const auto begin = edge;
+                do {
+                    edge += chunk.rows[last++].count;
+                } while (last < chunk.rows.size() && edge - begin < task_edges);
+                tasks.push_back({index, first, last, begin, edge});
+                first = last;
+            }
+        }
+        std::sort(tasks.begin(), tasks.end(), [](const Task& a, const Task& b) {
+            return a.end - a.begin > b.end - b.begin;
+        });
+        const auto limit = total_edges >= reverse_threshold && !tasks.empty()
+            ? static_cast<int>(std::min<std::size_t>(tasks.size(), maximum_workers))-1 : 0;
+        opening_cpp::OpeningWorkerLease workers(idle_slots, limit);
+        opening_cpp::score_opening_blocks(tasks.size(), workers, workers.count(), [&](int, std::size_t index) {
+            const auto& task = tasks[index];
+            auto& chunk = chunks_[task.chunk];
+            auto source = task.begin;
+            for (auto row = task.first; row < task.last; ++row) {
+                const auto [source_row, count] = chunk.rows[row];
+                const auto [graph_index, destination_row] = destinations[source_row];
+                auto& graph = graphs[graph_index];
+                auto output = graph.offsets[destination_row];
+                const auto end = source + count;
+                Position previous = -1;
+                bool unordered = false;
+                for (; source < end;) {
+                    const auto page_index = source / page_size;
+                    const auto position = source % page_size;
+                    const auto take = std::min(page_size-position, end-source);
+                    const auto& page = *chunk.pages[page_index];
+                    if (!graph.maxima_.empty()) {
+                        auto& maximum = graph.maxima_[destination_row];
+                        for (Offset i = 0; i < take; ++i) {
+                            const auto column = column_map[page.columns[position+i]];
+                            const auto weight = page.weights[position+i];
+                            unordered |= column <= previous;
+                            previous = column;
+                            graph.columns[output+i] = column;
+                            graph.weights[output+i] = weight;
+                            maximum.observe(weight, column);
+                        }
+                    } else {
+                        for (Offset i = 0; i < take; ++i) {
+                            const auto column = column_map[page.columns[position+i]];
+                            unordered |= column <= previous;
+                            previous = column;
+                            graph.columns[output+i] = column;
+                        }
+                        std::copy_n(page.weights+position, take, graph.weights.get()+output);
+                    }
+                    source += take;
+                    output += take;
+                    // 只有完全由本任务消费的页可以提前释放。跨任务的边界页在归并后释放。
+                    if (page_index * page_size >= task.begin
+                            && (position + take == page_size || source == chunk.count)) {
+                        chunk.pages[page_index].reset();
+                    }
+                }
+                if (unordered) throw std::logic_error("F40 CSR source columns are not strictly increasing");
+            }
+        });
+        chunks_.clear();
+        return graphs;
+    }
+
+private:
+    std::vector<Chunk> chunks_;
+    std::vector<Offset> degrees_;
 };
 
 }  // namespace f40_assignment

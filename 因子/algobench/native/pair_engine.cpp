@@ -1,5 +1,6 @@
 // 两市场共用的有界配对数值内核；索引句柄借用的输入由绑定层保持存活。
 #include "pair_frozen_loop.hpp"
+#include "kernels/f40_assignment/f40_assignment_v1.hpp"
 
 #include <algorithm>
 #include <array>
@@ -2927,8 +2928,57 @@ void solve_weight_assignment(const Rows& rows, std::int64_t nr, std::int64_t rea
     }
 }
 
+class F40PricingRows {
+    using Index = std::int64_t;
+    struct Block { Index begin, end, edges; };
+
+public:
+    template<class Offset>
+    F40PricingRows(const Offset* offsets, Index rows, int workers) : rows_(rows), workers_(workers) {
+        if (workers_ <= 1) return;
+        const auto target = std::max<Index>(8'192, offsets[rows] / (workers_ * 8));
+        for (Index begin = 0; begin < rows;) {
+            auto end = begin + 1;
+            while (end < rows && end - begin < 64 && offsets[end] - offsets[begin] < target) ++end;
+            blocks_.push_back({begin, end, offsets[end] - offsets[begin]});
+            begin = end;
+        }
+        std::stable_sort(blocks_.begin(), blocks_.end(), [](const Block& a, const Block& b) {
+            return a.edges > b.edges;
+        });
+    }
+
+    template<class Work>
+    void run(const Work& work) const {
+        if (workers_ <= 1 || blocks_.size() <= 1) {
+            for (Index row = 0; row < rows_; ++row) work(row);
+            return;
+        }
+        opening_cpp::OpeningBlockQueue queue;
+        const auto process = [&] {
+            for (auto i = queue.claim(); i < blocks_.size(); i = queue.claim()) {
+                const auto& block = blocks_[i];
+                for (auto row = block.begin; row < block.end; ++row) work(row);
+            }
+        };
+        std::vector<std::future<void>> jobs;
+        const auto count = std::min(static_cast<std::size_t>(workers_), blocks_.size());
+        jobs.reserve(count - 1);
+        for (std::size_t worker = 1; worker < count; ++worker)
+            jobs.push_back(std::async(std::launch::async, process));
+        process();
+        for (auto& job : jobs) job.get();
+    }
+
+private:
+    Index rows_;
+    int workers_;
+    std::vector<Block> blocks_;
+};
+
 bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& complete,
-        std::int64_t rows, std::int64_t columns, std::int64_t* matches, double* dual, int workers) {
+        std::int64_t rows, std::int64_t columns, std::int64_t* matches, double* dual,
+        const F40PricingRows& work_rows) {
     using Index = std::int64_t;
     using Score = std::pair<double, Index>;
     constexpr Index best_width = 24, keep_width = 8, sample_intervals = 40, edge_budget = 12'000'000;
@@ -2943,21 +2993,6 @@ bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& 
     std::vector<std::int32_t> indices;
     std::vector<double> weights;
     std::vector<unsigned char> added(rows);
-    const auto parallel_rows = [&](const auto& work) {
-        std::atomic<Index> next{0};
-        const auto process = [&] {
-            constexpr Index block_size = 64;
-            for (auto begin = next.fetch_add(block_size, std::memory_order_relaxed); begin < rows;
-                    begin = next.fetch_add(block_size, std::memory_order_relaxed)) {
-                for (auto row = begin; row < std::min(rows, begin + block_size); ++row) work(row);
-            }
-        };
-        std::vector<std::future<void>> jobs;
-        for (int worker = 1; worker < workers; ++worker)
-            jobs.push_back(std::async(std::launch::async, process));
-        process();
-        for (auto& job : jobs) job.get();
-    };
     const auto retain = [](auto& heap, Score score, std::size_t limit) {
         if (heap.size() < limit) {
             heap.push(score);
@@ -2972,7 +3007,7 @@ bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& 
                 complete, rows, columns, PackedAssignmentBounds::default_block_budget);
         }
         if (pricing_bounds) pricing_bounds->refresh_duals({dual, static_cast<std::size_t>(columns)});
-        parallel_rows([&](Index i) {
+        work_rows.run([&](Index i) {
             const auto row = complete.row(i);
             const auto base = iteration ? row.cost_for_column(matches[i]) - dual[matches[i]] : 0.;
             auto& keep = selected[i];
@@ -2989,11 +3024,13 @@ bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& 
             std::priority_queue<Score> added_edges, nearby_edges;
             std::vector<Index> retained;
             const auto visit = [&](Index j) {
-                const auto rank = iteration ? row.cost(j) - dual[row.column(j)] - base : row.cost(j);
+                // 定价只扫描实边，虚边仍由增广与证书计算。
+                const auto cost = -(row.weights[j] - row.penalty);
+                const auto rank = iteration ? cost - dual[row.columns[j] - row.origin] - base : cost;
                 if (next != keep.end() && j == *next) {
                     ++next;
                     if (iteration) {
-                        if (row.column(j) == matches[i] || rank <= tolerance) retained.push_back(j);
+                        if (row.columns[j] - row.origin == matches[i] || rank <= tolerance) retained.push_back(j);
                         else retain(nearby_edges, {rank, j}, keep_width);
                     }
                 } else if (!iteration || rank < -tolerance) {
@@ -3037,7 +3074,7 @@ bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& 
         if (edges > edge_budget) return false;
         indices.resize(edges);
         weights.resize(edges);
-        parallel_rows([&](Index row) {
+        work_rows.run([&](Index row) {
             const auto source = complete.row(row);
             auto destination = offsets[row];
             for (const auto index : selected[row]) {
@@ -3060,7 +3097,7 @@ int borrowed_weight_assignment(std::int64_t nr, std::int64_t nc, std::int64_t ed
     return checked([&] {
         if (nr < 0 || nc <= nr || edges < 0 || !first || !columns || !weights || !x || origin < 0
                 || origin > INT64_MAX - (nc - nr) || !std::isfinite(penalty) || first[0] || first[nr] != edges
-                || pricing_workers < 0 || pricing_workers > 8)
+                || pricing_workers < 0 || pricing_workers > f40_assignment::maximum_workers)
             throw std::invalid_argument("invalid borrowed assignment axes");
         int exponent = 0;
         std::frexp(penalty, &exponent);
@@ -3069,14 +3106,28 @@ int borrowed_weight_assignment(std::int64_t nr, std::int64_t nc, std::int64_t ed
         for (std::int64_t i = 0; i < nr; ++i) {
             if (first[i] < 0 || first[i] > first[i + 1] || first[i + 1] > edges)
                 throw std::invalid_argument("invalid borrowed row offsets");
+        }
+        const auto check_row = [&](std::int64_t i, bool check_certificate) {
+            bool can_certify = true;
             auto previous = origin - 1;
             for (std::int64_t k = first[i]; k < first[i + 1]; ++k) {
                 const double cost = weights[k] - penalty;
                 if (columns[k] <= previous || columns[k] >= origin + (nc - nr) || !std::isfinite(cost) || cost == 0.)
                     throw std::invalid_argument("borrowed assignment needs sorted unique finite nonzero edges");
-                if (eligible && (cost < 0. || weights[k] > 1.)) eligible = false;
+                if (check_certificate && (cost < 0. || weights[k] > 1.)) can_certify = false;
                 previous = columns[k];
             }
+            return can_certify;
+        };
+        const F40PricingRows work_rows(first, nr, eligible ? pricing_workers : 1);
+        if (eligible && pricing_workers > 1 && edges >= f40_assignment::parallel_priced_threshold) {
+            std::atomic<bool> ineligible{false};
+            work_rows.run([&](std::int64_t i) {
+                if (!check_row(i, true)) ineligible.store(true, std::memory_order_relaxed);
+            });
+            eligible = !ineligible.load(std::memory_order_relaxed);
+        } else {
+            for (std::int64_t i = 0; i < nr; ++i) eligible &= check_row(i, eligible);
         }
         const BorrowedWeightRows<Offset, Column> rows{first, columns, weights, origin, nc - nr, penalty};
         if (certified) *certified = 0;
@@ -3086,7 +3137,7 @@ int borrowed_weight_assignment(std::int64_t nr, std::int64_t nc, std::int64_t ed
                 bool priced = false;
                 if (pricing_workers) {
                     try {
-                        priced = price_f40_assignment(rows, nr, nc, x, dual.data(), pricing_workers);
+                        priced = price_f40_assignment(rows, nr, nc, x, dual.data(), work_rows);
                     } catch (const std::exception&) {
                         // A failed proposal still permits the full-graph solver.
                     }

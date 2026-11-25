@@ -16,6 +16,7 @@
 #include <tuple>
 
 #ifdef SZSE344_OPENING_CANDIDATES
+#include "../../native/kernels/f40_assignment/f40_assignment_v1.hpp"
 #include "../../native/opening_cpp/opening_f40_scan.hpp"
 #include "../../native/opening_cpp/opening_matching_resources.hpp"
 #endif
@@ -121,10 +122,10 @@ std::pair<std::int64_t, std::int64_t> clip_f40_sequence_range(std::span<const do
 }
 }  // namespace
 
-std::array<F40CandidateScan, 2> visit_f40_positions_parallel(std::span<const Event> events, const ReplayPlan& plan,
+std::array<F40CandidateScan, 2> visit_f40_scored_tiles(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, std::span<const F40Episode> episodes, const F40CandidateOptions& options,
     std::counting_semaphore<16>* idle_slots, const F40ParallelPrepare& prepare,
-    const F40ParallelBatchVisitor& visitor) {
+    const F40ScoredTileVisitor& visitor) {
     opening_cpp::opening_math::require_frozen_svml();
     if (options.wall_ns < 0 || options.wall_ns > 86400000000000LL || options.maximum_event_gap < 0
             || options.raw_units_per_tick <= 0 || !(options.penalty > 0 && options.penalty < 1)) {
@@ -244,7 +245,7 @@ std::array<F40CandidateScan, 2> visit_f40_positions_parallel(std::span<const Eve
     }
 
     constexpr std::int64_t parallel_threshold = 4'000'000;
-    constexpr std::ptrdiff_t max_workers = 8;
+    constexpr std::ptrdiff_t max_workers = f40_assignment::maximum_workers;
     constexpr std::int64_t tile = 250000;
 
     struct Chunk {
@@ -285,37 +286,37 @@ std::array<F40CandidateScan, 2> visit_f40_positions_parallel(std::span<const Eve
         ? std::min<std::ptrdiff_t>(max_workers - 1, std::ssize(chunks) - 1) : 0;
     opening_cpp::OpeningWorkerLease permits(idle_slots, static_cast<int>(borrow_limit));
     const auto worker_count = static_cast<std::size_t>(permits.count());
+    // 超过八个工位时缩小每个工位的暂存区，保持总的数值列容量。
+    const auto worker_tile = worker_count > 8 ? tile / 2 : tile;
     if (prepare) prepare(worker_count, chunks.size());
 
     const auto scan_chunk = [&](std::size_t worker_id, const Chunk& chunk,
             std::vector<std::int64_t>& output_episode, std::vector<std::int64_t>& output_order,
             std::vector<double>& base, std::vector<double>& ratio,
-            std::vector<F40PositiveEdge>& batch, std::array<F40CandidateScan, 2>& local_scans,
+            std::array<F40CandidateScan, 2>& local_scans,
             const std::atomic<bool>* stop_flag) {
         const auto& data = sides[chunk.side];
         const auto side_enum = chunk.side == 0 ? Side::buy : Side::sell;
-        for (std::int64_t rel = 0; rel < chunk.total; rel += tile) {
+        for (std::int64_t rel = 0; rel < chunk.total; rel += worker_tile) {
             if (stop_flag && stop_flag->load(std::memory_order_relaxed)) return;
             const auto global_pos = chunk.base_offset + rel;
             const auto episode = std::upper_bound(data.cumulative.begin() + chunk.ep_begin,
                 data.cumulative.begin() + chunk.ep_end, global_pos) - data.cumulative.begin();
             const auto order = data.starts[episode] + global_pos - (episode ? data.cumulative[episode - 1] : 0);
-            const auto count = std::min(tile, chunk.total - rel);
+            const auto count = std::min(worker_tile, chunk.total - rel);
             // 盘口回放使用有界整数事件生成数值列。
             const auto counts = opening_cpp::score_f40_tile(episode, order, count, data.integers.data(), data.values.data(),
                 params.data(), output_episode, output_order, base, ratio, options.quantity_scale,
                 "F40 native feature cursor failed");
             local_scans[chunk.side].eligible += counts[1];
             const auto size = static_cast<std::size_t>(counts[0]);
-            if (size == 0) continue;
-            batch.clear();
-            for (std::size_t row = 0; row < size; ++row) {
-                if (!(base[row] > options.penalty)) continue;
-                batch.push_back({data.ids[output_episode[row]], data.selected[output_order[row]], base[row]});
-            }
-            if (!batch.empty()) {
-                local_scans[chunk.side].positive += static_cast<std::int64_t>(batch.size());
-                visitor(worker_id, chunk.id, side_enum, batch);
+            const auto weights = std::span(base).first(size);
+            const auto positive = std::count_if(weights.begin(), weights.end(),
+                [&](double weight) { return weight > options.penalty; });
+            if (positive) {
+                local_scans[chunk.side].positive += positive;
+                visitor(worker_id, chunk.id, side_enum, {std::span(output_episode).first(size),
+                    std::span(output_order).first(size), data.ids, data.selected, weights, options.penalty, positive});
             }
         }
     };
@@ -323,9 +324,8 @@ std::array<F40CandidateScan, 2> visit_f40_positions_parallel(std::span<const Eve
     if (worker_count == 1) {
         std::vector<std::int64_t> output_episode(tile), output_order(tile);
         std::vector<double> base(tile), ratio(tile);
-        std::vector<F40PositiveEdge> batch;
         for (const auto& chunk : chunks) {
-            scan_chunk(0, chunk, output_episode, output_order, base, ratio, batch, result, nullptr);
+            scan_chunk(0, chunk, output_episode, output_order, base, ratio, result, nullptr);
         }
     } else {
         const auto dispatch_order = opening_cpp::largest_blocks_first(chunks.size(),
@@ -337,14 +337,13 @@ std::array<F40CandidateScan, 2> visit_f40_positions_parallel(std::span<const Eve
         std::vector<std::array<F40CandidateScan, 2>> worker_scans(worker_count);
         const auto run_worker = [&](std::size_t worker_id) {
             try {
-                std::vector<std::int64_t> output_episode(tile), output_order(tile);
-                std::vector<double> base(tile), ratio(tile);
-                std::vector<F40PositiveEdge> batch;
+                std::vector<std::int64_t> output_episode(worker_tile), output_order(worker_tile);
+                std::vector<double> base(worker_tile), ratio(worker_tile);
                 while (!failed.load(std::memory_order_relaxed)) {
                     const auto next = next_chunk.claim();
                     if (next >= dispatch_order.size()) break;
                     scan_chunk(worker_id, chunks[dispatch_order[next]], output_episode, output_order,
-                        base, ratio, batch, worker_scans[worker_id], &failed);
+                        base, ratio, worker_scans[worker_id], &failed);
                 }
             } catch (...) {
                 failed.store(true, std::memory_order_relaxed);
@@ -370,6 +369,26 @@ std::array<F40CandidateScan, 2> visit_f40_positions_parallel(std::span<const Eve
         std::osyncstream(std::clog) << "SZSE344_F40_SEQUENCE_WINDOW " << untrimmed_count << ' ' << trimmed_count << std::endl;
     }
     return result;
+}
+
+std::array<F40CandidateScan, 2> visit_f40_positions_parallel(std::span<const Event> events, const ReplayPlan& plan,
+    std::int64_t day, std::span<const F40Episode> episodes, const F40CandidateOptions& options,
+    std::counting_semaphore<16>* idle_slots, const F40ParallelPrepare& prepare,
+    const F40ParallelBatchVisitor& visitor) {
+    std::vector<std::vector<F40PositiveEdge>> buffers;
+    return visit_f40_scored_tiles(events, plan, day, episodes, options, idle_slots,
+        [&](std::size_t workers, std::size_t chunks) {
+            buffers.resize(workers);
+            if (prepare) prepare(workers, chunks);
+        },
+        [&](std::size_t worker, std::size_t chunk, Side side, const F40ScoredTile& tile) {
+            auto& buffer = buffers[worker];
+            buffer.clear();
+            tile.visit_positive([&](std::size_t episode, std::size_t order, double weight) {
+                buffer.push_back({episode, order, weight});
+            });
+            visitor(worker, chunk, side, buffer);
+        });
 }
 
 std::array<F40CandidateScan, 2> visit_f40_positions(std::span<const Event> events, const ReplayPlan& plan,
