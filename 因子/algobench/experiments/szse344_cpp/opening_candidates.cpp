@@ -9,6 +9,7 @@
 #ifdef SZSE344_F40_MATCHING
 #include "../../native/opening_cpp/opening_assignment.hpp"
 #include "../../native/opening_cpp/opening_bbo.hpp"
+#include "../../native/kernels/bbo_sweep/bbo_replacement_outer_v1.hpp"
 #endif
 
 #include <algorithm>
@@ -2365,6 +2366,11 @@ public:
     void reset_active() { old_ = -1; }
     std::int64_t action_hits() const { return action_hits_; }
 
+    static double decay_argument(const BboSpec& p, std::int64_t time, std::int64_t sequence, std::int64_t event) {
+        return opening_cpp::OpeningBboWindow::decay_argument(time - p.timestamps[event],
+            sequence - p.sequences[event] - 1, p.wall, p.event_scale, p.power, weighted);
+    }
+
     template<class LowerBound, class Emit>
     void consume(const BboSpec& p, const PairResponseInput& row, std::int64_t old, std::int64_t ts,
         std::int64_t seq, bool buy, const std::array<double, 2>& amplitude, const BboActionRange* range,
@@ -2464,11 +2470,6 @@ private:
         bool quote_side = false, prepared = false;
         std::vector<double> values;
     };
-
-    static double decay_argument(const BboSpec& p, std::int64_t time, std::int64_t sequence, std::int64_t event) {
-        return opening_cpp::OpeningBboWindow::decay_argument(time - p.timestamps[event],
-            sequence - p.sequences[event] - 1, p.wall, p.event_scale, p.power, weighted);
-    }
 
     const ActionWeights* cached_action(const BboSpec& p, std::int64_t ts, std::int64_t seq, bool quote_side,
         bbo_sweep::QuoteWindow window) {
@@ -2731,9 +2732,6 @@ public:
             }
             return;
         }
-        if (count == limit_ || count == INT32_MAX) {
-            throw OpeningBboGraphBudget("opening BBO graph exceeds native edge ranks or workspace");
-        }
         if (!direct && (hashed_count_ + 1) * 2 >= static_cast<std::int64_t>(slots_.size())) {
             const auto old_bytes = static_cast<std::int64_t>(slots_.capacity() * sizeof(std::uint32_t));
             const auto new_bytes = static_cast<std::int64_t>(slots_.size() * 2 * sizeof(std::uint32_t));
@@ -2754,6 +2752,24 @@ public:
             }
             reclaim(old_bytes);
             index = empty_slot(hash, slots_);
+        }
+        append(event_rank, cancel, replacement, score, admit, reclaim);
+        slots[index] = slot_value(hash, static_cast<std::uint32_t>(count - 1));
+        hashed_count_ += !direct;
+        if (direct && directory_[rank].tile != directory_[rank + 1].tile) {
+            auto& entry = directory_[rank];
+            const auto position = quote_positions_[event_rank];
+            const auto tile = entry.tile + position / bbo_sweep::tile_width - entry.first_quote / bbo_sweep::tile_width;
+            bounds_[tile].insert(position % bbo_sweep::tile_width, score);
+            entry.occupied = true;
+        }
+    }
+
+    template<class Admit, class Reclaim>
+    void append(std::int32_t event, std::int32_t cancel, std::int32_t replacement, double score,
+        const Admit& admit, const Reclaim& reclaim) {
+        if (count == limit_ || count == INT32_MAX) {
+            throw OpeningBboGraphBudget("opening BBO graph exceeds native edge ranks or workspace");
         }
         if (count % block_size == 0) {
             if (blocks_.size() == blocks_.capacity()) {
@@ -2778,16 +2794,7 @@ public:
                 throw;
             }
         }
-        slots[index] = slot_value(hash, static_cast<std::uint32_t>(count));
-        hashed_count_ += !direct;
-        record(count++) = edge;
-        if (direct && directory_[rank].tile != directory_[rank + 1].tile) {
-            auto& entry = directory_[rank];
-            const auto position = quote_positions_[event_rank];
-            const auto tile = entry.tile + position / bbo_sweep::tile_width - entry.first_quote / bbo_sweep::tile_width;
-            bounds_[tile].insert(position % bbo_sweep::tile_width, score);
-            entry.occupied = true;
-        }
+        record(count++) = {score, event, cancel, replacement};
     }
 
     void finish() {
@@ -2885,6 +2892,375 @@ public:
 private:
     struct Entry { double input = -1.0, value = 0.0; };
     std::array<Entry, Size> entries_{};
+};
+
+struct BboReplacementStats {
+    std::int64_t candidates = 0, pruned = 0;
+};
+
+class BboCancelQuoteCache {
+public:
+    struct Weights {
+        std::vector<double> values;
+        std::vector<std::uint32_t> retreat;
+        std::vector<std::array<double, 2>> maximum;
+        std::array<double, 2> max_all{};
+    };
+
+    BboCancelQuoteCache(std::int64_t cancels, std::int64_t bytes, SharedByteBudget& shared)
+        : entries_(std::make_unique<Entry[]>(2 * cancels)), budget_(bytes), shared_(shared) {}
+
+    ~BboCancelQuoteCache() {
+        entries_.reset();
+        shared_.release(reserved_.load(std::memory_order_relaxed));
+    }
+
+    static std::int64_t directory_bytes(std::int64_t cancels) { return 2 * cancels * sizeof(Entry); }
+
+    const Weights* get(const BboSpec& spec, const BboQuoteAxis& axis, bbo_sweep::QuoteWindow window,
+        const bbo_sweep::ReplacementActionKey& action, std::int64_t old, bool buy, std::size_t factor) {
+        auto& entry = entries_[2 * action.cancel + factor];
+        std::call_once(entry.once, [&] {
+            const auto width = window.last - window.first;
+            const auto tiles = (width + bbo_sweep::tile_width - 1) / bbo_sweep::tile_width;
+            const auto bytes = static_cast<std::int64_t>(width * sizeof(double)
+                + tiles * (sizeof(std::uint32_t) + sizeof(std::array<double, 2>)));
+            if (!budget_.try_reserve(bytes)) return;
+            if (!shared_.try_reserve(bytes)) {
+                budget_.release(bytes);
+                return;
+            }
+            try {
+                auto& data = entry.data;
+                data.values.resize(width);
+                data.retreat.assign(tiles, 0);
+                data.maximum.assign(tiles, {});
+                for (std::size_t i = 0; i < width; ++i) {
+                    const auto event = axis.ranks[window.first + i];
+                    if (eligible_bbo_quote(spec, event, old, action.sequence, buy)) {
+                        data.values[i] = OpeningBboWindow::decay_argument(spec, action.time, action.sequence, event);
+                    }
+                }
+                opening_math::phase_exp(data.values);
+                for (std::size_t i = 0; i < width; ++i) {
+                    const auto event = axis.ranks[window.first + i];
+                    const auto kind = (buy ? 1 : -1) * spec.delta[event] > 0.0 ? 0U : 1U;
+                    const auto tile = i / bbo_sweep::tile_width;
+                    auto& weight = data.values[i];
+                    weight = eligible_bbo_quote(spec, event, old, action.sequence, buy) ? spec.strength[event] * weight : 0.0;
+                    data.retreat[tile] |= kind << (i % bbo_sweep::tile_width);
+                    data.maximum[tile][kind] = std::max(data.maximum[tile][kind], weight);
+                    data.max_all[kind] = std::max(data.max_all[kind], weight);
+                }
+            } catch (...) {
+                entry.data = {};
+                shared_.release(bytes);
+                budget_.release(bytes);
+                throw;
+            }
+            reserved_.fetch_add(bytes, std::memory_order_relaxed);
+        });
+        return entry.data.values.empty() ? nullptr : &entry.data;
+    }
+
+private:
+    struct Entry {
+        std::once_flag once;
+        Weights data;
+    };
+
+    std::unique_ptr<Entry[]> entries_;
+    SharedByteBudget budget_;
+    SharedByteBudget& shared_;
+    std::atomic<std::int64_t> reserved_{0};
+};
+
+class BboReplacementBatch {
+    struct Candidate {
+        std::array<double, 2> amplitude;
+        std::int32_t cancel, next;
+        unsigned quote_sides;
+    };
+
+    struct Bucket {
+        std::int32_t first = -1, seed = -1;
+        double maximum = 0.0;
+        std::array<std::int32_t, 2> prior{-1, -1};
+    };
+
+    struct QuoteScratch {
+        bbo_sweep::ReplacementWinnersV1 winners;
+        std::vector<double> weights;
+        std::vector<std::uint32_t> retreat;
+        std::vector<std::array<double, 2>> maximum;
+    };
+
+public:
+    static constexpr std::int64_t maximum_pairs = 4'000'000;
+    static std::int64_t workspace(std::int64_t orders, std::int64_t pairs, std::int64_t quotes, std::size_t factors) {
+        constexpr auto quote_bytes = bbo_sweep::ReplacementWinnersV1::bytes_per_quote + sizeof(double)
+            + (sizeof(std::uint32_t) + sizeof(std::array<double, 2>) + bbo_sweep::tile_width - 1) / bbo_sweep::tile_width;
+        return orders * sizeof(Bucket) + pairs * sizeof(Candidate)
+            + factors * (quotes + bbo_sweep::tile_width) * quote_bytes;
+    }
+
+    BboReplacementBatch(const CandidateStock& stock, std::span<const std::int32_t> axis_rank,
+        std::int64_t first, std::int64_t last, std::int64_t pairs, const BboSpec& settings,
+        std::span<const BboActionRange> ranges, const BboQuoteWindows& windows,
+        const std::array<BboQuoteAxis, 2>& axes, std::span<const std::int32_t> positions,
+        const std::array<std::vector<std::int64_t>, 2>& earliest, std::size_t first_factor, std::size_t factor_count,
+        BboCancelQuoteCache* cancel_quotes)
+        : stock_(stock), axis_rank_(axis_rank), first_(first), buckets_(last - first), settings_(settings),
+          ranges_(ranges), windows_(windows), axes_(axes), positions_(positions), earliest_(earliest),
+          first_factor_(first_factor), factor_count_(factor_count), cancel_quotes_(cancel_quotes) {
+        candidates_.reserve(pairs);
+    }
+
+    void collect(const PairResponseInput& row, double score, double chase) {
+        const auto* const* columns = stock_.integer;
+        const auto old = columns[StockColumns::cancel_owner][row.cancel];
+        if (!settings_.is_limit[old] || !(settings_.old_price[old] > 0.0)
+                || !std::isfinite(score) || !(score > settings_.penalty)) return;
+        const auto submit = columns[StockColumns::submit_time][row.replacement];
+        const auto time = std::min(columns[StockColumns::cancel_time][row.cancel], submit);
+        auto quote_sides = static_cast<unsigned>(earliest_[first_factor_][row.cancel] <= time);
+        if (factor_count_ == 2) quote_sides |= static_cast<unsigned>(earliest_[1][row.cancel] <= time) << 1;
+        if (!quote_sides) return;
+        const auto directed = std::isfinite(row.directed_price) ? row.directed_price : 0.0;
+        const auto quantity = stock_.floating[StockColumns::remaining_before][row.cancel];
+        const auto submitted = stock_.floating[StockColumns::submit_qty][row.replacement];
+        const auto reduction = quantity > 0.0 ? std::max(quantity - submitted, 0.0) / quantity : 0.0;
+        const auto retreat = std::max(price_retreat_.get(std::max(-directed, 0.0), settings_.profile->price),
+            quantity_retreat_.get(reduction, settings_.profile->quantity));
+        std::array amplitude{std::isfinite(chase) ? std::clamp(score * chase, 0.0, 1.0) : 0.0,
+                              std::clamp(score * retreat, 0.0, 1.0)};
+        if (!(std::max(amplitude[0], amplitude[1]) > settings_.penalty)) return;
+        const auto rank = axis_rank_.empty() ? row.replacement : axis_rank_[row.replacement];
+        auto& bucket = buckets_[rank - first_];
+        const auto next = static_cast<std::int32_t>(candidates_.size());
+        const auto submit_seq = columns[StockColumns::submit_seq][row.replacement];
+        if (time == submit && columns[StockColumns::cancel_seq][row.cancel] >= submit_seq) {
+            const auto* range = ranges_.empty() ? nullptr : &ranges_[row.replacement];
+            const auto* ids = columns[StockColumns::order_id];
+            const auto* owners = columns[StockColumns::cancel_owner];
+            const bool buy = stock_.side[old] == 1;
+            const BboActionCandidate candidate{old, amplitude, quote_sides};
+            unsigned covered = 0;
+            for (const auto index : bucket.prior) {
+                if (index < 0) continue;
+                const auto& previous = candidates_[index];
+                covered |= BboActionCandidate{owners[previous.cancel], previous.amplitude, previous.quote_sides}
+                    .covered_amplitudes(candidate, settings_, ids, time, submit_seq, buy, range);
+            }
+            for (std::size_t k = 0; k < amplitude.size(); ++k) {
+                if (covered & (1U << k)) amplitude[k] = 0.0;
+            }
+            if (!(std::max(amplitude[0], amplitude[1]) > settings_.penalty)) {
+                prefiltered_ += std::popcount(quote_sides);
+                return;
+            }
+            for (std::size_t k = 0; k < amplitude.size(); ++k) {
+                if (!(amplitude[k] > settings_.penalty)) continue;
+                const auto index = bucket.prior[k];
+                if (index < 0 || amplitude[k] > candidates_[index].amplitude[k]
+                        || (amplitude[k] == candidates_[index].amplitude[k] && ids[old] < ids[owners[candidates_[index].cancel]])) {
+                    bucket.prior[k] = next;
+                }
+            }
+        }
+        if (candidates_.size() == candidates_.capacity()) {
+            throw std::logic_error("BBO candidate count exceeds replacement batch bound");
+        }
+        candidates_.push_back({amplitude, static_cast<std::int32_t>(row.cancel), bucket.first, quote_sides});
+        bucket.first = next;
+        const auto maximum = std::max(amplitude[0], amplitude[1]);
+        if (maximum > bucket.maximum) {
+            bucket.maximum = maximum;
+            bucket.seed = next;
+        }
+    }
+
+    template<class Admit, class Reclaim>
+    void drain(std::span<const BboSpec> specifications, std::span<OpeningBboEdges> graphs,
+        std::span<OpeningBboWindow, 2> kernels, const Admit& admit, const Reclaim& reclaim, BboReplacementStats& stats) {
+        stats.candidates += prefiltered_;
+        stats.pruned += prefiltered_;
+        const auto* const* columns = stock_.integer;
+        for (std::size_t rank = 0; rank < buckets_.size(); ++rank) {
+            const auto& bucket = buckets_[rank];
+            if (bucket.first < 0) continue;
+            const auto replacement = static_cast<std::int32_t>(axis_rank_.empty() ? first_ + rank
+                : columns[StockColumns::axis][first_ + rank]);
+            const auto submit = columns[StockColumns::submit_time][replacement];
+            const auto submit_seq = columns[StockColumns::submit_seq][replacement];
+            const bool buy = stock_.side[replacement] == 1;
+            const auto key = [&](std::int32_t cancel) {
+                return bbo_sweep::ReplacementActionKey{std::min(columns[StockColumns::cancel_time][cancel], submit),
+                    std::min(columns[StockColumns::cancel_seq][cancel], submit_seq),
+                    columns[StockColumns::order_id][columns[StockColumns::cancel_owner][cancel]], cancel};
+            };
+            for (std::size_t i = 0; i < specifications.size(); ++i) {
+                const auto& spec = specifications[i];
+                const bool side = buy == spec.own;
+                const auto& axis = axes_[side];
+                const auto support = windows_.replacement(side, replacement);
+                if (support.first == support.last) continue;
+                auto& scratch = quotes_[i];
+                scratch.winners.reset(support.last - support.first, spec.penalty);
+                kernels[i].reset_active();
+                bool prepared = false;
+                const auto* range = ranges_.empty() ? nullptr : &ranges_[replacement];
+                const auto submitted = windows_.action(side, false, replacement);
+                std::array<BboActionCandidate, 2> prior{};
+                std::array<std::int32_t, 2> prior_cancel{};
+                const auto consume = [&](const Candidate& candidate) {
+                    if (!(candidate.quote_sides & (1U << i))) return;
+                    const auto action = key(candidate.cancel);
+                    ++stats.candidates;
+                    const auto old = columns[StockColumns::cancel_owner][candidate.cancel];
+                    const bool cancelled_first = action.time < submit;
+                    const auto window = cancelled_first ? windows_.action(side, true, candidate.cancel) : submitted;
+                    const auto [begin, end] = opening_cpp::OpeningBboWindow::clip_times(axis.timestamps, window,
+                        spec.submit_timestamps[old], spec.terminal_timestamps[old]);
+                    auto amplitude = candidate.amplitude;
+                    if (begin == end || scratch.winners.defeats(begin - support.first, end - support.first,
+                            std::max(amplitude[0], amplitude[1]))) {
+                        ++stats.pruned;
+                        return;
+                    }
+                    const bool replacement_action = !cancelled_first && action.sequence == submit_seq;
+                    if (!replacement_action) {
+                        if (cancel_quotes_ && cancelled_first && action.sequence == columns[StockColumns::cancel_seq][candidate.cancel]) {
+                            if (const auto* data = cancel_quotes_->get(spec, axis, {begin, end}, action, old, buy, first_factor_ + i)) {
+                                const auto cap = std::max(data->max_all[0] * amplitude[0], data->max_all[1] * amplitude[1]);
+                                if (scratch.winners.defeats(begin - support.first, end - support.first, cap)) {
+                                    ++stats.pruned;
+                                } else {
+                                    scratch.winners.consume(0, data->values.size(), data->values, data->retreat,
+                                        data->maximum, amplitude, action, key, begin - support.first);
+                                }
+                                return;
+                            }
+                        }
+                        const PairResponseInput row{candidate.cancel, replacement, 0.0, 0.0};
+                        kernels[i].consume(spec, row, old, action.time, action.sequence, buy, amplitude, nullptr,
+                            &window, false, [](auto) -> const bbo_sweep::IncumbentTile* { return nullptr; },
+                            [&](auto event, const auto&, auto value, auto, auto) {
+                                scratch.winners.consider(positions_[event] - support.first, value, action, key);
+                            });
+                        return;
+                    }
+                    const BboActionCandidate current{old, amplitude, 1U};
+                    const auto active = static_cast<unsigned>(amplitude[0] > spec.penalty)
+                        | (static_cast<unsigned>(amplitude[1] > spec.penalty) << 1);
+                    unsigned covered = 0;
+                    for (std::size_t k = 0; k < prior.size(); ++k) {
+                        if (prior[k].old < 0) continue;
+                        // A larger amplitude from a later cancel of the same order can round to a tie.
+                        if (old == prior[k].old && candidate.cancel < prior_cancel[k]) continue;
+                        covered |= prior[k].covered_amplitudes(current, spec, columns[StockColumns::order_id],
+                            action.time, action.sequence, buy, range);
+                    }
+                    if ((covered & active) == active) {
+                        ++stats.pruned;
+                        return;
+                    }
+                    for (std::size_t k = 0; k < prior.size(); ++k) {
+                        if (covered & (1U << k)) {
+                            amplitude[k] = 0.0;
+                            continue;
+                        }
+                        if (!(active & (1U << k))) continue;
+                        if (prior[k].old < 0 || amplitude[k] > prior[k].amplitude[k]
+                                || (amplitude[k] == prior[k].amplitude[k] && action.tie() < key(prior_cancel[k]).tie())) {
+                            prior[k] = current;
+                            prior_cancel[k] = candidate.cancel;
+                        }
+                    }
+                    if (!prepared) {
+                        prepare_weights(scratch, spec, axis, support, submitted, action, buy);
+                        prepared = true;
+                    }
+                    if (range) {
+                        if (const auto slice = covered_bbo_quote_slice(spec, axis, *range, begin, end,
+                                old, action.sequence, buy)) {
+                            const auto offset = static_cast<std::size_t>(slice->data() - axis.ranks.data()) - support.first;
+                            scratch.winners.consume(offset, offset + slice->size(), scratch.weights, scratch.retreat,
+                                scratch.maximum, amplitude, action, key);
+                            return;
+                        }
+                    }
+                    for (auto pos = begin; pos < end; ++pos) {
+                        const auto event = axis.ranks[pos];
+                        const auto offset = pos - support.first;
+                        const auto kind = (scratch.retreat[offset / bbo_sweep::tile_width]
+                            >> (offset % bbo_sweep::tile_width)) & 1U;
+                        const auto value = scratch.weights[offset] * amplitude[kind];
+                        if (value > spec.penalty && value >= scratch.winners.scores()[offset]
+                                && eligible_bbo_quote(spec, event, old, action.sequence, buy)) {
+                            scratch.winners.consider(offset, value, action, key);
+                        }
+                    }
+                };
+                consume(candidates_[bucket.seed]);
+                for (auto index = bucket.first; index >= 0; index = candidates_[index].next) {
+                    if (index != bucket.seed) consume(candidates_[index]);
+                }
+                const auto cancels = scratch.winners.cancels();
+                const auto scores = scratch.winners.scores();
+                for (std::size_t pos = 0; pos < cancels.size(); ++pos) {
+                    if (cancels[pos] >= 0) graphs[i].append(static_cast<std::int32_t>(axis.ranks[support.first + pos]),
+                        cancels[pos], replacement, scores[pos], admit, reclaim);
+                }
+            }
+        }
+    }
+
+private:
+    static void prepare_weights(QuoteScratch& scratch, const BboSpec& spec, const BboQuoteAxis& axis,
+        bbo_sweep::QuoteWindow support, bbo_sweep::QuoteWindow submitted,
+        const bbo_sweep::ReplacementActionKey& action, bool buy) {
+        const auto width = support.last - support.first;
+        const auto tiles = (width + bbo_sweep::tile_width - 1) / bbo_sweep::tile_width;
+        scratch.weights.resize(width);
+        scratch.retreat.assign(tiles, 0);
+        scratch.maximum.assign(tiles, {});
+        auto weights = std::span(scratch.weights).subspan(submitted.first - support.first, submitted.last - submitted.first);
+        for (std::size_t i = 0; i < weights.size(); ++i) {
+            const auto event = axis.ranks[submitted.first + i];
+            weights[i] = spec.sequences[event] < action.sequence
+                ? OpeningBboWindow::decay_argument(spec, action.time, action.sequence, event) : 0.0;
+        }
+        opening_math::phase_exp(weights);
+        for (auto pos = submitted.first; pos < submitted.last; ++pos) {
+            const auto event = axis.ranks[pos];
+            const auto offset = pos - support.first;
+            const auto tile = offset / bbo_sweep::tile_width;
+            const auto kind = (buy ? 1 : -1) * spec.delta[event] > 0.0 ? 0U : 1U;
+            auto& weight = scratch.weights[offset];
+            weight = spec.strength[event] * weight;
+            scratch.retreat[tile] |= kind << (offset % bbo_sweep::tile_width);
+            scratch.maximum[tile][kind] = std::max(scratch.maximum[tile][kind], weight);
+        }
+    }
+
+    const CandidateStock& stock_;
+    std::span<const std::int32_t> axis_rank_;
+    std::int64_t first_;
+    std::vector<Bucket> buckets_;
+    std::vector<Candidate> candidates_;
+    const BboSpec& settings_;
+    std::span<const BboActionRange> ranges_;
+    const BboQuoteWindows& windows_;
+    const std::array<BboQuoteAxis, 2>& axes_;
+    std::span<const std::int32_t> positions_;
+    const std::array<std::vector<std::int64_t>, 2>& earliest_;
+    std::size_t first_factor_, factor_count_;
+    BboCancelQuoteCache* cancel_quotes_;
+    std::int64_t prefiltered_ = 0;
+    std::array<QuoteScratch, 2> quotes_;
+    BboSaturationCache<64> price_retreat_;
+    BboSaturationCache<1024> quantity_retreat_;
 };
 
 
@@ -3174,7 +3550,11 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
         std::vector<std::int64_t> first_either;
         std::array<BboQuoteAxis, 2> quote_axes;
         std::vector<std::int32_t> quote_positions;
-        std::int64_t max_action_quotes = 0;
+        constexpr std::int64_t replacement_batch_min_pairs = 2'000'000;
+        const auto window_pairs = response.production_math ? (prepared ? prepared->window_pairs : count_window_pairs(stock)) : 0;
+        const bool check_replacement_batch = response.memory_limit > 2LL * 1024 * 1024 * 1024
+            || (!links && window_pairs >= replacement_batch_min_pairs);
+        std::int64_t max_action_quotes = 0, max_replacement_quotes = 0;
         if (response.production_math) {
             if (moves.size() > static_cast<std::size_t>(INT32_MAX)) {
                 throw std::length_error("opening BBO moves exceed native ranks");
@@ -3188,11 +3568,18 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                 axis.ranks.push_back(rank);
             }
             for (const auto& axis : quote_axes) {
-                std::size_t first = 0;
+                std::size_t first = 0, support_first = 0;
                 for (std::size_t last = 0; last < axis.timestamps.size(); ++last) {
                     const auto lower = bbo_sweep::window_start(axis.timestamps[last], bbo_lookback_ns);
                     while (axis.timestamps[first] < lower) ++first;
                     max_action_quotes = std::max(max_action_quotes, static_cast<std::int64_t>(last - first + 1));
+                    if (check_replacement_batch) {
+                        const auto support = bbo_sweep::window_start(axis.timestamps[last],
+                            options.wall_limit_ns + bbo_lookback_ns);
+                        while (axis.timestamps[support_first] < support) ++support_first;
+                        max_replacement_quotes = std::max(max_replacement_quotes,
+                            static_cast<std::int64_t>(last - support_first + 1));
+                    }
                 }
             }
             for (std::size_t i = 0; i < specs.size(); ++i) {
@@ -3214,7 +3601,9 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
         if (response.production_math && window_workspace <= static_cast<std::uint64_t>(budget / 32)) {
             quote_windows.emplace(changed, timestamp, submit_time, cancel_time, options.wall_limit_ns);
         }
-        const auto window_pairs = response.production_math ? (prepared ? prepared->window_pairs : count_window_pairs(stock)) : 0;
+        const bool use_replacement_batch = check_replacement_batch && quote_windows
+            && max_replacement_quotes <= static_cast<std::int64_t>(bbo_sweep::ReplacementWinnersV1::maximum_quotes)
+            && max_action_quotes <= specs[0].cache_budget / 32;
         const bool large_graph = response.memory_limit > 2LL * 1024 * 1024 * 1024 && window_pairs >= 100'000'000;
         const bool many_actions = moves.size() >= 64 && window_pairs >= 50'000
             && window_pairs / 4 >= static_cast<std::int64_t>(submit_time.size());
@@ -3283,10 +3672,27 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     }
                     const auto effective_budget = can_share ? std::min(graph_budget, shared_graph_budget) : graph_budget;
                     SharedByteBudget total_retained(effective_budget);
+                    const auto batch_bytes = BboReplacementBatch::workspace(cursor.p.orders,
+                        std::min(window_pairs, BboReplacementBatch::maximum_pairs), max_replacement_quotes, specifications.size());
+                    const bool replacement_batch = use_replacement_batch && !can_share && !parallel_scan
+                        && window_pairs >= replacement_batch_min_pairs && window_pairs <= BboReplacementBatch::maximum_pairs
+                        && batch_bytes <= effective_budget / 3;
+                    std::optional<BboCancelQuoteCache> cancel_quotes;
+                    std::unique_ptr<BboReplacementBatch> batch;
+                    if (replacement_batch) {
+                        total_retained.reserve(batch_bytes);
+                        const auto directory_bytes = BboCancelQuoteCache::directory_bytes(cursor.p.cancels);
+                        if (directory_bytes <= effective_budget / 16 && total_retained.try_reserve(directory_bytes)) {
+                            cancel_quotes.emplace(cursor.p.cancels, effective_budget / 8, total_retained);
+                        }
+                        batch = std::make_unique<BboReplacementBatch>(cursor.p, axis_rank, 0, cursor.p.orders,
+                            window_pairs, specifications.front(), action_ranges, *quote_windows, quote_axes,
+                            quote_positions, first_quotes, first_factor, specifications.size(), cancel_quotes ? &*cancel_quotes : nullptr);
+                    }
                     const auto scan_bytes = parallel_scan
                         ? (4LL << 20) + cursor.p.cancels * 16 + cursor.p.orders * 16 : 0;
                     const auto fixed_axis_bytes = static_cast<std::int64_t>(axis_rank.capacity() * sizeof(std::int32_t));
-                    const auto action_slots = cache_actions
+                    const auto action_slots = cache_actions && !batch
                         ? OpeningBboWindow::choose_action_cache(max_action_quotes, shard_count,
                             static_cast<std::int64_t>(specifications.size()),
                             std::max<std::int64_t>(0, effective_budget / 3 - fixed_axis_bytes - shard_count * scan_bytes))
@@ -3304,7 +3710,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                             {}, {}, parallel_scan ? bounds[rank] : 0, parallel_scan ? bounds[rank + 1] : cursor.p.orders});
                         const auto orders = shard.axis_end - shard.axis_begin;
                         const auto prior_bytes = orders * static_cast<std::int64_t>(sizeof(PriorActions));
-                        if (((partition && large_graph) || !action_ranges.empty())
+                        if (!batch && ((partition && large_graph) || !action_ranges.empty())
                                 && prior_bytes <= effective_budget / 16
                                 && total_retained.try_reserve(prior_bytes)) {
                             shard.prior.resize(orders);
@@ -3320,9 +3726,11 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                                 / std::max<std::int64_t>(1, 4 * static_cast<std::int64_t>(specifications.size()));
                             if (!partition) index_budget = std::min(index_budget, static_cast<std::int64_t>(events.size()) * 1024);
                             if (can_share) index_budget = std::min(index_budget, shared_graph_budget / 4);
-                            shard.accounted += graph.index_replacement_windows(quote_axes, quote_positions, specification,
-                                partition, options.wall_limit_ns, index_budget, quote_windows ? &*quote_windows : nullptr,
-                                axis_rank, shard.axis_begin, shard.axis_end, &total_retained);
+                            if (!batch) {
+                                shard.accounted += graph.index_replacement_windows(quote_axes, quote_positions, specification,
+                                    partition, options.wall_limit_ns, index_budget, quote_windows ? &*quote_windows : nullptr,
+                                    axis_rank, shard.axis_begin, shard.axis_end, &total_retained);
+                            }
                             shard.direct_slots += static_cast<std::int64_t>(graph.direct_slots());
                         }
                     }
@@ -3332,6 +3740,10 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     }
                     const auto& settings = specifications.front();
                     const auto consume = [&](GraphShard& shard, const PairResponseInput& row, double score, double chase) {
+                        if (batch) {
+                            batch->collect(row, score, chase);
+                            return;
+                        }
                         const auto old = cursor.p.integer[StockColumns::cancel_owner][row.cancel];
                         if (!settings.is_limit[old] || !(settings.old_price[old] > 0.0)
                                 || !std::isfinite(score) || !(score > settings.penalty)) return;
@@ -3432,6 +3844,23 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                             shard.accounted = remaining;
                         }
                     };
+                    BboReplacementStats replacement_stats;
+                    const auto drain_batch = [&](GraphShard& shard) {
+                        if (!batch) return;
+                        batch->drain(specifications, shard.graphs, shard.kernels, [&](auto bytes) {
+                            total_retained.reserve(bytes);
+                            shard.accounted += bytes;
+                        }, [&](auto bytes) {
+                            total_retained.release(bytes);
+                            shard.accounted -= bytes;
+                        }, replacement_stats);
+                        batch.reset();
+                        total_retained.release(batch_bytes);
+                        if (cancel_quotes) {
+                            cancel_quotes.reset();
+                            total_retained.release(BboCancelQuoteCache::directory_bytes(cursor.p.cancels));
+                        }
+                    };
                     std::int64_t scored = 0;
                     bool shared_scan = false;
                     if (can_share) {
@@ -3453,7 +3882,10 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         }
                         shared_scan = shared.consumed;
                         counts[13] = shared.enumerated;
-                        finish_shard(shards.front());
+                        if (shared_scan) {
+                            drain_batch(shards.front());
+                            finish_shard(shards.front());
+                        }
                         if (trace && shared_scan) {
                             std::osyncstream(std::clog) << "SZSE344_BBO_SHARED_SCAN " << counts[13] << " " << scored << std::endl;
                         }
@@ -3478,6 +3910,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                                 } else {
                                     scan_opening_pair_components(cursor, spec, totals, receive, response.price, partition, earliest);
                                 }
+                                drain_batch(shard);
                                 finish_shard(shard);
                                 totals_by_shard[rank] = {totals[13], scored_rows};
                             } catch (...) {
@@ -3510,6 +3943,10 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     }
                     permits.reset();
                     if (trace) {
+                        if (replacement_batch) {
+                            std::osyncstream(std::clog) << "SZSE344_BBO_REPLACEMENT_OUTER "
+                                << replacement_stats.candidates << " " << replacement_stats.pruned << std::endl;
+                        }
                         const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
                             std::chrono::steady_clock::now() - graph_started).count();
                         std::osyncstream stream(std::clog);
@@ -3605,7 +4042,8 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                 const auto total_windows = side_windows[0] + side_windows[1];
                 const auto total_target_chunks = total_windows < 4'096
                     ? std::ptrdiff_t{2}
-                    : std::clamp<std::ptrdiff_t>(total_windows / 3'000'000, 32, 64);
+                    : (use_replacement_batch ? std::clamp<std::ptrdiff_t>(total_windows / 750'000, 32, 256)
+                        : std::clamp<std::ptrdiff_t>(total_windows / 3'000'000, 32, 64));
                 std::array<std::vector<std::int64_t>, 2> side_bounds;
                 for (std::size_t s = 0; s < 2; ++s) {
                     if (side_windows[s] <= 0) continue;
@@ -3614,7 +4052,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                         const auto share = static_cast<std::ptrdiff_t>(
                             (total_target_chunks * side_windows[s] + total_windows - 1) / total_windows);
                         if (static_cast<int>(s) == heavy) {
-                            target_chunks = std::clamp<std::ptrdiff_t>(share, 16, 64);
+                            target_chunks = std::clamp<std::ptrdiff_t>(share, 16, use_replacement_batch ? 256 : 64);
                         } else if (side_windows[s] >= 16'384) {
                             target_chunks = std::clamp<std::ptrdiff_t>(share, 2, 16);
                         } else {
@@ -3703,12 +4141,18 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                 const auto worker_count = scan_permits.count();
                 const auto cache_budget = std::max<std::int64_t>(0,
                     graph_budget / 3 - fixed_overhead - worker_count * worker_scan_bytes);
-                const auto action_slots = OpeningBboWindow::choose_action_cache(max_action_quotes, worker_count,
+                auto action_slots = OpeningBboWindow::choose_action_cache(max_action_quotes, worker_count,
                     static_cast<std::int64_t>(specs.size()), cache_budget);
+                if (use_replacement_batch) action_slots = std::min<std::int64_t>(action_slots, 256);
                 const auto worker_cache_bytes = static_cast<std::int64_t>(specs.size())
                     * OpeningBboWindow::workspace(max_action_quotes, action_slots);
                 SharedByteBudget total_retained(graph_budget);
                 total_retained.reserve(fixed_overhead + worker_count * (worker_scan_bytes + worker_cache_bytes));
+                const auto directory_bytes = BboCancelQuoteCache::directory_bytes(cursor.p.cancels);
+                std::optional<BboCancelQuoteCache> cancel_quotes;
+                if (use_replacement_batch && directory_bytes <= graph_budget / 16 && total_retained.try_reserve(directory_bytes)) {
+                    cancel_quotes.emplace(cursor.p.cancels, graph_budget / 8, total_retained);
+                }
                 if (trace) {
                     std::osyncstream(std::clog) << "SZSE344_BBO_UNIFIED_WORKERS " << worker_count << " "
                         << dispatch_order.size() << " " << action_slots << " "
@@ -3717,6 +4161,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                 struct WorkerTotals {
                     std::int64_t enumerated = 0, scored = 0, dominated = 0, partially_dominated = 0;
                     std::array<std::int64_t, 2> action_hits{};
+                    BboReplacementStats replacement;
                 };
                 std::vector<WorkerTotals> worker_totals(static_cast<std::size_t>(worker_count));
                 opening_cpp::OpeningBlockQueue next_chunk;
@@ -3753,8 +4198,17 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                             };
                             try {
                                 const auto orders_in_chunk = chunk.axis_end - chunk.axis_begin;
+                                const auto batch_bytes = BboReplacementBatch::workspace(orders_in_chunk,
+                                    std::min(chunk.work, BboReplacementBatch::maximum_pairs), max_replacement_quotes, specs.size());
+                                const bool replacement_batch = use_replacement_batch
+                                    && chunk.work <= BboReplacementBatch::maximum_pairs
+                                    && batch_bytes <= graph_budget / (2 * worker_count)
+                                    && total_retained.try_reserve(batch_bytes);
+                                const auto release_batch_bytes = [&](SharedByteBudget* budget) { budget->release(batch_bytes); };
+                                const std::unique_ptr<SharedByteBudget, decltype(release_batch_bytes)> temporary(
+                                    replacement_batch ? &total_retained : nullptr, release_batch_bytes);
                                 const auto prior_bytes = orders_in_chunk * static_cast<std::int64_t>(sizeof(PriorActions));
-                                if ((large_graph || !action_ranges.empty())
+                                if (!replacement_batch && (large_graph || !action_ranges.empty())
                                         && prior_bytes <= graph_budget / 16
                                         && total_retained.try_reserve(prior_bytes)) {
                                     prior.resize(orders_in_chunk);
@@ -3770,10 +4224,12 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                                     const auto index_budget = std::min<std::int64_t>(
                                         total_retained.available() / std::max<std::int64_t>(1, worker_count * 4),
                                         graph_budget / 8);
-                                    chunk.accounted += graph.index_replacement_windows(quote_axes, quote_positions,
-                                        specification, &chunk_side, options.wall_limit_ns, index_budget,
-                                        quote_windows ? &*quote_windows : nullptr, axis_rank,
-                                        chunk.axis_begin, chunk.axis_end, &total_retained);
+                                    if (!replacement_batch) {
+                                        chunk.accounted += graph.index_replacement_windows(quote_axes, quote_positions,
+                                            specification, &chunk_side, options.wall_limit_ns, index_budget,
+                                            quote_windows ? &*quote_windows : nullptr, axis_rank,
+                                            chunk.axis_begin, chunk.axis_end, &total_retained);
+                                    }
                                 }
                                 const auto admit = [&](std::int64_t extra) {
                                     total_retained.reserve(extra);
@@ -3784,12 +4240,22 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                                     chunk.accounted -= freed;
                                 };
                                 CandidateCounts chunk_counts{};
+                                std::optional<BboReplacementBatch> batch;
+                                if (replacement_batch) {
+                                    batch.emplace(cursor.p, axis_rank, chunk.axis_begin, chunk.axis_end,
+                                        chunk.work, settings, action_ranges, *quote_windows, quote_axes, quote_positions,
+                                        first_quotes, 0, specs.size(), cancel_quotes ? &*cancel_quotes : nullptr);
+                                }
                                 scan_bbo_replacement_chunk(cursor, axis_rank, chunk.axis_begin, chunk.axis_end,
                                     chunk.cancels, lower, upper, selected_scratch, spec, chunk_counts,
                                     [&](const auto& candidate, const auto& scored_comp, double chase) {
                                         ++stats.scored;
                                         const auto& row = candidate.response;
                                         const double score = scored_comp.score;
+                                        if (batch) {
+                                            batch->collect(row, score, chase);
+                                            return;
+                                        }
                                         const auto old = cursor.p.integer[StockColumns::cancel_owner][row.cancel];
                                         if (!settings.is_limit[old] || !(settings.old_price[old] > 0.0)
                                                 || !std::isfinite(score) || !(score > settings.penalty)) return;
@@ -3869,6 +4335,10 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                                         }
                                         for (auto* slot : remember) if (slot) *slot = {old, amplitude, quote_sides};
                                     }, response.price, &chunk_side, first_either);
+                                if (batch) {
+                                    batch->drain(specs, chunk.graphs, kernels, admit, reclaim, stats.replacement);
+                                    batch.reset();
+                                }
                                 stats.enumerated += chunk_counts[13];
                                 release_chunk_temps();
                             } catch (...) {
@@ -3889,13 +4359,17 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                 opening_cpp::run_opening_workers(worker_count, run_worker);
                 scan_permits.release();
                 if (first_exception) std::rethrow_exception(first_exception);
+                cancel_quotes.reset();
                 std::int64_t total_enumerated = 0, total_scored = 0;
                 std::array<std::int64_t, 2> total_hits{};
+                BboReplacementStats replacement_stats;
                 for (const auto& stats : worker_totals) {
                     total_enumerated += stats.enumerated;
                     total_scored += stats.scored;
                     total_hits[0] += stats.action_hits[0];
                     total_hits[1] += stats.action_hits[1];
+                    replacement_stats.candidates += stats.replacement.candidates;
+                    replacement_stats.pruned += stats.replacement.pruned;
                 }
                 // Deterministic chunk-order merge per side and factor.
                 std::array<std::array<std::optional<OpeningBboEdges>, 2>, 2> combined;
@@ -3921,6 +4395,10 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     for (std::size_t f = 0; f < 2; ++f) retained_bytes += combined[s][f]->retained();
                 }
                 if (trace) {
+                    if (replacement_stats.candidates) {
+                        std::osyncstream(std::clog) << "SZSE344_BBO_REPLACEMENT_OUTER "
+                            << replacement_stats.candidates << " " << replacement_stats.pruned << std::endl;
+                    }
                     const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
                         std::chrono::steady_clock::now() - graph_started).count();
                     std::osyncstream(std::clog) << "SZSE344_BBO_GRAPH_UNIFIED " << elapsed << " "
@@ -4067,7 +4545,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     side_windows[stock.side[owner[cancel]] == static_cast<int>(Side::sell)] += end[cancel] - begin[cancel];
                 }
             }
-            if (idle_slots) {
+            if (idle_slots || use_replacement_batch) {
                 try {
                     append(run_unified_sides(response.memory_limit, side_windows));
                 } catch (const OpeningBboGraphBudget&) {
