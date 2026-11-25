@@ -1,5 +1,6 @@
 #include "calibration.hpp"
 #include "../opening_cpp/opening_math.hpp"
+#include "../opening_cpp/opening_matching_resources.hpp"
 #include "../kernels/response_pruning/causal_window.hpp"
 
 // The existing top-five and impact tape owns the observable event axis.
@@ -24,31 +25,35 @@ Quote post_quote(const szse344::DepthState& book, std::int64_t timestamp) {
 }
 
 Values rolling_energy(const StockDay& day, const szse344::OpeningPrestate& tape) {
-    std::vector<Quote> rows;
-    rows.reserve(tape.snapshots.size());
+    constexpr std::size_t samples = 300;
+    std::array<std::optional<Quote>, samples> rows;
     szse344::OpeningReplay replay(day.events, day.replay, day.midnight);
     std::size_t observed = 0;
     for (std::size_t position = 0; position < day.events.size(); ++position) {
         replay.apply_next();
         if (observed < tape.snapshots.size() && tape.snapshots[observed].event == position) {
-            rows.push_back(post_quote(replay.depth(), day.events[position].timestamp));
+            const auto time = day.events[position].timestamp;
+            const auto offset = time - (day.midnight + opening);
+            const auto slot = offset <= 0 ? 0 : static_cast<std::size_t>((offset + second - 1) / second);
+            // As in the stable time sort, the last replay position wins timestamp ties.
+            if (slot < samples && (!rows[slot] || rows[slot]->timestamp <= time))
+                rows[slot] = post_quote(replay.depth(), time);
             ++observed;
         }
     }
-    std::stable_sort(rows.begin(), rows.end(), [](const Quote& a, const Quote& b) { return a.timestamp < b.timestamp; });
     const auto nan = std::numeric_limits<double>::quiet_NaN();
-    std::array<double, 299> squares;
+    std::array<double, samples - 1> squares;
     squares.fill(nan);
-    std::size_t current = 0;
+    std::optional<Quote> current;
     double previous = nan;
-    for (std::size_t i = 0; i < 300; ++i) {
+    for (std::size_t i = 0; i < samples; ++i) {
         const auto timestamp = day.midnight + opening + static_cast<std::int64_t>(i) * second;
-        while (current < rows.size() && rows[current].timestamp <= timestamp) ++current;
-        if (!current || timestamp - rows[current - 1].timestamp > second) {
+        if (rows[i]) current = rows[i];
+        if (!current || timestamp - current->timestamp > second) {
             previous = nan;
             continue;
         }
-        const auto& row = rows[current - 1];
+        const auto& row = *current;
         if (i && std::isfinite(previous) && std::isfinite(row.micro)) {
             const auto change = (row.micro - previous) / std::max(row.spread, static_cast<double>(day.tick));
             squares[i - 1] = change * change;
@@ -64,7 +69,8 @@ Values rolling_energy(const StockDay& day, const szse344::OpeningPrestate& tape)
     return result;
 }
 
-Values depth_depletion(const StockDay& day, const Scales& scales, const szse344::OpeningPrestate& tape) {
+Values depth_depletion(const StockDay& day, const Scales& scales, const szse344::OpeningPrestate& tape,
+                       WorkerSlots* idle_slots) {
     const auto& rows = tape.snapshots;
     if (rows.size() < 2) return {};
     const auto event = [&](std::size_t pos) -> const szse344::Event& { return day.events[rows[pos].event]; };
@@ -81,29 +87,20 @@ Values depth_depletion(const StockDay& day, const Scales& scales, const szse344:
         strengths[side][row] = std::max({x[4], x[5], x[1], x[8]});
         if (side == 1) ++row;
     }, &tape);
-    Values result;
-    for (std::size_t side = 0; side < strengths.size(); ++side) {
+    std::array<Values, 2> sides;
+    opening_cpp::OpeningWorkerLease lease(idle_slots, rows.size() >= 16'384 ? 1 : 0);
+    opening_cpp::score_opening_blocks(sides.size(), lease, lease.count(), [&](int, std::size_t side) {
         const auto depth = [&](std::size_t position) {
             return static_cast<double>(side == 0 ? rows[position].bid.top_quantity : rows[position].ask.top_quantity);
         };
-        const auto width = std::bit_ceil(rows.size());
-        Values tree(width * 2, std::numeric_limits<double>::infinity());
-        for (std::size_t i = 0; i < rows.size(); ++i) tree[width + i] = depth(i);
-        for (auto i = width - 1; i > 0; --i) tree[i] = std::min(tree[i * 2], tree[i * 2 + 1]);
-        const auto range_minimum = [&](std::size_t first, std::size_t last) {
-            auto minimum = std::numeric_limits<double>::infinity();
-            for (first += width, last += width; first < last; first /= 2, last /= 2) {
-                if (first & 1) minimum = std::min(minimum, tree[first++]);
-                if (last & 1) minimum = std::min(minimum, tree[--last]);
-            }
-            return minimum;
-        };
-        std::size_t scan = 0;
+        std::size_t scan = 0, depth_scan = 0;
         std::deque<std::pair<std::size_t, double>> queue;
+        std::deque<std::size_t> minima;
         for (std::size_t pos = 0; pos + 1 < rows.size(); ++pos) {
             const auto& target = event(pos);
+            if (target.kind != szse344::Kind::order) continue;
             const auto& order = day.replay.orders[day.replay.slots[rows[pos].event].first];
-            if (target.kind != szse344::Kind::order || (order.side == szse344::Side::buy) != (side == 0)) continue;
+            if ((order.side == szse344::Side::buy) != (side == 0)) continue;
             const auto [first, last] = algobench::response_pruning::causal_window_v1(
                 rows.begin() + scan, rows.begin() + pos, target.timestamp - horizon, target.timestamp - 1,
                 INT64_MIN, target.sequence,
@@ -129,22 +126,32 @@ Values depth_depletion(const StockDay& day, const Scales& scales, const szse344:
                 queue.pop_front();
             if (queue.empty() || (order.type != szse344::OrderType::market && depth(pos) <= 0)) continue;
             const auto shock = queue.front().first;
-            const auto depletion = depth(shock) - range_minimum(shock + 1, pos + 1);
-            if (depletion > 0) result.push_back(depletion);
+            // The winning shock index and the target both move forward.
+            while (!minima.empty() && minima.front() <= shock) minima.pop_front();
+            depth_scan = std::max(depth_scan, shock + 1);
+            while (depth_scan <= pos) {
+                const auto value = depth(depth_scan);
+                while (!minima.empty() && depth(minima.back()) > value) minima.pop_back();
+                minima.push_back(depth_scan++);
+            }
+            const auto depletion = depth(shock) - depth(minima.front());
+            if (depletion > 0) sides[side].push_back(depletion);
         }
-    }
+    });
+    auto result = std::move(sides[0]);
+    result.insert(result.end(), sides[1].begin(), sides[1].end());
     return result;
 }
 }  // namespace
 
 void collect_book_support(Observations& result, const StockDay& day, const Scales& scales,
-                          const szse344::OpeningPrestate& tape) {
+                          const szse344::OpeningPrestate& tape, WorkerSlots* idle_slots) {
     auto& depth = result.at("f85.two_sided_best_depth");
     for (const auto& row : tape.snapshots) {
         if (day.events[row.event].kind != szse344::Kind::order) continue;
         depth.push_back(static_cast<double>(row.bid.quantity) + static_cast<double>(row.ask.quantity));
     }
     result["lambda_RV.v32"] = rolling_energy(day, tape);
-    result["p03.depletion"] = depth_depletion(day, scales, tape);
+    result["p03.depletion"] = depth_depletion(day, scales, tape, idle_slots);
 }
 }  // namespace szse_calibration

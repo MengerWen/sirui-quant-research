@@ -39,7 +39,7 @@ StockDay normalize(const source::Stock& stock, const Json& metadata, std::int64_
                    std::span<const szse344::ChannelMessage> channel) {
     if (std::fegetround() != FE_TONEAREST || tick <= 0 || stock.code.size() != 6
         || (stock.code.front() != '0' && stock.code.front() != '3')
-        || metadata.at("exchange") != "XSHE")
+        || metadata.at("exchange").get<std::string>() != "XSHE")
         throw std::invalid_argument("invalid SZSE stock normalization settings");
     StockDay result{stock.date, stock.code, midnight(stock.date), tick, metadata,
                     source::input_identities(stock), {}, {}};

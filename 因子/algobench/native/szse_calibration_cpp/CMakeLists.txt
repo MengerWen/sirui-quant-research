@@ -39,8 +39,8 @@ add_subdirectory("${repo}/lv2_snapshot_workspace/native/sirui_guard" sirui-guard
 find_package(Threads REQUIRED)
 
 add_library(szse_calibration_core STATIC
-    normalization.cpp observations.cpp depth_support.cpp reductions.cpp f40.cpp runtime.cpp calibration.cpp
-    "${native}/calibration_stock_support.cpp" "${native}/calibration_merge_support.cpp"
+    normalization.cpp observations.cpp depth_support.cpp reductions.cpp stream_reductions.cpp f40.cpp runtime.cpp calibration.cpp
+    "${native}/calibration_stock_support.cpp"
     "${native}/calibration_assignment.cpp" "${native}/pair_svml_math.cpp"
     "${opening}/opening_replay.cpp" "${opening}/opening_f40.cpp" "${opening}/opening_f40_matching.cpp"
     "${opening}/opening_response_templates.cpp"
@@ -76,4 +76,12 @@ if(SZSE_CALIBRATION_TESTS)
             "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/offline_test.cmake")
     set_tests_properties(szse_calibration_offline PROPERTIES TIMEOUT 60)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_executable(szse_calibration_performance_test performance_test.cpp)
+        target_compile_definitions(szse_calibration_performance_test PRIVATE SZSE344_OPENING_CANDIDATES)
+        target_compile_options(szse_calibration_performance_test PRIVATE -fno-fast-math -ffp-contract=off)
+        target_link_libraries(szse_calibration_performance_test PRIVATE szse_calibration_core Threads::Threads)
+        add_test(NAME szse_calibration_performance COMMAND szse_calibration_performance_test)
+        set_tests_properties(szse_calibration_performance PROPERTIES TIMEOUT 120)
+    endif()
 endif()

@@ -79,14 +79,15 @@ Json verify_runtime(const Json& document, const Json& kernel, const Json& struct
     const auto runtime_schema = bounded ? "open5m-xshe-bounded-runtime-v1" : "formal_open5m_runtime_parameters_corrected_344_v1";
     const auto kernel_schema = bounded ? "open5m-xshe-bounded-kernel-v1" : "formal_kernel_scales_open5m_2024_2026q2_v1";
     const auto structural_schema = bounded ? "open5m-xshe-bounded-structural-v1" : "open5m-structural-calibration-corrected-344-bundle-v1";
-    if (document.at("schema_version") != runtime_schema || kernel.at("schema_version") != kernel_schema
-        || structural.at("schema_version") != structural_schema
+    if (document.at("schema_version").get<std::string>() != runtime_schema
+        || kernel.at("schema_version").get<std::string>() != kernel_schema
+        || structural.at("schema_version").get<std::string>() != structural_schema
         || document.at("kernel_calibration") != kernel || document.at("structural_calibration") != structural
         || document.at("parameters") != parameters_from(kernel)
         || kernel.at("dates") != structural.at("dates")
-        || document.at("execution_policy") != "score_only_frozen_parameters_no_calibration"
-        || document.at("structural_calibration_content_sha256") != hash(structural)
-        || structural.at("calibration_status") != "complete"
+        || document.at("execution_policy").get<std::string>() != "score_only_frozen_parameters_no_calibration"
+        || document.at("structural_calibration_content_sha256").get<std::string>() != hash(structural)
+        || structural.at("calibration_status").get<std::string>() != "complete"
         || document.at("calibration").at("return_labels_read") != false
         || structural.at("factor_bank_parameter_conformance") != true)
         throw std::invalid_argument("runtime parameter contract differs");
@@ -129,13 +130,13 @@ Json verify_output(publication::ObjectStore& store, const std::string& prefix) {
         return *std::move(found);
     };
     const auto receipt = Json::parse(get("receipt.json").bytes);
-    if (receipt.at("schema_version") != "szse-open5m-calibration-receipt-v1")
+    if (receipt.at("schema_version").get<std::string>() != "szse-open5m-calibration-receipt-v1")
         throw std::invalid_argument("invalid calibration receipt schema");
     verify_hash(receipt, "content_sha256");
     const auto artifact = [&](std::string_view name) {
         auto object = get(name);
         const auto& expected = receipt.at("artifacts").at(name);
-        if (object.digest.sha256 != expected.at("sha256") || object.digest.bytes != expected.at("bytes"))
+        if (object.digest.sha256 != expected.at("sha256").get<std::string>() || object.digest.bytes != expected.at("bytes"))
             throw std::runtime_error("readback identity differs: " + std::string(name));
         return Json::parse(object.bytes);
     };
@@ -150,7 +151,7 @@ Json verify_output(publication::ObjectStore& store, const std::string& prefix) {
         if (days.size() != hashes.size() || days.size() != kernel.at("dates").size())
             throw std::invalid_argument("F40 daily coverage differs");
         for (const auto& date : kernel.at("dates"))
-            if (hash(days.at(date.get<std::string>())) != hashes.at(date.get<std::string>()))
+            if (hash(days.at(date.get<std::string>())) != hashes.at(date.get<std::string>()).get<std::string>())
                 throw std::runtime_error("F40 daily receipt SHA-256 differs");
     }
     if (structural.at("f40_staged_content_sha256") != stages.at("content_sha256")

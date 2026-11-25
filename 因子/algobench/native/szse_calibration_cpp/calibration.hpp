@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <map>
+#include <semaphore>
 #include <span>
 #include <string>
 #include <vector>
@@ -63,11 +64,15 @@ StockDay normalize(const source::Stock&, const Json& metadata, std::int64_t tick
 Json scale_contract();
 Json kernel_observations(const StockDay&);
 Json fit_scales(const Json& dates, std::span<const Json> rows);
-Observations structural_observations(const StockDay&, const Scales&, std::int64_t workspace);
-void collect_book_support(Observations&, const StockDay&, const Scales&, const szse344::OpeningPrestate&);
+using WorkerSlots = std::counting_semaphore<16>;
+Observations structural_observations(const StockDay&, const Scales&, std::int64_t workspace,
+                                      WorkerSlots* idle_slots = nullptr);
+void collect_book_support(Observations&, const StockDay&, const Scales&, const szse344::OpeningPrestate&,
+                          WorkerSlots* idle_slots = nullptr);
 Values path_support(std::span<const PathEdge>, bool bottleneck);
 Observations f40_observations(const StockDay&, const Scales&, const StageParameters&,
-                              std::string_view stage, std::int64_t workspace, Json& audit);
+                              std::string_view stage, std::int64_t workspace, Json& audit,
+                              WorkerSlots* idle_slots = nullptr);
 
 Support stock_support(Values values);
 Support merge_support(std::span<const Support* const> runs);

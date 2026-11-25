@@ -78,7 +78,8 @@ Observations anchor_support(const StockDay& day, std::span<const szse344::F40Epi
 }  // namespace
 
 Observations f40_observations(const StockDay& day, const Scales& scales, const StageParameters& parameters,
-                              std::string_view stage, std::int64_t workspace, Json& audit) {
+                              std::string_view stage, std::int64_t workspace, Json& audit,
+                              WorkerSlots* idle_slots) {
     using namespace szse344;
     const auto episodes = opening_f40_episodes(day.events, day.replay, day.midnight,
                                                parameters.episode_wall, parameters.episode_gap);
@@ -96,16 +97,20 @@ Observations f40_observations(const StockDay& day, const Scales& scales, const S
         stage == "cost" ? std::numeric_limits<double>::denorm_min() : parameters.penalty};
     if (stage == "cost") {
         Values best(episodes.size());
-        const auto counts = visit_f40_positions(day.events, day.replay, day.midnight, episodes, options,
-            [&](Side, std::size_t episode, std::size_t, double weight) {
-                best[episode] = std::max(best[episode], weight);
+        // The shared scorer assigns each episode's full row to one worker.
+        const auto counts = visit_f40_scored_tiles(day.events, day.replay, day.midnight, episodes, options,
+            idle_slots, {}, [&](std::size_t, std::size_t, Side, const F40ScoredTile& tile) {
+                tile.visit_positive([&](std::size_t episode, std::size_t, double weight) {
+                    best[episode] = std::max(best[episode], weight);
+                });
             });
         audit["candidates"] = counts[0].eligible + counts[1].eligible;
         audit["positive_candidates"] = counts[0].positive + counts[1].positive;
         return {{"lambda40", std::move(best)}};
     }
     if (stage != "match_1") throw std::invalid_argument("unknown F40 stage");
-    const auto matching = match_f40_opening(day.events, day.replay, day.midnight, episodes, options, workspace);
+    const auto matching = match_f40_opening(day.events, day.replay, day.midnight, episodes, options,
+                                            workspace, idle_slots);
     std::vector<PathEdge> paths;
     Json selected = Json::array();
     for (const auto& row : matching.selected) {

@@ -2,7 +2,7 @@
 
 ## 数据与复用
 
-引擎以日期和股票为输入身份，沿用深市频道序号和开盘窗口。输入包含委托、成交和撤单。六核先按股日、日期、区间归约，结构参数和 F40 再使用冻结六核。期间保留有序事件和回放状态，每个日期调用一次 A1。固定上游试算同时估计区间六核，结构和 F40 的计算使用各自已签收的 601 日上游。
+引擎以日期和股票为输入身份，沿用深市频道序号和开盘窗口。输入包含委托、成交和撤单。六核先按股日、日期、区间归约，结构参数和 F40 再使用冻结六核。固定上游试算在股日三表到齐后估计区间六核，同时用已签收的 601 日上游计算结构支持和四个 F40 阶段。局部重估保留至多五个交易日的回放。全期从头重估按依赖阶段重读，每次核对首轮的逐股输入签名，并逐日释放回放和原始支持。
 
 | 实现 | 本入口的用途与契约 |
 | --- | --- |
@@ -17,7 +17,9 @@
 | A2 `canonical_json`、`publish_bytes`、`read_object` | 与 Python 合同一致的 JSON 编码、创建条件和按字节 SHA-256 独立回读。 |
 | A3 `sirui_guard` | 上层资源约束、交易窗口和看门狗。离线使用 `--dry-run` 核对命令。 |
 
-股票之间可并行，归约按日期和股票身份稳定排序。常驻事件预算与每个工位的匹配图预算分别约束。F40 的四阶段使用 P99、P99.9、P5 和 P50，保留每阶段输入、分位数、观测数、日收据和匹配汇总。
+三表到齐的股票按工作量代理优先派发，股日结果写回其日期和股票位置。A1 取数使用队列限额与独立页预算。取数时为它预留工位，取数结束后把工位交给计算。F40 匹配和评分使用已有空闲工位，F42 按撤单分片归并报价最大值和原有决胜顺序，P03 使用严格因果窗口及单调队列。F40 的四阶段使用 P99、P99.9、P5 和 P50，保留每阶段输入、分位数、观测数、日收据和匹配汇总。
+
+预算通过清单中的 `retained_input_bytes`、`graph_bytes_per_worker`、`support_memory_bytes` 和 `support_spill_bytes` 设置。后三项的默认值分别是 1 GiB、4 GiB 和 32 GiB。逐日支持沿用股票等权归并，超过常驻支持分额的有序支持写入 `TMPDIR`。最终按日期归并，沿用同值权重求和、补偿前缀和及最后位置的精确总权重。暂存只包含六核摘要与日级支持，用完即释放。源页、排队输入、回放、图预留和支持的合计必须在作业预算内，超出则拒绝继续。
 
 ## 离线构建与回归
 
@@ -25,15 +27,15 @@
 
 ```sh
 src='因子/algobench/native/szse_calibration_cpp'
-build="$PWD/.local-build/szse-calibration"
+build="$PWD/.local-build/scratch/szse-calibration"
 mkdir -p "$build/tmp"
 export TMPDIR="$build/tmp" TMP="$build/tmp" TEMP="$build/tmp"
 cmake -S "$src" -B "$build" -DCMAKE_BUILD_TYPE=Release \
   -DSZSE_CALIBRATION_TESTS=ON -DDORIS_STREAM_BUILD_LIVE=OFF \
   -DSCIPY_LSAP_SOURCE="$SCIPY_LSAP_SOURCE" -DSVML_SOURCE="$SVML_SOURCE" \
   -DDORIS_ARROW_SDK="$ARROW_SDK" -DSIRUI_ARROW_ROOT="$ARROW_SDK"
-cmake --build "$build" --parallel 4 --target szse-calibration szse_calibration_reference_test sirui_guard
-ctest --test-dir "$build" -V
+cmake --build "$build" --parallel 4 --target szse-calibration szse_calibration_reference_test szse_calibration_performance_test sirui_guard
+env -i PATH=/nonexistent TMPDIR="$TMPDIR" TMP="$TMP" TEMP="$TEMP" /usr/bin/ctest --test-dir "$build" -V
 ldd "$build/szse-calibration"
 ```
 
@@ -51,7 +53,7 @@ env -i PATH=/nonexistent TMPDIR="$TMPDIR" "$build/szse-calibration" verify /abso
 - 冻结参考为 `cdf0b6d2fdb0974d7dd25ff7e135523ca0900203`。两天、两股的合成三表均在 `fixtures/`。Python 参考直接运行 `CalibrationStockDayConsumer`、`calibrate_hierarchical_kernel_scales`、`StructuralCalibrationConsumer` 和 `collect_f40_stage`，其中 NumPy 1.26.4、SciPy 1.13.1、Arrow 16.1.0。六核计数及逐日中位数、七项结构支持计数及参数、F40 四阶段阈值及 15 条入选边的身份和权重全部一致。
 - WSL2 Debian 12 / GCC 12.2 / Arrow 24.0.0。引擎和独立验证均在 `env -i PATH=/nonexistent` 下通过，`ldd` 全部依赖解析且无 `libpython`。回归验证篡改后的包成功被拒绝，同时运行 A3 的 `sirui_guard run --name b3-offline --dry-run -- /absolute/szse-calibration run /absolute/job.json`。
 - 现有因子入口 `PreregisterCatalog.from_path` 按有界参数包的 SHA-256 读入，加载 69 项评分规范。通过原生和 Python 尺度解析器核对 `000001`、`300001` 和未见股票 `000002`。Windows 另用 MSVC 构建仓库原生 `stock_structural_scales.cpp` 并读入同一包，`where.exe python python3 py` 返回 1，`dumpbin /dependents` 只列 `KERNEL32.dll`。Windows 完整引擎的编译和 PE 依赖核对仍缺，MSVC 19.29 在复用的深市源上拒绝 GNU 的 `__builtin_cpu_supports`、`__int128`，现有冻结数学对象使用 Linux SVML 汇编。
-- 当前保留区间内存回放状态，并在超出预算时停止。离线签收覆盖两日、四股日的有界重估。真实行情、源缺口例外、固定阶段的真实包、全历史内存和中断后的分阶段恢复仍需验收。
+- 离线验收覆盖两日四股日的有界重估，以及 683 个合成日支持的分位数和合并摘要。当前深市正式定参合同签名覆盖 601 日。真实行情、固定上游实际包、全历史工期和中断后的分阶段恢复仍需验收。
 - 构建日志、`ldd`、A3 干跑、独立因子消费者日志和本轮输出保留在 worktree 的 `.local-build/`，供合入复核。本目录里的合成三表和冻结参数参考为可重复的版本化保留源。
 
 ## wenjie 固定上游验收
