@@ -1,6 +1,9 @@
 #include "internal.hpp"
 
 #include <arrow/compute/api.h>
+#ifdef DORIS_STREAM_ARROW_COMPUTE
+#include <arrow/compute/initialize.h>
+#endif
 #include <arrow/csv/api.h>
 #include <arrow/io/api.h>
 #include <arrow/ipc/api.h>
@@ -16,6 +19,13 @@ namespace sirui::doris_stream {
 namespace {
 using detail::check;
 using detail::value;
+
+void initialize_compute() {
+#ifdef DORIS_STREAM_ARROW_COMPUTE
+    static const auto status = arrow::compute::Initialize();
+    check(status);
+#endif
+}
 
 auto type_for(std::string_view column) {
     if (column == "code" || column == "side" || column == "ord_type") return arrow::utf8();
@@ -54,6 +64,7 @@ Table normalize_envelope_columns(const StockTable& input, const Table& projected
         arrow::ArrayVector chunks;
         for (const auto& source : result->column(index)->chunks()) {
             if (promoted) {
+                initialize_compute();
                 // The frozen parser passed nullable integer columns through pandas float64.
                 auto doubles = value(arrow::compute::Cast(*source, arrow::float64(),
                     arrow::compute::CastOptions::Unsafe()));
@@ -157,6 +168,7 @@ std::map<std::string, StockTable> parse_groups(const Query& query, const arrow::
         // Only one take per query. All resulting stock slices preserve within-code row order.
         auto projection = value(table->RemoveColumn(code_index));
         if (query.codes.size() != 1 || offsets.back() != table->num_rows()) {
+            initialize_compute();
             arrow::Int64Builder indices;
             check(indices.AppendValues(permutation.data(), offsets.back()));
             projection = value(arrow::compute::Take(projection, value(indices.Finish()),

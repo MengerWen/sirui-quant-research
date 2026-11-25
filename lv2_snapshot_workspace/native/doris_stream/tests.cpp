@@ -99,7 +99,8 @@ void frozen_oracle(const fs::path& fixtures, const std::string& market) {
         require(ds::Json(pages[index]) == layout[index].at("codes"), "page membership or order differs from frozen Python");
         for (const auto& table : plan.tables) {
             const ds::Query query{plan.date, pages[index], table, plan.upper_bound};
-            require(query.sql() == layout[index].at("sql").at(table.name), "SQL differs from frozen Python");
+            require(query.sql() == layout[index].at("sql").at(table.name).get<std::string>(),
+                "SQL differs from frozen Python");
         }
     }
 

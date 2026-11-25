@@ -99,7 +99,7 @@ int run(const std::string& mode, const fs::path& path) {
         fetch = ds::replay_source(sources);
     } else if (mode == "doris") {
         fetch = ds::doris_source(config.at("trading_calendar").get<std::string>(),
-            options.query_workers, config.at("prepared_mysql").get<std::string>());
+            options.query_workers, config.value("prepared_mysql", std::string{}));
     } else {
         throw std::invalid_argument("unknown command " + mode);
     }

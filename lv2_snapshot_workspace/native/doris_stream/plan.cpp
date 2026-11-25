@@ -65,36 +65,39 @@ const std::vector<std::string>& default_columns(const std::string& table) {
 }
 
 std::int64_t timestamp_ns(const std::string& text) {
-    using namespace std::chrono;
     if (text.size() != 10 && (text.size() < 19 || text.size() > 29))
         throw std::invalid_argument("invalid date or timestamp length");
     if (text[4] != '-' || text[7] != '-')
         throw std::invalid_argument("invalid date separators");
-    const year_month_day day{year(static_cast<int>(number(std::string_view(text).substr(0, 4)))),
-                             month(number(std::string_view(text).substr(5, 2))),
-                             std::chrono::day(number(std::string_view(text).substr(8, 2)))};
-    if (!day.ok()) throw std::invalid_argument("invalid calendar date");
-    const auto date = duration_cast<seconds>(sys_days(day).time_since_epoch());
-    auto offset = seconds(0);
+    const std::string_view view(text);
+    unsigned hour = 0, minute = 0, second = 0;
     std::int64_t fraction = 0;
     if (text.size() > 10) {
-        const std::string_view view(text);
         if ((text[10] != ' ' && text[10] != 'T') || text[13] != ':' || text[16] != ':')
             throw std::invalid_argument("invalid timestamp separators");
-        const auto hour = number(view.substr(11, 2));
-        const auto minute = number(view.substr(14, 2));
-        const auto second = number(view.substr(17, 2));
-        if (hour > 23 || minute > 59 || second > 59)
-            throw std::invalid_argument("invalid timestamp clock");
-        offset = hours(hour) + minutes(minute) + seconds(second);
+        hour = number(view.substr(11, 2));
+        minute = number(view.substr(14, 2));
+        second = number(view.substr(17, 2));
         if (text.size() > 19) {
             if (text[19] != '.' || text.size() == 20) throw std::invalid_argument("invalid subsecond timestamp");
             fraction = number(view.substr(20));
             for (std::size_t i = text.size(); i < 29; ++i) fraction *= 10;
         }
     }
-    const auto whole = (date + offset).count();
+    return timestamp_ns(number(view.substr(0, 4)), number(view.substr(5, 2)), number(view.substr(8, 2)),
+        hour, minute, second, fraction);
+}
+
+std::int64_t timestamp_ns(unsigned y, unsigned m, unsigned d, unsigned hour, unsigned minute,
+    unsigned second, std::int64_t fraction) {
+    using namespace std::chrono;
+    const year_month_day day{year(static_cast<int>(y)), month(m), std::chrono::day(d)};
     constexpr auto unit = 1'000'000'000LL;
+    if (!day.ok()) throw std::invalid_argument("invalid calendar date");
+    if (hour > 23 || minute > 59 || second > 59 || fraction < 0 || fraction >= unit)
+        throw std::invalid_argument("invalid timestamp clock");
+    const auto date = duration_cast<seconds>(sys_days(day).time_since_epoch());
+    const auto whole = (date + hours(hour) + minutes(minute) + seconds(second)).count();
     if (whole < std::numeric_limits<std::int64_t>::min() / unit
             || whole > (std::numeric_limits<std::int64_t>::max() - fraction) / unit)
         throw std::invalid_argument("timestamp outside the nanosecond range");
@@ -107,7 +110,7 @@ std::string timestamp_text(std::int64_t ns) {
     const auto midnight = floor<days>(point);
     const year_month_day day(midnight);
     const hh_mm_ss time(point - midnight);
-    char buffer[24];
+    char buffer[32];
     std::snprintf(buffer, sizeof(buffer), "%04d-%02u-%02u %02d:%02d:%02d",
         int(day.year()), unsigned(day.month()), unsigned(day.day()),
         int(time.hours().count()), int(time.minutes().count()), int(time.seconds().count()));

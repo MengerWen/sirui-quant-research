@@ -78,22 +78,34 @@ struct Metrics {
     std::uint64_t max_completed_query_rows = 0, max_completed_query_bytes = 0;
     double drain_seconds = 0, lock_wait_seconds = 0, trading_window_wait_seconds = 0;
     double parse_seconds = 0, group_seconds = 0, wall_seconds = 0;
+    std::uint64_t binary_wire_bytes = 0;
 
     void add(const Metrics& other);
     Json json() const;
 };
 
 enum class ReadState { complete, budget, retryable };
+struct StockTable {
+    Table table;
+    std::set<std::string> promoted_integers;
+    bool missing = false;
+    bool pandas_fallback = false;
+};
+
 struct ReadResult {
     ReadState state = ReadState::complete;
     std::shared_ptr<arrow::Buffer> payload;
     std::string diagnostic;
+    std::map<std::string, StockTable> stocks{};
 };
 
 using Fetch = std::function<ReadResult(const Query&, const Options&, Metrics&)>;
+enum class DorisTransport { binary, legacy_tsv };
 Fetch replay_source(const std::map<std::string, std::filesystem::path>& tables);
 Fetch doris_source(const std::filesystem::path& calendar, unsigned workers,
                    const std::filesystem::path& prepared_client);
+Fetch doris_source(const std::filesystem::path& calendar, unsigned workers,
+                   const std::filesystem::path& prepared_client, DorisTransport);
 
 class ResourceLedger {
 public:
@@ -130,13 +142,6 @@ private:
 };
 
 std::uint64_t scope_memory_headroom(std::uint64_t reserve_bytes);
-
-struct StockTable {
-    Table table;
-    std::set<std::string> promoted_integers;
-    bool missing = false;
-    bool pandas_fallback = false;
-};
 
 struct Stock {
     std::string date, code;

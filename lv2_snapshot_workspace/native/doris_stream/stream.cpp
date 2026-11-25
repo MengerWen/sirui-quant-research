@@ -3,11 +3,14 @@
 #include <arrow/util/byte_size.h>
 
 #include <algorithm>
-#include <atomic>
 #include <cmath>
+#include <condition_variable>
+#include <cstdlib>
 #include <fstream>
-#include <future>
+#include <mutex>
+#include <queue>
 #include <thread>
+#include <unordered_map>
 
 #ifdef DORIS_STREAM_LIVE
 #include "../doris_research_page.hpp"
@@ -24,9 +27,9 @@ double elapsed(Clock::time_point begin) {
 }
 
 struct TableResult {
-    Groups stocks;
     Metrics metrics;
     std::uint64_t retained_bytes = 0;
+    std::size_t attempts = 0;
 };
 
 std::uint64_t count_bytes(const Groups& groups) {
@@ -36,88 +39,217 @@ std::uint64_t count_bytes(const Groups& groups) {
     return result;
 }
 
-void merge_groups(Groups& left, Groups right) {
-    left.merge(right);
-    for (auto& [code, stock] : right) {
-        auto& previous = left.at(code);
-        previous.table = value(arrow::ConcatenateTables({previous.table, stock.table}));
-        previous.promoted_integers.merge(stock.promoted_integers);
-        previous.pandas_fallback |= stock.pandas_fallback;
-    }
-}
-
-Groups load_table(const Query& query, const Fetch& fetch, const Options& options,
-                  TableResult& output, const std::atomic_bool& stopped, std::size_t& attempts,
-                  std::uint64_t& retained_bytes) {
-    query.sql();
-    auto delay = options.backoff;
-    for (unsigned retry = 0; ; ++retry) {
-        if (stopped) throw std::runtime_error("Doris stream cancelled");
-        if (++attempts > 4096) throw std::runtime_error("Doris range exhausted its query attempt budget");
-        auto result = fetch(query, options, output.metrics);
-        if (result.state == ReadState::retryable) {
-            if (retry == options.retries)
-                throw std::runtime_error(query.table.name + " range " + query.codes.front() + ".." +
-                    query.codes.back() + " exhausted retries: " + result.diagnostic);
-            ++output.metrics.retries;
-            std::this_thread::sleep_for(delay);
-            delay *= 2;
-            continue;
+class PageWork {
+public:
+    PageWork(const Plan& plan, const Codes& codes, const Fetch& fetch, const Options& options)
+        : plan_(plan), fetch_(fetch), limits_(options), tables_(plan.tables.size()) {
+        limits_.page_bytes /= tables_.size();
+        for (const auto& code : codes)
+            stocks_.try_emplace(code, StockWork{tables_.size(), {}});
+        for (std::size_t index = 0; index < tables_.size(); ++index) {
+            const auto& table = plan.tables[index];
+            for (auto page : plan.table_pages(codes, table.name))
+                enqueue({plan.date, std::move(page), table, plan.upper_bound}, index, {});
         }
-        if (result.state == ReadState::complete) {
-            if (!result.payload) return {};
-            if (result.payload->size() <= static_cast<std::int64_t>(options.max_bytes)) {
-                auto groups = detail::parse_groups(query, *result.payload, options, output.metrics);
-                const auto bytes = count_bytes(groups);
-                if (bytes > options.page_bytes - retained_bytes)
-                    throw std::runtime_error("one table's retained Arrow pages exceed its memory budget");
-                retained_bytes += bytes;
-                return groups;
+        remaining_ = queue_.size();
+        try {
+            for (unsigned i = 0; i < options.query_workers; ++i)
+                workers_.emplace_back([this] { work(); });
+        } catch (...) {
+            stop();
+            throw;
+        }
+    }
+
+    ~PageWork() { stop(); }
+
+    Stock take(const std::string& code) {
+        StockWork ready;
+        {
+            std::unique_lock lock(mutex_);
+            const auto stock = stocks_.find(code);
+            changed_.wait(lock, [&] { return failure_ || stock->second.pending == 0; });
+            if (failure_) std::rethrow_exception(failure_);
+            ready = std::move(stocks_.extract(stock).mapped());
+        }
+        Stock result{plan_.date, code, {}};
+        for (std::size_t index = 0; index < tables_.size(); ++index) {
+            const auto& table = plan_.tables[index];
+            auto& pieces = ready.parts[index];
+            if (pieces.empty()) {
+                result.tables.emplace(table.name,
+                    StockTable{value(arrow::Table::MakeEmpty(schema_for(table.columns))), {}, true, false});
+                continue;
             }
+            auto first = pieces.begin();
+            auto stock = std::move(first->second);
+            if (pieces.size() > 1) {
+                std::vector<Table> ordered{stock.table};
+                for (auto part = std::next(first); part != pieces.end(); ++part) {
+                    ordered.push_back(part->second.table);
+                    stock.promoted_integers.merge(part->second.promoted_integers);
+                    stock.pandas_fallback |= part->second.pandas_fallback;
+                }
+                stock.table = value(arrow::ConcatenateTables(ordered));
+            }
+            result.tables.emplace(table.name, std::move(stock));
         }
-        ++output.metrics.splits;
-        const auto [left, right] = detail::bisect(query);
-        result.payload.reset();
-        auto first = load_table(left, fetch, options, output, stopped, attempts, retained_bytes);
-        merge_groups(first, load_table(right, fetch, options, output, stopped, attempts, retained_bytes));
-        return first;
+        for (const auto name : {"order", "trade", "cancel"})
+            if (!result.tables.count(name))
+                result.tables.emplace(name, StockTable{
+                    value(arrow::Table::MakeEmpty(schema_for(detail::default_columns(name)))), {}, true, false});
+        return result;
     }
-}
 
-struct LoadedPage {
-    Codes codes;
-    std::vector<TableResult> tables;
-};
+    std::optional<std::vector<TableResult>> completed() {
+        std::lock_guard lock(mutex_);
+        if (failure_) std::rethrow_exception(failure_);
+        if (remaining_) return std::nullopt;
+        return tables_;
+    }
 
-LoadedPage load_page(const Plan& plan, const Codes& codes, const Fetch& fetch, const Options& options,
-                     const std::atomic_bool& stopped) {
-    LoadedPage loaded{codes, std::vector<TableResult>(plan.tables.size())};
-    // Assign each table a share of the retained-page allowance. Raw buffers and temporary
-    // Arrow arrays also use bounded query blocks and are accounted for by the run lease.
-    auto limits = options;
-    limits.page_bytes /= plan.tables.size();
-    auto task = [&](std::size_t index) {
-        auto& result = loaded.tables[index];
-        std::size_t attempts = 0;
-        for (const auto& stocks : plan.table_pages(codes, plan.tables[index].name)) {
-            auto groups = load_table({plan.date, stocks, plan.tables[index], plan.upper_bound}, fetch,
-                limits, result, stopped, attempts, result.retained_bytes);
-            result.stocks.merge(groups);
-            if (!groups.empty()) throw std::logic_error("independent SQL pages overlap stock coverage");
+private:
+    struct Task {
+        Query query;
+        std::size_t table;
+        std::string path;
+        double weight;
+    };
+
+    struct Lighter {
+        bool operator()(const std::shared_ptr<Task>& left, const std::shared_ptr<Task>& right) const {
+            if (left->weight != right->weight) return left->weight < right->weight;
+            if (left->table != right->table) return left->table > right->table;
+            if (left->query.codes.front() != right->query.codes.front())
+                return left->query.codes.front() > right->query.codes.front();
+            return left->path > right->path;
         }
     };
-    if (options.query_workers == 1) {
-        for (std::size_t index = 0; index < plan.tables.size(); ++index) task(index);
-    } else {
-        for (std::size_t first = 0; first < plan.tables.size(); first += options.query_workers) {
-            std::vector<std::future<void>> tasks;
-            for (std::size_t index = first; index < std::min(plan.tables.size(), first + options.query_workers); ++index)
-                tasks.push_back(std::async(std::launch::async, task, index));
-            for (auto& future : tasks) future.get();
+
+    struct StockWork {
+        std::size_t pending = 0;
+        std::array<std::map<std::string, StockTable>, 3> parts;
+    };
+
+    void stop() {
+        {
+            std::lock_guard lock(mutex_);
+            stopping_ = true;
+        }
+        changed_.notify_all();
+    }
+
+    void enqueue(Query query, std::size_t index, std::string path) {
+        double weight = 0;
+        const auto& name = query.table.name;
+        for (const auto& code : query.codes) {
+            const auto rows = plan_.l1_trade_counts.find(code);
+            const auto cost = plan_.workload.find(code);
+            weight += rows != plan_.l1_trade_counts.end() ? static_cast<double>(rows->second) + 1
+                : cost != plan_.workload.end() ? cost->second + 1 : 1;
+        }
+        weight *= name == "order" ? 3 : name == "trade" ? 2 : 1;
+        queue_.push(std::make_shared<Task>(Task{std::move(query), index, std::move(path), weight}));
+    }
+
+    ReadResult fetch_task(const Task& task, Metrics& metrics) {
+        task.query.sql();
+        auto delay = limits_.backoff;
+        for (unsigned retry = 0; ; ++retry) {
+            {
+                std::lock_guard lock(mutex_);
+                if (stopping_) throw std::runtime_error("Doris stream cancelled");
+                if (++tables_[task.table].attempts > 4096)
+                    throw std::runtime_error("Doris range exhausted its query attempt budget");
+            }
+            auto result = fetch_(task.query, limits_, metrics);
+            if (result.state != ReadState::retryable) return result;
+            if (retry == limits_.retries)
+                throw std::runtime_error(task.query.table.name + " range " + task.query.codes.front() + ".." +
+                    task.query.codes.back() + " exhausted retries: " + result.diagnostic);
+            ++metrics.retries;
+            std::unique_lock lock(mutex_);
+            changed_.wait_for(lock, delay, [&] { return stopping_; });
+            delay *= 2;
         }
     }
-    return loaded;
-}
+
+    void execute(const Task& task) {
+        const auto& query = task.query;
+        Metrics metrics;
+        auto result = fetch_task(task, metrics);
+        const bool split = result.state == ReadState::budget ||
+            (result.payload && result.payload->size() > static_cast<std::int64_t>(limits_.max_bytes));
+        if (split) {
+            auto [left, right] = detail::bisect(query);
+            std::lock_guard lock(mutex_);
+            auto& table = tables_[task.table];
+            table.metrics.add(metrics);
+            ++table.metrics.splits;
+            ++remaining_;
+            // A split by time makes both children responsible for the same stock.
+            if (query.codes.size() == 1) ++stocks_.at(query.codes.front()).pending;
+            enqueue(std::move(left), task.table, task.path + '0');
+            enqueue(std::move(right), task.table, task.path + '1');
+        } else {
+            auto groups = result.payload ? detail::parse_groups(query, *result.payload, limits_, metrics)
+                                         : std::move(result.stocks);
+            const auto bytes = count_bytes(groups);
+            std::lock_guard lock(mutex_);
+            auto& table = tables_[task.table];
+            if (bytes > limits_.page_bytes - table.retained_bytes)
+                throw std::runtime_error("one table's retained Arrow pages exceed its memory budget");
+            table.retained_bytes += bytes;
+            table.metrics.add(metrics);
+            for (const auto& code : query.codes) {
+                auto& stock = stocks_.at(code);
+                auto present = groups.extract(code);
+                if (!present.empty())
+                    stock.parts[task.table].emplace(task.path, std::move(present.mapped()));
+                --stock.pending;
+            }
+            if (!groups.empty()) throw std::logic_error("SQL page returned a foreign stock group");
+            --remaining_;
+        }
+        changed_.notify_all();
+    }
+
+    void work() {
+        try {
+            for (;;) {
+                std::shared_ptr<Task> task;
+                {
+                    std::unique_lock lock(mutex_);
+                    changed_.wait(lock, [&] { return stopping_ || !remaining_ || !queue_.empty(); });
+                    if (stopping_ || !remaining_) return;
+                    task = queue_.top();
+                    queue_.pop();
+                }
+                execute(*task);
+            }
+        } catch (...) {
+            {
+                std::lock_guard lock(mutex_);
+                if (!failure_) failure_ = std::current_exception();
+                stopping_ = true;
+            }
+            changed_.notify_all();
+        }
+    }
+
+    const Plan& plan_;
+    const Fetch& fetch_;
+    Options limits_;
+    std::vector<TableResult> tables_;
+    std::unordered_map<std::string, StockWork> stocks_;
+    std::priority_queue<std::shared_ptr<Task>, std::vector<std::shared_ptr<Task>>, Lighter> queue_;
+    std::mutex mutex_;
+    std::condition_variable changed_;
+    std::size_t remaining_ = 0;
+    bool stopping_ = false;
+    std::exception_ptr failure_;
+    std::vector<std::jthread> workers_;
+};
 
 struct Block {
     Codes codes;
@@ -167,13 +299,13 @@ public:
         return page;
     }
 
-    void observe(const Page& page, const LoadedPage& result) {
+    void observe(const Page& page, const std::vector<TableResult>& tables) {
         if (!plan_.adaptive || !plan_.l1_trade_counts.empty()) return;
         auto& block = blocks_[page.block];
         const auto n = page.codes.size();
         auto width = block.codes.size();
         double observed_load = 0;
-        for (const auto& table : result.tables) {
+        for (const auto& table : tables) {
             const auto& m = table.metrics;
             if (m.read_rows) width = std::min<std::uint64_t>(width, 800'000ULL * n / m.read_rows);
             if (m.bytes) width = std::min<std::uint64_t>(width, (48ULL << 20) * n / m.bytes);
@@ -265,6 +397,7 @@ void Metrics::add(const Metrics& m) {
     queries += m.queries;
     read_rows += m.read_rows;
     bytes += m.bytes;
+    binary_wire_bytes += m.binary_wire_bytes;
     retained_rows += m.retained_rows;
     retries += m.retries;
     splits += m.splits;
@@ -282,6 +415,7 @@ void Metrics::add(const Metrics& m) {
 
 Json Metrics::json() const {
     return {{"queries", queries}, {"read_rows", read_rows}, {"bytes_read", bytes},
+        {"binary_wire_bytes", binary_wire_bytes},
         {"retained_rows", retained_rows}, {"discarded_rows", read_rows > retained_rows ? read_rows - retained_rows : 0},
         {"retries", retries}, {"splits", splits}, {"completed_pages", completed_pages}, {"stocks", stocks},
         {"max_completed_query_rows", max_completed_query_rows}, {"max_completed_query_bytes", max_completed_query_bytes},
@@ -298,7 +432,20 @@ Fetch replay_source(const std::map<std::string, std::filesystem::path>& tables) 
 
 Fetch doris_source(const std::filesystem::path& calendar, unsigned workers,
                    const std::filesystem::path& prepared_client) {
+    if (const auto* value = std::getenv("DORIS_STREAM_TRANSPORT")) {
+        const std::string_view mode(value);
+        if (mode == "legacy_tsv")
+            return doris_source(calendar, workers, prepared_client, DorisTransport::legacy_tsv);
+        if (!mode.empty() && mode != "binary")
+            throw std::invalid_argument("DORIS_STREAM_TRANSPORT must be binary or legacy_tsv");
+    }
+    return doris_source(calendar, workers, prepared_client, DorisTransport::binary);
+}
+
+Fetch doris_source(const std::filesystem::path& calendar, unsigned workers,
+                   const std::filesystem::path& prepared_client, DorisTransport transport) {
 #ifdef DORIS_STREAM_LIVE
+    if (transport == DorisTransport::binary) return detail::binary_source(calendar, workers);
     if (!prepared_client.is_absolute() || !std::filesystem::is_regular_file(prepared_client))
         throw std::invalid_argument("the prepared MySQL client must be an absolute executable path");
     const auto gateway = std::make_shared<doris::ResearchGateway>(calendar.string(), workers, prepared_client.string());
@@ -339,6 +486,7 @@ Fetch doris_source(const std::filesystem::path& calendar, unsigned workers,
     (void)calendar;
     (void)workers;
     (void)prepared_client;
+    (void)transport;
     throw std::runtime_error("live Doris requires the Linux shared SQL gateway");
 #endif
 }
@@ -361,44 +509,33 @@ Metrics stream(const Plan& plan, const Fetch& fetch, const Consumer& consume, co
 
     Metrics metrics;
     PageCursor cursor(plan);
-    std::atomic_bool stopped = false;
-    std::future<LoadedPage> building;
     const auto start = [&](const PageCursor::Page& page) {
-        return std::async(std::launch::async, [&, codes = page.codes] {
-            return load_page(plan, codes, fetch, options, stopped);
-        });
+        return std::make_unique<PageWork>(plan, page.codes, fetch, options);
     };
     auto page = cursor.next();
-    if (page) building = start(*page);
-    try {
-        while (page) {
-            auto loaded = building.get();
-            cursor.observe(*page, loaded);
-            for (const auto& table : loaded.tables) metrics.add(table.metrics);
-            auto next = cursor.next();
-            if (next) building = start(*next);
-            for (const auto& code : loaded.codes) {
-                Stock stock{plan.date, code, {}};
-                for (std::size_t index = 0; index < plan.tables.size(); ++index) {
-                    const auto& table = plan.tables[index];
-                    auto match = loaded.tables[index].stocks.extract(code);
-                    if (!match.empty()) stock.tables.emplace(table.name, std::move(match.mapped()));
-                    else stock.tables.emplace(table.name, StockTable{value(arrow::Table::MakeEmpty(schema_for(table.columns))),
-                        {}, true, false});
+    auto building = page ? start(*page) : nullptr;
+    while (page) {
+        std::optional<PageCursor::Page> next;
+        std::unique_ptr<PageWork> prefetched;
+        bool measured = false;
+        for (const auto& code : page->codes) {
+            auto stock = building->take(code);
+            if (!measured) {
+                if (const auto tables = building->completed()) {
+                    cursor.observe(*page, *tables);
+                    for (const auto& table : *tables) metrics.add(table.metrics);
+                    next = cursor.next();
+                    if (next) prefetched = start(*next);
+                    measured = true;
                 }
-                for (const auto name : {"order", "trade", "cancel"})
-                    if (!stock.tables.count(name))
-                        stock.tables.emplace(name, StockTable{value(arrow::Table::MakeEmpty(schema_for(detail::default_columns(name)))),
-                            {}, true, false});
-                consume(std::move(stock));
-                ++metrics.stocks;
             }
-            ++metrics.completed_pages;
-            page = std::move(next);
+            consume(std::move(stock));
+            ++metrics.stocks;
         }
-    } catch (...) {
-        stopped = true;
-        throw;
+        if (!measured) throw std::logic_error("Doris page completion lost");
+        ++metrics.completed_pages;
+        building = std::move(prefetched);
+        page = std::move(next);
     }
     if (lease) lease->release();
     metrics.wall_seconds = elapsed(started);
