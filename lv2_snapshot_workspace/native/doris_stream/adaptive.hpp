@@ -4,8 +4,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <deque>
 #include <limits>
-#include <numeric>
 
 namespace sirui::doris_stream::detail {
 
@@ -44,11 +44,11 @@ public:
         const auto minimum = density_weight(plan, codes.front()) * upper_bytes_;
         const auto pace = timed_ ? useful_bytes_ / transfer_seconds_ : 0.0;
         const auto first = timed_ ? first_row_seconds_ / timed_ : 0.0;
-        // Geometric mean balances per-query startup against time spent filling a
-        // compliant page. The deadline and quiet-window horizon can only shrink it.
-        const auto fill = pace ? std::min(std::sqrt(first * (admitted / pace)), seconds_left - first) : 0.0;
+        // 以 50 MiB 为目标，给页内密度变化预留字节余量。
+        const auto target = std::min(50.0 * (1 << 20), .8 * admitted);
+        const auto timely = pace ? pace * std::max(0.0, seconds_left - first) : target;
         const auto byte_target = std::max(std::min(minimum, admitted),
-            std::min(admitted, pace ? pace * fill : admitted));
+            std::min(target, timely));
         double units = density_weight(plan, codes.front());
         std::size_t width = 1;
         while (width < codes.size()) {
@@ -73,112 +73,155 @@ class Concurrency {
 public:
     struct Sample {
         std::size_t table;
-        double page_bytes, aggregate_rate, first_row;
-        double stock_bytes = 0;
+        double bytes, first_row, transfer;
     };
 
     explicit Concurrency(double target) : target_(target) {}
 
     void capacity(unsigned limit) {
+        if (limit == ceiling_) return;
+        ceiling_ = limit;
         if (!limit) {
             if (level_ > 1) ++decreases_;
             level_ = 0;
             reference_ = {};
-            reset();
+            rates_ = {};
+            backoff_ = cooldown_ = 0;
+            restart();
         } else if (!level_) {
             level_ = 1;
+            restart();
         } else if (level_ > limit) {
+            for (unsigned i = limit + 1; i <= level_; ++i) rates_[i].clear();
             level_ = limit;
             ++decreases_;
-            reset();
-        } else if (limit == level_ && stage_) {
-            reset();
+            restart();
         }
-        ceiling_ = limit;
     }
 
     unsigned level() const { return level_; }
-    unsigned probe_width() const { return std::min(ceiling_, level_ + (stage_ == 1 || stage_ == 2)); }
-    bool can_probe(std::size_t table, unsigned available) const {
-        return level_ && ceiling_ > level_ && available >= probe_width() && (!stage_ || table == block_[0].table);
+    std::uint64_t epoch() const { return epoch_; }
+
+    void probe(unsigned available) {
+        if (level_ && !trial_ && !cooldown_ && observations_ >= minimum_samples &&
+                level_ < ceiling_ && level_ < available) {
+            ++level_;
+            restart();
+            trial_ = true;
+        }
     }
 
     void penalize() {
         if (level_ > 1) {
+            rates_[level_].clear();
             --level_;
             ++decreases_;
+            backoff_ = std::clamp(2 * backoff_, 8U, 64U);
+            cooldown_ = backoff_;
+            restart();
         }
-        reset();
     }
 
-    bool latency_ok(std::size_t table, double latency, bool paired) {
-        const auto& baseline = reference_.at(table);
-        const auto limit = target_ > 0 ? target_ : baseline.high + (baseline.high - baseline.low);
-        if ((target_ > 0 || baseline.high > 0) && latency > limit &&
-                (level_ > 1 || (paired && (stage_ == 1 || stage_ == 2)))) {
-            penalize();
-            return false;
-        }
-        return true;
-    }
-
-    void observe(const Sample& sample, bool paired) {
-        if (!latency_ok(sample.table, sample.first_row, paired)) return;
+    void observe(const Sample& sample, std::uint64_t epoch, bool saturated) {
+        if (epoch != epoch_ || !level_ || sample.first_row <= 0) return;
         auto& baseline = reference_.at(sample.table);
-        const bool trial = paired && (stage_ == 1 || stage_ == 2);
-        if (level_ == 1 && !trial) {
-            baseline.low = std::min(baseline.low, sample.first_row);
-            baseline.high = std::max(baseline.high, sample.first_row);
-        }
-        if (!paired) return;
-        // Allow the variation explained by one indivisible stock. This also
-        // filters out short groups at a block edge and projection changes.
-        if (stage_ && !similar(sample, block_[0])) {
-            reset();
+        const auto p95 = percentile(baseline, .95);
+        const auto latency_limit = target_ > 0 ? target_ : std::max(1.5 * p95, p95 + .005);
+        if (level_ > 1 && (target_ > 0 || p95 > 0) && sample.first_row > latency_limit) {
+            penalize();
             return;
         }
-        block_[stage_++] = sample;
-        if (stage_ != block_.size()) return;
-        const auto lower_trial = std::min(block_[1].aggregate_rate, block_[2].aggregate_rate);
-        const auto upper_base = std::max(block_[0].aggregate_rate, block_[3].aggregate_rate);
-        stage_ = 0;
-        if (lower_trial <= upper_base) {
-            wins_ = 0;
+        if (!saturated || sample.bytes <= 0 || sample.transfer < 0) return;
+        if (level_ == 1) {
+            push(baseline, sample);
+            if (target_ > 0 && sample.first_row > target_) {
+                observations_ = 0;
+                return;
+            }
+        }
+        if (baseline.empty()) return;
+        push(rates_[level_], sample);
+        ++observations_;
+        if (cooldown_) --cooldown_;
+        if (level_ == 1 || observations_ < minimum_samples) return;
+        const auto marginal_gain = gain();
+        if (marginal_gain && *marginal_gain < .10) {
+            penalize();
             return;
         }
-        // One-sided sign test on independent ABBA blocks. Five consecutive
-        // strictly positive lower paired differences give p <= 1/32 at 95%.
-        constexpr double alpha = 0.05;
-        if (!wins_ || !similar(winning_baseline_, block_[0])) {
-            wins_ = 0;
-            winning_baseline_ = block_[0];
-        }
-        if (std::ldexp(1.0, -static_cast<int>(++wins_)) <= alpha) {
-            ++level_;
+        if (trial_ && marginal_gain) {
+            trial_ = false;
+            backoff_ = 0;
             ++increases_;
-            reset();
         }
     }
 
     unsigned increases() const { return increases_; }
     unsigned decreases() const { return decreases_; }
-    void discard_probe() { reset(); }
-
 private:
-    static bool similar(const Sample& left, const Sample& right) {
-        return left.table == right.table &&
-            std::abs(left.page_bytes - right.page_bytes) <= std::min(left.stock_bytes, right.stock_bytes);
+    using History = std::deque<Sample>;
+    static constexpr unsigned minimum_samples = 3;
+    static constexpr std::size_t history_size = 8;
+
+    static void push(History& history, const Sample& sample) {
+        if (history.size() == history_size) history.pop_front();
+        history.push_back(sample);
     }
 
-    void reset() { stage_ = wins_ = 0; }
+    static double percentile(const History& history, double fraction) {
+        if (history.empty()) return 0;
+        std::array<double, history_size> latencies{};
+        std::transform(history.begin(), history.end(), latencies.begin(),
+            [](const auto& sample) { return sample.first_row; });
+        std::sort(latencies.begin(), latencies.begin() + history.size());
+        return latencies[static_cast<std::size_t>(std::ceil(fraction * history.size())) - 1];
+    }
 
-    struct Latency {
-        double low = std::numeric_limits<double>::infinity(), high = 0;
-    };
-    std::array<Latency, 3> reference_{};
-    std::array<Sample, 4> block_{};
-    Sample winning_baseline_{};
+    std::optional<double> gain() const {
+        const auto& before = rates_[level_ - 1];
+        const auto& after = rates_[level_];
+        std::array<double, 3> first{}, cost{};
+        for (std::size_t table = 0; table < reference_.size(); ++table) {
+            const auto& baseline = reference_[table];
+            if (baseline.empty()) continue;
+            first[table] = percentile(baseline, .50);
+            double bytes = 0, transfer = 0;
+            for (const auto& sample : baseline) {
+                bytes += sample.bytes;
+                transfer += sample.transfer;
+            }
+            cost[table] = transfer / bytes;
+        }
+        // 折合为单路服务时间，比较不同页宽和表投影的吞吐。
+        const auto rate = [&](const History& history, unsigned width) {
+            double work = 0, wall = 0;
+            unsigned count = 0;
+            for (const auto& sample : history) {
+                if (!first[sample.table]) continue;
+                work += first[sample.table] + sample.bytes * cost[sample.table];
+                wall += sample.first_row + sample.transfer;
+                ++count;
+            }
+            return count >= minimum_samples ? width * work / wall : 0.;
+        };
+        const auto lower = rate(before, level_ - 1);
+        const auto higher = rate(after, level_);
+        if (!lower || !higher) return std::nullopt;
+        return higher / lower - 1;
+    }
+
+    void restart() {
+        ++epoch_;
+        observations_ = 0;
+        trial_ = false;
+    }
+
+    std::array<History, 3> reference_{};
+    std::array<History, max_query_workers + 1> rates_{};
     double target_;
-    unsigned level_ = 1, ceiling_ = 1, stage_ = 0, wins_ = 0, increases_ = 0, decreases_ = 0;
+    std::uint64_t epoch_ = 0;
+    unsigned level_ = 0, ceiling_ = 0, observations_ = 0, backoff_ = 0, cooldown_ = 0;
+    unsigned increases_ = 0, decreases_ = 0;
+    bool trial_ = false;
 };
 }

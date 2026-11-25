@@ -77,7 +77,9 @@ void pagination() {
         if (delivered.size() == 80) bootstrap_consumed.set_value();
     });
     require(delivered == plan.codes && metrics.stocks == plan.codes.size(), "adaptive consumer lost ordered coverage");
-    require(metrics.queries >= 80 && metrics.queries <= 140, "physical layout did not reach the P75 SQL-count band");
+    require(metrics.queries < 115 && metrics.splits == 0 &&
+            metrics.max_completed_query_rows <= ds::hard_rows && metrics.max_completed_query_bytes <= ds::hard_bytes,
+        "larger pages failed to reduce SQL count below the 115-page baseline without exceeding a budget");
     for (auto& [table, codes] : reads) {
         std::sort(codes.begin(), codes.end());
         require(codes == plan.codes, "physical layout lost or reread a SQL range");
@@ -86,11 +88,21 @@ void pagination() {
     detail::PageSizer sizing;
     sizing.observe(measured(80, 5'000), 80 * 31'701.);
     const auto ordinary = sizing.width(plan, plan.codes, {}, 120);
+    const auto ordinary_bytes = ordinary * 5'000 * 75;
+    require(ordinary_bytes >= (45ULL << 20) && ordinary_bytes <= (55ULL << 20),
+        "healthy link did not converge to a 45–55 MiB page");
     const auto near = sizing.width(plan, plan.codes, {}, .027);
     require(ordinary > near && near > 1 && sizing.width(plan, plan.codes, {}, .016) == 1,
         "approaching the trading window did not constrain page transfer time");
+    detail::PageSizer row_bound;
+    auto narrow_projection = measured(80, 5'000);
+    narrow_projection.bytes = 2 * narrow_projection.read_rows;
+    row_bound.observe(narrow_projection, 80 * 31'701.);
+    require(row_bound.width(plan, plan.codes, {}, 120) * 5'000 <= ds::hard_rows,
+        "row-limited projection exceeded one million rows");
     std::cout << "adaptive page simulation: " << old_queries << " -> " << metrics.queries
-              << " SQL, " << metrics.read_rows << " modeled rows, near-cutoff width " << ordinary << " -> " << near << '\n';
+              << " SQL, " << metrics.read_rows << " modeled rows, healthy page "
+              << ordinary_bytes / double(1 << 20) << " MiB, near-cutoff width " << ordinary << " -> " << near << '\n';
 }
 
 void retained_budget_spike() {
@@ -217,57 +229,189 @@ void bisection() {
 }
 
 void concurrency() {
-    detail::Concurrency control(.020);
+    detail::Concurrency control(0);
     control.capacity(2);
-    require(control.level() == 1, "controller did not start single-flow");
-    const auto block = [&](bool fast) {
-        const std::array expected{1U, 2U, 2U, 1U};
-        for (const auto width : expected) {
-            require(control.can_probe(0, 2) && control.probe_width() == width, "invalid ABBA dispatch");
-            control.observe({0, 20e6, width == 1 ? 220e6 : fast ? 344e6 : 210e6,
-                width == 1 ? .015 : .018}, true);
+    const auto feed = [&](unsigned count, double first = .016, double stretch = 1.) {
+        constexpr std::array sizes{4e6, 49e6, 11e6, 37e6, 7e6};
+        for (unsigned i = 0; i < count; ++i) {
+            const auto bytes = sizes[i % sizes.size()];
+            const auto wall = .016 + bytes / 300e6;
+            control.observe({0, bytes, first, stretch * wall - first}, control.epoch(), true);
         }
     };
-    for (int i = 0; i < 5; ++i) block(false);
-    require(control.level() == 1, "controller promoted without a positive paired bound");
-    for (int i = 0; i < 5; ++i) block(true);
-    require(control.level() == 2 && control.increases() == 1 && !control.can_probe(0, 3),
-        "confidence gate did not promote or exceeded account quota");
-    control.observe({0, 20e6, 344e6, .021}, false);
-    require(control.level() == 1 && control.decreases() == 1, "first-row latency did not force a downgrade");
-    for (int i = 0; i < 5; ++i) block(true);
-    control.penalize();
-    require(control.level() == 1 && control.decreases() == 2, "budget/retry pressure did not downgrade");
-    for (int i = 0; i < 5; ++i) block(true);
+    feed(2);
+    control.probe(2);
+    require(control.level() == 1, "controller promoted before measuring the single-flow baseline");
+    feed(1);
+    control.probe(1);
+    require(control.level() == 1, "controller probed without queued work");
+    control.probe(2);
+    require(control.level() == 2, "nonuniform pages did not trigger a probe after three observations");
+    feed(3);
+    require(control.increases() == 1, "nonuniform pages did not validate a real throughput gain");
+    // 首行延迟突升时，无需等吞吐窗口填满。
+    control.observe({0, 20e6, .030, .010}, control.epoch(), false);
+    require(control.level() == 1 && control.decreases() == 1, "P95 baseline did not reject a first-row spike");
+
     control.capacity(0);
-    require(control.level() == 0 && !control.can_probe(0, 3), "trading window dispatched a probe");
+    require(control.level() == 0, "trading window did not stop dispatch");
     control.capacity(2);
-    require(control.level() == 1 && control.probe_width() == 1, "thaw reused concurrency instead of relearning");
+    control.probe(2);
+    require(control.level() == 1, "thaw reused concurrency observations");
+    feed(3);
+    control.probe(2);
+    require(control.level() == 2, "controller did not relearn after thaw");
+    feed(3, .016, 2. / 1.06);
+    require(control.level() == 1 && control.decreases() == 2 && control.increases() == 1,
+        "controller did not reject a trial yielding only six percent more throughput");
+    for (unsigned i = 0; i < 8; ++i) {
+        control.probe(2);
+        require(control.level() == 1, "failed probe retried before cooldown");
+        feed(1);
+    }
+    control.probe(2);
+    feed(3);
+    require(control.level() == 2 && control.increases() == 2, "backoff blocked a later healthy probe");
     control.capacity(1);
-    require(!control.can_probe(0, 3), "controller bypassed lowered account quota");
+    require(control.level() == 1 && control.decreases() == 3, "lowered memory/account capacity did not clamp dispatch");
+
+    detail::Concurrency small_pages(0);
+    small_pages.capacity(2);
+    for (int i = 0; i < 3; ++i) small_pages.observe({0, 4096., .016, 0.}, small_pages.epoch(), true);
+    small_pages.probe(2);
+    for (int i = 0; i < 3; ++i) small_pages.observe({0, 4096., .016, 0.}, small_pages.epoch(), true);
+    require(small_pages.increases() == 1, "single-read small pages did not contribute first-row throughput");
 }
 
-void concurrent_dispatch() {
-    auto plan = make_plan(96, 64);
+ds::Plan one_stock_queries(unsigned size, unsigned width) {
+    auto plan = make_plan(size, width);
     plan.tables.resize(1);
+    plan.tables.front().columns = {"code", "qty", "price"};
     plan.adaptive = false;
     plan.l1_page_budgets = {{"order", 2'000}};
     for (const auto& code : plan.codes) plan.l1_trade_counts[code] = 1;
-    ds::Options options;
-    options.query_workers = 3;
-    options.first_row_target_seconds = .020;
-    std::atomic_uint active{};
-    const ds::Fetch fetch = detail::LiveFetch{[&](const ds::Query& q, const ds::Options&, ds::Metrics& m) {
-        require(++active <= open.account_workers, "dispatcher exceeded the account ceiling");
-        std::this_thread::sleep_for(milliseconds(5));
-        m = measured(q.codes.size(), 100);
-        --active;
+    return plan;
+}
+
+void concurrent_dispatch() {
+    const auto plan = one_stock_queries(192, 64);
+    const auto exercise = [&](unsigned requested, unsigned quota, unsigned memory_slots, unsigned expected) {
+        ds::Options options;
+        options.query_workers = requested;
+        options.inflight_bytes = memory_slots * detail::working_bytes(options.max_bytes);
+        options.first_row_target_seconds = .020;
+        std::atomic_uint active{}, peak{};
+        const ds::Fetch fetch = detail::LiveFetch{[&](const ds::Query& q, const ds::Options&, ds::Metrics& m) {
+            const auto running = ++active;
+            auto high = peak.load();
+            while (high < running && !peak.compare_exchange_weak(high, running)) {}
+            require(running <= expected, "dispatcher exceeded its account or memory ceiling");
+            std::this_thread::sleep_for(milliseconds(3));
+            m = measured(q.codes.size(), 1'000 + 8'000 * (q.codes.front().back() - '0'));
+            if (q.codes.front() >= plan.codes[128]) m.first_row_seconds = .035;
+            --active;
+            return ds::ReadResult{};
+        }, [=] { return detail::OperatingWindow{quota, 120., 0.}; }};
+        const auto metrics = ds::stream(plan, fetch, [](ds::Stock) {}, options);
+        require(metrics.queries == plan.codes.size() && peak == expected && metrics.peak_query_workers == expected &&
+                metrics.concurrency_increases == expected - 1 && metrics.concurrency_decreases >= expected - 1,
+            "dispatcher failed to climb to the admitted width and yield to late latency");
+        std::cout << "query workers " << requested << ", account " << quota << ", memory " << memory_slots
+                  << ": peak " << peak << ", promotions " << metrics.concurrency_increases
+                  << ", reductions " << metrics.concurrency_decreases << '\n';
+    };
+    exercise(4, 4, 16, 4);
+    exercise(6, 4, 16, 4);
+    exercise(6, 6, 16, 6);
+    exercise(8, 6, 16, 6);
+    exercise(8, 8, 16, 8);
+    exercise(8, 8, 2, 2);
+}
+
+void cross_window_pipeline() {
+    const auto plan = one_stock_queries(32, 16);
+    const auto& tail = plan.codes[15];
+    const auto& head = plan.codes[16];
+    std::array<std::atomic_uint, 32> reads{};
+    std::promise<void> next_started;
+    auto next = next_started.get_future();
+    std::atomic_bool tail_finished{};
+    const auto fetch = [&](bool overlap) {
+        return ds::Fetch(detail::LiveFetch{[&, overlap](const ds::Query& q, const ds::Options& o, ds::Metrics& m) {
+            const auto& code = q.codes.front();
+            ++reads.at(std::stoul(code) - std::stoul(plan.codes.front()));
+            // 第一窗口的最后一条 SQL 等到下一窗口开始派发后才结束。
+            if (overlap && code == tail) {
+                require(next.wait_for(seconds(2)) == std::future_status::ready,
+                    "the freed SQL slot waited for the previous window's long tail");
+                tail_finished = true;
+            } else if (overlap && code == head) {
+                require(!tail_finished, "prefetch missed the long-tail overlap");
+                next_started.set_value();
+            }
+            m = measured(q.codes.size(), 1'000 + 6'000 * (code.back() - '0'));
+            auto payload = arrow::Buffer::FromString(code + "\t9007199254740993\t-0\n" +
+                code + "\t7\t0.10000000000000002\n");
+            ds::ReadResult result;
+            result.stocks = detail::parse_groups(q, *payload, o, m);
+            std::this_thread::sleep_for(milliseconds(2));
+            return result;
+        }, [] { return open; }});
+    };
+    std::vector<std::string> reference;
+    ds::Options serial;
+    serial.query_workers = 1;
+    ds::stream(plan, fetch(false), [&](const ds::Stock& stock) {
+        reference.push_back(ds::input_identities(stock).dump());
+    }, serial);
+    for (auto& count : reads) count = 0;
+    std::size_t delivered = 0;
+    const auto result = ds::stream(plan, fetch(true), [&](const ds::Stock& stock) {
+        require(stock.code == plan.codes[delivered] && ds::input_identities(stock).dump() == reference[delivered],
+            "cross-window prefetch changed output order or bits");
+        ++delivered;
+    });
+    require(tail_finished && result.completed_pages == 2 && result.peak_query_workers == 2 &&
+            delivered == plan.codes.size() && result.queries == plan.codes.size() &&
+            std::all_of(reads.begin(), reads.end(), [](const auto& count) { return count == 1; }),
+        "prefetch lost, duplicated or serialized a cross-window query");
+    std::cout << "long-tail boundary: 2 live SQL slots, 32 ordered stocks and 32 reads, all input identities equal\n";
+}
+
+void cross_window_failure() {
+    const auto plan = one_stock_queries(32, 16);
+    std::promise<void> tail_started;
+    auto tail = tail_started.get_future();
+    std::atomic_uint queries{};
+    std::atomic_bool cancelled{};
+    const ds::Fetch fetch = detail::LiveFetch{[&](const ds::Query& q, const ds::Options& o, ds::Metrics& m) {
+        ++queries;
+        if (q.codes.front() == plan.codes[15]) {
+            std::mutex mutex;
+            std::condition_variable_any changed;
+            std::unique_lock lock(mutex);
+            tail_started.set_value();
+            changed.wait_for(lock, o.stop, seconds(5), [] { return false; });
+            cancelled = o.stop.stop_requested();
+            throw std::runtime_error("cancelled current window");
+        }
+        if (q.codes.front() == plan.codes[16]) {
+            require(tail.wait_for(seconds(2)) == std::future_status::ready, "previous tail never started");
+            throw std::runtime_error("first error in lookahead");
+        }
+        m = measured(q.codes.size(), 5'000);
+        std::this_thread::sleep_for(milliseconds(2));
         return ds::ReadResult{};
     }, [] { return open; }};
-    const auto metrics = ds::stream(plan, fetch, [](ds::Stock) {}, options);
-    require(metrics.queries == plan.codes.size() && metrics.concurrency_increases == 1 &&
-        metrics.peak_query_workers == open.account_workers,
-        "paired gain did not promote through the actual SQL dispatcher");
+    const auto begin = steady_clock::now();
+    try {
+        ds::stream(plan, fetch, [](ds::Stock) {});
+        throw std::runtime_error("missing prefetched error");
+    } catch (const std::runtime_error& e) {
+        require(std::string_view(e.what()) == "first error in lookahead", "lookahead lost the first fatal error");
+    }
+    require(cancelled && queries == 17 && steady_clock::now() - begin < seconds(2),
+        "first error did not cancel the other window or stop subsequent SQL");
 }
 
 void cancellation() {
@@ -337,11 +481,13 @@ int main() {
         bisection();
         concurrency();
         concurrent_dispatch();
+        cross_window_pipeline();
+        cross_window_failure();
         cancellation();
 #ifdef __linux__
         socket_cancellation();
 #endif
-        std::cout << "adaptive caps, paired controller, trade reset and first-error cancellation passed\n";
+        std::cout << "page budgets, throughput and latency control, trade reset and first-error cancellation passed\n";
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';
         return 1;

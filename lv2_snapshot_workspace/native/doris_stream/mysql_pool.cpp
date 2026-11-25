@@ -21,6 +21,12 @@ constexpr auto query_timeout = seconds(doris::query_timeout_seconds);
 constexpr unsigned unspecified_scale = 31;
 constexpr auto gate_poll = milliseconds(10);
 
+int checked_worker_limit(unsigned workers) {
+    if (!workers || workers > max_query_workers)
+        throw std::invalid_argument("invalid local Doris stream query worker count");
+    return static_cast<int>(workers);
+}
+
 void check_cancelled(std::stop_token stop) {
     if (stop.stop_requested()) throw std::runtime_error("Doris stream cancelled");
 }
@@ -384,7 +390,7 @@ public:
         : calendar_(load_calendar(calendar)), login_(doris::option("SIRUI_DB_LOGIN_PATH", "l2")),
           database_(doris::option("SIRUI_DB_NAME", "l2")), identity_(doris::prepared_environment(login_)),
           host_(login_value(0)), user_(login_value(1)), port_(std::stoul(login_value(2))),
-          workers_(doris::dispatch_limit(workers)), dispatch_(workers_), transport_(transport),
+          workers_(checked_worker_limit(workers)), dispatch_(workers_), transport_(transport),
           client_(prepared_client.string()), connections_(workers_, [this] { return window().wait_seconds > 0; }) {
         if (transport_ == DorisTransport::legacy_tsv) return;
         // Ensure libmysqlclient's MYSQL_READ_DEFAULT_GROUP resolves ~/.mylogin.cnf even under env -i PATH=/nonexistent.
@@ -601,7 +607,7 @@ private:
     const std::string host_, user_;
     const unsigned port_;
     const int workers_;
-    std::counting_semaphore<doris::max_local_query_workers> dispatch_;
+    std::counting_semaphore<max_query_workers> dispatch_;
     const DorisTransport transport_;
     const std::string client_;
     IdlePool<Connection> connections_;

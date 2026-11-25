@@ -26,6 +26,7 @@ using Table = std::shared_ptr<arrow::Table>;
 inline constexpr std::size_t hard_rows = 1'000'000;
 inline constexpr std::size_t hard_bytes = 64 << 20;
 inline constexpr std::size_t opening_bytes = 256 << 20;
+inline constexpr unsigned max_query_workers = 16;
 
 struct TablePlan {
     std::string name;
@@ -71,7 +72,7 @@ struct Options {
     std::chrono::milliseconds backoff{50};
     bool pandas_infer_string = false;
     std::uint64_t page_bytes = 768ULL << 20;
-    std::uint64_t inflight_bytes = 3ULL * 3 * hard_bytes;
+    std::uint64_t inflight_bytes = 3ULL * max_query_workers * hard_bytes;
     // Zero uses the measured single-stream latency prediction instead.
     double first_row_target_seconds = 0;
     std::stop_token stop;
