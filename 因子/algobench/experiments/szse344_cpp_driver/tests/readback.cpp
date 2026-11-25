@@ -103,18 +103,18 @@ void verify(const fs::path& root, const Json& manifest, const Json& reference, c
     const auto day = outcome.at("date").get<std::string>();
     const auto base = root / "day_receipts" / day;
     const auto identity = read_json(root / "run_identity.json");
-    require(pub::hash_bytes(pub::canonical_json(identity)).sha256 == outcome.at("run_identity_sha256"),
+    require(pub::hash_bytes(pub::canonical_json(identity)).sha256 == outcome.at("run_identity_sha256").get<std::string>(),
             "independent run identity differs");
     const auto marker = [&](const std::string& source, const Json& sha) {
         const auto path = base / source / "receipt.json";
         const auto seal = read_json(base / source / "COMMIT.json");
-        require(seal.at("receipt_sha256") == sha && file_sha(path) == sha &&
+        require(seal.at("receipt_sha256") == sha && file_sha(path) == sha.get<std::string>() &&
                 seal.at("run_identity_sha256") == outcome.at("run_identity_sha256"),
                 "independent COMMIT verification failed: " + source);
         const auto receipt = read_json(path);
         for (const auto& row : receipt.at("artifacts")) {
             const auto file = utf8_path(row.at("path").get<std::string>());
-            require(file_sha(file) == row.at("sha256") && (!row.contains("bytes") || fs::file_size(file) == row.at("bytes")),
+            require(file_sha(file) == row.at("sha256").get<std::string>() && (!row.contains("bytes") || fs::file_size(file) == row.at("bytes")),
                     "independent artifact verification failed: " + path_text(file));
         }
         return receipt;
@@ -161,7 +161,7 @@ void verify(const fs::path& root, const Json& manifest, const Json& reference, c
         order[source].push_back(original);
         const auto actual = merged->column(position);
         const auto expected = panels.at(source)->GetColumnByName(original);
-        require(merged->field(position)->name() == feature.at("model_column") &&
+        require(merged->field(position)->name() == feature.at("model_column").get<std::string>() &&
                 actual->type()->id() == arrow::Type::DOUBLE && expected && expected->type()->id() == arrow::Type::DOUBLE,
                 "merged factor identity differs");
         const auto left = std::static_pointer_cast<arrow::DoubleArray>(expected->chunk(0));

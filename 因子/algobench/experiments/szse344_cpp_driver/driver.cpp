@@ -123,7 +123,7 @@ Config::Config(const fs::path& path, std::optional<ScoreMode> requested)
     input_directory = resolve(directory, run.at("input"), "path").parent_path();
     input = signed_json(directory, run.at("input"));
     plan = ds::Plan::from_json(input.at("plan"));
-    require(plan.date == run.at("date") && !plan.codes.empty(), "day and input plan differ");
+    require(plan.date == run.at("date").get<std::string>() && !plan.codes.empty(), "day and input plan differ");
     require(plan.tables.size() == raw_columns.size(), "the opening plan requires exactly three tables");
     for (const auto& table : plan.tables)
         require(raw_columns.at(table.name) == table.columns, "frozen raw column order differs for " + table.name);
@@ -426,7 +426,7 @@ private:
 void Day::compare(const std::string& code, const Json& stock) const {
     ds::verify_sha256(stock.at("input_tables_sha256").get<std::string>(),
                       cfg.expected_inputs.at(code).get<std::string>());
-    require(ds::identities_sha256(stock.at("input_tables")) == stock.at("input_tables_sha256"),
+    require(ds::identities_sha256(stock.at("input_tables")) == stock.at("input_tables_sha256").get<std::string>(),
             "checkpoint input table identity differs for " + code);
     if (!cfg.reference.is_null())
         ds::verify_sha256(digest_of(comparable_stock(stock)), cfg.reference.at("stock_result_sha256").at(code).get<std::string>());
