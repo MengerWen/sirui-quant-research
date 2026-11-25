@@ -1,0 +1,5625 @@
+{
+  "schema_version": "sirui-wave1-1b-wangly-20261126-evidence-v1",
+  "scope": {
+    "host": "sirui-server-wangly",
+    "head": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+    "tmp": "/tmp/wangly-w1-1b",
+    "test_s3_prefix": "wangly/tmp-verify/w1-1b-20261126/",
+    "venue_other_account_accesses": 0,
+    "raw_l2_bytes_persisted": 0,
+    "formal_s3_objects_written": 0,
+    "full_history_runs": 0
+  },
+  "build": {
+    "toolchain": [
+      "15.2.0",
+      "24.2.13",
+      " 0x000000000000000e (SONAME)             Library soname: [libmysqlclient.so.24]",
+      "lrwxrwxrwx 1 wangly wangly 16 Nov 25 17:10 /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so -> libarrow.so.2500",
+      "cmake version 4.2.3"
+    ],
+    "build_exits": [
+      "core 0",
+      "doris 0",
+      "calibration 0",
+      "driver 0"
+    ],
+    "ctests": {
+      "doris": [
+        "",
+        "100% tests passed, 0 tests failed out of 4",
+        "",
+        "Total Test time (real) =   1.57 sec"
+      ],
+      "driver": [
+        "",
+        "100% tests passed, 0 tests failed out of 3",
+        "",
+        "Total Test time (real) =   7.89 sec"
+      ],
+      "calibration": [
+        "",
+        "100% tests passed, 0 tests failed out of 2",
+        "",
+        "Total Test time (real) =   1.74 sec"
+      ]
+    },
+    "elf": {
+      "build/bootstrap/sirui_guard": {
+        "sha256": "516ab24d6bc7b2a5739ad0336aca7afdcf09de1854e7e01e9e15e8646e49fd42",
+        "bytes": 1029608,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/calibration/doris-stream/doris_stream_mysql": {
+        "sha256": "44a8d0c39e3885c3db49af1c9796a965e6a4e565016cb206f9872a67149cce91",
+        "bytes": 32768,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/calibration/sirui-guard/sirui_guard": {
+        "sha256": "706ffc8d57bd14c8d0b2d9dbb3b9c74bf5d48a053594f2216386d395bde2ad86",
+        "bytes": 1029608,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/calibration/szse-calibration": {
+        "sha256": "67a746548e786d6d17ee5de0ba8be10632ec819c19824b26b3b4b0376ebb6a33",
+        "bytes": 5283712,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/calibration/szse_calibration_performance_test": {
+        "sha256": "b1a97252c3c02e0fb8497e1f7d7f825d26eef292e217c792599747a9ced09990",
+        "bytes": 3396672,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/calibration/szse_calibration_reference_test": {
+        "sha256": "12d8dc08694446965561c5a4781912b346bd67fbc412ebcf3d0c8c2cd2fdfa7d",
+        "bytes": 5311616,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/core/libszse344_page_core.so": {
+        "sha256": "b77a3bdf784a13f554ed585177ed67d28991a22ecd66f058adb5f7e3f6ac4b72",
+        "bytes": 3302952,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/core/szse344_page_probe": {
+        "sha256": "cfe278a165741cf217b3c7c541e428b466116c7398cd9ad9753625e8f3e4e42e",
+        "bytes": 39144,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/doris/doris-stream": {
+        "sha256": "a45acf07ec6306216c864c7675a4a4955f9a84e92d6f25946f4a3a75e0ef848b",
+        "bytes": 1209192,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/doris/doris-stream-adaptive-tests": {
+        "sha256": "f30dde4af8a45a710d72f6e3dd903371f5cfe7fdb510a8e705b645c8fcd3eab5",
+        "bytes": 1262504,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/doris/doris-stream-binary-tests": {
+        "sha256": "3dc7de1c18b360b6b20b65f27f0a44b17aa670acdc121e15c69a1d8787f10407",
+        "bytes": 1280896,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/doris/doris-stream-tests": {
+        "sha256": "ce7c2548331cd55fc3a0c8adc7003d3122ff8afb28edfe8a4b1d217fffd8a607",
+        "bytes": 1264336,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/doris/doris_stream_mysql": {
+        "sha256": "44a8d0c39e3885c3db49af1c9796a965e6a4e565016cb206f9872a67149cce91",
+        "bytes": 32768,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/driver/doris/doris-stream": {
+        "sha256": "a45acf07ec6306216c864c7675a4a4955f9a84e92d6f25946f4a3a75e0ef848b",
+        "bytes": 1209192,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/driver/doris/doris_stream_mysql": {
+        "sha256": "44a8d0c39e3885c3db49af1c9796a965e6a4e565016cb206f9872a67149cce91",
+        "bytes": 32768,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/driver/guard/sirui_guard": {
+        "sha256": "706ffc8d57bd14c8d0b2d9dbb3b9c74bf5d48a053594f2216386d395bde2ad86",
+        "bytes": 1029608,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/driver/libszse344_slow_test_core.so": {
+        "sha256": "23e902b94a9af52b3d45007c2f7e3111a2e21315750672e18f8de338186d7c0d",
+        "bytes": 18216,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/driver/publication/merge_factor_panels": {
+        "sha256": "f9b41335638fac0ea35f489fac8bfe97ef513513fa00dd5228c1a46e75893454",
+        "bytes": 345784,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/driver/publication/sirui_object_publish": {
+        "sha256": "87265d18c248cd50f893204a6bd47a54d62fa3c644f81a778d013355b615d4b8",
+        "bytes": 855760,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/driver/stock_structural_scales": {
+        "sha256": "6ada2342b704c427a364eb65c51670551dd419120571982020d9ca16473225ff",
+        "bytes": 288080,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/driver/szse344_driver": {
+        "sha256": "f1d8ffe5d7be87a2134e9ded8bc813795846be2dd60b41bf12b90b71c110ab8f",
+        "bytes": 2923112,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/driver/szse344_input_recovery_test": {
+        "sha256": "f19f6735cfb8eedb17cc4d59f9d44c4630d2cd15f9b2c32274c93a556919d75f",
+        "bytes": 1026080,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/driver/szse344_priority_test": {
+        "sha256": "601b3af3532846b45872b3a7b1937e3aa49dbe13ba4a5c84d2d610510c49c99b",
+        "bytes": 1316848,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/driver/szse344_protocol_fixture": {
+        "sha256": "5451bb194ecc6af4c0a030fc38939324ab9103244d9c073a0cb55a521ecbe77c",
+        "bytes": 877288,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      },
+      "build/driver/szse344_readback_test": {
+        "sha256": "bb4688ecd3724e9f1ea7cc926d6c67cf66ed0110c61cef9fc81fe74796f96c09",
+        "bytes": 1702312,
+        "exit": 0,
+        "libpython": false,
+        "not_found": false
+      }
+    },
+    "native_live": true,
+    "json_compatibility_macros": 0,
+    "production_macros": [
+      "SZSE344_NATIVE_SCORING",
+      "SZSE344_OPENING_PHASE",
+      "SZSE344_DEPTH_SVML",
+      "SZSE344_F40_MATCHING",
+      "SZSE344_OPENING_CANDIDATES"
+    ]
+  },
+  "sync": {
+    "log": [
+      "2026-11-26T00:39:35+08:00",
+      "3f14178a02c8b77ca2f9136197f217797f429399",
+      "From github.com:MengerWen/sirui-quant-research",
+      " * branch                main       -> FETCH_HEAD",
+      "   3f14178a0..d184a8f75  main       -> origin/main",
+      "d184a8f7519040fabb6eec1a45f87461575ba98e\trefs/heads/main",
+      "Updating 3f14178a0..d184a8f75",
+      "Fast-forward",
+      " .../native/doris_stream/adaptive.hpp               |    9 +-",
+      " .../native/doris_stream/adaptive_tests.cpp         |  118 +-",
+      " .../native/doris_stream/stream.cpp                 |  161 +-",
+      " ...ck-d3-szse-two-quadrant-verify-r3-evidence.json | 4780 ++++++++++++++++++++",
+      " ...6-11-25-track-d3-szse-two-quadrant-verify-r3.md |   53 +",
+      " .../algobench/experiments/sse340_cpp/driver.cpp\"   |   42 +-",
+      " .../experiments/sse340_cpp/opening_candidates.cpp\" |   12 +-",
+      " .../experiments/sse340_cpp/opening_candidates.hpp\" |    2 +-",
+      " .../experiments/sse340_cpp/opening_chains.cpp\"     |    2 +-",
+      " .../sse340_cpp/opening_scored_orders.cpp\"          |    8 +-",
+      " 10 files changed, 5105 insertions(+), 82 deletions(-)",
+      " create mode 100644 reports/2026-11/2026-11-25-track-d3-szse-two-quadrant-verify-r3-evidence.json",
+      " create mode 100644 reports/2026-11/2026-11-25-track-d3-szse-two-quadrant-verify-r3.md",
+      "d184a8f7519040fabb6eec1a45f87461575ba98e",
+      "d184a8f7519040fabb6eec1a45f87461575ba98e",
+      "quota: Cannot stat() mounted device tmpfs: No such file or directory",
+      "quota: Cannot stat() mounted device tmpfs: No such file or directory",
+      "Disk quotas for user wangly (uid 1007): ",
+      "     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace",
+      "      /dev/sdi2 7471664  10000000 10000000          101863       0       0        "
+    ],
+    "source_references_before_sync": 0
+  },
+  "guards": {
+    "build": {
+      "git_revision": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+      "mode": "systemd",
+      "scope_unit": "guard-w1-1b-build-c3eab9f0cf8d.scope",
+      "cpu_quota": "1600%",
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "start_ts": "2026-11-25T16:41:14.449272+00:00",
+      "end_ts": "2026-11-25T16:42:20.364401+00:00",
+      "guard_exit_code": 0,
+      "termination_reason": null,
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 24395255808
+      },
+      "business_command_timing": {
+        "active_wall_seconds": 65.37423646450043,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/bin/bash",
+          "/tmp/wangly-w1-1b/build-all.sh"
+        ],
+        "end_epoch": 1795624939.980721,
+        "exit_code": 0,
+        "raw_wall_seconds": 65.3742344956845,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795624874.606486
+      },
+      "trading_window": {
+        "active_wall_seconds": 65.67661102861166,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-26T08:57:00+08:00",
+            "missing_started": "2026-11-26T08:52:00+08:00",
+            "thaw": "2026-11-26T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0.0,
+        "helper_binary": "/tmp/wangly-w1-1b/build/bootstrap/sirui_guard",
+        "helper_event_log": "/tmp/wangly-w1-1b/guard-runtime/trading-events/guard-w1-1b-build-c3eab9f0cf8d.scope.jsonl",
+        "helper_events": [],
+        "helper_python": null,
+        "policy": "freeze",
+        "start_wait_seconds": 2.8913840651512146e-05,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "manifest_sha256": "4124fdc526695ee7bc681ebb88f5e0b0ecffc052eef00382f35d8c8dddb15788"
+    },
+    "cal_prepare": {
+      "git_revision": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+      "mode": "systemd",
+      "scope_unit": "guard-w1-1b-cal-prepare-2e13bf745894.scope",
+      "cpu_quota": "1600%",
+      "memory_max": "100G",
+      "memory_high": null,
+      "memory_swap_max": "0",
+      "start_ts": "2026-11-25T16:43:17.348544+00:00",
+      "end_ts": "2026-11-25T16:43:19.140117+00:00",
+      "guard_exit_code": 0,
+      "termination_reason": null,
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 16796921856
+      },
+      "business_command_timing": {
+        "active_wall_seconds": 1.2516429852694273,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/bin/bash",
+          "/tmp/wangly-w1-1b/cal-prep.sh"
+        ],
+        "end_epoch": 1795624998.754757,
+        "exit_code": 0,
+        "raw_wall_seconds": 1.251640634611249,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795624997.503116
+      },
+      "trading_window": {
+        "active_wall_seconds": 1.5196490306407213,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-26T08:57:00+08:00",
+            "missing_started": "2026-11-26T08:52:00+08:00",
+            "thaw": "2026-11-26T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0.0,
+        "helper_binary": "/tmp/wangly-w1-1b/build/calibration/sirui-guard/sirui_guard",
+        "helper_event_log": "/tmp/wangly-w1-1b/guard-runtime/trading-events/guard-w1-1b-cal-prepare-2e13bf745894.scope.jsonl",
+        "helper_events": [],
+        "helper_python": null,
+        "policy": "freeze",
+        "start_wait_seconds": 3.4052878618240356e-05,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "manifest_sha256": "943a16e5625da0187fc9847a276688a879d1625061a297ae6c03581666b649c8"
+    },
+    "cal_run": {
+      "git_revision": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+      "mode": "systemd",
+      "scope_unit": "guard-w1-1b-cal-37c189901cf4.scope",
+      "cpu_quota": "1600%",
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "start_ts": "2026-11-25T16:43:19.149489+00:00",
+      "end_ts": "2026-11-25T16:43:57.692595+00:00",
+      "guard_exit_code": 0,
+      "termination_reason": null,
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 20315463680
+      },
+      "business_command_timing": {
+        "active_wall_seconds": 38.100879579782486,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/usr/bin/time",
+          "-v",
+          "-o",
+          "/tmp/wangly-w1-1b/evidence/cal-interval.time.txt",
+          "/usr/bin/env",
+          "PATH=/nonexistent",
+          "TMPDIR=/tmp/wangly-w1-1b/tmp",
+          "OPENBLAS_NUM_THREADS=1",
+          "OMP_NUM_THREADS=1",
+          "/usr/bin/gprofng",
+          "collect",
+          "app",
+          "-p",
+          "10",
+          "-F",
+          "off",
+          "-a",
+          "off",
+          "-o",
+          "/tmp/wangly-w1-1b/cal.er",
+          "/tmp/wangly-w1-1b/build/calibration/szse-calibration",
+          "run",
+          "/tmp/wangly-w1-1b/cal-interval-job.json"
+        ],
+        "end_epoch": 1795625037.407472,
+        "exit_code": 0,
+        "raw_wall_seconds": 38.100877087563276,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795624999.306594
+      },
+      "trading_window": {
+        "active_wall_seconds": 38.23998339660466,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-26T08:57:00+08:00",
+            "missing_started": "2026-11-26T08:52:00+08:00",
+            "thaw": "2026-11-26T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0.0,
+        "helper_binary": "/tmp/wangly-w1-1b/build/calibration/sirui-guard/sirui_guard",
+        "helper_event_log": "/tmp/wangly-w1-1b/guard-runtime/trading-events/guard-w1-1b-cal-37c189901cf4.scope.jsonl",
+        "helper_events": [],
+        "helper_python": null,
+        "policy": "freeze",
+        "start_wait_seconds": 3.5082921385765076e-05,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "manifest_sha256": "52b9e604b6d03819d5624cf806b391e59f098c197166af0d5b99ea3826ab8d22",
+      "resource_usage": {
+        "average_effective_cores": 9.531355341340504,
+        "cpu_system_seconds": 7.163235,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 364.47887,
+        "cpu_user_seconds": 357.315635,
+        "io_read_bytes": 212992,
+        "io_read_operations": 17720,
+        "io_write_bytes": 0,
+        "io_write_operations": 624,
+        "memory_current_end_bytes": 20852736,
+        "memory_peak_bytes": 3758112768,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 38.23998339660466
+      }
+    },
+    "factor_run": {
+      "git_revision": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+      "mode": "systemd",
+      "scope_unit": "guard-w1-1b-factor-p75-3e227beafc71.scope",
+      "cpu_quota": "1600%",
+      "memory_max": "100G",
+      "memory_high": "90G",
+      "memory_swap_max": "0",
+      "start_ts": "2026-11-25T16:50:01.293155+00:00",
+      "end_ts": "2026-11-25T16:50:14.503033+00:00",
+      "guard_exit_code": 0,
+      "termination_reason": null,
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 22605553664
+      },
+      "business_command_timing": {
+        "active_wall_seconds": 12.567033741623163,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/usr/bin/python3.14",
+          "-IB",
+          "/tmp/wangly-w1-1b/exec-bare.py",
+          "/tmp/wangly-w1-1b/build/driver/szse344_driver",
+          "campaign",
+          "/tmp/wangly-w1-1b/campaign.json",
+          "/tmp/wangly-w1-1b/evidence/campaign.stdout"
+        ],
+        "end_epoch": 1795625414.168984,
+        "exit_code": 0,
+        "raw_wall_seconds": 12.567031484097242,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795625401.601952
+      },
+      "trading_window": {
+        "active_wall_seconds": 12.82949210330844,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-26T08:57:00+08:00",
+            "missing_started": "2026-11-26T08:52:00+08:00",
+            "thaw": "2026-11-26T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0.0,
+        "helper_binary": "/tmp/wangly-w1-1b/build/driver/guard/sirui_guard",
+        "helper_event_log": "/tmp/wangly-w1-1b/guard-runtime/trading-events/guard-w1-1b-factor-p75-3e227beafc71.scope.jsonl",
+        "helper_events": [],
+        "helper_python": null,
+        "policy": "freeze",
+        "start_wait_seconds": 3.437697887420654e-05,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "manifest_sha256": "f0473023add3d39407e2f54148d697aba8ff4e1b7e133cb87ede6260eb7c6c11",
+      "resource_usage": {
+        "average_effective_cores": 11.476308868223345,
+        "cpu_system_seconds": 7.785524,
+        "cpu_throttled_seconds": 0.002387,
+        "cpu_usage_seconds": 147.235214,
+        "cpu_user_seconds": 139.449691,
+        "io_read_bytes": 0,
+        "io_read_operations": 8862,
+        "io_write_bytes": 0,
+        "io_write_operations": 150253,
+        "memory_current_end_bytes": 17088512,
+        "memory_peak_bytes": 6241583104,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 12.82949210330844
+      }
+    },
+    "ramp_failed_import": {
+      "git_revision": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+      "mode": "systemd",
+      "scope_unit": "guard-w1-1b-doris-ramp-e8eff0f06427.scope",
+      "cpu_quota": "1600%",
+      "memory_max": "100G",
+      "memory_high": null,
+      "memory_swap_max": "0",
+      "start_ts": "2026-11-25T16:48:10.955675+00:00",
+      "end_ts": "2026-11-25T16:48:11.639603+00:00",
+      "guard_exit_code": 1,
+      "termination_reason": "command_nonzero_exit",
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 16791642112
+      },
+      "business_command_timing": {
+        "active_wall_seconds": 0.10046607255935669,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/usr/bin/python3.14",
+          "-B",
+          "/tmp/wangly-w1-1b/ramp.py"
+        ],
+        "end_epoch": 1795625291.26189,
+        "exit_code": 1,
+        "raw_wall_seconds": 0.100464241579175,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795625291.161425
+      },
+      "trading_window": {
+        "active_wall_seconds": 0.36973069421947,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-26T08:57:00+08:00",
+            "missing_started": "2026-11-26T08:52:00+08:00",
+            "thaw": "2026-11-26T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0.0,
+        "helper_binary": "/tmp/wangly-w1-1b/build/calibration/sirui-guard/sirui_guard",
+        "helper_event_log": "/tmp/wangly-w1-1b/guard-runtime/trading-events/guard-w1-1b-doris-ramp-e8eff0f06427.scope.jsonl",
+        "helper_events": [],
+        "helper_python": null,
+        "policy": "freeze",
+        "start_wait_seconds": 3.4611672163009644e-05,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "manifest_sha256": "823deae6a8fa2a442d41002b24d50fe8032de4724d7a509b6d198b27f3640083"
+    },
+    "ramp_first": {
+      "git_revision": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+      "mode": "systemd",
+      "scope_unit": "guard-w1-1b-doris-ramp-1136ca54084f.scope",
+      "cpu_quota": "1600%",
+      "memory_max": "100G",
+      "memory_high": null,
+      "memory_swap_max": "0",
+      "start_ts": "2026-11-25T16:49:03.006875+00:00",
+      "end_ts": "2026-11-25T16:49:05.647596+00:00",
+      "guard_exit_code": 1,
+      "termination_reason": "command_nonzero_exit",
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 16837496832
+      },
+      "business_command_timing": {
+        "active_wall_seconds": 2.052694421261549,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-B",
+          "/tmp/wangly-w1-1b/ramp.py"
+        ],
+        "end_epoch": 1795625345.36881,
+        "exit_code": 1,
+        "raw_wall_seconds": 2.0526924338191748,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795625343.316117
+      },
+      "trading_window": {
+        "active_wall_seconds": 2.341719439253211,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-26T08:57:00+08:00",
+            "missing_started": "2026-11-26T08:52:00+08:00",
+            "thaw": "2026-11-26T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0.0,
+        "helper_binary": "/tmp/wangly-w1-1b/build/calibration/sirui-guard/sirui_guard",
+        "helper_event_log": "/tmp/wangly-w1-1b/guard-runtime/trading-events/guard-w1-1b-doris-ramp-1136ca54084f.scope.jsonl",
+        "helper_events": [],
+        "helper_python": null,
+        "policy": "freeze",
+        "start_wait_seconds": 3.372319042682648e-05,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "manifest_sha256": "ffb429b1d6dae51e5dc350b00cbb20846dc21d284f6d8fd59f717a245414697b"
+    },
+    "ramp_completed": {
+      "git_revision": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+      "mode": "systemd",
+      "scope_unit": "guard-w1-1b-doris-ramp-c20797450671.scope",
+      "cpu_quota": "1600%",
+      "memory_max": "100G",
+      "memory_high": null,
+      "memory_swap_max": "0",
+      "start_ts": "2026-11-25T16:51:36.755214+00:00",
+      "end_ts": "2026-11-25T16:51:38.857153+00:00",
+      "guard_exit_code": 0,
+      "termination_reason": null,
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 16833683456
+      },
+      "business_command_timing": {
+        "active_wall_seconds": 1.6528760716319084,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-B",
+          "/tmp/wangly-w1-1b/ramp-resume.py"
+        ],
+        "end_epoch": 1795625498.572491,
+        "exit_code": 0,
+        "raw_wall_seconds": 1.6528731621801853,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795625496.919617
+      },
+      "trading_window": {
+        "active_wall_seconds": 1.844886876642704,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-26T08:57:00+08:00",
+            "missing_started": "2026-11-26T08:52:00+08:00",
+            "thaw": "2026-11-26T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0.0,
+        "helper_binary": "/tmp/wangly-w1-1b/build/calibration/sirui-guard/sirui_guard",
+        "helper_event_log": "/tmp/wangly-w1-1b/guard-runtime/trading-events/guard-w1-1b-doris-ramp-c20797450671.scope.jsonl",
+        "helper_events": [],
+        "helper_python": null,
+        "policy": "freeze",
+        "start_wait_seconds": 4.369951784610748e-05,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "manifest_sha256": "6726c642bd9e375a8db8f2d12426d1721126e1f6aa45e3978cdec1befa65d493"
+    }
+  },
+  "factor": {
+    "config_sha256": "45e686bbcc8049eb9a3dbc27ca3e4e393764bd08ac79548c68781aeefa517ff7",
+    "preflight": {
+      "p75": {
+        "day": "2026-03-19",
+        "stocks": 2884,
+        "pandas_infer_string": false,
+        "intervals": {
+          "order": [
+            {
+              "start_inclusive": null,
+              "end_exclusive": "2026-03-19 09:35:00"
+            }
+          ],
+          "trade": [
+            {
+              "start_inclusive": null,
+              "end_exclusive": "2026-03-19 09:35:00"
+            }
+          ],
+          "cancel": [
+            {
+              "start_inclusive": null,
+              "end_exclusive": "2026-03-19 09:35:00"
+            }
+          ]
+        },
+        "l1_queries": 1,
+        "l1_seconds": 0.017070980742573738,
+        "l1_rows": 2884,
+        "l1_signed_pool": 2884,
+        "input_digest_map_sha256": "6a76bbb990ce1be211e169b40b8472487f1087885534f781f076cfccbe152b90",
+        "frozen_comparison": {
+          "path": "/tmp/wangly-n02-20261123-01a208f4/regression-244/old-a/comparison.json",
+          "bytes": 8086676,
+          "sha256": "2dc25c6692be6d766a7b3bc68ee2c341340157caa6733e43a747ff9d133e9867"
+        },
+        "cache_workspace_bytes": [
+          2147483648,
+          1073741824
+        ],
+        "input": {
+          "path": "/tmp/wangly-w1-1b/p75-input.json",
+          "sha256": "3c47a9f03a78bc0d29960357e9eedf2a2ed895bfaeb43eff6ea52cd2ae21af59"
+        },
+        "day_config": {
+          "path": "/tmp/wangly-w1-1b/p75-day.json",
+          "sha256": "f9cde2b91cd9b2f20d0662bf9a3fd741916d7a28911aaeaa477b1de39a858bea"
+        },
+        "reference": {
+          "path": "/tmp/wangly-w1-1b/p75-reference.json",
+          "sha256": "b7a2e8ae39498fbbb6b490e4afeb1a6315ecca549bbaf9b64c0cd6d79ce003eb"
+        },
+        "stock_options": {
+          "path": "/tmp/wangly-w1-1b/p75-options.json",
+          "sha256": "948b565f34f5cb6f450c0e2b8896d09c5e10b55fb21e6e7d1c5208fcb8f80c08"
+        }
+      }
+    },
+    "default_page_bytes": 805306368,
+    "explicit_page_bytes_in_input_config": false,
+    "campaign": {
+      "complete": true,
+      "days": [
+        {
+          "business_wall_seconds": 12.017654249444604,
+          "complete": true,
+          "date": "2026-03-19",
+          "day_receipt_sha256": "3c628e1e552e6f72613356b58eacbd3cbbb8a849a300a9f58e47740762cacc40",
+          "factor_columns": 344,
+          "light_stock_overruns_50ms": 0,
+          "panel_bytes": 9318357,
+          "prepublication_wall_seconds": 11.750250734388828,
+          "publication_seconds": 0.26740351505577564,
+          "published_objects": 2,
+          "resumed": false,
+          "rows": 2884,
+          "run_identity_sha256": "87fafe3a950e218b44fea221eb370ee69026424f5ff4403c770d0bcc6f159a49",
+          "scored_stocks": 2884,
+          "signed_stock_result_comparison": true,
+          "stock_checkpoint_files": 0
+        }
+      ],
+      "metrics": {
+        "compute_publish_overlap_seconds": 0.0,
+        "cross_day_overlap_seconds": 0.0,
+        "memory_backpressure_waits": 0,
+        "memory_limit_bytes": 91268055040,
+        "next_day_extraction_overlap_seconds": 0.0,
+        "next_day_starts": 0,
+        "next_day_starts_during_oldest_heavy": 0,
+        "peak_active_slots": 16,
+        "peak_publication_workers": 1,
+        "peak_reserved_bytes": 29405028551,
+        "peak_resident_days": 1,
+        "peak_scoring_slots": 16,
+        "pipe_bytes": 0,
+        "prefetch_days": 2,
+        "priority_0_overtakes": 0,
+        "priority_0_reclaims": 0,
+        "priority_0_starts": 1875,
+        "slots": 16,
+        "stock_compute_overlap_seconds": 0.0,
+        "wall_seconds": 12.347873851656914
+      },
+      "schema_version": "szse344-driver-campaign-result-v1"
+    },
+    "verify": {
+      "p75": {
+        "stocks": 2884,
+        "factor_columns": 344,
+        "positions": 992096,
+        "missing": 22594,
+        "canonical_sha256": "efd0d5dcc1ca02b76cb33155f92eb6dee7f5066afb5debd4fb64814083c0ec4d",
+        "date": "2026-03-19",
+        "verify_seconds": 0.28044266253709793,
+        "panel_get_seconds": 0.026960158720612526,
+        "panel_bytes": 9318357,
+        "panel_sha256": "e860a2d6bd57210f934b3a06f5ae3d050c26d39bbf12ec556e58dd6f89dfa512",
+        "commit_sha256": "3c628e1e552e6f72613356b58eacbd3cbbb8a849a300a9f58e47740762cacc40",
+        "expected_canonical_sha256": "efd0d5dcc1ca02b76cb33155f92eb6dee7f5066afb5debd4fb64814083c0ec4d",
+        "bit_exact": true
+      }
+    },
+    "commit": {
+      "saved_document_sha256": "3c628e1e552e6f72613356b58eacbd3cbbb8a849a300a9f58e47740762cacc40",
+      "observed_input_sha256_count": 2884,
+      "recovery": {
+        "canonical_reorder_recovered_stocks": 0,
+        "certificate_recovered_stocks": 0,
+        "initial_mismatch_stocks": 0,
+        "ordered_reread_recovered_stocks": 0
+      },
+      "queries": {
+        "after_first_row_seconds": 4.798616653,
+        "binary_wire_bytes": 0,
+        "bytes_read": 1657529718,
+        "completed_pages": 12,
+        "concurrency_decreases": 0,
+        "concurrency_increases": 0,
+        "connection_opens": 2,
+        "discarded_rows": 0,
+        "drain_seconds": 6.746455932,
+        "first_row_seconds": 2.074762415,
+        "group_seconds": 0.126923136,
+        "lock_wait_seconds": 0.001709816,
+        "max_completed_query_bytes": 26003465,
+        "max_completed_query_rows": 384916,
+        "parse_seconds": 0.0,
+        "peak_query_workers": 2,
+        "queries": 120,
+        "read_rows": 24219485,
+        "retained_rows": 24219485,
+        "retries": 0,
+        "splits": 0,
+        "stocks": 2884,
+        "text_wire_bytes": 1754407658,
+        "trading_window_wait_seconds": 0.0,
+        "wall_seconds": 6.466307456
+      },
+      "ordered_reread_queries": {
+        "after_first_row_seconds": 0.0,
+        "binary_wire_bytes": 0,
+        "bytes_read": 0,
+        "completed_pages": 0,
+        "concurrency_decreases": 0,
+        "concurrency_increases": 0,
+        "connection_opens": 0,
+        "discarded_rows": 0,
+        "drain_seconds": 0.0,
+        "first_row_seconds": 0.0,
+        "group_seconds": 0.0,
+        "lock_wait_seconds": 0.0,
+        "max_completed_query_bytes": 0,
+        "max_completed_query_rows": 0,
+        "parse_seconds": 0.0,
+        "peak_query_workers": 0,
+        "queries": 0,
+        "read_rows": 0,
+        "retained_rows": 0,
+        "retries": 0,
+        "splits": 0,
+        "stocks": 0,
+        "text_wire_bytes": 0,
+        "trading_window_wait_seconds": 0.0,
+        "wall_seconds": 0.0
+      }
+    },
+    "page_budget_rejections": 0,
+    "intended_five_day_window": [
+      "2026-03-17",
+      "2026-03-18",
+      "2026-03-19",
+      "2026-03-20",
+      "2026-03-23"
+    ],
+    "offline_reference_admission": [
+      {
+        "date": "2026-03-17",
+        "accepted_collection_bank_sha256": "9ecf68a2210de4625ed1776dd4c17e10fc76d0c18c49bbdcbb4e6485ee7070e3",
+        "full_audit_inputs_available": 2877,
+        "signed_f40_edge_entries": 0,
+        "reference_audit_read_time_seconds": 0.11015280708670616
+      },
+      {
+        "date": "2026-03-18",
+        "accepted_collection_bank_sha256": "9ecf68a2210de4625ed1776dd4c17e10fc76d0c18c49bbdcbb4e6485ee7070e3",
+        "full_audit_inputs_available": 2877,
+        "signed_f40_edge_entries": 0,
+        "reference_audit_read_time_seconds": 0.3825344070792198
+      },
+      {
+        "date": "2026-03-20",
+        "accepted_collection_bank_sha256": "9ecf68a2210de4625ed1776dd4c17e10fc76d0c18c49bbdcbb4e6485ee7070e3",
+        "full_audit_inputs_available": 2880,
+        "signed_f40_edge_entries": 0,
+        "reference_audit_read_time_seconds": 0.23111900500953197
+      },
+      {
+        "date": "2026-03-23",
+        "accepted_collection_bank_sha256": "9ecf68a2210de4625ed1776dd4c17e10fc76d0c18c49bbdcbb4e6485ee7070e3",
+        "full_audit_inputs_available": 2882,
+        "signed_f40_edge_entries": 0,
+        "reference_audit_read_time_seconds": 0.4097331762313843
+      }
+    ],
+    "stack_profile": {
+      "sample_period_milliseconds": 10,
+      "total_cpu_seconds": 146.61,
+      "scope": "gprofng native clock sampling",
+      "by_stack_category": {
+        "scored_orders_remainder": {
+          "cpu_seconds": 55.97,
+          "percent": 38.176
+        },
+        "bbo": {
+          "cpu_seconds": 29.54,
+          "percent": 20.149
+        },
+        "unattributed": {
+          "cpu_seconds": 21.04,
+          "percent": 14.351
+        },
+        "f40": {
+          "cpu_seconds": 17.5,
+          "percent": 11.936
+        },
+        "templates": {
+          "cpu_seconds": 9.61,
+          "percent": 6.555
+        },
+        "replay": {
+          "cpu_seconds": 4.63,
+          "percent": 3.158
+        },
+        "proxies": {
+          "cpu_seconds": 3.24,
+          "percent": 2.21
+        },
+        "fetch": {
+          "cpu_seconds": 3.18,
+          "percent": 2.169
+        },
+        "depth_directional": {
+          "cpu_seconds": 1.03,
+          "percent": 0.703
+        },
+        "cancel": {
+          "cpu_seconds": 0.81,
+          "percent": 0.552
+        },
+        "publish": {
+          "cpu_seconds": 0.06,
+          "percent": 0.041
+        }
+      },
+      "report_sha256": "f03611e74d570e37f028c8469193eb38104715dbc16ee3f85f798e9f06f65554",
+      "function_inclusive": {
+        "combined_order_scoring": [
+          {
+            "exclusive_cpu_s": 0.85,
+            "inclusive_cpu_s": 101.47,
+            "inclusive_percent": 69.21,
+            "symbol": "szse344::opening_scored_orders"
+          }
+        ],
+        "bbo": [
+          {
+            "exclusive_cpu_s": 3.81,
+            "inclusive_cpu_s": 11.9,
+            "inclusive_percent": 8.12,
+            "symbol": "szse344::opening_bbo_matches"
+          },
+          {
+            "exclusive_cpu_s": 0.48,
+            "inclusive_cpu_s": 38.4,
+            "inclusive_percent": 26.19,
+            "symbol": "szse344::opening_bbo_matches"
+          },
+          {
+            "exclusive_cpu_s": 0.15,
+            "inclusive_cpu_s": 2.23,
+            "inclusive_percent": 1.52,
+            "symbol": "szse344::opening_bbo_matches"
+          }
+        ],
+        "proxies": [
+          {
+            "exclusive_cpu_s": 0.86,
+            "inclusive_cpu_s": 10.19,
+            "inclusive_percent": 6.95,
+            "symbol": "szse344::reduce_opening_proxies"
+          }
+        ],
+        "templates": [
+          {
+            "exclusive_cpu_s": 4.01,
+            "inclusive_cpu_s": 4.48,
+            "inclusive_percent": 3.06,
+            "symbol": "szse344::opening_response_templates"
+          },
+          {
+            "exclusive_cpu_s": 1.02,
+            "inclusive_cpu_s": 10.97,
+            "inclusive_percent": 7.48,
+            "symbol": "szse344::opening_response_templates"
+          }
+        ],
+        "fetch": []
+      }
+    },
+    "page_trace": {
+      "assemble_response": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 0.13613125
+      },
+      "cancel_phase": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 0.826096254
+      },
+      "depth": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 1.181819703
+      },
+      "directional_factors": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 0.663337995
+      },
+      "event_order": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 0.264913567
+      },
+      "opening_prestate": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 3.140385128
+      },
+      "order_scoring": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 114.872054667
+      },
+      "output_ipc": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 0.17275091
+      },
+      "proxies": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 15.036513113
+      },
+      "raw_pages": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 1.351484427
+      },
+      "replay_plan": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 1.720800345
+      },
+      "score_options": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 0.03402413
+      }
+    },
+    "opening_stage_trace": {
+      "aggressive": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 0.976780047
+      },
+      "bbo": {
+        "samples": 2614,
+        "sum_stock_wall_seconds": 11.392694072
+      },
+      "cancel_lifecycle": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 1.19099241
+      },
+      "candidate_prepare": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 2.13916087
+      },
+      "chain": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 6.650134195
+      },
+      "f40": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 23.400813745
+      },
+      "prestate": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 0.889065858
+      },
+      "repost": {
+        "samples": 2614,
+        "sum_stock_wall_seconds": 12.604686075
+      },
+      "repost_bbo": {
+        "samples": 270,
+        "sum_stock_wall_seconds": 36.988681815
+      },
+      "response_index": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 7.042952137
+      },
+      "response_templates": {
+        "samples": 2884,
+        "sum_stock_wall_seconds": 11.532595878
+      }
+    },
+    "continuous_window_status": {
+      "target_day_count": 5,
+      "run_day_count": 1,
+      "status": "blocked_by_incomplete_frozen_scientific_references",
+      "p75": "signed_zero_ulp_and_s3_readback_passed"
+    }
+  },
+  "calibration": {
+    "job_sha256": "349a8b9342783c562d24460728d20c5a56e19c2ca4348b8ab8c63f4a29db64ba",
+    "receipt": {
+      "artifacts": {
+        "f40_stages.json": {
+          "bytes": 8455,
+          "sha256": "4dfb6afd1436cd38e4dceaf6c1cdc32511c2a35a0169a9115a6574b9551c8008"
+        },
+        "kernel.json": {
+          "bytes": 675463,
+          "sha256": "b1ca2a9dbf0b151a686863ee9f929b623624a604401b8739bcb046bc17b7a639"
+        },
+        "runtime.json": {
+          "bytes": 1548726,
+          "sha256": "59ee00dde789e82d63060c2ce7680e0f3f22afe1492d815671156620caac9623"
+        },
+        "structural.json": {
+          "bytes": 871585,
+          "sha256": "1ddeb4e8307837d8aa7b15328380cdfbd7baacb1728c6ed4dc818bbc2fcdb423"
+        }
+      },
+      "content_sha256": "e3354945c210cc11d656e153f25142d047cbc91a37a1b44b85837bcb3a890bce",
+      "dates": [
+        "2026-03-17",
+        "2026-03-18",
+        "2026-03-19"
+      ],
+      "factor_scale_readback": {
+        "fallback": {
+          "ask_depth_scale": null,
+          "bid_depth_scale": null,
+          "depth_scale": 8100.0,
+          "lambda_rv": 0.027866826596861374,
+          "theta_p03": 3000.0
+        },
+        "known_stock_count": 2884,
+        "runtime_content_sha256": "368d1f91cab0ef0b3007611e05ce3aed976cf1a8d268c0d1ba4ba66684e8234e"
+      },
+      "graph_resources": {
+        "largest_stock_reservation_bytes": 7138146528,
+        "max_stock_bytes": 34359738368,
+        "peak_admitted_bytes": 13259351392,
+        "pool_bytes": 34359738368
+      },
+      "legacy_calibration_assignment_abi": 1,
+      "manifest_sha256": "349a8b9342783c562d24460728d20c5a56e19c2ca4348b8ab8c63f4a29db64ba",
+      "memory_admission": {
+        "graph_pool_bytes": 34359738368,
+        "input_budget_bytes": 12884901888,
+        "limit_bytes": 94489280512,
+        "source_reserved_bytes": 2818572288,
+        "support_budget_bytes": 8589934592,
+        "tile_reserved_bytes": 134217728
+      },
+      "peak_admitted_input_and_replay_bytes": 989601049,
+      "phase_wall_seconds": {
+        "anchor": 0.008781512,
+        "cost": 0.652084327,
+        "episode": 0.017055642,
+        "kernel_fit": 0.137905547,
+        "match_1": 7.5342e-05,
+        "publication": 0.062627904,
+        "source_and_fused_stock_compute": 36.242682609,
+        "structural": 0.723936294
+      },
+      "process_cpu_seconds": 364.222146,
+      "reduction_resources": {
+        "anchor": {
+          "daily_support_resident_bytes": 3401600,
+          "daily_support_spill_peak_bytes": 0
+        },
+        "cost": {
+          "daily_support_resident_bytes": 150266304,
+          "daily_support_spill_peak_bytes": 0
+        },
+        "episode": {
+          "daily_support_resident_bytes": 5429792,
+          "daily_support_spill_peak_bytes": 0
+        },
+        "match_1": {
+          "daily_support_resident_bytes": 1440,
+          "daily_support_spill_peak_bytes": 0
+        },
+        "structural": {
+          "daily_support_resident_bytes": 185649936,
+          "daily_support_spill_peak_bytes": 0
+        }
+      },
+      "retained_event_and_replay_bytes": 0,
+      "revision": "d184a8f7519040fabb6eec1a45f87461575ba98e",
+      "schema_version": "szse-open5m-calibration-receipt-v1",
+      "source_metrics": {
+        "2026-03-17": {
+          "after_first_row_seconds": 4.728929964,
+          "binary_wire_bytes": 0,
+          "bytes_read": 1731811641,
+          "completed_pages": 17,
+          "concurrency_decreases": 0,
+          "concurrency_increases": 0,
+          "connection_opens": 2,
+          "discarded_rows": 0,
+          "drain_seconds": 7.239699945000001,
+          "first_row_seconds": 2.6579391119999993,
+          "group_seconds": 0.14716913099999998,
+          "lock_wait_seconds": 0.002262282,
+          "max_completed_query_bytes": 18062327,
+          "max_completed_query_rows": 269094,
+          "parse_seconds": 0.0,
+          "peak_query_workers": 2,
+          "queries": 163,
+          "read_rows": 25284992,
+          "retained_rows": 25284992,
+          "retries": 0,
+          "source_overlap_with_previous_day_seconds": 0.0,
+          "splits": 0,
+          "stocks": 2884,
+          "text_wire_bytes": 1832951609,
+          "trading_window_wait_seconds": 0.0,
+          "wall_seconds": 9.799740022
+        },
+        "2026-03-18": {
+          "after_first_row_seconds": 4.192368063999999,
+          "binary_wire_bytes": 0,
+          "bytes_read": 1570600297,
+          "completed_pages": 10,
+          "concurrency_decreases": 0,
+          "concurrency_increases": 0,
+          "connection_opens": 0,
+          "discarded_rows": 0,
+          "drain_seconds": 5.903804247,
+          "first_row_seconds": 1.849126122,
+          "group_seconds": 0.137689939,
+          "lock_wait_seconds": 0.0013939399999999998,
+          "max_completed_query_bytes": 38899654,
+          "max_completed_query_rows": 530788,
+          "parse_seconds": 0.0,
+          "peak_query_workers": 2,
+          "queries": 94,
+          "read_rows": 22964312,
+          "retained_rows": 22964312,
+          "retries": 0,
+          "source_overlap_with_previous_day_seconds": 3.546563129,
+          "splits": 0,
+          "stocks": 2884,
+          "text_wire_bytes": 1662457545,
+          "trading_window_wait_seconds": 0.0,
+          "wall_seconds": 11.196100975
+        },
+        "2026-03-19": {
+          "after_first_row_seconds": 4.657455937999998,
+          "binary_wire_bytes": 0,
+          "bytes_read": 1657529718,
+          "completed_pages": 13,
+          "concurrency_decreases": 0,
+          "concurrency_increases": 0,
+          "connection_opens": 0,
+          "discarded_rows": 0,
+          "drain_seconds": 6.693258428999999,
+          "first_row_seconds": 2.169140138,
+          "group_seconds": 0.13333764700000006,
+          "lock_wait_seconds": 0.001899481,
+          "max_completed_query_bytes": 22377616,
+          "max_completed_query_rows": 331284,
+          "parse_seconds": 0.0,
+          "peak_query_workers": 2,
+          "queries": 124,
+          "read_rows": 24219485,
+          "retained_rows": 24219485,
+          "retries": 0,
+          "source_overlap_with_previous_day_seconds": 3.247123698,
+          "splits": 0,
+          "stocks": 2884,
+          "text_wire_bytes": 1754407658,
+          "trading_window_wait_seconds": 0.0,
+          "wall_seconds": 12.063873716
+        }
+      },
+      "worker_count": 16
+    },
+    "verify": {
+      "fallback": {
+        "ask_depth_scale": null,
+        "bid_depth_scale": null,
+        "depth_scale": 8100.0,
+        "lambda_rv": 0.027866826596861374,
+        "theta_p03": 3000.0
+      },
+      "known_stock_count": 2884,
+      "runtime_content_sha256": "368d1f91cab0ef0b3007611e05ce3aed976cf1a8d268c0d1ba4ba66684e8234e"
+    },
+    "prepare": [
+      {
+        "date": "2026-03-19",
+        "stocks": 2884,
+        "l1_query_seconds": 0.017070980742573738,
+        "l1_queries": 1,
+        "universe_source": "formal L1 manifest, listed-date and delisted-date eligible XSHE ordinary A shares"
+      },
+      {
+        "date": "2026-03-17",
+        "stocks": 2884,
+        "l1_query_seconds": 0.01320655457675457,
+        "l1_queries": 1,
+        "universe_source": "formal L1 manifest, listed-date and delisted-date eligible XSHE ordinary A shares"
+      },
+      {
+        "date": "2026-03-18",
+        "stocks": 2884,
+        "l1_query_seconds": 0.012638229876756668,
+        "l1_queries": 1,
+        "universe_source": "formal L1 manifest, listed-date and delisted-date eligible XSHE ordinary A shares"
+      },
+      {
+        "label": "interval",
+        "dates": [
+          "2026-03-17",
+          "2026-03-18",
+          "2026-03-19"
+        ],
+        "job": {
+          "path": "/tmp/wangly-w1-1b/cal-interval-job.json",
+          "sha256": "349a8b9342783c562d24460728d20c5a56e19c2ca4348b8ab8c63f4a29db64ba"
+        },
+        "upstreams": {
+          "kernel": {
+            "path": "/home/wangly/.local/share/sirui/parameter-sources/corrected344-v7-20261022/kernel-3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac.json",
+            "sha256": "3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac"
+          },
+          "stages": {
+            "path": "/home/wangly/hdd-store/outputs/sirui/f40-full-period-20261024/calibration/f40_stages.json",
+            "sha256": "554196d6adb0ca63ea75ec69aaa73d391ae2a71cb8c77b24d692200985b6c26f"
+          }
+        }
+      }
+    ],
+    "business": [
+      {
+        "date": "2026-03-17",
+        "phase": "source_day",
+        "stocks": 2884
+      },
+      {
+        "date": "2026-03-18",
+        "phase": "source_day",
+        "stocks": 2884
+      },
+      {
+        "date": "2026-03-19",
+        "phase": "source_day",
+        "stocks": 2884
+      },
+      {
+        "phase": "kernel_fit",
+        "stocks": 8652
+      },
+      {
+        "phase": "structural",
+        "stocks": 8652
+      },
+      {
+        "days": 3,
+        "phase": "f40",
+        "stage": "episode"
+      },
+      {
+        "days": 3,
+        "phase": "f40",
+        "stage": "anchor"
+      },
+      {
+        "days": 3,
+        "phase": "f40",
+        "stage": "cost"
+      },
+      {
+        "days": 3,
+        "phase": "f40",
+        "stage": "match_1"
+      },
+      {
+        "days": 3,
+        "phase": "complete"
+      },
+      {
+        "business_wall_seconds": 37.913165074,
+        "date_count": 3,
+        "fallback": {
+          "ask_depth_scale": null,
+          "bid_depth_scale": null,
+          "depth_scale": 8100.0,
+          "lambda_rv": 0.027866826596861374,
+          "theta_p03": 3000.0
+        },
+        "known_stock_count": 2884,
+        "runtime_content_sha256": "368d1f91cab0ef0b3007611e05ce3aed976cf1a8d268c0d1ba4ba66684e8234e",
+        "runtime_path": "/tmp/wangly-w1-1b/cal-interval-output/runtime.json"
+      }
+    ],
+    "rss_and_time": [
+      "\tCommand being timed: \"/usr/bin/env PATH=/nonexistent TMPDIR=/tmp/wangly-w1-1b/tmp OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 /usr/bin/gprofng collect app -p 10 -F off -a off -o /tmp/wangly-w1-1b/cal.er /tmp/wangly-w1-1b/build/calibration/szse-calibration run /tmp/wangly-w1-1b/cal-interval-job.json\"",
+      "\tUser time (seconds): 357.30",
+      "\tSystem time (seconds): 7.15",
+      "\tPercent of CPU this job got: 956%",
+      "\tElapsed (wall clock) time (h:mm:ss or m:ss): 0:38.09",
+      "\tAverage shared text size (kbytes): 0",
+      "\tAverage unshared data size (kbytes): 0",
+      "\tAverage stack size (kbytes): 0",
+      "\tAverage total size (kbytes): 0",
+      "\tMaximum resident set size (kbytes): 3626400",
+      "\tAverage resident set size (kbytes): 0",
+      "\tMajor (requiring I/O) page faults: 2",
+      "\tMinor (reclaiming a frame) page faults: 5022482",
+      "\tVoluntary context switches: 73586",
+      "\tInvoluntary context switches: 4874",
+      "\tSwaps: 0",
+      "\tFile system inputs: 200",
+      "\tFile system outputs: 0",
+      "\tSocket messages sent: 0",
+      "\tSocket messages received: 0",
+      "\tSignals delivered: 0",
+      "\tPage size (bytes): 4096",
+      "\tExit status: 0"
+    ],
+    "default_page_bytes": 805306368,
+    "raw_read_passes_per_day": 1,
+    "page_budget_rejections": 0,
+    "parity": {
+      "prior_r3_p75_comparison_receipt": {
+        "daily_kernel_medians": {
+          "bit_and_exact_field_mismatches": 0,
+          "equal": true,
+          "first_differences": [],
+          "float_positions": 6,
+          "left_sha256": "b8ef4a767afeea4be774030c2f0ea4c42beefd388568696d035abd848b96eda6",
+          "right_sha256": "b8ef4a767afeea4be774030c2f0ea4c42beefd388568696d035abd848b96eda6"
+        },
+        "f40_daily_audit": {
+          "bit_and_exact_field_mismatches": 0,
+          "equal": true,
+          "first_differences": [],
+          "float_positions": 0,
+          "left_sha256": "e119bb6248b7ab45f7cd3c0799652aa72b28f12b8c9cd54d00d2a49c34589ea0",
+          "right_sha256": "e119bb6248b7ab45f7cd3c0799652aa72b28f12b8c9cd54d00d2a49c34589ea0"
+        },
+        "input": {
+          "bit_and_exact_field_mismatches": 0,
+          "equal": true,
+          "first_differences": [],
+          "float_positions": 0,
+          "left_sha256": "6a76bbb990ce1be211e169b40b8472487f1087885534f781f076cfccbe152b90",
+          "right_sha256": "6a76bbb990ce1be211e169b40b8472487f1087885534f781f076cfccbe152b90"
+        },
+        "scope": "P75 per-day evidence only; final 3-day reductions use all three dates."
+      },
+      "kernel_date_medians": [
+        {
+          "date": "2026-03-17",
+          "stock_day_count": 2884,
+          "theta_bbo_ticks__defined_stock_day_count": 2867,
+          "theta_bbo_ticks__median": 3.0,
+          "theta_events__defined_stock_day_count": 2867,
+          "theta_events__median": 20085.5,
+          "theta_marketability_ticks__defined_stock_day_count": 597,
+          "theta_marketability_ticks__median": 2.0,
+          "theta_price_ticks__defined_stock_day_count": 2864,
+          "theta_price_ticks__median": 5.0,
+          "theta_qty__defined_stock_day_count": 2739,
+          "theta_qty__median": 0.07410797215372183,
+          "theta_wall_seconds__defined_stock_day_count": 2867,
+          "theta_wall_seconds__median": 1.3599999999999999
+        },
+        {
+          "date": "2026-03-18",
+          "stock_day_count": 2884,
+          "theta_bbo_ticks__defined_stock_day_count": 2869,
+          "theta_bbo_ticks__median": 3.0,
+          "theta_events__defined_stock_day_count": 2869,
+          "theta_events__median": 17945.0,
+          "theta_marketability_ticks__defined_stock_day_count": 587,
+          "theta_marketability_ticks__median": 2.0,
+          "theta_price_ticks__defined_stock_day_count": 2868,
+          "theta_price_ticks__median": 4.0,
+          "theta_qty__defined_stock_day_count": 2779,
+          "theta_qty__median": 0.07410797215372183,
+          "theta_wall_seconds__defined_stock_day_count": 2869,
+          "theta_wall_seconds__median": 1.34
+        },
+        {
+          "date": "2026-03-19",
+          "stock_day_count": 2884,
+          "theta_bbo_ticks__defined_stock_day_count": 2865,
+          "theta_bbo_ticks__median": 3.0,
+          "theta_events__defined_stock_day_count": 2868,
+          "theta_events__median": 20215.0,
+          "theta_marketability_ticks__defined_stock_day_count": 594,
+          "theta_marketability_ticks__median": 2.0,
+          "theta_price_ticks__defined_stock_day_count": 2865,
+          "theta_price_ticks__median": 4.0,
+          "theta_qty__defined_stock_day_count": 2770,
+          "theta_qty__median": 0.07410797215372183,
+          "theta_wall_seconds__defined_stock_day_count": 2868,
+          "theta_wall_seconds__median": 1.4
+        }
+      ],
+      "current_p75_input_fingerprint": "421d36e9184a1dd16b62f4658388742cfd07eb915dbad774ff55ab7026ebc231",
+      "current_f40_keys": [
+        "business_revision",
+        "content_sha256",
+        "daily_audit",
+        "dates",
+        "fixed_stage_inputs_sha256",
+        "parameters",
+        "rounds",
+        "schema_version",
+        "selected_dates_sha256",
+        "stages",
+        "theta40_L"
+      ],
+      "current_structural_keys": [
+        "active_parameter_groups",
+        "business_revision",
+        "calibration_status",
+        "daily_replay_receipts",
+        "dates",
+        "evaluation_kind",
+        "execution_contract",
+        "f40_staged_content_sha256",
+        "factor_bank_parameter_conformance",
+        "feature_scope_identity",
+        "fixed_stage_inputs_sha256",
+        "fixed_stage_sources",
+        "group_sources",
+        "input_policy",
+        "kernel_source",
+        "parameter_contracts",
+        "parameter_groups",
+        "parameter_validation_scope",
+        "replay_options",
+        "schema_version",
+        "scientific_code",
+        "selected_date_count",
+        "selected_dates_sha256",
+        "timing_only"
+      ],
+      "calibration_factor_p75_input_mismatches": 1
+    },
+    "stack_profile": {
+      "sample_period_milliseconds": 10,
+      "total_cpu_seconds": 354.02,
+      "scope": "gprofng native clock sampling",
+      "by_stack_category": {
+        "structural_observations": {
+          "cpu_seconds": 86.69,
+          "percent": 24.487
+        },
+        "kernel_observations": {
+          "cpu_seconds": 63.34,
+          "percent": 17.892
+        },
+        "f40_shared": {
+          "cpu_seconds": 60.27,
+          "percent": 17.024
+        },
+        "unattributed": {
+          "cpu_seconds": 59.25,
+          "percent": 16.736
+        },
+        "match_1_identified": {
+          "cpu_seconds": 42.34,
+          "percent": 11.96
+        },
+        "cost_identified": {
+          "cpu_seconds": 13.38,
+          "percent": 3.779
+        },
+        "normalization": {
+          "cpu_seconds": 12.9,
+          "percent": 3.644
+        },
+        "fetch": {
+          "cpu_seconds": 9.8,
+          "percent": 2.768
+        },
+        "reduction": {
+          "cpu_seconds": 4.49,
+          "percent": 1.268
+        },
+        "anchor_identified": {
+          "cpu_seconds": 1.56,
+          "percent": 0.441
+        }
+      },
+      "report_sha256": "1d4ca74a4cd9c30192a6205ff85719f17db13bf392240d235a8cf6c955f2ffa9",
+      "function_inclusive": {
+        "six_kernels": [
+          {
+            "exclusive_cpu_s": 1.55,
+            "inclusive_cpu_s": 63.34,
+            "inclusive_percent": 17.89,
+            "symbol": "szse_calibration::kernel_observations[abi:cxx11](szse_calibration::StockDay const&)"
+          }
+        ],
+        "structure": [
+          {
+            "exclusive_cpu_s": 0.22,
+            "inclusive_cpu_s": 82.58,
+            "inclusive_percent": 23.33,
+            "symbol": "szse_calibration::structural_observations[abi:cxx11](szse_calibration::StockDay const&, szse_calibration::Scales const&, long, std::counting_semaphore<16l>*)"
+          }
+        ],
+        "f40_score": [
+          {
+            "exclusive_cpu_s": 0.42,
+            "inclusive_cpu_s": 116.01,
+            "inclusive_percent": 32.77,
+            "symbol": "szse_calibration::f40_observations(szse_calibration::StockDay const&, szse_calibration::Scales const&, szse_calibration::StageParameters const&, std::basic_string_view<char, std::char_traits"
+          }
+        ],
+        "f40_match_1": [
+          {
+            "exclusive_cpu_s": 0.7,
+            "inclusive_cpu_s": 51.59,
+            "inclusive_percent": 14.57,
+            "symbol": "szse_calibration::match_f40_admitted(szse_calibration::StockDay const&, std::span<szse344::F40Episode const, 18446744073709551615ul>, szse344::F40CandidateOptions const&, szse_calibration::G"
+          }
+        ],
+        "path_support": [
+          {
+            "exclusive_cpu_s": 11.77,
+            "inclusive_cpu_s": 14.16,
+            "inclusive_percent": 4.0,
+            "symbol": "szse_calibration::path_support"
+          }
+        ],
+        "fetch": []
+      }
+    },
+    "r3_parity": {
+      "p75": {
+        "input": {
+          "current_sha256": "421d36e9184a1dd16b62f4658388742cfd07eb915dbad774ff55ab7026ebc231",
+          "r3_sha256": "6a76bbb990ce1be211e169b40b8472487f1087885534f781f076cfccbe152b90",
+          "bit_exact": false
+        },
+        "daily_kernel_medians": {
+          "current_sha256": "b8ef4a767afeea4be774030c2f0ea4c42beefd388568696d035abd848b96eda6",
+          "r3_sha256": "b8ef4a767afeea4be774030c2f0ea4c42beefd388568696d035abd848b96eda6",
+          "bit_exact": true
+        },
+        "f40_daily_audit": {
+          "current_sha256": "e119bb6248b7ab45f7cd3c0799652aa72b28f12b8c9cd54d00d2a49c34589ea0",
+          "r3_sha256": "e119bb6248b7ab45f7cd3c0799652aa72b28f12b8c9cd54d00d2a49c34589ea0",
+          "bit_exact": true
+        }
+      },
+      "calibration_factor_p75_difference_count": 1,
+      "calibration_factor_p75_differing_codes": [
+        "300658"
+      ],
+      "r3_interval_day_inputs": {
+        "2026-03-17": {
+          "current_sha256": "f90fe2f053b2c13d3db4ecf4ddac70ee3245b0c5d1718f1e8e2d9870a936fad8",
+          "r3_sha256": "f13d19d5b3b9fdf01eb41e589c375eb9630406f6f43af12d1e6825b8243cc8be",
+          "bit_exact": false
+        },
+        "2026-03-18": {
+          "current_sha256": "5b0875885c3d3cfb2eb33d0ac26d3373afb84bf3c5a8ce694b26fb9807176951",
+          "r3_sha256": "1c8dba1d72c144162faa9ab7e105275efb35285c2c47e5cc9ea28b163bb6cd5c",
+          "bit_exact": false
+        },
+        "2026-03-19": {
+          "current_sha256": "421d36e9184a1dd16b62f4658388742cfd07eb915dbad774ff55ab7026ebc231",
+          "r3_sha256": "6a76bbb990ce1be211e169b40b8472487f1087885534f781f076cfccbe152b90",
+          "bit_exact": false
+        }
+      }
+    },
+    "permitted_scope_assessment": {
+      "day_count": 3,
+      "default_page_admission": "passed",
+      "native_bundle_verify": "passed",
+      "entire_interval_ordered_input_parity_with_r3": "not_equal",
+      "p75_six_daily_kernel_medians_and_f40_daily_audit_parity": "passed"
+    }
+  },
+  "ramp": {
+    "requested": [
+      1,
+      2,
+      3,
+      4,
+      6,
+      8
+    ],
+    "initial_quota": 2,
+    "results": [
+      {
+        "grade": 1,
+        "peak_client_inflight": 1,
+        "queries": [
+          {
+            "bytes": 12022089,
+            "connection_opens": 1,
+            "drain_seconds": 0.055192707,
+            "first_row_seconds": 0.019204673,
+            "hi": "000488",
+            "lo": "000338",
+            "lock_wait_seconds": 1.676e-05,
+            "rows": 178085,
+            "table": "order",
+            "text_wire_bytes": 12734429
+          },
+          {
+            "bytes": 7293448,
+            "connection_opens": 0,
+            "drain_seconds": 0.041335507,
+            "first_row_seconds": 0.01675384,
+            "hi": "000488",
+            "lo": "000338",
+            "lock_wait_seconds": 1.2191e-05,
+            "rows": 99245,
+            "table": "trade",
+            "text_wire_bytes": 7690428
+          },
+          {
+            "bytes": 1776094,
+            "connection_opens": 0,
+            "drain_seconds": 0.023466388,
+            "first_row_seconds": 0.020245378,
+            "hi": "000488",
+            "lo": "000338",
+            "lock_wait_seconds": 1.172e-05,
+            "rows": 30559,
+            "table": "cancel",
+            "text_wire_bytes": 1898330
+          },
+          {
+            "bytes": 11271393,
+            "connection_opens": 0,
+            "drain_seconds": 0.046198090000000004,
+            "first_row_seconds": 0.014881963,
+            "hi": "000882",
+            "lo": "000830",
+            "lock_wait_seconds": 9.92e-06,
+            "rows": 167105,
+            "table": "order",
+            "text_wire_bytes": 11939813
+          },
+          {
+            "bytes": 6368673,
+            "connection_opens": 0,
+            "drain_seconds": 0.033401988,
+            "first_row_seconds": 0.015615142,
+            "hi": "000882",
+            "lo": "000830",
+            "lock_wait_seconds": 1.0351e-05,
+            "rows": 86709,
+            "table": "trade",
+            "text_wire_bytes": 6715509
+          },
+          {
+            "bytes": 1545798,
+            "connection_opens": 0,
+            "drain_seconds": 0.021661964000000002,
+            "first_row_seconds": 0.01873108,
+            "hi": "000882",
+            "lo": "000830",
+            "lock_wait_seconds": 1.0731e-05,
+            "rows": 26585,
+            "table": "cancel",
+            "text_wire_bytes": 1652138
+          },
+          {
+            "bytes": 6121006,
+            "connection_opens": 0,
+            "drain_seconds": 0.034371344,
+            "first_row_seconds": 0.0146961,
+            "hi": "002040",
+            "lo": "002016",
+            "lock_wait_seconds": 9.24e-06,
+            "rows": 90864,
+            "table": "order",
+            "text_wire_bytes": 6484462
+          },
+          {
+            "bytes": 3107353,
+            "connection_opens": 0,
+            "drain_seconds": 0.028655409,
+            "first_row_seconds": 0.016899024,
+            "hi": "002040",
+            "lo": "002016",
+            "lock_wait_seconds": 1.028e-05,
+            "rows": 42301,
+            "table": "trade",
+            "text_wire_bytes": 3276557
+          },
+          {
+            "bytes": 821109,
+            "connection_opens": 0,
+            "drain_seconds": 0.017740866,
+            "first_row_seconds": 0.015980021,
+            "hi": "002040",
+            "lo": "002016",
+            "lock_wait_seconds": 1.2311e-05,
+            "rows": 14143,
+            "table": "cancel",
+            "text_wire_bytes": 877681
+          },
+          {
+            "bytes": 15950530,
+            "connection_opens": 0,
+            "drain_seconds": 0.056825827,
+            "first_row_seconds": 0.015172321,
+            "hi": "002285",
+            "lo": "002261",
+            "lock_wait_seconds": 9.6e-06,
+            "rows": 236143,
+            "table": "order",
+            "text_wire_bytes": 16895102
+          },
+          {
+            "bytes": 9401701,
+            "connection_opens": 0,
+            "drain_seconds": 0.037010399,
+            "first_row_seconds": 0.014777921,
+            "hi": "002285",
+            "lo": "002261",
+            "lock_wait_seconds": 1.153e-05,
+            "rows": 127912,
+            "table": "trade",
+            "text_wire_bytes": 9913349
+          },
+          {
+            "bytes": 2289428,
+            "connection_opens": 0,
+            "drain_seconds": 0.021095239999999998,
+            "first_row_seconds": 0.016296459,
+            "hi": "002285",
+            "lo": "002261",
+            "lock_wait_seconds": 1.1e-05,
+            "rows": 39432,
+            "table": "cancel",
+            "text_wire_bytes": 2447156
+          },
+          {
+            "bytes": 19112156,
+            "connection_opens": 0,
+            "drain_seconds": 0.057846132,
+            "first_row_seconds": 0.013347025,
+            "hi": "002516",
+            "lo": "002487",
+            "lock_wait_seconds": 9.66e-06,
+            "rows": 284113,
+            "table": "order",
+            "text_wire_bytes": 20248608
+          },
+          {
+            "bytes": 11387687,
+            "connection_opens": 0,
+            "drain_seconds": 0.039772378000000004,
+            "first_row_seconds": 0.015121869,
+            "hi": "002516",
+            "lo": "002487",
+            "lock_wait_seconds": 1.1781e-05,
+            "rows": 155583,
+            "table": "trade",
+            "text_wire_bytes": 12010019
+          },
+          {
+            "bytes": 2740102,
+            "connection_opens": 0,
+            "drain_seconds": 0.023760417,
+            "first_row_seconds": 0.016337301,
+            "hi": "002516",
+            "lo": "002487",
+            "lock_wait_seconds": 1.079e-05,
+            "rows": 47196,
+            "table": "cancel",
+            "text_wire_bytes": 2928886
+          },
+          {
+            "bytes": 3877571,
+            "connection_opens": 0,
+            "drain_seconds": 0.027858099,
+            "first_row_seconds": 0.01516516,
+            "hi": "002787",
+            "lo": "002759",
+            "lock_wait_seconds": 1.1221e-05,
+            "rows": 57426,
+            "table": "order",
+            "text_wire_bytes": 4107275
+          },
+          {
+            "bytes": 2002987,
+            "connection_opens": 0,
+            "drain_seconds": 0.022075095,
+            "first_row_seconds": 0.018649919,
+            "hi": "002787",
+            "lo": "002759",
+            "lock_wait_seconds": 1.129e-05,
+            "rows": 27229,
+            "table": "trade",
+            "text_wire_bytes": 2111903
+          },
+          {
+            "bytes": 668344,
+            "connection_opens": 0,
+            "drain_seconds": 0.015500139,
+            "first_row_seconds": 0.014162335,
+            "hi": "002787",
+            "lo": "002759",
+            "lock_wait_seconds": 1.0531e-05,
+            "rows": 11503,
+            "table": "cancel",
+            "text_wire_bytes": 714356
+          },
+          {
+            "bytes": 10054557,
+            "connection_opens": 0,
+            "drain_seconds": 0.040571189,
+            "first_row_seconds": 0.014145365,
+            "hi": "300025",
+            "lo": "300001",
+            "lock_wait_seconds": 9.651e-06,
+            "rows": 148911,
+            "table": "order",
+            "text_wire_bytes": 10650201
+          },
+          {
+            "bytes": 5328007,
+            "connection_opens": 0,
+            "drain_seconds": 0.031591524,
+            "first_row_seconds": 0.016017132,
+            "hi": "300025",
+            "lo": "300001",
+            "lock_wait_seconds": 1.083e-05,
+            "rows": 72327,
+            "table": "trade",
+            "text_wire_bytes": 5617315
+          },
+          {
+            "bytes": 1315375,
+            "connection_opens": 0,
+            "drain_seconds": 0.020434834,
+            "first_row_seconds": 0.017836668,
+            "hi": "300025",
+            "lo": "300001",
+            "lock_wait_seconds": 1.248e-05,
+            "rows": 22619,
+            "table": "cancel",
+            "text_wire_bytes": 1405851
+          },
+          {
+            "bytes": 8538892,
+            "connection_opens": 0,
+            "drain_seconds": 0.032393843,
+            "first_row_seconds": 0.013741315,
+            "hi": "300292",
+            "lo": "300266",
+            "lock_wait_seconds": 9.79e-06,
+            "rows": 126036,
+            "table": "order",
+            "text_wire_bytes": 9043036
+          },
+          {
+            "bytes": 4845723,
+            "connection_opens": 0,
+            "drain_seconds": 0.024977706000000002,
+            "first_row_seconds": 0.013921379,
+            "hi": "300292",
+            "lo": "300266",
+            "lock_wait_seconds": 1.058e-05,
+            "rows": 65684,
+            "table": "trade",
+            "text_wire_bytes": 5108459
+          },
+          {
+            "bytes": 1187404,
+            "connection_opens": 0,
+            "drain_seconds": 0.019272493999999998,
+            "first_row_seconds": 0.017025708,
+            "hi": "300292",
+            "lo": "300266",
+            "lock_wait_seconds": 1.002e-05,
+            "rows": 20434,
+            "table": "cancel",
+            "text_wire_bytes": 1269140
+          },
+          {
+            "bytes": 4651327,
+            "connection_opens": 0,
+            "drain_seconds": 0.025395649,
+            "first_row_seconds": 0.013323935,
+            "hi": "300566",
+            "lo": "300542",
+            "lock_wait_seconds": 1.041e-05,
+            "rows": 68469,
+            "table": "order",
+            "text_wire_bytes": 4925203
+          },
+          {
+            "bytes": 2482901,
+            "connection_opens": 0,
+            "drain_seconds": 0.019780277,
+            "first_row_seconds": 0.013833727,
+            "hi": "300566",
+            "lo": "300542",
+            "lock_wait_seconds": 1.047e-05,
+            "rows": 33567,
+            "table": "trade",
+            "text_wire_bytes": 2617169
+          },
+          {
+            "bytes": 820882,
+            "connection_opens": 0,
+            "drain_seconds": 0.015832168,
+            "first_row_seconds": 0.014200127,
+            "hi": "300566",
+            "lo": "300542",
+            "lock_wait_seconds": 1.065e-05,
+            "rows": 14146,
+            "table": "cancel",
+            "text_wire_bytes": 877466
+          },
+          {
+            "bytes": 4517115,
+            "connection_opens": 0,
+            "drain_seconds": 0.02390824,
+            "first_row_seconds": 0.013821427,
+            "hi": "300835",
+            "lo": "300812",
+            "lock_wait_seconds": 8.901e-06,
+            "rows": 66620,
+            "table": "order",
+            "text_wire_bytes": 4783595
+          },
+          {
+            "bytes": 2451532,
+            "connection_opens": 0,
+            "drain_seconds": 0.024103405999999997,
+            "first_row_seconds": 0.015058249,
+            "hi": "300835",
+            "lo": "300812",
+            "lock_wait_seconds": 9.49e-06,
+            "rows": 33208,
+            "table": "trade",
+            "text_wire_bytes": 2584364
+          },
+          {
+            "bytes": 907654,
+            "connection_opens": 0,
+            "drain_seconds": 0.015796927000000002,
+            "first_row_seconds": 0.013853658,
+            "hi": "300835",
+            "lo": "300812",
+            "lock_wait_seconds": 1.262e-05,
+            "rows": 15621,
+            "table": "cancel",
+            "text_wire_bytes": 970138
+          },
+          {
+            "bytes": 3780840,
+            "connection_opens": 0,
+            "drain_seconds": 0.025690674,
+            "first_row_seconds": 0.013089189,
+            "hi": "301107",
+            "lo": "301081",
+            "lock_wait_seconds": 1.141e-05,
+            "rows": 55853,
+            "table": "order",
+            "text_wire_bytes": 4004252
+          },
+          {
+            "bytes": 2012020,
+            "connection_opens": 0,
+            "drain_seconds": 0.018037932,
+            "first_row_seconds": 0.014278838,
+            "hi": "301107",
+            "lo": "301081",
+            "lock_wait_seconds": 1.1981e-05,
+            "rows": 27309,
+            "table": "trade",
+            "text_wire_bytes": 2121256
+          },
+          {
+            "bytes": 793073,
+            "connection_opens": 0,
+            "drain_seconds": 0.018880284,
+            "first_row_seconds": 0.017192442,
+            "hi": "301107",
+            "lo": "301081",
+            "lock_wait_seconds": 1.011e-05,
+            "rows": 13662,
+            "table": "cancel",
+            "text_wire_bytes": 847721
+          },
+          {
+            "bytes": 5293329,
+            "connection_opens": 0,
+            "drain_seconds": 0.027283705000000002,
+            "first_row_seconds": 0.013289633,
+            "hi": "301486",
+            "lo": "301393",
+            "lock_wait_seconds": 9.581e-06,
+            "rows": 77725,
+            "table": "order",
+            "text_wire_bytes": 5604229
+          },
+          {
+            "bytes": 3141561,
+            "connection_opens": 0,
+            "drain_seconds": 0.023644644000000003,
+            "first_row_seconds": 0.014400692,
+            "hi": "301486",
+            "lo": "301393",
+            "lock_wait_seconds": 1.074e-05,
+            "rows": 42413,
+            "table": "trade",
+            "text_wire_bytes": 3311213
+          },
+          {
+            "bytes": 1015798,
+            "connection_opens": 0,
+            "drain_seconds": 0.018873163999999998,
+            "first_row_seconds": 0.016913474,
+            "hi": "301486",
+            "lo": "301393",
+            "lock_wait_seconds": 1.0741e-05,
+            "rows": 17509,
+            "table": "cancel",
+            "text_wire_bytes": 1085834
+          }
+        ],
+        "totals": {
+          "after_first_row_seconds": 0.48013533700000005,
+          "binary_wire_bytes": 0,
+          "bytes_read": 180895459,
+          "completed_pages": 0,
+          "concurrency_decreases": 0,
+          "concurrency_increases": 0,
+          "connection_opens": 1,
+          "discarded_rows": 0,
+          "drain_seconds": 1.0302366490000003,
+          "first_row_seconds": 0.5579804890000002,
+          "group_seconds": 0.007879177000000001,
+          "lock_wait_seconds": 0.00039136200000000013,
+          "max_completed_query_bytes": 19112156,
+          "max_completed_query_rows": 284113,
+          "parse_seconds": 0.0,
+          "peak_query_workers": 0,
+          "queries": 36,
+          "read_rows": 2644246,
+          "retained_rows": 2644246,
+          "retries": 0,
+          "splits": 0,
+          "stocks": 0,
+          "text_wire_bytes": 191472443,
+          "trading_window_wait_seconds": 0.0,
+          "wall_seconds": 0.0
+        },
+        "wall_seconds": 1.044725113,
+        "first_row_p95_seconds": 0.019204673,
+        "first_row_with_admission_p95_seconds": 0.019221433,
+        "first_row_samples": 36,
+        "MB_s": 183.27542873950233,
+        "rows_10k_s": 253.10447380812604,
+        "quota_receipt": {
+          "schema": "sirui-account-sql-v1",
+          "uid": 1007,
+          "limit": 1,
+          "previous_limit": 2,
+          "configured_at_unix": 1795625343.4926424
+        }
+      },
+      {
+        "grade": 2,
+        "peak_client_inflight": 2,
+        "queries": [
+          {
+            "bytes": 12022089,
+            "connection_opens": 1,
+            "drain_seconds": 0.055109143,
+            "first_row_seconds": 0.020642028,
+            "hi": "000488",
+            "lo": "000338",
+            "lock_wait_seconds": 2.7021e-05,
+            "rows": 178085,
+            "table": "order",
+            "text_wire_bytes": 12734429
+          },
+          {
+            "bytes": 7293448,
+            "connection_opens": 1,
+            "drain_seconds": 0.04300578,
+            "first_row_seconds": 0.021172881,
+            "hi": "000488",
+            "lo": "000338",
+            "lock_wait_seconds": 1.7711e-05,
+            "rows": 99245,
+            "table": "trade",
+            "text_wire_bytes": 7690428
+          },
+          {
+            "bytes": 1776094,
+            "connection_opens": 0,
+            "drain_seconds": 0.026554016,
+            "first_row_seconds": 0.022686679,
+            "hi": "000488",
+            "lo": "000338",
+            "lock_wait_seconds": 1.2781e-05,
+            "rows": 30559,
+            "table": "cancel",
+            "text_wire_bytes": 1898330
+          },
+          {
+            "bytes": 11271393,
+            "connection_opens": 0,
+            "drain_seconds": 0.051090493,
+            "first_row_seconds": 0.015837158,
+            "hi": "000882",
+            "lo": "000830",
+            "lock_wait_seconds": 1.656e-05,
+            "rows": 167105,
+            "table": "order",
+            "text_wire_bytes": 11939813
+          },
+          {
+            "bytes": 6368673,
+            "connection_opens": 0,
+            "drain_seconds": 0.035492431,
+            "first_row_seconds": 0.017181812,
+            "hi": "000882",
+            "lo": "000830",
+            "lock_wait_seconds": 1.14e-05,
+            "rows": 86709,
+            "table": "trade",
+            "text_wire_bytes": 6715509
+          },
+          {
+            "bytes": 1545798,
+            "connection_opens": 0,
+            "drain_seconds": 0.027606043,
+            "first_row_seconds": 0.024327231,
+            "hi": "000882",
+            "lo": "000830",
+            "lock_wait_seconds": 1.209e-05,
+            "rows": 26585,
+            "table": "cancel",
+            "text_wire_bytes": 1652138
+          },
+          {
+            "bytes": 6121006,
+            "connection_opens": 0,
+            "drain_seconds": 0.033696126,
+            "first_row_seconds": 0.018560846,
+            "hi": "002040",
+            "lo": "002016",
+            "lock_wait_seconds": 1.261e-05,
+            "rows": 90864,
+            "table": "order",
+            "text_wire_bytes": 6484462
+          },
+          {
+            "bytes": 3107353,
+            "connection_opens": 0,
+            "drain_seconds": 0.028376342,
+            "first_row_seconds": 0.014975166,
+            "hi": "002040",
+            "lo": "002016",
+            "lock_wait_seconds": 9.86e-06,
+            "rows": 42301,
+            "table": "trade",
+            "text_wire_bytes": 3276557
+          },
+          {
+            "bytes": 821109,
+            "connection_opens": 0,
+            "drain_seconds": 0.018840002999999998,
+            "first_row_seconds": 0.01713361,
+            "hi": "002040",
+            "lo": "002016",
+            "lock_wait_seconds": 1.6851e-05,
+            "rows": 14143,
+            "table": "cancel",
+            "text_wire_bytes": 877681
+          },
+          {
+            "bytes": 15950530,
+            "connection_opens": 0,
+            "drain_seconds": 0.060394656,
+            "first_row_seconds": 0.018571256,
+            "hi": "002285",
+            "lo": "002261",
+            "lock_wait_seconds": 1.448e-05,
+            "rows": 236143,
+            "table": "order",
+            "text_wire_bytes": 16895102
+          },
+          {
+            "bytes": 9401701,
+            "connection_opens": 0,
+            "drain_seconds": 0.039986654999999996,
+            "first_row_seconds": 0.017795797,
+            "hi": "002285",
+            "lo": "002261",
+            "lock_wait_seconds": 9.19e-06,
+            "rows": 127912,
+            "table": "trade",
+            "text_wire_bytes": 9913349
+          },
+          {
+            "bytes": 2289428,
+            "connection_opens": 0,
+            "drain_seconds": 0.021213702,
+            "first_row_seconds": 0.015186341,
+            "hi": "002285",
+            "lo": "002261",
+            "lock_wait_seconds": 1.176e-05,
+            "rows": 39432,
+            "table": "cancel",
+            "text_wire_bytes": 2447156
+          },
+          {
+            "bytes": 19112156,
+            "connection_opens": 0,
+            "drain_seconds": 0.07408925,
+            "first_row_seconds": 0.027522171,
+            "hi": "002516",
+            "lo": "002487",
+            "lock_wait_seconds": 1.49e-05,
+            "rows": 284113,
+            "table": "order",
+            "text_wire_bytes": 20248608
+          },
+          {
+            "bytes": 11387687,
+            "connection_opens": 0,
+            "drain_seconds": 0.052309033000000005,
+            "first_row_seconds": 0.02626628,
+            "hi": "002516",
+            "lo": "002487",
+            "lock_wait_seconds": 9.17e-06,
+            "rows": 155583,
+            "table": "trade",
+            "text_wire_bytes": 12010019
+          },
+          {
+            "bytes": 2740102,
+            "connection_opens": 0,
+            "drain_seconds": 0.022995147,
+            "first_row_seconds": 0.01514345,
+            "hi": "002516",
+            "lo": "002487",
+            "lock_wait_seconds": 1.192e-05,
+            "rows": 47196,
+            "table": "cancel",
+            "text_wire_bytes": 2928886
+          },
+          {
+            "bytes": 3877571,
+            "connection_opens": 0,
+            "drain_seconds": 0.033801859000000004,
+            "first_row_seconds": 0.019409688,
+            "hi": "002787",
+            "lo": "002759",
+            "lock_wait_seconds": 1.44e-05,
+            "rows": 57426,
+            "table": "order",
+            "text_wire_bytes": 4107275
+          },
+          {
+            "bytes": 2002987,
+            "connection_opens": 0,
+            "drain_seconds": 0.022999107,
+            "first_row_seconds": 0.01871782,
+            "hi": "002787",
+            "lo": "002759",
+            "lock_wait_seconds": 8.83e-06,
+            "rows": 27229,
+            "table": "trade",
+            "text_wire_bytes": 2111903
+          },
+          {
+            "bytes": 668344,
+            "connection_opens": 0,
+            "drain_seconds": 0.017819747,
+            "first_row_seconds": 0.016408282,
+            "hi": "002787",
+            "lo": "002759",
+            "lock_wait_seconds": 1.0531e-05,
+            "rows": 11503,
+            "table": "cancel",
+            "text_wire_bytes": 714356
+          },
+          {
+            "bytes": 10054557,
+            "connection_opens": 0,
+            "drain_seconds": 0.04698778,
+            "first_row_seconds": 0.014634008,
+            "hi": "300025",
+            "lo": "300001",
+            "lock_wait_seconds": 1.293e-05,
+            "rows": 148911,
+            "table": "order",
+            "text_wire_bytes": 10650201
+          },
+          {
+            "bytes": 5328007,
+            "connection_opens": 0,
+            "drain_seconds": 0.030958167999999998,
+            "first_row_seconds": 0.013996482,
+            "hi": "300025",
+            "lo": "300001",
+            "lock_wait_seconds": 2.208e-05,
+            "rows": 72327,
+            "table": "trade",
+            "text_wire_bytes": 5617315
+          },
+          {
+            "bytes": 1315375,
+            "connection_opens": 0,
+            "drain_seconds": 0.025112321,
+            "first_row_seconds": 0.022381672,
+            "hi": "300025",
+            "lo": "300001",
+            "lock_wait_seconds": 1.192e-05,
+            "rows": 22619,
+            "table": "cancel",
+            "text_wire_bytes": 1405851
+          },
+          {
+            "bytes": 8538892,
+            "connection_opens": 0,
+            "drain_seconds": 0.03662234,
+            "first_row_seconds": 0.016144406,
+            "hi": "300292",
+            "lo": "300266",
+            "lock_wait_seconds": 1.615e-05,
+            "rows": 126036,
+            "table": "order",
+            "text_wire_bytes": 9043036
+          },
+          {
+            "bytes": 4845723,
+            "connection_opens": 0,
+            "drain_seconds": 0.028101966000000003,
+            "first_row_seconds": 0.014401971,
+            "hi": "300292",
+            "lo": "300266",
+            "lock_wait_seconds": 1.119e-05,
+            "rows": 65684,
+            "table": "trade",
+            "text_wire_bytes": 5108459
+          },
+          {
+            "bytes": 1187404,
+            "connection_opens": 0,
+            "drain_seconds": 0.020142775,
+            "first_row_seconds": 0.016985116,
+            "hi": "300292",
+            "lo": "300266",
+            "lock_wait_seconds": 1.6091e-05,
+            "rows": 20434,
+            "table": "cancel",
+            "text_wire_bytes": 1269140
+          },
+          {
+            "bytes": 4651327,
+            "connection_opens": 0,
+            "drain_seconds": 0.0298584,
+            "first_row_seconds": 0.016008942,
+            "hi": "300566",
+            "lo": "300542",
+            "lock_wait_seconds": 1.443e-05,
+            "rows": 68469,
+            "table": "order",
+            "text_wire_bytes": 4925203
+          },
+          {
+            "bytes": 2482901,
+            "connection_opens": 0,
+            "drain_seconds": 0.021252313999999998,
+            "first_row_seconds": 0.015389706,
+            "hi": "300566",
+            "lo": "300542",
+            "lock_wait_seconds": 1.5781e-05,
+            "rows": 33567,
+            "table": "trade",
+            "text_wire_bytes": 2617169
+          },
+          {
+            "bytes": 820882,
+            "connection_opens": 0,
+            "drain_seconds": 0.021469209,
+            "first_row_seconds": 0.019632464,
+            "hi": "300566",
+            "lo": "300542",
+            "lock_wait_seconds": 1.14e-05,
+            "rows": 14146,
+            "table": "cancel",
+            "text_wire_bytes": 877466
+          },
+          {
+            "bytes": 4517115,
+            "connection_opens": 0,
+            "drain_seconds": 0.029321467,
+            "first_row_seconds": 0.01870409,
+            "hi": "300835",
+            "lo": "300812",
+            "lock_wait_seconds": 1.126e-05,
+            "rows": 66620,
+            "table": "order",
+            "text_wire_bytes": 4783595
+          },
+          {
+            "bytes": 2451532,
+            "connection_opens": 0,
+            "drain_seconds": 0.026872035000000002,
+            "first_row_seconds": 0.020188866,
+            "hi": "300835",
+            "lo": "300812",
+            "lock_wait_seconds": 8.821e-06,
+            "rows": 33208,
+            "table": "trade",
+            "text_wire_bytes": 2584364
+          },
+          {
+            "bytes": 907654,
+            "connection_opens": 0,
+            "drain_seconds": 0.018975285999999997,
+            "first_row_seconds": 0.016929805,
+            "hi": "300835",
+            "lo": "300812",
+            "lock_wait_seconds": 1.1421e-05,
+            "rows": 15621,
+            "table": "cancel",
+            "text_wire_bytes": 970138
+          },
+          {
+            "bytes": 3780840,
+            "connection_opens": 0,
+            "drain_seconds": 0.032896905000000004,
+            "first_row_seconds": 0.018075544,
+            "hi": "301107",
+            "lo": "301081",
+            "lock_wait_seconds": 1.106e-05,
+            "rows": 55853,
+            "table": "order",
+            "text_wire_bytes": 4004252
+          },
+          {
+            "bytes": 2012020,
+            "connection_opens": 0,
+            "drain_seconds": 0.025038058999999998,
+            "first_row_seconds": 0.020921126,
+            "hi": "301107",
+            "lo": "301081",
+            "lock_wait_seconds": 1.098e-05,
+            "rows": 27309,
+            "table": "trade",
+            "text_wire_bytes": 2121256
+          },
+          {
+            "bytes": 793073,
+            "connection_opens": 0,
+            "drain_seconds": 0.01790837,
+            "first_row_seconds": 0.015953441,
+            "hi": "301107",
+            "lo": "301081",
+            "lock_wait_seconds": 1.34e-05,
+            "rows": 13662,
+            "table": "cancel",
+            "text_wire_bytes": 847721
+          },
+          {
+            "bytes": 5293329,
+            "connection_opens": 0,
+            "drain_seconds": 0.032515807,
+            "first_row_seconds": 0.016870614,
+            "hi": "301486",
+            "lo": "301393",
+            "lock_wait_seconds": 1.652e-05,
+            "rows": 77725,
+            "table": "order",
+            "text_wire_bytes": 5604229
+          },
+          {
+            "bytes": 3141561,
+            "connection_opens": 0,
+            "drain_seconds": 0.022053673000000003,
+            "first_row_seconds": 0.013308374,
+            "hi": "301486",
+            "lo": "301393",
+            "lock_wait_seconds": 1.4531e-05,
+            "rows": 42413,
+            "table": "trade",
+            "text_wire_bytes": 3311213
+          },
+          {
+            "bytes": 1015798,
+            "connection_opens": 0,
+            "drain_seconds": 0.018371720999999997,
+            "first_row_seconds": 0.016221948,
+            "hi": "301486",
+            "lo": "301393",
+            "lock_wait_seconds": 1.351e-05,
+            "rows": 17509,
+            "table": "cancel",
+            "text_wire_bytes": 1085834
+          }
+        ],
+        "totals": {
+          "after_first_row_seconds": 0.5044600929999999,
+          "binary_wire_bytes": 0,
+          "bytes_read": 180895459,
+          "completed_pages": 0,
+          "concurrency_decreases": 0,
+          "concurrency_increases": 0,
+          "connection_opens": 2,
+          "discarded_rows": 0,
+          "drain_seconds": 1.1498381290000004,
+          "first_row_seconds": 0.6542870709999998,
+          "group_seconds": 0.008909034999999996,
+          "lock_wait_seconds": 0.0004855400000000001,
+          "max_completed_query_bytes": 19112156,
+          "max_completed_query_rows": 284113,
+          "parse_seconds": 0.0,
+          "peak_query_workers": 0,
+          "queries": 36,
+          "read_rows": 2644246,
+          "retained_rows": 2644246,
+          "retries": 0,
+          "splits": 0,
+          "stocks": 0,
+          "text_wire_bytes": 191472443,
+          "trading_window_wait_seconds": 0.0,
+          "wall_seconds": 0.0
+        },
+        "wall_seconds": 0.593571274,
+        "first_row_p95_seconds": 0.02626628,
+        "first_row_with_admission_p95_seconds": 0.02627545,
+        "first_row_samples": 36,
+        "MB_s": 322.5770036169237,
+        "rows_10k_s": 445.4807898941552,
+        "quota_receipt": {
+          "schema": "sirui-account-sql-v1",
+          "uid": 1007,
+          "limit": 2,
+          "previous_limit": 1,
+          "configured_at_unix": 1795625344.5689225
+        },
+        "throughput_increment": 0.7600668340294379,
+        "p95_increment": 0.36698705034114787,
+        "p95_over_two_lanes": 1.0
+      },
+      {
+        "grade": 3,
+        "peak_client_inflight": 3,
+        "queries": [
+          {
+            "bytes": 12022089,
+            "connection_opens": 1,
+            "drain_seconds": 0.06811690999999999,
+            "first_row_seconds": 0.026827314,
+            "hi": "000488",
+            "lo": "000338",
+            "lock_wait_seconds": 3.3001e-05,
+            "rows": 178085,
+            "table": "order",
+            "text_wire_bytes": 12734429
+          },
+          {
+            "bytes": 7293448,
+            "connection_opens": 1,
+            "drain_seconds": 0.057876123,
+            "first_row_seconds": 0.026075764,
+            "hi": "000488",
+            "lo": "000338",
+            "lock_wait_seconds": 3.4301e-05,
+            "rows": 99245,
+            "table": "trade",
+            "text_wire_bytes": 7690428
+          },
+          {
+            "bytes": 1776094,
+            "connection_opens": 1,
+            "drain_seconds": 0.037717617,
+            "first_row_seconds": 0.033504122,
+            "hi": "000488",
+            "lo": "000338",
+            "lock_wait_seconds": 2.618e-05,
+            "rows": 30559,
+            "table": "cancel",
+            "text_wire_bytes": 1898330
+          },
+          {
+            "bytes": 11271393,
+            "connection_opens": 0,
+            "drain_seconds": 0.048897728,
+            "first_row_seconds": 0.015026138,
+            "hi": "000882",
+            "lo": "000830",
+            "lock_wait_seconds": 1.364e-05,
+            "rows": 167105,
+            "table": "order",
+            "text_wire_bytes": 11939813
+          },
+          {
+            "bytes": 6368673,
+            "connection_opens": 0,
+            "drain_seconds": 0.036774063,
+            "first_row_seconds": 0.01551904,
+            "hi": "000882",
+            "lo": "000830",
+            "lock_wait_seconds": 1.7141e-05,
+            "rows": 86709,
+            "table": "trade",
+            "text_wire_bytes": 6715509
+          },
+          {
+            "bytes": 1545798,
+            "connection_opens": 0,
+            "drain_seconds": 0.022377791,
+            "first_row_seconds": 0.019295105,
+            "hi": "000882",
+            "lo": "000830",
+            "lock_wait_seconds": 2.158e-05,
+            "rows": 26585,
+            "table": "cancel",
+            "text_wire_bytes": 1652138
+          },
+          {
+            "bytes": 6121006,
+            "connection_opens": 0,
+            "drain_seconds": 0.034581287999999995,
+            "first_row_seconds": 0.020149616,
+            "hi": "002040",
+            "lo": "002016",
+            "lock_wait_seconds": 1.221e-05,
+            "rows": 90864,
+            "table": "order",
+            "text_wire_bytes": 6484462
+          },
+          {
+            "bytes": 3107353,
+            "connection_opens": 0,
+            "drain_seconds": 0.02868791,
+            "first_row_seconds": 0.01952742,
+            "hi": "002040",
+            "lo": "002016",
+            "lock_wait_seconds": 1.5691e-05,
+            "rows": 42301,
+            "table": "trade",
+            "text_wire_bytes": 3276557
+          },
+          {
+            "bytes": 821109,
+            "connection_opens": 0,
+            "drain_seconds": 0.020769572,
+            "first_row_seconds": 0.018915115,
+            "hi": "002040",
+            "lo": "002016",
+            "lock_wait_seconds": 2.056e-05,
+            "rows": 14143,
+            "table": "cancel",
+            "text_wire_bytes": 877681
+          },
+          {
+            "bytes": 15950530,
+            "connection_opens": 0,
+            "drain_seconds": 0.062213612,
+            "first_row_seconds": 0.021576541,
+            "hi": "002285",
+            "lo": "002261",
+            "lock_wait_seconds": 1.6351e-05,
+            "rows": 236143,
+            "table": "order",
+            "text_wire_bytes": 16895102
+          },
+          {
+            "bytes": 9401701,
+            "connection_opens": 0,
+            "drain_seconds": 0.04380043,
+            "first_row_seconds": 0.020439523,
+            "hi": "002285",
+            "lo": "002261",
+            "lock_wait_seconds": 2.1571e-05,
+            "rows": 127912,
+            "table": "trade",
+            "text_wire_bytes": 9913349
+          },
+          {
+            "bytes": 2289428,
+            "connection_opens": 0,
+            "drain_seconds": 0.024051374,
+            "first_row_seconds": 0.019150491,
+            "hi": "002285",
+            "lo": "002261",
+            "lock_wait_seconds": 1.2631e-05,
+            "rows": 39432,
+            "table": "cancel",
+            "text_wire_bytes": 2447156
+          },
+          {
+            "bytes": 19112156,
+            "connection_opens": 0,
+            "drain_seconds": 0.064030178,
+            "first_row_seconds": 0.014922665,
+            "hi": "002516",
+            "lo": "002487",
+            "lock_wait_seconds": 1.337e-05,
+            "rows": 284113,
+            "table": "order",
+            "text_wire_bytes": 20248608
+          },
+          {
+            "bytes": 11387687,
+            "connection_opens": 0,
+            "drain_seconds": 0.045216796,
+            "first_row_seconds": 0.015394036,
+            "hi": "002516",
+            "lo": "002487",
+            "lock_wait_seconds": 2.0931e-05,
+            "rows": 155583,
+            "table": "trade",
+            "text_wire_bytes": 12010019
+          },
+          {
+            "bytes": 2740102,
+            "connection_opens": 0,
+            "drain_seconds": 0.022013742000000003,
+            "first_row_seconds": 0.014599257,
+            "hi": "002516",
+            "lo": "002487",
+            "lock_wait_seconds": 1.59e-05,
+            "rows": 47196,
+            "table": "cancel",
+            "text_wire_bytes": 2928886
+          },
+          {
+            "bytes": 3877571,
+            "connection_opens": 0,
+            "drain_seconds": 0.037273586000000004,
+            "first_row_seconds": 0.021803087,
+            "hi": "002787",
+            "lo": "002759",
+            "lock_wait_seconds": 1.5981e-05,
+            "rows": 57426,
+            "table": "order",
+            "text_wire_bytes": 4107275
+          },
+          {
+            "bytes": 2002987,
+            "connection_opens": 0,
+            "drain_seconds": 0.023897099999999998,
+            "first_row_seconds": 0.019746696,
+            "hi": "002787",
+            "lo": "002759",
+            "lock_wait_seconds": 1.609e-05,
+            "rows": 27229,
+            "table": "trade",
+            "text_wire_bytes": 2111903
+          },
+          {
+            "bytes": 668344,
+            "connection_opens": 0,
+            "drain_seconds": 0.02467979,
+            "first_row_seconds": 0.023164662,
+            "hi": "002787",
+            "lo": "002759",
+            "lock_wait_seconds": 1.309e-05,
+            "rows": 11503,
+            "table": "cancel",
+            "text_wire_bytes": 714356
+          },
+          {
+            "bytes": 10054557,
+            "connection_opens": 0,
+            "drain_seconds": 0.049251267,
+            "first_row_seconds": 0.018254768,
+            "hi": "300025",
+            "lo": "300001",
+            "lock_wait_seconds": 1.724e-05,
+            "rows": 148911,
+            "table": "order",
+            "text_wire_bytes": 10650201
+          },
+          {
+            "bytes": 5328007,
+            "connection_opens": 0,
+            "drain_seconds": 0.033786548,
+            "first_row_seconds": 0.017073598,
+            "hi": "300025",
+            "lo": "300001",
+            "lock_wait_seconds": 1.1131e-05,
+            "rows": 72327,
+            "table": "trade",
+            "text_wire_bytes": 5617315
+          },
+          {
+            "bytes": 1315375,
+            "connection_opens": 0,
+            "drain_seconds": 0.024169166,
+            "first_row_seconds": 0.020852443,
+            "hi": "300025",
+            "lo": "300001",
+            "lock_wait_seconds": 1.3591e-05,
+            "rows": 22619,
+            "table": "cancel",
+            "text_wire_bytes": 1405851
+          },
+          {
+            "bytes": 8538892,
+            "connection_opens": 0,
+            "drain_seconds": 0.037789409,
+            "first_row_seconds": 0.017327085,
+            "hi": "300292",
+            "lo": "300266",
+            "lock_wait_seconds": 1.821e-05,
+            "rows": 126036,
+            "table": "order",
+            "text_wire_bytes": 9043036
+          },
+          {
+            "bytes": 4845723,
+            "connection_opens": 0,
+            "drain_seconds": 0.025231932999999998,
+            "first_row_seconds": 0.013830737,
+            "hi": "300292",
+            "lo": "300266",
+            "lock_wait_seconds": 1.605e-05,
+            "rows": 65684,
+            "table": "trade",
+            "text_wire_bytes": 5108459
+          },
+          {
+            "bytes": 1187404,
+            "connection_opens": 0,
+            "drain_seconds": 0.021688274,
+            "first_row_seconds": 0.017826187,
+            "hi": "300292",
+            "lo": "300266",
+            "lock_wait_seconds": 2.1421e-05,
+            "rows": 20434,
+            "table": "cancel",
+            "text_wire_bytes": 1269140
+          },
+          {
+            "bytes": 4651327,
+            "connection_opens": 0,
+            "drain_seconds": 0.029801288999999998,
+            "first_row_seconds": 0.017193212,
+            "hi": "300566",
+            "lo": "300542",
+            "lock_wait_seconds": 1.416e-05,
+            "rows": 68469,
+            "table": "order",
+            "text_wire_bytes": 4925203
+          },
+          {
+            "bytes": 2482901,
+            "connection_opens": 0,
+            "drain_seconds": 0.022824872,
+            "first_row_seconds": 0.016266028,
+            "hi": "300566",
+            "lo": "300542",
+            "lock_wait_seconds": 2.1951e-05,
+            "rows": 33567,
+            "table": "trade",
+            "text_wire_bytes": 2617169
+          },
+          {
+            "bytes": 820882,
+            "connection_opens": 0,
+            "drain_seconds": 0.017148031,
+            "first_row_seconds": 0.014842963,
+            "hi": "300566",
+            "lo": "300542",
+            "lock_wait_seconds": 2.0351e-05,
+            "rows": 14146,
+            "table": "cancel",
+            "text_wire_bytes": 877466
+          },
+          {
+            "bytes": 4517115,
+            "connection_opens": 0,
+            "drain_seconds": 0.031212174,
+            "first_row_seconds": 0.018974716,
+            "hi": "300835",
+            "lo": "300812",
+            "lock_wait_seconds": 1.8841e-05,
+            "rows": 66620,
+            "table": "order",
+            "text_wire_bytes": 4783595
+          },
+          {
+            "bytes": 2451532,
+            "connection_opens": 0,
+            "drain_seconds": 0.02428891,
+            "first_row_seconds": 0.017691214,
+            "hi": "300835",
+            "lo": "300812",
+            "lock_wait_seconds": 1.237e-05,
+            "rows": 33208,
+            "table": "trade",
+            "text_wire_bytes": 2584364
+          },
+          {
+            "bytes": 907654,
+            "connection_opens": 0,
+            "drain_seconds": 0.020842692,
+            "first_row_seconds": 0.018897484,
+            "hi": "300835",
+            "lo": "300812",
+            "lock_wait_seconds": 1.2901e-05,
+            "rows": 15621,
+            "table": "cancel",
+            "text_wire_bytes": 970138
+          },
+          {
+            "bytes": 3780840,
+            "connection_opens": 0,
+            "drain_seconds": 0.037096410999999996,
+            "first_row_seconds": 0.023556811,
+            "hi": "301107",
+            "lo": "301081",
+            "lock_wait_seconds": 1.208e-05,
+            "rows": 55853,
+            "table": "order",
+            "text_wire_bytes": 4004252
+          },
+          {
+            "bytes": 2012020,
+            "connection_opens": 0,
+            "drain_seconds": 0.027060069,
+            "first_row_seconds": 0.022989227,
+            "hi": "301107",
+            "lo": "301081",
+            "lock_wait_seconds": 1.4261e-05,
+            "rows": 27309,
+            "table": "trade",
+            "text_wire_bytes": 2121256
+          },
+          {
+            "bytes": 793073,
+            "connection_opens": 0,
+            "drain_seconds": 0.018677139,
+            "first_row_seconds": 0.016972376,
+            "hi": "301107",
+            "lo": "301081",
+            "lock_wait_seconds": 1.9261e-05,
+            "rows": 13662,
+            "table": "cancel",
+            "text_wire_bytes": 847721
+          },
+          {
+            "bytes": 5293329,
+            "connection_opens": 0,
+            "drain_seconds": 0.033152443000000004,
+            "first_row_seconds": 0.016640928,
+            "hi": "301486",
+            "lo": "301393",
+            "lock_wait_seconds": 1.397e-05,
+            "rows": 77725,
+            "table": "order",
+            "text_wire_bytes": 5604229
+          },
+          {
+            "bytes": 3141561,
+            "connection_opens": 0,
+            "drain_seconds": 0.025398119,
+            "first_row_seconds": 0.015855658,
+            "hi": "301486",
+            "lo": "301393",
+            "lock_wait_seconds": 1.098e-05,
+            "rows": 42413,
+            "table": "trade",
+            "text_wire_bytes": 3311213
+          },
+          {
+            "bytes": 1015798,
+            "connection_opens": 0,
+            "drain_seconds": 0.017327264,
+            "first_row_seconds": 0.015030157,
+            "hi": "301486",
+            "lo": "301393",
+            "lock_wait_seconds": 1.8491e-05,
+            "rows": 17509,
+            "table": "cancel",
+            "text_wire_bytes": 1085834
+          }
+        ],
+        "totals": {
+          "after_first_row_seconds": 0.5242071130000001,
+          "binary_wire_bytes": 0,
+          "bytes_read": 180895459,
+          "completed_pages": 0,
+          "concurrency_decreases": 0,
+          "concurrency_increases": 0,
+          "connection_opens": 3,
+          "discarded_rows": 0,
+          "drain_seconds": 1.1997216200000003,
+          "first_row_seconds": 0.6857121839999998,
+          "group_seconds": 0.010197677,
+          "lock_wait_seconds": 0.000627479,
+          "max_completed_query_bytes": 19112156,
+          "max_completed_query_rows": 284113,
+          "parse_seconds": 0.0,
+          "peak_query_workers": 0,
+          "queries": 36,
+          "read_rows": 2644246,
+          "retained_rows": 2644246,
+          "retries": 0,
+          "splits": 0,
+          "stocks": 0,
+          "text_wire_bytes": 191472443,
+          "trading_window_wait_seconds": 0.0,
+          "wall_seconds": 0.0
+        },
+        "wall_seconds": 0.411163254,
+        "first_row_p95_seconds": 0.026827314,
+        "first_row_with_admission_p95_seconds": 0.026860315000000003,
+        "first_row_samples": 36,
+        "MB_s": 465.684715589881,
+        "rows_10k_s": 643.11340429269,
+        "quota_receipt": {
+          "schema": "sirui-account-sql-v1",
+          "uid": 1007,
+          "limit": 3,
+          "previous_limit": 2,
+          "configured_at_unix": 1795625497.1006918
+        },
+        "throughput_increment": 0.4436389152616249,
+        "p95_increment": 0.022258990807008106,
+        "p95_over_two_lanes": 1.022258990807008
+      },
+      {
+        "grade": 4,
+        "peak_client_inflight": 4,
+        "queries": [
+          {
+            "bytes": 12022089,
+            "connection_opens": 1,
+            "drain_seconds": 0.06594528499999999,
+            "first_row_seconds": 0.024803643,
+            "hi": "000488",
+            "lo": "000338",
+            "lock_wait_seconds": 1.6941e-05,
+            "rows": 178085,
+            "table": "order",
+            "text_wire_bytes": 12734429
+          },
+          {
+            "bytes": 7293448,
+            "connection_opens": 1,
+            "drain_seconds": 0.049669058,
+            "first_row_seconds": 0.024103755,
+            "hi": "000488",
+            "lo": "000338",
+            "lock_wait_seconds": 1.744e-05,
+            "rows": 99245,
+            "table": "trade",
+            "text_wire_bytes": 7690428
+          },
+          {
+            "bytes": 1776094,
+            "connection_opens": 1,
+            "drain_seconds": 0.031717986000000004,
+            "first_row_seconds": 0.027290985,
+            "hi": "000488",
+            "lo": "000338",
+            "lock_wait_seconds": 2.0661e-05,
+            "rows": 30559,
+            "table": "cancel",
+            "text_wire_bytes": 1898330
+          },
+          {
+            "bytes": 11271393,
+            "connection_opens": 1,
+            "drain_seconds": 0.067906455,
+            "first_row_seconds": 0.025781917,
+            "hi": "000882",
+            "lo": "000830",
+            "lock_wait_seconds": 2.2281e-05,
+            "rows": 167105,
+            "table": "order",
+            "text_wire_bytes": 11939813
+          },
+          {
+            "bytes": 6368673,
+            "connection_opens": 0,
+            "drain_seconds": 0.034111856,
+            "first_row_seconds": 0.014415352,
+            "hi": "000882",
+            "lo": "000830",
+            "lock_wait_seconds": 1.5741e-05,
+            "rows": 86709,
+            "table": "trade",
+            "text_wire_bytes": 6715509
+          },
+          {
+            "bytes": 1545798,
+            "connection_opens": 0,
+            "drain_seconds": 0.021634543,
+            "first_row_seconds": 0.018402622,
+            "hi": "000882",
+            "lo": "000830",
+            "lock_wait_seconds": 3.435e-05,
+            "rows": 26585,
+            "table": "cancel",
+            "text_wire_bytes": 1652138
+          },
+          {
+            "bytes": 6121006,
+            "connection_opens": 0,
+            "drain_seconds": 0.039796979,
+            "first_row_seconds": 0.021313145,
+            "hi": "002040",
+            "lo": "002016",
+            "lock_wait_seconds": 1.52e-05,
+            "rows": 90864,
+            "table": "order",
+            "text_wire_bytes": 6484462
+          },
+          {
+            "bytes": 3107353,
+            "connection_opens": 0,
+            "drain_seconds": 0.031192812,
+            "first_row_seconds": 0.01993541,
+            "hi": "002040",
+            "lo": "002016",
+            "lock_wait_seconds": 1.8911e-05,
+            "rows": 42301,
+            "table": "trade",
+            "text_wire_bytes": 3276557
+          },
+          {
+            "bytes": 821109,
+            "connection_opens": 0,
+            "drain_seconds": 0.023437539,
+            "first_row_seconds": 0.021536651,
+            "hi": "002040",
+            "lo": "002016",
+            "lock_wait_seconds": 1.985e-05,
+            "rows": 14143,
+            "table": "cancel",
+            "text_wire_bytes": 877681
+          },
+          {
+            "bytes": 15950530,
+            "connection_opens": 0,
+            "drain_seconds": 0.063850453,
+            "first_row_seconds": 0.016081574,
+            "hi": "002285",
+            "lo": "002261",
+            "lock_wait_seconds": 2.2561e-05,
+            "rows": 236143,
+            "table": "order",
+            "text_wire_bytes": 16895102
+          },
+          {
+            "bytes": 9401701,
+            "connection_opens": 0,
+            "drain_seconds": 0.041625746000000005,
+            "first_row_seconds": 0.01473547,
+            "hi": "002285",
+            "lo": "002261",
+            "lock_wait_seconds": 2.0031e-05,
+            "rows": 127912,
+            "table": "trade",
+            "text_wire_bytes": 9913349
+          },
+          {
+            "bytes": 2289428,
+            "connection_opens": 0,
+            "drain_seconds": 0.022541096,
+            "first_row_seconds": 0.016927635,
+            "hi": "002285",
+            "lo": "002261",
+            "lock_wait_seconds": 2.1471e-05,
+            "rows": 39432,
+            "table": "cancel",
+            "text_wire_bytes": 2447156
+          },
+          {
+            "bytes": 19112156,
+            "connection_opens": 0,
+            "drain_seconds": 0.068405957,
+            "first_row_seconds": 0.013993341,
+            "hi": "002516",
+            "lo": "002487",
+            "lock_wait_seconds": 1.2001e-05,
+            "rows": 284113,
+            "table": "order",
+            "text_wire_bytes": 20248608
+          },
+          {
+            "bytes": 11387687,
+            "connection_opens": 0,
+            "drain_seconds": 0.047695368,
+            "first_row_seconds": 0.014256618,
+            "hi": "002516",
+            "lo": "002487",
+            "lock_wait_seconds": 1.639e-05,
+            "rows": 155583,
+            "table": "trade",
+            "text_wire_bytes": 12010019
+          },
+          {
+            "bytes": 2740102,
+            "connection_opens": 0,
+            "drain_seconds": 0.024114445999999998,
+            "first_row_seconds": 0.017278434,
+            "hi": "002516",
+            "lo": "002487",
+            "lock_wait_seconds": 2.1831e-05,
+            "rows": 47196,
+            "table": "cancel",
+            "text_wire_bytes": 2928886
+          },
+          {
+            "bytes": 3877571,
+            "connection_opens": 0,
+            "drain_seconds": 0.029647055,
+            "first_row_seconds": 0.015273573,
+            "hi": "002787",
+            "lo": "002759",
+            "lock_wait_seconds": 2.5911e-05,
+            "rows": 57426,
+            "table": "order",
+            "text_wire_bytes": 4107275
+          },
+          {
+            "bytes": 2002987,
+            "connection_opens": 0,
+            "drain_seconds": 0.024067283999999998,
+            "first_row_seconds": 0.019775187,
+            "hi": "002787",
+            "lo": "002759",
+            "lock_wait_seconds": 2.027e-05,
+            "rows": 27229,
+            "table": "trade",
+            "text_wire_bytes": 2111903
+          },
+          {
+            "bytes": 668344,
+            "connection_opens": 0,
+            "drain_seconds": 0.021732546000000002,
+            "first_row_seconds": 0.020037664,
+            "hi": "002787",
+            "lo": "002759",
+            "lock_wait_seconds": 3.419e-05,
+            "rows": 11503,
+            "table": "cancel",
+            "text_wire_bytes": 714356
+          },
+          {
+            "bytes": 10054557,
+            "connection_opens": 0,
+            "drain_seconds": 0.053306967000000004,
+            "first_row_seconds": 0.01633776,
+            "hi": "300025",
+            "lo": "300001",
+            "lock_wait_seconds": 1.6151e-05,
+            "rows": 148911,
+            "table": "order",
+            "text_wire_bytes": 10650201
+          },
+          {
+            "bytes": 5328007,
+            "connection_opens": 0,
+            "drain_seconds": 0.038169669999999996,
+            "first_row_seconds": 0.016954756,
+            "hi": "300025",
+            "lo": "300001",
+            "lock_wait_seconds": 1.065e-05,
+            "rows": 72327,
+            "table": "trade",
+            "text_wire_bytes": 5617315
+          },
+          {
+            "bytes": 1315375,
+            "connection_opens": 0,
+            "drain_seconds": 0.024216608,
+            "first_row_seconds": 0.021288864,
+            "hi": "300025",
+            "lo": "300001",
+            "lock_wait_seconds": 1.4711e-05,
+            "rows": 22619,
+            "table": "cancel",
+            "text_wire_bytes": 1405851
+          },
+          {
+            "bytes": 8538892,
+            "connection_opens": 0,
+            "drain_seconds": 0.035236414,
+            "first_row_seconds": 0.014373361,
+            "hi": "300292",
+            "lo": "300266",
+            "lock_wait_seconds": 2.4731e-05,
+            "rows": 126036,
+            "table": "order",
+            "text_wire_bytes": 9043036
+          },
+          {
+            "bytes": 4845723,
+            "connection_opens": 0,
+            "drain_seconds": 0.028084065000000002,
+            "first_row_seconds": 0.016285729,
+            "hi": "300292",
+            "lo": "300266",
+            "lock_wait_seconds": 1.82e-05,
+            "rows": 65684,
+            "table": "trade",
+            "text_wire_bytes": 5108459
+          },
+          {
+            "bytes": 1187404,
+            "connection_opens": 0,
+            "drain_seconds": 0.019051368,
+            "first_row_seconds": 0.016309389,
+            "hi": "300292",
+            "lo": "300266",
+            "lock_wait_seconds": 1.0941e-05,
+            "rows": 20434,
+            "table": "cancel",
+            "text_wire_bytes": 1269140
+          },
+          {
+            "bytes": 4651327,
+            "connection_opens": 0,
+            "drain_seconds": 0.032352122,
+            "first_row_seconds": 0.018382791,
+            "hi": "300566",
+            "lo": "300542",
+            "lock_wait_seconds": 2.0031e-05,
+            "rows": 68469,
+            "table": "order",
+            "text_wire_bytes": 4925203
+          },
+          {
+            "bytes": 2482901,
+            "connection_opens": 0,
+            "drain_seconds": 0.027130822,
+            "first_row_seconds": 0.018814862,
+            "hi": "300566",
+            "lo": "300542",
+            "lock_wait_seconds": 2.5461e-05,
+            "rows": 33567,
+            "table": "trade",
+            "text_wire_bytes": 2617169
+          },
+          {
+            "bytes": 820882,
+            "connection_opens": 0,
+            "drain_seconds": 0.020482134,
+            "first_row_seconds": 0.01873966,
+            "hi": "300566",
+            "lo": "300542",
+            "lock_wait_seconds": 1.062e-05,
+            "rows": 14146,
+            "table": "cancel",
+            "text_wire_bytes": 877466
+          },
+          {
+            "bytes": 4517115,
+            "connection_opens": 0,
+            "drain_seconds": 0.026616838,
+            "first_row_seconds": 0.015572361,
+            "hi": "300835",
+            "lo": "300812",
+            "lock_wait_seconds": 1.673e-05,
+            "rows": 66620,
+            "table": "order",
+            "text_wire_bytes": 4783595
+          },
+          {
+            "bytes": 2451532,
+            "connection_opens": 0,
+            "drain_seconds": 0.030203829,
+            "first_row_seconds": 0.023853839,
+            "hi": "300835",
+            "lo": "300812",
+            "lock_wait_seconds": 2.4631e-05,
+            "rows": 33208,
+            "table": "trade",
+            "text_wire_bytes": 2584364
+          },
+          {
+            "bytes": 907654,
+            "connection_opens": 0,
+            "drain_seconds": 0.025404228,
+            "first_row_seconds": 0.02351457,
+            "hi": "300835",
+            "lo": "300812",
+            "lock_wait_seconds": 1.0071e-05,
+            "rows": 15621,
+            "table": "cancel",
+            "text_wire_bytes": 970138
+          },
+          {
+            "bytes": 3780840,
+            "connection_opens": 0,
+            "drain_seconds": 0.039409029,
+            "first_row_seconds": 0.021819698,
+            "hi": "301107",
+            "lo": "301081",
+            "lock_wait_seconds": 1.3131e-05,
+            "rows": 55853,
+            "table": "order",
+            "text_wire_bytes": 4004252
+          },
+          {
+            "bytes": 2012020,
+            "connection_opens": 0,
+            "drain_seconds": 0.021911451000000002,
+            "first_row_seconds": 0.017454748,
+            "hi": "301107",
+            "lo": "301081",
+            "lock_wait_seconds": 2.186e-05,
+            "rows": 27309,
+            "table": "trade",
+            "text_wire_bytes": 2121256
+          },
+          {
+            "bytes": 793073,
+            "connection_opens": 0,
+            "drain_seconds": 0.022984917,
+            "first_row_seconds": 0.020948336,
+            "hi": "301107",
+            "lo": "301081",
+            "lock_wait_seconds": 1.13e-05,
+            "rows": 13662,
+            "table": "cancel",
+            "text_wire_bytes": 847721
+          },
+          {
+            "bytes": 5293329,
+            "connection_opens": 0,
+            "drain_seconds": 0.035391169,
+            "first_row_seconds": 0.018505685,
+            "hi": "301486",
+            "lo": "301393",
+            "lock_wait_seconds": 2.4671e-05,
+            "rows": 77725,
+            "table": "order",
+            "text_wire_bytes": 5604229
+          },
+          {
+            "bytes": 3141561,
+            "connection_opens": 0,
+            "drain_seconds": 0.02709558,
+            "first_row_seconds": 0.016147045,
+            "hi": "301486",
+            "lo": "301393",
+            "lock_wait_seconds": 1.649e-05,
+            "rows": 42413,
+            "table": "trade",
+            "text_wire_bytes": 3311213
+          },
+          {
+            "bytes": 1015798,
+            "connection_opens": 0,
+            "drain_seconds": 0.018941156,
+            "first_row_seconds": 0.016899535,
+            "hi": "301486",
+            "lo": "301393",
+            "lock_wait_seconds": 1.615e-05,
+            "rows": 17509,
+            "table": "cancel",
+            "text_wire_bytes": 1085834
+          }
+        ],
+        "totals": {
+          "after_first_row_seconds": 0.567184934,
+          "binary_wire_bytes": 0,
+          "bytes_read": 180895459,
+          "completed_pages": 0,
+          "concurrency_decreases": 0,
+          "concurrency_increases": 0,
+          "connection_opens": 4,
+          "discarded_rows": 0,
+          "drain_seconds": 1.2350808309999997,
+          "first_row_seconds": 0.6781459650000001,
+          "group_seconds": 0.010250068000000003,
+          "lock_wait_seconds": 0.0006825609999999998,
+          "max_completed_query_bytes": 19112156,
+          "max_completed_query_rows": 284113,
+          "parse_seconds": 0.0,
+          "peak_query_workers": 0,
+          "queries": 36,
+          "read_rows": 2644246,
+          "retained_rows": 2644246,
+          "retries": 0,
+          "splits": 0,
+          "stocks": 0,
+          "text_wire_bytes": 191472443,
+          "trading_window_wait_seconds": 0.0,
+          "wall_seconds": 0.0
+        },
+        "wall_seconds": 0.321287617,
+        "first_row_p95_seconds": 0.025781917,
+        "first_row_with_admission_p95_seconds": 0.025804198,
+        "first_row_samples": 36,
+        "MB_s": 595.9533852809521,
+        "rows_10k_s": 823.015223770669,
+        "quota_receipt": {
+          "schema": "sirui-account-sql-v1",
+          "uid": 1007,
+          "limit": 4,
+          "previous_limit": 3,
+          "configured_at_unix": 1795625497.5458484
+        },
+        "throughput_increment": 0.2797357639837079,
+        "p95_increment": -0.03931886130151496,
+        "p95_over_two_lanes": 0.9820649313332408
+      },
+      {
+        "grade": 6,
+        "peak_client_inflight": 6,
+        "queries": [
+          {
+            "bytes": 12022089,
+            "connection_opens": 1,
+            "drain_seconds": 0.074787489,
+            "first_row_seconds": 0.029612444,
+            "hi": "000488",
+            "lo": "000338",
+            "lock_wait_seconds": 4.9401e-05,
+            "rows": 178085,
+            "table": "order",
+            "text_wire_bytes": 12734429
+          },
+          {
+            "bytes": 7293448,
+            "connection_opens": 1,
+            "drain_seconds": 0.054215891,
+            "first_row_seconds": 0.028064635,
+            "hi": "000488",
+            "lo": "000338",
+            "lock_wait_seconds": 2.3151e-05,
+            "rows": 99245,
+            "table": "trade",
+            "text_wire_bytes": 7690428
+          },
+          {
+            "bytes": 1776094,
+            "connection_opens": 1,
+            "drain_seconds": 0.041979912999999994,
+            "first_row_seconds": 0.03465746,
+            "hi": "000488",
+            "lo": "000338",
+            "lock_wait_seconds": 1.7901e-05,
+            "rows": 30559,
+            "table": "cancel",
+            "text_wire_bytes": 1898330
+          },
+          {
+            "bytes": 11271393,
+            "connection_opens": 1,
+            "drain_seconds": 0.075087055,
+            "first_row_seconds": 0.031106911,
+            "hi": "000882",
+            "lo": "000830",
+            "lock_wait_seconds": 3.4721e-05,
+            "rows": 167105,
+            "table": "order",
+            "text_wire_bytes": 11939813
+          },
+          {
+            "bytes": 6368673,
+            "connection_opens": 1,
+            "drain_seconds": 0.049407640999999995,
+            "first_row_seconds": 0.032093736,
+            "hi": "000882",
+            "lo": "000830",
+            "lock_wait_seconds": 4.9991e-05,
+            "rows": 86709,
+            "table": "trade",
+            "text_wire_bytes": 6715509
+          },
+          {
+            "bytes": 1545798,
+            "connection_opens": 1,
+            "drain_seconds": 0.040085027999999995,
+            "first_row_seconds": 0.035584754,
+            "hi": "000882",
+            "lo": "000830",
+            "lock_wait_seconds": 4.3691e-05,
+            "rows": 26585,
+            "table": "cancel",
+            "text_wire_bytes": 1652138
+          },
+          {
+            "bytes": 6121006,
+            "connection_opens": 0,
+            "drain_seconds": 0.040381084,
+            "first_row_seconds": 0.022221598,
+            "hi": "002040",
+            "lo": "002016",
+            "lock_wait_seconds": 2.328e-05,
+            "rows": 90864,
+            "table": "order",
+            "text_wire_bytes": 6484462
+          },
+          {
+            "bytes": 3107353,
+            "connection_opens": 0,
+            "drain_seconds": 0.035941412,
+            "first_row_seconds": 0.020869394,
+            "hi": "002040",
+            "lo": "002016",
+            "lock_wait_seconds": 2.3561e-05,
+            "rows": 42301,
+            "table": "trade",
+            "text_wire_bytes": 3276557
+          },
+          {
+            "bytes": 821109,
+            "connection_opens": 0,
+            "drain_seconds": 0.020748021,
+            "first_row_seconds": 0.018950946,
+            "hi": "002040",
+            "lo": "002016",
+            "lock_wait_seconds": 5.5001e-05,
+            "rows": 14143,
+            "table": "cancel",
+            "text_wire_bytes": 877681
+          },
+          {
+            "bytes": 15950530,
+            "connection_opens": 0,
+            "drain_seconds": 0.070743686,
+            "first_row_seconds": 0.015368936,
+            "hi": "002285",
+            "lo": "002261",
+            "lock_wait_seconds": 2.164e-05,
+            "rows": 236143,
+            "table": "order",
+            "text_wire_bytes": 16895102
+          },
+          {
+            "bytes": 9401701,
+            "connection_opens": 0,
+            "drain_seconds": 0.052116598,
+            "first_row_seconds": 0.0223165,
+            "hi": "002285",
+            "lo": "002261",
+            "lock_wait_seconds": 3.5381e-05,
+            "rows": 127912,
+            "table": "trade",
+            "text_wire_bytes": 9913349
+          },
+          {
+            "bytes": 2289428,
+            "connection_opens": 0,
+            "drain_seconds": 0.034478935,
+            "first_row_seconds": 0.026976948,
+            "hi": "002285",
+            "lo": "002261",
+            "lock_wait_seconds": 2.293e-05,
+            "rows": 39432,
+            "table": "cancel",
+            "text_wire_bytes": 2447156
+          },
+          {
+            "bytes": 19112156,
+            "connection_opens": 0,
+            "drain_seconds": 0.090065901,
+            "first_row_seconds": 0.023216903,
+            "hi": "002516",
+            "lo": "002487",
+            "lock_wait_seconds": 3.5731e-05,
+            "rows": 284113,
+            "table": "order",
+            "text_wire_bytes": 20248608
+          },
+          {
+            "bytes": 11387687,
+            "connection_opens": 0,
+            "drain_seconds": 0.059852853,
+            "first_row_seconds": 0.022621078,
+            "hi": "002516",
+            "lo": "002487",
+            "lock_wait_seconds": 1.358e-05,
+            "rows": 155583,
+            "table": "trade",
+            "text_wire_bytes": 12010019
+          },
+          {
+            "bytes": 2740102,
+            "connection_opens": 0,
+            "drain_seconds": 0.026509106,
+            "first_row_seconds": 0.019213153,
+            "hi": "002516",
+            "lo": "002487",
+            "lock_wait_seconds": 2.883e-05,
+            "rows": 47196,
+            "table": "cancel",
+            "text_wire_bytes": 2928886
+          },
+          {
+            "bytes": 3877571,
+            "connection_opens": 0,
+            "drain_seconds": 0.037360387,
+            "first_row_seconds": 0.017995132,
+            "hi": "002787",
+            "lo": "002759",
+            "lock_wait_seconds": 2.7541e-05,
+            "rows": 57426,
+            "table": "order",
+            "text_wire_bytes": 4107275
+          },
+          {
+            "bytes": 2002987,
+            "connection_opens": 0,
+            "drain_seconds": 0.020303610000000003,
+            "first_row_seconds": 0.015777176,
+            "hi": "002787",
+            "lo": "002759",
+            "lock_wait_seconds": 1.686e-05,
+            "rows": 27229,
+            "table": "trade",
+            "text_wire_bytes": 2111903
+          },
+          {
+            "bytes": 668344,
+            "connection_opens": 0,
+            "drain_seconds": 0.025538832,
+            "first_row_seconds": 0.024050764,
+            "hi": "002787",
+            "lo": "002759",
+            "lock_wait_seconds": 4.6571e-05,
+            "rows": 11503,
+            "table": "cancel",
+            "text_wire_bytes": 714356
+          },
+          {
+            "bytes": 10054557,
+            "connection_opens": 0,
+            "drain_seconds": 0.06053444,
+            "first_row_seconds": 0.017586821,
+            "hi": "300025",
+            "lo": "300001",
+            "lock_wait_seconds": 1.5141e-05,
+            "rows": 148911,
+            "table": "order",
+            "text_wire_bytes": 10650201
+          },
+          {
+            "bytes": 5328007,
+            "connection_opens": 0,
+            "drain_seconds": 0.041445051,
+            "first_row_seconds": 0.014212177,
+            "hi": "300025",
+            "lo": "300001",
+            "lock_wait_seconds": 2.2431e-05,
+            "rows": 72327,
+            "table": "trade",
+            "text_wire_bytes": 5617315
+          },
+          {
+            "bytes": 1315375,
+            "connection_opens": 0,
+            "drain_seconds": 0.021272464,
+            "first_row_seconds": 0.018068864,
+            "hi": "300025",
+            "lo": "300001",
+            "lock_wait_seconds": 1.96e-05,
+            "rows": 22619,
+            "table": "cancel",
+            "text_wire_bytes": 1405851
+          },
+          {
+            "bytes": 8538892,
+            "connection_opens": 0,
+            "drain_seconds": 0.04897571,
+            "first_row_seconds": 0.018078214,
+            "hi": "300292",
+            "lo": "300266",
+            "lock_wait_seconds": 2.056e-05,
+            "rows": 126036,
+            "table": "order",
+            "text_wire_bytes": 9043036
+          },
+          {
+            "bytes": 4845723,
+            "connection_opens": 0,
+            "drain_seconds": 0.029831579,
+            "first_row_seconds": 0.015010967,
+            "hi": "300292",
+            "lo": "300266",
+            "lock_wait_seconds": 3.2181e-05,
+            "rows": 65684,
+            "table": "trade",
+            "text_wire_bytes": 5108459
+          },
+          {
+            "bytes": 1187404,
+            "connection_opens": 0,
+            "drain_seconds": 0.026183698000000002,
+            "first_row_seconds": 0.022126306,
+            "hi": "300292",
+            "lo": "300266",
+            "lock_wait_seconds": 1.242e-05,
+            "rows": 20434,
+            "table": "cancel",
+            "text_wire_bytes": 1269140
+          },
+          {
+            "bytes": 4651327,
+            "connection_opens": 0,
+            "drain_seconds": 0.039094131000000004,
+            "first_row_seconds": 0.01794309,
+            "hi": "300566",
+            "lo": "300542",
+            "lock_wait_seconds": 3.8401e-05,
+            "rows": 68469,
+            "table": "order",
+            "text_wire_bytes": 4925203
+          },
+          {
+            "bytes": 2482901,
+            "connection_opens": 0,
+            "drain_seconds": 0.028306050000000003,
+            "first_row_seconds": 0.018643178,
+            "hi": "300566",
+            "lo": "300542",
+            "lock_wait_seconds": 2.0621e-05,
+            "rows": 33567,
+            "table": "trade",
+            "text_wire_bytes": 2617169
+          },
+          {
+            "bytes": 820882,
+            "connection_opens": 0,
+            "drain_seconds": 0.020214938,
+            "first_row_seconds": 0.018219318,
+            "hi": "300566",
+            "lo": "300542",
+            "lock_wait_seconds": 3.2761e-05,
+            "rows": 14146,
+            "table": "cancel",
+            "text_wire_bytes": 877466
+          },
+          {
+            "bytes": 4517115,
+            "connection_opens": 0,
+            "drain_seconds": 0.052102739,
+            "first_row_seconds": 0.029094461,
+            "hi": "300835",
+            "lo": "300812",
+            "lock_wait_seconds": 1.667e-05,
+            "rows": 66620,
+            "table": "order",
+            "text_wire_bytes": 4783595
+          },
+          {
+            "bytes": 2451532,
+            "connection_opens": 0,
+            "drain_seconds": 0.038005095,
+            "first_row_seconds": 0.029202514,
+            "hi": "300835",
+            "lo": "300812",
+            "lock_wait_seconds": 2.502e-05,
+            "rows": 33208,
+            "table": "trade",
+            "text_wire_bytes": 2584364
+          },
+          {
+            "bytes": 907654,
+            "connection_opens": 0,
+            "drain_seconds": 0.029994023999999998,
+            "first_row_seconds": 0.028043294,
+            "hi": "300835",
+            "lo": "300812",
+            "lock_wait_seconds": 2.797e-05,
+            "rows": 15621,
+            "table": "cancel",
+            "text_wire_bytes": 970138
+          },
+          {
+            "bytes": 3780840,
+            "connection_opens": 0,
+            "drain_seconds": 0.051657207000000004,
+            "first_row_seconds": 0.027393658,
+            "hi": "301107",
+            "lo": "301081",
+            "lock_wait_seconds": 3.8571e-05,
+            "rows": 55853,
+            "table": "order",
+            "text_wire_bytes": 4004252
+          },
+          {
+            "bytes": 2012020,
+            "connection_opens": 0,
+            "drain_seconds": 0.037279116,
+            "first_row_seconds": 0.031366667,
+            "hi": "301107",
+            "lo": "301081",
+            "lock_wait_seconds": 2.4261e-05,
+            "rows": 27309,
+            "table": "trade",
+            "text_wire_bytes": 2121256
+          },
+          {
+            "bytes": 793073,
+            "connection_opens": 0,
+            "drain_seconds": 0.027937852,
+            "first_row_seconds": 0.02550303,
+            "hi": "301107",
+            "lo": "301081",
+            "lock_wait_seconds": 3.5871e-05,
+            "rows": 13662,
+            "table": "cancel",
+            "text_wire_bytes": 847721
+          },
+          {
+            "bytes": 5293329,
+            "connection_opens": 0,
+            "drain_seconds": 0.045751209,
+            "first_row_seconds": 0.02630962,
+            "hi": "301486",
+            "lo": "301393",
+            "lock_wait_seconds": 2.4121e-05,
+            "rows": 77725,
+            "table": "order",
+            "text_wire_bytes": 5604229
+          },
+          {
+            "bytes": 3141561,
+            "connection_opens": 0,
+            "drain_seconds": 0.03645501499999999,
+            "first_row_seconds": 0.024398052,
+            "hi": "301486",
+            "lo": "301393",
+            "lock_wait_seconds": 1.7511e-05,
+            "rows": 42413,
+            "table": "trade",
+            "text_wire_bytes": 3311213
+          },
+          {
+            "bytes": 1015798,
+            "connection_opens": 0,
+            "drain_seconds": 0.022195737,
+            "first_row_seconds": 0.01992353,
+            "hi": "301486",
+            "lo": "301393",
+            "lock_wait_seconds": 3.6671e-05,
+            "rows": 17509,
+            "table": "cancel",
+            "text_wire_bytes": 1085834
+          }
+        ],
+        "totals": {
+          "after_first_row_seconds": 0.677283545,
+          "binary_wire_bytes": 0,
+          "bytes_read": 180895459,
+          "completed_pages": 0,
+          "concurrency_decreases": 0,
+          "concurrency_increases": 0,
+          "connection_opens": 6,
+          "discarded_rows": 0,
+          "drain_seconds": 1.5068394970000005,
+          "first_row_seconds": 0.8418222290000003,
+          "group_seconds": 0.012266276999999997,
+          "lock_wait_seconds": 0.0010305440000000002,
+          "max_completed_query_bytes": 19112156,
+          "max_completed_query_rows": 284113,
+          "parse_seconds": 0.0,
+          "peak_query_workers": 0,
+          "queries": 36,
+          "read_rows": 2644246,
+          "retained_rows": 2644246,
+          "retries": 0,
+          "splits": 0,
+          "stocks": 0,
+          "text_wire_bytes": 191472443,
+          "trading_window_wait_seconds": 0.0,
+          "wall_seconds": 0.0
+        },
+        "wall_seconds": 0.274136333,
+        "first_row_p95_seconds": 0.03465746,
+        "first_row_with_admission_p95_seconds": 0.034675361,
+        "first_row_samples": 36,
+        "MB_s": 698.4570082507086,
+        "rows_10k_s": 964.5733460657328,
+        "quota_receipt": {
+          "schema": "sirui-account-sql-v1",
+          "uid": 1007,
+          "limit": 6,
+          "previous_limit": 4,
+          "configured_at_unix": 1795625497.9037955
+        },
+        "throughput_increment": 0.17199939710290058,
+        "p95_increment": 0.3437875883606225,
+        "p95_over_two_lanes": 1.319686665689836
+      },
+      {
+        "grade": 8,
+        "peak_client_inflight": 8,
+        "queries": [
+          {
+            "bytes": 12022089,
+            "connection_opens": 1,
+            "drain_seconds": 0.089462996,
+            "first_row_seconds": 0.0294851,
+            "hi": "000488",
+            "lo": "000338",
+            "lock_wait_seconds": 2.0331e-05,
+            "rows": 178085,
+            "table": "order",
+            "text_wire_bytes": 12734429
+          },
+          {
+            "bytes": 7293448,
+            "connection_opens": 1,
+            "drain_seconds": 0.067054473,
+            "first_row_seconds": 0.034510336,
+            "hi": "000488",
+            "lo": "000338",
+            "lock_wait_seconds": 5.5672e-05,
+            "rows": 99245,
+            "table": "trade",
+            "text_wire_bytes": 7690428
+          },
+          {
+            "bytes": 1776094,
+            "connection_opens": 1,
+            "drain_seconds": 0.044193260000000005,
+            "first_row_seconds": 0.039509472,
+            "hi": "000488",
+            "lo": "000338",
+            "lock_wait_seconds": 8.0252e-05,
+            "rows": 30559,
+            "table": "cancel",
+            "text_wire_bytes": 1898330
+          },
+          {
+            "bytes": 11271393,
+            "connection_opens": 1,
+            "drain_seconds": 0.08315881800000001,
+            "first_row_seconds": 0.028801293,
+            "hi": "000882",
+            "lo": "000830",
+            "lock_wait_seconds": 4.1431e-05,
+            "rows": 167105,
+            "table": "order",
+            "text_wire_bytes": 11939813
+          },
+          {
+            "bytes": 6368673,
+            "connection_opens": 1,
+            "drain_seconds": 0.056751586,
+            "first_row_seconds": 0.033770578,
+            "hi": "000882",
+            "lo": "000830",
+            "lock_wait_seconds": 4.9941e-05,
+            "rows": 86709,
+            "table": "trade",
+            "text_wire_bytes": 6715509
+          },
+          {
+            "bytes": 1545798,
+            "connection_opens": 1,
+            "drain_seconds": 0.049672047000000004,
+            "first_row_seconds": 0.041582114,
+            "hi": "000882",
+            "lo": "000830",
+            "lock_wait_seconds": 7.1682e-05,
+            "rows": 26585,
+            "table": "cancel",
+            "text_wire_bytes": 1652138
+          },
+          {
+            "bytes": 6121006,
+            "connection_opens": 1,
+            "drain_seconds": 0.056000587,
+            "first_row_seconds": 0.035741128,
+            "hi": "002040",
+            "lo": "002016",
+            "lock_wait_seconds": 4.2831e-05,
+            "rows": 90864,
+            "table": "order",
+            "text_wire_bytes": 6484462
+          },
+          {
+            "bytes": 3107353,
+            "connection_opens": 1,
+            "drain_seconds": 0.0493651,
+            "first_row_seconds": 0.035243625,
+            "hi": "002040",
+            "lo": "002016",
+            "lock_wait_seconds": 6.7042e-05,
+            "rows": 42301,
+            "table": "trade",
+            "text_wire_bytes": 3276557
+          },
+          {
+            "bytes": 821109,
+            "connection_opens": 0,
+            "drain_seconds": 0.026576388,
+            "first_row_seconds": 0.023453569,
+            "hi": "002040",
+            "lo": "002016",
+            "lock_wait_seconds": 4.2411e-05,
+            "rows": 14143,
+            "table": "cancel",
+            "text_wire_bytes": 877681
+          },
+          {
+            "bytes": 15950530,
+            "connection_opens": 0,
+            "drain_seconds": 0.096060832,
+            "first_row_seconds": 0.031998994,
+            "hi": "002285",
+            "lo": "002261",
+            "lock_wait_seconds": 3.6611e-05,
+            "rows": 236143,
+            "table": "order",
+            "text_wire_bytes": 16895102
+          },
+          {
+            "bytes": 9401701,
+            "connection_opens": 0,
+            "drain_seconds": 0.059512575,
+            "first_row_seconds": 0.018528285,
+            "hi": "002285",
+            "lo": "002261",
+            "lock_wait_seconds": 3.7741e-05,
+            "rows": 127912,
+            "table": "trade",
+            "text_wire_bytes": 9913349
+          },
+          {
+            "bytes": 2289428,
+            "connection_opens": 0,
+            "drain_seconds": 0.042148949,
+            "first_row_seconds": 0.02985354,
+            "hi": "002285",
+            "lo": "002261",
+            "lock_wait_seconds": 2.757e-05,
+            "rows": 39432,
+            "table": "cancel",
+            "text_wire_bytes": 2447156
+          },
+          {
+            "bytes": 19112156,
+            "connection_opens": 0,
+            "drain_seconds": 0.09033092899999999,
+            "first_row_seconds": 0.025722546,
+            "hi": "002516",
+            "lo": "002487",
+            "lock_wait_seconds": 1.937e-05,
+            "rows": 284113,
+            "table": "order",
+            "text_wire_bytes": 20248608
+          },
+          {
+            "bytes": 11387687,
+            "connection_opens": 0,
+            "drain_seconds": 0.074900912,
+            "first_row_seconds": 0.029738777,
+            "hi": "002516",
+            "lo": "002487",
+            "lock_wait_seconds": 3.6591e-05,
+            "rows": 155583,
+            "table": "trade",
+            "text_wire_bytes": 12010019
+          },
+          {
+            "bytes": 2740102,
+            "connection_opens": 0,
+            "drain_seconds": 0.037200494,
+            "first_row_seconds": 0.026434273,
+            "hi": "002516",
+            "lo": "002487",
+            "lock_wait_seconds": 5.2712e-05,
+            "rows": 47196,
+            "table": "cancel",
+            "text_wire_bytes": 2928886
+          },
+          {
+            "bytes": 3877571,
+            "connection_opens": 0,
+            "drain_seconds": 0.035959353,
+            "first_row_seconds": 0.018545976,
+            "hi": "002787",
+            "lo": "002759",
+            "lock_wait_seconds": 2.2661e-05,
+            "rows": 57426,
+            "table": "order",
+            "text_wire_bytes": 4107275
+          },
+          {
+            "bytes": 2002987,
+            "connection_opens": 0,
+            "drain_seconds": 0.023160530999999998,
+            "first_row_seconds": 0.01911183,
+            "hi": "002787",
+            "lo": "002759",
+            "lock_wait_seconds": 1.5331e-05,
+            "rows": 27229,
+            "table": "trade",
+            "text_wire_bytes": 2111903
+          },
+          {
+            "bytes": 668344,
+            "connection_opens": 0,
+            "drain_seconds": 0.020272488,
+            "first_row_seconds": 0.017000377,
+            "hi": "002787",
+            "lo": "002759",
+            "lock_wait_seconds": 2.6211e-05,
+            "rows": 11503,
+            "table": "cancel",
+            "text_wire_bytes": 714356
+          },
+          {
+            "bytes": 10054557,
+            "connection_opens": 0,
+            "drain_seconds": 0.082513741,
+            "first_row_seconds": 0.026032493,
+            "hi": "300025",
+            "lo": "300001",
+            "lock_wait_seconds": 4.4962e-05,
+            "rows": 148911,
+            "table": "order",
+            "text_wire_bytes": 10650201
+          },
+          {
+            "bytes": 5328007,
+            "connection_opens": 0,
+            "drain_seconds": 0.06052387,
+            "first_row_seconds": 0.028149237,
+            "hi": "300025",
+            "lo": "300001",
+            "lock_wait_seconds": 4.1211e-05,
+            "rows": 72327,
+            "table": "trade",
+            "text_wire_bytes": 5617315
+          },
+          {
+            "bytes": 1315375,
+            "connection_opens": 0,
+            "drain_seconds": 0.027083990000000002,
+            "first_row_seconds": 0.024085975,
+            "hi": "300025",
+            "lo": "300001",
+            "lock_wait_seconds": 9.55e-06,
+            "rows": 22619,
+            "table": "cancel",
+            "text_wire_bytes": 1405851
+          },
+          {
+            "bytes": 8538892,
+            "connection_opens": 0,
+            "drain_seconds": 0.047695787,
+            "first_row_seconds": 0.019059458,
+            "hi": "300292",
+            "lo": "300266",
+            "lock_wait_seconds": 3.1231e-05,
+            "rows": 126036,
+            "table": "order",
+            "text_wire_bytes": 9043036
+          },
+          {
+            "bytes": 4845723,
+            "connection_opens": 0,
+            "drain_seconds": 0.029053249,
+            "first_row_seconds": 0.018121985,
+            "hi": "300292",
+            "lo": "300266",
+            "lock_wait_seconds": 2.175e-05,
+            "rows": 65684,
+            "table": "trade",
+            "text_wire_bytes": 5108459
+          },
+          {
+            "bytes": 1187404,
+            "connection_opens": 0,
+            "drain_seconds": 0.030788562999999998,
+            "first_row_seconds": 0.028041314,
+            "hi": "300292",
+            "lo": "300266",
+            "lock_wait_seconds": 1.2671e-05,
+            "rows": 20434,
+            "table": "cancel",
+            "text_wire_bytes": 1269140
+          },
+          {
+            "bytes": 4651327,
+            "connection_opens": 0,
+            "drain_seconds": 0.038283901,
+            "first_row_seconds": 0.025268445,
+            "hi": "300566",
+            "lo": "300542",
+            "lock_wait_seconds": 3.2161e-05,
+            "rows": 68469,
+            "table": "order",
+            "text_wire_bytes": 4925203
+          },
+          {
+            "bytes": 2482901,
+            "connection_opens": 0,
+            "drain_seconds": 0.031757647,
+            "first_row_seconds": 0.022993037,
+            "hi": "300566",
+            "lo": "300542",
+            "lock_wait_seconds": 2.6471e-05,
+            "rows": 33567,
+            "table": "trade",
+            "text_wire_bytes": 2617169
+          },
+          {
+            "bytes": 820882,
+            "connection_opens": 0,
+            "drain_seconds": 0.022382622,
+            "first_row_seconds": 0.020051403,
+            "hi": "300566",
+            "lo": "300542",
+            "lock_wait_seconds": 1.9961e-05,
+            "rows": 14146,
+            "table": "cancel",
+            "text_wire_bytes": 877466
+          },
+          {
+            "bytes": 4517115,
+            "connection_opens": 0,
+            "drain_seconds": 0.028886406,
+            "first_row_seconds": 0.017746176,
+            "hi": "300835",
+            "lo": "300812",
+            "lock_wait_seconds": 2.096e-05,
+            "rows": 66620,
+            "table": "order",
+            "text_wire_bytes": 4783595
+          },
+          {
+            "bytes": 2451532,
+            "connection_opens": 0,
+            "drain_seconds": 0.035559103,
+            "first_row_seconds": 0.028771003,
+            "hi": "300835",
+            "lo": "300812",
+            "lock_wait_seconds": 3.0031e-05,
+            "rows": 33208,
+            "table": "trade",
+            "text_wire_bytes": 2584364
+          },
+          {
+            "bytes": 907654,
+            "connection_opens": 0,
+            "drain_seconds": 0.03705461,
+            "first_row_seconds": 0.03462197,
+            "hi": "300835",
+            "lo": "300812",
+            "lock_wait_seconds": 4.4241e-05,
+            "rows": 15621,
+            "table": "cancel",
+            "text_wire_bytes": 970138
+          },
+          {
+            "bytes": 3780840,
+            "connection_opens": 0,
+            "drain_seconds": 0.052700064,
+            "first_row_seconds": 0.032164147,
+            "hi": "301107",
+            "lo": "301081",
+            "lock_wait_seconds": 1.554e-05,
+            "rows": 55853,
+            "table": "order",
+            "text_wire_bytes": 4004252
+          },
+          {
+            "bytes": 2012020,
+            "connection_opens": 0,
+            "drain_seconds": 0.037983904,
+            "first_row_seconds": 0.033639275,
+            "hi": "301107",
+            "lo": "301081",
+            "lock_wait_seconds": 1.111e-05,
+            "rows": 27309,
+            "table": "trade",
+            "text_wire_bytes": 2121256
+          },
+          {
+            "bytes": 793073,
+            "connection_opens": 0,
+            "drain_seconds": 0.025242694,
+            "first_row_seconds": 0.023400957,
+            "hi": "301107",
+            "lo": "301081",
+            "lock_wait_seconds": 2.7711e-05,
+            "rows": 13662,
+            "table": "cancel",
+            "text_wire_bytes": 847721
+          },
+          {
+            "bytes": 5293329,
+            "connection_opens": 0,
+            "drain_seconds": 0.040031575,
+            "first_row_seconds": 0.023976702,
+            "hi": "301486",
+            "lo": "301393",
+            "lock_wait_seconds": 1.6601e-05,
+            "rows": 77725,
+            "table": "order",
+            "text_wire_bytes": 5604229
+          },
+          {
+            "bytes": 3141561,
+            "connection_opens": 0,
+            "drain_seconds": 0.030834405,
+            "first_row_seconds": 0.022094595,
+            "hi": "301486",
+            "lo": "301393",
+            "lock_wait_seconds": 3.1461e-05,
+            "rows": 42413,
+            "table": "trade",
+            "text_wire_bytes": 3311213
+          },
+          {
+            "bytes": 1015798,
+            "connection_opens": 0,
+            "drain_seconds": 0.018700699,
+            "first_row_seconds": 0.016373991,
+            "hi": "301486",
+            "lo": "301393",
+            "lock_wait_seconds": 5.6312e-05,
+            "rows": 17509,
+            "table": "cancel",
+            "text_wire_bytes": 1085834
+          }
+        ],
+        "totals": {
+          "after_first_row_seconds": 0.7283112379999997,
+          "binary_wire_bytes": 0,
+          "bytes_read": 180895459,
+          "completed_pages": 0,
+          "concurrency_decreases": 0,
+          "concurrency_increases": 0,
+          "connection_opens": 8,
+          "discarded_rows": 0,
+          "drain_seconds": 1.6788591480000001,
+          "first_row_seconds": 0.963623976,
+          "group_seconds": 0.013076066000000003,
+          "lock_wait_seconds": 0.001240326,
+          "max_completed_query_bytes": 19112156,
+          "max_completed_query_rows": 284113,
+          "parse_seconds": 0.0,
+          "peak_query_workers": 0,
+          "queries": 36,
+          "read_rows": 2644246,
+          "retained_rows": 2644246,
+          "retries": 0,
+          "splits": 0,
+          "stocks": 0,
+          "text_wire_bytes": 191472443,
+          "trading_window_wait_seconds": 0.0,
+          "wall_seconds": 0.0
+        },
+        "wall_seconds": 0.226718373,
+        "first_row_p95_seconds": 0.039509472,
+        "first_row_with_admission_p95_seconds": 0.039589724,
+        "first_row_samples": 36,
+        "MB_s": 844.5387132343262,
+        "rows_10k_s": 1166.3130627706119,
+        "quota_receipt": {
+          "schema": "sirui-account-sql-v1",
+          "uid": 1007,
+          "limit": 8,
+          "previous_limit": 6,
+          "configured_at_unix": 1795625498.2174473
+        },
+        "throughput_increment": 0.2091491720435028,
+        "p95_increment": 0.1417249268147489,
+        "p95_over_two_lanes": 1.5067191618031281
+      }
+    ],
+    "first_attempt_error": "RuntimeError('native exit -11')",
+    "first_attempt_restoration": {
+      "schema": "sirui-account-sql-v1",
+      "uid": 1007,
+      "limit": 2,
+      "previous_limit": 3,
+      "configured_at_unix": 1795625345.2861278
+    },
+    "current_quota_receipt": {
+      "schema": "sirui-account-sql-v1",
+      "uid": 1007,
+      "limit": 8,
+      "previous_limit": 6,
+      "configured_at_unix": 1795625498.2174473
+    },
+    "stop": {
+      "grade": 8,
+      "reasons": [
+        "all authorized grades completed"
+      ]
+    },
+    "restoration": {
+      "schema": "sirui-account-sql-v1",
+      "uid": 1007,
+      "limit": 2,
+      "previous_limit": 8,
+      "configured_at_unix": 1795625498.4925208
+    },
+    "restored_readback": 2,
+    "recommended_account_limit": {
+      "day_unattended": 2,
+      "night_unattended": 2,
+      "night_supervised_validation_ceiling": 4,
+      "basis": "all six levels completed in bounded short bursts after a one-off three-lane SIGSEGV; stable higher limit remains unverified"
+    }
+  },
+  "s3_initial_objects": 0,
+  "s3_initial_bytes": 0,
+  "s3_inventory_post_factor": [
+    {
+      "status": "success",
+      "type": "file",
+      "lastModified": "2026-11-26T00:50:13.742+08:00",
+      "size": 221390,
+      "key": "day_receipts/2026-03-19/model328/COMMIT.json",
+      "etag": "75360c9396302cb3fa91f22a5291518d",
+      "url": "http://127.0.0.1:9000/wangly/tmp-verify/w1-1b-20261126/",
+      "versionId": "null",
+      "versionOrdinal": 1,
+      "storageClass": "STANDARD"
+    },
+    {
+      "status": "success",
+      "type": "file",
+      "lastModified": "2026-11-26T00:50:13.689+08:00",
+      "size": 9318357,
+      "key": "model328/shards/date=2026-03-19.parquet",
+      "etag": "8f5fef67e36ef57b778d68a36461e44d",
+      "url": "http://127.0.0.1:9000/wangly/tmp-verify/w1-1b-20261126/",
+      "versionId": "null",
+      "versionOrdinal": 1,
+      "storageClass": "STANDARD"
+    }
+  ],
+  "raw_retained_evidence_sha256": "dc2c0c7c9d3dddf3709ee45deb79526f90e98d4e65e368dcaac7bdf53c639609",
+  "s3_cleanup": {
+    "target": "sirui-wangly/wangly/tmp-verify/w1-1b-20261126/",
+    "before_objects": 2,
+    "before_bytes": 9539747,
+    "removed": [
+      {
+        "key": "day_receipts/2026-03-19/model328/COMMIT.json",
+        "size": 221390,
+        "sha256": "3c628e1e552e6f72613356b58eacbd3cbbb8a849a300a9f58e47740762cacc40",
+        "delete_reply": {
+          "status": "success",
+          "key": "sirui-wangly/wangly/tmp-verify/w1-1b-20261126/day_receipts/2026-03-19/model328/COMMIT.json",
+          "deleteMarker": false,
+          "versionID": "null",
+          "modTime": null,
+          "dryRun": false
+        }
+      },
+      {
+        "key": "model328/shards/date=2026-03-19.parquet",
+        "size": 9318357,
+        "sha256": "e860a2d6bd57210f934b3a06f5ae3d050c26d39bbf12ec556e58dd6f89dfa512",
+        "delete_reply": {
+          "status": "success",
+          "key": "sirui-wangly/wangly/tmp-verify/w1-1b-20261126/model328/shards/date=2026-03-19.parquet",
+          "deleteMarker": false,
+          "versionID": "null",
+          "modTime": null,
+          "dryRun": false
+        }
+      }
+    ],
+    "remaining_objects": 0,
+    "remaining_bytes": 0,
+    "remaining_versions": 0,
+    "remaining_incomplete_uploads": 0,
+    "verified_at": "2026-11-26T00:55:53.879849+08:00"
+  },
+  "cleanup": {
+    "preflight": {
+      "checks": {
+        "process_references": 0,
+        "quota": {
+          "exit": 0,
+          "output": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 7471664  10000000 10000000          101863       0       0        \nquota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n"
+        },
+        "s3": {
+          "bytes": 0,
+          "incomplete_uploads": 0,
+          "objects": 0,
+          "versions": 0
+        },
+        "scope_service_timer_count": 0,
+        "shared_sql_limit": 2
+      },
+      "filesystem": "/tmp tmpfs",
+      "guard_lock": {
+        "lock_path": "/home/wangly/hdd-store/scratch/sirui/locks/heavy_task.lock",
+        "state": "available"
+      },
+      "inventory": {
+        "all_entry_allocated_bytes": 169328640,
+        "allocated_file_bytes": 169328640,
+        "device": 36,
+        "directories": 609,
+        "files": 1692,
+        "inode": 88478534,
+        "logical_bytes": 177688699,
+        "symlinks": 0,
+        "tree_identity_sha256": "2cfcaa4582caa818f71ba2881b41e474c85497f6f5f7db4ef7f6ebb32d2d17ea",
+        "uid": 1007
+      },
+      "path": "/tmp/wangly-w1-1b"
+    },
+    "server_after": {
+      "checks_after": {
+        "process_references": 0,
+        "quota": {
+          "exit": 0,
+          "output": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 7471664  10000000 10000000          101863       0       0        \nquota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n"
+        },
+        "s3": {
+          "bytes": 0,
+          "incomplete_uploads": 0,
+          "objects": 0,
+          "versions": 0
+        },
+        "scope_service_timer_count": 0,
+        "shared_sql_limit": 2
+      },
+      "clean_server_worktree": true,
+      "deleted": true,
+      "deleted_inventory": {
+        "all_entry_allocated_bytes": 169328640,
+        "allocated_file_bytes": 169328640,
+        "device": 36,
+        "directories": 609,
+        "files": 1692,
+        "inode": 88478534,
+        "logical_bytes": 177688699,
+        "symlinks": 0,
+        "tree_identity_sha256": "2cfcaa4582caa818f71ba2881b41e474c85497f6f5f7db4ef7f6ebb32d2d17ea",
+        "uid": 1007
+      },
+      "finished_at": "2026-11-26T00:57:04.233865+08:00",
+      "guard_lock_before": {
+        "lock_path": "/home/wangly/hdd-store/scratch/sirui/locks/heavy_task.lock",
+        "state": "available"
+      },
+      "repo_head_and_origin_main": [
+        "d184a8f7519040fabb6eec1a45f87461575ba98e",
+        "d184a8f7519040fabb6eec1a45f87461575ba98e"
+      ]
+    }
+  },
+  "delivery": {
+    "local_branch": "t3/w1-1b-wangly-profile",
+    "github_report_branch_push": false,
+    "github_main_push": false,
+    "server_main_synced_to": "d184a8f7519040fabb6eec1a45f87461575ba98e"
+  }
+}
