@@ -5,9 +5,11 @@
 #endif
 #include <curl/curl.h>
 #include <libxml/parser.h>
+#include <openssl/hmac.h>
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <ctime>
 #include <exception>
 #include <map>
 #include <mutex>
@@ -39,6 +41,66 @@ std::string trim(std::string_view value) {
     const auto begin = value.find_first_not_of(" \t\r\n");
     if (begin == value.npos) return {};
     return std::string(value.substr(begin, value.find_last_not_of(" \t\r\n") - begin + 1));
+}
+
+std::string utc_amz_date() {
+    const std::time_t now = std::time(nullptr);
+    std::tm utc{};
+#ifdef _WIN32
+    if (gmtime_s(&utc, &now) != 0) throw std::runtime_error("cannot format UTC timestamp for S3 SigV4");
+#else
+    if (!gmtime_r(&now, &utc)) throw std::runtime_error("cannot format UTC timestamp for S3 SigV4");
+#endif
+    char buf[32]{};
+    if (std::strftime(buf, sizeof(buf), "%Y%m%dT%H%M%SZ", &utc) != 16)
+        throw std::runtime_error("cannot format UTC timestamp for S3 SigV4");
+    return std::string(buf, 16);
+}
+
+std::string hmac_sha256(std::string_view key, std::string_view data) {
+    std::array<unsigned char, EVP_MAX_MD_SIZE> digest{};
+    unsigned int size = 0;
+    if (!HMAC(EVP_sha256(), key.data(), static_cast<int>(key.size()),
+              reinterpret_cast<const unsigned char*>(data.data()), data.size(), digest.data(), &size))
+        throw std::runtime_error("S3 SigV4 HMAC-SHA256 failed");
+    return {reinterpret_cast<const char*>(digest.data()), size};
+}
+
+std::string hex_lower(std::string_view bytes) {
+    constexpr char digits[] = "0123456789abcdef";
+    std::string out;
+    out.reserve(bytes.size() * 2);
+    for (unsigned char byte : bytes) {
+        out += digits[byte >> 4];
+        out += digits[byte & 15];
+    }
+    return out;
+}
+
+std::string canonical_query_string(std::string_view query) {
+    if (query.empty()) return {};
+    std::vector<std::pair<std::string, std::string>> pairs;
+    std::size_t pos = 0;
+    while (pos <= query.size()) {
+        const auto amp = query.find('&', pos);
+        const auto part = amp == query.npos ? query.substr(pos) : query.substr(pos, amp - pos);
+        if (!part.empty()) {
+            const auto eq = part.find('=');
+            if (eq == part.npos) pairs.emplace_back(std::string(part), "");
+            else pairs.emplace_back(std::string(part.substr(0, eq)), std::string(part.substr(eq + 1)));
+        }
+        if (amp == query.npos) break;
+        pos = amp + 1;
+    }
+    std::sort(pairs.begin(), pairs.end());
+    std::string result;
+    for (std::size_t i = 0; i < pairs.size(); ++i) {
+        if (i > 0) result += '&';
+        result += pairs[i].first;
+        result += '=';
+        result += pairs[i].second;
+    }
+    return result;
 }
 
 bool safe_header(std::string_view value) {
@@ -331,21 +393,66 @@ private:
                      std::istream* input = nullptr, const Digest& digest = {empty_hash, 0},
                      const std::vector<std::string>& extra_headers = {}, const Sink& sink = {}) {
         detail::validate_key(key);
-        const auto url = options_.endpoint + "/" + options_.bucket + "/" + encode_uri(key, true) +
-                         (query.empty() ? "" : "?" + std::string(query));
-        const EasyHandles::Lease handle(handles_);
-        const auto set = [&](CURLoption key, auto value) {
-            if (curl_easy_setopt(handle.get(), key, value) != CURLE_OK)
-                throw std::runtime_error("cannot set S3 transport option");
-        };
+        const auto canonical_uri = "/" + options_.bucket + "/" + encode_uri(key, true);
+        const auto canonical_query = canonical_query_string(query);
+        const auto url = options_.endpoint + canonical_uri +
+                         (canonical_query.empty() ? "" : "?" + canonical_query);
+        const auto host_sep = options_.endpoint.find("://");
+        const auto host = options_.endpoint.substr(host_sep + 3);
+        const auto stamp = utc_amz_date();
+        const auto date = stamp.substr(0, 8);
+        const auto scope = date + "/" + options_.region + "/s3/aws4_request";
+
+        std::map<std::string, std::string> signed_headers;
+        signed_headers.emplace("host", host);
+        signed_headers.emplace("x-amz-content-sha256", digest.sha256);
+        signed_headers.emplace("x-amz-date", stamp);
+        if (!options_.session_token.empty()) signed_headers.emplace("x-amz-security-token", options_.session_token);
+
         Headers headers;
-        for (const auto& line : extra_headers) headers.add(line);
+        for (const auto& line : extra_headers) {
+            headers.add(line);
+            const auto colon = line.find(':');
+            if (colon != std::string::npos) {
+                std::string name = trim(std::string_view(line).substr(0, colon));
+                for (char& ch : name) if (ch >= 'A' && ch <= 'Z') ch = static_cast<char>(ch + 'a' - 'A');
+                const auto value = trim(std::string_view(line).substr(colon + 1));
+                if (!name.empty() && !value.empty()) signed_headers[name] = value;
+            }
+        }
+        headers.add("Host: " + host);
+        headers.add("x-amz-date: " + stamp);
         headers.add("x-amz-content-sha256: " + digest.sha256);
         if (!options_.session_token.empty()) headers.add("x-amz-security-token: " + options_.session_token);
 
+        std::string canonical_headers_str, signed_names;
+        for (const auto& [name, value] : signed_headers) {
+            canonical_headers_str += name + ":" + value + "\n";
+            if (!signed_names.empty()) signed_names += ';';
+            signed_names += name;
+        }
+        const auto canonical_req = std::string(method) + "\n" + canonical_uri + "\n" + canonical_query + "\n" +
+                                   canonical_headers_str + "\n" + signed_names + "\n" + digest.sha256;
+        const auto string_to_sign = "AWS4-HMAC-SHA256\n" + stamp + "\n" + scope + "\n" +
+                                    hash_bytes(canonical_req).sha256;
+        const auto k_date = hmac_sha256("AWS4" + options_.secret_key, date);
+        const auto k_region = hmac_sha256(k_date, options_.region);
+        const auto k_service = hmac_sha256(k_region, "s3");
+        const auto k_signing = hmac_sha256(k_service, "aws4_request");
+        const auto signature = hex_lower(hmac_sha256(k_signing, string_to_sign));
+        headers.add("Authorization: AWS4-HMAC-SHA256 Credential=" + options_.access_key + "/" + scope +
+                    ", SignedHeaders=" + signed_names + ", Signature=" + signature);
+
+        const EasyHandles::Lease handle(handles_);
+        const auto set = [&](CURLoption option, auto value) {
+            if (curl_easy_setopt(handle.get(), option, value) != CURLE_OK)
+                throw std::runtime_error("cannot set S3 transport option");
+        };
+
         Exchange exchange{{}, sink, input, digest.bytes, {}};
-        const auto signature = "aws:amz:" + options_.region + ":s3";
+        char curl_error[CURL_ERROR_SIZE]{};
         set(CURLOPT_URL, url.c_str());
+        set(CURLOPT_ERRORBUFFER, curl_error);
         set(CURLOPT_PATH_AS_IS, 1L);
         set(CURLOPT_NOSIGNAL, 1L);
         set(CURLOPT_FOLLOWLOCATION, 0L);
@@ -353,9 +460,6 @@ private:
         set(CURLOPT_LOW_SPEED_LIMIT, 1L);
         set(CURLOPT_LOW_SPEED_TIME, options_.stall_timeout_seconds);
         set(CURLOPT_HTTP_VERSION, static_cast<long>(CURL_HTTP_VERSION_1_1));
-        set(CURLOPT_USERNAME, options_.access_key.c_str());
-        set(CURLOPT_PASSWORD, options_.secret_key.c_str());
-        set(CURLOPT_AWS_SIGV4, signature.c_str());
         if (!options_.ca_bundle.empty()) set(CURLOPT_CAINFO, detail::path_utf8(options_.ca_bundle).c_str());
         if (std::string_view(method) == "HEAD") {
             set(CURLOPT_NOBODY, 1L);
@@ -374,8 +478,11 @@ private:
         set(CURLOPT_HEADERDATA, &exchange);
         const auto result = curl_easy_perform(handle.get());
         if (exchange.error) std::rethrow_exception(exchange.error);
-        if (result != CURLE_OK)
-            throw std::runtime_error(std::string("S3 ") + method + " transport failed: " + curl_easy_strerror(result));
+        if (result != CURLE_OK) {
+            const std::string detail = curl_error[0] != '\0' ? std::string(curl_error)
+                                                             : std::string(curl_easy_strerror(result));
+            throw std::runtime_error(std::string("S3 ") + method + " transport failed: " + detail);
+        }
         if (exchange.response.status >= 200 && exchange.response.status < 300 && exchange.remaining != 0)
             throw std::runtime_error("S3 did not consume the complete request body");
         return std::move(exchange.response);

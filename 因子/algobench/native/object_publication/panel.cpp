@@ -232,7 +232,7 @@ Json merge_factor_sources(ReceiptStore& store, const MergeDay& request) {
     require(request.business_wall_seconds > 0 && std::isfinite(request.business_wall_seconds), "invalid merge business clock");
     const auto& identity = store.identity();
     const auto& stock_key = identity.at("stock_keys_sha256").at(request.day);
-    require(hash_bytes(canonical_json(request.codes)).sha256 == stock_key, "merge universe differs from run identity");
+    require(hash_bytes(canonical_json(request.codes)).sha256 == stock_key.get<std::string>(), "merge universe differs from run identity");
     const auto& order = store.columns("model328");
     const auto hot = fs::weakly_canonical(fs::absolute(request.scratch_root));
     const auto durable = fs::weakly_canonical(store.artifact_root());

@@ -2,7 +2,12 @@
 #include "mock_s3.hpp"
 #include "panel.hpp"
 
+#include <arrow/api.h>
+#include <arrow/io/memory.h>
+#include <parquet/arrow/reader.h>
+
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -114,7 +119,7 @@ void transport_tests(test::MockS3& mock, pub::ObjectStore& objects, const Cli& c
     const std::string binary("abc\0def\r\n", 9);
     pub::durable_bytes(source, binary);
     const auto config = s3_config(s3_options(mock));
-    const std::string key = u8"probe/空 格%+?#.bin";
+    const std::string key = "probe/\xE7\xA9\xBA \xE6\xA0\xBC%+?#.bin";
     const auto expected = pub::hash_bytes(binary);
     Json put{{"store", config}, {"key", key}, {"source_file", path_utf8(source)},
              {"sha256", expected.sha256}, {"bytes", expected.bytes}};
@@ -189,7 +194,7 @@ void frozen_tests(test::MockS3& mock, pub::ObjectStore& objects, const Cli& cli,
     const auto request = "{\"path\":" + Json(path_utf8(control_path)).dump() + ",\"document\":" + fixture_raw + "}";
     cli.call("durable-json", request);
     check(read(control_path) == fixture_raw, "durable control bytes differ from Python");
-    check(pub::hash_bytes(pub::canonical_json(frozen.at("identity"))).sha256 == frozen.at("run_identity_sha256"),
+    check(pub::hash_bytes(pub::canonical_json(frozen.at("identity"))).sha256 == frozen.at("run_identity_sha256").get<std::string>(),
           "canonical run identity differs from Python");
 
     auto state = base;
@@ -261,8 +266,50 @@ void frozen_tests(test::MockS3& mock, pub::ObjectStore& objects, const Cli& cli,
     const auto key = "signed/model328/shards/date=" + day + ".parquet";
     const auto merged = pub::read_object(objects, key, 1024 * 1024);
     const auto frozen_panel = read(fixture / "merged.parquet");
-    check(merged && merged->bytes == frozen_panel && merged->digest.sha256 == frozen.at("portable_assets").at("merged.parquet"),
-          "merged Parquet differs from Python native route");
+    check(merged.has_value(), "merged Parquet missing from S3");
+    if (merged->bytes == frozen_panel) {
+        check(merged->digest.sha256 == frozen.at("portable_assets").at("merged.parquet").get<std::string>(),
+              "merged Parquet digest differs from frozen asset");
+    } else {
+        // Cross-Arrow-version runs (e.g. Arrow 25 vs Arrow 24 frozen footer created_by) must still be 0-ULP table-identical.
+        auto read_table = [](const std::string& bytes) {
+            auto buffer = std::make_shared<arrow::Buffer>(reinterpret_cast<const std::uint8_t*>(bytes.data()),
+                                                          static_cast<std::int64_t>(bytes.size()));
+            auto reader_res = parquet::arrow::OpenFile(std::make_shared<arrow::io::BufferReader>(buffer),
+                                                       arrow::default_memory_pool());
+            check(reader_res.ok(), "cannot open Parquet bytes for parity check");
+            auto table_res = (*reader_res)->ReadTable();
+            check(table_res.ok() && *table_res != nullptr, "cannot read Parquet table");
+            auto combined = (*table_res)->CombineChunks();
+            check(combined.ok(), "cannot combine Parquet chunks");
+            return *combined;
+        };
+        const auto actual_tbl = read_table(merged->bytes);
+        const auto frozen_tbl = read_table(frozen_panel);
+        check(actual_tbl->schema()->Equals(*frozen_tbl->schema(), /*check_metadata=*/true),
+              "merged Parquet schema or metadata differs from frozen reference");
+        check(actual_tbl->num_rows() == frozen_tbl->num_rows(), "merged Parquet row count differs");
+        for (int col = 0; col < actual_tbl->num_columns(); ++col) {
+            const auto a = actual_tbl->column(col)->chunk(0);
+            const auto f = frozen_tbl->column(col)->chunk(0);
+            if (a->type_id() == arrow::Type::DOUBLE) {
+                const auto& ad = static_cast<const arrow::DoubleArray&>(*a);
+                const auto& fd = static_cast<const arrow::DoubleArray&>(*f);
+                for (std::int64_t r = 0; r < ad.length(); ++r) {
+                    check(ad.IsNull(r) == fd.IsNull(r), "merged Parquet null mask differs");
+                    if (!ad.IsNull(r)) {
+                        std::uint64_t ab = 0, fb = 0;
+                        const double av = ad.Value(r), fv = fd.Value(r);
+                        std::memcpy(&ab, &av, sizeof(ab));
+                        std::memcpy(&fb, &fv, sizeof(fb));
+                        check(ab == fb, "merged Parquet binary64 bit pattern differs");
+                    }
+                }
+            } else {
+                check(a->Equals(*f), "merged Parquet column values differ");
+            }
+        }
+    }
     auto expected_commit = read_object_json(objects, "signed/day_receipts/" + day + "/model328/COMMIT.json");
     check(expected_commit.at("receipt_sha256") == finished.at("accepted").at("receipt_sha256"),
           "day COMMIT digest differs from returned receipt");
@@ -317,7 +364,7 @@ int run(const std::vector<fs::path>& args) {
         pub::detail::Scratch scratch(fs::absolute(args[4]));
         const auto fixture = Json::parse(read(args[3] / "oracle.json"));
         for (const auto& entry : fixture.at("portable_assets").items())
-            check(pub::hash_file(args[3] / entry.key()).sha256 == entry.value(), "frozen fixture SHA-256 differs: " + entry.key());
+            check(pub::hash_file(args[3] / entry.key()).sha256 == entry.value().get<std::string>(), "frozen fixture SHA-256 differs: " + entry.key());
         set_env("AWS_ACCESS_KEY_ID", test::access_key);
         set_env("AWS_SECRET_ACCESS_KEY", test::secret_key);
         set_env("AWS_SESSION_TOKEN", test::session_token);
