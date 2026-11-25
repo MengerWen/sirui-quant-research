@@ -1,6 +1,7 @@
 #pragma once
 
 #include "driver.hpp"
+#include "opening_matching_resources.hpp"
 
 #include <thread>
 
@@ -27,7 +28,8 @@ public:
     ~PriorityPool();
     void begin(std::size_t day, std::uint64_t bytes, std::uint64_t compute_limit, Work publish);
     void submit(std::size_t day, StockClass kind, std::uint64_t bytes, Buffers buffers, Work work,
-        unsigned slots = 1, std::uint64_t private_input_bytes = 0);
+        unsigned slots = 1, std::uint64_t private_input_bytes = 0, bool priority_borrow = false);
+    OpeningWorkerSlots& idle_slots() { return permits_; }
     void seal(std::size_t day);
     void acquire_service(unsigned slots, std::uint64_t bytes, std::optional<std::size_t> extraction_day);
     void release_service(unsigned slots, std::uint64_t bytes, bool publication);
@@ -46,6 +48,7 @@ private:
         Buffers buffers;
         Work work;
         unsigned slots;
+        bool priority_borrow;
         bool waited_for_memory = false;
     };
     struct Day {
@@ -63,10 +66,13 @@ private:
     void admit(std::uint64_t bytes);
     bool can_retain(std::uint64_t bytes, std::uint64_t graph = 0) const;
     bool priority_waiting() const;
+    bool take_slots(unsigned count);
+    template<class Ready> void wait_for_slots(std::unique_lock<std::mutex>& lock, const Ready& ready);
     Day& day(std::size_t index);
 
     const unsigned slots_, prefetch_;
     const std::uint64_t bytes_;
+    OpeningWorkerSlots permits_;
     std::mutex lock_;
     std::condition_variable changed_;
     std::deque<Day> days_;
@@ -77,7 +83,7 @@ private:
     Clock::time_point last_ = Clock::now();
     double overlap_ = 0, publish_overlap_ = 0, extraction_overlap_ = 0, cross_day_overlap_ = 0;
     unsigned active_ = 0, peak_slots_ = 0, resident_ = 0, peak_resident_ = 0;
-    unsigned service_waiters_ = 0, scoring_ = 0, peak_scoring_ = 0;
+    unsigned service_waiters_ = 0, scoring_ = 0, peak_scoring_ = 0, priority_borrowers_ = 0;
     std::uint64_t memory_ = 0, graph_memory_ = 0, peak_memory_ = 0, memory_waits_ = 0;
     std::uint64_t priority_starts_ = 0, priority_overtakes_ = 0, priority_reclaims_ = 0;
     std::uint64_t borrowed_ = 0, borrowed_during_heavy_ = 0, returned_ = 0;

@@ -84,7 +84,8 @@ if(SSE340_BUILD_CONTRACT_FIXTURE)
     add_test(NAME sse340_e2_driver_priority COMMAND "$<TARGET_FILE:sse340_e2_driver_priority>")
     set_tests_properties(sse340_e2_driver_priority PROPERTIES TIMEOUT 30)
 
-    add_executable(sse340_e2_driver_check tests/sse_e2_driver_check.cpp)
+    add_executable(sse340_e2_driver_check tests/sse_e2_driver_check.cpp
+        "${repo}/因子/algobench/native/object_publication/tests/mock_s3.cpp")
     target_link_libraries(sse340_e2_driver_check PRIVATE sse340_driver_core)
     add_test(NAME sse340_e2_driver_end_to_end COMMAND "${CMAKE_COMMAND}"
         "-Dbuild=${CMAKE_CURRENT_BINARY_DIR}" "-Dprobe=$<TARGET_FILE:sse340_page_probe>"

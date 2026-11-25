@@ -69,12 +69,21 @@ if(SSE_CALIBRATION_TESTS)
     add_executable(sse_calibration_consumer_test consumer_test.cpp)
     target_link_libraries(sse_calibration_consumer_test PRIVATE sse_calibration_core OpenSSL::Crypto)
     add_dependencies(sse_calibration_reference_test sse_calibration_consumer_test
-        sse340_page_probe sse340_contract_fixture)
+        sse340_page_probe sse340_contract_fixture sse340_response_performance_test
+        sse340_stage2c_matching_check sse340_stage2d_contract_check sirui_guard)
+    if(SSE340_STAGE4B_BASELINE_LIBRARY)
+        add_dependencies(sse_calibration_reference_test sse340_stage4b_extreme_check)
+    endif()
     add_executable(sse_calibration_performance_test performance_test.cpp)
     target_compile_options(sse_calibration_performance_test PRIVATE -Wall -Wextra -fno-fast-math -ffp-contract=off)
     target_link_libraries(sse_calibration_performance_test PRIVATE sse_calibration_core)
     add_test(NAME sse_calibration_performance COMMAND sse_calibration_performance_test)
     set_tests_properties(sse_calibration_performance PROPERTIES TIMEOUT 120)
+    add_executable(sse_calibration_heavy_stock_test heavy_stock_test.cpp)
+    target_compile_options(sse_calibration_heavy_stock_test PRIVATE -Wall -Wextra -fno-fast-math -ffp-contract=off)
+    target_link_libraries(sse_calibration_heavy_stock_test PRIVATE sse_calibration_core)
+    add_test(NAME sse_calibration_heavy_stock COMMAND sse_calibration_heavy_stock_test)
+    set_tests_properties(sse_calibration_heavy_stock PROPERTIES TIMEOUT 120)
     add_test(NAME sse_calibration_offline
         COMMAND "${CMAKE_COMMAND}"
             "-DCLI=$<TARGET_FILE:sse-calibration>"

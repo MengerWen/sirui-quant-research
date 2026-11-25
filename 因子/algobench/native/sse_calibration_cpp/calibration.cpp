@@ -2,7 +2,8 @@
 #include "frozen_contract.hpp"
 #include "receipt_store.hpp"
 #include "daily_support.hpp"
-#include "stock_schedule.hpp"
+#include "../szse_calibration_cpp/stock_pipeline.hpp"
+#include "../szse_calibration_cpp/graph_pool.hpp"
 #include "../object_publication/internal.hpp"
 
 #define main sse_kernel_fit_legacy_cli
@@ -48,7 +49,6 @@ struct Day {
     std::string date;
     std::vector<StockResult> results;
     Json source, identity;
-    std::uint64_t peak_reserved_bytes = 0, peak_replay_bytes = 0;
 };
 
 struct Fixed {
@@ -85,48 +85,78 @@ std::optional<Fixed> fixed_inputs(const Json& job, const fs::path& root) {
     return fixed;
 }
 
-template<class Evaluate>
-Day collect_day(const Json& input, const feed::Fetch& live, const fs::path& root, unsigned workers,
-        unsigned query_workers, std::uint64_t budget, std::uint64_t daily_support_budget,
-        const Json* expected, const Evaluate& evaluate) {
-    auto plan_document = input.at("plan");
-    const auto date = plan_document.at("date").get<std::string>();
-    const auto cutoff = date + " 09:35:00";
-    if (plan_document.value("data_time_upper_bound", cutoff) != cutoff)
-        throw std::invalid_argument("SSE calibration uses the opening cutoff");
-    plan_document["data_time_upper_bound"] = cutoff;
-    const auto plan = feed::Plan::from_json(plan_document);
-    if (plan.tables.size() != 3 || plan.codes.empty()
-            || std::ranges::any_of(plan.tables, [](const auto& table) { return !table.intervals.empty(); }))
-        throw std::invalid_argument("SSE calibration requires the three context tables and exact stock inventory");
-    const auto clocks = read_clocks(read_verified(input.at("clock"), root), date);
-    const auto& phase = input.at("phase");
-    const auto transport = [&]() {
+struct DaySource {
+    feed::Plan plan;
+    ChannelClocks clocks;
+    feed::Fetch transport;
+    Day day;
+    std::atomic_uint64_t support_bytes{0};
+    feed::Metrics metrics;
+
+    DaySource(const Json& input, const feed::Fetch& live, const fs::path& root) {
+        auto plan_document = input.at("plan");
+        day.date = plan_document.at("date").get<std::string>();
+        const auto cutoff = day.date + " 09:35:00";
+        if (plan_document.value("data_time_upper_bound", cutoff) != cutoff)
+            throw std::invalid_argument("SSE calibration uses the opening cutoff");
+        plan_document["data_time_upper_bound"] = cutoff;
+        plan = feed::Plan::from_json(plan_document);
+        if (plan.tables.size() != 3 || plan.codes.empty()
+                || std::ranges::any_of(plan.tables, [](const auto& table) { return !table.intervals.empty(); }))
+            throw std::invalid_argument("SSE calibration requires the three context tables and exact stock inventory");
+        clocks = read_clocks(read_verified(input.at("clock"), root), day.date);
         if (input.contains("replay_tables")) {
             std::map<std::string, fs::path> tables;
             for (const std::string name : {"order", "trade", "cancel"})
                 tables.emplace(name, relative_to(root, input.at("replay_tables").at(name)));
-            return feed::replay_source(tables);
+            transport = feed::replay_source(tables);
+        } else transport = live;
+        day.results.resize(plan.codes.size());
+    }
+
+    void finish(const Json& input, const Json* expected) {
+        Json identities = Json::object(), no_evidence = Json::array(), excluded = Json::array();
+        for (const auto& stock : day.results) {
+            if (stock.code.empty()) throw std::runtime_error("missing SSE input stock: " + day.date);
+            identities[stock.code] = stock.input_sha;
+            if (stock.excluded) excluded.push_back(stock.code);
+            else if (!stock.has_evidence) no_evidence.push_back(stock.code);
         }
-        return live;
-    }();
-    Day day;
-    day.date = date;
-    day.results.resize(plan.codes.size());
-    std::atomic_uint64_t support_bytes{0}, replay_bytes{0}, replay_peak{0};
-    // A1 can have two page groups alive. Include their query and producer
-    // threads in the same budget before stock workers lend their permits.
-    const auto source_slots = std::min(workers - 1, 2 * query_workers + 1);
-    const auto work = [&](std::size_t i, feed::Stock& raw, sse340::OpeningWorkerSlots& slots) {
+        std::erase_if(day.results, [](const auto& stock) { return stock.excluded || !stock.has_evidence; });
+        if (identities.size() != plan.codes.size() || day.results.empty())
+            throw std::runtime_error("SSE input coverage differs: " + day.date);
+        day.identity = {{"stock_inputs", identities}, {"clock_sha256", input.at("clock").at("sha256")}};
+        if (expected && day.identity != *expected)
+            throw std::runtime_error("SSE replay inputs changed between calibration rounds: " + day.date);
+        day.source = {{"input_sha256_by_stock", std::move(identities)}, {"no_evidence_codes", no_evidence},
+            {"excluded_codes", excluded}, {"clock_sha256", input.at("clock").at("sha256")}, {"metrics", metrics.json()}};
+    }
+};
+
+template<class Expected, class Evaluate, class Consume>
+std::uint64_t collect_days(const Json& inputs, const feed::Fetch& live, const fs::path& root, unsigned workers,
+        feed::Options options, std::uint64_t budget, std::uint64_t daily_support_budget,
+        const Expected& expected, const Evaluate& evaluate, const Consume& consume,
+        std::uint64_t& replay_peak, double& cross_day_overlap) {
+    std::vector<std::optional<DaySource>> sources(inputs.size());
+    std::atomic_uint64_t active_replay{0}, peak{0};
+    std::atomic<sse340::OpeningWorkerSlots*> permits{nullptr};
+    const auto work = [&](std::size_t i, feed::Stock raw, sse340::OpeningWorkerSlots* slots) {
+        permits.store(slots, std::memory_order_relaxed);
+        auto& source = *sources[i];
+        const auto& input = inputs[i];
         const auto& code = raw.code;
         try {
-            const auto& status = input.contains("phase_by_stock") ? input.at("phase_by_stock").at(code) : phase;
-            const auto stock = normalize(raw, status, clocks, 100);
+            const auto& status = input.contains("phase_by_stock") ? input.at("phase_by_stock").at(code) : input.at("phase");
+            const auto stock = normalize(raw, status, source.clocks, 100);
             if (input.contains("expected_input_sha256"))
                 feed::verify_sha256(stock.input_sha, input.at("expected_input_sha256").at(code).get<std::string>());
-            if (expected)
-                feed::verify_sha256(stock.input_sha, expected->at("stock_inputs").at(code).get<std::string>());
-            auto& result = day.results.at(i);
+            if (const Json* identity = expected(i))
+                feed::verify_sha256(stock.input_sha, identity->at("stock_inputs").at(code).get<std::string>());
+            const auto position = std::ranges::lower_bound(source.plan.codes, code);
+            if (position == source.plan.codes.end() || *position != code)
+                throw std::runtime_error("unexpected SSE source stock");
+            auto& result = source.day.results[position - source.plan.codes.begin()];
             result.code = code;
             result.input_sha = stock.input_sha;
             result.excluded = stock.replay.excluded;
@@ -134,62 +164,81 @@ Day collect_day(const Json& input, const feed::Fetch& live, const fs::path& root
             raw.tables.clear();
             if (!result.excluded && result.has_evidence) {
                 const auto bytes = stock.retained_bytes();
-                const auto active = replay_bytes.fetch_add(bytes, std::memory_order_relaxed) + bytes;
-                auto peak = replay_peak.load(std::memory_order_relaxed);
-                while (active > peak && !replay_peak.compare_exchange_weak(peak, active, std::memory_order_relaxed)) {}
+                const auto active = active_replay.fetch_add(bytes, std::memory_order_relaxed) + bytes;
+                auto observed = peak.load(std::memory_order_relaxed);
+                while (active > observed && !peak.compare_exchange_weak(observed, active, std::memory_order_relaxed)) {}
                 if (active > budget) throw std::length_error("active SSE replay exceeds the memory budget");
                 evaluate(result, stock, slots);
-                replay_bytes.fetch_sub(bytes, std::memory_order_relaxed);
-                const auto support_size = [](const Supports& supports) {
-                    std::uint64_t size = 0;
+                active_replay.fetch_sub(bytes, std::memory_order_relaxed);
+                const auto size = [](const Supports& supports) {
+                    std::uint64_t bytes = 0;
                     for (const auto& [id, run] : supports)
-                        size += (run.values.capacity() + run.weights.capacity()) * sizeof(double);
-                    return size;
+                        bytes += (run.values.capacity() + run.weights.capacity()) * sizeof(double);
+                    return bytes;
                 };
-                auto retained = support_size(result.structural);
-                for (const auto& stage : result.stages) retained += support_size(stage);
-                if (support_bytes.fetch_add(retained, std::memory_order_relaxed) + retained > daily_support_budget)
+                auto retained = size(result.structural);
+                for (const auto& stage : result.stages) retained += size(stage);
+                if (source.support_bytes.fetch_add(retained, std::memory_order_relaxed) + retained > daily_support_budget)
                     throw std::length_error("daily SSE support exceeds the memory budget");
             }
         } catch (const std::exception& error) {
-            throw std::runtime_error(date + "/" + code + ": " + error.what());
+            throw std::runtime_error(source.day.date + "/" + code + ": " + error.what());
         }
+        return std::uint64_t{0};
     };
-    StockSchedule<feed::Stock, decltype(work)> schedule(workers, source_slots, budget, work);
-    feed::Options options;
-    options.query_workers = query_workers;
-    std::size_t ordinal = 0;
-    const auto metrics = feed::stream(plan, transport, [&](feed::Stock stock) {
-        std::uint64_t rows = 0, activity = 0;
-        for (const auto& [name, table] : stock.tables) {
-            const auto count = static_cast<std::uint64_t>(table.table->num_rows());
-            rows += count;
-            if (name != "order") activity += count;
+    const auto source_slots = std::min(workers - 1, options.query_workers + 1U);
+    szse_calibration::StockPipeline pipeline(workers, source_slots, budget, inputs.size(), work);
+    std::jthread producer([&] {
+        try {
+            for (std::size_t i = 0; i < inputs.size(); ++i) {
+                pipeline.read_day(i, [&](auto stop) {
+                    auto& source = sources[i].emplace(inputs[i], live, root);
+                    auto per_day = options;
+                    per_day.stop = stop;
+                    source.metrics = feed::stream(source.plan, source.transport, [&](feed::Stock stock) {
+                        std::uint64_t rows = 0, activity = 0;
+                        for (const auto& [name, table] : stock.tables) {
+                            const auto count = static_cast<std::uint64_t>(table.table->num_rows());
+                            rows += count;
+                            if (name != "order") activity += count;
+                        }
+                        const auto weight = rows + activity * rows / 512;
+                        pipeline.submit(i, std::move(stock), (1ULL << 20) + 2048 * rows, weight);
+                    }, per_day);
+                });
+            }
+        } catch (...) {
+            pipeline.fail(std::current_exception());
         }
-        const auto weight = rows + activity * rows / 512;
-        // Reserve for the Arrow stock, replay states and candidate indexes.
-        schedule.submit(ordinal++, weight, (1ULL << 20) + 2048 * rows, std::move(stock));
-    }, options);
-    day.peak_reserved_bytes = schedule.finish();
-    day.peak_replay_bytes = replay_peak.load(std::memory_order_relaxed);
-    std::ranges::sort(day.results, {}, &StockResult::code);
-    Json identities = Json::object(), no_evidence = Json::array(), excluded = Json::array();
-    for (const auto& stock : day.results) {
-        identities[stock.code] = stock.input_sha;
-        if (stock.excluded) excluded.push_back(stock.code);
-        else if (!stock.has_evidence) no_evidence.push_back(stock.code);
+    });
+    try {
+        for (std::size_t i = 0; i < inputs.size(); ++i) {
+            pipeline.drain(i);
+            auto& source = *sources[i];
+            {
+                // 日期归并与下一日逐股计算使用同一组许可。
+                struct Permit {
+                    sse340::OpeningWorkerSlots* slots;
+                    explicit Permit(sse340::OpeningWorkerSlots* value) : slots(value) {
+                        if (slots) slots->acquire();
+                    }
+                    ~Permit() { if (slots) slots->release(); }
+                } permit(permits.load(std::memory_order_relaxed));
+                source.finish(inputs[i], expected(i));
+                consume(source.day);
+            }
+            cross_day_overlap += pipeline.overlap_seconds(i);
+            sources[i].reset();
+            pipeline.retire(i);
+        }
+    } catch (...) {
+        pipeline.fail(std::current_exception());
+        throw;
     }
-    std::erase_if(day.results, [](const auto& stock) { return stock.excluded || !stock.has_evidence; });
-    if (identities.size() != plan.codes.size() || day.results.empty())
-        throw std::runtime_error("SSE input coverage differs: " + date);
-    day.identity = {{"stock_inputs", identities}, {"clock_sha256", input.at("clock").at("sha256")}};
-    if (expected && day.identity != *expected)
-        throw std::runtime_error("SSE replay inputs changed between calibration rounds: " + date);
-    day.source = {{"input_sha256_by_stock", std::move(identities)}, {"no_evidence_codes", no_evidence},
-        {"excluded_codes", excluded}, {"clock_sha256", input.at("clock").at("sha256")}, {"metrics", metrics.json()}};
-    return day;
+    producer.join();
+    replay_peak = std::max(replay_peak, peak.load(std::memory_order_relaxed));
+    return pipeline.peak_bytes();
 }
-
 void collect_stage(StockResult& result, const StockDay& stock, const Evaluation& eval,
         const StageParameters& input, std::size_t stage, const sse340::OpeningScoreResources& resources,
         bool selected) {
@@ -423,17 +472,34 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     const auto workers = job.value("workers", 16U);
     const auto query_workers = job.value("query_workers", 2U);
     const auto workspace = job.value("graph_bytes_per_worker", Integer{512} << 20);
-    const auto budget = job.value("retained_input_bytes", std::uint64_t{32} << 30);
-    const auto daily_support_budget = job.value("daily_support_bytes", std::uint64_t{2} << 30);
-    if (!workers || workers > 16 || !query_workers || query_workers > 2
-            || workspace < 1LL << 20 || workspace > 16LL << 30 || !budget
-            || budget > 80ULL << 30 || !daily_support_budget || daily_support_budget > 4ULL << 30
-            || budget + workers * static_cast<std::uint64_t>(workspace) + 2 * daily_support_budget > 88ULL << 30)
+    const auto budget = job.value("retained_input_bytes", std::uint64_t{12} << 30);
+    const auto support_memory = job.value("support_memory_bytes", std::uint64_t{4} << 30);
+    const auto daily_support_budget = job.value("daily_support_bytes", support_memory / 2);
+    if (!workers || workers > 16 || !query_workers || query_workers > feed::max_query_workers
+            || workspace < 1LL << 20 || workspace > 16LL << 30 || !budget || budget > 80ULL << 30
+            || !daily_support_budget || daily_support_budget > 8ULL << 30
+            || !support_memory || support_memory > 16ULL << 30)
         throw std::invalid_argument("worker or memory budgets exceed SSE calibration limits");
-    const auto heavy_headroom = (88ULL << 30) - budget - workers * static_cast<std::uint64_t>(workspace)
-        - 2 * daily_support_budget;
-    const auto heavy_extra = job.value("heavy_graph_extra_bytes", std::min<std::uint64_t>(heavy_headroom, 40ULL << 30));
-    if (heavy_extra > heavy_headroom) throw std::invalid_argument("heavy SSE graph exceeds the memory budget");
+    feed::Options source_options;
+    source_options.query_workers = std::min(query_workers, workers > 3 ? workers - 3 : 1U);
+    source_options.inflight_bytes = 3ULL * source_options.query_workers * feed::hard_bytes;
+    const auto source_bytes = 2 * (source_options.page_bytes + source_options.inflight_bytes);
+    constexpr std::uint64_t admission_limit = 94ULL << 30;
+    const auto support_cache = std::min<std::uint64_t>(support_memory / 16, 256ULL << 20);
+    const auto reserved = budget + workers * static_cast<std::uint64_t>(workspace)
+        + std::max<std::uint64_t>(support_memory, 2 * daily_support_budget) + daily_support_budget
+        + support_cache + source_bytes;
+    if (reserved >= admission_limit) throw std::invalid_argument("SSE fixed reservations exceed memory admission");
+    const auto graph_headroom = admission_limit - reserved;
+    const auto pool_bytes = job.value("graph_pool_bytes", graph_headroom);
+    if (pool_bytes > graph_headroom) throw std::invalid_argument("SSE graph pool exceeds memory admission");
+    auto maximum_graph = job.value("max_stock_graph_bytes", pool_bytes);
+    if (job.contains("heavy_graph_extra_bytes") && !job.contains("max_stock_graph_bytes")) {
+        const auto extra = job.at("heavy_graph_extra_bytes").get<std::uint64_t>();
+        if (extra > graph_headroom) throw std::invalid_argument("heavy SSE graph exceeds memory admission");
+        maximum_graph = std::min<std::uint64_t>(pool_bytes, workspace + extra);
+    }
+    szse_calibration::GraphPool graph_pool(pool_bytes, maximum_graph);
     const auto fixed = fixed_inputs(job, root);
     std::vector<std::string> dates;
     for (const auto& day : job.at("days")) dates.push_back(day.at("plan").at("date").get<std::string>());
@@ -444,8 +510,8 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     if (fixed) {
         const auto upstream_dates = fixed->stages.at("dates").get<std::vector<std::string>>();
         const auto interval = std::ranges::search(upstream_dates, dates);
-        if (dates.size() > 5 || interval.empty())
-            throw std::invalid_argument("fixed calibration requires up to five consecutive upstream dates");
+        if (interval.empty())
+            throw std::invalid_argument("fixed calibration requires consecutive upstream dates");
         for (const auto& stage : fixed->stages.at("stages"))
             for (const auto& date : dates) stage.at("daily_receipt_hashes").at(date);
     }
@@ -455,55 +521,58 @@ Json calibrate(const Json& job, const fs::path& manifest) {
         if (std::ranges::all_of(job.at("days"), [](const auto& day) { return day.contains("replay_tables"); }))
             return {};
         const auto& doris = job.at("doris");
-        return feed::doris_source(relative_to(root, doris.at("calendar")), query_workers,
+        return feed::doris_source(relative_to(root, doris.at("calendar")), source_options.query_workers,
             relative_to(root, doris.at("prepared_client")));
     }();
     const auto support_budget = job.value("temporary_support_bytes", std::uint64_t{8} << 30);
     if (!support_budget) throw std::invalid_argument("temporary support budget must be positive");
-    DailySupports supports(support_budget);
+    DailySupports supports(support_budget, support_cache);
     StructuralDays structural_days;
     StageIds ids;
     std::uint64_t retained_peak = 0, reserved_peak = 0;
+    double cross_day_overlap = 0;
     std::vector<std::string> rows;
     Json sources = Json::object(), identities = Json::object(), audit = Json::object();
-    std::mutex heavy_graph;
-    const auto run_day = [&](const Json& entry, const Json* expected, const auto& evaluate) {
-        auto day = collect_day(entry, live, root, workers, query_workers, budget, daily_support_budget, expected,
-            [&](auto& result, const auto& stock, auto& slots) {
+    const auto run_days = [&](const auto& expected, const auto& evaluate, const auto& consume) {
+        const auto peak = collect_days(job.at("days"), live, root, workers, source_options, budget,
+            daily_support_budget, expected, [&](auto& result, const auto& stock, auto* slots) {
                 const Evaluation eval(stock);
-                const bool heavy = heavy_extra && stock.replay.events.size() >= 200'000;
-                std::unique_lock extra(heavy_graph, std::defer_lock);
-                if (heavy) extra.lock();
-                const sse340::OpeningScoreResources resources{
-                    workspace + static_cast<Integer>(heavy ? heavy_extra : 0), &slots};
-                evaluate(result, stock, eval, resources);
-            });
-        retained_peak = std::max(retained_peak, day.peak_replay_bytes);
-        reserved_peak = std::max(reserved_peak, day.peak_reserved_bytes);
-        return day;
+                evaluate(result, stock, eval, sse340::OpeningScoreResources{workspace, slots});
+            }, consume, retained_peak, cross_day_overlap);
+        reserved_peak = std::max(reserved_peak, peak);
     };
-    for (const auto& entry : job.at("days")) {
-        auto day = run_day(entry, nullptr, [&](auto& result, const auto& stock, const auto& eval, const auto& resources) {
-            result.kernel = kernel_observations(stock, eval);
+    const auto save_stage = [&](StockResult& result, std::size_t stage, Observations observations) {
+        result.stages[stage] = reduce_observations(std::move(observations));
+        for (const auto& [name, run] : result.stages[stage]) result.audit[stage]["supports"][name] = quality(run);
+    };
+    const bool fused_cost_match = fixed && same_f40_gates(fixed->inputs[2], fixed->inputs[3]);
+    run_days([](auto) -> const Json* { return nullptr; },
+        [&](auto& result, const auto& stock, const auto& eval, const auto& resources) {
+            result.kernel = kernel_observations(stock, eval, resources);
             if (fixed) {
                 result.structural = reduce_observations(
                     structural_observations(stock, eval, fixed->inputs[0].scales, resources));
-                for (std::size_t stage = 0; stage < stage_names.size(); ++stage)
+                for (std::size_t stage = 0; stage < (fused_cost_match ? 2U : 3U); ++stage)
                     collect_stage(result, stock, eval, fixed->inputs[stage], stage, resources, details);
+                Observations cost;
+                save_stage(result, 3, admitted_f40_observations(stock, eval, fixed->inputs[3], graph_pool,
+                    resources.idle_slots, result.audit[3], details, fused_cost_match ? &cost : nullptr,
+                    fused_cost_match ? &result.audit[2] : nullptr));
+                if (fused_cost_match) save_stage(result, 2, std::move(cost));
             } else {
                 // Episode supports only depend on the opening replay and the
                 // default episode gates, so they can share the kernel pass.
                 collect_stage(result, stock, eval, StageParameters{}, 0, resources, details);
             }
+        }, [&](Day& day) {
+            for (const auto& result : day.results) rows.push_back(objects::canonical_json(result.kernel));
+            if (fixed) structural_days.add(day, supports);
+            for (std::size_t stage = 0; stage < (fixed ? stage_names.size() : 1); ++stage)
+                reduce_stage_day(day, stage, supports, ids, audit, details);
+            identities[day.date] = std::move(day.identity);
+            sources[day.date] = std::move(day.source);
+            std::clog << "source_day " << day.date << ' ' << day.results.size() << " stocks\n";
         });
-        for (const auto& result : day.results) rows.push_back(objects::canonical_json(result.kernel));
-        if (fixed) structural_days.add(day, supports);
-        for (std::size_t stage = 0; stage < (fixed ? stage_names.size() : 1); ++stage)
-            reduce_stage_day(day, stage, supports, ids, audit, details);
-        identities[day.date] = std::move(day.identity);
-        sources[day.date] = std::move(day.source);
-        std::clog << "source_day " << day.date << ' ' << day.results.size() << " stocks\n";
-    }
     const auto kernel = fit_kernel(dates, rows, revision, timing, identities);
     std::vector<std::string>().swap(rows);
     const auto values = kernel_values(fixed ? fixed->kernel : kernel);
@@ -514,16 +583,19 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     for (std::size_t stage = 0; stage < stage_names.size(); ++stage) {
         const auto parameters = fixed ? fixed->inputs[stage] : updated;
         const auto input_length = fixed ? fixed->lengths[stage] : length;
-        if (!fixed && stage != 0) for (const auto& entry : job.at("days")) {
-            const auto date = entry.at("plan").at("date").get<std::string>();
-            auto day = run_day(entry, &identities.at(date),
+        if (!fixed && stage != 0) {
+            run_days([&](auto i) { return &std::as_const(identities).at(dates[i]); },
                 [&](auto& result, const auto& stock, const auto& eval, const auto& resources) {
                     if (stage == 1)
                         result.structural = reduce_observations(structural_observations(stock, eval, scales, resources));
-                    collect_stage(result, stock, eval, parameters, stage, resources, details);
+                    if (stage == 3)
+                        save_stage(result, stage, admitted_f40_observations(stock, eval, parameters, graph_pool,
+                            resources.idle_slots, result.audit[stage], details));
+                    else collect_stage(result, stock, eval, parameters, stage, resources, details);
+                }, [&](Day& day) {
+                    if (stage == 1) structural_days.add(day, supports);
+                    reduce_stage_day(day, stage, supports, ids, audit, details);
                 });
-            if (stage == 1) structural_days.add(day, supports);
-            reduce_stage_day(day, stage, supports, ids, audit, details);
         }
         auto row = reduce_stage(stage, parameters, input_length, supports, ids, audit);
         updated.accept(stage, row.at("quantiles"));
@@ -572,6 +644,9 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     Json receipt{{"schema_version", "sse-open5m-calibration-receipt-v1"}, {"revision", revision},
         {"job_sha256", hash(job)}, {"artifacts", artifacts}, {"source_days", sources},
         {"retained_replay_peak_bytes", retained_peak}, {"inflight_replay_reserved_peak_bytes", reserved_peak},
+        {"cross_day_stock_overlap_seconds", cross_day_overlap}, {"graph_resources", graph_pool.metrics()},
+        {"source_query_workers", source_options.query_workers}, {"admitted_memory_limit_bytes", admission_limit},
+        {"fused_cost_match", fused_cost_match},
         {"temporary_support_peak_bytes", supports.peak_bytes()},
         {"cpu_seconds_before_receipt", static_cast<double>(std::clock() - cpu) / CLOCKS_PER_SEC},
         {"wall_seconds_before_receipt", std::chrono::duration<double>(Clock::now() - started).count()}};

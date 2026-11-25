@@ -2,6 +2,7 @@
 #include "opening_f40.hpp"
 #include "receipt_store.hpp"
 #include "stock_schedule.hpp"
+#include "../szse_calibration_cpp/stock_pipeline.hpp"
 
 #include <bit>
 #include <chrono>
@@ -68,6 +69,63 @@ void pipeline(bool overlap) {
     for (std::size_t i = 0; i < count; ++i) require(output[i] == i * i, "stock result ordinal differs");
     std::cout << "pipeline " << overlap << " seconds " << seconds(started)
               << " finished_before_last_page " << overlap_count << " peak_reserved " << peak << '\n';
+}
+
+void cross_day(bool overlap, unsigned workers) {
+    constexpr std::size_t days = 6;
+    constexpr std::array weights{60, 12, 12, 12, 12, 12, 12, 12};
+    std::array<std::array<unsigned, weights.size()>, days> result{};
+    const auto work = [&](std::size_t day, std::size_t stock) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(weights[stock]));
+        result[day][stock] = static_cast<unsigned>(day * weights.size() + stock + 1);
+    };
+    const auto started = Clock::now();
+    double overlap_seconds = 0;
+    if (overlap) {
+        const auto action = [&](std::size_t day, feed::Stock stock, auto*) {
+            work(day, stock.code.front() - '0');
+            return std::uint64_t{0};
+        };
+        szse_calibration::StockPipeline schedule(workers, 1, 128, days, action);
+        std::jthread source([&] {
+            try {
+                for (std::size_t day = 0; day < days; ++day)
+                    schedule.read_day(day, [&](auto) {
+                        for (std::size_t stock = 0; stock < weights.size(); ++stock) {
+                            std::this_thread::sleep_for(1ms);
+                            feed::Stock input;
+                            input.code = std::to_string(stock);
+                            schedule.submit(day, std::move(input), 4, weights[stock]);
+                        }
+                    });
+            } catch (...) {
+                schedule.fail(std::current_exception());
+            }
+        });
+        for (std::size_t day = 0; day < days; ++day) {
+            schedule.drain(day);
+            overlap_seconds += schedule.overlap_seconds(day);
+            schedule.retire(day);
+        }
+        source.join();
+        require(schedule.peak_bytes() <= 128, "cross-day in-flight memory exceeded budget");
+    } else {
+        for (std::size_t day = 0; day < days; ++day) {
+            const auto action = [&](std::size_t stock, int&, auto&) { work(day, stock); };
+            StockSchedule<int, decltype(action)> schedule(workers, 1, 128, action);
+            for (std::size_t stock = 0; stock < weights.size(); ++stock) {
+                std::this_thread::sleep_for(1ms);
+                schedule.submit(stock, weights[stock], 4, 0);
+            }
+            schedule.finish();
+        }
+    }
+    for (std::size_t day = 0; day < days; ++day)
+        for (std::size_t stock = 0; stock < weights.size(); ++stock)
+            require(result[day][stock] == day * weights.size() + stock + 1, "cross-day stock identity differs");
+    require(!overlap || overlap_seconds > 0, "adjacent dates never ran stock compute concurrently");
+    std::cout << "cross-day shared=" << overlap << " workers=" << workers << " wall=" << seconds(started)
+        << " compute_overlap=" << overlap_seconds << '\n';
 }
 
 void f40() {
@@ -203,6 +261,7 @@ int main() {
     try {
         priority();
         for (const bool overlap : {false, true, true, false}) pipeline(overlap);
+        for (const bool overlap : {false, true, true, false}) cross_day(overlap, 16);
         f40();
         const auto baseline = measure_support(false);
         for (const bool spill : {true, true, false})

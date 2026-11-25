@@ -5,7 +5,7 @@
 
 namespace sse340::driver {
 PriorityPool::PriorityPool(unsigned slots, std::uint64_t bytes, unsigned prefetch_days)
-    : slots_(slots), prefetch_(prefetch_days), bytes_(bytes) {
+    : slots_(slots), prefetch_(prefetch_days), bytes_(bytes), permits_(std::min(slots, 16U)) {
     require(slots >= 1 && slots <= 16 && prefetch_ >= 1 && prefetch_ <= 2, "invalid fast slot pool limits");
     workers_.reserve(slots_);
     try {
@@ -13,6 +13,25 @@ PriorityPool::PriorityPool(unsigned slots, std::uint64_t bytes, unsigned prefetc
     } catch (...) {
         fail(std::current_exception());
         throw;
+    }
+}
+
+bool PriorityPool::take_slots(unsigned count) {
+    unsigned acquired = 0;
+    while (acquired < count && permits_.try_acquire()) ++acquired;
+    if (acquired == count) return true;
+    if (acquired) permits_.release(acquired);
+    return false;
+}
+
+template<class Ready>
+void PriorityPool::wait_for_slots(std::unique_lock<std::mutex>& lock, const Ready& ready) {
+    for (;;) {
+        bool waiting_for_core = false;
+        if (ready(waiting_for_core)) return;
+        // 原生内核直接归还信号量，只有许可实际阻塞派发时才短暂轮询。
+        if (waiting_for_core) changed_.wait_for(lock, std::chrono::milliseconds(2));
+        else changed_.wait(lock);
     }
 }
 
@@ -68,10 +87,11 @@ void PriorityPool::begin(std::size_t index, std::uint64_t bytes, std::uint64_t c
 }
 
 void PriorityPool::submit(std::size_t index, StockClass kind, std::uint64_t bytes, Buffers buffers,
-        Work work, unsigned slots, std::uint64_t private_input_bytes) {
+        Work work, unsigned slots, std::uint64_t private_input_bytes, bool priority_borrow) {
     std::unique_lock lock(lock_);
     require(bytes <= bytes_ && bytes <= day(index).compute_limit && slots >= 1 && slots <= slots_,
             "stock exceeds shared resource budget");
+    require(!priority_borrow || kind == StockClass::heavy, "only heavy stocks may protect borrowed slots");
     const auto added = [&] {
         auto total = private_input_bytes;
         for (const auto& buffer : buffers)
@@ -87,7 +107,7 @@ void PriorityPool::submit(std::size_t index, StockClass kind, std::uint64_t byte
     admit(added());
     for (const auto& buffer : buffers) ++retained_[buffer.get()];
     item.stocks[static_cast<std::size_t>(kind)].push_back(
-        {bytes, private_input_bytes, std::move(buffers), std::move(work), slots});
+        {bytes, private_input_bytes, std::move(buffers), std::move(work), slots, priority_borrow});
     ++item.pending;
     pending_graphs_.insert(bytes);
     changed_.notify_all();
@@ -131,7 +151,13 @@ void PriorityPool::acquire_service(unsigned slots, std::uint64_t bytes, std::opt
     rethrow();
     admit(bytes);
     ++service_waiters_;
-    changed_.wait(lock, [&] { return stopped_ || (slots <= slots_ - active_ && !priority_waiting()); });
+    wait_for_slots(lock, [&](bool& waiting_for_core) {
+        if (stopped_) return true;
+        if (slots > slots_ - active_ || priority_waiting()) return false;
+        if (take_slots(slots)) return true;
+        waiting_for_core = true;
+        return false;
+    });
     --service_waiters_;
     if (stopped_) {
         memory_ -= bytes;
@@ -149,6 +175,7 @@ void PriorityPool::release_service(unsigned slots, std::uint64_t bytes, bool pub
     const std::lock_guard lock(lock_);
     observe();
     active_ -= slots;
+    permits_.release(slots);
     memory_ -= bytes;
     if (publication) publishing_ = false;
     else extracting_.reset();
@@ -203,10 +230,10 @@ void PriorityPool::worker() {
                 for (std::size_t i = 0; i < days_[0].stocks.size(); ++i)
                     if (!days_[0].stocks[i].empty()) return {0, i};
                 const auto light = static_cast<std::size_t>(StockClass::light);
-                if (days_.size() == 2 && !days_[1].stocks[light].empty()) return {1, light};
+                if (days_.size() == 2 && !priority_borrowers_ && !days_[1].stocks[light].empty()) return {1, light};
                 return {2, 0};
             };
-            changed_.wait(lock, [&] {
+            wait_for_slots(lock, [&](bool& waiting_for_core) {
                 if (stopped_ || (closed_ && days_.empty())) return true;
                 if (service_waiters_ && !priority_waiting()) return false;
                 const auto [date, kind] = find();
@@ -215,7 +242,11 @@ void PriorityPool::worker() {
                 auto& candidate = item.stocks[kind].front();
                 if (candidate.slots > slots_ - active_) return false;
                 if (candidate.bytes <= bytes_ - memory_ &&
-                    candidate.bytes <= item.compute_limit - item.compute_bytes) return true;
+                    candidate.bytes <= item.compute_limit - item.compute_bytes) {
+                    if (take_slots(candidate.slots)) return true;
+                    waiting_for_core = true;
+                    return false;
+                }
                 if (!candidate.waited_for_memory) {
                     candidate.waited_for_memory = true;
                     ++memory_waits_;
@@ -242,6 +273,7 @@ void PriorityPool::worker() {
             if (heavy) ++heavy_[index];
             stock = std::move(item.stocks[kind].front());
             item.stocks[kind].pop_front();
+            priority_borrowers_ += stock.priority_borrow;
             pending_graphs_.erase(pending_graphs_.find(stock.bytes));
             item.compute_bytes += stock.bytes;
             graph_memory_ += stock.bytes;
@@ -270,7 +302,9 @@ void PriorityPool::worker() {
             if (--computing_.at(index) == 0) computing_.erase(index);
             if (heavy && --heavy_.at(index) == 0) heavy_.erase(index);
             returned_ += borrowed && days_.front().index != index;
+            priority_borrowers_ -= stock.priority_borrow;
             active_ -= stock.slots;
+            permits_.release(stock.slots);
             scoring_ -= stock.slots;
             memory_ -= stock.bytes + stock.input_bytes;
             graph_memory_ -= stock.bytes;

@@ -257,7 +257,8 @@ OpeningScoredStock opening_scored_orders(const OpeningReplay& replay, const Wind
         counts.chain_edges = chains.edges;
         counts.chain_components = chains.components;
         counts.chain_paths = chains.valid_paths;
-        opening_impact_responses(stock, pair, *responses, p.response, bank.sink(opening_impact_response_ids));
+        opening_impact_responses(stock, pair, *responses, p.response, bank.sink(opening_impact_response_ids), {},
+            resources.idle_slots, resources.graph_budget_bytes);
     }
 
     using Clock = std::chrono::steady_clock;

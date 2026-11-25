@@ -152,6 +152,10 @@ OpeningRepostPairWinners score_opening_reposts_and_pairs(const OpeningCandidateS
 OpeningFactorReduction<opening_impact_response_ids.size()> opening_impact_responses(const OpeningCandidateStock& stock,
     const OpeningPairOptions& pair, const OpeningResponseIndex& index, const OpeningResponseOptions& options,
     const OpeningOrderScoreSink& scores = {}, const OpeningImpactEvidenceSink& evidence = {});
+OpeningFactorReduction<opening_impact_response_ids.size()> opening_impact_responses(const OpeningCandidateStock& stock,
+    const OpeningPairOptions& pair, const OpeningResponseIndex& index, const OpeningResponseOptions& options,
+    const OpeningOrderScoreSink& scores, const OpeningImpactEvidenceSink& evidence,
+    OpeningWorkerSlots* idle_slots, Integer workspace_bytes, int* workers = nullptr);
 
 inline constexpr std::array opening_bbo_ids{"f42_bq_own_c", "f42_bq_opp_c"};
 

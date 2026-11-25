@@ -76,12 +76,45 @@ void memory() {
         "shared memory budget failed to hold admission");
     std::cout << metrics.dump() << '\n';
 }
+
+void dynamic_borrow() {
+    std::promise<void> started, next_started, begin_phase, phase_ready, finish;
+    auto next = next_started.get_future();
+    auto phase = phase_ready.get_future();
+    Pool pool(16, 120, 2);
+    pool.begin(0, 10, 60, [] {});
+    int used = 0;
+    pool.submit(0, Pool::StockClass::heavy, 10, {}, [&] {
+        started.set_value();
+        begin_phase.get_future().wait();
+        {
+            sse340::OpeningWorkerLease workers(&pool.idle_slots(), 15);
+            used = workers.count();
+            phase_ready.set_value();
+        }
+        finish.get_future().wait();
+    }, 1, 0, true);
+    started.get_future().wait();
+    pool.begin(1, 10, 60, [] {});
+    pool.submit(1, Pool::StockClass::light, 10, {}, [&] { next_started.set_value(); });
+    begin_phase.set_value();
+    phase.wait();
+    const bool protected_between_phases = next.wait_for(20ms) == std::future_status::timeout;
+    finish.set_value();
+    pool.seal(0);
+    pool.seal(1);
+    pool.close();
+    while (auto item = pool.next_publication()) pool.published(item->reservation);
+    require(used == 16 && protected_between_phases && next.wait_for(0ms) == std::future_status::ready,
+        "oldest heavy stock did not retain access to the shared worker pool");
+}
 }  // namespace
 
 int main() {
     try {
         priority();
         memory();
+        dynamic_borrow();
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

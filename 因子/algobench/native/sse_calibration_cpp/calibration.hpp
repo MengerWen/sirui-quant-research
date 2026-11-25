@@ -8,6 +8,12 @@
 #include "../../experiments/szse344_cpp/opening_replay.hpp"
 #include "../szse_calibration_cpp/calibration.hpp"
 
+namespace szse344 {
+struct F40Matching;
+struct F40CandidateOptions;
+struct F40Episode;
+}
+
 namespace sse_calibration {
 
 namespace fs = std::filesystem;
@@ -63,13 +69,18 @@ struct StageParameters {
     void accept(std::size_t stage, const Json& quantiles);
 };
 
-Json kernel_observations(const StockDay&, const Evaluation&);
+Json kernel_observations(const StockDay&, const Evaluation&,
+                         const sse340::OpeningScoreResources&);
 Observations structural_observations(const StockDay&, const Evaluation&, const Scales&,
                                     const sse340::OpeningScoreResources&);
 void collect_book_support(Observations&, const StockDay&, const Evaluation&, const Scales&,
                           sse340::OpeningWorkerSlots*);
 Observations f40_observations(const StockDay&, const Evaluation&, const StageParameters&,
                               std::size_t stage, const sse340::OpeningScoreResources&, Json& audit, bool selected);
+bool same_f40_gates(const StageParameters&, const StageParameters&);
+Observations admitted_f40_observations(const StockDay&, const Evaluation&, const StageParameters&,
+    szse_calibration::GraphPool&, sse340::OpeningWorkerSlots*, Json& audit, bool selected,
+    Observations* cost = nullptr, Json* cost_audit = nullptr);
 Json kernel_values(const Json& kernel);
 
 Json read_json(const fs::path& path);

@@ -1,5 +1,7 @@
 #include "calibration.hpp"
 
+#include <memory_resource>
+
 // The support collector uses the existing BBO window and score without constructing an assignment.
 #include "../../experiments/sse340_cpp/opening_candidates.cpp"
 #include "../opening_cpp/opening_f40_scan.hpp"
@@ -7,7 +9,7 @@
 namespace sse340 {
 namespace {
 
-std::array<std::vector<double>, 2> bbo_support(const OpeningCandidateStock& stock,
+std::array<std::array<std::vector<double>, 2>, 2> bbo_support(const OpeningCandidateStock& stock,
         std::span<const OpeningBboMove> moves, const OpeningBboOptions& options,
         const OpeningScoreResources& resources) {
     std::array<BboQuoteAxis, 2> axes;
@@ -35,7 +37,7 @@ std::array<std::vector<double>, 2> bbo_support(const OpeningCandidateStock& stoc
         sweep::linear_windows_v1(axis.times, submitted, opening_pair_window_ns,
             [&](auto i, auto range) { submits[side][i] = range; });
     }
-    using Winners = std::array<std::vector<double>, 2>;
+    using Winners = std::array<std::array<std::vector<double>, 2>, 2>;
     struct Lane {
         OpeningBboWindow window;
         Winners winners;
@@ -43,7 +45,8 @@ std::array<std::vector<double>, 2> bbo_support(const OpeningCandidateStock& stoc
 
         Lane(const BboQuoteAxis& axis, std::span<const OpeningBboMove> moves, const OpeningPairOptions& pair)
             : window(axis, moves, pair, 1) {
-            for (auto& values : winners) values.resize(axis.moves.size());
+            for (auto& variant : winners)
+                for (auto& values : variant) values.resize(axis.moves.size());
             for (auto& tiles : incumbents) tiles.resize((axis.moves.size() + sweep::tile_width - 1) / sweep::tile_width);
         }
     };
@@ -56,8 +59,8 @@ std::array<std::vector<double>, 2> bbo_support(const OpeningCandidateStock& stoc
     };
     validate(options.pair);
     const auto retreat_count = stock.retreats.size();
-    constexpr std::size_t grain = 64;
-    const auto bytes_per_worker = 64 * moves.size() + (1ULL << 20);
+    constexpr std::size_t grain = 32;
+    const auto bytes_per_worker = 96 * moves.size() + (1ULL << 20);
     const auto limit = resources.idle_slots && retreat_count >= 4 * grain
         ? std::clamp<std::uint64_t>(resources.graph_budget_bytes / bytes_per_worker, 1, 16) : 1;
     const auto block_size = limit == 1 ? std::max<std::size_t>(1, retreat_count) : grain;
@@ -69,8 +72,11 @@ std::array<std::vector<double>, 2> bbo_support(const OpeningCandidateStock& stoc
         return work;
     });
     std::vector<std::optional<Local>> locals(limit);
-    OpeningWorkerLease slots(resources.idle_slots, std::min(count, limit) > 0 ? std::min(count, limit) - 1 : 0);
-    opening_cpp::score_opening_blocks(count, slots, limit, [&](int worker, std::size_t job) {
+    const auto workers = std::max<std::size_t>(1, std::min(count, limit));
+    OpeningWorkerLease slots(resources.idle_slots, workers - 1);
+    auto active_options = options;
+    active_options.active_pure = true;
+    opening_cpp::score_opening_blocks(count, slots, workers, [&](int worker, std::size_t job) {
         auto& local = locals[worker];
         if (!local) local.emplace(axes, moves, options.pair);
         const auto visit = [&](const OpeningCandidate& edge) {
@@ -78,21 +84,34 @@ std::array<std::vector<double>, 2> bbo_support(const OpeningCandidateStock& stoc
             if (!old.order->has_add()) return;
             const auto action = bbo_action(stock, edge.retreat, edge.replacement);
             const auto cancel = action.time == cancelled[edge.retreat];
-            std::optional<std::array<double, 2>> amplitude;
+            std::optional<std::array<double, 2>> passive, active;
             for (std::size_t side = 0; side < axes.size(); ++side) {
                 const auto range = cancel ? cancels[side][edge.retreat] : submits[side][edge.replacement];
                 if (range.first == range.last) continue;
-                if (!amplitude) amplitude = bbo_amplitudes(stock, edge, options, local->amplitudes);
+                if (!passive) {
+                    passive = bbo_amplitudes(stock, edge, options, local->amplitudes);
+                    active = stock.orders[edge.replacement].order->has_add() ? *passive
+                        : bbo_amplitudes(stock, edge, active_options, local->amplitudes);
+                }
                 auto& lane = local->lanes[side];
                 const auto viewpoint = side ^ side_index(old.side);
-                auto& best = lane.winners[viewpoint];
+                auto& normal = lane.winners[0][viewpoint];
+                auto& priority = lane.winners[1][viewpoint];
                 auto& tiles = lane.incumbents[viewpoint];
-                lane.window.consume(range, bbo_old_order(stock, edge.retreat), action, *amplitude, 0.0,
+                const std::array upper{std::max((*passive)[0], (*active)[0]), (*passive)[1]};
+                // 用两种口径中较小的逐报价赢家剪枝，保留任一口径仍可能改善的报价。
+                lane.window.consume_weighted(range, bbo_old_order(stock, edge.retreat), action, upper, 0.0,
                     [&](auto tile) -> const sweep::IncumbentTile* { return &tiles[tile]; },
-                    [&](auto quote, double score) {
-                        if (score <= best[quote]) return;
-                        tiles[quote / sweep::tile_width].insert(quote % sweep::tile_width, score);
-                        best[quote] = score;
+                    [&](auto quote, auto kind, double weight, double score) {
+                        const auto previous = std::min(normal[quote], priority[quote]);
+                        const auto score_for = [&](const auto& amplitude) {
+                            return amplitude[kind] == upper[kind] ? score : weight * amplitude[kind];
+                        };
+                        normal[quote] = std::max(normal[quote], score_for(*passive));
+                        priority[quote] = std::max(priority[quote], score_for(*active));
+                        const auto lower = std::min(normal[quote], priority[quote]);
+                        if (lower > previous)
+                            tiles[quote / sweep::tile_width].insert(quote % sweep::tile_width, lower);
                     }, nullptr);
             }
         };
@@ -102,15 +121,20 @@ std::array<std::vector<double>, 2> bbo_support(const OpeningCandidateStock& stoc
         for (auto i = block * block_size; i < end; ++i)
             visit_candidate_window(stock, options.pair, i, candidate_range(stock, options.pair, i), counts, visit);
     });
-    Winners result{std::vector<double>(moves.size()), std::vector<double>(moves.size())};
+    Winners result;
+    for (auto& variant : result)
+        for (auto& values : variant) values.resize(moves.size());
     for (const auto& local : locals) {
         if (!local) continue;
         std::size_t offset = 0;
         for (const auto& lane : local->lanes) {
-            for (std::size_t i = 0; i < result.size(); ++i)
-                for (std::size_t rank = 0; rank < lane.winners[i].size(); ++rank)
-                    result[i][offset + rank] = std::max(result[i][offset + rank], lane.winners[i][rank]);
-            offset += lane.winners.front().size();
+            for (std::size_t variant = 0; variant < result.size(); ++variant)
+                for (std::size_t view = 0; view < result[variant].size(); ++view)
+                    for (std::size_t rank = 0; rank < lane.winners[variant][view].size(); ++rank) {
+                        auto& target = result[variant][view][offset + rank];
+                        target = std::max(target, lane.winners[variant][view][rank]);
+                    }
+            offset += lane.winners[0][0].size();
         }
     }
     return result;
@@ -122,58 +146,202 @@ std::array<std::vector<double>, 2> bbo_support(const OpeningCandidateStock& stoc
 namespace sse_calibration {
 namespace {
 
-struct Distance {
-    std::map<double, Integer> histogram;
-    Integer positive = 0, zero = 0, missing = 0;
-    void add(double value) {
-        if (!std::isfinite(value)) ++missing;
-        else if (value == 0) ++zero;
-        else if (value > 0) {
-            ++histogram[value];
-            ++positive;
-        } else throw std::logic_error("negative kernel distance");
-    }
-    Json summary() const {
-        Json median = nullptr;
-        Integer count = 0;
-        double left = 0;
-        for (const auto& [value, frequency] : histogram) {
-            count += frequency;
-            if (!left && count > (positive - 1) / 2) left = value;
-            if (count > positive / 2) {
-                median = positive % 2 ? value : (left + value) / 2;
-                break;
-            }
+class DistanceMemory final : public std::pmr::memory_resource {
+public:
+    explicit DistanceMemory(std::uint64_t limit) : limit_(limit) {}
+
+private:
+    void* do_allocate(std::size_t bytes, std::size_t align) override {
+        auto used = used_.load(std::memory_order_relaxed);
+        do {
+            if (bytes > limit_ - used)
+                throw std::length_error("SSE kernel distances exceed stock workspace");
+        } while (!used_.compare_exchange_weak(used, used + bytes, std::memory_order_relaxed));
+        try {
+            return std::pmr::new_delete_resource()->allocate(bytes, align);
+        } catch (...) {
+            used_.fetch_sub(bytes, std::memory_order_relaxed);
+            throw;
         }
-        return Json::array({median, positive, zero, missing});
     }
+
+    void do_deallocate(void* p, std::size_t bytes, std::size_t align) override {
+        std::pmr::new_delete_resource()->deallocate(p, bytes, align);
+        used_.fetch_sub(bytes, std::memory_order_relaxed);
+    }
+
+    bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override { return this == &other; }
+
+    const std::uint64_t limit_;
+    std::atomic<std::uint64_t> used_{0};
 };
 
+class Distance {
+    using Bin = std::pair<double, std::int64_t>;
+    using Run = std::pmr::vector<Bin>;
+    static constexpr std::size_t batch = 8192;
+
+public:
+    explicit Distance(std::pmr::memory_resource* memory) : memory_(memory), pending_(memory) {}
+
+    void add(double value, std::int64_t count = 1) {
+        if (!std::isfinite(value)) missing_ += count;
+        else if (value == 0) zero_ += count;
+        else if (value > 0) {
+            positive_ += count;
+            if (!pending_.empty() && value == pending_.back().first) pending_.back().second += count;
+            else pending_.emplace_back(value, count);
+            if (pending_.size() == batch) flush();
+        } else throw std::logic_error("negative calibration distance");
+    }
+
+    void absorb(Distance& other) {
+        positive_ += other.positive_;
+        zero_ += other.zero_;
+        missing_ += other.missing_;
+        other.flush();
+        for (auto& run : other.runs_)
+            if (!run.empty()) insert(std::move(run));
+    }
+
+    Json summary() {
+        Json median = nullptr;
+        if (positive_ > 0) {
+            double left = 0;
+            std::int64_t count = 0;
+            flush();
+            Run ordered(memory_);
+            for (auto& run : runs_)
+                if (!run.empty()) ordered = combine(std::move(ordered), std::move(run));
+            for (const auto& [value, frequency] : ordered) {
+                count += frequency;
+                if (count > (positive_ - 1) / 2 && left == 0) left = value;
+                if (count > positive_ / 2) {
+                    median = positive_ % 2 ? value : (left + value) / 2;
+                    break;
+                }
+            }
+        }
+        return Json::array({median, positive_, zero_, missing_});
+    }
+
+private:
+    Run combine(Run first, Run second) {
+        if (first.empty()) return second;
+        if (second.empty()) return first;
+        Run merged(memory_);
+        merged.reserve(std::max(first.size(), second.size()));
+        auto a = first.begin(), b = second.begin();
+        while (a != first.end() && b != second.end()) {
+            if (a->first < b->first) merged.push_back(*a++);
+            else if (b->first < a->first) merged.push_back(*b++);
+            else {
+                merged.emplace_back(a->first, a->second + b->second);
+                ++a;
+                ++b;
+            }
+        }
+        merged.insert(merged.end(), a, first.end());
+        merged.insert(merged.end(), b, second.end());
+        return merged;
+    }
+
+    void insert(Run run) {
+        // 优先合并大小接近的有序段，频次使用整数相加。
+        auto level = std::bit_width(run.size()) - 1;
+        while (level < runs_.size() && !runs_[level].empty()) {
+            run = combine(std::move(runs_[level]), std::move(run));
+            level = std::max(level + 1, std::bit_width(run.size()) - 1);
+        }
+        while (runs_.size() <= level) runs_.emplace_back(memory_);
+        runs_[level] = std::move(run);
+    }
+
+    void flush() {
+        if (pending_.empty()) return;
+        std::sort(pending_.begin(), pending_.end());
+        Run run(memory_);
+        for (const auto& bin : pending_) {
+            if (run.empty() || run.back().first != bin.first) run.push_back(bin);
+            else run.back().second += bin.second;
+        }
+        pending_.clear();
+        insert(std::move(run));
+    }
+
+    std::pmr::memory_resource* memory_;
+    Run pending_;
+    std::vector<Run> runs_;
+    std::int64_t positive_ = 0, zero_ = 0, missing_ = 0;
+};
 sse340::OpeningPairOptions pair_options(const Scales& scale) {
     return {scale.wall, scale.events, scale.quantity, scale.price, scale.marketability};
 }
 
 }  // namespace
 
-Json kernel_observations(const StockDay& day, const Evaluation& eval) {
+Json kernel_observations(const StockDay& day, const Evaluation& eval,
+                         const sse340::OpeningScoreResources& resources) {
     using namespace sse340;
     enum Axis { bbo, events, marketability, price, quantity, wall, axis_count };
-    std::array<Distance, axis_count> distances;
+    DistanceMemory memory(resources.graph_budget_bytes);
+    const auto make_distances = [&] {
+        return std::array{Distance(&memory), Distance(&memory), Distance(&memory),
+            Distance(&memory), Distance(&memory), Distance(&memory)};
+    };
+    auto distances = make_distances();
     const auto& stock = eval.candidates;
-    visit_opening_candidates(stock, {1, 1, 1, 1, 1}, [&](const OpeningCandidate& edge) {
-        const auto& retreat = stock.retreats[edge.retreat];
-        const auto& order = stock.orders[edge.replacement];
-        distances[events].add(edge.events);
-        distances[wall].add(edge.seconds);
-        const auto q = static_cast<double>(order.life->quantity);
-        const auto relative = [q](Integer ref) { return ratio_distance(q, static_cast<double>(ref)); };
-        distances[quantity].add(std::log1p(std::min(relative(retreat.quantity), relative(retreat.remaining))));
-        if (std::isfinite(edge.price_distance)) {
-            const auto opponent = order.prestate->before.sides[order.side == Side::buy ? 1 : 0].levels[0].price;
-            distances[price].add(edge.price_distance);
-            distances[bbo].add(static_cast<double>(std::abs(opponent - order.life->price)) / day.tick);
-        }
+    const OpeningPairOptions pair{1, 1, 1, 1, 1};
+    const auto count = stock.retreats.size();
+    const auto grain = resources.idle_slots && count >= 256 ? std::size_t{32} : std::max(count, std::size_t{1});
+    const auto blocks = (count + grain - 1) / grain;
+    const auto limit = std::clamp<Integer>(resources.graph_budget_bytes / (8LL << 20), 1, 16);
+    const auto workers = std::clamp<Integer>(blocks, 1, limit);
+    const auto dispatch = opening_cpp::largest_blocks_first(blocks, [&](std::size_t block) {
+        std::size_t work = 0;
+        for (auto i = block * grain; i < std::min(count, (block + 1) * grain); ++i)
+            work += candidate_range(stock, pair, i).size();
+        return work;
     });
+    using Distances = decltype(distances);
+    std::vector<std::optional<Distances>> parts(workers);
+    {
+        OpeningWorkerLease lease(resources.idle_slots, workers - 1);
+        score_opening_blocks(blocks, lease, workers, [&](int worker, std::size_t job) {
+            if (!parts[worker]) parts[worker].emplace(make_distances());
+            auto& local = *parts[worker];
+            const auto block = dispatch[job];
+            for (auto i = block * grain; i < std::min(count, (block + 1) * grain); ++i) {
+                const auto& retreat = stock.retreats[i];
+                double last_ratio = -1, last_log = 0;
+                OpeningCandidateCounts ignored;
+                visit_candidate_window(stock, pair, i, candidate_range(stock, pair, i), ignored, [&](const OpeningCandidate& edge) {
+                    const auto& order = stock.orders[edge.replacement];
+                    local[events].add(edge.events);
+                    local[wall].add(edge.seconds);
+                    const auto q = static_cast<double>(order.life->quantity);
+                    const auto ratio = std::min(ratio_distance(q, static_cast<double>(retreat.quantity)),
+                        ratio_distance(q, static_cast<double>(retreat.remaining)));
+                    if (ratio != last_ratio) {
+                        last_ratio = ratio;
+                        last_log = std::log1p(ratio);
+                    }
+                    local[quantity].add(last_log);
+                    if (std::isfinite(edge.price_distance)) {
+                        const auto opponent = order.prestate->before.sides[order.side == Side::buy ? 1 : 0].levels[0].price;
+                        local[price].add(edge.price_distance);
+                        local[bbo].add(static_cast<double>(std::abs(opponent - order.life->price)) / day.tick);
+                    }
+                });
+            }
+        });
+    }
+    for (auto& part : parts) {
+        if (part) {
+            for (std::size_t i = 0; i < distances.size(); ++i) distances[i].absorb((*part)[i]);
+            part.reset();
+        }
+    }
     for (const auto& order : stock.orders) {
         const auto& life = *order.life;
         if (!day.window.evidence(life.submit_ts)) continue;
@@ -187,32 +355,45 @@ Json kernel_observations(const StockDay& day, const Evaluation& eval) {
             * static_cast<double>(opponent - life.price) / day.tick) : opening_missing);
     }
     Json result = Json::array({day.date, day.code});
-    for (const auto& distance : distances) result.push_back(distance.summary());
+    for (auto& distance : distances) result.push_back(distance.summary());
     return result;
 }
 
 Values path_support(std::span<const PathEdge> edges, bool bottleneck) {
     struct Node {
-        const PathEdge* edge = nullptr;
-        std::size_t incoming = 0, outgoing = 0;
+        std::size_t next{}, edge{}, incoming{}, outgoing{};
     };
-    std::map<Integer, Node> graph;
-    for (const auto& edge : edges) {
-        auto& source = graph[edge.source];
-        source.edge = &edge;
+    struct Endpoint { Integer id; std::size_t position; };
+    std::vector<Endpoint> endpoints;
+    endpoints.reserve(2 * edges.size());
+    for (std::size_t i = 0; i < edges.size(); ++i) {
+        endpoints.push_back({edges[i].source, 2 * i});
+        endpoints.push_back({edges[i].target, 2 * i + 1});
+    }
+    std::ranges::sort(endpoints, {}, &Endpoint::id);
+    std::vector<std::size_t> ranks(endpoints.size());
+    std::vector<Node> graph;
+    for (std::size_t i = 0; i < endpoints.size(); ++i) {
+        if (!i || endpoints[i - 1].id != endpoints[i].id) graph.emplace_back();
+        ranks[endpoints[i].position] = graph.size() - 1;
+    }
+    for (std::size_t i = 0; i < edges.size(); ++i) {
+        auto& source = graph[ranks[2 * i]];
+        source.edge = i;
+        source.next = ranks[2 * i + 1];
         ++source.outgoing;
-        ++graph[edge.target].incoming;
+        ++graph[source.next].incoming;
     }
     Values result;
-    for (const auto& [id, first] : graph) {
+    for (const auto& first : graph) {
         if (first.incoming != 0) continue;
         const Node* node = &first;
         std::size_t length = 0;
         double minimum = 1.0;
         bool valid = true;
         while (node->outgoing == 1) {
-            const auto& edge = *node->edge;
-            node = &graph.at(edge.target);
+            const auto& edge = edges[node->edge];
+            node = &graph[node->next];
             if (node->incoming != 1 || (bottleneck && (!edge.causal || !(edge.quality > 0.0 && edge.quality <= 1.0)))) {
                 valid = false;
                 break;
@@ -256,8 +437,9 @@ Observations structural_observations(const StockDay& day, const Evaluation& eval
     }
     out["f31.bottleneck_quality"] = path_support(paths, true);
     const auto moves = opening_bbo_moves(day.replay, day.window, eval.prestate.get());
-    for (auto active : {false, true}) {
-        auto lanes = sse340::bbo_support(stock, moves, {pair, scales.price, 1.0, 0.0, active}, resources);
+    auto bbo = sse340::bbo_support(stock, moves, {pair, scales.price, 1.0, 0.0}, resources);
+    for (std::size_t active = 0; active < bbo.size(); ++active) {
+        auto& lanes = bbo[active];
         lanes[0].insert(lanes[0].end(), lanes[1].begin(), lanes[1].end());
         out[active ? "lambda42_act" : "lambda42.best_R"] = std::move(lanes[0]);
     }

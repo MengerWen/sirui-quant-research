@@ -129,7 +129,7 @@ void check_plan(const ds::Plan& plan) {
 }
 
 struct Config {
-    explicit Config(const fs::path& path, std::optional<std::string_view> driver_mode = {});
+    explicit Config(const fs::path& path, std::optional<std::string_view> driver_mode = {}, bool campaign = false);
     fs::path directory, input_directory, scratch, artifacts, probe, runtime, merger;
     Json input, store_config, identity, feature_manifest, reference = nullptr;
     ds::Plan plan;
@@ -146,7 +146,7 @@ struct Config {
     std::string prefix;
 };
 
-Config::Config(const fs::path& path, std::optional<std::string_view> driver_mode)
+Config::Config(const fs::path& path, std::optional<std::string_view> driver_mode, bool campaign)
     : directory(fs::absolute(path).parent_path()) {
     const auto run = Json::parse(read_bytes(path, 8 * mib));
     require(run.at("schema_version").get<std::string>() == "sse340-driver-day-v1", "unknown Shanghai day schema");
@@ -213,13 +213,16 @@ Config::Config(const fs::path& path, std::optional<std::string_view> driver_mode
             "online equity universe must cover six channels");
     }
     const auto& options = run.value("resources", Json::object());
-    extraction.query_workers = limit(options, "query_workers", 2, 1, 2);
+    extraction.query_workers = limit(options, "query_workers", 2, 1, ds::max_query_workers);
+    if (!fast) extraction.query_workers = std::min(extraction.query_workers, online ? 10U : 13U);
+    extraction.inflight_bytes = 3ULL * extraction.query_workers * ds::hard_bytes;
     extraction.page_bytes = limit(options, "page_bytes", 768 * mib, 8 * mib, 4 * gib);
     extraction.pandas_infer_string = input.value("pandas_infer_string", false);
-    const auto legacy_initial_limit = 15 - extraction.query_workers - (extraction.query_workers > 1);
+    const auto legacy_initial_limit = 15 - std::min(extraction.query_workers, online ? 10U : 13U)
+        - (extraction.query_workers > 1);
     // Online extraction counts the feeder, probe input pump, receiver and background clock publisher.
     const auto initial_limit = legacy_initial_limit - (online ? 3 : 0);
-    initial = std::min<unsigned>(limit(options, "initial_workers", std::min(12U, initial_limit), 1, legacy_initial_limit), initial_limit);
+    initial = std::min<unsigned>(limit(options, "initial_workers", std::min(12U, initial_limit), 1, 16), initial_limit);
     final = std::min<unsigned>(limit(options, "final_workers", 16, initial, 16), online ? 14 : 16);
     clock_memory = (online ? 9 : 6) * gib;
     if (online) packet_memory = limit(options, "pending_packet_bytes", 4 * gib, mib, 4 * gib);
@@ -259,7 +262,10 @@ Config::Config(const fs::path& path, std::optional<std::string_view> driver_mode
             !plan.l1_trade_counts.empty() && plan.l1_trade_counts.size() == plan.codes.size(),
             "live run requires S3, account resource ledger, full clock coverage and full L1 workload coverage");
     }
-    if (run.contains("reference")) {
+    require(!campaign || run.contains("reference"), "campaign day requires an explicit reference");
+    if (run.contains("reference") && run.at("reference").is_null())
+        require(campaign && fast, "an explicit null reference requires a production-fast campaign");
+    if (run.contains("reference") && !run.at("reference").is_null()) {
         reference = signed_json(directory, run.at("reference"));
         for (const auto& code : score_codes) (void)reference.at(code).at("factors");
     }
@@ -272,7 +278,7 @@ Config::Config(const fs::path& path, std::optional<std::string_view> driver_mode
             {"driver_sha256", pub::hash_file("/proc/self/exe").sha256},
             {"probe_sha256", probe_binding.value("sha256", Json(nullptr))}, {"probe_dependencies", dependencies},
             {"merger_sha256", merger_binding.value("sha256", Json(nullptr))}, {"input_sha256", run.at("input").at("sha256")},
-            {"reference_sha256", run.contains("reference") ? run.at("reference").at("sha256") : Json(nullptr)}}}};
+            {"reference_sha256", reference.is_null() ? Json(nullptr) : run.at("reference").at("sha256")}}}};
     if (online) identity["scientific_identity"]["clock"] = equity_clock;
     if (fast) {
         auto& execution = identity.at("execution");
@@ -321,11 +327,11 @@ std::unique_ptr<pub::ObjectStore> storage(const Config& cfg) {
     return pub::s3_store(std::move(options));
 }
 
-ds::Fetch fetch_for(const Config& cfg) {
+ds::Fetch fetch_for(const Config& cfg, unsigned workers = 0) {
     if (cfg.live) {
         const auto client = signed_path(cfg.input_directory, cfg.input.at("prepared_mysql"));
         const auto calendar = signed_path(cfg.input_directory, cfg.input.at("trading_calendar"));
-        return ds::doris_source(calendar, cfg.extraction.query_workers, client);
+        return ds::doris_source(calendar, workers ? workers : cfg.extraction.query_workers, client);
     }
     std::map<std::string, fs::path> sources;
     for (const auto& table : cfg.plan.tables)
@@ -920,7 +926,7 @@ Json ledger_binding(const Config& cfg) {
 struct Campaign {
     std::vector<fs::path> days;
     std::string attempt;
-    unsigned slots = 16, prefetch = 2, light_rows = 256, heavy_workers = 4;
+    unsigned slots = 16, prefetch = 2, light_rows = 256, heavy_workers = 0;
     unsigned stop_days = 0, stop_stocks = 0, test_heavy_delay = 0, test_io_delay = 0;
     std::uint64_t memory = fast_memory_limit;
 };
@@ -948,7 +954,7 @@ private:
         std::size_t index;
     };
     void score(Input input, const ChannelClock& axis, const OpeningRuntime* runtime,
-        unsigned slots, bool heavy, const Campaign& campaign);
+        unsigned slots, bool heavy, const Campaign& campaign, OpeningWorkerSlots* shared_slots);
     std::uint64_t clock_reservation() const;
 
     const DayClock& clock;
@@ -1021,7 +1027,7 @@ std::optional<Json> FastDay::verify() try {
 }
 
 void FastDay::score(Input input, const ChannelClock& axis, const OpeningRuntime* runtime,
-    unsigned slots, bool heavy, const Campaign& campaign) {
+    unsigned slots, bool heavy, const Campaign& campaign, OpeningWorkerSlots* shared_slots) {
     const auto begin = PhaseTrace::now();
     const auto& stock = input.stock;
     const auto& item = cfg.input.at("stocks").at(stock.code);
@@ -1036,7 +1042,8 @@ void FastDay::score(Input input, const ChannelClock& axis, const OpeningRuntime*
     if (runtime) {
         OpeningWorkerSlots idle(slots - 1);
         const OpeningScoreResources resources{static_cast<Integer>(graph ? graph : default_graph_bytes),
-            heavy && slots > 1 ? &idle : nullptr, nullptr, static_cast<Integer>(input.rows)};
+            shared_slots ? shared_slots : heavy && slots > 1 ? &idle : nullptr,
+            nullptr, static_cast<Integer>(input.rows)};
         row = opening_factor_row(contiguous_stock(envelope), *runtime, resources);
     } else {
         Probe probe(cfg.probe, {"opening-stock-stream", cfg.runtime.string(), "1", "1",
@@ -1075,9 +1082,12 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
     require(!objects->head(store.object_key(fast_commit_path(date))), date + " day COMMIT changed during campaign preflight");
     values.resize(cfg.score_codes.size());
     input_hashes.resize(values.size());
-    const auto slots = 2 + cfg.extraction.query_workers + (cfg.extraction.query_workers > 1);
+    auto extraction = cfg.extraction;
+    extraction.query_workers = std::min(extraction.query_workers, campaign.slots - 4);
+    extraction.inflight_bytes = 3ULL * extraction.query_workers * ds::hard_bytes;
+    const auto slots = 2 + extraction.query_workers + (extraction.query_workers > 1);
     const auto extraction_bytes = 2 * cfg.extraction.page_bytes +
-        cfg.extraction.query_workers * (ds::hard_bytes * 3ULL) + cfg.packet_memory;
+        extraction.inflight_bytes + cfg.packet_memory;
     require(slots < campaign.slots && reservation() + extraction_bytes < campaign.memory,
         date + " fast extraction reservation exceeds shared resources");
     const auto max_stock_bytes = campaign.memory - reservation() - extraction_bytes;
@@ -1085,7 +1095,7 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
     pool.acquire_service(slots, extraction_bytes, index);
     try {
         const auto begin = PhaseTrace::now();
-        const auto fetch = fetch_for(cfg);
+        const auto fetch = fetch_for(cfg, extraction.query_workers);
         auto remaining = cfg.channel_stocks;
         std::array<ClockRows, 7> clock_rows;
         std::array<std::vector<Input>, 7> waiting;
@@ -1128,18 +1138,21 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
                 date + "/" + code + " exceeds the fast graph and input memory budget");
             const bool heavy = priority.contains(code) || input.rows >= cfg.heavy_rows || graph > default_graph_bytes;
             const auto kind = heavy ? Kind::heavy : input.rows <= campaign.light_rows ? Kind::light : Kind::normal;
-            const auto workers = heavy && runtime ? std::min(campaign.heavy_workers, campaign.slots - slots) : 1U;
+            const bool dynamic = heavy && runtime && !campaign.heavy_workers;
+            const auto workers = heavy && runtime && campaign.heavy_workers
+                ? std::min(campaign.heavy_workers, campaign.slots - slots) : 1U;
+            auto* shared = dynamic ? &pool.idle_slots() : nullptr;
             pool.submit(index, kind, graph_bytes, std::move(buffers),
-                [this, input = std::move(input), axis = std::move(axis), runtime, workers, heavy, &campaign]() mutable {
+                [this, input = std::move(input), axis = std::move(axis), runtime, workers, heavy, shared, &campaign]() mutable {
                     const auto code = input.stock.code;
                     try {
-                        score(std::move(input), *axis, runtime, workers, heavy, campaign);
+                        score(std::move(input), *axis, runtime, workers, heavy, campaign, shared);
                     } catch (const Interrupted&) {
                         throw;
                     } catch (const std::exception& error) {
                         throw std::runtime_error(date + "/" + code + " " + error.what());
                     }
-                }, workers, sequence_bytes);
+                }, workers, sequence_bytes, dynamic);
         };
         queries = ds::stream(cfg.plan, fetch, [&](ds::Stock stock) {
             pool.check();
@@ -1194,7 +1207,7 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
                 }
                 waiting.at(channel).clear();
             }
-        }, cfg.extraction);
+        }, extraction);
         const auto extract_done = PhaseTrace::now();
         trace.record(Phase::extract, begin, extract_done);
         if (queries.drain_seconds > 0.0) {
@@ -1298,7 +1311,7 @@ Json run_fast(const DayClock& clock, const Campaign& campaign, Config first) {
     // Inspect all committed days before feeding any unaccepted date. A damaged
     // middle date must stop recovery before new market work begins.
     for (std::size_t i = 0; i < results.size(); ++i) {
-        auto cfg = i == 0 ? first : Config(campaign.days[i], "production-fast");
+        auto cfg = i == 0 ? first : Config(campaign.days[i], "production-fast", true);
         require(cfg.plan.date > previous && same_execution(cfg),
             "campaign requires chronological dates with the same input mode, transport and ledger");
         previous = cfg.plan.date;
@@ -1339,7 +1352,7 @@ Json run_fast(const DayClock& clock, const Campaign& campaign, Config first) {
         for (std::size_t i = 0; i < results.size(); ++i) {
             pool.check();
             if (!results[i].is_null()) continue;
-            auto cfg = i == 0 ? first : Config(campaign.days[i], "production-fast");
+            auto cfg = i == 0 ? first : Config(campaign.days[i], "production-fast", true);
             require(config_identity(cfg) == identities[i], "day configuration changed after campaign preflight");
             auto day = std::make_shared<FastDay>(std::move(cfg), clock, campaign.test_io_delay);
             pool.begin(i, day->reservation(), day->cfg.compute_bytes,
@@ -1378,7 +1391,8 @@ Campaign campaign_config(const fs::path& path, int argc, char** argv) {
     plan.prefetch = limit(document, "prefetch_days", 2, 1, 2);
     plan.memory = limit(document, "memory_bytes", fast_memory_limit, 256 * mib, fast_memory_limit);
     plan.light_rows = limit(document, "light_stock_max_rows", 256, 0, 10'000);
-    plan.heavy_workers = limit(document, "heavy_workers", 4, 1, plan.slots - 1);
+    if (document.contains("heavy_workers"))
+        plan.heavy_workers = limit(document, "heavy_workers", 4, 1, plan.slots - 1);
     const auto& days = document.at("days");
     require(days.is_array() && !days.empty() && days.size() <= 601, "campaign requires 1–601 day configurations");
     for (const auto& day : days) plan.days.push_back(resolve(fs::absolute(path).parent_path(), {{"path", day}}, "path"));
@@ -1406,7 +1420,7 @@ int run(int argc, char** argv) {
     const DayClock clock;
     if (command == "campaign") {
         const auto plan = campaign_config(argv[2], argc, argv);
-        std::cout << run_fast(clock, plan, Config(plan.days.front(), "production-fast")).dump() << '\n';
+        std::cout << run_fast(clock, plan, Config(plan.days.front(), "production-fast", true)).dump() << '\n';
         return 0;
     }
     require(command == "run" || command == "verify", "unknown SSE driver command");

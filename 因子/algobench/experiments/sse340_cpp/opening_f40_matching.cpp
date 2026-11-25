@@ -63,7 +63,7 @@ struct F40RowMaximum {
 F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
     std::span<const std::size_t> rows, std::span<const std::size_t> columns, const F40CandidateOptions& options,
     OpeningGraphBudget& budget, OpeningWorkerSlots* idle_slots, OpeningGraphBudget::Reservation* audit,
-    std::uint64_t* timings, int scan_limit) {
+    std::uint64_t* timings, int scan_limit, std::span<double> cost_maxima) {
     OpeningMatchClock clock(timings != nullptr);
     if (rows.size() + columns.size() > static_cast<std::size_t>(INT32_MAX))
         throw std::length_error("F40 graph exceeds native node ranks");
@@ -82,7 +82,9 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
     {
         OpeningGraphBudget::Reservation scan_workspace(budget);
         std::vector<F40Dsu> dsus;
-        result.scan = visit_f40_scored_tiles(stock, episodes, rows, columns, options, idle_slots, scan_limit,
+        auto scan_options = options;
+        if (!cost_maxima.empty()) scan_options.penalty = 0;
+        result.scan = visit_f40_scored_tiles(stock, episodes, rows, columns, scan_options, idle_slots, scan_limit,
             [&](int workers, std::size_t) {
                 result.scan_workers = workers;
                 scan_workspace.grow((workers - 1) * (32 * 16'384 + 4 * static_cast<Integer>(node_count)));
@@ -92,7 +94,7 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
                 auto& dsu = dsus[worker];
                 if (dsu.parent.empty()) dsu.reset(node_count);
                 Integer row = -1, count = 0;
-                const auto positive = tile.visit_positive(options.penalty, [&](Integer left, Integer right, double weight) {
+                const auto connect = [&](Integer left, Integer right, double weight) {
                     if (row != left) {
                         if (count) degrees[row] += count;
                         row = left;
@@ -102,7 +104,28 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
                     ++count;
                     dsu.connect(left_count + static_cast<Position>(right));
                     if (summarize) maxima[left].observe(static_cast<Position>(right), weight);
-                });
+                };
+                Integer positive = 0;
+                if (cost_maxima.empty()) positive = tile.visit_positive(options.penalty, connect);
+                else {
+                    auto current_row = tile.rows.front();
+                    double maximum = cost_maxima[rows[current_row]];
+                    for (std::size_t i = 0; i < tile.weights.size(); ++i) {
+                        const auto left = tile.rows[i];
+                        if (left != current_row) {
+                            cost_maxima[rows[current_row]] = maximum;
+                            current_row = left;
+                            maximum = cost_maxima[rows[current_row]];
+                        }
+                        const auto weight = tile.weights[i];
+                        maximum = std::max(maximum, weight);
+                        if (weight > options.penalty) {
+                            connect(left, tile.columns[i], weight);
+                            ++positive;
+                        }
+                    }
+                    cost_maxima[rows[current_row]] = maximum;
+                }
                 if (count) degrees[row] += count;
                 return positive;
             });
@@ -293,9 +316,11 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
 
 }  // namespace
 
-F40Matching match_f40_opening(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
+static F40Matching match_f40(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
     const F40CandidateOptions& options, Integer graph_budget_bytes, OpeningWorkerSlots* idle_slots,
-    bool capture_candidates, StreamTimings* timings) {
+    bool capture_candidates, StreamTimings* timings, std::span<double> cost_maxima) {
+    if (!cost_maxima.empty() && cost_maxima.size() != episodes.size())
+        throw std::invalid_argument("F40 cost support must have one position per episode");
     OpeningGraphBudget budget(graph_budget_bytes);
     OpeningGraphBudget::Reservation axes(budget);
     axes.grow(16 * static_cast<Integer>(episodes.size() + stock.orders.size()));
@@ -325,7 +350,7 @@ F40Matching match_f40_opening(const OpeningCandidateStock& stock, std::span<cons
         auto* audit = capture_candidates ? (side == 0 ? &buy_audit : &sell_audit) : nullptr;
         auto* side_timings = timings ? timings->data() + (side ? f40_sell_scan_ns : f40_buy_scan_ns) : nullptr;
         return match_side(stock, episodes, rows[side], columns[side], options, budget, idle_slots, audit,
-            side_timings, scan_limit);
+            side_timings, scan_limit, cost_maxima);
     };
     std::array<F40Side, 2> sides;
     const OpeningWorkerLease side_worker(idle_slots,
@@ -364,6 +389,18 @@ F40Matching match_f40_opening(const OpeningCandidateStock& stock, std::span<cons
     std::stable_sort(result.selected.begin(), result.selected.end(),
         [&](const auto& a, const auto& b) { return selected_key(a) < selected_key(b); });
     return result;
+}
+
+F40Matching match_f40_opening(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
+    const F40CandidateOptions& options, Integer graph_budget_bytes, OpeningWorkerSlots* idle_slots,
+    bool capture_candidates, StreamTimings* timings) {
+    return match_f40(stock, episodes, options, graph_budget_bytes, idle_slots, capture_candidates, timings, {});
+}
+
+F40Matching match_f40_opening_with_cost(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
+    const F40CandidateOptions& options, Integer graph_budget_bytes, OpeningWorkerSlots* idle_slots,
+    std::span<double> cost_maxima) {
+    return match_f40(stock, episodes, options, graph_budget_bytes, idle_slots, false, nullptr, cost_maxima);
 }
 
 OpeningF40Factors score_f40_opening(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,

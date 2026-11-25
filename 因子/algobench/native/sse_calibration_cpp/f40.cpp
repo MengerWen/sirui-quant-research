@@ -1,5 +1,6 @@
 #include "calibration.hpp"
 #include "opening_f40_matching.hpp"
+#include "../szse_calibration_cpp/graph_pool.hpp"
 
 #include <cmath>
 #include <numeric>
@@ -70,9 +71,17 @@ Axes eligible_orders(const OpeningCandidateStock& stock) {
 
 }  // namespace
 
-Observations f40_observations(const StockDay& day, const Evaluation& eval, const StageParameters& parameters,
+bool same_f40_gates(const StageParameters& a, const StageParameters& b) {
+    return std::tie(a.episode_wall, a.episode_gap, a.search_wall, a.search_gap, a.maximum_price,
+                    a.scales.wall, a.scales.events, a.scales.price, a.scales.quantity)
+        == std::tie(b.episode_wall, b.episode_gap, b.search_wall, b.search_gap, b.maximum_price,
+                    b.scales.wall, b.scales.events, b.scales.price, b.scales.quantity);
+}
+
+static Observations observe(const StockDay& day, const Evaluation& eval, const StageParameters& parameters,
                               std::size_t stage, const sse340::OpeningScoreResources& resources, Json& audit,
-                              bool keep_selected) {
+                              bool keep_selected, szse_calibration::GraphPool* pool = nullptr,
+                              Observations* cost = nullptr, Json* cost_audit = nullptr) {
     using namespace sse340;
     const auto& stock = eval.candidates;
     const auto episodes = opening_f40_episodes(stock, parameters.episode_wall, parameters.episode_gap, true);
@@ -141,7 +150,32 @@ Observations f40_observations(const StockDay& day, const Evaluation& eval, const
         return {{"lambda40", std::move(best)}};
     }
     if (stage != 3) throw std::logic_error("unknown F40 stage");
-    const auto matching = match_f40_opening(stock, episodes, options, resources.graph_budget_bytes, resources.idle_slots);
+    Values maxima(cost ? episodes.size() : 0);
+    const auto match = [&](Integer bytes) {
+        return match_f40_opening_with_cost(stock, episodes, options, bytes, resources.idle_slots, maxima);
+    };
+    const auto matching = [&] {
+        if (!pool) return match(resources.graph_budget_bytes);
+        std::uint64_t edges = 0;
+        for (const auto& episode : episodes) {
+            const auto& axis = columns[lane(stock.orders[episode.order_slot].side)];
+            const auto after = [&](Integer time, std::size_t slot) { return time < stock.orders[slot].life->submit_ts; };
+            const auto first = std::upper_bound(axis.begin(), axis.end(), episode.end_time, after);
+            const auto last = std::upper_bound(first, axis.end(), episode.end_time + options.wall_ns, after);
+            edges += last - first;
+        }
+        const auto nodes = episodes.size() + stock.orders.size();
+        const auto base = szse_calibration::f40_reservation(*pool, nodes, edges);
+        const auto bytes = std::min<std::uint64_t>(pool->stock_limit(), base + (16ULL << 20) + 80 * nodes);
+        const auto lease = pool->acquire(bytes, resources.idle_slots);
+        return match(bytes);
+    }();
+    if (cost) {
+        *cost_audit = {{"code", day.code}, {"episodes", episodes.size()},
+            {"candidates", matching.scans[0].eligible + matching.scans[1].eligible},
+            {"retained_candidates", std::ranges::count_if(maxima, [](double value) { return value > 0.0; })}};
+        *cost = {{"lambda40", std::move(maxima)}};
+    }
     std::vector<PathEdge> paths;
     paths.reserve(matching.selected.size());
     Json selected = Json::array();
@@ -163,6 +197,17 @@ Observations f40_observations(const StockDay& day, const Evaluation& eval, const
     audit["matching_sha256"] = hash(selected);
     if (keep_selected) audit["selected"] = std::move(selected);
     return {{"theta40_L", std::move(lengths)}};
+}
+
+Observations f40_observations(const StockDay& day, const Evaluation& eval, const StageParameters& parameters,
+        std::size_t stage, const sse340::OpeningScoreResources& resources, Json& audit, bool selected) {
+    return observe(day, eval, parameters, stage, resources, audit, selected);
+}
+
+Observations admitted_f40_observations(const StockDay& day, const Evaluation& eval,
+        const StageParameters& parameters, szse_calibration::GraphPool& pool, sse340::OpeningWorkerSlots* slots,
+        Json& audit, bool selected, Observations* cost, Json* cost_audit) {
+    return observe(day, eval, parameters, 3, {0, slots}, audit, selected, &pool, cost, cost_audit);
 }
 
 }  // namespace sse_calibration

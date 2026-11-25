@@ -498,7 +498,7 @@ void check_full(decltype(&opening_scored_orders) old, const char* runtime) {
     check(expected.orders.size() >= 5000 && expected.matching.f40_positive > 10000
         && expected.matching.bbo_edges[0] > 1000 && expected.matching.bbo_edges[1] > 1000
         && !expected.template_winners.empty(), "full replay fixture has insufficient coverage");
-    for (const int threads : {1, 16}) {
+    for (const int threads : {1, 4, 16}) {
         OpeningWorkerSlots slots(threads - 1);
         StreamTimings timing{};
         const auto actual = opening_scored_orders(replay, window, p, {tight_budget, &slots, &timing});

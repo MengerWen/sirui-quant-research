@@ -26,6 +26,9 @@ struct F40Matching {
 F40Matching match_f40_opening(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
     const F40CandidateOptions& options, Integer graph_budget_bytes, OpeningWorkerSlots* idle_slots = nullptr,
     bool capture_candidates = false, StreamTimings* timings = nullptr);
+F40Matching match_f40_opening_with_cost(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
+    const F40CandidateOptions& options, Integer graph_budget_bytes, OpeningWorkerSlots* idle_slots,
+    std::span<double> cost_maxima);
 
 struct OpeningF40Factors {
     OpeningFactorReduction<opening_f40_ids.size()> factors;

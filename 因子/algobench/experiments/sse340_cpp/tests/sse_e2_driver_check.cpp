@@ -1,15 +1,19 @@
 #include "../driver.hpp"
+#include "../../../native/object_publication/tests/mock_s3.hpp"
 
 #include <parquet/arrow/reader.h>
 
 #include <bit>
 #include <cmath>
 #include <iostream>
+#include <sys/wait.h>
+#include <unistd.h>
 
 namespace sse340::driver {
 namespace {
 
 constexpr std::string_view fixture_date = "2024-07-22";
+constexpr std::array campaign_dates{"2024-07-22", "2024-07-23", "2024-07-24", "2024-07-25", "2024-07-26"};
 
 Json json(const fs::path& path) { return Json::parse(read_bytes(path, 8 * mib)); }
 
@@ -41,7 +45,7 @@ void prepare(const fs::path& root) {
     }
 
     Json paths = Json::array();
-    for (const std::string date : {"2024-07-22", "2024-07-23", "2024-07-24"}) {
+    for (const std::string date : campaign_dates) {
         auto cfg = base;
         auto input = signed_json(root, base.at("input"));
         const auto target = root / "campaign" / date;
@@ -49,12 +53,12 @@ void prepare(const fs::path& root) {
         cfg["date"] = date;
         cfg["scratch_root"] = (root / "campaign/scratch").string();
         cfg["store"]["root"] = (root / "campaign/objects").string();
-        cfg["resources"]["query_workers"] = 1;
+        cfg["resources"]["query_workers"] = date == fixture_date ? 4 : 1;
         cfg["resources"]["page_bytes"] = 8 * mib;
         cfg["resources"]["pending_packet_bytes"] = 8 * mib;
         cfg["resources"]["fast_clock_bytes"] = 32 * mib;
         cfg["resources"]["heavy_rows"] = 80'000;
-        if (date != fixture_date) cfg.erase("reference");
+        if (date != fixture_date) cfg["reference"] = nullptr;
         auto& plan = input.at("plan");
         plan["date"] = date;
         plan["data_time_upper_bound"] = date + " 09:35:00";
@@ -70,10 +74,71 @@ void prepare(const fs::path& root) {
         write(input_file, input);
         cfg["input"] = sign(input_file);
         write(target / "day.json", cfg);
-        paths.push_back((target / "day.json").string());
+        if (paths.size() < 3) paths.push_back((target / "day.json").string());
     }
     write(root / "campaign.json", Json{{"schema_version", "sse340-driver-campaign-v1"}, {"attempt", "campaign"},
         {"days", paths}, {"heavy_workers", 2}, {"memory_bytes", 1500 * mib}, {"light_stock_max_rows", 256}});
+}
+
+void s3_campaign(const fs::path& root, const fs::path& driver) {
+    test::MockS3 mock;
+    require(setenv("AWS_ACCESS_KEY_ID", test::access_key, 1) == 0
+        && setenv("AWS_SECRET_ACCESS_KEY", test::secret_key, 1) == 0
+        && setenv("AWS_SESSION_TOKEN", test::session_token, 1) == 0, "cannot set loopback S3 fixture credentials");
+    auto campaign = json(root / "campaign.json");
+    campaign.erase("heavy_workers");
+    campaign["days"] = Json::array();
+    campaign["memory_bytes"] = 4 * gib;
+    for (const auto* date : campaign_dates) {
+        const auto dir = root / "campaign" / date;
+        auto day = json(dir / "day.json");
+        day["scratch_root"] = (root / "loopback-scratch").string();
+        if (date == campaign_dates.back()) day["resources"]["query_workers"] = 16;
+        day["store"] = {{"backend", "s3"}, {"endpoint", mock.endpoint()}, {"bucket", "a2mock"}, {"prefix", "sse"}};
+        write(dir / "loopback.json", day);
+        campaign["days"].push_back((dir / "loopback.json").string());
+    }
+    const auto manifest = root / "loopback.json";
+    write(manifest, campaign);
+    const auto run = [&] {
+        const auto pid = fork();
+        require(pid >= 0, "cannot fork SSE campaign fixture");
+        if (!pid) {
+            execl(driver.c_str(), driver.c_str(), "campaign", manifest.c_str(), nullptr);
+            _exit(127);
+        }
+        int status;
+        require(waitpid(pid, &status, 0) == pid && WIFEXITED(status), "SSE campaign fixture terminated");
+        return WEXITSTATUS(status);
+    };
+    const auto missing = root / "campaign" / campaign_dates.back() / "loopback.json";
+    auto last = json(missing);
+    last.erase("reference");
+    write(missing, last);
+    pub::S3Options config;
+    config.endpoint = mock.endpoint();
+    config.bucket = "a2mock";
+    config.access_key = test::access_key;
+    config.secret_key = test::secret_key;
+    config.session_token = test::session_token;
+    auto store = pub::s3_store(std::move(config));
+    require(run() == 1 && !store->head("sse/day_receipts/2024-07-22/model328/COMMIT.json"),
+        "campaign accepted a missing reference or published before preflight");
+    last["reference"] = nullptr;
+    write(missing, last);
+    require(run() == 0 && run() == 0, "five-day loopback S3 campaign or readback failed");
+    for (const auto* date : campaign_dates) {
+        const auto key = std::string("sse/day_receipts/") + date + "/model328/COMMIT.json";
+        const auto bytes = pub::read_object(*store, key, 4 * mib);
+        require(bytes.has_value(), "missing loopback S3 COMMIT");
+        const auto commit = Json::parse(bytes->bytes);
+        require(commit.at("signed_factor_comparison") == (std::string_view(date) == fixture_date),
+            "S3 campaign did not preserve the requested signed-reference scope");
+        const auto& panel = commit.at("panel");
+        pub::verify(*store, std::string("sse/model328/shards/date=") + date + ".parquet",
+            panel.at("sha256").get<std::string>(), panel.at("bytes").get<std::uint64_t>());
+    }
+    require(mock.signed_requests() > 0 && mock.auth_failures() == 0, "loopback S3 authentication failure");
 }
 
 std::shared_ptr<arrow::Table> parquet_table(const fs::path& path) {
@@ -161,6 +226,7 @@ int main(int argc, char** argv) {
     try {
         const std::string_view command(argc > 1 ? argv[1] : "");
         if (command == "prepare" && argc == 3) prepare(argv[2]);
+        else if (command == "s3-campaign" && argc == 4) s3_campaign(argv[2], argv[3]);
         else if (command == "parity" && argc == 4) parity(argv[2], argv[3]);
         else if (command == "signed-zero" && argc == 3) signed_zero(argv[2]);
         else if (command == "tamper-panel" && argc == 3) tamper_panel(argv[2]);

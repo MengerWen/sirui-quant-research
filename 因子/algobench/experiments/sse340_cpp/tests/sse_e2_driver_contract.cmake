@@ -121,6 +121,8 @@ if(NOT scored EQUAL 0)
     message(FATAL_ERROR "all-signed campaign recomputed stocks")
 endif()
 message(STATUS "All three days independently reverified in ${resumed_seconds}s with 0 rescored stocks")
+expect(0 "${check}" s3-campaign "${root}" "${driver}")
+message(STATUS "Five-day loopback S3 campaign verified signed and explicit-null references")
 
 set(middle_panel "${campaign_store}/model328/shards/date=2024-07-23.parquet")
 file(COPY_FILE "${middle_panel}" "${root}/middle-panel-original")
