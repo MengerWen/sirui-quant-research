@@ -375,6 +375,7 @@ static OpeningFactorReduction<opening_repost_ids.size()> score_opening_reposts(c
         missing.score = -1.0;
         pairs->chain.assign(stock.retreats.size(), missing);
         pairs->templates.assign(stock.retreats.size(), missing);
+        pairs->retreat.assign(stock.retreats.size(), missing);
         pair_counts.resize(boundaries.size() - 1);
     }
     if (limit > 1) {
@@ -476,6 +477,7 @@ static OpeningFactorReduction<opening_repost_ids.size()> score_opening_reposts(c
                 consider(cancel_first ? 0 : 1, cancelled);
                 consider(2, cancelled);
                 consider(3, cancelled, urgency);
+                if (pairs) save_pair(cancelled, pairs->retreat[edge.retreat]);
             }
             const auto plain = score_pair(stock, edge, pair, residual);
             if (pairs) {
@@ -533,6 +535,7 @@ static OpeningFactorReduction<opening_repost_ids.size()> score_opening_reposts(c
         }
         order_pair_winners(stock, pairs->chain);
         order_pair_winners(stock, pairs->templates);
+        order_pair_winners(stock, pairs->retreat);
     }
     return summarize<n>(stock, output, pair.horizon_ns, sink);
 }
@@ -624,8 +627,7 @@ std::array<double, 3> response_profile(const OpeningCandidateStock& stock, const
         / static_cast<double>(cancel.remaining), options.quantity_reduction_scale);
     const auto retreat = next.order->has_add()
         ? std::max(saturation(-candidate.directed, options.price_scale), shrink)
-        : numpy_saturation(static_cast<double>(std::max<Integer>(cancel.remaining - next.life->quantity, 0))
-            / static_cast<double>(cancel.remaining), options.quantity_reduction_scale);
+        : shrink;
     if (!next.order->has_add() && options.active_priority_only) {
         const auto opponent = next.prestate->before.sides[1 - side_index(old.side)].levels[0].price;
         chase = opponent > 0 ? numpy_saturation(static_cast<int>(old.side) * static_cast<double>(opponent - old.life->price),
@@ -949,15 +951,15 @@ std::array<double, 2> bbo_amplitudes(const OpeningCandidateStock& stock, const O
         opening_cpp::opening_math::numpy_expm1({&value, 1});
         return -value;
     });
+    const auto reduction = static_cast<double>(std::max<Integer>(cancel.remaining - next.life->quantity, 0))
+        / static_cast<double>(cancel.remaining);
     double retreat;
     if (next.order->has_add()) {
-        const auto reduction = static_cast<double>(std::max<Integer>(cancel.remaining - next.life->quantity, 0))
-            / static_cast<double>(cancel.remaining);
         retreat = std::max(cache.price.get(std::max(-row.directed, 0.0),
             [&](double input) { return saturation(input, options.chase_price_scale); }),
             cache.quantity.get(reduction, [&](double input) { return saturation(input, options.retreat_quantity_scale); }));
     } else {
-        retreat = static_cast<double>(cancel.quantity) / static_cast<double>(cancel.remaining);
+        retreat = cache.quantity.get(reduction, [&](double input) { return saturation(input, options.retreat_quantity_scale); });
         if (options.active_pure) {
             const auto opponent = next.prestate->before.sides[1 - side_index(old.side)].levels[0].price;
             chase = opponent > 0 ? numpy_saturation(static_cast<int>(old.side) * static_cast<double>(opponent - old.life->price),

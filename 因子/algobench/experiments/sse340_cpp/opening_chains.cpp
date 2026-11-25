@@ -106,7 +106,7 @@ double nonperiodicity(const OpeningCandidateStock& stock, const Component& compo
     for (std::size_t i = 1; i < component.members.size(); ++i) {
         const auto elapsed = stock.orders[component.members[i]].life->submit_ts
             - stock.orders[component.members[i - 1]].life->submit_ts;
-        intervals.push_back(static_cast<double>(elapsed / 1000) / 1e6);
+        intervals.push_back(static_cast<double>(elapsed / second) + static_cast<double>((elapsed % second) / 1000) / 1e6);
     }
     math::CompensatedSum interval_sum;
     for (const auto interval : intervals) interval_sum.add(interval);

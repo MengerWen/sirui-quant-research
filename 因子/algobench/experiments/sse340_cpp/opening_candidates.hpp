@@ -137,7 +137,7 @@ using OpeningImpactEvidenceSink = std::function<void(std::size_t, const OpeningP
 
 struct OpeningRepostPairWinners {
     OpeningCandidateCounts counts;
-    std::vector<OpeningPairWinner> chain, templates;
+    std::vector<OpeningPairWinner> chain, templates, retreat;
 };
 
 OpeningFactorReduction<opening_repost_ids.size()> opening_repost_factors(const OpeningCandidateStock& stock,

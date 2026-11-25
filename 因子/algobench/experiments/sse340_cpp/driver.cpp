@@ -457,19 +457,7 @@ void Day::load_checkpoints() {
 Json Day::score(ClockPublication* clocks, const ds::ResourceLedger* ledger) {
     const bool build_clocks = clocks && (!clocks->ready() || stocks.size() != cfg.score_codes.size());
     if (stocks.size() == cfg.score_codes.size() && !build_clocks) return {{"newly_scored", 0}, {"reused", reused}};
-    auto fetch = fetch_for(cfg);
-    if (cfg.online) {
-        fetch = [&, source = std::move(fetch)](const ds::Query& query, const ds::Options& options, ds::Metrics& metrics) {
-            const auto started = PhaseTrace::now();
-            const auto previous = metrics.drain_seconds;
-            auto result = source(query, options, metrics);
-            const auto done = PhaseTrace::now();
-            const auto drain = std::chrono::duration_cast<Tick::duration>(
-                std::chrono::duration<double>(metrics.drain_seconds - previous));
-            trace.record(Phase::io, std::max(started, done - drain), done);
-            return result;
-        };
-    }
+    const auto fetch = fetch_for(cfg);
     std::optional<ds::ResourceLedger::Lease> initial_lease, final_lease;
     if (ledger) {
         initial_lease = ledger->try_acquire(cfg.initial + (cfg.online ? 3 : 1), cfg.compute_bytes + (cfg.online ? 0 : cfg.clock_memory), "sse340-probe");
@@ -626,7 +614,13 @@ Json Day::score(ClockPublication* clocks, const ds::ResourceLedger* ledger) {
                 }
             }
         }, cfg.extraction, ledger);
-        trace.record(Phase::extract, extraction_started);
+        const auto extraction_done = PhaseTrace::now();
+        trace.record(Phase::extract, extraction_started, extraction_done);
+        if (cfg.online && extraction.drain_seconds > 0.0) {
+            const auto drain = std::chrono::duration_cast<Tick::duration>(
+                std::chrono::duration<double>(extraction.drain_seconds));
+            trace.record(Phase::io, std::max(extraction_started, extraction_done - drain), extraction_done);
+        }
         if (build_clocks) {
             require(std::all_of(outstanding.begin(), outstanding.end(), [](auto count) { return count == 0; }),
                 "A1 did not return all signed online clock security groups");
@@ -1091,17 +1085,7 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
     pool.acquire_service(slots, extraction_bytes, index);
     try {
         const auto begin = PhaseTrace::now();
-        const auto source = fetch_for(cfg);
-        const auto fetch = [&](const ds::Query& query, const ds::Options& options, ds::Metrics& metrics) {
-            const auto previous = metrics.drain_seconds;
-            const auto started = PhaseTrace::now();
-            auto result = source(query, options, metrics);
-            const auto done = PhaseTrace::now();
-            const auto drain = std::chrono::duration_cast<Tick::duration>(
-                std::chrono::duration<double>(metrics.drain_seconds - previous));
-            trace.record(Phase::io, std::max(started, done - drain), done);
-            return result;
-        };
+        const auto fetch = fetch_for(cfg);
         auto remaining = cfg.channel_stocks;
         std::array<ClockRows, 7> clock_rows;
         std::array<std::vector<Input>, 7> waiting;
@@ -1211,7 +1195,13 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
                 waiting.at(channel).clear();
             }
         }, cfg.extraction);
-        trace.record(Phase::extract, begin);
+        const auto extract_done = PhaseTrace::now();
+        trace.record(Phase::extract, begin, extract_done);
+        if (queries.drain_seconds > 0.0) {
+            const auto drain = std::chrono::duration_cast<Tick::duration>(
+                std::chrono::duration<double>(queries.drain_seconds));
+            trace.record(Phase::io, std::max(begin, extract_done - drain), extract_done);
+        }
         require(queries.stocks == cfg.plan.codes.size() && std::ranges::all_of(delivered, [](bool value) { return value; }) &&
             staged_bytes == 0 && std::ranges::all_of(remaining, [](auto count) { return count == 0; }),
             date + " incomplete fast A1 extraction or clock coverage");

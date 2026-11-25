@@ -114,10 +114,8 @@ RetreatProfile retreat_profile(const OpeningCandidateStock& stock, const ScoreBa
         const auto time = next.submit_seq < cancel.sequence ? next.submit_ts : cancel.timestamp;
         const auto reduction = static_cast<double>(std::max<Integer>(cancel.remaining - next.quantity, 0))
             / static_cast<double>(cancel.remaining);
-        std::array exponent{std::min(edge.directed, 0.0) / response.price_scale,
-            -reduction / response.quantity_reduction_scale};
-        math::phase_exp(exponent);
-        const auto value = std::max(1.0 - exponent[0], 1.0 - exponent[1]);
+        const auto value = std::max(1.0 - std::exp(std::min(edge.directed, 0.0) / response.price_scale),
+            1.0 - std::exp(-reduction / response.quantity_reduction_scale));
         auto& best = result.scores[cancel.owner];
         auto& prior = best_time[cancel.owner];
         if (value > best || (value == best && time < prior)) {
@@ -312,7 +310,7 @@ OpeningScoredStock opening_scored_orders(const OpeningReplay& replay, const Wind
     if (!bank.registered.all()) throw std::logic_error("incomplete frozen opening base score inventory");
 
     result.mechanisms = opening_mechanisms(bank.rows);
-    const auto retreat = retreat_profile(stock, bank, result.mechanisms, winners, p.response);
+    const auto retreat = retreat_profile(stock, bank, result.mechanisms, pair_winners.retreat, p.response);
     const auto market = build_opening_order_market(replay, window, p.context, retreat.actions, p.depletion_scale, shared.get());
     const auto windows = opening_window_states(replay, window, p.context.tick, p.lambda_rv);
     const auto purposes = reduce_purposes(market, bank, result.mechanisms, retreat.scores);
