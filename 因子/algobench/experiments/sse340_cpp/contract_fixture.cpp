@@ -254,19 +254,54 @@ std::shared_ptr<arrow::Buffer> raw_ipc(Kind kind, std::string_view code, int cha
     return checked(sink->Finish());
 }
 
+#ifdef SSE340_STAGE2D_FIXTURE
+std::shared_ptr<arrow::Buffer> clock_ipc(std::vector<Event> events, int channel, std::string_view phase) {
+    const Window window(midnight);
+    std::erase_if(events, [&](const auto& event) { return event.ts >= window.end; });
+    sort_source(events, channel, window);
+    const auto clock = single_stock_clock(events, window);
+    auto metadata = arrow::key_value_metadata(
+        {"clock", "day_ns", "cutoff_ns", "channel_no", "source_sha256", "phase"},
+        {std::string(equity_clock), std::to_string(window.day), std::to_string(window.end), std::to_string(channel),
+            std::string(64, '0'), std::string(phase)});
+    const auto schema = arrow::schema({arrow::field("seq", arrow::int64()),
+        arrow::field("birth", arrow::boolean()), arrow::field("residual", arrow::boolean())}, metadata);
+    arrow::Int64Builder seq;
+    arrow::BooleanBuilder births, residuals;
+    for (const auto& row : clock) {
+        checked(seq.Append(row.native));
+        checked(births.Append(row.birth));
+        checked(residuals.Append(row.residual));
+    }
+    auto sink = checked(arrow::io::BufferOutputStream::Create());
+    auto writer = checked(arrow::ipc::MakeStreamWriter(sink, schema));
+    checked(writer->WriteRecordBatch(*arrow::RecordBatch::Make(schema, clock.size(),
+        {checked(seq.Finish()), checked(births.Finish()), checked(residuals.Finish())})));
+    checked(writer->Close());
+    return checked(sink->Finish());
+}
+#endif
+
 }  // namespace
 
 int main(int argc, char** argv) {
     try {
         const std::string_view extension = argc == 3 ? argv[2] : "";
+        const bool full =
+#ifdef SSE340_STAGE2D_FIXTURE
+            extension == "--stage2d" || extension == "--stage2d-excluded";
+#else
+            false;
+#endif
         if (argc < 2 || argc > 3 || (argc == 3 && extension != "--stage2a" && extension != "--stage2b"
-                && extension != "--stage2c"))
+                && extension != "--stage2c" && !full))
             throw std::invalid_argument("usage: sse340_contract_fixture existing-output-directory [--stage2a|--stage2b|--stage2c]");
         const auto dir = std::filesystem::u8path(argv[1]);
         constexpr std::array codes{"600000", "601318", "601069", "600580", "600520", "600839", "600701", "600702", "600703", "600704"};
-        const std::size_t count = extension == "--stage2c" ? 10 : extension == "--stage2b" ? 9 : extension == "--stage2a" ? 8 : 6;
+        const std::size_t count = extension == "--stage2d-excluded" ? 1
+            : full || extension == "--stage2c" ? 10 : extension == "--stage2b" ? 9 : extension == "--stage2a" ? 8 : 6;
         for (std::size_t i = 0; i < count; ++i) {
-            const std::string code = codes[i];
+            const std::string code = full && i == 6 ? "600706" : codes[i];
             const auto path = dir / (code + ".shpages");
             if (std::filesystem::exists(path)) throw std::invalid_argument("fixture output already exists");
             std::ofstream out(path, std::ios::binary);
@@ -279,6 +314,15 @@ int main(int argc, char** argv) {
                 out.write(reinterpret_cast<const char*>(&bytes), sizeof(bytes));
                 out.write(reinterpret_cast<const char*>(table->data()), bytes);
             }
+#ifdef SSE340_STAGE2D_FIXTURE
+            if (full) {
+                const auto clock = clock_ipc(events, static_cast<int>(i % 6 + 1),
+                    extension == "--stage2d-excluded" ? "excluded" : "missing");
+                const auto bytes = clock->size();
+                out.write(reinterpret_cast<const char*>(&bytes), sizeof(bytes));
+                out.write(reinterpret_cast<const char*>(clock->data()), bytes);
+            }
+#endif
             if (!out.flush()) throw std::runtime_error("could not write contract fixture");
         }
         return 0;

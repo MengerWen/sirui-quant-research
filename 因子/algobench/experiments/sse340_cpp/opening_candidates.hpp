@@ -50,6 +50,7 @@ struct OpeningCandidate {
 
 struct OpeningCandidateCounts {
     Integer window{}, admitted{}, cancel_first{}, replacement_first{};
+    Integer special_positive_gap_edges{};
 };
 
 using OpeningCandidateVisitor = std::function<void(const OpeningCandidate&)>;
@@ -77,7 +78,7 @@ using OpeningPairTransform = std::function<double(const OpeningCandidate&, doubl
 
 std::vector<OpeningPairWinner> match_opening_candidates(const OpeningCandidateStock& stock,
     const OpeningPairOptions& options, const OpeningMatchOptions& match = {},
-    const OpeningPairTransform& transform = {});
+    const OpeningPairTransform& transform = {}, OpeningCandidateCounts* telemetry = nullptr);
 
 struct OpeningResponseIndex;
 struct OpeningResponseOptions {

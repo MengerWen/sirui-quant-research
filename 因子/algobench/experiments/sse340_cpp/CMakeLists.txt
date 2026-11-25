@@ -96,7 +96,7 @@ if(MSVC AND SSE340_WINDOWS_CONTRACT_ONLY)
     endif()
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     enable_language(ASM)
-    find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+    find_package(OpenSSL 3.0 REQUIRED COMPONENTS Crypto)
     find_package(Threads REQUIRED)
     require_sha("${SVML_SOURCE}/LICENSE" c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9)
     set(svml "${SVML_SOURCE}/linux/avx512")
@@ -109,6 +109,8 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GN
     target_compile_definitions(sse340_page_core PRIVATE SSE340_STAGE2C)
     target_compile_definitions(sse340_page_probe PRIVATE SSE340_STAGE2C)
     if(SSE340_BUILD_CONTRACT_FIXTURE)
+        target_compile_definitions(sse340_contract_fixture PRIVATE SSE340_STAGE2D_FIXTURE)
+        target_link_libraries(sse340_contract_fixture PRIVATE sse340_page_core)
         add_executable(sse340_stage2c_matching_check stage2c_matching_check.cpp)
         target_include_directories(sse340_stage2c_matching_check SYSTEM PRIVATE "${ARROW_INCLUDE}")
         target_link_libraries(sse340_stage2c_matching_check PRIVATE sse340_page_core "${ARROW_LIBRARY}")
@@ -116,8 +118,18 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GN
             "-Dprobe=$<TARGET_FILE:sse340_page_probe>" "-Dfixture=$<TARGET_FILE:sse340_contract_fixture>"
             "-Dmatching_check=$<TARGET_FILE:sse340_stage2c_matching_check>"
             "-Dbuild_dir=${CMAKE_CURRENT_BINARY_DIR}" -P "${CMAKE_CURRENT_SOURCE_DIR}/stage2c_contract.cmake")
+        add_executable(sse340_stage2d_contract_check stage2d_contract_check.cpp)
+        target_include_directories(sse340_stage2d_contract_check SYSTEM PRIVATE "${ARROW_INCLUDE}" "${json}")
+        target_link_libraries(sse340_stage2d_contract_check PRIVATE "${ARROW_LIBRARY}" OpenSSL::Crypto)
+        set(sse_runtime "${CMAKE_CURRENT_SOURCE_DIR}/../../../../reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/runtime_parameters.json")
+        add_test(NAME sse340_stage2d_contract COMMAND "${CMAKE_COMMAND}"
+            "-Dprobe=$<TARGET_FILE:sse340_page_probe>" "-Dfixture=$<TARGET_FILE:sse340_contract_fixture>"
+            "-Dcontract_check=$<TARGET_FILE:sse340_stage2d_contract_check>" "-Druntime=${sse_runtime}"
+            "-Dexpected=${CMAKE_CURRENT_SOURCE_DIR}/stage2d_expected.json" "-Dbuild_dir=${CMAKE_CURRENT_BINARY_DIR}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/stage2d_contract.cmake")
     endif()
-    target_sources(sse340_page_core PRIVATE opening_f40.cpp opening_f40_matching.cpp "${native}/pair_engine.cpp"
+    target_sources(sse340_page_core PRIVATE opening_f40.cpp opening_f40_matching.cpp
+        opening_runtime.cpp opening_scored_orders.cpp opening_attribution.cpp "${native}/pair_engine.cpp"
         "${svml}/svml_z0_exp_d_ha.s" "${svml}/svml_z0_exp2_d_ha.s"
         "${svml}/svml_z0_expm1_d_ha.s"
         "${svml}/svml_z0_log_d_ha.s" "${svml}/svml_z0_pow_d_ha.s")

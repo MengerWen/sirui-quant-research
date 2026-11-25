@@ -281,7 +281,7 @@ void visit_opening_template_events(const OpeningReplay& replay, const Window& wi
             is_trade ? event.bid : 0, signed_price(before.bid.price), signed_price(before.ask.price),
             signed_price(after.bid.price), signed_price(after.ask.price),
             static_cast<double>(before.row.action->action_price),
-            static_cast<double>(projected_quantity), is_trade ? Side::sell : before.row.action->side};
+            static_cast<double>(projected_quantity), is_trade ? Side::sell : before.row.action->side, event.kind};
         const auto db = evidence.after_bid - evidence.before_bid;
         const auto da = evidence.after_ask - evidence.before_ask;
         const bool only_bid = (db < 0.0 || db > 0.0) && da == 0.0;

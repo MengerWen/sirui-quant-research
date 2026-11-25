@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 
 #if defined(_WIN32)
 #if defined(SSE340_BUILDING)
@@ -21,3 +22,17 @@ SSE340_API void sse340_page_release(void* lease) noexcept;
 SSE340_API const char* sse340_page_last_error() noexcept;
 
 }
+
+namespace arrow { class Buffer; }
+
+namespace sse340 {
+
+class OpeningRuntime;
+struct OpeningScoreResources;
+
+// GNU/Linux full scorer. The stream caller shares runtime across stocks and
+// passes its graph reservation and idle-worker semaphore for each admission.
+SSE340_API std::shared_ptr<arrow::Buffer> opening_full_page(std::shared_ptr<arrow::Buffer> input,
+    const OpeningRuntime& runtime, const OpeningScoreResources& resources, bool detailed);
+
+}  // namespace sse340

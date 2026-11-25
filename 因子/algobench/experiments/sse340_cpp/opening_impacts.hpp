@@ -50,6 +50,7 @@ struct TemplateEvent {
     std::int64_t timestamp, sequence, first_trigger, second_trigger;
     double before_bid, before_ask, after_bid, after_ask, trigger_price, trigger_quantity;
     Side trigger_side;
+    Kind kind;
 };
 
 using TemplateEventVisitor = std::function<void(std::size_t factor, Side side, TemplateProfile profile, const TemplateEvent&)>;

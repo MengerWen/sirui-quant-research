@@ -14,7 +14,7 @@ cmake -S "$source_dir" -B "$1" -DCMAKE_BUILD_TYPE=Release \
     -DSVML_SOURCE="${SVML_SOURCE:?frozen SVML source}" \
     -DOPENBLAS_LIBRARY="${OPENBLAS_LIBRARY:?frozen ILP64 OpenBLAS shared library}" \
     -DSCIPY_LSAP_SOURCE="${SCIPY_LSAP_SOURCE:?frozen SciPy LSAP source}" \
-    -DSSE340_WINDOWS_CONTRACT_ONLY=OFF
+    -DSSE340_WINDOWS_CONTRACT_ONLY=OFF +    -DSSE340_BUILD_CONTRACT_FIXTURE="${SSE340_BUILD_CONTRACT_FIXTURE:-OFF}"
 cmake --build "$1" --parallel "${SSE340_BUILD_JOBS:-4}"
 for binary in "$1/libsse340_page_core.so" "$1/sse340_page_probe"; do
     deps=$(ldd "$binary")

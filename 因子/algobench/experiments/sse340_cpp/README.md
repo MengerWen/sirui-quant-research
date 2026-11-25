@@ -1,6 +1,6 @@
 # 沪市开盘五分钟 C++ 因子底座
 
-B1-1 的独立入口接收一个沪市股票日和所属频道的 EQUITY_CLOCK，输出撤单相位买卖各 24 列及公开深度 20 列。取数、全池调度、272 列主因子及发布由后续阶段接入。
+独立入口接收一个沪市股票日和所属频道的 EQUITY_CLOCK。B1-1 提供 68 列辅助因子。B1-2d 加入 272 列主因子与四类逐单科学审计，输出沪市 v3 正式 340 列。实盘取数、全池调度和发布由后续阶段接入。
 
 ## 构建与调用
 
@@ -146,4 +146,58 @@ Windows MSVC x64 Release 通过 `sse340_stage2c_compile` 编译三个适配源�
 - Linux 十组夹具与同平台冻结 Python 源码核对 **308,448 个字段，0 差异**，其中 36,711 个为 binary64 位型。覆盖 594 个 F40 片段、9,251 条过罚边、530 条入选边、17,364 条 `px` BBO 保留边、161 条入选边、8,691 条逐单分数及观测记录，以及 60 个方向因子结果。Python 参考运行在 NumPy 2.4.6、SciPy 1.17.1、Pandas 2.3.3 和 Arrow 25.0.0，C++ 小图链接冻结 SciPy 1.18.0 LSAP 源码。
 - 压力测试覆盖同侧多分量稀疏图及 2,097,152 条边的双侧稠密输入。F40 单侧最多借到 7 个额外工位。新增 `600704` 夹具的两类 F42 共保留 16,956 条边，扫描最多使用 10 个工位。另验证本侧、对侧在等分时的旧单 ID 决胜，以及预算不足和正常完成时的工位归还。十组串行与借核审计的完整 IPC 逐字节一致。
 - Linux `env -i PATH=/nonexistent` 下运行三项 CTest，`ldd` 无 `libpython` 或缺库。九组夹具的六种既有合同模式共 54 份 IPC，与独立编译的 `a8dbc8dcc` 逐字节相同。将九组夹具分别补入全频道与紧凑时钟，使用正式 601 日参数包调用 `opening-auxiliary`、`opening-audit`，共 36 份完整 IPC 与 B1-2b 签名相同。Windows 两项既有 CTest 在无 Python 的 PATH 下通过，`dumpbin /dependents` 未发现 Python DLL。
-- 本地夹具验证匹配和接口。2024-10-29 六股真实行情、正式 272 列接入、四类审计摘要和重股端到端资源仍需后续签收。构建、依赖、参考对账和复验日志保留在本 worktree 的 `.local-build/`，供合入复核后统一回收。
+- 以上是 B1-2c 独立匹配合同的验收。正式 v3 范围使用公开订单 v5 定义，F40 片段与替代轴均包含合格的纯成交单，分别使用公开价格。B1-2d 的全量验收见下节。
+
+## B1-2d 正式单股入口
+
+```bash
+SSE340_BUILD_CONTRACT_FIXTURE=ON bash build-linux.sh "$BUILD"
+env -i PATH=/nonexistent OPENBLAS_NUM_THREADS=1 LD_LIBRARY_PATH="$ARROW_LIBDIR:$OPENBLAS_LIBDIR" \
+  "$BUILD/sse340_page_probe" opening-full "$RUNTIME" < "$STOCK.shpages" > "$STOCK.arrow"
+env -i PATH=/nonexistent LD_LIBRARY_PATH="$ARROW_LIBDIR:$OPENBLAS_LIBDIR" \
+  /usr/bin/ctest --test-dir "$BUILD" --output-on-failure
+```
+
+- `opening-full` 输出 `old`、`cancel_buy`、`cancel_sell`、`depth` 和 `factors`。合并顺序为正式沪市 v3 清单，68 列辅助源位于第 256 个和第 257 个 `old` 字段之间。另有 `proxies`、`order_maxima`、`matching`、`audits`、`order_audit_fingerprints` 和 `order_audit_summary`。带 `-audit` 的入口输出四张逐单明细，`opening-full-audit-parallel` 为独立验证借核结果的入口。被排除的股票返回完整 340 列 NaN 和 `excluded` 状态。
+- `OpeningRuntime::resolve` 按原始 SHA-256 校验 601 日包，读取六核、优先级、链门限、F40、F42、窗口波动率和恢复尺度。F85 先按证券代码和日期选生效元数据，再按冻结层级和样本支持取深度尺度。正式包未覆盖的证券代码会被拒绝。21 个模板共用该包核尺度及注册表的固定谓词。3.11 秒用于候选搜索与模板因果窗，`scale_mid` 的评分可观测期限由冻结墙钟尺度和 0.01 核下限决定。F26、F27 保持 3.11 秒的专用删失规则。
+- `opening_scored_orders` 用一次回放的 `prepare_opening_prestate` 和 `prepare_opening_candidate_stock` 联结撤单、激进簇、重报、链、冲击及模板。链和目的因子的撤退证据共用局部赢家。F40、F42 复用现有图预算、精确指派和工位租借。方向归约与目的因子分别保留其冻结求和顺序。审计通过 `opening_mechanisms` 的 57 个沪市共识成员和同一逐单结果生成。
+- `opening_attribution` 构建 `raw_consensus_orders`、`f63_scale_comparison`、`response_template_winners`、`f40_matching_edges`。保留列序、缺失和浮点位型，模板赢家以注册表和生命周期次序排列。用 OpenSSL 3 的 SHA-256 计算各表逻辑指纹、汇总证据及与 `verify_in_memory_order_audits` 对应的 `content_sha256`。
+
+### 本地复验
+
+`stage2d_expected.json` 固定同平台 `FormalFactorEngine` 的二进制列摘要、四张逐单表的行数和逻辑指纹、整份科学验签摘要以及配对、F40、F42 和激进簇的共同遥测。对照环境为 Debian 12 WSL、GCC 12.2 x64 Release、Arrow 25.0.0，参考环境使用 Python 3.13、NumPy 2.4.6、Pandas 3.0.3 和 SciPy 1.18.0。参考端从三表独立建钟、重放并评分。冻结包内两个原件恢复后分别按原始 SHA-256 校验，再交给参考端读取。
+
+十组夹具中，原 `600701` 的同一批合成事件用冻包覆盖的 `600706` 标识进入正式路径。旧合同仍使用 `600701`。另有一条显式阶段排除测试，检查 340 个缺失位型和排除状态。
+
+Linux 在 `env -i PATH=/nonexistent` 下通过 4 项 CTest。十组共核对 3,400 个合并因子、3,400 个源因子、1,420 个代理值、18,674 条审计记录、40 个表指纹、10 个 `content_sha256` 和 150 个共有遥测值，差异为 0。十组全频道、紧凑时钟及串行、借核输出逐字节相同。独立构建 `d0901e1b2` 后回放 90 份旧合同 IPC 与 40 份旧正式 IPC，全部逐字节相同。
+
+Linux `ldd` 核心库与 CLI 的依赖全部解析，均无 `libpython`。MSVC 19.29 x64 Release 的既有两项合同在无 Python 的 PATH 下通过，`dumpbin /dependents` 未发现 Python DLL。Linux 完整评分入口使用带 GNU `__int128` 的共享 `pair_engine.cpp`。Windows 完整链接仍限于既有合同，B1-2c 适配器另作编译检查。
+
+### B1-3-M1 交接
+
+1. 在 `page_stock_stream` 中每个进程加载一次 `OpeningRuntime`，将其共享给各工位。调用 `opening_full_page(input, runtime, resources, detailed)`，其中 `input` 是带认证频道时钟的 SHPAGES1 Arrow 缓冲。此接口返回与单股 CLI 同构的 Arrow 封包，适合已有流式帧协议。四来源消费字段分别为 `old`、`cancel_buy`、`cancel_sell`、`depth`。
+2. 默认 `OpeningScoreResources::graph_budget_bytes` 为 512 MiB。F40 与 F42 在同一股内依次归还构图内存。派发前还应单独计入单股输入、回放和前后态、逐单分数、Arrow 编码与审计等驻留量。SHPAGES1 单股输入上限为 256 MiB，三表累计上限为 200 万行。512 MiB 图预算由调用方按实际准入证据调配，超预算抛出 `std::length_error`。
+3. 评分线程本身计入账户 16 核。将全局可用空闲工位传给 `OpeningScoreResources::idle_slots`，管理外层股票、内层 F40/F42 和其他原生线程的总预算。无空闲工位时同一路径按串行归约。生产准入仍以 16 核、100 GiB guard 和零 swap 为边界，重股按图规模计量。
+4. 公司侧签收使用 2024-10-29 的 `600000 601318 601069 600580 600520 600839`，由正式研究网关与当天已签收的频道时钟为两端供给同一批输入。命令在合入版本、服务器同步及 guard 获准后执行。
+
+```bash
+PY=/usr/bin/python3.14
+"$PY" scripts/run_guarded.py --name sse340-b1-3-m1-p75-six --cpu-quota 1600% \
+  --memory-max 100G --memory-swap-max 0 --manifest-out "$P75_CONTROL/guard.json" -- \
+  "$PY" scripts/run_sse_public340_factor_production.py stock --date 2024-10-29 \
+  --code 600000 --code 601318 --code 601069 --code 600580 --code 600520 --code 600839 \
+  --expected-revision "$(git rev-parse HEAD)" --attempt b1-3-m1-p75-six \
+  --stock-mode compare --clock-root "$SIGNED_CLOCK_ROOT" \
+  --control "$P75_CONTROL" --hot "$P75_HOT" --output "$P75_OUTPUT"
+
+for code in 600000 601318 601069 600580 600520 600839; do
+  env -i PATH=/nonexistent OPENBLAS_NUM_THREADS=1 LD_LIBRARY_PATH="$ARROW_LIBDIR:$OPENBLAS_LIBDIR" \
+    "$BUILD/sse340_page_probe" opening-full-audit "$RUNTIME" \
+    < "$P75_INPUT/$code.shpages" > "$P75_HOT/$code.arrow"
+  "$BUILD/sse340_stage2d_contract_check" "$P75_HOT/$code.arrow" "$P75_EXPECTED_JSON" "$code" detailed
+done
+```
+
+`B1-3-M1` 将同批读数封装为 `$P75_INPUT`，由冻结参考结果按 `stage2d_expected.json` 同结构生成 `$P75_EXPECTED_JSON`。因子摘要按列写入 UTF-8 列名、NUL 和小端 binary64。六股签收后再按 PLAN 执行 2,266 股冷读、四来源发布及回读，分别记录普通股核秒、全池核秒、真实峰值及墙钟。
+
+本轮保留编译、10 组参考输出、库依赖及 CTest 日志在当前 worktree 的 `.local-build/`。源码和独立对照摘要随本分支提交。临时文件由总指挥官合入后随工作树回收，本轮释放 0 字节。真实行情的逐股与全池验收交由 B1-3-M1。

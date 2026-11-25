@@ -249,6 +249,7 @@ void visit_candidate_window(const OpeningCandidateStock& stock, const OpeningPai
             special ? 0.0 : opening_missing,
             std::abs(quantities[0]), std::abs(quantities[1]), std::abs(quantities[2])};
         ++counts.admitted;
+        counts.special_positive_gap_edges += special && candidate.adverse_gap > 0.0;
         if (cancel_first) ++counts.cancel_first;
         else ++counts.replacement_first;
         visitor(candidate);
@@ -280,16 +281,18 @@ OpeningCandidateCounts visit_opening_candidates(const OpeningCandidateStock& sto
 }
 
 std::vector<OpeningPairWinner> match_opening_candidates(const OpeningCandidateStock& stock,
-    const OpeningPairOptions& options, const OpeningMatchOptions& match, const OpeningPairTransform& transform) {
+    const OpeningPairOptions& options, const OpeningMatchOptions& match, const OpeningPairTransform& transform,
+    OpeningCandidateCounts* telemetry) {
     std::vector<OpeningPairWinner> best(stock.retreats.size());
     for (auto& value : best) value.score = -1.0;
-    visit_opening_candidates(stock, options, [&](const OpeningCandidate& candidate) {
+    const auto counts = visit_opening_candidates(stock, options, [&](const OpeningCandidate& candidate) {
         auto score = score_pair(stock, candidate, options, match);
         if (!std::isfinite(score.score)) return;
         if (transform) score.score = transform(candidate, score.score);
         if (std::isfinite(score.score) && better(stock, score, best[candidate.retreat]))
             best[candidate.retreat] = score;
     });
+    if (telemetry) *telemetry = counts;
     std::erase_if(best, [](const auto& row) { return row.score < 0.0; });
     std::sort(best.begin(), best.end(), [&](const auto& a, const auto& b) {
         const auto& left = stock.retreats[a.candidate.retreat];

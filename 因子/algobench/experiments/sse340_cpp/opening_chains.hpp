@@ -21,6 +21,7 @@ struct OpeningChainFactors {
 };
 
 OpeningChainFactors opening_chain_factors(const OpeningCandidateStock& stock, std::span<const OpeningChainLink> links,
-    const OpeningPairOptions& pair, const OpeningChainOptions& options, const OpeningOrderScoreSink& scores = {});
+    const OpeningPairOptions& pair, const OpeningChainOptions& options, const OpeningOrderScoreSink& scores = {},
+    const OpeningOrderScoreSink& reactive = {});
 
 }  // namespace sse340

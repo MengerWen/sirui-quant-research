@@ -101,11 +101,32 @@ double percentile20(std::vector<double> values) {
 
 struct ComponentScores {
     std::array<double, chain_columns - 1> values{};
+    double reactive = 0.0;
     bool valid_path = false;
 };
 
+double nonperiodicity(const OpeningCandidateStock& stock, const Component& component) {
+    if (component.members.size() < 3) return 0.0;
+    std::vector<double> intervals;
+    intervals.reserve(component.members.size() - 1);
+    for (std::size_t i = 1; i < component.members.size(); ++i) {
+        const auto elapsed = stock.orders[component.members[i]].life->submit_ts
+            - stock.orders[component.members[i - 1]].life->submit_ts;
+        intervals.push_back(static_cast<double>(elapsed / 1000) / 1e6);
+    }
+    math::CompensatedSum interval_sum;
+    for (const auto interval : intervals) interval_sum.add(interval);
+    const auto mean = interval_sum.value() / static_cast<double>(intervals.size());
+    if (!(mean > 0.0)) return 0.0;
+    math::CompensatedSum variance;
+    for (const auto interval : intervals) variance.add(std::pow(interval - mean, 2.0));
+    const auto cv = std::sqrt(variance.value() / static_cast<double>(intervals.size())) / mean;
+    return cv / (1.0 + cv);
+}
+
 ComponentScores score_component(const OpeningCandidateStock& stock, const Component& component,
-    std::span<const OpeningChainLink> links, std::span<const Node> nodes, const OpeningChainOptions& options) {
+    std::span<const OpeningChainLink> links, std::span<const Node> nodes, const OpeningChainOptions& options,
+    bool compute_reactive) {
     std::vector<double> qualities;
     qualities.reserve(component.edges.size());
     math::CompensatedSum quality, qty_log, price_delta, savings, increases;
@@ -210,13 +231,15 @@ ComponentScores score_component(const OpeningCandidateStock& stock, const Compon
     values[8] = common * quantity * std::max(price, active);
     values[9] = common * quantity * completion;
     values[10] = lower * (responses / edge_count);
+    if (compute_reactive) result.reactive = values[10] * nonperiodicity(stock, component);
     return result;
 }
 
 }  // namespace
 
 OpeningChainFactors opening_chain_factors(const OpeningCandidateStock& stock, std::span<const OpeningChainLink> links,
-    const OpeningPairOptions& pair, const OpeningChainOptions& options, const OpeningOrderScoreSink& sink) {
+    const OpeningPairOptions& pair, const OpeningChainOptions& options, const OpeningOrderScoreSink& sink,
+    const OpeningOrderScoreSink& reactive) {
     for (auto scale : {options.incident_scale, options.length_scale, options.price_scale, options.queue_scale,
             options.bbo_scale, options.marketability_gain_scale, pair.wall_scale, pair.event_scale,
             pair.marketability_scale, pair.power})
@@ -286,7 +309,7 @@ OpeningChainFactors opening_chain_factors(const OpeningCandidateStock& stock, st
             if (!nodes[i].outgoing) end = std::max(end, tail_anchor(stock, *stock.orders[i].life));
         if (end == absent) end = tail_anchor(stock, *stock.orders[component.members.back()].life);
         for (auto i : component.members) nodes[i].anchor = end;
-        computed.push_back(score_component(stock, component, links, nodes, options));
+        computed.push_back(score_component(stock, component, links, nodes, options, bool(reactive)));
         result.valid_paths += computed.back().valid_path;
     }
 
@@ -302,6 +325,11 @@ OpeningChainFactors opening_chain_factors(const OpeningCandidateStock& stock, st
         const auto side = side_index(order.side);
         ++out.denominator;
         ++out.orders[side];
+        if (reactive) {
+            const auto value = node.component < computed.size() ? computed[node.component].reactive : 0.0;
+            const auto observed = std::isfinite(value) && timely(node.anchor);
+            reactive(order.life->order_id, 0, observed ? value : 0.0, observed);
+        }
         auto values = node.component < computed.size() ? computed[node.component].values : ComponentScores{}.values;
         values[1] = saturation(node.incident, options.incident_scale);
         for (std::size_t j = 0; j < chain_columns; ++j) {

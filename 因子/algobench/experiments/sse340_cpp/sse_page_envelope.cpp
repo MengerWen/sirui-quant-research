@@ -255,7 +255,7 @@ StockPage decode_page(std::shared_ptr<arrow::Buffer> buffer, bool contract) {
     return page;
 }
 
-std::string read_frozen_runtime(const char* path) {
+std::string read_frozen_runtime(const char* path, std::string* verified_bytes) {
     if (!path || !*path) throw std::invalid_argument("opening-auxiliary requires the frozen runtime JSON");
     std::ifstream in(std::filesystem::u8path(path), std::ios::binary | std::ios::ate);
     const auto size = in.tellg();
@@ -271,6 +271,7 @@ std::string read_frozen_runtime(const char* path) {
         || json.at("scope_sha256").get<std::string_view>() != scope_sha || json.at("timing_only").get<bool>()
         || json.at("structural_calibration").at("dates").size() != 601)
         throw std::invalid_argument("frozen SSE runtime schema differs");
+    if (verified_bytes) *verified_bytes = std::move(bytes);
     return digest;
 }
 

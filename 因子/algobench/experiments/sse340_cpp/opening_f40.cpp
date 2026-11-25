@@ -12,7 +12,7 @@ extern "C" int pair_f40_finite_linear_features(std::int64_t episode, std::int64_
 namespace sse340 {
 
 std::vector<F40Episode> opening_f40_episodes(const OpeningCandidateStock& stock,
-    double maximum_seconds, Integer maximum_event_gap) {
+    double maximum_seconds, Integer maximum_event_gap, bool public_price) {
     if (!std::isfinite(maximum_seconds) || maximum_seconds < 0.0 || maximum_event_gap < 0)
         throw std::invalid_argument("invalid F40 episode gates");
 
@@ -26,7 +26,7 @@ std::vector<F40Episode> opening_f40_episodes(const OpeningCandidateStock& stock,
     std::vector<LegRow> passive;
     for (std::size_t slot = 0; slot < stock.orders.size(); ++slot) {
         const auto& order = stock.orders[slot];
-        if (!order.order->has_add() || !order.life->count_eligible) continue;
+        if ((!public_price && !order.order->has_add()) || !order.life->count_eligible) continue;
         const auto& life = *order.life;
         const auto opponent = order.prestate->before.sides[order.side == Side::buy ? 1 : 0].levels[0].price;
         const bool marketable = opponent > 0 && life.price > 0

@@ -9,7 +9,9 @@
 #include "opening_response_templates.hpp"
 #include "opening_window_states.hpp"
 #ifdef SSE340_STAGE2C
+#include "opening_attribution.hpp"
 #include "opening_f40_matching.hpp"
+#include "opening_scored_orders.hpp"
 #endif
 
 #include <arrow/api.h>
@@ -18,6 +20,7 @@
 
 #include <cfenv>
 #include <cmath>
+#include <optional>
 #include <stdexcept>
 #include <utility>
 
@@ -629,7 +632,16 @@ void encode_stage2c(Sections& sections, const OpeningReplay& replay, const Windo
 }
 #endif
 
-Buffer run(Buffer input, std::string_view mode, const char* runtime_path) {
+bool full_mode(std::string_view mode) {
+    return mode == "opening-full" || mode == "opening-full-audit" || mode == "opening-full-audit-parallel";
+}
+
+Buffer run(Buffer input, std::string_view mode, const char* runtime_path
+#ifdef SSE340_STAGE2C
+    , const OpeningRuntime* bound_runtime = nullptr, const OpeningScoreResources* bound_resources = nullptr
+#endif
+) {
+    const bool full = full_mode(mode);
     const bool stage2c_audit = mode == "contract-stage2c-audit" || mode == "contract-stage2c-audit-parallel";
     const bool stage2c = mode == "contract-stage2c" || stage2c_audit;
 #ifndef SSE340_STAGE2C
@@ -640,29 +652,117 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path) {
     const bool contract = mode == "contract" || mode == "contract-audit" || stage2a;
     const bool detailed = mode == "contract-audit" || mode == "opening-audit"
         || mode == "contract-stage2a-audit" || mode == "contract-stage2b-audit" || stage2c_audit;
-    if (!contract && mode != "opening-auxiliary" && mode != "opening-audit")
+    if (!contract && !full && mode != "opening-auxiliary" && mode != "opening-audit")
         throw std::invalid_argument("unknown sse340 mode");
 #ifdef SSE340_CONTRACT_MATH
     if (!contract) throw std::invalid_argument("Windows contract build cannot publish production factors");
 #endif
     if (std::fegetround() != FE_TONEAREST) throw std::invalid_argument("rounding mode must be nearest-even");
+#ifdef SSE340_STAGE2C
+    const auto owned_runtime = full && !bound_runtime
+        ? std::optional<OpeningRuntime>(std::in_place, runtime_path) : std::nullopt;
+    const auto* runtime = owned_runtime ? &*owned_runtime : bound_runtime;
+    const auto runtime_sha = runtime ? std::string(runtime->sha256())
+        : contract ? std::string{} : read_frozen_runtime(runtime_path);
+#else
     const auto runtime_sha = contract ? std::string{} : read_frozen_runtime(runtime_path);
+#endif
     if (contract && runtime_path && *runtime_path) throw std::invalid_argument("contract mode does not accept a runtime");
     const auto page = decode_page(std::move(input), contract);
     OpeningReplay replay;
     if (!page.phase_excluded)
-        replay = replay_opening(page.source, page.clock, page.window, page.phase_present, detailed || stage2a);
+        replay = replay_opening(page.source, page.clock, page.window, page.phase_present, detailed || stage2a || full);
     const auto depth = opening_depth(replay.depth, page.window);
     const auto cancel = opening_cancel_phase(replay, page.window);
+    const bool excluded = page.phase_excluded || replay.excluded;
+    const bool blank_full = full && (excluded || page.source.empty());
     Sections sections;
     Columns combined(1);
+#ifdef SSE340_STAGE2C
+    OpeningScoredStock scored;
+    const auto append_old = [&](std::size_t first, std::size_t last) {
+        for (auto i = first; i < last; ++i) combined.numeric(std::string(opening_old_columns[i]), scored.values[i]);
+    };
+    if (full) {
+        std::optional<OpeningScoreParameters> params;
+        scored.values.fill(opening_missing);
+        if (!page.phase_excluded && !replay.excluded && !replay.lifecycle.empty()) {
+            params = runtime->resolve(page.code, opening_date(page.window.day));
+            OpeningWorkerSlots slots(15);
+            OpeningScoreResources local_resources;
+            if (mode == "opening-full-audit-parallel") local_resources.idle_slots = &slots;
+            const auto& resources = bound_resources ? *bound_resources : local_resources;
+            scored = opening_scored_orders(replay, page.window, *params, resources);
+        }
+        Columns old(1), proxies(1);
+        for (std::size_t i = 0; i < opening_old_columns.size(); ++i) {
+            const std::string name(opening_old_columns[i]);
+            old.numeric(name, scored.values[i]);
+            if (i >= 2 * opening_base_ids.size()) proxies.numeric(name, scored.values[i]);
+        }
+        section(sections, "old", old);
+        section(sections, "proxies", proxies);
+        append_old(0, old_before_auxiliary);
+        const auto& count = scored.matching;
+        Columns matching(1);
+        const auto counter = [&](std::string name, Integer value) {
+            matching.integer(std::move(name), [value](Integer) { return value; });
+        };
+        counter("retreats", count.retreats);
+        counter("pair_winners", count.pair_winners);
+        counter("pair_candidates", count.pair_candidates.admitted);
+        counter("special_positive_gap_edges", count.pair_candidates.special_positive_gap_edges);
+        counter("chain_edges", count.chain_edges);
+        counter("chain_components", count.chain_components);
+        counter("chain_paths", count.chain_paths);
+        counter("f40_episodes", count.f40_episodes);
+        counter("f40_eligible", count.f40_eligible);
+        counter("f40_positive", count.f40_positive);
+        counter("f40_matches", count.f40_matches);
+        counter("f40_paths", count.f40_paths);
+        counter("f40_max_component_edges", count.f40_max_component_edges);
+        counter("bbo_moves", count.bbo_moves);
+        counter("bbo_own_edges", count.bbo_edges[0]);
+        counter("bbo_opp_edges", count.bbo_edges[1]);
+        counter("bbo_own_matches", count.bbo_matches[0]);
+        counter("bbo_opp_matches", count.bbo_matches[1]);
+        counter("template_assignments", count.template_assignments);
+        counter("template_actions", count.template_actions);
+        counter("aggressive_orders", count.aggressive_orders);
+        counter("aggressive_clusters", count.aggressive_clusters);
+        counter("censored_nodes", count.censored_nodes);
+        matching.numeric("positive_count_numerator", count.positive_count_numerator);
+        matching.numeric("censored_positive_count_numerator", count.censored_positive_count_numerator);
+        section(sections, "matching", matching);
+        if (params && !scored.orders.empty()) {
+            const auto attribution = opening_attribution(scored, opening_date(page.window.day), page.code, *params);
+            const auto& tables = attribution.tables;
+            Columns summary(tables.size());
+            summary.add<arrow::StringBuilder>("kind", [&](auto i) { return tables[i].name; });
+            summary.integer("row_count", [&](auto i) { return tables[i].rows->num_rows(); });
+            summary.add<arrow::StringBuilder>("logical_fingerprint", [&](auto i) { return tables[i].logical_fingerprint; });
+            section(sections, "order_audit_fingerprints", summary);
+            Columns receipt(1);
+            receipt.string("content_sha256", attribution.content_sha256);
+            receipt.string("verification_json", attribution.verification_json);
+            section(sections, "order_audit_summary", receipt);
+            for (const auto& table : tables) {
+                if (table.name != "raw_consensus_orders" && mode == "opening-full") continue;
+                const auto ipc = to_ipc(table.rows);
+                if (table.name == "raw_consensus_orders") sections.emplace_back("order_maxima", ipc);
+                if (mode != "opening-full") sections.emplace_back(std::string(table.name), ipc);
+            }
+        }
+    }
+#endif
     for (std::size_t side = 0; side < 2; ++side) {
         const std::string direction = side == 0 ? "buy" : "sell";
         const auto names = cancel_phase_columns(direction);
         Columns bank(1);
         for (std::size_t i = 0; i < names.size(); ++i) {
-            bank.numeric(names[i], cancel[side].values[i]);
-            combined.numeric(names[i], cancel[side].values[i]);
+            const auto value = blank_full ? opening_missing : cancel[side].values[i];
+            bank.numeric(names[i], value);
+            combined.numeric(names[i], value);
         }
         section(sections, "cancel_" + direction, bank);
     }
@@ -670,11 +770,15 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path) {
     for (std::size_t i = 0; i < depth_columns.size(); ++i) {
         for (std::size_t side = 0; side < 2; ++side) {
             const auto column = std::string(depth_columns[i]) + (side == 0 ? "_buy" : "_sell");
-            depth_bank.numeric(column, depth.values[side][i]);
-            combined.numeric(column, depth.values[side][i]);
+            const auto value = blank_full ? opening_missing : depth.values[side][i];
+            depth_bank.numeric(column, value);
+            combined.numeric(column, value);
         }
     }
     section(sections, "depth", depth_bank);
+#ifdef SSE340_STAGE2C
+    if (full) append_old(old_before_auxiliary, opening_old_columns.size());
+#endif
     section(sections, "factors", combined);
     Columns audit(1);
     audit.string("code", page.code);
@@ -687,7 +791,7 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path) {
 #else
     audit.string("math", "frozen-numpy-2.4.6");
 #endif
-    audit.string("status", page.phase_excluded || replay.excluded ? "excluded" : page.source.empty() ? "no_evidence" : "ok");
+    audit.string("status", excluded ? "excluded" : page.source.empty() ? "no_evidence" : "ok");
     audit.integer("day_ns", [&](Integer) { return page.window.day; });
     audit.integer("channel_no", [&](Integer) { return page.channel; });
     audit.integer("source_rows", [&](Integer) { return page.source.size(); });
@@ -724,6 +828,15 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path) {
 }
 
 }  // namespace
+
+#ifdef SSE340_STAGE2C
+std::shared_ptr<arrow::Buffer> sse340::opening_full_page(std::shared_ptr<arrow::Buffer> input,
+    const OpeningRuntime& runtime, const OpeningScoreResources& resources, bool detailed) {
+    if (!input || input->size() <= 0 || input->size() > max_envelope_bytes)
+        throw std::invalid_argument("invalid page input or byte limit");
+    return run(std::move(input), detailed ? "opening-full-audit" : "opening-full", nullptr, &runtime, &resources);
+}
+#endif
 
 int sse340_page_run(const void* input, std::int64_t input_bytes, const char* mode,
     const char* runtime_path, const void** output, std::int64_t* output_bytes, void** lease) noexcept {

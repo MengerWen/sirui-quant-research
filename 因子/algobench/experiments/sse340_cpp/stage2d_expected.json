@@ -1,0 +1,462 @@
+{
+  "600000": {
+    "content_sha256": "589242ee791faa49843f019f59bf9e44af914bd5e8fe093c5039efd9f1549fd0",
+    "factors": {
+      "cancel_buy": "0975318eab4b0a7f75b61474e8b8e104c9a15d8456c433008098ea57572fcda0",
+      "cancel_sell": "942128451d2273f8d1b2b6b57aa659fa24f37924c0414206b61a3a5276cca4de",
+      "depth": "442202ed9ee3e9ed2f20f8674024a05b728f772f03e317a6983565a1fc258208",
+      "factors": "9f0805788aecbcdc708305319dab1f158c5a4b27fde21a169bd565248bdd494f",
+      "old": "05afb4e0409e8ebf46596efef25e98727e6f109299f3fd4e116ea1efaf156453",
+      "proxies": "aabf9e3957d5718576a5b1d58632a377c1ca5659bf5b2e3be945726239890c4c"
+    },
+    "matching": {
+      "aggressive_orders": 0,
+      "bbo_moves": 4,
+      "bbo_opp_edges": 0,
+      "bbo_opp_matches": 0,
+      "bbo_own_edges": 0,
+      "bbo_own_matches": 0,
+      "censored_nodes": 0,
+      "censored_positive_count_numerator": 0.0,
+      "f40_eligible": 0,
+      "f40_episodes": 6,
+      "f40_matches": 0,
+      "f40_positive": 0,
+      "pair_candidates": 2,
+      "positive_count_numerator": 0.0,
+      "special_positive_gap_edges": 0
+    },
+    "tables": {
+      "f40_matching_edges": {
+        "logical_fingerprint": "eb19accded7f1c5c56b6adba7998d9aef2ce02310b94089ffa060d2e86cdbfdd",
+        "row_count": 0
+      },
+      "f63_scale_comparison": {
+        "logical_fingerprint": "dccf85d70fcafe5086f0b44ff6aa95f271e38ff194745c76219bd108751afc7c",
+        "row_count": 10
+      },
+      "raw_consensus_orders": {
+        "logical_fingerprint": "cc1fab39a509f2811d00dee2fd1d9e19c47dc4531afa7189ce3a9a4f207cf34a",
+        "row_count": 50
+      },
+      "response_template_winners": {
+        "logical_fingerprint": "73a58e2bcff8d2ef4c2d3b44fb9de6f4f24dfe015d623b91aa31070cc25e8f67",
+        "row_count": 23
+      }
+    }
+  },
+  "600520": {
+    "content_sha256": "ff72ea40e66fe913ecb1638640b05090c1aecd60ae455fe5cfe04ffe26186660",
+    "factors": {
+      "cancel_buy": "0975318eab4b0a7f75b61474e8b8e104c9a15d8456c433008098ea57572fcda0",
+      "cancel_sell": "942128451d2273f8d1b2b6b57aa659fa24f37924c0414206b61a3a5276cca4de",
+      "depth": "542e5301892419d2801dca80d3fc2fcdc074a8a3bbee26ac170a4ea5bd402eb4",
+      "factors": "51ec66e8c6e131d668e825d9201327da0528277c2aa0c3b1feb4bc0c31944f12",
+      "old": "76438b210a4b4a16b6d9935d34853706cfbf01ce1c464251ca7d1bf8fef984b7",
+      "proxies": "a5f0ac96caf24d83a192a7ed726a983e6ac9fa45e2d1886d621041207dd887eb"
+    },
+    "matching": {
+      "aggressive_orders": 1,
+      "bbo_moves": 4,
+      "bbo_opp_edges": 0,
+      "bbo_opp_matches": 0,
+      "bbo_own_edges": 0,
+      "bbo_own_matches": 0,
+      "censored_nodes": 0,
+      "censored_positive_count_numerator": 0.0,
+      "f40_eligible": 0,
+      "f40_episodes": 5,
+      "f40_matches": 0,
+      "f40_positive": 0,
+      "pair_candidates": 2,
+      "positive_count_numerator": 0.0,
+      "special_positive_gap_edges": 0
+    },
+    "tables": {
+      "f40_matching_edges": {
+        "logical_fingerprint": "eb19accded7f1c5c56b6adba7998d9aef2ce02310b94089ffa060d2e86cdbfdd",
+        "row_count": 0
+      },
+      "f63_scale_comparison": {
+        "logical_fingerprint": "1b726f1ad434151cb518cc399972f6f56986f2ea89604c1999341ad71b07854a",
+        "row_count": 10
+      },
+      "raw_consensus_orders": {
+        "logical_fingerprint": "54266fbfe14b72b88e3a1f065300e3b6f5a4715743e8c1a8847a113540cbd1d8",
+        "row_count": 50
+      },
+      "response_template_winners": {
+        "logical_fingerprint": "f7d1496cbae9e709a43d53e9b8aad1a837f528d1ab7ec4db7b8d7c58318a8592",
+        "row_count": 21
+      }
+    }
+  },
+  "600580": {
+    "content_sha256": "6d9b7a2e8be0fbea63ea36f542177cdffcb19efe796815303a76d601c51450ae",
+    "factors": {
+      "cancel_buy": "0975318eab4b0a7f75b61474e8b8e104c9a15d8456c433008098ea57572fcda0",
+      "cancel_sell": "0b14318d05f5be32c9ee49843fb27f34cba67e0019693fbd29a39a37af1e51c0",
+      "depth": "442202ed9ee3e9ed2f20f8674024a05b728f772f03e317a6983565a1fc258208",
+      "factors": "ef898c6ea2197389ab12b2072f36250c48282bbf07612b1ca76dc59df712f2cd",
+      "old": "388ac7e65c6715211fc528e29af151d6d2f83cc146b8f1683cde926194b54850",
+      "proxies": "bf8cba2c2c67c5b29ae8641e28ee067c5da5911326f0a04be4b2d8546e94f788"
+    },
+    "matching": {
+      "aggressive_orders": 0,
+      "bbo_moves": 4,
+      "bbo_opp_edges": 0,
+      "bbo_opp_matches": 0,
+      "bbo_own_edges": 0,
+      "bbo_own_matches": 0,
+      "censored_nodes": 0,
+      "censored_positive_count_numerator": 0.0,
+      "f40_eligible": 0,
+      "f40_episodes": 6,
+      "f40_matches": 0,
+      "f40_positive": 0,
+      "pair_candidates": 1,
+      "positive_count_numerator": 0.0,
+      "special_positive_gap_edges": 0
+    },
+    "tables": {
+      "f40_matching_edges": {
+        "logical_fingerprint": "eb19accded7f1c5c56b6adba7998d9aef2ce02310b94089ffa060d2e86cdbfdd",
+        "row_count": 0
+      },
+      "f63_scale_comparison": {
+        "logical_fingerprint": "64d5f6a453b255e1033ce374ed733b771f09aac61562538d9e3981207056c3fd",
+        "row_count": 10
+      },
+      "raw_consensus_orders": {
+        "logical_fingerprint": "430fbd2209465c7a16970433fc39cce9786c0df937775d03aa620ceedcb3b40b",
+        "row_count": 50
+      },
+      "response_template_winners": {
+        "logical_fingerprint": "f80d637ad9cd0ea7d8d5f055b148957feafc76590a82699999d39b3f37250930",
+        "row_count": 16
+      }
+    }
+  },
+  "600702": {
+    "content_sha256": "59e127405d6da7387e0e727a510331df979ab7c645534cce0156009af4675f2b",
+    "factors": {
+      "cancel_buy": "1ed782b52faee38a6aed8ab929bdd54a91fa482bcce73da92afdf7d35de261e4",
+      "cancel_sell": "80964534947a5f30bda0530705657dce7d644057f20999b3cc95c3d928231e7c",
+      "depth": "a845b4e4ce1d4c4c41f3f9105b5407c296e8381106e82d1354d22f431c1edce3",
+      "factors": "94d9d6b9531c397211c5a5eabf2bb40f506ef6cba5971875260ebf88ed03a197",
+      "old": "b5d236c0530ba726ffa6f4c0c8fdbc1b937660a6bbd6989dec198866a4ed6d85",
+      "proxies": "fd09e6acbd52cc49656da89c34dd4ac18ff515182d26b43d782dc7fa9d0b2de2"
+    },
+    "matching": {
+      "aggressive_orders": 14,
+      "bbo_moves": 629,
+      "bbo_opp_edges": 2,
+      "bbo_opp_matches": 2,
+      "bbo_own_edges": 0,
+      "bbo_own_matches": 0,
+      "censored_nodes": 2,
+      "censored_positive_count_numerator": 0.7351018258097441,
+      "f40_eligible": 343,
+      "f40_episodes": 20,
+      "f40_matches": 17,
+      "f40_positive": 301,
+      "pair_candidates": 256,
+      "positive_count_numerator": 9.81660542384657,
+      "special_positive_gap_edges": 0
+    },
+    "tables": {
+      "f40_matching_edges": {
+        "logical_fingerprint": "a1ad243bd94c9ff194e91333ae0cb8bcc24013754f7746c359157c4233a08283",
+        "row_count": 17
+      },
+      "f63_scale_comparison": {
+        "logical_fingerprint": "d6cf7f3ea221e25c8414084847b5c2fb53270192beef11ccfb86e67ff79db5ec",
+        "row_count": 336
+      },
+      "raw_consensus_orders": {
+        "logical_fingerprint": "8c553498c9e940ca322972cb8e37fda8ccb05f1130b2af2223b028ea1d014268",
+        "row_count": 1680
+      },
+      "response_template_winners": {
+        "logical_fingerprint": "4e625dc9c801982ec9f2843bcefb2e6bad3469ca6928a90ad19b77ab3e69d3e8",
+        "row_count": 72
+      }
+    }
+  },
+  "600703": {
+    "content_sha256": "0abf91220122690e69efd3631bda11a33d937cf5c6a305c6292c338f03f40865",
+    "factors": {
+      "cancel_buy": "deb888fde36292ae9efe2eb8d93a07e111e1005f404399d11e103ead16374f45",
+      "cancel_sell": "3588ef247eb39914c1267a0455deb87a7e0f74514e0a7d349b18f12a4da81e24",
+      "depth": "a845b4e4ce1d4c4c41f3f9105b5407c296e8381106e82d1354d22f431c1edce3",
+      "factors": "e4679dbb5e4dff5339d03c7667e5bde741bd6e0aba183e6b9382f2b8583f4409",
+      "old": "2b37b5ec6cbb95c8454ffcc5228e6ebafdcd586233b86c0d7ad87e430e48eec7",
+      "proxies": "a30b98ac36a93693c1bd519f52408d93b3bb5ab8ddd988ab235e2f070a929c46"
+    },
+    "matching": {
+      "aggressive_orders": 339,
+      "bbo_moves": 1188,
+      "bbo_opp_edges": 171,
+      "bbo_opp_matches": 9,
+      "bbo_own_edges": 233,
+      "bbo_own_matches": 10,
+      "censored_nodes": 0,
+      "censored_positive_count_numerator": 0.0,
+      "f40_eligible": 60030,
+      "f40_episodes": 345,
+      "f40_matches": 340,
+      "f40_positive": 37832,
+      "pair_candidates": 1118,
+      "positive_count_numerator": 3.5489903291653766,
+      "special_positive_gap_edges": 0
+    },
+    "tables": {
+      "f40_matching_edges": {
+        "logical_fingerprint": "9f15302759b617972faf9529ee1a8cc2345924f07156a6faac7d49e3e155c889",
+        "row_count": 340
+      },
+      "f63_scale_comparison": {
+        "logical_fingerprint": "30a7ab425dae1a1a4853764403f5afe681858a790be3d956950f30f542028cce",
+        "row_count": 981
+      },
+      "raw_consensus_orders": {
+        "logical_fingerprint": "eba6dca7b766d86272a6334246cf88d64d1d755f7ad80bfcc5ee8bf243c9bd28",
+        "row_count": 4905
+      },
+      "response_template_winners": {
+        "logical_fingerprint": "2ddcd158c704a71101333d3a140ddd47f25aca3f94a7d96e0e21b68929c93aca",
+        "row_count": 350
+      }
+    }
+  },
+  "600704": {
+    "content_sha256": "a1fe030e4e8cddd533424148ab15887800512eaa4c7e01558120bb980ea965cb",
+    "factors": {
+      "cancel_buy": "7c3a3875650a6a12636380afd7b6fc9bb9df2a47cddd172164a6443ea6245417",
+      "cancel_sell": "73a4d015637145bb884913407df6b46eff0cd1f1fb5a432a3ddea99b162c6aed",
+      "depth": "a845b4e4ce1d4c4c41f3f9105b5407c296e8381106e82d1354d22f431c1edce3",
+      "factors": "14da35b7146b63cc974fb5ff89fe90bee89b0d4ac6c326adfebed59550bf8e4b",
+      "old": "9d272dc52e61adb8e067ef374982ba8c25029c825a6e0fdc81d9623f3fedd254",
+      "proxies": "2ff09a49faf9b708982878b3721d374a394dade3759a093b765f2279be51624d"
+    },
+    "matching": {
+      "aggressive_orders": 168,
+      "bbo_moves": 341,
+      "bbo_opp_edges": 24192,
+      "bbo_opp_matches": 168,
+      "bbo_own_edges": 24192,
+      "bbo_own_matches": 168,
+      "censored_nodes": 0,
+      "censored_positive_count_numerator": 0.0,
+      "f40_eligible": 66528,
+      "f40_episodes": 174,
+      "f40_matches": 168,
+      "f40_positive": 30156,
+      "pair_candidates": 578,
+      "positive_count_numerator": 66.31392516011363,
+      "special_positive_gap_edges": 0
+    },
+    "tables": {
+      "f40_matching_edges": {
+        "logical_fingerprint": "af8e23dc1bc714d52603217ace8def1b8d9c9f734955a9079f86f979e7fd9bc4",
+        "row_count": 168
+      },
+      "f63_scale_comparison": {
+        "logical_fingerprint": "75b9b7829b297db80917c8e3c1d8b696e107bb85ab3f39b5e0885f7bbb9ce084",
+        "row_count": 1184
+      },
+      "raw_consensus_orders": {
+        "logical_fingerprint": "c788d2214b41eee206355874de830c089d35cf5d95965fc512398cf9e0ee511c",
+        "row_count": 5920
+      },
+      "response_template_winners": {
+        "logical_fingerprint": "f80a75a1c298e7d9fb22b6781a8e83a04d70cf1a1ca3afdd73f16d0653b8943e",
+        "row_count": 127
+      }
+    }
+  },
+  "600706": {
+    "content_sha256": "08c81b46a26673c1dbf72026cd2900688e4bdb24b524078394ff8ceac304e53e",
+    "factors": {
+      "cancel_buy": "1ed782b52faee38a6aed8ab929bdd54a91fa482bcce73da92afdf7d35de261e4",
+      "cancel_sell": "80964534947a5f30bda0530705657dce7d644057f20999b3cc95c3d928231e7c",
+      "depth": "a845b4e4ce1d4c4c41f3f9105b5407c296e8381106e82d1354d22f431c1edce3",
+      "factors": "faa649c8ce43400feb0d62bc0c303251a852f7f1fcdca334b38c53f3571b8f34",
+      "old": "264a34ac6af2efa6567afbf96c0763b294d9c9fcfe6267ea93fd726b8bce510e",
+      "proxies": "4060f1ac68603e15e4c056a578ea82f9ae6fa3b76e833c0e8c1da992048baaaf"
+    },
+    "matching": {
+      "aggressive_orders": 14,
+      "bbo_moves": 629,
+      "bbo_opp_edges": 2,
+      "bbo_opp_matches": 2,
+      "bbo_own_edges": 0,
+      "bbo_own_matches": 0,
+      "censored_nodes": 0,
+      "censored_positive_count_numerator": 0.0,
+      "f40_eligible": 343,
+      "f40_episodes": 20,
+      "f40_matches": 17,
+      "f40_positive": 301,
+      "pair_candidates": 256,
+      "positive_count_numerator": 9.816663196384004,
+      "special_positive_gap_edges": 0
+    },
+    "tables": {
+      "f40_matching_edges": {
+        "logical_fingerprint": "742574341c4f3a7dc0b816801977dbb4146d8cb7d16d30838cb1c16f3b9043ae",
+        "row_count": 17
+      },
+      "f63_scale_comparison": {
+        "logical_fingerprint": "40f75ab339e9fb47ba5526a7bf3b6c9353dfc787b3c89dbeec011f24319e9dc2",
+        "row_count": 336
+      },
+      "raw_consensus_orders": {
+        "logical_fingerprint": "ea378b1b98f96360c9db9c06234974366e9681281a1d5c5fc4f9a6615aac6a97",
+        "row_count": 1680
+      },
+      "response_template_winners": {
+        "logical_fingerprint": "e6c444eaa1b70cda96f37523ac76920c00279615585b0076678a590bfe4fd9b6",
+        "row_count": 72
+      }
+    }
+  },
+  "600839": {
+    "content_sha256": "660b0967afeec0b539e422a5865619ef3f3b8aca07d19b6b4f2d9c574d87edef",
+    "factors": {
+      "cancel_buy": "0975318eab4b0a7f75b61474e8b8e104c9a15d8456c433008098ea57572fcda0",
+      "cancel_sell": "942128451d2273f8d1b2b6b57aa659fa24f37924c0414206b61a3a5276cca4de",
+      "depth": "442202ed9ee3e9ed2f20f8674024a05b728f772f03e317a6983565a1fc258208",
+      "factors": "9f0805788aecbcdc708305319dab1f158c5a4b27fde21a169bd565248bdd494f",
+      "old": "05afb4e0409e8ebf46596efef25e98727e6f109299f3fd4e116ea1efaf156453",
+      "proxies": "aabf9e3957d5718576a5b1d58632a377c1ca5659bf5b2e3be945726239890c4c"
+    },
+    "matching": {
+      "aggressive_orders": 0,
+      "bbo_moves": 4,
+      "bbo_opp_edges": 0,
+      "bbo_opp_matches": 0,
+      "bbo_own_edges": 0,
+      "bbo_own_matches": 0,
+      "censored_nodes": 0,
+      "censored_positive_count_numerator": 0.0,
+      "f40_eligible": 0,
+      "f40_episodes": 6,
+      "f40_matches": 0,
+      "f40_positive": 0,
+      "pair_candidates": 2,
+      "positive_count_numerator": 0.0,
+      "special_positive_gap_edges": 0
+    },
+    "tables": {
+      "f40_matching_edges": {
+        "logical_fingerprint": "eb19accded7f1c5c56b6adba7998d9aef2ce02310b94089ffa060d2e86cdbfdd",
+        "row_count": 0
+      },
+      "f63_scale_comparison": {
+        "logical_fingerprint": "2385b8df61045e9447f3684e179c777d09c0b4c81ba21c50940d81ea23da95e0",
+        "row_count": 10
+      },
+      "raw_consensus_orders": {
+        "logical_fingerprint": "d2e91dbd9b5c40d30e7af7106a4b085e6bb187da93f6fa325b7bda29698142a1",
+        "row_count": 50
+      },
+      "response_template_winners": {
+        "logical_fingerprint": "b777ee6fab5360c36e40428527a1cfcfb7cb1e8ed8bcae8e508e68a0c5f1d138",
+        "row_count": 23
+      }
+    }
+  },
+  "601069": {
+    "content_sha256": "5e32006514918f89fa045f18c5231afd95f247be2a7a05ffab441b848997a289",
+    "factors": {
+      "cancel_buy": "0975318eab4b0a7f75b61474e8b8e104c9a15d8456c433008098ea57572fcda0",
+      "cancel_sell": "942128451d2273f8d1b2b6b57aa659fa24f37924c0414206b61a3a5276cca4de",
+      "depth": "442202ed9ee3e9ed2f20f8674024a05b728f772f03e317a6983565a1fc258208",
+      "factors": "9f0805788aecbcdc708305319dab1f158c5a4b27fde21a169bd565248bdd494f",
+      "old": "05afb4e0409e8ebf46596efef25e98727e6f109299f3fd4e116ea1efaf156453",
+      "proxies": "aabf9e3957d5718576a5b1d58632a377c1ca5659bf5b2e3be945726239890c4c"
+    },
+    "matching": {
+      "aggressive_orders": 0,
+      "bbo_moves": 4,
+      "bbo_opp_edges": 0,
+      "bbo_opp_matches": 0,
+      "bbo_own_edges": 0,
+      "bbo_own_matches": 0,
+      "censored_nodes": 0,
+      "censored_positive_count_numerator": 0.0,
+      "f40_eligible": 0,
+      "f40_episodes": 6,
+      "f40_matches": 0,
+      "f40_positive": 0,
+      "pair_candidates": 2,
+      "positive_count_numerator": 0.0,
+      "special_positive_gap_edges": 0
+    },
+    "tables": {
+      "f40_matching_edges": {
+        "logical_fingerprint": "eb19accded7f1c5c56b6adba7998d9aef2ce02310b94089ffa060d2e86cdbfdd",
+        "row_count": 0
+      },
+      "f63_scale_comparison": {
+        "logical_fingerprint": "e37f5544585bc5b90723db9e0b017ff31d7ccfce12468d6e4a3ab0cdc2cb2bf1",
+        "row_count": 10
+      },
+      "raw_consensus_orders": {
+        "logical_fingerprint": "79b8f1930882555576ec8b94bca27c67bcf4faa05294f4bc2056f5bb539592e2",
+        "row_count": 50
+      },
+      "response_template_winners": {
+        "logical_fingerprint": "b576586fcbf4a8c6f9a0bac6dc7b487f4cff8118dfb39f847a35742640282adf",
+        "row_count": 23
+      }
+    }
+  },
+  "601318": {
+    "content_sha256": "4e3b20bdf7b109d5fb9a376007265142fed0dc9548d95cf0de4ec90e22177da6",
+    "factors": {
+      "cancel_buy": "0975318eab4b0a7f75b61474e8b8e104c9a15d8456c433008098ea57572fcda0",
+      "cancel_sell": "942128451d2273f8d1b2b6b57aa659fa24f37924c0414206b61a3a5276cca4de",
+      "depth": "a845b4e4ce1d4c4c41f3f9105b5407c296e8381106e82d1354d22f431c1edce3",
+      "factors": "c06caca543a767dfe49e0fac1e6229c2d512d955d71a7381ff537f6083ab3b5e",
+      "old": "05afb4e0409e8ebf46596efef25e98727e6f109299f3fd4e116ea1efaf156453",
+      "proxies": "aabf9e3957d5718576a5b1d58632a377c1ca5659bf5b2e3be945726239890c4c"
+    },
+    "matching": {
+      "aggressive_orders": 0,
+      "bbo_moves": 4,
+      "bbo_opp_edges": 0,
+      "bbo_opp_matches": 0,
+      "bbo_own_edges": 0,
+      "bbo_own_matches": 0,
+      "censored_nodes": 0,
+      "censored_positive_count_numerator": 0.0,
+      "f40_eligible": 0,
+      "f40_episodes": 6,
+      "f40_matches": 0,
+      "f40_positive": 0,
+      "pair_candidates": 2,
+      "positive_count_numerator": 0.0,
+      "special_positive_gap_edges": 0
+    },
+    "tables": {
+      "f40_matching_edges": {
+        "logical_fingerprint": "eb19accded7f1c5c56b6adba7998d9aef2ce02310b94089ffa060d2e86cdbfdd",
+        "row_count": 0
+      },
+      "f63_scale_comparison": {
+        "logical_fingerprint": "0dc0f88251cf5b28428dc89ba5aeeff4f9521ff803caab374beee2fc0b4e90cf",
+        "row_count": 10
+      },
+      "raw_consensus_orders": {
+        "logical_fingerprint": "a1c171a08dc3e4e3c89be1a698857e14eefeffdbc88800aadd1d2aeded4c5014",
+        "row_count": 50
+      },
+      "response_template_winners": {
+        "logical_fingerprint": "95dafd075dcdd880e5a6da678de76fce5bbca781575571a177a596a2328a565d",
+        "row_count": 23
+      }
+    }
+  }
+}

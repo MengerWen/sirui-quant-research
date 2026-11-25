@@ -24,6 +24,7 @@ int main(int argc, char** argv) {
             "or contract[-audit]|contract-stage2a[-audit]|contract-stage2b[-audit]"
 #ifdef SSE340_STAGE2C
             "|contract-stage2c[-audit]|contract-stage2c-audit-parallel"
+            " or opening-full[-audit|-audit-parallel] RUNTIME.json"
 #endif
         );
 #ifdef _WIN32

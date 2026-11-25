@@ -138,7 +138,8 @@ F40Matching match_f40_opening(const OpeningCandidateStock& stock, std::span<cons
         rows[side_index(stock.orders.at(episodes[i].order_slot).side)].push_back(i);
     for (std::size_t i = 0; i < stock.orders.size(); ++i) {
         const auto& order = stock.orders[i];
-        if (order.order->has_add() && order.life->count_eligible && order.life->price > 0 && order.life->quantity > 0)
+        if ((options.public_price || order.order->has_add()) && order.life->count_eligible
+            && order.life->price > 0 && order.life->quantity > 0)
             columns[side_index(order.side)].push_back(i);
     }
     const auto order_key = [&](auto slot) {

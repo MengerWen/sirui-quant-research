@@ -26,6 +26,6 @@ struct StockPage {
 };
 
 StockPage decode_page(std::shared_ptr<arrow::Buffer> buffer, bool contract);
-std::string read_frozen_runtime(const char* path);
+std::string read_frozen_runtime(const char* path, std::string* verified_bytes = nullptr);
 
 }  // namespace sse340
