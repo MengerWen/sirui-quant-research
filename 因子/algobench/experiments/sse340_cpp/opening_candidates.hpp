@@ -1,6 +1,7 @@
 #pragma once
 
 #include "opening_impacts.hpp"
+#include "opening_matching_resources.hpp"
 
 namespace sse340 {
 
@@ -138,5 +139,33 @@ OpeningFactorReduction<opening_repost_ids.size()> opening_repost_factors(const O
 OpeningFactorReduction<opening_impact_response_ids.size()> opening_impact_responses(const OpeningCandidateStock& stock,
     const OpeningPairOptions& pair, const OpeningResponseIndex& index, const OpeningResponseOptions& options,
     const OpeningOrderScoreSink& scores = {}, const OpeningImpactEvidenceSink& evidence = {});
+
+inline constexpr std::array opening_bbo_ids{"f42_bq_own_c", "f42_bq_opp_c"};
+
+struct OpeningBboOptions {
+    OpeningPairOptions pair;
+    double chase_price_scale, retreat_quantity_scale, penalty;
+    bool active_pure = false;
+};
+
+struct OpeningBboMatch {
+    std::size_t move, retreat, replacement;
+    double score;
+};
+
+struct OpeningBboMatches {
+    OpeningFactorReduction<opening_bbo_ids.size()> factors;
+    std::array<std::vector<OpeningBboMatch>, opening_bbo_ids.size()> selected;
+    std::array<std::array<Integer, 2>, opening_bbo_ids.size()> retained_edges{};
+    int maximum_scan_workers = 1;
+};
+
+using OpeningBboEvidenceSink = std::function<void(std::size_t factor, const OpeningBboMatch&)>;
+
+// Slot 0 is own BBO, slot 1 is opponent BBO. Match slots refer to the input axes.
+OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::span<const OpeningBboMove> moves,
+    const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, Integer graph_budget_bytes,
+    OpeningWorkerSlots* idle_slots = nullptr, const OpeningOrderScoreSink& scores = {},
+    const OpeningBboEvidenceSink& retained = {});
 
 }  // namespace sse340

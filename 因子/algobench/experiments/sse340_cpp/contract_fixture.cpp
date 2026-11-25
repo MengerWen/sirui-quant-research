@@ -94,7 +94,7 @@ std::vector<Event> fixture(int variant) {
         cancel(299'900, s, 2'104, 60);
         cancel(300'000, s, 2'104, 60);
     }
-    if (variant >= 8) {
+    if (variant == 8) {
         // A stable quote around short bid/ask pulses, trades, and observed replacements.
         add(130'000, b, 4'000, 900, 100'500);
         add(130'010, s, 4'001, 900, 100'900);
@@ -172,6 +172,36 @@ std::vector<Event> fixture(int variant) {
         cancel(221'610, b, 9'000, 450);
         add(221'620, b, 9'001, 450, 100'500);
     }
+    if (variant == 9) {
+        add(227'000, b, 10'000, 50'000, 100'000);
+        add(227'001, s, 10'001, 50'000, 102'000);
+        for (Integer wave = 0; wave < 2; ++wave) {
+            const auto t = 230'000 + wave * 5'000;
+            const auto base = 11'000 + wave * 1'000;
+            add(t, b, base, 500, 99'900);
+            add(t, s, base + 1, 500, 102'100);
+            for (Integer pulse = 0; pulse < 42; ++pulse) {
+                const auto id = base + 10 + 4 * pulse;
+                const auto at = t + 10 + 11 * pulse;
+                add(at, b, id, 120, 100'100);
+                add(at + 1, s, id + 1, 120, 101'900);
+                deal(at + 2, s, id, id + 2, 120, 100'100);
+                deal(at + 3, b, id + 3, id + 1, 120, 101'900);
+            }
+            // Multiplicity on each quote axis gives each thread its own replacement slots.
+            for (Integer k = 0; k < 144; ++k) {
+                add(t + 480 + k, b, base + 200 + k, 500, 100'000);
+                add(t + 480 + k, s, base + 400 + k, 500, 102'000);
+            }
+            cancel(t + 570, b, base, 500);
+            cancel(t + 570, s, base + 1, 500);
+            // Stay behind the touch so these orders only supply F40 replacement edges.
+            for (Integer k = 0; k < 64; ++k) {
+                add(t + 700 + k, b, base + 600 + k, 120, 100'000);
+                add(t + 700 + k, s, base + 700 + k, 120, 102'000);
+            }
+        }
+    }
     std::stable_sort(result.begin(), result.end(), [](const auto& a, const auto& b) { return a.ts < b.ts; });
     for (std::size_t i = 0; i < result.size(); ++i) result[i].seq = 10 + 3 * i;
     if (variant == 5) result.push_back(result[4]);
@@ -229,11 +259,12 @@ std::shared_ptr<arrow::Buffer> raw_ipc(Kind kind, std::string_view code, int cha
 int main(int argc, char** argv) {
     try {
         const std::string_view extension = argc == 3 ? argv[2] : "";
-        if (argc < 2 || argc > 3 || (argc == 3 && extension != "--stage2a" && extension != "--stage2b"))
-            throw std::invalid_argument("usage: sse340_contract_fixture existing-output-directory [--stage2a|--stage2b]");
+        if (argc < 2 || argc > 3 || (argc == 3 && extension != "--stage2a" && extension != "--stage2b"
+                && extension != "--stage2c"))
+            throw std::invalid_argument("usage: sse340_contract_fixture existing-output-directory [--stage2a|--stage2b|--stage2c]");
         const auto dir = std::filesystem::u8path(argv[1]);
-        constexpr std::array codes{"600000", "601318", "601069", "600580", "600520", "600839", "600701", "600702", "600703"};
-        const std::size_t count = extension == "--stage2b" ? 9 : extension == "--stage2a" ? 8 : 6;
+        constexpr std::array codes{"600000", "601318", "601069", "600580", "600520", "600839", "600701", "600702", "600703", "600704"};
+        const std::size_t count = extension == "--stage2c" ? 10 : extension == "--stage2b" ? 9 : extension == "--stage2a" ? 8 : 6;
         for (std::size_t i = 0; i < count; ++i) {
             const std::string code = codes[i];
             const auto path = dir / (code + ".shpages");

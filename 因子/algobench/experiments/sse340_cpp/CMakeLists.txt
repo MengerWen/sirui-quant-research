@@ -46,13 +46,18 @@ add_library(sse340_page_core SHARED page_core.cpp sse_page_envelope.cpp sse_cloc
     "${native}/sse_order_ledger.cpp" "${native}/sse_public_levels.cpp"
     "${native}/active_revision_ring.cpp"
     frozen_cancel_phase.cpp)
-target_include_directories(sse340_page_core SYSTEM PRIVATE "${ARROW_INCLUDE}" "${POCKETFFT_SOURCE}" "${json}")
+target_include_directories(sse340_page_core SYSTEM PRIVATE "${ARROW_INCLUDE}" "${POCKETFFT_SOURCE}" "${json}" "${SCIPY_LSAP_SOURCE}")
 target_compile_definitions(sse340_page_core PRIVATE SSE340_BUILDING SZSE344_DEPTH_SVML SZSE344_OPENING_PHASE SZSE344_OPENING_CANDIDATES)
 target_link_libraries(sse340_page_core PRIVATE "${ARROW_LIBRARY}")
 
 add_executable(sse340_page_probe page_cli.cpp)
 target_link_libraries(sse340_page_probe PRIVATE sse340_page_core)
 set_target_properties(sse340_page_probe PROPERTIES BUILD_RPATH_USE_ORIGIN ON INSTALL_RPATH "$ORIGIN")
+
+require_sha("${SCIPY_LSAP_SOURCE}/rectangular_lsap.cpp" 73d78155990732311a116bc04f7f64d874c0f3793172e9aab12a476cb3d15c2c)
+require_sha("${SCIPY_LSAP_SOURCE}/rectangular_lsap.h" 12127316115bb13a2927e84f532d09428a86a5cbf8f41e9773f0c3e0e1293197)
+require_sha("${SCIPY_LSAP_SOURCE}/LICENSE.txt" 221e59f5e910fd7f94e44f0dac77436a11338c285c6346232e4a850a50da0e94)
+target_sources(sse340_page_core PRIVATE "${SCIPY_LSAP_SOURCE}/rectangular_lsap.cpp")
 
 if(SSE340_BUILD_CONTRACT_FIXTURE)
     enable_testing()
@@ -81,6 +86,14 @@ if(MSVC AND SSE340_WINDOWS_CONTRACT_ONLY)
     target_compile_options(sse340_page_core PRIVATE /fp:strict /utf-8 /bigobj /FI"${CMAKE_CURRENT_SOURCE_DIR}/windows_contract_math.hpp")
     target_sources(sse340_page_core PRIVATE windows_contract_math.cpp)
     target_link_libraries(sse340_page_core PRIVATE "${blas_import}" bcrypt)
+    if(SSE340_BUILD_CONTRACT_FIXTURE)
+        # MSVC can compile the adapters. The unmodified common pair engine uses GNU int128.
+        add_library(sse340_stage2c_compile OBJECT opening_candidates.cpp opening_f40.cpp opening_f40_matching.cpp)
+        target_include_directories(sse340_stage2c_compile SYSTEM PRIVATE "${SCIPY_LSAP_SOURCE}")
+        target_compile_definitions(sse340_stage2c_compile PRIVATE SSE340_STAGE2C SSE340_CONTRACT_MATH NOMINMAX
+            SZSE344_DEPTH_SVML SZSE344_OPENING_PHASE SZSE344_OPENING_CANDIDATES)
+        target_compile_options(sse340_stage2c_compile PRIVATE /fp:strict /utf-8 /bigobj /FI"${CMAKE_CURRENT_SOURCE_DIR}/windows_contract_math.hpp")
+    endif()
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     enable_language(ASM)
     find_package(OpenSSL REQUIRED COMPONENTS Crypto)
@@ -93,13 +106,21 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GN
     require_sha("${svml}/svml_z0_log_d_ha.s" 24708becd6d7676ddc33c4030ed8a3bed86f82614a4eaf017f74017b3a3cc995)
     require_sha("${svml}/svml_z0_pow_d_ha.s" 24282a2d15f708249486a519a47e11a8d2696c14c6437115b0613e21cbf71e01)
     require_sha("${OPENBLAS_LIBRARY}" 05c9f9eb89ee68a4b9d673184fa91c99587e736392c0c2d49180a8aa5303d080)
-    require_sha("${SCIPY_LSAP_SOURCE}/rectangular_lsap.cpp" 73d78155990732311a116bc04f7f64d874c0f3793172e9aab12a476cb3d15c2c)
-    require_sha("${SCIPY_LSAP_SOURCE}/rectangular_lsap.h" 12127316115bb13a2927e84f532d09428a86a5cbf8f41e9773f0c3e0e1293197)
-    require_sha("${SCIPY_LSAP_SOURCE}/LICENSE.txt" 221e59f5e910fd7f94e44f0dac77436a11338c285c6346232e4a850a50da0e94)
-    target_sources(sse340_page_core PRIVATE "${svml}/svml_z0_exp_d_ha.s" "${svml}/svml_z0_exp2_d_ha.s"
+    target_compile_definitions(sse340_page_core PRIVATE SSE340_STAGE2C)
+    target_compile_definitions(sse340_page_probe PRIVATE SSE340_STAGE2C)
+    if(SSE340_BUILD_CONTRACT_FIXTURE)
+        add_executable(sse340_stage2c_matching_check stage2c_matching_check.cpp)
+        target_include_directories(sse340_stage2c_matching_check SYSTEM PRIVATE "${ARROW_INCLUDE}")
+        target_link_libraries(sse340_stage2c_matching_check PRIVATE sse340_page_core "${ARROW_LIBRARY}")
+        add_test(NAME sse340_stage2c_contract COMMAND "${CMAKE_COMMAND}"
+            "-Dprobe=$<TARGET_FILE:sse340_page_probe>" "-Dfixture=$<TARGET_FILE:sse340_contract_fixture>"
+            "-Dmatching_check=$<TARGET_FILE:sse340_stage2c_matching_check>"
+            "-Dbuild_dir=${CMAKE_CURRENT_BINARY_DIR}" -P "${CMAKE_CURRENT_SOURCE_DIR}/stage2c_contract.cmake")
+    endif()
+    target_sources(sse340_page_core PRIVATE opening_f40.cpp opening_f40_matching.cpp "${native}/pair_engine.cpp"
+        "${svml}/svml_z0_exp_d_ha.s" "${svml}/svml_z0_exp2_d_ha.s"
         "${svml}/svml_z0_expm1_d_ha.s"
-        "${svml}/svml_z0_log_d_ha.s" "${svml}/svml_z0_pow_d_ha.s"
-        "${SCIPY_LSAP_SOURCE}/rectangular_lsap.cpp")
+        "${svml}/svml_z0_log_d_ha.s" "${svml}/svml_z0_pow_d_ha.s")
     target_link_libraries(sse340_page_core PRIVATE "${OPENBLAS_LIBRARY}" OpenSSL::Crypto Threads::Threads)
     target_compile_options(sse340_page_core PRIVATE
         "$<$<COMPILE_LANGUAGE:CXX>:-O3;-Wall;-Wextra;-Werror;-fno-fast-math;-ffp-contract=off;-march=x86-64;-mtune=generic>")

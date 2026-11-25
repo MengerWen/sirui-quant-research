@@ -8,6 +8,9 @@
 #include "opening_chains.hpp"
 #include "opening_response_templates.hpp"
 #include "opening_window_states.hpp"
+#ifdef SSE340_STAGE2C
+#include "opening_f40_matching.hpp"
+#endif
 
 #include <arrow/api.h>
 #include <arrow/io/api.h>
@@ -513,12 +516,130 @@ void encode_stage2b(Sections& sections, const OpeningReplay& replay, const Windo
     section(sections, "opening_template_winners", template_rows);
 }
 
+#ifdef SSE340_STAGE2C
+void encode_stage2c(Sections& sections, const OpeningReplay& replay, const Window& window,
+    const OpeningPrestate& prestate, bool detailed, OpeningWorkerSlots* workers) {
+    constexpr OpeningPairOptions pair{1.0, 256.0, 1.0, 2.0, 2.0};
+    constexpr F40CandidateOptions f40{opening_pair_window_ns, 128, 4.0, 1.0, 16.0, 2.0, 1.0, 0.05};
+    constexpr std::array bbo{OpeningBboOptions{pair, 2.0, 1.0, 0.01}, OpeningBboOptions{pair, 2.0, 1.0, 0.01}};
+    constexpr Integer graph_budget = 512 * 1024 * 1024;
+    const auto stock = prepare_opening_candidate_stock(replay, window, &prestate);
+    const auto episodes = opening_f40_episodes(stock, 0.25, 8);
+    const auto f40_match = match_f40_opening(stock, episodes, f40, graph_budget, workers, detailed);
+    const auto moves = opening_bbo_moves(replay, window, &prestate);
+
+    struct Score { Integer order; const char* factor; double value; bool observed; };
+    struct Factor { const char* name; Integer side, orders, observed, denominator; double value, numerator; };
+    struct QuoteEdge { std::size_t factor; OpeningBboMatch edge; };
+    std::vector<Score> scores;
+    std::vector<Factor> factors;
+    std::vector<QuoteEdge> retained;
+    const auto score_sink = [&](std::span<const char* const> names) -> OpeningOrderScoreSink {
+        if (!detailed) return {};
+        return [&, names](Integer id, std::size_t factor, double value, bool observed) {
+            scores.push_back({id, names[factor], value, observed});
+        };
+    };
+    const auto collect = [&](const auto& names, const auto& result) {
+        for (std::size_t factor = 0; factor < names.size(); ++factor)
+            for (std::size_t side = 0; side < 2; ++side)
+                factors.push_back({names[factor], side == 0 ? 1 : -1, result.orders[side], result.observed[side][factor],
+                    result.denominator, result.values[side][factor], result.numerators[side][factor]});
+    };
+    const auto f40_factors = score_f40_opening(stock, episodes, f40_match, 2.0, opening_pair_window_ns,
+        score_sink(opening_f40_ids));
+    const auto bbo_matches = opening_bbo_matches(stock, moves, bbo, graph_budget, workers, score_sink(opening_bbo_ids),
+        detailed ? OpeningBboEvidenceSink([&](auto factor, const auto& edge) { retained.push_back({factor, edge}); })
+            : OpeningBboEvidenceSink{});
+    collect(opening_f40_ids, f40_factors.factors);
+    collect(opening_bbo_ids, bbo_matches.factors);
+
+    Columns values(factors.size());
+    values.add<arrow::StringBuilder>("factor", [&](auto i) { return factors[i].name; });
+    values.integer("side", [&](auto i) { return factors[i].side; });
+    values.integer("orders", [&](auto i) { return factors[i].orders; });
+    values.integer("observed", [&](auto i) { return factors[i].observed; });
+    values.integer("denominator", [&](auto i) { return factors[i].denominator; });
+    values.add<arrow::DoubleBuilder>("numerator", [&](auto i) { return factors[i].numerator; });
+    values.add<arrow::DoubleBuilder>("value", [&](auto i) { return factors[i].value; });
+    section(sections, "stage2c_factors", values);
+    Columns counts(2);
+    counts.integer("side", [&](auto i) { return i == 0 ? 1 : -1; });
+    counts.integer("f40_eligible", [&](auto i) { return f40_match.scans[i].eligible; });
+    counts.integer("f40_positive", [&](auto i) { return f40_match.scans[i].positive; });
+    counts.integer("f40_valid_paths", [&](auto) { return f40_factors.valid_paths; });
+    counts.integer("f42_own_retained", [&](auto i) { return bbo_matches.retained_edges[0][i]; });
+    counts.integer("f42_opp_retained", [&](auto i) { return bbo_matches.retained_edges[1][i]; });
+    section(sections, "stage2c_counts", counts);
+    if (!detailed) return;
+
+    Columns per_order(scores.size());
+    per_order.integer("order_id", [&](auto i) { return scores[i].order; });
+    per_order.add<arrow::StringBuilder>("factor", [&](auto i) { return scores[i].factor; });
+    per_order.add<arrow::DoubleBuilder>("value", [&](auto i) { return scores[i].value; });
+    per_order.add<arrow::BooleanBuilder>("observed", [&](auto i) { return scores[i].observed; });
+    section(sections, "stage2c_order_scores", per_order);
+
+    Columns episodes_ipc(episodes.size());
+    episodes_ipc.integer("episode_id", [](auto i) { return i; });
+    episodes_ipc.integer("order_id", [&](auto i) { return stock.orders[episodes[i].order_slot].life->order_id; });
+    episodes_ipc.integer("side", [&](auto i) { return static_cast<Integer>(stock.orders[episodes[i].order_slot].side); });
+    episodes_ipc.integer("price", [&](auto i) { return episodes[i].price; });
+    episodes_ipc.integer("end_ts", [&](auto i) { return episodes[i].end_time; });
+    episodes_ipc.integer("end_seq", [&](auto i) { return episodes[i].end_sequence; });
+    episodes_ipc.add<arrow::DoubleBuilder>("consumed_qty", [&](auto i) { return episodes[i].consumed; });
+    section(sections, "opening_f40_episodes", episodes_ipc);
+    const auto encode_f40 = [&](std::string_view name, std::span<const F40Match> edges) {
+        Columns rows(edges.size());
+        rows.integer("episode_id", [&](auto i) { return edges[i].episode; });
+        rows.integer("source_order_id", [&](auto i) { return stock.orders[episodes[edges[i].episode].order_slot].life->order_id; });
+        rows.integer("episode_end_seq", [&](auto i) { return episodes[edges[i].episode].end_sequence; });
+        rows.integer("replacement_order_id", [&](auto i) { return stock.orders[edges[i].replacement].life->order_id; });
+        rows.integer("replacement_submit_seq", [&](auto i) { return stock.orders[edges[i].replacement].life->submit_seq; });
+        rows.add<arrow::DoubleBuilder>("W", [&](auto i) { return edges[i].weight; });
+        section(sections, std::string(name), rows);
+    };
+    encode_f40("opening_f40_candidates", f40_match.candidates);
+    encode_f40("opening_f40_matching", f40_match.selected);
+
+    const auto encode_bbo = [&](std::string_view name, std::span<const QuoteEdge> edges) {
+        const auto& edge = [&](auto i) -> const OpeningBboMatch& { return edges[i].edge; };
+        const auto& cancel = [&](auto i) -> const OpeningRetreat& { return stock.retreats[edge(i).retreat]; };
+        const auto& next = [&](auto i) -> const Lifecycle& { return *stock.orders[edge(i).replacement].life; };
+        Columns rows(edges.size());
+        rows.add<arrow::StringBuilder>("factor", [&](auto i) { return opening_bbo_ids[edges[i].factor]; });
+        rows.integer("side", [&](auto i) { return static_cast<Integer>(stock.orders[edge(i).replacement].side); });
+        rows.integer("event_id", [&](auto i) { return edge(i).move; });
+        rows.integer("event_ts", [&](auto i) { return moves[edge(i).move].timestamp; });
+        rows.integer("event_seq", [&](auto i) { return moves[edge(i).move].sequence; });
+        rows.integer("cancel_order_id", [&](auto i) { return stock.orders[cancel(i).owner].life->order_id; });
+        rows.integer("replacement_order_id", [&](auto i) { return next(i).order_id; });
+        rows.integer("action_ts", [&](auto i) { return std::min(cancel(i).timestamp, next(i).submit_ts); });
+        rows.integer("action_seq", [&](auto i) { return std::min(cancel(i).sequence, next(i).submit_seq); });
+        rows.integer("replacement_submit_ts", [&](auto i) { return next(i).submit_ts; });
+        rows.integer("replacement_submit_seq", [&](auto i) { return next(i).submit_seq; });
+        rows.add<arrow::DoubleBuilder>("edge_score", [&](auto i) { return edge(i).score; });
+        section(sections, std::string(name), rows);
+    };
+    encode_bbo("opening_bbo_retained", retained);
+    std::vector<QuoteEdge> selected;
+    for (std::size_t factor = 0; factor < opening_bbo_ids.size(); ++factor)
+        for (const auto& edge : bbo_matches.selected[factor]) selected.push_back({factor, edge});
+    encode_bbo("opening_bbo_matching", selected);
+}
+#endif
+
 Buffer run(Buffer input, std::string_view mode, const char* runtime_path) {
-    const bool stage2b = mode == "contract-stage2b" || mode == "contract-stage2b-audit";
+    const bool stage2c_audit = mode == "contract-stage2c-audit" || mode == "contract-stage2c-audit-parallel";
+    const bool stage2c = mode == "contract-stage2c" || stage2c_audit;
+#ifndef SSE340_STAGE2C
+    if (stage2c) throw std::invalid_argument("Stage 2c matching requires the frozen GNU/Linux pair engine");
+#endif
+    const bool stage2b = mode == "contract-stage2b" || mode == "contract-stage2b-audit" || stage2c;
     const bool stage2a = mode == "contract-stage2a" || mode == "contract-stage2a-audit" || stage2b;
     const bool contract = mode == "contract" || mode == "contract-audit" || stage2a;
     const bool detailed = mode == "contract-audit" || mode == "opening-audit"
-        || mode == "contract-stage2a-audit" || mode == "contract-stage2b-audit";
+        || mode == "contract-stage2a-audit" || mode == "contract-stage2b-audit" || stage2c_audit;
     if (!contract && mode != "opening-auxiliary" && mode != "opening-audit")
         throw std::invalid_argument("unknown sse340 mode");
 #ifdef SSE340_CONTRACT_MATH
@@ -586,6 +707,13 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path) {
     const auto prestate = stage2b ? prepare_opening_prestate(replay, page.window) : nullptr;
     if (stage2a) encode_stage2a(sections, replay, page.window, detailed, prestate);
     if (stage2b) encode_stage2b(sections, replay, page.window, detailed, *prestate);
+#ifdef SSE340_STAGE2C
+    if (stage2c) {
+        OpeningWorkerSlots slots(15);
+        encode_stage2c(sections, replay, page.window, *prestate, detailed,
+            mode == "contract-stage2c-audit-parallel" ? &slots : nullptr);
+    }
+#endif
     Columns pack(sections.size());
     pack.add<arrow::StringBuilder>("section", [&](auto i) { return sections[i].first; });
     pack.add<arrow::LargeBinaryBuilder>("ipc", [&](auto i) {

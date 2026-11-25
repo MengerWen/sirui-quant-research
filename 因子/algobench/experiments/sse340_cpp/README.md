@@ -4,7 +4,7 @@ B1-1 的独立入口接收一个沪市股票日和所属频道的 EQUITY_CLOCK�
 
 ## 构建与调用
 
-Linux 使用与已签沪深内核一致的 NumPy 2.4.6 PocketFFT、AVX-512 SVML 和 ILP64 OpenBLAS，构建时核对这些依赖的 SHA-256。SciPy 1.18.0 的 LSAP 源码同时绑定，留给后续匹配阶段。Arrow 使用 25.0.0 C++ 头文件和共享库，OpenSSL 负责冻结配置字节校验。把下列变量指向已冻结的依赖，再从本目录执行。
+Linux 使用与已签沪深内核一致的 NumPy 2.4.6 PocketFFT、AVX-512 SVML 和 ILP64 OpenBLAS，构建时核对这些依赖的 SHA-256。F40 和 F42 小图使用冻结 SciPy 1.18.0 的 LSAP 源码。Arrow 使用 25.0.0 C++ 头文件和共享库，OpenSSL 负责冻结配置字节校验。把下列变量指向已冻结的依赖，再从本目录执行。
 
 ```bash
 export ARROW_INCLUDE=/path/to/arrow/include
@@ -28,6 +28,7 @@ cmake -S . -B D:/path/to/build -G 'Visual Studio 16 2019' -A x64 `
     -DSSE340_WINDOWS_CONTRACT_ONLY=ON -DSSE340_BUILD_CONTRACT_FIXTURE=ON `
     -DARROW_INCLUDE=D:/path/to/pyarrow/include -DARROW_LIBRARY=D:/path/to/pyarrow/arrow.lib `
     -DPOCKETFFT_SOURCE=D:/path/to/pocketfft-33ae5dc `
+    -DSCIPY_LSAP_SOURCE=D:/path/to/scipy-rectangular-lsap `
     -DOPENBLAS_LIBRARY=D:/path/to/numpy.libs/libscipy_openblas64_-63c857e738469261263c764a36be9436.dll
 cmake --build D:/path/to/build --config Release --parallel 4
 ```
@@ -118,3 +119,31 @@ env -i PATH=/nonexistent LD_LIBRARY_PATH="$ARROW_LIBDIR:$OPENBLAS_LIBDIR" \
 - 独立构建基线 `7fd0e1342`，逐平台对照四种既有合同模式的 36 个完整 IPC。Linux 另用冻结 601 日运行包和九组夹具的全频道及紧凑时钟，核对 `opening-auxiliary`、`opening-audit` 共 36 个完整 IPC。对照均逐字节一致。
 - 九组夹具每个平台与同平台冻结 Python 参考对照 348,712 个单元格，差异为 0，浮点按 binary64 比较。覆盖 1,641 个准入候选、784 条链边、204 个连通分量、163 条有效路径和 623 条模板赢家。长窗口夹具含 1,118 个准入候选，52 个槽均有正分数，21 个模板均产生赢家。重报同分样例按映射序号选替代单，模板同分样例按旧订单 ID 选赢家。
 - 公司侧仍需对真实 2024-10-29 六股的顺序、候选、模板赢家、正式参数结果和端到端耗时签收。本地构建、原始对账日志和夹具保留在 `.local-build/`，由总指挥官合入后随工作树回收。
+
+## B1-2c 合同与 B1-2d 接口
+
+每股共用 `OpeningReplay`、`OpeningPrestate` 和 `OpeningCandidateStock`。调用期间保持它们存活且不可变。两类匹配只从当前股票的公开事件、盘口前态和生命周期取输入。
+
+- **F40**。先用 `opening_f40_episodes` 提取被动成交片段。沪市 v3 以 `PublicOrder::has_add()` 筛选显示订单，以公开总量计算补单比率，并用映射序号、逐腿相邻性和提交时对手报价判断主动腿。同一订单、价格的相邻被动成交按冻结墙钟及事件门限合并。`match_f40_opening` 返回买卖侧各自的合格和过罚边计数、组件统计及按 `episode_end_seq`、`replacement_submit_seq`、替代订单 ID 排列的入选边。`score_f40_opening` 将简单路径的分数及观测位赋回订单，返回 `f40_iceberg_c`。没有入选路径的订单用自身提交时间判定观测。
+- **F42**。把 `opening_bbo_moves` 的结果和共享候选交给 `opening_bbo_matches`。槽 0 是 `f42_bq_own_c`，槽 1 是 `f42_bq_opp_c`。F42 按生产 collector 使用 `-expm1(-|Δquote|/spread)`，沿用 B1-2a 的报价方向、时刻及映射序号。配对使用剩余量筛选和无价格项分数。`OpeningBboOptions::active_pure` 控制纯成交替代的 `act` 追赶语义，默认 `false` 对应 `px`。每槽分别返回买卖侧保留边数、入选边、逐单回调及因子汇总。入选边先买后卖，每侧按报价时刻、映射序号、替代单时刻、替代单序号和匹配列序排列。
+- **`opening_scored_orders`**。按冻结包填入 F40 片段与匹配门限、`lambda40`、`theta40_L`，以及各 F42 槽的配对、冲击尺度、`lambda42` 和作用模式。两者均用 `OpeningOrderScoreSink(order_id, slot, score, observed)`。未观测输出正零和独立观测位。方向分子按生命周期订单序归约，分母取合格订单数，分母为零时因子为 NaN。两类匹配应与 B1-2a、B1-2b 的输出一同进入冻结清单的 272 列。
+- **`opening_attribution`**。从 `F40Matching::selected` 读取 `F40Match::episode`、`replacement` 和 `weight`。片段下标是 `episode_id`，`episodes[episode].order_slot` 对应 `source_order_id`，片段和替代单生命周期分别提供 `episode_end_seq`、`replacement_submit_seq`。用这些标识、原始 `W` 和上述顺序组装 `f40_matching_edges`。其余三类摘要使用 `raw_consensus_orders`、`f63_scale_comparison` 和 `response_template_winners`。四类摘要的列级规范化和 SHA-256 由 B1-2d 负责。F42 的 `OpeningBboMatch` 则可用 `move`、`retreat`、`replacement` 回查报价、旧单、新单及双端动作时序。
+
+### 复用与资源
+
+- F40 用公共 `pair_f40_finite_linear_features` 和冻结 SVML 批量处理候选，再用 `f40_assignment::CsrBuilderV1`、`Csr::select_unique_row_maxima` 和 `solve_v1`。每侧活跃行列均至多 256 时使用整侧稠密 LSAP，分量拆开后至多 128 的小图同样用冻结 LSAP。较大的分量沿用公共 CSR、倒序证书、并行定价补边和原顺序精确回退。
+- F42 与 `visit_opening_candidates` 共用单个候选筛选实现。`linear_windows_v1` 建动作报价窗口，按旧单寿命和先于动作的映射序号裁剪。非单调序号逐项验证。`OpeningBboWindow` 在实际窗口上检查 `IncumbentTile` 和 `defeats_window_v1` 的严格上界，只有已占满且上界低于已保留分数的报价才可跳过，同分继续比较动作时间、动作序号及旧单 ID。匹配图复用 `component_csr_v1`、冻结小图 LSAP 和公共 packed 稀疏指派。
+- `graph_budget_bytes` 给出单次调用的图预算。F40 两侧共用一份预算，覆盖分页构图、紧凑 CSR 和求解缓冲。F42 用替代订单分片，各分片持有不重叠的边，覆盖哈希槽、下界、汇总图和求解缓冲。预算不足抛 `std::length_error`。上层须在派发股票或重叠 F40/F42 时预留各自预算。传同一 `OpeningWorkerSlots` 即 `std::counting_semaphore<16>` 时，调用线程计入 16 核预算，其余工位由调度器提供。各计算段结束后归还相应工位。缺少空闲工位时沿用串行结果。
+
+### 合同入口
+
+`sse340_contract_fixture EXISTING_DIR --stage2c` 生成十组夹具。`contract-stage2c` 在旧汇总合同后追加 `stage2c_factors` 与 `stage2c_counts`。`contract-stage2c-audit` 另提供 `stage2c_order_scores`、`opening_f40_episodes`、`opening_f40_candidates`、`opening_f40_matching`、`opening_bbo_retained`、`opening_bbo_matching`。审计的候选边展示会产生额外内存开销。`contract-stage2c-audit-parallel` 用同一输入开启借核，输出结构和内容与串行审计相同。Linux 两种旧正式入口继续使用冻结包身份，只输出原有区段。
+
+Windows MSVC x64 Release 通过 `sse340_stage2c_compile` 编译三个适配源，旧合同继续可运行。公共 `pair_engine.cpp` 依赖 GNU `__int128`，Stage 2c 的完整链接和合同运行使用 Debian 12 WSL GCC 12.2。
+
+### 本地验收
+
+- Linux 十组夹具与同平台冻结 Python 源码核对 **308,448 个字段，0 差异**，其中 36,711 个为 binary64 位型。覆盖 594 个 F40 片段、9,251 条过罚边、530 条入选边、17,364 条 `px` BBO 保留边、161 条入选边、8,691 条逐单分数及观测记录，以及 60 个方向因子结果。Python 参考运行在 NumPy 2.4.6、SciPy 1.17.1、Pandas 2.3.3 和 Arrow 25.0.0，C++ 小图链接冻结 SciPy 1.18.0 LSAP 源码。
+- 压力测试覆盖同侧多分量稀疏图及 2,097,152 条边的双侧稠密输入。F40 单侧最多借到 7 个额外工位。新增 `600704` 夹具的两类 F42 共保留 16,956 条边，扫描最多使用 10 个工位。另验证本侧、对侧在等分时的旧单 ID 决胜，以及预算不足和正常完成时的工位归还。十组串行与借核审计的完整 IPC 逐字节一致。
+- Linux `env -i PATH=/nonexistent` 下运行三项 CTest，`ldd` 无 `libpython` 或缺库。九组夹具的六种既有合同模式共 54 份 IPC，与独立编译的 `a8dbc8dcc` 逐字节相同。将九组夹具分别补入全频道与紧凑时钟，使用正式 601 日参数包调用 `opening-auxiliary`、`opening-audit`，共 36 份完整 IPC 与 B1-2b 签名相同。Windows 两项既有 CTest 在无 Python 的 PATH 下通过，`dumpbin /dependents` 未发现 Python DLL。
+- 本地夹具验证匹配和接口。2024-10-29 六股真实行情、正式 272 列接入、四类审计摘要和重股端到端资源仍需后续签收。构建、依赖、参考对账和复验日志保留在本 worktree 的 `.local-build/`，供合入复核后统一回收。
