@@ -1,0 +1,336 @@
+{
+  "theta": {
+    "theta_wall_seconds": 0.07213475204444818,
+    "theta_events": 2.8853900817779268,
+    "theta_qty": 0.07512016736832239,
+    "theta_price_ticks": 1.4426950408889634,
+    "theta_bbo_ticks": 4.328085122666891,
+    "theta_marketability_ticks": 7.213475204444817
+  },
+  "fit": {
+    "theta_wall_seconds": {
+      "theta": 0.07213475204444818,
+      "full_period_median": 0.05,
+      "source_column": "abs_delta_t_seconds",
+      "lane": "all_accepted",
+      "finite_positive_count": 240,
+      "zero_count": 0,
+      "missing_count": 0,
+      "defined_stock_day_count": 4,
+      "defined_date_count": 2
+    },
+    "theta_events": {
+      "theta": 2.8853900817779268,
+      "full_period_median": 2.0,
+      "source_column": "abs_delta_event_count",
+      "lane": "all_accepted",
+      "finite_positive_count": 76,
+      "zero_count": 164,
+      "missing_count": 0,
+      "defined_stock_day_count": 4,
+      "defined_date_count": 2
+    },
+    "theta_qty": {
+      "theta": 0.07512016736832239,
+      "full_period_median": 0.05206933221454387,
+      "source_column": "log1p(quantity_distance_fraction)",
+      "lane": "all_accepted",
+      "finite_positive_count": 240,
+      "zero_count": 0,
+      "missing_count": 0,
+      "defined_stock_day_count": 4,
+      "defined_date_count": 2
+    },
+    "theta_price_ticks": {
+      "theta": 1.4426950408889634,
+      "full_period_median": 1.0,
+      "source_column": "ordinary_price_distance_ticks",
+      "lane": "ordinary_limit_only",
+      "finite_positive_count": 164,
+      "zero_count": 72,
+      "missing_count": 0,
+      "defined_stock_day_count": 4,
+      "defined_date_count": 2
+    },
+    "theta_bbo_ticks": {
+      "theta": 4.328085122666891,
+      "full_period_median": 3.0,
+      "source_column": "bbo_distance_ticks",
+      "lane": "ordinary_limit_only",
+      "finite_positive_count": 236,
+      "zero_count": 0,
+      "missing_count": 0,
+      "defined_stock_day_count": 4,
+      "defined_date_count": 2
+    },
+    "theta_marketability_ticks": {
+      "theta": 7.213475204444817,
+      "full_period_median": 5.0,
+      "source_column": "special_marketability_tick_gap",
+      "lane": "special_or_marketable_only",
+      "finite_positive_count": 4,
+      "zero_count": 0,
+      "missing_count": 0,
+      "defined_stock_day_count": 4,
+      "defined_date_count": 2
+    }
+  },
+  "date_medians": [
+    {
+      "date": "2026-04-21",
+      "stock_day_count": 2,
+      "theta_wall_seconds__median": 0.05,
+      "theta_wall_seconds__defined_stock_day_count": 2,
+      "theta_events__median": 2.0,
+      "theta_events__defined_stock_day_count": 2,
+      "theta_qty__median": 0.052650438237432706,
+      "theta_qty__defined_stock_day_count": 2,
+      "theta_price_ticks__median": 1.0,
+      "theta_price_ticks__defined_stock_day_count": 2,
+      "theta_bbo_ticks__median": 3.0,
+      "theta_bbo_ticks__defined_stock_day_count": 2,
+      "theta_marketability_ticks__median": 5.0,
+      "theta_marketability_ticks__defined_stock_day_count": 2
+    },
+    {
+      "date": "2026-04-22",
+      "stock_day_count": 2,
+      "theta_wall_seconds__median": 0.05,
+      "theta_wall_seconds__defined_stock_day_count": 2,
+      "theta_events__median": 2.0,
+      "theta_events__defined_stock_day_count": 2,
+      "theta_qty__median": 0.05148822619165504,
+      "theta_qty__defined_stock_day_count": 2,
+      "theta_price_ticks__median": 1.0,
+      "theta_price_ticks__defined_stock_day_count": 2,
+      "theta_bbo_ticks__median": 3.0,
+      "theta_bbo_ticks__defined_stock_day_count": 2,
+      "theta_marketability_ticks__median": 5.0,
+      "theta_marketability_ticks__defined_stock_day_count": 2
+    }
+  ],
+  "structure": {
+    "f16.queue_improvement_ratio": {
+      "eligible": 4,
+      "quantiles": {
+        "0.01": 1.0,
+        "0.05": 1.0,
+        "0.1": 1.0,
+        "0.5": 1.0,
+        "0.75": 1.0,
+        "0.9": 1.0
+      },
+      "support_count": 1
+    },
+    "f16.price_priority_ticks": {
+      "eligible": 80,
+      "quantiles": {
+        "0.01": 1.0,
+        "0.05": 1.0,
+        "0.1": 1.0,
+        "0.5": 1.0,
+        "0.75": 1.0,
+        "0.9": 1.0
+      },
+      "support_count": 1
+    },
+    "f31.bottleneck_quality": {
+      "eligible": 20,
+      "quantiles": {
+        "0.01": 0.054528717900518345,
+        "0.05": 0.054528717900518345,
+        "0.1": 0.05806010819090817,
+        "0.5": 0.15551923860344613,
+        "0.75": 0.16621894125354875,
+        "0.9": 0.17020365664735912
+      },
+      "support_count": 9
+    },
+    "lambda42.best_R": {
+      "eligible": 12,
+      "quantiles": {
+        "0.01": 1.5723335642196602e-06,
+        "0.05": 1.5723335642196602e-06,
+        "0.1": 1.682932642796213e-06,
+        "0.5": 2.8639606424687523e-05,
+        "0.75": 0.003731975008251939,
+        "0.9": 0.0037616550791105203
+      },
+      "support_count": 9
+    },
+    "f85.two_sided_best_depth": {
+      "eligible": 280,
+      "quantiles": {
+        "0.01": 1080.0,
+        "0.05": 1098.0,
+        "0.1": 1184.0,
+        "0.5": 2378.0,
+        "0.75": 2408.0,
+        "0.9": 2438.0
+      },
+      "support_count": 35
+    },
+    "lambda_RV.v32": {
+      "eligible": 48,
+      "quantiles": {
+        "0.01": 0.13151461450806623,
+        "0.05": 0.13381523089313702,
+        "0.1": 0.13617682465966202,
+        "0.5": 0.13941229212295497,
+        "0.75": 0.13973230011436577,
+        "0.9": 0.1420908110799281
+      },
+      "support_count": 36
+    },
+    "p03.depletion": {
+      "eligible": 176,
+      "quantiles": {
+        "0.01": 100.0,
+        "0.05": 110.0,
+        "0.1": 117.0,
+        "0.5": 148.0,
+        "0.75": 166.0,
+        "0.9": 183.0
+      },
+      "support_count": 40
+    }
+  },
+  "stages": [
+    {
+      "stage": "episode",
+      "observations": {
+        "episode_wall_seconds": {
+          "eligible": 16,
+          "quantiles": {
+            "0.99": 0.3
+          },
+          "support_count": 1
+        },
+        "episode_event_gate": {
+          "eligible": 16,
+          "quantiles": {
+            "0.99": 2.0
+          },
+          "support_count": 1
+        }
+      },
+      "day_counts": {
+        "2026-04-21": {
+          "episodes": 8
+        },
+        "2026-04-22": {
+          "episodes": 8
+        }
+      }
+    },
+    {
+      "stage": "anchor",
+      "observations": {
+        "search_wall_seconds": {
+          "eligible": 16,
+          "quantiles": {
+            "0.999": 0.3
+          },
+          "support_count": 6
+        },
+        "search_event_gate": {
+          "eligible": 16,
+          "quantiles": {
+            "0.999": 1.0
+          },
+          "support_count": 1
+        },
+        "price_upper_ticks": {
+          "eligible": 16,
+          "quantiles": {
+            "0.999": 1.0
+          },
+          "support_count": 1
+        }
+      },
+      "day_counts": {
+        "2026-04-21": {
+          "episodes": 8,
+          "candidates": 0
+        },
+        "2026-04-22": {
+          "episodes": 8,
+          "candidates": 0
+        }
+      }
+    },
+    {
+      "stage": "cost",
+      "observations": {
+        "lambda40": {
+          "eligible": 16,
+          "quantiles": {
+            "0.05": 0.2877566510183436
+          },
+          "support_count": 12
+        }
+      },
+      "day_counts": {
+        "2026-04-21": {
+          "episodes": 8,
+          "candidates": 8
+        },
+        "2026-04-22": {
+          "episodes": 8,
+          "candidates": 8
+        }
+      }
+    },
+    {
+      "stage": "match_1",
+      "observations": {
+        "theta40_L": {
+          "eligible": 15,
+          "quantiles": {
+            "0.5": 1.0
+          },
+          "support_count": 1
+        }
+      },
+      "day_counts": {
+        "2026-04-21": {
+          "episodes": 8,
+          "candidates": 8,
+          "matches": 8,
+          "path_count": 8,
+          "single_edge_paths": 8,
+          "retained_candidates": 8
+        },
+        "2026-04-22": {
+          "episodes": 8,
+          "candidates": 8,
+          "matches": 7,
+          "path_count": 7,
+          "single_edge_paths": 7,
+          "retained_candidates": 7
+        }
+      },
+      "matching_sha256": {
+        "2026-04-21": "0949519142d3f33b76efcb0ba914f93765705d86479a8f3103f22f56687dcb67",
+        "2026-04-22": "485eaa8a9bde99509ccdde94af18b6de8fb08c4d431fcac66ec10b5a331a1111"
+      }
+    }
+  ],
+  "parameters": {
+    "theta_wall_seconds": 0.07213475204444818,
+    "theta_events": 2.8853900817779268,
+    "theta_qty": 0.07512016736832239,
+    "theta_price_ticks": 1.4426950408889634,
+    "theta_bbo_ticks": 4.328085122666891,
+    "theta_marketability_ticks": 7.213475204444817,
+    "p": 1.0,
+    "f40_episode_wall_seconds": 0.3,
+    "f40_episode_event_gap": 2,
+    "f40_search_wall_seconds": 0.3,
+    "f40_search_event_gap": 1,
+    "f40_price_upper_ticks": 1,
+    "lambda40": 0.2877566510183436
+  },
+  "theta40_L": 1.0,
+  "source_revision": "cdf0b6d2fdb0974d7dd25ff7e135523ca0900203"
+}

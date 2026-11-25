@@ -1,0 +1,170 @@
+{
+  "contract": {
+    "path": "@CASE_DIR@/contract.json",
+    "sha256": "5655f8c93abf4b040fb1d75d80a25e9f6fef2e1ee9304e972f77d0e3f834a3b1"
+  },
+  "days": [
+    {
+      "plan": {
+        "adaptive_page_size": false,
+        "code_range_page_size": 2,
+        "codes": [
+          "000001",
+          "300001"
+        ],
+        "columns_by_table": {
+          "cancel": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "data_time",
+            "side",
+            "order_id"
+          ],
+          "order": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "price",
+            "data_time",
+            "side",
+            "order_id",
+            "ord_type"
+          ],
+          "trade": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "price",
+            "data_time",
+            "side",
+            "bid_id",
+            "ask_id"
+          ]
+        },
+        "date": "2026-04-21",
+        "tables": [
+          "order",
+          "trade",
+          "cancel"
+        ]
+      },
+      "replay_tables": {
+        "cancel": "@CASE_DIR@/2026-04-21-cancel.tsv",
+        "order": "@CASE_DIR@/2026-04-21-order.tsv",
+        "trade": "@CASE_DIR@/2026-04-21-trade.tsv"
+      },
+      "stocks": {
+        "000001": {
+          "metadata": {
+            "board": "Main",
+            "exchange": "XSHE",
+            "liquidity": "mid"
+          },
+          "raw_units_per_tick": 100
+        },
+        "300001": {
+          "metadata": {
+            "board": "ChiNext",
+            "exchange": "XSHE",
+            "liquidity": "mid"
+          },
+          "raw_units_per_tick": 100
+        }
+      }
+    },
+    {
+      "plan": {
+        "adaptive_page_size": false,
+        "code_range_page_size": 2,
+        "codes": [
+          "000001",
+          "300001"
+        ],
+        "columns_by_table": {
+          "cancel": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "data_time",
+            "side",
+            "order_id"
+          ],
+          "order": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "price",
+            "data_time",
+            "side",
+            "order_id",
+            "ord_type"
+          ],
+          "trade": [
+            "seq",
+            "channel_no",
+            "code",
+            "qty",
+            "price",
+            "data_time",
+            "side",
+            "bid_id",
+            "ask_id"
+          ]
+        },
+        "date": "2026-04-22",
+        "tables": [
+          "order",
+          "trade",
+          "cancel"
+        ]
+      },
+      "replay_tables": {
+        "cancel": "@CASE_DIR@/2026-04-22-cancel.tsv",
+        "order": "@CASE_DIR@/2026-04-22-order.tsv",
+        "trade": "@CASE_DIR@/2026-04-22-trade.tsv"
+      },
+      "stocks": {
+        "000001": {
+          "metadata": {
+            "board": "Main",
+            "exchange": "XSHE",
+            "liquidity": "mid"
+          },
+          "raw_units_per_tick": 100
+        },
+        "300001": {
+          "metadata": {
+            "board": "ChiNext",
+            "exchange": "XSHE",
+            "liquidity": "mid"
+          },
+          "raw_units_per_tick": 100
+        }
+      }
+    }
+  ],
+  "graph_bytes_per_worker": 134217728,
+  "output": {
+    "root": "@OUTPUT_DIR@"
+  },
+  "query_workers": 2,
+  "retained_input_bytes": 67108864,
+  "revision": "cdf0b6d2fdb0974d7dd25ff7e135523ca0900203",
+  "schema_version": "szse-open5m-calibration-job-v1",
+  "scientific_files": {
+    "calibration.cpp": "@SOURCE_DIR@/calibration.cpp",
+    "depth_support.cpp": "@SOURCE_DIR@/depth_support.cpp",
+    "f40.cpp": "@SOURCE_DIR@/f40.cpp",
+    "normalization.cpp": "@SOURCE_DIR@/normalization.cpp",
+    "observations.cpp": "@SOURCE_DIR@/observations.cpp",
+    "reductions.cpp": "@SOURCE_DIR@/reductions.cpp",
+    "runtime.cpp": "@SOURCE_DIR@/runtime.cpp"
+  },
+  "workers": 4
+}

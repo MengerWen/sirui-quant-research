@@ -1,0 +1,79 @@
+cmake_minimum_required(VERSION 3.19)
+project(szse_calibration_cpp LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(BUILD_TESTING OFF CACHE BOOL "Build tests in the shared dependencies")
+
+set(native "${CMAKE_CURRENT_SOURCE_DIR}/..")
+set(repo "${native}/../../..")
+set(opening "${native}/../experiments/szse344_cpp")
+set(SCIPY_LSAP_SOURCE "" CACHE PATH "SciPy 1.18.0 rectangular LSAP source directory")
+set(SVML_SOURCE "" CACHE PATH "NumPy 2.4.6 SVML source directory")
+
+function(require_sha file expected)
+    if(NOT EXISTS "${file}")
+        message(FATAL_ERROR "Missing frozen dependency: ${file}")
+    endif()
+    file(SHA256 "${file}" observed)
+    if(NOT observed STREQUAL expected)
+        message(FATAL_ERROR "Frozen dependency SHA-256 differs: ${file}")
+    endif()
+endfunction()
+
+require_sha("${SCIPY_LSAP_SOURCE}/rectangular_lsap.cpp" 73d78155990732311a116bc04f7f64d874c0f3793172e9aab12a476cb3d15c2c)
+require_sha("${SCIPY_LSAP_SOURCE}/rectangular_lsap.h" 12127316115bb13a2927e84f532d09428a86a5cbf8f41e9773f0c3e0e1293197)
+
+set(svml "${SVML_SOURCE}/linux/avx512")
+require_sha("${svml}/svml_z0_exp_d_ha.s" fd6538e25d5f689e34e35b136d3bda0d09b78142e468e15e6b895a889f5b0b60)
+require_sha("${svml}/svml_z0_exp2_d_ha.s" c7bee9116061694cc7b85ff6071333b3e36c9e25c6eb64ca9c6b54cbe2902022)
+require_sha("${svml}/svml_z0_log_d_ha.s" 24708becd6d7676ddc33c4030ed8a3bed86f82614a4eaf017f74017b3a3cc995)
+require_sha("${svml}/svml_z0_pow_d_ha.s" 24282a2d15f708249486a519a47e11a8d2696c14c6437115b0613e21cbf71e01)
+require_sha("${svml}/svml_z0_expm1_d_ha.s" fbe1d10456ca98fd600203802c6eda843baf1d488bccb51378f8eb96399f06f3)
+enable_language(ASM)
+
+add_subdirectory("${repo}/lv2_snapshot_workspace/native/doris_stream" doris-stream EXCLUDE_FROM_ALL)
+add_subdirectory("${native}/object_publication" object-publication EXCLUDE_FROM_ALL)
+add_subdirectory("${repo}/lv2_snapshot_workspace/native/sirui_guard" sirui-guard EXCLUDE_FROM_ALL)
+find_package(Threads REQUIRED)
+
+add_library(szse_calibration_core STATIC
+    normalization.cpp observations.cpp depth_support.cpp reductions.cpp f40.cpp runtime.cpp calibration.cpp
+    "${native}/calibration_stock_support.cpp" "${native}/calibration_merge_support.cpp"
+    "${native}/calibration_assignment.cpp" "${native}/pair_svml_math.cpp"
+    "${opening}/opening_replay.cpp" "${opening}/opening_f40.cpp" "${opening}/opening_f40_matching.cpp"
+    "${opening}/opening_response_templates.cpp"
+    "${opening}/opening_depth.cpp" "${opening}/opening_cancel_lifecycle.cpp"
+    "${SCIPY_LSAP_SOURCE}/rectangular_lsap.cpp"
+    "${svml}/svml_z0_exp_d_ha.s" "${svml}/svml_z0_exp2_d_ha.s"
+    "${svml}/svml_z0_log_d_ha.s" "${svml}/svml_z0_pow_d_ha.s" "${svml}/svml_z0_expm1_d_ha.s")
+target_include_directories(szse_calibration_core PUBLIC "${opening}" PRIVATE "${native}")
+target_include_directories(szse_calibration_core SYSTEM PRIVATE "${SCIPY_LSAP_SOURCE}")
+target_compile_definitions(szse_calibration_core PRIVATE SZSE344_OPENING_CANDIDATES SZSE344_F40_MATCHING SZSE344_DEPTH_SVML)
+target_compile_options(szse_calibration_core PRIVATE
+    $<$<COMPILE_LANGUAGE:CXX>:-fno-fast-math;-ffp-contract=off>)
+target_link_libraries(szse_calibration_core PUBLIC sirui::doris_stream sirui_object_publication PRIVATE Threads::Threads)
+
+add_executable(szse-calibration main.cpp)
+target_link_libraries(szse-calibration PRIVATE szse_calibration_core)
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_executable(szse_calibration_legacy_interval EXCLUDE_FROM_ALL "${native}/calibrate_szse_interval.cpp")
+endif()
+
+option(SZSE_CALIBRATION_TESTS "Run the frozen two-day production-contract fixture" OFF)
+if(SZSE_CALIBRATION_TESTS)
+    enable_testing()
+    add_executable(szse_calibration_reference_test reference_test.cpp)
+    target_link_libraries(szse_calibration_reference_test PRIVATE szse_calibration_core)
+    add_test(NAME szse_calibration_offline
+        COMMAND "${CMAKE_COMMAND}"
+            "-DCLI=$<TARGET_FILE:szse-calibration>"
+            "-DREFERENCE_TEST=$<TARGET_FILE:szse_calibration_reference_test>"
+            "-DGUARD=$<TARGET_FILE:sirui_guard>"
+            "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
+            "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/offline_test.cmake")
+    set_tests_properties(szse_calibration_offline PROPERTIES TIMEOUT 60)
+endif()

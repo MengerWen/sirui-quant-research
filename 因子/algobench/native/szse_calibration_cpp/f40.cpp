@@ -1,0 +1,126 @@
+#include "calibration.hpp"
+#include "opening_f40_matching.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <tuple>
+
+namespace szse_calibration {
+Json StageParameters::json(const Scales& scales) const {
+    return {{"theta_wall_seconds", scales.wall}, {"theta_events", scales.events},
+            {"theta_qty", scales.quantity}, {"theta_price_ticks", scales.price},
+            {"theta_bbo_ticks", scales.bbo}, {"theta_marketability_ticks", scales.marketability},
+            {"p", 1.0}, {"f40_episode_wall_seconds", episode_wall}, {"f40_episode_event_gap", episode_gap},
+            {"f40_search_wall_seconds", search_wall}, {"f40_search_event_gap", search_gap},
+            {"f40_price_upper_ticks", static_cast<std::int64_t>(maximum_price)}, {"lambda40", penalty}};
+}
+
+StageParameters StageParameters::from_json(const Json& fields) {
+    StageParameters result;
+    result.episode_wall = fields.at("f40_episode_wall_seconds").get<double>();
+    result.search_wall = fields.at("f40_search_wall_seconds").get<double>();
+    result.maximum_price = fields.at("f40_price_upper_ticks").get<double>();
+    result.penalty = fields.at("lambda40").get<double>();
+    result.episode_gap = fields.at("f40_episode_event_gap").get<std::int64_t>();
+    result.search_gap = fields.at("f40_search_event_gap").get<std::int64_t>();
+    if (result.episode_wall < 0 || result.episode_wall > 300 || result.search_wall < 0 || result.search_wall > 300
+        || result.maximum_price <= 0 || result.maximum_price > INT32_MAX || result.penalty < 0 || result.penalty >= 1
+        || result.episode_gap < 0 || result.search_gap < 0)
+        throw std::invalid_argument("invalid frozen F40 stage parameters");
+    return result;
+}
+
+namespace {
+Observations episode_support(std::span<const szse344::F40Episode> passive) {
+    Observations result{{"episode_wall_seconds", {}}, {"episode_event_gate", {}}};
+    for (std::size_t i = 1; i < passive.size(); ++i) {
+        const auto& a = passive[i - 1];
+        const auto& b = passive[i];
+        if (a.order_id == b.order_id && a.price == b.price) {
+            result.at("episode_wall_seconds").push_back(static_cast<double>(b.end_time - a.end_time) / 1e9);
+            result.at("episode_event_gate").push_back(static_cast<double>(b.end_sequence - a.end_sequence));
+        }
+    }
+    return result;
+}
+
+Observations anchor_support(const StockDay& day, std::span<const szse344::F40Episode> episodes) {
+    using namespace szse344;
+    Observations result{{"search_wall_seconds", {}}, {"search_event_gate", {}}, {"price_upper_ticks", {}}};
+    std::array<std::vector<const Event*>, 2> orders;
+    for (const auto& order : day.replay.orders) {
+        const auto& event = day.events[order.event];
+        if (event.timestamp < day.midnight + opening || order.type != OrderType::limit
+            || event.price <= 0 || (projects_opening_quantity(order) && order.initial_quantity <= 0)) continue;
+        orders[order.side == Side::buy ? 0 : 1].push_back(&event);
+    }
+    for (auto& side : orders) {
+        std::sort(side.begin(), side.end(), [](const Event* a, const Event* b) {
+            return std::tie(a->timestamp, a->sequence, a->id) < std::tie(b->timestamp, b->sequence, b->id);
+        });
+    }
+    for (const auto& episode : episodes) {
+        const auto& side = orders[episode.side == Side::buy ? 0 : 1];
+        const auto begin = std::upper_bound(side.begin(), side.end(), episode.end_time,
+            [](std::int64_t timestamp, const Event* event) { return timestamp < event->timestamp; });
+        const auto next = std::find_if(begin, side.end(), [&](const Event* event) {
+            return event->sequence > episode.end_sequence;
+        });
+        if (next == side.end()) continue;
+        const auto& event = **next;
+        result.at("search_wall_seconds").push_back(static_cast<double>(event.timestamp - episode.end_time) / 1e9);
+        result.at("search_event_gate").push_back(static_cast<double>(event.sequence - episode.end_sequence));
+        result.at("price_upper_ticks").push_back(static_cast<double>(std::abs(event.price - episode.price)) / day.tick);
+    }
+    return result;
+}
+}  // namespace
+
+Observations f40_observations(const StockDay& day, const Scales& scales, const StageParameters& parameters,
+                              std::string_view stage, std::int64_t workspace, Json& audit) {
+    using namespace szse344;
+    const auto episodes = opening_f40_episodes(day.events, day.replay, day.midnight,
+                                               parameters.episode_wall, parameters.episode_gap);
+    audit = {{"code", day.code}, {"episodes", episodes.size()}};
+    if (stage == "episode") {
+        const auto passive = opening_f40_episodes(day.events, day.replay, day.midnight, 0, 0);
+        return episode_support(passive);
+    }
+    if (stage == "anchor") {
+        audit["candidates"] = 0;
+        return anchor_support(day, episodes);
+    }
+    const F40CandidateOptions options{static_cast<std::int64_t>(parameters.search_wall * 1e9), parameters.search_gap,
+        day.tick, parameters.maximum_price, scales.wall, scales.events, scales.price, scales.quantity,
+        stage == "cost" ? std::numeric_limits<double>::denorm_min() : parameters.penalty};
+    if (stage == "cost") {
+        Values best(episodes.size());
+        const auto counts = visit_f40_positions(day.events, day.replay, day.midnight, episodes, options,
+            [&](Side, std::size_t episode, std::size_t, double weight) {
+                best[episode] = std::max(best[episode], weight);
+            });
+        audit["candidates"] = counts[0].eligible + counts[1].eligible;
+        audit["positive_candidates"] = counts[0].positive + counts[1].positive;
+        return {{"lambda40", std::move(best)}};
+    }
+    if (stage != "match_1") throw std::invalid_argument("unknown F40 stage");
+    const auto matching = match_f40_opening(day.events, day.replay, day.midnight, episodes, options, workspace);
+    std::vector<PathEdge> paths;
+    Json selected = Json::array();
+    for (const auto& row : matching.selected) {
+        const auto& episode = episodes.at(static_cast<std::size_t>(row.episode_id));
+        paths.push_back({episode.order_id, row.replacement_order_id, row.weight, true});
+        selected.push_back(Json::array({row.episode_id, row.episode_end_seq, row.replacement_order_id,
+                                       row.replacement_submit_seq, row.weight}));
+    }
+    auto lengths = path_support(paths, false);
+    audit["candidates"] = matching.scans[0].eligible + matching.scans[1].eligible;
+    audit["retained_candidates"] = matching.scans[0].positive + matching.scans[1].positive;
+    audit["matches"] = selected.size();
+    audit["path_count"] = lengths.size();
+    audit["single_edge_paths"] = std::count(lengths.begin(), lengths.end(), 1.0);
+    audit["matching_sha256"] = hash(selected);
+    return {{"theta40_L", std::move(lengths)}};
+}
+}  // namespace szse_calibration
