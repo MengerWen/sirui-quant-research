@@ -1,5 +1,6 @@
 #include "opening_impacts.hpp"
 #include "opening_math.hpp"
+#include "opening_prestate.hpp"
 
 #include <deque>
 #include <limits>
@@ -15,9 +16,8 @@ namespace {
 constexpr std::int64_t second = 1000000000;
 constexpr double missing = std::numeric_limits<double>::quiet_NaN();
 
-struct Level {
-    std::int64_t price = 0, quantity = 0, top_quantity = 0;
-};
+using Level = OpeningImpactLevel;
+using Snapshot = OpeningImpactSnapshot;
 
 double microprice(const Level& bid, const Level& ask) {
     if (bid.price <= 0 || ask.price <= 0) return missing;
@@ -42,28 +42,27 @@ Level top_levels(const Book& book) {
     return result;
 }
 
-struct Snapshot {
-    Level bid, ask;
-    double spread, imbalance, microprice;
-    std::int64_t recent_quantity, recent_count;
-    int trade_direction;
-    std::size_t event;
-};
-
 struct Submission {
     std::size_t last_related = 0;
     bool marketable = false;
 };
 
-using ObservePrestate = std::function<void(std::size_t, std::size_t, const OpeningReplay&, const Snapshot&)>;
-using ObservePoststate = std::function<void(const DepthState&)>;
-
 std::vector<Snapshot> prestate(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
-        const ObservePrestate& observe = {}, const ObservePoststate& after = {},
-        std::span<std::uint8_t> marketable_orders = {}) {
+        OpeningPrestate* shared = nullptr) {
     const auto start = day + (9 * 3600 + 30 * 60) * second;
-    OpeningReplay replay(events, plan, day, static_cast<bool>(observe));
+    const bool fifo = shared && shared->has_fifo;
+    const bool context = shared && shared->has_context_levels;
+    OpeningReplay replay(events, plan, day, fifo);
     std::vector<Snapshot> result;
+    result.reserve(events.size());
+    if (shared) {
+        shared->best_prices.reserve(events.size() + 1);
+        shared->best_quantities.reserve(events.size() + 1);
+        shared->second_opposite.resize(plan.orders.size());
+        shared->opposite_top_quantity.resize(plan.orders.size());
+        if (fifo) shared->fifo_ahead.resize(events.size(), -1);
+        if (context) shared->context_levels.reserve(plan.orders.size());
+    }
     std::vector<Submission> submissions(plan.orders.size());
     std::deque<std::size_t> recent;
     std::int64_t recent_quantity = 0;
@@ -74,6 +73,25 @@ std::vector<Snapshot> prestate(std::span<const Event> events, const ReplayPlan& 
         const auto& order = plan.orders[first];
         const auto& b = replay.depth();
         const bool visible = event.timestamp >= start && is_observable_opening_event(event, order);
+        if (shared) {
+            shared->append_quotes(best_quotes(b));
+            if (event.kind == Kind::order) {
+                const auto& opposite = order.side == Side::buy ? b.asks : b.bids;
+                shared->second_opposite[first] = opposite.size() > 1 ? opposite[1] : DepthLevel{};
+                if (context && visible) {
+                    auto& levels = shared->context_levels.emplace_back();
+                    const auto copy = [](const auto& side, OpeningTopLevels& top) {
+                        top.count = std::min(side.size(), top.levels.size());
+                        std::copy_n(side.begin(), top.count, top.levels.begin());
+                    };
+                    copy(b.bids, levels[0]);
+                    copy(b.asks, levels[1]);
+                }
+            }
+            if (fifo && event.kind != Kind::trade && is_observable_opening_event(event, order)) {
+                shared->fifo_ahead[i] = replay.quantity_ahead_of_next().value_or(-1);
+            }
+        }
         if (event.timestamp >= start) {
             while (!recent.empty() && events[recent.front()].timestamp < event.timestamp-second) {
                 recent_quantity -= events[recent.front()].quantity;
@@ -81,12 +99,14 @@ std::vector<Snapshot> prestate(std::span<const Event> events, const ReplayPlan& 
             }
             if (visible) {
                 const auto bid = top_levels(b.bids), ask = top_levels(b.asks);
+                if (shared && event.kind == Kind::order) {
+                    shared->opposite_top_quantity[first] = (order.side == Side::buy ? ask : bid).top_quantity;
+                }
                 const auto bid_size = static_cast<double>(bid.top_quantity), ask_size = static_cast<double>(ask.top_quantity);
                 const auto depth = bid_size+ask_size;
                 result.push_back({bid, ask, bid.price && ask.price ? static_cast<double>(ask.price-bid.price) : missing,
                     depth > 0 ? (bid_size-ask_size)/depth : missing, microprice(bid, ask), recent_quantity,
                     static_cast<std::int64_t>(recent.size()), direction, i});
-                if (observe) observe(i, result.size() - 1, replay, result.back());
             }
         }
         if (event.kind == Kind::order) {
@@ -95,7 +115,7 @@ std::vector<Snapshot> prestate(std::span<const Event> events, const ReplayPlan& 
             const auto crosses = buy ? event.price >= opposite : event.price <= opposite;
             submissions[first] = {i, opposite > 0 && (order.type == OrderType::market
                 || (order.type == OrderType::limit && event.price > 0 && crosses))};
-            if (!marketable_orders.empty()) marketable_orders[first] = submissions[first].marketable;
+            if (shared) shared->marketable_orders[first] = submissions[first].marketable;
         } else if (event.kind == Kind::trade) {
             if (event.timestamp >= start) {
                 const auto selected = plan.orders[first].event > plan.orders[second_slot].event ? first : second_slot;
@@ -112,8 +132,8 @@ std::vector<Snapshot> prestate(std::span<const Event> events, const ReplayPlan& 
             submissions[first].last_related = i;
         }
         replay.apply_next();
-        if (visible && after) after(replay.depth());
     }
+    if (shared) shared->append_quotes(best_quotes(replay.depth()));
     return result;
 }
 
@@ -213,16 +233,14 @@ void visit_impacts(std::span<const Event> events, const ReplayPlan& plan,
 }
 }  // namespace
 
-struct OpeningPrestate {
-    std::vector<Snapshot> snapshots;
-    std::vector<std::uint8_t> marketable_orders;
-};
-
 std::shared_ptr<const OpeningPrestate> prepare_opening_prestate(std::span<const Event> events,
-    const ReplayPlan& plan, std::int64_t day) {
-    std::vector<std::uint8_t> marketable_orders(plan.orders.size());
-    auto snapshots = prestate(events, plan, day, {}, {}, marketable_orders);
-    return std::make_shared<OpeningPrestate>(OpeningPrestate{std::move(snapshots), std::move(marketable_orders)});
+    const ReplayPlan& plan, std::int64_t day, bool capture_fifo, bool capture_context_levels) {
+    auto shared = std::make_shared<OpeningPrestate>();
+    shared->has_fifo = capture_fifo || capture_context_levels;
+    shared->has_context_levels = capture_context_levels;
+    shared->marketable_orders.resize(plan.orders.size());
+    shared->snapshots = prestate(events, plan, day, shared.get());
+    return shared;
 }
 
 std::span<const std::uint8_t> opening_marketable_orders(const OpeningPrestate& state) {
@@ -624,27 +642,22 @@ struct PurposeObservations {
         return static_cast<double>(projects_opening_quantity(order) ? order.initial_quantity : event.quantity);
     }
 
-    void observe(const Event& event, const Order& order, const DepthState& depth, std::size_t owner,
+    void observe(const Event& event, const Order& order, std::span<const DepthLevel> own, std::size_t owner,
         std::size_t offset, std::span<const PurposeMarketInput> requests) {
         if (event.kind == Kind::order) {
             if (order_offsets.size() >= requests.size() || requests[order_offsets.size()].order_id != event.id) {
                 throw std::logic_error("opening purpose market order identity differs");
             }
             order_offsets.push_back(offset);
-            visible_qty.push_back(order.side == Side::buy ? visible(depth.bids, event, order)
-                : visible(depth.asks, event, order));
+            visible_qty.push_back(visible(own, event, order));
         } else if (event.kind == Kind::cancel && first_cancel[owner] == absent) {
             first_cancel[owner] = offset;
         }
     }
 
-    void observe_after(const DepthState& depth) {
-        if (depth.bids.empty() || depth.asks.empty()) {
-            endpoint.push_back(missing);
-            return;
-        }
-        const auto [bid, bid_qty] = *depth.bids.begin();
-        const auto [ask, ask_qty] = *depth.asks.begin();
+    void observe_after(const OpeningBestQuotes& quotes) {
+        const auto [bid, bid_qty] = quotes.bid;
+        const auto [ask, ask_qty] = quotes.ask;
         endpoint.push_back(microprice({bid, bid_qty, 0}, {ask, ask_qty, 0}));
     }
 };
@@ -809,7 +822,7 @@ std::vector<PurposeMarketEvidence> reduce_opening_purpose_market(std::span<const
 
 OpeningOrderMarket build_opening_order_market(std::span<const Event> events,
     const ReplayPlan& plan, std::int64_t day, const OpeningContextOptions& options,
-    std::span<const PurposeMarketInput> purposes, double depletion_scale) {
+    std::span<const PurposeMarketInput> purposes, double depletion_scale, const OpeningPrestate* shared) {
     opening_math::require_frozen_svml();
     for (const auto value : {options.tick, options.best_depth_scale, options.marketability_scale,
         options.book_decay_scale, options.wall_scale, options.event_scale, options.power,
@@ -824,28 +837,34 @@ OpeningOrderMarket build_opening_order_market(std::span<const Event> events,
         throw std::invalid_argument("opening purpose depletion scale must be positive");
     }
     PurposeObservations purpose_state(observe_purposes ? plan.orders.size() : 0);
-    ObservePoststate observe_after;
-    if (observe_purposes) observe_after = [&](const DepthState& depth) { purpose_state.observe_after(depth); };
-    const auto tape = prestate(events, plan, day, [&](std::size_t event_no, std::size_t offset,
-            const OpeningReplay& replay, const Snapshot&) {
+    const auto owned = shared && shared->has_context_levels ? nullptr
+        : prepare_opening_prestate(events, plan, day, true, true);
+    const auto& book = owned ? *owned : *shared;
+    const auto& tape = book.snapshots;
+    for (std::size_t offset = 0; offset < tape.size(); ++offset) {
+        const auto event_no = tape[offset].event;
         const auto& event = events[event_no];
         const auto [first, other] = plan.slots[event_no];
-        if (observe_purposes) purpose_state.observe(event, plan.orders[first], replay.depth(), first, offset, purposes);
         if (event.kind == Kind::order) {
-            const auto bid = frontload(replay.depth().bids, options.tick, options.book_decay_scale);
-            const auto ask = frontload(replay.depth().asks, options.tick, options.book_decay_scale);
             const auto& info = plan.orders[first];
-            const auto quantity = projects_opening_quantity(info) ? info.initial_quantity : event.quantity;
+            const auto& levels = book.context_levels[orders.size()];
             const bool buy = info.side == Side::buy;
+            if (observe_purposes) purpose_state.observe(event, info, levels[buy ? 0 : 1].view(), first, offset, purposes);
+            const auto bid = frontload(levels[0].view(), options.tick, options.book_decay_scale);
+            const auto ask = frontload(levels[1].view(), options.tick, options.book_decay_scale);
+            const auto quantity = projects_opening_quantity(info) ? info.initial_quantity : event.quantity;
             position[first] = orders.size();
             orders.push_back({offset, first, static_cast<double>(quantity), buy ? bid : ask, buy ? ask : bid,
-                replay.quantity_ahead_of_next().value_or(-1)});
+                book.fifo_ahead[event_no]});
         } else if (event.kind == Kind::trade) {
             for (auto order : {first, other}) {
                 if (position[order] != missing_order) trades.add(position[order], events[plan.orders[order].event], event);
             }
+        } else if (observe_purposes) {
+            purpose_state.observe(event, plan.orders[first], {}, first, offset, purposes);
         }
-    }, observe_after);
+        if (observe_purposes) purpose_state.observe_after(book.quotes(event_no + 1));
+    }
     const auto start = day + open;
     auto execution = execution_diagnostics(trades, orders.size(), start, options);
     const auto history = context_history(events, plan, tape, options.tick);

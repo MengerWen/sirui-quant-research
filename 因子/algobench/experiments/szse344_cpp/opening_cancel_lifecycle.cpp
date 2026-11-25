@@ -1,5 +1,6 @@
 #include "opening_cancel_lifecycle.hpp"
 #include "opening_math.hpp"
+#include "opening_prestate.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -36,9 +37,11 @@ bool public_projection(const Order& order) {
     return order.terminal || order.visibility == Visibility::immediate_no_residual;
 }
 
-Lifecycle build_lifecycle(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day) {
+Lifecycle build_lifecycle(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
+        const OpeningPrestate* tape) {
     Lifecycle lifecycle{std::vector<OrderLedger>(plan.orders.size()), {}};
-    OpeningReplay replay(events, plan, day);
+    std::optional<OpeningReplay> replay;
+    if (!tape) replay.emplace(events, plan, day);
     for (std::size_t index = 0; index < events.size(); ++index) {
         const auto& event = events[index];
         const auto [slot, ask_slot] = plan.slots[index];
@@ -49,8 +52,13 @@ Lifecycle build_lifecycle(std::span<const Event> events, const ReplayPlan& plan,
             row.remaining = row.submitted;
             row.target = row.submitted > 0 && event.timestamp >= day + open;
             if (row.target) {
-                row.bid = replay.depth().best(Side::buy);
-                row.ask = replay.depth().best(Side::sell);
+                if (tape) {
+                    row.bid = tape->best_prices[index][0];
+                    row.ask = tape->best_prices[index][1];
+                } else {
+                    row.bid = replay->depth().best(Side::buy);
+                    row.ask = replay->depth().best(Side::sell);
+                }
             }
         } else if (event.kind == Kind::cancel && !(public_projection(metadata)
                                                   && metadata.removed_cancel_sequence == event.sequence)) {
@@ -70,7 +78,7 @@ Lifecycle build_lifecycle(std::span<const Event> events, const ReplayPlan& plan,
                 order.last_fill_remaining = order.remaining;
             }
         }
-        replay.apply_next();
+        if (replay) replay->apply_next();
     }
     return lifecycle;
 }
@@ -117,13 +125,13 @@ double ticks(std::int64_t difference, std::int64_t units) {
 
 CancelLifecycleFactors opening_cancel_lifecycle_factors(std::span<const Event> events,
     const ReplayPlan& plan, std::int64_t day, const CancelLifecycleOptions& options,
-    const OpeningOrderScoreSink& scores) {
+    const OpeningOrderScoreSink& scores, const OpeningPrestate* tape) {
     opening_math::require_frozen_svml();
     if (options.raw_units_per_tick <= 0) throw std::invalid_argument("lifecycle factors require a quote lattice");
     for (auto scale : {options.wall_seconds, options.event_scale, options.book_decay_ticks, options.marketability_ticks}) {
         if (!(scale > 0) || !std::isfinite(scale)) throw std::invalid_argument("invalid lifecycle score scale");
     }
-    auto lifecycle = build_lifecycle(events, plan, day);
+    auto lifecycle = build_lifecycle(events, plan, day, tape);
     const auto total = lifecycle.orders.size();
     std::array weights{Weights(total), Weights(total), Weights(total), Weights(total), Weights(total)};
     std::vector<double> fleeting_volume;

@@ -13,6 +13,6 @@ struct OpeningWindowStates {
 };
 
 OpeningWindowStates opening_window_states(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, double raw_units_per_tick, double lambda_rv);
+    std::int64_t day, double raw_units_per_tick, double lambda_rv, const OpeningPrestate* tape = nullptr);
 
 }  // namespace szse344

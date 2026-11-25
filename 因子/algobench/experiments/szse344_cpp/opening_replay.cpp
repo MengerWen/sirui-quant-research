@@ -2,9 +2,9 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <limits>
 #include <stdexcept>
-#include <unordered_map>
 #include <utility>
 
 namespace szse344 {
@@ -117,7 +117,10 @@ void classify(Order& order, const Event& submit, const Event* cancel, const Even
 ReplayPlan load_orders(std::span<const Event> events) {
     ReplayPlan plan;
     plan.slots.resize(events.size(), {missing, missing});
-    std::unordered_map<std::int64_t, std::size_t> by_id;
+    const auto order_count = std::count_if(events.begin(), events.end(),
+        [](const Event& event) { return event.kind == Kind::order; });
+    plan.orders.reserve(order_count);
+    plan.order_ids = OrderSlotIndex(order_count);
     for (std::size_t index = 0; index < events.size(); ++index) {
         const auto& event = events[index];
         if (event.quantity <= 0 || event.sequence <= 0 || (index
@@ -130,7 +133,7 @@ ReplayPlan load_orders(std::span<const Event> events) {
         }
         if (event.kind != Kind::order) continue;
         const auto slot = plan.orders.size();
-        if (!by_id.emplace(event.id, slot).second) {
+        if (!plan.order_ids.insert(event.id, slot)) {
             throw std::runtime_error("duplicate SZSE order identity");
         }
         plan.slots[index].first = slot;
@@ -143,16 +146,55 @@ ReplayPlan load_orders(std::span<const Event> events) {
     for (std::size_t index = 0; index < events.size(); ++index) {
         const auto& event = events[index];
         if (event.kind == Kind::order) continue;
-        const auto first = by_id.find(event.kind == Kind::trade ? event.bid : event.id);
-        const auto second_leg = event.kind == Kind::trade ? by_id.find(event.ask) : by_id.end();
-        if (first == by_id.end() || (event.kind == Kind::trade && second_leg == by_id.end())) {
+        const auto first = plan.order_ids.find(event.kind == Kind::trade ? event.bid : event.id);
+        const auto second_leg = event.kind == Kind::trade ? plan.order_ids.find(event.ask) : missing;
+        if (first == missing || (event.kind == Kind::trade && second_leg == missing)) {
             throw std::runtime_error("unknown SZSE trade or cancel reference");
         }
-        plan.slots[index] = {first->second, second_leg == by_id.end() ? missing : second_leg->second};
+        plan.slots[index] = {first, second_leg};
     }
     return plan;
 }
 }  // namespace
+
+OrderSlotIndex::OrderSlotIndex(std::size_t size) {
+    if (size) entries_.resize(std::bit_ceil(2 * size));
+}
+
+std::size_t OrderSlotIndex::bucket(std::int64_t id) const {
+    auto key = static_cast<std::uint64_t>(id);
+    key = (key ^ (key >> 30)) * 0xbf58476d1ce4e5b9ULL;
+    key = (key ^ (key >> 27)) * 0x94d049bb133111ebULL;
+    return (key ^ (key >> 31)) & (entries_.size() - 1);
+}
+
+bool OrderSlotIndex::insert(std::int64_t id, std::size_t slot) {
+    auto pos = bucket(id);
+    while (entries_[pos].slot != missing) {
+        if (entries_[pos].id == id) return false;
+        pos = (pos + 1) & (entries_.size() - 1);
+    }
+    entries_[pos] = {id, slot};
+    return true;
+}
+
+std::size_t OrderSlotIndex::find(std::int64_t id) const {
+    if (entries_.empty()) return missing;
+    auto pos = bucket(id);
+    while (entries_[pos].slot != missing) {
+        if (entries_[pos].id == id) return entries_[pos].slot;
+        pos = (pos + 1) & (entries_.size() - 1);
+    }
+    return missing;
+}
+
+std::size_t ReplayPlan::find_order(std::span<const Event> events, std::int64_t id) const {
+    if (!order_ids.empty()) return order_ids.find(id);
+    for (std::size_t slot = 0; slot < orders.size(); ++slot) {
+        if (events[orders[slot].event].id == id) return slot;
+    }
+    return OrderSlotIndex::missing;
+}
 
 void keep_opening_events(std::vector<Event>& events, std::int64_t day) {
     std::erase_if(events, [day](const Event& event) { return event.timestamp >= day + cutoff; });
@@ -164,17 +206,22 @@ std::int64_t DepthState::best(Side side) const {
 }
 
 void DepthState::change(Side side, std::int64_t price, std::int64_t delta) {
-    const auto update = [price, delta](auto& levels, std::int64_t& total) {
-        auto position = levels.lower_bound(price);
+    const auto update = [price, delta](auto& levels, std::int64_t& total, auto earlier) {
+        auto position = levels.begin();
+        if (!levels.empty() && earlier(position->first, price)) {
+            position = earlier(levels.back().first, price) ? levels.end()
+                : std::lower_bound(position + 1, levels.end(), price,
+                    [earlier](const DepthLevel& level, auto key) { return earlier(level.first, key); });
+        }
         const bool found = position != levels.end() && position->first == price;
         const auto quantity = add_quantity(found ? position->second : 0, delta);
         total = add_quantity(total, delta);
         if (!quantity && found) levels.erase(position);
         else if (found) position->second = quantity;
-        else if (quantity) levels.emplace_hint(position, price, quantity);
+        else if (quantity) levels.emplace(position, price, quantity);
     };
-    if (side == Side::buy) update(bids, bid_quantity);
-    else update(asks, ask_quantity);
+    if (side == Side::buy) update(bids, bid_quantity, std::greater<>{});
+    else update(asks, ask_quantity, std::less<>{});
 }
 
 ReplayPlan make_replay_plan(std::span<const Event> events, std::int64_t day,
@@ -342,8 +389,9 @@ struct OpeningReplay::QueueIndex {
     std::optional<std::int64_t> new_order(Side side, std::int64_t price) const {
         const auto position = price_at(price);
         if (position == missing) return std::nullopt;
-        const auto& tree = sides[side_at(side)].volume;
-        return better(side, position) + (tree.prefix(position + 1) - tree.prefix(position));
+        const auto& tree = sides[side_at(side)];
+        // A new order is behind both better prices and every order at its price.
+        return side == Side::buy ? tree.total - tree.volume.prefix(position) : tree.volume.prefix(position + 1);
     }
 
     std::optional<std::int64_t> existing_order(std::size_t slot, Side side) const {

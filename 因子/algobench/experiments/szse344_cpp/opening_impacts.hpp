@@ -18,7 +18,7 @@ using ImpactVisitor = std::function<void(const OpeningImpact&)>;
 
 struct OpeningPrestate;
 std::shared_ptr<const OpeningPrestate> prepare_opening_prestate(std::span<const Event> events,
-    const ReplayPlan& plan, std::int64_t day);
+    const ReplayPlan& plan, std::int64_t day, bool capture_fifo = false, bool capture_context_levels = false);
 std::span<const std::uint8_t> opening_marketable_orders(const OpeningPrestate& state);
 
 void visit_opening_impacts(std::span<const Event> events, const ReplayPlan& plan,
@@ -78,7 +78,7 @@ struct OpeningOrderMarket {
 
 OpeningOrderMarket build_opening_order_market(std::span<const Event> events,
     const ReplayPlan& plan, std::int64_t day, const OpeningContextOptions& options,
-    std::span<const PurposeMarketInput> purposes, double depletion_scale);
+    std::span<const PurposeMarketInput> purposes, double depletion_scale, const OpeningPrestate* tape = nullptr);
 
 std::vector<OpeningOrderContext> build_opening_order_contexts(std::span<const Event> events,
     const ReplayPlan& plan, std::int64_t day, const OpeningContextOptions& options);

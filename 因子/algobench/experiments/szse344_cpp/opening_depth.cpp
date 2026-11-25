@@ -1,5 +1,6 @@
 #include "opening_depth.hpp"
 #include "opening_math.hpp"
+#include "opening_prestate.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -19,6 +20,8 @@ enum class Truth : std::int8_t { unknown = -1, no = 0, yes = 1 };
 
 struct Quote {
     std::int64_t price = 0, quantity = 0;
+    Quote() = default;
+    explicit Quote(DepthLevel level) : price(level.first), quantity(level.second) {}
 };
 
 struct Checkpoint {
@@ -35,15 +38,8 @@ struct OrderState {
     bool crossed = false;
 };
 
-template <class Levels>
-Quote quote(const Levels& levels, bool second_best = false) {
-    auto next = levels.begin();
-    if (second_best && next != levels.end()) ++next;
-    return next == levels.end() ? Quote{} : Quote{next->first, next->second};
-}
-
-Checkpoint checkpoint(const DepthState& state) {
-    return {quote(state.bids), quote(state.asks)};
+Checkpoint checkpoint(const OpeningBestQuotes& quotes) {
+    return {Quote(quotes.bid), Quote(quotes.ask)};
 }
 
 bool can_reach(Side side, std::int64_t limit, std::int64_t price) {
@@ -169,12 +165,20 @@ Score score_order(const Event& event, const Order& info, const OrderState& state
 }
 }  // namespace
 
-DepthFactors opening_depth_factors(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day) {
+DepthFactors opening_depth_factors(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
+        const OpeningPrestate* tape) {
     opening_math::require_frozen_svml();
-    OpeningReplay replay(events, plan, day);
+    std::optional<OpeningReplay> replay;
+    if (!tape) replay.emplace(events, plan, day);
     std::vector<OrderState> orders(plan.orders.size());
-    std::vector<Checkpoint> checkpoints;
-    checkpoints.reserve(events.size());
+    std::vector<OpeningBestQuotes> checkpoints;
+    if (replay) {
+        checkpoints.reserve(events.size() + 1);
+        checkpoints.push_back(best_quotes(replay->depth()));
+    }
+    const auto quotes = [&](std::size_t index) {
+        return checkpoint(tape ? tape->quotes(index) : checkpoints[index]);
+    };
     const auto start = day + open, end = day + close;
     for (std::size_t index = 0; index < events.size(); ++index) {
         const auto& event = events[index];
@@ -183,20 +187,25 @@ DepthFactors opening_depth_factors(std::span<const Event> events, const ReplayPl
         }
         const auto& slots = plan.slots[index];
         if (event.kind == Kind::order) {
-            const auto& depth = replay.depth();
             const auto side = plan.orders[slots.first].side;
             auto& order = orders[slots.first];
-            const auto pre = checkpoint(depth);
+            const auto pre = quotes(index);
             order.best = pre.opposite(side);
-            order.second_best = side == Side::buy ? quote(depth.asks, true) : quote(depth.bids, true);
+            if (tape) order.second_best = Quote(tape->second_opposite[slots.first]);
+            else {
+                const auto& levels = side == Side::buy ? replay->depth().asks : replay->depth().bids;
+                if (levels.size() > 1) order.second_best = Quote(levels[1]);
+            }
             order.last_active = index;
             order.remaining = event.quantity;
             order.crossed = pre.crossed();
         }
-        replay.apply_next();
-        checkpoints.push_back(checkpoint(replay.depth()));
+        if (replay) {
+            replay->apply_next();
+            checkpoints.push_back(best_quotes(replay->depth()));
+        }
         if (event.kind == Kind::trade) {
-            apply_trade(event, slots, index, plan, events, orders, checkpoints.back(), start);
+            apply_trade(event, slots, index, plan, events, orders, quotes(index + 1), start);
         } else if (event.kind == Kind::cancel) {
             auto& order = orders[slots.first];
             order.remaining -= event.quantity;
@@ -223,7 +232,7 @@ DepthFactors opening_depth_factors(std::span<const Event> events, const ReplayPl
         ++result.side_orders[side];
         const auto lag_time = event.timestamp - second;
         while (lag_position < events.size() && events[lag_position].timestamp < lag_time) ++lag_position;
-        const auto& lag = checkpoints[lag_position ? lag_position - 1 : 0];
+        const auto lag = quotes(lag_position);
         const bool lag_known = lag_position && !lag.crossed() && !order.crossed;
         const auto prior = previous[side];
         double adjacent = 0;

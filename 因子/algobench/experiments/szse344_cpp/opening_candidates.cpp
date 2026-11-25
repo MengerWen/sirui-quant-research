@@ -1,4 +1,5 @@
 #include "opening_candidates.hpp"
+#include "opening_prestate.hpp"
 #include "opening_impacts.hpp"
 #include "opening_math.hpp"
 #include "opening_response_templates.hpp"
@@ -110,9 +111,8 @@ public:
     enum Floating { submit_qty, submit_price, submit_ticks, bid_price, bid_ticks, ask_price, ask_ticks,
         effective_price, effective_ticks, cancel_qty, remaining_before, cancel_spread, spread_ticks, child_qty };
 
-    void append_order(const Event& event, const Order& order, const DepthState& depth,
+    void append_order(const Event& event, const Order& order, std::int64_t bid, std::int64_t ask,
                       std::int64_t units, std::int64_t quantity) {
-        const auto bid = depth.best(Side::buy), ask = depth.best(Side::sell);
         auto effective = event.price;
         if (order.type == OrderType::market) effective = order.side == Side::buy ? ask : bid;
         if (order.type == OrderType::own_best) effective = order.side == Side::buy ? bid : ask;
@@ -241,9 +241,14 @@ double order_marketability(const StockColumns& stock, std::size_t order, double 
 
 StockColumns prepare(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
                      const CandidateOptions& options, const Signature* scoring = nullptr,
-                     bool compute_execution = true, bool capture_cancel_best = false, bool capture_terminal = false) {
+                     bool compute_execution = true, bool capture_cancel_best = false, bool capture_terminal = false,
+                     const OpeningPrestate* tape = nullptr) {
     StockColumns stock;
-    OpeningReplay replay(events, plan, day, options.capture_fifo);
+    std::optional<OpeningReplay> replay;
+    if (!tape || (options.capture_fifo && !tape->has_fifo)) {
+        tape = nullptr;
+        replay.emplace(events, plan, day, options.capture_fifo);
+    }
     std::vector<std::int64_t> positions(plan.orders.size(), -1);
     std::vector<std::int64_t> counts;
     const auto start = day + opening_time;
@@ -280,31 +285,51 @@ StockColumns prepare(std::span<const Event> events, const ReplayPlan& plan, std:
     }
     auto& offsets = stock.integer[StockColumns::child_offsets];
     offsets.resize(counts.size() + 1);
+    for (auto column : {StockColumns::order_id, StockColumns::submit_seq, StockColumns::submit_time, StockColumns::channel}) {
+        stock.integer[column].reserve(counts.size());
+    }
+    for (auto column : {StockColumns::submit_qty, StockColumns::submit_price, StockColumns::submit_ticks,
+            StockColumns::bid_price, StockColumns::bid_ticks, StockColumns::ask_price, StockColumns::ask_ticks,
+            StockColumns::effective_price, StockColumns::effective_ticks}) {
+        stock.floating[column].reserve(counts.size());
+    }
+    stock.side.reserve(counts.size());
+    stock.kind.reserve(counts.size());
+    if (options.capture_fifo) stock.order_ahead.reserve(counts.size());
     std::partial_sum(counts.begin(), counts.end(), offsets.begin() + 1);
     std::vector<ChildEvent> by_order(offsets.back());
     std::copy_n(offsets.begin(), counts.size(), counts.begin());
 
     for (std::size_t index = 0; index < events.size(); ++index) {
         const auto& event = events[index];
+        const auto best = [&] () -> OpeningPrestate::Sides {
+            if (tape) return tape->best_prices[index];
+            return {replay->depth().best(Side::buy), replay->depth().best(Side::sell)};
+        };
+        const auto ahead = [&] {
+            return tape ? tape->fifo_ahead[index] : replay->quantity_ahead_of_next().value_or(-1);
+        };
         if (event.kind == Kind::order) {
             const auto slot = plan.slots[index].first;
             const auto& order = plan.orders[slot];
             if (positions[slot] >= 0) {
-                stock.append_order(event, order, replay.depth(), options.raw_units_per_tick,
+                const auto [bid, ask] = best();
+                stock.append_order(event, order, bid, ask, options.raw_units_per_tick,
                     projects_opening_quantity(order) ? order.initial_quantity : event.quantity);
-                if (options.capture_fifo) stock.order_ahead.push_back(replay.quantity_ahead_of_next().value_or(-1));
+                if (options.capture_fifo) stock.order_ahead.push_back(ahead());
             }
-        } else {
-            const auto bid = replay.depth().best(Side::buy), ask = replay.depth().best(Side::sell);
-            const auto spread = event.kind == Kind::cancel && bid > 0 && ask >= bid ? ask - bid : -1;
-            const auto ahead = options.capture_fifo && event.kind == Kind::cancel
-                ? replay.quantity_ahead_of_next().value_or(-1) : -1;
+        } else if (event.kind == Kind::cancel) {
+            const auto [bid, ask] = best();
+            const auto spread = bid > 0 && ask >= bid ? ask - bid : -1;
+            const auto fifo = options.capture_fifo ? ahead() : -1;
             children(index, [&](auto owner) {
-                const auto best = capture_cancel_best && event.kind == Kind::cancel ? (stock.side[owner] == 1 ? bid : ask) : 0;
-                by_order[counts[owner]++] = {index, spread, ahead, best};
+                const auto quote = capture_cancel_best ? (stock.side[owner] == 1 ? bid : ask) : 0;
+                by_order[counts[owner]++] = {index, spread, fifo, quote};
             });
+        } else {
+            children(index, [&](auto owner) { by_order[counts[owner]++] = {index, -1, -1, 0}; });
         }
-        replay.apply_next();
+        if (replay) replay->apply_next();
     }
 
     auto& consumed = stock.floating[StockColumns::child_qty];
@@ -889,11 +914,12 @@ const StockColumns& scoring_columns(const OpeningCandidateStock* shared, StockCo
 }  // namespace
 
 std::shared_ptr<const OpeningCandidateStock> prepare_opening_candidate_stock(std::span<const Event> events,
-    const ReplayPlan& plan, std::int64_t day, CandidateOptions options, std::span<const std::byte> execution_signature) {
+    const ReplayPlan& plan, std::int64_t day, CandidateOptions options, std::span<const std::byte> execution_signature,
+    const OpeningPrestate* tape) {
     validate_candidate_options(options);
     const auto spec = opening_score_signature(execution_signature);
     options.capture_fifo = true;
-    auto stock = prepare(events, plan, day, options, &spec, true, true, true);
+    auto stock = prepare(events, plan, day, options, &spec, true, true, true, tape);
     prepare_candidate_windows(stock, options);
     const auto windows = count_window_pairs(stock);
     if (!options.full_enumeration_audit && options.event_limit < 0 &&

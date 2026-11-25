@@ -1,5 +1,6 @@
 #include "opening_aggressive.hpp"
 #include "opening_math.hpp"
+#include "opening_prestate.hpp"
 
 #include <cmath>
 #include <deque>
@@ -31,10 +32,11 @@ std::int64_t top_quantity(const Levels& levels) {
 }
 
 std::vector<OrderState> prepare(std::span<const Event> events, const ReplayPlan& plan,
-                               std::int64_t day, std::int64_t start) {
+                               std::int64_t day, std::int64_t start, const OpeningPrestate* tape) {
     const auto missing_event = events.size();
     std::vector<OrderState> result(plan.orders.size(), {0, 0, 0, 0, missing_event, missing_event, missing_event});
-    OpeningReplay replay(events, plan, day);
+    std::optional<OpeningReplay> replay;
+    if (!tape) replay.emplace(events, plan, day);
     std::deque<std::size_t> recent;
     std::int64_t quantity = 0;
     for (std::size_t i = 0; i < events.size(); ++i) {
@@ -46,19 +48,23 @@ std::vector<OrderState> prepare(std::span<const Event> events, const ReplayPlan&
                 quantity -= events[recent.front()].quantity;
                 recent.pop_front();
             }
-            const auto& book = replay.depth();
             const bool buy = order.side == Side::buy;
-            const auto opposite = book.best(buy ? Side::sell : Side::buy);
-            const bool limit_marketable = order.type == OrderType::limit && event.price > 0
-                && (buy ? event.price >= opposite : event.price <= opposite);
             const bool projected = order.terminal || order.visibility == Visibility::immediate_no_residual;
             auto& state = result[first];
             state.quantity = projected ? order.initial_quantity : event.quantity;
             state.eligible = event.timestamp >= start && state.quantity > 0;
-            state.marketable = opposite > 0 && (limit_marketable || order.type == OrderType::market);
+            if (tape) {
+                state.marketable = tape->marketable_orders[first];
+            } else {
+                const auto opposite = replay->depth().best(buy ? Side::sell : Side::buy);
+                const bool limit_marketable = order.type == OrderType::limit && event.price > 0
+                    && (buy ? event.price >= opposite : event.price <= opposite);
+                state.marketable = opposite > 0 && (limit_marketable || order.type == OrderType::market);
+            }
             state.related = i;
             if (state.eligible) {
-                state.depth = buy ? top_quantity(book.asks) : top_quantity(book.bids);
+                state.depth = tape ? tape->opposite_top_quantity[first]
+                    : buy ? top_quantity(replay->depth().asks) : top_quantity(replay->depth().bids);
                 state.recent = quantity;
             }
         } else if (event.kind == Kind::trade) {
@@ -81,7 +87,7 @@ std::vector<OrderState> prepare(std::span<const Event> events, const ReplayPlan&
                 || !(order.terminal || order.visibility == Visibility::immediate_no_residual)) {
             result[first].related = i;
         }
-        replay.apply_next();
+        if (replay) replay->apply_next();
     }
     return result;
 }
@@ -145,14 +151,14 @@ Component score(std::span<const std::size_t> members, std::span<const OrderState
 }  // namespace
 
 OpeningAggressiveFactors opening_aggressive_factors(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, const AggressiveOptions& options, const OpeningOrderScoreSink& scores) {
+    std::int64_t day, const AggressiveOptions& options, const OpeningOrderScoreSink& scores, const OpeningPrestate* tape) {
     opening_math::require_frozen_svml();
     for (auto scale : {options.wall_scale, options.event_scale, options.quantity_scale,
             options.depth_scale, options.state_scale, options.length_scale}) {
         if (!(scale > 0) || !std::isfinite(scale)) throw std::invalid_argument("invalid aggressive factor scales");
     }
     const auto start = day + (9 * 3600 + 30 * 60) * second, end = start + 300 * second;
-    const auto orders = prepare(events, plan, day, start);
+    const auto orders = prepare(events, plan, day, start, tape);
     OpeningAggressiveFactors result{};
     std::array<std::vector<std::size_t>, 2> relevant;
     std::vector<Component> attribution;

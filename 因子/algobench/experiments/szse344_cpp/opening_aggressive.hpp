@@ -24,6 +24,7 @@ struct AggressiveOptions {
 };
 
 OpeningAggressiveFactors opening_aggressive_factors(std::span<const Event> events, const ReplayPlan& plan,
-    std::int64_t day, const AggressiveOptions& options, const OpeningOrderScoreSink& scores = {});
+    std::int64_t day, const AggressiveOptions& options, const OpeningOrderScoreSink& scores = {},
+    const OpeningPrestate* tape = nullptr);
 
 }  // namespace szse344

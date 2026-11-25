@@ -71,7 +71,7 @@ struct OpeningStockMatchingEvidence {
 
 std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, const OpeningScoredOrderOptions& options, std::vector<OpeningRetreat>* retreat = nullptr,
-    OpeningStockMatchingEvidence* evidence = nullptr);
+    OpeningStockMatchingEvidence* evidence = nullptr, const OpeningPrestate* tape = nullptr);
 
 inline constexpr std::array opening_consensus_columns{
     "f54_algo_union_strength", "f55_algo_family_breadth", "f56_algo_second_strongest_family", "f57_algo_third_strongest_family"};
@@ -117,6 +117,7 @@ struct ProxyColumns {
 
 ProxyColumns reduce_opening_proxies(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
     std::span<const OpeningScoredOrder> orders, const OpeningContextOptions& context_options, double lambda_rv,
-    std::span<const OpeningRetreat> retreat = {}, double depletion_scale = 0.0);
+    std::span<const OpeningRetreat> retreat = {}, double depletion_scale = 0.0,
+    const OpeningPrestate* tape = nullptr);
 
 }  // namespace szse344

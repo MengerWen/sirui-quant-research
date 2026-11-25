@@ -6,7 +6,6 @@
 #include <numeric>
 #include <stdexcept>
 #include <tuple>
-#include <unordered_map>
 
 namespace szse344 {
 namespace {
@@ -185,14 +184,19 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
     }
     const auto start = day + opening_time, end = start + 300 * second;
     const auto ledger = opening_ledger(events, plan, start);
-    std::unordered_map<std::int64_t, std::size_t> owner;
-    owner.reserve(ledger.size());
-    for (std::size_t slot = 0; slot < ledger.size(); ++slot) {
-        if (ledger[slot].eligible) owner.emplace(events[plan.orders[slot].event].id, slot);
+    const auto eligible = std::count_if(ledger.begin(), ledger.end(), [](const auto& row) { return row.eligible; });
+    const auto owner = [&](std::int64_t id) {
+        const auto slot = plan.find_order(events, id);
+        if (slot == OrderSlotIndex::missing || !ledger[slot].eligible) {
+            throw std::out_of_range("unknown opening chain order");
+        }
+        return slot;
+    };
+    if (matched.order_prestate.size() != static_cast<std::size_t>(eligible)) {
+        throw std::logic_error("chain missing order prestate");
     }
-    if (matched.order_prestate.size() != owner.size()) throw std::logic_error("chain missing order prestate");
     std::vector<ChainOrderPrestate> observations(ledger.size());
-    for (const auto& row : matched.order_prestate) observations[owner.at(row.id)] = row;
+    for (const auto& row : matched.order_prestate) observations[owner(row.id)] = row;
     std::vector<std::size_t> axis(matched.rows.size()), parent(ledger.size());
     std::iota(axis.begin(), axis.end(), 0);
     std::iota(parent.begin(), parent.end(), 0);
@@ -206,10 +210,12 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
     std::vector<double> incident(ledger.size());
     std::vector<double> revision(ledger.size());
     std::vector<std::int64_t> revision_anchor(ledger.size());
+    std::vector<std::size_t> left_slots(matched.rows.size());
     for (std::size_t slot = 0; slot < ledger.size(); ++slot) revision_anchor[slot] = ledger[slot].last_cancel;
     for (auto index : axis) {
         const auto& edge = matched.rows[index];
-        const auto left = owner.at(edge.old_order_id), right = owner.at(edge.new_order_id);
+        const auto left = owner(edge.old_order_id), right = owner(edge.new_order_id);
+        left_slots[index] = left;
         const auto a = find_component(parent, left), b = find_component(parent, right);
         parent[std::max(a, b)] = std::min(a, b);
         ++outgoing[left];
@@ -226,11 +232,17 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
             }
         }
     }
-    std::unordered_map<std::size_t, Chain> chains;
+    std::vector<std::size_t> chain_index(ledger.size(), OrderSlotIndex::missing);
+    std::vector<Chain> chains;
     for (auto index : axis) {
         const auto& edge = matched.rows[index];
-        const auto slot = find_component(parent, owner.at(edge.old_order_id));
-        auto& chain = chains[slot];
+        const auto slot = find_component(parent, left_slots[index]);
+        auto& position = chain_index[slot];
+        if (position == OrderSlotIndex::missing) {
+            position = chains.size();
+            chains.emplace_back();
+        }
+        auto& chain = chains[position];
         chain.strengths.push_back(edge.scores[3]);
         chain.response_sum += edge.unified_response;
         if (std::isfinite(edge.scores[1])) chain.quantity_strengths.push_back(edge.scores[1]);
@@ -252,14 +264,13 @@ OpeningChainFactors opening_chain_factors(std::span<const Event> events, const R
         if (!ledger[slot].eligible) continue;
         anchor[slot] = ledger[slot].last_cancel >= 0 ? ledger[slot].last_cancel : terminal(slot);
         if (!(incoming[slot] || outgoing[slot])) continue;
-        auto& chain = chains.at(find_component(parent, slot));
+        auto& chain = chains[chain_index[find_component(parent, slot)]];
         chain.members.push_back(slot);
         if (!outgoing[slot]) chain.latest_tail = std::max(chain.latest_tail, terminal(slot));
     }
-    OpeningChainFactors result{static_cast<std::int64_t>(owner.size()), static_cast<std::int64_t>(chains.size()),
+    OpeningChainFactors result{static_cast<std::int64_t>(eligible), static_cast<std::int64_t>(chains.size()),
         0, static_cast<std::int64_t>(matched.rows.size()), {}};
-    for (auto& [root, chain] : chains) {
-        static_cast<void>(root);
+    for (auto& chain : chains) {
         const auto edges = chain.strengths.size();
         const bool valid = chain.strict_time && edges >= 2 && edges + 1 == chain.members.size()
             && std::all_of(chain.members.begin(), chain.members.end(), [&](auto slot) {

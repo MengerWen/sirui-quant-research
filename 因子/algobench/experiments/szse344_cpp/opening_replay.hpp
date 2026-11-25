@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
-#include <map>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <span>
@@ -11,6 +11,8 @@
 #include <vector>
 
 namespace szse344 {
+
+struct OpeningPrestate;
 
 enum class Kind : std::size_t { order, trade, cancel };
 enum class Side : std::int8_t { buy = 1, sell = -1 };
@@ -55,9 +57,29 @@ struct EventSlots {
     std::size_t second;
 };
 
+class OrderSlotIndex {
+public:
+    static constexpr auto missing = std::numeric_limits<std::size_t>::max();
+    explicit OrderSlotIndex(std::size_t size = 0);
+    bool insert(std::int64_t id, std::size_t slot);
+    std::size_t find(std::int64_t id) const;
+    bool empty() const { return entries_.empty(); }
+
+private:
+    struct Entry {
+        std::int64_t id = 0;
+        std::size_t slot = missing;
+    };
+    std::size_t bucket(std::int64_t id) const;
+    std::vector<Entry> entries_;
+};
+
 struct ReplayPlan {
     std::vector<Order> orders;
     std::vector<EventSlots> slots;
+    OrderSlotIndex order_ids{};
+
+    std::size_t find_order(std::span<const Event> events, std::int64_t id) const;
 };
 
 using OpeningOrderScoreSink = std::function<void(std::int64_t order_id, std::size_t factor, double value, bool observed)>;
@@ -86,9 +108,14 @@ struct LiveOrder {
     bool seen = false, resting = false;
 };
 
+// Match the price/quantity iteration order of the previous ordered map.
+struct DepthLevel {
+    std::int64_t first = 0, second = 0;
+};
+
 struct DepthState {
-    std::map<std::int64_t, std::int64_t, std::greater<>> bids;
-    std::map<std::int64_t, std::int64_t> asks;
+    std::vector<DepthLevel> bids;
+    std::vector<DepthLevel> asks;
     std::int64_t bid_quantity = 0, ask_quantity = 0;
 
     std::int64_t best(Side side) const;

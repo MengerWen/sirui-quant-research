@@ -317,12 +317,12 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_fifo(const std::vector<Event>
 }
 
 std::shared_ptr<arrow::RecordBatch> encode_opening_depth(const std::vector<Event>& events,
-                                                       const szse344::ReplayPlan& plan, std::int64_t day) {
+    const szse344::ReplayPlan& plan, std::int64_t day, const szse344::OpeningPrestate* tape = nullptr) {
     IntegerBatch audit{"factor_index", "orders", "side_orders", "observable", "dependency_unknown",
         "book_unknown", "lag_state_unknown", "adjacent_order_unknown", "initial_execution_unknown",
         "remainder_cancel_unknown"};
     std::array<arrow::DoubleBuilder, 3> numeric;
-    const auto result = szse344::opening_depth_factors(events, plan, day);
+    const auto result = szse344::opening_depth_factors(events, plan, day, tape);
     for (std::size_t factor = 0; factor < result.sides[0].size(); ++factor) {
         for (std::size_t side = 0; side < result.sides.size(); ++side) {
             const auto& item = result.sides[side][factor];
@@ -403,10 +403,11 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_phase(const std::vector<Event
 }
 
 std::shared_ptr<arrow::RecordBatch> encode_opening_auxiliary(const std::vector<Event>& events,
-        const szse344::ReplayPlan& plan, std::int64_t day, PageStageTrace* trace = nullptr) {
+        const szse344::ReplayPlan& plan, std::int64_t day, PageStageTrace* trace = nullptr,
+        const szse344::OpeningPrestate* tape = nullptr) {
     const auto cancel = source_rows(*encode_opening_phase(events, plan, day));
     if (trace) trace->mark("cancel_phase");
-    const auto depth = source_rows(*encode_opening_depth(events, plan, day));
+    const auto depth = source_rows(*encode_opening_depth(events, plan, day, tape));
     if (trace) trace->mark("depth");
     return arrow::RecordBatch::Make(arrow::schema({arrow::field("cancel", cancel->type(), false),
         arrow::field("depth", depth->type(), false)}), 1, {cancel, depth});
@@ -747,8 +748,10 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
     std::vector<szse344::OpeningRetreat> retreat;
     szse344::OpeningStockMatchingEvidence matching{};
     trace.mark("score_options");
+    const auto tape = szse344::prepare_opening_prestate(events, plan, day, true, include_proxies);
+    trace.mark("opening_prestate");
     const auto rows = szse344::opening_scored_orders(events, plan, day, options, include_purposes ? &retreat : nullptr,
-        day_sources ? &matching : nullptr);
+        day_sources ? &matching : nullptr, tape.get());
     trace.mark("order_scoring");
     static_assert(szse344::opening_scored_order_columns.size() == 65);
     IntegerBatch identity{"order_id", "side"};
@@ -817,7 +820,8 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
         const auto depletion = include_purposes ? real() : 0.0;
         const szse344::OpeningContextOptions context{static_cast<double>(tick), scale, marketability,
             bbo, wall, event, power, depth, sweep};
-        const auto reduced = szse344::reduce_opening_proxies(events, plan, day, rows, context, lambda_rv, retreat, depletion);
+        const auto reduced = szse344::reduce_opening_proxies(events, plan, day, rows, context, lambda_rv, retreat,
+            depletion, tape.get());
         arrow::StringBuilder aliases;
         arrow::Int64Builder side;
         arrow::DoubleBuilder value;
@@ -898,7 +902,7 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
             edges = checked(edges->AddColumn(2, arrow::field("W", arrow::float64()), checked(weights.Finish())));
             append("f40_matching_edges", source_rows(*edges));
             trace.mark("matching_evidence");
-            const auto auxiliary = encode_opening_auxiliary(events, plan, day, &trace);
+            const auto auxiliary = encode_opening_auxiliary(events, plan, day, &trace, tape.get());
             append("cancel", auxiliary->GetColumnByName("cancel"));
             append("depth", auxiliary->GetColumnByName("depth"));
         }

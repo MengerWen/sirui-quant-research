@@ -24,6 +24,7 @@ struct DepthFactors {
     std::array<std::array<DepthFactor, 12>, 2> sides;
 };
 
-DepthFactors opening_depth_factors(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day);
+DepthFactors opening_depth_factors(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
+    const OpeningPrestate* tape = nullptr);
 
 }  // namespace szse344

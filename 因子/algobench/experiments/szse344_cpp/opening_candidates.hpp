@@ -25,7 +25,8 @@ struct OpeningCandidateStock;
 struct OpeningPrestate;
 class OpeningResponseIndex;
 std::shared_ptr<const OpeningCandidateStock> prepare_opening_candidate_stock(std::span<const Event> events,
-    const ReplayPlan& plan, std::int64_t day, CandidateOptions options, std::span<const std::byte> execution_signature);
+    const ReplayPlan& plan, std::int64_t day, CandidateOptions options, std::span<const std::byte> execution_signature,
+    const OpeningPrestate* tape = nullptr);
 bool shares_opening_bbo_scan(const OpeningCandidateStock& prepared);
 
 struct CandidateEdge {
