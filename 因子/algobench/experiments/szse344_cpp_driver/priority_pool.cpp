@@ -4,7 +4,7 @@
 
 namespace b2 {
 PrioritySlotPool::PrioritySlotPool(unsigned slots, std::uint64_t bytes, unsigned prefetch_days)
-    : slots_(slots), prefetch_(prefetch_days), bytes_(bytes) {
+    : slots_(slots), prefetch_(prefetch_days), bytes_(bytes), permits_(std::min(slots, 16U)) {
     require(slots >= 1 && slots <= 16 && prefetch_ >= 1 && prefetch_ <= 2, "invalid fast slot pool limits");
     workers_.reserve(slots_);
     try {
@@ -12,6 +12,26 @@ PrioritySlotPool::PrioritySlotPool(unsigned slots, std::uint64_t bytes, unsigned
     } catch (...) {
         fail(std::current_exception());
         throw;
+    }
+}
+
+bool PrioritySlotPool::take_slots(unsigned count) {
+    unsigned acquired = 0;
+    while (acquired < count && permits_.try_acquire()) ++acquired;
+    if (acquired == count) return true;
+    if (acquired) permits_.release(acquired);
+    return false;
+}
+
+template<class Ready>
+void PrioritySlotPool::wait_for_slots(std::unique_lock<std::mutex>& lock, Ready ready) {
+    for (;;) {
+        bool waiting_for_core = false;
+        if (ready(waiting_for_core)) return;
+        // Track S returns borrowed permits directly to the semaphore, so it
+        // cannot notify the scheduler. Poll only when those permits block ready work.
+        if (waiting_for_core) changed_.wait_for(lock, std::chrono::milliseconds(2));
+        else changed_.wait(lock);
     }
 }
 
@@ -27,11 +47,13 @@ void PrioritySlotPool::check() {
     rethrow();
 }
 
-void PrioritySlotPool::fail(std::exception_ptr error) {
+bool PrioritySlotPool::fail(std::exception_ptr error) {
     const std::lock_guard lock(lock_);
-    if (!stopped_) error_ = error;
+    if (stopped_) return false;
+    error_ = error;
     stopped_ = true;
     changed_.notify_all();
+    return true;
 }
 
 void PrioritySlotPool::admit(std::uint64_t bytes) {
@@ -122,7 +144,13 @@ void PrioritySlotPool::acquire_service(unsigned slots, std::uint64_t bytes, std:
     rethrow();
     admit(bytes);
     ++service_waiters_;
-    changed_.wait(lock, [&] { return stopped_ || (slots <= slots_ - active_ && !priority_waiting()); });
+    wait_for_slots(lock, [&](bool& waiting_for_core) {
+        if (stopped_) return true;
+        if (slots > slots_ - active_ || priority_waiting()) return false;
+        if (take_slots(slots)) return true;
+        waiting_for_core = true;
+        return false;
+    });
     --service_waiters_;
     if (stopped_) {
         memory_ -= bytes;
@@ -140,6 +168,7 @@ void PrioritySlotPool::release_service(unsigned slots, std::uint64_t bytes, bool
     const std::lock_guard lock(lock_);
     observe();
     active_ -= slots;
+    permits_.release(slots);
     memory_ -= bytes;
     if (publication) publishing_ = false;
     else extracting_.reset();
@@ -197,7 +226,7 @@ void PrioritySlotPool::worker() {
                 if (days_.size() == 2 && !days_[1].stocks[light].empty()) return {1, light};
                 return {2, 0};
             };
-            changed_.wait(lock, [&] {
+            wait_for_slots(lock, [&](bool& waiting_for_core) {
                 if (stopped_ || (closed_ && days_.empty())) return true;
                 if (service_waiters_ && !priority_waiting()) return false;
                 const auto [date, kind] = find();
@@ -206,7 +235,11 @@ void PrioritySlotPool::worker() {
                 auto& candidate = item.stocks[kind].front();
                 if (candidate.slots > slots_ - active_) return false;
                 if (candidate.bytes <= bytes_ - memory_ &&
-                    candidate.bytes <= item.compute_limit - item.compute_bytes) return true;
+                    candidate.bytes <= item.compute_limit - item.compute_bytes) {
+                    if (take_slots(candidate.slots)) return true;
+                    waiting_for_core = true;
+                    return false;
+                }
                 if (!candidate.waited_for_memory) {
                     candidate.waited_for_memory = true;
                     ++memory_waits_;
@@ -262,6 +295,7 @@ void PrioritySlotPool::worker() {
             if (heavy && --heavy_.at(index) == 0) heavy_.erase(index);
             returned_ += borrowed && days_.front().index != index;
             active_ -= stock.slots;
+            permits_.release(stock.slots);
             scoring_ -= stock.slots;
             memory_ -= stock.bytes;
             graph_memory_ -= stock.bytes;

@@ -3,6 +3,7 @@
 #include <atomic>
 #include <future>
 #include <iostream>
+#include <latch>
 
 namespace {
 using namespace b2;
@@ -76,12 +77,66 @@ void memory() {
         "shared memory budget failed to hold admission");
     std::cout << metrics.dump() << '\n';
 }
+
+void full_slots() {
+    Pool pool(16, 64, 2);
+    pool.begin(0, 1, 32, [] {});
+    pool.acquire_service(4, 1, 0);
+    std::latch scored(12), release(1);
+    for (int i = 0; i < 12; ++i)
+        pool.submit(0, Pool::StockClass::normal, 1, {}, [&] {
+            scored.count_down();
+            release.wait();
+        });
+    scored.wait();
+    const auto metrics = pool.metrics();
+    release.count_down();
+    pool.release_service(4, 1, false);
+    pool.seal(0);
+    pool.close();
+    while (auto publication = pool.next_publication()) pool.published(publication->reservation);
+    require(metrics.at("peak_active_slots") == 16 && metrics.at("peak_scoring_slots") == 12,
+        "ready stocks did not fill the slots remaining after A1 reservation");
+    std::cout << "reserved 4 A1 slots and ran 12 ready stock scores concurrently\n";
+}
+
+void native_slot_handback() {
+    Pool pool(4, 64, 2);
+    pool.begin(0, 1, 32, [] {});
+    pool.acquire_service(1, 1, 0);
+    std::promise<bool> borrowed;
+    std::promise<void> release_native, release_heavy, light_started;
+    auto native_done = release_native.get_future();
+    auto heavy_done = release_heavy.get_future();
+    pool.submit(0, Pool::StockClass::heavy, 1, {}, [&] {
+        const auto acquired = pool.idle_slots().try_acquire_for(50ms);
+        borrowed.set_value(acquired);
+        native_done.wait();
+        if (acquired) pool.idle_slots().release();
+        heavy_done.wait();
+    }, 2);
+    const auto acquired = borrowed.get_future().get();
+    auto light = light_started.get_future();
+    pool.submit(0, Pool::StockClass::light, 1, {}, [&] { light_started.set_value(); });
+    const auto kept_cap = light.wait_for(30ms) == std::future_status::timeout;
+    release_native.set_value();
+    const auto handed_back = light.wait_for(250ms) == std::future_status::ready;
+    release_heavy.set_value();
+    pool.release_service(1, 1, false);
+    pool.seal(0);
+    pool.close();
+    while (auto publication = pool.next_publication()) pool.published(publication->reservation);
+    require(acquired && kept_cap && handed_back, "native helper bypassed or failed to return the shared slot");
+    std::cout << "A1 and two stock reservations left one shared native permit; queued scoring resumed on handback\n";
+}
 }  // namespace
 
 int main() {
     try {
         priority();
         memory();
+        full_slots();
+        native_slot_handback();
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

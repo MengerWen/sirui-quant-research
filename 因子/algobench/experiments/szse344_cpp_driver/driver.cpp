@@ -1,12 +1,14 @@
 #include "driver.hpp"
 #include "contract.hpp"
 #include "build_data.hpp"
+#include "input_recovery.hpp"
 #include "priority_pool.hpp"
 
 #include <algorithm>
 #include <atomic>
 #include <charconv>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -38,11 +40,15 @@ fs::path signed_file(const fs::path& root, const Json& binding) {
     return path;
 }
 
-Json signed_json(const fs::path& root, const Json& binding) {
+Json signed_json(const fs::path& root, const Json& binding, std::uint64_t max_bytes) {
     const auto path = resolve(root, binding, "path");
-    require(fs::is_regular_file(path) && fs::file_size(path) <= 64 * mib, "invalid signed configuration path");
+    require(fs::is_regular_file(path), "invalid signed configuration path");
+    const auto size = fs::file_size(path);
+    require(size <= max_bytes, "signed configuration exceeds its byte limit");
     std::ifstream input(path, std::ios::binary);
-    const std::string raw((std::istreambuf_iterator<char>(input)), {});
+    std::string raw(size, '\0');
+    require(bool(input.read(raw.data(), raw.size())) && input.peek() == std::char_traits<char>::eof(),
+            "signed configuration changed while being read");
     ds::verify_sha256(pub::hash_bytes(raw).sha256, binding.at("sha256").get<std::string>());
     return Json::parse(raw);
 }
@@ -55,7 +61,8 @@ const Columns raw_columns{
 };
 const std::array<std::size_t, 4> widths{272, 24, 24, 24};
 constexpr std::uint64_t scope_limit = 100 * gib;
-constexpr std::uint64_t fast_memory_limit = 75 * gib;
+constexpr std::uint64_t fast_memory_limit = 90 * gib;
+constexpr std::uint64_t fast_default_memory = 75 * gib;
 enum class ScoreMode { audit, fast };
 
 ScoreMode score_mode(std::string_view value) {
@@ -96,7 +103,8 @@ void check_code_map(const Json& mapping, const ds::Codes& codes, const char* lab
 struct Config {
     fs::path directory, input_directory, probe, page_core, merger, scratch, artifact_root;
     std::string page_core_sha;
-    Json run, input, manifest, option_vectors, reference, expected_inputs, identity;
+    Json run, input, manifest, option_vectors, reference, identity;
+    InputRecovery input_recovery;
     Json resolved_dependencies = Json::array();
     ds::Plan plan;
     ds::Options extraction;
@@ -129,12 +137,6 @@ Config::Config(const fs::path& path, std::optional<ScoreMode> requested)
         require(raw_columns.at(table.name) == table.columns, "frozen raw column order differs for " + table.name);
     for (const auto& code : plan.codes)
         require(code.size() == 6 && (code.starts_with("0") || code.starts_with("3")), "non-Shenzhen A-share stock");
-    expected_inputs = input.at("expected_input_sha256");
-    check_code_map(expected_inputs, plan.codes, "input signature");
-    for (const auto& code : plan.codes) {
-        const auto sha = expected_inputs.at(code).get<std::string>();
-        ds::verify_sha256(sha, sha);
-    }
     format = ds::EnvelopeFormat::szpages3;
     const auto encoding = input.value("format", std::string("SZPAGES3"));
     if (encoding == "SZPAGES1") format = ds::EnvelopeFormat::szpages1;
@@ -149,10 +151,10 @@ Config::Config(const fs::path& path, std::optional<ScoreMode> requested)
     // Reserve one additional thread for packet encoding/decoding and bookkeeping.
     workers = limit<unsigned>(resources, "workers", std::min(12U, 15 - extraction_threads), 1, 15 - extraction_threads);
     final_workers = limit<unsigned>(resources, "final_workers", 16, workers, 16);
-    compute_bytes = limit<std::uint64_t>(resources, "compute_bytes", (fast ? 64 : 80) * gib, 16 * mib,
+    compute_bytes = limit<std::uint64_t>(resources, "compute_bytes", 80 * gib, 16 * mib,
                                         fast ? fast_memory_limit : 90 * gib);
     bytes_per_row = limit<std::uint64_t>(resources, "bytes_per_input_row", 20000, 1024, 1000000);
-    parallel_iceberg = resources.value("parallel_iceberg", false);
+    parallel_iceberg = resources.value("parallel_iceberg", fast);
     require(compute_bytes + 2 * gib + 2 * extraction.page_bytes +
             extraction.query_workers * (ds::hard_bytes * 3ULL) <= 95 * gib, "combined extraction and probe reservations exceed scope");
 
@@ -177,8 +179,8 @@ Config::Config(const fs::path& path, std::optional<ScoreMode> requested)
                     "invalid frozen opening argument for " + code);
         }
         require(bytes + 24 <= 16384 &&
-                unsigned_number(args[26]) > 0 && unsigned_number(args[26]) <= 32 * gib &&
-                unsigned_number(args[34]) > 0 && unsigned_number(args[34]) <= 16 * gib,
+                unsigned_number(args[26]) > 0 && unsigned_number(args[26]) <= response_graph_limit &&
+                unsigned_number(args[34]) > 0 && unsigned_number(args[34]) <= f40_graph_limit,
                 "invalid probe argument size or workspace for " + code);
     }
 
@@ -210,6 +212,31 @@ Config::Config(const fs::path& path, std::optional<ScoreMode> requested)
                 const auto sha = hashes.at(code).get<std::string>();
                 ds::verify_sha256(sha, sha);
             }
+        }
+    }
+
+    auto expected = input.value("expected_input_sha256", Json::object());
+    if (expected.is_null() || expected == "") expected = Json::object();
+    auto table_identities = input.value("expected_input_tables", Json::object());
+    require(table_identities.is_object(), "expected_input_tables must be a stock-keyed object");
+    if (!expected.empty() && !reference.is_null() && reference.contains("input_tables")) {
+        for (const auto& [code, tables] : reference.at("input_tables").items()) {
+            require(!table_identities.contains(code) || table_identities.at(code) == tables,
+                    "input and reference table identities differ for " + code);
+            table_identities[code] = tables;
+        }
+    }
+    input_recovery.bind(plan, expected, table_identities);
+    if (input.contains("order_certificates")) {
+        const auto& certificates = input.at("order_certificates");
+        require(certificates.is_array() && certificates.size() <= 3 * plan.codes.size(),
+                "order_certificates must be a bounded array of signed file references");
+        if (!certificates.empty()) require(!reference.is_null(), "signed permutations require a frozen comparison reference");
+        for (const auto& binding : certificates) {
+            const auto reference_sha = reference.value("accepted_comparison_sha256",
+                run.at("reference").at("sha256").get<std::string>());
+            ds::verify_sha256(reference_sha, reference_sha);
+            input_recovery.add_certificate(signed_json(input_directory, binding, certificate_limit), reference_sha);
         }
     }
 
@@ -347,6 +374,22 @@ ds::Fetch fetch_for(const Config& cfg) {
     return ds::replay_source(sources);
 }
 
+ds::Stock reread_stock(const Config& cfg, const ds::Fetch& fetch, const std::string& code, ds::Metrics& metrics) {
+    auto plan = cfg.plan;
+    plan.codes = {code};
+    plan.priority.clear();
+    plan.width = 1;
+    plan.adaptive = false;
+    auto options = cfg.extraction;
+    options.query_workers = 1;
+    options.retries = 0;
+    options.page_bytes = std::min(options.page_bytes, 32 * mib);
+    std::optional<ds::Stock> stock;
+    metrics = ds::stream(plan, fetch, [&](ds::Stock value) { stock = std::move(value); }, options);
+    require(stock.has_value(), "ordered reread did not return its stock");
+    return std::move(*stock);
+}
+
 using Channels = std::map<std::string, std::vector<ds::ChannelRow>>;
 
 ds::Envelope stock_envelope(const Config& cfg, const ds::Stock& stock, const Channels& channels) {
@@ -373,8 +416,8 @@ StockWork stock_work(const Config& cfg, const std::string& code, std::uint64_t r
     if (response_floor != 2 * gib || iceberg_floor != gib)
         estimate = std::max(estimate, std::max(response_floor, iceberg_floor) + 2 * gib);
     const auto usable = cfg.live ? (rows * cfg.bytes_per_row) * 3 / 4 : 0;
-    const auto response = std::max(response_floor, std::min(usable, 32 * gib));
-    const auto iceberg = std::max(iceberg_floor, std::min(usable, 16 * gib));
+    const auto response = std::max(response_floor, std::min(usable, response_graph_limit));
+    const auto iceberg = std::max(iceberg_floor, std::min(usable, f40_graph_limit));
     options[26] = std::to_string(response);
     options[34] = std::to_string(iceberg);
     return {std::move(options), estimate, response, iceberg};
@@ -424,10 +467,9 @@ private:
 };
 
 void Day::compare(const std::string& code, const Json& stock) const {
-    ds::verify_sha256(stock.at("input_tables_sha256").get<std::string>(),
-                      cfg.expected_inputs.at(code).get<std::string>());
     require(ds::identities_sha256(stock.at("input_tables")) == stock.at("input_tables_sha256").get<std::string>(),
             "checkpoint input table identity differs for " + code);
+    cfg.input_recovery.check(code, stock.at("input_tables"));
     if (!cfg.reference.is_null())
         ds::verify_sha256(digest_of(comparable_stock(stock)), cfg.reference.at("stock_result_sha256").at(code).get<std::string>());
 }
@@ -517,10 +559,10 @@ Json Day::score() {
     try {
         metrics = ds::stream(cfg.plan, fetch, [&](ds::Stock stock) {
             if (cached.contains(stock.code)) return;
-            const auto identities = ds::input_identities(stock, cfg.extraction.pandas_infer_string);
-            const auto observed = ds::identities_sha256(identities);
-            try { ds::verify_sha256(observed, cfg.expected_inputs.at(stock.code).get<std::string>()); }
+            Json identities;
+            try { identities = cfg.input_recovery.verify(stock, cfg.extraction.pandas_infer_string); }
             catch (const std::exception& error) { throw std::runtime_error(day + "/" + stock.code + " " + error.what()); }
+            const auto observed = ds::identities_sha256(identities);
             std::uint64_t rows = 0;
             for (const auto& table : identities) rows += table.at("rows").get<std::uint64_t>();
             auto [options, estimate, response, iceberg] = stock_work(cfg, stock.code, rows);
@@ -764,8 +806,10 @@ public:
     }
 
     void extract(std::size_t index, Pool& pool, FastProbe& probe, std::uint64_t cap,
-            unsigned stop_stocks, unsigned light_rows, unsigned total_slots) {
+            unsigned stop_stocks, unsigned light_rows, unsigned total_slots,
+            const std::function<void(const std::string&)>& fatal_stock) {
         values.resize(cfg.plan.codes.size());
+        input_hashes.resize(cfg.plan.codes.size());
         const auto& keys = cfg.plan.codes;
         std::vector<bool> delivered(keys.size());
         const std::set<std::string> priority(cfg.plan.priority.begin(), cfg.plan.priority.end());
@@ -774,7 +818,12 @@ public:
         require(reservation() + fetch_bytes + 16 * mib <= cap, "day setup exceeds shared memory budget");
         pool.acquire_service(fetch_slots, fetch_bytes, index);
         try {
-            queries = ds::stream(cfg.plan, fetch_for(cfg), [&](ds::Stock stock) {
+            const ds::Fetch fetch = [source = fetch_for(cfg), &pool](const ds::Query& query,
+                    const ds::Options& options, ds::Metrics& metrics) {
+                pool.check();
+                return source(query, options, metrics);
+            };
+            queries = ds::stream(cfg.plan, fetch, [&](ds::Stock stock) {
                 const auto position = std::lower_bound(keys.begin(), keys.end(), stock.code);
                 require(position != keys.end() && *position == stock.code && stock.date == cfg.plan.date,
                         "unexpected stock-day from A1");
@@ -808,27 +857,48 @@ public:
                 const auto available = cap - reservation() - fetch_bytes;
                 require(bytes <= cfg.compute_bytes && bytes + backing_bytes <= available,
                         "stock and retained Arrow page exceed shared memory budget: " + stock.code);
-                const auto parallel_bytes = std::max({bytes, work.iceberg + work.response / 2 + 4 * gib,
-                    work.response + rows * cfg.bytes_per_row + 4 * gib});
-                const bool overlap = cfg.parallel_iceberg && fetch_slots + 2 <= total_slots && bytes >= 8 * gib &&
-                    parallel_bytes <= cfg.compute_bytes && parallel_bytes + backing_bytes <= available;
-                if (overlap) bytes = parallel_bytes;
+                // The bounded reread can retain one A1 page plus the native
+                // wire, decoding and canonical multiset buffers for that stock.
+                constexpr auto retry_bytes = ds::hard_bytes * 3ULL + 64 * mib;
+                const bool can_reread = cfg.live && cfg.input_recovery.signed_input() && rows <= recovery_rows &&
+                    retry_bytes <= std::min(cfg.compute_bytes, available - backing_bytes) - bytes;
+                if (can_reread) bytes += retry_bytes;
                 const auto kind = priority.contains(stock.code) || bytes >= 8 * gib ? Pool::StockClass::heavy :
                     rows <= light_rows && evidence_bytes == 0 ? Pool::StockClass::light : Pool::StockClass::normal;
+                const bool shared = kind == Pool::StockClass::heavy && !cfg.page_core.empty();
+                const auto fit = std::min(cfg.compute_bytes, available - backing_bytes);
+                const auto response_bytes = work.response + rows * cfg.bytes_per_row + 4 * gib;
+                const auto parallel_bytes = std::max({bytes, work.iceberg + work.response / 2 + 4 * gib, response_bytes});
+                const auto early_bbo_bytes = std::max(parallel_bytes, work.iceberg + work.response + 4 * gib);
+                const bool overlap = cfg.parallel_iceberg && fetch_slots + 2 <= total_slots && bytes >= 8 * gib &&
+                    parallel_bytes <= fit;
+                const bool early_bbo = overlap && shared && fetch_slots + 3 <= total_slots && early_bbo_bytes <= fit;
+                if (overlap) bytes = early_bbo ? early_bbo_bytes : parallel_bytes;
                 pool.submit(index, kind, bytes, std::move(buffers), [&, stock = std::move(stock), ordinal, bytes,
-                        work = std::move(work), kind, stop_stocks, overlap] {
+                        work = std::move(work), kind, stop_stocks, overlap, fatal_stock, fetch, can_reread,
+                        shared, early_bbo]() mutable {
                     const auto started = Steady::now();
                     try {
-                        const auto tables = ds::input_identities(stock, cfg.extraction.pandas_infer_string);
-                        ds::verify_sha256(ds::identities_sha256(tables), cfg.expected_inputs.at(stock.code).get<std::string>());
+                        std::function<ds::Stock()> reread;
+                        if (can_reread) reread = [&] {
+                            ds::Metrics one;
+                            auto second = reread_stock(cfg, fetch, stock.code, one);
+                            const std::lock_guard lock(reread_lock);
+                            reread_queries.add(one);
+                            return second;
+                        };
+                        const auto tables = cfg.input_recovery.verify(stock, cfg.extraction.pandas_infer_string, reread);
+                        input_hashes[ordinal] = ds::identities_sha256(tables);
                         const auto envelope = stock_envelope(cfg, stock, channels);
-                        const auto result = probe.score(envelope, work.options, bytes, decoder, overlap);
+                        const auto result = probe.score(envelope, work.options, bytes, decoder, overlap,
+                            shared ? &pool.idle_slots() : nullptr, early_bbo);
                         if (cfg.reference.contains("fast_panel_row_sha256"))
                             ds::verify_sha256(factor_row_sha256(result),
                                 cfg.reference.at("fast_panel_row_sha256").at(stock.code).get<std::string>());
                         values[ordinal] = result;
                     } catch (const std::exception& error) {
-                        throw std::runtime_error(cfg.plan.date + "/" + stock.code + " " + error.what());
+                        fatal_stock(cfg.plan.date + "/" + stock.code + " " + error.what());
+                        return;
                     }
                     const auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(Steady::now() - started).count();
                     score_ns += ns;
@@ -852,11 +922,15 @@ public:
         const auto key = fast_panel_key(cfg);
         const auto observed = pub::publish_bytes(*store, key,
             {reinterpret_cast<const char*>(panel->data()), static_cast<std::size_t>(panel->size())});
+        Json observed_inputs = Json::object();
+        for (std::size_t i = 0; i < input_hashes.size(); ++i) observed_inputs[cfg.plan.codes[i]] = input_hashes[i];
         Json commit{{"schema_version", "szse344-production-fast-commit-v1"}, {"date", cfg.plan.date},
             {"attempt", attempt}, {"run_identity_sha256", digest_of(cfg.identity)}, {"rows", values.size()},
             {"factor_columns", FactorRow{}.size()}, {"panel", {{"key", key}, {"sha256", observed.sha256}, {"bytes", observed.bytes}}},
             {"signed_stock_result_comparison", cfg.reference.contains("fast_panel_row_sha256")},
-            {"queries", queries.json()}, {"scope_resources", scope_observation(cfg.live)},
+            {"input_tables_sha256", std::move(observed_inputs)},
+            {"queries", queries.json()}, {"ordered_reread_queries", reread_queries.json()},
+            {"scope_resources", scope_observation(cfg.live)},
             {"stock_scoring_seconds_sum", score_ns.load() / 1e9}, {"light_stock_overruns_50ms", light_overruns.load()}};
         commit["content_sha256"] = digest_of(commit);
         const auto signed_commit = pub::publish_bytes(*store, fast_commit_key(cfg), pub::canonical_json(commit) + "\n");
@@ -879,7 +953,9 @@ private:
     FastDecoder decoder;
     Channels channels;
     std::vector<FactorRow> values;
-    ds::Metrics queries;
+    std::vector<std::string> input_hashes;
+    std::mutex reread_lock;
+    ds::Metrics queries, reread_queries;
     std::atomic_size_t scored{}, light_overruns{};
     std::atomic_uint64_t score_ns{};
 };
@@ -888,7 +964,7 @@ struct Campaign {
     std::vector<fs::path> days;
     std::string attempt;
     unsigned slots = 16, prefetch = 2, light_rows = 256, stop_days = 0, stop_stocks = 0;
-    std::uint64_t memory = fast_memory_limit;
+    std::uint64_t memory = fast_default_memory;
 };
 
 void check_attempt(std::string_view attempt) {
@@ -978,7 +1054,17 @@ Json run_fast(const DayClock& clock, Campaign plan, Config first) {
                     plan.slots, plan.memory);
             }
             pool.begin(i, day->reservation(), day->cfg.compute_bytes, [&, i, day] { results[i] = day->publish(plan.attempt); });
-            day->extract(i, pool, *probe, plan.memory, plan.stop_stocks, plan.light_rows, plan.slots);
+            day->extract(i, pool, *probe, plan.memory, plan.stop_stocks, plan.light_rows, plan.slots,
+                [&](const std::string& message) {
+                    if (!pool.fail(std::make_exception_ptr(std::runtime_error(message)))) return;
+                    // A1 can be blocked inside a native SQL read and the in-process core has
+                    // no interrupt API. Stop the probe children, return the durable lease,
+                    // and let the OS close the SQL sockets and local locks without joining.
+                    std::fprintf(stderr, "%s\n", message.c_str());
+                    probe->stop();
+                    lease.reset();
+                    std::_Exit(EXIT_FAILURE);
+                });
         }
     } catch (...) {
         pool.fail(std::current_exception());
@@ -1019,7 +1105,7 @@ int run(int argc, char** argv) {
         plan.slots = limit<unsigned>(document, "slots", 16, 5, 16);
         plan.prefetch = limit<unsigned>(document, "prefetch_days", 2, 1, 2);
         plan.light_rows = limit<unsigned>(document, "light_stock_max_rows", 256, 0, 256);
-        plan.memory = limit<std::uint64_t>(document, "memory_bytes", fast_memory_limit, 256 * mib, fast_memory_limit);
+        plan.memory = limit<std::uint64_t>(document, "memory_bytes", fast_default_memory, 256 * mib, fast_memory_limit);
         const auto& days = document.at("days");
         require(days.is_array() && !days.empty() && days.size() <= 683, "campaign requires 1–683 day configurations");
         for (const auto& day : days)

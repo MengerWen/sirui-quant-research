@@ -29,9 +29,10 @@ public:
     std::optional<Publication> next_publication();
     void published(std::uint64_t reservation);
     void close();
-    void fail(std::exception_ptr error);
+    bool fail(std::exception_ptr error);
     void check();
     Json metrics();
+    ComputeSlots& idle_slots() { return permits_; }
 
 private:
     using Clock = std::chrono::steady_clock;
@@ -57,10 +58,13 @@ private:
     void admit(std::uint64_t bytes);
     bool can_retain(std::uint64_t bytes, std::uint64_t graph = 0) const;
     bool priority_waiting() const;
+    bool take_slots(unsigned count);
+    template<class Ready> void wait_for_slots(std::unique_lock<std::mutex>& lock, Ready ready);
     Day& day(std::size_t index);
 
     const unsigned slots_, prefetch_;
     const std::uint64_t bytes_;
+    ComputeSlots permits_;
     std::mutex lock_;
     std::condition_variable changed_;
     std::deque<Day> days_;

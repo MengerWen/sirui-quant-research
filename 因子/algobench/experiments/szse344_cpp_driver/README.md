@@ -27,7 +27,7 @@ Campaign 配置例：
 }
 ```
 
-日期按升序登记，最多 683 日。全部日配置使用同一内核、输入模式和账户资源账本。用 `run_guarded_day.sh [--dry-run] --campaign ABS_BUILD ABS_CAMPAIGN ATTEMPT ABS_CONTROL` 在同一个 16 核、100 GiB、零 swap guard 中启动。A1 仍在单日计划内发 SQL，并使用账户共享 SQL 闸门。一个提取器一次处理一个日期。前一日排空待评分股后，才允许提取下一日或借出工位给其轻股。旧日重股及收尾股先取得释放的工位，启用 `resources.parallel_iceberg` 且通过工作区准入的重股可一次预留两个工位。已开始的轻股执行到完成。轻股按输入行数和重股名单筛选，实际超过 50 毫秒的笔数单独报告。
+日期按升序登记，最多 683 日。全部日配置使用同一内核、输入模式和账户资源账本。用 `run_guarded_day.sh [--dry-run] --campaign ABS_BUILD ABS_CAMPAIGN ATTEMPT ABS_CONTROL` 在同一个 16 核、100 GiB、零 swap guard 中启动。A1 使用账户共享 SQL 闸门，每次提取一个日期。前一日排空待评分股后，才允许提取下一日或调度其轻股。旧日重股及收尾股优先。进程内重股可向同一工位池借用空闲许可，内核归还后即可调度其他任务。快速模式默认启用 `resources.parallel_iceberg`。并行 F40 预留两个工位，提前 BBO 还需一个可借工位和完整重叠工作区。轻股按输入行数和重股名单筛选，实际超过 50 毫秒的笔数单独报告。
 
 提取、评分和发布共享最多 16 个工位。全局预留上限为 75 GiB，覆盖 A1 活跃页、仍被股票切片引用的底层 Arrow 缓冲、计算图估计和待发布面板。排队时按共享 Arrow 缓冲的实际容量计入内存，派出任务时才预留计算图，同时保留足够空间供最大的排队任务继续运行。日配置的 `resources.compute_bytes` 单独限制当日计算图，快路径默认 64 GiB。两个日期可同时评分和持有输入，另有一个已完成评分的日面板可待发布。汇总 JSON 提供每日耗时、零重算跳过、借核和优先级计数、跨日重叠时间、峰值工位和内存预留。业务墙钟按 A3 日志扣除冻结，重叠计数用单调时钟观测。可用 `"prefetch_days": 1` 测量禁用跨日预取时的对照墙钟。正式工期和实际 cgroup 峰值仍以代表日和极端日验收为准。
 
@@ -96,10 +96,14 @@ ldd "$SIGNED_TRACK_S_PROBE"
 
 驱动配置及两个准备子命令的输入用 UTF-8 JSON。文件引用采用 `{"path":"…","sha256":"…"}`，相对路径相对所引用的配置文件。先用已验签材料填写引用，生产路径为每日期绑定同一份计划、冻结参数和签收结果。
 
-1. `input.json` 沿用 A1 配置。将 `plan.codes` 设为有序、唯一的正式全池，传 `plan.l1_trade_counts`、三表投影和原窗口。按股填 `expected_input_sha256`，可从已签 `comparison.json.stock_metrics[code].input_tables` 算出该对象的规范 JSON SHA-256。传入 `trading_calendar`、`prepared_mysql`、`prepared_mysql_sha256` 和 `resource_ledger`（`path/workers/memory_bytes`）；账本与同账户已有任务使用同一配置。回放时改填 `replay_tables`。完整合成例见 `tests/frozen/input.json`。
-2. `szse344_driver prepare-options OPTIONS_PREP.json` 将冻结 corrected344 v3 业务 runtime 转换为每股 47 个参数。准备请求采用 `schema_version: szse344-prepare-options-v1`，含 `input`、`runtime`、`scales_binary` 三个文件引用及 `scratch_root`。使用本构建的 `stock_structural_scales`。已验签的逐股额外工作区可用 `stock_workspace_bytes` 传 `{"代码":[响应字节,F40字节]}`。标准为 2 GiB 与 1 GiB。额外工作区应沿用 Track S 对该日的实测设置。
+1. `input.json` 沿用 A1 配置。将 `plan.codes` 设为有序、唯一的正式全池，传 `plan.l1_trade_counts`、三表投影和原窗口。提供 `expected_input_sha256` 时须覆盖全池，可从已签 `comparison.json.stock_metrics[code].input_tables` 算出规范 JSON SHA-256。用新版 `prepare-reference` 保留逐表期望身份，或在输入配置的 `expected_input_tables` 中传入这些身份，供逐表报错使用。省略或留空时，快速日级 COMMIT 仍按股记录实测 `input_tables_sha256`。传入 `trading_calendar`、`prepared_mysql`、`prepared_mysql_sha256` 和 `resource_ledger`（`path/workers/memory_bytes`）。回放时改填 `replay_tables`。完整合成例见 `tests/frozen/input.json`。
+2. `szse344_driver prepare-options OPTIONS_PREP.json` 将冻结 corrected344 v2/v3 业务 runtime 转换为每股 47 个参数。指数取冻结内核的 `estimator.p`，回放绑定保留参数包原文中的全局参数。准备请求采用 `schema_version: szse344-prepare-options-v1`，含 `input`、`runtime`、`scales_binary` 三个文件引用及 `scratch_root`。使用本构建的 `stock_structural_scales`。已验签的逐股额外工作区可用 `stock_workspace_bytes` 传 `{"代码":[响应字节,F40字节]}`。标准为 2 GiB 与 1 GiB。额外工作区应沿用 Track S 对该日的实测设置。
 3. `szse344_driver prepare-reference REFERENCE_PREP.json` 读取冻结的全池通过凭证及同轮资产。请求采用 `schema_version: szse344-prepare-reference-v1`，含 `comparison`、`order_maxima`、`f40_matching_digests`、`production_audit` 文件引用，以及 `sources` 下 `old/cancel_buy/cancel_sell/depth` 各自的 `panel` 和 `audit` 文件引用。它复核已有比较中的面板、审计、最大值和 F40 哈希，并输出每股科学结果摘要。对照材料来自通过的旧入口或已经等价签收的 Track S 日，不需要在 B2 命令里运行 Python。
 4. 填写 `DAY.json`。必填项见下例。将 `prepare-*` 输出落入相应文件，按实际字节填写 SHA-256。设定日期、`priority_date`、独立 S3 前缀和恢复目录。
+
+冻结顺序漂移时，可在 `input.json` 的 `order_certificates` 数组填写历史排列证书的 `{"path":"…","sha256":"…"}`。证书绑定日期、股票、比较文件 SHA-256 和股票三表有序输入 SHA-256。驱动核对证书、行键和多集合，恢复后再核对完整三表指纹。实时快速模式可在资源许可时对不超过 65,536 行的未匹配股票补读一次，逐表核对原读和补读的逻辑多集合。
+
+单股图工作区上限为响应 48 GiB、F40 24 GiB。两图完整重叠时需至少 76 GiB 计算预留，另计提取、保留的 Arrow 页与日级发布。快速 campaign 默认共享内存 75 GiB，可按实测调高 `memory_bytes` 至 90 GiB，并以账户账本额度为限。已签 48/24 GiB 重股若要启用提前 BBO，可用 80 GiB 日计算预算及 85 GiB campaign 账本额度，并按实际页预算复核准入。
 
 ```json
 {

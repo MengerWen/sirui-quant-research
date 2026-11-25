@@ -41,9 +41,8 @@ std::string signature(const Json& scales, std::uint64_t quantity, bool price, do
     return hex;
 }
 
-Json stock_options(const Json& runtime, const Json& structural_scales, std::uint64_t gate_ns,
+Json stock_options(const Json& runtime, const Json& p, const Json& structural_scales, std::uint64_t gate_ns,
                    std::uint64_t response_bytes, std::uint64_t iceberg_bytes) {
-    const auto& p = runtime.at("parameters");
     const auto& groups = runtime.at("structural_calibration").at("parameter_groups");
     const auto& prior = groups.at("f16_priority_scales").at("values");
     const auto& f40 = groups.at("f40_matching_gates").at("values");
@@ -61,15 +60,17 @@ Json stock_options(const Json& runtime, const Json& structural_scales, std::uint
         signature(p, 1, false, .1), signature(p, 2, false, -1)};
     const auto append = [&](const Json& value) { args.push_back(pub::canonical_json(value)); };
     for (const auto* name : {"theta_wall_seconds", "theta_events", "theta_bbo_ticks", "theta_marketability_ticks",
-                             "theta_qty", "c_depth_consumption", "c_state_response_ratio", "theta_chain_length",
-                             "theta_incident_strength"})
+                             "theta_qty"})
         append(positive(p.at(name)));
+    for (const auto* name : {"c_depth_consumption", "c_state_response_ratio", "theta_chain_length",
+                             "theta_incident_strength"})
+        append(positive(p.value(name, Json(1.0))));
     append(positive(tau));
     append(horizon_ns);
     append(price);
-    append(positive(p.at("c_queue_improvement")));
-    append(positive(p.at("c_marketability_gain")));
-    append(positive(p.at("c_quantity_reduction")));
+    append(positive(p.value("c_queue_improvement", Json(1.0))));
+    append(positive(p.value("c_marketability_gain", Json(1.0))));
+    append(positive(p.value("c_quantity_reduction", Json(1.0))));
     append(gate_ns);
     append(response_bytes);
     append(f40.at("episode_wall_seconds"));
@@ -89,7 +90,7 @@ Json stock_options(const Json& runtime, const Json& structural_scales, std::uint
     append(5.7707801635558535);
     append(2.8853900817779268);
     append(structural_scales.at("depth_scale"));
-    append(positive(p.at("c_level_span")));
+    append(positive(p.value("c_level_span", Json(1.0))));
     append(structural_scales.at("lambda_rv"));
     append(power);
     append(structural_scales.at("theta_p03"));
@@ -145,17 +146,26 @@ Json prepare_options(const fs::path& config) {
     require(input.at("schema_version") == "szse344-prepare-options-v1", "invalid option preparation schema");
     const auto plan = ds::Plan::from_json(signed_json(directory, input.at("input")).at("plan"));
     const auto runtime = signed_json(directory, input.at("runtime"));
+    auto parameters = runtime.at("parameters");
     constexpr std::uint64_t gate = 3110000000ULL;
     const bool fixture = input.value("fixture", false);
     if (!fixture) {
-        require(runtime.at("schema_version") == "formal_open5m_runtime_parameters_corrected_344_v2" &&
-                runtime.at("execution_policy") == "score_only_frozen_parameters_no_calibration" &&
-                runtime.at("parameters").at("p") == 1, "expected the accepted corrected344 v3 runtime");
+        const auto& schema = runtime.at("schema_version");
+        require((schema == "formal_open5m_runtime_parameters_corrected_344_v1" ||
+                 schema == "formal_open5m_runtime_parameters_corrected_344_v2") &&
+                runtime.at("execution_policy") == "score_only_frozen_parameters_no_calibration",
+                "expected an accepted corrected344 runtime");
         auto payload = runtime;
         payload.erase("bundle_content_sha256");
         ds::verify_sha256(digest_of(payload), runtime.at("bundle_content_sha256").get<std::string>());
         ds::verify_sha256(digest_of(runtime.at("structural_calibration")),
                           runtime.at("structural_calibration_content_sha256").get<std::string>());
+        // Corrected344 stores just the global scales in parameters. The signed
+        // estimator defines the exponent used by the scorer and its horizon.
+        const auto& estimator = runtime.at("kernel_calibration").at("estimator");
+        require(estimator.at("p") == 1 && (!parameters.contains("p") || parameters.at("p") == 1),
+                "corrected344 requires the frozen kernel exponent p=1");
+        parameters["p"] = estimator.at("p");
     }
     require(plan.date >= "2023-04-10", "day precedes the frozen XSHE quote rule");
     const auto binary = signed_file(directory, input.at("scales_binary"));
@@ -180,17 +190,17 @@ Json prepare_options(const fs::path& config) {
     Json stock = Json::object();
     for (std::size_t i = 0; i < plan.codes.size(); ++i) {
         const auto workspace = workspaces.value(plan.codes[i], std::array{2 * gib, gib});
-        require(workspace[0] > 0 && workspace[0] <= 32 * gib && workspace[1] > 0 && workspace[1] <= 16 * gib,
+        require(workspace[0] > 0 && workspace[0] <= response_graph_limit && workspace[1] > 0 && workspace[1] <= f40_graph_limit,
                 "stock workspace exceeds admitted bounds");
-        stock[plan.codes[i]] = stock_options(runtime, scales.at(i), gate, workspace[0], workspace[1]);
+        stock[plan.codes[i]] = stock_options(runtime, parameters, scales.at(i), gate, workspace[0], workspace[1]);
     }
     Json output{{"schema_version", "szse344-probe-options-v1"}, {"date", plan.date},
         {"runtime_sha256", input.at("runtime").at("sha256")}, {"stocks", stock}};
     if (!fixture) {
         Json groups = Json::object();
-        for (auto it = runtime.at("structural_calibration").at("parameter_groups").begin();
-             it != runtime.at("structural_calibration").at("parameter_groups").end(); ++it)
-            groups[it.key()] = 601;
+        for (const auto* name : {"f16_priority_scales", "f31_bottleneck_threshold", "f40_matching_gates",
+                                "lambda40", "lambda42", "f85_depth_scale", "lambda_RV", "p03_depletion_scale"})
+            groups[name] = 601;
         output["runtime_content_sha256"] = runtime.at("bundle_content_sha256");
         output["replay_parameter_binding"] = {
             {"schema_version", "frozen-replay-parameter-binding-corrected-344-v1"},
@@ -252,11 +262,14 @@ Json prepare_reference(const fs::path& config) {
             result["audit_columns"][source] = audit_columns;
         }
     }
-    Json digests = Json::object();
-    for (const auto& [code, data] : results) digests[code] = digest_of(comparable_stock(data));
+    Json digests = Json::object(), expected_tables = Json::object();
+    for (const auto& [code, data] : results) {
+        digests[code] = digest_of(comparable_stock(data));
+        expected_tables[code] = metrics.at(code).at("input_tables");
+    }
     Json reference{{"schema_version", "szse344-driver-reference-v1"}, {"date", day},
             {"stock_result_sha256", digests}, {"production_audit_sha256", audit.at("content_sha256")},
-            {"accepted_comparison_sha256", input.at("comparison").at("sha256")}};
+            {"accepted_comparison_sha256", input.at("comparison").at("sha256")}, {"input_tables", expected_tables}};
     if (input.contains("feature_manifest")) {
         const auto& binding = input.at("feature_manifest");
         require(binding.at("sha256").get<std::string>() == B2_FEATURE_SCOPE_SHA,

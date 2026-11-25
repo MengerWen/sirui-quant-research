@@ -24,7 +24,7 @@ function(add_foundations)
 endfunction()
 add_foundations()
 
-add_library(szse344_driver_core STATIC packet.cpp process.cpp fast_probe.cpp priority_pool.cpp)
+add_library(szse344_driver_core STATIC packet.cpp process.cpp fast_probe.cpp priority_pool.cpp input_recovery.cpp)
 target_include_directories(szse344_driver_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(szse344_driver_core PUBLIC sirui::doris_stream sirui_object_publication
     PRIVATE OpenSSL::Crypto Threads::Threads ${CMAKE_DL_LIBS})
@@ -63,7 +63,10 @@ if(BUILD_TESTING)
     target_link_libraries(szse344_readback_test PRIVATE szse344_driver_core)
     add_executable(szse344_priority_test tests/priority.cpp)
     target_link_libraries(szse344_priority_test PRIVATE szse344_driver_core Threads::Threads)
+    add_executable(szse344_input_recovery_test tests/input_recovery.cpp)
+    target_link_libraries(szse344_input_recovery_test PRIVATE szse344_driver_core)
     add_test(NAME szse344-priority-and-memory COMMAND szse344_priority_test)
+    add_test(NAME szse344-input-recovery COMMAND szse344_input_recovery_test)
     set_tests_properties(szse344-priority-and-memory PROPERTIES TIMEOUT 30)
     set(B2_TEST_PATH "" CACHE STRING "PATH with only native DLLs, no Python executables")
     set(B2_REAL_PROBE "" CACHE FILEPATH "Optional frozen Track S probe for the same replay")
@@ -82,6 +85,7 @@ if(BUILD_TESTING)
         "-DPROBE=$<TARGET_FILE:szse344_protocol_fixture>" "-DGUARD=$<TARGET_FILE:sirui_guard>"
         "-DLAUNCHER=${CMAKE_CURRENT_SOURCE_DIR}/run_guarded_day.sh"
         "-DREADBACK=$<TARGET_FILE:szse344_readback_test>"
+        "-DRECOVERY=$<TARGET_FILE:szse344_input_recovery_test>"
         "-DMANIFEST=${SCOPE}" "-DSCALES=$<TARGET_FILE:stock_structural_scales>"
         "-DFIXTURES=${CMAKE_CURRENT_SOURCE_DIR}/tests/frozen"
         "-DWORK=${B2_TEST_WORK}"

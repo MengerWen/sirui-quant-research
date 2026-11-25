@@ -10,6 +10,10 @@
 
 namespace b2 {
 namespace {
+// The existing Track S header declares this export with C++ linkage. Use the
+// Linux LP64 libstdc++ symbol and the real header's function pointer type.
+constexpr char slots_export[] = "_Z27szse344_page_run_with_slotsPKvlPKciPKS2_PS0_PlPPvPSt18counting_semaphoreILl16EEb";
+
 class PageCore {
 public:
     PageCore(const fs::path& path, const std::string& sha256) {
@@ -19,6 +23,7 @@ public:
         if (!handle_) throw std::runtime_error(dlerror());
         try {
             run_ = symbol<decltype(run_)>("szse344_page_run");
+            run_with_slots_ = reinterpret_cast<decltype(run_with_slots_)>(dlsym(handle_, slots_export));
             release_ = symbol<decltype(release_)>("szse344_page_release");
             error_ = symbol<decltype(error_)>("szse344_page_last_error");
         } catch (...) {
@@ -37,7 +42,8 @@ public:
     }
 
     FactorRow score(const ds::Envelope& pages, const std::vector<std::string>& options,
-            const FastDecoder& decoder, bool overlap) const {
+            const FastDecoder& decoder, bool overlap, ComputeSlots* idle_slots, bool early_bbo) const {
+        require(!idle_slots || run_with_slots_ != nullptr, "page core lacks the Track S shared-slot ABI");
         auto bytes = std::make_unique_for_overwrite<char[]>(pages.size);
         std::size_t offset = 0;
         for (const auto& segment : pages.segments) {
@@ -52,9 +58,11 @@ public:
         std::int64_t length = 0;
         void* lease = nullptr;
         const auto* mode = overlap ? "opening-four-sources-fast-parallel-iceberg" : "opening-four-sources-fast";
-        if (run_(bytes.get(), pages.size, mode, args.size(), args.data(),
-                 &output, &length, &lease))
-            throw std::runtime_error(error_());
+        const auto status = idle_slots
+            ? run_with_slots_(bytes.get(), pages.size, mode, args.size(), args.data(),
+                              &output, &length, &lease, idle_slots, early_bbo)
+            : run_(bytes.get(), pages.size, mode, args.size(), args.data(), &output, &length, &lease);
+        if (status) throw std::runtime_error(error_());
         const std::unique_ptr<void, decltype(release_)> owned(lease, release_);
         require(output && lease && length > 0 && length <= static_cast<std::int64_t>(max_reply),
                 "invalid in-process stock response");
@@ -73,6 +81,7 @@ private:
     void* handle_{};
 #endif
     decltype(&szse344_page_run) run_{};
+    decltype(&szse344_page_run_with_slots) run_with_slots_{};
     decltype(&szse344_page_release) release_{};
     decltype(&szse344_page_last_error) error_{};
 };
@@ -92,7 +101,9 @@ struct FastProbe::Transport {
     std::uint64_t memory;
     std::unique_ptr<PageCore> core;
     std::mutex mutex;
-    std::array<std::vector<std::unique_ptr<Connection>>, 2> idle;
+    std::array<std::vector<std::shared_ptr<Connection>>, 2> idle;
+    std::vector<std::shared_ptr<Connection>> connections;
+    bool stopped = false;
     std::atomic_uint64_t pipe_bytes{};
 };
 
@@ -108,18 +119,21 @@ FastProbe::FastProbe(const fs::path& library, const std::string& sha256, const f
 FastProbe::~FastProbe() = default;
 
 FactorRow FastProbe::score(const ds::Envelope& pages, const std::vector<std::string>& options,
-        std::uint64_t reserved, const FastDecoder& decoder, bool overlap) {
-    if (transport_->core) return transport_->core->score(pages, options, decoder, overlap);
+        std::uint64_t reserved, const FastDecoder& decoder, bool overlap, ComputeSlots* idle_slots, bool early_bbo) {
+    if (transport_->core) return transport_->core->score(pages, options, decoder, overlap, idle_slots, early_bbo);
     auto& idle = transport_->idle[overlap];
-    std::unique_ptr<Connection> connection;
+    std::shared_ptr<Connection> connection;
     {
         const std::lock_guard lock(transport_->mutex);
+        require(!transport_->stopped, "fast probe stopped");
         if (!idle.empty()) {
             connection = std::move(idle.back());
             idle.pop_back();
+        } else {
+            connection = std::make_shared<Connection>(transport_->executable, transport_->memory, overlap);
+            transport_->connections.push_back(connection);
         }
     }
-    if (!connection) connection = std::make_unique<Connection>(transport_->executable, transport_->memory, overlap);
     std::string parameters;
     for (const auto& option : options) parameters += option + '\0';
     if (overlap) parameters += std::string("allow-heavy-overlap") + '\0';
@@ -137,6 +151,12 @@ FactorRow FastProbe::score(const ds::Envelope& pages, const std::vector<std::str
         idle.push_back(std::move(connection));
     }
     return result;
+}
+
+void FastProbe::stop() {
+    const std::lock_guard lock(transport_->mutex);
+    transport_->stopped = true;
+    for (const auto& connection : transport_->connections) connection->probe.stop();
 }
 
 void FastProbe::finish() {

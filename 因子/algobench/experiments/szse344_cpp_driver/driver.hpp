@@ -5,6 +5,7 @@
 
 #include <arrow/ipc/api.h>
 #include <array>
+#include <semaphore>
 #include <span>
 #include <thread>
 
@@ -16,9 +17,12 @@ using Json = ds::Json;
 using Columns = std::map<std::string, std::vector<std::string>, std::less<>>;
 using Header = std::array<std::uint64_t, 4>;
 using FactorRow = std::array<double, 344>;
+using ComputeSlots = std::counting_semaphore<16>;
 inline constexpr std::uint64_t mib = 1ULL << 20;
 inline constexpr std::uint64_t gib = 1ULL << 30;
 inline constexpr std::uint64_t max_reply = 16 * mib;
+inline constexpr std::uint64_t response_graph_limit = 48 * gib;
+inline constexpr std::uint64_t f40_graph_limit = 24 * gib;
 
 inline void require(bool good, std::string_view reason) {
     if (!good) throw std::invalid_argument(std::string(reason));
@@ -46,7 +50,7 @@ inline fs::path utf8_path(std::string_view path) {
 Json read_json(const fs::path& path, std::uint64_t limit = 64 * mib);
 fs::path resolve(const fs::path& root, const Json& object, const char* key);
 fs::path signed_file(const fs::path& root, const Json& binding);
-Json signed_json(const fs::path& root, const Json& binding);
+Json signed_json(const fs::path& root, const Json& binding, std::uint64_t max_bytes = 64 * mib);
 std::string digest_of(const Json& value);
 Json prepare_options(const fs::path& config);
 Json prepare_reference(const fs::path& config);
@@ -83,7 +87,9 @@ public:
     FastProbe(const FastProbe&) = delete;
     FastProbe& operator=(const FastProbe&) = delete;
     FactorRow score(const ds::Envelope& pages, const std::vector<std::string>& options,
-        std::uint64_t reserved_bytes, const FastDecoder& decoder, bool overlap);
+        std::uint64_t reserved_bytes, const FastDecoder& decoder, bool overlap,
+        ComputeSlots* idle_slots, bool early_bbo);
+    void stop();
     void finish();
     std::uint64_t pipe_bytes() const;
 
