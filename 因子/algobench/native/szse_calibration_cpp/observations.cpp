@@ -201,7 +201,7 @@ std::array<OpeningPairWinners, 2> structural_pairs(
                 cursor.cancel = begin;
                 cursor.stop = end;
                 scan_opening_pair_rows(cursor, signatures, local[0].counts,
-                    [&](const OpeningScoreCandidate& candidate, const auto& scores, std::size_t i, double) {
+                    [&](const OpeningScoreCandidate& candidate, const auto& scores, std::size_t i, double, double, double) {
                         const auto chain = score_at_row(scores[0], i);
                         const auto residual = score_at_row(scores[1], i);
                         consume_chain_link(local[0], stock, candidate, chain, true);

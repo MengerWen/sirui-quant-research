@@ -37,6 +37,7 @@ add_subdirectory("${repo}/lv2_snapshot_workspace/native/doris_stream" doris-stre
 add_subdirectory("${native}/object_publication" object-publication EXCLUDE_FROM_ALL)
 add_subdirectory("${repo}/lv2_snapshot_workspace/native/sirui_guard" sirui-guard EXCLUDE_FROM_ALL)
 find_package(Threads REQUIRED)
+find_package(OpenSSL 3.0 REQUIRED COMPONENTS Crypto)
 
 add_library(szse_calibration_core STATIC
     normalization.cpp observations.cpp depth_support.cpp reductions.cpp stream_reductions.cpp f40.cpp runtime.cpp calibration.cpp
@@ -53,7 +54,7 @@ target_include_directories(szse_calibration_core SYSTEM PRIVATE "${SCIPY_LSAP_SO
 target_compile_definitions(szse_calibration_core PRIVATE SZSE344_OPENING_CANDIDATES SZSE344_F40_MATCHING SZSE344_DEPTH_SVML)
 target_compile_options(szse_calibration_core PRIVATE
     $<$<COMPILE_LANGUAGE:CXX>:-fno-fast-math;-ffp-contract=off>)
-target_link_libraries(szse_calibration_core PUBLIC sirui::doris_stream sirui_object_publication PRIVATE Threads::Threads)
+target_link_libraries(szse_calibration_core PUBLIC sirui::doris_stream sirui_object_publication PRIVATE Threads::Threads OpenSSL::Crypto)
 
 add_executable(szse-calibration main.cpp)
 target_link_libraries(szse-calibration PRIVATE szse_calibration_core)
