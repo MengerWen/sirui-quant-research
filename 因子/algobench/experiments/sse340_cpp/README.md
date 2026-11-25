@@ -21,7 +21,7 @@ env -i PATH=/nonexistent OPENBLAS_NUM_THREADS=1 LD_LIBRARY_PATH="$ARROW_LIBDIR:$
 
 构建脚本对 `libsse340_page_core.so` 和 `sse340_page_probe` 分别运行 `ldd`。`ARROW_LIBDIR` 与 `OPENBLAS_LIBDIR` 分别指向 Arrow 和 OpenBLAS 共享库及其传递依赖所在目录。`opening-auxiliary` 和 `opening-audit` 要求正式 601 日 `runtime.json` 的原始字节 SHA-256 为 `36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9`，并检查配置 schema 和 v3 范围。B1-1 的 68 列公式无需读取其拟合参数值。
 
-Windows 本地合同构建使用 Arrow 24.0.0、同版本 PocketFFT、NumPy 2.4.6 的 Windows OpenBLAS 和 MSVC CRT 逐元素数学函数。仅启用 `contract` 与 `contract-audit`。编译与运行需要 AVX-512。
+Windows 本地合同构建使用 Arrow 24.0.0、同版本 PocketFFT、NumPy 2.4.6 的 Windows OpenBLAS 和 MSVC CRT 逐元素数学函数。该构建运行六种合同模式。编译与运行需要 AVX-512。
 
 ```powershell
 cmake -S . -B D:/path/to/build -G 'Visual Studio 16 2019' -A x64 `
@@ -94,3 +94,27 @@ env -i PATH=/nonexistent LD_LIBRARY_PATH="$ARROW_LIBDIR:$OPENBLAS_LIBDIR" \
 5. `build_opening_order_contexts` 返回与 `ORDER_CONTEXT_IDS_V2` 同序的 28 个值及掩码。`build_opening_order_market` 还接受按生命周期顺序排列的 `(order_id, action_time)`，输出三个提交前流动性窗、撤出冲击、方向、撤单影响及恢复证据。`opening_window_states` 返回 11 个 `opening_window_state_ids` 对应的值和掩码，可选返回 300 个秒网格点与 299 个收益位置。
 
 本地工作限于合成回放及合同对账。2024-10-29 的六股真实行情、正式 601 日参数下的真实逐股签收和耗时，仍需公司侧按真实频道时钟执行。构建、依赖和本地证据集中保存在当前工作树的 `.local-build/`，待合入后与工作树一并回收。
+
+## B1-2b 合同与接口
+
+`contract-stage2b` 在 Stage 2a 汇总合同后追加 `stage2b_factors` 和 `stage2b_counts`。`contract-stage2b-audit` 追加逐单分数和观测掩码、完整候选、重报和冲击 local-best 赢家、链前驱以及模板赢家。仍使用同一 SHPAGES1 输入和 Arrow IPC 输出。原有两种正式模式与四种合同模式沿用各自的输出顺序。用 `sse340_contract_fixture EXISTING_DIR --stage2b` 生成八组既有夹具及第九组合成行情。第九组覆盖多档报价脉冲、纯成交替代、双侧冲击、FIFO 改善、价格节约后成交、连续链及同分。
+
+因子顺序由三个头文件中的槽位常量定义。重报为 F10 的三种顺序、F11–F15、F16 的四种分解及 F19。F17、F18 不在沪市冻结 340 列范围内。链为 F28–F38、F51，冲击响应为 F43–F47，其中 F45 窄化与展宽各一槽。模板按冻结注册表顺序输出 21 槽。汇总每槽先买后卖，分母取全窗合格订单数。审计的未观测逐单分数写正零，独立掩码记录可观测性。候选中的 NaN 表示该价格通道字段缺失，序号缺失用 `-1`。模板赢家包括动作、触发订单、映射序号、时间、profile、质量、强度和分数，回调也保留触发前后报价以及动作的分项强度。
+
+合同夹具使用固定合成尺度。正式调用方应按因子绑定冻结 601 日运行包中相应的参数、视窗与作用模式。同一参数签名可共用候选准备、匹配结果及冲击索引。冻结包身份仍由原有生产入口校验。
+
+### B1-2c 接口交接
+
+- 每股调用一次 `replay_opening(..., capture_states=true)` 和 `prepare_opening_prestate`。保持回放和前态对象存活且不可变。`prepare_opening_candidate_stock` 以生命周期顺序保存订单的稠密 slot、公开订单事实、提交前态及撤退事件，借用同一回放。撤退的 owner 是订单 slot，sequence 是映射序号，remaining 是本次撤退前的数量。
+- F40 可从 `OpeningReplay::orders` 识别公开初始成交与显示余量，从 `opening_event_states` 读取每条公开事件的前态，从 `OpeningReplay::children` 读取逐腿扣减。生命周期的 `submit_pos` 和各子事件位置指向完整公开事件轴，`opening_event_states` 只覆盖观察窗，遍历时用 `ActionState::event_pos` 联结。
+- BBO F42 用 `opening_bbo_moves` 取得映射序号、时间、前态双边报价、变价侧和冻结强度，用 `visit_opening_candidates` 取得撤退/替代 slot、因果距离、价格通道和数量距离。候选按撤退分组流式回调，调用方可以按 BBO 的联合归属规则保留相应的边。经典 F43–F47 与 21 个模板的归属已在本阶段实现。
+- 链调用先用 `match_opening_candidates` 产生每次撤退的局部赢家，再把它和 `prepare_opening_response_index` 的结果传给 `complete_opening_chain_links`，最后交给 `opening_chain_factors`。后续逐单审计直接消费 `OpeningOrderScoreSink`、`OpeningImpactEvidenceSink` 和 `TemplateEvidenceSink`，可按订单 ID 和映射序号联结公开轴。
+
+### 函数级复用与本地验收边界
+
+- 候选与链沿用 B1-1/B1-2a 的公开生命周期和前态。模板复用 `visit_opening_template_events`，冲击复用 `visit_opening_impacts`，均保留映射序号及触发订单。查窗直接调用公共 `causal_window_v1`。长的冲击窗按规则惰性构建公共 `ExclusionIndexV1`，以未触发事件的最大强度和窗末衰减作上界，保留精确评分和同分归约。
+- 重报和经典冲击只保留当前撤退的各槽赢家，F16 四槽共享同一条先匹配的边。模板每次归约一个订单的动作，不建立订单与触发事件的笛卡尔表。链复用 `opening_math.hpp` 中的补偿求和、NumPy 配对求和与冻结 SVML，F51 直接链接 `factor_active_revision_ring`。单股合成合同用串行回放，真实股票间调度由上层消费方负责。
+- MSVC 19.29 x64 Release 和 Debian 12 WSL GCC 12.2 x64 Release 均在无 Python 的 PATH 下通过两项 CTest。每个平台运行既有回归的 32 次调用，以及九组夹具的新合同和审计共 18 次调用。Windows PE 导入表和 Linux `ldd` 均未发现 Python 运行库，Linux 的传递依赖全部解析。
+- 独立构建基线 `7fd0e1342`，逐平台对照四种既有合同模式的 36 个完整 IPC。Linux 另用冻结 601 日运行包和九组夹具的全频道及紧凑时钟，核对 `opening-auxiliary`、`opening-audit` 共 36 个完整 IPC。对照均逐字节一致。
+- 九组夹具每个平台与同平台冻结 Python 参考对照 348,712 个单元格，差异为 0，浮点按 binary64 比较。覆盖 1,641 个准入候选、784 条链边、204 个连通分量、163 条有效路径和 623 条模板赢家。长窗口夹具含 1,118 个准入候选，52 个槽均有正分数，21 个模板均产生赢家。重报同分样例按映射序号选替代单，模板同分样例按旧订单 ID 选赢家。
+- 公司侧仍需对真实 2024-10-29 六股的顺序、候选、模板赢家、正式参数结果和端到端耗时签收。本地构建、原始对账日志和夹具保留在 `.local-build/`，由总指挥官合入后随工作树回收。

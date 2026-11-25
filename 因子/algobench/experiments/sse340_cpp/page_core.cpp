@@ -5,6 +5,8 @@
 #include "opening_aggressive.hpp"
 #include "opening_cancel_lifecycle.hpp"
 #include "opening_impacts.hpp"
+#include "opening_chains.hpp"
+#include "opening_response_templates.hpp"
 #include "opening_window_states.hpp"
 
 #include <arrow/api.h>
@@ -206,7 +208,8 @@ void encode_replay(Sections& sections, const OpeningReplay& replay, const StockP
     section(sections, "children", children);
 }
 
-void encode_stage2a(Sections& sections, const OpeningReplay& replay, const Window& window, bool detailed) {
+void encode_stage2a(Sections& sections, const OpeningReplay& replay, const Window& window, bool detailed,
+    const std::shared_ptr<const OpeningPrestate>& prepared = {}) {
     // Contract parameters are intentionally fixed so the same reference can be run on both platforms.
     constexpr CancelLifecycleOptions cancel_parameters{1.0, 16.0, 2.0, 1.0, 100};
     constexpr AggressiveOptions aggressive_parameters{1.0, 16.0, 1.0, 1.0, 1.0, 1.0};
@@ -220,7 +223,7 @@ void encode_stage2a(Sections& sections, const OpeningReplay& replay, const Windo
             scores.push_back({id, slot + offset, score, observed});
         };
     };
-    const auto shared = prepare_opening_prestate(replay, window);
+    const auto shared = prepared ? prepared : prepare_opening_prestate(replay, window);
     const auto cancel = opening_cancel_lifecycle_factors(replay, window, cancel_parameters, sink(0), shared.get());
     const auto aggressive = opening_aggressive_factors(replay, window, aggressive_parameters, sink(7), shared.get());
     OpeningPricePath path;
@@ -370,10 +373,152 @@ void encode_stage2a(Sections& sections, const OpeningReplay& replay, const Windo
     section(sections, "purpose_market", purposes);
 }
 
+void encode_stage2b(Sections& sections, const OpeningReplay& replay, const Window& window, bool detailed,
+    const OpeningPrestate& prestate) {
+    constexpr OpeningPairOptions pair{1.0, 16.0, 1.0, 2.0, 2.0};
+    constexpr OpeningRepostOptions repost_params{pair, 1.0, 2.0, 1.0};
+    constexpr OpeningResponseOptions impact_params{1.0, 16.0, 2.0, 2.0, 1.0, 1.0};
+    constexpr OpeningChainOptions chain_params{1.0, 2.0, 0.25, 2.0, 1.0, 2.0, 1.0};
+    constexpr TemplateOptions template_params{1.0, 16.0, 1.0, 2.0, 2.0};
+    struct ScoreRow { Integer order; std::string_view factor; double score; bool observed; };
+    struct FactorRow { std::string_view factor; Integer side, orders, observed, denominator; double score, numerator; };
+    struct PairRow { std::string_view factor; OpeningPairWinner winner; OpeningResponseEvidence response; };
+    struct TemplateRow { Integer order; std::size_t factor; TemplateEvidence evidence; };
+    std::vector<ScoreRow> scores;
+    std::vector<FactorRow> factors;
+    std::vector<PairRow> pairs;
+    std::vector<TemplateRow> templates;
+    const auto score_sink = [&](std::span<const char* const> names) -> OpeningOrderScoreSink {
+        if (!detailed) return {};
+        return [&, names](Integer order, std::size_t factor, double score, bool observed) {
+            scores.push_back({order, names[factor], score, observed});
+        };
+    };
+    const auto collect = [&](const auto& names, const auto& result) {
+        for (std::size_t i = 0; i < names.size(); ++i)
+            for (std::size_t side = 0; side < 2; ++side)
+                factors.push_back({names[i], side == 0 ? 1 : -1, result.orders[side], result.observed[side][i],
+                    result.denominator, result.values[side][i], result.numerators[side][i]});
+    };
+    const auto stock = prepare_opening_candidate_stock(replay, window, &prestate);
+    std::vector<OpeningCandidate> candidates;
+    const auto counts = visit_opening_candidates(stock, pair, detailed ? OpeningCandidateVisitor(
+        [&](const auto& candidate) { candidates.push_back(candidate); }) : OpeningCandidateVisitor{});
+    const auto index = prepare_opening_response_index(replay, window, &prestate);
+    const auto repost = opening_repost_factors(stock, repost_params, score_sink(opening_repost_ids),
+        detailed ? OpeningPairEvidenceSink([&](auto slot, const auto& edge) {
+            pairs.push_back({opening_repost_ids[slot], edge, {}});
+        }) : OpeningPairEvidenceSink{});
+    collect(opening_repost_ids, repost);
+    const auto matched = match_opening_candidates(stock, pair);
+    const auto links = complete_opening_chain_links(stock, matched, *index, impact_params);
+    const auto chain = opening_chain_factors(stock, links, pair, chain_params, score_sink(opening_chain_ids));
+    collect(opening_chain_ids, chain.factors);
+    if (detailed)
+        for (const auto& link : links)
+            pairs.push_back({"chain", link.winner, {absent, -1, link.unified_response}});
+    const auto impacts = opening_impact_responses(stock, pair, *index, impact_params, score_sink(opening_impact_response_ids),
+        detailed ? OpeningImpactEvidenceSink([&](auto slot, const auto& edge, const auto& response) {
+            pairs.push_back({opening_impact_response_ids[slot], edge, response});
+        }) : OpeningImpactEvidenceSink{});
+    collect(opening_impact_response_ids, impacts);
+    const auto bank = opening_response_templates(replay, stock, pair, template_params, score_sink(opening_template_ids),
+        detailed ? TemplateEvidenceSink([&](auto id, auto slot, const auto& row) {
+            templates.push_back({id, slot, row});
+        }) : TemplateEvidenceSink{}, &prestate);
+    collect(opening_template_ids, bank.factors);
+
+    Columns values(factors.size());
+    values.add<arrow::StringBuilder>("factor", [&](auto i) { return factors[i].factor; });
+    values.integer("side", [&](auto i) { return factors[i].side; });
+    values.integer("orders", [&](auto i) { return factors[i].orders; });
+    values.integer("observed", [&](auto i) { return factors[i].observed; });
+    values.integer("denominator", [&](auto i) { return factors[i].denominator; });
+    values.add<arrow::DoubleBuilder>("numerator", [&](auto i) { return factors[i].numerator; });
+    values.add<arrow::DoubleBuilder>("value", [&](auto i) { return factors[i].score; });
+    section(sections, "stage2b_factors", values);
+    Columns summary(1);
+    summary.integer("window_candidates", [&](auto) { return counts.window; });
+    summary.integer("admitted_candidates", [&](auto) { return counts.admitted; });
+    summary.integer("cancel_first", [&](auto) { return counts.cancel_first; });
+    summary.integer("replacement_first", [&](auto) { return counts.replacement_first; });
+    summary.integer("retreats", [&](auto) { return stock.retreats.size(); });
+    summary.integer("chain_edges", [&](auto) { return chain.edges; });
+    summary.integer("chain_components", [&](auto) { return chain.components; });
+    summary.integer("chain_valid_paths", [&](auto) { return chain.valid_paths; });
+    summary.integer("template_actions", [&](auto) { return bank.actions; });
+    summary.integer("template_event_assignments", [&](auto) { return bank.event_assignments; });
+    for (std::size_t i = 0; i < opening_template_ids.size(); ++i)
+        summary.integer(std::string(opening_template_ids[i]) + "_nonzero", [&](auto) { return bank.nonzero[i]; });
+    section(sections, "stage2b_counts", summary);
+    if (!detailed) return;
+
+    Columns per_order(scores.size());
+    per_order.integer("order_id", [&](auto i) { return scores[i].order; });
+    per_order.add<arrow::StringBuilder>("factor", [&](auto i) { return scores[i].factor; });
+    per_order.add<arrow::DoubleBuilder>("value", [&](auto i) { return scores[i].score; });
+    per_order.add<arrow::BooleanBuilder>("observed", [&](auto i) { return scores[i].observed; });
+    section(sections, "stage2b_order_scores", per_order);
+
+    const auto encode_candidates = [&](Columns& columns, const auto& edge) {
+        columns.integer("cancel_order_id", [&](auto i) { return stock.orders[stock.retreats[edge(i).retreat].owner].life->order_id; });
+        columns.integer("cancel_seq", [&](auto i) { return stock.retreats[edge(i).retreat].sequence; });
+        columns.integer("replacement_order_id", [&](auto i) { return stock.orders[edge(i).replacement].life->order_id; });
+        columns.integer("replacement_submit_seq", [&](auto i) { return stock.orders[edge(i).replacement].life->submit_seq; });
+        for (const auto& [name, field] : {std::pair{"wall_seconds", &OpeningCandidate::seconds},
+                 {"events", &OpeningCandidate::events}, {"directed_price", &OpeningCandidate::directed},
+                 {"price_distance", &OpeningCandidate::price_distance}, {"adverse_gap", &OpeningCandidate::adverse_gap},
+                 {"cancelled_distance", &OpeningCandidate::cancelled_distance}, {"residual_distance", &OpeningCandidate::residual_distance},
+                 {"best_distance", &OpeningCandidate::best_distance}})
+            columns.add<arrow::DoubleBuilder>(name, [&](auto i) { return edge(i).*field; });
+    };
+    Columns candidate_rows(candidates.size());
+    encode_candidates(candidate_rows, [&](auto i) -> const auto& { return candidates[i]; });
+    section(sections, "opening_candidates", candidate_rows);
+    Columns pair_rows(pairs.size());
+    pair_rows.add<arrow::StringBuilder>("factor", [&](auto i) { return pairs[i].factor; });
+    encode_candidates(pair_rows, [&](auto i) -> const auto& { return pairs[i].winner.candidate; });
+    pair_rows.add<arrow::DoubleBuilder>("score", [&](auto i) { return pairs[i].winner.score; });
+    pair_rows.add<arrow::DoubleBuilder>("time_similarity", [&](auto i) { return pairs[i].winner.time; });
+    pair_rows.add<arrow::DoubleBuilder>("quantity_similarity", [&](auto i) { return pairs[i].winner.quantity; });
+    pair_rows.add<arrow::DoubleBuilder>("price_similarity", [&](auto i) { return pairs[i].winner.price; });
+    pair_rows.integer("shock_seq", [&](auto i) { return pairs[i].response.sequence; });
+    pair_rows.integer("shock_rule", [&](auto i) { return pairs[i].response.rule; });
+    pair_rows.add<arrow::DoubleBuilder>("shock_score", [&](auto i) { return pairs[i].response.score; });
+    section(sections, "opening_pair_winners", pair_rows);
+
+    Columns template_rows(templates.size());
+    template_rows.integer("order_id", [&](auto i) { return templates[i].order; });
+    template_rows.add<arrow::StringBuilder>("factor", [&](auto i) { return opening_template_ids[templates[i].factor]; });
+    template_rows.integer("old_order_id", [&](auto i) { return templates[i].evidence.action.old_id; });
+    template_rows.integer("event_seq", [&](auto i) { return templates[i].evidence.event.sequence; });
+    template_rows.integer("event_ts", [&](auto i) { return templates[i].evidence.event.timestamp; });
+    template_rows.integer("trigger_first", [&](auto i) { return templates[i].evidence.event.first_trigger; });
+    template_rows.integer("trigger_second", [&](auto i) { return templates[i].evidence.event.second_trigger; });
+    template_rows.integer("action_seq", [&](auto i) { return templates[i].evidence.action.sequence; });
+    template_rows.integer("action_ts", [&](auto i) { return templates[i].evidence.action.timestamp; });
+    template_rows.integer("old_submit_seq", [&](auto i) { return templates[i].evidence.action.old_submit_sequence; });
+    template_rows.integer("old_terminal_seq", [&](auto i) { return templates[i].evidence.action.old_terminal_sequence; });
+    template_rows.integer("profile", [&](auto i) { return static_cast<Integer>(templates[i].evidence.profile); });
+    template_rows.add<arrow::BooleanBuilder>("replacement", [&](auto i) { return templates[i].evidence.action.replacement; });
+    template_rows.add<arrow::DoubleBuilder>("strength", [&](auto i) { return templates[i].evidence.strength; });
+    template_rows.add<arrow::DoubleBuilder>("score", [&](auto i) { return templates[i].evidence.score; });
+    for (const auto& [name, field] : {std::pair{"quality", &TemplateAction::quality},
+             {"chase", &TemplateAction::chase}, {"active", &TemplateAction::active},
+             {"active_priority", &TemplateAction::active_priority}, {"retreat", &TemplateAction::retreat},
+             {"pair_seconds", &TemplateAction::pair_seconds}, {"pair_events", &TemplateAction::pair_events},
+             {"quantity", &TemplateAction::quantity}, {"remaining", &TemplateAction::remaining},
+             {"residual_distance", &TemplateAction::residual_log_distance}})
+        template_rows.add<arrow::DoubleBuilder>(name, [&](auto i) { return templates[i].evidence.action.*field; });
+    section(sections, "opening_template_winners", template_rows);
+}
+
 Buffer run(Buffer input, std::string_view mode, const char* runtime_path) {
-    const bool stage2a = mode == "contract-stage2a" || mode == "contract-stage2a-audit";
+    const bool stage2b = mode == "contract-stage2b" || mode == "contract-stage2b-audit";
+    const bool stage2a = mode == "contract-stage2a" || mode == "contract-stage2a-audit" || stage2b;
     const bool contract = mode == "contract" || mode == "contract-audit" || stage2a;
-    const bool detailed = mode == "contract-audit" || mode == "opening-audit" || mode == "contract-stage2a-audit";
+    const bool detailed = mode == "contract-audit" || mode == "opening-audit"
+        || mode == "contract-stage2a-audit" || mode == "contract-stage2b-audit";
     if (!contract && mode != "opening-auxiliary" && mode != "opening-audit")
         throw std::invalid_argument("unknown sse340 mode");
 #ifdef SSE340_CONTRACT_MATH
@@ -438,7 +583,9 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path) {
     }
     section(sections, "audits", audit);
     if (detailed) encode_replay(sections, replay, page);
-    if (stage2a) encode_stage2a(sections, replay, page.window, detailed);
+    const auto prestate = stage2b ? prepare_opening_prestate(replay, page.window) : nullptr;
+    if (stage2a) encode_stage2a(sections, replay, page.window, detailed, prestate);
+    if (stage2b) encode_stage2b(sections, replay, page.window, detailed, *prestate);
     Columns pack(sections.size());
     pack.add<arrow::StringBuilder>("section", [&](auto i) { return sections[i].first; });
     pack.add<arrow::LargeBinaryBuilder>("ipc", [&](auto i) {

@@ -73,7 +73,7 @@ std::vector<Event> fixture(int variant) {
             return e.kind == Kind::cancel && e.side == Side::sell;
         }), result.end());
     }
-    if (variant >= 6) {
+    if (variant == 6 || variant == 7) {
         // Keep the wall grid observable while alternating quote and displayed depth.
         for (Integer t = 3; t < 300; ++t) {
             const auto id = 1'000 + t;
@@ -93,6 +93,84 @@ std::vector<Event> fixture(int variant) {
         add(299'500, s, 2'104, 120, 101'200);
         cancel(299'900, s, 2'104, 60);
         cancel(300'000, s, 2'104, 60);
+    }
+    if (variant >= 8) {
+        // A stable quote around short bid/ask pulses, trades, and observed replacements.
+        add(130'000, b, 4'000, 900, 100'500);
+        add(130'010, s, 4'001, 900, 100'900);
+        for (Integer wave = 0; wave < 14; ++wave) {
+            const auto time = 132'000 + wave * 4'000;
+            const auto id = 5'000 + 100 * wave;
+            const auto side = wave % 2 ? s : b;
+            const auto old_price = side == b ? 100'400 : 101'000;
+            const auto revised = old_price + (side == b ? 100 : -100) * (wave % 3 - 1);
+            const auto amount = 100 + 37 * wave;
+            add(time, side, id, amount, old_price);
+            for (Integer j = 0; j < 36; ++j) {
+                const auto seq_id = id + 1 + 2 * j;
+                const auto ts = time + 10 + 50 * j;
+                const bool buy = (j < 9 || (j >= 21 && j < 29)) != (wave % 2 != 0);
+                const auto quote_side = buy ? b : s;
+                const auto quote = buy ? 100'600 : 100'800;
+                const auto quantity = 10 + (j * 7) % 63;
+                add(ts, quote_side, seq_id, quantity, quote);
+                if ((j + wave) % 3)
+                    deal(ts + 10, buy ? s : b, buy ? seq_id : seq_id + 1,
+                        buy ? seq_id + 1 : seq_id, quantity, quote);
+                else
+                    cancel(ts + 10, quote_side, seq_id, quantity);
+            }
+            if (wave % 4 == 0) add(time + 1'820, side, id + 80, amount, revised);
+            cancel(time + 1'850, side, id, amount);
+            if (wave % 4 != 0) add(time + 1'890, side, id + 80, amount, revised);
+            cancel(time + 2'100, side, id + 80, amount);
+        }
+        // Three successive comparable sizes form an unbranched cancel-first path.
+        add(190'000, b, 7'001, 713, 100'200);
+        cancel(190'100, b, 7'001, 713);
+        add(190'110, b, 7'002, 714, 100'300);
+        cancel(190'200, b, 7'002, 714);
+        add(190'210, b, 7'003, 715, 100'400);
+        cancel(190'300, b, 7'003, 715);
+        add(190'310, b, 7'004, 716, 100'500);
+        deal(190'510, s, 4'000, 7'005, 900, 100'500);
+        deal(190'520, s, 7'004, 7'006, 716, 100'500);
+        // Identical time and size exercise the mapped sequence tie-break in zero-price-move scorers.
+        add(195'000, s, 7'010, 4'000, 101'500);
+        cancel(195'100, s, 7'010, 4'000);
+        add(195'110, s, 7'011, 4'000, 101'500);
+        add(195'110, s, 7'012, 4'000, 101'500);
+        // Same quote, less FIFO ahead after the blocking order cancels.
+        add(200'000, b, 7'020, 1'200, 100'200);
+        add(200'010, b, 7'021, 130, 100'200);
+        cancel(200'100, b, 7'021, 130);
+        cancel(200'100, b, 7'020, 1'200);
+        add(200'110, b, 7'022, 130, 100'200);
+        cancel(200'120, b, 7'022, 130);
+        // A cheaper buy replacement ultimately trades, completing the saving run.
+        add(206'000, b, 7'030, 333, 100'600);
+        cancel(206'100, b, 7'030, 333);
+        add(206'110, b, 7'031, 333, 100'500);
+        deal(206'120, s, 7'031, 7'032, 333, 100'500);
+        // The two replacements share one action and shock with equal binary64 quality.
+        add(211'000, b, 8'042, 417, 100'300);
+        add(211'010, b, 8'041, 417, 100'300);
+        add(212'100, s, 8'043, 43, 100'800);
+        cancel(212'120, b, 8'042, 417);
+        add(212'370, b, 8'044, 417, 100'400);
+        cancel(212'620, b, 8'041, 417);
+        cancel(212'700, s, 8'043, 43);
+        // More than 128 earlier shocks exercise the indexed two-trigger exclusion path.
+        add(219'950, b, 9'000, 450, 100'400);
+        for (Integer j = 0; j < 80; ++j) {
+            const auto ts = 220'000 + j * 20;
+            const auto id = 9'100 + j;
+            const auto qty = 27 + j % 23;
+            add(ts, b, id, qty, 100'600);
+            cancel(ts + 10, b, id, qty);
+        }
+        cancel(221'610, b, 9'000, 450);
+        add(221'620, b, 9'001, 450, 100'500);
     }
     std::stable_sort(result.begin(), result.end(), [](const auto& a, const auto& b) { return a.ts < b.ts; });
     for (std::size_t i = 0; i < result.size(); ++i) result[i].seq = 10 + 3 * i;
@@ -150,11 +228,12 @@ std::shared_ptr<arrow::Buffer> raw_ipc(Kind kind, std::string_view code, int cha
 
 int main(int argc, char** argv) {
     try {
-        if (argc < 2 || argc > 3 || (argc == 3 && std::string_view(argv[2]) != "--stage2a"))
-            throw std::invalid_argument("usage: sse340_contract_fixture existing-output-directory [--stage2a]");
+        const std::string_view extension = argc == 3 ? argv[2] : "";
+        if (argc < 2 || argc > 3 || (argc == 3 && extension != "--stage2a" && extension != "--stage2b"))
+            throw std::invalid_argument("usage: sse340_contract_fixture existing-output-directory [--stage2a|--stage2b]");
         const auto dir = std::filesystem::u8path(argv[1]);
-        constexpr std::array codes{"600000", "601318", "601069", "600580", "600520", "600839", "600701", "600702"};
-        const auto count = argc == 3 ? codes.size() : codes.size() - 2;
+        constexpr std::array codes{"600000", "601318", "601069", "600580", "600520", "600839", "600701", "600702", "600703"};
+        const std::size_t count = extension == "--stage2b" ? 9 : extension == "--stage2a" ? 8 : 6;
         for (std::size_t i = 0; i < count; ++i) {
             const std::string code = codes[i];
             const auto path = dir / (code + ".shpages");

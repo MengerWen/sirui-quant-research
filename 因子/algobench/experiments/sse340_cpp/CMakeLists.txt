@@ -41,8 +41,10 @@ set(json "${CMAKE_CURRENT_SOURCE_DIR}/../../../../third_party/nlohmann-json")
 add_library(sse340_page_core SHARED page_core.cpp sse_page_envelope.cpp sse_clock_map.cpp sse_opening_replay.cpp
     sse_opening_depth.cpp opening_cancel_phase.cpp
     opening_impacts.cpp opening_window_states.cpp opening_cancel_lifecycle.cpp opening_aggressive.cpp
+    opening_candidates.cpp opening_chains.cpp opening_response_templates.cpp
     "${native}/sse_clock_support.cpp" "${native}/sse_event_order.cpp"
     "${native}/sse_order_ledger.cpp" "${native}/sse_public_levels.cpp"
+    "${native}/active_revision_ring.cpp"
     frozen_cancel_phase.cpp)
 target_include_directories(sse340_page_core SYSTEM PRIVATE "${ARROW_INCLUDE}" "${POCKETFFT_SOURCE}" "${json}")
 target_compile_definitions(sse340_page_core PRIVATE SSE340_BUILDING SZSE344_DEPTH_SVML SZSE344_OPENING_PHASE SZSE344_OPENING_CANDIDATES)
@@ -58,6 +60,10 @@ if(SSE340_BUILD_CONTRACT_FIXTURE)
         "-Dprobe=$<TARGET_FILE:sse340_page_probe>" "-Dfixture=$<TARGET_FILE:sse340_contract_fixture>"
         "-Dbuild_dir=${CMAKE_CURRENT_BINARY_DIR}" "-Dwindows_contract=${SSE340_WINDOWS_CONTRACT_ONLY}"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/stage2a_contract.cmake")
+    add_test(NAME sse340_stage2b_contract COMMAND "${CMAKE_COMMAND}"
+        "-Dprobe=$<TARGET_FILE:sse340_page_probe>" "-Dfixture=$<TARGET_FILE:sse340_contract_fixture>"
+        "-Dbuild_dir=${CMAKE_CURRENT_BINARY_DIR}" "-Dwindows_contract=${SSE340_WINDOWS_CONTRACT_ONLY}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/stage2b_contract.cmake")
 endif()
 
 if(MSVC AND SSE340_WINDOWS_CONTRACT_ONLY)
