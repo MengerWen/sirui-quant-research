@@ -225,10 +225,18 @@ void InputRecovery::check(const std::string& code, const Json& identities) const
     throw std::runtime_error(message);
 }
 
-Json InputRecovery::verify(ds::Stock& stock, bool infer_string, const std::function<ds::Stock()>& reread) const {
+Json InputRecovery::verify(ds::Stock& stock, bool infer_string, const std::function<ds::Stock()>& reread,
+        InputRecoveryOutcome* outcome) const {
+    if (outcome) *outcome = {};
     const auto observed = ds::input_identities(stock, infer_string);
     if (hashes_.empty() || ds::identities_sha256(observed) == hashes_.at(stock.code).get<std::string>()) return observed;
-    struct Candidate { std::string name; ds::StockTable table; Json identity; };
+    enum class Method { original, certificate, canonical_reorder };
+    struct Candidate {
+        std::string name;
+        ds::StockTable table;
+        Json identity;
+        Method method = Method::original;
+    };
     std::array<std::vector<Candidate>, table_names.size()> alternatives;
     const auto certs = certificates_.find(stock.code);
     for (std::size_t i = 0; i < table_names.size(); ++i) {
@@ -254,7 +262,8 @@ Json InputRecovery::verify(ds::Stock& stock, bool infer_string, const std::funct
             for (auto rank : cert.ranks) positions.push_back(canonical[rank]);
             auto restored = take(source, positions);
             auto identity = table_identity(name, restored, infer_string);
-            if (identity == cert.ordered) choices.push_back({name, std::move(restored), std::move(identity)});
+            if (identity == cert.ordered)
+                choices.push_back({name, std::move(restored), std::move(identity), Method::certificate});
         }
         const auto sequence_column = source.table->GetColumnByName("seq");
         if (sequence_column->null_count()) continue;
@@ -265,7 +274,7 @@ Json InputRecovery::verify(ds::Stock& stock, bool infer_string, const std::funct
         std::stable_sort(positions.begin(), positions.end(), [&](auto a, auto b) { return sequence[a] < sequence[b]; });
         auto sorted = take(source, positions);
         auto identity = table_identity(name, sorted, infer_string);
-        choices.push_back({name, std::move(sorted), std::move(identity)});
+        choices.push_back({name, std::move(sorted), std::move(identity), Method::canonical_reorder});
     }
     for (const auto& order : alternatives[0])
         for (const auto& trade : alternatives[1])
@@ -275,6 +284,12 @@ Json InputRecovery::verify(ds::Stock& stock, bool infer_string, const std::funct
                     stock.tables[order.name] = order.table;
                     stock.tables[trade.name] = trade.table;
                     stock.tables[cancel.name] = cancel.table;
+                    if (outcome) {
+                        for (const auto method : {order.method, trade.method, cancel.method}) {
+                            outcome->certificate |= method == Method::certificate;
+                            outcome->canonical_reorder |= method == Method::canonical_reorder;
+                        }
+                    }
                     return identities;
                 }
             }
@@ -296,8 +311,9 @@ Json InputRecovery::verify(ds::Stock& stock, bool infer_string, const std::funct
                 multiset(name, first, infer_string) != multiset(name, next, infer_string))
                 check(stock.code, observed);
         }
-        auto identities = verify(second, infer_string);
+        auto identities = verify(second, infer_string, {}, outcome);
         stock.tables = std::move(second.tables);
+        if (outcome) outcome->ordered_reread = true;
         return identities;
     }
     check(stock.code, observed);

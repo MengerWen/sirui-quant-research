@@ -1,4 +1,5 @@
 #include "priority_pool.hpp"
+#include "internal.hpp"
 
 #include <atomic>
 #include <future>
@@ -19,24 +20,24 @@ void priority() {
     unsigned priority_position = 9, waiting_light_position = 9;
     Pool pool(3, 120, 2);
     pool.begin(0, 10, 60, [] {});
-    pool.submit(0, Pool::StockClass::heavy, 10, {}, [&] {
+    pool.submit(0, Pool::StockClass::heavy, 10, {}, [&](const Pool::Work&) {
         heavy_started.set_value();
         unblock_heavy.wait();
     });
     heavy_started.get_future().wait();
     pool.begin(1, 10, 60, [] {});
-    pool.submit(1, Pool::StockClass::light, 10, {}, [&] {
+    pool.submit(1, Pool::StockClass::light, 10, {}, [&](const Pool::Work&) {
         light_started.set_value();
         unblock_light.wait();
     });
     light_started.get_future().wait();
-    pool.submit(1, Pool::StockClass::light, 10, {}, [&] {
+    pool.submit(1, Pool::StockClass::light, 10, {}, [&](const Pool::Work&) {
         other_started.set_value();
         unblock_other.wait();
     });
     other_started.get_future().wait();
-    pool.submit(1, Pool::StockClass::light, 10, {}, [&] { waiting_light_position = order++; });
-    pool.submit(0, Pool::StockClass::heavy, 10, {}, [&] { priority_position = order++; }, 2);
+    pool.submit(1, Pool::StockClass::light, 10, {}, [&](const Pool::Work&) { waiting_light_position = order++; });
+    pool.submit(0, Pool::StockClass::heavy, 10, {}, [&](const Pool::Work&) { priority_position = order++; }, 2);
     pool.seal(0);
     pool.seal(1);
     pool.close();
@@ -59,13 +60,13 @@ void memory() {
     pool.begin(0, 10, 90, [] {});
     // Two stocks share a single 10-byte Arrow allocation, as two A1 slices can.
     const auto buffer = arrow::Buffer::FromString("0123456789");
-    pool.submit(0, Pool::StockClass::heavy, 60, {buffer}, [&] {
+    pool.submit(0, Pool::StockClass::heavy, 60, {buffer}, [&](const Pool::Work&) {
         started.set_value();
         unblock_job.wait();
     });
     started.get_future().wait();
     auto next = next_started.get_future();
-    pool.submit(0, Pool::StockClass::normal, 30, {buffer}, [&] { next_started.set_value(); });
+    pool.submit(0, Pool::StockClass::normal, 30, {buffer}, [&](const Pool::Work&) { next_started.set_value(); });
     const bool blocked = next.wait_for(20ms) == std::future_status::timeout;
     release_job.set_value();
     next.get();
@@ -81,17 +82,17 @@ void memory() {
 void full_slots() {
     Pool pool(16, 64, 2);
     pool.begin(0, 1, 32, [] {});
-    pool.acquire_service(4, 1, 0);
+    pool.acquire_extraction(4, 1, 0);
     std::latch scored(12), release(1);
     for (int i = 0; i < 12; ++i)
-        pool.submit(0, Pool::StockClass::normal, 1, {}, [&] {
+        pool.submit(0, Pool::StockClass::normal, 1, {}, [&](const Pool::Work&) {
             scored.count_down();
             release.wait();
         });
     scored.wait();
     const auto metrics = pool.metrics();
     release.count_down();
-    pool.release_service(4, 1, false);
+    pool.release_extraction(4, 1);
     pool.seal(0);
     pool.close();
     while (auto publication = pool.next_publication()) pool.published(publication->reservation);
@@ -103,12 +104,12 @@ void full_slots() {
 void native_slot_handback() {
     Pool pool(4, 64, 2);
     pool.begin(0, 1, 32, [] {});
-    pool.acquire_service(1, 1, 0);
+    pool.acquire_extraction(1, 1, 0);
     std::promise<bool> borrowed;
     std::promise<void> release_native, release_heavy, light_started;
     auto native_done = release_native.get_future();
     auto heavy_done = release_heavy.get_future();
-    pool.submit(0, Pool::StockClass::heavy, 1, {}, [&] {
+    pool.submit(0, Pool::StockClass::heavy, 1, {}, [&](const Pool::Work&) {
         const auto acquired = pool.idle_slots().try_acquire_for(50ms);
         borrowed.set_value(acquired);
         native_done.wait();
@@ -117,17 +118,187 @@ void native_slot_handback() {
     }, 2);
     const auto acquired = borrowed.get_future().get();
     auto light = light_started.get_future();
-    pool.submit(0, Pool::StockClass::light, 1, {}, [&] { light_started.set_value(); });
+    pool.submit(0, Pool::StockClass::light, 1, {}, [&](const Pool::Work&) { light_started.set_value(); });
     const auto kept_cap = light.wait_for(30ms) == std::future_status::timeout;
     release_native.set_value();
     const auto handed_back = light.wait_for(250ms) == std::future_status::ready;
     release_heavy.set_value();
-    pool.release_service(1, 1, false);
+    pool.release_extraction(1, 1);
     pool.seal(0);
     pool.close();
     while (auto publication = pool.next_publication()) pool.published(publication->reservation);
     require(acquired && kept_cap && handed_back, "native helper bypassed or failed to return the shared slot");
     std::cout << "A1 and two stock reservations left one shared native permit; queued scoring resumed on handback\n";
+}
+
+void release_input_before_scoring() {
+    Pool pool(3, 100, 2);
+    std::latch preparing(1), finish_input(1), finish_heavy(1);
+    pool.begin(0, 10, 90, [] {});
+    pool.submit(0, Pool::StockClass::heavy, 55, {arrow::Buffer::FromString("0123456789")},
+        [&](const Pool::Work& input_ready) {
+            preparing.count_down();
+            finish_input.wait();
+            input_ready();
+            finish_heavy.wait();
+        }, 1, 75);
+    pool.seal(0);
+    preparing.wait();
+    auto next = std::async(std::launch::async, [&] { pool.begin(1, 10, 90, [] {}); });
+    const bool blocked = next.wait_for(20ms) == std::future_status::timeout;
+    finish_input.count_down();
+    const bool admitted = next.wait_for(1s) == std::future_status::ready;
+    finish_heavy.count_down();
+    next.get();
+    pool.seal(1);
+    pool.close();
+    while (auto publication = pool.next_publication()) pool.published(publication->reservation);
+    require(blocked && admitted && pool.metrics().at("peak_reserved_bytes") == 95,
+        "Arrow and reread reservations outlived input preparation or bypassed the memory budget");
+    std::cout << "next date admitted after input release while the heavy graph stayed reserved\n";
+}
+
+void independent_publication() {
+    Pool pool(3, 100, 2);
+    std::latch heavy_started(1), finish_heavy(1);
+    std::latch upload_started(2), finish_upload(1);
+    std::atomic_uint finished{};
+    pool.begin(0, 10, 70, [&] { finished |= 1; });
+    pool.submit(0, Pool::StockClass::heavy, 25, {}, [&](const Pool::Work&) {
+        heavy_started.count_down();
+        finish_heavy.wait();
+    });
+    pool.seal(0);
+    heavy_started.wait();
+    // Both younger dates become publishable while the oldest stock still scores.
+    const auto publish = [&] {
+        auto publication = pool.next_publication();
+        publication->work();
+        pool.published(publication->reservation);
+    };
+    const auto slow_upload = [&] {
+        upload_started.count_down();
+        finish_upload.wait();
+        finished |= 2;
+    };
+    pool.begin(1, 10, 70, slow_upload);
+    pool.submit(1, Pool::StockClass::normal, 10, {}, [](const Pool::Work&) {});
+    pool.seal(1);
+    auto one = std::async(std::launch::async, publish);
+    pool.begin(2, 10, 70, slow_upload);
+    pool.submit(2, Pool::StockClass::normal, 10, {}, [](const Pool::Work&) {});
+    pool.seal(2);
+    auto two = std::async(std::launch::async, publish);
+    upload_started.wait();
+    auto slot = pool.idle_slots().try_acquire_for(100ms);
+    if (slot) pool.idle_slots().release();
+    pool.begin(3, 10, 70, [] {});
+    std::promise<void> scored;
+    auto score = scored.get_future();
+    pool.submit(3, Pool::StockClass::normal, 10, {}, [&](const Pool::Work&) { scored.set_value(); });
+    pool.seal(3);
+    const bool scored_during_upload = score.wait_for(1s) == std::future_status::ready && finished == 0;
+    finish_upload.count_down();
+    finish_heavy.count_down();
+    one.get();
+    two.get();
+    pool.close();
+    while (auto publication = pool.next_publication()) {
+        publication->work();
+        pool.published(publication->reservation);
+    }
+    const auto metrics = pool.metrics();
+    require(slot && scored_during_upload && finished == 3 && metrics.at("peak_publication_workers") == 2 &&
+            metrics.at("next_day_starts_during_oldest_heavy") == 3 && metrics.at("peak_reserved_bytes") <= 100,
+        "slow publication took a compute slot or blocked a later date");
+    std::cout << "two stalled publications left compute capacity for a fourth date\n";
+}
+
+ds::Plan live_plan(unsigned size, unsigned width) {
+    ds::Codes codes;
+    for (unsigned i = 0; i < size; ++i) codes.push_back(std::to_string(300001 + i));
+    return ds::Plan::from_json({{"date", "2026-03-19"}, {"codes", codes}, {"code_range_page_size", width}});
+}
+
+void live_dispatch() {
+    namespace detail = ds::detail;
+    constexpr detail::OperatingWindow open{2, 120.0, 0.0};
+    Pool pool(3, 100, 2);
+    auto plan = live_plan(2716, 80);
+    for (const auto& code : plan.codes) plan.l1_trade_counts.emplace(code, 31700);
+    plan.l1_page_budgets = {{"order", 520000}, {"trade", 885000}, {"cancel", 1750000}};
+    const std::map<std::string, std::uint64_t> rows{{"order", 5000}, {"trade", 2700}, {"cancel", 1000}};
+    const ds::Fetch fetch = detail::LiveFetch{[&](const ds::Query& query, const ds::Options& options, ds::Metrics& m) {
+        m.queries = 1;
+        m.read_rows = m.max_completed_query_rows = query.codes.size() * rows.at(query.table.name);
+        m.bytes = m.max_completed_query_bytes = m.read_rows * 75;
+        m.first_row_seconds = .016;
+        m.after_first_row_seconds = m.bytes / 311.6e6;
+        require(m.bytes <= options.max_bytes && m.read_rows <= options.max_rows, "SQL page exceeded its cap");
+        return ds::ReadResult{};
+    }, [=] { return open; }};
+    const ds::Fetch wrapped = [&](const ds::Query& q, const ds::Options& o, ds::Metrics& m) { return fetch(q, o, m); };
+    const auto old = pool.stream(plan, wrapped, [](ds::Stock) {}, {});
+    ds::Codes delivered;
+    const auto adaptive = pool.stream(plan, fetch, [&](ds::Stock stock) { delivered.push_back(stock.code); }, {});
+    require(fetch.target<detail::LiveFetch>() && !wrapped.target<detail::LiveFetch>() &&
+            delivered == plan.codes && old.peak_query_workers == 0 && adaptive.peak_query_workers > 0 &&
+            adaptive.queries >= 80 && adaptive.queries <= 140 && adaptive.queries < old.queries,
+        "the fast driver erased the live transport or bypassed adaptive pagination and dispatch");
+    std::cout << "Doris live dispatch: " << old.queries << " -> " << adaptive.queries
+              << " simulated SQL queries, peak query workers " << adaptive.peak_query_workers << '\n';
+
+    // Use equal-sized queries to let the paired throughput measurements
+    // promote concurrency in the actual Doris dispatcher.
+    auto paired = live_plan(96, 64);
+    paired.tables.resize(1);
+    paired.adaptive = false;
+    paired.l1_page_budgets = {{"order", 2000}};
+    for (const auto& code : paired.codes) paired.l1_trade_counts[code] = 1;
+    ds::Options limits;
+    limits.first_row_target_seconds = .020;
+    const ds::Fetch equal_queries = detail::LiveFetch{[](const ds::Query&, const ds::Options&, ds::Metrics& m) {
+        std::this_thread::sleep_for(5ms);
+        m.queries = 1;
+        m.read_rows = m.max_completed_query_rows = 100;
+        m.bytes = m.max_completed_query_bytes = 7500;
+        m.first_row_seconds = .016;
+        return ds::ReadResult{};
+    }, [=] { return open; }};
+    const auto controlled = pool.stream(paired, equal_queries, [](ds::Stock) {}, limits);
+    require(controlled.queries == paired.codes.size() && controlled.peak_query_workers == 2 &&
+            controlled.concurrency_increases == 1, "the live dispatcher did not promote to the shared SQL ceiling");
+    std::cout << "Doris paired throughput promoted to two SQL workers\n";
+
+    auto cancelled = live_plan(1, 1);
+    std::promise<void> reading;
+    std::atomic_bool stopped{};
+    std::atomic_uint queries{};
+    const ds::Fetch blocking = detail::LiveFetch{[&](const ds::Query&, const ds::Options& options, ds::Metrics&)
+            -> ds::ReadResult {
+        if (++queries == 1) reading.set_value();
+        std::condition_variable_any changed;
+        std::mutex mutex;
+        std::unique_lock lock(mutex);
+        changed.wait_for(lock, options.stop, 4s, [] { return false; });
+        stopped = options.stop.stop_requested();
+        throw std::runtime_error("SQL read interrupted");
+    }, [=] { return open; }};
+    auto stream = std::async(std::launch::async, [&] {
+        return pool.stream(cancelled, blocking, [](ds::Stock) { throw std::logic_error("incomplete stock consumed"); }, {});
+    });
+    auto started = reading.get_future();
+    const bool entered = started.wait_for(1s) == std::future_status::ready;
+    pool.fail(std::make_exception_ptr(std::runtime_error("first campaign failure")));
+    const bool returned = stream.wait_for(1s) == std::future_status::ready;
+    bool cancelled_stream = false, preserved_cause = false;
+    try { (void)stream.get(); }
+    catch (const std::runtime_error&) { cancelled_stream = true; }
+    try { pool.check(); }
+    catch (const std::runtime_error& error) { preserved_cause = std::string_view(error.what()) == "first campaign failure"; }
+    require(entered && returned && stopped && cancelled_stream && preserved_cause && queries == 1,
+        "campaign failure did not cancel the active live read before dispatching another query");
+    std::cout << "campaign failure cancelled an in-flight read and kept the first exception\n";
 }
 }  // namespace
 
@@ -137,6 +308,9 @@ int main() {
         memory();
         full_slots();
         native_slot_handback();
+        release_input_before_scoring();
+        independent_publication();
+        live_dispatch();
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

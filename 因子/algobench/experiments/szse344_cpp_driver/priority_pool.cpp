@@ -3,9 +3,12 @@
 #include <algorithm>
 
 namespace b2 {
-PrioritySlotPool::PrioritySlotPool(unsigned slots, std::uint64_t bytes, unsigned prefetch_days)
-    : slots_(slots), prefetch_(prefetch_days), bytes_(bytes), permits_(std::min(slots, 16U)) {
-    require(slots >= 1 && slots <= 16 && prefetch_ >= 1 && prefetch_ <= 2, "invalid fast slot pool limits");
+PrioritySlotPool::PrioritySlotPool(unsigned slots, std::uint64_t bytes, unsigned prefetch_days,
+        unsigned publishers, bool ordered_publication)
+    : slots_(slots), prefetch_(prefetch_days), publishers_(publishers),
+      ordered_publication_(ordered_publication), bytes_(bytes), permits_(std::min(slots, 16U)) {
+    require(slots >= 1 && slots <= 16 && prefetch_ >= 1 && prefetch_ <= 2 &&
+        publishers_ >= 1 && publishers_ <= 4, "invalid fast slot pool limits");
     workers_.reserve(slots_);
     try {
         for (unsigned i = 0; i < slots_; ++i) workers_.emplace_back([this] { worker(); });
@@ -48,12 +51,21 @@ void PrioritySlotPool::check() {
 }
 
 bool PrioritySlotPool::fail(std::exception_ptr error) {
-    const std::lock_guard lock(lock_);
-    if (stopped_) return false;
-    error_ = error;
-    stopped_ = true;
+    {
+        const std::lock_guard lock(lock_);
+        if (stopped_) return false;
+        error_ = error;
+        stopped_ = true;
+    }
     changed_.notify_all();
+    stop_.request_stop();
     return true;
+}
+
+ds::Metrics PrioritySlotPool::stream(const ds::Plan& plan, const ds::Fetch& fetch,
+        const ds::Consumer& consume, ds::Options options) const {
+    options.stop = stop_.get_token();
+    return ds::stream(plan, fetch, consume, options);
 }
 
 void PrioritySlotPool::admit(std::uint64_t bytes) {
@@ -65,7 +77,7 @@ bool PrioritySlotPool::can_retain(std::uint64_t bytes, std::uint64_t graph) cons
     if (!pending_graphs_.empty()) graph = std::max(graph, *pending_graphs_.rbegin());
     // Queued stocks hold only input buffers. Leave enough room for the largest
     // waiting graph once active graphs return their memory.
-    return bytes <= bytes_ - memory_ && bytes + graph <= bytes_ - (memory_ - graph_memory_);
+    return bytes <= bytes_ - memory_ && graph <= bytes_ - (memory_ - graph_memory_) - bytes;
 }
 
 auto PrioritySlotPool::day(std::size_t index) -> Day& {
@@ -79,7 +91,7 @@ void PrioritySlotPool::begin(std::size_t index, std::uint64_t bytes, std::uint64
     require(bytes <= bytes_, "day exceeds shared memory budget");
     memory_waits_ += !can_retain(bytes);
     changed_.wait(lock, [&] {
-        return stopped_ || (days_.size() < prefetch_ && resident_ < prefetch_ + 1 && can_retain(bytes));
+        return stopped_ || (days_.size() < prefetch_ && resident_ < prefetch_ + publishers_ && can_retain(bytes));
     });
     rethrow();
     require(!closed_ && (days_.empty() || index > days_.back().index), "fast dates are out of order");
@@ -88,8 +100,9 @@ void PrioritySlotPool::begin(std::size_t index, std::uint64_t bytes, std::uint64
     peak_resident_ = std::max(peak_resident_, ++resident_);
 }
 
-void PrioritySlotPool::submit(std::size_t index, StockClass kind, std::uint64_t bytes, Buffers buffers,
-        Work work, unsigned slots) {
+void PrioritySlotPool::submit(std::size_t index, StockClass kind, std::uint64_t score_bytes, Buffers buffers,
+        Score work, unsigned slots, std::uint64_t input_bytes) {
+    const auto bytes = std::max(score_bytes, input_bytes);
     std::unique_lock lock(lock_);
     require(bytes <= bytes_ && bytes <= day(index).compute_limit && slots >= 1 && slots <= slots_,
             "stock exceeds shared resource budget");
@@ -107,17 +120,45 @@ void PrioritySlotPool::submit(std::size_t index, StockClass kind, std::uint64_t 
     require(!item.sealed, "stock submitted after input finished");
     admit(added());
     for (const auto& buffer : buffers) ++retained_[buffer.get()];
-    item.stocks[static_cast<std::size_t>(kind)].push_back({bytes, std::move(buffers), std::move(work), slots});
+    item.stocks[static_cast<std::size_t>(kind)].push_back({bytes, score_bytes, std::move(buffers), std::move(work), slots});
     ++item.pending;
     pending_graphs_.insert(bytes);
     changed_.notify_all();
 }
 
+void PrioritySlotPool::release_input_locked(Buffers& buffers) {
+    for (const auto& buffer : buffers) {
+        const auto retained = retained_.find(buffer.get());
+        if (--retained->second == 0) {
+            memory_ -= buffer->capacity();
+            retained_.erase(retained);
+        }
+    }
+    buffers.clear();
+}
+
+void PrioritySlotPool::input_ready(std::size_t index, Stock& stock) {
+    if (stock.buffers.empty() && stock.bytes == stock.score_bytes) return;
+    const std::lock_guard lock(lock_);
+    release_input_locked(stock.buffers);
+    const auto released = stock.bytes - stock.score_bytes;
+    stock.bytes = stock.score_bytes;
+    day(index).compute_bytes -= released;
+    graph_memory_ -= released;
+    memory_ -= released;
+    changed_.notify_all();
+}
+
 void PrioritySlotPool::ready() {
-    while (!days_.empty() && days_.front().sealed && days_.front().pending == 0) {
-        ready_.push_back(std::move(days_.front().publication));
-        days_.pop_front();
-        returned_ = 0;
+    for (auto item = days_.begin(); item != days_.end();) {
+        if (!item->sealed || item->pending != 0) {
+            if (ordered_publication_) break;
+            ++item;
+            continue;
+        }
+        if (item == days_.begin()) returned_ = 0;
+        ready_.push_back(std::move(item->publication));
+        item = days_.erase(item);
     }
     changed_.notify_all();
 }
@@ -136,7 +177,7 @@ void PrioritySlotPool::seal(std::size_t index) {
     ready();
 }
 
-void PrioritySlotPool::acquire_service(unsigned slots, std::uint64_t bytes, std::optional<std::size_t> extraction_day) {
+void PrioritySlotPool::acquire_extraction(unsigned slots, std::uint64_t bytes, std::size_t index) {
     std::unique_lock lock(lock_);
     require(slots < slots_ && bytes <= bytes_, "service exceeds shared resource budget");
     memory_waits_ += !can_retain(bytes);
@@ -159,19 +200,17 @@ void PrioritySlotPool::acquire_service(unsigned slots, std::uint64_t bytes, std:
     observe();
     active_ += slots;
     peak_slots_ = std::max(peak_slots_, active_);
-    if (extraction_day) extracting_ = extraction_day;
-    else publishing_ = true;
+    extracting_ = index;
     changed_.notify_all();
 }
 
-void PrioritySlotPool::release_service(unsigned slots, std::uint64_t bytes, bool publication) {
+void PrioritySlotPool::release_extraction(unsigned slots, std::uint64_t bytes) {
     const std::lock_guard lock(lock_);
     observe();
     active_ -= slots;
     permits_.release(slots);
     memory_ -= bytes;
-    if (publication) publishing_ = false;
-    else extracting_.reset();
+    extracting_.reset();
     changed_.notify_all();
 }
 
@@ -180,6 +219,8 @@ auto PrioritySlotPool::next_publication() -> std::optional<Publication> {
     changed_.wait(lock, [&] { return stopped_ || !ready_.empty() || (closed_ && days_.empty()); });
     rethrow();
     if (ready_.empty()) return std::nullopt;
+    observe();
+    peak_publishing_ = std::max(peak_publishing_, ++publishing_);
     auto result = std::move(ready_.front());
     ready_.pop_front();
     return result;
@@ -187,6 +228,8 @@ auto PrioritySlotPool::next_publication() -> std::optional<Publication> {
 
 void PrioritySlotPool::published(std::uint64_t reservation) {
     const std::lock_guard lock(lock_);
+    observe();
+    --publishing_;
     --resident_;
     memory_ -= reservation;
     changed_.notify_all();
@@ -222,8 +265,14 @@ void PrioritySlotPool::worker() {
                 if (days_.empty()) return {2, 0};
                 for (std::size_t i = 0; i < days_[0].stocks.size(); ++i)
                     if (!days_[0].stocks[i].empty()) return {0, i};
-                const auto light = static_cast<std::size_t>(StockClass::light);
-                if (days_.size() == 2 && !days_[1].stocks[light].empty()) return {1, light};
+                if (days_.size() == 2) {
+                    const auto light = static_cast<std::size_t>(StockClass::light);
+                    const auto normal = static_cast<std::size_t>(StockClass::normal);
+                    // A sealed date cannot submit more priority work. Fill its
+                    // idle slots with ordinary stocks while the heavy tail runs.
+                    if (!days_[1].stocks[light].empty()) return {1, light};
+                    if (days_[0].sealed && !days_[1].stocks[normal].empty()) return {1, normal};
+                }
                 return {2, 0};
             };
             wait_for_slots(lock, [&](bool& waiting_for_core) {
@@ -255,7 +304,8 @@ void PrioritySlotPool::worker() {
             const bool priority = !borrowed && (heavy || item.sealed);
             if (priority) {
                 ++priority_starts_;
-                priority_overtakes_ += days_.size() == 2 && !days_[1].stocks[2].empty();
+                priority_overtakes_ += days_.size() == 2 &&
+                    (!days_[1].stocks[2].empty() || (item.sealed && !days_[1].stocks[1].empty()));
             }
             if (borrowed) {
                 ++borrowed_;
@@ -283,7 +333,8 @@ void PrioritySlotPool::worker() {
             changed_.notify_all();
         }
         try {
-            stock.work();
+            const auto release = [&] { input_ready(index, stock); };
+            stock.work(std::cref(release));
         } catch (...) {
             fail(std::current_exception());
         }
@@ -299,14 +350,7 @@ void PrioritySlotPool::worker() {
             scoring_ -= stock.slots;
             memory_ -= stock.bytes;
             graph_memory_ -= stock.bytes;
-            for (const auto& buffer : stock.buffers) {
-                const auto retained = retained_.find(buffer.get());
-                if (--retained->second == 0) {
-                    memory_ -= buffer->capacity();
-                    retained_.erase(retained);
-                }
-            }
-            stock.buffers.clear();
+            release_input_locked(stock.buffers);
             auto& item = day(index);
             item.compute_bytes -= stock.bytes;
             --item.pending;
@@ -319,6 +363,7 @@ Json PrioritySlotPool::metrics() {
     const std::lock_guard lock(lock_);
     observe();
     return {{"peak_active_slots", peak_slots_}, {"peak_scoring_slots", peak_scoring_},
+        {"peak_publication_workers", peak_publishing_},
         {"peak_resident_days", peak_resident_}, {"peak_reserved_bytes", peak_memory_},
         {"memory_backpressure_waits", memory_waits_}, {"priority_0_starts", priority_starts_},
         {"priority_0_overtakes", priority_overtakes_}, {"priority_0_reclaims", priority_reclaims_},

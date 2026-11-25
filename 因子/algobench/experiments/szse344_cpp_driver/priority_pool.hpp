@@ -7,25 +7,29 @@
 #include <mutex>
 
 namespace b2 {
-// Shares the worker slots and memory reservations with A1 and the publisher.
-// Only short work from the next date may run before the oldest date is scored.
+// A1 and the stock workers share compute slots. Publication shares only the
+// memory budget and has its own bounded queue.
 class PrioritySlotPool {
 public:
     enum class StockClass { heavy, normal, light };
     using Work = std::function<void()>;
     using Buffers = std::vector<std::shared_ptr<arrow::Buffer>>;
+    using Score = std::function<void(const Work& input_ready)>;
     struct Publication {
         Work work;
         std::uint64_t reservation;
     };
 
-    PrioritySlotPool(unsigned slots, std::uint64_t bytes, unsigned prefetch_days);
+    PrioritySlotPool(unsigned slots, std::uint64_t bytes, unsigned prefetch_days,
+                     unsigned publishers = 2, bool ordered_publication = false);
     ~PrioritySlotPool();
     void begin(std::size_t day, std::uint64_t bytes, std::uint64_t compute_limit, Work publish);
-    void submit(std::size_t day, StockClass kind, std::uint64_t bytes, Buffers buffers, Work work, unsigned slots = 1);
+    void submit(std::size_t day, StockClass kind, std::uint64_t score_bytes, Buffers buffers, Score work,
+                unsigned slots = 1, std::uint64_t input_bytes = 0);
     void seal(std::size_t day);
-    void acquire_service(unsigned slots, std::uint64_t bytes, std::optional<std::size_t> extraction_day);
-    void release_service(unsigned slots, std::uint64_t bytes, bool publication);
+    void acquire_extraction(unsigned slots, std::uint64_t bytes, std::size_t day);
+    void release_extraction(unsigned slots, std::uint64_t bytes);
+    ds::Metrics stream(const ds::Plan& plan, const ds::Fetch& fetch, const ds::Consumer& consume, ds::Options options) const;
     std::optional<Publication> next_publication();
     void published(std::uint64_t reservation);
     void close();
@@ -37,9 +41,9 @@ public:
 private:
     using Clock = std::chrono::steady_clock;
     struct Stock {
-        std::uint64_t bytes;
+        std::uint64_t bytes, score_bytes;
         Buffers buffers;
-        Work work;
+        Score work;
         unsigned slots;
         bool waited_for_memory = false;
     };
@@ -56,13 +60,16 @@ private:
     void ready();
     void observe();
     void admit(std::uint64_t bytes);
+    void input_ready(std::size_t index, Stock& stock);
+    void release_input_locked(Buffers& buffers);
     bool can_retain(std::uint64_t bytes, std::uint64_t graph = 0) const;
     bool priority_waiting() const;
     bool take_slots(unsigned count);
     template<class Ready> void wait_for_slots(std::unique_lock<std::mutex>& lock, Ready ready);
     Day& day(std::size_t index);
 
-    const unsigned slots_, prefetch_;
+    const unsigned slots_, prefetch_, publishers_;
+    const bool ordered_publication_;
     const std::uint64_t bytes_;
     ComputeSlots permits_;
     std::mutex lock_;
@@ -75,13 +82,14 @@ private:
     Clock::time_point last_ = Clock::now();
     double overlap_ = 0, publish_overlap_ = 0, extraction_overlap_ = 0, cross_day_overlap_ = 0;
     unsigned active_ = 0, peak_slots_ = 0, resident_ = 0, peak_resident_ = 0;
-    unsigned service_waiters_ = 0, scoring_ = 0, peak_scoring_ = 0;
+    unsigned service_waiters_ = 0, scoring_ = 0, peak_scoring_ = 0, publishing_ = 0, peak_publishing_ = 0;
     std::uint64_t memory_ = 0, graph_memory_ = 0, peak_memory_ = 0, memory_waits_ = 0;
     std::uint64_t priority_starts_ = 0, priority_overtakes_ = 0, priority_reclaims_ = 0;
     std::uint64_t borrowed_ = 0, borrowed_during_heavy_ = 0, returned_ = 0;
     std::optional<std::size_t> extracting_;
-    bool publishing_ = false, closed_ = false, stopped_ = false;
+    bool closed_ = false, stopped_ = false;
     std::exception_ptr error_;
+    std::stop_source stop_;
     std::vector<std::jthread> workers_;
 };
 }  // namespace b2

@@ -374,7 +374,8 @@ ds::Fetch fetch_for(const Config& cfg) {
     return ds::replay_source(sources);
 }
 
-ds::Stock reread_stock(const Config& cfg, const ds::Fetch& fetch, const std::string& code, ds::Metrics& metrics) {
+ds::Stock reread_stock(const Config& cfg, const PrioritySlotPool& pool, const ds::Fetch& fetch,
+        const std::string& code, ds::Metrics& metrics) {
     auto plan = cfg.plan;
     plan.codes = {code};
     plan.priority.clear();
@@ -385,7 +386,7 @@ ds::Stock reread_stock(const Config& cfg, const ds::Fetch& fetch, const std::str
     options.retries = 0;
     options.page_bytes = std::min(options.page_bytes, 32 * mib);
     std::optional<ds::Stock> stock;
-    metrics = ds::stream(plan, fetch, [&](ds::Stock value) { stock = std::move(value); }, options);
+    metrics = pool.stream(plan, fetch, [&](ds::Stock value) { stock = std::move(value); }, options);
     require(stock.has_value(), "ordered reread did not return its stock");
     return std::move(*stock);
 }
@@ -810,20 +811,17 @@ public:
             const std::function<void(const std::string&)>& fatal_stock) {
         values.resize(cfg.plan.codes.size());
         input_hashes.resize(cfg.plan.codes.size());
+        recovery_outcomes.resize(cfg.plan.codes.size());
         const auto& keys = cfg.plan.codes;
         std::vector<bool> delivered(keys.size());
         const std::set<std::string> priority(cfg.plan.priority.begin(), cfg.plan.priority.end());
         const auto fetch_slots = cfg.extraction_slots();
         const auto fetch_bytes = cfg.extraction_bytes();
         require(reservation() + fetch_bytes + 16 * mib <= cap, "day setup exceeds shared memory budget");
-        pool.acquire_service(fetch_slots, fetch_bytes, index);
+        pool.acquire_extraction(fetch_slots, fetch_bytes, index);
         try {
-            const ds::Fetch fetch = [source = fetch_for(cfg), &pool](const ds::Query& query,
-                    const ds::Options& options, ds::Metrics& metrics) {
-                pool.check();
-                return source(query, options, metrics);
-            };
-            queries = ds::stream(cfg.plan, fetch, [&](ds::Stock stock) {
+            const auto fetch = fetch_for(cfg);
+            queries = pool.stream(cfg.plan, fetch, [&](ds::Stock stock) {
                 const auto position = std::lower_bound(keys.begin(), keys.end(), stock.code);
                 require(position != keys.end() && *position == stock.code && stock.date == cfg.plan.date,
                         "unexpected stock-day from A1");
@@ -862,34 +860,40 @@ public:
                 constexpr auto retry_bytes = ds::hard_bytes * 3ULL + 64 * mib;
                 const bool can_reread = cfg.live && cfg.input_recovery.signed_input() && rows <= recovery_rows &&
                     retry_bytes <= std::min(cfg.compute_bytes, available - backing_bytes) - bytes;
-                if (can_reread) bytes += retry_bytes;
-                const auto kind = priority.contains(stock.code) || bytes >= 8 * gib ? Pool::StockClass::heavy :
+                // Reread and envelope construction finish before the core
+                // starts. Reserve their peak separately from graph workspace.
+                const auto input_bytes = can_reread ? bytes + retry_bytes : bytes;
+                const auto kind = priority.contains(stock.code) || input_bytes >= 8 * gib ? Pool::StockClass::heavy :
                     rows <= light_rows && evidence_bytes == 0 ? Pool::StockClass::light : Pool::StockClass::normal;
                 const bool shared = kind == Pool::StockClass::heavy && !cfg.page_core.empty();
                 const auto fit = std::min(cfg.compute_bytes, available - backing_bytes);
                 const auto response_bytes = work.response + rows * cfg.bytes_per_row + 4 * gib;
                 const auto parallel_bytes = std::max({bytes, work.iceberg + work.response / 2 + 4 * gib, response_bytes});
                 const auto early_bbo_bytes = std::max(parallel_bytes, work.iceberg + work.response + 4 * gib);
-                const bool overlap = cfg.parallel_iceberg && fetch_slots + 2 <= total_slots && bytes >= 8 * gib &&
+                const bool overlap = cfg.parallel_iceberg && fetch_slots + 2 <= total_slots && input_bytes >= 8 * gib &&
                     parallel_bytes <= fit;
                 const bool early_bbo = overlap && shared && fetch_slots + 3 <= total_slots && early_bbo_bytes <= fit;
                 if (overlap) bytes = early_bbo ? early_bbo_bytes : parallel_bytes;
                 pool.submit(index, kind, bytes, std::move(buffers), [&, stock = std::move(stock), ordinal, bytes,
-                        work = std::move(work), kind, stop_stocks, overlap, fatal_stock, fetch, can_reread,
-                        shared, early_bbo]() mutable {
+                        work = std::move(work), kind, stop_stocks, overlap, fatal_stock,
+                        reread_fetch = can_reread ? fetch : ds::Fetch{}, shared, early_bbo]
+                        (const Pool::Work& input_ready) mutable {
                     const auto started = Steady::now();
                     try {
                         std::function<ds::Stock()> reread;
-                        if (can_reread) reread = [&] {
+                        if (reread_fetch) reread = [&] {
                             ds::Metrics one;
-                            auto second = reread_stock(cfg, fetch, stock.code, one);
+                            auto second = reread_stock(cfg, pool, reread_fetch, stock.code, one);
                             const std::lock_guard lock(reread_lock);
                             reread_queries.add(one);
                             return second;
                         };
-                        const auto tables = cfg.input_recovery.verify(stock, cfg.extraction.pandas_infer_string, reread);
+                        const auto tables = cfg.input_recovery.verify(stock, cfg.extraction.pandas_infer_string,
+                            reread, &recovery_outcomes[ordinal]);
                         input_hashes[ordinal] = ds::identities_sha256(tables);
                         const auto envelope = stock_envelope(cfg, stock, channels);
+                        stock.tables.clear();
+                        input_ready();
                         const auto result = probe.score(envelope, work.options, bytes, decoder, overlap,
                             shared ? &pool.idle_slots() : nullptr, early_bbo);
                         if (cfg.reference.contains("fast_panel_row_sha256"))
@@ -904,17 +908,18 @@ public:
                     score_ns += ns;
                     if (kind == Pool::StockClass::light && ns >= 50'000'000) ++light_overruns;
                     if (++scored == stop_stocks) throw Interrupted("stopped during an uncommitted fast day");
-                }, overlap ? 2 : 1);
+                }, overlap ? 2 : 1, input_bytes);
             }, cfg.extraction);
         } catch (...) {
-            pool.release_service(fetch_slots, fetch_bytes, false);
+            pool.release_extraction(fetch_slots, fetch_bytes);
             throw;
         }
-        pool.release_service(fetch_slots, fetch_bytes, false);
+        pool.release_extraction(fetch_slots, fetch_bytes);
         pool.seal(index);
     }
 
-    Json publish(const std::string& attempt) {
+    Json publish(const std::string& attempt, Pool& pool) {
+        pool.check();
         require(queries.stocks == values.size() && scored == values.size(), "incomplete fast stock-day");
         const auto before_publish = clock.now();
         const auto panel = encode_panel(cfg.plan.date, cfg.plan.codes,
@@ -923,16 +928,43 @@ public:
         const auto observed = pub::publish_bytes(*store, key,
             {reinterpret_cast<const char*>(panel->data()), static_cast<std::size_t>(panel->size())});
         Json observed_inputs = Json::object();
-        for (std::size_t i = 0; i < input_hashes.size(); ++i) observed_inputs[cfg.plan.codes[i]] = input_hashes[i];
+        Json recovered_inputs = Json::object();
+        std::size_t certificate_recovered = 0, canonical_reorder_recovered = 0, ordered_reread_recovered = 0;
+        for (std::size_t i = 0; i < input_hashes.size(); ++i) {
+            const auto& code = cfg.plan.codes[i];
+            observed_inputs[code] = input_hashes[i];
+            const auto& outcome = recovery_outcomes[i];
+            if (!outcome.certificate && !outcome.canonical_reorder && !outcome.ordered_reread) continue;
+            auto methods = Json::array();
+            if (outcome.certificate) {
+                ++certificate_recovered;
+                methods.push_back("certificate");
+            }
+            if (outcome.canonical_reorder) {
+                ++canonical_reorder_recovered;
+                methods.push_back("canonical_reorder");
+            }
+            if (outcome.ordered_reread) {
+                ++ordered_reread_recovered;
+                methods.push_back("ordered_reread");
+            }
+            recovered_inputs[code] = std::move(methods);
+        }
         Json commit{{"schema_version", "szse344-production-fast-commit-v1"}, {"date", cfg.plan.date},
             {"attempt", attempt}, {"run_identity_sha256", digest_of(cfg.identity)}, {"rows", values.size()},
             {"factor_columns", FactorRow{}.size()}, {"panel", {{"key", key}, {"sha256", observed.sha256}, {"bytes", observed.bytes}}},
             {"signed_stock_result_comparison", cfg.reference.contains("fast_panel_row_sha256")},
             {"input_tables_sha256", std::move(observed_inputs)},
+            {"initial_mismatch_stocks", recovered_inputs.size()},
+            {"certificate_recovered_stocks", certificate_recovered},
+            {"canonical_reorder_recovered_stocks", canonical_reorder_recovered},
+            {"ordered_reread_recovered_stocks", ordered_reread_recovered},
+            {"input_recovery_by_stock", std::move(recovered_inputs)},
             {"queries", queries.json()}, {"ordered_reread_queries", reread_queries.json()},
             {"scope_resources", scope_observation(cfg.live)},
             {"stock_scoring_seconds_sum", score_ns.load() / 1e9}, {"light_stock_overruns_50ms", light_overruns.load()}};
         commit["content_sha256"] = digest_of(commit);
+        pool.check();
         const auto signed_commit = pub::publish_bytes(*store, fast_commit_key(cfg), pub::canonical_json(commit) + "\n");
         const auto end = clock.now();
         const auto result = Json{{"complete", true}, {"date", cfg.plan.date}, {"rows", values.size()},
@@ -954,6 +986,7 @@ private:
     Channels channels;
     std::vector<FactorRow> values;
     std::vector<std::string> input_hashes;
+    std::vector<InputRecoveryOutcome> recovery_outcomes;
     std::mutex reread_lock;
     ds::Metrics queries, reread_queries;
     std::atomic_size_t scored{}, light_overruns{};
@@ -1011,15 +1044,29 @@ Json run_fast(const DayClock& clock, Campaign plan, Config first) {
     };
     const auto execution = kernel(first);
     std::unique_ptr<FastProbe> probe;
-    PrioritySlotPool pool(plan.slots, plan.memory, plan.prefetch);
+    // The replay hook must leave exactly the first N new dates committed.
+    const unsigned publication_workers = plan.stop_days ? 1 : 2;
+    PrioritySlotPool pool(plan.slots, plan.memory, plan.prefetch, publication_workers, plan.stop_days != 0);
     std::vector<Json> results(plan.days.size());
-    std::jthread publisher([&] {
+    const auto abort = [&](std::exception_ptr failure, const char* message) {
+        if (!pool.fail(failure)) return;
+        // The core and an in-flight object upload have no interrupt API.
+        // Keep already committed dates and let the OS close outstanding I/O.
+        std::fprintf(stderr, "%s\n", message);
+        probe->stop();
+        lease.reset();
+        std::_Exit(EXIT_FAILURE);
+    };
+    const auto publish = [&] {
         try {
             unsigned committed = 0;
             while (auto publication = pool.next_publication()) {
-                pool.acquire_service(1, 0, std::nullopt);
-                publication->work();
-                pool.release_service(1, 0, true);
+                try {
+                    publication->work();
+                } catch (const std::exception& error) {
+                    if (live) abort(std::current_exception(), error.what());
+                    throw;
+                }
                 publication->work = {};
                 pool.published(publication->reservation);
                 if (++committed == plan.stop_days) throw Interrupted("stopped after a durable fast day COMMIT");
@@ -1027,9 +1074,12 @@ Json run_fast(const DayClock& clock, Campaign plan, Config first) {
         } catch (...) {
             pool.fail(std::current_exception());
         }
-    });
+    };
+    std::vector<std::jthread> publishers;
+    publishers.reserve(publication_workers);
     std::string previous;
     try {
+        for (unsigned i = 0; i < publication_workers; ++i) publishers.emplace_back(publish);
         for (std::size_t i = 0; i < plan.days.size(); ++i) {
             pool.check();
             auto cfg = i == 0 ? std::move(first) : Config(plan.days[i], ScoreMode::fast);
@@ -1053,24 +1103,18 @@ Json run_fast(const DayClock& clock, Campaign plan, Config first) {
                 probe = std::make_unique<FastProbe>(config.page_core, config.page_core_sha, config.probe,
                     plan.slots, plan.memory);
             }
-            pool.begin(i, day->reservation(), day->cfg.compute_bytes, [&, i, day] { results[i] = day->publish(plan.attempt); });
+            pool.begin(i, day->reservation(), day->cfg.compute_bytes,
+                [&, i, day] { results[i] = day->publish(plan.attempt, pool); });
             day->extract(i, pool, *probe, plan.memory, plan.stop_stocks, plan.light_rows, plan.slots,
                 [&](const std::string& message) {
-                    if (!pool.fail(std::make_exception_ptr(std::runtime_error(message)))) return;
-                    // A1 can be blocked inside a native SQL read and the in-process core has
-                    // no interrupt API. Stop the probe children, return the durable lease,
-                    // and let the OS close the SQL sockets and local locks without joining.
-                    std::fprintf(stderr, "%s\n", message.c_str());
-                    probe->stop();
-                    lease.reset();
-                    std::_Exit(EXIT_FAILURE);
+                    abort(std::make_exception_ptr(std::runtime_error(message)), message.c_str());
                 });
         }
     } catch (...) {
         pool.fail(std::current_exception());
     }
     pool.close();
-    publisher.join();
+    for (auto& publisher : publishers) publisher.join();
     pool.check();
     if (probe) probe->finish();
     auto metrics = pool.metrics();

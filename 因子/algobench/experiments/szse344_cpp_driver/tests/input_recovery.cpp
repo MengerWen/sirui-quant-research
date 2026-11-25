@@ -71,9 +71,14 @@ void orders() {
         recovery.add_certificate(cert, anchor);
     }
 
+    InputRecoveryOutcome outcome;
     auto drifted = stock({1, 0, 2});
-    require(recovery.verify(drifted, false) == expected && ds::input_identities(drifted) == expected,
+    require(recovery.verify(drifted, false, {}, &outcome) == expected && ds::input_identities(drifted) == expected,
             "signed permutation did not restore exact three-table order");
+    require(outcome.certificate && !outcome.canonical_reorder && !outcome.ordered_reread,
+            "signed permutation did not report certificate recovery");
+    require(recovery.verify(drifted, false, {}, &outcome) == expected && !outcome.certificate &&
+            !outcome.canonical_reorder && !outcome.ordered_reread, "matching input reported a recovery");
     for (const auto* name : {"order", "trade", "cancel"}) {
         auto missing = frozen;
         missing.tables[name] = stock({0, 1, -1}).tables.at(name);
@@ -88,13 +93,18 @@ void orders() {
     }
     const auto sequence_order = stock({0, 2, 1});
     auto sequence_drift = stock({1, 2, 0});
-    require(bound(sequence_order).verify(sequence_drift, false) == ds::input_identities(sequence_order),
+    require(bound(sequence_order).verify(sequence_drift, false, {}, &outcome) == ds::input_identities(sequence_order),
             "stable sequence did not restore the signed combined identity");
+    require(!outcome.certificate && outcome.canonical_reorder && !outcome.ordered_reread,
+            "stable sequence did not report canonical recovery");
     auto reread_drift = stock({1, 0, 2});
-    require(bound(frozen).verify(reread_drift, false, [&] { return frozen; }) == expected,
+    require(bound(frozen).verify(reread_drift, false, [&] { return frozen; }, &outcome) == expected,
             "ordered reread rejected the original logical multisets");
+    require(!outcome.certificate && !outcome.canonical_reorder && outcome.ordered_reread,
+            "ordered reread did not report its recovery");
     auto unsigned_stock = stock({1, 0, 2});
-    require(bound(frozen, false).verify(unsigned_stock, false) == ds::input_identities(unsigned_stock),
+    require(bound(frozen, false).verify(unsigned_stock, false, {}, &outcome) == ds::input_identities(unsigned_stock) &&
+            !outcome.certificate && !outcome.canonical_reorder && !outcome.ordered_reread,
             "unsigned acquisition changed the observed stock identity");
     std::cout << "000721: signed permutation, stable ordering, bounded reread and per-table tamper rejection passed\n";
 }
