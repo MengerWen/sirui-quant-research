@@ -135,12 +135,20 @@ struct OpeningRepostOptions {
 using OpeningPairEvidenceSink = std::function<void(std::size_t, const OpeningPairWinner&)>;
 using OpeningImpactEvidenceSink = std::function<void(std::size_t, const OpeningPairWinner&, const OpeningResponseEvidence&)>;
 
+struct OpeningRepostPairWinners {
+    OpeningCandidateCounts counts;
+    std::vector<OpeningPairWinner> chain, templates;
+};
+
 OpeningFactorReduction<opening_repost_ids.size()> opening_repost_factors(const OpeningCandidateStock& stock,
     const OpeningRepostOptions& options, const OpeningOrderScoreSink& scores = {},
     const OpeningPairEvidenceSink& evidence = {});
 OpeningFactorReduction<opening_repost_ids.size()> opening_repost_factors(const OpeningCandidateStock& stock,
     const OpeningRepostOptions& options, const OpeningOrderScoreSink& scores, const OpeningPairEvidenceSink& evidence,
     OpeningWorkerSlots* idle_slots, Integer workspace_bytes, int* workers = nullptr);
+OpeningRepostPairWinners score_opening_reposts_and_pairs(const OpeningCandidateStock& stock,
+    const OpeningRepostOptions& options, const OpeningOrderScoreSink& scores,
+    OpeningWorkerSlots* idle_slots, Integer workspace_bytes);
 OpeningFactorReduction<opening_impact_response_ids.size()> opening_impact_responses(const OpeningCandidateStock& stock,
     const OpeningPairOptions& pair, const OpeningResponseIndex& index, const OpeningResponseOptions& options,
     const OpeningOrderScoreSink& scores = {}, const OpeningImpactEvidenceSink& evidence = {});
@@ -170,6 +178,10 @@ struct OpeningBboDiagnostics {
     int scan_workers = 1, assignment_workers = 1, budget_retries{};
 };
 
+struct OpeningBboReplacementStats {
+    Integer total_blocks{}, eligible_blocks{}, replacement_blocks{}, largest_replacement_block_pairs{};
+};
+
 using OpeningBboEvidenceSink = std::function<void(std::size_t factor, const OpeningBboMatch&)>;
 
 // Slot 0 is own BBO, slot 1 is opponent BBO. Match slots refer to the input axes.
@@ -181,5 +193,10 @@ OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::s
     const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, Integer graph_budget_bytes,
     OpeningWorkerSlots* idle_slots, const OpeningOrderScoreSink& scores,
     const OpeningBboEvidenceSink& retained, StreamTimings* timings, OpeningBboDiagnostics* diagnostics);
+
+OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::span<const OpeningBboMove> moves,
+    const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, Integer graph_budget_bytes,
+    OpeningWorkerSlots* idle_slots, const OpeningOrderScoreSink& scores, const OpeningBboEvidenceSink& retained,
+    StreamTimings* timings, OpeningBboDiagnostics* diagnostics, OpeningBboReplacementStats* replacement_stats);
 
 }  // namespace sse340

@@ -246,10 +246,11 @@ OpeningScoredStock opening_scored_orders(const OpeningReplay& replay, const Wind
     counts.positive_count_numerator = aggressive.positive_count_numerator;
     counts.censored_positive_count_numerator = aggressive.censored_positive_count_numerator;
 
-    opening_repost_factors(stock, p.repost, bank.sink(opening_repost_ids), {},
+    const auto pair_winners = score_opening_reposts_and_pairs(stock, p.repost, bank.sink(opening_repost_ids),
         resources.idle_slots, resources.graph_budget_bytes);
     const auto& pair = p.repost.pair;
-    const auto winners = match_opening_candidates(stock, pair, {}, {}, &counts.pair_candidates);
+    const auto& winners = pair_winners.chain;
+    counts.pair_candidates = pair_winners.counts;
     counts.pair_winners = winners.size();
     {
         const auto responses = prepare_opening_response_index(replay, window, shared.get());
@@ -302,7 +303,7 @@ OpeningScoredStock opening_scored_orders(const OpeningReplay& replay, const Wind
         counts.bbo_edges[i] = bbo.retained_edges[i][0] + bbo.retained_edges[i][1];
         counts.bbo_matches[i] = bbo.selected[i].size();
     }
-    const auto templates = opening_response_templates(replay, stock, pair, p.templates,
+    const auto templates = opening_response_templates_from_pairs(replay, stock, pair_winners.templates, p.templates,
         bank.sink(opening_template_ids), [&](Integer id, std::size_t slot, const TemplateEvidence& evidence) {
             result.template_winners.push_back({id, slot, bank.index.at(id), evidence});
         }, shared.get());

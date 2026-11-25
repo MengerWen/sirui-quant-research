@@ -51,5 +51,8 @@ std::vector<TemplateAction> opening_template_actions(const OpeningCandidateStock
 TemplateTelemetry opening_response_templates(const OpeningReplay& replay, const OpeningCandidateStock& stock,
     const OpeningPairOptions& pair, const TemplateOptions& options, const OpeningOrderScoreSink& scores = {},
     const TemplateEvidenceSink& evidence = {}, const OpeningPrestate* shared = nullptr);
+TemplateTelemetry opening_response_templates_from_pairs(const OpeningReplay& replay, const OpeningCandidateStock& stock,
+    std::span<const OpeningPairWinner> residual_winners, const TemplateOptions& options,
+    const OpeningOrderScoreSink& scores, const TemplateEvidenceSink& evidence, const OpeningPrestate* shared);
 
 }  // namespace sse340

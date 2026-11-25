@@ -76,10 +76,8 @@ struct Decay {
     }
 };
 
-}  // namespace
-
-std::vector<TemplateAction> opening_template_actions(const OpeningCandidateStock& stock,
-    const OpeningPairOptions& pair, const TemplateOptions& options) {
+std::vector<TemplateAction> make_template_actions(const OpeningCandidateStock& stock,
+    const OpeningPairOptions* pair, std::span<const OpeningPairWinner> residual_winners, const TemplateOptions& options) {
     for (auto scale : {options.wall_scale, options.event_scale, options.quantity_scale,
             options.price_scale, options.marketability_scale})
         if (!(scale > 0.0) || !std::isfinite(scale)) throw std::invalid_argument("invalid opening template scale");
@@ -97,8 +95,13 @@ std::vector<TemplateAction> opening_template_actions(const OpeningCandidateStock
             static_cast<double>(cancel.quantity) / static_cast<double>(cancel.remaining),
             opening_missing, opening_missing, opening_missing, opening_missing, opening_missing});
     }
-    const OpeningMatchOptions match{OpeningPairSequence::both, OpeningPairQuantity::residual, false, false, true};
-    for (const auto& winner : match_opening_candidates(stock, pair, match)) {
+    std::vector<OpeningPairWinner> local_winners;
+    if (pair) {
+        const OpeningMatchOptions match{OpeningPairSequence::both, OpeningPairQuantity::residual, false, false, true};
+        local_winners = match_opening_candidates(stock, *pair, match);
+        residual_winners = local_winners;
+    }
+    for (const auto& winner : residual_winners) {
         const auto& edge = winner.candidate;
         const auto& cancel = stock.retreats[edge.retreat];
         const auto& old = *stock.orders[cancel.owner].life;
@@ -129,11 +132,11 @@ std::vector<TemplateAction> opening_template_actions(const OpeningCandidateStock
     return actions;
 }
 
-TemplateTelemetry opening_response_templates(const OpeningReplay& replay, const OpeningCandidateStock& stock,
-    const OpeningPairOptions& pair, const TemplateOptions& options, const OpeningOrderScoreSink& scores,
-    const TemplateEvidenceSink& evidence, const OpeningPrestate* shared) {
+TemplateTelemetry score_response_templates(const OpeningReplay& replay, const OpeningCandidateStock& stock,
+    const OpeningPairOptions* pair, std::span<const OpeningPairWinner> residual_winners, const TemplateOptions& options,
+    const OpeningOrderScoreSink& scores, const TemplateEvidenceSink& evidence, const OpeningPrestate* shared) {
     if (options.horizon_ns < 0) throw std::invalid_argument("invalid opening template horizon");
-    auto actions = opening_template_actions(stock, pair, options);
+    auto actions = make_template_actions(stock, pair, residual_winners, options);
     // Local-best actions arrive in old order ID order. Preserve that order within ties.
     std::stable_sort(actions.begin(), actions.end(), [](const auto& a, const auto& b) { return a.owner < b.owner; });
     TemplateTelemetry telemetry;
@@ -233,6 +236,25 @@ TemplateTelemetry opening_response_templates(const OpeningReplay& replay, const 
         }
     }
     return telemetry;
+}
+
+}  // namespace
+
+std::vector<TemplateAction> opening_template_actions(const OpeningCandidateStock& stock,
+    const OpeningPairOptions& pair, const TemplateOptions& options) {
+    return make_template_actions(stock, &pair, {}, options);
+}
+
+TemplateTelemetry opening_response_templates(const OpeningReplay& replay, const OpeningCandidateStock& stock,
+    const OpeningPairOptions& pair, const TemplateOptions& options, const OpeningOrderScoreSink& scores,
+    const TemplateEvidenceSink& evidence, const OpeningPrestate* shared) {
+    return score_response_templates(replay, stock, &pair, {}, options, scores, evidence, shared);
+}
+
+TemplateTelemetry opening_response_templates_from_pairs(const OpeningReplay& replay, const OpeningCandidateStock& stock,
+    std::span<const OpeningPairWinner> residual_winners, const TemplateOptions& options,
+    const OpeningOrderScoreSink& scores, const TemplateEvidenceSink& evidence, const OpeningPrestate* shared) {
+    return score_response_templates(replay, stock, nullptr, residual_winners, options, scores, evidence, shared);
 }
 
 }  // namespace sse340
