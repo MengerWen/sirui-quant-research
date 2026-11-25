@@ -1,0 +1,83 @@
+#pragma once
+
+#include "doris_stream.hpp"
+#include "opening_candidates.hpp"
+#include "publication.hpp"
+#include "../../experiments/szse344_cpp/opening_impacts.hpp"
+#include "../../experiments/szse344_cpp/opening_replay.hpp"
+#include "../szse_calibration_cpp/calibration.hpp"
+
+namespace sse_calibration {
+
+namespace fs = std::filesystem;
+namespace feed = sirui::doris_stream;
+namespace objects = sirui::publication;
+using Json = nlohmann::json;
+using sse340::Integer;
+using szse_calibration::Days;
+using szse_calibration::Observations;
+using szse_calibration::Supports;
+using szse_calibration::Values;
+struct Scales {
+    double wall, events, quantity, price, bbo, marketability;
+    static Scales from_json(const Json&);
+};
+struct PathEdge { Integer source, target; double quality; bool causal; };
+Values path_support(std::span<const PathEdge>, bool bottleneck);
+
+inline constexpr std::string_view scope_sha =
+    "4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666";
+inline constexpr std::string_view full_dates_sha =
+    "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1";
+inline constexpr std::array stage_names{"episode", "anchor", "cost", "match_1"};
+inline constexpr std::array stage_quantiles{.99, .999, .05, .5};
+
+struct StockDay {
+    std::string date, code, input_sha;
+    Integer tick;
+    sse340::Window window;
+    sse340::OpeningReplay replay;
+    std::uint64_t retained_bytes() const;
+};
+
+struct ClockAxis {
+    std::vector<Integer> observed, births, residuals;
+};
+using ChannelClocks = std::map<Integer, ClockAxis>;
+ChannelClocks read_clocks(const Json& document, const std::string& date);
+StockDay normalize(const feed::Stock&, const Json& phase, const ChannelClocks&, Integer tick);
+
+struct Evaluation {
+    std::shared_ptr<const sse340::OpeningPrestate> prestate;
+    sse340::OpeningCandidateStock candidates;
+    explicit Evaluation(const StockDay&);
+};
+
+struct StageParameters {
+    Scales scales;
+    double episode_wall = 3.11, search_wall = 3.11, maximum_price = INT32_MAX, penalty = 0;
+    Integer episode_gap = INT32_MAX, search_gap = INT32_MAX;
+    Json json() const;
+    static StageParameters from_json(const Json&);
+    void accept(std::size_t stage, const Json& quantiles);
+};
+
+Json kernel_observations(const StockDay&, const Evaluation&);
+Observations structural_observations(const StockDay&, const Evaluation&, const Scales&);
+void collect_book_support(Observations&, const StockDay&, const Evaluation&, const Scales&);
+Observations f40_observations(const StockDay&, const Evaluation&, const StageParameters&,
+                              std::size_t stage, Integer workspace, Json& audit);
+Json fit_kernel(std::span<const std::string> dates, std::span<const Json> rows, const std::string& revision,
+                bool timing_only, const Json& identities);
+Json kernel_values(const Json& kernel);
+
+Json read_json(const fs::path& path);
+Json read_verified(const Json& reference, const fs::path& root);
+std::string hash(const Json&);
+std::string hash_dates(std::span<const std::string>);
+void verify_hash(const Json&, const char* field);
+Json verify_runtime(const Json&);
+Json verify_output(objects::ObjectStore&);
+Json calibrate(const Json&, const fs::path& manifest);
+
+}  // namespace sse_calibration
