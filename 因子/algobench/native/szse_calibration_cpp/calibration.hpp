@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <semaphore>
 #include <span>
 #include <string>
@@ -62,11 +63,15 @@ struct StageParameters {
 StockDay normalize(const source::Stock&, const Json& metadata, std::int64_t tick,
                    std::span<const szse344::ChannelMessage> channel);
 Json scale_contract();
-Json kernel_observations(const StockDay&);
-Json fit_scales(const Json& dates, std::span<const Json> rows);
 using WorkerSlots = std::counting_semaphore<16>;
+struct PreparedStock;
+std::shared_ptr<const PreparedStock> prepare_stock(const StockDay&);
+std::span<const std::uint8_t> stock_marketability(const PreparedStock&);
+Json kernel_observations(const StockDay&, WorkerSlots* idle_slots = nullptr,
+                         const PreparedStock* prepared = nullptr, std::int64_t workspace = 1LL << 30);
+Json fit_scales(const Json& dates, std::span<const Json> rows);
 Observations structural_observations(const StockDay&, const Scales&, std::int64_t workspace,
-                                      WorkerSlots* idle_slots = nullptr);
+                                      WorkerSlots* idle_slots = nullptr, const PreparedStock* prepared = nullptr);
 void collect_book_support(Observations&, const StockDay&, const Scales&, const szse344::OpeningPrestate&,
                           WorkerSlots* idle_slots = nullptr);
 Values path_support(std::span<const PathEdge>, bool bottleneck);
@@ -74,6 +79,9 @@ class GraphPool;
 Observations f40_observations(const StockDay&, const Scales&, const StageParameters&,
                               std::string_view stage, GraphPool&, Json& audit,
                               WorkerSlots* idle_slots = nullptr);
+std::array<Observations, 4> fixed_f40_observations(const StockDay&, const Scales&,
+        const std::array<StageParameters, 4>&, GraphPool&, std::array<Json, 4>& audit,
+        WorkerSlots*, std::span<const std::uint8_t> marketable_orders);
 
 Support stock_support(Values values);
 Support merge_support(std::span<const Support* const> runs);

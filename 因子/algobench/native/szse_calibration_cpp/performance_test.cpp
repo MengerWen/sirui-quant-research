@@ -37,15 +37,14 @@ Json pipeline(bool optimized, unsigned workers) {
     constexpr auto score_delay = std::chrono::milliseconds(12);
     std::array<unsigned, count> rows{};
     std::atomic_bool reading = true, overlapped = false;
-    const auto score = [&](source::Stock stock, WorkerSlots*) {
+    const auto score = [&](std::size_t, source::Stock stock, WorkerSlots*) {
         if (reading) overlapped = true;
         const auto i = std::stoul(stock.code);
         std::this_thread::sleep_for(score_delay);
         rows.at(i) = static_cast<unsigned>(i * (i + 1));
         return std::uint64_t{0};
     };
-    StockPipeline pool(workers, 1, count * 64, score);
-    pool.activate(0);
+    StockPipeline pool(workers, 1, count * 64, 1, score);
     pool.read_day(0, [&](std::stop_token) {
         std::vector<source::Stock> collected;
         for (unsigned i = 0; i < count; ++i) {
@@ -64,25 +63,27 @@ Json pipeline(bool optimized, unsigned workers) {
 }
 
 Json cross_day(unsigned workers) {
-    std::latch buffered(1);
-    std::atomic<unsigned> earliest = 0;
+    std::latch tail_started(1), later_started(1);
     std::array<double, 3> observations{};
-    StockPipeline pipe(workers, 0, 256, [&](source::Stock stock, WorkerSlots*) -> std::uint64_t {
+    StockPipeline pipe(workers, 0, 256, 2, [&](std::size_t day, source::Stock stock, WorkerSlots*) -> std::uint64_t {
         const auto index = std::stoul(stock.code);
-        if (index == 0) {
-            buffered.wait();
-            require(earliest == 0, "next date scored before previous date completed");
+        require(day == (index != 0), "stock dispatched to the wrong day");
+        if (day == 0) {
+            tail_started.count_down();
+            if (workers > 1) later_started.wait();
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
         } else {
-            unsigned unset = 0;
-            earliest.compare_exchange_strong(unset, index);
+            if (index == 1) later_started.count_down();
         }
         observations.at(index) = static_cast<double>(1 + index) / 7;
         return index == 0 ? 32 : 0;
     });
-    pipe.activate(0);
     std::jthread reader([&] {
         try {
-            pipe.read_day(0, [&](std::stop_token) { pipe.submit(0, {"2026-04-21", "0", {}}, 128, 1); });
+            pipe.read_day(0, [&](std::stop_token) {
+                pipe.submit(0, {"2026-04-21", "0", {}}, 128, 1);
+                tail_started.wait();
+            });
             pipe.read_day(1, [&](std::stop_token) {
                 pipe.submit(1, {"2026-04-22", "1", {}}, 64, 10);
                 pipe.submit(1, {"2026-04-22", "2", {}}, 64, 100);
@@ -90,14 +91,12 @@ Json cross_day(unsigned workers) {
         } catch (...) {
             pipe.fail(std::current_exception());
         }
-        buffered.count_down();
     });
     pipe.drain(0);
-    require(earliest == 0, "next date scored before reduction");
-    pipe.activate(1);
+    pipe.retire(0);
     pipe.drain(1);
-    require(pipe.peak_bytes() == 256 && pipe.retained_bytes() == 32, "cross-day admission accounting changed");
-    if (workers == 1) require(earliest == 2, "heavy stock did not run first");
+    require(pipe.peak_bytes() <= 256 && pipe.retained_bytes() == 32, "cross-day admission accounting changed");
+    require((pipe.overlap_seconds(1) > 0.) == (workers > 1), "cross-day compute overlap differs");
     return {observations.at(0), observations.at(1), observations.at(2)};
 }
 
@@ -208,6 +207,50 @@ Json f40(unsigned workers) {
     return {scans[0].eligible, scans[0].positive, quality(stock_support(std::move(best)))};
 }
 
+void fixed_f40() {
+    using namespace szse344;
+    StockDay day{"2026-04-21", "001391", 0, 1, {}, {}, {}, {}};
+    std::int64_t sequence = 0;
+    const auto order = [&](std::int64_t price, std::string_view side) {
+        ++sequence;
+        day.events.push_back({Kind::order, sequence, 1, opening + sequence * 1000,
+                              100, price, sequence, 0, 0, side, "L"});
+        return sequence;
+    };
+    constexpr std::int64_t orders = 1600;
+    for (std::int64_t i = 0; i < orders; ++i) {
+        const auto price = 100'000 + i;
+        const auto bid = order(price, "B");
+        const auto ask = order(price, "S");
+        ++sequence;
+        day.events.push_back({Kind::trade, sequence, 1, opening + sequence * 1000,
+                              100, price, 0, bid, ask, {}, {}});
+    }
+    for (std::int64_t i = 0; i < orders; ++i) order(100'000 + i, "B");
+    day.replay = make_replay_plan(day.events, 0);
+    const auto tape = prepare_stock(day);
+    const Scales scales{.5, 100'000., 1., 1., 5., 5.};
+    std::array<StageParameters, 4> parameters;
+    parameters[3].penalty = .9;
+    GraphPool pool(gib, gib);
+    std::array<Json, 4> expected_audit;
+    std::array<Observations, 4> expected;
+    const std::array<std::string_view, 4> names{"episode", "anchor", "cost", "match_1"};
+    for (std::size_t i = 0; i < names.size(); ++i)
+        expected[i] = f40_observations(day, scales, parameters[i], names[i], pool, expected_audit[i]);
+    require(expected_audit[3].at("matches").get<std::size_t>() > 0
+        && expected_audit[2].at("positive_candidates") > expected_audit[3].at("retained_candidates"),
+        "fixed F40 fixture omitted the match/positive threshold distinction");
+    for (const unsigned workers : {1U, 4U, 16U}) {
+        WorkerSlots slots(workers - 1);
+        std::array<Json, 4> observed_audit;
+        const auto observed = fixed_f40_observations(day, scales, parameters, pool, observed_audit,
+                                                       &slots, stock_marketability(*tape));
+        require(Json(observed_audit).dump() == Json(expected_audit).dump()
+            && Json(observed).dump() == Json(expected).dump(), "fixed F40 observations or selected edges changed");
+    }
+}
+
 Json structural(unsigned workers) {
     using namespace szse344;
     StockDay day{"2026-04-21", "001391", 0, 1, {}, {}, {}, {}};
@@ -260,6 +303,7 @@ int main(int argc, char** argv) {
         graph_budget();
         abba("f40", [](bool optimized) { return f40(optimized ? 16 : 1); });
         require(f40(1) == f40(4), "F40 support changed by workers");
+        fixed_f40();
         require(support(false) == support(true), "exact 683-day merge changed support digest");
         std::cout << "Pipeline and F40 deterministic at 1/4/16 workers; exact 683-day support identical\n";
         return 0;

@@ -55,48 +55,6 @@ std::string env(const char* name) {
     return value ? value : "";
 }
 
-template<class Work>
-void parallel_stocks(const std::vector<StockDay>& stocks, unsigned workers, const Work& work) {
-    std::vector<std::size_t> order(stocks.size());
-    std::iota(order.begin(), order.end(), 0);
-    const auto cost = [&](auto index) {
-        const auto& stock = stocks[index];
-        return stock.events.size() * (stock.replay.orders.size() + 1);
-    };
-    std::stable_sort(order.begin(), order.end(), [&](auto a, auto b) { return cost(a) > cost(b); });
-    WorkerSlots slots(workers);
-    std::atomic<std::size_t> next{0};
-    std::atomic<bool> failed{false};
-    std::mutex error_lock;
-    std::exception_ptr error;
-    {
-        std::vector<std::jthread> threads;
-        for (std::size_t i = 0; i < std::min<std::size_t>(workers, stocks.size()); ++i) {
-            threads.emplace_back([&] {
-                while (!failed.load(std::memory_order_relaxed)) {
-                    slots.acquire();
-                    const auto rank = next.fetch_add(1, std::memory_order_relaxed);
-                    if (rank >= stocks.size()) {
-                        slots.release();
-                        break;
-                    }
-                    const auto index = order[rank];
-                    try {
-                        work(index, stocks[index], &slots);
-                    } catch (const std::exception& ex) {
-                        const std::scoped_lock lock(error_lock);
-                        failed.store(true, std::memory_order_relaxed);
-                        if (!error) error = std::make_exception_ptr(std::runtime_error(
-                            stocks[index].date + "/" + stocks[index].code + ": " + ex.what()));
-                    }
-                    slots.release();
-                }
-            });
-        }
-    }
-    if (error) std::rethrow_exception(error);
-}
-
 Json frozen_parameter_values(const Json& kernel) {
     Json values;
     const auto contract = scale_contract();
@@ -200,18 +158,8 @@ template<class Start, class Process, class Finish>
 void stream_days(Cohort& cohort, const Json& manifest, const fs::path& root, const Json& contract,
                  const Json& science, std::uint64_t input_budget, unsigned workers, source::Options options,
                  bool retain, const Start& start, const Process& process, const Finish& finish) {
-    if (!cohort.cache.empty()) {
-        for (const auto& date : cohort.dates) {
-            const auto& stocks = cohort.cache.at(date);
-            start(date, stocks.size());
-            parallel_stocks(stocks, workers, process);
-            finish(date);
-        }
-        return;
-    }
     struct DayWork {
         const Json* job;
-        bool first_pass;
         std::vector<std::string> codes, digests;
         std::vector<std::uint8_t> has_events;
         std::vector<StockDay> cached;
@@ -221,17 +169,33 @@ void stream_days(Cohort& cohort, const Json& manifest, const fs::path& root, con
         source::Metrics metrics;
     };
     std::vector<DayTiming> timing(cohort.dates.size());
-    std::optional<DayWork> active;
-    StockPipeline pipeline(workers, options.query_workers + 1, input_budget,
-        [&](source::Stock input, WorkerSlots* slots) -> std::uint64_t {
+    const auto& days = manifest.at("days");
+    const bool first_scan = cohort.receipts.empty();
+    const bool cached_scan = !cohort.cache.empty();
+    auto& cache = std::as_const(cohort.cache);
+    std::array<std::optional<DayWork>, StockPipeline::days_in_flight> active;
+    const auto day_slot = [](std::size_t i) { return i % StockPipeline::days_in_flight; };
+    std::size_t maximum_ready_stocks = 1, previous_count = 0;
+    for (const auto& day : days) {
+        const auto count = day.at("plan").at("codes").size();
+        maximum_ready_stocks = std::max(maximum_ready_stocks, count + previous_count);
+        previous_count = count;
+        if (maximum_ready_stocks >= workers) break;
+    }
+    StockPipeline pipeline(workers, cached_scan ? 0 : options.query_workers + 1, input_budget, days.size(),
+        [&](std::size_t i, source::Stock input, WorkerSlots* slots) -> std::uint64_t {
             const auto& date = input.date;
             const auto& code = input.code;
             try {
-                auto& [day, first_pass, codes, digests, has_events, cached] = *active;
+                auto& [day, codes, digests, has_events, cached] = *active[day_slot(i)];
                 const auto index = static_cast<std::size_t>(std::lower_bound(codes.begin(), codes.end(), code)
                                                            - codes.begin());
                 if (index == codes.size() || codes[index] != code)
                     throw std::runtime_error("unexpected calibration stock");
+                if (cached_scan) {
+                    process(day_slot(i), index, cache.at(date)[index], slots);
+                    return 0;
+                }
                 const Json& stock = day->at("stocks").at(code);
                 auto normalized = normalize(input, stock.at("metadata"), stock.at("raw_units_per_tick").get<std::int64_t>(),
                                             channel_rows(*day, code));
@@ -240,12 +204,12 @@ void stream_days(Cohort& cohort, const Json& manifest, const fs::path& root, con
                     const Json& expected = day->at("expected_input_sha256").at(code);
                     source::verify_sha256(digests[index], expected.get<std::string>());
                 }
-                if (!first_pass)
+                if (!first_scan)
                     source::verify_sha256(digests[index],
                         cohort.receipts.at(date).at("input_sha256_by_stock").at(code).get<std::string>());
                 has_events[index] = !normalized.events.empty();
                 input.tables.clear();
-                process(index, normalized, slots);
+                process(day_slot(i), index, normalized, slots);
                 if (!retain) return 0;
                 const auto bytes = normalized.events.capacity() * sizeof(szse344::Event)
                     + normalized.replay.orders.capacity() * (sizeof(szse344::Order) + 4 * sizeof(szse344::EventSlots))
@@ -255,12 +219,35 @@ void stream_days(Cohort& cohort, const Json& manifest, const fs::path& root, con
             } catch (const std::exception& failure) {
                 throw std::runtime_error(date + "/" + code + ": " + failure.what());
             }
-        });
-    const auto& days = manifest.at("days");
+        }, maximum_ready_stocks);
     std::jthread producer([&] {
         try {
             for (std::size_t i = 0; i < days.size(); ++i) {
                 pipeline.read_day(i, [&](std::stop_token stop) {
+                    const auto& date = cohort.dates[i];
+                    const auto& day = days.at(i);
+                    auto codes = day.at("plan").at("codes").get<std::vector<std::string>>();
+                    std::sort(codes.begin(), codes.end());
+                    codes.erase(std::unique(codes.begin(), codes.end()), codes.end());
+                    const auto count = codes.size();
+                    active[day_slot(i)].emplace(DayWork{&day, std::move(codes),
+                        std::vector<std::string>(cached_scan ? 0 : count),
+                        std::vector<std::uint8_t>(cached_scan ? 0 : count),
+                        std::vector<StockDay>(retain ? count : 0)});
+                    start(day_slot(i), count);
+                    if (cached_scan) {
+                        const auto& stocks = cache.at(date);
+                        std::vector<std::size_t> order(stocks.size());
+                        std::iota(order.begin(), order.end(), 0);
+                        const auto cost = [&](auto index) {
+                            const auto& stock = stocks[index];
+                            return static_cast<double>(stock.events.size()) * (stock.replay.orders.size() + 1);
+                        };
+                        std::stable_sort(order.begin(), order.end(), [&](auto a, auto b) { return cost(a) > cost(b); });
+                        for (auto index : order)
+                            pipeline.submit(i, {date, stocks[index].code, {}}, 0, cost(index));
+                        return;
+                    }
                     timing[i].source_begin = Clock::now();
                     options.stop = stop;
                     timing[i].metrics = read_day(cohort, days.at(i), manifest, root, options, pipeline, i);
@@ -271,50 +258,46 @@ void stream_days(Cohort& cohort, const Json& manifest, const fs::path& root, con
             pipeline.fail(std::current_exception());
         }
     });
-    const bool first_scan = cohort.receipts.empty();
     try {
         for (std::size_t i = 0; i < days.size(); ++i) {
             const auto& date = cohort.dates[i];
-            const auto& day = days.at(i);
-            auto codes = day.at("plan").at("codes").get<std::vector<std::string>>();
-            std::sort(codes.begin(), codes.end());
-            codes.erase(std::unique(codes.begin(), codes.end()), codes.end());
-            const auto count = codes.size();
-            active.emplace(DayWork{&day, !cohort.receipts.contains(date), std::move(codes),
-                std::vector<std::string>(count), std::vector<std::uint8_t>(count),
-                std::vector<StockDay>(retain ? count : 0)});
-            start(date, count);
-            pipeline.activate(i);
             pipeline.drain(i);
-            Json identities = Json::object(), no_evidence = Json::array();
-            std::size_t evidence = 0;
-            for (std::size_t j = 0; j < count; ++j) {
-                if (active->digests[j].empty()) throw std::runtime_error("missing calibration stock: " + active->codes[j]);
-                identities[active->codes[j]] = std::move(active->digests[j]);
-                if (!active->has_events[j]) no_evidence.push_back(active->codes[j]);
-                else ++evidence;
+            auto& slot = active[day_slot(i)];
+            const auto count = slot->codes.size();
+            if (!cached_scan) {
+                Json identities = Json::object(), no_evidence = Json::array();
+                std::size_t evidence = 0;
+                for (std::size_t j = 0; j < count; ++j) {
+                    if (slot->digests[j].empty()) throw std::runtime_error("missing calibration stock: " + slot->codes[j]);
+                    identities[slot->codes[j]] = std::move(slot->digests[j]);
+                    if (!slot->has_events[j]) no_evidence.push_back(slot->codes[j]);
+                    else ++evidence;
+                }
+                if (!evidence || identities.size() != count)
+                    throw std::runtime_error("day stock coverage differs: " + date);
+                if (first_scan) {
+                    cohort.stock_days += count;
+                    cohort.receipts[date] = {{"scientific_code_sha256", science.at("content_sha256")},
+                        {"replay_options", contract.at("replay_options")},
+                        {"resolved_replay_options", contract.at("resolved_replay_options")},
+                        {"worker_lineage_sha256", hash(identities)}, {"expected_stock_days", count},
+                        {"evidence_stock_days", evidence}, {"no_evidence_codes", no_evidence}, {"rejected_stock_days", 0},
+                        {"input_sha256_by_stock", identities}};
+                }
+                if (retain) cohort.cache.emplace(date, std::move(slot->cached));
             }
-            if (!evidence || identities.size() != count)
-                throw std::runtime_error("day stock coverage differs: " + date);
-            if (active->first_pass) {
-                cohort.stock_days += count;
-                cohort.receipts[date] = {{"scientific_code_sha256", science.at("content_sha256")},
-                    {"replay_options", contract.at("replay_options")}, {"resolved_replay_options", contract.at("resolved_replay_options")},
-                    {"worker_lineage_sha256", hash(identities)}, {"expected_stock_days", count},
-                    {"evidence_stock_days", evidence}, {"no_evidence_codes", no_evidence}, {"rejected_stock_days", 0},
-                    {"input_sha256_by_stock", identities}};
-            }
-            if (retain) cohort.cache.emplace(date, std::move(active->cached));
-            finish(date);
+            finish(day_slot(i), date);
             timing[i].reduction_end = Clock::now();
-            progress(manifest, root, {{"phase", "source_day"}, {"date", date}, {"stocks", count}});
+            slot.reset();
+            pipeline.retire(i);
+            if (!cached_scan) progress(manifest, root, {{"phase", "source_day"}, {"date", date}, {"stocks", count}});
         }
     } catch (...) {
         pipeline.fail(std::current_exception());
         throw;
     }
     producer.join();
-    cohort.retained = pipeline.retained_bytes();
+    if (!cached_scan) cohort.retained = pipeline.retained_bytes();
     cohort.peak_admitted = std::max(cohort.peak_admitted, pipeline.peak_bytes());
     if (first_scan) {
         for (std::size_t i = 0; i < timing.size(); ++i) {
@@ -325,6 +308,7 @@ void stream_days(Cohort& cohort, const Json& manifest, const fs::path& root, con
                 overlap = std::max(0., std::chrono::duration<double>(end - timing[i].source_begin).count());
             }
             metrics["source_overlap_with_previous_day_seconds"] = overlap;
+            metrics["stock_compute_overlap_with_previous_day_seconds"] = pipeline.overlap_seconds(i);
             cohort.metrics[cohort.dates[i]] = std::move(metrics);
         }
     }
@@ -341,24 +325,30 @@ struct StageRun {
     DailySupportRuns runs;
     std::set<std::string> support_ids;
     Json receipts = Json::object(), daily_audit = Json::object();
-    std::vector<Supports> stocks;
-    std::vector<Json> audit;
+    struct Day {
+        std::vector<Supports> stocks;
+        std::vector<Json> audit;
+    };
+    std::array<Day, StockPipeline::days_in_flight> days;
 
     StageRun(StageParameters parameters, std::string_view stage, std::uint64_t memory, std::uint64_t disk)
         : input(parameters), name(stage), runs(memory, disk) {}
 
-    void start(std::size_t count) {
+    void start(std::size_t slot, std::size_t count) {
+        auto& [stocks, audit] = days[slot];
         stocks.resize(count);
         audit.resize(count);
     }
 
-    void score(std::size_t index, const StockDay& stock, const Scales& scales, GraphPool& pool,
-               WorkerSlots* slots) {
-        stocks[index] = reduce_observations(f40_observations(stock, scales, input, name, pool, audit[index], slots));
+    const Supports& record(std::size_t slot, std::size_t index, Observations observations) {
+        auto& [stocks, audit] = days[slot];
+        stocks[index] = reduce_observations(std::move(observations));
         for (const auto& [id, run] : stocks[index]) audit[index]["supports"][id] = quality(run);
+        return stocks[index];
     }
 
-    void finish_day(const std::string& date) {
+    void finish_day(std::size_t slot, const std::string& date) {
+        auto& [stocks, audit] = days[slot];
         auto merged = merge_stock_runs(stocks);
         stocks.clear();
         for (auto& [id, support] : merged) {
@@ -529,39 +519,45 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     constexpr auto stage_count = stage_names.size();
     std::array<std::unique_ptr<StageRun>, stage_count> stages;
     const auto fused = !fixed.is_null();
-    const auto resident = support_bytes / (fused ? stage_count + 2 : 2);
+    // Two days can each hold up to a quarter of the support reservation.
+    // The other half covers the persistent reducers and merge scratch.
+    const auto resident = support_bytes / (2 * (fused ? stage_count + 2 : 2));
     const auto disk = spill_bytes / (fused ? stage_count + 2 : 2);
+    std::array<StageParameters, stage_count> stage_inputs;
     for (std::size_t i = 0; fused && i < stages.size(); ++i) {
         const auto& stage = frozen_stages.at("stages").at(i);
         if (stage.at("stage").get<std::string>() != stage_names[i])
             throw std::invalid_argument("frozen F40 stage order differs");
-        stages[i] = std::make_unique<StageRun>(StageParameters::from_json(stage.at("input_parameters")),
-                                               stage_names[i], resident, disk);
+        stage_inputs[i] = StageParameters::from_json(stage.at("input_parameters"));
+        stages[i] = std::make_unique<StageRun>(stage_inputs[i], stage_names[i], resident, disk);
     }
     StructuralReduction structural_reduction(resident, disk);
-    std::vector<Supports> structural_rows;
-    std::vector<Json> metadata;
-    std::atomic<std::uint64_t> day_support_bytes{0};
-    const auto account = [&](const Supports& supports) {
+    struct DayResults {
+        std::vector<Supports> structural_rows;
+        std::vector<Json> metadata, kernel;
+        std::atomic<std::uint64_t> support{0};
+    };
+    std::array<DayResults, StockPipeline::days_in_flight> results;
+    const auto account = [&](std::size_t slot, const Supports& supports) {
         std::uint64_t bytes = 0;
         for (const auto& [id, support] : supports)
             bytes += (support.values.capacity() + support.weights.capacity()) * sizeof(double);
-        if (day_support_bytes.fetch_add(bytes, std::memory_order_relaxed) + bytes > support_bytes / 4)
+        if (results[slot].support.fetch_add(bytes, std::memory_order_relaxed) + bytes > support_bytes / 4)
             throw std::length_error("single-day calibration support exceeds memory reservation");
     };
-    const auto structural_start = [&](std::size_t count) {
-        structural_rows.resize(count);
-        metadata.resize(count);
-        day_support_bytes = 0;
+    const auto structural_start = [&](std::size_t slot, std::size_t count) {
+        auto& day = results[slot];
+        day.structural_rows.resize(count);
+        day.metadata.resize(count);
+        day.support = 0;
     };
-    const auto structural_score = [&](std::size_t i, const StockDay& stock, WorkerSlots* slots) {
+    const auto with_stock_workspace = [&](const StockDay& stock, WorkerSlots* slots, const auto& score) {
         const auto cap = graph_pool.stock_limit();
         auto bytes = std::min(cap, minimum_graph_bytes + stock.events.size() * std::uint64_t{2048});
         for (;;) {
             const auto reserved = graph_pool.acquire(bytes, slots);
             try {
-                structural_rows[i] = reduce_observations(structural_observations(stock, scales, bytes, slots));
-                break;
+                return score(bytes);
             } catch (const StructuralWorkspaceExceeded& failure) {
                 if (bytes == cap)
                     throw std::length_error(std::string(failure.what()) + " estimated_edge_upper_bound="
@@ -570,16 +566,21 @@ Json calibrate(const Json& job, const fs::path& manifest) {
             }
             bytes = std::min(cap, std::max(bytes * 2, legacy_graph_bytes));
         }
-        account(structural_rows[i]);
-        metadata[i] = stock.metadata;
-        metadata[i]["code"] = stock.code;
     };
-    const auto structural_day = [&](const std::string& date) {
-        structural_reduction.append(date, structural_rows, metadata);
-        structural_rows.clear();
-        metadata.clear();
+    const auto record_structure = [&](std::size_t slot, std::size_t i, const StockDay& stock, Observations obs) {
+        auto& day = results[slot];
+        day.structural_rows[i] = reduce_observations(std::move(obs));
+        account(slot, day.structural_rows[i]);
+        day.metadata[i] = stock.metadata;
+        day.metadata[i]["code"] = stock.code;
     };
-    std::vector<Json> kernel_rows, kernel_day;
+    const auto structural_day = [&](std::size_t slot, const std::string& date) {
+        auto& day = results[slot];
+        structural_reduction.append(date, day.structural_rows, day.metadata);
+        day.structural_rows.clear();
+        day.metadata.clear();
+    };
+    std::vector<Json> kernel_rows;
     std::unique_ptr<publication::detail::Scratch> summary_store;
     std::ofstream summary_output;
     publication::detail::StreamHash summary_digest;
@@ -591,20 +592,31 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     }
     bool first_summary = true;
     std::uint64_t summary_bytes = 0;
-    scan(bounded && !fused, [&](const auto&, std::size_t count) {
-        kernel_day.resize(count);
+    scan(bounded && !fused, [&](std::size_t slot, std::size_t count) {
+        results[slot].kernel.resize(count);
         if (!fused) return;
-        structural_start(count);
-        for (const auto& stage : stages) stage->start(count);
-    }, [&](std::size_t i, const StockDay& stock, WorkerSlots* slots) {
-        kernel_day[i] = kernel_observations(stock);
+        structural_start(slot, count);
+        for (const auto& stage : stages) stage->start(slot, count);
+    }, [&](std::size_t slot, std::size_t i, const StockDay& stock, WorkerSlots* slots) {
+        Observations structure;
+        const auto marketable = with_stock_workspace(stock, slots, [&](auto bytes) {
+            const auto prepared = fused && !stock.events.empty() ? prepare_stock(stock) : nullptr;
+            if (fused) structure = structural_observations(stock, scales, bytes, slots, prepared.get());
+            results[slot].kernel[i] = kernel_observations(stock, slots, prepared.get(), bytes);
+            const auto flags = prepared ? stock_marketability(*prepared) : std::span<const std::uint8_t>{};
+            return std::vector<std::uint8_t>(flags.begin(), flags.end());
+        });
         if (!fused) return;
-        structural_score(i, stock, slots);
-        for (const auto& stage : stages) {
-            stage->score(i, stock, scales, graph_pool, slots);
-            account(stage->stocks[i]);
+        record_structure(slot, i, stock, std::move(structure));
+        std::array<Json, stage_count> audits;
+        auto observations = fixed_f40_observations(stock, scales, stage_inputs, graph_pool, audits, slots, marketable);
+        for (std::size_t stage = 0; stage < stage_count; ++stage) {
+            auto& run = *stages[stage];
+            run.days[slot].audit[i] = std::move(audits[stage]);
+            account(slot, run.record(slot, i, std::move(observations[stage])));
         }
-    }, [&](const auto& date) {
+    }, [&](std::size_t slot, const auto& date) {
+        auto& kernel_day = results[slot].kernel;
         for (auto& row : kernel_day) {
             if (bounded) {
                 kernel_rows.push_back(std::move(row));
@@ -620,8 +632,8 @@ Json calibrate(const Json& job, const fs::path& manifest) {
         }
         kernel_day.clear();
         if (!fused) return;
-        structural_day(date);
-        for (const auto& stage : stages) stage->finish_day(date);
+        structural_day(slot, date);
+        for (const auto& stage : stages) stage->finish_day(slot, date);
     });
     wall[fused ? "source_and_fused_stock_compute" : "source_and_kernel_observations"]
         = std::chrono::duration<double>(Clock::now() - started).count();
@@ -667,18 +679,24 @@ Json calibrate(const Json& job, const fs::path& manifest) {
 
     stage_started = Clock::now();
     if (!fused)
-        scan(false, [&](const auto&, auto count) { structural_start(count); }, structural_score, structural_day);
+        scan(false, structural_start, [&](std::size_t slot, std::size_t i, const StockDay& stock, WorkerSlots* slots) {
+            auto structure = with_stock_workspace(stock, slots, [&](auto bytes) {
+                return structural_observations(stock, scales, bytes, slots);
+            });
+            record_structure(slot, i, stock, std::move(structure));
+        }, structural_day);
     auto groups = structural_reduction.finish();
     reduction_resources["structural"] = structural_reduction.metrics();
     wall["structural"] = std::chrono::duration<double>(Clock::now() - stage_started).count();
     progress(job, root, {{"phase", "structural"}, {"stocks", cohort.stock_days}});
     const auto f40 = calibrate_f40(cohort, scales, job, root, frozen_stages, wall, stages,
         [&](StageRun& stage) {
-            scan(false, [&](const auto&, auto count) { stage.start(count); day_support_bytes = 0; },
-                [&](std::size_t i, const StockDay& stock, WorkerSlots* slots) {
-                    stage.score(i, stock, scales, graph_pool, slots);
-                    account(stage.stocks[i]);
-                }, [&](const auto& date) { stage.finish_day(date); });
+            scan(false, [&](std::size_t slot, auto count) { stage.start(slot, count); results[slot].support = 0; },
+                [&](std::size_t slot, std::size_t i, const StockDay& stock, WorkerSlots* slots) {
+                    auto obs = f40_observations(stock, scales, stage.input, stage.name, graph_pool,
+                                                stage.days[slot].audit[i], slots);
+                    account(slot, stage.record(slot, i, std::move(obs)));
+                }, [&](std::size_t slot, const auto& date) { stage.finish_day(slot, date); });
         }, resident, disk, reduction_resources);
     cohort.cache.clear();
     const auto& p = f40.parameters;
