@@ -1,0 +1,49 @@
+{
+  "arrow": "24.0.0",
+  "date": "2024-01-02",
+  "f40_matching_digests": {
+    "000001": {
+      "logical_fingerprint": "de783be749b8b7090bba2d77135fe36eebc61ad75f04fa3d7c87ceb8ed477ca2",
+      "row_count": 1
+    },
+    "000003": {
+      "logical_fingerprint": "c7349b972ac3542dacd01b8790f8571b83c22e9912cf5612f48799ac271bb2be",
+      "row_count": 0
+    },
+    "300001": {
+      "logical_fingerprint": "c7349b972ac3542dacd01b8790f8571b83c22e9912cf5612f48799ac271bb2be",
+      "row_count": 0
+    }
+  },
+  "fixture_assets": {
+    "000001.arrow": "d1650893dbc06c46b0e51cb9d2916b533db3ee90541a5b415f49f8a3479ac1a0",
+    "000003.arrow": "fe1e05e44b7851825ad36335838aa660888bea5bc2fca2b19781f33e848de89b",
+    "300001.arrow": "491a3e2fba0f7f03524311cd49ba6fdd7974c0d92629f274b2c660a99e012261",
+    "cancel.tsv": "87602503b2cab9187ef915e6b6d9c6151914d013b6f2aa41f20e9980e5955557",
+    "input.json": "b0472fbd976aae1e9b111dcd80e34c66afb428b8fa8fd018f0d7988641c502f7",
+    "options.json": "e975580da9e480b67847a16e70ed966da466f321c249650552bcbc601be4fe2b",
+    "order.tsv": "39297a9fdc431cafb715bd087d6846ed0a62739d9e8dccfe50987aaac2a7978f",
+    "reference.json": "8890304f963243f1d7a1c0e202bebc7e8aaa753a85a37016c4841f8d34ede653",
+    "runtime.json": "f98b67e7bd8a609cf026b922f3d3477103bf1ddb0067c247828f5aab41959fe1",
+    "trade.tsv": "e92843956cc8453d7b5c15ec6b5796502a1fb01ab449400c54854f0be0846681"
+  },
+  "input_sha256": {
+    "000001": "f81b9bc2b4a2f9f60a6c6c2634bc50783a5fefebb15d49c803fe14c56ce538d5",
+    "000003": "0da02bda6bbd6fbd5baac8019b4ae26e2d560d22eed4b4daeeb4aae64eb4b2c5",
+    "300001": "b1c89ca29424982dba693496def231e5d904d1f38290e15ef98319b3381eb1ca"
+  },
+  "logical_scope": "synthetic raw order/trade/cancel; original prepare_opening_stock_options, envelope, decode_sources, validation, daily_production_audit",
+  "numpy": "2.4.6",
+  "pandas": "2.3.3",
+  "production_audit_sha256": "e322a748f3d4a6e34e9ec39fcc4be23f1cf4bc6bc6ec2aa90e7619c406a33c31",
+  "reference_revision": "cdf0b6d2fdb0974d7dd25ff7e135523ca0900203",
+  "schema_version": "szse344-b2-frozen-oracle-v1",
+  "scipy": "1.17.1",
+  "stock_result_sha256": {
+    "000001": "c6f2a0ba1b2ea1f7237ebdebbb4e66fdc3cc31231a1cdba69d99dbffec3d61a5",
+    "000003": "7198f0f8fb69ff91da230589d69f63e5b0974e136376d820bff8a6bc6fedf7e9",
+    "300001": "17cec2b115fe61ac82d47a21496c4c7f0254c8f42d57bd95823d54ed21005ca1"
+  },
+  "track_s_core_sha256": "a701371bd2edc8985ab62807c825b40eb250be2befdb2b7b42a14e2fec9fb437",
+  "track_s_probe_sha256": "aee81ea96093a4c5f3dc005caef06aa5d5c379a49a85609073443e6cbe0b0547"
+}

@@ -1,0 +1,24 @@
+{
+  "date": "2024-01-02",
+  "f40_matching_digests": {
+    "000001": {
+      "logical_fingerprint": "de783be749b8b7090bba2d77135fe36eebc61ad75f04fa3d7c87ceb8ed477ca2",
+      "row_count": 1
+    },
+    "000003": {
+      "logical_fingerprint": "c7349b972ac3542dacd01b8790f8571b83c22e9912cf5612f48799ac271bb2be",
+      "row_count": 0
+    },
+    "300001": {
+      "logical_fingerprint": "c7349b972ac3542dacd01b8790f8571b83c22e9912cf5612f48799ac271bb2be",
+      "row_count": 0
+    }
+  },
+  "production_audit_sha256": "e322a748f3d4a6e34e9ec39fcc4be23f1cf4bc6bc6ec2aa90e7619c406a33c31",
+  "schema_version": "szse344-driver-reference-v1",
+  "stock_result_sha256": {
+    "000001": "c6f2a0ba1b2ea1f7237ebdebbb4e66fdc3cc31231a1cdba69d99dbffec3d61a5",
+    "000003": "7198f0f8fb69ff91da230589d69f63e5b0974e136376d820bff8a6bc6fedf7e9",
+    "300001": "17cec2b115fe61ac82d47a21496c4c7f0254c8f42d57bd95823d54ed21005ca1"
+  }
+}

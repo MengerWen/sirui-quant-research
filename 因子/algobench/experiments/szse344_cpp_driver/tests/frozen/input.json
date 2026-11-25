@@ -1,0 +1,97 @@
+{
+  "batch_rows": 2,
+  "expected_input_sha256": {
+    "000001": "f81b9bc2b4a2f9f60a6c6c2634bc50783a5fefebb15d49c803fe14c56ce538d5",
+    "000003": "0da02bda6bbd6fbd5baac8019b4ae26e2d560d22eed4b4daeeb4aae64eb4b2c5",
+    "300001": "b1c89ca29424982dba693496def231e5d904d1f38290e15ef98319b3381eb1ca"
+  },
+  "format": "SZPAGES3",
+  "pandas_infer_string": false,
+  "plan": {
+    "adaptive_page_size": false,
+    "code_range_page_size": 2,
+    "codes": [
+      "000001",
+      "000003",
+      "300001"
+    ],
+    "columns_by_table": {
+      "cancel": [
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "data_time",
+        "side",
+        "order_id"
+      ],
+      "order": [
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "price",
+        "data_time",
+        "side",
+        "order_id",
+        "ord_type"
+      ],
+      "trade": [
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "price",
+        "data_time",
+        "side",
+        "bid_id",
+        "ask_id"
+      ]
+    },
+    "data_time_intervals_by_table": {
+      "cancel": [
+        {
+          "end_exclusive": "2024-01-02 09:35:00",
+          "start_inclusive": null
+        }
+      ],
+      "order": [
+        {
+          "end_exclusive": "2024-01-02 09:35:00",
+          "start_inclusive": null
+        }
+      ],
+      "trade": [
+        {
+          "end_exclusive": "2024-01-02 09:35:00",
+          "start_inclusive": null
+        }
+      ]
+    },
+    "date": "2024-01-02",
+    "l1_page_budgets": {
+      "cancel": 9000,
+      "order": 6000,
+      "trade": 5000
+    },
+    "l1_trade_counts": {
+      "000001": 4200,
+      "000003": 2900,
+      "300001": 0
+    },
+    "range_priority_codes": [
+      "000003"
+    ],
+    "tables": [
+      "order",
+      "trade",
+      "cancel"
+    ]
+  },
+  "query_workers": 2,
+  "replay_tables": {
+    "cancel": "cancel.tsv",
+    "order": "order.tsv",
+    "trade": "trade.tsv"
+  }
+}

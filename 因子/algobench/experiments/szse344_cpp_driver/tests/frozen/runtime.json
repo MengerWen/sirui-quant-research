@@ -1,0 +1,82 @@
+{
+  "parameters": {
+    "c_depth_consumption": 1.0,
+    "c_level_span": 1.0,
+    "c_marketability_gain": 1.0,
+    "c_price": 2.0,
+    "c_quantity_reduction": 1.0,
+    "c_queue_improvement": 1.0,
+    "c_state_response_ratio": 1.0,
+    "p": 1.0,
+    "same_level_theta_ticks": 1.0,
+    "theta_bbo_ticks": 2.0,
+    "theta_chain_length": 1.0,
+    "theta_events": 30.0,
+    "theta_incident_strength": 1.0,
+    "theta_marketability_ticks": 2.0,
+    "theta_price_ticks": 2.0,
+    "theta_qty": 1.0,
+    "theta_wall_seconds": 1.0,
+    "w_p": 1.0,
+    "w_q": 1.0,
+    "w_t": 1.0
+  },
+  "structural_calibration": {
+    "parameter_groups": {
+      "f16_priority_scales": {
+        "values": {
+          "c_priceprio": 1.0,
+          "c_queue": 1.0
+        }
+      },
+      "f31_bottleneck_threshold": {
+        "values": {
+          "tau_hc": 0.5
+        }
+      },
+      "f40_matching_gates": {
+        "values": {
+          "episode_event_gate": 30,
+          "episode_wall_seconds": 1.0,
+          "price_upper_ticks": 10.0,
+          "search_event_gate": 100,
+          "search_wall_seconds": 3.0,
+          "theta40_L": 1.0
+        }
+      },
+      "f85_depth_scale": {
+        "values": {
+          "theta_D_f85_by_exchange_board_liquidity": {
+            "XSHE|ChiNext|global": {
+              "theta_D_f85": 100.0
+            },
+            "XSHE|Main|global": {
+              "theta_D_f85": 100.0
+            }
+          }
+        }
+      },
+      "lambda40": {
+        "values": {
+          "lambda40": 0.1
+        }
+      },
+      "lambda42": {
+        "values": {
+          "lambda42": 0.2
+        }
+      },
+      "lambda_RV": {
+        "values": {
+          "lambda_RV": 1.0
+        }
+      },
+      "p03_depletion_scale": {
+        "values": {
+          "theta_D_p03": 100.0
+        }
+      }
+    }
+  },
+  "structural_calibration_content_sha256": "a31c8f3883ae2e8664c880bce494f68ba55d51afe2d18587fb48293491ec982e"
+}
