@@ -101,11 +101,12 @@ void PrioritySlotPool::begin(std::size_t index, std::uint64_t bytes, std::uint64
 }
 
 void PrioritySlotPool::submit(std::size_t index, StockClass kind, std::uint64_t score_bytes, Buffers buffers,
-        Score work, unsigned slots, std::uint64_t input_bytes) {
+        Score work, unsigned slots, std::uint64_t input_bytes, bool priority_borrow) {
     const auto bytes = std::max(score_bytes, input_bytes);
     std::unique_lock lock(lock_);
     require(bytes <= bytes_ && bytes <= day(index).compute_limit && slots >= 1 && slots <= slots_,
             "stock exceeds shared resource budget");
+    require(!priority_borrow || kind == StockClass::heavy, "only heavy stocks can reserve native borrowing");
     const auto added = [&] {
         std::uint64_t total = 0;
         for (const auto& buffer : buffers)
@@ -120,7 +121,8 @@ void PrioritySlotPool::submit(std::size_t index, StockClass kind, std::uint64_t 
     require(!item.sealed, "stock submitted after input finished");
     admit(added());
     for (const auto& buffer : buffers) ++retained_[buffer.get()];
-    item.stocks[static_cast<std::size_t>(kind)].push_back({bytes, score_bytes, std::move(buffers), std::move(work), slots});
+    item.stocks[static_cast<std::size_t>(kind)].push_back(
+        {bytes, score_bytes, std::move(buffers), std::move(work), slots, priority_borrow});
     ++item.pending;
     pending_graphs_.insert(bytes);
     changed_.notify_all();
@@ -265,7 +267,11 @@ void PrioritySlotPool::worker() {
                 if (days_.empty()) return {2, 0};
                 for (std::size_t i = 0; i < days_[0].stocks.size(); ++i)
                     if (!days_[0].stocks[i].empty()) return {0, i};
-                if (days_.size() == 2) {
+                // A running large graph can ask for more native workers at
+                // any point. Preserve those permits across its phase changes.
+                // Extraction and the independent publication queue keep their
+                // own admission paths.
+                if (days_.size() == 2 && !priority_borrowers_) {
                     const auto light = static_cast<std::size_t>(StockClass::light);
                     const auto normal = static_cast<std::size_t>(StockClass::normal);
                     // A sealed date cannot submit more priority work. Fill its
@@ -316,6 +322,7 @@ void PrioritySlotPool::worker() {
             if (heavy) ++heavy_[index];
             stock = std::move(item.stocks[kind].front());
             item.stocks[kind].pop_front();
+            priority_borrowers_ += stock.priority_borrow;
             pending_graphs_.erase(pending_graphs_.find(stock.bytes));
             item.compute_bytes += stock.bytes;
             graph_memory_ += stock.bytes;
@@ -344,6 +351,7 @@ void PrioritySlotPool::worker() {
             observe();
             if (--computing_.at(index) == 0) computing_.erase(index);
             if (heavy && --heavy_.at(index) == 0) heavy_.erase(index);
+            priority_borrowers_ -= stock.priority_borrow;
             returned_ += borrowed && days_.front().index != index;
             active_ -= stock.slots;
             permits_.release(stock.slots);

@@ -63,6 +63,9 @@ const std::array<std::size_t, 4> widths{272, 24, 24, 24};
 constexpr std::uint64_t scope_limit = 100 * gib;
 constexpr std::uint64_t fast_memory_limit = 90 * gib;
 constexpr std::uint64_t fast_default_memory = 75 * gib;
+constexpr std::uint64_t heavy_stock_bytes = 8 * gib;
+// The ordered reread retains one bounded A1 page and native wire/recovery buffers.
+constexpr std::uint64_t ordered_reread_bytes = ds::hard_bytes * 3ULL + 64 * mib;
 enum class ScoreMode { audit, fast };
 
 ScoreMode score_mode(std::string_view value) {
@@ -110,7 +113,7 @@ struct Config {
     ds::Options extraction;
     ds::EnvelopeFormat format;
     Columns columns;
-    bool live, fast;
+    bool live, fast, unreferenced;
     std::int64_t batch_rows;
     unsigned workers, final_workers;
     std::uint64_t compute_bytes, bytes_per_row;
@@ -123,7 +126,8 @@ struct Config {
 
 Config::Config(const fs::path& path, std::optional<ScoreMode> requested)
     : directory(fs::absolute(path).parent_path()), run(read_json(path)),
-      fast(requested.value_or(score_mode(run.value("driver_mode", std::string("audit")))) == ScoreMode::fast) {
+      fast(requested.value_or(score_mode(run.value("driver_mode", std::string("audit")))) == ScoreMode::fast),
+      unreferenced(fast && run.contains("reference") && run.at("reference").is_null()) {
     require(run.at("schema_version") == "szse344-driver-day-v1", "unrecognized day configuration");
     const auto mode = run.at("mode").get<std::string>();
     require(mode == "doris" || mode == "replay", "expected doris or replay inputs");
@@ -196,7 +200,7 @@ Config::Config(const fs::path& path, std::optional<ScoreMode> requested)
     require(columns.size() == 4 && model.size() == 344, "expected four sources and 344 model columns");
     for (std::size_t i = 0; i < widths.size(); ++i)
         require(columns.at(std::string(pub::four_sources[i])).size() == widths[i], "source width differs from 344 scope");
-    if (run.contains("reference")) {
+    if (run.contains("reference") && !unreferenced) {
         reference = signed_json(directory, run.at("reference"));
         require(reference.at("schema_version") == "szse344-driver-reference-v1" && reference.at("date") == plan.date,
                 "scientific reference identity differs");
@@ -270,13 +274,15 @@ Config::Config(const fs::path& path, std::optional<ScoreMode> requested)
     artifact_root = resolve(directory, run, "artifact_root");
     require(disjoint(scratch, artifact_root), "scratch and durable artifact paths overlap");
     if (live) {
+        require(!reference.is_null() || unreferenced, "live run requires a signed output reference");
         require(run.at("store").at("backend") == "s3" && input.contains("resource_ledger") &&
-                input.contains("prepared_mysql_sha256") && !dependencies.empty() && !reference.is_null() &&
+                input.contains("prepared_mysql_sha256") && !dependencies.empty() &&
                 parameter_binding.at("schema_version") == "frozen-replay-parameter-binding-corrected-344-v1" &&
                 parameter_binding.at("runtime_content_sha256") == runtime_content &&
                 !plan.l1_trade_counts.empty(),
-                "live run requires S3, shared ledger, verified clients, L1 weights, frozen replay parameters and signed outputs");
-        require(!fast || reference.contains("fast_panel_row_sha256"), "live production-fast requires signed binary64 factor rows");
+                "live run requires S3, shared ledger, verified clients, L1 weights and frozen replay parameters");
+        require(!fast || unreferenced || reference.contains("fast_panel_row_sha256"),
+                "live production-fast requires signed binary64 factor rows");
         require(input.at("plan").at("codes") == Json(plan.codes) &&
                 plan.l1_trade_counts.size() == plan.codes.size(), "live plan must contain the complete signed pool and L1 coverage");
         const auto cutoff = plan.date + " 09:35:00";
@@ -300,9 +306,9 @@ Config::Config(const fs::path& path, std::optional<ScoreMode> requested)
             {"probe_dependencies", dependencies}, {"resources", resources},
             {"runtime_file_sha256", runtime_sha}, {"input_plan_sha256", run.at("input").at("sha256")},
             {"stock_options_sha256", run.at("stock_options").at("sha256")},
-            {"reference_sha256", run.contains("reference") ? run.at("reference").at("sha256") : Json(nullptr)},
+            {"reference_sha256", reference.is_null() ? Json(nullptr) : run.at("reference").at("sha256")},
             {"arrow_pages", true}, {"compact_stock_pages", format == ds::EnvelopeFormat::szpages3}}},
-        {"acceptance_scope", live ? "signed_business_day" : "offline_replay"}};
+        {"acceptance_scope", unreferenced ? "unreferenced_fast_day" : live ? "signed_business_day" : "offline_replay"}};
     if (fast) {
         identity["execution"]["score_mode"] = "production-fast";
         identity["execution"]["transport"] = page_core.empty() ? "stock-stream" : "in-process";
@@ -781,9 +787,11 @@ std::optional<Json> load_fast_commit(const Config& cfg, pub::ObjectStore& store)
     require(panel.at("key").get<std::string>() == key, "fast COMMIT points to a foreign panel");
     pub::verify(store, key, panel.at("sha256").get<std::string>(), panel.at("bytes").get<std::uint64_t>());
     commit["content_sha256"] = content;
-    return Json{{"complete", true}, {"date", cfg.plan.date}, {"rows", cfg.plan.codes.size()},
+    auto result = Json{{"complete", true}, {"date", cfg.plan.date}, {"rows", cfg.plan.codes.size()},
         {"factor_columns", FactorRow{}.size()}, {"day_receipt_sha256", stored->digest.sha256},
         {"receipt", std::move(commit)}, {"resumed", true}, {"scored_stocks", 0}};
+    if (cfg.unreferenced) result["acceptance_scope"] = cfg.identity.at("acceptance_scope");
+    return result;
 }
 
 class FastDay {
@@ -806,7 +814,7 @@ public:
         return 64 * mib + 12 * sizeof(FactorRow) * cfg.plan.codes.size();
     }
 
-    void extract(std::size_t index, Pool& pool, FastProbe& probe, std::uint64_t cap,
+    void extract(std::size_t index, Pool& pool, FastProbe& probe, std::mutex& ordered_reread_slot, std::uint64_t cap,
             unsigned stop_stocks, unsigned light_rows, unsigned total_slots,
             const std::function<void(const std::string&)>& fatal_stock) {
         values.resize(cfg.plan.codes.size());
@@ -855,22 +863,16 @@ public:
                 const auto available = cap - reservation() - fetch_bytes;
                 require(bytes <= cfg.compute_bytes && bytes + backing_bytes <= available,
                         "stock and retained Arrow page exceed shared memory budget: " + stock.code);
-                // The bounded reread can retain one A1 page plus the native
-                // wire, decoding and canonical multiset buffers for that stock.
-                constexpr auto retry_bytes = ds::hard_bytes * 3ULL + 64 * mib;
-                const bool can_reread = cfg.live && cfg.input_recovery.signed_input() && rows <= recovery_rows &&
-                    retry_bytes <= std::min(cfg.compute_bytes, available - backing_bytes) - bytes;
-                // Reread and envelope construction finish before the core
-                // starts. Reserve their peak separately from graph workspace.
-                const auto input_bytes = can_reread ? bytes + retry_bytes : bytes;
-                const auto kind = priority.contains(stock.code) || input_bytes >= 8 * gib ? Pool::StockClass::heavy :
+                const bool can_reread = cfg.live && cfg.input_recovery.signed_input() && rows <= recovery_rows;
+                const bool large = bytes >= heavy_stock_bytes;
+                const auto kind = priority.contains(stock.code) || large ? Pool::StockClass::heavy :
                     rows <= light_rows && evidence_bytes == 0 ? Pool::StockClass::light : Pool::StockClass::normal;
                 const bool shared = kind == Pool::StockClass::heavy && !cfg.page_core.empty();
                 const auto fit = std::min(cfg.compute_bytes, available - backing_bytes);
                 const auto response_bytes = work.response + rows * cfg.bytes_per_row + 4 * gib;
                 const auto parallel_bytes = std::max({bytes, work.iceberg + work.response / 2 + 4 * gib, response_bytes});
                 const auto early_bbo_bytes = std::max(parallel_bytes, work.iceberg + work.response + 4 * gib);
-                const bool overlap = cfg.parallel_iceberg && fetch_slots + 2 <= total_slots && input_bytes >= 8 * gib &&
+                const bool overlap = cfg.parallel_iceberg && fetch_slots + 2 <= total_slots && large &&
                     parallel_bytes <= fit;
                 const bool early_bbo = overlap && shared && fetch_slots + 3 <= total_slots && early_bbo_bytes <= fit;
                 if (overlap) bytes = early_bbo ? early_bbo_bytes : parallel_bytes;
@@ -880,8 +882,13 @@ public:
                         (const Pool::Work& input_ready) mutable {
                     const auto started = Steady::now();
                     try {
+                        // Only a stock that actually rereads uses the shared workspace.
+                        // Keep it until the replacement Arrow arrays have been released.
+                        std::unique_lock retry_slot(ordered_reread_slot, std::defer_lock);
                         std::function<ds::Stock()> reread;
                         if (reread_fetch) reread = [&] {
+                            retry_slot.lock();
+                            pool.check();
                             ds::Metrics one;
                             auto second = reread_stock(cfg, pool, reread_fetch, stock.code, one);
                             const std::lock_guard lock(reread_lock);
@@ -894,6 +901,7 @@ public:
                         const auto envelope = stock_envelope(cfg, stock, channels);
                         stock.tables.clear();
                         input_ready();
+                        if (retry_slot.owns_lock()) retry_slot.unlock();
                         const auto result = probe.score(envelope, work.options, bytes, decoder, overlap,
                             shared ? &pool.idle_slots() : nullptr, early_bbo);
                         if (cfg.reference.contains("fast_panel_row_sha256"))
@@ -908,7 +916,7 @@ public:
                     score_ns += ns;
                     if (kind == Pool::StockClass::light && ns >= 50'000'000) ++light_overruns;
                     if (++scored == stop_stocks) throw Interrupted("stopped during an uncommitted fast day");
-                }, overlap ? 2 : 1, input_bytes);
+                }, overlap ? 2 : 1, 0, shared && large);
             }, cfg.extraction);
         } catch (...) {
             pool.release_extraction(fetch_slots, fetch_bytes);
@@ -963,11 +971,15 @@ public:
             {"queries", queries.json()}, {"ordered_reread_queries", reread_queries.json()},
             {"scope_resources", scope_observation(cfg.live)},
             {"stock_scoring_seconds_sum", score_ns.load() / 1e9}, {"light_stock_overruns_50ms", light_overruns.load()}};
+        if (cfg.unreferenced) {
+            commit["acceptance_scope"] = cfg.identity.at("acceptance_scope");
+            commit["signed_input_comparison"] = cfg.input_recovery.signed_input();
+        }
         commit["content_sha256"] = digest_of(commit);
         pool.check();
         const auto signed_commit = pub::publish_bytes(*store, fast_commit_key(cfg), pub::canonical_json(commit) + "\n");
         const auto end = clock.now();
-        const auto result = Json{{"complete", true}, {"date", cfg.plan.date}, {"rows", values.size()},
+        auto result = Json{{"complete", true}, {"date", cfg.plan.date}, {"rows", values.size()},
             {"factor_columns", FactorRow{}.size()}, {"day_receipt_sha256", signed_commit.sha256},
             {"run_identity_sha256", commit.at("run_identity_sha256")}, {"resumed", false}, {"scored_stocks", scored.load()},
             {"stock_checkpoint_files", 0}, {"published_objects", 2}, {"panel_bytes", observed.bytes},
@@ -976,6 +988,7 @@ public:
             {"publication_seconds", std::max(1e-9, end - before_publish)},
             {"light_stock_overruns_50ms", light_overruns.load()},
             {"business_wall_seconds", std::max(1e-9, end - start)}};
+        if (cfg.unreferenced) result["acceptance_scope"] = cfg.identity.at("acceptance_scope");
         std::clog << "production-fast " << cfg.plan.date << " committed " << observed.sha256 << '\n';
         return result;
     }
@@ -1046,7 +1059,11 @@ Json run_fast(const DayClock& clock, Campaign plan, Config first) {
     std::unique_ptr<FastProbe> probe;
     // The replay hook must leave exactly the first N new dates committed.
     const unsigned publication_workers = plan.stop_days ? 1 : 2;
-    PrioritySlotPool pool(plan.slots, plan.memory, plan.prefetch, publication_workers, plan.stop_days != 0);
+    std::mutex ordered_reread_slot;
+    const auto retry_reserve = live ? ordered_reread_bytes : 0;
+    require(plan.memory > retry_reserve, "campaign cannot reserve ordered input rereads");
+    const auto pool_memory = plan.memory - retry_reserve;
+    PrioritySlotPool pool(plan.slots, pool_memory, plan.prefetch, publication_workers, plan.stop_days != 0);
     std::vector<Json> results(plan.days.size());
     const auto abort = [&](std::exception_ptr failure, const char* message) {
         if (!pool.fail(failure)) return;
@@ -1105,7 +1122,7 @@ Json run_fast(const DayClock& clock, Campaign plan, Config first) {
             }
             pool.begin(i, day->reservation(), day->cfg.compute_bytes,
                 [&, i, day] { results[i] = day->publish(plan.attempt, pool); });
-            day->extract(i, pool, *probe, plan.memory, plan.stop_stocks, plan.light_rows, plan.slots,
+            day->extract(i, pool, *probe, ordered_reread_slot, pool_memory, plan.stop_stocks, plan.light_rows, plan.slots,
                 [&](const std::string& message) {
                     abort(std::make_exception_ptr(std::runtime_error(message)), message.c_str());
                 });
@@ -1118,6 +1135,8 @@ Json run_fast(const DayClock& clock, Campaign plan, Config first) {
     pool.check();
     if (probe) probe->finish();
     auto metrics = pool.metrics();
+    metrics["peak_reserved_bytes"] = metrics.at("peak_reserved_bytes").get<std::uint64_t>() + retry_reserve;
+    if (live) metrics["ordered_reread_reserved_bytes"] = retry_reserve;
     metrics["pipe_bytes"] = probe ? probe->pipe_bytes() : 0;
     metrics["memory_limit_bytes"] = plan.memory;
     metrics["slots"] = plan.slots;
@@ -1192,6 +1211,7 @@ int run(int argc, char** argv) {
             std::cout << receipt->dump() << '\n';
             return 0;
         }
+        require(!cfg.live || !cfg.unreferenced, "live unreferenced days require campaign");
         require(!hooks.stop_sources && hooks.stop_stocks <= cfg.plan.codes.size(), "invalid fast replay interrupt");
         Campaign plan;
         plan.days = {path};

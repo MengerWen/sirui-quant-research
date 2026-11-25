@@ -1067,7 +1067,7 @@ std::shared_ptr<const OpeningCandidateStock> prepare_opening_candidate_stock(std
 }
 
 bool shares_opening_bbo_scan(const OpeningCandidateStock& prepared) {
-    return prepared.window_pairs >= 250'000 && prepared.window_pairs < 8'000'000;
+    return prepared.window_pairs >= 8'192 && prepared.window_pairs < 8'000'000;
 }
 
 OpeningScores score_opening_edges(std::span<const CandidateEdge> edges, std::span<const std::byte> signature) {
@@ -1483,11 +1483,14 @@ public:
 
     void consume(const PairResponseInput& row, ScoreComponents score) {
         if (!std::isfinite(score.score)) return;
-        double threshold = std::numeric_limits<double>::infinity();
-        for (std::size_t factor = 0; factor < impact_response_factors; ++factor) {
-            threshold = std::min(threshold, winner_at(row.cancel, factor).local.values[3]);
+        // The cursor emits consecutive candidates for the same cancellation.
+        // Winners only improve, so the minimum need only be refreshed when
+        // moving to another cancellation or raising a winner at the minimum.
+        if (row.cancel != threshold_cancel_) {
+            threshold_cancel_ = row.cancel;
+            refresh_threshold();
         }
-        if (score.score < threshold) return;
+        if (score.score < threshold_) return;
 
         const auto& c = stock_.integer;
         const auto old = c[StockColumns::cancel_owner][row.cancel];
@@ -1516,13 +1519,16 @@ public:
         }
         // With empty evidence, a zero score can still win the order tie-break.
         const auto upper = std::min(1.0, score.score * action->decay_upper);
-        if (upper < threshold) return;
+        if (upper < threshold_) return;
 
-        const auto profile = evidence_profile(row);
-        const std::array consistency{
-            std::clamp(score.score * profile.values[0], 0.0, 1.0),
-            std::clamp(score.score * profile.values[1], 0.0, 1.0),
-            std::clamp(score.score * profile.values[2], 0.0, 1.0)};
+        std::array<double, 3> consistency{};
+        if (score.score != 0.0 && action->left < action->right) {
+            const auto profile = evidence_profile(row);
+            for (std::size_t i = 0; i < consistency.size(); ++i) {
+                consistency[i] = std::clamp(score.score * profile.values[i], 0.0, 1.0);
+            }
+        }
+        bool minimum_changed = false;
         for (std::size_t factor = 0; factor < impact_response_factors; ++factor) {
             auto& winner = winner_at(row.cancel, factor);
             const auto incumbent = winner.local.values[3];
@@ -1546,8 +1552,10 @@ public:
                 winner.kind = best.kind;
                 winner.shock_sequence = best.sequence;
                 winner.action_timestamp = time;
+                minimum_changed |= incumbent == threshold_ && best.value > incumbent;
             }
         }
+        if (minimum_changed) refresh_threshold();
     }
 
     std::vector<ResponseWinner> winners;
@@ -1555,6 +1563,13 @@ public:
 private:
     ResponseWinner& winner_at(std::int64_t cancel, std::size_t factor) {
         return winners[factor * count_ + cancel - first_];
+    }
+
+    void refresh_threshold() {
+        threshold_ = std::numeric_limits<double>::infinity();
+        for (std::size_t factor = 0; factor < impact_response_factors; ++factor) {
+            threshold_ = std::min(threshold_, winner_at(threshold_cancel_, factor).local.values[3]);
+        }
     }
 
     struct Saturation {
@@ -1670,6 +1685,8 @@ private:
     impact_query::TriggerAxis triggers_;
     const ResponseProfile& profile_;
     std::int64_t first_, count_;
+    std::int64_t threshold_cancel_ = -1;
+    double threshold_ = -std::numeric_limits<double>::infinity();
     Action cancel_{}, mixed_{};
     Saturation price_, quantity_, queue_;
     std::vector<Action> submit_cache_;
@@ -2076,11 +2093,9 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         cursor.stop = last;
         struct Winner {
             double value = missing;
-            std::int64_t replacement = -1, replacement_sequence = 0;
+            std::int64_t replacement = -1, replacement_sequence = 0, cancel = -1;
             double delta = 0;
-            std::int64_t old_ahead = -1, new_ahead = -1;
             double directed = missing;
-            double remaining = 0.0, replacement_qty = 0.0;
         };
         struct PriceDecay {
             double magnitude = -1.0, refresh = 0.0, change = 0.0;
@@ -2110,16 +2125,20 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
             }
             const auto& picked = winners[0];
             if (retreat && std::isfinite(picked.value)) {
-                const auto reduction = std::max(picked.remaining - picked.replacement_qty, 0.0) / picked.remaining;
+                const auto remaining = floating[StockColumns::remaining_before][picked.cancel];
+                const auto replacement_qty = floating[StockColumns::submit_qty][picked.replacement];
+                const auto reduction = std::max(remaining - replacement_qty, 0.0) / remaining;
                 const auto retreat_ticks = std::isfinite(picked.directed) ? std::max(-picked.directed, 0.0) : 0.0;
                 const auto ts = local_orders[picked.replacement].submitted;
                 part.retreats.push_back({order_ids[cancel_owner], std::min(ts, cancel_time),
                     std::max(1.0 - std::exp(-retreat_ticks / price_ticks), 1.0 - std::exp(-reduction / retreat_quantity_scale))});
             }
             const auto& priority = winners[priority_column];
-            if (std::isfinite(priority.value) && priority.old_ahead >= 0 && priority.new_ahead >= 0
+            if (std::isfinite(priority.value) && stock.cancel_ahead[priority.cancel] >= 0
+                && stock.order_ahead[priority.replacement] >= 0
                 && std::isfinite(priority.directed)) {
-                const auto old = static_cast<double>(priority.old_ahead), next = static_cast<double>(priority.new_ahead);
+                const auto old = static_cast<double>(stock.cancel_ahead[priority.cancel]);
+                const auto next = static_cast<double>(stock.order_ahead[priority.replacement]);
                 const auto change = priority.directed;
                 const auto improvement = change == 0.0 && old > next ? (old - next) / old : 0.0;
                 const auto worse = change == 0.0 && next > old ? (next - old) / next : 0.0;
@@ -2144,9 +2163,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
             if (!std::isfinite(current.value) || score > current.value || (score == current.value
                 && std::tie(row.delta_time, sequence, id)
                  < std::tie(current.delta, current.replacement_sequence, order_ids[current.replacement]))) {
-                current = {score, row.replacement, sequence, row.delta_time, stock.cancel_ahead[row.cancel],
-                    stock.order_ahead[row.replacement], row.directed_price, floating[StockColumns::remaining_before][row.cancel],
-                    floating[StockColumns::submit_qty][row.replacement]};
+                current = {score, row.replacement, sequence, row.cancel, row.delta_time, row.directed_price};
             }
         };
         double urgency = 0.;

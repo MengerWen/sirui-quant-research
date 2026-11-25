@@ -158,6 +158,86 @@ void release_input_before_scoring() {
     std::cout << "next date admitted after input release while the heavy graph stayed reserved\n";
 }
 
+void protect_native_borrowing() {
+    Pool pool(5, 100, 2);
+    std::latch heavy_started(1), begin_borrowing(1), give_back(1);
+    std::promise<unsigned> acquired;
+    std::promise<void> younger_started;
+    auto younger = younger_started.get_future();
+    pool.begin(0, 10, 80, [] {});
+    pool.submit(0, Pool::StockClass::heavy, 60, {}, [&](const Pool::Work&) {
+        heavy_started.count_down();
+        begin_borrowing.wait();
+        unsigned slots = 0;
+        while (slots < 2 && pool.idle_slots().try_acquire_for(100ms)) ++slots;
+        acquired.set_value(slots);
+        give_back.wait();
+        if (slots) pool.idle_slots().release(slots);
+    }, 2, 0, true);
+    pool.seal(0);
+    heavy_started.wait();
+    pool.begin(1, 10, 80, [] {});
+    pool.acquire_extraction(1, 5, 1);
+    pool.submit(1, Pool::StockClass::normal, 5, {}, [&](const Pool::Work&) { younger_started.set_value(); });
+    const bool waited = younger.wait_for(30ms) == std::future_status::timeout;
+    begin_borrowing.count_down();
+    const auto borrowed = acquired.get_future().get();
+    give_back.count_down();
+    const bool resumed = younger.wait_for(1s) == std::future_status::ready;
+    pool.release_extraction(1, 5);
+    pool.seal(1);
+    pool.close();
+    while (auto next = pool.next_publication()) pool.published(next->reservation);
+    require(waited && borrowed == 2 && resumed && pool.metrics().at("next_day_extraction_overlap_seconds") > 0,
+        "younger scoring took native permits or delayed next-day extraction");
+    std::cout << "oldest heavy task borrowed both spare permits while next-day extraction continued\n";
+}
+
+void shared_reread_memory() {
+    const auto replay = [](bool shared) {
+        constexpr auto mib = 1ULL << 20;
+        constexpr auto gib = 1ULL << 30;
+        constexpr auto budget = 85 * gib;
+        constexpr auto reread = 256 * mib;
+        Pool pool(12, budget - (shared ? reread : 0), 2);
+        std::latch heavy_started(1), finish_heavy(1), finish_normal(1);
+        std::atomic_uint active{};
+        pool.begin(0, 2 * gib, 83 * gib, [] {});
+        pool.acquire_extraction(2, 4 * gib, 0);
+        pool.submit(0, Pool::StockClass::heavy, 76 * gib, {}, [&](const Pool::Work&) {
+            heavy_started.count_down();
+            finish_heavy.wait();
+        }, 2);
+        heavy_started.wait();
+        for (int i = 0; i < 8; ++i)
+            pool.submit(0, Pool::StockClass::normal, 160 * mib, {}, [&](const Pool::Work&) {
+                ++active;
+                finish_normal.wait();
+            }, 1, 160 * mib + (shared ? 0 : reread));
+        const auto deadline = std::chrono::steady_clock::now() + 1s;
+        while (active < 8 && pool.metrics().at("memory_backpressure_waits") == 0 &&
+                std::chrono::steady_clock::now() < deadline)
+            std::this_thread::yield();
+        const auto before_release = active.load();
+        finish_normal.count_down();
+        finish_heavy.count_down();
+        pool.release_extraction(2, 4 * gib);
+        pool.seal(0);
+        pool.close();
+        while (auto next = pool.next_publication()) pool.published(next->reservation);
+        const auto metrics = pool.metrics();
+        require(metrics.at("peak_reserved_bytes").get<std::uint64_t>() + (shared ? reread : 0) <= budget,
+            "reread workspace exceeded the campaign cap");
+        return std::pair(before_release, metrics.at("memory_backpressure_waits").get<unsigned>());
+    };
+    const auto [old_slots, old_waits] = replay(false);
+    const auto [new_slots, new_waits] = replay(true);
+    require(old_slots < 8 && old_waits > 0 && new_slots == 8 && new_waits == 0,
+        "shared reread workspace did not remove unnecessary admission waits");
+    std::cout << "76 GiB graph: normal concurrency " << old_slots << " -> " << new_slots
+        << "; memory waits " << old_waits << " -> " << new_waits << '\n';
+}
+
 void independent_publication() {
     Pool pool(3, 100, 2);
     std::latch heavy_started(1), finish_heavy(1);
@@ -309,6 +389,8 @@ int main() {
         full_slots();
         native_slot_handback();
         release_input_before_scoring();
+        protect_native_borrowing();
+        shared_reread_memory();
         independent_publication();
         live_dispatch();
         return 0;
