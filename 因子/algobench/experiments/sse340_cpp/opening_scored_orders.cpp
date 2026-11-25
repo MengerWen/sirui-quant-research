@@ -225,8 +225,8 @@ std::vector<MechanismRow> opening_mechanisms(std::span<const OpeningScoredOrder>
     return result;
 }
 
-OpeningScoredStock opening_scored_orders(const OpeningReplay& replay, const Window& window,
-    const OpeningScoreParameters& p, const OpeningScoreResources& resources) {
+static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, const Window& window,
+    const OpeningScoreParameters& p, const OpeningScoreResources& resources, const OpeningGraphAdmission* admission) {
     OpeningScoredStock result;
     result.values.fill(opening_missing);
     if (replay.excluded || replay.lifecycle.empty()) return result;
@@ -272,8 +272,13 @@ OpeningScoredStock opening_scored_orders(const OpeningReplay& replay, const Wind
     {
         const auto episodes = opening_f40_episodes(stock, p.f40_episode_seconds, p.f40_episode_events, p.f40.public_price);
         measure(f40_episodes_ns);
-        const auto f40 = match_f40_opening(stock, episodes, p.f40, resources.graph_budget_bytes,
-            resources.idle_slots, false, resources.timings);
+        F40Matching f40;
+        const auto match = [&](Integer bytes) {
+            f40 = match_f40_opening(stock, episodes, p.f40, bytes, resources.idle_slots, false, resources.timings);
+        };
+        if (admission)
+            admission->run(opening_f40_graph_bytes(stock, episodes, p.f40, admission->maximum_bytes), match);
+        else match(resources.graph_budget_bytes);
         measure(f40_match_ns);
         const auto iceberg = score_f40_opening(stock, episodes, f40, p.f40_length, p.f40_horizon_ns, bank.sink(opening_f40_ids));
         counts.f40_episodes = episodes.size();
@@ -293,8 +298,14 @@ OpeningScoredStock opening_scored_orders(const OpeningReplay& replay, const Wind
 
     const auto moves = opening_bbo_moves(replay, window, shared.get());
     measure(f42_moves_ns);
-    const auto bbo = opening_bbo_matches(stock, moves, p.bbo, resources.graph_budget_bytes,
-        resources.idle_slots, bank.sink(opening_bbo_ids), {}, resources.timings);
+    OpeningBboMatches bbo;
+    const auto match_bbo = [&](Integer bytes) {
+        bbo = opening_bbo_matches(stock, moves, p.bbo, bytes,
+            resources.idle_slots, bank.sink(opening_bbo_ids), {}, resources.timings);
+    };
+    if (admission)
+        admission->run(opening_bbo_graph_bytes(stock, moves, p.bbo, admission->maximum_bytes), match_bbo);
+    else match_bbo(resources.graph_budget_bytes);
     measure(f42_match_ns);
     if (resources.timings) (*resources.timings)[f42_workers] = bbo.maximum_scan_workers;
     counts.bbo_moves = moves.size();
@@ -376,6 +387,16 @@ OpeningScoredStock opening_scored_orders(const OpeningReplay& replay, const Wind
     }
     result.orders = std::move(bank.rows);
     return result;
+}
+
+OpeningScoredStock opening_scored_orders(const OpeningReplay& replay, const Window& window,
+    const OpeningScoreParameters& p, const OpeningScoreResources& resources) {
+    return score_opening_orders(replay, window, p, resources, nullptr);
+}
+
+OpeningScoredStock opening_scored_orders_admitted(const OpeningReplay& replay, const Window& window,
+    const OpeningScoreParameters& p, const OpeningScoreResources& resources, const OpeningGraphAdmission& admission) {
+    return score_opening_orders(replay, window, p, resources, &admission);
 }
 
 }  // namespace sse340

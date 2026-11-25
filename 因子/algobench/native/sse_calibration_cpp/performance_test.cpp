@@ -193,12 +193,15 @@ void f40() {
     }
 }
 
-Json support(bool spill) {
+enum class SupportMode { baseline, resident, spill };
+
+Json support(SupportMode mode) {
     constexpr auto id = "support";
     constexpr std::array probabilities{0.0, .01, .05, .5, .99, .999, 1.0};
     szse_calibration::Days days;
     std::optional<DailySupports> storage;
-    if (spill) storage.emplace(128ULL << 20, 1ULL << 20);
+    if (mode == SupportMode::resident) storage.emplace(0);
+    if (mode == SupportMode::spill) storage.emplace(22ULL << 20, 1ULL << 20);
     for (std::size_t day = 0; day < 601; ++day) {
         auto& stocks = days[std::to_string(1000 + day)];
         for (std::size_t stock = 0; stock < 2; ++stock) {
@@ -209,20 +212,22 @@ Json support(bool spill) {
             }
             stocks.push_back({{id, szse_calibration::stock_support(std::move(observations))}});
         }
-        if (!spill) continue;
+        if (!storage) continue;
         const std::array merge{&std::as_const(stocks[0]).at(id), &std::as_const(stocks[1]).at(id)};
         storage->add(id, szse_calibration::merge_support(merge));
         stocks.clear();
     }
-    if (spill) {
+    if (storage) {
         auto estimate = storage->estimate(id, probabilities, true);
+        require((storage->peak_bytes() > 0) == (mode == SupportMode::spill),
+            "601-day support storage did not use the requested path");
         return {{"quantiles", estimate.quantiles}, {"quality", estimate.quality}};
     }
     const auto merged = szse_calibration::reduce_days(days, id);
     return {{"quantiles", szse_calibration::quantiles(merged, probabilities)}, {"quality", szse_calibration::quality(merged)}};
 }
 
-std::string measure_support(bool spill) {
+std::string measure_support(SupportMode mode) {
     std::cout.flush();
     int ends[2];
     require(::pipe(ends) == 0, "cannot create support test pipe");
@@ -232,7 +237,7 @@ std::string measure_support(bool spill) {
     if (!child) {
         ::close(ends[0]);
         try {
-            const auto result = objects::canonical_json(support(spill));
+            const auto result = objects::canonical_json(support(mode));
             const auto written = ::write(ends[1], result.data(), result.size());
             ::close(ends[1]);
             ::_exit(written == static_cast<ssize_t>(result.size()) ? 0 : 2);
@@ -251,7 +256,8 @@ std::string measure_support(bool spill) {
     rusage usage{};
     require(::wait4(child, &status, 0, &usage) == child && status == 0 && got == 0 && !result.empty(),
         "support memory measurement failed");
-    std::cout << "support days 601 spill " << spill << " seconds " << seconds(started)
+    const auto name = mode == SupportMode::baseline ? "baseline" : mode == SupportMode::resident ? "resident" : "spill";
+    std::cout << "support days 601 " << name << " seconds " << seconds(started)
               << " max_rss_kib " << usage.ru_maxrss << " content_sha256 " << objects::hash_bytes(result).sha256 << '\n';
     return result;
 }
@@ -263,9 +269,9 @@ int main() {
         for (const bool overlap : {false, true, true, false}) pipeline(overlap);
         for (const bool overlap : {false, true, true, false}) cross_day(overlap, 16);
         f40();
-        const auto baseline = measure_support(false);
-        for (const bool spill : {true, true, false})
-            require(measure_support(spill) == baseline, "601-day support quantiles or binary64 support digest differ");
+        const auto baseline = measure_support(SupportMode::baseline);
+        for (const auto mode : {SupportMode::resident, SupportMode::spill, SupportMode::spill, SupportMode::baseline})
+            require(measure_support(mode) == baseline, "601-day support quantiles or binary64 support digest differ");
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

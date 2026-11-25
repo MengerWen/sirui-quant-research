@@ -24,12 +24,16 @@ public:
         std::uint64_t reservation;
     };
 
-    PriorityPool(unsigned slots, std::uint64_t bytes, unsigned prefetch_days);
+    PriorityPool(unsigned slots, std::uint64_t bytes, unsigned prefetch_days, std::uint64_t matching_bytes = 0);
     ~PriorityPool();
     void begin(std::size_t day, std::uint64_t bytes, std::uint64_t compute_limit, Work publish);
     void submit(std::size_t day, StockClass kind, std::uint64_t bytes, Buffers buffers, Work work,
-        unsigned slots = 1, std::uint64_t private_input_bytes = 0, bool priority_borrow = false);
+        unsigned slots = 1, std::uint64_t private_input_bytes = 0, bool priority_borrow = false,
+        std::uint64_t input_rows = 0);
     OpeningWorkerSlots& idle_slots() { return permits_; }
+    std::uint64_t stock_capacity() const { return bytes_; }
+    std::uint64_t matching_capacity() const { return matching_bytes_; }
+    void match_graph(Integer bytes, const std::function<void(Integer)>& work);
     void seal(std::size_t day);
     void acquire_service(unsigned slots, std::uint64_t bytes, std::optional<std::size_t> extraction_day);
     void release_service(unsigned slots, std::uint64_t bytes, bool publication);
@@ -49,6 +53,7 @@ private:
         Work work;
         unsigned slots;
         bool priority_borrow;
+        std::uint64_t input_rows;
         bool waited_for_memory = false;
     };
     struct Day {
@@ -71,7 +76,7 @@ private:
     Day& day(std::size_t index);
 
     const unsigned slots_, prefetch_;
-    const std::uint64_t bytes_;
+    const std::uint64_t bytes_, matching_bytes_;
     OpeningWorkerSlots permits_;
     std::mutex lock_;
     std::condition_variable changed_;
@@ -85,6 +90,7 @@ private:
     unsigned active_ = 0, peak_slots_ = 0, resident_ = 0, peak_resident_ = 0;
     unsigned service_waiters_ = 0, scoring_ = 0, peak_scoring_ = 0, priority_borrowers_ = 0;
     std::uint64_t memory_ = 0, graph_memory_ = 0, peak_memory_ = 0, memory_waits_ = 0;
+    std::uint64_t matching_used_ = 0, matching_peak_ = 0, matching_waits_ = 0;
     std::uint64_t priority_starts_ = 0, priority_overtakes_ = 0, priority_reclaims_ = 0;
     std::uint64_t borrowed_ = 0, borrowed_during_heavy_ = 0, returned_ = 0;
     std::optional<std::size_t> extracting_;

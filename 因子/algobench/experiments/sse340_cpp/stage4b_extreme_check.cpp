@@ -340,6 +340,48 @@ void check_f40(decltype(&match_f40_opening) old) {
     });
 }
 
+void check_f40_components(decltype(&match_f40_opening) old) {
+    constexpr Integer width = 5700;
+    SyntheticStock data(2 * width + 4);
+    std::vector<F40Episode> episodes;
+    const auto add_episode = [&](Integer time, Integer seq, Integer price) {
+        const auto slot = data.add(Side::sell, time, seq, price, 100);
+        episodes.push_back({slot, price, data.stock.window.start + time + second, seq, 100.0});
+    };
+    for (Integer i = 0; i < width; ++i) add_episode(0, i + 1, 101'000 + 100 * i);
+    for (Integer i = 0; i < width; ++i)
+        data.add(Side::sell, 2 * second, width + i + 1, 101'000 + 100 * i, 100);
+    // A separate dense component keeps the two tied rows in the legacy
+    // exact solver while the large component can use the row-max certificate.
+    for (Integer i = 0; i < 2; ++i) add_episode(4 * second, 2 * width + i + 1, 101'000);
+    for (Integer i = 0; i < 2; ++i)
+        data.add(Side::sell, 6 * second, 2 * width + i + 3, 101'000, 100);
+    const F40CandidateOptions options{second, 2 * width, double(width), 1.0, 1e15, 2048.0, 1.0, 0.01};
+    const auto expected = old(data.stock, episodes, options, tight_budget, nullptr, false, nullptr);
+    check(expected.components == 2 && expected.maximum_component_edges == width * width
+        && expected.selected.size() == episodes.size(), "F40 mixed-component fixture has insufficient coverage");
+    for (const int threads : {1, 4, 16}) {
+        OpeningWorkerSlots permits(threads - 1);
+        const auto actual = match_f40_opening(data.stock, episodes, options, tight_budget, &permits);
+        verify_slots(permits, threads - 1);
+        Audit audit;
+        audit.compare(std::tie(expected.scans[1].eligible, expected.scans[1].positive, expected.components,
+                expected.maximum_component_edges),
+            std::tie(actual.scans[1].eligible, actual.scans[1].positive, actual.components, actual.maximum_component_edges));
+        compare_records(audit, expected.selected, actual.selected);
+        audit.report("f40_components", threads);
+    }
+    for (const int threads : {1, 16}) {
+        benchmark(threads == 1 ? "f40_components_1T" : "f40_components_16T", [&](bool revised) {
+            OpeningWorkerSlots permits(threads - 1);
+            StreamTimings timing{};
+            (revised ? match_f40_opening : old)(data.stock, episodes, options, tight_budget, &permits, false, &timing);
+            verify_slots(permits, threads - 1);
+            return (timing[f40_sell_graph_ns] + timing[f40_sell_solve_ns]) / 1e9;
+        });
+    }
+}
+
 void check_repost(Repost old) {
     constexpr Integer width = 2600, changes = 900;
     SyntheticStock data(width + changes);
@@ -501,7 +543,14 @@ void check_full(decltype(&opening_scored_orders) old, const char* runtime) {
     for (const int threads : {1, 4, 16}) {
         OpeningWorkerSlots slots(threads - 1);
         StreamTimings timing{};
-        const auto actual = opening_scored_orders(replay, window, p, {tight_budget, &slots, &timing});
+        unsigned graph_admissions = 0;
+        const OpeningGraphAdmission admit{tight_budget, [&](Integer bytes, const auto& work) {
+            ++graph_admissions;
+            check(bytes > 0 && bytes <= tight_budget, "invalid estimated stock graph budget");
+            work(bytes);
+        }};
+        const auto actual = opening_scored_orders_admitted(replay, window, p, {tight_budget, &slots, &timing}, admit);
+        check(graph_admissions == 2, "matching did not acquire two stage-local graph reservations");
         verify_slots(slots, threads - 1);
         Audit audit;
         compare_full(audit, expected, actual);
@@ -511,31 +560,36 @@ void check_full(decltype(&opening_scored_orders) old, const char* runtime) {
             << " template_winners=" << actual.template_winners.size() << " f40_workers=" << timing[f40_workers]
             << " bbo_workers=" << timing[f42_workers] << std::endl;
     }
-    benchmark("full_scoring", [&](bool revised) {
-        OpeningWorkerSlots permits(15);
-        StreamTimings timing{};
-        (revised ? opening_scored_orders : old)(replay, window, p, {tight_budget, &permits, &timing});
-        verify_slots(permits, 15);
-        return timing[f42_own_sell_scan_ns] / 1e9;
-    });
+    for (const int threads : {1, 16}) {
+        benchmark(threads == 1 ? "full_scoring_1T" : "full_scoring_16T", [&](bool revised) {
+            OpeningWorkerSlots permits(threads - 1);
+            StreamTimings timing{};
+            (revised ? opening_scored_orders : old)(replay, window, p, {tight_budget, &permits, &timing});
+            verify_slots(permits, threads - 1);
+            return timing[f42_own_sell_scan_ns] / 1e9;
+        });
+    }
 }
 
 }  // namespace
 
 int main(int argc, char** argv) {
     try {
-        check(argc == 4, "usage: sse340_stage4b_extreme_check BASELINE_SO RUNTIME_JSON bbo|f40|repost|full|all");
+        check(argc == 4, "usage: sse340_stage4b_extreme_check BASELINE_SO RUNTIME_JSON bbo|f40|f40-components|repost|full|all");
         const Baseline base(argv[1]);
         const std::string_view suite(argv[3]);
         if (suite == "bbo" || suite == "all")
             check_bbo(base.lookup<Bbo>("_ZN6sse34019opening_bbo_matchesERKNS_21OpeningCandidateStockESt4spanIKNS_14OpeningBboMoveELm18446744073709551615EERKSt5arrayINS_17OpeningBboOptionsELm2EElPSt18counting_semaphoreILl16EERKSt8functionIFvlmdbEERKSF_IFvmRKNS_15OpeningBboMatchEEEPS7_ImLm30EE"));
         if (suite == "f40" || suite == "all")
             check_f40(base.lookup<decltype(&match_f40_opening)>("_ZN6sse34017match_f40_openingERKNS_21OpeningCandidateStockESt4spanIKNS_10F40EpisodeELm18446744073709551615EERKNS_19F40CandidateOptionsElPSt18counting_semaphoreILl16EEbPSt5arrayImLm30EE"));
+        if (suite == "f40-components")
+            check_f40_components(base.lookup<decltype(&match_f40_opening)>("_ZN6sse34017match_f40_openingERKNS_21OpeningCandidateStockESt4spanIKNS_10F40EpisodeELm18446744073709551615EERKNS_19F40CandidateOptionsElPSt18counting_semaphoreILl16EEbPSt5arrayImLm30EE"));
         if (suite == "repost" || suite == "all")
             check_repost(base.lookup<Repost>("_ZN6sse34022opening_repost_factorsERKNS_21OpeningCandidateStockERKNS_20OpeningRepostOptionsERKSt8functionIFvlmdbEERKS6_IFvmRKNS_17OpeningPairWinnerEEE"));
         if (suite == "full" || suite == "all")
             check_full(base.lookup<decltype(&opening_scored_orders)>("_ZN6sse34021opening_scored_ordersERKNS_13OpeningReplayERKNS_6WindowERKNS_22OpeningScoreParametersERKNS_21OpeningScoreResourcesE"), argv[2]);
-        check(suite == "all" || suite == "bbo" || suite == "f40" || suite == "repost" || suite == "full", "unknown Stage 4B suite");
+        check(suite == "all" || suite == "bbo" || suite == "f40" || suite == "f40-components"
+            || suite == "repost" || suite == "full", "unknown Stage 4B suite");
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << std::endl;

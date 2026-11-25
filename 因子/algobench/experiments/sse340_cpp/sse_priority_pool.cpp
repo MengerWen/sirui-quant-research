@@ -4,9 +4,11 @@
 #include <arrow/api.h>
 
 namespace sse340::driver {
-PriorityPool::PriorityPool(unsigned slots, std::uint64_t bytes, unsigned prefetch_days)
-    : slots_(slots), prefetch_(prefetch_days), bytes_(bytes), permits_(std::min(slots, 16U)) {
+PriorityPool::PriorityPool(unsigned slots, std::uint64_t bytes, unsigned prefetch_days, std::uint64_t matching_bytes)
+    : slots_(slots), prefetch_(prefetch_days), bytes_(bytes - matching_bytes), matching_bytes_(matching_bytes),
+      permits_(std::min(slots, 16U)) {
     require(slots >= 1 && slots <= 16 && prefetch_ >= 1 && prefetch_ <= 2, "invalid fast slot pool limits");
+    require(matching_bytes < bytes, "matching pool leaves no stock memory");
     workers_.reserve(slots_);
     try {
         for (unsigned i = 0; i < slots_; ++i) workers_.emplace_back([this] { worker(); });
@@ -56,7 +58,43 @@ void PriorityPool::fail(std::exception_ptr error) {
 
 void PriorityPool::admit(std::uint64_t bytes) {
     memory_ += bytes;
-    peak_memory_ = std::max(peak_memory_, memory_);
+    peak_memory_ = std::max(peak_memory_, memory_ + matching_used_);
+}
+
+void PriorityPool::match_graph(Integer bytes, const std::function<void(Integer)>& work) {
+    require(bytes > 0 && static_cast<std::uint64_t>(bytes) <= matching_bytes_, "invalid matching graph reservation");
+    bool waiting;
+    {
+        std::unique_lock lock(lock_);
+        const auto fits = [&] { return static_cast<std::uint64_t>(bytes) <= matching_bytes_ - matching_used_; };
+        waiting = !fits();
+        if (waiting) {
+            ++matching_waits_;
+            permits_.release();
+            changed_.wait(lock, [&] { return stopped_ || fits(); });
+        }
+        if (stopped_) {
+            lock.unlock();
+            if (waiting) permits_.acquire();
+            check();
+        }
+        matching_used_ += bytes;
+        matching_peak_ = std::max(matching_peak_, matching_used_);
+        peak_memory_ = std::max(peak_memory_, memory_ + matching_used_);
+    }
+    if (waiting) permits_.acquire();
+    const auto release = [&] {
+        const std::lock_guard lock(lock_);
+        matching_used_ -= bytes;
+        changed_.notify_all();
+    };
+    try {
+        work(bytes);
+    } catch (...) {
+        release();
+        throw;
+    }
+    release();
 }
 
 bool PriorityPool::can_retain(std::uint64_t bytes, std::uint64_t graph) const {
@@ -87,7 +125,7 @@ void PriorityPool::begin(std::size_t index, std::uint64_t bytes, std::uint64_t c
 }
 
 void PriorityPool::submit(std::size_t index, StockClass kind, std::uint64_t bytes, Buffers buffers,
-        Work work, unsigned slots, std::uint64_t private_input_bytes, bool priority_borrow) {
+        Work work, unsigned slots, std::uint64_t private_input_bytes, bool priority_borrow, std::uint64_t input_rows) {
     std::unique_lock lock(lock_);
     require(bytes <= bytes_ && bytes <= day(index).compute_limit && slots >= 1 && slots <= slots_,
             "stock exceeds shared resource budget");
@@ -106,8 +144,10 @@ void PriorityPool::submit(std::size_t index, StockClass kind, std::uint64_t byte
     require(!item.sealed, "stock submitted after input finished");
     admit(added());
     for (const auto& buffer : buffers) ++retained_[buffer.get()];
-    item.stocks[static_cast<std::size_t>(kind)].push_back(
-        {bytes, private_input_bytes, std::move(buffers), std::move(work), slots, priority_borrow});
+    auto& queue = item.stocks[static_cast<std::size_t>(kind)];
+    const auto position = std::upper_bound(queue.begin(), queue.end(), input_rows,
+        [](auto rows, const Stock& stock) { return rows > stock.input_rows; });
+    queue.insert(position, {bytes, private_input_bytes, std::move(buffers), std::move(work), slots, priority_borrow, input_rows});
     ++item.pending;
     pending_graphs_.insert(bytes);
     changed_.notify_all();
@@ -329,6 +369,8 @@ Json PriorityPool::metrics() {
     observe();
     return {{"peak_active_slots", peak_slots_}, {"peak_scoring_slots", peak_scoring_},
         {"peak_resident_days", peak_resident_}, {"peak_reserved_bytes", peak_memory_},
+        {"matching_pool_bytes", matching_bytes_}, {"peak_matching_reserved_bytes", matching_peak_},
+        {"matching_backpressure_waits", matching_waits_},
         {"memory_backpressure_waits", memory_waits_}, {"priority_0_starts", priority_starts_},
         {"priority_0_overtakes", priority_overtakes_}, {"priority_0_reclaims", priority_reclaims_},
         {"next_day_starts", borrowed_}, {"next_day_starts_during_oldest_heavy", borrowed_during_heavy_},

@@ -98,8 +98,8 @@ static Observations observe(const StockDay& day, const Evaluation& eval, const S
         }
         return out;
     }
-    const auto columns = eligible_orders(stock);
     if (stage == 1) {
+        const auto columns = eligible_orders(stock);
         Observations out{{"search_wall_seconds", {}}, {"search_event_gate", {}}, {"price_upper_ticks", {}}};
         for (const auto& episode : episodes) {
             const auto& axis = columns[lane(stock.orders[episode.order_slot].side)];
@@ -122,6 +122,7 @@ static Observations observe(const StockDay& day, const Evaluation& eval, const S
         parameters.maximum_price, scales.wall, scales.events, scales.price, scales.quantity,
         stage == 2 ? 0.0 : parameters.penalty, static_cast<double>(day.tick), true};
     if (stage == 2) {
+        const auto columns = eligible_orders(stock);
         Axes rows;
         for (std::size_t i = 0; i < episodes.size(); ++i) rows[lane(stock.orders[episodes[i].order_slot].side)].push_back(i);
         Values best(episodes.size(), 0.0);
@@ -156,17 +157,7 @@ static Observations observe(const StockDay& day, const Evaluation& eval, const S
     };
     const auto matching = [&] {
         if (!pool) return match(resources.graph_budget_bytes);
-        std::uint64_t edges = 0;
-        for (const auto& episode : episodes) {
-            const auto& axis = columns[lane(stock.orders[episode.order_slot].side)];
-            const auto after = [&](Integer time, std::size_t slot) { return time < stock.orders[slot].life->submit_ts; };
-            const auto first = std::upper_bound(axis.begin(), axis.end(), episode.end_time, after);
-            const auto last = std::upper_bound(first, axis.end(), episode.end_time + options.wall_ns, after);
-            edges += last - first;
-        }
-        const auto nodes = episodes.size() + stock.orders.size();
-        const auto base = szse_calibration::f40_reservation(*pool, nodes, edges);
-        const auto bytes = std::min<std::uint64_t>(pool->stock_limit(), base + (16ULL << 20) + 80 * nodes);
+        const auto bytes = opening_f40_graph_bytes(stock, episodes, options, pool->stock_limit());
         const auto lease = pool->acquire(bytes, resources.idle_slots);
         return match(bytes);
     }();

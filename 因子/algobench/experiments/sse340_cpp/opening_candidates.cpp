@@ -1496,6 +1496,45 @@ std::vector<OpeningBboMatch> solve_bbo_side(const OpeningCandidateStock& stock, 
 
 }  // namespace
 
+Integer opening_bbo_graph_bytes(const OpeningCandidateStock& stock, std::span<const OpeningBboMove> moves,
+    const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, Integer maximum) {
+    constexpr Integer scratch = 64LL << 20, node_bytes = 512, edge_bytes = 192;
+    const auto nodes = std::ssize(stock.orders) + std::ssize(stock.retreats) + std::ssize(moves);
+    if (maximum <= scratch || nodes > (maximum - scratch) / node_bytes) return maximum;
+    const auto fixed = scratch + node_bytes * nodes;
+    const auto limit = (maximum - fixed) / edge_bytes;
+    std::array<std::vector<Integer>, 2> quote_times, cancel_times;
+    for (const auto& move : moves) quote_times[move.bid_changed ? 0 : 1].push_back(move.timestamp);
+    for (const auto& cancel : stock.retreats) {
+        const auto& order = stock.orders[cancel.owner];
+        if (order.order->has_add() && order.life->price > 0)
+            cancel_times[side_index(order.side)].push_back(cancel.timestamp);
+    }
+    for (auto& axis : quote_times) std::ranges::sort(axis);
+    for (auto& axis : cancel_times) std::ranges::sort(axis);
+    Integer edges = 0;
+    for (std::size_t factor = 0; factor < options.size(); ++factor) {
+        const auto reach = options[factor].pair.candidate_window_ns;
+        for (std::size_t side = 0; side < cancel_times.size(); ++side) {
+            const auto& quotes = quote_times[side ^ factor];
+            const auto& cancels = cancel_times[side];
+            if (quotes.empty() || cancels.empty()) continue;
+            for (auto slot : stock.replacement_axes[side]) {
+                const auto submit = stock.orders[slot].life->submit_ts;
+                const auto cancel = std::lower_bound(cancels.begin(), cancels.end(), submit - reach);
+                if (cancel == cancels.end() || *cancel > submit + reach) continue;
+                // Each lane stores at most one edge per replacement and
+                // quote. The action is anchored at the earlier endpoint.
+                const auto earliest = std::min(submit, *cancel) - opening_pair_window_ns;
+                const auto first = std::lower_bound(quotes.begin(), quotes.end(), earliest);
+                edges += std::upper_bound(first, quotes.end(), submit) - first;
+                if (edges > limit) return maximum;
+            }
+        }
+    }
+    return std::clamp(fixed + edges * edge_bytes, std::min<Integer>(default_graph_bytes, maximum), maximum);
+}
+
 OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::span<const OpeningBboMove> moves,
     const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, Integer graph_budget_bytes,
     OpeningWorkerSlots* idle_slots, const OpeningOrderScoreSink& sink, const OpeningBboEvidenceSink& evidence,

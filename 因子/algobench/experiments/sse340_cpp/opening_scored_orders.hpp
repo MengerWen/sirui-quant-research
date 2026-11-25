@@ -42,6 +42,11 @@ private:
 
 std::string opening_date(Integer midnight);
 
+struct OpeningGraphAdmission {
+    Integer maximum_bytes;
+    std::function<void(Integer, const std::function<void(Integer)>&)> run;
+};
+
 struct OpeningScoreResources {
     Integer graph_budget_bytes = default_graph_bytes;
     OpeningWorkerSlots* idle_slots = nullptr;
@@ -106,5 +111,7 @@ struct OpeningScoredStock {
 
 OpeningScoredStock opening_scored_orders(const OpeningReplay& replay, const Window& window,
     const OpeningScoreParameters& parameters, const OpeningScoreResources& resources = {});
+OpeningScoredStock opening_scored_orders_admitted(const OpeningReplay&, const Window&,
+    const OpeningScoreParameters&, const OpeningScoreResources&, const OpeningGraphAdmission&);
 
 }  // namespace sse340

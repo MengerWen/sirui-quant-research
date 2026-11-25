@@ -2,6 +2,7 @@
 #include "frozen_contract.hpp"
 #include "receipt_store.hpp"
 #include "daily_support.hpp"
+#include "opening_source_priority.hpp"
 #include "../szse_calibration_cpp/stock_pipeline.hpp"
 #include "../szse_calibration_cpp/graph_pool.hpp"
 #include "../object_publication/internal.hpp"
@@ -195,6 +196,7 @@ std::uint64_t collect_days(const Json& inputs, const feed::Fetch& live, const fs
                     auto& source = sources[i].emplace(inputs[i], live, root);
                     auto per_day = options;
                     per_day.stop = stop;
+                    sse340::prioritize_opening_workload(source.plan, options.query_workers);
                     source.metrics = feed::stream(source.plan, source.transport, [&](feed::Stock stock) {
                         std::uint64_t rows = 0, activity = 0;
                         for (const auto& [name, table] : stock.tables) {
@@ -485,10 +487,10 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     source_options.inflight_bytes = 3ULL * source_options.query_workers * feed::hard_bytes;
     const auto source_bytes = 2 * (source_options.page_bytes + source_options.inflight_bytes);
     constexpr std::uint64_t admission_limit = 94ULL << 30;
-    const auto support_cache = std::min<std::uint64_t>(support_memory / 16, 256ULL << 20);
+    const auto support_cache = support_memory / 4;
     const auto reserved = budget + workers * static_cast<std::uint64_t>(workspace)
         + std::max<std::uint64_t>(support_memory, 2 * daily_support_budget) + daily_support_budget
-        + support_cache + source_bytes;
+        + 2 * support_cache + source_bytes;
     if (reserved >= admission_limit) throw std::invalid_argument("SSE fixed reservations exceed memory admission");
     const auto graph_headroom = admission_limit - reserved;
     const auto pool_bytes = job.value("graph_pool_bytes", graph_headroom);
@@ -526,7 +528,7 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     }();
     const auto support_budget = job.value("temporary_support_bytes", std::uint64_t{8} << 30);
     if (!support_budget) throw std::invalid_argument("temporary support budget must be positive");
-    DailySupports supports(support_budget, support_cache);
+    DailySupports supports(support_budget, support_cache, support_cache);
     StructuralDays structural_days;
     StageIds ids;
     std::uint64_t retained_peak = 0, reserved_peak = 0;
@@ -648,6 +650,7 @@ Json calibrate(const Json& job, const fs::path& manifest) {
         {"source_query_workers", source_options.query_workers}, {"admitted_memory_limit_bytes", admission_limit},
         {"fused_cost_match", fused_cost_match},
         {"temporary_support_peak_bytes", supports.peak_bytes()},
+        {"resident_support_peak_bytes", supports.resident_peak_bytes()},
         {"cpu_seconds_before_receipt", static_cast<double>(std::clock() - cpu) / CLOCKS_PER_SEC},
         {"wall_seconds_before_receipt", std::chrono::duration<double>(Clock::now() - started).count()}};
     receipt["content_sha256"] = hash(receipt);

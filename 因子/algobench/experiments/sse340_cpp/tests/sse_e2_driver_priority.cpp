@@ -108,6 +108,41 @@ void dynamic_borrow() {
     require(used == 16 && protected_between_phases && next.wait_for(0ms) == std::future_status::ready,
         "oldest heavy stock did not retain access to the shared worker pool");
 }
+
+void matching_memory() {
+    std::promise<void> entered, release, second_ready;
+    auto unblock = release.get_future();
+    auto second = second_ready.get_future();
+    Pool pool(3, 120, 1, 70);
+    pool.begin(0, 10, 30, [] {});
+    pool.submit(0, Pool::StockClass::heavy, 10, {}, [&] {
+        pool.match_graph(60, [&](auto bytes) {
+            require(bytes == 60, "wrong heavy graph quota");
+            entered.set_value();
+            unblock.wait();
+        });
+    });
+    entered.get_future().wait();
+    pool.submit(0, Pool::StockClass::normal, 10, {}, [&] {
+        pool.match_graph(40, [&](auto bytes) {
+            require(bytes == 40, "wrong second graph quota");
+            second_ready.set_value();
+        });
+    });
+    const auto deadline = std::chrono::steady_clock::now() + 2s;
+    while (std::chrono::steady_clock::now() < deadline && pool.metrics().at("matching_backpressure_waits") == 0
+            && second.wait_for(1ms) == std::future_status::timeout) {}
+    const bool blocked = second.wait_for(0ms) == std::future_status::timeout;
+    release.set_value();
+    pool.seal(0);
+    pool.close();
+    while (auto item = pool.next_publication()) pool.published(item->reservation);
+    const auto metrics = pool.metrics();
+    require(blocked && second.wait_for(0ms) == std::future_status::ready
+            && metrics.at("peak_matching_reserved_bytes") == 60 && metrics.at("matching_backpressure_waits") == 1
+            && metrics.at("peak_reserved_bytes") <= 120,
+        "matching graph reservations did not borrow and return bounded workspace");
+}
 }  // namespace
 
 int main() {
@@ -115,6 +150,7 @@ int main() {
         priority();
         memory();
         dynamic_borrow();
+        matching_memory();
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

@@ -640,7 +640,7 @@ bool full_mode(std::string_view mode) {
 Buffer run(Buffer input, std::string_view mode, const char* runtime_path
 #ifdef SSE340_STAGE2C
     , const OpeningRuntime* bound_runtime = nullptr, const OpeningScoreResources* bound_resources = nullptr,
-    OpeningFactorRow* fast_row = nullptr
+    OpeningFactorRow* fast_row = nullptr, const OpeningGraphAdmission* admission = nullptr
 #endif
 ) {
     const bool full = full_mode(mode);
@@ -722,7 +722,8 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
             OpeningScoreResources local_resources;
             if (mode == "opening-full-audit-parallel") local_resources.idle_slots = &slots;
             const auto& resources = bound_resources ? *bound_resources : local_resources;
-            scored = opening_scored_orders(replay, page.window, *params, resources);
+            scored = admission ? opening_scored_orders_admitted(replay, page.window, *params, resources, *admission)
+                               : opening_scored_orders(replay, page.window, *params, resources);
         }
         measure(old_score_ns);
         if (fast_row) {
@@ -870,13 +871,23 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
 }  // namespace
 
 #ifdef SSE340_STAGE2C
-OpeningFactorRow sse340::opening_factor_row(std::shared_ptr<arrow::Buffer> input,
-    const OpeningRuntime& runtime, const OpeningScoreResources& resources) {
+static OpeningFactorRow factor_row(std::shared_ptr<arrow::Buffer> input, const OpeningRuntime& runtime,
+    const OpeningScoreResources& resources, const OpeningGraphAdmission* admission) {
     if (!input || input->size() <= 0 || input->size() > max_envelope_bytes)
         throw std::invalid_argument("invalid page input or byte limit");
     OpeningFactorRow result;
-    (void)run(std::move(input), "opening-full", nullptr, &runtime, &resources, &result);
+    (void)run(std::move(input), "opening-full", nullptr, &runtime, &resources, &result, admission);
     return result;
+}
+
+OpeningFactorRow sse340::opening_factor_row(std::shared_ptr<arrow::Buffer> input,
+    const OpeningRuntime& runtime, const OpeningScoreResources& resources) {
+    return factor_row(std::move(input), runtime, resources, nullptr);
+}
+
+OpeningFactorRow sse340::opening_factor_row_admitted(std::shared_ptr<arrow::Buffer> input,
+    const OpeningRuntime& runtime, const OpeningScoreResources& resources, const OpeningGraphAdmission& admission) {
+    return factor_row(std::move(input), runtime, resources, &admission);
 }
 
 std::shared_ptr<arrow::Buffer> sse340::opening_full_page(std::shared_ptr<arrow::Buffer> input,

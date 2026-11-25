@@ -156,6 +156,7 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
         std::vector<Position> rows, columns;
         std::vector<Integer> offsets{0};
         Integer first_edge{};
+        bool certified{};
         bool dense() const { return std::max(rows.size(), columns.size()) <= 128; }
     };
     std::vector<Position> component_rank(rows.size(), -1), column_rank(columns.size(), -1);
@@ -185,14 +186,15 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
     for (const auto& component : components)
         result.max_edges = std::max(result.max_edges, component.offsets.back());
 
+    Integer edge_count = result.scan.positive;
     if (summarize && !whole_dense && result.max_edges >= f40_assignment::priced_threshold) {
         // Same rounded-objective certificate as Csr::select_unique_row_maxima.
         // Distinct winners that strictly beat every alternative and each row's
         // private dummy form the unique optimum in the existing axis order.
         std::vector<bool> used(columns.size());
-        const auto certified = std::all_of(components.begin(), components.end(), [&](const auto& component) {
-            if (component.dense()) return false;
-            return std::all_of(component.rows.begin(), component.rows.end(), [&](Position row) {
+        for (auto& component : components) {
+            if (component.dense()) continue;
+            component.certified = std::all_of(component.rows.begin(), component.rows.end(), [&](Position row) {
                 const auto [weight, runner_up, column] = maxima[row];
                 if (column < 0 || used[column] ||
                         !(weight - options.penalty >
@@ -201,19 +203,33 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
                 used[column] = true;
                 return true;
             });
-        });
-        if (certified) {
-            for (const auto& component : components)
-                for (auto row : component.rows) {
-                    const auto& maximum = maxima[row];
-                    result.selected.push_back({rows[row], columns[maximum.column], maximum.weight});
-                }
+            if (!component.certified) continue;
+            for (auto row : component.rows) {
+                const auto& maximum = maxima[row];
+                result.selected.push_back({rows[row], columns[maximum.column], maximum.weight});
+            }
+            edge_count -= component.offsets.back();
+        }
+        if (!edge_count) {
             if (timings) timings[1] = clock.step();
             return result;
         }
     }
 
-    const auto edge_count = result.scan.positive;
+    std::vector<std::size_t> remaining_rows;
+    std::vector<Position> row_ranks;
+    auto fill_rows = rows;
+    if (edge_count != result.scan.positive) {
+        for (const auto& component : components)
+            if (component.certified)
+                for (auto row : component.rows) degrees[row] = 0;
+        for (Position row = 0; row < std::ssize(rows); ++row) {
+            if (!degrees[row]) continue;
+            row_ranks.push_back(row);
+            remaining_rows.push_back(rows[row]);
+        }
+        fill_rows = remaining_rows;
+    }
     constexpr Integer edge_bytes = sizeof(Position) + sizeof(double);
     if (edge_count > budget.capacity() / edge_bytes) throw OpeningBudgetExceeded();
     retained.grow(edge_count * edge_bytes);
@@ -228,6 +244,7 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
     std::vector<Integer> row_begin(rows.size()), row_written(rows.size());
     Integer first_edge = 0;
     for (auto& component : components) {
+        if (component.certified) continue;
         component.first_edge = first_edge;
         for (std::size_t i = 0; i < component.rows.size(); ++i)
             row_begin[component.rows[i]] = first_edge + component.offsets[i];
@@ -244,14 +261,15 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
     auto graph_weights = std::make_unique_for_overwrite<double[]>(edge_count);
     const auto fill = [&]<bool Capture>() {
         OpeningGraphBudget::Reservation fill_workspace(budget);
-        return visit_f40_scored_tiles(stock, episodes, rows, columns, options, idle_slots, scan_limit,
+        return visit_f40_scored_tiles(stock, episodes, fill_rows, columns, options, idle_slots, scan_limit,
             [&](int workers, std::size_t) {
                 result.assignment_workers = workers;
                 fill_workspace.grow((workers - 1) * (32 * 16'384));
             },
             [&](int, std::size_t, const F40ScoredTile& tile) {
                 Integer row = -1, local = 0, begin = 0, count = 0;
-                const auto positive = tile.visit_positive(options.penalty, [&](Integer left, Integer right, double weight) {
+                const auto positive = tile.visit_positive(options.penalty, [&](Integer fill_row, Integer right, double weight) {
+                    const Integer left = row_ranks.empty() ? fill_row : row_ranks[fill_row];
                     if (row != left) {
                         if (row >= 0) row_written[row] = local;
                         row = left;
@@ -272,11 +290,12 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
             }, f40_assignment::reverse_threshold);
     };
     const auto filled = audit ? fill.operator()<true>() : fill.operator()<false>();
-    if (filled.eligible != result.scan.eligible || filled.positive != edge_count || row_written != degrees)
+    if ((row_ranks.empty() && filled.eligible != result.scan.eligible) || filled.positive != edge_count || row_written != degrees)
         throw std::logic_error("F40 count and fill passes differ");
 
     if (timings) timings[1] = clock.step();
     for (const auto& component : components) {
+        if (component.certified) continue;
         const auto edges = component.offsets.back();
         const f40_assignment::CsrView view{component.offsets,
             {graph_columns.get() + component.first_edge, static_cast<std::size_t>(edges)},
@@ -315,6 +334,30 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
 }
 
 }  // namespace
+
+Integer opening_f40_graph_bytes(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
+    const F40CandidateOptions& options, Integer maximum) {
+    const auto nodes = std::ssize(episodes) + std::ssize(stock.orders);
+    constexpr Integer minimum = 64LL << 20, scratch = 16LL << 20, node_bytes = 336, edge_bytes = 32;
+    if (maximum <= scratch || nodes > (maximum - scratch) / node_bytes) return maximum;
+    const auto fixed = scratch + node_bytes * nodes;
+    const auto limit = (maximum - fixed) / edge_bytes;
+    std::array<std::vector<Integer>, 2> submits;
+    for (const auto& order : stock.orders)
+        if ((options.public_price || order.order->has_add()) && order.life->count_eligible
+                && order.life->price > 0 && order.life->quantity > 0)
+            submits[side_index(order.side)].push_back(order.life->submit_ts);
+    for (auto& side : submits) std::ranges::sort(side);
+    Integer edges = 0;
+    for (const auto& episode : episodes) {
+        const auto& axis = submits[side_index(stock.orders[episode.order_slot].side)];
+        const auto first = std::upper_bound(axis.begin(), axis.end(), episode.end_time);
+        const auto last = std::upper_bound(first, axis.end(), episode.end_time + options.wall_ns);
+        edges += last - first;
+        if (edges > limit) return maximum;
+    }
+    return std::clamp(fixed + edges * edge_bytes, std::min(minimum, maximum), maximum);
+}
 
 static F40Matching match_f40(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
     const F40CandidateOptions& options, Integer graph_budget_bytes, OpeningWorkerSlots* idle_slots,

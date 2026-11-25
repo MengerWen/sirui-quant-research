@@ -6,8 +6,11 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
-#include <numeric>
 #include <queue>
+#ifdef __linux__
+#include <linux/magic.h>
+#include <sys/vfs.h>
+#endif
 
 namespace sse_calibration {
 namespace {
@@ -133,31 +136,19 @@ struct Cursor {
     }
 };
 
-template<class Visit>
-bool visit_prefix(const fs::path& path, std::int64_t count, double divisor, double total, Visit&& visit) {
-    std::ifstream input(path, std::ios::binary);
-    Reader file(input, 0, count);
-    Point point;
-    double running = 0.0, compensation = 0.0, previous = 0.0;
-    bool ordered = true;
-    for (std::int64_t row = 0; file.next(point); ++row) {
-        const auto corrected = point.weight / divisor - compensation;
-        const auto updated = running + corrected;
-        compensation = (updated - running) - corrected;
-        running = updated;
-        const auto cumulative = row + 1 == count ? total : running;
-        ordered &= cumulative >= previous;
-        previous = cumulative;
-        visit(point, cumulative);
-    }
-    return ordered;
-}
-
 }  // namespace
 
-DailySupports::DailySupports(std::uint64_t disk_limit, std::uint64_t memory_limit)
+DailySupports::DailySupports(std::uint64_t disk_limit, std::uint64_t memory_limit,
+        [[maybe_unused]] std::uint64_t tmpfs_limit)
     : limit_(disk_limit), memory_limit_(memory_limit) {
     const auto scratch = fs::temp_directory_path();
+#ifdef __linux__
+    struct statfs filesystem{};
+    if (::statfs(scratch.c_str(), &filesystem) != 0)
+        throw std::runtime_error("cannot inspect SSE temporary support filesystem");
+    if (filesystem.f_type == TMPFS_MAGIC || filesystem.f_type == RAMFS_MAGIC)
+        limit_ = std::min(limit_, tmpfs_limit);
+#endif
     limit_ = std::min(limit_, fs::space(scratch).available);
     auto pattern = (scratch / "sse-calibration-support-XXXXXX").string();
     if (!::mkdtemp(pattern.data())) throw std::runtime_error("cannot create SSE support scratch directory");
@@ -194,6 +185,7 @@ void DailySupports::add(const std::string& key, szse_calibration::Support suppor
     const auto bytes = memory_bytes(support);
     if (bytes <= memory_limit_ - memory_used_) {
         memory_used_ += bytes;
+        memory_peak_ = std::max(memory_peak_, memory_used_);
         runs_[key].push_back({0, count, support.eligible, weights.total(), std::move(support)});
         return;
     }
@@ -234,128 +226,137 @@ SupportEstimate DailySupports::estimate(const std::string& key, std::span<const 
         return {szse_calibration::quantiles(merged, probabilities),
             with_quality ? szse_calibration::quality(merged) : Json{}};
     }
-    const auto merged = next_path();
-    std::int64_t eligible = 0, count = 0;
-    const auto max_bytes = std::accumulate(runs.begin(), runs.end(), std::uint64_t{}, [&](auto total, const auto& run) {
-        eligible += run.eligible;
-        return total + run.count * sizeof(Point);
-    });
-    reserve(max_bytes);
     disk->second.file.close();
     if (!disk->second.file) throw std::runtime_error("cannot close SSE temporary support");
     std::ifstream input(disk->second.path, std::ios::binary);
-    std::ofstream combined(merged, std::ios::binary);
-    Writer output(combined);
-    std::priority_queue<Cursor, std::vector<Cursor>, std::greater<Cursor>> cursors;
-    std::vector<Reader> readers;
-    readers.reserve(runs.size());
-    for (std::size_t day = 0; day < runs.size(); ++day) {
-        const auto& run = runs[day];
-        readers.emplace_back(input, run.offset, run.count, run.memory.values.empty() ? nullptr : &run.memory);
-        Cursor cursor{{}, day};
-        if (readers.back().next(cursor.point)) cursors.push(cursor);
-    }
-
-    ExactSum scratch, merged_total;
-    Values terms;
-    terms.reserve(runs.size());
-    while (!cursors.empty()) {
-        const auto value = cursors.top().point.value;
-        terms.clear();
-        do {
-            auto cursor = cursors.top();
-            cursors.pop();
-            terms.push_back(cursor.point.weight / (runs[cursor.day].weight * static_cast<double>(runs.size())));
-            if (readers[cursor.day].next(cursor.point)) cursors.push(cursor);
-        } while (!cursors.empty() && cursors.top().point.value == value);
-        double weight = terms.front();
-        if (terms.size() == 2) weight += terms[1];
-        else if (terms.size() > 2) {
-            std::ranges::sort(terms);
-            scratch.clear();
-            for (const auto term : terms) scratch.add(term);
-            weight = scratch.total();
+    if (!input) throw std::runtime_error("cannot open SSE temporary support");
+    std::int64_t eligible = 0;
+    for (const auto& run : runs) eligible += run.eligible;
+    const auto merge = [&](const auto& consume) {
+        std::priority_queue<Cursor, std::vector<Cursor>, std::greater<Cursor>> cursors;
+        std::vector<Reader> readers;
+        readers.reserve(runs.size());
+        for (std::size_t day = 0; day < runs.size(); ++day) {
+            const auto& run = runs[day];
+            readers.emplace_back(input, run.offset, run.count, run.memory.values.empty() ? nullptr : &run.memory);
+            Cursor cursor{{}, day};
+            if (readers.back().next(cursor.point)) cursors.push(cursor);
         }
-        output.push({value, weight});
-        merged_total.add(weight);
+        ExactSum tied;
+        Values terms;
+        terms.reserve(runs.size());
+        while (!cursors.empty()) {
+            const auto value = cursors.top().point.value;
+            terms.clear();
+            do {
+                auto cursor = cursors.top();
+                cursors.pop();
+                terms.push_back(cursor.point.weight / (runs[cursor.day].weight * static_cast<double>(runs.size())));
+                if (readers[cursor.day].next(cursor.point)) cursors.push(cursor);
+            } while (!cursors.empty() && cursors.top().point.value == value);
+            double weight = terms.front();
+            if (terms.size() == 2) weight += terms[1];
+            else if (terms.size() > 2) {
+                std::ranges::sort(terms);
+                tied.clear();
+                for (const auto term : terms) tied.add(term);
+                weight = tied.total();
+            }
+            consume(Point{value, weight});
+        }
+    };
+
+    // Read the original sorted runs for each pass. The digest still covers
+    // the count, all merged values, then all merged weights in that order.
+    std::uint64_t count = 0;
+    ExactSum sum;
+    merge([&](Point point) {
         ++count;
+        sum.add(point.weight);
+    });
+    const auto divisor = sum.total();
+    std::optional<objects::detail::StreamHash> digest;
+    if (with_quality) {
+        digest.emplace();
+        digest->add(bytes_of(count));
     }
-    output.flush();
-    combined.close();
-    if (!combined) throw std::runtime_error("cannot close merged SSE support");
-    readers.clear();
+    std::array<double, 1024> digest_values;
+    std::size_t buffered = 0;
+    const auto flush_digest = [&] {
+        if (buffered) {
+            digest->add({reinterpret_cast<const char*>(digest_values.data()), buffered * sizeof(double)});
+            buffered = 0;
+        }
+    };
+    const auto hash = [&](double value) {
+        if (!digest) return;
+        digest_values[buffered++] = value;
+        if (buffered == digest_values.size()) flush_digest();
+    };
+    sum.clear();
+    merge([&](Point point) {
+        sum.add(point.weight / divisor);
+        hash(point.value);
+    });
+    flush_digest();
+    const auto total = sum.total();
+    const auto visit_prefix = [&](const auto& visit) {
+        double running = 0.0, compensation = 0.0, previous = 0.0;
+        bool ordered = true;
+        std::uint64_t row = 0;
+        merge([&](Point point) {
+            const auto corrected = point.weight / divisor - compensation;
+            const auto updated = running + corrected;
+            compensation = (updated - running) - corrected;
+            running = updated;
+            const auto cumulative = row + 1 == count ? total : running;
+            ordered &= cumulative >= previous;
+            previous = cumulative;
+            visit(row++, point, cumulative);
+        });
+        return ordered;
+    };
+    SupportEstimate result{Values(probabilities.size(), std::numeric_limits<double>::quiet_NaN()), {}};
+    const auto ordered = visit_prefix([&](auto, Point point, double cumulative) {
+        for (std::size_t i = 0; i < probabilities.size(); ++i)
+            if (std::isnan(result.quantiles[i]) && cumulative >= probabilities[i] * total)
+                result.quantiles[i] = point.value;
+        hash(point.weight);
+    });
+    flush_digest();
+    if (!ordered) {
+        // Replay the legacy binary searches together. A rounded prefix that
+        // descends cannot be reduced by taking its first crossing.
+        std::vector<std::uint64_t> first(probabilities.size()), remaining(probabilities.size(), count);
+        while (std::ranges::any_of(remaining, [](auto size) { return size != 0; })) {
+            visit_prefix([&](auto row, Point, double cumulative) {
+                for (std::size_t i = 0; i < probabilities.size(); ++i) {
+                    const auto half = remaining[i] / 2;
+                    if (!remaining[i] || row != first[i] + half) continue;
+                    if (cumulative < probabilities[i] * total) {
+                        first[i] = row + 1;
+                        remaining[i] -= half + 1;
+                    } else remaining[i] = half;
+                }
+            });
+        }
+        std::ranges::fill(result.quantiles, std::numeric_limits<double>::quiet_NaN());
+        std::uint64_t row = 0;
+        merge([&](Point point) {
+            for (std::size_t i = 0; i < first.size(); ++i)
+                if (row == first[i]) result.quantiles[i] = point.value;
+            ++row;
+        });
+    }
+    if (digest)
+        result.quality = {{"eligible_observations", eligible}, {"support_count", count},
+            {"merged_support_sha256", digest->finish().sha256}};
     input.close();
     release(disk->second.path, disk->second.bytes);
     files_.erase(disk);
     for (const auto& run : runs) memory_used_ -= memory_bytes(run.memory);
     runs_.erase(found);
 
-    const auto divisor = merged_total.total();
-    scratch.clear();
-    std::optional<objects::detail::StreamHash> digest;
-    if (with_quality) {
-        digest.emplace();
-        digest->add(bytes_of(static_cast<std::uint64_t>(count)));
-    }
-    {
-        std::ifstream values(merged, std::ios::binary);
-        Reader file(values, 0, count);
-        Point point;
-        while (file.next(point)) {
-            scratch.add(point.weight / divisor);
-            if (digest) digest->add(bytes_of(point.value));
-        }
-    }
-    const auto total = scratch.total();
-    SupportEstimate result{Values(probabilities.size(), std::numeric_limits<double>::quiet_NaN()), {}};
-    const auto ordered = visit_prefix(merged, count, divisor, total, [&](Point point, double cumulative) {
-            for (std::size_t i = 0; i < probabilities.size(); ++i)
-                if (std::isnan(result.quantiles[i]) && cumulative >= probabilities[i] * total)
-                    result.quantiles[i] = point.value;
-            if (digest) digest->add(bytes_of(point.weight));
-    });
-    if (!ordered) {
-        // Match the legacy binary search even if the corrected endpoint or
-        // compensated prefix ever decreases due to binary64 rounding.
-        const auto index_path = next_path();
-        const auto index_bytes = count * sizeof(Point);
-        reserve(index_bytes);
-        std::ofstream offsets(index_path, std::ios::binary);
-        Writer index(offsets);
-        visit_prefix(merged, count, divisor, total, [&](Point point, double cumulative) {
-            index.push({point.value, cumulative});
-        });
-        index.flush();
-        offsets.close();
-        if (!offsets) throw std::runtime_error("cannot close SSE percentile index");
-        {
-            std::ifstream input(index_path, std::ios::binary);
-            const auto read_at = [&](std::int64_t row) {
-                Point point;
-                input.seekg(row * sizeof(Point));
-                if (!input.read(reinterpret_cast<char*>(&point), sizeof(point)))
-                    throw std::runtime_error("cannot read SSE percentile index");
-                return point;
-            };
-            for (std::size_t i = 0; i < probabilities.size(); ++i) {
-                std::int64_t first = 0, remaining = count;
-                while (remaining > 0) {
-                    const auto half = remaining / 2;
-                    const auto middle = first + half;
-                    if (read_at(middle).weight < probabilities[i] * total) {
-                        first = middle + 1;
-                        remaining -= half + 1;
-                    } else remaining = half;
-                }
-                result.quantiles[i] = read_at(first).value;
-            }
-        }
-        release(index_path, index_bytes);
-    }
-    if (digest)
-        result.quality = {{"eligible_observations", eligible}, {"support_count", count},
-            {"merged_support_sha256", digest->finish().sha256}};
-    release(merged, max_bytes);
     return result;
 }
 

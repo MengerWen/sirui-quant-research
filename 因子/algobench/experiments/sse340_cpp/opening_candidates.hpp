@@ -188,6 +188,9 @@ struct OpeningBboReplacementStats {
 
 using OpeningBboEvidenceSink = std::function<void(std::size_t factor, const OpeningBboMatch&)>;
 
+Integer opening_bbo_graph_bytes(const OpeningCandidateStock&, std::span<const OpeningBboMove>,
+    const std::array<OpeningBboOptions, opening_bbo_ids.size()>&, Integer maximum);
+
 // Slot 0 is own BBO, slot 1 is opponent BBO. Match slots refer to the input axes.
 OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::span<const OpeningBboMove> moves,
     const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, Integer graph_budget_bytes,

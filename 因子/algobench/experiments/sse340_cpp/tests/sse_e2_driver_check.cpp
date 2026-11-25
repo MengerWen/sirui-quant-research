@@ -5,6 +5,7 @@
 
 #include <bit>
 #include <cmath>
+#include <cstdio>
 #include <iostream>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -88,22 +89,25 @@ void s3_campaign(const fs::path& root, const fs::path& driver) {
     auto campaign = json(root / "campaign.json");
     campaign.erase("heavy_workers");
     campaign["days"] = Json::array();
-    campaign["memory_bytes"] = 4 * gib;
+    campaign["memory_bytes"] = 94 * gib;
     for (const auto* date : campaign_dates) {
         const auto dir = root / "campaign" / date;
         auto day = json(dir / "day.json");
         day["scratch_root"] = (root / "loopback-scratch").string();
+        day["resources"].erase("graph_overrides");
         if (date == campaign_dates.back()) day["resources"]["query_workers"] = 16;
         day["store"] = {{"backend", "s3"}, {"endpoint", mock.endpoint()}, {"bucket", "a2mock"}, {"prefix", "sse"}};
         write(dir / "loopback.json", day);
         campaign["days"].push_back((dir / "loopback.json").string());
     }
     const auto manifest = root / "loopback.json";
+    const auto result_path = root / "loopback-result.json";
     write(manifest, campaign);
     const auto run = [&] {
         const auto pid = fork();
         require(pid >= 0, "cannot fork SSE campaign fixture");
         if (!pid) {
+            if (!std::freopen(result_path.c_str(), "w", stdout)) _exit(126);
             execl(driver.c_str(), driver.c_str(), "campaign", manifest.c_str(), nullptr);
             _exit(127);
         }
@@ -126,7 +130,12 @@ void s3_campaign(const fs::path& root, const fs::path& driver) {
         "campaign accepted a missing reference or published before preflight");
     last["reference"] = nullptr;
     write(missing, last);
-    require(run() == 0 && run() == 0, "five-day loopback S3 campaign or readback failed");
+    require(run() == 0, "five-day loopback S3 campaign failed");
+    const auto metrics = json(result_path).at("metrics");
+    require(metrics.at("matching_pool_bytes") == 60 * gib && metrics.at("peak_matching_reserved_bytes") > 0
+            && metrics.at("peak_reserved_bytes") <= 94 * gib,
+        "five-day campaign did not use its bounded matching pool");
+    require(run() == 0, "five-day loopback S3 readback failed");
     for (const auto* date : campaign_dates) {
         const auto key = std::string("sse/day_receipts/") + date + "/model328/COMMIT.json";
         const auto bytes = pub::read_object(*store, key, 4 * mib);

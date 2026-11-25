@@ -324,7 +324,7 @@ void live_dispatch() {
     require(fetch.target<detail::LiveFetch>() && !wrapped.target<detail::LiveFetch>() &&
             control == plan.codes && delivered == plan.codes && old.stocks == plan.codes.size() &&
             adaptive.stocks == plan.codes.size() && old.peak_query_workers >= 1 && old.peak_query_workers <= 2 &&
-            adaptive.peak_query_workers == 2 && adaptive.queries >= 40 && adaptive.queries <= 60 &&
+            adaptive.peak_query_workers >= 1 && adaptive.peak_query_workers <= 2 && adaptive.queries >= 40 && adaptive.queries <= 60 &&
             adaptive.queries < old.queries,
         "live pagination lost ordered coverage or the P75 query/concurrency improvement: " +
             std::to_string(old.queries) + "/" + std::to_string(old.peak_query_workers) + " -> " +

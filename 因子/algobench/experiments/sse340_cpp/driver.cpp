@@ -5,6 +5,7 @@
 #include "opening_scope.hpp"
 #include "opening_scored_orders.hpp"
 #include "sse_priority_pool.hpp"
+#include "opening_source_priority.hpp"
 #include "sse_opening_depth.hpp"
 #include "sse_page_envelope.hpp"
 
@@ -33,7 +34,7 @@ namespace {
 
 constexpr std::string_view scope_sha = "4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666";
 constexpr std::uint64_t scope_memory = 100 * gib;
-constexpr std::uint64_t fast_memory_limit = 75 * gib;
+constexpr std::uint64_t fast_memory_limit = 94 * gib;
 
 std::string environment(const char* name) {
     const char* value = std::getenv(name);
@@ -954,7 +955,7 @@ private:
         std::size_t index;
     };
     void score(Input input, const ChannelClock& axis, const OpeningRuntime* runtime,
-        unsigned slots, bool heavy, const Campaign& campaign, OpeningWorkerSlots* shared_slots);
+        unsigned slots, bool heavy, const Campaign& campaign, OpeningWorkerSlots* shared_slots, PriorityPool& pool);
     std::uint64_t clock_reservation() const;
 
     const DayClock& clock;
@@ -1027,7 +1028,7 @@ std::optional<Json> FastDay::verify() try {
 }
 
 void FastDay::score(Input input, const ChannelClock& axis, const OpeningRuntime* runtime,
-    unsigned slots, bool heavy, const Campaign& campaign, OpeningWorkerSlots* shared_slots) {
+    unsigned slots, bool heavy, const Campaign& campaign, OpeningWorkerSlots* shared_slots, PriorityPool& pool) {
     const auto begin = PhaseTrace::now();
     const auto& stock = input.stock;
     const auto& item = cfg.input.at("stocks").at(stock.code);
@@ -1041,10 +1042,20 @@ void FastDay::score(Input input, const ChannelClock& axis, const OpeningRuntime*
     OpeningFactorRow row;
     if (runtime) {
         OpeningWorkerSlots idle(slots - 1);
+        const auto cap = static_cast<Integer>(pool.matching_capacity());
+        const OpeningGraphAdmission admission{cap, [&](Integer bytes, const auto& match) {
+            try {
+                pool.match_graph(bytes, match);
+            } catch (const OpeningBudgetExceeded&) {
+                if (bytes == cap) throw;
+                pool.match_graph(cap, match);
+            }
+        }};
         const OpeningScoreResources resources{static_cast<Integer>(graph ? graph : default_graph_bytes),
             shared_slots ? shared_slots : heavy && slots > 1 ? &idle : nullptr,
             nullptr, static_cast<Integer>(input.rows)};
-        row = opening_factor_row(contiguous_stock(envelope), *runtime, resources);
+        row = cap ? opening_factor_row_admitted(contiguous_stock(envelope), *runtime, resources, admission)
+                  : opening_factor_row(contiguous_stock(envelope), *runtime, resources);
     } else {
         Probe probe(cfg.probe, {"opening-stock-stream", cfg.runtime.string(), "1", "1",
             std::to_string(cfg.compute_bytes), std::to_string(cfg.bytes_per_row), std::to_string(cfg.heavy_rows)});
@@ -1088,9 +1099,9 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
     const auto slots = 2 + extraction.query_workers + (extraction.query_workers > 1);
     const auto extraction_bytes = 2 * cfg.extraction.page_bytes +
         extraction.inflight_bytes + cfg.packet_memory;
-    require(slots < campaign.slots && reservation() + extraction_bytes < campaign.memory,
+    require(slots < campaign.slots && reservation() + extraction_bytes < pool.stock_capacity(),
         date + " fast extraction reservation exceeds shared resources");
-    const auto max_stock_bytes = campaign.memory - reservation() - extraction_bytes;
+    const auto max_stock_bytes = pool.stock_capacity() - reservation() - extraction_bytes;
     const auto clock_budget = clock_reservation();
     pool.acquire_service(slots, extraction_bytes, index);
     try {
@@ -1113,7 +1124,9 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
             require(resident <= clock_budget, date + " retained channel clocks exceed fast_clock_bytes");
         };
         std::vector<bool> delivered(values.size());
-        const std::set<std::string> priority(cfg.plan.priority.begin(), cfg.plan.priority.end());
+        auto plan = cfg.plan;
+        prioritize_opening_workload(plan, extraction.query_workers);
+        const std::set<std::string> priority(plan.priority.begin(), plan.priority.end());
         std::shared_ptr<const ChannelClocks> signed_clocks;
         if (!cfg.online) {
             signed_clocks = std::make_shared<const ChannelClocks>(read_clocks(cfg.input_directory, cfg.input.at("clocks"), date));
@@ -1142,19 +1155,20 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
             const auto workers = heavy && runtime && campaign.heavy_workers
                 ? std::min(campaign.heavy_workers, campaign.slots - slots) : 1U;
             auto* shared = dynamic ? &pool.idle_slots() : nullptr;
+            const auto rows = input.rows;
             pool.submit(index, kind, graph_bytes, std::move(buffers),
-                [this, input = std::move(input), axis = std::move(axis), runtime, workers, heavy, shared, &campaign]() mutable {
+                [this, input = std::move(input), axis = std::move(axis), runtime, workers, heavy, shared, &campaign, &pool]() mutable {
                     const auto code = input.stock.code;
                     try {
-                        score(std::move(input), *axis, runtime, workers, heavy, campaign, shared);
+                        score(std::move(input), *axis, runtime, workers, heavy, campaign, shared, pool);
                     } catch (const Interrupted&) {
                         throw;
                     } catch (const std::exception& error) {
                         throw std::runtime_error(date + "/" + code + " " + error.what());
                     }
-                }, workers, sequence_bytes, dynamic);
+                }, workers, sequence_bytes, dynamic, rows);
         };
-        queries = ds::stream(cfg.plan, fetch, [&](ds::Stock stock) {
+        queries = ds::stream(plan, fetch, [&](ds::Stock stock) {
             pool.check();
             const auto position = std::ranges::lower_bound(cfg.score_codes, stock.code);
             const bool need_score = position != cfg.score_codes.end() && *position == stock.code;
@@ -1194,7 +1208,11 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
                     finish_clock(std::move(clock_rows.at(channel)), channel, date, cfg.input_sha));
                 trace.record(Phase::clock_build, started);
                 clocks.at(channel) = clock_axis;
-                for (auto& job : waiting.at(channel)) {
+                auto& ready = waiting.at(channel);
+                std::stable_sort(ready.begin(), ready.end(), [](const Input& a, const Input& b) {
+                    return a.rows > b.rows;
+                });
+                for (auto& job : ready) {
                     for (const auto& buffer : job.buffers) {
                         auto occupied = staged.find(buffer.get());
                         if (!--occupied->second) {
@@ -1205,7 +1223,7 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
                     staged_bytes -= job.sequences.capacity() * sizeof(Integer);
                     enqueue(std::move(job), {clock_axis, &clock_axis->axis});
                 }
-                waiting.at(channel).clear();
+                ready.clear();
             }
         }, extraction);
         const auto extract_done = PhaseTrace::now();
@@ -1308,6 +1326,7 @@ Json run_fast(const DayClock& clock, const Campaign& campaign, Config first) {
     std::optional<OpeningRuntime> runtime;
     const auto startup = clock.elapsed();
     std::string previous;
+    bool dynamic_graphs = !first.subprocess && !campaign.heavy_workers && campaign.memory >= 75 * gib;
     // Inspect all committed days before feeding any unaccepted date. A damaged
     // middle date must stop recovery before new market work begins.
     for (std::size_t i = 0; i < results.size(); ++i) {
@@ -1315,6 +1334,9 @@ Json run_fast(const DayClock& clock, const Campaign& campaign, Config first) {
         require(cfg.plan.date > previous && same_execution(cfg),
             "campaign requires chronological dates with the same input mode, transport and ledger");
         previous = cfg.plan.date;
+        const auto& resources = cfg.identity.at("execution").at("resources");
+        if (resources.contains("graph_overrides") && !resources.at("graph_overrides").empty())
+            dynamic_graphs = false;
         identities[i] = config_identity(cfg);
         FastDay day(std::move(cfg), clock);
         if (auto restored = day.verify()) results[i] = std::move(*restored);
@@ -1326,7 +1348,10 @@ Json run_fast(const DayClock& clock, const Campaign& campaign, Config first) {
     }
     if (first.subprocess && setenv("OPENBLAS_NUM_THREADS", "1", 1))
         throw std::system_error(errno, std::generic_category(), "limit fallback OpenBLAS threads");
-    PriorityPool pool(campaign.slots, campaign.memory, campaign.prefetch);
+    // Keep the two day clocks, source buffers and base stock workspaces in a
+    // bounded partition. Only the matching stages borrow the other partition.
+    const auto matching_bytes = dynamic_graphs ? std::min(60 * gib, campaign.memory - 32 * gib) : 0;
+    PriorityPool pool(campaign.slots, campaign.memory, campaign.prefetch, matching_bytes);
     std::jthread publisher([&] {
         try {
             unsigned committed = 0;

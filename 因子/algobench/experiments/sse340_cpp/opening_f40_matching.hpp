@@ -22,6 +22,9 @@ struct F40Matching {
     int maximum_assignment_workers = 1;
 };
 
+Integer opening_f40_graph_bytes(const OpeningCandidateStock&, std::span<const F40Episode>,
+    const F40CandidateOptions&, Integer maximum);
+
 // graph_budget_bytes covers the combined graph and solver workspace of both sides.
 F40Matching match_f40_opening(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
     const F40CandidateOptions& options, Integer graph_budget_bytes, OpeningWorkerSlots* idle_slots = nullptr,
