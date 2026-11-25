@@ -28,7 +28,7 @@ Json read_verified(const Json& reference, const fs::path& root) {
     std::ifstream input(path, std::ios::binary);
     if (!input) throw std::runtime_error("cannot read frozen source " + path.string());
     const std::string bytes((std::istreambuf_iterator<char>(input)), {});
-    if (input.bad() || objects::hash_bytes(bytes).sha256 != reference.at("sha256"))
+    if (input.bad() || objects::hash_bytes(bytes).sha256 != reference.at("sha256").get<std::string>())
         throw std::runtime_error("source SHA-256 differs: " + path.string());
     return Json::parse(bytes);
 }
@@ -47,7 +47,8 @@ void verify_hash(const Json& value, const char* field) {
     const auto& expected = value.at(field);
     auto body = value;
     body.erase(field);
-    if (hash(body) != expected) throw std::runtime_error(std::string("content SHA-256 differs: ") + field);
+    if (hash(body) != expected.get<std::string>())
+        throw std::runtime_error(std::string("content SHA-256 differs: ") + field);
 }
 
 Scales Scales::from_json(const Json& values) {
@@ -73,18 +74,19 @@ Json verify_runtime(const Json& runtime) {
     const auto dates = structural.at("dates").get<std::vector<std::string>>();
     const bool timing = runtime.at("timing_only").get<bool>();
     const auto contract = Json::parse(frozen_contract);
-    if (runtime.at("schema_version") != "sse-public340-runtime-v1" || runtime.at("scope_sha256") != scope_sha
+    if (runtime.at("schema_version") != "sse-public340-runtime-v1"
+            || runtime.at("scope_sha256").get<std::string>() != scope_sha
             || runtime.at("execution_policy") != "score_only_frozen_parameters_no_calibration"
             || kernel.at("schema_version") != "formal_kernel_scales_open5m_2024_2026q2_v1"
             || structural.at("schema_version") != "sse-public340-structural-bundle-v1"
-            || structural.at("scope_sha256") != scope_sha || structural.at("dates") != kernel.at("dates")
+            || structural.at("scope_sha256").get<std::string>() != scope_sha || structural.at("dates") != kernel.at("dates")
             || structural.at("parameter_contracts") != contract.at("parameter_contracts")
             || structural.at("execution_contract") != contract.at("execution_contract")
             || kernel.at("candidate_policy") != contract.at("candidate_policy") || kernel.at("estimator") != contract.at("estimator")
             || structural.at("labels_or_returns_read") != false || structural.at("calibration_status") != "complete"
             || structural.at("kernel_source") != runtime.at("source_files").at("kernel")
             || dates.empty() || !std::ranges::is_sorted(dates) || std::ranges::adjacent_find(dates) != dates.end()
-            || structural.at("selected_dates_sha256") != hash_dates(dates)
+            || structural.at("selected_dates_sha256").get<std::string>() != hash_dates(dates)
             || (!timing && (dates.size() != 601 || hash_dates(dates) != full_dates_sha))
             || (timing && structural.value("kernel_estimation_scope", "") == "selected_dates" && dates.size() > 5))
         throw std::invalid_argument("SSE runtime schema, coverage or purpose differs");
@@ -136,7 +138,7 @@ Json verify_output(objects::ObjectStore& store) {
     const auto artifact = [&](const std::string& name) {
         const auto item = read(name);
         const auto& digest = receipt.at("artifacts").at(name);
-        if (digest.at("sha256") != item.digest.sha256 || digest.at("bytes") != item.digest.bytes)
+        if (digest.at("sha256").get<std::string>() != item.digest.sha256 || digest.at("bytes") != item.digest.bytes)
             throw std::runtime_error("published bytes differ: " + name);
         return Json::parse(item.bytes);
     };
@@ -158,11 +160,13 @@ Json verify_output(objects::ObjectStore& store) {
         const auto& stage = stages.at("stages").at(i);
         const auto& audits = stages.at("daily_audit").at(key);
         const auto& hashes = stage.at("daily_receipt_hashes");
-        if (stage.at("stage") != key || audits.size() != kernel.at("dates").size() || hashes.size() != audits.size())
+        if (stage.at("stage").get<std::string>() != key || audits.size() != kernel.at("dates").size()
+                || hashes.size() != audits.size())
             throw std::invalid_argument("F40 stage coverage differs");
         for (const auto& date : kernel.at("dates")) {
             const auto day = date.get<std::string>();
-            if (hash(audits.at(day)) != hashes.at(day)) throw std::runtime_error("F40 day digest differs: " + day);
+            if (hash(audits.at(day)) != hashes.at(day).get<std::string>())
+                throw std::runtime_error("F40 day digest differs: " + day);
         }
     }
     auto result = verify_runtime(runtime);

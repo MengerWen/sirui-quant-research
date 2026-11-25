@@ -23,7 +23,8 @@ Integer midnight(const std::string& date) {
 }  // namespace
 
 ChannelClocks read_clocks(const Json& document, const std::string& date) {
-    if (document.at("schema_version") != sse340::equity_clock || document.at("date") != date
+    if (document.at("schema_version").get<std::string>() != sse340::equity_clock
+            || document.at("date").get<std::string>() != date
             || document.at("cutoff") != "09:35:00")
         throw std::invalid_argument("SSE clock contract/date/cutoff differs");
     ChannelClocks result;

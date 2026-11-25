@@ -1,0 +1,214 @@
+#include "daily_support.hpp"
+#include "opening_f40.hpp"
+#include "receipt_store.hpp"
+#include "stock_schedule.hpp"
+
+#include <bit>
+#include <chrono>
+#include <ctime>
+#include <iostream>
+#include <latch>
+#include <sys/resource.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+namespace {
+using namespace sse_calibration;
+using Clock = std::chrono::steady_clock;
+using namespace std::chrono_literals;
+
+void require(bool condition, const char* message) {
+    if (!condition) throw std::runtime_error(message);
+}
+
+double seconds(Clock::time_point started) {
+    return std::chrono::duration<double>(Clock::now() - started).count();
+}
+
+void priority() {
+    std::latch started(1), release(1);
+    std::vector<int> order;
+    const auto work = [&](std::size_t i, int&, auto&) {
+        if (i == 0) {
+            started.count_down();
+            release.wait();
+        }
+        order.push_back(static_cast<int>(i));
+    };
+    StockSchedule<int, decltype(work)> schedule(1, 0, 3, work);
+    schedule.submit(0, 0, 1, 0);
+    started.wait();
+    schedule.submit(1, 1, 1, 0);
+    schedule.submit(2, 2, 1, 0);
+    release.count_down();
+    schedule.finish();
+    require(order == std::vector{0, 2, 1}, "ready heavy stock must be dispatched first");
+}
+
+void pipeline(bool overlap) {
+    constexpr std::size_t count = 64;
+    const auto started = Clock::now();
+    std::atomic_size_t completed{0};
+    std::array<std::size_t, count> output{};
+    const auto work = [&](std::size_t i, std::size_t& source, auto&) {
+        std::this_thread::sleep_for(6ms);
+        output.at(i) = source * source;
+        completed.fetch_add(1, std::memory_order_release);
+    };
+    StockSchedule<std::size_t, decltype(work)> schedule(8, overlap ? 4 : 0, 16, work);
+    for (std::size_t i = 0; i < count; ++i) {
+        std::this_thread::sleep_for(2ms);
+        if (overlap) schedule.submit(i, i, 1, i);
+    }
+    const auto overlap_count = completed.load(std::memory_order_acquire);
+    if (!overlap)
+        for (std::size_t i = 0; i < count; ++i) schedule.submit(i, i, 1, i);
+    const auto peak = schedule.finish();
+    require(peak <= 16 && (overlap ? overlap_count > 0 : overlap_count == 0), "stock input did not overlap compute");
+    for (std::size_t i = 0; i < count; ++i) require(output[i] == i * i, "stock result ordinal differs");
+    std::cout << "pipeline " << overlap << " seconds " << seconds(started)
+              << " finished_before_last_page " << overlap_count << " peak_reserved " << peak << '\n';
+}
+
+void f40() {
+    using namespace sse340;
+    constexpr std::size_t left = 8192, right = 4096;
+    std::vector<Lifecycle> orders(right);
+    OpeningCandidateStock stock{Window(0), {}, {}, {}, {}, {}, {}, {}};
+    std::vector<std::size_t> rows, columns;
+    std::vector<F40Episode> episodes;
+    for (std::size_t i = 0; i < right; ++i) {
+        orders[i].submit_ts = 1'000'000 + 2 * i;
+        orders[i].submit_seq = left + i + 1;
+        orders[i].price = 10000 + 100 * (i % 4);
+        orders[i].quantity = 100 + i % 100;
+        stock.orders.push_back({&orders[i], nullptr, nullptr, Side::buy, false});
+        columns.push_back(i);
+    }
+    for (std::size_t i = 0; i < left; ++i) {
+        rows.push_back(i);
+        episodes.push_back({0, 10000 + static_cast<Integer>(i % 7) * 100,
+            static_cast<Integer>(i), static_cast<Integer>(i), 100.0 + i % 11});
+    }
+    F40CandidateOptions options{2'000'000, 100'000, 10, 1.0, 5'000.0, 2.0, 1.0, 0.0, 100.0, true};
+    std::vector<std::uint64_t> expected;
+    for (int workers : {1, 16, 16, 1, 4}) {
+        F40CandidateScan scan;
+        int used = 0;
+        std::vector<Values> partial;
+        const auto started = Clock::now();
+        const auto cpu = std::clock();
+        const auto work = [&](std::size_t, int&, auto& slots) {
+            scan = visit_f40_positions_parallel(stock, episodes, rows, columns, options, &slots, workers,
+                [&](int threads, std::size_t) {
+                    used = threads;
+                    partial.assign(threads, Values(left));
+                },
+                [&](int worker, std::size_t, auto indices, auto, auto weights) {
+                    for (std::size_t i = 0; i < weights.size(); ++i) {
+                        auto& best = partial[worker][indices[i]];
+                        best = std::max(best, weights[i]);
+                    }
+                });
+            OpeningWorkerLease returned(&slots, workers - 1);
+            require(returned.count() == workers, "F40 did not return its borrowed workers");
+        };
+        StockSchedule<int, decltype(work)> schedule(workers, 0, 1, work);
+        schedule.submit(0, left * right, 1, 0);
+        schedule.finish();
+        require(scan.eligible == static_cast<Integer>(left * right) && scan.positive == scan.eligible,
+            "F40 control did not scan all edges");
+        require(used == workers, "F40 did not borrow all available workers");
+        std::vector<std::uint64_t> bits;
+        for (std::size_t i = 0; i < left; ++i) {
+            double best = 0.0;
+            for (const auto& values : partial) best = std::max(best, values[i]);
+            bits.push_back(std::bit_cast<std::uint64_t>(best));
+        }
+        if (expected.empty()) expected = bits;
+        require(expected == bits, "F40 maxima differ at binary64 precision");
+        const auto wall = seconds(started);
+        const auto cpu_seconds = static_cast<double>(std::clock() - cpu) / CLOCKS_PER_SEC;
+        std::cout << "f40 workers " << workers << " used " << used << " eligible " << scan.eligible
+                  << " seconds " << wall << " cpu_seconds " << cpu_seconds
+                  << " effective_cores " << cpu_seconds / wall << '\n';
+    }
+}
+
+Json support(bool spill) {
+    constexpr auto id = "support";
+    constexpr std::array probabilities{0.0, .01, .05, .5, .99, .999, 1.0};
+    szse_calibration::Days days;
+    std::optional<DailySupports> storage;
+    if (spill) storage.emplace(128ULL << 20, 1ULL << 20);
+    for (std::size_t day = 0; day < 601; ++day) {
+        auto& stocks = days[std::to_string(1000 + day)];
+        for (std::size_t stock = 0; stock < 2; ++stock) {
+            Values observations;
+            for (std::size_t i = 0; i < 1024; ++i) {
+                observations.push_back(1.0 + i + day * .001 * (stock + 1));
+                if ((i + 3 * day + stock) % 7 == 0) observations.push_back(observations.back());
+            }
+            stocks.push_back({{id, szse_calibration::stock_support(std::move(observations))}});
+        }
+        if (!spill) continue;
+        const std::array merge{&std::as_const(stocks[0]).at(id), &std::as_const(stocks[1]).at(id)};
+        storage->add(id, szse_calibration::merge_support(merge));
+        stocks.clear();
+    }
+    if (spill) {
+        auto estimate = storage->estimate(id, probabilities, true);
+        return {{"quantiles", estimate.quantiles}, {"quality", estimate.quality}};
+    }
+    const auto merged = szse_calibration::reduce_days(days, id);
+    return {{"quantiles", szse_calibration::quantiles(merged, probabilities)}, {"quality", szse_calibration::quality(merged)}};
+}
+
+std::string measure_support(bool spill) {
+    std::cout.flush();
+    int ends[2];
+    require(::pipe(ends) == 0, "cannot create support test pipe");
+    const auto started = Clock::now();
+    const pid_t child = ::fork();
+    require(child >= 0, "cannot fork support memory measurement");
+    if (!child) {
+        ::close(ends[0]);
+        try {
+            const auto result = objects::canonical_json(support(spill));
+            const auto written = ::write(ends[1], result.data(), result.size());
+            ::close(ends[1]);
+            ::_exit(written == static_cast<ssize_t>(result.size()) ? 0 : 2);
+        } catch (const std::exception& error) {
+            std::cerr << error.what() << '\n';
+            ::_exit(1);
+        }
+    }
+    ::close(ends[1]);
+    std::string result;
+    std::array<char, 4096> bytes;
+    ssize_t got = 0;
+    while ((got = ::read(ends[0], bytes.data(), bytes.size())) > 0) result.append(bytes.data(), got);
+    ::close(ends[0]);
+    int status = 0;
+    rusage usage{};
+    require(::wait4(child, &status, 0, &usage) == child && status == 0 && got == 0 && !result.empty(),
+        "support memory measurement failed");
+    std::cout << "support days 601 spill " << spill << " seconds " << seconds(started)
+              << " max_rss_kib " << usage.ru_maxrss << " content_sha256 " << objects::hash_bytes(result).sha256 << '\n';
+    return result;
+}
+}  // namespace
+
+int main() {
+    try {
+        priority();
+        for (const bool overlap : {false, true, true, false}) pipeline(overlap);
+        f40();
+        const auto baseline = measure_support(false);
+        for (const bool spill : {true, true, false})
+            require(measure_support(spill) == baseline, "601-day support quantiles or binary64 support digest differ");
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

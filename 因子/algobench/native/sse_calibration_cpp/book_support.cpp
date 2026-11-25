@@ -3,7 +3,6 @@
 #include "../kernels/response_pruning/causal_window.hpp"
 #include "../opening_cpp/opening_math.hpp"
 
-#include <bit>
 #include <deque>
 
 namespace sse_calibration {
@@ -24,7 +23,8 @@ Values rolling_energy(const StockDay& day) {
     return result;
 }
 
-Values depletion(const StockDay& day, const Evaluation& eval, const Scales& scales) {
+Values depletion(const StockDay& day, const Evaluation& eval, const Scales& scales,
+                 sse340::OpeningWorkerSlots* idle_slots) {
     using namespace sse340;
     struct Row {
         const OpeningEventState* state;
@@ -48,26 +48,17 @@ Values depletion(const StockDay& day, const Evaluation& eval, const Scales& scal
         auto& strength = rows[index].strength[impact.response_side == Side::buy ? 0 : 1];
         strength = std::max({strength, x[4], x[5], x[1], x[8]});
     }, eval.prestate.get());
-    Values result;
-    for (std::size_t side = 0; side < 2; ++side) {
+    std::array<Values, 2> results;
+    OpeningWorkerLease slots(rows.size() >= 32'768 ? idle_slots : nullptr, 1);
+    opening_cpp::score_opening_blocks(2, slots, 1, [&](int, std::size_t side) {
+        auto& result = results[side];
         const auto target_side = side == 0 ? Side::buy : Side::sell;
         const auto depth = [&](std::size_t i) {
             return static_cast<double>(opening_top_quantity(rows[i].state->action->before.sides[side]));
         };
-        const auto width = std::bit_ceil(rows.size());
-        Values minimum(width * 2, std::numeric_limits<double>::infinity());
-        for (std::size_t i = 0; i < rows.size(); ++i) minimum[width + i] = depth(i);
-        for (auto i = width - 1; i > 0; --i) minimum[i] = std::min(minimum[2 * i], minimum[2 * i + 1]);
-        const auto range_minimum = [&](std::size_t begin, std::size_t end) {
-            double result = std::numeric_limits<double>::infinity();
-            for (begin += width, end += width; begin < end; begin /= 2, end /= 2) {
-                if (begin & 1) result = std::min(result, minimum[begin++]);
-                if (end & 1) result = std::min(result, minimum[--end]);
-            }
-            return result;
-        };
         std::deque<std::pair<std::size_t, double>> best;
-        std::size_t scan = 0;
+        std::deque<std::pair<std::size_t, double>> minimum;
+        std::size_t scan = 0, depth_scan = 0;
         for (std::size_t i = 0; i + 1 < rows.size(); ++i) {
             const auto& target = rows[i];
             const auto& state = *target.state;
@@ -94,16 +85,27 @@ Values depletion(const StockDay& day, const Evaluation& eval, const Scales& scal
             while (!best.empty() && rows[best.front().first].time < cutoff) best.pop_front();
             if (best.empty() || !state.action->reference_complete) continue;
             const auto shock = best.front().first;
-            const auto value = depth(shock) - range_minimum(shock + 1, i + 1);
+            // Both ends of [shock + 1, i + 1) move forward. The winning
+            // impact deque stores sources in increasing input position.
+            while (!minimum.empty() && minimum.front().first <= shock) minimum.pop_front();
+            depth_scan = std::max(depth_scan, shock + 1);
+            for (; depth_scan <= i; ++depth_scan) {
+                const auto observed = depth(depth_scan);
+                while (!minimum.empty() && minimum.back().second > observed) minimum.pop_back();
+                minimum.emplace_back(depth_scan, observed);
+            }
+            const auto value = depth(shock) - minimum.front().second;
             if (value > 0) result.push_back(value);
         }
-    }
-    return result;
+    });
+    results[0].insert(results[0].end(), results[1].begin(), results[1].end());
+    return std::move(results[0]);
 }
 
 }  // namespace
 
-void collect_book_support(Observations& out, const StockDay& day, const Evaluation& eval, const Scales& scales) {
+void collect_book_support(Observations& out, const StockDay& day, const Evaluation& eval, const Scales& scales,
+                          sse340::OpeningWorkerSlots* idle_slots) {
     auto& best_depth = out.at("f85.two_sided_best_depth");
     for (const auto* state : sse340::opening_submit_states(*eval.prestate)) {
         const auto& action = *state->action;
@@ -112,7 +114,7 @@ void collect_book_support(Observations& out, const StockDay& day, const Evaluati
             + static_cast<double>(action.before.sides[1].levels[0].quantity));
     }
     out["lambda_RV.v32"] = rolling_energy(day);
-    out["p03.depletion"] = depletion(day, eval, scales);
+    out["p03.depletion"] = depletion(day, eval, scales, idle_slots);
 }
 
 }  // namespace sse_calibration

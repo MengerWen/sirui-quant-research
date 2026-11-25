@@ -10,15 +10,17 @@
 | `fit_open5m_kernel_scales.cpp::fit`、`calibration_stock_support_v1`、`calibration_merge_support_v1`、`calibration_support_quantiles_v1`、`calibration_assignment.cpp` | 层级中位数、股日支持压缩、等权日期分位及共享精确指派源码直接编入。 |
 | `stock_structural_scales.cpp::resolve`、A2 `canonical_json`、`publish_bytes`、`read_object`、A3 `sirui_guard` | 参数解析、规范 JSON、原子对象和独立持久回读，以及系统资源和交易窗口合同。 |
 
-股票页到达后立即解码和回放。固定上游作业按日并行计算各阶段，跨日只保留统计支持与收据。重估作业需先完成全日历六核拟合以及各阶段全局阈值，依赖同一份公开回放。输入保留预算和每个工位的 F40 工作区预算分别计量。需要用公司样本实测取数、回放、固定上游、全期归约、持久回读的时间与内存。
+三张表齐备的股票页进入按行数和成交撤单活动量排序的等待队列。消费工位共享 `OpeningWorkerSlots`，F40 扫描与匹配、F42 报价扫描和 P03 双侧归约可以借用空闲工位。A1 取数结束后，保留给两组页及生产者的工位归还计算。业务结果按股票代码归并，频道钟与有序行情指纹沿用原合同。
+
+固定上游用一遍行情收集六核、结构和 F40 四阶段支持。从头重估用四遍独立扫描，依次收集六核与 episode、结构与 anchor、cost、match。后三遍按首遍逐股 SHA-256 和逐日时钟身份校验来源。这种做法增加三遍取数和回放，以便释放已完成股票的原始数据和回放。每日按股票顺序压缩支持。跨日保留至多 64 MiB 日级支持，超额部分写入临时目录。外部归并沿用逐日等权、相同值合并、补偿前缀和及端点校正，逐个指标计算后移除所属临时文件。
 
 ## 构建与运行
 
-在仓库根目录执行。使用 Debian 12、GCC 12.2、Arrow/Parquet 25.0.0 和支持 AVX-512 的 x86-64 CPU。LSAP、SVML、PocketFFT 和 ILP64 OpenBLAS 的来源及 SHA-256 沿用 `sse340_cpp`。Arrow C++ SDK 需要 `include/` 和可由 CMake 查找的 `libarrow.so`、`libparquet.so`。
+在仓库根目录执行。使用 Debian 12、GCC 15.2、Arrow/Parquet 25.0.0 和支持 AVX-512 的 x86-64 CPU。LSAP、SVML、PocketFFT 和 ILP64 OpenBLAS 的来源及 SHA-256 沿用 `sse340_cpp`。Arrow C++ SDK 需要 `include/` 和可由 CMake 查找的 `libarrow.so`、`libparquet.so`。
 
 ```bash
 src='因子/algobench/native/sse_calibration_cpp'
-build="$PWD/.local-build/sse-calibration"
+build="$PWD/.local-build/scratch/sse-calibration"
 mkdir -p "$build/tmp"
 export TMPDIR="$build/tmp" TMP="$build/tmp" TEMP="$build/tmp"
 cmake -S "$src" -B "$build" -DCMAKE_BUILD_TYPE=Release \
@@ -28,9 +30,9 @@ cmake -S "$src" -B "$build" -DCMAKE_BUILD_TYPE=Release \
   -DSCIPY_LSAP_SOURCE="$SCIPY_LSAP_SOURCE" -DSVML_SOURCE="$SVML_SOURCE" \
   -DPOCKETFFT_SOURCE="$POCKETFFT_SOURCE" -DOPENBLAS_LIBRARY="$OPENBLAS_LIBRARY"
 cmake --build "$build" --parallel 6 --target sse-calibration sse_calibration_fixture \
-  sse_calibration_reference_test stock_structural_scales sirui_guard
+  sse_calibration_reference_test sse_calibration_performance_test stock_structural_scales sirui_guard
 env -i PATH=/nonexistent TMPDIR="$TMPDIR" TMP="$TMP" TEMP="$TEMP" OPENBLAS_NUM_THREADS=1 \
-  /usr/bin/ctest --test-dir "$build" --output-on-failure -V
+  /usr/bin/ctest --test-dir "$build" -R '^sse_calibration_' --output-on-failure -V
 ldd "$build/sse-calibration"
 ```
 
@@ -38,7 +40,9 @@ ldd "$build/sse-calibration"
 
 `sse-calibration run JOB.json` 回读 `kernel.json`、`structural.json`、`f40_stages.json`、`runtime.json` 与最后发布的 `receipt.json`。独立进程使用 `sse-calibration verify OUTPUT_ROOT` 复验对象字节、嵌套合同、阶段日收据及按股结构尺度。指定 `timing_only: true` 运行有界重估。固定上游同时填写 `fixed_upstream.kernel`、`fixed_upstream.stages` 的路径及 SHA-256，选定最多五个连续的上游日期。区间六核和按冻结上游输入估计的结构与 F40 产物都有各自身份。
 
-完整生产用途要求冻结的 601 个日期。当前重估在内存预算内保留回放，尚需真实规模的全期归约内存和恢复验收。复用输入需持有生产时钟和阶段准入证据。Windows 可用 `-DSSE_CALIBRATION_RESOLVER_ONLY=ON` 构建 `stock_structural_scales.exe`，并通过 `--binding runtime.json` 读取同一生产合同。完整 Linux 构建链接 GNU `__int128` 指派和 Linux ABI 的冻结 SVML。
+完整生产用途要求冻结的 601 个日期。默认按 32 GiB 预留在途输入，按 16 个工位各 512 MiB 预留图工作区，另允许一只达到大股行数门槛的股票额外使用 40 GiB。日级支持和日内归并各预留 2 GiB。作业以这些预算合计不超过 88 GiB 为准入条件，给 A1 页缓冲、输出对象和运行时预留 12 GiB。股票队列按在途字节及等待项数施加背压。跨日磁盘上限由 `temporary_support_bytes`（默认 8 GiB）控制。每个指标的日期片段共享一个临时文件，601 日归并最多需要 601 个 4 KiB 行缓冲，合计约 2.35 MiB。磁盘记录每个唯一日级值及其权重各 8 字节，另预留最坏情况下同样体积的合并输出。真实全期日级支持基数、重复取数工期及失败后恢复成本仍需有界样本核算。
+
+复用输入需持有生产时钟和阶段准入证据。Windows 可用 `-DSSE_CALIBRATION_RESOLVER_ONLY=ON` 构建 `stock_structural_scales.exe`，并通过 `--binding runtime.json` 读取同一生产合同。完整 Linux 构建链接 GNU `__int128` 指派和 Linux ABI 的冻结 SVML。
 
 ## 离线验收范围
 

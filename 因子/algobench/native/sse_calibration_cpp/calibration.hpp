@@ -2,6 +2,7 @@
 
 #include "doris_stream.hpp"
 #include "opening_candidates.hpp"
+#include "opening_scored_orders.hpp"
 #include "publication.hpp"
 #include "../../experiments/szse344_cpp/opening_impacts.hpp"
 #include "../../experiments/szse344_cpp/opening_replay.hpp"
@@ -63,12 +64,12 @@ struct StageParameters {
 };
 
 Json kernel_observations(const StockDay&, const Evaluation&);
-Observations structural_observations(const StockDay&, const Evaluation&, const Scales&);
-void collect_book_support(Observations&, const StockDay&, const Evaluation&, const Scales&);
+Observations structural_observations(const StockDay&, const Evaluation&, const Scales&,
+                                    const sse340::OpeningScoreResources&);
+void collect_book_support(Observations&, const StockDay&, const Evaluation&, const Scales&,
+                          sse340::OpeningWorkerSlots*);
 Observations f40_observations(const StockDay&, const Evaluation&, const StageParameters&,
-                              std::size_t stage, Integer workspace, Json& audit);
-Json fit_kernel(std::span<const std::string> dates, std::span<const Json> rows, const std::string& revision,
-                bool timing_only, const Json& identities);
+                              std::size_t stage, const sse340::OpeningScoreResources&, Json& audit, bool selected);
 Json kernel_values(const Json& kernel);
 
 Json read_json(const fs::path& path);

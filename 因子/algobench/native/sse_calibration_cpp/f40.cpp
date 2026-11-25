@@ -71,7 +71,8 @@ Axes eligible_orders(const OpeningCandidateStock& stock) {
 }  // namespace
 
 Observations f40_observations(const StockDay& day, const Evaluation& eval, const StageParameters& parameters,
-                              std::size_t stage, Integer workspace, Json& audit) {
+                              std::size_t stage, const sse340::OpeningScoreResources& resources, Json& audit,
+                              bool keep_selected) {
     using namespace sse340;
     const auto& stock = eval.candidates;
     const auto episodes = opening_f40_episodes(stock, parameters.episode_wall, parameters.episode_gap, true);
@@ -117,11 +118,22 @@ Observations f40_observations(const StockDay& day, const Evaluation& eval, const
         Values best(episodes.size(), 0.0);
         Integer eligible = 0;
         for (std::size_t side = 0; side < 2; ++side) {
-            const auto scan = visit_f40_positions(stock, episodes, rows[side], columns[side], options,
-                [&](auto row, auto, double score) {
-                    auto& maximum = best[rows[side][row]];
-                    maximum = std::max(maximum, score);
+            const auto row_count = rows[side].size();
+            const auto bytes_per_worker = row_count * sizeof(double) + (512ULL << 10);
+            const auto limit = std::clamp<std::uint64_t>(resources.graph_budget_bytes / bytes_per_worker, 1, 16);
+            std::vector<Values> partial;
+            const auto scan = visit_f40_positions_parallel(stock, episodes, rows[side], columns[side], options,
+                resources.idle_slots, limit, [&](int workers, std::size_t) {
+                    if (workers > 1) partial.assign(workers, Values(row_count));
+                }, [&](int worker, std::size_t, auto indices, auto, auto scores) {
+                    for (std::size_t i = 0; i < scores.size(); ++i) {
+                        auto& maximum = partial.empty() ? best[rows[side][indices[i]]] : partial[worker][indices[i]];
+                        maximum = std::max(maximum, scores[i]);
+                    }
                 });
+            for (const auto& lane : partial)
+                for (std::size_t i = 0; i < lane.size(); ++i)
+                    best[rows[side][i]] = std::max(best[rows[side][i]], lane[i]);
             eligible += scan.eligible;
         }
         audit["candidates"] = eligible;
@@ -129,8 +141,9 @@ Observations f40_observations(const StockDay& day, const Evaluation& eval, const
         return {{"lambda40", std::move(best)}};
     }
     if (stage != 3) throw std::logic_error("unknown F40 stage");
-    const auto matching = match_f40_opening(stock, episodes, options, workspace);
+    const auto matching = match_f40_opening(stock, episodes, options, resources.graph_budget_bytes, resources.idle_slots);
     std::vector<PathEdge> paths;
+    paths.reserve(matching.selected.size());
     Json selected = Json::array();
     for (const auto& edge : matching.selected) {
         const auto& source = episodes[edge.episode];
@@ -148,7 +161,7 @@ Observations f40_observations(const StockDay& day, const Evaluation& eval, const
     audit["simple_path_edges"] = simple_path_edges;
     audit["nonzero_orders"] = simple_path_edges + lengths.size();
     audit["matching_sha256"] = hash(selected);
-    audit["selected"] = std::move(selected);
+    if (keep_selected) audit["selected"] = std::move(selected);
     return {{"theta40_L", std::move(lengths)}};
 }
 

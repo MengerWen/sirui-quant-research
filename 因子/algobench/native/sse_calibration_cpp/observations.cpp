@@ -2,12 +2,14 @@
 
 // The support collector uses the existing BBO window and score without constructing an assignment.
 #include "../../experiments/sse340_cpp/opening_candidates.cpp"
+#include "../opening_cpp/opening_f40_scan.hpp"
 
 namespace sse340 {
 namespace {
 
 std::array<std::vector<double>, 2> bbo_support(const OpeningCandidateStock& stock,
-        std::span<const OpeningBboMove> moves, OpeningBboOptions options) {
+        std::span<const OpeningBboMove> moves, const OpeningBboOptions& options,
+        const OpeningScoreResources& resources) {
     std::array<BboQuoteAxis, 2> axes;
     for (std::size_t i = 0; i < moves.size(); ++i) {
         const auto& move = moves[i];
@@ -20,34 +22,96 @@ std::array<std::vector<double>, 2> bbo_support(const OpeningCandidateStock& stoc
     std::vector<Integer> cancelled, submitted;
     for (const auto& order : stock.orders) submitted.push_back(order.life->submit_ts);
     for (const auto& retreat : stock.retreats) cancelled.push_back(retreat.timestamp);
-    std::array<std::vector<double>, 2> result;
+    std::array<std::vector<sweep::QuoteWindow>, 2> cancels, submits;
     for (std::size_t side = 0; side < axes.size(); ++side) {
         auto& axis = axes[side];
         axis.ordered_sequence = std::is_sorted(axis.sequences.begin(), axis.sequences.end());
         opening_cpp::opening_math::numpy_expm1(axis.strengths);
         for (auto& x : axis.strengths) x = -x;
-        std::vector<sweep::QuoteWindow> cancels(cancelled.size()), submits(submitted.size());
+        cancels[side].resize(cancelled.size());
+        submits[side].resize(submitted.size());
         sweep::linear_windows_v1(axis.times, cancelled, opening_pair_window_ns,
-            [&](auto i, auto range) { cancels[i] = range; });
+            [&](auto i, auto range) { cancels[side][i] = range; });
         sweep::linear_windows_v1(axis.times, submitted, opening_pair_window_ns,
-            [&](auto i, auto range) { submits[i] = range; });
-        for (auto& best : result) best.reserve(best.size() + axis.moves.size());
-        std::array<std::vector<double>, 2> winners{std::vector<double>(axis.moves.size()), std::vector<double>(axis.moves.size())};
-        OpeningBboWindow window(axis, moves, options.pair, 1);
+            [&](auto i, auto range) { submits[side][i] = range; });
+    }
+    using Winners = std::array<std::vector<double>, 2>;
+    struct Lane {
+        OpeningBboWindow window;
+        Winners winners;
+        std::array<std::vector<sweep::IncumbentTile>, 2> incumbents;
+
+        Lane(const BboQuoteAxis& axis, std::span<const OpeningBboMove> moves, const OpeningPairOptions& pair)
+            : window(axis, moves, pair, 1) {
+            for (auto& values : winners) values.resize(axis.moves.size());
+            for (auto& tiles : incumbents) tiles.resize((axis.moves.size() + sweep::tile_width - 1) / sweep::tile_width);
+        }
+    };
+    struct Local {
+        std::array<Lane, 2> lanes;
         BboAmplitudeCache amplitudes;
-        visit_opening_candidates(stock, options.pair, [&](const OpeningCandidate& edge) {
+
+        Local(const std::array<BboQuoteAxis, 2>& axes, std::span<const OpeningBboMove> moves,
+              const OpeningPairOptions& pair) : lanes{Lane(axes[0], moves, pair), Lane(axes[1], moves, pair)} {}
+    };
+    validate(options.pair);
+    const auto retreat_count = stock.retreats.size();
+    constexpr std::size_t grain = 64;
+    const auto bytes_per_worker = 64 * moves.size() + (1ULL << 20);
+    const auto limit = resources.idle_slots && retreat_count >= 4 * grain
+        ? std::clamp<std::uint64_t>(resources.graph_budget_bytes / bytes_per_worker, 1, 16) : 1;
+    const auto block_size = limit == 1 ? std::max<std::size_t>(1, retreat_count) : grain;
+    const auto count = (retreat_count + block_size - 1) / block_size;
+    const auto dispatch = opening_cpp::largest_blocks_first(count, [&](std::size_t block) {
+        std::size_t work = 0;
+        const auto end = std::min(retreat_count, (block + 1) * block_size);
+        for (auto i = block * block_size; i < end; ++i) work += candidate_range(stock, options.pair, i).size();
+        return work;
+    });
+    std::vector<std::optional<Local>> locals(limit);
+    OpeningWorkerLease slots(resources.idle_slots, std::min(count, limit) > 0 ? std::min(count, limit) - 1 : 0);
+    opening_cpp::score_opening_blocks(count, slots, limit, [&](int worker, std::size_t job) {
+        auto& local = locals[worker];
+        if (!local) local.emplace(axes, moves, options.pair);
+        const auto visit = [&](const OpeningCandidate& edge) {
             const auto& old = stock.orders[stock.retreats[edge.retreat].owner];
             if (!old.order->has_add()) return;
             const auto action = bbo_action(stock, edge.retreat, edge.replacement);
-            const auto range = action.time == cancelled[edge.retreat] ? cancels[edge.retreat] : submits[edge.replacement];
-            if (range.first == range.last) return;
-            auto& best = winners[side ^ side_index(old.side)];
-            window.consume(range, bbo_old_order(stock, edge.retreat), action, bbo_amplitudes(stock, edge, options, amplitudes),
-                0.0, [](auto) -> const sweep::IncumbentTile* { return nullptr; },
-                [&](auto quote, double score) { best[quote] = std::max(best[quote], score); }, nullptr);
-        });
-        for (std::size_t lane = 0; lane < winners.size(); ++lane)
-            result[lane].insert(result[lane].end(), winners[lane].begin(), winners[lane].end());
+            const auto cancel = action.time == cancelled[edge.retreat];
+            std::optional<std::array<double, 2>> amplitude;
+            for (std::size_t side = 0; side < axes.size(); ++side) {
+                const auto range = cancel ? cancels[side][edge.retreat] : submits[side][edge.replacement];
+                if (range.first == range.last) continue;
+                if (!amplitude) amplitude = bbo_amplitudes(stock, edge, options, local->amplitudes);
+                auto& lane = local->lanes[side];
+                const auto viewpoint = side ^ side_index(old.side);
+                auto& best = lane.winners[viewpoint];
+                auto& tiles = lane.incumbents[viewpoint];
+                lane.window.consume(range, bbo_old_order(stock, edge.retreat), action, *amplitude, 0.0,
+                    [&](auto tile) -> const sweep::IncumbentTile* { return &tiles[tile]; },
+                    [&](auto quote, double score) {
+                        if (score <= best[quote]) return;
+                        tiles[quote / sweep::tile_width].insert(quote % sweep::tile_width, score);
+                        best[quote] = score;
+                    }, nullptr);
+            }
+        };
+        const auto block = dispatch[job];
+        const auto end = std::min(retreat_count, (block + 1) * block_size);
+        OpeningCandidateCounts counts;
+        for (auto i = block * block_size; i < end; ++i)
+            visit_candidate_window(stock, options.pair, i, candidate_range(stock, options.pair, i), counts, visit);
+    });
+    Winners result{std::vector<double>(moves.size()), std::vector<double>(moves.size())};
+    for (const auto& local : locals) {
+        if (!local) continue;
+        std::size_t offset = 0;
+        for (const auto& lane : local->lanes) {
+            for (std::size_t i = 0; i < result.size(); ++i)
+                for (std::size_t rank = 0; rank < lane.winners[i].size(); ++rank)
+                    result[i][offset + rank] = std::max(result[i][offset + rank], lane.winners[i][rank]);
+            offset += lane.winners.front().size();
+        }
     }
     return result;
 }
@@ -162,10 +226,11 @@ Values path_support(std::span<const PathEdge> edges, bool bottleneck) {
     return result;
 }
 
-Observations structural_observations(const StockDay& day, const Evaluation& eval, const Scales& scales) {
+Observations structural_observations(const StockDay& day, const Evaluation& eval, const Scales& scales,
+                                     const sse340::OpeningScoreResources& resources) {
     using namespace sse340;
     Observations out{{"f16.queue_improvement_ratio", {}}, {"f16.price_priority_ticks", {}},
-        {"f31.bottleneck_quality", {}}, {"lambda42.best_R", {}}, {"lambda42_px", {}}, {"lambda42_act", {}},
+        {"f31.bottleneck_quality", {}}, {"lambda42.best_R", {}}, {"lambda42_act", {}},
         {"f85.two_sided_best_depth", {}}, {"lambda_RV.v32", {}}, {"p03.depletion", {}}};
     const auto& stock = eval.candidates;
     auto pair = pair_options(scales);
@@ -192,12 +257,11 @@ Observations structural_observations(const StockDay& day, const Evaluation& eval
     out["f31.bottleneck_quality"] = path_support(paths, true);
     const auto moves = opening_bbo_moves(day.replay, day.window, eval.prestate.get());
     for (auto active : {false, true}) {
-        auto lanes = sse340::bbo_support(stock, moves, {pair, scales.price, 1.0, 0.0, active});
+        auto lanes = sse340::bbo_support(stock, moves, {pair, scales.price, 1.0, 0.0, active}, resources);
         lanes[0].insert(lanes[0].end(), lanes[1].begin(), lanes[1].end());
-        if (!active) out["lambda42.best_R"] = lanes[0];
-        out[active ? "lambda42_act" : "lambda42_px"] = std::move(lanes[0]);
+        out[active ? "lambda42_act" : "lambda42.best_R"] = std::move(lanes[0]);
     }
-    collect_book_support(out, day, eval, scales);
+    collect_book_support(out, day, eval, scales, resources.idle_slots);
     return out;
 }
 
