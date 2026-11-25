@@ -24,55 +24,39 @@ struct F40Side {
     int scan_workers = 1;
 };
 
-constexpr Integer f40_page_size = 4096;
-constexpr Integer f40_page_budget = f40_page_size * 32;
-
-struct F40BlockEdges {
-    struct Page {
-        Position columns[f40_page_size];
-        double weights[f40_page_size];
-    };
-    struct Row { Position rank; Integer count; };
-    explicit F40BlockEdges(OpeningGraphBudget& budget) : retained(budget) {}
-
-    void append(Position row, Position column, double weight) {
-        const auto index = count % f40_page_size;
-        if (!index) {
-            retained.grow(f40_page_budget);
-            pages.push_back(std::make_unique_for_overwrite<Page>());
-        }
-        if (rows.empty() || rows.back().rank != row) rows.push_back({row, 0});
-        ++rows.back().count;
-        pages.back()->columns[index] = column;
-        pages.back()->weights[index] = weight;
-        ++count;
-    }
-
-    OpeningGraphBudget::Reservation retained;
-    std::vector<Row> rows;
-    std::vector<std::unique_ptr<Page>> pages;
-    Integer count{};
-};
-
 struct F40Dsu {
     std::vector<Position> parent;
-    Position row = -1, row_root = -1;
+    Position row_root = -1;
 
     void reset(std::size_t nodes) {
         parent.resize(nodes);
         std::iota(parent.begin(), parent.end(), 0);
     }
 
-    void connect(Position left, Position right) {
-        if (row != left) {
-            row = left;
-            row_root = root(parent, left);
-        }
+    void start_row(Position left) { row_root = root(parent, left); }
+
+    void connect(Position right) {
         if (parent[right] == row_root) return;
         const auto other = root(parent, right);
         const auto merged = std::min(row_root, other);
         parent[std::max(row_root, other)] = merged;
         row_root = merged;
+    }
+};
+
+struct F40RowMaximum {
+    double weight = -std::numeric_limits<double>::infinity();
+    double runner_up = weight;
+    Position column = -1;
+
+    void observe(Position rank, double value) {
+        if (value > weight) {
+            runner_up = weight;
+            weight = value;
+            column = rank;
+        } else if (value > runner_up) {
+            runner_up = value;
+        }
     }
 };
 
@@ -86,77 +70,76 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
     OpeningGraphBudget::Reservation retained(budget);
     if (!rows.empty() && !columns.empty())
         retained.grow(256 * static_cast<Integer>(rows.size() + columns.size()) + 32 * 16'384);
-    const auto left_count = static_cast<Position>(rows.size());
-    const auto edge_limit = budget.capacity() / 32;
-    f40_assignment::CsrBuilderV1 builder(left_count, edge_limit);
-    F40Dsu merged;
-    merged.reset(rows.size() + columns.size());
-    auto& parent = merged.parent;
     F40Side result;
-    std::vector<std::unique_ptr<F40BlockEdges>> blocks;
-    std::vector<F40Dsu> worker_dsus;
-    const auto append = [&](Position left, Position right, double weight, bool staged) {
-        if (builder.size() % f40_page_size == 0) {
-            if (!staged) retained.grow(f40_page_budget);
-            if (audit) audit->grow(f40_page_size * 72);
+    const auto left_count = static_cast<Position>(rows.size());
+    const auto node_count = rows.size() + columns.size();
+    std::vector<Integer> degrees(rows.size());
+    // A priced-size side can sometimes be solved before allocating the CSR.
+    const bool summarize = !audit &&
+        Integer{left_count} * static_cast<Integer>(columns.size()) >= f40_assignment::priced_threshold;
+    std::vector<F40RowMaximum> maxima(summarize ? rows.size() : 0);
+    std::vector<Position> parent;
+    {
+        OpeningGraphBudget::Reservation scan_workspace(budget);
+        std::vector<F40Dsu> dsus;
+        result.scan = visit_f40_scored_tiles(stock, episodes, rows, columns, options, idle_slots, scan_limit,
+            [&](int workers, std::size_t) {
+                result.scan_workers = workers;
+                scan_workspace.grow((workers - 1) * (32 * 16'384 + 4 * static_cast<Integer>(node_count)));
+                dsus.resize(workers);
+            },
+            [&](int worker, std::size_t, const F40ScoredTile& tile) {
+                auto& dsu = dsus[worker];
+                if (dsu.parent.empty()) dsu.reset(node_count);
+                Integer row = -1, count = 0;
+                const auto positive = tile.visit_positive(options.penalty, [&](Integer left, Integer right, double weight) {
+                    if (row != left) {
+                        if (count) degrees[row] += count;
+                        row = left;
+                        count = 0;
+                        dsu.start_row(static_cast<Position>(row));
+                    }
+                    ++count;
+                    dsu.connect(left_count + static_cast<Position>(right));
+                    if (summarize) maxima[left].observe(static_cast<Position>(right), weight);
+                });
+                if (count) degrees[row] += count;
+                return positive;
+            });
+        if (timings) timings[0] = clock.step();
+        if (!result.scan.positive) return result;
+
+        parent = std::move(dsus.front().parent);
+        if (parent.empty()) {
+            parent.resize(node_count);
+            std::iota(parent.begin(), parent.end(), 0);
         }
-        builder.append(left, right, weight);
-        if (audit) result.candidates.push_back({rows[left], columns[right], weight});
-    };
-    result.scan = visit_f40_positions_parallel(stock, episodes, rows, columns, options, idle_slots, scan_limit,
-        [&](int workers, std::size_t count) {
-            result.scan_workers = workers;
-            if (workers == 1) return;
-            retained.grow((workers - 1) * (32 * 16'384 + 4 * static_cast<Integer>(parent.size())));
-            blocks.reserve(count);
-            for (std::size_t i = 0; i < count; ++i) blocks.push_back(std::make_unique<F40BlockEdges>(budget));
-            worker_dsus.resize(workers);
-        },
-        [&](int worker, std::size_t block, auto left_axis, auto right_axis, auto weights) {
-            auto& dsu = blocks.empty() ? merged : worker_dsus[worker];
-            if (dsu.parent.empty()) dsu.reset(parent.size());
-            for (std::size_t i = 0; i < weights.size(); ++i) {
-                const auto left = static_cast<Position>(left_axis[i]);
-                const auto right = static_cast<Position>(right_axis[i]);
-                if (blocks.empty()) append(left, right, weights[i], false);
-                else blocks[block]->append(left, right, weights[i]);
-                dsu.connect(left, left_count + right);
-            }
-        });
-    for (const auto& dsu : worker_dsus) {
-        for (Position node = 0; node < std::ssize(dsu.parent); ++node) {
-            const auto previous = dsu.parent[node];
-            if (previous != node) {
+        for (const auto& dsu : std::span(dsus).subspan(1)) {
+            for (Position node = 0; node < std::ssize(dsu.parent); ++node) {
+                const auto previous = dsu.parent[node];
+                if (previous == node) continue;
                 const auto a = root(parent, node), b = root(parent, previous);
                 parent[std::max(a, b)] = std::min(a, b);
             }
         }
     }
-    worker_dsus.clear();
-    for (auto& block : blocks) {
-        Integer cursor = 0;
-        for (const auto& row : block->rows) {
-            for (Integer j = 0; j < row.count; ++j) {
-                auto& page = block->pages[cursor / f40_page_size];
-                const auto i = cursor % f40_page_size;
-                append(row.rank, page->columns[i], page->weights[i], true);
-                if (++cursor == block->count || i + 1 == f40_page_size) page.reset();
-            }
-        }
-    }
-    if (timings) timings[0] = clock.step();
-    if (!builder.size()) return result;
 
-    std::vector<Position> active_rows, active_columns;
-    for (Position row = 0; row < left_count; ++row)
-        if (builder.degree(row)) active_rows.push_back(row);
-    for (Position column = 0; column < static_cast<Position>(columns.size()); ++column)
-        if (parent[left_count + column] != left_count + column) active_columns.push_back(column);
-    const bool whole_dense = std::max(active_rows.size(), active_columns.size()) <= 256;
-    struct Component { std::vector<Position> rows, columns; Integer edges{}; };
+    const auto active_rows = std::count_if(degrees.begin(), degrees.end(), [](Integer count) { return count != 0; });
+    Integer active_columns = 0;
+    for (Position node = left_count; node < std::ssize(parent); ++node)
+        active_columns += parent[node] != node;
+    const bool whole_dense = std::max<Integer>(active_rows, active_columns) <= 256;
+    struct Component {
+        std::vector<Position> rows, columns;
+        std::vector<Integer> offsets{0};
+        Integer first_edge{};
+        bool dense() const { return std::max(rows.size(), columns.size()) <= 128; }
+    };
     std::vector<Position> component_rank(rows.size(), -1), column_rank(columns.size(), -1);
     std::vector<Component> components;
-    for (auto row : active_rows) {
+    for (Position row = 0; row < left_count; ++row) {
+        const auto count = degrees[row];
+        if (!count) continue;
         auto& rank = component_rank[whole_dense ? 0 : root(parent, row)];
         if (rank < 0) {
             rank = static_cast<Position>(components.size());
@@ -164,38 +147,132 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
         }
         auto& component = components[rank];
         component.rows.push_back(row);
-        component.edges += builder.degree(row);
+        component.offsets.push_back(component.offsets.back() + count);
     }
-    for (auto column : active_columns) {
-        const auto rank = component_rank[whole_dense ? 0 : root(parent, left_count + column)];
+    for (Position column = 0; column < static_cast<Position>(columns.size()); ++column) {
+        const auto node = left_count + column;
+        if (parent[node] == node) continue;
+        const auto rank = component_rank[whole_dense ? 0 : root(parent, node)];
         auto& axis = components[rank].columns;
         column_rank[column] = static_cast<Position>(axis.size());
         axis.push_back(column);
     }
 
     result.components = static_cast<Integer>(components.size());
+    for (const auto& component : components)
+        result.max_edges = std::max(result.max_edges, component.offsets.back());
+
+    if (summarize && !whole_dense && result.max_edges >= f40_assignment::priced_threshold) {
+        // Same rounded-objective certificate as Csr::select_unique_row_maxima.
+        // Distinct winners that strictly beat every alternative and each row's
+        // private dummy form the unique optimum in the existing axis order.
+        std::vector<bool> used(columns.size());
+        const auto certified = std::all_of(components.begin(), components.end(), [&](const auto& component) {
+            if (component.dense()) return false;
+            return std::all_of(component.rows.begin(), component.rows.end(), [&](Position row) {
+                const auto [weight, runner_up, column] = maxima[row];
+                if (column < 0 || used[column] ||
+                        !(weight - options.penalty >
+                            std::max(runner_up - options.penalty, std::numeric_limits<double>::denorm_min())))
+                    return false;
+                used[column] = true;
+                return true;
+            });
+        });
+        if (certified) {
+            for (const auto& component : components)
+                for (auto row : component.rows) {
+                    const auto& maximum = maxima[row];
+                    result.selected.push_back({rows[row], columns[maximum.column], maximum.weight});
+                }
+            if (timings) timings[1] = clock.step();
+            return result;
+        }
+    }
+
+    const auto edge_count = result.scan.positive;
+    constexpr Integer edge_bytes = sizeof(Position) + sizeof(double);
+    if (edge_count > budget.capacity() / edge_bytes) throw OpeningBudgetExceeded();
+    retained.grow(edge_count * edge_bytes);
+    // Both side vectors can coexist with the combined canonical audit vector.
+    if (audit) {
+        constexpr Integer audit_bytes = 3 * sizeof(F40Match);
+        if (edge_count > budget.capacity() / audit_bytes) throw OpeningBudgetExceeded();
+        audit->grow(edge_count * audit_bytes);
+        result.candidates.resize(edge_count);
+    }
+
+    std::vector<Integer> row_begin(rows.size()), row_written(rows.size());
+    Integer first_edge = 0;
+    for (auto& component : components) {
+        component.first_edge = first_edge;
+        for (std::size_t i = 0; i < component.rows.size(); ++i)
+            row_begin[component.rows[i]] = first_edge + component.offsets[i];
+        first_edge += component.offsets.back();
+    }
+    if (first_edge != edge_count) throw std::logic_error("F40 component and positive counts differ");
+
+    std::vector<Integer> audit_begin;
+    if (audit) {
+        audit_begin.resize(degrees.size());
+        std::exclusive_scan(degrees.begin(), degrees.end(), audit_begin.begin(), Integer{0});
+    }
+    auto graph_columns = std::make_unique_for_overwrite<Position[]>(edge_count);
+    auto graph_weights = std::make_unique_for_overwrite<double[]>(edge_count);
+    const auto fill = [&]<bool Capture>() {
+        OpeningGraphBudget::Reservation fill_workspace(budget);
+        return visit_f40_scored_tiles(stock, episodes, rows, columns, options, idle_slots, scan_limit,
+            [&](int workers, std::size_t) {
+                result.assignment_workers = workers;
+                fill_workspace.grow((workers - 1) * (32 * 16'384));
+            },
+            [&](int, std::size_t, const F40ScoredTile& tile) {
+                Integer row = -1, local = 0, begin = 0, count = 0;
+                const auto positive = tile.visit_positive(options.penalty, [&](Integer left, Integer right, double weight) {
+                    if (row != left) {
+                        if (row >= 0) row_written[row] = local;
+                        row = left;
+                        local = row_written[row];
+                        begin = row_begin[row];
+                        count = degrees[row];
+                    }
+                    if (local >= count) throw std::logic_error("F40 fill exceeded its counted row");
+                    const auto edge = begin + local;
+                    graph_columns[edge] = column_rank[right];
+                    graph_weights[edge] = weight;
+                    if constexpr (Capture)
+                        result.candidates[audit_begin[left] + local] = {rows[left], columns[right], weight};
+                    ++local;
+                });
+                if (row >= 0) row_written[row] = local;
+                return positive;
+            }, f40_assignment::reverse_threshold);
+    };
+    const auto filled = audit ? fill.operator()<true>() : fill.operator()<false>();
+    if (filled.eligible != result.scan.eligible || filled.positive != edge_count || row_written != degrees)
+        throw std::logic_error("F40 count and fill passes differ");
+
     if (timings) timings[1] = clock.step();
-    for (std::size_t i = 0; i < components.size(); ++i) {
-        const auto& component = components[i];
-        result.max_edges = std::max(result.max_edges, component.edges);
-        const auto graph = [&] {
-            const OpeningWorkerLease workers(idle_slots, component.edges >= f40_assignment::reverse_threshold
-                ? f40_assignment::maximum_workers - 1 : 0);
-            result.assignment_workers = std::max(result.assignment_workers, workers.count());
-            return builder.compact(component.rows, column_rank, workers.count());
-        }();
-        if (timings) timings[1] += clock.step();
-        const auto view = graph.view();
+    for (const auto& component : components) {
+        const auto edges = component.offsets.back();
+        const f40_assignment::CsrView view{component.offsets,
+            {graph_columns.get() + component.first_edge, static_cast<std::size_t>(edges)},
+            {graph_weights.get() + component.first_edge, static_cast<std::size_t>(edges)}};
         const auto real_columns = static_cast<Integer>(component.columns.size());
         std::vector<Integer> selected(component.rows.size(), -1);
-        if (whole_dense || std::max(selected.size(), component.columns.size()) <= 128) {
+        if (whole_dense || component.dense()) {
             solve_opening_dense(selected, real_columns, budget, [&](auto row, auto costs) {
                 for (auto edge = view.offsets[row]; edge < view.offsets[row + 1]; ++edge)
                     costs[view.columns[edge]] = view.weights[edge] - options.penalty;
             });
-        } else if (!graph.select_unique_row_maxima(real_columns, options.penalty, selected)) {
-            const OpeningWorkerLease workers(idle_slots, component.edges >= f40_assignment::parallel_priced_threshold
-                ? f40_assignment::maximum_workers - 1 : 0);
+        } else {
+            // Keep the legacy solver allowance per live component. Staging no
+            // longer shares the reservation with the CSR and the solver.
+            constexpr Integer solver_bytes = 8;
+            if (edges > budget.capacity() / solver_bytes) throw OpeningBudgetExceeded();
+            const OpeningGraphBudget::Reservation workspace(budget, edges * solver_bytes);
+            const OpeningWorkerLease workers(idle_slots,
+                edges >= f40_assignment::parallel_priced_threshold ? scan_limit - 1 : 0);
             result.assignment_workers = std::max(result.assignment_workers, workers.count());
             f40_assignment::solve_v1(view, real_columns, options.penalty, selected, workers.count());
         }
@@ -258,11 +335,11 @@ F40Matching match_f40_opening(const OpeningCandidateStock& stock, std::span<cons
         const auto potential = [&](std::size_t side) { return std::uint64_t(rows[side].size()) * columns[side].size(); };
         const auto heavy = potential(1) > potential(0) ? 1u : 0u;
         auto pending = std::async(std::launch::async, work, 1 - heavy, 1);
-        sides[heavy] = work(heavy, 7);
+        sides[heavy] = work(heavy, f40_assignment::maximum_workers - 1);
         sides[1 - heavy] = pending.get();
     } else {
-        sides[0] = work(0, 8);
-        sides[1] = work(1, 8);
+        sides[0] = work(0, f40_assignment::maximum_workers);
+        sides[1] = work(1, f40_assignment::maximum_workers);
     }
     F40Matching result;
     result.parallel_sides = parallel;

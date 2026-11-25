@@ -66,10 +66,11 @@ std::vector<F40Episode> opening_f40_episodes(const OpeningCandidateStock& stock,
     return episodes;
 }
 
-F40CandidateScan visit_f40_positions_parallel(const OpeningCandidateStock& stock,
+F40CandidateScan visit_f40_scored_tiles(const OpeningCandidateStock& stock,
     std::span<const F40Episode> episodes, std::span<const std::size_t> rows,
     std::span<const std::size_t> columns, const F40CandidateOptions& options,
-    OpeningWorkerSlots* idle_slots, int worker_limit, const F40ScanPrepare& prepare, const F40BatchVisitor& visit) {
+    OpeningWorkerSlots* idle_slots, int worker_limit, const F40ScanPrepare& prepare, const F40TileVisitor& visit,
+    Integer parallel_threshold) {
     using namespace opening_cpp::opening_math;
     if (options.wall_ns < 0 || options.wall_ns > day_ns || options.maximum_event_gap < 0
             || !(options.maximum_price_gap >= 0.0) || !std::isfinite(options.maximum_price_gap)
@@ -129,7 +130,7 @@ F40CandidateScan visit_f40_positions_parallel(const OpeningCandidateStock& stock
     std::array<const double*, 6> columns_data;
     for (std::size_t i = 0; i < values.size(); ++i) columns_data[i] = values[i].data();
     const auto tile = std::min<Integer>(total, 16'384);
-    const bool parallel = idle_slots && worker_limit > 1 && total >= 4'000'000;
+    const bool parallel = idle_slots && worker_limit > 1 && total >= parallel_threshold;
     struct Block { Integer first, last; };
     std::vector<Block> blocks;
     if (parallel) {
@@ -170,17 +171,9 @@ F40CandidateScan visit_f40_positions_parallel(const OpeningCandidateStock& stock
                 integers.data(), columns_data.data(), params.data(), output_rows, output_columns, bases, ratios,
                 options.quantity_scale, "F40 feature cursor failed");
             scan.eligible += counts[1];
-            std::size_t positive = 0;
-            for (Integer i = 0; i < counts[0]; ++i) {
-                if (bases[i] > options.penalty) {
-                    output_rows[positive] = output_rows[i];
-                    output_columns[positive] = output_columns[i];
-                    bases[positive++] = bases[i];
-                }
-            }
-            scan.positive += static_cast<Integer>(positive);
-            if (visit && positive) visit(worker, index, std::span(output_rows).first(positive),
-                std::span(output_columns).first(positive), std::span(bases).first(positive));
+            const auto size = static_cast<std::size_t>(counts[0]);
+            if (size) scan.positive += visit(worker, index, {std::span(output_rows).first(size),
+                std::span(output_columns).first(size), std::span(bases).first(size)});
         }
     });
     F40CandidateScan scan;
@@ -189,6 +182,25 @@ F40CandidateScan visit_f40_positions_parallel(const OpeningCandidateStock& stock
         scan.positive += thread.scan.positive;
     }
     return scan;
+}
+
+F40CandidateScan visit_f40_positions_parallel(const OpeningCandidateStock& stock,
+    std::span<const F40Episode> episodes, std::span<const std::size_t> rows,
+    std::span<const std::size_t> columns, const F40CandidateOptions& options,
+    OpeningWorkerSlots* idle_slots, int worker_limit, const F40ScanPrepare& prepare, const F40BatchVisitor& visit) {
+    return visit_f40_scored_tiles(stock, episodes, rows, columns, options, idle_slots, worker_limit, prepare,
+        [&](int worker, std::size_t block, const F40ScoredTile& tile) {
+            if (!visit) return tile.visit_positive(options.penalty, [](Integer, Integer, double) {});
+            std::size_t positive = 0;
+            tile.visit_positive(options.penalty, [&](Integer row, Integer column, double weight) {
+                tile.rows[positive] = row;
+                tile.columns[positive] = column;
+                tile.weights[positive++] = weight;
+            });
+            if (positive) visit(worker, block, tile.rows.first(positive), tile.columns.first(positive),
+                tile.weights.first(positive));
+            return static_cast<Integer>(positive);
+        });
 }
 
 F40CandidateScan visit_f40_positions(const OpeningCandidateStock& stock,

@@ -24,6 +24,25 @@ using F40ScanPrepare = std::function<void(int workers, std::size_t blocks)>;
 using F40BatchVisitor = std::function<void(int worker, std::size_t block,
     std::span<const Integer> rows, std::span<const Integer> columns, std::span<const double> weights)>;
 
+struct F40ScoredTile {
+    std::span<Integer> rows, columns;
+    std::span<double> weights;
+
+    template<class Visit>
+    Integer visit_positive(double penalty, const Visit& visit) const {
+        Integer positive = 0;
+        for (std::size_t i = 0; i < weights.size(); ++i) {
+            if (weights[i] > penalty) {
+                visit(rows[i], columns[i], weights[i]);
+                ++positive;
+            }
+        }
+        return positive;
+    }
+};
+
+using F40TileVisitor = std::function<Integer(int worker, std::size_t block, const F40ScoredTile&)>;
+
 std::vector<F40Episode> opening_f40_episodes(const OpeningCandidateStock& stock,
     double maximum_seconds, Integer maximum_event_gap, bool public_price = false);
 
@@ -37,5 +56,13 @@ F40CandidateScan visit_f40_positions_parallel(const OpeningCandidateStock& stock
     std::span<const F40Episode> episodes, std::span<const std::size_t> rows,
     std::span<const std::size_t> columns, const F40CandidateOptions& options,
     OpeningWorkerSlots* idle_slots, int worker_limit, const F40ScanPrepare& prepare, const F40BatchVisitor& visit);
+
+// Tile callbacks consume scored lanes in place and report the number above the penalty.
+// Within a pass, all tiles for a row belong to one block and run in column order.
+F40CandidateScan visit_f40_scored_tiles(const OpeningCandidateStock& stock,
+    std::span<const F40Episode> episodes, std::span<const std::size_t> rows,
+    std::span<const std::size_t> columns, const F40CandidateOptions& options,
+    OpeningWorkerSlots* idle_slots, int worker_limit, const F40ScanPrepare& prepare, const F40TileVisitor& visit,
+    Integer parallel_threshold = 4'000'000);
 
 }  // namespace sse340
