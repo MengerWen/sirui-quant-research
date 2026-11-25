@@ -62,6 +62,7 @@ struct Probe::Process {
     Descriptor input, output;
     pid_t child = -1;
     std::optional<int> exit;
+    std::uint64_t sent = 0, received = 0;
 };
 
 Probe::Probe(const fs::path& path, std::vector<std::string> arguments) : process_(std::make_unique<Process>()) {
@@ -93,6 +94,7 @@ Probe::~Probe() {
 void Probe::send(const StreamHeader& header, const ds::Envelope& pages) {
     write_all(process_->input.value, header.data(), sizeof(header));
     for (const auto& buffer : pages.segments) write_all(process_->input.value, buffer->data(), buffer->size());
+    process_->sent += sizeof(header) + pages.size;
 }
 
 bool Probe::receive(StreamHeader& header, StreamTimings& timings, std::string& payload) {
@@ -102,8 +104,11 @@ bool Probe::receive(StreamHeader& header, StreamTimings& timings, std::string& p
     if (!header[1]) require(read_all(process_->output.value, timings.data(), sizeof(timings)), "missing stock timings");
     payload.resize(header[2]);
     require(read_all(process_->output.value, payload.data(), payload.size()), "missing stock response payload");
+    process_->received += sizeof(header) + (header[1] ? 0 : sizeof(timings)) + payload.size();
     return true;
 }
+
+std::uint64_t Probe::pipe_bytes() const { return process_->sent + process_->received; }
 
 void Probe::close_input() { process_->input.close(); }
 void Probe::stop() noexcept { if (process_->child > 0) kill(process_->child, SIGKILL); }

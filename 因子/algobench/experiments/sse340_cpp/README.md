@@ -283,3 +283,46 @@ sign_case 600930
 - **B1-4A-M2** 从 `driver_clock.cpp::read_clocks`、`encode_stock` 和 `driver.cpp::Day::score/publish` 接入。对照 A1 提取墙钟、频道轴加载、工位释放、逐源发布、合并和独立回读时间。报告上游建钟是否包含在计时内。
 - **B1-4B-M2** 从 `OpeningScoreResources::graph_budget_bytes/idle_slots`、`opening_scored_orders`、`match_f40_opening` 与 `opening_bbo_matches` 接入。`600930` 配置应保留真实行数、图预算、买卖及本侧/对侧剖面、候选计数、工位与时钟拆账，并与同一 SHA 的原始逐单审计对照。
 - **B3-SSE** 若要验证新定参包，在单股入口或 `opening-stock-stream` 参数末尾显式追加 `--expected-runtime-sha256 HEX --allow-calibrated-runtime`。此路径允许有合法字段合同的非 601 日或 `timing_only` 包，`c_priceprio` 独立读取，省略时用 `theta_price_ticks`。未传授权时校验固定 601 日字节 SHA，日驱动固定使用该正式包。
+## 沪市生产快路径与跨日运行
+
+```bash
+sse340_driver run DAY.json --mode production-fast --attempt first
+sse340_driver verify DAY.json --mode production-fast
+sse340_driver campaign CAMPAIGN.json
+bash run_guarded_day.sh --campaign /abs/build /abs/CAMPAIGN.json first /abs/control
+```
+
+`run` 和 `verify` 默认使用审计模式，也接受 `--mode audit`。日配置的 `mode` 仍表示 `doris` 或 `replay`。配置加入 `"driver_mode": "production-fast"` 后，单日 guard 启动器会采用快路径。审计、快路径及不同运输方式的核对各自使用独立的对象前缀。
+
+快路径检查实际链接的 `libsse340_page_core.so` 是否出现在 `probe.dependencies` 的 SHA-256 签名中，也接受显式的 `page_core` 文件绑定及其 `dependencies`。配置 `"fast_transport": "subprocess"` 时，通过已签探针读取同一数值行。直接调用共享同一个冻结参数索引。若配置提供冻结参考，快路径核对每股 340 列的原始 binary64 签名。订单归因及其签名由审计模式核验。
+
+在线模式从同一遍 A1 提取中构建六个频道时钟。时钟和清单继续使用 `positive_deltas_v1`，每股依据所属频道的时钟计算。面板按日期、股票及注册因子顺序写入 `model328/shards/date=YYYY-MM-DD.parquet`，通过 A2 独立回读后发布 `day_receipts/YYYY-MM-DD/model328/COMMIT.json`。快路径收据由驱动器的 `verify` 读取。预签时钟模式复用已签频道时钟，最终发布面板及收据两份对象。在线模式另发布六份时钟和六份清单，共十四份。
+
+```json
+{
+  "schema_version": "sse340-driver-campaign-v1",
+  "attempt": "opening-340",
+  "days": ["2024-07-22/day.json", "2024-07-23/day.json", "2024-07-24/day.json"],
+  "memory_bytes": 80530636800,
+  "light_stock_max_rows": 256,
+  "heavy_workers": 4
+}
+```
+
+配置可登记按日期升序的 1 至 601 个日文件。日文件共用输入模式、已签内核和账户资源账本。SSE 取数一次只处理一个日期。旧日有待派发股票时优先使用空闲工位。次日只有满足行数阈值且不在重股名单中的股票可以使用旧日尾段的空闲工位，已开始的任务完成后归还。发布和独立回读使用同池的一个工位，与下一日取数及评分重叠。`prefetch_days` 可设为 1 以测量关闭跨日借位后的吞吐。
+
+取数、评分及发布共享 16 个工位及默认 75 GiB 全局预留。等待时按底层 Arrow 页面和私有序列缓冲计费，派发时预留评分及图内存。日配置的 `pending_packet_bytes` 约束仍待时钟就绪的原始输入，`fast_clock_bytes` 约束驻留时钟，`compute_bytes` 约束日内评分预留。A3 启动器用一个 `heavy_task` guard 提供 16 核、100 GiB、零 swap 及交易静默窗口。正式时间使用扣除 A3 冻结的时钟。汇总记录管道字节、发布耗时、收据复核、有效核数、跨日重叠及内存背压。
+
+启动时校验已有日期的 COMMIT、完整面板及所签频道载荷。已签日期返回零股重算。发现损坏时停止派发新日期。上一轮在 COMMIT 前结束时，重新计算该日，已经上传且与新产物字节相同的对象可由 A2 幂等复用。
+
+### 函数级复用
+
+| 路径 | 沪市快路径用途 |
+| --- | --- |
+| A1 `Plan::from_json`、`stream`、`doris_source`、`replay_source` | 原单日计划、三表投影、截止时间、账户 SQL 闸门及页预算。 |
+| A1 `input_identities`、`identities_sha256` | 股票工位内并行计算原始三表签名，按股票代码合成日身份。 |
+| B1-4A `collect_clock_rows`、`append_clock_rows`、`finish_clock`、`append_clock_slice`、`ClockPublication` | 共用频道坐标、窗口和字节契约。快路径将时钟发布纳入共享发布工位。 |
+| `page_core.cpp` 的 `opening_factor_row` 与 `opening_full_page` | 共用回放、参数解析、评分和 340 列组装。新增数值行输出，审计流保留原有 Arrow 证据段。 |
+| E2-B2 的 `PrioritySlotPool` | 沪市适配工位和两阶段内存准入算法。额外计量股票的私有缓冲，并允许完成日的发布释放阻挡下一个图的内存。 |
+| `driver_packet.cpp` 的面板 Arrow schema 与 A2 `publish_bytes`、`verify` | 共用键列、pandas 元数据、NaN 至 null 的契约及创建和独立回读语义。 |
+| A3 `sirui_guard`、`guard::active_clock` | 一次启动完整 campaign，复用账户锁、交易静默窗和冻结扣时。 |

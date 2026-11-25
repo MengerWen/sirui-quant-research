@@ -6,6 +6,7 @@
 
 #include <bit>
 #include <cmath>
+#include <cstring>
 #include <fstream>
 
 namespace sse340::driver {
@@ -120,8 +121,8 @@ Json verification(const Batch& summary, const Batch& fingerprints, const Batch& 
     auto receipt = Json::parse(field<arrow::StringArray>(summary, "verification_json").GetView(0));
     const auto sha = receipt.at("content_sha256").get<std::string>();
     require(sha == field<arrow::StringArray>(summary, "content_sha256").GetView(0) && receipt.at("passed") == true &&
-        receipt.at("code") == code && receipt.at("date") == day &&
-        receipt.at("schema_version") == "formal-order-audit-memory-verification-v1", "order receipt identity differs");
+        receipt.at("code").get<std::string>() == code && receipt.at("date").get<std::string>() == day &&
+        receipt.at("schema_version").get<std::string>() == "formal-order-audit-memory-verification-v1", "order receipt identity differs");
     receipt.erase("content_sha256");
     ds::verify_sha256(digest(receipt), sha);
     receipt["content_sha256"] = sha;
@@ -134,21 +135,88 @@ Json verification(const Batch& summary, const Batch& fingerprints, const Batch& 
         const auto& table = receipt.at("tables").at(name);
         require(expected.erase(name) == 1 && rows.Value(i) >= 0 && rows.Value(i) == table.at("row_count") &&
             rows.Value(i) == receipt.at("row_counts").at(name) && table.at("passed") == true &&
-            table.at("logical_fingerprint") == hashes.GetView(i), "order audit fingerprint differs");
+            table.at("logical_fingerprint").get<std::string>() == hashes.GetView(i), "order audit fingerprint differs");
     }
     require(maxima->num_rows() == receipt.at("row_counts").at("raw_consensus_orders"), "order maxima row coverage differs");
     return receipt;
 }
 
+std::shared_ptr<arrow::Schema> panel_schema(const arrow::FieldVector& fields) {
+    Json columns = Json::array();
+    for (const auto& field : fields) {
+        const bool text = field->type()->id() == arrow::Type::STRING;
+        columns.push_back({{"name", field->name()}, {"field_name", field->name()},
+            {"pandas_type", text ? "unicode" : "float64"}, {"numpy_type", text ? "object" : "float64"},
+            {"metadata", nullptr}});
+    }
+    const Json metadata{{"columns", columns}, {"index_columns", Json::array()}, {"column_indexes", Json::array()},
+        {"creator", {{"library", "sse340_driver"}, {"version", "1"}}}, {"pandas_version", "3.0.3"}};
+    return arrow::schema(fields, arrow::key_value_metadata({"pandas"}, {metadata.dump()}));
+}
+
+void append_keys(const std::string& day, const ds::Codes& codes, arrow::ArrayVector& arrays) {
+    arrow::StringBuilder dates, symbols;
+    for (const auto& code : codes) {
+        check(dates.Append(day));
+        check(symbols.Append(code));
+    }
+    arrays.push_back(checked(dates.Finish()));
+    arrays.push_back(checked(symbols.Finish()));
+}
+
 }  // namespace
+
+std::shared_ptr<arrow::Buffer> contiguous_stock(const ds::Envelope& pages) {
+    require(pages.size > 0 && pages.size <= max_envelope_bytes, "invalid SHPAGES1 stock size");
+    auto data = checked(arrow::AllocateBuffer(static_cast<std::int64_t>(pages.size)));
+    std::size_t offset = 0;
+    for (const auto& segment : pages.segments) {
+        const auto size = static_cast<std::size_t>(segment->size());
+        require(size <= pages.size - offset, "SHPAGES1 segment exceeds total size");
+        std::memcpy(data->mutable_data() + offset, segment->data(), size);
+        offset += size;
+    }
+    require(offset == pages.size, "SHPAGES1 segment coverage differs");
+    return std::shared_ptr<arrow::Buffer>(std::move(data));
+}
+
+std::string factor_row_sha(const OpeningFactorRow& row, const std::vector<std::string>& columns) {
+    require(columns.size() == row.size(), "fast factor axis differs");
+    std::string bytes;
+    for (std::size_t i = 0; i < row.size(); ++i) {
+        const auto bits = std::bit_cast<std::uint64_t>(row[i]);
+        require(!std::isinf(row[i]), "stock factor contains infinity");
+        bytes.append(columns[i]).push_back('\0');
+        bytes.append(reinterpret_cast<const char*>(&bits), sizeof(bits));
+    }
+    return ds::sha256(bytes);
+}
+
+OpeningFactorRow decode_factor_row(std::string_view bytes, const Columns& columns, const std::string& code,
+    const Window& window, Integer channel, const std::string& clock_sha) {
+    const auto packet = read_batch(bytes);
+    const auto parts = sections(packet);
+    const auto audit = scalar_row(read_batch(parts.at("audits")));
+    require(audit.at("code").get<std::string>() == code && audit.at("day_ns") == window.day &&
+        audit.at("channel_no") == channel && audit.at("clock_source_sha256").get<std::string>() == clock_sha &&
+        audit.at("runtime_sha256").get<std::string>() == frozen_runtime_sha256, "fast subprocess stock identity differs");
+    const auto batch = read_batch(parts.at("factors"));
+    const auto& names = columns.at("factors");
+    OpeningFactorRow row;
+    require(names.size() == row.size() && batch->num_rows() == 1 &&
+        batch->schema()->field_names() == names, "fast subprocess factor axis differs");
+    for (std::size_t i = 0; i < row.size(); ++i)
+        row[i] = field<arrow::DoubleArray>(batch, names[i]).Value(0);
+    return row;
+}
 
 Json decode_stock(std::string_view bytes, const Columns& columns, const std::string& code,
     const Window& window, Integer channel, const std::string& clock_sha) {
     const auto packet = read_batch(bytes);
     const auto parts = sections(packet);
     const auto audits = scalar_row(read_batch(parts.at("audits")));
-    require(audits.at("code") == code && audits.at("day_ns") == window.day && audits.at("channel_no") == channel &&
-        audits.at("clock_source_sha256") == clock_sha && audits.at("runtime_sha256") == frozen_runtime_sha256,
+    require(audits.at("code").get<std::string>() == code && audits.at("day_ns") == window.day && audits.at("channel_no") == channel &&
+        audits.at("clock_source_sha256").get<std::string>() == clock_sha && audits.at("runtime_sha256").get<std::string>() == frozen_runtime_sha256,
         "stock response date, symbol, runtime or channel identity differs");
     Json result{{"audit", audits}, {"matching", scalar_row(read_batch(parts.at("matching")))}};
     std::string sha;
@@ -179,15 +247,9 @@ Json decode_stock(std::string_view bytes, const Columns& columns, const std::str
 void write_parquet(const fs::path& path, const std::string& day, const ds::Codes& codes,
     const std::map<std::string, Json>& stocks, std::string_view source,
     const std::vector<std::string>& factor_columns, bool audit) {
-    std::vector<std::shared_ptr<arrow::Array>> arrays;
+    arrow::ArrayVector arrays;
     arrow::FieldVector fields{arrow::field("date", arrow::utf8()), arrow::field("code", arrow::utf8())};
-    arrow::StringBuilder dates, symbols;
-    for (const auto& code : codes) {
-        check(dates.Append(day));
-        check(symbols.Append(code));
-    }
-    arrays.push_back(checked(dates.Finish()));
-    arrays.push_back(checked(symbols.Finish()));
+    append_keys(day, codes, arrays);
     if (audit) {
         arrow::StringBuilder evidence;
         for (const auto& code : codes) {
@@ -217,21 +279,37 @@ void write_parquet(const fs::path& path, const std::string& day, const ds::Codes
     const auto file = checked(arrow::io::FileOutputStream::Open(path.string()));
     // A2's unchanged merger reads flat pandas dtype metadata from Parquet.
     // Emit the metadata directly through Arrow with no pandas runtime.
-    Json columns = Json::array();
-    for (const auto& field : fields) {
-        const bool text = field->type()->id() == arrow::Type::STRING;
-        columns.push_back({{"name", field->name()}, {"field_name", field->name()},
-            {"pandas_type", text ? "unicode" : "float64"}, {"numpy_type", text ? "object" : "float64"},
-            {"metadata", nullptr}});
-    }
-    const Json metadata{{"columns", columns}, {"index_columns", Json::array()}, {"column_indexes", Json::array()},
-        {"creator", {{"library", "sse340_driver"}, {"version", "1"}}}, {"pandas_version", "3.0.3"}};
-    const auto schema = arrow::schema(fields, arrow::key_value_metadata({"pandas"}, {metadata.dump()}));
-    const auto table = arrow::Table::Make(schema, arrays);
+    const auto table = arrow::Table::Make(panel_schema(fields), arrays);
     const auto properties = parquet::WriterProperties::Builder().compression(parquet::Compression::SNAPPY)->build();
     const auto arrow_properties = parquet::ArrowWriterProperties::Builder().store_schema()->build();
     check(parquet::arrow::WriteTable(*table, arrow::default_memory_pool(), file, 64 * 1024, properties, arrow_properties));
     check(file->Close());
+}
+
+std::shared_ptr<arrow::Buffer> fast_parquet(const std::string& day, const ds::Codes& codes,
+    const std::vector<std::string>& columns, const std::vector<OpeningFactorRow>& rows) {
+    require(codes.size() == rows.size() && columns.size() == OpeningFactorRow{}.size(), "invalid fast panel dimensions");
+    arrow::ArrayVector arrays;
+    arrow::FieldVector fields{arrow::field("date", arrow::utf8()), arrow::field("code", arrow::utf8())};
+    append_keys(day, codes, arrays);
+    for (std::size_t i = 0; i < columns.size(); ++i) {
+        arrow::DoubleBuilder values;
+        check(values.Reserve(rows.size()));
+        for (const auto& row : rows) {
+            const auto value = row[i];
+            require(!std::isinf(value), "stock factor contains infinity");
+            if (std::isnan(value)) values.UnsafeAppendNull();
+            else values.UnsafeAppend(value);
+        }
+        fields.push_back(arrow::field(columns[i], arrow::float64()));
+        arrays.push_back(checked(values.Finish()));
+    }
+    const auto table = arrow::Table::Make(panel_schema(fields), arrays);
+    auto sink = checked(arrow::io::BufferOutputStream::Create());
+    const auto properties = parquet::WriterProperties::Builder().compression(parquet::Compression::SNAPPY)->build();
+    const auto arrow_properties = parquet::ArrowWriterProperties::Builder().store_schema()->build();
+    check(parquet::arrow::WriteTable(*table, arrow::default_memory_pool(), sink, 1024 * 1024, properties, arrow_properties));
+    return checked(sink->Finish());
 }
 
 }  // namespace sse340::driver

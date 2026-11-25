@@ -1,0 +1,173 @@
+#include "../driver.hpp"
+
+#include <parquet/arrow/reader.h>
+
+#include <bit>
+#include <cmath>
+#include <iostream>
+
+namespace sse340::driver {
+namespace {
+
+constexpr std::string_view fixture_date = "2024-07-22";
+
+Json json(const fs::path& path) { return Json::parse(read_bytes(path, 8 * mib)); }
+
+Json sign(const fs::path& path) {
+    return {{"path", path.string()}, {"sha256", pub::hash_file(path).sha256}};
+}
+
+void write(const fs::path& path, const Json& value) { pub::durable_bytes(path, value.dump() + "\n"); }
+
+void replace_date(std::string& data, const std::string& date) {
+    for (auto pos = data.find(fixture_date); pos != data.npos; pos = data.find(fixture_date, pos + date.size()))
+        data.replace(pos, fixture_date.size(), date);
+}
+
+void prepare(const fs::path& root) {
+    const auto base = json(root / "async.json");
+    for (const auto mode : {"fast", "fallback"}) {
+        auto cfg = base;
+        cfg["driver_mode"] = "production-fast";
+        cfg["fast_transport"] = std::string_view(mode) == "fast" ? "in-process" : "subprocess";
+        if (std::string_view(mode) == "fast") {
+            cfg["page_core"] = base.at("probe").at("dependencies").at(0);
+            cfg.erase("probe");
+            cfg.erase("merger");
+        }
+        cfg["scratch_root"] = (root / mode / "scratch").string();
+        cfg["store"]["root"] = (root / mode / "objects").string();
+        write(root / (std::string(mode) + ".json"), cfg);
+    }
+
+    Json paths = Json::array();
+    for (const std::string date : {"2024-07-22", "2024-07-23", "2024-07-24"}) {
+        auto cfg = base;
+        auto input = signed_json(root, base.at("input"));
+        const auto target = root / "campaign" / date;
+        fs::create_directories(target);
+        cfg["date"] = date;
+        cfg["scratch_root"] = (root / "campaign/scratch").string();
+        cfg["store"]["root"] = (root / "campaign/objects").string();
+        cfg["resources"]["query_workers"] = 1;
+        cfg["resources"]["page_bytes"] = 8 * mib;
+        cfg["resources"]["pending_packet_bytes"] = 8 * mib;
+        cfg["resources"]["fast_clock_bytes"] = 32 * mib;
+        cfg["resources"]["heavy_rows"] = 80'000;
+        if (date != fixture_date) cfg.erase("reference");
+        auto& plan = input.at("plan");
+        plan["date"] = date;
+        plan["data_time_upper_bound"] = date + " 09:35:00";
+        plan["range_priority_codes"] = {"600839"};
+        for (auto& [table, source] : input.at("replay_tables").items()) {
+            auto contents = read_bytes(resolve(root, source, "path"), 16 * mib);
+            replace_date(contents, date);
+            const auto file = target / (table + ".tsv");
+            pub::durable_bytes(file, contents);
+            source = sign(file);
+        }
+        const auto input_file = target / "input.json";
+        write(input_file, input);
+        cfg["input"] = sign(input_file);
+        write(target / "day.json", cfg);
+        paths.push_back((target / "day.json").string());
+    }
+    write(root / "campaign.json", Json{{"schema_version", "sse340-driver-campaign-v1"}, {"attempt", "campaign"},
+        {"days", paths}, {"heavy_workers", 2}, {"memory_bytes", 1500 * mib}, {"light_stock_max_rows", 256}});
+}
+
+std::shared_ptr<arrow::Table> parquet_table(const fs::path& path) {
+    const auto file = checked(arrow::io::ReadableFile::Open(path.string()));
+    return checked(checked(parquet::arrow::OpenFile(file, arrow::default_memory_pool()))->ReadTable());
+}
+
+void parity(const fs::path& audit_path, const fs::path& fast_path) {
+    const auto audit = parquet_table(audit_path);
+    const auto fast = parquet_table(fast_path);
+    require(audit->num_rows() == 6 && fast->num_rows() == 6 && audit->num_columns() == 342 &&
+        audit->schema()->Equals(*fast->schema(), true), "6 x 340 Parquet dimensions, schema or pandas metadata differ");
+    std::size_t finite = 0, missing = 0, negative_zero = 0, positive_zero = 0;
+    for (int i = 0; i < audit->num_columns(); ++i) {
+        const auto& left = audit->column(i);
+        const auto& right = fast->column(i);
+        if (i < 2) {
+            require(left->Equals(*right), "Parquet stock-day row order or keys differ");
+            continue;
+        }
+        for (int row = 0; row < audit->num_rows(); ++row) {
+            const auto a = checked(left->GetScalar(row));
+            const auto b = checked(right->GetScalar(row));
+            require(a->is_valid == b->is_valid, "Parquet factor missing mask differs");
+            if (!a->is_valid) {
+                ++missing;
+                continue;
+            }
+            const auto x = static_cast<const arrow::DoubleScalar&>(*a).value;
+            const auto y = static_cast<const arrow::DoubleScalar&>(*b).value;
+            require(std::isfinite(x) && std::bit_cast<std::uint64_t>(x) == std::bit_cast<std::uint64_t>(y),
+                "Parquet factor value differs at " + std::to_string(row) + "/" + audit->field(i)->name());
+            ++finite;
+            negative_zero += x == 0 && std::signbit(x);
+            positive_zero += x == 0 && !std::signbit(x);
+        }
+    }
+    require(finite && missing && finite + missing == 6 * 340, "fixture must check observed and missing factors");
+    std::cout << Json{{"stocks", 6}, {"factor_columns", 340}, {"finite_0_ulp", finite}, {"missing", missing},
+        {"negative_zero", negative_zero}, {"positive_zero", positive_zero}, {"schema_and_pandas_metadata", true}}.dump() << '\n';
+}
+
+void signed_zero(const fs::path& root) {
+    const auto scope = json(root / "async.json").at("scope");
+    const auto names = signed_json(root, scope).at("columns").get<std::vector<std::string>>();
+    ds::Codes codes{"600000", "600520", "600580", "600839", "601069", "601318"};
+    std::vector<OpeningFactorRow> rows(codes.size());
+    std::map<std::string, Json> legacy;
+    for (std::size_t i = 0; i < codes.size(); ++i) {
+        auto& row = rows[i];
+        row.fill(NAN);
+        row[0] = i % 2 ? -0.0 : 0.0;
+        Json values = Json::array();
+        for (const double value : row) values.push_back(std::isnan(value) ? Json(nullptr) : Json(value));
+        legacy[codes[i]] = {{"result", {{"panels", {{"test", std::move(values)}}}}}};
+    }
+    const auto fast = root / "signed-zero-fast.parquet";
+    const auto audit = root / "signed-zero-audit.parquet";
+    const auto bytes = fast_parquet(std::string(fixture_date), codes, names, rows);
+    pub::durable_bytes(fast, {reinterpret_cast<const char*>(bytes->data()), static_cast<std::size_t>(bytes->size())});
+    write_parquet(audit, std::string(fixture_date), codes, legacy, "test", names, false);
+    parity(audit, fast);
+    for (const auto& path : {audit, fast}) {
+        const auto table = parquet_table(path);
+        for (std::size_t i = 0; i < codes.size(); ++i) {
+            const auto value = checked(table->column(2)->GetScalar(i));
+            require(value->is_valid && std::bit_cast<std::uint64_t>(static_cast<const arrow::DoubleScalar&>(*value).value) ==
+                std::bit_cast<std::uint64_t>(rows[i][0]), "Parquet writer changed the sign of zero");
+        }
+    }
+}
+
+void tamper_panel(const fs::path& path) {
+    auto bytes = read_bytes(path, 8 * mib);
+    require(!bytes.empty(), "empty panel fixture");
+    bytes[bytes.size() / 2] ^= 1;
+    pub::durable_bytes(path, bytes);
+}
+
+}  // namespace
+}  // namespace sse340::driver
+
+int main(int argc, char** argv) {
+    using namespace sse340::driver;
+    try {
+        const std::string_view command(argc > 1 ? argv[1] : "");
+        if (command == "prepare" && argc == 3) prepare(argv[2]);
+        else if (command == "parity" && argc == 4) parity(argv[2], argv[3]);
+        else if (command == "signed-zero" && argc == 3) signed_zero(argv[2]);
+        else if (command == "tamper-panel" && argc == 3) tamper_panel(argv[2]);
+        else throw std::invalid_argument("unknown SSE E2 check command");
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

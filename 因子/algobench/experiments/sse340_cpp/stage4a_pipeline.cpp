@@ -140,12 +140,12 @@ ClockPublication::ClockPublication(pub::ReceiptStore& store, PhaseTrace& trace, 
 
 ClockPublication::~ClockPublication() { close(); }
 
-bool ClockPublication::ready() const { return fs::is_regular_file(checkpoint_); }
+bool ClockPublication::ready() const { return !checkpoint_.empty() && fs::is_regular_file(checkpoint_); }
 
 Json ClockPublication::load() const {
     const auto saved = Json::parse(read_bytes(checkpoint_, mib));
     const auto& clocks = saved.at("clocks");
-    require(saved.at("run_identity_sha256") == store_.identity_sha256() && saved.at("sha256") == digest(clocks) &&
+    require(saved.at("run_identity_sha256").get<std::string>() == store_.identity_sha256() && saved.at("sha256").get<std::string>() == digest(clocks) &&
         clocks.size() == 6, "online clock checkpoint identity differs");
     return clocks;
 }
@@ -227,8 +227,9 @@ Json ClockPublication::finish() {
     if (failure_) std::rethrow_exception(failure_);
     if (ready()) return load();
     require(clocks_.size() == 6, "day requires six verified online channel clocks");
-    pub::durable_bytes(checkpoint_, Json{{"run_identity_sha256", store_.identity_sha256()},
-        {"sha256", digest(clocks_)}, {"clocks", clocks_}}.dump() + "\n");
+    if (!checkpoint_.empty())
+        pub::durable_bytes(checkpoint_, Json{{"run_identity_sha256", store_.identity_sha256()},
+            {"sha256", digest(clocks_)}, {"clocks", clocks_}}.dump() + "\n");
     return clocks_;
 }
 

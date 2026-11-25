@@ -6,8 +6,13 @@ if [[ ${1:-} == --dry-run ]]; then
     dry=(--dry-run)
     shift
 fi
+command=run
+if [[ ${1:-} == --campaign ]]; then
+    command=campaign
+    shift
+fi
 if [[ $# != 4 ]]; then
-    printf 'Usage: %s [--dry-run] ABS_BUILD ABS_DAY_CONFIG ATTEMPT ABS_CONTROL\n' "$0" >&2
+    printf 'Usage: %s [--dry-run] [--campaign] ABS_BUILD ABS_CONFIG ATTEMPT ABS_CONTROL\n' "$0" >&2
     exit 2
 fi
 build=$1
@@ -26,4 +31,4 @@ exec "$build/guard/sirui_guard" run "${dry[@]}" --name b1-sse340 \
     --memory-max 100G --memory-high 90G --memory-swap-max 0 \
     --watchdog-timeout 600 --watchdog-check-interval 30 --watchdog-cpu-progress \
     --watchdog-path "$control" --manifest-out "$control/$attempt.guard.path" \
-    --log "$control/$attempt.log" -- "$build/sse340_driver" run "$config" --attempt "$attempt"
+    --log "$control/$attempt.log" -- "$build/sse340_driver" "$command" "$config" --attempt "$attempt"

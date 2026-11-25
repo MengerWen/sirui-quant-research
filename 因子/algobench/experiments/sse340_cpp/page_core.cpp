@@ -639,7 +639,8 @@ bool full_mode(std::string_view mode) {
 
 Buffer run(Buffer input, std::string_view mode, const char* runtime_path
 #ifdef SSE340_STAGE2C
-    , const OpeningRuntime* bound_runtime = nullptr, const OpeningScoreResources* bound_resources = nullptr
+    , const OpeningRuntime* bound_runtime = nullptr, const OpeningScoreResources* bound_resources = nullptr,
+    OpeningFactorRow* fast_row = nullptr
 #endif
 ) {
     const bool full = full_mode(mode);
@@ -695,15 +696,25 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
     const bool excluded = page.phase_excluded || replay.excluded;
     const bool blank_full = full && (excluded || page.source.empty());
     Sections sections;
-    Columns combined(1);
+    auto make_combined = [&](auto append) {
+        for (std::size_t side = 0; side < 2; ++side) {
+            const bool buy = side == 0;
+            const auto names = cancel_phase_columns(buy ? "buy" : "sell");
+            for (std::size_t i = 0; i < names.size(); ++i)
+                append(side == 0 ? "cancel_buy" : "cancel_sell", names[i],
+                    blank_full ? opening_missing : cancel[side].values[i]);
+        }
+        for (std::size_t i = 0; i < depth_columns.size(); ++i) {
+            for (std::size_t side = 0; side < 2; ++side)
+                append("depth", std::string(depth_columns[i]) + (side == 0 ? "_buy" : "_sell"),
+                    blank_full ? opening_missing : depth.values[side][i]);
+        }
+    };
 #ifdef SSE340_STAGE2C
     measure(auxiliary_ns);
     OpeningScoredStock scored;
-    const auto append_old = [&](std::size_t first, std::size_t last) {
-        for (auto i = first; i < last; ++i) combined.numeric(std::string(opening_old_columns[i]), scored.values[i]);
-    };
+    std::optional<OpeningScoreParameters> params;
     if (full) {
-        std::optional<OpeningScoreParameters> params;
         scored.values.fill(opening_missing);
         if (!page.phase_excluded && !replay.excluded && !replay.lifecycle.empty()) {
             params = runtime->resolve(page.code, opening_date(page.window.day));
@@ -714,6 +725,23 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
             scored = opening_scored_orders(replay, page.window, *params, resources);
         }
         measure(old_score_ns);
+        if (fast_row) {
+            std::size_t index = 0;
+            const auto append = [&](double value) { fast_row->at(index++) = value; };
+            for (std::size_t i = 0; i < old_before_auxiliary; ++i) append(scored.values[i]);
+            make_combined([&](std::string_view, const std::string&, double value) { append(value); });
+            for (auto i = old_before_auxiliary; i < scored.values.size(); ++i) append(scored.values[i]);
+            if (index != fast_row->size()) throw std::logic_error("compiled fast factor axis differs");
+            return {};
+        }
+    }
+#endif
+    Columns combined(1);
+#ifdef SSE340_STAGE2C
+    const auto append_old = [&](std::size_t first, std::size_t last) {
+        for (auto i = first; i < last; ++i) combined.numeric(std::string(opening_old_columns[i]), scored.values[i]);
+    };
+    if (full) {
         Columns old(1), proxies(1);
         for (std::size_t i = 0; i < opening_old_columns.size(); ++i) {
             const std::string name(opening_old_columns[i]);
@@ -776,26 +804,13 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
         measure(audit_ns);
     }
 #endif
-    for (std::size_t side = 0; side < 2; ++side) {
-        const std::string direction = side == 0 ? "buy" : "sell";
-        const auto names = cancel_phase_columns(direction);
-        Columns bank(1);
-        for (std::size_t i = 0; i < names.size(); ++i) {
-            const auto value = blank_full ? opening_missing : cancel[side].values[i];
-            bank.numeric(names[i], value);
-            combined.numeric(names[i], value);
-        }
-        section(sections, "cancel_" + direction, bank);
-    }
-    Columns depth_bank(1);
-    for (std::size_t i = 0; i < depth_columns.size(); ++i) {
-        for (std::size_t side = 0; side < 2; ++side) {
-            const auto column = std::string(depth_columns[i]) + (side == 0 ? "_buy" : "_sell");
-            const auto value = blank_full ? opening_missing : depth.values[side][i];
-            depth_bank.numeric(column, value);
-            combined.numeric(column, value);
-        }
-    }
+    Columns buy_bank(1), sell_bank(1), depth_bank(1);
+    make_combined([&](std::string_view source, const std::string& name, double value) {
+        (source == "cancel_buy" ? buy_bank : source == "cancel_sell" ? sell_bank : depth_bank).numeric(name, value);
+        combined.numeric(name, value);
+    });
+    section(sections, "cancel_buy", buy_bank);
+    section(sections, "cancel_sell", sell_bank);
     section(sections, "depth", depth_bank);
 #ifdef SSE340_STAGE2C
     if (full) append_old(old_before_auxiliary, opening_old_columns.size());
@@ -855,6 +870,15 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
 }  // namespace
 
 #ifdef SSE340_STAGE2C
+OpeningFactorRow sse340::opening_factor_row(std::shared_ptr<arrow::Buffer> input,
+    const OpeningRuntime& runtime, const OpeningScoreResources& resources) {
+    if (!input || input->size() <= 0 || input->size() > max_envelope_bytes)
+        throw std::invalid_argument("invalid page input or byte limit");
+    OpeningFactorRow result;
+    (void)run(std::move(input), "opening-full", nullptr, &runtime, &resources, &result);
+    return result;
+}
+
 std::shared_ptr<arrow::Buffer> sse340::opening_full_page(std::shared_ptr<arrow::Buffer> input,
     const OpeningRuntime& runtime, const OpeningScoreResources& resources, bool detailed, StreamTimings* timings) {
     if (!input || input->size() <= 0 || input->size() > max_envelope_bytes)

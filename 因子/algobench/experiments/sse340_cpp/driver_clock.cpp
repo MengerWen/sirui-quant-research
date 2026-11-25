@@ -131,8 +131,10 @@ ChannelClock decode_clock(std::string_view payload, Json identity, const std::st
     const auto payload_sha = identity.at("payload_sha256").get<std::string>();
     const auto encoding = identity.value("array_encoding", std::string{});
     const auto number = identity.at("channel_no").get<Integer>();
-    require(identity.at("clock") == equity_clock && identity.at("day") == day && number >= 1 && number <= 6 &&
-        identity.at("kappa_enabled") == false && identity.at("completeness").at("cutoff_exclusive") == day + " 09:35:00" &&
+    require(identity.at("clock").get<std::string>() == equity_clock &&
+        identity.at("day").get<std::string>() == day && number >= 1 && number <= 6 &&
+        identity.at("kappa_enabled") == false &&
+        identity.at("completeness").at("cutoff_exclusive").get<std::string>() == day + " 09:35:00" &&
         (encoding.empty() || encoding == "positive_deltas_v1"), "channel clock date, cutoff or schema differs");
     identity.erase("content_sha256");
     identity.erase("payload_sha256");

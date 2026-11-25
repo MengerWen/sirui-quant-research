@@ -3,6 +3,7 @@
 #include "doris_stream.hpp"
 #include "page_stock_stream.hpp"
 #include "panel.hpp"
+#include "page_core.hpp"
 #include "sse_clock_map.hpp"
 
 #include <arrow/io/api.h>
@@ -54,6 +55,12 @@ Json decode_stock(std::string_view bytes, const Columns& columns, const std::str
 void write_parquet(const fs::path& path, const std::string& day, const ds::Codes& codes,
     const std::map<std::string, Json>& stocks, std::string_view source,
     const std::vector<std::string>& factor_columns, bool audit);
+std::shared_ptr<arrow::Buffer> fast_parquet(const std::string& day, const ds::Codes& codes,
+    const std::vector<std::string>& columns, const std::vector<OpeningFactorRow>& rows);
+std::shared_ptr<arrow::Buffer> contiguous_stock(const ds::Envelope& pages);
+OpeningFactorRow decode_factor_row(std::string_view bytes, const Columns& columns, const std::string& code,
+    const Window& window, Integer channel, const std::string& clock_sha);
+std::string factor_row_sha(const OpeningFactorRow& row, const std::vector<std::string>& columns);
 
 class Probe {
 public:
@@ -63,6 +70,8 @@ public:
     Probe& operator=(const Probe&) = delete;
     void send(const StreamHeader& header, const ds::Envelope& pages);
     bool receive(StreamHeader& header, StreamTimings& timings, std::string& payload);
+    // Read after the input sender and the response receiver have both stopped.
+    std::uint64_t pipe_bytes() const;
     void close_input();
     void stop() noexcept;
     int wait();

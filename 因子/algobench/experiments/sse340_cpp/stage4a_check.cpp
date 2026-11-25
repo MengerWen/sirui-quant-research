@@ -91,11 +91,11 @@ void clocks(const fs::path& root, const fs::path& objects, const Json& accepted)
             clock_filename(day, channel);
         const auto manifest = json(fs::path(path).concat(".json"));
         const auto payload = read_bytes(path, 256 * mib);
-        require(ds::sha256(payload) == receipt.at("payload").at("sha256") &&
-            pub::hash_file(fs::path(path).concat(".json")).sha256 == receipt.at("manifest").at("sha256") &&
-            manifest.at("array_encoding") == "positive_deltas_v1", "incorrect channel payload or manifest signature");
+        require(ds::sha256(payload) == receipt.at("payload").at("sha256").get<std::string>() &&
+            pub::hash_file(fs::path(path).concat(".json")).sha256 == receipt.at("manifest").at("sha256").get<std::string>() &&
+            manifest.at("array_encoding").get<std::string>() == "positive_deltas_v1", "incorrect channel payload or manifest signature");
         const auto axis = decode_clock(payload, manifest, day);
-        require(axis.number == channel && axis.source_sha == receipt.at("clock_source_sha256") &&
+        require(axis.number == channel && axis.source_sha == receipt.at("clock_source_sha256").get<std::string>() &&
             axis.observed == expected.observed && axis.births == expected.births && axis.residuals == expected.residuals,
             "restored arrays differ from independent signed channel " + std::to_string(channel));
         if (channel == 6) require(manifest.at("completeness").at("securities") == 3,
