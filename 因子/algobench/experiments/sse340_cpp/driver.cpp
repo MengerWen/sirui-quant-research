@@ -1,4 +1,4 @@
-#include "driver.hpp"
+#include "stage4a_pipeline.hpp"
 #include "build_data.hpp"
 #include "contract.hpp"
 #include "opening_cancel_phase.hpp"
@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <fcntl.h>
 #include <fstream>
+#include <future>
 #include <iostream>
 #include <mutex>
 #include <regex>
@@ -118,9 +119,14 @@ struct Config {
     fs::path directory, input_directory, scratch, artifacts, probe, runtime, merger;
     Json input, store_config, identity, feature_manifest, reference = nullptr;
     ds::Plan plan;
+    ds::Codes score_codes;
+    std::array<std::size_t, 7> channel_stocks{};
+    std::map<std::string, Integer> clock_channels;
     ds::Options extraction;
     Columns columns;
-    bool live;
+    bool live, online;
+    std::string input_sha;
+    std::uint64_t clock_memory, packet_memory = 0;
     unsigned initial, final;
     std::uint64_t compute_bytes, bytes_per_row, heavy_rows, batch_rows;
     std::string prefix;
@@ -134,13 +140,19 @@ Config::Config(const fs::path& path) : directory(fs::absolute(path).parent_path(
     live = mode == "doris";
     input_directory = resolve(directory, run.at("input"), "path").parent_path();
     input = signed_json(directory, run.at("input"));
+    input_sha = run.at("input").at("sha256").get<std::string>();
+    online = input.contains("online_clock");
+    require(online != input.contains("clocks"), "provide exactly one signed clock input mode");
     plan = ds::Plan::from_json(input.at("plan"));
     require(run.at("date") == plan.date && !plan.codes.empty(), "run date or pool differs from the A1 plan");
     check_plan(plan);
     const auto& stock_config = input.at("stocks");
-    require(stock_config.is_object() && stock_config.size() == plan.codes.size(), "signed phase/channel pool differs");
-    for (const auto& code : plan.codes) {
-        const auto& stock = stock_config.at(code);
+    require(stock_config.is_object() && !stock_config.empty() && stock_config.size() <= plan.codes.size(),
+        "signed phase/channel pool differs");
+    if (!online) require(stock_config.size() == plan.codes.size(), "presigned mode requires full scoring coverage");
+    for (const auto& [code, stock] : stock_config.items()) {
+        require(std::ranges::binary_search(plan.codes, code), "scoring stock lies outside signed A1 plan: " + code);
+        score_codes.push_back(code);
         const auto phase = stock.at("phase");
         require(equity_code(code) && stock.at("channel").is_number_integer() && stock.at("channel") >= 1 &&
             stock.at("channel") <= 6 && (phase == "continuous" || phase == "excluded" || phase == "missing"),
@@ -151,18 +163,51 @@ Config::Config(const fs::path& path) : directory(fs::absolute(path).parent_path(
             ds::verify_sha256(sha, sha);
         }
     }
+    if (online) {
+        const auto& coverage = input.at("online_clock");
+        require(coverage.at("securities_basis") == "all observed equity prefixes", "online clock requires full equity coverage");
+        const auto& securities = coverage.at("securities");
+        require(securities.is_object() && securities.size() == plan.codes.size(), "online equity universe differs from A1 codes");
+        const auto cutoff = plan.date + " 09:35:00";
+        if (!plan.upper_bound) {
+            for (const auto& table : plan.tables) {
+                Json start = nullptr;
+                for (const auto& interval : table.intervals) {
+                    require(interval.at("start_inclusive") == start, "online clock intervals must have no gaps or overlaps");
+                    start = interval.at("end_exclusive");
+                }
+                require(start == cutoff, "online clock intervals must reach 09:35:00");
+            }
+        }
+        for (const auto& code : plan.codes) {
+            const auto& channel = securities.at(code);
+            require(equity_code(code) && channel.is_number_integer() && channel >= 1 && channel <= 6,
+                "invalid online equity channel: " + code);
+            if (stock_config.contains(code)) require(stock_config.at(code).at("channel") == channel,
+                "online and scoring channels differ: " + code);
+            clock_channels.emplace(code, channel.get<Integer>());
+            ++channel_stocks[channel.get<unsigned>()];
+        }
+        require(std::all_of(channel_stocks.begin() + 1, channel_stocks.end(), [](auto size) { return size > 0; }),
+            "online equity universe must cover six channels");
+    }
     const auto& options = run.value("resources", Json::object());
     extraction.query_workers = limit(options, "query_workers", 2, 1, 2);
     extraction.page_bytes = limit(options, "page_bytes", 768 * mib, 8 * mib, 4 * gib);
     extraction.pandas_infer_string = input.value("pandas_infer_string", false);
-    initial = limit(options, "initial_workers", 12, 1, 15 - extraction.query_workers - (extraction.query_workers > 1));
-    final = limit(options, "final_workers", 16, initial, 16);
+    const auto legacy_initial_limit = 15 - extraction.query_workers - (extraction.query_workers > 1);
+    // Online extraction counts the feeder, probe input pump, receiver and background clock publisher.
+    const auto initial_limit = legacy_initial_limit - (online ? 3 : 0);
+    initial = std::min<unsigned>(limit(options, "initial_workers", std::min(12U, initial_limit), 1, legacy_initial_limit), initial_limit);
+    final = std::min<unsigned>(limit(options, "final_workers", 16, initial, 16), online ? 14 : 16);
+    clock_memory = (online ? 9 : 6) * gib;
+    if (online) packet_memory = limit(options, "pending_packet_bytes", 4 * gib, mib, 4 * gib);
     compute_bytes = limit(options, "compute_bytes", 80 * gib, stream_fixed_bytes, 90 * gib);
     bytes_per_row = limit(options, "bytes_per_input_row", 8192, 4096, 1'000'000);
     heavy_rows = limit(options, "heavy_rows", 80'000, 0, max_stock_rows);
     batch_rows = limit(options, "batch_rows", 65'536, 1, 65'536);
     const auto extract_bound = 2 * extraction.page_bytes + extraction.query_workers * (ds::hard_bytes * 3ULL);
-    require(compute_bytes + extract_bound + 6 * gib <= scope_memory, "combined stock, clock and A1 reservations exceed 100 GiB");
+    require(compute_bytes + extract_bound + clock_memory <= scope_memory, "combined stock, clock and A1 reservations exceed 100 GiB");
     const auto overrides = options.value("graph_overrides", Json::object());
     require(overrides.is_object(), "graph_overrides must be a code-to-bytes object");
     for (const auto& [code, graph] : overrides.items()) {
@@ -186,17 +231,17 @@ Config::Config(const fs::path& path) : directory(fs::absolute(path).parent_path(
     prefix = store_config.value("prefix", plan.date);
     require(!prefix.empty(), "empty publication prefix");
     if (live) {
-        require(store_config.at("backend") == "s3" && input.contains("resource_ledger") && input.at("clocks").size() == 6 &&
+        require(store_config.at("backend") == "s3" && input.contains("resource_ledger") && (online || input.at("clocks").size() == 6) &&
             !plan.l1_trade_counts.empty() && plan.l1_trade_counts.size() == plan.codes.size(),
-            "live run requires S3, account resource ledger, six signed clocks and full L1 workload coverage");
+            "live run requires S3, account resource ledger, full clock coverage and full L1 workload coverage");
     }
     if (run.contains("reference")) {
         reference = signed_json(directory, run.at("reference"));
-        for (const auto& code : plan.codes) (void)reference.at(code).at("factors");
+        for (const auto& code : score_codes) (void)reference.at(code).at("factors");
     }
     identity = {{"schema_version", "sse340-native-day-v1"}, {"canonical_dates", Json::array({plan.date})},
         {"priority_dates", run.value("priority_date", false) ? Json::array({plan.date}) : Json::array()},
-        {"stock_keys_sha256", {{plan.date, digest(plan.codes)}}}, {"model_columns", columns.at("factors")},
+        {"stock_keys_sha256", {{plan.date, digest(score_codes)}}}, {"model_columns", columns.at("factors")},
         {"acceptance_scope", reference.is_null() ? (live ? "native_day" : "offline_replay") : "signed_reference"},
         {"scientific_identity", {{"scope_sha256", scope_sha}, {"runtime_sha256", frozen_runtime_sha256}}},
         {"execution", {{"revision", guard_revision}, {"mode", mode}, {"resources", options},
@@ -204,6 +249,7 @@ Config::Config(const fs::path& path) : directory(fs::absolute(path).parent_path(
             {"probe_sha256", run.at("probe").at("sha256")}, {"probe_dependencies", dependencies},
             {"merger_sha256", run.at("merger").at("sha256")}, {"input_sha256", run.at("input").at("sha256")},
             {"reference_sha256", run.contains("reference") ? run.at("reference").at("sha256") : Json(nullptr)}}}};
+    if (online) identity["scientific_identity"]["clock"] = equity_clock;
 }
 
 std::unique_ptr<pub::ObjectStore> storage(const Config& cfg) {
@@ -257,8 +303,9 @@ struct DayClock {
 };
 
 struct Hooks {
-    unsigned stock = 0, source = 0;
-    bool commit = false;
+    unsigned stock = 0, source = 0, io_delay = 0;
+    Integer corrupt_clock = 0;
+    bool commit = false, serial = false;
 };
 
 class Interrupted : public std::runtime_error {
@@ -284,9 +331,10 @@ private:
 
 class Day {
 public:
-    Day(const Config& config, pub::ReceiptStore& receipts, const DayClock& timer, Hooks interrupts, std::string label)
-        : cfg(config), store(receipts), clock(timer), hooks(interrupts), attempt(std::move(label)), date(cfg.plan.date),
-          window(midnight(date)), stage(cfg.scratch / store.identity_sha256() / date) {}
+    Day(const Config& config, pub::ReceiptStore& receipts, const DayClock& timer, PhaseTrace& stages,
+        Hooks interrupts, std::string label)
+        : cfg(config), store(receipts), clock(timer), trace(stages), hooks(interrupts), attempt(std::move(label)),
+          date(cfg.plan.date), window(midnight(date)), stage(cfg.scratch / store.identity_sha256() / date) {}
     Json run();
     Json verify();
 
@@ -295,13 +343,19 @@ private:
     fs::path checkpoint(const std::string& code) const { return stage / "stocks" / (code + ".json"); }
     void compare(const std::string& code, const Json& stock) const;
     void load_checkpoints();
-    Json score();
-    void publish(const std::string& source, const Json& telemetry);
+    Json score(ClockPublication* clocks, const ds::ResourceLedger* ledger);
+    void finish_profile(const pub::AcceptedReceipt& accepted, const Json& telemetry);
+    Json load_profile(const pub::AcceptedReceipt& accepted) const;
+    std::string day_receipt_path() const { return "day_receipts/" + date + "/model328/"; }
+    fs::path profile_path(const std::string& label) const { return stage / ("profile-" + label + ".json"); }
+    Json signed_resources() const;
+    void publish(const std::string& source, const Json& telemetry, const Json& clock_bindings, const Json& stock_inputs);
     Json result(const pub::AcceptedReceipt& accepted, bool resumed) const;
 
     const Config& cfg;
     pub::ReceiptStore& store;
     const DayClock& clock;
+    PhaseTrace& trace;
     const Hooks hooks;
     const std::string attempt, date;
     const Window window;
@@ -325,7 +379,7 @@ void Day::compare(const std::string& code, const Json& stock) const {
 }
 
 void Day::load_checkpoints() {
-    for (const auto& code : cfg.plan.codes) {
+    for (const auto& code : cfg.score_codes) {
         const auto path = checkpoint(code);
         if (!fs::exists(path)) continue;
         const auto saved = Json::parse(read_bytes(path, 2 * mib));
@@ -338,8 +392,9 @@ void Day::load_checkpoints() {
     reused = stocks.size();
 }
 
-Json Day::score() {
-    if (stocks.size() == cfg.plan.codes.size()) return {{"newly_scored", 0}, {"reused", reused}};
+Json Day::score(ClockPublication* clocks, const ds::ResourceLedger* ledger) {
+    const bool build_clocks = clocks && (!clocks->ready() || stocks.size() != cfg.score_codes.size());
+    if (stocks.size() == cfg.score_codes.size() && !build_clocks) return {{"newly_scored", 0}, {"reused", reused}};
     ds::Fetch fetch;
     if (cfg.live) {
         const auto client = signed_path(cfg.input_directory, cfg.input.at("prepared_mysql"));
@@ -351,22 +406,36 @@ Json Day::score() {
             sources.emplace(table.name, signed_path(cfg.input_directory, cfg.input.at("replay_tables").at(table.name)));
         fetch = ds::replay_source(sources);
     }
-    std::optional<ds::ResourceLedger> ledger;
+    if (cfg.online) {
+        fetch = [&, source = std::move(fetch)](const ds::Query& query, const ds::Options& options, ds::Metrics& metrics) {
+            const auto started = PhaseTrace::now();
+            const auto previous = metrics.drain_seconds;
+            auto result = source(query, options, metrics);
+            const auto done = PhaseTrace::now();
+            const auto drain = std::chrono::duration_cast<Tick::duration>(
+                std::chrono::duration<double>(metrics.drain_seconds - previous));
+            trace.record(Phase::io, std::max(started, done - drain), done);
+            return result;
+        };
+    }
     std::optional<ds::ResourceLedger::Lease> initial_lease, final_lease;
-    if (cfg.input.contains("resource_ledger")) {
-        const auto& config = cfg.input.at("resource_ledger");
-        ledger.emplace(resolve(cfg.input_directory, config, "path"), config.at("workers").get<unsigned>(),
-            config.at("memory_bytes").get<std::uint64_t>());
-        initial_lease = ledger->try_acquire(cfg.initial + 1, cfg.compute_bytes + 6 * gib, "sse340-probe");
+    if (ledger) {
+        initial_lease = ledger->try_acquire(cfg.initial + (cfg.online ? 3 : 1), cfg.compute_bytes + (cfg.online ? 0 : cfg.clock_memory), "sse340-probe");
         require(initial_lease.has_value(), "account ledger rejected the opening scorer");
     }
     const auto clock_started = clock.elapsed();
     const auto cpu_started = clock.cpu();
-    const auto channels = read_clocks(cfg.input_directory, cfg.input.at("clocks"), date);
+    const auto channels = cfg.online ? ChannelClocks{} : read_clocks(cfg.input_directory, cfg.input.at("clocks"), date);
     const auto clock_load_seconds = clock.elapsed() - clock_started;
     ds::Plan remaining = cfg.plan;
-    std::erase_if(remaining.codes, [&](const auto& code) { return stocks.contains(code); });
-    std::erase_if(remaining.priority, [&](const auto& code) { return stocks.contains(code); });
+    std::map<std::string, std::pair<std::string, std::string>> reused_bindings;
+    for (const auto& [code, stock] : stocks)
+        reused_bindings.emplace(code, std::pair{stock.at("input_sha256").get<std::string>(),
+            stock.at("clock_source_sha256").get<std::string>()});
+    if (!build_clocks) {
+        std::erase_if(remaining.codes, [&](const auto& code) { return reused_bindings.contains(code); });
+        std::erase_if(remaining.priority, [&](const auto& code) { return reused_bindings.contains(code); });
+    }
     Probe probe(cfg.probe, {"opening-stock-stream", cfg.runtime.string(), std::to_string(cfg.initial),
         std::to_string(cfg.final), std::to_string(cfg.compute_bytes), std::to_string(cfg.bytes_per_row),
         std::to_string(cfg.heavy_rows)});
@@ -380,6 +449,7 @@ Json Day::score() {
             StreamTimings timings;
             std::string payload;
             while (probe.receive(reply, timings, payload)) {
+                const auto response = PhaseTrace::now();
                 if (reply[1] == 2) throw std::runtime_error("probe rejected framing: " + payload);
                 Json stock;
                 {
@@ -392,6 +462,7 @@ Json Day::score() {
                 if (reply[1]) throw std::runtime_error(date + "/" + code + " native scorer: " + payload);
                 stock["result"] = decode_stock(payload, cfg.columns, code, window, stock.at("channel"),
                     stock.at("clock_source_sha256"));
+                if (cfg.online) trace.record(Phase::score, response - std::chrono::nanoseconds(reply[3]), response);
                 for (std::size_t i = 0; i < timings.size(); ++i) stock["timing"][stream_metrics[i]] = timings[i];
                 stock["timing"]["native_ns"] = reply[3];
                 stock["timing"]["response_seconds"] = clock.elapsed();
@@ -408,38 +479,115 @@ Json Day::score() {
     });
     ds::Metrics extraction;
     double drained_at = 0.0;
+    std::uint64_t peak_pending_bytes = 0;
     try {
-        extraction = ds::stream(remaining, fetch, [&](ds::Stock stock) {
-            const auto& item = binding(stock.code);
-            const auto channel = item.at("channel").get<Integer>();
-            const auto phase = item.at("phase").get<std::string>();
-            const auto& axis = channels.at(channel);
-            const auto graph = item.value("graph_budget_bytes", std::uint64_t{});
-            const auto started = std::chrono::steady_clock::now();
-            std::uint64_t rows = 0;
-            for (const auto& [name, table] : stock.tables) {
-                (void)name;
-                rows += table.table->num_rows();
-            }
-            require(rows <= max_stock_rows && stream_fixed_bytes + (graph ? graph : default_graph_bytes) +
-                rows * cfg.bytes_per_row <= cfg.compute_bytes, "raw stock exceeds memory admission: " + stock.code);
-            const auto raw_sha = ds::identities_sha256(ds::input_identities(stock, cfg.extraction.pandas_infer_string));
-            if (item.contains("input_sha256")) ds::verify_sha256(raw_sha, item.at("input_sha256").get<std::string>());
-            const auto pages = encode_stock(stock, window, axis, phase, cfg.batch_rows);
-            const auto encode = std::chrono::duration_cast<std::chrono::nanoseconds>(
-                std::chrono::steady_clock::now() - started).count();
-            Json job{{"date", date}, {"code", stock.code}, {"channel", channel}, {"phase", phase},
-                {"clock_source_sha256", axis.source_sha}, {"input_sha256", raw_sha},
-                {"raw_rows", rows}, {"graph_budget_bytes", graph ? graph : default_graph_bytes},
-                {"payload_bytes", pages.size}, {"timing", {{"input_identity_and_packet_ns", encode}}}};
+        struct Packet {
+            std::string code, phase, raw_sha;
+            std::uint64_t rows, graph, elapsed_ns;
+            ds::Envelope pages;
+            std::vector<Integer> sequences;
+            std::uint64_t reserved = 0;
+        };
+        std::array<std::vector<Packet>, 7> pending_packets;
+        std::array<ClockRows, 7> clock_rows;
+        std::array<std::shared_ptr<const BuiltClock>, 7> axes;
+        auto outstanding = cfg.channel_stocks;
+        std::array<std::vector<std::string>, 7> reused_by_channel;
+        std::uint64_t pending_bytes = 0;
+        const auto send = [&](Packet packet, const ChannelClock& axis) {
+            Json job{{"date", date}, {"code", packet.code}, {"channel", axis.number}, {"phase", packet.phase},
+                {"clock_source_sha256", axis.source_sha}, {"input_sha256", packet.raw_sha},
+                {"raw_rows", packet.rows}, {"graph_budget_bytes", packet.graph ? packet.graph : default_graph_bytes},
+                {"payload_bytes", packet.pages.size}, {"timing", {{"input_identity_and_packet_ns", packet.elapsed_ns}}}};
             {
                 const std::lock_guard guard(lock);
                 pending.emplace(submitted, std::move(job));
             }
-            probe.send({submitted++, rows, graph, pages.size}, pages);
-        }, cfg.extraction, ledger ? &*ledger : nullptr);
-        if (ledger && cfg.final > cfg.initial + 1) {
-            final_lease = ledger->try_acquire(cfg.final - cfg.initial - 1, 0, "sse340-probe-drain");
+            probe.send({submitted++, packet.rows, packet.graph, packet.pages.size}, packet.pages);
+        };
+        const auto feed_channel = [&](Integer number) {
+            const auto& axis = axes.at(number)->axis;
+            for (auto& packet : pending_packets.at(number)) {
+                pending_bytes -= packet.reserved;
+                append_clock_slice(packet.pages, packet.code, window, axis, packet.phase, cfg.batch_rows, packet.sequences);
+                send(std::move(packet), axis);
+            }
+            pending_packets.at(number).clear();
+            axes.at(number).reset();
+        };
+        const auto extraction_started = PhaseTrace::now();
+        extraction = ds::stream(remaining, fetch, [&](ds::Stock stock) {
+            const bool need_score = cfg.input.at("stocks").contains(stock.code) && !reused_bindings.contains(stock.code);
+            const auto channel = cfg.online ? cfg.clock_channels.at(stock.code) : binding(stock.code).at("channel").get<Integer>();
+            ClockRows rows;
+            if (build_clocks) {
+                const auto started = PhaseTrace::now();
+                if (const auto prior = reused_bindings.find(stock.code); prior != reused_bindings.end()) {
+                    ds::verify_sha256(ds::identities_sha256(ds::input_identities(stock, cfg.extraction.pandas_infer_string)),
+                        prior->second.first);
+                    reused_by_channel.at(channel).push_back(stock.code);
+                }
+                rows = collect_clock_rows(stock, window, channel);
+                append_clock_rows(clock_rows.at(channel), rows);
+                trace.record(Phase::clock_build, started);
+            }
+            if (need_score) {
+                const auto& item = binding(stock.code);
+                const auto phase = item.at("phase").get<std::string>();
+                const auto graph = item.value("graph_budget_bytes", std::uint64_t{});
+                const auto started = PhaseTrace::now();
+                std::uint64_t count = 0;
+                for (const auto& [name, table] : stock.tables) {
+                    (void)name;
+                    count += table.table->num_rows();
+                }
+                require(count <= max_stock_rows && stream_fixed_bytes + (graph ? graph : default_graph_bytes) +
+                    count * cfg.bytes_per_row <= cfg.compute_bytes, "raw stock exceeds memory admission: " + stock.code);
+                const auto raw_sha = ds::identities_sha256(ds::input_identities(stock, cfg.extraction.pandas_infer_string));
+                if (item.contains("input_sha256")) ds::verify_sha256(raw_sha, item.at("input_sha256").get<std::string>());
+                auto pages = cfg.online ? encode_stock_tables(stock, cfg.batch_rows) :
+                    encode_stock(stock, window, channels.at(channel), phase, cfg.batch_rows);
+                const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(PhaseTrace::now() - started);
+                Packet packet{stock.code, phase, raw_sha, count, graph, static_cast<std::uint64_t>(elapsed.count()),
+                    std::move(pages), std::move(rows.observed)};
+                if (cfg.online) {
+                    packet.reserved = packet.sequences.capacity() * sizeof(Integer);
+                    for (const auto& segment : packet.pages.segments) packet.reserved += segment->capacity();
+                    require(packet.reserved <= cfg.packet_memory - pending_bytes,
+                        "online SHPAGES1 channel wait exceeds pending_packet_bytes: " + stock.code);
+                    pending_bytes += packet.reserved;
+                    peak_pending_bytes = std::max(peak_pending_bytes, pending_bytes);
+                    pending_packets.at(channel).push_back(std::move(packet));
+                } else send(std::move(packet), channels.at(channel));
+            }
+            if (build_clocks && !--outstanding.at(channel)) {
+                const auto started = PhaseTrace::now();
+                axes.at(channel) = std::make_shared<const BuiltClock>(
+                    finish_clock(std::move(clock_rows.at(channel)), channel, date, cfg.input_sha));
+                for (const auto& code : reused_by_channel.at(channel))
+                    require(reused_bindings.at(code).second == axes.at(channel)->axis.source_sha,
+                        "reconstructed channel differs from stock checkpoint: " + code);
+                trace.record(Phase::clock_build, started);
+                if (!hooks.serial) {
+                    clocks->submit(axes.at(channel));
+                    feed_channel(channel);
+                }
+            }
+        }, cfg.extraction, ledger);
+        trace.record(Phase::extract, extraction_started);
+        if (build_clocks) {
+            require(std::all_of(outstanding.begin(), outstanding.end(), [](auto count) { return count == 0; }),
+                "A1 did not return all signed online clock security groups");
+            if (hooks.serial) {
+                for (Integer channel = 1; channel <= 6; ++channel) clocks->submit(axes.at(channel));
+                for (Integer channel = 1; channel <= 6; ++channel) feed_channel(channel);
+            }
+            require(pending_bytes == 0, "online stock packet queue did not drain");
+        }
+        const unsigned initial_slots = cfg.initial + (cfg.online ? 3 : 1);
+        const unsigned final_slots = cfg.final + (cfg.online ? 1 : 0);
+        if (ledger && final_slots > initial_slots) {
+            final_lease = ledger->try_acquire(final_slots - initial_slots, 0, "sse340-probe-drain");
             require(final_lease.has_value(), "account ledger rejected final scorer workers");
         }
         drained_at = clock.elapsed();
@@ -452,41 +600,87 @@ Json Day::score() {
     const auto status = probe.wait();
     if (receiver_error) std::rethrow_exception(receiver_error);
     if (extraction_error) std::rethrow_exception(extraction_error);
-    require(status == 0 && pending.empty() && stocks.size() == cfg.plan.codes.size() && extraction.stocks == submitted,
+    require(status == 0 && pending.empty() && stocks.size() == cfg.score_codes.size() &&
+        extraction.stocks == remaining.codes.size() && submitted + reused == cfg.score_codes.size(),
         "native scorer or A1 returned an incomplete pool");
     const auto seconds = clock.elapsed() - clock_started;
     const auto cpu = clock.cpu() - cpu_started;
     return {{"queries", extraction.json()}, {"clock_load_seconds", clock_load_seconds},
         {"extract_finished_seconds", drained_at}, {"scoring_interval_seconds", seconds}, {"newly_scored", complete},
         {"reused", reused}, {"initial_workers", cfg.initial}, {"final_workers", cfg.final},
+        {"pending_packet_peak_bytes", peak_pending_bytes},
         {"extraction_and_scoring_cpu_seconds", cpu}, {"extraction_and_scoring_effective_cores", cpu / seconds}};
 }
 
-void Day::publish(const std::string& source, const Json& telemetry) {
+void Day::publish(const std::string& source, const Json& telemetry, const Json& clock_bindings, const Json& stock_inputs) {
     const auto panel = stage / (source + ".parquet");
     const auto audit = stage / (source + "-audit.parquet");
     const auto& factors = store.columns(source);
-    write_parquet(panel, date, cfg.plan.codes, stocks, source, factors, false);
-    write_parquet(audit, date, cfg.plan.codes, stocks, source, factors, true);
+    write_parquet(panel, date, cfg.score_codes, stocks, source, factors, false);
+    write_parquet(audit, date, cfg.score_codes, stocks, source, factors, true);
     Json acceptance{{"scope", cfg.identity.at("acceptance_scope")}, {"panels_exact", !cfg.reference.is_null()},
         {"comparison", {{"rows", stocks.size()}, {"columns", factors.size()},
             {"difference", cfg.reference.is_null() ? Json(nullptr) : Json::object()}}}};
     store.state(date, source, "running", attempt);
     store.state(date, source, "computed", attempt);
     auto receipt = pub::publish_source(store, {date, source, attempt, panel, audit, stocks.size(),
-        acceptance, telemetry, scope_observation(cfg.live)});
+        acceptance, telemetry, signed_resources()});
+    if (cfg.online) {
+        receipt["clock_source_sha256_by_channel"] = clock_bindings;
+        receipt["scored_input_sha256"] = stock_inputs;
+    }
     store.accept(receipt);
 }
 
 Json Day::result(const pub::AcceptedReceipt& accepted, bool resumed) const {
-    return {{"complete", true}, {"date", date}, {"rows", cfg.plan.codes.size()}, {"factor_columns", 340},
+    Json result{{"complete", true}, {"date", date}, {"rows", cfg.score_codes.size()}, {"factor_columns", 340},
         {"run_identity_sha256", store.identity_sha256()}, {"day_receipt_sha256", accepted.sha256},
         {"source_receipts", accepted.document.at("source_receipts")}, {"verified_artifacts", accepted.document.at("artifacts")},
         {"reused_stock_checkpoints", reused}, {"scored_stocks", stocks.size() - reused}, {"resumed", resumed},
         {"signed_reference_comparison", !cfg.reference.is_null()},
         {"complete_business_timing", accepted.document.at("complete_business_timing")},
-        {"run_profile", accepted.document.at("run_profile")},
+        {"run_profile", cfg.online ? load_profile(accepted) : accepted.document.at("run_profile")},
         {"business_wall_seconds", accepted.document.at("business_wall_seconds")}};
+    if (cfg.online) {
+        const auto& clocks = accepted.document.at("clock_receipts");
+        require(clocks.size() == 6, "online day is missing verified channel receipts");
+        result["clock_receipts"] = clocks;
+    }
+    return result;
+}
+
+Json Day::signed_resources() const {
+    auto resources = scope_observation(cfg.live);
+    if (cfg.online) resources.erase("memory_peak_bytes"); // Volatile observations are in attempt telemetry.
+    return resources;
+}
+
+Json Day::load_profile(const pub::AcceptedReceipt& accepted) const {
+    const auto timing = store.read_json(day_receipt_path() + "completion-timing.json");
+    require(timing && timing->at("receipt_sha256") == accepted.sha256, "missing or mismatched Stage 4A completion timing");
+    const auto telemetry = store.read_json(day_receipt_path() + "telemetry.json");
+    require(telemetry && telemetry->at("receipt_sha256") == accepted.sha256 &&
+        timing->at("telemetry_sha256") == digest(*telemetry) && timing->at("stages") == telemetry->at("stages") &&
+        timing->at("business_wall_seconds") == accepted.document.at("business_wall_seconds"),
+        "Stage 4A telemetry or timing identity differs");
+    return timing->at("stages");
+}
+
+void Day::finish_profile(const pub::AcceptedReceipt& accepted, const Json& telemetry) {
+    if (!cfg.online) return;
+    const auto root = day_receipt_path();
+    if (store.read_json(root + "completion-timing.json")) return;
+    auto report = store.read_json(root + "telemetry.json");
+    if (!report) {
+        report = telemetry;
+        (*report)["receipt_sha256"] = accepted.sha256;
+        store.write_json(root + "telemetry.json", *report);
+    }
+    require(report->at("receipt_sha256") == accepted.sha256, "staged timing binds another day receipt");
+    auto timing = accepted.document.at("completion_timing");
+    timing["telemetry_sha256"] = digest(*report);
+    timing["stages"] = report->at("stages");
+    store.write_json(root + "completion-timing.json", timing);
 }
 
 Json Day::verify() {
@@ -501,10 +695,19 @@ Json Day::run() {
     const DayLock run_lock(stage / "day.lock");
     store.write_json("run_identity.json", cfg.identity);
     const auto merged = store.recover(date, "model328");
-    if (merged.state == pub::RecoveryState::accepted) return result(*merged.receipt, true);
-    if (merged.state == pub::RecoveryState::timing_pending) {
-        store.finish_day(date, 0.0, clock.elapsed(), false);
-        return verify();
+    if (merged.state == pub::RecoveryState::accepted || merged.state == pub::RecoveryState::timing_pending) {
+        const bool timing_pending = merged.state == pub::RecoveryState::timing_pending;
+        if (timing_pending) store.finish_day(date, 0.0, clock.elapsed(), false);
+        auto accepted = timing_pending ? store.load(date, "model328").value() : *merged.receipt;
+        if (cfg.online && !store.read_json(day_receipt_path() + "completion-timing.json")) {
+            const auto label = accepted.document.at("attempt").get<std::string>();
+            const auto path = profile_path(label);
+            auto telemetry = fs::exists(path) ? Json::parse(read_bytes(path, 64 * mib)) :
+                Json{{"date", date}, {"attempt", label}, {"stages", trace.profile(cfg.live, !hooks.serial)}};
+            if (timing_pending) telemetry["resumed_timing"] = true;
+            finish_profile(accepted, telemetry);
+        }
+        return result(accepted, true);
     }
     bool resumed = merged.state == pub::RecoveryState::in_progress;
     Json publishing = Json::object();
@@ -517,47 +720,143 @@ Json Day::run() {
     };
     check_attempt(merged);
     std::vector<std::string> missing;
+    Json clock_bindings = Json::object(), stock_inputs;
+    const auto bind_inputs = [&](const Json& sha) {
+        require(stock_inputs.is_null() || stock_inputs == sha, "scored inputs differ from an accepted source");
+        stock_inputs = sha;
+    };
+    const auto bind_clocks = [&](const Json& bindings) {
+        for (const auto& [channel, sha] : bindings.items()) {
+            const auto [current, added] = clock_bindings.emplace(channel, sha);
+            require(added || *current == sha, "source clock binding differs for channel " + channel);
+        }
+    };
     for (const auto source : pub::four_sources) {
         const auto recovery = store.recover(date, source);
         check_attempt(recovery);
-        if (recovery.state == pub::RecoveryState::accepted) resumed = true;
-        else missing.emplace_back(source);
+        if (recovery.state == pub::RecoveryState::accepted) {
+            resumed = true;
+            if (cfg.online) {
+                bind_clocks(recovery.receipt->document.at("clock_source_sha256_by_channel"));
+                bind_inputs(recovery.receipt->document.at("scored_input_sha256"));
+            }
+        } else missing.emplace_back(source);
     }
-    if (!missing.empty()) {
+    std::optional<ds::ResourceLedger> ledger;
+    std::optional<ds::ResourceLedger::Lease> clock_lease;
+    if (cfg.input.contains("resource_ledger")) {
+        const auto& config = cfg.input.at("resource_ledger");
+        ledger.emplace(resolve(cfg.input_directory, config, "path"), config.at("workers").get<unsigned>(),
+            config.at("memory_bytes").get<std::uint64_t>());
+        if (cfg.online) {
+            clock_lease = ledger->try_acquire(1, cfg.clock_memory, "sse340-online-clock");
+            require(clock_lease.has_value(), "account ledger rejected the online clocks and pending packets");
+        }
+    }
+    std::optional<ClockPublication> clocks;
+    if (cfg.online) clocks.emplace(store, trace, date, stage / "verified-clocks.json", !hooks.serial);
+    Json telemetry = {{"date", date}, {"attempt", attempt}};
+    if (!missing.empty() || (clocks && !clocks->ready())) {
         load_checkpoints();
         resumed |= reused != 0;
-        auto telemetry = score();
-        telemetry["date"] = date;
+        telemetry.update(score(clocks ? &*clocks : nullptr, ledger ? &*ledger : nullptr));
         telemetry["stocks"] = Json::object();
+        Json inputs = Json::object();
         for (const auto& [code, stock] : stocks) {
             auto copy = stock;
             copy.erase("result");
             copy["matching"] = stock.at("result").at("matching");
             copy["input_audit"] = stock.at("result").at("audit");
             telemetry["stocks"][code] = std::move(copy);
+            if (cfg.online) {
+                bind_clocks({{std::to_string(stock.at("channel").get<Integer>()), stock.at("clock_source_sha256")}});
+                inputs[code] = stock.at("input_sha256");
+            }
         }
-        for (std::size_t i = 0; i < missing.size(); ++i) {
-            const auto started = clock.elapsed();
-            publish(missing[i], missing[i] == "old" ? telemetry : Json{{"date", date}, {"telemetry_source", "old"}});
-            publishing[missing[i]] = clock.elapsed() - started;
-            if (i + 1 == hooks.source) throw Interrupted("stopped after durable source COMMIT");
-        }
+        if (cfg.online) bind_inputs(digest(inputs));
     }
-    const auto merge_started = clock.elapsed();
+    const auto publish_one = [&](const std::string& source) {
+        const auto start = PhaseTrace::now();
+        if (source != "old") publish(source, {{"date", date}, {"telemetry_source", "old"}}, clock_bindings, stock_inputs);
+        else if (cfg.online) publish(source, {{"date", date}, {"telemetry_source", day_receipt_path() + "telemetry.json"}}, clock_bindings, stock_inputs);
+        else publish(source, telemetry, clock_bindings, stock_inputs);
+        trace.record(Phase::source_publish, start);
+        return std::chrono::duration<double>(PhaseTrace::now() - start).count();
+    };
+    const auto count = hooks.source ? std::min<std::size_t>(hooks.source, missing.size()) : missing.size();
+    if (cfg.online && !hooks.serial && count) {
+        std::optional<ds::ResourceLedger::Lease> source_lease;
+        if (ledger) {
+            source_lease = ledger->try_acquire(count, 0, "sse340-source-publication");
+            require(source_lease.has_value(), "account ledger rejected parallel source publication");
+        }
+        std::vector<std::future<double>> sources;
+        for (std::size_t i = 0; i < count; ++i)
+            sources.push_back(std::async(std::launch::async, publish_one, missing[i]));
+        for (std::size_t i = 0; i < count; ++i) publishing[missing[i]] = sources[i].get();
+    } else {
+        for (std::size_t i = 0; i < count; ++i) publishing[missing[i]] = publish_one(missing[i]);
+    }
+    if (hooks.source && count == hooks.source) {
+        if (clocks) (void)clocks->finish();
+        throw Interrupted("stopped after durable source COMMIT");
+    }
+    const auto merge_started = PhaseTrace::now();
+    const auto merge_active = clock.elapsed();
     store.state(date, "model328", "running", attempt);
-    auto receipt = pub::merge_factor_sources(store, {date, attempt, cfg.plan.codes, cfg.scratch,
-        cfg.merger, clock.elapsed(), scope_observation(cfg.live), std::nullopt, true});
+    // Online wall time lives in A2 completion timing and the independent stage
+    // report. The A2 pending receipt requires a positive placeholder prior to COMMIT.
+    auto receipt = pub::merge_factor_sources(store, {date, attempt, cfg.score_codes, cfg.scratch,
+        cfg.merger, cfg.online ? 1e-9 : clock.elapsed(), signed_resources(), std::nullopt, true});
+    trace.record(Phase::merge, merge_started);
     receipt["timing_scope"] = "first source work through independently verified 340-column durable day COMMIT";
-    receipt["run_profile"] = {{"source_publish_seconds", publishing}, {"merge_publish_seconds", clock.elapsed() - merge_started},
-        {"cpu_seconds_before_day_commit", clock.cpu()}, {"resumed_attempt", resumed}};
-    store.accept(receipt);
+    if (clocks) {
+        receipt["clock_receipts"] = clocks->finish();
+        for (const auto& [channel, sha] : clock_bindings.items())
+            require(receipt.at("clock_receipts").at(channel).at("clock_source_sha256") == sha,
+                "verified clock differs from scored source for channel " + channel);
+        for (const auto& channel : receipt.at("clock_receipts")) {
+            receipt["artifacts"].push_back(channel.at("payload"));
+            receipt["artifacts"].push_back(channel.at("manifest"));
+        }
+        receipt["timing_scope"] = "deferred to completion timing after verified clock and panel COMMIT";
+        receipt["run_profile"] = {{"path", day_receipt_path() + "completion-timing.json"}};
+        telemetry["scope_resources"] = scope_observation(cfg.live);
+        if (ledger) telemetry["resource_ledger"] = ledger->snapshot();
+        telemetry["clock_memory_budget_bytes"] = cfg.clock_memory;
+        telemetry["source_publish_seconds"] = publishing;
+        telemetry["resumed_attempt"] = resumed;
+        telemetry["stages"] = trace.profile(cfg.live, !hooks.serial);
+        pub::durable_bytes(profile_path(attempt), telemetry.dump() + "\n");
+    } else {
+        receipt["run_profile"] = {{"source_publish_seconds", publishing}, {"merge_publish_seconds", clock.elapsed() - merge_active},
+            {"cpu_seconds_before_day_commit", clock.cpu()}, {"resumed_attempt", resumed}};
+    }
+    const auto verify_started = PhaseTrace::now();
+    const auto receipt_sha = store.accept(receipt);
+    trace.record(Phase::final_verify, verify_started);
+    if (cfg.online) {
+        telemetry["stages"] = trace.profile(cfg.live, !hooks.serial);
+        telemetry["cpu_seconds_through_day_commit"] = clock.cpu();
+        pub::durable_bytes(profile_path(attempt), telemetry.dump() + "\n");
+    }
     if (hooks.commit) throw Interrupted("stopped after durable day COMMIT before timing");
     store.finish_day(date, clock.start, clock.start + clock.elapsed(), !resumed);
-    return result(store.load(date, "model328").value(), resumed);
+    if (!cfg.online) return result(store.load(date, "model328").value(), resumed);
+    // finish_day has verified all signed artifacts again. Read its durable timing
+    // record without downloading those same objects a third time in the run path.
+    const auto timing = store.read_json(day_receipt_path() + "completion_timing.json");
+    require(timing && timing->at("receipt_sha256") == receipt_sha, "A2 completion timing differs from day COMMIT");
+    receipt["business_wall_seconds"] = timing->at("business_wall_seconds");
+    receipt["complete_business_timing"] = timing->at("complete_business_timing");
+    receipt["completion_timing"] = *timing;
+    const pub::AcceptedReceipt accepted{std::move(receipt), receipt_sha};
+    finish_profile(accepted, telemetry);
+    return result(accepted, resumed);
 }
 
 int run(int argc, char** argv) {
-    require(argc >= 3, "usage: sse340_driver run|verify CONFIG [--attempt NAME] [--stop-after-stock N|--stop-after-source N|--stop-before-timing]");
+    require(argc >= 3, "usage: sse340_driver run|verify CONFIG [--attempt NAME] [--serial-pipeline] [offline interruption options]");
     const std::string_view command(argv[1]);
     require(command == "run" || command == "verify", "unknown SSE driver command");
     const DayClock clock;
@@ -567,28 +866,41 @@ int run(int argc, char** argv) {
     for (int i = 3; i < argc; ++i) {
         const std::string_view arg(argv[i]);
         if (arg == "--stop-before-timing") hooks.commit = true;
+        else if (arg == "--serial-pipeline") hooks.serial = true;
         else {
             require(i + 1 < argc, "missing SSE driver option argument");
             const std::string_view value(argv[++i]);
             if (arg == "--attempt") attempt = value;
             else if (arg == "--stop-after-stock") {
                 const auto count = number(value);
-                require(count >= 1 && count <= cfg.plan.codes.size(), "invalid test stock interruption count");
+                require(count >= 1 && count <= cfg.score_codes.size(), "invalid test stock interruption count");
                 hooks.stock = count;
             } else if (arg == "--stop-after-source") {
                 const auto count = number(value);
                 require(count >= 1 && count <= 4, "invalid test source interruption count");
                 hooks.source = count;
+            } else if (arg == "--corrupt-clock-readback") {
+                const auto channel = number(value);
+                require(channel >= 1 && channel <= 6, "invalid test clock channel");
+                hooks.corrupt_clock = channel;
+            } else if (arg == "--test-io-delay-ms") {
+                const auto delay = number(value);
+                require(delay <= 1000, "invalid test I/O delay");
+                hooks.io_delay = delay;
             } else throw std::invalid_argument("unknown SSE driver option");
         }
     }
     if (command == "run") {
         require(std::regex_match(attempt, std::regex("[A-Za-z0-9][A-Za-z0-9._-]{0,119}")), "invalid publication attempt");
-        require(!cfg.live || (!hooks.stock && !hooks.source && !hooks.commit), "interruption hooks are offline-only");
+        require(!cfg.live || (!hooks.stock && !hooks.source && !hooks.commit && !hooks.corrupt_clock && !hooks.io_delay),
+            "interruption hooks are offline-only");
+        require(cfg.online || (!hooks.serial && !hooks.corrupt_clock && !hooks.io_delay), "online clock options require the online mode");
     } else require(argc == 3, "verify consumes only the day configuration");
+    PhaseTrace trace;
     auto objects = storage(cfg);
+    if (cfg.online) objects = instrument_store(std::move(objects), trace, hooks.corrupt_clock, hooks.io_delay);
     pub::ReceiptStore store(*objects, cfg.artifacts, cfg.prefix, cfg.identity, cfg.feature_manifest);
-    Day day(cfg, store, clock, hooks, attempt);
+    Day day(cfg, store, clock, trace, hooks, attempt);
     std::cout << (command == "verify" ? day.verify() : day.run()).dump() << '\n';
     return 0;
 }
