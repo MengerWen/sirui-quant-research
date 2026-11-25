@@ -666,7 +666,7 @@ template<class Consume>
 void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> signatures,
     CandidateCounts& counts, const Consume& consume, double bbo_price = 0.0, const Side* partition = nullptr,
     std::span<const std::int64_t> earliest_bbo = {}, OpeningBboLinkScan* bbo_links = nullptr,
-    std::span<const std::int32_t> active_cancels = {}) {
+    std::span<const std::int32_t> active_cancels = {}, bool seed_templates = false) {
 #ifdef SZSE344_DEPTH_SVML
     const auto* loops = algobench::svml::matching_math_loops();
     if (!loops) throw std::runtime_error("opening pair scores require the frozen NumPy SVML backend");
@@ -696,7 +696,8 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     std::array<std::vector<double>, 8> input;
     std::array<const double*, 8> columns;
     std::vector<std::int8_t> lanes, sequences;
-    std::vector<double> scores, chase;
+    std::unique_ptr<double[]> scores;
+    std::vector<double> chase;
     std::vector<std::int32_t> bbo_rows;
     std::vector<ProductionComponentColumns> score_columns(signatures.size());
     std::array<bool, 3> quantity_sources{};
@@ -711,6 +712,17 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
         [](const Signature& spec) { return spec.include_price != 0; });
     const bool needs_sequence = std::any_of(signatures.begin(), signatures.end(),
         [](const Signature& spec) { return spec.sequence != 0; });
+    input[0].reserve(tile_rows);
+    input[1].reserve(tile_rows);
+    for (std::size_t lane = 0; lane < quantity_sources.size(); ++lane) {
+        if (quantity_sources[lane] && (lane != 1 || !one_quantity_column)) input[2 + lane].reserve(tile_rows);
+    }
+    if (needs_price) {
+        input[5].reserve(tile_rows);
+        input[7].reserve(tile_rows);
+        lanes.reserve(tile_rows);
+    }
+    if (needs_sequence) sequences.reserve(tile_rows);
     const bool trace_quantities = std::getenv("SIRUI_SZSE344_TRACE_QUANTITY_REUSE") != nullptr;
     std::int64_t shared_quantity_rows = 0, scored_rows = 0;
     const auto flush = [&] {
@@ -730,12 +742,17 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
             opening_math::depth_log(distance);
             for (auto& value : distance) value = std::abs(value);
         }
-        scores.resize(score_output_columns * n * signatures.size());
-        score_workspace.score(n, columns.data(), lanes.data(), sequences.data(), scores.data(), loops,
+        // All consumed component columns are written by the scorer. A partial
+        // first tile is also the last tile, so this allocation covers the scan.
+        if (!scores) scores = std::make_unique_for_overwrite<double[]>(score_output_columns * n * signatures.size());
+        score_workspace.score(n, columns.data(), lanes.data(), sequences.data(), scores.get(), loops,
             wall_terms != nullptr, score_columns);
         if (!chase.empty()) opening_math::numpy_expm1(chase);
+        const auto visit = [&](std::size_t i, double chase_value) {
+            consume(rows[i], score_columns, i, chase_value, input[1][i], seed_templates ? columns[3][i] : missing);
+        };
         if (bbo_links) {
-            for (std::size_t i = 0; i < n; ++i) consume(rows[i], score_columns, i, missing);
+            for (std::size_t i = 0; i < n; ++i) visit(i, missing);
             constexpr std::size_t residual_variant = 2;
             for (std::size_t j = 0; j < bbo_rows.size(); ++j) {
                 const auto i = bbo_rows[j];
@@ -745,7 +762,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
             }
         } else {
             for (std::size_t i = 0; i < n; ++i) {
-                consume(rows[i], score_columns, i, chase.empty() ? missing : -chase[i]);
+                visit(i, chase.empty() ? missing : -chase[i]);
             }
         }
         rows.clear();
@@ -869,6 +886,7 @@ void scan_opening_pair_rows(CandidateCursor& cursor, std::span<const Signature> 
     static_cast<void>(earliest_bbo);
     static_cast<void>(bbo_links);
     static_cast<void>(active_cancels);
+    static_cast<void>(seed_templates);
     throw std::runtime_error("opening pair scores require the frozen NumPy SVML backend");
 #endif
 }
@@ -882,7 +900,7 @@ void scan_opening_pair_components(CandidateCursor& cursor, const Signature& sign
     CandidateCounts& counts, const Consume& consume, double bbo_price = 0.0, const Side* partition = nullptr,
     std::span<const std::int64_t> earliest_bbo = {}, std::span<const std::int32_t> active_cancels = {}) {
     scan_opening_pair_rows(cursor, {&signature, 1}, counts,
-        [&](const auto& row, const auto& scores, auto i, double chase) {
+        [&](const auto& row, const auto& scores, auto i, double chase, double, double) {
             consume(row, score_at_row(scores[0], i), chase);
         }, bbo_price, partition, earliest_bbo, nullptr, active_cancels);
 }
@@ -1836,12 +1854,122 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
     });
 }
 
+namespace {
+
+bool template_time_bounds_score(const Signature& spec) {
+    return spec.power == 1.0 && spec.wt == 1.0 && spec.wq == 1.0;
+}
+
+double template_quantity_limit(const Signature& spec) {
+    return spec.quantity_gate < 0.0 ? std::numeric_limits<double>::infinity() : std::log1p(spec.quantity_gate);
+}
+
+// Cache the original scalar operations by their exact inputs. The SVML margin
+// is a review trigger. Only agreement with the scalar reducer certifies a seed.
+class RepostTemplateSelection {
+public:
+    RepostTemplateSelection(const CandidateStock& stock, const Signature& spec,
+        std::span<OpeningTemplateActionSeed::Selection> output)
+        : stock_(stock), spec_(spec), output_(output), limit_(template_quantity_limit(spec)) {
+        if (event_cache_.scale != spec.events) {
+            event_cache_.scale = spec.events;
+            event_cache_.terms.fill(-1.0);
+        }
+    }
+
+    void consume(const PairResponseInput& row, double event_gap, double svml_distance, double pure) {
+        if (row.cancel != cancel_) {
+            finish();
+            cancel_ = row.cancel;
+            scalar_ = {};
+            svml_ = {};
+            second_ = -std::numeric_limits<double>::infinity();
+            review_ = 0;
+        }
+        const auto ratio = (stock_.floating[StockColumns::submit_qty][row.replacement] + 1e-12)
+            / (stock_.floating[StockColumns::remaining_before][row.cancel] + 1e-12);
+        const auto& quantity = quantities_.get(ratio, [&] {
+            const auto distance = std::abs(std::log(ratio));
+            return Quantity{distance, std::exp(-distance / spec_.quantity)};
+        });
+        if (std::abs(quantity.distance - limit_) <= review_margin || std::abs(svml_distance - limit_) <= review_margin) {
+            review_ |= OpeningTemplateActionSeed::quantity_boundary;
+        }
+        if (std::isfinite(pure)) {
+            const auto previous = svml_.values[3];
+            if (update_local_winner(svml_, row, {missing, missing, missing, pure}, stock_)) {
+                second_ = std::max(second_, previous);
+            } else {
+                second_ = std::max(second_, pure);
+            }
+        }
+        if (!(quantity.distance <= limit_)) return;
+        const auto wall = walls_.get(row.delta_time, [&] { return std::exp(-(row.delta_time / spec_.wall)); });
+        const auto event = event_term(event_gap);
+        const auto time = std::sqrt(wall * event);
+        if (time < scalar_.values[3]) return;
+        update_local_winner(scalar_, row, {time, quantity.weight, missing, time * quantity.weight}, stock_);
+    }
+
+    void finish() {
+        if (cancel_ < 0) return;
+        if (svml_.values[3] - second_ <= review_margin) review_ |= OpeningTemplateActionSeed::close_scores;
+        if (scalar_.replacement != svml_.replacement) review_ |= OpeningTemplateActionSeed::scalar_disagreement;
+        output_[cancel_] = {svml_.replacement, svml_.delta_time, review_};
+    }
+
+private:
+    template<class Value, std::size_t Size>
+    class CachedTerms {
+    public:
+        template<class Compute>
+        const Value& get(double key, const Compute& compute) {
+            const auto bits = std::bit_cast<std::uint64_t>(key);
+            auto& entry = entries_[mix_key(bits) & (Size - 1)];
+            if (entry.bits != bits) entry = {bits, compute()};
+            return entry.value;
+        }
+    private:
+        struct Entry {
+            std::uint64_t bits = UINT64_MAX;
+            Value value{};
+        };
+        std::array<Entry, Size> entries_{};
+    };
+    struct Quantity { double distance, weight; };
+    struct EventCache {
+        double scale;
+        std::array<double, 16'384> terms;
+    };
+    inline static thread_local EventCache event_cache_{};
+
+    double event_term(double gap) const {
+        if (gap >= static_cast<double>(event_cache_.terms.size())) return std::exp(-(gap / spec_.events));
+        auto& term = event_cache_.terms[static_cast<std::size_t>(gap)];
+        if (term < 0.0) term = std::exp(-(gap / spec_.events));
+        return term;
+    }
+    static constexpr double review_margin = 1e-10;
+    const CandidateStock& stock_;
+    const Signature& spec_;
+    std::span<OpeningTemplateActionSeed::Selection> output_;
+    double limit_, second_ = -std::numeric_limits<double>::infinity();
+    std::int64_t cancel_ = -1;
+    std::uint8_t review_ = 0;
+    LocalWinner scalar_, svml_;
+    CachedTerms<double, 256> walls_;
+    CachedTerms<Quantity, 256> quantities_;
+};
+
+}  // namespace
+
 OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signatures,
     double refresh_ticks, double price_ticks, double priority_price_ticks, double priority_queue_scale,
     const OpeningOrderScoreSink& scores, std::vector<OpeningRetreat>* retreat, double retreat_quantity_scale,
     const OpeningCandidateStock* prepared, OpeningChainLinkScan* chain_links, std::counting_semaphore<16>* idle_slots,
-    OpeningImpactLinkScan* impact_links, OpeningBboLinkScan* bbo_links) {
+    OpeningImpactLinkScan* impact_links, OpeningBboLinkScan* bbo_links, OpeningTemplateActionSeed* template_seed) {
+    if (template_seed) template_seed->stock = nullptr;
     if (signatures.size() != 3 * signature_bytes || !(refresh_ticks > 0) || !std::isfinite(refresh_ticks)
         || !(price_ticks > 0) || !std::isfinite(price_ticks) || !(priority_price_ticks > 0)
         || !std::isfinite(priority_price_ticks) || !(priority_queue_scale > 0) || !std::isfinite(priority_queue_scale)
@@ -1892,6 +2020,10 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
     const auto& stock = scoring_columns(prepared, owned, options, [&] { return prepare(events, plan, day, options, &params[2]); });
     const auto& integer = stock.integer;
     const auto& floating = stock.floating;
+    const auto cancel_count = integer[StockColumns::cancel_owner].size();
+    const bool fuse_template = template_seed && prepared && template_time_bounds_score(params[2])
+        && static_cast<__int128>(cancel_count) * sizeof(OpeningTemplateActionSeed::Selection) <= template_seed->memory_limit / 6;
+    if (fuse_template) template_seed->selections.assign(cancel_count, {});
     const bool fuse_impact = impact_links && impact_links->options.production_math;
     Signature impact_signature{};
     std::optional<ImpactInputs> impact_inputs;
@@ -1924,22 +2056,22 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         fuse_impact ? impact_links->options.memory_limit / 16 : 0LL);
     const auto reserved_rows = repost_budget / static_cast<std::int64_t>(sizeof(RepostOrder));
     const auto max_workers = fuse_impact && impact_links->options.memory_limit > 2LL * 1024 * 1024 * 1024
-        ? std::int64_t{12} : std::int64_t{8};
+        ? std::int64_t{16} : std::int64_t{8};
     const auto worker_limit = std::max<std::int64_t>(1, std::min<std::int64_t>(max_workers,
         reserved_rows / std::max<std::int64_t>(orders.size(), 1) - 1));
-    std::vector<std::vector<RepostOrder>> worker_orders(static_cast<std::size_t>(worker_limit));
+    std::array<std::vector<RepostOrder>, 16> worker_orders;
     const auto score = [&](const CandidateCursor& input, std::int64_t first, std::int64_t last,
             std::int64_t shards, std::size_t worker_id) {
         Part part;
-        auto& local_orders = worker_orders[worker_id];
-        if (local_orders.empty()) {
-            local_orders = shards == 1 ? std::move(orders) : orders;
-        }
+        auto& local_orders = shards == 1 ? orders : worker_orders[worker_id];
+        if (shards > 1 && local_orders.empty()) local_orders = orders;
         CandidateCursor cursor(input.p, input.clock_seconds);
         cursor.select_window = input.select_window;
         cursor.monotone_identity = input.monotone_identity;
         std::optional<ImpactReducer> impacts;
         if (impact_inputs) impacts.emplace(impact_inputs->production(cursor.p, impact_links->options, first, last, shards));
+        std::optional<RepostTemplateSelection> templates;
+        if (fuse_template) templates.emplace(cursor.p, params[2], template_seed->selections);
         cursor.cancel = first;
         cursor.stop = last;
         struct Winner {
@@ -2019,7 +2151,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         };
         double urgency = 0.;
         scan_opening_pair_rows(cursor, {params.data(), signature_count}, part.counts,
-            [&](const auto& candidate, const auto& scored, auto i, double) {
+            [&](const auto& candidate, const auto& scored, auto i, double, double event_gap, double residual_distance) {
             const auto& row = candidate.response;
             if (impacts) {
                 impacts->consume(row, score_at_row(scored[impact_index], i));
@@ -2051,6 +2183,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
             save(4, row, score_at(1));
             const auto directed = row.directed_price;
             const auto pure = score_at(2);
+            if (templates) templates->consume(row, event_gap, residual_distance, pure);
             save(priority_column, row, pure);
             if (candidate.cancel_first) {
                 const auto replacement = row.replacement;
@@ -2074,7 +2207,8 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
                     if (chase_price) save(7, row, pure * (directed > 0.0 ? decay.change : 0.0));
                 }
             }
-        }, 0.0, nullptr, {}, fuse_bbo ? bbo_links : nullptr);
+        }, 0.0, nullptr, {}, fuse_bbo ? bbo_links : nullptr, {}, fuse_template);
+        if (templates) templates->finish();
         close_group();
         if (impacts) part.impacts = std::move(impacts->winners);
         return part;
@@ -2154,6 +2288,12 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
             side.value[col] = result.denominator ? side.numerator[col] / static_cast<double>(result.denominator) : missing;
         }
     }
+    if (fuse_template) {
+        const auto bytes = signatures.last(signature_bytes);
+        template_seed->signature.assign(bytes.begin(), bytes.end());
+        template_seed->candidates = options;
+        template_seed->stock = prepared;
+    }
     return result;
 }
 
@@ -2162,6 +2302,7 @@ namespace {
 namespace bbo_sweep = algobench::bbo_sweep;
 
 constexpr std::int64_t bbo_lookback_ns = 3'110'000'000;
+constexpr std::int64_t bbo_parallel_csr_edges = 262'144;
 
 struct BboQuoteAxis {
     std::vector<std::int64_t> timestamps, ranks;
@@ -3281,7 +3422,7 @@ struct LegacyBboEdges {
 template<class Graph>
 std::vector<LocatedBboMatch> solve_bbo_graph(const Graph& graph, const StockColumns& stock,
     std::span<const OpeningBboMove> moves, double penalty, std::int64_t factor, std::int64_t budget,
-    OpeningBboMatches& evidence) {
+    OpeningBboMatches& evidence, std::counting_semaphore<16>* idle_slots = nullptr, int csr_worker_limit = 16) {
     if (!graph.count) return {};
     if (moves.size() > INT32_MAX || stock.side.size() > INT32_MAX || graph.count > INT32_MAX) {
         throw std::length_error("BBO matching axes exceed native graph ranks");
@@ -3324,13 +3465,40 @@ std::vector<LocatedBboMatch> solve_bbo_graph(const Graph& graph, const StockColu
                 < std::tuple_cat(action(b, first[b]), std::tie(id[b]));
         });
         for (std::size_t i = 0; i < axis.size(); ++i) rank[axis[i]] = static_cast<std::int32_t>(i);
-        const auto csr = bbo_sweep::component_csr_v1(static_cast<std::int32_t>(moves.size()),
-            static_cast<std::int32_t>(axis.size()), static_cast<std::int32_t>(graph.count), penalty,
-            [&](auto row) {
-                const auto replacement = graph.replacement_position(row);
-                if ((stock.side[replacement] != 1) != (side != 0)) return bbo_sweep::Endpoint{-1, -1};
-                return bbo_sweep::Endpoint{static_cast<std::int32_t>(graph.event_position(row)), rank[replacement]};
-            }, [&](auto row) { return graph.score(row); });
+        const auto csr = [&] {
+            int helpers = 0;
+            if (idle_slots && graph.count >= bbo_parallel_csr_edges) {
+                const auto left = static_cast<std::int64_t>(moves.size());
+                const auto nodes = left + static_cast<std::int64_t>(axis.size());
+                const auto dense_shard = left * static_cast<std::int64_t>(sizeof(bbo_sweep::detail::CsrRowSlice))
+                    + nodes * static_cast<std::int64_t>(sizeof(std::int32_t));
+                const auto available = budget - graph.count * 64;
+                for (int workers = csr_worker_limit; workers > 1; --workers) {
+                    const auto dense_workers = left <= 262'144
+                        ? std::min<std::int64_t>(workers, (64LL << 20) / std::max<std::int64_t>(1, dense_shard)) : 0;
+                    const auto dense_bytes = dense_workers > 1 ? dense_workers * dense_shard : 0;
+                    const auto map_rows = std::min(graph.count, workers * left);
+                    const auto map_nodes = std::min(2 * graph.count, workers * nodes);
+                    // A sparse shard can touch at most one row key and two node
+                    // keys per edge. Include allocator and hash-bucket overhead.
+                    const auto sparse_bytes = dense_workers == workers ? 0 : 96 * (map_rows + map_nodes);
+                    const auto scratch = std::max(dense_bytes, sparse_bytes);
+                    if (scratch <= available) { helpers = workers - 1; break; }
+                }
+            }
+            const opening_cpp::OpeningWorkerLease permits(idle_slots, helpers);
+            if (permits.count() > 1 && std::getenv("SIRUI_SZSE344_TRACE_STAGES")) {
+                std::osyncstream(std::clog) << "SZSE344_BBO_CSR_WORKERS " << graph.count << ' '
+                    << permits.count() << std::endl;
+            }
+            return bbo_sweep::component_csr_parallel_v1(static_cast<std::int32_t>(moves.size()),
+                static_cast<std::int32_t>(axis.size()), static_cast<std::int32_t>(graph.count), penalty,
+                [&](auto row) {
+                    const auto replacement = graph.replacement_position(row);
+                    if ((stock.side[replacement] != 1) != (side != 0)) return bbo_sweep::Endpoint{-1, -1};
+                    return bbo_sweep::Endpoint{static_cast<std::int32_t>(graph.event_position(row)), rank[replacement]};
+                }, [&](auto row) { return graph.score(row); }, permits.count());
+        }();
         const auto assignment_started = Clock::now();
         evidence.ordering_nanoseconds += std::chrono::duration_cast<std::chrono::nanoseconds>(
             assignment_started - ordering_started).count();
@@ -3624,7 +3792,8 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                 const auto assign = [&](PartitionResult& output, auto& graph, std::size_t i, std::int64_t workspace) {
                     const auto factor = first_factor + i;
                     output.evidence.retained_edges[factor] = graph.count;
-                    output.matches[factor] = solve_bbo_graph(graph, stock, moves, penalty, factor, workspace, output.evidence);
+                    output.matches[factor] = solve_bbo_graph(graph, stock, moves, penalty, factor, workspace,
+                        output.evidence, idle_slots);
                 };
                 if (response.production_math) {
                     const auto graph_started = std::chrono::steady_clock::now();
@@ -4444,6 +4613,11 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     while (borrowed_solve + 1 < max_concurrent_solves && idle_slots->try_acquire()) ++borrowed_solve;
                 }
                 const auto solve_workers = 1 + borrowed_solve;
+                const auto large_solves = std::count_if(tasks.begin(), tasks.end(), [&](const auto& task) {
+                    return combined[task.side][task.factor]->count >= bbo_parallel_csr_edges;
+                });
+                const auto active_large = std::max<std::ptrdiff_t>(1, std::min(solve_workers, large_solves));
+                const auto csr_workers = static_cast<int>(1 + 15 / active_large);
                 if (trace && !tasks.empty()) {
                     std::osyncstream(std::clog) << "SZSE344_BBO_ASSIGN_WORKERS " << solve_workers << std::endl;
                 }
@@ -4464,7 +4638,7 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                                 output.evidence.retained_edges[task.factor] = graph.count;
                                 const auto task_workspace = solve_workers == 1 ? workspace : task.needed;
                                 output.matches[task.factor] = solve_bbo_graph(graph, stock, moves, penalty,
-                                    static_cast<std::int64_t>(task.factor), task_workspace, output.evidence);
+                                    static_cast<std::int64_t>(task.factor), task_workspace, output.evidence, idle_slots, csr_workers);
                             }
                         } catch (...) {
                             solve_failed.store(true, std::memory_order_relaxed);
@@ -4472,7 +4646,20 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                             if (!solve_exception) solve_exception = std::current_exception();
                         }
                     };
-                    opening_cpp::run_opening_workers(solve_workers, [&](std::size_t) { run_solve(); });
+                    {
+                        const auto release_one = [](auto* slots) { slots->release(); };
+                        std::vector<std::jthread> helpers;
+                        helpers.reserve(solve_workers - 1);
+                        for (std::ptrdiff_t worker = 1; worker < solve_workers; ++worker) {
+                            std::unique_ptr<std::counting_semaphore<16>, decltype(release_one)> slot(idle_slots, release_one);
+                            --borrowed_solve;
+                            helpers.emplace_back([&, slot = std::move(slot)]() mutable {
+                                const auto held = std::move(slot);
+                                run_solve();
+                            });
+                        }
+                        run_solve();
+                    }
                     solve_permits.reset();
                     if (solve_exception) std::rethrow_exception(solve_exception);
                 }
@@ -4640,7 +4827,8 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
 
 TemplateActions opening_template_actions(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions candidates, std::span<const std::byte> signature, const TemplateOptions& options,
-    const OpeningCandidateStock* prepared, std::counting_semaphore<16>* idle_slots) {
+    const OpeningCandidateStock* prepared, std::counting_semaphore<16>* idle_slots,
+    const OpeningTemplateActionSeed* template_seed) {
     if (signature.size() != signature_bytes || options.memory_limit <= 0) {
         throw std::invalid_argument("invalid opening template action configuration");
     }
@@ -4680,16 +4868,25 @@ TemplateActions opening_template_actions(std::span<const Event> events, const Re
             missing, missing, missing, missing, std::clamp(cancel_quantity[c] / cancel_remaining[c], 0.0, 1.0)});
     }
     if (cancel_owner.empty()) return output;
+    const bool seeded = template_seed && prepared && template_seed->stock == prepared
+        && template_seed->candidates == candidates && std::ranges::equal(template_seed->signature, signature)
+        && template_seed->selections.size() == cancel_owner.size();
+    const auto selections = seeded ? std::span(template_seed->selections)
+        : std::span<const OpeningTemplateActionSeed::Selection>{};
+    const auto ambiguous = std::ranges::count_if(selections, [](const auto& item) { return item.review != 0; });
+    if (template_seed && std::getenv("SIRUI_SZSE344_TRACE_STAGES")) {
+        std::osyncstream(std::clog) << "SZSE344_TEMPLATE_FUSION " << selections.size() - ambiguous << ' '
+            << cancel_owner.size() << ' ' << (seeded ? ambiguous : cancel_owner.size()) << std::endl;
+    }
     auto shards = with_prepared_candidate_cursor(stock, candidates, [&](const CandidateCursor& cursor) {
         const std::uint8_t display = 0;
-        const bool time_bounds_score = spec.power == 1.0 && spec.wt == 1.0 && spec.wq == 1.0;
-        const auto maximum_distance = spec.quantity_gate < 0.0
-            ? std::numeric_limits<double>::infinity() : std::log1p(spec.quantity_gate);
+        const bool time_bounds_score = template_time_bounds_score(spec);
+        const auto maximum_distance = template_quantity_limit(spec);
         constexpr auto winner_bytes = static_cast<std::int64_t>(sizeof(LocalWinner));
         const auto budget = options.memory_limit / 6;
         const auto overhead = budget - winner_bytes * cursor.p.cancels;
-        const auto workers = std::min<std::int64_t>(8, overhead / 4096);
-        return score_cancel_shards(cursor.p, idle_slots, workers, "template_workers",
+        const auto workers = std::min<std::int64_t>(16, overhead / 4096);
+        return score_cancel_shards(cursor.p, seeded && !ambiguous ? nullptr : idle_slots, workers, "template_workers",
             [&](auto first, auto last, auto parts, auto) {
                 CandidateCursor shard(cursor.p, cursor.clock_seconds);
                 shard.select_window = cursor.select_window;
@@ -4698,6 +4895,18 @@ TemplateActions opening_template_actions(std::span<const Event> events, const Re
                 shard.stop = last;
                 const auto part_budget = overhead / parts + winner_bytes * (last - first);
                 NativeLocalPlan local(shard, 1, &spec, &display, nullptr, part_budget, true, first, last);
+                if (seeded) {
+                    for (auto c = first; c < last; ++c) {
+                        const auto& seed = selections[c];
+                        if (!seed.review && seed.replacement >= 0) {
+                            auto& winner = local.winners[c - first];
+                            winner.cancel = c;
+                            winner.replacement = seed.replacement;
+                            winner.delta_time = seed.delta_time;
+                        }
+                    }
+                    if (!ambiguous) return std::move(local.winners);
+                }
                 const double* wall_decay = nullptr;
                 if (time_bounds_score && shard.clock_seconds && last - first >= 128) {
                     constexpr auto radius = CandidateCursor::max_clock_tick;
@@ -4714,7 +4923,7 @@ TemplateActions opening_template_actions(std::span<const Event> events, const Re
                     wall_decay = decay.terms.data() + radius;
                 }
                 CandidateCounts counts{};
-                shard.advance<false>(INT64_MAX, counts.data(), [&](CandidateRow& row, std::int64_t) {
+                const auto score_row = [&](CandidateRow& row, std::int64_t) {
                     const auto submitted = shard.p.floating[StockColumns::submit_qty][row.replacement];
                     const auto distance = [&] {
                         return std::abs(std::log((submitted + 1e-12) / (cancel_remaining[row.cancel] + 1e-12)));
@@ -4734,7 +4943,21 @@ TemplateActions opening_template_actions(std::span<const Event> events, const Re
                     if (!(quantity_distance <= maximum_distance)) return;
                     const auto quantity = std::exp(-quantity_distance / spec.quantity);
                     update_local_winner(winner, row, {time, quantity, missing, time * quantity}, shard.p);
-                });
+                };
+                if (!seeded) {
+                    shard.advance<false>(INT64_MAX, counts.data(), score_row);
+                } else {
+                    for (auto begin = first; begin < last;) {
+                        if (!selections[begin].review) { ++begin; continue; }
+                        auto end = begin + 1;
+                        while (end < last && selections[end].review) ++end;
+                        shard.cancel = begin;
+                        shard.stop = end;
+                        shard.prepared = false;
+                        shard.advance<false>(INT64_MAX, counts.data(), score_row);
+                        begin = end;
+                    }
+                }
                 return std::move(local.winners);
             });
     });

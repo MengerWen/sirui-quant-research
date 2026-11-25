@@ -1,4 +1,5 @@
 #include "opening_response_templates.hpp"
+#include "../../native/opening_cpp/opening_matching_resources.hpp"
 #include "../../native/opening_cpp/opening_response_templates.hpp"
 #include "../../native/kernels/response_pruning/causal_window.hpp"
 
@@ -32,12 +33,11 @@ double action_strength(const TemplateAction& action, const TemplateEvent& event,
     return opening_cpp::template_action_strength<false>(action, event, profile, action.market);
 }
 
-bool passive_match(const TemplateAction& action, const TemplateEvent& event) {
+bool passive_match(const TemplateAction& action, const TemplateEvent& event, bool causal_window) {
     const auto sign = static_cast<int>(action.side);
     const auto opponent = action.side == Side::buy ? event.before_ask : event.before_bid;
-    return event.sequence > action.old_submit_sequence
-        && event.sequence < action.sequence
-        && (action.old_terminal_sequence < 0 || event.sequence < action.old_terminal_sequence)
+    return (causal_window || (event.sequence > action.old_submit_sequence && event.sequence < action.sequence
+        && (action.old_terminal_sequence < 0 || event.sequence < action.old_terminal_sequence)))
         && sign * (opponent - action.old_price) > 0
         && event.first_trigger != action.old_id && event.second_trigger != action.old_id
         && event.first_trigger != action.id && event.second_trigger != action.id;
@@ -104,7 +104,8 @@ struct TemplateDecay {
 TemplateTelemetry opening_response_templates(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions candidates, std::span<const std::byte> signature, const TemplateOptions& options,
     const OpeningOrderScoreSink& sink, const TemplateEvidenceSink& evidence,
-    const OpeningCandidateStock* prepared, const OpeningPrestate* tape, std::counting_semaphore<16>* idle_slots) {
+    const OpeningCandidateStock* prepared, const OpeningPrestate* tape, std::counting_semaphore<16>* idle_slots,
+    const OpeningTemplateActionSeed* template_seed) {
     for (double scale : {options.wall, options.events, options.price, options.marketability}) {
         if (!std::isfinite(scale) || scale <= 0) throw std::invalid_argument("opening response template scales must be positive");
     }
@@ -113,7 +114,7 @@ TemplateTelemetry opening_response_templates(std::span<const Event> events, cons
     }
     using Clock = std::chrono::steady_clock;
     const auto started = Clock::now();
-    auto actions = opening_template_actions(events, plan, day, candidates, signature, options, prepared, idle_slots);
+    auto actions = opening_template_actions(events, plan, day, candidates, signature, options, prepared, idle_slots, template_seed);
     const auto actions_ready = Clock::now();
     TemplateTelemetry telemetry{0, static_cast<std::int64_t>(actions.actions.size()), {}};
     if (static_cast<__int128>(actions.orders.size()) * sizeof(Scores) > options.memory_limit / 3) {
@@ -195,8 +196,9 @@ TemplateTelemetry opening_response_templates(std::span<const Event> events, cons
                 }
                 auto first = group.positions.begin(), last = group.positions.end();
                 if (ordered_axis) {
-                    // The group is a subsequence of the stock axis, so only the upper position needs a search.
-                    last = std::lower_bound(first, last, window_end);
+                    // Empty and fully contained group tails do not need a search.
+                    if (*first >= window_end || group.positions.back() < window_begin) continue;
+                    if (group.positions.back() >= window_end) last = std::lower_bound(first, last, window_end);
                 } else if (group.monotone) {
                     std::tie(first, last) = algobench::response_pruning::causal_window_v1(first, last,
                         earliest, action.timestamp, action.old_submit_sequence, terminal, timestamp, sequence);
@@ -210,7 +212,7 @@ TemplateTelemetry opening_response_templates(std::span<const Event> events, cons
                     const auto index = *--last;
                     if (ordered_axis && index < window_begin) break;
                     const auto& event = axis[index];
-                    if (!passive_match(action, event)) continue;
+                    if (!passive_match(action, event, ordered_axis)) continue;
                     const auto strength = constant ? fixed_strength : action_strength(action, event, profile);
                     if (!(strength > 0.0) || !std::isfinite(strength)) continue;
                     const auto wall = decay.wall_at(action.timestamp - event.timestamp);
@@ -226,28 +228,33 @@ TemplateTelemetry opening_response_templates(std::span<const Event> events, cons
             }
         }
     };
-    std::ptrdiff_t borrowed = 0;
-    const auto return_slots = [&](auto* slots) { if (borrowed) slots->release(borrowed); };
-    std::unique_ptr<std::counting_semaphore<16>, decltype(return_slots)> permits(idle_slots, return_slots);
-    if (idle_slots && telemetry.event_assignments >= 1'000'000 && actions.actions.size() >= 8192) {
-        while (borrowed < 7 && idle_slots->try_acquire()) ++borrowed;
-    }
-    const auto workers = static_cast<std::size_t>(borrowed + 1);
-    if (borrowed) {
-        // An order's actions all reach the same worker in their original order.
+    const auto action_bytes = static_cast<__int128>(actions.orders.capacity()) * sizeof(TemplateOrder)
+        + static_cast<__int128>(actions.actions.capacity()) * sizeof(TemplateAction);
+    const bool can_partition = telemetry.event_assignments >= 1'000'000 && actions.actions.size() >= 8192
+        && actions.actions.size() <= UINT32_MAX
+        && action_bytes + static_cast<__int128>(actions.actions.size()) * sizeof(std::uint32_t) <= options.memory_limit / 3;
+    opening_cpp::OpeningWorkerLease permits(idle_slots, can_partition ? 15 : 0);
+    const auto workers = static_cast<std::size_t>(permits.count());
+    if (workers > 1) {
+        std::array<std::size_t, 17> offsets{};
+        for (const auto& action : actions.actions) ++offsets[action.position % workers + 1];
+        for (std::size_t i = 1; i <= workers; ++i) offsets[i] += offsets[i - 1];
+        auto next = offsets;
+        std::vector<std::uint32_t> action_indices(actions.actions.size());
+        for (std::size_t i = 0; i < actions.actions.size(); ++i) {
+            action_indices[next[actions.actions[i].position % workers]++] = static_cast<std::uint32_t>(i);
+        }
         const auto score_orders = [&](std::size_t worker) {
-            for (const auto& action : actions.actions) {
-                if (action.position % workers == worker) score_action(action);
-            }
+            for (auto i = offsets[worker]; i < offsets[worker + 1]; ++i) score_action(actions.actions[action_indices[i]]);
         };
         std::vector<std::future<void>> tasks;
-        tasks.reserve(borrowed);
+        tasks.reserve(workers - 1);
         for (std::size_t worker = 1; worker < workers; ++worker) {
             tasks.push_back(std::async(std::launch::async, score_orders, worker));
         }
         score_orders(0);
         for (auto& task : tasks) task.get();
-        permits.reset();
+        permits.release();
     } else {
         for (const auto& action : actions.actions) score_action(action);
     }

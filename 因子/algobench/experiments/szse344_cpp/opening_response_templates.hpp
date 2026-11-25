@@ -39,9 +39,28 @@ struct TemplateActions {
     std::vector<TemplateAction> actions;
 };
 
+// The seed can only be consumed with the same live prepared stock and scan settings.
+struct OpeningTemplateActionSeed {
+    enum Review : std::uint8_t {
+        close_scores = 1, quantity_boundary = 2, scalar_disagreement = 4
+    };
+    struct Selection {
+        std::int64_t replacement = -1;
+        double delta_time = 0.0;
+        std::uint8_t review = 0;
+    };
+
+    std::int64_t memory_limit = 0;
+    const OpeningCandidateStock* stock = nullptr;
+    CandidateOptions candidates{};
+    std::vector<std::byte> signature{};
+    std::vector<Selection> selections{};
+};
+
 TemplateActions opening_template_actions(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions candidates, std::span<const std::byte> signature, const TemplateOptions& options,
-    const OpeningCandidateStock* prepared = nullptr, std::counting_semaphore<16>* idle_slots = nullptr);
+    const OpeningCandidateStock* prepared = nullptr, std::counting_semaphore<16>* idle_slots = nullptr,
+    const OpeningTemplateActionSeed* template_seed = nullptr);
 
 struct TemplateEvidence {
     std::int64_t event_sequence = -1, action_sequence = -1, old_id = -1;
@@ -60,6 +79,6 @@ TemplateTelemetry opening_response_templates(std::span<const Event> events, cons
     std::int64_t day, CandidateOptions candidates, std::span<const std::byte> signature, const TemplateOptions& options,
     const OpeningOrderScoreSink& scores, const TemplateEvidenceSink& evidence = {},
     const OpeningCandidateStock* prepared = nullptr, const OpeningPrestate* tape = nullptr,
-    std::counting_semaphore<16>* idle_slots = nullptr);
+    std::counting_semaphore<16>* idle_slots = nullptr, const OpeningTemplateActionSeed* template_seed = nullptr);
 
 }  // namespace szse344

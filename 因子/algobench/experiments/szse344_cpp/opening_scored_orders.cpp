@@ -65,7 +65,8 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
             }
             // Mechanism workers combine their results before emitting each order's contributions.
             if (position == rows.size() || previous != order) {
-                position = row_for(order);
+                const auto next = position == rows.size() ? 0 : position + 1;
+                position = next < rows.size() && rows[next].id == order ? next : row_for(order);
                 previous = order;
             }
             const auto column = offset + factor;
@@ -137,6 +138,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         options.impact_response, *response_index, sink(response_begin, impact_response_factors));
     OpeningPairWinners winners{};
     OpeningChainLinkScan chain_links{options.scoring, winners};
+    OpeningTemplateActionSeed template_seed{options.templates.memory_limit};
     std::int64_t repost_elapsed = 0;
     bool repost_finished = false;
     const auto score_repost = [&](OpeningBboLinkScan* links) {
@@ -144,7 +146,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         opening_repost_factors(events, plan, day, options.candidate, options.repost, options.refresh_ticks,
             options.repost_price_ticks, options.priority_price_ticks, options.priority_queue,
             sink(repost_begin, aggressive_begin - repost_begin), retreat, options.impact_response.quantity_reduction,
-            candidate_stock.get(), &chain_links, options.idle_slots, &*linked_impact, links);
+            candidate_stock.get(), &chain_links, options.idle_slots, &*linked_impact, links, &template_seed);
         repost_elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - began).count();
         repost_finished = true;
     };
@@ -264,7 +266,8 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     }
     const auto template_started = Clock::now();
     const auto templates = opening_response_templates(events, plan, day, options.candidate, residual, options.templates,
-        sink(templates_begin, opening_template_columns.size()), {}, candidate_stock.get(), tape, options.idle_slots);
+        sink(templates_begin, opening_template_columns.size()), {}, candidate_stock.get(), tape, options.idle_slots,
+        &template_seed);
     if (evidence) {
         evidence->repost_nanoseconds = repost_nanoseconds;
         evidence->chain_nanoseconds = chain_nanoseconds;
@@ -319,9 +322,16 @@ PurposeRequests prepare_purpose_requests(std::span<const Event> events, const Re
     auto& [requests, retreat_scores] = output;
     std::vector<bool> cancelled(orders.size());
     std::vector<std::int64_t> retreat_time(orders.size(), std::numeric_limits<std::int64_t>::max());
-    for (std::size_t i = 0; i < orders.size(); ++i) {
-        const auto slot = plan.find_order(events, orders[i].id);
-        if (slot != OrderSlotIndex::missing && row_by_slot[slot] == OrderSlotIndex::missing) row_by_slot[slot] = i;
+    std::size_t next = 0;
+    for (std::size_t slot = 0; slot < plan.orders.size() && next < orders.size(); ++slot) {
+        if (events[plan.orders[slot].event].id == orders[next].id) row_by_slot[slot] = next++;
+    }
+    if (next != orders.size()) {
+        std::fill(row_by_slot.begin(), row_by_slot.end(), OrderSlotIndex::missing);
+        for (std::size_t i = 0; i < orders.size(); ++i) {
+            const auto slot = plan.find_order(events, orders[i].id);
+            if (slot != OrderSlotIndex::missing && row_by_slot[slot] == OrderSlotIndex::missing) row_by_slot[slot] = i;
+        }
     }
     for (std::size_t i = 0; i < events.size(); ++i) {
         const auto& event = events[i];
@@ -364,6 +374,12 @@ PurposeColumns reduce_purposes(std::span<const OpeningScoredOrder> orders, std::
     std::array<std::array<std::vector<double>, purpose_count>, 2> columns;
     std::array<std::array<std::vector<double>, 4>, 2> joint;
     std::array<std::vector<double>, 2> all_pressures;
+    const auto buy_orders = static_cast<std::size_t>(std::ranges::count(orders, Side::buy, &OpeningScoredOrder::side));
+    for (std::size_t j = 0; j < purpose_count; ++j) {
+        columns[0][j].reserve(buy_orders);
+        columns[1][j].reserve(orders.size() - buy_orders);
+    }
+    for (auto& pressure : all_pressures) pressure.reserve(orders.size());
     std::size_t joint_recovery = 0;
     for (std::size_t i = 0; i < orders.size(); ++i) {
         const auto& row = orders[i];

@@ -19,6 +19,8 @@ struct CandidateOptions {
     bool full_enumeration_audit;
     bool prepare_score_log_inputs;
     bool capture_fifo = false;
+
+    bool operator==(const CandidateOptions&) const = default;
 };
 
 struct OpeningCandidateStock;
@@ -106,6 +108,7 @@ struct OpeningRetreat {
 };
 
 struct OpeningImpactLinkScan;
+struct OpeningTemplateActionSeed;
 struct OpeningBboLinkScan {
     double price;
     std::span<const std::int64_t> first_quote;
@@ -122,7 +125,8 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
     const OpeningOrderScoreSink& scores = {}, std::vector<OpeningRetreat>* retreat = nullptr,
     double retreat_quantity_scale = 1.0, const OpeningCandidateStock* prepared = nullptr,
     OpeningChainLinkScan* chain_links = nullptr, std::counting_semaphore<16>* idle_slots = nullptr,
-    OpeningImpactLinkScan* impact_links = nullptr, OpeningBboLinkScan* bbo_links = nullptr);
+    OpeningImpactLinkScan* impact_links = nullptr, OpeningBboLinkScan* bbo_links = nullptr,
+    OpeningTemplateActionSeed* template_seed = nullptr);
 
 constexpr std::size_t impact_response_factors = 6;
 
