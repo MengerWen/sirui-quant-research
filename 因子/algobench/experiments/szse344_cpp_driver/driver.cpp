@@ -61,7 +61,7 @@ const Columns raw_columns{
 };
 const std::array<std::size_t, 4> widths{272, 24, 24, 24};
 constexpr std::uint64_t scope_limit = 100 * gib;
-constexpr std::uint64_t fast_memory_limit = 90 * gib;
+constexpr std::uint64_t fast_memory_limit = 85 * gib;
 constexpr std::uint64_t fast_default_memory = 75 * gib;
 constexpr std::uint64_t heavy_stock_bytes = 8 * gib;
 // The ordered reread retains one bounded A1 page and native wire/recovery buffers.
@@ -120,8 +120,7 @@ struct Config {
     bool parallel_iceberg;
 
     explicit Config(const fs::path& path, std::optional<ScoreMode> requested = {});
-    unsigned extraction_slots() const { return extraction.query_workers + unsigned(extraction.query_workers > 1) + 1; }
-    std::uint64_t extraction_bytes() const { return 2 * extraction.page_bytes + extraction.query_workers * ds::hard_bytes * 3ULL; }
+    std::uint64_t extraction_bytes() const { return 2 * extraction.page_bytes + extraction.inflight_bytes; }
 };
 
 Config::Config(const fs::path& path, std::optional<ScoreMode> requested)
@@ -147,20 +146,24 @@ Config::Config(const fs::path& path, std::optional<ScoreMode> requested)
     else if (encoding == "SZPAGES2") format = ds::EnvelopeFormat::szpages2;
     else require(encoding == "SZPAGES3", "unsupported Shenzhen stock envelope");
     batch_rows = limit<std::int64_t>(input, "batch_rows", 65536, 1, 65536);
-    extraction.query_workers = limit<unsigned>(input, "query_workers", 2, 1, fast ? 2 : 3);
+    extraction.query_workers = limit<unsigned>(input, "query_workers", extraction.query_workers, 1, ds::max_query_workers);
     extraction.page_bytes = limit<std::uint64_t>(input, "page_bytes", 768 * mib, mib, 4 * gib);
     extraction.pandas_infer_string = input.value("pandas_infer_string", false);
     const auto& resources = run.at("resources");
-    const unsigned extraction_threads = extraction.query_workers + unsigned(extraction.query_workers > 1);
-    // Reserve one additional thread for packet encoding/decoding and bookkeeping.
-    workers = limit<unsigned>(resources, "workers", std::min(12U, 15 - extraction_threads), 1, 15 - extraction_threads);
+    const auto extraction_ceiling = std::min(extraction.query_workers, 13U);
+    const auto default_workers = fast ? 12U :
+        std::min(12U, 15 - extraction_ceiling - unsigned(extraction_ceiling > 1));
+    workers = limit<unsigned>(resources, "workers", default_workers, 1, fast ? 16U : 14U);
+    // 审计模式的外部计算进程不参与工位借还，按其固定工位缩减取数并发。
+    if (!fast) extraction.query_workers = std::min(extraction.query_workers, std::max(1U, 14 - workers));
+    extraction.inflight_bytes = 3ULL * extraction.query_workers * extraction.max_bytes;
     final_workers = limit<unsigned>(resources, "final_workers", 16, workers, 16);
     compute_bytes = limit<std::uint64_t>(resources, "compute_bytes", 80 * gib, 16 * mib,
                                         fast ? fast_memory_limit : 90 * gib);
     bytes_per_row = limit<std::uint64_t>(resources, "bytes_per_input_row", 20000, 1024, 1000000);
     parallel_iceberg = resources.value("parallel_iceberg", fast);
-    require(compute_bytes + 2 * gib + 2 * extraction.page_bytes +
-            extraction.query_workers * (ds::hard_bytes * 3ULL) <= 95 * gib, "combined extraction and probe reservations exceed scope");
+    require(compute_bytes + 2 * gib + extraction_bytes() <= 95 * gib,
+            "combined extraction and probe reservations exceed scope");
 
     const auto option_document = signed_json(directory, run.at("stock_options"));
     require(option_document.at("schema_version") == "szse344-probe-options-v1" &&
@@ -365,12 +368,12 @@ Json scope_observation(bool live) {
 #endif
 }
 
-ds::Fetch fetch_for(const Config& cfg) {
+ds::Fetch fetch_for(const Config& cfg, unsigned query_workers) {
     const auto& input = cfg.input;
     if (cfg.live) {
         const auto client = resolve(cfg.input_directory, input, "prepared_mysql");
         ds::verify_sha256(pub::hash_file(client).sha256, input.at("prepared_mysql_sha256").get<std::string>());
-        return ds::doris_source(resolve(cfg.input_directory, input, "trading_calendar"), cfg.extraction.query_workers, client);
+        return ds::doris_source(resolve(cfg.input_directory, input, "trading_calendar"), query_workers, client);
     }
     std::map<std::string, fs::path> sources;
     for (const auto& [name, columns] : raw_columns) {
@@ -498,7 +501,7 @@ void Day::load_checkpoints() {
 
 Json Day::score() {
     const auto& input = cfg.input;
-    const auto fetch = fetch_for(cfg);
+    const auto fetch = fetch_for(cfg, cfg.extraction.query_workers);
     std::optional<ds::ResourceLedger> ledger;
     std::optional<ds::ResourceLedger::Lease> running_lease, final_lease;
     const unsigned first_slots = cfg.workers + 1;
@@ -823,12 +826,17 @@ public:
         const auto& keys = cfg.plan.codes;
         std::vector<bool> delivered(keys.size());
         const std::set<std::string> priority(cfg.plan.priority.begin(), cfg.plan.priority.end());
-        const auto fetch_slots = cfg.extraction_slots();
-        const auto fetch_bytes = cfg.extraction_bytes();
+        auto options = cfg.extraction;
+        // 给协调、编解码和至少一个逐股计算各留一个工位。
+        options.query_workers = std::min(options.query_workers, total_slots - 3);
+        options.inflight_bytes = 3ULL * options.query_workers * options.max_bytes;
+        admitted_query_workers = options.query_workers;
+        const auto fetch_slots = options.query_workers + unsigned(options.query_workers > 1) + 1;
+        const auto fetch_bytes = 2 * options.page_bytes + options.inflight_bytes;
         require(reservation() + fetch_bytes + 16 * mib <= cap, "day setup exceeds shared memory budget");
         pool.acquire_extraction(fetch_slots, fetch_bytes, index);
         try {
-            const auto fetch = fetch_for(cfg);
+            const auto fetch = fetch_for(cfg, options.query_workers);
             queries = pool.stream(cfg.plan, fetch, [&](ds::Stock stock) {
                 const auto position = std::lower_bound(keys.begin(), keys.end(), stock.code);
                 require(position != keys.end() && *position == stock.code && stock.date == cfg.plan.date,
@@ -917,7 +925,7 @@ public:
                     if (kind == Pool::StockClass::light && ns >= 50'000'000) ++light_overruns;
                     if (++scored == stop_stocks) throw Interrupted("stopped during an uncommitted fast day");
                 }, overlap ? 2 : 1, 0, shared && large);
-            }, cfg.extraction);
+            }, options);
         } catch (...) {
             pool.release_extraction(fetch_slots, fetch_bytes);
             throw;
@@ -983,6 +991,7 @@ public:
             {"factor_columns", FactorRow{}.size()}, {"day_receipt_sha256", signed_commit.sha256},
             {"run_identity_sha256", commit.at("run_identity_sha256")}, {"resumed", false}, {"scored_stocks", scored.load()},
             {"stock_checkpoint_files", 0}, {"published_objects", 2}, {"panel_bytes", observed.bytes},
+            {"query_worker_limit", cfg.extraction.query_workers}, {"admitted_query_workers", admitted_query_workers},
             {"signed_stock_result_comparison", commit.at("signed_stock_result_comparison")},
             {"prepublication_wall_seconds", std::max(1e-9, before_publish - start)},
             {"publication_seconds", std::max(1e-9, end - before_publish)},
@@ -1002,6 +1011,7 @@ private:
     std::vector<InputRecoveryOutcome> recovery_outcomes;
     std::mutex reread_lock;
     ds::Metrics queries, reread_queries;
+    unsigned admitted_query_workers = 0;
     std::atomic_size_t scored{}, light_overruns{};
     std::atomic_uint64_t score_ns{};
 };

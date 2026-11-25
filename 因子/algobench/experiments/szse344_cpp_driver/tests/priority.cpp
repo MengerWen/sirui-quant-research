@@ -318,13 +318,17 @@ void live_dispatch() {
         return ds::ReadResult{};
     }, [=] { return open; }};
     const ds::Fetch wrapped = [&](const ds::Query& q, const ds::Options& o, ds::Metrics& m) { return fetch(q, o, m); };
-    const auto old = pool.stream(plan, wrapped, [](ds::Stock) {}, {});
-    ds::Codes delivered;
+    ds::Codes control, delivered;
+    const auto old = pool.stream(plan, wrapped, [&](ds::Stock stock) { control.push_back(stock.code); }, {});
     const auto adaptive = pool.stream(plan, fetch, [&](ds::Stock stock) { delivered.push_back(stock.code); }, {});
     require(fetch.target<detail::LiveFetch>() && !wrapped.target<detail::LiveFetch>() &&
-            delivered == plan.codes && old.peak_query_workers == 0 && adaptive.peak_query_workers > 0 &&
-            adaptive.queries >= 80 && adaptive.queries <= 140 && adaptive.queries < old.queries,
-        "the fast driver erased the live transport or bypassed adaptive pagination and dispatch");
+            control == plan.codes && delivered == plan.codes && old.stocks == plan.codes.size() &&
+            adaptive.stocks == plan.codes.size() && old.peak_query_workers >= 1 && old.peak_query_workers <= 2 &&
+            adaptive.peak_query_workers == 2 && adaptive.queries >= 40 && adaptive.queries <= 60 &&
+            adaptive.queries < old.queries,
+        "live pagination lost ordered coverage or the P75 query/concurrency improvement: " +
+            std::to_string(old.queries) + "/" + std::to_string(old.peak_query_workers) + " -> " +
+            std::to_string(adaptive.queries) + "/" + std::to_string(adaptive.peak_query_workers));
     std::cout << "Doris live dispatch: " << old.queries << " -> " << adaptive.queries
               << " simulated SQL queries, peak query workers " << adaptive.peak_query_workers << '\n';
 

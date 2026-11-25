@@ -331,8 +331,8 @@ struct StageRun {
     };
     std::array<Day, StockPipeline::days_in_flight> days;
 
-    StageRun(StageParameters parameters, std::string_view stage, std::uint64_t memory, std::uint64_t disk)
-        : input(parameters), name(stage), runs(memory, disk) {}
+    StageRun(StageParameters parameters, std::string_view stage, SupportBudget& budget)
+        : input(parameters), name(stage), runs(budget) {}
 
     void start(std::size_t slot, std::size_t count) {
         auto& [stocks, audit] = days[slot];
@@ -349,12 +349,11 @@ struct StageRun {
 
     void finish_day(std::size_t slot, const std::string& date) {
         auto& [stocks, audit] = days[slot];
-        auto merged = merge_stock_runs(stocks);
-        stocks.clear();
-        for (auto& [id, support] : merged) {
+        merge_stock_runs(stocks, [&](const auto& id, Support support) {
             support_ids.insert(id);
             runs.append(id, std::move(support));
-        }
+        });
+        stocks.clear();
         Json counts = Json::object(), eligible = Json::object(), matching = Json::object();
         for (const auto& row : audit) {
             for (const auto key : {"episodes", "candidates", "retained_candidates", "matches",
@@ -379,7 +378,7 @@ template<class Scan>
 StageResult calibrate_f40(const Cohort& cohort, const Scales& scales,
                           const Json& job, const fs::path& root, const Json& fixed, Json& timing,
                           std::array<std::unique_ptr<StageRun>, 4>& precomputed, const Scan& scan,
-                          std::uint64_t memory, std::uint64_t disk, Json& resources) {
+                          SupportBudget& budget, Json& resources) {
     StageParameters parameters;
     double theta_length = 1.0 / ln2;
     Json stages = Json::array(), rounds = Json::array(), daily_audit = Json::object();
@@ -397,7 +396,7 @@ StageResult calibrate_f40(const Cohort& cohort, const Scales& scales,
         }
         auto stage = std::move(precomputed[i]);
         if (!stage) {
-            stage = std::make_unique<StageRun>(input, name, memory, disk);
+            stage = std::make_unique<StageRun>(input, name, budget);
             scan(*stage);
         }
         Json output;
@@ -461,19 +460,23 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     const auto contract = read_verified(job.at("contract"));
     const auto science = setup_science(job, root);
     const auto workers = job.value("workers", 12U);
-    const auto query_workers = job.value("query_workers", 2U);
+    source::Options source_options;
+    const auto query_limit = job.value("query_workers", Json(source_options.query_workers));
+    if (!query_limit.is_number_integer() || query_limit < 1 || query_limit > source::max_query_workers)
+        throw std::invalid_argument("invalid query_workers");
+    // 给取数协调线程和至少一个计算线程各保留一个工位。
+    const auto query_workers = query_limit.get<unsigned>();
+    source_options.query_workers = std::min(query_workers, 14U);
+    source_options.inflight_bytes = 3ULL * source_options.query_workers * source_options.max_bytes;
     const auto legacy_graph_bytes = job.value("graph_bytes_per_worker", gib);
     const auto input_bytes = job.value("retained_input_bytes", 48ULL << 30);
-    const auto support_bytes = job.value("support_memory_bytes", 4ULL << 30);
-    const auto spill_bytes = job.value("support_spill_bytes", 32ULL << 30);
-    source::Options source_options;
-    source_options.query_workers = query_workers;
-    // At most one source stream can run, with two PageWork instances. F40
-    // scoring uses at most 8 MiB of tile columns per occupied compute slot.
-    const auto source_memory = 2 * (source_options.page_bytes + source_options.inflight_bytes);
+    const auto support_bytes = job.value("support_memory_bytes", 8ULL << 30);
+    const auto spill_bytes = job.value("support_spill_bytes", 128ULL << 30);
+    // 单条取数流保有两个页窗口，共享查询解码预算。每个计算工位最多用 8 MiB 列块。
+    const auto source_memory = 2 * source_options.page_bytes + source_options.inflight_bytes;
     const auto tile_memory = workers * (8ULL << 20);
-    constexpr auto admission_limit = 88 * gib;
-    if (!workers || workers > 16 || !query_workers || query_workers > 2 || legacy_graph_bytes < minimum_graph_bytes
+    constexpr auto admission_limit = 85 * gib;
+    if (!workers || workers > 16 || legacy_graph_bytes < minimum_graph_bytes
         || legacy_graph_bytes > admission_limit || input_bytes < (1ULL << 20) || input_bytes > 80 * gib
         || support_bytes > 16 * gib || spill_bytes > 128 * gib
         || input_bytes + support_bytes + source_memory + tile_memory >= admission_limit)
@@ -481,7 +484,7 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     const std::uint64_t graph_headroom = admission_limit - input_bytes - support_bytes - source_memory - tile_memory;
     const auto pool_bytes = job.value("graph_pool_bytes", graph_headroom);
     if (pool_bytes > graph_headroom)
-        throw std::invalid_argument("graph_pool_bytes exceeds the 88 GiB in-flight admission limit");
+        throw std::invalid_argument("graph_pool_bytes exceeds the 85 GiB in-flight admission limit");
     GraphPool graph_pool(pool_bytes, job.value("max_stock_graph_bytes", std::min(32 * gib, pool_bytes)));
     const auto calendar = contract.at("full_calendar").get<std::vector<std::string>>();
     if (calendar.size() != 601 || sha_dates(calendar) != full_dates_sha)
@@ -517,21 +520,21 @@ Json calibrate(const Json& job, const fs::path& manifest) {
         scales = Scales::from_json(frozen_parameter_values(upstream));
     }
     constexpr auto stage_count = stage_names.size();
+    // 两个在途日各保留四分之一。跨日支持共享八分之一，给单路归并和摘要留出余量。
+    const auto persistent_support = support_bytes / 8;
+    const auto spill_limit = temporary_support_limit(spill_bytes, persistent_support);
+    SupportBudget support_budget(persistent_support, spill_limit);
     std::array<std::unique_ptr<StageRun>, stage_count> stages;
     const auto fused = !fixed.is_null();
-    // Two days can each hold up to a quarter of the support reservation.
-    // The other half covers the persistent reducers and merge scratch.
-    const auto resident = support_bytes / (2 * (fused ? stage_count + 2 : 2));
-    const auto disk = spill_bytes / (fused ? stage_count + 2 : 2);
     std::array<StageParameters, stage_count> stage_inputs;
     for (std::size_t i = 0; fused && i < stages.size(); ++i) {
         const auto& stage = frozen_stages.at("stages").at(i);
         if (stage.at("stage").get<std::string>() != stage_names[i])
             throw std::invalid_argument("frozen F40 stage order differs");
         stage_inputs[i] = StageParameters::from_json(stage.at("input_parameters"));
-        stages[i] = std::make_unique<StageRun>(stage_inputs[i], stage_names[i], resident, disk);
+        stages[i] = std::make_unique<StageRun>(stage_inputs[i], stage_names[i], support_budget);
     }
-    StructuralReduction structural_reduction(resident, disk);
+    auto structural_reduction = std::make_unique<StructuralReduction>(support_budget);
     struct DayResults {
         std::vector<Supports> structural_rows;
         std::vector<Json> metadata, kernel;
@@ -576,7 +579,7 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     };
     const auto structural_day = [&](std::size_t slot, const std::string& date) {
         auto& day = results[slot];
-        structural_reduction.append(date, day.structural_rows, day.metadata);
+        structural_reduction->append(date, day.structural_rows, day.metadata);
         day.structural_rows.clear();
         day.metadata.clear();
     };
@@ -592,6 +595,7 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     }
     bool first_summary = true;
     std::uint64_t summary_bytes = 0;
+    const auto summary_limit = std::min<std::uint64_t>(spill_bytes / 2, spill_limit);
     scan(bounded && !fused, [&](std::size_t slot, std::size_t count) {
         results[slot].kernel.resize(count);
         if (!fused) return;
@@ -624,7 +628,7 @@ Json calibrate(const Json& job, const fs::path& manifest) {
             }
             const auto bytes = publication::canonical_json(row);
             summary_bytes += bytes.size() + 1;
-            if (summary_bytes > spill_bytes / 2) throw std::length_error("kernel summary exceeds temporary storage budget");
+            if (summary_bytes > summary_limit) throw std::length_error("kernel summary exceeds temporary storage budget");
             summary_output << bytes << '\n';
             if (!first_summary) summary_digest.add(",");
             summary_digest.add(bytes);
@@ -685,8 +689,9 @@ Json calibrate(const Json& job, const fs::path& manifest) {
             });
             record_structure(slot, i, stock, std::move(structure));
         }, structural_day);
-    auto groups = structural_reduction.finish();
-    reduction_resources["structural"] = structural_reduction.metrics();
+    auto groups = structural_reduction->finish();
+    reduction_resources["structural"] = structural_reduction->metrics();
+    structural_reduction.reset();
     wall["structural"] = std::chrono::duration<double>(Clock::now() - stage_started).count();
     progress(job, root, {{"phase", "structural"}, {"stocks", cohort.stock_days}});
     const auto f40 = calibrate_f40(cohort, scales, job, root, frozen_stages, wall, stages,
@@ -697,7 +702,7 @@ Json calibrate(const Json& job, const fs::path& manifest) {
                                                 stage.days[slot].audit[i], slots);
                     account(slot, stage.record(slot, i, std::move(obs)));
                 }, [&](std::size_t slot, const auto& date) { stage.finish_day(slot, date); });
-        }, resident, disk, reduction_resources);
+        }, support_budget, reduction_resources);
     cohort.cache.clear();
     const auto& p = f40.parameters;
     groups["f40_matching_gates"] = {{"group_id", "f40_matching_gates"},
@@ -766,11 +771,13 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     Json receipt{{"schema_version", "szse-open5m-calibration-receipt-v1"}, {"revision", job.at("revision")},
         {"dates", cohort.dates}, {"manifest_sha256", publication::hash_file(manifest).sha256},
         {"artifacts", artifacts}, {"source_metrics", cohort.metrics}, {"worker_count", workers},
+        {"query_worker_limit", query_workers}, {"admitted_query_workers", source_options.query_workers},
         {"legacy_calibration_assignment_abi", calibration_assignment_abi()},
         {"retained_event_and_replay_bytes", cohort.retained}, {"phase_wall_seconds", wall},
         {"graph_resources", graph_pool.metrics()},
         {"memory_admission", {{"limit_bytes", admission_limit}, {"graph_pool_bytes", pool_bytes},
             {"input_budget_bytes", input_bytes}, {"support_budget_bytes", support_bytes},
+            {"support_spill_limit_bytes", spill_limit},
             {"source_reserved_bytes", source_memory}, {"tile_reserved_bytes", tile_memory}}},
         {"peak_admitted_input_and_replay_bytes", cohort.peak_admitted}, {"reduction_resources", reduction_resources},
         {"process_cpu_seconds", static_cast<double>(std::clock() - cpu_started) / CLOCKS_PER_SEC},

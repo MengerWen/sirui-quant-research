@@ -136,21 +136,28 @@ void graph_budget() {
 
 Support sample(std::size_t day) {
     Values values;
-    for (std::size_t i = 0; i < 4096; ++i)
-        values.push_back(i % 3 == 0 ? static_cast<double>(i + 1) :
-            static_cast<double>(1 + i + (day * 2531) % 65537) / 65536);
+    for (std::size_t i = 0; i < 4096; ++i) {
+        const auto value = i % 3 == 0 ? static_cast<double>(i + 1) :
+            static_cast<double>(1 + i + day * 8192) / 65536;
+        values.push_back(value);
+        if ((i + day) % 11 == 0) values.push_back(value);
+    }
     return stock_support(std::move(values));
 }
 
-Json support(bool spill) {
-    constexpr std::size_t days = 683;
+Json support(bool spill, std::size_t days = 683) {
     constexpr std::array probabilities{0., .01, .05, .5, .75, .99, .999, 1.};
     if (spill) {
-        DailySupportRuns runs(0, 256ULL << 20);
+        // 空间只能容纳逐日支持，无法同时暂存等大的归并输出。
+        const auto disk = days * 4096 * 2 * sizeof(double);
+        SupportBudget budget(4096 * 2 * sizeof(double), disk);
+        DailySupportRuns runs(budget);
         for (std::size_t i = 0; i < days; ++i) runs.append("support", sample(i));
         auto [values, stats] = runs.finish("support", probabilities);
-        require(runs.metrics().at("daily_support_spill_peak_bytes").get<std::uint64_t>() > 0,
-                "exact reduction did not spill");
+        require(stats.at("support_count").get<std::size_t>() > days * 2000,
+                "exact reduction fixture lost high-cardinality support");
+        const auto peak = runs.metrics().at("daily_support_spill_peak_bytes").get<std::uint64_t>();
+        require(peak > 0 && peak <= disk, "exact reduction did not stay within the spill budget");
         return {values, stats};
     }
     std::vector<Support> stock_days;
@@ -160,6 +167,28 @@ Json support(bool spill) {
     for (const auto& day : stock_days) runs.push_back(&day);
     const auto merged = merge_support(runs);
     return {quantiles(merged, probabilities), quality(merged)};
+}
+
+void shared_support_budget() {
+    constexpr auto sample_bytes = 4096 * 2 * sizeof(double);
+    SupportBudget budget(sample_bytes, sample_bytes);
+    auto first = std::make_unique<DailySupportRuns>(budget);
+    DailySupportRuns second(budget);
+    first->append("support", sample(0));
+    second.append("support", sample(1));
+    require(second.metrics().at("daily_support_spill_peak_bytes") > 0,
+            "the second reducer did not share the resident limit");
+    bool rejected = false;
+    try {
+        first->append("support", sample(2));
+    } catch (const std::length_error&) {
+        rejected = true;
+    }
+    require(rejected, "the first reducer did not share the spill limit");
+    first.reset();
+    second.append("support", sample(3));
+    require(second.metrics().at("daily_support_resident_bytes") > 0,
+            "retired reducer did not return its resident reservation");
 }
 
 Json f40(unsigned workers) {
@@ -304,8 +333,10 @@ int main(int argc, char** argv) {
         abba("f40", [](bool optimized) { return f40(optimized ? 16 : 1); });
         require(f40(1) == f40(4), "F40 support changed by workers");
         fixed_f40();
-        require(support(false) == support(true), "exact 683-day merge changed support digest");
-        std::cout << "Pipeline and F40 deterministic at 1/4/16 workers; exact 683-day support identical\n";
+        shared_support_budget();
+        for (const auto days : {5, 683})
+            require(support(false, days) == support(true, days), "bounded exact merge changed support digest");
+        std::cout << "Pipeline and F40 deterministic at 1/4/16 workers; exact 5/683-day support identical\n";
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
