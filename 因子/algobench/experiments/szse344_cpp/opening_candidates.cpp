@@ -3,6 +3,7 @@
 #include "opening_math.hpp"
 #include "opening_response_templates.hpp"
 #include "score_probe.hpp"
+#include "../../native/kernels/response_pruning/impact_query_v1.hpp"
 #ifdef SZSE344_F40_MATCHING
 #include "../../native/kernels/bbo_sweep/bbo_sweep.hpp"
 #include "rectangular_lsap.h"
@@ -21,6 +22,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <numeric>
 #include <optional>
 #include <stdexcept>
@@ -1019,6 +1021,9 @@ constexpr std::array response_sources{"imbalance_flip_aggressive", "imbalance_fl
 constexpr std::int64_t response_descriptors[6][6] = {
     {4, 2, 3}, {5, 0, 6, 6, 1, 7}, {7, 0, 4}, {8, 1, 5}, {9, 0, 0, 10, 1, 1}, {11, 1, 8}};
 constexpr std::array<std::int64_t, 6> response_rule_counts{1, 2, 1, 1, 2, 1};
+constexpr auto first_impact_rule = 4;
+constexpr auto impact_rule_lanes = impact_rules - first_impact_rule;
+namespace impact_query = algobench::response_pruning;
 
 }  // namespace
 
@@ -1067,6 +1072,7 @@ public:
         if (time_.size() != static_cast<std::size_t>(count) || !std::is_sorted(time_.begin(), time_.end())) {
             throw std::runtime_error("opening response requires a time-ordered shock axis");
         }
+        sequence_sorted = std::is_sorted(sequence_.begin(), sequence_.end());
         for (std::size_t i = 0; i < columns_.size(); ++i) columns_[i] = {strengths_[i].data(), nullptr, nullptr, 2 * count, 4};
         if (signature.power == 1.0 && std::all_of(time_.begin(), time_.end(), [](auto stamp) { return stamp % 1000 == 0; })) {
             prepare_weighted(count, blocks, levels, signature);
@@ -1075,6 +1081,10 @@ public:
         const auto cache_slots = std::bit_ceil(2 * static_cast<std::uint64_t>(observations) * impact_rules);
         const auto cache_bytes = std::min<std::int64_t>({64 * 1024 * 1024, response.memory_limit / 16,
             static_cast<std::int64_t>(cache_slots * sizeof(ResponseCacheSlot))});
+        const auto spare = response.memory_limit / 2 - static_cast<std::int64_t>(required) - 160 * observations;
+        indexed_exclusions_ = !weighted_.empty() && spare >= cache_bytes
+            && 2 * impact_rule_lanes * impact_query::ExclusionIndexV1::storage_bytes(count)
+                <= static_cast<std::uint64_t>(spare - cache_bytes);
         const ResponseIndexConfig config{count, impact_rules, blocks, levels, response_block, 4, start, end,
             start, response.lookback_ns, cache_bytes,
             signature.wall, signature.events, signature.power, time_.data(), sequence_.data(),
@@ -1091,6 +1101,23 @@ public:
     }
 
     std::unique_ptr<ResponseIndex> handle;
+    bool sequence_sorted = false;
+
+    impact_query::TriggerAxis triggers() const { return {trigger_offsets_, trigger_ids_}; }
+
+    const impact_query::ExclusionIndexV1* exclusions(std::int64_t side, std::int64_t rule) const {
+        if (!indexed_exclusions_) return nullptr;
+        const auto lane = side * impact_rule_lanes + rule - first_impact_rule;
+        std::call_once(exclusions_once_[lane], [&] {
+            exclusions_[lane].emplace(triggers(), std::span(weighted_).subspan((side * impact_rules + rule) * time_.size(),
+                time_.size()));
+        });
+        return &*exclusions_[lane];
+    }
+
+    double minimum_weight(std::int64_t left) const {
+        return weight_sorted_ ? weights_[left] : 0.0;
+    }
 
 private:
     void prepare_weighted(std::int64_t count, std::int64_t blocks, std::int64_t levels, const Signature& signature) {
@@ -1101,6 +1128,7 @@ private:
         }
         opening_math::phase_exp(weight);
         if (std::any_of(weight.begin(), weight.end(), [](auto value) { return !std::isfinite(value); })) return;
+        weight_sorted_ = std::is_sorted(weight.begin(), weight.end()) && weight.front() > 0.0;
         weighted_.resize(2 * impact_rules * count);
         tree_.resize(levels * 2 * impact_rules * blocks, -1);
         for (std::int64_t lane = 0; lane < 2 * impact_rules; ++lane) {
@@ -1125,6 +1153,7 @@ private:
                 }
             }
         }
+        weights_ = std::move(weight);
     }
 
     const std::span<const Event> events_;
@@ -1134,8 +1163,11 @@ private:
     std::vector<std::int64_t> time_, sequence_, trigger_offsets_, trigger_ids_;
     std::array<std::vector<double>, impact_rules> strengths_;
     std::array<StrengthColumn, impact_rules> columns_{};
-    std::vector<double> weighted_;
+    std::vector<double> weighted_, weights_;
     std::vector<std::int32_t> tree_;
+    bool weight_sorted_ = false, indexed_exclusions_ = false;
+    mutable std::array<std::once_flag, 2 * impact_rule_lanes> exclusions_once_;
+    mutable std::array<std::optional<impact_query::ExclusionIndexV1>, 2 * impact_rule_lanes> exclusions_;
 };
 
 std::shared_ptr<const OpeningResponseIndex> prepare_opening_response_index(std::span<const Event> events,
@@ -1257,56 +1289,279 @@ struct ImpactPart {
     std::vector<ResponseWinner> winners;
 };
 
+class ImpactReducer {
+    struct Hit {
+        double raw = 0.0;
+        std::int32_t position = -1;
+    };
+    struct Action {
+        std::int64_t row = -1;
+        std::int64_t time, sequence, primary;
+        std::int64_t left, right;
+        std::int32_t side;
+        unsigned known = 0;
+        std::int32_t last_event;
+        double decay_upper, last_decay;
+        bool weighted;
+        std::array<Hit, impact_rule_lanes> hits;
+    };
+
+public:
+    ImpactReducer(const CandidateStock& stock, const OpeningResponseIndex& opening_index,
+        const ResponseProfile& profile, std::int64_t first, std::int64_t last, std::int64_t budget)
+        : stock_(stock), index_(opening_index), source_(*opening_index.handle),
+          triggers_(opening_index.triggers()), profile_(profile), first_(first), count_(last - first) {
+        const auto required = count_ * impact_response_factors * sizeof(ResponseWinner) + sizeof(ImpactReducer);
+        if (budget < 0 || required > static_cast<std::uint64_t>(budget)) {
+            throw std::length_error("opening impact reducer state exceeds configured budget");
+        }
+        const auto slots = std::min({static_cast<std::uint64_t>(stock_.orders),
+            (budget - required) / 8 / sizeof(Action), std::uint64_t{32768}});
+        submit_cache_.resize(std::bit_floor(slots));
+        winners.resize(impact_response_factors * count_);
+    }
+
+    void consume(const PairResponseInput& row, ScoreComponents score) {
+        if (!std::isfinite(score.score)) return;
+        double threshold = std::numeric_limits<double>::infinity();
+        for (std::size_t factor = 0; factor < impact_response_factors; ++factor) {
+            threshold = std::min(threshold, winner_at(row.cancel, factor).local.values[3]);
+        }
+        if (score.score < threshold) return;
+
+        const auto& c = stock_.integer;
+        const auto old = c[StockColumns::cancel_owner][row.cancel];
+        const auto side = stock_.side[old] == 1 ? 0 : 1;
+        const auto old_id = c[StockColumns::order_id][old];
+        const auto new_id = c[StockColumns::order_id][row.replacement];
+        const auto cancel_time = c[StockColumns::cancel_time][row.cancel];
+        const auto cancel_seq = c[StockColumns::cancel_seq][row.cancel];
+        const auto submit_time = c[StockColumns::submit_time][row.replacement];
+        const auto submit_seq = c[StockColumns::submit_seq][row.replacement];
+        const auto time = std::min(cancel_time, submit_time);
+        const auto sequence = std::min(cancel_seq, submit_seq);
+        auto* action = &mixed_;
+        auto other = new_id;
+        if (time == cancel_time && sequence == cancel_seq) {
+            action = &cancel_;
+            if (action->row != row.cancel) prepare(*action, row.cancel, time, sequence, side, old_id);
+        } else if (time == submit_time && sequence == submit_seq && !submit_cache_.empty()) {
+            action = &submit_cache_[row.replacement & (submit_cache_.size() - 1)];
+            if (action->row != row.replacement || action->side != side) {
+                prepare(*action, row.replacement, time, sequence, side, new_id);
+            }
+            other = old_id;
+        } else if (action->row != row.cancel || action->time != time || action->sequence != sequence) {
+            prepare(*action, row.cancel, time, sequence, side, old_id);
+        }
+        // With empty evidence, a zero score can still win the order tie-break.
+        const auto upper = std::min(1.0, score.score * action->decay_upper);
+        if (upper < threshold) return;
+
+        const auto profile = evidence_profile(row);
+        const std::array consistency{
+            std::clamp(score.score * profile.values[0], 0.0, 1.0),
+            std::clamp(score.score * profile.values[1], 0.0, 1.0),
+            std::clamp(score.score * profile.values[2], 0.0, 1.0)};
+        for (std::size_t factor = 0; factor < impact_response_factors; ++factor) {
+            auto& winner = winner_at(row.cancel, factor);
+            const auto incumbent = winner.local.values[3];
+            if (upper < incumbent) continue;
+            impact_query::ImpactChoiceV1 best;
+            const auto* descriptors = response_descriptors[factor];
+            for (std::int64_t i = 0; i < response_rule_counts[factor]; ++i) {
+                const auto* rule = descriptors + i * 3;
+                const auto weight = consistency[rule[1]];
+                const auto cutoff = std::max(best.value, incumbent);
+                if (weight == 0.0 || weight * action->decay_upper < cutoff) continue;
+                const auto hit = query(*action, rule[0], other, weight, cutoff);
+                if (hit.position < 0) continue;
+                best.consider(std::clamp(hit.raw * weight, 0.0, 1.0),
+                    source_.p.sequences[hit.position], rule[2]);
+            }
+            if (best.kind < 0) { best.value = 0.0; best.kind = 2; }
+            auto result = score;
+            result.score = best.value;
+            if (update_local_winner(winner.local, row, result, stock_)) {
+                winner.kind = best.kind;
+                winner.shock_sequence = best.sequence;
+                winner.action_timestamp = time;
+            }
+        }
+    }
+
+    std::vector<ResponseWinner> winners;
+
+private:
+    ResponseWinner& winner_at(std::int64_t cancel, std::size_t factor) {
+        return winners[factor * count_ + cancel - first_];
+    }
+
+    struct Saturation {
+        double input = -1.0, value = 0.0;
+        double get(double evidence, double scale) {
+            if (input != evidence) {
+                input = evidence;
+                value = response_saturation(evidence, scale);
+            }
+            return value;
+        }
+    };
+
+    ActionProfile evidence_profile(const PairResponseInput& row) {
+        // Formal mode uses the three base profile values. Reuse the original
+        // saturation and memoize its exact input independently for each scale.
+        const auto quantity_evidence = [](double a, double b) {
+            return std::isfinite(a) && a > 0 && std::isfinite(b) && b >= 0 ? std::max(a - b, 0.0) / a : 0.0;
+        };
+        const auto directed = std::isfinite(row.directed_price) ? row.directed_price : 0.0;
+        const auto price = price_.get(std::abs(directed), profile_.price);
+        const auto shrink = quantity_.get(quantity_evidence(stock_.floating[StockColumns::remaining_before][row.cancel],
+            stock_.floating[StockColumns::submit_qty][row.replacement]), profile_.quantity);
+        const auto advance = queue_.get(quantity_evidence(profile_.cancel_ahead[row.cancel],
+            profile_.new_ahead[row.replacement]), profile_.queue);
+        return {{directed > 0.0 ? price : 0.0, std::max(directed < 0.0 ? price : 0.0, shrink), advance}};
+    }
+
+    double exact_decay(const Action& action, std::int32_t position) const {
+        const auto& p = source_.p;
+        return response_time_value(p.timestamps[position], action.time, p.sequences[position], action.sequence,
+            p.wall_scale, p.event_scale, p.power, p.boundary_start, p.boundary_end);
+    }
+
+    double exact_score(Action& action, std::int64_t rule, std::int32_t position) const {
+        if (position < 0) return 0.0;
+        if (action.last_event != position) {
+            action.last_decay = exact_decay(action, position);
+            action.last_event = position;
+        }
+        return source_.strengths[rule].at(action.side * source_.p.events + position) * action.last_decay;
+    }
+
+    void prepare(Action& action, std::int64_t row, std::int64_t time, std::int64_t sequence,
+        std::int32_t side, std::int64_t primary) const {
+        const auto [left, right] = source_.bounds(time, sequence);
+        action.row = row;
+        action.time = time;
+        action.sequence = sequence;
+        action.primary = primary;
+        action.left = left;
+        action.right = right;
+        action.side = side;
+        action.known = 0;
+        action.last_event = -1;
+        action.weighted = source_.p.weighted_values && source_.p.power == 1.0 && time % 1000 == 0;
+        action.decay_upper = 1.0;
+        if (right <= left) {
+            action.decay_upper = 0.0;
+        } else if (index_.sequence_sorted) {
+            action.last_event = static_cast<std::int32_t>(right - 1);
+            action.last_decay = exact_decay(action, action.last_event);
+            // The final event is nearest in both causal coordinates. Round the common
+            // bound outward, including slack for the scalar exp/pow/sqrt evaluation.
+            action.decay_upper = std::min(1.0, action.last_decay + 8 * std::numeric_limits<double>::epsilon());
+        }
+    }
+
+    std::int32_t excluding(const Action& action, std::int64_t rule, std::int64_t other, bool two) const {
+        if (!action.weighted) {
+            // The compatibility scan has a two-ID interface. Repeating the primary ID
+            // implements one exclusion without reserving a sentinel order ID.
+            return source_.generic_range(action.left, action.right, action.time, action.sequence,
+                action.side, rule, true, action.primary, two ? other : action.primary);
+        }
+        // A short scan has a fixed cost and avoids building sparse tables for
+        // stocks whose entire evidence window fits in a few blocks.
+        if (action.right - action.left > 4 * response_block) {
+            if (const auto* index = index_.exclusions(action.side, rule)) {
+                return index->query(action.left, action.right, {action.primary, other, two});
+            }
+        }
+        return source_.excluding_range(action.left, action.right, action.side, rule,
+            action.primary, two ? other : action.primary);
+    }
+
+    Hit query(Action& action, std::int64_t rule, std::int64_t other, double weight, double cutoff) const {
+        const auto bit = 1U << (rule - first_impact_rule);
+        auto& hit = action.hits[rule - first_impact_rule];
+        if ((action.known & bit) == 0) {
+            auto pos = static_cast<std::int32_t>(action.weighted
+                ? source_.range(action.left, action.right, action.side, rule)
+                : source_.generic_range(action.left, action.right, action.time, action.sequence,
+                    action.side, rule, false, 0, 0));
+            if (triggers_.contains(pos, action.primary)) pos = excluding(action, rule, 0, false);
+            hit = {exact_score(action, rule, pos), pos};
+            action.known |= bit;
+        }
+        if (!triggers_.contains(hit.position, other)) return hit;
+        const auto pos = excluding(action, rule, other, true);
+        if (pos < 0) return {};
+        if (action.weighted && cutoff > 0.0) {
+            const auto minimum = index_.minimum_weight(action.left);
+            if (minimum > 0.0 && impact_query::weighted_decay_upper_v1(
+                    source_.value(action.side, rule, pos), minimum, action.decay_upper) * weight < cutoff) return {};
+        }
+        return {exact_score(action, rule, pos), pos};
+    }
+
+    const CandidateStock& stock_;
+    const OpeningResponseIndex& index_;
+    const ResponseIndex& source_;
+    impact_query::TriggerAxis triggers_;
+    const ResponseProfile& profile_;
+    std::int64_t first_, count_;
+    Action cancel_{}, mixed_{};
+    Saturation price_, quantity_, queue_;
+    std::vector<Action> submit_cache_;
+};
+
 class ImpactInputs {
 public:
     ImpactInputs(const StockColumns& stock, const CandidateOptions& options,
         const ImpactResponseOptions& response, const OpeningResponseIndex& index)
-        : old_ahead_(stock.cancel_ahead.begin(), stock.cancel_ahead.end()),
+        : index_(index),
+          old_ahead_(stock.cancel_ahead.begin(), stock.cancel_ahead.end()),
           new_ahead_(stock.order_ahead.begin(), stock.order_ahead.end()),
           old_valid_(old_ahead_.size(), 1), new_valid_(new_ahead_.size(), 1),
           profile_{response.price, response.quantity_reduction, response.queue_improvement,
               1., static_cast<double>(options.raw_units_per_tick), 0, old_ahead_.data(), new_ahead_.data(),
               nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, old_valid_.data(), new_valid_.data()} {
+        if (!(std::isfinite(profile_.price) && profile_.price > 0 && std::isfinite(profile_.quantity)
+                && profile_.quantity > 0 && std::isfinite(profile_.queue) && profile_.queue > 0)) {
+            throw std::invalid_argument("invalid native response profile");
+        }
         for (std::size_t i = 0; i < groups_.size(); ++i) {
             groups_[i] = {index.handle.get(), 0, 0, response_rule_counts[i], 2, response_descriptors[i]};
         }
-        const auto& columns = stock.integer;
-        const auto count = old_ahead_.size() + new_ahead_.size();
-        if (response.production_math && old_ahead_.size() >= 8192
-                && count <= static_cast<std::uint64_t>(response.memory_limit / 16 / sizeof(ResponseBounds))) {
-            const auto prepare_bounds = [&](auto time, auto sequence, auto& bounds) {
-                bounds.resize(columns[time].size());
-                for (std::size_t i = 0; i < bounds.size(); ++i) {
-                    bounds[i] = index.handle->bounds(columns[time][i], columns[sequence][i]);
-                }
-            };
-            prepare_bounds(StockColumns::cancel_time, StockColumns::cancel_seq, cancel_bounds_);
-            prepare_bounds(StockColumns::submit_time, StockColumns::submit_seq, submit_bounds_);
-        }
     }
 
-    std::unique_ptr<NativePairPlan> bind(CandidateCursor& shard, const Signature& spec,
+    ImpactReducer production(const CandidateStock& stock, const ImpactResponseOptions& options,
+        std::int64_t first, std::int64_t last, std::int64_t shards) const {
+        return {stock, index_, profile_, first, last, part_budget(stock, options, first, last, shards)};
+    }
+
+    std::unique_ptr<NativePairPlan> compatibility(CandidateCursor& shard, const Signature& spec,
         const ImpactResponseOptions& options, std::int64_t first, std::int64_t last, std::int64_t shards) const {
-        const auto bounds_bytes = static_cast<std::int64_t>(cancel_bounds_.capacity() + submit_bounds_.capacity())
-            * static_cast<std::int64_t>(sizeof(ResponseBounds));
-        const auto budget = options.memory_limit / 2 - bounds_bytes;
-        const auto bytes_per_cancel = static_cast<std::int64_t>(sizeof(ResponseWinner) * groups_.size());
-        const auto per_part = (budget - bytes_per_cancel * shard.p.cancels) / shards + bytes_per_cancel * (last - first);
+        const auto per_part = part_budget(shard.p, options, first, last, shards);
         const std::uint8_t display = 0;
         const TransformSpec empty{};
         auto reducer = std::make_unique<NativePairPlan>(shard, 1, &spec, &display, nullptr, 0, nullptr, 0, nullptr, 0,
-            &empty, per_part, !options.production_math);
+            &empty, per_part, true);
         reducer->bind_response({1, static_cast<std::int64_t>(groups_.size()), &profile_, groups_.data()}, per_part,
-            options.production_math, first, last);
-        reducer->response_cancel_bounds = cancel_bounds_;
-        reducer->response_submit_bounds = submit_bounds_;
+            false, first, last);
         return reducer;
     }
 
 private:
+    static std::int64_t part_budget(const CandidateStock& stock, const ImpactResponseOptions& options,
+        std::int64_t first, std::int64_t last, std::int64_t shards) {
+        constexpr auto bytes_per_cancel = static_cast<std::int64_t>(sizeof(ResponseWinner) * impact_response_factors);
+        return (options.memory_limit / 2 - bytes_per_cancel * stock.cancels) / shards + bytes_per_cancel * (last - first);
+    }
+
+    const OpeningResponseIndex& index_;
     std::vector<double> old_ahead_, new_ahead_;
     std::vector<std::uint8_t> old_valid_, new_valid_;
-    std::vector<ResponseBounds> cancel_bounds_, submit_bounds_;
     ResponseProfile profile_;
     std::array<ResponseSpec, impact_response_factors> groups_;
 };
@@ -1413,21 +1668,24 @@ OpeningImpactResponses opening_impact_responses(std::span<const Event> events, c
             CandidateCursor shard(cursor.p, cursor.clock_seconds);
             shard.select_window = cursor.select_window;
             shard.monotone_identity = cursor.monotone_identity;
-            auto reducer = inputs.bind(shard, spec, response, first, last, shards);
-            shard.cancel = first;
-            shard.stop = last;
             if (response.production_math) {
+                auto reducer = inputs.production(shard.p, response, first, last, shards);
+                shard.cancel = first;
+                shard.stop = last;
                 scan_opening_pair_components(shard, spec, output.counts, [&](const auto& row, const auto& score, double) {
-                    reducer->local.components[0] = score;
-                    reducer->consume_responses(row.response);
+                    reducer.consume(row.response, score);
                 });
+                output.winners = std::move(reducer.winners);
             } else {
+                auto reducer = inputs.compatibility(shard, spec, response, first, last, shards);
+                shard.cancel = first;
+                shard.stop = last;
                 shard.advance(INT64_MAX, output.counts.data(), [&](const CandidateRow& row, std::int64_t) {
                     reducer->local.consume(row);
                     reducer->consume_responses(row);
                 });
+                output.winners = std::move(reducer->response_winners);
             }
-            output.winners = std::move(reducer->response_winners);
             return output;
         };
         const auto [bounds, parts] = score_cancel_shards(cursor.p, idle_slots, response.production_math ? 8 : 1,
@@ -1529,8 +1787,8 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         CandidateCursor cursor(input.p, input.clock_seconds);
         cursor.select_window = input.select_window;
         cursor.monotone_identity = input.monotone_identity;
-        auto impacts = impact_inputs ? impact_inputs->bind(cursor, impact_signature, impact_links->options,
-            first, last, shards) : nullptr;
+        std::optional<ImpactReducer> impacts;
+        if (impact_inputs) impacts.emplace(impact_inputs->production(cursor.p, impact_links->options, first, last, shards));
         cursor.cancel = first;
         cursor.stop = last;
         struct Winner {
@@ -1613,8 +1871,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
             [&](const auto& candidate, const auto& scored, auto i, double) {
             const auto& row = candidate.response;
             if (impacts) {
-                impacts->local.components[0] = score_at_row(scored[impact_index], i);
-                impacts->consume_responses(row);
+                impacts->consume(row, score_at_row(scored[impact_index], i));
             }
             if (chain_links) {
                 consume_chain_link(part.links, stock, candidate, score_at_row(scored[repost_variants], i), true);
@@ -1668,7 +1925,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
             }
         }, 0.0, nullptr, {}, fuse_bbo ? bbo_links : nullptr);
         close_group();
-        if (impacts) part.impacts = std::move(impacts->response_winners);
+        if (impacts) part.impacts = std::move(impacts->winners);
         return part;
     };
     const auto reserved_rows = 512LL * 1024 * 1024 / static_cast<std::int64_t>(sizeof(RepostOrder));
