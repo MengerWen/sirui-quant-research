@@ -39,6 +39,14 @@ std::size_t positive(const Json& object, const char* key, std::size_t fallback, 
 }
 
 namespace detail {
+double density_weight(const Plan& plan, const std::string& code) {
+    if (const auto count = plan.l1_trade_counts.find(code); count != plan.l1_trade_counts.end())
+        return 1.0 + static_cast<double>(count->second);
+    if (const auto workload = plan.workload.find(code); workload != plan.workload.end())
+        return 1.0 + workload->second;
+    return 1.0;
+}
+
 std::size_t weighted_width(const Plan& plan, const Codes& codes, std::size_t offset,
                            std::size_t count, std::uint64_t budget) {
     constexpr std::uint64_t minimum_stock_workload = 2'000;
@@ -64,12 +72,12 @@ const std::vector<std::string>& default_columns(const std::string& table) {
     return found->second;
 }
 
-std::int64_t timestamp_ns(const std::string& text) {
+std::int64_t timestamp_ns(std::string_view text) {
     if (text.size() != 10 && (text.size() < 19 || text.size() > 29))
         throw std::invalid_argument("invalid date or timestamp length");
     if (text[4] != '-' || text[7] != '-')
         throw std::invalid_argument("invalid date separators");
-    const std::string_view view(text);
+    const auto view = text;
     unsigned hour = 0, minute = 0, second = 0;
     std::int64_t fraction = 0;
     if (text.size() > 10) {

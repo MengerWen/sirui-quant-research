@@ -1,4 +1,5 @@
 #include "internal.hpp"
+#include "cell_parsing.hpp"
 
 #include <arrow/util/utf8.h>
 
@@ -18,21 +19,8 @@ bool is_null(const Cell& cell) {
 bool is_nan(const Cell& cell) {
     if (const auto* value = std::get_if<double>(&cell)) return std::isnan(*value);
     if (const auto* value = std::get_if<float>(&cell)) return std::isnan(*value);
-    if (const auto* value = std::get_if<std::string_view>(&cell)) {
-        auto text = *value;
-        if (text.starts_with('-') || text.starts_with('+')) text.remove_prefix(1);
-        return text.size() >= 3 && (text[0] == 'n' || text[0] == 'N') &&
-            (text[1] == 'a' || text[1] == 'A') && (text[2] == 'n' || text[2] == 'N');
-    }
+    if (const auto* value = std::get_if<std::string_view>(&cell)) return text_nan(*value);
     return false;
-}
-
-template <typename T> T number(std::string_view text) {
-    T result{};
-    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), result);
-    if (error != std::errc() || end != text.data() + text.size())
-        throw std::runtime_error("invalid or unrepresentable Doris numeric value");
-    return result;
 }
 
 std::int64_t integer(const Cell& cell) {
@@ -51,18 +39,8 @@ double price(const Cell& cell) {
     return static_cast<double>(integer(cell));
 }
 
-int code_number(std::string_view text) {
-    if (text.empty() || text.size() > 6) return -1;
-    int value = 0;
-    for (const auto c : text) {
-        if (c < '0' || c > '9') return -1;
-        value = value * 10 + (c - '0');
-    }
-    return value;
-}
-
 int code_number(const Cell& cell) {
-    if (const auto* text = std::get_if<std::string_view>(&cell)) return code_number(*text);
+    if (const auto* text = std::get_if<std::string_view>(&cell)) return detail::code_number(*text);
     const auto code = integer(cell);
     return code >= 0 && code < 1'000'000 ? static_cast<int>(code) : -1;
 }
@@ -95,7 +73,7 @@ void append_cell(arrow::ArrayBuilder& builder, const Cell& cell, int& fallback) 
                 value = timestamp_ns(clock->year, clock->month, clock->day, clock->hour, clock->minute,
                     clock->second, std::int64_t(clock->microsecond) * 1000);
             else
-                value = timestamp_ns(std::string(std::get<std::string_view>(cell)));
+                value = timestamp_ns(std::get<std::string_view>(cell));
             check(static_cast<arrow::TimestampBuilder&>(builder).Append(value));
             return;
         }
@@ -167,7 +145,7 @@ bool BinaryPage::append(std::span<const Cell> cells, std::size_t wire_bytes, std
     ++page.rows;
     page.bytes += legacy_bytes;
     page.wire_bytes += wire_bytes;
-    if (page.rows > page.max_rows || page.bytes > page.max_bytes || page.wire_bytes > hard_bytes) {
+    if (page.rows > page.max_rows || page.bytes > page.max_bytes || page.wire_bytes > page.max_bytes) {
         page.exceeded = true;
         return false;
     }

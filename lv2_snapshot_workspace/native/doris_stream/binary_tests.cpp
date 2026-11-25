@@ -1,5 +1,6 @@
 #include "idle_pool.hpp"
 #include "internal.hpp"
+#include "test_text_rows.hpp"
 #include "../trading_window_core.hpp"
 
 #include <algorithm>
@@ -9,6 +10,9 @@
 #include <future>
 #include <iostream>
 #include <limits>
+#ifdef __linux__
+#include <sys/resource.h>
+#endif
 
 namespace ds = sirui::doris_stream;
 namespace detail = ds::detail;
@@ -186,9 +190,7 @@ void equality() {
     ds::stream(plan, [&](const ds::Query& query, const ds::Options&, ds::Metrics&) {
         return ds::ReadResult{ds::ReadState::complete, text.at(query.table.name), {}};
     }, [&](ds::Stock stock) { legacy.emplace(stock.code, std::move(stock)); }, options);
-    const auto observed = ds::stream(plan, [&](const ds::Query& query, const ds::Options& opts, ds::Metrics& m) {
-        return mixed.binary(query, opts, m);
-    }, [&](const ds::Stock& stock) {
+    const auto check_against_legacy = [&](const ds::Stock& stock) {
         require(legacy.contains(stock.code), "gap stock leaked into the binary result");
         const auto& before = legacy.at(stock.code);
         for (const auto& [name, original] : before.tables) {
@@ -213,11 +215,58 @@ void equality() {
             require(actual.dump() == expected.dump(), "input identity bytes differ");
             ds::verify_sha256(ds::identities_sha256(actual), ds::identities_sha256(expected));
         }
-    }, options);
+    };
+    const auto observed = ds::stream(plan, [&](const ds::Query& query, const ds::Options& opts, ds::Metrics& m) {
+        return mixed.binary(query, opts, m);
+    }, check_against_legacy, options);
+    const auto fast = ds::stream(plan, [&](const ds::Query& query, const ds::Options& opts, ds::Metrics& m) {
+        const auto rows = ds::test::text_rows(*text.at(query.table.name), query.table.columns.size());
+        return ds::test::text_page(query, opts, m, rows);
+    }, check_against_legacy, options);
     require(observed.stocks == 80 && observed.read_rows == rows * 3 &&
         observed.retained_rows == rows * 3 * 4 / 5, "wrong binary page row or gap counts");
-    std::cout << observed.read_rows << " binary rows across three tables, " << observed.retained_rows
-              << " retained over " << observed.stocks << " stocks, Arrow and both identity modes bit-identical\n";
+    require(fast.stocks == observed.stocks && fast.read_rows == observed.read_rows &&
+        fast.retained_rows == observed.retained_rows, "wrong text page row or gap counts");
+    std::cout << observed.read_rows << " rows across three tables, " << observed.retained_rows
+              << " retained over " << observed.stocks << " stocks, Arrow and both identity modes bit-identical across all three transports\n";
+}
+
+void text_exceptions() {
+    const ds::Query query{"2024-01-02", {"000001", "000003"}, {"trade", {"code", "qty", "price", "side"}}, {}};
+    const auto valid = arrow::Buffer::FromString("1\t9007199254740993\t-0\t\n2\t\\N\tnan\tB\n3\t7\tnan\t\\N\n");
+    ds::Metrics csv_metrics, direct_metrics;
+    const auto csv = detail::parse_groups(query, *valid, {}, csv_metrics);
+    const auto rows = ds::test::text_rows(*valid, query.table.columns.size());
+    const auto fast = ds::test::text_page(query, {}, direct_metrics, rows);
+    for (const auto& [code, stock] : fast.stocks) {
+        detail::check(stock.table->ValidateFull());
+        require(stock.promoted_integers == std::set<std::string>{"qty"} && stock.pandas_fallback,
+            "gap NULL or NaN did not affect the full text SQL page");
+        const ds::Stock l{query.date, code, {{"trade", csv.at(code)}}};
+        const ds::Stock r{query.date, code, {{"trade", stock}}};
+        require(ds::input_identities(l).dump() == ds::input_identities(r).dump(), "text NaN or empty string differs");
+        const auto& original = static_cast<const arrow::DoubleArray&>(*csv.at(code).table->GetColumnByName("price")->chunk(0));
+        const auto& decoded = static_cast<const arrow::DoubleArray&>(*stock.table->GetColumnByName("price")->chunk(0));
+        require(std::bit_cast<std::uint64_t>(original.Value(0)) == std::bit_cast<std::uint64_t>(decoded.Value(0)),
+            "NaN or signed zero changed binary64 bits");
+    }
+    const auto gap_nan = arrow::Buffer::FromString("1\t1\t0\tB\n2\t2\tnan\tB\n3\t3\t0\tB\n");
+    const auto gap_rows = ds::test::text_rows(*gap_nan, query.table.columns.size());
+    ds::Metrics gap_metrics;
+    const auto gap = ds::test::text_page(query, {}, gap_metrics, gap_rows);
+    require(gap.stocks.at("000001").pandas_fallback && gap.stocks.at("000001").promoted_integers.empty(),
+        "gap NaN alone did not activate pandas fallback");
+
+    for (auto spec : {"1\t9223372036854775808\t1\tB\n", "1\t1\t1e999\tB\n",
+                      "1\t1\t1\t\xff\n", "\\N\t1\t1\tB\n"}) {
+        const auto invalid = arrow::Buffer::FromString(spec);
+        const auto fields = ds::test::text_rows(*invalid, query.table.columns.size());
+        ds::Metrics m;
+        bool rejected = false;
+        try { ds::test::text_page(query, {}, m, fields); }
+        catch (const std::runtime_error&) { rejected = true; }
+        require(rejected, "malformed or unrepresentable text field was accepted");
+    }
 }
 
 struct MockConnection {
@@ -312,22 +361,30 @@ void pool_and_budget() {
 }
 
 void benchmark(std::string_view mode) {
-    require(mode == "binary" || mode == "legacy", "expected binary or legacy benchmark");
+    require(mode == "binary" || mode == "legacy" || mode == "text_fast", "unexpected benchmark mode");
     constexpr auto rows = 400'000U;
     const MixedRows mixed(rows);
     const auto plan = plan_for(mixed.codes);
     const ds::Query query{plan.date, plan.codes, plan.tables.front(), {}};
-    const bool direct = mode == "binary";
-    const auto tsv = direct ? nullptr : mixed.make_tsv(true);
+    // Separate processes per arm isolate peak RSS. Prepare the same inputs
+    // in every process before timing the page assembly.
+    const auto tsv = mixed.make_tsv(true);
+    const auto rows_data = ds::test::text_rows(*tsv, query.table.columns.size());
     ds::Metrics metrics;
     const auto begin = Clock::now();
-    const auto output = direct ? mixed.binary(query, ds::Options{}, metrics).stocks
+    const auto output = mode == "binary" ? mixed.binary(query, ds::Options{}, metrics).stocks
+        : mode == "text_fast" ? ds::test::text_page(query, {}, metrics, rows_data).stocks
         : detail::parse_groups(query, *tsv, ds::Options{}, metrics);
     const auto time = duration<double>(Clock::now() - begin).count();
     require(output.size() == 80 && metrics.retained_rows == rows * 4 / 5, "incorrect benchmark coverage");
-    require(arrow::default_memory_pool()->max_memory() > 0, "Arrow peak allocation measurement missing");
+    long peak_kib = 0;
+#ifdef __linux__
+    rusage memory{};
+    require(!getrusage(RUSAGE_SELF, &memory), "RSS peak measurement failed");
+    peak_kib = memory.ru_maxrss;
+#endif
     std::cout << mode << " rows=" << rows << " wall_s=" << time << " rows_per_s=" << rows / time
-        << " arrow_peak_bytes=" << arrow::default_memory_pool()->max_memory() << '\n';
+        << " peak_rss_kib=" << peak_kib << " arrow_peak_bytes=" << arrow::default_memory_pool()->max_memory() << '\n';
 }
 }
 
@@ -340,6 +397,7 @@ int main(int argc, char** argv) {
             cross_table_schedule();
             ready_stock_precedes_unrelated_query();
             equality();
+            text_exceptions();
             pool_and_budget();
         }
     } catch (const std::exception& error) {

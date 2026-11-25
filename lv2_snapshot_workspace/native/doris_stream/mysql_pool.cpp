@@ -1,9 +1,12 @@
 #include "idle_pool.hpp"
-#include "internal.hpp"
+#include "deadline.hpp"
+#include "text_page.hpp"
+#include "cell_parsing.hpp"
 
 #include <cmath>
 #include <errmsg.h>
 #include <mysql.h>
+#include <poll.h>
 #include <sys/socket.h>
 
 // The gateway keeps its account lock and masked login reader private. Compile its
@@ -15,8 +18,34 @@ namespace {
 using namespace std::chrono;
 using Clock = steady_clock;
 constexpr auto query_timeout = seconds(doris::query_timeout_seconds);
-constexpr std::size_t max_fields = 10, max_cell_bytes = 64;
 constexpr unsigned unspecified_scale = 31;
+constexpr auto gate_poll = milliseconds(10);
+
+void check_cancelled(std::stop_token stop) {
+    if (stop.stop_requested()) throw std::runtime_error("Doris stream cancelled");
+}
+
+void wait_for_stop_or(std::stop_token stop, duration<double> time) {
+    std::condition_variable_any changed;
+    std::mutex mutex;
+    std::unique_lock lock(mutex);
+    changed.wait_for(lock, stop, time, [] { return false; });
+    check_cancelled(stop);
+}
+
+// Take the same gate and slots as ResearchGateway, using nonblocking flock so a
+// worker waiting on another account task can observe stream cancellation.
+std::optional<doris::QuerySlot> try_query_slot() {
+    auto gate = doris::account_lock(".lock");
+    if (!doris::lock(gate, LOCK_SH | LOCK_NB)) return {};
+    const auto limit = doris::account_limit();
+    for (int index = 0; index < limit; ++index) {
+        auto slot = doris::account_lock(".slot-" + std::to_string(index) + ".lock");
+        if (doris::lock(slot, LOCK_EX | LOCK_NB))
+            return doris::QuerySlot{std::move(gate), std::move(slot)};
+    }
+    return {};
+}
 
 std::size_t digits(std::uint64_t value) {
     constexpr std::array<std::uint64_t, 19> powers{
@@ -57,46 +86,6 @@ struct MysqlClose {
     }
 };
 using Connection = std::unique_ptr<MYSQL, MysqlClose>;
-
-class Deadline {
-public:
-    Deadline(MYSQL& conn, Clock::time_point end)
-        : socket_(fcntl(conn.net.fd, F_DUPFD_CLOEXEC, 0)), end_(end), watchdog_([this] {
-            std::unique_lock lock(mutex_);
-            if (!done_.wait_until(lock, end_, [this] { return finished_; })) {
-                expired_ = true;
-                interrupt();
-            }
-        }) {}
-
-    ~Deadline() { finish(); }
-
-    void interrupt() const { ::shutdown(socket_.get(), SHUT_RDWR); }
-
-    bool finish() {
-        if (watchdog_.joinable()) {
-            {
-                std::lock_guard lock(mutex_);
-                if (Clock::now() >= end_ && !expired_) {
-                    expired_ = true;
-                    interrupt();
-                }
-                finished_ = true;
-            }
-            done_.notify_one();
-            watchdog_.join();
-        }
-        return expired_;
-    }
-
-private:
-    doris::Fd socket_;
-    const Clock::time_point end_;
-    std::mutex mutex_;
-    std::condition_variable done_;
-    bool finished_ = false, expired_ = false;
-    std::jthread watchdog_;
-};
 
 class Statement {
 public:
@@ -254,7 +243,9 @@ private:
     }
 
     enum_field_types type = MYSQL_TYPE_NULL;
-    bool null = false, error = false, is_unsigned = false;
+    using BindBool = std::remove_pointer_t<decltype(MYSQL_BIND{}.is_null)>;
+    BindBool null = false, error = false;
+    bool is_unsigned = false;
     unsigned decimals = 0;
     std::size_t zero_width = 0;
     unsigned long length = 0, display_length = 0;
@@ -273,7 +264,7 @@ private:
 };
 
 void fetch_rows(MYSQL& connection, const Deadline& deadline, const std::string& sql,
-    const Query& query, BinaryPage& page) {
+    const Query& query, BinaryPage& page, Clock::time_point begin, Metrics& metrics) {
     Statement statement(connection, deadline);
     auto* stmt = statement.handle;
     statement.check(mysql_stmt_prepare(stmt, sql.data(), sql.size()) == 0, "Doris statement prepare");
@@ -294,6 +285,7 @@ void fetch_rows(MYSQL& connection, const Deadline& deadline, const std::string& 
     }
     statement.check(mysql_stmt_bind_result(stmt, bindings.data()) == 0, "Doris statement bind");
     std::array<Cell, max_fields> row;
+    bool first = true;
     for (;;) {
         const auto status = mysql_stmt_fetch(stmt);
         if (status == MYSQL_NO_DATA) {
@@ -301,6 +293,10 @@ void fetch_rows(MYSQL& connection, const Deadline& deadline, const std::string& 
             return;
         }
         statement.check(status == 0, "Doris statement fetch");
+        if (first) {
+            metrics.first_row_seconds += doris::elapsed(begin);
+            first = false;
+        }
         std::size_t bytes = 5 + (columns + 9) / 8;  // Packet header, row marker, and NULL bitmap.
         std::size_t legacy_bytes = columns;  // One tab or newline per column.
         for (unsigned c = 0; c < columns; ++c) {
@@ -312,14 +308,85 @@ void fetch_rows(MYSQL& connection, const Deadline& deadline, const std::string& 
     }
 }
 
+TextField text_field(const MYSQL_FIELD& field) {
+    switch (field.type) {
+        case MYSQL_TYPE_LONGLONG:
+        case MYSQL_TYPE_INT24:
+        case MYSQL_TYPE_LONG:
+        case MYSQL_TYPE_SHORT:
+        case MYSQL_TYPE_TINY: return TextField::integer;
+        case MYSQL_TYPE_DOUBLE:
+        case MYSQL_TYPE_FLOAT:
+        case MYSQL_TYPE_DECIMAL:
+        case MYSQL_TYPE_NEWDECIMAL:
+        case MYSQL_TYPE_TIMESTAMP:
+        case MYSQL_TYPE_DATETIME:
+        case MYSQL_TYPE_DATE:
+        case MYSQL_TYPE_STRING:
+        case MYSQL_TYPE_VAR_STRING:
+        case MYSQL_TYPE_VARCHAR:
+        case MYSQL_TYPE_ENUM:
+        case MYSQL_TYPE_NULL: return TextField::text;
+        default: throw std::runtime_error("unsupported Doris text metadata for " + std::string(field.name));
+    }
+}
+
+class TextCursor {
+public:
+    TextCursor(MYSQL& connection, const Deadline& deadline, const std::string& sql)
+        : mysql_(connection), deadline_(deadline) {
+        if (mysql_real_query(&mysql_, sql.data(), sql.size()))
+            throw MysqlError("Doris text query", mysql_errno(&mysql_));
+        result_ = mysql_use_result(&mysql_);
+        if (!result_) throw MysqlError("Doris text metadata", mysql_errno(&mysql_));
+    }
+
+    ~TextCursor() {
+        if (!drained_) deadline_.interrupt();
+        mysql_free_result(result_);
+    }
+
+    ReadResult read(const Query& query, const Options& options, Clock::time_point begin, Metrics& metrics) {
+        const auto count = mysql_num_fields(result_);
+        if (count != query.table.columns.size() || count > max_fields)
+            throw std::runtime_error("unexpected Doris result column count");
+        const auto* fields = mysql_fetch_fields(result_);
+        std::array<TextField, max_fields> types;
+        for (unsigned index = 0; index < count; ++index) {
+            if (query.table.columns[index] != fields[index].name)
+                throw std::runtime_error("unexpected Doris result column order");
+            types[index] = text_field(fields[index]);
+        }
+        TextPage page(query, options, std::span(types.data(), count));
+        auto row = mysql_fetch_row(result_);
+        if (row) {
+            metrics.first_row_seconds += doris::elapsed(begin);
+            do {
+                if (!page.append(row, mysql_fetch_lengths(result_))) return page.finish(metrics);
+            } while ((row = mysql_fetch_row(result_)));
+        }
+        if (const auto error = mysql_errno(&mysql_)) throw MysqlError("Doris text fetch", error);
+        drained_ = true;
+        return page.finish(metrics);
+    }
+
+private:
+    MYSQL& mysql_;
+    const Deadline& deadline_;
+    MYSQL_RES* result_ = nullptr;
+    bool drained_ = false;
+};
+
 class Gateway {
 public:
-    Gateway(const std::filesystem::path& calendar, unsigned workers)
+    Gateway(const std::filesystem::path& calendar, unsigned workers, DorisTransport transport,
+            const std::filesystem::path& prepared_client)
         : calendar_(load_calendar(calendar)), login_(doris::option("SIRUI_DB_LOGIN_PATH", "l2")),
           database_(doris::option("SIRUI_DB_NAME", "l2")), identity_(doris::prepared_environment(login_)),
           host_(login_value(0)), user_(login_value(1)), port_(std::stoul(login_value(2))),
-          workers_(doris::dispatch_limit(workers)), dispatch_(workers_),
-          connections_(workers_, [this] { return wait_seconds() > 0; }) {
+          workers_(doris::dispatch_limit(workers)), dispatch_(workers_), transport_(transport),
+          client_(prepared_client.string()), connections_(workers_, [this] { return window().wait_seconds > 0; }) {
+        if (transport_ == DorisTransport::legacy_tsv) return;
         // Ensure libmysqlclient's MYSQL_READ_DEFAULT_GROUP resolves ~/.mylogin.cnf even under env -i PATH=/nonexistent.
         const char* current_home = std::getenv("HOME");
         const char* login_file = std::getenv("MYSQL_TEST_LOGIN_FILE");
@@ -331,42 +398,69 @@ public:
         if (status) throw std::runtime_error("Doris mysql_library_init failed");
     }
 
+    OperatingWindow window() const {
+        const auto now = floor<microseconds>(system_clock::now() + hours(8));
+        const auto guard = trading_window::evaluate(calendar_, now, query_timeout.count());
+        const auto cutoff = floor<days>(now) + trading_window::standard_start - query_timeout;
+        const auto left = guard.day != trading_window::DayStatus::closed && now <= cutoff
+            ? duration<double>(cutoff - now).count() : duration<double>(query_timeout).count();
+        return {static_cast<unsigned>(std::min(workers_, doris::account_limit())),
+            guard.wait_seconds ? 0.0 : std::min(left, duration<double>(query_timeout).count()), guard.wait_seconds};
+    }
+
     ReadResult read(const Query& query, const Options& options, Metrics& metrics) {
-        dispatch_.acquire();
+        while (!dispatch_.try_acquire_for(gate_poll)) check_cancelled(options.stop);
         struct ReleaseDispatch {
             decltype(dispatch_)& semaphore;
             ~ReleaseDispatch() { semaphore.release(); }
         } release{dispatch_};
-        BinaryPage page(query, options);
         const auto sql = query.sql();
-        auto [slot, end] = admit(metrics);
+        auto [slot, end] = admit(options.stop, metrics);
+        if (transport_ == DorisTransport::legacy_tsv) return legacy(sql, end, options, metrics);
         const auto start = Clock::now();
         auto connection = connections_.take();
         try {
             if (!mysql_thread_ready()) throw std::runtime_error("Doris mysql_thread_init failed");
-            if (!connection.handle) connection.handle = connect(end);
-            Deadline deadline(*connection.handle, end);
+            if (!connection.handle) {
+                ++metrics.connection_opens;
+                connection.handle = connect(end, options.stop);
+            }
+            doris::Fd socket(fcntl(mysql_get_socket(connection.handle.get()), F_DUPFD_CLOEXEC, 0));
+            Deadline deadline(end, options.stop, [&] { ::shutdown(socket.get(), SHUT_RDWR); });
+            ReadResult result;
             try {
-                fetch_rows(*connection.handle, deadline, sql, query, page);
+                check_cancelled(options.stop);
+                if (transport_ == DorisTransport::text_fast) {
+                    TextCursor cursor(*connection.handle, deadline, sql);
+                    result = cursor.read(query, options, start, metrics);
+                } else {
+                    BinaryPage page(query, options);
+                    fetch_rows(*connection.handle, deadline, sql, query, page, start, metrics);
+                    result = page.finish(metrics);
+                }
             } catch (...) {
                 if (deadline.finish()) throw std::runtime_error("Doris page exceeded query time budget");
                 throw;
             }
             if (deadline.finish()) throw std::runtime_error("Doris page exceeded query time budget");
-            metrics.drain_seconds += duration<double>(Clock::now() - start).count();
+            check_cancelled(options.stop);
+            const auto wall = doris::elapsed(start);
+            metrics.drain_seconds += std::max(0.0, wall - metrics.group_seconds);
+            if (metrics.first_row_seconds > 0)
+                metrics.after_first_row_seconds += std::max(0.0, wall - metrics.first_row_seconds);
+            if (result.state == ReadState::budget) connection.handle.reset();
+            return result;
         } catch (const MysqlError& error) {
             connection.handle.reset();
             ++metrics.queries;
-            metrics.drain_seconds += duration<double>(Clock::now() - start).count();
+            metrics.drain_seconds += doris::elapsed(start);
+            check_cancelled(options.stop);
             if (connection_lost(error.code)) return {ReadState::retryable, {}, error.what()};
             throw;
         } catch (...) {
             connection.handle.reset();
             throw;
         }
-        auto result = page.finish(metrics);
-        if (result.state == ReadState::budget) connection.handle.reset();
-        return result;
     }
 
 private:
@@ -380,26 +474,29 @@ private:
         return entry.substr(entry.find('=') + 1);
     }
 
-    double wait_seconds() const {
-        return trading_window::evaluate(calendar_, floor<microseconds>(system_clock::now() + hours(8)),
-            query_timeout.count()).wait_seconds;
-    }
-
-    std::pair<doris::QuerySlot, Clock::time_point> admit(Metrics& metrics) const {
+    std::pair<doris::QuerySlot, Clock::time_point> admit(std::stop_token stop, Metrics& metrics) const {
         for (;;) {
-            const auto start = Clock::now();
-            while (const auto delay = wait_seconds())
-                std::this_thread::sleep_for(duration<double>(std::min(60., delay)));
-            metrics.trading_window_wait_seconds += duration<double>(Clock::now() - start).count();
+            check_cancelled(stop);
+            if (const auto delay = window().wait_seconds) {
+                const auto start = Clock::now();
+                wait_for_stop_or(stop, duration<double>(std::min(60., delay)));
+                metrics.trading_window_wait_seconds += doris::elapsed(start);
+                continue;
+            }
             const auto lock_start = Clock::now();
-            auto slot = doris::acquire();
-            metrics.lock_wait_seconds += duration<double>(Clock::now() - lock_start).count();
+            auto slot = try_query_slot();
             const auto end = Clock::now() + query_timeout;
-            if (wait_seconds() == 0) return {std::move(slot), end};
+            if (slot && !window().wait_seconds) {
+                metrics.lock_wait_seconds += doris::elapsed(lock_start);
+                return {std::move(*slot), end};
+            }
+            slot.reset();
+            wait_for_stop_or(stop, gate_poll);
+            metrics.lock_wait_seconds += doris::elapsed(lock_start);
         }
     }
 
-    Connection connect(Clock::time_point end) const {
+    Connection connect(Clock::time_point end, std::stop_token stop) const {
         Connection conn(mysql_init(nullptr));
         if (!conn) throw std::runtime_error("Doris connection creation failed");
         constexpr unsigned timeout = doris::query_timeout_seconds;
@@ -411,7 +508,40 @@ private:
         option(MYSQL_OPT_CONNECT_TIMEOUT, &timeout);
         option(MYSQL_OPT_READ_TIMEOUT, &timeout);
         option(MYSQL_OPT_WRITE_TIMEOUT, &timeout);
+#ifdef MARIADB_BASE_VERSION
+        option(MYSQL_OPT_NONBLOCK, nullptr);
+        MYSQL* connected = nullptr;
+        int pending = mysql_real_connect_start(&connected, conn.get(), host_.c_str(),
+            user_.c_str(), nullptr, database_.c_str(), port_, nullptr, 0);
+        while (pending) {
+            check_cancelled(stop);
+            const auto left = ceil<milliseconds>(end - Clock::now());
+            if (left <= milliseconds::zero()) throw std::runtime_error("Doris connection exceeded query time budget");
+            pollfd socket{mysql_get_socket(conn.get()), 0, 0};
+            if (pending & MYSQL_WAIT_READ) socket.events |= POLLIN;
+            if (pending & MYSQL_WAIT_WRITE) socket.events |= POLLOUT;
+            if (pending & MYSQL_WAIT_EXCEPT) socket.events |= POLLPRI;
+            const auto timeout = Clock::now() + milliseconds(mysql_get_timeout_value_ms(conn.get()));
+            while (Clock::now() < end) {
+                check_cancelled(stop);
+                const auto ready = ::poll(&socket, 1, static_cast<int>(std::min(left, gate_poll).count()));
+                if (ready < 0 && errno != EINTR) throw MysqlError("Doris connect poll", CR_CONNECTION_ERROR);
+                int events = 0;
+                if (socket.revents & (POLLIN | POLLHUP)) events |= MYSQL_WAIT_READ;
+                if (socket.revents & POLLOUT) events |= MYSQL_WAIT_WRITE;
+                if (socket.revents & POLLPRI) events |= MYSQL_WAIT_EXCEPT;
+                if (socket.revents & (POLLERR | POLLNVAL)) events |= pending & ~MYSQL_WAIT_TIMEOUT;
+                if (pending & MYSQL_WAIT_TIMEOUT && Clock::now() >= timeout) events |= MYSQL_WAIT_TIMEOUT;
+                if (!events) continue;
+                pending = mysql_real_connect_cont(&connected, conn.get(), events);
+                break;
+            }
+        }
+        if (connected) return conn;
+        throw MysqlError("Doris connect", mysql_errno(conn.get()));
+#else
         for (;;) {
+            check_cancelled(stop);
             if (Clock::now() >= end) throw std::runtime_error("Doris connection exceeded query time budget");
             const auto state = mysql_real_connect_nonblocking(conn.get(), host_.c_str(), user_.c_str(),
                 nullptr, database_.c_str(), port_, nullptr, 0);
@@ -419,6 +549,45 @@ private:
             if (state != NET_ASYNC_NOT_READY) throw MysqlError("Doris connect", mysql_errno(conn.get()));
             std::this_thread::sleep_for(milliseconds(1));
         }
+#endif
+    }
+
+    ReadResult legacy(const std::string& sql, Clock::time_point end, const Options& options, Metrics& m) const {
+        auto payload = std::make_unique_for_overwrite<char[]>(options.max_bytes + 1);
+        const auto started = Clock::now();
+        auto child = doris::spawn({client_, "--login-path=" + login_, "--database=" + database_,
+            "--batch", "--raw", "--quick", "--skip-column-names",
+            "--default-character-set=utf8mb4", "-e", sql}, identity_);
+        const auto pid = child.pid;
+        Deadline deadline(end, options.stop, [pid] { kill(pid, SIGKILL); });
+        PageRead observed{};
+        const auto spawn_time = doris::elapsed(started);
+        const auto status = bounded_page_read(child.output.get(), payload.get(), options.max_bytes,
+            options.max_rows, &observed);
+        if (status) deadline.interrupt();
+        siginfo_t child_status{};
+        int waited;
+        do { waited = waitid(P_PID, pid, &child_status, WEXITED | WNOWAIT); }
+        while (waited < 0 && errno == EINTR);
+        const auto expired = deadline.finish();
+        const auto exit_code = child.wait();
+        ++m.queries;
+        m.read_rows += observed.newlines + observed.partial_line;
+        m.bytes += observed.bytes;
+        m.drain_seconds += doris::elapsed(started);
+        if (observed.bytes) m.first_row_seconds += spawn_time + observed.first_seconds;
+        m.after_first_row_seconds += observed.last_seconds - observed.first_seconds;
+        check_cancelled(options.stop);
+        if (expired) throw std::runtime_error("Doris page exceeded query time budget");
+        if (status == 2) return {ReadState::budget, {}, {}};
+        if (waited < 0 || status || exit_code)
+            return {ReadState::retryable, {}, "Doris legacy page failed (mysql exit " + std::to_string(exit_code) + ")"};
+        m.max_completed_query_rows = std::max(m.max_completed_query_rows, observed.newlines + observed.partial_line);
+        m.max_completed_query_bytes = std::max(m.max_completed_query_bytes, observed.bytes);
+        const auto raw = reinterpret_cast<const std::uint8_t*>(payload.get());
+        const auto owner = std::shared_ptr<char[]>(std::move(payload));
+        return {ReadState::complete, std::shared_ptr<arrow::Buffer>(new arrow::Buffer(raw, observed.bytes),
+            [owner](arrow::Buffer* buffer) { delete buffer; }), {}};
     }
 
     const Json calendar_;
@@ -428,14 +597,17 @@ private:
     const unsigned port_;
     const int workers_;
     std::counting_semaphore<doris::max_local_query_workers> dispatch_;
+    const DorisTransport transport_;
+    const std::string client_;
     IdlePool<Connection> connections_;
 };
 }
 
-Fetch binary_source(const std::filesystem::path& calendar, unsigned workers) {
-    auto gateway = std::make_shared<Gateway>(calendar, workers);
-    return [gateway](const Query& query, const Options& options, Metrics& metrics) {
+Fetch mysql_source(const std::filesystem::path& calendar, unsigned workers, DorisTransport transport,
+                   const std::filesystem::path& prepared_client) {
+    auto gateway = std::make_shared<Gateway>(calendar, workers, transport, prepared_client);
+    return LiveFetch{[gateway](const Query& query, const Options& options, Metrics& metrics) {
         return gateway->read(query, options, metrics);
-    };
+    }, [gateway] { return gateway->window(); }};
 }
 }

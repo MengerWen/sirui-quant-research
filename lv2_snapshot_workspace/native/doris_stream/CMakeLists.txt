@@ -29,7 +29,7 @@ else()
 endif()
 
 set(parent_native "${CMAKE_CURRENT_SOURCE_DIR}/..")
-add_library(doris_stream STATIC plan.cpp stock.cpp identity.cpp ledger.cpp stream.cpp binary_page.cpp
+add_library(doris_stream STATIC plan.cpp stock.cpp identity.cpp ledger.cpp stream.cpp binary_page.cpp text_page.cpp
     "${parent_native}/doris_select.cpp" "${parent_native}/code_page_groups.cpp")
 add_library(sirui::doris_stream ALIAS doris_stream)
 target_include_directories(doris_stream PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -55,8 +55,20 @@ if(DORIS_STREAM_BUILD_LIVE)
     find_package(PkgConfig REQUIRED)
     set(DORIS_MYSQL_PKG "mysqlclient" CACHE STRING "pkg-config name for the Oracle MySQL client")
     pkg_check_modules(MySQL REQUIRED IMPORTED_TARGET "${DORIS_MYSQL_PKG}")
-    add_executable(doris_stream_mysql "${parent_native}/doris_prepared_mysql.cpp")
-    target_link_libraries(doris_stream_mysql PRIVATE PkgConfig::MySQL)
+    include(CheckCXXSourceCompiles)
+    set(CMAKE_REQUIRED_LIBRARIES PkgConfig::MySQL)
+    check_cxx_source_compiles("
+        #include <mysql.h>
+        #include <type_traits>
+        static_assert(std::is_same_v<decltype(MYSQL_BIND{}.is_null), bool*>);
+        int main() {}" DORIS_PREPARED_CLIENT_BIND_ABI)
+    unset(CMAKE_REQUIRED_LIBRARIES)
+    if(DORIS_PREPARED_CLIENT_BIND_ABI)
+        add_executable(doris_stream_mysql "${parent_native}/doris_prepared_mysql.cpp")
+        target_link_libraries(doris_stream_mysql PRIVATE PkgConfig::MySQL)
+    else()
+        message(STATUS "Oracle prepared CLI unavailable with this client ABI; building in-process transports")
+    endif()
     target_sources(doris_stream PRIVATE mysql_pool.cpp)
     target_compile_definitions(doris_stream PRIVATE DORIS_STREAM_LIVE=1)
     target_link_libraries(doris_stream PRIVATE PkgConfig::MySQL)
@@ -74,10 +86,14 @@ if(BUILD_TESTING)
     target_link_libraries(doris-stream-tests PRIVATE sirui::doris_stream)
     add_executable(doris-stream-binary-tests binary_tests.cpp)
     target_link_libraries(doris-stream-binary-tests PRIVATE sirui::doris_stream)
+    add_executable(doris-stream-adaptive-tests adaptive_tests.cpp)
+    target_link_libraries(doris-stream-adaptive-tests PRIVATE sirui::doris_stream)
     add_test(NAME doris-stream-contracts COMMAND doris-stream-tests "${CMAKE_CURRENT_SOURCE_DIR}/fixtures" "${CMAKE_CURRENT_BINARY_DIR}/test-ledger")
     add_test(NAME doris-stream-binary-contracts COMMAND doris-stream-binary-tests)
+    add_test(NAME doris-stream-adaptive-contracts COMMAND doris-stream-adaptive-tests)
     add_test(NAME doris-stream-cli COMMAND "${CMAKE_COMMAND}"
         "-DCLI=$<TARGET_FILE:doris-stream>" "-DFIXTURES=${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${CMAKE_CURRENT_SOURCE_DIR}/test_cli.cmake")
-    set_tests_properties(doris-stream-contracts doris-stream-binary-contracts doris-stream-cli PROPERTIES TIMEOUT 30)
+    set_tests_properties(doris-stream-contracts doris-stream-binary-contracts doris-stream-adaptive-contracts
+        doris-stream-cli PROPERTIES TIMEOUT 30)
 endif()

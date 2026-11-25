@@ -67,6 +67,8 @@ int run(const std::string& mode, const fs::path& path) {
     options.retries = integer(config, "retries", options.retries);
     options.backoff = std::chrono::milliseconds(integer(config, "backoff_ms", 50U));
     options.page_bytes = integer(config, "page_bytes", options.page_bytes);
+    options.inflight_bytes = integer(config, "inflight_bytes", options.inflight_bytes);
+    options.first_row_target_seconds = config.value("first_row_target_seconds", options.first_row_target_seconds);
     options.pandas_infer_string = config.value("pandas_infer_string", false);
     const auto format = parse_format(config.at("format").get<std::string>());
     const auto batch_rows = integer(config, "batch_rows", std::int64_t{65'536});

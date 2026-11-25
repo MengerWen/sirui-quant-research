@@ -1,4 +1,5 @@
 #include "internal.hpp"
+#include "test_text_rows.hpp"
 
 #include <arrow/io/api.h>
 #include <arrow/ipc/api.h>
@@ -106,7 +107,8 @@ void frozen_oracle(const fs::path& fixtures, const std::string& market) {
 
     const bool infer_string = config.at("pandas_infer_string").get<bool>();
     ds::Codes seen;
-    const auto metrics = ds::stream(plan, ds::replay_source(sources(fixtures)), [&](const ds::Stock& stock) {
+    const auto replay = ds::replay_source(sources(fixtures));
+    const auto consume = [&](const ds::Stock& stock) {
         seen.push_back(stock.code);
         const auto actual = ds::input_identities(stock, infer_string);
         require(actual == oracle.at("identities").at(stock.code),
@@ -129,13 +131,24 @@ void frozen_oracle(const fs::path& fixtures, const std::string& market) {
             }
         }
         ds::verify_sha256(digest, config.at("expected_input_sha256").at(stock.code).get<std::string>());
-    });
+    };
+    const auto metrics = ds::stream(plan, replay, consume);
     ds::Codes ordered;
     for (const auto& page : pages) ordered.insert(ordered.end(), page.begin(), page.end());
     require(seen == ordered && metrics.completed_pages == pages.size(), "consumer order/coverage differs");
     require(metrics.stocks == plan.codes.size() && metrics.queries == plan.tables.size() * pages.size(),
         "incorrect query or output metrics");
-    std::cout << market << ": frozen SQL, partitions, typed IPC and all identity fields agree for "
+    seen.clear();
+    const auto text = ds::stream(plan, [&](const ds::Query& query, const ds::Options& options, ds::Metrics& m) {
+        ds::Metrics filtered;
+        const auto tsv = replay(query, options, filtered);
+        require(tsv.state == ds::ReadState::complete, "frozen text fixture exceeded budget");
+        const auto rows = ds::test::text_rows(*tsv.payload, query.table.columns.size());
+        return ds::test::text_page(query, options, m, rows);
+    }, consume);
+    require(seen == ordered && text.queries == metrics.queries && text.retained_rows == metrics.retained_rows,
+        "text fast changed frozen order or coverage");
+    std::cout << market << ": frozen SQL, partitions, typed IPC and both transports' identity fields agree for "
               << seen.size() << " stocks\n";
 }
 

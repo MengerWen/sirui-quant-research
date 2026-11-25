@@ -1,6 +1,6 @@
 # Doris C++ 流式取数
 
-A1 提供静态库 `sirui::doris_stream` 和 CLI `doris-stream`。运行依赖为 Arrow C++、OpenSSL Crypto 和原生线程库。Linux 实时取数还链接 Oracle `libmysqlclient`，沿用 `mysql_config_editor` 的登录配置。`doris_stream_mysql` 是供对照使用的旧客户端。
+静态库 `sirui::doris_stream` 和 CLI `doris-stream` 依赖 Arrow C++、OpenSSL Crypto 和原生线程库。Linux 实时取数使用 Oracle `libmysqlclient` 并沿用 `mysql_config_editor` 的登录配置。若本机 `mysqlclient.pc` 指向 MariaDB，可以验证原生 LIVE 构建与离线测试。旧 CLI `doris_stream_mysql` 需要 Oracle 的绑定 ABI。
 
 ## 编译与离线验收
 
@@ -28,10 +28,11 @@ CMake 默认使用 `Arrow::arrow_shared`。无 Arrow CMake 配置时，`-DDORIS_
 ./build/doris-stream doris config.json
 ```
 
-- `plan` 将初始页成员和完整 SQL 输出为 JSON。启用 L1 时，页成员代表有界的合并窗口，`sql` 中每张表对应各自的 SQL 列表。
+- `plan` 将固定参考页成员和 SQL 输出为 JSON。启用 L1 时，`sql` 中每张表对应各自的 SQL 列表。在线自适应边界要等实际页样本返回后才能确定。
 - `replay` 从 `replay_tables` 指定的本地 UTF-8 TSV 读入，路径相对于配置文件。每张表的文件使用计划要求的列顺序，无表头。它按代码范围和源时间条件筛选，再走实际 Arrow 解析、分组和封包。
-- `doris` 接收 `trading_calendar`，使用仓库的 `lv2_snapshot_workspace/src/trading_holidays.json`。默认进程内执行预处理语句，每行直接进入目标股的 Arrow builder。设置 `DORIS_STREAM_TRANSPORT=legacy_tsv` 可跑旧传输对照，此时 `prepared_mysql` 填 `doris_stream_mysql` 的绝对路径。两个模式均通过既有 guard 执行，沿用 `SIRUI_DB_LOGIN_PATH`、`SIRUI_DB_NAME`、MySQL TLS 默认配置和账户 SQL 锁。
+- `doris` 接收 `trading_calendar`，使用仓库的 `lv2_snapshot_workspace/src/trading_holidays.json`。默认 `DORIS_STREAM_TRANSPORT=text_fast`，用 `mysql_real_query` 和 `mysql_use_result` 将文本字段解码进逐股定型列缓冲，Arrow 接收缓冲所有权。设为 `binary` 可对照进程内 prepared 路径。设为 `legacy_tsv` 时，`prepared_mysql` 填 `doris_stream_mysql` 的绝对路径。三种模式均通过既有 guard 执行，沿用 `SIRUI_DB_LOGIN_PATH`、`SIRUI_DB_NAME`、MySQL TLS 默认配置和账户 SQL 锁。
 - `query_workers` 支持 1–3 个本地 worker，实时上限再取已有账户 `/tmp/sirui-doris-sql-<uid>.json`。该文件的 `limit` 是整个账户的上限，缺省值 2，多个实例均参与同一组 `.slot-<n>.lock`。使用现有账户控制入口调整配额。
+- `inflight_bytes` 限制在建查询的工作内存预留，`page_bytes` 限制窗口中留存的列缓冲。`first_row_target_seconds` 可登记首行服务目标，含账户 gate 等待。省略时用同投影单流首行的观测范围生成上界。
 - `expected_input_sha256` 按代码传入完整覆盖，成功校验后才发该股封包。指定 `sse_phase` 时校验沪市的 `stock_input_identity`。`pandas_infer_string` 显式选择冻结环境的字符串 dtype 契约。
 - `resource_ledger` 接收 `path`、`workers`、`memory_bytes`。它使用同一个 `lock`、`state.json`、租约和重股准入字段，可与现役调度器共享。请在外层 guard 中为解析临时内存、消费者持有的数组和下游计算留出配额。
 
@@ -39,33 +40,34 @@ CMake 默认使用 `Arrow::arrow_shared`。无 Arrow CMake 配置时，`-DDORIS_
 
 ## C++ 接口
 
-链接 `sirui::doris_stream`，包含 `doris_stream.hpp`。使用 `Plan::from_json` 解析单日计划，使用 `stream(plan, fetch, consumer, options, ledger)` 逐股消费。内置 `doris_source` 和 `replay_source`，`Fetch` 可注入 mock。C++ 可用 `DorisTransport::legacy_tsv` 显式选择旧传输。回调接收三表 Arrow `Stock`，每股数据按源返回行序保留，优先股先按给定次序交付，其余按代码升序交付。空表附有 `missing`，可空整数的旧身份契约由 `promoted_integers` 表达。调用方须在下游资源租约内计入其持有的 Arrow 数组。
+链接 `sirui::doris_stream`，包含 `doris_stream.hpp`。使用 `Plan::from_json` 解析单日计划，使用 `stream(plan, fetch, consumer, options, ledger)` 逐股消费。内置 `doris_source` 和 `replay_source`，`Fetch` 可注入 mock。C++ 可用 `DorisTransport` 显式选择传输。回调接收三表 Arrow `Stock`，每股数据按源返回行序保留，优先股先按给定次序交付，其余按代码升序交付。空表附有 `missing`，可空整数的旧身份契约由 `promoted_integers` 表达。调用方须在下游资源租约内计入其持有的 Arrow 数组。调用方可以用 `Options::stop` 取消取数。
 
 B2 使用 `input_identities`、`identities_sha256` 和 `opening_envelope`。封包前三段按 order、trade、cancel 写 Arrow IPC。头部是 8 字节 magic、6 字节代码和 LE int64 的日期纳秒。表段均有 LE int64 字节数。`SZPAGES1` 为完整字段，`SZPAGES2` 再加 LE int64 频道行数及每行 5 个 LE int64，`SZPAGES3` 使用冻结的紧凑列投影。下游可直接传 `Envelope::segments`，或按深市 `opening-stock-stream` 自己附已有的 ordinal、内存预估和参数头。CLI 的外层定长封包便于逐个转交。
 
 B1-4A 可用 `sse_input_sha256(stock, phase, infer_string, input_recovery)` 核对冻结沪市原始身份，用 `opening_envelope(..., shpages1, channel_rows)` 发射本次约定的 `SHPAGES1`。该格式使用同样的三表 IPC，频道切片是尾部的 5×int64 紧凑行，语义为 channel、sequence、timestamp_ns、bid_id、ask_id。调用方提供已有频道索引的切片。当前基准中尚无 B1 沪市消费者的可执行解码器，格式仍待与 B1 入口联验。
 
-B3 可直接读取回调中的 Arrow 数组或消费同一封包，无需为每股启动子进程。深市 Track S 可将日级 `l1_trade_counts`（代码到成交笔数）传给 `Plan::from_json`。三表默认独立预算 52 万、88.5 万、175 万笔，可用 `l1_page_budgets` 覆盖；合并窗口按 240 万笔、至多 64 股规划。每股权重至少 2,000，对重股仍执行实际 SQL 预算和时间二分。该模式沿用预检工具的权重和分表布局，具体吞吐随投影和下游消费变化。
+B3 可直接读取回调中的 Arrow 数组或消费同一封包，无需为每股启动子进程。深市 Track S 可将日级 `l1_trade_counts`（代码到成交笔数）传给 `Plan::from_json`。在线启用 `adaptive_page_size` 时，L1 笔数只决定相对权重。页宽按同表投影返回的行数、字节、首行等待和持续速率调整，同时受交易保护时间、查询截止余量和实际页预算约束。显式设为 `false` 时沿用旧 L1 分页和 `l1_page_budgets`。签名依赖旧页范围内的 NULL 或 NaN 时，复验应沿用该固定分页。
 
 ## 复用与资源边界
 
 | 既有入口 | 本目录的用法 |
 | --- | --- |
 | `doris_select` | 原样编译并调用有界范围 SQL 渲染器 |
-| `doris_research_page.cpp` 的 `acquire`、`dispatch_limit`、`prepared_environment` | 两种传输共用账户工位、旧独占锁兼容和隐藏口令的登录配置读取 |
+| `doris_research_page.cpp` 的 `account_lock`、`account_limit`、`dispatch_limit`、`prepared_environment` | 三种传输共用账户工位、旧独占锁兼容和隐藏口令的登录配置读取，等待工位时支持取消 |
 | `trading_window::evaluate` | 查询须在 120 秒预算内避开实盘窗口。连接池于 08:48 起释放空闲连接，09:35 起按需重连 |
-| `doris_prepared_mysql.cpp`、`ResearchGateway::read`、`code_page_group32` | 旧传输和回放保留有界 TSV、单线程 Arrow CSV、稳定分组及切片，用作对照 |
+| `doris_prepared_mysql.cpp`、`bounded_page_read`、`parse_groups` | 旧传输和回放保留有界 TSV、单线程 Arrow CSV、稳定分组及切片，用作对照 |
+| `timestamp_ns`、`schema_for`、`BinaryPage` | 文本与二进制共用数值解析规则、时间纳秒和列类型。两者按同一 SQL 页处理间隙代码、可空整数与 NaN |
 | `detail::bisect`、`Plan::table_pages`、`schema_for` | 分页边界、超预算后按代码或时间二分及 Arrow 类型定义 |
 | `ResourceLedger` Python 合同 | 同一锁、状态与重股准入协议。C++ 所有者异常退出时由部署侧处理残留租约 |
 | `load_bounded_code_range` | 先沿代码二分，单股在显式时间窗内按左后右合并。不可分的页直接报错 |
-| `collect_szse_intraday_workload.cpp` 的 `workload_width` | 沿用笔数预算、重股独立页、代码隔离和三表合并窗口 |
+| `Plan::blocks`、`detail::weighted_width` | 保留优先重股与代码区间隔离，固定模式继续使用原 L1 权重分页 |
 | `formal_exactness` 和 `exact_object_hash.cpp` | 复用身份布局和逐单元哈希规则，采用不依赖 CPython ABI 的实现 |
 
-每个实例最多同时持有一个消费窗口和一个在建窗口。共享优先级队列调度窗口内所有表的范围页及二分子页。股票收齐且轮到交付时即可回调。每个合并窗口默认允许保留 768 MiB Arrow 数据，账本另计在途 SQL 和解析空间。
+每个实例最多同时持有一个消费窗口和一个在建窗口。共享优先级队列调度窗口内所有表的范围页及二分子页。股票收齐且轮到交付时即可回调。实时调度从单流开始，在同投影、相近页量上用 ABBA 对照聚合吞吐和首行延迟再升档。账户工位、账本可用核数和内存三个条件共同限制并发。预算溢出、重试和延迟劣化会退档。早盘保护期间停止派发、释放闲置连接，结束后从单流恢复。首个致命异常停止派发，并通过 `Deadline` 中断在途连接或旧客户端。
 
 每页最多 100 万行、64 MiB，查询限时 120 秒。二进制模式记录兼容旧 TSV 口径的 `bytes_read` 供自适应分页使用，并以 `binary_wire_bytes` 单独记录及限制二进制行包的字节上界。预算失败丢弃该次结果并把两个子页重新入队。断线关闭连接，下次重试新建连接。价格的 DECIMAL 按十进制原文转 binary64，普通 DOUBLE 使用原生 binary64，FLOAT 和固定小数位的 DOUBLE 保留原客户端的显示精度。Doris LARGEINT 的字符串表示严格检查 int64 范围。时间戳按库中存储的本地时间解释。
 
-二进制合同测试覆盖双工位补位、按股交付、空值、间隙代码、精确数值和断线及冻结恢复。可用 `doris-stream-binary-tests binary` 和 `doris-stream-binary-tests legacy` 运行同一合成页的吞吐和 Arrow 峰值内存对照。
+三种传输的离线合同测试覆盖按股交付、空值、间隙代码、精确数值和冻结身份。可按 `binary`、`text_fast`、`text_fast`、`binary` 顺序分别启动 `doris-stream-binary-tests`，对照同一合成页的组装吞吐和进程峰值 RSS。Arrow 自身的分配统计不包含文本模式交由 Arrow 持有的 C++ 向量。
 
 
 ## 本地验收记录
