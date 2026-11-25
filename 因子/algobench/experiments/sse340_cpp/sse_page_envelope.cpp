@@ -260,7 +260,8 @@ StockPage decode_page(std::shared_ptr<arrow::Buffer> buffer, bool contract, Inte
 
 std::string read_frozen_runtime(const char* path, std::string* verified_bytes, std::string_view expected_sha256) {
     if (!path || !*path) throw std::invalid_argument("opening-auxiliary requires the frozen runtime JSON");
-    std::ifstream in(std::filesystem::u8path(path), std::ios::binary | std::ios::ate);
+    std::ifstream in(std::filesystem::path(std::u8string_view(reinterpret_cast<const char8_t*>(path))),
+        std::ios::binary | std::ios::ate);
     const auto size = in.tellg();
     if (size <= 0 || size > 64 * 1024 * 1024) throw std::invalid_argument("invalid runtime file extent");
     in.seekg(0);

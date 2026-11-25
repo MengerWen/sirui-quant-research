@@ -83,7 +83,7 @@ void check_result(const std::map<std::string_view, Batch>& output, const Json& e
     constexpr std::array sizes{std::pair{"factors", 340}, std::pair{"old", 272}, std::pair{"cancel_buy", 24},
         std::pair{"cancel_sell", 24}, std::pair{"depth", 20}, std::pair{"proxies", 142}};
     for (const auto& [name, count] : sizes)
-        verify(factor_sha256(output.at(name), count) == expected.at("factors").at(name),
+        verify(factor_sha256(output.at(name), count) == expected.at("factors").at(name).get<std::string>(),
             std::string(name) + " field order or binary64 values differ from FormalFactorEngine");
     const auto& summary = output.at("order_audit_summary");
     verify(field<arrow::StringArray>(summary, "content_sha256").GetView(0) == expected.at("content_sha256").get<std::string>(),
@@ -104,7 +104,7 @@ void check_result(const std::map<std::string_view, Batch>& output, const Json& e
             std::string(name) + " differs from frozen Python ordered audit table");
         if (detailed) verify(output.at(name)->num_rows() == counts.Value(row), "detailed audit row coverage differs");
     }
-    verify(output.at("order_maxima")->num_rows() == expected.at("tables").at("raw_consensus_orders").at("row_count"),
+    verify(output.at("order_maxima")->num_rows() == expected.at("tables").at("raw_consensus_orders").at("row_count").get<std::int64_t>(),
         "order_maxima row coverage differs");
     const auto& matching = output.at("matching");
     const auto& reference = expected.at("matching");

@@ -296,7 +296,7 @@ int main(int argc, char** argv) {
         if (argc < 2 || argc > 3 || (argc == 3 && extension != "--stage2a" && extension != "--stage2b"
                 && extension != "--stage2c" && !full))
             throw std::invalid_argument("usage: sse340_contract_fixture existing-output-directory [--stage2a|--stage2b|--stage2c]");
-        const auto dir = std::filesystem::u8path(argv[1]);
+        const auto dir = std::filesystem::path(std::u8string_view(reinterpret_cast<const char8_t*>(argv[1])));
         constexpr std::array codes{"600000", "601318", "601069", "600580", "600520", "600839", "600701", "600702", "600703", "600704"};
         const std::size_t count = extension == "--stage2d-excluded" ? 1
             : full || extension == "--stage2c" ? 10 : extension == "--stage2b" ? 9 : extension == "--stage2a" ? 8 : 6;
