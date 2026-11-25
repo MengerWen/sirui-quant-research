@@ -70,7 +70,7 @@ Codex、Claude Code 及其他 agents 在公司服务器上运行计算、查询 
 
 | 对象 | 规范位置 | 操作要求 |
 | --- | --- | --- |
-| 本地开发副本 | `D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research` | 在 `main` 修改、检查、提交、推送；保留其他任务的修改 |
+| 本地开发副本 | `D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research` | 主目录维护 `main` 稳定基线；跨平台验证或并行任务在 D 盘独立 worktree 的短命分支开展，验收后合入 `main` |
 | 正式代码历史 | 本地仓库 `origin` 对应的 GitHub 仓库 | 已推送 commit 是服务器分发依据；先核对仓库身份 |
 | wenjie 运行副本 | `sirui-server-wenjie:/home/wenjie/src/sirui-quant-research` | ext4 上唯一的常规研究运行检出；`sirui-server` 是 wenjie 的别名 |
 | wangly 运行副本 | `sirui-server-wangly:/home/wangly/src/sirui-quant-research` | ext4 上唯一的常规研究运行检出 |
@@ -90,10 +90,12 @@ Codex、Claude Code 及其他 agents 在公司服务器上运行计算、查询 
 
 ## 本地到 GitHub
 
-1. 检查本地仓库、分支、远端、暂存区、工作区及 `HEAD...origin/main`。普通任务直接使用主工作目录的 `main`。已有修改分别保留。
+1. 检查本地仓库、分支、远端、暂存区、工作区及与 `origin/main` 的关系，保留其他任务的已有修改。按 `AGENTS.md` 分流：低风险且本地可完整验通的单点改动直接在 `main` 推进；需上 Linux 服务器编译/实测或并行开发的任务，在 D 盘临时 worktree 的短命分支（如 `wip/<任务>`、`t3/<任务>`）推进。
 2. 完成一个最小完整改动集合，执行与改动相称的检查，只暂存本项文件或片段。提交前核对暂存 diff；推送前核对全部待推送 commit。
-3. 提交、推送到 `origin/main`。通过 `git ls-remote origin refs/heads/main` 核对 GitHub 已包含目标 SHA；出现后续提交时，核对目标是远端 main 的祖先。
-4. 记录仓库远端、目标完整 SHA、检查结果及本地提交/GitHub 推送状态。每个独立仓库分别验收。根仓库提交不得夹带其他任务尚未授权的子模块指针变化。
+3. 推送与核对：
+   - **预验证阶段（短命分支）**：推送临时分支到 `origin/<分支>`，供服务器在独立临时目录拉取编译/实测；不将未通过目标环境验证的改动直接推入 `origin/main`。
+   - **正式交付（`main`）**：验收通过后将干净的最终 commit 合入 `main` 并推送到 `origin/main`，通过 `git ls-remote origin refs/heads/main` 核对 GitHub 已包含目标 SHA（出现后续提交时核对目标为其祖先），再清理临时分支与 worktree。
+4. 记录仓库远端、分支、目标完整 SHA、检查结果及本地提交/GitHub 推送状态。每个独立仓库分别验收。根仓库提交不得夹带其他任务尚未授权的子模块指针变化。
 
 禁止把未提交源码通过 SCP、共享目录或 S3 当成正式版本分发。远端认证失败时先诊断认证或网络，保留本地成果。
 
@@ -102,6 +104,8 @@ Codex、Claude Code 及其他 agents 在公司服务器上运行计算、查询 
 本项目维护 wenjie、wangly 两个运行副本。用户要求“两台都使用最新 main”，或要求同步服务器而未限定账户时，默认检查并同步两台，使其指向同一个已发布的目标 SHA。明确只更新某账户时按指定范围执行，同时核对并报告另一账户的版本及是否落后。GitHub 推送不会自动更新服务器；每次分发都须分别验收两台状态。
 
 仍有计算依赖旧检出时保留其运行版本，报告未同步的账户、SHA 和原因，待任务完成后再同步。源码同步不授权训练、全历史计算、服务重启或部署。
+
+短命分支需在服务器编译或实测时，不得切换或污染上述 `main` 正式运行副本：在独立临时目录（如 `/tmp/<账户>-<任务标识>` 或已登记任务目录）拉取 `origin/<临时分支>` 完成构建与验收，结束后按清理规则移除临时检出；只有合入 `origin/main` 的目标 SHA 才可快进同步到正式运行副本。
 
 1. 使用对应 SSH 别名，核对 `id -un`、`$HOME`、运行目录、Git 远端身份、分支、完整 SHA，以及 `git status --porcelain=v1 --untracked-files=all`。检查 ignored 文件、外部 worktree、子模块及需要保留的运行材料。
 2. 检查该账户的进程、子进程、工作目录、命令参数、映射和打开文件，确认没有任务依赖即将变化的检出。读取失败须解释并核对；不得以一次进程名称筛选代替引用检查。已有计算继续保留。
