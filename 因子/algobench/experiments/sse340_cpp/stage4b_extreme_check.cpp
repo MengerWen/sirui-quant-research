@@ -238,6 +238,94 @@ struct SyntheticStock {
     }
 };
 
+struct FourBboLanes {
+    static constexpr Integer cancels = 128, replacements = 640, quotes = 192;
+    SyntheticStock data{2 * (cancels + replacements)};
+    std::vector<OpeningBboMove> moves;
+    const OpeningBboOptions options{{0.2, 1024.0, 1.0, 2.0, 2.0}, 2.0, 1.0, 0.0001};
+
+    FourBboLanes() {
+        auto& stock = data.stock;
+        for (const auto side : {Side::buy, Side::sell}) {
+            const bool buy = side == Side::buy;
+            for (Integer i = 0; i < cancels; ++i) {
+                const auto old = data.add(side, i * 1000, i + 1, buy ? 99'900 : 102'100, 110);
+                data.cancel(old, 5000 + i, second / 2 + i * 30'000, 100, 110);
+            }
+            for (Integer i = 0; i < replacements; ++i) {
+                const auto slot = data.add(side, second / 2 + i * 100, i + 4000,
+                    buy ? 100'000 + i % 2 * 100 : 102'000 - i % 2 * 100, 100);
+                stock.replacement_axes[!buy].push_back(slot);
+            }
+            for (Integer i = 0; i < quotes; ++i)
+                moves.push_back({stock.window.start + second / 4 + 100'000 * i, 2000 + i,
+                    100'000, 102'000, i % 2 == 0 ? 100 : -100, buy, 0.0});
+        }
+    }
+};
+
+void check_bbo_streaming(Bbo old) {
+    const FourBboLanes fixture;
+    const auto& stock = fixture.data.stock;
+    const std::array options{fixture.options, fixture.options};
+    using Scores = std::vector<std::tuple<Integer, std::size_t, double, bool>>;
+    const auto score_sink = [](Scores& scores) {
+        return [&](Integer id, std::size_t factor, double score, bool observed) {
+            scores.emplace_back(id, factor, score, observed);
+        };
+    };
+    Scores expected_scores;
+    const auto expected = old(stock, fixture.moves, options, tight_budget, nullptr, score_sink(expected_scores), {}, nullptr);
+    for (const auto& side : expected.retained_edges)
+        for (const auto count : side)
+            check(count == FourBboLanes::replacements * FourBboLanes::quotes, "BBO streaming fixture lacks four dense lanes");
+    constexpr Integer headroom = 18LL << 20;
+    for (const int threads : {4, 16}) {
+        OpeningWorkerSlots slots(threads - 1);
+        OpeningGraphBudget budget(tight_budget);
+        OpeningBboMemoryGate ample(tight_budget, 0, true);
+        opening_bbo_matches_shared(stock, fixture.moves, options, budget, &slots, {}, nullptr, nullptr, &ample);
+        OpeningBboMemoryGate gate(tight_budget, tight_budget - headroom, true);
+        OpeningBboDiagnostics diagnostics;
+        Scores scores;
+        StreamTimings timings{};
+        const auto start = Clock::now();
+        auto matching = std::async(std::launch::async, [&] {
+            return opening_bbo_matches_shared(stock, fixture.moves, options, budget, &slots,
+                score_sink(scores), &timings, &diagnostics, &gate);
+        });
+        // Hold F40's reservation until F42 finishes or attempts to wait. This
+        // makes the outcome independent of the F40 solver's speed.
+        const auto deadline = start + std::chrono::seconds(30);
+        while (!gate.waits() && Clock::now() < deadline
+                && matching.wait_for(std::chrono::milliseconds(1)) != std::future_status::ready) {}
+        const bool finished = matching.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
+        gate.finish_f40();
+        const auto actual = matching.get();
+        verify_slots(slots, threads - 1);
+        Audit audit;
+        audit.compare(fields(expected.factors), fields(actual.factors));
+        audit.compare(expected.retained_edges, actual.retained_edges);
+        audit.compare(expected_scores, scores);
+        for (std::size_t factor = 0; factor < actual.selected.size(); ++factor)
+            compare_records(audit, expected.selected[factor], actual.selected[factor]);
+        audit.report("bbo_four_lanes_restricted", threads);
+        std::cout << "bbo_streaming headroom=" << headroom << " waits=" << diagnostics.shared_budget_waits
+            << " retries=" << diagnostics.budget_retries << " completed_before_f40=" << finished
+            << " ample_peak_bytes=" << ample.peak_bytes() << " streaming_peak_bytes=" << gate.peak_bytes()
+            << " wall_s=" << std::chrono::duration<double>(Clock::now() - start).count();
+        for (std::size_t lane = 0; lane < 4; ++lane)
+            std::cout << " lane" << lane << "_scan_s=" << timings[f42_own_buy_scan_ns + lane * 2] / 1e9
+                << " lane" << lane << "_solve_s=" << timings[f42_own_buy_scan_ns + lane * 2 + 1] / 1e9;
+        std::cout << std::endl;
+        check(finished && diagnostics.shared_budget_waits == 0 && diagnostics.budget_retries == 0,
+            "four BBO lanes did not finish while F40 held the graph budget");
+        check(budget.available() == tight_budget, "F42 graph reservation leaked");
+        check(gate.peak_bytes() > 0 && gate.peak_bytes() * 2 <= ample.peak_bytes(),
+            "streaming did not halve peak F42 graph reservations");
+    }
+}
+
 void check_bbo(Bbo old, bool measure_all_workers) {
     constexpr Integer sell_cancels = 1024, sell_replacements = 576, sell_quotes = 200;
     constexpr Integer buy_cancels = 24, buy_replacements = 64, buy_quotes = 32;
@@ -670,12 +758,16 @@ void check_full(decltype(&opening_scored_orders) old, const char* runtime, bool 
 
 int main(int argc, char** argv) {
     try {
-        check(argc == 4, "usage: sse340_stage4b_extreme_check BASELINE_SO RUNTIME_JSON bbo|f40|f40-components|repost|full|overlap|all");
+        check(argc == 4,
+            "usage: sse340_stage4b_extreme_check BASELINE_SO RUNTIME_JSON bbo|bbo-streaming|f40|f40-components|repost|full|overlap|all");
         const Baseline base(argv[1]);
         const std::string_view suite(argv[3]);
         if (suite == "all") check_shared_bbo_budget();
-        if (suite == "bbo" || suite == "all")
-            check_bbo(base.lookup<Bbo>("_ZN6sse34019opening_bbo_matchesERKNS_21OpeningCandidateStockESt4spanIKNS_14OpeningBboMoveELm18446744073709551615EERKSt5arrayINS_17OpeningBboOptionsELm2EElPSt18counting_semaphoreILl16EERKSt8functionIFvlmdbEERKSF_IFvmRKNS_15OpeningBboMatchEEEPS7_ImLm30EE"), suite == "bbo");
+        if (suite == "bbo" || suite == "bbo-streaming" || suite == "all") {
+            const auto old = base.lookup<Bbo>("_ZN6sse34019opening_bbo_matchesERKNS_21OpeningCandidateStockESt4spanIKNS_14OpeningBboMoveELm18446744073709551615EERKSt5arrayINS_17OpeningBboOptionsELm2EElPSt18counting_semaphoreILl16EERKSt8functionIFvlmdbEERKSF_IFvmRKNS_15OpeningBboMatchEEEPS7_ImLm30EE");
+            if (suite != "bbo-streaming") check_bbo(old, suite == "bbo");
+            if (suite != "bbo") check_bbo_streaming(old);
+        }
         if (suite == "f40" || suite == "all")
             check_f40(base.lookup<decltype(&match_f40_opening)>("_ZN6sse34017match_f40_openingERKNS_21OpeningCandidateStockESt4spanIKNS_10F40EpisodeELm18446744073709551615EERKNS_19F40CandidateOptionsElPSt18counting_semaphoreILl16EEbPSt5arrayImLm30EE"));
         if (suite == "f40-components")
@@ -687,7 +779,7 @@ int main(int argc, char** argv) {
             if (suite != "overlap") check_full(old, argv[2], false, suite == "full");
             if (suite != "full") check_full(old, argv[2], true, suite == "overlap");
         }
-        check(suite == "all" || suite == "bbo" || suite == "f40" || suite == "f40-components"
+        check(suite == "all" || suite == "bbo" || suite == "bbo-streaming" || suite == "f40" || suite == "f40-components"
             || suite == "repost" || suite == "full" || suite == "overlap", "unknown Stage 4B suite");
         return 0;
     } catch (const std::exception& error) {

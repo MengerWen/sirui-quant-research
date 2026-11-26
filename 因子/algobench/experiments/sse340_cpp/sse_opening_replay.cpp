@@ -321,6 +321,12 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
         return ledger.row(lhs)[first] < ledger.row(rhs)[first];
     });
     result.orders.reserve(born_slots.size());
+    // Exact capacity saves copies of the large action-state tape on heavy
+    // stocks. Count synthetic births and suppressed residual adds together
+    // with the existing logical orders pass.
+    const bool reserve_replay = source.size() >= 4'096;
+    auto event_capacity = std::ssize(source);
+    Integer state_adjustment = 0;
     for (auto slot : born_slots) {
         const auto row = ledger.row(slot);
         const auto begin = row[first], add = row[added], last = row[last_initial];
@@ -335,9 +341,18 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
             static_cast<Side>(ledger.order_side[slot])};
         if (fact.price() <= 0) throw std::invalid_argument("logical order has no positive public price");
         if (last != absent) births[begin] = slot;
+        if (reserve_replay && last != absent) {
+            ++event_capacity;
+            state_adjustment += window.evidence(source[begin].ts);
+        }
+        if (reserve_replay && add != absent && row[initial_quantity] > 0) {
+            --event_capacity;
+            state_adjustment -= window.evidence(source[add].ts);
+        }
         by_slot[slot] = result.orders.size();
         result.orders.push_back(fact);
     }
+    if (reserve_replay) result.events.reserve(event_capacity);
     const auto fact_of = [&](Integer slot) -> const PublicOrder& {
         if (slot < 0 || by_slot[slot] < 0) throw std::logic_error("source leg has no certified public order");
         return result.orders[by_slot[slot]];
@@ -361,6 +376,7 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
     if (capture_states) {
         fifo_index.resize(source.size());
         fifo = capture_fifo(source, ledger, window, fifo_index);
+        if (reserve_replay) result.states.reserve(std::ssize(fifo) + state_adjustment);
     }
     Integer prior_trade = absent;
     const auto append = [&](Event e, Side vendor, Integer pos, bool birth) -> Integer {

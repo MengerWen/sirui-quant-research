@@ -13,11 +13,12 @@ using opening_cpp::OpeningGraphBudget;
 // 非阻塞地调整当前匹配租约的总字节数。
 using OpeningGraphResize = std::function<bool(std::int64_t)>;
 
-// F42 的缓存规划仍使用自己的完整预算。这里仅限制两图同时分配的字节数。
+// 限制两图同时分配的字节数，并向 F42 暴露此刻可用的图空间。
 class OpeningBboMemoryGate {
 public:
-    OpeningBboMemoryGate(std::int64_t capacity, std::int64_t f40)
-        : f40_(f40), state_(std::uint64_t(capacity - f40) | (f40 ? 0 : f40_finished)) {}
+    OpeningBboMemoryGate(std::int64_t capacity, std::int64_t f40, bool record_peak = false)
+        : capacity_(capacity), f40_(f40), record_peak_(record_peak),
+          state_(std::uint64_t(capacity - f40) | (f40 ? 0 : f40_finished)) {}
 
     void acquire(std::int64_t bytes) {
         auto state = state_.load(std::memory_order_relaxed);
@@ -25,7 +26,15 @@ public:
         const auto needed = static_cast<std::uint64_t>(bytes);
         while (true) {
             if (needed <= (state & ~f40_finished)) {
-                if (state_.compare_exchange_weak(state, state - needed, std::memory_order_relaxed)) return;
+                if (state_.compare_exchange_weak(state, state - needed, std::memory_order_relaxed)) {
+                    if (record_peak_) {
+                        const auto limit = capacity_ - ((state & f40_finished) ? 0 : f40_);
+                        const auto used = limit - static_cast<std::int64_t>(state & ~f40_finished) + bytes;
+                        auto peak = peak_.load(std::memory_order_relaxed);
+                        while (used > peak && !peak_.compare_exchange_weak(peak, used, std::memory_order_relaxed)) {}
+                    }
+                    return;
+                }
                 continue;
             }
             if (state & f40_finished) throw OpeningBudgetExceeded();
@@ -59,12 +68,16 @@ public:
 
     // Count reservation requests that encountered F40 memory pressure.
     unsigned waits() const { return waits_.load(std::memory_order_relaxed); }
+    std::int64_t available() const { return state_.load(std::memory_order_relaxed) & ~f40_finished; }
+    std::int64_t peak_bytes() const { return peak_.load(std::memory_order_relaxed); }
 
 private:
     static constexpr std::uint64_t f40_finished = std::uint64_t{1} << 63;
-    const std::uint64_t f40_;
+    const std::int64_t capacity_, f40_;
+    const bool record_peak_;
     // The high bit publishes F40 completion together with the released bytes.
     std::atomic<std::uint64_t> state_;
     std::atomic<unsigned> waits_{};
+    std::atomic<std::int64_t> peak_{};
 };
 }
