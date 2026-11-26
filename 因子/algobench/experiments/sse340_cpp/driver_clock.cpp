@@ -227,6 +227,21 @@ std::vector<Integer> stock_sequences(const ds::Stock& stock, const Window& windo
     return sequences;
 }
 
+template<class Before>
+const Integer* advance_clock(const Integer* first, const Integer* last, Integer value, Before before) {
+    // Most rows of a heavy stock are a few positions apart. For a sparse
+    // stock, bracket the gap before searching rather than scanning the channel.
+    if (first == last || !before(*first, value)) return first;
+    const auto remaining = static_cast<std::size_t>(last - first);
+    std::size_t left = 1, right = 1;
+    while (right < remaining && before(first[right], value)) {
+        left = right + 1;
+        right += std::min(right, remaining - right);
+    }
+    return std::partition_point(first + left, first + right,
+        [&](Integer at) { return before(at, value); });
+}
+
 std::shared_ptr<arrow::Buffer> slice_clock(const std::string& code, const Window& window,
     const ChannelClock& clock, const std::string& phase, std::int64_t batch_rows, std::span<const Integer> sequences) {
     auto schema = arrow::schema({arrow::field("seq", arrow::int64()), arrow::field("birth", arrow::boolean()),
@@ -239,24 +254,29 @@ std::shared_ptr<arrow::Buffer> slice_clock(const std::string& code, const Window
     auto options = arrow::ipc::IpcWriteOptions::Defaults();
     options.use_threads = false;
     auto writer = checked(arrow::ipc::MakeStreamWriter(file, schema, options));
-    auto obs = clock.observed.begin(), birth = clock.births.begin(), residual = clock.residuals.begin();
+    const std::span<const Integer> observed_axis = clock.observed, birth_axis = clock.births, residual_axis = clock.residuals;
+    auto obs = observed_axis.data(), birth = birth_axis.data(), residual = residual_axis.data();
+    const auto obs_end = obs + observed_axis.size(), birth_end = birth + birth_axis.size(),
+        residual_end = residual + residual_axis.size();
     for (std::size_t start = 0; start < sequences.size(); start += batch_rows) {
         arrow::Int64Builder seq, rank, births, residuals;
         arrow::BooleanBuilder is_birth, is_residual;
         const auto size = std::min<std::size_t>(batch_rows, sequences.size() - start);
+        for (auto* builder : std::array<arrow::ArrayBuilder*, 6>{&seq, &rank, &births, &residuals, &is_birth, &is_residual})
+            check(builder->Reserve(size));
         for (std::size_t i = start; i < start + size; ++i) {
             const auto native = sequences[i];
-            obs = std::lower_bound(obs, clock.observed.end(), native);
-            if (obs == clock.observed.end() || *obs != native)
+            obs = advance_clock(obs, obs_end, native, std::less<>{});
+            if (obs == obs_end || *obs != native)
                 throw std::invalid_argument("stock sequence absent from signed equity clock: " + code);
-            birth = std::upper_bound(birth, clock.births.end(), native);
-            residual = std::upper_bound(residual, clock.residuals.end(), native);
-            check(seq.Append(native));
-            check(is_birth.Append(birth != clock.births.begin() && birth[-1] == native));
-            check(is_residual.Append(residual != clock.residuals.begin() && residual[-1] == native));
-            check(rank.Append(obs - clock.observed.begin() + 1));
-            check(births.Append(birth - clock.births.begin()));
-            check(residuals.Append(residual - clock.residuals.begin()));
+            birth = advance_clock(birth, birth_end, native, std::less_equal<>{});
+            residual = advance_clock(residual, residual_end, native, std::less_equal<>{});
+            seq.UnsafeAppend(native);
+            is_birth.UnsafeAppend(birth != birth_axis.data() && birth[-1] == native);
+            is_residual.UnsafeAppend(residual != residual_axis.data() && residual[-1] == native);
+            rank.UnsafeAppend(obs - observed_axis.data() + 1);
+            births.UnsafeAppend(birth - birth_axis.data());
+            residuals.UnsafeAppend(residual - residual_axis.data());
         }
         auto batch = arrow::RecordBatch::Make(schema, size, {checked(seq.Finish()), checked(is_birth.Finish()),
             checked(is_residual.Finish()), checked(rank.Finish()), checked(births.Finish()), checked(residuals.Finish())});
