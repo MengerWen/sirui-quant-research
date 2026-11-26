@@ -2406,6 +2406,13 @@ struct BorrowedWeightRows {
 };
 
 using F40CompleteRows = BorrowedWeightRows<std::int64_t, std::int32_t>;
+using F40PricedRows = BorrowedWeightRows<std::int64_t, std::int32_t, true>;
+
+struct F40PricingState {
+    std::vector<std::int32_t> owners;
+    // The row dual is the assigned cost minus the price of its column.
+    std::vector<double> assigned_cost;
+};
 
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
 [[gnu::target("avx2")]]
@@ -2619,10 +2626,11 @@ private:
     std::vector<std::int16_t> equal_;
 };
 
-template<bool Trace = false, bool Bound = false, bool Blocks = false, bool Reverse = false, class Rows>
+template<bool Trace = false, bool Bound = false, bool Blocks = false, bool Reverse = false, bool Warm = false, class Rows>
 void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc, std::int64_t* x,
                              std::int64_t block_budget = PackedAssignmentBounds::default_block_budget,
-                             double* dual = nullptr) {
+                             double* dual = nullptr, F40PricingState* pricing_state = nullptr,
+                             std::span<const std::int32_t> unmatched = {}) {
     static_assert(!Bound || !std::is_same_v<Rows, CsrAssignmentRows>);
     static_assert(!Blocks || Bound);
     [[maybe_unused]] constexpr std::uint64_t alternate_predecessor = 1, column_settled = 2;
@@ -2633,10 +2641,9 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
     if constexpr (Trace) started = std::chrono::steady_clock::now();
     std::vector<double> v(nc, 0), distance(nc);
     constexpr bool optimize_borrowed = !Trace && Blocks && !Reverse && std::is_same_v<Rows, F40CompleteRows>;
-    constexpr bool priced_proposal = !Trace && Blocks && !Reverse &&
-        std::is_same_v<Rows, BorrowedWeightRows<std::int64_t, std::int32_t, true>>;
+    constexpr bool priced_proposal = !Trace && Blocks && !Reverse && std::is_same_v<Rows, F40PricedRows>;
     constexpr bool cache_assigned_cost = optimize_borrowed || priced_proposal;
-    std::vector<double> assigned_cost(cache_assigned_cost ? nr : 0);
+    std::vector<double> assigned_cost(!Warm && cache_assigned_cost ? nr : 0);
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
     const bool vector_relax = [&] {
         if constexpr (optimize_borrowed) {
@@ -2653,9 +2660,17 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
     using VisitStamp = std::conditional_t<priced_proposal, std::int8_t, std::uint64_t>;
     using LocalIndex = std::conditional_t<priced_proposal, std::int32_t, std::int64_t>;
     std::vector<VisitStamp> seen(nc);
-    std::vector<LocalIndex> y(nc, -1), todo(nc), lab(nc), extra_reached(nc);
+    std::vector<LocalIndex> y(Warm ? 0 : nc, -1), todo(nc), lab(nc), extra_reached(nc);
     std::unique_ptr<AssignmentFrontier> frontier;
-    std::fill(x, x + nr, -1);
+    static_assert(!Warm || priced_proposal);
+    if constexpr (Warm) {
+        std::copy_n(dual, nc, v.begin());
+        y = std::move(pricing_state->owners);
+        assigned_cost = std::move(pricing_state->assigned_cost);
+        block_bounds->refresh_duals(v);
+    } else {
+        std::fill(x, x + nr, -1);
+    }
     const auto assign = [&](std::int64_t j, std::int64_t i0) {
         while (true) {
             const auto i = (priced_proposal || (seen[j] & alternate_predecessor)) ? lab[j] : i0;
@@ -2668,8 +2683,9 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
             if (i == i0) return;
         }
     };
-    for (std::int64_t step = 0; step < nr; ++step) {
-        const auto i0 = Reverse ? nr - 1 - step : step;
+    const auto steps = Warm ? std::ssize(unmatched) : nr;
+    for (std::int64_t step = 0; step < steps; ++step) {
+        const auto i0 = Warm ? unmatched[step] : (Reverse ? nr - 1 - step : step);
         if (frontier) frontier->clear();
         const auto epoch = static_cast<std::uint64_t>(step) + 1;
         const auto initial_visit = [&] {
@@ -2949,6 +2965,10 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
         }
     }
     if (dual) std::copy(v.begin(), v.end(), dual);
+    if constexpr (priced_proposal) {
+        pricing_state->owners = std::move(y);
+        pricing_state->assigned_cost = std::move(assigned_cost);
+    }
     if constexpr (Trace) {
         const auto elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
         std::fprintf(stderr, "SZSE344_PACKED_ASSIGNMENT rows=%" PRId64 " cols=%" PRId64 " seconds=%.6f"
@@ -3378,6 +3398,88 @@ std::int64_t scan_f40_prices(const F40CompleteRows::Row& row, std::int64_t first
 }
 #endif
 
+std::vector<std::int32_t> prepare_f40_warm_start(const F40PricedRows& graph, std::span<const unsigned char> added,
+        std::int64_t* matches, std::span<double> dual, F40PricingState& state, double tolerance) {
+    const auto rows = std::ssize(added);
+    const auto limit = rows / 2;
+    std::vector<std::int32_t> unmatched;
+    bool releases_priced_column = false;
+    for (std::int64_t i = 0; i < rows; ++i) {
+        if (!added[i]) continue;
+        if (std::ssize(unmatched) == limit) return {};
+        unmatched.push_back(i);
+        releases_priced_column |= dual[matches[i]] < 0.;
+    }
+    if (unmatched.empty() || std::any_of(dual.begin(), dual.end(), [](double price) {
+        return !(price > -2. && price <= 0.);
+    })) return {};
+
+    if (releases_priced_column) {
+        struct Dependency { std::int32_t row, next; };
+        std::vector<Dependency> dependencies;
+        std::vector<std::int32_t> first(dual.size(), -1);
+        std::vector<unsigned char> detached(added.begin(), added.end());
+        for (std::int64_t i = 0; i < rows; ++i) {
+            if (detached[i]) continue;
+            const auto row = graph.row(i);
+            const auto base = state.assigned_cost[i] - dual[matches[i]];
+            for (std::int64_t edge = 0; edge < row.size(); ++edge) {
+                const auto j = row.column(edge);
+                const auto cost = row.cost(edge);
+                if (cost - dual[j] - base < -tolerance) return {};
+                if (dual[j] < 0. && cost - base < -tolerance) {
+                    const auto next = std::exchange(first[j], static_cast<std::int32_t>(dependencies.size()));
+                    dependencies.push_back({static_cast<std::int32_t>(i), next});
+                }
+            }
+        }
+        // Resetting a freed column to zero can invalidate another row. A retained
+        // row's own price stays fixed, so these dependencies do not change.
+        for (std::size_t cursor = 0; cursor < unmatched.size(); ++cursor) {
+            const auto column = matches[unmatched[cursor]];
+            for (auto arc = first[column]; arc >= 0; arc = dependencies[arc].next) {
+                const auto i = dependencies[arc].row;
+                if (detached[i]) continue;
+                if (std::ssize(unmatched) == limit) return {};
+                detached[i] = 1;
+                unmatched.push_back(i);
+            }
+        }
+        std::sort(unmatched.begin(), unmatched.end());
+    }
+    for (const auto i : unmatched) {
+        const auto column = std::exchange(matches[i], -1);
+        dual[column] = 0.;
+        state.owners[column] = -1;
+    }
+    return unmatched;
+}
+
+bool check_f40_warm_solution(const F40PricedRows& graph, std::int64_t rows, const std::int64_t* matches,
+        std::span<const double> dual, const F40PricingState& state, const F40PricingRows& work_rows, double tolerance) {
+    for (std::int64_t i = 0; i < rows; ++i) {
+        const auto j = matches[i];
+        if (j < 0 || j >= std::ssize(dual) || state.owners[j] != i) return false;
+    }
+    for (std::size_t j = 0; j < dual.size(); ++j) {
+        if (!(dual[j] > -2. && dual[j] <= 0.) || (state.owners[j] < 0 && dual[j] != 0.)) return false;
+    }
+    std::atomic_bool invalid{false};
+    work_rows.run([&](std::int64_t i) {
+        if (invalid.load(std::memory_order_relaxed)) return;
+        const auto row = graph.row(i);
+        const auto j = matches[i];
+        const auto base = state.assigned_cost[i] - dual[j];
+        for (std::int64_t edge = 0; edge < row.size(); ++edge) {
+            if (row.cost(edge) - dual[row.column(edge)] - base < -tolerance) {
+                invalid.store(true, std::memory_order_relaxed);
+                return;
+            }
+        }
+    });
+    return !invalid.load(std::memory_order_relaxed);
+}
+
 bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& complete,
         std::int64_t rows, std::int64_t columns, std::int64_t* matches, double* dual,
         const F40PricingRows& work_rows, std::unique_ptr<F40PricingBounds>* certificate_bounds = nullptr) {
@@ -3393,8 +3495,10 @@ bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& 
         pricing_bounds = std::make_unique<F40PricingBounds>(complete, rows, columns, work_rows);
     std::vector<std::vector<Index>> selected(rows);
     std::vector<Index> offsets(rows + 1);
-    std::vector<std::int32_t> indices;
-    std::vector<double> costs;
+    F40PricingState state;
+    std::unique_ptr<std::int32_t[]> indices;
+    std::unique_ptr<double[]> costs;
+    Index capacity = 0;
     std::vector<unsigned char> added(rows);
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
     const bool vector_pricing = __builtin_cpu_supports("avx2");
@@ -3411,7 +3515,7 @@ bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& 
         if (iteration && pricing_bounds) pricing_bounds->refresh_duals({dual, static_cast<std::size_t>(columns)});
         work_rows.run([&](Index i) {
             const auto row = complete.row(i);
-            const auto base = iteration ? row.cost_for_column(matches[i]) - dual[matches[i]] : 0.;
+            const auto base = iteration ? state.assigned_cost[i] - dual[matches[i]] : 0.;
             auto& keep = selected[i];
             if (!iteration) {
                 for (Index interval = 0; interval < sample_intervals; ++interval) {
@@ -3514,8 +3618,13 @@ bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& 
             offsets[row + 1] = offsets[row] + static_cast<Index>(selected[row].size()) + 1;
         const auto edges = offsets.back();
         if (edges - rows > edge_budget) return false;
-        indices.resize(edges);
-        costs.resize(edges);
+        if (edges > capacity) {
+            indices.reset();
+            costs.reset();
+            indices = std::make_unique_for_overwrite<std::int32_t[]>(edges);
+            costs = std::make_unique_for_overwrite<double[]>(edges);
+            capacity = edges;
+        }
         work_rows.run([&](Index row) {
             const auto source = complete.row(row);
             auto destination = offsets[row];
@@ -3528,10 +3637,74 @@ bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& 
             indices[destination] = source.dummy;
             costs[destination] = -std::numeric_limits<double>::denorm_min();
         });
-        solve_sparse_assignment<false, true, true>(
-            BorrowedWeightRows<Index, std::int32_t, true>{offsets.data(), indices.data(), costs.data(),
-                0, complete.real_columns, complete.penalty},
-            rows, columns, matches, PackedAssignmentBounds::default_block_budget, dual);
+        const F40PricedRows proposal{offsets.data(), indices.get(), costs.get(), 0, complete.real_columns, complete.penalty};
+        const auto prices = std::span(dual, static_cast<std::size_t>(columns));
+        if (iteration) {
+            const auto unmatched = prepare_f40_warm_start(proposal, added, matches, prices, state, tolerance);
+            if (!unmatched.empty()) {
+                try {
+                    solve_sparse_assignment<false, true, true, false, true>(proposal, rows, columns, matches,
+                        PackedAssignmentBounds::default_block_budget, dual, &state, unmatched);
+                    if (check_f40_warm_solution(proposal, rows, matches, prices, state, work_rows, tolerance)) continue;
+                } catch (const std::invalid_argument&) {
+                    // Restart the same restricted graph from a clean matching.
+                }
+            }
+        }
+        solve_sparse_assignment<false, true, true>(proposal, rows, columns, matches,
+            PackedAssignmentBounds::default_block_budget, dual, &state);
+    }
+    return false;
+}
+
+bool f40_proven_duplicate_optima(const F40CompleteRows& graph, std::int64_t rows) {
+    const auto first = graph.row(0);
+    if (first.count >= rows) {
+        for (std::int64_t i = 1; i < std::min<std::int64_t>(rows, 3); ++i) {
+            const auto row = graph.row(i);
+            if (row.count < rows || first.columns[0] != row.columns[0]) continue;
+            const auto count = std::min(first.count, row.count);
+            const auto common = std::mismatch(first.columns, first.columns + count, row.columns).first - first.columns;
+            if (common < rows || std::memcmp(first.weights, row.weights, common * sizeof(double))) continue;
+            const auto least_shared = *std::min_element(first.weights, first.weights + common);
+            const auto shared_cost = -(least_shared - graph.penalty);
+            const auto worse_tail = [&](const auto& input) {
+                for (auto j = common; j < input.size(); ++j) {
+                    if (input.cost(j) <= shared_cost) return false;
+                }
+                return true;
+            };
+            // If either row uses its worse tail, at least one cheaper
+            // shared column is free. Hence both must use the common prefix.
+            if (worse_tail(first) && worse_tail(row)) return true;
+        }
+    }
+
+    std::int64_t twins = 0, degree = 0, comparisons_left = 64'000'000;
+    bool previous_was_duplicate = false;
+    for (std::int64_t i = 1; i < rows; ++i) {
+        const auto previous = graph.row(i - 1);
+        const auto row = graph.row(i);
+        const bool same_endpoints = row.count && row.count == previous.count &&
+            row.columns[0] == previous.columns[0] && row.columns[row.count - 1] == previous.columns[row.count - 1];
+        bool duplicate = false;
+        if (same_endpoints) {
+            comparisons_left -= row.count;
+            // Leave the full-graph proof to the existing certificate if this
+            // cheap sufficient condition would need another large CSR scan.
+            if (comparisons_left < 0) return false;
+            duplicate = !std::memcmp(row.columns, previous.columns, row.count * sizeof(std::int32_t)) &&
+                !std::memcmp(row.weights, previous.weights, row.count * sizeof(double));
+        }
+        if (duplicate) {
+            twins += previous_was_duplicate ? 1 : 2;
+            degree = std::max(degree, row.count);
+            // An optimum must use at least one real edge in a duplicate row.
+            // Otherwise at most rows - twins real columns would be occupied.
+            if (degree > rows - twins) return true;
+        }
+        previous_was_duplicate = duplicate;
+        if (i == 31 && twins < 16) return false;
     }
     return false;
 }
@@ -3590,6 +3763,15 @@ int borrowed_weight_assignment(std::int64_t nr, std::int64_t nc, std::int64_t ed
         const BorrowedWeightRows<Offset, Column> rows{first, columns, weights, origin, nc - nr, penalty};
         if (certified) *certified = 0;
         if (eligible) {
+            if constexpr (std::is_same_v<Offset, std::int64_t> && std::is_same_v<Column, std::int32_t>) {
+                if (pricing_workers && edges >= 64'000'000 && f40_proven_duplicate_optima(rows, nr)) {
+                    // Exchange the two identical real assignments (or a real
+                    // assignment and its private dummy). Use the original
+                    // forward solver to select the canonical optimum.
+                    solve_weight_assignment(rows, nr, nc - nr, edges, x);
+                    return;
+                }
+            }
             std::vector<double> dual(nc);
             const auto verify = [&](const F40PricingBounds* bounds) {
                 return certify_f40_assignment(rows, nr, nc - nr, x, dual, exponent, [&](const auto& work) {
