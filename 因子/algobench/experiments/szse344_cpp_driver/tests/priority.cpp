@@ -291,6 +291,68 @@ void shared_reread_memory() {
         << ", pool peak " << legacy_peak << '/' << fused_peak << ", waits " << legacy_waits << '/' << fused_waits << '\n';
 }
 
+void extreme_day_reservation() {
+    constexpr auto cap = 85 * gib;
+    constexpr auto day_cap = 80 * gib;
+    constexpr auto extraction = 2 * gib;
+    constexpr std::uint64_t heavy_rows = 1'252'879;
+    constexpr std::uint64_t row_bytes = heavy_rows * default_stock_bytes_per_row;
+    constexpr auto graph = row_bytes * 3 / 4;
+    constexpr unsigned medium_stocks = 8, ordinary_stocks = 2'848 - medium_stocks - 1;
+    constexpr auto medium_bytes = 254'000ULL * default_stock_bytes_per_row;
+    constexpr auto ordinary_bytes = 5'900ULL * default_stock_bytes_per_row;
+
+    const auto replay = [&](std::uint64_t heavy_bytes) {
+        Pool pool(16, cap, 1);
+        pool.begin(0, 160 * mib, day_cap, [] {});
+        pool.acquire_extraction(4, extraction, 0);
+        std::latch heavy_started(1), finish_heavy(1), finish_medium(1), ordinary_done(ordinary_stocks);
+        std::atomic<unsigned> medium_started{};
+        pool.submit(0, Pool::StockClass::heavy, heavy_bytes, {}, [&](const Pool::Work&) {
+            heavy_started.count_down();
+            finish_heavy.wait();
+        }, 2, 0, true);
+        heavy_started.wait();
+        for (unsigned i = 0; i < medium_stocks; ++i) {
+            pool.submit(0, Pool::StockClass::normal, medium_bytes, {}, [&](const Pool::Work&) {
+                ++medium_started;
+                finish_medium.wait();
+            });
+        }
+        for (unsigned i = 0; i < ordinary_stocks; ++i) {
+            pool.submit(0, Pool::StockClass::light, ordinary_bytes, {}, [&](const Pool::Work&) {
+                ordinary_done.count_down();
+            });
+        }
+        const auto deadline = std::chrono::steady_clock::now() + 2s;
+        while (medium_started < medium_stocks && pool.metrics().at("scoring_day_memory_waits") == 0 &&
+                std::chrono::steady_clock::now() < deadline) std::this_thread::yield();
+        const auto started = medium_started.load();
+        finish_medium.count_down();
+        ordinary_done.wait();
+        finish_heavy.count_down();
+        pool.release_extraction(4, extraction);
+        pool.seal(0);
+        pool.close();
+        while (auto publication = pool.next_publication()) pool.published(publication->reservation);
+        return std::pair(started, pool.metrics());
+    };
+
+    const auto [old_started, old_metrics] = replay(fused_stock_overlap_bytes(row_bytes, row_bytes, graph, graph));
+    const auto [started, metrics] = replay(fused_stock_overlap_bytes(row_bytes, row_bytes, graph, graph, true));
+    const auto waits = [](const Json& value) {
+        return value.at("scoring_memory_with_idle_permit_waits").get<unsigned>();
+    };
+    std::cout << "extreme day peak bytes " << old_metrics.at("peak_reserved_bytes") << " -> "
+        << metrics.at("peak_reserved_bytes") << "; idle-permit waits " << waits(old_metrics) << " -> "
+        << waits(metrics) << '\n';
+    require(old_started < medium_stocks && waits(old_metrics) > 0 && old_metrics.at("scoring_shared_memory_waits") == 0,
+        "extreme-day fixture did not reproduce single-day memory backpressure with idle slots");
+    require(started == medium_stocks && metrics.at("memory_backpressure_waits") == 0
+        && metrics.at("peak_reserved_bytes").get<std::uint64_t>() <= cap,
+        "extreme-day reservation blocked scoring despite available slots");
+}
+
 void independent_publication() {
     Pool pool(3, 100, 2);
     std::latch heavy_started(1), finish_heavy(1);
@@ -448,6 +510,7 @@ int main() {
         release_input_before_scoring();
         protect_native_borrowing();
         shared_reread_memory();
+        extreme_day_reservation();
         independent_publication();
         live_dispatch();
         return 0;

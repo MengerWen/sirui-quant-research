@@ -160,7 +160,7 @@ Config::Config(const fs::path& path, std::optional<ScoreMode> requested)
     final_workers = limit<unsigned>(resources, "final_workers", 16, workers, 16);
     compute_bytes = limit<std::uint64_t>(resources, "compute_bytes", 80 * gib, 16 * mib,
                                         fast ? fast_memory_limit : 90 * gib);
-    bytes_per_row = limit<std::uint64_t>(resources, "bytes_per_input_row", 20000, 1024, 1000000);
+    bytes_per_row = limit<std::uint64_t>(resources, "bytes_per_input_row", default_stock_bytes_per_row, 1024, 1000000);
     parallel_iceberg = resources.value("parallel_iceberg", fast);
     require(compute_bytes + 2 * gib + extraction_bytes() <= 95 * gib,
             "combined extraction and probe reservations exceed scope");
@@ -877,8 +877,10 @@ public:
                     rows <= light_rows && evidence_bytes == 0 ? Pool::StockClass::light : Pool::StockClass::normal;
                 const bool shared = kind == Pool::StockClass::heavy && !cfg.page_core.empty();
                 const auto fit = std::min(cfg.compute_bytes, available - backing_bytes);
+                const bool default_native_budget = cfg.live && !cfg.page_core.empty()
+                    && cfg.bytes_per_row == default_stock_bytes_per_row;
                 const auto parallel_bytes = fused_stock_overlap_bytes(bytes, rows * cfg.bytes_per_row,
-                    work.response, work.iceberg);
+                    work.response, work.iceberg, default_native_budget);
                 const bool overlap = cfg.parallel_iceberg && fetch_slots + 2 <= total_slots && large &&
                     parallel_bytes <= fit;
                 if (overlap) bytes = parallel_bytes;

@@ -24,14 +24,21 @@ inline constexpr std::uint64_t gib = 1ULL << 30;
 inline constexpr std::uint64_t max_reply = 16 * mib;
 inline constexpr std::uint64_t response_graph_limit = 48 * gib;
 inline constexpr std::uint64_t f40_graph_limit = 24 * gib;
+inline constexpr std::uint64_t default_stock_bytes_per_row = 20'000;
 
 inline std::uint64_t fused_stock_overlap_bytes(std::uint64_t base, std::uint64_t row_bytes,
-    std::uint64_t response, std::uint64_t iceberg) {
-    // Track S production always finishes fused impact in the repost scan.
-    // F40 joins before BBO starts. Retain the existing row and auxiliary
-    // workspace allowances, but never reserve both graph peaks together.
+    std::uint64_t response, std::uint64_t iceberg, bool default_native_budget = false) {
     constexpr auto auxiliary = 4 * gib;
-    return std::max({base, iceberg + response / 2 + auxiliary, response + row_bytes + auxiliary});
+    // F40 can run with the fused impact reducers. It joins before BBO,
+    // which starts after the response index and repost scratch are released.
+    const auto f40_peak = iceberg + response / 2 + auxiliary;
+    // The default live estimate already funds the row-derived graph budget.
+    // In the BBO phase count that portion once, while retaining at least
+    // 5,000 bytes per input row, channel evidence, and the fixed allowance.
+    const auto graph_in_row_estimate = default_native_budget ? std::min(response, row_bytes * 3 / 4) : 0;
+    const auto bbo_row_workspace = default_native_budget ? base - graph_in_row_estimate : row_bytes;
+    const auto bbo_peak = response + bbo_row_workspace + auxiliary;
+    return std::max({base, f40_peak, bbo_peak});
 }
 
 inline void require(bool good, std::string_view reason) {
