@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 project(sse340_page LANGUAGES CXX)
+include(../../cmake/SiruiBuildPolish.cmake)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -156,7 +157,11 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GN
         "${svml}/svml_z0_log_d_ha.s" "${svml}/svml_z0_pow_d_ha.s")
     target_link_libraries(sse340_page_core PRIVATE "${OPENBLAS_LIBRARY}" OpenSSL::Crypto Threads::Threads)
     target_compile_options(sse340_page_core PRIVATE
-        "$<$<COMPILE_LANGUAGE:CXX>:-O3;-Wall;-Wextra;-Werror;-fno-fast-math;-ffp-contract=off;-march=x86-64;-mtune=generic>")
+        "$<$<COMPILE_LANGUAGE:CXX>:-O3;-Wall;-Wextra;-Werror;-fno-fast-math;-ffp-contract=off>")
+    if(NOT SIRUI_BUILD_POLISH)
+        target_compile_options(sse340_page_core PRIVATE
+            "$<$<COMPILE_LANGUAGE:CXX>:-march=x86-64;-mtune=generic>")
+    endif()
     if(SSE340_BUILD_DRIVER)
         include(driver.cmake)
     endif()

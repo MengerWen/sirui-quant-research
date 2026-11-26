@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 project(opening_cpp LANGUAGES CXX ASM)
+include(../../cmake/SiruiBuildPolish.cmake)
 
 set(POCKETFFT_SOURCE "" CACHE PATH "Frozen PocketFFT source directory")
 set(SVML_SOURCE "" CACHE PATH "Frozen NumPy SVML source directory")
