@@ -3,6 +3,7 @@
 #include "receipt_store.hpp"
 #include "daily_support.hpp"
 #include "opening_source_priority.hpp"
+#include "stock_schedule.hpp"
 #include "../szse_calibration_cpp/stock_pipeline.hpp"
 #include "../szse_calibration_cpp/graph_pool.hpp"
 #include "../object_publication/internal.hpp"
@@ -205,7 +206,9 @@ std::uint64_t collect_days(const Json& inputs, const feed::Fetch& live, const fs
                             if (name != "order") activity += count;
                         }
                         const auto weight = rows + activity * rows / 512;
-                        pipeline.submit(i, std::move(stock), (1ULL << 20) + 2048 * rows, weight);
+                        const bool priority = std::ranges::find(source.plan.priority, stock.code)
+                            != source.plan.priority.end();
+                        pipeline.submit(i, std::move(stock), (1ULL << 20) + 2048 * rows, weight, priority);
                     }, per_day);
                 });
             }
@@ -226,12 +229,14 @@ std::uint64_t collect_days(const Json& inputs, const feed::Fetch& live, const fs
                     }
                     ~Permit() { if (slots) slots->release(); }
                 } permit(permits.load(std::memory_order_relaxed));
+                // The reduction retains its own day-support allowance.
+                // Release the input window before it consumes that support.
+                cross_day_overlap += pipeline.overlap_seconds(i);
+                pipeline.retire(i);
                 source.finish(inputs[i], expected(i));
                 consume(source.day);
             }
-            cross_day_overlap += pipeline.overlap_seconds(i);
             sources[i].reset();
-            pipeline.retire(i);
         }
     } catch (...) {
         pipeline.fail(std::current_exception());
@@ -550,20 +555,26 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     const bool fused_cost_match = fixed && same_f40_gates(fixed->inputs[2], fixed->inputs[3]);
     run_days([](auto) -> const Json* { return nullptr; },
         [&](auto& result, const auto& stock, const auto& eval, const auto& resources) {
-            result.kernel = kernel_observations(stock, eval, resources);
             if (fixed) {
-                result.structural = reduce_observations(
-                    structural_observations(stock, eval, fixed->inputs[0].scales, resources));
-                for (std::size_t stage = 0; stage < (fused_cost_match ? 2U : 3U); ++stage)
-                    collect_stage(result, stock, eval, fixed->inputs[stage], stage, resources, details);
-                Observations cost;
-                save_stage(result, 3, admitted_f40_observations(stock, eval, fixed->inputs[3], graph_pool,
-                    resources.idle_slots, result.audit[3], details, fused_cost_match ? &cost : nullptr,
-                    fused_cost_match ? &result.audit[2] : nullptr));
-                if (fused_cost_match) save_stage(result, 2, std::move(cost));
+                const auto support = [&] {
+                    result.kernel = kernel_observations(stock, eval, resources);
+                    result.structural = reduce_observations(
+                        structural_observations(stock, eval, fixed->inputs[0].scales, resources));
+                    for (std::size_t stage = 0; stage < (fused_cost_match ? 2U : 3U); ++stage)
+                        collect_stage(result, stock, eval, fixed->inputs[stage], stage, resources, details);
+                };
+                const auto match = [&] {
+                    Observations cost;
+                    save_stage(result, 3, admitted_f40_observations(stock, eval, fixed->inputs[3], graph_pool,
+                        resources.idle_slots, result.audit[3], details, fused_cost_match ? &cost : nullptr,
+                        fused_cost_match ? &result.audit[2] : nullptr));
+                    if (fused_cost_match) save_stage(result, 2, std::move(cost));
+                };
+                run_stock_tasks(resources.idle_slots, stock.replay.events.size() >= 20'000, support, match);
             } else {
                 // Episode supports only depend on the opening replay and the
                 // default episode gates, so they can share the kernel pass.
+                result.kernel = kernel_observations(stock, eval, resources);
                 collect_stage(result, stock, eval, StageParameters{}, 0, resources, details);
             }
         }, [&](Day& day) {

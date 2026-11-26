@@ -84,6 +84,10 @@ if(SSE_CALIBRATION_TESTS)
     target_link_libraries(sse_calibration_heavy_stock_test PRIVATE sse_calibration_core)
     add_test(NAME sse_calibration_heavy_stock COMMAND sse_calibration_heavy_stock_test)
     set_tests_properties(sse_calibration_heavy_stock PROPERTIES TIMEOUT 120)
+    add_executable(native_assignment_boundary_check "../../tests/native_assignment_boundary_check.cpp")
+    target_compile_options(native_assignment_boundary_check PRIVATE -Wall -Wextra -fno-fast-math -ffp-contract=off)
+    target_link_libraries(native_assignment_boundary_check PRIVATE Threads::Threads)
+    add_test(NAME native_assignment_boundary_check COMMAND native_assignment_boundary_check)
     add_test(NAME sse_calibration_offline
         COMMAND "${CMAKE_COMMAND}"
             "-DCLI=$<TARGET_FILE:sse-calibration>"
