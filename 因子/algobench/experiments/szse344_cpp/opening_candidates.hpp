@@ -156,6 +156,10 @@ std::shared_ptr<const OpeningResponseIndex> prepare_opening_response_index(std::
     const ReplayPlan& plan, std::int64_t day, std::span<const std::byte> signature,
     const ImpactResponseOptions& response, const OpeningPrestate* tape);
 
+std::shared_ptr<const OpeningResponseIndex> prepare_opening_response_index(std::span<const Event> events,
+    const ReplayPlan& plan, std::int64_t day, std::span<const std::byte> signature,
+    const ImpactResponseOptions& response, const OpeningPrestate* tape, std::counting_semaphore<16>* idle_slots);
+
 OpeningPairWinners match_opening_candidates(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, CandidateOptions options, std::span<const std::byte> signature,
     const ImpactResponseOptions* chain_response = nullptr);
