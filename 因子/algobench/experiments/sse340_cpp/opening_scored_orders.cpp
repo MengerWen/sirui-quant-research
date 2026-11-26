@@ -6,6 +6,7 @@
 #include <chrono>
 #include <future>
 #include <numeric>
+#include <optional>
 #include <unordered_map>
 
 namespace sse340 {
@@ -228,7 +229,7 @@ std::vector<MechanismRow> opening_mechanisms(std::span<const OpeningScoredOrder>
 
 static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, const Window& window,
     const OpeningScoreParameters& p, const OpeningScoreResources& resources, const OpeningGraphAdmission* admission,
-    std::uint64_t* matching_overlap_ns = nullptr) {
+    std::uint64_t* matching_overlap_ns = nullptr, OpeningBboDiagnostics* bbo_diagnostics = nullptr) {
     if (matching_overlap_ns) *matching_overlap_ns = 0;
     OpeningScoredStock result;
     result.values.fill(opening_missing);
@@ -283,44 +284,66 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
     const auto maximum = admission ? admission->maximum_bytes : resources.graph_budget_bytes;
     const bool may_overlap = resources.idle_slots && stock.orders.size() >= 4096 && !moves.empty();
     const auto f40_bytes = admission || may_overlap ? opening_f40_graph_bytes(stock, episodes, p.f40, maximum) : maximum;
-    const auto admit = [&](Integer bytes, const auto& work) {
+    const auto admit = [&](Integer bytes, const OpeningGraphAdmission::Work& work) {
         if (admission) admission->run(bytes, work);
-        else work(maximum);
+        else work(maximum, [](Integer) { return true; });
     };
-    const bool overlap_candidate = may_overlap && f40_bytes >= (96LL << 20) && f40_bytes < maximum;
+    const bool overlap_candidate = may_overlap && f40_bytes >= (96LL << 20);
     const auto bbo_bytes = admission || overlap_candidate
         ? opening_bbo_graph_bytes(stock, moves, p.bbo, maximum) : maximum;
-    // F42 用自己的完整扫描额度切块和准备缓存。额度装不下时，匹配器依次使用账户预算。
-    if (overlap_candidate && bbo_bytes <= maximum - f40_bytes) {
-        admit(f40_bytes + bbo_bytes, [&](Integer bytes) {
-            opening_cpp::OpeningGraphBudget f40_budget(f40_bytes), bbo_budget(bbo_bytes);
-            if (bytes < f40_bytes + bbo_bytes) throw OpeningBudgetExceeded();
+    // F42 始终按独立的完整额度切块并准备缓存。F40 构图后才交换租约。
+    if (overlap_candidate) {
+        admit(f40_bytes, [&](Integer bytes, const OpeningGraphResize& resize) {
+            const auto f40_capacity = admission ? bytes : f40_bytes;
+            OpeningGraphBudget f40_budget(f40_capacity), bbo_budget(bbo_bytes);
+            std::optional<OpeningBboMemoryGate> bbo_gate;
+            Integer handoff_bytes = 0;
             Clock::time_point f40_finished, bbo_started, bbo_finished;
             std::future<void> bbo_job;
-            const auto launch_bbo = [&] {
-                if (!resources.idle_slots->try_acquire()) return false;
+            const auto launch_bbo = [&](Integer f40_live, bool other_side_finished) {
+                if (f40_live >= maximum || !resources.idle_slots->try_acquire()) {
+                    resize(f40_live);
+                    return false;
+                }
                 const auto release = [](auto* slots) { slots->release(); };
                 std::unique_ptr<OpeningWorkerSlots, decltype(release)> permit(resources.idle_slots, release);
+                if (bbo_bytes > maximum - f40_live || !resize(f40_live + bbo_bytes)) {
+                    if (!other_side_finished || !resize(maximum)) {
+                        resize(f40_live);
+                        return false;
+                    }
+                    bbo_gate.emplace(maximum, f40_live);
+                }
+                handoff_bytes = f40_live;
                 bbo_job = std::async(std::launch::async, [&, permit = std::move(permit)]() mutable {
                     const auto worker = std::move(permit);
                     if (matching_overlap_ns) bbo_started = Clock::now();
                     bbo = measure(f42_match_ns, [&] {
                         return opening_bbo_matches_shared(stock, moves, p.bbo, bbo_budget,
-                            resources.idle_slots, bbo_sink, resources.timings);
+                            resources.idle_slots, bbo_sink, resources.timings, bbo_diagnostics,
+                            bbo_gate ? &*bbo_gate : nullptr);
                     });
                     if (matching_overlap_ns) bbo_finished = Clock::now();
                 });
                 return true;
             };
-            f40 = measure(f40_match_ns, [&] {
-                return match_f40_opening_shared(stock, episodes, p.f40, f40_budget, resources.idle_slots,
-                    resources.timings, launch_bbo);
-            });
+            try {
+                f40 = measure(f40_match_ns, [&] {
+                    return match_f40_opening_shared(stock, episodes, p.f40, f40_budget, resources.idle_slots,
+                        resources.timings, launch_bbo);
+                });
+            } catch (...) {
+                if (bbo_gate) bbo_gate->finish_f40();
+                throw;
+            }
             f40_done = true;
             if (matching_overlap_ns) f40_finished = Clock::now();
             if (bbo_job.valid()) {
+                if (bbo_gate) bbo_gate->finish_f40();
+                resize(bbo_bytes);
                 bbo_job.get();
                 bbo_done = true;
+                if (bbo_diagnostics) bbo_diagnostics->f40_handoff_bytes = handoff_bytes;
             }
             if (matching_overlap_ns && f40_done && bbo_done && bbo_started < f40_finished)
                 *matching_overlap_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -328,7 +351,7 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
         });
     }
     if (!f40_done) {
-        admit(f40_bytes, [&](Integer bytes) {
+        admit(f40_bytes, [&](Integer bytes, const OpeningGraphResize&) {
             f40 = measure(f40_match_ns, [&] {
                 return match_f40_opening(stock, episodes, p.f40, bytes, resources.idle_slots, false, resources.timings);
             });
@@ -352,9 +375,10 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
         }
     }
     if (!bbo_done) {
-        admit(bbo_bytes, [&](Integer budget) {
+        admit(bbo_bytes, [&](Integer budget, const OpeningGraphResize&) {
             bbo = measure(f42_match_ns, [&] {
-                return opening_bbo_matches(stock, moves, p.bbo, budget, resources.idle_slots, bbo_sink, {}, resources.timings);
+                return opening_bbo_matches(stock, moves, p.bbo, budget, resources.idle_slots, bbo_sink, {},
+                    resources.timings, bbo_diagnostics);
             });
         });
     }
@@ -452,8 +476,8 @@ OpeningScoredStock opening_scored_orders_admitted(const OpeningReplay& replay, c
 
 OpeningScoredStock opening_scored_orders_admitted(const OpeningReplay& replay, const Window& window,
     const OpeningScoreParameters& p, const OpeningScoreResources& resources, const OpeningGraphAdmission& admission,
-    std::uint64_t& matching_overlap_ns) {
-    return score_opening_orders(replay, window, p, resources, &admission, &matching_overlap_ns);
+    std::uint64_t& matching_overlap_ns, OpeningBboDiagnostics* bbo_diagnostics) {
+    return score_opening_orders(replay, window, p, resources, &admission, &matching_overlap_ns, bbo_diagnostics);
 }
 
 }  // namespace sse340

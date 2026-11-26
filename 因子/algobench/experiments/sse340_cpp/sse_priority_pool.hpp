@@ -34,7 +34,7 @@ public:
     OpeningWorkerSlots& idle_slots() { return permits_; }
     std::uint64_t stock_capacity() const { return bytes_; }
     std::uint64_t matching_capacity() const { return matching_bytes_; }
-    void match_graph(Integer bytes, const std::function<void(Integer)>& work);
+    void match_graph(Integer bytes, const std::function<void(Integer, const OpeningGraphResize&)>& work);
     void seal(std::size_t day, std::uint64_t retained_clock_bytes = 0);
     void acquire_service(unsigned slots, std::uint64_t bytes, std::optional<std::size_t> extraction_day);
     void release_service(unsigned slots, std::uint64_t bytes, bool publication);

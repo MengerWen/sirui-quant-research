@@ -44,7 +44,8 @@ std::string opening_date(Integer midnight);
 
 struct OpeningGraphAdmission {
     Integer maximum_bytes;
-    std::function<void(Integer, const std::function<void(Integer)>&)> run;
+    using Work = std::function<void(Integer, const OpeningGraphResize&)>;
+    std::function<void(Integer, const Work&)> run;
 };
 
 struct OpeningScoreResources {
@@ -114,6 +115,7 @@ OpeningScoredStock opening_scored_orders(const OpeningReplay& replay, const Wind
 OpeningScoredStock opening_scored_orders_admitted(const OpeningReplay&, const Window&,
     const OpeningScoreParameters&, const OpeningScoreResources&, const OpeningGraphAdmission&);
 OpeningScoredStock opening_scored_orders_admitted(const OpeningReplay&, const Window&,
-    const OpeningScoreParameters&, const OpeningScoreResources&, const OpeningGraphAdmission&, std::uint64_t& matching_overlap_ns);
+    const OpeningScoreParameters&, const OpeningScoreResources&, const OpeningGraphAdmission&,
+    std::uint64_t& matching_overlap_ns, OpeningBboDiagnostics* = nullptr);
 
 }  // namespace sse340

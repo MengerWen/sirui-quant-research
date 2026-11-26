@@ -77,6 +77,33 @@ void memory() {
     std::cout << metrics.dump() << '\n';
 }
 
+void memory_blocked_head() {
+    Pool pool(4, 100, 2);
+    std::promise<void> heavy_started, finish_heavy, light_started, next_day_started;
+    const auto unblock_heavy = finish_heavy.get_future();
+    auto light = light_started.get_future();
+    auto next_day = next_day_started.get_future();
+    pool.begin(0, 10, 90, [] {});
+    pool.submit(0, Pool::StockClass::heavy, 60, {}, [&] {
+        heavy_started.set_value();
+        unblock_heavy.wait();
+    });
+    heavy_started.get_future().wait();
+    pool.submit(0, Pool::StockClass::normal, 50, {}, [] {}, 1, 0, false, 50);
+    pool.submit(0, Pool::StockClass::normal, 20, {}, [&] { light_started.set_value(); }, 1, 0, false, 20);
+    const bool started_under_pressure = light.wait_for(2s) == std::future_status::ready;
+    pool.begin(1, 10, 40, [] {});
+    pool.submit(1, Pool::StockClass::light, 10, {}, [&] { next_day_started.set_value(); });
+    const bool overlapped = next_day.wait_for(2s) == std::future_status::ready;
+    finish_heavy.set_value();
+    pool.seal(0);
+    pool.seal(1);
+    pool.close();
+    while (auto publication = pool.next_publication()) pool.published(publication->reservation);
+    require(started_under_pressure && overlapped && pool.metrics().at("next_day_starts_during_oldest_heavy") == 1,
+        "front reservation blocked runnable same-day and next-day stocks");
+}
+
 void dynamic_borrow() {
     std::promise<void> started, next_started, begin_phase, phase_ready, finish;
     auto next = next_started.get_future();
@@ -109,22 +136,60 @@ void dynamic_borrow() {
         "oldest heavy stock did not retain access to the shared worker pool");
 }
 
+void borrow_during_sealed_tail() {
+    Pool pool(4, 100, 2);
+    std::promise<void> heavy_started, finish_heavy, short_started, finish_short, second_started;
+    const auto unblock_heavy = finish_heavy.get_future();
+    const auto unblock_short = finish_short.get_future();
+    auto short_work = short_started.get_future();
+    auto second = second_started.get_future();
+    pool.begin(0, 10, 60, [] {});
+    pool.submit(0, Pool::StockClass::heavy, 10, {}, [&] {
+        heavy_started.set_value();
+        unblock_heavy.wait();
+    }, 1, 0, true, 100'000);
+    heavy_started.get_future().wait();
+    pool.seal(0);
+    pool.begin(1, 10, 60, [] {});
+    pool.submit(1, Pool::StockClass::normal, 10, {}, [&] {
+        short_started.set_value();
+        unblock_short.wait();
+    }, 1, 0, false, 9'000);
+    const bool overlapped = short_work.wait_for(2s) == std::future_status::ready;
+    pool.submit(1, Pool::StockClass::normal, 10, {}, [&] { second_started.set_value(); }, 1, 0, false, 8'000);
+    const bool bounded = second.wait_for(20ms) == std::future_status::timeout;
+    finish_short.set_value();
+    const bool next_ran = second.wait_for(2s) == std::future_status::ready;
+    finish_heavy.set_value();
+    pool.seal(1);
+    pool.close();
+    while (auto publication = pool.next_publication()) pool.published(publication->reservation);
+    require(overlapped && bounded && next_ran && pool.metrics().at("next_day_starts_during_oldest_heavy") == 2,
+        "sealed heavy tail did not share exactly one of four workers with the next day");
+}
+
 void matching_memory() {
-    std::promise<void> entered, release, second_ready;
+    std::promise<void> entered, release, second_ready, handoff, resized;
     auto unblock = release.get_future();
     auto second = second_ready.get_future();
+    auto shrink = handoff.get_future();
+    auto done = resized.get_future();
     Pool pool(3, 120, 1, 70);
     pool.begin(0, 10, 30, [] {});
     pool.submit(0, Pool::StockClass::heavy, 10, {}, [&] {
-        pool.match_graph(60, [&](auto bytes) {
+        pool.match_graph(60, [&](auto bytes, const auto& resize) {
             require(bytes == 60, "wrong heavy graph quota");
             entered.set_value();
+            shrink.wait();
+            const bool returned = resize(30);
+            resized.set_value();
+            require(returned, "matching lease did not return unused memory");
             unblock.wait();
         });
     });
     entered.get_future().wait();
     pool.submit(0, Pool::StockClass::normal, 10, {}, [&] {
-        pool.match_graph(40, [&](auto bytes) {
+        pool.match_graph(40, [&](auto bytes, const auto&) {
             require(bytes == 40, "wrong second graph quota");
             second_ready.set_value();
         });
@@ -133,15 +198,36 @@ void matching_memory() {
     while (std::chrono::steady_clock::now() < deadline && pool.metrics().at("matching_backpressure_waits") == 0
             && second.wait_for(1ms) == std::future_status::timeout) {}
     const bool blocked = second.wait_for(0ms) == std::future_status::timeout;
+    handoff.set_value();
+    done.wait();
+    const bool admitted_after_shrink = second.wait_for(2s) == std::future_status::ready;
     release.set_value();
     pool.seal(0);
     pool.close();
     while (auto item = pool.next_publication()) pool.published(item->reservation);
     const auto metrics = pool.metrics();
-    require(blocked && second.wait_for(0ms) == std::future_status::ready
-            && metrics.at("peak_matching_reserved_bytes") == 60 && metrics.at("matching_backpressure_waits") == 1
+    require(blocked && admitted_after_shrink
+            && metrics.at("peak_matching_reserved_bytes") == 70 && metrics.at("matching_backpressure_waits") == 1
             && metrics.at("peak_reserved_bytes") <= 120,
         "matching graph reservations did not borrow and return bounded workspace");
+}
+
+void matching_memory_gate() {
+    sse340::OpeningBboMemoryGate gate(100, 80);
+    std::promise<void> ready;
+    auto started = ready.get_future();
+    gate.acquire(15);
+    auto pending = std::async(std::launch::async, [&] {
+        ready.set_value();
+        gate.acquire(30);
+        gate.release(30);
+    });
+    started.wait();
+    const bool blocked = pending.wait_for(20ms) == std::future_status::timeout;
+    gate.finish_f40();
+    pending.get();
+    gate.release(15);
+    require(blocked && gate.waits() == 1, "overlap did not wait for live F40 workspace to return");
 }
 
 void sealed_clock_memory() {
@@ -169,8 +255,11 @@ int main() {
     try {
         priority();
         memory();
+        memory_blocked_head();
         dynamic_borrow();
+        borrow_during_sealed_tail();
         matching_memory();
+        matching_memory_gate();
         sealed_clock_memory();
         return 0;
     } catch (const std::exception& error) {
