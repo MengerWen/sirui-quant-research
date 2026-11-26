@@ -6,6 +6,7 @@
 #include <bit>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <iostream>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -88,33 +89,41 @@ void s3_campaign(const fs::path& root, const fs::path& driver) {
         && setenv("AWS_SESSION_TOKEN", test::session_token, 1) == 0, "cannot set loopback S3 fixture credentials");
     auto campaign = json(root / "campaign.json");
     campaign.erase("heavy_workers");
-    campaign["days"] = Json::array();
     campaign["memory_bytes"] = 94 * gib;
-    for (const auto* date : campaign_dates) {
-        const auto dir = root / "campaign" / date;
-        auto day = json(dir / "day.json");
-        day["scratch_root"] = (root / "loopback-scratch").string();
-        day["resources"].erase("graph_overrides");
-        if (date == campaign_dates.back()) day["resources"]["query_workers"] = 16;
-        day["store"] = {{"backend", "s3"}, {"endpoint", mock.endpoint()}, {"bucket", "a2mock"}, {"prefix", "sse"}};
-        write(dir / "loopback.json", day);
-        campaign["days"].push_back((dir / "loopback.json").string());
-    }
+    campaign["prefetch_days"] = 1;
     const auto manifest = root / "loopback.json";
     const auto result_path = root / "loopback-result.json";
-    write(manifest, campaign);
-    const auto run = [&] {
+    const auto configure = [&](const std::string& prefix) {
+        campaign["days"] = Json::array();
+        for (const auto* date : campaign_dates) {
+            const auto dir = root / "campaign" / date;
+            auto day = json(dir / "day.json");
+            day["scratch_root"] = (root / "loopback-scratch").string();
+            day["resources"].erase("graph_overrides");
+            if (date == campaign_dates.back()) day["resources"]["query_workers"] = 16;
+            day["store"] = {{"backend", "s3"}, {"endpoint", mock.endpoint()}, {"bucket", "a2mock"}, {"prefix", prefix}};
+            write(dir / "loopback.json", day);
+            campaign["days"].push_back((dir / "loopback.json").string());
+        }
+        write(manifest, campaign);
+    };
+    const auto run = [&](const fs::path& executable, bool delay = false) {
+        std::cout.flush();
         const auto pid = fork();
         require(pid >= 0, "cannot fork SSE campaign fixture");
         if (!pid) {
             if (!std::freopen(result_path.c_str(), "w", stdout)) _exit(126);
-            execl(driver.c_str(), driver.c_str(), "campaign", manifest.c_str(), nullptr);
+            if (delay)
+                execl(executable.c_str(), executable.c_str(), "campaign", manifest.c_str(),
+                    "--test-heavy-delay-ms", "650", "--test-io-delay-ms", "75", nullptr);
+            else execl(executable.c_str(), executable.c_str(), "campaign", manifest.c_str(), nullptr);
             _exit(127);
         }
         int status;
         require(waitpid(pid, &status, 0) == pid && WIFEXITED(status), "SSE campaign fixture terminated");
         return WEXITSTATUS(status);
     };
+    configure("sse");
     const auto missing = root / "campaign" / campaign_dates.back() / "loopback.json";
     auto last = json(missing);
     last.erase("reference");
@@ -126,28 +135,132 @@ void s3_campaign(const fs::path& root, const fs::path& driver) {
     config.secret_key = test::secret_key;
     config.session_token = test::session_token;
     auto store = pub::s3_store(std::move(config));
-    require(run() == 1 && !store->head("sse/day_receipts/2024-07-22/model328/COMMIT.json"),
+    const auto marker = [](const std::string& prefix, const std::string& date) {
+        return prefix + "/day_receipts/" + date + "/model328/COMMIT.json";
+    };
+    const auto panel_key = [](const std::string& prefix, const std::string& date) {
+        return prefix + "/model328/shards/date=" + date + ".parquet";
+    };
+    const auto clock_key = [](const std::string& prefix, const std::string& date, const Json& commit, const Json& artifact) {
+        return prefix + "/clocks/" + date + "/" + commit.at("run_identity_sha256").get<std::string>() +
+            "/" + fs::path(artifact.at("path").get<std::string>()).filename().string();
+    };
+    require(run(driver) == 1 && !store->head(marker("sse", std::string(fixture_date))),
         "campaign accepted a missing reference or published before preflight");
     last["reference"] = nullptr;
     write(missing, last);
-    require(run() == 0, "five-day loopback S3 campaign failed");
-    const auto metrics = json(result_path).at("metrics");
+    require(run(driver, true) == 0, "five-day delayed loopback S3 campaign failed");
+    const auto result = json(result_path);
+    write(root / "loopback-delayed-result.json", result);
+    const auto& metrics = result.at("metrics");
     require(metrics.at("matching_pool_bytes") == 60 * gib && metrics.at("peak_matching_reserved_bytes") > 0
             && metrics.at("peak_reserved_bytes") <= 94 * gib,
         "five-day campaign did not use its bounded matching pool");
-    require(run() == 0, "five-day loopback S3 readback failed");
-    for (const auto* date : campaign_dates) {
-        const auto key = std::string("sse/day_receipts/") + date + "/model328/COMMIT.json";
-        const auto bytes = pub::read_object(*store, key, 4 * mib);
+    require(metrics.at("source_score_overlap_ms") > 0 && metrics.at("source_extract_overlap_ms") > 0,
+        "panel publication did not overlap next-date extraction and scoring");
+    for (const auto& day : result.at("days"))
+        require(day.at("run_profile").at("clock_score_overlap_ms") > 0,
+            "channel publication did not overlap same-date scoring");
+    require(run(driver) == 0 && json(result_path).at("metrics").at("scored_stocks") == 0,
+        "five-day loopback S3 readback rescored an accepted date");
+
+    const auto read_commit = [&](const std::string& prefix, const std::string& date) {
+        auto bytes = pub::read_object(*store, marker(prefix, date), 4 * mib);
         require(bytes.has_value(), "missing loopback S3 COMMIT");
-        const auto commit = Json::parse(bytes->bytes);
-        require(commit.at("signed_factor_comparison") == (std::string_view(date) == fixture_date),
+        auto commit = Json::parse(bytes->bytes);
+        auto body = commit;
+        body.erase("content_sha256");
+        require(bytes->bytes == pub::canonical_json(commit) + "\n" &&
+            digest(body) == commit.at("content_sha256").get<std::string>(), "loopback S3 COMMIT signature differs");
+        require(commit.at("signed_factor_comparison") == (date == fixture_date),
             "S3 campaign did not preserve the requested signed-reference scope");
-        const auto& panel = commit.at("panel");
-        pub::verify(*store, std::string("sse/model328/shards/date=") + date + ".parquet",
-            panel.at("sha256").get<std::string>(), panel.at("bytes").get<std::uint64_t>());
+        return commit;
+    };
+    const auto read_bound = [&](const std::string& key, const Json& artifact) {
+        auto object = pub::read_object(*store, key, 8 * mib);
+        require(object && object->digest.sha256 == artifact.at("sha256").get<std::string>() &&
+            object->digest.bytes == artifact.at("bytes").get<std::uint64_t>(),
+            "loopback S3 artifact SHA-256 or byte count differs");
+        return std::move(object->bytes);
+    };
+    const auto first = std::string(fixture_date);
+    const auto first_commit = read_commit("sse", first);
+    for (const std::string date : campaign_dates) {
+        const auto commit = read_commit("sse", date);
+        (void)read_bound(panel_key("sse", date), commit.at("panel"));
+        for (const auto& binding : commit.at("clock_receipts"))
+            for (const auto* role : {"payload", "manifest"})
+                (void)read_bound(clock_key("sse", date, commit, binding.at(role)), binding.at(role));
     }
+
+    if (const auto* baseline = std::getenv("SSE340_E2_BASELINE_DRIVER")) {
+        configure("serial");
+        require(run(baseline, true) == 0, "pre-change loopback S3 campaign failed");
+        const auto serial = json(result_path);
+        write(root / "loopback-baseline-result.json", serial);
+        std::size_t compared = 0;
+        for (std::size_t i = 0; i < campaign_dates.size(); ++i) {
+            const std::string date = campaign_dates[i];
+            // The old receipt subtracts rounded elapsed sums. Allow its fractional-ns residual.
+            require(serial.at("days").at(i).at("run_profile").at("clock_score_overlap_ms").get<double>() < 1e-6,
+                "pre-change fixture unexpectedly overlaps clock publication and scoring");
+            auto old_commit = read_commit("serial", date), new_commit = read_commit("sse", date);
+            require(read_bound(panel_key("serial", date), old_commit.at("panel")) ==
+                read_bound(panel_key("sse", date), new_commit.at("panel")), "baseline panel bytes differ");
+            ++compared;
+            for (const auto& [channel, clock] : old_commit.at("clock_receipts").items()) {
+                auto& candidate = new_commit.at("clock_receipts").at(channel);
+                for (const auto* role : {"payload", "manifest"}) {
+                    const auto& old_artifact = clock.at(role);
+                    auto& new_artifact = candidate.at(role);
+                    require(read_bound(clock_key("serial", date, old_commit, old_artifact), old_artifact) ==
+                        read_bound(clock_key("sse", date, new_commit, new_artifact), new_artifact),
+                        "baseline clock bytes differ");
+                    new_artifact["path"] = old_artifact.at("path");
+                    ++compared;
+                }
+            }
+            for (const auto* field : {"run_identity_sha256", "content_sha256"}) {
+                old_commit.erase(field);
+                new_commit.erase(field);
+            }
+            require(old_commit == new_commit, "baseline COMMIT differs beyond its executable identity and clock paths");
+        }
+        require(metrics.at("wall_seconds").get<double>() * 1.25 <
+            serial.at("metrics").at("wall_seconds").get<double>(), "delayed campaign wall did not improve by at least 20%");
+        std::cout << "Compared " << compared << " byte-identical data objects over five dates; "
+            << "serial/async wall seconds " << serial.at("metrics").at("wall_seconds") << '/' << metrics.at("wall_seconds") << '\n';
+    }
+
+    const auto with_failure = [&](const std::string& prefix, const auto& inject) {
+        configure(prefix);
+        inject();
+        require(run(driver) == 1, "campaign accepted a failed upload or readback: " + prefix);
+        for (const auto* date : campaign_dates)
+            require(!store->head(marker(prefix, date)), "campaign wrote COMMIT after a publication failure");
+    };
+    const auto& channel = first_commit.at("clock_receipts").at("1");
+    with_failure("bad-clock-get", [&] {
+        mock.corrupt_get_once("/a2mock/" + clock_key("bad-clock-get", first, first_commit, channel.at("payload")));
+    });
+    with_failure("bad-manifest-put", [&] {
+        mock.fail_put_once("/a2mock/" + clock_key("bad-manifest-put", first, first_commit, channel.at("manifest")));
+    });
+    with_failure("bad-manifest-get", [&] {
+        mock.corrupt_get_once("/a2mock/" + clock_key("bad-manifest-get", first, first_commit, channel.at("manifest")));
+    });
+    with_failure("bad-panel-get", [&] {
+        // The mock matches the percent-encoded request target.
+        mock.corrupt_get_once("/a2mock/bad-panel-get/model328/shards/date%3D" + first + ".parquet");
+    });
+    require(run(driver) == 0, "S3 campaign could not resume after a corrupt panel readback");
+    require(run(driver) == 0 && json(result_path).at("metrics").at("scored_stocks") == 0,
+        "S3 campaign could not reverify recovery after a corrupt panel readback");
     require(mock.signed_requests() > 0 && mock.auth_failures() == 0, "loopback S3 authentication failure");
+    std::cout << "Five delayed dates, clock/manifest/panel fault rejection and recovery; "
+        << "publication exposed " << metrics.at("publication_exposed_ms") << " ms, panel/next score overlap "
+        << metrics.at("source_score_overlap_ms") << " ms, panel/next extraction overlap "
+        << metrics.at("source_extract_overlap_ms") << " ms\n";
 }
 
 std::shared_ptr<arrow::Table> parquet_table(const fs::path& path) {

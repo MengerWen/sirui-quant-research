@@ -35,6 +35,11 @@ namespace {
 constexpr std::string_view scope_sha = "4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666";
 constexpr std::uint64_t scope_memory = 100 * gib;
 constexpr std::uint64_t fast_memory_limit = 94 * gib;
+// 频道发布共享作用域余量。每工位的峰值由 256 MiB NPZ、两份解码数组
+// （每轴最多 1600 万个 int64）和编解码临时区限定。
+constexpr unsigned clock_publication_workers = 3;
+constexpr std::uint64_t async_clock_scratch_bound = clock_publication_workers * 1280 * mib + 128 * mib;
+static_assert(fast_memory_limit + async_clock_scratch_bound <= scope_memory);
 
 std::string environment(const char* name) {
     const char* value = std::getenv(name);
@@ -934,17 +939,19 @@ struct Campaign {
 
 class FastDay {
 public:
-    FastDay(Config config, const DayClock& timer, unsigned io_delay = 0)
+    FastDay(Config config, const DayClock& timer, unsigned io_delay = 0,
+        std::shared_ptr<pub::ObjectStore> backend = {})
         : cfg(std::move(config)), clock(timer), start(clock.elapsed()),
           date(cfg.plan.date), window(midnight(date)),
-          objects(instrument_store(storage(cfg), trace, 0, io_delay)),
+          objects(instrument_store(backend ? std::move(backend) : storage(cfg), trace, 0, io_delay)),
           store(*objects, cfg.artifacts, cfg.prefix, cfg.identity, cfg.feature_manifest) {}
 
     const Config cfg;
     std::uint64_t reservation() const;
     std::optional<Json> verify();
-    void extract(std::size_t index, PriorityPool& pool, const Campaign& campaign, const OpeningRuntime* runtime);
-    Json publish(const std::string& attempt);
+    void extract(std::size_t index, PriorityPool& pool, const Campaign& campaign,
+        const OpeningRuntime* runtime, ClockPublicationWorkers& clock_workers, std::stop_source& stop);
+    Json publish(const std::string& attempt, PriorityPool& pool, PhaseTrace& campaign_trace);
 
 private:
     struct Input {
@@ -966,13 +973,14 @@ private:
     std::unique_ptr<pub::ObjectStore> objects;
     pub::ReceiptStore store;
     std::unique_ptr<DayLock> lock;
-    std::array<std::shared_ptr<const BuiltClock>, 7> clocks;
+    std::optional<ClockPublication> clock_publication;
     std::vector<OpeningFactorRow> values;
     std::vector<std::string> input_hashes;
     ds::Metrics queries;
     std::atomic_uint64_t pipe_bytes{}, score_ns{};
     std::atomic_size_t scored{}, light_overruns{};
     std::uint64_t staged_peak = 0;
+    unsigned clock_projection_workers = 0;
 };
 
 std::uint64_t FastDay::clock_reservation() const {
@@ -1086,7 +1094,8 @@ void FastDay::score(Input input, const ChannelClock& axis, const OpeningRuntime*
     if (++scored == campaign.stop_stocks) throw Interrupted("stopped during an unsigned fast day");
 }
 
-void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& campaign, const OpeningRuntime* runtime) {
+void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& campaign,
+    const OpeningRuntime* runtime, ClockPublicationWorkers& clock_workers, std::stop_source& stop) {
     const auto lock_root = cfg.scratch / store.identity_sha256() / date;
     fs::create_directories(lock_root);
     lock = std::make_unique<DayLock>(lock_root / "day.lock");
@@ -1094,6 +1103,7 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
     values.resize(cfg.score_codes.size());
     input_hashes.resize(values.size());
     auto extraction = cfg.extraction;
+    extraction.stop = stop.get_token();
     extraction.query_workers = std::min(extraction.query_workers, campaign.slots - 4);
     extraction.inflight_bytes = 3ULL * extraction.query_workers * ds::hard_bytes;
     const auto slots = 2 + extraction.query_workers + (extraction.query_workers > 1);
@@ -1103,6 +1113,12 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
         date + " fast extraction reservation exceeds shared resources");
     const auto max_stock_bytes = pool.stock_capacity() - reservation() - extraction_bytes;
     const auto clock_budget = clock_reservation();
+    const auto abort = [&pool, &stop](std::exception_ptr error) {
+        pool.fail(error);
+        stop.request_stop();
+    };
+    if (cfg.online) clock_publication.emplace(store, trace, date, fs::path{}, true, &clock_workers,
+        &pool.idle_slots(), [&pool] { pool.check(); }, abort);
     pool.acquire_service(slots, extraction_bytes, index);
     try {
         const auto begin = PhaseTrace::now();
@@ -1110,18 +1126,42 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
         auto remaining = cfg.channel_stocks;
         std::array<ClockRows, 7> clock_rows;
         std::array<std::vector<Input>, 7> waiting;
+        std::mutex staged_mutex;
         std::map<const arrow::Buffer*, unsigned> staged;
-        std::uint64_t staged_bytes = 0;
+        std::uint64_t staged_bytes = 0, finalized_clock_bytes = 0;
         const auto clock_bytes = [](const auto&... arrays) {
             return (arrays.capacity() + ...) * sizeof(Integer);
         };
+        const auto row_bytes = [&](const ClockRows& rows) {
+            return clock_bytes(rows.observed, rows.births, rows.residuals, rows.coincident_births, rows.coincident_residuals);
+        };
         const auto check_clock_budget = [&] {
-            std::uint64_t resident = 0;
-            for (const auto& axis : clocks)
-                if (axis) resident += clock_bytes(axis->axis.observed, axis->axis.births, axis->axis.residuals);
+            auto resident = finalized_clock_bytes;
             for (const auto& rows : clock_rows)
-                resident += clock_bytes(rows.observed, rows.births, rows.residuals, rows.coincident_births, rows.coincident_residuals);
+                resident += row_bytes(rows);
             require(resident <= clock_budget, date + " retained channel clocks exceed fast_clock_bytes");
+        };
+        const auto try_stage = [&](const PriorityPool::Buffers& buffers, std::uint64_t sequences = 0) {
+            const std::lock_guard lock(staged_mutex);
+            auto added = sequences;
+            for (const auto& buffer : buffers)
+                if (!staged.contains(buffer.get())) added += buffer->capacity();
+            if (added > cfg.packet_memory - staged_bytes) return false;
+            for (const auto& buffer : buffers) ++staged[buffer.get()];
+            staged_bytes += added;
+            staged_peak = std::max(staged_peak, staged_bytes);
+            return true;
+        };
+        const auto unstage = [&](const PriorityPool::Buffers& buffers, std::uint64_t sequences = 0) {
+            const std::lock_guard lock(staged_mutex);
+            for (const auto& buffer : buffers) {
+                const auto occupied = staged.find(buffer.get());
+                if (!--occupied->second) {
+                    staged_bytes -= buffer->capacity();
+                    staged.erase(occupied);
+                }
+            }
+            staged_bytes -= sequences;
         };
         std::vector<bool> delivered(values.size());
         auto plan = cfg.plan;
@@ -1168,70 +1208,150 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
                     }
                 }, workers, sequence_bytes, dynamic, rows);
         };
-        queries = ds::stream(plan, fetch, [&](ds::Stock stock) {
+        // 频道各自封口，结果先交给评分与发布，归并仍由有序收据完成。
+        // 借来的计算许可只覆盖建钟，队列背压时归还给股票评分。
+        std::array<std::future<void>, 7> finalizers;
+        const auto finalize = [&](Integer channel) {
+            finalized_clock_bytes += row_bytes(clock_rows.at(channel));
+            auto permit = std::make_unique<OpeningWorkerLease>(&pool.idle_slots(), 1);
+            const bool parallel = permit->count() > 1;
+            auto finish = [&, channel, rows = std::exchange(clock_rows.at(channel), {}),
+                ready = std::move(waiting.at(channel)), permit = std::move(permit)]() mutable {
+                try {
+                    pool.check();
+                    const auto started = PhaseTrace::now();
+                    const auto clock_axis = std::make_shared<const BuiltClock>(
+                        finish_clock(std::move(rows), channel, date, cfg.input_sha));
+                    trace.record(Phase::clock_build, started);
+                    permit->release();
+                    clock_publication->submit(clock_axis);
+                    std::stable_sort(ready.begin(), ready.end(), [](const Input& a, const Input& b) {
+                        return a.rows > b.rows;
+                    });
+                    for (auto& job : ready) {
+                        const auto buffers = job.buffers;
+                        const auto sequence_bytes = job.sequences.capacity() * sizeof(Integer);
+                        enqueue(std::move(job), {clock_axis, &clock_axis->axis});
+                        unstage(buffers, sequence_bytes);
+                    }
+                } catch (...) {
+                    permit->release();
+                    abort(std::current_exception());
+                    throw;
+                }
+            };
+            if (parallel) finalizers.at(channel) = std::async(std::launch::async, std::move(finish));
+            else finish();
+        };
+        const auto join_finalizers = [&] {
+            for (auto& finished : finalizers)
+                if (finished.valid()) finished.get();
+        };
+        const auto accept_clock_rows = [&](Input job, Integer channel, ClockRows rows, bool is_staged) {
+            const auto started = PhaseTrace::now();
+            append_clock_rows(clock_rows.at(channel), rows);
+            check_clock_budget();
+            trace.record(Phase::clock_build, started);
+            if (job.index != values.size()) {
+                job.sequences = std::move(rows.observed);
+                const auto bytes = job.sequences.capacity() * sizeof(Integer);
+                if (!try_stage({}, bytes)) {
+                    join_finalizers();
+                    require(try_stage({}, bytes), date + " A1 inputs waiting for clocks exceed pending_packet_bytes");
+                }
+                waiting.at(channel).push_back(std::move(job));
+            } else if (is_staged) unstage(job.buffers);
+            if (!--remaining.at(channel)) finalize(channel);
+        };
+        struct ClockInput {
+            Input job;
+            Integer channel;
+        };
+        // 24 股或 25.6 万行一批。大股单独处理，页缓冲按物理 backing 去重计量。
+        constexpr std::size_t projection_batch_stocks = 24;
+        constexpr std::uint64_t projection_batch_rows = 256'000;
+        std::vector<ClockInput> clock_inputs;
+        clock_inputs.reserve(projection_batch_stocks);
+        std::array<unsigned, 7> queued_channels{};
+        std::uint64_t queued_rows = 0;
+        const auto flush_clocks = [&] {
+            if (clock_inputs.empty()) return;
+            pool.check();
+            std::vector<ClockRows> projected(clock_inputs.size());
+            {
+                const auto started = PhaseTrace::now();
+                OpeningWorkerLease cpu(&pool.idle_slots(),
+                    queued_rows >= 16'384 ? std::min(5, static_cast<int>(clock_inputs.size()) - 1) : 0);
+                const auto workers = score_opening_blocks(clock_inputs.size(), cpu, 1, [&](int, std::size_t i) {
+                    const auto& item = clock_inputs[i];
+                    projected[i] = collect_clock_rows(item.job.stock, window, item.channel);
+                });
+                clock_projection_workers = std::max(clock_projection_workers, static_cast<unsigned>(workers));
+                trace.record(Phase::clock_build, started);
+            }
+            for (std::size_t i = 0; i < clock_inputs.size(); ++i) {
+                auto& item = clock_inputs[i];
+                accept_clock_rows(std::move(item.job), item.channel, std::move(projected[i]), true);
+            }
+            clock_inputs.clear();
+            queued_channels.fill(0);
+            queued_rows = 0;
+        };
+        const auto consume = [&](ds::Stock stock) {
             pool.check();
             const auto position = std::ranges::lower_bound(cfg.score_codes, stock.code);
             const bool need_score = position != cfg.score_codes.end() && *position == stock.code;
             const auto& stocks = cfg.input.at("stocks");
             const auto channel = cfg.online ? cfg.clock_channels.at(stock.code) : stocks.at(stock.code).at("channel").get<Integer>();
-            ClockRows rows;
-            if (cfg.online) {
-                const auto started = PhaseTrace::now();
-                rows = collect_clock_rows(stock, window, channel);
-                append_clock_rows(clock_rows.at(channel), rows);
-                check_clock_budget();
-                trace.record(Phase::clock_build, started);
-            }
+            auto ordinal = values.size();
             if (need_score) {
-                const auto ordinal = static_cast<std::size_t>(position - cfg.score_codes.begin());
+                ordinal = static_cast<std::size_t>(position - cfg.score_codes.begin());
                 require(stock.date == date && !delivered[ordinal], "duplicate or invalid A1 stock-day in fast scorer");
                 delivered[ordinal] = true;
-                std::uint64_t count = 0;
-                for (const auto& [table, input] : stock.tables) {
-                    (void)table;
-                    count += input.table->num_rows();
-                }
-                auto buffers = stock_buffers(stock);
-                Input job{std::move(stock), std::move(buffers), std::move(rows.observed), count, ordinal};
-                if (cfg.online) {
-                    for (const auto& buffer : job.buffers)
-                        if (++staged[buffer.get()] == 1) staged_bytes += buffer->capacity();
-                    staged_bytes += job.sequences.capacity() * sizeof(Integer);
-                    require(staged_bytes <= cfg.packet_memory, date + " A1 inputs waiting for clocks exceed pending_packet_bytes");
-                    staged_peak = std::max(staged_peak, staged_bytes);
-                    waiting.at(channel).push_back(std::move(job));
-                } else enqueue(std::move(job), {signed_clocks, &signed_clocks->at(channel)});
             }
-            if (cfg.online && !--remaining.at(channel)) {
-                const auto started = PhaseTrace::now();
-                auto clock_axis = std::make_shared<const BuiltClock>(
-                    finish_clock(std::move(clock_rows.at(channel)), channel, date, cfg.input_sha));
-                trace.record(Phase::clock_build, started);
-                clocks.at(channel) = clock_axis;
-                auto& ready = waiting.at(channel);
-                std::stable_sort(ready.begin(), ready.end(), [](const Input& a, const Input& b) {
-                    return a.rows > b.rows;
-                });
-                for (auto& job : ready) {
-                    for (const auto& buffer : job.buffers) {
-                        auto occupied = staged.find(buffer.get());
-                        if (!--occupied->second) {
-                            staged_bytes -= buffer->capacity();
-                            staged.erase(occupied);
-                        }
-                    }
-                    staged_bytes -= job.sequences.capacity() * sizeof(Integer);
-                    enqueue(std::move(job), {clock_axis, &clock_axis->axis});
-                }
-                ready.clear();
+            std::uint64_t count = 0;
+            for (const auto& [table, input] : stock.tables) {
+                (void)table;
+                count += input.table->num_rows();
             }
-        }, extraction);
-        const auto extract_done = PhaseTrace::now();
-        trace.record(Phase::extract, begin, extract_done);
-        if (queries.drain_seconds > 0.0) {
-            const auto drain = std::chrono::duration_cast<Tick::duration>(
-                std::chrono::duration<double>(queries.drain_seconds));
-            trace.record(Phase::io, std::max(begin, extract_done - drain), extract_done);
+            auto buffers = stock_buffers(stock);
+            Input job{std::move(stock), std::move(buffers), {}, count, ordinal};
+            if (!cfg.online) {
+                if (need_score) enqueue(std::move(job), {signed_clocks, &signed_clocks->at(channel)});
+                return;
+            }
+            if (queued_rows + count > projection_batch_rows) flush_clocks();
+            if (!try_stage(job.buffers)) {
+                flush_clocks();
+                join_finalizers();
+                if (!try_stage(job.buffers)) {
+                    require(!need_score, date + " A1 inputs waiting for clocks exceed pending_packet_bytes");
+                    const auto started = PhaseTrace::now();
+                    auto rows = collect_clock_rows(job.stock, window, channel);
+                    trace.record(Phase::clock_build, started);
+                    accept_clock_rows(std::move(job), channel, std::move(rows), false);
+                    return;
+                }
+            }
+            clock_inputs.push_back({std::move(job), channel});
+            queued_rows += count;
+            if (++queued_channels.at(channel) == remaining.at(channel) ||
+                clock_inputs.size() == projection_batch_stocks || queued_rows >= projection_batch_rows) flush_clocks();
+        };
+        try {
+            queries = ds::stream(plan, fetch, consume, extraction);
+            flush_clocks();
+            const auto extract_done = PhaseTrace::now();
+            trace.record(Phase::extract, begin, extract_done);
+            if (queries.drain_seconds > 0.0) {
+                const auto drain = std::chrono::duration_cast<Tick::duration>(
+                    std::chrono::duration<double>(queries.drain_seconds));
+                trace.record(Phase::io, std::max(begin, extract_done - drain), extract_done);
+            }
+            join_finalizers();
+        } catch (...) {
+            abort(std::current_exception());
+            throw;
         }
         require(queries.stocks == cfg.plan.codes.size() && std::ranges::all_of(delivered, [](bool value) { return value; }) &&
             staged_bytes == 0 && std::ranges::all_of(remaining, [](auto count) { return count == 0; }),
@@ -1244,23 +1364,30 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
     pool.seal(index);
 }
 
-Json FastDay::publish(const std::string& attempt) {
+Json FastDay::publish(const std::string& attempt, PriorityPool& pool, PhaseTrace& campaign_trace) {
     require(scored == values.size(), date + " incomplete fast stock pool");
     const auto publishing = PhaseTrace::now();
     const auto publish_started = clock.elapsed();
-    Json clock_receipts = Json::object();
-    if (cfg.online) {
-        ClockPublication publication(store, trace, date, {}, false);
-        for (auto& channel : std::span(clocks).subspan(1)) {
-            publication.submit(std::move(channel));
-        }
-        clock_receipts = publication.finish();
-    }
     const auto relative = fast_panel_path(date);
-    const auto panel = fast_parquet(date, cfg.score_codes, cfg.columns.at("factors"), values);
+    auto panel_started = publishing;
+    const auto panel = [&] {
+        auto& slots = pool.idle_slots();
+        slots.acquire();
+        const auto release = [](OpeningWorkerSlots* slots) { slots->release(); };
+        const std::unique_ptr<OpeningWorkerSlots, decltype(release)> cpu(&slots, release);
+        panel_started = PhaseTrace::now();
+        trace.record(Phase::panel_slot_wait, publishing, panel_started);
+        pool.check();
+        return fast_parquet(date, cfg.score_codes, cfg.columns.at("factors"), values);
+    }();
     // A2's publish_bytes finishes with an independent HEAD and full SHA-256 GET.
     const std::string_view panel_bytes(reinterpret_cast<const char*>(panel->data()), panel->size());
     const auto panel_sha = pub::publish_bytes(*objects, store.object_key(relative), panel_bytes);
+    const auto before_clock_join = PhaseTrace::now();
+    trace.record(Phase::source_publish, panel_started, before_clock_join);
+    auto clock_receipts = cfg.online ? clock_publication->finish() : Json::object();
+    const auto commit_started = PhaseTrace::now();
+    if (cfg.online) trace.record(Phase::clock_publish_wait, before_clock_join, commit_started);
     Json identities = Json::object();
     for (std::size_t i = 0; i < input_hashes.size(); ++i) identities[cfg.score_codes[i]] = input_hashes[i];
     Json commit{{"schema_version", "sse340-production-fast-commit-v1"}, {"date", date}, {"attempt", attempt},
@@ -1269,12 +1396,14 @@ Json FastDay::publish(const std::string& attempt) {
         {"signed_factor_comparison", !cfg.reference.is_null()},
         {"panel", {{"path", store.artifact_path(relative).string()}, {"sha256", panel_sha.sha256}, {"bytes", panel_sha.bytes}}}};
     commit["content_sha256"] = digest(commit);
+    pool.check();
     const auto marker = store.write_json(fast_commit_path(date), commit);
     const auto independent = pub::read_object(*objects, store.object_key(fast_commit_path(date)), 4 * mib);
     require(independent && independent->digest == marker && Json::parse(independent->bytes) == commit,
         date + " independent fast COMMIT readback differs");
-    trace.record(Phase::source_publish, publishing);
+    trace.record(Phase::source_publish, commit_started);
     const auto finish = clock.elapsed();
+    campaign_trace.append_date(trace);
     std::clog << "production-fast " << date << " committed " << panel_sha.sha256 << '\n';
     return {{"complete", true}, {"date", date}, {"rows", values.size()}, {"factor_columns", OpeningFactorRow{}.size()},
         {"run_identity_sha256", store.identity_sha256()}, {"day_receipt_sha256", marker.sha256},
@@ -1284,6 +1413,7 @@ Json FastDay::publish(const std::string& attempt) {
         {"signed_factor_comparison", !cfg.reference.is_null()}, {"stock_worker_wall_seconds", score_ns.load() * 1e-9},
         {"publication_seconds", finish - publish_started}, {"business_wall_seconds", finish - start},
         {"pending_input_peak_bytes", staged_peak}, {"pipe_bytes", pipe_bytes.load()},
+        {"clock_projection_peak_workers", clock_projection_workers},
         {"light_stock_overruns_50ms", light_overruns.load()}, {"queries", queries.json()},
         {"run_profile", trace.profile(cfg.live, true)}};
 }
@@ -1323,6 +1453,20 @@ Json run_fast(const DayClock& clock, const Campaign& campaign, Config first) {
     };
     std::vector<Json> results(campaign.days.size());
     std::vector<std::string> identities(results.size());
+    // 同一端点的日期共用 A2 的连接缓存。不同 CA 或端点仍使用独立会话。
+    Json s3_config;
+    std::shared_ptr<pub::ObjectStore> s3_backend;
+    const auto backend_for = [&](const Config& cfg) -> std::shared_ptr<pub::ObjectStore> {
+        if (cfg.store_config.at("backend") != "s3") return storage(cfg);
+        auto binding = cfg.store_config;
+        binding.erase("prefix");
+        if (binding.contains("ca_bundle")) binding["ca_bundle"] = resolve(cfg.directory, binding, "ca_bundle").string();
+        if (s3_config != binding) {
+            s3_backend = storage(cfg);
+            s3_config = std::move(binding);
+        }
+        return s3_backend;
+    };
     std::optional<OpeningRuntime> runtime;
     const auto startup = clock.elapsed();
     std::string previous;
@@ -1338,7 +1482,8 @@ Json run_fast(const DayClock& clock, const Campaign& campaign, Config first) {
         if (resources.contains("graph_overrides") && !resources.at("graph_overrides").empty())
             dynamic_graphs = false;
         identities[i] = config_identity(cfg);
-        FastDay day(std::move(cfg), clock);
+        auto backend = backend_for(cfg);
+        FastDay day(std::move(cfg), clock, 0, std::move(backend));
         if (auto restored = day.verify()) results[i] = std::move(*restored);
     }
     const auto preflight_seconds = clock.elapsed() - startup;
@@ -1351,25 +1496,22 @@ Json run_fast(const DayClock& clock, const Campaign& campaign, Config first) {
     // Keep the two day clocks, source buffers and base stock workspaces in a
     // bounded partition. Only the matching stages borrow the other partition.
     const auto matching_bytes = dynamic_graphs ? std::min(60 * gib, campaign.memory - 32 * gib) : 0;
+    PhaseTrace campaign_trace;
+    std::stop_source stop;
     PriorityPool pool(campaign.slots, campaign.memory, campaign.prefetch, matching_bytes);
+    ClockPublicationWorkers clock_workers(clock_publication_workers);
     std::jthread publisher([&] {
         try {
             unsigned committed = 0;
             while (auto publication = pool.next_publication()) {
-                pool.acquire_service(1, 0, std::nullopt);
-                try {
-                    publication->work();
-                } catch (...) {
-                    pool.release_service(1, 0, true);
-                    throw;
-                }
-                pool.release_service(1, 0, true);
+                publication->work();
                 publication->work = {};
-                pool.published(publication->reservation);
                 if (++committed == campaign.stop_days) throw Interrupted("stopped after a verified fast day COMMIT");
+                pool.published(publication->reservation);
             }
         } catch (...) {
             pool.fail(std::current_exception());
+            stop.request_stop();
         }
     });
     // Each unaccepted entry is inspected before handing that entry to the publisher.
@@ -1379,18 +1521,28 @@ Json run_fast(const DayClock& clock, const Campaign& campaign, Config first) {
             if (!results[i].is_null()) continue;
             auto cfg = i == 0 ? first : Config(campaign.days[i], "production-fast", true);
             require(config_identity(cfg) == identities[i], "day configuration changed after campaign preflight");
-            auto day = std::make_shared<FastDay>(std::move(cfg), clock, campaign.test_io_delay);
+            auto backend = backend_for(cfg);
+            auto day = std::make_shared<FastDay>(std::move(cfg), clock, campaign.test_io_delay, std::move(backend));
             pool.begin(i, day->reservation(), day->cfg.compute_bytes,
-                [&, i, day] { results[i] = day->publish(campaign.attempt); });
-            day->extract(i, pool, campaign, runtime ? &*runtime : nullptr);
+                [&, i, day] { results[i] = day->publish(campaign.attempt, pool, campaign_trace); });
+            day->extract(i, pool, campaign, runtime ? &*runtime : nullptr, clock_workers, stop);
         }
     } catch (...) {
         pool.fail(std::current_exception());
+        stop.request_stop();
     }
     pool.close();
     publisher.join();
     pool.check();
     auto metrics = pool.metrics();
+    const auto publication_profile = campaign_trace.profile(live, true);
+    metrics["compute_publish_overlap_seconds"] = publication_profile.at("source_score_overlap_ms").get<double>() / 1000;
+    metrics["cross_day_overlap_seconds"] = publication_profile.at("cross_day_overlap_ms").get<double>() / 1000;
+    for (const auto* field : {"source_score_overlap_ms", "source_extract_overlap_ms", "publication_exposed_ms",
+            "clock_publish_wait_ms", "panel_slot_wait_ms"})
+        metrics[field] = publication_profile.at(field);
+    metrics["clock_publication_workers"] = clock_publication_workers;
+    metrics["async_clock_scratch_bound_bytes"] = async_clock_scratch_bound;
     std::uint64_t pipes = 0, stocks = 0;
     for (const auto& day : results) {
         pipes += day.value("pipe_bytes", std::uint64_t{});
