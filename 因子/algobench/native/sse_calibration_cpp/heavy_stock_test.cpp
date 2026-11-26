@@ -156,6 +156,104 @@ void graph_admission() {
     }
 }
 
+void graph_abba(unsigned days, unsigned workers) {
+    using namespace sse340;
+    constexpr auto capacity = 255ULL << 28;
+    constexpr std::size_t count = 66'000;
+    constexpr std::size_t stocks = 16;
+    std::vector<Lifecycle> lives(count);
+    std::vector<F40Episode> episodes;
+    OpeningCandidateStock stock{Window(0), {}, {}, {}, {}, {}, {}, {}};
+    for (std::size_t i = 0; i < count; ++i) {
+        auto& life = lives[i];
+        life.order_id = i + 1;
+        life.submit_seq = 4 * i + 4;
+        life.submit_ts = 100 * i + 100;
+        life.price = 10'000;
+        life.quantity = 100;
+        life.count_eligible = true;
+        stock.orders.push_back({&life, nullptr, nullptr, i < count / 2 ? Side::buy : Side::sell, false});
+        episodes.push_back({i, life.price, life.submit_ts - 1, life.submit_seq - 1, 100.0});
+    }
+    const F40CandidateOptions options{second, 2, 10, .15, 100.0, 2, 1, .55, 100.0, true};
+    const auto old_bytes = opening_f40_graph_bytes(stock, episodes, options, capacity);
+    const auto new_bytes = f40_graph_reservation(stock, episodes, options, capacity);
+    require(old_bytes >= Integer(capacity / 2) && new_bytes < old_bytes / 50,
+        "time-only estimate did not reproduce false graph pressure");
+    std::string expected;
+    for (const bool candidate : {false, true, true, false}) {
+        szse_calibration::GraphPool pool(capacity, capacity);
+        const auto begin = Clock::now();
+        const auto cpu = std::clock();
+        std::vector<std::array<std::string, stocks>> bits(days);
+        using Interval = std::pair<Clock::time_point, Clock::time_point>;
+        std::vector<std::array<Interval, stocks>> intervals(days);
+        const auto work = [&](std::size_t day, std::size_t ordinal, auto* slots) {
+            const auto bytes = candidate ? f40_graph_reservation(stock, episodes, options, capacity)
+                                         : opening_f40_graph_bytes(stock, episodes, options, capacity);
+            const auto matching = [&] {
+                const auto lease = pool.acquire(bytes, slots);
+                auto& [start, end] = intervals[day][ordinal];
+                start = Clock::now();
+                auto result = match_f40_opening_with_cost(stock, episodes, options, bytes, slots, {});
+                end = Clock::now();
+                return result;
+            }();
+            require(matching.selected.size() == count, "graph fixture lost F40 edges");
+            std::string encoded;
+            encoded.reserve(count * 3 * sizeof(std::uint64_t));
+            for (const auto& edge : matching.selected) {
+                const std::array value{std::uint64_t(edge.episode), std::uint64_t(edge.replacement),
+                    std::bit_cast<std::uint64_t>(edge.weight)};
+                encoded.append(reinterpret_cast<const char*>(value.data()), sizeof(value));
+            }
+            bits[day][ordinal] = feed::sha256(encoded);
+        };
+        CalibrationSchedule<std::size_t, decltype(work)> pipeline(workers, 0, 128, days, work);
+        std::jthread producer([&] {
+            try {
+                for (std::size_t day = 0; day < days; ++day)
+                    pipeline.read_day(day, [&](auto) {
+                        for (std::size_t i = 0; i < stocks; ++i) pipeline.submit(day, i, 1, 1, i == 0);
+                    });
+            } catch (...) {
+                pipeline.fail(std::current_exception());
+            }
+        });
+        for (std::size_t day = 0; day < days; ++day) pipeline.reduce_day(day, [] {});
+        producer.join();
+        pipeline.finish();
+        const auto wall = std::chrono::duration<double>(Clock::now() - begin).count();
+        const auto core = static_cast<double>(std::clock() - cpu) / CLOCKS_PER_SEC;
+        std::vector<std::tuple<Clock::time_point, std::size_t, int>> endpoints;
+        for (std::size_t day = 0; day < days; ++day)
+            for (const auto& [start, end] : intervals[day]) {
+                endpoints.emplace_back(start, day, 1);
+                endpoints.emplace_back(end, day, -1);
+            }
+        std::ranges::sort(endpoints);
+        std::vector<int> active(days);
+        Clock::duration match_overlap{};
+        auto previous = std::get<0>(endpoints.front());
+        for (const auto& [at, day, change] : endpoints) {
+            if (std::ranges::count_if(active, [](int count) { return count > 0; }) > 1)
+                match_overlap += at - previous;
+            previous = at;
+            active[day] += change;
+        }
+        const auto digest = hash(bits);
+        if (expected.empty()) expected = digest;
+        require(expected == digest, "admission changed the selected F40 identities or binary64 weights");
+        const auto peak = pool.metrics().at("peak_admitted_bytes").get<std::uint64_t>();
+        require(peak <= capacity && (!candidate || peak < capacity / 20), "admission inflated graph capacity");
+        std::cout << "graph days=" << days << " threads=" << workers << " arm=" << (candidate ? 'B' : 'A')
+            << " wall=" << wall << " cpu=" << core << " effective=" << core / wall
+            << " admitted_match_overlap=" << std::chrono::duration<double>(match_overlap).count()
+            << " stock_overlap=" << pipeline.overlap_seconds() << " graph_bytes=" << peak
+            << " stock_bytes=" << (candidate ? new_bytes : old_bytes) << " sha256=" << digest << '\n';
+    }
+}
+
 void check_date_lookahead() {
     using namespace std::chrono_literals;
     std::promise<void> first_date, third_date;
@@ -326,6 +424,14 @@ void pipeline_abba(int tail_repeats, unsigned only_workers) {
 int main(int argc, [[maybe_unused]] char** argv) {
     try {
 #ifndef SSE_CALIBRATION_BASELINE
+        if (argc > 1 && std::string_view(argv[1]) == "--graph-abba") {
+            const auto days = argc > 2 ? std::stoul(argv[2]) : 1;
+            const auto workers = argc > 3 ? std::stoul(argv[3]) : 16;
+            require(days == 1 || days == 3, "invalid graph ABBA date count");
+            require(workers == 1 || workers == 4 || workers == 16, "invalid graph ABBA worker count");
+            graph_abba(days, workers);
+            return 0;
+        }
         if (argc > 1 && std::string_view(argv[1]) == "--pipeline-abba") {
             const auto tail_repeats = argc > 2 ? std::stoi(argv[2]) : 2;
             const auto workers = argc > 3 ? std::stoul(argv[3]) : 0;

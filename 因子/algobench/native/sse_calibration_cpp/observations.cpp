@@ -73,10 +73,9 @@ std::array<std::array<std::vector<double>, 2>, 2> bbo_support(const OpeningCandi
     });
     std::vector<std::optional<Local>> locals(limit);
     const auto workers = std::max<std::size_t>(1, std::min(count, limit));
-    OpeningWorkerLease slots(resources.idle_slots, workers - 1);
     auto active_options = options;
     active_options.active_pure = true;
-    opening_cpp::score_opening_blocks(count, slots, workers, [&](int worker, std::size_t job) {
+    const auto score = [&](int worker, std::size_t job) {
         auto& local = locals[worker];
         if (!local) local.emplace(axes, moves, options.pair);
         const auto consume = [&](const BboOldOrder& old, const BboAction& action,
@@ -139,11 +138,15 @@ std::array<std::array<std::vector<double>, 2>, 2> bbo_support(const OpeningCandi
             visit_candidate_window(stock, options.pair, i, candidate_range(stock, options.pair, i), counts, visit);
             consume(old, cancel_action, cancel_ranges, passive_max, active_max);
         }
-    });
+    };
+    {
+        OpeningWorkerLease slots(resources.idle_slots, workers - 1);
+        opening_cpp::score_opening_blocks(count, slots, workers, score);
+    }
     Winners result;
     for (auto& variant : result)
         for (auto& values : variant) values.resize(moves.size());
-    for (const auto& local : locals) {
+    for (auto& local : locals) {
         if (!local) continue;
         std::size_t offset = 0;
         for (const auto& lane : local->lanes) {
@@ -155,6 +158,7 @@ std::array<std::array<std::vector<double>, 2>, 2> bbo_support(const OpeningCandi
                     }
             offset += lane.winners[0][0].size();
         }
+        local.reset();
     }
     return result;
 }
