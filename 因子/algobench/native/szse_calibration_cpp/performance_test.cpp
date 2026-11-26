@@ -452,11 +452,15 @@ Json structural(unsigned workers) {
     return signatures;
 }
 
-StockDay dense_quotes(std::int64_t orders) {
+StockDay dense_quotes(std::int64_t orders, std::int64_t quote_cycles = 96, bool sell = false) {
     using namespace szse344;
     StockDay day{"2024-12-30", "001391", 0, 1, {}, {}, {}, {}};
     std::int64_t sequence = 0;
     const auto order = [&](std::int64_t price, std::string_view side, std::int64_t quantity = 100) {
+        if (sell) {
+            price = 201'000 - price;
+            side = side == "B" ? "S" : "B";
+        }
         ++sequence;
         day.events.push_back({Kind::order, sequence, 1, opening + sequence * 1000,
                               quantity, price, sequence, 0, 0, side, "L"});
@@ -470,7 +474,7 @@ StockDay dense_quotes(std::int64_t orders) {
     order(101'000, "S");
     std::vector<std::int64_t> old;
     for (std::int64_t i = 0; i < orders; ++i) old.push_back(order(100'000 + i % 8, "B"));
-    for (std::int64_t i = 0; i < 96; ++i) {
+    for (std::int64_t i = 0; i < quote_cycles; ++i) {
         cancel(order(100'600 + i % 4, "B"));
         cancel(order(100'900 - i % 3, "S"));
     }
@@ -490,6 +494,36 @@ std::string dense_bbo(unsigned workers, std::int64_t orders) {
     return hash(Json(observations));
 }
 
+std::string ordinary_bbo(unsigned workers, std::size_t stocks) {
+    constexpr std::size_t days = 5;
+    std::vector<std::string> signatures(days * stocks);
+    StockPipeline pipeline(workers, 0, 64 * stocks, days,
+        [&](std::size_t day, source::Stock stock, WorkerSlots* slots) -> std::uint64_t {
+            const auto i = std::stoul(stock.code);
+            const auto input = dense_quotes(50 + (i * 13 + day * 17) % 71, 4 + (i + day) % 24, i % 2 != 0);
+            const Scales scales{.5, 8000., 1., 5., 5., 5.};
+            signatures[day * stocks + i] = hash(Json(structural_observations(input, scales, gib, slots)));
+            return 0;
+        });
+    std::jthread producer([&] {
+        try {
+            for (std::size_t day = 0; day < days; ++day) {
+                pipeline.read_day(day, [&](std::stop_token) {
+                    for (std::size_t i = 0; i < stocks; ++i)
+                        pipeline.submit(day, {"2026-04-21", std::to_string(i), {}}, 32, 0);
+                });
+            }
+        } catch (...) {
+            pipeline.fail(std::current_exception());
+        }
+    });
+    for (std::size_t day = 0; day < days; ++day) {
+        pipeline.drain(day);
+        pipeline.retire(day);
+    }
+    return hash(Json(signatures));
+}
+
 std::string dense_kernel(unsigned workers, std::int64_t orders) {
     const auto day = dense_quotes(orders);
     WorkerSlots slots(workers - 1);
@@ -502,6 +536,13 @@ int main(int argc, char** argv) {
         if (argc == 2 && std::string_view(argv[1]) == "structural") {
             abba("structural", [](bool optimized) { return structural(optimized ? 16 : 1); });
             require(structural(1) == structural(4), "structural support changed by workers");
+            return 0;
+        }
+        if (argc == 4 && std::string_view(argv[1]) == "ordinary-bbo") {
+            const auto workers = static_cast<unsigned>(std::stoul(argv[2]));
+            const auto stocks = std::stoul(argv[3]);
+            require(workers >= 1 && workers <= 16 && stocks > 0, "ordinary fixture expects workers and stock count");
+            std::cout << ordinary_bbo(workers, stocks) << '\n';
             return 0;
         }
         if (argc == 4 && (std::string_view(argv[1]) == "dense-bbo" || std::string_view(argv[1]) == "dense-kernel")) {
@@ -552,6 +593,9 @@ int main(int argc, char** argv) {
             require(dense_bbo(workers, 800) == dense, "dense BBO support differs from the frozen native baseline");
             require(dense_kernel(workers, 800) == distances, "dense kernel support differs from the frozen native baseline");
         }
+        constexpr std::string_view replacement_batch = "4d6e9c7402fa9b88e24cde21e8e4b554912c42b5d466c127b097f30fbbf39fa8";
+        for (const auto workers : {1U, 4U, 16U})
+            require(dense_bbo(workers, 2200) == replacement_batch, "replacement batches changed BBO support");
         shared_support_budget();
         resident_support();
         for (const auto days : {5, 683})
