@@ -287,15 +287,17 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
         if (admission) admission->run(bytes, work);
         else work(maximum);
     };
-    // 两个匹配器的并发峰值在同一次池准入中计量。
-    if (may_overlap && f40_bytes >= (96LL << 20)) {
-        const auto bbo_bytes = opening_bbo_graph_bytes(stock, moves, p.bbo, maximum);
-        admit(f40_bytes + std::min(bbo_bytes, maximum - f40_bytes), [&](Integer bytes) {
-            opening_cpp::OpeningGraphBudget budget(bytes);
+    const bool overlap_candidate = may_overlap && f40_bytes >= (96LL << 20) && f40_bytes < maximum;
+    const auto bbo_bytes = admission || overlap_candidate
+        ? opening_bbo_graph_bytes(stock, moves, p.bbo, maximum) : maximum;
+    // F42 用自己的完整扫描额度切块和准备缓存。额度装不下时，匹配器依次使用账户预算。
+    if (overlap_candidate && bbo_bytes <= maximum - f40_bytes) {
+        admit(f40_bytes + bbo_bytes, [&](Integer bytes) {
+            opening_cpp::OpeningGraphBudget f40_budget(f40_bytes), bbo_budget(bbo_bytes);
+            if (bytes < f40_bytes + bbo_bytes) throw OpeningBudgetExceeded();
             Clock::time_point f40_finished, bbo_started, bbo_finished;
             std::future<void> bbo_job;
             const auto launch_bbo = [&] {
-                if (budget.available() < std::min(bbo_bytes, Integer{default_graph_bytes})) return false;
                 if (!resources.idle_slots->try_acquire()) return false;
                 const auto release = [](auto* slots) { slots->release(); };
                 std::unique_ptr<OpeningWorkerSlots, decltype(release)> permit(resources.idle_slots, release);
@@ -303,30 +305,22 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
                     const auto worker = std::move(permit);
                     if (matching_overlap_ns) bbo_started = Clock::now();
                     bbo = measure(f42_match_ns, [&] {
-                        return opening_bbo_matches_shared(stock, moves, p.bbo, budget,
+                        return opening_bbo_matches_shared(stock, moves, p.bbo, bbo_budget,
                             resources.idle_slots, bbo_sink, resources.timings);
                     });
                     if (matching_overlap_ns) bbo_finished = Clock::now();
                 });
                 return true;
             };
-            try {
-                f40 = measure(f40_match_ns, [&] {
-                    return match_f40_opening_shared(stock, episodes, p.f40, budget, resources.idle_slots,
-                        resources.timings, launch_bbo);
-                });
-                f40_done = true;
-                if (matching_overlap_ns) f40_finished = Clock::now();
-            } catch (const OpeningBudgetExceeded&) {
-                // 等并行任务归还工作区后，单独重试未完成的图。
-            }
+            f40 = measure(f40_match_ns, [&] {
+                return match_f40_opening_shared(stock, episodes, p.f40, f40_budget, resources.idle_slots,
+                    resources.timings, launch_bbo);
+            });
+            f40_done = true;
+            if (matching_overlap_ns) f40_finished = Clock::now();
             if (bbo_job.valid()) {
-                try {
-                    bbo_job.get();
-                    bbo_done = true;
-                } catch (const OpeningBudgetExceeded&) {
-                    // 并发失败的图在下方按原来的串行次序重试。
-                }
+                bbo_job.get();
+                bbo_done = true;
             }
             if (matching_overlap_ns && f40_done && bbo_done && bbo_started < f40_finished)
                 *matching_overlap_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -358,8 +352,7 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
         }
     }
     if (!bbo_done) {
-        const auto bytes = admission ? opening_bbo_graph_bytes(stock, moves, p.bbo, maximum) : maximum;
-        admit(bytes, [&](Integer budget) {
+        admit(bbo_bytes, [&](Integer budget) {
             bbo = measure(f42_match_ns, [&] {
                 return opening_bbo_matches(stock, moves, p.bbo, budget, resources.idle_slots, bbo_sink, {}, resources.timings);
             });
