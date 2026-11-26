@@ -82,7 +82,7 @@ public:
                 };
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
                 if (end - first >= 8 && __builtin_cpu_supports("avx512f")) {
-                    consume_avx512(first, end, weights.data(), winner_offset, mask, amplitude, finish);
+                    consume_avx512(first, end, weights.data(), winner_offset, mask, amplitude, action, previous_key);
                 } else
 #endif
                 {
@@ -109,31 +109,52 @@ private:
     }
 
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
-    template<class Finish>
+    template<class PreviousKey>
     __attribute__((target("avx512f")))
     void consume_avx512(std::size_t first, std::size_t end, const double* weights, std::size_t winner_offset, std::uint32_t kinds,
-        const std::array<double, 2>& amplitude, const Finish& finish) const {
+        const std::array<double, 2>& amplitude, const ReplacementActionKey& action, const PreviousKey& previous_key) {
         const auto chase = _mm512_set1_pd(amplitude[0]);
         const auto retreat = _mm512_set1_pd(amplitude[1]);
-        const auto penalty = _mm512_set1_pd(penalty_);
+        const auto cancel = _mm512_set1_epi32(action.cancel);
         auto pos = first;
         for (; pos + 8 <= end; pos += 8) {
+            const auto rank = winner_offset + pos;
             const auto mask = static_cast<__mmask8>(kinds >> (pos - first));
             const auto scale = _mm512_mask_blend_pd(mask, chase, retreat);
             const auto values = _mm512_mul_pd(_mm512_loadu_pd(weights + pos), scale);
-            auto hits = static_cast<unsigned>(_mm512_cmp_pd_mask(values, _mm512_loadu_pd(scores_.data() + winner_offset + pos), _CMP_GE_OQ)
-                & _mm512_cmp_pd_mask(values, penalty, _CMP_GT_OQ));
-            if (!hits) continue;
-            alignas(64) double products[8];
-            _mm512_store_pd(products, values);
-            while (hits) {
-                const auto lane = std::countr_zero(hits);
-                finish(pos + lane, products[lane]);
-                hits &= hits - 1;
+            const auto previous = _mm512_loadu_pd(scores_.data() + rank);
+            const auto reaches = _mm512_cmp_pd_mask(values, previous, _CMP_GE_OQ);
+            if (!reaches) continue;
+            const auto improved = _mm512_mask_cmp_pd_mask(reaches, values, previous, _CMP_GT_OQ);
+            if (improved) {
+                // Each stored score exceeds its previous score, hence also the penalty.
+                // A vector can straddle two incumbent tiles when winner_offset is unaligned.
+                const auto first_tile = rank / tile_width;
+                const auto last_tile = (rank + 7) / tile_width;
+                if (first_tile == last_tile) {
+                    if (!dirty_[first_tile] && _mm512_mask_cmp_pd_mask(
+                            improved, previous, _mm512_set1_pd(lower_[first_tile]), _CMP_EQ_OQ))
+                        dirty_[first_tile] = true;
+                } else {
+                    const auto first_mask = static_cast<__mmask8>((1U << (tile_width - rank % tile_width)) - 1);
+                    dirty_[first_tile] = dirty_[first_tile] ||
+                        _mm512_mask_cmp_pd_mask(improved & first_mask, previous, _mm512_set1_pd(lower_[first_tile]), _CMP_EQ_OQ);
+                    dirty_[last_tile] = dirty_[last_tile] ||
+                        _mm512_mask_cmp_pd_mask(improved & ~first_mask, previous, _mm512_set1_pd(lower_[last_tile]), _CMP_EQ_OQ);
+                }
+                _mm512_mask_storeu_pd(scores_.data() + rank, improved, values);
+                _mm512_mask_storeu_epi32(cancels_.data() + rank, improved, cancel);
+            }
+            auto ties = static_cast<unsigned>(reaches & ~improved);
+            while (ties) {
+                const auto lane = std::countr_zero(ties);
+                auto& prior = cancels_[rank + lane];
+                if (prior >= 0 && action.tie() < previous_key(prior).tie()) prior = action.cancel;
+                ties &= ties - 1;
             }
         }
         for (; pos < end; ++pos) {
-            finish(pos, weights[pos] * amplitude[(kinds >> (pos - first)) & 1U]);
+            consider(pos + winner_offset, weights[pos] * amplitude[(kinds >> (pos - first)) & 1U], action, previous_key);
         }
     }
 #endif

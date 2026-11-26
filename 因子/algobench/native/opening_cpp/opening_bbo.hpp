@@ -5,6 +5,10 @@
 #include <array>
 #include <cstdint>
 
+#if defined(__SSE2__)
+#include <emmintrin.h>
+#endif
+
 namespace opening_cpp {
 
 class OpeningBboWindow {
@@ -28,7 +32,16 @@ public:
         double wall_scale, double event_scale, double exponent, const Power& power) {
         const auto wall = static_cast<double>(elapsed_ns) / 1e9;
         const auto gap = static_cast<double>(sequence_gap);
-        return -0.5 * power(wall / wall_scale, exponent) - 0.5 * power(gap / event_scale, exponent);
+#if defined(__SSE2__)
+        // The two independent divisions keep their original binary64 rounding.
+        const auto normalized = _mm_div_pd(_mm_set_pd(gap, wall), _mm_set_pd(event_scale, wall_scale));
+        const auto wall_ratio = _mm_cvtsd_f64(normalized);
+        const auto gap_ratio = _mm_cvtsd_f64(_mm_unpackhi_pd(normalized, normalized));
+#else
+        const auto wall_ratio = wall / wall_scale;
+        const auto gap_ratio = gap / event_scale;
+#endif
+        return -0.5 * power(wall_ratio, exponent) - 0.5 * power(gap_ratio, exponent);
     }
 
     template<class LowerBound>

@@ -79,36 +79,28 @@ std::array<std::array<std::vector<double>, 2>, 2> bbo_support(const OpeningCandi
     opening_cpp::score_opening_blocks(count, slots, workers, [&](int worker, std::size_t job) {
         auto& local = locals[worker];
         if (!local) local.emplace(axes, moves, options.pair);
-        const auto visit = [&](const OpeningCandidate& edge) {
-            const auto& old = stock.orders[stock.retreats[edge.retreat].owner];
-            if (!old.order->has_add()) return;
-            const auto action = bbo_action(stock, edge.retreat, edge.replacement);
-            const auto cancel = action.time == cancelled[edge.retreat];
-            std::optional<std::array<double, 2>> passive, active;
+        const auto consume = [&](const BboOldOrder& old, const BboAction& action,
+                const std::array<sweep::QuoteWindow, 2>& ranges,
+                const std::array<double, 2>& passive, const std::array<double, 2>& active) {
+            const std::array upper{std::max(passive[0], active[0]), passive[1]};
             for (std::size_t side = 0; side < axes.size(); ++side) {
-                const auto range = cancel ? cancels[side][edge.retreat] : submits[side][edge.replacement];
+                const auto range = ranges[side];
                 if (range.first == range.last) continue;
-                if (!passive) {
-                    passive = bbo_amplitudes(stock, edge, options, local->amplitudes);
-                    active = stock.orders[edge.replacement].order->has_add() ? *passive
-                        : bbo_amplitudes(stock, edge, active_options, local->amplitudes);
-                }
                 auto& lane = local->lanes[side];
-                const auto viewpoint = side ^ side_index(old.side);
+                const auto viewpoint = side ^ side_index(old.buy ? Side::buy : Side::sell);
                 auto& normal = lane.winners[0][viewpoint];
                 auto& priority = lane.winners[1][viewpoint];
                 auto& tiles = lane.incumbents[viewpoint];
-                const std::array upper{std::max((*passive)[0], (*active)[0]), (*passive)[1]};
                 // 用两种口径中较小的逐报价赢家剪枝，保留任一口径仍可能改善的报价。
-                lane.window.consume_weighted(range, bbo_old_order(stock, edge.retreat), action, upper, 0.0,
+                lane.window.consume_weighted(range, old, action, upper, 0.0,
                     [&](auto tile) -> const sweep::IncumbentTile* { return &tiles[tile]; },
                     [&](auto quote, auto kind, double weight, double score) {
                         const auto previous = std::min(normal[quote], priority[quote]);
                         const auto score_for = [&](const auto& amplitude) {
                             return amplitude[kind] == upper[kind] ? score : weight * amplitude[kind];
                         };
-                        normal[quote] = std::max(normal[quote], score_for(*passive));
-                        priority[quote] = std::max(priority[quote], score_for(*active));
+                        normal[quote] = std::max(normal[quote], score_for(passive));
+                        priority[quote] = std::max(priority[quote], score_for(active));
                         const auto lower = std::min(normal[quote], priority[quote]);
                         if (lower > previous)
                             tiles[quote / sweep::tile_width].insert(quote % sweep::tile_width, lower);
@@ -118,8 +110,35 @@ std::array<std::array<std::vector<double>, 2>, 2> bbo_support(const OpeningCandi
         const auto block = dispatch[job];
         const auto end = std::min(retreat_count, (block + 1) * block_size);
         OpeningCandidateCounts counts;
-        for (auto i = block * block_size; i < end; ++i)
+        for (auto i = block * block_size; i < end; ++i) {
+            const auto& retreat = stock.retreats[i];
+            if (!stock.orders[retreat.owner].order->has_add()) continue;
+            const auto old = bbo_old_order(stock, i);
+            const BboAction cancel_action{retreat.timestamp, retreat.sequence, stock.orders[retreat.owner].life->order_id};
+            const std::array cancel_ranges{cancels[0][i], cancels[1][i]};
+            std::array<double, 2> passive_max{}, active_max{};
+            const auto visit = [&](const OpeningCandidate& edge) {
+                const auto action = bbo_action(stock, i, edge.replacement);
+                const auto ranges = action.time == cancel_action.time ? cancel_ranges
+                    : std::array{submits[0][edge.replacement], submits[1][edge.replacement]};
+                if (ranges[0].first == ranges[0].last && ranges[1].first == ranges[1].last) return;
+                const auto passive = bbo_amplitudes(stock, edge, options, local->amplitudes);
+                const auto active = stock.orders[edge.replacement].order->has_add() ? passive
+                    : bbo_amplitudes(stock, edge, active_options, local->amplitudes);
+                if (action.time != cancel_action.time || action.sequence != cancel_action.sequence) {
+                    consume(old, action, ranges, passive, active);
+                    return;
+                }
+                // 同一撤单、同一时钟的报价权重非负。分别保留两种口径的最大振幅，
+                // 每个报价做一次原乘法，即可得到与逐候选打分相同的二进制结果。
+                for (std::size_t kind = 0; kind < 2; ++kind) {
+                    passive_max[kind] = std::max(passive_max[kind], passive[kind]);
+                    active_max[kind] = std::max(active_max[kind], active[kind]);
+                }
+            };
             visit_candidate_window(stock, options.pair, i, candidate_range(stock, options.pair, i), counts, visit);
+            consume(old, cancel_action, cancel_ranges, passive_max, active_max);
+        }
     });
     Winners result;
     for (auto& variant : result)
@@ -278,6 +297,71 @@ sse340::OpeningPairOptions pair_options(const Scales& scale) {
     return {scale.wall, scale.events, scale.quantity, scale.price, scale.marketability};
 }
 
+auto structural_pair_winners(const sse340::OpeningCandidateStock& stock,
+        const sse340::OpeningPairOptions& pair, const sse340::OpeningScoreResources& resources) {
+    using namespace sse340;
+    validate(pair);
+    // F16 and F31 use unit exponents and the same two decay terms.
+    // Keep each original exp, multiplication and square root, including underflow.
+    auto priority = std::vector<OpeningPairWinner>(stock.retreats.size());
+    auto chain = std::vector<OpeningPairWinner>(stock.retreats.size());
+    for (auto* winners : {&priority, &chain})
+        for (auto& winner : *winners) winner.score = -1.0;
+    const auto count = stock.retreats.size();
+    const auto grain = resources.idle_slots && count >= 128 ? 16 : std::max<std::size_t>(count, 1);
+    const auto blocks = (count + grain - 1) / grain;
+    const auto dispatch = opening_cpp::largest_blocks_first(blocks, [&](std::size_t block) {
+        std::size_t work = 0;
+        for (auto i = block * grain; i < std::min(count, (block + 1) * grain); ++i)
+            work += candidate_range(stock, pair, i).size();
+        return work;
+    });
+    const auto limit = static_cast<int>(std::clamp<std::size_t>(blocks, 1, 16));
+    OpeningWorkerLease slots(resources.idle_slots, limit - 1);
+    const auto quantity_gate = std::log1p(pair.quantity_gate);
+    opening_cpp::score_opening_blocks(blocks, slots, limit, [&](int, std::size_t job) {
+        constexpr std::size_t batch = 32;
+        std::array<OpeningCandidate, batch> candidates;
+        std::array<double, 5 * batch> terms;
+        std::size_t size = 0;
+        const auto flush = [&] {
+            phase_exp(std::span(terms).first(5 * size));
+            for (std::size_t i = 0; i < size; ++i) {
+                const auto& edge = candidates[i];
+                const auto* term = terms.data() + 5 * i;
+                const auto time = std::sqrt(term[0] * term[1]);
+                const OpeningPairWinner next{edge, (time * term[2]) * term[3], time, term[2], term[3]};
+                if (std::isfinite(next.score) && better(stock, next, chain[edge.retreat]))
+                    chain[edge.retreat] = next;
+                const OpeningPairWinner residual{edge, time * term[4], time, term[4], opening_missing};
+                if (!(edge.residual_distance > quantity_gate) && std::isfinite(residual.score)
+                        && better(stock, residual, priority[edge.retreat]))
+                    priority[edge.retreat] = residual;
+            }
+            size = 0;
+        };
+        const auto visit = [&](const OpeningCandidate& edge) {
+            candidates[size] = edge;
+            auto* term = terms.data() + 5 * size;
+            term[0] = -(edge.seconds / pair.wall_scale);
+            term[1] = -(edge.events / pair.event_scale);
+            term[2] = -edge.best_distance / pair.quantity_scale;
+            term[3] = std::isfinite(edge.adverse_gap) ? -edge.adverse_gap / pair.marketability_scale
+                                                     : -edge.price_distance / pair.price_scale;
+            term[4] = -edge.residual_distance / pair.quantity_scale;
+            if (++size == batch) flush();
+        };
+        const auto block = dispatch[job];
+        OpeningCandidateCounts counts;
+        for (auto i = block * grain; i < std::min(count, (block + 1) * grain); ++i)
+            visit_candidate_window(stock, pair, i, candidate_range(stock, pair, i), counts, visit);
+        flush();
+    });
+    order_pair_winners(stock, priority);
+    order_pair_winners(stock, chain);
+    return std::pair{std::move(priority), std::move(chain)};
+}
+
 }  // namespace
 
 Json kernel_observations(const StockDay& day, const Evaluation& eval,
@@ -414,9 +498,8 @@ Observations structural_observations(const StockDay& day, const Evaluation& eval
         {"f31.bottleneck_quality", {}}, {"lambda42.best_R", {}}, {"lambda42_act", {}},
         {"f85.two_sided_best_depth", {}}, {"lambda_RV.v32", {}}, {"p03.depletion", {}}};
     const auto& stock = eval.candidates;
-    auto pair = pair_options(scales);
-    const auto priority = match_opening_candidates(stock, pair,
-        {OpeningPairSequence::both, OpeningPairQuantity::residual, false, false, true});
+    const auto pair = pair_options(scales);
+    const auto [priority, chains] = structural_pair_winners(stock, pair, resources);
     for (const auto& row : priority) {
         const auto& retreat = stock.retreats[row.candidate.retreat];
         const auto& replacement = stock.orders[row.candidate.replacement];
@@ -429,7 +512,7 @@ Observations structural_observations(const StockDay& day, const Evaluation& eval
         }
     }
     std::vector<PathEdge> paths;
-    for (const auto& row : match_opening_candidates(stock, pair)) {
+    for (const auto& row : chains) {
         const auto& retreat = stock.retreats[row.candidate.retreat];
         const auto& replacement = *stock.orders[row.candidate.replacement].life;
         paths.push_back({stock.orders[retreat.owner].life->order_id, replacement.order_id,
