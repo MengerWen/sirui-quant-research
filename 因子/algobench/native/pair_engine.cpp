@@ -2807,9 +2807,168 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
 
 constexpr std::int64_t bound_edge_threshold = 2'000'000, block_edge_threshold = 32'000'000;
 
-template<class Offset, class Column>
+using F40CompleteRows = BorrowedWeightRows<std::int64_t, std::int32_t>;
+
+class F40PricingRows {
+    using Index = std::int64_t;
+    struct Block { Index begin, end, edges; };
+
+public:
+    template<class Offset>
+    F40PricingRows(const Offset* offsets, Index rows, int workers) : rows_(rows), workers_(workers) {
+        if (workers_ <= 1) return;
+        const auto target = std::max<Index>(8'192, offsets[rows] / (workers_ * 8));
+        for (Index begin = 0; begin < rows;) {
+            auto end = begin + 1;
+            while (end < rows && end - begin < 64 && offsets[end] - offsets[begin] < target) ++end;
+            blocks_.push_back({begin, end, offsets[end] - offsets[begin]});
+            begin = end;
+        }
+        std::stable_sort(blocks_.begin(), blocks_.end(), [](const Block& a, const Block& b) {
+            return a.edges > b.edges;
+        });
+    }
+
+    template<class Work>
+    void run(const Work& work) const {
+        if (workers_ <= 1 || blocks_.size() <= 1) {
+            for (Index row = 0; row < rows_; ++row) work(row);
+            return;
+        }
+        opening_cpp::OpeningBlockQueue queue;
+        const auto process = [&] {
+            for (auto i = queue.claim(); i < blocks_.size(); i = queue.claim()) {
+                const auto& block = blocks_[i];
+                for (auto row = block.begin; row < block.end; ++row) work(row);
+            }
+        };
+        std::vector<std::future<void>> jobs;
+        const auto count = std::min(static_cast<std::size_t>(workers_), blocks_.size());
+        jobs.reserve(count - 1);
+        for (std::size_t worker = 1; worker < count; ++worker)
+            jobs.push_back(std::async(std::launch::async, process));
+        process();
+        for (auto& job : jobs) job.get();
+    }
+
+private:
+    Index rows_;
+    int workers_;
+    std::vector<Block> blocks_;
+};
+
+// Fixed edge-rank blocks give disjoint construction ranges even when a row
+// has gaps in its column ranks. The sparse table bounds exactly the column
+// groups touched by a block, without including a larger tree ancestor.
+class F40PricingBounds {
+    using Index = std::int64_t;
+    struct Block {
+        double cost;
+        std::uint32_t first_group, last_group;
+    };
+    static constexpr Index group_width = 128;
+    static constexpr Index max_blocks = (144LL << 20) / sizeof(Block);
+
+public:
+    F40PricingBounds(const F40CompleteRows& graph, Index rows, Index columns, const F40PricingRows& work)
+        : width_(std::max<Index>(256, 1 + (graph.offsets[rows] - 1) / max_blocks)),
+          groups_(1 + (columns - 1) / group_width), offsets_(rows + 1),
+          maxima_(groups_ * std::bit_width(static_cast<std::uint64_t>(groups_))) {
+        for (Index i = 0; i < rows; ++i)
+            offsets_[i + 1] = offsets_[i] + graph.row(i).count / width_;
+        blocks_ = std::make_unique_for_overwrite<Block[]>(offsets_.back());
+        work.run([&](Index i) {
+            const auto row = graph.row(i);
+            Index first = 0;
+            for (auto k = offsets_[i]; k < offsets_[i + 1]; ++k, first += width_) {
+                const auto weights = row.weights + first;
+                blocks_[k] = {-(*std::max_element(weights, weights + width_) - row.penalty),
+                    static_cast<std::uint32_t>(row.column(first) / group_width),
+                    static_cast<std::uint32_t>(row.column(first + width_ - 1) / group_width)};
+            }
+        });
+    }
+
+    void refresh_duals(std::span<const double> dual) {
+        for (Index i = 0; i < groups_; ++i) {
+            const auto group = dual.subspan(i * group_width, std::min<std::size_t>(group_width,
+                dual.size() - i * group_width));
+            maxima_[i] = *std::max_element(group.begin(), group.end());
+        }
+        for (Index width = 2, level = groups_; width <= groups_; width *= 2, level += groups_) {
+            const auto previous = level - groups_;
+            for (Index i = 0; i <= groups_ - width; ++i)
+                maxima_[level + i] = std::max(maxima_[previous + i], maxima_[previous + i + width / 2]);
+        }
+    }
+
+    template<class Visit>
+    Index visit_row(Index i, const Visit& visit) const {
+        Index first = 0;
+        for (auto k = offsets_[i]; k < offsets_[i + 1]; ++k, first += width_) {
+            const auto& block = blocks_[k];
+            const auto level = std::bit_width(block.last_group - block.first_group + 1) - 1;
+            const auto* maximum = maxima_.data() + groups_ * level;
+            const auto right = block.last_group + 1 - (1U << level);
+            if (!visit(first, first + width_, block.cost, std::max(maximum[block.first_group], maximum[right])))
+                return -1;
+        }
+        return first;
+    }
+
+private:
+    const Index width_, groups_;
+    std::vector<Index> offsets_;
+    std::vector<double> maxima_;
+    std::unique_ptr<Block[]> blocks_;
+};
+
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+[[gnu::target("avx512f,avx2")]]
+bool f40_positive_ordered_row(const std::int32_t* columns, const double* weights, std::int64_t count,
+        std::int64_t origin, std::int64_t end, double penalty) {
+    if (columns[0] < origin || columns[count - 1] >= end || !(weights[0] > penalty && weights[0] <= 1.))
+        return false;
+    const auto floor = _mm512_set1_pd(penalty), ceiling = _mm512_set1_pd(1.);
+    std::int64_t i = 1;
+    for (; count - i >= 8; i += 8) {
+        const auto current = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(columns + i));
+        const auto previous = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(columns + i - 1));
+        const auto values = _mm512_loadu_pd(weights + i);
+        if (_mm256_movemask_epi8(_mm256_cmpgt_epi32(current, previous)) != -1
+                || (_mm512_cmp_pd_mask(values, floor, _CMP_GT_OQ)
+                    & _mm512_cmp_pd_mask(values, ceiling, _CMP_LE_OQ)) != 0xff)
+            return false;
+    }
+    for (; i < count; ++i) {
+        if (columns[i] <= columns[i - 1] || !(weights[i] > penalty && weights[i] <= 1.)) return false;
+    }
+    return true;
+}
+
+[[gnu::target("avx512f,avx512dq")]]
+std::uint32_t f40_certificate_lanes(const F40CompleteRows::Row& row, std::int64_t first,
+        const std::int64_t* dual, double scale, std::int64_t base, std::int64_t bound,
+        std::int64_t (&ranks)[8]) {
+    const auto weights = _mm512_loadu_pd(row.weights + first);
+    const auto difference = _mm512_sub_pd(weights, _mm512_set1_pd(row.penalty));
+    const auto cost = _mm512_castsi512_pd(_mm512_xor_si512(_mm512_castpd_si512(difference),
+        _mm512_set1_epi64(std::numeric_limits<std::int64_t>::min())));
+    const auto integer_cost = _mm512_mask_cvttpd_epi64(_mm512_setzero_si512(), 0xff,
+        _mm512_mul_pd(cost, _mm512_set1_pd(scale)));
+    const auto columns = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(row.columns + first));
+    const auto indices = _mm256_sub_epi32(columns, _mm256_set1_epi32(static_cast<std::int32_t>(row.origin)));
+    const auto prices = _mm512_mask_i32gather_epi64(_mm512_setzero_si512(), 0xff, indices, dual, 8);
+    const auto reduced = _mm512_sub_epi64(_mm512_sub_epi64(integer_cost, prices), _mm512_set1_epi64(base));
+    _mm512_storeu_si512(ranks, reduced);
+    return _mm512_cmp_epi64_mask(reduced, _mm512_set1_epi64(bound), _MM_CMPINT_LE);
+}
+#endif
+
+template<class Offset, class Column, class RunRows>
 bool unique_f40_assignment(const BorrowedWeightRows<Offset, Column>& graph, std::int64_t n,
-        std::int64_t real_columns, const std::int64_t* x, std::span<const double> v, int exponent) {
+        std::int64_t real_columns, const std::int64_t* x, std::span<const double> v, int exponent,
+        const RunRows& run_rows, const F40PricingBounds* bounds) {
     using Index = std::int64_t;
     struct Arc { Index to, cost; };
     const auto source = n, sink = n + 1, vertices = n + 2;
@@ -2836,16 +2995,19 @@ bool unique_f40_assignment(const BorrowedWeightRows<Offset, Column>& graph, std:
         if (owner[j] < 0 && dual[j] != 0) return false;
     }
     std::vector<std::vector<Arc>> arcs(vertices);
-    Index retained = 0;
+    std::atomic<Index> retained{0};
+    std::atomic_bool failed{false};
     const auto record = [&](Index from, Index to, Index cost) {
         if (cost > omitted_cost) return true;
-        if (cost < -edge_error || ++retained > 2'000'000) return false;
+        if (cost < -edge_error || retained.fetch_add(1, std::memory_order_relaxed) >= 2'000'000) return false;
         arcs[from].push_back({to, cost});
         return true;
     };
-    for (Index i = 0; i < n; ++i) {
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+    const bool vector_prices = __builtin_cpu_supports("avx512dq") && __builtin_cpu_supports("avx2");
+#endif
+    const auto collect_row = [&](Index i) {
         const auto j = x[i];
-        if (!record(source, i, -dual[j])) return false;
         const auto row = graph.row(i);
         auto assigned_position = row.count;
         if (j < real_columns) {
@@ -2856,15 +3018,58 @@ bool unique_f40_assignment(const BorrowedWeightRows<Offset, Column>& graph, std:
             assigned_position = member - row.columns;
         }
         const auto assigned = static_cast<Index>(row.cost(assigned_position) * scale);
-        for (Index t = 0; t < row.size(); ++t) {
-            const auto other = row.column(t);
-            if (other == j) continue;
-            const auto alternative = static_cast<Index>(row.cost(t) * scale);
-            const auto cost = alternative - assigned - (dual[other] - dual[j]);
-            if (!record(i, owner[other] < 0 ? sink : owner[other], cost)) return false;
+        const auto base = assigned - dual[j];
+        const auto arc = [&](Index other, Index cost) {
+            return other == j || record(i, owner[other] < 0 ? sink : owner[other], cost);
+        };
+        const auto scan = [&](Index t, Index end) {
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+            if constexpr (std::is_same_v<BorrowedWeightRows<Offset, Column>, F40CompleteRows>) {
+                if (vector_prices) {
+                    const auto real_end = std::min(end, row.count);
+                    for (; real_end - t >= 8; t += 8) {
+                        Index ranks[8];
+                        auto mask = f40_certificate_lanes(row, t, dual.data(), scale, base, omitted_cost, ranks);
+                        while (mask) {
+                            const auto lane = std::countr_zero(mask);
+                            if (!arc(row.column(t + lane), ranks[lane])) return false;
+                            mask &= mask - 1;
+                        }
+                    }
+                }
+            }
+#endif
+            for (; t < end; ++t) {
+                const auto other = row.column(t);
+                if (other == j) continue;
+                const auto alternative = static_cast<Index>(row.cost(t) * scale);
+                if (!arc(other, alternative - dual[other] - base)) return false;
+            }
+            return true;
+        };
+        Index first = 0;
+        if (bounds) {
+            first = bounds->visit_row(i, [&](Index begin, Index end, double cost, double price) {
+                // Both integer conversions are monotone. Apply them before
+                // checking the bound so it also covers rounded duals.
+                const auto lower = static_cast<Index>(cost * scale) - std::llround(price * scale) - base;
+                return lower > omitted_cost || scan(begin, end);
+            });
+            if (first < 0) return false;
         }
+        return scan(first, row.size());
+    };
+    // Each worker writes one row's arcs. Preserve the original order within
+    // rows and on the common source so correction and tie detection agree.
+    for (Index i = 0; i < n; ++i) {
+        if (!record(source, i, -dual[x[i]])) return false;
     }
     if (!record(sink, source, 0)) return false;
+    run_rows([&](Index i) {
+        if (!failed.load(std::memory_order_relaxed) && !collect_row(i))
+            failed.store(true, std::memory_order_relaxed);
+    });
+    if (failed.load(std::memory_order_relaxed)) return false;
     std::vector<Index> potential(vertices), path_length(vertices), indegree(vertices);
     std::vector<bool> queued(vertices, true);
     std::deque<Index> pending;
@@ -2932,56 +3137,6 @@ void solve_weight_assignment(const Rows& rows, std::int64_t nr, std::int64_t rea
     }
 }
 
-class F40PricingRows {
-    using Index = std::int64_t;
-    struct Block { Index begin, end, edges; };
-
-public:
-    template<class Offset>
-    F40PricingRows(const Offset* offsets, Index rows, int workers) : rows_(rows), workers_(workers) {
-        if (workers_ <= 1) return;
-        const auto target = std::max<Index>(8'192, offsets[rows] / (workers_ * 8));
-        for (Index begin = 0; begin < rows;) {
-            auto end = begin + 1;
-            while (end < rows && end - begin < 64 && offsets[end] - offsets[begin] < target) ++end;
-            blocks_.push_back({begin, end, offsets[end] - offsets[begin]});
-            begin = end;
-        }
-        std::stable_sort(blocks_.begin(), blocks_.end(), [](const Block& a, const Block& b) {
-            return a.edges > b.edges;
-        });
-    }
-
-    template<class Work>
-    void run(const Work& work) const {
-        if (workers_ <= 1 || blocks_.size() <= 1) {
-            for (Index row = 0; row < rows_; ++row) work(row);
-            return;
-        }
-        opening_cpp::OpeningBlockQueue queue;
-        const auto process = [&] {
-            for (auto i = queue.claim(); i < blocks_.size(); i = queue.claim()) {
-                const auto& block = blocks_[i];
-                for (auto row = block.begin; row < block.end; ++row) work(row);
-            }
-        };
-        std::vector<std::future<void>> jobs;
-        const auto count = std::min(static_cast<std::size_t>(workers_), blocks_.size());
-        jobs.reserve(count - 1);
-        for (std::size_t worker = 1; worker < count; ++worker)
-            jobs.push_back(std::async(std::launch::async, process));
-        process();
-        for (auto& job : jobs) job.get();
-    }
-
-private:
-    Index rows_;
-    int workers_;
-    std::vector<Block> blocks_;
-};
-
-using F40CompleteRows = BorrowedWeightRows<std::int64_t, std::int32_t>;
-
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
 // Compute the same three binary64 operations in each lane. The caller
 // still visits retained edges in CSR order for deterministic heap ties.
@@ -3005,16 +3160,17 @@ std::uint32_t violating_f40_prices(const F40CompleteRows::Row& row, std::int64_t
 
 bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& complete,
         std::int64_t rows, std::int64_t columns, std::int64_t* matches, double* dual,
-        const F40PricingRows& work_rows) {
+        const F40PricingRows& work_rows, std::unique_ptr<F40PricingBounds>* certificate_bounds = nullptr) {
     using Index = std::int64_t;
     using Score = std::pair<double, Index>;
     constexpr Index best_width = 24, keep_width = 8, sample_intervals = 40, edge_budget = 12'000'000;
-    constexpr Index pricing_block_threshold = 500'000'000;
-    constexpr int first_bounded_iteration = 3;
+    constexpr Index pricing_block_threshold = 64'000'000;
     constexpr double tolerance = 32 * std::numeric_limits<double>::epsilon();
     if (rows > edge_budget / (sample_intervals + best_width)) return false;
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(210);
-    std::unique_ptr<PackedAssignmentBounds> pricing_bounds;
+    std::unique_ptr<F40PricingBounds> pricing_bounds;
+    if (complete.offsets[rows] >= pricing_block_threshold)
+        pricing_bounds = std::make_unique<F40PricingBounds>(complete, rows, columns, work_rows);
     std::vector<std::vector<Index>> selected(rows);
     std::vector<Index> offsets(rows + 1);
     std::vector<std::int32_t> indices;
@@ -3032,11 +3188,7 @@ bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& 
         }
     };
     for (int iteration = 0; iteration < 64 && std::chrono::steady_clock::now() < deadline; ++iteration) {
-        if (iteration == first_bounded_iteration && complete.offsets[rows] >= pricing_block_threshold) {
-            pricing_bounds = std::make_unique<PackedAssignmentBounds>(
-                complete, rows, columns, PackedAssignmentBounds::default_block_budget);
-        }
-        if (pricing_bounds) pricing_bounds->refresh_duals({dual, static_cast<std::size_t>(columns)});
+        if (iteration && pricing_bounds) pricing_bounds->refresh_duals({dual, static_cast<std::size_t>(columns)});
         work_rows.run([&](Index i) {
             const auto row = complete.row(i);
             const auto base = iteration ? row.cost_for_column(matches[i]) - dual[matches[i]] : 0.;
@@ -3099,16 +3251,15 @@ bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& 
             };
             Index first = 0;
             if (pricing_bounds) {
-                for (const auto& block : pricing_bounds->row(i)) {
-                    visit(first, block.first);
-                    if (pricing_bounds->lower_bound(block, base) < -tolerance) {
-                        visit(block.first, block.last);
-                    } else {
-                        // Selected edges still influence retention, even if the block cannot add a new edge.
-                        while (next != keep.end() && *next < block.last) visit_kept(*next);
-                    }
-                    first = block.last;
-                }
+                first = pricing_bounds->visit_row(i, [&](Index begin, Index end, double cost, double price) {
+                    const double bound = iteration ? (cost - price) - base : cost;
+                    double limit = iteration ? -tolerance : std::numeric_limits<double>::infinity();
+                    if (added_edges.size() == best_width) limit = std::min(limit, added_edges.top().first);
+                    if (bound < limit) visit(begin, end);
+                    // Previously selected edges must still be considered.
+                    else while (next != keep.end() && *next < end) visit_kept(*next);
+                    return true;
+                });
             }
             visit(first, row.count);
             if (iteration) {
@@ -3125,8 +3276,10 @@ bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& 
             }
             std::sort(keep.begin(), keep.end());
         });
-        if (iteration && std::none_of(added.begin(), added.end(), [](auto value) { return value != 0; }))
+        if (iteration && std::none_of(added.begin(), added.end(), [](auto value) { return value != 0; })) {
+            if (certificate_bounds) *certificate_bounds = std::move(pricing_bounds);
             return true;
+        }
 
         for (Index row = 0; row < rows; ++row)
             offsets[row + 1] = offsets[row] + static_cast<Index>(selected[row].size()) + 1;
@@ -3171,7 +3324,19 @@ int borrowed_weight_assignment(std::int64_t nr, std::int64_t nc, std::int64_t ed
             if (first[i] < 0 || first[i] > first[i + 1] || first[i + 1] > edges)
                 throw std::invalid_argument("invalid borrowed row offsets");
         }
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+        const bool vector_validation = __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx2");
+#endif
         const auto check_row = [&](std::int64_t i, bool check_certificate) {
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+            if constexpr (std::is_same_v<Column, std::int32_t>) {
+                const auto first_edge = first[i], degree = first[i + 1] - first_edge;
+                if (check_certificate && vector_validation && degree >= 16
+                        && f40_positive_ordered_row(columns + first_edge, weights + first_edge,
+                            degree, origin, origin + (nc - nr), penalty))
+                    return true;
+            }
+#endif
             bool can_certify = true;
             auto previous = origin - 1;
             for (std::int64_t k = first[i]; k < first[i + 1]; ++k) {
@@ -3197,23 +3362,30 @@ int borrowed_weight_assignment(std::int64_t nr, std::int64_t nc, std::int64_t ed
         if (certified) *certified = 0;
         if (eligible) {
             std::vector<double> dual(nc);
+            const auto verify = [&](const F40PricingBounds* bounds) {
+                return unique_f40_assignment(rows, nr, nc - nr, x, dual, exponent, [&](const auto& work) {
+                    if (edges >= f40_assignment::parallel_priced_threshold) work_rows.run(work);
+                    else for (std::int64_t i = 0; i < nr; ++i) work(i);
+                }, bounds);
+            };
             if constexpr (std::is_same_v<Offset, std::int64_t> && std::is_same_v<Column, std::int32_t>) {
                 bool priced = false;
+                std::unique_ptr<F40PricingBounds> bounds;
                 if (pricing_workers) {
                     try {
-                        priced = price_f40_assignment(rows, nr, nc, x, dual.data(), work_rows);
+                        priced = price_f40_assignment(rows, nr, nc, x, dual.data(), work_rows, &bounds);
                     } catch (const std::exception&) {
                         // A failed proposal still permits the full-graph solver.
                     }
                 }
-                if (priced && unique_f40_assignment(rows, nr, nc - nr, x, dual, exponent)) {
+                if (priced && verify(bounds.get())) {
                     *certified = 2;
                     return;
                 }
             }
             solve_sparse_assignment<false, true, true, true>(rows, nr, nc, x,
                 PackedAssignmentBounds::default_block_budget, dual.data());
-            if (unique_f40_assignment(rows, nr, nc - nr, x, dual, exponent)) {
+            if (verify(nullptr)) {
                 *certified = 1;
                 return;
             }

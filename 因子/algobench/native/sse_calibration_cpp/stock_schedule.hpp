@@ -3,9 +3,36 @@
 #include "opening_matching_resources.hpp"
 
 #include <condition_variable>
+#include <future>
 #include <optional>
 
 namespace sse_calibration {
+
+// The caller and the second task each own one permit. Inner kernels can
+// borrow from the same pool, including when other stocks finish.
+template<class Support, class Match>
+void run_stock_tasks(sse340::OpeningWorkerSlots* slots, bool heavy, const Support& support, const Match& match) {
+    opening_cpp::OpeningWorkerLease helper(slots, heavy ? 1 : 0);
+    if (helper.count() == 1) {
+        support();
+        match();
+        return;
+    }
+    auto pending = std::async(std::launch::async, [&] {
+        struct ReturnHelper {
+            opening_cpp::OpeningWorkerLease& lease;
+            ~ReturnHelper() { lease.release(); }
+        } returned{helper};
+        support();
+    });
+    match();
+    struct RestoreCaller {
+        sse340::OpeningWorkerSlots* slots;
+        ~RestoreCaller() { slots->acquire(); }
+    } restore{slots};
+    slots->release();
+    pending.get();
+}
 
 // Ready jobs compete by estimated work. Results are written by input ordinal.
 template<class Input, class Work>
