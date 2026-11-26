@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.19)
 project(sse_calibration_cpp LANGUAGES CXX)
+include(../../cmake/SiruiBuildPolish.cmake)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)

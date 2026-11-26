@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.18)
 project(sirui_object_publication LANGUAGES CXX)
+include(../../cmake/SiruiBuildPolish.cmake)
 include(CTest)
 find_package(CURL 7.75 REQUIRED)
 find_package(OpenSSL REQUIRED COMPONENTS Crypto)
