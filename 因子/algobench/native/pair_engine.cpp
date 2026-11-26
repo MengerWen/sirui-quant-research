@@ -2372,7 +2372,7 @@ struct PackedAssignmentRows {
     }
 };
 
-template<class Offset, class Column = Offset>
+template<class Offset, class Column = Offset, bool PrecomputedCost = false>
 struct BorrowedWeightRows {
     struct Row {
         const Column* columns;
@@ -2380,8 +2380,12 @@ struct BorrowedWeightRows {
         std::int64_t count, origin, dummy;
         double penalty;
         std::int64_t size() const { return count + 1; }
-        std::int64_t column(std::int64_t at) const { return at == count ? dummy : columns[at] - origin; }
+        std::int64_t column(std::int64_t at) const {
+            if constexpr (PrecomputedCost) return columns[at];
+            return at == count ? dummy : columns[at] - origin;
+        }
         double cost(std::int64_t at) const {
+            if constexpr (PrecomputedCost) return weights[at];
             return at == count ? -std::numeric_limits<double>::denorm_min() : -(weights[at] - penalty);
         }
         double cost_for_column(std::int64_t key) const {
@@ -2397,7 +2401,7 @@ struct BorrowedWeightRows {
     double penalty;
     Row row(std::int64_t i) const {
         const auto first = offsets[i];
-        return {columns + first, weights + first, offsets[i + 1] - first, origin, real_columns + i, penalty};
+        return {columns + first, weights + first, offsets[i + 1] - first - PrecomputedCost, origin, real_columns + i, penalty};
     }
 };
 
@@ -2976,6 +2980,29 @@ private:
     std::vector<Block> blocks_;
 };
 
+using F40CompleteRows = BorrowedWeightRows<std::int64_t, std::int32_t>;
+
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+// Compute the same three binary64 operations in each lane. The caller
+// still visits retained edges in CSR order for deterministic heap ties.
+[[gnu::target("avx512f")]]
+std::uint32_t violating_f40_prices(const F40CompleteRows::Row& row, std::int64_t first,
+        const double* dual, double base, double bound, double (&ranks)[8]) {
+    const auto weights = _mm512_loadu_pd(row.weights + first);
+    const auto cost = _mm512_xor_si512(_mm512_castpd_si512(_mm512_sub_pd(weights, _mm512_set1_pd(row.penalty))),
+        _mm512_set1_epi64(std::numeric_limits<std::int64_t>::min()));
+    auto rank = _mm512_castsi512_pd(cost);
+    if (dual) {
+        const auto columns = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(row.columns + first));
+        const auto indices = _mm256_sub_epi32(columns, _mm256_set1_epi32(static_cast<std::int32_t>(row.origin)));
+        const auto values = _mm512_mask_i32gather_pd(_mm512_setzero_pd(), 0xff, indices, dual, 8);
+        rank = _mm512_sub_pd(_mm512_sub_pd(rank, values), _mm512_set1_pd(base));
+    }
+    _mm512_storeu_pd(ranks, rank);
+    return _mm512_cmp_pd_mask(rank, _mm512_set1_pd(bound), _CMP_LT_OQ);
+}
+#endif
+
 bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& complete,
         std::int64_t rows, std::int64_t columns, std::int64_t* matches, double* dual,
         const F40PricingRows& work_rows) {
@@ -2991,8 +3018,11 @@ bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& 
     std::vector<std::vector<Index>> selected(rows);
     std::vector<Index> offsets(rows + 1);
     std::vector<std::int32_t> indices;
-    std::vector<double> weights;
+    std::vector<double> costs;
     std::vector<unsigned char> added(rows);
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+    const bool vector_pricing = __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx2");
+#endif
     const auto retain = [](auto& heap, Score score, std::size_t limit) {
         if (heap.size() < limit) {
             heap.push(score);
@@ -3023,34 +3053,64 @@ bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& 
             auto next = keep.begin();
             std::priority_queue<Score> added_edges, nearby_edges;
             std::vector<Index> retained;
-            const auto visit = [&](Index j) {
-                // 定价只扫描实边，虚边仍由增广与证书计算。
+            const auto rank_at = [&](Index j) {
                 const auto cost = -(row.weights[j] - row.penalty);
-                const auto rank = iteration ? cost - dual[row.columns[j] - row.origin] - base : cost;
-                if (next != keep.end() && j == *next) {
-                    ++next;
-                    if (iteration) {
-                        if (row.columns[j] - row.origin == matches[i] || rank <= tolerance) retained.push_back(j);
-                        else retain(nearby_edges, {rank, j}, keep_width);
-                    }
-                } else if (!iteration || rank < -tolerance) {
-                    retain(added_edges, {rank, j}, best_width);
+                return iteration ? cost - dual[row.columns[j] - row.origin] - base : cost;
+            };
+            const auto visit_kept = [&](Index j) {
+                ++next;
+                if (iteration) {
+                    const auto rank = rank_at(j);
+                    if (row.columns[j] - row.origin == matches[i] || rank <= tolerance) retained.push_back(j);
+                    else retain(nearby_edges, {rank, j}, keep_width);
                 }
+            };
+            const auto visit_new = [&](Index first, Index end) {
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+                if (vector_pricing) {
+                    for (; end - first >= 8; first += 8) {
+                        double ranks[8];
+                        auto bound = iteration ? -tolerance : std::numeric_limits<double>::infinity();
+                        // The heap's currently retained CSR ranks are all
+                        // earlier, so they win ties against this whole tile.
+                        if (added_edges.size() == best_width) bound = std::min(bound, added_edges.top().first);
+                        auto mask = violating_f40_prices(row, first, iteration ? dual : nullptr, base, bound, ranks);
+                        while (mask) {
+                            const auto lane = std::countr_zero(mask);
+                            retain(added_edges, {ranks[lane], first + lane}, best_width);
+                            mask &= mask - 1;
+                        }
+                    }
+                }
+#endif
+                for (auto j = first; j < end; ++j) {
+                    const auto rank = rank_at(j);
+                    if (!iteration || rank < -tolerance) retain(added_edges, {rank, j}, best_width);
+                }
+            };
+            const auto visit = [&](Index first, Index end) {
+                while (next != keep.end() && *next < end) {
+                    const auto j = *next;
+                    visit_new(first, j);
+                    visit_kept(j);
+                    first = j + 1;
+                }
+                visit_new(first, end);
             };
             Index first = 0;
             if (pricing_bounds) {
                 for (const auto& block : pricing_bounds->row(i)) {
-                    for (; first < block.first; ++first) visit(first);
+                    visit(first, block.first);
                     if (pricing_bounds->lower_bound(block, base) < -tolerance) {
-                        for (; first < block.last; ++first) visit(first);
+                        visit(block.first, block.last);
                     } else {
                         // Selected edges still influence retention, even if the block cannot add a new edge.
-                        while (next != keep.end() && *next < block.last) visit(*next);
-                        first = block.last;
+                        while (next != keep.end() && *next < block.last) visit_kept(*next);
                     }
+                    first = block.last;
                 }
             }
-            for (; first < row.count; ++first) visit(first);
+            visit(first, row.count);
             if (iteration) {
                 while (!nearby_edges.empty()) {
                     retained.push_back(nearby_edges.top().second);
@@ -3069,22 +3129,26 @@ bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& 
             return true;
 
         for (Index row = 0; row < rows; ++row)
-            offsets[row + 1] = offsets[row] + static_cast<Index>(selected[row].size());
+            offsets[row + 1] = offsets[row] + static_cast<Index>(selected[row].size()) + 1;
         const auto edges = offsets.back();
-        if (edges > edge_budget) return false;
+        if (edges - rows > edge_budget) return false;
         indices.resize(edges);
-        weights.resize(edges);
+        costs.resize(edges);
         work_rows.run([&](Index row) {
             const auto source = complete.row(row);
             auto destination = offsets[row];
             for (const auto index : selected[row]) {
-                indices[destination] = source.columns[index];
-                weights[destination++] = source.weights[index];
+                indices[destination] = source.column(index);
+                costs[destination++] = source.cost(index);
             }
+            // Materialize the private dummy in the small pricing proposal
+            // so the exact relaxation can read both lanes without a branch.
+            indices[destination] = source.dummy;
+            costs[destination] = -std::numeric_limits<double>::denorm_min();
         });
         solve_sparse_assignment<false, true, true>(
-            BorrowedWeightRows<Index, std::int32_t>{offsets.data(), indices.data(), weights.data(),
-                complete.origin, complete.real_columns, complete.penalty},
+            BorrowedWeightRows<Index, std::int32_t, true>{offsets.data(), indices.data(), costs.data(),
+                0, complete.real_columns, complete.penalty},
             rows, columns, matches, PackedAssignmentBounds::default_block_budget, dual);
     }
     return false;

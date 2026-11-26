@@ -75,8 +75,12 @@ public:
         };
         if (full_left < full_right) {
             const auto level = std::bit_width(static_cast<std::uint32_t>(full_right - full_left)) - 1;
-            for (const auto event : entry(level, full_left)) consider(event);
-            for (const auto event : entry(level, full_right - (1U << level))) consider(event);
+            best = summary_max(entry(level, full_left), ids);
+            const auto other = full_right - (1U << level);
+            if (other != static_cast<std::uint32_t>(full_left)) {
+                const auto event = summary_max(entry(level, other), ids);
+                if (better(event, best)) best = event;
+            }
         }
         const auto head_end = static_cast<std::int32_t>(
             std::min<std::int64_t>(right, static_cast<std::int64_t>(full_left) * block_size));
@@ -86,6 +90,27 @@ public:
     }
 
 private:
+    std::int32_t summary_max(const Summary& summary, ExcludedTriggers ids) const {
+        const auto top = summary[0];
+        if (top < 0) return -1;
+        const auto excludes = [&](auto id) { return id == ids.first || (ids.two && id == ids.second); };
+        std::size_t branch = 1;
+        for (const auto first : triggers_.at(top)) {
+            if (excludes(first)) {
+                const auto next = summary[branch];
+                if (!ids.two || next < 0) return next;
+                const auto remaining = first == ids.first ? ids.second : ids.first;
+                for (const auto second : triggers_.at(next)) {
+                    ++branch;
+                    if (second == remaining) return summary[branch];
+                }
+                return next;
+            }
+            branch += 3;
+        }
+        return top;
+    }
+
     static std::uint32_t blocks_for(std::int32_t events) {
         return events / block_size + (events % block_size != 0);
     }

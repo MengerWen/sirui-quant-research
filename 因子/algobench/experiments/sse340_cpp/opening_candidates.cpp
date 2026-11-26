@@ -5,6 +5,7 @@
 #include "../../native/kernels/response_pruning/causal_window.hpp"
 #include "../../native/kernels/response_pruning/impact_query_v1.hpp"
 
+#include <atomic>
 #include <bit>
 #include <future>
 #include <mutex>
@@ -34,7 +35,7 @@ std::size_t side_index(Side side) { return side == Side::buy ? 0 : 1; }
 
 double saturation(double distance, double scale) {
     if (!std::isfinite(distance)) return opening_missing;
-    return 1.0 - std::exp(-std::max(distance, 0.0) / scale);
+    return distance <= 0.0 ? 0.0 : 1.0 - std::exp(-distance / scale);
 }
 
 double numpy_saturation(double distance, double scale) {
@@ -131,6 +132,36 @@ OpeningPairWinner score_pair(const OpeningCandidateStock& stock, const OpeningCa
         result.score *= power(result.price, options.price_weight);
     }
     return result;
+}
+
+struct RepostPairScores {
+    OpeningPairWinner cancelled, residual, chain;
+    double price;
+};
+
+RepostPairScores score_repost_pair(const OpeningCandidate& edge, const OpeningPairOptions& pair,
+    double quantity_limit, bool chain) {
+    // Batch the existing SVML inputs and reuse the common temporal weight.
+    std::array terms{-power(edge.seconds / pair.wall_scale, pair.power),
+        -power(edge.events / pair.event_scale, pair.power), -edge.cancelled_distance / pair.quantity_scale,
+        -edge.residual_distance / pair.quantity_scale, -edge.best_distance / pair.quantity_scale,
+        std::isfinite(edge.adverse_gap) ? -edge.adverse_gap / pair.marketability_scale
+            : -edge.price_distance / pair.price_scale};
+    phase_exp(terms);
+    const auto time = std::sqrt(terms[0] * terms[1]);
+    const auto time_weight = power(time, pair.time_weight);
+    const auto make = [&](double quantity, bool priced) {
+        OpeningPairWinner result{edge, time_weight * power(quantity, pair.quantity_weight), time, quantity, opening_missing};
+        if (priced) {
+            result.price = terms[5];
+            result.score *= power(result.price, pair.price_weight);
+        }
+        return result;
+    };
+    const OpeningPairWinner missing{edge, opening_missing, opening_missing, opening_missing, opening_missing};
+    return {edge.cancelled_distance > quantity_limit ? missing : make(terms[2], true),
+        edge.residual_distance > quantity_limit ? missing : make(terms[3], false),
+        chain ? make(terms[4], true) : missing, terms[5]};
 }
 
 struct AttributedScore {
@@ -323,8 +354,6 @@ static OpeningFactorReduction<opening_repost_ids.size()> score_opening_reposts(c
     const OpeningRepostOptions& options, const OpeningOrderScoreSink& sink, const OpeningPairEvidenceSink& evidence,
     OpeningWorkerSlots* idle_slots, Integer workspace_bytes, int* workers, OpeningRepostPairWinners* pairs) {
     constexpr auto n = opening_repost_ids.size();
-    using Sequence = OpeningPairSequence;
-    using Quantity = OpeningPairQuantity;
     std::vector<std::array<AttributedScore, n>> output(stock.orders.size());
     const auto& pair = options.pair;
     for (double scale : {options.same_level_scale, options.price_scale, options.queue_scale}) {
@@ -332,6 +361,7 @@ static OpeningFactorReduction<opening_repost_ids.size()> score_opening_reposts(c
     }
 
     validate(pair);
+    const auto quantity_limit = std::log1p(pair.quantity_gate);
     using Execution = std::optional<std::pair<double, double>>;
     using Evidence = std::pair<std::size_t, OpeningPairWinner>;
     struct Attribution { std::size_t replacement{}; double value = opening_missing; };
@@ -457,8 +487,6 @@ static OpeningFactorReduction<opening_repost_ids.size()> score_opening_reposts(c
             row.score *= weight;
             if (std::isfinite(row.score) && better(stock, row, winners[j])) winners[j] = row;
         };
-        const OpeningMatchOptions soft{Sequence::both, Quantity::cancelled, true, false, true};
-        const OpeningMatchOptions residual{Sequence::both, Quantity::residual, false, false, true};
         const auto save_pair = [&](const OpeningPairWinner& score, OpeningPairWinner& winner) {
             if (std::isfinite(score.score) && better(stock, score, winner)) winner = score;
         };
@@ -473,25 +501,23 @@ static OpeningFactorReduction<opening_repost_ids.size()> score_opening_reposts(c
                     pair.wall_scale, pair.event_scale, pair.power);
             }
             const bool cancel_first = stock.orders[edge.replacement].life->submit_seq > cancel.sequence;
-            const auto cancelled = score_pair(stock, edge, pair, soft);
+            const auto scored = score_repost_pair(edge, pair, quantity_limit, pairs != nullptr);
+            const auto& cancelled = scored.cancelled;
             if (std::isfinite(cancelled.score)) {
                 consider(cancel_first ? 0 : 1, cancelled);
                 consider(2, cancelled);
                 consider(3, cancelled, urgency);
                 if (pairs) save_pair(cancelled, pairs->retreat[edge.retreat]);
             }
-            const auto plain = score_pair(stock, edge, pair, residual);
+            const auto& plain = scored.residual;
             if (pairs) {
-                save_pair(score_pair(stock, edge, pair, {}), pairs->chain[edge.retreat]);
+                save_pair(scored.chain, pairs->chain[edge.retreat]);
                 save_pair(plain, pairs->templates[edge.retreat]);
             }
             if (!std::isfinite(plain.score)) return;
             // Keep the price multiplication last, as in score_candidate_components.
             auto priced = plain;
-            std::array<double, 1> price{std::isfinite(edge.adverse_gap)
-                ? -edge.adverse_gap / pair.marketability_scale : -edge.price_distance / pair.price_scale};
-            phase_exp(price);
-            priced.price = price[0];
+            priced.price = scored.price;
             consider(4, priced, power(priced.price, pair.price_weight));
             consider(5, plain, std::exp(-std::abs(edge.directed) / options.same_level_scale));
             consider(6, plain, saturation(-edge.directed, options.price_scale));
@@ -564,14 +590,19 @@ public:
 
     const algobench::response_pruning::ExclusionIndexV1& exclusions(std::size_t side, std::size_t rule) const {
         auto& lane = lanes_[side][rule];
-        std::call_once(lane.initialized, [&] { lane.index.emplace(triggers(), strengths[side][rule]); });
-        return *lane.index;
+        if (const auto* index = lane.ready.load(std::memory_order_acquire)) return *index;
+        std::call_once(lane.initialized, [&] {
+            lane.index.emplace(triggers(), strengths[side][rule]);
+            lane.ready.store(&*lane.index, std::memory_order_release);
+        });
+        return *lane.ready.load(std::memory_order_acquire);
     }
 
 private:
     struct Lane {
         std::once_flag initialized;
         std::optional<algobench::response_pruning::ExclusionIndexV1> index;
+        std::atomic<const algobench::response_pruning::ExclusionIndexV1*> ready{nullptr};
     };
     mutable std::array<std::array<Lane, 12>, 2> lanes_;
 };
@@ -612,10 +643,6 @@ void validate_response(const OpeningResponseOptions& options) {
     if (options.lookback_ns <= 0 || options.lookback_ns > 300 * second || options.horizon_ns < 0
             || !(options.no_shock_score >= 0.0 && options.no_shock_score <= 1.0))
         throw std::invalid_argument("invalid opening response window or fallback");
-}
-
-double scalar_decay(Integer time_gap, Integer sequence_gap, const OpeningResponseOptions& options) {
-    return hybrid_decay(time_gap, sequence_gap, options.wall_scale, options.event_scale, options.power);
 }
 
 std::array<double, 3> response_profile(const OpeningCandidateStock& stock, const OpeningCandidate& candidate,
@@ -661,8 +688,18 @@ public:
 
     double decay(const OpeningResponseIndex& index, std::int32_t event, const OpeningResponseOptions& options) {
         auto& entry = cache_[static_cast<std::size_t>(event) % cache_.size()];
-        if (entry.generation != generation_ || entry.event != event)
-            entry = {generation_, event, scalar_decay(time_ - index.time[event], sequence_ - index.sequence[event], options)};
+        if (entry.generation != generation_ || entry.event != event) {
+            const auto wall = time_ - index.time[event];
+            const auto count = std::max<Integer>(sequence_ - index.sequence[event] - 1, 0);
+            // Cache each scalar libm term on its own axis. Keep the frozen
+            // conversion and product order, including subnormal results.
+            const auto dt = axis_decay(wall_cache_, wall / 1000, options.wall_scale, options.power, [&] {
+                return static_cast<double>(wall / second) + static_cast<double>(wall % second / 1000) / 1e6;
+            });
+            const auto de = axis_decay(event_cache_, count, options.event_scale, options.power,
+                [&] { return static_cast<double>(count); });
+            entry = {generation_, event, std::sqrt(dt * de)};
+        }
         return entry.value;
     }
 
@@ -670,13 +707,24 @@ public:
 
 private:
     struct Entry { std::uint32_t generation{}; std::int32_t event; double value; };
+    struct AxisEntry { Integer gap = std::numeric_limits<Integer>::min(); double value{}; };
+    using AxisCache = std::array<AxisEntry, 2048>;
+    template<class Convert>
+    static double axis_decay(AxisCache& cache, Integer gap, double scale, double exponent, const Convert& convert) {
+        auto& entry = cache[(static_cast<std::uint64_t>(gap) * 0x9e3779b97f4a7c15ULL) >> 53];
+        if (entry.gap != gap) entry = {gap, std::exp(-std::pow(convert() / scale, exponent))};
+        return entry.value;
+    }
     std::array<Entry, 4096> cache_{};
+    AxisCache wall_cache_, event_cache_;
     Integer time_ = std::numeric_limits<Integer>::min(), sequence_ = std::numeric_limits<Integer>::min();
     std::uint32_t generation_{};
 };
 
 OpeningChainLink score_responses(const OpeningCandidateStock& stock, const OpeningPairWinner& edge,
-    const OpeningResponseIndex& index, const OpeningResponseOptions& options, bool unified, ResponseWindow& window) {
+    const OpeningResponseIndex& index, const OpeningResponseOptions& options, ResponseWindow& window,
+    std::span<const OpeningPairWinner> incumbents = {}) {
+    const bool unified = incumbents.empty();
     OpeningChainLink output{edge, {}, options.no_shock_score};
     const auto& cancel = stock.retreats[edge.candidate.retreat];
     const auto& old = stock.orders[cancel.owner];
@@ -695,47 +743,65 @@ OpeningChainLink score_responses(const OpeningCandidateStock& stock, const Openi
     for (std::size_t rule = unified ? 0 : 4; rule < profile_for_rule.size(); ++rule) {
         const auto weight = std::clamp(edge.score * action[profile_for_rule[rule]], 0.0, 1.0);
         if (!(weight > 0.0)) continue;
+        const auto factor = factor_for_rule[rule];
+        const auto floor = unified ? 0.0 : incumbents[factor].score;
+        if (weight < floor) continue;
         const auto& strength = index.strengths[side][rule];
         query::ImpactChoiceV1 hit;
+        const auto product = [&](double amplitude, double time_weight) {
+            return std::clamp(amplitude * time_weight * weight, 0.0, 1.0);
+        };
         const auto score_at = [&](auto i) {
-            if (i >= 0 && strength[i] > 0.0)
-                hit.consider(std::clamp(strength[i] * decay(i) * weight, 0.0, 1.0),
-                    index.sequence[i], rule_precedence[rule]);
+            const auto value = product(strength[i], decay(i));
+            if (value >= floor) hit.consider(value, index.sequence[i], rule_precedence[rule]);
+        };
+        const auto can_win = [&](double upper, std::int32_t latest) {
+            return upper >= floor && (upper > hit.value
+                || (upper == hit.value && index.sequence[latest] > hit.sequence));
         };
         const auto scan = [&](std::int32_t begin, std::int32_t end) {
             for (auto i = end; i-- > begin;) {
-                if (strength[i] > 0.0 && !triggers.contains(i, excluded.first)
-                        && !triggers.contains(i, excluded.second)) score_at(i);
+                if (!(strength[i] > 0.0) || !can_win(product(strength[i], 1.0), i)) continue;
+                const auto ids = triggers.at(i);
+                if (std::none_of(ids.begin(), ids.end(), [&](auto id) {
+                        return id == excluded.first || id == excluded.second;
+                    })) score_at(i);
             }
         };
         if (right - left <= 32) scan(left, right);
         else {
             const auto& maxima = index.exclusions(side, rule);
-            const auto search = [&](const auto& self, std::int32_t begin, std::int32_t end) -> void {
+            std::array<std::pair<std::int32_t, std::int32_t>, 32> pending;
+            std::size_t count = 0;
+            auto begin = left, end = right;
+            for (;;) {
                 if (end - begin <= 32) {
                     scan(begin, end);
-                    return;
+                } else if (const auto max = maxima.query(begin, end, excluded); max >= 0) {
+                    // Monotone axes bound the rounded product by using the
+                    // largest eligible strength and the latest decay.
+                    const auto upper = product(strength[max], decay(end - 1));
+                    if (can_win(upper, end - 1)) {
+                        score_at(max);
+                        if (can_win(upper, end - 1)) {
+                            const auto middle = begin + (end - begin) / 2;
+                            const auto aligned = middle / 32 * 32;
+                            const auto split = aligned > begin ? aligned : middle;
+                            pending[count++] = {begin, split};
+                            begin = split;
+                            continue;
+                        }
+                    }
                 }
-                const auto max = maxima.query(begin, end, excluded);
-                if (max < 0) return;
-                // 时间与事件轴单调。把区间内最强冲击和最晚衰减按原表达式
-                // 相乘，得到包含原舍入的上界。相同分数仍取更晚的事件。
-                const auto upper = std::clamp(strength[max] * decay(end - 1) * weight, 0.0, 1.0);
-                if (upper < hit.value || (upper == hit.value && index.sequence[end - 1] <= hit.sequence)) return;
-                score_at(max);
-                if (upper == hit.value && index.sequence[end - 1] <= hit.sequence) return;
-                const auto middle = begin + (end - begin) / 2;
-                const auto aligned = middle / 32 * 32;
-                const auto split = aligned > begin ? aligned : middle;
-                self(self, split, end);
-                self(self, begin, split);
-            };
-            search(search, left, right);
+                if (count == 0) break;
+                const auto [first, last] = pending[--count];
+                begin = first;
+                end = last;
+            }
         }
         if (hit.kind < 0) continue;
         if (unified) output.unified_response = std::max(output.unified_response, hit.value);
         if (rule < 4) continue;
-        const auto factor = factor_for_rule[rule];
         best[factor].consider(hit.value, hit.sequence, hit.kind);
         if (best[factor].kind == hit.kind && best[factor].sequence == hit.sequence)
             output.responses[factor] = {hit.sequence, static_cast<std::int32_t>(rule), hit.value};
@@ -751,7 +817,7 @@ std::vector<OpeningChainLink> complete_opening_chain_links(const OpeningCandidat
     std::vector<OpeningChainLink> links;
     links.reserve(winners.size());
     ResponseWindow window;
-    for (const auto& winner : winners) links.push_back(score_responses(stock, winner, index, options, true, window));
+    for (const auto& winner : winners) links.push_back(score_responses(stock, winner, index, options, window));
     return links;
 }
 
@@ -794,7 +860,7 @@ OpeningFactorReduction<opening_impact_response_ids.size()> opening_impact_respon
             // 每个冲击分数都由链接质量乘以 [0, 1] 内的数得到。
             if (std::all_of(selected.winners.begin(), selected.winners.end(),
                     [&](const auto& prior) { return prior.score > quality.score; })) return;
-            const auto response = score_responses(stock, quality, index, options, false, window);
+            const auto response = score_responses(stock, quality, index, options, window, selected.winners);
             for (std::size_t j = 0; j < n; ++j) {
                 auto edge = quality;
                 edge.score = response.responses[j].score;
