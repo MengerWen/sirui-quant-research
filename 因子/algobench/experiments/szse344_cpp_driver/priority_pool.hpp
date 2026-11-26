@@ -25,7 +25,7 @@ public:
     ~PrioritySlotPool();
     void begin(std::size_t day, std::uint64_t bytes, std::uint64_t compute_limit, Work publish);
     void submit(std::size_t day, StockClass kind, std::uint64_t score_bytes, Buffers buffers, Score work,
-                unsigned slots = 1, std::uint64_t input_bytes = 0, bool priority_borrow = false);
+                unsigned slots = 1, std::uint64_t input_bytes = 0, bool protect_borrowing = false);
     void seal(std::size_t day);
     void acquire_extraction(unsigned slots, std::uint64_t bytes, std::size_t day);
     void release_extraction(unsigned slots, std::uint64_t bytes);
@@ -45,7 +45,7 @@ private:
         Buffers buffers;
         Score work;
         unsigned slots;
-        bool priority_borrow;
+        bool protect_borrowing;
         bool waited_for_memory = false;
     };
     struct Day {
@@ -83,12 +83,13 @@ private:
     Clock::time_point last_ = Clock::now();
     double overlap_ = 0, publish_overlap_ = 0, extraction_overlap_ = 0, cross_day_overlap_ = 0;
     unsigned active_ = 0, peak_slots_ = 0, resident_ = 0, peak_resident_ = 0;
-    unsigned priority_borrowers_ = 0;
+    bool protecting_borrower_ = false;
     unsigned service_waiters_ = 0, scoring_ = 0, peak_scoring_ = 0, publishing_ = 0, peak_publishing_ = 0;
     std::uint64_t memory_ = 0, graph_memory_ = 0, peak_memory_ = 0, memory_waits_ = 0;
     std::uint64_t scoring_shared_memory_waits_ = 0, scoring_day_memory_waits_ = 0;
     std::uint64_t scoring_memory_with_idle_permit_waits_ = 0, scoring_memory_with_busy_permit_waits_ = 0;
     std::uint64_t priority_starts_ = 0, priority_overtakes_ = 0, priority_reclaims_ = 0;
+    std::uint64_t protected_stock_starts_ = 0;
     std::uint64_t borrowed_ = 0, borrowed_during_heavy_ = 0, returned_ = 0;
     std::optional<std::size_t> extracting_;
     bool closed_ = false, stopped_ = false;

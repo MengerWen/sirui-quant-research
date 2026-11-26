@@ -311,7 +311,7 @@ void extreme_day_reservation() {
         pool.submit(0, Pool::StockClass::heavy, heavy_bytes, {}, [&](const Pool::Work&) {
             heavy_started.count_down();
             finish_heavy.wait();
-        }, 2, 0, true);
+        }, 2);
         heavy_started.wait();
         for (unsigned i = 0; i < medium_stocks; ++i) {
             pool.submit(0, Pool::StockClass::normal, medium_bytes, {}, [&](const Pool::Work&) {
@@ -351,6 +351,115 @@ void extreme_day_reservation() {
     require(started == medium_stocks && metrics.at("memory_backpressure_waits") == 0
         && metrics.at("peak_reserved_bytes").get<std::uint64_t>() <= cap,
         "extreme-day reservation blocked scoring despite available slots");
+}
+
+void same_day_borrowing() {
+    using Clock = std::chrono::steady_clock;
+    constexpr unsigned slots = 16, ordinary = 8;
+    struct Result {
+        unsigned helpers;
+        bool ordinary_started_before_borrow, ordinary_started_during_score;
+        std::chrono::duration<double, std::milli> score_wall, day_wall;
+        Json metrics;
+    };
+    const auto replay = [](bool protect) {
+        Pool pool(slots, 85 * gib, 1);
+        const auto day_start = Clock::now();
+        pool.begin(0, 160 * mib, 80 * gib, [] {});
+        pool.acquire_extraction(4, 2 * gib, 0);
+        std::latch heavy_started(1), begin_score(1), permits_checked(1);
+        std::atomic<unsigned> started{};
+        std::promise<void> ordinary_ready;
+        auto ready = ordinary_ready.get_future();
+        unsigned helpers = 0;
+        bool ordinary_started_during_score = false;
+        Clock::time_point score_end;
+        pool.submit(0, Pool::StockClass::heavy, 55 * gib, {}, [&](const Pool::Work& input_ready) {
+            input_ready();
+            heavy_started.count_down();
+            begin_score.wait();
+            while (pool.idle_slots().try_acquire()) ++helpers;
+            permits_checked.count_down();
+            // 固定的并行工作按借到的工位均分，尾段固定耗时。
+            std::this_thread::sleep_for(1600ms / (1 + helpers));
+            if (helpers) pool.idle_slots().release(helpers);
+            std::this_thread::sleep_for(120ms);
+            ordinary_started_during_score = started.load() != 0;
+            score_end = Clock::now();
+        }, 1, 0, protect);
+        heavy_started.wait();
+        for (unsigned i = 0; i < ordinary; ++i) {
+            pool.submit(0, i % 2 ? Pool::StockClass::normal : Pool::StockClass::light, gib, {},
+                [&](const Pool::Work&) {
+                    if (++started == ordinary) ordinary_ready.set_value();
+                    permits_checked.wait();
+                    std::this_thread::sleep_for(12ms);
+                });
+        }
+        const auto borrow_at = Clock::now() + 60ms;
+        const auto ordinary_running = ready.wait_until(borrow_at) == std::future_status::ready;
+        std::this_thread::sleep_until(borrow_at);
+        pool.release_extraction(4, 2 * gib);
+        pool.seal(0);
+        pool.close();
+        const auto score_start = Clock::now();
+        begin_score.count_down();
+        while (auto publication = pool.next_publication()) pool.published(publication->reservation);
+        return Result{helpers, ordinary_running, ordinary_started_during_score,
+            score_end - score_start, Clock::now() - day_start, pool.metrics()};
+    };
+    const auto baseline = replay(false);
+    const auto protected_run = replay(true);
+    std::cout << "same-day score wall ms " << baseline.score_wall.count() << " -> " << protected_run.score_wall.count()
+        << "; day drain ms " << baseline.day_wall.count() << " -> " << protected_run.day_wall.count()
+        << "; borrowed permits " << baseline.helpers << " -> " << protected_run.helpers
+        << "; memory waits " << baseline.metrics.at("memory_backpressure_waits") << " -> "
+        << protected_run.metrics.at("memory_backpressure_waits") << std::endl;
+    require(baseline.ordinary_started_before_borrow && !protected_run.ordinary_started_before_borrow
+        && !protected_run.ordinary_started_during_score
+        && baseline.helpers == slots - ordinary - 1 && protected_run.helpers == slots - 1,
+        "same-day stock dispatch took released permits from the active native borrower");
+    require(protected_run.score_wall < baseline.score_wall * 0.9 && protected_run.day_wall < baseline.day_wall * 0.9,
+        "protecting an active borrower did not shorten the score and day drain");
+    for (const auto* run : {&baseline, &protected_run})
+        require(run->metrics.at("memory_backpressure_waits") == 0
+            && run->metrics.at("scoring_memory_with_idle_permit_waits") == 0,
+            "the scheduling comparison must not rely on memory backpressure");
+}
+
+void ordinary_campaign() {
+    using Clock = std::chrono::steady_clock;
+    constexpr unsigned days = 5, slots = 16, stocks = 32;
+    Pool pool(slots, 256, 2);
+    const auto start = Clock::now();
+    std::jthread publisher([&] {
+        while (auto publication = pool.next_publication()) {
+            publication->work();
+            pool.published(publication->reservation);
+        }
+    });
+    for (unsigned day = 0; day < days; ++day) {
+        pool.begin(day, 1, 128, [] { std::this_thread::sleep_for(5ms); });
+        pool.acquire_extraction(4, 1, day);
+        for (unsigned stock = 0; stock < stocks; ++stock) {
+            // 普通日的取数优先股仍可排在前面，评分照常与其他股票并发。
+            pool.submit(day, stock == 0 ? Pool::StockClass::heavy : Pool::StockClass::light, 1, {},
+                [stock](const Pool::Work&) { std::this_thread::sleep_for(stock == stocks - 1 ? 30ms : 8ms); });
+        }
+        pool.release_extraction(4, 1);
+        pool.seal(day);
+    }
+    pool.close();
+    publisher.join();
+    const auto wall = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+    const auto metrics = pool.metrics();
+    std::cout << "ordinary five-day drain ms " << wall << "; peak scoring slots " << metrics.at("peak_scoring_slots")
+        << "; cross-day overlap s " << metrics.at("cross_day_overlap_seconds") << std::endl;
+    require(metrics.at("peak_scoring_slots") == slots && metrics.at("stock_compute_overlap_seconds") > 0
+        && metrics.at("next_day_extraction_overlap_seconds") > 0 && metrics.at("compute_publish_overlap_seconds") > 0
+        && metrics.at("protected_stock_starts") == 0
+        && metrics.at("memory_backpressure_waits") == 0,
+        "ordinary scores stopped filling the pool or lost cross-day overlap");
 }
 
 void independent_publication() {
@@ -511,6 +620,8 @@ int main() {
         protect_native_borrowing();
         shared_reread_memory();
         extreme_day_reservation();
+        ordinary_campaign();
+        same_day_borrowing();
         independent_publication();
         live_dispatch();
         return 0;

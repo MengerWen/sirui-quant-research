@@ -876,6 +876,8 @@ public:
                 const auto kind = priority.contains(stock.code) || large ? Pool::StockClass::heavy :
                     rows <= light_rows && evidence_bytes == 0 ? Pool::StockClass::light : Pool::StockClass::normal;
                 const bool shared = kind == Pool::StockClass::heavy && !cfg.page_core.empty();
+                // 取数优先级也用于普通日。达到大股预算时才保护原生借核。
+                const bool protect_borrowing = shared && large;
                 const auto fit = std::min(cfg.compute_bytes, available - backing_bytes);
                 const bool default_native_budget = cfg.live && !cfg.page_core.empty()
                     && cfg.bytes_per_row == default_stock_bytes_per_row;
@@ -924,7 +926,7 @@ public:
                     score_ns += ns;
                     if (kind == Pool::StockClass::light && ns >= 50'000'000) ++light_overruns;
                     if (++scored == stop_stocks) throw Interrupted("stopped during an uncommitted fast day");
-                }, overlap ? 2 : 1, 0, shared && large);
+                }, overlap ? 2 : 1, 0, protect_borrowing);
             }, options);
         } catch (...) {
             pool.release_extraction(fetch_slots, fetch_bytes);
