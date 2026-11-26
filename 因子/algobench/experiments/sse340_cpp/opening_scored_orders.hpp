@@ -53,6 +53,8 @@ struct OpeningScoreResources {
     OpeningWorkerSlots* idle_slots = nullptr;
     StreamTimings* timings = nullptr;
     Integer expected_raw_rows = -1;
+    // 调度器已占用此工位，不再从 idle_slots 扣除。
+    bool reserved_f40_worker = false;
 };
 
 struct OpeningScoredOrder {

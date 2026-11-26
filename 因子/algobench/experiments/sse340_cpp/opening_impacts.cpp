@@ -60,7 +60,7 @@ struct QuoteLevel {
 struct Snapshot {
     QuoteLevel bid, ask;
     double spread, imbalance, microprice;
-    OpeningEventState row;
+    const OpeningEventState* row;
 };
 
 QuoteLevel top(const BookSide& side) {
@@ -85,9 +85,9 @@ void visit_impacts(std::span<const Snapshot> states, const ImpactVisitor& visito
     for (std::size_t i = 0; i+1 < states.size(); ++i) {
         const auto& before = states[i];
         const auto& after = states[i+1];
-        const auto& event = before.row.event->event;
-        const auto* info = before.row.order;
-        const auto direction = before.row.trade_direction;
+        const auto& event = before.row->event->event;
+        const auto* info = before.row->order;
+        const auto direction = before.row->trade_direction;
         const auto spread = impact_spread(before);
         const auto bid = price_difference(after.bid.price, before.bid.price);
         const auto ask = price_difference(after.ask.price, before.ask.price);
@@ -98,8 +98,8 @@ void visit_impacts(std::span<const Snapshot> states, const ImpactVisitor& visito
         const auto& other = direction == Side::buy ? before.ask : before.bid;
         const auto& later_other = direction == Side::buy ? after.ask : after.bid;
         const auto visible = static_cast<double>(other.top_quantity);
-        const auto normal_trade = !valid_trade ? 0.0 : before.row.recent_count > 0 && before.row.recent_quantity > 0
-            ? static_cast<double>(before.row.recent_quantity)/static_cast<double>(before.row.recent_count)
+        const auto normal_trade = !valid_trade ? 0.0 : before.row->recent_count > 0 && before.row->recent_quantity > 0
+            ? static_cast<double>(before.row->recent_quantity)/static_cast<double>(before.row->recent_count)
             : std::max(static_cast<double>(other.quantity), 1.0);
         const auto strength = impact_strengths(bid, ask, change, spread, volatility_exponent,
             valid_trade, event.qty, normal_trade);
@@ -120,7 +120,7 @@ void visit_impacts(std::span<const Snapshot> states, const ImpactVisitor& visito
             const bool flip_same = buy ? after.imbalance > 0.0 : after.imbalance < 0.0;
             const auto trigger_first = event.kind == Kind::trade ? event.bid : event.order;
             const auto trigger_second = event.kind == Kind::trade ? event.ask : 0;
-            visitor({event.seq, event.ts, static_cast<std::int64_t>(before.row.action->event_pos), trigger_first, trigger_second,
+            visitor({event.seq, event.ts, static_cast<std::int64_t>(before.row->action->event_pos), trigger_first, trigger_second,
                 event.kind, side, {strength[buy ? 0 : 3], strength[buy ? 1 : 2], strength[buy ? 3 : 0],
                 strength[buy ? 2 : 1], side_of_order == side ? queue : 0.0, trade_aggresses ? pressure : 0.0,
                 trade_aggresses ? 0.0 : pressure, strength[4], strength[5], flip_same ? flip_strength : 0.0,
@@ -188,7 +188,7 @@ std::shared_ptr<const OpeningPrestate> prepare_opening_prestate(const OpeningRep
         const auto depth = static_cast<double>(bid.top_quantity) + ask.top_quantity;
         result->snapshots.push_back({bid, ask, bid.price && ask.price ? static_cast<double>(ask.price - bid.price) : missing,
             depth > 0.0 ? (static_cast<double>(bid.top_quantity) - ask.top_quantity) / depth : missing,
-            microprice(bid, ask), row});
+            microprice(bid, ask), &row});
     }
     return result;
 }
@@ -214,7 +214,7 @@ std::vector<OpeningBboMove> opening_bbo_moves(const OpeningReplay& replay,
         const auto db = after.bid.price - bid, da = after.ask.price - ask;
         if ((db != 0) == (da != 0)) continue;
         const auto delta = db != 0 ? db : da;
-        const auto& event = before.row.event->event;
+        const auto& event = before.row->event->event;
         output.push_back({event.ts, event.seq, bid, ask, delta, db != 0, 0.0});
         strengths.push_back(-std::abs(static_cast<double>(delta)) / static_cast<double>(ask - bid));
     }
@@ -262,7 +262,7 @@ void visit_opening_template_events(const OpeningReplay& replay, const Window& wi
             const auto move = std::abs(after.microprice - before.microprice) / std::max(before.spread, 1.0);
             squared_moves[i] = move * move;
         }
-        if (before.row.event->event.kind == Kind::trade) states[i - 1].trade_sign = static_cast<int>(before.row.trade_direction);
+        states[i - 1].trade_sign = static_cast<int>(before.row->trade_direction);
     }
     double signed_trade = 0.0, trade_count = 0.0;
     for (std::size_t i = 0; i < std::min(tape.size(), std::size_t{8}); ++i) {
@@ -303,8 +303,8 @@ void visit_opening_template_events(const OpeningReplay& replay, const Window& wi
     for (std::size_t i = 0; i + 1 < tape.size(); ++i) {
         const auto& before = tape[i];
         const auto& after = tape[i + 1];
-        const auto& event = before.row.event->event;
-        const auto* order = before.row.order;
+        const auto& event = before.row->event->event;
+        const auto* order = before.row->order;
         const auto projected_quantity = event.qty;
         const bool is_trade = event.kind == Kind::trade;
         // The template contract sorts trade_ask before trade_bid. The impact
@@ -312,8 +312,8 @@ void visit_opening_template_events(const OpeningReplay& replay, const Window& wi
         const TemplateEvent evidence{event.ts, event.seq, is_trade ? event.ask : event.order,
             is_trade ? event.bid : 0, signed_price(before.bid.price), signed_price(before.ask.price),
             signed_price(after.bid.price), signed_price(after.ask.price),
-            static_cast<double>(before.row.action->action_price),
-            static_cast<double>(projected_quantity), is_trade ? Side::sell : before.row.action->side, event.kind};
+            static_cast<double>(before.row->action->action_price),
+            static_cast<double>(projected_quantity), is_trade ? Side::sell : before.row->action->side, event.kind};
         const auto db = evidence.after_bid - evidence.before_bid;
         const auto da = evidence.after_ask - evidence.before_ask;
         const bool only_bid = (db < 0.0 || db > 0.0) && da == 0.0;
@@ -323,11 +323,11 @@ void visit_opening_template_events(const OpeningReplay& replay, const Window& wi
         const auto sign = states[i].trade_sign;
         const auto consumed = sign > 0 ? before.ask : before.bid;
         const auto remaining = sign > 0 ? after.ask : after.bid;
-        const auto normal_quantity = before.row.recent_count && before.row.recent_quantity > 0
-            ? static_cast<double>(before.row.recent_quantity) / before.row.recent_count
-            : std::max<double>(consumed.quantity, 1.0);
         const bool trade = event.kind == Kind::trade && sign != 0.0
-            && (event.qty >= normal_quantity || consumed.top_quantity - remaining.top_quantity >= 1);
+            && (consumed.top_quantity - remaining.top_quantity >= 1
+                || event.qty >= (before.row->recent_count && before.row->recent_quantity > 0
+                    ? static_cast<double>(before.row->recent_quantity) / before.row->recent_count
+                    : std::max<double>(consumed.quantity, 1.0)));
         bool sigma_jump = false;
         if (i >= 32) {
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
@@ -454,9 +454,9 @@ std::vector<PurposeMarketEvidence> reduce_opening_purpose_market(const Window& w
     double depletion_scale, std::span<double> jumps) {
     return opening_cpp::impact::reduce_purpose_market<PurposeMarketEvidence>(tape, observations, orders,
         window.end, tick, wall, event_scale, depletion_scale, jumps,
-        [](const Snapshot& state) { return std::pair(state.row.event->event.ts, state.row.event->event.seq); },
+        [](const Snapshot& state) { return std::pair(state.row->event->event.ts, state.row->event->event.seq); },
         [&](const auto& accept) { visit_impacts(tape, accept); },
-        [&](auto i) { return tape[observations.order_offsets[i]].row.order->side == Side::buy ? 0 : 1; },
+        [&](auto i) { return tape[observations.order_offsets[i]].row->order->side == Side::buy ? 0 : 1; },
         [](const auto& first_cancel, auto, auto i) { return first_cancel[i]; });
 }
 }  // namespace
@@ -474,7 +474,7 @@ OpeningOrderMarket build_opening_order_market(const OpeningReplay& replay, const
     const auto& prestate = shared ? *shared : *owned;
     const auto& tape = prestate.snapshots;
     const auto history = opening_cpp::impact::context_history(std::span<const Snapshot>(tape), options.tick,
-        [](const Snapshot& quote) { return std::pair(quote.row.event->event.ts, static_cast<int>(quote.row.trade_direction)); });
+        [](const Snapshot& quote) { return std::pair(quote.row->event->event.ts, static_cast<int>(quote.row->trade_direction)); });
     std::vector<double> jumps;
     OpeningOrderMarket result;
     if (purposes.empty()) {
@@ -485,7 +485,7 @@ OpeningOrderMarket build_opening_order_market(const OpeningReplay& replay, const
         PurposeObservations input;
         input.endpoint.reserve(tape.size());
         for (const auto& row : tape) {
-            const auto& after = row.row.action->after;
+            const auto& after = row.row->action->after;
             input.endpoint.push_back(microprice(top(after.sides[0]), top(after.sides[1])));
         }
         for (std::size_t i = 0; i < purposes.size(); ++i) {

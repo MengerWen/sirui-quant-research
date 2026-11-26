@@ -64,7 +64,7 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
     std::span<const std::size_t> rows, std::span<const std::size_t> columns, const F40CandidateOptions& options,
     OpeningGraphBudget& budget, OpeningWorkerSlots* idle_slots, OpeningGraphBudget::Reservation* audit,
     std::uint64_t* timings, int scan_limit, std::span<double> cost_maxima,
-    const std::function<bool(Integer)>& start_concurrent_scan) {
+    const std::function<bool(Integer)>& start_concurrent_scan, bool reserved_assignment_worker) {
     OpeningMatchClock clock(timings != nullptr);
     if (rows.size() + columns.size() > static_cast<std::size_t>(INT32_MAX))
         throw std::length_error("F40 graph exceeds native node ranks");
@@ -344,10 +344,11 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
             });
         } else {
             const bool priced_support = edges >= f40_assignment::parallel_priced_threshold && scan_limit > 1;
-            // 并发启动前先保留定价指派的工位，避免 F42 抢走启用定价所需的第二工位。
-            OpeningWorkerLease workers(idle_slots, priced_support ? 1 : 0);
+            // 正式调度为重股预留第二个求解工位，普通股满载时也能启用定价。
+            const int reserved = priced_support && reserved_assignment_worker;
+            OpeningWorkerLease workers(idle_slots, priced_support && !reserved ? 1 : 0);
             const auto borrow = [&](int limit) {
-                while (workers.count() < limit && workers.try_borrow()) {}
+                while (workers.count() + reserved < limit && workers.try_borrow()) {}
             };
             bool launched_overlap = false;
             if (!tried_overlap && start_concurrent_scan && edges >= f40_assignment::reverse_threshold) {
@@ -361,7 +362,7 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
             }
             if (priced_support && !launched_overlap) borrow(scan_limit);
             const OpeningGraphBudget::Reservation workspace(budget, workspace_bytes(component));
-            const auto count = workers.count();
+            const auto count = workers.count() + reserved;
             result.assignment_workers = std::max(result.assignment_workers, count);
             f40_assignment::solve_v1(view, real_columns, options.penalty, selected, count);
         }
@@ -394,7 +395,8 @@ Integer opening_f40_graph_bytes(const OpeningCandidateStock& stock, std::span<co
         if ((options.public_price || order.order->has_add()) && order.life->count_eligible
                 && order.life->price > 0 && order.life->quantity > 0)
             submits[side_index(order.side)].push_back(order.life->submit_ts);
-    for (auto& side : submits) std::ranges::sort(side);
+    for (auto& side : submits)
+        if (!std::ranges::is_sorted(side)) std::ranges::sort(side);
     Integer edges = 0;
     for (const auto& episode : episodes) {
         const auto& axis = submits[side_index(stock.orders[episode.order_slot].side)];
@@ -409,7 +411,7 @@ Integer opening_f40_graph_bytes(const OpeningCandidateStock& stock, std::span<co
 static F40Matching match_f40(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
     const F40CandidateOptions& options, OpeningGraphBudget& budget, OpeningWorkerSlots* idle_slots,
     bool capture_candidates, StreamTimings* timings, std::span<double> cost_maxima,
-    const std::function<bool(Integer, bool)>& start_concurrent_scan = {}) {
+    const std::function<bool(Integer, bool)>& start_concurrent_scan = {}, bool reserved_assignment_worker = false) {
     if (!cost_maxima.empty() && cost_maxima.size() != episodes.size())
         throw std::invalid_argument("F40 cost support must have one position per episode");
     OpeningGraphBudget::Reservation axes(budget);
@@ -432,8 +434,10 @@ static F40Matching match_f40(const OpeningCandidateStock& stock, std::span<const
         return std::tuple(e.end_time, e.end_sequence, stock.orders[e.order_slot].life->order_id, i);
     };
     for (std::size_t side = 0; side < 2; ++side) {
-        std::sort(rows[side].begin(), rows[side].end(), [&](auto a, auto b) { return episode_key(a) < episode_key(b); });
-        std::sort(columns[side].begin(), columns[side].end(), [&](auto a, auto b) { return order_key(a) < order_key(b); });
+        if (!std::ranges::is_sorted(rows[side], {}, episode_key))
+            std::ranges::sort(rows[side], {}, episode_key);
+        if (!std::ranges::is_sorted(columns[side], {}, order_key))
+            std::ranges::sort(columns[side], {}, order_key);
     }
     OpeningGraphBudget::Reservation buy_audit(budget), sell_audit(budget);
     const auto potential = [&](std::size_t side) { return std::uint64_t(rows[side].size()) * columns[side].size(); };
@@ -443,7 +447,7 @@ static F40Matching match_f40(const OpeningCandidateStock& stock, std::span<const
         auto* audit = capture_candidates ? (side == 0 ? &buy_audit : &sell_audit) : nullptr;
         auto* side_timings = timings ? timings->data() + (side ? f40_sell_scan_ns : f40_buy_scan_ns) : nullptr;
         return match_side(stock, episodes, rows[side], columns[side], options, budget, idle_slots, audit,
-            side_timings, scan_limit, cost_maxima, handoff);
+            side_timings, scan_limit, cost_maxima, handoff, reserved_assignment_worker && scan_limit > 1);
     };
     std::array<F40Side, 2> sides;
     const bool both_sides = !rows[0].empty() && !rows[1].empty() && !columns[0].empty() && !columns[1].empty();
@@ -522,6 +526,14 @@ F40Matching match_f40_opening_shared(const OpeningCandidateStock& stock, std::sp
     const F40CandidateOptions& options, OpeningGraphBudget& budget, OpeningWorkerSlots* idle_slots,
     StreamTimings* timings, const std::function<bool(Integer, bool)>& start_concurrent_scan) {
     return match_f40(stock, episodes, options, budget, idle_slots, false, timings, {}, start_concurrent_scan);
+}
+
+F40Matching match_f40_opening_shared(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
+    const F40CandidateOptions& options, OpeningGraphBudget& budget, OpeningWorkerSlots* idle_slots,
+    StreamTimings* timings, const std::function<bool(Integer, bool)>& start_concurrent_scan,
+    bool reserved_assignment_worker) {
+    return match_f40(stock, episodes, options, budget, idle_slots, false, timings, {}, start_concurrent_scan,
+        reserved_assignment_worker);
 }
 
 OpeningF40Factors score_f40_opening(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
