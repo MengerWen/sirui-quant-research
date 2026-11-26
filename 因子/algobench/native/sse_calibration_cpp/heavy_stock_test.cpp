@@ -178,8 +178,8 @@ void graph_admission() {
 
 void graph_abba(unsigned days, unsigned workers) {
     using namespace sse340;
-    constexpr auto capacity = 255ULL << 28;
-    constexpr std::size_t count = 66'000;
+    constexpr auto capacity = 64ULL << 20;
+    constexpr std::size_t count = 24'576;
     constexpr std::size_t stocks = 16;
     std::vector<Lifecycle> lives(count);
     std::vector<F40Episode> episodes;
@@ -195,26 +195,29 @@ void graph_abba(unsigned days, unsigned workers) {
         stock.orders.push_back({&life, nullptr, nullptr, i < count / 2 ? Side::buy : Side::sell, false});
         episodes.push_back({i, life.price, life.submit_ts - 1, life.submit_seq - 1, 100.0});
     }
-    const F40CandidateOptions options{second, 2, 10, .15, 100.0, 2, 1, .55, 100.0, true};
-    const auto old_bytes = opening_f40_graph_bytes(stock, episodes, options, capacity);
-    const auto new_bytes = f40_graph_reservation(stock, episodes, options, capacity);
-    require(old_bytes >= Integer(capacity / 2) && new_bytes < old_bytes / 50,
-        "time-only estimate did not reproduce false graph pressure");
+    const F40CandidateOptions options{second, 850, 10, .15, 100.0, 2, 1, .995, 100.0, true};
+    const auto old_bytes = f40_graph_reservation(stock, episodes, options, capacity);
+    require(old_bytes == Integer(capacity), "W8 estimate did not reproduce the whole-pool reservation");
     std::string expected;
     for (const bool candidate : {false, true, true, false}) {
         szse_calibration::GraphPool pool(capacity, capacity);
         const auto begin = Clock::now();
         const auto cpu = std::clock();
         std::vector<std::array<std::string, stocks>> bits(days);
+        std::vector<std::array<F40GraphStages, stocks>> stages(days);
         using Interval = std::pair<Clock::time_point, Clock::time_point>;
         std::vector<std::array<Interval, stocks>> intervals(days);
         const auto work = [&](std::size_t day, std::size_t ordinal, auto* slots) {
-            const auto bytes = candidate ? f40_graph_reservation(stock, episodes, options, capacity)
-                                         : opening_f40_graph_bytes(stock, episodes, options, capacity);
             const auto matching = [&] {
-                const auto lease = pool.acquire(bytes, slots);
                 auto& [start, end] = intervals[day][ordinal];
                 start = Clock::now();
+                if (candidate) {
+                    auto result = match_f40_staged(stock, episodes, options, pool, slots, {}, &stages[day][ordinal]);
+                    end = Clock::now();
+                    return result;
+                }
+                const auto bytes = f40_graph_reservation(stock, episodes, options, capacity);
+                const auto lease = pool.acquire(bytes, slots);
                 auto result = match_f40_opening_with_cost(stock, episodes, options, bytes, slots, {});
                 end = Clock::now();
                 return result;
@@ -243,6 +246,9 @@ void graph_abba(unsigned days, unsigned workers) {
         for (std::size_t day = 0; day < days; ++day) pipeline.reduce_day(day, [] {});
         producer.join();
         pipeline.finish();
+        const auto graph_metrics = pool.metrics();
+        // A completed graph batch must return the entire pool.
+        const auto recycled = pool.acquire(capacity, nullptr);
         const auto wall = std::chrono::duration<double>(Clock::now() - begin).count();
         const auto core = static_cast<double>(std::clock() - cpu) / CLOCKS_PER_SEC;
         std::vector<std::tuple<Clock::time_point, std::size_t, int>> endpoints;
@@ -264,13 +270,21 @@ void graph_abba(unsigned days, unsigned workers) {
         const auto digest = hash(bits);
         if (expected.empty()) expected = digest;
         require(expected == digest, "admission changed the selected F40 identities or binary64 weights");
-        const auto peak = pool.metrics().at("peak_admitted_bytes").get<std::uint64_t>();
-        require(peak <= capacity && (!candidate || peak < capacity / 20), "admission inflated graph capacity");
+        std::uint64_t solve_peak = 0;
+        for (const auto& day : stages)
+            for (const auto& phase : day) {
+                if (candidate) require(phase.fill_peak < capacity / 2 && phase.returned_at_csr > 0
+                        && phase.solve_peak > 0 && phase.returned_at_solve >= phase.solve_peak,
+                    "counted graph did not return scan scratch after CSR or the lease after solving");
+                solve_peak = std::max(solve_peak, phase.solve_peak);
+            }
         std::cout << "graph days=" << days << " threads=" << workers << " arm=" << (candidate ? 'B' : 'A')
             << " wall=" << wall << " cpu=" << core << " effective=" << core / wall
-            << " admitted_match_overlap=" << std::chrono::duration<double>(match_overlap).count()
-            << " stock_overlap=" << pipeline.overlap_seconds() << " graph_bytes=" << peak
-            << " stock_bytes=" << (candidate ? new_bytes : old_bytes) << " sha256=" << digest << '\n';
+            << " match_call_overlap=" << std::chrono::duration<double>(match_overlap).count()
+            << " stock_overlap=" << pipeline.overlap_seconds()
+            << " graph_bytes=" << graph_metrics.at("peak_admitted_bytes")
+            << " stock_bytes=" << graph_metrics.at("largest_stock_reservation_bytes")
+            << " solve_bytes=" << solve_peak << " sha256=" << digest << '\n';
     }
 }
 

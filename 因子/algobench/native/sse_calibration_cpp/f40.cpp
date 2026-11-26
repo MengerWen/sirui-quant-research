@@ -1,4 +1,5 @@
 #include "calibration.hpp"
+#include "f40_graph.hpp"
 #include "opening_f40_matching.hpp"
 #include "../kernels/f40_assignment/f40_assignment_v1.hpp"
 #include "../szse_calibration_cpp/graph_pool.hpp"
@@ -56,11 +57,12 @@ using Axes = std::array<std::vector<std::size_t>, 2>;
 
 std::size_t lane(Side side) { return side == Side::buy ? 0 : 1; }
 
-Axes eligible_orders(const OpeningCandidateStock& stock) {
+Axes eligible_orders(const OpeningCandidateStock& stock, bool public_price = true) {
     Axes axes;
     for (std::size_t i = 0; i < stock.orders.size(); ++i) {
         const auto& order = stock.orders[i];
-        if (order.life->count_eligible && order.life->price > 0 && order.life->quantity > 0)
+        if ((public_price || order.order->has_add()) && order.life->count_eligible
+                && order.life->price > 0 && order.life->quantity > 0)
             axes[lane(order.side)].push_back(i);
     }
     for (auto& axis : axes) std::sort(axis.begin(), axis.end(), [&](auto a, auto b) {
@@ -251,10 +253,42 @@ bool same_f40_gates(const StageParameters& a, const StageParameters& b) {
                     b.scales.wall, b.scales.events, b.scales.price, b.scales.quantity);
 }
 
+F40Matching match_f40_staged(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
+        const F40CandidateOptions& options, szse_calibration::GraphPool& pool, OpeningWorkerSlots* slots,
+        std::span<double> cost, F40GraphStages* stages) {
+    if (!cost.empty() && cost.size() != episodes.size())
+        throw std::invalid_argument("F40 cost support must have one position per episode");
+    if (episodes.size() + stock.orders.size() > static_cast<std::size_t>(INT32_MAX))
+        throw std::length_error("F40 graph exceeds native node ranks");
+
+    // The stock replay workspace covers these axis vectors and the output
+    // edges. The graph pool only admits one side's scan, CSR and solve.
+    auto columns = eligible_orders(stock, options.public_price);
+    Axes rows;
+    for (std::size_t i = 0; i < episodes.size(); ++i)
+        rows[lane(stock.orders.at(episodes[i].order_slot).side)].push_back(i);
+    const auto key = [&](auto i) {
+        const auto& row = episodes[i];
+        return std::tuple(row.end_time, row.end_sequence, stock.orders[row.order_slot].life->order_id, i);
+    };
+    F40Matching result;
+    for (std::size_t side = 0; side < rows.size(); ++side) {
+        std::ranges::sort(rows[side], {}, key);
+        result.scans[side] = f40_graph::match_side(stock, episodes, rows[side], columns[side],
+            options, pool, slots, cost, result, stages);
+    }
+    const auto selected_key = [&](const F40Match& edge) {
+        const auto& life = *stock.orders[edge.replacement].life;
+        return std::tuple(episodes[edge.episode].end_sequence, life.submit_seq, life.order_id);
+    };
+    std::ranges::stable_sort(result.selected, {}, selected_key);
+    return result;
+}
+
 static Observations observe(const StockDay& day, const Evaluation& eval, const StageParameters& parameters,
                               std::size_t stage, const sse340::OpeningScoreResources& resources, Json& audit,
                               bool keep_selected, szse_calibration::GraphPool* pool = nullptr,
-                              Observations* cost = nullptr, Json* cost_audit = nullptr) {
+                              Observations* cost = nullptr, Json* cost_audit = nullptr, F40GraphStages* stages = nullptr) {
     using namespace sse340;
     const auto& stock = eval.candidates;
     if (stage == 0) {
@@ -351,6 +385,10 @@ static Observations observe(const StockDay& day, const Evaluation& eval, const S
     const auto matching = [&] {
         if (episodes.empty()) return F40Matching{};
         if (!pool) return match(resources.graph_budget_bytes);
+        // Keep the existing small-stock path. Its bounded product estimate
+        // avoids a second implementation on the ordinary hot loop.
+        if (stock.orders.size() > 256 || episodes.size() > 256)
+            return match_f40_staged(stock, episodes, options, *pool, resources.idle_slots, maxima, stages);
         const auto limit = static_cast<Integer>(pool->stock_limit());
         const auto bytes = f40_graph_reservation(stock, episodes, options, limit);
         const auto admitted = [&](Integer size) {
@@ -403,8 +441,8 @@ Observations f40_observations(const StockDay& day, const Evaluation& eval, const
 
 Observations admitted_f40_observations(const StockDay& day, const Evaluation& eval,
         const StageParameters& parameters, szse_calibration::GraphPool& pool, sse340::OpeningWorkerSlots* slots,
-        Json& audit, bool selected, Observations* cost, Json* cost_audit) {
-    return observe(day, eval, parameters, 3, {0, slots}, audit, selected, &pool, cost, cost_audit);
+        Json& audit, bool selected, Observations* cost, Json* cost_audit, F40GraphStages* stages) {
+    return observe(day, eval, parameters, 3, {0, slots}, audit, selected, &pool, cost, cost_audit, stages);
 }
 
 }  // namespace sse_calibration

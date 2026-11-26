@@ -45,6 +45,7 @@ struct StockResult {
     Supports structural;
     std::array<Supports, 4> stages;
     std::array<Json, 4> audit;
+    F40GraphStages graph;
 };
 
 struct Day {
@@ -94,6 +95,8 @@ struct DaySource {
     Day day;
     std::atomic_uint64_t support_bytes{0};
     feed::Metrics metrics;
+    feed::Codes priorities;
+    std::size_t opening_workload_coverage = 0;
     double input_wait_seconds = 0;
 
     DaySource(const Json& input, const feed::Fetch& live, const fs::path& root) {
@@ -103,11 +106,18 @@ struct DaySource {
         if (plan_document.value("data_time_upper_bound", cutoff) != cutoff)
             throw std::invalid_argument("SSE calibration uses the opening cutoff");
         plan_document["data_time_upper_bound"] = cutoff;
+        const auto clock = read_verified(input.at("clock"), root);
+        if (!plan_document.contains("l1_trade_counts") && !plan_document.contains("workload_by_code")
+                && plan_document.value("adaptive_page_size", true)) {
+            if (input.contains("opening_workload"))
+                opening_workload_coverage = opening_workload(plan_document, read_verified(input.at("opening_workload"), root));
+            else if (clock.contains("stock_rows")) opening_workload_coverage = opening_workload(plan_document, clock);
+        }
         plan = feed::Plan::from_json(plan_document);
         if (plan.tables.size() != 3 || plan.codes.empty()
                 || std::ranges::any_of(plan.tables, [](const auto& table) { return !table.intervals.empty(); }))
             throw std::invalid_argument("SSE calibration requires the three context tables and exact stock inventory");
-        clocks = read_clocks(read_verified(input.at("clock"), root), day.date);
+        clocks = read_clocks(clock, day.date);
         if (input.contains("replay_tables")) {
             std::map<std::string, fs::path> tables;
             for (const std::string name : {"order", "trade", "cancel"})
@@ -134,7 +144,9 @@ struct DaySource {
         auto source_metrics = metrics.json();
         source_metrics["input_budget_wait_seconds"] = input_wait_seconds;
         source_metrics["paging"] = {{"initial_code_range_page_size", plan.width}, {"adaptive", plan.adaptive},
-            {"l1_trade_count_coverage", plan.l1_trade_counts.size()}, {"sql_priority_codes", plan.priority}};
+            {"l1_trade_count_coverage", plan.l1_trade_counts.size()}, {"opening_workload_coverage", opening_workload_coverage},
+            {"paging_workload_weights", plan.workload.size()},
+            {"sql_priority_codes", plan.priority}, {"dispatch_priority_codes", priorities}};
         day.source = {{"input_sha256_by_stock", std::move(identities)}, {"no_evidence_codes", no_evidence},
             {"excluded_codes", excluded}, {"clock_sha256", input.at("clock").at("sha256")},
             {"metrics", std::move(source_metrics)}};
@@ -200,7 +212,7 @@ std::uint64_t collect_days(const Json& inputs, const feed::Fetch& live, const fs
                     auto& source = sources[i].emplace(inputs[i], live, root);
                     auto per_day = options;
                     per_day.stop = stop;
-                    const auto priorities = calibration_priorities(source.plan, options.query_workers,
+                    source.priorities = calibration_priorities(source.plan, options.query_workers,
                         !inputs[i].contains("replay_tables"));
                     source.metrics = feed::stream(source.plan, source.transport, [&](feed::Stock stock) {
                         std::uint64_t rows = 0, activity = 0, arrow_bytes = 0;
@@ -210,11 +222,10 @@ std::uint64_t collect_days(const Json& inputs, const feed::Fetch& live, const fs
                             arrow_bytes += arrow::util::TotalBufferSize(*table.table);
                             if (name != "order") activity += count;
                         }
-                        const auto weight = rows + activity * rows / 512;
-                        const bool priority = std::ranges::find(priorities, stock.code) != priorities.end();
+                        const bool priority = std::ranges::find(source.priorities, stock.code) != source.priorities.end();
                         const auto bytes = stock_input_bytes(rows, arrow_bytes);
                         source.input_wait_seconds += pipeline.submit(i, std::move(stock), bytes.arrow,
-                            weight, priority, bytes.workspace);
+                            stock_work(rows, activity), priority, bytes.workspace);
                     }, per_day);
                 });
             }
@@ -533,6 +544,7 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     DailySupports supports(support_budget, support_cache, support_cache);
     StructuralDays structural_days;
     StageIds ids;
+    F40GraphStages graph_stages;
     std::uint64_t retained_peak = 0, reserved_peak = 0;
     double cross_day_overlap = 0;
     std::vector<std::string> rows;
@@ -542,7 +554,16 @@ Json calibrate(const Json& job, const fs::path& manifest) {
             daily_support_budget, expected, [&](auto& result, const auto& stock, auto* slots) {
                 const Evaluation eval(stock);
                 evaluate(result, stock, eval, sse340::OpeningScoreResources{workspace, slots});
-            }, consume, retained_peak, cross_day_overlap);
+            }, [&](auto& day) {
+                for (const auto& stock : day.results) {
+                    graph_stages.scan_peak = std::max(graph_stages.scan_peak, stock.graph.scan_peak);
+                    graph_stages.fill_peak = std::max(graph_stages.fill_peak, stock.graph.fill_peak);
+                    graph_stages.solve_peak = std::max(graph_stages.solve_peak, stock.graph.solve_peak);
+                    graph_stages.returned_at_csr += stock.graph.returned_at_csr;
+                    graph_stages.returned_at_solve += stock.graph.returned_at_solve;
+                }
+                consume(day);
+            }, retained_peak, cross_day_overlap);
         reserved_peak = std::max(reserved_peak, peak);
     };
     const auto save_stage = [&](StockResult& result, std::size_t stage, Observations observations) {
@@ -564,7 +585,7 @@ Json calibrate(const Json& job, const fs::path& manifest) {
                     Observations cost;
                     save_stage(result, 3, admitted_f40_observations(stock, eval, fixed->inputs[3], graph_pool,
                         resources.idle_slots, result.audit[3], details, fused_cost_match ? &cost : nullptr,
-                        fused_cost_match ? &result.audit[2] : nullptr));
+                        fused_cost_match ? &result.audit[2] : nullptr, &result.graph));
                     if (fused_cost_match) save_stage(result, 2, std::move(cost));
                 };
                 run_stock_tasks(resources.idle_slots, stock.replay.events.size() >= 20'000, support, match);
@@ -600,7 +621,7 @@ Json calibrate(const Json& job, const fs::path& manifest) {
                         result.structural = reduce_observations(structural_observations(stock, eval, scales, resources));
                     if (stage == 3)
                         save_stage(result, stage, admitted_f40_observations(stock, eval, parameters, graph_pool,
-                            resources.idle_slots, result.audit[stage], details));
+                            resources.idle_slots, result.audit[stage], details, nullptr, nullptr, &result.graph));
                     else collect_stage(result, stock, eval, parameters, stage, resources, details);
                 }, [&](Day& day) {
                     if (stage == 1) structural_days.add(day, supports);
@@ -651,10 +672,15 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     runtime["content_sha256"] = hash(runtime);
     verify_runtime(runtime);
     publish("runtime", runtime);
+    auto graph_resources = graph_pool.metrics();
+    graph_resources["staged_f40"] = {{"scan_peak_stock_bytes", graph_stages.scan_peak},
+        {"fill_peak_stock_bytes", graph_stages.fill_peak}, {"solve_peak_stock_bytes", graph_stages.solve_peak},
+        {"bytes_returned_after_csr", graph_stages.returned_at_csr},
+        {"bytes_returned_after_solve", graph_stages.returned_at_solve}};
     Json receipt{{"schema_version", "sse-open5m-calibration-receipt-v1"}, {"revision", revision},
         {"job_sha256", hash(job)}, {"artifacts", artifacts}, {"source_days", sources},
         {"retained_replay_peak_bytes", retained_peak}, {"inflight_replay_reserved_peak_bytes", reserved_peak},
-        {"cross_day_stock_overlap_seconds", cross_day_overlap}, {"graph_resources", graph_pool.metrics()},
+        {"cross_day_stock_overlap_seconds", cross_day_overlap}, {"graph_resources", std::move(graph_resources)},
         {"source_query_workers", source_options.query_workers}, {"admitted_memory_limit_bytes", admission_limit},
         {"fused_cost_match", fused_cost_match},
         {"temporary_support_peak_bytes", supports.peak_bytes()},

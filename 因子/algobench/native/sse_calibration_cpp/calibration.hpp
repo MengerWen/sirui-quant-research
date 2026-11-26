@@ -8,6 +8,8 @@
 #include "../../experiments/szse344_cpp/opening_replay.hpp"
 #include "../szse_calibration_cpp/calibration.hpp"
 
+namespace sse340 { struct F40Matching; }
+
 namespace szse344 {
 struct F40Matching;
 struct F40CandidateOptions;
@@ -80,9 +82,15 @@ Observations f40_observations(const StockDay&, const Evaluation&, const StagePar
 bool same_f40_gates(const StageParameters&, const StageParameters&);
 Integer f40_graph_reservation(const sse340::OpeningCandidateStock&, std::span<const sse340::F40Episode>,
     const sse340::F40CandidateOptions&, Integer maximum);
+struct F40GraphStages {
+    std::uint64_t scan_peak{}, fill_peak{}, solve_peak{}, returned_at_csr{}, returned_at_solve{};
+};
+sse340::F40Matching match_f40_staged(const sse340::OpeningCandidateStock&,
+    std::span<const sse340::F40Episode>, const sse340::F40CandidateOptions&,
+    szse_calibration::GraphPool&, sse340::OpeningWorkerSlots*, std::span<double>, F40GraphStages* = nullptr);
 Observations admitted_f40_observations(const StockDay&, const Evaluation&, const StageParameters&,
     szse_calibration::GraphPool&, sse340::OpeningWorkerSlots*, Json& audit, bool selected,
-    Observations* cost = nullptr, Json* cost_audit = nullptr);
+    Observations* cost = nullptr, Json* cost_audit = nullptr, F40GraphStages* stages = nullptr);
 Json kernel_values(const Json& kernel);
 
 Json read_json(const fs::path& path);

@@ -91,6 +91,113 @@ struct Result {
     std::vector<std::uint64_t> bits;
 };
 
+feed::Plan workload_plan(const Date& date, bool candidate) {
+    auto plan = date.plan;
+    plan.l1_trade_counts.clear();
+    if (!candidate) return plan;
+    feed::Json inventory{{"date", plan.date}, {"stock_rows", feed::Json::object()}};
+    for (std::size_t i = 0; i < plan.codes.size(); ++i) {
+        std::uint64_t rows = 0;
+        for (const auto& prefix : date.prefix) rows += prefix[i + 1] - prefix[i];
+        inventory["stock_rows"][plan.codes[i]] = rows;
+    }
+    feed::Json input{{"date", plan.date}, {"codes", plan.codes}, {"data_time_upper_bound", plan.upper_bound}};
+    require(opening_workload(input, inventory) == plan.codes.size(), "opening workload coverage differs");
+    return feed::Plan::from_json(input);
+}
+
+struct PriorityRun {
+    std::vector<std::uint64_t> output;
+    std::vector<double> heavy_start;
+    std::uint64_t queries{}, rows{}, read_rows{};
+    double wall{}, cpu{};
+};
+
+PriorityRun run_priority(const std::vector<Date>& dates, unsigned workers, bool candidate) {
+    constexpr auto memory = 12ULL << 30;
+    const auto readers = workers > 4 ? 2U : 1U;
+    const auto source_slots = std::min(workers - 1, readers + 1);
+    const auto started = Clock::now();
+    const auto cpu = std::clock();
+    std::vector<Clock::time_point> first_page(dates.size());
+    std::vector<feed::Metrics> metrics(dates.size());
+    PriorityRun run;
+    run.output.resize(dates.size() * stock_count);
+    run.heavy_start.resize(dates.size());
+    const auto work = [&](std::size_t d, feed::Stock stock, auto*) {
+        const auto ordinal = stock_index(stock.code);
+        if (ordinal == heavy)
+            run.heavy_start[d] = std::chrono::duration<double>(Clock::now() - first_page[d]).count();
+        std::uint64_t bits = ordinal + 1, rows = 0;
+        for (const auto& [_, table] : stock.tables) rows += table.table->num_rows();
+        const auto rounds = ordinal == heavy ? 240'000'000ULL : 25 * rows;
+        for (std::uint64_t i = 0; i < rounds; ++i) bits = std::rotl(bits, 13) + i;
+        run.output[d * stock_count + ordinal] = bits;
+    };
+    CalibrationSchedule<feed::Stock, decltype(work)> schedule(workers, source_slots, memory, dates.size(), work);
+    std::jthread producer([&] {
+        try {
+            for (std::size_t d = 0; d < dates.size(); ++d)
+                schedule.read_day(d, [&](std::stop_token stop) {
+                    auto plan = workload_plan(dates[d], candidate);
+                    const auto priorities = calibration_priorities(plan, readers, true);
+                    if (candidate)
+                        require(!priorities.empty() && priorities.front() == plan.codes[heavy]
+                            && plan.priority == priorities, "clock inventory did not prioritize the heavy SQL range");
+                    feed::Options options;
+                    options.query_workers = readers;
+                    options.inflight_bytes = 3 * readers * feed::hard_bytes;
+                    options.stop = stop;
+                    first_page[d] = Clock::now();
+                    metrics[d] = feed::stream(plan, dates[d].transport(), [&](feed::Stock stock) {
+                        std::uint64_t rows = 0, activity = 0;
+                        for (const auto& [name, table] : stock.tables) {
+                            rows += table.table->num_rows();
+                            if (name != "order") activity += table.table->num_rows();
+                        }
+                        const auto bytes = stock_input_bytes(rows, 64 * rows);
+                        const auto first = std::ranges::find(priorities, stock.code) != priorities.end();
+                        schedule.submit(d, std::move(stock), bytes.arrow, stock_work(rows, activity), first, bytes.workspace);
+                    }, options);
+                });
+        } catch (...) {
+            schedule.fail(std::current_exception());
+        }
+    });
+    for (std::size_t day = 0; day < dates.size(); ++day) schedule.reduce_day(day, [] {});
+    producer.join();
+    require(schedule.finish() <= memory, "priority fixture exceeded replay budget");
+    run.wall = std::chrono::duration<double>(Clock::now() - started).count();
+    run.cpu = double(std::clock() - cpu) / CLOCKS_PER_SEC;
+    for (std::size_t day = 0; day < dates.size(); ++day) {
+        const auto& m = metrics[day];
+        require(m.stocks == stock_count && m.peak_query_workers <= readers
+                && m.max_completed_query_rows <= feed::hard_rows && m.max_completed_query_bytes <= feed::hard_bytes,
+            "priority fixture changed coverage or query bounds");
+        run.queries += m.queries;
+        run.rows += m.retained_rows;
+        run.read_rows += m.read_rows;
+    }
+    std::cout << "priority days=" << dates.size() << " threads=" << workers << " arm=" << (candidate ? 'B' : 'A')
+        << " wall=" << run.wall << " cpu=" << run.cpu << " effective=" << run.cpu / run.wall
+        << " sql=" << run.queries << " reread=" << run.read_rows - run.rows
+        << " overlap=" << schedule.overlap_seconds() << " heavy_start=";
+    for (auto seconds : run.heavy_start) std::cout << ' ' << seconds;
+    std::cout << std::endl;
+    return run;
+}
+
+void priority_abba(const std::vector<Date>& dates, unsigned workers) {
+    const auto a = run_priority(dates, workers, false), b = run_priority(dates, workers, true);
+    const auto b2 = run_priority(dates, workers, true), a2 = run_priority(dates, workers, false);
+    require(a.output == b.output && a.output == b2.output && a.output == a2.output
+            && a.rows == b.rows && a.rows == b2.rows && a.rows == a2.rows,
+        "opening workload hints changed stock inputs");
+    for (std::size_t i = 0; i < dates.size(); ++i)
+        require(std::max(b.heavy_start[i], b2.heavy_start[i]) < std::min(a.heavy_start[i], a2.heavy_start[i]),
+            "priority did not start the heavy stock earlier");
+}
+
 Result run(const std::vector<Date>& dates, bool candidate) {
     constexpr auto memory = 12ULL << 30;
     constexpr unsigned workers = 16;
@@ -188,13 +295,23 @@ void abba(const std::vector<Date>& dates) {
 }
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
     try {
         const std::vector<Date> p75{Date("2024-10-29", {154, 154, 154})};
+        const std::vector<Date> july{Date("2025-07-15", {142, 142, 142}), Date("2025-07-16", {34, 34, 34}),
+            Date("2025-07-17", {136, 136, 136})};
+        if (argc == 4 && std::string_view(argv[1]) == "--priority-abba") {
+            const auto days = std::stoul(argv[2]), workers = std::stoul(argv[3]);
+            require((days == 1 || days == 3) && (workers == 1 || workers == 4 || workers == 16),
+                "invalid priority fixture date or worker count");
+            if (days == 1) priority_abba(p75, workers);
+            else priority_abba({july.front(), Date("2025-07-16", {170, 170, 170}), july.back()}, workers);
+            return 0;
+        }
         verify_policy(p75.front());
+        priority_abba(p75, 16);
         abba(p75);
-        abba({Date("2025-07-15", {142, 142, 142}), Date("2025-07-16", {34, 34, 34}),
-            Date("2025-07-17", {136, 136, 136})});
+        abba(july);
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

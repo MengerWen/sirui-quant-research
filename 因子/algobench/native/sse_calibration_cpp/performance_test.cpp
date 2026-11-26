@@ -66,6 +66,28 @@ void queued_workspace() {
     require(schedule.finish() == 12 && finished == 7, "queued workspace was charged early or leaked");
 }
 
+void ready_workspace() {
+    std::promise<void> running, admitted;
+    auto started = running.get_future();
+    auto smaller = admitted.get_future();
+    std::latch release(1);
+    const auto work = [&](std::size_t i, int&, auto&) {
+        if (i == 0) {
+            running.set_value();
+            release.wait();
+        } else if (i == 2) admitted.set_value();
+    };
+    StockSchedule<int, decltype(work)> schedule(3, 0, 16, work);
+    schedule.submit(0, 0, 1, 0, 6);
+    started.wait();
+    schedule.submit(1, 100, 1, 0, 10);
+    schedule.submit(2, 1, 1, 0, 2);
+    const auto unblocked = smaller.wait_for(2s) == std::future_status::ready;
+    release.count_down();
+    require(schedule.finish() <= 16 && unblocked,
+        "a heavy stock waiting for replay workspace blocked an admissible stock");
+}
+
 void pipeline(bool overlap) {
     constexpr std::size_t count = 64;
     const auto started = Clock::now();
@@ -287,6 +309,7 @@ int main() {
     try {
         priority();
         queued_workspace();
+        ready_workspace();
         for (const bool overlap : {false, true, true, false}) pipeline(overlap);
         for (const bool overlap : {false, true, true, false}) cross_day(overlap, 16);
         f40();
