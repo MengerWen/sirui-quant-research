@@ -64,6 +64,7 @@ private:
     void input_ready(std::size_t index, Stock& stock);
     void release_input_locked(Buffers& buffers);
     bool can_retain(std::uint64_t bytes, std::uint64_t graph = 0) const;
+    bool scoring_admitted(const Stock& stock) const;
     bool priority_waiting() const;
     bool take_slots(unsigned count);
     template<class Ready> void wait_for_slots(std::unique_lock<std::mutex>& lock, Ready ready);
@@ -83,7 +84,7 @@ private:
     Clock::time_point last_ = Clock::now();
     double overlap_ = 0, publish_overlap_ = 0, extraction_overlap_ = 0, cross_day_overlap_ = 0;
     unsigned active_ = 0, peak_slots_ = 0, resident_ = 0, peak_resident_ = 0;
-    bool protecting_borrower_ = false;
+    unsigned protected_slots_ = 0;
     unsigned service_waiters_ = 0, scoring_ = 0, peak_scoring_ = 0, publishing_ = 0, peak_publishing_ = 0;
     std::uint64_t memory_ = 0, graph_memory_ = 0, peak_memory_ = 0, memory_waits_ = 0;
     std::uint64_t scoring_shared_memory_waits_ = 0, scoring_day_memory_waits_ = 0;
