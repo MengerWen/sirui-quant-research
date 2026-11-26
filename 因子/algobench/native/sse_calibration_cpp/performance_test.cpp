@@ -46,6 +46,26 @@ void priority() {
     require(order == std::vector{0, 2, 1}, "ready heavy stock must be dispatched first");
 }
 
+void queued_workspace() {
+    std::latch started(1), release(1);
+    std::atomic_uint finished = 0;
+    const auto work = [&](std::size_t i, int&, auto&) {
+        if (i == 0) {
+            started.count_down();
+            release.wait();
+        }
+        ++finished;
+    };
+    StockSchedule<int, decltype(work)> schedule(1, 0, 12, work, 8);
+    schedule.submit(0, 0, 1, 0, 5);
+    started.wait();
+    // Active usage is 6 bytes. Six more inputs fit while the one worker
+    // holds its workspace. After it finishes, the next workspace still fits.
+    for (unsigned i = 1; i <= 6; ++i) schedule.submit(i, i, 1, 0, 5);
+    release.count_down();
+    require(schedule.finish() == 12 && finished == 7, "queued workspace was charged early or leaked");
+}
+
 void pipeline(bool overlap) {
     constexpr std::size_t count = 64;
     const auto started = Clock::now();
@@ -266,6 +286,7 @@ std::string measure_support(SupportMode mode) {
 int main() {
     try {
         priority();
+        queued_workspace();
         for (const bool overlap : {false, true, true, false}) pipeline(overlap);
         for (const bool overlap : {false, true, true, false}) cross_day(overlap, 16);
         f40();

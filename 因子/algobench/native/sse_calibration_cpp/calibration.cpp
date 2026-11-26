@@ -2,7 +2,7 @@
 #include "frozen_contract.hpp"
 #include "receipt_store.hpp"
 #include "daily_support.hpp"
-#include "opening_source_priority.hpp"
+#include "fetch_policy.hpp"
 #include "stock_schedule.hpp"
 #include "../szse_calibration_cpp/graph_pool.hpp"
 #include "../object_publication/internal.hpp"
@@ -12,6 +12,7 @@
 #undef main
 
 #include <arrow/table.h>
+#include <arrow/util/byte_size.h>
 
 #include <atomic>
 #include <chrono>
@@ -93,6 +94,7 @@ struct DaySource {
     Day day;
     std::atomic_uint64_t support_bytes{0};
     feed::Metrics metrics;
+    double input_wait_seconds = 0;
 
     DaySource(const Json& input, const feed::Fetch& live, const fs::path& root) {
         auto plan_document = input.at("plan");
@@ -129,8 +131,13 @@ struct DaySource {
         day.identity = {{"stock_inputs", identities}, {"clock_sha256", input.at("clock").at("sha256")}};
         if (expected && day.identity != *expected)
             throw std::runtime_error("SSE replay inputs changed between calibration rounds: " + day.date);
+        auto source_metrics = metrics.json();
+        source_metrics["input_budget_wait_seconds"] = input_wait_seconds;
+        source_metrics["paging"] = {{"initial_code_range_page_size", plan.width}, {"adaptive", plan.adaptive},
+            {"l1_trade_count_coverage", plan.l1_trade_counts.size()}, {"sql_priority_codes", plan.priority}};
         day.source = {{"input_sha256_by_stock", std::move(identities)}, {"no_evidence_codes", no_evidence},
-            {"excluded_codes", excluded}, {"clock_sha256", input.at("clock").at("sha256")}, {"metrics", metrics.json()}};
+            {"excluded_codes", excluded}, {"clock_sha256", input.at("clock").at("sha256")},
+            {"metrics", std::move(source_metrics)}};
     }
 };
 
@@ -193,18 +200,21 @@ std::uint64_t collect_days(const Json& inputs, const feed::Fetch& live, const fs
                     auto& source = sources[i].emplace(inputs[i], live, root);
                     auto per_day = options;
                     per_day.stop = stop;
-                    sse340::prioritize_opening_workload(source.plan, options.query_workers);
+                    const auto priorities = calibration_priorities(source.plan, options.query_workers,
+                        !inputs[i].contains("replay_tables"));
                     source.metrics = feed::stream(source.plan, source.transport, [&](feed::Stock stock) {
-                        std::uint64_t rows = 0, activity = 0;
+                        std::uint64_t rows = 0, activity = 0, arrow_bytes = 0;
                         for (const auto& [name, table] : stock.tables) {
                             const auto count = static_cast<std::uint64_t>(table.table->num_rows());
                             rows += count;
+                            arrow_bytes += arrow::util::TotalBufferSize(*table.table);
                             if (name != "order") activity += count;
                         }
                         const auto weight = rows + activity * rows / 512;
-                        const bool priority = std::ranges::find(source.plan.priority, stock.code)
-                            != source.plan.priority.end();
-                        pipeline.submit(i, std::move(stock), (1ULL << 20) + 2048 * rows, weight, priority);
+                        const bool priority = std::ranges::find(priorities, stock.code) != priorities.end();
+                        const auto bytes = stock_input_bytes(rows, arrow_bytes);
+                        source.input_wait_seconds += pipeline.submit(i, std::move(stock), bytes.arrow,
+                            weight, priority, bytes.workspace);
                     }, per_day);
                 });
             }

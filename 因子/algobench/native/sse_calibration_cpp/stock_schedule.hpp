@@ -11,6 +11,7 @@
 #include <limits>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <thread>
 #include <vector>
 
@@ -67,18 +68,38 @@ public:
         close();
     }
 
-    void submit(std::size_t ordinal, std::uint64_t weight, std::uint64_t bytes, Input input) {
-        if (bytes > budget_) throw std::length_error("SSE stock exceeds the in-flight replay budget");
+    double submit(std::size_t ordinal, std::uint64_t weight, std::uint64_t bytes, Input input,
+                  std::uint64_t workspace = 0) {
+        if (bytes > budget_ || workspace > budget_ - bytes)
+            throw std::length_error("SSE stock exceeds the in-flight replay budget");
         std::unique_lock lock(mutex_);
-        ready_.wait(lock, [&] {
-            return error_ || (pending_.size() < queue_limit_ && bytes <= budget_ - active_bytes_);
-        });
+        const auto fits = [&] {
+            const auto headroom = pending_workspaces_.empty() ? workspace
+                : std::max(workspace, *pending_workspaces_.rbegin());
+            // Keep enough space for the largest queued workspace after active work drains.
+            return error_ || (pending_.size() < queue_limit_ && bytes <= budget_ - input_bytes_
+                && headroom <= budget_ - input_bytes_ - bytes
+                && bytes <= budget_ - input_bytes_ - workspace_bytes_);
+        };
+        double wait_seconds = 0;
+        if (!fits()) {
+            const auto started = std::chrono::steady_clock::now();
+            ready_.wait(lock, fits);
+            wait_seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+        }
         if (error_) std::rethrow_exception(error_);
-        pending_.push_back({ordinal, next_sequence_++, weight, bytes, std::move(input)});
+        const auto reservation = workspace ? pending_workspaces_.insert(workspace) : pending_workspaces_.end();
+        try {
+            pending_.push_back({ordinal, next_sequence_++, weight, bytes, workspace, std::move(input)});
+        } catch (...) {
+            if (workspace) pending_workspaces_.erase(reservation);
+            throw;
+        }
         std::push_heap(pending_.begin(), pending_.end());
-        active_bytes_ += bytes;
-        peak_bytes_ = std::max(active_bytes_, peak_bytes_);
+        input_bytes_ += bytes;
+        update_peak();
         ready_.notify_all();
+        return wait_seconds;
     }
 
     std::uint64_t finish() {
@@ -108,7 +129,7 @@ public:
 private:
     struct Job {
         std::size_t ordinal, sequence;
-        std::uint64_t weight, bytes;
+        std::uint64_t weight, bytes, workspace;
         Input input;
 
         bool operator<(const Job& other) const {
@@ -117,6 +138,14 @@ private:
             return sequence > other.sequence;
         }
     };
+
+    bool dispatchable() const {
+        return !pending_.empty() && pending_.front().workspace <= budget_ - input_bytes_ - workspace_bytes_;
+    }
+
+    void update_peak() {
+        peak_bytes_ = std::max(peak_bytes_, input_bytes_ + workspace_bytes_);
+    }
 
     void close() {
         std::lock_guard lock(mutex_);
@@ -131,7 +160,7 @@ private:
             auto job = [&]() -> std::optional<Job> {
                 std::unique_lock lock(mutex_);
                 ready_.wait(lock, [&] {
-                    return error_ || (closed_ && pending_.empty()) || (!pending_.empty() && !waiting_for_slot_);
+                    return error_ || (closed_ && pending_.empty()) || (!waiting_for_slot_ && dispatchable());
                 });
                 if (error_ || pending_.empty()) return {};
                 // Only one dispatcher may wait for a permit. Idle dispatchers
@@ -142,7 +171,7 @@ private:
                     slots_.acquire();
                     lock.lock();
                     waiting_for_slot_ = false;
-                    if (error_ || pending_.empty()) {
+                    if (error_ || !dispatchable()) {
                         slots_.release();
                         ready_.notify_all();
                         return {};
@@ -151,11 +180,18 @@ private:
                 std::pop_heap(pending_.begin(), pending_.end());
                 auto result = std::move(pending_.back());
                 pending_.pop_back();
+                if (result.workspace) pending_workspaces_.erase(pending_workspaces_.find(result.workspace));
+                workspace_bytes_ += result.workspace;
+                update_peak();
                 ready_.notify_all();
                 return result;
             }();
-            if (!job) return;
-            const auto bytes = job->bytes;
+            if (!job) {
+                const std::lock_guard lock(mutex_);
+                if (error_ || (closed_ && pending_.empty())) return;
+                continue;
+            }
+            const auto bytes = job->bytes, workspace = job->workspace;
             try {
                 work_(job->ordinal, job->input, slots_);
             } catch (...) {
@@ -164,7 +200,8 @@ private:
             job.reset();
             {
                 std::lock_guard lock(mutex_);
-                active_bytes_ -= bytes;
+                input_bytes_ -= bytes;
+                workspace_bytes_ -= workspace;
                 ready_.notify_all();
             }
             slots_.release();
@@ -179,8 +216,9 @@ private:
     std::mutex mutex_;
     std::condition_variable ready_;
     std::vector<Job> pending_;
+    std::multiset<std::uint64_t> pending_workspaces_;
     std::exception_ptr error_;
-    std::uint64_t active_bytes_ = 0, peak_bytes_ = 0;
+    std::uint64_t input_bytes_ = 0, workspace_bytes_ = 0, peak_bytes_ = 0;
     std::size_t next_sequence_ = 0;
     bool closed_ = false, waiting_for_slot_ = false;
     std::vector<std::jthread> threads_;
@@ -229,16 +267,19 @@ public:
         changed_.notify_all();
     }
 
-    void submit(std::size_t day, Input input, std::uint64_t bytes, std::uint64_t weight, bool first) {
+    double submit(std::size_t day, Input input, std::uint64_t bytes, std::uint64_t weight, bool first,
+                  std::uint64_t workspace = 0) {
         const auto rank = first ? 31U : weight > 1 ? std::min(30U, static_cast<unsigned>(std::bit_width(weight) - 1)) : 0U;
         {
             const std::lock_guard lock(mutex_);
             check_error();
             ++days_[day].pending;
         }
-        // 较早日期优先，日内沿用双日调度的优先级分档。
-        stocks_.submit(day, std::numeric_limits<std::uint64_t>::max() - (32 * day + 31 - rank),
-                       bytes, std::move(input));
+        // Start a known long-tail stock as soon as its day is admitted. Other
+        // stocks still follow the date order and the within-date work buckets.
+        const auto order = 32 * day + 31 - rank + (first ? 0 : 32 * days_.size());
+        return stocks_.submit(day, std::numeric_limits<std::uint64_t>::max() - order,
+                              bytes, std::move(input), workspace);
     }
 
     template<class Reduce>

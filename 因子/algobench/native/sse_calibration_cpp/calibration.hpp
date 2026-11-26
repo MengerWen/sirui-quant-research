@@ -78,6 +78,8 @@ void collect_book_support(Observations&, const StockDay&, const Evaluation&, con
 Observations f40_observations(const StockDay&, const Evaluation&, const StageParameters&,
                               std::size_t stage, const sse340::OpeningScoreResources&, Json& audit, bool selected);
 bool same_f40_gates(const StageParameters&, const StageParameters&);
+Integer f40_graph_reservation(const sse340::OpeningCandidateStock&, std::span<const sse340::F40Episode>,
+    const sse340::F40CandidateOptions&, Integer maximum);
 Observations admitted_f40_observations(const StockDay&, const Evaluation&, const StageParameters&,
     szse_calibration::GraphPool&, sse340::OpeningWorkerSlots*, Json& audit, bool selected,
     Observations* cost = nullptr, Json* cost_audit = nullptr);
