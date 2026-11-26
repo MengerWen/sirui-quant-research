@@ -165,11 +165,21 @@ void PrioritySlotPool::ready() {
     changed_.notify_all();
 }
 
+bool PrioritySlotPool::scoring_admitted(const Stock& stock) const {
+    // 重股活跃时，股票评分工位软上限为总工位的三分之一。
+    // 普通股连续补位，其余工位可供原生助手和取数使用。
+    // 小池或多工位股票至少能派出一个，取数工位仍由共享信号量约束。
+    return protected_slots_ == 0 || scoring_ == protected_slots_ || scoring_ + stock.slots <= slots_ / 3;
+}
+
 bool PrioritySlotPool::priority_waiting() const {
     if (days_.empty()) return false;
     const auto& oldest = days_.front();
-    return !oldest.stocks[0].empty() ||
-        (oldest.sealed && (!oldest.stocks[1].empty() || !oldest.stocks[2].empty()));
+    for (std::size_t kind = 0; kind < oldest.stocks.size(); ++kind) {
+        const auto& queue = oldest.stocks[kind];
+        if (!queue.empty()) return (kind == 0 || oldest.sealed) && scoring_admitted(queue.front());
+    }
+    return false;
 }
 
 void PrioritySlotPool::seal(std::size_t index) {
@@ -264,9 +274,7 @@ void PrioritySlotPool::worker() {
         {
             std::unique_lock lock(lock_);
             const auto find = [&]() -> std::pair<std::size_t, std::size_t> {
-                // 原生内核在多个阶段尝试借核，阶段间归还许可时不会通知池。
-                // 已派出的股票照常结束，暂缓两天的新评分，让重股取得归还的工位。
-                if (days_.empty() || protecting_borrower_) return {2, 0};
+                if (days_.empty()) return {2, 0};
                 for (std::size_t i = 0; i < days_[0].stocks.size(); ++i)
                     if (!days_[0].stocks[i].empty()) return {0, i};
                 if (days_.size() == 2) {
@@ -286,7 +294,7 @@ void PrioritySlotPool::worker() {
                 if (date == 2) return false;
                 auto& item = days_[date];
                 auto& candidate = item.stocks[kind].front();
-                if (candidate.slots > slots_ - active_) return false;
+                if (candidate.slots > slots_ - active_ || !scoring_admitted(candidate)) return false;
                 const bool shared_full = candidate.bytes > bytes_ - memory_;
                 const bool day_full = candidate.bytes > item.compute_limit - item.compute_bytes;
                 if (!shared_full && !day_full) {
@@ -332,7 +340,7 @@ void PrioritySlotPool::worker() {
             stock = std::move(item.stocks[kind].front());
             item.stocks[kind].pop_front();
             if (stock.protect_borrowing) {
-                protecting_borrower_ = true;
+                protected_slots_ += stock.slots;
                 ++protected_stock_starts_;
             }
             pending_graphs_.erase(pending_graphs_.find(stock.bytes));
@@ -363,7 +371,7 @@ void PrioritySlotPool::worker() {
             observe();
             if (--computing_.at(index) == 0) computing_.erase(index);
             if (heavy && --heavy_.at(index) == 0) heavy_.erase(index);
-            if (stock.protect_borrowing) protecting_borrower_ = false;
+            if (stock.protect_borrowing) protected_slots_ -= stock.slots;
             returned_ += borrowed && days_.front().index != index;
             active_ -= stock.slots;
             permits_.release(stock.slots);

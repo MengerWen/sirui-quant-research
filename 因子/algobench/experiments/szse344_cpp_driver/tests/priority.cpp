@@ -182,7 +182,7 @@ void protect_native_borrowing() {
     pool.begin(1, 10, 80, [] {});
     pool.acquire_extraction(1, 5, 1);
     pool.submit(1, Pool::StockClass::normal, 5, {}, [&](const Pool::Work&) { younger_started.set_value(); });
-    const bool waited = younger.wait_for(30ms) == std::future_status::timeout;
+    const bool started_before_borrowing = younger.wait_for(1s) == std::future_status::ready;
     begin_borrowing.count_down();
     const auto borrowed = acquired.get_future().get();
     give_back.count_down();
@@ -191,9 +191,9 @@ void protect_native_borrowing() {
     pool.seal(1);
     pool.close();
     while (auto next = pool.next_publication()) pool.published(next->reservation);
-    require(waited && borrowed == 2 && resumed && pool.metrics().at("next_day_extraction_overlap_seconds") > 0,
-        "younger scoring took native permits or delayed next-day extraction");
-    std::cout << "oldest heavy task borrowed both spare permits while next-day extraction continued\n";
+    require(started_before_borrowing && borrowed == 2 && resumed
+            && pool.metrics().at("next_day_extraction_overlap_seconds") > 0,
+        "next-day scoring or extraction stalled during the heavy stock's low-core phase");
 }
 
 void shared_reread_memory() {
@@ -354,77 +354,47 @@ void extreme_day_reservation() {
 }
 
 void same_day_borrowing() {
-    using Clock = std::chrono::steady_clock;
-    constexpr unsigned slots = 16, ordinary = 8;
-    struct Result {
-        unsigned helpers;
-        bool ordinary_started_before_borrow, ordinary_started_during_score;
-        std::chrono::duration<double, std::milli> score_wall, day_wall;
-        Json metrics;
-    };
-    const auto replay = [](bool protect) {
-        Pool pool(slots, 85 * gib, 1);
-        const auto day_start = Clock::now();
-        pool.begin(0, 160 * mib, 80 * gib, [] {});
-        pool.acquire_extraction(4, 2 * gib, 0);
-        std::latch heavy_started(1), begin_score(1), permits_checked(1);
-        std::atomic<unsigned> started{};
-        std::promise<void> ordinary_ready;
-        auto ready = ordinary_ready.get_future();
-        unsigned helpers = 0;
-        bool ordinary_started_during_score = false;
-        Clock::time_point score_end;
-        pool.submit(0, Pool::StockClass::heavy, 55 * gib, {}, [&](const Pool::Work& input_ready) {
-            input_ready();
-            heavy_started.count_down();
-            begin_score.wait();
-            while (pool.idle_slots().try_acquire()) ++helpers;
-            permits_checked.count_down();
-            // 固定的并行工作按借到的工位均分，尾段固定耗时。
-            std::this_thread::sleep_for(1600ms / (1 + helpers));
-            if (helpers) pool.idle_slots().release(helpers);
-            std::this_thread::sleep_for(120ms);
-            ordinary_started_during_score = started.load() != 0;
-            score_end = Clock::now();
-        }, 1, 0, protect);
-        heavy_started.wait();
-        for (unsigned i = 0; i < ordinary; ++i) {
-            pool.submit(0, i % 2 ? Pool::StockClass::normal : Pool::StockClass::light, gib, {},
-                [&](const Pool::Work&) {
-                    if (++started == ordinary) ordinary_ready.set_value();
-                    permits_checked.wait();
-                    std::this_thread::sleep_for(12ms);
-                });
-        }
-        const auto borrow_at = Clock::now() + 60ms;
-        const auto ordinary_running = ready.wait_until(borrow_at) == std::future_status::ready;
-        std::this_thread::sleep_until(borrow_at);
-        pool.release_extraction(4, 2 * gib);
-        pool.seal(0);
-        pool.close();
-        const auto score_start = Clock::now();
-        begin_score.count_down();
-        while (auto publication = pool.next_publication()) pool.published(publication->reservation);
-        return Result{helpers, ordinary_running, ordinary_started_during_score,
-            score_end - score_start, Clock::now() - day_start, pool.metrics()};
-    };
-    const auto baseline = replay(false);
-    const auto protected_run = replay(true);
-    std::cout << "same-day score wall ms " << baseline.score_wall.count() << " -> " << protected_run.score_wall.count()
-        << "; day drain ms " << baseline.day_wall.count() << " -> " << protected_run.day_wall.count()
-        << "; borrowed permits " << baseline.helpers << " -> " << protected_run.helpers
-        << "; memory waits " << baseline.metrics.at("memory_backpressure_waits") << " -> "
-        << protected_run.metrics.at("memory_backpressure_waits") << std::endl;
-    require(baseline.ordinary_started_before_borrow && !protected_run.ordinary_started_before_borrow
-        && !protected_run.ordinary_started_during_score
-        && baseline.helpers == slots - ordinary - 1 && protected_run.helpers == slots - 1,
-        "same-day stock dispatch took released permits from the active native borrower");
-    require(protected_run.score_wall < baseline.score_wall * 0.9 && protected_run.day_wall < baseline.day_wall * 0.9,
-        "protecting an active borrower did not shorten the score and day drain");
-    for (const auto* run : {&baseline, &protected_run})
-        require(run->metrics.at("memory_backpressure_waits") == 0
-            && run->metrics.at("scoring_memory_with_idle_permit_waits") == 0,
-            "the scheduling comparison must not rely on memory backpressure");
+    constexpr unsigned slots = 16, ordinary = 19, first_batch_count = 4;
+    Pool pool(slots, 85 * gib, 1);
+    std::latch heavy_started(1), begin_borrowing(1), helpers_acquired(1), release_heavy(1);
+    std::atomic<unsigned> started{}, finished{};
+    std::promise<void> first_batch, ordinary_done;
+    auto first_ready = first_batch.get_future();
+    auto all_done = ordinary_done.get_future();
+    unsigned helpers = 0;
+    pool.begin(0, 160 * mib, 80 * gib, [] {});
+    pool.acquire_extraction(4, 2 * gib, 0);
+    pool.submit(0, Pool::StockClass::heavy, 55 * gib, {}, [&](const Pool::Work&) {
+        heavy_started.count_down();
+        begin_borrowing.wait();
+        while (helpers < slots - 1 && pool.idle_slots().try_acquire_for(10ms)) ++helpers;
+        helpers_acquired.count_down();
+        release_heavy.wait();
+        if (helpers) pool.idle_slots().release(helpers);
+    }, 1, 0, true);
+    heavy_started.wait();
+    for (unsigned i = 0; i < ordinary; ++i) {
+        pool.submit(0, i % 2 ? Pool::StockClass::normal : Pool::StockClass::light, gib, {},
+            [&](const Pool::Work&) {
+                if (++started == first_batch_count) first_batch.set_value();
+                helpers_acquired.wait();
+                if (++finished == ordinary) ordinary_done.set_value();
+            });
+    }
+    const bool filled_while_serial = first_ready.wait_for(1s) == std::future_status::ready;
+    pool.release_extraction(4, 2 * gib);
+    pool.seal(0);
+    pool.close();
+    begin_borrowing.count_down();
+    const bool drained_before_heavy = all_done.wait_for(1s) == std::future_status::ready;
+    release_heavy.count_down();
+    while (auto publication = pool.next_publication()) pool.published(publication->reservation);
+    require(filled_while_serial && helpers == slots - first_batch_count - 1 && drained_before_heavy,
+        "ordinary stocks failed to overlap heavy scoring while leaving enough borrowable permits");
+    const auto metrics = pool.metrics();
+    require(metrics.at("memory_backpressure_waits") == 0
+            && metrics.at("scoring_memory_with_idle_permit_waits") == 0,
+        "overlapping heavy and ordinary stocks must preserve zero memory backpressure");
 }
 
 void ordinary_campaign() {

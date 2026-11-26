@@ -77,7 +77,8 @@ public:
     }
 
     bool select(std::span<const std::int64_t> axis, std::int64_t begin, std::int64_t end,
-        double cancelled, double residual, double fraction, std::int64_t workspace, Positions& candidates) const {
+        double cancelled, double residual, double fraction, std::int64_t workspace, bool canonical_axis,
+        Positions& candidates) const {
         if (end - begin < 64) return false;
         const auto band = 1.000001 + fraction;
         const auto keys = [&](double quantity) -> std::pair<int, int> {
@@ -105,10 +106,29 @@ public:
         }
         candidates.clear();
         candidates.reserve(count);
+        constexpr std::int64_t max_words = 1024;
+        const auto words = (end - begin + 63) / 64;
+        if (canonical_axis && n > 1 && count >= 128 && words <= max_words && words <= count / 4) {
+            // 同侧时间窗内，轴位置按原始订单行递增。用位图归并数量桶，保留候选遍历顺序。
+            std::array<std::uint64_t, max_words> selected;
+            std::fill_n(selected.begin(), words, std::uint64_t{0});
+            for (std::size_t i = 0; i < n; ++i) {
+                for (auto at = ranges[i].first; at != ranges[i].second; ++at) {
+                    const auto offset = *at - begin;
+                    selected[offset / 64] |= UINT64_C(1) << (offset % 64);
+                }
+            }
+            for (std::int64_t word = 0; word < words; ++word) {
+                for (auto bits = selected[word]; bits; bits &= bits - 1) {
+                    candidates.push_back(axis[begin + 64 * word + std::countr_zero(bits)]);
+                }
+            }
+            return true;
+        }
         for (std::size_t i = 0; i < n; ++i) {
             for (auto at = ranges[i].first; at != ranges[i].second; ++at) candidates.push_back(axis[*at]);
         }
-        std::sort(candidates.begin(), candidates.end());
+        if (!canonical_axis || n > 1) std::sort(candidates.begin(), candidates.end());
         return true;
     }
 
@@ -479,7 +499,7 @@ void retain_quantity_windows(StockColumns& stock, const CandidateOptions& option
         auto& saved = stock.quantity_windows[cancel];
         if (!stock.quantity_buckets.select(axis, lower[cancel], upper[cancel],
                 stock.floating[StockColumns::cancel_qty][cancel], stock.floating[StockColumns::remaining_before][cancel],
-                options.quantity_fraction, options.workspace_limit, selected)) {
+                options.quantity_fraction, options.workspace_limit, stock.canonical_axis, selected)) {
             saved.offset = StockColumns::QuantityWindow::use_full_window;
             continue;
         }
@@ -519,7 +539,7 @@ auto with_prepared_candidate_cursor(const StockColumns& stock, const CandidateOp
             }
             if (!stock.quantity_buckets.select(stock.integer[StockColumns::axis], begin, end,
                 stock.floating[StockColumns::cancel_qty][cancel], stock.floating[StockColumns::remaining_before][cancel],
-                options.quantity_fraction, options.workspace_limit, candidates)) return std::nullopt;
+                options.quantity_fraction, options.workspace_limit, stock.canonical_axis, candidates)) return std::nullopt;
             return std::span<const std::int64_t>(candidates);
         };
     }
@@ -1313,6 +1333,7 @@ void complete_opening_chain_links(const OpeningChainLinkScan& links, const Openi
 namespace {
 constexpr auto impact_rules = 12;
 constexpr std::int64_t response_block = 32;
+constexpr std::int64_t response_subblock = 8;
 
 constexpr std::array response_sources{"imbalance_flip_aggressive", "imbalance_flip_retreat", "no_shock",
     "queue_dilution", "spread_narrowing", "spread_widening", "trade_pressure_aggressive",
@@ -1384,6 +1405,13 @@ public:
         indexed_exclusions_ = !weighted_.empty() && spare >= cache_bytes
             && 2 * impact_rule_lanes * impact_query::ExclusionIndexV1::storage_bytes(count)
                 <= static_cast<std::uint64_t>(spare - cache_bytes);
+        const auto exclusion_bytes = indexed_exclusions_
+            ? 2 * impact_rule_lanes * impact_query::ExclusionIndexV1::storage_bytes(count) : 0;
+        const auto edge_bytes = 2 * impact_rule_lanes * blocks * sizeof(BlockEdges);
+        if (!weighted_.empty() && count >= 65'536 && spare >= cache_bytes
+                && edge_bytes + exclusion_bytes <= static_cast<std::uint64_t>(spare - cache_bytes)) {
+            prepare_block_edges(count, blocks);
+        }
         const ResponseIndexConfig config{count, impact_rules, blocks, levels, response_block, 4, start, end,
             start, response.lookback_ns, cache_bytes,
             signature.wall, signature.events, signature.power, time_.data(), sequence_.data(),
@@ -1418,7 +1446,87 @@ public:
         return weight_sorted_ ? weights_[left] : 0.0;
     }
 
+    std::int32_t weighted_range(std::int64_t left, std::int64_t right, std::int64_t side, std::int64_t rule) const {
+        if (block_edges_.empty() || right - left < 2 * response_subblock || rule < first_impact_rule) {
+            return static_cast<std::int32_t>(handle->range(left, right, side, rule));
+        }
+        const auto& config = handle->p;
+        const auto lane = side * impact_rules + rule;
+        const auto* scores = weighted_.data() + lane * config.events;
+        const auto* edges = block_edges_.data() + (side * impact_rule_lanes + rule - first_impact_rule) * config.blocks;
+        const auto full_left = (left + response_block - 1) / response_block;
+        const auto full_right = right / response_block;
+        std::int32_t best = -1;
+        double maximum = -std::numeric_limits<double>::infinity();
+        const auto consider = [&](std::int64_t event) {
+            if (event < 0) return;
+            const auto score = scores[event];
+            if (score > maximum || (score == maximum && event > best)) {
+                maximum = score;
+                best = static_cast<std::int32_t>(event);
+            }
+        };
+        if (full_right > full_left) {
+            const auto level = std::bit_width(static_cast<std::uint64_t>(full_right - full_left)) - 1;
+            const auto* indexes = tree_.data() + (level * 2 * impact_rules + lane) * config.blocks;
+            best = indexes[full_left];
+            if (best >= 0) maximum = scores[best];
+            consider(indexes[full_right - (INT64_C(1) << level)]);
+        }
+        const auto left_block = left / response_block;
+        const auto right_block = (right - 1) / response_block;
+        if (left_block == right_block) {
+            for (auto event = left; event < right; ++event) consider(event);
+        } else {
+            const auto cover_left = (left + response_subblock - 1) / response_subblock * response_subblock;
+            const auto cover_right = right / response_subblock * response_subblock;
+            for (auto event = left; event < cover_left; ++event) consider(event);
+            for (auto event = cover_right; event < right; ++event) consider(event);
+            const auto left_offset = cover_left % response_block;
+            if (left_offset) {
+                consider(left_block * response_block + edges[left_block].suffix[left_offset / response_subblock - 1]);
+            }
+            const auto right_offset = cover_right % response_block;
+            if (right_offset) {
+                consider(right_block * response_block + edges[right_block].prefix[right_offset / response_subblock - 1]);
+            }
+        }
+        return maximum > 0.0 ? best : -1;
+    }
+
 private:
+    struct BlockEdges {
+        std::array<std::uint8_t, response_block / response_subblock - 1> prefix, suffix;
+    };
+
+    void prepare_block_edges(std::int64_t count, std::int64_t blocks) {
+        // 只索引完整的 8 行前缀和后缀，区间两端各最多逐行检查 7 行。
+        block_edges_.resize(2 * impact_rule_lanes * blocks);
+        for (std::int64_t side = 0; side < 2; ++side) {
+            for (auto rule = first_impact_rule; rule < impact_rules; ++rule) {
+                const auto* scores = weighted_.data() + (side * impact_rules + rule) * count;
+                auto* lane = block_edges_.data() + (side * impact_rule_lanes + rule - first_impact_rule) * blocks;
+                for (std::int64_t block = 0; block < blocks; ++block) {
+                    const auto offset = block * response_block;
+                    const auto width = std::min(response_block, count - offset);
+                    const auto* values = scores + offset;
+                    std::int32_t prefix = 0, suffix = static_cast<std::int32_t>(width - 1);
+                    for (std::int32_t i = 0; i < width; ++i) {
+                        if (values[i] >= values[prefix] || std::isnan(values[prefix])) prefix = i;
+                        const auto opposite = static_cast<std::int32_t>(width - i - 1);
+                        if (values[opposite] > values[suffix] || std::isnan(values[suffix])) suffix = opposite;
+                        if ((i + 1) % response_subblock == 0 && i + 1 < response_block) {
+                            lane[block].prefix[i / response_subblock] = static_cast<std::uint8_t>(prefix);
+                        }
+                        if (opposite && opposite % response_subblock == 0) {
+                            lane[block].suffix[opposite / response_subblock - 1] = static_cast<std::uint8_t>(suffix);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     void prepare_weighted(std::int64_t count, std::int64_t blocks, std::int64_t levels, const Signature& signature) {
         std::vector<double> weight(count);
         for (std::int64_t i = 0; i < count; ++i) {
@@ -1464,6 +1572,7 @@ private:
     std::array<StrengthColumn, impact_rules> columns_{};
     std::vector<double> weighted_, weights_;
     std::vector<std::int32_t> tree_;
+    std::vector<BlockEdges> block_edges_;
     bool weight_sorted_ = false, indexed_exclusions_ = false;
     mutable std::array<std::once_flag, 2 * impact_rule_lanes> exclusions_once_;
     mutable std::array<std::optional<impact_query::ExclusionIndexV1>, 2 * impact_rule_lanes> exclusions_;
@@ -1820,7 +1929,7 @@ private:
         auto& hit = action.hits[rule - first_impact_rule];
         if ((action.known & bit) == 0) {
             auto pos = static_cast<std::int32_t>(action.weighted
-                ? source_.range(action.left, action.right, action.side, rule)
+                ? index_.weighted_range(action.left, action.right, action.side, rule)
                 : source_.generic_range(action.left, action.right, action.time, action.sequence,
                     action.side, rule, false, 0, 0));
             if (triggers_.contains(pos, action.primary)) pos = excluding(action, rule, 0, false);
@@ -2241,15 +2350,33 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
     const auto reserved_rows = repost_budget / static_cast<std::int64_t>(sizeof(RepostOrder));
     const auto max_workers = fuse_impact && impact_links->options.memory_limit > 2LL * 1024 * 1024 * 1024
         ? std::int64_t{16} : std::int64_t{8};
-    const auto worker_limit = std::max<std::int64_t>(1, std::min<std::int64_t>(max_workers,
+    const auto copy_worker_limit = std::max<std::int64_t>(1, std::min<std::int64_t>(max_workers,
         reserved_rows / std::max<std::int64_t>(orders.size(), 1) - 1));
+    struct CancelCredits {
+        std::array<double, 13> values{};
+        std::array<std::int32_t, 13> replacements{};
+    };
+    // 每个撤单的评分槽只归一个分片写入。大股按撤单保留胜出值，
+    // 归并时再给原单和替代单记分，避免每个工位复制整只股票。
+    const bool compact_credits = idle_slots && !fuse_bbo && cancel_count >= 65'536
+        && orders.size() < INT32_MAX && cancel_count > 0
+        && orders.size() * sizeof(RepostOrder) + cancel_count * sizeof(CancelCredits)
+            <= static_cast<std::uint64_t>(repost_budget);
+    std::vector<CancelCredits> credits(compact_credits ? cancel_count : 0);
+    const auto worker_limit = compact_credits ? max_workers : copy_worker_limit;
+    const auto assign_credit = [](RepostOrder& order, std::size_t factor, double value, std::int64_t time) {
+        auto& assigned = order.factors[factor];
+        if (value > assigned.value || (value == assigned.value && time > assigned.anchor)) {
+            assigned = {value, time};
+        }
+    };
     std::array<std::vector<RepostOrder>, 16> worker_orders;
     std::array<ImpactReducer::Scratch, 16> impact_scratch;
     const auto score = [&](const CandidateCursor& input, std::int64_t first, std::int64_t last,
             std::int64_t shards, std::size_t worker_id) {
         Part part;
-        auto& local_orders = shards == 1 ? orders : worker_orders[worker_id];
-        if (shards > 1 && local_orders.empty()) local_orders = orders;
+        auto& local_orders = shards == 1 || compact_credits ? orders : worker_orders[worker_id];
+        if (!compact_credits && shards > 1 && local_orders.empty()) local_orders = orders;
         CandidateCursor cursor(input.p, input.clock_seconds);
         cursor.select_window = input.select_window;
         cursor.monotone_identity = input.monotone_identity;
@@ -2274,24 +2401,26 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
         std::array<PriceDecay, 128> price_decay{};
         std::array<Winner, 10> winners{};
         constexpr std::size_t priority_column = 8, execution_column = 9;
-        std::int64_t active_cancel = -1, cancel_owner = -1, cancel_time = 0;
+        std::int64_t active_cancel = -1, cancel_rank = -1, cancel_owner = -1, cancel_time = 0;
         const auto& order_ids = integer[StockColumns::order_id];
-        const auto credit = [&](std::int64_t order, std::size_t factor, double value) {
-            auto& assigned = local_orders[order].factors[factor];
-            if (value > assigned.value || (value == assigned.value && cancel_time > assigned.anchor)) {
-                assigned = {value, cancel_time};
+        const auto credit = [&](std::int64_t replacement, std::size_t factor, double value) {
+            if (compact_credits) {
+                auto& group = credits[cancel_rank];
+                group.values[factor] = value;
+                group.replacements[factor] = static_cast<std::int32_t>(replacement + 1);
+                return;
             }
+            assign_credit(local_orders[cancel_owner], factor, value, cancel_time);
+            assign_credit(local_orders[replacement], factor, value, cancel_time);
         };
         const auto close_group = [&] {
             for (std::size_t column = 0; column < priority_column; ++column) {
                 const auto& winner = winners[column];
                 if (!std::isfinite(winner.value)) continue;
-                credit(cancel_owner, column, winner.value);
                 credit(winner.replacement, column, winner.value);
             }
             const auto& execution = winners[execution_column];
             if (std::isfinite(execution.value)) {
-                credit(cancel_owner, 12, execution.value);
                 credit(execution.replacement, 12, execution.value);
             }
             const auto& picked = winners[0];
@@ -2320,7 +2449,6 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
                     static_cast<double>(change == 0.0 && old == 0.0 && next == 0.0), 1.0 - decay[2]};
                 for (std::size_t i = 0; i < multiplier.size(); ++i) {
                     const auto value = std::clamp(priority.value * multiplier[i], 0.0, 1.0);
-                    credit(cancel_owner, i + 8, value);
                     credit(priority.replacement, i + 8, value);
                 }
             }
@@ -2354,6 +2482,7 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
                 if (sequence != active_cancel) {
                     close_group();
                     active_cancel = sequence;
+                    cancel_rank = row.cancel;
                     cancel_owner = old;
                     cancel_time = stamp;
                 }
@@ -2406,6 +2535,18 @@ OpeningRepostFactors opening_repost_factors(std::span<const Event> events, const
             [&](auto first, auto last, auto count, auto worker_id) { return score(cursor, first, last, count, worker_id); });
     });
     for (auto& scratch : impact_scratch) scratch = {};
+    for (std::size_t i = 0; i < credits.size(); ++i) {
+        const auto& group = credits[i];
+        const auto owner = integer[StockColumns::cancel_owner][i];
+        const auto time = integer[StockColumns::cancel_time][i];
+        for (std::size_t factor = 0; factor < group.replacements.size(); ++factor) {
+            const auto replacement = group.replacements[factor];
+            if (!replacement) continue;
+            assign_credit(orders[owner], factor, group.values[factor], time);
+            assign_credit(orders[replacement - 1], factor, group.values[factor], time);
+        }
+    }
+    std::vector<CancelCredits>().swap(credits);
     if (fuse_bbo) bbo_links->consumed = true;
     auto& parts = shards.second;
     bool have_orders = false;
@@ -3314,13 +3455,14 @@ private:
 class BboReplacementBatch {
     struct Candidate {
         std::array<double, 2> amplitude;
-        std::int32_t cancel, next;
+        std::int32_t cancel, next, old;
         unsigned quote_sides;
     };
 
     struct Bucket {
-        std::int32_t first = -1, seed = -1;
-        double maximum = 0.0;
+        std::int32_t first = -1;
+        std::array<std::int32_t, 2> seed{-1, -1};
+        std::array<double, 2> maximum{};
         std::array<std::int32_t, 2> prior{-1, -1};
     };
 
@@ -3411,12 +3553,15 @@ public:
         if (candidates_.size() == candidates_.capacity()) {
             throw std::logic_error("BBO candidate count exceeds replacement batch bound");
         }
-        candidates_.push_back({amplitude, static_cast<std::int32_t>(row.cancel), bucket.first, quote_sides});
+        candidates_.push_back({amplitude, static_cast<std::int32_t>(row.cancel), bucket.first,
+            static_cast<std::int32_t>(old), quote_sides});
         bucket.first = next;
         const auto maximum = std::max(amplitude[0], amplitude[1]);
-        if (maximum > bucket.maximum) {
-            bucket.maximum = maximum;
-            bucket.seed = next;
+        for (std::size_t i = 0; i < factor_count_; ++i) {
+            if ((quote_sides & (1U << i)) && maximum > bucket.maximum[i]) {
+                bucket.maximum[i] = maximum;
+                bucket.seed[i] = next;
+            }
         }
     }
 
@@ -3440,6 +3585,8 @@ public:
                     columns[StockColumns::order_id][columns[StockColumns::cancel_owner][cancel]], cancel};
             };
             for (std::size_t i = 0; i < specifications.size(); ++i) {
+                const auto seed = bucket.seed[i];
+                if (seed < 0) continue;
                 const auto& spec = specifications[i];
                 const bool side = buy == spec.own;
                 const auto& axis = axes_[side];
@@ -3455,9 +3602,12 @@ public:
                 std::array<std::int32_t, 2> prior_cancel{};
                 const auto consume = [&](const Candidate& candidate) {
                     if (!(candidate.quote_sides & (1U << i))) return;
-                    const auto action = key(candidate.cancel);
+                    const auto action = bbo_sweep::ReplacementActionKey{
+                        std::min(columns[StockColumns::cancel_time][candidate.cancel], submit),
+                        std::min(columns[StockColumns::cancel_seq][candidate.cancel], submit_seq),
+                        columns[StockColumns::order_id][candidate.old], candidate.cancel};
                     ++stats.candidates;
-                    const auto old = columns[StockColumns::cancel_owner][candidate.cancel];
+                    const auto old = candidate.old;
                     const bool cancelled_first = action.time < submit;
                     const auto window = cancelled_first ? windows_.action(side, true, candidate.cancel) : submitted;
                     const auto [begin, end] = opening_cpp::OpeningBboWindow::clip_times(axis.timestamps, window,
@@ -3542,9 +3692,9 @@ public:
                         }
                     }
                 };
-                consume(candidates_[bucket.seed]);
+                consume(candidates_[seed]);
                 for (auto index = bucket.first; index >= 0; index = candidates_[index].next) {
-                    if (index != bucket.seed) consume(candidates_[index]);
+                    if (index != seed) consume(candidates_[index]);
                 }
                 const auto cancels = scratch.winners.cancels();
                 const auto scores = scratch.winners.scores();
