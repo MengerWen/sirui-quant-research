@@ -115,7 +115,7 @@ public:
         ++days_[day].pending;
         used_ += input;
         peak_ = std::max(peak_, used_ + retained_);
-        changed_.notify_all();
+        ready_changed_.notify_one();
     }
 
     void drain(std::size_t day) {
@@ -138,6 +138,7 @@ public:
             if (!error_) error_ = std::move(error);
         }
         cancel_.request_stop();
+        ready_changed_.notify_all();
         changed_.notify_all();
     }
 
@@ -214,7 +215,7 @@ private:
             Task task;
             {
                 std::unique_lock lock(mutex_);
-                changed_.wait(lock, stop, [&] { return error_ || ready(); });
+                ready_changed_.wait(lock, stop, [&] { return error_ || ready(); });
                 if (stop.stop_requested() || error_) return;
             }
             slots_.acquire();
@@ -236,6 +237,7 @@ private:
                     peak_ = std::max(peak_, used_ + retained_);
                 }
                 change_running(task.day, true);
+                if (defer_workspace_ && ready()) ready_changed_.notify_one();
             }
             std::uint64_t retained = 0;
             const auto reserved = task.input + task.workspace;
@@ -248,13 +250,17 @@ private:
                 fail(std::current_exception());
             }
             slots_.release();
+            bool workspace_ready = false;
             {
                 const std::lock_guard lock(mutex_);
+                const bool was_ready = defer_workspace_ && ready();
                 used_ -= reserved;
                 retained_ += retained;
                 change_running(task.day, false);
                 --days_[task.day].pending;
+                workspace_ready = defer_workspace_ && !was_ready && ready();
             }
+            if (workspace_ready) ready_changed_.notify_one();
             changed_.notify_all();
         }
     }
@@ -265,7 +271,10 @@ private:
     const unsigned source_slots_;
     const bool defer_workspace_;
     std::mutex mutex_;
-    std::condition_variable_any changed_;
+    // A submitted stock wakes one consumer. Drain and admission wait for
+    // completion or source progress separately from the stock queue.
+    std::condition_variable changed_;
+    std::condition_variable_any ready_changed_;
     std::array<Ready, days_in_flight> ready_;
     std::multiset<std::uint64_t> workspaces_;
     std::vector<Day> days_;
