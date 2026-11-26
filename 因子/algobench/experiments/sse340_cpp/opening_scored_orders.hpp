@@ -112,6 +112,10 @@ struct OpeningScoredStock {
     OpeningMatchingCounts matching;
 };
 
+// 生产面板只消费列值，逐单审计仍通过 opening_scored_orders 入口生成。
+std::array<double, opening_old_columns.size()> opening_factor_values(const OpeningReplay&, const Window&,
+    const OpeningScoreParameters&, const OpeningScoreResources&, const OpeningGraphAdmission*);
+
 OpeningScoredStock opening_scored_orders(const OpeningReplay& replay, const Window& window,
     const OpeningScoreParameters& parameters, const OpeningScoreResources& resources = {});
 OpeningScoredStock opening_scored_orders_admitted(const OpeningReplay&, const Window&,
