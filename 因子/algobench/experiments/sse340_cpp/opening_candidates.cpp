@@ -352,7 +352,8 @@ OpeningFactorReduction<opening_repost_ids.size()> opening_repost_factors(const O
 
 static OpeningFactorReduction<opening_repost_ids.size()> score_opening_reposts(const OpeningCandidateStock& stock,
     const OpeningRepostOptions& options, const OpeningOrderScoreSink& sink, const OpeningPairEvidenceSink& evidence,
-    OpeningWorkerSlots* idle_slots, Integer workspace_bytes, int* workers, OpeningRepostPairWinners* pairs) {
+    OpeningWorkerSlots* idle_slots, Integer workspace_bytes, int* workers, OpeningRepostPairWinners* pairs,
+    const std::function<void(int)>& initial_workers = {}) {
     constexpr auto n = opening_repost_ids.size();
     std::vector<std::array<AttributedScore, n>> output(stock.orders.size());
     const auto& pair = options.pair;
@@ -538,6 +539,7 @@ static OpeningFactorReduction<opening_repost_ids.size()> score_opening_reposts(c
     };
     {
         OpeningWorkerLease slots(idle_slots, limit - 1);
+        if (initial_workers) initial_workers(slots.count());
         const auto peak = score_opening_blocks(boundaries.size() - 1, slots, limit, score_cancel_shards);
         if (workers) *workers = peak;
     }
@@ -573,6 +575,12 @@ OpeningFactorReduction<opening_repost_ids.size()> opening_repost_factors(const O
     return score_opening_reposts(stock, options, sink, evidence, idle_slots, workspace_bytes, workers, nullptr);
 }
 
+OpeningFactorReduction<opening_repost_ids.size()> opening_repost_factors(const OpeningCandidateStock& stock,
+    const OpeningRepostOptions& options, const OpeningOrderScoreSink& sink, const OpeningPairEvidenceSink& evidence,
+    OpeningWorkerSlots* idle_slots, Integer workspace_bytes, int* workers, const std::function<void(int)>& initial_workers) {
+    return score_opening_reposts(stock, options, sink, evidence, idle_slots, workspace_bytes, workers, nullptr, initial_workers);
+}
+
 OpeningRepostPairWinners score_opening_reposts_and_pairs(const OpeningCandidateStock& stock,
     const OpeningRepostOptions& options, const OpeningOrderScoreSink& scores,
     OpeningWorkerSlots* idle_slots, Integer workspace_bytes) {
@@ -585,6 +593,7 @@ class OpeningResponseIndex {
 public:
     std::vector<Integer> time, sequence, offsets{0}, trigger_ids;
     std::array<std::array<std::vector<double>, 12>, 2> strengths;
+    std::array<std::array<double, 12>, 2> maximum_strength{};
 
     algobench::response_pruning::TriggerAxis triggers() const { return {offsets, trigger_ids}; }
 
@@ -619,8 +628,12 @@ std::shared_ptr<const OpeningResponseIndex> prepare_opening_response_index(
                 index->trigger_ids.push_back(impact.trigger_second);
             index->offsets.push_back(static_cast<Integer>(index->trigger_ids.size()));
         }
-        for (std::size_t j = 0; j < 12; ++j)
-            index->strengths[side_index(impact.response_side)][j].push_back(impact.values[j]);
+        const auto side = side_index(impact.response_side);
+        for (std::size_t j = 0; j < 12; ++j) {
+            const auto value = impact.values[j];
+            index->strengths[side][j].push_back(value);
+            index->maximum_strength[side][j] = std::max(index->maximum_strength[side][j], value);
+        }
     }, shared);
     if (index->time.size() >= INT32_MAX || !std::is_sorted(index->time.begin(), index->time.end())
             || !std::is_sorted(index->sequence.begin(), index->sequence.end()))
@@ -740,12 +753,18 @@ OpeningChainLink score_responses(const OpeningCandidateStock& stock, const Openi
     const query::ExcludedTriggers excluded{old.life->order_id, next.life->order_id, true};
     const auto decay = [&](auto i) { return window.decay(index, i, options); };
     std::array<query::ImpactChoiceV1, 6> best{};
+    const std::array weights{std::clamp(edge.score * action[0], 0.0, 1.0),
+        std::clamp(edge.score * action[1], 0.0, 1.0), std::clamp(edge.score * action[2], 0.0, 1.0)};
     for (std::size_t rule = unified ? 0 : 4; rule < profile_for_rule.size(); ++rule) {
-        const auto weight = std::clamp(edge.score * action[profile_for_rule[rule]], 0.0, 1.0);
+        const auto weight = weights[profile_for_rule[rule]];
         if (!(weight > 0.0)) continue;
         const auto factor = factor_for_rule[rule];
-        const auto floor = unified ? 0.0 : incumbents[factor].score;
-        if (weight < floor) continue;
+        const auto floor = unified ? (rule < 4 ? output.unified_response : 0.0)
+            : std::max(incumbents[factor].score, best[factor].value);
+        // 强度上界与最大可能衰减 1 仍达不到门槛时，跳过该规则的索引与衰减。
+        // 等分保留，后续仍用原来的序号及规则优先级。
+        const auto maximum = index.maximum_strength[side][rule];
+        if (!(maximum > 0.0) || std::min(maximum * weight, 1.0) < floor) continue;
         const auto& strength = index.strengths[side][rule];
         query::ImpactChoiceV1 hit;
         const auto product = [&](double amplitude, double time_weight) {
@@ -1616,15 +1635,15 @@ OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::s
         diagnostics, nullptr);
 }
 
-OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::span<const OpeningBboMove> moves,
-    const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, Integer graph_budget_bytes,
+static OpeningBboMatches match_opening_bbo(const OpeningCandidateStock& stock, std::span<const OpeningBboMove> moves,
+    const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, OpeningGraphBudget& budget,
     OpeningWorkerSlots* idle_slots, const OpeningOrderScoreSink& sink, const OpeningBboEvidenceSink& evidence,
-    StreamTimings* timings, OpeningBboDiagnostics* diagnostics, OpeningBboReplacementStats* replacement_stats) {
+    StreamTimings* timings, OpeningBboDiagnostics* diagnostics, OpeningBboReplacementStats* replacement_stats,
+    bool elastic) {
     using opening_cpp::opening_math::numpy_expm1;
     using opening_cpp::opening_math::numpy_pairwise_sum;
     if (stock.orders.size() > static_cast<std::size_t>(INT32_MAX) || stock.retreats.size() > static_cast<std::size_t>(INT32_MAX)
             || moves.size() > static_cast<std::size_t>(INT32_MAX)) throw std::length_error("BBO graph exceeds native node ranks");
-    OpeningGraphBudget budget(graph_budget_bytes);
     OpeningGraphBudget::Reservation axes(budget);
     axes.grow(160 * static_cast<Integer>(stock.orders.size() + stock.retreats.size() + moves.size()));
     std::array<BboQuoteAxis, 2> quotes;
@@ -1738,7 +1757,7 @@ OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::s
     }
 
     std::array<Integer, 4> scan_ns{}, solve_ns{};
-    const bool large_graph = graph_budget_bytes > (Integer{2} << 30);
+    const bool large_graph = budget.capacity() > (Integer{2} << 30);
     // Keep the frozen small-graph admission envelope. Large graphs account for
     // edge storage and short-lived tile/solver workspace separately.
     const Integer reserved_edge_bytes = large_graph ? 48 : 192;
@@ -1803,6 +1822,7 @@ OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::s
         std::stable_sort(dispatch.begin(), dispatch.end(), [&](auto a, auto b) {
             const auto& lhs = blocks[a];
             const auto& rhs = blocks[b];
+            if (elastic) return lhs.work > rhs.work;
             return std::tuple(lhs.work > 2 * target, lanes[lhs.lane].work)
                  > std::tuple(rhs.work > 2 * target, lanes[rhs.lane].work);
         });
@@ -1816,7 +1836,8 @@ OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::s
             };
             const auto cache_total = std::accumulate(requested.begin(), requested.end(), Integer{},
                 [&](Integer sum, auto lane) { return sum + (lanes[lane].work ? cache_unit(lane) : 0); });
-            const auto cache_limit = std::clamp<Integer>(budget.available() / 8 / slots.count() / cache_total, 1, 4096);
+            const auto worker_limit = elastic ? std::min(scan_limit, int(blocks.size())) : slots.count();
+            const auto cache_limit = std::clamp<Integer>(budget.available() / 8 / worker_limit / cache_total, 1, 4096);
             struct WorkerLane {
                 OpeningGraphBudget::Reservation cache_reservation;
                 BboAmplitudeCache amplitudes;
@@ -1825,9 +1846,9 @@ OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::s
                     const OpeningPairOptions& params, std::size_t slots, Integer bytes)
                     : cache_reservation(budget, bytes + sizeof(BboAmplitudeCache)), window(axis, moves, params, slots) {}
             };
-            std::vector<std::array<std::unique_ptr<WorkerLane>, 4>> scratch(slots.count());
-            std::vector<OpeningBboDiagnostics> worker_metrics(slots.count());
-            workers = score_opening_blocks(blocks.size(), slots, 1, [&](int worker, std::size_t job) {
+            std::vector<std::array<std::unique_ptr<WorkerLane>, 4>> scratch(worker_limit);
+            std::vector<OpeningBboDiagnostics> worker_metrics(worker_limit);
+            workers = score_opening_blocks(blocks.size(), slots, elastic ? worker_limit : 1, [&](int worker, std::size_t job) {
                 auto& block = blocks[dispatch[job]];
                 const auto index = block.lane;
                 const auto factor = index / 2, side = index % 2;
@@ -2041,6 +2062,21 @@ OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::s
         }
     }
     return result;
+}
+
+OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::span<const OpeningBboMove> moves,
+    const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, Integer graph_budget_bytes,
+    OpeningWorkerSlots* idle_slots, const OpeningOrderScoreSink& sink, const OpeningBboEvidenceSink& evidence,
+    StreamTimings* timings, OpeningBboDiagnostics* diagnostics, OpeningBboReplacementStats* replacement_stats) {
+    OpeningGraphBudget budget(graph_budget_bytes);
+    return match_opening_bbo(stock, moves, options, budget, idle_slots, sink, evidence, timings,
+        diagnostics, replacement_stats, false);
+}
+
+OpeningBboMatches opening_bbo_matches_shared(const OpeningCandidateStock& stock, std::span<const OpeningBboMove> moves,
+    const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, OpeningGraphBudget& budget,
+    OpeningWorkerSlots* idle_slots, const OpeningOrderScoreSink& sink, StreamTimings* timings) {
+    return match_opening_bbo(stock, moves, options, budget, idle_slots, sink, {}, timings, nullptr, nullptr, true);
 }
 #endif
 

@@ -143,6 +143,26 @@ void matching_memory() {
             && metrics.at("peak_reserved_bytes") <= 120,
         "matching graph reservations did not borrow and return bounded workspace");
 }
+
+void sealed_clock_memory() {
+    Pool pool(2, 100, 2);
+    pool.begin(0, 70, 30, [] {}, 65);
+    pool.seal(0, 10);
+    // 首日 COMMIT 保持在途，第二日可以使用已归还的建钟留量。
+    const auto first = pool.next_publication();
+    require(first && first->reservation == 5, "panel reservation differs from the sealed day");
+    pool.begin(1, 70, 30, [] {}, 65);
+    pool.release_publication_memory(10);
+    pool.published(first->reservation);
+    pool.seal(1, 20);
+    pool.release_publication_memory(20);
+    pool.close();
+    while (auto publication = pool.next_publication()) pool.published(publication->reservation);
+    const auto metrics = pool.metrics();
+    require(metrics.at("memory_backpressure_waits") == 0 &&
+        metrics.at("unused_clock_reservation_returned_bytes") == 100 &&
+        metrics.at("peak_reserved_bytes") == 85, "sealed dates did not return unused clock memory");
+}
 }  // namespace
 
 int main() {
@@ -151,6 +171,7 @@ int main() {
         memory();
         dynamic_borrow();
         matching_memory();
+        sealed_clock_memory();
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

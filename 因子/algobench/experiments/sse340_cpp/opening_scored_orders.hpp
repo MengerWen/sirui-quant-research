@@ -113,5 +113,7 @@ OpeningScoredStock opening_scored_orders(const OpeningReplay& replay, const Wind
     const OpeningScoreParameters& parameters, const OpeningScoreResources& resources = {});
 OpeningScoredStock opening_scored_orders_admitted(const OpeningReplay&, const Window&,
     const OpeningScoreParameters&, const OpeningScoreResources&, const OpeningGraphAdmission&);
+OpeningScoredStock opening_scored_orders_admitted(const OpeningReplay&, const Window&,
+    const OpeningScoreParameters&, const OpeningScoreResources&, const OpeningGraphAdmission&, std::uint64_t& matching_overlap_ns);
 
 }  // namespace sse340

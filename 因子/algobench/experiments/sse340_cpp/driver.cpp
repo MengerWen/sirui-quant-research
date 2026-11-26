@@ -948,10 +948,12 @@ public:
 
     const Config cfg;
     std::uint64_t reservation() const;
+    std::uint64_t clock_reservation() const;
     std::optional<Json> verify();
     void extract(std::size_t index, PriorityPool& pool, const Campaign& campaign,
         const OpeningRuntime* runtime, ClockPublicationWorkers& clock_workers, std::stop_source& stop);
-    Json publish(const std::string& attempt, PriorityPool& pool, PhaseTrace& campaign_trace);
+    Json publish(const std::string& attempt, PriorityPool& pool, const std::shared_future<void>& previous_commit,
+        PhaseTrace& campaign_trace);
 
 private:
     struct Input {
@@ -962,8 +964,8 @@ private:
         std::size_t index;
     };
     void score(Input input, const ChannelClock& axis, const OpeningRuntime* runtime,
-        unsigned slots, bool heavy, const Campaign& campaign, OpeningWorkerSlots* shared_slots, PriorityPool& pool);
-    std::uint64_t clock_reservation() const;
+        unsigned slots, bool heavy, const Campaign& campaign, OpeningWorkerSlots* shared_slots, PriorityPool& pool,
+        const std::shared_ptr<const BuiltClock>& clock_to_publish);
 
     const DayClock& clock;
     const double start;
@@ -974,12 +976,13 @@ private:
     pub::ReceiptStore store;
     std::unique_ptr<DayLock> lock;
     std::optional<ClockPublication> clock_publication;
+    std::array<std::once_flag, 7> clock_submitted;
     std::vector<OpeningFactorRow> values;
     std::vector<std::string> input_hashes;
     ds::Metrics queries;
     std::atomic_uint64_t pipe_bytes{}, score_ns{};
     std::atomic_size_t scored{}, light_overruns{};
-    std::uint64_t staged_peak = 0;
+    std::uint64_t staged_peak = 0, retained_clock_bytes = 0;
     unsigned clock_projection_workers = 0;
 };
 
@@ -1036,8 +1039,12 @@ std::optional<Json> FastDay::verify() try {
 }
 
 void FastDay::score(Input input, const ChannelClock& axis, const OpeningRuntime* runtime,
-    unsigned slots, bool heavy, const Campaign& campaign, OpeningWorkerSlots* shared_slots, PriorityPool& pool) {
+    unsigned slots, bool heavy, const Campaign& campaign, OpeningWorkerSlots* shared_slots, PriorityPool& pool,
+    const std::shared_ptr<const BuiltClock>& clock_to_publish) {
     const auto begin = PhaseTrace::now();
+    if (clock_to_publish) {
+        std::call_once(clock_submitted.at(axis.number), [&] { clock_publication->submit(clock_to_publish); });
+    }
     const auto& stock = input.stock;
     const auto& item = cfg.input.at("stocks").at(stock.code);
     const auto phase = item.at("phase").get<std::string>();
@@ -1118,7 +1125,7 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
         stop.request_stop();
     };
     if (cfg.online) clock_publication.emplace(store, trace, date, fs::path{}, true, &clock_workers,
-        &pool.idle_slots(), [&pool] { pool.check(); }, abort);
+        &pool, [&pool] { pool.check(); }, abort);
     pool.acquire_service(slots, extraction_bytes, index);
     try {
         const auto begin = PhaseTrace::now();
@@ -1176,8 +1183,10 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
                 resident += clock_bytes(axis.observed, axis.births, axis.residuals);
             }
             require(resident <= clock_budget, date + " presigned channel clocks exceed fast_clock_bytes");
+            retained_clock_bytes = resident;
         }
-        const auto enqueue = [&](Input input, std::shared_ptr<const ChannelClock> axis) {
+        const auto enqueue = [&](Input input, std::shared_ptr<const ChannelClock> axis,
+            std::shared_ptr<const BuiltClock> clock_to_publish = {}) {
             using Kind = PriorityPool::StockClass;
             const auto& code = input.stock.code;
             const auto graph = cfg.input.at("stocks").at(code).value("graph_budget_bytes", default_graph_bytes);
@@ -1197,10 +1206,11 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
             auto* shared = dynamic ? &pool.idle_slots() : nullptr;
             const auto rows = input.rows;
             pool.submit(index, kind, graph_bytes, std::move(buffers),
-                [this, input = std::move(input), axis = std::move(axis), runtime, workers, heavy, shared, &campaign, &pool]() mutable {
+                [this, input = std::move(input), axis = std::move(axis), clock_to_publish = std::move(clock_to_publish),
+                    runtime, workers, heavy, shared, &campaign, &pool]() mutable {
                     const auto code = input.stock.code;
                     try {
-                        score(std::move(input), *axis, runtime, workers, heavy, campaign, shared, pool);
+                        score(std::move(input), *axis, runtime, workers, heavy, campaign, shared, pool, clock_to_publish);
                     } catch (const Interrupted&) {
                         throw;
                     } catch (const std::exception& error) {
@@ -1210,6 +1220,7 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
         };
         // 频道各自封口，结果先交给评分与发布，归并仍由有序收据完成。
         // 借来的计算许可只覆盖建钟，队列背压时归还给股票评分。
+        std::array<std::uint64_t, 7> retained_axis_bytes{};
         std::array<std::future<void>, 7> finalizers;
         const auto finalize = [&](Integer channel) {
             finalized_clock_bytes += row_bytes(clock_rows.at(channel));
@@ -1222,16 +1233,19 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
                     const auto started = PhaseTrace::now();
                     const auto clock_axis = std::make_shared<const BuiltClock>(
                         finish_clock(std::move(rows), channel, date, cfg.input_sha));
+                    const auto& axis = clock_axis->axis;
+                    retained_axis_bytes.at(channel) = clock_bytes(axis.observed, axis.births, axis.residuals);
                     trace.record(Phase::clock_build, started);
                     permit->release();
-                    clock_publication->submit(clock_axis);
+                    // 有评分的频道由首个实际启动的股票提交，避免预取日独占前一日的发布工位。
+                    if (ready.empty()) clock_publication->submit(clock_axis);
                     std::stable_sort(ready.begin(), ready.end(), [](const Input& a, const Input& b) {
                         return a.rows > b.rows;
                     });
                     for (auto& job : ready) {
                         const auto buffers = job.buffers;
                         const auto sequence_bytes = job.sequences.capacity() * sizeof(Integer);
-                        enqueue(std::move(job), {clock_axis, &clock_axis->axis});
+                        enqueue(std::move(job), {clock_axis, &clock_axis->axis}, clock_axis);
                         unstage(buffers, sequence_bytes);
                     }
                 } catch (...) {
@@ -1349,6 +1363,7 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
                 trace.record(Phase::io, std::max(begin, extract_done - drain), extract_done);
             }
             join_finalizers();
+            if (cfg.online) retained_clock_bytes = std::accumulate(retained_axis_bytes.begin(), retained_axis_bytes.end(), std::uint64_t{});
         } catch (...) {
             abort(std::current_exception());
             throw;
@@ -1361,20 +1376,18 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
         throw;
     }
     pool.release_service(slots, extraction_bytes, false);
-    pool.seal(index);
+    pool.seal(index, retained_clock_bytes);
 }
 
-Json FastDay::publish(const std::string& attempt, PriorityPool& pool, PhaseTrace& campaign_trace) {
+Json FastDay::publish(const std::string& attempt, PriorityPool& pool,
+    const std::shared_future<void>& previous_commit, PhaseTrace& campaign_trace) {
     require(scored == values.size(), date + " incomplete fast stock pool");
     const auto publishing = PhaseTrace::now();
     const auto publish_started = clock.elapsed();
     const auto relative = fast_panel_path(date);
     auto panel_started = publishing;
     const auto panel = [&] {
-        auto& slots = pool.idle_slots();
-        slots.acquire();
-        const auto release = [](OpeningWorkerSlots* slots) { slots->release(); };
-        const std::unique_ptr<OpeningWorkerSlots, decltype(release)> cpu(&slots, release);
+        const PublicationCpuLease cpu(&pool);
         panel_started = PhaseTrace::now();
         trace.record(Phase::panel_slot_wait, publishing, panel_started);
         pool.check();
@@ -1386,8 +1399,15 @@ Json FastDay::publish(const std::string& attempt, PriorityPool& pool, PhaseTrace
     const auto before_clock_join = PhaseTrace::now();
     trace.record(Phase::source_publish, panel_started, before_clock_join);
     auto clock_receipts = cfg.online ? clock_publication->finish() : Json::object();
+    if (cfg.online) trace.record(Phase::clock_publish_wait, before_clock_join);
+    clock_publication.reset();
+    pool.release_publication_memory(retained_clock_bytes);
+    if (previous_commit.valid()) {
+        const auto waiting = PhaseTrace::now();
+        previous_commit.get();
+        trace.record(Phase::commit_order_wait, waiting);
+    }
     const auto commit_started = PhaseTrace::now();
-    if (cfg.online) trace.record(Phase::clock_publish_wait, before_clock_join, commit_started);
     Json identities = Json::object();
     for (std::size_t i = 0; i < input_hashes.size(); ++i) identities[cfg.score_codes[i]] = input_hashes[i];
     Json commit{{"schema_version", "sse340-production-fast-commit-v1"}, {"date", date}, {"attempt", attempt},
@@ -1501,21 +1521,43 @@ Json run_fast(const DayClock& clock, const Campaign& campaign, Config first) {
     PriorityPool pool(campaign.slots, campaign.memory, campaign.prefetch, matching_bytes);
     ClockPublicationWorkers clock_workers(clock_publication_workers);
     std::jthread publisher([&] {
+        std::deque<std::future<void>> in_flight;
+        const auto fail = [&](std::exception_ptr error) {
+            pool.fail(error);
+            stop.request_stop();
+        };
         try {
             unsigned committed = 0;
             while (auto publication = pool.next_publication()) {
-                publication->work();
-                publication->work = {};
-                if (++committed == campaign.stop_days) throw Interrupted("stopped after a verified fast day COMMIT");
-                pool.published(publication->reservation);
+                if (campaign.stop_days) {
+                    publication->work();
+                    publication->work = {};
+                    if (++committed == campaign.stop_days) throw Interrupted("stopped after a verified fast day COMMIT");
+                    pool.published(publication->reservation);
+                    continue;
+                }
+                while (!in_flight.empty() && in_flight.front().wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+                    in_flight.front().get();
+                    in_flight.pop_front();
+                }
+                in_flight.push_back(std::async(std::launch::async, [&, publication = std::move(*publication)]() mutable {
+                    try {
+                        publication.work();
+                        publication.work = {};
+                        pool.published(publication.reservation);
+                    } catch (...) {
+                        fail(std::current_exception());
+                    }
+                }));
             }
         } catch (...) {
-            pool.fail(std::current_exception());
-            stop.request_stop();
+            fail(std::current_exception());
         }
+        for (auto& job : in_flight) job.wait();
     });
     // Each unaccepted entry is inspected before handing that entry to the publisher.
     try {
+        std::shared_future<void> previous_commit;
         for (std::size_t i = 0; i < results.size(); ++i) {
             pool.check();
             if (!results[i].is_null()) continue;
@@ -1523,8 +1565,18 @@ Json run_fast(const DayClock& clock, const Campaign& campaign, Config first) {
             require(config_identity(cfg) == identities[i], "day configuration changed after campaign preflight");
             auto backend = backend_for(cfg);
             auto day = std::make_shared<FastDay>(std::move(cfg), clock, campaign.test_io_delay, std::move(backend));
+            auto committed = std::make_shared<std::promise<void>>();
             pool.begin(i, day->reservation(), day->cfg.compute_bytes,
-                [&, i, day] { results[i] = day->publish(campaign.attempt, pool, campaign_trace); });
+                [&, i, day, previous_commit, committed] {
+                    try {
+                        results[i] = day->publish(campaign.attempt, pool, previous_commit, campaign_trace);
+                        committed->set_value();
+                    } catch (...) {
+                        committed->set_exception(std::current_exception());
+                        throw;
+                    }
+                }, day->clock_reservation());
+            previous_commit = committed->get_future().share();
             day->extract(i, pool, campaign, runtime ? &*runtime : nullptr, clock_workers, stop);
         }
     } catch (...) {
@@ -1539,7 +1591,8 @@ Json run_fast(const DayClock& clock, const Campaign& campaign, Config first) {
     metrics["compute_publish_overlap_seconds"] = publication_profile.at("source_score_overlap_ms").get<double>() / 1000;
     metrics["cross_day_overlap_seconds"] = publication_profile.at("cross_day_overlap_ms").get<double>() / 1000;
     for (const auto* field : {"source_score_overlap_ms", "source_extract_overlap_ms", "publication_exposed_ms",
-            "clock_publish_wait_ms", "panel_slot_wait_ms"})
+            "clock_publish_wait_ms", "panel_slot_wait_ms", "clock_queue_wait_ms", "clock_cpu_slot_wait_ms", "clock_object_io_ms",
+            "commit_order_wait_ms"})
         metrics[field] = publication_profile.at(field);
     metrics["clock_publication_workers"] = clock_publication_workers;
     metrics["async_clock_scratch_bound_bytes"] = async_clock_scratch_bound;

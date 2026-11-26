@@ -26,7 +26,8 @@ public:
 
     PriorityPool(unsigned slots, std::uint64_t bytes, unsigned prefetch_days, std::uint64_t matching_bytes = 0);
     ~PriorityPool();
-    void begin(std::size_t day, std::uint64_t bytes, std::uint64_t compute_limit, Work publish);
+    void begin(std::size_t day, std::uint64_t bytes, std::uint64_t compute_limit, Work publish,
+        std::uint64_t clock_bytes = 0);
     void submit(std::size_t day, StockClass kind, std::uint64_t bytes, Buffers buffers, Work work,
         unsigned slots = 1, std::uint64_t private_input_bytes = 0, bool priority_borrow = false,
         std::uint64_t input_rows = 0);
@@ -34,10 +35,13 @@ public:
     std::uint64_t stock_capacity() const { return bytes_; }
     std::uint64_t matching_capacity() const { return matching_bytes_; }
     void match_graph(Integer bytes, const std::function<void(Integer)>& work);
-    void seal(std::size_t day);
+    void seal(std::size_t day, std::uint64_t retained_clock_bytes = 0);
     void acquire_service(unsigned slots, std::uint64_t bytes, std::optional<std::size_t> extraction_day);
     void release_service(unsigned slots, std::uint64_t bytes, bool publication);
+    void acquire_publication_cpu();
+    void release_publication_cpu();
     std::optional<Publication> next_publication();
+    void release_publication_memory(std::uint64_t bytes);
     void published(std::uint64_t reservation);
     void close();
     void fail(std::exception_ptr error);
@@ -61,6 +65,7 @@ private:
         Publication publication;
         std::array<std::deque<Stock>, 3> stocks;
         std::uint64_t compute_limit, compute_bytes = 0;
+        std::uint64_t clock_bytes = 0;
         unsigned pending = 0;
         bool sealed = false;
     };
@@ -88,8 +93,9 @@ private:
     Clock::time_point last_ = Clock::now();
     double overlap_ = 0, publish_overlap_ = 0, extraction_overlap_ = 0, cross_day_overlap_ = 0;
     unsigned active_ = 0, peak_slots_ = 0, resident_ = 0, peak_resident_ = 0;
-    unsigned service_waiters_ = 0, scoring_ = 0, peak_scoring_ = 0, priority_borrowers_ = 0;
+    unsigned service_waiters_ = 0, publication_waiters_ = 0, scoring_ = 0, peak_scoring_ = 0, priority_borrowers_ = 0;
     std::uint64_t memory_ = 0, graph_memory_ = 0, peak_memory_ = 0, memory_waits_ = 0;
+    std::uint64_t clock_reservation_returned_ = 0;
     std::uint64_t matching_used_ = 0, matching_peak_ = 0, matching_waits_ = 0;
     std::uint64_t priority_starts_ = 0, priority_overtakes_ = 0, priority_reclaims_ = 0;
     std::uint64_t borrowed_ = 0, borrowed_during_heavy_ = 0, returned_ = 0;
