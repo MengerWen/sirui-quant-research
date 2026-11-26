@@ -150,6 +150,7 @@
     }
   ],
   "graph_bytes_per_worker": 134217728,
+  "graph_pool_bytes": 34359738368,
   "output": {
     "root": "@OUTPUT_DIR@"
   },
