@@ -487,17 +487,36 @@ def process_refs(terms, config):
 
 def symlink_refs(roots, paths):
     matches = []
+    errors = []
     for root in roots:
-        for link in real_path(root).iterdir():
-            require(link.is_symlink(), f"正式索引包含非软链条目 {link}")
-            try:
-                destination = link.resolve(strict=True)
-            except (FileNotFoundError, RuntimeError):
-                raise ValueError(f"正式索引存在断链或循环 {link}") from None
-            if any(under(destination, candidate) or under(candidate, destination)
-                   for candidate in paths):
-                matches.append(str(link))
-    return matches[:10]
+        directories = [real_path(root)]
+        while directories:
+            for entry in sorted(directories.pop().iterdir()):
+                info = entry.lstat()
+                if stat.S_ISDIR(info.st_mode) and not is_link(info):
+                    directories.append(entry)
+                    continue
+                if not stat.S_ISLNK(info.st_mode):
+                    errors.append(f"正式索引包含非软链条目 {entry}")
+                    continue
+                target = entry.parent / os.readlink(entry)
+                destinations = [Path(os.path.normpath(target))]
+                try:
+                    destinations.append(target.resolve(strict=True))
+                except (FileNotFoundError, NotADirectoryError, RuntimeError):
+                    errors.append(f"正式索引存在断链或循环 {entry}")
+                except OSError as error:
+                    if error.errno == errno.ELOOP:
+                        errors.append(f"正式索引存在断链或循环 {entry}")
+                    else:
+                        errors.append(f"正式索引无法核验 {entry}：{error}")
+                if any(under(destination, candidate) or under(candidate, destination)
+                       for destination in destinations for candidate in paths):
+                    matches.append(str(entry))
+    report = {"hits": matches, "complete": not errors}
+    if errors:
+        report["error"] = "\n".join(errors)
+    return report
 
 
 def json_strings(value):
@@ -566,21 +585,33 @@ def reference_check(args, *, checkers=None):
             "正式索引和注册表配置必须是路径数组")
     repo = config.get("repo")
     if args.prefix is not None:
-        _, owner = zone(args.prefix)
+        prefix = prefix_name(args.prefix)
+        require(prefix.startswith(("outputs/sirui/", "scratch/sirui/")),
+                "前缀不在思瑞 S3 命名空间")
         require(args.bucket is not None, "S3 反查需要账户")
         mount = Path(f"/home/{args.bucket}/hdd-store")
-        candidate = mount / args.prefix
-        zone_root = next(root for root in ZONES if args.prefix.startswith(root))
+        candidate = mount / prefix
+        search_paths = [candidate, prefix, prefix.removesuffix("/")]
         # 任务级引用可能通过日期拼接定位子分区，按同一任务家族阻断。
-        task_key = zone_root + owner
-        terms = sorted(set(path_terms([candidate, mount / task_key]) + [
-            task_key, f"s3://{args.bucket}/{task_key}",
-            f"{ALIASES[args.bucket]}/{args.bucket}/{task_key}", f"quota/{args.bucket}/{task_key}",
-        ]))
+        for zone_root in ZONES:
+            if prefix.startswith(zone_root) and prefix != zone_root:
+                _, owner = zone(prefix)
+                task_key = zone_root + owner
+                search_paths.extend([
+                    task_key, mount / task_key, f"s3://{args.bucket}/{task_key}",
+                    f"{ALIASES[args.bucket]}/{args.bucket}/{task_key}", f"quota/{args.bucket}/{task_key}",
+                ])
+                break
     else:
         candidate = (real_path(args.path) if os.path.lexists(args.path)
                      else real_path(args.path.parent) / args.path.name)
-        terms = path_terms([candidate])
+        search_paths = [candidate]
+        mounted = re.fullmatch(r"/home/[^/]+/hdd-store/((?:outputs|scratch)/sirui(?:/.*)?)",
+                               candidate.as_posix())
+        if mounted:
+            key = mounted[1]
+            search_paths.extend([key, key + "/"])
+    terms = path_terms(search_paths)
     if os.name == "posix" and Path.home().name in ALIASES:
         # 已部署服务器的权威来源不能由额外配置覆盖。
         home = Path.home()
@@ -604,7 +635,8 @@ def reference_check(args, *, checkers=None):
     checks_report = {}
     for name, checker in checks.items():
         try:
-            checks_report[name] = {"hits": checker(), "complete": True}
+            result = checker()
+            checks_report[name] = result if isinstance(result, dict) else {"hits": result, "complete": True}
         except (OSError, ValueError, KeyError, TypeError, RuntimeError, ImportError,
                 subprocess.SubprocessError) as error:
             checks_report[name] = {"hits": [], "complete": False, "error": str(error)}

@@ -7,6 +7,7 @@ import errno
 import hashlib
 import json
 from pathlib import Path
+import stat
 from types import SimpleNamespace
 import sys
 import xml.etree.ElementTree as ET
@@ -222,25 +223,101 @@ def test_check_refs_zero_registry_then_repo(sources, capsys):
     assert report["checks"]["repo_rg"]["hits"]
 
 
-def test_dangling_formal_symlink_blocks_batch(tmp_path, sources, s3, monkeypatch, capsys):
+@pytest.mark.parametrize("prefix", ["outputs/sirui/legacy/demo/", "scratch/sirui/legacy/demo/"])
+def test_check_refs_mount_path_finds_relative_keys(sources, monkeypatch, capsys, prefix):
+    mount = Path("/home/wangly/hdd-store")
+    candidate = mount / prefix
+    real_path = cli.real_path
+    monkeypatch.setattr(cli, "real_path", lambda p: Path(p) if p in (
+        candidate, candidate.parent) else real_path(p))
+    sources.registry.write_bytes(cli.encoded({"input": prefix.rstrip("/")}))
+    repo_ref = sources.repo / "consumer.txt"
+    repo_ref.write_text(prefix, encoding="utf-8")
+    assert cli.main(["check-refs", "--refs", str(sources.config), "--path", str(candidate)]) == 1
+    checks = json.loads(capsys.readouterr().out)["checks"]
+    assert checks["registries"] == {"complete": True, "hits": [str(sources.registry)]}
+    assert checks["repo_rg"] == {"complete": True, "hits": [str(repo_ref)]}
+
+
+@pytest.mark.parametrize("prefix", ["outputs/sirui/legacy/demo/", "scratch/sirui/legacy/demo/"])
+def test_check_refs_legacy_prefix_expands_mount(sources, monkeypatch, capsys, prefix):
+    mount_path = Path("/home/wangly/hdd-store") / prefix
+    mounted = mount_path.as_posix()
+    monkeypatch.setattr(cli, "process_refs", lambda terms, config: [
+        term for term in (prefix, prefix.rstrip("/"), mounted) if term in terms
+    ])
+    candidates = []
+    monkeypatch.setattr(cli, "symlink_refs", lambda roots, paths: candidates.extend(paths))
+    sources.registry.write_bytes(cli.encoded({"input": mounted}))
+    repo_ref = sources.repo / "consumer.txt"
+    repo_ref.write_text(mounted, encoding="utf-8")
+    args = ["check-refs", "--refs", str(sources.config), "--bucket", "wangly", "--prefix", prefix]
+    assert cli.main(args) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["target"] == prefix
+    assert candidates == [mount_path]
+    assert report["checks"]["process_and_locks"]["hits"] == [prefix, prefix.rstrip("/"), mounted]
+    assert report["checks"]["registries"]["hits"] == [str(sources.registry)]
+    assert report["checks"]["repo_rg"]["hits"] == [str(repo_ref)]
+
+
+@pytest.fixture
+def make_dir_link(monkeypatch):
+    destinations = {}
+    lstat, readlink = Path.lstat, cli.os.readlink
+
+    def create(link, target):
+        try:
+            link.symlink_to(target, target_is_directory=True)
+        except OSError as error:
+            if getattr(error, "winerror", None) != 1314:
+                raise
+            link.touch()
+            destinations[link] = target
+
+    def link_lstat(path):
+        if path in destinations:
+            return SimpleNamespace(st_mode=stat.S_IFLNK)
+        return lstat(path)
+
+    def link_readlink(path, *args, **kwargs):
+        if Path(path) in destinations:
+            return str(destinations[Path(path)])
+        return readlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "lstat", link_lstat)
+    monkeypatch.setattr(cli.os, "readlink", link_readlink)
+    return create
+
+
+def test_check_refs_scans_nested_formal_links(tmp_path, sources, make_dir_link, capsys):
+    outer = tmp_path / "outside"
+    candidate = outer / "candidate"
+    candidate.mkdir(parents=True)
+    (outer / "must-not-be-scanned.txt").touch()
+    first = sources.index / "01_formal_results"
+    second = sources.index / "02_required_dependencies" / "nested"
+    first.mkdir()
+    second.mkdir(parents=True)
+    make_dir_link(first / "outside", outer)
+    make_dir_link(first / "cycle", first)
+    make_dir_link(first / "broken", tmp_path / "gone-one")
+    make_dir_link(second / "candidate", Path("../../../..") / outer.name / candidate.name)
+    make_dir_link(second / "broken", tmp_path / "gone-two")
+    assert cli.main(["check-refs", "--refs", str(sources.config), "--path", str(candidate)]) == 1
+    formal = json.loads(capsys.readouterr().out)["checks"]["formal_results"]
+    assert set(formal["hits"]) == {str(first / "outside"), str(second / "candidate")}
+    assert not formal["complete"]
+    assert set(formal["error"].splitlines()) == {
+        f"正式索引存在断链或循环 {first / 'broken'}",
+        f"正式索引存在断链或循环 {second / 'broken'}",
+    }
+
+
+def test_dangling_formal_symlink_blocks_batch(tmp_path, sources, s3, make_dir_link, capsys):
     seal(s3, tmp_path)
     capsys.readouterr()
-    target = sources.index / "broken"
-    try:
-        target.symlink_to(tmp_path / "gone", target_is_directory=True)
-    except OSError as error:
-        if getattr(error, "winerror", None) != 1314:
-            raise
-        target.touch()
-        old_link, old_resolve = Path.is_symlink, Path.resolve
-
-        def resolve(path, *args, **kwargs):
-            if path == target:
-                raise FileNotFoundError
-            return old_resolve(path, *args, **kwargs)
-
-        monkeypatch.setattr(Path, "is_symlink", lambda p: p == target or old_link(p))
-        monkeypatch.setattr(Path, "resolve", resolve)
+    make_dir_link(sources.index / "broken", tmp_path / "gone")
     assert cli.main(batch_args(tmp_path, sources, L0, "--apply")) == 2
     assert "断链" in json.loads(capsys.readouterr().err)["error"]
     assert s3.deleted == []
@@ -358,8 +435,10 @@ def test_control_budget_includes_atomic_replace_space(tmp_path, monkeypatch):
         cli.check_control_budget(tmp_path, 5)
 
 
-def test_batch_refuses_l2_without_s3(tmp_path, sources, s3):
-    args = batch_args(tmp_path, sources, L2, "--apply")
+@pytest.mark.parametrize("prefix", [L2, "outputs/sirui/legacy/demo/", "scratch/sirui/legacy/demo/"])
+@pytest.mark.parametrize("mode", ["--dry-run", "--apply"])
+def test_batch_refuses_l2_and_legacy_without_s3(tmp_path, sources, s3, prefix, mode):
+    args = batch_args(tmp_path, sources, prefix, mode)
     assert cli.main(args) == 2
     assert not s3.requests and not s3.deleted
 
