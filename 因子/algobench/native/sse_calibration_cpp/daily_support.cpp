@@ -180,13 +180,11 @@ void DailySupports::add(const std::string& key, szse_calibration::Support suppor
     if (support.values.size() != support.weights.size()) throw std::invalid_argument("invalid SSE support axes");
     if (support.values.empty()) return;
     const auto count = static_cast<std::int64_t>(support.values.size());
-    ExactSum weights;
-    for (const auto weight : support.weights) weights.add(weight);
     const auto bytes = memory_bytes(support);
     if (bytes <= memory_limit_ - memory_used_) {
         memory_used_ += bytes;
         memory_peak_ = std::max(memory_peak_, memory_used_);
-        runs_[key].push_back({0, count, support.eligible, weights.total(), std::move(support)});
+        runs_[key].push_back({0, count, support.eligible, 0.0, std::move(support)});
         return;
     }
     reserve(count * sizeof(Point));
@@ -197,8 +195,11 @@ void DailySupports::add(const std::string& key, szse_calibration::Support suppor
         if (!disk.file) throw std::runtime_error("cannot create SSE temporary support");
     }
     Writer file(disk.file);
+    ExactSum weights;
     for (std::int64_t i = 0; i < count; ++i) {
-        file.push({support.values[i], support.weights[i]});
+        const auto weight = support.weights[i];
+        file.push({support.values[i], weight});
+        weights.add(weight);
     }
     file.flush();
     runs_[key].push_back({disk.bytes, count, support.eligible, weights.total(), {}});
@@ -231,7 +232,16 @@ SupportEstimate DailySupports::estimate(const std::string& key, std::span<const 
     std::ifstream input(disk->second.path, std::ios::binary);
     if (!input) throw std::runtime_error("cannot open SSE temporary support");
     std::int64_t eligible = 0;
-    for (const auto& run : runs) eligible += run.eligible;
+    ExactSum run_weights;
+    for (auto& run : runs) {
+        eligible += run.eligible;
+        if (run.memory.values.empty()) continue;
+        // The resident merge calculates its own denominators. Only compute
+        // them here when an actual spill selects the streamed merge.
+        run_weights.clear();
+        for (const auto weight : run.memory.weights) run_weights.add(weight);
+        run.weight = run_weights.total();
+    }
     const auto merge = [&](const auto& consume) {
         std::priority_queue<Cursor, std::vector<Cursor>, std::greater<Cursor>> cursors;
         std::vector<Reader> readers;

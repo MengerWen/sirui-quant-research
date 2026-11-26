@@ -1,7 +1,9 @@
 #include "calibration.hpp"
 #include "opening_f40_matching.hpp"
+#include "../kernels/f40_assignment/f40_assignment_v1.hpp"
 #include "../szse_calibration_cpp/graph_pool.hpp"
 
+#include <bit>
 #include <cmath>
 #include <numeric>
 
@@ -69,6 +71,78 @@ Axes eligible_orders(const OpeningCandidateStock& stock) {
     return axes;
 }
 
+struct F40Submission {
+    Integer time;
+    double sequence, price;
+};
+
+struct F40GateBounds {
+    double first_sequence = INFINITY, last_sequence = -INFINITY;
+    double low_price = INFINITY, high_price = -INFINITY;
+
+    void include(const F40GateBounds& other) {
+        first_sequence = std::min(first_sequence, other.first_sequence);
+        last_sequence = std::max(last_sequence, other.last_sequence);
+        low_price = std::min(low_price, other.low_price);
+        high_price = std::max(high_price, other.high_price);
+    }
+};
+
+// Reject only complete blocks outside the matcher's event and price gates.
+// Mixed blocks and partial boundary blocks are counted in full.
+class F40GateIndex {
+public:
+    static constexpr std::size_t block_size = 64;
+
+    explicit F40GateIndex(std::span<const F40Submission> axis)
+        : leaves_(std::bit_ceil((axis.size() + block_size - 1) / block_size)), bounds_(2 * leaves_) {
+        for (std::size_t i = 0; i < axis.size(); ++i) {
+            const auto& item = axis[i];
+            bounds_[leaves_ + i / block_size].include({item.sequence, item.sequence, item.price, item.price});
+        }
+        for (auto i = leaves_ - 1; i != 0; --i) {
+            bounds_[i] = bounds_[2 * i];
+            bounds_[i].include(bounds_[2 * i + 1]);
+        }
+    }
+
+    Integer upper_count(std::size_t first, std::size_t last, double sequence, double price,
+            const sse340::F40CandidateOptions& options) const {
+        return count(1, 0, leaves_ * block_size, first, last, sequence, price, options);
+    }
+
+private:
+    Integer count(std::size_t node, std::size_t begin, std::size_t end,
+            std::size_t first, std::size_t last, double sequence, double price,
+            const sse340::F40CandidateOptions& options) const {
+        if (end <= first || last <= begin) return 0;
+        const auto& b = bounds_[node];
+        const auto event_limit = static_cast<double>(options.maximum_event_gap);
+        const auto nearest_price = std::clamp(price, b.low_price, b.high_price);
+        const auto ticks = [&](double p) { return std::abs(p - price) / options.raw_units_per_tick; };
+        if (b.last_sequence - sequence <= 0 || b.first_sequence - sequence > event_limit
+                || ticks(nearest_price) > options.maximum_price_gap) return 0;
+        if (node >= leaves_
+                || (b.first_sequence - sequence > 0 && b.last_sequence - sequence <= event_limit
+                    && std::max(ticks(b.low_price), ticks(b.high_price)) <= options.maximum_price_gap))
+            return std::min(end, last) - std::max(begin, first);
+        const auto mid = begin + (end - begin) / 2;
+        return count(2 * node, begin, mid, first, last, sequence, price, options)
+             + count(2 * node + 1, mid, end, first, last, sequence, price, options);
+    }
+
+    std::size_t leaves_;
+    std::vector<F40GateBounds> bounds_;
+};
+
+template<class Iterator, class Predicate>
+Iterator f40_prefix_end(Iterator first, Iterator last, const Predicate& accepts) {
+    if (first == last || accepts(last[-1])) return last;
+    const auto probe = first + std::min<std::ptrdiff_t>(last - first, 4);
+    const auto end = std::find_if_not(first, probe, accepts);
+    return end == probe ? std::partition_point(end, last, accepts) : end;
+}
+
 }  // namespace
 
 Integer f40_graph_reservation(const sse340::OpeningCandidateStock& stock,
@@ -76,57 +150,99 @@ Integer f40_graph_reservation(const sse340::OpeningCandidateStock& stock,
         Integer maximum) {
     using namespace sse340;
     const auto nodes = std::ssize(episodes) + std::ssize(stock.orders);
-    // Shared matcher: both sides' node arrays, scanner tiles for up to 16
-    // workers, and up to two 256 x 512 dense objectives. The CSR charges
-    // 12 B per retained edge and the sparse solver at most another 8 B.
-    constexpr Integer scratch = 10LL << 20, node_bytes = 332, edge_bytes = 20;
+    constexpr Integer node_bytes = 332, edge_bytes = 12, tile_bytes = 512LL << 10;
+    constexpr Integer dense_workspace = 2 * 256 * 512 * sizeof(double);
+    constexpr Integer scratch = f40_assignment::maximum_workers * tile_bytes + dense_workspace;
     if (maximum <= scratch || nodes > (maximum - scratch) / node_bytes) return maximum;
-    const auto fixed = scratch + node_bytes * nodes;
-    const auto edge_limit = (maximum - fixed) / edge_bytes;
-    struct Submission { Integer time; double sequence; };
-    std::array<std::vector<Submission>, 2> axes;
+    const auto fixed = node_bytes * nodes + dense_workspace;
+    // Small stocks cannot reach even the parallel fill threshold. A product
+    // bound avoids building an index for graphs that cannot exhaust the pool.
+    if (stock.orders.size() <= 256 && episodes.size() <= 256)
+        return std::min(maximum, fixed + 2 * tile_bytes + 20 * std::ssize(episodes) * std::ssize(stock.orders));
+
+    std::array<std::vector<F40Submission>, 2> axes;
     for (const auto& order : stock.orders)
         if ((options.public_price || order.order->has_add()) && order.life->count_eligible
                 && order.life->price > 0 && order.life->quantity > 0)
-            axes[lane(order.side)].push_back({order.life->submit_ts, static_cast<double>(order.life->submit_seq)});
-    const auto earlier = [](const Submission& a, const Submission& b) {
+            axes[lane(order.side)].push_back({order.life->submit_ts, static_cast<double>(order.life->submit_seq),
+                static_cast<double>(order.life->price)});
+    const auto earlier = [](const F40Submission& a, const F40Submission& b) {
         return std::tie(a.time, a.sequence) < std::tie(b.time, b.sequence);
     };
     std::array<bool, 2> ordered;
     for (std::size_t side = 0; side < axes.size(); ++side) {
         auto& axis = axes[side];
         if (!std::ranges::is_sorted(axis, earlier)) std::ranges::sort(axis, earlier);
-        ordered[side] = std::ranges::is_sorted(axis, {}, &Submission::sequence);
+        ordered[side] = std::ranges::is_sorted(axis, {}, &F40Submission::sequence);
     }
     const auto event_limit = static_cast<double>(options.maximum_event_gap);
-    // Use the shared scan's relaxed log cutoff, with zero contribution
-    // from price and size. The margin also covers the fused zero-penalty
-    // scan, which only retains graph edges above the actual penalty.
     const auto cutoff = options.penalty > 0.0 ? 3.0 * (1.0 - std::log(options.penalty)) : INFINITY;
-    Integer edges = 0;
+    const auto edge_limit = (maximum - fixed) / edge_bytes + 1;
+    std::array<Integer, 2> row_count{}, scan_count{}, edges{};
+    std::array<std::optional<F40GateIndex>, 2> indexes;
+    constexpr Integer tighten_edges = 4'000'000;
+    using Iterator = std::vector<F40Submission>::const_iterator;
+    const auto time_bound = [](Iterator first, Iterator last, Integer time, Iterator hint) {
+        if (hint != first && hint[-1].time > time) last = hint;
+        else if (hint != last && hint->time <= time) first = hint + 1;
+        else return hint;
+        return f40_prefix_end(first, last, [time](const F40Submission& value) { return value.time <= time; });
+    };
+    std::array<Iterator, 2> starts{axes[0].begin(), axes[1].begin()};
     for (const auto& episode : episodes) {
         const auto side = lane(stock.orders[episode.order_slot].side);
         const auto& axis = axes[side];
-        auto first = std::ranges::upper_bound(axis, episode.end_time, {}, &Submission::time);
-        auto last = std::ranges::upper_bound(first, axis.end(), episode.end_time + options.wall_ns, {}, &Submission::time);
+        ++row_count[side];
+        auto first = time_bound(axis.begin(), axis.end(), episode.end_time, starts[side]);
+        starts[side] = first;
+        auto last = f40_prefix_end(first, axis.end(), [&](const F40Submission& value) {
+            return value.time <= episode.end_time + options.wall_ns;
+        });
         const auto end_sequence = static_cast<double>(episode.end_sequence);
         if (ordered[side]) {
-            first = std::ranges::upper_bound(first, last, end_sequence, {}, &Submission::sequence);
-            last = std::partition_point(first, last,
-                [&](const Submission& value) { return value.sequence - end_sequence <= event_limit; });
+            first = f40_prefix_end(first, last, [&](const F40Submission& value) {
+                return value.sequence <= end_sequence;
+            });
+            last = f40_prefix_end(first, last, [&](const F40Submission& value) {
+                return value.sequence - end_sequence <= event_limit;
+            });
         }
+        scan_count[side] += last - first;
+        // Preserve the shared scanner's relaxed score bound. Price and
+        // quantity can only add nonnegative distance to it.
         if (std::isfinite(cutoff)) {
-            last = std::partition_point(first, last, [&](const Submission& value) {
+            last = f40_prefix_end(first, last, [&](const F40Submission& value) {
                 const auto wall = static_cast<double>(value.time - episode.end_time) / 1e9;
                 const auto gap = ordered[side] ? value.sequence - end_sequence : 0.0;
                 return 0.5 * (wall / options.wall_scale) + 0.5 * (gap / options.event_scale) <= cutoff;
             });
         }
-        edges += last - first;
-        if (edges > edge_limit) return maximum;
+        auto bound = last - first;
+        if (static_cast<std::size_t>(bound) >= F40GateIndex::block_size
+                && std::ssize(episodes) * std::ssize(axis) >= tighten_edges) {
+            if (!indexes[side]) indexes[side].emplace(axis);
+            bound = indexes[side]->upper_count(first - axis.begin(), last - axis.begin(),
+                end_sequence, static_cast<double>(episode.price), options);
+        }
+        edges[side] += bound;
+        if (edges[side] >= edge_limit) return maximum;
     }
-    return fixed + edge_bytes * edges;
+
+    Integer bytes = fixed;
+    Integer scanner_tiles = 0;
+    for (std::size_t side = 0; side < axes.size(); ++side) {
+        if (row_count[side] && !axes[side].empty())
+            scanner_tiles += scan_count[side] >= f40_assignment::reverse_threshold
+                ? f40_assignment::maximum_workers : 1;
+        // The component solver borrows the CSR. Matcher's sparse workspace
+        // bound applies to the largest component per side, never every edge.
+        const auto solver = std::min<Integer>(8 * edges[side],
+            (1LL << 30) + 1024 * row_count[side] + 128 * std::ssize(axes[side]));
+        bytes += edge_bytes * edges[side] + solver;
+    }
+    return std::min(maximum, bytes + std::min<Integer>(f40_assignment::maximum_workers, scanner_tiles) * tile_bytes);
 }
+
 
 bool same_f40_gates(const StageParameters& a, const StageParameters& b) {
     return std::tie(a.episode_wall, a.episode_gap, a.search_wall, a.search_gap, a.maximum_price,
@@ -141,23 +257,37 @@ static Observations observe(const StockDay& day, const Evaluation& eval, const S
                               Observations* cost = nullptr, Json* cost_audit = nullptr) {
     using namespace sse340;
     const auto& stock = eval.candidates;
-    const auto episodes = opening_f40_episodes(stock, parameters.episode_wall, parameters.episode_gap, true);
-    audit = {{"code", day.code}, {"episodes", episodes.size()}};
     if (stage == 0) {
+        if (!std::isfinite(parameters.episode_wall) || parameters.episode_wall < 0.0 || parameters.episode_gap < 0)
+            throw std::invalid_argument("invalid F40 episode gates");
         const auto legs = opening_f40_episodes(stock, 0, 0, true);
         Observations out{{"episode_wall_seconds", {}}, {"episode_event_gate", {}}};
+        auto& walls = out.at("episode_wall_seconds");
+        auto& events = out.at("episode_event_gate");
+        auto count = legs.size();
+        // Same-key, same-time legs were already coalesced by the shared
+        // extractor. Count the wider episodes while collecting stage-0 gaps.
         for (std::size_t i = 1; i < legs.size(); ++i) {
             const auto& a = legs[i - 1];
             const auto& b = legs[i];
             if (a.order_slot != b.order_slot || a.price != b.price) continue;
-            out.at("episode_wall_seconds").push_back(static_cast<double>(b.end_time - a.end_time) / 1e9);
-            out.at("episode_event_gate").push_back(static_cast<double>(b.end_sequence - a.end_sequence));
+            const auto wall = static_cast<double>(b.end_time - a.end_time) / 1e9;
+            const auto gap = b.end_sequence - a.end_sequence;
+            count -= gap >= 0 && gap <= parameters.episode_gap && wall >= 0.0 && wall <= parameters.episode_wall;
+            walls.push_back(wall);
+            events.push_back(static_cast<double>(gap));
         }
+        audit = {{"code", day.code}, {"episodes", count}};
         return out;
     }
+    const auto episodes = opening_f40_episodes(stock, parameters.episode_wall, parameters.episode_gap, true);
+    audit = {{"code", day.code}, {"episodes", episodes.size()}};
     if (stage == 1) {
         const auto columns = eligible_orders(stock);
         Observations out{{"search_wall_seconds", {}}, {"search_event_gate", {}}, {"price_upper_ticks", {}}};
+        auto& walls = out.at("search_wall_seconds");
+        auto& events = out.at("search_event_gate");
+        auto& prices = out.at("price_upper_ticks");
         for (const auto& episode : episodes) {
             const auto& axis = columns[lane(stock.orders[episode.order_slot].side)];
             const auto after = std::upper_bound(axis.begin(), axis.end(), episode.end_time,
@@ -166,9 +296,9 @@ static Observations observe(const StockDay& day, const Evaluation& eval, const S
                 [&](auto slot) { return stock.orders[slot].life->submit_seq > episode.end_sequence; });
             if (found == axis.end()) continue;
             const auto& next = *stock.orders[*found].life;
-            out.at("search_wall_seconds").push_back(static_cast<double>(next.submit_ts - episode.end_time) / 1e9);
-            out.at("search_event_gate").push_back(static_cast<double>(next.submit_seq - episode.end_sequence));
-            out.at("price_upper_ticks").push_back(static_cast<double>(std::abs(next.price - episode.price)) / day.tick);
+            walls.push_back(static_cast<double>(next.submit_ts - episode.end_time) / 1e9);
+            events.push_back(static_cast<double>(next.submit_seq - episode.end_sequence));
+            prices.push_back(static_cast<double>(std::abs(next.price - episode.price)) / day.tick);
         }
         audit["candidates"] = 0;
         audit["retained_candidates"] = 0;
@@ -185,22 +315,28 @@ static Observations observe(const StockDay& day, const Evaluation& eval, const S
         Values best(episodes.size(), 0.0);
         Integer eligible = 0;
         for (std::size_t side = 0; side < 2; ++side) {
-            const auto row_count = rows[side].size();
-            const auto bytes_per_worker = row_count * sizeof(double) + (512ULL << 10);
-            const auto limit = std::clamp<std::uint64_t>(resources.graph_budget_bytes / bytes_per_worker, 1, 16);
-            std::vector<Values> partial;
-            const auto scan = visit_f40_positions_parallel(stock, episodes, rows[side], columns[side], options,
-                resources.idle_slots, limit, [&](int workers, std::size_t) {
-                    if (workers > 1) partial.assign(workers, Values(row_count));
-                }, [&](int worker, std::size_t, auto indices, auto, auto scores) {
-                    for (std::size_t i = 0; i < scores.size(); ++i) {
-                        auto& maximum = partial.empty() ? best[rows[side][indices[i]]] : partial[worker][indices[i]];
-                        maximum = std::max(maximum, scores[i]);
+            constexpr auto tile_bytes = 512ULL << 10;
+            const auto limit = std::clamp<std::uint64_t>(resources.graph_budget_bytes / tile_bytes, 1, 16);
+            const auto scan = visit_f40_scored_tiles(stock, episodes, rows[side], columns[side], options,
+                resources.idle_slots, limit, {}, [&](int, std::size_t, const F40ScoredTile& tile) {
+                    // Each row belongs to one block, even when it spans
+                    // multiple tiles. Different workers write distinct rows.
+                    auto current = tile.rows.front();
+                    double maximum = best[rows[side][current]];
+                    Integer positive = 0;
+                    for (std::size_t i = 0; i < tile.weights.size(); ++i) {
+                        const auto row = tile.rows[i];
+                        if (row != current) {
+                            best[rows[side][current]] = maximum;
+                            current = row;
+                            maximum = best[rows[side][current]];
+                        }
+                        maximum = std::max(maximum, tile.weights[i]);
+                        positive += tile.weights[i] > 0.0;
                     }
+                    best[rows[side][current]] = maximum;
+                    return positive;
                 });
-            for (const auto& lane : partial)
-                for (std::size_t i = 0; i < lane.size(); ++i)
-                    best[rows[side][i]] = std::max(best[rows[side][i]], lane[i]);
             eligible += scan.eligible;
         }
         audit["candidates"] = eligible;
