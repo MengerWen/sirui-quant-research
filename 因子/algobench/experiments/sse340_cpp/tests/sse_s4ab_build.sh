@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run from the worktree root. BASELINE_ROOT is the source archive of 5026a21df.
+# Run from the worktree root. BASELINE_ROOT is the source archive of 97b9493b1.
 repo=$PWD
 scratch=$repo/.local-build/scratch
 sse=因子/algobench/experiments/sse340_cpp
@@ -28,7 +28,7 @@ build() { cmake --build "$1" --parallel "${BUILD_JOBS:-4}" "${@:2}"; }
 
 case "${1:-}" in
     baseline)
-        configure "${BASELINE_ROOT:?archive of 5026a21df}/$sse" "$scratch/baseline-build"
+        configure "${BASELINE_ROOT:?archive of 97b9493b1}/$sse" "$scratch/baseline-build"
         build "$scratch/baseline-build" --target sse340_page_core
         ;;
     current)
