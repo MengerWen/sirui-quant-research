@@ -43,7 +43,7 @@ struct Fixture {
     sse340::ActionState state{};
     std::optional<Evaluation> eval;
 
-    Fixture(Integer retreats, Integer replacements, Integer quotes)
+    Fixture(Integer retreats, Integer replacements, Integer quotes, bool replacement_first = false)
         : orders(retreats + replacements), lives(retreats + replacements) {
         using namespace sse340;
         const auto start = day.window.start;
@@ -81,6 +81,8 @@ struct Fixture {
             life.order_id = i + 1;
             life.submit_ts = start + (i < retreats ? i * 10 : 100'000 * quotes + (i - retreats) * 100);
             life.submit_seq = i < retreats ? 1 : quotes + i;
+            if (replacement_first && i >= retreats)
+                life.submit_seq = quotes + i - retreats + 1;
             life.price = i < retreats ? 99'800 + i % 3 * 100 : 99'800 + i % 13 * 100;
             life.quantity = 100 + i % 5;
             life.count_eligible = true;
@@ -93,13 +95,31 @@ struct Fixture {
             if (i < retreats) {
                 life.child_begin = i;
                 life.child_end = i + 1;
-                stock.retreats.push_back({static_cast<std::size_t>(i), quotes + i,
-                    start + 100'000 * quotes + i * 60, 100, 108, &state});
+                const auto sequence = replacement_first ? quotes + replacements + i + 1 : quotes + i;
+                const auto delay = replacement_first ? replacements * 100 + 100 : 0;
+                stock.retreats.push_back({static_cast<std::size_t>(i), sequence,
+                    start + 100'000 * quotes + delay + i * 60, 100, 108, &state});
             } else stock.replacement_axes[0].push_back(i);
         }
         stock.children = day.replay.children;
     }
 };
+
+#ifndef SSE_CALIBRATION_BASELINE
+Json observe(const Fixture& fixture, int workers, bool kernel, Integer memory = 512LL << 20) {
+    sse340::OpeningWorkerSlots slots(workers - 1);
+    const sse340::OpeningScoreResources resources{memory, &slots};
+    const auto& day = fixture.day;
+    const auto& eval = *fixture.eval;
+    if (kernel) return kernel_observations(day, eval, resources);
+    const Scales scales{.15, 7'000, .45, 2.0, 2.0, 1.0};
+    const auto outputs = structural_observations(day, eval, scales, resources);
+    for (const auto* name : {"lambda42.best_R", "lambda42_act"})
+        require(std::ranges::count_if(outputs.at(name), [](double value) { return value > 0; }) > 32,
+                "replacement-first fixture lacks positive BBO support across multiple tiles");
+    return Json(outputs);
+}
+#endif
 
 std::array<Json, 3> run(const Fixture& fixture, int workers) {
     constexpr auto memory = 512LL << 20;
@@ -424,6 +444,16 @@ void pipeline_abba(int tail_repeats, unsigned only_workers) {
 int main(int argc, [[maybe_unused]] char** argv) {
     try {
 #ifndef SSE_CALIBRATION_BASELINE
+        if (argc == 4 && (std::string_view(argv[1]) == "--dense-bbo" || std::string_view(argv[1]) == "--wide-kernel")) {
+            const auto workers = std::stoi(argv[2]);
+            const auto orders = std::stoll(argv[3]);
+            require(workers == 1 || workers == 4 || workers == 16, "invalid observation worker count");
+            require(orders >= 128 && orders <= 8192, "invalid observation fixture size");
+            const auto kernel = std::string_view(argv[1]) == "--wide-kernel";
+            const Fixture fixture(orders, orders, kernel ? 128 : orders, true);
+            measure(argv[1], workers, [&] { return observe(fixture, workers, kernel); });
+            return 0;
+        }
         if (argc > 1 && std::string_view(argv[1]) == "--graph-abba") {
             const auto days = argc > 2 ? std::stoul(argv[2]) : 1;
             const auto workers = argc > 3 ? std::stoul(argv[3]) : 16;
@@ -460,6 +490,17 @@ int main(int argc, [[maybe_unused]] char** argv) {
             const auto actual = run(fixture, workers);
             for (std::size_t i = 0; i < actual.size(); ++i)
                 require(hash(actual[i]) == hash(one[i]), "parallel stock observations differ at binary64 precision");
+        }
+        if (!heavy) {
+            const Fixture dense(640, 640, 640, true);
+            const Fixture wide(640, 640, 128, true);
+            constexpr std::string_view bbo = "9afe0ca9f35a670ab025938d4eca3750b8ba4854feebcc212e4a3b4b4eb9c875";
+            constexpr std::string_view kernel = "0e64e076a210aa3992c54e07bba24a0352a31dc7af226e96b483deca065571af";
+            require(hash(observe(dense, 1, false, 1LL << 20)) == bbo, "low-budget BBO support changed");
+            for (const int workers : {1, 4, 16}) {
+                require(hash(observe(dense, workers, false)) == bbo, "replacement-first BBO support changed");
+                require(hash(observe(wide, workers, true)) == kernel, "wide kernel distances changed");
+            }
         }
         graph_admission();
 #endif

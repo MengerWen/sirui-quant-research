@@ -84,7 +84,7 @@ public:
         double wait_seconds = 0;
         if (!fits()) {
             const auto started = std::chrono::steady_clock::now();
-            ready_.wait(lock, fits);
+            admitted_.wait(lock, fits);
             wait_seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
         }
         if (error_) std::rethrow_exception(error_);
@@ -98,7 +98,7 @@ public:
         std::push_heap(pending_.begin(), pending_.end());
         input_bytes_ += bytes;
         update_peak();
-        ready_.notify_all();
+        if (!waiting_for_slot_ && dispatchable()) ready_.notify_one();
         return wait_seconds;
     }
 
@@ -124,6 +124,7 @@ public:
         const std::lock_guard lock(mutex_);
         if (!error_) error_ = std::move(error);
         ready_.notify_all();
+        admitted_.notify_all();
     }
 
 private:
@@ -153,6 +154,7 @@ private:
         closed_ = true;
         if (source_slots_) slots_.release(source_slots_);
         ready_.notify_all();
+        admitted_.notify_all();
     }
 
     void consume() {
@@ -183,7 +185,9 @@ private:
                 if (result.workspace) pending_workspaces_.erase(pending_workspaces_.find(result.workspace));
                 workspace_bytes_ += result.workspace;
                 update_peak();
-                ready_.notify_all();
+                admitted_.notify_all();
+                if (closed_ && pending_.empty()) ready_.notify_all();
+                else if (dispatchable()) ready_.notify_one();
                 return result;
             }();
             if (!job) {
@@ -202,7 +206,8 @@ private:
                 std::lock_guard lock(mutex_);
                 input_bytes_ -= bytes;
                 workspace_bytes_ -= workspace;
-                ready_.notify_all();
+                admitted_.notify_all();
+                if (!waiting_for_slot_ && dispatchable()) ready_.notify_one();
             }
             slots_.release();
         }
@@ -214,7 +219,8 @@ private:
     const std::size_t queue_limit_;
     Work work_;
     std::mutex mutex_;
-    std::condition_variable ready_;
+    // 提交者等待队列容量和内存。计算工位只等待可派发的任务。
+    std::condition_variable ready_, admitted_;
     std::vector<Job> pending_;
     std::multiset<std::uint64_t> pending_workspaces_;
     std::exception_ptr error_;
