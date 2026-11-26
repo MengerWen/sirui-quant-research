@@ -1388,7 +1388,11 @@ public:
     };
 
     Integer capacity() const { return local_.capacity(); }
-    Integer available() const { return local_.available(); }
+    Integer available() const {
+        const auto local = local_.available();
+        return gate_ ? std::min(local, gate_->available()) : local;
+    }
+    bool constrained() const { return gate_ && gate_->available() < local_.available(); }
 
 private:
     OpeningGraphBudget& local_;
@@ -2316,33 +2320,41 @@ static OpeningBboMatches match_opening_bbo(const OpeningCandidateStock& stock, s
     const std::array<std::size_t, 4> all{0, 1, 2, 3};
     if (diagnostics) *diagnostics = {};
     if (replacement_stats) *replacement_stats = {};
+    const auto process_lane = [&](std::size_t lane, bool streaming) {
+        const auto one = std::span(&lane, 1);
+        const auto available = replacements[lane % 2].size();
+        int threads = idle_slots ? static_cast<int>(std::min<std::size_t>(16, (available + 63) / 64)) : 1;
+        if (streaming && idle_slots && large_graph && lanes[lane].work >= 32'768) threads = 16;
+        try {
+            process(one, std::max(1, threads), false);
+        } catch (const OpeningBudgetExceeded&) {
+            if (publishing || threads <= 1 || !large_graph) throw;
+            if (diagnostics) ++diagnostics->budget_retries;
+            process(one, 1, false);
+        }
+    };
+    // Finish and retire each lane while F40's reservation limits the overlap.
+    // Once F40 releases it, the remaining lanes can fan out together again.
+    auto pending = std::span<const std::size_t>(all);
+    while (!pending.empty() && !evidence && budget.constrained()) {
+        process_lane(pending.front(), true);
+        pending = pending.subspan(1);
+    }
     bool complete = false;
-    const auto work = std::accumulate(lanes.begin(), lanes.end(), Integer{}, [](auto sum, const auto& lane) {
-        return sum + lane.work;
+    const auto work = std::accumulate(pending.begin(), pending.end(), Integer{}, [&](auto sum, auto lane) {
+        return sum + lanes[lane].work;
     });
     if (idle_slots && large_graph && work >= 32'768) {
         try {
-            process(all, 16, true);
+            process(pending, 16, true);
             complete = true;
         } catch (const OpeningBudgetExceeded&) {
             if (publishing) throw;
             if (diagnostics) ++diagnostics->budget_retries;
         }
     }
-    if (!complete) {
-        for (const auto lane : all) {
-            const auto one = std::span(&lane, 1);
-            const auto available = replacements[lane % 2].size();
-            const auto threads = idle_slots ? static_cast<int>(std::min<std::size_t>(16, (available + 63) / 64)) : 1;
-            try {
-                process(one, std::max(1, threads), false);
-            } catch (const OpeningBudgetExceeded&) {
-                if (publishing || threads <= 1 || !large_graph) throw;
-                if (diagnostics) ++diagnostics->budget_retries;
-                process(one, 1, false);
-            }
-        }
-    }
+    if (!complete)
+        for (const auto lane : pending) process_lane(lane, false);
     if (timings)
         for (const auto lane : all) {
             (*timings)[f42_own_buy_scan_ns + 2 * lane] = scan_ns[lane];

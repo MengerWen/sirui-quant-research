@@ -291,7 +291,7 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
     const bool overlap_candidate = may_overlap && f40_bytes >= (96LL << 20);
     const auto bbo_bytes = admission || overlap_candidate
         ? opening_bbo_graph_bytes(stock, moves, p.bbo, maximum) : maximum;
-    // F42 始终按独立的完整额度切块并准备缓存。F40 构图后才交换租约。
+    // F40 构图后才交换租约。共享额度紧张时，F42 在同一独立上限内逐路完成。
     if (overlap_candidate) {
         admit(f40_bytes, [&](Integer bytes, const OpeningGraphResize& resize) {
             const auto f40_capacity = admission ? bytes : f40_bytes;
