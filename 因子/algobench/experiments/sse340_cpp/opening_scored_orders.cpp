@@ -10,6 +10,7 @@
 #include <unordered_map>
 
 namespace sse340 {
+
 namespace {
 
 namespace math = opening_cpp::opening_math;
@@ -64,6 +65,11 @@ std::size_t side_slot(Side side) { return side == Side::buy ? 0 : 1; }
 
 struct ScoreBank {
     explicit ScoreBank(const OpeningCandidateStock& stock) {
+        const auto count = std::count_if(stock.orders.begin(), stock.orders.end(), [](const auto& order) {
+            return order.life->count_eligible;
+        });
+        rows.reserve(count);
+        index.reserve(count);
         for (const auto& order : stock.orders) {
             if (!order.life->count_eligible) continue;
             index.emplace(order.life->order_id, rows.size());
@@ -229,7 +235,8 @@ std::vector<MechanismRow> opening_mechanisms(std::span<const OpeningScoredOrder>
 
 static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, const Window& window,
     const OpeningScoreParameters& p, const OpeningScoreResources& resources, const OpeningGraphAdmission* admission,
-    std::uint64_t* matching_overlap_ns = nullptr, OpeningBboDiagnostics* bbo_diagnostics = nullptr) {
+    std::uint64_t* matching_overlap_ns = nullptr, OpeningBboDiagnostics* bbo_diagnostics = nullptr,
+    bool capture_evidence = true) {
     if (matching_overlap_ns) *matching_overlap_ns = 0;
     OpeningScoredStock result;
     result.values.fill(opening_missing);
@@ -248,21 +255,29 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
     counts.positive_count_numerator = aggressive.positive_count_numerator;
     counts.censored_positive_count_numerator = aggressive.censored_positive_count_numerator;
 
-    const auto pair_winners = score_opening_reposts_and_pairs(stock, p.repost, bank.sink(opening_repost_ids),
-        resources.idle_slots, resources.graph_budget_bytes);
+    // 小股单工位共享一遍候选与时间权重。重股沿用原有分片和工位租约。
+    const bool fuse_impacts = !resources.idle_slots && stock.orders.size() < 4096 && !stock.retreats.empty();
+    auto prepared = fuse_impacts ? prepare_opening_response_index(replay, window, shared.get()) : nullptr;
+    const auto repost_sink = bank.sink(opening_repost_ids);
+    const auto impact_sink = bank.sink(opening_impact_response_ids);
+    const auto pair_winners = fuse_impacts
+        ? score_opening_reposts_and_impacts(stock, p.repost, *prepared, p.response, repost_sink, impact_sink)
+        : score_opening_reposts_and_pairs(stock, p.repost, repost_sink, resources.idle_slots, resources.graph_budget_bytes);
     const auto& pair = p.repost.pair;
     const auto& winners = pair_winners.chain;
     counts.pair_candidates = pair_winners.counts;
     counts.pair_winners = winners.size();
     {
-        const auto responses = prepare_opening_response_index(replay, window, shared.get());
+        const auto responses = prepared ? std::move(prepared) : prepare_opening_response_index(replay, window, shared.get());
         const auto links = complete_opening_chain_links(stock, winners, *responses, p.response);
         const auto chains = opening_chain_factors(stock, links, pair, p.chain, bank.sink(opening_chain_ids), bank.sink(reactive_ids));
         counts.chain_edges = chains.edges;
         counts.chain_components = chains.components;
         counts.chain_paths = chains.valid_paths;
-        opening_impact_responses(stock, pair, *responses, p.response, bank.sink(opening_impact_response_ids), {},
-            resources.idle_slots, resources.graph_budget_bytes);
+        if (!fuse_impacts) {
+            opening_impact_responses(stock, pair, *responses, p.response, impact_sink, {},
+                resources.idle_slots, resources.graph_budget_bytes);
+        }
     }
 
     using Clock = std::chrono::steady_clock;
@@ -372,11 +387,14 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
         counts.f40_paths = iceberg.valid_paths;
         counts.f40_matches = f40.selected.size();
         counts.f40_max_component_edges = f40.maximum_component_edges;
-        for (const auto& match : f40.selected) {
-            const auto& episode = episodes[match.episode];
-            const auto& replacement = *stock.orders[match.replacement].life;
-            result.f40_edges.push_back({static_cast<Integer>(match.episode), replacement.order_id, match.weight,
-                episode.end_sequence, replacement.submit_seq, stock.orders[episode.order_slot].life->order_id});
+        if (capture_evidence) {
+            result.f40_edges.reserve(f40.selected.size());
+            for (const auto& match : f40.selected) {
+                const auto& episode = episodes[match.episode];
+                const auto& replacement = *stock.orders[match.replacement].life;
+                result.f40_edges.push_back({static_cast<Integer>(match.episode), replacement.order_id, match.weight,
+                    episode.end_sequence, replacement.submit_seq, stock.orders[episode.order_slot].life->order_id});
+            }
         }
     }
     if (!bbo_done) {
@@ -393,10 +411,12 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
         counts.bbo_edges[i] = bbo.retained_edges[i][0] + bbo.retained_edges[i][1];
         counts.bbo_matches[i] = bbo.selected[i].size();
     }
+    TemplateEvidenceSink template_evidence;
+    if (capture_evidence) template_evidence = [&](Integer id, std::size_t slot, const TemplateEvidence& evidence) {
+        result.template_winners.push_back({id, slot, bank.index.at(id), evidence});
+    };
     const auto templates = opening_response_templates_from_pairs(replay, stock, pair_winners.templates, p.templates,
-        bank.sink(opening_template_ids), [&](Integer id, std::size_t slot, const TemplateEvidence& evidence) {
-            result.template_winners.push_back({id, slot, bank.index.at(id), evidence});
-        }, shared.get());
+        bank.sink(opening_template_ids), template_evidence, shared.get());
     counts.template_assignments = templates.event_assignments;
     counts.template_actions = templates.actions;
     if (!bank.registered.all()) throw std::logic_error("incomplete frozen opening base score inventory");
@@ -409,6 +429,7 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
     Directions<opening_base_ids.size()> base{};
     Directions<consensus_ids.size()> consensus{};
     Directions<context_ids.size()> contexts{};
+    if (capture_evidence) result.f63_evidence.reserve(bank.rows.size());
     for (std::size_t position = 0; position < market.contexts.size(); ++position) {
         const auto& context = market.contexts[position];
         const auto found = bank.index.find(context.order_id);
@@ -428,6 +449,7 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
             for (std::size_t j = 0; j < context.values.size(); ++j)
                 if (context.observed[j]) contexts[side][j] += ranked[0] * context.values[j];
 
+        if (!capture_evidence) continue;
         const auto& order = stock.orders[position];
         const auto& book = order.prestate->before.sides;
         const auto own = book[side].levels[0].price, opposite = book[1 - side].levels[0].price;
@@ -465,7 +487,7 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
         const auto column = opening_old_columns[i];
         result.values[i] = values.at(column.substr(0, column.find("__")))[column.find("__side_buy") != column.npos ? 0 : 1];
     }
-    result.orders = std::move(bank.rows);
+    if (capture_evidence) result.orders = std::move(bank.rows);
     return result;
 }
 
@@ -483,6 +505,11 @@ OpeningScoredStock opening_scored_orders_admitted(const OpeningReplay& replay, c
     const OpeningScoreParameters& p, const OpeningScoreResources& resources, const OpeningGraphAdmission& admission,
     std::uint64_t& matching_overlap_ns, OpeningBboDiagnostics* bbo_diagnostics) {
     return score_opening_orders(replay, window, p, resources, &admission, &matching_overlap_ns, bbo_diagnostics);
+}
+
+std::array<double, opening_old_columns.size()> opening_factor_values(const OpeningReplay& replay, const Window& window,
+    const OpeningScoreParameters& p, const OpeningScoreResources& resources, const OpeningGraphAdmission* admission) {
+    return score_opening_orders(replay, window, p, resources, admission, nullptr, nullptr, false).values;
 }
 
 }  // namespace sse340

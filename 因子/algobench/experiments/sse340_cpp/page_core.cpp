@@ -722,8 +722,12 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
             OpeningScoreResources local_resources;
             if (mode == "opening-full-audit-parallel") local_resources.idle_slots = &slots;
             const auto& resources = bound_resources ? *bound_resources : local_resources;
-            scored = admission ? opening_scored_orders_admitted(replay, page.window, *params, resources, *admission)
-                               : opening_scored_orders(replay, page.window, *params, resources);
+            if (fast_row) {
+                scored.values = opening_factor_values(replay, page.window, *params, resources, admission);
+            } else {
+                scored = admission ? opening_scored_orders_admitted(replay, page.window, *params, resources, *admission)
+                                   : opening_scored_orders(replay, page.window, *params, resources);
+            }
         }
         measure(old_score_ns);
         if (fast_row) {

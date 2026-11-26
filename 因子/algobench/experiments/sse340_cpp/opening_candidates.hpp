@@ -152,6 +152,10 @@ OpeningFactorReduction<opening_repost_ids.size()> opening_repost_factors(const O
 OpeningRepostPairWinners score_opening_reposts_and_pairs(const OpeningCandidateStock& stock,
     const OpeningRepostOptions& options, const OpeningOrderScoreSink& scores,
     OpeningWorkerSlots* idle_slots, Integer workspace_bytes);
+OpeningRepostPairWinners score_opening_reposts_and_impacts(const OpeningCandidateStock&, const OpeningRepostOptions&,
+    const OpeningResponseIndex&, const OpeningResponseOptions&, const OpeningOrderScoreSink& repost_scores,
+    const OpeningOrderScoreSink& impact_scores);
+
 OpeningFactorReduction<opening_impact_response_ids.size()> opening_impact_responses(const OpeningCandidateStock& stock,
     const OpeningPairOptions& pair, const OpeningResponseIndex& index, const OpeningResponseOptions& options,
     const OpeningOrderScoreSink& scores = {}, const OpeningImpactEvidenceSink& evidence = {});

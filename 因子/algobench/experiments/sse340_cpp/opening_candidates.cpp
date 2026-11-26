@@ -91,13 +91,18 @@ void validate(const OpeningPairOptions& options) {
         throw std::invalid_argument("invalid opening pair window");
 }
 
+bool better(const OpeningCandidateStock& stock, const OpeningCandidate& candidate, double score,
+    const OpeningPairWinner& previous) {
+    if (score != previous.score) return score > previous.score;
+    if (candidate.seconds != previous.candidate.seconds) return candidate.seconds < previous.candidate.seconds;
+    const auto& lhs = *stock.orders[candidate.replacement].life;
+    const auto& rhs = *stock.orders[previous.candidate.replacement].life;
+    return std::tie(lhs.submit_seq, lhs.order_id) < std::tie(rhs.submit_seq, rhs.order_id);
+}
+
 bool better(const OpeningCandidateStock& stock, const OpeningPairWinner& candidate,
     const OpeningPairWinner& previous) {
-    if (candidate.score != previous.score) return candidate.score > previous.score;
-    const auto& lhs = *stock.orders[candidate.candidate.replacement].life;
-    const auto& rhs = *stock.orders[previous.candidate.replacement].life;
-    return std::tie(candidate.candidate.seconds, lhs.submit_seq, lhs.order_id)
-         < std::tie(previous.candidate.seconds, rhs.submit_seq, rhs.order_id);
+    return better(stock, candidate.candidate, candidate.score, previous);
 }
 
 #ifndef SSE340_CONTRACT_MATH
@@ -151,35 +156,14 @@ OpeningPairWinner score_pair(const OpeningCandidateStock& stock, const OpeningCa
     return result;
 }
 
-struct RepostPairScores {
-    OpeningPairWinner cancelled, residual, chain;
-    double price, price_weight;
-};
-
-RepostPairScores score_repost_pair(const OpeningCandidate& edge, const OpeningPairOptions& pair,
-    double quantity_limit, bool chain) {
-    // Batch the existing SVML inputs and reuse the common temporal weight.
+std::array<double, 6> repost_pair_terms(const OpeningCandidate& edge, const OpeningPairOptions& pair) {
     std::array terms{-power(edge.seconds / pair.wall_scale, pair.power),
         -power(edge.events / pair.event_scale, pair.power), -edge.cancelled_distance / pair.quantity_scale,
         -edge.residual_distance / pair.quantity_scale, -edge.best_distance / pair.quantity_scale,
         std::isfinite(edge.adverse_gap) ? -edge.adverse_gap / pair.marketability_scale
             : -edge.price_distance / pair.price_scale};
     phase_exp(terms);
-    const auto time = std::sqrt(terms[0] * terms[1]);
-    const auto time_weight = power(time, pair.time_weight);
-    const auto price_weight = power(terms[5], pair.price_weight);
-    const auto make = [&](double quantity, bool priced) {
-        OpeningPairWinner result{edge, time_weight * power(quantity, pair.quantity_weight), time, quantity, opening_missing};
-        if (priced) {
-            result.price = terms[5];
-            result.score *= price_weight;
-        }
-        return result;
-    };
-    const OpeningPairWinner missing{edge, opening_missing, opening_missing, opening_missing, opening_missing};
-    return {edge.cancelled_distance > quantity_limit ? missing : make(terms[2], true),
-        edge.residual_distance > quantity_limit ? missing : make(terms[3], false),
-        chain ? make(terms[4], true) : missing, terms[5], price_weight};
+    return terms;
 }
 
 struct AttributedScore {
@@ -279,9 +263,32 @@ std::span<const std::size_t> candidate_range(const OpeningCandidateStock& stock,
     return {first, last};
 }
 
-template<bool Count = true, bool MemoizeQuantity = false, class Visitor>
+// 热循环从紧凑记录读取资格与盘口字段，避免反复追踪回放状态。
+struct PairScanOrder {
+    Integer submit_sequence, submit_time, quantity, price, opponent;
+    Integer terminal_sequence, first_trade_sequence;
+    bool displayed, terminal, traded;
+};
+
+std::vector<PairScanOrder> pair_scan_orders(const OpeningCandidateStock& stock) {
+    std::vector<PairScanOrder> result;
+    if (stock.retreats.empty()) return result;
+    result.reserve(stock.orders.size());
+    for (const auto& order : stock.orders) {
+        const auto& life = *order.life;
+        result.push_back({life.submit_seq, life.submit_ts, life.quantity, life.price,
+            order.prestate->before.sides[1 - side_index(order.side)].levels[0].price,
+            life.terminal_pos == absent ? INT64_MAX : stock.events[life.terminal_pos].event.seq,
+            life.first_trade == absent ? INT64_MAX : stock.events[life.first_trade].event.seq,
+            order.order->has_add(), life.terminal_pos != absent, life.first_trade != absent});
+    }
+    return result;
+}
+
+template<bool Count = true, bool MemoizeQuantity = false, bool Projected = false, class Visitor>
 void visit_candidate_window(const OpeningCandidateStock& stock, const OpeningPairOptions& options,
-    std::size_t c, std::span<const std::size_t> replacements, OpeningCandidateCounts& counts, const Visitor& visitor) {
+    std::size_t c, std::span<const std::size_t> replacements, OpeningCandidateCounts& counts, const Visitor& visitor,
+    std::span<const PairScanOrder> orders = {}) {
     const auto& retreat = stock.retreats[c];
     const auto& old = stock.orders[retreat.owner];
     const auto cancelled = static_cast<double>(retreat.quantity);
@@ -296,30 +303,41 @@ void visit_candidate_window(const OpeningCandidateStock& stock, const OpeningPai
     for (auto slot : replacements) {
         const auto& replacement = stock.orders[slot];
         const auto& life = *replacement.life;
-        if (life.submit_seq <= old.life->submit_seq) continue;
-        const bool cancel_first = life.submit_seq > retreat.sequence;
-        if (life.submit_seq == retreat.sequence) continue;
-        if (!cancel_first && life.terminal_pos != absent
-                && stock.events[life.terminal_pos].event.seq <= retreat.sequence
-                && (life.first_trade == absent || stock.events[life.first_trade].event.seq > retreat.sequence)) continue;
-        const auto size = static_cast<double>(life.quantity);
+        const auto* projected = Projected ? &orders[slot] : nullptr;
+        const auto sequence = Projected ? projected->submit_sequence : life.submit_seq;
+        if (sequence <= old.life->submit_seq) continue;
+        const bool cancel_first = sequence > retreat.sequence;
+        if (sequence == retreat.sequence) continue;
+        if constexpr (Projected) {
+            if (!cancel_first && projected->terminal && projected->terminal_sequence <= retreat.sequence
+                    && (!projected->traded || projected->first_trade_sequence > retreat.sequence)) continue;
+        } else {
+            if (!cancel_first && life.terminal_pos != absent
+                    && stock.events[life.terminal_pos].event.seq <= retreat.sequence
+                    && (life.first_trade == absent || stock.events[life.first_trade].event.seq > retreat.sequence)) continue;
+        }
+        const auto size_key = Projected ? projected->quantity : life.quantity;
+        const auto size = static_cast<double>(size_key);
         Quantity* quantity = nullptr;
         if constexpr (MemoizeQuantity) {
-            const auto key = static_cast<std::uint64_t>(life.quantity);
+            const auto key = static_cast<std::uint64_t>(size_key);
             quantity = &cached[(key ^ (key >> 5) ^ (key >> 10)) % cached.size()];
         }
-        const bool hit = MemoizeQuantity && life.quantity >= 0 && quantity->input == life.quantity;
+        const bool hit = MemoizeQuantity && size_key >= 0 && quantity->input == size_key;
         double reference{};
         if (!hit) {
             reference = ratio_distance(size, cancelled) <= ratio_distance(size, remaining) ? cancelled : remaining;
             if (std::max(size, reference) > std::min(size, reference) * gate) continue;
         }
-        const auto directed = static_cast<int>(old.side) * (static_cast<double>(life.price)
+        const auto price = Projected ? projected->price : life.price;
+        const auto displayed = Projected ? projected->displayed : replacement.order->has_add();
+        const auto directed = static_cast<int>(old.side) * (static_cast<double>(price)
             - static_cast<double>(old.life->price)) / tick;
-        const auto opponent = replacement.prestate->before.sides[1 - side_index(old.side)].levels[0].price;
-        if (replacement.order->has_add() && opponent <= 0) continue;
-        const bool special = !replacement.order->has_add()
-            || (opponent > 0 && static_cast<int>(old.side) * (opponent - life.price) <= 0);
+        const auto opponent = Projected ? projected->opponent
+            : replacement.prestate->before.sides[1 - side_index(old.side)].levels[0].price;
+        if (displayed && opponent <= 0) continue;
+        const bool special = !displayed
+            || (opponent > 0 && static_cast<int>(old.side) * (opponent - price) <= 0);
         if (!special && std::abs(directed) > options.limit_price_gate) continue;
         std::array<double, 3> quantities;
         if (hit) {
@@ -328,10 +346,11 @@ void visit_candidate_window(const OpeningCandidateStock& stock, const OpeningPai
             quantities = {(size + 1e-12) / (cancelled + 1e-12),
                 (size + 1e-12) / (remaining + 1e-12), size / reference};
             depth_log(quantities);
-            if constexpr (MemoizeQuantity) *quantity = {life.quantity, quantities};
+            if constexpr (MemoizeQuantity) *quantity = {size_key, quantities};
         }
-        const auto seq_gap = std::abs(life.submit_seq - retreat.sequence);
-        const OpeningCandidate candidate{c, slot, pair_seconds(life.submit_ts - retreat.timestamp),
+        const auto seq_gap = std::abs(sequence - retreat.sequence);
+        const auto submit = Projected ? projected->submit_time : life.submit_ts;
+        const OpeningCandidate candidate{c, slot, pair_seconds(submit - retreat.timestamp),
             static_cast<double>(seq_gap - 1), directed, special ? opening_missing : std::abs(directed),
             special ? 0.0 : opening_missing,
             std::abs(quantities[0]), std::abs(quantities[1]), std::abs(quantities[2])};
@@ -391,10 +410,11 @@ OpeningFactorReduction<opening_repost_ids.size()> opening_repost_factors(const O
     return opening_repost_factors(stock, options, sink, evidence, nullptr, 0);
 }
 
+template<class ImpactWork = void>
 static OpeningFactorReduction<opening_repost_ids.size()> score_opening_reposts(const OpeningCandidateStock& stock,
     const OpeningRepostOptions& options, const OpeningOrderScoreSink& sink, const OpeningPairEvidenceSink& evidence,
     OpeningWorkerSlots* idle_slots, Integer workspace_bytes, int* workers, OpeningRepostPairWinners* pairs,
-    const std::function<void(int)>& initial_workers = {}) {
+    const std::function<void(int)>& initial_workers = {}, ImpactWork* impacts = nullptr) {
     constexpr auto n = opening_repost_ids.size();
     std::vector<std::array<AttributedScore, n>> output(stock.orders.size());
     const auto& pair = options.pair;
@@ -455,6 +475,7 @@ static OpeningFactorReduction<opening_repost_ids.size()> score_opening_reposts(c
         if (evidence) evidence_blocks.resize(boundaries.size() - 1);
         else retained.resize(stock.retreats.size());
     }
+    const auto order_axis = pair_scan_orders(stock);
     const auto score_cancel_shards = [&](int worker, std::size_t block) {
         auto& execution = caches[worker];
         if (execution.empty()) execution.resize(stock.orders.size());
@@ -526,13 +547,6 @@ static OpeningFactorReduction<opening_repost_ids.size()> score_opening_reposts(c
                 output_winner(8 + j, winner);
             }
         };
-        const auto consider = [&](std::size_t j, OpeningPairWinner row, double weight = 1.0) {
-            row.score *= weight;
-            if (std::isfinite(row.score) && better(stock, row, winners[j])) winners[j] = row;
-        };
-        const auto save_pair = [&](const OpeningPairWinner& score, OpeningPairWinner& winner) {
-            if (std::isfinite(score.score) && better(stock, score, winner)) winner = score;
-        };
         const auto score = [&](const OpeningCandidate& edge) {
             const auto& cancel = stock.retreats[edge.retreat];
             if (current != edge.retreat) {
@@ -544,42 +558,56 @@ static OpeningFactorReduction<opening_repost_ids.size()> score_opening_reposts(c
                     pair.wall_scale, pair.event_scale, pair.power);
             }
             const bool cancel_first = stock.orders[edge.replacement].life->submit_seq > cancel.sequence;
-            const auto scored = score_repost_pair(edge, pair, quantity_limit, pairs != nullptr);
-            const auto& cancelled = scored.cancelled;
-            if (std::isfinite(cancelled.score)) {
-                consider(cancel_first ? 0 : 1, cancelled);
-                consider(2, cancelled);
-                consider(3, cancelled, urgency);
-                if (pairs) save_pair(cancelled, pairs->retreat[edge.retreat]);
+            const auto terms = repost_pair_terms(edge, pair);
+            const auto time = std::sqrt(terms[0] * terms[1]);
+            const auto time_weight = power(time, pair.time_weight);
+            const auto price_weight = power(terms[5], pair.price_weight);
+            if constexpr (!std::is_void_v<ImpactWork>)
+                impacts->consider(edge, time, terms[4], time_weight * power(terms[4], pair.quantity_weight));
+            // 候选胜出后才写入证据，仍按原先的分数和同分顺序比较。
+            const auto consider = [&](OpeningPairWinner& winner, double value, double quantity, double price) {
+                if (std::isfinite(value) && better(stock, edge, value, winner))
+                    winner = {edge, value, time, quantity, price};
+            };
+            const auto cancelled = terms[2];
+            if (!(edge.cancelled_distance > quantity_limit)) {
+                const auto value = (time_weight * power(cancelled, pair.quantity_weight)) * price_weight;
+                const auto price = terms[5];
+                consider(winners[cancel_first ? 0 : 1], value, cancelled, price);
+                consider(winners[2], value, cancelled, price);
+                consider(winners[3], value * urgency, cancelled, price);
+                if (pairs) consider(pairs->retreat[edge.retreat], value, cancelled, price);
             }
-            const auto& plain = scored.residual;
             if (pairs) {
-                save_pair(scored.chain, pairs->chain[edge.retreat]);
-                save_pair(plain, pairs->templates[edge.retreat]);
+                const auto chain = terms[4];
+                const auto value = (time_weight * power(chain, pair.quantity_weight)) * price_weight;
+                consider(pairs->chain[edge.retreat], value, chain, terms[5]);
             }
-            if (!std::isfinite(plain.score)) return;
-            // Keep the price multiplication last, as in score_candidate_components.
-            auto priced = plain;
-            priced.price = scored.price;
-            consider(4, priced, scored.price_weight);
+            if (edge.residual_distance > quantity_limit) return;
+            const auto residual = terms[3];
+            const auto plain = time_weight * power(residual, pair.quantity_weight);
+            if (!std::isfinite(plain)) return;
+            if (pairs) consider(pairs->templates[edge.retreat], plain, residual, opening_missing);
+            consider(winners[4], plain * price_weight, residual, terms[5]);
             const auto [same_level, displacement] = price_adjustments.get(std::abs(edge.directed), [&](double distance) {
                 return std::array{std::exp(-distance / options.same_level_scale), saturation(distance, options.price_scale)};
             });
-            consider(5, plain, same_level);
-            consider(6, plain, edge.directed < 0.0 ? displacement : 0.0);
-            consider(7, plain, edge.directed > 0.0 ? displacement : 0.0);
-            consider(8, plain);
+            consider(winners[5], plain * same_level, residual, opening_missing);
+            consider(winners[6], plain * (edge.directed < 0.0 ? displacement : 0.0), residual, opening_missing);
+            consider(winners[7], plain * (edge.directed > 0.0 ? displacement : 0.0), residual, opening_missing);
+            consider(winners[8], plain, residual, opening_missing);
             if (cancel_first) {
                 const auto [marketability, speed] = execution_features(edge.replacement);
-                auto active = plain;
-                active.score *= marketability;
-                consider(12, active, speed);
+                consider(winners[12], (plain * marketability) * speed, residual, opening_missing);
             }
         };
         OpeningCandidateCounts discarded;
         auto& counts = pairs ? pair_counts[block] : discarded;
-        for (auto c = boundaries[block]; c < boundaries[block + 1]; ++c)
-            visit_candidate_window<true, true>(stock, pair, c, candidate_range(stock, pair, c), counts, score);
+        for (auto c = boundaries[block]; c < boundaries[block + 1]; ++c) {
+            if constexpr (!std::is_void_v<ImpactWork>) impacts->reset();
+            visit_candidate_window<true, true, true>(stock, pair, c, candidate_range(stock, pair, c), counts, score, order_axis);
+            if constexpr (!std::is_void_v<ImpactWork>) impacts->attribute();
+        }
         flush();
     };
     {
@@ -966,9 +994,19 @@ auto score_responses(const OpeningCandidateStock& stock, const OpeningPairWinner
         if constexpr (Unified) return OpeningChainLink{edge, responses, unified_response};
         else return responses;
     };
+    if constexpr (!Unified) {
+        if (!(edge.score > 0.0)) return output();
+    }
     const auto& cancel = stock.retreats[edge.candidate.retreat];
     const auto& old = stock.orders[cancel.owner];
     const auto& next = stock.orders[edge.candidate.replacement];
+    if constexpr (!Unified) {
+        // 价位、残余量和排队位置都没有改善时，三个响应权重均为零。
+        if (edge.candidate.directed == 0.0 && next.order->has_add() && next.life->quantity >= cancel.remaining
+                && !(cancel.prestate->qty_ahead > next.prestate->qty_ahead && next.prestate->qty_ahead >= 0)) {
+            return output();
+        }
+    }
     const auto time = std::min(cancel.timestamp, next.life->submit_ts);
     const auto sequence = std::min(cancel.sequence, next.life->submit_seq);
     window.reset(index, stock.window.start, time, sequence, options);
@@ -1079,7 +1117,96 @@ auto score_responses(const OpeningCandidateStock& stock, const OpeningPairWinner
     return output();
 }
 
+constexpr auto impact_factor_count = opening_impact_response_ids.size();
+
+struct ImpactSelection {
+    std::array<OpeningPairWinner, impact_factor_count> winners{};
+    std::array<OpeningResponseEvidence, impact_factor_count> hits{};
+    double minimum = -1.0;
+
+    void reset() {
+        for (auto& winner : winners) winner.score = -1.0;
+        minimum = -1.0;
+    }
+};
+
+void select_impact(const OpeningCandidateStock& stock, const OpeningResponseIndex& index,
+    const OpeningResponseOptions& options, const OpeningPairWinner& quality, ResponseWindow& window,
+    ImpactSelection& selection) {
+    // 每个冲击分数都由链接质量乘以 [0, 1] 内的数得到。
+    if (selection.minimum > quality.score) return;
+    const auto responses = score_responses<false>(stock, quality, index, options, window, selection.winners);
+    bool minimum_changed = false;
+    for (std::size_t j = 0; j < selection.winners.size(); ++j) {
+        auto& winner = selection.winners[j];
+        const auto value = responses[j].score;
+        if (better(stock, quality.candidate, value, winner)) {
+            minimum_changed |= winner.score == selection.minimum && value > selection.minimum;
+            winner = {quality.candidate, value, quality.time, quality.quantity, quality.price};
+            selection.hits[j] = responses[j];
+        }
+    }
+    if (minimum_changed)
+        selection.minimum = std::min_element(selection.winners.begin(), selection.winners.end(),
+            [](const auto& a, const auto& b) { return a.score < b.score; })->score;
+}
+
+using ImpactScores = std::vector<std::array<AttributedScore, impact_factor_count>>;
+
+void attribute_impacts(const OpeningCandidateStock& stock, const ImpactSelection& selection,
+    ImpactScores& output, const OpeningImpactEvidenceSink& evidence) {
+    for (std::size_t j = 0; j < selection.winners.size(); ++j) {
+        const auto& winner = selection.winners[j];
+        if (winner.score < 0.0) continue;
+        const auto& cancel = stock.retreats[winner.candidate.retreat];
+        const auto& order = *stock.orders[winner.candidate.replacement].life;
+        const auto time = std::min(cancel.timestamp, order.submit_ts);
+        output[cancel.owner][j].consider(winner.score, time);
+        output[winner.candidate.replacement][j].consider(winner.score, time);
+        if (evidence) evidence(j, winner, selection.hits[j]);
+    }
+}
+
+class RepostImpactWork {
+public:
+    RepostImpactWork(const OpeningCandidateStock& stock, const OpeningResponseIndex& index,
+        const OpeningResponseOptions& options)
+        : stock_(stock), index_(index), options_(options), output_(stock.orders.size()) {}
+
+    void reset() { selection_.reset(); }
+
+    void consider(const OpeningCandidate& candidate, double time, double quantity, double score) {
+        select_impact(stock_, index_, options_, {candidate, score, time, quantity, opening_missing},
+            window_, selection_);
+    }
+
+    void attribute() { attribute_impacts(stock_, selection_, output_, {}); }
+
+    void finish(const OpeningOrderScoreSink& sink) const {
+        summarize<impact_factor_count>(stock_, output_, options_.horizon_ns, sink);
+    }
+
+private:
+    const OpeningCandidateStock& stock_;
+    const OpeningResponseIndex& index_;
+    const OpeningResponseOptions& options_;
+    ImpactScores output_;
+    ResponseWindow window_;
+    ImpactSelection selection_;
+};
+
 }  // namespace
+
+OpeningRepostPairWinners score_opening_reposts_and_impacts(const OpeningCandidateStock& stock,
+    const OpeningRepostOptions& repost, const OpeningResponseIndex& index, const OpeningResponseOptions& options,
+    const OpeningOrderScoreSink& repost_sink, const OpeningOrderScoreSink& impact_sink) {
+    validate_response(options);
+    RepostImpactWork impacts(stock, index, options);
+    OpeningRepostPairWinners pairs{};
+    score_opening_reposts(stock, repost, repost_sink, {}, nullptr, 0, nullptr, &pairs, {}, &impacts);
+    impacts.finish(impact_sink);
+    return pairs;
+}
 
 std::vector<OpeningChainLink> complete_opening_chain_links(const OpeningCandidateStock& stock,
     std::span<const OpeningPairWinner> winners, const OpeningResponseIndex& index, const OpeningResponseOptions& options) {
@@ -1103,53 +1230,21 @@ OpeningFactorReduction<opening_impact_response_ids.size()> opening_impact_respon
     OpeningWorkerSlots* idle_slots, Integer workspace_bytes, int* workers) {
     validate_response(options);
     validate(pair);
-    constexpr auto n = opening_impact_response_ids.size();
-    struct Selection {
-        std::array<OpeningPairWinner, n> winners{};
-        std::array<OpeningResponseEvidence, n> hits{};
-    };
-    std::vector<std::array<AttributedScore, n>> output(stock.orders.size());
-    const auto attribute = [&](const Selection& selected) {
-        for (std::size_t j = 0; j < n; ++j) {
-            const auto& winner = selected.winners[j];
-            if (winner.score < 0.0) continue;
-            const auto& cancel = stock.retreats[winner.candidate.retreat];
-            const auto& order = *stock.orders[winner.candidate.replacement].life;
-            const auto time = std::min(cancel.timestamp, order.submit_ts);
-            output[cancel.owner][j].consider(winner.score, time);
-            output[winner.candidate.replacement][j].consider(winner.score, time);
-            if (evidence) evidence(j, winner, selected.hits[j]);
-        }
-    };
+    ImpactScores output(stock.orders.size());
+    const auto attribute = [&](const ImpactSelection& selected) { attribute_impacts(stock, selected, output, evidence); };
     struct Scratch { ResponseWindow window; ImpactPairScorer pairs; };
     using CandidateRange = std::span<const std::size_t>;
-    const auto score_retreat = [&](std::size_t retreat, CandidateRange range, Scratch& scratch, Selection& selected) {
-        for (auto& winner : selected.winners) winner.score = -1.0;
+    const auto order_axis = pair_scan_orders(stock);
+    const auto score_retreat = [&](std::size_t retreat, CandidateRange range, Scratch& scratch, ImpactSelection& selected) {
+        selected.reset();
         OpeningCandidateCounts ignored;
-        double minimum = -1.0;
-        visit_candidate_window<false, true>(stock, pair, retreat, range, ignored, [&](const auto& candidate) {
+        visit_candidate_window<false, true, true>(stock, pair, retreat, range, ignored, [&](const auto& candidate) {
             const auto quality = scratch.pairs.score(candidate, pair);
-            // 每个冲击分数都由链接质量乘以 [0, 1] 内的数得到。
-            if (minimum > quality.score) return;
-            const auto responses = score_responses<false>(stock, quality, index, options, scratch.window, selected.winners);
-            bool minimum_changed = false;
-            for (std::size_t j = 0; j < n; ++j) {
-                auto edge = quality;
-                edge.score = responses[j].score;
-                if (better(stock, edge, selected.winners[j])) {
-                    minimum_changed |= selected.winners[j].score == minimum && edge.score > minimum;
-                    selected.winners[j] = edge;
-                    selected.hits[j] = responses[j];
-                }
-            }
-            if (minimum_changed) {
-                minimum = std::min_element(selected.winners.begin(), selected.winners.end(),
-                    [](const auto& a, const auto& b) { return a.score < b.score; })->score;
-            }
-        });
+            select_impact(stock, index, options, quality, scratch.window, selected);
+        }, order_axis);
     };
     const auto retreats = stock.retreats.size();
-    const auto buffered = retreats * (sizeof(Selection) + sizeof(CandidateRange) + sizeof(std::uint64_t));
+    const auto buffered = retreats * (sizeof(ImpactSelection) + sizeof(CandidateRange) + sizeof(std::uint64_t));
     const auto bytes = std::max<Integer>(workspace_bytes, 0);
     int limit = 1;
     std::vector<std::size_t> boundaries{0};
@@ -1172,7 +1267,7 @@ OpeningFactorReduction<opening_impact_response_ids.size()> opening_impact_respon
     }
     if (boundaries.size() == 1) {
         Scratch scratch;
-        Selection selected;
+        ImpactSelection selected;
         for (std::size_t i = 0; i < retreats; ++i) {
             score_retreat(i, ranges.empty() ? candidate_range(stock, pair, i) : ranges[i], scratch, selected);
             attribute(selected);
@@ -1182,7 +1277,7 @@ OpeningFactorReduction<opening_impact_response_ids.size()> opening_impact_respon
         boundaries.push_back(retreats);
         const auto blocks = boundaries.size() - 1;
         limit = std::min<std::size_t>(limit, blocks);
-        std::vector<Selection> selected(retreats);
+        std::vector<ImpactSelection> selected(retreats);
         std::vector<std::unique_ptr<Scratch>> scratch(limit);
         const auto dispatch = opening_cpp::largest_blocks_first(blocks, [&](std::size_t block) {
             return cumulative[boundaries[block + 1]] - cumulative[boundaries[block]];
@@ -1197,7 +1292,7 @@ OpeningFactorReduction<opening_impact_response_ids.size()> opening_impact_respon
         if (workers) *workers = used;
         for (const auto& row : selected) attribute(row);
     }
-    return summarize<n>(stock, output, options.horizon_ns, sink);
+    return summarize<impact_factor_count>(stock, output, options.horizon_ns, sink);
 }
 
 #ifdef SSE340_STAGE2C
