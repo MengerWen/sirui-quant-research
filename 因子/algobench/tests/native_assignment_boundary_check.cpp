@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iostream>
 #include <random>
+#include <sstream>
 
 namespace {
 using f40_test::connected_graph;
@@ -59,6 +60,36 @@ Graph large_graph(int shape) {
     return graph;
 }
 
+Graph pricing_conflict_graph(int shape, Index rows, Index width) {
+    const bool column_surplus = shape == 3;
+    const auto shared_columns = rows / 3 + width + 256;
+    Graph graph{shared_columns + (column_surplus ? rows + (rows + 1) / 2 : 0), {0}, {}, {}};
+    graph.indices.reserve(rows * width);
+    graph.weights.reserve(rows * width);
+    std::mt19937_64 rng(600930 + shape);
+    for (Index row = 0; row < rows; ++row) {
+        const auto spare = column_surplus ? 1 + (row % 2 == 0) : 0;
+        const auto first = row / 3 + (shape == 1 && row % 768 >= 320 ? 256 : 0);
+        const auto target = row / (shape == 0 ? 97 : 193) * 25 + width / 4;
+        for (Index column = first; column < first + width - spare; ++column) {
+            const auto noise = rng() % 64;
+            if (shape == 2 && noise % 9 == 0) continue;
+            const auto distance = std::abs(column - target);
+            const auto loss = shape == 0 ? distance / 16 : shape == 2 ? distance / 12 + noise / 8
+                : distance / 16 + column / 64 % 5;
+            graph.edge(column, 0.80 - (std::min<Index>(loss, 700) + 1) / 1024.);
+        }
+        // 备用列经各自的行接入整图，其得分明显低于拥挤的共享窗。
+        // 即使全图有富余列，也仍会在共享窗内发生长距离增广。
+        // 这个夹具同时覆盖两种现象。
+        for (Index i = 0; i < spare; ++i)
+            graph.edge(shared_columns + row + (row + 1) / 2 + i,
+                penalty + std::ldexp(1.0, -14 - static_cast<int>(i)));
+        graph.end_row();
+    }
+    return graph;
+}
+
 template<class Value>
 void record(std::ostream& output, const Value& value) {
     output.write(reinterpret_cast<const char*>(&value), sizeof(value));
@@ -67,6 +98,35 @@ void record(std::ostream& output, const Value& value) {
 template<class Value>
 void record(std::ostream& output, const std::vector<Value>& values) {
     output.write(reinterpret_cast<const char*>(values.data()), std::ssize(values) * sizeof(Value));
+}
+
+void check_pricing_conflicts(int shape, Index rows, Index width, int workers, std::ostream& audit, bool benchmark) {
+    const auto graph = pricing_conflict_graph(shape, rows, width);
+    const auto columns = graph.columns + rows;
+    const F40CompleteRows input{graph.offsets.data(), graph.indices.data(), graph.weights.data(),
+        0, graph.columns, penalty};
+    const F40PricingRows work(graph.offsets.data(), rows, workers);
+    std::vector<Index> matches(rows);
+    std::vector<double> dual(columns);
+    const auto started = std::chrono::steady_clock::now();
+    const auto cpu = std::clock();
+    require(price_f40_assignment(input, rows, columns, matches.data(), dual.data(), work),
+        "F40 conflicting pricing graph did not converge");
+    const auto wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+    const auto core = double(std::clock() - cpu) / CLOCKS_PER_SEC;
+    if (benchmark)
+        std::cout << "pricing shape=" << shape << " rows=" << rows << " edges=" << graph.indices.size()
+            << " workers=" << workers << " wall=" << wall << " cpu=" << core << " effective=" << core / wall
+            << std::endl;
+    record(audit, matches);
+    record(audit, dual);
+    double objective = 0.0;
+    for (Index row = 0; row < rows; ++row) {
+        const auto cost = input.row(row).cost_for_column(matches[row]);
+        record(audit, cost);
+        objective += cost;
+    }
+    record(audit, objective);
 }
 
 void check_connected(const Graph& graph, std::ostream& audit) {
@@ -229,6 +289,16 @@ void check(const Graph& graph, std::ostream* audit, bool large) {
 
 int main(int argc, char** argv) {
     try {
+        if (argc == 7 && std::string_view(argv[1]) == "--pricing") {
+            const auto shape = std::stoi(argv[2]), workers = std::stoi(argv[5]);
+            const auto rows = std::stoll(argv[3]), width = std::stoll(argv[4]);
+            require(shape >= 0 && shape <= 3 && rows >= 512 && rows <= 40'000 && width >= 384 && width <= 12'000
+                && workers >= 1 && workers <= 16 && rows * width <= 150'000'000, "invalid F40 pricing benchmark");
+            std::ofstream output(argv[6], std::ios::binary);
+            output.exceptions(std::ios::failbit | std::ios::badbit);
+            check_pricing_conflicts(shape, rows, width, workers, output, true);
+            return 0;
+        }
         if (argc == 5 && std::string_view(argv[1]) == "--scan") {
             const auto workers = std::stoul(argv[2]), repetitions = std::stoul(argv[3]);
             require(workers > 0 && workers <= 16 && repetitions >= workers && repetitions <= 100'000,
@@ -263,6 +333,16 @@ int main(int argc, char** argv) {
         std::mt19937_64 rng(930);
         for (int trial = 0; trial < 256; ++trial)
             check(random_graph(rng, trial), argc == 2 ? &output : nullptr, false);
+        for (int shape = 0; shape < 4; ++shape) {
+            std::ostringstream expected;
+            check_pricing_conflicts(shape, 769, 384, 1, expected, false);
+            for (auto workers : {4, 16}) {
+                std::ostringstream result;
+                check_pricing_conflicts(shape, 769, 384, workers, result, false);
+                require(result.str() == expected.str(), "F40 conflicting pricing graph depends on worker count");
+            }
+            if (argc == 2) output << expected.str();
+        }
         std::cout << "256 assignment graphs matched the forward reference at 1/4/16 workers\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

@@ -2637,7 +2637,10 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
     if constexpr (Trace) started = std::chrono::steady_clock::now();
     std::vector<double> v(nc, 0), distance(nc);
     constexpr bool optimize_borrowed = !Trace && Blocks && !Reverse && std::is_same_v<Rows, F40CompleteRows>;
-    std::vector<double> assigned_cost(optimize_borrowed ? nr : 0);
+    constexpr bool priced_proposal = !Trace && Blocks && !Reverse &&
+        std::is_same_v<Rows, BorrowedWeightRows<std::int64_t, std::int32_t, true>>;
+    constexpr bool cache_assigned_cost = optimize_borrowed || priced_proposal;
+    std::vector<double> assigned_cost(cache_assigned_cost ? nr : 0);
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
     const bool vector_relax = [&] {
         if constexpr (optimize_borrowed) {
@@ -2650,8 +2653,11 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
 #endif
     std::unique_ptr<PackedAssignmentBounds> block_bounds;
     if constexpr (Blocks) block_bounds = std::make_unique<PackedAssignmentBounds>(rows, nr, nc, block_budget);
-    std::vector<std::uint64_t> seen(nc);
-    std::vector<std::int64_t> y(nc, -1), todo(nc), lab(nc), extra_reached(nc);
+    // 定价入口最多允许 200 万列和 1200 万条实边。行数也受边预算约束，增广访问标记与局部索引可用 32 位。
+    using VisitStamp = std::conditional_t<priced_proposal, std::uint32_t, std::uint64_t>;
+    using LocalIndex = std::conditional_t<priced_proposal, std::int32_t, std::int64_t>;
+    std::vector<VisitStamp> seen(nc);
+    std::vector<LocalIndex> y(nc, -1), todo(nc), lab(nc), extra_reached(nc);
     std::unique_ptr<AssignmentFrontier> frontier;
     std::fill(x, x + nr, -1);
     const auto assign = [&](std::int64_t j, std::int64_t i0) {
@@ -2662,7 +2668,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
             j = x[i];
             x[i] = k;
             // 一行在改派前可能被反复探查。只在改派时读取匹配边的代价。
-            if constexpr (optimize_borrowed) assigned_cost[i] = rows.row(i).cost_for_column(k);
+            if constexpr (cache_assigned_cost) assigned_cost[i] = rows.row(i).cost_for_column(k);
             if (i == i0) return;
         }
     };
@@ -2711,7 +2717,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
             }
         }
         if constexpr (Trace) initial_edges += initial_count;
-        const auto reached_column = [&](std::int64_t rank) {
+        const auto reached_column = [&](std::int64_t rank) -> std::int64_t {
             if constexpr (Bound) return extra_reached[rank];
             return rank < initial_count ? initial.column(rank) : extra_reached[rank - initial_count];
         };
@@ -2766,7 +2772,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
             todo[tail--] = j0;
             const auto reached_row = rows.row(i);
             const auto matched_cost = [&] {
-                if constexpr (optimize_borrowed) return assigned_cost[i];
+                if constexpr (cache_assigned_cost) return assigned_cost[i];
                 else return reached_row.cost_for_column(j0);
             }();
             const auto offset = matched_cost - v[j0] - minimum;
