@@ -4,6 +4,7 @@
 #include "../../native/opening_cpp/opening_math.hpp"
 #include "../../native/kernels/response_pruning/causal_window.hpp"
 
+#include <bit>
 #include <numeric>
 #include <tuple>
 
@@ -16,6 +17,12 @@ constexpr std::array new_only{false, false, true, false, true, false, false, fal
     false, true, false, true, false, true, false, false, true, true};
 static_assert(new_only.size() == factor_count);
 constexpr double tick = 100.0;
+
+constexpr unsigned profile_bit(Profile profile) { return 1U << (static_cast<unsigned>(profile) - 1); }
+constexpr auto constant_profiles = profile_bit(Profile::chase) | profile_bit(Profile::active_priority)
+    | profile_bit(Profile::retreat);
+constexpr auto replacement_profiles = profile_bit(Profile::priority) | profile_bit(Profile::repair_own)
+    | profile_bit(Profile::repair_opposite);
 
 std::size_t side_index(Side side) { return side == Side::buy ? 0 : 1; }
 
@@ -155,6 +162,11 @@ TemplateTelemetry score_response_templates(const OpeningReplay& replay, const Op
                 .push_back(static_cast<std::uint32_t>(axis.size() - 1));
             ++telemetry.event_assignments;
         }, shared ? shared : stock.owned_prestate.get());
+    std::array<std::array<unsigned, factor_count>, 2> populated{};
+    for (std::size_t side = 0; side < groups.size(); ++side)
+        for (std::size_t factor = 0; factor < factor_count; ++factor)
+            for (std::size_t p = 0; p < groups[side][factor].size(); ++p)
+                if (!groups[side][factor][p].empty()) populated[side][factor] |= 1U << p;
 
     thread_local Decay decay;
     decay.prepare(options);
@@ -163,7 +175,8 @@ TemplateTelemetry score_response_templates(const OpeningReplay& replay, const Op
     for (std::size_t i = 0; i < stock.orders.size(); ++i) {
         const auto& order = stock.orders[i];
         const auto side = side_index(order.side);
-        const auto after = std::partition_point(next, actions.end(), [&](const auto& a) { return a.owner == i; });
+        auto after = next;
+        while (after != actions.end() && after->owner == i) ++after;
         if (!order.life->count_eligible) {
             next = after;
             continue;
@@ -180,17 +193,23 @@ TemplateTelemetry score_response_templates(const OpeningReplay& replay, const Op
             if (left == right) continue;
             const auto first = static_cast<std::uint32_t>(left - axis.begin());
             const auto last = static_cast<std::uint32_t>(right - axis.begin());
+            // 仅追价、主动优先和退让的强度与触发事件无关。
+            const std::array strength_limit{action.chase, 1.0, action.active_priority, action.retreat, 1.0, 1.0};
+            unsigned possible = action.replacement ? replacement_profiles : 0;
+            for (auto bits = constant_profiles; bits; bits &= bits - 1) {
+                const auto p = std::countr_zero(bits);
+                if (strength_limit[p] > 0.0) possible |= 1U << p;
+            }
             for (std::size_t factor = 0; factor < factor_count; ++factor) {
                 auto& winner = winners[factor];
                 if ((new_only[factor] && !action.replacement) || action.quality < winner.score) continue;
-                for (std::size_t p = 0; p < groups[side][factor].size(); ++p) {
+                for (auto bits = populated[side][factor] & possible; bits; bits &= bits - 1) {
+                    const auto p = std::countr_zero(bits);
+                    const auto fixed = strength_limit[p];
+                    if (action.quality * fixed < winner.score) continue;
                     const auto& group = groups[side][factor][p];
-                    if (group.empty()) continue;
                     const auto profile = static_cast<Profile>(p + 1);
-                    const bool constant = profile == Profile::chase || profile == Profile::active_priority
-                        || profile == Profile::retreat;
-                    const auto fixed = constant ? action_strength(action, axis[group.front()], profile) : 1.0;
-                    if (!(fixed > 0.0) || action.quality * fixed < winner.score) continue;
+                    const bool constant = (constant_profiles & (1U << p)) != 0;
                     auto it = std::lower_bound(group.begin(), group.end(), last);
                     while (it != group.begin()) {
                         const auto position = *--it;

@@ -445,6 +445,19 @@ void check_f40(decltype(&match_f40_opening) old) {
             compare_records(audit, expected.candidates, actual.candidates);
             audit.report("f40_heavy", threads);
         }
+        OpeningWorkerSlots saturated(0);
+        OpeningGraphBudget budget(tight_budget);
+        const auto protected_match = match_f40_opening_shared(data.stock, episodes, options, budget, &saturated,
+            nullptr, {}, true);
+        check(protected_match.maximum_assignment_workers == 2, "F40 lost its reserved pricing worker");
+        verify_slots(saturated, 0);
+        Audit audit;
+        for (std::size_t side = 0; side < 2; ++side) {
+            audit.compare(std::tie(expected.scans[side].eligible, expected.scans[side].positive),
+                std::tie(protected_match.scans[side].eligible, protected_match.scans[side].positive));
+        }
+        compare_records(audit, expected.selected, protected_match.selected);
+        audit.report("f40_reserved_assignment", 2);
     }
     OpeningWorkerSlots slots(7);
     bool rejected = false;

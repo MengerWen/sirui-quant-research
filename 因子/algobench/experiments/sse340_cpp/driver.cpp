@@ -41,6 +41,11 @@ constexpr unsigned clock_publication_workers = 3;
 constexpr std::uint64_t async_clock_scratch_bound = clock_publication_workers * 1280 * mib + 128 * mib;
 static_assert(fast_memory_limit + async_clock_scratch_bound <= scope_memory);
 
+std::uint64_t fast_scoring_workspace(std::uint64_t graph_limit, std::uint64_t raw_rows) {
+    // 覆盖每工位的响应缓存，以及随委托和撤单数线性增长的重报工作区。
+    return std::min(graph_limit, 8 * mib + 2048 * raw_rows);
+}
+
 std::string environment(const char* name) {
     const char* value = std::getenv(name);
     return value ? value : "";
@@ -1066,9 +1071,11 @@ void FastDay::score(Input input, const ChannelClock& axis, const OpeningRuntime*
                 pool.match_graph(cap, match);
             }
         }};
-        const OpeningScoreResources resources{static_cast<Integer>(graph ? graph : default_graph_bytes),
+        const auto workspace = graph ? graph : default_graph_bytes;
+        const auto scoring_workspace = cap ? fast_scoring_workspace(workspace, input.rows) : workspace;
+        const OpeningScoreResources resources{static_cast<Integer>(scoring_workspace),
             shared_slots ? shared_slots : heavy && slots > 1 ? &idle : nullptr,
-            nullptr, static_cast<Integer>(input.rows)};
+            nullptr, static_cast<Integer>(input.rows), cap && shared_slots && slots > 1};
         row = cap ? opening_factor_row_admitted(contiguous_stock(envelope), *runtime, resources, admission)
                   : opening_factor_row(contiguous_stock(envelope), *runtime, resources);
     } else {
@@ -1191,8 +1198,10 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
             const auto& code = input.stock.code;
             const auto graph = cfg.input.at("stocks").at(code).value("graph_budget_bytes", default_graph_bytes);
             const bool heavy = priority.contains(code) || input.rows >= cfg.heavy_rows || graph > default_graph_bytes;
-            // 动态匹配已单独持有图租约。串行重报和响应的工作区随输入行数计量。
-            const auto stock_workspace = pool.matching_capacity() && !heavy ? 0 : graph ? graph : default_graph_bytes;
+            // 动态 F40/F42 单独申请图空间。重股这里只预留重报和响应并行工作区。
+            const auto graph_limit = graph ? graph : default_graph_bytes;
+            const auto stock_workspace = pool.matching_capacity()
+                ? (heavy ? fast_scoring_workspace(graph_limit, input.rows) : 0) : graph_limit;
             const auto graph_bytes = stream_fixed_bytes + stock_workspace + input.rows * cfg.bytes_per_row;
             const auto sequence_bytes = input.sequences.capacity() * sizeof(Integer);
             auto buffers = std::move(input.buffers);
@@ -1203,8 +1212,11 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
                 date + "/" + code + " exceeds the fast graph and input memory budget");
             const auto kind = heavy ? Kind::heavy : input.rows <= campaign.light_rows ? Kind::light : Kind::normal;
             const bool dynamic = heavy && runtime && !campaign.heavy_workers;
+            // 轻量输入不独占第二个工位，让频道发布与一股一工位并行。
+            const bool reserve_f40 = dynamic && input.rows >= 4096 && pool.matching_capacity() &&
+                campaign.slots - slots >= 2;
             const auto workers = heavy && runtime && campaign.heavy_workers
-                ? std::min(campaign.heavy_workers, campaign.slots - slots) : 1U;
+                ? std::min(campaign.heavy_workers, campaign.slots - slots) : reserve_f40 ? 2U : 1U;
             auto* shared = dynamic ? &pool.idle_slots() : nullptr;
             const auto rows = input.rows;
             pool.submit(index, kind, graph_bytes, std::move(buffers),

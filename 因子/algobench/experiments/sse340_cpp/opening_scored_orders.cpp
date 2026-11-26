@@ -330,7 +330,7 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
             try {
                 f40 = measure(f40_match_ns, [&] {
                     return match_f40_opening_shared(stock, episodes, p.f40, f40_budget, resources.idle_slots,
-                        resources.timings, launch_bbo);
+                        resources.timings, launch_bbo, resources.reserved_f40_worker);
                 });
             } catch (...) {
                 if (bbo_gate) bbo_gate->finish_f40();
@@ -353,6 +353,11 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
     if (!f40_done) {
         admit(f40_bytes, [&](Integer bytes, const OpeningGraphResize&) {
             f40 = measure(f40_match_ns, [&] {
+                if (resources.reserved_f40_worker) {
+                    OpeningGraphBudget budget(bytes);
+                    return match_f40_opening_shared(stock, episodes, p.f40, budget, resources.idle_slots,
+                        resources.timings, {}, true);
+                }
                 return match_f40_opening(stock, episodes, p.f40, bytes, resources.idle_slots, false, resources.timings);
             });
         });
