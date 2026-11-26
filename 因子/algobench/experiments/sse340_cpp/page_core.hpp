@@ -31,6 +31,7 @@ namespace sse340 {
 
 class OpeningRuntime;
 struct OpeningScoreResources;
+struct OpeningMatchingProfile;
 struct OpeningGraphAdmission;
 using OpeningFactorRow = std::array<double, 340>;
 
@@ -43,6 +44,8 @@ SSE340_API OpeningFactorRow opening_factor_row(std::shared_ptr<arrow::Buffer> in
     const OpeningRuntime& runtime, const OpeningScoreResources& resources);
 SSE340_API OpeningFactorRow opening_factor_row_admitted(std::shared_ptr<arrow::Buffer>, const OpeningRuntime&,
     const OpeningScoreResources&, const OpeningGraphAdmission&);
+SSE340_API OpeningFactorRow opening_factor_row_admitted(std::shared_ptr<arrow::Buffer>, const OpeningRuntime&,
+    const OpeningScoreResources&, const OpeningGraphAdmission&, OpeningMatchingProfile&);
 SSE340_API std::shared_ptr<arrow::Buffer> opening_authorized_page(const void* input, std::int64_t size,
     const char* mode, const char* runtime, std::string_view expected_sha256);
 
