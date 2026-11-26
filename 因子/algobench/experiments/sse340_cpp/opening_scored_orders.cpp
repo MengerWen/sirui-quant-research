@@ -236,7 +236,8 @@ std::vector<MechanismRow> opening_mechanisms(std::span<const OpeningScoredOrder>
 static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, const Window& window,
     const OpeningScoreParameters& p, const OpeningScoreResources& resources, const OpeningGraphAdmission* admission,
     std::uint64_t* matching_overlap_ns = nullptr, OpeningBboDiagnostics* bbo_diagnostics = nullptr,
-    bool capture_evidence = true) {
+    bool capture_evidence = true, OpeningMatchingProfile* matching_profile = nullptr) {
+    if (matching_profile) *matching_profile = {};
     if (matching_overlap_ns) *matching_overlap_ns = 0;
     OpeningScoredStock result;
     result.values.fill(opening_missing);
@@ -260,9 +261,13 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
     auto prepared = fuse_impacts ? prepare_opening_response_index(replay, window, shared.get()) : nullptr;
     const auto repost_sink = bank.sink(opening_repost_ids);
     const auto impact_sink = bank.sink(opening_impact_response_ids);
+    using Clock = std::chrono::steady_clock;
+    const auto repost_started = matching_profile ? Clock::now() : Clock::time_point{};
     const auto pair_winners = fuse_impacts
         ? score_opening_reposts_and_impacts(stock, p.repost, *prepared, p.response, repost_sink, impact_sink)
         : score_opening_reposts_and_pairs(stock, p.repost, repost_sink, resources.idle_slots, resources.graph_budget_bytes);
+    if (matching_profile) matching_profile->repost_ns =
+        std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - repost_started).count();
     const auto& pair = p.repost.pair;
     const auto& winners = pair_winners.chain;
     counts.pair_candidates = pair_winners.counts;
@@ -280,7 +285,6 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
         }
     }
 
-    using Clock = std::chrono::steady_clock;
     const auto measure = [&](StreamMetric index, const auto& work) {
         if (!resources.timings) return work();
         const auto start = Clock::now();
@@ -295,10 +299,16 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
     const auto bbo_sink = bank.sink(opening_bbo_ids);
     F40Matching f40;
     OpeningBboMatches bbo;
-    bool f40_done = false, bbo_done = false;
+    bool f40_done = episodes.empty(), bbo_done = false;
+    if (f40_done) {
+        validate_opening_f40_candidate_options(p.f40);
+        if (resources.timings) (*resources.timings)[f40_workers] = 1;
+    }
     const auto maximum = admission ? admission->maximum_bytes : resources.graph_budget_bytes;
     const bool may_overlap = resources.idle_slots && stock.orders.size() >= 4096 && !moves.empty();
-    const auto f40_bytes = admission || may_overlap ? opening_f40_graph_bytes(stock, episodes, p.f40, maximum) : maximum;
+    const auto f40_plan = !f40_done && (admission || may_overlap)
+        ? opening_f40_graph_plan(stock, episodes, p.f40, maximum) : F40GraphPlan{maximum};
+    const auto f40_bytes = f40_done ? 0 : f40_plan.bytes;
     const auto admit = [&](Integer bytes, const OpeningGraphAdmission::Work& work) {
         if (admission) admission->run(bytes, work);
         else work(maximum, [](Integer) { return true; });
@@ -306,6 +316,11 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
     const bool overlap_candidate = may_overlap && f40_bytes >= (96LL << 20);
     const auto bbo_bytes = admission || overlap_candidate
         ? opening_bbo_graph_bytes(stock, moves, p.bbo, maximum) : maximum;
+    if (matching_profile) {
+        matching_profile->f40_initial_bytes = f40_bytes;
+        matching_profile->f42_initial_bytes = bbo_bytes;
+    }
+    const bool track_overlap = matching_overlap_ns || matching_profile;
     // F40 构图后才交换租约。共享额度紧张时，F42 在同一独立上限内逐路完成。
     if (overlap_candidate) {
         admit(f40_bytes, [&](Integer bytes, const OpeningGraphResize& resize) {
@@ -315,59 +330,100 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
             Integer handoff_bytes = 0;
             Clock::time_point f40_finished, bbo_started, bbo_finished;
             std::future<void> bbo_job;
-            const auto launch_bbo = [&](Integer f40_live, bool other_side_finished) {
+            auto current_bytes = bytes;
+            const OpeningGraphResize resize_f40 = [&](Integer requested) {
+                if (requested == current_bytes) return true;
+                if (!resize(requested)) return false;
+                current_bytes = requested;
+                return true;
+            };
+            const auto trim_f40 = [&](Integer live) {
+                if (!bbo_job.valid()) return resize_f40(live);
+                return !bbo_gate && resize_f40(live + bbo_bytes);
+            };
+            const auto launch_bbo = [&](Integer f40_live, bool other_side_finished, bool early) {
                 if (f40_live >= maximum || !resources.idle_slots->try_acquire()) {
-                    resize(f40_live);
+                    resize_f40(f40_live);
                     return false;
                 }
                 const auto release = [](auto* slots) { slots->release(); };
                 std::unique_ptr<OpeningWorkerSlots, decltype(release)> permit(resources.idle_slots, release);
-                if (bbo_bytes > maximum - f40_live || !resize(f40_live + bbo_bytes)) {
-                    if (!other_side_finished || !resize(maximum)) {
-                        resize(f40_live);
+                std::unique_ptr<OpeningWorkerLease> helpers;
+                if (early) {
+                    if (bbo_bytes > maximum - f40_live) return false;
+                    // F42 的主工位加至多五个助手。它结束时立即还给正在运行的 F40。
+                    helpers = std::make_unique<OpeningWorkerLease>(resources.idle_slots, 5);
+                    if (helpers->count() < 3) return false;
+                }
+                if (bbo_bytes <= maximum - f40_live) {
+                    if (!resize_f40(f40_live + bbo_bytes)) {
+                        resize_f40(f40_live);
+                        return false;
+                    }
+                } else {
+                    if (!other_side_finished || !resize_f40(maximum)) {
+                        resize_f40(f40_live);
                         return false;
                     }
                     bbo_gate.emplace(maximum, f40_live);
                 }
                 handoff_bytes = f40_live;
-                bbo_job = std::async(std::launch::async, [&, permit = std::move(permit)]() mutable {
+                bbo_job = std::async(std::launch::async, [&, permit = std::move(permit), helpers = std::move(helpers)]() mutable {
                     const auto worker = std::move(permit);
-                    if (matching_overlap_ns) bbo_started = Clock::now();
+                    const auto borrowed = std::move(helpers);
+                    std::optional<OpeningWorkerSlots> early_slots;
+                    if (borrowed) early_slots.emplace(borrowed->count() - 1);
+                    if (track_overlap) bbo_started = Clock::now();
                     bbo = measure(f42_match_ns, [&] {
                         return opening_bbo_matches_shared(stock, moves, p.bbo, bbo_budget,
-                            resources.idle_slots, bbo_sink, resources.timings, bbo_diagnostics,
+                            early_slots ? &*early_slots : resources.idle_slots, bbo_sink, resources.timings, bbo_diagnostics,
                             bbo_gate ? &*bbo_gate : nullptr);
                     });
-                    if (matching_overlap_ns) bbo_finished = Clock::now();
+                    if (track_overlap) bbo_finished = Clock::now();
                 });
                 return true;
             };
             try {
                 f40 = measure(f40_match_ns, [&] {
-                    return match_f40_opening_shared(stock, episodes, p.f40, f40_budget, resources.idle_slots,
-                        resources.timings, launch_bbo, resources.reserved_f40_worker);
+                    return match_f40_opening_planned(stock, episodes, p.f40, f40_budget, resources.idle_slots,
+                        resources.timings, f40_plan, trim_f40,
+                        [&](Integer live, bool other_finished) { return launch_bbo(live, other_finished, false); },
+                        resources.reserved_f40_worker, [&](Integer live) { return launch_bbo(live, true, true); });
                 });
             } catch (...) {
                 if (bbo_gate) bbo_gate->finish_f40();
                 throw;
             }
             f40_done = true;
-            if (matching_overlap_ns) f40_finished = Clock::now();
+            if (track_overlap) f40_finished = Clock::now();
             if (bbo_job.valid()) {
                 if (bbo_gate) bbo_gate->finish_f40();
-                resize(bbo_bytes);
+                resize_f40(bbo_bytes);
                 bbo_job.get();
                 bbo_done = true;
                 if (bbo_diagnostics) bbo_diagnostics->f40_handoff_bytes = handoff_bytes;
             }
-            if (matching_overlap_ns && f40_done && bbo_done && bbo_started < f40_finished)
-                *matching_overlap_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
-                    std::min(f40_finished, bbo_finished) - bbo_started).count();
+            if (track_overlap && bbo_done) {
+                const auto ns = [](auto first, auto last) -> std::uint64_t {
+                    return first < last ? std::chrono::duration_cast<std::chrono::nanoseconds>(last - first).count() : 0;
+                };
+                const auto overlap = ns(bbo_started, std::min(f40_finished, bbo_finished));
+                if (matching_overlap_ns) *matching_overlap_ns = overlap;
+                if (matching_profile) {
+                    matching_profile->overlap_ns = overlap;
+                    matching_profile->f42_exposed_ns = ns(f40_finished, bbo_finished);
+                }
+            }
         });
     }
     if (!f40_done) {
-        admit(f40_bytes, [&](Integer bytes, const OpeningGraphResize&) {
+        admit(f40_bytes, [&](Integer bytes, const OpeningGraphResize& resize) {
             f40 = measure(f40_match_ns, [&] {
+                if (admission) {
+                    OpeningGraphBudget budget(bytes);
+                    return match_f40_opening_planned(stock, episodes, p.f40, budget, resources.idle_slots,
+                        resources.timings, f40_plan, resize, {}, resources.reserved_f40_worker);
+                }
                 if (resources.reserved_f40_worker) {
                     OpeningGraphBudget budget(bytes);
                     return match_f40_opening_shared(stock, episodes, p.f40, budget, resources.idle_slots,
@@ -398,12 +454,15 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
         }
     }
     if (!bbo_done) {
+        const auto started = matching_profile ? Clock::now() : Clock::time_point{};
         admit(bbo_bytes, [&](Integer budget, const OpeningGraphResize&) {
             bbo = measure(f42_match_ns, [&] {
                 return opening_bbo_matches(stock, moves, p.bbo, budget, resources.idle_slots, bbo_sink, {},
                     resources.timings, bbo_diagnostics);
             });
         });
+        if (matching_profile) matching_profile->f42_exposed_ns =
+            std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - started).count();
     }
     if (resources.timings) (*resources.timings)[f42_workers] = bbo.maximum_scan_workers;
     counts.bbo_moves = moves.size();
@@ -510,6 +569,13 @@ OpeningScoredStock opening_scored_orders_admitted(const OpeningReplay& replay, c
 std::array<double, opening_old_columns.size()> opening_factor_values(const OpeningReplay& replay, const Window& window,
     const OpeningScoreParameters& p, const OpeningScoreResources& resources, const OpeningGraphAdmission* admission) {
     return score_opening_orders(replay, window, p, resources, admission, nullptr, nullptr, false).values;
+}
+
+std::array<double, opening_old_columns.size()> opening_factor_values(const OpeningReplay& replay, const Window& window,
+    const OpeningScoreParameters& p, const OpeningScoreResources& resources, const OpeningGraphAdmission* admission,
+    OpeningMatchingProfile* profile) {
+    return score_opening_orders(replay, window, p, resources, admission, nullptr,
+        profile ? &profile->bbo : nullptr, false, profile).values;
 }
 
 }  // namespace sse340

@@ -1,8 +1,10 @@
 #include "opening_f40.hpp"
+#include "opening_f40_gate.hpp"
 
 #include "../../native/opening_cpp/opening_f40_scan.hpp"
 
 #include <numeric>
+#include <optional>
 #include <tuple>
 #include <unordered_map>
 
@@ -66,12 +68,7 @@ std::vector<F40Episode> opening_f40_episodes(const OpeningCandidateStock& stock,
     return episodes;
 }
 
-F40CandidateScan visit_f40_scored_tiles(const OpeningCandidateStock& stock,
-    std::span<const F40Episode> episodes, std::span<const std::size_t> rows,
-    std::span<const std::size_t> columns, const F40CandidateOptions& options,
-    OpeningWorkerSlots* idle_slots, int worker_limit, const F40ScanPrepare& prepare, const F40TileVisitor& visit,
-    Integer parallel_threshold) {
-    using namespace opening_cpp::opening_math;
+void validate_opening_f40_candidate_options(const F40CandidateOptions& options) {
     if (options.wall_ns < 0 || options.wall_ns > day_ns || options.maximum_event_gap < 0
             || !(options.maximum_price_gap >= 0.0) || !std::isfinite(options.maximum_price_gap)
             || !(options.penalty >= 0.0 && options.penalty <= 1.0))
@@ -79,6 +76,15 @@ F40CandidateScan visit_f40_scored_tiles(const OpeningCandidateStock& stock,
     for (double scale : {options.raw_units_per_tick, options.wall_scale,
                         options.event_scale, options.price_scale, options.quantity_scale})
         if (!(scale > 0.0) || !std::isfinite(scale)) throw std::invalid_argument("invalid F40 candidate scale");
+}
+
+F40CandidateScan visit_f40_scored_tiles(const OpeningCandidateStock& stock,
+    std::span<const F40Episode> episodes, std::span<const std::size_t> rows,
+    std::span<const std::size_t> columns, const F40CandidateOptions& options,
+    OpeningWorkerSlots* idle_slots, int worker_limit, const F40ScanPrepare& prepare, const F40TileVisitor& visit,
+    Integer parallel_threshold) {
+    using namespace opening_cpp::opening_math;
+    validate_opening_f40_candidate_options(options);
     if (rows.empty() || columns.empty()) return {};
     require_frozen_svml();
 
@@ -95,6 +101,7 @@ F40CandidateScan visit_f40_scored_tiles(const OpeningCandidateStock& stock,
     const bool ordered_sequence = std::is_sorted(sequence.begin(), sequence.end());
     const auto event_limit = static_cast<double>(options.maximum_event_gap);
     Integer total = 0;
+    std::optional<f40_detail::F40GateIndex> gate;
     for (auto row : rows) {
         const auto& episode = episodes[row];
         const auto first = std::upper_bound(order_time.begin(), order_time.end(), episode.end_time);
@@ -107,6 +114,15 @@ F40CandidateScan visit_f40_scored_tiles(const OpeningCandidateStock& stock,
                 [&](double replacement) { return replacement - seq <= event_limit; });
             begin = lo - sequence.begin();
             end = hi - sequence.begin();
+        }
+        // 大时间窗只保留可能通过事件和价格门限的两端叶块。
+        // 内部候选仍交给原扫描核，合格计数与边顺序不变。
+        if (rows.size() >= 256 && end - begin >= 512) {
+            if (!gate) gate.emplace(columns.size(), [&](auto i) { return std::pair(sequence[i], values[1][i]); });
+            const auto [first_possible, last_possible] = gate->clip(begin, end,
+                static_cast<double>(episode.end_sequence), static_cast<double>(episode.price), options);
+            begin = static_cast<Integer>(first_possible);
+            end = static_cast<Integer>(last_possible);
         }
         starts.push_back(begin);
         stops.push_back(end);

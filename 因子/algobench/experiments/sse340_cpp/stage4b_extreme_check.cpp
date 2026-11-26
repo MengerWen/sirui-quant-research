@@ -717,7 +717,8 @@ void check_full(decltype(&opening_scored_orders) old, const char* runtime, bool 
         for (const auto& [threads, guarded, available] : std::array{
                 AdmissionCase{1, false, true}, AdmissionCase{4, false, true}, AdmissionCase{16, false, true},
                 AdmissionCase{4, true, true}, AdmissionCase{16, true, true}, AdmissionCase{4, false, false}}) {
-            const auto cap = guarded ? std::max(f40_bytes, bbo_bytes) : f40_bytes + bbo_bytes / 4;
+            // 两边初始额度差一字节才能并存。构图归还后应完整接纳 F42。
+            const auto cap = guarded ? std::max(f40_bytes, bbo_bytes) : f40_bytes + bbo_bytes - 1;
             check(cap < tight_budget && cap >= bbo_bytes, "invalid isolated-budget fixture");
             OpeningWorkerSlots slots(threads - 1);
             std::vector<Integer> reservations;

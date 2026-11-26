@@ -17,6 +17,8 @@ struct F40CandidateOptions {
     bool public_price = false;
 };
 
+void validate_opening_f40_candidate_options(const F40CandidateOptions&);
+
 struct F40CandidateScan { Integer eligible{}, positive{}; };
 
 using F40PositionVisitor = std::function<void(std::size_t row, std::size_t column, double weight)>;

@@ -984,6 +984,11 @@ private:
     std::array<std::once_flag, 7> clock_submitted;
     std::vector<OpeningFactorRow> values;
     std::vector<std::string> input_hashes;
+    struct MatchingTrace {
+        StreamTimings timings{};
+        OpeningMatchingProfile profile;
+    };
+    std::vector<std::optional<MatchingTrace>> matching_traces;
     ds::Metrics queries;
     std::atomic_uint64_t pipe_bytes{}, score_ns{};
     std::atomic_size_t scored{}, light_overruns{};
@@ -1073,11 +1078,15 @@ void FastDay::score(Input input, const ChannelClock& axis, const OpeningRuntime*
         }};
         const auto workspace = graph ? graph : default_graph_bytes;
         const auto scoring_workspace = cap ? fast_scoring_workspace(workspace, input.rows) : workspace;
+        auto* matching = cap && heavy && !matching_traces.empty() ? &matching_traces[input.index].emplace() : nullptr;
         const OpeningScoreResources resources{static_cast<Integer>(scoring_workspace),
             shared_slots ? shared_slots : heavy && slots > 1 ? &idle : nullptr,
-            nullptr, static_cast<Integer>(input.rows), cap && shared_slots && slots > 1};
-        row = cap ? opening_factor_row_admitted(contiguous_stock(envelope), *runtime, resources, admission)
-                  : opening_factor_row(contiguous_stock(envelope), *runtime, resources);
+            matching ? &matching->timings : nullptr, static_cast<Integer>(input.rows),
+            cap && shared_slots && slots > 1};
+        auto page = contiguous_stock(envelope);
+        if (matching) row = opening_factor_row_admitted(std::move(page), *runtime, resources, admission, matching->profile);
+        else if (cap) row = opening_factor_row_admitted(std::move(page), *runtime, resources, admission);
+        else row = opening_factor_row(std::move(page), *runtime, resources);
     } else {
         Probe probe(cfg.probe, {"opening-stock-stream", cfg.runtime.string(), "1", "1",
             std::to_string(cfg.compute_bytes), std::to_string(cfg.bytes_per_row), std::to_string(cfg.heavy_rows)});
@@ -1116,6 +1125,7 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
     require(!objects->head(store.object_key(fast_commit_path(date))), date + " day COMMIT changed during campaign preflight");
     values.resize(cfg.score_codes.size());
     input_hashes.resize(values.size());
+    if (runtime && environment("SIRUI_FAST_MATCHING_DIAGNOSTICS") == "1") matching_traces.resize(values.size());
     auto extraction = cfg.extraction;
     extraction.stop = stop.get_token();
     extraction.query_workers = std::min(extraction.query_workers, campaign.slots - 4);
@@ -1439,6 +1449,26 @@ Json FastDay::publish(const std::string& attempt, PriorityPool& pool,
     const auto finish = clock.elapsed();
     campaign_trace.append_date(trace);
     std::clog << "production-fast " << date << " committed " << panel_sha.sha256 << '\n';
+    auto profile = trace.profile(cfg.live, true);
+    if (!matching_traces.empty()) {
+        auto& stocks = profile["heavy_matching"];
+        stocks = Json::object();
+        for (std::size_t i = 0; i < matching_traces.size(); ++i) {
+            if (!matching_traces[i]) continue;
+            const auto& [timings, match] = *matching_traces[i];
+            const auto& bbo = match.bbo;
+            Json detail{{"f40_initial_bytes", match.f40_initial_bytes}, {"f42_initial_bytes", match.f42_initial_bytes},
+                {"f40_handoff_bytes", bbo.f40_handoff_bytes}, {"matching_overlap_ns", match.overlap_ns},
+                {"f42_exposed_ns", match.f42_exposed_ns}, {"repost_ns", match.repost_ns},
+                {"f42_shared_budget_waits", bbo.shared_budget_waits}, {"f42_budget_retries", bbo.budget_retries},
+                {"f42_assignment_workers", bbo.assignment_workers}};
+            for (std::size_t metric = f40_episodes_ns; metric < timings.size(); ++metric) {
+                const std::string_view name = stream_metrics[metric];
+                if (name.starts_with("f40_") || name.starts_with("f42_")) detail[std::string(name)] = timings[metric];
+            }
+            stocks[cfg.score_codes[i]] = std::move(detail);
+        }
+    }
     return {{"complete", true}, {"date", date}, {"rows", values.size()}, {"factor_columns", OpeningFactorRow{}.size()},
         {"run_identity_sha256", store.identity_sha256()}, {"day_receipt_sha256", marker.sha256},
         {"resumed", false}, {"scored_stocks", scored.load()}, {"stock_checkpoint_files", 0},
@@ -1449,7 +1479,7 @@ Json FastDay::publish(const std::string& attempt, PriorityPool& pool,
         {"pending_input_peak_bytes", staged_peak}, {"pipe_bytes", pipe_bytes.load()},
         {"clock_projection_peak_workers", clock_projection_workers},
         {"light_stock_overruns_50ms", light_overruns.load()}, {"queries", queries.json()},
-        {"run_profile", trace.profile(cfg.live, true)}};
+        {"run_profile", std::move(profile)}};
 }
 
 void check_attempt(const std::string& attempt) {

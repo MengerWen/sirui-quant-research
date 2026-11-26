@@ -48,6 +48,12 @@ struct OpeningGraphAdmission {
     std::function<void(Integer, const Work&)> run;
 };
 
+struct OpeningMatchingProfile {
+    Integer f40_initial_bytes{}, f42_initial_bytes{};
+    std::uint64_t overlap_ns{}, f42_exposed_ns{}, repost_ns{};
+    OpeningBboDiagnostics bbo;
+};
+
 struct OpeningScoreResources {
     Integer graph_budget_bytes = default_graph_bytes;
     OpeningWorkerSlots* idle_slots = nullptr;
@@ -115,6 +121,8 @@ struct OpeningScoredStock {
 // 生产面板只消费列值，逐单审计仍通过 opening_scored_orders 入口生成。
 std::array<double, opening_old_columns.size()> opening_factor_values(const OpeningReplay&, const Window&,
     const OpeningScoreParameters&, const OpeningScoreResources&, const OpeningGraphAdmission*);
+std::array<double, opening_old_columns.size()> opening_factor_values(const OpeningReplay&, const Window&,
+    const OpeningScoreParameters&, const OpeningScoreResources&, const OpeningGraphAdmission*, OpeningMatchingProfile*);
 
 OpeningScoredStock opening_scored_orders(const OpeningReplay& replay, const Window& window,
     const OpeningScoreParameters& parameters, const OpeningScoreResources& resources = {});

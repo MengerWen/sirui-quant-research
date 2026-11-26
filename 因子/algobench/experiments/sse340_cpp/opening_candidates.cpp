@@ -2032,7 +2032,14 @@ Integer opening_bbo_graph_bytes(const OpeningCandidateStock& stock, std::span<co
     const auto nodes = std::ssize(stock.orders) + std::ssize(stock.retreats) + std::ssize(moves);
     if (maximum <= scratch || nodes > (maximum - scratch) / node_bytes) return maximum;
     const auto fixed = scratch + node_bytes * nodes;
-    const auto limit = (maximum - fixed) / edge_bytes;
+    if (moves.empty() || stock.retreats.empty()) return fixed;
+    const auto floor = std::min<Integer>(default_graph_bytes, maximum);
+    // 两种因素合计每个撤换订单最多配到每个报价一次。
+    // 普通股即使用笛卡尔上界仍落在额度下限，无需构建时间轴。
+    if (maximum <= floor || (fixed <= floor
+            && std::ssize(stock.orders) <= (floor - fixed) / edge_bytes / std::ssize(moves))) return floor;
+    constexpr Integer parallel_graph_bytes = Integer{2} << 30;
+    const auto per_lane_limit = (maximum - fixed) / edge_bytes;
     std::array<std::vector<Integer>, 2> quote_times, cancel_times, submit_times;
     for (const auto& move : moves) quote_times[move.bid_changed ? 0 : 1].push_back(move.timestamp);
     for (const auto& cancel : stock.retreats) {
@@ -2053,13 +2060,14 @@ Integer opening_bbo_graph_bytes(const OpeningCandidateStock& stock, std::span<co
     order(quote_times);
     order(cancel_times);
     order(submit_times);
-    Integer edges = 0;
+    Integer total_edges = 0, peak_edges = 0;
     for (std::size_t factor = 0; factor < options.size(); ++factor) {
         const auto reach = options[factor].pair.candidate_window_ns;
         for (std::size_t side = 0; side < cancel_times.size(); ++side) {
             const auto& quotes = quote_times[side ^ factor];
             const auto& cancels = cancel_times[side];
             if (quotes.empty() || cancels.empty()) continue;
+            Integer lane_edges = 0;
             auto cancel = cancels.begin();
             auto first = quotes.begin(), last = quotes.begin();
             for (auto submit : submit_times[side]) {
@@ -2072,12 +2080,21 @@ Integer opening_bbo_graph_bytes(const OpeningCandidateStock& stock, std::span<co
                 while (first != quotes.end() && *first < earliest) ++first;
                 last = std::max(first, last);
                 while (last != quotes.end() && *last <= submit) ++last;
-                edges += last - first;
-                if (edges > limit) return maximum;
+                if (last - first > per_lane_limit - lane_edges) return maximum;
+                lane_edges += last - first;
             }
+            peak_edges = std::max(peak_edges, lane_edges);
+            total_edges += std::min(lane_edges, per_lane_limit + 1 - total_edges);
         }
     }
-    return std::clamp(fixed + edges * edge_bytes, std::min<Integer>(default_graph_bytes, maximum), maximum);
+    // 小图逐路计算并释放，预算只需覆盖同时存在的一路。
+    // 大图保留原有四路并发的合计额度和执行条件。
+    const bool serial_lanes = maximum <= parallel_graph_bytes ||
+        (fixed <= parallel_graph_bytes && total_edges <= (parallel_graph_bytes - fixed) / edge_bytes
+            && total_edges <= per_lane_limit);
+    const auto edges = serial_lanes ? peak_edges : total_edges;
+    if (edges > per_lane_limit) return maximum;
+    return std::clamp(fixed + edges * edge_bytes, floor, maximum);
 }
 
 OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::span<const OpeningBboMove> moves,

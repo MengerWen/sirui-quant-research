@@ -22,6 +22,15 @@ struct F40Matching {
     int maximum_assignment_workers = 1;
 };
 
+struct F40GraphPlan {
+    Integer bytes{};
+    std::array<Integer, 2> serial_side_bytes{};
+    std::size_t heavy_side{};
+    bool parallel_sides{};
+};
+
+F40GraphPlan opening_f40_graph_plan(const OpeningCandidateStock&, std::span<const F40Episode>,
+    const F40CandidateOptions&, Integer maximum);
 Integer opening_f40_graph_bytes(const OpeningCandidateStock&, std::span<const F40Episode>,
     const F40CandidateOptions&, Integer maximum);
 
@@ -38,6 +47,10 @@ F40Matching match_f40_opening_shared(const OpeningCandidateStock&, std::span<con
 F40Matching match_f40_opening_shared(const OpeningCandidateStock&, std::span<const F40Episode>,
     const F40CandidateOptions&, opening_cpp::OpeningGraphBudget&, OpeningWorkerSlots*, StreamTimings*,
     const std::function<bool(Integer, bool)>& start_concurrent_scan, bool reserved_assignment_worker);
+F40Matching match_f40_opening_planned(const OpeningCandidateStock&, std::span<const F40Episode>,
+    const F40CandidateOptions&, OpeningGraphBudget&, OpeningWorkerSlots*, StreamTimings*,
+    const F40GraphPlan&, const OpeningGraphResize&, const std::function<bool(Integer, bool)>&,
+    bool reserved_assignment_worker, const OpeningGraphResize& launch_before_fill = {});
 
 struct OpeningF40Factors {
     OpeningFactorReduction<opening_f40_ids.size()> factors;
