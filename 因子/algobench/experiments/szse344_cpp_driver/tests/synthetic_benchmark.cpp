@@ -10,6 +10,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <optional>
 #include <random>
 #include <sys/resource.h>
 #include <time.h>
@@ -18,7 +19,7 @@ namespace {
 using namespace b2;
 using namespace szse344;
 constexpr auto ms = INT64_C(1000000), second = 1000 * ms, opening = (9 * 3600 + 30 * 60) * second;
-constexpr int ordinary = 3, heavy = 4, mixed_day = 5;
+constexpr int ordinary = 3, heavy = 4, mixed_day = 5, ordinary_day = 6;
 constexpr auto day_base = INT64_C(1704153600000000000);
 
 struct Fixture {
@@ -158,7 +159,7 @@ Json read(const fs::path& file) {
 int main(int argc, char** argv) try {
     using namespace b2;
     if (argc != 7) throw std::invalid_argument(
-        "usage: szse344_synthetic_benchmark FIXTURES MANIFEST CORE OUTPUT_BITS WORKERS -1|3|4|5");
+        "usage: szse344_synthetic_benchmark FIXTURES MANIFEST CORE OUTPUT_BITS WORKERS -1|3|4|5|6");
     const fs::path fixture = argv[1];
     const auto input = read(fixture / "input.json");
     const auto config = read(fixture / "options.json").at("stocks");
@@ -168,7 +169,7 @@ int main(int argc, char** argv) try {
     const auto threads = std::stoi(argv[5]);
     const auto shape = std::stoi(argv[6]);
     require(threads >= 1 && threads <= 16
-            && (shape == -1 || shape == ordinary || shape == heavy || shape == mixed_day),
+            && (shape == -1 || shape == ordinary || shape == heavy || shape == mixed_day || shape == ordinary_day),
         "invalid benchmark workload or worker count");
     const auto wall_start = seconds(CLOCK_MONOTONIC);
     FastProbe probe(library, pub::hash_file(library).sha256, {}, 1, 8 * gib);
@@ -220,27 +221,30 @@ int main(int argc, char** argv) try {
         emit(row);
     };
     constexpr std::array codes{"000001", "000003", "300001"};
-    if (shape == mixed_day) {
+    if (shape == mixed_day || shape == ordinary_day) {
         constexpr std::size_t stock_count = 2'848;
         std::vector<std::array<double, 344>> rows(stock_count);
         double heavy_wall = 0.0, heavy_finished = 0.0;
         std::atomic<double> last_ordinary_finished{0.0};
         PrioritySlotPool pool(threads, 85 * gib, 1);
-        auto big = make_stock(codes.front(), heavy, plan);
+        // 两种整池负载共用调度和计时边界。混排仅将第一只普通股换为重股。
+        std::optional<ds::Stock> big;
+        if (shape == mixed_day) big.emplace(make_stock(codes.front(), heavy, plan));
         const auto start_cpu = seconds(CLOCK_PROCESS_CPUTIME_ID);
         const auto start = seconds(CLOCK_MONOTONIC);
         pool.begin(0, 160 * mib, 80 * gib, [] {});
-        pool.submit(0, PrioritySlotPool::StockClass::heavy, 55 * gib, {},
-            [&, stock = std::move(big)](const auto&) mutable {
+        if (big) pool.submit(0, PrioritySlotPool::StockClass::heavy, 55 * gib, {},
+            [&, stock = std::move(*big)](const auto&) mutable {
                 const auto began = seconds(CLOCK_MONOTONIC);
                 rows[0] = score(std::move(stock), heavy, &pool.idle_slots());
                 heavy_finished = seconds(CLOCK_MONOTONIC);
                 heavy_wall = heavy_finished - began;
             }, 1, 0, true);
-        for (std::size_t i = 1; i < rows.size(); ++i) {
+        const std::size_t first_ordinary = big ? 1 : 0;
+        for (auto i = first_ordinary; i < rows.size(); ++i) {
             pool.submit(0, PrioritySlotPool::StockClass::normal, 160 * mib, {},
                 [&, i](const auto&) {
-                    rows[i] = score(make_stock(codes[(i - 1) % codes.size()], ordinary, plan), ordinary, nullptr);
+                    rows[i] = score(make_stock(codes[(i - first_ordinary) % codes.size()], ordinary, plan), ordinary, nullptr);
                     const auto finished = seconds(CLOCK_MONOTONIC);
                     auto previous = last_ordinary_finished.load(std::memory_order_relaxed);
                     while (previous < finished && !last_ordinary_finished.compare_exchange_weak(
@@ -257,10 +261,12 @@ int main(int argc, char** argv) try {
                 && metrics.at("scoring_memory_with_idle_permit_waits") == 0, "mixed day encountered backpressure");
         for (const auto& row : rows) emit(row);
         const auto ordinary_finished = last_ordinary_finished.load(std::memory_order_relaxed);
-        std::cout << "heavy_wall=" << heavy_wall
-            << " ordinary_tail=" << std::max(0.0, ordinary_finished - heavy_finished)
-            << " heavy_only_tail=" << std::max(0.0, heavy_finished - ordinary_finished)
-            << " memory_waits=0 idle_permit_memory_waits=0\n";
+        if (big) {
+            std::cout << "heavy_wall=" << heavy_wall
+                << " ordinary_tail=" << std::max(0.0, ordinary_finished - heavy_finished)
+                << " heavy_only_tail=" << std::max(0.0, heavy_finished - ordinary_finished) << '\n';
+        }
+        std::cout << "memory_waits=0 idle_permit_memory_waits=0\n";
     } else if (shape < 0) {
         const auto fetch = ds::replay_source({{"order", fixture / "order.tsv"}, {"trade", fixture / "trade.tsv"},
                                              {"cancel", fixture / "cancel.tsv"}});

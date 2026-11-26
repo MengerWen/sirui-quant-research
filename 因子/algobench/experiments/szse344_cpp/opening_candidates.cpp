@@ -36,6 +36,10 @@
 #include <tuple>
 #include <type_traits>
 
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#include <immintrin.h>
+#endif
+
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wsubobject-linkage"
 #include "../../native/pair_engine.cpp"
@@ -1346,6 +1350,43 @@ constexpr auto first_impact_rule = 4;
 constexpr auto impact_rule_lanes = impact_rules - first_impact_rule;
 namespace impact_query = algobench::response_pruning;
 
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+[[gnu::target("avx512f")]]
+std::int64_t weight_response_blocks(const double* strength, const double* weight,
+    double* scores, std::int32_t* winners, std::int64_t count) {
+    static_assert(response_block == 32);
+    const auto complete = count - count % response_block;
+    for (std::int64_t offset = 0; offset < complete; offset += response_block) {
+        __m512d lanes[4];
+        unsigned unordered = 0;
+        for (std::size_t group = 0; group < 4; ++group) {
+            const auto first = offset + group * 8;
+            lanes[group] = _mm512_mul_pd(_mm512_loadu_pd(strength + first), _mm512_loadu_pd(weight + first));
+            _mm512_storeu_pd(scores + first, lanes[group]);
+            unordered |= _mm512_cmp_pd_mask(lanes[group], lanes[group], _CMP_UNORD_Q);
+        }
+        auto& winner = winners[offset / response_block];
+        if (unordered) {
+            // 非有限比较沿用逐行规则，包括后出现的 NaN 重置比较。
+            winner = static_cast<std::int32_t>(offset);
+            for (auto i = offset + 1; i < offset + response_block; ++i) {
+                if (!(scores[winner] > scores[i])) winner = static_cast<std::int32_t>(i);
+            }
+        } else {
+            const auto maximum = _mm512_set1_pd(_mm512_reduce_max_pd(_mm512_max_pd(
+                _mm512_max_pd(lanes[0], lanes[1]), _mm512_max_pd(lanes[2], lanes[3]))));
+            unsigned matches = 0;
+            for (std::size_t group = 0; group < 4; ++group) {
+                matches |= static_cast<unsigned>(_mm512_cmp_pd_mask(lanes[group], maximum, _CMP_EQ_OQ)) << (group * 8);
+            }
+            // 平分时仍取序列中最后一条。每个加权分只执行原来的单次乘法。
+            winner = static_cast<std::int32_t>(offset + std::bit_width(matches) - 1);
+        }
+    }
+    return complete;
+}
+#endif
+
 }  // namespace
 
 class OpeningResponseIndex {
@@ -1548,17 +1589,24 @@ private:
         weight_sorted_ = std::is_sorted(weight.begin(), weight.end()) && weight.front() > 0.0;
         weighted_ = std::make_unique_for_overwrite<double[]>(2 * impact_rules * count);
         tree_.resize(levels * 2 * impact_rules * blocks, -1);
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+        const bool vector_blocks = count >= 65'536 && __builtin_cpu_supports("avx512f");
+#endif
         opening_cpp::score_opening_blocks(2 * impact_rules, workers, 1, [&](int, std::size_t lane) {
-            const auto& strengths = strengths_[lane % impact_rules];
             auto* scores = weighted_.get() + lane * count;
+            const auto& strengths = strengths_[lane % impact_rules];
             const auto* source = strengths.data() + lane / impact_rules * count;
-            for (std::int64_t i = 0; i < count; ++i) scores[i] = source[i] * weight[i];
+            auto* base = tree_.data() + lane * blocks;
+            std::int64_t start = 0;
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+            if (vector_blocks) start = weight_response_blocks(source, weight.data(), scores, base, count);
+#endif
+            for (auto i = start; i < count; ++i) scores[i] = source[i] * weight[i];
             const auto better = [&](std::int32_t first, std::int32_t second) {
                 if (second < 0 || (first >= 0 && scores[first] > scores[second])) return first;
                 return second;
             };
-            auto* base = tree_.data() + lane * blocks;
-            for (std::int64_t i = 0; i < count; ++i) {
+            for (auto i = start; i < count; ++i) {
                 auto& best = base[i / response_block];
                 best = better(best, static_cast<std::int32_t>(i));
             }
