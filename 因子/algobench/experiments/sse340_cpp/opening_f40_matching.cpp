@@ -328,7 +328,6 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
             largest_workspace = std::max(largest_workspace, workspace);
         }
     }
-    bool overlap = false;
     bool tried_overlap = false;
     for (const auto& component : components) {
         if (component.certified) continue;
@@ -346,16 +345,23 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
         } else {
             const bool priced_support = edges >= f40_assignment::parallel_priced_threshold && scan_limit > 1;
             // 并发启动前先保留定价指派的工位，避免 F42 抢走启用定价所需的第二工位。
-            const OpeningWorkerLease pricing_worker(idle_slots, priced_support ? 1 : 0);
+            OpeningWorkerLease workers(idle_slots, priced_support ? 1 : 0);
+            const auto borrow = [&](int limit) {
+                while (workers.count() < limit && workers.try_borrow()) {}
+            };
+            bool launched_overlap = false;
             if (!tried_overlap && start_concurrent_scan && edges >= f40_assignment::reverse_threshold) {
                 tried_overlap = true;
-                overlap = start_concurrent_scan(largest_workspace);
+                if (priced_support) {
+                    // F42 启动后会弹性借工位。先分给 F40，给 F42 留出主工位和扫描工位。
+                    const OpeningWorkerLease f42_headroom(idle_slots, 4);
+                    borrow(std::min(scan_limit, 8));
+                }
+                launched_overlap = start_concurrent_scan(largest_workspace);
             }
+            if (priced_support && !launched_overlap) borrow(scan_limit);
             const OpeningGraphBudget::Reservation workspace(budget, workspace_bytes(component));
-            const auto solve_limit = overlap ? std::min(scan_limit, 4) : scan_limit;
-            const OpeningWorkerLease workers(idle_slots,
-                priced_support ? solve_limit - pricing_worker.count() : 0);
-            const auto count = pricing_worker.count() + workers.count() - 1;
+            const auto count = workers.count();
             result.assignment_workers = std::max(result.assignment_workers, count);
             f40_assignment::solve_v1(view, real_columns, options.penalty, selected, count);
         }

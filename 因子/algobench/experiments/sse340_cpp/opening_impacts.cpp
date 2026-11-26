@@ -2,6 +2,7 @@
 #include "../../native/opening_cpp/opening_impacts.hpp"
 #include "../../native/opening_cpp/opening_math.hpp"
 
+#include <bit>
 #include <deque>
 #include <numeric>
 #include <stdexcept>
@@ -16,25 +17,39 @@ namespace opening_math = opening_cpp::opening_math;
 constexpr double missing = std::numeric_limits<double>::quiet_NaN();
 
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
-[[gnu::target("avx512f")]]
+constexpr std::size_t volatility_batch = 16;
+
+[[gnu::target("avx2")]]
 unsigned template_volatility_jumps(const double* first) {
-    auto normal = _mm512_setzero_pd();
-    auto recent = _mm512_setzero_pd();
-    // One window per lane. The four-term window ends one move after
-    // the 32-term window. Each sum follows its original scalar order.
-    for (int i = 0; i < 29; ++i)
-        normal = _mm512_add_pd(normal, _mm512_loadu_pd(first + i));
-    for (int i = 29; i < 32; ++i) {
-        const auto move = _mm512_loadu_pd(first + i);
-        normal = _mm512_add_pd(normal, move);
-        recent = _mm512_add_pd(recent, move);
+    const auto* short_moves = first + 29;
+    auto activity = _mm256_loadu_pd(short_moves);
+    for (int offset : {4, 8, 12, 15})
+        activity = _mm256_or_pd(activity, _mm256_loadu_pd(short_moves + offset));
+    const auto bits = _mm256_castpd_si256(activity);
+    // 所有短窗都为 +0 时，标准差不可能超过非负的长窗。
+    if (_mm256_testz_si256(bits, bits)) return 0;
+
+    __m256d normal[volatility_batch / 4]{};
+    // 每个 lane 对应一个窗口，按标量顺序累加。短窗比长窗晚一笔结束。
+    for (std::size_t i = 0; i < 29; ++i) {
+        for (std::size_t group = 0; group < std::size(normal); ++group)
+            normal[group] = _mm256_add_pd(normal[group], _mm256_loadu_pd(first + i + 4 * group));
     }
-    recent = _mm512_add_pd(recent, _mm512_loadu_pd(first + 32));
-    const auto short_sigma = _mm512_mask_sqrt_pd(_mm512_setzero_pd(), 0xff,
-        _mm512_mul_pd(recent, _mm512_set1_pd(1.0 / 4.0)));
-    const auto normal_sigma = _mm512_mask_sqrt_pd(_mm512_setzero_pd(), 0xff,
-        _mm512_mul_pd(normal, _mm512_set1_pd(1.0 / 32.0)));
-    return _mm512_cmp_pd_mask(short_sigma, normal_sigma, _CMP_GT_OQ);
+    unsigned mask = 0;
+    for (std::size_t group = 0; group < std::size(normal); ++group) {
+        const auto* moves = first + 4 * group;
+        auto recent = _mm256_setzero_pd();
+        for (std::size_t i = 29; i < 32; ++i) {
+            const auto move = _mm256_loadu_pd(moves + i);
+            normal[group] = _mm256_add_pd(normal[group], move);
+            recent = _mm256_add_pd(recent, move);
+        }
+        recent = _mm256_add_pd(recent, _mm256_loadu_pd(moves + 32));
+        const auto short_sigma = _mm256_sqrt_pd(_mm256_mul_pd(recent, _mm256_set1_pd(1.0 / 4.0)));
+        const auto normal_sigma = _mm256_sqrt_pd(_mm256_mul_pd(normal[group], _mm256_set1_pd(1.0 / 32.0)));
+        mask |= unsigned(_mm256_movemask_pd(_mm256_cmp_pd(short_sigma, normal_sigma, _CMP_GT_OQ))) << (4 * group);
+    }
+    return mask;
 }
 #endif
 
@@ -218,6 +233,20 @@ void visit_opening_template_events(const OpeningReplay& replay, const Window& wi
     };
     const auto complete_quote = [](const Snapshot& state) { return state.bid.price > 0 && state.ask.price > 0; };
     const auto signed_price = [](std::int64_t value) { return value > 0 ? static_cast<double>(value) : missing; };
+    struct FlowWindow {
+        double sum = 0.0;
+        unsigned fallback = 0;
+
+        void add(double value) {
+            if (std::abs(value) <= 0x1p48) sum += value;
+            else ++fallback;
+        }
+        void remove(double value) {
+            if (std::abs(value) <= 0x1p48) sum -= value;
+            else --fallback;
+        }
+    };
+    std::array<FlowWindow, 2> flows;
     std::vector<State> states(tape.size());
     std::vector<double> ofi(tape.size(), missing), squared_moves(tape.size(), missing);
     for (std::size_t i = 1; i < tape.size(); ++i) {
@@ -235,29 +264,40 @@ void visit_opening_template_events(const OpeningReplay& replay, const Window& wi
         }
         if (before.row.event->event.kind == Kind::trade) states[i - 1].trade_sign = static_cast<int>(before.row.trade_direction);
     }
-    for (std::size_t i = 8; i < tape.size(); ++i) {
+    double signed_trade = 0.0, trade_count = 0.0;
+    for (std::size_t i = 0; i < std::min(tape.size(), std::size_t{8}); ++i) {
+        signed_trade += states[i].trade_sign;
+        trade_count += std::abs(states[i].trade_sign);
+    }
+    for (std::size_t i = 1; i < tape.size(); ++i) {
         const auto& now = tape[i];
         auto& values = states[i].response;
         const auto depth = static_cast<double>(now.bid.top_quantity) + now.ask.top_quantity;
+        const auto spread = std::max(now.spread, 1.0);
         for (std::size_t group = 0; group < 2; ++group) {
             const std::size_t horizon = group == 0 ? 8 : 32;
+            auto& flow = flows[group];
+            if (i > horizon) flow.remove(ofi[i - horizon]);
+            flow.add(ofi[i]);
             if (i < horizon) continue;
-            const auto sum = opening_math::numpy_pairwise_sum(std::span(ofi).subspan(i - horizon + 1, horizon));
+            // OFI 来自整数股数。至多 32 项、每项不超过 2^48 时，所有部分和恰好可表示。
+            const auto sum = flow.fallback == 0 ? flow.sum
+                : opening_math::numpy_pairwise_sum(std::span(ofi).subspan(i - horizon + 1, horizon));
             values[group] = sum / (std::abs(sum) + depth + 1e-12);
             const auto& earlier = tape[i - horizon];
             if (std::isfinite(now.spread)) {
-                values[3 + group] = std::tanh((now.microprice - earlier.microprice) / std::max(now.spread, 1.0));
+                const auto change = now.microprice - earlier.microprice;
+                values[3 + group] = change == 0.0 ? change : std::tanh(change / spread);
             }
         }
-        double signed_trade = 0.0, trade_count = 0.0;
-        for (auto j = i - 8; j < i; ++j) {
-            signed_trade += states[j].trade_sign;
-            trade_count += std::abs(states[j].trade_sign);
-        }
+        if (i < 8) continue;
         values[2] = signed_trade / (trade_count + 1e-12);
+        // 买卖方向为 -1、0、1，八笔窗可精确地删旧添新。
+        signed_trade += states[i].trade_sign - states[i - 8].trade_sign;
+        trade_count += std::abs(states[i].trade_sign) - std::abs(states[i - 8].trade_sign);
     }
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
-    const bool vector_volatility = __builtin_cpu_supports("avx512f");
+    const bool vector_volatility = __builtin_cpu_supports("avx2");
     unsigned volatility_mask = 0;
 #endif
     for (std::size_t i = 0; i + 1 < tape.size(); ++i) {
@@ -291,8 +331,8 @@ void visit_opening_template_events(const OpeningReplay& replay, const Window& wi
         bool sigma_jump = false;
         if (i >= 32) {
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
-            const auto lane = i % 8;
-            if (vector_volatility && i - lane + 8 < tape.size()) {
+            const auto lane = i % volatility_batch;
+            if (vector_volatility && i - lane + volatility_batch < tape.size()) {
                 if (lane == 0) volatility_mask = template_volatility_jumps(squared_moves.data() + i - 31);
                 sigma_jump = ((volatility_mask >> lane) & 1U) != 0;
             } else
@@ -304,6 +344,16 @@ void visit_opening_template_events(const OpeningReplay& replay, const Window& wi
                 sigma_jump = std::sqrt(short_run / 4.0) > std::sqrt(normal / 32.0);
             }
         }
+        unsigned changed = 0, increased = 0;
+        for (std::size_t j = 0; j < states[i].response.size(); ++j) {
+            const auto from = states[i].response[j];
+            const auto change = states[i + 1].response[j] - from;
+            if (std::abs(change) > 1e-12 * std::max(1.0, std::abs(from))) {
+                changed |= 1U << j;
+                increased |= unsigned(change > 0.0) << j;
+            }
+        }
+        const auto move = after.microprice - before.microprice;
         for (auto side : {Side::buy, Side::sell}) {
             const auto direction = static_cast<int>(side);
             const auto emit = [&](std::size_t factor, Profile profile) { visitor(factor, side, profile, evidence); };
@@ -321,15 +371,11 @@ void visit_opening_template_events(const OpeningReplay& replay, const Window& wi
             if (spread_delta > 0.0) emit(5, Profile::retreat);
             if (flip) emit(6, direction * after.imbalance > 0.0 ? Profile::chase : Profile::retreat);
             if (sigma_jump) emit(7, Profile::retreat);
-            for (std::size_t j = 0; j < states[i].response.size(); ++j) {
-                const auto from = states[i].response[j], to = states[i + 1].response[j];
-                const auto change = to - from;
-                if (std::abs(change) > 1e-12 * std::max(1.0, std::abs(from))) {
-                    const bool aligned = direction * change > 0.0;
-                    emit(8 + 2 * j + !aligned, !aligned ? Profile::retreat : j < 3 ? Profile::active_priority : Profile::chase);
-                }
+            for (auto bits = changed; bits; bits &= bits - 1) {
+                const auto j = std::countr_zero(bits);
+                const bool aligned = ((increased >> j) & 1U) == (side == Side::buy);
+                emit(8 + 2 * j + !aligned, !aligned ? Profile::retreat : j < 3 ? Profile::active_priority : Profile::chase);
             }
-            const auto move = after.microprice - before.microprice;
             if (std::abs(move) >= 1.0) emit(18, direction * move > 0.0 ? Profile::chase : Profile::retreat);
         }
     }
