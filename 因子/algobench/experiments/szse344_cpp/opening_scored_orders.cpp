@@ -132,7 +132,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     auto candidate_stock = prepare_opening_candidate_stock(events, plan, day, options.candidate, residual, tape);
     const auto candidate_prepare_nanoseconds = complete_stage("candidate_prepare");
     auto response_index = prepare_opening_response_index(events, plan, day, options.impact_scoring,
-        options.impact_response, tape);
+        options.impact_response, tape, options.idle_slots);
     const auto response_index_nanoseconds = complete_stage("response_index");
     std::optional<OpeningImpactLinkScan> linked_impact(std::in_place, options.impact_scoring,
         options.impact_response, *response_index, sink(response_begin, impact_response_factors));

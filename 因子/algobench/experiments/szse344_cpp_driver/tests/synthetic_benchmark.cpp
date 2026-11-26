@@ -3,7 +3,9 @@
 
 #include <arrow/api.h>
 
+#include <algorithm>
 #include <array>
+#include <atomic>
 #include <bit>
 #include <fstream>
 #include <iomanip>
@@ -221,7 +223,8 @@ int main(int argc, char** argv) try {
     if (shape == mixed_day) {
         constexpr std::size_t stock_count = 2'848;
         std::vector<std::array<double, 344>> rows(stock_count);
-        double heavy_wall = 0.0;
+        double heavy_wall = 0.0, heavy_finished = 0.0;
+        std::atomic<double> last_ordinary_finished{0.0};
         PrioritySlotPool pool(threads, 85 * gib, 1);
         auto big = make_stock(codes.front(), heavy, plan);
         const auto start_cpu = seconds(CLOCK_PROCESS_CPUTIME_ID);
@@ -231,12 +234,17 @@ int main(int argc, char** argv) try {
             [&, stock = std::move(big)](const auto&) mutable {
                 const auto began = seconds(CLOCK_MONOTONIC);
                 rows[0] = score(std::move(stock), heavy, &pool.idle_slots());
-                heavy_wall = seconds(CLOCK_MONOTONIC) - began;
+                heavy_finished = seconds(CLOCK_MONOTONIC);
+                heavy_wall = heavy_finished - began;
             }, 1, 0, true);
         for (std::size_t i = 1; i < rows.size(); ++i) {
             pool.submit(0, PrioritySlotPool::StockClass::normal, 160 * mib, {},
                 [&, i](const auto&) {
                     rows[i] = score(make_stock(codes[(i - 1) % codes.size()], ordinary, plan), ordinary, nullptr);
+                    const auto finished = seconds(CLOCK_MONOTONIC);
+                    auto previous = last_ordinary_finished.load(std::memory_order_relaxed);
+                    while (previous < finished && !last_ordinary_finished.compare_exchange_weak(
+                            previous, finished, std::memory_order_relaxed)) {}
                 });
         }
         pool.seal(0);
@@ -248,7 +256,11 @@ int main(int argc, char** argv) try {
         require(metrics.at("memory_backpressure_waits") == 0
                 && metrics.at("scoring_memory_with_idle_permit_waits") == 0, "mixed day encountered backpressure");
         for (const auto& row : rows) emit(row);
-        std::cout << "heavy_wall=" << heavy_wall << " memory_waits=0 idle_permit_memory_waits=0\n";
+        const auto ordinary_finished = last_ordinary_finished.load(std::memory_order_relaxed);
+        std::cout << "heavy_wall=" << heavy_wall
+            << " ordinary_tail=" << std::max(0.0, ordinary_finished - heavy_finished)
+            << " heavy_only_tail=" << std::max(0.0, heavy_finished - ordinary_finished)
+            << " memory_waits=0 idle_permit_memory_waits=0\n";
     } else if (shape < 0) {
         const auto fetch = ds::replay_source({{"order", fixture / "order.tsv"}, {"trade", fixture / "trade.tsv"},
                                              {"cancel", fixture / "cancel.tsv"}});

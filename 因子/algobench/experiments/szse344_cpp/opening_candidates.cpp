@@ -34,6 +34,7 @@
 #include <syncstream>
 #include <thread>
 #include <tuple>
+#include <type_traits>
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wsubobject-linkage"
@@ -1351,6 +1352,11 @@ class OpeningResponseIndex {
 public:
     OpeningResponseIndex(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
         const Signature& signature, const ImpactResponseOptions& response, const OpeningPrestate* tape)
+        : OpeningResponseIndex(events, plan, day, signature, response, tape, nullptr) {}
+
+    OpeningResponseIndex(std::span<const Event> events, const ReplayPlan& plan, std::int64_t day,
+        const Signature& signature, const ImpactResponseOptions& response, const OpeningPrestate* tape,
+        std::counting_semaphore<16>* idle_slots)
         : events_(events), plan_(&plan), day_(day), lookback_(response.lookback_ns), budget_(response.memory_limit),
           wall_(signature.wall), event_scale_(signature.events), power_(signature.power) {
         const auto start = day + opening_time;
@@ -1394,29 +1400,32 @@ public:
         }
         sequence_sorted = std::is_sorted(sequence_.begin(), sequence_.end());
         for (std::size_t i = 0; i < columns_.size(); ++i) columns_[i] = {strengths_[i].data(), nullptr, nullptr, 2 * count, 4};
+        // All lanes consume the same read-only weight axis and write disjoint index slices.
+        opening_cpp::OpeningWorkerLease workers(idle_slots, count >= 65'536 ? 15 : 0);
         if (signature.power == 1.0 && std::all_of(time_.begin(), time_.end(), [](auto stamp) { return stamp % 1000 == 0; })) {
-            prepare_weighted(count, blocks, levels, signature);
+            prepare_weighted(count, blocks, levels, signature, workers);
         }
         // ResponseIndex stops inserting at half capacity. Size for one action per event and rule.
         const auto cache_slots = std::bit_ceil(2 * static_cast<std::uint64_t>(observations) * impact_rules);
         const auto cache_bytes = std::min<std::int64_t>({64 * 1024 * 1024, response.memory_limit / 16,
             static_cast<std::int64_t>(cache_slots * sizeof(ResponseCacheSlot))});
         const auto spare = response.memory_limit / 2 - static_cast<std::int64_t>(required) - 160 * observations;
-        indexed_exclusions_ = !weighted_.empty() && spare >= cache_bytes
+        indexed_exclusions_ = weighted_ && spare >= cache_bytes
             && 2 * impact_rule_lanes * impact_query::ExclusionIndexV1::storage_bytes(count)
                 <= static_cast<std::uint64_t>(spare - cache_bytes);
         const auto exclusion_bytes = indexed_exclusions_
             ? 2 * impact_rule_lanes * impact_query::ExclusionIndexV1::storage_bytes(count) : 0;
         const auto edge_bytes = 2 * impact_rule_lanes * blocks * sizeof(BlockEdges);
-        if (!weighted_.empty() && count >= 65'536 && spare >= cache_bytes
+        if (weighted_ && count >= 65'536 && spare >= cache_bytes
                 && edge_bytes + exclusion_bytes <= static_cast<std::uint64_t>(spare - cache_bytes)) {
-            prepare_block_edges(count, blocks);
+            prepare_block_edges(count, blocks, workers);
         }
+        workers.release();
         const ResponseIndexConfig config{count, impact_rules, blocks, levels, response_block, 4, start, end,
             start, response.lookback_ns, cache_bytes,
             signature.wall, signature.events, signature.power, time_.data(), sequence_.data(),
             trigger_offsets_.data(), trigger_ids_.data(), tree_.data(),
-            weighted_.empty() ? nullptr : weighted_.data(), columns_.data()};
+            weighted_.get(), columns_.data()};
         handle = std::make_unique<ResponseIndex>(config);
     }
 
@@ -1436,7 +1445,7 @@ public:
         if (!indexed_exclusions_) return nullptr;
         const auto lane = side * impact_rule_lanes + rule - first_impact_rule;
         std::call_once(exclusions_once_[lane], [&] {
-            exclusions_[lane].emplace(triggers(), std::span(weighted_).subspan((side * impact_rules + rule) * time_.size(),
+            exclusions_[lane].emplace(triggers(), std::span(weighted_.get() + (side * impact_rules + rule) * time_.size(),
                 time_.size()));
         });
         return &*exclusions_[lane];
@@ -1452,7 +1461,7 @@ public:
         }
         const auto& config = handle->p;
         const auto lane = side * impact_rules + rule;
-        const auto* scores = weighted_.data() + lane * config.events;
+        const auto* scores = weighted_.get() + lane * config.events;
         const auto* edges = block_edges_.data() + (side * impact_rule_lanes + rule - first_impact_rule) * config.blocks;
         const auto full_left = (left + response_block - 1) / response_block;
         const auto full_right = right / response_block;
@@ -1499,35 +1508,36 @@ private:
         std::array<std::uint8_t, response_block / response_subblock - 1> prefix, suffix;
     };
 
-    void prepare_block_edges(std::int64_t count, std::int64_t blocks) {
+    void prepare_block_edges(std::int64_t count, std::int64_t blocks, opening_cpp::OpeningWorkerLease& workers) {
         // 只索引完整的 8 行前缀和后缀，区间两端各最多逐行检查 7 行。
         block_edges_.resize(2 * impact_rule_lanes * blocks);
-        for (std::int64_t side = 0; side < 2; ++side) {
-            for (auto rule = first_impact_rule; rule < impact_rules; ++rule) {
-                const auto* scores = weighted_.data() + (side * impact_rules + rule) * count;
-                auto* lane = block_edges_.data() + (side * impact_rule_lanes + rule - first_impact_rule) * blocks;
-                for (std::int64_t block = 0; block < blocks; ++block) {
-                    const auto offset = block * response_block;
-                    const auto width = std::min(response_block, count - offset);
-                    const auto* values = scores + offset;
-                    std::int32_t prefix = 0, suffix = static_cast<std::int32_t>(width - 1);
-                    for (std::int32_t i = 0; i < width; ++i) {
-                        if (values[i] >= values[prefix] || std::isnan(values[prefix])) prefix = i;
-                        const auto opposite = static_cast<std::int32_t>(width - i - 1);
-                        if (values[opposite] > values[suffix] || std::isnan(values[suffix])) suffix = opposite;
-                        if ((i + 1) % response_subblock == 0 && i + 1 < response_block) {
-                            lane[block].prefix[i / response_subblock] = static_cast<std::uint8_t>(prefix);
-                        }
-                        if (opposite && opposite % response_subblock == 0) {
-                            lane[block].suffix[opposite / response_subblock - 1] = static_cast<std::uint8_t>(suffix);
-                        }
+        opening_cpp::score_opening_blocks(2 * impact_rule_lanes, workers, 1, [&](int, std::size_t index) {
+            const auto side = index / impact_rule_lanes;
+            const auto rule = first_impact_rule + index % impact_rule_lanes;
+            const auto* scores = weighted_.get() + (side * impact_rules + rule) * count;
+            auto* lane = block_edges_.data() + index * blocks;
+            for (std::int64_t block = 0; block < blocks; ++block) {
+                const auto offset = block * response_block;
+                const auto width = std::min(response_block, count - offset);
+                const auto* values = scores + offset;
+                std::int32_t prefix = 0, suffix = static_cast<std::int32_t>(width - 1);
+                for (std::int32_t i = 0; i < width; ++i) {
+                    if (values[i] >= values[prefix] || std::isnan(values[prefix])) prefix = i;
+                    const auto opposite = static_cast<std::int32_t>(width - i - 1);
+                    if (values[opposite] > values[suffix] || std::isnan(values[suffix])) suffix = opposite;
+                    if ((i + 1) % response_subblock == 0 && i + 1 < response_block) {
+                        lane[block].prefix[i / response_subblock] = static_cast<std::uint8_t>(prefix);
+                    }
+                    if (opposite && opposite % response_subblock == 0) {
+                        lane[block].suffix[opposite / response_subblock - 1] = static_cast<std::uint8_t>(suffix);
                     }
                 }
             }
-        }
+        });
     }
 
-    void prepare_weighted(std::int64_t count, std::int64_t blocks, std::int64_t levels, const Signature& signature) {
+    void prepare_weighted(std::int64_t count, std::int64_t blocks, std::int64_t levels, const Signature& signature,
+        opening_cpp::OpeningWorkerLease& workers) {
         std::vector<double> weight(count);
         for (std::int64_t i = 0; i < count; ++i) {
             weight[i] = 0.5 * (static_cast<double>(time_[i] / 1000 - time_.front() / 1000) * 1e-6 / signature.wall
@@ -1536,11 +1546,11 @@ private:
         opening_math::phase_exp(weight);
         if (std::any_of(weight.begin(), weight.end(), [](auto value) { return !std::isfinite(value); })) return;
         weight_sorted_ = std::is_sorted(weight.begin(), weight.end()) && weight.front() > 0.0;
-        weighted_.resize(2 * impact_rules * count);
+        weighted_ = std::make_unique_for_overwrite<double[]>(2 * impact_rules * count);
         tree_.resize(levels * 2 * impact_rules * blocks, -1);
-        for (std::int64_t lane = 0; lane < 2 * impact_rules; ++lane) {
+        opening_cpp::score_opening_blocks(2 * impact_rules, workers, 1, [&](int, std::size_t lane) {
             const auto& strengths = strengths_[lane % impact_rules];
-            auto* scores = weighted_.data() + lane * count;
+            auto* scores = weighted_.get() + lane * count;
             const auto* source = strengths.data() + lane / impact_rules * count;
             for (std::int64_t i = 0; i < count; ++i) scores[i] = source[i] * weight[i];
             const auto better = [&](std::int32_t first, std::int32_t second) {
@@ -1559,7 +1569,7 @@ private:
                     next[block] = better(previous[block], previous[block + width]);
                 }
             }
-        }
+        });
         weights_ = std::move(weight);
     }
 
@@ -1570,7 +1580,8 @@ private:
     std::vector<std::int64_t> time_, sequence_, trigger_offsets_, trigger_ids_;
     std::array<std::vector<double>, impact_rules> strengths_;
     std::array<StrengthColumn, impact_rules> columns_{};
-    std::vector<double> weighted_, weights_;
+    std::unique_ptr<double[]> weighted_;
+    std::vector<double> weights_;
     std::vector<std::int32_t> tree_;
     std::vector<BlockEdges> block_edges_;
     bool weight_sorted_ = false, indexed_exclusions_ = false;
@@ -1582,6 +1593,13 @@ std::shared_ptr<const OpeningResponseIndex> prepare_opening_response_index(std::
     const ReplayPlan& plan, std::int64_t day, std::span<const std::byte> signature,
     const ImpactResponseOptions& response, const OpeningPrestate* tape) {
     return std::make_shared<OpeningResponseIndex>(events, plan, day, opening_score_signature(signature), response, tape);
+}
+
+std::shared_ptr<const OpeningResponseIndex> prepare_opening_response_index(std::span<const Event> events,
+    const ReplayPlan& plan, std::int64_t day, std::span<const std::byte> signature,
+    const ImpactResponseOptions& response, const OpeningPrestate* tape, std::counting_semaphore<16>* idle_slots) {
+    return std::make_shared<OpeningResponseIndex>(events, plan, day, opening_score_signature(signature), response, tape,
+        idle_slots);
 }
 
 namespace {
@@ -2033,19 +2051,20 @@ OpeningImpactResponses finish_impact_responses(const StockColumns& stock, std::i
         for (const auto& part : parts) {
             for (std::size_t i = 0; i < result.counts.size(); ++i) result.counts[i] += part.counts[i];
         }
-        std::vector<std::size_t> cancel_axis(cancel_owner.size());
-        std::iota(cancel_axis.begin(), cancel_axis.end(), 0);
-        std::sort(cancel_axis.begin(), cancel_axis.end(), [&](auto first, auto second) {
-            return cancel_seq[first] < cancel_seq[second];
-        });
+        const bool native_order = std::adjacent_find(cancel_seq.begin(), cancel_seq.end(), std::greater_equal<>())
+            == cancel_seq.end();
+        std::vector<std::size_t> cancel_axis;
+        if (!native_order) {
+            cancel_axis.resize(cancel_owner.size());
+            std::iota(cancel_axis.begin(), cancel_axis.end(), 0);
+            std::sort(cancel_axis.begin(), cancel_axis.end(), [&](auto first, auto second) {
+                return cancel_seq[first] < cancel_seq[second];
+            });
+        }
         for (std::size_t factor = 0; factor < impact_response_factors; ++factor) {
-            for (auto cancel : cancel_axis) {
-                const auto part = std::upper_bound(bounds.begin(), bounds.end(), static_cast<std::int64_t>(cancel))
-                    - bounds.begin() - 1;
-                const auto size = bounds[part + 1] - bounds[part];
-                const auto& winner = parts[part].winners[factor * size + cancel - bounds[part]];
+            const auto consume = [&](std::size_t cancel, const ResponseWinner& winner) {
                 const auto replacement = winner.local.replacement;
-                if (replacement < 0) continue;
+                if (replacement < 0) return;
                 const auto old = cancel_owner[cancel];
                 const auto value = winner.local.values[3];
                 for (auto order : {old, replacement}) {
@@ -2057,6 +2076,23 @@ OpeningImpactResponses finish_impact_responses(const StockColumns& stock, std::i
                 if (audit) audit({static_cast<std::int64_t>(factor), ids[old], cancel_seq[cancel],
                     ids[replacement], submit_seq[replacement], winner.action_timestamp, winner.shock_sequence,
                     response_sources.at(winner.kind), value});
+            };
+            if (native_order) {
+                // Each shard is already contiguous in cancellation sequence order.
+                for (std::size_t part = 0; part < parts.size(); ++part) {
+                    const auto size = bounds[part + 1] - bounds[part];
+                    const auto& winners = parts[part].winners;
+                    for (std::int64_t row = 0; row < size; ++row) {
+                        consume(bounds[part] + row, winners[factor * size + row]);
+                    }
+                }
+            } else {
+                for (auto cancel : cancel_axis) {
+                    const auto part = std::upper_bound(bounds.begin(), bounds.end(), static_cast<std::int64_t>(cancel))
+                        - bounds.begin() - 1;
+                    const auto size = bounds[part + 1] - bounds[part];
+                    consume(cancel, parts[part].winners[factor * size + cancel - bounds[part]]);
+                }
             }
         }
     }
@@ -3297,8 +3333,11 @@ public:
             row += fill;
             remaining -= fill;
             if (remaining) {
-                blocks_.push_back(std::make_unique_for_overwrite<Record[]>(block_size));
-                std::copy_n(source.get() + fill, remaining, &record(count));
+                // The source block is no longer used by the shard. Reuse it as
+                // the next partial destination block after moving its tail down.
+                static_assert(std::is_trivially_copyable_v<Record>);
+                std::memmove(source.get(), source.get() + fill, remaining * sizeof(Record));
+                blocks_.push_back(std::move(source));
                 count += remaining;
                 row += remaining;
             }
@@ -3306,6 +3345,7 @@ public:
         }
         other.count = 0;
     }
+
     double score(std::int64_t row) const { return record(row).score; }
     std::int64_t replacement_position(std::int64_t row) const { return record(row).replacement; }
     std::int64_t event_position(std::int64_t row) const { return record(row).event; }
@@ -4941,22 +4981,20 @@ OpeningBboMatches opening_bbo_matches(std::span<const Event> events, const Repla
                     replacement_stats.candidates += stats.replacement.candidates;
                     replacement_stats.pruned += stats.replacement.pruned;
                 }
-                // Deterministic chunk-order merge per side and factor.
+                // Each of the four graphs retains its original chunk order. The record
+                // blocks transfer ownership without allocating a second copy of the edges.
                 std::array<std::array<std::optional<OpeningBboEdges>, 2>, 2> combined;
-                for (std::size_t s = 0; s < 2; ++s) {
-                    for (std::size_t f = 0; f < 2; ++f) {
-                        combined[s][f].emplace(cursor.p, std::max<std::int64_t>(1, memory_limit / 128));
-                        combined[s][f]->finish();
-                    }
+                opening_cpp::OpeningWorkerLease merge_permits(idle_slots, total_scored >= 1'000'000 ? 3 : 0);
+                opening_cpp::score_opening_blocks(4, merge_permits, 1, [&](int, std::size_t index) {
+                    const auto s = index / 2, f = index % 2;
+                    auto& graph = combined[s][f].emplace(cursor.p, std::max<std::int64_t>(1, memory_limit / 128));
+                    graph.finish();
                     for (std::size_t k = 0; k < side_chunk_count[s]; ++k) {
                         auto& chunk = chunks[side_chunk_offset[s] + k];
-                        if (chunk.graphs.empty()) continue;
-                        for (std::size_t f = 0; f < 2; ++f) {
-                            combined[s][f]->append_disjoint(chunk.graphs[f]);
-                        }
-                        chunk.graphs.clear();
+                        if (!chunk.graphs.empty()) graph.append_disjoint(chunk.graphs[f]);
                     }
-                }
+                });
+                merge_permits.release();
                 std::vector<UnifiedChunk>().swap(chunks);
                 std::vector<std::int32_t>().swap(axis_rank);
                 std::int64_t retained_bytes = 0;
