@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <queue>
 #ifdef __linux__
 #include <linux/magic.h>
@@ -219,6 +220,30 @@ SupportEstimate DailySupports::estimate(const std::string& key, std::span<const 
     auto& runs = found->second;
     const auto disk = files_.find(key);
     if (disk == files_.end()) {
+        if (runs.size() == 1) {
+            // 单日支持已经有序且去重。保留公共归并的精确分母及逐点除法，
+            // 原位归一化，省去堆遍历和两份数组。
+            auto& run = runs.front().memory;
+            ExactSum total;
+            double smallest_weight = std::numeric_limits<double>::infinity();
+            for (std::size_t i = 0; i < run.values.size(); ++i) {
+                const auto value = run.values[i], weight = run.weights[i];
+                if (!std::isfinite(value) || !std::isfinite(weight) || weight <= 0
+                        || (i && value <= run.values[i - 1]))
+                    throw std::runtime_error("cannot merge weighted calibration supports");
+                total.add(weight);
+                smallest_weight = std::min(smallest_weight, weight);
+            }
+            const auto denominator = total.total();
+            if (!std::isfinite(denominator) || !(smallest_weight / denominator > 0))
+                throw std::runtime_error("cannot merge weighted calibration supports");
+            auto merged = std::move(run);
+            for (auto& weight : merged.weights) weight /= denominator;
+            memory_used_ -= memory_bytes(merged);
+            runs_.erase(found);
+            return {szse_calibration::quantiles(merged, probabilities),
+                with_quality ? szse_calibration::quality(merged) : Json{}};
+        }
         std::vector<const szse_calibration::Support*> inputs;
         for (const auto& run : runs) inputs.push_back(&run.memory);
         const auto merged = szse_calibration::merge_support(inputs);

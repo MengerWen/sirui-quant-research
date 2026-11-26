@@ -160,7 +160,7 @@ std::uint64_t collect_days(const Json& inputs, const feed::Fetch& live, const fs
         std::uint64_t& replay_peak, double& cross_day_overlap) {
     std::vector<std::optional<DaySource>> sources(inputs.size());
     std::atomic_uint64_t active_replay{0}, peak{0};
-    const auto work = [&](std::size_t i, feed::Stock raw, sse340::OpeningWorkerSlots* slots) {
+    const auto work = [&](std::size_t i, feed::Stock raw, StockWorkerSlots* slots) {
         auto& source = *sources[i];
         const auto& input = inputs[i];
         const auto& code = raw.code;
@@ -553,7 +553,7 @@ Json calibrate(const Json& job, const fs::path& manifest) {
         const auto peak = collect_days(job.at("days"), live, root, workers, source_options, budget,
             daily_support_budget, expected, [&](auto& result, const auto& stock, auto* slots) {
                 const Evaluation eval(stock);
-                evaluate(result, stock, eval, sse340::OpeningScoreResources{workspace, slots});
+                evaluate(result, stock, eval, sse340::OpeningScoreResources{workspace, slots}, slots);
             }, [&](auto& day) {
                 for (const auto& stock : day.results) {
                     graph_stages.scan_peak = std::max(graph_stages.scan_peak, stock.graph.scan_peak);
@@ -572,7 +572,7 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     };
     const bool fused_cost_match = fixed && same_f40_gates(fixed->inputs[2], fixed->inputs[3]);
     run_days([](auto) -> const Json* { return nullptr; },
-        [&](auto& result, const auto& stock, const auto& eval, const auto& resources) {
+        [&](auto& result, const auto& stock, const auto& eval, const auto& resources, auto* slots) {
             if (fixed) {
                 const auto support = [&] {
                     result.kernel = kernel_observations(stock, eval, resources);
@@ -585,7 +585,7 @@ Json calibrate(const Json& job, const fs::path& manifest) {
                     Observations cost;
                     save_stage(result, 3, admitted_f40_observations(stock, eval, fixed->inputs[3], graph_pool,
                         resources.idle_slots, result.audit[3], details, fused_cost_match ? &cost : nullptr,
-                        fused_cost_match ? &result.audit[2] : nullptr, &result.graph));
+                        fused_cost_match ? &result.audit[2] : nullptr, &result.graph, slots));
                     if (fused_cost_match) save_stage(result, 2, std::move(cost));
                 };
                 run_stock_tasks(resources.idle_slots, stock.replay.events.size() >= 20'000, support, match);
@@ -616,12 +616,12 @@ Json calibrate(const Json& job, const fs::path& manifest) {
         const auto input_length = fixed ? fixed->lengths[stage] : length;
         if (!fixed && stage != 0) {
             run_days([&](auto i) { return &std::as_const(identities).at(dates[i]); },
-                [&](auto& result, const auto& stock, const auto& eval, const auto& resources) {
+                [&](auto& result, const auto& stock, const auto& eval, const auto& resources, auto* slots) {
                     if (stage == 1)
                         result.structural = reduce_observations(structural_observations(stock, eval, scales, resources));
                     if (stage == 3)
                         save_stage(result, stage, admitted_f40_observations(stock, eval, parameters, graph_pool,
-                            resources.idle_slots, result.audit[stage], details, nullptr, nullptr, &result.graph));
+                            resources.idle_slots, result.audit[stage], details, nullptr, nullptr, &result.graph, slots));
                     else collect_stage(result, stock, eval, parameters, stage, resources, details);
                 }, [&](Day& day) {
                     if (stage == 1) structural_days.add(day, supports);
