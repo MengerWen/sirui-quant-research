@@ -51,10 +51,23 @@ add_library(szse_calibration_core STATIC
     "${svml}/svml_z0_log_d_ha.s" "${svml}/svml_z0_pow_d_ha.s" "${svml}/svml_z0_expm1_d_ha.s")
 target_include_directories(szse_calibration_core PUBLIC "${opening}" PRIVATE "${native}")
 target_include_directories(szse_calibration_core SYSTEM PRIVATE "${SCIPY_LSAP_SOURCE}")
-target_compile_definitions(szse_calibration_core PRIVATE SZSE344_OPENING_CANDIDATES SZSE344_F40_MATCHING SZSE344_DEPTH_SVML)
+target_compile_definitions(szse_calibration_core PRIVATE
+    SZSE344_DEPTH_SVML SZSE344_F40_MATCHING SZSE344_OPENING_CANDIDATES)
 target_compile_options(szse_calibration_core PRIVATE
     $<$<COMPILE_LANGUAGE:CXX>:-fno-fast-math;-ffp-contract=off>)
 target_link_libraries(szse_calibration_core PUBLIC sirui::doris_stream sirui_object_publication PRIVATE Threads::Threads OpenSSL::Crypto)
+
+option(SZSE_CALIBRATION_TRACK_S "Build the shared page core with all five Track S production definitions" OFF)
+if(SZSE_CALIBRATION_TRACK_S)
+    set(POCKETFFT_SOURCE "" CACHE PATH "NumPy 2.4.6 PocketFFT source directory")
+    set(OPENBLAS_LIBRARY "" CACHE FILEPATH "NumPy 2.4.6 ILP64 OpenBLAS shared library")
+    require_sha("${POCKETFFT_SOURCE}/pocketfft_hdronly.h" 50f4ddbe60432325f560c706b6f1c49f9e0949fc7f20ae6499f2299e37d9790c)
+    require_sha("${OPENBLAS_LIBRARY}" 05c9f9eb89ee68a4b9d673184fa91c99587e736392c0c2d49180a8aa5303d080)
+    target_compile_definitions(szse_calibration_core PRIVATE SZSE344_NATIVE_SCORING SZSE344_OPENING_PHASE)
+    target_sources(szse_calibration_core PRIVATE "${opening}/opening_cancel_phase.cpp" "${opening}/opening_window_states.cpp")
+    target_include_directories(szse_calibration_core SYSTEM PRIVATE "${POCKETFFT_SOURCE}")
+    target_link_libraries(szse_calibration_core PRIVATE "${OPENBLAS_LIBRARY}")
+endif()
 
 add_executable(szse-calibration main.cpp)
 target_link_libraries(szse-calibration PRIVATE szse_calibration_core)
@@ -68,6 +81,7 @@ if(SZSE_CALIBRATION_TESTS)
     enable_testing()
     add_executable(szse_calibration_reference_test reference_test.cpp)
     target_link_libraries(szse_calibration_reference_test PRIVATE szse_calibration_core)
+    add_dependencies(szse_calibration_reference_test sirui_guard)
     add_test(NAME szse_calibration_offline
         COMMAND "${CMAKE_COMMAND}"
             "-DCLI=$<TARGET_FILE:szse-calibration>"

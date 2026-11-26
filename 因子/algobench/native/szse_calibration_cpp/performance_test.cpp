@@ -5,9 +5,11 @@
 
 #include <array>
 #include <atomic>
+#include <bit>
 #include <chrono>
 #include <iostream>
 #include <latch>
+#include <numeric>
 #include <sys/resource.h>
 
 namespace {
@@ -100,6 +102,77 @@ Json cross_day(unsigned workers) {
     return {observations.at(0), observations.at(1), observations.at(2)};
 }
 
+void fetch_backlog(unsigned workers) {
+    constexpr std::size_t day_count = 5, stock_count = 256;
+    constexpr std::uint64_t stock_bytes = 32 * 1024;
+    constexpr auto input_budget = 2 * stock_count * stock_bytes;
+    source::Codes codes;
+    for (std::size_t stock = 0; stock < stock_count; ++stock)
+        codes.push_back(std::to_string(300001 + stock));
+    std::array<std::array<std::uint64_t, stock_count>, day_count> output{};
+    std::array<double, day_count> seconds{};
+    std::array<std::uint64_t, day_count> queries{};
+    std::atomic_bool source_overlapped = false;
+    const auto started = Clock::now();
+    auto running_day = std::array<std::atomic_uint, day_count>{};
+    const source::Fetch fetch = [](const source::Query&, const source::Options&, source::Metrics& m) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        ++m.queries;
+        return source::ReadResult{};
+    };
+    StockPipeline pipeline(workers, 3, input_budget, day_count,
+        [&](std::size_t day, source::Stock stock, WorkerSlots*) {
+            ++running_day[day];
+            const auto index = std::stoul(stock.code) - 300001;
+            std::this_thread::sleep_for(std::chrono::milliseconds(index == 0 ? 65 : 4));
+            output[day][index] = (day + 1) * (index + 1);
+            --running_day[day];
+            return std::uint64_t{0};
+        });
+    std::jthread reader([&] {
+        try {
+            for (std::size_t day = 0; day < day_count; ++day) {
+                pipeline.read_day(day, [&](std::stop_token stop) {
+                    const auto plan = source::Plan::from_json({
+                        {"date", "2026-04-" + std::to_string(20 + day)}, {"codes", codes},
+                        {"code_range_page_size", 80}, {"adaptive_page_size", false}
+                    });
+                    source::Options options;
+                    options.stop = stop;
+                    const auto metrics = source::stream(plan, fetch, [&](source::Stock stock) {
+                        if (day && running_day[day - 1]) source_overlapped = true;
+                        pipeline.submit(day, std::move(stock), stock_bytes, 1);
+                    }, options);
+                    seconds[day] = metrics.wall_seconds;
+                    queries[day] = metrics.queries;
+                });
+            }
+        } catch (...) {
+            pipeline.fail(std::current_exception());
+        }
+    });
+    for (std::size_t day = 0; day < day_count; ++day) {
+        pipeline.drain(day);
+        pipeline.retire(day);
+    }
+    reader.join();
+    require(pipeline.peak_bytes() <= input_budget, "backlog exceeded its two-day input budget");
+    require(std::all_of(queries.begin(), queries.end(), [](auto n) { return n == 12; }),
+            "backlog delivery changed the synthetic query coverage");
+    for (std::size_t day = 0; day < day_count; ++day)
+        for (std::size_t stock = 0; stock < stock_count; ++stock)
+            require(output[day][stock] == (day + 1) * (stock + 1), "backlog lost or reordered stock results");
+    const auto total = std::accumulate(seconds.begin(), seconds.end(), 0.);
+    std::size_t waits = 0;
+    for (std::size_t day = 0; day < day_count; ++day) waits += pipeline.input_waits(day);
+    std::cout << "fetch backlog " << workers << "T: source " << total << " s / 5 days, overlap "
+              << source_overlapped << ", byte waits " << waits << ", wall "
+              << std::chrono::duration<double>(Clock::now() - started).count()
+              << " s, digest " << hash(Json(output)) << '\n';
+    require(source_overlapped, "second source day did not overlap the first day's score tail");
+    require(waits == 0, "source waited despite having room for both full days");
+}
+
 void graph_budget() {
     GraphPool pool(32 * gib, 24 * gib);
     constexpr std::uint64_t edges = 570'171'361, nodes = 500'000;
@@ -169,6 +242,20 @@ Json support(bool spill, std::size_t days = 683) {
     return {quantiles(merged, probabilities), quality(merged)};
 }
 
+void resident_support() {
+    constexpr std::size_t days = 683;
+    constexpr std::array probabilities{0., .01, .05, .5, .75, .99, .999, 1.};
+    SupportBudget budget(gib, 0);
+    DailySupportRuns runs(budget);
+    for (std::size_t day = 0; day < days; ++day) runs.append("support", sample(day));
+    const auto [values, stats] = runs.finish("support", probabilities);
+    const auto signature = Json{values, stats};
+    require(signature.dump() == support(false, days).dump(), "resident exact support digest changed");
+    require(runs.metrics().at("daily_support_spill_peak_bytes") == 0,
+            "683-day support exceeded the default resident allowance");
+    std::cout << "683-day 1 GiB resident support: zero spill, digest " << hash(signature) << '\n';
+}
+
 void shared_support_budget() {
     constexpr auto sample_bytes = 4096 * 2 * sizeof(double);
     SupportBudget budget(sample_bytes, sample_bytes);
@@ -232,11 +319,31 @@ Json f40(unsigned workers) {
                     message.find("F40 graph exceeds the recorded edge budget") != message.npos,
                     "F40 failure lacks graph budget and native error");
         }
+        // The sequence gate removes most of the time-window upper bound.
+        // Keep the scientific oracle independent of the admission estimate.
+        auto short_gap = options;
+        short_gap.maximum_event_gap = 32;
+        GraphPool room(gib, gib);
+        const auto admitted = match_f40_admitted(day, episodes, short_gap, room, nullptr);
+        const auto expected = match_f40_opening(day.events, day.replay, day.midnight, episodes, short_gap, gib);
+        require(admitted.scans[0].eligible == expected.scans[0].eligible &&
+                admitted.selected.size() == expected.selected.size(), "sequence admission changed the F40 axes");
+        for (std::size_t i = 0; i < expected.selected.size(); ++i) {
+            const auto& a = admitted.selected[i];
+            const auto& b = expected.selected[i];
+            require(a.episode_id == b.episode_id && a.episode_end_seq == b.episode_end_seq &&
+                    a.replacement_order_id == b.replacement_order_id &&
+                    a.replacement_submit_seq == b.replacement_submit_seq && a.replacement_slot == b.replacement_slot &&
+                    std::bit_cast<std::uint64_t>(a.weight) == std::bit_cast<std::uint64_t>(b.weight),
+                    "sequence admission changed an F40 match");
+        }
+        require(room.metrics().at("largest_stock_reservation_bytes") == minimum_graph_bytes,
+                "sequence-gated graph did not fit the minimum reservation");
     }
     return {scans[0].eligible, scans[0].positive, quality(stock_support(std::move(best)))};
 }
 
-void fixed_f40() {
+Json fixed_f40(unsigned workers = 0) {
     using namespace szse344;
     StockDay day{"2026-04-21", "001391", 0, 1, {}, {}, {}, {}};
     std::int64_t sequence = 0;
@@ -246,22 +353,46 @@ void fixed_f40() {
                               100, price, sequence, 0, 0, side, "L"});
         return sequence;
     };
-    constexpr std::int64_t orders = 1600;
+    const std::int64_t orders = workers ? 4200 : 1600;
     for (std::int64_t i = 0; i < orders; ++i) {
         const auto price = 100'000 + i;
-        const auto bid = order(price, "B");
-        const auto ask = order(price, "S");
+        std::int64_t bid, ask;
+        if (workers && i % 2) {
+            ask = order(price, "S");
+            bid = order(price, "B");
+        } else {
+            bid = order(price, "B");
+            ask = order(price, "S");
+        }
         ++sequence;
         day.events.push_back({Kind::trade, sequence, 1, opening + sequence * 1000,
                               100, price, 0, bid, ask, {}, {}});
     }
-    for (std::int64_t i = 0; i < orders; ++i) order(100'000 + i, "B");
+    for (std::int64_t i = 0; i < orders; ++i) {
+        order(100'000 + i, "B");
+        if (workers) order(100'000 + i, "S");
+    }
     day.replay = make_replay_plan(day.events, 0);
     const auto tape = prepare_stock(day);
-    const Scales scales{.5, 100'000., 1., 1., 5., 5.};
+    const Scales scales{.5, 100'000., 1., workers ? 10'000. : 1., 5., 5.};
     std::array<StageParameters, 4> parameters;
-    parameters[3].penalty = .9;
+    parameters[3].penalty = workers ? .25 : .9;
+    if (workers) {
+        for (auto& stage : parameters) stage.maximum_price = 100'000;
+    }
     GraphPool pool(gib, gib);
+    if (workers) {
+        WorkerSlots slots(workers - 1);
+        std::array<Json, 4> audit;
+        const auto started = Clock::now();
+        const auto observed = fixed_f40_observations(day, scales, parameters, pool, audit,
+                                                      &slots, stock_marketability(*tape));
+        const auto wall = std::chrono::duration<double>(Clock::now() - started).count();
+        const Json signature{audit, observed};
+        std::cout << "fused F40 " << workers << "T: " << wall << " s, " << audit[3].dump()
+                  << ", graph " << pool.metrics().dump() << ", digest " << hash(signature) << '\n';
+        return signature;
+    }
     std::array<Json, 4> expected_audit;
     std::array<Observations, 4> expected;
     const std::array<std::string_view, 4> names{"episode", "anchor", "cost", "match_1"};
@@ -278,6 +409,7 @@ void fixed_f40() {
         require(Json(observed_audit).dump() == Json(expected_audit).dump()
             && Json(observed).dump() == Json(expected).dump(), "fixed F40 observations or selected edges changed");
     }
+    return {};
 }
 
 Json structural(unsigned workers) {
@@ -314,6 +446,14 @@ int main(int argc, char** argv) {
             require(structural(1) == structural(4), "structural support changed by workers");
             return 0;
         }
+        if (argc == 2 && std::string_view(argv[1]) == "fetch-backlog") {
+            fetch_backlog(16);
+            return 0;
+        }
+        if (argc == 3 && std::string_view(argv[1]) == "fused-f40") {
+            fixed_f40(static_cast<unsigned>(std::stoul(argv[2])));
+            return 0;
+        }
         if (argc == 2 && (std::string_view(argv[1]) == "memory" || std::string_view(argv[1]) == "spill")) {
             const auto start = Clock::now();
             const auto signature = support(std::string_view(argv[1]) == "spill");
@@ -329,11 +469,13 @@ int main(int argc, char** argv) {
         require(admission == pipeline(true, 4) && admission == pipeline(true, 16), "pipeline result changed by workers");
         const auto prefetched = cross_day(1);
         require(prefetched == cross_day(4) && prefetched == cross_day(16), "cross-day result changed by workers");
+        fetch_backlog(16);
         graph_budget();
         abba("f40", [](bool optimized) { return f40(optimized ? 16 : 1); });
         require(f40(1) == f40(4), "F40 support changed by workers");
         fixed_f40();
         shared_support_budget();
+        resident_support();
         for (const auto days : {5, 683})
             require(support(false, days) == support(true, days), "bounded exact merge changed support digest");
         std::cout << "Pipeline and F40 deterministic at 1/4/16 workers; exact 5/683-day support identical\n";

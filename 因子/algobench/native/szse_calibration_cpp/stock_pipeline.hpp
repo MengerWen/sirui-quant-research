@@ -3,12 +3,14 @@
 #include "calibration.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <chrono>
+#include <cmath>
 #include <condition_variable>
+#include <deque>
 #include <exception>
 #include <mutex>
 #include <thread>
-#include <tuple>
 
 namespace szse_calibration {
 
@@ -21,7 +23,7 @@ public:
 
     StockPipeline(unsigned workers, unsigned source_slots, std::uint64_t bytes, std::size_t days, Work work,
                   std::size_t maximum_ready_stocks = 16)
-        : work_(std::move(work)), budget_(bytes), capacity_(workers * 4),
+        : work_(std::move(work)), budget_(bytes),
           slots_(workers), source_slots_(std::min(source_slots, workers - 1)), days_(days) {
         for (std::size_t i = 0; i < std::min<std::size_t>(workers, maximum_ready_stocks); ++i)
             threads_.emplace_back([this](std::stop_token stop) { run(stop); });
@@ -44,7 +46,13 @@ public:
                 unsigned count;
                 ~ReleaseSlots() { if (count) slots.release(count); }
             } release{slots_, 0};
+            const auto started = Clock::now();
             for (; release.count < source_slots_; ++release.count) slots_.acquire();
+            if (source_slots_) {
+                const std::lock_guard lock(mutex_);
+                days_[day].source_slot_wait = Clock::now() - started;
+                check_error();
+            }
             read(cancel_.get_token());
         }
         const std::lock_guard lock(mutex_);
@@ -52,18 +60,26 @@ public:
         changed_.notify_all();
     }
 
-    void submit(std::size_t day, source::Stock stock, std::uint64_t bytes, double priority) {
+    void submit(std::size_t day, source::Stock stock, std::uint64_t bytes, double priority, bool first = false) {
+        const auto rank = first ? 31U : priority > 1.0
+            ? static_cast<unsigned>(std::min(30, std::ilogb(priority))) : 0U;
         std::unique_lock lock(mutex_);
-        changed_.wait(lock, [&] {
-            return error_ || bytes > budget_ - retained_ ||
-                (queue_.size() < capacity_ && bytes <= budget_ - retained_ - used_);
-        });
+        const auto available = [&] {
+            return error_ || bytes > budget_ - retained_ || bytes <= budget_ - retained_ - used_;
+        };
+        if (!available()) {
+            const auto started = Clock::now();
+            changed_.wait(lock, available);
+            ++days_[day].input_waits;
+            days_[day].input_wait += Clock::now() - started;
+        }
         check_error();
         if (bytes > budget_ - retained_)
             throw std::length_error(stock.date + "/" + stock.code + " normalization requires "
                 + std::to_string(bytes) + " input bytes; remaining budget=" + std::to_string(budget_ - retained_));
-        auto key = std::tuple{day, -priority, stock.code};
-        queue_.emplace(std::move(key), Task{day, std::move(stock), bytes});
+        auto& queue = ready_[day % days_in_flight];
+        queue.buckets[rank].push_back({day, std::move(stock), bytes});
+        queue.nonempty |= std::uint32_t{1} << rank;
         ++days_[day].pending;
         used_ += bytes;
         peak_ = std::max(peak_, used_ + retained_);
@@ -99,14 +115,29 @@ public:
     double overlap_seconds(std::size_t day) const {
         return std::chrono::duration<double>(days_[day].overlap).count();
     }
+    std::size_t input_waits(std::size_t day) const { return days_[day].input_waits; }
+    double input_wait_seconds(std::size_t day) const {
+        return std::chrono::duration<double>(days_[day].input_wait).count();
+    }
+    double source_slot_wait_seconds(std::size_t day) const {
+        return std::chrono::duration<double>(days_[day].source_slot_wait).count();
+    }
 
 private:
     using Clock = std::chrono::steady_clock;
     struct Task { std::size_t day; source::Stock stock; std::uint64_t bytes; };
     struct Day {
-        std::size_t pending = 0, running = 0;
-        Clock::duration overlap{};
+        std::size_t pending = 0, running = 0, input_waits = 0;
+        Clock::duration overlap{}, input_wait{}, source_slot_wait{};
     };
+    struct Ready {
+        // Match the source's explicit priorities first, then use powers of two
+        // to prefer large stocks without sorting on the delivery thread.
+        std::array<std::deque<Task>, 32> buckets;
+        std::uint32_t nonempty = 0;
+    };
+
+    bool ready() const { return ready_[0].nonempty || ready_[1].nonempty; }
 
     void change_running(std::size_t day, bool start) {
         auto& running = days_[day].running;
@@ -135,21 +166,25 @@ private:
             Task task;
             {
                 std::unique_lock lock(mutex_);
-                changed_.wait(lock, stop, [&] { return error_ || !queue_.empty(); });
+                changed_.wait(lock, stop, [&] { return error_ || ready(); });
                 if (stop.stop_requested() || error_) return;
             }
             slots_.acquire();
             {
                 const std::lock_guard lock(mutex_);
-                if (stop.stop_requested() || error_ || queue_.empty()) {
+                if (stop.stop_requested() || error_ || !ready()) {
                     slots_.release();
                     continue;
                 }
-                auto first = queue_.extract(queue_.begin());
-                task = std::move(first.mapped());
+                auto& oldest = ready_[retired_ % days_in_flight];
+                auto& queue = oldest.nonempty ? oldest : ready_[(retired_ + 1) % days_in_flight];
+                const auto rank = std::bit_width(queue.nonempty) - 1;
+                auto& bucket = queue.buckets[rank];
+                task = std::move(bucket.front());
+                bucket.pop_front();
+                if (bucket.empty()) queue.nonempty &= ~(std::uint32_t{1} << rank);
                 change_running(task.day, true);
             }
-            changed_.notify_all();
             std::uint64_t retained = 0;
             try {
                 const auto actual = work_(task.day, std::move(task.stock), &slots_);
@@ -173,12 +208,11 @@ private:
 
     Work work_;
     const std::uint64_t budget_;
-    const std::size_t capacity_;
     WorkerSlots slots_;
     const unsigned source_slots_;
     std::mutex mutex_;
     std::condition_variable_any changed_;
-    std::multimap<std::tuple<std::size_t, double, std::string>, Task> queue_;
+    std::array<Ready, days_in_flight> ready_;
     std::vector<Day> days_;
     std::optional<Clock::time_point> overlap_start_;
     std::size_t read_days_ = 0, retired_ = 0, running_days_ = 0;

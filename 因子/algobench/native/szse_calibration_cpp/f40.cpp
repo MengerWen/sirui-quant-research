@@ -52,9 +52,24 @@ struct Node {
 
 struct Component {
     std::vector<Position> left, right;
-    bool whole_dense = false;
+    bool whole_dense = false, certified = false;
 
     bool dense() const { return whole_dense || std::max(left.size(), right.size()) <= 128; }
+};
+
+struct RowMaximum {
+    double best = 0., next = 0.;
+    Position column = -1;
+
+    void add(Position rank, double weight) {
+        if (weight > best) {
+            next = best;
+            best = weight;
+            column = rank;
+        } else {
+            next = std::max(next, weight);
+        }
+    }
 };
 
 Position root(std::span<Position> parent, Position node) {
@@ -109,13 +124,15 @@ F40Matching match_and_collect_cost(const StockDay& day, std::span<const F40Episo
     }
     const auto left_count = static_cast<Position>(left.size());
     const auto edge_limit = (graph_budget_bytes-static_cast<std::int64_t>(left.size()+right.size())*node_bytes)/edge_bytes;
+    const bool summarize = edge_limit >= f40_assignment::parallel_priced_threshold;
+    std::vector<RowMaximum> maxima(summarize ? left_count : 0);
     std::vector<Position> episodes_to_left(left.size()), parent(left.size()+right.size());
     for (std::size_t i = 0; i < left.size(); ++i) episodes_to_left[left[i].identity] = static_cast<Position>(i);
     std::vector<Position> order_positions(plan.orders.size(), -1);
     for (std::size_t i = 0; i < right.size(); ++i) order_positions[right[i].slot] = static_cast<Position>(i);
     std::iota(parent.begin(), parent.end(), 0);
     std::optional<f40_assignment::CsrBuilderV1> builder;
-    std::optional<f40_assignment::ChunkedCsrBuilderV2> chunk_builder;
+    std::array<std::optional<f40_assignment::ChunkedCsrBuilderV2>, 2> chunk_builders;
     struct WorkerDsu {
         std::vector<Position> parent;
         Position current_left = -1, current_root = -1;
@@ -144,13 +161,16 @@ F40Matching match_and_collect_cost(const StockDay& day, std::span<const F40Episo
         [&](std::size_t workers, std::size_t chunk_count) {
             positives.resize(workers);
             if (workers > 1) {
-                chunk_builder.emplace(left_count, chunk_count);
+                chunk_builders[0].emplace(left_count, chunk_count);
+                if (summarize) chunk_builders[1].emplace(left_count, chunk_count);
                 worker_dsus.resize(workers);
             } else {
                 builder.emplace(left_count, edge_limit);
             }
         },
         [&](std::size_t worker_id, std::size_t chunk_id, Side side, const F40ScoredTile& tile) {
+            const auto side_index = side == Side::buy ? 0 : 1;
+            auto& chunk_builder = chunk_builders[summarize ? side_index : 0];
             // Score at the cost threshold. The match-only numerical bounds
             // cannot discard any weight above the actual matching penalty.
             const auto visit = [&](const auto& append) {
@@ -158,10 +178,12 @@ F40Matching match_and_collect_cost(const StockDay& day, std::span<const F40Episo
                 tile.visit_positive([&](std::size_t episode, std::size_t order, double weight) {
                     best[episode] = std::max(best[episode], weight);
                     if (weight <= options.penalty) return;
-                    append(episodes_to_left[episode], order_positions[order], weight);
+                    const auto row = episodes_to_left[episode], column = order_positions[order];
+                    if (summarize) maxima[row].add(column, weight);
+                    append(row, column, weight);
                     ++kept;
                 });
-                positives[worker_id][side == Side::buy ? 0 : 1] += kept;
+                positives[worker_id][side_index] += kept;
             };
             if (!chunk_builder) {
                 visit([&](Position row, Position rank, double weight) {
@@ -190,7 +212,7 @@ F40Matching match_and_collect_cost(const StockDay& day, std::span<const F40Episo
         scans[0].positive += counts[0];
         scans[1].positive += counts[1];
     }
-    if (chunk_builder) {
+    if (chunk_builders[0]) {
         for (auto& dsu : worker_dsus) {
             if (dsu.parent.empty()) continue;
             for (Position node = 0; node < static_cast<Position>(parent.size()); ++node) {
@@ -202,13 +224,16 @@ F40Matching match_and_collect_cost(const StockDay& day, std::span<const F40Episo
         }
         std::vector<WorkerDsu>().swap(worker_dsus);
     }
-    const auto stored_edges = chunk_builder ? chunk_builder->index_rows() : builder ? builder->size() : 0;
+    const auto stored_edges = chunk_builders[0]
+        ? chunk_builders[0]->index_rows() + (summarize ? chunk_builders[1]->index_rows() : 0)
+        : builder ? builder->size() : 0;
     const auto edge_count = scans[0].positive + scans[1].positive;
     F40Matching result{scans, {}, 0, 0};
     if (!edge_count) return result;
     if (edge_count != stored_edges) throw std::logic_error("F40 candidate and positive graph counts differ");
+    const auto side_of = [&](Position row) { return left[row].side == Side::buy ? 0U : 1U; };
     const auto degree = [&](Position row) {
-        return chunk_builder ? chunk_builder->degree(row) : builder->degree(row);
+        return chunk_builders[0] ? chunk_builders[summarize ? side_of(row) : 0]->degree(row) : builder->degree(row);
     };
     const auto active_node = [&](Position i) {
         // A connected right node always has a smaller left node as an ancestor.
@@ -241,32 +266,72 @@ F40Matching match_and_collect_cost(const StockDay& day, std::span<const F40Episo
         }
     }
     result.components = components.size();
-    std::vector<f40_assignment::Csr> graphs;
-    if (chunk_builder) {
-        std::vector<f40_assignment::ChunkedCsrBuilderV2::ComponentRows> rows;
-        rows.reserve(components.size());
-        for (const auto& component : components) {
-            std::int64_t count = 0;
-            for (auto i : component.left) count += degree(i);
-            rows.push_back({component.left, !component.dense() && count >= f40_assignment::reverse_threshold});
+    std::vector<f40_assignment::Csr> graphs(components.size());
+    std::vector<std::int64_t> component_edges(components.size());
+    std::array<bool, 2> needs_csr{};
+    std::vector<bool> used(summarize ? right.size() : 0);
+    for (std::size_t i = 0; i < components.size(); ++i) {
+        auto& component = components[i];
+        for (auto row : component.left) component_edges[i] += degree(row);
+        const auto side = summarize ? side_of(component.left.front()) : 0U;
+        result.maximum_component_edges = std::max(result.maximum_component_edges, component_edges[i]);
+        // Compare the rounded assignment objectives, including the private
+        // dummy. A column belongs to one component even if certification fails.
+        component.certified = summarize && !component.dense() &&
+            std::ranges::all_of(component.left, [&](Position row) {
+                const auto [weight, runner_up, column] = maxima[row];
+                if (column < 0 || used[column] || !(weight - options.penalty >
+                        std::max(runner_up - options.penalty, std::numeric_limits<double>::denorm_min()))) return false;
+                used[column] = true;
+                return true;
+            });
+        needs_csr[side] |= !component.certified;
+    }
+    if (chunk_builders[0]) {
+        for (unsigned side = 0; side < chunk_builders.size(); ++side)
+            if (!needs_csr[side]) chunk_builders[side].reset();
+        for (unsigned side = 0; side < chunk_builders.size(); ++side) {
+            auto& stage = chunk_builders[side];
+            if (!stage) continue;
+            std::vector<f40_assignment::ChunkedCsrBuilderV2::ComponentRows> rows;
+            std::vector<std::size_t> indices;
+            for (std::size_t i = 0; i < components.size(); ++i) {
+                const auto& component = components[i];
+                if (summarize && side_of(component.left.front()) != side) continue;
+                rows.push_back({component.left, !component.dense() && !component.certified &&
+                    component_edges[i] >= f40_assignment::reverse_threshold});
+                indices.push_back(i);
+            }
+            auto compacted = stage->compact(rows, local_right, idle_slots);
+            for (std::size_t i = 0; i < indices.size(); ++i) graphs[indices[i]] = std::move(compacted[i]);
+            stage.reset();
         }
-        graphs = chunk_builder->compact(rows, local_right, idle_slots);
-        chunk_builder.reset();
     } else {
-        graphs.reserve(components.size());
-        for (const auto& component : components) {
-            std::int64_t count = 0;
-            for (auto i : component.left) count += degree(i);
+        for (std::size_t i = 0; i < components.size(); ++i) {
+            const auto& component = components[i];
+            if (component.certified) continue;
             const OpeningWorkerLease workers(idle_slots,
-                count >= f40_assignment::reverse_threshold ? f40_assignment::maximum_workers - 1 : 0);
-            graphs.push_back(builder->compact(component.left, local_right, workers.count()));
+                component_edges[i] >= f40_assignment::reverse_threshold ? f40_assignment::maximum_workers - 1 : 0);
+            graphs[i] = builder->compact(component.left, local_right, workers.count());
         }
         builder.reset();
     }
     for (std::size_t index = 0; index < components.size(); ++index) {
         const auto& component = components[index];
+        const auto push = [&](Position row, Position column, double weight) {
+            const auto& source = left[row];
+            const auto& target = right[column];
+            result.selected.push_back({source.identity, source.sequence, target.identity, target.sequence,
+                weight, target.slot});
+        };
+        if (component.certified) {
+            for (auto row : component.left) {
+                const auto& maximum = maxima[row];
+                push(row, maximum.column, maximum.best);
+            }
+            continue;
+        }
         const auto graph = graphs[index].view();
-        result.maximum_component_edges = std::max(result.maximum_component_edges, graph.offsets.back());
         const auto rows = static_cast<std::int64_t>(component.left.size());
         const auto columns = static_cast<std::int64_t>(component.right.size());
         std::vector<std::int64_t> selected(rows, -1);
@@ -285,15 +350,12 @@ F40Matching match_and_collect_cost(const StockDay& day, std::span<const F40Episo
             const auto column = selected[row];
             if (column < 0) throw std::logic_error("F40 assignment did not account for a left node");
             if (column >= columns) continue;
-            const auto& source = left[component.left[row]];
-            const auto& target = right[component.right[column]];
             const auto last = graph.columns.begin()+graph.offsets[row+1];
             const auto edge = std::lower_bound(graph.columns.begin()+graph.offsets[row], last, column);
             if (edge == last || *edge != column) {
                 throw std::logic_error("F40 optimal edge is missing from the graph");
             }
-            result.selected.push_back({source.identity, source.sequence, target.identity, target.sequence,
-                graph.weights[edge-graph.columns.begin()], target.slot});
+            push(component.left[row], component.right[column], graph.weights[edge-graph.columns.begin()]);
         }
     }
     std::stable_sort(result.selected.begin(), result.selected.end(), [](const auto& a, const auto& b) {
@@ -347,23 +409,46 @@ Observations anchor_support(const StockDay& day, std::span<const szse344::F40Epi
     return result;
 }
 
-std::uint64_t time_window_edges(const StockDay& day, std::span<const szse344::F40Episode> episodes,
-                               std::int64_t wall_ns) {
+std::uint64_t candidate_edge_bound(const StockDay& day, std::span<const szse344::F40Episode> episodes,
+                                   const F40CandidateOptions& options) {
     using namespace szse344;
     if (episodes.empty()) return 0;
-    std::array<std::vector<std::int64_t>, 2> times;
+    std::array<std::vector<const Event*>, 2> orders;
     for (const auto& order : day.replay.orders) {
         const auto& submit = day.events[order.event];
-        if (order.type == OrderType::limit && submit.timestamp >= day.midnight + opening)
-            times[order.side == Side::buy ? 0 : 1].push_back(submit.timestamp);
+        if (order.type == OrderType::limit && submit.timestamp >= day.midnight + opening) {
+            orders[order.side == Side::buy ? 0 : 1].push_back(&submit);
+        }
     }
-    for (auto& side : times) if (!std::is_sorted(side.begin(), side.end())) std::sort(side.begin(), side.end());
+    const auto timestamp = [](const Event* event) { return event->timestamp; };
+    const auto sequence = [](const Event* event) { return static_cast<double>(event->sequence); };
+    std::array<bool, 2> ordered{};
+    for (std::size_t i = 0; i < orders.size(); ++i) {
+        auto& axis = orders[i];
+        if (!std::ranges::is_sorted(axis, {}, timestamp))
+            std::ranges::sort(axis, {}, timestamp);
+        ordered[i] = std::ranges::is_sorted(axis, {}, sequence);
+    }
     std::uint64_t edges = 0;
+    const auto wall_ns = options.wall_ns;
     for (const auto& episode : episodes) {
-        const auto& side = times[episode.side == Side::buy ? 0 : 1];
-        const auto first = std::upper_bound(side.begin(), side.end(), episode.end_time);
+        const auto side = episode.side == Side::buy ? 0 : 1;
+        const auto& axis = orders[side];
+        const auto first = std::ranges::upper_bound(axis, episode.end_time, {}, timestamp);
         const auto latest = episode.end_time > INT64_MAX - wall_ns ? INT64_MAX : episode.end_time + wall_ns;
-        edges += std::upper_bound(first, side.end(), latest) - first;
+        const auto last = std::ranges::upper_bound(first, axis.end(), latest, {}, timestamp);
+        if (!ordered[side]) {
+            edges += last - first;
+            continue;
+        }
+        // The native scorer compares a rounded double sequence difference.
+        // Use that same predicate to bound the reservation on monotone axes.
+        const auto end_sequence = static_cast<double>(episode.end_sequence);
+        const auto begin = std::ranges::upper_bound(first, last, end_sequence, {}, sequence);
+        const auto end = std::partition_point(begin, last, [&](const Event* event) {
+            return sequence(event) - end_sequence <= static_cast<double>(options.maximum_event_gap);
+        });
+        edges += end - begin;
     }
     return edges;
 }
@@ -377,7 +462,7 @@ F40Matching with_f40_reservation(const StockDay& day, std::span<const F40Episode
     auto bytes = f40_reservation(pool, nodes, edges);
     try {
         if (256 * nodes + 32 * edges > minimum_graph_bytes) {
-            edges = time_window_edges(day, episodes, options.wall_ns);
+            edges = candidate_edge_bound(day, episodes, options);
             bytes = f40_reservation(pool, nodes, edges);
         }
         const auto reserved = pool.acquire(bytes, idle_slots);

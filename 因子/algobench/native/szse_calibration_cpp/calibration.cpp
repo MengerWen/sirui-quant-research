@@ -128,6 +128,7 @@ source::Metrics read_day(Cohort& cohort, const Json& day, const Json& manifest, 
     for (const auto& table : plan.tables)
         if (!table.intervals.empty()) throw std::invalid_argument("calibration requires pre-open context");
     prioritize_heavy_stock(plan);
+    const std::set<std::string> priority_codes(plan.priority.begin(), plan.priority.end());
     const auto fetch = [&]() -> source::Fetch {
         if (day.contains("replay_tables")) {
             std::map<std::string, fs::path> paths;
@@ -150,7 +151,8 @@ source::Metrics read_day(Cohort& cohort, const Json& day, const Json& manifest, 
         bytes += rows * (3 * sizeof(szse344::Event) + sizeof(szse344::Order) + 5 * sizeof(szse344::EventSlots));
         const auto proxy = plan.workload.find(input.code);
         const auto priority = proxy == plan.workload.end() ? static_cast<double>(rows) : proxy->second;
-        pipeline.submit(day_index, std::move(input), bytes, priority);
+        const bool first = priority_codes.contains(input.code);
+        pipeline.submit(day_index, std::move(input), bytes, priority, first);
     }, options);
 }
 
@@ -309,6 +311,9 @@ void stream_days(Cohort& cohort, const Json& manifest, const fs::path& root, con
             }
             metrics["source_overlap_with_previous_day_seconds"] = overlap;
             metrics["stock_compute_overlap_with_previous_day_seconds"] = pipeline.overlap_seconds(i);
+            metrics["input_budget_waits"] = pipeline.input_waits(i);
+            metrics["input_budget_wait_seconds"] = pipeline.input_wait_seconds(i);
+            metrics["source_slot_wait_seconds"] = pipeline.source_slot_wait_seconds(i);
             cohort.metrics[cohort.dates[i]] = std::move(metrics);
         }
     }
