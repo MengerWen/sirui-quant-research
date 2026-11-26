@@ -1,4 +1,5 @@
 #include "stage4a_pipeline.hpp"
+#include "sse_priority_pool.hpp"
 
 #include <algorithm>
 #include <sstream>
@@ -130,7 +131,8 @@ void PhaseTrace::append_date(const PhaseTrace& date) {
     recent_scores_ = joined(std::move(recent_scores_), score);
     recent_sources_ = joined(std::move(recent_sources_), source);
     for (const auto phase : {Phase::extract, Phase::score, Phase::clock_encode, Phase::clock_publish,
-            Phase::source_publish, Phase::panel_slot_wait, Phase::clock_publish_wait}) {
+            Phase::source_publish, Phase::panel_slot_wait, Phase::clock_publish_wait, Phase::clock_queue_wait,
+            Phase::clock_cpu_slot_wait, Phase::clock_object_io, Phase::commit_order_wait}) {
         const auto intervals = coalesce(date.spans_[index(phase)]);
         auto& accumulated = spans_[index(phase)];
         accumulated.insert(accumulated.end(), intervals.begin(), intervals.end());
@@ -147,7 +149,8 @@ Json PhaseTrace::profile(bool live, bool async) const {
     const auto sources = spans(Phase::source_publish);
     const auto clock_wait = spans(Phase::clock_publish_wait);
     const auto panel_wait = spans(Phase::panel_slot_wait);
-    const auto publication = joined(joined(clocks, sources), joined(clock_wait, panel_wait));
+    const auto commit_wait = spans(Phase::commit_order_wait);
+    const auto publication = joined(joined(clocks, sources), joined(joined(clock_wait, panel_wait), commit_wait));
     const auto extraction = spans(Phase::extract);
     const auto compute = joined(extraction, scoring);
     const auto merge = spans(Phase::merge);
@@ -162,6 +165,9 @@ Json PhaseTrace::profile(bool live, bool async) const {
         {"final_verify_ms", elapsed(Phase::final_verify)}, {"overlap_saved_ms", clock_overlap + source_parallel},
         {"clock_score_overlap_ms", overlap(clocks, scoring)}, {"clock_source_overlap_ms", overlap(clocks, sources)},
         {"clock_publish_wait_ms", total(clock_wait)}, {"source_score_overlap_ms", overlap(sources, scoring)},
+        {"clock_queue_wait_ms", elapsed(Phase::clock_queue_wait)}, {"clock_cpu_slot_wait_ms", elapsed(Phase::clock_cpu_slot_wait)},
+        {"clock_object_io_ms", elapsed(Phase::clock_object_io)},
+        {"commit_order_wait_ms", total(commit_wait)},
         {"panel_slot_wait_ms", total(panel_wait)}, {"cross_day_overlap_ms", elapsed(Phase::cross_day)},
         {"source_extract_overlap_ms", overlap(sources, extraction)},
         {"publication_exposed_ms", std::max(0.0, total(publication) - overlap(publication, compute))},
@@ -227,8 +233,16 @@ void ClockPublicationWorkers::worker() {
     }
 }
 
+PublicationCpuLease::PublicationCpuLease(PriorityPool* pool) : pool_(pool) {
+    if (pool_) pool_->acquire_publication_cpu();
+}
+
+PublicationCpuLease::~PublicationCpuLease() {
+    if (pool_) pool_->release_publication_cpu();
+}
+
 ClockPublication::ClockPublication(pub::ReceiptStore& store, PhaseTrace& trace, const std::string& day,
-    const fs::path& checkpoint, bool async, ClockPublicationWorkers* workers, OpeningWorkerSlots* cpu,
+    const fs::path& checkpoint, bool async, ClockPublicationWorkers* workers, PriorityPool* cpu,
     std::function<void()> check, std::function<void(std::exception_ptr)> fail)
     : store_(store), trace_(trace), day_(day), relative_("clocks/" + day + "/" + store.identity_sha256() + "/"),
       checkpoint_(checkpoint), workers_(workers), cpu_(cpu), check_(std::move(check)), fail_(std::move(fail)) {
@@ -260,14 +274,18 @@ void ClockPublication::submit(std::shared_ptr<const BuiltClock> clock) {
     const std::lock_guard lock(mutex_);
     if (failure_) std::rethrow_exception(failure_);
     require(queued_.size() < 6, "too many online channel clock submissions");
-    queued_.push_back(workers_->submit([this, channel, clock = std::move(clock)] {
+    const auto submitted = PhaseTrace::now();
+    queued_.push_back(workers_->submit([this, channel, submitted, clock = std::move(clock)]() mutable {
+        // 任务状态会保留到 get()，轴数据只需存活到当前作业结束。
+        const auto axis = std::move(clock);
         try {
+            trace_.record(Phase::clock_queue_wait, submitted);
             {
                 const std::lock_guard lock(mutex_);
                 if (failure_) std::rethrow_exception(failure_);
             }
             if (check_) check_();
-            return Json::object({{channel, publish(*clock)}});
+            return Json::object({{channel, publish(*axis)}});
         } catch (...) {
             const auto error = std::current_exception();
             {
@@ -281,14 +299,11 @@ void ClockPublication::submit(std::shared_ptr<const BuiltClock> clock) {
 }
 
 Json ClockPublication::publish(const BuiltClock& clock) {
-    const auto permit = [&] {
-        if (cpu_) cpu_->acquire();
-        const auto release = [](OpeningWorkerSlots* slots) { slots->release(); };
-        return std::unique_ptr<OpeningWorkerSlots, decltype(release)>(cpu_, release);
-    };
     auto payload = [&] {
-        const auto cpu = permit();
+        const auto waiting = PhaseTrace::now();
+        const PublicationCpuLease cpu(cpu_);
         const auto begin = PhaseTrace::now();
+        if (cpu_) trace_.record(Phase::clock_cpu_slot_wait, waiting, begin);
         auto bytes = encode_clock(clock.axis);
         trace_.record(Phase::clock_encode, begin);
         return bytes;
@@ -301,6 +316,7 @@ Json ClockPublication::publish(const BuiltClock& clock) {
         const auto key = store_.object_key(path);
         const auto expected = pub::hash_bytes(bytes);
         require(expected.bytes <= limit, "online channel object exceeds readback limit: " + key);
+        const auto io_started = PhaseTrace::now();
         try {
             std::istringstream stream(std::move(bytes));
             store_.objects().put(key, stream, expected, pub::WriteMode::create_only);
@@ -308,6 +324,7 @@ Json ClockPublication::publish(const BuiltClock& clock) {
             // 只接受上次尝试留下的相同对象。
         }
         auto readback = pub::read_object(store_.objects(), key, limit);
+        trace_.record(Phase::clock_object_io, io_started);
         require(readback && readback->digest == expected, "online channel readback SHA-256 or size differs: " + key);
         return std::move(*readback);
     };
@@ -320,8 +337,10 @@ Json ClockPublication::publish(const BuiltClock& clock) {
     require(signed_manifest == identity, "online channel independent manifest readback differs: " + manifest_key);
     trace_.record(Phase::clock_publish, start);
     {
-        const auto cpu = permit();
+        const auto waiting = PhaseTrace::now();
+        const PublicationCpuLease cpu(cpu_);
         const auto verify_started = PhaseTrace::now();
+        if (cpu_) trace_.record(Phase::clock_cpu_slot_wait, waiting, verify_started);
         const auto restored = decode_clock(readback.bytes, signed_manifest, day_);
         require(restored.number == clock.axis.number && restored.source_sha == clock.axis.source_sha,
             "online channel readback identity differs: " + relative);

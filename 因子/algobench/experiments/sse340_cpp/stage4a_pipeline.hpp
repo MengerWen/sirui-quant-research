@@ -13,7 +13,7 @@ namespace sse340::driver {
 
 enum class Phase {
     extract, clock_build, clock_encode, clock_publish, score, source_publish, panel_slot_wait, clock_publish_wait,
-    cross_day, merge, final_verify, io, count
+    clock_queue_wait, clock_cpu_slot_wait, clock_object_io, commit_order_wait, cross_day, merge, final_verify, io, count
 };
 using Tick = std::chrono::steady_clock::time_point;
 
@@ -51,10 +51,23 @@ private:
     std::vector<std::jthread> workers_;
 };
 
+class PriorityPool;
+
+class PublicationCpuLease {
+public:
+    explicit PublicationCpuLease(PriorityPool* pool);
+    ~PublicationCpuLease();
+    PublicationCpuLease(const PublicationCpuLease&) = delete;
+    PublicationCpuLease& operator=(const PublicationCpuLease&) = delete;
+
+private:
+    PriorityPool* pool_;
+};
+
 class ClockPublication {
 public:
     ClockPublication(pub::ReceiptStore& store, PhaseTrace& trace, const std::string& day, const fs::path& checkpoint,
-        bool async, ClockPublicationWorkers* workers = nullptr, OpeningWorkerSlots* cpu = nullptr,
+        bool async, ClockPublicationWorkers* workers = nullptr, PriorityPool* cpu = nullptr,
         std::function<void()> check = {}, std::function<void(std::exception_ptr)> fail = {});
     ~ClockPublication();
     bool ready() const;
@@ -72,7 +85,7 @@ private:
     Json clocks_ = Json::object();
     std::optional<ClockPublicationWorkers> own_workers_;
     ClockPublicationWorkers* workers_;
-    OpeningWorkerSlots* cpu_;
+    PriorityPool* cpu_;
     std::function<void()> check_;
     std::function<void(std::exception_ptr)> fail_;
     std::mutex mutex_;

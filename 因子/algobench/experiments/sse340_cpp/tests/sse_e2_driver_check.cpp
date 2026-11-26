@@ -93,26 +93,42 @@ void s3_campaign(const fs::path& root, const fs::path& driver) {
     campaign["prefetch_days"] = 1;
     const auto manifest = root / "loopback.json";
     const auto result_path = root / "loopback-result.json";
-    const auto configure = [&](const std::string& prefix) {
+    const auto configure = [&](const std::string& prefix, const fs::path& baseline_core = {}) {
         campaign["days"] = Json::array();
+        const bool pressure = prefix.starts_with("pressure");
+        campaign["slots"] = pressure ? 10 : 16;
+        campaign["prefetch_days"] = pressure ? 2 : 1;
         for (const auto* date : campaign_dates) {
             const auto dir = root / "campaign" / date;
             auto day = json(dir / "day.json");
             day["scratch_root"] = (root / "loopback-scratch").string();
             day["resources"].erase("graph_overrides");
-            if (date == campaign_dates.back()) day["resources"]["query_workers"] = 16;
+            if (pressure) {
+                day["resources"]["query_workers"] = 1;
+                day["resources"]["heavy_rows"] = 0;
+                // 模拟大页与频道钟的预留，实物仍使用小型回放。
+                day["resources"]["page_bytes"] = 4 * gib;
+                day["resources"]["pending_packet_bytes"] = 4 * gib;
+                day["resources"]["fast_clock_bytes"] = 9 * gib;
+            } else if (date == campaign_dates.back()) day["resources"]["query_workers"] = 16;
+            if (!baseline_core.empty()) day["page_core"] = sign(baseline_core);
             day["store"] = {{"backend", "s3"}, {"endpoint", mock.endpoint()}, {"bucket", "a2mock"}, {"prefix", prefix}};
             write(dir / "loopback.json", day);
             campaign["days"].push_back((dir / "loopback.json").string());
         }
         write(manifest, campaign);
     };
-    const auto run = [&](const fs::path& executable, bool delay = false) {
+    const auto run = [&](const fs::path& executable, bool delay = false, const fs::path& core = {}) {
         std::cout.flush();
         const auto pid = fork();
         require(pid >= 0, "cannot fork SSE campaign fixture");
         if (!pid) {
             if (!std::freopen(result_path.c_str(), "w", stdout)) _exit(126);
+            if (!core.empty()) {
+                const auto* original = std::getenv("LD_LIBRARY_PATH");
+                const auto paths = core.parent_path().string() + (original ? ":" + std::string(original) : "");
+                if (setenv("LD_LIBRARY_PATH", paths.c_str(), 1)) _exit(126);
+            }
             if (delay)
                 execl(executable.c_str(), executable.c_str(), "campaign", manifest.c_str(),
                     "--test-heavy-delay-ms", "650", "--test-io-delay-ms", "75", nullptr);
@@ -164,6 +180,20 @@ void s3_campaign(const fs::path& root, const fs::path& driver) {
     require(run(driver) == 0 && json(result_path).at("metrics").at("scored_stocks") == 0,
         "five-day loopback S3 readback rescored an accepted date");
 
+    configure("pressure");
+    require(run(driver, true) == 0, "five-day shared-slot publication pressure fixture failed");
+    const auto pressure = json(result_path);
+    write(root / "loopback-pressure-result.json", pressure);
+    const auto& pressure_metrics = pressure.at("metrics");
+    require(pressure_metrics.at("memory_backpressure_waits") == 0 &&
+        pressure_metrics.at("unused_clock_reservation_returned_bytes") > 44 * gib &&
+        pressure_metrics.at("publication_exposed_ms").get<double>() < 500.0 * campaign_dates.size(),
+        "five-day publication pressure exceeded the exposure or reservation bounds");
+    for (const auto& day : pressure.at("days")) {
+        const auto& profile = day.at("run_profile");
+        require(profile.at("clock_score_overlap_ms") > 0 && profile.at("publication_exposed_ms") < 500.0,
+            "delayed day lost same-date overlap or exceeded 500 ms of publication exposure");
+    }
     const auto read_commit = [&](const std::string& prefix, const std::string& date) {
         auto bytes = pub::read_object(*store, marker(prefix, date), 4 * mib);
         require(bytes.has_value(), "missing loopback S3 COMMIT");
@@ -191,6 +221,27 @@ void s3_campaign(const fs::path& root, const fs::path& driver) {
         for (const auto& binding : commit.at("clock_receipts"))
             for (const auto* role : {"payload", "manifest"})
                 (void)read_bound(clock_key("sse", date, commit, binding.at(role)), binding.at(role));
+    }
+
+    if (const auto* baseline = std::getenv("SSE340_W45_BASELINE_DRIVER")) {
+        const auto core = fs::path(baseline).parent_path() / "libsse340_page_core.so";
+        configure("pressure-baseline", core);
+        require(run(baseline, true, core) == 0, "pre-change five-day shared-slot pressure fixture failed");
+        write(root / "loopback-pressure-baseline-result.json", json(result_path));
+        for (const std::string date : campaign_dates) {
+            const auto before = read_commit("pressure-baseline", date);
+            const auto after = read_commit("pressure", date);
+            require(read_bound(panel_key("pressure-baseline", date), before.at("panel")) ==
+                read_bound(panel_key("pressure", date), after.at("panel")), "pressure fixture panel bytes differ");
+            for (const auto& [channel, clocks] : before.at("clock_receipts").items()) {
+                for (const auto* role : {"payload", "manifest"}) {
+                    const auto& old_object = clocks.at(role);
+                    const auto& new_object = after.at("clock_receipts").at(channel).at(role);
+                    require(read_bound(clock_key("pressure-baseline", date, before, old_object), old_object) ==
+                        read_bound(clock_key("pressure", date, after, new_object), new_object), "pressure fixture clock bytes differ");
+                }
+            }
+        }
     }
 
     if (const auto* baseline = std::getenv("SSE340_E2_BASELINE_DRIVER")) {

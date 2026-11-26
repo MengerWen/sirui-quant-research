@@ -208,7 +208,7 @@ struct SyntheticStock {
     }
 };
 
-void check_bbo(Bbo old) {
+void check_bbo(Bbo old, bool measure_all_workers) {
     constexpr Integer sell_cancels = 1024, sell_replacements = 576, sell_quotes = 200;
     constexpr Integer buy_cancels = 24, buy_replacements = 64, buy_quotes = 32;
     SyntheticStock data(sell_cancels + sell_replacements + buy_cancels + buy_replacements);
@@ -282,14 +282,18 @@ void check_bbo(Bbo old) {
     } catch (const OpeningBudgetExceeded&) { rejected = true; }
     verify_slots(slots, 15);
     check(rejected, "BBO did not reject a genuinely insufficient graph budget");
-    benchmark("bbo_skew", [&](bool revised) {
-        OpeningWorkerSlots permits(15);
-        StreamTimings timing{};
-        if (revised) opening_bbo_matches(data.stock, moves, options, tight_budget, &permits, {}, {}, &timing);
-        else old(data.stock, moves, options, tight_budget, &permits, {}, {}, &timing);
-        verify_slots(permits, 15);
-        return timing[f42_own_sell_scan_ns] / 1e9;
-    });
+    for (const int threads : {1, 4, 16}) {
+        if (!measure_all_workers && threads != 16) continue;
+        const auto label = "bbo_skew_" + std::to_string(threads) + "T";
+        benchmark(label.c_str(), [&](bool revised) {
+            OpeningWorkerSlots permits(threads - 1);
+            StreamTimings timing{};
+            if (revised) opening_bbo_matches(data.stock, moves, options, tight_budget, &permits, {}, {}, &timing);
+            else old(data.stock, moves, options, tight_budget, &permits, {}, {}, &timing);
+            verify_slots(permits, threads - 1);
+            return timing[f42_own_sell_scan_ns] / 1e9;
+        });
+    }
 }
 
 void check_f40(decltype(&match_f40_opening) old) {
@@ -401,7 +405,8 @@ void check_repost(Repost old) {
         std::vector<std::pair<std::size_t, OpeningPairWinner>> evidence;
         std::vector<Score> scores;
     };
-    const auto invoke = [&](bool revised, OpeningWorkerSlots* slots, int* workers) {
+    const auto invoke = [&](bool revised, OpeningWorkerSlots* slots, int* workers,
+        const std::function<void(int)>& initial_workers = {}) {
         Result out;
         const auto score = [&](Integer id, std::size_t f, double value, bool known) {
             out.scores.emplace_back(id, f, value, known);
@@ -409,32 +414,20 @@ void check_repost(Repost old) {
         const auto evidence = [&](std::size_t f, const OpeningPairWinner& winner) {
             out.evidence.emplace_back(f, winner);
         };
-        out.value = revised ? opening_repost_factors(data.stock, options, score, evidence, slots, tight_budget, workers)
+        out.value = revised ? opening_repost_factors(data.stock, options, score, evidence, slots, tight_budget, workers, initial_workers)
                             : old(data.stock, options, score, evidence);
         return out;
     };
-    // Exhaust the initial leases, then return six held slots while the work is live.
+    // 初始借位后归还工位，后续只允许评分块之间的弹性调度借用。
     const auto expected = invoke(false, nullptr, nullptr);
     OpeningWorkerSlots slots(2);
-    std::atomic_bool observed_initial{false};
-    std::jthread release([&](std::stop_token stop) {
-        while (!stop.stop_requested()) {
-            if (!slots.try_acquire()) {
-                observed_initial.store(true, std::memory_order_release);
-                std::this_thread::sleep_for(std::chrono::milliseconds(80));
-                slots.release(6);
-                return;
-            }
-            slots.release();
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        }
-    });
     int workers = 0;
-    const auto actual = invoke(true, &slots, &workers);
-    release.request_stop();
-    release.join();
+    const auto actual = invoke(true, &slots, &workers, [&](int initial) {
+        check(initial == 3, "unexpected initial repost work slots");
+        slots.release(6);
+    });
     verify_slots(slots, 8);
-    check(observed_initial.load(std::memory_order_acquire) && workers > 3, "repost did not expand after starting");
+    check(workers > 3, "repost did not expand after starting");
     Audit audit;
     audit.compare(fields(expected.value), fields(actual.value));
     audit.compare(expected.evidence.size(), actual.evidence.size());
@@ -453,7 +446,7 @@ void check_repost(Repost old) {
     });
 }
 
-OpeningReplay full_replay(const Window& window) {
+OpeningReplay full_replay(const Window& window, bool asymmetric) {
     std::vector<Event> events;
     const auto add = [&](Integer t, Side side, Integer id, Integer qty, Integer price) {
         events.push_back({0, window.start + t * 1000, qty, price, id, 0, 0, Kind::order, side, 'L'});
@@ -470,7 +463,7 @@ OpeningReplay full_replay(const Window& window) {
         add(i, Side::buy, 100 + i, 120, 99'900);
     for (Integer i = 0; i < 64; ++i)
         add(i, Side::sell, 10 + i, 120, 102'600);
-    for (Integer i = 0; i < 900; ++i) {
+    for (Integer i = 0; i < (asymmetric ? 320 : 900); ++i) {
         const auto t = 10'000 + 100 * i, id = 10'000 + 2 * i;
         const auto price = 101'800 + i % 7 * 100;
         add(t, Side::sell, id, 120, price);
@@ -483,12 +476,27 @@ OpeningReplay full_replay(const Window& window) {
     }
     for (Integer i = 0; i < 160; ++i)
         add(100'000 + i, Side::buy, 13'000 + i, 120, 100'100);
-    for (Integer i = 0; i < 4600; ++i)
+    for (Integer i = 0; i < (asymmetric ? 1100 : 4600); ++i)
         add(100'000 + i, Side::sell, 20'000 + i, 120, 101'800 + i % 7 * 100);
     for (Integer i = 0; i < 64; ++i)
         cancel(110'000 + i * 200, Side::sell, 10 + i);
     for (Integer i = 0; i < 16; ++i)
         cancel(110'001 + i * 200, Side::buy, 100 + i);
+    if (asymmetric) {
+        // 后续卖盘各有独立指派分量。首段的撤单和盘口变动保留重 F42 工作。
+        for (Integer block = 0; block < 5; ++block) {
+            const auto time = 20'000'000 + block * 2'000'000, id_base = 100'000 + block * 10'000;
+            const auto price_at = [&](Integer i) { return 101'700 - block * 200 + i % 7 * 10; };
+            for (Integer i = 0; i < 1'600; ++i) {
+                const auto t = time + 8 * i, id = id_base + 2 * i;
+                const auto price = price_at(i);
+                add(t, Side::sell, id, 120, price);
+                trade(t + 1, id + 1, id, price);
+            }
+            for (Integer i = 0; i < 2'600; ++i)
+                add(time + 100'000 + i, Side::sell, id_base + 4'000 + i, 120, price_at(i));
+        }
+    }
     std::stable_sort(events.begin(), events.end(), [](const auto& a, const auto& b) { return a.ts < b.ts; });
     for (std::size_t i = 0; i < events.size(); ++i) events[i].seq = static_cast<Integer>(3 * i + 10);
     const auto clock = single_stock_clock(events, window);
@@ -524,14 +532,14 @@ void compare_full(Audit& audit, const OpeningScoredStock& a, const OpeningScored
     audit.compare(counts(a.matching), counts(b.matching));
 }
 
-void check_full(decltype(&opening_scored_orders) old, const char* runtime) {
+void check_full(decltype(&opening_scored_orders) old, const char* runtime, bool asymmetric, bool measure) {
     const Window window(172'160'640 * 10'000'000'000LL);
-    const auto replay = full_replay(window);
+    const auto replay = full_replay(window, asymmetric);
     auto p = OpeningRuntime(runtime).resolve("600704", opening_date(window.day));
     p.f40.wall_ns = second;
     p.f40.maximum_event_gap = 30'000;
-    p.f40.maximum_price_gap = 0.0;
-    p.f40.event_scale = 1e15;
+    p.f40.maximum_price_gap = asymmetric ? 7.0 : 0.0;
+    p.f40.event_scale = asymmetric ? 25'000.0 : 1e15;
     const auto expected = old(replay, window, p, {tight_budget});
     std::cout << "full baseline orders=" << expected.orders.size() << " f40_episodes=" << expected.matching.f40_episodes
         << " f40_eligible=" << expected.matching.f40_eligible << " f40_positive=" << expected.matching.f40_positive
@@ -543,14 +551,18 @@ void check_full(decltype(&opening_scored_orders) old, const char* runtime) {
     for (const int threads : {1, 4, 16}) {
         OpeningWorkerSlots slots(threads - 1);
         StreamTimings timing{};
+        std::uint64_t overlap_ns = 0;
         unsigned graph_admissions = 0;
         const OpeningGraphAdmission admit{tight_budget, [&](Integer bytes, const auto& work) {
             ++graph_admissions;
             check(bytes > 0 && bytes <= tight_budget, "invalid estimated stock graph budget");
             work(bytes);
         }};
-        const auto actual = opening_scored_orders_admitted(replay, window, p, {tight_budget, &slots, &timing}, admit);
-        check(graph_admissions == 2, "matching did not acquire two stage-local graph reservations");
+        const auto actual = opening_scored_orders_admitted(replay, window, p,
+            {tight_budget, &slots, &timing}, admit, overlap_ns);
+        const bool concurrent = asymmetric && threads > 1;
+        check(!concurrent || (graph_admissions == 1 && overlap_ns > 0), "F42 did not overlap the large F40 assignment");
+        check(concurrent || overlap_ns == 0, "unexpected concurrent matching");
         verify_slots(slots, threads - 1);
         Audit audit;
         compare_full(audit, expected, actual);
@@ -558,15 +570,19 @@ void check_full(decltype(&opening_scored_orders) old, const char* runtime) {
         std::cout << "full orders=" << actual.orders.size() << " f40_positive=" << actual.matching.f40_positive
             << " bbo_edges=" << actual.matching.bbo_edges[0] + actual.matching.bbo_edges[1]
             << " template_winners=" << actual.template_winners.size() << " f40_workers=" << timing[f40_workers]
-            << " bbo_workers=" << timing[f42_workers] << std::endl;
+            << " bbo_workers=" << timing[f42_workers] << " graph_admissions=" << graph_admissions
+            << " f40_sell_solve_s=" << timing[f40_sell_solve_ns] / 1e9
+            << " f42_match_s=" << timing[f42_match_ns] / 1e9 << " overlap_s=" << overlap_ns / 1e9 << std::endl;
     }
-    for (const int threads : {1, 16}) {
-        benchmark(threads == 1 ? "full_scoring_1T" : "full_scoring_16T", [&](bool revised) {
+    if (!measure) return;
+    for (const int threads : {1, 4, 16}) {
+        const auto label = std::string(asymmetric ? "f40_f42_overlap_" : "full_scoring_") + std::to_string(threads) + "T";
+        benchmark(label.c_str(), [&](bool revised) {
             OpeningWorkerSlots permits(threads - 1);
             StreamTimings timing{};
             (revised ? opening_scored_orders : old)(replay, window, p, {tight_budget, &permits, &timing});
             verify_slots(permits, threads - 1);
-            return timing[f42_own_sell_scan_ns] / 1e9;
+            return timing[f42_match_ns] / 1e9;
         });
     }
 }
@@ -575,21 +591,24 @@ void check_full(decltype(&opening_scored_orders) old, const char* runtime) {
 
 int main(int argc, char** argv) {
     try {
-        check(argc == 4, "usage: sse340_stage4b_extreme_check BASELINE_SO RUNTIME_JSON bbo|f40|f40-components|repost|full|all");
+        check(argc == 4, "usage: sse340_stage4b_extreme_check BASELINE_SO RUNTIME_JSON bbo|f40|f40-components|repost|full|overlap|all");
         const Baseline base(argv[1]);
         const std::string_view suite(argv[3]);
         if (suite == "bbo" || suite == "all")
-            check_bbo(base.lookup<Bbo>("_ZN6sse34019opening_bbo_matchesERKNS_21OpeningCandidateStockESt4spanIKNS_14OpeningBboMoveELm18446744073709551615EERKSt5arrayINS_17OpeningBboOptionsELm2EElPSt18counting_semaphoreILl16EERKSt8functionIFvlmdbEERKSF_IFvmRKNS_15OpeningBboMatchEEEPS7_ImLm30EE"));
+            check_bbo(base.lookup<Bbo>("_ZN6sse34019opening_bbo_matchesERKNS_21OpeningCandidateStockESt4spanIKNS_14OpeningBboMoveELm18446744073709551615EERKSt5arrayINS_17OpeningBboOptionsELm2EElPSt18counting_semaphoreILl16EERKSt8functionIFvlmdbEERKSF_IFvmRKNS_15OpeningBboMatchEEEPS7_ImLm30EE"), suite == "bbo");
         if (suite == "f40" || suite == "all")
             check_f40(base.lookup<decltype(&match_f40_opening)>("_ZN6sse34017match_f40_openingERKNS_21OpeningCandidateStockESt4spanIKNS_10F40EpisodeELm18446744073709551615EERKNS_19F40CandidateOptionsElPSt18counting_semaphoreILl16EEbPSt5arrayImLm30EE"));
         if (suite == "f40-components")
             check_f40_components(base.lookup<decltype(&match_f40_opening)>("_ZN6sse34017match_f40_openingERKNS_21OpeningCandidateStockESt4spanIKNS_10F40EpisodeELm18446744073709551615EERKNS_19F40CandidateOptionsElPSt18counting_semaphoreILl16EEbPSt5arrayImLm30EE"));
         if (suite == "repost" || suite == "all")
             check_repost(base.lookup<Repost>("_ZN6sse34022opening_repost_factorsERKNS_21OpeningCandidateStockERKNS_20OpeningRepostOptionsERKSt8functionIFvlmdbEERKS6_IFvmRKNS_17OpeningPairWinnerEEE"));
-        if (suite == "full" || suite == "all")
-            check_full(base.lookup<decltype(&opening_scored_orders)>("_ZN6sse34021opening_scored_ordersERKNS_13OpeningReplayERKNS_6WindowERKNS_22OpeningScoreParametersERKNS_21OpeningScoreResourcesE"), argv[2]);
+        if (suite == "full" || suite == "overlap" || suite == "all") {
+            const auto old = base.lookup<decltype(&opening_scored_orders)>("_ZN6sse34021opening_scored_ordersERKNS_13OpeningReplayERKNS_6WindowERKNS_22OpeningScoreParametersERKNS_21OpeningScoreResourcesE");
+            if (suite != "overlap") check_full(old, argv[2], false, suite == "full");
+            if (suite != "full") check_full(old, argv[2], true, suite == "overlap");
+        }
         check(suite == "all" || suite == "bbo" || suite == "f40" || suite == "f40-components"
-            || suite == "repost" || suite == "full", "unknown Stage 4B suite");
+            || suite == "repost" || suite == "full" || suite == "overlap", "unknown Stage 4B suite");
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << std::endl;

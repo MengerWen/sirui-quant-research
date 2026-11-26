@@ -182,14 +182,17 @@ int main(int argc, char** argv) {
             return 0;
         }
         const bool heavy = argc > 1;
-        const Fixture data(heavy ? 384 : 104, heavy ? 640 : 192, heavy ? 8192 : 2048);
+        const bool stress = heavy && std::string_view(argv[1]) == "stress";
+        const Fixture data(stress ? 1024 : heavy ? 384 : 104,
+            stress ? 2048 : heavy ? 640 : 192, stress ? 32768 : heavy ? 8192 : 2048);
 #ifdef SSE340_RESPONSE_BASELINE
         run(data, 1);
 #else
         const auto one = run(data, 1);
         one.verify(run(data, 4));
         one.verify(run(data, 16));
-        if (one.fingerprint() != (heavy ? 17472812181332168713ULL : 11736144755225477445ULL))
+        const auto fingerprint = stress ? 17393924514292190515ULL : heavy ? 17472812181332168713ULL : 11736144755225477445ULL;
+        if (one.fingerprint() != fingerprint)
             throw std::runtime_error("response fingerprint differs from the frozen baseline");
 #endif
         return 0;

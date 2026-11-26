@@ -146,6 +146,9 @@ OpeningFactorReduction<opening_repost_ids.size()> opening_repost_factors(const O
 OpeningFactorReduction<opening_repost_ids.size()> opening_repost_factors(const OpeningCandidateStock& stock,
     const OpeningRepostOptions& options, const OpeningOrderScoreSink& scores, const OpeningPairEvidenceSink& evidence,
     OpeningWorkerSlots* idle_slots, Integer workspace_bytes, int* workers = nullptr);
+OpeningFactorReduction<opening_repost_ids.size()> opening_repost_factors(const OpeningCandidateStock& stock,
+    const OpeningRepostOptions& options, const OpeningOrderScoreSink& scores, const OpeningPairEvidenceSink& evidence,
+    OpeningWorkerSlots* idle_slots, Integer workspace_bytes, int* workers, const std::function<void(int)>& initial_workers);
 OpeningRepostPairWinners score_opening_reposts_and_pairs(const OpeningCandidateStock& stock,
     const OpeningRepostOptions& options, const OpeningOrderScoreSink& scores,
     OpeningWorkerSlots* idle_slots, Integer workspace_bytes);
@@ -205,5 +208,8 @@ OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::s
     const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, Integer graph_budget_bytes,
     OpeningWorkerSlots* idle_slots, const OpeningOrderScoreSink& scores, const OpeningBboEvidenceSink& retained,
     StreamTimings* timings, OpeningBboDiagnostics* diagnostics, OpeningBboReplacementStats* replacement_stats);
+OpeningBboMatches opening_bbo_matches_shared(const OpeningCandidateStock&, std::span<const OpeningBboMove>,
+    const std::array<OpeningBboOptions, opening_bbo_ids.size()>&, opening_cpp::OpeningGraphBudget&,
+    OpeningWorkerSlots*, const OpeningOrderScoreSink&, StreamTimings*);
 
 }  // namespace sse340

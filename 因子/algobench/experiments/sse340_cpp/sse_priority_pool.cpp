@@ -110,16 +110,17 @@ auto PriorityPool::day(std::size_t index) -> Day& {
     return *found;
 }
 
-void PriorityPool::begin(std::size_t index, std::uint64_t bytes, std::uint64_t compute_limit, Work publish) {
+void PriorityPool::begin(std::size_t index, std::uint64_t bytes, std::uint64_t compute_limit, Work publish,
+    std::uint64_t clock_bytes) {
     std::unique_lock lock(lock_);
-    require(bytes <= bytes_, "day exceeds shared memory budget");
+    require(clock_bytes <= bytes && bytes <= bytes_, "day exceeds shared memory budget");
     memory_waits_ += !can_retain(bytes);
     changed_.wait(lock, [&] {
         return stopped_ || (days_.size() < prefetch_ && resident_ < prefetch_ + 1 && can_retain(bytes));
     });
     rethrow();
     require(!closed_ && (days_.empty() || index > days_.back().index), "fast dates are out of order");
-    days_.push_back(Day{index, {std::move(publish), bytes}, {}, compute_limit});
+    days_.push_back(Day{index, {std::move(publish), bytes - clock_bytes}, {}, compute_limit, 0, clock_bytes});
     admit(bytes);
     peak_resident_ = std::max(peak_resident_, ++resident_);
 }
@@ -176,10 +177,15 @@ bool PriorityPool::priority_waiting() const {
     return false;
 }
 
-void PriorityPool::seal(std::size_t index) {
+void PriorityPool::seal(std::size_t index, std::uint64_t retained_clock_bytes) {
     const std::lock_guard lock(lock_);
     rethrow();
-    day(index).sealed = true;
+    auto& item = day(index);
+    require(!item.sealed && retained_clock_bytes <= item.clock_bytes, "invalid sealed clock reservation");
+    const auto returned = item.clock_bytes - retained_clock_bytes;
+    memory_ -= returned;
+    clock_reservation_returned_ += returned;
+    item.sealed = true;
     ready();
 }
 
@@ -193,7 +199,7 @@ void PriorityPool::acquire_service(unsigned slots, std::uint64_t bytes, std::opt
     ++service_waiters_;
     wait_for_slots(lock, [&](bool& waiting_for_core) {
         if (stopped_) return true;
-        if (slots > slots_ - active_ || priority_waiting()) return false;
+        if (publication_waiters_ || slots > slots_ - active_ || priority_waiting()) return false;
         if (take_slots(slots)) return true;
         waiting_for_core = true;
         return false;
@@ -222,6 +228,25 @@ void PriorityPool::release_service(unsigned slots, std::uint64_t bytes, bool pub
     changed_.notify_all();
 }
 
+void PriorityPool::acquire_publication_cpu() {
+    std::unique_lock lock(lock_);
+    ++publication_waiters_;
+    wait_for_slots(lock, [&](bool& waiting_for_core) {
+        if (stopped_ || take_slots(1)) return true;
+        waiting_for_core = true;
+        return false;
+    });
+    --publication_waiters_;
+    changed_.notify_all();
+    rethrow();
+}
+
+void PriorityPool::release_publication_cpu() {
+    const std::lock_guard lock(lock_);
+    permits_.release();
+    changed_.notify_all();
+}
+
 auto PriorityPool::next_publication() -> std::optional<Publication> {
     std::unique_lock lock(lock_);
     changed_.wait(lock, [&] { return stopped_ || !ready_.empty() || (closed_ && days_.empty()); });
@@ -236,6 +261,12 @@ void PriorityPool::published(std::uint64_t reservation) {
     const std::lock_guard lock(lock_);
     --resident_;
     memory_ -= reservation;
+    changed_.notify_all();
+}
+
+void PriorityPool::release_publication_memory(std::uint64_t bytes) {
+    const std::lock_guard lock(lock_);
+    memory_ -= bytes;
     changed_.notify_all();
 }
 
@@ -275,7 +306,7 @@ void PriorityPool::worker() {
             };
             wait_for_slots(lock, [&](bool& waiting_for_core) {
                 if (stopped_ || (closed_ && days_.empty())) return true;
-                if (service_waiters_ && !priority_waiting()) return false;
+                if (publication_waiters_ || (service_waiters_ && !priority_waiting())) return false;
                 const auto [date, kind] = find();
                 if (date == 2) return false;
                 auto& item = days_[date];
@@ -371,7 +402,8 @@ Json PriorityPool::metrics() {
         {"peak_resident_days", peak_resident_}, {"peak_reserved_bytes", peak_memory_},
         {"matching_pool_bytes", matching_bytes_}, {"peak_matching_reserved_bytes", matching_peak_},
         {"matching_backpressure_waits", matching_waits_},
-        {"memory_backpressure_waits", memory_waits_}, {"priority_0_starts", priority_starts_},
+        {"memory_backpressure_waits", memory_waits_}, {"unused_clock_reservation_returned_bytes", clock_reservation_returned_},
+        {"priority_0_starts", priority_starts_},
         {"priority_0_overtakes", priority_overtakes_}, {"priority_0_reclaims", priority_reclaims_},
         {"next_day_starts", borrowed_}, {"next_day_starts_during_oldest_heavy", borrowed_during_heavy_},
         {"stock_compute_overlap_seconds", overlap_}, {"compute_publish_overlap_seconds", publish_overlap_},
