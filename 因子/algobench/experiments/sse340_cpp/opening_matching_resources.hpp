@@ -2,8 +2,6 @@
 
 #include "../../native/opening_cpp/opening_matching_resources.hpp"
 
-#include <condition_variable>
-
 namespace sse340 {
 using opening_cpp::OpeningWorkerSlots;
 using opening_cpp::OpeningMatchClock;
@@ -19,39 +17,54 @@ using OpeningGraphResize = std::function<bool(std::int64_t)>;
 class OpeningBboMemoryGate {
 public:
     OpeningBboMemoryGate(std::int64_t capacity, std::int64_t f40)
-        : capacity_(capacity), f40_(f40) {}
+        : f40_(f40), state_(std::uint64_t(capacity - f40) | (f40 ? 0 : f40_finished)) {}
 
     void acquire(std::int64_t bytes) {
-        std::unique_lock lock(mutex_);
-        const auto fits = [&] { return bytes <= capacity_ - f40_ - bbo_; };
-        if (f40_ && !fits()) {
-            ++waits_;
-            changed_.wait(lock, [&] { return !f40_ || fits(); });
+        auto state = state_.load(std::memory_order_relaxed);
+        bool waited = false;
+        const auto needed = static_cast<std::uint64_t>(bytes);
+        while (true) {
+            if (needed <= (state & ~f40_finished)) {
+                if (state_.compare_exchange_weak(state, state - needed, std::memory_order_relaxed)) return;
+                continue;
+            }
+            if (state & f40_finished) throw OpeningBudgetExceeded();
+            if (!waited) {
+                waits_.fetch_add(1);
+                waited = true;
+                // Publish the waiter before rechecking availability. A release
+                // must either see the waiter or be visible to this recheck.
+                state = state_.load();
+                continue;
+            }
+            state_.wait(state, std::memory_order_relaxed);
+            state = state_.load(std::memory_order_relaxed);
         }
-        if (!fits()) throw OpeningBudgetExceeded();
-        bbo_ += bytes;
     }
 
     void release(std::int64_t bytes) {
-        const std::lock_guard lock(mutex_);
-        bbo_ -= bytes;
-        if (f40_) changed_.notify_all();
+        const auto previous = state_.fetch_add(bytes);
+        if (!(previous & f40_finished) && waits_.load()) state_.notify_all();
     }
 
     void finish_f40() {
-        const std::lock_guard lock(mutex_);
-        f40_ = 0;
-        changed_.notify_all();
+        auto state = state_.load(std::memory_order_relaxed);
+        while (!(state & f40_finished)) {
+            if (state_.compare_exchange_weak(state, (state + f40_) | f40_finished, std::memory_order_relaxed)) {
+                state_.notify_all();
+                return;
+            }
+        }
     }
 
-    // 只在全部 F42 工位已归还后读取。
-    unsigned waits() const { return waits_; }
+    // Count reservation requests that encountered F40 memory pressure.
+    unsigned waits() const { return waits_.load(std::memory_order_relaxed); }
 
 private:
-    const std::int64_t capacity_;
-    std::int64_t f40_, bbo_{};
-    unsigned waits_{};
-    std::mutex mutex_;
-    std::condition_variable changed_;
+    static constexpr std::uint64_t f40_finished = std::uint64_t{1} << 63;
+    const std::uint64_t f40_;
+    // The high bit publishes F40 completion together with the released bytes.
+    std::atomic<std::uint64_t> state_;
+    std::atomic<unsigned> waits_{};
 };
 }
