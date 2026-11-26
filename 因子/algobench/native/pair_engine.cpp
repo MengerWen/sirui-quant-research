@@ -2405,6 +2405,77 @@ struct BorrowedWeightRows {
     }
 };
 
+using F40CompleteRows = BorrowedWeightRows<std::int64_t, std::int32_t>;
+
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+// 批量计算独立的松弛代价，再按 CSR 顺序应用。批内列互异，
+// 因此处理前一条边只可能收紧自由端点的上界。
+template<bool Dense>
+[[gnu::target("avx512f")]]
+static inline __attribute__((always_inline)) unsigned f40_relaxation_lanes(
+        const F40CompleteRows::Row& row, std::int64_t first, std::int64_t begin, __mmask8 pending,
+        const std::uint64_t* seen, const double* dual, const double* distance,
+        std::uint64_t initial_visit, double offset, double bound, double* values) {
+    __m256i columns;
+    __mmask8 known;
+    __m512d prices;
+    if constexpr (Dense) {
+        prices = _mm512_loadu_pd(dual + begin);
+    } else {
+        columns = _mm256_sub_epi32(_mm256_loadu_si256(
+            reinterpret_cast<const __m256i*>(row.columns + first)), _mm256_set1_epi32(row.origin));
+        const auto visit = _mm512_mask_i32gather_epi64(_mm512_setzero_si512(), 0xff, columns, seen, 8);
+        const auto visited = _mm512_and_si512(visit, _mm512_set1_epi64(-4));
+        known = _mm512_cmpeq_epi64_mask(visited, _mm512_set1_epi64(initial_visit));
+        pending &= ~(known & _mm512_test_epi64_mask(visit, _mm512_set1_epi64(2)));
+        if (!pending) return 0;
+        prices = _mm512_mask_i32gather_pd(_mm512_setzero_pd(), pending, columns, dual, 8);
+    }
+    const auto weights = _mm512_loadu_pd(row.weights + first);
+    const auto costs = _mm512_xor_si512(_mm512_castpd_si512(_mm512_sub_pd(weights, _mm512_set1_pd(row.penalty))),
+        _mm512_set1_epi64(std::numeric_limits<std::int64_t>::min()));
+    const auto candidate = _mm512_sub_pd(_mm512_sub_pd(_mm512_castsi512_pd(costs), prices), _mm512_set1_pd(offset));
+    pending &= _mm512_cmp_pd_mask(candidate, _mm512_set1_pd(bound), _CMP_NGT_UQ);
+    if (!pending) return 0;
+    if constexpr (Dense) {
+        const auto visit = _mm512_loadu_si512(seen + begin);
+        known = _mm512_cmpeq_epi64_mask(_mm512_and_si512(visit, _mm512_set1_epi64(-4)),
+            _mm512_set1_epi64(initial_visit));
+    }
+    const auto infinity = _mm512_set1_pd(std::numeric_limits<double>::infinity());
+    const auto old = Dense ? _mm512_mask_loadu_pd(infinity, known & pending, distance + begin)
+        : _mm512_mask_i32gather_pd(infinity, known & pending, columns, distance, 8);
+    pending &= _mm512_cmp_pd_mask(candidate, old, _CMP_LT_OQ);
+    if (pending) _mm512_storeu_pd(values, candidate);
+    return pending;
+}
+
+[[gnu::target("avx512f")]]
+std::uint64_t f40_relaxations(const F40CompleteRows::Row& row, std::int64_t first, unsigned count,
+        std::int64_t begin, std::uint64_t active,
+        const std::uint64_t* seen, const double* dual, const double* distance,
+        std::uint64_t initial_visit, double offset, double bound, double (&values)[64]) {
+    std::uint64_t selected = 0;
+    if (begin >= 0) {
+        while (active) {
+            const auto position = std::countr_zero(active) & ~7U;
+            const auto lanes = f40_relaxation_lanes<true>(row, first + position, begin + position,
+                static_cast<__mmask8>(active >> position), seen, dual, distance, initial_visit,
+                offset, bound, values + position);
+            selected |= std::uint64_t{lanes} << position;
+            active &= ~(std::uint64_t{0xff} << position);
+        }
+        return selected;
+    }
+    for (unsigned position = 0; position < count; position += 8) {
+        const auto lanes = f40_relaxation_lanes<false>(row, first + position, 0, 0xff, seen, dual, distance,
+            initial_visit, offset, bound, values + position);
+        selected |= std::uint64_t{lanes} << position;
+    }
+    return selected;
+}
+#endif
+
 class PackedAssignmentBounds {
     static constexpr std::int64_t minimum_block_edges = 16;
 
@@ -2565,6 +2636,18 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
     std::chrono::steady_clock::time_point started;
     if constexpr (Trace) started = std::chrono::steady_clock::now();
     std::vector<double> v(nc, 0), distance(nc);
+    constexpr bool optimize_borrowed = !Trace && Blocks && !Reverse && std::is_same_v<Rows, F40CompleteRows>;
+    std::vector<double> assigned_cost(optimize_borrowed ? nr : 0);
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+    const bool vector_relax = [&] {
+        if constexpr (optimize_borrowed) {
+            return rows.origin >= INT32_MIN && rows.origin <= INT32_MAX
+                && nc - nr <= INT32_MAX && __builtin_cpu_supports("avx512f");
+        }
+        return false;
+    }();
+    std::vector<std::uint64_t> settled_columns(vector_relax ? 1 + (nc - 1) / 64 : 0);
+#endif
     std::unique_ptr<PackedAssignmentBounds> block_bounds;
     if constexpr (Blocks) block_bounds = std::make_unique<PackedAssignmentBounds>(rows, nr, nc, block_budget);
     std::vector<std::uint64_t> seen(nc);
@@ -2578,6 +2661,8 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
             const auto k = j;
             j = x[i];
             x[i] = k;
+            // 一行在改派前可能被反复探查。只在改派时读取匹配边的代价。
+            if constexpr (optimize_borrowed) assigned_cost[i] = rows.row(i).cost_for_column(k);
             if (i == i0) return;
         }
     };
@@ -2589,6 +2674,12 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
         const auto settled_visit = initial_visit | column_settled;
         // The heap can retain an entry settled after its last decrease.
         const auto is_settled = [&](std::int64_t j) { return (seen[j] & ~alternate_predecessor) == settled_visit; };
+        const auto settle = [&](std::int64_t j) {
+            seen[j] |= column_settled;
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+            if (vector_relax) settled_columns[j / 64] |= std::uint64_t{1} << (j % 64);
+#endif
+        };
         std::int64_t extra_count = 0, head = -1;
         bool indexed = false;
         int wide_scans = 0;
@@ -2662,16 +2753,23 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
         for (std::int64_t position = 0; position <= head; ++position) {
             const auto j = todo[position];
             if (y[j] == -1) { assign(j, i0); finished = true; break; }
-            seen[j] |= column_settled;
         }
         if (finished) continue;
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+        if (vector_relax) std::fill(settled_columns.begin(), settled_columns.end(), 0);
+#endif
+        for (std::int64_t position = 0; position <= head; ++position) settle(todo[position]);
         auto tail = nc-1, last = nc;
         while (true) {
             if (head < 0) throw std::invalid_argument("no full matching exists");
             const auto j0 = todo[head--], i = y[j0];
             todo[tail--] = j0;
             const auto reached_row = rows.row(i);
-            const auto offset = reached_row.cost_for_column(j0) - v[j0] - minimum;
+            const auto matched_cost = [&] {
+                if constexpr (optimize_borrowed) return assigned_cost[i];
+                else return reached_row.cost_for_column(j0);
+            }();
+            const auto offset = matched_cost - v[j0] - minimum;
             if constexpr (Bound) {
                 const auto last_edge = reached_row.size() - 1;
                 const auto dummy = reached_row.column(last_edge);
@@ -2683,7 +2781,67 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
             // well, since floating-point relaxation can produce a value below its minimum.
             double bound = std::max(free_distance, minimum);
             if constexpr (Trace) ++relaxed_rows;
+            const auto improve = [&](std::int64_t j, std::uint64_t visit, double value) {
+                const auto known = (visit >> 2) == epoch;
+                if constexpr (Trace) { ++improvements; new_columns += !known; }
+                if constexpr (Bound) {
+                    if (value < free_distance && y[j] == -1) {
+                        free_distance = value;
+                        bound = std::max(free_distance, minimum);
+                    }
+                }
+                if (!known) extra_reached[extra_count++] = j;
+                distance[j] = value; seen[j] = initial_visit | alternate_predecessor; lab[j] = i;
+                if (indexed) frontier->decrease(j);
+                if (value != minimum) return false;
+                if (y[j] == -1) {
+                    update_dual(last);
+                    assign(j, i0);
+                    return true;
+                }
+                todo[++head] = j;
+                settle(j);
+                return false;
+            };
             const auto relax = [&](std::int64_t first, std::int64_t end) {
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+                if constexpr (optimize_borrowed) {
+                    if (vector_relax) {
+                        const auto real_end = std::min(end, reached_row.count);
+                        for (; real_end - first >= 8;) {
+                            const auto count = static_cast<unsigned>(std::min<std::int64_t>(64, real_end - first)) & ~7U;
+                            const auto start_column = reached_row.column(first);
+                            const auto end_column = reached_row.column(first + count - 1);
+                            const auto start_word = start_column / 64, end_word = end_column / 64;
+                            const auto start_bit = start_column % 64;
+                            const bool contiguous = end_column == start_column + count - 1;
+                            auto active = ~settled_columns[start_word] >> start_bit;
+                            if (contiguous) {
+                                if (end_word != start_word) active |= ~settled_columns[end_word] << (64 - start_bit);
+                                active &= ~std::uint64_t{0} >> (64 - count);
+                            } else if (end_word == start_word) {
+                                active &= ~std::uint64_t{0} >> (63 - (end_column - start_column));
+                            } else if (end_word == start_word + 1) {
+                                const auto end_mask = ~std::uint64_t{0} >> (63 - end_column % 64);
+                                active |= ~settled_columns[end_word] & end_mask;
+                            } else active = 1;
+                            if (!active) { first += count; continue; }
+                            double values[64];
+                            auto pending = f40_relaxations(reached_row, first, count, contiguous ? start_column : -1,
+                                active, seen.data(), v.data(),
+                                distance.data(), initial_visit, offset, bound, values);
+                            while (pending) {
+                                const auto lane = std::countr_zero(pending);
+                                pending &= pending - 1;
+                                const auto j = reached_row.column(first + lane);
+                                const auto value = values[lane];
+                                if (!(value > bound) && improve(j, seen[j], value)) return true;
+                            }
+                            first += count;
+                        }
+                    }
+                }
+#endif
                 for (auto t = first; t < end; ++t) {
                     if constexpr (Trace) ++relaxed_edges;
                     const auto j = reached_row.column(t);
@@ -2701,27 +2859,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                     }
                     const auto known = (visit >> 2) == epoch;
                     const auto old = known ? distance[j] : std::numeric_limits<double>::infinity();
-                    if (value < old) {
-                        if constexpr (Trace) { ++improvements; new_columns += !known; }
-                        if constexpr (Bound) {
-                            if (value < free_distance && y[j] == -1) {
-                                free_distance = value;
-                                bound = std::max(free_distance, minimum);
-                            }
-                        }
-                        if (!known) extra_reached[extra_count++] = j;
-                        distance[j] = value; seen[j] = initial_visit | alternate_predecessor; lab[j] = i;
-                        if (indexed) frontier->decrease(j);
-                        if (value == minimum) {
-                            if (y[j] == -1) {
-                                update_dual(last);
-                                assign(j, i0);
-                                return true;
-                            }
-                            todo[++head] = j;
-                            seen[j] |= column_settled;
-                        }
-                    }
+                    if (value < old && improve(j, visit, value)) return true;
                 }
                 return false;
             };
@@ -2786,7 +2924,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                         update_dual(last);
                         assign(j, i0); finished = true; break;
                     }
-                    seen[j] |= column_settled;
+                    settle(j);
                 }
                 if (finished) break;
             }
@@ -2806,8 +2944,6 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
 }
 
 constexpr std::int64_t bound_edge_threshold = 2'000'000, block_edge_threshold = 32'000'000;
-
-using F40CompleteRows = BorrowedWeightRows<std::int64_t, std::int32_t>;
 
 class F40PricingRows {
     using Index = std::int64_t;
@@ -5350,7 +5486,7 @@ int pair_bbo_range_query(std::int64_t rows, std::int64_t groups, std::int64_t le
 
 namespace {
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
-template<bool FiniteColumns>
+template<bool FiniteColumns, bool RoundToNearest, bool ClippedSequence>
 __attribute__((target("avx512f,avx512dq")))
 void scan_f40_vectors(std::int64_t episode, std::int64_t& order, std::int64_t end,
     std::int64_t timestamp, double sequence, double price, double consumed,
@@ -5369,9 +5505,12 @@ void scan_f40_vectors(std::int64_t episode, std::int64_t& order, std::int64_t en
     constexpr int nonfinite = 0x99;  // Both infinities and both NaN classes.
     for (; order <= end - 8; order += 8) {
         const auto gap = _mm512_sub_pd(_mm512_loadu_pd(values[0] + order), end_sequence);
-        auto selected = _mm512_cmp_pd_mask(gap, _mm512_setzero_pd(), _CMP_GT_OQ)
-            & _mm512_cmp_pd_mask(gap, _mm512_set1_pd(p[1]), _CMP_LE_OQ);
-        if (!selected) continue;
+        __mmask8 selected = 0xff;
+        if constexpr (!ClippedSequence) {
+            selected = _mm512_cmp_pd_mask(gap, _mm512_setzero_pd(), _CMP_GT_OQ)
+                & _mm512_cmp_pd_mask(gap, _mm512_set1_pd(p[1]), _CMP_LE_OQ);
+            if (!selected) continue;
+        }
         const auto order_price = _mm512_loadu_pd(values[1] + order);
         __m512d quantity;
         if constexpr (!FiniteColumns) {
@@ -5385,7 +5524,26 @@ void scan_f40_vectors(std::int64_t episode, std::int64_t& order, std::int64_t en
         }
         const auto price_delta = FiniteColumns ? _mm512_sub_pd(order_price, end_price)
             : _mm512_maskz_sub_pd(selected, order_price, end_price);
-        const auto distance = _mm512_maskz_div_pd(selected, _mm512_abs_pd(price_delta), _mm512_set1_pd(p[0]));
+        const auto absolute_delta = _mm512_abs_pd(price_delta);
+        __m512d distance;
+        if constexpr (FiniteColumns && RoundToNearest) {
+            if (p[0] == 100.) {
+                // 沪市常用的 tick 除数 100 的奇因子是 25。在该范围内，
+                // 拆分倒数和时间换算同理，舍入结果与除法一致。极端值仍走除法。
+                const auto safe = _mm512_cmp_pd_mask(absolute_delta, _mm512_set1_pd(0x1p900), _CMP_LE_OQ)
+                    & (_mm512_cmp_pd_mask(absolute_delta, _mm512_set1_pd(0x1p-900), _CMP_GE_OQ)
+                        | _mm512_cmp_pd_mask(absolute_delta, _mm512_setzero_pd(), _CMP_EQ_OQ));
+                const auto normal = _mm512_maskz_mov_pd(selected & safe, absolute_delta);
+                const auto low = _mm512_mul_pd(normal, _mm512_set1_pd(-0x1.eb851eb851eb8p-63));
+                distance = _mm512_fmadd_pd(normal, _mm512_set1_pd(0x1.47ae147ae147bp-7), low);
+                if (const auto fallback = selected & ~safe)
+                    distance = _mm512_mask_div_pd(distance, fallback, absolute_delta, _mm512_set1_pd(100.));
+            } else {
+                distance = _mm512_maskz_div_pd(selected, absolute_delta, _mm512_set1_pd(p[0]));
+            }
+        } else {
+            distance = _mm512_maskz_div_pd(selected, absolute_delta, _mm512_set1_pd(p[0]));
+        }
         selected &= _mm512_cmp_pd_mask(distance, _mm512_set1_pd(p[2]), _CMP_LE_OQ);
         full_count += std::popcount(static_cast<unsigned int>(selected));
         if (!selected) continue;
@@ -5403,28 +5561,41 @@ void scan_f40_vectors(std::int64_t episode, std::int64_t& order, std::int64_t en
             if (!selected) continue;
         }
         const auto elapsed = _mm512_sub_epi64(_mm512_loadu_si512(order_time + order), end_time);
-        const auto wall = _mm512_maskz_div_pd(selected, _mm512_maskz_cvtepi64_pd(selected, elapsed),
-            _mm512_set1_pd(1e9));
+        const auto elapsed_double = _mm512_maskz_cvtepi64_pd(selected, elapsed);
+        __m512d wall;
+        if constexpr (RoundToNearest) {
+            // 整数纳秒差除以 1e9 的精确值离舍入中点至少有
+            // 1/1953125 个半 ULP，其中 1953125 是 1e9 的奇因子。
+            // 拆分倒数的误差（含低位乘积舍入）小于 2^-49 ULP，
+            // 因而融合乘加与除法的舍入结果相同。
+            const auto low = _mm512_mul_pd(elapsed_double, _mm512_set1_pd(-0x1.34674bfabb83bp-84));
+            wall = _mm512_fmadd_pd(elapsed_double, _mm512_set1_pd(0x1.12e0be826d695p-30), low);
+        } else {
+            wall = _mm512_maskz_div_pd(selected, elapsed_double, _mm512_set1_pd(1e9));
+        }
         const auto wall_term = _mm512_mul_pd(negative_half, _mm512_maskz_div_pd(selected, wall, _mm512_set1_pd(p[6])));
         const auto gap_term = _mm512_mul_pd(half, _mm512_maskz_div_pd(selected, gap, _mm512_set1_pd(p[7])));
         const auto distance_term = _mm512_maskz_div_pd(selected, distance, _mm512_set1_pd(p[8]));
         const auto score = _mm512_sub_pd(_mm512_sub_pd(wall_term, gap_term), distance_term);
         selected &= _mm512_cmp_pd_mask(score, _mm512_set1_pd(p[10]), _CMP_NLT_UQ);
+        if (!selected) continue;
         const auto order_index = _mm512_add_epi64(_mm512_set1_epi64(order), lanes);
-        // Dense ordered windows usually retain every lane. Store them in order without compaction.
-        if (!FiniteColumns && selected == 0xff) {
+        const auto size = std::popcount(static_cast<unsigned int>(selected));
+        // 稠密窗口常保留全部通道，可以直接按序写出。
+        if (selected == 0xff) {
             _mm512_storeu_si512(episodes + retained, episode_index);
             _mm512_storeu_si512(orders + retained, order_index);
             _mm512_storeu_pd(bases + retained, score);
             _mm512_storeu_pd(ratios + retained, ratio);
-            retained += 8;
         } else {
-            _mm512_mask_compressstoreu_epi64(episodes + retained, selected, episode_index);
-            _mm512_mask_compressstoreu_epi64(orders + retained, selected, order_index);
-            _mm512_mask_compressstoreu_pd(bases + retained, selected, score);
-            _mm512_mask_compressstoreu_pd(ratios + retained, selected, ratio);
-            retained += std::popcount(static_cast<unsigned int>(selected));
+            // 在寄存器中压紧结果，仅写有效前缀。片段编号各通道相同。
+            const auto prefix = static_cast<__mmask8>((1U << size) - 1);
+            _mm512_mask_storeu_epi64(episodes + retained, prefix, episode_index);
+            _mm512_mask_storeu_epi64(orders + retained, prefix, _mm512_maskz_compress_epi64(selected, order_index));
+            _mm512_mask_storeu_pd(bases + retained, prefix, _mm512_maskz_compress_pd(selected, score));
+            _mm512_mask_storeu_pd(ratios + retained, prefix, _mm512_maskz_compress_pd(selected, ratio));
         }
+        retained += size;
     }
 }
 #endif
@@ -5441,6 +5612,8 @@ int f40_linear_features(std::int64_t episode, std::int64_t order, std::int64_t c
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
         const bool use_vectors = (FiniteColumns || OrderedSequence) && !best_only
             && __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512dq");
+        const bool nearest = use_vectors && std::fegetround() == FE_TONEAREST;
+        constexpr bool clipped = FiniteColumns && OrderedSequence;
 #endif
         while (count > 0) {
             while (order >= integers[1][episode]) {
@@ -5483,9 +5656,10 @@ int f40_linear_features(std::int64_t episode, std::int64_t order, std::int64_t c
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
             if (use_vectors && end - order >= 64) {
                 // Compress the accepted lanes in order and leave the partial tail to the scalar cursor.
-                scan_f40_vectors<FiniteColumns>(episode, order, end, timestamp, sequence, price, consumed,
-                    minimum_quantity, maximum_quantity, bounded, integers[3], values, p,
-                    episodes, orders, bases, ratios, retained, full_count);
+                const auto scan = nearest ? scan_f40_vectors<FiniteColumns, true, clipped>
+                    : scan_f40_vectors<FiniteColumns, false, false>;
+                scan(episode, order, end, timestamp, sequence, price, consumed, minimum_quantity, maximum_quantity,
+                    bounded, integers[3], values, p, episodes, orders, bases, ratios, retained, full_count);
             }
 #endif
             for (; order < end; ++order) {
