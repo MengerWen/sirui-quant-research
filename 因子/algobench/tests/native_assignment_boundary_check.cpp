@@ -229,6 +229,30 @@ void check_scan(unsigned workers, unsigned repetitions, std::ostream& audit) {
     }
 }
 
+void check_nonunique_f40_certificate() {
+    const Graph graph{2, {0, 2, 4}, {0, 1, 0, 1}, {.75, .75, .75, .75}};
+    constexpr Index rows = 2, columns = 4;
+    const F40CompleteRows input{graph.offsets.data(), graph.indices.data(), graph.weights.data(),
+        0, graph.columns, penalty};
+    const F40PricingRows work(graph.offsets.data(), rows, 1);
+    std::array<Index, rows> proposal{}, canonical{}, actual{};
+    std::array<double, columns> dual{};
+    require(price_f40_assignment(input, rows, columns, proposal.data(), dual.data(), work),
+        "equal-cost F40 proposal did not converge");
+    int exponent = 0;
+    std::frexp(penalty, &exponent);
+    const auto proof = certify_f40_assignment(input, rows, graph.columns, proposal.data(), dual, exponent,
+        [&](const auto& pass) { work.run(pass); }, nullptr);
+    require(proof == F40Certificate::nonunique, "equal-cost F40 cycle was not certified");
+    solve_sparse_assignment(input, rows, columns, canonical.data());
+
+    int certificate = -1;
+    const auto status = pair_f40_assignment_certified_priced64_32(rows, columns, graph.indices.size(),
+        graph.offsets.data(), graph.indices.data(), graph.weights.data(), actual.data(), 0, penalty, &certificate, 1);
+    require(status == 0 && certificate == 0 && actual == canonical,
+        "nonunique F40 did not preserve the canonical match");
+}
+
 void check(const Graph& graph, std::ostream* audit, bool large) {
     const auto rows = std::ssize(graph.offsets) - 1, columns = graph.columns + rows;
     const auto edges = std::ssize(graph.indices);
@@ -245,7 +269,7 @@ void check(const Graph& graph, std::ostream* audit, bool large) {
         require(matches == expected, "bounded F40 match differs from reference");
         if (audit) record(*audit, dual);
     }
-    for (const auto workers : {1, 4, 16}) {
+    for (const auto workers : {1, 4, 8, 16}) {
         int certified = 0;
         const auto cpu = std::clock();
         const auto started = std::chrono::steady_clock::now();
@@ -330,20 +354,21 @@ int main(int argc, char** argv) {
             output.open(argv[1], std::ios::binary);
             output.exceptions(std::ios::failbit | std::ios::badbit);
         }
+        check_nonunique_f40_certificate();
         std::mt19937_64 rng(930);
         for (int trial = 0; trial < 256; ++trial)
             check(random_graph(rng, trial), argc == 2 ? &output : nullptr, false);
         for (int shape = 0; shape < 4; ++shape) {
             std::ostringstream expected;
             check_pricing_conflicts(shape, 769, 384, 1, expected, false);
-            for (auto workers : {4, 16}) {
+            for (auto workers : {4, 8, 16}) {
                 std::ostringstream result;
                 check_pricing_conflicts(shape, 769, 384, workers, result, false);
                 require(result.str() == expected.str(), "F40 conflicting pricing graph depends on worker count");
             }
             if (argc == 2) output << expected.str();
         }
-        std::cout << "256 assignment graphs matched the forward reference at 1/4/16 workers\n";
+        std::cout << "256 assignment graphs matched the forward reference at 1/4/8/16 workers\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;
