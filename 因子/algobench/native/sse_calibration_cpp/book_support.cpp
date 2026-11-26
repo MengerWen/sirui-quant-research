@@ -12,13 +12,18 @@ Values rolling_energy(const StockDay& day) {
     sse340::OpeningPricePath path{};
     sse340::opening_window_states(day.replay, day.window, day.tick, 1.0, &path);
     Values result;
-    std::array<double, 32> squares;
-    for (std::size_t i = 0; i + squares.size() <= path.returns.size(); ++i) {
-        const auto observed = std::span(path.return_observed).subspan(i, squares.size());
-        if (!std::ranges::all_of(observed, std::identity{})) continue;
-        std::ranges::transform(std::span(path.returns).subspan(i, squares.size()), squares.begin(),
-            [](double value) { return value * value; });
-        result.push_back(opening_cpp::opening_math::numpy_pairwise_sum(squares) / squares.size());
+    constexpr std::size_t width = 32;
+    auto& squares = path.returns;
+    std::size_t consecutive = 0;
+    for (std::size_t i = 0; i < squares.size(); ++i) {
+        if (!path.return_observed[i]) {
+            consecutive = 0;
+            continue;
+        }
+        squares[i] *= squares[i];
+        if (++consecutive >= width)
+            result.push_back(opening_cpp::opening_math::numpy_pairwise_sum(
+                std::span(squares).subspan(i + 1 - width, width)) / width);
     }
     return result;
 }

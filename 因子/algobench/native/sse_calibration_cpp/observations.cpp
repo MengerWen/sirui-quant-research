@@ -138,9 +138,20 @@ public:
             return;
         }
         auto [first, last] = clip_bbo_window(axis_, raw, old, action.sequence);
+        if (first == last) return;
+        const bool first_for_action = !prepared;
+        // Earlier candidates for this replacement used the same quote
+        // weights. A containing lifetime, looser price filter and larger
+        // amplitudes cover every score of the new candidate.
+        if (!first_for_action && witness_.range.first <= first && last <= witness_.range.last
+                && witness_.buy == old.buy
+                && (old.buy ? witness_.price <= old.price : witness_.price >= old.price)
+                && witness_.amplitude[0][0] >= amplitude[0][0] && witness_.amplitude[0][1] >= amplitude[0][1]
+                && witness_.amplitude[1][0] >= amplitude[1][0] && witness_.amplitude[1][1] >= amplitude[1][1])
+            return;
         const auto view = viewpoint(old.buy);
         const auto upper = bbo_upper(amplitude);
-        if (first == last || opening_cpp::OpeningBboWindow::covered({first, last}, upper,
+        if (opening_cpp::OpeningBboWindow::covered({first, last}, upper,
                 [&](auto tile) { return bound(view, tile); })) return;
         if (!prepared) {
             if (weights_.values.capacity() == 0) {
@@ -192,6 +203,7 @@ public:
             }
             rank = end;
         }
+        if (first_for_action) witness_ = {{first, last}, old.price, amplitude, old.buy};
     }
 
     BboWinners winners;
@@ -220,6 +232,12 @@ private:
     std::size_t side_;
     OpeningBboWindow window_;
     BboReplacementWeights weights_;
+    struct ReplacementWitness {
+        sweep::QuoteWindow range;
+        Integer price;
+        BboAmplitudes amplitude;
+        bool buy;
+    } witness_{};
     std::array<std::vector<CalibrationBboTile>, 2> incumbents_;
 #if defined(__x86_64__) && defined(__GNUC__)
     bool avx512_ = __builtin_cpu_supports("avx512f");

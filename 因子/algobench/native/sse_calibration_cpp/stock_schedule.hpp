@@ -123,7 +123,7 @@ public:
             ~Permits() { if (acquired) slots.release(acquired); }
         } permits{slots_};
         for (; permits.acquired < count; ++permits.acquired) slots_.acquire();
-        work();
+        work(slots_);
     }
 
     void fail(std::exception_ptr error) {
@@ -295,7 +295,7 @@ public:
             });
             check_error();
         }
-        stocks_.with_slots(source_slots_, [&] { read(stop_.get_token()); });
+        stocks_.with_slots(source_slots_, [&](auto&) { read(stop_.get_token()); });
         const std::lock_guard lock(mutex_);
         days_[day].read = true;
         changed_.notify_all();
@@ -323,7 +323,7 @@ public:
             changed_.wait(lock, [&] { return error_ || (days_[day].read && !days_[day].pending); });
             check_error();
         }
-        stocks_.with_slots(1, [&] {
+        stocks_.with_slots(1, [&](auto& slots) {
             {
                 const std::lock_guard lock(mutex_);
                 // 归约期间保留常规双日窗口。释放本日支持后再开放第三日。
@@ -331,7 +331,7 @@ public:
                 ++retired_;
                 changed_.notify_all();
             }
-            reduce();
+            reduce(slots);
             const std::lock_guard lock(mutex_);
             reducing_ = false;
             changed_.notify_all();

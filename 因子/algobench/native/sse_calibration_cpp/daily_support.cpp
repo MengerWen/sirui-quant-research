@@ -180,6 +180,7 @@ void DailySupports::release(const fs::path& path, std::uint64_t bytes) {
 void DailySupports::add(const std::string& key, szse_calibration::Support support) {
     if (support.values.size() != support.weights.size()) throw std::invalid_argument("invalid SSE support axes");
     if (support.values.empty()) return;
+    const std::lock_guard lock(mutex_);
     const auto count = static_cast<std::int64_t>(support.values.size());
     const auto bytes = memory_bytes(support);
     if (bytes <= memory_limit_ - memory_used_) {
@@ -208,6 +209,7 @@ void DailySupports::add(const std::string& key, szse_calibration::Support suppor
 }
 
 std::size_t DailySupports::dates(const std::string& key) const {
+    const std::lock_guard lock(mutex_);
     const auto found = runs_.find(key);
     return found == runs_.end() ? 0 : found->second.size();
 }
@@ -215,15 +217,21 @@ std::size_t DailySupports::dates(const std::string& key) const {
 SupportEstimate DailySupports::estimate(const std::string& key, std::span<const double> probabilities, bool with_quality) {
     for (const auto p : probabilities)
         if (!(p >= 0.0 && p <= 1.0)) throw std::invalid_argument("invalid SSE support probability");
+    std::unique_lock lock(mutex_);
     auto found = runs_.find(key);
     if (found == runs_.end()) throw std::invalid_argument("required SSE support is empty: " + key);
     auto& runs = found->second;
     const auto disk = files_.find(key);
     if (disk == files_.end()) {
-        if (runs.size() == 1) {
+        // One estimator owns this key. Resident keys share no run data.
+        for (const auto& run : runs) memory_used_ -= memory_bytes(run.memory);
+        auto resident = std::move(runs);
+        runs_.erase(found);
+        lock.unlock();
+        if (resident.size() == 1) {
             // 单日支持已经有序且去重。保留公共归并的精确分母及逐点除法，
             // 原位归一化，省去堆遍历和两份数组。
-            auto& run = runs.front().memory;
+            auto& run = resident.front().memory;
             ExactSum total;
             double smallest_weight = std::numeric_limits<double>::infinity();
             for (std::size_t i = 0; i < run.values.size(); ++i) {
@@ -239,16 +247,12 @@ SupportEstimate DailySupports::estimate(const std::string& key, std::span<const 
                 throw std::runtime_error("cannot merge weighted calibration supports");
             auto merged = std::move(run);
             for (auto& weight : merged.weights) weight /= denominator;
-            memory_used_ -= memory_bytes(merged);
-            runs_.erase(found);
             return {szse_calibration::quantiles(merged, probabilities),
                 with_quality ? szse_calibration::quality(merged) : Json{}};
         }
         std::vector<const szse_calibration::Support*> inputs;
-        for (const auto& run : runs) inputs.push_back(&run.memory);
+        for (const auto& run : resident) inputs.push_back(&run.memory);
         const auto merged = szse_calibration::merge_support(inputs);
-        for (const auto& run : runs) memory_used_ -= memory_bytes(run.memory);
-        runs_.erase(found);
         return {szse_calibration::quantiles(merged, probabilities),
             with_quality ? szse_calibration::quality(merged) : Json{}};
     }

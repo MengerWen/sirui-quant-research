@@ -65,11 +65,16 @@ Axes eligible_orders(const OpeningCandidateStock& stock, bool public_price = tru
                 && order.life->price > 0 && order.life->quantity > 0)
             axes[lane(order.side)].push_back(i);
     }
-    for (auto& axis : axes) std::sort(axis.begin(), axis.end(), [&](auto a, auto b) {
+    const auto earlier = [&](auto a, auto b) {
         const auto& x = *stock.orders[a].life;
         const auto& y = *stock.orders[b].life;
         return std::tie(x.submit_ts, x.submit_seq, x.order_id) < std::tie(y.submit_ts, y.submit_seq, y.order_id);
-    });
+    };
+    for (auto& axis : axes) {
+        const auto disordered = [&](auto a, auto b) { return !earlier(a, b); };
+        if (std::adjacent_find(axis.begin(), axis.end(), disordered) != axis.end())
+            std::ranges::sort(axis, earlier);
+    }
     return axes;
 }
 

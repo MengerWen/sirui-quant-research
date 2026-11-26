@@ -134,8 +134,11 @@ void check_assignment_contention(int workers, int giants, int source_slots = 0) 
         solved.push_back(std::async(std::launch::async, [&, i] {
             slots.acquire();
             saturated.arrive_and_wait();
-            f40_graph::solve_sparse_component(view, graph.columns, f40_test::penalty,
-                selections[i], &slots, counts[i], &slots);
+            {
+                const StockWorkerSlots::F40Lease lease(slots, f40_assignment::maximum_workers - 1);
+                counts[i] = lease.count();
+                f40_assignment::solve_v1(view, graph.columns, f40_test::penalty, selections[i], counts[i]);
+            }
             slots.release();
         }));
     }
@@ -191,12 +194,14 @@ void check_staged_assignment_contention() {
     const auto deadline = Clock::now() + 5s;
     while (!slots.collecting_f40_workers() && matching.wait_for(1ms) != std::future_status::ready
             && Clock::now() < deadline) {}
-    const auto queued = slots.collecting_f40_workers();
+    const auto finished_without_drain = !slots.collecting_f40_workers()
+        && matching.wait_for(0ms) == std::future_status::ready;
     ordinary.release();
     const auto result = matching.get();
-    require(queued && result.maximum_component_edges >= f40_assignment::parallel_priced_threshold
-        && result.maximum_assignment_workers >= 12 && result.selected.size() == rows,
-        "staged F40 did not fill and solve the contended sparse component");
+    require(finished_without_drain && result.maximum_component_edges >= f40_assignment::parallel_priced_threshold
+        && result.maximum_component_edges < f40_graph::exclusive_worker_edges
+        && result.maximum_assignment_workers == 1 && result.selected.size() == rows,
+        "medium staged F40 did not finish while the other stock permits were occupied");
     const OpeningWorkerLease returned(&slots, 15);
     require(returned.count() == 16, "staged F40 leaked a helper permit");
 }
@@ -338,7 +343,7 @@ void graph_abba(unsigned days, unsigned workers) {
                 pipeline.fail(std::current_exception());
             }
         });
-        for (std::size_t day = 0; day < days; ++day) pipeline.reduce_day(day, [] {});
+        for (std::size_t day = 0; day < days; ++day) pipeline.reduce_day(day, [](auto&) {});
         producer.join();
         pipeline.finish();
         const auto graph_metrics = pool.metrics();
@@ -414,7 +419,7 @@ void check_date_lookahead() {
     unsigned reduced = 0;
     try {
         for (std::size_t date = 0; date < 4; ++date) {
-            pipeline.reduce_day(date, [&] {
+            pipeline.reduce_day(date, [&](auto&) {
                 require(date == reduced++, "date reduction order differs");
             });
         }
@@ -516,7 +521,9 @@ void pipeline_abba(int tail_repeats, unsigned only_workers) {
                 const auto source_slots = workers > 1 ? 1 : 0;
                 if (parallel) {
                     CalibrationSchedule<feed::Stock, decltype(work)> pipeline(workers, source_slots, 128, days, work);
-                    exercise(pipeline, [&](auto date, const auto& consume) { pipeline.reduce_day(date, consume); });
+                    exercise(pipeline, [&](auto date, const auto& consume) {
+                        pipeline.reduce_day(date, [&](auto&) { consume(); });
+                    });
                     pipeline.finish();
                     overlap = pipeline.overlap_seconds();
                 } else {

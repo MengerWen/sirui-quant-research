@@ -237,11 +237,13 @@ inline F40CandidateScan match_side(const OpeningCandidateStock& stock, std::span
 
         std::vector<Integer> row_begin(rows.size(), -1);
         Integer edge_count = 0, workspace = 0;
+        bool needs_exclusive_fill = false;
         Integer compact_bytes = (sizeof(Component) + 3 * 32) * components.capacity();
         for (auto& component : components) {
             compact_bytes += sizeof(Position) * (component.rows.capacity() + component.columns.capacity())
                 + sizeof(Integer) * component.offsets.capacity();
             if (component.certified) continue;
+            needs_exclusive_fill |= component.offsets.back() >= exclusive_worker_edges;
             component.first_edge = edge_count;
             for (std::size_t i = 0; i < component.rows.size(); ++i)
                 row_begin[component.rows[i]] = edge_count + component.offsets[i];
@@ -317,8 +319,8 @@ inline F40CandidateScan match_side(const OpeningCandidateStock& stock, std::span
                     limit, prepare, write_tile, parallel_scan_threshold);
             };
             const auto filled = [&] {
-                if (scheduled_slots && scheduled_slots->can_reserve_f40_workers() && fill_workers > 1
-                        && edge_count >= f40_assignment::parallel_priced_threshold) {
+                if (needs_exclusive_fill && scheduled_slots && scheduled_slots->can_reserve_f40_workers()
+                        && fill_workers > 1) {
                     // CSR 已经准入，专用子池把预留工位交给共享扫描器。
                     const StockWorkerSlots::F40Lease borrowed(*scheduled_slots, static_cast<int>(fill_workers - 1));
                     OpeningWorkerSlots scan_slots(borrowed.count() - 1);

@@ -20,6 +20,32 @@ Integer midnight(const std::string& date) {
     return duration_cast<nanoseconds>(sys_days(calendar).time_since_epoch()).count();
 }
 
+// Stock events are in increasing native sequence. Search from the previous
+// position, with logarithmic skips when other stocks fill the channel gap.
+class ClockCursor {
+public:
+    ClockCursor(const std::vector<Integer>& axis, Integer first, bool inclusive)
+        : end_(axis.end()), cursor_(std::lower_bound(axis.begin(), end_, first)),
+          inclusive_(inclusive) {}
+
+    std::vector<Integer>::const_iterator advance(Integer sequence) {
+        const auto before = [&](Integer value) { return value < sequence || (inclusive_ && value == sequence); };
+        if (cursor_ == end_ || !before(*cursor_)) return cursor_;
+        const auto remaining = end_ - cursor_;
+        std::ptrdiff_t left = 1, right = 1;
+        while (right < remaining && before(cursor_[right])) {
+            left = right + 1;
+            right = right <= remaining / 2 ? right * 2 : remaining;
+        }
+        cursor_ = std::partition_point(cursor_ + left, cursor_ + std::min(right, remaining), before);
+        return cursor_;
+    }
+
+private:
+    std::vector<Integer>::const_iterator end_, cursor_;
+    bool inclusive_;
+};
+
 }  // namespace
 
 ChannelClocks read_clocks(const Json& document, const std::string& date) {
@@ -58,6 +84,7 @@ StockDay normalize(const feed::Stock& input, const Json& phase, const ChannelClo
         replay.excluded = true;
         return {input.date, input.code, std::move(identity), tick, page.window, std::move(replay)};
     }
+    std::array<std::size_t, 4> boundaries{};
     for (const auto& [name, kind] : std::array{std::pair{"order", Kind::order},
             std::pair{"trade", Kind::trade}, std::pair{"cancel", Kind::cancel}}) {
         const auto& source = input.tables.at(name);
@@ -68,18 +95,37 @@ StockDay normalize(const feed::Stock& input, const Json& phase, const ChannelClo
                 throw std::length_error("SSE stock row budget exceeded");
             read_events(*batch, kind, page);
         }
+        boundaries[static_cast<std::size_t>(kind) + 1] = page.source.size();
+    }
+    // The feed normally orders each of the three tables by sequence. Merge
+    // these runs first, then use the shared source validator for duplicates,
+    // conflicting records and time order. Unordered input takes its sort path.
+    if (page.source.size() >= 512) {
+        const auto sorted = [&](std::size_t table) {
+            return std::ranges::is_sorted(std::span(page.source).subspan(boundaries[table],
+                boundaries[table + 1] - boundaries[table]), {}, &Event::seq);
+        };
+        if (sorted(0) && sorted(1) && sorted(2)) {
+            const auto first = page.source.begin();
+            const auto earlier = [](const Event& a, const Event& b) { return a.seq < b.seq; };
+            std::inplace_merge(first, first + boundaries[1], first + boundaries[2], earlier);
+            std::inplace_merge(first, first + boundaries[2], page.source.end(), earlier);
+        }
     }
     sort_source(page.source, page.channel, page.window);
     if (page.source.empty()) return {input.date, input.code, std::move(identity), tick, page.window, {}};
     const auto& axis = clocks.at(page.channel);
+    const auto first_sequence = page.source.front().seq;
+    ClockCursor observed_clock(axis.observed, first_sequence, false),
+        birth_clock(axis.births, first_sequence, true), residual_clock(axis.residuals, first_sequence, true);
     std::vector<ClockSliceRow> slice;
     slice.reserve(page.source.size());
     for (const auto& event : page.source) {
-        const auto observed = std::lower_bound(axis.observed.begin(), axis.observed.end(), event.seq);
+        const auto observed = observed_clock.advance(event.seq);
         if (observed == axis.observed.end() || *observed != event.seq)
             throw std::invalid_argument("stock sequence is absent from the verified SSE equity clock");
-        const auto birth = std::upper_bound(axis.births.begin(), axis.births.end(), event.seq);
-        const auto residual = std::upper_bound(axis.residuals.begin(), axis.residuals.end(), event.seq);
+        const auto birth = birth_clock.advance(event.seq);
+        const auto residual = residual_clock.advance(event.seq);
         slice.push_back({event.seq, observed - axis.observed.begin() + 1, birth - axis.births.begin(),
             residual - axis.residuals.begin(), birth != axis.births.begin() && birth[-1] == event.seq,
             residual != axis.residuals.begin() && residual[-1] == event.seq});

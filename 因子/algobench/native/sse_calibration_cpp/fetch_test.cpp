@@ -164,7 +164,7 @@ PriorityRun run_priority(const std::vector<Date>& dates, unsigned workers, bool 
             schedule.fail(std::current_exception());
         }
     });
-    for (std::size_t day = 0; day < dates.size(); ++day) schedule.reduce_day(day, [] {});
+    for (std::size_t day = 0; day < dates.size(); ++day) schedule.reduce_day(day, [](auto&) {});
     producer.join();
     require(schedule.finish() <= memory, "priority fixture exceeded replay budget");
     run.wall = std::chrono::duration<double>(Clock::now() - started).count();
@@ -242,7 +242,7 @@ Result run(const std::vector<Date>& dates, bool candidate) {
             schedule.fail(std::current_exception());
         }
     });
-    for (std::size_t d = 0; d < dates.size(); ++d) schedule.reduce_day(d, [] {});
+    for (std::size_t d = 0; d < dates.size(); ++d) schedule.reduce_day(d, [](auto&) {});
     producer.join();
     const auto peak = schedule.finish();
     const auto wall = std::chrono::duration<double>(Clock::now() - begin).count();
