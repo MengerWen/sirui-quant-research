@@ -141,7 +141,8 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GN
         target_link_libraries(sse340_stage4b_extreme_check PRIVATE sse340_page_core Threads::Threads ${CMAKE_DL_LIBS})
         target_compile_options(sse340_stage4b_extreme_check PRIVATE
             -O3 -Wall -Wextra -Werror -fno-fast-math -ffp-contract=off)
-        set(SSE340_STAGE4B_BASELINE_LIBRARY "" CACHE FILEPATH "Independent SSE340 library from 11a759f7e")
+        set(SSE340_STAGE4B_BASELINE_LIBRARY "" CACHE FILEPATH
+            "Independent SSE340 library from Wave 4 commit 97b9493b1 (corrected F42 and F41 semantics)")
         if(SSE340_STAGE4B_BASELINE_LIBRARY)
             add_test(NAME sse340_stage4b_extreme COMMAND "${CMAKE_COMMAND}" -E env OPENBLAS_NUM_THREADS=1
                 $<TARGET_FILE:sse340_stage4b_extreme_check> "${SSE340_STAGE4B_BASELINE_LIBRARY}" "${sse_runtime}" all)

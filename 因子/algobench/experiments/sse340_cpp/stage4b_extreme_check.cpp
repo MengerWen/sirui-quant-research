@@ -5,6 +5,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <sys/resource.h>
 #include <tuple>
 #include <unistd.h>
@@ -34,9 +35,18 @@ struct Audit {
         check(a == b, "integer or discrete field differs from baseline");
     }
 
-    void compare(double a, double b) {
+    void compare(double a, double b, std::string_view column = {}) {
         ++floats;
-        compare(std::bit_cast<std::uint64_t>(a), std::bit_cast<std::uint64_t>(b));
+        ++fields;
+        const auto expected = std::bit_cast<std::uint64_t>(a);
+        const auto actual = std::bit_cast<std::uint64_t>(b);
+        if (expected != actual) {
+            std::ostringstream message;
+            message << "floating-point bits differ from baseline";
+            if (!column.empty()) message << " for " << column;
+            message << ": baseline=0x" << std::hex << expected << " current=0x" << actual;
+            throw std::runtime_error(message.str());
+        }
     }
 
     template<class... T>
@@ -504,7 +514,9 @@ OpeningReplay full_replay(const Window& window, bool asymmetric) {
 }
 
 void compare_full(Audit& audit, const OpeningScoredStock& a, const OpeningScoredStock& b) {
-    audit.compare(a.values, b.values);
+    for (std::size_t i = 0; i < a.values.size(); ++i) {
+        audit.compare(a.values[i], b.values[i], opening_old_columns[i]);
+    }
     audit.compare(a.orders.size(), b.orders.size());
     for (std::size_t i = 0; i < a.orders.size(); ++i) {
         const auto& x = a.orders[i];

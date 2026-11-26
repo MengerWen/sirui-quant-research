@@ -196,7 +196,7 @@ void full_suite(decltype(&opening_scored_orders) old, decltype(&opening_attribut
     for (int sample : {0, 1, 2}) {
         const bool alternate = sample == 1;
         const Window window(first_day + (alternate ? day_ns : 0));
-        const auto replay = full_replay(window);
+        const auto replay = full_replay(window, false);
         const auto date = opening_date(window.day);
         const auto code = alternate ? "600520" : "600704";
         auto p = frozen;
