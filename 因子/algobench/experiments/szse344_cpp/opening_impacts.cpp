@@ -8,10 +8,6 @@
 #include <numeric>
 #include <stdexcept>
 
-#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
-#include <immintrin.h>
-#endif
-
 extern "C" int pair_response_time(std::int64_t rows, const std::int64_t* const* input,
     double wall_scale, double event_scale, double power, std::int64_t boundary_start,
     std::int64_t boundary_end, double* output) noexcept;
@@ -243,59 +239,6 @@ std::vector<OpeningBboMove> opening_bbo_moves(std::span<const Event> events,
     return output;
 }
 
-namespace {
-
-struct TemplateOfiBatch {
-    std::array<double, 8> ofi8, ofi32;
-};
-
-#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
-[[gnu::target("avx512f")]]
-__m512d sum_template_window_lanes(const __m512d* sums) {
-    const auto left = _mm512_add_pd(_mm512_add_pd(sums[0], sums[1]), _mm512_add_pd(sums[2], sums[3]));
-    const auto right = _mm512_add_pd(_mm512_add_pd(sums[4], sums[5]), _mm512_add_pd(sums[6], sums[7]));
-    return _mm512_add_pd(left, right);
-}
-
-[[gnu::target("avx512f")]]
-TemplateOfiBatch template_ofi_batch(const double* ofi) {
-    __m512d short_ofi[8], long_ofi[8];
-    for (std::size_t lane = 0; lane < 8; ++lane) {
-        short_ofi[lane] = _mm512_loadu_pd(ofi + 24 + lane);
-        auto sum = _mm512_loadu_pd(ofi + lane);
-        sum = _mm512_add_pd(sum, _mm512_loadu_pd(ofi + 8 + lane));
-        sum = _mm512_add_pd(sum, _mm512_loadu_pd(ofi + 16 + lane));
-        long_ofi[lane] = _mm512_add_pd(sum, short_ofi[lane]);
-    }
-    // 每个 SIMD 通道对应一个窗口，保持 NumPy 八路部分和的加法树。
-    TemplateOfiBatch result;
-    _mm512_storeu_pd(result.ofi8.data(), sum_template_window_lanes(short_ofi));
-    _mm512_storeu_pd(result.ofi32.data(), sum_template_window_lanes(long_ofi));
-    return result;
-}
-
-[[gnu::target("avx512f")]]
-unsigned template_volatility_mask(const double* squared_moves) {
-    auto normal = _mm512_setzero_pd();
-    auto recent = _mm512_setzero_pd();
-    // 每个通道从旧到新累加，与对应的标量窗口逐项相同。
-    for (std::size_t i = 0; i < 29; ++i) {
-        normal = _mm512_add_pd(normal, _mm512_loadu_pd(squared_moves + i));
-    }
-    for (std::size_t i = 29; i < 32; ++i) {
-        const auto move = _mm512_loadu_pd(squared_moves + i);
-        normal = _mm512_add_pd(normal, move);
-        recent = _mm512_add_pd(recent, move);
-    }
-    recent = _mm512_add_pd(recent, _mm512_loadu_pd(squared_moves + 32));
-    return _mm512_cmp_pd_mask(
-        _mm512_sqrt_pd(_mm512_mul_pd(recent, _mm512_set1_pd(1.0 / 4.0))),
-        _mm512_sqrt_pd(_mm512_mul_pd(normal, _mm512_set1_pd(1.0 / 32.0))), _CMP_GT_OQ);
-}
-#endif
-
-}  // namespace
-
 void visit_opening_template_events(std::span<const Event> events, const ReplayPlan& plan,
     std::int64_t day, const TemplateEventVisitor& visitor, const OpeningPrestate* shared) {
     using Profile = TemplateProfile;
@@ -324,28 +267,14 @@ void visit_opening_template_events(std::span<const Event> events, const ReplayPl
         }
         if (events[before.event].kind == Kind::trade) states[i - 1].trade_sign = after.trade_direction;
     }
-#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
-    const bool vector_windows = tape.size() < 65'536 && __builtin_cpu_supports("avx512f");
-#endif
-    TemplateOfiBatch batch{};
-    bool use_batch = false;
     for (std::size_t i = 8; i < tape.size(); ++i) {
         const auto& now = tape[i];
-        const auto lane = i % 8;
-        if (lane == 0) {
-            use_batch = false;
-#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
-            use_batch = vector_windows && i >= 32 && tape.size() - i >= 8;
-            if (use_batch) batch = template_ofi_batch(ofi.data() + i - 31);
-#endif
-        }
         auto& values = states[i].response;
         const auto depth = static_cast<double>(now.bid.top_quantity) + now.ask.top_quantity;
         for (std::size_t group = 0; group < 2; ++group) {
             const std::size_t horizon = group == 0 ? 8 : 32;
             if (i < horizon) continue;
-            const auto sum = use_batch ? (group == 0 ? batch.ofi8[lane] : batch.ofi32[lane])
-                : opening_math::numpy_pairwise_sum(std::span(ofi).subspan(i - horizon + 1, horizon));
+            const auto sum = opening_math::numpy_pairwise_sum(std::span(ofi).subspan(i - horizon + 1, horizon));
             values[group] = sum / (std::abs(sum) + depth + 1e-12);
             const auto& earlier = tape[i - horizon];
             if (std::isfinite(now.spread)) {
@@ -359,7 +288,6 @@ void visit_opening_template_events(std::span<const Event> events, const ReplayPl
         }
         values[2] = signed_trade / (trade_count + 1e-12);
     }
-    [[maybe_unused]] unsigned volatility_mask = 0;
     for (std::size_t i = 0; i + 1 < tape.size(); ++i) {
         const auto& before = tape[i];
         const auto& after = tape[i + 1];
@@ -385,23 +313,14 @@ void visit_opening_template_events(std::span<const Event> events, const ReplayPl
             : std::max<double>(consumed.quantity, 1.0);
         const bool trade = event.kind == Kind::trade && sign != 0.0
             && (event.quantity >= normal_quantity || consumed.top_quantity - remaining.top_quantity >= 1);
-        bool sigma_jump = false;
+        double normal = missing, short_run = missing;
         if (i >= 32) {
-#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
-            const auto lane = i % 8;
-            if (vector_windows && tape.size() - (i - lane) > 8) {
-                if (lane == 0) volatility_mask = template_volatility_mask(squared_moves.data() + i - 31);
-                sigma_jump = ((volatility_mask >> lane) & 1U) != 0;
-            } else
-#endif
-            {
-                // Keep the original addition order. Prefix subtraction can move the volatility threshold.
-                const auto end = squared_moves.begin() + i + 1;
-                const auto normal = std::accumulate(end - 32, end, 0.0);
-                const auto short_run = std::accumulate(end - 3, end + 1, 0.0);
-                sigma_jump = std::sqrt(short_run / 4.0) > std::sqrt(normal / 32.0);
-            }
+            // Keep the original addition order. Prefix subtraction can move the volatility threshold.
+            const auto end = squared_moves.begin() + i + 1;
+            normal = std::accumulate(end - 32, end, 0.0);
+            short_run = std::accumulate(end - 3, end + 1, 0.0);
         }
+        const bool sigma_jump = std::sqrt(short_run / 4.0) > std::sqrt(normal / 32.0);
         for (auto side : {Side::buy, Side::sell}) {
             const auto direction = static_cast<int>(side);
             const auto emit = [&](std::size_t factor, Profile profile) { visitor(factor, side, profile, evidence); };
