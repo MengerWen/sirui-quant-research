@@ -3,6 +3,7 @@
 #include <bit>
 #include <dlfcn.h>
 #include <fstream>
+#include <future>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
@@ -24,6 +25,25 @@ void verify_slots(OpeningWorkerSlots& slots, int expected) {
     while (slots.try_acquire()) ++returned;
     if (returned) slots.release(returned);
     check(expected == returned, "stock scorer did not return all worker slots");
+}
+
+void check_shared_bbo_budget() {
+    OpeningBboMemoryGate gate(1024, 512);
+    gate.acquire(512);
+    auto blocked = std::async(std::launch::async, [&] {
+        gate.acquire(512);
+        gate.release(512);
+    });
+    const auto deadline = Clock::now() + std::chrono::seconds(2);
+    while (!gate.waits() && Clock::now() < deadline) std::this_thread::yield();
+    const bool waited = gate.waits() == 1;
+    gate.release(512);
+    const bool resumed = blocked.wait_until(deadline) == std::future_status::ready;
+    gate.finish_f40();
+    blocked.get();
+    check(waited && resumed, "releasing a BBO lane did not wake a waiting allocation before F40 finished");
+    gate.acquire(1024);
+    gate.release(1024);
 }
 
 struct Audit {
@@ -653,6 +673,7 @@ int main(int argc, char** argv) {
         check(argc == 4, "usage: sse340_stage4b_extreme_check BASELINE_SO RUNTIME_JSON bbo|f40|f40-components|repost|full|overlap|all");
         const Baseline base(argv[1]);
         const std::string_view suite(argv[3]);
+        if (suite == "all") check_shared_bbo_budget();
         if (suite == "bbo" || suite == "all")
             check_bbo(base.lookup<Bbo>("_ZN6sse34019opening_bbo_matchesERKNS_21OpeningCandidateStockESt4spanIKNS_14OpeningBboMoveELm18446744073709551615EERKSt5arrayINS_17OpeningBboOptionsELm2EElPSt18counting_semaphoreILl16EERKSt8functionIFvlmdbEERKSF_IFvmRKNS_15OpeningBboMatchEEEPS7_ImLm30EE"), suite == "bbo");
         if (suite == "f40" || suite == "all")

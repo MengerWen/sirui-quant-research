@@ -5,7 +5,6 @@
 #include <map>
 #include <stdexcept>
 #include <type_traits>
-#include <unordered_map>
 
 namespace sse340 {
 namespace {
@@ -28,8 +27,14 @@ struct Ledger {
     Integer proof = absent;
 
     explicit Ledger(std::span<const Event> source, const Window& window) {
+        for (auto* column : {&sequence, &time, &quantity, &price, &owner, &bid, &ask, &ids, &prices})
+            column->reserve(source.size());
+        kind.reserve(source.size());
+        side.reserve(source.size());
+        continuous.reserve(source.size());
+        const auto maximum_quantity = std::numeric_limits<Integer>::max() / (2 * std::ssize(source));
         for (const auto& event : source) {
-            if (event.qty <= 0 || event.qty > std::numeric_limits<Integer>::max() / (2 * Integer(source.size()))
+            if (event.qty <= 0 || event.qty > maximum_quantity
                 || (event.kind != Kind::cancel && event.price <= 0)
                 || (event.kind != Kind::trade && event.order <= 0)
                 || (event.kind == Kind::order && event.side == Side::unknown)
@@ -223,13 +228,20 @@ void public_levels(OpeningReplay& replay) {
     for (std::size_t i = 0; i < output.size(); ++i) replay.states[i].public_level_before = output[i];
 }
 
-void build_lifecycle(OpeningReplay& replay, const Window& window) {
-    std::unordered_map<Integer, std::size_t> indices;
-    std::vector<std::vector<Child>> children;
-    const auto consume = [&](Integer id, const Event& e, Integer position, Leg leg) {
-        const auto found = indices.find(id);
-        if (found == indices.end()) return;  // Context order, serviced by the native ledger.
-        auto& life = replay.lifecycle[found->second];
+void build_lifecycle(OpeningReplay& replay, const Window& window, const Ledger& ledger,
+    std::span<const Integer> births, std::span<Integer> by_slot) {
+    struct PendingChild {
+        Integer owner;
+        Child child;
+    };
+    std::vector<PendingChild> pending;
+    pending.reserve(replay.events.size() - replay.orders.size());
+    replay.lifecycle.reserve(replay.orders.size());
+    std::ranges::fill(by_slot, absent);
+    const auto consume = [&](Integer slot, const Event& e, Integer position, Leg leg) {
+        const auto owner = by_slot[slot];
+        if (owner == absent) return;  // Context order, serviced by the native ledger.
+        auto& life = replay.lifecycle[owner];
         const auto before = life.remaining;
         life.remaining -= e.qty;
         if (life.remaining < 0) throw std::logic_error("public lifecycle violates integer conservation");
@@ -246,7 +258,8 @@ void build_lifecycle(OpeningReplay& replay, const Window& window) {
             life.terminal_pos = position;
             life.terminal_ts = e.ts;
         }
-        children[found->second].push_back({position, before, life.remaining, leg});
+        ++life.child_end;
+        pending.push_back({owner, {position, before, life.remaining, leg}});
     };
     std::size_t fact = 0;
     for (std::size_t position = 0; position < replay.events.size(); ++position) {
@@ -257,7 +270,8 @@ void build_lifecycle(OpeningReplay& replay, const Window& window) {
                 throw std::logic_error("public fact and submit order differ");
             const auto& order = replay.orders[fact++];
             if (window.evidence(e.ts)) {
-                indices.emplace(e.order, replay.lifecycle.size());
+                const auto slot = item.logical_birth ? births[item.source_pos] : ledger.owner[item.source_pos];
+                by_slot[slot] = std::ssize(replay.lifecycle);
                 Lifecycle life{e.order, Integer(position), e.seq, e.ts, e.price, e.qty};
                 life.remaining = e.qty;
                 life.terminal_ts = window.end;
@@ -265,20 +279,24 @@ void build_lifecycle(OpeningReplay& replay, const Window& window) {
                 life.visible_has_add = order.has_add();
                 life.visible_initial_quantity = order.initial_quantity;
                 replay.lifecycle.push_back(life);
-                children.emplace_back();
             }
         } else if (e.kind == Kind::trade) {
-            consume(e.bid, e, position, Leg::trade_bid);
-            consume(e.ask, e, position, Leg::trade_ask);
+            consume(ledger.bid[item.source_pos], e, position, Leg::trade_bid);
+            consume(ledger.ask[item.source_pos], e, position, Leg::trade_ask);
         } else {
-            consume(e.order, e, position, Leg::cancel);
+            consume(ledger.owner[item.source_pos], e, position, Leg::cancel);
         }
     }
-    for (std::size_t i = 0; i < replay.lifecycle.size(); ++i) {
-        replay.lifecycle[i].child_begin = replay.children.size();
-        replay.children.insert(replay.children.end(), children[i].begin(), children[i].end());
-        replay.lifecycle[i].child_end = replay.children.size();
+    Integer offset = 0;
+    for (auto& life : replay.lifecycle) {
+        const auto count = life.child_end;
+        life.child_begin = life.child_end = offset;
+        offset += count;
     }
+    // Scatter into each order's contiguous slice in original event/leg order.
+    replay.children.resize(offset);
+    for (const auto& [owner, child] : pending)
+        replay.children[replay.lifecycle[owner].child_end++] = child;
 }
 
 }  // namespace
@@ -295,13 +313,14 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
     }
     if (ledger.proof != absent) result.cutoff_proof_order = ledger.ids[ledger.proof];
     std::vector<Integer> born_slots, by_slot(ledger.ids.size(), absent);
-    std::vector<Integer> births(source.size(), absent), residual_end(source.size(), absent);
+    std::vector<Integer> births(source.size(), absent);
     for (std::size_t i = 0; i < ledger.ids.size(); ++i) {
         if (ledger.row(i)[first] != absent) born_slots.push_back(i);
     }
     std::stable_sort(born_slots.begin(), born_slots.end(), [&](auto lhs, auto rhs) {
         return ledger.row(lhs)[first] < ledger.row(rhs)[first];
     });
+    result.orders.reserve(born_slots.size());
     for (auto slot : born_slots) {
         const auto row = ledger.row(slot);
         const auto begin = row[first], add = row[added], last = row[last_initial];
@@ -315,10 +334,7 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
             begin, add, last, row[closed], last == absent ? missing_integer : row[extreme],
             static_cast<Side>(ledger.order_side[slot])};
         if (fact.price() <= 0) throw std::invalid_argument("logical order has no positive public price");
-        if (last != absent) {
-            births[begin] = slot;
-            if (add != absent) residual_end[last] = add;
-        }
+        if (last != absent) births[begin] = slot;
         by_slot[slot] = result.orders.size();
         result.orders.push_back(fact);
     }
@@ -337,28 +353,13 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
             }
         }
     }
-    std::vector<BookState> states;
-    std::vector<Integer> fifo_index(source.size());
+    NativeBooks book;
+    BookState book_state;
+    Integer deferred_first = absent, deferred_until = absent;
+    std::vector<Integer> fifo_index;
     std::vector<Integer> fifo;
     if (capture_states) {
-        states.reserve(source.size() + 1);
-        NativeBooks book;
-        states.push_back(book.state());
-        for (std::size_t pos = 0; pos < source.size(); ++pos) {
-            const auto& e = source[pos];
-            const auto decrease = [&](Integer slot) {
-                const auto& order = fact_of(slot);
-                if (order.has_add() && order.add_source < Integer(pos))
-                    book.change(order.side, order.display_price, -e.qty);
-            };
-            if (e.kind == Kind::order) book.change(e.side, e.price, e.qty);
-            else if (e.kind == Kind::cancel) decrease(ledger.owner[pos]);
-            else {
-                decrease(ledger.bid[pos]);
-                decrease(ledger.ask[pos]);
-            }
-            states.push_back(book.state());
-        }
+        fifo_index.resize(source.size());
         fifo = capture_fifo(source, ledger, window, fifo_index);
     }
     Integer prior_trade = absent;
@@ -369,22 +370,41 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
         return result.events.size() - 1;
     };
     const auto add_state = [&](Integer event_pos, Integer source_pos, const PublicOrder& fact,
-        Leg leg, Integer ahead, Integer after_pos) {
+        Leg leg, Integer ahead, const BookState& before, const BookState& after) {
         if (!capture_states || !window.evidence(source[source_pos].ts)) return;
         const auto& e = result.events[event_pos].event;
         const bool trade = leg == Leg::trade_bid || leg == Leg::trade_ask;
-        const auto& before = states[source_pos];
         const bool has_recent = prior_trade != absent && source[source_pos].ts - source[prior_trade].ts <= second;
         result.states.push_back({event_pos, fact.id, ahead, 0, trade ? e.price : fact.price(), e.qty,
             before.sides[0].levels[0].price, before.sides[1].levels[0].price, fact.price(),
             has_recent ? source[prior_trade].price : missing_integer,
             has_recent ? source[prior_trade].ts : missing_integer, e.ts, fact.side,
             prior_trade != absent ? source[prior_trade].side : Side::unknown, leg, true,
-            before, states[after_pos]});
+            before, after});
     };
     for (Integer pos = 0; pos < Integer(source.size()); ++pos) {
         auto e = source[pos];
         const auto& mapped = clock[pos];
+        const auto before = book_state;
+        if (capture_states) {
+            const auto decrease = [&](Integer slot) {
+                const auto& order = fact_of(slot);
+                if (order.has_add() && order.add_source < pos)
+                    book.change(order.side, order.display_price, -e.qty);
+            };
+            if (e.kind == Kind::order) book.change(e.side, e.price, e.qty);
+            else if (e.kind == Kind::cancel) decrease(ledger.owner[pos]);
+            else {
+                decrease(ledger.bid[pos]);
+                decrease(ledger.ask[pos]);
+            }
+            book_state = book.state();
+            if (pos == deferred_until) {
+                result.states[deferred_first].after = book_state;
+                result.states[deferred_first + 1].after = book_state;
+                deferred_until = absent;
+            }
+        }
         e.seq = mapped.mapped;
         const auto residual = e.kind == Kind::order && fact_of(ledger.owner[pos]).initial_quantity > 0;
         if (mapped.native != source[pos].seq || mapped.birth != (births[pos] != absent)
@@ -395,14 +415,14 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
             const Event order{e.seq - 1, fact.first_time, fact.quantity, fact.price(), fact.id, 0, 0,
                 Kind::order, fact.side};
             const auto p = append(order, fact.side, pos, true);
-            add_state(p, pos, fact, Leg::order, 0, pos);
+            add_state(p, pos, fact, Leg::order, 0, before, before);
         }
         if (residual) continue;
         if (e.kind == Kind::order) {
             const auto& fact = fact_of(ledger.owner[pos]);
             const auto p = append(e, e.side, pos, false);
             const auto ahead = capture_states && window.evidence(e.ts) ? fifo[fifo_index[pos]] : missing_integer;
-            add_state(p, pos, fact, Leg::order, ahead, pos + 1);
+            add_state(p, pos, fact, Leg::order, ahead, before, book_state);
         } else {
             const auto vendor = e.side;
             e.side = Side::unknown;
@@ -410,10 +430,20 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
             if (capture_states && window.evidence(e.ts)) {
                 const auto i = fifo_index[pos];
                 if (e.kind == Kind::trade) {
-                    const auto post = residual_end[pos] == absent ? pos + 1 : residual_end[pos] + 1;
-                    add_state(p, pos, fact_of(ledger.bid[pos]), Leg::trade_bid, fifo[i], post);
-                    add_state(p, pos, fact_of(ledger.ask[pos]), Leg::trade_ask, fifo[i + 1], post);
-                } else add_state(p, pos, fact_of(ledger.owner[pos]), Leg::cancel, fifo[i], pos + 1);
+                    const auto& bid = fact_of(ledger.bid[pos]);
+                    const auto& ask = fact_of(ledger.ask[pos]);
+                    if (const auto leg = ledger.initial_leg[pos]) {
+                        const auto& active = leg > 0 ? bid : ask;
+                        if (active.last_initial_source == pos && active.has_add()) {
+                            // The ledger allows one pending active order. Both
+                            // trade legs use the book after its residual add.
+                            deferred_first = std::ssize(result.states);
+                            deferred_until = active.add_source;
+                        }
+                    }
+                    add_state(p, pos, bid, Leg::trade_bid, fifo[i], before, book_state);
+                    add_state(p, pos, ask, Leg::trade_ask, fifo[i + 1], before, book_state);
+                } else add_state(p, pos, fact_of(ledger.owner[pos]), Leg::cancel, fifo[i], before, book_state);
             }
             if (e.kind == Kind::trade && window.evidence(e.ts)) prior_trade = pos;
         }
@@ -431,7 +461,7 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
         }
     }
     public_levels(result);
-    build_lifecycle(result, window);
+    build_lifecycle(result, window, ledger, births, by_slot);
     return result;
 }
 

@@ -6,10 +6,37 @@
 #include <numeric>
 #include <stdexcept>
 
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#include <immintrin.h>
+#endif
+
 namespace sse340 {
 namespace {
 namespace opening_math = opening_cpp::opening_math;
 constexpr double missing = std::numeric_limits<double>::quiet_NaN();
+
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+[[gnu::target("avx512f")]]
+unsigned template_volatility_jumps(const double* first) {
+    auto normal = _mm512_setzero_pd();
+    auto recent = _mm512_setzero_pd();
+    // One window per lane. The four-term window ends one move after
+    // the 32-term window. Each sum follows its original scalar order.
+    for (int i = 0; i < 29; ++i)
+        normal = _mm512_add_pd(normal, _mm512_loadu_pd(first + i));
+    for (int i = 29; i < 32; ++i) {
+        const auto move = _mm512_loadu_pd(first + i);
+        normal = _mm512_add_pd(normal, move);
+        recent = _mm512_add_pd(recent, move);
+    }
+    recent = _mm512_add_pd(recent, _mm512_loadu_pd(first + 32));
+    const auto short_sigma = _mm512_mask_sqrt_pd(_mm512_setzero_pd(), 0xff,
+        _mm512_mul_pd(recent, _mm512_set1_pd(1.0 / 4.0)));
+    const auto normal_sigma = _mm512_mask_sqrt_pd(_mm512_setzero_pd(), 0xff,
+        _mm512_mul_pd(normal, _mm512_set1_pd(1.0 / 32.0)));
+    return _mm512_cmp_pd_mask(short_sigma, normal_sigma, _CMP_GT_OQ);
+}
+#endif
 
 struct QuoteLevel {
     Integer price, quantity, top_quantity;
@@ -229,6 +256,10 @@ void visit_opening_template_events(const OpeningReplay& replay, const Window& wi
         }
         values[2] = signed_trade / (trade_count + 1e-12);
     }
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+    const bool vector_volatility = __builtin_cpu_supports("avx512f");
+    unsigned volatility_mask = 0;
+#endif
     for (std::size_t i = 0; i + 1 < tape.size(); ++i) {
         const auto& before = tape[i];
         const auto& after = tape[i + 1];
@@ -257,14 +288,22 @@ void visit_opening_template_events(const OpeningReplay& replay, const Window& wi
             : std::max<double>(consumed.quantity, 1.0);
         const bool trade = event.kind == Kind::trade && sign != 0.0
             && (event.qty >= normal_quantity || consumed.top_quantity - remaining.top_quantity >= 1);
-        double normal = missing, short_run = missing;
+        bool sigma_jump = false;
         if (i >= 32) {
-            // Keep the original addition order. Prefix subtraction can move the volatility threshold.
-            const auto end = squared_moves.begin() + i + 1;
-            normal = std::accumulate(end - 32, end, 0.0);
-            short_run = std::accumulate(end - 3, end + 1, 0.0);
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+            const auto lane = i % 8;
+            if (vector_volatility && i - lane + 8 < tape.size()) {
+                if (lane == 0) volatility_mask = template_volatility_jumps(squared_moves.data() + i - 31);
+                sigma_jump = ((volatility_mask >> lane) & 1U) != 0;
+            } else
+#endif
+            {
+                const auto end = squared_moves.begin() + i + 1;
+                const auto normal = std::accumulate(end - 32, end, 0.0);
+                const auto short_run = std::accumulate(end - 3, end + 1, 0.0);
+                sigma_jump = std::sqrt(short_run / 4.0) > std::sqrt(normal / 32.0);
+            }
         }
-        const bool sigma_jump = std::sqrt(short_run / 4.0) > std::sqrt(normal / 32.0);
         for (auto side : {Side::buy, Side::sell}) {
             const auto direction = static_cast<int>(side);
             const auto emit = [&](std::size_t factor, Profile profile) { visitor(factor, side, profile, evidence); };

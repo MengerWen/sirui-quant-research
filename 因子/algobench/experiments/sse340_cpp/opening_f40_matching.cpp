@@ -306,15 +306,25 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
     decltype(audit_begin){}.swap(audit_begin);
 
     if (timings) timings[1] = clock.step();
-    constexpr Integer solver_bytes = 8;
+    const auto workspace_bytes = [](const Component& component) {
+        constexpr Integer legacy_bytes_per_edge = 8;
+        const auto legacy = legacy_bytes_per_edge * component.offsets.back();
+        // The sparse solver borrows the CSR. Pricing's proposal has at most
+        // 12M real edges, each bounds index has a 144 MiB cap, and the unique
+        // optimum certificate retains at most 2M arcs. Allow for proposal
+        // vector growth, temporary indexes and the row/column frontiers.
+        const auto sparse_limit = (Integer{1} << 30) +
+            1024 * std::ssize(component.rows) + 128 * std::ssize(component.columns);
+        return std::min(legacy, sparse_limit);
+    };
     Integer largest_workspace = 0;
     if (start_concurrent_scan) {
         for (const auto& component : components) {
             if (component.certified) continue;
             const auto count = std::ssize(component.rows);
             const auto workspace = whole_dense || component.dense()
-                ? solver_bytes * count * (count + std::ssize(component.columns))
-                : solver_bytes * component.offsets.back();
+                ? Integer{8} * count * (count + std::ssize(component.columns))
+                : workspace_bytes(component);
             largest_workspace = std::max(largest_workspace, workspace);
         }
     }
@@ -334,9 +344,6 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
                     costs[view.columns[edge]] = view.weights[edge] - options.penalty;
             });
         } else {
-            // Keep the legacy solver allowance per live component. Staging no
-            // longer shares the reservation with the CSR and the solver.
-            if (edges > budget.capacity() / solver_bytes) throw OpeningBudgetExceeded();
             const bool priced_support = edges >= f40_assignment::parallel_priced_threshold && scan_limit > 1;
             // 并发启动前先保留定价指派的工位，避免 F42 抢走启用定价所需的第二工位。
             const OpeningWorkerLease pricing_worker(idle_slots, priced_support ? 1 : 0);
@@ -344,7 +351,7 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
                 tried_overlap = true;
                 overlap = start_concurrent_scan(largest_workspace);
             }
-            const OpeningGraphBudget::Reservation workspace(budget, edges * solver_bytes);
+            const OpeningGraphBudget::Reservation workspace(budget, workspace_bytes(component));
             const auto solve_limit = overlap ? std::min(scan_limit, 4) : scan_limit;
             const OpeningWorkerLease workers(idle_slots,
                 priced_support ? solve_limit - pricing_worker.count() : 0);

@@ -2210,6 +2210,7 @@ static OpeningBboMatches match_opening_bbo(const OpeningCandidateStock& stock, s
             std::unique_ptr<BboGraphBudget::Reservation> retained{};
             std::vector<BboEdge> edges{};
             std::vector<OpeningBboMatch> matches{};
+            std::size_t edge_count{};
         };
         std::array<LaneOutput, 4> outputs;
         std::vector<std::size_t> active;
@@ -2231,6 +2232,7 @@ static OpeningBboMatches match_opening_bbo(const OpeningCandidateStock& stock, s
             if (count > static_cast<std::size_t>(INT32_MAX)) throw std::length_error("BBO graph exceeds native edge ranks");
             active.push_back(lane);
             auto& graph = outputs[lane];
+            graph.edge_count = count;
             graph.retained = std::make_unique<BboGraphBudget::Reservation>(budget);
             if (range.size() == 1) {
                 graph.retained.swap(range[0].retained);
@@ -2270,6 +2272,12 @@ static OpeningBboMatches match_opening_bbo(const OpeningCandidateStock& stock, s
                 graph.matches = solve_bbo_side(stock, axis, moves, graph.edges, options[factor].penalty,
                     budget, idle_slots, csr_scratch_limit);
                 if (timings) solve_ns[lane] = clock.step();
+                if (!evidence && large_graph) {
+                    // A finished lane can give its bytes to a still-running
+                    // assignment even while F40 holds its CSR.
+                    std::vector<BboEdge>().swap(graph.edges);
+                    graph.retained.reset();
+                }
             });
         }
         publishing = true;
@@ -2280,7 +2288,7 @@ static OpeningBboMatches match_opening_bbo(const OpeningCandidateStock& stock, s
             if (evidence)
                 for (const auto& edge : graph.edges) evidence(factor, {axis.moves[edge.quote],
                     static_cast<std::size_t>(edge.retreat), static_cast<std::size_t>(edge.replacement), edge.score});
-            result.retained_edges[factor][side] = static_cast<Integer>(graph.edges.size());
+            result.retained_edges[factor][side] = static_cast<Integer>(graph.edge_count);
             result.selected[factor].insert(result.selected[factor].end(), graph.matches.begin(), graph.matches.end());
         }
         result.maximum_scan_workers = std::max(result.maximum_scan_workers, workers);
