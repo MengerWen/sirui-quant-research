@@ -4,6 +4,7 @@
 #include "../../experiments/sse340_cpp/sse_page_envelope.cpp"
 
 #include <chrono>
+#include <future>
 
 namespace sse_calibration {
 namespace {
@@ -46,6 +47,37 @@ private:
     bool inclusive_;
 };
 
+void order_events(sse340::StockPage& page, const std::array<std::size_t, 4>& boundaries) {
+    using namespace sse340;
+    const auto increasing = [](std::span<const Event> events) {
+        return events.empty() || (events.front().seq > 0
+            && std::ranges::adjacent_find(events, [](const Event& a, const Event& b) {
+                return a.seq >= b.seq || a.ts > b.ts;
+            }) == events.end());
+    };
+    // read_events has already checked the timestamp bounds. Keep the shared
+    // validator for duplicates, conflicts and feeds with unordered runs.
+    if (increasing(page.source)) return;
+    if (page.source.size() >= 512) {
+        const auto ordered = [&](std::size_t table) {
+            return std::ranges::is_sorted(std::span(page.source).subspan(boundaries[table],
+                boundaries[table + 1] - boundaries[table]), {}, &Event::seq);
+        };
+        if (ordered(0) && ordered(1) && ordered(2)) {
+            const auto first = page.source.begin();
+            const auto earlier = [](const Event& a, const Event& b) { return a.seq < b.seq; };
+            const auto merge = [&](std::size_t split, std::size_t end) {
+                if (split && split < end && earlier(page.source[split], page.source[split - 1]))
+                    std::inplace_merge(first, first + split, first + end, earlier);
+            };
+            merge(boundaries[1], boundaries[2]);
+            merge(boundaries[2], page.source.size());
+            if (increasing(page.source)) return;
+        }
+    }
+    sort_source(page.source, page.channel, page.window);
+}
+
 }  // namespace
 
 ChannelClocks read_clocks(const Json& document, const std::string& date) {
@@ -69,7 +101,8 @@ ChannelClocks read_clocks(const Json& document, const std::string& date) {
     return result;
 }
 
-StockDay normalize(const feed::Stock& input, const Json& phase, const ChannelClocks& clocks, Integer tick) {
+StockDay normalize(const feed::Stock& input, const Json& phase, const ChannelClocks& clocks, Integer tick,
+                   sse340::OpeningWorkerSlots* idle_slots) {
     using namespace sse340;
     const auto mode = phase.at("phase").get<std::string_view>();
     if (phase.at("open") != "09:30:00" || phase.at("window_seconds") != 300
@@ -78,15 +111,39 @@ StockDay normalize(const feed::Stock& input, const Json& phase, const ChannelClo
     if (!equity_code(input.code) || input.tables.size() != 3 || tick != 100)
         throw std::invalid_argument("requires an SSE equity stock and the frozen 0.01 yuan tick");
     StockPage page{input.code, Window(midnight(input.date)), 0, {}, {}, {}, true, false};
-    auto identity = feed::sse_input_sha256(input, phase);
     if (mode == "excluded") {
         OpeningReplay replay;
         replay.excluded = true;
-        return {input.date, input.code, std::move(identity), tick, page.window, std::move(replay)};
+        return {input.date, input.code, feed::sse_input_sha256(input, phase), tick, page.window, std::move(replay)};
+    }
+
+    const std::array tables{std::pair{"order", Kind::order}, std::pair{"trade", Kind::trade},
+        std::pair{"cancel", Kind::cancel}};
+    Integer rows = 0;
+    for (const auto& [name, _] : tables) {
+        const auto& table = input.tables.at(name).table;
+        if (!table) throw std::invalid_argument("invalid stock table");
+        // read_events may discard rows beyond the opening cutoff.
+        rows += std::min(table->num_rows(), max_stock_rows);
+    }
+    page.source.reserve(std::min(rows, max_stock_rows));
+    OpeningWorkerLease lease(idle_slots, rows >= 100'000 ? 1 : 0);
+    std::future<std::string> digest;
+    std::string identity;
+    if (lease.count() > 1) {
+        // Hash wire rows in their original order while the caller prepares the replay.
+        digest = std::async(std::launch::async, [&] {
+            struct ReturnSlot {
+                OpeningWorkerLease& lease;
+                ~ReturnSlot() { lease.release(); }
+            } returned{lease};
+            return feed::sse_input_sha256(input, phase);
+        });
+    } else {
+        identity = feed::sse_input_sha256(input, phase);
     }
     std::array<std::size_t, 4> boundaries{};
-    for (const auto& [name, kind] : std::array{std::pair{"order", Kind::order},
-            std::pair{"trade", Kind::trade}, std::pair{"cancel", Kind::cancel}}) {
+    for (const auto& [name, kind] : tables) {
         const auto& source = input.tables.at(name);
         check_table(*source.table->schema(), kind);
         arrow::TableBatchReader reader(*source.table);
@@ -97,42 +154,32 @@ StockDay normalize(const feed::Stock& input, const Json& phase, const ChannelClo
         }
         boundaries[static_cast<std::size_t>(kind) + 1] = page.source.size();
     }
-    // The feed normally orders each of the three tables by sequence. Merge
-    // these runs first, then use the shared source validator for duplicates,
-    // conflicting records and time order. Unordered input takes its sort path.
-    if (page.source.size() >= 512) {
-        const auto sorted = [&](std::size_t table) {
-            return std::ranges::is_sorted(std::span(page.source).subspan(boundaries[table],
-                boundaries[table + 1] - boundaries[table]), {}, &Event::seq);
-        };
-        if (sorted(0) && sorted(1) && sorted(2)) {
-            const auto first = page.source.begin();
-            const auto earlier = [](const Event& a, const Event& b) { return a.seq < b.seq; };
-            std::inplace_merge(first, first + boundaries[1], first + boundaries[2], earlier);
-            std::inplace_merge(first, first + boundaries[2], page.source.end(), earlier);
-        }
+    order_events(page, boundaries);
+    OpeningReplay replay;
+    if (!page.source.empty()) {
+        const auto positions = [&] {
+            const auto& axis = clocks.at(page.channel);
+            const auto first_sequence = page.source.front().seq;
+            ClockCursor observed_clock(axis.observed, first_sequence, false),
+                birth_clock(axis.births, first_sequence, true), residual_clock(axis.residuals, first_sequence, true);
+            std::vector<ClockSliceRow> slice;
+            slice.reserve(page.source.size());
+            for (const auto& event : page.source) {
+                const auto observed = observed_clock.advance(event.seq);
+                if (observed == axis.observed.end() || *observed != event.seq)
+                    throw std::invalid_argument("stock sequence is absent from the verified SSE equity clock");
+                const auto birth = birth_clock.advance(event.seq);
+                const auto residual = residual_clock.advance(event.seq);
+                slice.push_back({event.seq, observed - axis.observed.begin() + 1, birth - axis.births.begin(),
+                    residual - axis.residuals.begin(), birth != axis.births.begin() && birth[-1] == event.seq,
+                    residual != axis.residuals.begin() && residual[-1] == event.seq});
+            }
+            return align_clock_slice(page.source, slice);
+        }();
+        replay = replay_opening(page.source, positions, page.window, mode != "missing");
     }
-    sort_source(page.source, page.channel, page.window);
-    if (page.source.empty()) return {input.date, input.code, std::move(identity), tick, page.window, {}};
-    const auto& axis = clocks.at(page.channel);
-    const auto first_sequence = page.source.front().seq;
-    ClockCursor observed_clock(axis.observed, first_sequence, false),
-        birth_clock(axis.births, first_sequence, true), residual_clock(axis.residuals, first_sequence, true);
-    std::vector<ClockSliceRow> slice;
-    slice.reserve(page.source.size());
-    for (const auto& event : page.source) {
-        const auto observed = observed_clock.advance(event.seq);
-        if (observed == axis.observed.end() || *observed != event.seq)
-            throw std::invalid_argument("stock sequence is absent from the verified SSE equity clock");
-        const auto birth = birth_clock.advance(event.seq);
-        const auto residual = residual_clock.advance(event.seq);
-        slice.push_back({event.seq, observed - axis.observed.begin() + 1, birth - axis.births.begin(),
-            residual - axis.residuals.begin(), birth != axis.births.begin() && birth[-1] == event.seq,
-            residual != axis.residuals.begin() && residual[-1] == event.seq});
-    }
-    const auto positions = align_clock_slice(page.source, slice);
-    return {input.date, input.code, std::move(identity), tick, page.window,
-        replay_opening(page.source, positions, page.window, mode != "missing")};
+    if (digest.valid()) identity = digest.get();
+    return {input.date, input.code, std::move(identity), tick, page.window, std::move(replay)};
 }
 
 std::uint64_t StockDay::retained_bytes() const {

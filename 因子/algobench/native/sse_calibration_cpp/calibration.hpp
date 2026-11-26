@@ -56,7 +56,8 @@ struct ClockAxis {
 };
 using ChannelClocks = std::map<Integer, ClockAxis>;
 ChannelClocks read_clocks(const Json& document, const std::string& date);
-StockDay normalize(const feed::Stock&, const Json& phase, const ChannelClocks&, Integer tick);
+StockDay normalize(const feed::Stock&, const Json& phase, const ChannelClocks&, Integer tick,
+                   sse340::OpeningWorkerSlots* idle_slots = nullptr);
 
 struct Evaluation {
     std::shared_ptr<const sse340::OpeningPrestate> prestate;

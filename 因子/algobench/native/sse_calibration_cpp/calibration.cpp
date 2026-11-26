@@ -174,7 +174,7 @@ std::uint64_t collect_days(const Json& inputs, const feed::Fetch& live, const fs
         const auto& code = raw.code;
         try {
             const auto& status = input.contains("phase_by_stock") ? input.at("phase_by_stock").at(code) : input.at("phase");
-            const auto stock = normalize(raw, status, source.clocks, 100);
+            const auto stock = normalize(raw, status, source.clocks, 100, slots);
             if (input.contains("expected_input_sha256"))
                 feed::verify_sha256(stock.input_sha, input.at("expected_input_sha256").at(code).get<std::string>());
             if (const Json* identity = expected(i))
@@ -657,11 +657,26 @@ Json calibrate(const Json& job, const fs::path& manifest) {
             const auto& resources, auto* slots) {
         if (fixed) {
             const auto support = [&] {
-                result.kernel = kernel_observations(stock, eval, resources);
-                result.structural = reduce_observations(
-                    structural_observations(stock, eval, fixed->inputs[0].scales, resources));
-                for (std::size_t stage = 0; stage < (fused_cost_match ? 2U : 3U); ++stage)
-                    collect_stage(result, stock, eval, fixed->inputs[stage], stage, resources, details);
+                const auto kernel = [&] { result.kernel = kernel_observations(stock, eval, resources); };
+                const auto structure = [&] {
+                    result.structural = reduce_observations(
+                        structural_observations(stock, eval, fixed->inputs[0].scales, resources));
+                };
+                const auto stage = [&](std::size_t i) {
+                    collect_stage(result, stock, eval, fixed->inputs[i], i, resources, details);
+                };
+                const auto stage_count = fused_cost_match ? 2U : 3U;
+                if (stock.replay.events.size() < 100'000) {
+                    kernel();
+                    structure();
+                    for (std::size_t i = 0; i < stage_count; ++i) stage(i);
+                    return;
+                }
+                reduce_parallel(stage_count + 2, resources.idle_slots, [&](std::size_t i) {
+                    if (i == 0) kernel();
+                    else if (i == 1) structure();
+                    else stage(i - 2);
+                });
             };
             const auto match = [&] {
                 Observations cost;

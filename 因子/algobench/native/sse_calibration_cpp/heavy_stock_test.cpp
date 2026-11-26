@@ -6,6 +6,8 @@
 #include "../szse_calibration_cpp/graph_pool.hpp"
 #include "../szse_calibration_cpp/stock_pipeline.hpp"
 
+#include <arrow/api.h>
+
 #include <chrono>
 #include <barrier>
 #include <ctime>
@@ -388,6 +390,74 @@ void graph_abba(unsigned days, unsigned workers) {
     }
 }
 
+void check_input_order() {
+    using namespace std::chrono;
+    constexpr Integer rows = 520;
+    const auto open = duration_cast<nanoseconds>((sys_days{year{2024}/7/22} + hours{9} + minutes{30})
+        .time_since_epoch()).count();
+    const Json phase{{"phase", "window"}, {"open", "09:30:00"}, {"window_seconds", 300}};
+    const auto make_array = [](auto result) {
+        if (!result.ok()) throw std::runtime_error(result.status().ToString());
+        return std::move(result).ValueUnsafe();
+    };
+    const auto order_schema = feed::schema_for(
+        {"seq", "channel_no", "code", "qty", "data_time", "side", "price", "order_id", "ord_type"});
+    const auto orders = [&](bool swap_equal, bool reverse, bool conflict = false) {
+        arrow::Int64Builder sequence, id;
+        arrow::StringBuilder code;
+        for (Integer i = 0; i <= rows; ++i) {
+            const auto seq = reverse ? std::max<Integer>(1, rows - i) : std::max<Integer>(1, i);
+            const bool suffix = i == (reverse ? rows : Integer{swap_equal});
+            if (!sequence.Append(seq).ok() || !id.Append(conflict && suffix ? rows + 1 : seq).ok()
+                    || !code.Append(suffix ? "600839.SH" : "600839").ok())
+                throw std::runtime_error("cannot build input-order fixture");
+        }
+        const auto scalar = [&](const auto& value) { return make_array(arrow::MakeArrayFromScalar(value, rows + 1)); };
+        return arrow::Table::Make(order_schema, std::vector<std::shared_ptr<arrow::Array>>{
+            make_array(sequence.Finish()), scalar(arrow::Int32Scalar(1)), make_array(code.Finish()),
+            scalar(arrow::Int64Scalar(100)), scalar(arrow::TimestampScalar(open, arrow::TimeUnit::NANO)),
+            scalar(arrow::StringScalar("B")), scalar(arrow::DoubleScalar(10.0)),
+            make_array(id.Finish()), scalar(arrow::StringScalar("L"))});
+    };
+    const auto empty = [&](const std::vector<std::string>& names) {
+        auto schema = feed::schema_for(names);
+        std::vector<std::shared_ptr<arrow::Array>> columns;
+        for (const auto& field : schema->fields())
+            columns.push_back(make_array(arrow::MakeArrayOfNull(field->type(), 0)));
+        return feed::StockTable{arrow::Table::Make(schema, std::move(columns)), {}, true};
+    };
+    feed::Stock stock{"2024-07-22", "600839", {
+        {"order", {orders(false, false), {}}},
+        {"trade", empty({"seq", "channel_no", "code", "qty", "data_time", "side", "price", "bid_id", "ask_id"})},
+        {"cancel", empty({"seq", "channel_no", "code", "qty", "data_time", "side", "order_id"})}}};
+    ChannelClocks clocks;
+    auto& axis = clocks[1].observed;
+    axis.resize(rows);
+    std::iota(axis.begin(), axis.end(), 1);
+    const auto first = normalize(stock, phase, clocks, 100);
+    require(first.replay.events.size() == rows, "equal native events did not collapse");
+    for (const bool reverse : {false, true}) {
+        stock.tables.at("order").table = orders(true, reverse);
+        const auto reordered = normalize(stock, phase, clocks, 100);
+        require(reordered.input_sha == feed::sse_input_sha256(stock, phase)
+            && reordered.input_sha != first.input_sha, "input identity lost Arrow row order");
+        require(std::ranges::equal(first.replay.events, reordered.replay.events,
+            [](const auto& a, const auto& b) {
+                return a.event == b.event && a.vendor_side == b.vendor_side
+                    && a.source_pos == b.source_pos && a.logical_birth == b.logical_birth;
+            }), "equal-key or unordered input changed the canonical replay");
+    }
+    stock.tables.at("order").table = orders(true, false, true);
+    try {
+        (void)normalize(stock, phase, clocks, 100);
+    } catch (const std::invalid_argument& error) {
+        require(std::string_view(error.what()) == "conflicting native source sequence",
+                "unordered source rejected for the wrong reason");
+        return;
+    }
+    throw std::runtime_error("conflicting equal-key event was admitted");
+}
+
 void check_date_lookahead() {
     using namespace std::chrono_literals;
     std::promise<void> first_date, third_date;
@@ -429,6 +499,36 @@ void check_date_lookahead() {
     }
     source.join();
     require(pipeline.finish() <= 3 && pipeline.overlap_seconds() > 0, "date overlap or input admission differs");
+}
+
+void check_third_date_prefetch() {
+    using namespace std::chrono_literals;
+    std::promise<void> third_read;
+    const auto admitted = third_read.get_future().share();
+    std::atomic_int resident{0};
+    const auto work = [&](std::size_t date, int, auto*) {
+        if (date < 2 && admitted.wait_for(5s) != std::future_status::ready)
+            throw std::runtime_error("third day fetch waited for ordinary stocks to drain");
+    };
+    CalibrationSchedule<int, decltype(work)> pipeline(4, 0, 32, 4, work);
+    std::jthread reader([&] {
+        try {
+            for (std::size_t date = 0; date < 4; ++date) {
+                pipeline.read_day(date, [&](auto) {
+                    require(++resident <= 3, "more than three days of supports were admitted");
+                    if (date == 2) third_read.set_value();
+                    for (int stock = 0; stock < (date == 0 ? 1 : 8); ++stock)
+                        pipeline.submit(date, stock, 1, 1, false);
+                });
+            }
+        } catch (...) {
+            pipeline.fail(std::current_exception());
+        }
+    });
+    for (std::size_t date = 0; date < 4; ++date)
+        pipeline.reduce_day(date, [&](auto&) { --resident; });
+    reader.join();
+    require(pipeline.finish() <= 32 && resident == 0, "date admission did not return its budget");
 }
 
 void pipeline_abba(int tail_repeats, unsigned only_workers) {
@@ -594,7 +694,9 @@ int main(int argc, [[maybe_unused]] char** argv) {
             pipeline_abba(tail_repeats, workers);
             return 0;
         }
+        check_input_order();
         check_date_lookahead();
+        check_third_date_prefetch();
 #endif
         const bool heavy = argc > 1;
         const Fixture fixture(heavy ? 1024 : 512, heavy ? 1536 : 640, heavy ? 2048 : 1024);

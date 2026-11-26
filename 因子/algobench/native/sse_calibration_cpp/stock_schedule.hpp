@@ -258,7 +258,7 @@ private:
     std::vector<std::jthread> threads_;
 };
 
-// 当前日期只剩长尾、后续日期即将处理完时，再允许取一个日期的数据。
+// 最早日期进入长尾后，允许第三日取数，同时计算第二日股票。
 // 日期归约保持原顺序，驻留的原始支持最多三日，包含正在归约的一日。
 template<class Input, class Work>
 class CalibrationSchedule {
@@ -289,9 +289,9 @@ public:
             changed_.wait(lock, [&] {
                 const auto ahead = day - retired_;
                 if (error_ || ahead < 2) return true;
-                // 仅在前两日待处理股票少于可用工位时，启动第三日取数和解析。
+                // 第二日积压仍受输入预算约束，不阻挡第三日预取。
                 return ahead == 2 && !reducing_
-                    && days_[retired_].pending + days_[retired_ + 1].pending < lookahead_headroom_;
+                    && days_[retired_].pending < lookahead_headroom_;
             });
             check_error();
         }
