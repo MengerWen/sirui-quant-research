@@ -237,6 +237,19 @@ void f40() {
 
 enum class SupportMode { baseline, resident, spill };
 
+void single_day_support() {
+    constexpr std::array probabilities{0.0, .5, .99, 1.0};
+    szse_calibration::Support day{{-0.0, 1.0, 2.0, 3.0}, {0x1p-40, .1, .2, .3}, 12};
+    const std::array reference{&std::as_const(day)};
+    const auto merged = szse_calibration::merge_support(reference);
+    DailySupports storage(0);
+    storage.add("single", std::move(day));
+    const auto result = storage.estimate("single", probabilities, true);
+    require(hash(result.quantiles) == hash(szse_calibration::quantiles(merged, probabilities))
+            && result.quality == szse_calibration::quality(merged) && storage.peak_bytes() == 0
+            && storage.dates("single") == 0, "single-day support normalization differs");
+}
+
 Json support(SupportMode mode) {
     constexpr auto id = "support";
     constexpr std::array probabilities{0.0, .01, .05, .5, .99, .999, 1.0};
@@ -313,6 +326,7 @@ int main() {
         for (const bool overlap : {false, true, true, false}) pipeline(overlap);
         for (const bool overlap : {false, true, true, false}) cross_day(overlap, 16);
         f40();
+        single_day_support();
         const auto baseline = measure_support(SupportMode::baseline);
         for (const auto mode : {SupportMode::resident, SupportMode::spill, SupportMode::spill, SupportMode::baseline})
             require(measure_support(mode) == baseline, "601-day support quantiles or binary64 support digest differ");

@@ -255,7 +255,7 @@ bool same_f40_gates(const StageParameters& a, const StageParameters& b) {
 
 F40Matching match_f40_staged(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
         const F40CandidateOptions& options, szse_calibration::GraphPool& pool, OpeningWorkerSlots* slots,
-        std::span<double> cost, F40GraphStages* stages) {
+        std::span<double> cost, F40GraphStages* stages, StockWorkerSlots* scheduled_slots) {
     if (!cost.empty() && cost.size() != episodes.size())
         throw std::invalid_argument("F40 cost support must have one position per episode");
     if (episodes.size() + stock.orders.size() > static_cast<std::size_t>(INT32_MAX))
@@ -275,7 +275,7 @@ F40Matching match_f40_staged(const OpeningCandidateStock& stock, std::span<const
     for (std::size_t side = 0; side < rows.size(); ++side) {
         std::ranges::sort(rows[side], {}, key);
         result.scans[side] = f40_graph::match_side(stock, episodes, rows[side], columns[side],
-            options, pool, slots, cost, result, stages);
+            options, pool, slots, cost, result, stages, scheduled_slots);
     }
     const auto selected_key = [&](const F40Match& edge) {
         const auto& life = *stock.orders[edge.replacement].life;
@@ -288,7 +288,8 @@ F40Matching match_f40_staged(const OpeningCandidateStock& stock, std::span<const
 static Observations observe(const StockDay& day, const Evaluation& eval, const StageParameters& parameters,
                               std::size_t stage, const sse340::OpeningScoreResources& resources, Json& audit,
                               bool keep_selected, szse_calibration::GraphPool* pool = nullptr,
-                              Observations* cost = nullptr, Json* cost_audit = nullptr, F40GraphStages* stages = nullptr) {
+                              Observations* cost = nullptr, Json* cost_audit = nullptr, F40GraphStages* stages = nullptr,
+                              StockWorkerSlots* scheduled_slots = nullptr) {
     using namespace sse340;
     const auto& stock = eval.candidates;
     if (stage == 0) {
@@ -388,7 +389,7 @@ static Observations observe(const StockDay& day, const Evaluation& eval, const S
         // Keep the existing small-stock path. Its bounded product estimate
         // avoids a second implementation on the ordinary hot loop.
         if (stock.orders.size() > 256 || episodes.size() > 256)
-            return match_f40_staged(stock, episodes, options, *pool, resources.idle_slots, maxima, stages);
+            return match_f40_staged(stock, episodes, options, *pool, resources.idle_slots, maxima, stages, scheduled_slots);
         const auto limit = static_cast<Integer>(pool->stock_limit());
         const auto bytes = f40_graph_reservation(stock, episodes, options, limit);
         const auto admitted = [&](Integer size) {
@@ -441,8 +442,9 @@ Observations f40_observations(const StockDay& day, const Evaluation& eval, const
 
 Observations admitted_f40_observations(const StockDay& day, const Evaluation& eval,
         const StageParameters& parameters, szse_calibration::GraphPool& pool, sse340::OpeningWorkerSlots* slots,
-        Json& audit, bool selected, Observations* cost, Json* cost_audit, F40GraphStages* stages) {
-    return observe(day, eval, parameters, 3, {0, slots}, audit, selected, &pool, cost, cost_audit, stages);
+        Json& audit, bool selected, Observations* cost, Json* cost_audit, F40GraphStages* stages,
+        StockWorkerSlots* scheduled_slots) {
+    return observe(day, eval, parameters, 3, {0, slots}, audit, selected, &pool, cost, cost_audit, stages, scheduled_slots);
 }
 
 }  // namespace sse_calibration

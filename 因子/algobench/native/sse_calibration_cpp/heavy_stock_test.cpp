@@ -1,4 +1,5 @@
 #include "calibration.hpp"
+#include "f40_solve.hpp"
 #include "stock_schedule.hpp"
 #include "test_connected_assignment.hpp"
 #include "../kernels/f40_assignment/f40_assignment_v1.hpp"
@@ -6,8 +7,10 @@
 #include "../szse_calibration_cpp/stock_pipeline.hpp"
 
 #include <chrono>
+#include <barrier>
 #include <ctime>
 #include <iostream>
+#include <latch>
 
 #ifdef SSE_CALIBRATION_BASELINE
 namespace sse_calibration {
@@ -106,6 +109,98 @@ struct Fixture {
 };
 
 #ifndef SSE_CALIBRATION_BASELINE
+void check_assignment_contention(int workers, int giants, int source_slots = 0) {
+    using namespace std::chrono_literals;
+    constexpr auto rows = 4096;
+    const auto graph = f40_test::connected_graph(0, rows);
+    const f40_assignment::CsrView view{graph.offsets, graph.indices, graph.weights};
+    StockWorkerSlots slots(workers, source_slots, source_slots);
+    const auto active = workers - source_slots;
+    std::barrier saturated(active + 1);
+    std::latch release_ordinary(1);
+    std::vector<std::jthread> stocks;
+    std::vector<int> counts(giants, 1);
+    std::vector<std::vector<Integer>> selections(giants, std::vector<Integer>(rows, -1));
+    std::vector<std::future<void>> solved;
+    for (int i = 0; i < active - giants; ++i) {
+        stocks.emplace_back([&] {
+            slots.acquire();
+            saturated.arrive_and_wait();
+            release_ordinary.wait();
+            slots.release();
+        });
+    }
+    for (int i = 0; i < giants; ++i) {
+        solved.push_back(std::async(std::launch::async, [&, i] {
+            slots.acquire();
+            saturated.arrive_and_wait();
+            f40_graph::solve_sparse_component(view, graph.columns, f40_test::penalty,
+                selections[i], &slots, counts[i], &slots);
+            slots.release();
+        }));
+    }
+    saturated.arrive_and_wait();
+    // 普通股只在求解开始等待保底工位后离场，测试无需假定线程启动耗时。
+    const auto deadline = Clock::now() + 5s;
+    while (!slots.collecting_f40_workers() && solved.front().wait_for(1ms) != std::future_status::ready
+            && Clock::now() < deadline) {}
+    const auto queued = slots.collecting_f40_workers();
+    release_ordinary.count_down();
+    for (auto& finished : solved) finished.get();
+    stocks.clear();
+    require(queued, "large F40 assignment did not wait for occupied worker slots");
+    sse340::OpeningWorkerLease returned(&slots, active);
+    require(returned.count() == active + 1, "F40 assignment leaked a worker slot");
+    const auto expected = std::min(active, 1 + workers * 3 / 4);
+    for (int i = 0; i < giants; ++i) {
+        std::cout << "assignment contention workers=" << workers << " giants=" << giants
+            << " maximum_assignment_workers=" << counts[i] << " sha256=" << hash(selections[i]) << std::endl;
+        require(counts[i] >= expected, "large F40 assignment started without its worker floor");
+    }
+    require(selections.front() == selections.back(), "concurrent F40 assignments selected different columns");
+}
+
+void check_staged_assignment_contention() {
+    using namespace sse340;
+    using namespace std::chrono_literals;
+    constexpr auto rows = 4096;
+    std::vector<Lifecycle> lives(6500);
+    std::vector<F40Episode> episodes;
+    OpeningCandidateStock stock{Window(0), {}, {}, {}, {}, {}, {}, {}};
+    for (std::size_t i = 0; i < lives.size(); ++i) {
+        auto& life = lives[i];
+        life.order_id = i + 1;
+        life.submit_seq = 4 * i + 4;
+        life.submit_ts = 100 * i + 100;
+        life.price = 10'000;
+        life.quantity = 100;
+        life.count_eligible = true;
+        stock.orders.push_back({&life, nullptr, nullptr, Side::buy, false});
+        if (i < rows) episodes.push_back({i, life.price, life.submit_ts - 1, life.submit_seq - 1, 100.0});
+    }
+    const F40CandidateOptions options{second, 9200, 10, .15, 1e6, 2, 1, .5, 100.0, true};
+    constexpr auto memory = 512ULL << 20;
+    szse_calibration::GraphPool pool(memory, memory);
+    StockWorkerSlots slots(16);
+    slots.acquire();
+    sse340::OpeningWorkerLease ordinary(&slots, 15);
+    require(ordinary.count() == 16, "could not occupy every ordinary stock permit");
+    auto matching = std::async(std::launch::async, [&] {
+        return match_f40_staged(stock, episodes, options, pool, &slots, {}, nullptr, &slots);
+    });
+    const auto deadline = Clock::now() + 5s;
+    while (!slots.collecting_f40_workers() && matching.wait_for(1ms) != std::future_status::ready
+            && Clock::now() < deadline) {}
+    const auto queued = slots.collecting_f40_workers();
+    ordinary.release();
+    const auto result = matching.get();
+    require(queued && result.maximum_component_edges >= f40_assignment::parallel_priced_threshold
+        && result.maximum_assignment_workers >= 12 && result.selected.size() == rows,
+        "staged F40 did not fill and solve the contended sparse component");
+    const OpeningWorkerLease returned(&slots, 15);
+    require(returned.count() == 16, "staged F40 leaked a helper permit");
+}
+
 Json observe(const Fixture& fixture, int workers, bool kernel, Integer memory = 512LL << 20) {
     sse340::OpeningWorkerSlots slots(workers - 1);
     const sse340::OpeningScoreResources resources{memory, &slots};
@@ -458,6 +553,14 @@ void pipeline_abba(int tail_repeats, unsigned only_workers) {
 int main(int argc, [[maybe_unused]] char** argv) {
     try {
 #ifndef SSE_CALIBRATION_BASELINE
+        if (argc == 2 && std::string_view(argv[1]) == "--assignment-contention") {
+            check_assignment_contention(16, 1);
+            check_assignment_contention(16, 2);
+            check_assignment_contention(16, 2, 3);
+            check_assignment_contention(4, 2);
+            check_staged_assignment_contention();
+            return 0;
+        }
         if (argc == 4 && (std::string_view(argv[1]) == "--dense-bbo" || std::string_view(argv[1]) == "--wide-kernel")) {
             const auto workers = std::stoi(argv[2]);
             const auto orders = std::stoll(argv[3]);
@@ -506,6 +609,10 @@ int main(int argc, [[maybe_unused]] char** argv) {
                 require(hash(actual[i]) == hash(one[i]), "parallel stock observations differ at binary64 precision");
         }
         if (!heavy) {
+            check_assignment_contention(16, 1);
+            check_assignment_contention(16, 2, 3);
+            check_assignment_contention(4, 2);
+            check_staged_assignment_contention();
             const Fixture dense(640, 640, 640, true);
             const Fixture wide(640, 640, 128, true);
             constexpr std::string_view bbo = "9afe0ca9f35a670ab025938d4eca3750b8ba4854feebcc212e4a3b4b4eb9c875";

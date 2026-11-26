@@ -1,6 +1,7 @@
 #pragma once
 
 #include "calibration.hpp"
+#include "f40_solve.hpp"
 #include "opening_assignment.hpp"
 #include "opening_f40_matching.hpp"
 #include "../kernels/bbo_sweep/bbo_sweep.hpp"
@@ -59,7 +60,7 @@ struct Component {
 inline F40CandidateScan match_side(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
         std::span<const std::size_t> rows, std::span<const std::size_t> columns,
         const F40CandidateOptions& options, szse_calibration::GraphPool& pool, OpeningWorkerSlots* slots,
-        std::span<double> cost, F40Matching& result, F40GraphStages* stages) {
+        std::span<double> cost, F40Matching& result, F40GraphStages* stages, StockWorkerSlots* scheduled_slots) {
     if (rows.empty() || columns.empty()) return {};
     const auto left_count = static_cast<Position>(rows.size());
     const auto nodes = std::ssize(rows) + std::ssize(columns);
@@ -77,21 +78,16 @@ inline F40CandidateScan match_side(const OpeningCandidateStock& stock, std::span
     const auto scan_limit = slots && potential >= parallel_scan_threshold
         ? static_cast<int>(std::min<Integer>(workers, (limit - count_bytes) / scratch)) : 1;
     Integer admission = count_bytes + scratch;
-    auto fill_worker_limit = scan_limit;
     bool retry = false;
     for (;;) {
         auto lease = pool.acquire(admission, slots);
         auto granted = admission;
-        // Only reserve scanner tiles for available helpers. When graph
-        // memory is occupied, the count pass can still run on its caller.
-        const auto available = [&] {
-            const OpeningWorkerLease probe(slots, scan_limit - 1);
-            return probe.count();
-        }();
-        const auto scan_bytes = count_bytes + available * scratch;
-        const bool parallel = available > 1 && lease.try_grow(scan_bytes);
-        const auto scan_workers = parallel ? available : 1;
-        if (parallel) granted = std::max(granted, scan_bytes);
+        // 借工位发生在共享扫描器完成轴准备之后。先保留有界的图内存，
+        // 再按实际启动的工位归还余量，避免准备前的一次探测锁死并发度。
+        auto scan_workers = scan_limit;
+        while (scan_workers > 1 && !lease.try_grow(count_bytes + scan_workers * scratch))
+            scan_workers /= 2;
+        granted = std::max(granted, count_bytes + scan_workers * scratch);
         if (stages) stages->scan_peak = std::max(stages->scan_peak, static_cast<std::uint64_t>(granted));
         const auto admit = [&](Integer bytes) {
             if (bytes > limit) throw OpeningBudgetExceeded();
@@ -115,7 +111,6 @@ inline F40CandidateScan match_side(const OpeningCandidateStock& stock, std::span
             if (!cost.empty()) scan_options.penalty = 0;
             const auto counted = visit_f40_scored_tiles(stock, episodes, rows, columns, scan_options, slots,
                 scan_workers, [&](int count, std::size_t) {
-                    fill_worker_limit = std::min(fill_worker_limit, count);
                     if (!retry && count < scan_workers) {
                         granted = count_bytes + count * scratch;
                         lease.shrink(granted);
@@ -262,8 +257,8 @@ inline F40CandidateScan match_side(const OpeningCandidateStock& stock, std::span
             + (partial ? 48 : 24) * left_count + 4 * std::ssize(columns);
         // The fill can borrow no more workers than the exact graph leaves room for.
         if (edge_count && fill_fixed + tile_bytes > limit) throw OpeningBudgetExceeded();
-        const auto fill_workers = edge_count
-            ? std::min<Integer>(fill_worker_limit, (limit - fill_fixed) / tile_bytes) : 1;
+        const auto fill_workers = edge_count && scan.eligible >= parallel_scan_threshold
+            ? std::min<Integer>(scan_limit, (limit - fill_fixed) / tile_bytes) : 1;
         const auto required = edge_count ? std::max(fill_fixed + fill_workers * tile_bytes, solve_bytes) : solve_bytes;
         if (required > granted && !admit(required)) continue;
         if (stages) stages->fill_peak = std::max(stages->fill_peak, static_cast<std::uint64_t>(granted));
@@ -294,29 +289,43 @@ inline F40CandidateScan match_side(const OpeningCandidateStock& stock, std::span
                 fill_rows = remaining_rows;
             }
             std::vector<Integer> row_written(rows.size());
-            const auto filled = visit_f40_scored_tiles(stock, episodes, fill_rows, columns, options, slots,
-                static_cast<int>(fill_workers), [&](int count, std::size_t) {
-                    granted = std::max(solve_bytes, fill_fixed + count * tile_bytes);
-                    lease.shrink(granted);
-                }, [&](int, std::size_t, const F40ScoredTile& tile) {
-                    Integer row = -1, local = 0, begin = 0, count = 0;
-                    const auto positive = tile.visit_positive(options.penalty, [&](Integer fill_row, Integer right, double weight) {
-                        const auto left = row_ranks.empty() ? fill_row : row_ranks[fill_row];
-                        if (row != left) {
-                            if (row >= 0) row_written[row] = local;
-                            row = left;
-                            local = row_written[left];
-                            begin = row_begin[left];
-                            count = degrees[left];
-                        }
-                        if (local >= count) throw std::logic_error("F40 fill exceeded its counted row");
-                        const auto edge = begin + local++;
-                        graph_columns[edge] = column_rank[right];
-                        graph_weights[edge] = weight;
-                    });
-                    if (row >= 0) row_written[row] = local;
-                    return positive;
-                }, parallel_scan_threshold);
+            const auto prepare = [&](int count, std::size_t) {
+                granted = std::max(solve_bytes, fill_fixed + count * tile_bytes);
+                lease.shrink(granted);
+            };
+            const auto write_tile = [&](int, std::size_t, const F40ScoredTile& tile) {
+                Integer row = -1, local = 0, begin = 0, count = 0;
+                const auto positive = tile.visit_positive(options.penalty, [&](Integer fill_row, Integer right, double weight) {
+                    const auto left = row_ranks.empty() ? fill_row : row_ranks[fill_row];
+                    if (row != left) {
+                        if (row >= 0) row_written[row] = local;
+                        row = left;
+                        local = row_written[left];
+                        begin = row_begin[left];
+                        count = degrees[left];
+                    }
+                    if (local >= count) throw std::logic_error("F40 fill exceeded its counted row");
+                    const auto edge = begin + local++;
+                    graph_columns[edge] = column_rank[right];
+                    graph_weights[edge] = weight;
+                });
+                if (row >= 0) row_written[row] = local;
+                return positive;
+            };
+            const auto fill = [&](OpeningWorkerSlots* scan_slots, int limit) {
+                return visit_f40_scored_tiles(stock, episodes, fill_rows, columns, options, scan_slots,
+                    limit, prepare, write_tile, parallel_scan_threshold);
+            };
+            const auto filled = [&] {
+                if (scheduled_slots && scheduled_slots->can_reserve_f40_workers() && fill_workers > 1
+                        && edge_count >= f40_assignment::parallel_priced_threshold) {
+                    // CSR 已经准入，专用子池把预留工位交给共享扫描器。
+                    const StockWorkerSlots::F40Lease borrowed(*scheduled_slots, static_cast<int>(fill_workers - 1));
+                    OpeningWorkerSlots scan_slots(borrowed.count() - 1);
+                    return fill(&scan_slots, borrowed.count());
+                }
+                return fill(slots, static_cast<int>(fill_workers));
+            }();
             if (filled.positive != edge_count || (row_ranks.empty() ? row_written != degrees
                     : std::ranges::any_of(row_ranks, [&](Position i) { return row_written[i] != degrees[i]; })))
                 throw std::logic_error("F40 count and fill passes differ");
@@ -344,10 +353,8 @@ inline F40CandidateScan match_side(const OpeningCandidateStock& stock, std::span
                         values[view.columns[edge]] = view.weights[edge] - options.penalty;
                 }, "opening dense assignment failed", "opening dense assignment row order differs");
             } else {
-                const OpeningWorkerLease borrowed(slots,
-                    edges >= f40_assignment::parallel_priced_threshold ? workers - 1 : 0);
-                result.maximum_assignment_workers = std::max(result.maximum_assignment_workers, borrowed.count());
-                f40_assignment::solve_v1(view, real_columns, options.penalty, selected, borrowed.count());
+                solve_sparse_component(view, real_columns, options.penalty, selected, slots,
+                    result.maximum_assignment_workers, scheduled_slots);
             }
             for (std::size_t row = 0; row < selected.size(); ++row) {
                 const auto column = selected[row];

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "opening_matching_resources.hpp"
+#include "stock_worker_slots.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -53,8 +53,9 @@ template<class Input, class Work>
 class StockSchedule {
 public:
     StockSchedule(unsigned workers, unsigned source_slots, std::uint64_t budget, Work work,
-                  std::size_t queue_limit = 0)
-        : slots_(workers - source_slots), source_slots_(source_slots), budget_(budget),
+                  std::size_t queue_limit = 0, unsigned producer_slots = 0)
+        : slots_(workers, std::max(source_slots, producer_slots), source_slots),
+          source_slots_(source_slots), budget_(budget),
           queue_limit_(queue_limit ? queue_limit : 2 * workers), work_(std::move(work)) {
         try {
             for (unsigned i = 0; i < workers; ++i)
@@ -196,10 +197,10 @@ private:
                 if (error_ || pending_.empty()) return {};
                 // Only one dispatcher may wait for a permit. Idle dispatchers
                 // cannot take slots away from an opening kernel with no queued stock.
-                if (!slots_.try_acquire()) {
+                if (!slots_.try_dispatch()) {
                     waiting_for_slot_ = true;
                     lock.unlock();
-                    slots_.acquire();
+                    slots_.acquire_for_dispatch();
                     lock.lock();
                     waiting_for_slot_ = false;
                     if (error_ || !dispatchable()) {
@@ -240,7 +241,7 @@ private:
         }
     }
 
-    sse340::OpeningWorkerSlots slots_;
+    StockWorkerSlots slots_;
     const unsigned source_slots_;
     const std::uint64_t budget_;
     const std::size_t queue_limit_;
@@ -279,7 +280,7 @@ public:
               update_overlap(day, false);
               --days_[day].pending;
               changed_.notify_all();
-          }, std::numeric_limits<std::size_t>::max()) {}
+          }, std::numeric_limits<std::size_t>::max(), source_slots) {}
 
     template<class Read>
     void read_day(std::size_t day, const Read& read) {
@@ -381,7 +382,7 @@ private:
     bool reducing_ = false;
     Clock::time_point overlap_start_{};
     Clock::duration overlap_{};
-    StockSchedule<Input, std::function<void(std::size_t, Input&, sse340::OpeningWorkerSlots&)>> stocks_;
+    StockSchedule<Input, std::function<void(std::size_t, Input&, StockWorkerSlots&)>> stocks_;
 };
 
 }  // namespace sse_calibration

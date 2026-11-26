@@ -18,6 +18,8 @@ struct F40Episode;
 
 namespace sse_calibration {
 
+class StockWorkerSlots;
+
 namespace fs = std::filesystem;
 namespace feed = sirui::doris_stream;
 namespace objects = sirui::publication;
@@ -87,10 +89,12 @@ struct F40GraphStages {
 };
 sse340::F40Matching match_f40_staged(const sse340::OpeningCandidateStock&,
     std::span<const sse340::F40Episode>, const sse340::F40CandidateOptions&,
-    szse_calibration::GraphPool&, sse340::OpeningWorkerSlots*, std::span<double>, F40GraphStages* = nullptr);
+    szse_calibration::GraphPool&, sse340::OpeningWorkerSlots*, std::span<double>, F40GraphStages* = nullptr,
+    StockWorkerSlots* scheduled_slots = nullptr);
 Observations admitted_f40_observations(const StockDay&, const Evaluation&, const StageParameters&,
     szse_calibration::GraphPool&, sse340::OpeningWorkerSlots*, Json& audit, bool selected,
-    Observations* cost = nullptr, Json* cost_audit = nullptr, F40GraphStages* stages = nullptr);
+    Observations* cost = nullptr, Json* cost_audit = nullptr, F40GraphStages* stages = nullptr,
+    StockWorkerSlots* scheduled_slots = nullptr);
 Json kernel_values(const Json& kernel);
 
 Json read_json(const fs::path& path);
