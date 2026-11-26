@@ -1,5 +1,7 @@
 #include "calibration.hpp"
 #include "stock_schedule.hpp"
+#include "test_connected_assignment.hpp"
+#include "../kernels/f40_assignment/f40_assignment_v1.hpp"
 #include "../szse_calibration_cpp/graph_pool.hpp"
 #include "../szse_calibration_cpp/stock_pipeline.hpp"
 
@@ -154,31 +156,81 @@ void graph_admission() {
     }
 }
 
-void pipeline_abba() {
+void check_date_lookahead() {
     using namespace std::chrono_literals;
-    constexpr std::size_t stocks = 24, heavy_stock = stocks / 2;
+    std::promise<void> first_date, third_date;
+    auto started = first_date.get_future();
+    auto reached = third_date.get_future();
+    const auto work = [&](std::size_t date, std::size_t input, auto*) {
+        require(input == date, "work was dispatched under the wrong date");
+        if (date == 0) {
+            first_date.set_value();
+            require(reached.wait_for(5s) == std::future_status::ready, "third date starved behind the first stock");
+        }
+        if (date == 2) {
+            require(started.wait_for(5s) == std::future_status::ready, "first date stock did not start");
+            third_date.set_value();
+        }
+    };
+    CalibrationSchedule<std::size_t, decltype(work)> pipeline(4, 1, 3, 4, work);
+    std::jthread source([&] {
+        try {
+            for (std::size_t date = 0; date < 4; ++date) {
+                pipeline.read_day(date, [&](auto) {
+                    pipeline.submit(date, date, 1, 1, false);
+                });
+            }
+        } catch (...) {
+            pipeline.fail(std::current_exception());
+        }
+    });
+    unsigned reduced = 0;
+    try {
+        for (std::size_t date = 0; date < 4; ++date) {
+            pipeline.reduce_day(date, [&] {
+                require(date == reduced++, "date reduction order differs");
+            });
+        }
+    } catch (...) {
+        pipeline.fail(std::current_exception());
+        throw;
+    }
+    source.join();
+    require(pipeline.finish() <= 3 && pipeline.overlap_seconds() > 0, "date overlap or input admission differs");
+}
+
+void pipeline_abba(int tail_repeats, unsigned only_workers) {
+    using namespace std::chrono_literals;
+    constexpr std::size_t stocks = 16, days = 4;
     constexpr auto workspace = 512ULL << 20;
     constexpr auto capacity = 255ULL << 28;
     const Fixture ordinary(112, 224, 1024), heavy(1024, 2560, 4096);
+    constexpr f40_test::Index tail_rows = 16'000;
+    const auto tail = f40_test::connected_graph(0, tail_rows);
     const Scales scales{.15, 7'000, .45, 2.0, 2.0, 1.0};
     const StageParameters parameters{scales, 3.11, 3.11, 24.0, .55, INT32_MAX, INT32_MAX};
-    for (const std::size_t days : {1, 3}) {
+    {
         std::string expected;
         for (const unsigned workers : {1U, 4U, 16U}) {
+            if (only_workers && workers != only_workers) continue;
             for (const bool parallel : {false, true, true, false}) {
                 szse_calibration::GraphPool pool(capacity, capacity);
                 std::vector<std::array<std::string, stocks>> output(days);
                 std::atomic<sse340::OpeningWorkerSlots*> permits{nullptr};
+                const auto started = Clock::now();
+                double tail_seconds = 0;
+                std::array<double, days> admitted{};
                 const auto work = [&](std::size_t date, feed::Stock input, auto* slots) {
                     permits.store(slots, std::memory_order_relaxed);
                     const auto position = std::stoul(input.code);
-                    const bool outlier = date == days / 2 && position == heavy_stock;
+                    const bool outlier = date == 0 && position == 0;
                     const auto& fixture = outlier ? heavy : ordinary;
                     const auto& eval = *fixture.eval;
                     const auto& day = fixture.day;
                     const sse340::OpeningScoreResources resources{workspace, slots};
                     Json kernel, match_audit, cost_audit;
                     Observations structure, match_output, maxima;
+                    std::vector<f40_test::Index> tail_assignment;
                     const auto support = [&] {
                         kernel = kernel_observations(day, eval, resources);
                         structure = structural_observations(day, eval, scales, resources);
@@ -186,53 +238,73 @@ void pipeline_abba() {
                     const auto match = [&] {
                         match_output = admitted_f40_observations(day, eval, parameters, pool, slots,
                             match_audit, true, &maxima, &cost_audit);
+                        if (outlier) {
+                            // 常规计分结束后，用重股自己的工位重放 F40 串行分量。
+                            tail_assignment.resize(tail_rows);
+                            const auto tail_started = Clock::now();
+                            for (int repeat = 0; repeat < tail_repeats; ++repeat) {
+                                const auto status = pair_sparse_assignment_borrowed64_32(tail_rows,
+                                    tail.columns + tail_rows, std::ssize(tail.indices), tail.offsets.data(),
+                                    tail.indices.data(), tail.weights.data(), tail_assignment.data(), 0, f40_test::penalty);
+                                require(status == 0, "heavy pipeline assignment failed");
+                            }
+                            tail_seconds = std::chrono::duration<double>(Clock::now() - tail_started).count();
+                        }
                     };
-                    run_stock_tasks(slots, parallel && outlier, support, match);
+                    run_stock_tasks(slots, outlier, support, match);
                     output[date][position] = hash(Json::array(
-                        {kernel, structure, match_output, match_audit, maxima, cost_audit}));
+                        {kernel, structure, match_output, match_audit, maxima, cost_audit, tail_assignment}));
                     return std::uint64_t{0};
                 };
-                const auto started = Clock::now();
                 const auto cpu = std::clock();
-                szse_calibration::StockPipeline pipeline(workers, workers > 1 ? 1 : 0, 128, days, work);
-                std::jthread source([&] {
-                    try {
-                        for (std::size_t date = 0; date < days; ++date) {
-                            pipeline.read_day(date, [&](auto) {
-                                for (std::size_t i = 0; i < stocks; ++i) {
-                                    const auto position = parallel && date == days / 2
-                                        ? (i + heavy_stock) % stocks : i;
-                                    const bool outlier = date == days / 2 && position == heavy_stock;
-                                    feed::Stock input;
-                                    input.code = std::to_string(position);
-                                    pipeline.submit(date, std::move(input), 1,
-                                        outlier ? 12.0 : 1.0, parallel && outlier);
-                                    if (i % 8 == 7) std::this_thread::sleep_for(2ms);
-                                }
-                            });
+                const auto exercise = [&](auto& pipeline, const auto& reduce) {
+                    std::jthread source([&] {
+                        try {
+                            for (std::size_t date = 0; date < days; ++date) {
+                                pipeline.read_day(date, [&](auto) {
+                                    admitted[date] = std::chrono::duration<double>(Clock::now() - started).count();
+                                    for (std::size_t i = 0; i < stocks; ++i) {
+                                        const bool outlier = date == 0 && i == 0;
+                                        feed::Stock input;
+                                        input.code = std::to_string(i);
+                                        pipeline.submit(date, std::move(input), 1, outlier ? 12 : 1, outlier);
+                                        if (i % 8 == 7) std::this_thread::sleep_for(2ms);
+                                    }
+                                });
+                            }
+                        } catch (...) {
+                            pipeline.fail(std::current_exception());
                         }
+                    });
+                    try {
+                        for (std::size_t date = 0; date < days; ++date)
+                            reduce(date, [] { std::this_thread::sleep_for(3ms); });
                     } catch (...) {
                         pipeline.fail(std::current_exception());
+                        throw;
                     }
-                });
+                    source.join();
+                };
                 double overlap = 0;
-                try {
-                    for (std::size_t date = 0; date < days; ++date) {
+                const auto source_slots = workers > 1 ? 1 : 0;
+                if (parallel) {
+                    CalibrationSchedule<feed::Stock, decltype(work)> pipeline(workers, source_slots, 128, days, work);
+                    exercise(pipeline, [&](auto date, const auto& consume) { pipeline.reduce_day(date, consume); });
+                    pipeline.finish();
+                    overlap = pipeline.overlap_seconds();
+                } else {
+                    szse_calibration::StockPipeline pipeline(workers, source_slots, 128, days, work);
+                    exercise(pipeline, [&](auto date, const auto& consume) {
                         pipeline.drain(date);
                         overlap += pipeline.overlap_seconds(date);
                         auto* slots = permits.load(std::memory_order_relaxed);
                         slots->acquire();
-                        if (parallel) pipeline.retire(date);
-                        // Stand in for the ordered daily reduction.
-                        std::this_thread::sleep_for(3ms);
-                        slots->release();
-                        if (!parallel) pipeline.retire(date);
-                    }
-                } catch (...) {
-                    pipeline.fail(std::current_exception());
-                    throw;
+                        const auto permit = std::unique_ptr<sse340::OpeningWorkerSlots, void(*)(sse340::OpeningWorkerSlots*)>(
+                            slots, [](auto* value) { value->release(); });
+                        pipeline.retire(date);
+                        consume();
+                    });
                 }
-                source.join();
                 const auto wall = std::chrono::duration<double>(Clock::now() - started).count();
                 const auto core = static_cast<double>(std::clock() - cpu) / CLOCKS_PER_SEC;
                 const auto digest = hash(output);
@@ -242,6 +314,7 @@ void pipeline_abba() {
                 require(peak > 0 && peak <= capacity, "pipeline graph admission differs");
                 std::cout << "pipeline days=" << days << " threads=" << workers << " arm=" << (parallel ? 'B' : 'A')
                     << " wall=" << wall << " cpu=" << core << " effective=" << core / wall << " overlap=" << overlap
+                    << " tail=" << tail_seconds << " third_admit=" << admitted[2]
                     << " admitted_bytes=" << peak << " sha256=" << digest << std::endl;
             }
         }
@@ -254,9 +327,14 @@ int main(int argc, [[maybe_unused]] char** argv) {
     try {
 #ifndef SSE_CALIBRATION_BASELINE
         if (argc > 1 && std::string_view(argv[1]) == "--pipeline-abba") {
-            pipeline_abba();
+            const auto tail_repeats = argc > 2 ? std::stoi(argv[2]) : 2;
+            const auto workers = argc > 3 ? std::stoul(argv[3]) : 0;
+            require(tail_repeats > 0 && tail_repeats <= 8, "invalid heavy pipeline tail length");
+            require(workers == 0 || workers == 1 || workers == 4 || workers == 16, "invalid heavy pipeline worker count");
+            pipeline_abba(tail_repeats, workers);
             return 0;
         }
+        check_date_lookahead();
 #endif
         const bool heavy = argc > 1;
         const Fixture fixture(heavy ? 1024 : 512, heavy ? 1536 : 640, heavy ? 2048 : 1024);

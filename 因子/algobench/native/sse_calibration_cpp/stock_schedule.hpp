@@ -2,9 +2,17 @@
 
 #include "opening_matching_resources.hpp"
 
+#include <algorithm>
+#include <bit>
+#include <chrono>
 #include <condition_variable>
+#include <functional>
 #include <future>
+#include <limits>
+#include <mutex>
 #include <optional>
+#include <thread>
+#include <vector>
 
 namespace sse_calibration {
 
@@ -38,9 +46,10 @@ void run_stock_tasks(sse340::OpeningWorkerSlots* slots, bool heavy, const Suppor
 template<class Input, class Work>
 class StockSchedule {
 public:
-    StockSchedule(unsigned workers, unsigned source_slots, std::uint64_t budget, Work work)
+    StockSchedule(unsigned workers, unsigned source_slots, std::uint64_t budget, Work work,
+                  std::size_t queue_limit = 0)
         : slots_(workers - source_slots), source_slots_(source_slots), budget_(budget),
-          queue_limit_(2 * workers), work_(std::move(work)) {
+          queue_limit_(queue_limit ? queue_limit : 2 * workers), work_(std::move(work)) {
         try {
             for (unsigned i = 0; i < workers; ++i)
                 threads_.emplace_back([this] { consume(); });
@@ -65,7 +74,7 @@ public:
             return error_ || (pending_.size() < queue_limit_ && bytes <= budget_ - active_bytes_);
         });
         if (error_) std::rethrow_exception(error_);
-        pending_.push_back({ordinal, weight, bytes, std::move(input)});
+        pending_.push_back({ordinal, next_sequence_++, weight, bytes, std::move(input)});
         std::push_heap(pending_.begin(), pending_.end());
         active_bytes_ += bytes;
         peak_bytes_ = std::max(active_bytes_, peak_bytes_);
@@ -79,15 +88,33 @@ public:
         return peak_bytes_;
     }
 
+    template<class WorkWithSlots>
+    void with_slots(unsigned count, const WorkWithSlots& work) {
+        struct Permits {
+            sse340::OpeningWorkerSlots& slots;
+            unsigned acquired = 0;
+            ~Permits() { if (acquired) slots.release(acquired); }
+        } permits{slots_};
+        for (; permits.acquired < count; ++permits.acquired) slots_.acquire();
+        work();
+    }
+
+    void fail(std::exception_ptr error) {
+        const std::lock_guard lock(mutex_);
+        if (!error_) error_ = std::move(error);
+        ready_.notify_all();
+    }
+
 private:
     struct Job {
-        std::size_t ordinal;
+        std::size_t ordinal, sequence;
         std::uint64_t weight, bytes;
         Input input;
 
         bool operator<(const Job& other) const {
             if (weight != other.weight) return weight < other.weight;
-            return ordinal > other.ordinal;
+            if (ordinal != other.ordinal) return ordinal > other.ordinal;
+            return sequence > other.sequence;
         }
     };
 
@@ -132,8 +159,7 @@ private:
             try {
                 work_(job->ordinal, job->input, slots_);
             } catch (...) {
-                std::lock_guard lock(mutex_);
-                if (!error_) error_ = std::current_exception();
+                fail(std::current_exception());
             }
             job.reset();
             {
@@ -155,8 +181,133 @@ private:
     std::vector<Job> pending_;
     std::exception_ptr error_;
     std::uint64_t active_bytes_ = 0, peak_bytes_ = 0;
+    std::size_t next_sequence_ = 0;
     bool closed_ = false, waiting_for_slot_ = false;
     std::vector<std::jthread> threads_;
+};
+
+// 当前日期只剩长尾、后续日期即将处理完时，再允许取一个日期的数据。
+// 日期归约保持原顺序，驻留的原始支持最多三日，包含正在归约的一日。
+template<class Input, class Work>
+class CalibrationSchedule {
+public:
+    CalibrationSchedule(unsigned workers, unsigned source_slots, std::uint64_t input_bytes, std::size_t days, Work work)
+        : work_(std::move(work)), source_slots_(source_slots),
+          lookahead_headroom_(workers == 1 ? 0 : workers - source_slots), days_(days),
+          stocks_(workers, 0, input_bytes, [this](std::size_t day, Input& input, auto& slots) {
+              {
+                  const std::lock_guard lock(mutex_);
+                  update_overlap(day, true);
+              }
+              try {
+                  work_(day, std::move(input), &slots);
+              } catch (...) {
+                  fail(std::current_exception());
+              }
+              const std::lock_guard lock(mutex_);
+              update_overlap(day, false);
+              --days_[day].pending;
+              changed_.notify_all();
+          }, std::numeric_limits<std::size_t>::max()) {}
+
+    template<class Read>
+    void read_day(std::size_t day, const Read& read) {
+        {
+            std::unique_lock lock(mutex_);
+            changed_.wait(lock, [&] {
+                const auto ahead = day - retired_;
+                if (error_ || ahead < 2) return true;
+                // 仅在前两日待处理股票少于可用工位时，启动第三日取数和解析。
+                return ahead == 2 && !reducing_
+                    && days_[retired_].pending + days_[retired_ + 1].pending < lookahead_headroom_;
+            });
+            check_error();
+        }
+        stocks_.with_slots(source_slots_, [&] { read(stop_.get_token()); });
+        const std::lock_guard lock(mutex_);
+        days_[day].read = true;
+        changed_.notify_all();
+    }
+
+    void submit(std::size_t day, Input input, std::uint64_t bytes, std::uint64_t weight, bool first) {
+        const auto rank = first ? 31U : weight > 1 ? std::min(30U, static_cast<unsigned>(std::bit_width(weight) - 1)) : 0U;
+        {
+            const std::lock_guard lock(mutex_);
+            check_error();
+            ++days_[day].pending;
+        }
+        // 较早日期优先，日内沿用双日调度的优先级分档。
+        stocks_.submit(day, std::numeric_limits<std::uint64_t>::max() - (32 * day + 31 - rank),
+                       bytes, std::move(input));
+    }
+
+    template<class Reduce>
+    void reduce_day(std::size_t day, const Reduce& reduce) {
+        {
+            std::unique_lock lock(mutex_);
+            changed_.wait(lock, [&] { return error_ || (days_[day].read && !days_[day].pending); });
+            check_error();
+        }
+        stocks_.with_slots(1, [&] {
+            {
+                const std::lock_guard lock(mutex_);
+                // 归约期间保留常规双日窗口。释放本日支持后再开放第三日。
+                reducing_ = true;
+                ++retired_;
+                changed_.notify_all();
+            }
+            reduce();
+            const std::lock_guard lock(mutex_);
+            reducing_ = false;
+            changed_.notify_all();
+        });
+    }
+
+    void fail(std::exception_ptr error) {
+        {
+            const std::lock_guard lock(mutex_);
+            if (!error_) error_ = error;
+            changed_.notify_all();
+        }
+        stop_.request_stop();
+        stocks_.fail(std::move(error));
+    }
+
+    std::uint64_t finish() { return stocks_.finish(); }
+    double overlap_seconds() const { return std::chrono::duration<double>(overlap_).count(); }
+
+private:
+    using Clock = std::chrono::steady_clock;
+    struct Date {
+        std::size_t pending = 0, running = 0;
+        bool read = false;
+    };
+
+    void check_error() const {
+        if (error_) std::rethrow_exception(error_);
+    }
+
+    void update_overlap(std::size_t day, bool start) {
+        auto& running = days_[day].running;
+        if (start) {
+            if (++running == 1 && ++running_days_ == 2) overlap_start_ = Clock::now();
+        } else if (--running == 0 && --running_days_ == 1) {
+            overlap_ += Clock::now() - overlap_start_;
+        }
+    }
+
+    Work work_;
+    unsigned source_slots_, lookahead_headroom_;
+    std::vector<Date> days_;
+    std::mutex mutex_;
+    std::condition_variable changed_;
+    std::exception_ptr error_;
+    std::stop_source stop_;
+    std::size_t retired_ = 0, running_days_ = 0;
+    bool reducing_ = false;
+    Clock::time_point overlap_start_{};
+    Clock::duration overlap_{};
+    StockSchedule<Input, std::function<void(std::size_t, Input&, sse340::OpeningWorkerSlots&)>> stocks_;
 };
 
 }  // namespace sse_calibration

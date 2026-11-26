@@ -4,7 +4,6 @@
 #include "daily_support.hpp"
 #include "opening_source_priority.hpp"
 #include "stock_schedule.hpp"
-#include "../szse_calibration_cpp/stock_pipeline.hpp"
 #include "../szse_calibration_cpp/graph_pool.hpp"
 #include "../object_publication/internal.hpp"
 
@@ -142,9 +141,7 @@ std::uint64_t collect_days(const Json& inputs, const feed::Fetch& live, const fs
         std::uint64_t& replay_peak, double& cross_day_overlap) {
     std::vector<std::optional<DaySource>> sources(inputs.size());
     std::atomic_uint64_t active_replay{0}, peak{0};
-    std::atomic<sse340::OpeningWorkerSlots*> permits{nullptr};
     const auto work = [&](std::size_t i, feed::Stock raw, sse340::OpeningWorkerSlots* slots) {
-        permits.store(slots, std::memory_order_relaxed);
         auto& source = *sources[i];
         const auto& input = inputs[i];
         const auto& code = raw.code;
@@ -186,10 +183,9 @@ std::uint64_t collect_days(const Json& inputs, const feed::Fetch& live, const fs
         } catch (const std::exception& error) {
             throw std::runtime_error(source.day.date + "/" + code + ": " + error.what());
         }
-        return std::uint64_t{0};
     };
     const auto source_slots = std::min(workers - 1, options.query_workers + 1U);
-    szse_calibration::StockPipeline pipeline(workers, source_slots, budget, inputs.size(), work);
+    CalibrationSchedule<feed::Stock, decltype(work)> pipeline(workers, source_slots, budget, inputs.size(), work);
     std::jthread producer([&] {
         try {
             for (std::size_t i = 0; i < inputs.size(); ++i) {
@@ -218,33 +214,22 @@ std::uint64_t collect_days(const Json& inputs, const feed::Fetch& live, const fs
     });
     try {
         for (std::size_t i = 0; i < inputs.size(); ++i) {
-            pipeline.drain(i);
-            auto& source = *sources[i];
-            {
-                // 日期归并与下一日逐股计算使用同一组许可。
-                struct Permit {
-                    sse340::OpeningWorkerSlots* slots;
-                    explicit Permit(sse340::OpeningWorkerSlots* value) : slots(value) {
-                        if (slots) slots->acquire();
-                    }
-                    ~Permit() { if (slots) slots->release(); }
-                } permit(permits.load(std::memory_order_relaxed));
-                // The reduction retains its own day-support allowance.
-                // Release the input window before it consumes that support.
-                cross_day_overlap += pipeline.overlap_seconds(i);
-                pipeline.retire(i);
+            pipeline.reduce_day(i, [&] {
+                auto& source = *sources[i];
                 source.finish(inputs[i], expected(i));
                 consume(source.day);
-            }
-            sources[i].reset();
+                sources[i].reset();
+            });
         }
     } catch (...) {
         pipeline.fail(std::current_exception());
         throw;
     }
     producer.join();
+    const auto input_peak = pipeline.finish();
+    cross_day_overlap += pipeline.overlap_seconds();
     replay_peak = std::max(replay_peak, peak.load(std::memory_order_relaxed));
-    return pipeline.peak_bytes();
+    return input_peak;
 }
 void collect_stage(StockResult& result, const StockDay& stock, const Evaluation& eval,
         const StageParameters& input, std::size_t stage, const sse340::OpeningScoreResources& resources,
@@ -493,6 +478,8 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     const auto source_bytes = 2 * (source_options.page_bytes + source_options.inflight_bytes);
     constexpr std::uint64_t admission_limit = 94ULL << 30;
     const auto support_cache = support_memory / 4;
+    // 取数窗口包含正在归约的日期。最多保留三份原始日支持，
+    // 归约后的支持继续使用现有缓存额度。
     const auto reserved = budget + workers * static_cast<std::uint64_t>(workspace)
         + std::max<std::uint64_t>(support_memory, 2 * daily_support_budget) + daily_support_budget
         + 2 * support_cache + source_bytes;

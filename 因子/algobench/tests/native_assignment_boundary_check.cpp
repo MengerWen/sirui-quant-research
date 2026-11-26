@@ -2,28 +2,17 @@
 #define F40_ASSIGNMENT_SOURCE "../native/pair_engine.cpp"
 #endif
 #include F40_ASSIGNMENT_SOURCE
+#include "../native/sse_calibration_cpp/test_connected_assignment.hpp"
 
 #include <fstream>
 #include <iostream>
 #include <random>
 
 namespace {
-using Index = std::int64_t;
-constexpr double penalty = 0.015625;
-
-struct Graph {
-    Index columns;
-    std::vector<Index> offsets{0};
-    std::vector<std::int32_t> indices;
-    std::vector<double> weights;
-
-    void edge(Index column, double weight) {
-        indices.push_back(static_cast<std::int32_t>(column));
-        weights.push_back(weight);
-    }
-
-    void end_row() { offsets.push_back(std::ssize(indices)); }
-};
+using f40_test::connected_graph;
+using f40_test::Graph;
+using f40_test::Index;
+using f40_test::penalty;
 
 void require(bool condition, const char* error) {
     if (!condition) throw std::runtime_error(error);
@@ -80,6 +69,106 @@ void record(std::ostream& output, const std::vector<Value>& values) {
     output.write(reinterpret_cast<const char*>(values.data()), std::ssize(values) * sizeof(Value));
 }
 
+void check_connected(const Graph& graph, std::ostream& audit) {
+    const auto rows = std::ssize(graph.offsets) - 1, columns = graph.columns + rows;
+    const F40CompleteRows input{graph.offsets.data(), graph.indices.data(), graph.weights.data(),
+        0, graph.columns, penalty};
+    std::vector<Index> matches(rows);
+    std::vector<double> dual(columns);
+    const auto cpu = std::clock();
+    const auto started = std::chrono::steady_clock::now();
+    if (std::getenv("SIRUI_SZSE344_TRACE_ASSIGNMENT"))
+        solve_sparse_assignment<true, true, true>(input, rows, columns, matches.data(),
+            PackedAssignmentBounds::default_block_budget, dual.data());
+    else
+        solve_sparse_assignment<false, true, true>(input, rows, columns, matches.data(),
+            PackedAssignmentBounds::default_block_budget, dual.data());
+    const auto wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+    const auto core = double(std::clock() - cpu) / CLOCKS_PER_SEC;
+    std::cout << "direct rows=" << rows << " edges=" << graph.indices.size() << " wall=" << wall
+        << " cpu=" << core << " effective=" << core / wall << std::endl;
+    record(audit, matches);
+    record(audit, dual);
+    double objective = 0.0;
+    for (Index row = 0; row < rows; ++row) {
+        const auto cost = input.row(row).cost_for_column(matches[row]);
+        record(audit, cost);
+        objective += cost;
+    }
+    record(audit, objective);
+}
+
+void check_scan(unsigned workers, unsigned repetitions, std::ostream& audit) {
+    constexpr Index width = 16'391;
+    std::array<Index, width> time{};
+    std::array<double, width> sequence{}, price{}, quantity{}, order_id{};
+    for (Index i = 0; i < width; ++i) {
+        time[i] = 3'300'000'000LL + i * 191'113;
+        sequence[i] = static_cast<double>(i + 1);
+        price[i] = 1'000'000 + 100 * (i % 9 - 4);
+        quantity[i] = 100 + i % 108;
+        order_id[i] = static_cast<double>(i);
+    }
+    const Index first = 0, last = width, end_sequence = 0;
+    const double end_price = 1'000'000, end_quantity = 160;
+    const std::array<const double*, 6> values{sequence.data(), price.data(), quantity.data(),
+        order_id.data(), &end_price, &end_quantity};
+    const std::array<double, 11> params{100., width, 5., 4., 1.75, .6, 2.215, 23'781., 5.23, 1.7, -3.};
+    struct Result {
+        std::vector<Index> episodes = std::vector<Index>(width), orders = std::vector<Index>(width);
+        std::vector<double> bases = std::vector<double>(width), ratios = std::vector<double>(width);
+        std::array<Index, 2> counts{};
+    };
+    enum class Scan { production, finite_ordered, raw_ordered };
+    const auto scan = [&](Result& out, Index timestamp, Scan variant, bool uncapped, bool narrow) {
+        const std::array<const Index*, 5> integers{&first, &last, &end_sequence, time.data(), &timestamp};
+        auto gates = params;
+        if (uncapped) gates[10] = -std::numeric_limits<double>::infinity();
+        if (narrow) gates[3] = 1.5;
+        const auto status = variant == Scan::production
+            ? pair_f40_finite_linear_features(0, 0, width, integers.data(), values.data(), gates.data(),
+                out.episodes.data(), out.orders.data(), out.bases.data(), out.ratios.data(), out.counts.data())
+            : (variant == Scan::finite_ordered ? pair_f40_finite_ordered_linear_features
+                    : pair_f40_ordered_linear_features)(0, 0, width, integers.data(), values.data(), gates.data(), 0,
+                out.episodes.data(), out.orders.data(), out.bases.data(), out.ratios.data(), out.counts.data());
+        require(status == 0, "F40 feature scan failed");
+    };
+    Result out;
+    for (const auto variant : {Scan::production, Scan::finite_ordered, Scan::raw_ordered}) {
+        for (const auto timestamp : {Index{0}, Index{3'300'000'000LL}, Index{7'000'000'000LL},
+                Index{-(1LL << 56)}, Index{-1'201'472'719LL}}) {
+            for (const bool narrow : {false, true}) {
+                scan(out, timestamp, variant, true, narrow);
+                record(audit, out.counts);
+                out.episodes.resize(out.counts[0]); out.orders.resize(out.counts[0]);
+                out.bases.resize(out.counts[0]); out.ratios.resize(out.counts[0]);
+                record(audit, out.episodes); record(audit, out.orders);
+                record(audit, out.bases); record(audit, out.ratios);
+                out.episodes.resize(width); out.orders.resize(width);
+                out.bases.resize(width); out.ratios.resize(width);
+            }
+        }
+    }
+    std::vector<Result> results(workers);
+    for (const bool narrow : {false, true}) {
+        const auto cpu = std::clock();
+        const auto started = std::chrono::steady_clock::now();
+        const auto work = [&](unsigned slot) {
+            for (unsigned i = slot; i < repetitions; i += workers)
+                scan(results[slot], i % 1024, Scan::production, false, narrow);
+        };
+        std::vector<std::future<void>> running;
+        for (unsigned slot = 1; slot < workers; ++slot)
+            running.emplace_back(std::async(std::launch::async, work, slot));
+        work(0);
+        for (auto& task : running) task.get();
+        const auto wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+        const auto core = double(std::clock() - cpu) / CLOCKS_PER_SEC;
+        std::cout << "scan candidates=" << width * repetitions << " workers=" << workers
+            << " narrow=" << narrow << " wall=" << wall << " cpu=" << core << " effective=" << core / wall << std::endl;
+    }
+}
+
 void check(const Graph& graph, std::ostream* audit, bool large) {
     const auto rows = std::ssize(graph.offsets) - 1, columns = graph.columns + rows;
     const auto edges = std::ssize(graph.indices);
@@ -89,7 +178,13 @@ void check(const Graph& graph, std::ostream* audit, bool large) {
     std::vector<double> dual(columns);
     std::vector<Index> expected_proposal;
     std::vector<double> expected_dual;
-    if (!large) solve_sparse_assignment(input, rows, columns, expected.data());
+    if (!large) {
+        solve_sparse_assignment(input, rows, columns, expected.data());
+        solve_sparse_assignment<false, true, true>(input, rows, columns, matches.data(),
+            PackedAssignmentBounds::default_block_budget, dual.data());
+        require(matches == expected, "bounded F40 match differs from reference");
+        if (audit) record(*audit, dual);
+    }
     for (const auto workers : {1, 4, 16}) {
         int certified = 0;
         const auto cpu = std::clock();
@@ -134,6 +229,24 @@ void check(const Graph& graph, std::ostream* audit, bool large) {
 
 int main(int argc, char** argv) {
     try {
+        if (argc == 5 && std::string_view(argv[1]) == "--scan") {
+            const auto workers = std::stoul(argv[2]), repetitions = std::stoul(argv[3]);
+            require(workers > 0 && workers <= 16 && repetitions >= workers && repetitions <= 100'000,
+                "invalid F40 scan benchmark");
+            std::ofstream output(argv[4], std::ios::binary);
+            output.exceptions(std::ios::failbit | std::ios::badbit);
+            check_scan(workers, repetitions, output);
+            return 0;
+        }
+        if (argc == 5 && std::string_view(argv[1]) == "--direct") {
+            const int shape = std::stoi(argv[2]);
+            const auto rows = std::stoll(argv[3]);
+            require(shape >= 0 && shape <= 3 && rows >= 128 && rows <= 40'000, "invalid connected assignment graph");
+            std::ofstream output(argv[4], std::ios::binary);
+            output.exceptions(std::ios::failbit | std::ios::badbit);
+            check_connected(connected_graph(shape, rows), output);
+            return 0;
+        }
         if (argc == 3) {
             const int shape = std::stoi(argv[1]);
             require(shape >= 0 && shape <= 3, "unknown large assignment graph");
