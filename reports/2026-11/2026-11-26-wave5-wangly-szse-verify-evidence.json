@@ -1,0 +1,3145 @@
+{
+  "admission": {
+    "doris_quota_sha256_before": "0037917f08a7bbd0b3afc423994bfa3dcd17777be4f17ffba2155424b0aa80e5",
+    "extreme_order_certificate": {
+      "original": {
+        "path": "/tmp/wangly-szse344-n02-20261121-01a1fa59-throughput-20261122-order-certificate/000721-signed-order-permutation.json",
+        "sha256": "95c9e0e814bf43b467c887d9f342cc63f2c961ca693d33f00b14f569130eafef"
+      },
+      "rebound": {
+        "path": "/tmp/wangly-w5v-wangly-szse/extreme-order-certificate-rebound.json",
+        "sha256": "d4f9dd091b56fba86b98bb1dfa2338c80b15c520600e9014f7326dca5ff925be"
+      },
+      "same_expected_stock_input_digest": true,
+      "same_ordered_table_identity": true,
+      "same_permutation": true,
+      "stock": "000721"
+    },
+    "factor": {
+      "days": {
+        "2024-12-30": {
+          "frozen_comparison": {
+            "bytes": 8003033,
+            "path": "/tmp/wangly-n02-20261123-01a208f4/atomic-run-extreme-r01/comparison.json",
+            "sha256": "1d02dad21ca86690cda093afd2a16048092a43a8615e32e6d489fef03ca9bb61"
+          },
+          "input_digest_map_sha256": "99ffe5c74ca989fb411db4656c5a2d08241076ca6f89691f62eb4c2b976004bc",
+          "intervals": {
+            "cancel": [
+              {
+                "end_exclusive": "2024-12-30 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "order": [
+              {
+                "end_exclusive": "2024-12-30 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "trade": [
+              {
+                "end_exclusive": "2024-12-30 09:35:00",
+                "start_inclusive": null
+              }
+            ]
+          },
+          "l1_queries": 1,
+          "l1_seconds": 0.013885777443647385,
+          "pandas_infer_string": false,
+          "reference": {
+            "path": "/tmp/wangly-w5v-wangly-szse/2024-12-30-reference.json",
+            "sha256": "ceb3317da58f6edcaa95b34424ae4bdef5c7facb04cb50a4b3cda27a9b277cb8"
+          },
+          "stock_options": {
+            "path": "/tmp/wangly-w5v-wangly-szse/2024-12-30-options.json",
+            "sha256": "a47c929b552ab36cc372cc2f4994a7dd83a62209f70cb5c216f6862c21e54881"
+          },
+          "stocks": 2848
+        },
+        "2026-03-17": {
+          "frozen_comparison": null,
+          "input_digest_map_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "intervals": {
+            "cancel": [
+              {
+                "end_exclusive": "2026-03-17 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "order": [
+              {
+                "end_exclusive": "2026-03-17 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "trade": [
+              {
+                "end_exclusive": "2026-03-17 09:35:00",
+                "start_inclusive": null
+              }
+            ]
+          },
+          "l1_queries": 1,
+          "l1_seconds": 0.018811041489243507,
+          "pandas_infer_string": true,
+          "reference": null,
+          "stock_options": {
+            "path": "/tmp/wangly-w5v-wangly-szse/2026-03-17-options.json",
+            "sha256": "a911a545440e3329297bf02e01fbfc8e2b24e4f5b0360ad7b61af01058a1d7b5"
+          },
+          "stocks": 2884
+        },
+        "2026-03-18": {
+          "frozen_comparison": null,
+          "input_digest_map_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "intervals": {
+            "cancel": [
+              {
+                "end_exclusive": "2026-03-18 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "order": [
+              {
+                "end_exclusive": "2026-03-18 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "trade": [
+              {
+                "end_exclusive": "2026-03-18 09:35:00",
+                "start_inclusive": null
+              }
+            ]
+          },
+          "l1_queries": 1,
+          "l1_seconds": 0.012251589447259903,
+          "pandas_infer_string": true,
+          "reference": null,
+          "stock_options": {
+            "path": "/tmp/wangly-w5v-wangly-szse/2026-03-18-options.json",
+            "sha256": "ae3c4ad8622447b2ce6e8b65e563dc6392f0865b7b4929ee866b92c7d0055abe"
+          },
+          "stocks": 2884
+        },
+        "2026-03-19": {
+          "frozen_comparison": {
+            "bytes": 8086676,
+            "path": "/tmp/wangly-n02-20261123-01a208f4/regression-244/old-a/comparison.json",
+            "sha256": "2dc25c6692be6d766a7b3bc68ee2c341340157caa6733e43a747ff9d133e9867"
+          },
+          "input_digest_map_sha256": "6a76bbb990ce1be211e169b40b8472487f1087885534f781f076cfccbe152b90",
+          "intervals": {
+            "cancel": [
+              {
+                "end_exclusive": "2026-03-19 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "order": [
+              {
+                "end_exclusive": "2026-03-19 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "trade": [
+              {
+                "end_exclusive": "2026-03-19 09:35:00",
+                "start_inclusive": null
+              }
+            ]
+          },
+          "l1_queries": 1,
+          "l1_seconds": 0.012024080380797386,
+          "pandas_infer_string": false,
+          "reference": {
+            "path": "/tmp/wangly-w5v-wangly-szse/2026-03-19-reference.json",
+            "sha256": "b7a2e8ae39498fbbb6b490e4afeb1a6315ecca549bbaf9b64c0cd6d79ce003eb"
+          },
+          "stock_options": {
+            "path": "/tmp/wangly-w5v-wangly-szse/2026-03-19-options.json",
+            "sha256": "948b565f34f5cb6f450c0e2b8896d09c5e10b55fb21e6e7d1c5208fcb8f80c08"
+          },
+          "stocks": 2884
+        },
+        "2026-03-20": {
+          "frozen_comparison": null,
+          "input_digest_map_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "intervals": {
+            "cancel": [
+              {
+                "end_exclusive": "2026-03-20 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "order": [
+              {
+                "end_exclusive": "2026-03-20 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "trade": [
+              {
+                "end_exclusive": "2026-03-20 09:35:00",
+                "start_inclusive": null
+              }
+            ]
+          },
+          "l1_queries": 1,
+          "l1_seconds": 0.012704890221357346,
+          "pandas_infer_string": true,
+          "reference": null,
+          "stock_options": {
+            "path": "/tmp/wangly-w5v-wangly-szse/2026-03-20-options.json",
+            "sha256": "c0ac1652cc5c77bc98ffa30a030f824908326328c16204b3fc765942b31c51db"
+          },
+          "stocks": 2884
+        },
+        "2026-03-23": {
+          "frozen_comparison": null,
+          "input_digest_map_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "intervals": {
+            "cancel": [
+              {
+                "end_exclusive": "2026-03-23 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "order": [
+              {
+                "end_exclusive": "2026-03-23 09:35:00",
+                "start_inclusive": null
+              }
+            ],
+            "trade": [
+              {
+                "end_exclusive": "2026-03-23 09:35:00",
+                "start_inclusive": null
+              }
+            ]
+          },
+          "l1_queries": 1,
+          "l1_seconds": 0.010713079944252968,
+          "pandas_infer_string": true,
+          "reference": null,
+          "stock_options": {
+            "path": "/tmp/wangly-w5v-wangly-szse/2026-03-23-options.json",
+            "sha256": "ce30084224df8b9d41a8c20cf454b79b91d712db57b5466856721e8ce020cc96"
+          },
+          "stocks": 2884
+        }
+      },
+      "runs": {
+        "extreme-2": {
+          "campaign": {
+            "path": "/tmp/wangly-w5v-wangly-szse/factor-extreme-2.json",
+            "sha256": "3b43eeda5eaac987f89f7679193c4b0e513b5aaefc6b3c187b7cca0e197ccd83"
+          },
+          "days": [
+            "2024-12-30"
+          ],
+          "query_workers": 2
+        },
+        "steady-2": {
+          "campaign": {
+            "path": "/tmp/wangly-w5v-wangly-szse/factor-steady-2.json",
+            "sha256": "47b5e5c524edafe5d2b4e469f11718e4195576e7fa7d7eca21b3bf0149b6df3b"
+          },
+          "days": [
+            "2026-03-17",
+            "2026-03-18",
+            "2026-03-19",
+            "2026-03-20",
+            "2026-03-23"
+          ],
+          "query_workers": 2
+        }
+      }
+    },
+    "pool": {
+      "contract": {
+        "path": "/home/wangly/src/sirui-quant-research/因子/algobench/native/szse_calibration_cpp/fixtures/contract.json",
+        "sha256": "5655f8c93abf4b040fb1d75d80a25e9f6fef2e1ee9304e972f77d0e3f834a3b1"
+      },
+      "days": {
+        "2024-12-30": {
+          "l1_queries": 1,
+          "l1_seconds": 0.013885777443647385,
+          "signed_reference": {
+            "bytes": 8003033,
+            "path": "/tmp/wangly-n02-20261123-01a208f4/atomic-run-extreme-r01/comparison.json",
+            "sha256": "1d02dad21ca86690cda093afd2a16048092a43a8615e32e6d489fef03ca9bb61"
+          },
+          "stocks": 2848
+        },
+        "2026-03-17": {
+          "l1_queries": 1,
+          "l1_seconds": 0.018811041489243507,
+          "signed_reference": null,
+          "stocks": 2884
+        },
+        "2026-03-18": {
+          "l1_queries": 1,
+          "l1_seconds": 0.012251589447259903,
+          "signed_reference": null,
+          "stocks": 2884
+        },
+        "2026-03-19": {
+          "l1_queries": 1,
+          "l1_seconds": 0.012024080380797386,
+          "signed_reference": {
+            "bytes": 8086676,
+            "path": "/tmp/wangly-n02-20261123-01a208f4/regression-244/old-a/comparison.json",
+            "sha256": "2dc25c6692be6d766a7b3bc68ee2c341340157caa6733e43a747ff9d133e9867"
+          },
+          "stocks": 2884
+        },
+        "2026-03-20": {
+          "l1_queries": 1,
+          "l1_seconds": 0.012704890221357346,
+          "signed_reference": null,
+          "stocks": 2884
+        },
+        "2026-03-23": {
+          "l1_queries": 1,
+          "l1_seconds": 0.010713079944252968,
+          "signed_reference": null,
+          "stocks": 2884
+        }
+      },
+      "fixed_upstream": {
+        "kernel": {
+          "path": "/home/wangly/.local/share/sirui/parameter-sources/corrected344-v7-20261022/kernel-3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac.json",
+          "sha256": "3a34afb0fc9303580e6b1a915539552093c316925e202f90b533b0ebe508dbac"
+        },
+        "stages": {
+          "path": "/home/wangly/hdd-store/outputs/sirui/f40-full-period-20261024/calibration/f40_stages.json",
+          "sha256": "554196d6adb0ca63ea75ec69aaa73d391ae2a71cb8c77b24d692200985b6c26f"
+        }
+      },
+      "runtime": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+        "sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb"
+      }
+    },
+    "preparation_guard": {
+      "business_command_timing": {
+        "active_wall_seconds": 10.16216373629868,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "end_epoch": 1795674996.903396,
+        "exit_code": 0,
+        "raw_wall_seconds": 10.162162074819207,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795674986.741233
+      },
+      "cpu_quota": "1600%",
+      "end_ts": "2026-11-26T06:36:37.188915+00:00",
+      "exit_code": 0,
+      "git_revision": "c02cf351687f259178cb900008223d19abfb7462",
+      "guard_exit_code": 0,
+      "memory_high": "90G",
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "name": "w5v-szse-prepare",
+      "parent_events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "receipt": {
+        "bytes": 6539,
+        "sha256": "08dedb0383f4a2f0b043ba4e26ed8f737382de8bb9abead79d18087a91d3d031"
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.925996680538161,
+        "cpu_system_seconds": 0.961074,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 9.614483,
+        "cpu_user_seconds": 8.653409,
+        "io_read_bytes": 19165184,
+        "io_read_operations": 24560,
+        "io_write_bytes": 0,
+        "io_write_operations": 459,
+        "memory_current_end_bytes": 60428288,
+        "memory_peak_bytes": 912941056,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 10.382848234847188
+      },
+      "scope_empty_after_cleanup": null,
+      "scope_events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "scope_unit": "guard-w5v-szse-prepare-f664a8bfd86b.scope",
+      "start_ts": "2026-11-26T06:36:26.583443+00:00",
+      "termination_reason": null,
+      "trading_freeze_seconds": null,
+      "watchdog": {
+        "check_interval_seconds": 60.0,
+        "cpu_progress": {
+          "enabled": true,
+          "last_observed_delta_usec": 0,
+          "marks": 0,
+          "min_delta_usec": 1000000,
+          "usage_baseline_usec": 1989
+        },
+        "enabled": true,
+        "idle_seconds": 0.25068346969783306,
+        "last_progress_source": "guard_log",
+        "last_progress_ts": "2026-11-26T06:36:36.803720+00:00",
+        "paths": [],
+        "termination_reason": null,
+        "timeout_seconds": 300.0,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    },
+    "shared_lock_before": {
+      "lock_path": "/home/wangly/hdd-store/scratch/sirui/locks/heavy_task.lock",
+      "state": "available"
+    },
+    "system_quota_before": [
+      "quota: Cannot stat() mounted device tmpfs: No such file or directory",
+      "quota: Cannot stat() mounted device tmpfs: No such file or directory",
+      "Disk quotas for user wangly (uid 1007): ",
+      "     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace",
+      "      /dev/sdi2 6721896  10000000 10000000           86758       0       0        "
+    ],
+    "test_s3_initial_listing_bytes": {
+      "multipart": 0,
+      "objects": 0,
+      "versions": 0
+    }
+  },
+  "admission_lease_gate": {
+    "checked_at": "2026-11-26T14:36:03.1023294+08:00",
+    "first_online_preparation_at_server": "2026-11-26T14:36:26+08:00",
+    "timebase": "Lease read uses Windows time and online preparation uses server time.",
+    "wangly_acquired_at": "2026-11-26T14:26:00+08:00",
+    "wangly_holder": "W5V-wangly",
+    "wenjie_holder": null
+  },
+  "baseline_files": {
+    "wave4": {
+      "bytes": 164142,
+      "path": "/home/wangly/src/sirui-quant-research/reports/2026-11/2026-11-26-wave4-wangly-szse-verify-evidence.json",
+      "sha256": "f1b284fcfa258ea98372e31a186eaf92ea0ef219b3aef39c8f670f075e9cf120"
+    },
+    "wave45": {
+      "bytes": 367943,
+      "path": "/home/wangly/src/sirui-quant-research/reports/2026-11/2026-11-26-wave45-wangly-szse-verify-evidence.json",
+      "sha256": "952cdabd19ebe74ae122f2b016457033cf6370f1181246871d003fedb47f6698"
+    }
+  },
+  "build": {
+    "bootstrap_compile_jobs": 2,
+    "bootstrap_guard_binary": {
+      "bytes": 1029608,
+      "sha256": "9e26cfb57a38dd53d427feb508eef054686ae028eb3d551987c52096b19eecb6"
+    },
+    "bootstrap_log": [
+      "Running as unit: w5v-wangly-szse-bootstrap.scope; invocation ID: 503c5dd9b6174fbebe31585ca08efc2b",
+      "scope=/user.slice/user-1007.slice/user@1007.service/app.slice/w5v-wangly-szse-bootstrap.scope cpu.max=1600000/100000 memory.max=107374182400 swap.max=0",
+      "-- The CXX compiler identification is GNU 15.2.0",
+      "-- Detecting CXX compiler ABI info",
+      "-- Detecting CXX compiler ABI info - done",
+      "-- Check for working CXX compiler: /usr/bin/g++-15 - skipped",
+      "-- Detecting CXX compile features",
+      "-- Detecting CXX compile features - done",
+      "-- Performing Test CMAKE_HAVE_LIBC_PTHREAD",
+      "-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success",
+      "-- Found Threads: TRUE",
+      "-- Configuring done (0.2s)",
+      "-- Generating done (0.0s)",
+      "-- Build files have been written to: /tmp/wangly-w5v-wangly-szse/bootstrap",
+      "[1/9] Building CXX object CMakeFiles/sirui_guard.dir/main.cpp.o",
+      "[2/9] Building CXX object CMakeFiles/sirui_guard.dir/contract.cpp.o",
+      "[3/9] Building CXX object CMakeFiles/sirui_guard.dir/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/native/append_jsonl.cpp.o",
+      "[4/9] Building CXX object CMakeFiles/sirui_guard.dir/trading.cpp.o",
+      "[5/9] Building CXX object CMakeFiles/sirui_guard.dir/linux_process.cpp.o",
+      "[6/9] Building CXX object CMakeFiles/sirui_guard.dir/linux.cpp.o",
+      "[7/9] Building CXX object CMakeFiles/sirui_guard.dir/linux_trading.cpp.o",
+      "[8/9] Building CXX object CMakeFiles/sirui_guard.dir/resources.cpp.o",
+      "[9/9] Linking CXX executable sirui_guard"
+    ],
+    "build_guard": {
+      "business_command_timing": {
+        "active_wall_seconds": 74.38845594972372,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "end_epoch": 1795674878.136809,
+        "exit_code": 0,
+        "raw_wall_seconds": 74.38845379836857,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795674803.748355
+      },
+      "cpu_quota": "1600%",
+      "end_ts": "2026-11-26T06:34:38.555347+00:00",
+      "exit_code": 0,
+      "git_revision": "c02cf351687f259178cb900008223d19abfb7462",
+      "guard_exit_code": 0,
+      "memory_high": "90G",
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "name": "w5v-szse-build",
+      "parent_events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "receipt": {
+        "bytes": 6097,
+        "sha256": "555a453f836d0d51971a698b6bf3c533badb77a3b77f202b74f4f84caaeef15d"
+      },
+      "resource_usage": {
+        "average_effective_cores": 6.80679655329605,
+        "cpu_system_seconds": 22.511873,
+        "cpu_throttled_seconds": 0.067602,
+        "cpu_usage_seconds": 508.297209,
+        "cpu_user_seconds": 485.785335,
+        "io_read_bytes": 51318784,
+        "io_read_operations": 1298445,
+        "io_write_bytes": 0,
+        "io_write_operations": 428244,
+        "memory_current_end_bytes": 132784128,
+        "memory_peak_bytes": 8225775616,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 74.67495245672762
+      },
+      "scope_empty_after_cleanup": null,
+      "scope_events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "scope_unit": "guard-w5v-szse-build-7afbde2dd130.scope",
+      "start_ts": "2026-11-26T06:33:23.641469+00:00",
+      "termination_reason": null,
+      "trading_freeze_seconds": null,
+      "watchdog": {
+        "check_interval_seconds": 60.0,
+        "cpu_progress": {
+          "enabled": true,
+          "last_observed_delta_usec": 485964364,
+          "marks": 1,
+          "min_delta_usec": 1000000,
+          "usage_baseline_usec": 485965907
+        },
+        "enabled": true,
+        "idle_seconds": 6.148682601749897,
+        "last_progress_source": "guard_log",
+        "last_progress_ts": "2026-11-26T06:34:32.204606+00:00",
+        "paths": [],
+        "termination_reason": null,
+        "timeout_seconds": 300.0,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    },
+    "compile_exit_codes": [
+      "core 0",
+      "doris 0",
+      "calibration 0",
+      "driver 0"
+    ],
+    "ctest": {
+      "calibration": {
+        "log": {
+          "bytes": 468,
+          "sha256": "e484aa935a224c5077052cf259f8e3a84a870831ed3bbc719f8a32a2c5b6e70f"
+        },
+        "pass_count": 3,
+        "summary": [
+          "1/3 Test #1: szse_calibration_offline .........   Passed    0.34 sec",
+          "2/3 Test #2: szse_calibration_performance .....   Passed    2.89 sec",
+          "3/3 Test #3: szse_calibration_fetch_abba ......   Passed   53.85 sec",
+          "100% tests passed, 0 tests failed out of 3"
+        ],
+        "test_count": 3
+      },
+      "doris": {
+        "log": {
+          "bytes": 568,
+          "sha256": "f966ea23a0ead0ef32a1f2d3828aa68d03df235e3f8cd20c8cffcc35129054bf"
+        },
+        "pass_count": 4,
+        "summary": [
+          "1/4 Test #1: doris-stream-contracts ............   Passed    0.03 sec",
+          "2/4 Test #2: doris-stream-binary-contracts .....   Passed    1.25 sec",
+          "3/4 Test #3: doris-stream-adaptive-contracts ...   Passed    1.91 sec",
+          "4/4 Test #4: doris-stream-cli ..................   Passed    0.05 sec",
+          "100% tests passed, 0 tests failed out of 4"
+        ],
+        "test_count": 4
+      },
+      "driver": {
+        "log": {
+          "bytes": 454,
+          "sha256": "d77d0298197acc5db6ec926c0f1ea950ccc94eacc44a253fbebee087d996e206"
+        },
+        "pass_count": 3,
+        "summary": [
+          "1/3 Test #1: szse344-priority-and-memory ......   Passed    1.39 sec",
+          "2/3 Test #2: szse344-input-recovery ...........   Passed    0.03 sec",
+          "3/3 Test #3: szse344-offline-chain ............   Passed    9.44 sec",
+          "100% tests passed, 0 tests failed out of 3"
+        ],
+        "test_count": 3
+      }
+    },
+    "ctest_environment": "env -i PATH=/nonexistent; explicit native library and scratch paths",
+    "ctest_guard": {
+      "business_command_timing": {
+        "active_wall_seconds": 71.53333652019501,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "end_epoch": 1795674950.20131,
+        "exit_code": 0,
+        "raw_wall_seconds": 71.5333333723247,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1795674878.667976
+      },
+      "cpu_quota": "1600%",
+      "end_ts": "2026-11-26T06:35:50.586715+00:00",
+      "exit_code": 0,
+      "git_revision": "c02cf351687f259178cb900008223d19abfb7462",
+      "guard_exit_code": 0,
+      "memory_high": "90G",
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "name": "w5v-szse-verify-build",
+      "parent_events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "receipt": {
+        "bytes": 6109,
+        "sha256": "98bac9cea37ab5e74b5647aa8833240fc06ddd7e08b4e68099b56b02d508b1d9"
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.1525250057042058,
+        "cpu_system_seconds": 5.376676,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 10.949387,
+        "cpu_user_seconds": 5.572711,
+        "io_read_bytes": 46055424,
+        "io_read_operations": 238923,
+        "io_write_bytes": 0,
+        "io_write_operations": 90786,
+        "memory_current_end_bytes": 55472128,
+        "memory_peak_bytes": 307302400,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 71.78748789057136
+      },
+      "scope_empty_after_cleanup": null,
+      "scope_events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "scope_unit": "guard-w5v-szse-verify-build-939ad4138292.scope",
+      "start_ts": "2026-11-26T06:34:38.568283+00:00",
+      "termination_reason": null,
+      "trading_freeze_seconds": null,
+      "watchdog": {
+        "check_interval_seconds": 60.0,
+        "cpu_progress": {
+          "enabled": true,
+          "last_observed_delta_usec": 10611100,
+          "marks": 1,
+          "min_delta_usec": 1000000,
+          "usage_baseline_usec": 10613196
+        },
+        "enabled": true,
+        "idle_seconds": 0.2662835456430912,
+        "last_progress_source": "guard_log",
+        "last_progress_ts": "2026-11-26T06:35:50.170148+00:00",
+        "paths": [],
+        "termination_reason": null,
+        "timeout_seconds": 300.0,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    },
+    "dependency_sha256": {
+      "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy.libs/libscipy_openblas64_-32a4b2a6.so": "05c9f9eb89ee68a4b9d673184fa91c99587e736392c0c2d49180a8aa5303d080",
+      "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/pocketfft-33ae5dc/pocketfft_hdronly.h": "50f4ddbe60432325f560c706b6f1c49f9e0949fc7f20ae6499f2299e37d9790c",
+      "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/upstream-scipy-lsap/rectangular_lsap.cpp": "73d78155990732311a116bc04f7f64d874c0f3793172e9aab12a476cb3d15c2c",
+      "/tmp/wangly-szse344-cpp-20261120-01a1f4b7/upstream-svml/linux/avx512/svml_z0_pow_d_ha.s": "24282a2d15f708249486a519a47e11a8d2696c14c6437115b0613e21cbf71e01"
+    },
+    "doris_stream_build_live": true,
+    "dynamic_elf": {
+      "bootstrap/sirui_guard": {
+        "bytes": 1029608,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib64/ld-linux-x86-64.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "9e26cfb57a38dd53d427feb508eef054686ae028eb3d551987c52096b19eecb6",
+        "undefined": false
+      },
+      "build/calibration/CMakeFiles/4.2.3/CMakeDetermineCompilerABI_CXX.bin": {
+        "bytes": 16040,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "/lib64/ld-linux-x86-64.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "7aad0854c05cc22f6a87cc4dd4c9ec4e191a436349fc8e3b2c7f279091f2b51f",
+        "undefined": false
+      },
+      "build/calibration/CMakeFiles/4.2.3/CompilerIdCXX/a.out": {
+        "bytes": 16088,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "/lib64/ld-linux-x86-64.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "a761a1ebb40e916e08c764ec7d7de0be111271fce6b08d596c7e8e16b2baf0b6",
+        "undefined": false
+      },
+      "build/calibration/doris-stream/doris_stream_mysql": {
+        "bytes": 32768,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libmysqlclient.so.24 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libmysqlclient.so.24",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "libssl.so.3 => /usr/lib/x86_64-linux-gnu/libssl.so.3",
+          "libcrypto.so.3 => /usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+          "libresolv.so.2 => /usr/lib/x86_64-linux-gnu/libresolv.so.2",
+          "libz.so.1 => /usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libzstd.so.1 => /usr/lib/x86_64-linux-gnu/libzstd.so.1",
+          "/lib64/ld-linux-x86-64.so.2",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "44a8d0c39e3885c3db49af1c9796a965e6a4e565016cb206f9872a67149cce91",
+        "undefined": false
+      },
+      "build/calibration/sirui-guard/sirui_guard": {
+        "bytes": 1029608,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib64/ld-linux-x86-64.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "7eb4b1aeae286ea16336da2fd992e488fc25637e298b78ae33ef3d326027d5a5",
+        "undefined": false
+      },
+      "build/calibration/szse-calibration": {
+        "bytes": 5656048,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libarrow.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so.2500",
+          "libcrypto.so.3 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+          "libmysqlclient.so.24 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libmysqlclient.so.24",
+          "libcurl.so.4 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libcurl.so.4",
+          "libxml2.so.16 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libxml2.so.16",
+          "libz.so.1 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+          "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+          "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+          "/lib64/ld-linux-x86-64.so.2",
+          "libzstd.so.1 => /usr/lib/x86_64-linux-gnu/libzstd.so.1",
+          "libssl.so.3 => /usr/lib/x86_64-linux-gnu/libssl.so.3",
+          "libresolv.so.2 => /usr/lib/x86_64-linux-gnu/libresolv.so.2",
+          "libnghttp2.so.14 => /usr/lib/x86_64-linux-gnu/libnghttp2.so.14",
+          "libidn2.so.0 => /usr/lib/x86_64-linux-gnu/libidn2.so.0",
+          "librtmp.so.1 => /usr/lib/x86_64-linux-gnu/librtmp.so.1",
+          "libldap.so.2 => /usr/lib/x86_64-linux-gnu/libldap.so.2",
+          "liblber.so.2 => /usr/lib/x86_64-linux-gnu/liblber.so.2",
+          "libssh2.so.1 => /usr/lib/x86_64-linux-gnu/libssh2.so.1",
+          "libpsl.so.5 => /usr/lib/x86_64-linux-gnu/libpsl.so.5",
+          "libgssapi_krb5.so.2 => /usr/lib/x86_64-linux-gnu/libgssapi_krb5.so.2",
+          "libbrotlidec.so.1 => /usr/lib/x86_64-linux-gnu/libbrotlidec.so.1",
+          "libunistring.so.5 => /usr/lib/x86_64-linux-gnu/libunistring.so.5",
+          "libgnutls.so.30 => /usr/lib/x86_64-linux-gnu/libgnutls.so.30",
+          "libhogweed.so.6 => /usr/lib/x86_64-linux-gnu/libhogweed.so.6",
+          "libnettle.so.8 => /usr/lib/x86_64-linux-gnu/libnettle.so.8",
+          "libgmp.so.10 => /usr/lib/x86_64-linux-gnu/libgmp.so.10",
+          "libsasl2.so.2 => /usr/lib/x86_64-linux-gnu/libsasl2.so.2",
+          "libkrb5.so.3 => /usr/lib/x86_64-linux-gnu/libkrb5.so.3",
+          "libk5crypto.so.3 => /usr/lib/x86_64-linux-gnu/libk5crypto.so.3",
+          "libcom_err.so.2 => /usr/lib/x86_64-linux-gnu/libcom_err.so.2",
+          "libkrb5support.so.0 => /usr/lib/x86_64-linux-gnu/libkrb5support.so.0",
+          "libbrotlicommon.so.1 => /usr/lib/x86_64-linux-gnu/libbrotlicommon.so.1",
+          "libp11-kit.so.0 => /usr/lib/x86_64-linux-gnu/libp11-kit.so.0",
+          "libtasn1.so.6 => /usr/lib/x86_64-linux-gnu/libtasn1.so.6",
+          "libkeyutils.so.1 => /usr/lib/x86_64-linux-gnu/libkeyutils.so.1",
+          "libffi.so.8 => /usr/lib/x86_64-linux-gnu/libffi.so.8"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "d16c4d2a291117f9e942b816ea38447376baca7312cdd341bc5f33bed4c88f22",
+        "undefined": false
+      },
+      "build/calibration/szse_calibration_fetch_test": {
+        "bytes": 1181200,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libarrow.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so.2500",
+          "libcrypto.so.3 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+          "libmysqlclient.so.24 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libmysqlclient.so.24",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+          "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+          "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+          "/lib64/ld-linux-x86-64.so.2",
+          "libz.so.1 => /usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libzstd.so.1 => /usr/lib/x86_64-linux-gnu/libzstd.so.1",
+          "libssl.so.3 => /usr/lib/x86_64-linux-gnu/libssl.so.3",
+          "libresolv.so.2 => /usr/lib/x86_64-linux-gnu/libresolv.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "52928c54bc705c43b547c29ba86b086c6b080ad421da10c1783ee356d5b04ecc",
+        "undefined": false
+      },
+      "build/calibration/szse_calibration_performance_test": {
+        "bytes": 4643960,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libarrow.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so.2500",
+          "libcrypto.so.3 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+          "libmysqlclient.so.24 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libmysqlclient.so.24",
+          "libz.so.1 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+          "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+          "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+          "/lib64/ld-linux-x86-64.so.2",
+          "libzstd.so.1 => /usr/lib/x86_64-linux-gnu/libzstd.so.1",
+          "libssl.so.3 => /usr/lib/x86_64-linux-gnu/libssl.so.3",
+          "libresolv.so.2 => /usr/lib/x86_64-linux-gnu/libresolv.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "fc8004f7397a25cd74c125712126371ef32111397fc8c7c72721ef5f312cf256",
+        "undefined": false
+      },
+      "build/calibration/szse_calibration_reference_test": {
+        "bytes": 5683944,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libarrow.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so.2500",
+          "libcrypto.so.3 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+          "libmysqlclient.so.24 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libmysqlclient.so.24",
+          "libcurl.so.4 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libcurl.so.4",
+          "libxml2.so.16 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libxml2.so.16",
+          "libz.so.1 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+          "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+          "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+          "/lib64/ld-linux-x86-64.so.2",
+          "libzstd.so.1 => /usr/lib/x86_64-linux-gnu/libzstd.so.1",
+          "libssl.so.3 => /usr/lib/x86_64-linux-gnu/libssl.so.3",
+          "libresolv.so.2 => /usr/lib/x86_64-linux-gnu/libresolv.so.2",
+          "libnghttp2.so.14 => /usr/lib/x86_64-linux-gnu/libnghttp2.so.14",
+          "libidn2.so.0 => /usr/lib/x86_64-linux-gnu/libidn2.so.0",
+          "librtmp.so.1 => /usr/lib/x86_64-linux-gnu/librtmp.so.1",
+          "libldap.so.2 => /usr/lib/x86_64-linux-gnu/libldap.so.2",
+          "liblber.so.2 => /usr/lib/x86_64-linux-gnu/liblber.so.2",
+          "libssh2.so.1 => /usr/lib/x86_64-linux-gnu/libssh2.so.1",
+          "libpsl.so.5 => /usr/lib/x86_64-linux-gnu/libpsl.so.5",
+          "libgssapi_krb5.so.2 => /usr/lib/x86_64-linux-gnu/libgssapi_krb5.so.2",
+          "libbrotlidec.so.1 => /usr/lib/x86_64-linux-gnu/libbrotlidec.so.1",
+          "libunistring.so.5 => /usr/lib/x86_64-linux-gnu/libunistring.so.5",
+          "libgnutls.so.30 => /usr/lib/x86_64-linux-gnu/libgnutls.so.30",
+          "libhogweed.so.6 => /usr/lib/x86_64-linux-gnu/libhogweed.so.6",
+          "libnettle.so.8 => /usr/lib/x86_64-linux-gnu/libnettle.so.8",
+          "libgmp.so.10 => /usr/lib/x86_64-linux-gnu/libgmp.so.10",
+          "libsasl2.so.2 => /usr/lib/x86_64-linux-gnu/libsasl2.so.2",
+          "libkrb5.so.3 => /usr/lib/x86_64-linux-gnu/libkrb5.so.3",
+          "libk5crypto.so.3 => /usr/lib/x86_64-linux-gnu/libk5crypto.so.3",
+          "libcom_err.so.2 => /usr/lib/x86_64-linux-gnu/libcom_err.so.2",
+          "libkrb5support.so.0 => /usr/lib/x86_64-linux-gnu/libkrb5support.so.0",
+          "libbrotlicommon.so.1 => /usr/lib/x86_64-linux-gnu/libbrotlicommon.so.1",
+          "libp11-kit.so.0 => /usr/lib/x86_64-linux-gnu/libp11-kit.so.0",
+          "libtasn1.so.6 => /usr/lib/x86_64-linux-gnu/libtasn1.so.6",
+          "libkeyutils.so.1 => /usr/lib/x86_64-linux-gnu/libkeyutils.so.1",
+          "libffi.so.8 => /usr/lib/x86_64-linux-gnu/libffi.so.8"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "46a615ead7fbc5c325e62235cbd19d3ff6ff781e5452f24c3765677216602fc1",
+        "undefined": false
+      },
+      "build/core/libszse344_page_core.so": {
+        "bytes": 3526824,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libarrow.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so.2500",
+          "libcrypto.so.3 => /usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+          "libscipy_openblas64_-32a4b2a6.so => /tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy.libs/libscipy_openblas64_-32a4b2a6.so",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "/lib64/ld-linux-x86-64.so.2",
+          "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+          "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+          "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+          "libz.so.1 => /usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libzstd.so.1 => /usr/lib/x86_64-linux-gnu/libzstd.so.1",
+          "libgfortran-040039e1-0352e75f.so.5.0.0 => /tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy.libs/libgfortran-040039e1-0352e75f.so.5.0.0",
+          "libquadmath-96973f99-934c22de.so.0.0.0 => /tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy.libs/libquadmath-96973f99-934c22de.so.0.0.0"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "65aee974ff496e3b19055a5ed7ba33a2db23fa950116f450860b01e39e4b6277",
+        "undefined": false
+      },
+      "build/core/szse344_page_probe": {
+        "bytes": 39144,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libszse344_page_core.so => /tmp/wangly-w5v-wangly-szse/build/core/libszse344_page_core.so",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "libarrow.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so.2500",
+          "libcrypto.so.3 => /usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+          "libscipy_openblas64_-32a4b2a6.so => /tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy.libs/libscipy_openblas64_-32a4b2a6.so",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib64/ld-linux-x86-64.so.2",
+          "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+          "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+          "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+          "libz.so.1 => /usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libzstd.so.1 => /usr/lib/x86_64-linux-gnu/libzstd.so.1",
+          "libgfortran-040039e1-0352e75f.so.5.0.0 => /tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy.libs/libgfortran-040039e1-0352e75f.so.5.0.0",
+          "libquadmath-96973f99-934c22de.so.0.0.0 => /tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/numpy.libs/libquadmath-96973f99-934c22de.so.0.0.0"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "cfe278a165741cf217b3c7c541e428b466116c7398cd9ad9753625e8f3e4e42e",
+        "undefined": false
+      },
+      "build/doris/CMakeFiles/4.2.3/CMakeDetermineCompilerABI_CXX.bin": {
+        "bytes": 16040,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "/lib64/ld-linux-x86-64.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "7aad0854c05cc22f6a87cc4dd4c9ec4e191a436349fc8e3b2c7f279091f2b51f",
+        "undefined": false
+      },
+      "build/doris/CMakeFiles/4.2.3/CompilerIdCXX/a.out": {
+        "bytes": 16088,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "/lib64/ld-linux-x86-64.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "a761a1ebb40e916e08c764ec7d7de0be111271fce6b08d596c7e8e16b2baf0b6",
+        "undefined": false
+      },
+      "build/doris/doris-stream": {
+        "bytes": 1212824,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libarrow.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so.2500",
+          "libcrypto.so.3 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+          "libmysqlclient.so.24 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libmysqlclient.so.24",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+          "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+          "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib64/ld-linux-x86-64.so.2",
+          "libz.so.1 => /usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libzstd.so.1 => /usr/lib/x86_64-linux-gnu/libzstd.so.1",
+          "libssl.so.3 => /usr/lib/x86_64-linux-gnu/libssl.so.3",
+          "libresolv.so.2 => /usr/lib/x86_64-linux-gnu/libresolv.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "302505b087d3ac2f17d9872ddd9982a1ec8cbef73b5e245d0ccbb587bdec2566",
+        "undefined": false
+      },
+      "build/doris/doris-stream-adaptive-tests": {
+        "bytes": 1298832,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libarrow.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so.2500",
+          "libcrypto.so.3 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+          "libmysqlclient.so.24 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libmysqlclient.so.24",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+          "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+          "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib64/ld-linux-x86-64.so.2",
+          "libz.so.1 => /usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libzstd.so.1 => /usr/lib/x86_64-linux-gnu/libzstd.so.1",
+          "libssl.so.3 => /usr/lib/x86_64-linux-gnu/libssl.so.3",
+          "libresolv.so.2 => /usr/lib/x86_64-linux-gnu/libresolv.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "aa1f374712351df27f3048aedfd35e44d575fa40c88b97579a494c8612db2514",
+        "undefined": false
+      },
+      "build/doris/doris-stream-binary-tests": {
+        "bytes": 1284520,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libarrow.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so.2500",
+          "libcrypto.so.3 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+          "libmysqlclient.so.24 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libmysqlclient.so.24",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+          "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+          "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib64/ld-linux-x86-64.so.2",
+          "libz.so.1 => /usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libzstd.so.1 => /usr/lib/x86_64-linux-gnu/libzstd.so.1",
+          "libssl.so.3 => /usr/lib/x86_64-linux-gnu/libssl.so.3",
+          "libresolv.so.2 => /usr/lib/x86_64-linux-gnu/libresolv.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "054b29b1e4c911afadf268a745300e119db86784adc8fd9dc3cbfef1761f80ad",
+        "undefined": false
+      },
+      "build/doris/doris-stream-tests": {
+        "bytes": 1267968,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libarrow.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so.2500",
+          "libcrypto.so.3 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+          "libmysqlclient.so.24 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libmysqlclient.so.24",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+          "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+          "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib64/ld-linux-x86-64.so.2",
+          "libz.so.1 => /usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libzstd.so.1 => /usr/lib/x86_64-linux-gnu/libzstd.so.1",
+          "libssl.so.3 => /usr/lib/x86_64-linux-gnu/libssl.so.3",
+          "libresolv.so.2 => /usr/lib/x86_64-linux-gnu/libresolv.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "ca4039ac4190c72519b904b365452ba7003c4d7b247280d736da70572f7087bd",
+        "undefined": false
+      },
+      "build/doris/doris_stream_mysql": {
+        "bytes": 32768,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libmysqlclient.so.24 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libmysqlclient.so.24",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "libssl.so.3 => /usr/lib/x86_64-linux-gnu/libssl.so.3",
+          "libcrypto.so.3 => /usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+          "libresolv.so.2 => /usr/lib/x86_64-linux-gnu/libresolv.so.2",
+          "libz.so.1 => /usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libzstd.so.1 => /usr/lib/x86_64-linux-gnu/libzstd.so.1",
+          "/lib64/ld-linux-x86-64.so.2",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "44a8d0c39e3885c3db49af1c9796a965e6a4e565016cb206f9872a67149cce91",
+        "undefined": false
+      },
+      "build/driver/CMakeFiles/4.2.3/CMakeDetermineCompilerABI_CXX.bin": {
+        "bytes": 16040,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "/lib64/ld-linux-x86-64.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "7aad0854c05cc22f6a87cc4dd4c9ec4e191a436349fc8e3b2c7f279091f2b51f",
+        "undefined": false
+      },
+      "build/driver/CMakeFiles/4.2.3/CompilerIdCXX/a.out": {
+        "bytes": 16088,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "/lib64/ld-linux-x86-64.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "a761a1ebb40e916e08c764ec7d7de0be111271fce6b08d596c7e8e16b2baf0b6",
+        "undefined": false
+      },
+      "build/driver/doris/doris-stream": {
+        "bytes": 1212824,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libarrow.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so.2500",
+          "libcrypto.so.3 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+          "libmysqlclient.so.24 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libmysqlclient.so.24",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+          "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+          "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib64/ld-linux-x86-64.so.2",
+          "libz.so.1 => /usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libzstd.so.1 => /usr/lib/x86_64-linux-gnu/libzstd.so.1",
+          "libssl.so.3 => /usr/lib/x86_64-linux-gnu/libssl.so.3",
+          "libresolv.so.2 => /usr/lib/x86_64-linux-gnu/libresolv.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "302505b087d3ac2f17d9872ddd9982a1ec8cbef73b5e245d0ccbb587bdec2566",
+        "undefined": false
+      },
+      "build/driver/doris/doris_stream_mysql": {
+        "bytes": 32768,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libmysqlclient.so.24 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libmysqlclient.so.24",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "libssl.so.3 => /usr/lib/x86_64-linux-gnu/libssl.so.3",
+          "libcrypto.so.3 => /usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+          "libresolv.so.2 => /usr/lib/x86_64-linux-gnu/libresolv.so.2",
+          "libz.so.1 => /usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libzstd.so.1 => /usr/lib/x86_64-linux-gnu/libzstd.so.1",
+          "/lib64/ld-linux-x86-64.so.2",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "44a8d0c39e3885c3db49af1c9796a965e6a4e565016cb206f9872a67149cce91",
+        "undefined": false
+      },
+      "build/driver/guard/sirui_guard": {
+        "bytes": 1029608,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib64/ld-linux-x86-64.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "7eb4b1aeae286ea16336da2fd992e488fc25637e298b78ae33ef3d326027d5a5",
+        "undefined": false
+      },
+      "build/driver/libszse344_slow_test_core.so": {
+        "bytes": 18216,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib64/ld-linux-x86-64.so.2",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "ae0ba64d833ee8c5e079611bf957f3fa98e3014bbfa6a5cbb6dbd7e23cc2bb54",
+        "undefined": false
+      },
+      "build/driver/publication/merge_factor_panels": {
+        "bytes": 345784,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libcrypto.so.3 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+          "libarrow.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so.2500",
+          "libparquet.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libparquet.so.2500",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "libz.so.1 => /usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libzstd.so.1 => /usr/lib/x86_64-linux-gnu/libzstd.so.1",
+          "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+          "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+          "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib64/ld-linux-x86-64.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "f9b41335638fac0ea35f489fac8bfe97ef513513fa00dd5228c1a46e75893454",
+        "undefined": false
+      },
+      "build/driver/publication/sirui_object_publish": {
+        "bytes": 855760,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libcrypto.so.3 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+          "libcurl.so.4 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libcurl.so.4",
+          "libxml2.so.16 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libxml2.so.16",
+          "libz.so.1 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libarrow.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so.2500",
+          "libparquet.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libparquet.so.2500",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "libzstd.so.1 => /usr/lib/x86_64-linux-gnu/libzstd.so.1",
+          "libnghttp2.so.14 => /usr/lib/x86_64-linux-gnu/libnghttp2.so.14",
+          "libidn2.so.0 => /usr/lib/x86_64-linux-gnu/libidn2.so.0",
+          "librtmp.so.1 => /usr/lib/x86_64-linux-gnu/librtmp.so.1",
+          "libldap.so.2 => /usr/lib/x86_64-linux-gnu/libldap.so.2",
+          "liblber.so.2 => /usr/lib/x86_64-linux-gnu/liblber.so.2",
+          "libssh2.so.1 => /usr/lib/x86_64-linux-gnu/libssh2.so.1",
+          "libpsl.so.5 => /usr/lib/x86_64-linux-gnu/libpsl.so.5",
+          "libssl.so.3 => /usr/lib/x86_64-linux-gnu/libssl.so.3",
+          "libgssapi_krb5.so.2 => /usr/lib/x86_64-linux-gnu/libgssapi_krb5.so.2",
+          "libbrotlidec.so.1 => /usr/lib/x86_64-linux-gnu/libbrotlidec.so.1",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+          "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+          "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+          "/lib64/ld-linux-x86-64.so.2",
+          "libunistring.so.5 => /usr/lib/x86_64-linux-gnu/libunistring.so.5",
+          "libgnutls.so.30 => /usr/lib/x86_64-linux-gnu/libgnutls.so.30",
+          "libhogweed.so.6 => /usr/lib/x86_64-linux-gnu/libhogweed.so.6",
+          "libnettle.so.8 => /usr/lib/x86_64-linux-gnu/libnettle.so.8",
+          "libgmp.so.10 => /usr/lib/x86_64-linux-gnu/libgmp.so.10",
+          "libsasl2.so.2 => /usr/lib/x86_64-linux-gnu/libsasl2.so.2",
+          "libkrb5.so.3 => /usr/lib/x86_64-linux-gnu/libkrb5.so.3",
+          "libk5crypto.so.3 => /usr/lib/x86_64-linux-gnu/libk5crypto.so.3",
+          "libcom_err.so.2 => /usr/lib/x86_64-linux-gnu/libcom_err.so.2",
+          "libkrb5support.so.0 => /usr/lib/x86_64-linux-gnu/libkrb5support.so.0",
+          "libbrotlicommon.so.1 => /usr/lib/x86_64-linux-gnu/libbrotlicommon.so.1",
+          "libp11-kit.so.0 => /usr/lib/x86_64-linux-gnu/libp11-kit.so.0",
+          "libtasn1.so.6 => /usr/lib/x86_64-linux-gnu/libtasn1.so.6",
+          "libkeyutils.so.1 => /usr/lib/x86_64-linux-gnu/libkeyutils.so.1",
+          "libresolv.so.2 => /usr/lib/x86_64-linux-gnu/libresolv.so.2",
+          "libffi.so.8 => /usr/lib/x86_64-linux-gnu/libffi.so.8"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "87265d18c248cd50f893204a6bd47a54d62fa3c644f81a778d013355b615d4b8",
+        "undefined": false
+      },
+      "build/driver/stock_structural_scales": {
+        "bytes": 288080,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib64/ld-linux-x86-64.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "6ada2342b704c427a364eb65c51670551dd419120571982020d9ca16473225ff",
+        "undefined": false
+      },
+      "build/driver/szse344_driver": {
+        "bytes": 2935552,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libcrypto.so.3 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+          "libarrow.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so.2500",
+          "libmysqlclient.so.24 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libmysqlclient.so.24",
+          "libcurl.so.4 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libcurl.so.4",
+          "libxml2.so.16 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libxml2.so.16",
+          "libz.so.1 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libparquet.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libparquet.so.2500",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "libzstd.so.1 => /usr/lib/x86_64-linux-gnu/libzstd.so.1",
+          "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+          "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+          "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+          "/lib64/ld-linux-x86-64.so.2",
+          "libssl.so.3 => /usr/lib/x86_64-linux-gnu/libssl.so.3",
+          "libresolv.so.2 => /usr/lib/x86_64-linux-gnu/libresolv.so.2",
+          "libnghttp2.so.14 => /usr/lib/x86_64-linux-gnu/libnghttp2.so.14",
+          "libidn2.so.0 => /usr/lib/x86_64-linux-gnu/libidn2.so.0",
+          "librtmp.so.1 => /usr/lib/x86_64-linux-gnu/librtmp.so.1",
+          "libldap.so.2 => /usr/lib/x86_64-linux-gnu/libldap.so.2",
+          "liblber.so.2 => /usr/lib/x86_64-linux-gnu/liblber.so.2",
+          "libssh2.so.1 => /usr/lib/x86_64-linux-gnu/libssh2.so.1",
+          "libpsl.so.5 => /usr/lib/x86_64-linux-gnu/libpsl.so.5",
+          "libgssapi_krb5.so.2 => /usr/lib/x86_64-linux-gnu/libgssapi_krb5.so.2",
+          "libbrotlidec.so.1 => /usr/lib/x86_64-linux-gnu/libbrotlidec.so.1",
+          "libunistring.so.5 => /usr/lib/x86_64-linux-gnu/libunistring.so.5",
+          "libgnutls.so.30 => /usr/lib/x86_64-linux-gnu/libgnutls.so.30",
+          "libhogweed.so.6 => /usr/lib/x86_64-linux-gnu/libhogweed.so.6",
+          "libnettle.so.8 => /usr/lib/x86_64-linux-gnu/libnettle.so.8",
+          "libgmp.so.10 => /usr/lib/x86_64-linux-gnu/libgmp.so.10",
+          "libsasl2.so.2 => /usr/lib/x86_64-linux-gnu/libsasl2.so.2",
+          "libkrb5.so.3 => /usr/lib/x86_64-linux-gnu/libkrb5.so.3",
+          "libk5crypto.so.3 => /usr/lib/x86_64-linux-gnu/libk5crypto.so.3",
+          "libcom_err.so.2 => /usr/lib/x86_64-linux-gnu/libcom_err.so.2",
+          "libkrb5support.so.0 => /usr/lib/x86_64-linux-gnu/libkrb5support.so.0",
+          "libbrotlicommon.so.1 => /usr/lib/x86_64-linux-gnu/libbrotlicommon.so.1",
+          "libp11-kit.so.0 => /usr/lib/x86_64-linux-gnu/libp11-kit.so.0",
+          "libtasn1.so.6 => /usr/lib/x86_64-linux-gnu/libtasn1.so.6",
+          "libkeyutils.so.1 => /usr/lib/x86_64-linux-gnu/libkeyutils.so.1",
+          "libffi.so.8 => /usr/lib/x86_64-linux-gnu/libffi.so.8"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "332287f688220aa5bf616324b2490e0f0bb5496ebad5804868cd128a1755401d",
+        "undefined": false
+      },
+      "build/driver/szse344_input_recovery_test": {
+        "bytes": 1026080,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libarrow.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so.2500",
+          "libz.so.1 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libparquet.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libparquet.so.2500",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+          "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+          "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib64/ld-linux-x86-64.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "f19f6735cfb8eedb17cc4d59f9d44c4630d2cd15f9b2c32274c93a556919d75f",
+        "undefined": false
+      },
+      "build/driver/szse344_priority_test": {
+        "bytes": 1389472,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libarrow.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so.2500",
+          "libmysqlclient.so.24 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libmysqlclient.so.24",
+          "libparquet.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libparquet.so.2500",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+          "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+          "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib64/ld-linux-x86-64.so.2",
+          "libssl.so.3 => /usr/lib/x86_64-linux-gnu/libssl.so.3",
+          "libcrypto.so.3 => /usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+          "libresolv.so.2 => /usr/lib/x86_64-linux-gnu/libresolv.so.2",
+          "libz.so.1 => /usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libzstd.so.1 => /usr/lib/x86_64-linux-gnu/libzstd.so.1"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "1e34dbe6cb73ec39a697476e3b575d10b6011cc479daef97fedfbd55e9a8d9cb",
+        "undefined": false
+      },
+      "build/driver/szse344_protocol_fixture": {
+        "bytes": 877288,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libarrow.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so.2500",
+          "libz.so.1 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libparquet.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libparquet.so.2500",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+          "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+          "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib64/ld-linux-x86-64.so.2"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "5451bb194ecc6af4c0a030fc38939324ab9103244d9c073a0cb55a521ecbe77c",
+        "undefined": false
+      },
+      "build/driver/szse344_readback_test": {
+        "bytes": 1706136,
+        "dependencies": [
+          "linux-vdso.so.1",
+          "libarrow.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so.2500",
+          "libmysqlclient.so.24 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libmysqlclient.so.24",
+          "libz.so.1 => /home/wangly/src/sirui-cpp-sysroot/usr/lib/x86_64-linux-gnu/libz.so.1",
+          "libparquet.so.2500 => /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libparquet.so.2500",
+          "libstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "libgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+          "libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6",
+          "librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1",
+          "libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0",
+          "libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2",
+          "libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6",
+          "/lib64/ld-linux-x86-64.so.2",
+          "libssl.so.3 => /usr/lib/x86_64-linux-gnu/libssl.so.3",
+          "libcrypto.so.3 => /usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+          "libresolv.so.2 => /usr/lib/x86_64-linux-gnu/libresolv.so.2",
+          "libzstd.so.1 => /usr/lib/x86_64-linux-gnu/libzstd.so.1"
+        ],
+        "exit": 0,
+        "libpython": false,
+        "missing": false,
+        "sha256": "3a30a890b439c5e838e6b7adc201cdc05fe5c9603ca33f37ab8d1143f2547957",
+        "undefined": false
+      }
+    },
+    "json_compat_macros": [],
+    "production_macros": [
+      "-DSZSE344_NATIVE_SCORING",
+      "-DSZSE344_OPENING_PHASE",
+      "-DSZSE344_DEPTH_SVML",
+      "-DSZSE344_F40_MATCHING",
+      "-DSZSE344_OPENING_CANDIDATES"
+    ],
+    "toolchain": [
+      "15.2.0",
+      "24.2.13",
+      " 0x000000000000000e (SONAME)             Library soname: [libmysqlclient.so.24]",
+      "lrwxrwxrwx 1 wangly wangly 16 Nov 25 17:10 /home/wangly/src/sirui-cpp-sysroot/arrow-sdk/lib/libarrow.so -> libarrow.so.2500",
+      "cmake version 4.2.3"
+    ]
+  },
+  "cleanup": {
+    "absolute_root": "/tmp/wangly-w5v-wangly-szse",
+    "deleted_tmp": true,
+    "filesystem": "tmpfs",
+    "reference_checks_before_removal": {
+      "checks": {
+        "formal_results": {
+          "complete": true,
+          "hits": []
+        },
+        "process_and_locks": {
+          "complete": true,
+          "hits": []
+        },
+        "registries": {
+          "complete": true,
+          "hits": []
+        },
+        "repo_rg": {
+          "complete": true,
+          "hits": []
+        }
+      },
+      "clear": true,
+      "source_revision": "7450ec03f0853c92808353476ae37c197ae675cb"
+    },
+    "s3_after": {
+      "bytes": 0,
+      "incomplete_uploads": 0,
+      "objects": 0,
+      "versions": 0
+    },
+    "s3_before": {
+      "bytes": 57370545,
+      "incomplete_uploads": 0,
+      "objects": 12,
+      "versions": 12
+    },
+    "s3_delete_receipts": 12,
+    "server_after": {
+      "disk_quota": {
+        "exit": 0,
+        "stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n",
+        "stdout": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6721896  10000000 10000000           86758       0       0        \n"
+      },
+      "doris_quota_api": 2,
+      "doris_quota_file": {
+        "configured_at_unix": 1795631597.2479045,
+        "limit": 2,
+        "previous_limit": 4,
+        "schema": "sirui-account-sql-v1",
+        "uid": 1007
+      },
+      "doris_quota_file_sha256": "0037917f08a7bbd0b3afc423994bfa3dcd17777be4f17ffba2155424b0aa80e5",
+      "guard_lock_available": true,
+      "process_references": 0,
+      "scope_service_timer_count": 0,
+      "server_main": "c02cf351687f259178cb900008223d19abfb7462",
+      "server_main_clean": true,
+      "server_origin_main": "7450ec03f0853c92808353476ae37c197ae675cb"
+    },
+    "tmp_removed": {
+      "allocated_bytes": 235663360,
+      "device": 36,
+      "directories": 630,
+      "files": 1749,
+      "inode": 88685047,
+      "links": [],
+      "logical_bytes": 230742485,
+      "owner": 1007,
+      "tree_sha256": "e045b86fc6587854ab3dd4939a1725e633f0cf1fb14fb6ac689036100ef62bd9"
+    },
+    "verified_at": "2026-11-26T14:41:08.188325+08:00"
+  },
+  "cleanup_independent_recheck": {
+    "disk_quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6721896  10000000 10000000           86758       0       0        \n",
+    "disk_quota_exit": 0,
+    "disk_quota_stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n",
+    "doris_quota": 2,
+    "doris_quota_sha256": "0037917f08a7bbd0b3afc423994bfa3dcd17777be4f17ffba2155424b0aa80e5",
+    "s3": {
+      "bytes": 0,
+      "incomplete_uploads": 0,
+      "objects": 0,
+      "versions": 0
+    },
+    "server_main": "c02cf351687f259178cb900008223d19abfb7462",
+    "server_main_clean": true,
+    "server_origin_main": "7450ec03f0853c92808353476ae37c197ae675cb",
+    "shared_guard_lock_available": true,
+    "task_processes": 0,
+    "task_scopes": 0,
+    "task_services": 0,
+    "task_timers": 0,
+    "tmp_exists": false,
+    "verified_at": "2026-11-26T14:41:41.245292+08:00"
+  },
+  "cleanup_preflight": {
+    "absolute_root": "/tmp/wangly-w5v-wangly-szse",
+    "filesystem": "tmpfs",
+    "preflight": {
+      "disk_quota": {
+        "exit": 0,
+        "stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n",
+        "stdout": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6721896  10000000 10000000           86758       0       0        \n"
+      },
+      "doris_quota_api": 2,
+      "doris_quota_file": {
+        "configured_at_unix": 1795631597.2479045,
+        "limit": 2,
+        "previous_limit": 4,
+        "schema": "sirui-account-sql-v1",
+        "uid": 1007
+      },
+      "doris_quota_file_sha256": "0037917f08a7bbd0b3afc423994bfa3dcd17777be4f17ffba2155424b0aa80e5",
+      "guard_lock_available": true,
+      "process_references": 0,
+      "scope_service_timer_count": 0,
+      "server_main": "c02cf351687f259178cb900008223d19abfb7462",
+      "server_main_clean": true,
+      "server_origin_main": "7450ec03f0853c92808353476ae37c197ae675cb"
+    },
+    "reference_checks": {
+      "checks": {
+        "formal_results": {
+          "complete": true,
+          "hits": []
+        },
+        "process_and_locks": {
+          "complete": true,
+          "hits": []
+        },
+        "registries": {
+          "complete": true,
+          "hits": []
+        },
+        "repo_rg": {
+          "complete": true,
+          "hits": []
+        }
+      },
+      "clear": true,
+      "source_revision": "7450ec03f0853c92808353476ae37c197ae675cb"
+    },
+    "s3": {
+      "bytes": 57370545,
+      "incomplete_uploads": 0,
+      "objects": 12,
+      "versions": 12
+    },
+    "s3_inventory_sha256": "6f2a2d4c337c253d03eb80c654bba7a290249bfd10bfc413f634856c750e9ad3",
+    "tmp": {
+      "allocated_bytes": 235663360,
+      "device": 36,
+      "directories": 630,
+      "files": 1749,
+      "inode": 88685047,
+      "links": [],
+      "logical_bytes": 230742485,
+      "owner": 1007,
+      "tree_sha256": "e045b86fc6587854ab3dd4939a1725e633f0cf1fb14fb6ac689036100ef62bd9"
+    }
+  },
+  "comparison": {
+    "extreme-2": {
+      "wall_change_pct_from_wave45": 1.66788504032791,
+      "wave4": {
+        "campaign_seconds": 41.395431973040104,
+        "compute_publish_overlap_seconds": 0.0,
+        "cross_day_overlap_seconds": 0.0,
+        "effective_cores": 11.434687295429015,
+        "floor_seconds": 29.90766,
+        "fraction_above_floor": 0.3841080169107214,
+        "guard_cpu_seconds": 478.52256,
+        "guard_wall_seconds": 41.84832935407758,
+        "l2_queries": 104,
+        "max_fraction_reducible_to_floor": 0.2775130352673171,
+        "memory_backpressure_waits": 159,
+        "memory_peak_bytes": 20781268992,
+        "next_day_extraction_overlap_seconds": 0.0,
+        "peak_reserved_bytes": 88718415905,
+        "protected_stock_starts": null,
+        "scoring_memory_with_idle_permit_waits": 156,
+        "stock_001391_page_seconds": 40.173772314,
+        "total_fetch_wall_seconds": 3.051283517
+      },
+      "wave45": {
+        "campaign_seconds": 46.89601005613804,
+        "compute_publish_overlap_seconds": 0.0,
+        "cross_day_overlap_seconds": 0.0,
+        "effective_cores": 10.21377745073715,
+        "floor_seconds": 30.2237436875,
+        "fraction_above_floor": 0.5516281020981986,
+        "guard_cpu_seconds": 483.579899,
+        "guard_wall_seconds": 47.34584254771471,
+        "l2_queries": 104,
+        "max_fraction_reducible_to_floor": 0.355515668575644,
+        "memory_backpressure_waits": 0,
+        "memory_peak_bytes": 18707738624,
+        "next_day_extraction_overlap_seconds": 0.0,
+        "peak_reserved_bytes": 70798356466,
+        "protected_stock_starts": null,
+        "scoring_memory_with_idle_permit_waits": 0,
+        "stock_001391_page_seconds": 45.784074768,
+        "total_fetch_wall_seconds": 3.154345106
+      },
+      "wave5": {
+        "campaign_seconds": 47.67818159237504,
+        "compute_publish_overlap_seconds": 0.0,
+        "cross_day_overlap_seconds": 0.0,
+        "effective_cores": 10.014601641404715,
+        "floor_seconds": 30.2773889375,
+        "fraction_above_floor": 0.5747124592148474,
+        "guard_cpu_seconds": 484.438223,
+        "guard_wall_seconds": 48.37318950332701,
+        "l2_queries": 104,
+        "max_fraction_reducible_to_floor": 0.36496342926085656,
+        "memory_backpressure_waits": 0,
+        "memory_peak_bytes": 17534382080,
+        "next_day_extraction_overlap_seconds": 0.0,
+        "peak_reserved_bytes": 57332047078,
+        "protected_stock_starts": 1,
+        "scoring_memory_with_idle_permit_waits": 0,
+        "stock_001391_page_seconds": 41.72613373,
+        "total_fetch_wall_seconds": 2.919465475
+      }
+    },
+    "steady-2": {
+      "wall_change_pct_from_wave45": 1.9880614812998632,
+      "wave4": {
+        "campaign_seconds": 50.71064142510295,
+        "compute_publish_overlap_seconds": 1.4032482440000005,
+        "cross_day_overlap_seconds": 7.237591277999986,
+        "effective_cores": 14.322150449053403,
+        "floor_seconds": 45.795654,
+        "fraction_above_floor": 0.1073243200130507,
+        "guard_cpu_seconds": 732.730464,
+        "guard_wall_seconds": 51.1606456451118,
+        "l2_queries": 287,
+        "max_fraction_reducible_to_floor": 0.09692220975674581,
+        "memory_backpressure_waits": 0,
+        "memory_peak_bytes": 10823532544,
+        "next_day_extraction_overlap_seconds": 5.834343033999989,
+        "peak_reserved_bytes": 35461774753,
+        "protected_stock_starts": null,
+        "scoring_memory_with_idle_permit_waits": 0,
+        "stock_001391_page_seconds": null,
+        "total_fetch_wall_seconds": 15.737153741
+      },
+      "wave45": {
+        "campaign_seconds": 49.01042154431343,
+        "compute_publish_overlap_seconds": 24.74574943199981,
+        "cross_day_overlap_seconds": 30.180913875999696,
+        "effective_cores": 14.297728519010601,
+        "floor_seconds": 44.2490893125,
+        "fraction_above_floor": 0.10760294292584227,
+        "guard_cpu_seconds": 707.985429,
+        "guard_wall_seconds": 49.51733613200486,
+        "l2_queries": 287,
+        "max_fraction_reducible_to_floor": 0.0971493833716246,
+        "memory_backpressure_waits": 0,
+        "memory_peak_bytes": 10796638208,
+        "next_day_extraction_overlap_seconds": 5.435164443999998,
+        "peak_reserved_bytes": 35461774753,
+        "protected_stock_starts": null,
+        "scoring_memory_with_idle_permit_waits": 0,
+        "stock_001391_page_seconds": null,
+        "total_fetch_wall_seconds": 15.754296953
+      },
+      "wave5": {
+        "campaign_seconds": 49.98477885685861,
+        "compute_publish_overlap_seconds": 1.4961232920000007,
+        "cross_day_overlap_seconds": 6.949659296000006,
+        "effective_cores": 14.362651014665405,
+        "floor_seconds": 45.3366689375,
+        "fraction_above_floor": 0.10252429276986308,
+        "guard_cpu_seconds": 725.386703,
+        "guard_wall_seconds": 50.5050705652684,
+        "l2_queries": 287,
+        "max_fraction_reducible_to_floor": 0.0929905068234752,
+        "memory_backpressure_waits": 0,
+        "memory_peak_bytes": 10865303552,
+        "next_day_extraction_overlap_seconds": 5.453536004000001,
+        "peak_reserved_bytes": 35461774753,
+        "protected_stock_starts": 0,
+        "scoring_memory_with_idle_permit_waits": 0,
+        "stock_001391_page_seconds": null,
+        "total_fetch_wall_seconds": 15.801970414
+      }
+    }
+  },
+  "delivery": {
+    "github_pushes": 0,
+    "independently_verified_days": 6,
+    "lease_release": {
+      "acquired_at": null,
+      "all_bytes_outside_two_value_tokens_unchanged": true,
+      "before_acquired_at": "2026-11-26T14:26:00+08:00",
+      "before_holder": "W5V-wangly",
+      "holder": null,
+      "lock": "wangly_compute_guard",
+      "other_four_unchanged": true,
+      "released_at": "2026-11-26T14:42:23.8787384+08:00"
+    },
+    "local_base": "c02cf351687f259178cb900008223d19abfb7462",
+    "local_branch": "t3/w5v-wangly-szse",
+    "online_business_runs": 2,
+    "server_evidence_pre_cleanup": {
+      "bytes": 125627,
+      "sha256": "689e252fea94e092ec0a5c5e460ca64fd83c174e6ca9e35c80a00c32b2c02831"
+    },
+    "source_changes": 0
+  },
+  "factor": {
+    "extreme-2": {
+      "campaign": {
+        "complete": true,
+        "days": [
+          {
+            "admitted_query_workers": 2,
+            "business_wall_seconds": 47.42508773133159,
+            "complete": true,
+            "date": "2024-12-30",
+            "day_receipt_sha256": "90ddda0cddc6c9ab3cd68d2229c5f804c56feecebcb01d26ed08936e0bd9ec0c",
+            "factor_columns": 344,
+            "light_stock_overruns_50ms": 0,
+            "panel_bytes": 9225844,
+            "prepublication_wall_seconds": 47.11323958449066,
+            "publication_seconds": 0.31184814684093,
+            "published_objects": 2,
+            "query_worker_limit": 2,
+            "resumed": false,
+            "rows": 2848,
+            "run_identity_sha256": "a5282fd87240cc09a3aa8bbd50d28117864ecf1edc84561139f3a8d890a3592d",
+            "scored_stocks": 2848,
+            "signed_stock_result_comparison": true,
+            "stock_checkpoint_files": 0
+          }
+        ],
+        "metrics": {
+          "compute_publish_overlap_seconds": 0.0,
+          "cross_day_overlap_seconds": 0.0,
+          "memory_backpressure_waits": 0,
+          "memory_limit_bytes": 91268055040,
+          "next_day_extraction_overlap_seconds": 0.0,
+          "next_day_starts": 0,
+          "next_day_starts_during_oldest_heavy": 0,
+          "ordered_reread_reserved_bytes": 268435456,
+          "peak_active_slots": 16,
+          "peak_publication_workers": 1,
+          "peak_reserved_bytes": 57332047078,
+          "peak_resident_days": 1,
+          "peak_scoring_slots": 16,
+          "pipe_bytes": 0,
+          "prefetch_days": 2,
+          "priority_0_overtakes": 0,
+          "priority_0_reclaims": 0,
+          "priority_0_starts": 2848,
+          "protected_stock_starts": 1,
+          "scoring_day_memory_waits": 0,
+          "scoring_memory_with_busy_permit_waits": 0,
+          "scoring_memory_with_idle_permit_waits": 0,
+          "scoring_shared_memory_waits": 0,
+          "slots": 16,
+          "stock_compute_overlap_seconds": 0.0,
+          "wall_seconds": 47.67818159237504
+        },
+        "schema_version": "szse344-driver-campaign-result-v1"
+      },
+      "campaign_manifest": {
+        "bytes": 271,
+        "sha256": "3b43eeda5eaac987f89f7679193c4b0e513b5aaefc6b3c187b7cca0e197ccd83"
+      },
+      "date_manifests": {
+        "2024-12-30": {
+          "bytes": 2219,
+          "sha256": "7778afa50f659d877681741ce266551a608d0046e2b42544c8c1b8e693848b2a"
+        }
+      },
+      "days": {
+        "2024-12-30": {
+          "canonical_panel_equal_wave45": true,
+          "commit": {
+            "attempt": "w5v-szse-extreme-2",
+            "canonical_reorder_recovered_stocks": 13,
+            "certificate_recovered_stocks": 1,
+            "content_sha256": "6d0d1818536f5b9ed65cc55e28c98da11ceda4052f29e1574e28d4f435c01505",
+            "date": "2024-12-30",
+            "factor_columns": 344,
+            "initial_mismatch_stocks": 14,
+            "input_recovery_by_stock": {
+              "000721": [
+                "certificate"
+              ],
+              "003010": [
+                "canonical_reorder"
+              ],
+              "300027": [
+                "canonical_reorder"
+              ],
+              "300136": [
+                "canonical_reorder"
+              ],
+              "300232": [
+                "canonical_reorder"
+              ],
+              "300365": [
+                "canonical_reorder"
+              ],
+              "300545": [
+                "canonical_reorder"
+              ],
+              "300666": [
+                "canonical_reorder"
+              ],
+              "300782": [
+                "canonical_reorder"
+              ],
+              "300795": [
+                "canonical_reorder"
+              ],
+              "301082": [
+                "canonical_reorder"
+              ],
+              "301171": [
+                "canonical_reorder"
+              ],
+              "301236": [
+                "canonical_reorder"
+              ],
+              "301381": [
+                "canonical_reorder"
+              ]
+            },
+            "light_stock_overruns_50ms": 0,
+            "ordered_reread_queries": {
+              "after_first_row_seconds": 0.0,
+              "binary_wire_bytes": 0,
+              "bytes_read": 0,
+              "completed_pages": 0,
+              "concurrency_decreases": 0,
+              "concurrency_increases": 0,
+              "connection_opens": 0,
+              "discarded_rows": 0,
+              "drain_seconds": 0.0,
+              "first_row_seconds": 0.0,
+              "group_seconds": 0.0,
+              "lock_wait_seconds": 0.0,
+              "max_completed_query_bytes": 0,
+              "max_completed_query_rows": 0,
+              "parse_seconds": 0.0,
+              "peak_query_workers": 0,
+              "queries": 0,
+              "read_rows": 0,
+              "retained_rows": 0,
+              "retries": 0,
+              "splits": 0,
+              "stocks": 0,
+              "text_wire_bytes": 0,
+              "trading_window_wait_seconds": 0.0,
+              "wall_seconds": 0.0
+            },
+            "ordered_reread_recovered_stocks": 0,
+            "panel": {
+              "bytes": 9225844,
+              "key": "tmp-verify/w5v-wangly-szse-20261126/factor-extreme-2/model328/shards/date=2024-12-30.parquet",
+              "sha256": "e404644d908272e0ddd027bd2220b9c6689bf82975e0d5cb57af4ed3297c1b61"
+            },
+            "queries": {
+              "after_first_row_seconds": 3.6669318869999996,
+              "binary_wire_bytes": 0,
+              "bytes_read": 1376484324,
+              "completed_pages": 19,
+              "concurrency_decreases": 0,
+              "concurrency_increases": 1,
+              "connection_opens": 2,
+              "discarded_rows": 0,
+              "drain_seconds": 5.223954507000001,
+              "first_row_seconds": 1.6609097299999995,
+              "group_seconds": 0.10388710999999999,
+              "lock_wait_seconds": 0.0014250129999999997,
+              "max_completed_query_bytes": 46254735,
+              "max_completed_query_rows": 683615,
+              "parse_seconds": 0.0,
+              "peak_query_workers": 2,
+              "queries": 104,
+              "read_rows": 20105685,
+              "retained_rows": 20105685,
+              "retries": 0,
+              "splits": 0,
+              "stocks": 2848,
+              "text_wire_bytes": 1456907064,
+              "trading_window_wait_seconds": 0.0,
+              "wall_seconds": 2.919465475
+            },
+            "rows": 2848,
+            "run_identity_sha256": "a5282fd87240cc09a3aa8bbd50d28117864ecf1edc84561139f3a8d890a3592d",
+            "schema_version": "szse344-production-fast-commit-v1",
+            "scope_resources": {
+              "cpu_cores": 16,
+              "memory_max_bytes": 107374182400,
+              "memory_peak_bytes": 17534382080,
+              "memory_swap_max_bytes": 0,
+              "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-w5v-szse-factor-extreme-2-ecc2e63d3190.scope"
+            },
+            "signed_stock_result_comparison": true,
+            "stock_scoring_seconds_sum": 117.165892129
+          },
+          "commit_sha256": "90ddda0cddc6c9ab3cd68d2229c5f804c56feecebcb01d26ed08936e0bd9ec0c",
+          "frozen_signed": true,
+          "independent_verify_seconds": 0.2647416740655899,
+          "input_digest_count": 2848,
+          "science": {
+            "canonical_sha256": "c188019c7bd5b0e9e7b51deed91945c687b4b93e1ad5ca580cc9a16bcfaa0c52",
+            "missing": 22838,
+            "positions": 979712,
+            "stocks": 2848
+          },
+          "signed_zero_ulp_positions": 979712,
+          "verify": {
+            "complete": true,
+            "date": "2024-12-30",
+            "day_receipt_sha256": "90ddda0cddc6c9ab3cd68d2229c5f804c56feecebcb01d26ed08936e0bd9ec0c",
+            "factor_columns": 344,
+            "resumed": true,
+            "rows": 2848,
+            "scored_stocks": 0
+          }
+        }
+      },
+      "guard": {
+        "business_command_timing": {
+          "active_wall_seconds": 48.110785376280546,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "end_epoch": 1795675098.359712,
+          "exit_code": 0,
+          "raw_wall_seconds": 48.11078363470733,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795675050.248928
+        },
+        "cpu_quota": "1600%",
+        "end_ts": "2026-11-26T06:38:18.747886+00:00",
+        "exit_code": 0,
+        "git_revision": "c02cf351687f259178cb900008223d19abfb7462",
+        "guard_exit_code": 0,
+        "memory_high": "90G",
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "name": "w5v-szse-factor-extreme-2",
+        "parent_events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "receipt": {
+          "bytes": 6515,
+          "sha256": "56c2bf11065e3cb58866fede464d351ba7604c51e7a6f233573cdfa80574d53d"
+        },
+        "resource_usage": {
+          "average_effective_cores": 10.014601641404715,
+          "cpu_system_seconds": 15.58781,
+          "cpu_throttled_seconds": 0.155726,
+          "cpu_usage_seconds": 484.438223,
+          "cpu_user_seconds": 468.850412,
+          "io_read_bytes": 0,
+          "io_read_operations": 6153,
+          "io_write_bytes": 0,
+          "io_write_operations": 147765,
+          "memory_current_end_bytes": 10289152,
+          "memory_peak_bytes": 17534382080,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 48.37318950332701
+        },
+        "scope_empty_after_cleanup": null,
+        "scope_events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "scope_unit": "guard-w5v-szse-factor-extreme-2-ecc2e63d3190.scope",
+        "start_ts": "2026-11-26T06:37:30.089223+00:00",
+        "termination_reason": null,
+        "trading_freeze_seconds": null,
+        "watchdog": {
+          "check_interval_seconds": 60.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 1777
+          },
+          "enabled": true,
+          "idle_seconds": 0.5011922549456358,
+          "last_progress_source": "guard_log",
+          "last_progress_ts": "2026-11-26T06:38:18.100700+00:00",
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 300.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      },
+      "independent_verify_guard": {
+        "business_command_timing": {
+          "active_wall_seconds": 0.6510313525795937,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "end_epoch": 1795675099.521424,
+          "exit_code": 0,
+          "raw_wall_seconds": 0.6510294619947672,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795675098.870394
+        },
+        "cpu_quota": "1600%",
+        "end_ts": "2026-11-26T06:38:19.764086+00:00",
+        "exit_code": 0,
+        "git_revision": "c02cf351687f259178cb900008223d19abfb7462",
+        "guard_exit_code": 0,
+        "memory_high": "90G",
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "name": "w5v-szse-factor-extreme-2-readback",
+        "parent_events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "receipt": {
+          "bytes": 6331,
+          "sha256": "591474bfbb81f2bb002d11f4461c33c7db7d1332ead716bccb752f84857d609d"
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.7514401667947694,
+          "cpu_system_seconds": 0.136202,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 0.642878,
+          "cpu_user_seconds": 0.506676,
+          "io_read_bytes": 0,
+          "io_read_operations": 4390,
+          "io_write_bytes": 0,
+          "io_write_operations": 624,
+          "memory_current_end_bytes": 19587072,
+          "memory_peak_bytes": 164941824,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 0.855527862906456
+        },
+        "scope_empty_after_cleanup": null,
+        "scope_events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "scope_unit": "guard-w5v-szse-factor-extreme-2-readback-012c393f46a7.scope",
+        "start_ts": "2026-11-26T06:38:18.760625+00:00",
+        "termination_reason": null,
+        "trading_freeze_seconds": null,
+        "watchdog": {
+          "check_interval_seconds": 60.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 1112
+          },
+          "enabled": true,
+          "idle_seconds": 0.8447476010769606,
+          "last_progress_source": "command_started",
+          "last_progress_ts": "2026-11-26T06:38:18.862492+00:00",
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 300.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      },
+      "stock_001391": {
+        "page_core_seconds": 41.72613373,
+        "phase_nanoseconds": {
+          "assemble_response": 44819977,
+          "cancel_phase": 41166635,
+          "depth": 78076152,
+          "directional_factors": 20178067,
+          "event_order": 27578613,
+          "opening_prestate": 290367648,
+          "order_scoring": 39712822798,
+          "output_ipc": 243956,
+          "proxies": 1126583855,
+          "raw_pages": 146128603,
+          "replay_plan": 238126605,
+          "score_options": 40821
+        },
+        "stage_log_records": [],
+        "trace_placement": "native page-core from raw-page decode through output IPC; excludes pre-score input identity and final scalar merge"
+      },
+      "total_fetch_wall_seconds": 2.919465475,
+      "total_l2_queries": 104,
+      "total_stocks": 2848
+    },
+    "steady-2": {
+      "campaign": {
+        "complete": true,
+        "days": [
+          {
+            "acceptance_scope": "unreferenced_fast_day",
+            "admitted_query_workers": 2,
+            "business_wall_seconds": 12.412341790273786,
+            "complete": true,
+            "date": "2026-03-17",
+            "day_receipt_sha256": "022ba1ebcab29f17960519ce3582f97528f60b6368adef115a072723ba9f60e2",
+            "factor_columns": 344,
+            "light_stock_overruns_50ms": 0,
+            "panel_bytes": 9306559,
+            "prepublication_wall_seconds": 11.96814170666039,
+            "publication_seconds": 0.4442000836133957,
+            "published_objects": 2,
+            "query_worker_limit": 2,
+            "resumed": false,
+            "rows": 2884,
+            "run_identity_sha256": "6b7870ab52a996ee0dd61eacd8eaa4e928ade23a044b675d22064d9b4ff2f6d1",
+            "scored_stocks": 2884,
+            "signed_stock_result_comparison": false,
+            "stock_checkpoint_files": 0
+          },
+          {
+            "acceptance_scope": "unreferenced_fast_day",
+            "admitted_query_workers": 2,
+            "business_wall_seconds": 17.66553564928472,
+            "complete": true,
+            "date": "2026-03-18",
+            "day_receipt_sha256": "cd658a66a183894758191908170e93d823149bea110f48586d88c589f45d4819",
+            "factor_columns": 344,
+            "light_stock_overruns_50ms": 0,
+            "panel_bytes": 9323049,
+            "prepublication_wall_seconds": 17.300456143915653,
+            "publication_seconds": 0.3650795053690672,
+            "published_objects": 2,
+            "query_worker_limit": 2,
+            "resumed": false,
+            "rows": 2884,
+            "run_identity_sha256": "e071e5ef391e0a22e73c37195f71e53be9a49f1d8d882e873df7f8a45f9bc5fb",
+            "scored_stocks": 2884,
+            "signed_stock_result_comparison": false,
+            "stock_checkpoint_files": 0
+          },
+          {
+            "admitted_query_workers": 2,
+            "business_wall_seconds": 16.21945147588849,
+            "complete": true,
+            "date": "2026-03-19",
+            "day_receipt_sha256": "7cb3be05115316ab85e33b9c02514edc1cd020119e216c9eebea8bbf58ee5dea",
+            "factor_columns": 344,
+            "light_stock_overruns_50ms": 0,
+            "panel_bytes": 9318357,
+            "prepublication_wall_seconds": 15.907187838107347,
+            "publication_seconds": 0.3122636377811432,
+            "published_objects": 2,
+            "query_worker_limit": 2,
+            "resumed": false,
+            "rows": 2884,
+            "run_identity_sha256": "0878348a8736838a8637ddc4445e079570a94b498860a80ecc74e02bc4157846",
+            "scored_stocks": 2884,
+            "signed_stock_result_comparison": true,
+            "stock_checkpoint_files": 0
+          },
+          {
+            "acceptance_scope": "unreferenced_fast_day",
+            "admitted_query_workers": 2,
+            "business_wall_seconds": 17.011031018570065,
+            "complete": true,
+            "date": "2026-03-20",
+            "day_receipt_sha256": "10d003b076cfda0f157ce4c8acce7b6a1bc937521198613ea93174d44f7080b2",
+            "factor_columns": 344,
+            "light_stock_overruns_50ms": 0,
+            "panel_bytes": 9314541,
+            "prepublication_wall_seconds": 16.763544792309403,
+            "publication_seconds": 0.24748622626066208,
+            "published_objects": 2,
+            "query_worker_limit": 2,
+            "resumed": false,
+            "rows": 2884,
+            "run_identity_sha256": "1dc5c00618ac27ed2c70698f73a513bb90fc584a9b26a5d37349735a5c1ad93c",
+            "scored_stocks": 2884,
+            "signed_stock_result_comparison": false,
+            "stock_checkpoint_files": 0
+          },
+          {
+            "acceptance_scope": "unreferenced_fast_day",
+            "admitted_query_workers": 2,
+            "business_wall_seconds": 18.074325086548924,
+            "complete": true,
+            "date": "2026-03-23",
+            "day_receipt_sha256": "594ae6496289a0e1687b69e68ef38c8346d2b76ebb0ea5413752e7b9e3aad3d6",
+            "factor_columns": 344,
+            "light_stock_overruns_50ms": 0,
+            "panel_bytes": 9555527,
+            "prepublication_wall_seconds": 17.784830309450626,
+            "publication_seconds": 0.2894947770982981,
+            "published_objects": 2,
+            "query_worker_limit": 2,
+            "resumed": false,
+            "rows": 2884,
+            "run_identity_sha256": "99eac7f9749765aad429322a3d24294a0d22d05f35898278be4f53673eb4817b",
+            "scored_stocks": 2884,
+            "signed_stock_result_comparison": false,
+            "stock_checkpoint_files": 0
+          }
+        ],
+        "metrics": {
+          "compute_publish_overlap_seconds": 1.4961232920000007,
+          "cross_day_overlap_seconds": 6.949659296000006,
+          "memory_backpressure_waits": 0,
+          "memory_limit_bytes": 91268055040,
+          "next_day_extraction_overlap_seconds": 5.453536004000001,
+          "next_day_starts": 851,
+          "next_day_starts_during_oldest_heavy": 0,
+          "ordered_reread_reserved_bytes": 268435456,
+          "peak_active_slots": 16,
+          "peak_publication_workers": 1,
+          "peak_reserved_bytes": 35461774753,
+          "peak_resident_days": 2,
+          "peak_scoring_slots": 16,
+          "pipe_bytes": 0,
+          "prefetch_days": 2,
+          "priority_0_overtakes": 0,
+          "priority_0_reclaims": 0,
+          "priority_0_starts": 11296,
+          "protected_stock_starts": 0,
+          "scoring_day_memory_waits": 0,
+          "scoring_memory_with_busy_permit_waits": 0,
+          "scoring_memory_with_idle_permit_waits": 0,
+          "scoring_shared_memory_waits": 0,
+          "slots": 16,
+          "stock_compute_overlap_seconds": 4.232002901999999,
+          "wall_seconds": 49.98477885685861
+        },
+        "schema_version": "szse344-driver-campaign-result-v1"
+      },
+      "campaign_manifest": {
+        "bytes": 537,
+        "sha256": "47b5e5c524edafe5d2b4e469f11718e4195576e7fa7d7eca21b3bf0149b6df3b"
+      },
+      "date_manifests": {
+        "2026-03-17": {
+          "bytes": 2065,
+          "sha256": "965bcec88354e5d8eec2da4493ff326f976526494806db7abab060e4ee94808d"
+        },
+        "2026-03-18": {
+          "bytes": 2065,
+          "sha256": "88b03607d84122eaa2a593a0cdc4ec16ee7b231ec11f0a9cbdc5a72aa5a320ce"
+        },
+        "2026-03-19": {
+          "bytes": 2216,
+          "sha256": "df95fca92cf9513c536d423ec92e219663dbfbd3b1557a44b372244017b90261"
+        },
+        "2026-03-20": {
+          "bytes": 2065,
+          "sha256": "c977fe30c2eb5adf8711f39690438725ed3430eb5b1817643a7e763627e3915d"
+        },
+        "2026-03-23": {
+          "bytes": 2065,
+          "sha256": "5452504f97ce7c8ef5097fefd1a0f0e65d9805f9efe15dceda0166fb0d87ff2d"
+        }
+      },
+      "days": {
+        "2026-03-17": {
+          "canonical_panel_equal_wave45": true,
+          "commit": {
+            "acceptance_scope": "unreferenced_fast_day",
+            "attempt": "w5v-szse-steady-2",
+            "canonical_reorder_recovered_stocks": 0,
+            "certificate_recovered_stocks": 0,
+            "content_sha256": "566d8c695e5eec2cd50a4aec5a314205c2b63390216befbd83b3c60256d5e1dd",
+            "date": "2026-03-17",
+            "factor_columns": 344,
+            "initial_mismatch_stocks": 0,
+            "input_recovery_by_stock": {},
+            "light_stock_overruns_50ms": 0,
+            "ordered_reread_queries": {
+              "after_first_row_seconds": 0.0,
+              "binary_wire_bytes": 0,
+              "bytes_read": 0,
+              "completed_pages": 0,
+              "concurrency_decreases": 0,
+              "concurrency_increases": 0,
+              "connection_opens": 0,
+              "discarded_rows": 0,
+              "drain_seconds": 0.0,
+              "first_row_seconds": 0.0,
+              "group_seconds": 0.0,
+              "lock_wait_seconds": 0.0,
+              "max_completed_query_bytes": 0,
+              "max_completed_query_rows": 0,
+              "parse_seconds": 0.0,
+              "peak_query_workers": 0,
+              "queries": 0,
+              "read_rows": 0,
+              "retained_rows": 0,
+              "retries": 0,
+              "splits": 0,
+              "stocks": 0,
+              "text_wire_bytes": 0,
+              "trading_window_wait_seconds": 0.0,
+              "wall_seconds": 0.0
+            },
+            "ordered_reread_recovered_stocks": 0,
+            "panel": {
+              "bytes": 9306559,
+              "key": "tmp-verify/w5v-wangly-szse-20261126/factor-steady-2/model328/shards/date=2026-03-17.parquet",
+              "sha256": "6f6a874806e818638c6ead8da117e48d2a87a6630c566c0afc3b6aa5f8e1ed0a"
+            },
+            "queries": {
+              "after_first_row_seconds": 4.751401030999999,
+              "binary_wire_bytes": 0,
+              "bytes_read": 1731811641,
+              "completed_pages": 11,
+              "concurrency_decreases": 0,
+              "concurrency_increases": 1,
+              "connection_opens": 2,
+              "discarded_rows": 0,
+              "drain_seconds": 5.756913954999998,
+              "first_row_seconds": 1.1574205140000002,
+              "group_seconds": 0.15190759,
+              "lock_wait_seconds": 0.0008800619999999999,
+              "max_completed_query_bytes": 57866033,
+              "max_completed_query_rows": 833245,
+              "parse_seconds": 0.0,
+              "peak_query_workers": 2,
+              "queries": 59,
+              "read_rows": 25284992,
+              "retained_rows": 25284992,
+              "retries": 0,
+              "splits": 0,
+              "stocks": 2884,
+              "text_wire_bytes": 1832951609,
+              "trading_window_wait_seconds": 0.0,
+              "wall_seconds": 3.201056913
+            },
+            "rows": 2884,
+            "run_identity_sha256": "6b7870ab52a996ee0dd61eacd8eaa4e928ade23a044b675d22064d9b4ff2f6d1",
+            "schema_version": "szse344-production-fast-commit-v1",
+            "scope_resources": {
+              "cpu_cores": 16,
+              "memory_max_bytes": 107374182400,
+              "memory_peak_bytes": 7377911808,
+              "memory_swap_max_bytes": 0,
+              "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-w5v-szse-factor-steady-2-a06b5b3e5081.scope"
+            },
+            "signed_input_comparison": false,
+            "signed_stock_result_comparison": false,
+            "stock_scoring_seconds_sum": 150.655541137
+          },
+          "commit_sha256": "022ba1ebcab29f17960519ce3582f97528f60b6368adef115a072723ba9f60e2",
+          "frozen_signed": false,
+          "independent_verify_seconds": 0.11432755552232265,
+          "input_digest_count": 2884,
+          "science": {
+            "canonical_sha256": "924ae29ae1901816b7f7851ec5f6598a6f998e047bade6813326ddcdb81a218f",
+            "missing": 22414,
+            "positions": 992096,
+            "stocks": 2884
+          },
+          "signed_zero_ulp_positions": null,
+          "verify": {
+            "acceptance_scope": "unreferenced_fast_day",
+            "complete": true,
+            "date": "2026-03-17",
+            "day_receipt_sha256": "022ba1ebcab29f17960519ce3582f97528f60b6368adef115a072723ba9f60e2",
+            "factor_columns": 344,
+            "resumed": true,
+            "rows": 2884,
+            "scored_stocks": 0
+          }
+        },
+        "2026-03-18": {
+          "canonical_panel_equal_wave45": true,
+          "commit": {
+            "acceptance_scope": "unreferenced_fast_day",
+            "attempt": "w5v-szse-steady-2",
+            "canonical_reorder_recovered_stocks": 0,
+            "certificate_recovered_stocks": 0,
+            "content_sha256": "e3a6bc7349047b1e2c37f5abc3144524578f9d2a49259a56842a1eba83c66758",
+            "date": "2026-03-18",
+            "factor_columns": 344,
+            "initial_mismatch_stocks": 0,
+            "input_recovery_by_stock": {},
+            "light_stock_overruns_50ms": 0,
+            "ordered_reread_queries": {
+              "after_first_row_seconds": 0.0,
+              "binary_wire_bytes": 0,
+              "bytes_read": 0,
+              "completed_pages": 0,
+              "concurrency_decreases": 0,
+              "concurrency_increases": 0,
+              "connection_opens": 0,
+              "discarded_rows": 0,
+              "drain_seconds": 0.0,
+              "first_row_seconds": 0.0,
+              "group_seconds": 0.0,
+              "lock_wait_seconds": 0.0,
+              "max_completed_query_bytes": 0,
+              "max_completed_query_rows": 0,
+              "parse_seconds": 0.0,
+              "peak_query_workers": 0,
+              "queries": 0,
+              "read_rows": 0,
+              "retained_rows": 0,
+              "retries": 0,
+              "splits": 0,
+              "stocks": 0,
+              "text_wire_bytes": 0,
+              "trading_window_wait_seconds": 0.0,
+              "wall_seconds": 0.0
+            },
+            "ordered_reread_recovered_stocks": 0,
+            "panel": {
+              "bytes": 9323049,
+              "key": "tmp-verify/w5v-wangly-szse-20261126/factor-steady-2/model328/shards/date=2026-03-18.parquet",
+              "sha256": "f75815ea23ac0f49e21ce54ef4f8e76c4fcbfbfbd618b0225f84ab5bf69ad666"
+            },
+            "queries": {
+              "after_first_row_seconds": 4.271659479999999,
+              "binary_wire_bytes": 0,
+              "bytes_read": 1570600297,
+              "completed_pages": 10,
+              "concurrency_decreases": 0,
+              "concurrency_increases": 1,
+              "connection_opens": 2,
+              "discarded_rows": 0,
+              "drain_seconds": 5.1660266,
+              "first_row_seconds": 1.0305703400000001,
+              "group_seconds": 0.13620322,
+              "lock_wait_seconds": 0.000829884,
+              "max_completed_query_bytes": 55650525,
+              "max_completed_query_rows": 816305,
+              "parse_seconds": 0.0,
+              "peak_query_workers": 2,
+              "queries": 53,
+              "read_rows": 22964312,
+              "retained_rows": 22964312,
+              "retries": 0,
+              "splits": 0,
+              "stocks": 2884,
+              "text_wire_bytes": 1662457545,
+              "trading_window_wait_seconds": 0.0,
+              "wall_seconds": 2.87944781
+            },
+            "rows": 2884,
+            "run_identity_sha256": "e071e5ef391e0a22e73c37195f71e53be9a49f1d8d882e873df7f8a45f9bc5fb",
+            "schema_version": "szse344-production-fast-commit-v1",
+            "scope_resources": {
+              "cpu_cores": 16,
+              "memory_max_bytes": 107374182400,
+              "memory_peak_bytes": 8671576064,
+              "memory_swap_max_bytes": 0,
+              "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-w5v-szse-factor-steady-2-a06b5b3e5081.scope"
+            },
+            "signed_input_comparison": false,
+            "signed_stock_result_comparison": false,
+            "stock_scoring_seconds_sum": 125.94698373
+          },
+          "commit_sha256": "cd658a66a183894758191908170e93d823149bea110f48586d88c589f45d4819",
+          "frozen_signed": false,
+          "independent_verify_seconds": 0.11443398520350456,
+          "input_digest_count": 2884,
+          "science": {
+            "canonical_sha256": "54007524dfd70a721e0340de1df95bb91d4eb8814c83545ce220e761766316c3",
+            "missing": 22848,
+            "positions": 992096,
+            "stocks": 2884
+          },
+          "signed_zero_ulp_positions": null,
+          "verify": {
+            "acceptance_scope": "unreferenced_fast_day",
+            "complete": true,
+            "date": "2026-03-18",
+            "day_receipt_sha256": "cd658a66a183894758191908170e93d823149bea110f48586d88c589f45d4819",
+            "factor_columns": 344,
+            "resumed": true,
+            "rows": 2884,
+            "scored_stocks": 0
+          }
+        },
+        "2026-03-19": {
+          "canonical_panel_equal_wave45": true,
+          "commit": {
+            "attempt": "w5v-szse-steady-2",
+            "canonical_reorder_recovered_stocks": 0,
+            "certificate_recovered_stocks": 0,
+            "content_sha256": "b928fb23c5bfa32b499da2737db2ddd427c873b425a07b202ca2407d605eb1ba",
+            "date": "2026-03-19",
+            "factor_columns": 344,
+            "initial_mismatch_stocks": 0,
+            "input_recovery_by_stock": {},
+            "light_stock_overruns_50ms": 0,
+            "ordered_reread_queries": {
+              "after_first_row_seconds": 0.0,
+              "binary_wire_bytes": 0,
+              "bytes_read": 0,
+              "completed_pages": 0,
+              "concurrency_decreases": 0,
+              "concurrency_increases": 0,
+              "connection_opens": 0,
+              "discarded_rows": 0,
+              "drain_seconds": 0.0,
+              "first_row_seconds": 0.0,
+              "group_seconds": 0.0,
+              "lock_wait_seconds": 0.0,
+              "max_completed_query_bytes": 0,
+              "max_completed_query_rows": 0,
+              "parse_seconds": 0.0,
+              "peak_query_workers": 0,
+              "queries": 0,
+              "read_rows": 0,
+              "retained_rows": 0,
+              "retries": 0,
+              "splits": 0,
+              "stocks": 0,
+              "text_wire_bytes": 0,
+              "trading_window_wait_seconds": 0.0,
+              "wall_seconds": 0.0
+            },
+            "ordered_reread_recovered_stocks": 0,
+            "panel": {
+              "bytes": 9318357,
+              "key": "tmp-verify/w5v-wangly-szse-20261126/factor-steady-2/model328/shards/date=2026-03-19.parquet",
+              "sha256": "e860a2d6bd57210f934b3a06f5ae3d050c26d39bbf12ec556e58dd6f89dfa512"
+            },
+            "queries": {
+              "after_first_row_seconds": 4.349961971,
+              "binary_wire_bytes": 0,
+              "bytes_read": 1657529718,
+              "completed_pages": 11,
+              "concurrency_decreases": 1,
+              "concurrency_increases": 1,
+              "connection_opens": 2,
+              "discarded_rows": 0,
+              "drain_seconds": 5.224360146,
+              "first_row_seconds": 0.993979261,
+              "group_seconds": 0.11958108600000003,
+              "lock_wait_seconds": 0.0009734590000000003,
+              "max_completed_query_bytes": 57002294,
+              "max_completed_query_rows": 847783,
+              "parse_seconds": 0.0,
+              "peak_query_workers": 2,
+              "queries": 57,
+              "read_rows": 24219485,
+              "retained_rows": 24219485,
+              "retries": 0,
+              "splits": 0,
+              "stocks": 2884,
+              "text_wire_bytes": 1754407658,
+              "trading_window_wait_seconds": 0.0,
+              "wall_seconds": 3.214209243
+            },
+            "rows": 2884,
+            "run_identity_sha256": "0878348a8736838a8637ddc4445e079570a94b498860a80ecc74e02bc4157846",
+            "schema_version": "szse344-production-fast-commit-v1",
+            "scope_resources": {
+              "cpu_cores": 16,
+              "memory_max_bytes": 107374182400,
+              "memory_peak_bytes": 9011806208,
+              "memory_swap_max_bytes": 0,
+              "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-w5v-szse-factor-steady-2-a06b5b3e5081.scope"
+            },
+            "signed_stock_result_comparison": true,
+            "stock_scoring_seconds_sum": 133.548962755
+          },
+          "commit_sha256": "7cb3be05115316ab85e33b9c02514edc1cd020119e216c9eebea8bbf58ee5dea",
+          "frozen_signed": true,
+          "independent_verify_seconds": 0.26465947180986404,
+          "input_digest_count": 2884,
+          "science": {
+            "canonical_sha256": "efd0d5dcc1ca02b76cb33155f92eb6dee7f5066afb5debd4fb64814083c0ec4d",
+            "missing": 22594,
+            "positions": 992096,
+            "stocks": 2884
+          },
+          "signed_zero_ulp_positions": 992096,
+          "verify": {
+            "complete": true,
+            "date": "2026-03-19",
+            "day_receipt_sha256": "7cb3be05115316ab85e33b9c02514edc1cd020119e216c9eebea8bbf58ee5dea",
+            "factor_columns": 344,
+            "resumed": true,
+            "rows": 2884,
+            "scored_stocks": 0
+          }
+        },
+        "2026-03-20": {
+          "canonical_panel_equal_wave45": true,
+          "commit": {
+            "acceptance_scope": "unreferenced_fast_day",
+            "attempt": "w5v-szse-steady-2",
+            "canonical_reorder_recovered_stocks": 0,
+            "certificate_recovered_stocks": 0,
+            "content_sha256": "78b8ae6dd89444fd5a681caf0d1267a78210123e33abf40499f63c3c7a689eb5",
+            "date": "2026-03-20",
+            "factor_columns": 344,
+            "initial_mismatch_stocks": 0,
+            "input_recovery_by_stock": {},
+            "light_stock_overruns_50ms": 0,
+            "ordered_reread_queries": {
+              "after_first_row_seconds": 0.0,
+              "binary_wire_bytes": 0,
+              "bytes_read": 0,
+              "completed_pages": 0,
+              "concurrency_decreases": 0,
+              "concurrency_increases": 0,
+              "connection_opens": 0,
+              "discarded_rows": 0,
+              "drain_seconds": 0.0,
+              "first_row_seconds": 0.0,
+              "group_seconds": 0.0,
+              "lock_wait_seconds": 0.0,
+              "max_completed_query_bytes": 0,
+              "max_completed_query_rows": 0,
+              "parse_seconds": 0.0,
+              "peak_query_workers": 0,
+              "queries": 0,
+              "read_rows": 0,
+              "retained_rows": 0,
+              "retries": 0,
+              "splits": 0,
+              "stocks": 0,
+              "text_wire_bytes": 0,
+              "trading_window_wait_seconds": 0.0,
+              "wall_seconds": 0.0
+            },
+            "ordered_reread_recovered_stocks": 0,
+            "panel": {
+              "bytes": 9314541,
+              "key": "tmp-verify/w5v-wangly-szse-20261126/factor-steady-2/model328/shards/date=2026-03-20.parquet",
+              "sha256": "b1b342f1f65347ee523ab8fd59312bc48e77a868bba780364fa9e42b4a45fc99"
+            },
+            "queries": {
+              "after_first_row_seconds": 4.248279293,
+              "binary_wire_bytes": 0,
+              "bytes_read": 1578640692,
+              "completed_pages": 10,
+              "concurrency_decreases": 0,
+              "concurrency_increases": 1,
+              "connection_opens": 2,
+              "discarded_rows": 0,
+              "drain_seconds": 5.160361901,
+              "first_row_seconds": 1.008151667,
+              "group_seconds": 0.096069059,
+              "lock_wait_seconds": 0.0008580930000000003,
+              "max_completed_query_bytes": 63324222,
+              "max_completed_query_rows": 913374,
+              "parse_seconds": 0.0,
+              "peak_query_workers": 2,
+              "queries": 54,
+              "read_rows": 23073187,
+              "retained_rows": 23073187,
+              "retries": 0,
+              "splits": 0,
+              "stocks": 2884,
+              "text_wire_bytes": 1670933440,
+              "trading_window_wait_seconds": 0.0,
+              "wall_seconds": 2.85997856
+            },
+            "rows": 2884,
+            "run_identity_sha256": "1dc5c00618ac27ed2c70698f73a513bb90fc584a9b26a5d37349735a5c1ad93c",
+            "schema_version": "szse344-production-fast-commit-v1",
+            "scope_resources": {
+              "cpu_cores": 16,
+              "memory_max_bytes": 107374182400,
+              "memory_peak_bytes": 9387671552,
+              "memory_swap_max_bytes": 0,
+              "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-w5v-szse-factor-steady-2-a06b5b3e5081.scope"
+            },
+            "signed_input_comparison": false,
+            "signed_stock_result_comparison": false,
+            "stock_scoring_seconds_sum": 128.88879839
+          },
+          "commit_sha256": "10d003b076cfda0f157ce4c8acce7b6a1bc937521198613ea93174d44f7080b2",
+          "frozen_signed": false,
+          "independent_verify_seconds": 0.16473102010786533,
+          "input_digest_count": 2884,
+          "science": {
+            "canonical_sha256": "8e2cbb480a9081a90667a14765017fb44468146a8437edd6fe373821d25eebfa",
+            "missing": 22638,
+            "positions": 992096,
+            "stocks": 2884
+          },
+          "signed_zero_ulp_positions": null,
+          "verify": {
+            "acceptance_scope": "unreferenced_fast_day",
+            "complete": true,
+            "date": "2026-03-20",
+            "day_receipt_sha256": "10d003b076cfda0f157ce4c8acce7b6a1bc937521198613ea93174d44f7080b2",
+            "factor_columns": 344,
+            "resumed": true,
+            "rows": 2884,
+            "scored_stocks": 0
+          }
+        },
+        "2026-03-23": {
+          "canonical_panel_equal_wave45": true,
+          "commit": {
+            "acceptance_scope": "unreferenced_fast_day",
+            "attempt": "w5v-szse-steady-2",
+            "canonical_reorder_recovered_stocks": 0,
+            "certificate_recovered_stocks": 0,
+            "content_sha256": "bb3a585420a69619076129e92c64adb0668e5f1a656fa29f901329dc7efe433a",
+            "date": "2026-03-23",
+            "factor_columns": 344,
+            "initial_mismatch_stocks": 0,
+            "input_recovery_by_stock": {},
+            "light_stock_overruns_50ms": 0,
+            "ordered_reread_queries": {
+              "after_first_row_seconds": 0.0,
+              "binary_wire_bytes": 0,
+              "bytes_read": 0,
+              "completed_pages": 0,
+              "concurrency_decreases": 0,
+              "concurrency_increases": 0,
+              "connection_opens": 0,
+              "discarded_rows": 0,
+              "drain_seconds": 0.0,
+              "first_row_seconds": 0.0,
+              "group_seconds": 0.0,
+              "lock_wait_seconds": 0.0,
+              "max_completed_query_bytes": 0,
+              "max_completed_query_rows": 0,
+              "parse_seconds": 0.0,
+              "peak_query_workers": 0,
+              "queries": 0,
+              "read_rows": 0,
+              "retained_rows": 0,
+              "retries": 0,
+              "splits": 0,
+              "stocks": 0,
+              "text_wire_bytes": 0,
+              "trading_window_wait_seconds": 0.0,
+              "wall_seconds": 0.0
+            },
+            "ordered_reread_recovered_stocks": 0,
+            "panel": {
+              "bytes": 9555527,
+              "key": "tmp-verify/w5v-wangly-szse-20261126/factor-steady-2/model328/shards/date=2026-03-23.parquet",
+              "sha256": "a6b803ce3beee55320ee0c7224525d425d74ce2a21c3596fe0f2f9b9e9dcf352"
+            },
+            "queries": {
+              "after_first_row_seconds": 5.356295979,
+              "binary_wire_bytes": 0,
+              "bytes_read": 2121156999,
+              "completed_pages": 12,
+              "concurrency_decreases": 1,
+              "concurrency_increases": 1,
+              "connection_opens": 2,
+              "discarded_rows": 0,
+              "drain_seconds": 6.316587995,
+              "first_row_seconds": 1.11480538,
+              "group_seconds": 0.154513364,
+              "lock_wait_seconds": 0.0010013799999999998,
+              "max_completed_query_bytes": 51438032,
+              "max_completed_query_rows": 759771,
+              "parse_seconds": 0.0,
+              "peak_query_workers": 2,
+              "queries": 64,
+              "read_rows": 30976512,
+              "retained_rows": 30976512,
+              "retries": 0,
+              "splits": 0,
+              "stocks": 2884,
+              "text_wire_bytes": 2245063047,
+              "trading_window_wait_seconds": 0.0,
+              "wall_seconds": 3.647277888
+            },
+            "rows": 2884,
+            "run_identity_sha256": "99eac7f9749765aad429322a3d24294a0d22d05f35898278be4f53673eb4817b",
+            "schema_version": "szse344-production-fast-commit-v1",
+            "scope_resources": {
+              "cpu_cores": 16,
+              "memory_max_bytes": 107374182400,
+              "memory_peak_bytes": 10865303552,
+              "memory_swap_max_bytes": 0,
+              "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-w5v-szse-factor-steady-2-a06b5b3e5081.scope"
+            },
+            "signed_input_comparison": false,
+            "signed_stock_result_comparison": false,
+            "stock_scoring_seconds_sum": 164.462952078
+          },
+          "commit_sha256": "594ae6496289a0e1687b69e68ef38c8346d2b76ebb0ea5413752e7b9e3aad3d6",
+          "frozen_signed": false,
+          "independent_verify_seconds": 0.1646181158721447,
+          "input_digest_count": 2884,
+          "science": {
+            "canonical_sha256": "9ddf9c68d3c61f56c1c130d246997afad00bc6f62fc671e9ccedb0ac6a6af8de",
+            "missing": 10394,
+            "positions": 992096,
+            "stocks": 2884
+          },
+          "signed_zero_ulp_positions": null,
+          "verify": {
+            "acceptance_scope": "unreferenced_fast_day",
+            "complete": true,
+            "date": "2026-03-23",
+            "day_receipt_sha256": "594ae6496289a0e1687b69e68ef38c8346d2b76ebb0ea5413752e7b9e3aad3d6",
+            "factor_columns": 344,
+            "resumed": true,
+            "rows": 2884,
+            "scored_stocks": 0
+          }
+        }
+      },
+      "guard": {
+        "business_command_timing": {
+          "active_wall_seconds": 50.31690425425768,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "end_epoch": 1795675047.734685,
+          "exit_code": 0,
+          "raw_wall_seconds": 50.31690161302686,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795674997.417783
+        },
+        "cpu_quota": "1600%",
+        "end_ts": "2026-11-26T06:37:28.021388+00:00",
+        "exit_code": 0,
+        "git_revision": "c02cf351687f259178cb900008223d19abfb7462",
+        "guard_exit_code": 0,
+        "memory_high": "90G",
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "name": "w5v-szse-factor-steady-2",
+        "parent_events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "receipt": {
+          "bytes": 6494,
+          "sha256": "e3beb6e80eda5d4a1d2849e4a26ba54ce7caa16626e832583d35c21c4f87c7dc"
+        },
+        "resource_usage": {
+          "average_effective_cores": 14.362651014665405,
+          "cpu_system_seconds": 26.673164,
+          "cpu_throttled_seconds": 0.0868,
+          "cpu_usage_seconds": 725.386703,
+          "cpu_user_seconds": 698.713538,
+          "io_read_bytes": 1679360,
+          "io_read_operations": 14409,
+          "io_write_bytes": 0,
+          "io_write_operations": 86,
+          "memory_current_end_bytes": 14974976,
+          "memory_peak_bytes": 10865303552,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 50.5050705652684
+        },
+        "scope_empty_after_cleanup": null,
+        "scope_events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "scope_unit": "guard-w5v-szse-factor-steady-2-a06b5b3e5081.scope",
+        "start_ts": "2026-11-26T06:36:37.202823+00:00",
+        "termination_reason": null,
+        "trading_freeze_seconds": null,
+        "watchdog": {
+          "check_interval_seconds": 60.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 1811
+          },
+          "enabled": true,
+          "idle_seconds": 0.5014458540827036,
+          "last_progress_source": "guard_log",
+          "last_progress_ts": "2026-11-26T06:37:27.402157+00:00",
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 300.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      },
+      "independent_verify_guard": {
+        "business_command_timing": {
+          "active_wall_seconds": 1.6522371359169483,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "end_epoch": 1795675049.791538,
+          "exit_code": 0,
+          "raw_wall_seconds": 1.652235297486186,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1795675048.139303
+        },
+        "cpu_quota": "1600%",
+        "end_ts": "2026-11-26T06:37:30.076195+00:00",
+        "exit_code": 0,
+        "git_revision": "c02cf351687f259178cb900008223d19abfb7462",
+        "guard_exit_code": 0,
+        "memory_high": "90G",
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "name": "w5v-szse-factor-steady-2-readback",
+        "parent_events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "receipt": {
+          "bytes": 6329,
+          "sha256": "206004f1d17d1e7afdd48c653f93e50ad5613ab1ef1081de11567e51f4d314ba"
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.8628399650156361,
+          "cpu_system_seconds": 0.514843,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 1.585563,
+          "cpu_user_seconds": 1.07072,
+          "io_read_bytes": 0,
+          "io_read_operations": 13316,
+          "io_write_bytes": 0,
+          "io_write_operations": 2870,
+          "memory_current_end_bytes": 69664768,
+          "memory_peak_bytes": 296529920,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 1.8376095965504646
+        },
+        "scope_empty_after_cleanup": null,
+        "scope_events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "scope_unit": "guard-w5v-szse-factor-steady-2-readback-d521104f1c28.scope",
+        "start_ts": "2026-11-26T06:37:28.033670+00:00",
+        "termination_reason": null,
+        "trading_freeze_seconds": null,
+        "watchdog": {
+          "check_interval_seconds": 60.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 1386
+          },
+          "enabled": true,
+          "idle_seconds": 1.8267860505729914,
+          "last_progress_source": "command_started",
+          "last_progress_ts": "2026-11-26T06:37:28.130192+00:00",
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 300.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      },
+      "total_fetch_wall_seconds": 15.801970414,
+      "total_l2_queries": 287,
+      "total_stocks": 14420
+    }
+  },
+  "gates": {
+    "extreme_page_and_campaign_at_most_38s": false,
+    "extreme_page_and_campaign_at_most_40s": false,
+    "extreme_zero_total_and_idle_backpressure": true,
+    "ordinary_fraction_above_floor_less_than_10pct": false,
+    "ordinary_max_reducible_less_than_10pct": true,
+    "ordinary_no_observed_wall_regression": false,
+    "ordinary_zero_protection_starts": true
+  },
+  "measured_scope_limitations": [
+    "One timed campaign per case. The two-percent steady slowdown does not establish the cause or repeatability of the change.",
+    "No full-history launch or Stage 3 calibration benchmark. Six-date sample cannot establish full-period runtime.",
+    "The extreme run retained the same native per-stage timer as Wave 4.5. No sampling profiler ran.",
+    "The bootstrap compile and scope checks succeeded. A post-build --version probe returned an unsupported-option status. The native executable subsequently guarded all stages and its SHA-256 and ldd audit were retained.",
+    "For the explicitly scoped legacy tmp-verify prefix, reference review reused the four stock reference-check functions with exact prefix aliases. The standard S3 prefix entry accepts outputs/sirui and scratch/sirui only."
+  ],
+  "schema_version": "sirui-wave5-wangly-szse-verify-v1",
+  "scope": {
+    "dates": [
+      "2026-03-17",
+      "2026-03-18",
+      "2026-03-19",
+      "2026-03-20",
+      "2026-03-23",
+      "2024-12-30"
+    ],
+    "doris_quota_writes": 0,
+    "formal_s3_objects_written": 0,
+    "full_history_production_launches": 0,
+    "git_revision": "c02cf351687f259178cb900008223d19abfb7462",
+    "guard_cpu_quota": 16,
+    "guard_memory_bytes": 107374182400,
+    "guard_swap_bytes": 0,
+    "host": "sirui-server-wangly",
+    "hostname": "dataserver-2",
+    "main_measurement_profiler": false,
+    "other_server_account_accesses": 0,
+    "raw_l2_rows_persisted": 0,
+    "stage1_doris_queries": 0,
+    "test_s3_prefix": "tmp-verify/w5v-wangly-szse-20261126/",
+    "uid": 1007
+  },
+  "server_sync": {
+    "clean_after": true,
+    "github_main_observed": "7450ec03f0853c92808353476ae37c197ae675cb",
+    "initial_head": "45da940d215393da6aa7a5c2e9c67c8295f5c1b9",
+    "mode": "fast-forward to explicitly requested revision",
+    "target": "c02cf351687f259178cb900008223d19abfb7462",
+    "target_is_ancestor": true
+  }
+}
