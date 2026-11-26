@@ -23,6 +23,11 @@ template<class Support, class Match>
 void run_stock_tasks(sse340::OpeningWorkerSlots* slots, bool heavy, const Support& support, const Match& match) {
     opening_cpp::OpeningWorkerLease helper(slots, heavy ? 1 : 0);
     if (helper.count() == 1) {
+        if (heavy) {
+            match();
+            support();
+            return;
+        }
         support();
         match();
         return;
@@ -69,7 +74,7 @@ public:
     }
 
     double submit(std::size_t ordinal, std::uint64_t weight, std::uint64_t bytes, Input input,
-                  std::uint64_t workspace = 0) {
+                  std::uint64_t workspace = 0, std::uint64_t within_rank = 0) {
         if (bytes > budget_ || workspace > budget_ - bytes)
             throw std::length_error("SSE stock exceeds the in-flight replay budget");
         std::unique_lock lock(mutex_);
@@ -90,7 +95,7 @@ public:
         if (error_) std::rethrow_exception(error_);
         const auto reservation = workspace ? pending_workspaces_.insert(workspace) : pending_workspaces_.end();
         try {
-            pending_.push_back({ordinal, next_sequence_++, weight, bytes, workspace, std::move(input)});
+            pending_.push_back({ordinal, next_sequence_++, weight, bytes, workspace, within_rank, std::move(input)});
         } catch (...) {
             if (workspace) pending_workspaces_.erase(reservation);
             throw;
@@ -130,18 +135,42 @@ public:
 private:
     struct Job {
         std::size_t ordinal, sequence;
-        std::uint64_t weight, bytes, workspace;
+        std::uint64_t weight, bytes, workspace, within_rank;
         Input input;
 
         bool operator<(const Job& other) const {
             if (weight != other.weight) return weight < other.weight;
+            if (within_rank != other.within_rank) return within_rank < other.within_rank;
             if (ordinal != other.ordinal) return ordinal > other.ordinal;
             return sequence > other.sequence;
         }
     };
 
+    std::uint64_t free_workspace() const { return budget_ - input_bytes_ - workspace_bytes_; }
+
     bool dispatchable() const {
-        return !pending_.empty() && pending_.front().workspace <= budget_ - input_bytes_ - workspace_bytes_;
+        return !pending_.empty() && (pending_workspaces_.size() < pending_.size()
+            || *pending_workspaces_.begin() <= free_workspace());
+    }
+
+    Job take_ready() {
+        if (pending_.front().workspace <= free_workspace()) {
+            std::pop_heap(pending_.begin(), pending_.end());
+            auto job = std::move(pending_.back());
+            pending_.pop_back();
+            return job;
+        }
+        // Running work can temporarily block the largest job. Use an
+        // admissible stock without discarding that job's priority.
+        const auto free = free_workspace();
+        auto best = pending_.end();
+        for (auto job = pending_.begin(); job != pending_.end(); ++job)
+            if (job->workspace <= free && (best == pending_.end() || *best < *job)) best = job;
+        auto job = std::move(*best);
+        if (best != pending_.end() - 1) *best = std::move(pending_.back());
+        pending_.pop_back();
+        std::make_heap(pending_.begin(), pending_.end());
+        return job;
     }
 
     void update_peak() {
@@ -179,9 +208,7 @@ private:
                         return {};
                     }
                 }
-                std::pop_heap(pending_.begin(), pending_.end());
-                auto result = std::move(pending_.back());
-                pending_.pop_back();
+                auto result = take_ready();
                 if (result.workspace) pending_workspaces_.erase(pending_workspaces_.find(result.workspace));
                 workspace_bytes_ += result.workspace;
                 update_peak();
@@ -285,7 +312,7 @@ public:
         // stocks still follow the date order and the within-date work buckets.
         const auto order = 32 * day + 31 - rank + (first ? 0 : 32 * days_.size());
         return stocks_.submit(day, std::numeric_limits<std::uint64_t>::max() - order,
-                              bytes, std::move(input), workspace);
+                              bytes, std::move(input), workspace, weight);
     }
 
     template<class Reduce>
