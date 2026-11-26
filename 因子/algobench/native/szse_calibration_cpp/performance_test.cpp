@@ -205,6 +205,18 @@ void graph_budget() {
     }
     contender.join();
     require(admitted && pool.metrics().at("peak_admitted_bytes") == 24 * gib, "released graph bytes were not reusable");
+
+    GraphPool staged(4 * minimum_graph_bytes, 3 * minimum_graph_bytes);
+    auto graph = staged.acquire(minimum_graph_bytes, nullptr);
+    {
+        const auto other = staged.acquire(2 * minimum_graph_bytes, nullptr);
+        require(!graph.try_grow(3 * minimum_graph_bytes), "growth exceeded the graph pool");
+        require(graph.try_grow(2 * minimum_graph_bytes), "growth did not use available bytes");
+        graph.shrink(minimum_graph_bytes);
+        const auto next = staged.acquire(minimum_graph_bytes, nullptr);
+    }
+    require(graph.try_grow(3 * minimum_graph_bytes), "growth did not reuse returned bytes");
+    require(!graph.try_grow(4 * minimum_graph_bytes), "growth exceeded the per-stock limit");
 }
 
 Support sample(std::size_t day) {
@@ -343,7 +355,7 @@ Json f40(unsigned workers) {
     return {scans[0].eligible, scans[0].positive, quality(stock_support(std::move(best)))};
 }
 
-Json fixed_f40(unsigned workers = 0) {
+Json fixed_f40(unsigned workers = 0, bool sparse = false, std::uint64_t* peak_reservation = nullptr) {
     using namespace szse344;
     StockDay day{"2026-04-21", "001391", 0, 1, {}, {}, {}, {}};
     std::int64_t sequence = 0;
@@ -376,7 +388,7 @@ Json fixed_f40(unsigned workers = 0) {
     const auto tape = prepare_stock(day);
     const Scales scales{.5, 100'000., 1., workers ? 10'000. : 1., 5., 5.};
     std::array<StageParameters, 4> parameters;
-    parameters[3].penalty = workers ? .25 : .9;
+    parameters[3].penalty = workers ? (sparse ? .97 : .25) : .9;
     if (workers) {
         for (auto& stage : parameters) stage.maximum_price = 100'000;
     }
@@ -389,8 +401,10 @@ Json fixed_f40(unsigned workers = 0) {
                                                       &slots, stock_marketability(*tape));
         const auto wall = std::chrono::duration<double>(Clock::now() - started).count();
         const Json signature{audit, observed};
+        const auto graph = pool.metrics();
+        if (peak_reservation) *peak_reservation = graph.at("largest_stock_reservation_bytes").get<std::uint64_t>();
         std::cout << "fused F40 " << workers << "T: " << wall << " s, " << audit[3].dump()
-                  << ", graph " << pool.metrics().dump() << ", digest " << hash(signature) << '\n';
+                  << ", graph " << graph.dump() << ", digest " << hash(signature) << '\n';
         return signature;
     }
     std::array<Json, 4> expected_audit;
@@ -437,6 +451,50 @@ Json structural(unsigned workers) {
     for (const auto& [id, support] : supports) signatures[id] = quality(support);
     return signatures;
 }
+
+StockDay dense_quotes(std::int64_t orders) {
+    using namespace szse344;
+    StockDay day{"2024-12-30", "001391", 0, 1, {}, {}, {}, {}};
+    std::int64_t sequence = 0;
+    const auto order = [&](std::int64_t price, std::string_view side, std::int64_t quantity = 100) {
+        ++sequence;
+        day.events.push_back({Kind::order, sequence, 1, opening + sequence * 1000,
+                              quantity, price, sequence, 0, 0, side, "L"});
+        return sequence;
+    };
+    const auto cancel = [&](std::int64_t id) {
+        ++sequence;
+        day.events.push_back({Kind::cancel, sequence, 1, opening + sequence * 1000, 100, 0, id, 0, 0, {}, {}});
+    };
+    order(100'500, "B");
+    order(101'000, "S");
+    std::vector<std::int64_t> old;
+    for (std::int64_t i = 0; i < orders; ++i) old.push_back(order(100'000 + i % 8, "B"));
+    for (std::int64_t i = 0; i < 96; ++i) {
+        cancel(order(100'600 + i % 4, "B"));
+        cancel(order(100'900 - i % 3, "S"));
+    }
+    for (std::int64_t i = 0; i < orders; ++i) order(100'004 + i % 16, "B", 90 + i % 11);
+    for (auto id : old) cancel(id);
+    for (std::int64_t i = 0; i < orders; ++i) order(100'003 + i % 16, "B", 90 + i % 7);
+    day.replay = make_replay_plan(day.events, day.midnight);
+    return day;
+}
+
+std::string dense_bbo(unsigned workers, std::int64_t orders) {
+    const auto day = dense_quotes(orders);
+    WorkerSlots slots(workers - 1);
+    const Scales scales{.5, 8000., 1., 5., 5., 5.};
+    const auto observations = structural_observations(day, scales, gib, workers > 1 ? &slots : nullptr);
+    require(observations.at("lambda42.best_R").size() > 64, "dense quote fixture did not exercise BBO tiles");
+    return hash(Json(observations));
+}
+
+std::string dense_kernel(unsigned workers, std::int64_t orders) {
+    const auto day = dense_quotes(orders);
+    WorkerSlots slots(workers - 1);
+    return hash(kernel_observations(day, workers > 1 ? &slots : nullptr));
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -446,12 +504,21 @@ int main(int argc, char** argv) {
             require(structural(1) == structural(4), "structural support changed by workers");
             return 0;
         }
+        if (argc == 4 && (std::string_view(argv[1]) == "dense-bbo" || std::string_view(argv[1]) == "dense-kernel")) {
+            const auto workers = static_cast<unsigned>(std::stoul(argv[2]));
+            require(workers >= 1 && workers <= 16, "dense quote fixture expects 1 to 16 workers");
+            const auto orders = std::stoll(argv[3]);
+            const auto digest = std::string_view(argv[1]) == "dense-bbo"
+                ? dense_bbo(workers, orders) : dense_kernel(workers, orders);
+            std::cout << digest << '\n';
+            return 0;
+        }
         if (argc == 2 && std::string_view(argv[1]) == "fetch-backlog") {
             fetch_backlog(16);
             return 0;
         }
-        if (argc == 3 && std::string_view(argv[1]) == "fused-f40") {
-            fixed_f40(static_cast<unsigned>(std::stoul(argv[2])));
+        if (argc == 3 && (std::string_view(argv[1]) == "fused-f40" || std::string_view(argv[1]) == "fused-f40-sparse")) {
+            fixed_f40(static_cast<unsigned>(std::stoul(argv[2])), std::string_view(argv[1]) == "fused-f40-sparse");
             return 0;
         }
         if (argc == 2 && (std::string_view(argv[1]) == "memory" || std::string_view(argv[1]) == "spill")) {
@@ -474,6 +541,17 @@ int main(int argc, char** argv) {
         abba("f40", [](bool optimized) { return f40(optimized ? 16 : 1); });
         require(f40(1) == f40(4), "F40 support changed by workers");
         fixed_f40();
+        std::uint64_t reservation = 0;
+        const auto sparse_f40 = fixed_f40(4, true, &reservation);
+        require(hash(sparse_f40) == "410c1e7d1607872e77f2b3ce7bbc3327bc505113df20581767847e1850f6e6fe",
+                "sparse F40 observations differ from the frozen native baseline");
+        require(reservation <= 3 * minimum_graph_bytes, "sparse F40 reserved bytes for unretained candidates");
+        constexpr std::string_view dense = "64246a1b9726008bf50277e2357deb3baaf6c6f6f7ef3b2568f1d05e2ae87950";
+        constexpr std::string_view distances = "77d0b64c4b49a2c407560cdb3998f32149c23bb8a3837528a7f0b5a52a301ba7";
+        for (const auto workers : {1U, 4U, 16U}) {
+            require(dense_bbo(workers, 800) == dense, "dense BBO support differs from the frozen native baseline");
+            require(dense_kernel(workers, 800) == distances, "dense kernel support differs from the frozen native baseline");
+        }
         shared_support_budget();
         resident_support();
         for (const auto days : {5, 683})

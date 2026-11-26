@@ -72,6 +72,8 @@ struct RowMaximum {
     }
 };
 
+struct F40ReservationContended {};
+
 Position root(std::span<Position> parent, Position node) {
     while (parent[node] != node) {
         parent[node] = parent[parent[node]];
@@ -91,7 +93,7 @@ Component& component_at(std::span<Position> indices, std::vector<Component>& com
 
 F40Matching match_and_collect_cost(const StockDay& day, std::span<const F40Episode> episodes,
     const F40CandidateOptions& options, std::int64_t graph_budget_bytes, WorkerSlots* idle_slots,
-    Values& best, std::int64_t& cost_positive) {
+    Values& best, std::int64_t& cost_positive, GraphPool::Lease& reservation, std::uint64_t initial_bytes) {
     const auto& events = day.events;
     const auto& plan = day.replay;
     if (graph_budget_bytes <= 0) throw std::invalid_argument("F40 graph requires a positive byte budget");
@@ -123,7 +125,8 @@ F40Matching match_and_collect_cost(const StockDay& day, std::span<const F40Episo
         throw std::range_error("F40 graph exceeds the native node axis");
     }
     const auto left_count = static_cast<Position>(left.size());
-    const auto edge_limit = (graph_budget_bytes-static_cast<std::int64_t>(left.size()+right.size())*node_bytes)/edge_bytes;
+    const auto axis_bytes = static_cast<std::int64_t>(left.size()+right.size())*node_bytes;
+    const auto edge_limit = (graph_budget_bytes-axis_bytes)/edge_bytes;
     const bool summarize = edge_limit >= f40_assignment::parallel_priced_threshold;
     std::vector<RowMaximum> maxima(summarize ? left_count : 0);
     std::vector<Position> episodes_to_left(left.size()), parent(left.size()+right.size());
@@ -139,6 +142,25 @@ F40Matching match_and_collect_cost(const StockDay& day, std::span<const F40Episo
     };
     std::vector<WorkerDsu> worker_dsus;
     std::atomic<std::int64_t> global_edges{0};
+    std::atomic<std::uint64_t> admitted_bytes{initial_bytes};
+    const auto admit = [&](const F40ScoredTile& tile) {
+        const auto kept = std::count_if(tile.weights.begin(), tile.weights.end(),
+            [&](double weight) { return weight > options.penalty; });
+        if (!kept) return;
+        const auto total = global_edges.fetch_add(kept, std::memory_order_relaxed) + kept;
+        if (total > edge_limit) throw std::runtime_error("F40 graph exceeds the recorded edge budget");
+        // The scorer makes at most 65 chunks and each partially filled
+        // staging page costs at most 192 KiB.
+        constexpr std::uint64_t staging_headroom = 16ULL << 20;
+        const auto required = std::min<std::uint64_t>(graph_budget_bytes,
+            static_cast<std::uint64_t>(axis_bytes + total * edge_bytes) + staging_headroom);
+        auto current = admitted_bytes.load(std::memory_order_relaxed);
+        if (required <= current) return;
+        const auto next = std::min<std::uint64_t>(graph_budget_bytes,
+            (required + minimum_graph_bytes - 1) / minimum_graph_bytes * minimum_graph_bytes);
+        if (!reservation.try_grow(next)) throw F40ReservationContended{};
+        while (current < next && !admitted_bytes.compare_exchange_weak(current, next, std::memory_order_relaxed)) {}
+    };
     Position current_left = -1, current_root = -1;
     const auto union_edge = [&](std::span<Position> dsu_parent, Position& active_left, Position& active_root,
             Position i, Position j) {
@@ -171,6 +193,7 @@ F40Matching match_and_collect_cost(const StockDay& day, std::span<const F40Episo
         [&](std::size_t worker_id, std::size_t chunk_id, Side side, const F40ScoredTile& tile) {
             const auto side_index = side == Side::buy ? 0 : 1;
             auto& chunk_builder = chunk_builders[summarize ? side_index : 0];
+            admit(tile);
             // Score at the cost threshold. The match-only numerical bounds
             // cannot discard any weight above the actual matching penalty.
             const auto visit = [&](const auto& append) {
@@ -197,10 +220,6 @@ F40Matching match_and_collect_cost(const StockDay& day, std::span<const F40Episo
                 dsu.parent.resize(parent.size());
                 std::iota(dsu.parent.begin(), dsu.parent.end(), 0);
             }
-            const auto kept = std::count_if(tile.weights.begin(), tile.weights.end(),
-                [&](double weight) { return weight > options.penalty; });
-            if (global_edges.fetch_add(kept, std::memory_order_relaxed) + kept > edge_limit)
-                throw std::runtime_error("F40 graph exceeds the recorded edge budget");
             visit([&](Position row, Position rank, double weight) {
                 chunk_builder->append(chunk_id, row, rank, weight);
                 union_edge(dsu.parent, dsu.current_left, dsu.current_root, row, left_count + rank);
@@ -316,6 +335,15 @@ F40Matching match_and_collect_cost(const StockDay& day, std::span<const F40Episo
         }
         builder.reset();
     }
+    // Staging has been destroyed. Keep enough room for CSR and the solver,
+    // charging only edges in components that still have a graph.
+    std::uint64_t retained_edges = 0;
+    for (const auto& graph : graphs) {
+        const auto offsets = graph.view().offsets;
+        if (!offsets.empty()) retained_edges += offsets.back();
+    }
+    reservation.shrink(std::max(minimum_graph_bytes,
+        static_cast<std::uint64_t>(axis_bytes) + edge_bytes * retained_edges));
     for (std::size_t index = 0; index < components.size(); ++index) {
         const auto& component = components[index];
         const auto push = [&](Position row, Position column, double weight) {
@@ -454,7 +482,7 @@ std::uint64_t candidate_edge_bound(const StockDay& day, std::span<const szse344:
 }
 template<class Match>
 F40Matching with_f40_reservation(const StockDay& day, std::span<const F40Episode> episodes,
-    const F40CandidateOptions& options, GraphPool& pool, WorkerSlots* idle_slots, const Match& match) {
+    const F40CandidateOptions& options, GraphPool& pool, WorkerSlots* idle_slots, bool grow, const Match& match) {
     if (options.wall_ns < 0) throw std::invalid_argument("F40 search window must be nonnegative");
     const auto orders = day.replay.orders.size();
     const auto nodes = episodes.size() + orders;
@@ -465,8 +493,18 @@ F40Matching with_f40_reservation(const StockDay& day, std::span<const F40Episode
             edges = candidate_edge_bound(day, episodes, options);
             bytes = f40_reservation(pool, nodes, edges);
         }
-        const auto reserved = pool.acquire(bytes, idle_slots);
-        return match(bytes);
+        const auto initial = grow ? f40_reservation(pool, nodes, 0) : bytes;
+        if (initial < bytes) {
+            // Never block while holding a partial lease. A competing graph
+            // can finish and return its allocation before the bounded retry.
+            try {
+                auto reserved = pool.acquire(initial, idle_slots);
+                return match(bytes, reserved, initial);
+            } catch (const F40ReservationContended&) {
+            }
+        }
+        auto reserved = pool.acquire(bytes, idle_slots);
+        return match(bytes, reserved, bytes);
     } catch (const std::exception& failure) {
         throw std::runtime_error(day.date + "/" + day.code + " F40 estimated_edge_upper_bound="
             + std::to_string(edges) + " graph_budget_bytes=" + std::to_string(bytes) + ": " + failure.what());
@@ -518,7 +556,7 @@ Observations match_support(std::span<const F40Episode> episodes, const F40Matchi
 szse344::F40Matching match_f40_admitted(const StockDay& day, std::span<const szse344::F40Episode> episodes,
                                        const szse344::F40CandidateOptions& options, GraphPool& pool,
                                        WorkerSlots* idle_slots) {
-    return with_f40_reservation(day, episodes, options, pool, idle_slots, [&](auto bytes) {
+    return with_f40_reservation(day, episodes, options, pool, idle_slots, false, [&](auto bytes, auto&, auto) {
         return szse344::match_f40_opening(day.events, day.replay, day.midnight, episodes, options, bytes, idle_slots);
     });
 }
@@ -580,9 +618,11 @@ std::array<Observations, 4> fixed_f40_observations(const StockDay& day, const Sc
     }
     Values best(episodes.size());
     std::int64_t cost_positive = 0;
-    const auto matching = with_f40_reservation(day, episodes, match, pool, idle_slots, [&](auto bytes) {
-        return match_and_collect_cost(day, episodes, match, bytes, idle_slots, best, cost_positive);
-    });
+    const auto matching = with_f40_reservation(day, episodes, match, pool, idle_slots, true,
+        [&](auto bytes, GraphPool::Lease& reservation, auto initial) {
+            std::ranges::fill(best, 0.0);
+            return match_and_collect_cost(day, episodes, match, bytes, idle_slots, best, cost_positive, reservation, initial);
+        });
     audit[2]["candidates"] = matching.scans[0].eligible + matching.scans[1].eligible;
     audit[2]["positive_candidates"] = cost_positive;
     result[2] = {{"lambda40", std::move(best)}};

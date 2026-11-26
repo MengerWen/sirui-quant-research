@@ -597,16 +597,18 @@ Json calibrate(const Json& job, const fs::path& manifest) {
         structural_start(slot, count);
         for (const auto& stage : stages) stage->start(slot, count);
     }, [&](std::size_t slot, std::size_t i, const StockDay& stock, WorkerSlots* slots) {
-        Observations structure;
+        bool structure_ready = !fused;
         const auto marketable = with_stock_workspace(stock, slots, [&](auto bytes) {
             const auto prepared = fused && !stock.events.empty() ? prepare_stock(stock) : nullptr;
-            if (fused) structure = structural_observations(stock, scales, bytes, slots, prepared.get());
+            if (!structure_ready) {
+                record_structure(slot, i, stock, structural_observations(stock, scales, bytes, slots, prepared.get()));
+                structure_ready = true;
+            }
             results[slot].kernel[i] = kernel_observations(stock, slots, prepared.get(), bytes);
             const auto flags = prepared ? stock_marketability(*prepared) : std::span<const std::uint8_t>{};
             return std::vector<std::uint8_t>(flags.begin(), flags.end());
         });
         if (!fused) return;
-        record_structure(slot, i, stock, std::move(structure));
         std::array<Json, stage_count> audits;
         auto observations = fixed_f40_observations(stock, scales, stage_inputs, graph_pool, audits, slots, marketable);
         for (std::size_t stage = 0; stage < stage_count; ++stage) {

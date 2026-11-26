@@ -55,16 +55,26 @@ class Distance {
     static constexpr std::size_t batch = 8192;
 
 public:
-    explicit Distance(std::pmr::memory_resource* memory) : memory_(memory), pending_(memory) {}
+    explicit Distance(std::pmr::memory_resource* memory) : memory_(memory), pending_(memory), repeated_(memory) {}
+
+    void cache_repeated_values() { repeated_.resize(1024); }
 
     void add(double value, std::int64_t count = 1) {
         if (!std::isfinite(value)) missing_ += count;
         else if (value == 0) zero_ += count;
         else if (value > 0) {
             positive_ += count;
-            if (!pending_.empty() && value == pending_.back().first) pending_.back().second += count;
-            else pending_.emplace_back(value, count);
-            if (pending_.size() == batch) flush();
+            if (repeated_.empty()) {
+                queue(value, count);
+            } else {
+                const auto slot = ::mix_key(std::bit_cast<std::uint64_t>(value)) & (repeated_.size() - 1);
+                auto& previous = repeated_[slot];
+                if (previous.first == value) previous.second += count;
+                else {
+                    if (previous.second) queue(previous.first, previous.second);
+                    previous = {value, count};
+                }
+            }
         } else throw std::logic_error("negative calibration distance");
     }
 
@@ -72,7 +82,7 @@ public:
         positive_ += other.positive_;
         zero_ += other.zero_;
         missing_ += other.missing_;
-        other.flush();
+        other.drain();
         for (auto& run : other.runs_)
             if (!run.empty()) insert(std::move(run));
     }
@@ -82,7 +92,7 @@ public:
         if (positive_ > 0) {
             double left = 0;
             std::int64_t count = 0;
-            flush();
+            drain();
             Run ordered(memory_);
             for (auto& run : runs_)
                 if (!run.empty()) ordered = combine(std::move(ordered), std::move(run));
@@ -99,6 +109,19 @@ public:
     }
 
 private:
+    void queue(double value, std::int64_t count) {
+        if (!pending_.empty() && value == pending_.back().first) pending_.back().second += count;
+        else pending_.emplace_back(value, count);
+        if (pending_.size() == batch) flush();
+    }
+
+    void drain() {
+        for (const auto& [value, count] : repeated_)
+            if (count) queue(value, count);
+        Run(memory_).swap(repeated_);
+        flush();
+    }
+
     Run combine(Run first, Run second) {
         if (first.empty()) return second;
         if (second.empty()) return first;
@@ -143,7 +166,7 @@ private:
     }
 
     std::pmr::memory_resource* memory_;
-    Run pending_;
+    Run pending_, repeated_;
     std::vector<Run> runs_;
     std::int64_t positive_ = 0, zero_ = 0, missing_ = 0;
 };
@@ -206,9 +229,14 @@ Json kernel_observations(const StockDay& day, WorkerSlots* idle_slots, const Pre
             const auto worker_limit = std::clamp<std::int64_t>(workspace / (8LL << 20), 1, 16);
             score_cancel_shards(outer.p, idle_slots, worker_limit,
                 "calibration_kernel_workers", [&](auto begin, auto end, auto, std::size_t worker) {
-                    if (!parts[worker])
+                    if (!parts[worker]) {
                         parts[worker].emplace(Part{empty_distances(), Counters(event_bins, &memory),
                                                    Counters(wall_bins, &memory)});
+                        // Keep exact frequencies for recurring distances before sorting.
+                        if (wide)
+                            for (const auto axis : {bbo, marketability, price, quantity})
+                                parts[worker]->axes[axis].cache_repeated_values();
+                    }
                     auto& part = *parts[worker];
                     auto& local = part.axes;
                     CandidateCursor cursor(outer.p, stock.aligned_clock ? CandidateCursor::aligned_clock_seconds() : nullptr);
@@ -323,56 +351,110 @@ Values path_support(std::span<const PathEdge> edges, bool bottleneck) {
 
 namespace szse344 {
 namespace {
+class CalibrationBboProfile {
+    struct Chase {
+        double price = -1.0, value = 0.0;
+    };
+
+public:
+    std::array<double, 2> amplitudes(const ResponseProfile& profile, const PairResponseInput& row,
+        double score, const CandidateStock& stock, const NumpyLoop& expm1) {
+        const auto directed = row.directed_price;
+        const auto old = stock.floating[StockColumns::remaining_before][row.cancel];
+        const auto next = stock.floating[StockColumns::submit_qty][row.replacement];
+        const auto reduction = std::isfinite(old) && old > 0 && std::isfinite(next) && next >= 0
+            ? std::max(old - next, 0.0) / old : 0.0;
+        const auto retreat = std::max(price_.get(std::isfinite(directed) ? std::max(-directed, 0.0) : 0.0, profile.price),
+                                      quantity_.get(reduction, profile.quantity));
+        double chase = 0.0;
+        if (directed > 0) {
+            auto& entry = chase_[mix_key(std::bit_cast<std::uint64_t>(directed)) & (chase_.size() - 1)];
+            if (entry.price != directed)
+                entry = {directed, bbo_price_amplitude(directed, profile.price, &expm1)};
+            chase = entry.value;
+        }
+        return {std::clamp(score * chase, 0.0, 1.0), std::clamp(score * retreat, 0.0, 1.0)};
+    }
+
+private:
+    std::array<Chase, 256> chase_{};
+    SaturationCache<64> price_;
+    SaturationCache<1024> quantity_;
+};
+
 // Calibration needs only the maximum per directional quote. Reuse the
 // production quote windows and rounded product bounds without retaining
 // replacement identities or a matching graph.
 class CalibrationBboSupport {
+    struct PriorActions {
+        std::size_t rank = std::numeric_limits<std::size_t>::max();
+        bool buy = false;
+        std::array<BboActionCandidate, 2> strongest{};
+    };
+    static constexpr std::size_t action_cache_size = 1024;
+
 public:
     CalibrationBboSupport(const BboSpec& spec, const std::array<BboQuoteAxis, 2>& axes,
                           std::span<const std::int32_t> positions, const BboQuoteWindows& windows,
+                          const std::array<std::vector<BboActionRange>, 2>& ranges,
+                          const std::vector<std::int64_t>& order_ids, const std::vector<std::int64_t>& submit_sequences,
                           std::int64_t action_slots)
-        : best(2 * spec.events), spec_(spec), positions_(positions), windows_(windows),
-          kernel_(axes, positions, action_slots) {
+        : best(2 * spec.events), spec_(spec), axes_(axes), positions_(positions), windows_(windows), ranges_(ranges),
+          order_ids_(order_ids), submit_sequences_(submit_sequences), kernel_(axes, positions, action_slots),
+          prior_(ranges[0].empty() ? 0 : action_cache_size) {
         for (std::size_t side = 0; side < axes.size(); ++side)
             tiles_[side].resize((axes[side].ranks.size() + bbo_sweep::tile_width - 1) / bbo_sweep::tile_width);
     }
 
-    void consume(const PairResponseInput& row, double score, const CandidateStock& stock, const NumpyLoop& expm1) {
-        const auto* const* columns = stock.integer;
-        const auto old = columns[StockColumns::cancel_owner][row.cancel];
-        if (!(std::isfinite(score) && score > 0 && spec_.is_limit[old] && spec_.old_price[old] > 0)
-            || spec_.submit_timestamps[old] == INT64_MIN) return;
-        const auto profile = response_profile(*spec_.profile, row, stock, true, &expm1);
-        std::array amplitude{std::clamp(score * profile.values[0], 0.0, 1.0),
-                             std::clamp(score * profile.values[1], 0.0, 1.0)};
-        if (!(amplitude[0] > 0 || amplitude[1] > 0)) return;
-        const auto cancelled = columns[StockColumns::cancel_time][row.cancel];
-        const auto submitted = columns[StockColumns::submit_time][row.replacement];
-        const auto ts = std::min(cancelled, submitted);
-        const auto seq = std::min(columns[StockColumns::cancel_seq][row.cancel],
-                                  columns[StockColumns::submit_seq][row.replacement]);
-        const auto action = std::tuple{old, ts, seq};
-        if (action != action_) {
-            action_ = action;
-            maximum_ = {};
+    void collect(const PairResponseInput& row, std::int64_t old, std::int64_t time, std::int64_t sequence,
+                 bool buy, bool cancelled_first, const std::array<double, 2>& amplitude) {
+        if (std::tie(old, time, sequence) != std::tie(old_, time_, sequence_)) {
+            flush();
+            old_ = old;
+            time_ = time;
+            sequence_ = sequence;
+            buy_ = buy;
+            cancelled_first_ = cancelled_first;
+            rank_ = cancelled_first ? row.cancel : row.replacement;
         }
-        // Identical actions have identical nonnegative quote weights. A
-        // rounded product is monotone in each amplitude, including underflow.
-        for (std::size_t i = 0; i < amplitude.size(); ++i) {
-            if (amplitude[i] <= maximum_[i]) amplitude[i] = 0.0;
-            else maximum_[i] = amplitude[i];
-        }
-        if (!(amplitude[0] > 0 || amplitude[1] > 0)) return;
-        const bool buy = stock.side[old] == 1;
-        const bool quote_side = buy == spec_.own;
-        const auto window = windows_.action(quote_side, cancelled <= submitted,
-                                            cancelled <= submitted ? row.cancel : row.replacement);
-        if (window.first == window.last) return;
+        // All candidates with this action have identical eligible quotes and
+        // weights. Only the two largest rounded amplitudes can set support.
+        for (std::size_t i = 0; i < amplitude.size(); ++i)
+            maximum_[i] = std::max(maximum_[i], amplitude[i]);
+    }
+
+    void flush() {
+        if (!(maximum_[0] > 0 || maximum_[1] > 0)) return;
+        auto amplitude = std::exchange(maximum_, {});
+        const bool quote_side = buy_ == spec_.own;
+        const auto window = windows_.action(quote_side, cancelled_first_, rank_);
+        const auto& axis = axes_[quote_side];
+        const auto clipped = opening_cpp::OpeningBboWindow::clip_times(axis.timestamps, window,
+            spec_.submit_timestamps[old_], spec_.terminal_timestamps[old_]);
+        if (clipped.first == clipped.last) return;
         auto& tiles = tiles_[quote_side];
-        kernel_.consume(spec_, row, old, ts, seq, buy, amplitude, nullptr, &window, true,
-            [&](std::size_t tile) { return &tiles[tile]; },
+        const auto lower = [&](std::size_t tile) { return &tiles[tile]; };
+        if ((clipped.first != window.first || clipped.last != window.last)
+            && opening_cpp::OpeningBboWindow::covered(clipped, amplitude, lower)) return;
+        const auto& ranges = ranges_[cancelled_first_];
+        const auto* range = ranges.empty() ? nullptr : &ranges[rank_];
+        if (!prior_.empty() && !cancelled_first_ && sequence_ == submit_sequences_[rank_]) {
+            auto& prior = prior_[rank_ % action_cache_size];
+            if (prior.rank != rank_ || prior.buy != buy_) prior = {rank_, buy_, {}};
+            const BboActionCandidate candidate{old_, amplitude, 1};
+            unsigned covered = 0;
+            for (const auto& previous : prior.strongest)
+                covered |= previous.covered_amplitudes(
+                    candidate, spec_, order_ids_.data(), time_, sequence_, buy_, range);
+            for (std::size_t i = 0; i < amplitude.size(); ++i) {
+                if (covered & (1U << i)) amplitude[i] = 0;
+                else if (amplitude[i] > prior.strongest[i].amplitude[i]) prior.strongest[i] = candidate;
+            }
+            if (!(amplitude[0] > 0 || amplitude[1] > 0)) return;
+        }
+        kernel_.consume(spec_, {}, old_, time_, sequence_, buy_, amplitude, range, &window, true, lower,
             [&](std::int64_t event, const auto&, double value, auto, auto) {
-                auto& previous = best[(buy ? 0 : spec_.events) + event];
+                auto& previous = best[(buy_ ? 0 : spec_.events) + event];
                 if (value <= previous) return;
                 const auto rank = static_cast<std::size_t>(positions_[event]);
                 if (previous == 0) tiles[rank / bbo_sweep::tile_width].insert(rank % bbo_sweep::tile_width, value);
@@ -384,11 +466,18 @@ public:
 
 private:
     BboSpec spec_;
+    const std::array<BboQuoteAxis, 2>& axes_;
     std::span<const std::int32_t> positions_;
     const BboQuoteWindows& windows_;
+    const std::array<std::vector<BboActionRange>, 2>& ranges_;
+    const std::vector<std::int64_t>& order_ids_;
+    const std::vector<std::int64_t>& submit_sequences_;
     OpeningBboWindow kernel_;
+    std::vector<PriorActions> prior_;
     std::array<std::vector<bbo_sweep::IncumbentTile>, 2> tiles_;
-    std::tuple<std::int64_t, std::int64_t, std::int64_t> action_{-1, 0, 0};
+    std::int64_t old_ = -1, time_ = 0, sequence_ = 0;
+    std::size_t rank_ = 0;
+    bool buy_ = false, cancelled_first_ = false;
     std::array<double, 2> maximum_{};
 };
 
@@ -420,8 +509,8 @@ std::array<OpeningPairWinners, 2> structural_pairs(
     }
     if (!std::is_sorted(time.begin(), time.end())) throw std::invalid_argument("BBO timestamps must be ordered");
     for (const auto value : stock.kind) limit.push_back(value == static_cast<int>(OrderType::limit) + 1);
-    const auto& submitted = stock.integer[StockColumns::submit_seq];
-    const std::vector<double> submit_seq(submitted.begin(), submitted.end());
+    const auto& submit_sequences = stock.integer[StockColumns::submit_seq];
+    const std::vector<double> submit_seq(submit_sequences.begin(), submit_sequences.end());
     std::vector<double> terminal_seq;
     for (const auto value : stock.terminal_sequence) terminal_seq.push_back(value < 0 ? missing : static_cast<double>(value));
     const ResponseProfile profile{scales.price, 1., 1., 1., static_cast<double>(day.tick), 0,
@@ -441,6 +530,7 @@ std::array<OpeningPairWinners, 2> structural_pairs(
     quote_positions.reserve(moves.size());
     for (std::size_t i = 0; i < changed.size(); ++i) {
         auto& axis = quote_axes[changed[i]];
+        axis.monotone_sequence &= axis.ranks.empty() || seq[axis.ranks.back()] <= seq[i];
         quote_positions.push_back(static_cast<std::int32_t>(axis.ranks.size()));
         axis.timestamps.push_back(time[i]);
         axis.ranks.push_back(i);
@@ -456,6 +546,17 @@ std::array<OpeningPairWinners, 2> structural_pairs(
     }
     const BboQuoteWindows windows(changed, time, stock.integer[StockColumns::submit_time],
                                   stock.integer[StockColumns::cancel_time], options.wall_limit_ns);
+    const auto& submit_times = stock.integer[StockColumns::submit_time];
+    const auto& cancel_times = stock.integer[StockColumns::cancel_time];
+    const auto& cancel_sequences = stock.integer[StockColumns::cancel_seq];
+    const auto range_bytes = (submit_times.size() + cancel_times.size())
+        * (sizeof(BboActionRange) + sizeof(std::size_t)) + moves.size() * 8 * sizeof(std::int64_t);
+    std::array<std::vector<BboActionRange>, 2> ranges;
+    if (max_quotes >= static_cast<std::int64_t>(bbo_sweep::tile_width)
+        && range_bytes <= static_cast<std::uint64_t>(workspace / 16)) {
+        ranges[0] = bbo_action_ranges(bbo_specs[0], submit_times);
+        ranges[1] = bbo_action_ranges(bbo_specs[0], cancel_times);
+    }
     const auto earliest_own = earliest_bbo_quotes(bbo_specs[0], stock, options.wall_limit_ns, quote_axes);
     const auto earliest_opposite = earliest_bbo_quotes(bbo_specs[1], stock, options.wall_limit_ns, quote_axes);
     const NumpyLoop exp{algobench::svml::vector_unary<__svml_exp8_ha>, nullptr, nullptr, 0, 0};
@@ -467,6 +568,7 @@ std::array<OpeningPairWinners, 2> structural_pairs(
         std::array<std::optional<BboGeometry>, 2> geometry;
         std::array<std::optional<BboState>, 2> scalar;
         bool initialized = false;
+        CalibrationBboProfile profile;
     };
     std::array<BboWorker, 16> bbo_workers;
     const auto quote_bytes = static_cast<std::int64_t>(moves.size()) * 4 * static_cast<std::int64_t>(sizeof(double));
@@ -478,7 +580,9 @@ std::array<OpeningPairWinners, 2> structural_pairs(
             "calibration_f42_workers", [&](auto begin, auto end, auto workers, std::size_t worker) {
             Winners local{};
             if (begin == end) return local;
-            const auto budget = (workspace - (workers > 1 ? quote_bytes : 0)) / workers;
+            const auto retained_ranges = (ranges[0].capacity() + ranges[1].capacity()) * sizeof(BboActionRange);
+            const auto budget = (workspace - static_cast<std::int64_t>(retained_ranges)
+                - (workers > 1 ? quote_bytes : 0)) / workers;
             const auto available = budget / 4;
             const bool use_windows = max_quotes <= available / 48;
             auto& state = bbo_workers[worker];
@@ -488,7 +592,9 @@ std::array<OpeningPairWinners, 2> structural_pairs(
                 for (std::size_t i = 0; i < bbo_specs.size(); ++i) {
                     auto spec = bbo_specs[i];
                     spec.cache_budget = use_windows ? available : budget / 16;
-                    if (use_windows) state.windowed[i].emplace(spec, quote_axes, quote_positions, windows, action_slots);
+                    if (use_windows)
+                        state.windowed[i].emplace(spec, quote_axes, quote_positions, windows, ranges,
+                            stock.integer[StockColumns::order_id], submit_sequences, action_slots);
                     else {
                         state.geometry[i].emplace(spec, math);
                         state.scalar[i].emplace(spec, *state.geometry[i]);
@@ -513,19 +619,34 @@ std::array<OpeningPairWinners, 2> structural_pairs(
                         const auto residual = score_at_row(scores[1], i);
                         consume_chain_link(local[0], stock, candidate, chain, true);
                         consume_chain_link(local[1], stock, candidate, residual, true);
+                        const auto& response = candidate.response;
+                        const auto cancelled = cancel_times[response.cancel];
+                        const auto submitted = submit_times[response.replacement];
+                        const auto action = std::min(cancelled, submitted);
+                        const std::array eligible{earliest_own[response.cancel] <= action,
+                                                  earliest_opposite[response.cancel] <= action};
+                        if (!eligible[0] && !eligible[1]) return;
+                        if (use_windows) {
+                            const auto old = stock.integer[StockColumns::cancel_owner][response.cancel];
+                            if (!(std::isfinite(residual.score) && residual.score > 0 && limit[old]
+                                  && bbo_specs[0].old_price[old] > 0) || submit_times[old] == INT64_MIN) return;
+                            const auto amplitude = state.profile.amplitudes(profile, response, residual.score, cursor.p, expm1);
+                            if (!(amplitude[0] > 0 || amplitude[1] > 0)) return;
+                            const auto sequence = std::min(cancel_sequences[response.cancel],
+                                                           submit_sequences[response.replacement]);
+                            for (std::size_t factor = 0; factor < eligible.size(); ++factor)
+                                if (eligible[factor])
+                                    state.windowed[factor]->collect(response, old, action, sequence,
+                                        stock.side[old] == 1, cancelled <= submitted, amplitude);
+                            return;
+                        }
                         CandidateRow row{};
-                        row.cancel = candidate.response.cancel;
-                        row.replacement = candidate.response.replacement;
-                        row.values[5] = candidate.response.delta_time;
-                        row.values[9] = candidate.response.directed_price;
-                        const auto action = std::min(cursor.p.integer[StockColumns::cancel_time][row.cancel],
-                                                     cursor.p.integer[StockColumns::submit_time][row.replacement]);
-                        const auto consume = [&](std::size_t i) {
-                            if (use_windows) state.windowed[i]->consume(candidate.response, residual.score, cursor.p, expm1);
-                            else state.scalar[i]->consume(row, residual, cursor.p);
-                        };
-                        if (earliest_own[row.cancel] <= action) consume(0);
-                        if (earliest_opposite[row.cancel] <= action) consume(1);
+                        row.cancel = response.cancel;
+                        row.replacement = response.replacement;
+                        row.values[5] = response.delta_time;
+                        row.values[9] = response.directed_price;
+                        for (std::size_t factor = 0; factor < eligible.size(); ++factor)
+                            if (eligible[factor]) state.scalar[factor]->consume(row, residual, cursor.p);
                     }, 0.0);
             });
             return local;
@@ -553,6 +674,7 @@ std::array<OpeningPairWinners, 2> structural_pairs(
         szse_calibration::Values best;
         for (auto& state : bbo_workers) {
             if (!state.initialized) continue;
+            if (state.windowed[i]) state.windowed[i]->flush();
             auto& local = state.windowed[i] ? state.windowed[i]->best : state.scalar[i]->best;
             if (best.empty()) best = std::move(local);
             else std::transform(best.begin(), best.end(), local.begin(), best.begin(),
