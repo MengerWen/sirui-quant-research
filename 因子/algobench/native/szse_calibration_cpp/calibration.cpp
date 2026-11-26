@@ -1,4 +1,5 @@
 #include "calibration.hpp"
+#include "fetch_policy.hpp"
 #include "graph_pool.hpp"
 #include "receipt_store.hpp"
 #include "stock_pipeline.hpp"
@@ -95,26 +96,8 @@ std::vector<szse344::ChannelMessage> channel_rows(const Json& day, const std::st
     return result;
 }
 
-// The source cursor sends explicit priority codes as single-stock pages. Keep
-// caller priorities and isolate one clear workload outlier when none was set.
-void prioritize_heavy_stock(source::Plan& plan) {
-    const auto promote = [&](const auto& costs) {
-        if (costs.size() < 4) return;
-        const auto largest = std::max_element(costs.begin(), costs.end(), [](const auto& a, const auto& b) {
-            return a.second < b.second;
-        });
-        const auto total = std::accumulate(costs.begin(), costs.end(), 0.0, [](double sum, const auto& row) {
-            return sum + static_cast<double>(row.second);
-        });
-        if (largest->second > 4 * (total / costs.size())) plan.priority.push_back(largest->first);
-    };
-    if (!plan.priority.empty()) return;
-    if (!plan.l1_trade_counts.empty()) promote(plan.l1_trade_counts);
-    else promote(plan.workload);
-}
-
-source::Metrics read_day(Cohort& cohort, const Json& day, const Json& manifest, const fs::path& root,
-                         source::Options options, StockPipeline& pipeline, std::size_t day_index) {
+Json read_day(Cohort& cohort, const Json& day, const Json& manifest, const fs::path& root,
+              source::Options options, StockPipeline& pipeline, std::size_t day_index, bool retain) {
     auto plan_document = day.at("plan");
     const auto date = plan_document.at("date").get<std::string>();
     const auto end = date + " 09:35:00";
@@ -127,7 +110,7 @@ source::Metrics read_day(Cohort& cohort, const Json& day, const Json& manifest, 
         throw std::invalid_argument("calibration requires exactly three source tables and a stock pool");
     for (const auto& table : plan.tables)
         if (!table.intervals.empty()) throw std::invalid_argument("calibration requires pre-open context");
-    prioritize_heavy_stock(plan);
+    const auto inferred_priority = prioritize_calibration_stock(plan, !day.contains("replay_tables"));
     const std::set<std::string> priority_codes(plan.priority.begin(), plan.priority.end());
     const auto fetch = [&]() -> source::Fetch {
         if (day.contains("replay_tables")) {
@@ -142,18 +125,24 @@ source::Metrics read_day(Cohort& cohort, const Json& day, const Json& manifest, 
                                                relative_to(root, live.at("prepared_client")));
         return cohort.live;
     }();
-    return source::stream(plan, fetch, [&](source::Stock input) {
-        std::uint64_t bytes = 4096, rows = 0;
+    const auto result = source::stream(plan, fetch, [&](source::Stock input) {
+        std::uint64_t input_bytes = 4096, rows = 0;
         for (const auto& [name, table] : input.tables) {
             rows += table.table->num_rows();
-            bytes += arrow::util::TotalBufferSize(*table.table);
+            // text_fast 的底层 vector 可能保有扩容后的容量。
+            input_bytes += (retain ? 1 : 2) * arrow::util::TotalBufferSize(*table.table);
         }
-        bytes += rows * (3 * sizeof(szse344::Event) + sizeof(szse344::Order) + 5 * sizeof(szse344::EventSlots));
+        const auto workspace = normalization_workspace_bytes(rows);
         const auto proxy = plan.workload.find(input.code);
         const auto priority = proxy == plan.workload.end() ? static_cast<double>(rows) : proxy->second;
-        const bool first = priority_codes.contains(input.code);
-        pipeline.submit(day_index, std::move(input), bytes, priority, first);
+        const bool first = input.code == inferred_priority || priority_codes.contains(input.code);
+        pipeline.submit_with_workspace(day_index, std::move(input), input_bytes, workspace, priority, first);
     }, options);
+    auto metrics = result.json();
+    metrics["paging"] = {{"initial_code_range_page_size", plan.width}, {"adaptive_page_size", plan.adaptive},
+        {"l1_trade_count_coverage", plan.l1_trade_counts.size()}, {"sql_priority_codes", plan.priority},
+        {"inferred_compute_priority", inferred_priority.empty() ? Json(nullptr) : Json(inferred_priority)}};
+    return metrics;
 }
 
 template<class Start, class Process, class Finish>
@@ -168,7 +157,7 @@ void stream_days(Cohort& cohort, const Json& manifest, const fs::path& root, con
     };
     struct DayTiming {
         Clock::time_point source_begin, source_end, reduction_end;
-        source::Metrics metrics;
+        Json metrics;
     };
     std::vector<DayTiming> timing(cohort.dates.size());
     const auto& days = manifest.at("days");
@@ -221,7 +210,7 @@ void stream_days(Cohort& cohort, const Json& manifest, const fs::path& root, con
             } catch (const std::exception& failure) {
                 throw std::runtime_error(date + "/" + code + ": " + failure.what());
             }
-        }, maximum_ready_stocks);
+        }, maximum_ready_stocks, !cached_scan && !retain);
     std::jthread producer([&] {
         try {
             for (std::size_t i = 0; i < days.size(); ++i) {
@@ -252,7 +241,7 @@ void stream_days(Cohort& cohort, const Json& manifest, const fs::path& root, con
                     }
                     timing[i].source_begin = Clock::now();
                     options.stop = stop;
-                    timing[i].metrics = read_day(cohort, days.at(i), manifest, root, options, pipeline, i);
+                    timing[i].metrics = read_day(cohort, days.at(i), manifest, root, options, pipeline, i, retain);
                     timing[i].source_end = Clock::now();
                 });
             }
@@ -303,7 +292,7 @@ void stream_days(Cohort& cohort, const Json& manifest, const fs::path& root, con
     cohort.peak_admitted = std::max(cohort.peak_admitted, pipeline.peak_bytes());
     if (first_scan) {
         for (std::size_t i = 0; i < timing.size(); ++i) {
-            auto metrics = timing[i].metrics.json();
+            auto metrics = std::move(timing[i].metrics);
             double overlap = 0;
             if (i > 0) {
                 const auto end = std::min(timing[i - 1].reduction_end, timing[i].source_end);
@@ -314,6 +303,7 @@ void stream_days(Cohort& cohort, const Json& manifest, const fs::path& root, con
             metrics["input_budget_waits"] = pipeline.input_waits(i);
             metrics["input_budget_wait_seconds"] = pipeline.input_wait_seconds(i);
             metrics["source_slot_wait_seconds"] = pipeline.source_slot_wait_seconds(i);
+            metrics["day_admission_wait_seconds"] = pipeline.admission_wait_seconds(i);
             cohort.metrics[cohort.dates[i]] = std::move(metrics);
         }
     }

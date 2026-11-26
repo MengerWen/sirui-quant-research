@@ -34,7 +34,7 @@ cmake -S "$src" -B "$build" -DCMAKE_BUILD_TYPE=Release \
   -DSZSE_CALIBRATION_TESTS=ON -DDORIS_STREAM_BUILD_LIVE=OFF \
   -DSCIPY_LSAP_SOURCE="$SCIPY_LSAP_SOURCE" -DSVML_SOURCE="$SVML_SOURCE" \
   -DDORIS_ARROW_SDK="$ARROW_SDK" -DSIRUI_ARROW_ROOT="$ARROW_SDK"
-cmake --build "$build" --parallel 4 --target szse-calibration szse_calibration_reference_test szse_calibration_performance_test sirui_guard
+cmake --build "$build" --parallel 4 --target szse-calibration szse_calibration_reference_test szse_calibration_performance_test szse_calibration_fetch_test sirui_guard
 env -i PATH=/nonexistent TMPDIR="$TMPDIR" TMP="$TMP" TEMP="$TEMP" /usr/bin/ctest --test-dir "$build" -V
 ldd "$build/szse-calibration"
 ```
