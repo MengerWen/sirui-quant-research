@@ -7,7 +7,6 @@
 
 #include <atomic>
 #include <bit>
-#include <future>
 #include <mutex>
 #include <optional>
 #include <tuple>
@@ -261,12 +260,20 @@ std::span<const std::size_t> candidate_range(const OpeningCandidateStock& stock,
     return {first, last};
 }
 
-template<class Visitor>
+template<bool Count = true, bool MemoizeQuantity = false, class Visitor>
 void visit_candidate_window(const OpeningCandidateStock& stock, const OpeningPairOptions& options,
     std::size_t c, std::span<const std::size_t> replacements, OpeningCandidateCounts& counts, const Visitor& visitor) {
     const auto& retreat = stock.retreats[c];
     const auto& old = stock.orders[retreat.owner];
-    counts.window += static_cast<Integer>(replacements.size());
+    const auto cancelled = static_cast<double>(retreat.quantity);
+    const auto remaining = static_cast<double>(retreat.remaining);
+    const auto gate = 1.0 + options.quantity_gate;
+    struct Quantity {
+        Integer input = -1;
+        std::array<double, 3> distances{};
+    };
+    std::array<Quantity, MemoizeQuantity ? 32 : 0> cached{};
+    if constexpr (Count) counts.window += static_cast<Integer>(replacements.size());
     for (auto slot : replacements) {
         const auto& replacement = stock.orders[slot];
         const auto& life = *replacement.life;
@@ -277,10 +284,17 @@ void visit_candidate_window(const OpeningCandidateStock& stock, const OpeningPai
                 && stock.events[life.terminal_pos].event.seq <= retreat.sequence
                 && (life.first_trade == absent || stock.events[life.first_trade].event.seq > retreat.sequence)) continue;
         const auto size = static_cast<double>(life.quantity);
-        const auto cancelled = static_cast<double>(retreat.quantity);
-        const auto remaining = static_cast<double>(retreat.remaining);
-        const auto reference = ratio_distance(size, cancelled) <= ratio_distance(size, remaining) ? cancelled : remaining;
-        if (std::max(size, reference) > std::min(size, reference) * (1.0 + options.quantity_gate)) continue;
+        Quantity* quantity = nullptr;
+        if constexpr (MemoizeQuantity) {
+            const auto key = static_cast<std::uint64_t>(life.quantity);
+            quantity = &cached[(key ^ (key >> 5) ^ (key >> 10)) % cached.size()];
+        }
+        const bool hit = MemoizeQuantity && life.quantity >= 0 && quantity->input == life.quantity;
+        double reference{};
+        if (!hit) {
+            reference = ratio_distance(size, cancelled) <= ratio_distance(size, remaining) ? cancelled : remaining;
+            if (std::max(size, reference) > std::min(size, reference) * gate) continue;
+        }
         const auto directed = static_cast<int>(old.side) * (static_cast<double>(life.price)
             - static_cast<double>(old.life->price)) / tick;
         const auto opponent = replacement.prestate->before.sides[1 - side_index(old.side)].levels[0].price;
@@ -288,18 +302,26 @@ void visit_candidate_window(const OpeningCandidateStock& stock, const OpeningPai
         const bool special = !replacement.order->has_add()
             || (opponent > 0 && static_cast<int>(old.side) * (opponent - life.price) <= 0);
         if (!special && std::abs(directed) > options.limit_price_gate) continue;
-        std::array<double, 3> quantities{(size + 1e-12) / (cancelled + 1e-12),
-            (size + 1e-12) / (remaining + 1e-12), size / reference};
-        depth_log(quantities);
+        std::array<double, 3> quantities;
+        if (hit) {
+            quantities = quantity->distances;
+        } else {
+            quantities = {(size + 1e-12) / (cancelled + 1e-12),
+                (size + 1e-12) / (remaining + 1e-12), size / reference};
+            depth_log(quantities);
+            if constexpr (MemoizeQuantity) *quantity = {life.quantity, quantities};
+        }
         const auto seq_gap = std::abs(life.submit_seq - retreat.sequence);
         const OpeningCandidate candidate{c, slot, pair_seconds(life.submit_ts - retreat.timestamp),
             static_cast<double>(seq_gap - 1), directed, special ? opening_missing : std::abs(directed),
             special ? 0.0 : opening_missing,
             std::abs(quantities[0]), std::abs(quantities[1]), std::abs(quantities[2])};
-        ++counts.admitted;
-        counts.special_positive_gap_edges += special && candidate.adverse_gap > 0.0;
-        if (cancel_first) ++counts.cancel_first;
-        else ++counts.replacement_first;
+        if constexpr (Count) {
+            ++counts.admitted;
+            counts.special_positive_gap_edges += special && candidate.adverse_gap > 0.0;
+            if (cancel_first) ++counts.cancel_first;
+            else ++counts.replacement_first;
+        }
         visitor(candidate);
     }
 }
@@ -589,6 +611,61 @@ OpeningRepostPairWinners score_opening_reposts_and_pairs(const OpeningCandidateS
     return pairs;
 }
 
+namespace {
+
+constexpr std::int32_t response_block = 32;
+
+class ResponseStrengthIndex {
+public:
+    explicit ResponseStrengthIndex(std::span<const double> scores)
+        : scores_(scores), blocks_((scores.size() + response_block - 1) / response_block),
+          maxima_(blocks_ * std::bit_width(blocks_), -1) {
+        for (std::uint32_t block = 0; block < blocks_; ++block) {
+            const auto first = static_cast<std::int32_t>(block * response_block);
+            maxima_[block] = scan(first, first + std::min(response_block, static_cast<std::int32_t>(scores.size()) - first));
+        }
+        const auto levels = static_cast<std::uint32_t>(std::bit_width(blocks_));
+        for (std::uint32_t level = 1; level < levels; ++level) {
+            const auto half = 1U << (level - 1);
+            for (std::uint32_t begin = 0; begin + 2 * half <= blocks_; ++begin)
+                maxima_[level * blocks_ + begin] = more(entry(level - 1, begin), entry(level - 1, begin + half));
+        }
+    }
+
+    std::int32_t maximum(std::int32_t left, std::int32_t right) const {
+        const auto first = static_cast<std::uint32_t>((left + std::int64_t{response_block} - 1) / response_block);
+        const auto last = static_cast<std::uint32_t>(right / response_block);
+        if (first >= last) return scan(left, right);
+        const auto level = std::bit_width(last - first) - 1;
+        const auto middle = more(entry(level, first), entry(level, last - (1U << level)));
+        return more(middle, more(scan(left, first * response_block), scan(last * response_block, right)));
+    }
+
+private:
+    std::int32_t more(std::int32_t a, std::int32_t b) const {
+        if (a < 0) return b;
+        if (b < 0) return a;
+        return scores_[a] > scores_[b] || (scores_[a] == scores_[b] && a > b) ? a : b;
+    }
+
+    std::int32_t scan(std::int32_t first, std::int32_t last) const {
+        auto best = std::int32_t{-1};
+        for (auto i = first; i < last; ++i)
+            if (scores_[i] > 0.0) best = more(best, i);
+        return best;
+    }
+
+    std::int32_t entry(std::uint32_t level, std::uint32_t block) const {
+        return maxima_[level * blocks_ + block];
+    }
+
+    std::span<const double> scores_;
+    std::uint32_t blocks_;
+    std::vector<std::int32_t> maxima_;
+};
+
+}  // namespace
+
 class OpeningResponseIndex {
 public:
     std::vector<Integer> time, sequence, offsets{0}, trigger_ids;
@@ -597,23 +674,20 @@ public:
 
     algobench::response_pruning::TriggerAxis triggers() const { return {offsets, trigger_ids}; }
 
-    const algobench::response_pruning::ExclusionIndexV1& exclusions(std::size_t side, std::size_t rule) const {
-        auto& lane = lanes_[side][rule];
-        if (const auto* index = lane.ready.load(std::memory_order_acquire)) return *index;
-        std::call_once(lane.initialized, [&] {
-            lane.index.emplace(triggers(), strengths[side][rule]);
-            lane.ready.store(&*lane.index, std::memory_order_release);
-        });
-        return *lane.ready.load(std::memory_order_acquire);
+    void build_maxima() {
+        if (time.size() <= response_block) return;
+        for (std::size_t side = 0; side < strengths.size(); ++side)
+            for (std::size_t rule = 0; rule < strengths[side].size(); ++rule)
+                if (maximum_strength[side][rule] > 0.0)
+                    lanes_[side][rule].emplace(strengths[side][rule]);
+    }
+
+    const ResponseStrengthIndex& maxima(std::size_t side, std::size_t rule) const {
+        return *lanes_[side][rule];
     }
 
 private:
-    struct Lane {
-        std::once_flag initialized;
-        std::optional<algobench::response_pruning::ExclusionIndexV1> index;
-        std::atomic<const algobench::response_pruning::ExclusionIndexV1*> ready{nullptr};
-    };
-    mutable std::array<std::array<Lane, 12>, 2> lanes_;
+    std::array<std::array<std::optional<ResponseStrengthIndex>, 12>, 2> lanes_;
 };
 
 std::shared_ptr<const OpeningResponseIndex> prepare_opening_response_index(
@@ -638,6 +712,7 @@ std::shared_ptr<const OpeningResponseIndex> prepare_opening_response_index(
     if (index->time.size() >= INT32_MAX || !std::is_sorted(index->time.begin(), index->time.end())
             || !std::is_sorted(index->sequence.begin(), index->sequence.end()))
         throw std::logic_error("opening response requires a monotone 32-bit event axis");
+    index->build_maxima();
     return index;
 }
 
@@ -658,26 +733,96 @@ void validate_response(const OpeningResponseOptions& options) {
         throw std::invalid_argument("invalid opening response window or fallback");
 }
 
+template<std::size_t Size>
+class SaturationCache {
+    struct Entry { double input = -1.0, value{}; };
+    std::array<Entry, Size> entries_{};
+public:
+    template<class Score>
+    double get(double input, const Score& score) {
+        auto bits = std::bit_cast<std::uint64_t>(input);
+        bits ^= bits >> 32;
+        bits ^= bits >> 16;
+        bits ^= bits >> 8;
+        auto& entry = entries_[bits % Size];
+        if (std::bit_cast<std::uint64_t>(input) != std::bit_cast<std::uint64_t>(entry.input))
+            entry = {input, score(input)};
+        return entry.value;
+    }
+};
+
+struct ResponseProfiles {
+    SaturationCache<256> price, quantity, queue;
+};
+
+class ImpactPairScorer {
+public:
+    OpeningPairWinner score(const OpeningCandidate& candidate, const OpeningPairOptions& pair) {
+        const std::array input{candidate.seconds, candidate.events, candidate.best_distance};
+        std::array<Entry*, input.size()> slots{};
+        std::array<double, input.size()> exponent{};
+        std::array<std::size_t, input.size()> missing{};
+        std::size_t count = 0;
+        for (std::size_t term = 0; term < input.size(); ++term) {
+            const auto key = std::bit_cast<std::uint64_t>(input[term]);
+            const auto hash = (key ^ (key >> 27)) * 0x9e3779b97f4a7c15ULL;
+            auto& entry = cache_[term][hash >> 53];
+            slots[term] = &entry;
+            if (entry.key == key) continue;
+            missing[count] = term;
+            if (term == 0) exponent[count] = -power(input[term] / pair.wall_scale, pair.power);
+            if (term == 1) exponent[count] = -power(input[term] / pair.event_scale, pair.power);
+            if (term == 2) exponent[count] = -input[term] / pair.quantity_scale;
+            ++count;
+        }
+        if (count) {
+            phase_exp(std::span(exponent).first(count));
+            for (std::size_t i = 0; i < count; ++i) {
+                const auto term = missing[i];
+                *slots[term] = {std::bit_cast<std::uint64_t>(input[term]), exponent[i]};
+            }
+        }
+        const auto time = std::sqrt(slots[0]->value * slots[1]->value);
+        const auto quantity = slots[2]->value;
+        return {candidate, power(time, pair.time_weight) * power(quantity, pair.quantity_weight),
+            time, quantity, opening_missing};
+    }
+
+private:
+    struct Entry {
+        std::uint64_t key = UINT64_MAX;
+        double value{};
+    };
+    std::array<std::array<Entry, 2048>, 3> cache_{};
+};
+
 std::array<double, 3> response_profile(const OpeningCandidateStock& stock, const OpeningCandidate& candidate,
-    const OpeningResponseOptions& options) {
+    const OpeningResponseOptions& options, ResponseProfiles& profiles) {
     const auto& cancel = stock.retreats[candidate.retreat];
     const auto& old = stock.orders[cancel.owner];
     const auto& next = stock.orders[candidate.replacement];
-    auto chase = saturation(candidate.directed, options.price_scale);
-    const auto shrink = saturation(static_cast<double>(std::max<Integer>(cancel.remaining - next.life->quantity, 0))
-        / static_cast<double>(cancel.remaining), options.quantity_reduction_scale);
-    const auto retreat = next.order->has_add()
-        ? std::max(saturation(-candidate.directed, options.price_scale), shrink)
-        : shrink;
-    if (!next.order->has_add() && options.active_priority_only) {
+    const auto price = [&](double delta) {
+        return delta <= 0.0 ? 0.0 : profiles.price.get(delta, [&](double value) {
+            return saturation(value, options.price_scale);
+        });
+    };
+    auto chase = price(candidate.directed);
+    const auto reduction = static_cast<double>(std::max<Integer>(cancel.remaining - next.life->quantity, 0))
+        / static_cast<double>(cancel.remaining);
+    const auto shrink = reduction == 0.0 ? 0.0 : profiles.quantity.get(reduction, [&](double value) {
+        return saturation(value, options.quantity_reduction_scale);
+    });
+    const bool displayed = next.order->has_add();
+    const auto retreat = displayed ? std::max(price(-candidate.directed), shrink) : shrink;
+    if (!displayed && options.active_priority_only) {
         const auto opponent = next.prestate->before.sides[1 - side_index(old.side)].levels[0].price;
         chase = opponent > 0 ? numpy_saturation(static_cast<int>(old.side) * static_cast<double>(opponent - old.life->price),
             tick * options.marketability_scale) : opening_missing;
     }
     const auto before = cancel.prestate->qty_ahead, after = next.prestate->qty_ahead;
-    const auto queue = before > 0 && after >= 0
-        ? saturation(static_cast<double>(std::max<Integer>(before - after, 0)) / static_cast<double>(before),
-            options.queue_improvement_scale) : 0.0;
+    const auto queue = before > after && after >= 0
+        ? profiles.queue.get(static_cast<double>(before - after) / static_cast<double>(before),
+            [&](double value) { return saturation(value, options.queue_improvement_scale); }) : 0.0;
     return {chase, retreat, queue};
 }
 
@@ -688,15 +833,31 @@ public:
         if (time == time_ && sequence == sequence_) return;
         time_ = time;
         sequence_ = sequence;
-        const auto [first, last] = query::causal_window_v1(index.time.begin(), index.time.end(),
-            std::max(start, time - options.lookback_ns), time, std::numeric_limits<Integer>::min(), sequence,
-            [](Integer ts) { return ts; }, [&](const Integer& ts) { return index.sequence[&ts - index.time.data()]; });
-        left = static_cast<std::int32_t>(first - index.time.begin());
-        right = static_cast<std::int32_t>(last - index.time.begin());
+        const auto hash = static_cast<std::uint64_t>(sequence) * 0x9e3779b97f4a7c15ULL
+            ^ static_cast<std::uint64_t>(time);
+        auto& range = ranges_[hash >> 53];
+        if (range.time != time || range.sequence != sequence) {
+            const auto [first, last] = query::causal_window_v1(index.time.begin(), index.time.end(),
+                std::max(start, time - options.lookback_ns), time, std::numeric_limits<Integer>::min(), sequence,
+                [](Integer ts) { return ts; }, [&](const Integer& ts) { return index.sequence[&ts - index.time.data()]; });
+            range = {time, sequence, static_cast<std::int32_t>(first - index.time.begin()),
+                static_cast<std::int32_t>(last - index.time.begin())};
+        }
+        left = range.left;
+        right = range.right;
         if (++generation_ == 0) {
             for (auto& entry : cache_) entry.generation = 0;
+            for (auto& lane : root_)
+                for (auto& entry : lane) entry.generation = 0;
             ++generation_;
         }
+    }
+
+    std::int32_t maximum(const OpeningResponseIndex& index, std::size_t side, std::size_t rule) {
+        auto& entry = root_[side][rule];
+        if (entry.generation != generation_)
+            entry = {generation_, index.maxima(side, rule).maximum(left, right)};
+        return entry.position;
     }
 
     double decay(const OpeningResponseIndex& index, std::int32_t event, const OpeningResponseOptions& options) {
@@ -717,9 +878,15 @@ public:
     }
 
     std::int32_t left{}, right{};
+    ResponseProfiles profiles;
 
 private:
+    struct Range {
+        Integer time = std::numeric_limits<Integer>::min(), sequence{};
+        std::int32_t left{}, right{};
+    };
     struct Entry { std::uint32_t generation{}; std::int32_t event; double value; };
+    struct Root { std::uint32_t generation{}; std::int32_t position; };
     struct AxisEntry { Integer gap = std::numeric_limits<Integer>::min(); double value{}; };
     using AxisCache = std::array<AxisEntry, 2048>;
     template<class Convert>
@@ -729,16 +896,23 @@ private:
         return entry.value;
     }
     std::array<Entry, 4096> cache_{};
+    std::array<std::array<Root, 12>, 2> root_{};
+    std::array<Range, 2048> ranges_{};
     AxisCache wall_cache_, event_cache_;
     Integer time_ = std::numeric_limits<Integer>::min(), sequence_ = std::numeric_limits<Integer>::min();
     std::uint32_t generation_{};
 };
 
-OpeningChainLink score_responses(const OpeningCandidateStock& stock, const OpeningPairWinner& edge,
+template<bool Unified>
+auto score_responses(const OpeningCandidateStock& stock, const OpeningPairWinner& edge,
     const OpeningResponseIndex& index, const OpeningResponseOptions& options, ResponseWindow& window,
     std::span<const OpeningPairWinner> incumbents = {}) {
-    const bool unified = incumbents.empty();
-    OpeningChainLink output{edge, {}, options.no_shock_score};
+    std::array<OpeningResponseEvidence, opening_impact_response_ids.size()> responses{};
+    double unified_response = options.no_shock_score;
+    const auto output = [&] {
+        if constexpr (Unified) return OpeningChainLink{edge, responses, unified_response};
+        else return responses;
+    };
     const auto& cancel = stock.retreats[edge.candidate.retreat];
     const auto& old = stock.orders[cancel.owner];
     const auto& next = stock.orders[edge.candidate.replacement];
@@ -746,8 +920,8 @@ OpeningChainLink score_responses(const OpeningCandidateStock& stock, const Openi
     const auto sequence = std::min(cancel.sequence, next.life->submit_seq);
     window.reset(index, stock.window.start, time, sequence, options);
     const auto left = window.left, right = window.right;
-    if (left == right) return output;
-    const auto action = response_profile(stock, edge.candidate, options);
+    if (left == right) return output();
+    const auto action = response_profile(stock, edge.candidate, options, window.profiles);
     const auto side = side_index(old.side);
     const auto triggers = index.triggers();
     const query::ExcludedTriggers excluded{old.life->order_id, next.life->order_id, true};
@@ -755,16 +929,17 @@ OpeningChainLink score_responses(const OpeningCandidateStock& stock, const Openi
     std::array<query::ImpactChoiceV1, 6> best{};
     const std::array weights{std::clamp(edge.score * action[0], 0.0, 1.0),
         std::clamp(edge.score * action[1], 0.0, 1.0), std::clamp(edge.score * action[2], 0.0, 1.0)};
-    for (std::size_t rule = unified ? 0 : 4; rule < profile_for_rule.size(); ++rule) {
+    const auto bind_rule = [&]<std::size_t Rule>() {
+        constexpr auto rule = Rule;
         const auto weight = weights[profile_for_rule[rule]];
-        if (!(weight > 0.0)) continue;
-        const auto factor = factor_for_rule[rule];
-        const auto floor = unified ? (rule < 4 ? output.unified_response : 0.0)
+        if (!(weight > 0.0)) return;
+        constexpr auto factor = factor_for_rule[rule];
+        const auto floor = Unified ? (rule < 4 ? unified_response : 0.0)
             : std::max(incumbents[factor].score, best[factor].value);
         // 强度上界与最大可能衰减 1 仍达不到门槛时，跳过该规则的索引与衰减。
         // 等分保留，后续仍用原来的序号及规则优先级。
         const auto maximum = index.maximum_strength[side][rule];
-        if (!(maximum > 0.0) || std::min(maximum * weight, 1.0) < floor) continue;
+        if (!(maximum > 0.0) || std::min(maximum * weight, 1.0) < floor) return;
         const auto& strength = index.strengths[side][rule];
         query::ImpactChoiceV1 hit;
         const auto product = [&](double amplitude, double time_weight) {
@@ -778,36 +953,40 @@ OpeningChainLink score_responses(const OpeningCandidateStock& stock, const Openi
             return upper >= floor && (upper > hit.value
                 || (upper == hit.value && index.sequence[latest] > hit.sequence));
         };
+        const auto eligible = [&](std::int32_t i) {
+            const auto ids = triggers.at(i);
+            return std::none_of(ids.begin(), ids.end(), [&](auto id) {
+                return id == excluded.first || id == excluded.second;
+            });
+        };
         const auto scan = [&](std::int32_t begin, std::int32_t end) {
             for (auto i = end; i-- > begin;) {
                 if (!(strength[i] > 0.0) || !can_win(product(strength[i], 1.0), i)) continue;
-                const auto ids = triggers.at(i);
-                if (std::none_of(ids.begin(), ids.end(), [&](auto id) {
-                        return id == excluded.first || id == excluded.second;
-                    })) score_at(i);
+                if (eligible(i)) score_at(i);
             }
         };
-        if (right - left <= 32) scan(left, right);
+        if (right - left <= response_block) scan(left, right);
         else {
-            const auto& maxima = index.exclusions(side, rule);
+            const auto& maxima = index.maxima(side, rule);
             std::array<std::pair<std::int32_t, std::int32_t>, 32> pending;
             std::size_t count = 0;
             auto begin = left, end = right;
+            bool root = true;
             for (;;) {
-                if (end - begin <= 32) {
+                if (end - begin <= response_block) {
                     scan(begin, end);
-                } else if (const auto max = maxima.query(begin, end, excluded); max >= 0) {
-                    // Monotone axes bound the rounded product by using the
-                    // largest eligible strength and the latest decay.
+                } else if (const auto max = root ? window.maximum(index, side, rule) : maxima.maximum(begin, end); max >= 0) {
+                    // 未排除的最大强度只作上界，证据仍用原来的触发订单约束。
                     const auto upper = product(strength[max], decay(end - 1));
                     if (can_win(upper, end - 1)) {
-                        score_at(max);
+                        if (eligible(max)) score_at(max);
                         if (can_win(upper, end - 1)) {
                             const auto middle = begin + (end - begin) / 2;
-                            const auto aligned = middle / 32 * 32;
+                            const auto aligned = middle / response_block * response_block;
                             const auto split = aligned > begin ? aligned : middle;
                             pending[count++] = {begin, split};
                             begin = split;
+                            root = false;
                             continue;
                         }
                     }
@@ -818,14 +997,19 @@ OpeningChainLink score_responses(const OpeningCandidateStock& stock, const Openi
                 end = last;
             }
         }
-        if (hit.kind < 0) continue;
-        if (unified) output.unified_response = std::max(output.unified_response, hit.value);
-        if (rule < 4) continue;
-        best[factor].consider(hit.value, hit.sequence, hit.kind);
-        if (best[factor].kind == hit.kind && best[factor].sequence == hit.sequence)
-            output.responses[factor] = {hit.sequence, static_cast<std::int32_t>(rule), hit.value};
-    }
-    return output;
+        if (hit.kind < 0) return;
+        if constexpr (Unified) unified_response = std::max(unified_response, hit.value);
+        if constexpr (rule >= 4) {
+            best[factor].consider(hit.value, hit.sequence, hit.kind);
+            if (best[factor].kind == hit.kind && best[factor].sequence == hit.sequence)
+                responses[factor] = {hit.sequence, static_cast<std::int32_t>(rule), hit.value};
+        }
+    };
+    constexpr std::size_t first_rule = Unified ? 0 : 4;
+    [&]<std::size_t... Rules>(std::index_sequence<Rules...>) {
+        (bind_rule.template operator()<first_rule + Rules>(), ...);
+    }(std::make_index_sequence<profile_for_rule.size() - first_rule>{});
+    return output();
 }
 
 }  // namespace
@@ -836,7 +1020,7 @@ std::vector<OpeningChainLink> complete_opening_chain_links(const OpeningCandidat
     std::vector<OpeningChainLink> links;
     links.reserve(winners.size());
     ResponseWindow window;
-    for (const auto& winner : winners) links.push_back(score_responses(stock, winner, index, options, window));
+    for (const auto& winner : winners) links.push_back(score_responses<true>(stock, winner, index, options, window));
     return links;
 }
 
@@ -870,36 +1054,48 @@ OpeningFactorReduction<opening_impact_response_ids.size()> opening_impact_respon
             if (evidence) evidence(j, winner, selected.hits[j]);
         }
     };
-    const OpeningMatchOptions match{OpeningPairSequence::both, OpeningPairQuantity::either, false, false, false};
-    const auto score_retreat = [&](std::size_t retreat, ResponseWindow& window, Selection& selected) {
+    struct Scratch { ResponseWindow window; ImpactPairScorer pairs; };
+    using CandidateRange = std::span<const std::size_t>;
+    const auto score_retreat = [&](std::size_t retreat, CandidateRange range, Scratch& scratch, Selection& selected) {
         for (auto& winner : selected.winners) winner.score = -1.0;
         OpeningCandidateCounts ignored;
-        visit_candidate_window(stock, pair, retreat, candidate_range(stock, pair, retreat), ignored, [&](const auto& candidate) {
-            const auto quality = score_pair(stock, candidate, pair, match);
+        double minimum = -1.0;
+        visit_candidate_window<false, true>(stock, pair, retreat, range, ignored, [&](const auto& candidate) {
+            const auto quality = scratch.pairs.score(candidate, pair);
             // 每个冲击分数都由链接质量乘以 [0, 1] 内的数得到。
-            if (std::all_of(selected.winners.begin(), selected.winners.end(),
-                    [&](const auto& prior) { return prior.score > quality.score; })) return;
-            const auto response = score_responses(stock, quality, index, options, window, selected.winners);
+            if (minimum > quality.score) return;
+            const auto responses = score_responses<false>(stock, quality, index, options, scratch.window, selected.winners);
+            bool minimum_changed = false;
             for (std::size_t j = 0; j < n; ++j) {
                 auto edge = quality;
-                edge.score = response.responses[j].score;
+                edge.score = responses[j].score;
                 if (better(stock, edge, selected.winners[j])) {
+                    minimum_changed |= selected.winners[j].score == minimum && edge.score > minimum;
                     selected.winners[j] = edge;
-                    selected.hits[j] = response.responses[j];
+                    selected.hits[j] = responses[j];
                 }
+            }
+            if (minimum_changed) {
+                minimum = std::min_element(selected.winners.begin(), selected.winners.end(),
+                    [](const auto& a, const auto& b) { return a.score < b.score; })->score;
             }
         });
     };
     const auto retreats = stock.retreats.size();
-    const auto buffered = retreats * sizeof(Selection);
+    const auto buffered = retreats * (sizeof(Selection) + sizeof(CandidateRange) + sizeof(std::uint64_t));
     const auto bytes = std::max<Integer>(workspace_bytes, 0);
     int limit = 1;
     std::vector<std::size_t> boundaries{0};
+    std::vector<CandidateRange> ranges;
+    std::vector<std::uint64_t> cumulative;
     if (idle_slots && retreats >= 16 && buffered < static_cast<std::uint64_t>(bytes)) {
-        const auto workers_fit = (bytes - buffered) / sizeof(ResponseWindow);
-        std::vector<std::uint64_t> cumulative(retreats + 1);
-        for (std::size_t i = 0; i < retreats; ++i)
-            cumulative[i + 1] = cumulative[i] + candidate_range(stock, pair, i).size();
+        const auto workers_fit = (bytes - buffered) / sizeof(Scratch);
+        ranges.reserve(retreats);
+        cumulative.resize(retreats + 1);
+        for (std::size_t i = 0; i < retreats; ++i) {
+            ranges.push_back(candidate_range(stock, pair, i));
+            cumulative[i + 1] = cumulative[i] + ranges.back().size();
+        }
         if (workers_fit >= 2 && cumulative.back() >= 16'384) {
             limit = std::min<std::size_t>(16, workers_fit);
             const auto target = (cumulative.back() - 1) / (4 * limit) + 1;
@@ -908,10 +1104,10 @@ OpeningFactorReduction<opening_impact_response_ids.size()> opening_impact_respon
         }
     }
     if (boundaries.size() == 1) {
-        ResponseWindow window;
+        Scratch scratch;
         Selection selected;
         for (std::size_t i = 0; i < retreats; ++i) {
-            score_retreat(i, window, selected);
+            score_retreat(i, ranges.empty() ? candidate_range(stock, pair, i) : ranges[i], scratch, selected);
             attribute(selected);
         }
         if (workers) *workers = 1;
@@ -920,18 +1116,16 @@ OpeningFactorReduction<opening_impact_response_ids.size()> opening_impact_respon
         const auto blocks = boundaries.size() - 1;
         limit = std::min<std::size_t>(limit, blocks);
         std::vector<Selection> selected(retreats);
-        std::vector<std::unique_ptr<ResponseWindow>> windows(limit);
+        std::vector<std::unique_ptr<Scratch>> scratch(limit);
         const auto dispatch = opening_cpp::largest_blocks_first(blocks, [&](std::size_t block) {
-            std::size_t work = 0;
-            for (auto i = boundaries[block]; i < boundaries[block + 1]; ++i) work += candidate_range(stock, pair, i).size();
-            return work;
+            return cumulative[boundaries[block + 1]] - cumulative[boundaries[block]];
         });
         OpeningWorkerLease slots(idle_slots, limit - 1);
         const auto used = score_opening_blocks(blocks, slots, limit, [&](int worker, std::size_t job) {
-            auto& window = windows[worker];
-            if (!window) window = std::make_unique<ResponseWindow>();
+            auto& local = scratch[worker];
+            if (!local) local = std::make_unique<Scratch>();
             const auto block = dispatch[job];
-            for (auto i = boundaries[block]; i < boundaries[block + 1]; ++i) score_retreat(i, *window, selected[i]);
+            for (auto i = boundaries[block]; i < boundaries[block + 1]; ++i) score_retreat(i, ranges[i], *local, selected[i]);
         });
         if (workers) *workers = used;
         for (const auto& row : selected) attribute(row);
@@ -950,31 +1144,14 @@ struct BboQuoteAxis {
     std::vector<std::size_t> moves;
     std::vector<Integer> times, sequences;
     std::vector<double> strengths;
+    std::vector<Integer> bids, asks;
+    std::vector<std::uint8_t> retreat_mask;
     bool ordered_sequence;
 };
 
 struct BboAction {
     Integer time, sequence, old_id;
     auto key() const { return std::tuple(time, sequence, old_id); }
-};
-
-// Inputs are the already-rounded arguments to the same frozen functions.
-template<std::size_t Size>
-class BboSaturationCache {
-    struct Entry { double input = -1.0, value{}; };
-    std::array<Entry, Size> entries_{};
-public:
-    template<class Score>
-    double get(double input, const Score& score) {
-        auto bits = std::bit_cast<std::uint64_t>(input);
-        bits ^= bits >> 32;
-        bits ^= bits >> 16;
-        bits ^= bits >> 8;
-        auto& entry = entries_[bits % Size];
-        if (std::bit_cast<std::uint64_t>(input) != std::bit_cast<std::uint64_t>(entry.input))
-            entry = {input, score(input)};
-        return entry.value;
-    }
 };
 
 BboAction bbo_action(const OpeningCandidateStock& stock, std::size_t c, std::size_t replacement) {
@@ -1124,8 +1301,8 @@ private:
 };
 
 struct BboAmplitudeCache {
-    BboSaturationCache<64> chase, price;
-    BboSaturationCache<1024> quantity;
+    SaturationCache<64> chase, price;
+    SaturationCache<1024> quantity;
 };
 
 std::array<double, 2> bbo_amplitudes(const OpeningCandidateStock& stock, const OpeningCandidate& row,
@@ -1160,39 +1337,49 @@ std::array<double, 2> bbo_amplitudes(const OpeningCandidateStock& stock, const O
 
 struct BboEdge { std::int32_t quote, retreat, replacement; double score; };
 
-struct BboRetreatWindow { std::size_t retreat, first, last; };
+struct BboRetreatWindow {
+    std::size_t retreat, first, last, lane_rank;
+    sweep::QuoteWindow lifetime{};
+};
+
+struct BboActionWindows {
+    std::vector<sweep::QuoteWindow> submits, cancels;
+    std::vector<std::size_t> submit_cut, cancel_cut;
+    std::size_t maximum{};
+};
 
 class BboReplacementWeights {
 public:
-    void prepare(const BboQuoteAxis& axis, std::span<const OpeningBboMove> moves, const OpeningPairOptions& pair,
+    void prepare(const BboQuoteAxis& axis, const OpeningPairOptions& pair,
         sweep::QuoteWindow window, const BboAction& action, bool buy, const BboOldOrder* old) {
         first = window.first;
         values.resize(window.last - first);
         const auto tiles = (values.size() + sweep::tile_width - 1) / sweep::tile_width;
         retreat.assign(tiles, 0);
         maximum.assign(tiles, {});
-        prices.assign(old ? 0 : tiles, {INT64_MAX, INT64_MIN});
+        prices.assign(old ? 0 : tiles, buy ? INT64_MAX : INT64_MIN);
         maximum_by_kind = {};
+        const auto& opposing = buy ? axis.asks : axis.bids;
+        const auto mask = buy ? 1U : 2U;
         for (std::size_t i = 0; i < values.size(); ++i) {
-            const auto& move = moves[axis.moves[first + i]];
-            values[i] = (old ? old->covers(move, action.sequence) : move.sequence < action.sequence)
-                ? opening_cpp::OpeningBboWindow::decay_argument(action.time - move.timestamp,
-                    action.sequence - move.sequence - 1, pair.wall_scale, pair.event_scale, pair.power, power)
+            const auto rank = first + i;
+            const auto eligible = !old || (buy ? old->price < opposing[rank] : old->price > opposing[rank]);
+            // 有单据的窗口已经按生命周期和动作序号裁过，只剩对手价检查。
+            values[i] = eligible
+                ? opening_cpp::OpeningBboWindow::decay_argument(action.time - axis.times[rank],
+                    action.sequence - axis.sequences[rank] - 1, pair.wall_scale, pair.event_scale, pair.power, power)
                 : -std::numeric_limits<double>::infinity();
         }
         phase_exp(values);
         for (std::size_t i = 0; i < values.size(); ++i) {
-            const auto& move = moves[axis.moves[first + i]];
-            const auto kind = static_cast<unsigned>(buy ? move.delta <= 0 : move.delta >= 0);
+            const auto rank = first + i;
+            const auto kind = static_cast<unsigned>((axis.retreat_mask[rank] & mask) != 0);
             const auto tile = i / sweep::tile_width;
-            values[i] *= axis.strengths[first + i];
+            values[i] *= axis.strengths[rank];
             retreat[tile] |= kind << (i % sweep::tile_width);
             maximum[tile][kind] = std::max(maximum[tile][kind], values[i]);
             maximum_by_kind[kind] = std::max(maximum_by_kind[kind], values[i]);
-            if (!old) {
-                prices[tile][0] = std::min(prices[tile][0], move.ask);
-                prices[tile][1] = std::max(prices[tile][1], move.bid);
-            }
+            if (!old) prices[tile] = buy ? std::min(prices[tile], opposing[rank]) : std::max(prices[tile], opposing[rank]);
         }
     }
 
@@ -1200,21 +1387,51 @@ public:
     std::vector<double> values;
     std::vector<std::uint32_t> retreat;
     std::vector<std::array<double, 2>> maximum;
-    std::vector<std::array<Integer, 2>> prices;
+    std::vector<Integer> prices;
     std::array<double, 2> maximum_by_kind{};
 };
 
+class BboCancelWeightCache {
+    struct Entry {
+        std::once_flag initialize;
+        std::atomic_bool ready{false};
+        BboReplacementWeights weights;
+    };
+
+public:
+    static Integer workspace(std::size_t cancels, std::size_t quote_width) {
+        return static_cast<Integer>(cancels) * (sizeof(Entry) + 24 * static_cast<Integer>(quote_width));
+    }
+
+    explicit BboCancelWeightCache(std::size_t cancels) : entries_(std::make_unique<Entry[]>(cancels)) {}
+
+    template<class Prepare>
+    const BboReplacementWeights& get(std::size_t cancel, const Prepare& prepare) {
+        auto& entry = entries_[cancel];
+        if (!entry.ready.load(std::memory_order_acquire)) {
+            std::call_once(entry.initialize, [&] {
+                prepare(entry.weights);
+                entry.ready.store(true, std::memory_order_release);
+            });
+        }
+        return entry.weights;
+    }
+
+private:
+    std::unique_ptr<Entry[]> entries_;
+};
+
 struct BboReplacementCandidate {
-    std::size_t retreat, last_replacement;
+    std::size_t retreat, last_replacement, lane_rank;
     sweep::QuoteWindow quotes;
     std::array<double, 2> amplitude;
 };
 
 bool collect_bbo_replacement_shard(const OpeningCandidateStock& stock, const OpeningBboOptions& options,
     const BboQuoteAxis& axis, std::span<const OpeningBboMove> moves, std::span<const std::size_t> replacements,
-    std::span<const BboRetreatWindow> candidates, std::span<const sweep::QuoteWindow> cancel_windows,
-    std::span<const sweep::QuoteWindow> submit_windows, std::size_t begin, std::size_t end, std::size_t quote_width,
-    std::size_t cache_slots, OpeningGraphBudget& budget, std::vector<BboEdge>& edges,
+    std::span<const BboRetreatWindow> candidates, const BboActionWindows& windows, std::size_t begin,
+    std::size_t end, std::size_t quote_width, std::size_t cache_slots, BboCancelWeightCache* cancel_weights,
+    OpeningGraphBudget& budget, std::vector<BboEdge>& edges,
     OpeningGraphBudget::Reservation& retained, OpeningBboDiagnostics* diagnostics, Integer reserved_edge_bytes) {
     struct EarlyWeights {
         std::size_t retreat = SIZE_MAX;
@@ -1225,7 +1442,8 @@ bool collect_bbo_replacement_shard(const OpeningCandidateStock& stock, const Ope
     try {
         scratch.grow(static_cast<Integer>(candidates.size())
             * (4 * sizeof(std::size_t) + sizeof(BboReplacementCandidate))
-            + static_cast<Integer>(cache_slots + 2) * (sizeof(EarlyWeights) + 24 * static_cast<Integer>(quote_width))
+            + static_cast<Integer>((cancel_weights ? 0 : cache_slots) + 2)
+                * (sizeof(EarlyWeights) + 24 * static_cast<Integer>(quote_width))
             + 2 * sweep::ReplacementWinnersV1::bytes_per_quote * quote_width + sizeof(BboAmplitudeCache));
     } catch (const OpeningBudgetExceeded&) {
         return false;
@@ -1240,7 +1458,7 @@ bool collect_bbo_replacement_shard(const OpeningCandidateStock& stock, const Ope
     // A scheduling block can contain arbitrarily many window pairs. Only one
     // replacement's cancels are buffered, and that workspace is reused per rank.
     admitted.reserve(candidates.size());
-    std::vector<EarlyWeights> early(cache_slots);
+    std::vector<EarlyWeights> early(cancel_weights ? 0 : cache_slots);
     BboAmplitudeCache amplitudes;
     BboReplacementWeights at_submit, mixed_clock;
     sweep::ReplacementWinnersV1 winners;
@@ -1262,7 +1480,7 @@ bool collect_bbo_replacement_shard(const OpeningCandidateStock& stock, const Ope
         const auto next = replacements[rank];
         const auto& life = *stock.orders[next].life;
         const auto raw_window = [&](std::size_t c, const BboAction& action) {
-            return action.time == stock.retreats[c].timestamp ? cancel_windows[c] : submit_windows[next];
+            return action.time == stock.retreats[c].timestamp ? windows.cancels[c] : windows.submits[next];
         };
         const auto action_key = [&](std::int32_t c) {
             const auto action = bbo_action(stock, c, next);
@@ -1273,12 +1491,14 @@ bool collect_bbo_replacement_shard(const OpeningCandidateStock& stock, const Ope
         double largest = options.penalty;
         admitted.clear();
         for (const auto index : active) {
-            const auto c = candidates[index].retreat;
+            const auto& candidate = candidates[index];
+            const auto c = candidate.retreat;
             const auto action = bbo_action(stock, c, next);
-            const auto old = bbo_old_order(stock, c);
-            const auto quotes = clip_bbo_window(axis, raw_window(c, action), old, action.sequence);
-            if (quotes.first == quotes.last) continue;
-            visit_candidate_window(stock, options.pair, c, replacements.subspan(rank, 1), discarded,
+            const auto raw = raw_window(c, action);
+            const sweep::QuoteWindow quotes{std::max(raw.first, candidate.lifetime.first),
+                std::min({raw.last, candidate.lifetime.last, windows.cancel_cut[c], windows.submit_cut[next]})};
+            if (quotes.first >= quotes.last) continue;
+            visit_candidate_window<false>(stock, options.pair, c, replacements.subspan(rank, 1), discarded,
                 [&](const OpeningCandidate& row) {
                     const auto amplitude = bbo_amplitudes(stock, row, options, amplitudes);
                     const auto top = std::max(amplitude[0], amplitude[1]);
@@ -1287,7 +1507,7 @@ bool collect_bbo_replacement_shard(const OpeningCandidateStock& stock, const Ope
                         largest = top;
                         seed = admitted.size();
                     }
-                    admitted.push_back({c, candidates[index].last, quotes, amplitude});
+                    admitted.push_back({c, candidate.last, candidate.lane_rank, quotes, amplitude});
                     support.first = std::min(support.first, quotes.first);
                     support.last = std::max(support.last, quotes.last);
                 });
@@ -1341,24 +1561,31 @@ bool collect_bbo_replacement_shard(const OpeningCandidateStock& stock, const Ope
             if (action.time != life.submit_ts || action.sequence != life.submit_seq) {
                 const auto* weights = &mixed_clock;
                 if (action.time == cancel.timestamp && action.sequence == cancel.sequence) {
-                    auto& cached = early[row.retreat % early.size()];
-                    if (cached.retreat == row.retreat) {
-                        weights = &cached.weights;
-                    } else if (cached.last_replacement <= rank) {
-                        cached.weights.prepare(axis, moves, options.pair, window, action, old.buy, &old);
-                        cached.retreat = row.retreat;
-                        cached.last_replacement = row.last_replacement;
-                        weights = &cached.weights;
+                    const auto prepare = [&](auto& target) {
+                        target.prepare(axis, options.pair, row.quotes, action, old.buy, &old);
+                    };
+                    if (cancel_weights) {
+                        weights = &cancel_weights->get(row.lane_rank, prepare);
+                    } else {
+                        auto& cached = early[row.retreat % early.size()];
+                        if (cached.retreat != row.retreat && cached.last_replacement <= rank) {
+                            prepare(cached.weights);
+                            cached.retreat = row.retreat;
+                            cached.last_replacement = row.last_replacement;
+                        }
+                        if (cached.retreat == row.retreat) weights = &cached.weights;
                     }
                 }
                 if (weights == &mixed_clock) {
-                    mixed_clock.prepare(axis, moves, options.pair, row.quotes, action, old.buy, &old);
+                    mixed_clock.prepare(axis, options.pair, row.quotes, action, old.buy, &old);
                 }
                 if (!defeated(weights->maximum_by_kind, first, last)) apply(*weights, first, last);
                 return;
             }
             if (!submit_prepared) {
-                at_submit.prepare(axis, moves, options.pair, window, action, old.buy, nullptr);
+                const sweep::QuoteWindow needed{std::max(window.first, support.first),
+                    std::min({window.last, support.last, windows.submit_cut[next]})};
+                at_submit.prepare(axis, options.pair, needed, action, old.buy, nullptr);
                 submit_prepared = true;
             }
             if (defeated(at_submit.maximum_by_kind, first, last)) return;
@@ -1369,7 +1596,7 @@ bool collect_bbo_replacement_shard(const OpeningCandidateStock& stock, const Ope
                 const auto upper = std::max(top[0] * amplitude[0], top[1] * amplitude[1]);
                 if (winners.defeats(left - support.first, right - support.first, upper)) {
                     if (diagnostics) diagnostics->dominated_products += right - left;
-                } else if (old.buy ? old.price < at_submit.prices[tile][0] : old.price > at_submit.prices[tile][1]) {
+                } else if (old.buy ? old.price < at_submit.prices[tile] : old.price > at_submit.prices[tile]) {
                     apply(at_submit, left, right);
                 } else {
                     for (auto quote = left; quote < right; ++quote) {
@@ -1671,11 +1898,7 @@ static OpeningBboMatches match_opening_bbo(const OpeningCandidateStock& stock, s
 
     OpeningBboMatches result;
     struct Winner { double value{}; BboAction action{}; Integer anchor = absent; };
-    struct ActionWindows {
-        std::vector<sweep::QuoteWindow> submits, cancels;
-        std::size_t maximum{};
-    };
-    std::array<ActionWindows, 2> action_windows;
+    std::array<BboActionWindows, 2> action_windows;
     struct Lane {
         std::vector<BboRetreatWindow> candidates;
         Integer work{};
@@ -1696,23 +1919,23 @@ static OpeningBboMatches match_opening_bbo(const OpeningCandidateStock& stock, s
                 || !(params.retreat_quantity_scale > 0.0) || !std::isfinite(params.retreat_quantity_scale)
                 || !(params.penalty >= 0.0 && params.penalty <= 1.0)) throw std::invalid_argument("invalid F42 scales or penalty");
         for (std::size_t side = 0; side < replacements.size(); ++side) {
-            const auto& axis = quotes[side ^ factor];
+            auto& axis = quotes[side ^ factor];
             const auto& replacement = replacements[side];
             if (axis.moves.empty() || replacement.empty()) continue;
             auto& lane = lanes[2 * factor + side];
             auto& [candidates, work, replacement_quote_width] = lane;
-            auto& [submits, cancels, max_quotes] = action_windows[side ^ factor];
+            auto& windows = action_windows[side ^ factor];
             // Both factors indexing this quote axis use the same action times and lookback.
-            if (submits.empty()) {
-                const auto prepare = [&](std::span<const Integer> times, auto& windows) {
-                    windows.resize(times.size());
+            if (windows.submits.empty()) {
+                const auto prepare = [&](std::span<const Integer> times, auto& ranges) {
+                    ranges.resize(times.size());
                     sweep::linear_windows_v1(axis.times, times, opening_pair_window_ns, [&](auto index, auto range) {
-                        windows[index] = range;
-                        max_quotes = std::max(max_quotes, range.last - range.first);
+                        ranges[index] = range;
+                        windows.maximum = std::max(windows.maximum, range.last - range.first);
                     });
                 };
-                prepare(submit_times, submits);
-                prepare(cancel_times, cancels);
+                prepare(submit_times, windows.submits);
+                prepare(cancel_times, windows.cancels);
             }
             const auto sequence_less = [&](auto a, auto b) {
                 return stock.orders[a].life->submit_seq < stock.orders[b].life->submit_seq;
@@ -1728,7 +1951,7 @@ static OpeningBboMatches match_opening_bbo(const OpeningCandidateStock& stock, s
                 const auto time = retreat.timestamp - params.pair.candidate_window_ns;
                 const auto quote_begin = std::lower_bound(axis.times.begin(), axis.times.end(),
                     sweep::window_start(time, opening_pair_window_ns));
-                const auto eligible = clip_bbo_window(axis, {std::size_t(quote_begin - axis.times.begin()), cancels[c].last},
+                const auto eligible = clip_bbo_window(axis, {std::size_t(quote_begin - axis.times.begin()), windows.cancels[c].last},
                     old, retreat.sequence);
                 auto quote = eligible.first;
                 while (quote < eligible.last && !old.covers(moves[axis.moves[quote]], retreat.sequence)) ++quote;
@@ -1741,7 +1964,8 @@ static OpeningBboMatches match_opening_bbo(const OpeningCandidateStock& stock, s
                 const auto last = std::upper_bound(first, replacement.end(), retreat.timestamp + params.pair.candidate_window_ns,
                     [&](Integer target, auto slot) { return target < submit_times[slot]; });
                 if (first == last) continue;
-                candidates.push_back({c, std::size_t(first - replacement.begin()), std::size_t(last - replacement.begin())});
+                candidates.push_back({c, std::size_t(first - replacement.begin()),
+                    std::size_t(last - replacement.begin()), candidates.size()});
                 work += last - first;
             }
             // Pay to bound the union of cancel-first and submit-first quote
@@ -1752,6 +1976,30 @@ static OpeningBboMatches match_opening_bbo(const OpeningCandidateStock& stock, s
                     replacement_quote_width = std::max(replacement_quote_width, range.last - range.first);
                 });
                 if (replacement_quote_width > sweep::ReplacementWinnersV1::maximum_quotes) replacement_quote_width = 0;
+                if (replacement_quote_width) {
+                    const auto cut = [&](Integer sequence) {
+                        return static_cast<std::size_t>(
+                            std::lower_bound(axis.sequences.begin(), axis.sequences.end(), sequence) - axis.sequences.begin());
+                    };
+                    if (windows.submit_cut.empty()) {
+                        windows.submit_cut.reserve(stock.orders.size());
+                        windows.cancel_cut.reserve(stock.retreats.size());
+                        for (const auto& order : stock.orders) windows.submit_cut.push_back(cut(order.life->submit_seq));
+                        for (const auto& cancel : stock.retreats) windows.cancel_cut.push_back(cut(cancel.sequence));
+                        axis.bids.reserve(axis.moves.size());
+                        axis.asks.reserve(axis.moves.size());
+                        axis.retreat_mask.reserve(axis.moves.size());
+                        for (const auto move : axis.moves) {
+                            axis.bids.push_back(moves[move].bid);
+                            axis.asks.push_back(moves[move].ask);
+                            axis.retreat_mask.push_back(static_cast<std::uint8_t>(
+                                (moves[move].delta <= 0 ? 1U : 0U) | (moves[move].delta >= 0 ? 2U : 0U)));
+                        }
+                    }
+                    for (auto& candidate : candidates)
+                        candidate.lifetime = clip_bbo_window(axis, {0, axis.moves.size()},
+                            bbo_old_order(stock, candidate.retreat), INT64_MAX);
+                }
             }
         }
     }
@@ -1837,7 +2085,19 @@ static OpeningBboMatches match_opening_bbo(const OpeningCandidateStock& stock, s
             const auto cache_total = std::accumulate(requested.begin(), requested.end(), Integer{},
                 [&](Integer sum, auto lane) { return sum + (lanes[lane].work ? cache_unit(lane) : 0); });
             const auto worker_limit = elastic ? std::min(scan_limit, int(blocks.size())) : slots.count();
-            const auto cache_limit = std::clamp<Integer>(budget.available() / 8 / worker_limit / cache_total, 1, 4096);
+            OpeningGraphBudget::Reservation cancel_cache_reservation(budget);
+            auto cache_remaining = budget.available() / 8;
+            std::array<std::unique_ptr<BboCancelWeightCache>, 4> cancel_cache;
+            for (const auto index : requested) {
+                const auto& lane = lanes[index];
+                if (!lane.replacement_quote_width) continue;
+                const auto bytes = BboCancelWeightCache::workspace(lane.candidates.size(), lane.replacement_quote_width);
+                if (bytes > cache_remaining) continue;
+                cancel_cache_reservation.grow(bytes);
+                cache_remaining -= bytes;
+                cancel_cache[index] = std::make_unique<BboCancelWeightCache>(lane.candidates.size());
+            }
+            const auto cache_limit = std::clamp<Integer>(cache_remaining / worker_limit / cache_total, 1, 4096);
             struct WorkerLane {
                 OpeningGraphBudget::Reservation cache_reservation;
                 BboAmplitudeCache amplitudes;
@@ -1863,7 +2123,7 @@ static OpeningBboMatches match_opening_bbo(const OpeningCandidateStock& stock, s
                     const auto cache_slots = std::clamp<Integer>(cache_unit(index) * cache_limit
                         / (128 + 24 * static_cast<Integer>(width)), 1, 4096);
                     if (collect_bbo_replacement_shard(stock, options[factor], axis, moves, replacements[side], candidates,
-                            windows.cancels, windows.submits, block.begin, block.end, width, cache_slots, budget, block.edges,
+                            windows, block.begin, block.end, width, cache_slots, cancel_cache[index].get(), budget, block.edges,
                             *block.retained, metrics, reserved_edge_bytes)) {
                         block.replacement_outer = true;
                         if (timings) block.finished = Clock::now();

@@ -586,6 +586,29 @@ void check_full(decltype(&opening_scored_orders) old, const char* runtime, bool 
             << " f40_sell_solve_s=" << timing[f40_sell_solve_ns] / 1e9
             << " f42_match_s=" << timing[f42_match_ns] / 1e9 << " overlap_s=" << overlap_ns / 1e9 << std::endl;
     }
+    if (asymmetric) {
+        const auto stock = prepare_opening_candidate_stock(replay, window);
+        const auto episodes = opening_f40_episodes(stock, p.f40_episode_seconds, p.f40_episode_events, p.f40.public_price);
+        const auto moves = opening_bbo_moves(replay, window);
+        const auto f40_bytes = opening_f40_graph_bytes(stock, episodes, p.f40, tight_budget);
+        const auto bbo_bytes = opening_bbo_graph_bytes(stock, moves, p.bbo, tight_budget);
+        const auto cap = f40_bytes + bbo_bytes - 1;
+        check(cap < tight_budget && cap >= std::max(f40_bytes, bbo_bytes), "invalid isolated-budget fixture");
+        OpeningWorkerSlots slots(3);
+        std::vector<Integer> reservations;
+        const OpeningGraphAdmission admit{cap, [&](Integer bytes, const auto& work) {
+            reservations.push_back(bytes);
+            work(bytes);
+        }};
+        std::uint64_t overlap_ns = 0;
+        const auto actual = opening_scored_orders_admitted(replay, window, p, {cap, &slots}, admit, overlap_ns);
+        check(overlap_ns == 0 && reservations == std::vector<Integer>({f40_bytes, bbo_bytes}),
+            "F42 started before the complete graph reservation was available");
+        verify_slots(slots, 3);
+        Audit audit;
+        compare_full(audit, expected, actual);
+        audit.report("isolated_graph_budget", 4);
+    }
     if (!measure) return;
     for (const int threads : {1, 4, 16}) {
         const auto label = std::string(asymmetric ? "f40_f42_overlap_" : "full_scoring_") + std::to_string(threads) + "T";
