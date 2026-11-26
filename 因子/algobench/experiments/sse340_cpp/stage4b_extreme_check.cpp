@@ -568,7 +568,7 @@ void check_full(decltype(&opening_scored_orders) old, const char* runtime, bool 
         const OpeningGraphAdmission admit{tight_budget, [&](Integer bytes, const auto& work) {
             ++graph_admissions;
             check(bytes > 0 && bytes <= tight_budget, "invalid estimated stock graph budget");
-            work(bytes);
+            work(bytes, [&](Integer requested) { return requested <= tight_budget; });
         }};
         const auto actual = opening_scored_orders_admitted(replay, window, p,
             {tight_budget, &slots, &timing}, admit, overlap_ns);
@@ -592,22 +592,46 @@ void check_full(decltype(&opening_scored_orders) old, const char* runtime, bool 
         const auto moves = opening_bbo_moves(replay, window);
         const auto f40_bytes = opening_f40_graph_bytes(stock, episodes, p.f40, tight_budget);
         const auto bbo_bytes = opening_bbo_graph_bytes(stock, moves, p.bbo, tight_budget);
-        const auto cap = f40_bytes + bbo_bytes - 1;
-        check(cap < tight_budget && cap >= std::max(f40_bytes, bbo_bytes), "invalid isolated-budget fixture");
-        OpeningWorkerSlots slots(3);
-        std::vector<Integer> reservations;
-        const OpeningGraphAdmission admit{cap, [&](Integer bytes, const auto& work) {
-            reservations.push_back(bytes);
-            work(bytes);
-        }};
-        std::uint64_t overlap_ns = 0;
-        const auto actual = opening_scored_orders_admitted(replay, window, p, {cap, &slots}, admit, overlap_ns);
-        check(overlap_ns == 0 && reservations == std::vector<Integer>({f40_bytes, bbo_bytes}),
-            "F42 started before the complete graph reservation was available");
-        verify_slots(slots, 3);
-        Audit audit;
-        compare_full(audit, expected, actual);
-        audit.report("isolated_graph_budget", 4);
+        struct AdmissionCase { int threads; bool guarded, available; };
+        for (const auto& [threads, guarded, available] : std::array{
+                AdmissionCase{1, false, true}, AdmissionCase{4, false, true}, AdmissionCase{16, false, true},
+                AdmissionCase{4, true, true}, AdmissionCase{16, true, true}, AdmissionCase{4, false, false}}) {
+            const auto cap = guarded ? std::max(f40_bytes, bbo_bytes) : f40_bytes + bbo_bytes / 4;
+            check(cap < tight_budget && cap >= bbo_bytes, "invalid isolated-budget fixture");
+            OpeningWorkerSlots slots(threads - 1);
+            std::vector<Integer> reservations;
+            const OpeningGraphAdmission admit{cap, [&](Integer bytes, const auto& work) {
+                reservations.push_back(bytes);
+                work(bytes, [&](Integer requested) {
+                    check(requested > 0 && requested <= cap, "replacement exceeded the matching pool");
+                    return available || requested <= bytes;
+                });
+            }};
+            OpeningBboDiagnostics diagnostics;
+            std::uint64_t overlap_ns = 0;
+            const auto actual = opening_scored_orders_admitted(replay, window, p, {cap, &slots}, admit,
+                overlap_ns, &diagnostics);
+            if (threads == 1 || !available) {
+                check(overlap_ns == 0 && reservations == std::vector<Integer>({f40_bytes, bbo_bytes}),
+                    "F42 started without an available worker and its complete budget");
+            } else {
+                check(overlap_ns > 0 && reservations == std::vector<Integer>{f40_bytes} &&
+                    diagnostics.f40_handoff_bytes > 0 && diagnostics.f40_handoff_bytes < f40_bytes,
+                    "F42 did not overlap after F40 returned unused workspace");
+                check((diagnostics.f40_handoff_bytes + bbo_bytes > cap) == guarded,
+                    "fixture did not exercise the expected concurrent memory envelope");
+            }
+            check(diagnostics.budget_retries == 0, "F42 exceeded its independent reservation");
+            verify_slots(slots, threads - 1);
+            Audit audit;
+            compare_full(audit, expected, actual);
+            audit.report("isolated_graph_budget", threads);
+            std::cout << "matching_handoff threads=" << threads << " cap=" << cap << " f40_initial=" << f40_bytes
+                << " f40_live=" << diagnostics.f40_handoff_bytes << " f42_budget=" << bbo_bytes
+                << " overlap_ns=" << overlap_ns << " f42_workers=" << diagnostics.scan_workers
+                << " retries=" << diagnostics.budget_retries << " budget_waits=" << diagnostics.shared_budget_waits
+                << std::endl;
+        }
     }
     if (!measure) return;
     for (const int threads : {1, 4, 16}) {

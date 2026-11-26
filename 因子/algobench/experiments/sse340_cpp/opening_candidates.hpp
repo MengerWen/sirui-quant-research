@@ -183,6 +183,8 @@ struct OpeningBboMatches {
 struct OpeningBboDiagnostics {
     Integer quote_positions{}, products{}, covered_positions{}, dominated_products{};
     int scan_workers = 1, assignment_workers = 1, budget_retries{};
+    unsigned shared_budget_waits{};
+    Integer f40_handoff_bytes{};
 };
 
 struct OpeningBboReplacementStats {
@@ -210,6 +212,7 @@ OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::s
     StreamTimings* timings, OpeningBboDiagnostics* diagnostics, OpeningBboReplacementStats* replacement_stats);
 OpeningBboMatches opening_bbo_matches_shared(const OpeningCandidateStock&, std::span<const OpeningBboMove>,
     const std::array<OpeningBboOptions, opening_bbo_ids.size()>&, opening_cpp::OpeningGraphBudget&,
-    OpeningWorkerSlots*, const OpeningOrderScoreSink&, StreamTimings*);
+    OpeningWorkerSlots*, const OpeningOrderScoreSink&, StreamTimings*, OpeningBboDiagnostics*,
+    OpeningBboMemoryGate*);
 
 }  // namespace sse340

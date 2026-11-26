@@ -34,7 +34,7 @@ F40Matching match_f40_opening_with_cost(const OpeningCandidateStock& stock, std:
     std::span<double> cost_maxima);
 F40Matching match_f40_opening_shared(const OpeningCandidateStock&, std::span<const F40Episode>,
     const F40CandidateOptions&, opening_cpp::OpeningGraphBudget&, OpeningWorkerSlots*, StreamTimings*,
-    const std::function<bool()>& start_concurrent_scan);
+    const std::function<bool(Integer, bool)>& start_concurrent_scan);
 
 struct OpeningF40Factors {
     OpeningFactorReduction<opening_f40_ids.size()> factors;

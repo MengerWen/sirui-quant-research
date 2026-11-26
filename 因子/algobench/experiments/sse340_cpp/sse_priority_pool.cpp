@@ -61,8 +61,21 @@ void PriorityPool::admit(std::uint64_t bytes) {
     peak_memory_ = std::max(peak_memory_, memory_ + matching_used_);
 }
 
-void PriorityPool::match_graph(Integer bytes, const std::function<void(Integer)>& work) {
+void PriorityPool::match_graph(Integer bytes, const std::function<void(Integer, const OpeningGraphResize&)>& work) {
     require(bytes > 0 && static_cast<std::uint64_t>(bytes) <= matching_bytes_, "invalid matching graph reservation");
+    const OpeningGraphResize resize = [&](Integer requested) {
+        const std::lock_guard lock(lock_);
+        require(requested > 0 && static_cast<std::uint64_t>(requested) <= matching_bytes_,
+            "invalid replacement matching graph reservation");
+        if (requested > bytes && static_cast<std::uint64_t>(requested - bytes) > matching_bytes_ - matching_used_)
+            return false;
+        matching_used_ = matching_used_ - bytes + requested;
+        matching_peak_ = std::max(matching_peak_, matching_used_);
+        peak_memory_ = std::max(peak_memory_, memory_ + matching_used_);
+        if (requested < bytes) changed_.notify_all();
+        bytes = requested;
+        return true;
+    };
     bool waiting;
     {
         std::unique_lock lock(lock_);
@@ -89,7 +102,7 @@ void PriorityPool::match_graph(Integer bytes, const std::function<void(Integer)>
         changed_.notify_all();
     };
     try {
-        work(bytes);
+        work(bytes, resize);
     } catch (...) {
         release();
         throw;
@@ -167,12 +180,12 @@ bool PriorityPool::priority_waiting() const {
     if (days_.empty()) return false;
     const auto& oldest = days_.front();
     for (std::size_t i = 0; i < oldest.stocks.size(); ++i) {
-        if (oldest.stocks[i].empty()) continue;
-        const auto bytes = oldest.stocks[i].front().bytes;
+        const auto& queue = oldest.stocks[i];
+        if (queue.empty() || (i != 0 && !oldest.sealed)) continue;
         // Publication can free an older day's reservation when it keeps the
         // next graph from starting. Slot contention still favors old work.
-        return (i == 0 || oldest.sealed) && bytes <= bytes_ - memory_ &&
-            bytes <= oldest.compute_limit - oldest.compute_bytes;
+        const auto available = std::min(bytes_ - memory_, oldest.compute_limit - oldest.compute_bytes);
+        if (queue.front().bytes <= available || queue.back().bytes <= available) return true;
     }
     return false;
 }
@@ -296,36 +309,65 @@ void PriorityPool::worker() {
         bool heavy, borrowed;
         {
             std::unique_lock lock(lock_);
-            const auto find = [&]() -> std::pair<std::size_t, std::size_t> {
-                if (days_.empty()) return {2, 0};
-                for (std::size_t i = 0; i < days_[0].stocks.size(); ++i)
-                    if (!days_[0].stocks[i].empty()) return {0, i};
+            struct Dispatch { std::size_t date = 2, kind = 0; bool from_back = false; };
+            const auto find = [&]() -> Dispatch {
+                if (days_.empty()) return {};
+                const auto eligible = [&](std::size_t date, std::size_t kind) -> Dispatch {
+                    auto& item = days_[date];
+                    auto& queue = item.stocks[kind];
+                    if (queue.empty()) return {};
+                    const auto available = std::min(bytes_ - memory_, item.compute_limit - item.compute_bytes);
+                    if (queue.front().bytes <= available) return {date, kind};
+                    if (!queue.front().waited_for_memory) {
+                        queue.front().waited_for_memory = true;
+                        ++memory_waits_;
+                    }
+                    if (queue.back().bytes <= available) return {date, kind, true};
+                    return {};
+                };
+                for (std::size_t kind = 0; kind < days_.front().stocks.size(); ++kind) {
+                    const auto selection = eligible(0, kind);
+                    if (selection.date != 2) return selection;
+                }
                 const auto light = static_cast<std::size_t>(StockClass::light);
-                if (days_.size() == 2 && !priority_borrowers_ && !days_[1].stocks[light].empty()) return {1, light};
-                return {2, 0};
+                if (days_.size() != 2) return {};
+                if (!priority_borrowers_) {
+                    const auto selection = eligible(1, light);
+                    if (selection.date != 2) return selection;
+                }
+                // 旧日已封口、队列已清空时，可用少量次日短任务填补重股串行尾部。
+                // 仍给旧日保留至少四分之三的工位。次日重股继续等待日期优先级。
+                const auto next = computing_.find(days_[1].index);
+                const auto next_active = next == computing_.end() ? 0 : next->second;
+                if (days_.front().sealed && next_active < slots_ / 4 &&
+                        std::ranges::all_of(days_.front().stocks, [](const auto& queue) { return queue.empty(); })) {
+                    constexpr std::uint64_t tail_max_rows = 10'000;
+                    const auto available = std::min(bytes_ - memory_, days_[1].compute_limit - days_[1].compute_bytes);
+                    for (auto kind : {light, static_cast<std::size_t>(StockClass::normal)}) {
+                        const auto& queue = days_[1].stocks[kind];
+                        if (!queue.empty() && queue.back().slots == 1 &&
+                                queue.back().input_rows <= tail_max_rows && queue.back().bytes <= available)
+                            return {1, kind, true};
+                    }
+                }
+                return {};
             };
+            Dispatch selection;
             wait_for_slots(lock, [&](bool& waiting_for_core) {
                 if (stopped_ || (closed_ && days_.empty())) return true;
                 if (publication_waiters_ || (service_waiters_ && !priority_waiting())) return false;
-                const auto [date, kind] = find();
+                selection = find();
+                const auto [date, kind, from_back] = selection;
                 if (date == 2) return false;
-                auto& item = days_[date];
-                auto& candidate = item.stocks[kind].front();
+                const auto& queue = days_[date].stocks[kind];
+                const auto& candidate = from_back ? queue.back() : queue.front();
                 if (candidate.slots > slots_ - active_) return false;
-                if (candidate.bytes <= bytes_ - memory_ &&
-                    candidate.bytes <= item.compute_limit - item.compute_bytes) {
-                    if (take_slots(candidate.slots)) return true;
-                    waiting_for_core = true;
-                    return false;
-                }
-                if (!candidate.waited_for_memory) {
-                    candidate.waited_for_memory = true;
-                    ++memory_waits_;
-                }
+                if (take_slots(candidate.slots)) return true;
+                waiting_for_core = true;
                 return false;
             });
             if (stopped_ || days_.empty()) return;
-            const auto [date, kind] = find();
+            const auto [date, kind, from_back] = selection;
             auto& item = days_[date];
             index = item.index;
             heavy = kind == static_cast<std::size_t>(StockClass::heavy);
@@ -342,8 +384,14 @@ void PriorityPool::worker() {
             observe();
             ++computing_[index];
             if (heavy) ++heavy_[index];
-            stock = std::move(item.stocks[kind].front());
-            item.stocks[kind].pop_front();
+            auto& queue = item.stocks[kind];
+            if (from_back) {
+                stock = std::move(queue.back());
+                queue.pop_back();
+            } else {
+                stock = std::move(queue.front());
+                queue.pop_front();
+            }
             priority_borrowers_ += stock.priority_borrow;
             pending_graphs_.erase(pending_graphs_.find(stock.bytes));
             item.compute_bytes += stock.bytes;

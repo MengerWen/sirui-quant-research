@@ -1190,7 +1190,10 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
             using Kind = PriorityPool::StockClass;
             const auto& code = input.stock.code;
             const auto graph = cfg.input.at("stocks").at(code).value("graph_budget_bytes", default_graph_bytes);
-            const auto graph_bytes = stream_fixed_bytes + (graph ? graph : default_graph_bytes) + input.rows * cfg.bytes_per_row;
+            const bool heavy = priority.contains(code) || input.rows >= cfg.heavy_rows || graph > default_graph_bytes;
+            // 动态匹配已单独持有图租约。串行重报和响应的工作区随输入行数计量。
+            const auto stock_workspace = pool.matching_capacity() && !heavy ? 0 : graph ? graph : default_graph_bytes;
+            const auto graph_bytes = stream_fixed_bytes + stock_workspace + input.rows * cfg.bytes_per_row;
             const auto sequence_bytes = input.sequences.capacity() * sizeof(Integer);
             auto buffers = std::move(input.buffers);
             const auto backing = std::accumulate(buffers.begin(), buffers.end(), std::uint64_t{},
@@ -1198,7 +1201,6 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
             require(input.rows <= max_stock_rows && graph_bytes <= cfg.compute_bytes &&
                 graph_bytes + backing + sequence_bytes <= max_stock_bytes,
                 date + "/" + code + " exceeds the fast graph and input memory budget");
-            const bool heavy = priority.contains(code) || input.rows >= cfg.heavy_rows || graph > default_graph_bytes;
             const auto kind = heavy ? Kind::heavy : input.rows <= campaign.light_rows ? Kind::light : Kind::normal;
             const bool dynamic = heavy && runtime && !campaign.heavy_workers;
             const auto workers = heavy && runtime && campaign.heavy_workers
