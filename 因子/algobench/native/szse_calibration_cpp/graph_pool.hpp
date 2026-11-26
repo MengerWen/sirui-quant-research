@@ -30,6 +30,27 @@ public:
             pool_.changed_.notify_all();
         }
 
+        bool try_grow(std::uint64_t bytes) {
+            const std::lock_guard lock(pool_.mutex_);
+            if (bytes <= bytes_) return true;
+            const auto extra = bytes - bytes_;
+            if (bytes > pool_.stock_limit_ || extra > pool_.capacity_ - pool_.used_) return false;
+            pool_.used_ += extra;
+            bytes_ = bytes;
+            pool_.record_peak(bytes_);
+            return true;
+        }
+
+        void shrink(std::uint64_t bytes) {
+            {
+                const std::lock_guard lock(pool_.mutex_);
+                if (bytes >= bytes_) return;
+                pool_.used_ -= bytes_ - bytes;
+                bytes_ = bytes;
+            }
+            pool_.changed_.notify_all();
+        }
+
     private:
         friend class GraphPool;
         Lease(GraphPool& pool, std::uint64_t bytes) : pool_(pool), bytes_(bytes) {}
@@ -55,8 +76,7 @@ public:
         if (wait && slots) slots->release();
         changed_.wait(lock, fits);
         used_ += bytes;
-        peak_ = std::max(peak_, used_);
-        max_admitted_ = std::max(max_admitted_, bytes);
+        record_peak(bytes);
         lock.unlock();
         if (wait && slots) slots->acquire();
         return Lease(*this, bytes);
@@ -69,6 +89,11 @@ public:
     }
 
 private:
+    void record_peak(std::uint64_t bytes) {
+        peak_ = std::max(peak_, used_);
+        max_admitted_ = std::max(max_admitted_, bytes);
+    }
+
     const std::uint64_t capacity_, stock_limit_;
     std::uint64_t used_ = 0, peak_ = 0, max_admitted_ = 0;
     mutable std::mutex mutex_;
