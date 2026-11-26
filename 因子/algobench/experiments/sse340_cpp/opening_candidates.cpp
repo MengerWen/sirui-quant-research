@@ -619,14 +619,15 @@ class ResponseStrengthIndex {
 public:
     explicit ResponseStrengthIndex(std::span<const double> scores)
         : scores_(scores), blocks_((scores.size() + response_block - 1) / response_block),
-          masks_(scores.size()), maxima_(blocks_ * std::bit_width(blocks_), -1) {
+          masks_(scores.size()), positive_(blocks_), maxima_(blocks_ * std::bit_width(blocks_), -1) {
         for (std::uint32_t block = 0; block < blocks_; ++block) {
             const auto first = static_cast<std::int32_t>(block * response_block);
             const auto last = first + std::min(response_block, static_cast<std::int32_t>(scores.size()) - first);
-            std::uint32_t mask = 0;
+            std::uint32_t mask = 0, positive = 0;
             // 每个前缀保留单调栈。等强度保留较晚位置，区间左端可直接清掉较早的位。
             for (auto i = first; i < last; ++i) {
                 if (scores_[i] > 0.0) {
+                    positive |= std::uint32_t{1} << (i - first);
                     while (mask) {
                         const auto top = std::bit_width(mask) - 1;
                         if (scores_[first + top] > scores_[i]) break;
@@ -636,6 +637,7 @@ public:
                 }
                 masks_[i] = mask;
             }
+            positive_[block] = positive;
             maxima_[block] = within_block(first, last);
         }
         const auto levels = static_cast<std::uint32_t>(std::bit_width(blocks_));
@@ -659,6 +661,11 @@ public:
         return more(edges, more(entry(level, first + 1), entry(level, last - (1U << level))));
     }
 
+    std::uint32_t positive_through(std::int32_t block_start, std::int32_t last) const {
+        return positive_[block_start / response_block]
+            & (~std::uint32_t{0} >> (response_block - (last - block_start)));
+    }
+
 private:
     std::int32_t more(std::int32_t a, std::int32_t b) const {
         if (a < 0) return b;
@@ -679,6 +686,7 @@ private:
     std::span<const double> scores_;
     std::uint32_t blocks_;
     std::vector<std::uint32_t> masks_;
+    std::vector<std::uint32_t> positive_;
     std::vector<std::int32_t> maxima_;
 };
 
@@ -686,11 +694,10 @@ private:
 
 class OpeningResponseIndex {
 public:
-    std::vector<Integer> time, sequence, offsets{0}, trigger_ids;
+    std::vector<Integer> time, sequence;
+    std::vector<std::array<Integer, 2>> trigger_ids;
     std::array<std::array<std::vector<double>, 12>, 2> strengths;
     std::array<std::array<double, 12>, 2> maximum_strength{};
-
-    algobench::response_pruning::TriggerAxis triggers() const { return {offsets, trigger_ids}; }
 
     void build_maxima() {
         if (time.size() <= response_block) return;
@@ -715,10 +722,9 @@ std::shared_ptr<const OpeningResponseIndex> prepare_opening_response_index(
         if (impact.response_side == Side::buy) {
             index->time.push_back(impact.timestamp);
             index->sequence.push_back(impact.sequence);
-            index->trigger_ids.push_back(impact.trigger_first);
-            if (impact.trigger_second > 0 && impact.trigger_second != impact.trigger_first)
-                index->trigger_ids.push_back(impact.trigger_second);
-            index->offsets.push_back(static_cast<Integer>(index->trigger_ids.size()));
+            // 单订单事件重复第一腿，缺失的第二腿不参与排除。
+            index->trigger_ids.push_back({impact.trigger_first,
+                impact.trigger_second > 0 ? impact.trigger_second : impact.trigger_first});
         }
         const auto side = side_index(impact.response_side);
         for (std::size_t j = 0; j < 12; ++j) {
@@ -942,8 +948,7 @@ auto score_responses(const OpeningCandidateStock& stock, const OpeningPairWinner
     if (left == right) return output();
     const auto action = response_profile(stock, edge.candidate, options, window.profiles);
     const auto side = side_index(old.side);
-    const auto triggers = index.triggers();
-    const query::ExcludedTriggers excluded{old.life->order_id, next.life->order_id, true};
+    const auto old_order = old.life->order_id, next_order = next.life->order_id;
     const auto decay = [&](auto i) { return window.decay(index, i, options); };
     std::array<query::ImpactChoiceV1, 6> best{};
     const std::array weights{std::clamp(edge.score * action[0], 0.0, 1.0),
@@ -973,20 +978,30 @@ auto score_responses(const OpeningCandidateStock& stock, const OpeningPairWinner
                 || (upper == hit.value && index.sequence[latest] > hit.sequence));
         };
         const auto eligible = [&](std::int32_t i) {
-            const auto ids = triggers.at(i);
-            return std::none_of(ids.begin(), ids.end(), [&](auto id) {
-                return id == excluded.first || id == excluded.second;
-            });
+            const auto [first, second] = index.trigger_ids[i];
+            return first != old_order && first != next_order && second != old_order && second != next_order;
         };
-        const auto scan = [&](std::int32_t begin, std::int32_t end) {
-            for (auto i = end; i-- > begin;) {
-                if (!(strength[i] > 0.0) || !can_win(product(strength[i], 1.0), i)) continue;
-                if (eligible(i)) score_at(i);
-            }
+        const auto scan_point = [&](std::int32_t i) {
+            if (can_win(product(strength[i], 1.0), i) && eligible(i)) score_at(i);
         };
-        if (right - left <= response_block) scan(left, right);
-        else {
+        if (right - left <= response_block) {
+            for (auto i = right; i-- > left;)
+                if (strength[i] > 0.0) scan_point(i);
+        } else {
             const auto& maxima = index.maxima(side, rule);
+            const auto scan = [&](std::int32_t begin, std::int32_t end) {
+                while (begin < end) {
+                    const auto block = (end - 1) / response_block * response_block;
+                    auto positive = maxima.positive_through(block, end)
+                        & (~std::uint32_t{0} << std::max(0, begin - block));
+                    while (positive) {
+                        const auto lane = std::bit_width(positive) - 1;
+                        positive ^= std::uint32_t{1} << lane;
+                        scan_point(block + lane);
+                    }
+                    end = block;
+                }
+            };
             std::array<std::pair<std::int32_t, std::int32_t>, 32> pending;
             std::size_t count = 0;
             auto begin = left, end = right;
@@ -998,13 +1013,18 @@ auto score_responses(const OpeningCandidateStock& stock, const OpeningPairWinner
                     // 未排除的最大强度只作上界，证据仍用原来的触发订单约束。
                     const auto upper = product(strength[max], decay(end - 1));
                     if (can_win(upper, end - 1)) {
-                        if (eligible(max)) score_at(max);
-                        if (can_win(upper, end - 1)) {
+                        auto first = begin;
+                        if (eligible(max)) {
+                            score_at(max);
+                            // 最大强度已可用。更早的证据衰减更大，同分时序号也不会更晚。
+                            first = max + 1;
+                        }
+                        if (first < end && can_win(upper, end - 1)) {
                             const auto middle = begin + (end - begin) / 2;
                             const auto aligned = middle / response_block * response_block;
                             const auto split = aligned > begin ? aligned : middle;
-                            pending[count++] = {begin, split};
-                            begin = split;
+                            if (first < split) pending[count++] = {first, split};
+                            begin = std::max(first, split);
                             root = false;
                             continue;
                         }

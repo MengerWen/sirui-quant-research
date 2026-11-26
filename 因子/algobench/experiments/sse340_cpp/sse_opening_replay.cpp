@@ -108,10 +108,12 @@ struct Ledger {
 struct NativeBooks {
     std::array<std::map<Integer, Integer>, 2> levels;
     std::array<Integer, 2> totals{};
+    unsigned changed = 0;
 
-    BookState state() const {
-        BookState result{};
+    void update(BookState& result) {
+        if (!changed) return;
         for (std::size_t i = 0; i < levels.size(); ++i) {
+            if (!(changed & (1U << i))) continue;
             auto& dest = result.sides[i];
             dest.depth = totals[i];
             auto at = dest.levels.begin();
@@ -120,21 +122,24 @@ struct NativeBooks {
                     *at++ = {first->first, first->second};
                     ++first;
                 }
+                std::fill(at, dest.levels.end(), Level{});
             };
             if (i == 0) copy(levels[i].rbegin(), levels[i].rend());
             else copy(levels[i].begin(), levels[i].end());
         }
         const auto bid = result.sides[0].levels[0].price, ask = result.sides[1].levels[0].price;
         result.complete = !(bid > 0 && ask > 0 && bid >= ask);
-        return result;
+        changed = 0;
     }
 
     void change(Side side, Integer price, Integer delta) {
-        auto& book = levels[lane(side)];
-        auto& qty = book[price];
-        qty += delta;
-        totals[lane(side)] += delta;
-        if (qty == 0) book.erase(price);
+        const auto i = lane(side);
+        auto& book = levels[i];
+        const auto position = book.try_emplace(price, 0).first;
+        position->second += delta;
+        totals[i] += delta;
+        changed |= 1U << i;
+        if (position->second == 0) book.erase(position);
     }
 };
 
@@ -321,10 +326,7 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
         return ledger.row(lhs)[first] < ledger.row(rhs)[first];
     });
     result.orders.reserve(born_slots.size());
-    // Exact capacity saves copies of the large action-state tape on heavy
-    // stocks. Count synthetic births and suppressed residual adds together
-    // with the existing logical orders pass.
-    const bool reserve_replay = source.size() >= 4'096;
+    // 在已存在的逻辑委托遍历中计数，避免回放期间反复搬移盘口快照。
     auto event_capacity = std::ssize(source);
     Integer state_adjustment = 0;
     for (auto slot : born_slots) {
@@ -340,19 +342,19 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
             begin, add, last, row[closed], last == absent ? missing_integer : row[extreme],
             static_cast<Side>(ledger.order_side[slot])};
         if (fact.price() <= 0) throw std::invalid_argument("logical order has no positive public price");
-        if (last != absent) births[begin] = slot;
-        if (reserve_replay && last != absent) {
+        if (last != absent) {
+            births[begin] = slot;
             ++event_capacity;
-            state_adjustment += window.evidence(source[begin].ts);
+            if (capture_states) state_adjustment += window.evidence(source[begin].ts);
         }
-        if (reserve_replay && add != absent && row[initial_quantity] > 0) {
+        if (add != absent && row[initial_quantity] > 0) {
             --event_capacity;
-            state_adjustment -= window.evidence(source[add].ts);
+            if (capture_states) state_adjustment -= window.evidence(source[add].ts);
         }
         by_slot[slot] = result.orders.size();
         result.orders.push_back(fact);
     }
-    if (reserve_replay) result.events.reserve(event_capacity);
+    result.events.reserve(event_capacity);
     const auto fact_of = [&](Integer slot) -> const PublicOrder& {
         if (slot < 0 || by_slot[slot] < 0) throw std::logic_error("source leg has no certified public order");
         return result.orders[by_slot[slot]];
@@ -376,7 +378,7 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
     if (capture_states) {
         fifo_index.resize(source.size());
         fifo = capture_fifo(source, ledger, window, fifo_index);
-        if (reserve_replay) result.states.reserve(std::ssize(fifo) + state_adjustment);
+        result.states.reserve(std::ssize(fifo) + state_adjustment);
     }
     Integer prior_trade = absent;
     const auto append = [&](Event e, Side vendor, Integer pos, bool birth) -> Integer {
@@ -414,7 +416,7 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
                 decrease(ledger.bid[pos]);
                 decrease(ledger.ask[pos]);
             }
-            book_state = book.state();
+            book.update(book_state);
             if (pos == deferred_until) {
                 result.states[deferred_first].after = book_state;
                 result.states[deferred_first + 1].after = book_state;
