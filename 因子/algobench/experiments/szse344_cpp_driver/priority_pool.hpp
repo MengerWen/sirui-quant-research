@@ -86,6 +86,8 @@ private:
     unsigned priority_borrowers_ = 0;
     unsigned service_waiters_ = 0, scoring_ = 0, peak_scoring_ = 0, publishing_ = 0, peak_publishing_ = 0;
     std::uint64_t memory_ = 0, graph_memory_ = 0, peak_memory_ = 0, memory_waits_ = 0;
+    std::uint64_t scoring_shared_memory_waits_ = 0, scoring_day_memory_waits_ = 0;
+    std::uint64_t scoring_memory_with_idle_permit_waits_ = 0, scoring_memory_with_busy_permit_waits_ = 0;
     std::uint64_t priority_starts_ = 0, priority_overtakes_ = 0, priority_reclaims_ = 0;
     std::uint64_t borrowed_ = 0, borrowed_during_heavy_ = 0, returned_ = 0;
     std::optional<std::size_t> extracting_;

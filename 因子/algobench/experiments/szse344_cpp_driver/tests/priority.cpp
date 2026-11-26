@@ -74,7 +74,10 @@ void memory() {
     pool.close();
     while (auto publication = pool.next_publication()) pool.published(publication->reservation);
     const auto metrics = pool.metrics();
-    require(blocked && metrics.at("memory_backpressure_waits") == 1 && metrics.at("peak_reserved_bytes") == 80,
+    require(blocked && metrics.at("memory_backpressure_waits") == 1 && metrics.at("peak_reserved_bytes") == 80
+            && metrics.at("scoring_shared_memory_waits") == 1
+            && metrics.at("scoring_memory_with_idle_permit_waits") == 1
+            && metrics.at("scoring_memory_with_busy_permit_waits") == 0,
         "shared memory budget failed to hold admission");
     std::cout << metrics.dump() << '\n';
 }
@@ -236,6 +239,56 @@ void shared_reread_memory() {
         "shared reread workspace did not remove unnecessary admission waits");
     std::cout << "76 GiB graph: normal concurrency " << old_slots << " -> " << new_slots
         << "; memory waits " << old_waits << " -> " << new_waits << '\n';
+
+    const auto rows = 1'252'879ULL;
+    const auto row_bytes = rows * 20'000;
+    const auto serial = 50 * gib;
+    const auto fused = fused_stock_overlap_bytes(serial, row_bytes, response_graph_limit, f40_graph_limit);
+    const auto legacy = std::max(fused, response_graph_limit + f40_graph_limit + 4 * gib);
+    const auto peak_with = [](std::uint64_t heavy) {
+        constexpr auto cap = 85 * gib;
+        constexpr auto extraction = 5 * gib + 512 * mib;
+        constexpr auto normal = 320 * mib;
+        Pool pool(16, cap, 1);
+        pool.begin(0, 64 * mib, cap, [] {});
+        pool.acquire_extraction(2, extraction, 0);
+        std::promise<void> running, finish_heavy, finish_normal;
+        auto pending_heavy = finish_heavy.get_future();
+        auto pending_normal = finish_normal.get_future().share();
+        std::atomic<unsigned> active{};
+        pool.submit(0, Pool::StockClass::heavy, heavy, {}, [&](const Pool::Work&) {
+            running.set_value();
+            pending_heavy.wait();
+        }, 2);
+        running.get_future().wait();
+        for (unsigned i = 0; i < 12; ++i) {
+            pool.submit(0, Pool::StockClass::normal, normal, {}, [&](const Pool::Work&) {
+                ++active;
+                pending_normal.wait();
+            });
+        }
+        const auto deadline = std::chrono::steady_clock::now() + 1s;
+        while (active < 12 && pool.metrics().at("memory_backpressure_waits") == 0 &&
+                std::chrono::steady_clock::now() < deadline) std::this_thread::yield();
+        const auto together = active.load();
+        const auto live = pool.metrics();
+        finish_heavy.set_value();
+        finish_normal.set_value();
+        pool.release_extraction(2, extraction);
+        pool.seal(0);
+        pool.close();
+        while (auto publication = pool.next_publication()) pool.published(publication->reservation);
+        const auto done = pool.metrics();
+        require(done.at("peak_reserved_bytes").get<std::uint64_t>() <= cap, "high-row ledger exceeded the cap");
+        return std::tuple(together, live.at("memory_backpressure_waits").get<unsigned>(),
+            live.at("peak_reserved_bytes").get<std::uint64_t>());
+    };
+    const auto [legacy_active, legacy_waits, legacy_peak] = peak_with(legacy);
+    const auto [fused_active, fused_waits, fused_peak] = peak_with(fused);
+    require(legacy_active < 12 && legacy_waits > 0 && fused_active == 12 && fused_waits == 0,
+        "sequential native graph lifetimes should admit twelve ordinary stocks beside the heavy stock");
+    std::cout << rows << " row-equivalent reservation: old/new bytes " << legacy << '/' << fused
+        << ", pool peak " << legacy_peak << '/' << fused_peak << ", waits " << legacy_waits << '/' << fused_waits << '\n';
 }
 
 void independent_publication() {

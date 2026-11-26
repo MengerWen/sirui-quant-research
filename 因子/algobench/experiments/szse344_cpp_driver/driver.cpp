@@ -877,16 +877,14 @@ public:
                     rows <= light_rows && evidence_bytes == 0 ? Pool::StockClass::light : Pool::StockClass::normal;
                 const bool shared = kind == Pool::StockClass::heavy && !cfg.page_core.empty();
                 const auto fit = std::min(cfg.compute_bytes, available - backing_bytes);
-                const auto response_bytes = work.response + rows * cfg.bytes_per_row + 4 * gib;
-                const auto parallel_bytes = std::max({bytes, work.iceberg + work.response / 2 + 4 * gib, response_bytes});
-                const auto early_bbo_bytes = std::max(parallel_bytes, work.iceberg + work.response + 4 * gib);
+                const auto parallel_bytes = fused_stock_overlap_bytes(bytes, rows * cfg.bytes_per_row,
+                    work.response, work.iceberg);
                 const bool overlap = cfg.parallel_iceberg && fetch_slots + 2 <= total_slots && large &&
                     parallel_bytes <= fit;
-                const bool early_bbo = overlap && shared && fetch_slots + 3 <= total_slots && early_bbo_bytes <= fit;
-                if (overlap) bytes = early_bbo ? early_bbo_bytes : parallel_bytes;
+                if (overlap) bytes = parallel_bytes;
                 pool.submit(index, kind, bytes, std::move(buffers), [&, stock = std::move(stock), ordinal, bytes,
                         work = std::move(work), kind, stop_stocks, overlap, fatal_stock,
-                        reread_fetch = can_reread ? fetch : ds::Fetch{}, shared, early_bbo]
+                        reread_fetch = can_reread ? fetch : ds::Fetch{}, shared]
                         (const Pool::Work& input_ready) mutable {
                     const auto started = Steady::now();
                     try {
@@ -911,7 +909,7 @@ public:
                         input_ready();
                         if (retry_slot.owns_lock()) retry_slot.unlock();
                         const auto result = probe.score(envelope, work.options, bytes, decoder, overlap,
-                            shared ? &pool.idle_slots() : nullptr, early_bbo);
+                            shared ? &pool.idle_slots() : nullptr, false);
                         if (cfg.reference.contains("fast_panel_row_sha256"))
                             ds::verify_sha256(factor_row_sha256(result),
                                 cfg.reference.at("fast_panel_row_sha256").at(stock.code).get<std::string>());

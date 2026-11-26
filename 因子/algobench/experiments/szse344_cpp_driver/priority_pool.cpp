@@ -289,8 +289,9 @@ void PrioritySlotPool::worker() {
                 auto& item = days_[date];
                 auto& candidate = item.stocks[kind].front();
                 if (candidate.slots > slots_ - active_) return false;
-                if (candidate.bytes <= bytes_ - memory_ &&
-                    candidate.bytes <= item.compute_limit - item.compute_bytes) {
+                const bool shared_full = candidate.bytes > bytes_ - memory_;
+                const bool day_full = candidate.bytes > item.compute_limit - item.compute_bytes;
+                if (!shared_full && !day_full) {
                     if (take_slots(candidate.slots)) return true;
                     waiting_for_core = true;
                     return false;
@@ -298,6 +299,16 @@ void PrioritySlotPool::worker() {
                 if (!candidate.waited_for_memory) {
                     candidate.waited_for_memory = true;
                     ++memory_waits_;
+                    scoring_shared_memory_waits_ += shared_full;
+                    scoring_day_memory_waits_ += day_full;
+                    // Heavy native helpers borrow permits outside active_.
+                    // Record whether the reservation is the only observed gate.
+                    if (take_slots(candidate.slots)) {
+                        permits_.release(candidate.slots);
+                        ++scoring_memory_with_idle_permit_waits_;
+                    } else {
+                        ++scoring_memory_with_busy_permit_waits_;
+                    }
                 }
                 return false;
             });
@@ -374,6 +385,10 @@ Json PrioritySlotPool::metrics() {
         {"peak_publication_workers", peak_publishing_},
         {"peak_resident_days", peak_resident_}, {"peak_reserved_bytes", peak_memory_},
         {"memory_backpressure_waits", memory_waits_}, {"priority_0_starts", priority_starts_},
+        {"scoring_shared_memory_waits", scoring_shared_memory_waits_},
+        {"scoring_day_memory_waits", scoring_day_memory_waits_},
+        {"scoring_memory_with_idle_permit_waits", scoring_memory_with_idle_permit_waits_},
+        {"scoring_memory_with_busy_permit_waits", scoring_memory_with_busy_permit_waits_},
         {"priority_0_overtakes", priority_overtakes_}, {"priority_0_reclaims", priority_reclaims_},
         {"next_day_starts", borrowed_}, {"next_day_starts_during_oldest_heavy", borrowed_during_heavy_},
         {"stock_compute_overlap_seconds", overlap_}, {"compute_publish_overlap_seconds", publish_overlap_},

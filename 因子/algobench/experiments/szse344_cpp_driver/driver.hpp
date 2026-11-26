@@ -4,6 +4,7 @@
 #include "panel.hpp"
 
 #include <arrow/ipc/api.h>
+#include <algorithm>
 #include <array>
 #include <semaphore>
 #include <span>
@@ -23,6 +24,15 @@ inline constexpr std::uint64_t gib = 1ULL << 30;
 inline constexpr std::uint64_t max_reply = 16 * mib;
 inline constexpr std::uint64_t response_graph_limit = 48 * gib;
 inline constexpr std::uint64_t f40_graph_limit = 24 * gib;
+
+inline std::uint64_t fused_stock_overlap_bytes(std::uint64_t base, std::uint64_t row_bytes,
+    std::uint64_t response, std::uint64_t iceberg) {
+    // Track S production always finishes fused impact in the repost scan.
+    // F40 joins before BBO starts. Retain the existing row and auxiliary
+    // workspace allowances, but never reserve both graph peaks together.
+    constexpr auto auxiliary = 4 * gib;
+    return std::max({base, iceberg + response / 2 + auxiliary, response + row_bytes + auxiliary});
+}
 
 inline void require(bool good, std::string_view reason) {
     if (!good) throw std::invalid_argument(std::string(reason));

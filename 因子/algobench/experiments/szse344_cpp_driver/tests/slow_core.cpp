@@ -57,14 +57,14 @@ int szse344_page_run_with_slots(const void* input, std::int64_t input_bytes, con
     const auto code = stock_code(input, input_bytes);
     if (!call || reject_or_delay(code)) return 1;
     if (std::getenv("B2_EXPECT_SHARED_SLOTS") && code == "000003") {
-        if (!early_bbo || std::string_view(mode) != "opening-four-sources-fast-parallel-iceberg" ||
+        if (early_bbo || std::string_view(mode) != "opening-four-sources-fast-parallel-iceberg" ||
             count != 47 || std::string_view(config[26]) != "51539607552" ||
             std::string_view(config[34]) != "25769803776" || !slots || !slots->try_acquire()) {
-            std::fputs("missing admitted early BBO, graph budgets, or idle slot\n", stderr);
+            std::fputs("missing parallel F40 with sequential BBO, graph budgets, or idle slot\n", stderr);
             return 1;
         }
         slots->release();
-        std::fputs("real Track S ABI received early BBO, 48/24 GiB, and a borrowable slot\n", stderr);
+        std::fputs("real Track S ABI received sequential BBO, 48/24 GiB, and a borrowable slot\n", stderr);
     }
     return call(input, input_bytes, mode, count, config, output, output_bytes, lease, slots, early_bbo);
 }
