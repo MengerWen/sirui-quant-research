@@ -1,0 +1,31 @@
+{
+  "remote_cleanup": {
+    "cleaned_at": "2026-11-27T22:46:10.217281+08:00",
+    "path": "/tmp/wangly-p1-3day-smoke",
+    "path_absent": true,
+    "task_units": 0,
+    "task_process_references": 0,
+    "nested_mounts": 0,
+    "proc_access_limit_checked_via_systemd_and_session_identity": true,
+    "removed_regular_files": 16157,
+    "removed_logical_bytes": 1659993895,
+    "removed_allocated_bytes": 1698508800,
+    "sql_limit": 2,
+    "sql_config_sha256": "0037917f08a7bbd0b3afc423994bfa3dcd17777be4f17ffba2155424b0aa80e5",
+    "s3_writes": 0,
+    "formal_head": "9ce8f61f989624b2fa7fde059fb8c6da0e465f5f",
+    "formal_worktree_clean": true
+  },
+  "local_lease": {
+    "action": "release",
+    "observed_at": "2026-11-27T22:45:40.493194+08:00",
+    "lock": {
+      "holder": null,
+      "acquired_at": null,
+      "note": "Isolated 3-day opening factor smoke; Wangly account SQL limit 2"
+    },
+    "other_locks_unchanged": true
+  },
+  "acquired_at": "2026-11-27T22:34:08.041400+08:00",
+  "sequence": "Local SHA-256 comparison and JSON readback, then remote cleanup verification, then local lease release. Hosts use independent clocks."
+}
