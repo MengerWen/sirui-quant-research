@@ -15,6 +15,24 @@ public:
     using Work = std::function<void()>;
     using Buffers = std::vector<std::shared_ptr<arrow::Buffer>>;
     using Score = std::function<void(const Work& input_ready)>;
+    class StockOverlap {
+    public:
+        StockOverlap() = default;
+        ~StockOverlap();
+        StockOverlap(const StockOverlap&) = delete;
+        StockOverlap& operator=(const StockOverlap&) = delete;
+        explicit operator bool() const { return pool_ != nullptr; }
+        std::uint64_t extra_bytes() const { return bytes_; }
+
+    private:
+        friend class PrioritySlotPool;
+        StockOverlap(PrioritySlotPool& pool, std::size_t day, std::uint64_t bytes)
+            : pool_(&pool), day_(day), bytes_(bytes) {}
+        PrioritySlotPool* pool_ = nullptr;
+        std::size_t day_ = 0;
+        std::uint64_t bytes_ = 0;
+    };
+
     struct Publication {
         Work work;
         std::uint64_t reservation;
@@ -26,6 +44,7 @@ public:
     void begin(std::size_t day, std::uint64_t bytes, std::uint64_t compute_limit, Work publish);
     void submit(std::size_t day, StockClass kind, std::uint64_t score_bytes, Buffers buffers, Score work,
                 unsigned slots = 1, std::uint64_t input_bytes = 0, bool protect_borrowing = false);
+    StockOverlap try_stock_overlap(std::size_t day, std::uint64_t minimum_bytes, std::uint64_t desired_bytes);
     void seal(std::size_t day);
     void acquire_extraction(unsigned slots, std::uint64_t bytes, std::size_t day);
     void release_extraction(unsigned slots, std::uint64_t bytes);
@@ -62,6 +81,7 @@ private:
     void observe();
     void admit(std::uint64_t bytes);
     void input_ready(std::size_t index, Stock& stock);
+    void release_stock_overlap(std::size_t index, std::uint64_t bytes);
     void release_input_locked(Buffers& buffers);
     bool can_retain(std::uint64_t bytes, std::uint64_t graph = 0) const;
     bool scoring_admitted(const Stock& stock) const;

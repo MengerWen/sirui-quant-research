@@ -883,11 +883,20 @@ public:
                     && cfg.bytes_per_row == default_stock_bytes_per_row;
                 const auto parallel_bytes = fused_stock_overlap_bytes(bytes, rows * cfg.bytes_per_row,
                     work.response, work.iceberg, default_native_budget);
-                const bool overlap = cfg.parallel_iceberg && fetch_slots + 2 <= total_slots && large &&
-                    parallel_bytes <= fit;
+                const bool can_overlap = cfg.parallel_iceberg && fetch_slots + 2 <= total_slots && large;
+                const bool bounded_overlap = can_overlap && default_native_budget && work.response > 4 * gib;
+                const auto workspace = bounded_overlap
+                    ? stock_overlap_workspace(rows * cfg.bytes_per_row, evidence_bytes, work.response) : 0;
+                const auto f40_bytes = work.iceberg + workspace;
+                const auto serial_bytes = std::max(bytes, work.response + workspace);
+                const auto minimum_overlap = std::max(serial_bytes, f40_bytes + work.response / 2);
+                const auto desired_overlap = std::min(fit, std::max(serial_bytes, f40_bytes + work.response));
+                const bool try_bounded_overlap = bounded_overlap && minimum_overlap <= desired_overlap;
+                const bool overlap = can_overlap && !bounded_overlap && parallel_bytes <= fit;
                 if (overlap) bytes = parallel_bytes;
                 pool.submit(index, kind, bytes, std::move(buffers), [&, stock = std::move(stock), ordinal, bytes,
-                        work = std::move(work), kind, stop_stocks, overlap, fatal_stock,
+                        work = std::move(work), kind, stop_stocks, overlap, try_bounded_overlap,
+                        minimum_overlap, desired_overlap, f40_bytes, fatal_stock,
                         reread_fetch = can_reread ? fetch : ds::Fetch{}, shared]
                         (const Pool::Work& input_ready) mutable {
                     const auto started = Steady::now();
@@ -912,8 +921,13 @@ public:
                         stock.tables.clear();
                         input_ready();
                         if (retry_slot.owns_lock()) retry_slot.unlock();
-                        const auto result = probe.score(envelope, work.options, bytes, decoder, overlap,
-                            shared ? &pool.idle_slots() : nullptr, false);
+                        const auto bounded = try_bounded_overlap ?
+                            pool.try_stock_overlap(index, minimum_overlap - bytes, desired_overlap - bytes) : Pool::StockOverlap{};
+                        const auto reserved = bytes + bounded.extra_bytes();
+                        if (bounded) work.options.push_back(std::to_string(std::min(work.response, reserved - f40_bytes)));
+                        const auto result = probe.score(envelope, work.options, reserved, decoder,
+                            overlap || static_cast<bool>(bounded), shared ? &pool.idle_slots() : nullptr,
+                            static_cast<bool>(bounded));
                         if (cfg.reference.contains("fast_panel_row_sha256"))
                             ds::verify_sha256(factor_row_sha256(result),
                                 cfg.reference.at("fast_panel_row_sha256").at(stock.code).get<std::string>());

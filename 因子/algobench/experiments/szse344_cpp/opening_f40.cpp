@@ -17,6 +17,7 @@
 
 #ifdef SZSE344_OPENING_CANDIDATES
 #include "../../native/kernels/f40_assignment/f40_assignment_v1.hpp"
+#include "../../native/opening_cpp/opening_f40_gate_shared.hpp"
 #include "../../native/opening_cpp/opening_f40_scan.hpp"
 #include "../../native/opening_cpp/opening_matching_resources.hpp"
 #endif
@@ -115,8 +116,9 @@ namespace {
 std::pair<std::int64_t, std::int64_t> clip_f40_sequence_range(std::span<const double> sequences,
     std::int64_t begin, std::int64_t end, double episode_sequence, double maximum_gap) {
     const auto stop = sequences.begin() + end;
-    const auto first = std::upper_bound(sequences.begin() + begin, stop, episode_sequence);
-    const auto last = std::partition_point(first, stop,
+    const auto first = opening_cpp::f40_prefix_end(sequences.begin() + begin, stop,
+        [&](double sequence) { return sequence <= episode_sequence; });
+    const auto last = opening_cpp::f40_prefix_end(first, stop,
         [&](double sequence) { return sequence - episode_sequence <= maximum_gap; });
     return {first - sequences.begin(), last - sequences.begin()};
 }
@@ -178,11 +180,13 @@ std::array<F40CandidateScan, 2> visit_f40_scored_tiles(std::span<const Event> ev
         data.selected = std::move(order_axis[side]);
         data.ids = std::move(episode_axis[side]);
         if (data.selected.empty() || data.ids.empty()) continue;
-        std::stable_sort(data.selected.begin(), data.selected.end(), [&](auto lhs, auto rhs) {
+        const auto ordered_submit = [&](auto lhs, auto rhs) {
             const auto& left = events[plan.orders[lhs].event];
             const auto& right = events[plan.orders[rhs].event];
             return std::tie(left.timestamp, left.sequence, left.id) < std::tie(right.timestamp, right.sequence, right.id);
-        });
+        };
+        if (!std::is_sorted(data.selected.begin(), data.selected.end(), ordered_submit))
+            std::stable_sort(data.selected.begin(), data.selected.end(), ordered_submit);
         data.order_time.reserve(data.selected.size());
         for (std::size_t c = 0; c < 3; ++c) data.floats[c].reserve(data.selected.size());
         for (auto slot : data.selected) {
@@ -204,12 +208,17 @@ std::array<F40CandidateScan, 2> visit_f40_scored_tiles(std::span<const Event> ev
         data.floats[4].reserve(data.ids.size());
         data.floats[5].reserve(data.ids.size());
         std::int64_t total = 0;
+        auto time_hint = data.order_time.begin();
+        const auto timestamp = [](auto value) { return value; };
         for (auto i : data.ids) {
             const auto& episode = episodes[i];
             const auto end = episode.end_time;
             const auto latest = end > INT64_MAX - options.wall_ns ? INT64_MAX : end + options.wall_ns;
-            const auto first = std::upper_bound(data.order_time.begin(), data.order_time.end(), end);
-            const auto last = std::upper_bound(first, data.order_time.end(), latest);
+            const auto first = opening_cpp::f40_time_bound(data.order_time.begin(), data.order_time.end(),
+                end, time_hint, timestamp);
+            time_hint = first;
+            const auto last = opening_cpp::f40_prefix_end(first, data.order_time.end(),
+                [&](auto value) { return value <= latest; });
             auto begin_index = first - data.order_time.begin();
             auto end_index = last - data.order_time.begin();
             if (trace) untrimmed_count += end_index - begin_index;

@@ -1,6 +1,7 @@
 #include "calibration.hpp"
 #include "graph_pool.hpp"
 #include "opening_f40_matching.hpp"
+#include "../opening_cpp/opening_f40_gate_shared.hpp"
 #include "kernels/f40_assignment/f40_assignment_v1.hpp"
 #include "opening_cpp/opening_assignment.hpp"
 
@@ -458,25 +459,13 @@ std::uint64_t candidate_edge_bound(const StockDay& day, std::span<const szse344:
         ordered[i] = std::ranges::is_sorted(axis, {}, sequence);
     }
     std::uint64_t edges = 0;
-    const auto wall_ns = options.wall_ns;
+    std::array hints{orders[0].cbegin(), orders[1].cbegin()};
     for (const auto& episode : episodes) {
         const auto side = episode.side == Side::buy ? 0 : 1;
         const auto& axis = orders[side];
-        const auto first = std::ranges::upper_bound(axis, episode.end_time, {}, timestamp);
-        const auto latest = episode.end_time > INT64_MAX - wall_ns ? INT64_MAX : episode.end_time + wall_ns;
-        const auto last = std::ranges::upper_bound(first, axis.end(), latest, {}, timestamp);
-        if (!ordered[side]) {
-            edges += last - first;
-            continue;
-        }
-        // The native scorer compares a rounded double sequence difference.
-        // Use that same predicate to bound the reservation on monotone axes.
-        const auto end_sequence = static_cast<double>(episode.end_sequence);
-        const auto begin = std::ranges::upper_bound(first, last, end_sequence, {}, sequence);
-        const auto end = std::partition_point(begin, last, [&](const Event* event) {
-            return sequence(event) - end_sequence <= static_cast<double>(options.maximum_event_gap);
-        });
-        edges += end - begin;
+        const auto [first, last] = opening_cpp::f40_time_event_window(axis.cbegin(), axis.cend(), episode.end_time,
+            static_cast<double>(episode.end_sequence), hints[side], ordered[side], options, timestamp, sequence);
+        edges += last - first;
     }
     return edges;
 }

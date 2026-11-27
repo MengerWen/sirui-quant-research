@@ -41,6 +41,12 @@ inline std::uint64_t fused_stock_overlap_bytes(std::uint64_t base, std::uint64_t
     return std::max({base, f40_peak, bbo_peak});
 }
 
+inline std::uint64_t stock_overlap_workspace(std::uint64_t row_bytes,
+        std::uint64_t evidence, std::uint64_t response) {
+    // The raw-row estimate already funds part of the graph and workspace.
+    return row_bytes - std::min(response, row_bytes * 3 / 4) + evidence + 4 * gib;
+}
+
 inline void require(bool good, std::string_view reason) {
     if (!good) throw std::invalid_argument(std::string(reason));
 }

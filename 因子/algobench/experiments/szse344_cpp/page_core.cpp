@@ -709,12 +709,13 @@ std::shared_ptr<arrow::RecordBatch> encode_bbo_matches(const std::vector<Event>&
 std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event>& events,
         const szse344::ReplayPlan& plan, std::int64_t day, const char* const* config, std::string_view mode,
         std::counting_semaphore<16>* idle_slots, bool early_bbo, PageStageTrace& trace,
-        bool production_fast) {
+        bool production_fast, bool bounded_bbo_overlap) {
     const bool include_proxies = mode != "opening-scored-orders";
     const bool parallel_iceberg = mode == "opening-four-sources-parallel-iceberg";
     const bool day_sources = mode == "opening-four-sources" || parallel_iceberg;
     const bool include_purposes = mode == "opening-full-orders" || day_sources;
     const bool collect_matching = day_sources && !production_fast;
+    const auto bounded_bbo_limit = bounded_bbo_overlap ? parse_number<std::int64_t>(config[47]) : 0;
     const auto integer = [&] { return parse_number<std::int64_t>(*config++); };
     const auto real = [&] { return parse_number<double>(*config++); };
     const auto candidate_wall = integer(), candidate_event = integer(), tick = integer();
@@ -738,6 +739,9 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
     const auto iceberg_graph_budget = integer();
     const auto refresh = real(), repost_price = real(), priority_price = real(), priority_queue = real();
     const auto bbo_penalty = real(), template_price = real(), template_marketability = real();
+    if (bounded_bbo_overlap && (bounded_bbo_limit <= (2LL << 30) || bounded_bbo_limit > response_budget)) {
+        throw std::invalid_argument("invalid opening BBO overlap byte budget");
+    }
     const szse344::OpeningScoredOrderOptions options{
         {wall, event, bbo, marketability, tick}, {wall, event, quantity, depth, state, length},
         {candidate_wall, candidate_event, tick, 64 * 1024 * 1024, quantity_gate, price_gate, false, true},
@@ -746,7 +750,7 @@ std::shared_ptr<arrow::RecordBatch> encode_scored_orders(const std::vector<Event
         {search_wall, search_gap, tick, search_price, wall, event, repost_price, quantity, iceberg_penalty},
         iceberg_graph_budget, episode_gap, episode_wall, iceberg_length, refresh, repost_price,
         priority_price, priority_queue, bbo_penalty, {wall, event, template_price, template_marketability, horizon, response_budget},
-        standard, repost, impact, parallel_iceberg, idle_slots, early_bbo};
+        standard, repost, impact, parallel_iceberg, idle_slots, early_bbo, bounded_bbo_limit};
     std::vector<szse344::OpeningRetreat> retreat;
     szse344::OpeningStockMatchingEvidence matching{};
     trace.mark("score_options");
@@ -1095,6 +1099,8 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<
 }
 #endif
 
+constexpr std::string_view bounded_bbo_mode = "opening-four-sources-fast-parallel-iceberg-bounded-bbo";
+
 int option_count(std::string_view mode) {
     if (mode == "cancel-lifecycle") return 5;
     if (mode == "opening-f40-episodes") return 2;
@@ -1121,6 +1127,7 @@ int option_count(std::string_view mode) {
     if (mode == "opening-full-orders") return 47;
     if (mode == "opening-four-sources" || mode == "opening-four-sources-parallel-iceberg") return 47;
     if (mode == "opening-four-sources-fast" || mode == "opening-four-sources-fast-parallel-iceberg") return 47;
+    if (mode == bounded_bbo_mode) return 48;
 #endif
 #endif
 #endif
@@ -1144,7 +1151,9 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
         throw std::invalid_argument("invalid SZSE page options");
     }
     // Share input, tracing and scientific dispatch with the corresponding signature mode.
-    const bool production_fast = mode == "opening-four-sources-fast" || mode == "opening-four-sources-fast-parallel-iceberg";
+    [[maybe_unused]] const bool bounded_bbo_overlap = mode == bounded_bbo_mode;
+    const bool production_fast = mode == "opening-four-sources-fast" || mode == "opening-four-sources-fast-parallel-iceberg"
+        || bounded_bbo_overlap;
     if (production_fast) {
         mode = mode == "opening-four-sources-fast" ? "opening-four-sources" : "opening-four-sources-parallel-iceberg";
     }
@@ -1261,7 +1270,8 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
             batch = encode_f40_matching(events, plan, day, config);
         } else if (mode == "opening-scored-orders" || mode == "opening-proxy-orders" || mode == "opening-full-orders"
                 || mode == "opening-four-sources" || mode == "opening-four-sources-parallel-iceberg") {
-            batch = encode_scored_orders(events, plan, day, config, mode, idle_slots, early_bbo, trace, production_fast);
+            batch = encode_scored_orders(events, plan, day, config, mode, idle_slots, early_bbo, trace,
+                production_fast, bounded_bbo_overlap);
         } else if (mode == "opening-bbo-matches" || mode == "opening-production-bbo-matches"
                 || mode == "opening-production-bbo-matches-parallel") {
             const auto workers = mode == "opening-production-bbo-matches-parallel" ? parse_number<std::int64_t>(config[11]) : 1;

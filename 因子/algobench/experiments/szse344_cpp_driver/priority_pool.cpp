@@ -182,6 +182,38 @@ bool PrioritySlotPool::priority_waiting() const {
     return false;
 }
 
+PrioritySlotPool::StockOverlap::~StockOverlap() {
+    if (pool_) pool_->release_stock_overlap(day_, bytes_);
+}
+
+auto PrioritySlotPool::try_stock_overlap(std::size_t index, std::uint64_t minimum_bytes,
+        std::uint64_t desired_bytes) -> StockOverlap {
+    require(minimum_bytes <= desired_bytes, "invalid stock overlap reservation range");
+    const std::lock_guard lock(lock_);
+    rethrow();
+    auto& item = day(index);
+    const auto day_free = item.compute_limit - item.compute_bytes;
+    const auto shared_free = bytes_ - memory_;
+    const auto free = std::min(day_free, shared_free);
+    const auto queued = pending_graphs_.empty() ? 0 : *pending_graphs_.rbegin();
+    // Reserve bytes after releasing the input pages and leave room for queued graphs.
+    // The scorer borrows its worker from the same semaphore at the graph boundary.
+    if (service_waiters_ || queued > free || minimum_bytes > free - queued) return {};
+    const auto extra_bytes = std::min(desired_bytes, free - queued);
+    item.compute_bytes += extra_bytes;
+    graph_memory_ += extra_bytes;
+    admit(extra_bytes);
+    return {*this, index, extra_bytes};
+}
+
+void PrioritySlotPool::release_stock_overlap(std::size_t index, std::uint64_t bytes) {
+    const std::lock_guard lock(lock_);
+    day(index).compute_bytes -= bytes;
+    graph_memory_ -= bytes;
+    memory_ -= bytes;
+    changed_.notify_all();
+}
+
 void PrioritySlotPool::seal(std::size_t index) {
     const std::lock_guard lock(lock_);
     rethrow();

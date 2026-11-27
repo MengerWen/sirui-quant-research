@@ -51,17 +51,20 @@ public:
             offset += segment->size();
         }
         require(offset == pages.size, "wrong stock envelope extent");
-        std::array<const char*, 47> args{};
-        require(options.size() == args.size(), "wrong fast probe option count");
-        for (std::size_t i = 0; i < args.size(); ++i) args[i] = options[i].c_str();
+        std::array<const char*, 48> args{};
+        const auto count = early_bbo ? 48 : 47;
+        require(options.size() == static_cast<std::size_t>(count), "wrong fast probe option count");
+        for (std::size_t i = 0; i < options.size(); ++i) args[i] = options[i].c_str();
         const void* output = nullptr;
         std::int64_t length = 0;
         void* lease = nullptr;
-        const auto* mode = overlap ? "opening-four-sources-fast-parallel-iceberg" : "opening-four-sources-fast";
+        const auto* mode = overlap ? (early_bbo ? "opening-four-sources-fast-parallel-iceberg-bounded-bbo"
+                                               : "opening-four-sources-fast-parallel-iceberg")
+                                   : "opening-four-sources-fast";
         const auto status = idle_slots
-            ? run_with_slots_(bytes.get(), pages.size, mode, args.size(), args.data(),
-                              &output, &length, &lease, idle_slots, early_bbo)
-            : run_(bytes.get(), pages.size, mode, args.size(), args.data(), &output, &length, &lease);
+            ? run_with_slots_(bytes.get(), pages.size, mode, count, args.data(),
+                              &output, &length, &lease, idle_slots, false)
+            : run_(bytes.get(), pages.size, mode, count, args.data(), &output, &length, &lease);
         if (status) throw std::runtime_error(error_());
         const std::unique_ptr<void, decltype(release_)> owned(lease, release_);
         require(output && lease && length > 0 && length <= static_cast<std::int64_t>(max_reply),

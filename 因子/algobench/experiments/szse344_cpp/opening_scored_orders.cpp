@@ -3,6 +3,7 @@
 #include "opening_prestate.hpp"
 #include "opening_window_states.hpp"
 #include "score_probe.hpp"
+#include "../../native/opening_cpp/opening_matching_resources.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -13,6 +14,7 @@
 #include <limits>
 #include <optional>
 #include <stdexcept>
+#include <string_view>
 #include <syncstream>
 
 namespace szse344 {
@@ -113,17 +115,23 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     const auto prestate_nanoseconds = complete_stage("prestate");
     struct ScoredContribution { double value = 0.0; bool observed = false, received = false; };
     std::vector<ScoredContribution> iceberg_contributions;
+    Clock::time_point iceberg_finished;
     std::future<void> iceberg_job;
-    if (options.parallel_iceberg) {
+    const auto release_slot = [](opening_cpp::OpeningWorkerSlots* slots) { slots->release(); };
+    using IcebergPermit = std::unique_ptr<opening_cpp::OpeningWorkerSlots, decltype(release_slot)>;
+    const auto start_iceberg = [&](IcebergPermit borrowed = {}) {
         iceberg_contributions.resize(rows.size());
-        iceberg_job = std::async(std::launch::async, [&] {
+        iceberg_job = std::async(std::launch::async, [&, borrowed = std::move(borrowed)]() mutable {
+            const auto worker_slot = std::move(borrowed);
             score_iceberg([&](std::int64_t id, std::size_t factor, double value, bool observed) {
                 auto& row = iceberg_contributions[row_for(id)];
                 if (factor != 0 || row.received) throw std::logic_error("invalid parallel F40 contribution");
                 row = {value, observed, true};
             }, opening_marketable_orders(*tape));
+            if (trace) iceberg_finished = Clock::now();
         });
-    }
+    };
+    if (options.parallel_iceberg && !options.bounded_bbo_limit) start_iceberg();
 
     opening_cancel_lifecycle_factors(events, plan, day, options.cancellation,
         sink(cancel_begin, repost_begin - cancel_begin), tape);
@@ -150,10 +158,11 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         repost_elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - began).count();
         repost_finished = true;
     };
-    const auto score_bbo = [&](const OpeningOrderScoreSink& output, const OpeningBboLinkSource& links = {}) {
+    const auto score_bbo = [&](const OpeningOrderScoreSink& output, const OpeningBboLinkSource& links = {},
+            const ImpactResponseOptions* bounded = nullptr) {
         const auto began = Clock::now();
-        const auto bbo = opening_bbo_matches(events, plan, day, options.candidate, residual, options.impact_response,
-            options.bbo_penalty, options.chain.horizon_ns, output, candidate_stock.get(), options.idle_slots, tape, links);
+        const auto bbo = opening_bbo_matches(events, plan, day, options.candidate, residual,
+            bounded ? *bounded : options.impact_response, options.bbo_penalty, options.chain.horizon_ns, output, candidate_stock.get(), options.idle_slots, tape, links);
         const auto duration = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - began).count()
             - (links ? repost_elapsed : 0);
         if (evidence) {
@@ -184,7 +193,6 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         std::unique_ptr<std::counting_semaphore<16>, decltype(release)> slot(borrowed, release);
         bbo_contributions.resize(rows.size());
         bbo_job = std::async(std::launch::async, [&, slot = std::move(slot)]() mutable {
-            // Release the permit when the worker exits, including on failure.
             const auto worker_slot = std::move(slot);
             score_bbo([&](std::int64_t id, std::size_t factor, double value, bool observed) {
                 auto& fields = bbo_contributions[row_for(id)];
@@ -195,14 +203,6 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     };
     const bool impact_fused = linked_impact->consumed;
     linked_impact.reset();
-    const auto try_start_bbo = [&] {
-        if (iceberg_job.valid() && options.early_bbo && options.idle_slots
-                && iceberg_job.wait_for(std::chrono::seconds(0)) != std::future_status::ready
-                && options.idle_slots->try_acquire()) {
-            start_bbo(options.idle_slots);
-            if (trace) std::osyncstream(std::clog) << "SZSE344_STAGE bbo_before_f40 1" << std::endl;
-        }
-    };
     const auto aggressive = opening_aggressive_factors(events, plan, day, options.aggressive,
         sink(aggressive_begin, chain_begin - aggressive_begin), tape);
     complete_stage("aggressive");
@@ -226,9 +226,56 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
     winners = {};
     const auto chain_nanoseconds = prestate_nanoseconds + response_index_nanoseconds + complete_stage("chain");
     const auto iceberg_sink = sink(iceberg_begin, response_begin - iceberg_begin);
+    IcebergPermit overlap_worker;
+    if (options.parallel_iceberg && options.bounded_bbo_limit && impact_fused) {
+        // Keep the mixed pool on its normal path while regular scorers still need
+        // the shared workers. The heavy tail can overlap both graph stages.
+        constexpr int idle_headroom = 13;
+        opening_cpp::OpeningWorkerLease available(options.idle_slots, idle_headroom);
+        if (available.count() == idle_headroom + 1) {
+            available.release();
+            if (options.idle_slots->try_acquire()) overlap_worker.reset(options.idle_slots);
+        }
+    }
+    const bool bounded_bbo = static_cast<bool>(overlap_worker);
+    if (bounded_bbo) {
+        // Both graphs start after the response index and repost scratch are released.
+        response_index.reset();
+        start_iceberg(std::move(overlap_worker));
+    }
+    bool bbo_scored = shared_bbo;
     if (iceberg_job.valid()) {
-        if (!impact_fused) try_start_bbo();
-        iceberg_job.get();
+        if (bounded_bbo && iceberg_job.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+            auto bounded = options.impact_response;
+            bounded.memory_limit = options.bounded_bbo_limit;
+            const auto bbo_started = trace ? Clock::now() : Clock::time_point{};
+            try {
+                score_bbo(bbo_sink, {}, &bounded);
+                bbo_scored = true;
+            } catch (const opening_cpp::OpeningBboGraphBudget&) {
+                if (trace) std::osyncstream(std::clog) << "SZSE344_BBO_OVERLAP_BUDGET_FALLBACK\n";
+            } catch (const std::length_error& error) {
+                // The original BBO scorer reports an oversized action window as a length error.
+                if (std::string_view(error.what()) != "opening BBO action window exceeds the recorded byte budget") throw;
+                if (trace) std::osyncstream(std::clog) << "SZSE344_BBO_OVERLAP_BUDGET_FALLBACK\n";
+            }
+            const auto bbo_finished = trace ? Clock::now() : Clock::time_point{};
+            iceberg_job.get();
+            if (trace && bbo_scored) {
+                const auto overlap = std::max(Clock::duration::zero(),
+                    std::min(iceberg_finished, bbo_finished) - bbo_started);
+                std::osyncstream(std::clog) << "SZSE344_F40_BBO_OVERLAP "
+                    << std::chrono::duration_cast<std::chrono::nanoseconds>(overlap).count() << '\n';
+            }
+        } else {
+            if (!impact_fused && options.early_bbo && options.idle_slots
+                    && iceberg_job.wait_for(std::chrono::seconds(0)) != std::future_status::ready
+                    && options.idle_slots->try_acquire()) {
+                start_bbo(options.idle_slots);
+                if (trace) std::osyncstream(std::clog) << "SZSE344_STAGE bbo_before_f40 1" << std::endl;
+            }
+            iceberg_job.get();
+        }
         for (std::size_t i = 0; i < rows.size(); ++i) {
             const auto& contribution = iceberg_contributions[i];
             if (!contribution.received) throw std::logic_error("parallel F40 contribution is missing");
@@ -260,7 +307,7 @@ std::vector<OpeningScoredOrder> opening_scored_orders(std::span<const Event> eve
         }
         std::vector<std::array<ScoredContribution, bbo_count>>().swap(bbo_contributions);
         complete_stage("bbo_join");
-    } else if (!shared_bbo) {
+    } else if (!bbo_scored) {
         score_bbo(bbo_sink);
         complete_stage("bbo");
     }
