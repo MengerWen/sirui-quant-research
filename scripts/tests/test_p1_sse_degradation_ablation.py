@@ -99,6 +99,17 @@ def test_pair_mask_and_outcome_missing_do_not_backfill():
         p1.indexed(candidates['b'].iloc[:-1], day, expected=frame.index)
 
 
+def test_constant_and_near_constant_factor_leave_rankic_unknown():
+    frame = pd.DataFrame(dict(gross_bp=np.arange(40, dtype=float), size=np.arange(40) % 5))
+    part = pd.DataFrame(dict(constant=np.full(40, .1), near=np.linspace(.1, .1 + 1e-13, 40)))
+    metrics = {r['factor']: r for r in p1.signal_rows(frame, {'a': part}, ['size'], 30)}
+    assert metrics['constant']['ic'] is None
+    assert metrics['constant']['rankic'] is None
+    assert metrics['constant']['pic'] is None
+    assert metrics['near']['ic'] > .99
+    assert metrics['near']['rankic'] is None
+
+
 def test_legacy_mask_truncates_before_reducing_private_evidence():
     day = '2026-10-30'
     stamp = pd.Timestamp(f'{day} 09:30:10')

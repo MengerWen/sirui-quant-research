@@ -234,6 +234,8 @@ def numbers(frame, columns):
 
 
 def pearson(x, y):
+    if not len(x) or np.ptp(x) == 0.0 or np.ptp(y) == 0.0:
+        return None
     x = x - x.mean()
     y = y - y.mean()
     energy = float(np.linalg.norm(x) * np.linalg.norm(y))
@@ -268,7 +270,7 @@ def signal_rows(frame, panels, controls, minimum):
             for arm in arms:
                 x, y = values[arm][mask], label[mask]
                 ic = pearson(x, y) if len(y) >= minimum else None
-                rank = daily_rankic(x, y, minimum_count=minimum) if ic is not None else None
+                rank = daily_rankic(x, y, minimum_count=minimum) if ic is not None and np.ptp(x) > 1e-12 else None
                 pic = None
                 if complete.sum() >= minimum and complete.sum() - basis.shape[1] > 2:
                     px, py = values[arm][complete], label[complete]
