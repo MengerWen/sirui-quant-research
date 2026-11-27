@@ -378,7 +378,10 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
     decltype(audit_begin){}.swap(audit_begin);
 
     if (timings) timings[1] = clock.step();
-    if (shrink_to_solver) shrink_to_solver(largest_workspace);
+    // Preserve the existing lease until F42 has had its solver-entry admission attempt.
+    const bool try_at_solve = !overlap_started && start_concurrent_scan
+        && largest_retained_component >= f40_assignment::reverse_threshold;
+    if (shrink_to_solver && !try_at_solve) shrink_to_solver(largest_workspace);
     bool tried_overlap = overlap_started;
     for (const auto& component : components) {
         if (component.certified) continue;
@@ -403,17 +406,13 @@ F40Side match_side(const OpeningCandidateStock& stock, std::span<const F40Episod
             const auto borrow = [&](int limit) {
                 while (workers.count() + reserved < limit && workers.try_borrow()) {}
             };
-            bool launched_overlap = false;
             if (!tried_overlap && start_concurrent_scan && edges >= f40_assignment::reverse_threshold) {
                 tried_overlap = true;
-                if (priced_support) {
-                    // F42 启动后会弹性借工位。先分给 F40，给 F42 留出主工位和扫描工位。
-                    const OpeningWorkerLease f42_headroom(idle_slots, 4);
-                    borrow(std::min(scan_limit, 8));
-                }
-                launched_overlap = start_concurrent_scan(largest_workspace);
+                start_concurrent_scan(largest_workspace);
+                if (shrink_to_solver) shrink_to_solver(largest_workspace);
             }
-            if (priced_support && !launched_overlap) borrow(scan_limit);
+            // F42 先领取自己的有限工位。轻侧一结束，重侧可领取剩余的全部工位。
+            if (priced_support) borrow(scan_limit + (companion && !*companion));
             const OpeningGraphBudget::Reservation workspace(budget, sparse_workspace(component));
             const auto count = workers.count() + reserved;
             result.assignment_workers = std::max(result.assignment_workers, count);
@@ -446,6 +445,7 @@ F40GraphPlan opening_f40_graph_plan(const OpeningCandidateStock& stock, std::spa
     if (fixed >= maximum) return plan;
 
     std::array<Integer, 2> rows{}, columns{}, scan_count{}, edges{};
+    std::array<bool, 2> saturated{};
     // 普通股的笛卡尔上界足够小，免建索引，也免额外排序。
     if (nrows <= 256 && ncols <= 256) {
         for (const auto& episode : episodes) ++rows[side_index(stock.orders.at(episode.order_slot).side)];
@@ -501,6 +501,7 @@ F40GraphPlan opening_f40_graph_plan(const OpeningCandidateStock& stock, std::spa
                 });
             }
             scan_count[side] += last - first;
+            if (saturated[side]) continue;
             if (std::isfinite(cutoff)) {
                 last = f40_prefix_end(first, last, [&](const auto& value) {
                     const auto wall = static_cast<double>(value.time - episode.end_time) / 1e9;
@@ -516,8 +517,8 @@ F40GraphPlan opening_f40_graph_plan(const OpeningCandidateStock& stock, std::spa
                 bound = indexes[side]->upper_count(first - axis.begin(), last - axis.begin(),
                     sequence, static_cast<double>(episode.price), options);
             }
-            if (bound > edge_limit - edges[side]) return plan;
-            edges[side] += bound;
+            if (bound > edge_limit - edges[side]) saturated[side] = true;
+            else edges[side] += bound;
         }
     }
 
@@ -525,6 +526,10 @@ F40GraphPlan opening_f40_graph_plan(const OpeningCandidateStock& stock, std::spa
     std::array<Integer, 2> scan{}, peak{};
     for (std::size_t side = 0; side < 2; ++side) {
         if (!rows[side] || !columns[side]) continue;
+        if (saturated[side]) {
+            peak[side] = plan.serial_side_bytes[side] = maximum;
+            continue;
+        }
         const auto nodes = rows[side] + columns[side];
         const auto base = f40_node_bytes * nodes + f40_tile_bytes;
         const auto dense = f40_dense_workspace(std::min({rows[side], edges[side], Integer{256}}),
@@ -538,7 +543,8 @@ F40GraphPlan opening_f40_graph_plan(const OpeningCandidateStock& stock, std::spa
             std::max(solver, helpers * f40_tile_bytes)));
         plan.serial_side_bytes[side] = capped_sum(capped_sum(base, csr), solver);
     }
-    plan.heavy_side = peak[1] > peak[0] ? 1 : 0;
+    // 一侧的边数上界顶满后仍需识别重侧，避免先串行完成它才移交 F42。
+    plan.heavy_side = std::tie(peak[1], scan_count[1]) > std::tie(peak[0], scan_count[0]) ? 1 : 0;
     const auto heavy = plan.heavy_side, light = 1 - heavy;
     const auto side_peak = std::max({peak[heavy], peak[light], capped_sum(scan[heavy], plan.serial_side_bytes[light])});
     plan.bytes = std::max<Integer>(1, capped_sum(fixed, side_peak));

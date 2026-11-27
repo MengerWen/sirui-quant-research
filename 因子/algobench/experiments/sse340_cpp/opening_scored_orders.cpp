@@ -314,8 +314,9 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
         else work(maximum, [](Integer) { return true; });
     };
     const bool overlap_candidate = may_overlap && f40_bytes >= (96LL << 20);
-    const auto bbo_bytes = admission || overlap_candidate
-        ? opening_bbo_graph_bytes(stock, moves, p.bbo, maximum) : maximum;
+    const auto bbo_plan = admission || overlap_candidate
+        ? opening_bbo_graph_plan(stock, moves, p.bbo, maximum) : OpeningBboGraphPlan{maximum};
+    const auto bbo_bytes = bbo_plan.bytes;
     if (matching_profile) {
         matching_profile->f40_initial_bytes = f40_bytes;
         matching_profile->f42_initial_bytes = bbo_bytes;
@@ -342,42 +343,33 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
                 return !bbo_gate && resize_f40(live + bbo_bytes);
             };
             const auto launch_bbo = [&](Integer f40_live, bool other_side_finished, bool early) {
-                if (f40_live >= maximum || !resources.idle_slots->try_acquire()) {
+                if (f40_live >= maximum) return false;
+                const bool guarded = bbo_bytes > maximum - f40_live;
+                if (guarded && !other_side_finished) return false;
+                if (!resources.idle_slots->try_acquire()) {
                     resize_f40(f40_live);
                     return false;
                 }
                 const auto release = [](auto* slots) { slots->release(); };
                 std::unique_ptr<OpeningWorkerSlots, decltype(release)> permit(resources.idle_slots, release);
-                std::unique_ptr<OpeningWorkerLease> helpers;
-                if (early) {
-                    if (bbo_bytes > maximum - f40_live) return false;
-                    // F42 的主工位加至多五个助手。它结束时立即还给正在运行的 F40。
-                    helpers = std::make_unique<OpeningWorkerLease>(resources.idle_slots, 5);
-                    if (helpers->count() < 3) return false;
+                // F42 主工位加至多五个助手，结束后立即归还。
+                auto helpers = std::make_unique<OpeningWorkerLease>(resources.idle_slots, 5);
+                if (early && !guarded && helpers->count() < 3) return false;
+                if (!resize_f40(guarded ? maximum : f40_live + bbo_bytes)) {
+                    resize_f40(f40_live);
+                    return false;
                 }
-                if (bbo_bytes <= maximum - f40_live) {
-                    if (!resize_f40(f40_live + bbo_bytes)) {
-                        resize_f40(f40_live);
-                        return false;
-                    }
-                } else {
-                    if (!other_side_finished || !resize_f40(maximum)) {
-                        resize_f40(f40_live);
-                        return false;
-                    }
-                    bbo_gate.emplace(maximum, f40_live);
-                }
+                if (guarded) bbo_gate.emplace(maximum, f40_live);
                 handoff_bytes = f40_live;
                 bbo_job = std::async(std::launch::async, [&, permit = std::move(permit), helpers = std::move(helpers)]() mutable {
                     const auto worker = std::move(permit);
                     const auto borrowed = std::move(helpers);
-                    std::optional<OpeningWorkerSlots> early_slots;
-                    if (borrowed) early_slots.emplace(borrowed->count() - 1);
+                    OpeningWorkerSlots bbo_slots(borrowed->count() - 1);
                     if (track_overlap) bbo_started = Clock::now();
                     bbo = measure(f42_match_ns, [&] {
                         return opening_bbo_matches_shared(stock, moves, p.bbo, bbo_budget,
-                            early_slots ? &*early_slots : resources.idle_slots, bbo_sink, resources.timings, bbo_diagnostics,
-                            bbo_gate ? &*bbo_gate : nullptr);
+                            &bbo_slots, bbo_sink, resources.timings, bbo_diagnostics,
+                            bbo_gate ? &*bbo_gate : nullptr, bbo_plan.stream_lanes);
                     });
                     if (track_overlap) bbo_finished = Clock::now();
                 });
@@ -457,6 +449,11 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
         const auto started = matching_profile ? Clock::now() : Clock::time_point{};
         admit(bbo_bytes, [&](Integer budget, const OpeningGraphResize&) {
             bbo = measure(f42_match_ns, [&] {
+                if (bbo_plan.stream_lanes) {
+                    OpeningGraphBudget lane_budget(budget);
+                    return opening_bbo_matches_shared(stock, moves, p.bbo, lane_budget, resources.idle_slots,
+                        bbo_sink, resources.timings, bbo_diagnostics, nullptr, true);
+                }
                 return opening_bbo_matches(stock, moves, p.bbo, budget, resources.idle_slots, bbo_sink, {},
                     resources.timings, bbo_diagnostics);
             });

@@ -197,6 +197,13 @@ struct OpeningBboReplacementStats {
 
 using OpeningBboEvidenceSink = std::function<void(std::size_t factor, const OpeningBboMatch&)>;
 
+struct OpeningBboGraphPlan {
+    Integer bytes;
+    bool stream_lanes = false;
+};
+
+OpeningBboGraphPlan opening_bbo_graph_plan(const OpeningCandidateStock&, std::span<const OpeningBboMove>,
+    const std::array<OpeningBboOptions, opening_bbo_ids.size()>&, Integer maximum);
 Integer opening_bbo_graph_bytes(const OpeningCandidateStock&, std::span<const OpeningBboMove>,
     const std::array<OpeningBboOptions, opening_bbo_ids.size()>&, Integer maximum);
 
@@ -217,6 +224,6 @@ OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::s
 OpeningBboMatches opening_bbo_matches_shared(const OpeningCandidateStock&, std::span<const OpeningBboMove>,
     const std::array<OpeningBboOptions, opening_bbo_ids.size()>&, opening_cpp::OpeningGraphBudget&,
     OpeningWorkerSlots*, const OpeningOrderScoreSink&, StreamTimings*, OpeningBboDiagnostics*,
-    OpeningBboMemoryGate*);
+    OpeningBboMemoryGate*, bool stream_lanes = false);
 
 }  // namespace sse340

@@ -634,6 +634,109 @@ OpeningReplay full_replay(const Window& window, bool asymmetric) {
     return replay_opening(events, clock, window, true);
 }
 
+// The quote burst and subsequent replacements saturate the reservation
+// without building a 60 GiB graph. The sell burst enters priced assignment.
+OpeningReplay capped_bbo_replay(const Window& window, Integer sell_width, Integer cancel_birth) {
+    std::vector<Event> events;
+    const auto add = [&](Integer t, Side side, Integer id, Integer qty, Integer price) {
+        events.push_back({0, window.start + t, qty, price, id, 0, 0, Kind::order, side, 'L'});
+    };
+    const auto trade = [&](Integer t, Side active, Integer bid, Integer ask, Integer qty, Integer price) {
+        events.push_back({0, window.start + t, qty, price, 0, bid, ask, Kind::trade, active});
+    };
+    add(-1'000, Side::buy, 1, 10'000, 100'000);
+    add(-900, Side::sell, 2, 10'000, 2'000'000);
+    for (Integer i = 0; i < 8'000; ++i) {
+        const auto time = 40 * second + 40'000 * i, id = 500'000 + 2 * i;
+        add(time, Side::buy, id, 120, 100'300);
+        trade(time + 1, Side::sell, id, id + 1, 120, 100'300);
+    }
+    add(cancel_birth, Side::buy, 650'000, 120, 100'200);
+    events.push_back({0, window.start + 42 * second, 120, 0, 650'000, 0, 0, Kind::cancel, Side::buy});
+    for (Integer i = 0; i < 38'000; ++i)
+        add(41 * second + i, Side::buy, 1'000'000 + i, 120, 100'200);
+    for (Integer i = 0; i < sell_width; ++i) {
+        const auto id = 700'000 + 2 * i;
+        const auto price = 100'600 + 100 * std::min(i, sell_width - 2);
+        const auto qty = i == sell_width - 1 ? 121 : 120;
+        add(50 * second, Side::sell, id, qty, price);
+        trade(50 * second + i + 1, Side::buy, id + 1, id, qty, price);
+        add(50 * second + 50'000 + i, Side::sell, 800'000 + i, 120, 100'600 + 100 * i);
+    }
+    std::stable_sort(events.begin(), events.end(), [](const auto& a, const auto& b) { return a.ts < b.ts; });
+    for (std::size_t i = 0; i < events.size(); ++i) events[i].seq = 3 * i + 10;
+    return replay_opening(events, single_stock_clock(events, window), window, true);
+}
+
+void check_capped_bbo_overlap(const char* runtime) {
+    constexpr Integer maximum = 60LL << 30, sell_width = 14'143;
+    const Window window(172'160'640 * 10'000'000'000LL);
+    const auto replay = capped_bbo_replay(window, sell_width, 39 * second);
+    auto p = OpeningRuntime(runtime).resolve("600704", opening_date(window.day));
+    p.f40 = {1'000'000, 1'000'000, double(sell_width), 1.0, 1e15, 16384.0, 0.1, 0.01};
+    const auto stock = prepare_opening_candidate_stock(replay, window);
+    const auto episodes = opening_f40_episodes(stock, p.f40_episode_seconds, p.f40_episode_events, p.f40.public_price);
+    constexpr Integer f40_probe_cap = Integer{1} << 30;
+    const auto limited = opening_f40_graph_plan(stock, episodes, p.f40, f40_probe_cap);
+    check(limited.bytes == f40_probe_cap && limited.heavy_side == 1,
+        "saturated F40 plan lost the heavy sell side");
+
+    OpeningWorkerSlots slots(15);
+    StreamTimings timing{};
+    OpeningMatchingProfile profile;
+    int admissions = 0;
+    const OpeningGraphAdmission admit{maximum, [&](Integer bytes, const auto& work) {
+        ++admissions;
+        check(bytes > 0 && bytes <= maximum, "invalid F40 graph lease");
+        work(bytes, [&](Integer requested) {
+            check(requested > 0 && requested <= maximum, "shared lease exceeded the graph pool");
+            return true;
+        });
+    }};
+    opening_factor_values(replay, window, p, {maximum, &slots, &timing}, &admit, &profile);
+    verify_slots(slots, 15);
+    std::cout << "capped_bbo cap=" << maximum << " bbo_bytes=" << profile.f42_initial_bytes
+        << " f40_handoff=" << profile.bbo.f40_handoff_bytes << " overlap_ns=" << profile.overlap_ns
+        << " exposed_ns=" << profile.f42_exposed_ns << " f40_workers=" << timing[f40_workers]
+        << " f42_workers=" << profile.bbo.scan_workers << " waits=" << profile.bbo.shared_budget_waits
+        << " retries=" << profile.bbo.budget_retries << std::endl;
+    check(profile.f42_initial_bytes == maximum && admissions == 1
+        && profile.bbo.f40_handoff_bytes >= 12 * sell_width * sell_width
+        && timing[f40_sell_solve_ns] > 0, "fixture missed the saturated lease or the sell-side solver");
+    check(profile.overlap_ns > 0 && profile.f42_exposed_ns == 0 && timing[f40_workers] >= 10
+        && profile.bbo.scan_workers <= 6 && !profile.bbo.shared_budget_waits && !profile.bbo.budget_retries,
+        "capped F42 failed to finish in the F40 overlap window");
+
+    const auto short_life = capped_bbo_replay(window, 0, 40 * second + 318'500'000);
+    const auto short_stock = prepare_opening_candidate_stock(short_life, window);
+    const auto moves = opening_bbo_moves(short_life, window);
+    const auto plan = opening_bbo_graph_plan(short_stock, moves, p.bbo, maximum);
+    check(plan.stream_lanes && plan.bytes <= (Integer{2} << 30), "expired quote history inflated the BBO graph lease");
+    OpeningGraphBudget budget(plan.bytes);
+    OpeningBboMemoryGate recorded(plan.bytes, 0, true);
+    OpeningBboDiagnostics diagnostics;
+    const auto stream = opening_bbo_matches_shared(short_stock, moves, p.bbo, budget, &slots,
+        {}, nullptr, &diagnostics, &recorded, plan.stream_lanes);
+    const auto standalone_bytes = opening_bbo_graph_bytes(short_stock, moves, p.bbo, maximum);
+    check(standalone_bytes < maximum, "standalone BBO lost the compact reservation");
+    const auto reference = opening_bbo_matches(short_stock, moves, p.bbo, maximum);
+    const auto standalone = opening_bbo_matches(short_stock, moves, p.bbo, standalone_bytes, &slots);
+    verify_slots(slots, 15);
+    Audit audit;
+    audit.compare(reference.retained_edges, stream.retained_edges);
+    audit.compare(reference.retained_edges, standalone.retained_edges);
+    for (std::size_t factor = 0; factor < stream.selected.size(); ++factor) {
+        compare_records(audit, reference.selected[factor], stream.selected[factor]);
+        compare_records(audit, reference.selected[factor], standalone.selected[factor]);
+    }
+    audit.compare(reference.factors.values, stream.factors.values);
+    audit.compare(reference.factors.values, standalone.factors.values);
+    check(diagnostics.budget_retries == 0 && recorded.waits() == 0 && recorded.peak_bytes() <= plan.bytes,
+        "streaming F42 exceeded the compact reservation");
+    audit.report("compact_bbo_lanes", 16);
+    std::cout << "compact_bbo reservation=" << plan.bytes << " peak_charged=" << recorded.peak_bytes() << std::endl;
+}
+
 void compare_full(Audit& audit, const OpeningScoredStock& a, const OpeningScoredStock& b) {
     for (std::size_t i = 0; i < a.values.size(); ++i) {
         audit.compare(a.values[i], b.values[i], opening_old_columns[i]);
@@ -773,10 +876,11 @@ void check_full(decltype(&opening_scored_orders) old, const char* runtime, bool 
 int main(int argc, char** argv) {
     try {
         check(argc == 4,
-            "usage: sse340_stage4b_extreme_check BASELINE_SO RUNTIME_JSON bbo|bbo-streaming|f40|f40-components|repost|full|overlap|all");
+            "usage: sse340_stage4b_extreme_check BASELINE_SO RUNTIME_JSON bbo|bbo-streaming|f40|f40-components|repost|full|overlap|capped-overlap|all");
         const Baseline base(argv[1]);
         const std::string_view suite(argv[3]);
         if (suite == "all") check_shared_bbo_budget();
+        if (suite == "capped-overlap" || suite == "all") check_capped_bbo_overlap(argv[2]);
         if (suite == "bbo" || suite == "bbo-streaming" || suite == "all") {
             const auto old = base.lookup<Bbo>("_ZN6sse34019opening_bbo_matchesERKNS_21OpeningCandidateStockESt4spanIKNS_14OpeningBboMoveELm18446744073709551615EERKSt5arrayINS_17OpeningBboOptionsELm2EElPSt18counting_semaphoreILl16EERKSt8functionIFvlmdbEERKSF_IFvmRKNS_15OpeningBboMatchEEEPS7_ImLm30EE");
             if (suite != "bbo-streaming") check_bbo(old, suite == "bbo");
@@ -794,7 +898,7 @@ int main(int argc, char** argv) {
             if (suite != "full") check_full(old, argv[2], true, suite == "overlap");
         }
         check(suite == "all" || suite == "bbo" || suite == "bbo-streaming" || suite == "f40" || suite == "f40-components"
-            || suite == "repost" || suite == "full" || suite == "overlap", "unknown Stage 4B suite");
+            || suite == "repost" || suite == "full" || suite == "overlap" || suite == "capped-overlap", "unknown Stage 4B suite");
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << std::endl;

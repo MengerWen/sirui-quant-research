@@ -16,6 +16,7 @@
 #include "../../native/opening_cpp/opening_bbo.hpp"
 #include "../../native/kernels/bbo_sweep/bbo_replacement_outer_v1.hpp"
 
+#include <deque>
 #include <unordered_map>
 
 extern "C" int pair_sparse_assignment_packed(std::int64_t rows, std::int64_t columns,
@@ -2026,7 +2027,7 @@ std::vector<OpeningBboMatch> solve_bbo_side(const OpeningCandidateStock& stock, 
 
 }  // namespace
 
-Integer opening_bbo_graph_bytes(const OpeningCandidateStock& stock, std::span<const OpeningBboMove> moves,
+static Integer bbo_time_graph_bytes(const OpeningCandidateStock& stock, std::span<const OpeningBboMove> moves,
     const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, Integer maximum) {
     constexpr Integer scratch = 64LL << 20, node_bytes = 512, edge_bytes = 192;
     const auto nodes = std::ssize(stock.orders) + std::ssize(stock.retreats) + std::ssize(moves);
@@ -2097,6 +2098,149 @@ Integer opening_bbo_graph_bytes(const OpeningCandidateStock& stock, std::span<co
     return std::clamp(fixed + edges * edge_bytes, floor, maximum);
 }
 
+OpeningBboGraphPlan opening_bbo_graph_plan(const OpeningCandidateStock& stock, std::span<const OpeningBboMove> moves,
+    const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, Integer maximum) {
+    const auto time_bytes = bbo_time_graph_bytes(stock, moves, options, maximum);
+    constexpr Integer parallel_bytes = Integer{2} << 30;
+    if (time_bytes <= parallel_bytes) return {time_bytes};
+
+    const auto nodes = std::ssize(stock.orders) + std::ssize(stock.retreats) + std::ssize(moves);
+    // The fixed portion covers axes, node ranks, and the capped parallel CSR workspace.
+    const auto fixed = (128LL << 20) + 512 * nodes;
+    if (fixed >= maximum) return {time_bytes, time_bytes == maximum};
+
+    std::array<BboQuoteAxis, 2> quotes;
+    for (std::size_t i = 0; i < moves.size(); ++i) quotes[moves[i].bid_changed ? 0 : 1].moves.push_back(i);
+    for (auto& axis : quotes) {
+        const auto key = [&](auto i) { return std::tie(moves[i].timestamp, moves[i].sequence); };
+        if (!std::ranges::is_sorted(axis.moves, {}, key))
+            std::stable_sort(axis.moves.begin(), axis.moves.end(), [&](auto a, auto b) { return key(a) < key(b); });
+        for (auto i : axis.moves) {
+            axis.times.push_back(moves[i].timestamp);
+            axis.sequences.push_back(moves[i].sequence);
+        }
+        axis.ordered_sequence = std::ranges::is_sorted(axis.sequences);
+    }
+
+    std::array<std::vector<std::size_t>, 2> cancels;
+    for (std::size_t c = 0; c < stock.retreats.size(); ++c) {
+        const auto& order = stock.orders[stock.retreats[c].owner];
+        if (order.order->has_add() && order.life->price > 0) cancels[side_index(order.side)].push_back(c);
+    }
+    for (auto& side : cancels) {
+        const auto key = [&](auto c) { return stock.retreats[c].timestamp; };
+        if (!std::ranges::is_sorted(side, {}, key)) std::ranges::sort(side, {}, key);
+    }
+    auto replacements = stock.replacement_axes;
+    for (auto& side : replacements) {
+        const auto key = [&](auto r) { return stock.orders[r].life->submit_ts; };
+        if (!std::ranges::is_sorted(side, {}, key)) std::ranges::sort(side, {}, key);
+    }
+
+    Integer peak = fixed;
+    for (std::size_t factor = 0; factor < options.size(); ++factor) {
+        const auto reach = options[factor].pair.candidate_window_ns;
+        if (reach < 0 || reach > 300 * second) return {time_bytes};
+        for (std::size_t side = 0; side < cancels.size(); ++side) {
+            const auto& axis = quotes[side ^ factor];
+            if (axis.moves.empty() || cancels[side].empty() || replacements[side].empty()) continue;
+            const auto opposing = [&](std::size_t i) {
+                const auto& move = moves[axis.moves[i]];
+                return side == 0 ? move.ask : move.bid;
+            };
+            const auto stronger = [&](Integer a, Integer b) { return side == 0 ? a > b : a < b; };
+            auto extreme = opposing(0);
+            std::vector<Integer> prefix(axis.moves.size()), suffix(axis.moves.size());
+            for (std::size_t i = 0; i < axis.moves.size(); ++i) {
+                if (stronger(opposing(i), extreme)) extreme = opposing(i);
+                prefix[i] = extreme;
+            }
+            extreme = opposing(axis.moves.size() - 1);
+            for (std::size_t i = axis.moves.size(); i-- > 0;) {
+                if (stronger(opposing(i), extreme)) extreme = opposing(i);
+                suffix[i] = extreme;
+            }
+            struct CancelRange { Integer time; std::size_t first, last; };
+            std::vector<CancelRange> ranges;
+            for (auto c : cancels[side]) {
+                const auto& cancel = stock.retreats[c];
+                const auto old = bbo_old_order(stock, c);
+                const auto earliest = sweep::window_start(cancel.timestamp, reach + opening_pair_window_ns);
+                const auto first = std::lower_bound(axis.times.begin(), axis.times.end(), earliest);
+                const auto last = std::upper_bound(first, axis.times.end(), cancel.timestamp);
+                const auto window = clip_bbo_window(axis,
+                    {std::size_t(first - axis.times.begin()), std::size_t(last - axis.times.begin())}, old, cancel.sequence);
+                const auto possible = [&](Integer price) { return stronger(price, old.price); };
+                const auto left = std::partition_point(prefix.begin() + window.first, prefix.begin() + window.last,
+                    [&](Integer price) { return !possible(price); });
+                if (left == prefix.begin() + window.last) continue;
+                const auto right = std::partition_point(suffix.begin() + (left - prefix.begin()),
+                    suffix.begin() + window.last, possible);
+                ranges.push_back({cancel.timestamp, std::size_t(left - prefix.begin()), std::size_t(right - suffix.begin())});
+            }
+            if (ranges.empty()) continue;
+            // At most 61 scan blocks, each with a charged list of intersecting cancels,
+            // plus per-worker replacement buffers and fixed-size reservation rounding.
+            constexpr Integer per_cancel = 2 * 61 * sizeof(BboRetreatWindow)
+                + 16 * (4 * sizeof(std::size_t) + sizeof(BboReplacementCandidate));
+            Integer lane_bytes = fixed + (8LL << 20) + per_cancel * std::ssize(ranges)
+                + 16 * 128 * std::ssize(axis.moves);
+            if (lane_bytes >= maximum) return {time_bytes, time_bytes == maximum};
+            std::deque<std::size_t> first_ranges, last_ranges;
+            std::size_t added = 0;
+            for (auto slot : replacements[side]) {
+                const auto& life = *stock.orders[slot].life;
+                // The active extrema enclose the union of all cancelling orders that can
+                // explain this replacement. The submit time and event can only narrow it.
+                const auto latest = life.submit_ts > INT64_MAX - reach ? INT64_MAX : life.submit_ts + reach;
+                while (added < ranges.size() && ranges[added].time <= latest) {
+                    const auto& range = ranges[added];
+                    while (!first_ranges.empty() && ranges[first_ranges.back()].first >= range.first) first_ranges.pop_back();
+                    while (!last_ranges.empty() && ranges[last_ranges.back()].last <= range.last) last_ranges.pop_back();
+                    first_ranges.push_back(added);
+                    last_ranges.push_back(added++);
+                }
+                const auto lower = sweep::window_start(life.submit_ts, reach);
+                while (!first_ranges.empty() && ranges[first_ranges.front()].time < lower) first_ranges.pop_front();
+                while (!last_ranges.empty() && ranges[last_ranges.front()].time < lower) last_ranges.pop_front();
+                if (first_ranges.empty()) continue;
+                const auto first = first_ranges.front(), last = last_ranges.front();
+                const auto begin = axis.times.begin() + ranges[first].first;
+                const auto end = axis.times.begin() + ranges[last].last;
+                const auto lo = std::lower_bound(begin, end, sweep::window_start(lower, opening_pair_window_ns));
+                auto hi = std::upper_bound(lo, end, life.submit_ts);
+                if (axis.ordered_sequence)
+                    hi = axis.times.begin() + (std::lower_bound(axis.sequences.begin() + (lo - axis.times.begin()),
+                        axis.sequences.begin() + (hi - axis.times.begin()), life.submit_seq) - axis.sequences.begin());
+                const Integer edges = hi - lo;
+                if (!edges) continue;
+                // A replacement stores one edge per quote and at most one incumbent per tile.
+                const Integer tiles = (hi - axis.times.begin() - 1) / sweep::tile_width
+                    - (lo - axis.times.begin()) / sweep::tile_width + 1;
+                const auto bytes = 192 * edges + 256 * tiles;
+                if (bytes > maximum - lane_bytes) return {time_bytes, time_bytes == maximum};
+                lane_bytes += bytes;
+            }
+            peak = std::max(peak, lane_bytes);
+        }
+    }
+    // The scoring cache can use up to one eighth of the granted reservation.
+    const auto cache_headroom = (peak + 6) / 7;
+    if (cache_headroom >= time_bytes - peak) return {time_bytes, time_bytes == maximum};
+    return {std::max<Integer>(default_graph_bytes, peak + cache_headroom), true};
+}
+
+Integer opening_bbo_graph_bytes(const OpeningCandidateStock& stock, std::span<const OpeningBboMove> moves,
+    const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, Integer maximum) {
+    const auto plan = opening_bbo_graph_plan(stock, moves, options, maximum);
+    if (!plan.stream_lanes) return plan.bytes;
+    // The standalone small-graph path retains a 192-byte edge charge through
+    // merge and assignment. Above its threshold it may fan out all four lanes.
+    constexpr Integer serial_limit = Integer{2} << 30;
+    if (plan.bytes <= serial_limit * 2 / 3) return plan.bytes + plan.bytes / 2;
+    return bbo_time_graph_bytes(stock, moves, options, maximum);
+}
+
 OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::span<const OpeningBboMove> moves,
     const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, Integer graph_budget_bytes,
     OpeningWorkerSlots* idle_slots, const OpeningOrderScoreSink& sink, const OpeningBboEvidenceSink& evidence,
@@ -2116,7 +2260,7 @@ static OpeningBboMatches match_opening_bbo(const OpeningCandidateStock& stock, s
     const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, BboGraphBudget& budget,
     OpeningWorkerSlots* idle_slots, const OpeningOrderScoreSink& sink, const OpeningBboEvidenceSink& evidence,
     StreamTimings* timings, OpeningBboDiagnostics* diagnostics, OpeningBboReplacementStats* replacement_stats,
-    bool elastic) {
+    bool elastic, bool stream_lanes = false) {
     using opening_cpp::opening_math::numpy_expm1;
     using opening_cpp::opening_math::numpy_pairwise_sum;
     if (stock.orders.size() > static_cast<std::size_t>(INT32_MAX) || stock.retreats.size() > static_cast<std::size_t>(INT32_MAX)
@@ -2255,7 +2399,7 @@ static OpeningBboMatches match_opening_bbo(const OpeningCandidateStock& stock, s
     }
 
     std::array<Integer, 4> scan_ns{}, solve_ns{};
-    const bool large_graph = budget.capacity() > (Integer{2} << 30);
+    const bool large_graph = stream_lanes || budget.capacity() > (Integer{2} << 30);
     // Keep the frozen small-graph admission envelope. Large graphs account for
     // edge storage and short-lived tile/solver workspace separately.
     const Integer reserved_edge_bytes = large_graph ? 48 : 192;
@@ -2522,7 +2666,7 @@ static OpeningBboMatches match_opening_bbo(const OpeningCandidateStock& stock, s
     // Finish and retire each lane while F40's reservation limits the overlap.
     // Once F40 releases it, the remaining lanes can fan out together again.
     auto pending = std::span<const std::size_t>(all);
-    while (!pending.empty() && !evidence && budget.constrained()) {
+    while (!pending.empty() && !evidence && (stream_lanes || budget.constrained())) {
         process_lane(pending.front(), true);
         pending = pending.subspan(1);
     }
@@ -2603,9 +2747,10 @@ OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::s
 OpeningBboMatches opening_bbo_matches_shared(const OpeningCandidateStock& stock, std::span<const OpeningBboMove> moves,
     const std::array<OpeningBboOptions, opening_bbo_ids.size()>& options, OpeningGraphBudget& budget,
     OpeningWorkerSlots* idle_slots, const OpeningOrderScoreSink& sink, StreamTimings* timings,
-    OpeningBboDiagnostics* diagnostics, OpeningBboMemoryGate* gate) {
+    OpeningBboDiagnostics* diagnostics, OpeningBboMemoryGate* gate, bool stream_lanes) {
     BboGraphBudget local(budget, gate);
-    auto matches = match_opening_bbo(stock, moves, options, local, idle_slots, sink, {}, timings, diagnostics, nullptr, true);
+    auto matches = match_opening_bbo(stock, moves, options, local, idle_slots, sink, {}, timings, diagnostics,
+        nullptr, true, stream_lanes);
     if (diagnostics && gate) diagnostics->shared_budget_waits = gate->waits();
     return matches;
 }
