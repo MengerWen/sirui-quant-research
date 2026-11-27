@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 #include "doris_stream.hpp"
 #include "opening_candidates.hpp"
 #include "opening_scored_orders.hpp"
@@ -94,11 +96,12 @@ struct F40GraphStages {
 sse340::F40Matching match_f40_staged(const sse340::OpeningCandidateStock&,
     std::span<const sse340::F40Episode>, const sse340::F40CandidateOptions&,
     szse_calibration::GraphPool&, sse340::OpeningWorkerSlots*, std::span<double>, F40GraphStages* = nullptr,
-    StockWorkerSlots* scheduled_slots = nullptr);
+    StockWorkerSlots* scheduled_slots = nullptr, const std::function<void()>& before_long_assignment = {});
 Observations admitted_f40_observations(const StockDay&, const Evaluation&, const StageParameters&,
     szse_calibration::GraphPool&, sse340::OpeningWorkerSlots*, Json& audit, bool selected,
     Observations* cost = nullptr, Json* cost_audit = nullptr, F40GraphStages* stages = nullptr,
-    StockWorkerSlots* scheduled_slots = nullptr, F40Legs legs = {});
+    StockWorkerSlots* scheduled_slots = nullptr, F40Legs legs = {},
+    const std::function<void()>& before_long_assignment = {});
 Json kernel_values(const Json& kernel);
 
 Json read_json(const fs::path& path);

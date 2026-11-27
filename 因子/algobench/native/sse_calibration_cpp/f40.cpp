@@ -1,10 +1,12 @@
 #include "calibration.hpp"
 #include "f40_graph.hpp"
 #include "opening_f40_matching.hpp"
+#include "../object_publication/internal.hpp"
 #include "../opening_cpp/opening_f40_gate_shared.hpp"
 #include "../kernels/f40_assignment/f40_assignment_v1.hpp"
 #include "../szse_calibration_cpp/graph_pool.hpp"
 
+#include <charconv>
 #include <cmath>
 #include <numeric>
 
@@ -82,6 +84,14 @@ struct F40Submission {
     Integer time;
     double sequence, price;
 };
+
+template<class Int>
+void append_identity_field(std::string& encoded, Int value) {
+    std::array<char, std::numeric_limits<Int>::digits10 + 3> digits;
+    const auto converted = std::to_chars(digits.data(), digits.data() + digits.size(), value);
+    encoded.append(digits.data(), converted.ptr);
+    encoded += ',';
+}
 
 }  // namespace
 
@@ -172,7 +182,8 @@ bool same_f40_gates(const StageParameters& a, const StageParameters& b) {
 
 F40Matching match_f40_staged(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
         const F40CandidateOptions& options, szse_calibration::GraphPool& pool, OpeningWorkerSlots* slots,
-        std::span<double> cost, F40GraphStages* stages, StockWorkerSlots* scheduled_slots) {
+        std::span<double> cost, F40GraphStages* stages, StockWorkerSlots* scheduled_slots,
+        const std::function<void()>& before_long_assignment) {
     if (!cost.empty() && cost.size() != episodes.size())
         throw std::invalid_argument("F40 cost support must have one position per episode");
     if (episodes.size() + stock.orders.size() > static_cast<std::size_t>(INT32_MAX))
@@ -192,7 +203,7 @@ F40Matching match_f40_staged(const OpeningCandidateStock& stock, std::span<const
     for (std::size_t side = 0; side < rows.size(); ++side) {
         std::ranges::sort(rows[side], {}, key);
         result.scans[side] = f40_graph::match_side(stock, episodes, rows[side], columns[side],
-            options, pool, slots, cost, result, stages, scheduled_slots);
+            options, pool, slots, cost, result, stages, scheduled_slots, before_long_assignment);
     }
     const auto selected_key = [&](const F40Match& edge) {
         const auto& life = *stock.orders[edge.replacement].life;
@@ -228,7 +239,8 @@ static Observations observe(const StockDay& day, const Evaluation& eval, const S
                               std::size_t stage, const sse340::OpeningScoreResources& resources, Json& audit,
                               bool keep_selected, szse_calibration::GraphPool* pool = nullptr,
                               Observations* cost = nullptr, Json* cost_audit = nullptr, F40GraphStages* stages = nullptr,
-                              StockWorkerSlots* scheduled_slots = nullptr, F40Legs shared_legs = {}) {
+                              StockWorkerSlots* scheduled_slots = nullptr, F40Legs shared_legs = {},
+                              const std::function<void()>& before_long_assignment = {}) {
     using namespace sse340;
     const auto& stock = eval.candidates;
     if (stage == 0) {
@@ -331,7 +343,8 @@ static Observations observe(const StockDay& day, const Evaluation& eval, const S
         // Keep the existing small-stock path. Its bounded product estimate
         // avoids a second implementation on the ordinary hot loop.
         if (stock.orders.size() > 256 || episodes.size() > 256)
-            return match_f40_staged(stock, episodes, options, *pool, resources.idle_slots, maxima, stages, scheduled_slots);
+            return match_f40_staged(stock, episodes, options, *pool, resources.idle_slots,
+                maxima, stages, scheduled_slots, before_long_assignment);
         const auto limit = static_cast<Integer>(pool->stock_limit());
         const auto bytes = f40_graph_reservation(stock, episodes, options, limit);
         const auto admitted = [&](Integer size) {
@@ -357,22 +370,51 @@ static Observations observe(const StockDay& day, const Evaluation& eval, const S
     std::vector<PathEdge> paths;
     paths.reserve(matching.selected.size());
     Json selected = Json::array();
+    // 无明细的常规入口按同一 JSON 字节签名，无需保留逐边 DOM。
+    std::optional<sirui::publication::detail::StreamHash> digest;
+    std::string encoded;
+    if (keep_selected) {
+        selected.get_ref<Json::array_t&>().reserve(matching.selected.size());
+    } else {
+        digest.emplace();
+        encoded.reserve(4096);
+        encoded += '[';
+    }
     for (const auto& edge : matching.selected) {
         const auto& source = episodes[edge.episode];
         const auto& next = *stock.orders[edge.replacement].life;
+        if (digest && !paths.empty()) encoded += ',';
         paths.push_back({stock.orders[source.order_slot].life->order_id, next.order_id, edge.weight, true});
-        selected.push_back(Json::array({edge.episode, source.end_sequence, next.order_id, next.submit_seq, edge.weight}));
+        if (keep_selected) {
+            selected.push_back(Json::array({edge.episode, source.end_sequence, next.order_id, next.submit_seq, edge.weight}));
+        } else {
+            encoded += '[';
+            append_identity_field(encoded, edge.episode);
+            append_identity_field(encoded, source.end_sequence);
+            append_identity_field(encoded, next.order_id);
+            append_identity_field(encoded, next.submit_seq);
+            encoded += sirui::publication::detail::canonical_json(edge.weight);
+            encoded += ']';
+            if (encoded.size() >= 4096) {
+                digest->add(encoded);
+                encoded.clear();
+            }
+        }
+    }
+    if (digest) {
+        encoded += ']';
+        digest->add(encoded);
     }
     auto lengths = path_support(paths, false);
     audit["candidates"] = matching.scans[0].eligible + matching.scans[1].eligible;
     audit["retained_candidates"] = matching.scans[0].positive + matching.scans[1].positive;
-    audit["matches"] = selected.size();
+    audit["matches"] = matching.selected.size();
     audit["path_count"] = lengths.size();
     audit["single_edge_paths"] = std::ranges::count(lengths, 1.0);
     const auto simple_path_edges = std::accumulate(lengths.begin(), lengths.end(), Integer{0});
     audit["simple_path_edges"] = simple_path_edges;
     audit["nonzero_orders"] = simple_path_edges + lengths.size();
-    audit["matching_sha256"] = hash(selected);
+    audit["matching_sha256"] = digest ? digest->finish().sha256 : hash(selected);
     if (keep_selected) audit["selected"] = std::move(selected);
     return {{"theta40_L", std::move(lengths)}};
 }
@@ -386,9 +428,9 @@ Observations f40_observations(const StockDay& day, const Evaluation& eval, const
 Observations admitted_f40_observations(const StockDay& day, const Evaluation& eval,
         const StageParameters& parameters, szse_calibration::GraphPool& pool, sse340::OpeningWorkerSlots* slots,
         Json& audit, bool selected, Observations* cost, Json* cost_audit, F40GraphStages* stages,
-        StockWorkerSlots* scheduled_slots, F40Legs legs) {
+        StockWorkerSlots* scheduled_slots, F40Legs legs, const std::function<void()>& before_long_assignment) {
     return observe(day, eval, parameters, 3, {0, slots}, audit, selected, &pool, cost, cost_audit, stages,
-        scheduled_slots, legs);
+        scheduled_slots, legs, before_long_assignment);
 }
 
 }  // namespace sse_calibration

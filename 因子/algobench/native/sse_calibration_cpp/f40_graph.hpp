@@ -60,7 +60,8 @@ struct Component {
 inline F40CandidateScan match_side(const OpeningCandidateStock& stock, std::span<const F40Episode> episodes,
         std::span<const std::size_t> rows, std::span<const std::size_t> columns,
         const F40CandidateOptions& options, szse_calibration::GraphPool& pool, OpeningWorkerSlots* slots,
-        std::span<double> cost, F40Matching& result, F40GraphStages* stages, StockWorkerSlots* scheduled_slots) {
+        std::span<double> cost, F40Matching& result, F40GraphStages* stages, StockWorkerSlots* scheduled_slots,
+        const std::function<void()>& before_long_assignment = {}) {
     if (rows.empty() || columns.empty()) return {};
     const auto left_count = static_cast<Position>(rows.size());
     const auto nodes = std::ssize(rows) + std::ssize(columns);
@@ -369,6 +370,8 @@ inline F40CandidateScan match_side(const OpeningCandidateStock& stock, std::span
                         values[view.columns[edge]] = view.weights[edge] - options.penalty;
                 }, "opening dense assignment failed", "opening dense assignment row order differs");
             } else {
+                if (before_long_assignment && edges >= f40_assignment::priced_threshold)
+                    before_long_assignment();
                 solve_sparse_component(view, real_columns, options.penalty, selected, slots,
                     result.maximum_assignment_workers, scheduled_slots);
             }

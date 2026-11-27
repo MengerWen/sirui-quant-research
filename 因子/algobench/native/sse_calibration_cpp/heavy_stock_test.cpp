@@ -555,6 +555,171 @@ void check_third_date_prefetch() {
     require(pipeline.finish() <= 32 && resident == 0, "date admission did not return its budget");
 }
 
+void check_deferred_support() {
+    using namespace std::chrono_literals;
+    StockWorkerSlots slots(4, 0, 3);
+    slots.acquire();
+    std::promise<void> started;
+    auto support = started.get_future();
+    run_stock_tasks(&slots, StockTaskMode::deferred, [&] { started.set_value(); }, [&](const std::function<void()>& start) {
+        start();
+        start();
+        slots.release(3);
+        require(support.wait_for(5s) == std::future_status::ready,
+            "large-stock support waited for matching after permits became free");
+    });
+
+    StockWorkerSlots full(2, 0, 1);
+    full.acquire();
+    bool ran = false;
+    run_stock_tasks(&full, StockTaskMode::deferred, [&] { ran = true; }, [&](const std::function<void()>&) {
+        require(!ran, "short matching launched a deferred support task");
+    });
+    require(ran, "short matching lost its support");
+    ran = false;
+    try {
+        run_stock_tasks(&full, StockTaskMode::deferred, [&] { ran = true; }, [](const std::function<void()>& start) {
+            start();
+            throw std::range_error("matching failed");
+        });
+    } catch (const std::range_error&) {
+        require(ran, "matching failure did not join the pending support task");
+        return;
+    }
+    throw std::runtime_error("matching failure was not propagated");
+}
+
+f40_test::Graph handoff_graph(bool july) {
+    using f40_test::Index;
+    const Index rows = july ? 187'000 : 35'844;
+    const Index columns = july ? 434'541 : 74'088;
+    const Index width = july ? 1'070 : 1'102;
+    constexpr Index group_size = 132;
+    f40_test::Graph graph{columns, {0}, {}, {}};
+    graph.indices.reserve(rows * width);
+    graph.weights.reserve(rows * width);
+    for (Index row = 0; row < rows; ++row) {
+        const auto first = (row / group_size) * (columns - width) / ((rows - 1) / group_size + 1);
+        const auto target = first + width / 2;
+        const auto rank = row % group_size;
+        for (auto column = first; column < first + width; ++column) {
+            const auto delta = column - target;
+            const auto primary = 2 * std::abs(delta) + (delta < 0);
+            const auto secondary = (delta - rank) * (delta - rank);
+            graph.edge(column, .875 - std::ldexp(static_cast<double>((primary << 15) + secondary), -29));
+        }
+        graph.end_row();
+    }
+    return graph;
+}
+
+void stock_handoff_shape(bool july, bool deferred) {
+    constexpr unsigned workers = 16, source = 3, seeds = workers - source - 1;
+    const std::size_t days = july ? 3 : 1, stocks = july ? 2275 : 2257, heavy_day = july ? 1 : 0;
+    // 七月保留最大分量的真实行列数，缩窄每行以适配本地内存。
+    const auto graph = handoff_graph(july);
+    std::vector<f40_test::Index> selected(graph.offsets.size() - 1);
+    std::vector<std::vector<std::uint64_t>> output(days, std::vector<std::uint64_t>(stocks));
+    std::vector<std::uint64_t> supports(july ? 896 : 192);
+    std::latch occupied(seeds), matching(1);
+    std::atomic_bool solving{false};
+    std::atomic_size_t ordinary_during_solve{0};
+    const auto spin = [](std::uint64_t value, int count) {
+        for (int i = 0; i < count; ++i) {
+            value ^= value >> 9;
+            value *= 0x9e3779b97f4a7c15ULL;
+            value ^= value << 13;
+        }
+        return value;
+    };
+    Clock::time_point solve_start, solve_end, support_start, support_end;
+    double solve_cores = 0;
+    const auto work = [&](std::size_t day, std::size_t stock, StockWorkerSlots* slots) {
+        if (day == heavy_day && stock < seeds) {
+            occupied.count_down();
+            matching.wait();
+        }
+        if (day != heavy_day || stock != seeds) {
+            output[day][stock] = spin(1 + day * stocks + stock, july ? 2'500'000 : 1'500'000);
+            if (solving.load(std::memory_order_relaxed)) ++ordinary_during_solve;
+            return;
+        }
+        const auto support = [&] {
+            support_start = Clock::now();
+            opening_cpp::OpeningWorkerLease lease(slots, 0);
+            opening_cpp::score_opening_blocks(supports.size(), lease, workers, [&](int, std::size_t block) {
+                supports[block] = spin(block + 1, july ? 30'000'000 : 9'000'000);
+            });
+            support_end = Clock::now();
+        };
+        const auto match = [&](const std::function<void()>& before_long_assignment) {
+            if (before_long_assignment) before_long_assignment();
+            solve_start = Clock::now();
+            const auto cpu = std::clock();
+            solving.store(true, std::memory_order_relaxed);
+            matching.count_down();
+            const auto solve = [&](int count) {
+                const auto method = f40_assignment::solve_v1({graph.offsets, graph.indices, graph.weights},
+                    graph.columns, f40_test::penalty, selected, count);
+                require(method == f40_assignment::SolveMethod::priced, "handoff fixture did not reach pricing");
+            };
+            if (july) {
+                const auto graph_turn = slots->try_lock_giant_graph();
+                require(graph_turn.owns_lock(), "handoff fixture did not admit the giant graph");
+                const StockWorkerSlots::F40Lease lease(*slots, f40_graph::giant_solver_helpers);
+                solve(lease.count());
+            } else {
+                solve(1);
+            }
+            solving.store(false, std::memory_order_relaxed);
+            solve_end = Clock::now();
+            solve_cores = static_cast<double>(std::clock() - cpu) / CLOCKS_PER_SEC;
+        };
+        run_stock_tasks(slots, deferred ? StockTaskMode::deferred : StockTaskMode::opportunistic, support, match);
+    };
+    const auto start = Clock::now();
+    const auto cpu = std::clock();
+    CalibrationSchedule<std::size_t, decltype(work)> pipeline(workers, source, 12ULL << 30, days, work);
+    std::jthread reader([&] {
+        try {
+            for (std::size_t day = 0; day < days; ++day) {
+                pipeline.read_day(day, [&](auto) {
+                    const auto submit = [&](std::size_t stock, bool first) {
+                        pipeline.submit(day, stock, 1ULL << 20, first ? 1'000'000 : 4'000, first, 8ULL << 20);
+                    };
+                    std::size_t next = 0;
+                    if (day == heavy_day) {
+                        for (; next < seeds; ++next) submit(next, true);
+                        occupied.wait();
+                        submit(next++, true);
+                        matching.wait();
+                    }
+                    for (; next < stocks; ++next) submit(next, false);
+                });
+            }
+        } catch (...) {
+            pipeline.fail(std::current_exception());
+        }
+    });
+    for (std::size_t day = 0; day < days; ++day)
+        pipeline.reduce_day(day, [](auto&) {});
+    reader.join();
+    const auto peak = pipeline.finish();
+    const auto wall = std::chrono::duration<double>(Clock::now() - start).count();
+    const auto cores = static_cast<double>(std::clock() - cpu) / CLOCKS_PER_SEC;
+    const auto solve = std::chrono::duration<double>(solve_end - solve_start).count();
+    const auto overlap = std::max(Clock::duration::zero(),
+        std::min(solve_end, support_end) - std::max(solve_start, support_start));
+    std::cout << "handoff shape=" << (july ? "july3" : "p75") << " arm=" << (deferred ? 'B' : 'A')
+        << " stocks=" << days * stocks << " graph_edges=" << graph.indices.size()
+        << " wall=" << wall << " cpu=" << cores << " effective=" << cores / wall
+        << " solver_wall=" << solve << " solver_window_effective=" << solve_cores / solve
+        << " support_overlap=" << std::chrono::duration<double>(overlap).count()
+        << " ordinary_during_solve=" << ordinary_during_solve.load()
+        << " cross_day_overlap=" << pipeline.overlap_seconds() << " replay_peak=" << peak
+        << " sha256=" << hash(Json::array({output, supports, selected})) << '\n';
+}
+
 void pipeline_abba(int tail_repeats, unsigned only_workers) {
     using namespace std::chrono_literals;
     constexpr std::size_t stocks = 16, days = 4;
@@ -591,7 +756,7 @@ void pipeline_abba(int tail_repeats, unsigned only_workers) {
                         kernel = kernel_observations(day, eval, resources);
                         structure = structural_observations(day, eval, scales, resources);
                     };
-                    const auto match = [&] {
+                    const auto match = [&](const std::function<void()>&) {
                         match_output = admitted_f40_observations(day, eval, parameters, pool, slots,
                             match_audit, true, &maxima, &cost_audit);
                         if (outlier) {
@@ -607,7 +772,8 @@ void pipeline_abba(int tail_repeats, unsigned only_workers) {
                             tail_seconds = std::chrono::duration<double>(Clock::now() - tail_started).count();
                         }
                     };
-                    run_stock_tasks(slots, outlier, support, match);
+                    run_stock_tasks(slots, outlier ? StockTaskMode::opportunistic : StockTaskMode::serial,
+                        support, match);
                     output[date][position] = hash(Json::array(
                         {kernel, structure, match_output, match_audit, maxima, cost_audit, tail_assignment}));
                     return std::uint64_t{0};
@@ -684,6 +850,13 @@ void pipeline_abba(int tail_repeats, unsigned only_workers) {
 int main(int argc, [[maybe_unused]] char** argv) {
     try {
 #ifndef SSE_CALIBRATION_BASELINE
+        if (argc == 4 && std::string_view(argv[1]) == "--stock-handoff-shape") {
+            const std::string_view shape(argv[2]), arm(argv[3]);
+            require(shape == "p75" || shape == "july3", "invalid stock handoff shape");
+            require(arm == "A" || arm == "B", "invalid stock handoff arm");
+            stock_handoff_shape(shape == "july3", arm == "B");
+            return 0;
+        }
         if (argc == 2 && std::string_view(argv[1]) == "--assignment-contention") {
             check_assignment_contention(16, 1);
             check_assignment_contention(16, 2);
@@ -722,6 +895,7 @@ int main(int argc, [[maybe_unused]] char** argv) {
         check_input_order();
         check_date_lookahead();
         check_third_date_prefetch();
+        check_deferred_support();
 #endif
         const bool heavy = argc > 1;
         const Fixture fixture(heavy ? 1024 : 512, heavy ? 1536 : 640, heavy ? 2048 : 1024);

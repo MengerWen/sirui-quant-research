@@ -682,14 +682,18 @@ Json calibrate(const Json& job, const fs::path& manifest) {
                     else stage(i - 2);
                 });
             };
-            const auto match = [&] {
+            const auto match = [&](const std::function<void()>& before_long_assignment) {
                 Observations cost;
                 save_stage(result, 3, admitted_f40_observations(stock, eval, fixed->inputs[3], graph_pool,
                     resources.idle_slots, result.audit[3], details, fused_cost_match ? &cost : nullptr,
-                    fused_cost_match ? &result.audit[2] : nullptr, &result.graph, slots, std::span(legs)));
+                    fused_cost_match ? &result.audit[2] : nullptr, &result.graph, slots, std::span(legs),
+                    before_long_assignment));
                 if (fused_cost_match) save_stage(result, 2, std::move(cost));
             };
-            run_stock_tasks(resources.idle_slots, stock.replay.events.size() >= 20'000, support, match);
+            const auto events = stock.replay.events.size();
+            const auto mode = events >= 100'000 && workers > 1 ? StockTaskMode::deferred
+                : events >= 20'000 ? StockTaskMode::opportunistic : StockTaskMode::serial;
+            run_stock_tasks(resources.idle_slots, mode, support, match);
         } else {
             // Episode supports only depend on the opening replay and the
             // default episode gates, so they can share the kernel pass.

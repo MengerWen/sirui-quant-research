@@ -17,34 +17,65 @@
 
 namespace sse_calibration {
 
-// The caller and the second task each own one permit. Inner kernels can
-// borrow from the same pool, including when other stocks finish.
+enum class StockTaskMode { serial, opportunistic, deferred };
+
+// 撮合与支持各占一个工位。进入大分量求解时才为重股支持排队等工位。
 template<class Support, class Match>
-void run_stock_tasks(sse340::OpeningWorkerSlots* slots, bool heavy, const Support& support, const Match& match) {
-    opening_cpp::OpeningWorkerLease helper(slots, heavy ? 1 : 0);
-    if (helper.count() == 1) {
-        if (heavy) {
-            match();
-            support();
-            return;
-        }
+void run_stock_tasks(sse340::OpeningWorkerSlots* slots, StockTaskMode mode,
+                     const Support& support, const Match& match) {
+    if (mode == StockTaskMode::serial) {
         support();
-        match();
+        match({});
         return;
     }
-    auto pending = std::async(std::launch::async, [&] {
-        struct ReturnHelper {
-            opening_cpp::OpeningWorkerLease& lease;
-            ~ReturnHelper() { lease.release(); }
-        } returned{helper};
+    opening_cpp::OpeningWorkerLease helper(slots, 1);
+    const bool reserved = helper.count() > 1;
+    if (!reserved && (mode == StockTaskMode::opportunistic || !slots)) {
+        match({});
         support();
-    });
-    match();
+        return;
+    }
+    std::future<void> pending;
+    const auto launch = [&] {
+        if (pending.valid()) return;
+        pending = std::async(std::launch::async, [&] {
+            struct ReturnHelper {
+                opening_cpp::OpeningWorkerLease& lease;
+                sse340::OpeningWorkerSlots* acquired = nullptr;
+                ~ReturnHelper() {
+                    if (acquired) acquired->release();
+                    else lease.release();
+                }
+            } returned{helper};
+            if (!reserved) {
+                slots->acquire();
+                returned.acquired = slots;
+            }
+            support();
+        });
+    };
+    if (reserved) launch();
+    const auto before_long_assignment = reserved ? std::function<void()>{} : std::function<void()>(launch);
+    std::exception_ptr match_error;
+    try {
+        match(before_long_assignment);
+    } catch (...) {
+        match_error = std::current_exception();
+    }
+    if (!pending.valid()) {
+        if (match_error) std::rethrow_exception(match_error);
+        support();
+        return;
+    }
     struct RestoreCaller {
         sse340::OpeningWorkerSlots* slots;
         ~RestoreCaller() { slots->acquire(); }
     } restore{slots};
     slots->release();
+    if (match_error) {
+        pending.wait();
+        std::rethrow_exception(match_error);
+    }
     pending.get();
 }
 
