@@ -253,6 +253,51 @@ void check_nonunique_f40_certificate() {
         "nonunique F40 did not preserve the canonical match");
 }
 
+void check_high_row_certificate(Index rows, Index columns, bool tied) {
+    constexpr Index group_rows = 64, group_columns = 144, width = 128;
+    constexpr Index best_first = (width - group_rows) / 2;
+    Graph graph{columns, {0}, {}, {}};
+    std::vector<Index> expected(rows), actual(rows);
+    const auto last_group = rows / group_rows - 1;
+    for (Index row = 0; row < rows; ++row) {
+        const auto group = row / group_rows;
+        const auto first = group * group_columns;
+        const auto rank = row % group_rows;
+        const bool crowded = group == 1 || group == last_group;
+        expected[row] = first + best_first + rank;
+        if (row && (!crowded || !rank)) {
+            // Connect neighbouring rows and groups with an edge too cheap to use in an optimum.
+            graph.edge(expected[row - 1], .125);
+        }
+        if (crowded) {
+            // The primary term selects the middle 64 columns. The secondary
+            // term gives each row a distinct optimum within those columns.
+            for (Index j = 0; j < width; ++j) {
+                const auto center = 2 * j - (width - 1);
+                const auto shift = j - (best_first + rank);
+                const auto loss = 8192 * center * center + (tied && group == last_group ? 0 : shift * shift);
+                graph.edge(first + j, .875 - std::ldexp(static_cast<double>(loss), -28));
+            }
+        } else {
+            graph.edge(expected[row], .875);
+        }
+        graph.end_row();
+    }
+    if (tied) {
+        const F40CompleteRows input{graph.offsets.data(), graph.indices.data(), graph.weights.data(),
+            0, columns, penalty};
+        solve_sparse_assignment(input, rows, columns + rows, expected.data());
+    }
+    for (const int workers : {1, 16}) {
+        int certificate = -1;
+        const auto status = pair_f40_assignment_certified_priced64_32(rows, columns + rows, graph.indices.size(),
+            graph.offsets.data(), graph.indices.data(), graph.weights.data(), actual.data(), 0, penalty,
+            &certificate, workers);
+        require(status == 0 && certificate == (tied ? 0 : 2) && actual == expected,
+            "high-row F40 certificate or ordered matching changed");
+    }
+}
+
 void check(const Graph& graph, std::ostream* audit, bool large) {
     const auto rows = std::ssize(graph.offsets) - 1, columns = graph.columns + rows;
     const auto edges = std::ssize(graph.indices);
@@ -355,6 +400,8 @@ int main(int argc, char** argv) {
             output.exceptions(std::ios::failbit | std::ios::badbit);
         }
         check_nonunique_f40_certificate();
+        check_high_row_certificate(100'000, 232'375, true);
+        check_high_row_certificate(187'000, 434'541, false);
         std::mt19937_64 rng(930);
         for (int trial = 0; trial < 256; ++trial)
             check(random_graph(rng, trial), argc == 2 ? &output : nullptr, false);

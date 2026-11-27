@@ -2434,9 +2434,12 @@ static inline __attribute__((always_inline)) unsigned f40_relaxation_lanes(
         : _mm256_i32gather_epi64(reinterpret_cast<const long long*>(seen), indices, 8);
     const auto known = _mm256_cmpeq_epi64(_mm256_and_si256(visit, _mm256_set1_epi64x(-4)),
         _mm256_set1_epi64x(initial_visit));
-    const auto closed = _mm256_and_si256(known, _mm256_slli_epi64(visit, 62));
-    pending &= ~static_cast<unsigned>(_mm256_movemask_pd(_mm256_castsi256_pd(closed)));
-    if (!pending) return 0;
+    // 连续列的 pending 已由本轮的 settled_columns 位图过滤。
+    if constexpr (!Dense) {
+        const auto closed = _mm256_and_si256(known, _mm256_slli_epi64(visit, 62));
+        pending &= ~static_cast<unsigned>(_mm256_movemask_pd(_mm256_castsi256_pd(closed)));
+        if (!pending) return 0;
+    }
     const auto prices = Dense ? _mm256_loadu_pd(dual + begin) : f40_gather_prices(dual, indices);
     const auto weights = _mm256_loadu_pd(row.weights + first);
     const auto cost = _mm256_xor_pd(_mm256_sub_pd(weights, _mm256_set1_pd(row.penalty)), _mm256_set1_pd(-0.));
@@ -2479,6 +2482,11 @@ std::uint64_t f40_relaxations(const F40CompleteRows::Row& row, std::int64_t firs
 }
 #endif
 
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+[[gnu::target("avx2")]]
+double f40_block_max_weight(const double* weights, std::int64_t count);
+#endif
+
 class PackedAssignmentBounds {
     static constexpr std::int64_t minimum_block_edges = 16;
 
@@ -2512,6 +2520,9 @@ public:
         const auto maximum_blocks = static_cast<std::size_t>(std::min(block_budget, edges / minimum_block_edges));
         blocks_.reserve(maximum_blocks);
         equal_.back() = ((nc - 1) & (group_width - 1)) + 1;
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+        [[maybe_unused]] const bool vector_bounds = __builtin_cpu_supports("avx2");
+#endif
         for (std::int64_t i = 0; i < nr; ++i) {
             const auto row = rows.row(i);
             if (row.count > INT32_MAX) {
@@ -2532,6 +2543,28 @@ public:
                 }
                 offsets_[i + 1] = blocks_.size();
                 continue;
+            }
+            if constexpr (std::is_same_v<Rows, F40CompleteRows>) {
+                const auto begin = row.count ? row.column(0) : 0;
+                // Sorted unique columns with this span have no gaps. The column
+                // group determines the block end without examining each index.
+                if (row.count && row.column(row.count - 1) - begin == row.count - 1) {
+                    for (std::int64_t first = 0, last = 0; first < row.count && blocks_.size() < maximum_blocks; first = last) {
+                        const auto column = begin + first;
+                        last = std::min(row.count, first + group_width - (column & (group_width - 1)));
+                        if (last - first < minimum_block_edges) continue;
+                        const auto* weights = row.weights + first;
+                        const auto maximum =
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+                            vector_bounds ? f40_block_max_weight(weights, last - first) :
+#endif
+                            *std::max_element(weights, row.weights + last);
+                        blocks_.push_back({static_cast<std::int32_t>(first), static_cast<std::int32_t>(last),
+                            static_cast<std::size_t>(column >> group_shift_), -(maximum - row.penalty)});
+                    }
+                    offsets_[i + 1] = blocks_.size();
+                    continue;
+                }
             }
             for (std::int64_t first = 0, last = 0; first < row.count && blocks_.size() < maximum_blocks; first = last) {
                 const auto group = row.column(first) >> group_shift_;
@@ -2662,6 +2695,7 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
     std::vector<VisitStamp> seen(nc);
     std::vector<LocalIndex> y(Warm ? 0 : nc, -1), todo(nc), lab(nc), extra_reached(nc);
     std::unique_ptr<AssignmentFrontier> frontier;
+    std::unique_ptr<LocalIndex[]> pending_position;
     static_assert(!Warm || priced_proposal);
     if constexpr (Warm) {
         std::copy_n(dual, nc, v.begin());
@@ -2705,14 +2739,24 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
         }();
         // The heap can retain an entry settled after its last decrease.
         const auto is_settled = [&](std::int64_t j) { return priced_proposal ? seen[j] == settled_visit : (seen[j] & ~alternate_predecessor) == settled_visit; };
+        std::int64_t extra_count = 0, trimmed_reached = 0;
+        bool compact_frontier = false;
         const auto settle = [&](std::int64_t j) {
+            if constexpr (priced_proposal) {
+                if (compact_frontier) {
+                    const auto position = pending_position[j];
+                    const auto last_column = extra_reached[--extra_count];
+                    extra_reached[position] = last_column;
+                    pending_position[last_column] = position;
+                }
+            }
             if constexpr (priced_proposal) seen[j] = settled_visit;
             else seen[j] |= column_settled;
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
             if (vector_relax) settled_columns[j / 64] |= std::uint64_t{1} << (j % 64);
 #endif
         };
-        std::int64_t extra_count = 0, head = -1;
+        std::int64_t head = -1;
         bool indexed = false;
         int wide_scans = 0;
         double minimum = std::numeric_limits<double>::infinity();
@@ -2824,7 +2868,12 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                         bound = std::max(free_distance, minimum);
                     }
                 }
-                if (!known) extra_reached[extra_count++] = j;
+                if (!known) {
+                    if constexpr (priced_proposal) {
+                        if (compact_frontier) pending_position[j] = extra_count;
+                    }
+                    extra_reached[extra_count++] = j;
+                }
                 distance[j] = value; seen[j] = priced_proposal ? initial_visit : initial_visit | alternate_predecessor; lab[j] = i;
                 if (indexed) frontier->decrease(j);
                 if (value != minimum) return false;
@@ -2914,6 +2963,26 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
             if (finished) break;
             if (head == -1) {
                 minimum = std::numeric_limits<double>::infinity(); last = tail + 1;
+                if constexpr (Bound) {
+                    // The epoch stamp still identifies settled columns. Drop them from the
+                    // linear frontier once enough have accumulated to amortize the pass.
+                    // With an empty current layer, every settled column is on the tail.
+                    const auto stale_reached = nc - 1 - tail - trimmed_reached;
+                    if (!indexed && !compact_frontier && stale_reached >= 32 && stale_reached * 4 >= extra_count) {
+                        const auto end = std::remove_if(extra_reached.begin(), extra_reached.begin() + extra_count,
+                            is_settled);
+                        extra_count = end - extra_reached.begin();
+                        trimmed_reached += stale_reached;
+                        if constexpr (priced_proposal) {
+                            // Long searches can now remove a settled column in constant time.
+                            // The order of equal-distance columns is restored before settling.
+                            if (!pending_position) pending_position = std::make_unique_for_overwrite<LocalIndex[]>(nc);
+                            for (std::int64_t r = 0; r < extra_count; ++r)
+                                pending_position[extra_reached[r]] = r;
+                            compact_frontier = true;
+                        }
+                    }
+                }
                 const auto reached_count = Bound ? extra_count : initial_count + extra_count;
                 if (!indexed && reached_count >= 4096 && ++wide_scans == 3) {
                     if constexpr (Trace) ++indexed_searches;
@@ -2939,16 +3008,25 @@ void solve_sparse_assignment(const Rows& rows, std::int64_t nr, std::int64_t nc,
                     auto first_minimum_column = nc;
                     for (std::int64_t r = 0; r < reached_count; ++r) {
                         const auto j = reached_column(r);
-                        if (distance[j] != std::numeric_limits<double>::infinity() && distance[j] <= minimum
-                            && !is_settled(j)) {
-                            if (distance[j] < minimum) {
-                                head = -1; minimum = distance[j]; first_minimum_column = j;
-                            } else if (j < first_minimum_column) {
-                                // 相等的有符号零沿用原升序扫描的最低列。
-                                minimum = distance[j]; first_minimum_column = j;
-                            }
-                            todo[++head] = j;
+                        const auto value = distance[j];
+                        if constexpr (priced_proposal) {
+                            if (!compact_frontier && is_settled(j)) continue;
+                        } else {
+                            if (value == std::numeric_limits<double>::infinity() || !(value <= minimum) || is_settled(j))
+                                continue;
                         }
+                        if (value < minimum) {
+                            head = -1; minimum = value; first_minimum_column = j;
+                        } else {
+                            if constexpr (priced_proposal) {
+                                if (value != minimum || head < 0) continue;
+                            }
+                            if (j < first_minimum_column) {
+                                // 相等的有符号零沿用原升序扫描的最低列。
+                                minimum = value; first_minimum_column = j;
+                            }
+                        }
+                        todo[++head] = j;
                     }
                     if (head > 0) std::sort(todo.begin(), todo.begin()+head+1);
                 }
@@ -3480,6 +3558,55 @@ bool check_f40_warm_solution(const F40PricedRows& graph, std::int64_t rows, cons
     return !invalid.load(std::memory_order_relaxed);
 }
 
+bool f40_independent_minima(const F40CompleteRows& graph, std::int64_t rows, std::int64_t* matches,
+        const F40PricingRows& work, const F40PricingBounds& bounds) {
+    using Index = std::int64_t;
+    const auto row_winner = [&](Index i) {
+        const auto row = graph.row(i);
+        auto best = -std::numeric_limits<double>::denorm_min();
+        Index column = -1;
+        bool tied = false;
+        const auto scan = [&](Index first, Index end) {
+            for (auto edge = first; edge < end; ++edge) {
+                const auto cost = row.cost(edge);
+                if (cost < best) {
+                    best = cost;
+                    column = row.column(edge);
+                    tied = false;
+                } else if (cost == best) {
+                    tied = true;
+                }
+            }
+        };
+        const auto seed = bounds.initial_block(i);
+        if (seed >= 0) scan(seed, seed + bounds.block_width());
+        const auto tail = bounds.visit_row(i, [&](Index begin, Index end, double minimum, double) {
+            if (begin != seed && minimum <= best) scan(begin, end);
+            return true;
+        });
+        scan(tail, row.count);
+        return tied ? Index{-1} : column;
+    };
+    std::vector<unsigned char> occupied(graph.real_columns);
+    const auto admit = [&](Index column) {
+        if (column < 0 || occupied[column]) return false;
+        occupied[column] = 1;
+        return true;
+    };
+    const auto prefix = std::min<Index>(32, rows);
+    for (Index i = 0; i < prefix; ++i) {
+        matches[i] = row_winner(i);
+        if (!admit(matches[i])) return false;
+    }
+    work.run([&](Index i) {
+        if (i >= prefix) matches[i] = row_winner(i);
+    });
+    for (Index i = prefix; i < rows; ++i) {
+        if (!admit(matches[i])) return false;
+    }
+    return true;
+}
+
 bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& complete,
         std::int64_t rows, std::int64_t columns, std::int64_t* matches, double* dual,
         const F40PricingRows& work_rows, std::unique_ptr<F40PricingBounds>* certificate_bounds = nullptr) {
@@ -3493,6 +3620,15 @@ bool price_f40_assignment(const BorrowedWeightRows<std::int64_t, std::int32_t>& 
     std::unique_ptr<F40PricingBounds> pricing_bounds;
     if (complete.offsets[rows] >= pricing_block_threshold)
         pricing_bounds = std::make_unique<F40PricingBounds>(complete, rows, columns, work_rows);
+    // Distinct strict row minima give the same restricted solution at zero
+    // column prices. The caller still runs the full integer certificate.
+    if (pricing_bounds && std::chrono::steady_clock::now() < deadline
+            && f40_independent_minima(complete, rows, matches, work_rows, *pricing_bounds)
+            && std::chrono::steady_clock::now() < deadline) {
+        std::fill_n(dual, columns, 0.);
+        if (certificate_bounds) *certificate_bounds = std::move(pricing_bounds);
+        return true;
+    }
     std::vector<std::vector<Index>> selected(rows);
     std::vector<Index> offsets(rows + 1);
     F40PricingState state;
