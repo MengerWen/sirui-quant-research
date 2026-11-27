@@ -310,7 +310,7 @@ void PriorityPool::worker() {
         {
             std::unique_lock lock(lock_);
             struct Dispatch { std::size_t date = 2, kind = 0; bool from_back = false; };
-            const auto find = [&]() -> Dispatch {
+            const auto find = [&](bool allow_borrowed_heavy) -> Dispatch {
                 if (days_.empty()) return {};
                 const auto eligible = [&](std::size_t date, std::size_t kind) -> Dispatch {
                     auto& item = days_[date];
@@ -336,30 +336,33 @@ void PriorityPool::worker() {
                     const auto selection = eligible(1, light);
                     if (selection.date != 2) return selection;
                 }
-                // 封口后的旧日只剩已启动的股。给旧日保留至少八个可用工位
-                // （小池保留四分之三），让次日短任务填补重股的串行尾部。
-                const auto next = computing_.find(days_[1].index);
-                const auto next_active = next == computing_.end() ? 0 : next->second;
-                const auto tail_slots = slots_ - std::min(8U, slots_ - slots_ / 4);
-                if (days_.front().sealed && next_active < tail_slots &&
-                        std::ranges::all_of(days_.front().stocks, [](const auto& queue) { return queue.empty(); })) {
-                    constexpr std::uint64_t tail_max_rows = 10'000;
-                    const auto available = std::min(bytes_ - memory_, days_[1].compute_limit - days_[1].compute_bytes);
+                // 旧日队列排空后，在图池低水位时让出更多工位，仍为旧日保留四个。
+                const auto& oldest = days_.front();
+                const auto& next = days_[1];
+                const bool low_water = slots_ >= 12 && matching_bytes_ && matching_used_ < matching_bytes_ / 2;
+                const auto reserve = low_water ? 4U : std::min(8U, slots_ - slots_ / 4);
+                const auto tail_slots = slots_ - reserve;
+                if (oldest.sealed && next.active_slots < tail_slots &&
+                        std::ranges::all_of(oldest.stocks, [](const auto& queue) { return queue.empty(); })) {
+                    const auto available = std::min(bytes_ - memory_, next.compute_limit - next.compute_bytes);
+                    const auto heavy_kind = static_cast<std::size_t>(StockClass::heavy);
+                    const auto& next_heavy = next.stocks[heavy_kind];
+                    const auto active_heavy = heavy_.find(next.index);
+                    // 给次日小重股一点先行时间，避免普通股跑完后才暴露它们的尾部。
+                    if (allow_borrowed_heavy && low_water && priority_borrowers_ &&
+                            (active_heavy == heavy_.end() || active_heavy->second < 2) && !next_heavy.empty()) {
+                        const auto& candidate = next_heavy.back();
+                        if (candidate.slots <= std::min({2U, tail_slots - next.active_slots, slots_ - active_}) &&
+                                candidate.input_rows <= 128'000 && candidate.bytes <= available)
+                            return {1, heavy_kind, true};
+                    }
+                    const auto tail_max_rows = low_water ? 32'000U : 10'000U;
                     for (auto kind : {light, normal}) {
-                        const auto& queue = days_[1].stocks[kind];
+                        const auto& queue = next.stocks[kind];
                         if (!queue.empty() && queue.back().slots == 1 &&
                                 queue.back().input_rows <= tail_max_rows && queue.back().bytes <= available)
                             return {1, kind, true};
                     }
-                    const auto heavy_kind = static_cast<std::size_t>(StockClass::heavy);
-                    const auto& next_day = days_[1];
-                    const auto& next_heavy = next_day.stocks[heavy_kind];
-                    // 单个旧日动态重股即将排空时，可先启动一个读入较小的次日重股。
-                    if (slots_ >= 12 && next_active == 0 && priority_borrowers_ == 1 && matching_used_ < matching_bytes_ / 3
-                            && next_day.stocks[light].empty() && next_day.stocks[normal].empty()
-                            && !next_heavy.empty() && next_heavy.back().slots <= 2 && next_heavy.back().input_rows <= 128'000
-                            && next_heavy.back().bytes <= available)
-                        return {1, heavy_kind, true};
                 }
                 return {};
             };
@@ -367,14 +370,22 @@ void PriorityPool::worker() {
             wait_for_slots(lock, [&](bool& waiting_for_core) {
                 if (stopped_ || (closed_ && days_.empty())) return true;
                 if (publication_waiters_ || (service_waiters_ && !priority_waiting())) return false;
-                selection = find();
-                const auto [date, kind, from_back] = selection;
-                if (date == 2) return false;
-                const auto& queue = days_[date].stocks[kind];
-                const auto& candidate = from_back ? queue.back() : queue.front();
-                if (candidate.slots > slots_ - active_) return false;
-                if (take_slots(candidate.slots)) return true;
-                waiting_for_core = true;
+                selection = find(true);
+                const auto try_dispatch = [&] {
+                    const auto [date, kind, from_back] = selection;
+                    if (date == 2) return false;
+                    const auto& queue = days_[date].stocks[kind];
+                    const auto slots = (from_back ? queue.back() : queue.front()).slots;
+                    if (slots > slots_ - active_) return false;
+                    if (take_slots(slots)) return true;
+                    waiting_for_core = true;
+                    return false;
+                };
+                if (try_dispatch()) return true;
+                if (selection.date == 1 && selection.kind == static_cast<std::size_t>(StockClass::heavy)) {
+                    selection = find(false);
+                    return try_dispatch();
+                }
                 return false;
             });
             if (stopped_ || days_.empty()) return;
@@ -413,6 +424,7 @@ void PriorityPool::worker() {
                 returned_ -= reclaimed;
                 priority_reclaims_ += reclaimed;
             }
+            item.active_slots += stock.slots;
             active_ += stock.slots;
             scoring_ += stock.slots;
             peak_slots_ = std::max(peak_slots_, active_);
@@ -448,6 +460,7 @@ void PriorityPool::worker() {
             stock.buffers.clear();
             auto& item = day(index);
             item.compute_bytes -= stock.bytes;
+            item.active_slots -= stock.slots;
             --item.pending;
             ready();
         }

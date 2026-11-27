@@ -14,6 +14,7 @@
 #ifdef SSE340_STAGE2C
 #include "opening_assignment.hpp"
 #include "../../native/opening_cpp/opening_bbo.hpp"
+#include "../../native/opening_cpp/opening_bbo_sweep_shared.hpp"
 #include "../../native/kernels/bbo_sweep/bbo_replacement_outer_v1.hpp"
 
 #include <deque>
@@ -1893,18 +1894,12 @@ bool collect_bbo_replacement_shard(const OpeningCandidateStock& stock, const Ope
 }
 
 struct BboTile {
-    sweep::IncumbentTile incumbent;
+    opening_cpp::BboIncumbentTile incumbent;
     std::array<std::int32_t, sweep::tile_width> indices;
-    bool dirty{};
+    std::uint32_t occupied{};
 
     const sweep::IncumbentTile* bound(std::span<const BboEdge> edges) {
-        if (dirty) {
-            incumbent.lower = std::numeric_limits<double>::infinity();
-            for (auto mask = incumbent.occupied; mask; mask &= mask - 1)
-                incumbent.lower = std::min(incumbent.lower, edges[indices[std::countr_zero(mask)]].score);
-            dirty = false;
-        }
-        return &incumbent;
+        return incumbent.bound([&](std::size_t lane) { return edges[indices[lane]].score; });
     }
 };
 
@@ -1982,10 +1977,10 @@ void collect_bbo_shard(const OpeningCandidateStock& stock,
                     }
                     auto& tile = *last_tile;
                     const auto lane = quote % sweep::tile_width;
-                    if (tile.incumbent.occupied & (std::uint32_t{1} << lane)) {
+                    if (tile.occupied & (std::uint32_t{1} << lane)) {
                         auto& edge = edges[tile.indices[lane]];
                         if (score > edge.score || (score == edge.score && action.key() < bbo_action(stock, edge.retreat, next).key())) {
-                            tile.dirty |= score > edge.score && edge.score == tile.incumbent.lower;
+                            tile.incumbent.raise(lane, edge.score, score);
                             edge = {static_cast<std::int32_t>(quote), static_cast<std::int32_t>(c),
                                 static_cast<std::int32_t>(next), score};
                         }
@@ -1993,7 +1988,8 @@ void collect_bbo_shard(const OpeningCandidateStock& stock,
                     }
                     tile.indices[lane] = static_cast<std::int32_t>(edges.size());
                     append_edge(quote, score);
-                    tile.incumbent.insert(lane, score);
+                    tile.occupied |= std::uint32_t{1} << lane;
+                    tile.incumbent.raise(lane, 0.0, score);
                 }, diagnostics);
             });
     }

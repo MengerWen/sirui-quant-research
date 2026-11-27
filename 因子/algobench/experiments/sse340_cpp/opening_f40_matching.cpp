@@ -16,6 +16,7 @@ namespace {
 using Position = f40_assignment::Position;
 using algobench::bbo_sweep::root;
 using f40_detail::F40GateIndex;
+using opening_cpp::f40_prefix_end;
 
 std::size_t side_index(Side side) { return side == Side::buy ? 0 : 1; }
 
@@ -50,14 +51,6 @@ struct F40Submission {
     Integer time;
     double sequence, price;
 };
-
-template<class Iterator, class Predicate>
-Iterator f40_prefix_end(Iterator first, Iterator last, const Predicate& accepts) {
-    if (first == last || accepts(last[-1])) return last;
-    const auto probe = first + std::min<std::ptrdiff_t>(last - first, 4);
-    const auto end = std::find_if_not(first, probe, accepts);
-    return end == probe ? std::partition_point(end, last, accepts) : end;
-}
 
 using F40PrepareFill = std::function<bool(Integer, Integer)>;
 
@@ -476,19 +469,14 @@ F40GraphPlan opening_f40_graph_plan(const OpeningCandidateStock& stock, std::spa
         const Integer edge_limit = (maximum - fixed) / f40_edge_bytes;
         std::array<std::optional<F40GateIndex>, 2> indexes;
         using Iterator = std::vector<F40Submission>::const_iterator;
-        const auto time_bound = [](Iterator first, Iterator last, Integer time, Iterator hint) {
-            if (hint != first && hint[-1].time > time) last = hint;
-            else if (hint != last && hint->time <= time) first = hint + 1;
-            else return hint;
-            return f40_prefix_end(first, last, [time](const auto& value) { return value.time <= time; });
-        };
         std::array<Iterator, 2> starts{axes[0].begin(), axes[1].begin()};
         for (const auto& episode : episodes) {
             const auto side = side_index(stock.orders.at(episode.order_slot).side);
             const auto& axis = axes[side];
             ++rows[side];
             if (axis.empty()) continue;
-            auto first = time_bound(axis.begin(), axis.end(), episode.end_time, starts[side]);
+            auto first = opening_cpp::f40_time_bound(axis.begin(), axis.end(), episode.end_time,
+                starts[side], [](const auto& value) { return value.time; });
             starts[side] = first;
             auto last = f40_prefix_end(first, axis.end(), [&](const auto& value) {
                 return value.time <= episode.end_time + options.wall_ns;

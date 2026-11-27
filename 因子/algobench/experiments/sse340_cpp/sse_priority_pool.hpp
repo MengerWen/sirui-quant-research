@@ -13,7 +13,7 @@
 namespace sse340::driver {
 // Adapts the E2-B2 scheduler to SSE's shared input pages and channel sequences.
 // Shares the worker slots and memory reservations with A1 and the publisher.
-// Only short work from the next date may run before the oldest date is scored.
+// The next date may use spare slots while the oldest date drains.
 class PriorityPool {
 public:
     enum class StockClass { heavy, normal, light };
@@ -66,7 +66,7 @@ private:
         std::array<std::deque<Stock>, 3> stocks;
         std::uint64_t compute_limit, compute_bytes = 0;
         std::uint64_t clock_bytes = 0;
-        unsigned pending = 0;
+        unsigned pending = 0, active_slots = 0;
         bool sealed = false;
     };
     void worker();

@@ -331,6 +331,8 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
             std::optional<OpeningBboMemoryGate> bbo_gate;
             Integer handoff_bytes = 0;
             Clock::time_point f40_finished, bbo_started, bbo_finished;
+            OpeningWorkerSlots bbo_slots(0);
+            int overlap_workers = 0;
             std::future<void> bbo_job;
             auto current_bytes = bytes;
             const OpeningGraphResize resize_f40 = [&](Integer requested) {
@@ -343,7 +345,7 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
                 if (!bbo_job.valid()) return resize_f40(live);
                 return !bbo_gate && resize_f40(live + bbo_bytes);
             };
-            const auto launch_bbo = [&](Integer f40_live, bool other_side_finished, bool early) {
+            const auto launch_bbo = [&](Integer f40_live, bool other_side_finished) {
                 if (bbo_job.valid()) return true;
                 if (f40_live >= maximum) return false;
                 const bool guarded = bbo_bytes > maximum - f40_live;
@@ -354,9 +356,8 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
                 }
                 const auto release = [](auto* slots) { slots->release(); };
                 std::unique_ptr<OpeningWorkerSlots, decltype(release)> permit(resources.idle_slots, release);
-                // F42 主工位加至多五个助手，结束后立即归还。
+                // 重叠期最多使用六个 F42 工位，F40 完成后再转交工位。
                 auto helpers = std::make_unique<OpeningWorkerLease>(resources.idle_slots, 5);
-                if (early && !guarded && helpers->count() < 3) return false;
                 if (!resize_f40(guarded ? maximum : f40_live + bbo_bytes)) {
                     if (matching_profile) ++matching_profile->f42_resize_denials;
                     resize_f40(f40_live);
@@ -364,10 +365,11 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
                 }
                 if (guarded) bbo_gate.emplace(maximum, f40_live);
                 handoff_bytes = f40_live;
+                overlap_workers = helpers->count();
+                bbo_slots.release(overlap_workers - 1);
                 bbo_job = std::async(std::launch::async, [&, permit = std::move(permit), helpers = std::move(helpers)]() mutable {
                     const auto worker = std::move(permit);
                     const auto borrowed = std::move(helpers);
-                    OpeningWorkerSlots bbo_slots(borrowed->count() - 1);
                     if (track_overlap) bbo_started = Clock::now();
                     bbo = measure(f42_match_ns, [&] {
                         return opening_bbo_matches_shared(stock, moves, p.bbo, bbo_budget,
@@ -380,14 +382,12 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
             };
             try {
                 f40 = measure(f40_match_ns, [&] {
-                    // 多撤单图可在重侧计边时先扫。单撤单走原有交接点，给 F40 构图留下工位。
-                    if (stock.retreats.size() > 1 && bbo_plan.stream_lanes && f40_bytes >= (Integer{2} << 30)
-                            && bbo_bytes <= maximum - f40_capacity)
-                        launch_bbo(f40_capacity, false, true);
+                    // 两图的完整预留可同时兑现时，F42 无须等待大分量交接。
+                    if (bbo_bytes >= (64LL << 20) && bbo_bytes <= maximum - f40_capacity)
+                        launch_bbo(f40_capacity, false);
                     return match_f40_opening_planned(stock, episodes, p.f40, f40_budget, resources.idle_slots,
                         resources.timings, f40_plan, trim_f40,
-                        [&](Integer live, bool other_finished) { return launch_bbo(live, other_finished, false); },
-                        resources.reserved_f40_worker, [&](Integer live) { return launch_bbo(live, true, true); });
+                        launch_bbo, resources.reserved_f40_worker, [&](Integer live) { return launch_bbo(live, true); });
                 });
             } catch (...) {
                 if (bbo_gate) bbo_gate->finish_f40();
@@ -398,6 +398,11 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
             if (bbo_job.valid()) {
                 if (bbo_gate) bbo_gate->finish_f40();
                 resize_f40(bbo_bytes);
+                // F40 等待汇合时，把自己的保留工位和当前可借工位交给 F42。
+                const int parked = bbo_job.wait_for(std::chrono::seconds(0)) == std::future_status::ready
+                    ? 0 : 1 + resources.reserved_f40_worker;
+                OpeningWorkerLease tail_workers(resources.idle_slots, parked ? 16 - overlap_workers - parked : 0);
+                if (parked) bbo_slots.release(parked + tail_workers.count() - 1);
                 bbo_job.get();
                 bbo_done = true;
                 if (bbo_diagnostics) bbo_diagnostics->f40_handoff_bytes = handoff_bytes;
