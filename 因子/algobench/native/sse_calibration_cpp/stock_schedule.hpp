@@ -258,14 +258,13 @@ private:
     std::vector<std::jthread> threads_;
 };
 
-// 最早日期进入长尾后，允许第三日取数，同时计算第二日股票。
 // 日期归约保持原顺序，驻留的原始支持最多三日，包含正在归约的一日。
 template<class Input, class Work>
 class CalibrationSchedule {
 public:
     CalibrationSchedule(unsigned workers, unsigned source_slots, std::uint64_t input_bytes, std::size_t days, Work work)
         : work_(std::move(work)), source_slots_(source_slots),
-          lookahead_headroom_(workers == 1 ? 0 : workers - source_slots), days_(days),
+          day_window_(workers == 1 ? 2 : 3), days_(days),
           stocks_(workers, 0, input_bytes, [this](std::size_t day, Input& input, auto& slots) {
               {
                   const std::lock_guard lock(mutex_);
@@ -287,11 +286,7 @@ public:
         {
             std::unique_lock lock(mutex_);
             changed_.wait(lock, [&] {
-                const auto ahead = day - retired_;
-                if (error_ || ahead < 2) return true;
-                // 第二日积压仍受输入预算约束，不阻挡第三日预取。
-                return ahead == 2 && !reducing_
-                    && days_[retired_].pending < lookahead_headroom_;
+                return error_ || day - retired_ < day_window_;
             });
             check_error();
         }
@@ -324,16 +319,9 @@ public:
             check_error();
         }
         stocks_.with_slots(1, [&](auto& slots) {
-            {
-                const std::lock_guard lock(mutex_);
-                // 归约期间保留常规双日窗口。释放本日支持后再开放第三日。
-                reducing_ = true;
-                ++retired_;
-                changed_.notify_all();
-            }
             reduce(slots);
             const std::lock_guard lock(mutex_);
-            reducing_ = false;
+            ++retired_;
             changed_.notify_all();
         });
     }
@@ -372,14 +360,13 @@ private:
     }
 
     Work work_;
-    unsigned source_slots_, lookahead_headroom_;
+    unsigned source_slots_, day_window_;
     std::vector<Date> days_;
     std::mutex mutex_;
     std::condition_variable changed_;
     std::exception_ptr error_;
     std::stop_source stop_;
     std::size_t retired_ = 0, running_days_ = 0;
-    bool reducing_ = false;
     Clock::time_point overlap_start_{};
     Clock::duration overlap_{};
     StockSchedule<Input, std::function<void(std::size_t, Input&, StockWorkerSlots&)>> stocks_;

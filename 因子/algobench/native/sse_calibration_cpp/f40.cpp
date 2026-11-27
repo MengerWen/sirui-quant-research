@@ -1,10 +1,10 @@
 #include "calibration.hpp"
 #include "f40_graph.hpp"
 #include "opening_f40_matching.hpp"
+#include "../opening_cpp/opening_f40_gate_shared.hpp"
 #include "../kernels/f40_assignment/f40_assignment_v1.hpp"
 #include "../szse_calibration_cpp/graph_pool.hpp"
 
-#include <bit>
 #include <cmath>
 #include <numeric>
 
@@ -83,73 +83,6 @@ struct F40Submission {
     double sequence, price;
 };
 
-struct F40GateBounds {
-    double first_sequence = INFINITY, last_sequence = -INFINITY;
-    double low_price = INFINITY, high_price = -INFINITY;
-
-    void include(const F40GateBounds& other) {
-        first_sequence = std::min(first_sequence, other.first_sequence);
-        last_sequence = std::max(last_sequence, other.last_sequence);
-        low_price = std::min(low_price, other.low_price);
-        high_price = std::max(high_price, other.high_price);
-    }
-};
-
-// Reject only complete blocks outside the matcher's event and price gates.
-// Mixed blocks and partial boundary blocks are counted in full.
-class F40GateIndex {
-public:
-    static constexpr std::size_t block_size = 64;
-
-    explicit F40GateIndex(std::span<const F40Submission> axis)
-        : leaves_(std::bit_ceil((axis.size() + block_size - 1) / block_size)), bounds_(2 * leaves_) {
-        for (std::size_t i = 0; i < axis.size(); ++i) {
-            const auto& item = axis[i];
-            bounds_[leaves_ + i / block_size].include({item.sequence, item.sequence, item.price, item.price});
-        }
-        for (auto i = leaves_ - 1; i != 0; --i) {
-            bounds_[i] = bounds_[2 * i];
-            bounds_[i].include(bounds_[2 * i + 1]);
-        }
-    }
-
-    Integer upper_count(std::size_t first, std::size_t last, double sequence, double price,
-            const sse340::F40CandidateOptions& options) const {
-        return count(1, 0, leaves_ * block_size, first, last, sequence, price, options);
-    }
-
-private:
-    Integer count(std::size_t node, std::size_t begin, std::size_t end,
-            std::size_t first, std::size_t last, double sequence, double price,
-            const sse340::F40CandidateOptions& options) const {
-        if (end <= first || last <= begin) return 0;
-        const auto& b = bounds_[node];
-        const auto event_limit = static_cast<double>(options.maximum_event_gap);
-        const auto nearest_price = std::clamp(price, b.low_price, b.high_price);
-        const auto ticks = [&](double p) { return std::abs(p - price) / options.raw_units_per_tick; };
-        if (b.last_sequence - sequence <= 0 || b.first_sequence - sequence > event_limit
-                || ticks(nearest_price) > options.maximum_price_gap) return 0;
-        if (node >= leaves_
-                || (b.first_sequence - sequence > 0 && b.last_sequence - sequence <= event_limit
-                    && std::max(ticks(b.low_price), ticks(b.high_price)) <= options.maximum_price_gap))
-            return std::min(end, last) - std::max(begin, first);
-        const auto mid = begin + (end - begin) / 2;
-        return count(2 * node, begin, mid, first, last, sequence, price, options)
-             + count(2 * node + 1, mid, end, first, last, sequence, price, options);
-    }
-
-    std::size_t leaves_;
-    std::vector<F40GateBounds> bounds_;
-};
-
-template<class Iterator, class Predicate>
-Iterator f40_prefix_end(Iterator first, Iterator last, const Predicate& accepts) {
-    if (first == last || accepts(last[-1])) return last;
-    const auto probe = first + std::min<std::ptrdiff_t>(last - first, 4);
-    const auto end = std::find_if_not(first, probe, accepts);
-    return end == probe ? std::partition_point(end, last, accepts) : end;
-}
-
 }  // namespace
 
 Integer f40_graph_reservation(const sse340::OpeningCandidateStock& stock,
@@ -182,52 +115,31 @@ Integer f40_graph_reservation(const sse340::OpeningCandidateStock& stock,
         if (!std::ranges::is_sorted(axis, earlier)) std::ranges::sort(axis, earlier);
         ordered[side] = std::ranges::is_sorted(axis, {}, &F40Submission::sequence);
     }
-    const auto event_limit = static_cast<double>(options.maximum_event_gap);
     const auto cutoff = options.penalty > 0.0 ? 3.0 * (1.0 - std::log(options.penalty)) : INFINITY;
     const auto edge_limit = (maximum - fixed) / edge_bytes + 1;
     std::array<Integer, 2> row_count{}, scan_count{}, edges{};
-    std::array<std::optional<F40GateIndex>, 2> indexes;
+    std::array<std::optional<opening_cpp::F40GateIndex>, 2> indexes;
     constexpr Integer tighten_edges = 4'000'000;
     using Iterator = std::vector<F40Submission>::const_iterator;
-    const auto time_bound = [](Iterator first, Iterator last, Integer time, Iterator hint) {
-        if (hint != first && hint[-1].time > time) last = hint;
-        else if (hint != last && hint->time <= time) first = hint + 1;
-        else return hint;
-        return f40_prefix_end(first, last, [time](const F40Submission& value) { return value.time <= time; });
-    };
+    const auto timestamp = [](const F40Submission& value) { return value.time; };
+    const auto sequence = [](const F40Submission& value) { return value.sequence; };
     std::array<Iterator, 2> starts{axes[0].begin(), axes[1].begin()};
     for (const auto& episode : episodes) {
         const auto side = lane(stock.orders[episode.order_slot].side);
         const auto& axis = axes[side];
         ++row_count[side];
-        auto first = time_bound(axis.begin(), axis.end(), episode.end_time, starts[side]);
-        starts[side] = first;
-        auto last = f40_prefix_end(first, axis.end(), [&](const F40Submission& value) {
-            return value.time <= episode.end_time + options.wall_ns;
-        });
         const auto end_sequence = static_cast<double>(episode.end_sequence);
-        if (ordered[side]) {
-            first = f40_prefix_end(first, last, [&](const F40Submission& value) {
-                return value.sequence <= end_sequence;
-            });
-            last = f40_prefix_end(first, last, [&](const F40Submission& value) {
-                return value.sequence - end_sequence <= event_limit;
-            });
-        }
+        auto [first, last] = opening_cpp::f40_time_event_window(axis.begin(), axis.end(),
+            episode.end_time, end_sequence, starts[side], ordered[side], options, timestamp, sequence);
         scan_count[side] += last - first;
-        // Preserve the shared scanner's relaxed score bound. Price and
-        // quantity can only add nonnegative distance to it.
-        if (std::isfinite(cutoff)) {
-            last = f40_prefix_end(first, last, [&](const F40Submission& value) {
-                const auto wall = static_cast<double>(value.time - episode.end_time) / 1e9;
-                const auto gap = ordered[side] ? value.sequence - end_sequence : 0.0;
-                return 0.5 * (wall / options.wall_scale) + 0.5 * (gap / options.event_scale) <= cutoff;
-            });
-        }
+        last = opening_cpp::f40_penalty_prefix_end(first, last, episode.end_time, end_sequence,
+            ordered[side], cutoff, options, timestamp, sequence);
         auto bound = last - first;
-        if (static_cast<std::size_t>(bound) >= F40GateIndex::block_size
+        if (static_cast<std::size_t>(bound) >= opening_cpp::F40GateIndex::block_size
                 && std::ssize(episodes) * std::ssize(axis) >= tighten_edges) {
-            if (!indexes[side]) indexes[side].emplace(axis);
+            if (!indexes[side]) indexes[side].emplace(axis.size(), [&](auto i) {
+                return std::pair{axis[i].sequence, axis[i].price};
+            });
             bound = indexes[side]->upper_count(first - axis.begin(), last - axis.begin(),
                 end_sequence, static_cast<double>(episode.price), options);
         }

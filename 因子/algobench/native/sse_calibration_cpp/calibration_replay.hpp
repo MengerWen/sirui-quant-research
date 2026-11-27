@@ -4,7 +4,6 @@
 #include "sse_native.hpp"
 
 #include <algorithm>
-#include <map>
 #include <stdexcept>
 
 namespace sse_calibration::replay_detail {
@@ -94,7 +93,7 @@ struct Ledger {
 };
 
 struct NativeBooks {
-    std::array<std::map<Integer, Integer>, 2> levels;
+    std::array<std::vector<Level>, 2> levels;
     std::array<Integer, 2> totals{};
     unsigned changed = 0;
 
@@ -107,7 +106,7 @@ struct NativeBooks {
             auto at = dest.levels.begin();
             const auto copy = [&](auto first, auto last) {
                 while (first != last && at != dest.levels.end()) {
-                    *at++ = {first->first, first->second};
+                    *at++ = *first;
                     ++first;
                 }
                 std::fill(at, dest.levels.end(), Level{});
@@ -123,11 +122,15 @@ struct NativeBooks {
     void change(Side side, Integer price, Integer delta) {
         const auto i = lane(side);
         auto& book = levels[i];
-        const auto position = book.try_emplace(price, 0).first;
-        position->second += delta;
+        const auto position = std::ranges::lower_bound(book, price, {}, &Level::price);
+        if (position == book.end() || position->price != price) {
+            if (delta) book.insert(position, {price, delta});
+        } else {
+            position->quantity += delta;
+            if (!position->quantity) book.erase(position);
+        }
         totals[i] += delta;
         changed |= 1U << i;
-        if (position->second == 0) book.erase(position);
     }
 };
 

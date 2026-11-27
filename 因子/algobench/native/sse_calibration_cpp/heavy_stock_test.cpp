@@ -201,11 +201,35 @@ void check_staged_assignment_contention() {
     ordinary.release();
     const auto result = matching.get();
     require(finished_without_drain && result.maximum_component_edges >= f40_assignment::parallel_priced_threshold
-        && result.maximum_component_edges < f40_graph::exclusive_worker_edges
+        && result.maximum_component_edges < f40_graph::giant_component_edges
         && result.maximum_assignment_workers == 1 && result.selected.size() == rows,
         "medium staged F40 did not finish while the other stock permits were occupied");
     const OpeningWorkerLease returned(&slots, 15);
     require(returned.count() == 16, "staged F40 leaked a helper permit");
+}
+
+void check_giant_graph_coexistence() {
+    StockWorkerSlots slots(16);
+    slots.acquire();
+    {
+        const auto giant = slots.try_lock_giant_graph();
+        require(giant.owns_lock(), "first giant graph was not admitted");
+        const StockWorkerSlots::F40Lease solver(slots, f40_graph::giant_solver_helpers);
+        require(solver.count() > 1, "giant graph lost parallel pricing");
+        auto ordinary = std::async(std::launch::async, [&] {
+            const auto another_giant = slots.try_lock_giant_graph();
+            int admitted = 0;
+            while (slots.try_dispatch()) ++admitted;
+            if (admitted) slots.release(admitted);
+            require(!another_giant.owns_lock(), "two giant graphs were admitted concurrently");
+            return admitted;
+        });
+        require(ordinary.get() >= 10, "giant solver drained the stock pipeline");
+    }
+    slots.release();
+    const auto next = slots.try_lock_giant_graph();
+    const opening_cpp::OpeningWorkerLease returned(&slots, 16);
+    require(next.owns_lock() && returned.count() == 17, "giant graph did not return admission or worker permits");
 }
 
 Json observe(const Fixture& fixture, int workers, bool kernel, Integer memory = 512LL << 20) {
@@ -517,7 +541,7 @@ void check_third_date_prefetch() {
                 pipeline.read_day(date, [&](auto) {
                     require(++resident <= 3, "more than three days of supports were admitted");
                     if (date == 2) third_read.set_value();
-                    for (int stock = 0; stock < (date == 0 ? 1 : 8); ++stock)
+                    for (int stock = 0; stock < 8; ++stock)
                         pipeline.submit(date, stock, 1, 1, false);
                 });
             }
@@ -666,6 +690,7 @@ int main(int argc, [[maybe_unused]] char** argv) {
             check_assignment_contention(16, 2, 3);
             check_assignment_contention(4, 2);
             check_staged_assignment_contention();
+            check_giant_graph_coexistence();
             return 0;
         }
         if (argc == 4 && (std::string_view(argv[1]) == "--dense-bbo" || std::string_view(argv[1]) == "--wide-kernel")) {

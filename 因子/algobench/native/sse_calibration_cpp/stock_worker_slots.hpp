@@ -29,6 +29,22 @@ public:
 
     bool can_reserve_f40_workers() const noexcept { return assignment_floor_ > 0; }
 
+    std::unique_lock<std::mutex> try_lock_giant_graph() {
+        return std::unique_lock(giant_graph_, std::try_to_lock);
+    }
+
+    std::unique_lock<std::mutex> lock_giant_graph() {
+        release();
+        try {
+            std::unique_lock lock(giant_graph_);
+            acquire();
+            return lock;
+        } catch (...) {
+            acquire();
+            throw;
+        }
+    }
+
     class F40Lease {
     public:
         F40Lease(StockWorkerSlots& slots, int helper_limit)
@@ -69,7 +85,7 @@ public:
 
 private:
     const int extra_limit_, assignment_floor_;
-    std::mutex f40_turn_;
+    std::mutex f40_turn_, giant_graph_;
     std::atomic_bool collecting_{false};
 };
 

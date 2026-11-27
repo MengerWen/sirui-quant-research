@@ -6,12 +6,13 @@
 
 // The support collector uses the existing BBO window and score without constructing an assignment.
 #include "../../experiments/sse340_cpp/opening_candidates.cpp"
+#include "../opening_cpp/opening_bbo_sweep_shared.hpp"
 #include "../opening_cpp/opening_f40_scan.hpp"
 
 namespace sse340 {
 namespace {
 
-using BboAmplitudes = std::array<std::array<double, 2>, 2>;
+using opening_cpp::BboAmplitudes;
 using BboWinners = std::array<std::array<std::vector<double>, 2>, 2>;
 
 auto pair_block_order(const OpeningCandidateStock& stock, const OpeningPairOptions& pair,
@@ -58,29 +59,6 @@ BboAmplitudes calibration_bbo_amplitudes(const OpeningCandidateStock& stock, con
     };
     return {amplitude(chase), amplitude(active)};
 }
-
-struct CalibrationBboTile {
-    sweep::IncumbentTile incumbent;
-    bool dirty = false;
-
-    const sweep::IncumbentTile* bound(const double* normal, const double* priority) {
-        if (dirty) {
-            incumbent.lower = std::numeric_limits<double>::infinity();
-            for (auto mask = incumbent.occupied; mask; mask &= mask - 1) {
-                const auto lane = std::countr_zero(mask);
-                incumbent.lower = std::min(incumbent.lower, std::min(normal[lane], priority[lane]));
-            }
-            dirty = false;
-        }
-        return &incumbent;
-    }
-
-    void raise(std::size_t lane, double previous, double next) {
-        if (!(next > previous)) return;
-        if (previous == 0.0) incumbent.insert(lane, next);
-        else if (previous == incumbent.lower) dirty = true;
-    }
-};
 
 #if defined(__x86_64__) && defined(__GNUC__)
 [[gnu::target("avx512f")]]
@@ -213,7 +191,9 @@ private:
 
     const sweep::IncumbentTile* bound(std::size_t view, std::size_t tile) {
         const auto offset = tile * sweep::tile_width;
-        return incumbents_[view][tile].bound(winners[0][view].data() + offset, winners[1][view].data() + offset);
+        return incumbents_[view][tile].bound([&](std::size_t lane) {
+            return std::min(winners[0][view][offset + lane], winners[1][view][offset + lane]);
+        });
     }
 
     void consider(std::size_t view, std::size_t quote, double normal, double priority) {
@@ -238,83 +218,18 @@ private:
         BboAmplitudes amplitude;
         bool buy;
     } witness_{};
-    std::array<std::vector<CalibrationBboTile>, 2> incumbents_;
+    std::array<std::vector<opening_cpp::BboIncumbentTile>, 2> incumbents_;
 #if defined(__x86_64__) && defined(__GNUC__)
     bool avx512_ = __builtin_cpu_supports("avx512f");
 #endif
 };
 
-class CalibrationBboBatch {
-    struct Candidate {
-        BboAmplitudes amplitude;
-        std::size_t retreat;
-        std::int32_t next;
-    };
-    struct Bucket { std::int32_t first = -1, strongest = -1; };
-
-public:
-    static std::size_t capacity(std::size_t orders, std::size_t quotes, std::uint64_t budget) {
-        const auto index = orders * (sizeof(Bucket) + sizeof(std::int32_t));
-        // A double per quote and shared block maxima, prices and kind masks.
-        const auto weights = 16 * quotes + 256;
-        if (orders > INT32_MAX || budget <= index + weights) return 0;
-        return std::min<std::uint64_t>(131'072, (budget - index - weights) / sizeof(Candidate));
-    }
-
-    CalibrationBboBatch(std::size_t orders, std::size_t capacity) : buckets_(orders), capacity_(capacity) {
-        touched_.reserve(std::min(orders, capacity_));
-        candidates_.reserve(capacity_);
-    }
-
-    void collect(std::int32_t replacement, std::size_t retreat, const BboAmplitudes& amplitude) {
-        auto& bucket = buckets_[replacement];
-        const auto index = static_cast<std::int32_t>(candidates_.size());
-        if (bucket.first < 0) {
-            touched_.push_back(replacement);
-            bucket.strongest = index;
-        } else if (peak(amplitude) > peak(candidates_[bucket.strongest].amplitude)) {
-            bucket.strongest = index;
-        }
-        candidates_.push_back({amplitude, retreat, std::exchange(bucket.first, index)});
-    }
-
-    bool full() const { return candidates_.size() == capacity_; }
-
-    void drain(const OpeningCandidateStock& stock, const std::array<std::vector<sweep::QuoteWindow>, 2>& submits,
-            std::array<CalibrationBboLane, 2>& lanes) {
-        for (const auto replacement : touched_) {
-            auto& bucket = buckets_[replacement];
-            const auto& life = *stock.orders[replacement].life;
-            const BboAction action{life.submit_ts, life.submit_seq, 0};
-            std::array<bool, 2> prepared{};
-            const auto consume = [&](const Candidate& candidate) {
-                const auto old = bbo_old_order(stock, candidate.retreat);
-                auto keyed = action;
-                keyed.old_id = stock.orders[stock.retreats[candidate.retreat].owner].life->order_id;
-                for (std::size_t side = 0; side < lanes.size(); ++side)
-                    if (const auto range = submits[side][replacement]; range.first != range.last)
-                        lanes[side].consume_replacement(range, old, keyed, candidate.amplitude, prepared[side]);
-            };
-            consume(candidates_[bucket.strongest]);
-            for (auto index = bucket.first; index >= 0; index = candidates_[index].next)
-                if (index != bucket.strongest) consume(candidates_[index]);
-            bucket = {};
-        }
-        candidates_.clear();
-        touched_.clear();
-    }
-
-private:
-    static double peak(const BboAmplitudes& amplitude) {
-        const auto upper = bbo_upper(amplitude);
-        return std::max(upper[0], upper[1]);
-    }
-
-    std::vector<Bucket> buckets_;
-    std::vector<std::int32_t> touched_;
-    std::vector<Candidate> candidates_;
-    std::size_t capacity_;
+struct BboReplacement {
+    BboAmplitudes amplitude;
+    std::size_t retreat;
 };
+
+using BboReplacementBatch = opening_cpp::BboActionBuckets<BboReplacement>;
 
 std::array<std::array<std::vector<double>, 2>, 2> bbo_support(const OpeningCandidateStock& stock,
         std::span<const OpeningBboMove> moves, const OpeningBboOptions& options,
@@ -348,7 +263,7 @@ std::array<std::array<std::vector<double>, 2>, 2> bbo_support(const OpeningCandi
         std::array<CalibrationBboLane, 2> lanes;
         BboAmplitudeCache amplitudes;
         SaturationCache<64> active;
-        std::optional<CalibrationBboBatch> batch;
+        std::optional<BboReplacementBatch> batch;
 
         Local(const std::array<BboQuoteAxis, 2>& axes, std::span<const OpeningBboMove> moves,
               const OpeningPairOptions& pair) : lanes{CalibrationBboLane(axes[0], moves, pair, 0),
@@ -361,7 +276,7 @@ std::array<std::array<std::vector<double>, 2>, 2> bbo_support(const OpeningCandi
     const auto workspace = static_cast<std::uint64_t>(std::max<Integer>(0, resources.graph_budget_bytes));
     const auto batch_bytes = std::min<std::uint64_t>(8ULL << 20, workspace / 32);
     const auto capacity = max_quotes >= 8 && retreat_count >= 32
-        ? CalibrationBboBatch::capacity(stock.orders.size(), moves.size(), batch_bytes) : 0;
+        ? BboReplacementBatch::capacity(stock.orders.size(), 16 * moves.size() + 256, batch_bytes) : 0;
     const bool batch = capacity >= 1024;
     if (batch) {
         for (auto& axis : axes) {
@@ -386,6 +301,20 @@ std::array<std::array<std::vector<double>, 2>, 2> bbo_support(const OpeningCandi
     const auto dispatch = pair_block_order(stock, options.pair, count, block_size);
     std::vector<std::optional<Local>> locals(limit);
     const auto workers = std::max<std::size_t>(1, std::min(count, limit));
+    const auto drain_batch = [&](Local& local) {
+        local.batch->drain([&](auto replacement, const auto& visit) {
+            const auto& life = *stock.orders[replacement].life;
+            std::array<bool, 2> prepared{};
+            visit([&](const BboReplacement& candidate) {
+                const auto old = bbo_old_order(stock, candidate.retreat);
+                const auto old_id = stock.orders[stock.retreats[candidate.retreat].owner].life->order_id;
+                const BboAction action{life.submit_ts, life.submit_seq, old_id};
+                for (std::size_t side = 0; side < local.lanes.size(); ++side)
+                    if (const auto range = submits[side][replacement]; range.first != range.last)
+                        local.lanes[side].consume_replacement(range, old, action, candidate.amplitude, prepared[side]);
+            });
+        });
+    };
     const auto score = [&](int worker, std::size_t job) {
         auto& local = locals[worker];
         if (!local) local.emplace(axes, moves, options.pair);
@@ -419,8 +348,11 @@ std::array<std::array<std::vector<double>, 2>, 2> bbo_support(const OpeningCandi
                             && std::max(ranges[0].last - ranges[0].first, ranges[1].last - ranges[1].first) >= 8
                             && std::max(upper[0], upper[1]) > 0) {
                         if (!local->batch) local->batch.emplace(stock.orders.size(), capacity);
-                        local->batch->collect(static_cast<std::int32_t>(edge.replacement), i, amplitude);
-                        if (local->batch->full()) local->batch->drain(stock, submits, local->lanes);
+                        local->batch->collect(edge.replacement, {amplitude, i}, [](const BboReplacement& item) {
+                            const auto upper = bbo_upper(item.amplitude);
+                            return std::max(upper[0], upper[1]);
+                        });
+                        if (local->batch->full()) drain_batch(*local);
                     } else consume(old, action, ranges, amplitude);
                     return;
                 }
@@ -445,8 +377,7 @@ std::array<std::array<std::vector<double>, 2>, 2> bbo_support(const OpeningCandi
             for (auto& local : locals)
                 if (local && local->batch) pending[count++] = &*local;
             const auto drain = [&](int, std::size_t index) {
-                auto& local = *pending[index];
-                local.batch->drain(stock, submits, local.lanes);
+                drain_batch(*pending[index]);
             };
             if (count == 1) drain(0, 0);
             else if (count > 1) opening_cpp::score_opening_blocks(count, slots, slots.count(), drain);

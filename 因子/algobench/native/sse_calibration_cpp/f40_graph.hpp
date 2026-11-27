@@ -79,7 +79,13 @@ inline F40CandidateScan match_side(const OpeningCandidateStock& stock, std::span
         ? static_cast<int>(std::min<Integer>(workers, (limit - count_bytes) / scratch)) : 1;
     Integer admission = count_bytes + scratch;
     bool retry = false;
+    bool wait_for_giant = false;
+    std::unique_lock<std::mutex> giant_graph;
     for (;;) {
+        if (wait_for_giant) {
+            giant_graph = scheduled_slots->lock_giant_graph();
+            wait_for_giant = false;
+        }
         auto lease = pool.acquire(admission, slots);
         auto granted = admission;
         // 借工位发生在共享扫描器完成轴准备之后。先保留有界的图内存，
@@ -237,13 +243,13 @@ inline F40CandidateScan match_side(const OpeningCandidateStock& stock, std::span
 
         std::vector<Integer> row_begin(rows.size(), -1);
         Integer edge_count = 0, workspace = 0;
-        bool needs_exclusive_fill = false;
+        bool needs_giant_slot = false;
         Integer compact_bytes = (sizeof(Component) + 3 * 32) * components.capacity();
         for (auto& component : components) {
             compact_bytes += sizeof(Position) * (component.rows.capacity() + component.columns.capacity())
                 + sizeof(Integer) * component.offsets.capacity();
             if (component.certified) continue;
-            needs_exclusive_fill |= component.offsets.back() >= exclusive_worker_edges;
+            needs_giant_slot |= component.offsets.back() >= giant_component_edges;
             component.first_edge = edge_count;
             for (std::size_t i = 0; i < component.rows.size(); ++i)
                 row_begin[component.rows[i]] = edge_count + component.offsets[i];
@@ -262,6 +268,14 @@ inline F40CandidateScan match_side(const OpeningCandidateStock& stock, std::span
         const auto fill_workers = edge_count && scan.eligible >= parallel_scan_threshold
             ? std::min<Integer>(scan_limit, (limit - fill_fixed) / tile_bytes) : 1;
         const auto required = edge_count ? std::max(fill_fixed + fill_workers * tile_bytes, solve_bytes) : solve_bytes;
+        if (needs_giant_slot && scheduled_slots && !giant_graph.owns_lock()) {
+            giant_graph = scheduled_slots->try_lock_giant_graph();
+            if (!giant_graph.owns_lock()) {
+                // 先归还计数和布局额度，再等另一巨图释放 CSR。
+                wait_for_giant = true;
+                continue;
+            }
+        }
         if (required > granted && !admit(required)) continue;
         if (stages) stages->fill_peak = std::max(stages->fill_peak, static_cast<std::uint64_t>(granted));
 
@@ -319,7 +333,7 @@ inline F40CandidateScan match_side(const OpeningCandidateStock& stock, std::span
                     limit, prepare, write_tile, parallel_scan_threshold);
             };
             const auto filled = [&] {
-                if (needs_exclusive_fill && scheduled_slots && scheduled_slots->can_reserve_f40_workers()
+                if (needs_giant_slot && scheduled_slots && scheduled_slots->can_reserve_f40_workers()
                         && fill_workers > 1) {
                     // CSR 已经准入，专用子池把预留工位交给共享扫描器。
                     const StockWorkerSlots::F40Lease borrowed(*scheduled_slots, static_cast<int>(fill_workers - 1));
