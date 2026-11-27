@@ -1,0 +1,163 @@
+{
+  "remote_cleanup": {
+    "path": "/tmp/wangly-p1-72day-20261128-m3",
+    "before": {
+      "time": "2026-11-28T04:01:00.044095+08:00",
+      "task_units": [],
+      "task_process_references": {},
+      "process_access_limit": {
+        "531847": {
+          "name": "systemd",
+          "limited_fields": [
+            "cwd",
+            "root",
+            "exe",
+            "maps",
+            "fd"
+          ]
+        },
+        "531849": {
+          "name": "(sd-pam)",
+          "limited_fields": [
+            "cwd",
+            "root",
+            "exe",
+            "maps",
+            "fd"
+          ]
+        },
+        "3548315": {
+          "name": "sshd-session",
+          "limited_fields": [
+            "cwd",
+            "root",
+            "exe",
+            "maps",
+            "fd"
+          ]
+        }
+      },
+      "nested_mounts": [],
+      "path_absent": false,
+      "formal_head": "3f10d92d9e3533fbeeae603e73af2171f50e5f74",
+      "formal_worktree_clean": true,
+      "sql_limit": 2,
+      "sql_config_sha256": "0037917f08a7bbd0b3afc423994bfa3dcd17777be4f17ffba2155424b0aa80e5"
+    },
+    "removed": {
+      "regular_files": 16291,
+      "allocated_bytes": 1721421824,
+      "logical_bytes": 1682631258
+    },
+    "zero_checks": [
+      {
+        "time": "2026-11-28T04:01:00.327724+08:00",
+        "task_units": [],
+        "task_process_references": {},
+        "process_access_limit": {
+          "531847": {
+            "name": "systemd",
+            "limited_fields": [
+              "cwd",
+              "root",
+              "exe",
+              "maps",
+              "fd"
+            ]
+          },
+          "531849": {
+            "name": "(sd-pam)",
+            "limited_fields": [
+              "cwd",
+              "root",
+              "exe",
+              "maps",
+              "fd"
+            ]
+          },
+          "3548315": {
+            "name": "sshd-session",
+            "limited_fields": [
+              "cwd",
+              "root",
+              "exe",
+              "maps",
+              "fd"
+            ]
+          }
+        },
+        "nested_mounts": [],
+        "path_absent": true,
+        "formal_head": "3f10d92d9e3533fbeeae603e73af2171f50e5f74",
+        "formal_worktree_clean": true,
+        "sql_limit": 2,
+        "sql_config_sha256": "0037917f08a7bbd0b3afc423994bfa3dcd17777be4f17ffba2155424b0aa80e5"
+      },
+      {
+        "time": "2026-11-28T04:01:01.367515+08:00",
+        "task_units": [],
+        "task_process_references": {},
+        "process_access_limit": {
+          "531847": {
+            "name": "systemd",
+            "limited_fields": [
+              "cwd",
+              "root",
+              "exe",
+              "maps",
+              "fd"
+            ]
+          },
+          "531849": {
+            "name": "(sd-pam)",
+            "limited_fields": [
+              "cwd",
+              "root",
+              "exe",
+              "maps",
+              "fd"
+            ]
+          },
+          "3548315": {
+            "name": "sshd-session",
+            "limited_fields": [
+              "cwd",
+              "root",
+              "exe",
+              "maps",
+              "fd"
+            ]
+          }
+        },
+        "nested_mounts": [],
+        "path_absent": true,
+        "formal_head": "3f10d92d9e3533fbeeae603e73af2171f50e5f74",
+        "formal_worktree_clean": true,
+        "sql_limit": 2,
+        "sql_config_sha256": "0037917f08a7bbd0b3afc423994bfa3dcd17777be4f17ffba2155424b0aa80e5"
+      }
+    ],
+    "s3_writes": 0,
+    "s3_temp_prefix": null
+  },
+  "local_lease": {
+    "released_at": "2026-11-28T04:00:31.973538+08:00",
+    "key": "wangly_compute_guard",
+    "prior_holder": "M3-P1-72day-ablation-wangly",
+    "acquired_at": "2026-11-28T02:12:02.325732+08:00",
+    "holder": null,
+    "released_acquired_at": null,
+    "other_locks_unchanged": true,
+    "registry_outside_target_unchanged": true,
+    "before_sha256": "90c18f7a25ccd6aa346f5960f09e25472c474ff148d51bd13daed055274aa53c",
+    "after_sha256": "4c7338e06a082bfff0020dd18f5a25fd1c2bf784c3c530f62949349ede4ac5d0"
+  },
+  "sequence": "Verified transferred aggregate files, removed the task directory, completed both remote zero checks, returned their JSON to Windows, then atomically changed only the two lease fields and verified read-back.",
+  "post_run_clock_check": {
+    "wangly_ahead_of_windows_seconds_range": [
+      30.537,
+      30.942
+    ],
+    "method": "Bounded by the Windows timestamps bracketing a one-shot remote UTC date read; measure taken after release."
+  }
+}
