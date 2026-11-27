@@ -331,8 +331,10 @@ std::array<F40CandidateScan, 2> visit_f40_scored_tiles(std::span<const Event> ev
     };
 
     if (worker_count == 1) {
-        std::vector<std::int64_t> output_episode(tile), output_order(tile);
-        std::vector<double> base(tile), ratio(tile);
+        // Both sides reuse the same scratch, so only the larger side needs a tile.
+        const auto capacity = std::min(tile, std::max(sides[0].total, sides[1].total));
+        std::vector<std::int64_t> output_episode(capacity), output_order(capacity);
+        std::vector<double> base(capacity), ratio(capacity);
         for (const auto& chunk : chunks) {
             scan_chunk(0, chunk, output_episode, output_order, base, ratio, result, nullptr);
         }
