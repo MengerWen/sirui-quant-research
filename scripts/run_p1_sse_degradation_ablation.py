@@ -172,15 +172,7 @@ class MaskedProvider(ParquetProvider):
             source = self.adapter.raw(day, code)
             if len(source) != 3:
                 raise ValueError(f'{day}/{code}: 适配器须返回委托、成交、撤单三表')
-            tables = []
-            for table in source:
-                if not table['code'].astype(str).eq(code).all():
-                    raise ValueError(f'{day}/{code}: 原始流有其他证券')
-                ts = pd.to_datetime(table['data_time'], format='mixed')
-                received = pd.to_datetime(table['received_time'], format='mixed')
-                if ts.isna().any() or received.isna().any() or not ts.dt.normalize().eq(cutoff.normalize()).all():
-                    raise ValueError(f'{day}/{code}: 原始流的日期或收到时钟缺失')
-                tables.append(table.loc[ts.lt(cutoff) & received.lt(cutoff)])
+            tables = opening_prefix(source, code, cutoff)
             order, trade, cancel, _ = szse_to_sse_publication(*tables)
             public = (order, trade, cancel)
             stock_keys = keys[keys.get_level_values('code') == code]
@@ -198,6 +190,20 @@ class MaskedProvider(ParquetProvider):
             frame['score'] = self.adapter.score(day, arm, frame)
             result[arm] = frame
         return result
+
+
+def opening_prefix(tables, code, cutoff):
+    """Require both exchange and reception time before the decision."""
+    prefix = []
+    for frame in tables:
+        if not frame['code'].astype(str).eq(code).all():
+            raise ValueError('unexpected security in opening source')
+        ts = pd.to_datetime(frame['data_time'], format='mixed')
+        received = pd.to_datetime(frame['received_time'], format='mixed')
+        if ts.isna().any() or received.isna().any() or not ts.dt.normalize().eq(cutoff.normalize()).all():
+            raise ValueError('invalid opening source date or reception time')
+        prefix.append(frame.loc[ts.lt(cutoff) & received.lt(cutoff)])
+    return prefix
 
 
 def legacy_mask_stock_day(order, trade, cancel, *, cutoff):
