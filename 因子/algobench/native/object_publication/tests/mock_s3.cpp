@@ -101,10 +101,11 @@ void send_all(Socket socket, std::string_view bytes) {
 }
 
 void reply(Socket socket, int status, std::string_view body = {}, std::string_view etag = {},
-           std::optional<std::size_t> head_size = {}) {
+           std::optional<std::size_t> head_size = {}, std::string_view content_range = {}) {
     std::string headers = "HTTP/1.1 " + std::to_string(status) + " Mock\r\nConnection: close\r\nContent-Length: " +
                           std::to_string(head_size.value_or(body.size())) + "\r\n";
     if (!etag.empty()) headers += "ETag: " + std::string(etag) + "\r\n";
+    if (!content_range.empty()) headers += "Content-Range: " + std::string(content_range) + "\r\n";
     headers += "\r\n";
     send_all(socket, headers);
     send_all(socket, body);
@@ -157,8 +158,10 @@ bool signed_request(const Request& request) {
     for (const auto* required : {"host", "x-amz-date", "x-amz-security-token", "x-amz-content-sha256"}) {
         if (!std::binary_search(signed_fields.begin(), signed_fields.end(), required)) return false;
     }
-    if (fields.count("if-none-match") && !std::binary_search(signed_fields.begin(), signed_fields.end(), "if-none-match"))
-        return false;
+    for (const auto* header : {"if-none-match", "if-match", "range"}) {
+        if (fields.count(header) && !std::binary_search(signed_fields.begin(), signed_fields.end(), header))
+            return false;
+    }
     const auto split = request.target.find('?');
     auto uri = request.target.substr(0, split);
     auto query = split == uri.npos ? "" : request.target.substr(split + 1);
@@ -176,6 +179,8 @@ struct MockS3::Impl {
     std::thread server;
     std::atomic<bool> running{true};
     std::atomic<unsigned int> authentications{0}, bad_auth{0}, parts_uploaded{0}, upload_aborts{0};
+    std::atomic<unsigned int> ranges{0};
+    std::atomic<std::uint64_t> uploaded_bytes{0}, range_bytes{0};
     std::mutex control;
     std::string fail_put, corrupt_get;
     bool fail_complete = false;
@@ -257,6 +262,30 @@ struct MockS3::Impl {
             const auto etag = tag(existing->second);
             if (request.method == "HEAD") return reply(client, 200, {}, etag, existing->second.size());
             if (request.headers.at("if-match") != etag) return reply(client, 412);
+            const auto& object = existing->second;
+            const auto range = request.headers.find("range");
+            if (range != request.headers.end()) {
+                const auto& header = range->second;
+                const auto dash = header.find('-', 6);
+                if (header.rfind("bytes=", 0) != 0 || dash == header.npos) return reply(client, 416);
+                const auto begin = std::stoull(header.substr(6, dash - 6));
+                const auto end = std::stoull(header.substr(dash + 1));
+                if (begin > end || end >= object.size()) return reply(client, 416);
+                const auto bytes = end - begin + 1;
+                const auto content_range = "bytes " + std::to_string(begin) + "-" + std::to_string(end) +
+                                           "/" + std::to_string(object.size());
+                ++ranges;
+                range_bytes += bytes;
+                std::lock_guard<std::mutex> lock(control);
+                const auto selected = std::string_view(object).substr(begin, bytes);
+                if (corrupt_get == target) {
+                    corrupt_get.clear();
+                    auto wrong = std::string(selected);
+                    wrong[0] ^= 1;
+                    return reply(client, 206, wrong, etag, {}, content_range);
+                }
+                return reply(client, 206, selected, etag, {}, content_range);
+            }
             std::lock_guard<std::mutex> lock(control);
             if (corrupt_get == target && !existing->second.empty()) {
                 corrupt_get.clear();
@@ -274,6 +303,7 @@ struct MockS3::Impl {
             }
             if (existing != objects.end() && request.headers.count("if-none-match")) return reply(client, 412);
             const auto etag = tag(request.body);
+            uploaded_bytes += request.body.size();
             objects[target] = std::move(request.body);
             return reply(client, 200, {}, etag);
         }
@@ -317,6 +347,7 @@ struct MockS3::Impl {
                 assembled += part;
             }
             const auto etag = tag(assembled);
+            uploaded_bytes += assembled.size();
             objects[target] = std::move(assembled);
             uploads.erase(upload);
             return reply(client, 200, "<CompleteMultipartUploadResult><ETag>" + etag + "</ETag></CompleteMultipartUploadResult>");
@@ -344,4 +375,7 @@ unsigned int MockS3::multipart_parts() const { return impl_->parts_uploaded; }
 unsigned int MockS3::aborts() const { return impl_->upload_aborts; }
 unsigned int MockS3::signed_requests() const { return impl_->authentications; }
 unsigned int MockS3::auth_failures() const { return impl_->bad_auth; }
+unsigned int MockS3::range_requests() const { return impl_->ranges; }
+std::uint64_t MockS3::uploaded_object_bytes() const { return impl_->uploaded_bytes; }
+std::uint64_t MockS3::range_read_bytes() const { return impl_->range_bytes; }
 }  // namespace test

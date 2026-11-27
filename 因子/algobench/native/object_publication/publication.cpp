@@ -8,6 +8,7 @@
 #include <charconv>
 #include <cmath>
 #include <fstream>
+#include <limits>
 #include <sstream>
 #include <system_error>
 #ifdef _WIN32
@@ -130,6 +131,17 @@ public:
     void get(std::string_view key, const ObjectInfo&, const Sink& sink) override {
         auto input = open_source(locate(key));
         detail::copy_stream(input, sink);
+    }
+    bool supports_range_reads() const override { return true; }
+    void get_range(std::string_view key, const ObjectInfo& observed, std::uint64_t offset,
+                   std::uint64_t bytes, const Sink& sink) override {
+        detail::require(bytes > 0 && offset <= observed.bytes && bytes <= observed.bytes - offset &&
+                        offset <= static_cast<std::uint64_t>(std::numeric_limits<std::streamoff>::max()),
+                        "invalid file object range");
+        auto input = open_source(locate(key));
+        input.seekg(static_cast<std::streamoff>(offset));
+        if (!input) throw std::runtime_error("cannot seek file object range");
+        detail::copy_stream(input, sink, bytes);
     }
     void put(std::string_view key, std::istream& input, const Digest& expected, WriteMode mode) override {
         const auto path = locate(key);

@@ -202,7 +202,7 @@ size_t receive_header(char* data, size_t size, size_t count, void* opaque) noexc
             std::string field(line.substr(0, colon));
             for (char& ch : field) if (ch >= 'A' && ch <= 'Z') ch = static_cast<char>(ch + 'a' - 'A');
             const auto value = trim(line.substr(colon + 1));
-            if (field == "content-length" || field == "etag") {
+            if (field == "content-length" || field == "content-range" || field == "etag") {
                 const auto [item, inserted] = request.response.headers.emplace(field, value);
                 if (!inserted && item->second != value) throw std::runtime_error("conflicting S3 response headers");
             }
@@ -218,7 +218,7 @@ size_t receive_body(char* data, size_t size, size_t count, void* opaque) noexcep
     auto& request = *static_cast<Exchange*>(opaque);
     try {
         const auto length = size * count;
-        if (request.sink && request.response.status == 200) {
+        if (request.sink && (request.response.status == 200 || request.response.status == 206)) {
             request.sink(std::string_view(data, length));
         } else {
             if (length > 2 * mib - request.response.body.size())
@@ -337,6 +337,19 @@ public:
         want(response, 200, "GET");
         if (response.header("etag") != observed.etag)
             throw std::runtime_error("S3 GET ETag differs from HEAD");
+    }
+    bool supports_range_reads() const override { return true; }
+    void get_range(std::string_view key, const ObjectInfo& observed, std::uint64_t offset,
+                   std::uint64_t bytes, const Sink& sink) override {
+        detail::require(bytes > 0 && offset <= observed.bytes && bytes <= observed.bytes - offset,
+                        "invalid S3 object range");
+        const auto interval = std::to_string(offset) + "-" + std::to_string(offset + bytes - 1);
+        const auto response = request("GET", key, {}, nullptr, {empty_hash, 0},
+                                      {"If-Match: " + observed.etag, "Range: bytes=" + interval}, sink);
+        want(response, 206, "range GET");
+        if (response.header("etag") != observed.etag || response_size(response) != bytes ||
+            response.header("content-range") != "bytes " + interval + "/" + std::to_string(observed.bytes))
+            throw std::runtime_error("S3 range GET identity or span differs from request");
     }
     void put(std::string_view key, std::istream& input, const Digest& digest, WriteMode mode) override {
         const bool conditional = mode == WriteMode::create_only;

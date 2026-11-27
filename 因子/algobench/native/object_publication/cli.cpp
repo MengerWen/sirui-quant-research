@@ -1,9 +1,11 @@
+#include "multicutoff.hpp"
 #include "panel.hpp"
 #include "internal.hpp"
 
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #ifdef _WIN32
 #define NOMINMAX
 #include <fcntl.h>
@@ -72,14 +74,14 @@ Json digest(const pub::Digest& value) {
     return Json{{"sha256", value.sha256}, {"bytes", value.bytes}};
 }
 
+std::uint64_t unsigned_integer(const Json& value, const char* message) {
+    require(value.is_number_unsigned() || (value.is_number_integer() && value.get<std::int64_t>() >= 0), message);
+    return value.get<std::uint64_t>();
+}
+
 std::optional<std::uint64_t> size(const Json& doc) {
-    if (doc.contains("bytes")) {
-        const auto& bytes = doc.at("bytes");
-        require(bytes.is_number_unsigned() || (bytes.is_number_integer() && bytes.get<std::int64_t>() >= 0),
-                "byte count must be a nonnegative integer");
-        return bytes.get<std::uint64_t>();
-    }
-    return std::nullopt;
+    if (!doc.contains("bytes")) return std::nullopt;
+    return unsigned_integer(doc.at("bytes"), "byte count must be a nonnegative integer");
 }
 
 Json receipt(const std::optional<pub::AcceptedReceipt>& value) {
@@ -99,8 +101,39 @@ Json recovery(const pub::Recovery& result) {
                 {"last_state", result.last_state ? *result.last_state : Json(nullptr)}};
 }
 
+std::int64_t cutoff_integer(const Json& value) {
+    const auto validated = unsigned_integer(value, "multicutoff integer must be nonnegative");
+    require(validated <= static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()), "multicutoff integer exceeds int64");
+    return static_cast<std::int64_t>(validated);
+}
+
+Json multicutoff(std::string_view op, const Json& doc, pub::ObjectStore& storage) {
+    pub::MulticutoffOptions options{doc.value("key_prefix", ""), doc.at("run_identity_sha256").get<std::string>(),
+                                    path(doc, "scratch_root")};
+    if (doc.contains("maximum_bytes"))
+        options.maximum_bytes = unsigned_integer(doc.at("maximum_bytes"), "maximum_bytes must be a nonnegative integer");
+    pub::MulticutoffDayStore days(storage, std::move(options));
+    const auto day = doc.at("date").get<std::string>();
+    if (op == "publish-multicutoff-day") {
+        const auto& inputs = doc.at("cutoffs");
+        require(inputs.is_array(), "multicutoff inputs must be an ordered array");
+        std::vector<pub::CutoffPanel> cutoffs;
+        for (const auto& input : inputs)
+            cutoffs.push_back({cutoff_integer(input.at("cutoff_index")), cutoff_integer(input.at("cutoff_ts_ns")),
+                               path(input, "panel")});
+        return receipt(days.publish(day, doc.at("columns").get<std::vector<std::string>>(), cutoffs));
+    }
+    if (op == "verify-multicutoff-day") return receipt(days.verify_day(day));
+    if (op == "recover-multicutoff-day") return receipt(days.recover(day));
+    return receipt(days.read_slice(day, cutoff_integer(doc.at("first_cutoff")), cutoff_integer(doc.at("end_cutoff")),
+                                   path(doc, "destination")));
+}
+
 Json execute(std::string_view op, const Json& doc, const pub::fs::path& app) {
     auto storage = open_store(doc.at("store"));
+    if (op == "publish-multicutoff-day" || op == "verify-multicutoff-day" ||
+        op == "recover-multicutoff-day" || op == "read-multicutoff-slice")
+        return multicutoff(op, doc, *storage);
     if (op == "put" || op == "verify" || op == "stage") {
         const auto key = doc.at("key").get<std::string>();
         if (op == "put") {
@@ -172,6 +205,7 @@ int invoke(const std::vector<std::string>& args) {
         if (args.size() == 2 && args[1] == "--help") {
             std::cout << "sirui_object_publish COMMAND [REQUEST.json]\n"
                          "Commands: put verify stage state publish-source accept load recover merge-day finish-day durable-json\n"
+                         "          publish-multicutoff-day verify-multicutoff-day recover-multicutoff-day read-multicutoff-slice\n"
                          "If no request path is supplied, the CLI reads the JSON object on standard input.\n";
             return 0;
         }

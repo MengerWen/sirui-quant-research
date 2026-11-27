@@ -41,6 +41,10 @@ public:
     virtual void get(std::string_view key, const ObjectInfo& observed, const Sink& sink) = 0;
     virtual void put(std::string_view key, std::istream& content, const Digest& expected, WriteMode mode) = 0;
     virtual bool is_source(std::string_view, const fs::path&) const { return false; }
+    virtual bool supports_range_reads() const { return false; }
+    virtual void get_range(std::string_view, const ObjectInfo&, std::uint64_t, std::uint64_t, const Sink&) {
+        throw std::logic_error("object store does not support range reads");
+    }
 };
 
 struct S3Options {

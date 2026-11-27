@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <memory>
 #include <string>
 
@@ -20,6 +21,9 @@ public:
     unsigned int aborts() const;
     unsigned int signed_requests() const;
     unsigned int auth_failures() const;
+    unsigned int range_requests() const;
+    std::uint64_t uploaded_object_bytes() const;
+    std::uint64_t range_read_bytes() const;
 
 private:
     struct Impl;
