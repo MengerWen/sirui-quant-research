@@ -1421,8 +1421,11 @@ public:
             prepare_block_edges(count, blocks, workers);
         }
         workers.release();
+        // Small production stocks score impacts through their weighted range index and per-action
+        // state. A shared cache sized for every event and rule mainly adds allocation traffic here.
+        const bool use_shared_cache = !response.production_math || !weighted_ || plan.orders.size() >= 4096;
         const ResponseIndexConfig config{count, impact_rules, blocks, levels, response_block, 4, start, end,
-            start, response.lookback_ns, cache_bytes,
+            start, response.lookback_ns, use_shared_cache ? cache_bytes : 0,
             signature.wall, signature.events, signature.power, time_.data(), sequence_.data(),
             trigger_offsets_.data(), trigger_ids_.data(), tree_.data(),
             weighted_.get(), columns_.data()};
