@@ -8,6 +8,9 @@
 #include "opening_depth.hpp"
 #include "opening_f40.hpp"
 #include "opening_cancel_lifecycle.hpp"
+#ifdef SZSE344_NATIVE_RULE_PROBES
+#include "native_rule_probes.hpp"
+#endif
 #ifdef SZSE344_OPENING_PHASE
 #include "opening_cancel_phase.hpp"
 #include "opening_window_states.hpp"
@@ -1102,6 +1105,9 @@ std::shared_ptr<arrow::RecordBatch> encode_opening_candidates(const std::vector<
 constexpr std::string_view bounded_bbo_mode = "opening-four-sources-fast-parallel-iceberg-bounded-bbo";
 
 int option_count(std::string_view mode) {
+#ifdef SZSE344_NATIVE_RULE_PROBES
+    if (mode == "native-rule-probes") return 3;
+#endif
     if (mode == "cancel-lifecycle") return 5;
     if (mode == "opening-f40-episodes") return 2;
 #ifdef SZSE344_OPENING_CANDIDATES
@@ -1172,6 +1178,17 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
         throw std::runtime_error("invalid raw page stream identity");
     }
 
+#ifdef SZSE344_NATIVE_RULE_PROBES
+    std::optional<szse344::NativeProbeOptions> native_probes;
+    std::int64_t probe_end = 0;
+    if (mode == "native-rule-probes") {
+        native_probes = {parse_number<std::int64_t>(config[0]), parse_number<std::int64_t>(config[1]),
+                         parse_number<std::int64_t>(config[2])};
+        szse344::validate_native_probe_options(code, day, *native_probes);
+        probe_end = day + native_probes->cut_seconds * szse344::probe_second;
+    }
+#endif
+
     PageStageTrace trace(code, (mode == "opening-four-sources" || mode == "opening-four-sources-parallel-iceberg")
         && std::getenv("SIRUI_SZSE344_TRACE_PAGE_COST"));
     std::vector<Event> events;
@@ -1222,6 +1239,9 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
                 || bid < 0 || ask < 0 || ((bid == 0) != (ask == 0))) {
                 throw std::runtime_error("invalid SZSE channel evidence identity");
             }
+#ifdef SZSE344_NATIVE_RULE_PROBES
+            if (native_probes && timestamp >= probe_end) continue;
+#endif
             evidence.push_back({sequence, bid, ask});
         }
     }
@@ -1244,6 +1264,19 @@ std::shared_ptr<arrow::Buffer> run(arrow::io::InputStream& source, std::string_v
     std::shared_ptr<arrow::RecordBatch> batch;
     if (mode == "events") {
         batch = encode(code, events);
+#ifdef SZSE344_NATIVE_RULE_PROBES
+    } else if (native_probes) {
+        const auto right = std::find_if(events.begin(), events.end(), [probe_end](const Event& event) {
+            return event.timestamp >= probe_end;
+        });
+        if (std::any_of(right, events.end(), [probe_end](const Event& event) { return event.timestamp < probe_end; })) {
+            throw std::runtime_error("native probe cutoff does not form a channel prefix");
+        }
+        events.erase(right, events.end());
+        const auto plan = szse344::make_replay_plan_until(events, day, evidence, probe_end);
+        const auto result = szse344::collect_native_probes(events, plan, day, *native_probes);
+        batch = szse344::encode_native_probe_result(result, code, day, *native_probes);
+#endif
     } else {
         szse344::keep_opening_events(events, day);
         const auto plan = szse344::make_replay_plan(events, day, evidence);

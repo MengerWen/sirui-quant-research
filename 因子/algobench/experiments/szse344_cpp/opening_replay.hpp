@@ -101,6 +101,8 @@ void keep_opening_events(std::vector<Event>& events, std::int64_t day);
 
 ReplayPlan make_replay_plan(std::span<const Event> events, std::int64_t day,
                             std::span<const ChannelMessage> channel = {});
+ReplayPlan make_replay_plan_until(std::span<const Event> events, std::int64_t day,
+                                 std::span<const ChannelMessage> channel, std::int64_t end);
 std::string_view visibility_name(Visibility value);
 
 struct LiveOrder {

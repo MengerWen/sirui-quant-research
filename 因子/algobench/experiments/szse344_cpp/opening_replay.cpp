@@ -226,12 +226,17 @@ void DepthState::change(Side side, std::int64_t price, std::int64_t delta) {
 
 ReplayPlan make_replay_plan(std::span<const Event> events, std::int64_t day,
                             std::span<const ChannelMessage> channel) {
+    return make_replay_plan_until(events, day, channel, day + cutoff);
+}
+
+ReplayPlan make_replay_plan_until(std::span<const Event> events, std::int64_t day,
+                                 std::span<const ChannelMessage> channel, std::int64_t end) {
     auto plan = load_orders(events);
     std::vector<std::size_t> first_cancel(plan.orders.size(), missing);
     std::vector<std::pair<std::size_t, std::int64_t>> additional_levels;
     for (std::size_t i = 0; i < events.size(); ++i) {
         const auto& event = events[i];
-        if (event.timestamp < day || event.timestamp >= day + cutoff) {
+        if (event.timestamp < day || event.timestamp >= end) {
             throw std::runtime_error("SZSE plan received an event outside its opening interval");
         }
         const auto [first, second_leg] = plan.slots[i];

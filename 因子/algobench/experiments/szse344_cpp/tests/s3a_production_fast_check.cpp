@@ -538,6 +538,18 @@ int main(int argc, char** argv) try {
     const auto sparse_missing = check_factor_count(sparse_full.batch);
     require(sparse_missing > 0, "sparse fixture did not exercise missing values");
     compare(sparse_full.batch, run_core(fast_mode, sparse, config).batch, true);
+    if (argc == 3) {
+        for (const auto* mode : {full_mode, fast_mode}) {
+            const auto verify_baseline = [&](const std::string& input, const Batch& reference) {
+                std::vector<std::string> args{mode};
+                args.insert(args.end(), config.begin(), config.end());
+                const auto baseline = run_probe(argv[2], std::move(args), input);
+                compare(reference, decode(arrow::Buffer::FromString(baseline.output)), mode == fast_mode);
+            };
+            verify_baseline(ordered, full.batch);
+            verify_baseline(sparse, sparse_full.batch);
+        }
+    }
     check_cli(argv[1], argc == 3 ? argv[2] : nullptr, envelope(shuffled(tables, 811), true), config, full.batch);
 
     std::cout << "S3a 0-ULP PASS: 344 factor values and every field of the four sources; "
@@ -546,7 +558,7 @@ int main(int argc, char** argv) try {
               << tables[2].size() << ", selected F40 edges: " << matches << '\n'
               << "Shuffle: 2 seeds x 2 envelope versions x 4 modes; probe: 4 direct modes, "
               << "11 stock stream combinations and mixed per-stock dispatch\n"
-              << (argc == 3 ? "Legacy stream: 4 cases also matched the pre-S3a binary\n" : "");
+              << (argc == 3 ? "Baseline binary: rich/sparse full and fast cases plus 4 legacy stream cases matched\n" : "");
     benchmark("Dense matching", ordered, config);
     benchmark("Smaller matching groups", envelope(fixture(60, 24), true), config);
     return 0;
