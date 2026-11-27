@@ -17,17 +17,6 @@ void near(double actual, double expected, const char* message) {
     require(std::isfinite(actual) && std::isfinite(expected) && std::abs(actual - expected) <= tolerance, message);
 }
 
-struct Sum {
-    double value = 0.;
-    double error = 0.;
-    void add(double input) {
-        const double adjusted = input - error;
-        const double total = value + adjusted;
-        error = (total - value) - adjusted;
-        value = total;
-    }
-};
-
 Rows read_rows(const fs::path& path) {
     return Rows(checked(checked(open_table(path)->ReadTable())->CombineChunks()));
 }
