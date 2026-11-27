@@ -1,0 +1,51 @@
+cmake_minimum_required(VERSION 3.19)
+project(pit_calibration_cpp LANGUAGES CXX)
+
+include(../../cmake/SiruiBuildPolish.cmake)
+include(CTest)
+find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(repo "${CMAKE_CURRENT_SOURCE_DIR}/../../../..")
+
+add_library(pit_calibration STATIC summary.cpp reducer.cpp wire.cpp ../calibration_merge_support.cpp)
+add_library(sirui::pit_calibration ALIAS pit_calibration)
+target_include_directories(pit_calibration PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(pit_calibration SYSTEM PUBLIC "${repo}/third_party/nlohmann-json")
+target_link_libraries(pit_calibration PRIVATE OpenSSL::Crypto)
+
+add_executable(pit-calibration main.cpp)
+target_link_libraries(pit-calibration PRIVATE sirui::pit_calibration)
+
+set(pit_targets pit_calibration pit-calibration)
+if(BUILD_TESTING)
+    add_executable(pit_calibration_tests tests.cpp)
+    target_link_libraries(pit_calibration_tests PRIVATE sirui::pit_calibration)
+    list(APPEND pit_targets pit_calibration_tests)
+    foreach(case catalogue summary exact sketch clock revisions wire checkpoint)
+        add_test(NAME pit_${case} COMMAND pit_calibration_tests ${case})
+    endforeach()
+    add_test(NAME pit_cli COMMAND "${CMAKE_COMMAND}"
+        "-DCLI=$<TARGET_FILE:pit-calibration>" "-DWORK=${CMAKE_CURRENT_BINARY_DIR}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/cli_test.cmake")
+    set(PIT_PHASE1_DIR "" CACHE PATH "Read-only directory of the six local Phase 1 evidence files")
+    if(PIT_PHASE1_DIR)
+        add_test(NAME pit_phase1_evidence COMMAND pit-calibration phase1-evidence "${PIT_PHASE1_DIR}")
+        set(PIT_PHASE0_KERNEL_DAILY "" CACHE FILEPATH "Optional signed 601-day nested kernel medians")
+        if(PIT_PHASE0_KERNEL_DAILY)
+            add_test(NAME pit_kernel_bootstrap COMMAND pit-calibration kernel-bootstrap
+                "${PIT_PHASE1_DIR}" "${PIT_PHASE0_KERNEL_DAILY}")
+        endif()
+    endif()
+endif()
+
+foreach(target IN LISTS pit_targets)
+    set_target_properties(${target} PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /fp:strict)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -fno-fast-math -ffp-contract=off)
+    endif()
+endforeach()
