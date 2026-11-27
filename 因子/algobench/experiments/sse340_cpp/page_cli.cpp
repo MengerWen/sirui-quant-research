@@ -1,5 +1,6 @@
 #include "page_core.hpp"
 #include "sse_page_envelope.hpp"
+#include "stage2_native_probes.hpp"
 
 #ifdef _WIN32
 #include <fcntl.h>
@@ -25,6 +26,13 @@ int main(int argc, char** argv) {
         std::cout << "sse340_page_probe SHPAGES1 ABI 1\n";
         return 0;
     }
+    if (argc == 3 && std::string_view(argv[2]) == "--dry-run"
+        && (argv[1] == sse340::native_probe_mode || argv[1] == sse340::native_probe_fixture_mode)) {
+        std::cout << sse340::native_probe_version
+                  << " local SHPAGES1 stdin -> Arrow IPC stdout; one stock and 09:35 cutoff; "
+                     "optional previous close in 0.01 yuan ticks\n";
+        return 0;
+    }
     try {
 #ifdef SSE340_STAGE2C
         const auto authorized_sha = sse340::calibrated_runtime_sha(argc, argv);
@@ -38,6 +46,7 @@ int main(int argc, char** argv) {
             "|contract-stage2c[-audit]|contract-stage2c-audit-parallel"
             " or opening-full[-audit|-audit-parallel|-public-qv] RUNTIME.json"
 #endif
+            " or opening-native-probes-v1|contract-native-probes-v1 [PREVIOUS_CLOSE_TICKS|--dry-run]"
         );
 #ifdef _WIN32
         if (_setmode(_fileno(stdin), _O_BINARY) == -1 || _setmode(_fileno(stdout), _O_BINARY) == -1)

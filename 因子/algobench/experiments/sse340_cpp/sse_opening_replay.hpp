@@ -98,8 +98,12 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
     const Window& window, bool phase_present, bool capture_states = true);
 
 struct PublicDepthDiagnostics;
+struct NativeProbeResult;
 OpeningReplay replay_opening(std::span<const Event> source, std::span<const ClockPosition> clock,
     const Window& window, bool phase_present, bool capture_states,
     DepthObservabilityMode depth_mode, PublicDepthDiagnostics* depth_diagnostics = nullptr);
+OpeningReplay replay_opening(std::span<const Event> source, std::span<const ClockPosition> clock,
+    const Window& window, bool phase_present, bool capture_states,
+    DepthObservabilityMode depth_mode, PublicDepthDiagnostics* depth_diagnostics, NativeProbeResult* probes);
 
 }  // namespace sse340

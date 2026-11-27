@@ -1,6 +1,7 @@
 #include "page_core.hpp"
 #include "sse_page_envelope.hpp"
 #include "sse_opening_depth.hpp"
+#include "stage2_native_probes.hpp"
 #include "opening_cancel_phase.hpp"
 #include "opening_aggressive.hpp"
 #include "opening_cancel_lifecycle.hpp"
@@ -19,6 +20,7 @@
 #include <arrow/ipc/api.h>
 
 #include <cfenv>
+#include <charconv>
 #include <chrono>
 #include <cmath>
 #include <optional>
@@ -84,6 +86,164 @@ using Sections = std::vector<std::pair<std::string, Buffer>>;
 
 void section(Sections& sections, std::string name, const Columns& columns) {
     sections.emplace_back(std::move(name), to_ipc(columns.finish()));
+}
+
+Buffer pack_sections(const Sections& sections) {
+    Columns pack(sections.size());
+    pack.add<arrow::StringBuilder>("section", [&](auto i) { return sections[i].first; });
+    pack.add<arrow::LargeBinaryBuilder>("ipc", [&](auto i) {
+        const auto& bytes = *sections[i].second;
+        return std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+    });
+    return to_ipc(pack.finish());
+}
+
+Buffer run_native_probes(Buffer input, bool fixture, const char* previous_close) {
+    if (std::fegetround() != FE_TONEAREST) throw std::invalid_argument("rounding mode must be nearest-even");
+    Integer close = 0;
+    if (previous_close) {
+        const std::string_view arg(previous_close);
+        const auto [last, status] = std::from_chars(arg.data(), arg.data() + arg.size(), close);
+        if (status != std::errc{} || last != arg.data() + arg.size() || close <= 0 || close > 999'999)
+            throw std::invalid_argument("previous close must be an integer in 0.01 yuan ticks (1..999999)");
+    }
+    const auto page = decode_page(std::move(input), fixture);
+    NativeProbeResult result(page.window, page.code, page.channel, close);
+    result.continuous_phase_proven = page.phase_present && !page.phase_excluded;
+    bool excluded = page.phase_excluded;
+    if (!excluded) {
+        const auto replay = replay_opening(page.source, page.clock, page.window, page.phase_present, false,
+            DepthObservabilityMode::Strict, nullptr, &result);
+        excluded = replay.excluded;
+    }
+    result.follow.finish();
+    const bool covered = !excluded && !page.source.empty();
+    Sections sections;
+    Columns meta(1);
+    meta.string("version", native_probe_version);
+    meta.string("code", page.code);
+    meta.string("status", excluded ? "phase_excluded" : covered ? "observed" : "empty_source");
+    meta.string("rule", result.rule == CageRule::rules_2023 ? "2023" : "2026-07-06");
+    meta.string("board", result.board == CageBoard::star ? "star" : "main");
+    meta.string("clock_source_sha256", page.clock_source_sha);
+    meta.integer("exchange_day_ns", [&](Integer) { return page.window.day; });
+    meta.integer("cutoff_ns", [&](Integer) { return page.window.end; });
+    meta.integer("channel", [&](Integer) { return page.channel; });
+    meta.integer("continuous_phase_proven", [&](Integer) { return result.continuous_phase_proven; });
+    meta.integer("previous_close_ticks", [&](Integer) { return close; });
+    section(sections, "stage2_native_meta_v1", meta);
+
+    Columns atoms(result.atoms.size());
+    atoms.integer("order_id", [&](Integer i) { return result.atoms[i].order_id; });
+    atoms.integer("first_native_seq", [&](Integer i) { return result.atoms[i].first_seq; });
+    atoms.integer("first_ts", [&](Integer i) { return result.atoms[i].first_ts; });
+    atoms.integer("side", [&](Integer i) { return static_cast<Integer>(result.atoms[i].side); });
+    atoms.integer("has_visible_add", [&](Integer i) { return result.atoms[i].has_add; });
+    constexpr std::array atom_fields{"sweep_levels", "depth_l1", "depth_l2", "trade_legs",
+        "first_price_1e4", "farthest_price_1e4", "visible_quantity", "episode_closed"};
+    static_assert(atom_fields.size() == AggressiveAtom::width);
+    for (std::size_t j = 0; j < atom_fields.size(); ++j)
+        atoms.integer(atom_fields[j], [&](Integer i) { return result.atoms[i].values[j]; });
+    section(sections, "stage2_p3a_atoms_v1", atoms);
+
+    Columns p3(covered ? 4 : 0);
+    const auto p3_at = [&](Integer i) -> const AggressiveStats& { return result.aggressiveness[i / 2][i % 2]; };
+    p3.add<arrow::StringBuilder>("pool", [](Integer i) { return i < 2 ? "pure_t" : "all_active"; });
+    p3.add<arrow::StringBuilder>("side", [](Integer i) { return i % 2 == 0 ? "buy" : "sell"; });
+    p3.integer("orders", [&](Integer i) { return p3_at(i).orders; });
+    p3.integer("unclosed", [&](Integer i) { return p3_at(i).unclosed; });
+    p3.integer("depth_l1_count", [&](Integer i) { return p3_at(i).l1_count; });
+    p3.integer("depth_l1_l2_count", [&](Integer i) { return p3_at(i).l1_l2_count; });
+    p3.add<arrow::DoubleBuilder>("sweep_levels_max", [&](Integer i) {
+        return probe_ratio(p3_at(i).level_max, p3_at(i).orders > 0);
+    });
+    p3.add<arrow::DoubleBuilder>("order_share_of_all_active", [&](Integer i) {
+        return probe_ratio(p3_at(i).orders, result.aggressiveness[1][i % 2].orders);
+    });
+    const auto p3_ratio = [&](const char* field, auto numerator, auto denominator) {
+        p3.add<arrow::DoubleBuilder>(field, [&](Integer i) {
+            return probe_ratio(p3_at(i).*numerator, p3_at(i).*denominator);
+        });
+    };
+    p3_ratio("sweep_levels_mean", &AggressiveStats::level_sum, &AggressiveStats::orders);
+    p3_ratio("sweep_levels_ge2_share", &AggressiveStats::level_ge2, &AggressiveStats::orders);
+    p3_ratio("depth_consumption_l1_mean", &AggressiveStats::l1_sum, &AggressiveStats::l1_count);
+    p3_ratio("depth_consumption_l1_l2_mean", &AggressiveStats::l1_l2_sum, &AggressiveStats::l1_l2_count);
+    p3_ratio("trade_legs_mean", &AggressiveStats::leg_sum, &AggressiveStats::orders);
+    p3_ratio("trade_legs_high_share", &AggressiveStats::leg_ge3, &AggressiveStats::orders);
+    p3_ratio("leg_price_dispersion_ticks_mean", &AggressiveStats::ticks_sum, &AggressiveStats::orders);
+    p3_ratio("leg_price_dispersion_bps_mean", &AggressiveStats::bps_sum, &AggressiveStats::orders);
+    section(sections, "stage2_p3a_stock_v1", p3);
+
+    constexpr auto horizons = std::ssize(cancel_horizons);
+    Columns d(covered ? 2 * horizons : 0);
+    const auto cancel_at = [&](Integer i) -> const CancelStats& {
+        return result.follow.statistics()[i / horizons][i % horizons];
+    };
+    d.add<arrow::StringBuilder>("cancel_side", [](Integer i) { return i < horizons ? "buy" : "sell"; });
+    d.integer("horizon_ns", [](Integer i) { return cancel_horizons[i % horizons]; });
+    d.integer("mature_count", [&](Integer i) { return cancel_at(i).mature; });
+    d.integer("matched_count", [&](Integer i) { return cancel_at(i).matched; });
+    d.integer("crossed_count", [&](Integer i) { return cancel_at(i).crossed; });
+    d.integer("right_censored_count", [&](Integer i) { return cancel_at(i).censored; });
+    d.integer("clock_ambiguous_count", [&](Integer i) { return cancel_at(i).ambiguous; });
+    d.integer("risk_count", [&](Integer i) { return cancel_at(i).mature + cancel_at(i).censored; });
+    d.add<arrow::DoubleBuilder>("mature_weight", [&](Integer i) { return cancel_at(i).weight; });
+    d.add<arrow::DoubleBuilder>("right_censored_weight", [&](Integer i) { return cancel_at(i).censored_weight; });
+    d.add<arrow::DoubleBuilder>("crossed_weight", [&](Integer i) { return cancel_at(i).crossed_weight; });
+    d.add<arrow::DoubleBuilder>("independent_phase_weight", [&](Integer i) { return cancel_at(i).independent_weight; });
+    d.add<arrow::DoubleBuilder>("cross_share", [&](Integer i) {
+        return probe_ratio(cancel_at(i).crossed_weight, cancel_at(i).weight);
+    });
+    d.add<arrow::DoubleBuilder>("independent_phase_cross_share", [&](Integer i) {
+        return probe_ratio(cancel_at(i).independent_weight, cancel_at(i).weight);
+    });
+    d.add<arrow::DoubleBuilder>("cross_share_minus_independent", [&](Integer i) {
+        return probe_ratio(cancel_at(i).crossed_weight - cancel_at(i).independent_weight, cancel_at(i).weight);
+    });
+    section(sections, "stage2_cancel_follow_v1", d);
+
+    constexpr std::array terms{"all", "percent", "ten_ticks", "tie", "minimum_tick"};
+    constexpr auto strata = std::ssize(terms);
+    Columns coverage(covered && result.continuous_phase_proven ? 2 : 0);
+    coverage.add<arrow::StringBuilder>("side", [](Integer i) { return i == 0 ? "buy" : "sell"; });
+    coverage.integer("observed_adds", [&](Integer i) { return result.cage[i].observed_adds; });
+    coverage.integer("unknown_limits", [&](Integer i) { return result.cage[i].unknown_limits; });
+    coverage.integer("unknown_limits_with_base", [&](Integer i) { return result.cage[i].unknown_limits_with_base; });
+    coverage.integer("missing_base", [&](Integer i) { return result.cage[i].missing_base; });
+    coverage.integer("known_outside_cage", [&](Integer i) { return result.cage[i].outside; });
+    coverage.add<arrow::DoubleBuilder>("unknown_limit_share", [&](Integer i) {
+        const auto& side = result.cage[i];
+        return probe_ratio(side.unknown_limits_with_base, side.observed_adds - side.missing_base);
+    });
+    constexpr std::array sources{"base_missing", "base_opposite", "base_own", "base_trade", "base_previous_close"};
+    for (std::size_t j = 0; j < sources.size(); ++j)
+        coverage.integer(sources[j], [&](Integer i) { return result.cage[i].base_sources[j]; });
+    section(sections, "stage2_cage_coverage_v1", coverage);
+
+    Columns cage(3 * strata * coverage.count);
+    const auto band = [&](Integer i) -> const CageBand& {
+        const auto& side = result.cage[i / (3 * strata)];
+        const auto stratum = i / 3 % strata;
+        return stratum == 0 ? side.total : side.by_term[stratum - 1];
+    };
+    cage.add<arrow::StringBuilder>("side", [](Integer i) { return i < 3 * strata ? "buy" : "sell"; });
+    cage.add<arrow::StringBuilder>("binding_term", [&](Integer i) { return terms[i / 3 % strata]; });
+    cage.integer("k_ticks", [](Integer i) { return i % 3; });
+    cage.integer("eligible", [&](Integer i) { return band(i).eligible; });
+    cage.integer("near", [&](Integer i) { return band(i).near[i % 3]; });
+    cage.integer("neighbor", [&](Integer i) { return band(i).neighbor[i % 3]; });
+    cage.add<arrow::DoubleBuilder>("near_share", [&](Integer i) {
+        return probe_ratio(band(i).near[i % 3], band(i).eligible);
+    });
+    cage.add<arrow::DoubleBuilder>("neighbor_share", [&](Integer i) {
+        return probe_ratio(band(i).neighbor[i % 3], band(i).eligible);
+    });
+    cage.add<arrow::DoubleBuilder>("near_share_minus_neighbor", [&](Integer i) {
+        return probe_ratio(band(i).near[i % 3] - band(i).neighbor[i % 3], band(i).eligible);
+    });
+    section(sections, "stage2_cage_stock_v1", cage);
+    return pack_sections(sections);
 }
 
 void encode_replay(Sections& sections, const OpeningReplay& replay, const StockPage& page) {
@@ -651,6 +811,8 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
     OpeningMatchingProfile* profile = nullptr
 #endif
 ) {
+    if (mode == native_probe_mode || mode == native_probe_fixture_mode)
+        return run_native_probes(std::move(input), mode == native_probe_fixture_mode, runtime_path);
     const auto base_mode = depth_base_mode(mode);
     const bool public_qv = base_mode != mode;
     mode = base_mode;
@@ -880,13 +1042,7 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
             mode == "contract-stage2c-audit-parallel" ? &slots : nullptr);
     }
 #endif
-    Columns pack(sections.size());
-    pack.add<arrow::StringBuilder>("section", [&](auto i) { return sections[i].first; });
-    pack.add<arrow::LargeBinaryBuilder>("ipc", [&](auto i) {
-        const auto& bytes = *sections[i].second;
-        return std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size());
-    });
-    auto packet = to_ipc(pack.finish());
+    auto packet = pack_sections(sections);
 #ifdef SSE340_STAGE2C
     measure(encode_ns);
 #endif

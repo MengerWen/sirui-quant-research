@@ -17,6 +17,10 @@ int sse_order_ledger_v3(sse340::Integer, sse340::Integer, sse340::Integer, const
     const std::int8_t*, const std::uint8_t*, const sse340::Integer* const*,
     const sse340::Integer*, sse340::Integer, int, sse340::Integer*, std::int8_t*,
     std::int8_t*, sse340::Integer*, sse340::Integer*, std::int8_t*) noexcept;
+int sse_order_ledger_aggressiveness_v1(sse340::Integer, sse340::Integer, sse340::Integer,
+    const std::int8_t*, const std::int8_t*, const std::uint8_t*, const sse340::Integer* const*,
+    const sse340::Integer*, sse340::Integer, int, sse340::Integer*, std::int8_t*, std::int8_t*,
+    sse340::Integer*, sse340::Integer*, std::int8_t*, sse340::Integer*) noexcept;
 int sse_fifo_prestate(sse340::Integer, sse340::Integer, sse340::Integer, const std::int8_t*,
     const std::int8_t*, const sse340::Integer* const*, const std::int8_t*, sse340::Integer*) noexcept;
 sse340::Integer sse_public_depth_rows(sse340::Integer, sse340::Integer,

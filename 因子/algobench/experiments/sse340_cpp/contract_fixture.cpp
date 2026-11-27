@@ -1,4 +1,5 @@
 #include "sse_clock_map.hpp"
+#include "stage2_native_probes.hpp"
 
 #include <arrow/api.h>
 #include <arrow/io/api.h>
@@ -255,8 +256,24 @@ std::shared_ptr<arrow::Buffer> raw_ipc(Kind kind, std::string_view code, int cha
 }
 
 #ifdef SSE340_STAGE2D_FIXTURE
-std::shared_ptr<arrow::Buffer> clock_ipc(std::vector<Event> events, int channel, std::string_view phase) {
-    const Window window(midnight);
+std::vector<Event> native_star_fixture(Integer day) {
+    const Window w(day);
+    const auto t = w.start + second;
+    constexpr auto buy = Side::buy, sell = Side::sell;
+    return {
+        {1, w.start - 2 * second, 400, 99'000, 30, 0, 0, Kind::order, buy},
+        {2, w.start - second, 1'000, 100'000, 31, 0, 0, Kind::order, sell},
+        {3, t, 100, 0, 31, 0, 0, Kind::cancel, sell},
+        {4, t + ms, 900, 100'000, 0, 32, 31, Kind::trade, buy},
+        {5, t + ms, 500, 102'000, 32, 0, 0, Kind::order, buy},
+        {6, t + second, 400, 103'000, 33, 0, 0, Kind::order, sell},
+        {7, w.end - ms, 200, 103'000, 0, 34, 33, Kind::trade, buy},
+    };
+}
+
+std::shared_ptr<arrow::Buffer> clock_ipc(std::vector<Event> events, int channel, std::string_view phase,
+                                      Integer day) {
+    const Window window(day);
     std::erase_if(events, [&](const auto& event) { return event.ts >= window.end; });
     sort_source(events, channel, window);
     const auto clock = single_stock_clock(events, window);
@@ -287,7 +304,13 @@ std::shared_ptr<arrow::Buffer> clock_ipc(std::vector<Event> events, int channel,
 int main(int argc, char** argv) {
     try {
         const std::string_view extension = argc == 3 ? argv[2] : "";
-        const bool full =
+        const bool native =
+#ifdef SSE340_STAGE2D_FIXTURE
+            extension == "--stage2-native-probes";
+#else
+            false;
+#endif
+        const bool full = native ||
 #ifdef SSE340_STAGE2D_FIXTURE
             extension == "--stage2d" || extension == "--stage2d-excluded";
 #else
@@ -295,19 +318,27 @@ int main(int argc, char** argv) {
 #endif
         if (argc < 2 || argc > 3 || (argc == 3 && extension != "--stage2a" && extension != "--stage2b"
                 && extension != "--stage2c" && !full))
-            throw std::invalid_argument("usage: sse340_contract_fixture existing-output-directory [--stage2a|--stage2b|--stage2c]");
+            throw std::invalid_argument("usage: sse340_contract_fixture existing-output-directory "
+                "[--stage2a|--stage2b|--stage2c|--stage2d|--stage2-native-probes]");
         const auto dir = std::filesystem::path(std::u8string_view(reinterpret_cast<const char8_t*>(argv[1])));
         constexpr std::array codes{"600000", "601318", "601069", "600580", "600520", "600839", "600701", "600702", "600703", "600704"};
         const std::size_t count = extension == "--stage2d-excluded" ? 1
-            : full || extension == "--stage2c" ? 10 : extension == "--stage2b" ? 9 : extension == "--stage2a" ? 8 : 6;
+            : native ? 8 : full || extension == "--stage2c" ? 10 : extension == "--stage2b" ? 9 : extension == "--stage2a" ? 8 : 6;
         for (std::size_t i = 0; i < count; ++i) {
-            const std::string code = full && i == 6 ? "600706" : codes[i];
+            const bool star = native && i >= 6;
+            const std::string code = star ? (i == 6 ? "688001" : "688002")
+                : full && i == 6 ? "600706" : codes[i];
+            const auto day = star ? cage_version_cutover - (i == 6 ? 3 * day_ns : 0) : midnight;
             const auto path = dir / (code + ".shpages");
             if (std::filesystem::exists(path)) throw std::invalid_argument("fixture output already exists");
             std::ofstream out(path, std::ios::binary);
+#ifdef SSE340_STAGE2D_FIXTURE
+            const auto events = star ? native_star_fixture(day) : fixture(i);
+#else
             const auto events = fixture(i);
+#endif
             out.write("SHPAGES1", 8).write(code.data(), 6);
-            out.write(reinterpret_cast<const char*>(&midnight), sizeof(midnight));
+            out.write(reinterpret_cast<const char*>(&day), sizeof(day));
             for (auto kind : {Kind::order, Kind::trade, Kind::cancel}) {
                 const auto table = raw_ipc(kind, code, static_cast<int>(i % 6 + 1), events);
                 const auto bytes = table->size();
@@ -317,7 +348,7 @@ int main(int argc, char** argv) {
 #ifdef SSE340_STAGE2D_FIXTURE
             if (full) {
                 const auto clock = clock_ipc(events, static_cast<int>(i % 6 + 1),
-                    extension == "--stage2d-excluded" ? "excluded" : "missing");
+                    native ? "continuous" : extension == "--stage2d-excluded" ? "excluded" : "missing", day);
                 const auto bytes = clock->size();
                 out.write(reinterpret_cast<const char*>(&bytes), sizeof(bytes));
                 out.write(reinterpret_cast<const char*>(clock->data()), bytes);

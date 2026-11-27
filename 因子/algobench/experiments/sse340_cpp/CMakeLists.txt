@@ -40,7 +40,7 @@ require_sha("${POCKETFFT_SOURCE}/LICENSE.md" a85ca13fdf90160b64a0698215868c13b74
 
 set(native "${CMAKE_CURRENT_SOURCE_DIR}/../../native")
 set(json "${CMAKE_CURRENT_SOURCE_DIR}/../../../../third_party/nlohmann-json")
-add_library(sse340_page_core SHARED page_core.cpp sse_page_envelope.cpp sse_clock_map.cpp sse_opening_replay.cpp
+add_library(sse340_page_core SHARED page_core.cpp sse_page_envelope.cpp sse_clock_map.cpp sse_opening_replay.cpp stage2_native_probes.cpp
     sse_opening_depth.cpp opening_cancel_phase.cpp
     opening_impacts.cpp opening_window_states.cpp opening_cancel_lifecycle.cpp opening_aggressive.cpp
     opening_candidates.cpp opening_chains.cpp opening_response_templates.cpp
@@ -138,6 +138,14 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GN
             "-Dcontract_check=$<TARGET_FILE:sse340_stage2d_contract_check>" "-Druntime=${sse_runtime}"
             "-Dexpected=${CMAKE_CURRENT_SOURCE_DIR}/stage2d_expected.json" "-Dbuild_dir=${CMAKE_CURRENT_BINARY_DIR}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/stage2d_contract.cmake")
+        add_executable(sse340_stage2_native_probes_check tests/stage2_native_probes_check.cpp)
+        target_include_directories(sse340_stage2_native_probes_check SYSTEM PRIVATE "${ARROW_INCLUDE}")
+        target_link_libraries(sse340_stage2_native_probes_check PRIVATE sse340_page_core "${ARROW_LIBRARY}" Threads::Threads)
+        add_test(NAME sse340_stage2_native_probes COMMAND "${CMAKE_COMMAND}"
+            "-Dprobe=$<TARGET_FILE:sse340_page_probe>" "-Dfixture=$<TARGET_FILE:sse340_contract_fixture>"
+            "-Dcheck=$<TARGET_FILE:sse340_stage2_native_probes_check>" "-Druntime=${sse_runtime}"
+            "-Dbuild_dir=${CMAKE_CURRENT_BINARY_DIR}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/stage2_native_probes_smoke.cmake")
         add_executable(sse340_stage4b_extreme_check stage4b_extreme_check.cpp)
         target_link_libraries(sse340_stage4b_extreme_check PRIVATE sse340_page_core Threads::Threads ${CMAKE_DL_LIBS})
         target_compile_options(sse340_stage4b_extreme_check PRIVATE

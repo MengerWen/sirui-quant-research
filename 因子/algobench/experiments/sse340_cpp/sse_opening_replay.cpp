@@ -1,6 +1,7 @@
 #include "sse_opening_replay.hpp"
 #include "sse_opening_depth.hpp"
 #include "sse_native.hpp"
+#include "stage2_native_probes.hpp"
 
 #include <algorithm>
 #include <map>
@@ -72,14 +73,19 @@ struct Ledger {
         checkpoints.resize(source.size() * 8, absent);
     }
 
-    bool scan(const Window& window, bool phase_present) {
+    bool scan(const Window& window, bool phase_present, std::vector<Integer>* atoms) {
         const std::array columns{sequence.data(), time.data(), quantity.data(), price.data(),
             owner.data(), bid.data(), ask.data()};
         const std::array<const Integer*, 7> input{columns[0], columns[1], columns[2], columns[3],
             columns[4], columns[5], columns[6]};
-        const auto status = sse_order_ledger_v3(sequence.size(), ids.size(), prices.size(), kind.data(), side.data(),
-            continuous.data(), input.data(), prices.data(), window.start, 1, rows.data(),
-            order_side.data(), initial_leg.data(), &proof, checkpoints.data(), excess.data());
+        const auto invoke = [&](auto kernel, auto... optional) {
+            return kernel(sequence.size(), ids.size(), prices.size(), kind.data(), side.data(),
+                continuous.data(), input.data(), prices.data(), window.start, 1, rows.data(),
+                order_side.data(), initial_leg.data(), &proof, checkpoints.data(), excess.data(), optional...);
+        };
+        if (atoms) atoms->resize(ids.size() * AggressiveAtom::width);
+        const auto status = atoms ? invoke(sse_order_ledger_aggressiveness_v1, atoms->data())
+                                  : invoke(sse_order_ledger_v3);
         if (status == 0) return true;
         // The native ledger writes a complete checkpoint after each accepted message.
         // On input rejection, the first untouched checkpoint locates the failed message.
@@ -317,12 +323,19 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
 OpeningReplay replay_opening(std::span<const Event> source, std::span<const ClockPosition> clock,
     const Window& window, bool phase_present, bool capture_states,
     DepthObservabilityMode depth_mode, PublicDepthDiagnostics* depth_diagnostics) {
+    return replay_opening(source, clock, window, phase_present, capture_states, depth_mode, depth_diagnostics, nullptr);
+}
+
+OpeningReplay replay_opening(std::span<const Event> source, std::span<const ClockPosition> clock,
+    const Window& window, bool phase_present, bool capture_states,
+    DepthObservabilityMode depth_mode, PublicDepthDiagnostics* depth_diagnostics, NativeProbeResult* probes) {
     OpeningReplay result;
     if (depth_diagnostics) *depth_diagnostics = {};
     if (source.empty()) return result;
     if (source.size() != clock.size()) throw std::invalid_argument("source and clock sizes differ");
     Ledger ledger(source, window);
-    if (!ledger.scan(window, phase_present)) {
+    std::vector<Integer> atoms;
+    if (!ledger.scan(window, phase_present, probes ? &atoms : nullptr)) {
         result.excluded = true;
         return result;
     }
@@ -379,6 +392,23 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
             }
         }
     }
+    if (probes) {
+        for (const auto slot : born_slots) {
+            const auto row = ledger.row(slot);
+            const auto& entry = source[row[first]];
+            const auto* values = atoms.data() + slot * AggressiveAtom::width;
+            if (!window.evidence(entry.ts) || values[AggressiveAtom::legs] == 0) continue;
+            AggressiveAtom atom;
+            std::copy_n(values, AggressiveAtom::width, atom.values.begin());
+            atom.order_id = ledger.ids[slot];
+            atom.first_seq = entry.seq;
+            atom.first_ts = entry.ts;
+            atom.side = static_cast<Side>(ledger.order_side[slot]);
+            atom.has_add = row[added] != absent;
+            probes->aggressive(atom);
+        }
+        std::vector<Integer>().swap(atoms);
+    }
     project_depth(ledger, born_slots, window, result.depth, depth_mode, depth_diagnostics);
     NativeBooks book;
     BookState book_state;
@@ -391,6 +421,11 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
         result.states.reserve(std::ssize(fifo) + state_adjustment);
     }
     Integer prior_trade = absent;
+    Integer last_native_trade = 0, last_trade_before_episode = 0;
+    const std::array<Integer, 8> empty_book{};
+    const auto checkpoint_before = [&](Integer pos) {
+        return pos == 0 ? empty_book.data() : ledger.checkpoints.data() + 8 * (pos - 1);
+    };
     const auto append = [&](Event e, Side vendor, Integer pos, bool birth) -> Integer {
         if (!result.events.empty() && result.events.back().event.seq >= e.seq)
             throw std::invalid_argument("public logical sequence overlaps another message");
@@ -413,6 +448,24 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
     for (Integer pos = 0; pos < Integer(source.size()); ++pos) {
         auto e = source[pos];
         const auto& mapped = clock[pos];
+        if (probes) {
+            if (e.kind == Kind::trade) {
+                if (births[pos] != absent) last_trade_before_episode = last_native_trade;
+                if (ledger.initial_leg[pos] != 0)
+                    probes->follow.trade(e.ts, probes->channel, e.seq, e.side, e.price);
+                last_native_trade = e.price;
+            } else if (e.kind == Kind::cancel && window.evidence(e.ts)) {
+                const auto& resting = fact_of(ledger.owner[pos]);
+                const auto* cp = checkpoint_before(pos) + 4 * lane(resting.side);
+                probes->follow.cancel(e.ts, probes->channel, e.seq, resting.side, resting.display_price,
+                    e.qty, cp[1] + cp[3]);
+            } else if (e.kind == Kind::order && window.evidence(e.ts)) {
+                const auto& fact = fact_of(ledger.owner[pos]);
+                probes->observe_add(e, source[fact.first_source], fact.deepest_price,
+                    checkpoint_before(fact.first_source),
+                    fact.first_source == pos ? last_native_trade : last_trade_before_episode);
+            }
+        }
         const auto before = book_state;
         if (capture_states) {
             const auto decrease = [&](Integer slot) {
