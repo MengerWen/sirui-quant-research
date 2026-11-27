@@ -48,6 +48,7 @@ if(BUILD_TESTING)
     add_executable(n04_six_axis_fixture tests/test_six_axis.cpp)
     target_link_libraries(n04_six_axis_fixture PRIVATE n04_six_axis)
     add_test(NAME n04_six_axis_matcher COMMAND n04_six_axis_fixture matcher)
+    add_test(NAME n04_sweep_depth COMMAND n04_six_axis_fixture sweep-depth)
     foreach(test IN ITEMS m1m2 pit large_shard)
         add_test(NAME n04_six_axis_${test}
             COMMAND "${CMAKE_COMMAND}"
@@ -61,7 +62,8 @@ if(BUILD_TESTING)
     target_link_libraries(n04_m3m4_fixture PRIVATE n04_six_axis)
     add_test(NAME n04_calibrator COMMAND n04_m3m4_fixture calibration)
     add_test(NAME n04_residual_allocator COMMAND n04_m3m4_fixture optimizer)
-    foreach(test IN ITEMS portfolio cross_day_pit verify_v2)
+    add_test(NAME n04_execution_config COMMAND n04_m3m4_fixture execution-config)
+    foreach(test IN ITEMS portfolio cross_day_pit verify_v2 execution_limits)
         add_test(NAME n04_six_axis_${test}
             COMMAND "${CMAKE_COMMAND}"
                 "-DENGINE=$<TARGET_FILE:n04_engine>"

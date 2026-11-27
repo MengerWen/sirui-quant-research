@@ -26,5 +26,6 @@ private:
 
 struct ImpactSegment { Row shares; double marginal_bp, price; };
 std::vector<ImpactSegment> impact_curve(const Snapshot& prior, DecisionTime decision, const DayPrice& profile,
-                                       Row side, const AllocationConfig& config, double min_price, double max_price);
+                                       Row side, const AllocationConfig& config, double min_price, double max_price,
+                                       double execution_depth_fraction = 1.);
 }

@@ -141,6 +141,68 @@ void shared_depth_and_limits() {
     }
 }
 
+void discounted_sweep_depth() {
+    auto first_book = tick(1, 1, 0, n04::nan, 2, 41);
+    first_book.quote.book.asks[1].displayed = 101;
+    auto initial_fill = first_book;
+    initial_fill.quote.clock = cutoff + 2 * second;
+    initial_fill.tape = {cutoff + second, 300, 10.};
+    auto shrink = tick(3, 2, 0, n04::nan, 2, 31);
+    shrink.quote.book.asks[1].displayed = 61;
+    auto grow = tick(4, 3, 70, 10., 2, 45);
+    grow.quote.book.asks[1].displayed = 61;
+    auto migrate = tick(5, 4, 2000, 10., 3);
+    migrate.quote.book.asks[0] = {10.005, 1};
+    migrate.quote.book.asks[1] = grow.quote.book.asks[0];
+    migrate.quote.book.asks[2] = grow.quote.book.asks[1];
+    auto grow_migrated = migrate;
+    grow_migrated.quote.clock = cutoff + 6 * second;
+    grow_migrated.quote.book.asks[1].displayed = 57;
+    grow_migrated.tape.left = cutoff + 5 * second;
+    auto gap = grow_migrated;
+    gap.quote.clock = cutoff + 17 * second;
+    gap.tape = {gap.quote.clock, 0, n04::nan};
+    auto after_gap = gap;
+    after_gap.quote.clock = cutoff + 18 * second;
+    after_gap.tape = {gap.quote.clock, 2000, 10.};
+    auto day = one_stock();
+    day.market = MarketDay({{first_book, initial_fill, shrink, grow, migrate, grow_migrated, gap, after_gap}});
+
+    struct Fill { Row offset, level, shares, depth, displayed; };
+    for (const double fraction : {.5, .3}) {
+        AccountConfig config;
+        config.capital = 2500.;
+        config.execution.slice_ns = 30 * second;
+        config.execution.level_depth_fraction = fraction;
+        AccountBook account(config, Scenario::pessimistic_sweep, true);
+        account.start(day);
+        Matcher matcher(day.market, account);
+        matcher.advance(cutoff);
+        auto order = intent(cutoff, cutoff + 20 * second);
+        order.planned = 200;
+        order.budget = 2300.;
+        matcher.submit(order);
+        matcher.advance(day_ns);
+        const auto expected = fraction == .5 ?
+            std::vector<Fill>{{2, 1, 20, 20, 41}, {2, 2, 10, 50, 101}, {4, 1, 7, 7, 45},
+                {5, 3, 30, 30, 61}, {6, 2, 6, 6, 57}, {18, 2, 28, 28, 57}, {18, 3, 30, 30, 61}} :
+            std::vector<Fill>{{2, 1, 12, 12, 41}, {2, 2, 18, 30, 101}, {4, 1, 4, 4, 45},
+                {4, 2, 3, 12, 61}, {5, 3, 9, 9, 61}, {6, 2, 4, 4, 57},
+                {18, 2, 17, 17, 57}, {18, 3, 18, 18, 61}};
+        std::size_t i = 0;
+        for (const auto& event : account.events()) {
+            if (event.kind != "fill") continue;
+            const auto& fill = expected.at(i++);
+            const auto& evidence = event.evidence.value();
+            require(event.clock == cutoff + fill.offset * second && event.shares == fill.shares &&
+                evidence.level == fill.level && evidence.depth_before == fill.depth && evidence.displayed == fill.displayed,
+                "Incorrect discounted sweep, same-price refresh, rank migration or gap reset");
+        }
+        require(i == expected.size(), "Missing discounted sweep fills");
+        account.settle(day);
+    }
+}
+
 void shared_passive_level() {
     auto day = one_stock();
     day.market = MarketDay({{tick(1, 1, 0, n04::nan, 5, 25), tick(2, 1, 65, 9.94, 5, 25),
@@ -497,7 +559,8 @@ int main(int argc, char** argv)
             shared_depth_and_limits();
             shared_passive_level();
             recycle_partial_sale();
-        } else if (action == "make" && argc == 4) fixture(argv[2], path_text(argv[3]));
+        } else if (action == "sweep-depth" && argc == 2) discounted_sweep_depth();
+        else if (action == "make" && argc == 4) fixture(argv[2], path_text(argv[3]));
         else if ((action == "check" || action == "check-base") && argc == 3) check_outputs(argv[2], action == "check-base");
         else if (action == "stream" && argc == 3) check_stream(argv[2]);
         else throw std::invalid_argument("Unknown test action");

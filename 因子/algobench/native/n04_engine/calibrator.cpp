@@ -99,7 +99,8 @@ std::optional<double> Calibrator::alpha_bp(double score, DecisionTime decision) 
 }
 
 std::vector<ImpactSegment> impact_curve(const Snapshot& view, DecisionTime decision, const DayPrice& profile,
-                                       Row side, const AllocationConfig& config, double min_price, double max_price) {
+                                       Row side, const AllocationConfig& config, double min_price, double max_price,
+                                       double execution_depth_fraction) {
     check_date(decision.date);
     const auto& snapshot = checked_prior(view, decision.clock);
     require(side == 1 || side == -1, "Invalid impact side");
@@ -109,13 +110,16 @@ std::vector<ImpactSegment> impact_curve(const Snapshot& view, DecisionTime decis
     if (!positive(bid) || !positive(ask) || bid >= ask) return {};
     const auto mid = bid + (ask - bid) / 2.;
     const auto& quotes = side == 1 ? book.asks : book.bids;
+    const auto effective_depth_fraction = config.level_depth_fraction.value_or(execution_depth_fraction);
     std::vector<ImpactSegment> result;
     for (std::size_t level = 0; level < book.levels; ++level) {
         const auto& quote = quotes[level];
         if (!positive(quote.price) || quote.price < min_price || quote.price > max_price || quote.displayed <= 0) continue;
+        const auto available = shares_floor(static_cast<double>(quote.displayed) * effective_depth_fraction);
+        if (available <= 0) continue;
         const auto bp = static_cast<double>(side) * (quote.price - mid) / mid * 10000.;
         require(bp >= 0. && (result.empty() || bp >= result.back().marginal_bp), "Nonconvex visible impact curve");
-        result.push_back({quote.displayed, bp, quote.price});
+        result.push_back({available, bp, quote.price});
     }
     if (result.empty() || config.historical_capacity_fraction == 0. || !positive(profile.historical_depth)) return result;
     check_date(profile.risk_date);

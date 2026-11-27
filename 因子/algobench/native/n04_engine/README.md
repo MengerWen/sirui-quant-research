@@ -93,7 +93,7 @@ n04_engine verify-v2 NEW_OUTPUT EXPECTED_RECEIPT_SHA256
 
 `limit_slippage_bp` 默认不设，可叠加信号 `limit_price` 和交易所涨跌停。`accounts` 可覆盖公共 `execution` 并选择 `scenarios`；省略 `scenarios` 时运行全部三个情景。各账户情景是独立反事实，参与量和盘口按同账户情景内的股票、时点共享。日内订单以各决策为起点，按窗口和延迟撮合。决策时仍在执行的订单保留本金、费款与卖出股数的预留。卖出回款逐笔入账，新买入股票在下一价格日解锁。
 
-- `pessimistic_sweep` 按对手盘价格优先次序逐档成交。在连续快照中，已吃掉的深度仅随同价档显示量增量补回。超过 9 秒时重新建盘。
+- `pessimistic_sweep` 按对手盘价格优先次序逐档成交。`execution.level_depth_fraction` 默认 `1.0`，接受有限数值 `(0, 1]`。每档可成交深度为 `floor(displayed * level_depth_fraction)`。连续快照中，可成交余量随同价有效深度增加而补回，随有效深度下降而封顶。同价档位升降保留已消耗量。断档超过 9 秒后重新建盘。
 - `neutral_vwap` 使用成交额与成交量之差计算桶 VWAP。三个情景共用逐股成交量桶与参与上限。区间桶左端须达到订单到达时刻，超过 9 秒的断档和超出相邻成交价 `[0.8, 1.2]` 包络的异常桶均无成交额度。
 - `optimistic_queue` 在本方所选可用档挂单。仅价格方向相容的桶成交量可清除前排，再用剩余量和参与上限成交。首次挂单和价格切换后，等待起点晚于或等于挂单时刻的相容成交桶。
 
@@ -108,15 +108,56 @@ n04_engine verify-v2 NEW_OUTPUT EXPECTED_RECEIPT_SHA256
 | 5 退出 | `exit_mode` 选 `same_stock_t0`、`cross_stock_replace`、`natural_multiday` 或 `active_reverse_exit`。`exit_decision_ns` 提供每日计划退出时钟。`holding_days` 决定多日到期日期，`exit_score_min` 控制对应 `horizon_id` 反向信号的提前退出。T0 使用同股旧底仓，余量挂到次日。跨股对冲优先同行业及同市值档，卖单先成交，再用已释放的净回款提交买单。 |
 | 6 风控 | `risk.regime` 开启事前宏观缩放。`risk.industry_deviation` 和 `risk.barra_deviation` 使用以初始资本为分母的线性暴露，且对仍在途母单保留部分成交余量。以 `risk.drawdown_lookback` 和 `risk.drawdown_tiers` 配置滚动峰值和缩放阶梯，输入为上一收盘及更早账户净值。 |
 
-剩余收益率平价优先使用最新事前盘口。可用深度叠加由上一交易日画像上限截断的估算补充深度。通过 `historical_capacity_fraction`、`historical_marginal_bp` 设置额外深度和溢价。分配只看这一曲线，未来执行窗成交量只进入撮合。校准可配置 `buckets`、`min_samples`、`isotonic`。设置正数 `half_life_days` 开启日历日 EWMA，零代表扩张窗。水填充按边际价值排序，现金连续松弛给出上界，整数分支定界处理异价格手数和暴露约束。超过 `allocation.search_nodes` 就中止并报告未能证明最优，适合先在代表日检查搜索规模。
+剩余收益率平价优先使用决策时刻之前的最新盘口。`allocation.level_depth_fraction` 对事前冲击曲线的可见深度逐档折价并向下取整。省略或设为 `null` 时继承账户的 `execution.level_depth_fraction`，显式取值须为有限数值 `(0, 1]`。可用深度叠加由上一交易日画像上限截断的估算补充深度。通过 `historical_capacity_fraction`、`historical_marginal_bp` 设置额外深度和溢价。分配只看这一曲线，未来执行窗成交量只进入撮合。校准可配置 `buckets`、`min_samples`、`isotonic`。设置正数 `half_life_days` 开启日历日 EWMA，零代表扩张窗。水填充按边际价值排序，现金连续松弛给出上界，整数分支定界处理异价格手数和暴露约束。超过 `allocation.search_nodes` 就中止并报告未能证明最优，适合先在代表日检查搜索规模。
 
-输出采用同级 `.staging` 暂存、独立复核后原子发布。收据绑定输入清单、配置和产物字节，含复核结果及 Parquet 行数。`full` 写 `events`、`orders`、`positions`、`daily`、`lots`、`pit`。复核按 Parquet 批次串读，逐单重算本金、手续费、印花税及旧股/新股，使用逐笔盘口与量桶见证核对档位、共享深度及排队，按日重算保证金、期货盯市及已实现卖款支持的跨股买单。标签证据与原始行情的来源身份由签名输入负责。传入签收方的收据 SHA-256 可验证工件未被一并改写。`summary_only` 只写 `daily`，复核的粒度为账户日、净值与期货汇总。
+校准买单可配置 `allocation.alpha_limit_fraction`。它默认省略或为 `null`，显式取值须为有限数值 `(0, 1]`。引擎按事前买卖一中间价 `mid` 和门控后的预期收益计算净空间 `net_room_bp = alpha_bp * gate - fees_bp`，再用 `slip_bp = min(net_room_bp - min_net_bp, alpha_limit_fraction * net_room_bp)` 给出允许的滑点。买一与卖一须为正且买一低于卖一。允许滑点须为有限正数。`mid * (1 + slip_bp / 10000)` 与涨停价、`execution.limit_slippage_bp` 和信号 `limit_price` 共同限制买单最高价。冲击曲线按该上限截断可见档位和补充深度，资金预留覆盖该价格，撮合按同一订单限价执行。跨股替换和弱转强的校准买入腿沿用该规则。
+
+输出采用同级 `.staging` 暂存、独立复核后原子发布。收据绑定输入清单、配置和产物字节，含复核结果及 Parquet 行数。`full` 写 `events`、`orders`、`positions`、`daily`、`lots`、`pit`。复核按 Parquet 批次串读，逐单重算本金、手续费、印花税及旧股/新股，使用逐笔盘口与量桶见证核对档位、共享深度及排队，按日重算保证金、期货盯市及已实现卖款支持的跨股买单。扫单事件的 `displayed` 保存原始显示量，`depth_before` 保存撮合前的折价余量。`verify-v2` 核对 `0 <= depth_before <= floor(displayed * execution.level_depth_fraction)`、成交股数及同侧同档共享深度扣减，并用 `orders` 中的上下限检查逐笔成交价。标签证据与原始行情的来源身份由签名输入负责。传入签收方的收据 SHA-256 可验证工件未被一并改写。`summary_only` 只写 `daily`，复核的粒度为账户日、净值与期货汇总。
+
+### 四列统一标准成绩单
+
+同一份签名输入声明四个账户。示例把事前可见深度折价固定为 50%，并对四列应用同一动态限价比例。四组 `daily` 汇总和 `orders`、`events` 明细可按账户对照。
+
+| 参数 | 极端抢单 | 基准扫单 | 中性 VWAP | 乐观排队 |
+| --- | --- | --- | --- | --- |
+| 撮合 | `pessimistic_sweep` | `pessimistic_sweep` | `neutral_vwap` | `optimistic_queue` |
+| 每档可吃比例 | 30% | 50% | — | — |
+| 桶成交量参与率 | 5% | 10% | 10% | 10% |
+| 事前可见深度比例 | 50% | 50% | 50% | 50% |
+| 净空间让渡比例 | 50% | 50% | 50% | 50% |
+
+```json
+{
+  "execution": {"participation": 0.10},
+  "accounts": [
+    {
+      "id": "extreme", "scenarios": ["pessimistic_sweep"],
+      "execution": {"level_depth_fraction": 0.30, "participation": 0.05},
+      "allocation": {"mode": "residual_return_parity", "level_depth_fraction": 0.50, "alpha_limit_fraction": 0.50}
+    },
+    {
+      "id": "baseline", "scenarios": ["pessimistic_sweep"],
+      "execution": {"level_depth_fraction": 0.50},
+      "allocation": {"mode": "residual_return_parity", "level_depth_fraction": 0.50, "alpha_limit_fraction": 0.50}
+    },
+    {
+      "id": "vwap", "scenarios": ["neutral_vwap"],
+      "allocation": {"mode": "residual_return_parity", "level_depth_fraction": 0.50, "alpha_limit_fraction": 0.50}
+    },
+    {
+      "id": "queue", "scenarios": ["optimistic_queue"],
+      "allocation": {"mode": "residual_return_parity", "level_depth_fraction": 0.50, "alpha_limit_fraction": 0.50}
+    }
+  ]
+}
+```
 
 ### 复用与接入
 
 | 函数或入口 | M1 + M2 用法 |
 | --- | --- |
-| `tape_bucket`、`refresh`、`released_shares` | 从 v1 `market_day` 和撮合器共享同一套量差、深度、整数切片函数。 |
+| `tape_bucket`、`refresh`、`released_shares` | 复用 v1 的量差与整数切片。v2 调用 `refresh` 的折价重载，保存原始盘口并按价格继承余量。 |
+| `impact_curve`、`prepare_entry` | 事前冲击曲线使用账户的分配深度比例。校准买单和替换买入腿经同一入口计算限价并预留资金。 |
 | `queue_flow` | 从 v1 `fixed_orders` 共享 `ahead` 清除和 `ready` 检查。v2 匹配器为同一档位的并发订单维护共享排队。 |
 | `Sum`、`TableWriter`、`publish` | 复用 v1 审计的补偿求和、原生落盘与原子发布。v2 使用批次刷盘和独立收据协议。 |
 | `DayStreamReader::next`、`MarketDay::before`、`SettledLabel::before` | 扩展签名日读器和原生 PIT 边界，校准器与成交层分别访问事前快照和执行量桶。 |

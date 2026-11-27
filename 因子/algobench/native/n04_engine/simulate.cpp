@@ -410,11 +410,30 @@ std::optional<Entry> prepare_entry(const DayInput& day, const AccountConfig& con
     if (calibrated) {
         const auto* view = day.market.before(stock, clock);
         if (!view || !std::isfinite(alpha)) return {};
-        impact = impact_curve(*view, {day.date, clock}, day.prices[stock], 1, config.allocation,
-                              order.min_price, order.max_price);
+        const auto& allocation = config.allocation;
+        if (allocation.alpha_limit_fraction) {
+            const auto bid = view->book.bids[0].price, ask = view->book.asks[0].price;
+            if (!positive(bid) || !positive(ask) || bid >= ask) return {};
+            const double mid = bid + (ask - bid) / 2.;
+            const double net_room_bp = alpha * gate - fees_bp(config);
+            const double breakeven_bp = net_room_bp - allocation.min_net_bp;
+            const double fraction_bp = *allocation.alpha_limit_fraction * net_room_bp;
+            const double max_slip_bp = std::min(breakeven_bp, fraction_bp);
+            if (!positive(max_slip_bp)) return {};
+            const double alpha_max_price = mid * (1. + max_slip_bp / 10000.);
+            order.max_price = std::min(order.max_price, alpha_max_price);
+            if (!positive(order.max_price) || order.min_price > order.max_price) return {};
+        }
+        impact = impact_curve(*view, {day.date, clock}, day.prices[stock], 1, allocation,
+                              order.min_price, order.max_price, config.execution.level_depth_fraction);
         if (impact.empty()) return {};
-        reserve_reference = std::max(reserve_reference, impact.back().price);
-        order.max_price = std::min(order.max_price, reserve_reference);
+        if (allocation.alpha_limit_fraction) {
+            // Cover fills up to the limit and preserve admission at the PIT reference.
+            reserve_reference = std::max(reserve_reference, order.max_price);
+        } else {
+            reserve_reference = std::max(reserve_reference, impact.back().price);
+            order.max_price = std::min(order.max_price, reserve_reference);
+        }
     }
     const auto cost = reserve_reference * (1. + config.commission_rate) * static_cast<double>(config.execution.buy_lot);
     const double net = impact.empty() ? alpha : alpha * gate - impact.front().marginal_bp - fees_bp(config);
@@ -485,7 +504,7 @@ bool replacement(const DayInput& day, AccountBook& book, const StrategyState& st
         if (!positive(quote.reference) || !snapshot) continue;
         auto order = order_intent(p, cfg.execution, i, -1, clock, quote, reason, entry.signal->horizon);
         const auto impact = impact_curve(*snapshot, {day.date, clock}, p, -1, cfg.allocation,
-                                         order.min_price, order.max_price);
+                                         order.min_price, order.max_price, cfg.execution.level_depth_fraction);
         if (impact.empty() || order.arrival >= order.end || order.end + cfg.execution.latency_ns >= day_ns) continue;
         if (!cross && buy_lot.front().net_bp - alpha <= impact.front().marginal_bp) continue;
         const double existing_net = alpha - impact.front().marginal_bp;

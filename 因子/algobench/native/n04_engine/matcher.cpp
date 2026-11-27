@@ -15,7 +15,7 @@ Row released(const LedgerOrder& order, Row clock, Row slice) {
 }
 
 void refresh_side(std::array<Touch, 10>& depth, const std::array<Quote, 10>& quotes, std::size_t levels,
-                  bool continuous) {
+                  bool continuous, double level_depth_fraction) {
     const auto previous = depth;
     for (std::size_t i = 0; i < levels; ++i) {
         if (continuous && quotes[i].price != previous[i].quote.price && positive(quotes[i].price)) {
@@ -25,7 +25,7 @@ void refresh_side(std::array<Touch, 10>& depth, const std::array<Quote, 10>& quo
             });
             depth[i] = found != previous.end() ? *found : Touch{};
         }
-        refresh(depth[i], quotes[i], continuous);
+        refresh(depth[i], quotes[i], continuous, level_depth_fraction);
     }
     std::fill(depth.begin() + static_cast<std::ptrdiff_t>(levels), depth.end(), Touch{});
 }
@@ -86,8 +86,8 @@ void Matcher::refresh_depth(StockOrders& state, const std::vector<MarketTick>& t
     for (std::size_t i = previous ? *previous + 1 : index; i <= index; ++i) {
         const auto& view = ticks[i].quote;
         const bool continuous = previous && view.clock - ticks[*previous].quote.clock <= max_gap;
-        refresh_side(state.depth[0], view.book.bids, view.book.levels, continuous);
-        refresh_side(state.depth[1], view.book.asks, view.book.levels, continuous);
+        refresh_side(state.depth[0], view.book.bids, view.book.levels, continuous, config_.level_depth_fraction);
+        refresh_side(state.depth[1], view.book.asks, view.book.levels, continuous, config_.level_depth_fraction);
         previous = i;
     }
 }

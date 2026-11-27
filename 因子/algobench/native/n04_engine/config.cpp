@@ -34,6 +34,18 @@ double number(const Json& object, const char* key, double fallback, double low, 
     return result;
 }
 
+double fraction(const Json& object, const char* key) {
+    require(object.at(key).is_number(), "Expected numeric setting: " + std::string(key));
+    const auto result = number(object, key, 1., 0., 1.);
+    require(result > 0., "Out-of-range setting: " + std::string(key));
+    return result;
+}
+
+std::optional<double> optional_fraction(const Json& object, const char* key) {
+    if (!object.contains(key) || object.at(key).is_null()) return std::nullopt;
+    return fraction(object, key);
+}
+
 template<class E>
 E choice(const Json& object, const char* key, E fallback, std::initializer_list<std::pair<Text, E>> options) {
     if (!object.contains(key)) return fallback;
@@ -52,7 +64,8 @@ void axes(const Json& raw, AccountConfig& a) {
     a.liquidity_fraction = number(raw, "liquidity_fraction", a.liquidity_fraction, 1e-9, 1.);
     const auto alloc = raw.value("allocation", Json::object());
     fields(alloc, {"mode", "weighting", "exponent", "temperature", "max_name_yuan", "max_adv_fraction",
-        "min_net_bp", "historical_capacity_fraction", "historical_marginal_bp", "search_nodes"});
+        "min_net_bp", "historical_capacity_fraction", "historical_marginal_bp", "search_nodes",
+        "level_depth_fraction", "alpha_limit_fraction"});
     auto& x = a.allocation;
     x.mode = choice(alloc, "mode", x.mode, {{"equal_weight", Allocator::equal_weight},
         {"score_weight", Allocator::score_weight}, {"residual_return_parity", Allocator::residual_return_parity}});
@@ -66,6 +79,8 @@ void axes(const Json& raw, AccountConfig& a) {
     x.historical_capacity_fraction = number(alloc, "historical_capacity_fraction", x.historical_capacity_fraction, 0., 1.);
     x.historical_marginal_bp = number(alloc, "historical_marginal_bp", x.historical_marginal_bp, 0., limit);
     x.search_nodes = integer(alloc, "search_nodes", x.search_nodes, 1, 100000000);
+    x.level_depth_fraction = optional_fraction(alloc, "level_depth_fraction");
+    x.alpha_limit_fraction = optional_fraction(alloc, "alpha_limit_fraction");
     const auto cal = raw.value("calibration", Json::object());
     fields(cal, {"buckets", "min_samples", "half_life_days", "isotonic"});
     a.calibration.buckets = static_cast<std::size_t>(integer(cal, "buckets", 10, 1, 1000));
@@ -123,7 +138,7 @@ void axes(const Json& raw, AccountConfig& a) {
 
 ExecutionConfig execution(const Json& object, ExecutionConfig result) {
     fields(object, {"latency_ns", "window_ns", "slice_ns", "buy_lot", "queue_level", "participation",
-                    "limit_slippage_bp"});
+                    "limit_slippage_bp", "level_depth_fraction"});
     result.latency_ns = integer(object, "latency_ns", result.latency_ns, 0, day_ns - 1);
     result.window_ns = integer(object, "window_ns", result.window_ns, 1, day_ns);
     result.slice_ns = integer(object, "slice_ns", result.slice_ns, 1, day_ns);
@@ -131,6 +146,8 @@ ExecutionConfig execution(const Json& object, ExecutionConfig result) {
     result.queue_level = static_cast<std::size_t>(integer(object, "queue_level",
         static_cast<Row>(result.queue_level), 1, 10));
     result.participation = number(object, "participation", result.participation, 0., 1.);
+    if (object.contains("level_depth_fraction"))
+        result.level_depth_fraction = fraction(object, "level_depth_fraction");
     require(result.latency_ns < result.window_ns && result.participation > 0., "Invalid execution window or participation");
     if (object.contains("limit_slippage_bp")) {
         result.limit_slippage_bp.reset();

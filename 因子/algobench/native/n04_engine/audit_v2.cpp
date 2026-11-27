@@ -172,7 +172,8 @@ void fill_market(const Stream& row, const Order& o, const AccountConfig& cfg, Sc
             static_cast<double>(o.side) * (price - touch) > 0.), "Sweep moved through incorrect side/level");
         const auto before = row.i("depth_before");
         auto& depth = tape.depth.try_emplace({o.side, level}, price, before).first->second;
-        require(depth.first == price && depth.second == before && before <= displayed && qty <= before,
+        const auto effective = shares_floor(static_cast<double>(displayed) * cfg.execution.level_depth_fraction);
+        require(depth.first == price && depth.second == before && before >= 0 && before <= effective && qty <= before,
                 "Shared v2 sweep depth exceeded");
         depth.second -= qty;
     } else {

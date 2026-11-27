@@ -29,6 +29,7 @@ struct AllocationConfig {
     double min_net_bp = 0.;
     double historical_capacity_fraction = 1., historical_marginal_bp = 10.;
     Row search_nodes = 200000;
+    std::optional<double> level_depth_fraction, alpha_limit_fraction;
 };
 
 struct FuturesConfig {
@@ -52,6 +53,7 @@ struct ExecutionConfig {
     std::size_t queue_level = 1;
     double participation = .10;
     std::optional<double> limit_slippage_bp;
+    double level_depth_fraction = 1.0;
 };
 
 struct AccountConfig {

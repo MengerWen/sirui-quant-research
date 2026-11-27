@@ -67,6 +67,58 @@ void calibration() {
     rejects([&] { impact_curve(view, first, history, 1, {}, 0., 11.); }, "PIT violation");
 }
 
+void execution_config() {
+    const Json common = {{"accounts", {{{"id", "one"}}}}};
+    const auto defaults = parse_config(common).accounts.at(0);
+    require(defaults.execution.level_depth_fraction == 1. && !defaults.allocation.level_depth_fraction &&
+        !defaults.allocation.alpha_limit_fraction, "New execution config defaults changed");
+
+    auto config = common;
+    config["execution"] = {{"level_depth_fraction", .3}};
+    config["accounts"].push_back({{"id", "two"}, {"execution", {{"level_depth_fraction", .5}}},
+        {"allocation", {{"level_depth_fraction", .75}, {"alpha_limit_fraction", 1.}}}});
+    config["accounts"].push_back({{"id", "three"},
+        {"allocation", {{"level_depth_fraction", nullptr}, {"alpha_limit_fraction", nullptr}}}});
+    const auto parsed = parse_config(config);
+    const auto& inherited = parsed.accounts.at(0);
+    const auto& overridden = parsed.accounts.at(1);
+    const auto& nullable = parsed.accounts.at(2);
+    require(inherited.execution.level_depth_fraction == .3 && !inherited.allocation.level_depth_fraction &&
+        overridden.execution.level_depth_fraction == .5 && overridden.allocation.level_depth_fraction == .75 &&
+        overridden.allocation.alpha_limit_fraction == 1. && nullable.execution.level_depth_fraction == .3 &&
+        !nullable.allocation.level_depth_fraction && !nullable.allocation.alpha_limit_fraction,
+        "Execution default, account override or nullable allocation fraction is wrong");
+
+    Snapshot view{cutoff - 1, 10., {}};
+    view.book.levels = 2;
+    view.book.bids[0] = {9.99, 50};
+    view.book.asks[0] = {10.01, 1};
+    view.book.asks[1] = {10.02, 103};
+    const auto curve_for = [&](const AccountConfig& cfg) {
+        return impact_curve(view, {dates[1], cutoff}, {}, 1, cfg.allocation,
+                            0., 11., cfg.execution.level_depth_fraction);
+    };
+    const auto curve = curve_for(inherited), override_curve = curve_for(overridden);
+    require(curve.size() == 1 && curve[0].shares == 30 && curve[0].price == 10.02 &&
+        override_curve.size() == 1 && override_curve[0].shares == 77,
+        "Impact curve did not floor visible depth, skip zero depth or honor the override");
+
+    for (const double bad : {0., -.1, 1.01, std::numeric_limits<double>::infinity(), n04::nan}) {
+        auto invalid = common;
+        invalid["execution"]["level_depth_fraction"] = bad;
+        rejects([&] { parse_config(invalid); }, "level_depth_fraction");
+        invalid = common;
+        invalid["accounts"][0]["execution"]["level_depth_fraction"] = bad;
+        rejects([&] { parse_config(invalid); }, "level_depth_fraction");
+        invalid = common;
+        invalid["accounts"][0]["allocation"]["level_depth_fraction"] = bad;
+        rejects([&] { parse_config(invalid); }, "level_depth_fraction");
+        invalid = common;
+        invalid["accounts"][0]["allocation"]["alpha_limit_fraction"] = bad;
+        rejects([&] { parse_config(invalid); }, "alpha_limit_fraction");
+    }
+}
+
 void optimizer() {
     const std::vector<AllocationCandidate> kkt{{0., 100., {{2, 50.}, {2, 25.}}, {}},
         {0., 100., {{2, 40.}, {1, 20.}}, {}}};
@@ -224,9 +276,129 @@ void make(const fs::path& root, Text mode) {
     write_json(root / "config.json", config);
 }
 
+void make_execution_limits(const fs::path& root) {
+    fs::create_directories(root);
+    TableWriter prices(root / "days.parquet",
+        "s:date s:code f:factor f:open f:close f:prev_close f:weight f:reference f:limit_up f:limit_down"
+        " b:executable b:member b:retired s:risk_date f:adv_20d_yuan", 4);
+    std::string market_schema = "s:date s:code i:clock f:last_price i:total_volume f:total_turnover";
+    for (int level = 1; level <= 5; ++level) {
+        const auto suffix = std::to_string(level);
+        market_schema += " f:bid_price_" + suffix + " i:bid_qty_" + suffix +
+            " f:ask_price_" + suffix + " i:ask_qty_" + suffix;
+    }
+    TableWriter market(root / "market.parquet", market_schema, 17);
+    TableWriter signals(root / "signals.parquet",
+        "s:date i:decision_ns s:code s:horizon_id s:role f:score f:alpha_bp f:gate_prob f:limit_price", 4);
+    struct Candidate { Text code; double alpha, gate; Cell up, down, limit; };
+    const std::array<Candidate, 8> candidates{{
+        {"A", 60., .5, {}, {}, {}}, {"B", 70., 1., {}, {}, {}},
+        {"C", 100., 1., 10.012, {}, {}}, {"D", 100., 1., {}, {}, 10.008},
+        {"E", 5., 1., {}, {}, {}}, {"F", 20., 1., {}, {}, {}},
+        {"G", 30., 1., {}, 10.004, {}}, {"H", 100., 1., {}, {}, {}},
+    }};
+    for (const auto& c : candidates) {
+        prices.append({dates[1], c.code, 1., 10., 10., 10., c.code == "A" ? 1. : 0., 10., c.up, c.down,
+            true, true, false, dates[0], 1000000.});
+        Row volume = 0;
+        double turnover = 0.;
+        for (Row tick = -1; tick <= 6; ++tick) {
+            const double move = c.code == "A" && tick >= 1 ? .05 : 0.;
+            const double last = 10. + move;
+            const double bid = c.code == "H" ? 10.001 : 9.999 + move;
+            volume += 4000;
+            turnover += 4000. * (move > 0. ? last : 9.998);
+            std::vector<Cell> cells{dates[1], c.code, cutoff + tick * second, last, volume, turnover,
+                bid, Row{150}, 10.001 + move, Row{601}, 9.98 + move, Row{250}, 10.018 + move, Row{251}};
+            cells.resize(6 + 4 * 5);
+            market.append(cells);
+        }
+        signals.append({dates[1], cutoff, c.code, Text{"T1"}, Text{"entry"}, 1., c.alpha, c.gate, c.limit});
+    }
+    prices.close(); market.close(); signals.close();
+    write_json(root / "manifest.json", {{"schema", "n04-six-axis-input-v2"},
+        {"artifacts", {{"days", identity(root / "days.parquet")}, {"signals", identity(root / "signals.parquet")}}},
+        {"market_shards", {identity(root / "market.parquet")}}});
+
+    const Json allocation{{"mode", "residual_return_parity"}, {"min_net_bp", 20.}, {"alpha_limit_fraction", .5}};
+    const auto account = [&](Text id, Text scenario, Json execution, std::optional<double> allocation_depth = {}) {
+        auto alloc = allocation;
+        if (allocation_depth) alloc["level_depth_fraction"] = *allocation_depth;
+        return Json{{"id", id}, {"capital", 100000.}, {"scenarios", {scenario}},
+            {"execution", std::move(execution)}, {"allocation", std::move(alloc)}};
+    };
+    write_json(root / "config.json", {{"execution", {{"latency_ns", second}, {"window_ns", 6 * second},
+        {"slice_ns", 6 * second}, {"participation", .1}, {"limit_slippage_bp", 30.}}},
+        {"accounts", {
+            account("extreme", "pessimistic_sweep",
+                {{"level_depth_fraction", .3}, {"participation", .05}, {"limit_slippage_bp", 50.}}, .5),
+            account("baseline", "pessimistic_sweep", {{"level_depth_fraction", .5}}),
+            account("vwap", "neutral_vwap", Json::object()),
+            account("queue", "optimistic_queue", Json::object()),
+        }}});
+}
+
 Rows read(const fs::path& path) {
     const auto file = open_table(path);
     return Rows(checked(checked(file->ReadTable())->CombineChunks()));
+}
+
+void inspect_execution_limits(const fs::path& output) {
+    const auto orders = read(output / "orders.parquet");
+    const auto events = read(output / "events.parquet");
+    const auto daily = read(output / "daily.parquet");
+    require(daily.size == 4 && orders.size == 16, "Expected four scenarios and four admitted names per scenario");
+    const auto alpha_limit = [](double alpha, double gate) {
+        const double net = alpha * gate - 6.8;
+        return 10. * (1. + std::min(net - 20., .5 * net) / 10000.);
+    };
+    for (Row row = 0; row < orders.size; ++row) {
+        const auto account = orders.text("account", row), code = orders.text("code", row);
+        const bool extreme = account == "extreme", baseline = account == "baseline";
+        require(orders.text("scenario", row) == (extreme || baseline ? "pessimistic_sweep" :
+            account == "vwap" ? "neutral_vwap" : "optimistic_queue"), "Wrong scenario for comparison account");
+        double limit;
+        if (code == "A") limit = alpha_limit(60., .5);
+        else if (code == "B") limit = std::min(alpha_limit(70., 1.), extreme ? 10.05 : 10.03);
+        else if (code == "C") limit = std::min(alpha_limit(100., 1.), 10.012);
+        else if (code == "D") limit = std::min(alpha_limit(100., 1.), 10.008);
+        else throw std::invalid_argument("Nonpositive net room/slippage, crossed prices or invalid price bounds admitted");
+        require(std::abs(orders.number("max_price", row) - limit) < 1e-12 &&
+            orders.integer("snapshot_clock", row) == cutoff - second &&
+            orders.integer("arrival_ns", row) == cutoff + second, "Dynamic PIT order price or latency is wrong");
+        const Row planned = (extreme || baseline ? 300 : 600) + (code == "B" ? (extreme || baseline ? 100 : 200) : 0);
+        require(orders.integer("planned", row) == planned && orders.integer("admitted", row) == planned,
+            "Wrong clipped impact capacity, allocation depth or order admission");
+        near(orders.number("budget", row), static_cast<double>(planned) * limit * (1. + buy_fee),
+             "Buy budget did not cover the dynamic limit and commission");
+        const Row filled = orders.integer("filled", row);
+        if (code != "A") {
+            const Row expected = extreme ? (code == "B" ? 255 : 180) : planned;
+            require(filled == expected, "Unexpected execution depth or participation across comparison accounts");
+            continue;
+        }
+        require(filled == 0, "Order filled after market prices jumped above the dynamic limit");
+        double principal = 0., fee = 0.;
+        bool released = false;
+        for (Row event = 0; event < events.size; ++event) {
+            if (events.text("account", event) != account || !events.present("order_id", event) ||
+                events.integer("order_id", event) != orders.integer("order_id", row)) continue;
+            const auto kind = events.text("event", event);
+            if (kind == "submit") {
+                principal = events.number("reserve_delta", event);
+                fee = events.number("fee_hold_delta", event);
+            } else if (kind == "release") {
+                require(principal > 0. && fee > 0. && events.integer("clock_ns", event) == cutoff + 6 * second &&
+                    events.number("cash_delta", event) == 0., "Unfilled order did not release at window end");
+                near(events.number("reserve_delta", event), -principal, "Unfilled principal was not fully released");
+                near(events.number("fee_hold_delta", event), -fee, "Unfilled commission was not fully released");
+                released = true;
+            }
+        }
+        require(released, "Missing release for the unfilled order");
+    }
+    for (Row row = 0; row < daily.size; ++row)
+        near(daily.number("available", row), daily.number("cash", row), "Cash still held at settlement");
 }
 
 void inspect(const fs::path& output) {
@@ -324,6 +496,8 @@ void tamper(const fs::path& root, Text file_key, Text changed) {
     for (const auto& f : table->schema()->fields()) spec += std::string{token(f->type()->id())} + ":" + f->name() + " ";
     TableWriter writer(tmp, spec, 5);
     bool edited = false;
+    const bool discounted_depth = changed == "discounted_depth_before";
+    const Text target = discounted_depth ? "depth_before" : changed;
     for (Row row = 0; row < rows.size; ++row) {
         std::vector<Cell> cells;
         for (const auto& f : table->schema()->fields()) {
@@ -341,10 +515,12 @@ void tamper(const fs::path& root, Text file_key, Text changed) {
                     } else cells.emplace_back(rows.number(name, row));
                     break;
                 case 'i':
-                    if (!edited && name == changed && (changed != "queue_ready_ns" ||
-                        rows.text("scenario", row) == "optimistic_queue") && (changed != "depth_before" ||
-                        rows.text("scenario", row) == "pessimistic_sweep")) {
-                        cells.emplace_back(changed == "queue_ready_ns" ? rows.integer("clock_ns", row) :
+                    if (!edited && name == target && (changed != "queue_ready_ns" ||
+                        rows.text("scenario", row) == "optimistic_queue") && (target != "depth_before" ||
+                        rows.text("scenario", row) == "pessimistic_sweep") &&
+                        (!discounted_depth || rows.text("account", row) == "baseline")) {
+                        if (discounted_depth) cells.emplace_back(rows.integer("displayed", row) / 2 + 1);
+                        else cells.emplace_back(changed == "queue_ready_ns" ? rows.integer("clock_ns", row) :
                             rows.integer(name, row) + Row{987654});
                         edited = true;
                     } else cells.emplace_back(rows.integer(name, row));
@@ -379,6 +555,9 @@ int main(int argc, char** argv)
         const auto action = path_text(argv[1]);
         if (action == "calibration") calibration();
         else if (action == "optimizer") optimizer();
+        else if (action == "execution-config") execution_config();
+        else if (action == "make-execution-limits" && argc == 3) make_execution_limits(fs::path(argv[2]));
+        else if (action == "inspect-execution-limits" && argc == 3) inspect_execution_limits(fs::path(argv[2]));
         else if (action == "make" && argc == 4) make(fs::path(argv[2]), path_text(argv[3]));
         else if (action == "inspect" && argc == 3) inspect(fs::path(argv[2]));
         else if (action == "pretrade" && argc == 4) verify_pretrade_size(fs::path(argv[2]), fs::path(argv[3]));

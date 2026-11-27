@@ -64,6 +64,18 @@ inline void refresh(Touch& touch, const Quote& quote, bool continuous) {
     touch.quote = quote;
 }
 
+inline void refresh(Touch& touch, const Quote& quote, bool continuous, double level_depth_fraction) {
+    const auto effective = shares_floor(static_cast<double>(quote.displayed) * level_depth_fraction);
+    if (continuous && touch.quote.price == quote.price) {
+        const auto old_effective = shares_floor(static_cast<double>(touch.quote.displayed) * level_depth_fraction);
+        const auto increase = std::max<Row>(0, effective - old_effective);
+        touch.remaining = std::min(effective, touch.remaining + increase);
+    } else {
+        touch.remaining = effective;
+    }
+    touch.quote = quote;
+}
+
 struct TapeBucket { Row left, volume = 0; double vwap = nan; };
 
 inline TapeBucket tape_bucket(Row prev_clock, Row clock, double prev_last, double last,
