@@ -1,0 +1,180 @@
+{
+  "schema": "sirui.v2-stage1-source-admission.v1",
+  "status": "blocked_at_source_admission",
+  "window": {
+    "start": "2024-07-01",
+    "end": "2026-10-30",
+    "segments": [
+      {"id": "oof", "start": "2024-07-01", "end": "2025-09-30", "days": 308, "role": "selection"},
+      {"id": "seen", "start": "2025-10-09", "end": "2026-06-30", "days": 176, "role": "robustness"},
+      {"id": "late82", "start": "2026-07-01", "end": "2026-10-30", "days": 82, "role": "robustness"}
+    ],
+    "right_censored_trading_days": {"t1": 1, "t2": 2, "t3": 3}
+  },
+  "canonical_boards": {"sz_main": "00", "chinext": "30", "sh_main": "60", "star": "688"},
+  "assets": {
+    "szse_workload": {
+      "account": "wangly",
+      "root": "s3://wangly/outputs/sirui/szse-full683-20261124",
+      "summary": "complete.json",
+      "summary_sha256": "97db72f73ff37f85aeeab4c0bbc5403b742c358b7e6f2c3555463d0359732cbb",
+      "calendar_sha256": "3149d37d5c743fa5be2a0f4972a421272bc81f0785fcd51f60c88fac29376c2a",
+      "signed_days": 683,
+      "stock_days": 1957226,
+      "retained_input_rows": 138507850929,
+      "format": "zstd JSONL",
+      "cutoffs": [
+        "09:30", "09:31", "09:32", "09:33", "09:34", "09:35", "09:36", "09:37", "09:38", "09:39",
+        "09:40", "09:41", "09:42", "09:43", "09:44", "09:45", "09:46", "09:47", "09:48", "09:49",
+        "09:50", "09:51", "09:52", "09:53", "09:54", "09:55", "09:56", "09:57", "09:58", "09:59",
+        "10:00", "10:05", "10:10", "10:15", "10:20", "10:25", "10:30", "10:35", "10:40", "10:45",
+        "10:50", "10:55", "11:00", "11:05", "11:10", "11:15", "11:20", "11:25", "11:30", "13:00",
+        "13:05", "13:10", "13:15", "13:20", "13:25", "13:30", "13:35", "13:40", "13:45", "13:50",
+        "13:55", "14:00", "14:05", "14:10", "14:15", "14:20", "14:25", "14:30", "14:35", "14:40",
+        "14:41", "14:42", "14:43", "14:44", "14:45", "14:46", "14:47", "14:48", "14:49", "14:50",
+        "14:51", "14:52", "14:53", "14:54", "14:55", "14:56", "14:57", "15:00"
+      ],
+      "metrics": ["order", "trade", "cancel", "cancel_submit_1s"],
+      "sample": {
+        "date": "2026-10-30",
+        "object": "after-window/daily/2026-10-30.jsonl.zst",
+        "sha256": "6beb687c87b49830f365da1a8cd481fdfa81bd7fed1a80bc6266f189b53a2630",
+        "stock_fields": ["code", "status", "input_rows", "duplicates", "unknown_cancel_origin", "table_rows", "counts", "phases", "native_seconds"],
+        "coverage_observed_eligible": {"sz_main": [1492, 1494], "chinext": [1411, 1411], "sh_main": null, "star": null}
+      },
+      "usable_as": "workload count and volume-regime context",
+      "decision_time_verified": false
+    },
+    "szse_open5": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/szse683-atlas-20261101/evaluation/evaluation-result.json",
+      "raw_shards": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/model328/shards/",
+      "accepted": true,
+      "signed_days": 683,
+      "stock_days": 1957362,
+      "factor_columns": 344,
+      "cut": "09:35",
+      "collection_sha256": "3837fdfe461bf053eeb1f59d6aef8f6e2d550dfe3c11aac2875cd802b11549f6",
+      "factor_manifest_sha256": "6614fc78927452ea9f45ab6fc7d15f7d9515cef41270a5ab6db3d1d8f9a7b784",
+      "label_manifest_sha256": "36b6c082cc96eb2e8d45b4d516ba8d08e4fde5173d5805775f8445f5b282ec31",
+      "decision_time_verified": false
+    },
+    "sse_open5": {
+      "base": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/",
+      "incremental_sample_collection": "s3://wenjie/outputs/sirui/sse-latest-20261103-01a19eb6/collections/2026-10-30/",
+      "frozen_baseline": "/home/wenjie/hdd-store/outputs/sirui/sse340-20261108-01a1bb92/search",
+      "factor_columns": 340,
+      "cut": "09:35",
+      "decision_time_verified": false
+    },
+    "auction_batch3a": {
+      "root": "s3://wangly/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/runs/",
+      "receipt": "full-r15-r03/COMPLETE.json",
+      "receipt_sha256": "08d72fdbb45f1499a812d64ec24ab536922bc1ad821fcf57e23c58235a1e0a29",
+      "manifest": "full-r15-r02/values/manifest.json",
+      "manifest_sha256": "06448178f38c9eb5845c53df5f634d971f808a29953565cecb041958935e3465",
+      "values": "full-r15-r02/values/{sse,szse}-{2024,2025,2026}.parquet",
+      "i25": "fc__auction_imbalance_001_01__mkt_{sse,szse}",
+      "registered_event_clock": "last event frame before 09:25, normalized by M+abs(U)",
+      "clock_basis": "event_time",
+      "missing": ["same_definition_i20", "per_stock_received_second", "completeness_watermark", "feature_ready_second"],
+      "raw_i25_valid_eligible": {
+        "oof": {"sz_main": [454625, 457509], "chinext": [417065, 421745], "sh_main": [517857, 521335], "star": [166155, 179069]},
+        "seen": {"sz_main": [261337, 262233], "chinext": [243659, 245227], "sh_main": [298295, 299460], "star": [103169, 105669]},
+        "late82": {"sz_main": [122130, 122603], "chinext": [114163, 115147], "sh_main": [138918, 139377], "star": [49193, 50318]},
+        "full": {"sz_main": [838092, 842345], "chinext": [774887, 782119], "sh_main": [955070, 960172], "star": [318517, 335056], "szse": [1612979, 1624464], "sse": [1273587, 1295228], "all": [2886566, 2919692]}
+      },
+      "legacy_pearson_crosscheck": {"peer": "VAR-AUCTION-IMBALANCE-001-05", "abs_pearson": 0.997441350015, "pairs": 3470187}
+    },
+    "execution": {
+      "szse_collection": "s3://wangly/outputs/sirui/szse344-quotes-v3-20261104-01a1a0ce/collection.json",
+      "szse_collection_sha256": "75d55670c8f2feaea7e0a1f9a8b3b3df6deb96c7beb6b200bba9bc58e39941e5",
+      "sse_collection": "s3://wenjie/outputs/sirui/sse340-20261108-01a1bb92/labels/collection.json",
+      "sse_collection_sha256": "3233be64d5542a4e4e72617aff6fafa771269aa0907055834e927d9f182552c1",
+      "signed_days_per_collection": 683,
+      "r01_evaluation_days": 566,
+      "known_entry_window": "09:35–09:36",
+      "r01_fees_bp": {"buy": 0.9, "sell": 5.9},
+      "verified_additional_stage1_exit_or_tplus_net_label_join": false
+    },
+    "minute_price": {
+      "root": "s3://wenjie/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/",
+      "coverage_index_sha256": "3e5049016e780900f7b8650439a0835e2470126cc5fff96771640848639cf073",
+      "sse_labels": "s3://wenjie/outputs/sirui/published/sse683-atlas-20261104/prices/labels.json",
+      "sse_labels_sha256": "94389dab41086c6bfbf6920f6b647699efd3049189baee274ebeb7e292dfeecf",
+      "sse_2026_10_30_label_rows": 2318,
+      "sse_2026_10_30_label_sha256": "1476825703617b1628bf996560218679941490308cc493e1a064c9538b19de4d",
+      "fields": ["open", "high", "low", "close", "volume", "total_turnover"],
+      "verified_first_publish_or_revision_history": false
+    },
+    "style_exposures": {
+      "szse_precheck_panel": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/panel/precheck_panel.parquet",
+      "szse_rows": 1719612,
+      "sse_rq_manifest": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/features/rq-manifest.json",
+      "sse_rq_manifest_sha256": "6725316c78acd17b5360272885e079db5d50f79d080d8fbfb25b34824cc835f3",
+      "sse_reported_rows": 2436,
+      "latest_day": "2026-06-30",
+      "verified_first_publish_or_revision_history": false
+    },
+    "daily_l1": {
+      "manifest": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/manifest.json",
+      "r01_manifest_sha256": "ce23363e5c81c91199224cc16feebacb5229064925168197ccb27dacbe654e4a",
+      "r01_months": 29,
+      "fields": ["open", "close", "prev_close", "volume", "de_listed_date"]
+    }
+  },
+  "previous_clock_audit": {
+    "reference": "reports/2026-11/2026-11-21-n03-p2-r04-candidate-handoff.md",
+    "cut_points": 448,
+    "with_late_events": 85,
+    "received_watermark_signoffs": 0,
+    "pit_signoffs": 0
+  },
+  "stage1_metrics": {
+    "joined_strict_stock_days": 0,
+    "joined_days_by_pool": {"sse": 0, "szse": 0, "sz_main": 0, "chinext": 0, "sh_main": 0, "star": 0},
+    "segments": ["full", "oof", "seen", "late82"],
+    "groups": ["szse", "sse", "sz_main", "chinext", "sh_main", "star"],
+    "top_fractions": [0.01, 0.025, 0.05],
+    "rankic_by_group_segment_horizon": null,
+    "pic_by_group_segment_horizon": null,
+    "max_abs_rank_correlation_matrix": null,
+    "gross_and_net_delta_by_group_segment_fraction_horizon": null,
+    "null_reason": "no joint certified point-in-time candidate, control and execution sample admitted"
+  },
+  "screening_contract": {
+    "correlation_warning_threshold": 0.95,
+    "validation": "joint stock-day intersection; equal-weight date aggregation; two-sided partial rank IC; HAC lag 5",
+    "selection": "OOF low overlap and evidence of real fee-paid net incremental return or gate improvement; control multiplicity before seen and late82 robustness checks",
+    "promotion_requires_account_confirmation": true
+  },
+  "funnel": {
+    "promoted_to_precision_or_ledger": [],
+    "rejected_at_input": [
+      {"family": "DIM-CROSS-CLOCK", "strict_days": 0, "reason": "no signed comparable directional flow, price response or cancel-intensity series at multiple cuts"},
+      {"family": "DIM-EXEC-PROGRESS", "strict_days": 0, "reason": "no matching cumulative-side and mature full-day proxy quantities"},
+      {"family": "DIM-EXEC-CROSSDAY", "strict_days": 0, "reason": "no closed same-definition flow and impact history; existing opening-only continuation is a comparator"},
+      {"family": "FAM-CROWD-SYNC", "strict_days": 0, "reason": "no synchronized coverage watermarks and certified common flow training inputs"},
+      {"family": "DIM-AUCTION-CARRY", "strict_days": 0, "reason": "signed historical I25, but no jointly proven opening directional net flow, I20 or matched decision-time receipts"},
+      {"family": "BARRA_AND_DAILY_PRICE_VOLUME", "strict_days": 0, "reason": "vendor point-in-time versions unproven; stock style panels end before the 82-day stress segment"},
+      {"family": "MINUTE_PRICE_VOLUME", "strict_days": 0, "reason": "bar labels and acquisition receipts do not bind first availability or revision; same-clock net labels unproven"}
+    ],
+    "statistical_rejections": []
+  },
+  "local_validation": {
+    "runner": "scripts/run_windows_pytest.py",
+    "test_file": "scripts/tests/test_v2_stage1_prescreen.py",
+    "native_runtime": "WSL C++20, invoked with empty environment and PATH=/nonexistent",
+    "fixture_tests_passed": 6,
+    "real_candidate_rows_tested": 0,
+    "log_sha256": "898f22ad1cd20f985edb21de8719c0dcf2c7f136ffc4ec9b6005a4ded419f224",
+    "exit_code": 0
+  },
+  "resources": {
+    "doris_queries": 0,
+    "remote_compute": "bounded read-only shell/metadata and column projections with nice 19, one compute process, OMP/BLAS/Arrow one thread, virtual memory limit 4000000 KiB",
+    "server_temp_files_created": 0,
+    "full_pool_candidate_runs": 0,
+    "leases_mutated": 0,
+    "remote_code_distributed": false
+  }
+}
