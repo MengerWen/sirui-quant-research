@@ -199,7 +199,6 @@ std::vector<double> base_weights(const DayInput& day, const AccountConfig& confi
             continue;
         }
         if (config.base_mode == BaseMode::index_liquidity && !p.member) continue;
-        require(!p.risk_date.empty() && positive(p.adv), "Liquidity base requires signed prior ADV");
         eligible.push_back(i);
     }
     if (!eligible.empty()) {
@@ -209,10 +208,20 @@ std::vector<double> base_weights(const DayInput& day, const AccountConfig& confi
         };
         if (std::any_of(eligible.begin(), eligible.end(), [&](auto i) { return !std::isnan(custom(i)); })) {
             for (auto i : eligible) {
-                require(std::isfinite(custom(i)) && custom(i) >= 0., "Incomplete signed liquidity weights");
-                weights[i] = custom(i);
+                const auto weight = custom(i);
+                require(std::isfinite(weight) && weight >= 0., "Incomplete signed liquidity weights");
+                if (weight == 0.) continue;
+                const auto& p = day.prices[i];
+                require(!p.risk_date.empty() && positive(p.adv), "Liquidity base requires signed prior ADV");
+                require(positive(decision_quote(day, i, config.base_decision_ns).reference),
+                    "Missing PIT reference for base rebalance");
+                weights[i] = weight;
             }
         } else {
+            for (auto i : eligible) {
+                const auto& p = day.prices[i];
+                require(!p.risk_date.empty() && positive(p.adv), "Liquidity base requires signed prior ADV");
+            }
             std::stable_sort(eligible.begin(), eligible.end(), [&](auto a, auto b) {
                 return day.prices[a].adv > day.prices[b].adv;
             });
@@ -298,18 +307,30 @@ struct RiskEnvelope {
     }
 };
 
-RiskEnvelope risk_envelope(const DayInput& day, const AccountBook& account, const StrategyState& state, Row clock) {
+RiskEnvelope risk_envelope(const DayInput& day, const AccountBook& account, const StrategyState& state,
+                           Row clock, std::span<const std::size_t> buy_stocks) {
     const auto& config = account.config();
     RiskEnvelope result;
     result.units.resize(day.codes.size());
     if (!config.risk.industry_deviation && config.risk.barra_deviation.empty()) return result;
+    std::vector<double> benchmark(day.codes.size());
+    std::vector<bool> active(day.codes.size());
+    for (auto stock : buy_stocks) active[stock] = true;
+    for (const auto& order : account.orders())
+        if (!order.closed) active[order.intent.stock] = true;
+
     std::map<Row, std::size_t> industry;
-    if (config.risk.industry_deviation) {
-        for (const auto& price : day.prices)
-            if (!price.retired) {
-                require(price.industry >= 0, "Industry risk requires signed industry_id");
-                industry.try_emplace(price.industry, industry.size());
-            }
+    for (std::size_t i = 0; i < day.codes.size(); ++i) {
+        if (config.stock_pct > 0.) {
+            const auto w = state.benchmark_weights.find(day.codes[i]);
+            if (w != state.benchmark_weights.end()) benchmark[i] = w->second * config.stock_pct / 100.;
+        }
+        const auto& position = account.position(i);
+        active[i] = active[i] || benchmark[i] != 0. || position.old.value + position.locked.value != 0.;
+        const auto& price = day.prices[i];
+        if (!active[i] || price.retired || !config.risk.industry_deviation) continue;
+        require(price.industry >= 0, "Industry risk requires signed industry_id");
+        industry.try_emplace(price.industry, industry.size());
     }
     const auto dimensions = industry.size() + config.risk.barra_deviation.size();
     std::vector<Sum> current(dimensions), target(dimensions), pending_low(dimensions), pending_high(dimensions);
@@ -317,7 +338,7 @@ RiskEnvelope risk_envelope(const DayInput& day, const AccountBook& account, cons
         const auto& p = day.prices[i];
         auto& units = result.units[i];
         units.resize(dimensions);
-        if (p.retired) continue;
+        if (!active[i] || p.retired) continue;
         const auto ref = decision_quote(day, i, clock).reference;
         require(!p.risk_date.empty() && p.barra.size() >= config.risk.barra_deviation.size() && positive(ref),
                 "Risk box requires signed prior exposure and PIT reference");
@@ -326,11 +347,9 @@ RiskEnvelope risk_envelope(const DayInput& day, const AccountBook& account, cons
             require(std::isfinite(p.barra[k]), "Missing Barra exposure");
             units[industry.size() + k] = p.barra[k];
         }
-        const auto w = state.benchmark_weights.find(day.codes[i]);
-        const auto benchmark = (w == state.benchmark_weights.end() ? 0. : w->second) * config.stock_pct / 100.;
         const auto& balance = account.position(i);
         for (std::size_t k = 0; k < dimensions; ++k) {
-            target[k].add(benchmark * units[k]);
+            target[k].add(benchmark[i] * units[k]);
             units[k] *= ref / config.capital;
             current[k].add((balance.old.value + balance.locked.value) * units[k]);
         }
@@ -600,14 +619,17 @@ void advanced_decide(const DayInput& day, std::span<const Signal> signals, Accou
     }
     ++round;
     if (scale == 0.) return;
-    auto risk = risk_envelope(day, book, state, clock);
+    std::vector<std::size_t> buy_stocks;
+    buy_stocks.reserve(entries.size());
+    for (const auto& item : entries) buy_stocks.push_back(item.first);
+    auto risk = risk_envelope(day, book, state, clock, buy_stocks);
     std::vector<Entry> buys;
     std::vector<double> scores;
     for (auto& [stock, entry] : entries) {
         const bool cross = cfg.exit == ExitMode::cross_stock_replace && book.exit_quantity(stock, "same_stock_t0") == 0;
         if (cross || (cfg.weak_to_strong && budget < entry.cash_per_lot)) {
             if (replacement(day, book, state, matcher, risk, entry, cross, clock, pending))
-                risk = risk_envelope(day, book, state, clock);
+                risk = risk_envelope(day, book, state, clock, buy_stocks);
             continue;
         }
         buys.push_back(std::move(entry));
@@ -668,7 +690,8 @@ void complete_replacement(const DayInput& day, AccountBook& book, Matcher& match
     const auto& sale = book.order(pair.order_id);
     auto entry = prepare_entry(day, cfg, pair.signal, clock, pair.alpha, pair.gate, true);
     if (!entry || !sale.filled) return;
-    const auto risk = risk_envelope(day, book, state, clock);
+    const auto buy_stocks = std::array{entry->order.stock};
+    const auto risk = risk_envelope(day, book, state, clock, buy_stocks);
     const auto lot = cfg.execution.buy_lot;
     const double cash = std::min(book.available(), sale.amount.value - sale.commission.value - sale.duty.value);
     if (cash < entry->cash_per_lot || !within_risk(risk, entry->order.stock, lot) ||

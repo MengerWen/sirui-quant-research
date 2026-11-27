@@ -63,7 +63,7 @@ if(BUILD_TESTING)
     add_test(NAME n04_calibrator COMMAND n04_m3m4_fixture calibration)
     add_test(NAME n04_residual_allocator COMMAND n04_m3m4_fixture optimizer)
     add_test(NAME n04_execution_config COMMAND n04_m3m4_fixture execution-config)
-    foreach(test IN ITEMS portfolio cross_day_pit verify_v2 execution_limits)
+    foreach(test IN ITEMS portfolio cross_day_pit verify_v2 execution_limits liquidity_base)
         add_test(NAME n04_six_axis_${test}
             COMMAND "${CMAKE_COMMAND}"
                 "-DENGINE=$<TARGET_FILE:n04_engine>"

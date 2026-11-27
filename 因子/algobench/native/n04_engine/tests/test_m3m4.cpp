@@ -4,6 +4,7 @@
 #include <fstream>
 #include <iostream>
 #include <random>
+#include <set>
 
 using namespace n04;
 using namespace n04::v2;
@@ -197,15 +198,26 @@ void make(const fs::path& root, Text mode) {
     TableWriter regime(root / "regime.parquet", "s:date s:prior_date f:activity f:volatility f:crowding f:benchmark_close", 2);
     TableWriter market(root / "market.parquet", "s:date s:code i:clock f:last_price i:total_volume f:total_turnover"
         " f:bid_price_1 i:bid_qty_1 f:ask_price_1 i:ask_qty_1", 17);
+    const bool liquidity_test = mode.starts_with("liquidity-");
+    std::vector<Text> codes{"A", "B", "C"};
+    if (liquidity_test) codes.push_back("D");
     for (std::size_t i = 1; i < dates.size(); ++i) {
         const auto day = dates[i];
-        for (const Text code : {"A", "B", "C"}) {
+        for (const Text code : codes) {
             const double mid = code == "A" ? 12. : 10.;
             const double close = code == "A" && i == 1 ? 7. : mid;
             const Cell weight = i == 1 ? Cell{code == "A" ? 1. : 0.} : Cell{};
+            const bool recent = code == "D";
+            const auto liquidity_weight = [&](Text heavy) -> Cell {
+                if (mode == "liquidity-fallback" || (recent && mode == "liquidity-incomplete")) return {};
+                return code == heavy || (recent && mode == "liquidity-positive") ? 1. : 0.;
+            };
             prices.append({day, code, 1., mid, close, mid, weight, mid, true, code != "C", false,
-                dates[i - 1], Row{code == "C" ? 2 : 1}, code == "C" ? 11. : 13., 1000000., 1000., .05,
-                code == "C" ? -.5 : .5, 1., code == "B" ? 1. : 0., code == "C" ? 1. : 0.});
+                !recent || mode == "liquidity-positive" ? Cell{dates[i - 1]} : Cell{},
+                recent ? Cell{} : Cell{Row{code == "C" ? 2 : 1}},
+                recent ? Cell{} : Cell{code == "C" ? 11. : 13.}, recent ? Cell{} : Cell{1000000.},
+                1000., .05, recent ? Cell{} : Cell{code == "C" ? -.5 : .5}, recent ? Cell{} : Cell{1.},
+                liquidity_weight("B"), liquidity_weight("C")});
             double turnover = 0.;
             Row volume = 0;
             for (Row tick = -26; tick <= 55; ++tick) {
@@ -230,6 +242,8 @@ void make(const fs::path& root, Text mode) {
     const auto available = mode == "future-date" ? dates[2] : mode == "same-ts" ? dates[1] : dates[0];
     signals.append({dates[1], cutoff, Text{"A"}, Text{"T1"}, Text{"entry"}, 1., 38., .004, available,
         mode == "same-ts" ? cutoff : cutoff + 50 * second});
+    if (mode == "liquidity-risk" || mode == "liquidity-hedge")
+        signals.append({dates[1], cutoff, Text{"D"}, Text{"T1"}, Text{"entry"}, 4., 100., Cell{}, Cell{}, Cell{}});
     signals.append({dates[1], cutoff + 12 * second, Text{"B"}, Text{"T1"}, Text{"entry"}, 2., 35., Cell{}, Cell{}, Cell{}});
     signals.append({dates[2], cutoff, Text{"A"}, Text{"T1"}, Text{"exit"}, 2., Cell{}, Cell{}, Cell{}, Cell{}});
     signals.append({dates[2], cutoff, Text{"B"}, Text{"T1"}, Text{"entry"}, 3., 140., Cell{}, Cell{}, Cell{}});
@@ -250,6 +264,18 @@ void make(const fs::path& root, Text mode) {
         return result;
     };
     const Json residual{{"mode", "residual_return_parity"}, {"max_name_yuan", 100000.}, {"max_adv_fraction", .5}};
+    if (liquidity_test) {
+        auto base = Json{{"stock_pct", 60.}, {"capital", 100000.}, {"base_decision_ns", cutoff - 20 * second},
+            {"base_mode", "index_liquidity"}, {"exit_mode", "natural_multiday"}, {"holding_days", 3},
+            {"futures", {{"hedge_ratio", 1.}}}};
+        if (mode != "liquidity-hedge")
+            base["risk"] = {{"industry_deviation", 1.}, {"barra_deviation", {1.}}};
+        auto market_base = base;
+        market_base["base_mode"] = "market_liquidity";
+        write_json(root / "config.json", {{"execution", {{"latency_ns", second}, {"window_ns", 6 * second},
+            {"participation", .5}}}, {"accounts", {account("tilt", base), account("air", market_base)}}});
+        return;
+    }
     const Json config{{"workers", 3}, {"execution", {{"latency_ns", second}, {"window_ns", 6 * second},
         {"participation", .5}}}, {"accounts", {
         account("natural", {{"exit_mode", "natural_multiday"}, {"holding_days", 2}, {"exit_decision_ns", cutoff + 34 * second}}),
@@ -341,6 +367,19 @@ void make_execution_limits(const fs::path& root) {
 Rows read(const fs::path& path) {
     const auto file = open_table(path);
     return Rows(checked(checked(file->ReadTable())->CombineChunks()));
+}
+
+void inspect_liquidity(const fs::path& output) {
+    const auto orders = read(output / "orders.parquet");
+    std::set<Text> bases;
+    for (Row row = 0; row < orders.size; ++row) {
+        require(orders.text("code", row) != "D", "Zero-weight stock must not send an order");
+        if (orders.text("reason", row) != "base" || orders.integer("filled", row) == 0) continue;
+        const auto id = orders.text("account", row);
+        require(orders.text("code", row) == (id == "tilt" ? "B" : "C"), "Wrong explicit liquidity base");
+        bases.insert(id);
+    }
+    require(bases.size() == 2, "Both explicit liquidity bases must trade");
 }
 
 void inspect_execution_limits(const fs::path& output) {
@@ -560,6 +599,7 @@ int main(int argc, char** argv)
         else if (action == "inspect-execution-limits" && argc == 3) inspect_execution_limits(fs::path(argv[2]));
         else if (action == "make" && argc == 4) make(fs::path(argv[2]), path_text(argv[3]));
         else if (action == "inspect" && argc == 3) inspect(fs::path(argv[2]));
+        else if (action == "inspect-liquidity" && argc == 3) inspect_liquidity(fs::path(argv[2]));
         else if (action == "pretrade" && argc == 4) verify_pretrade_size(fs::path(argv[2]), fs::path(argv[3]));
         else if (action == "tamper" && argc == 5) tamper(fs::path(argv[2]), path_text(argv[3]), path_text(argv[4]));
         else throw std::invalid_argument("Unknown test action");
