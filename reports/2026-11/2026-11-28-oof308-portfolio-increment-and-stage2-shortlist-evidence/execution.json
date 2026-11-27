@@ -1,0 +1,181 @@
+{
+  "source_manifests": {
+    "wangly-factors": "3837fdfe461bf053eeb1f59d6aef8f6e2d550dfe3c11aac2875cd802b11549f6",
+    "wenjie-factors": "cbb07fd89a3a3a6c451bd81c34cf4834ad670cb688c07acdb7d86595b1cbd158",
+    "sz-fills-manifest": "382d21ee31e94cedc61b0f12be12733ce9f0150accff359d9c88c12bf17e21bc",
+    "wangly-l1": "ce23363e5c81c91199224cc16feebacb5229064925168197ccb27dacbe654e4a",
+    "wangly-load": "97db72f73ff37f85aeeab4c0bbc5403b742c358b7e6f2c3555463d0359732cbb",
+    "wenjie-industry": "1abaae96ad2a2d604b84801a0468b77ceade80d0e4df2ce559534137ebdcc0db",
+    "wangly-industry": "1abaae96ad2a2d604b84801a0468b77ceade80d0e4df2ce559534137ebdcc0db"
+  },
+  "native": {
+    "dedup": {
+      "wall_s": 22.7562,
+      "cpu_s": 335.87,
+      "peak_rss_kib": 1818496,
+      "workers": 16,
+      "python_in_path": false
+    },
+    "sh": {
+      "wall_s": 2.20524,
+      "cpu_s": 14.8504,
+      "peak_rss_kib": 1321676,
+      "workers": 16,
+      "python_in_path": false
+    },
+    "sz": {
+      "wall_s": 1.8917,
+      "cpu_s": 6.93973,
+      "peak_rss_kib": 1193192,
+      "workers": 16,
+      "python_in_path": false
+    }
+  },
+  "projections": {
+    "sh": {
+      "parquet_files": 595,
+      "bytes": 1174360168,
+      "completed_reader_peak_rss_kib": 212872
+    },
+    "sz": {
+      "parquet_files": 1220,
+      "bytes": 1006753528,
+      "completed_reader_peak_rss_kib": 269200
+    }
+  },
+  "boundary": {
+    "doris_queries": 0,
+    "new_server_temporary_files": 0,
+    "raw_l2_persisted": 0,
+    "lease_modifications": 0,
+    "november_blind_dates_requested": 0,
+    "server_readback": {
+      "wenjie": {
+        "remaining_projection_processes": 0,
+        "matching_tmp_paths": 0
+      },
+      "wangly": {
+        "remaining_projection_processes": 0,
+        "matching_tmp_paths": 0
+      }
+    }
+  },
+  "windows_pytest": {
+    "started_at": "2026-11-27T16:34:08.589278+00:00",
+    "command": [
+      "D:\\miniconda\\python.exe",
+      "C:\\Users\\19927\\.t3\\worktrees\\sirui-quant-research\\t3-5fbb36f4-d1eac6c27bdbd5a1\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "scripts/tests/test_oof308_portfolio.py",
+      "--basetemp",
+      "D:/MG/_TaskRuntime/sirui/active/oof308-portfolio-increment/pytest-r03",
+      "-p",
+      "no:cacheprovider",
+      "-v",
+      "--tb=short"
+    ],
+    "cwd": "C:\\Users\\19927\\.t3\\worktrees\\sirui-quant-research\\t3-5fbb36f4-d1eac6c27bdbd5a1",
+    "timeout_seconds": 300.0,
+    "timed_out": false,
+    "creation_flags": [
+      "CREATE_NO_WINDOW",
+      "CREATE_NEW_PROCESS_GROUP"
+    ],
+    "pid": 68996,
+    "exit_code": 0,
+    "wall_seconds": 19.375,
+    "passed": 12
+  },
+  "dedup_reference": [
+    {
+      "variant": "VAR-ACTIVITY-ATTENTION-001-02",
+      "metric": "pearson",
+      "pairs": 220328,
+      "absolute_difference": 1.1435297153639112e-14
+    },
+    {
+      "variant": "VAR-ACTIVITY-ATTENTION-001-02",
+      "metric": "spearman",
+      "pairs": 220328,
+      "absolute_difference": 1.2212453270876722e-15
+    },
+    {
+      "variant": "VAR-EXEC-CROSSDAY-001-01",
+      "metric": "pearson",
+      "pairs": 220213,
+      "absolute_difference": 4.884981308350689e-15
+    },
+    {
+      "variant": "VAR-EXEC-CROSSDAY-001-01",
+      "metric": "spearman",
+      "pairs": 220213,
+      "absolute_difference": 2.0539125955565396e-15
+    },
+    {
+      "variant": "VAR-GAP-REJECTION-001-01",
+      "metric": "pearson",
+      "pairs": 92841,
+      "absolute_difference": 3.608224830031759e-15
+    },
+    {
+      "variant": "VAR-GAP-REJECTION-001-01",
+      "metric": "spearman",
+      "pairs": 92841,
+      "absolute_difference": 5.551115123125783e-16
+    }
+  ],
+  "oof_freeze_sha256": "f21a7d5610e29375c911d001427e5576971394d3cff2f2f4005021b402a91823",
+  "artifacts_sha256": {
+    "candidate-decisions.csv": "cc06a7222752c22009844777cc9c9752c835f77d21ee6efece09ea70815b6544",
+    "old340-pairs.csv": "f974493fec282393d1bb54270276638fda557535c7fb6822cbe3fffd206ff2c2",
+    "portfolio-metrics.csv": "acbb88ea7c4d9735218456ab7e7f6dc45f345b99056e3b3c013120da65ba19a6",
+    "results.json": "d1639ead4c5e58740cd8871f388f0dd0751c63cabe4a4b13f68bc217fa622034"
+  },
+  "stage2": {
+    "c3_ledger_configs": [],
+    "engineering_candidates": [
+      {
+        "market": "sh",
+        "factor": "P0 public_qv",
+        "evidence_commit": "bc59153c8",
+        "verification_days": 5,
+        "strict_finite_pct": 4.1825,
+        "public_qv_finite_pct": 100.0,
+        "same_input_hash_days": 1,
+        "r_clock_audit": true
+      },
+      {
+        "market": "sz",
+        "factor": "P0 public_qv",
+        "evidence_commit": "fbd5418bc",
+        "verification_days": 3,
+        "strict_finite_pct": 2.54,
+        "public_qv_finite_pct": 83.03,
+        "native_finite_pct": 99.64,
+        "r_clock_audit": true
+      },
+      {
+        "market": "sh",
+        "factor": "P3-A pure T public aggressiveness",
+        "evidence_commit": "bc59153c8",
+        "verification_days": 5,
+        "pure_t_orders": 11106620,
+        "depletion_pct": 3.6582,
+        "r_clock_audit": true
+      },
+      {
+        "market": "sz",
+        "factor": "P3-A pure T public aggressiveness",
+        "evidence_commit": "fbd5418bc",
+        "verification_days": 3,
+        "buy_sweep_ge_2_close_rankic": [
+          0.13857,
+          0.09616,
+          0.19149
+        ],
+        "r_clock_audit": true
+      }
+    ],
+    "engineering_portfolio_evidence_status": "pending_signed_308_oof_and_frozen_diagnostics"
+  }
+}
