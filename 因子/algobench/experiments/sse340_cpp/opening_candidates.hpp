@@ -198,8 +198,12 @@ struct OpeningBboReplacementStats {
 using OpeningBboEvidenceSink = std::function<void(std::size_t factor, const OpeningBboMatch&)>;
 
 struct OpeningBboGraphPlan {
+    enum class Source : std::uint8_t {
+        full_limit, time, fixed_limit, unsupported_window, lane_fixed_limit, lane_edge_limit, time_cheaper, streamed
+    };
     Integer bytes;
     bool stream_lanes = false;
+    Source source = Source::full_limit;
 };
 
 OpeningBboGraphPlan opening_bbo_graph_plan(const OpeningCandidateStock&, std::span<const OpeningBboMove>,

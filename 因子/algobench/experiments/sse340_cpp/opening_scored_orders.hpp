@@ -52,6 +52,8 @@ struct OpeningMatchingProfile {
     Integer f40_initial_bytes{}, f42_initial_bytes{};
     std::uint64_t overlap_ns{}, f42_exposed_ns{}, repost_ns{};
     OpeningBboDiagnostics bbo;
+    OpeningBboGraphPlan::Source f42_plan_source{};
+    unsigned f42_resize_denials{};
 };
 
 struct OpeningScoreResources {

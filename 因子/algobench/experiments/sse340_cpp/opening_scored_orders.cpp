@@ -320,6 +320,7 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
     if (matching_profile) {
         matching_profile->f40_initial_bytes = f40_bytes;
         matching_profile->f42_initial_bytes = bbo_bytes;
+        matching_profile->f42_plan_source = bbo_plan.source;
     }
     const bool track_overlap = matching_overlap_ns || matching_profile;
     // F40 构图后才交换租约。共享额度紧张时，F42 在同一独立上限内逐路完成。
@@ -343,6 +344,7 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
                 return !bbo_gate && resize_f40(live + bbo_bytes);
             };
             const auto launch_bbo = [&](Integer f40_live, bool other_side_finished, bool early) {
+                if (bbo_job.valid()) return true;
                 if (f40_live >= maximum) return false;
                 const bool guarded = bbo_bytes > maximum - f40_live;
                 if (guarded && !other_side_finished) return false;
@@ -356,6 +358,7 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
                 auto helpers = std::make_unique<OpeningWorkerLease>(resources.idle_slots, 5);
                 if (early && !guarded && helpers->count() < 3) return false;
                 if (!resize_f40(guarded ? maximum : f40_live + bbo_bytes)) {
+                    if (matching_profile) ++matching_profile->f42_resize_denials;
                     resize_f40(f40_live);
                     return false;
                 }
@@ -377,6 +380,10 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
             };
             try {
                 f40 = measure(f40_match_ns, [&] {
+                    // 多撤单图可在重侧计边时先扫。单撤单走原有交接点，给 F40 构图留下工位。
+                    if (stock.retreats.size() > 1 && bbo_plan.stream_lanes && f40_bytes >= (Integer{2} << 30)
+                            && bbo_bytes <= maximum - f40_capacity)
+                        launch_bbo(f40_capacity, false, true);
                     return match_f40_opening_planned(stock, episodes, p.f40, f40_budget, resources.idle_slots,
                         resources.timings, f40_plan, trim_f40,
                         [&](Integer live, bool other_finished) { return launch_bbo(live, other_finished, false); },

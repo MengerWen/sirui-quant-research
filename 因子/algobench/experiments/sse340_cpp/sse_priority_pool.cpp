@@ -330,25 +330,36 @@ void PriorityPool::worker() {
                     if (selection.date != 2) return selection;
                 }
                 const auto light = static_cast<std::size_t>(StockClass::light);
+                const auto normal = static_cast<std::size_t>(StockClass::normal);
                 if (days_.size() != 2) return {};
                 if (!priority_borrowers_) {
                     const auto selection = eligible(1, light);
                     if (selection.date != 2) return selection;
                 }
-                // 旧日已封口、队列已清空时，可用少量次日短任务填补重股串行尾部。
-                // 仍给旧日保留至少四分之三的工位。次日重股继续等待日期优先级。
+                // 封口后的旧日只剩已启动的股。给旧日保留至少八个可用工位
+                // （小池保留四分之三），让次日短任务填补重股的串行尾部。
                 const auto next = computing_.find(days_[1].index);
                 const auto next_active = next == computing_.end() ? 0 : next->second;
-                if (days_.front().sealed && next_active < slots_ / 4 &&
+                const auto tail_slots = slots_ - std::min(8U, slots_ - slots_ / 4);
+                if (days_.front().sealed && next_active < tail_slots &&
                         std::ranges::all_of(days_.front().stocks, [](const auto& queue) { return queue.empty(); })) {
                     constexpr std::uint64_t tail_max_rows = 10'000;
                     const auto available = std::min(bytes_ - memory_, days_[1].compute_limit - days_[1].compute_bytes);
-                    for (auto kind : {light, static_cast<std::size_t>(StockClass::normal)}) {
+                    for (auto kind : {light, normal}) {
                         const auto& queue = days_[1].stocks[kind];
                         if (!queue.empty() && queue.back().slots == 1 &&
                                 queue.back().input_rows <= tail_max_rows && queue.back().bytes <= available)
                             return {1, kind, true};
                     }
+                    const auto heavy_kind = static_cast<std::size_t>(StockClass::heavy);
+                    const auto& next_day = days_[1];
+                    const auto& next_heavy = next_day.stocks[heavy_kind];
+                    // 单个旧日动态重股即将排空时，可先启动一个读入较小的次日重股。
+                    if (slots_ >= 12 && next_active == 0 && priority_borrowers_ == 1 && matching_used_ < matching_bytes_ / 3
+                            && next_day.stocks[light].empty() && next_day.stocks[normal].empty()
+                            && !next_heavy.empty() && next_heavy.back().slots <= 2 && next_heavy.back().input_rows <= 128'000
+                            && next_heavy.back().bytes <= available)
+                        return {1, heavy_kind, true};
                 }
                 return {};
             };

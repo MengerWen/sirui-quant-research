@@ -1453,11 +1453,27 @@ Json FastDay::publish(const std::string& attempt, PriorityPool& pool,
     if (!matching_traces.empty()) {
         auto& stocks = profile["heavy_matching"];
         stocks = Json::object();
+        using BboPlanSource = OpeningBboGraphPlan::Source;
+        const auto plan_source = [](BboPlanSource source) {
+            switch (source) {
+                case BboPlanSource::full_limit: return "full_limit";
+                case BboPlanSource::time: return "time";
+                case BboPlanSource::fixed_limit: return "fixed_limit";
+                case BboPlanSource::unsupported_window: return "unsupported_window";
+                case BboPlanSource::lane_fixed_limit: return "lane_fixed_limit";
+                case BboPlanSource::lane_edge_limit: return "lane_edge_limit";
+                case BboPlanSource::time_cheaper: return "time_cheaper";
+                case BboPlanSource::streamed: return "streamed";
+            }
+            return "unknown";
+        };
         for (std::size_t i = 0; i < matching_traces.size(); ++i) {
             if (!matching_traces[i]) continue;
             const auto& [timings, match] = *matching_traces[i];
             const auto& bbo = match.bbo;
             Json detail{{"f40_initial_bytes", match.f40_initial_bytes}, {"f42_initial_bytes", match.f42_initial_bytes},
+                {"f42_plan_source", plan_source(match.f42_plan_source)},
+                {"f42_resize_denials", match.f42_resize_denials},
                 {"f40_handoff_bytes", bbo.f40_handoff_bytes}, {"matching_overlap_ns", match.overlap_ns},
                 {"f42_exposed_ns", match.f42_exposed_ns}, {"repost_ns", match.repost_ns},
                 {"f42_shared_budget_waits", bbo.shared_budget_waits}, {"f42_budget_retries", bbo.budget_retries},

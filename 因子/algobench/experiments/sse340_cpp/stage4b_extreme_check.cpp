@@ -700,9 +700,10 @@ void check_capped_bbo_overlap(const char* runtime) {
         << " exposed_ns=" << profile.f42_exposed_ns << " f40_workers=" << timing[f40_workers]
         << " f42_workers=" << profile.bbo.scan_workers << " waits=" << profile.bbo.shared_budget_waits
         << " retries=" << profile.bbo.budget_retries << std::endl;
-    check(profile.f42_initial_bytes == maximum && admissions == 1
+    check(profile.f42_initial_bytes < maximum && profile.f42_plan_source == OpeningBboGraphPlan::Source::streamed
+        && admissions == 1
         && profile.bbo.f40_handoff_bytes >= 12 * sell_width * sell_width
-        && timing[f40_sell_solve_ns] > 0, "fixture missed the saturated lease or the sell-side solver");
+        && timing[f40_sell_solve_ns] > 0, "fixture missed the compact reservation or the sell-side solver");
     check(profile.overlap_ns > 0 && profile.f42_exposed_ns == 0 && timing[f40_workers] >= 10
         && profile.bbo.scan_workers <= 6 && !profile.bbo.shared_budget_waits && !profile.bbo.budget_retries,
         "capped F42 failed to finish in the F40 overlap window");
