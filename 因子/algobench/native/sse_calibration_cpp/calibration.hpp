@@ -80,8 +80,11 @@ Observations structural_observations(const StockDay&, const Evaluation&, const S
                                     const sse340::OpeningScoreResources&);
 void collect_book_support(Observations&, const StockDay&, const Evaluation&, const Scales&,
                           sse340::OpeningWorkerSlots*);
+// A fixed-upstream run can share the sorted passive legs across stages.
+using F40Legs = std::optional<std::span<const sse340::F40Episode>>;
+
 Observations f40_observations(const StockDay&, const Evaluation&, const StageParameters&,
-                              std::size_t stage, const sse340::OpeningScoreResources&, Json& audit, bool selected);
+                              std::size_t stage, const sse340::OpeningScoreResources&, Json& audit, bool selected, F40Legs legs = {});
 bool same_f40_gates(const StageParameters&, const StageParameters&);
 Integer f40_graph_reservation(const sse340::OpeningCandidateStock&, std::span<const sse340::F40Episode>,
     const sse340::F40CandidateOptions&, Integer maximum);
@@ -95,7 +98,7 @@ sse340::F40Matching match_f40_staged(const sse340::OpeningCandidateStock&,
 Observations admitted_f40_observations(const StockDay&, const Evaluation&, const StageParameters&,
     szse_calibration::GraphPool&, sse340::OpeningWorkerSlots*, Json& audit, bool selected,
     Observations* cost = nullptr, Json* cost_audit = nullptr, F40GraphStages* stages = nullptr,
-    StockWorkerSlots* scheduled_slots = nullptr);
+    StockWorkerSlots* scheduled_slots = nullptr, F40Legs legs = {});
 Json kernel_values(const Json& kernel);
 
 Json read_json(const fs::path& path);

@@ -290,17 +290,40 @@ F40Matching match_f40_staged(const OpeningCandidateStock& stock, std::span<const
     return result;
 }
 
+static std::vector<sse340::F40Episode> combine_f40_legs(std::span<const sse340::F40Episode> legs,
+        double maximum_seconds, Integer maximum_gap) {
+    std::vector<sse340::F40Episode> episodes;
+    episodes.reserve(legs.size());
+    for (const auto& leg : legs) {
+        if (!episodes.empty()) {
+            auto& last = episodes.back();
+            const auto gap = leg.end_sequence - last.end_sequence;
+            const auto seconds = static_cast<double>(leg.end_time - last.end_time) / 1e9;
+            if (last.order_slot == leg.order_slot && last.price == leg.price && gap >= 0 && gap <= maximum_gap
+                    && seconds >= 0.0 && seconds <= maximum_seconds) {
+                last.end_time = leg.end_time;
+                last.end_sequence = leg.end_sequence;
+                last.consumed += leg.consumed;
+                continue;
+            }
+        }
+        episodes.push_back(leg);
+    }
+    return episodes;
+}
+
 static Observations observe(const StockDay& day, const Evaluation& eval, const StageParameters& parameters,
                               std::size_t stage, const sse340::OpeningScoreResources& resources, Json& audit,
                               bool keep_selected, szse_calibration::GraphPool* pool = nullptr,
                               Observations* cost = nullptr, Json* cost_audit = nullptr, F40GraphStages* stages = nullptr,
-                              StockWorkerSlots* scheduled_slots = nullptr) {
+                              StockWorkerSlots* scheduled_slots = nullptr, F40Legs shared_legs = {}) {
     using namespace sse340;
     const auto& stock = eval.candidates;
     if (stage == 0) {
         if (!std::isfinite(parameters.episode_wall) || parameters.episode_wall < 0.0 || parameters.episode_gap < 0)
             throw std::invalid_argument("invalid F40 episode gates");
-        const auto legs = opening_f40_episodes(stock, 0, 0, true);
+        const auto owned_legs = shared_legs ? std::vector<F40Episode>{} : opening_f40_episodes(stock, 0, 0, true);
+        const auto legs = shared_legs.value_or(std::span(owned_legs));
         Observations out{{"episode_wall_seconds", {}}, {"episode_event_gate", {}}};
         auto& walls = out.at("episode_wall_seconds");
         auto& events = out.at("episode_event_gate");
@@ -320,7 +343,9 @@ static Observations observe(const StockDay& day, const Evaluation& eval, const S
         audit = {{"code", day.code}, {"episodes", count}};
         return out;
     }
-    const auto episodes = opening_f40_episodes(stock, parameters.episode_wall, parameters.episode_gap, true);
+    const auto episodes = shared_legs
+        ? combine_f40_legs(*shared_legs, parameters.episode_wall, parameters.episode_gap)
+        : opening_f40_episodes(stock, parameters.episode_wall, parameters.episode_gap, true);
     audit = {{"code", day.code}, {"episodes", episodes.size()}};
     if (stage == 1) {
         const auto columns = eligible_orders(stock);
@@ -441,15 +466,17 @@ static Observations observe(const StockDay& day, const Evaluation& eval, const S
 }
 
 Observations f40_observations(const StockDay& day, const Evaluation& eval, const StageParameters& parameters,
-        std::size_t stage, const sse340::OpeningScoreResources& resources, Json& audit, bool selected) {
-    return observe(day, eval, parameters, stage, resources, audit, selected);
+        std::size_t stage, const sse340::OpeningScoreResources& resources, Json& audit, bool selected, F40Legs legs) {
+    return observe(day, eval, parameters, stage, resources, audit, selected, nullptr, nullptr, nullptr,
+        nullptr, nullptr, legs);
 }
 
 Observations admitted_f40_observations(const StockDay& day, const Evaluation& eval,
         const StageParameters& parameters, szse_calibration::GraphPool& pool, sse340::OpeningWorkerSlots* slots,
         Json& audit, bool selected, Observations* cost, Json* cost_audit, F40GraphStages* stages,
-        StockWorkerSlots* scheduled_slots) {
-    return observe(day, eval, parameters, 3, {0, slots}, audit, selected, &pool, cost, cost_audit, stages, scheduled_slots);
+        StockWorkerSlots* scheduled_slots, F40Legs legs) {
+    return observe(day, eval, parameters, 3, {0, slots}, audit, selected, &pool, cost, cost_audit, stages,
+        scheduled_slots, legs);
 }
 
 }  // namespace sse_calibration

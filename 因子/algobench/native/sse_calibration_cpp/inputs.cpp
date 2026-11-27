@@ -1,4 +1,5 @@
 #include "calibration.hpp"
+#include "calibration_replay.hpp"
 
 // Reuse the signed SHPAGES1 Arrow decoder on A1's in-memory record batches.
 #include "../../experiments/sse340_cpp/sse_page_envelope.cpp"
@@ -176,7 +177,8 @@ StockDay normalize(const feed::Stock& input, const Json& phase, const ChannelClo
             }
             return align_clock_slice(page.source, slice);
         }();
-        replay = replay_opening(page.source, positions, page.window, mode != "missing");
+        replay = mode == "missing" ? replay_opening(page.source, positions, page.window, false)
+            : replay_detail::replay_admitted(page.source, positions, page.window);
     }
     if (digest.valid()) identity = digest.get();
     return {input.date, input.code, std::move(identity), tick, page.window, std::move(replay)};

@@ -3,6 +3,7 @@
 #include "receipt_store.hpp"
 #include "daily_support.hpp"
 #include "fetch_policy.hpp"
+#include "opening_f40.hpp"
 #include "stock_schedule.hpp"
 #include "../szse_calibration_cpp/graph_pool.hpp"
 #include "../object_publication/internal.hpp"
@@ -262,9 +263,9 @@ std::uint64_t collect_days(const Json& inputs, const feed::Fetch& live, const fs
 }
 void collect_stage(StockResult& result, const StockDay& stock, const Evaluation& eval,
         const StageParameters& input, std::size_t stage, const sse340::OpeningScoreResources& resources,
-        bool selected) {
+        bool selected, F40Legs legs = {}) {
     auto& audit = result.audit[stage];
-    result.stages[stage] = reduce_observations(f40_observations(stock, eval, input, stage, resources, audit, selected));
+    result.stages[stage] = reduce_observations(f40_observations(stock, eval, input, stage, resources, audit, selected, legs));
     for (const auto& [name, run] : result.stages[stage]) audit["supports"][name] = quality(run);
 }
 
@@ -656,6 +657,9 @@ Json calibrate(const Json& job, const fs::path& manifest) {
     const auto evaluate_first_pass = [&](auto& result, const auto& stock, const auto& eval,
             const auto& resources, auto* slots) {
         if (fixed) {
+            // Each certified public trade contains at most one leg per order.
+            // Zero gates retain the legs in the exact order used by every stage.
+            const auto legs = sse340::opening_f40_episodes(eval.candidates, 0, 0, true);
             const auto support = [&] {
                 const auto kernel = [&] { result.kernel = kernel_observations(stock, eval, resources); };
                 const auto structure = [&] {
@@ -663,7 +667,7 @@ Json calibrate(const Json& job, const fs::path& manifest) {
                         structural_observations(stock, eval, fixed->inputs[0].scales, resources));
                 };
                 const auto stage = [&](std::size_t i) {
-                    collect_stage(result, stock, eval, fixed->inputs[i], i, resources, details);
+                    collect_stage(result, stock, eval, fixed->inputs[i], i, resources, details, std::span(legs));
                 };
                 const auto stage_count = fused_cost_match ? 2U : 3U;
                 if (stock.replay.events.size() < 100'000) {
@@ -682,7 +686,7 @@ Json calibrate(const Json& job, const fs::path& manifest) {
                 Observations cost;
                 save_stage(result, 3, admitted_f40_observations(stock, eval, fixed->inputs[3], graph_pool,
                     resources.idle_slots, result.audit[3], details, fused_cost_match ? &cost : nullptr,
-                    fused_cost_match ? &result.audit[2] : nullptr, &result.graph, slots));
+                    fused_cost_match ? &result.audit[2] : nullptr, &result.graph, slots, std::span(legs)));
                 if (fused_cost_match) save_stage(result, 2, std::move(cost));
             };
             run_stock_tasks(resources.idle_slots, stock.replay.events.size() >= 20'000, support, match);
