@@ -1,0 +1,478 @@
+{
+  "schema": "sse-role-screen-source-receipts-v1",
+  "analysis_window": [
+    "2024-07-01",
+    "2026-10-30"
+  ],
+  "doris_queries": 0,
+  "b0_preparation": {
+    "server": "sirui-server-wenjie",
+    "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/manifest.json",
+    "sha256": "fa64e1089c5b3ca5aa2aabbe7aa65e0bb7c35a64379cbeb98a03aa63f38a35a6",
+    "artifacts": [
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2024-07.parquet",
+        "bytes": 1216404,
+        "sha256": "104cc6e57db9a746dd10edeee8f1c12e4c63e9c0462fe464dfb0a4eeb36ea0d8"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2024-08.parquet",
+        "bytes": 1159972,
+        "sha256": "cfe27e7c8a8aa44ae584b4825011a995f7bd527b1888ee5d42e086c490e7b520"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2024-09.parquet",
+        "bytes": 1005332,
+        "sha256": "0ce838a6a9eedede11b236c663ba1b2e3d0c8aadc5d1cd088915568df2138c53"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2024-10.parquet",
+        "bytes": 943670,
+        "sha256": "edf237420d3ac98a18ce1deaa33699d452b16fc6607afbec00bbb243d1274552"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2024-11.parquet",
+        "bytes": 1104987,
+        "sha256": "0958982dda8f6c49cda0931a9a23a8edaa4608409adb3227f6c96e7176cbba72"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2024-12.parquet",
+        "bytes": 1165322,
+        "sha256": "e6cc4625c49e4cbdc5d6caed292f176f666c5f5c56464fbc740d257fac381e32"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2025-01.parquet",
+        "bytes": 959624,
+        "sha256": "2a11e4fcab7b4df9a7345d6b077d6714e5686480694a3be35f943a3500cf389c"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2025-02.parquet",
+        "bytes": 951518,
+        "sha256": "930d51a772bbf25f613e3ae7d48e92884dd83ec59410963fa2920edbb044b8a5"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2025-03.parquet",
+        "bytes": 1099025,
+        "sha256": "d9f23359cb6f2fa3fc475e31a9ec0468cce154e121f24ad94c12c9078577c375"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2025-04.parquet",
+        "bytes": 1100329,
+        "sha256": "da716def9696fed7fb23053217f2de3c74eb1cb63582061be36ec51cb31ea63f"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2025-05.parquet",
+        "bytes": 1019337,
+        "sha256": "2db6fbd7a4641c2e58765e075b8793bda902c0aeadab906306a6276a63f1d157"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2025-06.parquet",
+        "bytes": 1070655,
+        "sha256": "28b8932fdae6d84698ac8a7edebcf5592274260a32071a4410d289e8ae283a1a"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2025-07.parquet",
+        "bytes": 1233979,
+        "sha256": "9f4623895769bbba748b1830e3c6e565f80c5d28776e051b2d4f5324e02c6705"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2025-08.parquet",
+        "bytes": 1113261,
+        "sha256": "f448b1c25ea797288ef3c87ee5eabd12d6838d7bdade64c70224dd1124bb4607"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2025-09.parquet",
+        "bytes": 1177112,
+        "sha256": "bf58e17b3af8d7d046163eabda4f1d931a07ffd7e3824a661d9fbdf3c5371723"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2025-10.parquet",
+        "bytes": 908807,
+        "sha256": "b439b2a83f508d2700f42cd212086ee5c76bfdd4fa0692246ad9ec69c1fc5203"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2025-11.parquet",
+        "bytes": 1074212,
+        "sha256": "67b2335f56773b2d60f34819e9d64d2a2480fdb0dc41068d22f15eec7cdbc568"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2025-12.parquet",
+        "bytes": 1260143,
+        "sha256": "173d502720d1429661fe82fb3d330c2b6ff43cf286c7f700886eafc2e32fe8aa"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2026-01.parquet",
+        "bytes": 1083858,
+        "sha256": "5e33b38086c27b40c6e18157b8d48462a4c34fbb450601dd82429110a34279af"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2026-02.parquet",
+        "bytes": 761090,
+        "sha256": "feb5c34ef8a429690ecff69c95cc58752218768238f33d3ab1bc06fa3a78de44"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2026-03.parquet",
+        "bytes": 1195421,
+        "sha256": "a44abe84cfc7399e9ac26862018603c75d21d15f6bb80a87b18389b35fbad0ba"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2026-04.parquet",
+        "bytes": 1145227,
+        "sha256": "5978cb217740fad5905d4282c975166f3a6ac55ddf2fe10dd24899fe76cdd2bd"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2026-05.parquet",
+        "bytes": 974802,
+        "sha256": "3b91b6f35eaa216cd40d4191345bba5ddf1b3a1d4087499cd812cd2c5296b166"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2026-06.parquet",
+        "bytes": 1165545,
+        "sha256": "c97665b947282ec8d5dbbc3a9925caff60cd28db753ecbb192a13fdc01a469e0"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2026-07.parquet",
+        "bytes": 1281272,
+        "sha256": "8d66d972b5914dead019475ae2eb0d8eb2f320687877f4fc6c2464ba4492b192"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2026-08.parquet",
+        "bytes": 1173992,
+        "sha256": "ec39841afaaeccf207193ea0d2c52ec4c60b43650c9fabdb033bdc74e9d8f2c7"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2026-09.parquet",
+        "bytes": 1170242,
+        "sha256": "b6eaf95c64eca11ca0c4a41aadf0390c8ea723fd336f4b8cf9d38920dde0f35e"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/signals-wenjie-2026-10.parquet",
+        "bytes": 947109,
+        "sha256": "722efc7b2077d9600ad4d216869ebdc18643c0283c971e96241f96820b8e86da"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/wenjie-csi2000-base-position-20261116-01a1e30d/prepare/carry-wenjie.parquet",
+        "bytes": 406506,
+        "sha256": "eedd20c83600cbae3912442e0f5d218163e179382ca1fb6ad86b7b16fdaabb5c"
+      }
+    ]
+  },
+  "projections": {
+    "wenjie": {
+      "signed_manifest_server": "/tmp/wenjie-sse-factor-extension-20261116/projection/manifest.json",
+      "signed_manifest_sha256": "da4d820f135368ce18ff1215857de1df14746a12820e554d914f3809ffc395ef",
+      "native_stock_projection_server": "/tmp/wenjie-sse-factor-extension-20261116/projection/stock.parquet",
+      "stock": {
+        "path": "stock.parquet",
+        "sha256": "5eb10367f0425f48d9ace675a15f2c5bae065dcf3d00dfc8f06315be0ded2c0f",
+        "bytes": 116349056,
+        "columns": [
+          "VAR-EXEC-CROSSDAY-001-04",
+          "VAR-INDUSTRY-ALGOFLOW-001-01",
+          "VAR-EXEC-CROSSDAY-001-02",
+          "VAR-EXEC-CROSSDAY-001-01",
+          "VAR-INDUSTRY-ALGOFLOW-001-02",
+          "VAR-EXEC-CROSSDAY-001-05",
+          "VAR-AUCTION-INSTABILITY-001-04",
+          "VAR-AUCTION-INSTABILITY-001-03",
+          "VAR-AUCTION-INSTABILITY-001-05",
+          "VAR-AUCTION-INSTABILITY-001-01",
+          "VAR-AUCTION-INSTABILITY-001-02",
+          "VAR-VOL-LIMITROOM-001-04",
+          "VAR-VOL-LIMITROOM-001-03",
+          "VAR-GAP-REJECTION-001-01",
+          "VAR-GAP-REJECTION-001-03",
+          "VAR-GAP-REJECTION-001-05"
+        ],
+        "rows": 1560216
+      }
+    },
+    "wangly": {
+      "signed_manifest_server": "/tmp/wenjie-sse-factor-extension-20261116/wangly/manifest.json",
+      "signed_manifest_sha256": "4137177d2299a18014edd596b483c1250972f00b098d3311731a01a053ecad6a",
+      "native_stock_projection_server": "/tmp/wangly-sse-factor-extension-20261116/projection/stock.parquet",
+      "stock": {
+        "path": "stock.parquet",
+        "sha256": "da6c76a66620331957e9d8ad2adca2992e35d53a172ab52335246b47a83acb5b",
+        "bytes": 674753407,
+        "columns": [
+          "VAR-PREV-PATH-001-02",
+          "VAR-PREV-LIMIT-001-02",
+          "VAR-ACTIVITY-CAPACITY-001-02",
+          "VAR-ACTIVITY-CAPACITY-001-01",
+          "VAR-PREV-PATH-001-03",
+          "VAR-ACTIVITY-GRAIN-001-01",
+          "VAR-PREV-PATH-001-01",
+          "VAR-VOL-STATE-001-01",
+          "VAR-ACTIVITY-CAPACITY-001-04",
+          "VAR-ACTIVITY-CAPACITY-001-03",
+          "VAR-PREV-LIMIT-001-01",
+          "VAR-ACTIVITY-GRAIN-001-04",
+          "VAR-ACTIVITY-GRAIN-001-03",
+          "VAR-VOL-STATE-001-02",
+          "VAR-ACTIVITY-ATTENTION-001-03",
+          "VAR-ACTIVITY-ATTENTION-001-04",
+          "VAR-PREV-PATH-001-04",
+          "VAR-VOL-STATE-001-03",
+          "VAR-ACTIVITY-GRAIN-001-02",
+          "VAR-PREV-PATH-001-06",
+          "VAR-ACTIVITY-GRAIN-001-05",
+          "VAR-ACTIVITY-ATTENTION-001-01",
+          "VAR-ACTIVITY-CAPACITY-001-07",
+          "VAR-ACTIVITY-ATTENTION-001-02",
+          "VAR-VOL-STATE-001-05",
+          "VAR-PREV-PATH-001-05",
+          "VAR-GAP-STATE-001-01",
+          "VAR-GAP-STATE-001-03",
+          "VAR-GAP-STATE-001-02",
+          "VAR-FLOAT-SUPPLY-001-04",
+          "VAR-FLOAT-SUPPLY-001-08",
+          "VAR-TICK-DISCRETENESS-001-01",
+          "VAR-TICK-DISCRETENESS-001-03",
+          "VAR-REGIME-LISTINGAGE-001-01",
+          "VAR-FLOAT-SUPPLY-001-01",
+          "VAR-REGIME-REOPEN-001-01",
+          "VAR-REGIME-REOPEN-001-02",
+          "VAR-PREV-CLOSE-001-03",
+          "VAR-CLOSE-CONCENTRATION-001-03",
+          "VAR-CLOSE-CONCENTRATION-001-01",
+          "VAR-PREV-CLOSE-001-01",
+          "VAR-CLOSE-CONCENTRATION-001-04",
+          "VAR-CLOSE-CONCENTRATION-001-05",
+          "VAR-CLOSE-CONCENTRATION-001-06",
+          "VAR-PREV-CLOSE-001-02",
+          "VAR-CLOSE-CONCENTRATION-001-02",
+          "VAR-TPLUSONE-GAINMASS-001-04",
+          "VAR-TPLUSONE-GAINMASS-001-01",
+          "VAR-TPLUSONE-GAINMASS-001-03",
+          "VAR-TPLUSONE-GAINMASS-001-02",
+          "VAR-TPLUSONE-GAINMASS-001-05",
+          "VAR-AUCTION-REVISION-001-04",
+          "VAR-AUCTION-REVISION-001-05",
+          "VAR-AUCTION-IMBALANCE-001-03",
+          "VAR-AUCTION-REVISION-001-01",
+          "VAR-CLOSEAUC-RESID-002-02",
+          "VAR-AUCTION-REVISION-001-02",
+          "VAR-AUCTION-IMBALANCE-001-02",
+          "VAR-AUCTION-IMBALANCE-001-07",
+          "VAR-CLOSEAUC-RESID-002-01",
+          "VAR-CLOSEAUC-RESID-002-03",
+          "VAR-AUCTION-IMBALANCE-001-05",
+          "VAR-AUCTION-IMBALANCE-001-04",
+          "VAR-AUCTION-IMBALANCE-001-01",
+          "VAR-AUCTION-REVISION-001-03",
+          "VAR-CLOSEAUC-RESID-002-05",
+          "VAR-AUCTION-IMBALANCE-001-06",
+          "VAR-EVENT-AGE-001-01",
+          "VAR-ETF-LEAD-001-03",
+          "VAR-ETF-LEAD-001-01",
+          "VAR-ETF-LEAD-001-02",
+          "VAR-ETF-PRESSURE-001-01",
+          "VAR-ETF-PRESSURE-001-03",
+          "VAR-ETF-PRESSURE-001-02"
+        ],
+        "rows": 1560216
+      }
+    }
+  },
+  "daily_quotes": [
+    {
+      "month": "2024-07",
+      "rows": 24574,
+      "sha256": "f40ae926b88cecebdb755bcc9c5a08387de3d858e56de52b209d3ad610daaa53",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2024-07.parquet"
+    },
+    {
+      "month": "2024-08",
+      "rows": 23537,
+      "sha256": "80c7e2ce9927d99f46306f557ea21d6b2b6cdb711c6614ff26257397acf4eea7",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2024-08.parquet"
+    },
+    {
+      "month": "2024-09",
+      "rows": 20374,
+      "sha256": "5e666910fa873e0273560e1f18966d3ffcb210db040760f7c4af0ee92b5f6e9a",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2024-09.parquet"
+    },
+    {
+      "month": "2024-10",
+      "rows": 19303,
+      "sha256": "9a9e73df4353d1a96eac2d060378a6fd97ca068e739b7ac3355b7dfbe5dafd8e",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2024-10.parquet"
+    },
+    {
+      "month": "2024-11",
+      "rows": 22537,
+      "sha256": "a20785932bc1ab09d4e52f5812162e8e2a0ff493c7c85bc9ef06a795ef0b3d46",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2024-11.parquet"
+    },
+    {
+      "month": "2024-12",
+      "rows": 23628,
+      "sha256": "fedb28a2d4ca60e918025c12b91a613309c39bb11dc6ed5bbf1c681fc412781b",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2024-12.parquet"
+    },
+    {
+      "month": "2025-01",
+      "rows": 19353,
+      "sha256": "d7a91c60f55396dd846d9913642707c4d80f3c6c22dc1491f9763045a677fa0b",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2025-01.parquet"
+    },
+    {
+      "month": "2025-02",
+      "rows": 19368,
+      "sha256": "f13033c53c967f20e5a462577eb7c3e3be47a58797cb019c6998bdfbacbcbed0",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2025-02.parquet"
+    },
+    {
+      "month": "2025-03",
+      "rows": 22644,
+      "sha256": "b81e9992e23255d6dee86b5fb4c2e71768f98970f13be18bea75564cb277a484",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2025-03.parquet"
+    },
+    {
+      "month": "2025-04",
+      "rows": 22724,
+      "sha256": "135d9de81b4df03d308eedc7e66625b816a63498aab198f72e56b9c648510b44",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2025-04.parquet"
+    },
+    {
+      "month": "2025-05",
+      "rows": 20577,
+      "sha256": "ed0bcffe9c124aab73827834942a68a5e8c169132bcff853c3fed0f45770843b",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2025-05.parquet"
+    },
+    {
+      "month": "2025-06",
+      "rows": 21680,
+      "sha256": "46c4eaec13316b9c36eb73fc3b77da042f41332f56585b745a3ee2c39fc0a2b1",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2025-06.parquet"
+    },
+    {
+      "month": "2025-07",
+      "rows": 24929,
+      "sha256": "e9d8bd6c2811af185f1757c2c50e9809b8842ecf3c10206cce78bd4e806322f9",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2025-07.parquet"
+    },
+    {
+      "month": "2025-08",
+      "rows": 22743,
+      "sha256": "d4d298aa18ca5e6afaf34647a6c1e945f196332a3097907b7d00f57b2356446b",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2025-08.parquet"
+    },
+    {
+      "month": "2025-09",
+      "rows": 23844,
+      "sha256": "b60851b3c8dc454d9d58c058b2681862e0bc2418fcf359b2a73bdf0fd719fead",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2025-09.parquet"
+    },
+    {
+      "month": "2025-10",
+      "rows": 18428,
+      "sha256": "04453ae56d47579af1bce54add73229ae902de6762469b68c58f98460ba35515",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2025-10.parquet"
+    },
+    {
+      "month": "2025-11",
+      "rows": 21698,
+      "sha256": "908067ed3edb54829afc03b1093e0473417eb968248054cba7702f939d1f7475",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2025-11.parquet"
+    },
+    {
+      "month": "2025-12",
+      "rows": 24954,
+      "sha256": "889b2711e52d236883a160d4ea81af7b2f634de40131d3c0f6d79124f3821221",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2025-12.parquet"
+    },
+    {
+      "month": "2026-01",
+      "rows": 21692,
+      "sha256": "8af2bdc64dbc7d1f75ca81c91bc39a97655d18d2f9fed44f44b6c2b04eb0cf35",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2026-01.parquet"
+    },
+    {
+      "month": "2026-02",
+      "rows": 15190,
+      "sha256": "0af2ad01c1a31b4a6bca75e4395f154432baa3d246ad751bc07cafee70726f6c",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2026-02.parquet"
+    },
+    {
+      "month": "2026-03",
+      "rows": 23870,
+      "sha256": "edf09332420ea19b57c5bdc33dca61c6aec217f6ec0f9fd44fd00d393ef67bd0",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2026-03.parquet"
+    },
+    {
+      "month": "2026-04",
+      "rows": 22785,
+      "sha256": "d243c6b006cfd54ed928757275242d7568b754e3b7625cbdef99236186c723cd",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2026-04.parquet"
+    },
+    {
+      "month": "2026-05",
+      "rows": 19530,
+      "sha256": "1a3e119d8a1c703d645b0bad6cafe9bd402c4cdf25bdff52bdec3de8e69fcc84",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2026-05.parquet"
+    },
+    {
+      "month": "2026-06",
+      "rows": 22769,
+      "sha256": "298d51815d7b3bedaafde87d03edb11c7822ec6771bb40834a295301f6b77315",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2026-06.parquet"
+    },
+    {
+      "month": "2026-07",
+      "rows": 24909,
+      "sha256": "8f43f6a733587d74b49bc50fa4dca5cd59458e561ed1ce9bb7f7698a1ba9af11",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/inputs/anchors/raw/reference/universe/2026-07.parquet"
+    },
+    {
+      "month": "2026-08",
+      "rows": 22743,
+      "sha256": "79edbab3e663356027ed34df7999e4b4f9122ba09344654d94f2af31cd30d5ed",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/inputs/anchors/raw/reference/universe/2026-08.parquet"
+    },
+    {
+      "month": "2026-09",
+      "rows": 22743,
+      "sha256": "ddb950df656023d54795b4f1f9fe966352926ff11ef2b77ea433ef0475eac5bf",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/inputs/anchors/raw/reference/universe/2026-09.parquet"
+    },
+    {
+      "month": "2026-10",
+      "rows": 18411,
+      "sha256": "d5ab663cfea8ec51a719a54c8c055a3ce3f8c5a31dee2ecd5102cae15a7dfdbc",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/inputs/anchors/raw/reference/universe/2026-10.parquet"
+    }
+  ],
+  "industry_reference": {
+    "source_review": "research/factor-candidates/reviews/2026-11-02-batch1a-acceptance.json",
+    "source_manifest_sha256": "1abaae96ad2a2d604b84801a0468b77ceade80d0e4df2ce559534137ebdcc0db",
+    "strict_incumbent_as_of": "snapshot_date < trading_date minus one calendar day",
+    "date_range": [
+      "2024-08-02",
+      "2026-10-30"
+    ],
+    "trading_days": 542
+  },
+  "b0_fit_columns": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/collections/2026-10-30/collection.json",
+    "sha256": "cbb07fd89a3a3a6c451bd81c34cf4834ad670cb688c07acdb7d86595b1cbd158",
+    "paired_max_abs_corr_status": "not_measured",
+    "oof_banks": [
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank",
+        "days": 293
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/B/factor-bank",
+        "days": 15
+      }
+    ],
+    "reason": "The signed inputs contain the selected dedup pairs, not the maximum for each B0 pair. The 308 daily panels were not staged under the shared-server scope."
+  },
+  "independent_candidate_atlases": {
+    "wangly": "45df020040a9ed778ec9a54bc80d3af563a1a47477de55c30bd3904ceeeda737",
+    "wenjie": "4d78eb238034e7cc5fd3750189749c5fee2c7ace0a312b450e01289ea36e219d"
+  }
+}

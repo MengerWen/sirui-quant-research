@@ -1,0 +1,5646 @@
+{
+  "schema": "sse-role-screen-v1",
+  "dates": [
+    "2024-07-01",
+    "2026-10-30"
+  ],
+  "segments": {
+    "oof": [
+      "2024-07-01",
+      "2025-09-30",
+      308
+    ],
+    "seen": [
+      "2025-10-09",
+      "2026-06-30",
+      176
+    ],
+    "headwind": [
+      "2026-07-01",
+      "2026-10-30",
+      82
+    ]
+  },
+  "cross_maturity_days": {
+    "t1": 549,
+    "t2": 532,
+    "t3": 515
+  },
+  "full_panel_missing": [],
+  "max_corr_measurements": 0,
+  "input_hashes": {
+    "signals.parquet": "b89f1372ced9fa672ea1aaf192f37bd38b88265f01660c08f05a7146b8190b11",
+    "carry.parquet": "eedd20c83600cbae3912442e0f5d218163e179382ca1fb6ad86b7b16fdaabb5c",
+    "wangly-stock.parquet": "9cb49200339473996582d13daf13774e68a5f78398ccaa6cb8046e262b7fd404",
+    "wenjie-stock.parquet": "6a8d8461ec2c73101289fdb82c47f09e5532820a60a206205591bdbad18f6dba",
+    "categorical.parquet": "41c2c850f1b320675516e4c4001d76c066e6d5f8c7da128e18c52ba5747be617",
+    "industry.parquet": "946003d6a5c57f34f7006e726a10f8f39f446ebdc6444f80628bcb3999844150",
+    "industry-map.parquet": "3f618b350bb4ebb4f556ea99deeba34af7a74ee835a1cfe262b18ef3161c3a14",
+    "quotes.parquet": "32361a6fd87bc729ea79e775dc3308f3843ef9201a7cacd6b6969456e735dab3"
+  },
+  "censored_long_labels": 19,
+  "censored_entry_dates": [
+    "2026-10-30"
+  ],
+  "buy_fee": 9e-05,
+  "sell_fee": 0.00059,
+  "grades": [
+    {
+      "variant_id": "VAR-ACTIVITY-ATTENTION-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "main",
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 8.024470212653906e-26,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.1615860495958712
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 1.9576277424254253e-19,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": 0.200027001795295
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 7.065913727051937e-11,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0318750147182788
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-ACTIVITY-ATTENTION-001-02",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "main",
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 3.492245215142785e-40,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.2179635516353122
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 1.0847318334646109e-28,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": 0.2604661919128198
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 2.4832485290124267e-21,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0684457773980537
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-ACTIVITY-ATTENTION-001-03",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "main",
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 4.0608139389723476e-23,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.1610563732216481
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 1.0419594434422809e-19,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": 0.2046249346665197
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 2.155650071991324e-11,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.032139806982557
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-ACTIVITY-ATTENTION-001-04",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "main",
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 3.748557796977044e-16,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.1216213280349106
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 1.5260139751232177e-09,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": 0.1426061558742703
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 4.9085613132667405e-06,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0243020646244169
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-ACTIVITY-CAPACITY-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 1.0865536394163896e-10,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0498888445881091
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 2.6481556440810617e-10,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.1155644159979288
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 9.589769738005616e-07,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0633457809607281
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-ACTIVITY-CAPACITY-001-02",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 1.7011772806338606e-10,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0488025659403481
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 5.916583442516192e-07,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.063085834380073
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 0.0012669307130592103,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.0823121236509798
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-ACTIVITY-CAPACITY-001-03",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 3.578422162957329e-11,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.1174782238123579
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 4.107625299932206e-11,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0499892843702336
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 2.8787888584614265e-07,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0645335181337407
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-ACTIVITY-CAPACITY-001-04",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "main",
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 4.1610611216662366e-16,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0409791853659173
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 1.152339784373911e-09,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.1222745240284088
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 7.036209969799889e-09,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0463097790059694
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-ACTIVITY-CAPACITY-001-07",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 1.3448166174068834e-18,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.1497386831252636
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 2.900076075656192e-08,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": 0.1522878042426921
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 0.005145458966779913,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0294533860648479
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-ACTIVITY-GRAIN-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "control",
+      "provisional_oof_roles": [
+        "cross"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 3.767992762468576e-09,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0507731002205065
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 2.035595266238575e-06,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0664453933608729
+        },
+        {
+          "role": "main",
+          "adjusted_p": 0.3406300253721632,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0247612966036025
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-ACTIVITY-GRAIN-001-02",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "control",
+      "provisional_oof_roles": [
+        "main",
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 7.639384131321448e-32,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0400436445392273
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 6.849384248993918e-24,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0493709755440273
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 3.4363121860367247e-12,
+          "horizon": "t1",
+          "budget": 5.0,
+          "mean": -0.0804898812719074
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-ACTIVITY-GRAIN-001-03",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "control",
+      "provisional_oof_roles": [
+        "cross"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 2.846825791938524e-09,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0501529354583705
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.4561285625218885e-06,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0658991176873384
+        },
+        {
+          "role": "main",
+          "adjusted_p": 0.206045785762488,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0256636939691199
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-ACTIVITY-GRAIN-001-04",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "control",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "仅作控制项",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 0.384895662634395,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0070471417220465
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0055567807527368
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0048705855648863
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-ACTIVITY-GRAIN-001-05",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "control",
+      "provisional_oof_roles": [
+        "main",
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 1.6009584576646698e-31,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.1732619344574367
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 2.666871240549535e-26,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": 0.2228554510841822
+        },
+        {
+          "role": "main",
+          "adjusted_p": 2.9849433789138145e-07,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0400041647911159
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FLOAT-SUPPLY-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "exit"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 7.30963986948507e-05,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.092806714034188
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 0.086767730988428,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": 0.0965848632976504
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0003363957391366
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FLOAT-SUPPLY-001-04",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.002570797591004
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": 0.0042878458195184
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0,
+          "horizon": "t1",
+          "budget": null,
+          "mean": 0.0076767541016712
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FLOAT-SUPPLY-001-08",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "exit"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 0.014093033214561755,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.0771955657604315
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 0.2283057128088381,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": 0.0836655313631544
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0003311095381599
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-PREV-LIMIT-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "exit",
+      "provisional_oof_roles": [
+        "cross"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 7.986777043665569e-11,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0311302090008166
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 4.878797901639511e-07,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0224691388614306
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0003754765272789
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-PREV-LIMIT-001-02",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "exit",
+      "provisional_oof_roles": [
+        "cross"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 7.507724479147455e-11,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0312330337629759
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 4.823749280284318e-07,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0224966105312646
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0003543818395684
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-PREV-PATH-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "control",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "仅作控制项",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 0.124920082258716,
+          "horizon": "t1",
+          "budget": 5.0,
+          "mean": -0.0415241592460977
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0034169974365106
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.001321104627229
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-PREV-PATH-001-02",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "control",
+      "provisional_oof_roles": [
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 7.835519175247243e-09,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": 0.1758393099290287
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 9.647703106130385e-09,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.1251474884462434
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 2.9475956149927814e-06,
+          "horizon": "t1",
+          "budget": 5.0,
+          "mean": -0.0713607558107553
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-PREV-PATH-001-03",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "control",
+      "provisional_oof_roles": [
+        "main",
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 5.525473904175181e-29,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": 0.2517558044141297
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 1.804305135978239e-25,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.1836133722574482
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 2.2354118977594726e-12,
+          "horizon": "t1",
+          "budget": 5.0,
+          "mean": -0.0959699704974379
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-PREV-PATH-001-04",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "control",
+      "provisional_oof_roles": [
+        "exit"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 0.03887113036282695,
+          "horizon": "t1",
+          "budget": 5.0,
+          "mean": -0.043176767747804
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0010832882367956
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.000875638419574
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-PREV-PATH-001-05",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "control",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "仅作控制项",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 0.96428631985532,
+          "horizon": "t1",
+          "budget": 5.0,
+          "mean": -0.0361469064493532
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0076995669893348
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": 0.0073722312985002
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-PREV-PATH-001-06",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "control",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "仅作控制项",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0021505657928056
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": 0.0025816937922169
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0008485523396612
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-REGIME-LISTINGAGE-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "control",
+      "provisional_oof_roles": [
+        "exit"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 3.6725947001043087e-20,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.1522105742690143
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 2.4727274145547787e-15,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": 0.1762024632899287
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 0.5316479971082595,
+          "horizon": "close_minus_morning",
+          "budget": 2.5,
+          "mean": -0.0502223771051425
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-REGIME-LISTINGAGE-001-04",
+      "scope": "stock",
+      "type": "categorical",
+      "initial_role": "control",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "仅作控制项",
+      "max_abs_corr_340": null,
+      "signals": []
+    },
+    {
+      "variant_id": "VAR-REGIME-REOPEN-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "可检验覆盖不足",
+      "max_abs_corr_340": null,
+      "signals": []
+    },
+    {
+      "variant_id": "VAR-REGIME-REOPEN-001-02",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "可检验覆盖不足",
+      "max_abs_corr_340": null,
+      "signals": []
+    },
+    {
+      "variant_id": "VAR-REGIME-REOPEN-001-03",
+      "scope": "stock",
+      "type": "categorical",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0039493283054311
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": 0.006858720603023
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0039493283054311
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-REGIME-REOPEN-001-04",
+      "scope": "stock",
+      "type": "categorical",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0034881680566851
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0058687704046435
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0041441388192451
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-REGIME-RULESET-001-02",
+      "scope": "stock",
+      "type": "categorical",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0001667574988378
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": 0.0120247803684359
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0001667574988378
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-REGIME-RULESET-001-03",
+      "scope": "stock",
+      "type": "categorical",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "可检验覆盖不足",
+      "max_abs_corr_340": null,
+      "signals": []
+    },
+    {
+      "variant_id": "VAR-REGIME-RULESET-001-06",
+      "scope": "stock",
+      "type": "categorical",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0001667574988378
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": 0.0120247803684359
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0001667574988378
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-TICK-DISCRETENESS-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "exit"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 2.662921151144165e-14,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": 0.1855358357496455
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 1.8422347863452315e-12,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.1380405466104467
+        },
+        {
+          "role": "main",
+          "adjusted_p": 0.2290666100233961,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0258581217645077
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-TICK-DISCRETENESS-001-03",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "exit"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 1.816086332145826e-05,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": 0.1258316437091416
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 0.00029157094159370405,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.0844676700432013
+        },
+        {
+          "role": "main",
+          "adjusted_p": 0.1337542242899863,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0266427299908694
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-VOL-LIMITROOM-001-03",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "exit"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 2.9248046814089814e-43,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.2179544002547426
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 2.2264046518223463e-27,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": 0.261339622676
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 0.01970592237986688,
+          "horizon": "t1",
+          "budget": 5.0,
+          "mean": -0.0471917001820094
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-VOL-LIMITROOM-001-04",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "main",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 6.697665334961035e-126,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": -0.322943737759756
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 2.6654713511547203e-103,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": -0.3965298319878614
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 0.0005384646600502561,
+          "horizon": "t1",
+          "budget": 5.0,
+          "mean": 0.0691911467671541
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-VOL-STATE-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "main",
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 2.233104761606227e-10,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0611070082639019
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 1.7426436861071344e-08,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.119251967152628
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 2.3793336589043577e-06,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0742445176385544
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-VOL-STATE-001-02",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "main",
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 9.565394043757123e-11,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0609327842140441
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 9.33094017572279e-09,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.1200949157019746
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 9.211426200390568e-07,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0748566693186869
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-VOL-STATE-001-03",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "main",
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 1.2128478915911941e-17,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0419550978526923
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 9.511322441651473e-14,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.1185212155508613
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 4.933303555315799e-10,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0489546346803295
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-VOL-STATE-001-05",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "main",
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 1.3449763264990803e-08,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.06029457159249
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 5.370534133183203e-05,
+          "horizon": "close_minus_morning",
+          "budget": 5.0,
+          "mean": -0.0509898872622482
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 0.00013817002468581553,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0725065760444229
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-AUCTION-IMBALANCE-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "main",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0039848710094713
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0026376893166979
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0,
+          "horizon": "t1",
+          "budget": null,
+          "mean": 0.0043851447984616
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-AUCTION-IMBALANCE-001-02",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "main",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0040450968356375
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0022701700452523
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0,
+          "horizon": "t1",
+          "budget": null,
+          "mean": 0.0040736988487069
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-AUCTION-IMBALANCE-001-03",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "main",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0053775247980746
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0040733692302804
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0,
+          "horizon": "t1",
+          "budget": null,
+          "mean": 0.0034864191779973
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-AUCTION-IMBALANCE-001-04",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "main",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0056133831321681
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0047359005883407
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0,
+          "horizon": "t1",
+          "budget": null,
+          "mean": 0.0053532498978949
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-AUCTION-IMBALANCE-001-05",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "main",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0039046783535429
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0025755451579947
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0,
+          "horizon": "t1",
+          "budget": null,
+          "mean": 0.0044157626985125
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-AUCTION-IMBALANCE-001-06",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "main",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 0.8764790803032549,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0061213637758206
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0045346118953408
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0,
+          "horizon": "t1",
+          "budget": null,
+          "mean": 0.0046448852370852
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-AUCTION-IMBALANCE-001-07",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "main",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0036270300530567
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0024546444474664
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0,
+          "horizon": "t1",
+          "budget": null,
+          "mean": 0.0047720801018661
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-AUCTION-INSTABILITY-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "cross"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 7.751071437591526e-07,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0192186011250448
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.5715495663150306e-05,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0156846560186619
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0048359575359959
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-AUCTION-INSTABILITY-001-02",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "cross"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 2.3192538237758486e-06,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0188214638836248
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 5.444073673037597e-05,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0152078343113408
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0041707495329797
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-AUCTION-INSTABILITY-001-03",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "cross"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 0.0451813741782816,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0090820906071695
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 0.051130590111546,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0103184344945195
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0073910589966676
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-AUCTION-INSTABILITY-001-04",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "cross"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 2.2315632607452512e-11,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0286368584542892
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0068032830025053e-10,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0234224862450893
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0037274205940263
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-AUCTION-INSTABILITY-001-05",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 2.55234965867789e-10,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0224822393209052
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.567926970741338e-08,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0264970380758474
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 0.00194600985790722,
+          "horizon": "t1",
+          "budget": 5.0,
+          "mean": -0.0466798395094237
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-AUCTION-REVISION-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "main",
+      "provisional_oof_roles": [
+        "cross"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 2.8136515585954397e-08,
+          "horizon": "t3",
+          "budget": null,
+          "mean": 0.0211746259626942
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 0.000277762702318775,
+          "horizon": "t1",
+          "budget": null,
+          "mean": 0.013866157264484
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0024484601393281
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-AUCTION-REVISION-001-02",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "main",
+      "provisional_oof_roles": [
+        "cross"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 1.988771895163445e-08,
+          "horizon": "t3",
+          "budget": null,
+          "mean": 0.021154135326145
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 0.0002588552342926443,
+          "horizon": "t1",
+          "budget": null,
+          "mean": 0.0136947019659335
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0031432450839914
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-AUCTION-REVISION-001-03",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "main",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 0.5031189300938526,
+          "horizon": "t3",
+          "budget": null,
+          "mean": 0.0094856982645865
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 0.6787524139116013,
+          "horizon": "t1",
+          "budget": null,
+          "mean": 0.0075515465773498
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0021525514188326
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-AUCTION-REVISION-001-04",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "main",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 8.512881874415858e-06
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": 0.0014838804568348
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0,
+          "horizon": "t1",
+          "budget": null,
+          "mean": 0.0050288590046599
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-AUCTION-REVISION-001-05",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "main",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 0.1024464781049004,
+          "horizon": "t3",
+          "budget": null,
+          "mean": 0.0110136182831533
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0063960299040838
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0015621987726522
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CLOSE-CONCENTRATION-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "exit",
+      "provisional_oof_roles": [
+        "cross"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 0.036007248743395295,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0131824140149603
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 0.3905510333287122,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": -0.0846047464649415
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0010776221740253
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CLOSE-CONCENTRATION-001-02",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "exit",
+      "provisional_oof_roles": [
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 0.006181054730258178,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": -0.1047235460385227
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 0.0292303034657508,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0134369328042374
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 0.3755657202426344,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": -0.0669083601801843
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CLOSE-CONCENTRATION-001-03",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "exit",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 0.0980816032723263,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": -0.0856448343398138
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 0.1043087484348445,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0092050007208788
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0013557000425488
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CLOSE-CONCENTRATION-001-04",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "exit",
+      "provisional_oof_roles": [
+        "main",
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 3.100618695427474e-10,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0266609964077093
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 4.03192741554291e-09,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.032779681793119
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 0.0007135930046812152,
+          "horizon": "t1",
+          "budget": 5.0,
+          "mean": -0.0543070591243926
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CLOSE-CONCENTRATION-001-05",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "exit",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0005214991358993
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": 0.0007896480433399
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0007570623880571
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CLOSE-CONCENTRATION-001-06",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "exit",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.000859196485463
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": 0.0039566868986073
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.001445247804668
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CLOSEAUC-RESID-002-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [
+        "cross"
+      ],
+      "provisional_route": "留班",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 1.983258081202882e-06,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0135176298964001
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 6.137379813677795e-05,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.01436648081532
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0042568735897223
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CLOSEAUC-RESID-002-02",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [
+        "cross"
+      ],
+      "provisional_route": "留班",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 2.1253503859004034e-08,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0150685969201628
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 7.11124496424865e-07,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0159883746184822
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0043389107707208
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CLOSEAUC-RESID-002-03",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [
+        "cross"
+      ],
+      "provisional_route": "留班",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 2.7665688981029714e-10,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0165865148766257
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 4.497995048027115e-08,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0174918186436649
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0036838433948049
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CLOSEAUC-RESID-002-05",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 0.2383753232593876,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": -0.0546367892622867
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.002224548057246
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": 0.0019047080957188
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-GAP-REJECTION-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "main",
+      "provisional_oof_roles": [
+        "main",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 3.457651534736551e-07,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": -0.0803211265634651
+        },
+        {
+          "role": "main",
+          "adjusted_p": 0.000814666469656531,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0159974618359818
+        },
+        {
+          "role": "main",
+          "adjusted_p": 0.05846481418806421,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0119409014099831
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-GAP-REJECTION-001-03",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "main",
+      "provisional_oof_roles": [
+        "main",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 1.9489598168649974e-05,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": -0.0718607969956616
+        },
+        {
+          "role": "main",
+          "adjusted_p": 0.0007246858969098598,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0160504902306108
+        },
+        {
+          "role": "main",
+          "adjusted_p": 0.0575548947257892,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0119444759837393
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-GAP-REJECTION-001-05",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "main",
+      "provisional_oof_roles": [
+        "main",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 0.0006794751021153625,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": -0.0661404761513817
+        },
+        {
+          "role": "main",
+          "adjusted_p": 0.009642903205123583,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0139209053536804
+        },
+        {
+          "role": "main",
+          "adjusted_p": 0.6064803565913807,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0091328488518806
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-GAP-STATE-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "control",
+      "provisional_oof_roles": [
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 1.6645786584175007e-40,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": -0.2194682452077807
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 9.68376336569984e-35,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": -0.2874650765911842
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 1.2855459312980513e-06,
+          "horizon": "t1",
+          "budget": 5.0,
+          "mean": 0.0722624149362904
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-GAP-STATE-001-02",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "control",
+      "provisional_oof_roles": [
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 4.835228020386998e-40,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": -0.2193614850215088
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 1.5302247699965498e-34,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": -0.2863406177871525
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 3.4137422275493903e-07,
+          "horizon": "t1",
+          "budget": 5.0,
+          "mean": 0.0725307318220693
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-GAP-STATE-001-03",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "control",
+      "provisional_oof_roles": [
+        "exit"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 7.825634700210154e-31,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": -0.1895017524925763
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 5.327870330302131e-24,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": -0.2449838235815188
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 0.00021936766425544241,
+          "horizon": "t1",
+          "budget": 5.0,
+          "mean": 0.0605924901561615
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-PREV-CLOSE-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "main",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0010646014461281
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": 0.0043062986158894
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0008208609855565
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-PREV-CLOSE-001-02",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "main",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0008719010376836
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": 0.0041894197246874
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0008814388384724
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-PREV-CLOSE-001-03",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "main",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0001370862156137
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": 0.0023656097053749
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0027341474116302
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-TPLUSONE-GAINMASS-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [
+        "main",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 3.8021448576420355e-12,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": -0.1509623838966728
+        },
+        {
+          "role": "main",
+          "adjusted_p": 6.514103317539805e-11,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0394997307765988
+        },
+        {
+          "role": "main",
+          "adjusted_p": 2.2952327576593744e-10,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0391936620613295
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-TPLUSONE-GAINMASS-001-02",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [
+        "main",
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.5213900988073595e-12,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0417467870082873
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.28404175729068e-11,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0408160503528371
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 6.812761606569885e-09,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": -0.1225345317093155
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-TPLUSONE-GAINMASS-001-03",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [
+        "main",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 5.6554408814561604e-11,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": -0.12401178116085
+        },
+        {
+          "role": "main",
+          "adjusted_p": 6.735062567211658e-06,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0273016471681133
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.566741767727274e-05,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0272389871813355
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-TPLUSONE-GAINMASS-001-04",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [
+        "main",
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 7.211466507739016e-23,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": -0.1750091829367865
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 1.9402857480077446e-11,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": -0.2082586875876406
+        },
+        {
+          "role": "main",
+          "adjusted_p": 6.068110592471686e-07,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0287481985217739
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-TPLUSONE-GAINMASS-001-05",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [
+        "main",
+        "cross",
+        "exit"
+      ],
+      "provisional_route": "兼职",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 3.9593726487422556e-11,
+          "horizon": "t1",
+          "budget": null,
+          "mean": -0.0335821133096823
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 4.3932692570948763e-07,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0307587513212184
+        },
+        {
+          "role": "main",
+          "adjusted_p": 2.2792747329427076e-06,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0353812877505203
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CROWD-COMMONFLOW-001-01",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0003266257976168
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 5.190022498912581e-06
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0003568094685992
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CROWD-COMMONFLOW-001-02",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0005578162617995
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0007380724282753
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0004762673473835
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CROWD-COMMONFLOW-001-03",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0004211736476691
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -1.5178936150461164e-05
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0004316484332319
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CROWD-COMMONFLOW-001-04",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -2.744523510761632e-05
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0001082776639642
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0002652904442961
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CROWD-COMMONFLOW-001-06",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0003888513160915
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0004660239208401
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0004773077159783
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CROWD-COMMONFLOW-001-08",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0003383312860036
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -8.104328120650466e-06
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0004397757884417
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CROWD-SYNC-001-02",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 0.49708908669554164,
+          "horizon": "morning",
+          "budget": 5.0,
+          "mean": 0.0012518453909786
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 0.9244999900297057,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.001333290197618
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0011578614059793
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CROWD-SYNC-001-05",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0005920592475789
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0006732209247679
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0007160459209659
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CROWD-WITHDRAWAL-001-01",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0001925560687222
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0006366537898583
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0002172162454191
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-CROWD-WITHDRAWAL-001-02",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 1.638194849442234e-05
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0002318681279881
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -4.90001192392859e-05
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-EXEC-CROSSDAY-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [
+        "exit"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 7.555894921439983e-07,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": 0.1236731700851801
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 2.378106526983813e-06,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.0845848820839667
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0027407358979485
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-EXEC-CROSSDAY-001-02",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [
+        "exit"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 0.00018364369728430266,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": 0.1173848544957702
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 0.0022037725286312105,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.0786394128799637
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0027449334307616
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-EXEC-CROSSDAY-001-04",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [
+        "exit"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "exit",
+          "adjusted_p": 5.097566808760887e-06,
+          "horizon": "scheduled_exit_failure",
+          "budget": 5.0,
+          "mean": 0.0842139976903129
+        },
+        {
+          "role": "exit",
+          "adjusted_p": 5.937842537147474e-06,
+          "horizon": "scheduled_exit_failure",
+          "budget": 2.5,
+          "mean": 0.1190561817697267
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0029127548769538
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-EXEC-CROSSDAY-001-05",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0047743314903381
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": 0.0050398176728384
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0,
+          "horizon": "t1",
+          "budget": null,
+          "mean": 0.0062274700803646
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-INDUSTRY-ALGOFLOW-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "cross"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 0.0028096807195574524,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0173902320033486
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0080554835642199
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": 0.0064556864193444
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-INDUSTRY-ALGOFLOW-001-02",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [
+        "cross"
+      ],
+      "provisional_route": "转学",
+      "recommended_roles": [],
+      "route": "留待旧列去重",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "cross",
+          "adjusted_p": 0.00399269062960007,
+          "horizon": "t3",
+          "budget": null,
+          "mean": -0.0172017369966179
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0083500899090414
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": 0.006583083988446
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BASIS-IM-001-01",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0003110149609607
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0005978480191394
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.000522644590705
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BASIS-IM-001-03",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0001565152130704
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0003917413086286
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0001453032323785
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BASIS-LEAD-002-01",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0002972818298781
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.000720933492858
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 9.783433361684822e-05
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BASIS-LEAD-002-02",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0003187819528061
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0008905382747011
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0003129494878332
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BASIS-LEAD-002-03",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0001451880644258
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0005924666379625
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.000345479771771
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BASIS-LEAD-002-04",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0005847512526709
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0001510992136765
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0004778726072423
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-ETF-LEAD-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "可检验覆盖不足",
+      "max_abs_corr_340": null,
+      "signals": []
+    },
+    {
+      "variant_id": "VAR-ETF-LEAD-001-02",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "可检验覆盖不足",
+      "max_abs_corr_340": null,
+      "signals": []
+    },
+    {
+      "variant_id": "VAR-ETF-LEAD-001-03",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "可检验覆盖不足",
+      "max_abs_corr_340": null,
+      "signals": []
+    },
+    {
+      "variant_id": "VAR-ETF-PRESSURE-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0053841771261272
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0070071419220833
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0,
+          "horizon": "t1",
+          "budget": null,
+          "mean": 0.0038599978822123
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-ETF-PRESSURE-001-02",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": -0.0054561224865804
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": -0.0070139400370169
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0,
+          "horizon": "t1",
+          "budget": null,
+          "mean": 0.0037545371814806
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-ETF-PRESSURE-001-03",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "可检验覆盖不足",
+      "max_abs_corr_340": null,
+      "signals": []
+    },
+    {
+      "variant_id": "VAR-FUT-CURVESTATE-001-07",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.000806241104042
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0008108901968444
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0006022993641438
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FUT-CURVESTATE-001-08",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0005521389957649
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0005001449807661
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0005100621398424
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FUT-CURVESTATE-001-09",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0002640370684805
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0011353799005662
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0002005171668098
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FUT-CURVESTATE-001-10",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0009992689633223
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0005507471981241
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0005177205104893
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FUT-CURVESTATE-001-11",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0006189896735875
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0003044520678968
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0005110009250372
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FUT-CURVESTATE-001-12",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 5.240785918603833e-05
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0005123911589791
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0001451231223169
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FUT-EXPIRYCLOCK-001-01",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0001985610775329
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.000306854397507
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0003056618497228
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-09",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0008827573915868
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0006442978626853
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 5.0,
+          "mean": 0.0007399529054926
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-10",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 7.39957010505801e-05
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0006156146762231
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 8.318254158693025e-05
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-11",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -1.1983862694144398e-05
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0003628941682037
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0001412693015567
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-13",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0007048859371865
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0005538084988197
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 5.0,
+          "mean": 0.0007177318289243
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-14",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0003931054476176
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.000383842157748
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0002533910653987
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-15",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0009312118169432
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0001695981829873
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0007431153982285
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FUTLEAD-DOMINANCE-001-01",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0001584430930932
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0005389864358894
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 7.027502696426406e-05
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FUTLEAD-DOMINANCE-001-02",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0002120164201102
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -2.8935498808647883e-05
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.000201655069911
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FUTLEAD-DOMINANCE-001-03",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0003831621671439
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0008758908061397
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 7.295038019395137e-05
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FUTLEAD-DOMINANCE-001-04",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0005959525651265
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0004504010801801
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0003838602306121
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FUTLEAD-DOMINANCE-001-05",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0003000947759549
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -2.3073159763385583e-05
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.000242155298347
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-FUTLEAD-DOMINANCE-001-06",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0001169240524363
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0001165882681409
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0002194771420956
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BREADTH-CONSTRAINT-001-01",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0002170244278932
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -7.04677858833967e-05
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 9.471095775658811e-05
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BREADTH-CONSTRAINT-001-02",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -8.450371135738677e-05
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.000217542802769
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 8.670582909546216e-05
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BREADTH-CONSTRAINT-001-03",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0004589361679068
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0004387366859653
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0002916917514155
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BREADTH-CONSTRAINT-001-04",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0001289236845833
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0005795152565228
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0002401699689167
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BREADTH-CONSTRAINT-001-05",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0001937304765845
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0001643335074815
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0001528181726259
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BREADTH-CONSTRAINT-001-06",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0001197505759028
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0003045825377029
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0002138105170213
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BREADTH-CONSTRAINT-001-07",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0003304842643568
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0002599601571878
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0004779830263769
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BREADTH-CONSTRAINT-001-08",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0002780243665942
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0004022963920689
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0003716388360362
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BREADTH-CONSTRAINT-001-09",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0001971801639214
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0005223552694526
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0002883214574193
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BREADTH-ONESIDED-001-01",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -8.91284326650251e-05
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.000106422965183
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0002553484742647
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BREADTH-ONESIDED-001-02",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 1.5369767012931882e-05
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 5.902361440929983e-05
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0003589865383075
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BREADTH-ONESIDED-001-03",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -7.132286681119081e-05
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -9.025086423551732e-05
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0002533241771821
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BREADTH-SECTOR-001-01",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0002073378442835
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0001944622970105
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0001205052106332
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-BREADTH-SECTOR-001-02",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0002306374319655
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 8.232364522906249e-05
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -6.821274811134908e-05
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-LIQCOMMON-INDUSTRY-002-01",
+      "scope": "industry",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0001646881603257
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0001749628573376
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 5.0,
+          "mean": 2.592397503618592e-05
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-LIQCOMMON-INDUSTRY-002-02",
+      "scope": "industry",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0004771850864786
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0005545252687884
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0003368141120969
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-LIQUIDITY-COMMON-001-01",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0006305577090059
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0006562960218677
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0002415917511044
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-LIQUIDITY-COMMON-001-02",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0003634933552145
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0003991891082375
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0001186425552468
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-LIQUIDITY-COMMON-001-03",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0005262302116968
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0008434003682268
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0005970880801373
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-LIQUIDITY-COMMON-001-04",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0003953171172386
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0006849961499742
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0002220585504029
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-LIQUIDITY-COMMON-001-05",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0005298280561644
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0007603542399547
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0003922156705459
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-MARKET-ABSORB-001-01",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0003844362578745
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0007788404977162
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0004635838067692
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-MARKET-ABSORB-001-02",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0004336808878869
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0004522956095308
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0004717930231469
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-MARKET-ABSORB-001-03",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 4.987674358043065e-05
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0003023484347755
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0003657213330875
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-MARKET-GAP-001-01",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0009711381527675
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.000431900325279
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0006102879835111
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-MARKET-GAP-001-02",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0005801640792849
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0003196975965613
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0002120129609711
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-MARKET-GAP-001-04",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -4.778326379232257e-05
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0002787239013008
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0001015829497719
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-STYLE-ROTATION-001-01",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0009168648799956
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0007998188409379
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0005306848628905
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-STYLE-ROTATION-001-02",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0008126924616643
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0006624192900657
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0006816791189185
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-STYLE-ROTATION-001-03",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0001782199163998
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0001469670974005
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0004017346899651
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-STYLE-ROTATION-001-04",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0004949353190143
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0013031738772127
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.000572507988003
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-STYLE-ROTATION-001-05",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0001662143114891
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0002102432723499
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": -0.0002799722663291
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-EVENT-AGE-001-01",
+      "scope": "stock",
+      "type": "continuous",
+      "initial_role": "cross",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": null,
+          "mean": 0.0090357253763564
+        },
+        {
+          "role": "main",
+          "adjusted_p": 1.0,
+          "horizon": "close",
+          "budget": null,
+          "mean": 0.0097805157805177
+        },
+        {
+          "role": "cross",
+          "adjusted_p": 1.0,
+          "horizon": "t1",
+          "budget": null,
+          "mean": 0.006398203798492
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-EVENT-CONGESTION-001-01",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -5.346873834363871e-05
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": -0.0002542739874187
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 1.9281173136989216e-05
+        }
+      ]
+    },
+    {
+      "variant_id": "VAR-EVENT-CONGESTION-001-02",
+      "scope": "market",
+      "type": "continuous",
+      "initial_role": "gate",
+      "provisional_oof_roles": [],
+      "provisional_route": "",
+      "recommended_roles": [],
+      "route": "OOF 未过线",
+      "max_abs_corr_340": null,
+      "signals": [
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0005101452683011
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 1.0,
+          "mean": 0.0003048972384941
+        },
+        {
+          "role": "gate",
+          "adjusted_p": 1.0,
+          "horizon": "morning",
+          "budget": 2.5,
+          "mean": 0.0002424495100529
+        }
+      ]
+    }
+  ]
+}
