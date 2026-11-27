@@ -2,6 +2,7 @@
 
 #include <openssl/evp.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <fstream>
@@ -74,6 +75,33 @@ std::unique_ptr<parquet::arrow::FileReader> open_table(const std::shared_ptr<arr
                                            arrow::default_memory_pool()));
 }
 
+BatchStream::BatchStream(const SignedFile& source) {
+    auto input = checked(arrow::io::ReadableFile::Open(path_text(source.path)));
+    const auto size = checked(input->GetSize());
+    require(size > 0 && static_cast<std::uintmax_t>(size) == source.size,
+            "Signed length mismatch: " + path_text(source.path));
+    Digest digest;
+    for (Row offset = 0; offset < size;) {
+        const Row count = std::min<Row>(1 << 20, size - offset);
+        const auto bytes = checked(input->ReadAt(offset, count));
+        require(bytes->size() == count, "Short read: " + path_text(source.path));
+        digest.update(bytes->data(), static_cast<std::size_t>(count));
+        offset += count;
+    }
+    require(digest.finish() == source.hash, "Signed SHA-256 mismatch: " + path_text(source.path));
+    parquet::ArrowReaderProperties properties;
+    properties.set_pre_buffer(false);
+    properties.set_batch_size(8192);
+    parquet::arrow::FileReaderBuilder builder;
+    checked(builder.Open(std::move(input)));
+    file_ = checked(builder.properties(properties)->Build());
+    reader_ = checked(file_->GetRecordBatchReader());
+}
+
+std::shared_ptr<arrow::RecordBatch> BatchStream::next() {
+    return checked(reader_->Next());
+}
+
 Rows::Rows(const std::shared_ptr<arrow::Table>& table) : size(table->num_rows()) {
     for (int i = 0; i < table->num_columns(); ++i) {
         const auto& column = table->column(i);
@@ -88,22 +116,19 @@ const arrow::Array& Rows::array(Text name) const {
     return *found->second;
 }
 bool Rows::present(Text name, Row row) const { return array(name).IsValid(row); }
-Text Rows::text(Text name, Row row) const {
-    const auto& column = array(name);
+Text column_text(const arrow::Array& column, Row row, Text name) {
     if (column.IsNull(row)) throw std::invalid_argument("Null string column: " + std::string(name));
     if (column.type_id() == arrow::Type::STRING) return static_cast<const arrow::StringArray&>(column).GetView(row);
     if (column.type_id() == arrow::Type::LARGE_STRING)
         return static_cast<const arrow::LargeStringArray&>(column).GetView(row);
     throw std::invalid_argument("Invalid string column: " + std::string(name));
 }
-Row Rows::integer(Text name, Row row) const {
-    const auto& column = array(name);
+Row column_integer(const arrow::Array& column, Row row, Text name) {
     if (!column.IsNull(row) && column.type_id() == arrow::Type::INT64)
         return static_cast<const arrow::Int64Array&>(column).Value(row);
     throw std::invalid_argument("Missing or invalid integer column: " + std::string(name));
 }
-double Rows::number(Text name, Row row, double missing) const {
-    const auto& column = array(name);
+double column_number(const arrow::Array& column, Row row, Text name, double missing) {
     if (column.IsNull(row)) return missing;
     if (column.type_id() == arrow::Type::DOUBLE) {
         const auto number = static_cast<const arrow::DoubleArray&>(column).Value(row);
@@ -113,11 +138,15 @@ double Rows::number(Text name, Row row, double missing) const {
         return static_cast<double>(static_cast<const arrow::Int64Array&>(column).Value(row));
     throw std::invalid_argument("Invalid numeric column: " + std::string(name));
 }
-bool Rows::flag(Text name, Row row) const {
-    const auto& column = array(name);
+bool column_flag(const arrow::Array& column, Row row) {
     require(column.IsValid(row) && column.type_id() == arrow::Type::BOOL, "Missing or invalid boolean column");
     return static_cast<const arrow::BooleanArray&>(column).Value(row);
 }
+
+Text Rows::text(Text name, Row row) const { return column_text(array(name), row, name); }
+Row Rows::integer(Text name, Row row) const { return column_integer(array(name), row, name); }
+double Rows::number(Text name, Row row, double missing) const { return column_number(array(name), row, name, missing); }
+bool Rows::flag(Text name, Row row) const { return column_flag(array(name), row); }
 
 std::shared_ptr<arrow::Schema> schema(Text spec) {
     std::istringstream tokens{std::string(spec)};
@@ -135,12 +164,15 @@ std::shared_ptr<arrow::Schema> schema(Text spec) {
     return arrow::schema(fields);
 }
 
-TableWriter::TableWriter(const fs::path& path, Text spec)
+TableWriter::TableWriter(const fs::path& path, Text spec, Row batch_rows)
     : schema_(schema(spec)), stream_(checked(arrow::io::FileOutputStream::Open(path_text(path)))),
-      writer_(writer(schema_, stream_)) {
+      writer_(writer(schema_, stream_)), batch_rows_(batch_rows) {
     for (const auto& field : schema_->fields()) builders_.push_back(checked(arrow::MakeBuilder(field->type())));
 }
 void TableWriter::append(std::initializer_list<Cell> cells) {
+    append(std::span<const Cell>(cells.begin(), cells.size()));
+}
+void TableWriter::append(std::span<const Cell> cells) {
     require(cells.size() == builders_.size(), "Ledger row width differs from schema");
     std::size_t i = 0;
     for (const auto& cell : cells) {
@@ -154,6 +186,7 @@ void TableWriter::append(std::initializer_list<Cell> cells) {
             checked(dynamic_cast<arrow::BooleanBuilder&>(builder).Append(*flag));
         else checked(dynamic_cast<arrow::StringBuilder&>(builder).Append(std::get<Text>(cell)));
     }
+    if (batch_rows_ && builders_.front()->length() >= batch_rows_) flush();
 }
 void TableWriter::flush() {
     if (builders_.front()->length() == 0) return;

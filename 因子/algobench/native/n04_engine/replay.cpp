@@ -13,7 +13,6 @@ namespace {
 constexpr Row minute = 60 * second;
 constexpr Row opening = (9 * 60 + 30) * minute;
 constexpr Row slice = 3 * second;
-constexpr Row max_gap = 9 * second;
 constexpr double tolerance = 1e-6;
 struct Window { Row start, end; };
 constexpr Window entry{opening + 5 * minute, opening + 6 * minute};
@@ -58,32 +57,6 @@ struct Output {
 
 Cell optional_number(double value) { return std::isnan(value) ? Cell{} : Cell{value}; }
 Cell optional_text(Text value) { return value.empty() ? Cell{} : Cell{value}; }
-bool positive(double value) { return std::isfinite(value) && value > 0.; }
-
-Row shares_floor(double quantity) {
-    require(std::isfinite(quantity) && quantity >= -tolerance &&
-            quantity < static_cast<double>(std::numeric_limits<Row>::max()), "Invalid share quantity");
-    return static_cast<Row>(std::floor(std::max(0., quantity)));
-}
-
-Row released_shares(Row shares, Row elapsed, Row duration) {
-    if (elapsed <= 0) return 0;
-    if (elapsed >= duration) return shares;
-    if (shares <= std::numeric_limits<Row>::max() / elapsed) return shares * elapsed / duration;
-    // Preserve floor(shares * elapsed / duration) without overflowing a 64-bit product.
-    Row whole = (shares / duration) * elapsed;
-    Row remainder = 0, numerator = elapsed, quotient = 0;
-    for (Row multiplier = shares % duration; multiplier; multiplier >>= 1) {
-        if (multiplier & 1) {
-            whole += quotient + (remainder + numerator) / duration;
-            remainder = (remainder + numerator) % duration;
-        }
-        quotient = 2 * quotient + (2 * numerator) / duration;
-        numerator = (2 * numerator) % duration;
-    }
-    return whole;
-}
-
 struct Price {
     double factor, open, close, weight, reference, prior;
     bool executable, member, retired;
@@ -141,20 +114,6 @@ Inputs read_days(const Rows& rows) {
     return result;
 }
 
-struct Quote { double price = nan; Row displayed = 0; };
-struct Touch { Quote quote; Row remaining = 0; };
-
-void refresh(Touch& touch, const Quote& quote, bool continuous) {
-    if (continuous && touch.quote.price == quote.price) {
-        const auto increase = std::max<Row>(0, quote.displayed - touch.quote.displayed);
-        // The old remaining size is at most the old displayed size.
-        touch.remaining = std::min(quote.displayed, touch.remaining + increase);
-    } else {
-        touch.remaining = quote.displayed;
-    }
-    touch.quote = quote;
-}
-
 struct Tick {
     Row clock, left, volume = 0;
     double last, cumulative_volume, cumulative_amount, vwap = nan;
@@ -186,16 +145,11 @@ Market market_day(const Rows& rows, Row offset, Row end, const std::vector<std::
             auto& tick = ticks[i];
             const auto& prev = ticks[i - 1];
             require(tick.clock > prev.clock, "Duplicate market date/code/clock");
-            if (tick.clock - prev.clock > max_gap) continue;
-            const double volume = tick.cumulative_volume - prev.cumulative_volume;
-            const double amount = tick.cumulative_amount - prev.cumulative_amount;
-            if (!positive(volume) || !positive(amount) || volume != std::floor(volume) ||
-                !positive(prev.last) || !positive(tick.last)) continue;
-            const double vwap = amount / volume;
-            if (vwap < std::min(prev.last, tick.last) * .8 || vwap > std::max(prev.last, tick.last) * 1.2) continue;
-            tick.left = prev.clock;
-            tick.volume = shares_floor(volume);
-            tick.vwap = vwap;
+            const auto tape = tape_bucket(prev.clock, tick.clock, prev.last, tick.last,
+                tick.cumulative_volume - prev.cumulative_volume, tick.cumulative_amount - prev.cumulative_amount);
+            tick.left = tape.left;
+            tick.volume = tape.volume;
+            tick.vwap = tape.vwap;
         }
     }
     return market;
@@ -726,10 +680,10 @@ void Book::settle(const Day& day, Text stage) {
 }
 
 std::shared_ptr<arrow::Table> signed_table(const Json& manifest, const fs::path& root, const std::string& name) {
-    const auto& entry = manifest.at("artifacts").at(name);
-    const auto length = entry.at("bytes").get<std::uintmax_t>();
+    const auto& artifact = manifest.at("artifacts").at(name);
+    const auto length = artifact.at("bytes").get<std::uintmax_t>();
     require(length > 0 && length <= (256ULL << 20), "Signed source exceeds the input envelope: " + name);
-    auto file = open_table(signed_payload(root / (name + ".parquet"), entry.at("sha256").get<std::string>(), length));
+    auto file = open_table(signed_payload(root / (name + ".parquet"), artifact.at("sha256").get<std::string>(), length));
     return checked(checked(file->ReadTable())->CombineChunks());
 }
 
@@ -743,7 +697,6 @@ struct FixedFill { Row shares = 0; double amount = 0.; };
 std::vector<FixedFill> fixed_orders(const std::vector<Tick>& ticks, const std::vector<FixedOrder>& orders,
                                     Text scenario) {
     const bool aggressive = scenario == "opposite_twap", queued = scenario == "own_queue_twap";
-    struct Queue { double price = nan; Row ahead = 0, ready = 0; };
     std::array<Queue, 2> posted{};
     std::array<Touch, 2> book{};
     std::vector<FixedFill> totals(orders.size());
@@ -779,15 +732,10 @@ std::vector<FixedFill> fixed_orders(const std::vector<Tick>& ticks, const std::v
                 size = std::min(size, touch.remaining);
             } else if (queued) {
                 auto& queue = posted[own];
-                const bool same_price = queue.price == price;
                 if (eligible[own] < 0) {
-                    const bool compatible = positive(tick.bid.price) && positive(tick.ask.price) &&
-                        tick.bid.price < tick.ask.price && same_price && positive(tick.vwap) &&
-                        queue.ready <= tick.left && static_cast<double>(o.side) * (tick.vwap - price) <= 0.;
-                    const Row cleared = compatible ? std::min(queue.ahead, tick.volume) : 0;
-                    eligible[own] = compatible ? tick.volume - cleared : 0;
-                    queue = Queue{price, same_price ? queue.ahead - cleared : touch.quote.displayed,
-                                  same_price ? queue.ready : tick.clock};
+                    eligible[own] = queue_flow(queue, touch.quote, tick.clock, {tick.left, tick.volume, tick.vwap},
+                        positive(tick.bid.price) && positive(tick.ask.price) && tick.bid.price < tick.ask.price,
+                        o.side).eligible;
                 }
                 size = std::min(size, eligible[own]);
                 if (tick.left < arrival) size = 0;
