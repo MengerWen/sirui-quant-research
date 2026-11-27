@@ -102,7 +102,7 @@ public:
     void close();
 private:
     std::shared_ptr<arrow::Schema> schema_;
-    std::shared_ptr<arrow::io::FileOutputStream> stream_;
+    std::shared_ptr<arrow::io::OutputStream> stream_;
     std::unique_ptr<parquet::arrow::FileWriter> writer_;
     std::vector<std::unique_ptr<arrow::ArrayBuilder>> builders_;
     Row batch_rows_;

@@ -120,10 +120,70 @@ void execution_config() {
     }
 }
 
+// Enumerate the small binding block, with any uncoupled names fixed at their caps.
+void binding_box(std::vector<AllocationCandidate> names, double cash,
+                 std::vector<ExposureBox> boxes, std::size_t free_names = 0) {
+    const auto constrained = names.size();
+    for (std::size_t i = 0; i < free_names; ++i)
+        names.push_back({0., 10., {{12, 10.}}, std::vector<double>(boxes.size())});
+    std::vector<Row> lots(names.size(), 12), reference;
+    double best = -1.;
+    const auto visit = [&](const auto& recur, std::size_t i) -> void {
+        if (i < constrained) {
+            Row cap = 0;
+            for (const auto& t : names[i].curve) cap += t.lots;
+            for (lots[i] = 0; lots[i] <= cap; ++lots[i]) recur(recur, i + 1);
+            return;
+        }
+        double cost = 0., net = 0.;
+        std::vector<double> exposure(boxes.size());
+        for (std::size_t j = 0; j < names.size(); ++j) {
+            cost += static_cast<double>(lots[j]) * names[j].lot_cash;
+            for (std::size_t k = 0; k < boxes.size(); ++k)
+                exposure[k] += static_cast<double>(lots[j]) * names[j].exposure_per_lot[k];
+            auto left = lots[j];
+            for (const auto& t : names[j].curve) {
+                const auto count = std::min(left, t.lots);
+                net += static_cast<double>(count) * names[j].lot_cash * t.net_bp / 10000.;
+                left -= count;
+            }
+        }
+        if (cost > cash) return;
+        for (std::size_t k = 0; k < boxes.size(); ++k)
+            if (exposure[k] < boxes[k].lower - 1e-12 || exposure[k] > boxes[k].upper + 1e-12) return;
+        if (net > best) { best = net; reference = lots; }
+    };
+    visit(visit, 0);
+    const auto result = allocate(names, cash, boxes, 64);
+    require(result.feasible && result.lots == reference, "Binding box disagrees with exhaustive integer lots");
+    near(result.net_yuan, best, "Binding box exhaustive net yuan");
+    require(result.search_nodes <= 32,
+        "Binding box must certify in at most 32 nodes, got " + std::to_string(result.search_nodes));
+    rejects([&] { allocate(names, cash, boxes, 1); }, "Cannot certify integer allocation within search_nodes");
+}
+
+void binding_boxes() {
+    binding_box({{0., 100., {{4, 60.}}, {.04}}, {0., 100., {{3, 53.}}, {.05}}},
+        3000., {{0., .139}}, 8);
+    binding_box({{0., 100., {{4, 60.}}, {.04, 0.}}, {0., 100., {{3, 53.}}, {.05, 0.}},
+                 {0., 100., {{3, 47.}}, {0., .06}}, {0., 100., {{4, 31.}}, {0., .04}}},
+        3000., {{0., .139}, {0., .126}}, 8);
+    binding_box({{0., 100., {{2, 70.}, {2, 49.}}, {.06, 0., .12, -.10}},
+                 {0., 121., {{3, 55.}}, {.04, 0., -.08, .03}},
+                 {0., 137., {{4, 36.}}, {0., .06, -.02, .08}},
+                 {0., 167., {{3, 23.}}, {0., .09, .05, -.11}}},
+        590., {{0., .13}, {0., .11}, {.01, .17}, {-.16, -.03}});
+    // The feasible improvement over cash greedy is smaller than LP pivot
+    // tolerance. Only the independently buffered upper bound can prune it.
+    binding_box({{0., 6., {{1, 10.0000000000001}}, {.05}}, {0., 5., {{2, 6.000000000001}}, {.06}}},
+        10., {{0., .12}});
+}
+
 void optimizer() {
+    binding_boxes();
     const std::vector<AllocationCandidate> kkt{{0., 100., {{2, 50.}, {2, 25.}}, {}},
         {0., 100., {{2, 40.}, {1, 20.}}, {}}};
-    const auto equal = allocate(kkt, 500., {}, 2000);
+    const auto equal = allocate(kkt, 500., {}, 1);
     require(equal.feasible && equal.lots == std::vector<Row>{3, 2}, "Water-fill allocation");
     near(equal.cash, 500., "Cash upper bound");
     const double lambda = 25.;

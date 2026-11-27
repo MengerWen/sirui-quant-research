@@ -1,5 +1,7 @@
 #include "parquet.hpp"
 
+#include <arrow/io/buffered.h>
+
 #include <openssl/evp.h>
 
 #include <algorithm>
@@ -35,7 +37,7 @@ private:
 };
 
 std::unique_ptr<parquet::arrow::FileWriter> writer(const std::shared_ptr<arrow::Schema>& type,
-                                                  const std::shared_ptr<arrow::io::FileOutputStream>& stream) {
+                                                  const std::shared_ptr<arrow::io::OutputStream>& stream) {
     const auto storage = parquet::WriterProperties::Builder().compression(parquet::Compression::ZSTD)->build();
     const auto arrow_type = parquet::ArrowWriterProperties::Builder().store_schema()->build();
     return checked(parquet::arrow::FileWriter::Open(*type, arrow::default_memory_pool(), stream, storage, arrow_type));
@@ -165,7 +167,8 @@ std::shared_ptr<arrow::Schema> schema(Text spec) {
 }
 
 TableWriter::TableWriter(const fs::path& path, Text spec, Row batch_rows)
-    : schema_(schema(spec)), stream_(checked(arrow::io::FileOutputStream::Open(path_text(path)))),
+    : schema_(schema(spec)), stream_(checked(arrow::io::BufferedOutputStream::Create(
+          64 * 1024, arrow::default_memory_pool(), checked(arrow::io::FileOutputStream::Open(path_text(path)))))),
       writer_(writer(schema_, stream_)), batch_rows_(batch_rows) {
     for (const auto& field : schema_->fields()) builders_.push_back(checked(arrow::MakeBuilder(field->type())));
 }
