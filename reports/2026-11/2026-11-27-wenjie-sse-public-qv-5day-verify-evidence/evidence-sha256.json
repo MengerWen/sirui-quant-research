@@ -1,0 +1,11 @@
+{
+  "summary.json": "9e67347651e15508efb336c22fbff90e00ea3b13969632f307d168d26d740bc1",
+  "summary.md": "f6adf9c0458d63cf5fda1466eb2743f17aa89dadd5c79e2073b9b429f4bd7317",
+  "signature-diagnostics.json": "ee491dfc6e80b3fa2141a7896d82a6cffa0903aa63803fdbaae3d704c8639df1",
+  "build-guard.log": "a5b437f51513db8330cde9b4cd27889fd4e8d13959c652421cdefa9d7e9b73e4",
+  "build-guard.json": "e2dd99f568dfb2b7a68c265ea743b7a05ebaa0f14462b9e7baddc7843bcdb612",
+  "strict-guard.json": "7b57eb6910fcd6ce724468423e721952d94124540db119c10bf7f8ab34923184",
+  "public_qv-guard.json": "8ef0b4bd40d8650f5d79515e6cce1374e634b7a06db5a75c2a4bad2435e28cc0",
+  "strict-campaign.json": "fa388aa33597a3e353c6cd665ff30008c0dbe57d8b80eabc1e7ebe97bfcb4c57",
+  "public_qv-campaign.json": "88cefaf1f54f62a8dbb36adba15858ef651fc84c9fbf1d2b1b1a9f66468550ad"
+}

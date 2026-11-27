@@ -1,0 +1,241 @@
+{
+  "argv": [
+    "/bin/bash",
+    "-euc",
+    "cmake=$1; ctest=$2; src=$3; root=$4; pocket=$5; blas=$6; flags=$7\n    \"$cmake\" -S \"$src\" -B \"$root/build\" -G Ninja -DCMAKE_BUILD_TYPE=Release \\\n      -DCMAKE_CXX_COMPILER=/usr/bin/g++-15 -DCMAKE_ASM_COMPILER=/usr/bin/gcc-15 \"-DCMAKE_CXX_FLAGS=$flags\" \\\n      -DSSE340_BUILD_DRIVER=ON -DSSE340_BUILD_CONTRACT_FIXTURE=ON -DDORIS_STREAM_BUILD_LIVE=ON \\\n      -DSIRUI_BUILD_POLISH=OFF -DSIRUI_BUILD_POLISH_ISA=generic -DSIRUI_BUILD_POLISH_LTO=OFF \\\n      -DSIRUI_BUILD_POLISH_PGO=off -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \\\n      \"-DCMAKE_BUILD_RPATH=$SIRUI_CPP_BUILD_RPATH;$blas\" \"-DSIRUI_ARROW_ROOT=$SIRUI_ARROW_ROOT\" \\\n      \"-DDORIS_ARROW_SDK=$SIRUI_ARROW_ROOT\" \"-DARROW_INCLUDE=$SIRUI_ARROW_ROOT/include\" \\\n      \"-DARROW_LIBRARY=$SIRUI_ARROW_ROOT/lib/libarrow.so\" \"-DPOCKETFFT_SOURCE=$pocket\" \\\n      \"-DSVML_SOURCE=$root/deps/numpy-svml\" \"-DSCIPY_LSAP_SOURCE=$root/deps/scipy-lsap\" \\\n      \"-DOPENBLAS_LIBRARY=$blas/libscipy_openblas64_-32a4b2a6.so\"\n    \"$cmake\" --build \"$root/build\" --parallel 12\n    \"$ctest\" --test-dir \"$root/build\" --no-tests=error --output-on-failure\n  ",
+    "_",
+    "/home/wenjie/src/buildtools-local/cmake/data/bin/cmake",
+    "/home/wenjie/src/buildtools-local/cmake/data/bin/ctest",
+    "/tmp/wenjie-sse-public-qv-20261127-1513-linea/repo/因子/algobench/experiments/sse340_cpp",
+    "/tmp/wenjie-sse-public-qv-20261127-1513-linea",
+    "/tmp/wenjie-cpp-migration-20261123-01a2090a/cancel-phase-lag-table-deps",
+    "/tmp/wenjie-cpp-migration-20261122-01a200ec/oracle/site-packages/numpy.libs",
+    "-DSZSE344_NATIVE_SCORING -DSZSE344_OPENING_PHASE -DSZSE344_DEPTH_SVML -DSZSE344_F40_MATCHING -DSZSE344_OPENING_CANDIDATES -Wno-error=deprecated-declarations -march=x86-64 -mtune=generic -fno-fast-math -ffp-contract=off"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 76.44309878721833,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "/bin/bash",
+      "-euc",
+      "cmake=$1; ctest=$2; src=$3; root=$4; pocket=$5; blas=$6; flags=$7\n    \"$cmake\" -S \"$src\" -B \"$root/build\" -G Ninja -DCMAKE_BUILD_TYPE=Release \\\n      -DCMAKE_CXX_COMPILER=/usr/bin/g++-15 -DCMAKE_ASM_COMPILER=/usr/bin/gcc-15 \"-DCMAKE_CXX_FLAGS=$flags\" \\\n      -DSSE340_BUILD_DRIVER=ON -DSSE340_BUILD_CONTRACT_FIXTURE=ON -DDORIS_STREAM_BUILD_LIVE=ON \\\n      -DSIRUI_BUILD_POLISH=OFF -DSIRUI_BUILD_POLISH_ISA=generic -DSIRUI_BUILD_POLISH_LTO=OFF \\\n      -DSIRUI_BUILD_POLISH_PGO=off -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \\\n      \"-DCMAKE_BUILD_RPATH=$SIRUI_CPP_BUILD_RPATH;$blas\" \"-DSIRUI_ARROW_ROOT=$SIRUI_ARROW_ROOT\" \\\n      \"-DDORIS_ARROW_SDK=$SIRUI_ARROW_ROOT\" \"-DARROW_INCLUDE=$SIRUI_ARROW_ROOT/include\" \\\n      \"-DARROW_LIBRARY=$SIRUI_ARROW_ROOT/lib/libarrow.so\" \"-DPOCKETFFT_SOURCE=$pocket\" \\\n      \"-DSVML_SOURCE=$root/deps/numpy-svml\" \"-DSCIPY_LSAP_SOURCE=$root/deps/scipy-lsap\" \\\n      \"-DOPENBLAS_LIBRARY=$blas/libscipy_openblas64_-32a4b2a6.so\"\n    \"$cmake\" --build \"$root/build\" --parallel 12\n    \"$ctest\" --test-dir \"$root/build\" --no-tests=error --output-on-failure\n  ",
+      "_",
+      "/home/wenjie/src/buildtools-local/cmake/data/bin/cmake",
+      "/home/wenjie/src/buildtools-local/cmake/data/bin/ctest",
+      "/tmp/wenjie-sse-public-qv-20261127-1513-linea/repo/因子/algobench/experiments/sse340_cpp",
+      "/tmp/wenjie-sse-public-qv-20261127-1513-linea",
+      "/tmp/wenjie-cpp-migration-20261123-01a2090a/cancel-phase-lag-table-deps",
+      "/tmp/wenjie-cpp-migration-20261122-01a200ec/oracle/site-packages/numpy.libs",
+      "-DSZSE344_NATIVE_SCORING -DSZSE344_OPENING_PHASE -DSZSE344_DEPTH_SVML -DSZSE344_F40_MATCHING -DSZSE344_OPENING_CANDIDATES -Wno-error=deprecated-declarations -march=x86-64 -mtune=generic -fno-fast-math -ffp-contract=off"
+    ],
+    "end_epoch": 1795792681.9872625,
+    "exit_code": 0,
+    "raw_wall_seconds": 76.44308717548847,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1795792605.5441735
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-11-27T15:18:02.337512Z",
+  "exit_code": 0,
+  "git_revision": "94861ba578eb0b2c4769a7e967629a0fc2f3ad17",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": "90G",
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "sse-public-qv-build",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 23015259,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 23015259,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 22312275968
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.29 avg60=0.25 avg300=0.06 total=29462728151\nfull avg10=0.29 avg60=0.25 avg300=0.06 total=29232101248",
+    "start": "some avg10=0.01 avg60=0.02 avg300=0.00 total=29462381900\nfull avg10=0.01 avg60=0.02 avg300=0.00 total=29231755335"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 4.237179734267261,
+    "cpu_system_seconds": 28.713864,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 324.961945,
+    "cpu_user_seconds": 296.248081,
+    "io_read_bytes": 52785152,
+    "io_read_operations": 717410,
+    "io_write_bytes": 0,
+    "io_write_operations": 232199,
+    "memory_current_end_bytes": 207912960,
+    "memory_peak_bytes": 6182707200,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 76.69298103451729
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 6182707200,
+  "scope_unit": "guard-sse-public-qv-build-5e24734c.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-11-27T15:16:45.381333Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 76.69298103451729,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-11-27T08:57:00+08:00",
+        "missing_started": "2026-11-27T08:52:00+08:00",
+        "thaw": "2026-11-27T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/tmp/wenjie-sse-public-qv-20261127-1513-linea/guard-runtime/trading-events/guard-sse-public-qv-build-5e24734c.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.000292,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 60.0,
+    "cpu_progress": {
+      "enabled": false,
+      "last_observed_delta_usec": null,
+      "marks": 0,
+      "min_delta_usec": null,
+      "usage_baseline_usec": null
+    },
+    "enabled": true,
+    "idle_seconds": 0.3388095982372761,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-11-27T15:18:01.985982Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 7200.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

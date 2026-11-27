@@ -1,0 +1,153 @@
+{
+  "checked_at": "2026-11-27T23:23:28.788732+08:00",
+  "doris_api_limit": 2,
+  "doris_config_sha256": "f09f6fb04450ecff3e6810a5f36a1fdf427d23aa0b753d003ab103ac31a0d774",
+  "doris_file_limit": 2,
+  "git_worktrees": [
+    "worktree /home/wenjie/src/sirui-quant-research",
+    "HEAD 9ce8f61f989624b2fa7fde059fb8c6da0e465f5f",
+    "branch refs/heads/main",
+    "",
+    "worktree /tmp/wenjie-sse-calibration-01a20b73/f40-fill-native-worktree",
+    "HEAD bc4957bb5e2905a67631753e5720ce3ceb01dc83",
+    "detached",
+    "",
+    "worktree /tmp/wenjie-sse-calibration-01a20b73/lookup-arrow-worktree",
+    "HEAD d06a038c26c3777c89e33e2ac54ec33558dd81d8",
+    "detached",
+    "",
+    "worktree /tmp/wenjie-sse-calibration-01a20b73/p75-r02-worktree",
+    "HEAD 48841fe7d3a6eb02c5a8e2b438f976a615bfe9e2",
+    "detached"
+  ],
+  "process_audit": {
+    "examined": 6,
+    "mounts": [],
+    "processes": [],
+    "unit_files": [],
+    "units": [],
+    "user_manager_and_pam": [
+      {
+        "comm": "systemd",
+        "pid": 77727
+      },
+      {
+        "comm": "(sd-pam)",
+        "pid": 77729
+      }
+    ]
+  },
+  "quota_exit_code": 0,
+  "quota_output": [
+    "quota: Cannot stat() mounted device tmpfs: No such file or directory",
+    "quota: Cannot stat() mounted device tmpfs: No such file or directory",
+    "Disk quotas for user wenjie (uid 1005): ",
+    "     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace",
+    "      /dev/sdi2 8262340  10000000 10000000          151950       0       0        "
+  ],
+  "remaining_task_mounts": 0,
+  "remaining_task_processes": 0,
+  "remaining_task_scopes": 0,
+  "remaining_task_services": 0,
+  "remaining_task_timers": 0,
+  "s3": {
+    "bytes": 0,
+    "incomplete_uploads": 0,
+    "objects": 0,
+    "prefix": "usage/wenjie/scratch/sirui/ephemeral/sse-public-qv-20261127-1513-linea/",
+    "versions": 0
+  },
+  "server_git_branch": "main",
+  "server_git_clean": true,
+  "server_git_head": "9ce8f61f989624b2fa7fde059fb8c6da0e465f5f",
+  "server_origin_main": "9ce8f61f989624b2fa7fde059fb8c6da0e465f5f",
+  "storage_reference_checks": {
+    "formal_index": "/home/wenjie/hdd-store/outputs/sirui/formal-results",
+    "formal_index_entries_checked": 57,
+    "hits": {
+      "formal_index": [],
+      "registries": [],
+      "repo": []
+    },
+    "legacy_dangling_disjoint": [
+      {
+        "first_missing": "/home/wenjie/src/sirui-quant-research-archive-open3m-derived-20260806",
+        "link": "03_derived_research/3m_directional_variants_20260105_20260701__source_code_archive",
+        "target": "/home/wenjie/src/sirui-quant-research-archive-open3m-derived-20260806"
+      },
+      {
+        "first_missing": "/home/wenjie/hdd-store/scratch/sirui/open3m-interday-count-comparison",
+        "link": "03_derived_research/3m_interday_runtime_scratch__preserved",
+        "target": "/home/wenjie/hdd-store/scratch/sirui/open3m-interday-count-comparison"
+      },
+      {
+        "first_missing": "/home/wenjie/sirui-fixed-history-runs",
+        "link": "02_required_dependencies/3m_2025_2026_runtime__local_required",
+        "target": "/home/wenjie/sirui-fixed-history-runs/open3m_fixed_history_20250102_20260731_20260804T093315Z_a429f9f9_5952f3e4"
+      },
+      {
+        "first_missing": "/home/wenjie/sirui-fixed-history-runs",
+        "link": "02_required_dependencies/3m_2026YTD_runtime__local_required",
+        "target": "/home/wenjie/sirui-fixed-history-runs/open3m_fixed_history_20260105_latest_20260803T032516Z_a429f9f9_38d65485"
+      },
+      {
+        "first_missing": "/home/wenjie/hdd-store/scratch/sirui/open3m-continuous-feasibility",
+        "link": "02_required_dependencies/3m_Q2_resume_evidence_064401__required",
+        "target": "/home/wenjie/hdd-store/scratch/sirui/open3m-continuous-feasibility/open3m_evaluation_full_resume_20260730T064401Z_a429f9f9_339fc893"
+      },
+      {
+        "first_missing": "/home/wenjie/hdd-store/scratch/sirui/open3m-continuous-feasibility",
+        "link": "02_required_dependencies/3m_Q2_resume_evidence_093338__required",
+        "target": "/home/wenjie/hdd-store/scratch/sirui/open3m-continuous-feasibility/open3m_evaluation_full_resume_20260730T093338Z_a429f9f9_979d16ce"
+      },
+      {
+        "first_missing": "/home/wenjie/hdd-store/scratch/sirui/open3m-continuous-feasibility",
+        "link": "02_required_dependencies/3m_Q2_resume_evidence_141659__required",
+        "target": "/home/wenjie/hdd-store/scratch/sirui/open3m-continuous-feasibility/open3m_evaluation_full_resume_20260730T141659Z_a429f9f9_bed5da05"
+      },
+      {
+        "first_missing": "/home/wenjie/hdd-store/scratch/sirui/open3m-continuous-feasibility",
+        "link": "02_required_dependencies/3m_Q2_runtime_bundle_and_evidence__required",
+        "target": "/home/wenjie/hdd-store/scratch/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9"
+      },
+      {
+        "first_missing": "/home/wenjie/sirui-fixed-history-runs",
+        "link": "02_required_dependencies/3m_backing_20260105_20260716__local_runtime_required",
+        "target": "/home/wenjie/sirui-fixed-history-runs/open3m_fixed_history_20260105_latest_20260802T171303Z_a429f9f9_aec963cc"
+      },
+      {
+        "first_missing": "/home/wenjie/sirui-interval-runs",
+        "link": "02_required_dependencies/3m_interval_runtime_20260330_20260716__local_required",
+        "target": "/home/wenjie/sirui-interval-runs/open3m_interval_20260330_20260716_20260731T063604Z_a429f9f9_9fa7ed90"
+      },
+      {
+        "first_missing": "/home/wenjie/hdd-store/scratch/sirui/open3m-continuous-feasibility",
+        "link": "02_required_dependencies/3m_kernel_calibration_scratch__required",
+        "target": "/home/wenjie/hdd-store/scratch/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155"
+      },
+      {
+        "first_missing": "/home/wenjie/hdd-store/scratch/sirui/open5m-calibration",
+        "link": "02_required_dependencies/5m_calibration_scratch__required",
+        "target": "/home/wenjie/hdd-store/scratch/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169"
+      },
+      {
+        "first_missing": "/home/wenjie/hdd-store/scratch/sirui/open5m_count_proxy_bank",
+        "link": "02_required_dependencies/5m_formal_runtime_scratch__required",
+        "target": "/home/wenjie/hdd-store/scratch/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443"
+      }
+    ],
+    "native_index_checks": [
+      {
+        "exact_keys_absent": true,
+        "filesystem": "fuse.s3fs",
+        "link": "sse340-baseline-v1",
+        "prefix": "outputs/sirui/sse340-20261108-01a1bb92/search/",
+        "prefix_contents_present": true
+      }
+    ],
+    "registries": [
+      "/home/wenjie/.local/state/sirui/large-artifact-retention"
+    ]
+  },
+  "tmp_exists": false
+}

@@ -1,0 +1,16 @@
+{
+  "released_at": "2026-11-27T23:22:58.945965+08:00",
+  "lock": "wenjie_compute_guard",
+  "previous_holder": "M3-LineA-sse-public-qv-5day",
+  "holder": null,
+  "acquired_at": null,
+  "unchanged_locks": [
+    "dashboard_main_merge",
+    "research_main_merge",
+    "root_main_merge",
+    "wangly_compute_guard"
+  ],
+  "bom_preserved": true,
+  "before_sha256": "c2cd6ffe4ac127c83c23591ef31d9489895e7d3c28717282ecf58a2f977a01be",
+  "after_sha256": "5bf23a9b3fdf41f20469747f9f13c37858ee90b89e115a1e67d2620a3a1dd510"
+}
