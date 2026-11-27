@@ -12,6 +12,7 @@ namespace b2 {
 class PrioritySlotPool {
 public:
     enum class StockClass { heavy, normal, light };
+    static constexpr std::uint64_t heavy_stock_bytes = 8 * gib;
     using Work = std::function<void()>;
     using Buffers = std::vector<std::shared_ptr<arrow::Buffer>>;
     using Score = std::function<void(const Work& input_ready)>;
@@ -59,6 +60,8 @@ public:
 
 private:
     using Clock = std::chrono::steady_clock;
+    // Track S checks for this many idle permits before starting bounded BBO and F40.
+    static constexpr unsigned native_overlap_helpers = 13;
     struct Stock {
         std::uint64_t bytes, score_bytes;
         Buffers buffers;
@@ -87,6 +90,8 @@ private:
     bool scoring_admitted(const Stock& stock) const;
     bool priority_waiting() const;
     bool take_slots(unsigned count);
+    bool take_scoring_slots(unsigned count, bool probe_only = false);
+    void return_slots(unsigned count);
     template<class Ready> void wait_for_slots(std::unique_lock<std::mutex>& lock, Ready ready);
     Day& day(std::size_t index);
 
@@ -105,6 +110,7 @@ private:
     double overlap_ = 0, publish_overlap_ = 0, extraction_overlap_ = 0, cross_day_overlap_ = 0;
     unsigned active_ = 0, peak_slots_ = 0, resident_ = 0, peak_resident_ = 0;
     unsigned protected_slots_ = 0;
+    unsigned overlap_scoring_slots_ = 0;
     unsigned service_waiters_ = 0, scoring_ = 0, peak_scoring_ = 0, publishing_ = 0, peak_publishing_ = 0;
     std::uint64_t memory_ = 0, graph_memory_ = 0, peak_memory_ = 0, memory_waits_ = 0;
     std::uint64_t scoring_shared_memory_waits_ = 0, scoring_day_memory_waits_ = 0;
@@ -113,7 +119,7 @@ private:
     std::uint64_t protected_stock_starts_ = 0;
     std::uint64_t borrowed_ = 0, borrowed_during_heavy_ = 0, returned_ = 0;
     std::optional<std::size_t> extracting_;
-    bool closed_ = false, stopped_ = false;
+    bool stock_overlap_active_ = false, closed_ = false, stopped_ = false;
     std::exception_ptr error_;
     std::stop_source stop_;
     std::vector<std::jthread> workers_;

@@ -26,6 +26,23 @@ bool PrioritySlotPool::take_slots(unsigned count) {
     return false;
 }
 
+bool PrioritySlotPool::take_scoring_slots(unsigned count, bool probe_only) {
+    const auto retained = std::min(count, overlap_scoring_slots_);
+    if (!take_slots(count - retained)) return false;
+    if (!probe_only) overlap_scoring_slots_ -= retained;
+    else if (count > retained) permits_.release(count - retained);
+    return true;
+}
+
+void PrioritySlotPool::return_slots(unsigned count) {
+    if (stock_overlap_active_ && scoring_ + overlap_scoring_slots_ < slots_ - native_overlap_helpers) {
+        const auto retained = std::min(count, slots_ - native_overlap_helpers - scoring_ - overlap_scoring_slots_);
+        overlap_scoring_slots_ += retained;
+        count -= retained;
+    }
+    if (count) permits_.release(count);
+}
+
 template<class Ready>
 void PrioritySlotPool::wait_for_slots(std::unique_lock<std::mutex>& lock, Ready ready) {
     for (;;) {
@@ -166,6 +183,8 @@ void PrioritySlotPool::ready() {
 }
 
 bool PrioritySlotPool::scoring_admitted(const Stock& stock) const {
+    if (stock_overlap_active_)
+        return scoring_ + stock.slots <= slots_ - native_overlap_helpers;
     // 重股活跃时，股票评分工位软上限为总工位的三分之一。
     // 普通股连续补位，其余工位可供原生助手和取数使用。
     // 小池或多工位股票至少能派出一个，取数工位仍由共享信号量约束。
@@ -196,10 +215,18 @@ auto PrioritySlotPool::try_stock_overlap(std::size_t index, std::uint64_t minimu
     const auto shared_free = bytes_ - memory_;
     const auto free = std::min(day_free, shared_free);
     const auto queued = pending_graphs_.empty() ? 0 : *pending_graphs_.rbegin();
-    // Reserve bytes after releasing the input pages and leave room for queued graphs.
-    // The scorer borrows its worker from the same semaphore at the graph boundary.
-    if (service_waiters_ || queued > free || minimum_bytes > free - queued) return {};
-    const auto extra_bytes = std::min(desired_bytes, free - queued);
+    if (stock_overlap_active_ || slots_ <= native_overlap_helpers || service_waiters_
+            || queued > free || minimum_bytes > free - queued) return {};
+    // A1 can deliver the priority symbol before any ordinary scores are queued.
+    // Leave room for the ordinary lanes even when the queue is still empty.
+    const auto ordinary_slots = slots_ - native_overlap_helpers - 1;
+    const auto headroom = std::max(queued, std::min(ordinary_slots * heavy_stock_bytes, free - minimum_bytes));
+    const auto extra_bytes = std::min(desired_bytes, free - headroom);
+    stock_overlap_active_ = true;
+    // Keep idle scoring lanes out of the native semaphore so a helper cannot
+    // take them between ordinary stocks. A1 and native work still share the rest.
+    while (scoring_ + overlap_scoring_slots_ < slots_ - native_overlap_helpers && permits_.try_acquire())
+        ++overlap_scoring_slots_;
     item.compute_bytes += extra_bytes;
     graph_memory_ += extra_bytes;
     admit(extra_bytes);
@@ -211,6 +238,11 @@ void PrioritySlotPool::release_stock_overlap(std::size_t index, std::uint64_t by
     day(index).compute_bytes -= bytes;
     graph_memory_ -= bytes;
     memory_ -= bytes;
+    stock_overlap_active_ = false;
+    if (overlap_scoring_slots_) {
+        permits_.release(overlap_scoring_slots_);
+        overlap_scoring_slots_ = 0;
+    }
     changed_.notify_all();
 }
 
@@ -252,7 +284,7 @@ void PrioritySlotPool::release_extraction(unsigned slots, std::uint64_t bytes) {
     const std::lock_guard lock(lock_);
     observe();
     active_ -= slots;
-    permits_.release(slots);
+    return_slots(slots);
     memory_ -= bytes;
     extracting_.reset();
     changed_.notify_all();
@@ -330,7 +362,7 @@ void PrioritySlotPool::worker() {
                 const bool shared_full = candidate.bytes > bytes_ - memory_;
                 const bool day_full = candidate.bytes > item.compute_limit - item.compute_bytes;
                 if (!shared_full && !day_full) {
-                    if (take_slots(candidate.slots)) return true;
+                    if (take_scoring_slots(candidate.slots)) return true;
                     waiting_for_core = true;
                     return false;
                 }
@@ -341,8 +373,7 @@ void PrioritySlotPool::worker() {
                     scoring_day_memory_waits_ += day_full;
                     // Heavy native helpers borrow permits outside active_.
                     // Record whether the reservation is the only observed gate.
-                    if (take_slots(candidate.slots)) {
-                        permits_.release(candidate.slots);
+                    if (take_scoring_slots(candidate.slots, true)) {
                         ++scoring_memory_with_idle_permit_waits_;
                     } else {
                         ++scoring_memory_with_busy_permit_waits_;
@@ -406,8 +437,8 @@ void PrioritySlotPool::worker() {
             if (stock.protect_borrowing) protected_slots_ -= stock.slots;
             returned_ += borrowed && days_.front().index != index;
             active_ -= stock.slots;
-            permits_.release(stock.slots);
             scoring_ -= stock.slots;
+            return_slots(stock.slots);
             memory_ -= stock.bytes;
             graph_memory_ -= stock.bytes;
             release_input_locked(stock.buffers);

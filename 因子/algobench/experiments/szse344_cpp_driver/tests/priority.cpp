@@ -397,6 +397,54 @@ void same_day_borrowing() {
         "overlapping heavy and ordinary stocks must preserve zero memory backpressure");
 }
 
+void bounded_overlap_leaves_room_for_streaming_scores() {
+    constexpr unsigned slots = 16, ordinary = 2'847;
+    Pool pool(slots, 85 * gib, 2);
+    std::promise<void> overlap_ready, ordinary_done;
+    std::latch finish_heavy(1);
+    std::atomic<unsigned> scored{};
+    pool.begin(0, 160 * mib, 80 * gib, [] {});
+    pool.acquire_extraction(4, 2 * gib, 0);
+    pool.submit(0, Pool::StockClass::heavy, 50 * gib, {}, [&](const Pool::Work& input_ready) {
+        input_ready();
+        const auto overlap = pool.try_stock_overlap(0, 8 * gib, 30 * gib);
+        overlap_ready.set_value();
+        finish_heavy.wait();
+        require(static_cast<bool>(overlap), "heavy lost bounded overlap");
+    }, 1, 0, true);
+    overlap_ready.get_future().wait();
+    pool.release_extraction(4, 2 * gib);
+    unsigned helpers = 0;
+    while (helpers < slots && pool.idle_slots().try_acquire_for(10ms)) ++helpers;
+    // Simulate the native helpers holding every exposed permit while the
+    // ordinary queue drains. Release an incorrect count so the test can exit.
+    if (helpers != 13 && helpers) pool.idle_slots().release(helpers);
+    for (unsigned i = 0; i < ordinary; ++i) {
+        // The priority range arrives first. Later pages contain the larger normal
+        // stock at the queue head and then the ordinary pool.
+        pool.submit(0, Pool::StockClass::normal, i == 0 ? 2 * gib : 160 * mib, {},
+            [&](const Pool::Work&) {
+                if (++scored == ordinary) ordinary_done.set_value();
+            });
+    }
+    pool.seal(0);
+    pool.close();
+    const bool drained = ordinary_done.get_future().wait_for(2s) == std::future_status::ready;
+    if (helpers == 13) pool.idle_slots().release(helpers);
+    finish_heavy.count_down();
+    while (auto publication = pool.next_publication()) pool.published(publication->reservation);
+    const auto metrics = pool.metrics();
+    std::cout << "bounded overlap streaming drained=" << drained << ", native helpers=" << helpers << ", day waits="
+        << metrics.at("scoring_day_memory_waits") << ", idle-permit waits="
+        << metrics.at("scoring_memory_with_idle_permit_waits") << '\n';
+    require(drained && helpers == 13 && metrics.at("memory_backpressure_waits") == 0
+            && metrics.at("scoring_memory_with_idle_permit_waits") == 0,
+        "bounded overlap blocked ordinary scoring until the heavy stock finished");
+    for (unsigned i = 0; i < slots; ++i)
+        require(pool.idle_slots().try_acquire_for(10ms), "overlap did not return a scoring permit");
+    require(!pool.idle_slots().try_acquire(), "overlap returned too many scoring permits");
+}
+
 void ordinary_campaign() {
     using Clock = std::chrono::steady_clock;
     constexpr unsigned days = 5, slots = 16, stocks = 32;
@@ -592,6 +640,7 @@ int main() {
         extreme_day_reservation();
         ordinary_campaign();
         same_day_borrowing();
+        bounded_overlap_leaves_room_for_streaming_scores();
         independent_publication();
         live_dispatch();
         return 0;

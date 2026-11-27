@@ -63,7 +63,6 @@ const std::array<std::size_t, 4> widths{272, 24, 24, 24};
 constexpr std::uint64_t scope_limit = 100 * gib;
 constexpr std::uint64_t fast_memory_limit = 85 * gib;
 constexpr std::uint64_t fast_default_memory = 75 * gib;
-constexpr std::uint64_t heavy_stock_bytes = 8 * gib;
 // The ordered reread retains one bounded A1 page and native wire/recovery buffers.
 constexpr std::uint64_t ordered_reread_bytes = ds::hard_bytes * 3ULL + 64 * mib;
 enum class ScoreMode { audit, fast };
@@ -872,7 +871,7 @@ public:
                 require(bytes <= cfg.compute_bytes && bytes + backing_bytes <= available,
                         "stock and retained Arrow page exceed shared memory budget: " + stock.code);
                 const bool can_reread = cfg.live && cfg.input_recovery.signed_input() && rows <= recovery_rows;
-                const bool large = bytes >= heavy_stock_bytes;
+                const bool large = bytes >= Pool::heavy_stock_bytes;
                 const auto kind = priority.contains(stock.code) || large ? Pool::StockClass::heavy :
                     rows <= light_rows && evidence_bytes == 0 ? Pool::StockClass::light : Pool::StockClass::normal;
                 const bool shared = kind == Pool::StockClass::heavy && !cfg.page_core.empty();
