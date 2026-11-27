@@ -38,13 +38,22 @@ def order_ledger_build():
     fifo_kernel = library.sse_fifo_prestate
     fifo_kernel.argtypes = [ct.c_int64] * 3 + [ct.c_void_p] * 5
     fifo_kernel.restype = ct.c_int
-    return kernel, {"abi": 3, "source_sha256": source_hash,
-                    "library_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}, depth_kernel, fifo_kernel
+    qv_kernel = library.sse_public_depth_rows_v2
+    qv_kernel.argtypes = depth_kernel.argtypes + [ct.c_int, ct.c_void_p]
+    qv_kernel.restype = ct.c_int64
+    aggressiveness_kernel = library.sse_order_ledger_aggressiveness_v1
+    aggressiveness_kernel.argtypes = kernel.argtypes + [ct.c_void_p]
+    aggressiveness_kernel.restype = ct.c_int
+    depth_kernel.public_qv = qv_kernel
+    kernel.aggressiveness = aggressiveness_kernel
+    identity = {"abi": 3, "source_sha256": source_hash,
+                "library_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+    return kernel, identity, depth_kernel, fifo_kernel
 
 
 def scan_order_ledger(kernel, kind, seq, ts, quantity, event_price, owner, bid, ask,
                       side, ids, prices, continuous, window_start, close_initial, checkpoints=None,
-                      public_excess_cancel=None):
+                      public_excess_cancel=None, aggressiveness=None):
     columns = tuple(np.ascontiguousarray(a, dtype=np.int64)
                     for a in (seq, ts, quantity, event_price, owner, bid, ask))
     ptrs = (ct.c_void_p * len(columns))(*(a.ctypes.data for a in columns))
@@ -60,7 +69,8 @@ def scan_order_ledger(kernel, kind, seq, ts, quantity, event_price, owner, bid, 
         continuous.ctypes.data, ptrs, prices.ctypes.data, window_start, int(close_initial),
         rows.ctypes.data, order_side.ctypes.data, initial_legs.ctypes.data, ct.byref(proof),
         checkpoints.ctypes.data if checkpoints is not None else None,
-        public_excess_cancel.ctypes.data if public_excess_cancel is not None else None)
+        public_excess_cancel.ctypes.data if public_excess_cancel is not None else None,
+        *((aggressiveness.ctypes.data,) if aggressiveness is not None else ()))
     if status not in (0, 1):
         raise RuntimeError(f"native SSE order ledger failed with status {status}")
     return rows, order_side, initial_legs, proof.value, status == 0
@@ -85,11 +95,21 @@ PUBLIC_DEPTH_COLUMNS = ('side', 'Q', 'D1', 'D2', 'p1', 'p2', 'A', 'R2', 'B1', 'E
 
 
 def public_depth_rows(timestamps, data, sides, checkpoints, excess, start, end):
-    kernel = order_ledger_build()[2]
+    return _public_depth_rows(order_ledger_build()[2], timestamps, data, sides, checkpoints, excess, start, end)
+
+
+def public_qv_depth_rows(timestamps, data, sides, checkpoints, excess, start, end):
+    counts = np.empty(2, dtype=np.int64)
+    rows = _public_depth_rows(order_ledger_build()[2].public_qv, timestamps, data, sides, checkpoints,
+                              excess, start, end, 1, counts.ctypes.data)
+    return rows, tuple(map(int, counts))
+
+
+def _public_depth_rows(kernel, timestamps, data, sides, checkpoints, excess, start, end, *options):
     inputs = tuple(np.ascontiguousarray(values) for values in (timestamps, data, sides, checkpoints, excess))
     rows = np.empty((len(data), len(PUBLIC_DEPTH_COLUMNS)), dtype=np.int64)
     count = kernel(len(timestamps), len(data), *(values.ctypes.data for values in inputs),
-                   start, end, rows.ctypes.data)
+                   start, end, rows.ctypes.data, *options)
     if not 0 <= count <= len(rows):
         raise ValueError('native SSE depth projection received invalid ledger coordinates')
     return rows[:count]

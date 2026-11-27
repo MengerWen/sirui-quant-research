@@ -61,7 +61,8 @@ def test_public_dm_rebuilds_values_after_hidden_type_mutation(monkeypatch):
     import run_sse_visible_v3_acceptance as common
     import algobench.depth_match_factors as dm
     calls = []
-    def aggregate(frame):
+    def aggregate(frame, *, collect_diagnostics):
+        assert collect_diagnostics
         calls.append(frame.copy())
         return {'dm':float(frame.A.sum())},{}
     monkeypatch.setattr(dm,'aggregate_depth_match',aggregate)

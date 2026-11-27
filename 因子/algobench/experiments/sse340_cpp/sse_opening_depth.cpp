@@ -35,6 +35,10 @@ double persistent_entropy(const std::array<Integer, 5>& counts, double total) {
 
 }  // namespace
 
+double PublicDepthDiagnostics::pure_t_exhausted_rate() const {
+    return pure_t_orders ? static_cast<double>(pure_t_exhausted_orders) / pure_t_orders : nan;
+}
+
 DepthFactors opening_depth(std::span<const DepthRow> rows, const Window& window) {
     DepthFactors result;
     result.orders = rows.size();

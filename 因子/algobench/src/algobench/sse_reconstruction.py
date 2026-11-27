@@ -134,6 +134,7 @@ class SSEReconstruction:
     _legal_unrested_trade_legs: int | None = field(default=None,repr=False)
     public_excess_cancel: pd.Series | None = field(default=None, repr=False)
     _prestate_order_slots: tuple[np.ndarray, ...] | None = field(default=None, repr=False)
+    _public_aggressiveness: tuple[np.ndarray, ...] | None = field(default=None, repr=False)
 
     def evidence_orders(self) -> list[LogicalOrder]:
         if self.orders is None:
@@ -194,7 +195,8 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
                            source_checkpoint: Callable | None = None,
                            replay_options=None, capture_book_state=True,accelerated=True,
                            materialize_orders=True, compact_public_depth=False,
-                           capture_prestate_order_slots=False) -> SSEReconstruction:
+                           capture_prestate_order_slots=False,
+                           capture_public_aggressiveness=False) -> SSEReconstruction:
     """Reconstruct one source channel; never inspect post-cutoff event payloads."""
     ensure_reuse_paths()
     from lowlat.events import _normalize_string_dictionary
@@ -258,9 +260,12 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
     if accelerated and source_checkpoint is None and not submissions:
         projected=_numeric_reconstruction(frame,window_spec,day,cutoff,replay_options,
             materialize_orders=materialize_orders or capture_book_state,capture_book_state=capture_book_state,
-            compact_public_depth=compact_public_depth, capture_prestate_order_slots=capture_prestate_order_slots)
+            compact_public_depth=compact_public_depth, capture_prestate_order_slots=capture_prestate_order_slots,
+            capture_public_aggressiveness=capture_public_aggressiveness)
         if projected is not None:
             return projected
+    if capture_public_aggressiveness:
+        raise ValueError('public aggressiveness requires a certified native replay')
     book = SSEOrderBook()
     orders: dict[int, LogicalOrder] = {}
     checkpoints = np.zeros((len(frame) if capture_book_state else 0, 8), dtype=np.int64)
@@ -366,22 +371,30 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
 
 
 def _numeric_reconstruction(frame,window_spec,day,cutoff,replay_options,*,materialize_orders,capture_book_state,
-                            compact_public_depth,capture_prestate_order_slots):
+                            compact_public_depth,capture_prestate_order_slots,capture_public_aggressiveness):
     from .event_prestate_accel import scan_sse_order_ledger
     from snapshot.replay.options import SSE_CUTOFF_CLOSURE_CONTRACT
     if replay_options.sse_cutoff_closure not in (None,SSE_CUTOFF_CLOSURE_CONTRACT):
         return None
     projection=scan_sse_order_ledger(frame,window_start=day+pd.Timedelta(hours=9,minutes=30),
         close_initial=replay_options.sse_cutoff_closure is not None,capture_book_state=capture_book_state,
-        capture_prestate_order_slots=capture_prestate_order_slots)
+        capture_prestate_order_slots=capture_prestate_order_slots,
+        capture_public_aggressiveness=capture_public_aggressiveness)
     if projection is None:
         return None
-    ids,sides,data,initial_legs,proof,checkpoints,excess_cancel,prestate_slots=projection
+    ids,sides,data,initial_legs,proof,checkpoints,excess_cancel,prestate_slots=projection[:8]
     compact = compact_public_depth and capture_book_state and excess_cancel is not None
     orders = (_materialize_numeric_orders(frame,ids,sides,data,initial_legs,checkpoints)
               if materialize_orders and not compact else None)
     for values in (ids,sides,data):
         values.setflags(write=False)
+    aggressiveness = None
+    if capture_public_aggressiveness:
+        atoms = projection[8]
+        positions = data[:, 0].copy()
+        atoms.setflags(write=False)
+        positions.setflags(write=False)
+        aggressiveness = (ids, sides, positions, atoms)
     return SSEReconstruction(frame,orders,checkpoints if capture_book_state else np.zeros((0,8),dtype=np.int64),window_spec,day,
         str(frame.code.iloc[0]),int(frame.channel_no.iloc[0]),cutoff,replay_options.version,
         dict(contract=replay_options.sse_cutoff_closure,blocks=int(proof is not None),
@@ -390,7 +403,8 @@ def _numeric_reconstruction(frame,window_spec,day,cutoff,replay_options,*,materi
         _numeric_order_projection=(ids,sides,data) if compact or not capture_book_state else None,
         _prestate_order_slots=prestate_slots,
         _legal_unrested_trade_legs=int(np.count_nonzero(initial_legs)),
-        public_excess_cancel=None if excess_cancel is None else pd.Series(excess_cancel,index=ids))
+        public_excess_cancel=None if excess_cancel is None else pd.Series(excess_cancel,index=ids),
+        _public_aggressiveness=aggressiveness)
 
 
 def _materialize_numeric_orders(frame,ids,sides,data,initial_legs,checkpoints):
@@ -470,20 +484,27 @@ def phase_lifecycle(replay: SSEReconstruction, *, require_identified=True) -> pd
     return result
 
 
-def depth_projection(replay: SSEReconstruction) -> pd.DataFrame:
+def depth_projection(replay: SSEReconstruction, *, depth_mode='strict') -> pd.DataFrame:
     """Populate the existing depth kernel schema with explicit input masks."""
     from .depth_match_panel import PROJECT_COLUMNS
+    from .depth_match_factors import validate_depth_mode
+    validate_depth_mode(depth_mode)
     if not replay.book_state_captured:
         raise ValueError('depth projection requires captured native book state')
 
     timestamps = replay.events.ts.to_numpy(dtype="datetime64[ns]").astype("int64")
     rows = []
+    pure_t_count = pure_t_exhausted = 0
     for order in replay.evidence_orders():
         sign = 1 if order.side == "B" else -1
         prices, quantities = order.pre_ask if sign == 1 else order.pre_bid
         p1, p2 = (list(prices)+[0, 0])[:2]
         d1, d2 = (list(quantities)+[0, 0])[:2]
         q = order.original_qty
+        if depth_mode == 'public_qv' and order.native_add_seq is None and order.initial_trades:
+            pure_t_count += 1
+            pure_t_exhausted += order.execution_exhausted_level is True
+            q = order.observed_qty
         origin = order.submit_ts
         kind, price = order.original_type, order.original_price
         # An order that executes on entry does so before its residual is
@@ -528,4 +549,6 @@ def depth_projection(replay: SSEReconstruction) -> pd.DataFrame:
     result.attrs.update(sse_reconstruction=replay.diagnostics(),
                         population_observable=not bool(replay.missing(time=True)),
                         requires_identified_aggregate=True)
+    if depth_mode == 'public_qv':
+        result.attrs['pure_t_counts'] = (pure_t_count, pure_t_exhausted)
     return result

@@ -17,6 +17,12 @@ struct DepthFactors {
     bool population_observable = true;
 };
 
+struct PublicDepthDiagnostics {
+    Integer pure_t_orders = 0;
+    Integer pure_t_exhausted_orders = 0;
+    double pure_t_exhausted_rate() const;
+};
+
 DepthFactors opening_depth(std::span<const DepthRow> rows, const Window& window);
 
 }  // namespace sse340

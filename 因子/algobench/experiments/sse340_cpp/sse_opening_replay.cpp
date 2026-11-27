@@ -1,4 +1,5 @@
 #include "sse_opening_replay.hpp"
+#include "sse_opening_depth.hpp"
 #include "sse_native.hpp"
 
 #include <algorithm>
@@ -144,7 +145,7 @@ struct NativeBooks {
 };
 
 void project_depth(const Ledger& ledger, std::span<const Integer> order_slots, const Window& window,
-    std::vector<DepthRow>& output) {
+    std::vector<DepthRow>& output, DepthObservabilityMode mode, PublicDepthDiagnostics* diagnostics) {
     std::vector<Integer> data, projected(order_slots.size() * 17);
     std::vector<std::int8_t> sides, excess;
     data.reserve(order_slots.size() * field_count);
@@ -154,10 +155,12 @@ void project_depth(const Ledger& ledger, std::span<const Integer> order_slots, c
         sides.push_back(ledger.order_side[slot]);
         excess.push_back(ledger.excess[slot]);
     }
-    const auto count = sse_public_depth_rows(ledger.time.size(), order_slots.size(), ledger.time.data(),
+    std::array<Integer, 2> pure_t{};
+    const auto count = sse_public_depth_rows_v2(ledger.time.size(), order_slots.size(), ledger.time.data(),
         data.data(), sides.data(), ledger.checkpoints.data(), excess.data(), window.start, window.end,
-        projected.data());
+        projected.data(), static_cast<int>(mode), diagnostics ? pure_t.data() : nullptr);
     if (count < 0) throw std::logic_error("invalid coordinates in certified public depth projection");
+    if (diagnostics) *diagnostics = {pure_t[0], pure_t[1]};
     output.reserve(count);
     for (Integer i = 0; i < count; ++i) {
         const auto* p = projected.data() + 17 * i;
@@ -308,7 +311,14 @@ void build_lifecycle(OpeningReplay& replay, const Window& window, const Ledger& 
 
 OpeningReplay replay_opening(std::span<const Event> source, std::span<const ClockPosition> clock,
     const Window& window, bool phase_present, bool capture_states) {
+    return replay_opening(source, clock, window, phase_present, capture_states, DepthObservabilityMode::Strict);
+}
+
+OpeningReplay replay_opening(std::span<const Event> source, std::span<const ClockPosition> clock,
+    const Window& window, bool phase_present, bool capture_states,
+    DepthObservabilityMode depth_mode, PublicDepthDiagnostics* depth_diagnostics) {
     OpeningReplay result;
+    if (depth_diagnostics) *depth_diagnostics = {};
     if (source.empty()) return result;
     if (source.size() != clock.size()) throw std::invalid_argument("source and clock sizes differ");
     Ledger ledger(source, window);
@@ -359,7 +369,6 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
         if (slot < 0 || by_slot[slot] < 0) throw std::logic_error("source leg has no certified public order");
         return result.orders[by_slot[slot]];
     };
-    project_depth(ledger, born_slots, window, result.depth);
     if (!phase_present) {
         for (std::size_t i = 0; i < source.size(); ++i) {
             const auto* cp = ledger.checkpoints.data() + 8 * i;
@@ -370,6 +379,7 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
             }
         }
     }
+    project_depth(ledger, born_slots, window, result.depth, depth_mode, depth_diagnostics);
     NativeBooks book;
     BookState book_state;
     Integer deferred_first = absent, deferred_until = absent;

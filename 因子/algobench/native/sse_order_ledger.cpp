@@ -58,12 +58,31 @@ struct Book {
         write(1, active_[1].begin(), active_[1].end());
     }
 
+    std::array<Index, 2> top_depth(Index leg) const {
+        const auto read = [&](auto at, auto end) {
+            std::array<Index, 2> depth{};
+            for (auto& qty : depth) {
+                if (at == end) break;
+                qty = levels[leg][*at++].depth;
+            }
+            return depth;
+        };
+        const auto& prices = active_[leg];
+        return leg == 0 ? read(prices.rbegin(), prices.rend()) : read(prices.begin(), prices.end());
+    }
+
     std::array<std::vector<Level>, 2> levels;
     std::array<Index, 2> best;
 
 private:
     bool capture_;
     std::array<std::set<Index>, 2> active_;
+};
+
+// Optional independent int64 row ABI, indexed by the dense input order slots.
+enum AggressivenessField {
+    sweep_levels, pre_d1, pre_d2, trade_legs, first_price, farthest_price,
+    executed_qty, episode_closed, aggressiveness_width
 };
 
 Index lane(std::int8_t side) { return side == 1 ? 0 : 1; }
@@ -149,11 +168,12 @@ void extend_extreme(Index& extreme_price, Index price, std::int8_t side) {
     else extreme_price = std::min(extreme_price, price);
 }
 
+template<bool CaptureAggressiveness = false>
 bool scan(Index count, Index order_count, Index price_count,
           const std::int8_t* kind, const std::int8_t* side, const std::uint8_t* continuous,
           const Index* const* columns, const Index* prices, Index window_start, bool close_initial,
           Index* data, std::int8_t* order_side, std::int8_t* initial_legs, Index& proof,
-          Index* checkpoints, std::int8_t* public_excess_cancel) {
+          Index* checkpoints, std::int8_t* public_excess_cancel, Index* aggressiveness = nullptr) {
     const auto seq = columns[0], ts = columns[1], quantity = columns[2], event_price = columns[3];
     const auto owner = columns[4], bid = columns[5], ask = columns[6];
     const auto row = [&](Index slot) { return data + slot * fields; };
@@ -161,8 +181,10 @@ bool scan(Index count, Index order_count, Index price_count,
         return static_cast<Index>(std::lower_bound(prices, prices + price_count, price) - prices);
     };
     std::vector<Order> orders(order_count);
-    Book book(price_count, checkpoints != nullptr);
+    Book book(price_count, checkpoints || CaptureAggressiveness);
     std::fill_n(data, order_count * fields, Index{0});
+    if constexpr (CaptureAggressiveness)
+        std::fill_n(aggressiveness, order_count * aggressiveness_width, Index{0});
     for (Index slot = 0; slot < order_count; ++slot)
         for (const auto field : {first, added, closed, exhausted, last_initial, first_in_window, last_in_window})
             row(slot)[field] = -1;
@@ -241,6 +263,20 @@ bool scan(Index count, Index order_count, Index price_count,
                 } else if (order_side[active] != direction || order[closed] >= 0) {
                     return false;
                 }
+                if constexpr (CaptureAggressiveness) {
+                    auto* atoms = aggressiveness + active * aggressiveness_width;
+                    const auto prior = order[last_initial];
+                    if (prior < 0) {
+                        const auto depth = book.top_depth(1 - lane(direction));
+                        atoms[pre_d1] = depth[0];
+                        atoms[pre_d2] = depth[1];
+                        atoms[first_price] = price;
+                    }
+                    // A certified initial episode is uninterrupted and consumes FIFO best quotes.
+                    // A price can recur only in consecutive legs.
+                    atoms[sweep_levels] += prior < 0 || event_price[prior] != price;
+                    ++atoms[trade_legs];
+                }
                 order[observed] += qty;
                 order[initial_quantity] += qty;
                 order[last_initial] = pos;
@@ -289,6 +325,14 @@ bool scan(Index count, Index order_count, Index price_count,
         const auto* facts = row(slot);
         if (facts[observed] != order.traded + order.cancelled + facts[remaining])
             return false;
+        if constexpr (CaptureAggressiveness) {
+            if (facts[initial_quantity] > 0) {
+                auto* atoms = aggressiveness + slot * aggressiveness_width;
+                atoms[executed_qty] = facts[initial_quantity];
+                atoms[farthest_price] = facts[extreme];
+                atoms[episode_closed] = facts[closed] >= 0 && slot != proof;
+            }
+        }
         if (!public_excess_cancel) continue;
         public_excess_cancel[slot] = 0;
         if (facts[added] < 0 || order.latest_cancel_ts == missing_integer
@@ -332,13 +376,31 @@ LEDGER_API int sse_order_ledger_v3(Index count, Index orders, Index prices,
     }
 }
 
-LEDGER_API Index sse_public_depth_rows(Index count, Index orders, const Index* ts,
+LEDGER_API int sse_order_ledger_aggressiveness_v1(Index count, Index orders, Index prices,
+        const std::int8_t* kind, const std::int8_t* side, const std::uint8_t* continuous,
+        const Index* const* columns, const Index* price_axis, Index window_start, int close_initial,
+        Index* data, std::int8_t* order_side, std::int8_t* initial_legs, Index* proof,
+        Index* checkpoints, std::int8_t* public_excess_cancel, Index* aggressiveness) noexcept {
+    try {
+        if (count <= 0 || orders <= 0 || prices <= 0 || !aggressiveness) return 1;
+        return scan<true>(count, orders, prices, kind, side, continuous, columns, price_axis,
+                    window_start, close_initial != 0, data, order_side, initial_legs, *proof,
+                    checkpoints, public_excess_cancel, aggressiveness) ? 0 : 1;
+    } catch (const std::exception&) {
+        return 2;
+    }
+}
+
+namespace {
+Index public_depth_rows(Index count, Index orders, const Index* ts,
         const Index* data, const std::int8_t* sides, const Index* checkpoints,
-        const std::int8_t* excess_cancel, Index start, Index end, Index* output) noexcept {
+        const std::int8_t* excess_cancel, Index start, Index end, Index* output,
+        bool use_public_quantity, Index* pure_t_counts) noexcept {
     constexpr Index columns = 17;
     constexpr Index one_second = 1'000'000'000;
-    Index written = 0, lag = -1;
+    Index written = 0, lag_end = 0;
     const Index empty_book[8] = {};
+    if (pure_t_counts) std::fill_n(pure_t_counts, 2, Index{0});
     for (Index slot = 0; slot < orders; ++slot) {
         const auto* order = data + slot * fields;
         const auto first_pos = order[first], add_pos = order[added];
@@ -350,17 +412,21 @@ LEDGER_API Index sse_public_depth_rows(Index count, Index orders, const Index* t
         if (origin < start || origin >= end) continue;
         const bool has_add = add_pos >= 0;
         const auto initial = order[initial_quantity];
-        // 公开数量用于评分，原始数量与提交时点的可识别性仍独立约束观测。
         const bool origin_known = !has_add || ts[add_pos] == origin;
-        const bool quantity_known = has_add || (initial > 0 && order[exhausted] == 0);
+        const bool pure_t = !has_add && initial > 0;
+        const bool quantity_known = has_add || (pure_t && (use_public_quantity || order[exhausted] == 0));
+        if (pure_t_counts && pure_t) {
+            ++pure_t_counts[0];
+            pure_t_counts[1] += order[exhausted] == 1;
+        }
         const Index opposite = sign == 1 ? 4 : 0;
         const auto* book = first_pos ? checkpoints + 8 * (first_pos - 1) : empty_book;
         const auto p1 = book[opposite], d1 = book[opposite + 1];
         const auto p2 = book[opposite + 2], d2 = book[opposite + 3];
         // 逻辑订单按首个源消息排列，同时间戳严格排除在一秒滞后截点之外。
-        while (lag + 1 < first_pos && ts[lag + 1] < origin - one_second) ++lag;
-        const auto* previous = lag >= 0 ? checkpoints + 8 * lag : empty_book;
-        const bool lag_known = lag >= 0 && origin_known
+        while (lag_end < first_pos && ts[lag_end] < origin - one_second) ++lag_end;
+        const auto* previous = lag_end ? checkpoints + 8 * (lag_end - 1) : empty_book;
+        const bool lag_known = lag_end && origin_known
             && !(previous[0] > 0 && previous[4] > 0 && previous[0] >= previous[4]);
         const bool two_levels = d1 > 0 && d2 > 0 && initial >= d1 && initial - d1 == d2;
         const bool exact_execution = initial == d1 && initial > 0 && execution_pos >= 0
@@ -373,4 +439,21 @@ LEDGER_API Index sse_public_depth_rows(Index count, Index orders, const Index* t
         std::copy_n(values, columns, output + columns * written++);
     }
     return written;
+}
+} // namespace
+
+LEDGER_API Index sse_public_depth_rows(Index count, Index orders, const Index* ts,
+        const Index* data, const std::int8_t* sides, const Index* checkpoints,
+        const std::int8_t* excess_cancel, Index start, Index end, Index* output) noexcept {
+    return public_depth_rows(count, orders, ts, data, sides, checkpoints, excess_cancel,
+                             start, end, output, false, nullptr);
+}
+
+LEDGER_API Index sse_public_depth_rows_v2(Index count, Index orders, const Index* ts,
+        const Index* data, const std::int8_t* sides, const Index* checkpoints,
+        const std::int8_t* excess_cancel, Index start, Index end, Index* output,
+        int mode, Index* pure_t_counts) noexcept {
+    if (mode != 0 && mode != 1) return -1;
+    return public_depth_rows(count, orders, ts, data, sides, checkpoints, excess_cancel,
+                             start, end, output, mode == 1, pure_t_counts);
 }

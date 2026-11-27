@@ -3,15 +3,17 @@ import numpy as np
 import pandas as pd
 
 
-def score_public_depth(replay, *, collect_diagnostics=True):
+def score_public_depth(replay, *, collect_diagnostics=True, depth_mode='strict'):
     """直接用原生盘口检查点构造公开深度因子所需列。"""
-    from .depth_match_factors import aggregate_depth_match
+    from .depth_match_factors import aggregate_depth_match, validate_depth_mode
     from .sse_public_adapter import public_order_facts
     from .sse_reconstruction import depth_projection
 
+    validate_depth_mode(depth_mode)
     if replay.orders is not None or not replay.book_state_captured:
-        return public_depth_projection(depth_projection(replay),replay.events,public_order_facts(replay),
-            public_excess_cancel=replay.public_excess_cancel, collect_diagnostics=collect_diagnostics)
+        return public_depth_projection(depth_projection(replay, depth_mode=depth_mode),
+            replay.events, public_order_facts(replay), public_excess_cancel=replay.public_excess_cancel,
+            collect_diagnostics=collect_diagnostics, depth_mode=depth_mode)
 
     from .formal_sse_order_ledger_native import PUBLIC_DEPTH_COLUMNS, public_depth_rows
 
@@ -19,8 +21,13 @@ def score_public_depth(replay, *, collect_diagnostics=True):
     timestamps = replay.events.ts.to_numpy(dtype='datetime64[ns]').view(np.int64)
     start = replay.window_spec.evidence_start
     evidence_start = replay.day + pd.Timedelta(hours=start.hour, minutes=start.minute, seconds=start.second)
-    rows = public_depth_rows(timestamps, data, sides, replay.checkpoints,
-        replay.public_excess_cancel.to_numpy(np.int8), evidence_start.value, replay.cutoff.value)
+    args = (timestamps, data, sides, replay.checkpoints, replay.public_excess_cancel.to_numpy(np.int8),
+            evidence_start.value, replay.cutoff.value)
+    if depth_mode == 'public_qv':
+        from .formal_sse_order_ledger_native import public_qv_depth_rows
+        rows, counts = public_qv_depth_rows(*args)
+    else:
+        rows = public_depth_rows(*args)
     frame = pd.DataFrame(rows, columns=PUBLIC_DEPTH_COLUMNS)
     frame['channel_no'] = replay.channel_no
     if collect_diagnostics:
@@ -28,10 +35,14 @@ def score_public_depth(replay, *, collect_diagnostics=True):
         frame.attrs['sse_reconstruction'] = replay.diagnostics()
     frame.attrs.update(population_observable=bool(frame.origin_observable.all()),
                        requires_identified_aggregate=True)
+    if depth_mode == 'public_qv':
+        frame.attrs['pure_t_counts'] = counts
+        return aggregate_depth_match(frame, collect_diagnostics=collect_diagnostics, depth_mode=depth_mode)
     return aggregate_depth_match(frame, collect_diagnostics=collect_diagnostics)
 
 
-def public_depth_projection(original, events, facts, *, public_excess_cancel=None, collect_diagnostics=True):
+def public_depth_projection(original, events, facts, *, public_excess_cancel=None,
+                            collect_diagnostics=True, depth_mode='strict'):
     """固定原生盘口证据，重新构造公开 DM 订单投影并归约。"""
     from algobench.depth_match_factors import aggregate_depth_match
     visible = original.copy()
@@ -63,6 +74,8 @@ def public_depth_projection(original, events, facts, *, public_excess_cancel=Non
             else:
                 excess = _excess_cancel_reference(events, selected, eligible)
         visible['excess_cancel'] = excess
+    if depth_mode != 'strict':
+        return aggregate_depth_match(visible, collect_diagnostics=collect_diagnostics, depth_mode=depth_mode)
     return aggregate_depth_match(visible, collect_diagnostics=collect_diagnostics)
 
 

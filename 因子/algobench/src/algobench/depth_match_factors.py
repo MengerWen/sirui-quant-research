@@ -36,6 +36,11 @@ OPEN_END = time(9, 35)
 MINUTE_NS = 60_000_000_000
 
 
+def validate_depth_mode(depth_mode):
+    if depth_mode not in ('strict', 'public_qv'):
+        raise ValueError("depth_mode must be 'strict' or 'public_qv'")
+
+
 def window_bounds(day, start, cutoff):
     start_ns = pd.Timestamp.combine(day, start).value
     end_ns = pd.Timestamp.combine(day, cutoff).value
@@ -130,8 +135,13 @@ def _score_depth_match(p, window_start, cutoff, *, collect_reasons):
 
 
 def aggregate_depth_match(p: pd.DataFrame, *, window_start=OPEN_START, cutoff=OPEN_END,
-                          collect_diagnostics=True) -> tuple[dict,dict]:
+                          collect_diagnostics=True, depth_mode='strict') -> tuple[dict,dict]:
+    validate_depth_mode(depth_mode)
     scores,reasons=_score_depth_match(p, window_start, cutoff, collect_reasons=collect_diagnostics)
+    if depth_mode == 'public_qv':
+        scores[:, 2:4] = np.nan
+        if reasons is not None:
+            reasons[:, 2:4] = 'original_limit_required'
     n=len(p)
     values={}
     diag={'N':n} if collect_diagnostics else {}
@@ -161,6 +171,8 @@ def aggregate_depth_match(p: pd.DataFrame, *, window_start=OPEN_START, cutoff=OP
             if p.attrs.get('requires_identified_aggregate', False):
                 if not p.attrs.get('population_observable', False) or observable != count:
                     values[column] = np.nan
+            if depth_mode == 'public_qv' and k in (2, 3):
+                values[column] = np.nan
             if not collect_diagnostics:
                 continue
             diag[f'{column}__numerator']=numerator
@@ -172,5 +184,10 @@ def aggregate_depth_match(p: pd.DataFrame, *, window_start=OPEN_START, cutoff=OP
     if collect_diagnostics and 'sse_reconstruction' in p.attrs:
         diag['sse_reconstruction'] = p.attrs['sse_reconstruction']
         diag['population_observable'] = bool(p.attrs.get('population_observable',False))
-        diag['all_columns_identified'] = all(np.isfinite(value) for value in values.values())
+        diag['all_columns_identified'] = all(np.isfinite(value) for column, value in values.items()
+            if depth_mode == 'strict' or not column.startswith(('dm03_', 'dm04_')))
+    if collect_diagnostics and depth_mode == 'public_qv':
+        count, exhausted = p.attrs['pure_t_counts']
+        diag.update(pure_t_exhausted_orders=exhausted,
+                    pure_t_exhausted_rate=exhausted/count if count else np.nan)
     return {c:values[c] for c in depth_match_columns()},diag

@@ -78,6 +78,8 @@ struct DepthRow {
     Integer submit_time, lag_d1, lag_p1, lag_known, quantity_known, origin_known;
 };
 
+enum class DepthObservabilityMode : int { Strict = 0, PublicQv = 1 };
+
 struct OpeningReplay {
     std::vector<PublicOrder> orders;
     std::vector<PublicEvent> events;
@@ -94,5 +96,10 @@ using OpeningOrderScoreSink = std::function<void(Integer order_id, std::size_t f
 
 OpeningReplay replay_opening(std::span<const Event> source, std::span<const ClockPosition> clock,
     const Window& window, bool phase_present, bool capture_states = true);
+
+struct PublicDepthDiagnostics;
+OpeningReplay replay_opening(std::span<const Event> source, std::span<const ClockPosition> clock,
+    const Window& window, bool phase_present, bool capture_states,
+    DepthObservabilityMode depth_mode, PublicDepthDiagnostics* depth_diagnostics = nullptr);
 
 }  // namespace sse340

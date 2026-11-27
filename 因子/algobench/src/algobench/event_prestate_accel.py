@@ -175,10 +175,12 @@ SSE_ORDER_PROJECTION_COLUMNS=('first_pos','add_pos','observed_qty','remaining','
 
 
 def scan_sse_order_ledger(events,*,window_start,close_initial,capture_book_state=False,
-                          capture_prestate_order_slots=False):
+                          capture_prestate_order_slots=False, capture_public_aggressiveness=False):
     """严格原生账本的数组入口；不满足值域或资格时交回源状态机。"""
     from .formal_sse_order_ledger_native import order_ledger_build, scan_order_ledger
     native = order_ledger_build()
+    if capture_public_aggressiveness and native is None:
+        raise RuntimeError('public aggressiveness requires the native SSE order ledger')
     if native is None and (njit is None or capture_book_state):
         return None
     kinds=events.etype.map({'order':0,'trade':1,'cancel':2})
@@ -211,11 +213,13 @@ def scan_sse_order_ledger(events,*,window_start,close_initial,capture_book_state
     checkpoints = np.empty((len(kind), 8), dtype=np.int64) if capture_book_state else None
     # Mixed missing and present episode endpoints in the public facts may use float64.
     excess = np.empty(len(ids), dtype=np.int8) if capture_book_state and sequence.max() <= 2**53 else None
+    aggressiveness = np.empty((len(ids), 8), dtype=np.int64) if capture_public_aggressiveness else None
     if native is None:
         data,order_sides,initial_legs,pending,valid=_compiled_sse_order_ledger(*arguments)
     else:
-        data,order_sides,initial_legs,pending,valid=scan_order_ledger(native[0],*arguments,
-            checkpoints=checkpoints,public_excess_cancel=excess)
+        kernel = native[0].aggressiveness if capture_public_aggressiveness else native[0]
+        data,order_sides,initial_legs,pending,valid=scan_order_ledger(kernel,*arguments,
+            checkpoints=checkpoints,public_excess_cancel=excess,aggressiveness=aggressiveness)
     if not valid:
         return None
     born=np.flatnonzero(data[:,0]>=0)
@@ -229,9 +233,10 @@ def scan_sse_order_ledger(events,*,window_start,close_initial,capture_book_state
             slots = np.cumsum(selected, dtype=np.int64) - 1
             slots[~selected] = -1
             prestate_slots = (ids[submitted], *(slots[axis] for axis in order_slots))
-    return (ids[born],order_sides[born],data[born],initial_legs,
+    projection = (ids[born],order_sides[born],data[born],initial_legs,
             int(ids[pending]) if pending>=0 else None,checkpoints,None if excess is None else excess[born],
             prestate_slots)
+    return projection if aggressiveness is None else (*projection, aggressiveness[born])
 
 
 def _sse_order_ledger(kind,seq,ts,quantity,event_price,owner,bid,ask,side,ids,prices,continuous,

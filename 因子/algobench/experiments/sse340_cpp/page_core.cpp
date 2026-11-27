@@ -637,6 +637,13 @@ bool full_mode(std::string_view mode) {
     return mode == "opening-full" || mode == "opening-full-audit" || mode == "opening-full-audit-parallel";
 }
 
+std::string_view depth_base_mode(std::string_view mode) {
+    if (mode == "opening-full-public-qv") return "opening-full";
+    if (mode == "opening-auxiliary-public-qv") return "opening-auxiliary";
+    if (mode == "contract-public-qv") return "contract";
+    return mode;
+}
+
 Buffer run(Buffer input, std::string_view mode, const char* runtime_path
 #ifdef SSE340_STAGE2C
     , const OpeningRuntime* bound_runtime = nullptr, const OpeningScoreResources* bound_resources = nullptr,
@@ -644,6 +651,9 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
     OpeningMatchingProfile* profile = nullptr
 #endif
 ) {
+    const auto base_mode = depth_base_mode(mode);
+    const bool public_qv = base_mode != mode;
+    mode = base_mode;
     const bool full = full_mode(mode);
     const bool stage2c_audit = mode == "contract-stage2c-audit" || mode == "contract-stage2c-audit-parallel";
     const bool stage2c = mode == "contract-stage2c" || stage2c_audit;
@@ -687,8 +697,11 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
     const auto page = decode_page(std::move(input), contract);
 #endif
     OpeningReplay replay;
+    PublicDepthDiagnostics depth_diagnostics;
     if (!page.phase_excluded)
-        replay = replay_opening(page.source, page.clock, page.window, page.phase_present, detailed || stage2a || full);
+        replay = replay_opening(page.source, page.clock, page.window, page.phase_present, detailed || stage2a || full,
+            public_qv ? DepthObservabilityMode::PublicQv : DepthObservabilityMode::Strict,
+            public_qv ? &depth_diagnostics : nullptr);
 #ifdef SSE340_STAGE2C
     measure(replay_ns);
 #endif
@@ -842,6 +855,11 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
     audit.integer("cutoff_proof_order", [&](Integer) { return replay.cutoff_proof_order; });
     audit.integer("depth_orders", [&](Integer) { return depth.orders; });
     audit.integer("depth_population_observable", [&](Integer) { return depth.population_observable; });
+    if (public_qv) {
+        audit.string("depth_mode", "public_qv");
+        audit.integer("pure_t_exhausted_orders", [&](Integer) { return depth_diagnostics.pure_t_exhausted_orders; });
+        audit.numeric("pure_t_exhausted_rate", depth_diagnostics.pure_t_exhausted_rate());
+    }
     constexpr std::array count_names{"cancel_events", "eligible_orders", "cancel_orders", "event_pairs", "cross_order_pairs",
         "phases_500ms", "cycles_500ms", "cross_cycle_pairs_500ms", "phases_1000ms", "cycles_1000ms", "cross_cycle_pairs_1000ms"};
     for (std::size_t side = 0; side < 2; ++side) {
@@ -914,8 +932,9 @@ std::shared_ptr<arrow::Buffer> sse340::opening_full_page(std::shared_ptr<arrow::
 
 std::shared_ptr<arrow::Buffer> sse340::opening_authorized_page(const void* input, std::int64_t size,
     const char* mode, const char* runtime, std::string_view expected_sha256) {
-    if (expected_sha256.empty() || (!full_mode(mode) && std::string_view(mode) != "opening-auxiliary"
-        && std::string_view(mode) != "opening-audit"))
+    const auto base_mode = depth_base_mode(mode);
+    if (expected_sha256.empty() || (!full_mode(base_mode) && base_mode != "opening-auxiliary"
+        && base_mode != "opening-audit"))
         throw std::invalid_argument("invalid authorization for calibrated SSE runtime");
     const OpeningRuntime checked_runtime(runtime, expected_sha256);
     return run(arrow::Buffer::Wrap(static_cast<const char*>(input), size), mode, nullptr, &checked_runtime);

@@ -22,6 +22,10 @@ int sse_fifo_prestate(sse340::Integer, sse340::Integer, sse340::Integer, const s
 sse340::Integer sse_public_depth_rows(sse340::Integer, sse340::Integer,
     const sse340::Integer*, const sse340::Integer*, const std::int8_t*, const sse340::Integer*,
     const std::int8_t*, sse340::Integer, sse340::Integer, sse340::Integer*) noexcept;
+sse340::Integer sse_public_depth_rows_v2(sse340::Integer, sse340::Integer,
+    const sse340::Integer*, const sse340::Integer*, const std::int8_t*, const sse340::Integer*,
+    const std::int8_t*, sse340::Integer, sse340::Integer, sse340::Integer*, int,
+    sse340::Integer*) noexcept;
 int sse_public_level_before(std::size_t, const sse340::Integer* const*, const std::int8_t*,
     std::size_t, const sse340::Integer* const*, const std::int8_t*, std::size_t,
     const sse340::Integer* const*, const std::int8_t*, sse340::Integer*) noexcept;

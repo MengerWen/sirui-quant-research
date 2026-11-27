@@ -32,11 +32,11 @@ int main(int argc, char** argv) {
             throw std::invalid_argument("calibrated runtime authorization requires mode and path");
 #endif
         if (argc < 2 || argc > 3) throw std::invalid_argument(
-            "usage: sse340_page_probe opening-auxiliary|opening-audit RUNTIME.json "
-            "or contract[-audit]|contract-stage2a[-audit]|contract-stage2b[-audit]"
+            "usage: sse340_page_probe opening-auxiliary[-public-qv]|opening-audit RUNTIME.json "
+            "or contract[-audit|-public-qv]|contract-stage2a[-audit]|contract-stage2b[-audit]"
 #ifdef SSE340_STAGE2C
             "|contract-stage2c[-audit]|contract-stage2c-audit-parallel"
-            " or opening-full[-audit|-audit-parallel] RUNTIME.json"
+            " or opening-full[-audit|-audit-parallel|-public-qv] RUNTIME.json"
 #endif
         );
 #ifdef _WIN32

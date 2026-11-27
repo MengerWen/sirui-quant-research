@@ -63,8 +63,8 @@ def test_complete_quote_timer_preserves_every_reconstruction_field():
     accumulator = [0,0]
     namespace = dict(vars(reconstruction),_quote_clock=itertools.count().__next__,_quote_acc=accumulator)
     timed_quote_function(inspect.getsource(reconstruction.reconstruct_sse_orders),namespace)
-    expected = reconstruct_sse_orders(tail(),window_spec=SPEC)
-    actual = namespace['reconstruct_sse_orders'](tail(),window_spec=SPEC)
+    expected = reconstruct_sse_orders(tail(),window_spec=SPEC,accelerated=False)
+    actual = namespace['reconstruct_sse_orders'](tail(),window_spec=SPEC,accelerated=False)
     assert reconstruction_digest(expected) == reconstruction_digest(actual)
     assert accumulator[0] > 0 and accumulator[1] == 2*(len(actual.events)+1)
 
