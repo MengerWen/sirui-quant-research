@@ -46,6 +46,13 @@ void prepare(const fs::path& root) {
         write(root / (std::string(mode) + ".json"), cfg);
     }
 
+    auto public_qv = json(root / "fast.json");
+    public_qv.erase("reference");
+    public_qv["depth_mode"] = "public_qv";
+    public_qv["scratch_root"] = (root / "public-qv/scratch").string();
+    public_qv["store"]["root"] = (root / "public-qv/objects").string();
+    write(root / "public-qv.json", public_qv);
+
     Json paths = Json::array();
     for (const std::string date : campaign_dates) {
         auto cfg = base;
@@ -384,6 +391,33 @@ void signed_zero(const fs::path& root) {
     }
 }
 
+void public_qv_check(const fs::path& strict_path, const fs::path& public_path) {
+    const auto strict = parquet_table(strict_path);
+    const auto candidate = parquet_table(public_path);
+    require(strict->num_rows() == candidate->num_rows() && strict->num_columns() == 342 &&
+        candidate->num_columns() == 370, "public_qv panel dimensions differ");
+    for (int col = 0; col < strict->num_columns(); ++col) {
+        const auto& name = strict->field(col)->name();
+        require(name == candidate->field(col)->name(), "public_qv reordered model factors");
+        if (name.starts_with("dm")) continue;
+        require(strict->column(col)->Equals(candidate->column(col)), "public_qv changed " + name);
+    }
+    const auto total = [&](const std::string& name) {
+        const auto column = candidate->GetColumnByName(name);
+        require(column && column->null_count() == 0, "missing public_qv diagnostic " + name);
+        double value = 0;
+        for (const auto& chunk : column->chunks()) {
+            const auto& values = static_cast<const arrow::DoubleArray&>(*chunk);
+            for (std::int64_t i = 0; i < values.length(); ++i) value += values.Value(i);
+        }
+        return value;
+    };
+    const auto orders = total("pure_t_orders");
+    require(orders > 0 && total("pure_t_exhausted_orders") <= orders &&
+        total("public_aggressiveness_orders_buy") + total("public_aggressiveness_orders_sell") == orders,
+        "fixture must contain matching positive pure T populations");
+}
+
 void tamper_panel(const fs::path& path) {
     auto bytes = read_bytes(path, 8 * mib);
     require(!bytes.empty(), "empty panel fixture");
@@ -402,6 +436,7 @@ int main(int argc, char** argv) {
         else if (command == "s3-campaign" && argc == 4) s3_campaign(argv[2], argv[3]);
         else if (command == "parity" && argc == 4) parity(argv[2], argv[3]);
         else if (command == "signed-zero" && argc == 3) signed_zero(argv[2]);
+        else if (command == "public-qv" && argc == 4) public_qv_check(argv[2], argv[3]);
         else if (command == "tamper-panel" && argc == 3) tamper_panel(argv[2]);
         else throw std::invalid_argument("unknown SSE E2 check command");
         return 0;

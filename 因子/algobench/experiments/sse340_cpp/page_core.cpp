@@ -648,7 +648,7 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
 #ifdef SSE340_STAGE2C
     , const OpeningRuntime* bound_runtime = nullptr, const OpeningScoreResources* bound_resources = nullptr,
     OpeningFactorRow* fast_row = nullptr, const OpeningGraphAdmission* admission = nullptr,
-    OpeningMatchingProfile* profile = nullptr
+    OpeningMatchingProfile* profile = nullptr, PublicQvAudit* public_audit = nullptr
 #endif
 ) {
     const auto base_mode = depth_base_mode(mode);
@@ -698,10 +698,21 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
 #endif
     OpeningReplay replay;
     PublicDepthDiagnostics depth_diagnostics;
+    PublicAggressiveness public_aggressiveness;
+    auto* aggressiveness = public_qv ? &public_aggressiveness : nullptr;
+#ifdef SSE340_STAGE2C
+    if (public_audit) {
+        *public_audit = {};
+        aggressiveness = &public_audit->aggressiveness;
+    }
+#endif
     if (!page.phase_excluded)
         replay = replay_opening(page.source, page.clock, page.window, page.phase_present, detailed || stage2a || full,
             public_qv ? DepthObservabilityMode::PublicQv : DepthObservabilityMode::Strict,
-            public_qv ? &depth_diagnostics : nullptr);
+            public_qv ? &depth_diagnostics : nullptr, aggressiveness);
+#ifdef SSE340_STAGE2C
+    if (public_audit) public_audit->depth = depth_diagnostics;
+#endif
 #ifdef SSE340_STAGE2C
     measure(replay_ns);
 #endif
@@ -857,8 +868,15 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
     audit.integer("depth_population_observable", [&](Integer) { return depth.population_observable; });
     if (public_qv) {
         audit.string("depth_mode", "public_qv");
+        audit.integer("pure_t_orders", [&](Integer) { return depth_diagnostics.pure_t_orders; });
         audit.integer("pure_t_exhausted_orders", [&](Integer) { return depth_diagnostics.pure_t_exhausted_orders; });
         audit.numeric("pure_t_exhausted_rate", depth_diagnostics.pure_t_exhausted_rate());
+        for (std::size_t i = 0; i < PublicAggressiveness::names.size(); ++i) {
+            for (std::size_t side = 0; side < 2; ++side) {
+                audit.numeric("public_aggressiveness_" + std::string(PublicAggressiveness::names[i])
+                    + (side ? "_sell" : "_buy"), public_aggressiveness.side[side][i]);
+            }
+        }
     }
     constexpr std::array count_names{"cancel_events", "eligible_orders", "cancel_orders", "event_pairs", "cross_order_pairs",
         "phases_500ms", "cycles_500ms", "cross_cycle_pairs_500ms", "phases_1000ms", "cycles_1000ms", "cross_cycle_pairs_1000ms"};
@@ -897,11 +915,13 @@ Buffer run(Buffer input, std::string_view mode, const char* runtime_path
 
 #ifdef SSE340_STAGE2C
 static OpeningFactorRow factor_row(std::shared_ptr<arrow::Buffer> input, const OpeningRuntime& runtime,
-    const OpeningScoreResources& resources, const OpeningGraphAdmission* admission, OpeningMatchingProfile* profile = nullptr) {
+    const OpeningScoreResources& resources, const OpeningGraphAdmission* admission, OpeningMatchingProfile* profile = nullptr,
+    PublicQvAudit* public_audit = nullptr) {
     if (!input || input->size() <= 0 || input->size() > max_envelope_bytes)
         throw std::invalid_argument("invalid page input or byte limit");
     OpeningFactorRow result;
-    (void)run(std::move(input), "opening-full", nullptr, &runtime, &resources, &result, admission, profile);
+    (void)run(std::move(input), public_audit ? "opening-full-public-qv" : "opening-full",
+        nullptr, &runtime, &resources, &result, admission, profile, public_audit);
     return result;
 }
 
@@ -919,6 +939,12 @@ OpeningFactorRow sse340::opening_factor_row_admitted(std::shared_ptr<arrow::Buff
     const OpeningRuntime& runtime, const OpeningScoreResources& resources, const OpeningGraphAdmission& admission,
     OpeningMatchingProfile& profile) {
     return factor_row(std::move(input), runtime, resources, &admission, &profile);
+}
+
+OpeningFactorRow sse340::opening_factor_row_public_qv(std::shared_ptr<arrow::Buffer> input,
+    const OpeningRuntime& runtime, const OpeningScoreResources& resources, const OpeningGraphAdmission* admission,
+    OpeningMatchingProfile* profile, PublicQvAudit& audit) {
+    return factor_row(std::move(input), runtime, resources, admission, profile, &audit);
 }
 
 std::shared_ptr<arrow::Buffer> sse340::opening_full_page(std::shared_ptr<arrow::Buffer> input,

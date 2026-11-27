@@ -79,6 +79,7 @@ struct DepthRow {
 };
 
 enum class DepthObservabilityMode : int { Strict = 0, PublicQv = 1 };
+struct PublicAggressiveness;
 
 struct OpeningReplay {
     std::vector<PublicOrder> orders;
@@ -100,6 +101,7 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
 struct PublicDepthDiagnostics;
 OpeningReplay replay_opening(std::span<const Event> source, std::span<const ClockPosition> clock,
     const Window& window, bool phase_present, bool capture_states,
-    DepthObservabilityMode depth_mode, PublicDepthDiagnostics* depth_diagnostics = nullptr);
+    DepthObservabilityMode depth_mode, PublicDepthDiagnostics* depth_diagnostics = nullptr,
+    PublicAggressiveness* aggressiveness = nullptr);
 
 }  // namespace sse340

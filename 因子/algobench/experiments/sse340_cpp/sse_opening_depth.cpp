@@ -39,6 +39,29 @@ double PublicDepthDiagnostics::pure_t_exhausted_rate() const {
     return pure_t_orders ? static_cast<double>(pure_t_exhausted_orders) / pure_t_orders : nan;
 }
 
+void PublicAggressiveness::add(Side direction, std::span<const Integer, atom_count> atom) {
+    auto& out = side[direction == Side::buy ? 0 : 1];
+    const double distance = static_cast<int>(direction) * (atom[farthest_price] - atom[first_price]);
+    ++out[orders];
+    out[unclosed] += atom[closed] == 0;
+    out[level_sum] += atom[levels];
+    out[level_ge2] += atom[levels] >= 2;
+    out[level_max] = std::max(out[level_max], static_cast<double>(atom[levels]));
+    if (atom[pre_d1] > 0) {
+        const double quantity = atom[qty], d1 = atom[pre_d1], d2 = atom[pre_d2];
+        out[l1_sum] += quantity / d1;
+        ++out[l1_count];
+        if (d2 > 0) {
+            out[l2_sum] += quantity / (d1 + d2);
+            ++out[l2_count];
+        }
+    }
+    out[leg_sum] += atom[legs];
+    out[leg_ge3] += atom[legs] >= 3;
+    out[distance_ticks_sum] += distance / 100;
+    out[distance_bps_sum] += 10000 * distance / atom[first_price];
+}
+
 DepthFactors opening_depth(std::span<const DepthRow> rows, const Window& window) {
     DepthFactors result;
     result.orders = rows.size();

@@ -72,14 +72,19 @@ struct Ledger {
         checkpoints.resize(source.size() * 8, absent);
     }
 
-    bool scan(const Window& window, bool phase_present) {
+    bool scan(const Window& window, bool phase_present, std::vector<Integer>* atoms) {
         const std::array columns{sequence.data(), time.data(), quantity.data(), price.data(),
             owner.data(), bid.data(), ask.data()};
         const std::array<const Integer*, 7> input{columns[0], columns[1], columns[2], columns[3],
             columns[4], columns[5], columns[6]};
-        const auto status = sse_order_ledger_v3(sequence.size(), ids.size(), prices.size(), kind.data(), side.data(),
-            continuous.data(), input.data(), prices.data(), window.start, 1, rows.data(),
-            order_side.data(), initial_leg.data(), &proof, checkpoints.data(), excess.data());
+        const auto invoke = [&](auto kernel, auto... output) {
+            return kernel(sequence.size(), ids.size(), prices.size(), kind.data(), side.data(), continuous.data(),
+                input.data(), prices.data(), window.start, 1, rows.data(), order_side.data(), initial_leg.data(),
+                &proof, checkpoints.data(), excess.data(), output...);
+        };
+        if (atoms) atoms->resize(ids.size() * PublicAggressiveness::atom_count);
+        const auto status = atoms ? invoke(sse_order_ledger_aggressiveness_v1, atoms->data())
+                                  : invoke(sse_order_ledger_v3);
         if (status == 0) return true;
         // The native ledger writes a complete checkpoint after each accepted message.
         // On input rejection, the first untouched checkpoint locates the failed message.
@@ -316,13 +321,15 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
 
 OpeningReplay replay_opening(std::span<const Event> source, std::span<const ClockPosition> clock,
     const Window& window, bool phase_present, bool capture_states,
-    DepthObservabilityMode depth_mode, PublicDepthDiagnostics* depth_diagnostics) {
+    DepthObservabilityMode depth_mode, PublicDepthDiagnostics* depth_diagnostics, PublicAggressiveness* aggressiveness) {
     OpeningReplay result;
     if (depth_diagnostics) *depth_diagnostics = {};
+    if (aggressiveness) *aggressiveness = {};
     if (source.empty()) return result;
     if (source.size() != clock.size()) throw std::invalid_argument("source and clock sizes differ");
     Ledger ledger(source, window);
-    if (!ledger.scan(window, phase_present)) {
+    std::vector<Integer> atoms;
+    if (!ledger.scan(window, phase_present, aggressiveness ? &atoms : nullptr)) {
         result.excluded = true;
         return result;
     }
@@ -380,6 +387,16 @@ OpeningReplay replay_opening(std::span<const Event> source, std::span<const Cloc
         }
     }
     project_depth(ledger, born_slots, window, result.depth, depth_mode, depth_diagnostics);
+    if (aggressiveness) {
+        for (const auto& fact : result.orders) {
+            if (fact.has_add() || !window.evidence(source[fact.first_source].ts)) continue;
+            const auto slot = births[fact.first_source];
+            if (slot == absent) continue;
+            const std::span<const Integer, PublicAggressiveness::atom_count> atom(
+                atoms.data() + slot * PublicAggressiveness::atom_count, PublicAggressiveness::atom_count);
+            if (atom[PublicAggressiveness::legs] > 0) aggressiveness->add(fact.side, atom);
+        }
+    }
     NativeBooks book;
     BookState book_state;
     Integer deferred_first = absent, deferred_until = absent;

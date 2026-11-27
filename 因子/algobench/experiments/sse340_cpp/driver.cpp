@@ -149,7 +149,7 @@ struct Config {
     std::map<std::string, Integer> clock_channels;
     ds::Options extraction;
     Columns columns;
-    bool live, online, fast, subprocess;
+    bool live, online, fast, subprocess, public_qv;
     std::string input_sha;
     std::uint64_t clock_memory, packet_memory = 0;
     unsigned initial, final;
@@ -170,6 +170,10 @@ Config::Config(const fs::path& path, std::optional<std::string_view> driver_mode
     const auto transport = run.value("fast_transport", std::string("in-process"));
     require(!fast || transport == "in-process" || transport == "subprocess", "unknown SSE fast transport");
     subprocess = transport == "subprocess";
+    const auto depth_mode = run.value("depth_mode", std::string("strict"));
+    require(depth_mode == "strict" || depth_mode == "public_qv", "unknown SSE depth mode");
+    public_qv = depth_mode == "public_qv";
+    require(!public_qv || (fast && !subprocess), "public_qv requires the in-process production-fast scorer");
     input_directory = resolve(directory, run.at("input"), "path").parent_path();
     input = signed_json(directory, run.at("input"));
     input_sha = run.at("input").at("sha256").get<std::string>();
@@ -268,6 +272,16 @@ Config::Config(const fs::path& path, std::optional<std::string_view> driver_mode
     store_config = run.at("store");
     prefix = store_config.value("prefix", plan.date);
     require(!prefix.empty(), "empty publication prefix");
+    if (public_qv && live) {
+        static constexpr std::array<std::string_view, 5> dates{
+            "2024-10-25", "2024-10-28", "2024-10-29", "2024-10-30", "2024-10-31"};
+        const std::string_view root = "scratch/sirui/ephemeral/sse-public-qv-";
+        const auto end = prefix.find('/', root.size());
+        require(std::ranges::find(dates, plan.date) != dates.end() && prefix.starts_with(root) &&
+            end != std::string::npos && end > root.size() && prefix.substr(end) == "/public_qv" &&
+            store_config.at("bucket") == "wenjie",
+            "live public_qv is limited to the Wave 14 five dates and its dedicated Wenjie ephemeral prefix");
+    }
     if (live) {
         require(store_config.at("backend").get<std::string>() == "s3" && input.contains("resource_ledger") && (online || input.at("clocks").size() == 6) &&
             !plan.l1_trade_counts.empty() && plan.l1_trade_counts.size() == plan.codes.size(),
@@ -277,6 +291,7 @@ Config::Config(const fs::path& path, std::optional<std::string_view> driver_mode
     if (run.contains("reference") && run.at("reference").is_null())
         require(campaign && fast, "an explicit null reference requires a production-fast campaign");
     if (run.contains("reference") && !run.at("reference").is_null()) {
+        require(!public_qv, "strict references cannot be used to sign public_qv factor values");
         reference = signed_json(directory, run.at("reference"));
         for (const auto& code : score_codes) (void)reference.at(code).at("factors");
     }
@@ -291,6 +306,7 @@ Config::Config(const fs::path& path, std::optional<std::string_view> driver_mode
             {"merger_sha256", merger_binding.value("sha256", Json(nullptr))}, {"input_sha256", run.at("input").at("sha256")},
             {"reference_sha256", reference.is_null() ? Json(nullptr) : run.at("reference").at("sha256")}}}};
     if (online) identity["scientific_identity"]["clock"] = equity_clock;
+    if (public_qv) identity["scientific_identity"]["depth_mode"] = depth_mode;
     if (fast) {
         auto& execution = identity.at("execution");
         execution["driver_mode"] = selected;
@@ -983,6 +999,7 @@ private:
     std::optional<ClockPublication> clock_publication;
     std::array<std::once_flag, 7> clock_submitted;
     std::vector<OpeningFactorRow> values;
+    std::vector<PublicQvAudit> public_audits;
     std::vector<std::string> input_hashes;
     struct MatchingTrace {
         StreamTimings timings{};
@@ -1084,7 +1101,10 @@ void FastDay::score(Input input, const ChannelClock& axis, const OpeningRuntime*
             matching ? &matching->timings : nullptr, static_cast<Integer>(input.rows),
             cap && shared_slots && slots > 1};
         auto page = contiguous_stock(envelope);
-        if (matching) row = opening_factor_row_admitted(std::move(page), *runtime, resources, admission, matching->profile);
+        if (cfg.public_qv)
+            row = opening_factor_row_public_qv(std::move(page), *runtime, resources, cap ? &admission : nullptr,
+                matching ? &matching->profile : nullptr, public_audits[input.index]);
+        else if (matching) row = opening_factor_row_admitted(std::move(page), *runtime, resources, admission, matching->profile);
         else if (cap) row = opening_factor_row_admitted(std::move(page), *runtime, resources, admission);
         else row = opening_factor_row(std::move(page), *runtime, resources);
     } else {
@@ -1124,6 +1144,7 @@ void FastDay::extract(std::size_t index, PriorityPool& pool, const Campaign& cam
     lock = std::make_unique<DayLock>(lock_root / "day.lock");
     require(!objects->head(store.object_key(fast_commit_path(date))), date + " day COMMIT changed during campaign preflight");
     values.resize(cfg.score_codes.size());
+    if (cfg.public_qv) public_audits.resize(values.size());
     input_hashes.resize(values.size());
     if (runtime && environment("SIRUI_FAST_MATCHING_DIAGNOSTICS") == "1") matching_traces.resize(values.size());
     auto extraction = cfg.extraction;
@@ -1415,7 +1436,7 @@ Json FastDay::publish(const std::string& attempt, PriorityPool& pool,
         panel_started = PhaseTrace::now();
         trace.record(Phase::panel_slot_wait, publishing, panel_started);
         pool.check();
-        return fast_parquet(date, cfg.score_codes, cfg.columns.at("factors"), values);
+        return fast_parquet(date, cfg.score_codes, cfg.columns.at("factors"), values, public_audits);
     }();
     // A2's publish_bytes finishes with an independent HEAD and full SHA-256 GET.
     const std::string_view panel_bytes(reinterpret_cast<const char*>(panel->data()), panel->size());

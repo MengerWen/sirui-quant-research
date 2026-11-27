@@ -188,6 +188,6 @@ def aggregate_depth_match(p: pd.DataFrame, *, window_start=OPEN_START, cutoff=OP
             if depth_mode == 'strict' or not column.startswith(('dm03_', 'dm04_')))
     if collect_diagnostics and depth_mode == 'public_qv':
         count, exhausted = p.attrs['pure_t_counts']
-        diag.update(pure_t_exhausted_orders=exhausted,
+        diag.update(pure_t_orders=count, pure_t_exhausted_orders=exhausted,
                     pure_t_exhausted_rate=exhausted/count if count else np.nan)
     return {c:values[c] for c in depth_match_columns()},diag

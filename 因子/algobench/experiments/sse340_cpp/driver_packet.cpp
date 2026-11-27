@@ -287,22 +287,36 @@ void write_parquet(const fs::path& path, const std::string& day, const ds::Codes
 }
 
 std::shared_ptr<arrow::Buffer> fast_parquet(const std::string& day, const ds::Codes& codes,
-    const std::vector<std::string>& columns, const std::vector<OpeningFactorRow>& rows) {
-    require(codes.size() == rows.size() && columns.size() == OpeningFactorRow{}.size(), "invalid fast panel dimensions");
+    const std::vector<std::string>& columns, const std::vector<OpeningFactorRow>& rows,
+    std::span<const PublicQvAudit> public_audits) {
+    require(codes.size() == rows.size() && columns.size() == OpeningFactorRow{}.size()
+        && (public_audits.empty() || public_audits.size() == rows.size()), "invalid fast panel dimensions");
     arrow::ArrayVector arrays;
     arrow::FieldVector fields{arrow::field("date", arrow::utf8()), arrow::field("code", arrow::utf8())};
     append_keys(day, codes, arrays);
-    for (std::size_t i = 0; i < columns.size(); ++i) {
+    const auto append = [&](const std::string& name, const auto& input, const auto& project) {
         arrow::DoubleBuilder values;
         check(values.Reserve(rows.size()));
-        for (const auto& row : rows) {
-            const auto value = row[i];
+        for (const auto& row : input) {
+            const double value = project(row);
             require(!std::isinf(value), "stock factor contains infinity");
             if (std::isnan(value)) values.UnsafeAppendNull();
             else values.UnsafeAppend(value);
         }
-        fields.push_back(arrow::field(columns[i], arrow::float64()));
+        fields.push_back(arrow::field(name, arrow::float64()));
         arrays.push_back(checked(values.Finish()));
+    };
+    for (std::size_t i = 0; i < columns.size(); ++i)
+        append(columns[i], rows, [&](const auto& row) { return row[i]; });
+    if (!public_audits.empty()) {
+        append("pure_t_orders", public_audits, [](const auto& row) { return row.depth.pure_t_orders; });
+        append("pure_t_exhausted_orders", public_audits, [](const auto& row) { return row.depth.pure_t_exhausted_orders; });
+        for (std::size_t i = 0; i < PublicAggressiveness::names.size(); ++i) {
+            for (std::size_t side = 0; side < 2; ++side) {
+                append("public_aggressiveness_" + std::string(PublicAggressiveness::names[i]) + (side ? "_sell" : "_buy"),
+                    public_audits, [&](const auto& row) { return row.aggressiveness.side[side][i]; });
+            }
+        }
     }
     const auto table = arrow::Table::Make(panel_schema(fields), arrays);
     auto sink = checked(arrow::io::BufferOutputStream::Create());

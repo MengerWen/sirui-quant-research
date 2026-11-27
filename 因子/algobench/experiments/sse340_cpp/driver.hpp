@@ -5,6 +5,7 @@
 #include "panel.hpp"
 #include "page_core.hpp"
 #include "sse_clock_map.hpp"
+#include "sse_opening_depth.hpp"
 
 #include <arrow/io/api.h>
 #include <arrow/ipc/api.h>
@@ -56,7 +57,8 @@ void write_parquet(const fs::path& path, const std::string& day, const ds::Codes
     const std::map<std::string, Json>& stocks, std::string_view source,
     const std::vector<std::string>& factor_columns, bool audit);
 std::shared_ptr<arrow::Buffer> fast_parquet(const std::string& day, const ds::Codes& codes,
-    const std::vector<std::string>& columns, const std::vector<OpeningFactorRow>& rows);
+    const std::vector<std::string>& columns, const std::vector<OpeningFactorRow>& rows,
+    std::span<const PublicQvAudit> public_audits = {});
 std::shared_ptr<arrow::Buffer> contiguous_stock(const ds::Envelope& pages);
 OpeningFactorRow decode_factor_row(std::string_view bytes, const Columns& columns, const std::string& code,
     const Window& window, Integer channel, const std::string& clock_sha);

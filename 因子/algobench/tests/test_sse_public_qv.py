@@ -156,5 +156,12 @@ def test_wave14_page_matches_python_bits(fixture, depth_mode):
     reference = np.array([expected[name] for name in columns])
     np.testing.assert_array_equal(actual.view(np.uint64), reference.view(np.uint64))
     if depth_mode == "public_qv":
-        for key in ("pure_t_exhausted_orders", "pure_t_exhausted_rate"):
+        for key in ("pure_t_orders", "pure_t_exhausted_orders", "pure_t_exhausted_rate"):
             assert sections["audits"][key][0].as_py() == audit[key]
+        fields = sections["audits"]
+        side = "sell" if fixture == "exact_sell" else "buy"
+        assert fields[f"public_aggressiveness_orders_{side}"][0].as_py() == audit["pure_t_orders"]
+        if fixture == "two_levels":
+            assert fields["public_aggressiveness_sweep_levels_ge2_orders_buy"][0].as_py() == 1
+            assert fields["public_aggressiveness_trade_legs_sum_buy"][0].as_py() == 3
+            assert fields["public_aggressiveness_depth_consumption_l1_l2_sum_buy"][0].as_py() == 1
