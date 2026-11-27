@@ -325,7 +325,25 @@ void PriorityPool::worker() {
                     if (queue.back().bytes <= available) return {date, kind, true};
                     return {};
                 };
-                for (std::size_t kind = 0; kind < days_.front().stocks.size(); ++kind) {
+                const auto heavy_kind = static_cast<std::size_t>(StockClass::heavy);
+                const auto first_heavy = eligible(0, heavy_kind);
+                if (first_heavy.date != 2) return first_heavy;
+                const auto& oldest = days_.front();
+                const bool low_water = slots_ >= 12 && matching_bytes_ && matching_used_ < matching_bytes_ / 2;
+                if (allow_borrowed_heavy && days_.size() == 2 && low_water && oldest.sealed &&
+                        oldest.stocks[heavy_kind].empty() && heavy_.contains(oldest.index)) {
+                    const auto& next = days_[1];
+                    const auto reserve = std::min(bytes_ - memory_, next.compute_limit - next.compute_bytes);
+                    const auto& queue = next.stocks[heavy_kind];
+                    if (!heavy_.contains(next.index) && !queue.empty()) {
+                        const auto& head = queue.front();
+                        if (head.priority_borrow && head.input_rows > 128'000 && head.slots <= 2 &&
+                                head.slots <= slots_ - active_ && head.slots + next.active_slots <= slots_ - 4 &&
+                                head.bytes <= reserve)
+                            return {1, heavy_kind};
+                    }
+                }
+                for (std::size_t kind = 1; kind < oldest.stocks.size(); ++kind) {
                     const auto selection = eligible(0, kind);
                     if (selection.date != 2) return selection;
                 }
@@ -337,23 +355,20 @@ void PriorityPool::worker() {
                     if (selection.date != 2) return selection;
                 }
                 // 旧日队列排空后，在图池低水位时让出更多工位，仍为旧日保留四个。
-                const auto& oldest = days_.front();
                 const auto& next = days_[1];
-                const bool low_water = slots_ >= 12 && matching_bytes_ && matching_used_ < matching_bytes_ / 2;
                 const auto reserve = low_water ? 4U : std::min(8U, slots_ - slots_ / 4);
                 const auto tail_slots = slots_ - reserve;
                 if (oldest.sealed && next.active_slots < tail_slots &&
                         std::ranges::all_of(oldest.stocks, [](const auto& queue) { return queue.empty(); })) {
                     const auto available = std::min(bytes_ - memory_, next.compute_limit - next.compute_bytes);
-                    const auto heavy_kind = static_cast<std::size_t>(StockClass::heavy);
                     const auto& next_heavy = next.stocks[heavy_kind];
                     const auto active_heavy = heavy_.find(next.index);
-                    // 给次日小重股一点先行时间，避免普通股跑完后才暴露它们的尾部。
+                    // 在旧日尾部启动一个次日小重股，避免普通股跑完后才暴露该股尾部。
                     if (allow_borrowed_heavy && low_water && priority_borrowers_ &&
                             (active_heavy == heavy_.end() || active_heavy->second < 2) && !next_heavy.empty()) {
+                        const auto room = std::min({2U, tail_slots - next.active_slots, slots_ - active_});
                         const auto& candidate = next_heavy.back();
-                        if (candidate.slots <= std::min({2U, tail_slots - next.active_slots, slots_ - active_}) &&
-                                candidate.input_rows <= 128'000 && candidate.bytes <= available)
+                        if (candidate.slots <= room && candidate.input_rows <= 128'000 && candidate.bytes <= available)
                             return {1, heavy_kind, true};
                     }
                     const auto tail_max_rows = low_water ? 32'000U : 10'000U;
@@ -382,6 +397,25 @@ void PriorityPool::worker() {
                     return false;
                 };
                 if (try_dispatch()) return true;
+                if (selection.date == 0 && selection.kind == static_cast<std::size_t>(StockClass::heavy)
+                        && days_.size() == 2 && matching_bytes_) {
+                    auto& oldest = days_.front();
+                    auto& heavy = oldest.stocks[selection.kind];
+                    auto& blocked = selection.from_back ? heavy.back() : heavy.front();
+                    if (blocked.backfilled_short_page) return false;
+                    const auto available = std::min(bytes_ - memory_, oldest.compute_limit - oldest.compute_bytes);
+                    // 单工位先回填一个短页，让队首重股随后能同时拿到两个工位。
+                    for (auto kind : {StockClass::light, StockClass::normal}) {
+                        const auto queue_index = static_cast<std::size_t>(kind);
+                        const auto& queue = oldest.stocks[queue_index];
+                        if (!queue.empty() && queue.back().slots == 1 && queue.back().input_rows <= 32'000
+                                && queue.back().bytes <= available && take_slots(1)) {
+                            blocked.backfilled_short_page = true;
+                            selection = {0, queue_index, true};
+                            return true;
+                        }
+                    }
+                }
                 if (selection.date == 1 && selection.kind == static_cast<std::size_t>(StockClass::heavy)) {
                     selection = find(false);
                     return try_dispatch();

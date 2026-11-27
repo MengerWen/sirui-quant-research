@@ -46,6 +46,7 @@ struct OpeningGraphAdmission {
     Integer maximum_bytes;
     using Work = std::function<void(Integer, const OpeningGraphResize&)>;
     std::function<void(Integer, const Work&)> run;
+    bool compact_overlap = false;
 };
 
 struct OpeningMatchingProfile {

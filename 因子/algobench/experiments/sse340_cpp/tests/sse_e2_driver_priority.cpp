@@ -230,6 +230,86 @@ void matching_memory_gate() {
     require(blocked && gate.waits() == 1, "overlap did not wait for live F40 workspace to return");
 }
 
+void matching_memory_demand() {
+    constexpr std::int64_t mib = 1LL << 20;
+    std::vector<std::int64_t> requests;
+    sse340::OpeningBboMemoryGate gate(64 * mib, 0, true, [&](auto bytes) {
+        requests.push_back(bytes);
+        return bytes <= 16 * mib;
+    });
+    gate.acquire(1 * mib);
+    gate.acquire(7 * mib);
+    gate.acquire(1 * mib);
+    bool refused = false;
+    try {
+        gate.acquire(8 * mib);
+    } catch (const sse340::OpeningBudgetExceeded&) {
+        refused = true;
+    }
+    gate.release(9 * mib);
+    require(refused && gate.available() == 64 * mib && gate.peak_bytes() == 9 * mib &&
+        requests == std::vector<std::int64_t>{8 * mib, 16 * mib, 24 * mib},
+        "live graph charge failed to reuse or return its reservation");
+}
+
+void next_date_heavy_head_start(bool pressure) {
+    constexpr std::uint64_t gib = 1ULL << 30;
+    Pool pool(16, 96 * gib, 2, 60 * gib);
+    std::promise<void> oldest_started, finish_oldest, newer_started, finish_newer;
+    auto oldest_hold = finish_oldest.get_future();
+    auto newer_hold = finish_newer.get_future();
+    auto newer_ready = newer_started.get_future();
+    pool.begin(0, 0, gib, [] {});
+    pool.submit(0, Pool::StockClass::heavy, gib, {}, [&] {
+        pool.match_graph((pressure ? 36 : 18) * gib, [&](auto, const auto&) {
+            oldest_started.set_value();
+            oldest_hold.wait();
+        });
+    }, 2, 0, true, 570'000);
+    oldest_started.get_future().wait();
+    pool.seal(0);
+    pool.begin(1, 0, gib, [] {});
+    pool.submit(1, Pool::StockClass::heavy, gib, {}, [&] {
+        newer_started.set_value();
+        newer_hold.wait();
+    }, 2, 0, true, 770'000);
+    pool.seal(1);
+    const bool overlapped = newer_ready.wait_for(pressure ? 100ms : 2s) == std::future_status::ready;
+    finish_oldest.set_value();
+    finish_newer.set_value();
+    pool.close();
+    while (auto publication = pool.next_publication()) pool.published(publication->reservation);
+    require(overlapped != pressure, "next heavy stock did not respect the shared graph pool watermark");
+}
+
+void one_free_slot_dispatch() {
+    Pool pool(4, 100, 2, 60);
+    sse340::OpeningWorkerLease occupied(&pool.idle_slots(), 3);
+    require(occupied.count() == 4, "fixture could not reserve three workers");
+    pool.begin(0, 0, 40, [] {});
+    pool.begin(1, 0, 40, [] {});
+    std::promise<void> scored, finish_short_page, next_scored;
+    auto ready = scored.get_future();
+    auto hold = finish_short_page.get_future();
+    auto next = next_scored.get_future();
+    pool.submit(0, Pool::StockClass::heavy, 1, {}, [] {}, 2, 0, true, 200'000);
+    pool.submit(0, Pool::StockClass::light, 1, {}, [&] {
+        scored.set_value();
+        hold.wait();
+    }, 1, 0, false, 2'000);
+    const bool used = ready.wait_for(2s) == std::future_status::ready;
+    pool.submit(0, Pool::StockClass::light, 1, {}, [&] { next_scored.set_value(); }, 1, 0, false, 2'000);
+    finish_short_page.set_value();
+    const bool yielded = next.wait_for(100ms) != std::future_status::ready;
+    occupied.release();
+    pool.seal(0);
+    pool.seal(1);
+    pool.close();
+    while (auto publication = pool.next_publication()) pool.published(publication->reservation);
+    require(used, "two-slot head blocked short work from using the only available slot");
+    require(yielded, "consecutive short jobs prevented a two-slot head from accumulating permits");
+}
+
 void sealed_clock_memory() {
     Pool pool(2, 100, 2);
     pool.begin(0, 70, 30, [] {}, 65);
@@ -260,6 +340,10 @@ int main() {
         borrow_during_sealed_tail();
         matching_memory();
         matching_memory_gate();
+        matching_memory_demand();
+        next_date_heavy_head_start(false);
+        next_date_heavy_head_start(true);
+        one_free_slot_dispatch();
         sealed_clock_memory();
         return 0;
     } catch (const std::exception& error) {

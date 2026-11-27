@@ -59,6 +59,7 @@ private:
         bool priority_borrow;
         std::uint64_t input_rows;
         bool waited_for_memory = false;
+        bool backfilled_short_page = false;
     };
     struct Day {
         std::size_t index;

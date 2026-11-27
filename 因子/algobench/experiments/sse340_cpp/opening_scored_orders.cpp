@@ -46,6 +46,28 @@ constexpr std::array purpose_ids{
     "f126_algo_shock_withdrawal", "f127_algo_herding_follow", "f128_algo_herding_contrarian",
     "f131_maker_minus_taker", "f132_refill_minus_withdrawal", "f133_directional_taker_net"};
 
+constexpr auto old_column_slots = [] {
+    std::array<std::size_t, opening_old_columns.size()> slots{};
+    for (std::size_t i = 0; i < slots.size(); ++i) {
+        const auto column = opening_old_columns[i];
+        const auto id = column.substr(0, column.find("__"));
+        std::size_t offset = 0;
+        const auto locate = [&](const auto& ids) {
+            const auto found = std::find(ids.begin(), ids.end(), id);
+            if (found != ids.end()) {
+                const auto side = column.find("__side_buy") != column.npos ? 0 : 1;
+                slots[i] = 2 * (offset + (found - ids.begin())) + side;
+                return true;
+            }
+            offset += ids.size();
+            return false;
+        };
+        if (!(locate(opening_base_ids) || locate(consensus_ids) || locate(context_ids)
+                || locate(purpose_ids) || locate(window_ids))) throw std::logic_error("missing old output factor");
+    }
+    return slots;
+}();
+
 template <std::size_t N>
 using Directions = std::array<std::array<double, N>, 2>;
 
@@ -77,19 +99,25 @@ struct ScoreBank {
         }
     }
 
-    template <std::size_t N>
-    OpeningOrderScoreSink sink(const std::array<const char*, N>& ids) {
-        std::array<std::size_t, N> slots{};
-        for (std::size_t i = 0; i < N; ++i) {
-            slots[i] = base_slot(ids[i]);
-            if (registered.test(slots[i])) throw std::logic_error("duplicate opening scorer");
-            registered.set(slots[i]);
+    template <const auto& Ids>
+    OpeningOrderScoreSink sink() {
+        static constexpr auto slots = [] {
+            std::array<std::size_t, Ids.size()> result{};
+            for (std::size_t i = 0; i < Ids.size(); ++i) result[i] = base_slot(Ids[i]);
+            return result;
+        }();
+        for (const auto slot : slots) {
+            if (registered.test(slot)) throw std::logic_error("duplicate opening scorer");
+            registered.set(slot);
         }
-        return [this, slots](Integer id, std::size_t factor, double value, bool observed) {
-            auto& row = rows.at(index.at(id));
+        return [this, row = static_cast<OpeningScoredOrder*>(nullptr)](
+            Integer id, std::size_t factor, double value, bool observed) mutable {
+            // 每个因子只发布一次最终分数，未观察槽位在建表时已经清空。
+            if (!observed || !std::isfinite(value)) return;
+            if (!row || row->id != id) row = &rows.at(index.at(id));
             const auto slot = slots.at(factor);
-            row.observed.set(slot, observed && std::isfinite(value));
-            if (row.observed.test(slot)) row.values[slot] = value;
+            row->observed.set(slot);
+            row->values[slot] = value;
         };
     }
 
@@ -141,6 +169,15 @@ RetreatProfile retreat_profile(const OpeningCandidateStock& stock, const ScoreBa
 
 Directions<purpose_ids.size()> reduce_purposes(const OpeningOrderMarket& market, const ScoreBank& bank,
     std::span<const MechanismRow> mechanisms, std::span<const double> retreat) {
+    constexpr auto refresh_slot = base_slot("f13_refresh_c");
+    constexpr auto iceberg_slot = base_slot("f40_iceberg_c");
+    constexpr auto childseq_slot = base_slot("f27_childseq_c");
+    constexpr auto escalation_slot = base_slot("f36_escalate_c");
+    constexpr auto bbo_follow_slot = base_slot("f33_bbofollow_c");
+    constexpr auto bbo_own_slot = base_slot("f42_bq_own_c");
+    constexpr auto bbo_opposite_slot = base_slot("f42_bq_opp_c");
+    constexpr auto queue_impact_slot = base_slot("f16_queueimp_same_c");
+    constexpr auto queue_option_slot = base_slot("f34_queueopt_c");
     Directions<purpose_ids.size()> result{};
     std::array<std::array<std::vector<double>, purpose_ids.size()>, 2> columns;
     std::array<std::array<std::vector<double>, 4>, 2> joint;
@@ -156,11 +193,11 @@ Directions<purpose_ids.size()> reduce_purposes(const OpeningOrderMarket& market,
         const auto& k = context.values;
         const auto side = side_slot(row.side);
         const auto sign = static_cast<int>(row.side);
-        const auto f = [&](std::string_view id) { return row.values[base_slot(id)]; };
+        const auto f = [&](std::size_t slot) { return row.values[slot]; };
         const auto strength = m.strength();
-        const auto cancel = m.family[0], refresh = std::max(f("f13_refresh_c"), f("f40_iceberg_c"));
+        const auto cancel = m.family[0], refresh = std::max(f(refresh_slot), f(iceberg_slot));
         const auto passive = k[5], aggressive = k[14];
-        const auto child = std::max(f("f27_childseq_c"), f("f36_escalate_c"));
+        const auto child = std::max(f(childseq_slot), f(escalation_slot));
         const auto withdrawal = std::max(cancel, retreat[i]);
         const auto lr = std::max(cancel, m.family[3]) * withdrawal;
         const auto pressure = strength * aggressive * k[8], trend = child * k[20];
@@ -168,8 +205,8 @@ Directions<purpose_ids.size()> reduce_purposes(const OpeningOrderMarket& market,
         const std::array<double, purpose_ids.size()> values{
             strength * passive * k[0], refresh * passive, refresh * passive * x.refill,
             strength * passive * std::max(-k[3], 0.0), 0.0,
-            std::max({f("f13_refresh_c"), f("f33_bbofollow_c"), f("f42_bq_own_c"), f("f42_bq_opp_c")}) * k[6],
-            std::max(f("f16_queueimp_same_c"), f("f34_queueopt_c")) * k[1],
+            std::max({f(refresh_slot), f(bbo_follow_slot), f(bbo_own_slot), f(bbo_opposite_slot)}) * k[6],
+            std::max(f(queue_impact_slot), f(queue_option_slot)) * k[1],
             strength * aggressive, strength * k[15], strength * k[16], child * aggressive,
             side == 0 ? pressure : 0.0, side == 1 ? pressure : 0.0,
             side == 0 ? trend : 0.0, side == 1 ? trend : 0.0,
@@ -186,7 +223,7 @@ Directions<purpose_ids.size()> reduce_purposes(const OpeningOrderMarket& market,
             joint[side][0].push_back(strength * passive);
             joint[side][1].push_back(strength * aggressive);
         }
-        const bool refresh_known = row.observed[base_slot("f13_refresh_c")] || row.observed[base_slot("f40_iceberg_c")];
+        const bool refresh_known = row.observed[refresh_slot] || row.observed[iceberg_slot];
         if (x.recovery_observed && refresh_known && context.observed[5] && m.observed.any() && x.shock_feed_known) {
             ++joint_recovery;
             joint[side][2].push_back(values[2]);
@@ -248,23 +285,26 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
     if (bank.rows.empty()) return result;
     auto& counts = result.matching;
     counts.retreats = stock.retreats.size();
-    opening_cancel_lifecycle_factors(replay, window, p.cancellation, bank.sink(cancel_ids), shared.get());
-    const auto aggressive = opening_aggressive_factors(replay, window, p.aggressive, bank.sink(aggressive_ids), shared.get());
+    opening_cancel_lifecycle_factors(replay, window, p.cancellation, bank.sink<cancel_ids>(), shared.get());
+    const auto aggressive = opening_aggressive_factors(replay, window, p.aggressive, bank.sink<aggressive_ids>(), shared.get());
     counts.aggressive_orders = aggressive.aggressive_orders;
     counts.aggressive_clusters = aggressive.clusters;
     counts.censored_nodes = aggressive.censored_nodes;
     counts.positive_count_numerator = aggressive.positive_count_numerator;
     counts.censored_positive_count_numerator = aggressive.censored_positive_count_numerator;
 
-    // 小股单工位共享一遍候选与时间权重。重股沿用原有分片和工位租约。
-    const bool fuse_impacts = !resources.idle_slots && stock.orders.size() < 4096 && !stock.retreats.empty();
+    // 多日重股也共享候选与时间权重，各撤单分片结束后再按原顺序写入结果。
+    const bool fuse_impacts = !stock.retreats.empty()
+        && ((!resources.idle_slots && stock.orders.size() < 4096)
+            || (resources.idle_slots && admission && admission->compact_overlap));
     auto prepared = fuse_impacts ? prepare_opening_response_index(replay, window, shared.get()) : nullptr;
-    const auto repost_sink = bank.sink(opening_repost_ids);
-    const auto impact_sink = bank.sink(opening_impact_response_ids);
+    const auto repost_sink = bank.sink<opening_repost_ids>();
+    const auto impact_sink = bank.sink<opening_impact_response_ids>();
     using Clock = std::chrono::steady_clock;
     const auto repost_started = matching_profile ? Clock::now() : Clock::time_point{};
     const auto pair_winners = fuse_impacts
-        ? score_opening_reposts_and_impacts(stock, p.repost, *prepared, p.response, repost_sink, impact_sink)
+        ? score_opening_reposts_and_impacts(stock, p.repost, *prepared, p.response, repost_sink, impact_sink,
+            resources.idle_slots, resources.graph_budget_bytes)
         : score_opening_reposts_and_pairs(stock, p.repost, repost_sink, resources.idle_slots, resources.graph_budget_bytes);
     if (matching_profile) matching_profile->repost_ns =
         std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - repost_started).count();
@@ -275,7 +315,7 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
     {
         const auto responses = prepared ? std::move(prepared) : prepare_opening_response_index(replay, window, shared.get());
         const auto links = complete_opening_chain_links(stock, winners, *responses, p.response);
-        const auto chains = opening_chain_factors(stock, links, pair, p.chain, bank.sink(opening_chain_ids), bank.sink(reactive_ids));
+        const auto chains = opening_chain_factors(stock, links, pair, p.chain, bank.sink<opening_chain_ids>(), bank.sink<reactive_ids>());
         counts.chain_edges = chains.edges;
         counts.chain_components = chains.components;
         counts.chain_paths = chains.valid_paths;
@@ -296,7 +336,7 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
         return opening_f40_episodes(stock, p.f40_episode_seconds, p.f40_episode_events, p.f40.public_price);
     });
     const auto moves = measure(f42_moves_ns, [&] { return opening_bbo_moves(replay, window, shared.get()); });
-    const auto bbo_sink = bank.sink(opening_bbo_ids);
+    const auto bbo_sink = bank.sink<opening_bbo_ids>();
     F40Matching f40;
     OpeningBboMatches bbo;
     bool f40_done = episodes.empty(), bbo_done = false;
@@ -333,48 +373,84 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
             Clock::time_point f40_finished, bbo_started, bbo_finished;
             OpeningWorkerSlots bbo_slots(0);
             int overlap_workers = 0;
-            std::future<void> bbo_job;
+            std::mutex lease_lock;
             auto current_bytes = bytes;
+            Integer f40_reserved = bytes, bbo_reserved = 0;
+            bool compact = false;
+            bool share_scan_workers = false;
+            std::atomic_bool f40_completed{};
             const OpeningGraphResize resize_f40 = [&](Integer requested) {
                 if (requested == current_bytes) return true;
                 if (!resize(requested)) return false;
                 current_bytes = requested;
                 return true;
             };
+            const auto charge_bbo = [&](Integer requested) {
+                const std::lock_guard lock(lease_lock);
+                if (requested > maximum - f40_reserved) return false;
+                if (!resize_f40(f40_reserved + requested)) return false;
+                bbo_reserved = requested;
+                return true;
+            };
+            std::future<void> bbo_job;
             const auto trim_f40 = [&](Integer live) {
                 if (!bbo_job.valid()) return resize_f40(live);
+                if (compact) {
+                    const std::lock_guard lock(lease_lock);
+                    if (!resize_f40(live + bbo_reserved)) return false;
+                    f40_reserved = live;
+                    return true;
+                }
                 return !bbo_gate && resize_f40(live + bbo_bytes);
             };
             const auto launch_bbo = [&](Integer f40_live, bool other_side_finished) {
                 if (bbo_job.valid()) return true;
                 if (f40_live >= maximum) return false;
-                const bool guarded = bbo_bytes > maximum - f40_live;
-                if (guarded && !other_side_finished) return false;
+                const auto headroom = maximum - f40_live;
+                const bool guarded = bbo_bytes > headroom;
+                const bool start_streaming = admission && guarded && !other_side_finished && bbo_plan.stream_lanes
+                    && headroom >= std::max<Integer>(2LL << 30, bbo_bytes / 4);
+                if (guarded && !other_side_finished && !start_streaming) return false;
                 if (!resources.idle_slots->try_acquire()) {
                     resize_f40(f40_live);
                     return false;
                 }
                 const auto release = [](auto* slots) { slots->release(); };
                 std::unique_ptr<OpeningWorkerSlots, decltype(release)> permit(resources.idle_slots, release);
-                // 重叠期最多使用六个 F42 工位，F40 完成后再转交工位。
-                auto helpers = std::make_unique<OpeningWorkerLease>(resources.idle_slots, 5);
-                if (!resize_f40(guarded ? maximum : f40_live + bbo_bytes)) {
+                const bool campaign_overlap = admission && admission->compact_overlap && !guarded;
+                const bool charge_live = start_streaming
+                    || (campaign_overlap && bbo_plan.stream_lanes && bbo_bytes > (2LL << 30));
+                // 两图都大且 F42 按需计费时才共享工位，中型 F40 和小 F42 保留专用工位。
+                share_scan_workers = campaign_overlap && charge_live && f40_capacity >= (2LL << 30);
+                const bool batch_after_f40 = campaign_overlap && f40_capacity < (2LL << 30) && bbo_plan.stream_lanes;
+                // 流式双图在每路扫描结束后归还共享工位。受顶额保护的路径沿用专用工位。
+                auto helpers = std::make_unique<OpeningWorkerLease>(resources.idle_slots, share_scan_workers ? 0 : 5);
+                const auto reservation = charge_live ? f40_live : guarded ? maximum : f40_live + bbo_bytes;
+                if (!resize_f40(reservation)) {
                     if (matching_profile) ++matching_profile->f42_resize_denials;
                     resize_f40(f40_live);
                     return false;
                 }
-                if (guarded) bbo_gate.emplace(maximum, f40_live);
+                if (charge_live) {
+                    compact = true;
+                    f40_reserved = f40_live;
+                    bbo_gate.emplace(bbo_bytes, 0, false, charge_bbo);
+                } else if (guarded) {
+                    bbo_gate.emplace(maximum, f40_live);
+                }
                 handoff_bytes = f40_live;
                 overlap_workers = helpers->count();
                 bbo_slots.release(overlap_workers - 1);
-                bbo_job = std::async(std::launch::async, [&, permit = std::move(permit), helpers = std::move(helpers)]() mutable {
+                bbo_job = std::async(std::launch::async,
+                    [&, batch_after_f40, permit = std::move(permit), helpers = std::move(helpers)]() mutable {
                     const auto worker = std::move(permit);
                     const auto borrowed = std::move(helpers);
                     if (track_overlap) bbo_started = Clock::now();
                     bbo = measure(f42_match_ns, [&] {
                         return opening_bbo_matches_shared(stock, moves, p.bbo, bbo_budget,
-                            &bbo_slots, bbo_sink, resources.timings, bbo_diagnostics,
-                            bbo_gate ? &*bbo_gate : nullptr, bbo_plan.stream_lanes);
+                            share_scan_workers ? resources.idle_slots : &bbo_slots, bbo_sink, resources.timings,
+                            bbo_diagnostics, bbo_gate ? &*bbo_gate : nullptr, bbo_plan.stream_lanes,
+                            (share_scan_workers || batch_after_f40) ? &f40_completed : nullptr, batch_after_f40);
                     });
                     if (track_overlap) bbo_finished = Clock::now();
                 });
@@ -382,9 +458,8 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
             };
             try {
                 f40 = measure(f40_match_ns, [&] {
-                    // 两图的完整预留可同时兑现时，F42 无须等待大分量交接。
-                    if (bbo_bytes >= (64LL << 20) && bbo_bytes <= maximum - f40_capacity)
-                        launch_bbo(f40_capacity, false);
+                    // 未占满的图池可提前启动 F42 流式扫描，容量不足时再回到串行路径。
+                    if (bbo_bytes >= (64LL << 20)) launch_bbo(f40_capacity, false);
                     return match_f40_opening_planned(stock, episodes, p.f40, f40_budget, resources.idle_slots,
                         resources.timings, f40_plan, trim_f40,
                         launch_bbo, resources.reserved_f40_worker, [&](Integer live) { return launch_bbo(live, true); });
@@ -396,16 +471,29 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
             f40_done = true;
             if (track_overlap) f40_finished = Clock::now();
             if (bbo_job.valid()) {
-                if (bbo_gate) bbo_gate->finish_f40();
-                resize_f40(bbo_bytes);
+                if (compact) {
+                    const std::lock_guard lock(lease_lock);
+                    resize_f40(std::max<Integer>(1, bbo_reserved));
+                    f40_reserved = 0;
+                } else {
+                    if (bbo_gate) bbo_gate->finish_f40();
+                    resize_f40(bbo_bytes);
+                }
+                f40_completed.store(true, std::memory_order_relaxed);
                 // F40 等待汇合时，把自己的保留工位和当前可借工位交给 F42。
-                const int parked = bbo_job.wait_for(std::chrono::seconds(0)) == std::future_status::ready
+                const int parked = share_scan_workers || bbo_job.wait_for(std::chrono::seconds(0)) == std::future_status::ready
                     ? 0 : 1 + resources.reserved_f40_worker;
                 OpeningWorkerLease tail_workers(resources.idle_slots, parked ? 16 - overlap_workers - parked : 0);
                 if (parked) bbo_slots.release(parked + tail_workers.count() - 1);
-                bbo_job.get();
-                bbo_done = true;
-                if (bbo_diagnostics) bbo_diagnostics->f40_handoff_bytes = handoff_bytes;
+                try {
+                    bbo_job.get();
+                    bbo_done = true;
+                    if (bbo_diagnostics) bbo_diagnostics->f40_handoff_bytes = handoff_bytes;
+                } catch (const OpeningBudgetExceeded&) {
+                    if (!compact) throw;
+                    if (matching_profile) ++matching_profile->f42_resize_denials;
+                    // 共享预留无法扩展时，先归还旧租约，再独占同一 F42 上限重试。
+                }
             }
             if (track_overlap && bbo_done) {
                 const auto ns = [](auto first, auto last) -> std::uint64_t {
@@ -439,7 +527,7 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
     }
     {
         const auto iceberg = measure(f40_reduce_ns, [&] {
-            return score_f40_opening(stock, episodes, f40, p.f40_length, p.f40_horizon_ns, bank.sink(opening_f40_ids));
+            return score_f40_opening(stock, episodes, f40, p.f40_length, p.f40_horizon_ns, bank.sink<opening_f40_ids>());
         });
         counts.f40_episodes = episodes.size();
         counts.f40_eligible = f40.scans[0].eligible + f40.scans[1].eligible;
@@ -484,7 +572,7 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
         result.template_winners.push_back({id, slot, bank.index.at(id), evidence});
     };
     const auto templates = opening_response_templates_from_pairs(replay, stock, pair_winners.templates, p.templates,
-        bank.sink(opening_template_ids), template_evidence, shared.get());
+        bank.sink<opening_template_ids>(), template_evidence, shared.get());
     counts.template_assignments = templates.event_assignments;
     counts.template_actions = templates.actions;
     if (!bank.registered.all()) throw std::logic_error("incomplete frozen opening base score inventory");
@@ -537,24 +625,24 @@ static OpeningScoredStock score_opening_orders(const OpeningReplay& replay, cons
             marketability[0], marketability[1], covered, near, opposite > 0 ? gap / p.context.tick : opening_missing});
     }
     const auto denominator = static_cast<double>(bank.rows.size());
-    std::unordered_map<std::string_view, std::array<double, 2>> values;
-    const auto add = [&](const auto& ids, const auto& source, double scale) {
-        for (std::size_t i = 0; i < ids.size(); ++i)
-            values.emplace(ids[i], std::array{source[0][i] / scale, source[1][i] / scale});
+    std::array<std::array<double, 2>, opening_base_ids.size() + consensus_ids.size()
+        + context_ids.size() + purpose_ids.size() + window_ids.size()> values;
+    std::size_t next = 0;
+    const auto add = [&](const auto& source, double scale) {
+        for (std::size_t i = 0; i < source[0].size(); ++i)
+            values[next++] = {source[0][i] / scale, source[1][i] / scale};
     };
-    add(opening_base_ids, base, denominator);
-    add(consensus_ids, consensus, denominator);
-    add(context_ids, contexts, denominator);
-    add(purpose_ids, purposes, 1.0);
+    add(base, denominator);
+    add(consensus, denominator);
+    add(contexts, denominator);
+    add(purposes, 1.0);
     for (std::size_t i = 0; i < window_ids.size(); ++i) {
         const auto state = windows.observed[i] ? windows.values[i] : opening_missing;
-        values.emplace(window_ids[i], std::array{(consensus[0][0] / denominator) * state,
-            (consensus[1][0] / denominator) * state});
+        values[next++] = {(consensus[0][0] / denominator) * state,
+            (consensus[1][0] / denominator) * state};
     }
-    for (std::size_t i = 0; i < opening_old_columns.size(); ++i) {
-        const auto column = opening_old_columns[i];
-        result.values[i] = values.at(column.substr(0, column.find("__")))[column.find("__side_buy") != column.npos ? 0 : 1];
-    }
+    for (std::size_t i = 0; i < old_column_slots.size(); ++i)
+        result.values[i] = values[old_column_slots[i] / 2][old_column_slots[i] % 2];
     if (capture_evidence) result.orders = std::move(bank.rows);
     return result;
 }

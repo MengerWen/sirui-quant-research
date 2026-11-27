@@ -794,7 +794,7 @@ void check_full(decltype(&opening_scored_orders) old, const char* runtime, bool 
             ++graph_admissions;
             check(bytes > 0 && bytes <= tight_budget, "invalid estimated stock graph budget");
             work(bytes, [&](Integer requested) { return requested <= tight_budget; });
-        }};
+        }, true};
         const auto actual = opening_scored_orders_admitted(replay, window, p,
             {tight_budget, &slots, &timing}, admit, overlap_ns);
         const bool concurrent = asymmetric && threads > 1;

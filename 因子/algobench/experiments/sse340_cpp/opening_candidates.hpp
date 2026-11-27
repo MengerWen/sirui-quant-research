@@ -154,7 +154,7 @@ OpeningRepostPairWinners score_opening_reposts_and_pairs(const OpeningCandidateS
     OpeningWorkerSlots* idle_slots, Integer workspace_bytes);
 OpeningRepostPairWinners score_opening_reposts_and_impacts(const OpeningCandidateStock&, const OpeningRepostOptions&,
     const OpeningResponseIndex&, const OpeningResponseOptions&, const OpeningOrderScoreSink& repost_scores,
-    const OpeningOrderScoreSink& impact_scores);
+    const OpeningOrderScoreSink& impact_scores, OpeningWorkerSlots* idle_slots = nullptr, Integer workspace_bytes = 0);
 
 OpeningFactorReduction<opening_impact_response_ids.size()> opening_impact_responses(const OpeningCandidateStock& stock,
     const OpeningPairOptions& pair, const OpeningResponseIndex& index, const OpeningResponseOptions& options,
@@ -228,6 +228,7 @@ OpeningBboMatches opening_bbo_matches(const OpeningCandidateStock& stock, std::s
 OpeningBboMatches opening_bbo_matches_shared(const OpeningCandidateStock&, std::span<const OpeningBboMove>,
     const std::array<OpeningBboOptions, opening_bbo_ids.size()>&, opening_cpp::OpeningGraphBudget&,
     OpeningWorkerSlots*, const OpeningOrderScoreSink&, StreamTimings*, OpeningBboDiagnostics*,
-    OpeningBboMemoryGate*, bool stream_lanes = false);
+    OpeningBboMemoryGate*, bool stream_lanes = false, const std::atomic_bool* f40_finished = nullptr,
+    bool batch_after_f40 = false);
 
 }  // namespace sse340

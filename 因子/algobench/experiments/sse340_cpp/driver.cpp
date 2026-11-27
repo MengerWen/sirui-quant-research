@@ -1075,7 +1075,7 @@ void FastDay::score(Input input, const ChannelClock& axis, const OpeningRuntime*
                 if (bytes == cap) throw;
                 pool.match_graph(cap, match);
             }
-        }};
+        }, campaign.days.size() > 1};
         const auto workspace = graph ? graph : default_graph_bytes;
         const auto scoring_workspace = cap ? fast_scoring_workspace(workspace, input.rows) : workspace;
         auto* matching = cap && heavy && !matching_traces.empty() ? &matching_traces[input.index].emplace() : nullptr;
