@@ -3,21 +3,28 @@ from argparse import ArgumentParser
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
-from datetime import datetime
+from hashlib import sha256
 from itertools import batched
+from json import dumps, loads
 from multiprocessing import get_context
 from pathlib import Path
+import platform
+import subprocess
 from time import process_time
+from traceback import extract_tb
+from urllib.error import HTTPError
 
 import _bootstrap
 import numpy as np
 import pandas as pd
+import pyarrow as pa
 
 from algobench.cancel_phase_panel import WINDOW
 from algobench.depth_match_factors import depth_match_columns
 from algobench.durable_control import durable_json
 from algobench.formal_sse_depth import score_public_depth
 from algobench.formal_sse_order_ledger_native import order_ledger_build
+from algobench.ml.artifacts import sha256_file
 from algobench.public_aggressiveness import aggregate_public_aggressiveness, public_aggressiveness_orders
 from algobench.sse_public_adapter import public_order_facts
 from algobench.sse_reconstruction import reconstruct_sse_orders
@@ -31,6 +38,7 @@ from run_p1_sse_degradation_ablation import ROOT, indexed, load_schedule, native
 from sirui_trading_window import active_monotonic
 from snapshot.account_sql import account_sql_limit
 from snapshot.events import build_event_stream
+from snapshot.io import DorisQueryError
 from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
 from snapshot.replay.options import NATIVE_SSE_CUTOFF_REPLAY, ReplayOptions
 
@@ -47,6 +55,11 @@ LEGACY = frozenset(f'visible_initial_execution_share_{side}' for side in ('buy',
 PUBLIC_WINDOW = replace(WINDOW, market='SSE')
 FEE_BP = 6.8
 HIGH_LEGS = 3
+DAY_SCHEMA = 'p1-wangly-full-pool-day-v1'
+STUDY_SCHEMA = 'p1-wangly-72day-ablation-v1'
+SPEED_CAP_SECONDS = 3.2 * 3600
+GIB = 1 << 30
+ORDINARY_NO_REPLAY = {'no_prefix', 'no_orders', 'no_public_events'}
 
 
 def signed_inputs(days):
@@ -73,20 +86,37 @@ def signed_inputs(days):
     )
 
 
-def read_controls(day, l1, objects):
-    # R05 uses a trailing 60-session beta with a one-session lag.
+def control_window(day, l1):
     dates = [d for d in l1['days'] if d <= day][-81:]
     if len(dates) < 61 or dates[-1] != day:
         raise ValueError('incomplete lagged L1 control calendar')
-    columns = ['date', 'code', 'market', 'close', 'prev_close', 'volume', 'circulation_a']
     months = {d[:7] for d in dates}
+    records = [r for r in l1['files'] if r['month'] in months]
+    if {r['month'] for r in records} != months:
+        raise ValueError('signed L1 control months are incomplete')
+    return dates, records
+
+
+def read_controls(day, l1, objects):
+    # R05 consumes the previous 60 sessions and shifts the result one session.
+    dates, records = control_window(day, l1)
+    columns = ['date', 'code', 'market', 'close', 'prev_close', 'volume', 'circulation_a']
     frames = []
-    for r in l1['files']:
-        if r['month'] in months:
-            frame = signed_frame(r, objects, columns)
-            frames.append(frame.loc[frame.market.eq('szse') & frame.date.astype(str).str[:10].isin(dates)])
+    for record in records:
+        frame = signed_frame(record, objects, columns)
+        frames.append(frame.loc[frame.market.eq('szse') & frame.date.astype(str).str[:10].isin(dates)])
     size, beta, *_ = prior_controls(pd.concat(frames, ignore_index=True), dates)
     return pd.DataFrame(dict(log_float_cap=np.log(size.loc[day]), beta=beta.loc[day]))
+
+
+def day_source_hashes(day, inputs):
+    features, labels, scores, l1, _ = inputs
+    dates, records = control_window(day, l1)
+    return dict(features=features[day]['sha256'],
+                labels={h: labels[day][h]['sha256'] for h in HORIZONS},
+                scores=scores[day[:7]]['sha256'],
+                l1=dict(first_session=dates[0], previous_session=dates[-2],
+                        files=[dict(month=r['month'], sha256=r['sha256']) for r in records]))
 
 
 def read_day_sources(day, inputs, objects):
@@ -109,8 +139,7 @@ def read_day_sources(day, inputs, objects):
     base = base.join(read_controls(day, l1, objects), on='code', validate='many_to_one')
     signal = signed_frame(scores[day[:7]], objects, ['date', 'code', 'horizon', 'score'])
     frozen = indexed(signal.loc[signal.date.astype(str).eq(day)], day)
-    return native, base, frozen, dict(features=feature['sha256'],
-        labels={h: labels[day][h]['sha256'] for h in HORIZONS}, scores=scores[day[:7]]['sha256'])
+    return native, base, frozen, day_source_hashes(day, inputs)
 
 
 def sample_codes(codes, size):
@@ -177,7 +206,7 @@ def stock_public(raw):
         factors = public_columns(replay, order)
         return raw.code, factors, dict(status='ok', rows=raw.input_rows, prefix_rows=kept,
             mask_cpu_seconds=mask_cpu, replay_cpu_seconds=replay_cpu, worker_cpu_seconds=process_time()-cpu,
-            masking=masking)
+            masking={**masking, 'public_orders': len(order), 'public_cancels': len(cancel)})
     except (ValueError, KeyError) as exc:
         # Do not emit order identities or event payloads in study evidence.
         return raw.code, {}, dict(status=f'{stage}:{type(exc).__name__}', rows=raw.input_rows,
@@ -232,6 +261,8 @@ def summarize(native, base, banks, codes):
         'cd': whitelist(frames['c'], frames['d'], LEGACY | frozenset(
             column for column in frames['d'] if column.startswith('pure_t__'))),
     }
+    if not DEPTH <= set(checks['cd']['identical']):
+        raise ValueError('the complete public depth projection is required in c and d')
     coverage = {}
     for arm, frame in frames.items():
         values = np.isfinite(frame.to_numpy(dtype=float))
@@ -250,25 +281,235 @@ def summarize(native, base, banks, codes):
         for arm, part in comparison.items():
             rows.extend(dict(horizon=horizon, **(r | {'comparison': 'individual'}))
                         for r in signal_rows(targets, {arm: part}, ['log_float_cap', 'beta'], minimum=30))
-    return dict(coverage=coverage, whitelist=checks, factor_metrics=rows)
+    pure_t = {}
+    for column in sorted(frames['d'].filter(like='pure_t__')):
+        values = frames['d'][column].to_numpy(dtype=float)
+        finite = values[np.isfinite(values)]
+        pure_t[column] = dict(finite_stock_days=len(finite), sum=float(finite.sum()))
+    return dict(coverage=coverage, whitelist=checks, factor_metrics=rows, pure_t=pure_t)
 
 
-def main():
+def full_schedule():
+    _, schedule = load_schedule(DEFAULT_CONFIG)
+    if (len(schedule) != 72 or schedule[0]['date'] != '2024-07-03'
+            or schedule[-1]['date'] != '2026-10-27'
+            or Counter(row['cohort'] for row in schedule) != dict.fromkeys(
+                ('2024_oof', '2025_oof', 'historical_176', 'historical_82'), 18)):
+        raise ValueError('the frozen 72 representative days are required')
+    # Exercise pressure and non-pressure dates in every cohort before scaling.
+    gate = []
+    for cohort in dict.fromkeys(row['cohort'] for row in schedule):
+        part = [row for row in schedule if row['cohort'] == cohort]
+        ordinary = [row for row in part if row['stratum'].split('/')[1] != 'extreme']
+        pressure = [row for row in part if row['stratum'].split('/')[1] == 'extreme']
+        gate.extend((ordinary[0], max(pressure, key=lambda row: row['full_rows'])))
+    return schedule, gate + [row for row in schedule if row not in gate]
+
+
+def digest(document):
+    return sha256(dumps(document, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()).hexdigest()
+
+
+def read_checkpoint(path, identity, sources):
+    receipt = loads(path.read_bytes())
+    payload = receipt['summary']
+    if (receipt['schema'] != DAY_SCHEMA or receipt['date'] != path.stem
+            or receipt['identity_sha256'] != identity or payload['source_sha256'] != sources
+            or receipt['summary_sha256'] != digest(payload)
+            or payload['sample_stocks'] != payload['pool_stocks']):
+        raise ValueError(f'checkpoint integrity or input identity differs: {path.name}')
+    return payload
+
+
+def cgroup_sample():
+    relative, = [line.removeprefix('0::') for line in Path('/proc/self/cgroup').read_text().splitlines()
+                 if line.startswith('0::')]
+    scope = Path('/sys/fs/cgroup') / relative.lstrip('/')
+    if not scope.name.startswith('guard-') or scope.suffix != '.scope':
+        raise RuntimeError('the full study must run inside a run_guarded.py scope')
+    fields = dict(line.split() for line in (scope / 'memory.events').read_text().splitlines())
+    cpu = dict(line.split() for line in (scope / 'cpu.stat').read_text().splitlines())
+    return dict(scope=scope.name, current_bytes=int((scope / 'memory.current').read_text()),
+                peak_bytes=int((scope / 'memory.peak').read_text()),
+                cpu_seconds=int(cpu['usage_usec']) / 1e6,
+                memory_events={key: int(value) for key, value in fields.items()})
+
+
+def speed_gate(receipts, total_days, initial_sample, setup_seconds):
+    samples = [receipt['cgroup'] for receipt in receipts]
+    current = [sample['current_bytes'] for sample in samples]
+    wall = sum(day['day_seconds'] for day in receipts)
+    projected = setup_seconds + wall / len(receipts) * total_days
+    # Worker warmup occurs in the first half. A sustained increase must exceed
+    # both the absolute noise allowance and half the early working set.
+    early, late = np.median(current[:4]), np.median(current[4:])
+    growing = late - early > max(GIB, early * .5) and current[-1] > early + GIB
+    memory_hit = any(memory_limit_hit(sample) for sample in samples)
+    admitted = projected <= SPEED_CAP_SECONDS and not growing and not memory_hit and max(current) < 70 * GIB
+    return dict(passed=bool(admitted), projected_seconds=projected, limit_seconds=SPEED_CAP_SECONDS,
+                observed_day_seconds=wall, setup_seconds=setup_seconds,
+                observed_cpu_seconds=sum(day['scoped_cpu_seconds'] for day in receipts),
+                initial_cgroup=initial_sample, cgroup_samples=samples,
+                first_half_median_bytes=int(early), second_half_median_bytes=int(late),
+                sustained_growth=bool(growing), memory_limit_event=memory_hit)
+
+
+def memory_limit_hit(sample):
+    return any(sample['memory_events'].get(event, 0) for event in ('max', 'oom', 'oom_kill'))
+
+
+def compute_day(day, inputs, objects, pool, workers, sample_size=None):
+    started = active_monotonic()
+    native, base, frozen, refs = read_day_sources(day, inputs, objects)
+    codes = tuple(native.index) if sample_size is None else sample_codes(native.index, sample_size)
+    input_seconds = active_monotonic() - started
+    banks, replay = run_replay(day, codes, pool, workers)
+    if sample_size is None:
+        unexpected = set(replay['statuses']) - ORDINARY_NO_REPLAY - {'ok'}
+        if unexpected:
+            raise ValueError(f'{day}: unexpected per-stock replay failures {sorted(unexpected)}')
+        if not np.isfinite(base[['log_float_cap', 'beta']].to_numpy()).all(axis=1).any():
+            raise ValueError(f'{day}: no complete lagged controls')
+    summary = summarize(native, base, banks, codes)
+    return dict(**replay, **summary, source_sha256=refs, pool_stocks=len(native),
+                sample_stocks=len(codes), pool_finite_b0_rows=int(np.isfinite(frozen.score).sum()),
+                eligible_label_rows=int(base.gross_bp.notna().sum()),
+                complete_control_rows=int(np.isfinite(base[['log_float_cap', 'beta']]).all(axis=1).sum()),
+                rule_version='2026' if day >= '2026-07-06' else '2023',
+                signed_inputs_seconds=input_seconds, day_seconds=active_monotonic()-started)
+
+
+def run_full_study(root, schedule, queue, inputs, workers, ledger, started):
+    initial = cgroup_sample()
+    identity = dict(config_sha256=sha256_file(DEFAULT_CONFIG), source_sha256=inputs[-1],
+                    git_sha=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
+                    native_ledger=ledger, python=platform.python_version(), pandas=pd.__version__,
+                    numpy=np.__version__, pyarrow=pa.__version__, workers=workers, account_sql_limit=2,
+                    cutoff='09:35:00', minimum=30, high_legs=HIGH_LEGS)
+    identity_sha = digest(identity)
+    dates = [row['date'] for row in schedule]
+    sources = {day: day_source_hashes(day, inputs) for day in dates}
+    daily = root / 'daily_receipts'
+    verified, hashes = {}, {}
+    for day in dates:
+        path = daily / f'{day}.json'
+        if path.exists():
+            verified[day] = read_checkpoint(path, identity_sha, sources[day])
+            hashes[day] = sha256_file(path)
+    unexpected = {path.stem for path in daily.glob('*.json')} - set(dates)
+    if unexpected:
+        raise ValueError('unexpected checkpoint dates')
+    gate_days = [row['date'] for row in queue[:8]]
+    run = dict(schema=STUDY_SCHEMA, identity=identity, identity_sha256=identity_sha,
+               schedule=schedule, dispatch_order=[row['date'] for row in queue],
+               gate_days=gate_days, receipt_sha256=hashes, reused_days=sorted(verified),
+               failures=[], complete=False, scope=initial['scope'])
+    setup = active_monotonic() - started
+
+    def publish():
+        run['active_seconds'] = active_monotonic() - started
+        durable_json(root / 'study.json', run)
+
+    def check_gate():
+        if 'speed_gate' in run or not all(day in verified for day in gate_days):
+            return
+        run['speed_gate'] = speed_gate([verified[day] for day in gate_days], len(dates), initial, setup)
+        publish()
+        print('Speed gate', dumps({key: run['speed_gate'][key] for key in
+              ('passed', 'projected_seconds', 'first_half_median_bytes', 'second_half_median_bytes')}), flush=True)
+        if not run['speed_gate']['passed']:
+            raise RuntimeError('eight-day wall-clock or memory gate failed')
+
+    publish()
+    check_gate()
+    objects = VersioningObjects()
+    prior_error = None
+    with ProcessPoolExecutor(max_workers=workers, mp_context=get_context('spawn')) as pool:
+        # A recoverable transport failure gets one retry before dispatching more dates.
+        for row in queue:
+            day = row['date']
+            if day in verified:
+                continue
+            for attempt in (1, 2):
+                phase = 'compute'
+                try:
+                    before = cgroup_sample()
+                    summary = compute_day(day, inputs, objects, pool, workers)
+                    after = cgroup_sample()
+                    summary.update(cgroup=after, scoped_cpu_seconds=after['cpu_seconds'] - before['cpu_seconds'])
+                    phase = 'checkpoint'
+                    path = daily / f'{day}.json'
+                    durable_json(path, dict(schema=DAY_SCHEMA, date=day, identity_sha256=identity_sha,
+                                            summary_sha256=digest(summary), summary=summary))
+                    verified[day] = read_checkpoint(path, identity_sha, sources[day])
+                    hashes[day] = sha256_file(path)
+                    if memory_limit_hit(after) or after['current_bytes'] >= 70 * GIB:
+                        phase = 'memory_admission'
+                        raise RuntimeError('memory safety margin exhausted')
+                    break
+                except Exception as exc:
+                    transient = phase == 'compute' and (
+                        isinstance(exc, (TimeoutError, ConnectionError))
+                        or isinstance(exc, HTTPError) and exc.code in (429, 502, 503, 504)
+                        or isinstance(exc, DorisQueryError) and any(
+                            f'ERROR {code} ' in str(exc) for code in (2003, 2006, 2013)))
+                    fingerprint = (phase, type(exc).__name__)
+                    run['failures'].append(dict(date=day, attempt=attempt, phase=phase, transient=transient,
+                        kind=fingerprint[1], stack=[dict(file=Path(f.filename).name, line=f.lineno,
+                                                          function=f.name) for f in extract_tb(exc.__traceback__)]))
+                    publish()
+                    if not transient or attempt == 2 or prior_error == fingerprint:
+                        raise RuntimeError(f'{day}: {phase} failed ({type(exc).__name__})') from None
+                    prior_error = fingerprint
+            if attempt == 1:
+                prior_error = None
+            print(f'{day} {len(verified)}/{len(dates)} stocks={summary["pool_stocks"]} '
+                  f'seconds={summary["day_seconds"]:.2f} SQL={summary["sql_queries"]} '
+                  f'resident_GiB={after["current_bytes"] / GIB:.2f}', flush=True)
+            check_gate()
+            if len(verified) % 10 == 0:
+                remaining = (len(dates) - len(verified)) * np.mean(
+                    [day['day_seconds'] for day in verified.values()])
+                print(f'Progress {len(verified)}/{len(dates)} remaining_minutes={remaining / 60:.1f}', flush=True)
+                publish()
+    run['complete'] = len(verified) == len(dates)
+    publish()
+
+
+def main(argv=None):
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--day', action='append', choices=DAYS)
-    parser.add_argument('--sample-stocks', required=True, type=int)
+    parser.add_argument('--sample-stocks', type=int)
+    parser.add_argument('--full-study', action='store_true')
+    parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--workers', type=int, default=8, choices=range(1, 17))
-    parser.add_argument('--output', type=Path, required=True)
-    args = parser.parse_args()
-    if args.sample_stocks < 1:
-        parser.error('--sample-stocks must be positive')
-    days = tuple(sorted(args.day or DAYS))
-    load_schedule(DEFAULT_CONFIG, days)
+    parser.add_argument('--output', type=Path, help='smoke JSON file or full-study directory')
+    args = parser.parse_args(argv)
+    if args.full_study:
+        if args.sample_stocks is not None or args.day:
+            parser.error('full study requires the entire date and stock pool')
+        schedule, queue = full_schedule()
+        days = tuple(row['date'] for row in schedule)
+    else:
+        if args.sample_stocks is None or args.sample_stocks < 1:
+            parser.error('--sample-stocks must be positive for a bounded smoke')
+        days = tuple(sorted(args.day or DAYS))
+        _, schedule = load_schedule(DEFAULT_CONFIG, days)
+        queue = schedule
+    if args.dry_run:
+        print(dumps(dict(days=list(days), dispatch_order=[row['date'] for row in queue],
+                         full_pool=args.full_study, queries=0)))
+        return
+    if args.output is None:
+        parser.error('--output is required for a live run')
     limit = account_sql_limit()
     if Path.home() != SOURCE.parents[2] or limit != 2 or order_ledger_build() is None:
         raise RuntimeError('Wangly, account SQL limit 2, and the signed native SSE ledger are required')
     start = active_monotonic()
     inputs = signed_inputs(days)
+    if args.full_study:
+        run_full_study(args.output, schedule, queue, inputs, args.workers, order_ledger_build()[1], start)
+        return
     result = dict(schema='p1-wangly-opening-factor-smoke-v1', source_sha256=inputs[-1],
                   scoring='factor_only; frozen B0 score inventory uses the signed F2 preparation pool',
                   projection='24 depth columns, visible execution-share diagnostic, and pure-T atoms',
@@ -278,18 +519,8 @@ def main():
     objects = VersioningObjects()
     with ProcessPoolExecutor(max_workers=args.workers, mp_context=get_context('spawn')) as pool:
         for day in days:
-            t = active_monotonic()
-            native, base, frozen, refs = read_day_sources(day, inputs, objects)
-            codes = sample_codes(native.index, args.sample_stocks)
-            input_seconds = active_monotonic() - t
-            banks, receipt = run_replay(day, codes, pool, args.workers)
-            summary = summarize(native, base, banks, codes)
-            result['days'][day] = dict(**receipt, **summary, source_sha256=refs, pool_stocks=len(native),
-                sample_stocks=len(codes), pool_finite_b0_rows=int(np.isfinite(frozen.score).sum()),
-                eligible_label_rows=int(base.gross_bp.notna().sum()),
-                complete_control_rows=int(base[['log_float_cap', 'beta']].notna().all(axis=1).sum()),
-                rule_version='2026' if day >= '2026-07-06' else '2023',
-                signed_inputs_seconds=input_seconds, day_seconds=active_monotonic()-t)
+            receipt = compute_day(day, inputs, objects, pool, args.workers, args.sample_stocks)
+            result['days'][day] = receipt
             result['elapsed_seconds'] = active_monotonic() - start
             durable_json(args.output, result)
             print(f'{day} stock statuses {receipt["statuses"]}', flush=True)
