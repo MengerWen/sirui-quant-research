@@ -38,14 +38,28 @@ const Snapshot& checked_prior(const Snapshot& snapshot, Row decision_ns);
 struct DayPrice {
     double factor, open, close, prev_close, weight, reference, limit_up, limit_down;
     bool executable, member, retired;
+    std::string risk_date{};
+    Row industry = -1;
+    double log_mcap = nan, adv = nan, historical_depth = nan, historical_participation = nan;
+    double beta = nan, index_liquidity_weight = nan, market_liquidity_weight = nan;
+    std::vector<double> barra{};
+    std::map<std::string, double, std::less<>> index_weights{};
 };
 
-enum class Role { entry, exit, gate };
+enum class Role { entry, exit, gate, calibration };
+
+struct DecisionTime {
+    Text date;
+    Row clock;
+};
+void check_date(Text date);
 
 struct SettledLabel {
     double value;
     Row available_at;
+    std::string available_date{};
     double before(Row decision_ns) const;
+    double before(DecisionTime decision) const;
 };
 
 struct Signal {
@@ -65,6 +79,16 @@ struct DayInput {
     std::vector<Signal> signals;
     MarketDay market;
     bool rebalance = false;
+    Row trading_day = 0;
+    std::span<const std::string> trading_calendar{};
+    struct Regime { std::string prior_date; double activity, volatility, crowding, benchmark_close; };
+    struct Future {
+        std::string contract;
+        double close, settle, multiplier, margin_rate, roll_cost_bp, old_settle;
+        bool roll;
+    };
+    std::optional<Regime> regime{};
+    std::optional<Future> future{};
 };
 
 class DayStreamReader {

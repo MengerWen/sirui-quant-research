@@ -41,13 +41,13 @@ void Matcher::schedule(std::size_t stock, std::size_t index) {
     stocks_[stock].scheduled = true;
 }
 
-void Matcher::submit(const OrderIntent& intent) {
+std::size_t Matcher::submit(const OrderIntent& intent) {
     require(intent.decision == frontier_ && intent.arrival >= frontier_ && intent.end > intent.arrival &&
             intent.end <= day_ns && intent.stock < stocks_.size(), "Invalid order schedule");
     const auto id = account_.submit(intent, config_.buy_lot);
     if (account_.order(id).remaining == 0) {
         account_.release(id, frontier_);
-        return;
+        return id;
     }
     auto& state = stocks_[intent.stock];
     state.live.push_back(id);
@@ -58,6 +58,7 @@ void Matcher::submit(const OrderIntent& intent) {
             [](const MarketTick& tick, Row clock) { return tick.quote.clock < clock; });
         schedule(intent.stock, static_cast<std::size_t>(first - quotes.begin()));
     }
+    return id;
 }
 
 void Matcher::advance(Row until) {
@@ -142,7 +143,10 @@ void Matcher::on_tick(std::size_t stock, std::size_t index) {
             ready -= filled;
             return filled;
         };
-        const FillEvidence base{tick.tape.left, tick.tape.volume, cap, tape_left};
+        FillEvidence base{tick.tape.left, tick.tape.volume, cap, tape_left};
+        base.tape_vwap = positive(tick.tape.vwap) ? tick.tape.vwap : 0.;
+        base.best_bid = positive(book.bids[0].price) ? book.bids[0].price : 0.;
+        base.best_ask = positive(book.asks[0].price) ? book.asks[0].price : 0.;
 
         if (aggressive && tick.tape.left >= intent.arrival) {
             auto& depth = state.depth[1 - own];
@@ -153,6 +157,7 @@ void Matcher::on_tick(std::size_t stock, std::size_t index) {
                 evidence.level = static_cast<Row>(i + 1);
                 evidence.depth_before = level.remaining;
                 evidence.displayed = level.quote.displayed;
+                evidence.level_price = level.quote.price;
                 level.remaining -= fill(level.quote.price, level.remaining, evidence);
             }
         } else if (passive && ready > 0) {
@@ -169,6 +174,7 @@ void Matcher::on_tick(std::size_t stock, std::size_t index) {
                     auto evidence = base;
                     evidence.level = static_cast<Row>(level + 1);
                     evidence.displayed = quote.displayed;
+                    evidence.level_price = quote.price;
                     evidence.queue_ahead = queue_ahead[own];
                     evidence.queue_cleared = flow[own].cleared;
                     evidence.queue_ready_ns = queue.ready;

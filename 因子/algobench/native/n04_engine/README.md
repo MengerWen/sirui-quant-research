@@ -47,10 +47,11 @@ Windows 使用 `-G "Visual Studio 16 2019" -A x64` 配置 MSVC，通过 `--confi
 
 回归的合成样本覆盖 8 个交易日、4 支股票和 6 个账户，其中 3 个信号日及其次日有快照。样本包含共享额度、现金裁剪、旧仓不足、停牌递延、公司行动、退市、缺快照、缺对手盘和行情断档。基准为 `f9a2335dadce1fccc28468ba7ad60ab28b92233a` 的 `scripts/run_intraday_n04_ledger.py::run_ledger` 及 `scripts/verify_intraday_n04_ledger.py::verify`。直接比较五张表时，离散列和空值精确一致，浮点使用绝对误差 `2e-6`。CTest 将同一冻结参考的逐列内容和审计计数固化在原生测试内，避免回归时依赖 Python。Parquet 文件的 SHA-256 以各自实际写出的字节为准。没有运行历史 309 交易日签收载荷或服务器性能验收。
 
-## 六轴入口 M1 + M2
+## 六轴入口
 
 ```sh
 n04_engine simulate INPUT/manifest.json EXPECTED_MANIFEST_SHA256 config.json NEW_OUTPUT
+n04_engine verify-v2 NEW_OUTPUT EXPECTED_RECEIPT_SHA256
 ```
 
 `manifest.json` 的 `schema` 为 `n04-six-axis-input-v2`。`artifacts.days` 和 `artifacts.signals` 必填，`artifacts.regime` 和 `artifacts.futures` 可选。每项记录 `bytes`、小写 `sha256` 和相对于清单的 `path`。单表记录省略 `path` 时使用 `<键>.parquet`。顶层 `market_shards` 是有序记录数组，每片必须写明 `path`。引擎逐片用固定大小缓冲校验 SHA-256，再从同一个文件句柄按 Parquet 批次读取。调用方在运行期间应保持输入对象不可变。
@@ -58,11 +59,14 @@ n04_engine simulate INPUT/manifest.json EXPECTED_MANIFEST_SHA256 config.json NEW
 | 文件 | 行和字段约定 |
 | --- | --- |
 | `days` | 按 `(date, code)` 有序且唯一。`date, code` 为字符串，`factor, open, close, prev_close, weight, reference` 为数值，`executable, member, retired` 为布尔。可带 `limit_up, limit_down`。有底仓调仓时当日 `weight` 全部非空，包含零权重。每个仍持有的代码当日须提供价格行。`open, close` 采用复权经济单位，`prev_close` 为适用于当日的未复权前收。因子、交易资格、退市状态、权重及涨跌停须在相应决策前已知。 |
-| `signals` | 按 `(date, decision_ns, code)` 有序。`horizon_id, role` 区分同键的信号，`role` 为 `entry`、`exit` 或 `gate`。`score` 必填。可带 `alpha_bp, gate_prob, limit_price, snapshot_clock`。`settled_return, label_available_at_ns` 成对存在或为空。`snapshot_clock` 是调用方提供的 PIT 盘口证据，填写时须等于严格早于截点的最新快照时钟。`gate` 和校准字段已解析，留给后续分配器。 |
+| `signals` | 按 `(date, decision_ns, code)` 有序。用 `horizon_id, role` 区分同键的信号。角色为 `entry`、`exit`、`gate` 或 `calibration`。`score` 必填，可带 `alpha_bp, gate_prob, limit_price, snapshot_clock`。已结算样本填写 `settled_return`（小数收益率）、`label_available_date` 和 `label_available_at_ns`。推荐用 `calibration` 行传递历史得分和对应收益，行时钟是引擎读取该观察的决策时钟。`snapshot_clock` 填写时须等于严格早于截点的最新快照时钟。 |
 | `market_shards` | 跨片整体按 `(date, code, clock)` 排序，单股时钟严格递增。同一日可以跨片，同一片可以跨日。含 `last_price, total_volume, total_turnover` 和 `bid_price_N, bid_qty_N, ask_price_N, ask_qty_N`。每片 Arrow schema 连续提供 1、5 或 10 档，累计成交量按股，累计成交额按元。 |
-| `regime`、`futures` | 可选签名 Parquet。M1 + M2 验证文件身份，对应的配置和业务计算留待后续里程碑。 |
+| `regime` | 每个配置开启宏观缩放的交易日提供一行。`date, prior_date, activity, volatility, crowding, benchmark_close`。前三个指标数值已在上游定标到 `[0,1]`，事前预算比例为 `activity × (1 - volatility) × (1 - crowding)`。基准收盘值可空，作为收盘报告数据。 |
+| `futures` | 每个开对冲的交易日提供当日主比较合约一行。`date, contract, close, settle, multiplier, margin_rate, roll_cost_bp, is_roll_day`。换约日另给 `old_settle`，是旧合约当日结算价。移仓贴水及滑点合计填 `roll_cost_bp`，引擎另按两腿成交额收配置手续费。 |
 
-`clock`、`decision_ns`、`snapshot_clock` 和 `label_available_at_ns` 均为同一交易日北京时间日内纳秒（Arrow `int64`）。决策读取 `clock < decision_ns` 的盘口和已经入账的成交回款。可用标签必须满足 `label_available_at_ns < decision_ns`。事前成交价缺失时允许用 `prev_close`。开收盘标记和执行窗量价不进入订单尺寸。跨日标签校准需在后续阶段引入带交易日期的结算时间。
+`clock`、`decision_ns`、`snapshot_clock` 和 `label_available_at_ns` 为北京时间日内纳秒（Arrow `int64`）。标签须满足 `(label_available_date, label_available_at_ns) < (date, decision_ns)`。旧输入省略整列 `label_available_date` 时沿用同日标签语义。开仓校准仅使用已到达的标签，按 `horizon_id` 分模型。上游填写外部 `alpha_bp` 时，签收方需验证其训练与可用时钟。
+
+`days` 可提供 `weight_<id>`、`index_liquidity_weight`、`market_liquidity_weight`。签名风险与容量字段包括 `risk_date, industry_id, log_mcap, adv_20d_yuan, barra_0..K, beta, historical_depth_shares, historical_participation`。其中 `industry_id` 支持 Arrow int32 或 int64，风格列从 0 连续编号。可选的签名清单 `trading_calendar` 从首个输入日前一交易日开始，覆盖所有应结算的交易日至最后可能到期日。提供日历时，风险和宏观数据的来源日期必须等于上一交易日，并据此记录 `expiry_date`。不提供日历时，`trading_day` 可显式给出市场交易日序号，否则按输入日期顺序编号。
 
 ### 配置与结算
 
@@ -93,9 +97,20 @@ n04_engine simulate INPUT/manifest.json EXPECTED_MANIFEST_SHA256 config.json NEW
 - `neutral_vwap` 使用成交额与成交量之差计算桶 VWAP。三个情景共用逐股成交量桶与参与上限。区间桶左端须达到订单到达时刻，超过 9 秒的断档和超出相邻成交价 `[0.8, 1.2]` 包络的异常桶均无成交额度。
 - `optimistic_queue` 在本方所选可用档挂单。仅价格方向相容的桶成交量可清除前排，再用剩余量和参与上限成交。首次挂单和价格切换后，等待起点晚于或等于挂单时刻的相容成交桶。
 
-M1 + M2 使用等权现金预算和 `exit` 信号显式卖出可卖旧股。买单按交易手数准入，卖清可卖整股时允许零股尾单。非零 `stock_pct` 使用签名 `weight` 建仓及调仓，目标按配置本金计算，同截点先安排底仓。`stock_pct=0` 可直接用无调仓权重的日历启动。换日先按因子比例换算，再解锁及处理退市。已有持仓按调整后股数除以因子乘收盘标记估值，成交成本包括 0.9 bp 佣金和卖出 5 bp 印花税。
+配置可在同一市场输入上声明多个对照账户。
 
-输出采用 `.staging` 暂存及目录原子改名。`n04-six-axis-receipt-v2` 收据包含输入与配置 SHA-256、输出大小与 SHA-256、Parquet 行数回读和运行计数。`full` 写 `events`、`orders`、`positions`、`daily` 四张表，`summary_only` 只写 `daily`。写表按固定批次刷出，市场行情保留在已签名源中。两种模式均执行盘中及日末账簿检查。持久化产物的独立逐笔复核由后续 `verify-v2` 实现。v1 仍使用自己的收据和逐笔审计。
+| 轴 | 账户配置 |
+| --- | --- |
+| 1 底仓与期货 | `stock_pct` 从 0 到 100。`base_mode` 选 `index`、`index_liquidity` 或 `market_liquidity`。标准指数用 `index_weight_column` 选择签名权重列。流动性底仓优先采用对应签名权重，未提供时按上一交易日 ADV 取前 `liquidity_fraction` 并等权。各账户底仓基准按自身权重在调仓间漂移，日收益和累计净值写入 `daily`。`futures.hedge_ratio` 从 0 到 1，`futures.fee_bp` 按期货成交额收费。收盘使用签名结算价调对冲，次日盘中持续占用保证金。 |
+| 2 横截面 | `allocation.mode` 选 `equal_weight`、`score_weight` 或 `residual_return_parity`。分数权重可选 `rank`、`softmax` 或 `power`，由 `temperature`、`exponent` 控制尺度。剩余收益率平价使用 100 股手数、`max_name_yuan`、`max_adv_fraction` 和 `min_net_bp`。佣金和卖出印花税分别由 `commission_bp` 和 `stamp_duty_bp` 配置，默认双边合计 6.8 bp。 |
+| 3 日内资金 | `cash_pool` 选 `single_shot`、`round_quota` 或 `dynamic_pool`。轮配额 `round_quotas` 相对于已缩放机动袖套。`dynamic_pool` 以校准预期扣成本过阈值准入，逐笔卖出回款随后可用。`weak_to_strong` 需要旧股已可卖、原持股有最近已见预期收益，并且强弱增益覆盖买卖两侧摩擦。 |
+| 4 撮合 | `scenarios` 选定上述三种撮合方式，可独立调整到达延迟、窗口长度、参与率、切片、挂单档与限价。 |
+| 5 退出 | `exit_mode` 选 `same_stock_t0`、`cross_stock_replace`、`natural_multiday` 或 `active_reverse_exit`。`exit_decision_ns` 提供每日计划退出时钟。`holding_days` 决定多日到期日期，`exit_score_min` 控制对应 `horizon_id` 反向信号的提前退出。T0 使用同股旧底仓，余量挂到次日。跨股对冲优先同行业及同市值档，卖单先成交，再用已释放的净回款提交买单。 |
+| 6 风控 | `risk.regime` 开启事前宏观缩放。`risk.industry_deviation` 和 `risk.barra_deviation` 使用以初始资本为分母的线性暴露，且对仍在途母单保留部分成交余量。以 `risk.drawdown_lookback` 和 `risk.drawdown_tiers` 配置滚动峰值和缩放阶梯，输入为上一收盘及更早账户净值。 |
+
+剩余收益率平价优先使用最新事前盘口。可用深度叠加由上一交易日画像上限截断的估算补充深度。通过 `historical_capacity_fraction`、`historical_marginal_bp` 设置额外深度和溢价。分配只看这一曲线，未来执行窗成交量只进入撮合。校准可配置 `buckets`、`min_samples`、`isotonic`。设置正数 `half_life_days` 开启日历日 EWMA，零代表扩张窗。水填充按边际价值排序，现金连续松弛给出上界，整数分支定界处理异价格手数和暴露约束。超过 `allocation.search_nodes` 就中止并报告未能证明最优，适合先在代表日检查搜索规模。
+
+输出采用同级 `.staging` 暂存、独立复核后原子发布。收据绑定输入清单、配置和产物字节，含复核结果及 Parquet 行数。`full` 写 `events`、`orders`、`positions`、`daily`、`lots`、`pit`。复核按 Parquet 批次串读，逐单重算本金、手续费、印花税及旧股/新股，使用逐笔盘口与量桶见证核对档位、共享深度及排队，按日重算保证金、期货盯市及已实现卖款支持的跨股买单。标签证据与原始行情的来源身份由签名输入负责。传入签收方的收据 SHA-256 可验证工件未被一并改写。`summary_only` 只写 `daily`，复核的粒度为账户日、净值与期货汇总。
 
 ### 复用与接入
 
@@ -104,7 +119,44 @@ M1 + M2 使用等权现金预算和 `exit` 信号显式卖出可卖旧股。买�
 | `tape_bucket`、`refresh`、`released_shares` | 从 v1 `market_day` 和撮合器共享同一套量差、深度、整数切片函数。 |
 | `queue_flow` | 从 v1 `fixed_orders` 共享 `ahead` 清除和 `ready` 检查。v2 匹配器为同一档位的并发订单维护共享排队。 |
 | `Sum`、`TableWriter`、`publish` | 复用 v1 审计的补偿求和、原生落盘与原子发布。v2 使用批次刷盘和独立收据协议。 |
-| `DayStreamReader`、`MarketDay::before`、`SettledLabel::before` | 分别提供有序单日输入、仅含事前字段的盘口、严格 PIT 标签读取。 |
+| `DayStreamReader::next`、`MarketDay::before`、`SettledLabel::before` | 扩展签名日读器和原生 PIT 边界，校准器与成交层分别访问事前快照和执行量桶。 |
 | `OrderIntent`、`Matcher`、`AccountBook` | 分配器提交母单。撮合器管理有效时窗、档位、排队和共享成交量，账簿负责准入、成交及释放。 |
+| `BatchStream::next`、`TableWriter::flush` | 复用有界 Parquet 读写，将独立账簿复核状态限制在当日母单和逐账户持仓。 |
 
-后续可以沿以上接口接入剩余收益率平价、跨股替换、期货对冲和风险限制。新增 CTest 样例覆盖签名与原子失败、逐日和分片回放、三情景成本与额度、PIT、现金与 T+1，以及大于 256 MiB 的输入对象。大对象样例使用扩展 Parquet 文件验证字节上限，真实全池内存、利用率和吞吐需用代表日另行验收。
+### 60–80 代表日接入
+
+从上游已签收输入选取研究日，在连续价格日历上标出这 60–80 天的入场信号。补齐持仓跨日区间的价格、到期和平仓行情、每日盯市及校准热身标签。持续持仓和期货盯市需要中间交易日，单独跳日的文件只适合独立日试算。准备一份 `accounts` 对照配置，以共用账户参数为基线，每个账户只变动一个待比较轴。用以下命令执行和验收完整账簿。
+
+```json
+{
+  "workers": 4,
+  "emit_events": "full",
+  "accounts": [
+    {
+      "id": "equal",
+      "stock_pct": 50,
+      "cash_pool": "dynamic_pool",
+      "exit_mode": "natural_multiday",
+      "holding_days": 2,
+      "allocation": {"mode": "equal_weight", "max_adv_fraction": 0.01}
+    },
+    {
+      "id": "parity",
+      "stock_pct": 50,
+      "cash_pool": "dynamic_pool",
+      "exit_mode": "natural_multiday",
+      "holding_days": 2,
+      "allocation": {"mode": "residual_return_parity", "max_adv_fraction": 0.01}
+    }
+  ]
+}
+```
+
+这份 `comparison.json` 同时运行三种撮合情景，对比相同入场门槛下的等权和剩余收益率平价。参数值用于演示启动，研究值由各轴的对照实验确定。
+
+```sh
+n04_engine simulate signed-70d/manifest.json "$MANIFEST_SHA256" comparison.json run-70d
+n04_engine verify-v2 run-70d "$RECEIPT_SHA256"
+```
+
+从 `simulate` 的 JSON 输出取得 `RECEIPT_SHA256`。按 `account, scenario, date` 对齐 `daily.parquet` 的账户净值、基准净值、成交与对冲数据。CTest 使用合成样本核对业务逻辑，真实样本吞吐、峰值内存和搜索规模在代表日独立验收。

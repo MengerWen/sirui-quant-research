@@ -86,6 +86,8 @@ void run_simulation(const fs::path& input, Text hash, const fs::path& config_pat
         receipt["schema"] = "n04-six-axis-receipt-v2";
         receipt["input_sha256"] = hash;
         receipt["config_sha256"] = config_hash;
+        receipt["configuration"] = config;
+        receipt["audit"] = verify_v2(staging, receipt);
         return receipt;
     });
     std::cout << Json{{"receipt_sha256", result.at("receipt_sha256")}}.dump() << '\n';
@@ -108,9 +110,16 @@ int main(int argc, char** argv)
             const auto hash = argc == 4 ? path_text(argv[3]) : sha256(root / "receipt.json");
             const auto receipt = check_receipt(root, hash);
             std::cout << Json{{"receipt_sha256", hash}, {"audit", receipt.at("audit")}}.dump() << '\n';
+        } else if ((argc == 3 || argc == 4) && path_text(argv[1]) == "verify-v2") {
+            const fs::path root(argv[2]);
+            const auto hash = argc == 4 ? path_text(argv[3]) : sha256(root / "receipt.json");
+            const auto receipt = signed_json(root / "receipt.json", hash);
+            const auto audit = verify_v2(root, receipt);
+            require(receipt.at("audit") == audit, "Receipt v2 audit differs");
+            std::cout << Json{{"receipt_sha256", hash}, {"audit", audit}}.dump() << '\n';
         } else {
             throw std::invalid_argument("usage: n04_engine replay MANIFEST SHA256 NEW_OUTPUT | verify OUTPUT [SHA256]"
-                                        " | simulate MANIFEST SHA256 CONFIG NEW_OUTPUT");
+                                        " | simulate MANIFEST SHA256 CONFIG NEW_OUTPUT | verify-v2 OUTPUT [SHA256]");
         }
         return 0;
     } catch (const std::exception& error) {

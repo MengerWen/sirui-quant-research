@@ -24,9 +24,9 @@ target_compile_features(n04_parquet PUBLIC cxx_std_20)
 target_link_libraries(n04_parquet PUBLIC n04_arrow OpenSSL::Crypto)
 target_include_directories(n04_parquet PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_include_directories(n04_parquet SYSTEM PUBLIC "${N04_JSON_INCLUDE_DIR}")
-add_library(n04_six_axis STATIC config.cpp market.cpp matcher.cpp portfolio.cpp simulate.cpp)
+add_library(n04_six_axis STATIC config.cpp market.cpp matcher.cpp calibrator.cpp optimizer.cpp portfolio.cpp simulate.cpp)
 target_link_libraries(n04_six_axis PUBLIC n04_parquet PRIVATE Threads::Threads)
-add_executable(n04_engine main.cpp replay.cpp audit.cpp)
+add_executable(n04_engine main.cpp replay.cpp audit.cpp audit_v2.cpp)
 target_link_libraries(n04_engine PRIVATE n04_six_axis)
 if(MSVC)
     target_compile_options(n04_parquet PUBLIC /W4 /fp:strict /utf-8)
@@ -56,5 +56,19 @@ if(BUILD_TESTING)
                 "-DWORK=${CMAKE_CURRENT_BINARY_DIR}"
                 "-DCASE=${test}"
                 -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/six_axis.cmake")
+    endforeach()
+    add_executable(n04_m3m4_fixture tests/test_m3m4.cpp)
+    target_link_libraries(n04_m3m4_fixture PRIVATE n04_six_axis)
+    add_test(NAME n04_calibrator COMMAND n04_m3m4_fixture calibration)
+    add_test(NAME n04_residual_allocator COMMAND n04_m3m4_fixture optimizer)
+    foreach(test IN ITEMS portfolio cross_day_pit verify_v2)
+        add_test(NAME n04_six_axis_${test}
+            COMMAND "${CMAKE_COMMAND}"
+                "-DENGINE=$<TARGET_FILE:n04_engine>"
+                "-DFIXTURE=$<TARGET_FILE:n04_m3m4_fixture>"
+                "-DBASE_FIXTURE=$<TARGET_FILE:n04_six_axis_fixture>"
+                "-DWORK=${CMAKE_CURRENT_BINARY_DIR}"
+                "-DCASE=${test}"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/m3m4.cmake")
     endforeach()
 endif()

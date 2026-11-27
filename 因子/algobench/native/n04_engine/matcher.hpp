@@ -11,7 +11,7 @@ public:
     Matcher(const MarketDay& market, AccountBook& account);
     // Market events at the decision timestamp are processed only after the decision.
     void advance(Row until);
-    void submit(const OrderIntent& intent);
+    std::size_t submit(const OrderIntent& intent);
 private:
     struct StockOrders {
         std::vector<std::size_t> live;
