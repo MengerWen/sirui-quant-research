@@ -4,7 +4,7 @@
 请在本地仓库修改、测试、commit、push，并通过 SSH 在 `wangly` 服务器部署已推送的精确 revision、执行真实数据任务。
 
 固定路径：
-- 本地仓库：`D:\MG\！Internship\26 Summer\❗思瑞投资\sirui-quant-research`
+- 本地仓库：[存储规约的 Q2 主仓](../agents/storage-lifecycle.md#local-storage)
 - SSH：`sirui-server-wangly`
 - 服务器 checkout：`/home/wangly/src/sirui-quant-research`
 - Python 环境：`/home/wangly/hdd-store/.venvs/sirui`

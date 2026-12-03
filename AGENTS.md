@@ -8,7 +8,7 @@
 
 ## 存储生命周期
 
-编写存储计划、修改产物写入、验收、恢复或清理前，执行 [存储生命周期规约](docs/agents/storage-lifecycle.md)。
+编写存储计划、修改产物写入、验收、恢复或清理前，执行 [存储生命周期规约](docs/agents/storage-lifecycle.md)。本机盘位和 NDA 边界见 `~/.agents/docs/storage-governance.md`。
 
 ## 代码复用、正确性与效率
 
@@ -27,7 +27,7 @@
 从仓库根目录执行：
 
 ```powershell
-python scripts/run_windows_pytest.py --log <本次唯一的日志路径> --timeout 300 -- <明确的测试文件或节点> -v --tb=short
+python scripts/run_windows_pytest.py --log <本次唯一的日志路径> --timeout 300 -- <明确的测试文件或节点> -v --tb=short --basetemp D:/DevCache/tmp/sirui/<任务>
 ```
 
 一次只运行一批会创建子进程或大量原生线程的本地测试。按具体文件或测试节点选择回归范围；扩大范围前先检查新增测试涉及的进程行为。Linux 测试继续使用对应服务器的资源约束入口。
@@ -39,7 +39,7 @@ python scripts/run_windows_pytest.py --log <本次唯一的日志路径> --timeo
 1. **`main` 定位（稳定基线）**：每个独立仓库维护各自的 `main`，只容纳已通过目标环境验收、确定保留的改动；服务器正式运行副本只快进同步 `origin/main`。
 2. **按风险分流开发**：
    - **低风险单点改动**（文档、规则、本地可完整验通的小修改且无并发冲突）：直接在主工作目录 `main` 修改、验证、提交并推送。
-   - **需服务器/跨平台验证（如本地写 C++ 需上 Linux 编译实测）或多 agent 并行开发**：在 D 盘独立 worktree（`D:/MG/_TaskRuntime/...`）创建短命分支（如 `wip/<任务>` 或 `t3/<任务>`）推进；推送该临时分支到 GitHub，在服务器独立临时目录拉取编译实测，不改动正式运行副本的 `main`。
+   - **需服务器/跨平台验证（如本地写 C++ 需上 Linux 编译实测）或多 agent 并行开发**：在 `D:/Staging/sirui-worktrees/<任务>` 的独立 worktree 创建短命分支（如 `wip/<任务>` 或 `t3/<任务>`）推进；推送该临时分支到 GitHub，在服务器独立临时目录拉取编译实测，不改动正式运行副本的 `main`。
 3. **收敛与清理**：
    - **验收通过**：整理为干净的最小完整 commit（遵循 Final-state policy，不带试错噪音），合入 `main` 并推送，确认 `origin/main` 包含目标 SHA 后，删除临时分支与 worktree。
    - **实验失败或放弃**：保留必要复盘记录后直接删除临时分支与 worktree，不进入 `main`。

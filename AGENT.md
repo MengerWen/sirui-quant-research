@@ -60,7 +60,7 @@ Codex、Claude Code 及其他 agents 在公司服务器上运行计算、查询 
 
 | 对象 | 规范位置 | 操作要求 |
 | --- | --- | --- |
-| 本地开发副本 | `D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research` | 主目录维护 `main` 稳定基线；跨平台验证或并行任务在 D 盘独立 worktree 的短命分支开展，验收后合入 `main` |
+| 本地开发副本 | [Q2 主仓](docs/agents/storage-lifecycle.md#local-storage) | 主目录维护 `main` 稳定基线；跨平台验证或并行任务按 [worktree 规则](AGENTS.md#分支与-worktree-规则) 开展，验收后合入 `main` |
 | 正式代码历史 | 本地仓库 `origin` 对应的 GitHub 仓库 | 已推送 commit 是服务器分发依据；先核对仓库身份 |
 | wenjie 运行副本 | `sirui-server-wenjie:/home/wenjie/src/sirui-quant-research` | ext4 上唯一的常规研究运行检出；`sirui-server` 是 wenjie 的别名 |
 | wangly 运行副本 | `sirui-server-wangly:/home/wangly/src/sirui-quant-research` | ext4 上唯一的常规研究运行检出 |
@@ -72,7 +72,7 @@ Codex、Claude Code 及其他 agents 在公司服务器上运行计算、查询 
 
 ## 本地到 GitHub
 
-1. 检查本地仓库、分支、远端、暂存区、工作区及与 `origin/main` 的关系，保留其他任务的已有修改。按 `AGENTS.md` 分流：低风险且本地可完整验通的单点改动直接在 `main` 推进；需上 Linux 服务器编译/实测或并行开发的任务，在 D 盘临时 worktree 的短命分支（如 `wip/<任务>`、`t3/<任务>`）推进。
+1. 检查本地仓库、分支、远端、暂存区、工作区及与 `origin/main` 的关系，保留其他任务的已有修改。按 `AGENTS.md` 分流：低风险且本地可完整验通的单点改动直接在 `main` 推进；需上 Linux 服务器编译/实测或并行开发的任务，按 `AGENTS.md` 的临时 worktree 落位推进短命分支。
 2. 完成一个最小完整改动集合，执行与改动相称的检查，只暂存本项文件或片段。提交前核对暂存 diff；推送前核对全部待推送 commit。
 3. 推送与核对：
    - **预验证阶段（短命分支）**：推送临时分支到 `origin/<分支>`，供服务器在独立临时目录拉取编译/实测；不将未通过目标环境验证的改动直接推入 `origin/main`。

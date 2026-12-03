@@ -50,7 +50,7 @@ _Avoid_: 机构持仓、真实机构关注度
 ### 执行环境语义
 
 **本地原仓库**:
-研究代码唯一允许修改、提交和推送的权威工作副本，规范位置为 `D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research`。服务器运行检出和历史源码归档均不得替代它成为代码来源。具体分发、归档和清理操作遵守根目录 `AGENT.md`。
+研究代码的权威工作副本，即[存储规约的 Q2 主仓](docs/agents/storage-lifecycle.md#local-storage)。从这里维护和分发源码，操作入口见根目录 `AGENT.md`。
 
 **公司计算服务器**:
 通过 SSH 别名 `sirui-server-wenjie`、`sirui-server-wangly` 分别访问的真实数据计算环境，用于部署已经推送的精确版本并执行研究任务；`sirui-server` 是 wenjie 的别名。

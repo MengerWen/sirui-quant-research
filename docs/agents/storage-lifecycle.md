@@ -2,6 +2,8 @@
 
 适用于本地及 `wenjie`、`wangly` 的计划、写入、恢复、验收和清理。公司资源、数据安全和源码分发执行 [AGENT.md](../../AGENT.md)。Doris Level-2 数据执行[存储边界](../storage-boundary.md)。本文的 L0–L2 指存储等级。
 
+<a id="local-storage"></a>
+
 ## 1. 文件架构与存量冻结
 
 **存量原位保留。** 冻结 Obsidian 项目路径、Git 父仓和子模块的相对位置及 Git 元数据、主仓代码树、已注册 WSL 根和 VHDX、`formal-results` 与目标、历史 S3 前缀及权威注册表路径。新分区约束增量。改动既有绑定另立迁移任务，逐个更新消费者并验证旧入口。
@@ -9,9 +11,12 @@
 | 本地区域 | 写入位置和用途 |
 | --- | --- |
 | Q1 Obsidian | 原位维护笔记、汇报输入和图片 |
-| Q2 主仓 | 正式源码、计划、报告和版本化配置 |
-| Q3 持久环境 | D 盘专用环境根，例如 `D:\WSL\`。登记安装来源与恢复方式，保持在任务运行时目录之外 |
-| Q4 任务运行时 | `D:/MG/_TaskRuntime/sirui/{active,_quarantine,_tombstones}`。新任务各用一个 `active/<任务>`，登记属主、空间、保留源和到期条件 |
+| Q2 主仓 | `E:/MG/_GitLinked/Quant_Research-Trading/26 Summer/❗思瑞投资/sirui-quant-research`，保存正式源码、计划、报告和版本化配置 |
+| Q3 持久环境 | `E:/WSL/` 保存已注册发行版及环境复现清单，登记安装来源与恢复方式 |
+| Q4 任务运行时 | `E:/MG/_TaskRuntime/sirui/{active,_quarantine,_tombstones}`，增量保存最终报告、JSON、清单与小体积回执。每个 `active/<任务>` 登记属主、空间、保留源和到期条件 |
+| 本机临时区 | `D:/DevCache/tmp/sirui/` 放 pytest、编译与临时中转，`D:/DevCache/sirui/` 放可重建缓存（含超过 100 MB 的中间缓存），`D:/Staging/sirui-worktrees/` 放短命检出；各任务用独立路径 |
+
+跨会话要保留的源码和证据在 Q2/Q4 登记可验证的保留源。临时区按任务恢复合同释放。本机写入前按 `~/.agents/docs/storage-governance.md` 验算峰值和余量，E 盘保留至少 20% 且至少 120 GiB。思瑞代码、实验数据、WSL 镜像、SSH 私钥、量化许可及含公司上下文的材料仅在获准的本机和公司渠道保存，严禁进入个人公有云及其加密备份。
 
 | 服务器介质 | 写入位置和用途 |
 | --- | --- |

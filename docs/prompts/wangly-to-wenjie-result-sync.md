@@ -8,7 +8,7 @@
 - `BUSINESS_REVISION=<产生该结果的完整 Git commit SHA>`
 
 固定位置：
-- 本地仓库：`D:\MG\！Internship\26 Summer\❗思瑞投资\sirui-quant-research`
+- 本地仓库：[存储规约的 Q2 主仓](../agents/storage-lifecycle.md#local-storage)
 - `wangly` SSH：`sirui-server-wangly`
 - 来源根：`/home/wangly/hdd-store/outputs/sirui/published`
 - `wenjie` SSH：`sirui-server-wenjie`
