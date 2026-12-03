@@ -2,6 +2,10 @@
 
 在公司服务器上运行计算、查询 Doris，或涉及代码位置、GitHub 分发、服务器同步、归档、清理时，必须先读取并执行本仓库根目录的 `AGENT.md`。
 
+## 研究方法与口径
+
+进行信号/因子/模型研究、制定实验方案、撰写回测评估或起草执行 prompt 前，执行 [研究方法与口径规约](docs/agents/research-conventions.md)。
+
 ## 存储生命周期
 
 编写存储计划、修改产物写入、验收、恢复或清理前，执行 [存储生命周期规约](docs/agents/storage-lifecycle.md)。
