@@ -201,14 +201,14 @@ struct Cell {
     Distribution net, unpaired_net, touch0, drift, mid_drift, paired_delta, strict_net, pair_cost, capacity;
     Distribution day_mean, day_difference;
     double ladder=0, displayed=0, executed=0, net_total=0, delta_total=0;
-    int net_count=0;
-    void seal_day() {
+    int net_count=0, observed_today=0;
+    void seal_day(bool average_exits) {
         if (net_count) {
             day_mean.add(net_total/net_count);
             day_difference.add(delta_total/net_count);
         }
         ladder=displayed=executed=net_total=delta_total=0;
-        net_count=0;
+        net_count=observed_today=0;
     }
     void add_net(double m, double baseline, double cost, double buy_amount) {
         net.add(m);
@@ -371,6 +371,7 @@ void accumulate_execution(Cell& cell, const Stock& stock, int clock, int exit_sl
     if (positive(now.mid) && positive(start.mid)) cell.mid_drift.add((now.mid/start.mid-1)*10000);
     if (!now.ask.usable() || !end.bid.usable()) return;
     ++cell.observed_capacity;
+    ++cell.observed_today;
     double max_lots=std::floor(std::min(now.ask.quantity,end.bid.quantity)/100)*100;
     double maximum=now.ask.sweep_shares(max_lots)*max_lots;
     cell.capacity.add(std::isfinite(maximum) ? maximum : 0.);
@@ -489,7 +490,7 @@ void reduce(const std::filesystem::path& directory,const std::vector<std::string
                 continue;
             }
             // End the day only for groups to which this observation belongs.
-            if (std::find(groups.begin(),groups.end(),group)!=groups.end()) c.seal_day();
+            if (std::find(groups.begin(),groups.end(),group)!=groups.end()) c.seal_day(slot>=11);
             ++it;
         }
         std::cout << date << ' ' << stocks.size() << " stocks reduced\n" << std::flush;
@@ -515,7 +516,7 @@ void reduce(const std::filesystem::path& directory,const std::vector<std::string
     auto execution=open_output(directory,"execution.csv");
     execution<<"period,clock,model,top_bp,exit_slot,lag,amount,intent,absolute_filled,paired_touch,capacity_observed,buy_through,sell_through,below_lot";
     for (const auto* k:{"net_bp","unpaired_net_bp","touch0_bp","ask_drift_bp","mid_drift_bp","delta_bp","common_net_bp",
-                         "pair_walk_bp","capacity_yuan","daily_net_bp","daily_delta_bp"})
+                         "pair_walk_bp","capacity_yuan","daily_net_bp","daily_delta_bp","daily_ladder_yuan","daily_visible_yuan","daily_executed_yuan"})
         columns(execution,k);
     execution<<'\n';
     for (auto& [key,c]:cells) {
@@ -524,7 +525,7 @@ void reduce(const std::filesystem::path& directory,const std::vector<std::string
                  <<slot<<','<<latencies[j]<<','<<yuan<<','<<c.intent<<','<<c.absolute_filled<<','<<c.paired_touch<<','
                  <<c.observed_capacity<<','<<c.buy_through<<','<<c.sell_through<<','<<c.below_lot;
         for (auto* data:{&c.net,&c.unpaired_net,&c.touch0,&c.drift,&c.mid_drift,&c.paired_delta,&c.strict_net,
-                         &c.pair_cost,&c.capacity,&c.day_mean,&c.day_difference}) data->output(execution);
+                         &c.pair_cost,&c.capacity,&c.day_mean,&c.day_difference,&c.daily_ladder,&c.daily_visible,&c.daily_executed}) data->output(execution);
         execution<<'\n';
     }
     auto regress=open_output(directory,"impact_fit.csv");
