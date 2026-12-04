@@ -225,11 +225,11 @@ Json build_folds(const fs::path& lane, const std::vector<MatrixDay>& matrix, con
     fs::create_directories(root);
     Json receipts = Json::array();
     Scores oof;
-    for (const auto& fold : folds) {
+    const auto fit_checkpoint = [&](const Window& fold, int slots) {
         const auto file = root / (fold.name + ".parquet");
         const auto detail = root / (fold.name + ".json");
         if (!fs::exists(detail)) {
-            auto [scores, training] = fit_arm(matrix, h, fold.first, fold.last, selected, columns, members, workers);
+            auto [scores, training] = fit_arm(matrix, h, fold.first, fold.last, selected, columns, members, slots);
             verify_fitted_coverage(days, scores, fold.first, h);
             write_scores(file, days, fold.first, fold.last, {{name, std::move(scores)}});
             const auto checkpoint = t2::file_identity(file);
@@ -238,17 +238,32 @@ Json build_folds(const fs::path& lane, const std::vector<MatrixDay>& matrix, con
                 {"first", days[fold.first].date}, {"last", days[fold.last-1].date}});
             write_json(detail, training);
         }
-        const auto result = local_json(detail);
-        const auto& rec = result.at("checkpoint");
-        require(rec.at("identity") == identity && rec.at("additions") == added &&
-                rec.at("first") == days[fold.first].date && rec.at("last") == days[fold.last-1].date,
-                "Fold checkpoint identity differs");
-        auto chunk = checkpoint(file, rec, days, fold.first, fold.last).at(name);
-        verify_fitted_coverage(days, chunk, fold.first, h);
-        oof.insert(oof.end(), std::make_move_iterator(chunk.begin()), std::make_move_iterator(chunk.end()));
-        receipts.push_back(result);
-        std::cout << Json({{"stage", "dev_fold_done"}, {"arm", name}, {"month", fold.name},
-                           {"fit_s", result.at("wall_s")}, {"fit_rows", result.at("fit_rows")}}).dump() << std::endl;
+    };
+    // Two expanding folds keep otherwise idle binning slots occupied. The
+    // narrow input matrices are shared read-only and neither fit uses the
+    // other's labels or LightGBM handles.
+    for (std::size_t first = 0; first < folds.size();) {
+        const auto paired_work = std::min<std::size_t>(workers >= 16 ? 2 : 1, folds.size() - first);
+        t2::parallel_work(paired_work, static_cast<int>(paired_work), [&](std::size_t i) {
+            fit_checkpoint(folds[first + i], workers / static_cast<int>(paired_work));
+        });
+        for (std::size_t i = first; i < first + paired_work; ++i) {
+            const auto& fold = folds[i];
+            const auto file = root / (fold.name + ".parquet");
+            const auto detail = root / (fold.name + ".json");
+            const auto result = local_json(detail);
+            const auto& rec = result.at("checkpoint");
+            require(rec.at("identity") == identity && rec.at("additions") == added &&
+                    rec.at("first") == days[fold.first].date && rec.at("last") == days[fold.last-1].date,
+                    "Fold checkpoint identity differs");
+            auto chunk = checkpoint(file, rec, days, fold.first, fold.last).at(name);
+            verify_fitted_coverage(days, chunk, fold.first, h);
+            oof.insert(oof.end(), std::make_move_iterator(chunk.begin()), std::make_move_iterator(chunk.end()));
+            receipts.push_back(result);
+            std::cout << Json({{"stage", "dev_fold_done"}, {"arm", name}, {"month", fold.name},
+                               {"fit_s", result.at("wall_s")}, {"fit_rows", result.at("fit_rows")}}).dump() << std::endl;
+        }
+        first += paired_work;
     }
     const auto freeze = root / "freeze.json";
     if (!fs::exists(freeze)) {
@@ -297,12 +312,13 @@ void run_development(InputData& input, int h, int workers, const std::string& id
         const auto [unused, diagnostics] = choose_arm2(input, matrix, columns, h, workers, "xday");
         write_json(lane / "xday-dev-diagnostics.json", diagnostics);
     }
-    Json arms{{"arm1", build_folds(lane, matrix, days, "arm1", g1, columns, identity, members, h, workers)}};
-    if (!arm2.empty()) arms["arm2"] = build_folds(lane, matrix, days, "arm2", arm2, columns, identity, members, h, workers);
+    Json arms = Json::object();
     if (xday) {
         const auto& additions = input.spec.at("n2").at("groups").at("xday");
         arms["arm3_xday_only"] = build_folds(lane, matrix, days, "arm3_xday_only", additions, columns, identity, members, h, workers);
     }
+    arms["arm1"] = build_folds(lane, matrix, days, "arm1", g1, columns, identity, members, h, workers);
+    if (!arm2.empty()) arms["arm2"] = build_folds(lane, matrix, days, "arm2", arm2, columns, identity, members, h, workers);
     const auto old = historical_subset(input, days, 117, days.size(), h);
     Json dev_judgment = Json::object();
     std::vector<std::pair<double, std::string>> order;
