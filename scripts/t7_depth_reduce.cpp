@@ -199,13 +199,19 @@ struct Depth {
 struct Cell {
     int intent=0, absolute_filled=0, paired_touch=0, observed_capacity=0, buy_through=0, sell_through=0, below_lot=0;
     Distribution net, unpaired_net, touch0, drift, mid_drift, paired_delta, strict_net, pair_cost, capacity;
-    Distribution day_mean, day_difference;
+    Distribution day_mean, day_difference, daily_ladder, daily_visible, daily_executed;
     double ladder=0, displayed=0, executed=0, net_total=0, delta_total=0;
     int net_count=0, observed_today=0;
     void seal_day(bool average_exits) {
         if (net_count) {
             day_mean.add(net_total/net_count);
             day_difference.add(delta_total/net_count);
+        }
+        if (observed_today) {
+            double scale=average_exits ? 1. : 3.;
+            daily_ladder.add(ladder*scale);
+            daily_visible.add(displayed*scale);
+            daily_executed.add(executed*scale);
         }
         ladder=displayed=executed=net_total=delta_total=0;
         net_count=observed_today=0;
