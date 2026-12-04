@@ -338,6 +338,7 @@ inline Membership index_membership(const Json& data) {
 inline const std::unordered_set<int>& members(const Membership& roster, const std::string& pool,
                                                const std::string& day) {
     static const std::unordered_set<int> empty;
+    if (roster.empty()) return empty;
     const auto& map = roster.at(pool);
     auto it = map.upper_bound(day);
     return it == map.begin() ? empty : std::prev(it)->second;
@@ -345,9 +346,9 @@ inline const std::unordered_set<int>& members(const Membership& roster, const st
 
 class InputData {
 public:
-    explicit InputData(const fs::path& work)
+    explicit InputData(const fs::path& work, bool index_pools = true)
         : work_(work), spec(local_json(work / "in/input-contract.json")),
-          membership(index_membership(local_json(work / "in/membership.json"))),
+          membership(index_pools ? index_membership(local_json(work / "in/membership.json")) : Membership{}),
           initial(source.control(std::string(model_root) + "inputs.json",
               "58d62d684e50c19cef59b1a6bb043905b081196842b56f075fefdcc1ca0a0b2c")),
           labels(source.control(std::string(label_root) + "collection.json",
