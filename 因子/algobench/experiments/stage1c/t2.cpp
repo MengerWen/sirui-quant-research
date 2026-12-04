@@ -292,6 +292,11 @@ int main(int argc, char** argv) try {
     const int h = horizon == "morning" ? 0 : 1;
     check(arrow::SetCpuThreadPoolCapacity(1));
     lgb_check(LGBM_SetMaxThreads(1));
+    if (mode == "smoke") {
+        const Reader source;
+        smoke_parameters(source.control(g2_freeze_path, g2_freeze_sha));
+        return 0;
+    }
     InputData input(root, false);
     const auto lane = root / horizon;
     fs::create_directories(lane);

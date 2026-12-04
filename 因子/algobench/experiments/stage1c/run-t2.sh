@@ -21,7 +21,7 @@ test "$(cat "$cg/memory.swap.max")" = 0
 mode="$1"
 horizon="$2"
 workers="$3"
-case "$mode" in probe|dev|eval) ;; *) exit 2;; esac
+case "$mode" in smoke|probe|dev|eval) ;; *) exit 2;; esac
 case "$horizon" in morning|close) ;; *) exit 2;; esac
 revision="$(git -C "$repo" rev-parse HEAD)"
 test "$revision" = "$4"

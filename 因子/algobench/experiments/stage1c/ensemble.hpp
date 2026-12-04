@@ -46,18 +46,60 @@ inline std::string parameters(const Json& p, bool dataset_only) {
         result += std::string(key) + "=" + (value.is_string() ? value.get<std::string>()
                                                                : value.dump()) + " ";
     };
-    for (const auto* key : {"max_bin", "data_random_seed", "feature_pre_filter", "device_type",
-                           "num_threads", "bin_construct_sample_cnt", "min_data_in_bin",
-                           "zero_as_missing", "use_missing", "enable_bundle", "is_enable_sparse"})
+    const auto append_bool = [&](const char* key) {
+        const auto& value = p.at(key);
+        require(value == 0 || value == 1, std::string("Invalid frozen boolean parameter ") + key);
+        result += std::string(key) + (value == 1 ? "=true " : "=false ");
+    };
+    for (const auto* key : {"max_bin", "data_random_seed", "device_type", "num_threads",
+                           "bin_construct_sample_cnt", "min_data_in_bin", "verbosity"})
         append(key);
+    for (const auto* key : {"feature_pre_filter", "zero_as_missing", "use_missing", "enable_bundle", "is_enable_sparse"})
+        append_bool(key);
     if (dataset_only) return result;
     for (const auto* key : {"learning_rate", "num_leaves", "max_depth", "min_data_in_leaf",
                            "feature_fraction", "bagging_fraction", "bagging_freq", "lambda_l1",
-                           "lambda_l2", "objective", "seed", "bagging_seed", "feature_fraction_seed",
-                           "boosting", "deterministic", "force_col_wise", "force_row_wise",
-                           "use_quantized_grad", "boost_from_average", "verbosity"})
+                           "lambda_l2", "objective", "seed", "bagging_seed", "feature_fraction_seed", "boosting"})
         append(key);
+    for (const auto* key : {"deterministic", "force_col_wise", "force_row_wise",
+                           "use_quantized_grad", "boost_from_average"})
+        append_bool(key);
     return result + "metric=none";
+}
+
+inline void smoke_parameters(const Json& reference) {
+    constexpr int rows = 16, cols = 344;
+    std::vector<float> matrix(rows * cols), labels(rows);
+    for (int row = 0; row < rows; ++row) {
+        labels[row] = row - rows / 2;
+        for (int col = 0; col < cols; ++col)
+            matrix[row * cols + col] = (row * (col + 3) + col) % 17;
+    }
+    const auto started = std::chrono::steady_clock::now();
+    Json parsed = Json::array();
+    for (int h = 0; h < 2; ++h) {
+        std::set<std::string> trees;
+        for (const auto* member : members_for(reference, h)) {
+            const auto& p = member->at("effective_parameters");
+            void* dataset_raw = nullptr;
+            const auto dataset_options = parameters(p, true);
+            lgb_check(LGBM_DatasetCreateFromMat(matrix.data(), dtype_float32, rows, cols, 1,
+                                               dataset_options.c_str(), nullptr, &dataset_raw));
+            std::unique_ptr<void, decltype(&LGBM_DatasetFree)> dataset(dataset_raw, &LGBM_DatasetFree);
+            lgb_check(LGBM_DatasetSetField(dataset.get(), "label", labels.data(), rows, dtype_float32));
+            void* booster_raw = nullptr;
+            const auto booster_options = parameters(p, false);
+            lgb_check(LGBM_BoosterCreate(dataset.get(), booster_options.c_str(), &booster_raw));
+            std::unique_ptr<void, decltype(&LGBM_BoosterFree)> booster(booster_raw, &LGBM_BoosterFree);
+            trees.insert(member->at("tree_id").get<std::string>());
+        }
+        parsed.push_back({{"horizon", horizons[h]}, {"trees", trees}, {"members", members_per_ensemble}});
+    }
+    const double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+    require(wall < 2., "Parameter smoke exceeded its two-second bound");
+    std::cout << Json({{"stage", "parameter_smoke_passed"}, {"fixture_rows", rows},
+        {"fixture_columns", cols}, {"boosting_updates", 0}, {"parse_wall_s", wall},
+        {"parsed", parsed}}).dump() << std::endl;
 }
 
 // R1's median/MAD, IQR, then population standard deviation and soft compression.
