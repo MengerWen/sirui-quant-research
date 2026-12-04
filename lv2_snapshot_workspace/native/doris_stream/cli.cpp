@@ -72,16 +72,23 @@ int run(const std::string& mode, const fs::path& path) {
     options.pandas_infer_string = config.value("pandas_infer_string", false);
     const auto format = parse_format(config.at("format").get<std::string>());
     const auto batch_rows = integer(config, "batch_rows", std::int64_t{65'536});
-    const auto expected = config.value("expected_input_sha256", ds::Json{});
-    const bool signed_input = !expected.is_null();
-    if (signed_input) {
+    const auto read_expected = [&](const char* name, const char* coverage_error) {
+        auto expected = config.value(name, ds::Json{});
+        if (expected.is_null()) return expected;
         if (!expected.is_object() || expected.size() != plan.codes.size())
-            throw std::invalid_argument("expected input SHA coverage differs from plan");
+            throw std::invalid_argument(coverage_error);
         for (const auto& code : plan.codes) {
             const auto digest = expected.at(code).get<std::string>();
             ds::verify_sha256(digest, digest);
         }
-    }
+        return expected;
+    };
+    const auto expected = read_expected("expected_input_sha256", "expected input SHA coverage differs from plan");
+    const auto expected_multiset = read_expected("expected_input_multiset_sha256",
+        "expected input multiset SHA coverage differs from plan");
+    const bool signed_input = !expected.is_null();
+    const bool signed_multiset = !expected_multiset.is_null();
+    const bool audit_multiset = config.value("audit_input_multiset", false) || signed_multiset;
     const auto phase = config.value("sse_phase", ds::Json{});
     const auto channel_rows = config.value("channel_rows", std::map<std::string, std::vector<ds::ChannelRow>>{});
     std::optional<ds::ResourceLedger> ledger;
@@ -119,6 +126,15 @@ int run(const std::string& mode, const fs::path& path) {
                 throw std::runtime_error(stock.code + " " + error.what());
             }
         }
+        ds::Json multiset;
+        std::string multiset_sha;
+        if (audit_multiset) {
+            multiset = ds::input_multiset_identities(stock);
+            multiset_sha = ds::identities_sha256({{"date", stock.date}, {"code", stock.code},
+                {"phase", phase}, {"frames", multiset}});
+            if (signed_multiset && multiset_sha != expected_multiset.at(stock.code).get<std::string>())
+                throw std::runtime_error(stock.code + " input multiset SHA-256 mismatch");
+        }
         const std::vector<ds::ChannelRow> empty;
         const auto found = channel_rows.find(stock.code);
         const auto envelope = ds::opening_envelope(stock, format, found == channel_rows.end() ? empty : found->second,
@@ -127,8 +143,14 @@ int run(const std::string& mode, const fs::path& path) {
         envelope.write(std::cout);
         std::cout.flush();
         if (!std::cout) throw std::runtime_error("stock envelope flush failed");
-        std::cerr << ds::Json{{"ordinal", ordinal++}, {"date", stock.date}, {"code", stock.code},
-            {"bytes", envelope.size}, {"input_sha256", observed}, {"input_verified", signed_input}}.dump() << '\n';
+        ds::Json receipt{{"ordinal", ordinal++}, {"date", stock.date}, {"code", stock.code},
+            {"bytes", envelope.size}, {"input_sha256", observed}, {"input_verified", signed_input}};
+        if (audit_multiset) {
+            receipt["input_multiset_sha256"] = std::move(multiset_sha);
+            receipt["input_multiset_verified"] = signed_multiset;
+            receipt["input_multiset_tables"] = std::move(multiset);
+        }
+        std::cerr << receipt.dump() << '\n';
     }, options, ledger ? &*ledger : nullptr);
     std::cerr << ds::Json{{"complete", true}, {"date", plan.date}, {"metrics", metrics.json()}}.dump() << '\n';
     return 0;

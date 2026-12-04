@@ -165,6 +165,8 @@ Metrics stream(const Plan&, const Fetch&, const Consumer&, const Options& = {},
 
 std::shared_ptr<arrow::Schema> schema_for(const std::vector<std::string>& columns);
 Json input_identities(const Stock&, bool pandas_infer_string = false);
+// Arrow 原始值的规范指纹，保留重复行。旧的有序凭证继续使用 input_identities。
+Json input_multiset_identities(const Stock&);
 std::string identities_sha256(const Json&);
 std::string sse_input_sha256(const Stock&, const Json& phase, bool pandas_infer_string = false,
                              const Json& input_recovery = nullptr);

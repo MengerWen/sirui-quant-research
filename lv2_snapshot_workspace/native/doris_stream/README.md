@@ -34,6 +34,8 @@ CMake 默认使用 `Arrow::arrow_shared`。无 Arrow CMake 配置时，`-DDORIS_
 - `query_workers` 支持 1–3 个本地 worker，实时上限再取已有账户 `/tmp/sirui-doris-sql-<uid>.json`。该文件的 `limit` 是整个账户的上限，缺省值 2，多个实例均参与同一组 `.slot-<n>.lock`。使用现有账户控制入口调整配额。
 - `inflight_bytes` 限制在建查询的工作内存预留，`page_bytes` 限制窗口中留存的列缓冲。`first_row_target_seconds` 可登记首行服务目标，含账户 gate 等待。省略时用同投影单流首行的观测范围生成上界。
 - `expected_input_sha256` 按代码传入完整覆盖，成功校验后才发该股封包。指定 `sse_phase` 时校验沪市的 `stock_input_identity`。`pandas_infer_string` 显式选择冻结环境的字符串 dtype 契约。
+- `audit_input_multiset: true` 在每股回执中附加 `input_multiset_sha256` 和逐表 `input_multiset_tables`。`expected_input_multiset_sha256` 按代码提供完整签名时自动启用该审计，且在发包前校验。旧 `expected_input_sha256` 仍按原有序契约校验。两种凭证可同时使用。
+- `doris-arrow-row-multiset-v1` 将 Arrow 原始字段按列顺序编码。每格先写空值标记，非空值写为定长小端字节或长度加 UTF-8 字节。每行做 SHA-256，排序后全数写入表摘要，重复行保留。表摘要同时绑定列名、Arrow 类型、缺表标志和行数，股级摘要另绑定表名、日期、代码与 `sse_phase`。计算额外使用每行 32 字节的排序空间。
 - `resource_ledger` 接收 `path`、`workers`、`memory_bytes`。它使用同一个 `lock`、`state.json`、租约和重股准入字段，可与现役调度器共享。请在外层 guard 中为解析临时内存、消费者持有的数组和下游计算留出配额。
 
 `replay` 和 `doris` 的 stdout 是连续的 `uint64 LE 封包字节数 + 封包`。stderr 每股输出 ordinal、股票代码、字节数、输入 SHA 与是否校验，结束时输出日级完成与计数。消费者仅在退出成功且收到 `complete: true` 后签收全日覆盖。测试样例可将 stdout 重定向到本地临时目录。

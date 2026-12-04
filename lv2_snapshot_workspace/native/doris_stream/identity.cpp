@@ -10,24 +10,33 @@
 
 namespace sirui::doris_stream {
 namespace {
+using ShaBytes = std::array<unsigned char, 32>;
+
 class Digest {
 public:
     Digest() : context_(EVP_MD_CTX_new(), EVP_MD_CTX_free) {
-        if (!context_ || EVP_DigestInit_ex(context_.get(), EVP_sha256(), nullptr) != 1)
+        if (!context_) throw std::runtime_error("SHA-256 context allocation failed");
+        reset();
+    }
+    void reset() {
+        if (EVP_DigestInit_ex(context_.get(), EVP_sha256(), nullptr) != 1)
             throw std::runtime_error("SHA-256 initialization failed");
     }
     void update(std::string_view input) {
         if (EVP_DigestUpdate(context_.get(), input.data(), input.size()) != 1)
             throw std::runtime_error("SHA-256 update failed");
     }
-    std::string finish() {
-        std::array<unsigned char, 32> digest{};
+    ShaBytes finish_bytes() {
+        ShaBytes digest{};
         unsigned size = 0;
         if (EVP_DigestFinal_ex(context_.get(), digest.data(), &size) != 1 || size != digest.size())
             throw std::runtime_error("SHA-256 finalization failed");
+        return digest;
+    }
+    std::string finish() {
         std::string result;
         result.reserve(64);
-        for (auto byte : digest) {
+        for (auto byte : finish_bytes()) {
             result += "0123456789abcdef"[byte >> 4];
             result += "0123456789abcdef"[byte & 15];
         }
@@ -178,6 +187,89 @@ Json table_identity(const StockTable& stock, bool infer_string) {
         {"columns", columns}, {"dtypes", dtypes}, {"values_sha256", values.finish()},
         {"null_mask_sha256", nulls.finish()}};
 }
+
+template <typename UInt>
+void append_le(std::string& buffer, UInt value) {
+    for (unsigned byte = 0; byte < sizeof(value); ++byte)
+        buffer.push_back(static_cast<char>((value >> (8 * byte)) & 255));
+}
+
+void append_raw_cell(std::string& row, const arrow::Array& values, std::int64_t index) {
+    if (values.IsNull(index)) {
+        row.push_back('\0');
+        return;
+    }
+    row.push_back('\1');
+    switch (values.type_id()) {
+        case arrow::Type::STRING: {
+            const auto value = static_cast<const arrow::StringArray&>(values).GetView(index);
+            append_le(row, static_cast<U64>(value.size()));
+            row.append(value);
+            break;
+        }
+        case arrow::Type::INT32:
+            append_le(row, static_cast<std::uint32_t>(static_cast<const arrow::Int32Array&>(values).Value(index)));
+            break;
+        case arrow::Type::INT64:
+            append_le(row, static_cast<U64>(static_cast<const arrow::Int64Array&>(values).Value(index)));
+            break;
+        case arrow::Type::DOUBLE:
+            append_le(row, std::bit_cast<U64>(static_cast<const arrow::DoubleArray&>(values).Value(index)));
+            break;
+        case arrow::Type::TIMESTAMP:
+            append_le(row, static_cast<U64>(static_cast<const arrow::TimestampArray&>(values).Value(index)));
+            break;
+        default: throw std::invalid_argument("unsupported Arrow identity type");
+    }
+}
+
+struct ColumnCursor {
+    const arrow::ChunkedArray& column;
+    int chunk{};
+    std::int64_t offset{};
+
+    void append(std::string& row) {
+        while (offset == column.chunk(chunk)->length()) {
+            ++chunk;
+            offset = 0;
+        }
+        append_raw_cell(row, *column.chunk(chunk), offset++);
+    }
+};
+
+Json table_multiset_identity(const StockTable& stock) {
+    const auto& table = stock.table;
+    if (!table || (stock.missing && table->num_rows())) throw std::invalid_argument("invalid stock table");
+    auto fields = Json::array();
+    std::vector<ColumnCursor> columns;
+    columns.reserve(table->num_columns());
+    for (int i = 0; i < table->num_columns(); ++i) {
+        const auto field = table->field(i);
+        fields.push_back({field->name(), field->type()->ToString()});
+        columns.push_back({*table->column(i)});
+    }
+    Json identity{{"schema_version", "doris-arrow-row-multiset-v1"}, {"rows", table->num_rows()},
+                  {"fields", std::move(fields)}, {"missing", stock.missing}};
+    std::vector<ShaBytes> hashes;
+    hashes.reserve(table->num_rows());
+    std::string row;
+    Digest digest;
+    for (std::int64_t i = 0; i < table->num_rows(); ++i) {
+        row.clear();
+        for (auto& column : columns) column.append(row);
+        digest.reset();
+        digest.update(row);
+        hashes.push_back(digest.finish_bytes());
+    }
+    std::sort(hashes.begin(), hashes.end());
+    digest.reset();
+    digest.update(identity.dump());
+    digest.update(std::string_view("\0", 1));
+    if (!hashes.empty())
+        digest.update({reinterpret_cast<const char*>(hashes.data()), hashes.size() * sizeof(ShaBytes)});
+    identity["sha256"] = digest.finish();
+    return identity;
+}
 }
 
 std::string sha256(std::string_view value) {
@@ -189,6 +281,12 @@ std::string sha256(std::string_view value) {
 Json input_identities(const Stock& stock, bool infer_string) {
     Json result = Json::object();
     for (const auto& [name, table] : stock.tables) result[name] = table_identity(table, infer_string);
+    return result;
+}
+
+Json input_multiset_identities(const Stock& stock) {
+    Json result = Json::object();
+    for (const auto& [name, table] : stock.tables) result[name] = table_multiset_identity(table);
     return result;
 }
 

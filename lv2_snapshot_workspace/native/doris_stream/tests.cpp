@@ -158,6 +158,34 @@ ds::Json trade_plan() {
         {"adaptive_page_size", false}, {"code_range_page_size", 2}};
 }
 
+void canonical_input_multiset() {
+    const auto stock = [](std::initializer_list<std::optional<std::int64_t>> quantities, bool chunked = false) {
+        std::vector<std::shared_ptr<arrow::Array>> chunks;
+        arrow::Int64Builder builder;
+        const auto finish = [&] { chunks.push_back(ds::detail::value(builder.Finish())); };
+        for (const auto quantity : quantities) {
+            ds::detail::check(quantity ? builder.Append(*quantity) : builder.AppendNull());
+            if (chunked) finish();
+        }
+        if (!chunked) finish();
+        ds::StockTable table;
+        table.table = arrow::Table::Make(ds::schema_for({"qty"}),
+            {std::make_shared<arrow::ChunkedArray>(std::move(chunks))});
+        table.promoted_integers.insert("qty");
+        return ds::Stock{"2024-01-02", "600001", {{"trade", std::move(table)}}};
+    };
+    constexpr auto q = std::int64_t{1} << 53;
+    const auto forward = stock({q, std::nullopt, q, 17});
+    const auto reverse = stock({17, q, std::nullopt, q}, true);
+    const auto digest = ds::input_multiset_identities(forward);
+    require(digest == ds::input_multiset_identities(reverse), "canonical digest changed with order or chunking");
+    require(ds::input_identities(forward) != ds::input_identities(reverse), "ordered diagnostics lost row order");
+    require(digest != ds::input_multiset_identities(stock({q, std::nullopt, 17})), "duplicate row was discarded");
+    require(digest != ds::input_multiset_identities(stock({q, std::nullopt, q + 1, 17})),
+        "raw int64 change lost to pandas float promotion");
+    require(digest != ds::input_multiset_identities(stock({q, 0, q, 17})), "missing value was treated as zero");
+}
+
 void bounds_and_retries(const fs::path& fixtures) {
     const auto replay = ds::replay_source(sources(fixtures));
     ds::Options options;
@@ -275,6 +303,7 @@ int main(int argc, char** argv) {
         require(ds::sha256("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "SHA-256 self-test");
         frozen_oracle(argv[1], "szse");
         frozen_oracle(argv[1], "sse");
+        canonical_input_multiset();
         bounds_and_retries(argv[1]);
         l1_layout(argv[1]);
         ledger(argv[1], argv[2]);
