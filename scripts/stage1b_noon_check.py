@@ -36,6 +36,8 @@ def check(values, binary, label):
         (values[0] >= 1) & np.isfinite(values[0:5]).all(axis=0) & np.isfinite(values[11]))
     target = 1e4 * (values[8] / values[5] - 1)
     pair_ids = eligible[np.isfinite(target[eligible])]
+    if len(pair_ids) < 30:
+        raise ValueError(f"{label} has fewer than 30 fully controlled stock outcomes")
     raw = rows[(0, 1, 0, 0, 1)]
     x_res = regress(design(values, eligible), values[11, eligible])
     y = target[pair_ids]
@@ -52,7 +54,8 @@ def check(values, binary, label):
     return_bp = target[ids]
     present = np.isfinite(return_bp)
     np.testing.assert_allclose(residual[17:20], [present.sum(), k, k])
-    np.testing.assert_allclose(residual[13], np.mean(return_bp[present]) - y.mean())
+    covered = np.mean(return_bp[present]) - y.mean() if present.any() else np.nan
+    np.testing.assert_allclose(residual[13], covered)
     assert (np.isfinite(residual[12])) == (present.sum() == k)
     liq = values[2, np.isfinite(values[2])]
     cutoff = np.sort(liq)[-((len(liq) + 2) // 3)]

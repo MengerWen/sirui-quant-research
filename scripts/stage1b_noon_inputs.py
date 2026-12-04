@@ -146,11 +146,12 @@ def build_controls(calendar, passes):
         if day < first[:7] and day < "2024-05-01":
             continue
         f = signed_table(INDUSTRY, row, ["code", "industry_name", "mode", "classification_date"]).to_pandas()
-        f = f.loc[f.code.str.endswith("XSHE") & f["mode"].eq("historical")
-                  & f.classification_date.le(day)]
         f["code"] = f.code.str[:6]
+        f = f.loc[f.code.isin(turnover.columns) & f["mode"].eq("historical")
+                  & f.classification_date.le(day)]
         asof[day] = f.set_index("code", verify_integrity=True).industry_name.dropna()
     all_names = sorted(set().union(*(set(row) for row in asof.values())))
+    require(10 <= len(all_names) < 128, "unusable SW industry mapping")
     names = {name: i for i, name in enumerate(all_names, 1)}
     stamps = sorted(asof)
     controls = {}
@@ -260,23 +261,38 @@ def read_minute(day, source):
     return out, audit
 
 
-def stage_day(day, complete, source, control, output):
-    f, event = read_event(day, complete)
-    minute_data, mins = read_minute(day, source)
+def stage_day(day, complete, source, control, output, replay):
     style, previous, stamp = control
-    frame = f.join(minute_data).join(style)
+    if replay is None:
+        f, event = read_event(day, complete)
+        minute_data, mins = read_minute(day, source)
+        frame = f.join(minute_data).join(style)
+        audit = event | mins
+    else:
+        root, rows = replay
+        audit = rows[day].copy()
+        raw = (root / (day + ".parquet")).read_bytes()
+        require(sha256(raw).hexdigest() == audit["projection_sha256"]
+                and complete["accepted"][day]["result_sha256"] == audit["sha256"],
+                f"{day} raw checkpoint identity")
+        base = pd.read_parquet(BytesIO(raw))
+        frame = base.drop(columns=style.columns).join(style)
+    coverage = int(frame.industry.notna().sum())
+    require(coverage > len(frame) // 2, f"{day} insufficient signed industry coverage")
     file = output / (day + ".parquet")
     temp = file.with_suffix(".part")
     frame.to_parquet(temp, engine="pyarrow", compression="zstd")
     temp.replace(file)
-    return event | mins | {"prev_session": previous, "industry_snapshot": stamp,
-                           "projection_sha256": sha256(file.read_bytes()).hexdigest()}
+    return audit | {"prev_session": previous, "industry_snapshot": stamp,
+                    "industry_classified": coverage,
+                    "projection_sha256": sha256(file.read_bytes()).hexdigest()}
 
 
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--sample", action="store_true")
+    p.add_argument("--reuse-raw", type=Path)
     p.add_argument("--workers", type=int, choices=(1, 2, 3, 4), default=3)
     args = p.parse_args()
     out = args.output
@@ -285,11 +301,18 @@ def main():
     pa.set_cpu_count(1)
     pa.set_io_thread_count(2)
     track, ledger, complete, passes = metadata()
-    source = minute_sources()
+    source = minute_sources() if args.reuse_raw is None else None
     controls, names = build_controls(track["dates"], passes)
     work = sorted(passes)
     if args.sample:
         work = ["2024-07-01", "2025-04-07", "2025-09-29"]
+    replay = None
+    if args.reuse_raw is not None:
+        raw_path = args.reuse_raw
+        require(raw_path.resolve() != out.resolve(), "replay needs a separate output")
+        old = json.loads((raw_path / "complete.json").read_bytes())
+        require(old["split_by_day"] == passes, "raw checkpoint calendar differs")
+        replay = raw_path, old["days"]
     schema = {
         "track_d": {"ledger": ledger, "schema": track["schema_version"],
                     "metrics": sorted(track["catalog"]), "dates": len(track["dates"]),
@@ -316,7 +339,7 @@ def main():
                             f"{day} projection identity")
                     receipts[day] = record
                 else:
-                    waiting.append((day, pool.submit(stage_day, day, complete, source, controls[day], out)))
+                    waiting.append((day, pool.submit(stage_day, day, complete, source, controls[day], out, replay)))
             for day, future in waiting:
                 receipts[day] = future.result()
                 atomic_json(out / (day + ".json"), receipts[day])
