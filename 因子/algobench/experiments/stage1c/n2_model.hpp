@@ -16,7 +16,8 @@ struct ModelMatrix {
 
 inline ModelMatrix rows_for(const std::vector<MatrixDay>& data, int h, std::size_t first,
                             std::size_t last, const std::vector<std::size_t>& columns, bool fit,
-                            const Scores* frozen_baseline = nullptr) {
+                            const Scores* frozen_baseline = nullptr,
+                            const std::set<std::string>* excluded_training_days = nullptr) {
     ModelMatrix result;
     std::size_t upper = 0;
     for (std::size_t t = first; t < last; ++t) upper += data[t].day.stocks.size();
@@ -25,6 +26,10 @@ inline ModelMatrix rows_for(const std::vector<MatrixDay>& data, int h, std::size
     else result.positions.reserve(upper);
     for (std::size_t t = first; t < last; ++t) {
         const auto& [day, matrix] = data[t];
+        if (fit && excluded_training_days && excluded_training_days->contains(day.date)) {
+            result.offsets.push_back(result.labels.size());
+            continue;
+        }
         const auto n = day.stocks.size();
         require(n != 0 && matrix.size() % n == 0 && (!fit || day.date <= dev_end), "Invalid model matrix");
         const auto source_width = matrix.size() / n;
@@ -96,11 +101,11 @@ inline std::string categories_for(const std::vector<std::size_t>& chosen, const 
 inline std::pair<Scores, Json> fit_arm(const std::vector<MatrixDay>& data, int h, std::size_t first,
     std::size_t last, const std::vector<std::size_t>& chosen, const std::vector<FeatureSpec>& added,
     const std::vector<const Json*>& members, int workers, const fs::path& models = {},
-    const Scores* frozen_baseline = nullptr) {
+    const Scores* frozen_baseline = nullptr, const std::set<std::string>* excluded_training_days = nullptr) {
     require(first > 0 && first <= last && last <= data.size() && data[first-1].day.date <= dev_end,
             "Fit is outside Development");
     const auto started = std::chrono::steady_clock::now();
-    const auto train = rows_for(data, h, 0, first, chosen, true, frozen_baseline);
+    const auto train = rows_for(data, h, 0, first, chosen, true, frozen_baseline, excluded_training_days);
     const auto test = rows_for(data, h, first, last, chosen, false);
     require(!train.labels.empty(), "No signed R1 training samples");
     const auto nrow = static_cast<int>(train.labels.size());
@@ -146,7 +151,9 @@ inline std::pair<Scores, Json> fit_arm(const std::vector<MatrixDay>& data, int h
             scores[i] = predict_member(booster.get(), test, ncol, rounds);
         }
     });
-    return {reduce_scores(scores, test, data, first), {{"fit_days", first}, {"features", ncol},
+    const auto trained_days = std::inner_product(train.offsets.begin() + 1, train.offsets.end(),
+        train.offsets.begin(), std::size_t{0}, std::plus<>(), std::not_equal_to<>());
+    return {reduce_scores(scores, test, data, first), {{"fit_days", first}, {"trained_days", trained_days}, {"features", ncol},
         {"fit_rows", nrow}, {"last_training_day", data[first-1].day.date},
         {"scored_rows", test.positions.size()}, {"bin_groups", groups.size()}, {"members", receipts},
         {"wall_s", std::chrono::duration<double>(std::chrono::steady_clock::now()-started).count()}}};

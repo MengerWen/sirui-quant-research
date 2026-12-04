@@ -72,6 +72,16 @@ void append_stage2b(MatrixDay& item, const fs::path& path) {
     item.values = std::move(values);
 }
 
+std::vector<bool> feature_support(const MatrixDay& item) {
+    constexpr auto width = base_width + added_width;
+    std::vector<bool> available;
+    for (std::size_t i = 0; i < item.day.stocks.size(); ++i) {
+        const auto* last = item.values.data() + (i+1) * width;
+        available.push_back(std::any_of(last - added_width, last, [](double v) { return std::isfinite(v); }));
+    }
+    return available;
+}
+
 Scores signed_g2(const InputData& input, const std::vector<Day>& days) {
     const auto& record = input.spec.at("g2_references").at("morning");
     auto file = Reader::parquet(input.work_ / "in" / record.at("path").get<std::string>(), record);
@@ -188,14 +198,22 @@ Json portfolio_data(const PortfolioDays& values, const std::vector<Day>& days) {
     return result;
 }
 
-Json compare(const PortfolioDays& arm, const PortfolioDays& baseline, const Window& window, int k) {
-    std::vector<double> a, b;
+Json compare(const PortfolioDays& arm, const PortfolioDays& baseline, const Window& window, int k,
+             const std::set<std::string>& excluded, const std::vector<Day>& days, bool supported_only) {
+    std::vector<double> a, b, deltas;
     for (std::size_t t = window.first; t < window.last; ++t) {
-        if (!std::isfinite(arm[t][k].net) || !std::isfinite(baseline[t][k].net)) continue;
+        if (!std::isfinite(arm[t][k].net) || !std::isfinite(baseline[t][k].net) ||
+            (supported_only && excluded.contains(days[t].date))) {
+            deltas.push_back(missing);
+            continue;
+        }
         a.push_back(arm[t][k].net);
         b.push_back(baseline[t][k].net);
+        deltas.push_back(a.back() - b.back());
     }
-    const auto stats = paired(arm, baseline, window, k).at("net_opposite_bp");
+    const auto stat = hac(deltas);
+    auto stats = estimate(stat);
+    stats["p_two_sided"] = std::isfinite(stat.t) ? std::erfc(std::abs(stat.t) / std::sqrt(2.)) : missing;
     return {{"paired", stats}, {"arm_net_mean_bp", mean(a)}, {"baseline_net_mean_bp", mean(b)},
             {"planned_dates", window.last - window.first}};
 }
@@ -238,9 +256,17 @@ int main(int argc, char** argv) try {
         input.load_selected(development, {}, false, workers, false, IndustryCutoff::PreviousSession), workers);
     auto snapshots = input.industry_dates;
     std::vector<Day> days;
-    for (auto& day : matrix) {
+    std::vector<std::vector<bool>> availability;
+    std::set<std::string> unsupported_days;
+    const auto load_features = [&](MatrixDay& day) {
         append_stage2b(day, work / "features" / (day.day.date + ".tsv"));
+        availability.push_back(feature_support(day));
+        if (std::none_of(availability.back().begin(), availability.back().end(), [](bool x) { return x; }))
+            unsupported_days.insert(day.day.date);
         days.push_back(day.day);
+    };
+    for (auto& day : matrix) {
+        load_features(day);
     }
     auto g2 = signed_g2(input, days);
     auto baseline_names = input.base_cols;
@@ -264,7 +290,7 @@ int main(int argc, char** argv) try {
             const auto next = std::lower_bound(input.calendar.begin(), input.calendar.end(), dates[start]);
             require(next - prev > 1, "development fold must reserve one trading session");
             auto [predictions, details] = fit_arm(matrix, horizon, start, start+warmup, columns_used,
-                                                 columns, members, workers, {}, residual);
+                                                 columns, members, workers, {}, residual, &unsupported_days);
             receipt[arm]["oof"].push_back(details);
             output.insert(output.end(), std::make_move_iterator(predictions.begin()),
                           std::make_move_iterator(predictions.end()));
@@ -272,7 +298,8 @@ int main(int argc, char** argv) try {
         }
         const auto models = root / arm;
         fs::create_directories(models);
-        auto [_, refit] = fit_arm(matrix, horizon, dev_days, dev_days, columns_used, columns, members, workers, models, residual);
+        auto [_, refit] = fit_arm(matrix, horizon, dev_days, dev_days, columns_used, columns, members,
+                                  workers, models, residual, &unsupported_days);
         receipt[arm]["frozen"] = std::move(refit);
         std::cout << arm << " freeze done\n" << std::flush;
     }
@@ -284,8 +311,7 @@ int main(int argc, char** argv) try {
         false, IndustryCutoff::PreviousSession), workers);
     snapshots.insert(input.industry_dates.begin(), input.industry_dates.end());
     for (auto& day : evaluation) {
-        append_stage2b(day, work / "features" / (day.day.date + ".tsv"));
-        days.push_back(day.day);
+        load_features(day);
     }
     g2 = signed_g2(input, days);
     for (const auto& arm : arm_names) {
@@ -295,9 +321,14 @@ int main(int argc, char** argv) try {
         auto& output = fitted[arm];
         output.insert(output.end(), std::make_move_iterator(predictions.begin()),
                       std::make_move_iterator(predictions.end()));
-        if (arm == arm_names[2]) {
-            for (std::size_t t = warmup; t < days.size(); ++t)
-                for (std::size_t i = 0; i < output[t].size(); ++i) output[t][i] += g2[t][i];
+        if (arm != arm_names[0]) {
+            for (std::size_t t = warmup; t < days.size(); ++t) {
+                for (std::size_t i = 0; i < output[t].size(); ++i) {
+                    if (arm == arm_names[2]) output[t][i] = availability[t][i]
+                        ? output[t][i] + g2[t][i] : g2[t][i];
+                    else if (!availability[t][i]) output[t][i] = fitted.at(arm_names[0])[t][i];
+                }
+            }
         }
     }
     const auto signed_neutral = evaluate_scores(days, g2, true, 0);
@@ -309,15 +340,21 @@ int main(int argc, char** argv) try {
         {"normal_paired", warmup, 48}, {"pressure", 48, 60}, {"july", july.first, july.last}};
     Json result{{"signed_g2_raw", portfolio_data(signed_raw, days)},
         {"signed_g2_neutral", portfolio_data(signed_neutral, days)}, {"industry_snapshots", snapshots},
-        {"fit_receipts", receipt}, {"dev_diagnostics", diagnostic}, {"trial_count", 2}};
+        {"fit_receipts", receipt}, {"dev_diagnostics", diagnostic}, {"trial_count", 2},
+        {"unsupported_stage2b_days", unsupported_days}};
     for (const auto& arm : arm_names) {
         const auto values = evaluate_scores(days, fitted.at(arm), true, warmup);
         result["daily"][arm] = portfolio_data(values, days);
         for (const auto& window : windows) {
             for (int k = 0; k < 2; ++k) {
+                const auto compare_to = [&](const auto& baseline, bool supported_only) {
+                    return compare(values, baseline, window, k, unsupported_days, days, supported_only);
+                };
                 auto item = Json{{"top_permille", widths[k]},
-                    {"vs_same_capacity_base", compare(values, base_results, window, k)},
-                    {"vs_signed_g2_neutral", compare(values, signed_neutral, window, k)}};
+                    {"vs_same_capacity_base", compare_to(base_results, false)},
+                    {"vs_signed_g2_neutral", compare_to(signed_neutral, false)},
+                    {"vs_same_capacity_base_supported_days", compare_to(base_results, true)},
+                    {"vs_signed_g2_neutral_supported_days", compare_to(signed_neutral, true)}};
                 result["comparisons"][arm][window.name].push_back(std::move(item));
             }
         }
