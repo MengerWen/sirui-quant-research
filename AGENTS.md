@@ -2,6 +2,10 @@
 
 在公司服务器上运行计算、查询 Doris，或涉及代码位置、GitHub 分发、服务器同步、归档、清理时，必须先读取并执行本仓库根目录的 `AGENT.md`。
 
+## 自动化研究与多会话总控
+
+组建阶段总控、批量派发研究/工程工兵、挂载无人值守 Watchdog 或执行阶段验收与会话回收前，必须先读取并执行 [自动化研究实施规约](docs/agents/autonomous-research-sop.md)。
+
 ## 研究方法与口径
 
 进行信号/因子/模型研究、制定实验方案、撰写回测评估或起草执行 prompt 前，执行 [研究方法与口径规约](docs/agents/research-conventions.md)。
