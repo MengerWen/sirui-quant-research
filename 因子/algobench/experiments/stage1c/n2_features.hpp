@@ -8,6 +8,8 @@ struct FeatureSpec {
     std::string id;
     std::string family;
     Json registry;
+    std::string missing_category;
+    std::map<std::string, double> categories;
 };
 
 struct MatrixDay {
@@ -32,21 +34,28 @@ inline std::vector<FeatureSpec> signed_columns(const InputData& input, const std
         auto row = spec.at("columns").at(id);
         require(row.at("variant_id") == id && row.at("scope") == "stock" && seen.insert(id).second,
                 "Non-stock or duplicate tree feature: " + id);
-        columns.push_back({id, row.at("family_id"), std::move(row)});
+        std::string absent;
+        std::map<std::string, double> categories;
+        if (row.at("type") == "categorical") {
+            const auto& d = row.at("categorical");
+            absent = d.at("missing");
+            const auto values = d.at("values").get<std::vector<std::string>>();
+            for (std::size_t i = 0; i < values.size(); ++i)
+                if (values[i] != absent) categories.emplace(values[i], static_cast<double>(i));
+        }
+        columns.push_back({id, row.at("family_id"), std::move(row), std::move(absent), std::move(categories)});
     }
     return columns;
 }
 
 inline double feature_value(const arrow::Array& values, Row i, const FeatureSpec& feature) {
     if (values.IsNull(i)) return missing;
-    if (feature.registry.at("type") == "continuous") return number(values, i);
-    const auto& definition = feature.registry.at("categorical");
+    if (feature.categories.empty()) return number(values, i);
     const auto text = string_at(values, i);
-    const auto vocabulary = definition.at("values").get<std::vector<std::string>>();
-    if (text == definition.at("missing")) return missing;
-    const auto it = std::find(vocabulary.begin(), vocabulary.end(), text);
-    require(it != vocabulary.end(), "Category outside frozen dictionary for " + feature.id);
-    return static_cast<double>(it - vocabulary.begin());
+    if (text == feature.missing_category) return missing;
+    const auto it = feature.categories.find(text);
+    require(it != feature.categories.end(), "Category outside frozen dictionary for " + feature.id);
+    return it->second;
 }
 
 inline std::vector<Json> source_objects(const Reader& source, const FeatureSpec& feature) {

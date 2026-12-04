@@ -32,7 +32,13 @@ inline Json paired(const PortfolioDays& arm, const PortfolioDays& reference, con
         net.push_back(p.net - b.net);
         excess.push_back((p.net - p.benchmark) - (b.net - b.benchmark));
     }
-    return {{"net_opposite_bp", estimate(hac(net))}, {"net_excess_vs_pool_mid_bp", estimate(hac(excess))}};
+    const auto tested = [](const std::vector<double>& rows) {
+        const auto s = hac(rows);
+        auto result = estimate(s);
+        result["p_two_sided"] = std::isfinite(s.t) ? std::erfc(std::abs(s.t) / std::sqrt(2.)) : missing;
+        return result;
+    };
+    return {{"net_opposite_bp", tested(net)}, {"net_excess_vs_pool_mid_bp", tested(excess)}};
 }
 
 inline void write_forecast(const fs::path& path, const std::vector<Day>& days, const Scores& scores, int h) {

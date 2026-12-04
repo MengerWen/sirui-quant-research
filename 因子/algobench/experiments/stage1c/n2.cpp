@@ -15,6 +15,23 @@ inline std::vector<Window> evaluation_windows(const std::vector<Day>& days) {
     return result;
 }
 
+inline Json downside(const std::vector<const Portfolio*>& observed) {
+    double pnl = 0., drawdown = 0., peak = 0.;
+    std::vector<double> daily;
+    for (const auto* p : observed) {
+        if (!std::isfinite(p->net)) continue;
+        daily.push_back(p->net);
+        pnl += p->net;
+        peak = std::max(peak, pnl);
+        drawdown = std::max(drawdown, peak-pnl);
+    }
+    std::sort(daily.begin(), daily.end());
+    const auto tail = (daily.size() + 19) / 20;
+    const auto tail_mean = tail ? std::accumulate(daily.begin(), daily.begin()+tail, 0.) / tail : missing;
+    return {{"valued_calendar_days", daily.size()}, {"daily_unit_funding_drawdown_bp", drawdown},
+            {"worst_5pct_daily_net_mean_bp", tail_mean}};
+}
+
 inline void add_arm(Json& output, const std::vector<Day>& days, const ArmScores& scores,
                     int h, const std::map<int,std::string>& industries) {
     const auto windows = evaluation_windows(days);
@@ -39,6 +56,7 @@ inline void add_arm(Json& output, const std::vector<Day>& days, const ArmScores&
                 row["arm"] = name;
                 row["segment"] = window.name;
                 row["top_permille"] = widths[width];
+                row["downside"] = downside(observed);
                 for (const auto* base : {"arm0_raw", "arm0_neutral"})
                     row["paired"][base] = paired(values, daily.at(base), window, width);
                 output["rows"].push_back(std::move(row));
@@ -242,6 +260,25 @@ Json build_folds(const fs::path& lane, const std::vector<MatrixDay>& matrix, con
     return local_json(freeze);
 }
 
+Scores load_oof(const fs::path& lane, const std::string& arm, const std::vector<Day>& dates,
+                std::size_t offset, const Json& freeze, int h) {
+    const auto windows = months(dates, offset, offset + 308);
+    require(freeze.at("fit_last") == dev_end && freeze.at("oof_sessions") == 308 &&
+            freeze.at("folds").size() == windows.size() && freeze.at("arm") == arm,
+            "Model freeze does not bind all Development sessions");
+    Scores result;
+    for (std::size_t i = 0; i < windows.size(); ++i) {
+        const auto& f = windows[i];
+        const auto& rec = freeze.at("folds").at(i).at("checkpoint");
+        require(rec.at("identity") == freeze.at("identity") && rec.at("first") == dates[f.first].date &&
+                rec.at("last") == dates[f.last-1].date, "Signed OOF date order differs");
+        auto values = checkpoint(lane / arm / (f.name + ".parquet"), rec, dates, f.first, f.last).at(arm);
+        verify_fitted_coverage(dates, values, f.first, h);
+        result.insert(result.end(), std::make_move_iterator(values.begin()), std::make_move_iterator(values.end()));
+    }
+    return result;
+}
+
 void run_development(InputData& input, int h, int workers, const std::string& identity) {
     const auto columns = signed_columns(input, column_ids(input, true));
     auto matrix = load_matrix(input, columns, start, dev_end, workers);
@@ -253,8 +290,142 @@ void run_development(InputData& input, int h, int workers, const std::string& id
     const auto& g1 = input.spec.at("n2").at("groups").at("G1");
     const auto [arm2, selection] = choose_arm2(input, matrix, columns, h, workers);
     write_json(lane / "arm2-selection.json", selection);
-    build_folds(lane, matrix, days, "arm1", g1, columns, identity, members, h, workers);
-    if (!arm2.empty()) build_folds(lane, matrix, days, "arm2", arm2, columns, identity, members, h, workers);
+    Json arms{{"arm1", build_folds(lane, matrix, days, "arm1", g1, columns, identity, members, h, workers)}};
+    if (!arm2.empty()) arms["arm2"] = build_folds(lane, matrix, days, "arm2", arm2, columns, identity, members, h, workers);
+    const auto old = historical_subset(input, days, 117, days.size(), h);
+    Json dev_judgment = Json::object();
+    std::vector<std::pair<double, std::string>> order;
+    for (const auto& [arm, freeze] : arms.items()) {
+        const auto oof = load_oof(lane, arm, days, 117, freeze, h);
+        std::array<std::vector<double>,2> delta;
+        for (std::size_t i = 0; i < oof.size(); ++i) {
+            const auto& day = days[i+117];
+            const auto improved = portfolios(day, h, orthogonalize(day, oof[i], 1), 0);
+            const auto old_g2 = portfolios(day, h, orthogonalize(day, old[i], 1), 0);
+            for (std::size_t c = 0; c < delta.size(); ++c) delta[c].push_back(improved[c].net - old_g2[c].net);
+        }
+        const auto top1 = hac(delta[0]), top25 = hac(delta[1]);
+        require(top1.n == 308 && top25.n == 308, "Arm comparison is missing a Dev score day");
+        order.emplace_back((top1.m + top25.m) / 2, arm);
+        dev_judgment[arm] = {{"top_1pct", estimate(top1)}, {"top_2p5pct", estimate(top25)},
+                             {"selection_mean_bp", order.back().first}};
+    }
+    std::sort(order.begin(), order.end(), std::greater<>());
+    std::vector<std::string> parents, union_columns;
+    if (order.size() >= 2) {
+        for (std::size_t i = 0; i < 2; ++i) {
+            parents.push_back(order[i].second);
+            for (const auto& feature : arms.at(parents.back()).at("additions"))
+                if (std::find(union_columns.begin(), union_columns.end(), feature) == union_columns.end())
+                    union_columns.push_back(feature);
+        }
+        write_json(lane / "arm4-selection.json", {{"parents", parents}, {"additions", union_columns},
+            {"only_used_through", dev_end}, {"individual_dev_only_judgments", dev_judgment}});
+        arms["arm4"] = build_folds(lane, matrix, days, "arm4", union_columns, columns, identity, members, h, workers);
+    }
+    Json index = Json::object();
+    for (const auto& [name, freeze] : arms.items()) index[name] = t2::file_identity(lane / name / "freeze.json");
+    write_json(lane / "experiment-freeze.json", {{"identity", identity}, {"arms", index},
+        {"trained_through", dev_end}, {"trial_count_excluding_reference_refit", index.size()},
+        {"dev_portfolio_judgment", dev_judgment}});
+}
+
+inline bool lower_above(const Json& statistic, int days, double threshold, bool inclusive = false) {
+    const auto& lower = statistic.at("ci95").at(0);
+    return statistic.at("n") == days && lower.is_number() &&
+        (inclusive ? lower.get<double>() >= threshold : lower.get<double>() > threshold);
+}
+
+Json gate(const Json& output, const Json& arms) {
+    Json checks = Json::object();
+    std::vector<std::pair<double, std::string>> successes;
+    for (const auto& [name, _] : arms.items()) {
+        for (const int width : {10,25}) {
+            const auto get = [&](const std::string& arm, const char* window) -> const Json& {
+                for (const auto& row : output.at("rows"))
+                    if (row.at("arm") == arm && row.at("segment") == window && row.at("top_permille") == width)
+                        return row;
+                throw std::runtime_error("Missing required gate row");
+            };
+            const auto treatment = name + "_neutral";
+            const auto paired_net = [&](const char* window) -> const Json& {
+                return get(treatment, window).at("paired").at("arm0_neutral").at("net_opposite_bp");
+            };
+            const auto improve = [&](const char* window, int days) {
+                const auto& x = paired_net(window);
+                return lower_above(x, days, 0.) && x.at("mean").get<double>() >= 2.;
+            };
+            const auto& july_base = get("arm0_neutral", "2026-07");
+            const bool normal = lower_above(paired_net("normal_484"), 484, -2., true);
+            const bool seen = improve("seen_176", 176), stress = improve("stress_82", 82);
+            const bool july = july_base.at("net_opposite_bp").at("mean").get<double>() < 0. &&
+                lower_above(paired_net("2026-07"), july_base.at("calendar_days").get<int>(), 0.);
+            checks[name].push_back({{"top_permille", width}, {"normal_noninferior", normal},
+                {"seen_improved", seen}, {"stress_improved", stress}, {"july_loss_reduced", july},
+                {"passed", normal && (seen || stress || july)}});
+            if (normal && (seen || stress || july))
+                successes.emplace_back(paired_net("normal_484").at("mean").get<double>(), name);
+        }
+    }
+    std::sort(successes.begin(), successes.end(), std::greater<>());
+    return {{"decision", successes.empty() ? "NO_GO" : "GO"}, {"checks", checks},
+            {"winner", successes.empty() ? Json(nullptr) : Json(successes.front().second)}};
+}
+
+void evaluate_frozen(InputData& input, int h, int workers, const std::string& identity) {
+    const auto lane = input.work_ / "out" / horizons[h];
+    const auto& index = local_json(lane / "experiment-freeze.json");
+    require(index.at("identity") == identity && index.at("trained_through") == dev_end,
+            "Frozen evaluation requires the same matrix contract and native executable");
+    auto ids = input.spec.at("n2").at("groups").at("G2").get<std::vector<std::string>>();
+    std::map<std::string, Json> freezes;
+    std::set<std::string> chosen;
+    for (const auto& [arm, receipt] : index.at("arms").items()) {
+        const auto path = lane / arm / "freeze.json";
+        require(receipt == t2::file_identity(path), "Frozen arm digest differs");
+        const auto freeze = local_json(path);
+        require(freeze.at("identity") == identity && freeze.at("fit_last") == dev_end,
+                "Cannot open held-out data without a Development-only model freeze");
+        for (const auto& col : freeze.at("additions")) chosen.insert(col);
+        freezes.emplace(arm, freeze);
+    }
+    for (const auto& col : column_ids(input, true)) if (chosen.erase(col)) ids.push_back(col);
+    require(chosen.empty(), "Frozen arm contains unknown model columns");
+    const auto columns = signed_columns(input, ids);
+    auto days = input.load(oof_start, dev_end, {}, false, workers, false, IndustryCutoff::PreviousSession);
+    auto industries = input.industry_names;
+    auto test = load_matrix(input, columns, seen_start, cutoff, workers);
+    require(days.size() == 308 && test.size() == 258, "Frozen held-out calendar differs");
+    for (const auto& m : test) days.push_back(m.day);
+    industries.insert(input.industry_names.begin(), input.industry_names.end());
+    auto predictions = baseline_scores(input, days, h);
+    for (const auto& [arm, freeze] : freezes) {
+        auto oof = load_oof(lane, arm, days, 0, freeze, h);
+        const auto selected = arm_columns(columns, freeze.at("additions"));
+        require(selected.size() == freeze.at("features"), "Frozen model matrix width differs");
+        auto hold = predict_arm(test, h, selected, lane / arm / "models", freeze.at("refit").at("members"), workers);
+        verify_fitted_coverage(days, hold, 308, h);
+        oof.insert(oof.end(), std::make_move_iterator(hold.begin()), std::make_move_iterator(hold.end()));
+        predictions[arm + "_neutral"] = neutralize(days, oof);
+        predictions[arm + "_raw"] = std::move(oof);
+    }
+    auto result = initial_metrics(h, identity);
+    result["freeze_identity"] = t2::file_identity(lane / "experiment-freeze.json");
+    result["fits"] = index.at("arms");
+    add_arm(result, days, predictions, h, industries);
+    result["gate"] = gate(result, index.at("arms"));
+    if (const auto& winner = result.at("gate").at("winner"); winner.is_string()) {
+        for (const auto* mode : {"_raw", "_neutral"}) {
+            const auto name = winner.get<std::string>() + mode;
+            const auto path = lane / (name + ".parquet");
+            write_forecast(path, days, predictions.at(name), h);
+            const auto rec = t2::file_identity(path);
+            auto readback = Reader::parquet(path, rec);
+            require(readback->parquet_reader()->metadata()->num_rows() == 1'620'080, "Winner key count differs");
+            result["predictions"][name] = rec;
+        }
+    }
+    write_json(lane / "comparison.json", result);
 }
 
 }  // namespace stage1c::n2
@@ -284,11 +455,12 @@ int main(int argc, char** argv) try {
     } else if (mode == "baseline") {
         InputData input(work, false);
         run_baseline(input, horizon == "morning" ? 0 : 1, workers, identity);
-    } else if (mode == "probe" || mode == "dev") {
+    } else if (mode == "probe" || mode == "dev" || mode == "eval") {
         InputData input(work, false, "in/matrix-contract.json");
         const int h = horizon == "morning" ? 0 : 1;
         if (mode == "probe") run_probe(input, h, workers, identity);
-        else run_development(input, h, workers, identity);
+        else if (mode == "dev") run_development(input, h, workers, identity);
+        else evaluate_frozen(input, h, workers, identity);
     } else {
         throw std::runtime_error("Unknown N2 run mode");
     }
