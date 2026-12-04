@@ -146,15 +146,9 @@ public:
             }
         }
         for (const auto& d : requested) {
-            const auto prev = index_.at(d) - 1;
-            auto stamp = snapshots.upper_bound(days_.at(prev));
+            auto stamp = snapshots.lower_bound(calendar_previous(d));
             require(stamp != snapshots.begin(), "Missing predecision industry snapshot on " + d);
             --stamp;
-            // Retain the D20 exclusion of snapshots dated on calendar T-1.
-            if (stamp->first == calendar_previous(d)) {
-                require(stamp != snapshots.begin(), "Missing earlier industry snapshot");
-                --stamp;
-            }
             stamp_for_[d] = stamp->first;
             if (industries_.contains(stamp->first)) continue;
             auto file = input.parquet(stamp->second);
@@ -166,7 +160,8 @@ public:
             for (Row i = 0; i < table->num_rows(); ++i) {
                 auto text = string_at(code, i);
                 auto industry = string_at(value, i);
-                if (!text.ends_with(".XSHE") || industry.empty() || string_at(type, i) != "historical")
+                if ((text.size() != 6 && !text.ends_with(".XSHE")) || industry.empty() ||
+                    string_at(type, i) != "historical")
                     continue;
                 std::uint32_t hash = 2166136261;
                 for (unsigned char ch : industry) hash = (hash ^ ch) * 16777619;
@@ -174,6 +169,7 @@ public:
                 require(names_.try_emplace(id, industry).first->second == industry, "Industry ID collision");
                 require(mapping.emplace(stock_code(text), id).second, "Duplicate industry security");
             }
+            require(!mapping.empty(), "Signed snapshot has no historical stock classifications");
         }
     }
 

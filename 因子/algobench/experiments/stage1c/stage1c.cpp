@@ -8,6 +8,27 @@ using TrialHistory = std::map<std::string, std::vector<double>>;
 const std::set<std::string> groups{"G1","G2","G3","G4","G6","day_style"};
 const std::array<std::string,4> arms{"raw","residual","focus","orthogonal"};
 
+Json style_coverage(const std::vector<Day>& data) {
+    std::array<std::int64_t,5> valid{};
+    std::int64_t eligible=0, complete=0;
+    for (const auto& day:data)
+        for (const auto& stock:day.stocks) {
+            if (!stock.labels[0].eligible && !stock.labels[1].eligible) continue;
+            ++eligible;
+            bool all=stock.style.industry>=0;
+            valid[0]+=all;
+            for (std::size_t i=0;i<stock.style.x.size();++i) {
+                const bool present=std::isfinite(stock.style.x[i]);
+                valid[i+1]+=present;
+                all=all&&present;
+            }
+            complete+=all;
+        }
+    return {{"eligible_stock_days",eligible},{"industry",valid[0]},{"float_a_market_cap",valid[1]},
+            {"prior_median_turnover",valid[2]},{"prior_volatility",valid[3]},{"prior_market_beta",valid[4]},
+            {"complete_controls",complete}};
+}
+
 std::vector<std::size_t> offsets(const std::vector<Day>& data, std::size_t begin, std::size_t end) {
     std::vector<std::size_t> result{0};
     for (auto i=begin;i<end;++i) result.push_back(result.back()+data[i].stocks.size());
@@ -180,6 +201,8 @@ void build_trials(const fs::path& root,const std::string& exe_sha,int threads,in
     const auto data=input.load(start,trial?"2024-07-05":dev_end,trial?std::set<std::string>{}:groups,true,workers);
     const auto totals=data.size();
     require(totals==(trial?122U:425U),"Development sample coverage differs");
+    const auto control_coverage=style_coverage(data);
+    std::cout << Json({{"stage","training_control_coverage"},{"coverage",control_coverage}}).dump() << std::endl;
     const auto identity=pub::hash_bytes(exe_sha+pub::hash_file(root/"in/input-contract.json").sha256
                                         +std::to_string(threads)+std::to_string(workers)).sha256;
     const auto first=std::lower_bound(data.begin(),data.end(),oof_start,
@@ -248,7 +271,8 @@ void build_trials(const fs::path& root,const std::string& exe_sha,int threads,in
     }
     if (trial) {
         write_json(saved/"smoke.json",{{"identity",identity},{"folds",trace},{"read_days",totals},
-                                      {"oof_days",totals-first},{"horizons",horizons},{"threads",threads}});
+                                      {"oof_days",totals-first},{"horizons",horizons},{"threads",threads},
+                                      {"control_coverage",control_coverage}});
         return;
     }
 
@@ -258,7 +282,8 @@ void build_trials(const fs::path& root,const std::string& exe_sha,int threads,in
                 {"date_max",dev_end},{"exe_sha256",exe_sha},{"head_objective","mean of all-market top 1% and top 2.5% net bp"},
                 {"purged_trading_sessions",1},{"threads",threads},{"base_columns",input.base_cols},
                 {"extra_names",input.extra_names},{"extra_groups",input.extra_groups},{"scope_screen",final_screen},
-                {"rolling",trace},{"selection_calibration","OOF 308 only"}};
+                {"rolling",trace},{"selection_calibration","OOF 308 only"},
+                {"training_control_coverage",control_coverage}};
     for (int h=0;h<2;++h) {
         Json selection;
         const auto group=preferred_group(paired[h],150,columns,selection);
