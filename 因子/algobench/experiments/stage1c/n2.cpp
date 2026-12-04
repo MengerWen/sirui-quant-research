@@ -95,10 +95,12 @@ inline Json initial_metrics(int h, const std::string& identity) {
 }
 
 void run_baseline(InputData& input, int h, int workers, const std::string& identity) {
-    auto days = input.load(oof_start, cutoff, {}, false, workers, false);
+    auto days = input.load(oof_start, cutoff, {}, false, workers, false, IndustryCutoff::PreviousSession);
     evaluation_windows(days);
     const auto scores = baseline_scores(input, days, h);
     auto result = initial_metrics(h, identity);
+    result["industry_cutoff"] = "snapshot_date <= previous_signed_trading_session";
+    result["industry_snapshot_dates"] = input.industry_dates;
     add_arm(result, days, scores, h, input.industry_names);
     const auto lane = input.work_ / "out" / horizons[h];
     fs::create_directories(lane);

@@ -86,9 +86,12 @@ struct DailyBar {
     double ret = missing;
 };
 
+enum class IndustryCutoff { CalendarLag, PreviousSession };
+
 class StyleBook {
 public:
-    StyleBook(const Reader& input, const std::vector<std::string>& requested) {
+    StyleBook(const Reader& input, const std::vector<std::string>& requested,
+              IndustryCutoff cutoff = IndustryCutoff::CalendarLag) {
         const auto l1 = input.control(std::string(l1_root) + "manifest.json",
             "ce23363e5c81c91199224cc16feebacb5229064925168197ccb27dacbe654e4a");
         const auto classifications = input.control(std::string(industry_root) + "manifest.json",
@@ -146,7 +149,10 @@ public:
             }
         }
         for (const auto& d : requested) {
-            auto stamp = snapshots.lower_bound(calendar_previous(d));
+            const auto previous = index_.at(d);
+            require(previous > 0, "No previous signed trading day on " + d);
+            auto stamp = cutoff == IndustryCutoff::PreviousSession
+                ? snapshots.upper_bound(days_[previous - 1]) : snapshots.lower_bound(calendar_previous(d));
             require(stamp != snapshots.begin(), "Missing predecision industry snapshot on " + d);
             --stamp;
             stamp_for_[d] = stamp->first;
@@ -218,6 +224,7 @@ public:
     }
 
     const std::map<int, std::string>& names() const { return names_; }
+    const std::map<std::string, std::string>& industry_snapshot_dates() const { return stamp_for_; }
 
 private:
     static std::string calendar_previous(const std::string& day) {
@@ -367,15 +374,16 @@ public:
 
     std::vector<Day> load(const std::string& first, const std::string& last,
                           const std::set<std::string>& groups, bool make_residuals, int workers,
-                          bool read_base = true) {
+                          bool read_base = true, IndustryCutoff industry_cutoff = IndustryCutoff::CalendarLag) {
         require(first >= start && last <= cutoff && first <= last, "Requested calendar outside the contract");
         require(!make_residuals || last <= dev_end, "Attempted to use evaluation returns to make training labels");
         std::vector<std::string> dates;
         std::copy_if(calendar.begin(), calendar.end(), std::back_inserter(dates),
                      [&](const auto& day) { return day >= first && day <= last; });
         require(!dates.empty(), "No requested trading sessions");
-        StyleBook controls(source, dates);
+        StyleBook controls(source, dates, industry_cutoff);
         industry_names = controls.names();
+        industry_dates = controls.industry_snapshot_dates();
         auto extras = read_extras(source, work_, spec, first, last, groups);
         extra_names.clear();
         extra_groups.clear();
@@ -409,6 +417,7 @@ public:
     const std::vector<std::string> calendar, base_cols;
     const std::map<std::string, Json> label_days, feature_days;
     std::map<int, std::string> industry_names;
+    std::map<std::string, std::string> industry_dates;
     std::vector<std::string> extra_names, extra_groups;
 
 private:
