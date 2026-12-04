@@ -1,4 +1,5 @@
 #include "n2_selection.hpp"
+#include "n2_retention.hpp"
 #include <arrow/util/thread_pool.h>
 
 namespace stage1c::n2 {
@@ -145,6 +146,7 @@ inline std::vector<std::string> column_ids(const InputData& input, bool include_
     const auto& g1 = groups.at("G1");
     for (const auto& v : g1) result.push_back(v);
     if (include_arm2) for (const auto& v : groups.at("eligible_arm2")) result.push_back(v);
+    if (include_arm2 && groups.contains("xday")) for (const auto& v : groups.at("xday")) result.push_back(v);
     return result;
 }
 
@@ -290,8 +292,17 @@ void run_development(InputData& input, int h, int workers, const std::string& id
     const auto& g1 = input.spec.at("n2").at("groups").at("G1");
     const auto [arm2, selection] = choose_arm2(input, matrix, columns, h, workers);
     write_json(lane / "arm2-selection.json", selection);
+    const bool xday = input.spec.at("n2").at("groups").contains("xday");
+    if (xday) {
+        const auto [unused, diagnostics] = choose_arm2(input, matrix, columns, h, workers, "xday");
+        write_json(lane / "xday-dev-diagnostics.json", diagnostics);
+    }
     Json arms{{"arm1", build_folds(lane, matrix, days, "arm1", g1, columns, identity, members, h, workers)}};
     if (!arm2.empty()) arms["arm2"] = build_folds(lane, matrix, days, "arm2", arm2, columns, identity, members, h, workers);
+    if (xday) {
+        const auto& additions = input.spec.at("n2").at("groups").at("xday");
+        arms["arm3_xday_only"] = build_folds(lane, matrix, days, "arm3_xday_only", additions, columns, identity, members, h, workers);
+    }
     const auto old = historical_subset(input, days, 117, days.size(), h);
     Json dev_judgment = Json::object();
     std::vector<std::pair<double, std::string>> order;
@@ -428,6 +439,22 @@ void evaluate_frozen(InputData& input, int h, int workers, const std::string& id
     write_json(lane / "comparison.json", result);
 }
 
+void bind_retention(const fs::path& work) {
+    const auto path = work / "retention/retention-receipt.json";
+    const auto receipt = local_json(path);
+    require(receipt.at("last") == cutoff && receipt.at("scope") == "stock" &&
+            receipt.at("family") == "FAM-XDAY-RETENTION-002", "Incomplete new-family receipt");
+    auto contract = local_json(work / "in/matrix-contract.json");
+    auto& n2 = contract.at("n2");
+    n2["groups"]["xday"] = receipt.at("features");
+    n2["retention_receipt"] = t2::file_identity(path);
+    for (const auto* id : retention_columns)
+        n2["columns"][id] = {{"variant_id", id}, {"family_id", "FAM-XDAY-RETENTION-002"},
+            {"scope", "stock"}, {"type", "continuous"}, {"column", id},
+            {"source", {{"owner", "task"}, {"objects", receipt.at("objects")}}}};
+    write_json(work / "in/matrix-contract-xday.json", contract);
+}
+
 }  // namespace stage1c::n2
 
 int main(int argc, char** argv) try {
@@ -455,8 +482,15 @@ int main(int argc, char** argv) try {
     } else if (mode == "baseline") {
         InputData input(work, false);
         run_baseline(input, horizon == "morning" ? 0 : 1, workers, identity);
+    } else if (mode == "retention-probe" || mode == "retention") {
+        InputData input(work, false);
+        const bool sample = mode == "retention-probe";
+        produce_retention(input, work / (sample ? "retention-probe" : "retention"),
+                          sample ? "2024-07-31" : cutoff, workers);
+        if (!sample) bind_retention(work);
     } else if (mode == "probe" || mode == "dev" || mode == "eval") {
-        InputData input(work, false, "in/matrix-contract.json");
+        const auto matrix = work / "in/matrix-contract-xday.json";
+        InputData input(work, false, mode != "probe" && fs::is_regular_file(matrix) ? matrix : "in/matrix-contract.json");
         const int h = horizon == "morning" ? 0 : 1;
         if (mode == "probe") run_probe(input, h, workers, identity);
         else if (mode == "dev") run_development(input, h, workers, identity);

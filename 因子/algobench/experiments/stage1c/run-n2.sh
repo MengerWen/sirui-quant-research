@@ -14,7 +14,7 @@ test -n "${SIRUI_VENV:-}"
 mode="$1"
 horizon="$2"
 workers="$3"
-case "$mode" in smoke|smoke-aug|baseline|probe|dev|eval) ;; *) exit 2;; esac
+case "$mode" in smoke|smoke-aug|baseline|probe|dev|eval|retention-probe|retention) ;; *) exit 2;; esac
 case "$horizon" in morning|close) ;; *) exit 2;; esac
 revision="$(GIT_NO_LAZY_FETCH=1 git -C "$repo" rev-parse HEAD)"
 test "$revision" = "$4"
@@ -51,6 +51,9 @@ if grep -E 'not found|libpython' "$work/$mode-$horizon-ldd.txt"; then exit 2; fi
 input_contract="$work/in/input-contract.json"
 if [[ "$mode" == probe || "$mode" == dev || "$mode" == eval || "$mode" == smoke-aug ]]; then
     input_contract="$work/in/matrix-contract.json"
+fi
+if [[ ( "$mode" == dev || "$mode" == eval ) && -f "$work/in/matrix-contract-xday.json" ]]; then
+    input_contract="$work/in/matrix-contract-xday.json"
 fi
 sha256sum "$work/n2" "$light_root/lib_lightgbm.so" "$input_contract" > "$work/$mode-$horizon-sha256.txt"
 identity="$(sha256sum "$work/$mode-$horizon-sha256.txt" | cut -d ' ' -f 1)"

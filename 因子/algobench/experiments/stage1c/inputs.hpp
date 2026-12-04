@@ -84,6 +84,8 @@ struct DailyBar {
     double shares = missing;
     double amount = missing;
     double ret = missing;
+    double open = missing;
+    double reference = missing;
 };
 
 enum class IndustryCutoff { CalendarLag, PreviousSession };
@@ -110,12 +112,13 @@ public:
         for (const auto& record : l1.at("files")) {
             if (record.at("month").get<std::string>() > last.substr(0, 7)) continue;
             auto file = input.parquet(record);
-            auto table = project(*file, {"date","code","market","close","prev_close","volume",
+            auto table = project(*file, {"date","code","market","open","close","prev_close","volume",
                                          "total_turnover","circulation_a"});
             const auto& dates = column(*table, "date");
             const auto& codes = column(*table, "code");
             const auto& sides = column(*table, "market");
             const auto& close = column(*table, "close");
+            const auto& open = column(*table, "open");
             const auto& previous = column(*table, "prev_close");
             const auto& volume = column(*table, "volume");
             const auto& amount = column(*table, "total_turnover");
@@ -131,7 +134,8 @@ public:
                 const double px = number(close, i), prior = number(previous, i), vol = number(volume, i);
                 const double v = number(amount, i);
                 const double r = px > 0 && prior > 0 && vol > 0 ? px / prior - 1 : missing;
-                series[time] = {px, number(shares, i), v >= 0 ? v : missing, r};
+                series[time] = {px, number(shares, i), v >= 0 ? v : missing, r,
+                                vol > 0 ? number(open, i) : missing, prior};
                 if (std::isfinite(r)) {
                     market_sum[time] += r;
                     ++market_size[time];
@@ -227,6 +231,10 @@ public:
 
     const std::map<int, std::string>& names() const { return names_; }
     const std::map<std::string, std::string>& industry_snapshot_dates() const { return stamp_for_; }
+    const DailyBar* bar(const std::string& date, int code) const {
+        const auto series = bars_.find(code);
+        return series == bars_.end() ? nullptr : &series->second.at(index_.at(date));
+    }
 
 private:
     static std::string calendar_previous(const std::string& day) {

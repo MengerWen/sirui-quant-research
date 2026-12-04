@@ -37,9 +37,10 @@ inline std::vector<std::size_t> arm_columns(const std::vector<FeatureSpec>& orde
 }
 
 inline std::pair<std::vector<std::string>, Json> choose_arm2(const InputData& input,
-    const std::vector<MatrixDay>& data, const std::vector<FeatureSpec>& columns, int h, int workers) {
+    const std::vector<MatrixDay>& data, const std::vector<FeatureSpec>& columns, int h, int workers,
+    const std::string& group = "eligible_arm2") {
     const auto& contract = input.spec.at("n2");
-    const auto options = contract.at("groups").at("eligible_arm2").get<std::vector<std::string>>();
+    const auto options = contract.at("groups").at(group).get<std::vector<std::string>>();
     const auto& thresholds = contract.at("arm2_thresholds");
     const auto width = input.base_cols.size() + columns.size();
     const std::size_t first = 117;
@@ -98,6 +99,9 @@ inline std::pair<std::vector<std::string>, Json> choose_arm2(const InputData& in
             {"strongest_g2_column", comparable ? (strongest < 344 ? input.base_cols[strongest] : columns[strongest-344].id) : ""},
             {"daily_pic", estimate(hac(pic))}};
     });
+    if (group != "eligible_arm2")
+        return {options, {{"columns", options}, {"diagnostics", diagnostics}, {"used_for_screening", false},
+                          {"dev_sessions", 308}, {"earliest", oof_start}, {"latest", dev_end}}};
     std::vector<std::size_t> order(indices.size());
     std::iota(order.begin(), order.end(), 0);
     const auto distance = [&](std::size_t i) {

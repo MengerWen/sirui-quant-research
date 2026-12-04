@@ -77,22 +77,22 @@ inline std::vector<ValueMap> candidate_values(const InputData& input, const std:
                                                const std::string& first, const std::string& last, int workers) {
     struct Shard {
         Json receipt;
-        bool wenjie;
+        std::string owner;
         std::vector<std::size_t> indices;
     };
     std::map<std::string, Shard> grouped;
     for (std::size_t i = 0; i < columns.size(); ++i) {
         const auto& feature = columns[i];
-        const bool wenjie = feature.registry.at("source").at("owner") == "wenjie";
-        require(wenjie || feature.registry.at("source").at("owner") == "wangly", "Unknown factor owner");
+        const std::string owner = feature.registry.at("source").at("owner");
+        require(owner == "wenjie" || owner == "wangly" || owner == "task", "Unknown factor owner");
         for (const auto& receipt : source_objects(input.source, feature)) {
             const auto path = fs::path(signed_path(receipt)).filename().string();
             require(path.starts_with("szse-202") && path.size() == 17, "Unexpected source partition " + path);
             const auto year = path.substr(5, 4);
             if (year < first.substr(0, 4) || year > last.substr(0, 4)) continue;
             const auto key = receipt.at("sha256").get<std::string>();
-            auto& shard = grouped.try_emplace(key, Shard{receipt, wenjie, {}}).first->second;
-            require(signed_path(shard.receipt) == signed_path(receipt) && shard.wenjie == wenjie,
+            auto& shard = grouped.try_emplace(key, Shard{receipt, owner, {}}).first->second;
+            require(signed_path(shard.receipt) == signed_path(receipt) && shard.owner == owner,
                     "Candidate source identity collision");
             shard.indices.push_back(i);
         }
@@ -101,8 +101,15 @@ inline std::vector<ValueMap> candidate_values(const InputData& input, const std:
     std::vector<std::vector<ValueMap>> parts(shards.size());
     t2::parallel_work(shards.size(), std::min(workers, 6), [&](std::size_t j) {
         const auto& [digest, shard] = shards[j];
-        auto file = shard.wenjie ? Reader::parquet(input.work_ / "in" / (digest + ".parquet"), shard.receipt)
-                                  : input.source.parquet(shard.receipt);
+        auto file = [&] {
+            if (shard.owner == "wenjie") return Reader::parquet(input.work_ / "in" / (digest + ".parquet"), shard.receipt);
+            if (shard.owner == "task") {
+                const auto path = fs::canonical(signed_path(shard.receipt));
+                require(path.parent_path() == fs::canonical(input.work_ / "retention"), "Unapproved new-factor location");
+                return Reader::parquet(path, shard.receipt);
+            }
+            return input.source.parquet(shard.receipt);
+        }();
         std::shared_ptr<arrow::Schema> schema;
         check(file->GetSchema(&schema));
         std::vector<std::string> names{"date", "code"};
