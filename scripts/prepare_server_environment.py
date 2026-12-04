@@ -16,7 +16,7 @@ import urllib.parse
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cache_structural_calibration_runtime import cache_runtime
+from cache_structural_calibration_runtime import cache_runtime, matches_package_file, package_record
 from cleanup_wangly_s3 import Objects, StorageError
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +24,14 @@ LOCK = ROOT / "requirements/server-py314.lock"
 BUDGET = 8 * 1024**3
 INDEX = "https://pypi.tuna.tsinghua.edu.cn/simple"
 SMALL_WHEEL_REPAIRS = frozenset({"packaging", "tabulate", "fastjsonschema", "platformdirs", "tornado", "traitlets"})
+STARTUP_PACKAGES = ("numpy", "pyarrow", "setuptools")
+COMPLETE_SCHEMA = "sirui-local-server-environment-v1"
+COMPLETE_EVIDENCE = {
+    "runtime_cache.json": "runtime_cache_sha256",
+    "environment-audit.json": "audit_sha256",
+    "console-scripts.json": "console_scripts_sha256",
+    "package-source-overrides.json": "package_sources_sha256",
+}
 
 
 def default_root(home=None):
@@ -200,6 +208,8 @@ def build(root):
             return
         if shutil.disk_usage(root).free < BUDGET:
             raise ValueError("热暂存可用量不足 8 GiB")
+        # 修复途中不沿用旧完成标记。凭证只在新环境复核通过后原子发布。
+        (root / "COMPLETE.json").unlink(missing_ok=True)
         started = time.monotonic()
         environment = root / "venv"
         ensure_venv(environment)
@@ -222,7 +232,8 @@ def build(root):
         cached = cache_runtime(Path.home() / "hdd-store/.venvs/sirui/lib/python3.14/site-packages",
                                destination, LOCK, packages=packages, budget_bytes=BUDGET,
                                read_bytes=read, resume=True, prefix_assets=True, workers=16,
-                               failure_receipt=root / f"source-failures-{time.time_ns()}.json")
+                               failure_receipt=root / f"source-failures-{time.time_ns()}.json",
+                               repair_packages=STARTUP_PACKAGES)
         (root / "runtime_cache.json").write_text(json.dumps(cached, indent=2))
         (environment / "pip.conf").write_text(f"[global]\nindex-url = {INDEX}\n")
         for project in ("lv2_snapshot_workspace", "因子/lowlat", "因子/clusterlob", "因子/factor_lab", "因子/algobench"):
@@ -255,7 +266,9 @@ pathlib.Path(sys.argv[1]).write_text(json.dumps(manifest, indent=2))
         audit = root / "environment-audit.json"
         subprocess.run([python, str(ROOT / "scripts/audit_server_environment.py"), "--repo-root", str(ROOT),
                         "--expected-index-url", INDEX, "--output", str(audit)], check=True, timeout=180)
-        receipt = {"schema": "sirui-local-server-environment-v1", "complete": True,
+        if not runtime_healthy(environment, cached):
+            raise ValueError("环境关键包文件或运行导入未通过验收")
+        receipt = {"schema": COMPLETE_SCHEMA, "complete": True,
                    "lock_sha256": hashlib.sha256(LOCK.read_bytes()).hexdigest(), "venv": str(environment),
                    "activation_sha256": hashlib.sha256((environment / "bin/activate").read_bytes()).hexdigest(),
                    "source": str(Path.home() / "hdd-store/.venvs/sirui"), "source_preserved": True,
@@ -270,19 +283,62 @@ pathlib.Path(sys.argv[1]).write_text(json.dumps(manifest, indent=2))
         temporary.replace(root / "COMPLETE.json")
 
 
-def accepted(root):
-    path = root / "COMPLETE.json"
-    if not path.is_file() or path.is_symlink():
+def runtime_healthy(environment, cached):
+    site_packages = environment / "lib/python3.14/site-packages"
+    try:
+        for package in STARTUP_PACKAGES:
+            identity = cached["packages"][package]
+            record = f"{package}-{identity['version']}.dist-info/RECORD"
+            path = site_packages / record
+            if path.is_symlink():
+                return False
+            data = path.read_bytes()
+            if hashlib.sha256(data).hexdigest() != identity["record_sha256"]:
+                return False
+            files = package_record(record, data, prefix_assets=True)
+            if record not in files or len(files) < 2:
+                return False
+            if not all(matches_package_file(site_packages / name, *entry) for name, entry in files.items()):
+                return False
+        probe = subprocess.run(
+            [str(environment.absolute() / "bin/python"), "-I", "-B", "-c",
+             "import sys; import pyarrow, pyarrow.parquet, numpy; "
+             "assert sys.prefix == sys.argv[1]; assert callable(pyarrow.parquet.read_table)",
+             str(environment.absolute())],
+            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=15,
+        )
+        if probe.returncode:
+            print("本地环境导入探针失败：", probe.stderr.decode(errors="replace").strip()[-2000:], file=sys.stderr)
+        return probe.returncode == 0
+    except (OSError, ValueError, TypeError, KeyError, csv.Error, subprocess.TimeoutExpired):
         return False
-    value = json.loads(path.read_text())
-    return (value.get("complete") is True and value.get("lock_sha256") == hashlib.sha256(LOCK.read_bytes()).hexdigest()
-            and value.get("venv") == str(root / "venv") and (root / "venv/bin/python").is_file()
-            and (root / "venv/bin/activate").is_file() and not (root / "venv/bin/activate").is_symlink()
-            and hashlib.sha256((root / "venv/bin/activate").read_bytes()).hexdigest() == value.get("activation_sha256")
-            and all((root / name).is_file() and hashlib.sha256((root / name).read_bytes()).hexdigest() == value.get(key)
-                    for name, key in (("runtime_cache.json", "runtime_cache_sha256"), ("environment-audit.json", "audit_sha256"),
-                                      ("console-scripts.json", "console_scripts_sha256"),
-                                      ("package-source-overrides.json", "package_sources_sha256"))))
+
+
+def accepted(root):
+    environment = root / "venv"
+    marker = root / "COMPLETE.json"
+    activation = environment / "bin/activate"
+    try:
+        if marker.is_symlink() or activation.is_symlink() or not (environment / "bin/python").is_file():
+            return False
+        value = json.loads(marker.read_bytes())
+        if (not isinstance(value, dict) or value.get("schema") != COMPLETE_SCHEMA or value.get("complete") is not True
+                or value.get("lock_sha256") != hashlib.sha256(LOCK.read_bytes()).hexdigest()
+                or value.get("venv") != str(environment)
+                or hashlib.sha256(activation.read_bytes()).hexdigest() != value.get("activation_sha256")):
+            return False
+        evidence = {}
+        for name, key in COMPLETE_EVIDENCE.items():
+            path = root / name
+            if path.is_symlink():
+                return False
+            data = path.read_bytes()
+            if hashlib.sha256(data).hexdigest() != value.get(key):
+                return False
+            evidence[name] = data
+        return runtime_healthy(environment, json.loads(evidence["runtime_cache.json"]))
+    except (OSError, ValueError):
+        return False
 
 
 def guard_arguments(root):
@@ -291,7 +347,7 @@ def guard_arguments(root):
             "--trading-window", "freeze", "--lock-name", "heavy_task",
             "--manifest-out", str(root / f"build-{attempt}.path"),
             "--log", str(root / f"build-{attempt}.log"), "--watchdog-timeout", "600", "--watchdog-cpu-progress",
-            "--", "/usr/bin/python3.14", "-I", "-S", str(Path(__file__)), "--build"]
+            "--", "/usr/bin/python3.14", "-I", "-B", "-S", str(Path(__file__)), "--build"]
 
 
 def repairable_source_failures(root):
@@ -338,7 +394,7 @@ def main():
             for attempt in range(2):
                 arguments = guard_arguments(root)
                 _build_parser().parse_args(arguments)
-                result = subprocess.run(["/usr/bin/python3.14", "-I", "-S", str(ROOT / "scripts/run_guarded.py"), *arguments],
+                result = subprocess.run(["/usr/bin/python3.14", "-I", "-B", "-S", str(ROOT / "scripts/run_guarded.py"), *arguments],
                                         env=env, stdout=sys.stderr)
                 if result.returncode == 0:
                     break
@@ -346,8 +402,8 @@ def main():
                     raise subprocess.CalledProcessError(result.returncode, result.args)
         else:
             raise ValueError("默认本地环境尚未验收；先使用 --ensure")
-    if not accepted(root):
-        raise ValueError("本地环境完整性凭证不成立")
+        if not accepted(root):
+            raise ValueError("本地环境完整性凭证不成立")
     print(root / "venv")
 
 

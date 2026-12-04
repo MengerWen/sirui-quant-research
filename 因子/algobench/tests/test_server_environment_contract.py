@@ -74,7 +74,8 @@ def test_subproject_metadata_declares_direct_runtime_imports() -> None:
 def test_server_installer_is_shared_locked_tsinghua_only_and_audited() -> None:
     installer = (ROOT / "scripts/install-server-environment.sh").read_text(encoding="utf-8")
     assert ".project-environment-install.lock" in installer
-    assert 'SIRUI_VENV:-${HOME}/hdd-store/.venvs/sirui' in installer
+    assert 'source "${SCRIPT_DIR}/server-env.sh"' in installer
+    assert 'PYTHON="${SIRUI_VENV}/bin/python"' in installer
     assert "venv --seed" in installer and "--default-index" in installer
     assert '"${UV_BIN}" pip install' in installer
     assert "UV_CONCURRENT_DOWNLOADS" in installer
@@ -95,10 +96,11 @@ def test_server_installer_is_shared_locked_tsinghua_only_and_audited() -> None:
     assert "PIP_INSPECT.json" in installer and "SHA256SUMS" in installer
 
 
-def test_server_env_exports_shared_venv_and_tsinghua_index() -> None:
+def test_server_env_ensures_default_venv_and_exports_tsinghua_index() -> None:
     text = (ROOT / "scripts/server-env.sh").read_text(encoding="utf-8")
     assert "export SIRUI_VENV" in text
-    assert 'SIRUI_VENV="${HOME}/hdd-store/.venvs/sirui"' in text
+    assert '-I -B -S "${SCRIPT_DIR}/prepare_server_environment.py" --ensure' in text
+    assert '"/tmp/${HOME##*/}-sirui-server-environment/"*/venv' in text
     assert 'SIRUI_VENV="${HOME}/.venvs/sirui"' not in text
     assert 'SIRUI_OUTPUT_ROOT="${SIRUI_OUTPUT_ROOT:-${HOME}/hdd-store/outputs/sirui}"' in text
     assert 'SIRUI_SCRATCH_ROOT="${SIRUI_SCRATCH_ROOT:-${HOME}/hdd-store/scratch/sirui}"' in text

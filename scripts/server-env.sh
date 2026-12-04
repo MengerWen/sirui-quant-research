@@ -33,11 +33,12 @@ export UV_CACHE_DIR="${UV_CACHE_DIR:-${HOME}/.cache/uv}"
 export UV_LINK_MODE="${UV_LINK_MODE:-copy}"
 export SIRUI_PIP_INDEX_URL="${SIRUI_PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}"
 
-if [[ -z "${SIRUI_VENV+x}" ]]; then
-  SIRUI_VENV="$(/usr/bin/python3.14 -I -S "${SCRIPT_DIR}/prepare_server_environment.py" --ensure)" || return $?
+# 继承的默认路径也必须复核。显式使用基础 Python 或外部环境的入口保持原有行为。
+if [[ -z "${SIRUI_VENV+x}" || "${SIRUI_VENV}" == "/tmp/${HOME##*/}-sirui-server-environment/"*/venv ]]; then
+  SIRUI_VENV="$(/usr/bin/python3.14 -I -B -S "${SCRIPT_DIR}/prepare_server_environment.py" --ensure)" || return $?
 fi
 export SIRUI_VENV
-if [[ -f "${SIRUI_VENV}/bin/activate" ]]; then
+if [[ -n "${SIRUI_VENV}" && -f "${SIRUI_VENV}/bin/activate" ]]; then
   # shellcheck disable=SC1090
   source "${SIRUI_VENV}/bin/activate"
 fi

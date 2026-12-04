@@ -19,9 +19,49 @@ PACKAGES = (
 )
 
 
+def package_record(record, data, *, prefix_assets):
+    files = {}
+    for name, digest, size in csv.reader(io.StringIO(data.decode("utf-8")), strict=True):
+        relative = PurePosixPath(name)
+        if not relative.parts or relative.is_absolute() or "\\" in name:
+            raise ValueError("invalid installed package record path")
+        if ".." in relative.parts:
+            parents = 0
+            while parents < len(relative.parts) and relative.parts[parents] == "..":
+                parents += 1
+            section = relative.parts[parents:parents + 1]
+            if parents in (2, 3) and section == ("bin",):
+                continue
+            if not (prefix_assets and parents == 3 and section == ("share",)
+                    and ".." not in relative.parts[parents:]):
+                raise ValueError("installed package record escapes site-packages")
+        if "__pycache__" in relative.parts:
+            continue
+        if name == record:
+            digest = "sha256=" + base64.urlsafe_b64encode(hashlib.sha256(data).digest()).decode().rstrip("=")
+            size = len(data)
+        if not digest.startswith("sha256="):
+            raise ValueError("runtime cache requires SHA-256 package records")
+        row = (digest.removeprefix("sha256="), int(size))
+        if name in files and files[name] != row:
+            raise ValueError("installed package file identities conflict")
+        files[name] = row
+    return files
+
+
+def matches_package_file(path, expected, size):
+    if path.is_symlink():
+        raise ValueError("runtime cache does not follow cached file symlinks")
+    if not path.is_file() or path.stat().st_size != size:
+        return False
+    with path.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").digest()
+    return base64.urlsafe_b64encode(digest).decode().rstrip("=") == expected
+
+
 def cache_runtime(source: Path, destination: Path, lock: Path, *, budget_bytes=2 * 1024**3,
                   packages=None, read_bytes=None, resume=False, prefix_assets=False, workers=4,
-                  failure_receipt=None):
+                  failure_receipt=None, repair_packages=()):
     source, destination = source.resolve(), destination.resolve()
     if destination == source or source in destination.parents or "hdd-store" in destination.parts:
         raise ValueError("runtime cache requires a separate local task directory")
@@ -53,30 +93,7 @@ def cache_runtime(source: Path, destination: Path, lock: Path, *, budget_bytes=2
         record = f"{package.lower().replace('-', '_')}-{version}.dist-info/RECORD"
         data = read(record)
         records[package] = {"version": version, "record_sha256": hashlib.sha256(data).hexdigest()}
-        for name, digest, size in csv.reader(io.StringIO(data.decode("utf-8"))):
-            relative = PurePosixPath(name)
-            if relative.is_absolute():
-                raise ValueError("installed package record contains an absolute path")
-            if ".." in relative.parts:
-                parents = 0
-                while parents < len(relative.parts) and relative.parts[parents] == "..":
-                    parents += 1
-                section = relative.parts[parents:parents + 1]
-                if parents in (2, 3) and section == ("bin",):
-                    continue
-                if not (prefix_assets and parents == 3 and section == ("share",)
-                        and ".." not in relative.parts[parents:]):
-                    raise ValueError("installed package record escapes site-packages")
-            if "__pycache__" in relative.parts:
-                continue
-            if not digest:
-                if name != record:
-                    raise ValueError("installed package file has no content hash")
-                digest = "sha256=" + base64.urlsafe_b64encode(hashlib.sha256(data).digest()).decode().rstrip("=")
-                size = len(data)
-            if not digest.startswith("sha256="):
-                raise ValueError("runtime cache requires SHA-256 package records")
-            row = (digest.removeprefix("sha256="), int(size))
+        for name, row in package_record(record, data, prefix_assets=prefix_assets).items():
             if name in files and files[name] != row:
                 raise ValueError("installed package file identities conflict")
             files[name] = row
@@ -89,14 +106,11 @@ def cache_runtime(source: Path, destination: Path, lock: Path, *, budget_bytes=2
     def copy_file(row):
         name, (expected, size) = row
         target = destination / name
-        if target.exists():
-            if target.is_symlink():
-                raise ValueError("runtime cache does not follow cached file symlinks")
-            cached = target.read_bytes()
-            observed = base64.urlsafe_b64encode(hashlib.sha256(cached).digest()).decode().rstrip("=")
-            if len(cached) != size or observed != expected:
+        if target.exists() or target.is_symlink():
+            if matches_package_file(target, expected, size):
+                return
+            if owners[name] not in repair_packages:
                 raise ValueError(f"cached package file hash differs: {name}")
-            return
         content = read(name)
         digest = hashlib.sha256(content).digest()
         if len(content) != size or base64.urlsafe_b64encode(digest).decode().rstrip("=") != expected:
