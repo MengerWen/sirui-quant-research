@@ -315,7 +315,7 @@ void run_development(InputData& input, int h, int workers, const std::string& id
     if (order.size() >= 2) {
         for (std::size_t i = 0; i < 2; ++i) {
             parents.push_back(order[i].second);
-            for (const auto& feature : arms.at(parents.back()).at("additions"))
+            for (const auto& feature : arms.at(parents.back()).at("additions").get<std::vector<std::string>>())
                 if (std::find(union_columns.begin(), union_columns.end(), feature) == union_columns.end())
                     union_columns.push_back(feature);
         }
