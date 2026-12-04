@@ -391,7 +391,19 @@ public:
         std::vector<std::string> dates;
         std::copy_if(calendar.begin(), calendar.end(), std::back_inserter(dates),
                      [&](const auto& day) { return day >= first && day <= last; });
-        require(!dates.empty(), "No requested trading sessions");
+        return load_selected(dates, groups, make_residuals, workers, read_base, industry_cutoff);
+    }
+
+    std::vector<Day> load_selected(const std::vector<std::string>& dates,
+                          const std::set<std::string>& groups, bool make_residuals, int workers,
+                          bool read_base = true, IndustryCutoff industry_cutoff = IndustryCutoff::CalendarLag) {
+        require(!dates.empty() && std::ranges::is_sorted(dates) &&
+            std::adjacent_find(dates.begin(), dates.end()) == dates.end() &&
+            std::includes(calendar.begin(), calendar.end(), dates.begin(), dates.end()),
+            "Requested dates must be unique and part of the signed calendar");
+        const auto& first = dates.front();
+        const auto& last = dates.back();
+        require(!make_residuals || last <= dev_end, "Attempted to use evaluation returns to make training labels");
         StyleBook controls(source, dates, industry_cutoff);
         industry_names = controls.names();
         industry_dates = controls.industry_snapshot_dates();

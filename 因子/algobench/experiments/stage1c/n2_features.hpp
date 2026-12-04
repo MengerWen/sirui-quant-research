@@ -182,10 +182,10 @@ inline void put_added_columns(MatrixDay& matrix, const std::vector<FeatureSpec>&
     }
 }
 
-inline std::vector<MatrixDay> load_matrix(InputData& input, const std::vector<FeatureSpec>& columns,
-                                           const std::string& first, const std::string& last, int workers) {
-    auto days = input.load(first, last, {}, false, workers, false, IndustryCutoff::PreviousSession);
-    auto values = candidate_values(input, columns, first, last, workers);
+inline std::vector<MatrixDay> load_matrix_days(InputData& input, const std::vector<FeatureSpec>& columns,
+                                             std::vector<Day> days, int workers) {
+    require(!days.empty(), "No matrix trading sessions");
+    auto values = candidate_values(input, columns, days.front().date, days.back().date, workers);
     const auto width = input.base_cols.size() + columns.size();
     std::vector<MatrixDay> matrix(days.size());
     t2::parallel_work(days.size(), workers, [&](std::size_t j) {
@@ -219,6 +219,12 @@ inline std::vector<MatrixDay> load_matrix(InputData& input, const std::vector<Fe
                                                {"slot", j + 1}, {"columns", width}}).dump() << std::endl;
     });
     return matrix;
+}
+
+inline std::vector<MatrixDay> load_matrix(InputData& input, const std::vector<FeatureSpec>& columns,
+                                           const std::string& first, const std::string& last, int workers) {
+    return load_matrix_days(input, columns,
+        input.load(first, last, {}, false, workers, false, IndustryCutoff::PreviousSession), workers);
 }
 
 }  // namespace stage1c::n2
