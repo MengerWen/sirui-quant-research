@@ -1,5 +1,4 @@
-#include "ensemble.hpp"
-#include "forecast.hpp"
+#include "n2_selection.hpp"
 #include <arrow/util/thread_pool.h>
 
 namespace stage1c::n2 {
@@ -115,6 +114,149 @@ void run_baseline(InputData& input, int h, int workers, const std::string& ident
     write_json(lane / "baseline.json", result);
 }
 
+inline std::vector<Day> keys_and_labels(const std::vector<MatrixDay>& data) {
+    std::vector<Day> days;
+    days.reserve(data.size());
+    for (const auto& row : data) days.push_back(row.day);
+    return days;
+}
+
+inline std::vector<std::string> column_ids(const InputData& input, bool include_arm2) {
+    const auto& groups = input.spec.at("n2").at("groups");
+    auto result = groups.at("G2").get<std::vector<std::string>>();
+    const auto& g1 = groups.at("G1");
+    for (const auto& v : g1) result.push_back(v);
+    if (include_arm2) for (const auto& v : groups.at("eligible_arm2")) result.push_back(v);
+    return result;
+}
+
+Scores historical_subset(const InputData& input, const std::vector<Day>& days, std::size_t first,
+                         std::size_t last, int h) {
+    const auto& g2 = input.spec.at("g2_references").at(horizons[h]);
+    auto file = Reader::parquet(input.work_ / "in" / g2.at("path").get<std::string>(), g2);
+    ScoreLookup lookup(days, first, last, true);
+    lookup.add(*project(*file, {"date", "code", "score"}), "g2", "score");
+    return lookup.scores("g2");
+}
+
+void verify_fitted_coverage(const std::vector<Day>& days, const Scores& scores, std::size_t first, int h) {
+    for (std::size_t j = 0; j < scores.size(); ++j) {
+        const auto& day = days.at(j + first);
+        require(scores[j].size() == day.stocks.size(), "Prediction row count differs on " + day.date);
+        for (std::size_t i = 0; i < day.stocks.size(); ++i)
+            require(std::isfinite(scores[j][i]) == day.stocks[i].labels[h].eligible,
+                    "Unexpected score support on " + day.date);
+    }
+}
+
+Json compare_probe(const Scores& fitted, const Scores& historical) {
+    Moments moments;
+    double mae = 0., max_delta = 0.;
+    std::size_t identical = 0;
+    for (std::size_t t = 0; t < fitted.size(); ++t) {
+        for (std::size_t i = 0; i < fitted[t].size(); ++i) {
+            const double a = fitted[t][i], b = historical.at(t).at(i);
+            require(std::isfinite(a) == std::isfinite(b), "Arm 0 reproduction reference rows differ");
+            if (!std::isfinite(a)) continue;
+            const auto delta = std::abs(a - b);
+            moments.add(a, b);
+            mae += delta;
+            max_delta = std::max(max_delta, delta);
+            identical += a == b;
+        }
+    }
+    require(moments.n > 0, "No common scores for the control parity check");
+    return {{"rows", moments.n}, {"equal", identical}, {"mae", mae / moments.n},
+            {"maximum_abs_delta", max_delta}, {"pearson", moments.correlation()}};
+}
+
+void run_probe(InputData& input, int h, int workers, const std::string& identity) {
+    const auto columns = signed_columns(input, column_ids(input, false));
+    auto data = load_matrix(input, columns, start, "2024-07-31", workers);
+    auto days = keys_and_labels(data);
+    require(days.size() == 140 && days[117].date == oof_start, "Representative fold calendar differs");
+    const auto signed_g2 = input.source.control(t2::g2_freeze_path, t2::g2_freeze_sha);
+    const auto members = t2::members_for(signed_g2, h);
+    const auto original = historical_subset(input, days, 117, days.size(), h);
+    auto [arm0, receipt0] = fit_arm(data, h, 117, data.size(), arm_columns(columns, {}), columns, members, workers);
+    const auto g1 = input.spec.at("n2").at("groups").at("G1").get<std::vector<std::string>>();
+    auto [arm1, receipt1] = fit_arm(data, h, 117, data.size(), arm_columns(columns, g1), columns, members, workers);
+    verify_fitted_coverage(days, arm0, 117, h);
+    verify_fitted_coverage(days, arm1, 117, h);
+    const auto path = input.work_ / "out" / horizons[h] / "probe";
+    fs::create_directories(path);
+    const ArmScores controls{{"arm0_reproduced", arm0}, {"arm1", arm1}};
+    const auto file = path / "2024-07.parquet";
+    write_scores(file, days, 117, days.size(), controls);
+    Json result{{"identity", identity}, {"arm0", receipt0}, {"arm1", receipt1},
+                {"arm0_signed_parity", compare_probe(arm0, original)}, {"checkpoint", t2::file_identity(file)}};
+    write_json(path / "2024-07.json", result);
+    std::cout << Json({{"stage", "representative_fold_completed"}, {"arm0_signed_parity", result.at("arm0_signed_parity")},
+        {"arm0_fit_s", receipt0.at("wall_s")}, {"arm1_fit_s", receipt1.at("wall_s")}}).dump() << std::endl;
+}
+
+Json build_folds(const fs::path& lane, const std::vector<MatrixDay>& matrix, const std::vector<Day>& days,
+                 const std::string& name, const std::vector<std::string>& added,
+                 const std::vector<FeatureSpec>& columns, const std::string& identity,
+                 const std::vector<const Json*>& members, int h, int workers) {
+    const auto selected = arm_columns(columns, added);
+    const auto folds = months(days, 117, days.size());
+    const auto root = lane / name;
+    fs::create_directories(root);
+    Json receipts = Json::array();
+    Scores oof;
+    for (const auto& fold : folds) {
+        const auto file = root / (fold.name + ".parquet");
+        const auto detail = root / (fold.name + ".json");
+        if (!fs::exists(detail)) {
+            auto [scores, training] = fit_arm(matrix, h, fold.first, fold.last, selected, columns, members, workers);
+            verify_fitted_coverage(days, scores, fold.first, h);
+            write_scores(file, days, fold.first, fold.last, {{name, std::move(scores)}});
+            const auto checkpoint = t2::file_identity(file);
+            training["checkpoint"] = checkpoint;
+            training["checkpoint"].update({{"identity", identity}, {"additions", added}, {"arms", {name}},
+                {"first", days[fold.first].date}, {"last", days[fold.last-1].date}});
+            write_json(detail, training);
+        }
+        const auto result = local_json(detail);
+        const auto& rec = result.at("checkpoint");
+        require(rec.at("identity") == identity && rec.at("additions") == added &&
+                rec.at("first") == days[fold.first].date && rec.at("last") == days[fold.last-1].date,
+                "Fold checkpoint identity differs");
+        auto chunk = checkpoint(file, rec, days, fold.first, fold.last).at(name);
+        verify_fitted_coverage(days, chunk, fold.first, h);
+        oof.insert(oof.end(), std::make_move_iterator(chunk.begin()), std::make_move_iterator(chunk.end()));
+        receipts.push_back(result);
+        std::cout << Json({{"stage", "dev_fold_done"}, {"arm", name}, {"month", fold.name},
+                           {"fit_s", result.at("wall_s")}, {"fit_rows", result.at("fit_rows")}}).dump() << std::endl;
+    }
+    const auto freeze = root / "freeze.json";
+    if (!fs::exists(freeze)) {
+        const auto model_root = root / "models";
+        fs::create_directories(model_root);
+        auto [unused, refit] = fit_arm(matrix, h, days.size(), days.size(), selected, columns, members, workers, model_root);
+        write_json(freeze, {{"identity", identity}, {"arm", name}, {"features", selected.size()},
+            {"additions", added}, {"train_sessions", days.size()}, {"oof_sessions", oof.size()},
+            {"fit_last", days.back().date}, {"folds", receipts}, {"refit", refit}});
+    }
+    return local_json(freeze);
+}
+
+void run_development(InputData& input, int h, int workers, const std::string& identity) {
+    const auto columns = signed_columns(input, column_ids(input, true));
+    auto matrix = load_matrix(input, columns, start, dev_end, workers);
+    const auto days = keys_and_labels(matrix);
+    require(days.size() == 425 && days[117].date == oof_start, "Unexpected Development calibration calendar");
+    const auto signed_g2 = input.source.control(t2::g2_freeze_path, t2::g2_freeze_sha);
+    const auto members = t2::members_for(signed_g2, h);
+    const auto lane = input.work_ / "out" / horizons[h];
+    const auto& g1 = input.spec.at("n2").at("groups").at("G1");
+    const auto [arm2, selection] = choose_arm2(input, matrix, columns, h, workers);
+    write_json(lane / "arm2-selection.json", selection);
+    build_folds(lane, matrix, days, "arm1", g1, columns, identity, members, h, workers);
+    if (!arm2.empty()) build_folds(lane, matrix, days, "arm2", arm2, columns, identity, members, h, workers);
+}
+
 }  // namespace stage1c::n2
 
 int main(int argc, char** argv) try {
@@ -128,12 +270,25 @@ int main(int argc, char** argv) try {
             identity.size() == 64, "Unexpected channel, worker count or identity");
     check(arrow::SetCpuThreadPoolCapacity(1));
     lgb_check(LGBM_SetMaxThreads(1));
-    if (mode == "smoke") {
+    if (mode == "smoke" || mode == "smoke-aug") {
         const Reader source;
-        t2::smoke_parameters(source.control(t2::g2_freeze_path, t2::g2_freeze_sha), 378, 1.);
+        const auto frozen = source.control(t2::g2_freeze_path, t2::g2_freeze_sha);
+        if (mode == "smoke") t2::smoke_parameters(frozen, 378, 1.);
+        else {
+            InputData input(work, false, "in/matrix-contract.json");
+            const auto columns = signed_columns(input, column_ids(input, false));
+            const auto& g1 = input.spec.at("n2").at("groups").at("G1");
+            const auto chosen = arm_columns(columns, g1);
+            t2::smoke_parameters(frozen, static_cast<int>(chosen.size()), 1., categories_for(chosen, columns));
+        }
     } else if (mode == "baseline") {
         InputData input(work, false);
         run_baseline(input, horizon == "morning" ? 0 : 1, workers, identity);
+    } else if (mode == "probe" || mode == "dev") {
+        InputData input(work, false, "in/matrix-contract.json");
+        const int h = horizon == "morning" ? 0 : 1;
+        if (mode == "probe") run_probe(input, h, workers, identity);
+        else run_development(input, h, workers, identity);
     } else {
         throw std::runtime_error("Unknown N2 run mode");
     }

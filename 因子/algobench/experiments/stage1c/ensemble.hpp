@@ -67,7 +67,8 @@ inline std::string parameters(const Json& p, bool dataset_only) {
     return result + "metric=none";
 }
 
-inline void smoke_parameters(const Json& reference, int cols = 344, double maximum_seconds = 2.) {
+inline void smoke_parameters(const Json& reference, int cols = 344, double maximum_seconds = 2.,
+                             const std::string& categories = {}) {
     constexpr int rows = 16;
     std::vector<float> matrix(rows * cols), labels(rows);
     for (int row = 0; row < rows; ++row) {
@@ -82,7 +83,7 @@ inline void smoke_parameters(const Json& reference, int cols = 344, double maxim
         for (const auto* member : members_for(reference, h)) {
             const auto& p = member->at("effective_parameters");
             void* dataset_raw = nullptr;
-            const auto dataset_options = parameters(p, true);
+            const auto dataset_options = parameters(p, true) + categories;
             lgb_check(LGBM_DatasetCreateFromMat(matrix.data(), dtype_float32, rows, cols, 1,
                                                dataset_options.c_str(), nullptr, &dataset_raw));
             std::unique_ptr<void, decltype(&LGBM_DatasetFree)> dataset(dataset_raw, &LGBM_DatasetFree);
@@ -103,7 +104,7 @@ inline void smoke_parameters(const Json& reference, int cols = 344, double maxim
 }
 
 // R1's median/MAD, IQR, then population standard deviation and soft compression.
-inline void r1_scale(std::vector<double>& values) {
+inline void r1_scale(std::vector<double>& values, bool allow_constant = false) {
     require(!values.empty(), "Empty daily training support");
     const double center = median(values);
     std::vector<double> deviations;
@@ -125,6 +126,10 @@ inline void r1_scale(std::vector<double>& values) {
         };
         scale = (quantile(.75) - quantile(.25)) / 1.349;
         if (scale <= tolerance) scale = sample_sd(values) * std::sqrt(1. - 1. / values.size());
+    }
+    if (allow_constant && (!std::isfinite(scale) || scale <= tolerance)) {
+        std::fill(values.begin(), values.end(), 0.);
+        return;
     }
     require(std::isfinite(scale) && scale > tolerance, "Degenerate R1 daily target");
     for (auto& value : values) {

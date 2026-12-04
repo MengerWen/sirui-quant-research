@@ -170,10 +170,11 @@ inline bool flag(const arrow::Array& array, Row row) {
     return static_cast<const arrow::BooleanArray&>(array).Value(row);
 }
 inline int stock_code(const std::string& text) {
-    require(text.size() >= 6 && std::all_of(text.begin(), text.begin() + 6, [](char c) {
+    const auto length = std::min<std::size_t>(6, text.size());
+    require(length > 0 && std::all_of(text.begin(), text.begin() + length, [](char c) {
         return c >= '0' && c <= '9';
     }), "Invalid stock code");
-    return std::stoi(text.substr(0, 6));
+    return std::stoi(text.substr(0, length));
 }
 inline std::string stock_name(int code) {
     return std::to_string(1'000'000 + code).substr(1);

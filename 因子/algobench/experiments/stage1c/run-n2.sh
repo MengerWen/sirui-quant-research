@@ -14,11 +14,11 @@ test -n "${SIRUI_VENV:-}"
 mode="$1"
 horizon="$2"
 workers="$3"
-case "$mode" in smoke|baseline) ;; *) exit 2;; esac
+case "$mode" in smoke|smoke-aug|baseline|probe|dev) ;; *) exit 2;; esac
 case "$horizon" in morning|close) ;; *) exit 2;; esac
 revision="$(GIT_NO_LAZY_FETCH=1 git -C "$repo" rev-parse HEAD)"
 test "$revision" = "$4"
-if [[ "$mode" != smoke ]]; then
+if [[ "$mode" != smoke && "$mode" != smoke-aug ]]; then
     scope="$(awk -F: '$1==0 {print $3}' /proc/self/cgroup)"
     case "$scope" in */guard-n2-g2-*.scope) ;; *) echo 'N2 requires the shared project guard' >&2; exit 2;; esac
     cgroup="/sys/fs/cgroup$scope"
@@ -48,6 +48,10 @@ if test ! -x "$work/n2" || test "$(cat "$work/build-revision.txt")" != "$revisio
 fi
 ldd "$work/n2" > "$work/$mode-$horizon-ldd.txt"
 if grep -E 'not found|libpython' "$work/$mode-$horizon-ldd.txt"; then exit 2; fi
-sha256sum "$work/n2" "$light_root/lib_lightgbm.so" "$work/in/input-contract.json" > "$work/$mode-$horizon-sha256.txt"
+input_contract="$work/in/input-contract.json"
+if [[ "$mode" == probe || "$mode" == dev || "$mode" == smoke-aug ]]; then
+    input_contract="$work/in/matrix-contract.json"
+fi
+sha256sum "$work/n2" "$light_root/lib_lightgbm.so" "$input_contract" > "$work/$mode-$horizon-sha256.txt"
 identity="$(sha256sum "$work/$mode-$horizon-sha256.txt" | cut -d ' ' -f 1)"
 exec /usr/bin/env PATH=/nonexistent "$work/n2" "$mode" "$work" "$horizon" "$workers" "$identity"

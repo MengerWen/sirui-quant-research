@@ -166,7 +166,9 @@ public:
             for (Row i = 0; i < table->num_rows(); ++i) {
                 auto text = string_at(code, i);
                 auto industry = string_at(value, i);
-                if ((text.size() != 6 && !text.ends_with(".XSHE")) || industry.empty() ||
+                const bool all_digits = !text.empty() && text.size() <= 6 &&
+                    std::all_of(text.begin(), text.end(), [](char c) { return c >= '0' && c <= '9'; });
+                if ((!all_digits && !text.ends_with(".XSHE")) || industry.empty() ||
                     string_at(type, i) != "historical")
                     continue;
                 std::uint32_t hash = 2166136261;
@@ -353,8 +355,9 @@ inline const std::unordered_set<int>& members(const Membership& roster, const st
 
 class InputData {
 public:
-    explicit InputData(const fs::path& work, bool index_pools = true)
-        : work_(work), spec(local_json(work / "in/input-contract.json")),
+    explicit InputData(const fs::path& work, bool index_pools = true,
+                       const fs::path& input_contract = "in/input-contract.json")
+        : work_(work), spec(local_json(work / input_contract)),
           membership(index_pools ? index_membership(local_json(work / "in/membership.json")) : Membership{}),
           initial(source.control(std::string(model_root) + "inputs.json",
               "58d62d684e50c19cef59b1a6bb043905b081196842b56f075fefdcc1ca0a0b2c")),
