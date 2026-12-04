@@ -24,7 +24,8 @@ workers="$4"
 shift 4
 case "$run_name" in trial1|trial4|trial8|dev|eval|preflight) ;; *) exit 2;; esac
 cd "$repo"
-printf '%s\n' "$(git rev-parse HEAD)" > "$work/$run_name-revision.txt"
+revision="$(git rev-parse HEAD)"
+printf '%s\n' "$revision" > "$work/$run_name-revision.txt"
 cat "$cg/cpu.max" "$cg/memory.max" "$cg/memory.swap.max" > "$work/$run_name-cgroup.txt"
 
 expected_membership=fa98d0d8a31684ae94b31697a7b1e60a2cc84c2fc50cc43b1981cddda6b21369
@@ -42,15 +43,17 @@ export OPENBLAS_NUM_THREADS=1
 export OMP_NUM_THREADS=1
 export MALLOC_ARENA_MAX=2
 export TMPDIR="$work"
-if test ! -x "$work/stage1c"; then
+if test ! -x "$work/stage1c" || test "$(cat "$work/stage1c-build-revision.txt")" != "$revision"; then
     c++ -std=c++20 -O2 -DNDEBUG -fno-fast-math -ffp-contract=off -pthread \
         -isystem "$arrow_root/include" -isystem "$sdk/usr/include/x86_64-linux-gnu" \
-        -isystem "$sdk/usr/include/libxml2" -isystem "$repo/third_party/nlohmann-json" \
+        -isystem "$sdk/usr/include/libxml2" -isystem "$sdk/usr/include" \
+        -isystem "$repo/third_party/nlohmann-json" \
         "$here/stage1c.cpp" "$here/../../native/object_publication/publication.cpp" \
         "$here/../../native/object_publication/s3.cpp" \
         "$arrow_root/libparquet.so.2500" "$arrow_root/libarrow.so.2500" "$light_root/lib_lightgbm.so" \
         -L"$support" -Wl,-rpath-link,"$support" -lcurl -lxml2 -lcrypto -lz -o "$work/stage1c.partial"
     mv -- "$work/stage1c.partial" "$work/stage1c"
+    printf '%s\n' "$revision" > "$work/stage1c-build-revision.txt"
 fi
 ldd "$work/stage1c" > "$work/$run_name-ldd.txt"
 if grep -E 'not found|libpython' "$work/$run_name-ldd.txt"; then exit 2; fi

@@ -104,7 +104,8 @@ public:
                 "Relay byte count differs: " + path.string());
         auto raw = check(input->ReadAt(0, size));
         const std::string_view data(reinterpret_cast<const char*>(raw->data()), raw->size());
-        require(pub::hash_bytes(data).sha256 == record.at("sha256"), "Relay checksum differs: " + path.string());
+        require(pub::hash_bytes(data).sha256 == record.at("sha256").get<std::string>(),
+                "Relay checksum differs: " + path.string());
         return check(parquet::arrow::OpenFile(std::make_shared<arrow::io::BufferReader>(raw),
                                             arrow::default_memory_pool()));
     }

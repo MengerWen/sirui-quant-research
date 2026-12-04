@@ -347,7 +347,8 @@ Json export_evaluation(const fs::path& work, const std::string& digest,const std
             const auto& rec=model.at(arm);
             const auto path=work/"dev"/rec.at("file").get<std::string>();
             const auto hash=pub::hash_file(path);
-            require(hash.sha256==rec.at("sha256") && hash.bytes==rec.at("bytes"),"Frozen fitted model differs");
+            require(hash.sha256==rec.at("sha256").get<std::string>() && hash.bytes==rec.at("bytes"),
+                    "Frozen fitted model differs");
             heldout[h][arm]=load_and_predict(test,h,rec.at("columns"),path,threads);
         }
     }
