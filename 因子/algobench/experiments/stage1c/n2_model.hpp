@@ -15,7 +15,8 @@ struct ModelMatrix {
 };
 
 inline ModelMatrix rows_for(const std::vector<MatrixDay>& data, int h, std::size_t first,
-                            std::size_t last, const std::vector<std::size_t>& columns, bool fit) {
+                            std::size_t last, const std::vector<std::size_t>& columns, bool fit,
+                            const Scores* frozen_baseline = nullptr) {
     ModelMatrix result;
     std::size_t upper = 0;
     for (std::size_t t = first; t < last; ++t) upper += data[t].day.stocks.size();
@@ -28,16 +29,22 @@ inline ModelMatrix rows_for(const std::vector<MatrixDay>& data, int h, std::size
         require(n != 0 && matrix.size() % n == 0 && (!fit || day.date <= dev_end), "Invalid model matrix");
         const auto source_width = matrix.size() / n;
         require(columns.back() < source_width, "Arm feature is outside the aligned matrix");
-        std::vector<double> targets;
+        std::vector<double> targets, baseline;
         for (std::size_t row = 0; row < n; ++row) {
             const auto& label = day.stocks[row].labels[h];
             if (!label.eligible || (fit && !std::isfinite(label.raw))) continue;
+            if (fit && frozen_baseline) {
+                const auto value = frozen_baseline->at(t).at(row);
+                require(std::isfinite(value), "Missing frozen baseline for a fitted row");
+                baseline.push_back(value);
+            }
             for (const auto c : columns) result.features.push_back(matrix[row * source_width + c]);
             if (fit) targets.push_back(label.raw);
             else result.positions.push_back(row);
         }
         if (fit && !targets.empty()) {
             t2::r1_scale(targets, true);
+            for (std::size_t i = 0; i < baseline.size(); ++i) targets[i] -= baseline[i];
             result.labels.insert(result.labels.end(), targets.begin(), targets.end());
         }
         result.offsets.push_back(fit ? result.labels.size() : result.positions.size());
@@ -88,11 +95,12 @@ inline std::string categories_for(const std::vector<std::size_t>& chosen, const 
 
 inline std::pair<Scores, Json> fit_arm(const std::vector<MatrixDay>& data, int h, std::size_t first,
     std::size_t last, const std::vector<std::size_t>& chosen, const std::vector<FeatureSpec>& added,
-    const std::vector<const Json*>& members, int workers, const fs::path& models = {}) {
+    const std::vector<const Json*>& members, int workers, const fs::path& models = {},
+    const Scores* frozen_baseline = nullptr) {
     require(first > 0 && first <= last && last <= data.size() && data[first-1].day.date <= dev_end,
             "Fit is outside Development");
     const auto started = std::chrono::steady_clock::now();
-    const auto train = rows_for(data, h, 0, first, chosen, true);
+    const auto train = rows_for(data, h, 0, first, chosen, true, frozen_baseline);
     const auto test = rows_for(data, h, first, last, chosen, false);
     require(!train.labels.empty(), "No signed R1 training samples");
     const auto nrow = static_cast<int>(train.labels.size());

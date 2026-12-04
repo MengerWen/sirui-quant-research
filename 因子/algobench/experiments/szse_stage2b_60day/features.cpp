@@ -39,6 +39,14 @@ ds::Json read_json(const fs::path& path) {
     return ds::Json::parse(stream);
 }
 
+std::string result_sha256(const fs::path& path) {
+    require(fs::is_regular_file(path) && fs::file_size(path) <= 16ULL << 20, "invalid daily feature file");
+    std::ifstream input(path, std::ios::binary);
+    const std::string bytes((std::istreambuf_iterator<char>(input)), {});
+    require(bytes.size() == fs::file_size(path), "daily feature file readback failed");
+    return ds::sha256(bytes);
+}
+
 std::int64_t midnight_ns(const std::string& date) {
     using namespace std::chrono;
     const auto day = year(std::stoi(date.substr(0, 4))) / std::stoi(date.substr(5, 2)) / std::stoi(date.substr(8, 2));
@@ -217,6 +225,7 @@ void run_day(const std::string& date, const ds::Json& universe, const ds::Fetch&
     require(output.good() && stocks == codes.size(), "daily feature output count differs");
     fs::rename(file.string() + ".partial", file);
     const ds::Json details{{"date", date}, {"stocks", stocks}, {"statuses", statuses}, {"metrics", metrics.json()},
+        {"feature_sha256", result_sha256(file)},
         {"finite_by_feature", finite}, {"nonzero_by_feature", nonzero}, {"previous_close_missing", previous_unknown},
         {"observed_rows", receipt.received[0]}, {"late_rows", receipt.received[1]},
         {"unverified_clock_rows", receipt.received[2]}, {"native_numeric_cells", receipt.raw_values},
@@ -263,7 +272,9 @@ int main(int argc, char** argv) try {
         if (fs::is_regular_file(target / (date + ".json"))) {
             const auto receipt = read_json(target / (date + ".json"));
             require(receipt.at("date") == date && fs::is_regular_file(target / (date + ".tsv")) &&
-                    receipt.at("stocks") == universe.at(date).at("codes").size(), "invalid daily resume receipt");
+                    receipt.at("stocks") == universe.at(date).at("codes").size() &&
+                    receipt.at("feature_sha256") == result_sha256(target / (date + ".tsv")),
+                    "invalid daily resume receipt");
             continue;
         }
         run_day(date, universe.at(date), fetch, *workers, width, target);
