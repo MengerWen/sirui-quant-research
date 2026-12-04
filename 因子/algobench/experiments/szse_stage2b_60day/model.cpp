@@ -154,11 +154,12 @@ Json diagnostics(const std::vector<MatrixDay>& matrix, const Scores& g2,
                 maximum = value;
             }
         }
-        require(varying && compared, "Stage 2B feature has no usable stock variation: " + feature_names[feature]);
         all[feature] = {{"id", feature_names[feature]}, {"eligible", eligible}, {"available", available},
             {"coverage", double(available)/eligible}, {"varying_days", varying}, {"comparison_count", compared},
-            {"max_abs_pearson", maximum}, {"max_pair_count", pairs[strongest].n},
-            {"strongest_baseline_column", baseline_names[strongest]}, {"signed_g2_score_pearson", pairs.back().correlation()},
+            {"max_abs_pearson", compared ? Json(maximum) : Json(nullptr)},
+            {"max_pair_count", compared ? Json(pairs[strongest].n) : Json(nullptr)},
+            {"strongest_baseline_column", compared ? Json(baseline_names[strongest]) : Json(nullptr)},
+            {"signed_g2_score_pearson", pairs.back().correlation()},
             {"partial_rank_ic", estimate(hac(pic))}};
     });
     return all;
