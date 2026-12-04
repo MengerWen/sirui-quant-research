@@ -17,17 +17,6 @@ void near(double actual, double expected, const char* message) {
     require(std::isfinite(actual) && std::isfinite(expected) && std::abs(actual - expected) <= tolerance, message);
 }
 
-struct Sum {
-    double value = 0.;
-    double error = 0.;
-    void add(double input) {
-        const double adjusted = input - error;
-        const double total = value + adjusted;
-        error = (total - value) - adjusted;
-        value = total;
-    }
-};
-
 Rows read_rows(const fs::path& path) {
     return Rows(checked(checked(open_table(path)->ReadTable())->CombineChunks()));
 }
@@ -371,5 +360,15 @@ Json verify(const fs::path& directory) {
     return reconcile(read_rows(directory / "events.parquet"), read_rows(directory / "orders.parquet"),
                      read_rows(directory / "daily.parquet"), read_rows(directory / "costs.parquet"),
                      directory / "positions.parquet");
+}
+
+Json verify_v2(const fs::path& directory, const Json& receipt) {
+    require(receipt.at("schema") == "n04-six-axis-receipt-v2", "Unknown six-axis receipt schema");
+    for (auto key : {"input_sha256", "config_sha256"}) {
+        const auto& sha = receipt.at(key).get_ref<const std::string&>();
+        require(sha.size() == 64 && sha.find_first_not_of("0123456789abcdef") == std::string::npos,
+            "Invalid v2 receipt digest");
+    }
+    return v2::audit_output(directory, receipt);
 }
 }  // namespace n04
