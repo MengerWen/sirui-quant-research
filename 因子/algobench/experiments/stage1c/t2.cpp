@@ -1,28 +1,11 @@
 #include "ensemble.hpp"
+#include "forecast.hpp"
 #include <arrow/util/thread_pool.h>
 
 namespace stage1c::t2 {
 
 constexpr auto neutral_arm = "residual_neutral_25ens";
 constexpr std::array<const char*, 3> forecasts{fitted_arms[0], fitted_arms[1], neutral_arm};
-
-struct Window {
-    std::string name;
-    std::size_t first;
-    std::size_t last;
-};
-
-std::vector<Window> months(const std::vector<Day>& data, std::size_t first, std::size_t last) {
-    std::vector<Window> result;
-    for (auto t = first; t < last;) {
-        const auto month = data[t].date.substr(0, 7);
-        auto end = t + 1;
-        while (end < last && data[end].date.starts_with(month)) ++end;
-        result.push_back({month, t, end});
-        t = end;
-    }
-    return result;
-}
 
 void run_development(InputData& input, const fs::path& lane, int h, int workers,
                      const std::string& identity, const Json& reference, const std::string& mode) {
@@ -65,19 +48,6 @@ void run_development(InputData& input, const fs::path& lane, int h, int workers,
         {"trial_count", 3}, {"distinct_model_fits", 800}, {"data_blind_months_opened", 0}});
     std::cout << Json({{"stage", "freeze_done"}, {"horizon", horizons[h]},
                       {"sha256", pub::hash_file(lane / "freeze.json").sha256}}).dump() << std::endl;
-}
-
-using PortfolioDays = std::vector<std::array<Portfolio, 3>>;
-
-Json paired(const PortfolioDays& arm, const PortfolioDays& reference, const Window& window, int width) {
-    std::vector<double> net, excess;
-    for (auto t = window.first; t < window.last; ++t) {
-        const auto& p = arm[t][width];
-        const auto& b = reference[t][width];
-        net.push_back(p.net - b.net);
-        excess.push_back((p.net - p.benchmark) - (b.net - b.benchmark));
-    }
-    return {{"net_opposite_bp", estimate(hac(net))}, {"net_excess_vs_pool_mid_bp", estimate(hac(excess))}};
 }
 
 bool lower_pass(const Json& row, const char* field, double boundary, bool inclusive=false) {
@@ -150,28 +120,6 @@ void verify_coverage(const std::vector<Day>& days, const ArmScores& scores, int 
     }
     // The original N04 panel and 1A contract sign this eligible stock-day count.
     require(total == 1'620'080, "Unexpected 1A key count");
-}
-
-void write_forecast(const fs::path& path, const std::vector<Day>& days, const Scores& scores, int h) {
-    arrow::StringBuilder dates, codes;
-    arrow::DoubleBuilder values;
-    for (std::size_t t = 0; t < days.size(); ++t) {
-        std::vector<std::size_t> order;
-        for (std::size_t i = 0; i < days[t].stocks.size(); ++i)
-            if (days[t].stocks[i].labels[h].eligible) order.push_back(i);
-        std::sort(order.begin(), order.end(), [&](auto a, auto b) {
-            return days[t].stocks[a].code < days[t].stocks[b].code;
-        });
-        for (const auto i : order) {
-            check(dates.Append(days[t].date));
-            check(codes.Append(stock_name(days[t].stocks[i].code)));
-            if (std::isfinite(scores[t][i])) check(values.Append(scores[t][i]));
-            else check(values.AppendNull());
-        }
-    }
-    publish_table(path, *arrow::Table::Make(arrow::schema({arrow::field("date", arrow::utf8()),
-        arrow::field("code", arrow::utf8()), arrow::field("score", arrow::float64())}),
-        {finish(dates), finish(codes), finish(values)}));
 }
 
 void run_evaluation(InputData& input, const fs::path& lane, int h, int workers, const std::string& identity) {

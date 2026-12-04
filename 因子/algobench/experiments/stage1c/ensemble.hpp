@@ -67,8 +67,8 @@ inline std::string parameters(const Json& p, bool dataset_only) {
     return result + "metric=none";
 }
 
-inline void smoke_parameters(const Json& reference) {
-    constexpr int rows = 16, cols = 344;
+inline void smoke_parameters(const Json& reference, int cols = 344, double maximum_seconds = 2.) {
+    constexpr int rows = 16;
     std::vector<float> matrix(rows * cols), labels(rows);
     for (int row = 0; row < rows; ++row) {
         labels[row] = row - rows / 2;
@@ -96,7 +96,7 @@ inline void smoke_parameters(const Json& reference) {
         parsed.push_back({{"horizon", horizons[h]}, {"trees", trees}, {"members", members_per_ensemble}});
     }
     const double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
-    require(wall < 2., "Parameter smoke exceeded its two-second bound");
+    require(wall < maximum_seconds, "Parameter smoke exceeded its time bound");
     std::cout << Json({{"stage", "parameter_smoke_passed"}, {"fixture_rows", rows},
         {"fixture_columns", cols}, {"boosting_updates", 0}, {"parse_wall_s", wall},
         {"parsed", parsed}}).dump() << std::endl;
