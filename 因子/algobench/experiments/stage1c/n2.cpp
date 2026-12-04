@@ -105,7 +105,7 @@ void run_baseline(InputData& input, int h, int workers, const std::string& ident
     for (const auto& [name, values] : scores) {
         const auto path = lane / (name + ".parquet");
         write_forecast(path, days, values, h);
-        auto id = file_identity(path);
+        auto id = t2::file_identity(path);
         auto file = Reader::parquet(path, id);
         require(file->parquet_reader()->metadata()->num_rows() == 1'620'080, "Forecast readback differs");
         result["predictions"][name] = std::move(id);
@@ -128,7 +128,7 @@ int main(int argc, char** argv) try {
     lgb_check(LGBM_SetMaxThreads(1));
     if (mode == "smoke") {
         const Reader source;
-        smoke_parameters(source.control(g2_freeze_path, g2_freeze_sha), 378, 1.);
+        t2::smoke_parameters(source.control(t2::g2_freeze_path, t2::g2_freeze_sha), 378, 1.);
     } else if (mode == "baseline") {
         InputData input(work, false);
         run_baseline(input, horizon == "morning" ? 0 : 1, workers, identity);
