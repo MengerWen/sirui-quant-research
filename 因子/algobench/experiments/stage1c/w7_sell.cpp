@@ -1,10 +1,9 @@
 #include "n2_selection.hpp"
 #include "w7_quotes.hpp"
 
-// W7: only the signed Development calendar; no reference prediction bundle or
-// annual added-factor shards are opened. The 344-column fallback is identical
-// in both arms. Daily quote windows are checked independently of the legacy
-// label's synthetic limit-price substitution.
+// W7: only Development day keys and labels. The primary 344-column comparison
+// refits both arms; the optional exact 378-column comparison reuses a physically
+// Dev-only projection of the signed old G2 scores after first-fold refit parity.
 namespace {
 using namespace stage1c;
 using namespace stage1c::n2;
@@ -35,9 +34,14 @@ Json reverse_picks(const Day& day,int h,const std::vector<double>& score,bool ol
 }
 
 Json fold(const std::vector<MatrixDay>& matrix,const Window& f,int h,
-          const std::vector<std::size_t>& chosen,const std::vector<const Json*>& members,int workers) {
-    const auto [buy,buyfit]=fit_arm(matrix,h,f.first,f.last,chosen,{},members,workers);
-    const auto [sell,sellfit]=fit_arm(matrix,h,f.first,f.last,chosen,{},members,workers,{},nullptr,nullptr,true);
+          const std::vector<std::size_t>& chosen,const std::vector<FeatureSpec>& cols,
+          const std::vector<const Json*>& members,int workers,const Scores* signed_old=nullptr) {
+    Scores buy;Json buyfit;
+    if(signed_old) {
+        buy.assign(signed_old->begin()+f.first-117,signed_old->begin()+f.last-117);
+        buyfit={{"reused_signed_oof",true},{"wall_s",0.0},{"fit_rows",nullptr},{"last_training_day",matrix[f.first-1].day.date}};
+    } else std::tie(buy,buyfit)=fit_arm(matrix,h,f.first,f.last,chosen,cols,members,workers);
+    const auto [sell,sellfit]=fit_arm(matrix,h,f.first,f.last,chosen,cols,members,workers,{},nullptr,nullptr,true);
     Json daily=Json::array();
     for(std::size_t i=f.first;i<f.last;++i) {
         const auto& day=matrix[i].day;
@@ -87,33 +91,61 @@ Json aggregate(const Json& daily) {
     return out;
 }
 
-void run(const fs::path& work,int workers,const std::string& identity) {
-    InputData input(work,false,"in/dev-contract.json");
+void run(const fs::path& work,int workers,const std::string& identity,bool exact378=false) {
+    InputData input(work,false,exact378?"in/auction-contract.json":"in/dev-contract.json");
     const auto freeze=input.source.control(t2::g2_freeze_path,t2::g2_freeze_sha);
-    auto matrix=load_matrix(input,{},start,dev_end,workers);
+    const auto cols=exact378?signed_columns(input,input.spec.at("n2").at("groups").at("G2").get<std::vector<std::string>>()):std::vector<FeatureSpec>{};
+    const std::size_t feature_count=344+cols.size();
+    require(feature_count==(exact378?378:344),"Wrong model feature width");
+    auto matrix=load_matrix(input,cols,start,dev_end,workers);
     require(matrix.size()==425 && matrix[117].day.date==oof_start && matrix.back().day.date==dev_end,"Dev calendar mismatch");
     require(input.base_cols.size()==344,"Wrong feature width");
     t2::parallel_work(matrix.size(),workers,[&](std::size_t i){w7::load_real_labels(input,matrix[i]);});
     std::vector<Day> days;
     for(const auto& m:matrix) days.push_back(m.day);
     const auto folds=months(days,117,days.size());
-    std::vector<std::size_t> chosen(344); std::iota(chosen.begin(),chosen.end(),0);
-    Json result={{"schema","w7-sell-dev-only-v1"},{"identity",identity},{"base_width",344},
+    std::vector<std::size_t> chosen(feature_count); std::iota(chosen.begin(),chosen.end(),0);
+    Json result={{"schema","w7-sell-dev-only-v1"},{"identity",identity},{"base_width",feature_count},
         {"initialization_days",117},{"dev_oof_days",308},{"old_label","signed buy-side raw_return"},
         {"new_label","1 - real exit ask / real entry bid"},
         {"evaluation","same-day paired means, fixed 6.8 bp, strictly real entry bid and exit ask, signed windows"},
         {"industry_cutoff","previous signed trading day"},{"industry_dates",input.industry_dates},
-        {"w7_seen_stress_touched",false},{"data_blind_months_opened",0},{"runs",Json::object()}};
+        {"w7_seen_stress_touched",false},{"data_blind_months_opened",0},{"signed_old_g2_reused",exact378},{"runs",Json::object()}};
+    const auto output=work/"out"/(exact378?"sell-378-results.json":"sell-results.json");
+    if(exact378)t2::smoke_parameters(freeze,static_cast<int>(feature_count),1.,categories_for(chosen,cols));
     for(int h=0;h<2;++h) {
         const auto members=t2::members_for(freeze,h);
-        const auto path=work/"out"/horizons[h];fs::create_directories(path);
+        const auto path=work/"out"/(exact378?std::string("sell-378-")+horizons[h]:horizons[h]);fs::create_directories(path);
+        Scores signed_old;
+        if(exact378) {
+            const auto rec=local_json(work/"in"/"dev-g2-receipt.json").at(horizons[h]);
+            require(rec.at("days")==308&&rec.at("first")==oof_start&&rec.at("last")==dev_end,"Wrong signed G2 subset");
+            auto reader=Reader::parquet(work/"in"/rec.at("file").get<std::string>(),rec);
+            auto table=project(*reader,{"date","code","score"});
+            ScoreLookup lookup(days,117,days.size(),false);lookup.add(*table,"old","score");signed_old=lookup.scores("old");
+            for(std::size_t t=117;t<days.size();++t)for(std::size_t i=0;i<days[t].stocks.size();++i)
+                require(std::isfinite(signed_old[t-117][i])==days[t].stocks[i].labels[h].eligible,"Signed G2 support differs");
+            const auto parity_path=path/"first-fold-parity.json";
+            if(!fs::exists(parity_path)) {
+                auto [refit,fit]=fit_arm(matrix,h,folds.front().first,folds.front().last,chosen,cols,members,workers);
+                std::size_t compared=0;double max=0;
+                for(std::size_t t=0;t<refit.size();++t)for(std::size_t i=0;i<refit[t].size();++i) {
+                    const auto a=refit[t][i],b=signed_old[t][i];require(std::isfinite(a)==std::isfinite(b),"Refit support differs");
+                    if(std::isfinite(a)){++compared;max=std::max(max,std::abs(a-b));}
+                }
+                require(compared>0&&max==0.,"Exact signed 378 first-fold parity failed");
+                write_json(parity_path,{{"identity",identity},{"compared",compared},{"max_abs_delta",max},{"fit",fit},{"source",rec}});
+            }
+            const auto parity=local_json(parity_path);require(parity.at("identity")==identity&&parity.at("max_abs_delta")==0.,"Wrong parity receipt");
+            result["signed_old_parity"][horizons[h]]=parity;
+        }
         Json daily=Json::array(), receipts=Json::array();
         for(std::size_t k=0;k<folds.size();) {
-            const auto n=std::min<std::size_t>(workers>=16?2:1,folds.size()-k);
+            const auto n=std::min<std::size_t>(workers>=15?(exact378?3:2):1,folds.size()-k);
             t2::parallel_work(n,static_cast<int>(n),[&](std::size_t j){
                 const auto& f=folds[k+j]; const auto p=path/(f.name+".json");
                 if(!fs::exists(p)) {
-                    auto r=fold(matrix,f,h,chosen,members,workers/static_cast<int>(n));
+                    auto r=fold(matrix,f,h,chosen,cols,members,workers/static_cast<int>(n),exact378?&signed_old:nullptr);
                     r["identity"]=identity; write_json(p,r);
                 }
             });
@@ -129,11 +161,11 @@ void run(const fs::path& work,int workers,const std::string& identity) {
             k+=n;
         }
         result["runs"][horizons[h]]={{"metrics",aggregate(daily)},{"folds",receipts},{"daily",daily}};
-        write_json(work/"out"/"sell-results.json",result);
+        write_json(output,result);
     }
     // Predeclared primary contrast: close 1%, the branch that triggered W7.
     result["sell_side_label_model_beats_buy_bottom"]=result.at("runs").at("close").at("metrics").at(0).at("paired_delta_net_bp").at("mean").get<double>()>0;
-    write_json(work/"out"/"sell-results.json",result);
+    write_json(output,result);
 }
 }
 
@@ -147,8 +179,8 @@ int main(int argc,char** argv) {
             Reader source;auto f=source.control(t2::g2_freeze_path,t2::g2_freeze_sha);
             t2::smoke_parameters(f,344,1.);
         } else {
-            require(std::string(argv[1])=="dev","Only Dev model allowed");
-            run(path,workers,argv[4]);
+            require(std::string(argv[1])=="dev"||std::string(argv[1])=="dev378","Only Dev model allowed");
+            run(path,workers,argv[4],std::string(argv[1])=="dev378");
         }
         return 0;
     } catch(const std::exception& e) {std::cerr<<e.what()<<std::endl;return 1;}

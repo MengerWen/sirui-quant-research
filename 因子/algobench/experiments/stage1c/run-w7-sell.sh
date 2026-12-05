@@ -13,7 +13,7 @@ test "$SIRUI_OUTPUT_ROOT" = "$work/guard-output"
 test -n "${SIRUI_VENV:-}"
 mode="$1"; workers="$2"; revision="$3"
 test "$(GIT_NO_LAZY_FETCH=1 git -C "$repo" rev-parse HEAD)" = "$revision"
-case "$mode" in smoke|dev) ;; *) exit 2;; esac
+case "$mode" in smoke|dev|dev378) ;; *) exit 2;; esac
 scope="$(awk -F: '$1==0 {print $3}' /proc/self/cgroup)"
 case "$scope" in */guard-w7-*.scope) ;; *) echo 'W7 requires the shared project guard' >&2; exit 2;; esac
 cgroup="/sys/fs/cgroup$scope"
@@ -43,8 +43,17 @@ ldd "$work/w7-sell" > "$work/sell-ldd.txt"
 if grep -E 'not found|libpython' "$work/sell-ldd.txt"; then exit 2; fi
 mkdir -p "$work/in" "$work/out"
 printf '%s\n' '{"candidate_stock_continuous_representatives":[]}' > "$work/in/dev-contract.json"
-sha256sum "$work/w7-sell" "$light_root/lib_lightgbm.so" "$work/in/dev-contract.json" > "$work/sell-sha256.txt"
-identity="$(sha256sum "$work/sell-sha256.txt" | cut -d ' ' -f 1)"
+proof="$work/sell-sha256.txt"
+if test "$mode" = dev378; then
+    proof="$work/sell378-sha256.txt"
+    test -f "$work/in/auction-contract.json"
+    test -f "$work/in/dev-g2-receipt.json"
+    sha256sum "$work/w7-sell" "$light_root/lib_lightgbm.so" "$work/in/auction-contract.json" \
+        "$work/in/dev-g2-receipt.json" > "$proof"
+else
+    sha256sum "$work/w7-sell" "$light_root/lib_lightgbm.so" "$work/in/dev-contract.json" > "$proof"
+fi
+identity="$(sha256sum "$proof" | cut -d ' ' -f 1)"
 if test "$mode" = dev; then
     /usr/bin/env PATH=/nonexistent "$work/w7-sell" smoke "$work" "$workers" "$identity" > "$work/sell-smoke.log"
 fi
