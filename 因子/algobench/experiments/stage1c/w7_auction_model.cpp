@@ -16,7 +16,7 @@ std::vector<double> append_auction(MatrixDay& item,const fs::path& folder) {
     const auto path=folder/(date+".tsv");
     std::ifstream in(path,std::ios::binary);require(in.good(),"Missing native derived feature");
     const std::string bytes((std::istreambuf_iterator<char>(in)),{});
-    require(rec.at("date")==date&&pub::hash_bytes(bytes).sha256==rec.at("feature_sha256"),"Feature readback mismatch");
+    require(rec.at("date")==date&&pub::hash_bytes(bytes).sha256==rec.at("feature_sha256").get<std::string>(),"Feature readback mismatch");
     std::istringstream rows(bytes);std::string line;std::map<int,double> values;
     while(std::getline(rows,line)) {
         const auto tab=line.find('\t');require(tab==6,"Bad derived key");
