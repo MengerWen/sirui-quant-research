@@ -141,10 +141,10 @@ void load_quotes(const InputData& input,MatrixDay& md,std::vector<StockQuotes>& 
     for(std::size_t i=0;i<output.size();++i) {
         require(std::ranges::all_of(seen[i],[](bool v){return v;}),"Incomplete stock windows");
         auto& s=day.stocks[i];auto& row=output[i];const auto& e=row.q[0];
-        row.event_eligible=!s.halted&&e.start_present;
+        row.event_eligible=s.halt_known&&!s.halted&&e.start_present;
         for(int h=0;h<2;++h) {
             const auto& x=row.q[h+1];auto& old=s.reverse_labels[h];
-            require(s.labels[h].eligible==(!s.halted&&!e.missing_quote),"Signed old selection mask differs from window");
+            require(s.labels[h].eligible==(s.halt_known&&!s.halted&&!e.missing_quote),"Signed old selection mask differs from window");
             require(!s.labels[h].eligible||row.event_eligible,"Old pool not subset of event pool");
             // exact W7 strict training labels
             old.eligible=s.labels[h].eligible;old.no_long=!e.bid_real;
@@ -182,7 +182,7 @@ void outcomes(const std::vector<MatrixDay>& matrix,Quotes& q,const Refs& refs) {
         // Current session becomes available only for earlier sales; no same-day substitution.
         for(std::size_t i=0;i<q[t].size();++i) {
             const auto& stock=matrix[t].day.stocks[i];const auto& row=q[t][i];
-            if(!stock.halted&&row.q[0].ask_real)next.insert_or_assign(stock.code,Cover{t,row.q[0].ask});
+            if(stock.halt_known&&!stock.halted&&row.q[0].ask_real)next.insert_or_assign(stock.code,Cover{t,row.q[0].ask});
         }
     }
 }
@@ -315,6 +315,14 @@ void run(const fs::path& work,int workers,const std::string& identity,const std:
     require(matrix.size()==ds.size()&&input.base_cols.size()==344,"Wrong signed feature scope");
     Quotes q(matrix.size());t2::parallel_work(matrix.size(),workers,[&](std::size_t t){load_quotes(input,matrix[t],q[t]);});
     outcomes(matrix,q,refs);
+    std::size_t halt_unknown=0,legacy_pool=0,event_pool=0;
+    for(std::size_t t=0;t<matrix.size();++t)for(std::size_t i=0;i<matrix[t].day.stocks.size();++i){
+        const auto& s=matrix[t].day.stocks[i];halt_unknown+=!s.halt_known;
+        legacy_pool+=s.labels[0].eligible;event_pool+=q[t][i].event_eligible;
+    }
+    const Json support={{"halt_unknown_fail_closed",halt_unknown},{"legacy_pool_stock_days_425",legacy_pool},
+        {"event_pool_stock_days_425",event_pool},{"physical_parquet_audit",input.source.parquet_audit()}};
+    write_json(work/"out"/"pre-fit-data-audit.json",support);
     std::vector<Day> days;for(auto& m:matrix)days.push_back(m.day);
     const auto folds=months(days,117,days.size());
     std::vector<std::size_t> chosen(344);std::iota(chosen.begin(),chosen.end(),0);
@@ -322,7 +330,7 @@ void run(const fs::path& work,int workers,const std::string& identity,const std:
         {"initialization_days",117},{"data_blind_months_opened",0},{"mixed_containers_opened",0},{"non_dev_files_opened",0},
         {"dev_only_verified",true},{"seen_stress_blind_touched",false},{"entry_price","09:35-09:36 time weighted strict real quote"},
         {"score","event-pool previous-session industry and cap neutralized; raw_score is pre-neutralization"},
-        {"industry_dates",input.industry_dates},{"physical_parquet_audit",input.source.parquet_audit()}};
+        {"industry_dates",input.industry_dates},{"physical_parquet_audit",input.source.parquet_audit()},{"input_support",support}};
     const auto a_path=work/"out"/"d1a.json";
     if(mode=="b")require(fs::exists(a_path),"D1a receipt required before D1b");
     const auto root=work/"out"/"predictions";fs::create_directories(root);

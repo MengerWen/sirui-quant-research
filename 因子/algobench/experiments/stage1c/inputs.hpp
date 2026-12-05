@@ -490,9 +490,12 @@ private:
                 auto& target = day.stocks.at(rows.at(code)).labels[h];
                 if (read_halted) {
                     auto& stock = day.stocks.at(rows.at(code));
-                    const bool halted = flag(column(*label,"halted"),row);
-                    require(h==0 || stock.halted==halted,"Halted differs across horizons");
+                    const auto& halted_column=column(*label,"halted");
+                    const bool known=!halted_column.IsNull(row);
+                    const bool halted=known && flag(halted_column,row);
+                    require(h==0 || (stock.halted==halted&&stock.halt_known==known),"Halted differs across horizons");
                     stock.halted = halted;
+                    stock.halt_known = known;
                 }
                 auto raw = number(a, row);
                 require(flag(valid,row) == std::isfinite(raw), "Inconsistent signed label validity");

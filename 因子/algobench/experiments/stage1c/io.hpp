@@ -262,6 +262,7 @@ struct Stock {
     std::array<MarketLabel, 2> reverse_labels;
     std::array<MarketLabel, 2> strict_buy_labels;
     bool halted = false;
+    bool halt_known = true;
 };
 struct Day {
     std::string date;
