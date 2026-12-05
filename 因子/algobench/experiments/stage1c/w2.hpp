@@ -44,7 +44,8 @@ inline std::vector<FeatureSpec> w2_columns(const InputData& input,
 
 inline void w2_probe(InputData& input,int h,int workers,const std::string& identity) {
     auto arms=w2_arms(input,h);
-    auto columns=w2_columns(input,arms);
+    // E0/E1 only: the E3 cross-account shards need not hold up the parity fixture.
+    auto columns=w2_columns(input,{{"e1",arms.at("e1")}});
     auto matrix=load_matrix(input,columns,start,"2024-07-31",workers);
     auto days=keys_and_labels(matrix);
     require(days.size()==140 && days[117].date==oof_start,"W2 first fold differs");
@@ -88,20 +89,41 @@ inline void w2_dev(InputData& input,int h,int workers,const std::string& identit
     const auto frozen=input.source.control(t2::g2_freeze_path,t2::g2_freeze_sha);
     auto members=t2::members_for(frozen,h);
     Json index=Json::object();
+    Json dev_judgments=Json::object();
+    std::vector<std::pair<double,std::string>> ordered_pure;
+    const auto old=historical_subset(input,days,117,days.size(),h);
     // No Dev optimization choices: all three configurations were fixed before any evaluation.
     for (const auto& name : {"e1","e2","e3"}) {
         auto freeze=build_folds(lane,matrix,days,name,arms.at(name),columns,identity,members,h,workers);
         index[name]=t2::file_identity(lane/name/"freeze.json");
+        const auto oof=load_oof(lane,name,days,117,freeze,h);
+        std::array<std::vector<double>,2> delta;
+        for (std::size_t t=0;t<oof.size();++t) {
+            const auto& day=days[t+117];
+            const auto improved=portfolios(day,h,orthogonalize(day,oof[t],1),0);
+            const auto base=portfolios(day,h,orthogonalize(day,old[t],1),0);
+            for (std::size_t k=0;k<2;++k) delta[k].push_back(improved[k].net-base[k].net);
+        }
+        const auto top1=hac(delta[0]),top25=hac(delta[1]);
+        require(top1.n==308&&top25.n==308,"W2 Dev OOF confidence denominator differs");
+        const auto dev_mean=(top1.m+top25.m)/2.;
+        dev_judgments[name]={{"top_1pct",estimate(top1)},{"top_2p5pct",estimate(top25)},
+            {"dev_selection_mean_bp",dev_mean}};
+        if (std::string(name)!="e3") ordered_pure.emplace_back(dev_mean,name);
         write_json(lane/"dev-progress.json",{{"identity",identity},{"arms",index},{"trained_through",dev_end}});
     }
+    std::sort(ordered_pure.begin(),ordered_pure.end(),std::greater<>());
+    std::vector<std::string> dev_order;
+    for (const auto& [_,arm] : ordered_pure) dev_order.push_back(arm);
     write_json(lane/"experiment-freeze.json",{{"identity",identity},{"arms",index},
         {"trained_through",dev_end},{"trial_count_excluding_reference_refit",index.size()},
-        {"selection","fixed E1/E2/E3, no Seen/stress choice"}});
+        {"dev_order",dev_order},{"dev_judgments",dev_judgments},
+        {"selection","fixed E1/E2/E3; pure-arm preference ranked on mean Dev OOF paired Top1/2.5 only; no parameter choice on Seen/stress"}});
 }
 
-inline Json w2_gate(const Json& result) {
+inline Json w2_gate(const Json& result,const std::vector<std::string>& dev_order) {
     Json checks=Json::object();
-    std::vector<std::pair<double,std::string>> successes;
+    std::set<std::string> successes;
     for (const auto& arm : {"e1","e2","e3"}) {
         const auto treatment=std::string(arm)+"_neutral";
         for (int width : {10,25}) {
@@ -127,12 +149,13 @@ inline Json w2_gate(const Json& result) {
               {"seen_improved",seen},{"stress_improved",stress},{"july_improved",july},
               {"numeric_pass",numeric_pass},{"eligible_to_promote",pure},{"passed",pure&&numeric_pass}});
             if (pure&&numeric_pass)
-                successes.emplace_back(paired_net("normal_484").at("mean").get<double>(),arm);
+                successes.emplace(arm);
         }
     }
-    std::sort(successes.begin(),successes.end(),std::greater<>());
+    Json winner=nullptr;
+    for (const auto& arm : dev_order) if (successes.contains(arm)) { winner=arm; break; }
     return {{"decision",successes.empty()?"NO_GO":"DIAGNOSTIC_GO"},{"checks",checks},
-            {"winner",successes.empty()?Json(nullptr):Json(successes.front().second)},
+            {"winner",winner},{"dev_preference",dev_order},{"passing_pure_arms",successes},
             {"formal_pit_qualified",false}};
 }
 
@@ -176,7 +199,7 @@ inline void w2_eval(InputData& input,int h,int workers,const std::string& identi
     result["freeze_identity"]=t2::file_identity(lane/"experiment-freeze.json");
     result["arm_columns"]=arms;
     add_arm(result,days,predictions,h,industries);
-    result["gate"]=w2_gate(result);
+    result["gate"]=w2_gate(result,index.at("dev_order").get<std::vector<std::string>>());
     for (const auto& [name,scores] : predictions) {
         if (!name.ends_with("_neutral")) continue;
         const auto path=lane/(name+".parquet");
