@@ -363,6 +363,7 @@ inline const std::unordered_set<int>& members(const Membership& roster, const st
 
 class InputData {
 public:
+    bool read_halted = false;
     explicit InputData(const fs::path& work, bool index_pools = true,
                        const fs::path& input_contract = "in/input-contract.json")
         : work_(work), spec(local_json(work / input_contract)),
@@ -468,8 +469,10 @@ private:
         }
         for (int h = 0; h < 2; ++h) {
             auto in = source.parquet(label_days.at(date).at("artifacts").at(horizons[h]));
-            auto label = project(*in, {"date","code","raw_return","mid_return","label_valid",
-                                      "selection_eligible","no_long","entry_ask","exit_bid"});
+            std::vector<std::string> fields{"date","code","raw_return","mid_return","label_valid",
+                                      "selection_eligible","no_long","entry_ask","exit_bid"};
+            if (read_halted) fields.push_back("halted");
+            auto label = project(*in, fields);
             require(label->num_rows() == count, "Feature and label row counts differ");
             const auto& codes = column(*label, "code");
             const auto& a = column(*label, "raw_return");
@@ -485,6 +488,12 @@ private:
                 const auto code = stock_code(string_at(codes, row));
                 require(seen.insert(code).second && date_at(ldate, row) == date, "Label stock-date mismatch");
                 auto& target = day.stocks.at(rows.at(code)).labels[h];
+                if (read_halted) {
+                    auto& stock = day.stocks.at(rows.at(code));
+                    const bool halted = flag(column(*label,"halted"),row);
+                    require(h==0 || stock.halted==halted,"Halted differs across horizons");
+                    stock.halted = halted;
+                }
                 auto raw = number(a, row);
                 require(flag(valid,row) == std::isfinite(raw), "Inconsistent signed label validity");
                 if (std::isfinite(raw))

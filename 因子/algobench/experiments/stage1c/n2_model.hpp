@@ -2,6 +2,7 @@
 
 #include "n2_features.hpp"
 #include "forecast.hpp"
+#include <functional>
 
 namespace stage1c::n2 {
 
@@ -14,10 +15,16 @@ struct ModelMatrix {
     std::vector<std::size_t> positions;
 };
 
+// A caller may supply a causal, fold-specific target without changing the
+// existing signed R1 paths. NaN means that the row has no usable target.
+using TargetOverride = std::function<double(std::size_t, std::size_t)>;
+using PredictionPool = std::function<bool(std::size_t, std::size_t)>;
+
 inline ModelMatrix rows_for(const std::vector<MatrixDay>& data, int h, std::size_t first,
                             std::size_t last, const std::vector<std::size_t>& columns, bool fit,
                             const Scores* frozen_baseline = nullptr,
-                            const std::set<std::string>* excluded_training_days = nullptr, bool reverse_label = false) {
+                            const std::set<std::string>* excluded_training_days = nullptr, bool reverse_label = false,
+                            const TargetOverride& target_override = {}, const PredictionPool& prediction_pool = {}) {
     ModelMatrix result;
     std::size_t upper = 0;
     for (std::size_t t = first; t < last; ++t) upper += data[t].day.stocks.size();
@@ -37,14 +44,17 @@ inline ModelMatrix rows_for(const std::vector<MatrixDay>& data, int h, std::size
         std::vector<double> targets, baseline;
         for (std::size_t row = 0; row < n; ++row) {
             const auto& label = reverse_label ? day.stocks[row].reverse_labels[h] : day.stocks[row].labels[h];
-            if (!label.eligible || (fit && !std::isfinite(label.raw))) continue;
+            const double target = fit && target_override ? target_override(t, row) : label.raw;
+            const bool eligible = fit && target_override ? std::isfinite(target) :
+                !fit && prediction_pool ? prediction_pool(t, row) : label.eligible;
+            if (!eligible || (fit && !std::isfinite(target))) continue;
             if (fit && frozen_baseline) {
                 const auto value = frozen_baseline->at(t).at(row);
                 require(std::isfinite(value), "Missing frozen baseline for a fitted row");
                 baseline.push_back(value);
             }
             for (const auto c : columns) result.features.push_back(matrix[row * source_width + c]);
-            if (fit) targets.push_back(label.raw);
+            if (fit) targets.push_back(target);
             else result.positions.push_back(row);
         }
         if (fit && !targets.empty()) {
@@ -101,12 +111,13 @@ inline std::string categories_for(const std::vector<std::size_t>& chosen, const 
 inline std::pair<Scores, Json> fit_arm(const std::vector<MatrixDay>& data, int h, std::size_t first,
     std::size_t last, const std::vector<std::size_t>& chosen, const std::vector<FeatureSpec>& added,
     const std::vector<const Json*>& members, int workers, const fs::path& models = {},
-    const Scores* frozen_baseline = nullptr, const std::set<std::string>* excluded_training_days = nullptr, bool reverse_label = false) {
+    const Scores* frozen_baseline = nullptr, const std::set<std::string>* excluded_training_days = nullptr, bool reverse_label = false,
+    const TargetOverride& target_override = {}, const PredictionPool& prediction_pool = {}) {
     require(first > 0 && first <= last && last <= data.size() && data[first-1].day.date <= dev_end,
             "Fit is outside Development");
     const auto started = std::chrono::steady_clock::now();
-    const auto train = rows_for(data, h, 0, first, chosen, true, frozen_baseline, excluded_training_days, reverse_label);
-    const auto test = rows_for(data, h, first, last, chosen, false);
+    const auto train = rows_for(data, h, 0, first, chosen, true, frozen_baseline, excluded_training_days, reverse_label, target_override);
+    const auto test = rows_for(data, h, first, last, chosen, false, nullptr, nullptr, false, {}, prediction_pool);
     require(!train.labels.empty(), "No signed R1 training samples");
     const auto nrow = static_cast<int>(train.labels.size());
     const auto ncol = static_cast<int>(chosen.size());

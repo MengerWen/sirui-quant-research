@@ -17,6 +17,7 @@
 #include <iostream>
 #include <limits>
 #include <map>
+#include <mutex>
 #include <numeric>
 #include <set>
 #include <string>
@@ -98,8 +99,25 @@ public:
         return Json::parse(bytes(path, digest, std::nullopt, 32U << 20));
     }
 
+    // Installed before any data reads for physically isolated research runs.
+    void restrict_parquet(std::set<std::string> approved) const {
+        require(!approved.empty() && !boundary_, "Invalid or repeated physical input boundary");
+        boundary_ = std::make_shared<Boundary>();
+        boundary_->approved = std::move(approved);
+    }
+    Json parquet_audit() const {
+        require(bool(boundary_), "No physical input boundary installed");
+        const std::lock_guard lock(boundary_->mutex);
+        return {{"approved_paths",boundary_->approved.size()},{"opened",boundary_->opened}};
+    }
+
     std::unique_ptr<parquet::arrow::FileReader> parquet(const Json& record) const {
         const auto path = signed_path(record);
+        if (boundary_) {
+            const std::lock_guard lock(boundary_->mutex);
+            require(boundary_->approved.contains(key(path)), "Unapproved physical parquet: " + path);
+            ++boundary_->opened[key(path)];
+        }
         const auto size = record.contains("bytes") ? std::make_optional(record.at("bytes").get<std::uint64_t>())
                                                     : std::nullopt;
         auto raw = bytes(path, record.at("sha256").get<std::string>(), size, 256U << 20);
@@ -119,6 +137,12 @@ public:
     }
 
 private:
+    struct Boundary {
+        std::mutex mutex;
+        std::set<std::string> approved;
+        std::map<std::string, std::size_t> opened;
+    };
+    mutable std::shared_ptr<Boundary> boundary_;
     std::string bytes(const std::string& path, const std::string& digest,
                       std::optional<std::uint64_t> length, std::uint64_t maximum) const {
         auto obj = pub::read_object(*storage_, key(path), maximum);
@@ -237,6 +261,7 @@ struct Stock {
     int pools = 1;
     std::array<MarketLabel, 2> reverse_labels;
     std::array<MarketLabel, 2> strict_buy_labels;
+    bool halted = false;
 };
 struct Day {
     std::string date;
