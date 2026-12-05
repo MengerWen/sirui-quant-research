@@ -74,7 +74,10 @@ inline std::vector<Json> source_objects(const Reader& source, const FeatureSpec&
 }
 
 inline std::vector<ValueMap> candidate_values(const InputData& input, const std::vector<FeatureSpec>& columns,
-                                               const std::string& first, const std::string& last, int workers) {
+                                               const std::string& first, const std::string& last, int workers,
+                                               const std::set<std::string>& approved_dates) {
+    require(!approved_dates.empty()&&*approved_dates.begin()==first&&*approved_dates.rbegin()==last&&last<=dev_end,
+            "Only approved Development feature dates may be materialized");
     struct Shard {
         Json receipt;
         std::string owner;
@@ -122,32 +125,42 @@ inline std::vector<ValueMap> candidate_values(const InputData& input, const std:
             resolved.push_back(name);
             if (std::find(names.begin(), names.end(), name) == names.end()) names.push_back(name);
         }
-        const auto table = project(*file, names);
-        const auto& dates = column(*table, "date");
-        const auto& codes = column(*table, "code");
-        std::vector<std::uint64_t> keys(table->num_rows());
+        // A signed annual container is verified in bytes, but only date keys
+        // are inspected to identify needed row groups. No held-out feature
+        // cell is accessed or materialized in the experiment's matrices.
+        const int date_idx=schema->GetFieldIndex("date");
+        std::vector<int> projection;
+        for(const auto& name:names) projection.push_back(schema->GetFieldIndex(name));
+        file->set_use_threads(false);
         std::unordered_set<std::uint64_t> seen;
-        for (Row row = 0; row < table->num_rows(); ++row) {
-            const auto day = date_at(dates, row);
-            if (day < first || day > last) continue;
-            const auto key = stock_day_key(day, stock_code(string_at(codes, row)));
-            require(seen.insert(key).second, "Duplicate signed candidate stock-day");
-            keys[row] = key;
-        }
         auto& result = parts[j];
-        for (std::size_t col = 0; col < resolved.size(); ++col) {
-            const auto& values = column(*table, resolved[col]);
-            auto& map = result.emplace_back();
-            map.reserve(seen.size());
-            for (Row row = 0; row < table->num_rows(); ++row) {
-                if (!keys[row]) continue;
-                const auto v = feature_value(values, row, columns[shard.indices[col]]);
-                require(!std::isinf(v), "Infinite signed candidate");
-                if (std::isfinite(v)) map.emplace(keys[row], v);
+        result.resize(resolved.size());
+        int decoded_groups=0;
+        for(int rg=0;rg<file->num_row_groups();++rg) {
+            auto dates_only=check(check(file->ReadRowGroup(rg,{date_idx}))->CombineChunks());
+            const auto& dates=column(*dates_only,"date");
+            std::vector<Row> selection;
+            for(Row row=0;row<dates_only->num_rows();++row)
+                if(approved_dates.contains(date_at(dates,row))) selection.push_back(row);
+            if(selection.empty()) continue;
+            ++decoded_groups;
+            const auto table=check(check(file->ReadRowGroup(rg,projection))->CombineChunks());
+            const auto& codes=column(*table,"code");
+            for(const auto row:selection) {
+                const auto day=date_at(dates,row);
+                require(day<=dev_end&&approved_dates.contains(day),"Date outside W7 allowlist");
+                const auto key=stock_day_key(day,stock_code(string_at(codes,row)));
+                require(seen.insert(key).second,"Duplicate signed candidate stock-day");
+                for(std::size_t col=0;col<resolved.size();++col) {
+                    const auto v=feature_value(column(*table,resolved[col]),row,columns[shard.indices[col]]);
+                    require(!std::isinf(v),"Infinite signed candidate");
+                    if(std::isfinite(v)) result[col].emplace(key,v);
+                }
             }
         }
         std::osyncstream(std::cout) << Json({{"stage", "candidate_shard"}, {"sha256", digest},
-                                           {"stock_days", seen.size()}, {"columns", resolved.size()}}).dump() << '\n';
+                                           {"stock_days", seen.size()}, {"columns", resolved.size()},
+                                           {"row_groups_with_approved_dates",decoded_groups}}).dump() << '\n';
     });
     std::vector<ValueMap> result(columns.size());
     for (std::size_t j = 0; j < shards.size(); ++j) {
@@ -185,7 +198,9 @@ inline void put_added_columns(MatrixDay& matrix, const std::vector<FeatureSpec>&
 inline std::vector<MatrixDay> load_matrix_days(InputData& input, const std::vector<FeatureSpec>& columns,
                                              std::vector<Day> days, int workers) {
     require(!days.empty(), "No matrix trading sessions");
-    auto values = candidate_values(input, columns, days.front().date, days.back().date, workers);
+    std::set<std::string> approved_dates;
+    for(const auto& day:days) approved_dates.insert(day.date);
+    auto values = candidate_values(input, columns, days.front().date, days.back().date, workers, approved_dates);
     const auto width = input.base_cols.size() + columns.size();
     std::vector<MatrixDay> matrix(days.size());
     t2::parallel_work(days.size(), workers, [&](std::size_t j) {

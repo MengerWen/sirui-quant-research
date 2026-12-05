@@ -213,6 +213,7 @@ struct Stock {
     std::array<MarketLabel, 2> labels;
     int pools = 1;
     std::array<MarketLabel, 2> reverse_labels;
+    std::array<MarketLabel, 2> strict_buy_labels;
 };
 struct Day {
     std::string date;
