@@ -2,7 +2,9 @@
 
 > **English Overview** (Full Chinese documentation & research log below)
 
-Production-grade quantitative research and high-performance market-microstructure pipeline built during a quantitative research internship at Sirui Investment (started June 2026). Using China A-share (SZSE & SSE) Level-2 tick-by-tick order, execution, and cancellation streams, the system reconstructs full order books, detects behavioral proxies for algorithmic execution in the 09:30–09:35 opening window, constructs **328–344 cross-sectional "algorithmic-order attention" factors**, and evaluates post-09:35 short-horizon return predictability.
+Production-grade quantitative research and high-performance market-microstructure pipeline built during a quantitative research internship at GROW Investment Group (Sirui Investment, started June 2026).
+
+> **Interactive Case Study**: Explore the deterministic synthetic `09:30:00–09:35:00` order-book replay and engineering ledger at **[mengerwen.github.io/l2-window](https://mengerwen.github.io/l2-window/)**. Using China A-share (SZSE & SSE) Level-2 tick-by-tick order, execution, and cancellation streams, the system reconstructs full order books, detects behavioral proxies for algorithmic execution in the 09:30–09:35 opening window, constructs **328–344 cross-sectional "algorithmic-order attention" factors**, and evaluates post-09:35 short-horizon return predictability.
 
 ### System & Research Highlights
 
