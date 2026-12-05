@@ -47,7 +47,7 @@
 | `charter.md` | 交互层 / 阶段总控 | 本阶段授权范围、全局公式锚点、各任务 Go/No-Go 数值阈值与绝对刹车线 |
 | `run_manifest.json` | 阶段总控 / Watchdog | 当前波次机读状态表：`task_id`、`global_anchor`、`thread_id`、`expected_model`、`workspace_mode`、`status`、`retry_count`、`trial_count`、`artifact_dir`、`settled` |
 | `leases.json` | 阶段总控 / Watchdog | 双机与本地计算资源租约，含 `owner_thread_id`、`guard_mode`、`cores_reserved`、`expires_at`（TTL） |
-| `pitfalls.md` | 阶段总控 | 跨工兵已核实的公共数据/环境避坑条目，供新波次 Pre-flight 自动读取 |
+| `pitfalls.md` | 阶段总控 | 当前波次活坑速报板（目标 ≤ 15 条）；每条须标寿命标签 `[本波次临时 | 待代码固化 | 拟升格文档]`，收口即分诊出清 |
 
 - **单写者约束**：执行工兵**只读不写** `_control/` 下文件，防止 Windows 多进程并发写坏 JSON。
 - **锁模型对齐真实底层**：`leases.json` 必须对齐服务器 `run_guarded.py` 的实际互斥语义——共享同一 guard 互斥锁的重计算按队列串行登记，不虚报服务器不支持的并跑；只有确认无锁冲突的本地任务、只读探针或不同机器任务才并行派发。
@@ -120,4 +120,4 @@
 4. **两段式会话回收**：
    - **验收即 `settle`**：确认一次性工兵无需追问或返工后，总控立刻调用 `t3_thread_organize(action="settle")`，更新 `run_manifest.json` 并在总结中保留其原生 `link`。
    - **确认再 `archive`**：**永不自动 `archive`** 当天或当阶段刚收口的会话；仅在用户明确发令或跨大阶段确认清单后，按清单批量 `archive`。总控自身待用户审阅终稿后再结项。
-5. **阶段结论入账**：全波次收口后，总控交付一页式全局总结（对照核心公式：各壁垒进展、证伪剪枝项、残余风险与下一阶段候选提案），并输出可直接并入 `汇报` 展示站的结构化摘要。
+5. **阶段结论入账与活坑分诊**：全波次收口后，总控交付一页式全局总结（对照核心公式：各壁垒进展、证伪剪枝项、残余风险与下一阶段候选提案），输出可直接并入 `汇报` 展示站的结构化摘要，并附 **`pitfalls.md` 四分诊清单**（已随代码修复 → 删除；仅本波次有效 → 归档移出；长期数据/环境契约 → 提议合入 `docs/agents/data-contracts.md` 或 `server-environment.md` / 代码断言；跨波次未解决 → 留作 ACTIVE，控制总数 ≤ 15 条）。

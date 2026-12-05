@@ -51,3 +51,11 @@ mysql_config_editor set --login-path=l2 --host='<Doris 主机>' --user='<只读�
 环境与计算工作集共同计入账户预算：业务 guard 上限仍为 100 GiB；环境最多 8 GiB，另给解释器之外的进程和账户开销留余量。个人 ext4 至少保留 1 GiB，环境展开与安装峰值另行预留。S3 来源、热环境和个人系统盘分别计量。
 
 部署环境只建立依赖与启动能力，不启动 SQL、因子、定参或模型任务。环境正常也不能替代参数来源、科学合同、输入覆盖及全期存储准入。
+
+## 常见运行暗礁与隔离核验
+
+1. **`COMPLETE` 不等于环境健康**：`scripts/server-env.sh` 正常激活的 `COMPLETE` 快路径仅查脚本与解释器存在，`/tmp` 老化可能导致包载荷静默缺失。正式任务启动前须用绝对路径解释器加 `-B` 实测 `import pyarrow, pyarrow.parquet, numpy`。
+2. **`run_guarded.py` 输出根与共享锁路径分离**：`--manifest-out` 仅写指针，guard 回执默认落盘至正式仓 `.local-output/`（ext4 上）；要求 ext4 零净增的任务调用 `run_guarded.py` 时须显式设置 `SIRUI_OUTPUT_ROOT=/tmp/<任务热区>/guard-output`，同时**保留账户默认 `SIRUI_SCRATCH_ROOT`**，防止共享 `heavy_task` 互斥锁（位于 `SIRUI_SCRATCH_ROOT/locks/`）与账户共享锁错位（`SIRUI_GUARD_LOCK_ROOT` 无效）。
+3. **Partial clone 远端只读查 Git 防写 ext4**：服务器正式检出采用 `blob:none` partial clone，远端执行 `git show` / `git cat-file` 等命令会触发按需 promisor fetch 并向 `.git/objects/pack/` 写入 ext4。查历史代码优先在本地主仓执行；必须在远端只读查 Git 时强制加 `GIT_NO_LAZY_FETCH=1`。
+4. **双机 `hdd-store` S3FS 权限与 MinIO 跨桶隔离**：S3FS 挂载视图对部分历史目录返回 `Permission denied` 不代表 S3 对象缺失，改走本账户原生 S3 只读入口（boto3/仓库 S3 工具）核验；`wenjie` 与 `wangly` 跨桶原生 MinIO 凭据隔离，跨账户数据任务须分别核对本桶可达性，不默认跨桶直读。
+5. **四重反查不完整即保留原位**：执行 `storage_lifecycle_cli` 四重反查时若 `formal-results` 因历史断链或权限返回 `complete=false`，未获专门授权处理索引前维持候选目录原位，不得跳过反查强移或删除。

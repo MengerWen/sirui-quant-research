@@ -1,52 +1,40 @@
-## 公司服务器、Doris 与代码分发
+## 公司服务器、Doris、环境与代码分发
 
-在公司服务器上运行计算、查询 Doris，或涉及代码位置、GitHub 分发、服务器同步、归档、清理时，必须先读取并执行本仓库根目录的 `AGENT.md`。
+在公司服务器上运行计算、查询 Doris，或涉及代码位置、GitHub 分发、服务器同步、归档、清理时，执行根目录 [AGENT.md](AGENT.md)；激活/部署服务器 Python 环境及核对双机 `run_guarded.py` / partial clone / S3FS 暗礁时，执行 [服务器环境规约](docs/agents/server-environment.md)。
 
 ## 自动化研究与多会话总控
 
-组建阶段总控、批量派发研究/工程工兵、挂载无人值守 Watchdog 或执行阶段验收与会话回收前，必须先读取并执行 [自动化研究实施规约](docs/agents/autonomous-research-sop.md)。
+组建阶段总控、批量派发工兵、挂无人值守 Watchdog 或执行阶段验收与会话回收前，执行 [自动化研究实施规约](docs/agents/autonomous-research-sop.md)。
 
-## 研究方法与口径
+## 研究方法、数据口径与 PIT 契约
 
-进行信号/因子/模型研究、制定实验方案、撰写回测评估或起草执行 prompt 前，执行 [研究方法与口径规约](docs/agents/research-conventions.md)。
+- 制定实验方案、按需取数、撰写回测评估或起草执行 prompt 前，执行 [研究方法与口径规约](docs/agents/research-conventions.md)。
+- 构造特征、标签、盘口撮合、行业中性化或接入沪深/Doris/米筐数据时，核对 [长期数据口径与 PIT 契约清单](docs/agents/data-contracts.md)。
 
 ## 存储生命周期
 
-编写存储计划、修改产物写入、验收、恢复或清理前，执行 [存储生命周期规约](docs/agents/storage-lifecycle.md)。本机盘位和 NDA 边界见 `~/.agents/docs/storage-governance.md`。
+编写存储计划、修改产物写入、验收、恢复或清理前，执行 [存储生命周期规约](docs/agents/storage-lifecycle.md)；Windows 本地产物与 WSL2 自净见 [Windows 本地产物入口](docs/agents/local-artifacts.md)；本机盘位与 NDA 边界见 `~/.agents/docs/storage-governance.md`。
 
-## 代码复用、正确性与效率
+## 代码复用、效率与正式运行
 
-新增自研功能、迁移 Python 入口、持续提速或接手其他会话的公共实现时，执行[全项目 C++ 迁移与跨任务复用规约](docs/agents/cpp-migration.md)。
-
-新写或修改取数、回放、拟合、估计、验证、持久化或调度代码前，必须先执行 [代码复用与计算效率规约](docs/agents/compute-efficiency.md) 的开发前评核、资源设计和验收步骤。详细阅读已有相似实现、调用链、测试和实测记录，形成函数级复用清单，再决定复用、扩展或新增实现。正确性与端到端效率共同验收；可并行的 CPU 重任务按账户实际可用的 16 核预算设计，并用实际核利用率和吞吐核对。设定提速目标、速度门或外推长时间计算耗时时，执行规约中的“速度门：全期墙钟”：目标是全期墙钟时限，单日耗时只作诊断。
-
-## 正式运行、恢复与监控
-
-启动、续跑或接管长期定参、因子生产、训练和批处理前，必须逐项执行 [计算效率规约的正式运行前验收](docs/agents/compute-efficiency.md#正式运行前验收)，并按其内存准入、断点恢复、运行监控及工期估算条款留存适用证据；容量计量与对象状态统一执行 [存储规约](docs/agents/storage-lifecycle.md#容量核对与断点状态)。科学一致、短样本快和最后一轮成功分别只证明对应范围，不代替连续稳定性、恢复成本与累计工期验收。
+- 新增自研功能、迁移 Python 入口或接手跨任务公共实现时，执行 [C++ 迁移与跨任务复用规约](docs/agents/cpp-migration.md)。
+- 新写或修改取数、回放、拟合、调度代码或接入 Doris 网关前，执行 [开发前评核与 Doris 共同方式](docs/agents/compute-preflight-and-doris.md)（先做函数级复用清单，16 核/100G 预算设计，正确性与端到端效率共同验收）。
+- 启动、续跑或接管长期定参、因子生产、训练和批处理前，逐项执行 [正式运行前验收、内存准入与断点恢复](docs/agents/long-run-memory-recovery.md) 与 [存储规约容量核对](docs/agents/storage-lifecycle.md#容量核对与断点状态)。
+- 设定提速目标、估算全期墙钟工期或缩减准备/验收检查时，执行 [速度门与比例原则](docs/agents/speed-gate-and-proportionality.md)（目标是全期墙钟，单日耗时只作诊断）。总路由见 [compute-efficiency.md](docs/agents/compute-efficiency.md)。
 
 ## Windows 本地测试
 
-本仓库在 Windows 上运行 pytest 时，使用 `scripts/run_windows_pytest.py`。它创建独立的无窗口测试进程，检查控制台隔离，限制原生线程数，并保存运行日志、PID、退出码和超时状态。
-
-从仓库根目录执行：
+Windows 运行 pytest 统一从仓库根目录调用 `scripts/run_windows_pytest.py`（独立无窗口隔离、限制原生线程并留日志）：
 
 ```powershell
-python scripts/run_windows_pytest.py --log <本次唯一的日志路径> --timeout 300 -- <明确的测试文件或节点> -v --tb=short --basetemp D:/DevCache/tmp/sirui/<任务>
+python scripts/run_windows_pytest.py --log <唯一日志路径> --timeout 300 -- <测试文件或节点> -v --tb=short --basetemp D:/DevCache/tmp/sirui/<任务>
 ```
 
-一次只运行一批会创建子进程或大量原生线程的本地测试。按具体文件或测试节点选择回归范围；扩大范围前先检查新增测试涉及的进程行为。Linux 测试继续使用对应服务器的资源约束入口。
-
-进程存活检查使用只读查询，例如 `psutil.pid_exists`。Windows 上 `os.kill(pid, 0)` 会进入控制台事件发送路径，不能作为存活探测。排查信号问题时，先在调用边界拦截信号；不得向 Codex 共用的控制台发送测试信号。
+一次只跑一批含子进程或多线程的测试；进程存活探测用只读查询（如 `psutil.pid_exists`），Windows 不使用 `os.kill(pid, 0)`，也不向 Codex 共用控制台发测试信号。
 
 ## 分支与 worktree 规则
 
-1. **`main` 定位（稳定基线）**：每个独立仓库维护各自的 `main`，只容纳已通过目标环境验收、确定保留的改动；服务器正式运行副本只快进同步 `origin/main`。
-2. **按风险分流开发**：
-   - **低风险单点改动**（文档、规则、本地可完整验通的小修改且无并发冲突）：直接在主工作目录 `main` 修改、验证、提交并推送。
-   - **需服务器/跨平台验证（如本地写 C++ 需上 Linux 编译实测）或多 agent 并行开发**：在 `D:/Staging/sirui-worktrees/<任务>` 的独立 worktree 创建短命分支（如 `wip/<任务>` 或 `t3/<任务>`）推进；推送该临时分支到 GitHub，在服务器独立临时目录拉取编译实测，不改动正式运行副本的 `main`。
-3. **收敛与清理**：
-   - **验收通过**：整理为干净的最小完整 commit（遵循 Final-state policy，不带试错噪音），合入 `main` 并推送，确认 `origin/main` 包含目标 SHA 后，删除临时分支与 worktree。
-   - **实验失败或放弃**：保留必要复盘记录后直接删除临时分支与 worktree，不进入 `main`。
-   - **清理门禁**：移除 worktree 前核对无未保存修改、无独有保留成果、无运行引用；存在残留时报告位置与原因，不强制删除。
-4. **并行协调**：多个 agent 共用主目录或触及共享控制文件（`AGENTS.md`、`Makefile`/`CMakeLists.txt` 等）时，编辑、暂存、提交与推送串行协调，只暂存本项改动。
-5. **分发与运行闭环**：源码一律经 GitHub 分发到服务器（细则见 `AGENT.md`）。每次涉及服务器交付，分别核对并记录本地提交、GitHub 推送、服务器同步与业务运行四项状态；推送不等于服务器已同步或已运行，同步前确认无运行中任务依赖旧检出。
+1. **`main` 基线**：只容纳已通过目标环境验收的改动；服务器正式运行副本只快进同步 `origin/main`。
+2. **按风险分流**：低风险单点改动（文档、规则、本地可完验小改且无并发冲突）直接在主目录 `main` 推进；需 Linux 实测或多 agent 并行开发在 `D:/Staging/sirui-worktrees/<任务>` 建短命分支（如 `wip/<任务>` 或 `t3/<任务>`），推临时分支到服务器独立临时目录验证，不动正式运行副本的 `main`。
+3. **收敛与清理**：验收通过整理为干净最小 commit 合入 `main` 推送，确认 `origin/main` 含目标 SHA 后删临时分支与 worktree；失败则留复盘直接删。删 worktree 前核对无未保存修改、无独有成果、无运行引用，有残留则报告不强删。
+4. **并发与交付闭环**：触及共享文件（`AGENTS.md`、`Makefile`/`CMakeLists.txt` 等）串行协调并只暂存本项改动；源码一律经 GitHub 分发（见 `AGENT.md`），服务器交付分别核对本地提交、GitHub 推送、服务器同步与业务运行四态，同步前确认无在途任务依赖旧检出。
