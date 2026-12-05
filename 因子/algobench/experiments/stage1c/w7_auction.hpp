@@ -37,6 +37,7 @@ inline AuctionResult auction_withdrawal(std::vector<Event>& events,std::int64_t 
     for(std::size_t i=0;i<events.size();++i) {
         const auto& e=events[i];
         if(e.quantity<=0||e.sequence<=0||e.timestamp<day+auction_start||e.timestamp>=day+decision||
+            (e.kind==Kind::trade?(e.bid<=0||e.ask<=0||e.price<=0):e.id<=0)||
             (i&&(e.channel!=events[0].channel||e.sequence<=events[i-1].sequence))) {
             out.status="invalid_channel_sequence";return out;
         }
@@ -60,6 +61,9 @@ inline AuctionResult auction_withdrawal(std::vector<Event>& events,std::int64_t 
     std::int64_t buy=0,sell=0;
     try {
         const auto plan=make_replay_plan_until(prefix,day,{},day+continuous_open);
+        for(std::size_t i=0;i<prefix.size();++i)if(prefix[i].kind==Kind::trade&&
+            (plan.orders[plan.slots[i].first].side!=Side::buy||plan.orders[plan.slots[i].second].side!=Side::sell))
+            throw std::runtime_error("Auction trade reference side conflicts");
         OpeningReplay replay(prefix,plan,day);
         for(std::size_t i=0;i<prefix.size();++i) replay.apply_next();
         for(std::size_t j=0;j<plan.orders.size();++j) {

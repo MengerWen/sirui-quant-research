@@ -3,6 +3,7 @@
 #include "../../native/object_publication/publication.hpp"
 #include <arrow/api.h>
 #include <arrow/io/api.h>
+#include <arrow/util/config.h>
 #include <parquet/arrow/reader.h>
 #include <parquet/arrow/writer.h>
 #include <json.hpp>
@@ -69,6 +70,16 @@ inline std::string signed_path(const Json& record) {
                                              : record.at("path").get<std::string>();
 }
 
+inline std::unique_ptr<parquet::arrow::FileReader> open_parquet(std::shared_ptr<arrow::io::RandomAccessFile> input) {
+#if ARROW_VERSION_MAJOR >= 24
+    return check(parquet::arrow::OpenFile(std::move(input),arrow::default_memory_pool()));
+#else
+    std::unique_ptr<parquet::arrow::FileReader> reader;
+    check(parquet::arrow::OpenFile(std::move(input),arrow::default_memory_pool(),&reader));
+    return reader;
+#endif
+}
+
 class Reader {
 public:
     Reader() {
@@ -92,9 +103,7 @@ public:
         const auto size = record.contains("bytes") ? std::make_optional(record.at("bytes").get<std::uint64_t>())
                                                     : std::nullopt;
         auto raw = bytes(path, record.at("sha256").get<std::string>(), size, 256U << 20);
-        return check(parquet::arrow::OpenFile(
-            std::make_shared<arrow::io::BufferReader>(arrow::Buffer::FromString(std::move(raw))),
-            arrow::default_memory_pool()));
+        return open_parquet(std::make_shared<arrow::io::BufferReader>(arrow::Buffer::FromString(std::move(raw))));
     }
 
     static std::unique_ptr<parquet::arrow::FileReader> parquet(const fs::path& path, const Json& record) {
@@ -106,8 +115,7 @@ public:
         const std::string_view data(reinterpret_cast<const char*>(raw->data()), raw->size());
         require(pub::hash_bytes(data).sha256 == record.at("sha256").get<std::string>(),
                 "Relay checksum differs: " + path.string());
-        return check(parquet::arrow::OpenFile(std::make_shared<arrow::io::BufferReader>(raw),
-                                            arrow::default_memory_pool()));
+        return open_parquet(std::make_shared<arrow::io::BufferReader>(raw));
     }
 
 private:
@@ -133,7 +141,22 @@ inline std::shared_ptr<arrow::Table> project(parquet::arrow::FileReader& file,
         selected.push_back(index);
     }
     file.set_use_threads(false);
+#if ARROW_VERSION_MAJOR >= 24
     return check(check(file.ReadTable(selected))->CombineChunks());
+#else
+    std::shared_ptr<arrow::Table> table;
+    check(file.ReadTable(selected,&table));
+    return check(table->CombineChunks());
+#endif
+}
+inline std::shared_ptr<arrow::Table> project_group(parquet::arrow::FileReader& file,int group,const std::vector<int>& selected) {
+#if ARROW_VERSION_MAJOR >= 24
+    return check(check(file.ReadRowGroup(group,selected))->CombineChunks());
+#else
+    std::shared_ptr<arrow::Table> table;
+    check(file.ReadRowGroup(group,selected,&table));
+    return check(table->CombineChunks());
+#endif
 }
 inline const arrow::Array& column(const arrow::Table& table, const std::string& name) {
     const auto ptr = table.GetColumnByName(name);

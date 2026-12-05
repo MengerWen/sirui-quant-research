@@ -137,14 +137,14 @@ inline std::vector<ValueMap> candidate_values(const InputData& input, const std:
         result.resize(resolved.size());
         int decoded_groups=0;
         for(int rg=0;rg<file->num_row_groups();++rg) {
-            auto dates_only=check(check(file->ReadRowGroup(rg,{date_idx}))->CombineChunks());
+            auto dates_only=project_group(*file,rg,{date_idx});
             const auto& dates=column(*dates_only,"date");
             std::vector<Row> selection;
             for(Row row=0;row<dates_only->num_rows();++row)
                 if(approved_dates.contains(date_at(dates,row))) selection.push_back(row);
             if(selection.empty()) continue;
             ++decoded_groups;
-            const auto table=check(check(file->ReadRowGroup(rg,projection))->CombineChunks());
+            const auto table=project_group(*file,rg,projection);
             const auto& codes=column(*table,"code");
             for(const auto row:selection) {
                 const auto day=date_at(dates,row);
