@@ -28,6 +28,8 @@ MIB = 1024**2
 CAP = 198 * MIB  # reserve 2 MiB for the successful bounded preflight
 wire = {'sent': 0, 'recv': 0}
 original = socket.socket
+call_end = CAP
+settled = {}
 
 
 class BudgetStop(OSError):
@@ -37,7 +39,7 @@ class BudgetStop(OSError):
 class MeteredSocket(original):
     # Same boundary as N6, but zero-wire SDK cache successes are valid.
     def permitted(self, n):
-        room = CAP - sum(wire.values())
+        room = min(CAP,call_end) - sum(wire.values())
         if room <= 0:
             raise BudgetStop('RQData hard wire cap reached')
         return min(n, room)
@@ -72,19 +74,31 @@ def dump(path, obj):
     path.write_text(json.dumps(obj, indent=2, ensure_ascii=False, allow_nan=False)+'\n', encoding='utf-8')
 
 
-def rec(job, token, old, status, rows=None, error=None):
+def rec(job, token, old, status, rows=None, error=None, **extra):
     row = {'job': job, 'token': token, 'status': status,
            'sent': wire['sent']-old['sent'], 'recv': wire['recv']-old['recv'], 'rows': rows}
     if error:
         row['error_type'] = error
+    row.update(extra)
     with (WORK/'rq-wire.jsonl').open('a', encoding='utf-8') as f:
         f.write(json.dumps(row)+'\n')
 
 
 def call(job, token, fn, reserve=64*1024):
+    global call_end
+    path=WORK/'rq-checkpoints'/job/(token+'.parquet')
+    if (job,token) in settled:
+        prior=settled[job,token]
+        assert path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest()==prior['sha256']
+        return pd.read_parquet(path)
     if CAP-sum(wire.values()) < reserve:
         raise BudgetStop(f'Insufficient wire reservation for {job}')
     old = wire.copy()
+    # Write-ahead reservation protects the overall hard cap if a controller dies
+    # while a request is in flight. Completed receipts reclaim unused reservation.
+    reserved=min(5*MIB,CAP-sum(wire.values()))
+    call_end=sum(wire.values())+reserved
+    rec(job,token,old,'attempt',reservation=reserved)
     try:
         obj = fn()
         if obj is None:
@@ -98,12 +112,17 @@ def call(job, token, fn, reserve=64*1024):
             if not d.between(START,CUTOFF).all():
                 raise ValueError('unexpected vendor observation date')
             frame['date'] = d
-        rec(job, token, old, 'ok' if len(frame) else 'empty', len(frame))
+        path.parent.mkdir(parents=True,exist_ok=True)
+        tmp=path.with_suffix('.partial')
+        frame.to_parquet(tmp,index=False,compression='zstd'); tmp.replace(path)
+        rec(job, token, old, 'ok' if len(frame) else 'empty', len(frame),sha256=hashlib.sha256(path.read_bytes()).hexdigest())
         return frame
     except Exception as e:
         rec(job, token, old, 'error', error=type(e).__name__)
         # Never print provider exceptions or the credential.
         raise RuntimeError(f'{job} {token}: {type(e).__name__}') from None
+    finally:
+        call_end=CAP
 
 
 def signed_bytes(path, digest):
@@ -295,14 +314,30 @@ def margin(source_days,rosters):
 
 
 def main():
+    global call_end
     assert not CACHE.exists(), 'Cache path must be exclusive and new'
-    assert not (WORK/'rq-wire.jsonl').exists(), 'Do not silently repeat vendor calls'
+    journal=WORK/'rq-wire.jsonl'
+    if journal.exists():
+        incomplete={}
+        for line in journal.read_text(encoding='utf-8').splitlines():
+            r=json.loads(line); key=(r['job'],r['token'])
+            if r['status']=='attempt': incomplete[key]=r['reservation']; continue
+            incomplete.pop(key,None)
+            wire['sent']+=r['sent']; wire['recv']+=r['recv']
+            if r['status'] in {'ok','empty'} and r.get('sha256'): settled[key]=r
+        for (job,token),reserve in incomplete.items():
+            old=wire.copy(); wire['recv']+=reserve
+            rec(job,token,old,'aborted_unknown_wire_conservative')
+        print('resuming',len(settled),'sealed requests; charged MiB',sum(wire.values())/MIB,flush=True)
     days,source_days,panel,rosters=get_roster()
     uri=sys.stdin.readline().strip(); assert uri
     socket.socket=MeteredSocket
-    old=wire.copy(); rq.init(uri=uri,timeout=25,connect_timeout=8,auto_load_plugins=False)
-    quota=get_client().execute('user.get_quota'); rec('startup','before',old,'ok')
-    assert quota['bytes_limit']-quota['bytes_used']>=CAP
+    old=wire.copy(); token=f'before-{time.time_ns()}'; reserved=min(MIB,CAP-sum(wire.values())); call_end=sum(wire.values())+reserved
+    rec('startup',token,old,'attempt',reservation=reserved)
+    rq.init(uri=uri,timeout=25,connect_timeout=8,auto_load_plugins=False)
+    quota=get_client().execute('user.get_quota'); rec('startup',token,old,'ok',account_bytes=quota['bytes_used'])
+    call_end=CAP
+    assert quota['bytes_limit']-quota['bytes_used']>=CAP-sum(wire.values())
     # E1 source family first, before any wider E2 source.
     audit={'financial':financial(panel)}
     prev=dict(zip(source_days,days))
@@ -330,7 +365,7 @@ def main():
         files.append({'path':str(path),'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'bytes':path.stat().st_size,'rows':len(out),
                       'first':out.date.min(),'last':out.date.max()})
         coverage[market+'-'+year]={k:int(out[k].notna().sum()) for k in columns}
-    old=wire.copy(); end_quota=get_client().execute('user.get_quota'); rec('startup','after',old,'ok')
+    old=wire.copy(); end_quota=get_client().execute('user.get_quota'); rec('startup','after',old,'ok',account_bytes=end_quota['bytes_used'])
     schema={'schema':'sirui-w2-external-v1','date':'decision trading date (2024-01-02 through 2026-10-30)',
             'key':['date','code','market'],'columns':columns,'sse_coverage':'signed T6 daily CSI2000 membership only (566 d)',
             'szse_coverage':'signed N2 D24 full stock-day keys (683 d)','diagnostic_only':['cb_premium_turnover_weighted',

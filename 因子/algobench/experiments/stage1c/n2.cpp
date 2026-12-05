@@ -473,6 +473,8 @@ void bind_retention(const fs::path& work) {
 
 }  // namespace stage1c::n2
 
+#include "w2.hpp"
+
 int main(int argc, char** argv) try {
     using namespace stage1c;
     using namespace stage1c::n2;
@@ -504,6 +506,12 @@ int main(int argc, char** argv) try {
         produce_retention(input, work / (sample ? "retention-probe" : "retention"),
                           sample ? "2024-07-31" : cutoff, workers);
         if (!sample) bind_retention(work);
+    } else if (mode == "w2-probe" || mode == "w2-dev" || mode == "w2-eval") {
+        InputData input(work,false,"in/w2-matrix-contract.json");
+        const int h=horizon=="morning"?0:1;
+        if (mode=="w2-probe") w2_probe(input,h,workers,identity);
+        else if (mode=="w2-dev") w2_dev(input,h,workers,identity);
+        else w2_eval(input,h,workers,identity);
     } else if (mode == "probe" || mode == "dev" || mode == "eval") {
         const auto matrix = work / "in/matrix-contract-xday.json";
         InputData input(work, false, mode != "probe" && fs::is_regular_file(matrix) ? matrix : "in/matrix-contract.json");

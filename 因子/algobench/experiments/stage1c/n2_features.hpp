@@ -84,7 +84,7 @@ inline std::vector<ValueMap> candidate_values(const InputData& input, const std:
     for (std::size_t i = 0; i < columns.size(); ++i) {
         const auto& feature = columns[i];
         const std::string owner = feature.registry.at("source").at("owner");
-        require(owner == "wenjie" || owner == "wangly" || owner == "task", "Unknown factor owner");
+        require(owner == "wenjie" || owner == "wangly" || owner == "task" || owner == "w2_external", "Unknown factor owner");
         for (const auto& receipt : source_objects(input.source, feature)) {
             const auto path = fs::path(signed_path(receipt)).filename().string();
             require(path.starts_with("szse-202") && path.size() == 17, "Unexpected source partition " + path);
@@ -106,6 +106,12 @@ inline std::vector<ValueMap> candidate_values(const InputData& input, const std:
             if (shard.owner == "task") {
                 const auto path = fs::canonical(signed_path(shard.receipt));
                 require(path.parent_path() == fs::canonical(input.work_ / "retention"), "Unapproved new-factor location");
+                return Reader::parquet(path, shard.receipt);
+            }
+            if (shard.owner == "w2_external") {
+                const auto path = fs::canonical(signed_path(shard.receipt));
+                require(path.parent_path() == fs::canonical("/tmp/wangly-w2-ext-shared-cache"),
+                        "Unapproved W2 external cache source");
                 return Reader::parquet(path, shard.receipt);
             }
             return input.source.parquet(shard.receipt);
