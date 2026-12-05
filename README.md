@@ -1,3 +1,22 @@
+# China A-Share Level-2 Algorithmic-Order Attention Research
+
+> **English Overview** (Full Chinese documentation & research log below)
+
+Production-grade quantitative research and high-performance market-microstructure pipeline built during a quantitative research internship at Sirui Investment (started June 2026). Using China A-share (SZSE & SSE) Level-2 tick-by-tick order, execution, and cancellation streams, the system reconstructs full order books, detects behavioral proxies for algorithmic execution in the 09:30–09:35 opening window, constructs **328–344 cross-sectional "algorithmic-order attention" factors**, and evaluates post-09:35 short-horizon return predictability.
+
+### System & Research Highlights
+
+- **Scale & Coverage**: Main sample spans **601 trading days** (`2024-01-02` to `2026-06-30`, ~**1.72M SZSE stock-days**), with separate exchange-rule handling for SZSE raw submissions and SSE order reconstruction.
+- **Native C++ / Python Pipeline**:
+  - [`lv2_snapshot_workspace/native`](lv2_snapshot_workspace/native) & [`lv2_snapshot_workspace/src/snapshot`](lv2_snapshot_workspace/src/snapshot): Native C++ Doris streaming gateway (adaptive code-range pagination, MySQL binary page parsing, bounded SQL concurrency), exchange-rule-verified L2 order-book replay, and daily resumable schedulers.
+  - [`因子/algobench`](因子/algobench), [`因子/lowlat`](因子/lowlat), [`因子/clusterlob`](因子/clusterlob): Behavioral evidence extraction, two-pass frozen calibration (fit once over 601 days, freeze read-only parameter bundles), formal daily factor generation, and LightGBM 15-fold expanding-window causal evaluation.
+- **Engineering Rigor**:
+  - **5,596 passing regression tests** (full remediation suite verified Oct 2026), hash-verified daily checkpoints for crash recovery, and trading-hours execution guards (`scripts/run_guarded.py`).
+  - Extensive design & audit trail: ~220 dated task plans ([`PLAN/`](PLAN)), ~350 monthly research & verification reports ([`reports/`](reports)), decision logs ([`decisions/`](decisions)), and human/AI-agent operational specs ([`AGENTS.md`](AGENTS.md)).
+- **Note on Data**: Raw Level-2 tick data belongs to the firm and is processed exclusively on internal servers; this repository contains source code, C++/Python engines, plans, reports, and verification artifacts.
+
+---
+
 # 思瑞投资：L2 算法单关注度研究
 
 2026 年 6 月起在思瑞投资实习期间的研究代码。研究用沪深 A 股 Level-2 逐笔数据，从订单的挂单、撤单、补单和成交行为里找出呈现算法化执行特征的订单，把这类订单在一只股票上的占比构造成“算法单关注度”因子，检验它对开盘后短期收益的预测能力。
