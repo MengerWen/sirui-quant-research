@@ -25,13 +25,13 @@ mkdir -p "$NUMBA_CACHE_DIR" "$MPLCONFIGDIR" "$TMPDIR" "$HOT_ROOT/progress"
 guard_stage() {
   local stage="$1"; shift
   python scripts/run_guarded.py --name "dm-${stage}-$(date +%s)" --memory-max 100G \
-    --manifest-out "$RUN_ROOT/${stage}_guard_manifest.json" --log "$RUN_ROOT/${stage}.log" \
+    --manifest-pointer --manifest-out "$RUN_ROOT/${stage}_guard_manifest.json" --log "$RUN_ROOT/${stage}.log" \
     --lock-name heavy_task --watchdog-timeout 900 --watchdog-check-interval 30 \
     --watchdog-path "$HOT_ROOT/progress/heartbeat.json" --watchdog-cpu-progress -- "$@"
 }
 if [[ "$MODE" = single-day ]]; then
   python scripts/run_guarded.py --name "dm-single-$(date +%s)" --memory-max 100G \
-    --manifest-out "$RUN_ROOT/guard_manifest.json" --log "$RUN_ROOT/formal.log" \
+    --manifest-pointer --manifest-out "$RUN_ROOT/guard_manifest.json" --log "$RUN_ROOT/formal.log" \
     --lock-name heavy_task --watchdog-timeout 900 --watchdog-check-interval 30 \
     --watchdog-path "$HOT_ROOT/progress/heartbeat.json" --watchdog-cpu-progress -- \
     python scripts/run_open5m_depth_match_performance_gate.py --expected-revision "$EXPECTED_REVISION" \

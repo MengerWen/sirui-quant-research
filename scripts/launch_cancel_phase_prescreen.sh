@@ -57,7 +57,7 @@ test -z "\$(git status --porcelain=v1)"
 launcher_start=\$(date +%s%N)
 set +e
 python scripts/run_guarded.py --name "$run_id" --memory-max 100G \\
-  --manifest-out "$root/guard_manifest.path" --log "$root/formal.log" --lock-name heavy_task \\
+  --manifest-pointer --manifest-out "$root/guard_manifest.path" --log "$root/formal.log" --lock-name heavy_task \\
   --watchdog-timeout 900 --watchdog-check-interval 30 --watchdog-path "$hot/progress.json" --watchdog-cpu-progress \\
   -- python scripts/run_cancel_phase_prescreen.py --mode day --date 2026-06-30 \\
   --expected-revision "$revision" --output "$root/output" --scratch "$scratch" \\

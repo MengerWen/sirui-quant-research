@@ -313,7 +313,7 @@ def _run_test(args: argparse.Namespace) -> int:
         name,
         "--memory-max",
         args.memory_max,
-        "--manifest-out",
+        "--manifest-pointer", "--manifest-out",
         str(manifest_pointer),
         "--log",
         str(guard_log),

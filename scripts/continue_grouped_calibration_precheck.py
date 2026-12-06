@@ -185,7 +185,7 @@ print(json.dumps(out))
             prefix += ("export SIRUI_PRECHECK_FIT_SOLVER=" + shlex.quote(self.execution["fit_solver"])
                        + " SIRUI_PRECHECK_MECHANISM_SOLVER=" + shlex.quote(self.execution["mechanism_solver"]) + "\n")
         script = prefix + (f"python scripts/run_guarded.py --name gc-{stage}-{self.args.revision[:8]} --memory-max 100G "
-                          f"--manifest-out {shlex.quote(pointer)} --log {shlex.quote(log)} --lock-name heavy_task "
+                          f"--manifest-pointer --manifest-out {shlex.quote(pointer)} --log {shlex.quote(log)} --lock-name heavy_task "
                           f"--watchdog-timeout 7200 --watchdog-check-interval 30 --watchdog-path {r}/progress.json "
                           f"--watchdog-cpu-progress -- {business}\n"
                           f"cp \"$(cat {shlex.quote(pointer)})\" {r}/{guard}\n")

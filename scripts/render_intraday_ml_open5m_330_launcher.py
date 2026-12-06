@@ -47,7 +47,7 @@ printf '%s\\n' "$RUN_ID" > "$HOT_ROOT/OWNER"
 exec {python} scripts/run_guarded.py \\
   --name "$RUN_ID" \\
   --memory-max {memory_max} \\
-  --manifest-out "$RUN_ROOT/guard_manifest.json" \\
+  --manifest-pointer --manifest-out "$RUN_ROOT/guard_manifest.json" \\
   --log "$RUN_ROOT/formal.log" \\
   --lock-name heavy_task \\
   --watchdog-timeout {watchdog_timeout} \\

@@ -65,7 +65,7 @@ class Admission:
         log = hot/'command.log'
         with log.open('w') as stream:
             run = subprocess.run([sys.executable, 'scripts/run_guarded.py', '--name', 'v7-'+name,
-                '--memory-max', '100G', '--cpu-quota', '1600%', '--manifest-out', str(guard_path),
+                '--memory-max', '100G', '--cpu-quota', '1600%', '--manifest-pointer', '--manifest-out', str(guard_path),
                 '--watchdog-cpu-progress', '--watchdog-timeout', '600', '--', *command],
                 env=env, stdout=stream, stderr=subprocess.STDOUT)
         if not guard_path.is_file():

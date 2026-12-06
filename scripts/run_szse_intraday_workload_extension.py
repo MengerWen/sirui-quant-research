@@ -200,7 +200,7 @@ def run_wave(args, plan, publication, wave, days, label, deadline=None):
         command[:0] = ['timeout', '--kill-after=10s', f'{seconds}s']
     guard = [sys.executable, 'scripts/run_guarded.py', '--name', f'szse683-{label}', '--cpu-quota', '1600%',
              '--memory-max', '100G', '--memory-swap-max', '0', '--lock-name', 'szse_intraday_preflight_opt',
-             '--manifest-out', str(attempt / 'guard.txt'), '--log', str(attempt / 'run.log')]
+             '--manifest-pointer', '--manifest-out', str(attempt / 'guard.txt'), '--log', str(attempt / 'run.log')]
     event('phase_start', phase=label, dates=len(days), output=str(root))
     try:
         status = subprocess.call([*guard, '--', *command])

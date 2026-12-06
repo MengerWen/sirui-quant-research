@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -ne 2 && $# -ne 4 ]]; then
-  echo "Usage: start_wangly_result_server.sh RUN_ROOT BEARER_TOKEN [--direction wangly-to-wenjie|wenjie-to-wangly]" >&2
+if [[ $# -ne 1 && $# -ne 3 ]]; then
+  echo "Usage: start_wangly_result_server.sh RUN_ROOT [--direction wangly-to-wenjie|wenjie-to-wangly] (token on stdin)" >&2
   exit 2
 fi
 
 run_root=$1
-token=$2
-direction=${4:-wangly-to-wenjie}
-if [[ $# -eq 4 && $3 != --direction ]]; then exit 2; fi
+direction=${3:-wangly-to-wenjie}
+if [[ $# -eq 3 && $2 != --direction ]]; then exit 2; fi
 case "$direction" in
   wangly-to-wenjie) bind=192.168.209.22; expected_client=192.168.209.21 ;;
   wenjie-to-wangly) bind=192.168.209.21; expected_client=192.168.209.22 ;;
@@ -24,7 +23,7 @@ openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 1 \
   -addext "subjectAltName=IP:$bind" \
   -keyout "$temporary/private-key.pem" \
   -out "$temporary/certificate.pem" \
-  >/dev/null 2>&1
+  </dev/null >/dev/null 2>&1
 chmod 600 "$temporary/private-key.pem"
 
 spki_pin=$(
@@ -39,5 +38,5 @@ python3 "$script_root/serve_wangly_result.py" \
   --certificate "$temporary/certificate.pem" \
   --private-key "$temporary/private-key.pem" \
   --spki-pin "sha256//$spki_pin" \
-  --token "$token" \
+  --token-stdin \
   --bind "$bind" --expected-client "$expected_client"

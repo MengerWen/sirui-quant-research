@@ -237,7 +237,7 @@ GUARD_LOG="$STUDY_ROOT/logs/panel.log"
 python scripts/run_guarded.py \
   --name "formal_response_full_${SHORT_REVISION}" \
   --memory-max 100G \
-  --manifest-out "$GUARD_POINTER" \
+  --manifest-pointer --manifest-out "$GUARD_POINTER" \
   --log "$GUARD_LOG" \
   --watchdog-timeout 7200 \
   --watchdog-check-interval 30 \

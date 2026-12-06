@@ -56,7 +56,7 @@ guarded() {
     --name "directional_${stage}_${RUN_ID: -8}" \
     --memory-max 100G \
     --lock-name heavy_task \
-    --manifest-out "$guard_manifest" \
+    --manifest-pointer --manifest-out "$guard_manifest" \
     --log "$stage_log" \
     --poll-interval 1 \
     --watchdog-timeout 7200 \

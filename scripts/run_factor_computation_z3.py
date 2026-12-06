@@ -59,7 +59,7 @@ def command(body, *, label):
         '--name', label, '--memory-max', '100G', '--memory-swap-max', '0',
         '--cpu-quota', '1600%', '--lock-name', 'heavy_task', '--trading-window', 'freeze',
         '--watchdog-cpu-progress', '--watchdog-timeout', '600', '--watchdog-check-interval', '30',
-        '--manifest-out', str(pointer), '--log', str(CONTROL / (label + '.log')),
+        '--manifest-pointer', '--manifest-out', str(pointer), '--log', str(CONTROL / (label + '.log')),
         '--', sys.executable, *map(str, body)], cwd=ROOT, check=True)
     guard = Path(pointer.read_text().strip())
     if json.loads(guard.read_text()).get('exit_code') != 0:

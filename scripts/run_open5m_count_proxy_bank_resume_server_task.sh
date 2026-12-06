@@ -83,7 +83,7 @@ python -u scripts/run_guarded.py \
   --name "open5m_proxy_bank_panel_resume_$SHORT_REVISION" \
   --memory-max 100G \
   --lock-name heavy_task \
-  --manifest-out "$FORMAL_GUARD_POINTER" \
+  --manifest-pointer --manifest-out "$FORMAL_GUARD_POINTER" \
   --log "$FORMAL_LOG" \
   --watchdog-timeout 7200 \
   --watchdog-check-interval 30 \
@@ -121,7 +121,7 @@ python -u scripts/run_guarded.py \
   --name "open5m_proxy_bank_evaluation_resume_$SHORT_REVISION" \
   --memory-max 100G \
   --lock-name heavy_task \
-  --manifest-out "$EVALUATION_GUARD_POINTER" \
+  --manifest-pointer --manifest-out "$EVALUATION_GUARD_POINTER" \
   --log "$EVALUATION_LOG" \
   --watchdog-timeout 7200 \
   --watchdog-check-interval 30 \

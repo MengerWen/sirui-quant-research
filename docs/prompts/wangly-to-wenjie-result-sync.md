@@ -16,6 +16,7 @@
 - 本地协调器：`scripts/transfer_wangly_result.py`
 
 边界：
+- 此流程仅适用于已批准的公司服务器内网直传；本机只协调。任何服务器出机回传本机或外部目的地的结果字节须独立审批，服从出口监控，不以本流程绕开。
 - 只同步已完成、已停止写入的结果，不同步正在运行的中间状态。
 - 不建立服务器间 SSH，不复制堡垒机密钥、GitHub deploy key、密码、数据库配置或其他凭据。
 - 不经 GitHub 传计算结果；GitHub 只用于代码和 revision 身份。
@@ -45,7 +46,7 @@
    ```powershell
    python scripts/transfer_wangly_result.py "$env:RELATIVE_RUN" "$env:BUSINESS_REVISION"
    ```
-   协调器应让 `wenjie` 经两台服务器的内网连接直接拉取单条 tar 流，校验证书 SPKI 和一次性 token；不要改用 scp、本地中转或无校验下载。
+   协调器应让 `wenjie` 经两台服务器的内网连接直接拉取单条 tar 流，校验证书 SPKI 和一次性 token；token 只通过 stdin 送给服务端及 curl 配置，不进入 argv 或日志。两端已部署的发送端脚本和本地协调器必须同一协议版本；不兼容即停止，不回退到明文 argv 或未经审批的本机中转。
 5. 传输成功必须同时满足：
    - 来源发布合同重新全量验证通过；
    - 目标普通文件集合、目录集合、逐文件字节数和逐文件 SHA-256 与来源 manifest 完全一致；

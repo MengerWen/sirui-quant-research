@@ -8,6 +8,7 @@ import hmac
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 from pathlib import Path
+import re
 import ssl
 import subprocess
 import sys
@@ -142,7 +143,8 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--certificate", required=True, type=Path)
     parser.add_argument("--private-key", required=True, type=Path)
     parser.add_argument("--spki-pin", required=True)
-    parser.add_argument("--token", required=True)
+    parser.add_argument("--token-stdin", required=True, action="store_true",
+                        help="read the one-time 256-bit bearer token from stdin")
     parser.add_argument("--bind", default="192.168.209.22")
     parser.add_argument("--expected-client", default="192.168.209.21")
     parser.add_argument("--timeout-seconds", type=int, default=3600)
@@ -152,12 +154,15 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        token = sys.stdin.readline(128).rstrip("\r\n")
+        if re.fullmatch(r"[A-Za-z0-9_-]{43}", token) is None:
+            raise ValueError("invalid bearer token received on stdin")
         result = serve(
             run_root=args.run_root,
             certificate=args.certificate,
             private_key=args.private_key,
             spki_pin=args.spki_pin,
-            token=args.token,
+            token=token,
             bind=args.bind,
             expected_client=args.expected_client,
             timeout_seconds=args.timeout_seconds,

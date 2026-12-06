@@ -4,11 +4,44 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import sys
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import prepare_server_environment as environment
+
+
+def test_startup_packages_include_runtime_science_dependencies():
+    assert {"numpy", "pyarrow", "setuptools", "pandas", "scipy", "lightgbm", "rqdatac"} <= set(environment.STARTUP_PACKAGES)
+    assert environment.MINIO_ALIASES == {"wenjie": "quota", "wangly": "sirui-wangly"}
+
+
+@pytest.mark.parametrize("settings,expected", [
+    ({}, "2|4|8|1"),
+    ({"SIRUI_EXTRACT_WORKERS": "1"}, "1|4|12|1"),
+    ({"SIRUI_EXTRACT_WORKERS": "0"}, "0|4|16|1"),
+    ({"SIRUI_WORKER_INTERNAL_THREADS": "2"}, "2|4|4|2"),
+    ({"SIRUI_COMPUTE_WORKERS": "16"}, None),
+    ({"SIRUI_CPU_QUOTA": "17"}, None),
+])
+def test_shell_cpu_budget(settings, expected, tmp_path):
+    git = shutil.which("git")
+    bash = Path(git).parent.parent / "bin/bash.exe" if os.name == "nt" and git else Path(shutil.which("bash") or "missing")
+    if not bash.is_file():
+        pytest.skip("Bash not installed")
+    script = tmp_path / "server-env.sh"
+    script.write_text((environment.ROOT / "scripts/server-env.sh").read_text(encoding="utf-8"), encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("SIRUI_")}
+    env.update(SIRUI_VENV="", **settings)
+    command = 'source ./server-env.sh || exit $?; printf "%s|%s|%s|%s" "$SIRUI_EXTRACT_WORKERS" "$SIRUI_PARSER_THREADS_PER_STREAM" "$SIRUI_COMPUTE_WORKERS" "$SIRUI_WORKER_INTERNAL_THREADS"'
+    result = subprocess.run([str(bash), "-c", command], cwd=tmp_path, env=env, capture_output=True, text=True)
+    if expected is None:
+        assert result.returncode == 2 and "CPU budget exceeded" in result.stderr
+    else:
+        assert result.returncode == 0 and result.stdout == expected
+
+
 from run_guarded import _build_parser
 
 
@@ -31,6 +64,7 @@ def test_environment_build_satisfies_guard_contract(tmp_path):
     arguments = environment.guard_arguments(tmp_path)
     parsed = _build_parser().parse_args(arguments)
     assert parsed.manifest_out.parent == tmp_path
+    assert parsed.manifest_out.suffix == ".json" and not parsed.manifest_pointer
     assert parsed.trading_window == "freeze" and parsed.memory_swap_max == "0"
     assert parsed.memory_max == "32G" and parsed.cpu_quota == "1600%"
     assert parsed.command[-1] == "--build"

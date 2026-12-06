@@ -296,7 +296,12 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--memory-high")
     parser.add_argument("--memory-swap-max", default="0")
     parser.add_argument("--cpu-quota")
-    parser.add_argument("--manifest-out", type=Path, required=True)
+    parser.add_argument("--manifest-out", type=Path, required=True,
+                        help="write the sole JSON receipt at this exact path")
+    parser.add_argument("--manifest-pointer", action="store_true",
+                        help="explicit legacy contract: write a receipt under the output root and a text pointer")
+    parser.add_argument("--repo-root", type=Path, default=None,
+                        help="checkout whose Git identity is recorded (default: this script's repository)")
     parser.add_argument("--poll-interval", type=_positive_float, default=0.5)
     parser.add_argument("--log", type=Path)
     parser.add_argument("--lock-name", type=_name, default="heavy_task")
@@ -865,6 +870,58 @@ def _acquire_lock(path: Path) -> GuardLock:
         handle.close()
         raise LockBusyError(f"guard lock is busy: {path}") from exc
     return GuardLock(handle)
+
+
+def _server_lock_paths(home: Path, runtime: Path, name: str) -> list[Path]:
+    """One account-local heavy slot, with a bridge to old Python/native guards."""
+    legacy = home / "hdd-store/scratch/sirui/locks"
+    paths = [runtime / "sirui-locks/heavy_task.lock", legacy / "heavy_task.lock"]
+    if name != "heavy_task":
+        paths.append(legacy / f"{name}.lock")
+    return paths
+
+
+def _server_home() -> Path | None:
+    if sys.platform != "linux":
+        return None
+    import pwd
+    home = Path(pwd.getpwuid(os.getuid()).pw_dir)
+    return home if home in (Path("/home/wenjie"), Path("/home/wangly")) else None
+
+
+def _guard_lock_paths(scratch: Path, name: str) -> list[Path]:
+    home = _server_home()
+    if home is None:
+        return [scratch / "locks" / f"{name}.lock"]
+    # Ignore task-local XDG/SCRATCH overrides for the account-wide mutex.
+    runtime = Path(f"/run/user/{os.getuid()}")
+    info = runtime.stat()
+    if not runtime.is_dir() or runtime.is_symlink() or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise GuardError(f"unsafe account runtime directory: {runtime}")
+    local = runtime / "sirui-locks"
+    local.mkdir(mode=0o700, exist_ok=True)
+    info = local.stat()
+    if not local.is_dir() or local.is_symlink() or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise GuardError(f"unsafe account lock directory: {local}")
+    paths = _server_lock_paths(home, runtime, name)
+    # For a caller carrying an old explicit scratch setting, also hold that
+    # legacy lock through execution. Never replace the canonical account lock.
+    legacy_override = scratch / "locks" / f"{name}.lock"
+    if legacy_override not in paths:
+        paths.append(legacy_override)
+    return paths
+
+
+def _acquire_guard_locks(paths: Sequence[Path]) -> list[GuardLock]:
+    locks = []
+    try:
+        for path in paths:
+            locks.append(_acquire_lock(path))
+        return locks
+    except BaseException:
+        for lock in reversed(locks):
+            lock.close()
+        raise
 
 
 def _pump(
@@ -1991,9 +2048,10 @@ def _run_fallback(
         _ACTIVE_STOP = None
 
 
-def _git_revision() -> str:
+def _git_revision(repo_root: Path) -> str:
     completed = subprocess.run(
-        ["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"],
+        ["git", "-C", str(repo_root), "rev-parse", "HEAD"],
+        env={**os.environ, "GIT_NO_LAZY_FETCH": "1"},
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
         text=True,
@@ -2008,11 +2066,13 @@ def _manifest_base(
     parent_snapshot: dict[str, Any],
     start_ts: str,
 ) -> dict[str, Any]:
+    repo_root = (args.repo_root or REPO_ROOT).resolve()
     return {
         "name": args.name,
         "argv": command,
         "lock_name": args.lock_name,
-        "git_revision": _git_revision(),
+        "repo_root": str(repo_root),
+        "git_revision": _git_revision(repo_root),
         "hostname": socket.gethostname(),
         "mode": None,
         "start_ts": start_ts,
@@ -2146,7 +2206,7 @@ def _resource_violation(manifest: dict[str, Any]) -> bool:
 
 
 def _atomic_write_manifest(path: Path, manifest: dict[str, Any]) -> None:
-    if path.exists():
+    if os.path.lexists(path):
         raise GuardError(f"refusing to overwrite guard manifest: {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.parent / f".atomic-{uuid.uuid4().hex[:12]}.tmp"
@@ -2162,8 +2222,12 @@ def _publish_manifest(
     manifest_out: Path,
     manifest: dict[str, Any],
 ) -> None:
+    if manifest_path.resolve() == manifest_out.resolve():
+        _atomic_write_manifest(manifest_out, manifest)
+        print(f"GUARD_MANIFEST={manifest_out.resolve()}", file=sys.stderr)
+        return
     _atomic_write_manifest(manifest_path, manifest)
-    if manifest_out.exists():
+    if os.path.lexists(manifest_out):
         raise GuardError(f"refusing to overwrite --manifest-out: {manifest_out}")
     _atomic_write_text(manifest_out, f"{manifest_path.resolve()}\n")
     print(f"GUARD_MANIFEST={manifest_path.resolve()}", file=sys.stderr)
@@ -2229,7 +2293,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--memory-swap-max must be zero for this project")
     if args.cpu_quota is not None and re.fullmatch(r"[1-9][0-9]*%", args.cpu_quota) is None:
         parser.error("--cpu-quota must be a positive whole-number percentage")
-    if args.manifest_out.exists():
+    if os.path.lexists(args.manifest_out):
         parser.error("--manifest-out already exists")
     if args.log is not None and args.log.exists():
         parser.error("--log already exists")
@@ -2241,18 +2305,29 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"guard preflight failed: {exc}", file=sys.stderr)
         return 2
 
-    scratch = Path(
-        os.environ.get("SIRUI_SCRATCH_ROOT", REPO_ROOT / ".local-output" / "scratch")
-    )
-    output = Path(
-        os.environ.get("SIRUI_OUTPUT_ROOT", REPO_ROOT / ".local-output" / "outputs")
-    )
-    lock_path = scratch / "locks" / f"{args.lock_name}.lock"
+    home = _server_home()
+    scratch_default = home / "hdd-store/scratch/sirui" if home else REPO_ROOT / ".local-output/scratch"
+    output_default = home / "hdd-store/outputs/sirui" if home else REPO_ROOT / ".local-output/outputs"
+    scratch = Path(os.environ.get("SIRUI_SCRATCH_ROOT", scratch_default))
+    output = Path(os.environ.get("SIRUI_OUTPUT_ROOT", output_default))
+    if home:
+        os.environ.setdefault("SIRUI_SCRATCH_ROOT", str(scratch))
+        os.environ.setdefault("SIRUI_OUTPUT_ROOT", str(output))
+        if args.cpu_quota is not None and int(args.cpu_quota[:-1]) > 1600:
+            parser.error("--cpu-quota cannot exceed the 16-core account quota")
+    if args.repo_root is not None:
+        target = args.repo_root.resolve()
+        if not (target / ".git").exists() or not _git_revision(target):
+            parser.error("--repo-root must identify a Git checkout with a readable HEAD")
     try:
-        guard_lock = _acquire_lock(lock_path)
+        lock_paths = _guard_lock_paths(scratch, args.lock_name)
+        guard_locks = _acquire_guard_locks(lock_paths)
     except LockBusyError as exc:
         print(str(exc), file=sys.stderr)
         return 3
+    except (OSError, GuardError) as exc:
+        print(f"guard lock preflight failed: {exc}", file=sys.stderr)
+        return 2
 
     try:
         mode = "pending"
@@ -2264,9 +2339,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             / "reports"
             / "guard"
             / f"{args.name}_{stamp}_{unique}.json"
-        )
+        ) if args.manifest_pointer else args.manifest_out
         start_ts = _utc_now()
         manifest = _manifest_base(args, command, parent_snapshot, start_ts)
+        manifest["lock_paths"] = [str(path) for path in lock_paths]
         previous_handlers = _install_signal_handlers()
         try:
             if args.trading_window == "freeze":
@@ -2312,7 +2388,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 4
         return guard_exit_code
     finally:
-        guard_lock.close()
+        for guard_lock in reversed(guard_locks):
+            guard_lock.close()
 
 
 if __name__ == "__main__":

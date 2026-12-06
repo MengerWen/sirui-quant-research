@@ -65,7 +65,7 @@ def main():
                     f"end=time.process_time()+{seconds}; exec('while time.process_time()<end: pass'); " +
                     ("client.wait(); " if case == "mysql" else "") + "sys.exit(7)")
         argv = [sys.executable, "scripts/run_guarded.py", "--name", name, "--memory-max", "128M",
-                "--manifest-out", str(pointer), "--lock-name", name, "--poll-interval", "0.1",
+                "--manifest-pointer", "--manifest-out", str(pointer), "--lock-name", name, "--poll-interval", "0.1",
                 "--watchdog-timeout", "8", "--watchdog-check-interval", "1", "--watchdog-cpu-progress",
                 "--watchdog-cpu-min-delta-seconds", "0.1", "--trading-test-window", freeze.isoformat(), thaw.isoformat(),
                 "--trading-test-drain-seconds", "1", "--", sys.executable, "-c", cpu_code]

@@ -51,7 +51,7 @@ def main():
         thaw = freeze + timedelta(seconds=7 if case == "orphan_pause_cap" else 15)
         child = child_program(clock_log)
         argv = [sys.executable, "scripts/run_guarded.py", "--name", name, "--memory-max", "128M",
-                "--lock-name", name, "--manifest-out", str(pointer), "--poll-interval", "0.1",
+                "--lock-name", name, "--manifest-pointer", "--manifest-out", str(pointer), "--poll-interval", "0.1",
                 "--watchdog-timeout", "8", "--watchdog-check-interval", "1", "--watchdog-cpu-progress",
                 "--watchdog-cpu-min-delta-seconds", "0.1", "--trading-test-window", freeze.isoformat(), thaw.isoformat()]
         if case in ("missing_freeze", "missing_thaw", "orphan_pause_cap"):

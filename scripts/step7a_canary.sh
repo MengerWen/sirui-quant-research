@@ -36,7 +36,7 @@ GUARD_LOG="$CANARY_RUN_DIR/logs/panel.log"
 python scripts/run_guarded.py \
   --name "step7a_canary_$(git rev-parse --short HEAD)" \
   --memory-max 100G \
-  --manifest-out "$GUARD_POINTER" \
+  --manifest-pointer --manifest-out "$GUARD_POINTER" \
   --log "$GUARD_LOG" \
   --watchdog-timeout 7200 \
   --watchdog-path "$CANARY_OUTPUT_ROOT/performance/query_telemetry.jsonl" \

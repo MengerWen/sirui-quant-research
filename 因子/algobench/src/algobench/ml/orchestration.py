@@ -565,7 +565,7 @@ def render_launcher(
   --name "$RUN_ID" --cpu-quota {int(cpu['scope_quota_cores']) * 100}% \\
   --memory-high {q(str(memory['memory_high']))} --memory-max {q(str(memory['memory_max']))} \\
   --memory-swap-max {q(str(memory['swap_max']))} \\
-  --manifest-out "$RUN_ROOT/guard_manifest.json" --log "$RUN_ROOT/formal.log" \\
+  --manifest-pointer --manifest-out "$RUN_ROOT/guard_manifest.json" --log "$RUN_ROOT/formal.log" \\
   --lock-name {q(lock_name)} --watchdog-timeout {spec.timeout} --watchdog-check-interval 30 \\
   --watchdog-path "$RUN_ROOT/progress/{stage}.json" --watchdog-cpu-progress -- \\
   {command}'''

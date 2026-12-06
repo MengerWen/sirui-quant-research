@@ -504,7 +504,7 @@ if [[ "$PREPARATION_EXIT_CODE" -eq 0 ]]; then
     --name evaluation_full_resume \
     --memory-max 100G \
     --lock-name heavy_task \
-    --manifest-out "$GUARD_POINTER" \
+    --manifest-pointer --manifest-out "$GUARD_POINTER" \
     --log "$FORMAL_LOG" \
     --poll-interval 1 \
     --watchdog-timeout 7200 \
@@ -613,7 +613,7 @@ PY
       --name "$NOTEBOOK_GUARD_NAME" \
       --memory-max 100G \
       --lock-name heavy_task \
-      --manifest-out "$NOTEBOOK_GUARD_POINTER" \
+      --manifest-pointer --manifest-out "$NOTEBOOK_GUARD_POINTER" \
       --log "$CONTINUATION_ROOT/logs/$NOTEBOOK_GUARD_NAME.log" \
       --poll-interval 1 \
       --watchdog-timeout 7200 \

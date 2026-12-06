@@ -186,7 +186,7 @@ guarded() {
     --name "$name" \
     --memory-max 100G \
     --lock-name heavy_task \
-    --manifest-out "$GUARD_ROOT/$stage.manifest_path" \
+    --manifest-pointer --manifest-out "$GUARD_ROOT/$stage.manifest_path" \
     --log "$LOG_ROOT/$stage.log" \
     --poll-interval 1 \
     --watchdog-timeout 7200 \
