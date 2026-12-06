@@ -135,12 +135,13 @@ int main(int argc,char** argv){
     try{
         if(argc==2&&std::string_view(argv[1])=="--selftest"){selftest();return 0;}
         if(argc<11||std::string_view(argv[9])!="--max-date"||std::string_view(argv[10])!=cutoff)
-            throw std::runtime_error("d5-ledger projection work cfg buy.scores sell.scores|- prequotes|- out.csv workers --max-date 2025-09-30 [--allow-missing-warmup] [--min-periods N]");
+            throw std::runtime_error("d5-ledger projection work cfg buy.scores sell.scores|- prequotes|- out.csv workers --max-date 2025-09-30 [--sz-only] [--allow-missing-warmup] [--min-periods N]");
         unsigned workers=std::stoi(argv[8]);if(workers<1||workers>8)throw std::runtime_error("D5 WSL lease");
-        bool require_warmup=true; unsigned min_periods=capacity_min_periods;
+        bool require_warmup=true,sz_only=false; unsigned min_periods=capacity_min_periods;
         for(int i=11;i<argc;++i) {
             const std::string_view flag=argv[i];
             if(flag=="--allow-missing-warmup")require_warmup=false;
+            else if(flag=="--sz-only")sz_only=true;
             else if(flag=="--min-periods"&&i+1<argc){
                 const auto value=std::stoi(argv[++i]);
                 if(value<1||value>int(capacity_lookback))throw std::runtime_error("Invalid capacity min periods");
@@ -148,9 +149,11 @@ int main(int argc,char** argv){
             } else throw std::runtime_error("Unknown D5 option");
         }
         const Paths work=argv[2];const auto a=specs(argv[3]);
+        if(sz_only && std::any_of(a.begin(),a.end(),[](const Spec& spec){return !spec.sz_only;}))
+            throw std::runtime_error("SZ-only loader cannot run joint account");
         if(require_warmup && std::any_of(a.begin(),a.end(),[](const Spec& spec){return !spec.sz_only;}))
             throw std::runtime_error("Joint steady state requires signed same-token SSE June capacity; diagnostic override required");
-        const auto p=w1::load(argv[1],work,cutoff,min_periods,require_warmup);Keys keys(p,work);
+        const auto p=w1::load(argv[1],work,cutoff,min_periods,require_warmup,sz_only);Keys keys(p,work);
         std::vector<Input> x(p.days.size());
         for(auto& i:x){for(auto& z:i.score)z.assign(p.sz,w1::nan);for(auto& z:i.buy_scores)z.assign(p.markets.size(),w1::nan);for(auto& z:i.sell_scores)z.assign(p.markets.size(),w1::nan);i.pre_bid.assign(p.markets.size(),w1::nan);i.pre_ask=i.pre_bid;}
         load_scores(p,keys,x,argv[4],true);if(std::string_view(argv[5])!="-")load_scores(p,keys,x,argv[5],false);

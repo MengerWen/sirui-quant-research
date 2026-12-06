@@ -18,7 +18,8 @@ using Paths = std::filesystem::path;
 constexpr double nan = std::numeric_limits<double>::quiet_NaN();
 
 Panel load(const Paths& projection, const Paths& work, std::string_view max_date = {},
-           unsigned min_periods = capacity_min_periods, bool require_warmup = false) {
+           unsigned min_periods = capacity_min_periods, bool require_warmup = false,
+           bool sz_only = false) {
     Panel p;
     std::ifstream codes(work/"codes.txt");
     for (std::string code; codes>>code;) ++p.sz;
@@ -33,6 +34,9 @@ Panel load(const Paths& projection, const Paths& work, std::string_view max_date
         std::adjacent_find(dates.begin(),dates.end())!=dates.end()))
         throw std::runtime_error("Dev-only W1 calendar violation");
     if(dates.empty())throw std::runtime_error("Empty W1 calendar");
+    if(sz_only && max_date!="2025-09-30")throw std::runtime_error("SZ-only requires Dev fence");
+    if(sz_only && std::any_of(markets.begin(),markets.end(),[](Market m){return m!=Market::szse;}))
+        throw std::runtime_error("SZ-only roster contains non-SZ instrument");
     auto warmup=read_capacity_warmup(work,p.sz,dates.front());
     if(require_warmup && warmup.size()<min_periods)
         throw std::runtime_error("Signed capacity warmup missing/insufficient; diagnostic override required");
@@ -46,13 +50,19 @@ Panel load(const Paths& projection, const Paths& work, std::string_view max_date
         p.days.back().date!="2026-10-30")) throw std::runtime_error("W1 calendar");
     std::ifstream in(work/"w1-extra.bin",std::ios::binary);
     uint32_t nd,sz,sh; read_exact(in,nd); read_exact(in,sz); read_exact(in,sh);
-    if (nd!=p.days.size() || sz!=p.sz || sh!=1026) throw std::runtime_error("W1 joined shape");
+    if (nd!=p.days.size() || sz!=p.sz || sh!=(sz_only?0u:1026u)) throw std::runtime_error("W1 joined shape");
     const unsigned n=sz+sh;
     // June payload is keyed only by real Shenzhen code. The Shanghai token
     // namespace has no signed June crosswalk: keep that history missing.
     const std::array<double,4> unavailable{nan,nan,nan,nan};
     for(auto& historical:warmup)historical.resize(n,unavailable);
-    p.markets=read_markets(work/"joint-codes.txt",n);
+    p.markets=sz_only?markets:read_markets(work/"joint-codes.txt",n);
+    std::ifstream external;
+    if(sz_only) {
+        external.open(work/"index2000.bin",std::ios::binary);
+        uint32_t count;read_exact(external,count);
+        if(count!=nd)throw std::runtime_error("SZ-only external benchmark shape");
+    }
     std::vector<double> marks(n);
     for (auto& d:p.days) {
         char stamp[10]; read_exact(in,stamp);
@@ -85,11 +95,24 @@ Panel load(const Paths& projection, const Paths& work, std::string_view max_date
             }
             if(positive(r[close_mark])) marks[i]=r[close_mark];
         }
-        if (members<1950 || members>2000 || covered/members<.98)
-            throw std::runtime_error("Joint mark support "+d.date);
-        d.index_members=members;
-        d.benchmark_return[0]=ret/members; d.benchmark_coverage[0]=covered/members;
+        if(sz_only) {
+            if(!members || covered/members<.98)throw std::runtime_error("SZ mark support "+d.date);
+            char benchmark_date[10];double value;
+            read_exact(external,benchmark_date);read_exact(external,value);
+            if(std::string_view(benchmark_date,10)!=d.date || !std::isfinite(value))
+                throw std::runtime_error("SZ-only external benchmark date/value");
+            d.index_members=members;
+            d.benchmark_return[0]=value;
+            // Joint coverage is not observable in a pure-SZ loader.
+            d.benchmark_coverage[0]=nan;
+        } else {
+            if (members<1950 || members>2000 || covered/members<.98)
+                throw std::runtime_error("Joint mark support "+d.date);
+            d.index_members=members;
+            d.benchmark_return[0]=ret/members; d.benchmark_coverage[0]=covered/members;
+        }
     }
+    if(sz_only && external.peek()!=std::char_traits<char>::eof())throw std::runtime_error("SZ-only trailing benchmark input");
     if(in.peek()!=std::char_traits<char>::eof()) throw std::runtime_error("W1 trailing input");
     // The joined Shanghai projection carried an old strict 20-of-20 median.
     // Recompute both venues from their own signed realized window history,

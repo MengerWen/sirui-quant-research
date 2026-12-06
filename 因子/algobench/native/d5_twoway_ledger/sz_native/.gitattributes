@@ -1,0 +1,3 @@
+stage1a_ledger.cpp -text whitespace=cr-at-eol
+stage1a_inputs.hpp -text whitespace=cr-at-eol,-blank-at-eof
+dev-scalars.json text eol=lf
