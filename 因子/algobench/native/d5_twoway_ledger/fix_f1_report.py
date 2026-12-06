@@ -90,10 +90,19 @@ def compare(old, new, raw, dest):
                 paired_ex_basis_hac=hac([y["net"]-y["IM_basis"]-x["net"]+x["IM_basis"] for x,y in zip(aa,bb)])))
     assert len(rows)==288 and receipt["audit"]["max_trade_date"]=="2025-09-30"
     history=json.loads((dest/"sources.json").read_bytes())["capacity_warmup"]
+    ex924_dates=[x["date"] for x in before[next(iter(wanted))] if v["EX924_FIRST"]<=x["date"]<=v["EX924_LAST"]]
+    assert len(ex924_dates)==6
+    slices={"dev_308":{"included_days":308},
+            "dev_ex20":{"excluded_first_days":20,"included_days":288},
+            "dev_ex924":{"excluded_start":v["EX924_FIRST"],"excluded_end":v["EX924_LAST"],
+                         "inclusive":True,"excluded_days":6,"excluded_dates":ex924_dates,"included_days":302},
+            "dev_ex20_ex924":{"excluded_first_days":20,"excluded_924_days":6,"included_days":282},
+            "same_continuous_ledger":True,"reinitialize_account":False,"select_best_slice":False}
     result=dict(schema="sirui-f1-engineering-baseline-v1",trial_count=0,dev_only_verified=True,
                 seen_stress_blind_touched=False,actual_accounts=72,full_days=308,
                 warmup=history,go_no_go="NO-GO" if not history["available"] else "PENDING_GATE_REVIEW",
-                ex924_dates=[x["date"] for x in before[next(iter(wanted))] if v["EX924_FIRST"]<=x["date"]<=v["EX924_LAST"]],
+                ex924_dates=ex924_dates,slice_contract=slices,
+                retained_core_gate="ex_basis",
                 audit=receipt["audit"],rows=rows,cold_start=starts)
     (dest/"metrics.json").write_text(json.dumps(result,ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding="utf8")
     flat_fields = ["arm", "capital", "period", "days"] + [f"{side}_{f}" for side in ("old", "new", "delta") for f in FIELDS]
