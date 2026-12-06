@@ -97,7 +97,9 @@ def table(data, columns, *, start=None, stop=None, strict=False):
     filters = [("date", ">=", start), ("date", "<=", stop)] if start is not None else None
     t = pq.read_table(BytesIO(data), columns=columns, filters=filters, use_threads=False)
     if filters:
-        require(t["date"].to_pandas().between(start, stop).all(), "logical date fence")
+        # Signed G2 OOF uses dictionary-encoded date categories, which are
+        # unordered in Arrow's pandas conversion. Compare the ISO values.
+        require(t["date"].to_pandas().astype(str).between(start, stop).all(), "logical date fence")
     return t
 
 

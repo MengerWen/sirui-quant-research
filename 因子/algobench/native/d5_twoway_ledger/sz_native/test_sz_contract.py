@@ -33,6 +33,12 @@ def test_exact_dates_and_strict_physical_fence():
     assert observed.to_pandas().equals(pd.DataFrame(dict(date=["2024-07-01"],value=[1.])))
 
 
+def test_dictionary_encoded_signed_dates():
+    b=BytesIO()
+    pq.write_table(pa.table(dict(date=pa.array(["2024-07-01","2025-09-30"]).dictionary_encode(),value=[1.,2.])),b)
+    assert table(b.getvalue(),["date","value"],start="2024-07-01",stop="2025-09-30",strict=True).num_rows==2
+
+
 @pytest.mark.parametrize("path",["../bad","/tmp/bad","a/../bad"])
 def test_source_key_contract(path):
     with pytest.raises(ValueError,match="unsafe source key"):
