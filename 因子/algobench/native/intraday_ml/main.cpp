@@ -1,4 +1,5 @@
 #include "engine.hpp"
+#include "fold_group_scheduler.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -87,6 +88,7 @@ struct Options {
     std::string first, last, evaluate_asof, backend, transform;
     bool resume = false;
     int width = 0;
+    int fold_workers = 1;
     TrainingConfig training;
     AdaConfig ada;
     LightGbmConfig lgbm;
@@ -127,7 +129,8 @@ Options parse(const std::vector<std::string>& args) {
             else if (value == "percentile") options.training.target = Target::percentile;
             else if (value == "relevance") options.training.target = Target::relevance;
             else throw std::runtime_error("target must be robust, percentile or relevance");
-        } else if (name == "--threads") threads = parse_number<int>(value);
+        } else if (name == "--fold-workers") options.fold_workers = parse_number<int>(value);
+        else if (name == "--threads") threads = parse_number<int>(value);
         else if (name == "--history-days") options.training.history_days = parse_number<int>(value);
         else if (name == "--half-life") options.training.half_life = parse_number<double>(value);
         else if (name == "--date-weight-alpha") options.training.date_weight_alpha = parse_number<double>(value);
@@ -170,6 +173,9 @@ Options parse(const std::vector<std::string>& args) {
     } else {
         throw std::runtime_error("backend must be ada or lightgbm");
     }
+    if (options.fold_workers < 1 || options.fold_workers > 16 ||
+        (options.fold_workers > 1 && (options.backend != "lightgbm" || threads != 1)))
+        throw std::runtime_error("parallel folds require CPU LightGBM, one thread per member, and 1..16 fold workers");
     options.ada.rounds = options.lgbm.rounds = rounds;
     options.ada.threads = options.lgbm.threads = threads;
     options.lgbm.quantile = quantile;
@@ -233,6 +239,7 @@ int run(const Options& options) {
     auto audit = output(audit_tmp);
     audit << "{\"schema\":\"sirui_intraday_ml_c1_v1\",\"backend\":" << json(options.backend)
           << ",\"width\":" << options.width << ",\"threads\":" << options.ada.threads
+          << ",\"fold_workers\":" << options.fold_workers
           << ",\"transform\":" << json(options.transform)
           << ",\"prediction_from\":" << json(options.first)
           << ",\"prediction_through\":" << json(options.last)
@@ -257,7 +264,13 @@ int run(const Options& options) {
     audit << "],\"months\":[";
     std::size_t month_count = 0, prediction_rows = 0, evaluated = 0;
     Mean ic, rankic, ndcg, long_return, short_return, spread;
-    for (const auto& month : months) {
+    struct MonthFit {
+        FitResult fit;
+        std::size_t train_rows,train_dates,late_labels,query_groups;
+        double seconds;
+    };
+    using Month=std::map<std::string,std::vector<const Day*>>::value_type;
+    auto fit_month=[&](const Month& month)->MonthFit{
         const auto month_start = Clock::now();
         const auto training = assemble_training(panel, month.first, options.training);
         Matrix input{options.width, {}};
@@ -266,24 +279,47 @@ int run(const Options& options) {
         input.values.reserve(capacity);
         for (const Day* day : month.second)
             input.values.insert(input.values.end(), day->features.values.begin(), day->features.values.end());
-        const auto fit = options.backend == "ada"
+        auto fit = options.backend == "ada"
             ? fit_ada(training, input, options.ada, options.output / (month.first + ".ada"), options.resume)
             : fit_lightgbm(training, input, options.lgbm, options.output / (month.first + ".lgbm"));
+        if (fit.scored && fit.score.size() != input.rows()) throw std::runtime_error("score count differs");
+        return {std::move(fit),training.target.size(),training.dates.size(),training.late_labels,
+                training.groups.size(),elapsed(month_start)};
+    };
+    std::map<std::string,MonthFit> fitted;
+    if(options.fold_workers>1){
+        // Conservative dense-matrix admission in addition to the production
+        // scope's hard memory limit. Tasks retain only scores and scalar metadata.
+        std::uint64_t panel_bytes=0;
+        for(const auto& day:panel.days)panel_bytes+=day.features.values.size()*sizeof(double);
+        if(panel_bytes > 100000000000ULL/(1U+3U*options.fold_workers))
+            throw std::runtime_error("Parallel-fold memory estimate exceeds 100 GB");
+        FoldGroupScheduler schedule(options.fold_workers);
+        std::map<std::string,std::future<MonthFit>> pending;
+        for(const auto& month:months){
+            const auto* item=&month;
+            pending.emplace(month.first,schedule.submit([&,item]{return fit_month(*item);}));
+        }
+        // Wait for all fits before serial, canonical date-order publication.
+        for(auto& item:pending)fitted.emplace(item.first,item.second.get());
+    }
+    for (const auto& month : months) {
+        const auto result=options.fold_workers==1?fit_month(month):std::move(fitted.at(month.first));
+        const auto& fit=result.fit;
         if (fit.scored == 0) {
             std::cout << "{\"status\":\"checkpointed\",\"month\":" << json(month.first)
                       << ",\"reached\":" << fit.reached << "}\n";
             return 75;
         }
-        if (fit.score.size() != input.rows()) throw std::runtime_error("score count differs");
         if (month_count++) audit << ',';
         audit << "{\"month\":" << json(month.first) << ",\"refit_cutoff\":" << json(prior_month_end(month.first))
-              << ",\"train_rows\":" << training.target.size() << ",\"train_dates\":" << training.dates.size()
-              << ",\"late_training_labels\":" << training.late_labels
-              << ",\"query_groups\":" << training.groups.size()
+              << ",\"train_rows\":" << result.train_rows << ",\"train_dates\":" << result.train_dates
+              << ",\"late_training_labels\":" << result.late_labels
+              << ",\"query_groups\":" << result.query_groups
               << ",\"requested_rounds\":" << options.ada.rounds << ",\"reached_rounds\":" << fit.reached
               << ",\"scored_rounds\":" << fit.scored << ",\"termination\":" << json(fit.reason)
               << ",\"assemble_fit_predict_seconds\":";
-        write_number(audit, elapsed(month_start));
+        write_number(audit, result.seconds);
         audit << ",\"daily\":[";
         std::size_t offset = 0;
         for (const Day* day : month.second) {
@@ -356,7 +392,7 @@ int entry(const std::vector<std::string>& args) {
         if (args.size() == 2 && args[1] == "--help") {
             std::cout << "intraday_ml --backend ada|lightgbm --width 330|340|344 --contract columns.csv "
                          "--source name=panel.csv --labels pit.csv --from YYYY-MM-DD --through YYYY-MM-DD "
-                         "--rounds N --output dir [--evaluate-asof YYYY-MM-DDTHH:MM:SS]\n";
+                         "--rounds N --output dir [--evaluate-asof YYYY-MM-DDTHH:MM:SS] [--fold-workers N]\n";
             return 0;
         }
         return c1::run(c1::parse(args));

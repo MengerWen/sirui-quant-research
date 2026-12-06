@@ -1,0 +1,366 @@
+{
+  "task_id": "V4-C2a",
+  "attempt": "f3-repair",
+  "status": "PROPOSED_F3_REPAIR_NO_TRIALS",
+  "locked_at_utc": "2026-12-05T22:15:51.058623+00:00",
+  "preflight_receipt_sha256": "5dd3dab688844f2e286eb02d9585cab1e79c2c7ccb0271306329a971eccf4370",
+  "target_feature_width": 372,
+  "assembled": false,
+  "calendar": {
+    "history_days": 425,
+    "oof_days": 308,
+    "warmup_days": 117,
+    "ex20_days": 288,
+    "max_date": "2025-09-30"
+  },
+  "model": {
+    "members_per_fold_per_channel": 25,
+    "folds": 15,
+    "frozen_capacity_identity": "04de66d3cbd27d3f008e3ed1b23d8da8dc346922dd62371026e832e6a21dd19b",
+    "training_cutoff": "desired>=cutoff cross-day: embargo; matured<cutoff: realized; otherwise due or intraday: D4b causal lower-limit mark strictly before cutoff",
+    "capacity_modes": {
+      "screen_1_2": {
+        "member_count": [
+          1,
+          2
+        ],
+        "seed": 20260918,
+        "selection": "canonical lexical tree_id, same frozen seed",
+        "formal_gate": false
+      },
+      "final_25": {
+        "member_count": 25,
+        "formal_gate": true
+      }
+    }
+  },
+  "xday_arms": [
+    "XDAY_372_T2_RAW_V4B_T1",
+    "XDAY_372_T3_RAW_V4B_T1",
+    "XDAY_372_T2_L4RESID_V4B_T1",
+    "XDAY_344_T2_L4RESID"
+  ],
+  "intraday_arms": [
+    "E0_372",
+    "E1_372_PLUS_RETENTION",
+    "E2_372_PLUS_V4B_T1",
+    "E3_372_PLUS_V4B_ALL4"
+  ],
+  "intraday_channels": [
+    "11:00",
+    "14:27"
+  ],
+  "v4b_flagship_features": [
+    {
+      "family": "F1_TAIL_VWAP",
+      "clock": "previous exchange trading session T-1",
+      "name": "close_vs_vwap",
+      "direction": -1,
+      "formula": "C1500/VWAPday-1",
+      "hypothesis": "收盘偏离筹码成本反转"
+    },
+    {
+      "family": "F2_VOL_SKEW",
+      "clock": "previous exchange trading session T-1",
+      "name": "signed_jump",
+      "direction": -1,
+      "formula": "(rv_pos-rv_neg)/rv",
+      "hypothesis": "上行不对称拥挤反转"
+    },
+    {
+      "family": "F2_VOL_SKEW",
+      "clock": "previous exchange trading session T-1",
+      "name": "return_excess_kurtosis",
+      "direction": -1,
+      "formula": "central moment4/moment2^2-3",
+      "hypothesis": "极端冲击风险"
+    },
+    {
+      "family": "F3_PV_LIQ",
+      "clock": "previous exchange trading session T-1",
+      "name": "amihud_median",
+      "direction": -1,
+      "formula": "median(|simple minute return|/positive amount)",
+      "hypothesis": "常态冲击成本高"
+    },
+    {
+      "family": "F3_PV_LIQ",
+      "clock": "previous exchange trading session T-1",
+      "name": "amount_hhi",
+      "direction": -1,
+      "formula": "sum(A^2)/sum(A)^2",
+      "hypothesis": "成交集中、冲击风险"
+    },
+    {
+      "family": "F4_EARLY4_PATH",
+      "clock": "T <=09:34 E-clock only",
+      "name": "early4_return",
+      "direction": -1,
+      "formula": "C0934/O0931-1",
+      "hypothesis": "开盘冲击反转"
+    }
+  ],
+  "retention_features": [
+    "xday_retention_buy_1129",
+    "xday_retention_buy_close",
+    "xday_retention_buy_next_open",
+    "xday_retention_sell_1129",
+    "xday_retention_sell_close",
+    "xday_retention_sell_next_open"
+  ],
+  "retention_window": 60,
+  "retention_min_mature_observations": 5,
+  "early4_sensitive_arm_only": true,
+  "planned_primary_member_fits": 4500,
+  "planned_arm_channel_trials": 12,
+  "completed_trial_count": 0,
+  "optional_E4": "Only conditional on E1 and E2/E3 passing positive increment gate, separate registration of conditional run",
+  "p1b_gate": {
+    "period": "ex20",
+    "top_pct": 5,
+    "specific_net_bp_gt": 0,
+    "mbb95_lower_gt": 0,
+    "same_positive_regimes_minimum": 3,
+    "hac95_lower_gt": 0
+  },
+  "increment_gate": {
+    "period": "ex20",
+    "top_pct": [
+      1,
+      2,
+      5
+    ],
+    "delta_net_bp_min": 2,
+    "hac95_lower_gt": 0,
+    "mbb95_lower_gt": 0,
+    "same_positive_regimes_minimum": 3
+  },
+  "mbb": {
+    "block_days": 10,
+    "replications_min": 2000
+  },
+  "horizon_boundary_note": "Do not regard terminal Dev-end marks as realized T+2/T+3 closed positions; separately disclose unresolved slots; no post-Dev price or actual maturity may enter labels or evaluation.",
+  "preceding_design_sha256": "09ac4a1bbca8486b400d757c414da98b09d28eb0106e26dc0724174542ec842a",
+  "full_378_assembled": false,
+  "feature_width_used": 372,
+  "omitted_wenjie_only_columns": [
+    "VAR-AUCTION-INSTABILITY-001-01",
+    "VAR-AUCTION-INSTABILITY-001-02",
+    "VAR-AUCTION-INSTABILITY-001-03",
+    "VAR-AUCTION-INSTABILITY-001-04",
+    "VAR-AUCTION-INSTABILITY-001-05",
+    "VAR-GAP-REJECTION-001-01"
+  ],
+  "no_cross_machine_stock_relay": true,
+  "native_g2_columns": 28,
+  "cost_bp": {
+    "p1b_main": 21.42,
+    "p1b_fee_sensitivity": 6.8,
+    "intraday_main": 9.0,
+    "intraday_fee_sensitivity": 6.8,
+    "intraday_price": "signed executable bid/ask with spread already embedded; no double count"
+  },
+  "l4_controls": [
+    "log_ADV20_mean",
+    "vol20",
+    "ret20",
+    "log_float_mcap"
+  ],
+  "xday_exit": "observed 15:00 closing mark only when daily/last-minute traded, lower-limit not locked; defer to first later sellable close; unresolved mark at final Dev date and separately disclose (not realized fill)",
+  "crossday_denominator": "each selected slot; entry no-fill earns 0; costs paid only upon entry; unresolved mark separately explicit",
+  "statistical_contract": "paired same day, same ranking pool; HAC lag5, 4000 moving blocks of 10 days, stable seed; subperiod 24Q3/24Q4/25H1/25Q3",
+  "feature_policy": {
+    "T2_T3_T1": [
+      "close_vs_vwap",
+      "signed_jump",
+      "return_excess_kurtosis",
+      "amount_hhi"
+    ],
+    "11:00_T1": [
+      "return_excess_kurtosis"
+    ],
+    "14:27_T1": [
+      "close_vs_vwap",
+      "return_excess_kurtosis"
+    ],
+    "E3_extra": [
+      "early4_return"
+    ],
+    "excluded": [
+      "amihud_median",
+      "early4_rebound"
+    ],
+    "selection": "target-specific registered V4-B pass and positive signed specific L/S; early4 only E-clock sensitivity",
+    "v4b_metrics_sha256": "da2759b607290511c7b150c30a44715159159548179dad6bb19dc62d49d2b508",
+    "audit_records": [
+      {
+        "feature": "close_vs_vwap",
+        "target": "ret_0935_1100",
+        "passes_gate": false,
+        "signed_specific_ls_bp": 5.533082674460678
+      },
+      {
+        "feature": "close_vs_vwap",
+        "target": "ret_0935_1427",
+        "passes_gate": true,
+        "signed_specific_ls_bp": 9.041946755910313
+      },
+      {
+        "feature": "close_vs_vwap",
+        "target": "ret_0935_T2close",
+        "passes_gate": true,
+        "signed_specific_ls_bp": 11.973976393550785
+      },
+      {
+        "feature": "close_vs_vwap",
+        "target": "ret_0935_T3close",
+        "passes_gate": true,
+        "signed_specific_ls_bp": 10.018434833822456
+      },
+      {
+        "feature": "signed_jump",
+        "target": "ret_0935_1100",
+        "passes_gate": true,
+        "signed_specific_ls_bp": -2.5330453394813572
+      },
+      {
+        "feature": "signed_jump",
+        "target": "ret_0935_1427",
+        "passes_gate": true,
+        "signed_specific_ls_bp": -1.2913828830393195
+      },
+      {
+        "feature": "signed_jump",
+        "target": "ret_0935_T2close",
+        "passes_gate": true,
+        "signed_specific_ls_bp": 0.26701751952974184
+      },
+      {
+        "feature": "signed_jump",
+        "target": "ret_0935_T3close",
+        "passes_gate": true,
+        "signed_specific_ls_bp": 0.41301576089645226
+      },
+      {
+        "feature": "return_excess_kurtosis",
+        "target": "ret_0935_1100",
+        "passes_gate": true,
+        "signed_specific_ls_bp": 4.120964688765165
+      },
+      {
+        "feature": "return_excess_kurtosis",
+        "target": "ret_0935_1427",
+        "passes_gate": true,
+        "signed_specific_ls_bp": 4.586105597342987
+      },
+      {
+        "feature": "return_excess_kurtosis",
+        "target": "ret_0935_T2close",
+        "passes_gate": true,
+        "signed_specific_ls_bp": 8.062376857012767
+      },
+      {
+        "feature": "return_excess_kurtosis",
+        "target": "ret_0935_T3close",
+        "passes_gate": true,
+        "signed_specific_ls_bp": 7.514088234922639
+      },
+      {
+        "feature": "amihud_median",
+        "target": "ret_0935_1100",
+        "passes_gate": false,
+        "signed_specific_ls_bp": 1.485649199622808
+      },
+      {
+        "feature": "amihud_median",
+        "target": "ret_0935_1427",
+        "passes_gate": false,
+        "signed_specific_ls_bp": 1.120877917697731
+      },
+      {
+        "feature": "amihud_median",
+        "target": "ret_0935_T2close",
+        "passes_gate": false,
+        "signed_specific_ls_bp": 6.7773249234352
+      },
+      {
+        "feature": "amihud_median",
+        "target": "ret_0935_T3close",
+        "passes_gate": false,
+        "signed_specific_ls_bp": 5.398937051493939
+      },
+      {
+        "feature": "amount_hhi",
+        "target": "ret_0935_1100",
+        "passes_gate": false,
+        "signed_specific_ls_bp": -5.250569144721815
+      },
+      {
+        "feature": "amount_hhi",
+        "target": "ret_0935_1427",
+        "passes_gate": false,
+        "signed_specific_ls_bp": -5.91473341454791
+      },
+      {
+        "feature": "amount_hhi",
+        "target": "ret_0935_T2close",
+        "passes_gate": true,
+        "signed_specific_ls_bp": 6.9324450642916675
+      },
+      {
+        "feature": "amount_hhi",
+        "target": "ret_0935_T3close",
+        "passes_gate": true,
+        "signed_specific_ls_bp": 6.654381597980499
+      },
+      {
+        "feature": "early4_return",
+        "target": "ret_0935_1100",
+        "passes_gate": true,
+        "signed_specific_ls_bp": 6.991663540268527
+      },
+      {
+        "feature": "early4_return",
+        "target": "ret_0935_1427",
+        "passes_gate": true,
+        "signed_specific_ls_bp": 10.051927443868914
+      },
+      {
+        "feature": "early4_return",
+        "target": "ret_0935_T2close",
+        "passes_gate": true,
+        "signed_specific_ls_bp": 1.4178292958437904
+      },
+      {
+        "feature": "early4_return",
+        "target": "ret_0935_T3close",
+        "passes_gate": true,
+        "signed_specific_ls_bp": -0.5426351569271998
+      },
+      {
+        "feature": "early4_rebound",
+        "target": "ret_0935_1100",
+        "passes_gate": true,
+        "signed_specific_ls_bp": -4.2497269120571755
+      },
+      {
+        "feature": "early4_rebound",
+        "target": "ret_0935_1427",
+        "passes_gate": true,
+        "signed_specific_ls_bp": -0.48394409545945405
+      },
+      {
+        "feature": "early4_rebound",
+        "target": "ret_0935_T2close",
+        "passes_gate": true,
+        "signed_specific_ls_bp": 2.7380332588295686
+      },
+      {
+        "feature": "early4_rebound",
+        "target": "ret_0935_T3close",
+        "passes_gate": true,
+        "signed_specific_ls_bp": 1.8684886675712287
+      }
+    ]
+  }
+}
