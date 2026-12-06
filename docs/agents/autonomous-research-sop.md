@@ -13,7 +13,7 @@
 | **交互与定案层** | `！思瑞投资` · Gemini 4 Neon | 对齐全局公式、假设分叉、Go/No-Go 门控与阶段授权；不亲自轮询 | 随讨论结束 |
 | **阶段总控层** | `sirui-quant-research` · Gemini 4 Neon | 执行 Pre-flight 预检、派单、维护控制面、验收与阶段汇总；一个大阶段立一个总控，不跨大阶段长活 | 本阶段收口交付后退休 |
 | **执行工兵层** | `sirui-quant-research` · Codex `gpt-6.2-sol (xhigh)` | 独立完成单张研究或工程工单，交付报告、数据与自净回执 | 验收通过即 `settle` |
-| **无状态 Watchdog 层** | 独立线程 · `freshSession: true` | 仅长无人值守/夜间模式挂载，每 25–30 分钟读控制面兜底异常与红线 | 阶段收口即 `delete_scheduled_task` |
+| **无状态 Watchdog 层** | `sirui-quant-research` 独立线程 · `freshSession: true` | 仅长无人值守/夜间模式挂载，每 25–30 分钟读控制面兜底异常与红线 | 阶段收口即 `delete_scheduled_task` |
 
 ### 总控一刀切派单硬契约
 
@@ -35,6 +35,9 @@
    - **纯研究探针 / 只读分析 / 服务器远端计算（不改本地仓库代码）**：传 `workspaceStrategy: { "type": "root" }`，并在 prompt 中声明禁止修改仓库工作区，临时脚本与产物全部写入 `E:\MG\_TaskRuntime\sirui\active\<task>\`。
    - **需改本地代码的工程单**：总控先在 `D:/Staging/sirui-worktrees/<task>` 创建短命分支 worktree，再传 `workspaceStrategy: { "type": "existing_worktree", "worktreePath": "D:/Staging/sirui-worktrees/<task>" }`；**禁止传 `type: "worktree"`**（T3 托管 worktree 默认落盘 C 盘，单份检出约 923 MB）。
    - `main` 合并权仅归总控串行放行，同一时刻最多 1 个工程单执行 `main` 合并与推送。
+5. **副作用拆单与授权溯源**：未合入 `main` 的代码修复单与共享服务器不可逆运维变更分开派发；优先将操作可逆化（隔离区、冷备验真、短命分支）。不可逆删除、覆盖或推送的工单直引人类批准原话所在线程（信任根为 `createdBy == "user"`，总控转述不替代批准），并标明运行模式：
+   - **人在场**：可异步提问；汇合点仍未获答复时，落盘待执行计划，核验释锁后退出。
+   - **无人值守**：仅派已获批准的不可逆运维单；缺权时按 Fail-Closed 跳过，结构化上报后退出。
 
 ---
 
@@ -94,17 +97,18 @@
 
 ## 5. 无人值守 Watchdog、早盘冻结豁免与熔断边界
 
-仅在夜间或长无人值守时段，由总控另开独立轻量化 Watchdog 线程并挂载 `schedule_task(freshSession=true, interval=1500000~1800000)`：
+仅在夜间或长无人值守时段，总控在 `sirui-quant-research` 同一 `projectId: "b1ce8926-adc3-49ac-8dfe-a71ec1445d84"` 下另开轻量 Watchdog 线程并挂载 `schedule_task(freshSession=true, interval=1500000~1800000)`，确保控制面、工兵与定时任务同项目可见。
 
-1. **无状态巡检**：每次唤醒仅读 `_control/` 文件、`t3_thread_list` 与三盘余量，零历史上下文膨胀。
-2. **早盘冻结免误杀（硬约束）**：
-   - 巡检判定前必须核对 `lv2_snapshot_workspace/src/trading_holidays.json`。
-   - **A 股交易日北京时间 `08:50–09:40` 期间，强制豁免“20 分钟静默熔断”**（`run_guarded.py` 自动冻结 45 分钟属正常行为），只核查 `trading-events` 是否正常冻结，严禁误杀续跑。
+1. **分层巡检**：每次唤醒先执行 `python scripts/wave_healthcheck.py`（三盘、冻结窗、控制面 JSON 一致性；需确认远端 Fencing 时加 `--check-remote`）。Watchdog 消费 `anomalies`，对 `running_tasks` 逐个调用 `t3_thread_read(limit=1)` 核对 `status`、`pendingRequestCount`、`updatedAt`；`t3_thread_list` 只作索引，`t3_pending_request` 不列权限审批。
+2. **强制免除 20 分钟静默熔断**：
+   - A 股交易日北京时间 `08:50–09:40`（由体检冻结窗判定）只核查 `trading-events` 是否正常冻结，等待自然解冻续跑。
+   - `pendingRequestCount > 0` 或 `status == "waiting"` 时，向总控 `mode="queue"` 发送 `[WATCHDOG_PENDING_INPUT]` 唤醒处理；破坏性确认仅凭 `createdBy == "user"` 的批准执行。
 3. **三档异常处置矩阵（以进展活性 Liveness 而非总耗时 Duration 判停）**：
-   - **活进程放行原则**：只要对应远端/本地活进程存在且检查点或日志仍在推进，严禁按总运行时长中断；仅在无活进程静默、重复报错或触发硬红线时介入。
+   - **活进程放行原则**：对应远端/本地活进程存在且检查点或日志仍在推进时继续运行；无活进程静默、重复报错或触发硬红线时介入。
    - **漏回传捞起**：工兵已 `completed/idle` 超过 5 分钟但总控尚未验收 → Watchdog 往总控 `mode="queue"` 补发唤醒消息。
    - **瞬态自愈（最多 1 次）**：SSH 断连、单次超时或上下文过长 → 保留已落盘产物，用 `t3_thread_send(freshContext=true)` 喂断点路径续跑，模型锁死 `gpt-6.2-sol (xhigh)` 不降档。
-   - **单轨熔断**：同一工兵连续失败 2 次，或非冻结窗口 `running` 静默超过 20 分钟且远端无活进程 → `t3_thread_interrupt` 停该轨、核实清远端残留、释放 `leases.json`、记录残余风险，继续推进其他无依赖轨道。
+   - **单轨熔断**：同一工兵连续失败 2 次，或无豁免的 `running` 静默超过 20 分钟且远端无活进程 → `t3_thread_interrupt` 停该轨，按授权核验远端残留与释锁条件，记录残余风险，继续推进其他无依赖轨道。
+   - **租约 Fencing**：`leases.json` 仅作调度视图，服务器 `run_guarded.py` 内核锁及真实活进程是唯一互斥权威。TTL 过期仅触发核查告警；实测远端无活进程且内核锁已释放后方可回收租约、放行下一单；探测失败保留租约。
 4. **绝对人机刹车线（触发即暂停汇报）**：跨大阶段升级、删非本单自产历史文件、触碰 `2026-11+` 盲测集、磁盘/ext4 跌破红线、或对外发布 `汇报` 展示站。
 5. **收口即自毁**：全员收口且无在途工兵时，Watchdog 必须立即调用 `delete_scheduled_task` 卸载自身定时任务（不留 `enabled: false` 残留）。
 
