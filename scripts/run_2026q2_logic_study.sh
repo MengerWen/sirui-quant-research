@@ -133,7 +133,7 @@ guarded() {
     --name "$task_name" \
     --memory-max 100G \
     --lock-name heavy_task \
-    --manifest-out "$RUN_DIR/guards/$task_name.manifest_path" \
+    --manifest-pointer --manifest-out "$RUN_DIR/guards/$task_name.manifest_path" \
     --log "$RUN_DIR/logs/$task_name.log" \
     --watchdog-timeout 7200 \
     --watchdog-path "$watchdog_path" -- "$@"

@@ -50,6 +50,79 @@ def _load_sentinel():
 sentinel = _load_sentinel()
 
 
+def test_single_manifest_receipt_at_requested_path(tmp_path):
+    manifest = tmp_path / "receipt.json"
+    guard._publish_manifest(manifest, manifest, {"name": "regression"})
+    assert json.loads(manifest.read_text(encoding="utf-8")) == {"name": "regression"}
+    assert list(tmp_path.iterdir()) == [manifest]
+
+
+def test_repo_root_explicitly_records_checkout(tmp_path):
+    root = tmp_path / "alternate"
+    args = guard._build_parser().parse_args([
+        "--name", "test", "--memory-max", "1G", "--manifest-out", str(tmp_path / "receipt"),
+        "--repo-root", str(root), "--", "true",
+    ])
+    assert args.repo_root == root
+
+
+def test_server_lock_paths_share_account_local_mutex_and_legacy_bridge(tmp_path):
+    home = tmp_path / "wenjie"
+    runtime = tmp_path / "run" / "user" / "1005"
+    paths = guard._server_lock_paths(home, runtime, "different_name")
+    assert paths[0] == runtime / "sirui-locks/heavy_task.lock"
+    assert home / "hdd-store/scratch/sirui/locks/heavy_task.lock" in paths
+    assert guard._server_lock_paths(home, runtime, "heavy_task")[0] == paths[0]
+
+
+def test_legacy_busy_refuses_admission_and_releases_local_lock(tmp_path):
+    paths = guard._server_lock_paths(tmp_path / "wenjie", tmp_path / "run", "heavy_task")
+    old = guard._acquire_lock(paths[1])
+    try:
+        with pytest.raises(guard.LockBusyError):
+            guard._acquire_guard_locks(paths)
+        # A failed transition must not strand the new account-wide slot.
+        guard._acquire_lock(paths[0]).close()
+    finally:
+        old.close()
+    occupied = guard._acquire_guard_locks(paths)
+    try:
+        with pytest.raises(guard.LockBusyError):
+            guard._acquire_lock(paths[1])
+        with pytest.raises(guard.LockBusyError):
+            guard._acquire_lock(paths[0])
+    finally:
+        for lock in reversed(occupied):
+            lock.close()
+
+
+def test_explicit_checkout_revision_and_unsourced_output_root(tmp_path, monkeypatch):
+    target = tmp_path / "checkout"
+    target.mkdir()
+    subprocess.run(["git", "-C", str(target), "init", "-q"], check=True)
+    subprocess.run(["git", "-C", str(target), "-c", "user.name=test", "-c", "user.email=test@example.invalid",
+                    "commit", "-q", "--allow-empty", "--no-gpg-sign", "-m", "test"], check=True)
+    revision = subprocess.check_output(["git", "-C", str(target), "rev-parse", "HEAD"], text=True).strip()
+    parent = _fake_cgroup(tmp_path / "parent")
+    monkeypatch.setattr(guard, "_discover_parent_slice", lambda: parent)
+    monkeypatch.setattr(guard, "_probe_systemd", lambda: True)
+    monkeypatch.setattr(guard, "_run_systemd", lambda *unused: _outcome())
+    home = tmp_path / "wenjie"
+    monkeypatch.setattr(guard, "_server_home", lambda: home)
+    monkeypatch.setattr(guard, "_guard_lock_paths", lambda *unused: [tmp_path / "local.lock"])
+    monkeypatch.delenv("SIRUI_OUTPUT_ROOT", raising=False)
+    monkeypatch.delenv("SIRUI_SCRATCH_ROOT", raising=False)
+    receipt = tmp_path / "receipt.json"
+    assert guard.main(["--trading-window", "off", "--name", "test", "--memory-max", "100G",
+                       "--repo-root", str(target), "--manifest-out", str(receipt),
+                       "--", "true"]) == 0
+    actual = json.loads(receipt.read_text(encoding="utf-8"))
+    assert actual["git_revision"] == revision
+    assert Path(actual["repo_root"]) == target.resolve()
+    assert Path(os.environ["SIRUI_OUTPUT_ROOT"]) == home / "hdd-store/outputs/sirui"
+    assert not (home / "hdd-store/outputs/sirui").exists()
+
+
 def _set_guard_roots(monkeypatch) -> None:
     base = REPO_ROOT / ".pytest_tmp" / "guard_tests"
     monkeypatch.setenv("SIRUI_SCRATCH_ROOT", str(base / "scratch"))
@@ -740,8 +813,9 @@ def test_probe_failure_is_fail_closed_without_fallback(
     assert not manifest_out.exists()
 
 
-def test_normal_exit_writes_complete_manifest_and_pointer(
-    tmp_path, monkeypatch
+@pytest.mark.parametrize("legacy", [False, True])
+def test_normal_exit_writes_complete_manifest(
+    tmp_path, monkeypatch, legacy
 ):
     parent = _fake_cgroup(tmp_path / "parent")
     monkeypatch.setattr(guard, "_discover_parent_slice", lambda: parent)
@@ -762,6 +836,7 @@ def test_normal_exit_writes_complete_manifest_and_pointer(
             "normal_exit",
             "--memory-max",
             "100G",
+            *(["--manifest-pointer"] if legacy else []),
             "--manifest-out",
             str(manifest_out),
             "--",
@@ -771,7 +846,7 @@ def test_normal_exit_writes_complete_manifest_and_pointer(
         ]
     )
 
-    manifest_path = Path(manifest_out.read_text(encoding="utf-8").strip())
+    manifest_path = Path(manifest_out.read_text(encoding="utf-8").strip()) if legacy else manifest_out
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert returncode == 7
     assert manifest["exit_code"] == 7
@@ -790,6 +865,7 @@ def test_normal_exit_writes_complete_manifest_and_pointer(
     )
     assert set(manifest) >= {
         "git_revision",
+        "repo_root",
         "hostname",
         "parent_slice",
         "psi_memory",
@@ -829,11 +905,7 @@ def test_scope_event_violation_forces_guard_exit_four(tmp_path, monkeypatch):
         ]
     )
 
-    manifest = json.loads(
-        Path(manifest_out.read_text(encoding="utf-8").strip()).read_text(
-            encoding="utf-8"
-        )
-    )
+    manifest = json.loads(manifest_out.read_text(encoding="utf-8"))
     assert returncode == 4
     assert manifest["scope"]["events_delta"]["oom_kill"] == 1
 
@@ -885,11 +957,7 @@ def test_cgroup_oom_without_sentinel_code_publishes_cleanup_manifest(
         ]
     )
 
-    manifest = json.loads(
-        Path(manifest_out.read_text(encoding="utf-8").strip()).read_text(
-            encoding="utf-8"
-        )
-    )
+    manifest = json.loads(manifest_out.read_text(encoding="utf-8"))
     assert returncode == 4
     assert manifest["exit_code"] == 137
     assert manifest["sentinel_exit_code"] is None
@@ -965,11 +1033,7 @@ def test_watchdog_termination_is_published_and_returns_nonzero(
         ]
     )
 
-    manifest = json.loads(
-        Path(manifest_out.read_text(encoding="utf-8").strip()).read_text(
-            encoding="utf-8"
-        )
-    )
+    manifest = json.loads(manifest_out.read_text(encoding="utf-8"))
     assert returncode == 124
     assert manifest["exit_code"] == 124
     assert manifest["killed_by_guard"] is True
@@ -1006,11 +1070,7 @@ def test_sigterm_path_publishes_failure_manifest(tmp_path, monkeypatch):
         ]
     )
 
-    manifest = json.loads(
-        Path(manifest_out.read_text(encoding="utf-8").strip()).read_text(
-            encoding="utf-8"
-        )
-    )
+    manifest = json.loads(manifest_out.read_text(encoding="utf-8"))
     assert returncode == 128 + signal.SIGTERM
     assert manifest["exit_code"] == 128 + signal.SIGTERM
     assert "received signal" in manifest["guard_error"]

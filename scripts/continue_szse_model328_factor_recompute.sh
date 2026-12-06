@@ -56,7 +56,7 @@ guard() {
         --name "model328-$label" --memory-max 100G --cpu-quota 1600% --lock-name heavy_task \
         --trading-window freeze --watchdog-timeout 600 --watchdog-check-interval 30 \
         --watchdog-path "$hot" --watchdog-cpu-progress \
-        --manifest-out "$run/${label}_${RESUME_ATTEMPT}_guard.path" --log "$run/${label}_${RESUME_ATTEMPT}.log" -- "$@"
+        --manifest-pointer --manifest-out "$run/${label}_${RESUME_ATTEMPT}_guard.path" --log "$run/${label}_${RESUME_ATTEMPT}.log" -- "$@"
 }
 completed=false
 for ATTEMPT in "${attempts[@]}"; do

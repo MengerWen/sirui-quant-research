@@ -18,13 +18,14 @@ import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cache_structural_calibration_runtime import cache_runtime, matches_package_file, package_record
 from cleanup_wangly_s3 import Objects, StorageError
+from storage_lifecycle_cli import ALIASES as MINIO_ALIASES
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = ROOT / "requirements/server-py314.lock"
 BUDGET = 8 * 1024**3
 INDEX = "https://pypi.tuna.tsinghua.edu.cn/simple"
 SMALL_WHEEL_REPAIRS = frozenset({"packaging", "tabulate", "fastjsonschema", "platformdirs", "tornado", "traitlets"})
-STARTUP_PACKAGES = ("numpy", "pyarrow", "setuptools")
+STARTUP_PACKAGES = ("numpy", "pyarrow", "setuptools", "pandas", "scipy", "lightgbm", "rqdatac")
 COMPLETE_SCHEMA = "sirui-local-server-environment-v1"
 COMPLETE_EVIDENCE = {
     "runtime_cache.json": "runtime_cache_sha256",
@@ -57,7 +58,7 @@ def checked_root(path):
 def source_reader(root):
     """复用对象签名传输；只开放当前账户的既有环境前缀。"""
     home = Path.home()
-    alias_name = "sirui-wangly" if home.name == "wangly" else "quota"
+    alias_name = MINIO_ALIASES[home.name]
     alias = json.loads((home / ".mc/config.json").read_text())["aliases"][alias_name]
     parsed = urllib.parse.urlsplit(alias["url"])
     if parsed.scheme not in {"http", "https"} or parsed.username or parsed.password or parsed.path:
@@ -302,7 +303,7 @@ def runtime_healthy(environment, cached):
                 return False
         probe = subprocess.run(
             [str(environment.absolute() / "bin/python"), "-I", "-B", "-c",
-             "import sys; import pyarrow, pyarrow.parquet, numpy; "
+             "import sys; import pyarrow, pyarrow.parquet, numpy, pandas, scipy, lightgbm, rqdatac; "
              "assert sys.prefix == sys.argv[1]; assert callable(pyarrow.parquet.read_table)",
              str(environment.absolute())],
             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=15,
@@ -345,7 +346,7 @@ def guard_arguments(root):
     attempt = time.time_ns()
     return ["--name", "default-server-environment", "--memory-max", "32G", "--cpu-quota", "1600%",
             "--trading-window", "freeze", "--lock-name", "heavy_task",
-            "--manifest-out", str(root / f"build-{attempt}.path"),
+            "--manifest-out", str(root / f"build-{attempt}.json"),
             "--log", str(root / f"build-{attempt}.log"), "--watchdog-timeout", "600", "--watchdog-cpu-progress",
             "--", "/usr/bin/python3.14", "-I", "-B", "-S", str(Path(__file__)), "--build"]
 

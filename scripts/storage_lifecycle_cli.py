@@ -40,7 +40,7 @@ REGISTRIES = (
     "large-artifact-retention", "accepted-detail-summaries",
     "trial-retirements", "order-audit-releases",
 )
-ALIASES = {"wenjie": "usage", "wangly": "sirui-wangly"}
+ALIASES = {"wenjie": "quota", "wangly": "sirui-wangly"}
 SERVER_UIDS = {"wenjie": 1005, "wangly": 1007}
 
 
@@ -485,38 +485,84 @@ def process_refs(terms, config):
     return matches[:10]
 
 
-def symlink_refs(roots, paths):
+def symlink_refs(roots, paths, *, advisory_roots=()):
     matches = []
     errors = []
+    warnings = []
+    advisory_roots = {Path(root) for root in advisory_roots}
     for root in roots:
-        directories = [real_path(root)]
+        problems = warnings if Path(root) in advisory_roots else errors
+        try:
+            directories = [real_path(root)]
+        except (OSError, ValueError, RuntimeError) as error:
+            problems.append(f"正式索引无法核验 {root}：{error}")
+            continue
         while directories:
-            for entry in sorted(directories.pop().iterdir()):
-                info = entry.lstat()
+            directory = directories.pop()
+            try:
+                entries = sorted(directory.iterdir())
+            except OSError as error:
+                problems.append(f"正式索引无法核验 {directory}：{error}")
+                continue
+            for entry in entries:
+                try:
+                    info = entry.lstat()
+                except OSError as error:
+                    problems.append(f"正式索引无法核验 {entry}：{error}")
+                    continue
                 if stat.S_ISDIR(info.st_mode) and not is_link(info):
                     directories.append(entry)
                     continue
-                if not stat.S_ISLNK(info.st_mode):
-                    errors.append(f"正式索引包含非软链条目 {entry}")
+                # 普通 README 等元数据不是软链，也不能产生软链引用。
+                if stat.S_ISREG(info.st_mode) and not is_link(info):
                     continue
-                target = entry.parent / os.readlink(entry)
+                if not stat.S_ISLNK(info.st_mode):
+                    problems.append(f"正式索引包含未知类型条目 {entry}")
+                    continue
+                try:
+                    target = entry.parent / os.readlink(entry)
+                except OSError as error:
+                    problems.append(f"正式索引无法核验 {entry}：{error}")
+                    continue
                 destinations = [Path(os.path.normpath(target))]
                 try:
                     destinations.append(target.resolve(strict=True))
                 except (FileNotFoundError, NotADirectoryError, RuntimeError):
-                    errors.append(f"正式索引存在断链或循环 {entry}")
+                    problems.append(f"正式索引存在断链或循环 {entry}")
                 except OSError as error:
                     if error.errno == errno.ELOOP:
-                        errors.append(f"正式索引存在断链或循环 {entry}")
+                        problems.append(f"正式索引存在断链或循环 {entry}")
                     else:
-                        errors.append(f"正式索引无法核验 {entry}：{error}")
+                        problems.append(f"正式索引无法核验 {entry}：{error}")
                 if any(under(destination, candidate) or under(candidate, destination)
                        for destination in destinations for candidate in paths):
                     matches.append(str(entry))
     report = {"hits": matches, "complete": not errors}
     if errors:
         report["error"] = "\n".join(errors)
+    if warnings:
+        report["warnings"] = warnings
     return report
+
+
+def ide_alias_refs(candidate, ide_root):
+    """核对本地 IDE 选择器及所有候选之外的软链，不遍历软链目标。"""
+    hits = []
+    directories = [ide_root]
+    while directories:
+        for entry in directories.pop().iterdir():
+            if under(entry, candidate):
+                continue
+            info = entry.lstat()
+            if is_link(info):
+                target = entry.parent / os.readlink(entry)
+                destinations = [Path(os.path.normpath(target)), target.resolve(strict=False)]
+                if any(under(destination, candidate) or under(candidate, destination)
+                       for destination in destinations):
+                    hits.append(str(entry))
+            elif stat.S_ISDIR(info.st_mode):
+                directories.append(entry)
+    return hits
 
 
 def json_strings(value):
@@ -584,6 +630,8 @@ def reference_check(args, *, checkers=None):
     require(isinstance(indexes, list) and isinstance(registries, list),
             "正式索引和注册表配置必须是路径数组")
     repo = config.get("repo")
+    advisory_indexes = []
+    ide_root = None
     if args.prefix is not None:
         prefix = prefix_name(args.prefix)
         require(prefix.startswith(("outputs/sirui/", "scratch/sirui/")),
@@ -599,7 +647,9 @@ def reference_check(args, *, checkers=None):
                 task_key = zone_root + owner
                 search_paths.extend([
                     task_key, mount / task_key, f"s3://{args.bucket}/{task_key}",
-                    f"{ALIASES[args.bucket]}/{args.bucket}/{task_key}", f"quota/{args.bucket}/{task_key}",
+                    f"{ALIASES[args.bucket]}/{args.bucket}/{task_key}",
+                    # 历史回执仍可能使用旧别名；反查不能因别名收敛漏掉引用。
+                    f"usage/{args.bucket}/{task_key}", f"quota/{args.bucket}/{task_key}",
                 ])
                 break
     else:
@@ -618,7 +668,13 @@ def reference_check(args, *, checkers=None):
         require(args.bucket in (None, home.name) and os.getuid() == SERVER_UIDS[home.name]
                 and home == Path("/home") / home.name, "只能反查本账户")
         repo = home / "src/sirui-quant-research"
-        indexes = [home / "hdd-store/outputs/sirui/formal-results", *indexes]
+        formal_index = home / "hdd-store/outputs/sirui/formal-results"
+        indexes = [formal_index, *indexes]
+        # S3 正式索引的约定目标是研究产物，不是 ext4 的 IDE 安装。
+        # 对 IDE 仍扫描可读链接并阻断实际命中；额外登记的索引仍严格检查。
+        if args.prefix is None and candidate != home / ".vscode-server" and under(candidate, home / ".vscode-server"):
+            ide_root = real_path(home / ".vscode-server")
+            advisory_indexes = [formal_index]
         state = real_path(home / ".local/state/sirui")
         # 账户从未创建的注册表无记录，已有路径一律核验。
         existing = {path.name: path for path in state.iterdir()}
@@ -628,10 +684,13 @@ def reference_check(args, *, checkers=None):
     require(all("\n" not in term and "\r" not in term for term in terms), "引用路径含换行")
     checks = checkers if checkers is not None else {
         "process_and_locks": lambda: process_refs(terms, config),
-        "formal_results": lambda: symlink_refs(indexes, [candidate]),
+        "formal_results": lambda: (symlink_refs(indexes, [candidate], advisory_roots=advisory_indexes)
+                                  if advisory_indexes else symlink_refs(indexes, [candidate])),
         "registries": lambda: registry_refs(registries, terms),
         "repo_rg": lambda: repo_refs(repo, terms),
     }
+    if checkers is None and ide_root is not None:
+        checks["ide_aliases"] = lambda: ide_alias_refs(candidate, ide_root)
     checks_report = {}
     for name, checker in checks.items():
         try:

@@ -66,7 +66,7 @@
 | U3 | 在途、独有、系统绑定、正式消费者或替代性待证 | 所在任何区均保护。按 L2 升级处理 |
 
 - **定级与范围**用已核对的绝对路径或账户、精确叶前缀与已知键作白名单。记录属主、设备、对象版本、挂载、身份和保留源。先处置可证实的到期候选。存量历史前缀走单项审阅。L2 或 U3 须先迁移消费者、验旧入口及恢复，再取得用户显式审批。
-- **四重机器反查**临动作复查活跃进程、打开文件和锁，`formal-results` 直接及解析后目标，权威注册表 JSON 的键与值，以及主仓 `rg`。同时核对路径别名、用途、保留源及未保存成果。任何命中、断链、权限或覆盖缺口保留现场。已识别的系统会话进程按现有 `cleanup_calibration_storage.py` 取证。
+- **四重机器反查**临动作复查活跃进程、映射、打开文件（含已删句柄）和锁，`formal-results` 直接及解析后目标，权威注册表 JSON 的键与值，以及主仓 `rg`。同时核对路径别名、用途、保留源及未保存成果。对研究数据的正式索引须完整，普通 README 等非软链元数据不是引用错误；仅对账户 ext4 的 `.vscode-server` 安装候选，将 S3 正式索引无关断链/权限缺口单列警告，不阻断其独立核验；已知直接链接命中、本地 IDE 选择器、候选自身进程与文件句柄等仍严格阻断。任何相关命中、权限或覆盖缺口保留现场。已识别的系统会话进程按现有 `cleanup_calibration_storage.py` 取证。
 - **本地/ext4**以 `quarantine` 在同设备将候选移入 `_quarantine/YYYY-MM-DD/`，保存 `manifest.json`、原路径、身份和还原命令。存量路径显式指定同盘的 `--quarantine-root`。七天后验相同身份、独立保留源，并对原路径和隔离路径分别反查，按明确授权释放。登记中的 worktree 使用 Git 专用入口。
 - **S3 L0/L1**先用默认 `batch-delete-s3` 预演。已授权执行时记录 `--u-class` 定级，冻结该分区写入及相关引用变更，独占本账户维护窗口。仅未曾开启版本控制的桶及三区内封存叶分区可用 `--apply`。先持久写准备凭证，按账本校验键身份，再用带 Content-MD5 的 `DeleteObjects`（每次 ≤1,000 键）。核对逐键响应和分区为空后封存轻量 `tombstone.json`。失败按同一凭证重试。试验正文有明确恢复义务时先验真保留，无义务时只留退役凭证。
 - **旧读取验收**旧签收指向退役材料时，先登记可判别的摘要替代、已转移或已退役状态，保全原 SHA 和验收事实，验证正常读取及续跑。按确认缺失的原对象减实际新增的替代物、日志及回执计算净释放。
@@ -74,6 +74,6 @@
 
 ### CLI 执行入口
 
-- `python scripts/storage_lifecycle_cli.py <子命令> --help` 提供参数。原生连接用本账户现有 `~/.mc/config.json` 中的 `usage`（wenjie）或 `sirui-wangly`（wangly）。账本本地生成用 `--output`，服务器封存用 `--publish --control-dir ~/.local/state/sirui/runs`。同一叶分区停止写入后封存，回执及参数保持固定以便重试。
+- `python scripts/storage_lifecycle_cli.py <子命令> --help` 提供参数。原生连接用本账户现有 `~/.mc/config.json` 中的 `quota`（wenjie）或 `sirui-wangly`（wangly）；历史 `usage` 引用仍纳入回查。账本本地生成用 `--output`，服务器封存用 `--publish --control-dir ~/.local/state/sirui/runs`。同一叶分区停止写入后封存，回执及参数保持固定以便重试。
 - Linux 服务器默认使用个人主仓、正式索引与现有权威注册表。其他主机用 `--refs` 登记 `repo`、`formal_indexes` 与 `registries` 的绝对路径。Windows 另登记 `process_checker` argv，通过 stdin 收到包含 `terms` 的 JSON，stdout 返回 `{"complete":true,"hits":[]}` 格式的实时进程、句柄及锁判定。证据不足或工具报错返回阻断。
 - `--apply` 只在目标账户服务器的规范 `runs/` 执行，墓碑与控制锁在该目录持久保存。封存账本列明消费者时，先核验各方结项证据，通过 `--consumer-release` 提供含 `ledger_sha256` 和消费者到证据路径映射 `evidence` 的 JSON。引用仍须实时复查。账外键、身份不匹配或控制记录写入会超限时阻断执行。后续运行使用新分区名。

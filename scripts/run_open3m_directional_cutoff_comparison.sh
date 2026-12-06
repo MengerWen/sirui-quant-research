@@ -32,7 +32,7 @@ python -u scripts/run_guarded.py \
   --name "directional_comparison_cutoff_20260701" \
   --memory-max 100G \
   --lock-name heavy_task \
-  --manifest-out "$GUARD_MANIFEST" \
+  --manifest-pointer --manifest-out "$GUARD_MANIFEST" \
   --log "$LOG" \
   --poll-interval 1 \
   --watchdog-timeout 7200 \

@@ -248,7 +248,7 @@ python -u scripts/run_guarded.py \
   --name "$TASK_NAME" \
   --memory-max 100G \
   --lock-name heavy_task \
-  --manifest-out "$GUARD_POINTER" \
+  --manifest-pointer --manifest-out "$GUARD_POINTER" \
   --log "$FORMAL_LOG" \
   --poll-interval 1 \
   --watchdog-timeout 7200 \

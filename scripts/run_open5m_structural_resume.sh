@@ -60,7 +60,7 @@ trap finish EXIT
   --name "structural-resume-$run_id" --memory-max 100G --cpu-quota 1600% \
   --lock-name heavy_task --watchdog-timeout 600 --watchdog-check-interval 30 \
   --watchdog-path "$hot" --watchdog-cpu-progress \
-  --manifest-out "$run/guard_manifest.path" --log "$run/formal.log" -- \
+  --manifest-pointer --manifest-out "$run/guard_manifest.path" --log "$run/formal.log" -- \
   /usr/bin/python3.14 scripts/run_open5m_selected_date_calibration.py \
   --config 因子/algobench/configs/formal_real_data_calibration_open5m_grouped_601_elastic_v1.yaml \
   --kernel-bundle "$kernel" --r19-runtime "$r19" \

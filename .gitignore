@@ -40,3 +40,20 @@ outputs/
 
 # 本地任务产物通过生命周期清单管理；正式源码和结论保存在规范目录。
 **/.artifacts/
+
+# reports/ 仅保留撰写的结论与经审核的小型证据，机器转储进入任务运行时。
+/reports/**/*.json
+/reports/**/*.jsonl
+/reports/**/*.ndjson
+/reports/**/*.csv
+/reports/**/*.tsv
+/reports/**/*.parquet
+/reports/**/*.arrow
+/reports/**/*.npy
+/reports/**/*.npz
+/reports/**/*.gz
+/reports/**/*.zst
+/reports/**/*.zip
+/reports/**/*.tar
+/reports/**/*.sqlite
+/reports/**/*.db

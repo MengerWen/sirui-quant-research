@@ -38,7 +38,7 @@ guard() {
         --name "model328-$label" --memory-max 100G --cpu-quota 1600% --lock-name heavy_task \
         --trading-window freeze --watchdog-timeout 600 --watchdog-check-interval 30 \
         --watchdog-path "$hot" --watchdog-cpu-progress \
-        --manifest-out "$run/$label-guard.path" --log "$run/$label.log" -- "$@"
+        --manifest-pointer --manifest-out "$run/$label-guard.path" --log "$run/$label.log" -- "$@"
 }
 export ATTEMPT=preflight-r01
 bash scripts/run_szse_model328_factor_recompute.sh preflight

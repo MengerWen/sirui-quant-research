@@ -41,7 +41,7 @@ if [[ -n ${CONTINUATION_GATE:-} ]]; then args+=(--continuation-gate "$CONTINUATI
 guard=(/usr/bin/python3.14 scripts/run_guarded.py --name "model328-$mode"
  --memory-max 100G --cpu-quota 1600% --lock-name heavy_task --trading-window freeze
  --watchdog-timeout 600 --watchdog-check-interval 30 --watchdog-path "$hot" --watchdog-cpu-progress
- --manifest-out "$run/${mode}_${attempt}_guard.path" --log "$run/${mode}_${attempt}.log")
+ --manifest-pointer --manifest-out "$run/${mode}_${attempt}_guard.path" --log "$run/${mode}_${attempt}.log")
 if [[ "$mode" == preflight ]]; then
  flock -n "/tmp/sirui-heavy-task-$(id -u).lock" "${guard[@]}" -- /bin/bash -c '
   set -euo pipefail

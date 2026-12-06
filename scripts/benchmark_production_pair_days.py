@@ -67,7 +67,7 @@ def matrix_capacity_budget(account, retained, reference):
 def guarded_command(*, name, manifest, log, settings, body):
     return [sys.executable, str(ROOT/'scripts/run_guarded.py'), '--name', name,
         '--memory-max', '100G', '--memory-swap-max', '0', '--cpu-quota', '1600%',
-        '--lock-name', 'heavy_task', '--trading-window', 'freeze', '--manifest-out', str(manifest),
+        '--lock-name', 'heavy_task', '--trading-window', 'freeze', '--manifest-pointer', '--manifest-out', str(manifest),
         '--watchdog-cpu-progress', '--watchdog-timeout', str(settings.get('watchdog_idle_seconds', 600)),
         '--watchdog-check-interval', str(settings.get('watchdog_check_seconds', 30)),
         '--log', str(log), '--', *body]

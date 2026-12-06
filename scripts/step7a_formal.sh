@@ -138,7 +138,7 @@ for chunk in "${CHUNKS[@]}"; do
   touch "$MARKER"
   python scripts/run_guarded.py \
     --name "train_panel_${CSTART}" --memory-max 100G \
-    --manifest-out "$GUARDS/train_panel_${CSTART}.manifest_path" \
+    --manifest-pointer --manifest-out "$GUARDS/train_panel_${CSTART}.manifest_path" \
     --log "$LOGS/train_panel_${CSTART}.log" \
     --watchdog-timeout 7200 \
     --watchdog-path "$ROOT/performance/query_telemetry.jsonl" \

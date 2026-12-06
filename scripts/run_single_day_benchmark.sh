@@ -123,7 +123,7 @@ printf 'SINGLE_DAY_BENCHMARK_START date=%s revision=%s base=%s\n' \
 if python scripts/run_guarded.py \
   --name "single_day_${DATE_TOKEN}_${SHORT_REVISION}" \
   --memory-max "$BENCHMARK_MEMORY_MAX" \
-  --manifest-out "$GUARD_POINTER" \
+  --manifest-pointer --manifest-out "$GUARD_POINTER" \
   --log "$FORMAL_LOG" \
   --lock-name heavy_task \
   --watchdog-timeout "$BENCHMARK_WATCHDOG_SECONDS" \

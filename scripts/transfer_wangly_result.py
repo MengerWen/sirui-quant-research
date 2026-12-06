@@ -170,20 +170,27 @@ def _assert_matching_contracts(source: dict, target: dict) -> None:
 def _start_server(source: PurePosixPath, token: str, *, route: TransferRoute | None = None) -> tuple[subprocess.Popen[str], dict[str, object]]:
     route = route or transfer_route()
     command = _remote_command(
-        [*LOW_PRIORITY, "bash", str(route.source_scripts / "start_wangly_result_server.sh"), str(source), token,
+        [*LOW_PRIORITY, "bash", str(route.source_scripts / "start_wangly_result_server.sh"), str(source),
          "--direction", route.direction]
     )
     process = subprocess.Popen(
         [*_ssh_base(route.source_alias), command],
-        stdin=subprocess.DEVNULL,
+        stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
         encoding="utf-8",
         errors="replace",
     )
-    assert process.stdout is not None
-    line = _readline_with_timeout(process.stdout, 30)
+    assert process.stdout is not None and process.stdin is not None
+    try:
+        process.stdin.write(token + "\n")
+        process.stdin.close()
+        process.stdin = None  # communicate() must not flush an already closed stream.
+        line = _readline_with_timeout(process.stdout, 30)
+    except BaseException:
+        process.kill()
+        raise
     try:
         ready = json.loads(line)
     except json.JSONDecodeError as exc:
@@ -211,15 +218,17 @@ def _download_to_target(
     route: TransferRoute | None = None,
 ) -> float:
     route = route or transfer_route()
+    if re.fullmatch(r"[A-Za-z0-9_-]+", token) is None:
+        raise TransferError("invalid bearer token format")
     url = f"https://{route.source_ip}:{port}/result.tar"
     command = (
         "set -euo pipefail; "
         f"mkdir -p -- {shlex.quote(str(target))}; "
-        "curl --fail --silent --show-error --connect-timeout 10 --max-time 86400 "
+        "curl --disable --fail --silent --show-error --connect-timeout 10 --max-time 86400 "
         "--insecure "
         "--proto '=https' --tlsv1.2 "
         f"--pinnedpubkey {shlex.quote(pin)} "
-        f"--header {shlex.quote('Authorization: Bearer ' + token)} "
+        "--config - "
         f"{shlex.quote(url)} | "
         f"tar -xf - --no-same-owner --no-same-permissions -C {shlex.quote(str(target))}"
     )
@@ -227,6 +236,7 @@ def _download_to_target(
     started = time.monotonic()
     result = subprocess.run(
         [*_ssh_base(route.target_alias), command],
+        input=f'header = "Authorization: Bearer {token}"\n',
         check=False,
         text=True,
         encoding="utf-8",

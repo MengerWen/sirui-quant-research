@@ -23,7 +23,7 @@ set +e
 "${PYTHON}" scripts/run_guarded.py \
   --name "${RUN_ID}" \
   --memory-max 100G \
-  --manifest-out "${RUN_ROOT}/guard_manifest.json" \
+  --manifest-pointer --manifest-out "${RUN_ROOT}/guard_manifest.json" \
   --log "${RUN_ROOT}/formal.log" \
   --lock-name heavy_task \
   --watchdog-timeout "${APPROVED_TIMEOUT}" \

@@ -52,7 +52,7 @@ def render_launcher(*, mode, revision, run_root, scratch_root, workers=14,
                 f'--output "$RUN_ROOT/panel" --scratch "$SCRATCH_ROOT" --revision "$EXPECTED_REVISION" --workers {workers} '
                 '--progress "$HOT_ROOT/progress.json"' + (" --benchmark-single-day" if benchmark else (" --full-history" if full_history else "")) )
     lines += ['python scripts/run_guarded.py --name "cancel-phase-$(date -u +%Y%m%dT%H%M%SZ)" --memory-max 100G '
-              '--manifest-out "$RUN_ROOT/guard_manifest.path" --log "$RUN_ROOT/formal.log" '
+              '--manifest-pointer --manifest-out "$RUN_ROOT/guard_manifest.path" --log "$RUN_ROOT/formal.log" '
               '--lock-name heavy_task --watchdog-timeout 900 --watchdog-check-interval 30 '
               '--watchdog-path "$HOT_ROOT/progress.json" --watchdog-cpu-progress -- ' + business,
               'cp -- "$(cat "$RUN_ROOT/guard_manifest.path")" "$RUN_ROOT/guard_manifest.json"',

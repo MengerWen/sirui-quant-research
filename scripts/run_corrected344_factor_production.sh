@@ -35,8 +35,8 @@ guard=(/usr/bin/python3.14 scripts/run_guarded.py --memory-max 100G --cpu-quota 
 exec 9>/tmp/sirui-heavy-task-1007.lock
 flock -n 9
 if [[ ! -f "$input" ]]; then
- "${guard[@]}" --name corrected344-production-preflight --manifest-out "$control/preflight-$attempt-guard.path" \
+ "${guard[@]}" --name corrected344-production-preflight --manifest-pointer --manifest-out "$control/preflight-$attempt-guard.path" \
   --log "$control/preflight-$attempt.log" -- "$SIRUI_VENV/bin/python" scripts/run_corrected344_factor_production.py prepare "${args[@]}"
 fi
-exec "${guard[@]}" --name corrected344-production --manifest-out "$control/$attempt-guard.path" \
+exec "${guard[@]}" --name corrected344-production --manifest-pointer --manifest-out "$control/$attempt-guard.path" \
  --log "$control/$attempt.log" -- "$SIRUI_VENV/bin/python" scripts/run_corrected344_factor_production.py run "${args[@]}"

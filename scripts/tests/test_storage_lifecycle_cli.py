@@ -18,6 +18,39 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import storage_lifecycle_cli as cli
 
 
+def test_unrelated_regular_file_is_not_a_formal_link_error(tmp_path):
+    index = tmp_path / "formal"
+    index.mkdir()
+    (index / "README.md").write_text("index documentation", encoding="utf-8")
+    candidate = tmp_path / "candidate"
+    candidate.mkdir()
+    assert cli.symlink_refs([index], [candidate]) == {"hits": [], "complete": True}
+
+
+def test_ide_formal_index_errors_are_advisory_but_hits_still_block(tmp_path, make_dir_link):
+    index = tmp_path / "formal"
+    index.mkdir()
+    candidate = tmp_path / "candidate"
+    candidate.mkdir()
+    make_dir_link(index / "unrelated-dangling", tmp_path / "gone")
+    report = cli.symlink_refs([index], [candidate], advisory_roots=[index])
+    assert report["complete"] and not report["hits"] and report["warnings"]
+    make_dir_link(index / "direct-hit", candidate)
+    report = cli.symlink_refs([index], [candidate], advisory_roots=[index])
+    assert report["hits"] == [str(index / "direct-hit")]
+
+
+def test_ide_alias_check_detects_nested_direct_link(tmp_path, make_dir_link):
+    ide = tmp_path / "ide"
+    candidate = ide / "cli" / "servers" / "obsolete"
+    candidate.mkdir(parents=True)
+    nested = ide / "data" / "nested"
+    nested.mkdir(parents=True)
+    make_dir_link(nested / "target", candidate)
+    make_dir_link(candidate / "self", candidate)
+    assert cli.ide_alias_refs(candidate, ide) == [str(nested / "target")]
+
+
 T0 = datetime(2026, 11, 20, tzinfo=timezone.utc)
 L0 = "scratch/sirui/ephemeral/demo/"
 L1 = "outputs/sirui/trials/demo/"

@@ -335,7 +335,7 @@ guarded() {
     --name "history_backfill_${stage}_${SHORT_EXECUTION}" \
     --memory-max 100G \
     --lock-name heavy_task \
-    --manifest-out "$GUARD_ROOT/$stage.manifest_path" \
+    --manifest-pointer --manifest-out "$GUARD_ROOT/$stage.manifest_path" \
     --log "$LOG_ROOT/$stage.log" \
     --poll-interval 1 \
     --watchdog-timeout 7200 \

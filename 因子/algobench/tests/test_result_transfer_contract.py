@@ -24,6 +24,29 @@ assert TRANSFER_SPEC is not None and TRANSFER_SPEC.loader is not None
 transfer = importlib.util.module_from_spec(TRANSFER_SPEC)
 TRANSFER_SPEC.loader.exec_module(transfer)
 
+SERVER_SPEC = importlib.util.spec_from_file_location(
+    "serve_wangly_result", REPO_ROOT / "scripts/serve_wangly_result.py")
+assert SERVER_SPEC is not None and SERVER_SPEC.loader is not None
+server = importlib.util.module_from_spec(SERVER_SPEC)
+SERVER_SPEC.loader.exec_module(server)
+
+
+def test_server_reads_token_from_stdin_and_rejects_invalid_value(monkeypatch, capsys):
+    import io
+    import sys
+    args = ["--run-root", "root", "--certificate", "cert", "--private-key", "key",
+            "--spki-pin", "pin", "--token-stdin"]
+    received = []
+    monkeypatch.setattr(server, "serve", lambda **kwargs: received.append(kwargs["token"]) or {"status": "served"})
+    monkeypatch.setattr(sys, "stdin", io.StringIO("x" * 43 + "\n"))
+    assert server.main(args) == 0
+    assert received == ["x" * 43]
+    assert "x" * 43 not in capsys.readouterr().out
+    monkeypatch.setattr(sys, "stdin", io.StringIO("bad\n"))
+    assert server.main(args) == 1
+    assert len(received) == 1
+    assert "bad" not in capsys.readouterr().err
+
 
 def _published_run(tmp_path: Path) -> Path:
     source = tmp_path / "source" / "canary-001"
@@ -231,16 +254,25 @@ def test_shell_entry_starts_through_bash_at_low_priority(monkeypatch, direction)
     commands = []
     route = transfer.transfer_route(direction, producer_host="source-host")
     ready = dict(status="ready", port=1234, spki_pin="sha256//" + "A" * 43 + "=")
-    process = SimpleNamespace(stdout=StringIO(json.dumps(ready) + "\n"), stderr=StringIO(""), kill=lambda: None)
+    class Input(StringIO):
+        def close(self):
+            self.received = self.getvalue()
+            super().close()
+    token_input = Input()
+    process = SimpleNamespace(stdout=StringIO(json.dumps(ready) + "\n"), stderr=StringIO(""),
+                              stdin=token_input, kill=lambda: None)
     monkeypatch.setattr(transfer, "_ssh_base", lambda alias: ["ssh", alias])
     def popen(args, **kwargs):
         commands.append(args)
+        assert kwargs["stdin"] == transfer.subprocess.PIPE
         return process
     monkeypatch.setattr(transfer.subprocess, "Popen", popen)
     assert transfer._start_server(route.source_root / "project/run", "token", route=route)[1] == ready
     command = shlex.split(commands[0][-1])
     assert command[:6] == ["nice", "-n", "19", "ionice", "-c3", "bash"]
     assert command[6] == str(route.source_scripts / "start_wangly_result_server.sh")
+    assert "token" not in command
+    assert token_input.received == "token\n"
 
 
 def test_receiving_pipeline_inherits_low_priority_and_retains_pin(monkeypatch):
@@ -250,6 +282,7 @@ def test_receiving_pipeline_inherits_low_priority_and_retains_pin(monkeypatch):
     monkeypatch.setattr(transfer, "_ssh_base", lambda alias: ["ssh", alias])
     def run(args, **kwargs):
         commands.append(args)
+        assert kwargs["input"] == 'header = "Authorization: Bearer token"\n'
         return SimpleNamespace(returncode=0)
     monkeypatch.setattr(transfer.subprocess, "run", run)
     route = transfer.transfer_route("wenjie-to-wangly", producer_host="source-host")
@@ -258,6 +291,8 @@ def test_receiving_pipeline_inherits_low_priority_and_retains_pin(monkeypatch):
     assert command[:7] == ["nice", "-n", "19", "ionice", "-c3", "bash", "-c"]
     assert "--pinnedpubkey pin" in command[7]
     assert "--proto '=https'" in command[7]
+    assert "--config -" in command[7]
+    assert "token" not in command[7]
 
 
 @pytest.mark.parametrize('workers',[1,4])

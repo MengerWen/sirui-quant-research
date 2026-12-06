@@ -74,7 +74,7 @@ class StockPreparation:
         before=time.time()
         argv=[sys.executable,'scripts/run_guarded.py','--name',name,'--memory-max','100G',
             '--memory-swap-max','0','--cpu-quota','1600%','--trading-window','freeze',
-            '--manifest-out',str(control/(name+'.json')),
+            '--manifest-pointer', '--manifest-out',str(control/(name+'.json')),
             '--log',str(control/(name+'.log')),'--watchdog-timeout','7200',
             '--watchdog-cpu-progress','--watchdog-check-interval','30',
             *[value for root in watch_roots for value in ('--watchdog-path',str(root))],
