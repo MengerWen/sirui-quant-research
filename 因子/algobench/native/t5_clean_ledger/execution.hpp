@@ -30,31 +30,70 @@ void read_support(Day& day, const std::filesystem::path& root) {
     if (input.peek() != std::char_traits<char>::eof()) throw std::runtime_error("Trailing T5 support");
 }
 
-void set_lagged_capacity(std::vector<Day>& days) {
-    constexpr std::size_t lookback = 20;
-    std::array<double, lookback> values;
+// A warmup contains only historical capacity observations, not simulated days.
+using CapacityDay = std::vector<std::array<double,4>>;
+constexpr unsigned capacity_lookback = 20;
+constexpr unsigned capacity_min_periods = 10;
+
+std::vector<CapacityDay> read_capacity_warmup(const std::filesystem::path& work,
+                                              unsigned n, std::string_view first) {
+    std::ifstream input(work / "capacity-warmup.bin", std::ios::binary);
+    if (!input) return {}; // adapter reports unavailable warmup explicitly
+    std::uint32_t count, width;
+    read_exact(input, count); read_exact(input, width);
+    if (count > capacity_lookback || width != n || !count)
+        throw std::runtime_error("Invalid capacity warmup shape");
+    std::vector<CapacityDay> history(count, CapacityDay(n));
+    std::string previous;
+    for (auto& rows : history) {
+        char date[10]; read_exact(input, date);
+        const std::string stamp(date, sizeof(date));
+        if (stamp.substr(0,8)!="2024-06-" || stamp.substr(8).find_first_not_of("0123456789")!=std::string::npos || stamp <= previous || stamp >= first || stamp < "2024-06-03" || stamp > "2024-06-28")
+            throw std::runtime_error("Non-PIT capacity warmup date");
+        previous = stamp;
+        for (auto& row : rows) read_exact(input, row);
+    }
+    if (input.peek() != std::char_traits<char>::eof())
+        throw std::runtime_error("Trailing capacity warmup");
+    return history;
+}
+
+void set_lagged_capacity(std::vector<Day>& days,
+                         const std::vector<CapacityDay>& warmup = {},
+                         unsigned min_periods = capacity_min_periods) {
+    if (!min_periods || min_periods > capacity_lookback || warmup.size() > capacity_lookback)
+        throw std::runtime_error("Invalid capacity history configuration");
+    std::array<double, capacity_lookback> values{};
     for (std::size_t t = 0; t < days.size(); ++t) {
         auto& day = days[t];
         day.lagged.resize(day.rows.size());
+        const auto end = warmup.size() + t;
+        const auto begin = end > capacity_lookback ? end - capacity_lookback : 0;
         for (const auto id : day.observed) {
             for (unsigned key = 0; key < day.lagged[id].size(); ++key) {
                 auto& median = day.lagged[id][key];
                 median = missing_value();
-                if (t < lookback) continue;
                 const bool aligned_entry = key == 3;
                 const int window = aligned_entry ? 0 : key;
                 std::size_t count = 0;
-                for (std::size_t j = t-lookback; j < t; ++j) {
-                    const auto& history = days[j];
-                    if (!std::binary_search(history.observed.begin(), history.observed.end(), id)) break;
-                    const double amount = execution_capacity(history, id, window, aligned_entry);
-                    if (!std::isfinite(amount) || amount < 0.) break;
+                for (std::size_t j = begin; j < end; ++j) {
+                    double amount;
+                    if (j < warmup.size()) {
+                        if (id >= warmup[j].size()) throw std::runtime_error("Warmup universe mismatch");
+                        amount = warmup[j][id][key];
+                    } else {
+                        const auto& historical = days[j-warmup.size()];
+                        if (!std::binary_search(historical.observed.begin(), historical.observed.end(), id)) continue;
+                        amount = execution_capacity(historical, id, window, aligned_entry);
+                    }
+                    // Zero turnover is an inactive/suspended observation.
+                    if (!positive(amount)) continue;
                     values[count++] = amount;
                 }
-                if (count != lookback) continue;
-                auto middle = values.begin() + lookback/2;
-                std::nth_element(values.begin(), middle, values.end());
-                median = *middle / 2. + *std::max_element(values.begin(), middle) / 2.;
+                if (count < min_periods) continue;
+                auto middle = values.begin() + count/2;
+                std::nth_element(values.begin(), middle, values.begin()+count);
+                median = count % 2 ? *middle : *middle / 2. + *std::max_element(values.begin(), middle) / 2.;
             }
         }
     }
@@ -62,7 +101,7 @@ void set_lagged_capacity(std::vector<Day>& days) {
 
 enum class QuoteStatus { usable, coverage, empty, partial };
 
-QuoteStatus side_support(const Day& day, unsigned id, int window, bool buy) {
+QuoteStatus side_support(const Day& day, unsigned id, int window, bool buy, bool allow_partial_morning_sell = false) {
     const auto& stock = day.rows[id];
     const auto& observation = day.support[id];
     const auto offset = quote_start + 8 * window;
@@ -76,11 +115,25 @@ QuoteStatus side_support(const Day& day, unsigned id, int window, bool buy) {
         !std::isfinite(both_absent) || both_absent < 0. || absent < both_absent || absent > duration)
         return QuoteStatus::coverage;
     if (absent == duration) return QuoteStatus::empty;
-    if (absent > 0.) return QuoteStatus::partial;
+    if (absent > 0. && !(allow_partial_morning_sell && window == 1 && !buy))
+        return QuoteStatus::partial;
     if (!positive(stock[offset + buy]) || !positive(stock[offset+2]) ||
         !positive(observation[extra + 1 + buy]))
         return QuoteStatus::coverage;
     return QuoteStatus::usable;
+}
+
+// A signed Shenzhen aggregate includes limit-down imputation at empty
+// seconds. The blended bid is a conservative price, not proof of a bid.
+// Require positive actual bid duration and quantity, then cap exposure to
+// the supported time fraction and observed time-weighted top-of-book size.
+double morning_partial_sell_cap(const Day& day, unsigned id, double price,
+                                double realized_cap) {
+    const double absent = day.rows[id][quote_start+8+3];
+    if (!(absent > 0. && absent < 1800.)) return realized_cap;
+    if (side_support(day,id,1,false,true) != QuoteStatus::usable || !positive(price)) return 0.;
+    const double observed_qty = day.support[id][7];
+    return std::min(realized_cap*(1800.-absent)/1800., observed_qty*price);
 }
 
 void read_score_table(const std::filesystem::path& path, std::vector<Day>& days,

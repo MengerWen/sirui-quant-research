@@ -1,0 +1,42 @@
+{
+  "schema": "sirui-d5-score-input-v1",
+  "max_trade_date": "2025-09-30",
+  "calendar": "308 signed Dev trading dates, 2024-07-01 through 2025-09-30, no warmup score rows in native file",
+  "selection_clock": "09:35:00 Asia/Shanghai; producer must attest features and score availability before the cutoff. Legacy E0 missingness is conditional, not proof of strict R-clock availability.",
+  "parquet": {
+    "columns": {"date": "YYYY-MM-DD UTF-8 string", "code": "six-digit UTF-8 string, preserve leading zero", "score": "finite float64; NaN/null means missing (not zero)"},
+    "key": ["date", "code"],
+    "one_file_per": ["market", "channel", "side", "model_arm"],
+    "required_per_file": "all 308 Dev dates, at least one finite score per date; no duplicate key or date beyond cutoff (including row-group statistics)",
+    "manifest": {"files": [{"path": "absolute path to signed Dev-only parquet", "sha256": "SHA-256 of file bytes", "market": "XSHE or XSHG", "channel": "morning or close", "code_namespace": "SZSE_real_six_digit for XSHE; N3_W1_W5_projection_token for XSHG"}]},
+    "adapter": "python prepare_scores.py convert <work> <side-manifest.json> <side.scores> --max-date 2025-09-30; produce independent BUY and SELL files. A model score must be larger for a more desirable trade on its own side. Never negate a real sell-return model by default."
+  },
+  "code_mapping": {
+    "XSHE": "actual six-digit code present in signed codes.txt",
+    "XSHG": "only N3 projection token present in joint-codes.txt; N3 W5 projection is anonymized. Real exchange code MUST NOT be joined by visually identical digits. D2b needs a verified projection-token crosswalk or a separately signed actual-code physical panel before real joint sell attribution.",
+    "join": "exact date, market, code, channel: no positional alignment, no cross-market ranking, no forward-fill; native loader rejects unknown key and duplicate; absent scores stay NaN"
+  },
+  "native_scores": {
+    "format": "space separated, no header, date market code channel score",
+    "example": "2024-07-01 XSHE 000001 morning 0.000123",
+    "side": "buy.scores and sell.scores are separately supplied; sell=-E0 smoke is a mechanical port test ONLY",
+    "coverage": "buy must have scores on every configured market/date/channel; sell_scope=1 requires only XSHE; sell_scope=2 requires both markets. Joint sell ranking independent within each venue. Consensus uses ordinal sum of morning+close ranks on their common within-market candidates. No imputation."
+  },
+  "prequotes_optional": {
+    "format": "space separated, no header: date market code event_hhmmss received_hhmmss bid ask bid_qty ask_qty",
+    "time": "HH:MM:SS local exchange and verified received time; event >= 09:25:00 and event <= received <= 09:35:00; producer must attest this is last receipt observed by cutoff",
+    "side": "zero quantity is empty side regardless of price; absent row or empty side fails corresponding requested margin. A code may have only one quote row per date. No entry-window averages or post-cutoff side flags as prequotes.",
+    "rules": "buy down margin = bid/limit_down-1; sell up margin = 1-ask/limit_up; disabled at 0, otherwise fail closed on missing price/limit. Liquidity rule uses T-1 signed within-venue ADV percentile <= fixed floor, not same-day volume.",
+    "local_availability": "SZ signed start_quote_present/time exists but exact starting bid/ask absent; N3 Shanghai projected start flag and prices absent. Price margin Dev effect NOT identified."
+  },
+  "config": {
+    "format": "space separated, one account per row, no header (comments start #)",
+    "fields": ["name", "capital", "channel", "pool", "base_scope", "stock_fraction", "use_im", "buy_pct", "sell_pct", "sell_scope", "consensus", "liquidity_floor", "down_margin", "up_margin"],
+    "values": {"channel": "morning|close", "pool": "legacy|pre", "base_scope": "joint|sz", "stock_fraction": "(0,1]", "use_im": "0|1", "buy_pct": "1..5", "sell_pct": "0|1|2|5", "sell_scope": "0=no sell, 1=SZSE, 2=both", "consensus": "0|1", "liquidity_floor": "[0,1)", "down_margin": ">=0", "up_margin": ">=0"},
+    "example": "joint_tw97_am 100000000 morning pre joint 0.97 1 2 2 2 0 0 0 0",
+    "legacy": "W5 parity only; built-in signed SSE+ side, independent sell/consensus disabled. Use pre for new external scores. run multiple invocations for different model arms.",
+    "ordering": "restore carry and rebalance using confirmed prior cash; sell selected old reverse leg first, exclude overlap from buy candidates; confirmed working cash pad + actual net sell proceeds fund buy; sell old positive leg before reverse repurchase; carry remains until real later execution. Never allow same-day bought inventory to be sold."
+  },
+  "cli": "d5-ledger <projection> <work> <config> <buy.scores> <sell.scores|-> <prequotes|-> <out.csv> <workers 1..8> --max-date 2025-09-30",
+  "outputs": "out.csv W5-compatible daily ledger; out.csv.d5.csv adds side and funding attribution; out.csv.cash.csv chronological fill proof; out.csv.sales.csv old-share proof. Verifier checks date boundary, cash and T+1 independently."
+}
