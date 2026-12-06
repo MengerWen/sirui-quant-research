@@ -3,52 +3,53 @@
 @@ -81,0 +82,2 @@
 +    std::vector<std::array<double, 12>> support;
 +    std::vector<std::array<double, 4>> lagged;
-@@ -97,0 +100,2 @@
+@@ -97,0 +100,3 @@
 +    unsigned corrections{};
++    bool allow_partial_morning_sell{true};
 +    double cash_rate{};
-@@ -119,0 +124,4 @@
+@@ -119,0 +125,4 @@
 +    double opening_cash{}, interest{}, submitted_buy{}, buy_lag_clipped{}, buy_funding_clipped{}, buy_fill_shortfall{}, missing_history{};
 +    double partial_sell_count{}, partial_sell_amount_ceiling{}, empty_sell_count{}, unknown_sell_count{};
 +    double same_day_fallback_sales{};
 +    std::array<double,3> retry_sales{};
-@@ -353,0 +362,2 @@
+@@ -353,0 +363,2 @@
 +#include "execution.hpp"
 +
-@@ -371 +381,2 @@
+@@ -371 +382,2 @@
 -    std::array<std::vector<double>,3> used;
 +    std::array<std::vector<double>,3> used, ordered;
 +    double entry_funding{};
-@@ -378,0 +390 @@
+@@ -378,0 +391 @@
 +        for(auto& u:ordered) u.resize(n);
-@@ -382,0 +395,4 @@
+@@ -382,0 +396,4 @@
 +    }
 +
 +    double buying_power(const Config& c, int w=0) const {
 +        return (c.corrections & lagged_size) && w == 0 ? std::min(free(c),entry_funding) : free(c);
-@@ -394 +410,2 @@
+@@ -394 +411,2 @@
 -        if (c.strict_t0 && window > 0) return current_day->aligned[id][2 * (window - 1)];
 +        if ((c.corrections & align_entry) || (c.strict_t0 && window > 0))
 +            return execution_capacity(*current_day, id, window, c.corrections & align_entry);
-@@ -401,2 +418,4 @@
+@@ -401,2 +419,4 @@
 -        if (!positive(bid) || !positive(ask) || !positive(mid) || bid>ask ||
 -            s[k+3+static_cast<int>(buy)]!=0. || s[k+5]!=0. || s[k+6]!=0. || s[k+7]!=0.) {
 +        const bool side_aware = c.corrections & direction;
 +        const bool legacy_quote = positive(bid) && positive(ask) && positive(mid) && bid <= ask &&
 +            s[k+3+static_cast<int>(buy)] == 0. && s[k+5] == 0. && s[k+6] == 0. && s[k+7] == 0.;
-+        if (side_aware ? side_support(*current_day, id, w, buy) != QuoteStatus::usable : !legacy_quote) {
-@@ -406,2 +425,2 @@
++        if (side_aware ? side_support(*current_day, id, w, buy, c.allow_partial_morning_sell && c.channel==0) != QuoteStatus::usable : !legacy_quote) {
+@@ -406,2 +426,2 @@
 -        if (!positive(s[executable]) || !positive(s[volume]) || !positive(s[factor]) ||
 -            !positive(capacity(s, id, w, c))) {
 +        if (!positive(s[executable]) || (!side_aware && !positive(s[volume])) ||
 +            !positive(s[factor]) || !positive(capacity(s, id, w, c))) {
-@@ -413,2 +432,4 @@
+@@ -413,2 +433,4 @@
 -        const double high = c.strict_t0 && w > 0 ? current_day->aligned[id][2 * w - 1]
 -                                                  : s[max_entry + 2 * w];
 +        const bool entry_aligned = w == 0 && (c.corrections & align_entry);
 +        const double high = entry_aligned ? current_day->support[id][2] :
 +            (c.strict_t0 && w > 0 ? current_day->aligned[id][2 * w - 1] : s[max_entry + 2 * w]);
 +        const double low = entry_aligned ? current_day->support[id][1] : s[min_entry+2*w];
-@@ -416,4 +437,6 @@
+@@ -416,4 +438,6 @@
 -        if ((buy && positive(s[limit_up]) &&
 -             (px>=s[limit_up]-tiny || s[min_entry+2*w]>=s[limit_up]-tiny)) ||
 -            (!buy && positive(s[limit_down]) &&
@@ -59,7 +60,7 @@
 +            ((buy && positive(s[limit_up]) && (px>=s[limit_up]-tiny || low>=s[limit_up]-tiny)) ||
 +             (!buy && positive(s[limit_down]) && (px<=s[limit_down]+tiny || high<=s[limit_down]+tiny)));
 +        if (bad_limit) {
-@@ -433,0 +457,39 @@
+@@ -433,0 +458,39 @@
 +        const double fee=buy ? buy_fee : sell_fee;
 +        const bool track_buy = buy && !base_order && positive(s[reference]) && positive(s[factor]);
 +        const double ref_per_unit = positive(s[reference]) && positive(s[factor]) ? s[reference]*s[factor] : 0.;
@@ -68,7 +69,7 @@
 +            switch (side_support(*current_day, i, w, false)) {
 +                case QuoteStatus::partial:
 +                    ++r.partial_sell_count;
-+                    // The realized full-window cap is only a ceiling. There is no supported fill or price.
++                    // The full-window cap is only a diagnostic ceiling; actual fills use the stricter supported cap.
 +                    r.partial_sell_amount_ceiling += max_value(s,i,w,c);
 +                    break;
 +                case QuoteStatus::empty: ++r.empty_sell_count; break;
@@ -99,44 +100,49 @@
 +        }
 +        if (track_buy) r.submitted_buy += want * ref_per_unit;
 +        if (want <= tiny) return 0.;
-@@ -435,2 +497,4 @@
+@@ -435,3 +498,8 @@
 -        if (px<=0.) return 0.;
 -        const double fee=buy ? buy_fee : sell_fee;
+-        const double cap=max_value(s,i,w,c);
 +        if (px<=0.) {
 +            if (track_buy) r.buy_fill_shortfall += want * ref_per_unit;
 +            return 0.;
 +        }
-@@ -440 +504 @@
++        double cap=max_value(s,i,w,c);
++        if ((c.corrections & direction) && c.allow_partial_morning_sell && c.channel==0 && w==1 && !buy)
++            cap=std::min(cap,std::max(0., morning_partial_sell_cap(*current_day,i,px,
++                c.participation*nz(capacity(s,i,w,c)))-used[w][i]));
+@@ -440 +508 @@
 -            const double cash_limited=std::min(free(c),budget)/(px*(1.+fee));
 +            const double cash_limited=std::min(buying_power(c,w),budget)/(px*(1.+fee));
-@@ -449,0 +514 @@
+@@ -449,0 +518 @@
 +        if (track_buy) r.buy_fill_shortfall += std::max(0.,want-raw/s[factor])*ref_per_unit;
-@@ -455,0 +521 @@
+@@ -455,0 +525 @@
 +        if ((c.corrections & lagged_size) && buy && w == 0) entry_funding -= fill_value + charge;
-@@ -474,0 +541 @@
+@@ -474,0 +545 @@
 +                r.retry_sales[w]+=value;
-@@ -510 +577 @@
+@@ -510 +581 @@
 -        const double scale=request>0. ? std::min(1.,free(c)/request) : 0.;
 +        const double scale=request>0. ? std::min(1.,buying_power(c)/request) : 0.;
-@@ -553,2 +620,2 @@
+@@ -553,2 +624,2 @@
 -        r.pre_buy_cash=free(c);
 -        const double buy_free_before=std::min(free(c),allocation);
 +        r.pre_buy_cash=buying_power(c);
 +        const double buy_free_before=std::min(buying_power(c),allocation);
-@@ -569 +636,4 @@
+@@ -569 +640,4 @@
 -            if (price(s, i, 0, true, c, nullptr)>0.) r.potential+=max_value(s,i,0,c);
 +            if (c.corrections & lagged_size) {
 +                const int key = (c.corrections & align_entry) ? 3 : 0;
 +                r.potential += std::max(0., c.participation*nz(d.lagged[i][key])-ordered[0][i]);
 +            } else if (price(s, i, 0, true, c, nullptr)>0.) r.potential+=max_value(s,i,0,c);
-@@ -571 +641 @@
+@@ -571 +645 @@
 -            double budget=std::min({buy_free_before/highs.size(),remaining,free(c)});
 +            double budget=std::min({buy_free_before/highs.size(),remaining,buying_power(c)});
-@@ -644 +714,2 @@
+@@ -644 +718,2 @@
 -            if (c.strict_t0) r.exit_residual_shares += l.quantity * s[factor];
 +            if (c.strict_t0 && !(c.corrections & retry)) r.exit_residual_shares += l.quantity * s[factor];
 +            if ((c.corrections & retry) && w == 2 && c.channel == 0) r.same_day_fallback_sales += value;
-@@ -769,0 +841,8 @@
+@@ -769,0 +845,8 @@
 +        r.opening_cash = cash;
 +        // Capital starts as cash at the first decision; interest accrues between valuation dates.
 +        if (t > 0 && c.cash_rate > 0.) {
@@ -145,7 +151,7 @@
 +        }
 +        entry_funding = free(c);
 +        for (auto& o:ordered) std::fill(o.begin(),o.end(),0.);
-@@ -803 +882,10 @@
+@@ -803 +886,10 @@
 -        if (c.exit==0) same_day_exit(d,t,exit_window,c,r,previous_size);
 +        if (c.corrections & retry) {
 +            // Eligible carried lots precede today's T+0 replacement lots in each window.
@@ -157,37 +163,37 @@
 +                if (active[i].quantity > tiny)
 +                    r.exit_residual_shares += active[i].quantity * d.rows[active[i].i][factor];
 +        } else if (c.exit==0) same_day_exit(d,t,exit_window,c,r,previous_size);
-@@ -814 +902 @@
+@@ -814 +906 @@
 -            r.identity_error = r.spot_nav - previous_nav - r.base_pnl - direct - new_carry - old_carry;
 +            r.identity_error = r.spot_nav - previous_nav - r.base_pnl - direct - new_carry - old_carry - r.interest;
-@@ -851 +939 @@
+@@ -851 +943 @@
 -        const double spot_error = r.cash - (prev_cash + stock_flow - r.stock_fee +
 +        const double spot_error = r.cash - (prev_cash + stock_flow - r.stock_fee + r.interest +
-@@ -861 +949 @@
+@@ -861 +953 @@
 -std::vector<Config> configs(const std::filesystem::path& path, std::size_t dates, bool strict_t0) {
 +std::vector<Config> configs(const std::filesystem::path& path, std::size_t dates, bool strict_t0, bool t5) {
-@@ -881,0 +970,4 @@
+@@ -881,0 +974,4 @@
 +        if (t5 && (!(f >> a.corrections >> a.cash_rate) || a.corrections > 15 ||
 +                   (a.cash_rate != 0. && a.cash_rate != .015) || a.basket != 0 || a.hedge != 0. ||
 +                   a.external_reserve != 0. || a.gate != 0 || (a.stock != .95 && a.stock != .98)))
 +            throw std::runtime_error("T5 configuration outside spot contract: " + a.name);
-@@ -1103,0 +1196 @@
+@@ -1103,0 +1200 @@
 +#include "evaluation.hpp"
-@@ -1112 +1205,2 @@
+@@ -1112 +1209,2 @@
 -        const bool strict_t0 = argc == 12 && std::string_view(argv[7]) == "--stage1a";
 +        const bool t5 = argc == 15 && std::string_view(argv[12]) == "--t5";
 +        const bool strict_t0 = (argc == 12 || t5) && std::string_view(argv[7]) == "--stage1a";
-@@ -1125,0 +1220 @@
+@@ -1125,0 +1224 @@
 +            if (t5) read_support(data.back(), argv[13]);
-@@ -1133 +1228,6 @@
+@@ -1133 +1232,6 @@
 -        const auto c=configs(argv[3],data.size(),strict_t0);
 +        const auto c=configs(argv[3],data.size(),strict_t0,t5);
 +        if (t5) {
 +            if (std::string_view(argv[14]) != "-") read_score_table(argv[14],data,argv[8],markets);
 +            if (std::any_of(c.begin(),c.end(),[](const auto& arm) { return arm.corrections & lagged_size; }))
-+                set_lagged_capacity(data);
++                set_lagged_capacity(data, read_capacity_warmup(std::filesystem::path(argv[13]).parent_path(), data[0].rows.size(), data[0].date));
 +        }
-@@ -1153 +1253,2 @@
+@@ -1153 +1257,2 @@
 -        write_results(argv[4],data,c,matrix,risk);
 +        if (t5) write_evaluation(argv[4],data,c,matrix);
 +        else write_results(argv[4],data,c,matrix,risk);
