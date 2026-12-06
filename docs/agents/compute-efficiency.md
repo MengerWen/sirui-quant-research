@@ -15,3 +15,7 @@
 ## 断点恢复与覆盖
 
 详见 [正式运行前验收、内存准入与断点恢复](long-run-memory-recovery.md#断点恢复与覆盖)。
+
+## 速度门：全期墙钟
+
+详见 [速度门（全期墙钟）与检查比例原则](speed-gate-and-proportionality.md#速度门全期墙钟)。

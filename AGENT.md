@@ -9,7 +9,7 @@ Codex、Claude Code 及其他 agents 在公司服务器上运行计算、查询 
 ### 交易时段
 
 - 这项限制只在 A 股交易日生效。交易日北京时间 09:00–09:30，公司的策略和实盘交易要使用投研算力服务器和 Doris，这段时间不跑复杂计算，也不发 SQL（09-29；10-09 因此被叫停）。执行时按 08:50–09:35 留出余量。周六、周日和沪深交易所公告的休市日不受限制；不能确认当天是否开市时，按交易日处理。
-- `run_guarded.py` 默认自动预约交易日 08:50 冻结 guard scope、09:35 解冻，长任务从原处继续。窗口内提交的命令等到 09:35 才启动。冻结期间不占 CPU，内存和显存仍保留。做法见 [通用计算效率规约](docs/agents/compute-efficiency.md) 第 8 条。
+- `run_guarded.py` 默认自动预约交易日 08:50 冻结 guard scope、09:35 解冻，长任务从原处继续。窗口内提交的命令等到 09:35 才启动。冻结期间不占 CPU，内存和显存仍保留。做法见 [开发前评核与 Doris 共同方式](docs/agents/compute-preflight-and-doris.md) 的交易保护窗口条款。
 - 定时器使用 hdd-store 外的基础 Python 加 `-I` 启动 helper；guard 对缺失/卡住的冻结和缺失的解冻作线程兜底，失败会记录并重试。手动解冻新版 scope 应使用 helper，保留计时事件：从运行仓库执行 `/usr/bin/python3.14 -I scripts/_trading_window.py thaw --unit <unit> --log /run/user/<uid>/sirui-trading-events/<unit>.jsonl`。设置了 `SIRUI_GUARD_RUNTIME_ROOT` 时，日志改为 `<SIRUI_GUARD_RUNTIME_ROOT>/trading-events/<unit>.jsonl`；以 manifest 的 `helper_event_log` 为准。直接 `systemctl --user thaw` 时，存活 guard 会读请求状态补记 `thaw_observed`；guard 已退出时，未结束的扣时区间由上限恢复计时，上限不负责实际解冻。
 - 只有在 `run_guarded.py` 的 scope 里运行的任务能这样冻结。其他进程要在 08:50 前结束，或保存进度后停止、09:35 后续跑。
 - guard 和 Doris 网关共用 `lv2_snapshot_workspace/src/trading_holidays.json` 的年度日历。周末及公告休市日不等待、不冻结；没有官方日历数据的年份，所有工作日按交易日处理并警告。年度公告发布后补录官方 URL 和休市日期，核对后提交、推送并同步服务器。日历覆盖的是执行当天和未来日期，不取决于被研究数据的历史日期。
@@ -20,7 +20,7 @@ Codex、Claude Code 及其他 agents 在公司服务器上运行计算、查询 
 - 必须分页取数：一天的数据有几十万到上百万行，曾有几条 SQL 一次返回 9G（09-29）。本项目把单条查询的结果控制在约一百万行以内，按 `code` 区间等排序键分页；`LIMIT … OFFSET` 每一页都要重新排序、重新扫描，不要用。
 - SQL 只负责取数，过滤、排序、聚合和类型转换拉回本地用 Python 做（09-29、10-09）。股票池用 `code` 范围表达，不写成大 `IN` 列表：超过 `max_pushdown_conditions_per_column`（1024）个值的 `IN` 用不上索引，曾被点名效率低（10-09）。
 - `order` 是保留字，表名要写成 `` `order` ``（07-15）。官方快照统一从 `l2.snapshot` 读取（09-29）。
-- 后续 L2 任务通过 `QueryPlan.for_research(…, tables=…)` 和 `snapshot.io` 网关读取；范围页采用账户共享 SQL 并发上限（实测默认 2，全部任务合计）、行数/字节预算、超预算二分、4 线程整页解析与本地稳定分组。共享配置通过 `snapshot.account_sql.configure_account_sql` 修改，不能按任务另设锁或独立配额；旧版独占锁仍与新版互斥。单表任务也按页调度。新建或续跑计算任务时，必须先执行 [通用计算效率规约](docs/agents/compute-efficiency.md)，核对取数入口与配置。
+- 后续 L2 任务通过 `QueryPlan.for_research(…, tables=…)` 和 `snapshot.io` 网关读取；范围页采用账户共享 SQL 并发上限（实测默认 2，全部任务合计）、行数/字节预算、超预算二分、4 线程整页解析与本地稳定分组。共享配置通过 `snapshot.account_sql.configure_account_sql` 修改，不能按任务另设锁或独立配额；旧版独占锁仍与新版互斥。单表任务也按页调度。新建或续跑计算任务时，必须先执行 [开发前评核与 Doris 共同方式](docs/agents/compute-preflight-and-doris.md)，核对取数入口与配置。
 - 深市日内负载预检的 C++ 入口使用 `doris::ResearchGateway`，沿用原生单表 SELECT 构造、账户共享 gate 和工位、交易日历、1,000,000 行／64 MiB 页预算与超限二分。此入口仅提供已登记的预检窄投影，仍通过项目 guard 运行业务。
 - 历史 `QueryPlan.create` 的排序流、手写 mysql 和 `scripts/_doris_daily_bar.py` 的市场聚合尚需按入口迁移；不能据文件名推断其已符合上述规则。L1 等不同数据族须保留自己的字段、退市证券和稀疏历史语义，遵循同一查询、资源和恢复规约。
 
@@ -52,7 +52,7 @@ Codex、Claude Code 及其他 agents 在公司服务器上运行计算、查询 
 
 ## 正式计算启动与续跑
 
-以下为项目执行要求，与上述公司 IT 规则共同执行。启动、续跑或接管长期定参、因子生产、训练和批处理前，必须按 [计算效率规约](docs/agents/compute-efficiency.md#正式运行前验收) 完成科学正确性、执行身份、全期规模、连续稳定性、恢复与工期的逐项验收；内存、异常监控及累计成本按该规约执行，容量与对象状态按 [存储规约](docs/agents/storage-lifecycle.md#容量核对与断点状态) 执行。适用缺口、用户已接受的例外和停止条件如实记录，不将外推、能力已提供或最后一轮成功当成完整验收。
+以下为项目执行要求，与上述公司 IT 规则共同执行。启动、续跑或接管长期定参、因子生产、训练和批处理前，必须按 [正式运行前验收、内存准入与断点恢复](docs/agents/long-run-memory-recovery.md#正式运行前验收) 完成科学正确性、执行身份、全期规模、连续稳定性、恢复与工期的逐项验收；内存、异常监控及累计成本按该规约执行，容量与对象状态按 [存储规约](docs/agents/storage-lifecycle.md#容量核对与断点状态) 执行。适用缺口、用户已接受的例外和停止条件如实记录，不将外推、能力已提供或最后一轮成功当成完整验收。
 
 复用已验收证据，补做检查限于任务授权的有界范围；为满足文档或准备验收，不擅自启动全历史计算、训练或部署。规则的事故依据见 [正式定参超时复盘](reports/2026-10/2026-10-31-sse-calibration-overrun-retrospective.md)；具体阈值与专用恢复方案仍按当前任务实测，不照搬历史值。
 
