@@ -107,7 +107,7 @@ void validate_card(const Json& c) {
     fields_string(c,"card",{"card_id","experiment_id","hypothesis_id","created_at","git_sha","engine_version"});
     static const std::regex hex(R"([0-9a-fA-F]{40})");
     if (!std::regex_match(str(c.at("git_sha"),"git_sha"),hex)) bad("git_sha","expected 40 hex digits");
-    const auto& t = str(c.at("created_at"),"created_at");
+    const auto t = str(c.at("created_at"),"created_at");
     static const std::regex ts(R"([0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]+)?\+08:00)");
     if (!std::regex_match(t,ts)) bad("created_at","expected ISO-8601 Beijing timestamp with +08:00");
     date(t.substr(0,10),"created_at");
