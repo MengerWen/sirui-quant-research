@@ -55,7 +55,7 @@ env -i PATH=/usr/bin:/bin /tmp/eval-build/eval_core /tmp/eval-fixture/manifest.j
 5. 容量是连续参数函数（非真实逐笔模拟）：可交易量估计 = PIT 日成交额 × tau/session_seconds；请求规模 = Q × |w|；成交比例 = min(1, 参与率上限 / 请求参与率)；净收益 = 填单比例 × [w×收益 - |w|×(双边手续费+impact×sqrt(实际参与率))]。无有效收益/流动性日严格剔除。每个 Q/tau 网格提供年化收益、Sharpe、成交率及中心差分导数（相对步长 1e-4）：边际收益 = d(Q×净年化收益)/dQ；边际 Sharpe = d(净 Sharpe)/dQ。拐点为**reference_tau** 上在 Q 网格相邻节点夹住的首次由正到非正穿越，二分 48 次；无夹住根以 0 明示，不外推、不将未见根伪造为根。网格应按拟定容量范围加密。
 6. 因果门以全部输入观测/决策/收益成熟和日终事件及紧邻前一秒为截断点（区间内输出不变），逐一覆写严格未来的行情数值、信号、标签为 NaN/+1e9/-1e9，同时比较完整重跑前缀与显式 cutoff 执行。权重、信号、交易标志、cohort/日收益、IC、换手、缺失计数皆逐位比对。不可比较的 NaN/有效值或键差异用 max-double 表示非有限差异，失败必须拒收。单测注入故意读取末日未来信号的生成器并捕获失败。门检验的是本引擎及传入 evaluator 的行为；不证明外部预生成信号自身 PIT，外部生成器须独立接受相同覆写测试。
 7. 双安慰剂使用固定 mt19937_64 种子和显式有界抽样，时间移位为同一非零横截面循环偏移、保留证券；截面置换在每个决策时点对有限信号作 Fisher-Yates。分别固定 32 次（可配置 16–256），每次至少 8 个有效日 IC，平均 IC 绝对值 ≤0.03 且重复均值的 |t|≤3，缺样/零方差 fail-closed。该阈值为工程可重复零附近判据，不是正式独立样本量或研究显著性。持久逐股泄漏反例必须失败。
-8. 输出严格 evidence_card.v1，不加额外键。工程卡为 structural_diagnostic / diagnostic_only，trial_count=0，真实研究候选必须 >=1；card_id 由全局唯一 experiment_id、hypothesis_id 与 git_sha 定义。通过 CI 不代表研究可接受，不自动登记实验或资本投产。
+8. 输出严格 evidence_card.v1 核心键。经 P1-C / 总控确认，仅合成工程夹具的 metadata.synthetic_fixture=true 触发额外标志 extra.synthetic_fixture=true，隔离正式研究账本。工程卡为 structural_diagnostic / diagnostic_only，trial_count=0，真实研究候选必须 >=1；card_id 由全局唯一 experiment_id、hypothesis_id 与 git_sha 定义。通过 CI 不代表研究可接受，不自动登记实验或资本投产。
 
 ## 验收范围
 

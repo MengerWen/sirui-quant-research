@@ -515,7 +515,7 @@ Json evidence_card(const Input& in,const Config& cfg,const Json& meta){
         "; causal comparisons="+std::to_string(causal.comparisons)+"; reference tau="+std::to_string(cfg.reference_tau)+"s.";
     // Stable ID is an explicit experiment/hypothesis/commit identity, not wall time.
     std::string id=meta.at("experiment_id").get<std::string>()+":"+meta.at("hypothesis_id").get<std::string>()+":"+sha;
-    return {{"schema_version","evidence_card.v1"},{"card_id",id},{"experiment_id",meta.at("experiment_id").get<std::string>()},{"hypothesis_id",meta.at("hypothesis_id").get<std::string>()},
+    Json card={{"schema_version","evidence_card.v1"},{"card_id",id},{"experiment_id",meta.at("experiment_id").get<std::string>()},{"hypothesis_id",meta.at("hypothesis_id").get<std::string>()},
         {"created_at",meta.at("created_at").get<std::string>()},{"git_sha",sha},{"engine_version","eval_core.v1"},{"coordinates",coord},
         {"data_scope",{{"split","dev_only"},{"date_min",*dates.begin()},{"date_max",*dates.rbegin()},{"trading_days",dates.size()},{"universe",meta.at("universe").get<std::string>()},
                         {"mixed_container_io_filtered",false},{"trial_count",trial}}},
@@ -523,5 +523,10 @@ Json evidence_card(const Input& in,const Config& cfg,const Json& meta){
         {"regime_decay",regime_decay(result,meta.at("rule_regime").get<std::string>(),meta.at("valid_when").get<std::string>())},
         {"capacity_surface",capacity_surface(result,cfg)},{"daily_returns_series",series},
         {"verdict",{{"status",gates_ok?"diagnostic_only":"reject"},{"death_reason",gates_ok?Json(nullptr):Json("ci_gate_failed")},{"notes",notes}}}};
+    if(meta.value("synthetic_fixture",false)){
+        require(trial==0&&coord["role"]=="structural_diagnostic","synthetic fixture must be zero-trial engineering diagnostic");
+        card["extra"]={{"synthetic_fixture",true}};
+    }
+    return card;
 }
 } // namespace eval_core

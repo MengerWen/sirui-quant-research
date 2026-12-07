@@ -105,7 +105,7 @@ void run(std::string name){
         if(name=="evidence"){
             auto card=evidence_card(loaded,parse_config(meta["config"]),meta["metadata"]);
             CHECK(card["schema_version"]=="evidence_card.v1"&&card["data_scope"]["trial_count"]==0);
-            CHECK(card["verdict"]["status"]=="diagnostic_only");CHECK(card["daily_returns_series"]["dates"].size()==40);
+            CHECK(card["verdict"]["status"]=="diagnostic_only");CHECK(card["extra"]["synthetic_fixture"]==true);CHECK(card["daily_returns_series"]["dates"].size()==40);
             write_json(root/"sample_evidence_card.json",card);std::cout<<card["ci_gates"].dump()<<'\n';
         }
         std::filesystem::remove_all(root); // test-created unique fixture directory

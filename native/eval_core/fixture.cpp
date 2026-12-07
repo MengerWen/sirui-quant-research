@@ -107,7 +107,7 @@ Json fixture_manifest(const std::filesystem::path& root,const std::string& sha,b
     Json manifest{{"calendar",in.calendar},{"style_columns",{"style_0","style_1"}},{"partitions",parts},
         {"config",{{"impact",0.012},{"fee",0.00005},{"max_participation",0.5},{"q_grid",{1000.,10000.,100000.,1000000.,10000000.,100000000.}}}},
         {"metadata",{{"git_sha",sha},{"experiment_id","P1-D-synthetic-dev"},{"hypothesis_id","P1-D-engineering-fixture"},{"created_at",now_beijing()},
-        {"universe","SYNTHETIC-30"},{"trial_count",0},{"rule_regime","synthetic_known_rule_A_B"},{"valid_when","synthetic fixture only; labels mature at 14:57"},
+        {"universe","SYNTHETIC-30"},{"trial_count",0},{"synthetic_fixture",true},{"rule_regime","synthetic_known_rule_A_B"},{"valid_when","synthetic fixture only; labels mature at 14:57"},
         {"coordinates",{{"information_source","composite"},{"horizon_bucket","intraday_session"},{"execution_channel","twap_vwap"},{"role","structural_diagnostic"},{"explore_exploit","explore"}}}}}};
     write_json(root/"manifest.json",manifest);return manifest;
 }
