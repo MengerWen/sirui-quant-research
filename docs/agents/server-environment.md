@@ -38,7 +38,7 @@ Python 3.14 的清华 PyPI `torch` Linux wheel 是 CUDA 13 build，并声明 CUD
 
 账户配额、程序内存预算与 guard 限额含义不同；并发应按该账户所有任务的实际占用设计，不能按整机资源设置。混合阶段默认 2 路取数 × 4 解析线程 + 8 单线程计算进程 = 16 核，覆盖内部线程及显式配置；超配时入口拒绝激活。纯计算另按实际预算配置。MinIO 原生入口统一使用 `quota`（wenjie）与 `sirui-wangly`（wangly），旧 `usage` 只作为历史引用别名。
 
-真实凭据由 `mysql_config_editor` 维护在服务器用户目录的登录配置中，不写入 Git。`RQDATAC_CONF` 同样只从仓库外、权限为 `600` 的文件载入。服务器尚未建立 `l2` 登录项时，由本人在服务器终端交互式设置（主机名和密码不要写入脚本或聊天记录）：
+真实凭据由 `mysql_config_editor` 维护在服务器用户目录的登录配置中，不写入 Git。`RQDATAC_CONF` 同样只从仓库外、权限为 `600` 的文件载入；`wenjie` 使用获准的原生路径 `/home/wenjie/.rqdatac_conf.sh`，仅在该账户内使用前核对属主与 `600` 权限，不输出凭据、不复制出机。服务器尚未建立 `l2` 登录项时，由本人在服务器终端交互式设置（主机名和密码不要写入脚本或聊天记录）：
 
 ```bash
 mysql_config_editor set --login-path=l2 --host='<Doris 主机>' --user='<只读用户>' --port=9030 --password
@@ -50,6 +50,8 @@ mysql_config_editor set --login-path=l2 --host='<Doris 主机>' --user='<只读�
 
 环境与计算工作集共同计入账户预算：业务 guard 上限仍为 100 GiB；环境最多 8 GiB，另给解释器之外的进程和账户开销留余量。ext4 依[存储水位](storage-lifecycle.md)日常保留 ≥1.5 GiB、控制日志 ≤50 MiB，黄区核实峰值后放行，红区停止新增重写入；无需要求常态零字节净增。环境展开与安装峰值另行预留。S3 来源、热环境和个人系统盘分别计量。
 
+2026-12-07 原生 S3 配额/水位基线（十进制 GB）：`wenjie` 292.46 / 644.25 GB，余 351.79 GB（45.40%，绿区）；`wangly` 含新增归档保守计 315.96 / 500.00 GB，余 184.04 GB（63.19%，黄区）。这是摸底时点，不替代每次准入的实时原生配额、其他在途写入及峰值核对。
+
 部署环境只建立依赖与启动能力，不启动 SQL、因子、定参或模型任务。环境正常也不能替代参数来源、科学合同、输入覆盖及全期存储准入。
 
 ## 常见运行暗礁与隔离核验
@@ -58,4 +60,5 @@ mysql_config_editor set --login-path=l2 --host='<Doris 主机>' --user='<只读�
 2. **`run_guarded.py` 回执与互斥**：新入口的 `--manifest-out <path>` 在指定路径直接写唯一 JSON；旧消费者显式加 `--manifest-pointer` 才生成文本指针及另一个回执。未 source 时服务器默认输出与 scratch 仍为账户 hdd-store，不回退 ext4 检出。用 `--repo-root` 指明执行的独立 Git 检出。账户重任务统一使用 `/run/user/<uid>/sirui-locks/heavy_task.lock`；迁移期间全程持有 canonical S3FS 旧锁作兼容桥，旧 native guard 仍依赖它，未确认旧入口已停用前不得取消桥接。禁止以任务私有 scratch 或不同 lock-name 开多个重任务槽，过渡期旧入口均须使用账户默认 scratch。
 3. **Partial clone 远端只读查 Git 防写 ext4**：服务器正式检出采用 `blob:none` partial clone，远端执行 `git show` / `git cat-file` 等命令会触发按需 promisor fetch 并向 `.git/objects/pack/` 写入 ext4。查历史代码优先在本地主仓执行；必须在远端只读查 Git 时强制加 `GIT_NO_LAZY_FETCH=1`。
 4. **双机 `hdd-store` S3FS 权限与 MinIO 跨桶隔离**：S3FS 挂载视图对部分历史目录返回 `Permission denied` 不代表 S3 对象缺失，改走本账户原生 S3 只读入口（boto3/仓库 S3 工具）核验；`wenjie` 与 `wangly` 跨桶原生 MinIO 凭据隔离，跨账户数据任务须分别核对本桶可达性，不默认跨桶直读。
-5. **反查范围**：S3 研究产物的正式索引仍须完整；对账户 ext4 上的 IDE 安装候选，正式索引的无关断链和权限问题单列警告，直接可读链接命中、本地 IDE 别名、进程、打开/已删文件句柄、锁、注册表和仓库的反查不降级。按[存储生命周期规约](storage-lifecycle.md)执行处置。
+5. **反查范围**：S3 研究产物的正式索引仍须完整；对账户 ext4 上的 IDE 安装候选，正式索引的无关断链和权限问题单列警告，直接可读链接命中、本地 IDE 别名、进程、打开/已删文件句柄、锁、注册表和仓库的反查不降级。Valid-When：`wenjie` 的 `formal-results/sse340-baseline-v1` 正式索引权限阻塞及 `03_derived_research/` 两处历史软链断链或循环尚未修复；四重反查不完整的 S3 候选按 U3 保护，不因其余三项无命中而清废。按[存储生命周期规约](storage-lifecycle.md)执行处置，修复且复核完整后移除此现场说明。
+6. **`wangly` Arrow Compute 链接名缺失**（Valid-When：`sirui-cpp-sysroot/arrow-sdk/lib` 仍缺 `libarrow_compute.so` 软链）：Arrow 25.0.0 热环境实有 `libarrow_compute.so.2500`；先核对同版本库与链接名，在获准的独立任务热区建立同版本链接 SDK 并验 `ldd`，共享环境修复另行授权；修复并核验后删除此条。
