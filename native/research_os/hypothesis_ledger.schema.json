@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "hypothesis_ledger.schema.json",
+  "title": "hypothesis_ledger.v1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "hypothesis_id",
+    "coordinates",
+    "valid_when",
+    "rule_regime",
+    "death_reason",
+    "verdict",
+    "status",
+    "latest_card_id",
+    "card_ids"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "hypothesis_ledger.v1"
+    },
+    "hypothesis_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "coordinates": {
+      "type": "object",
+      "required": [
+        "information_source",
+        "horizon_bucket",
+        "execution_channel",
+        "role",
+        "explore_exploit"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "information_source": {
+          "type": "string",
+          "enum": [
+            "l2_orderbook",
+            "l1_bar",
+            "fundamental_pit",
+            "cross_asset",
+            "composite"
+          ]
+        },
+        "horizon_bucket": {
+          "type": "string",
+          "enum": [
+            "intraday_sec_min",
+            "intraday_session",
+            "overnight_t1",
+            "multi_day_2_10",
+            "swing_10p"
+          ]
+        },
+        "execution_channel": {
+          "type": "string",
+          "enum": [
+            "twap_vwap",
+            "active_limit",
+            "passive_queue",
+            "auction",
+            "inventory_t0"
+          ]
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "alpha",
+            "risk",
+            "cost_execution",
+            "capacity",
+            "structural_diagnostic"
+          ]
+        },
+        "explore_exploit": {
+          "type": "string",
+          "enum": [
+            "explore",
+            "exploit"
+          ]
+        },
+        "extra": {
+          "type": "object"
+        }
+      }
+    },
+    "valid_when": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rule_regime": {
+      "type": "string",
+      "minLength": 1
+    },
+    "death_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "accept",
+        "reject",
+        "diagnostic_only"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "eliminated"
+      ]
+    },
+    "latest_card_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "card_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  }
+}

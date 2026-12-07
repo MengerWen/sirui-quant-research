@@ -1,0 +1,26 @@
+cmake_minimum_required(VERSION 3.18)
+project(research_os LANGUAGES CXX)
+
+add_library(research_os_core schema.cpp statistics.cpp state.cpp)
+target_compile_features(research_os_core PUBLIC cxx_std_20)
+set_target_properties(research_os_core PROPERTIES CXX_EXTENSIONS OFF)
+target_include_directories(research_os_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../../third_party/nlohmann-json")
+if(MSVC)
+  target_compile_options(research_os_core PRIVATE /W4 /utf-8)
+else()
+  target_compile_options(research_os_core PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_executable(research_os_cli main.cpp)
+target_link_libraries(research_os_cli PRIVATE research_os_core)
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(research_os_tests tests.cpp)
+  target_link_libraries(research_os_tests PRIVATE research_os_core)
+  foreach(case schema gates dates duplicate_keys spectrum dsr alignment ledger coverage)
+    add_test(NAME ${case} COMMAND research_os_tests ${case})
+  endforeach()
+  add_test(NAME cli_smoke COMMAND ${CMAKE_COMMAND}
+    -DCLI=$<TARGET_FILE:research_os_cli> -DTESTS=$<TARGET_FILE:research_os_tests>
+    -DROOT=${CMAKE_CURRENT_BINARY_DIR}/cli_smoke -P ${CMAKE_CURRENT_SOURCE_DIR}/smoke.cmake)
+endif()
