@@ -64,6 +64,7 @@ struct Plan {
     std::vector<Codes> table_pages(const Codes& stocks, const std::string& table) const;
 };
 
+struct Metrics;
 struct Options {
     std::size_t max_rows = hard_rows;
     std::size_t max_bytes = hard_bytes;
@@ -76,6 +77,9 @@ struct Options {
     // Zero uses the measured single-stream latency prediction instead.
     double first_row_target_seconds = 0;
     std::stop_token stop;
+    // Optional synchronous aggregate observer, serialized by the scheduler.
+    // One completed task (including retries); split=true for a SQL budget split.
+    std::function<void(const Query&, const Metrics&, bool split)> query_observer;
 };
 
 struct Metrics {

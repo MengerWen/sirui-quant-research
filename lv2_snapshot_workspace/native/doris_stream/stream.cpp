@@ -424,6 +424,7 @@ private:
         std::lock_guard lock(mutex_);
         auto& table = work.tables[task.table];
         table.metrics.add(metrics);
+        if (limits_.query_observer) limits_.query_observer(query, metrics, split && !work.overflow);
         if (metrics.trading_window_wait_seconds > 0 && live_) control_.capacity(0);
         if (split && !work.overflow) {
             auto [left, right] = detail::bisect(query);
