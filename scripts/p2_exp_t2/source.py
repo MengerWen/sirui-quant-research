@@ -100,6 +100,9 @@ def get_day(day,paths,src):
   sr=src[run]; f,sc=sr.table(p)
   schemas[run]=sc;nbytes+=sr.files[p]['bytes'];objects+=1
   f=f.loc[f.rq_code.isin(group.rq_code)]
+  expected=group.set_index('rq_code')['rows'].dropna().astype(int)
+  observed=f.groupby('rq_code').size().reindex(expected.index,fill_value=0)
+  check(observed.eq(expected).all(),'signed coverage row count differs')
   check(pd.to_datetime(f.timestamp).dt.strftime('%Y-%m-%d').eq(day).all(),'minute date mismatch')
   out.append(f)
  check(bool(out),'empty minute day')
