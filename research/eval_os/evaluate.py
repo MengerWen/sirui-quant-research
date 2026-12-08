@@ -1,13 +1,15 @@
 """Layer 1 PIT diagnostics and fixed-notional portfolio accounting (not execution simulation)."""
 from __future__ import annotations
 
+from collections import defaultdict, deque
+
 import numpy as np
 import pandas as pd
 from scipy.stats import rankdata
 
 from .portfolio import StaggeredBook
 from .telemetry import (boolean_state, data_funnel_report, evaluate_execution_diagnostics,
-                        tradability_steps)
+                        st_state, tradability_steps)
 
 
 def _values(series):
@@ -36,7 +38,16 @@ def _corr(x, y):
 
 
 def statistics(values, *, horizon=1, hac_lag=5, periods_per_year=252, overlap_horizon=None):
-    """Gap-preserving Bartlett Newey-West, adapted from paired_hac (zero comparator)."""
+    """Gap-preserving Bartlett Newey-West, adapted from paired_hac (zero comparator).
+
+    For overlap_horizon>1 use max(overlap * sample variance, Bartlett LRV)
+    for inference and annualization: a conservative overlap correction under
+    white-noise increments, not a universal bound for arbitrary dependence.
+    Independent/sparse nonoverlapping observations use overlap_horizon=1:
+    Bartlett SE unchanged; annualized volatility keeps the sample variance floor.
+    Strong positive autocorrelation can raise LRV above either floor. Degenerate
+    constant samples have zero variance and undefined t/IR, not giant t values.
+    """
     if (not isinstance(horizon, int) or horizon < 1 or not isinstance(hac_lag, int)
             or hac_lag < 0 or periods_per_year <= 0):
         raise ValueError('invalid horizon, HAC lag or annualization')
@@ -50,8 +61,11 @@ def statistics(values, *, horizon=1, hac_lag=5, periods_per_year=252, overlap_ho
     n = int(valid.sum())
     lag = min(max(hac_lag, overlap - 1), max(0, len(a) - 1))
     mean = _mean(a)
-    sd = float(a[valid].std(ddof=1)) if n > 1 else np.nan
-    z = np.where(valid, a - mean, 0.)
+    observed = a[valid]
+    degenerate = n > 1 and np.all(observed == observed[0])
+    # Centering a constant like .1 can otherwise manufacture rounding noise.
+    sd = 0. if degenerate else float(observed.std(ddof=1)) if n > 1 else np.nan
+    z = np.zeros_like(a) if degenerate else np.where(valid, a - mean, 0.)
     lrvar = z @ z + sum(2 * (1 - k / (lag + 1)) * (z[k:] @ z[:-k]) for k in range(1, lag + 1))
     lrvar = max(0., float(lrvar)) / (n - 1) if n > 1 else np.nan
     # Apply the SAME overlap floor to inference and annualized risk. Preserve the
@@ -66,11 +80,11 @@ def statistics(values, *, horizon=1, hac_lag=5, periods_per_year=252, overlap_ho
                 annualized_ir=(mean * periods_per_year / horizon / annual_sd if annual_sd > 0 else np.nan))
 
 
-def tradability_mask(frame, *, date='date', exclude_st=False, min_listing_days=60):
+def tradability_mask(frame, *, date='date', exclude_st=False, min_listing_days=60, warn=True):
     """Conservative PIT entry mask; explicit unknown trading states fail closed."""
     mask = np.ones(len(frame), bool)
     for step in tradability_steps(frame, date=date, exclude_st=exclude_st,
-                                  min_listing_days=min_listing_days).values():
+                                  min_listing_days=min_listing_days, warn=warn).values():
         mask &= step
     return mask
 
@@ -118,11 +132,13 @@ def _selection(x, eligible, top_k, top_q):
     return ids, order[-k:] if k else order[:0], order[:k]
 
 
-def _legs(y, picks, penalty=None):
+def _legs(y, picks, penalty=None, *, market_ids=None):
     ids, top, bottom = picks
-    market = _mean(y[ids])
-    long, short = (_mean(y[i] if penalty is None else np.where(np.isfinite(y[i]), y[i], penalty))
-                   for i in (top, bottom))
+    market = _mean(y[ids if market_ids is None else market_ids])
+    long = _mean(y[top] if penalty is None else np.where(np.isfinite(y[top]), y[top], penalty))
+    # bottom is the underlying return of the short leg; a missing short must
+    # receive the opposite sign to express a conservative loss in the spread.
+    short = _mean(y[bottom] if penalty is None else np.where(np.isfinite(y[bottom]), y[bottom], -penalty))
     return dict(top=long, bottom=short, spread=long - short, market=market, top_excess=long - market)
 
 
@@ -162,7 +178,7 @@ def _slice(x, y, eligible, top_k, top_q, winsor, penalty=None):
         boundary = x[top[0]]
         crossing = (x[ids] == boundary).sum() > (x[top] == boundary).sum()
         notes = (x[top] == 0) | (crossing & (x[top] == boundary))
-    return dict(ic=ic, rank_ic=rank_ic, **_legs(y, picks, penalty), eligible_n=len(ids),
+    return dict(ic=ic, rank_ic=rank_ic, **_legs(y, picks, penalty, market_ids=np.flatnonzero(eligible)), eligible_n=len(ids),
                 priced_n=int(np.isfinite(y[ids]).sum()), top_priced_n=int(np.isfinite(y[top]).sum()),
                 bottom_priced_n=int(np.isfinite(y[bottom]).sum()),
                 top_tied_or_zero_share=_mean(notes), **_missing(y, top, bottom)), picks
@@ -186,7 +202,7 @@ def _strict_mean(values, penalty=None):
     return float(np.mean(values)) if np.isfinite(values).all() else np.nan
 
 
-def _book_row(book, row, i, proposed, gross, excess, *, prices=None, benchmark=None):
+def _book_row(book, row, i, proposed, gross, excess, *, prices=None, benchmark=None, missing_exit_penalty=None):
     row.update(book.advance(i, proposed))
     if prices is None:
         # Capital-weighted forward-window return credited to entry date; not a
@@ -194,7 +210,7 @@ def _book_row(book, row, i, proposed, gross, excess, *, prices=None, benchmark=N
         row['gross_return'] = gross / book.slots if row['rebalance'] else 0.
         row['excess_return'] = excess / book.slots if row['rebalance'] else 0.
     else:
-        row['gross_return'] = book.marked_return(prices)
+        row['gross_return'] = book.marked_return(prices, missing_exit_penalty=missing_exit_penalty)
         row['excess_return'] = row['gross_return'] - benchmark(row)
     row['one_way_turnover'] = .5 * row['two_way_turnover']
     row['turnover'] = row['two_way_turnover']  # explicit compatibility alias
@@ -224,7 +240,24 @@ def _cost_summary(daily, cost_bps, *, book, daily_target, hac_lag, periods_per_y
                            net_excess=statistics(excess-cost, **stat),
                            terminal_liquidation_cost_if_flattened=float(book.weights.abs().sum()) * rate * 1e-4)
     gross_be = _break_even(gross, t)
-    return dict(two_way_turnover=_mean(t), one_way_turnover=_mean(t)*.5, turnover=_mean(t),
+    priced = np.isfinite(excess)
+    total_turnover = float(t.sum())
+    priced_turnover = float(t[priced].sum())
+    gross_priced_turnover = float(t[np.isfinite(gross)].sum())
+
+    def full_turnover_break_even(returns):
+        known = returns[np.isfinite(returns)]
+        # Unknown returns contribute no positive credit, but every trade is
+        # charged. This is a zero-credit scenario, not a worst-case bound.
+        return float(1e4 * known.sum() / total_turnover) if total_turnover > 0 and len(known) else np.nan
+
+    return dict(total_two_way_turnover=total_turnover, priced_day_two_way_turnover=priced_turnover,
+                gross_priced_day_two_way_turnover=gross_priced_turnover,
+                unpriced_day_turnover_share=(total_turnover-priced_turnover)/total_turnover if total_turnover else np.nan,
+                full_turnover_conservative_break_even_bps=full_turnover_break_even(excess),
+                full_turnover_gross_break_even_bps=full_turnover_break_even(gross),
+                full_turnover_break_even_basis='known returns only / all traded notional; zero-credit missing return scenario',
+                two_way_turnover=_mean(t), one_way_turnover=_mean(t)*.5, turnover=_mean(t),
                 excess_break_even_bps=_break_even(excess, t), gross_break_even_bps=gross_be,
                 break_even_bps=gross_be, cost_ladder=ladder,
                 gross_return=statistics(gross, **stat), excess_return=statistics(excess, **stat),
@@ -294,28 +327,31 @@ def evaluate_cross_section(frame, *, date='date', asset='asset', signal='signal'
     rows, previous_scores, contributions = [], None, []
     for i, (stamp, day) in enumerate(frame.groupby(date, sort=True)):
         x, y = _values(day[signal]), _values(day[target])
-        base = tradability_mask(day, date=date, min_listing_days=min_listing_days)
-        if 'st' in day:
-            st, known = boolean_state(day['st'])
+        base = tradability_mask(day, date=date, min_listing_days=min_listing_days, warn=False)
+        state = st_state(day, required=exclude_st)
+        if state is not None:
+            st, known = state
             non_st = base & known & ~st
         else:
             non_st = base
         eligible = non_st if exclude_st else base
         row, picks = _slice(x, y, eligible, top_k, top_q, winsor, missing_exit_penalty)
         ids, top, bottom = picks
+        market_ids = np.flatnonzero(eligible)
+        row['market_eligible_n'] = len(market_ids)
         row[date] = stamp
         for tag, mask in [('all_including_st', base), ('ex_st', non_st)]:
             part, _ = _slice(x, y, mask, top_k, top_q, winsor, missing_exit_penalty)
             row.update({f'{tag}.{k}': v for k, v in part.items()})
         central = np.full(len(y), np.nan)
-        central[ids] = _tail(y[ids], tail_q)
-        row.update({f'central.{k}': v for k, v in _legs(central, picks).items()})
+        central[market_ids] = _tail(y[market_ids], tail_q)
+        row.update({f'central.{k}': v for k, v in _legs(central, picks, market_ids=market_ids).items()})
         if overnight is not None and intraday is not None:
             o, d = _values(day[overnight]), _values(day[intraday])
             matched = np.isfinite(y) & np.isfinite(o) & np.isfinite(d)
             for tag, component in [('overnight', o), ('intraday', d),
                                    ('attribution_target', y), ('attribution_residual', y-o-d)]:
-                row.update({f'{tag}.{k}': v for k, v in _legs(np.where(matched, component, np.nan), picks).items()})
+                row.update({f'{tag}.{k}': v for k, v in _legs(np.where(matched, component, np.nan), picks, market_ids=market_ids).items()})
         if industry or styles:
             row['residual_ic'] = _fwl(day, x, y, eligible, industry, styles, fwl_winsor)
         # Tie-aware per-date quantile groups, adapted from rank_quality; outcome validity never determines ranks.
@@ -331,8 +367,9 @@ def evaluate_cross_section(frame, *, date='date', asset='asset', signal='signal'
         excess = gross - row['market'] if len(top) else 0.
         prices = pd.Series(_values(day[daily_target]), index=codes) if daily_target else None
         _book_row(book, row, i, weights, gross, excess, prices=prices,
-                  benchmark=lambda r: _mean(_values(day[daily_target])[ids])*r['capital_utilization']
-                  if r['capital_utilization'] else 0.)
+                  benchmark=lambda r: _mean(_values(day[daily_target])[market_ids])*r['capital_utilization']
+                  if r['capital_utilization'] else 0.,
+                  missing_exit_penalty=missing_exit_penalty)
         scores = pd.Series(x[ids], index=codes[ids])
         common = scores.index.intersection(previous_scores.index) if previous_scores is not None else []
         row['signal_autocorr'] = _corr(scores.loc[common].to_numpy(), previous_scores.loc[common].to_numpy()) if len(common) else np.nan
@@ -341,7 +378,7 @@ def evaluate_cross_section(frame, *, date='date', asset='asset', signal='signal'
         for key in (decay or {}):
             z = _values(day[f'__decay_{key}'])
             ic, rank_ic = _ic(x[ids], z[ids], winsor)
-            row.update({f'decay.{key}.{k}': v for k, v in dict(ic=ic, rank_ic=rank_ic, **_legs(z, picks)).items()})
+            row.update({f'decay.{key}.{k}': v for k, v in dict(ic=ic, rank_ic=rank_ic, **_legs(z, picks, market_ids=market_ids)).items()})
         rows.append(row)
     daily = pd.DataFrame(rows).set_index(date)
     ordinary_days = np.isfinite(_tail(daily['market'].to_numpy(), tail_q))
@@ -349,7 +386,7 @@ def evaluate_cross_section(frame, *, date='date', asset='asset', signal='signal'
         daily[f'central_days.{col}'] = daily[col].where(ordinary_days)
     stat = dict(horizon=horizon, hac_lag=hac_lag, periods_per_year=periods_per_year)
     accounting = {'turnover', 'two_way_turnover', 'one_way_turnover', 'rebalance', 'gross_return',
-                  'excess_return', 'capital_utilization', 'concurrent_positions', 'held_assets', 'net_gross_weight'}
+                  'excess_return', 'capital_utilization', 'concurrent_positions', 'held_assets', 'net_gross_weight', 'max_single_asset_weight'}
     summary = {c: statistics(daily[c], **stat) for c in daily
                if c not in accounting and not c.endswith('_n') and not c.startswith('decay.')}
     for key in (decay or {}):
@@ -375,7 +412,8 @@ def evaluate_cross_section(frame, *, date='date', asset='asset', signal='signal'
                    top_tied_or_zero_mean_daily_share=_mean(daily['top_tied_or_zero_share']),
                    selection_statistics_basis='all decision dates; cost ladder uses scheduled cohort entries only',
                    decay_horizons=decay_horizons or {},
-                   st_split='provided' if 'st' in frame else 'not_provided',
+                   st_split='provided' if funnel['st_source_columns'] else 'not_provided',
+                   benchmark_basis='PIT tradable pool independent of score availability; scaled by deployed capital',
                    overnight_split='provided' if overnight is not None and intraday is not None else 'not_provided',
                    attribution_basis='same target-finite paired rows; residual=target-overnight-intraday (includes compound interaction)',
                    attribution_columns=dict(target=target, overnight=overnight, intraday=intraday),
@@ -421,22 +459,30 @@ def evaluate_time_series(frame, *, date='date', signal='signal', target='forward
                for c in daily if c != 'turnover'}
     rows = []
     marked = _values(day[daily_target]) if daily_target else None
+    benchmark_slots = deque()
     for i, (weight, ret) in enumerate(zip(w, r)):
         row = {}
-        proposed = pd.Series([weight], index=['asset']) if np.isfinite(weight) and weight != 0 else pd.Series(dtype=float)
-        if weight == 0:
+        valid_signal = np.isfinite(weight)
+        proposed = pd.Series([weight], index=['asset']) if valid_signal and weight != 0 else pd.Series(dtype=float)
+        # The benchmark owns one fully invested unit per VALID scheduled
+        # decision (even if actual strategy is cash), with the same expiry.
+        # Unknown decisions open neither strategy nor benchmark slots.
+        while benchmark_slots and benchmark_slots[0] <= i:
+            benchmark_slots.popleft()
+        if book.rebalances(i) and valid_signal:
+            benchmark_slots.append(i + horizon)
+        benchmark_capital = len(benchmark_slots) / book.slots
+        row['benchmark_capital_utilization'] = benchmark_capital
+        if not valid_signal or weight == 0:
             asset_gross = 0.
         elif not np.isfinite(ret) and missing_exit_penalty is not None:
-            # A conservative missing exit is a loss of held notional for
-            # both long and short exposures, not a guessed underlying move.
             asset_gross = abs(weight) * missing_exit_penalty
         else:
             asset_gross = weight * ret
         price = pd.Series([marked[i]], index=['asset']) if marked is not None else None
-        _book_row(book, row, i, proposed, asset_gross, asset_gross-ret, prices=price,
-                  benchmark=lambda _: marked[i])
-        if not np.isfinite(weight) and row['rebalance']:
-            row['gross_return'] = row['excess_return'] = np.nan
+        _book_row(book, row, i, proposed, asset_gross, asset_gross-ret if valid_signal else 0., prices=price,
+                  benchmark=lambda _: marked[i] * benchmark_capital if benchmark_capital else 0.,
+                  missing_exit_penalty=missing_exit_penalty)
         rows.append(row)
     daily = pd.concat([daily, pd.DataFrame(rows, index=daily.index)], axis=1)
     daily['missing_exit_n'] = (np.isfinite(w) & (w != 0) & ~np.isfinite(r)).astype(int)
@@ -466,6 +512,9 @@ def evaluate_time_series(frame, *, date='date', signal='signal', target='forward
                  path_basis='daily_equivalent_log_proxy' if horizon > 1 else 'compounded_valid_segments',
                  turnover_basis=costs['turnover_basis'])
     summary.update(costs, mechanism='single_asset', target_column=target, missing_exit_penalty=missing_exit_penalty,
+                   benchmark_basis='one fully invested benchmark slot per valid scheduled decision (including zero weight); '
+                                   'same sleeve capital and expiry, unknown decisions add neither slot',
+                   benchmark_capital_utilization=_mean(daily.benchmark_capital_utilization),
                    missing_exit_n=int(daily['missing_exit_n'].sum()),
                    missing_exit_rate=int(daily['missing_exit_n'].sum()) / int((np.isfinite(w) & (w != 0)).sum())
                    if (np.isfinite(w) & (w != 0)).any() else np.nan)
@@ -509,7 +558,7 @@ def evaluate_events(frame, *, date='date', asset='asset', signal='signal', targe
         signal = trigger_signal
     funnel = data_funnel_report(frame, date=date, asset=asset, signal=signal, target=target,
                                 exchange=exchange, exclude_st=exclude_st, min_listing_days=min_listing_days)
-    rows, traded, all_excess = [], [], []
+    rows, traded, all_excess, capital_allocated = [], [], [], defaultdict(float)
     for i, (stamp, day) in enumerate(frame.sort_values([date, asset]).groupby(date, sort=True)):
         x, y = _values(day[signal]), _values(day[target])
         finite = np.isfinite(x)
@@ -522,7 +571,7 @@ def evaluate_events(frame, *, date='date', asset='asset', signal='signal', targe
             trigger = finite & (x < 0)
         else:
             trigger = finite & (x != 0)
-        eligible = tradability_mask(day, date=date, exclude_st=exclude_st, min_listing_days=min_listing_days)
+        eligible = tradability_mask(day, date=date, exclude_st=exclude_st, min_listing_days=min_listing_days, warn=False)
         selected = np.flatnonzero(trigger & eligible) if book.rebalances(i) else np.array([], dtype=int)
         codes = day[asset].to_numpy()
         weights = pd.Series(1. / max(len(selected), 1), index=codes[selected], dtype=float)
@@ -532,10 +581,17 @@ def evaluate_events(frame, *, date='date', asset='asset', signal='signal', targe
         event_excess = scenario - base
         all_excess.extend(event_excess.tolist())
         traded.extend(codes[selected].tolist())
+        for code, weight in weights.items():
+            capital_allocated[code] += float(weight)/book.slots
+        raw_priced = int(np.isfinite(chosen).sum())
+        substituted = len(chosen)-raw_priced if missing_exit_penalty is not None else 0
+        scenario_priced = int(np.isfinite(event_excess).sum())
         row = dict(triggered_n=int(trigger.sum()), eligible_event_n=int((trigger & eligible).sum()),
                    event_n=len(selected), event_window_return=_mean(scenario),
-                   event_window_excess=_mean(event_excess), event_priced_n=int(np.isfinite(event_excess).sum()),
-                   event_missing_exit_n=int((~np.isfinite(chosen)).sum()))
+                   event_window_excess=_mean(event_excess), event_priced_n=raw_priced,
+                   event_raw_priced_n=raw_priced, event_penalty_substituted_n=substituted,
+                   event_scenario_priced_n=scenario_priced,
+                   event_missing_exit_n=len(chosen)-raw_priced)
         prices = pd.Series(_values(day[daily_target]), index=codes) if daily_target else None
 
         def marked_benchmark(r):
@@ -546,7 +602,7 @@ def evaluate_events(frame, *, date='date', asset='asset', signal='signal', targe
             return _mean(_values(day[daily_target])[eligible]) * r['capital_utilization']
 
         _book_row(book, row, i, weights, _strict_mean(scenario), _strict_mean(event_excess),
-                  prices=prices, benchmark=marked_benchmark)
+                  prices=prices, benchmark=marked_benchmark, missing_exit_penalty=missing_exit_penalty)
         row[date] = stamp
         rows.append(row)
     daily = pd.DataFrame(rows).set_index(date)
@@ -567,11 +623,18 @@ def evaluate_events(frame, *, date='date', asset='asset', signal='signal', targe
                    mean_weekly_concurrent_events=float(daily.concurrent_positions.groupby(weeks).mean().mean()),
                    max_concurrent_events=int(daily.concurrent_positions.max()),
                    event_hit_rate=_mean(observed[valid] > 0), event_window_excess=_mean(observed),
-                   event_priced_n=total-int(daily.event_missing_exit_n.sum()),
+                   event_priced_n=int(daily.event_raw_priced_n.sum()),
+                   event_raw_priced_n=int(daily.event_raw_priced_n.sum()),
+                   event_penalty_substituted_n=int(daily.event_penalty_substituted_n.sum()),
+                   event_scenario_priced_n=int(daily.event_scenario_priced_n.sum()),
                    event_excess_observations=int(valid.sum()),
                    event_missing_exit_n=int(daily.event_missing_exit_n.sum()),
                    event_missing_exit_rate=float(daily.event_missing_exit_n.sum()/total) if total else np.nan,
                    max_single_asset_event_share=float(busiest_stock/total) if total else np.nan,
+                   max_single_asset_capital_share=max(capital_allocated.values())/sum(capital_allocated.values()) if capital_allocated else np.nan,
+                   max_single_asset_peak_weight=float(daily.max_single_asset_weight.max()),
+                   event_capital_concentration_basis='cumulative entry sleeve allocation / total entry allocated capital; '
+                                                     'peak weight is absolute concurrent holding / initial capital',
                    max_single_day_event_share=float(day_counts.max()/total) if total else np.nan,
                    data_funnel=funnel,
                    missing_exit_penalty=missing_exit_penalty,

@@ -1,6 +1,7 @@
 """Pure-standard-library read projection for immutable experiment and asset records."""
 from __future__ import annotations
 
+from hashlib import sha256
 import json
 import re
 from pathlib import Path
@@ -11,14 +12,16 @@ _METADATA_SEQUENCES = frozenset({
     'tags', 'conclusion_tags', 'labels', 'anomalies', 'warnings', 'steps',
     'exchange_year', 'artifact_paths', 'artifacts', 'paths', 'data_sources',
     'sources', 'sample_period', 'sample_range', 'cost_bps', 'fwl_winsor',
-    'styles', 'consumers', 'references', 'evidence',
+    'styles', 'consumers', 'references', 'evidence', 'st_source_columns',
 })
 _DETAIL_KEYS = frozenset({'daily', 'daily_returns', 'daily_metrics', 'decision_dates',
                          'dates', 'date_index', 'positions', 'weights', 'orders',
                          'trades', 'raw_rows', 'observations', 'per_date', 'per_asset'})
-_STATS_FIELDS = frozenset({'n', 'mean', 'std', 'annualized_ir', 'hac_t', 'hac_se',
+_STATS_FIELDS = frozenset({'n', 'mean', 'std', 'annualized_ir', 'annualized_volatility', 'hac_t', 'hac_se',
+                          'hac_lag', 'hac_lag_requested',
                           'win_rate', 'total_return', 'annualized_return', 'max_drawdown',
-                          'payoff_ratio', 'sharpe', 'sortino', 'turnover',
+                          'payoff_ratio', 'sharpe', 'sortino', 'turnover', 'turnover_basis', 'two_way_turnover',
+                          'one_way_turnover', 'path_basis',
                           'break_even_bps', 'excess_break_even_bps', 'gross_break_even_bps'})
 
 
@@ -57,8 +60,11 @@ def _legacy_flags(card):
         flags.append(dict(code='standard_cost_ladder_not_recorded'))
     if not any(k in metrics for k in ('top_missing_exit_rate', 'event_missing_exit_rate', 'missing_exit_rate')):
         flags.append(dict(code='missing_exit_telemetry_not_recorded'))
-    if 'one_way_turnover' not in metrics and 'turnover' in metrics:
-        flags.append(dict(code='legacy_turnover_basis', note=metrics.get('turnover_basis')))
+    turnover_source = metrics if 'turnover' in metrics or 'turnover_basis' in metrics else metrics.get('return_', {})
+    if (isinstance(turnover_source, dict) and 'one_way_turnover' not in metrics
+            and 'one_way_turnover' not in turnover_source
+            and ('turnover' in turnover_source or 'turnover_basis' in turnover_source)):
+        flags.append(dict(code='legacy_turnover_basis', note=turnover_source.get('turnover_basis')))
     if 'break_even_bps' in metrics and 'excess_break_even_bps' not in metrics:
         flags.append(dict(code='legacy_public_break_even_gross_or_ambiguous'))
     if card.get('death_cause'):
@@ -84,6 +90,19 @@ def _legacy_flags(card):
             label, fraction = min(fractions, key=lambda pair: pair[1])
             if fraction < 1:
                 flags.append(dict(code='partially_priced_legacy_top', target=label, priced_fraction=fraction))
+    counts = (card.get('tradability') or {}).get('priced_counts') or {}
+    if isinstance(counts, dict):
+        for leg in ('top', 'market'):
+            slots = counts.get(f'{leg}_slots')
+            if not isinstance(slots, (int, float)) or slots <= 0:
+                continue
+            fractions = [(key, value/slots, value) for key, value in counts.items()
+                         if key.startswith(leg + '_') and key != f'{leg}_slots' and isinstance(value, (int, float))]
+            if fractions:
+                label, fraction, priced_n = min(fractions, key=lambda pair: pair[1])
+                if fraction < 1:
+                    flags.append(dict(code=f'partially_priced_legacy_{leg}', target=label,
+                                      priced_fraction=fraction, priced_n=priced_n, slots=slots))
     costs = card.get('cost') or {}
     if isinstance(costs, dict) and any(isinstance(v, dict) and
             'daily turnover applied over holding horizon' in str(v.get('basis', '')) for v in costs.values()):
@@ -150,6 +169,16 @@ def read_headers(root):
             result = json.loads(index.read_bytes())
             if result.get('card_id') != path.stem or result.get('record_type') != 'experiment':
                 raise ValueError(f'invalid experiment index: {index}')
+            payload = path.read_bytes()
+            if result.get('card_sha256') != sha256(payload).hexdigest():
+                raise ValueError(f'index card SHA-256 mismatch: {index}')
+            # The hash binds the index to the original card bytes, not the
+            # duplicated metadata itself. Check trial/state identity explicitly.
+            original = json.loads(payload)
+            for field in ('card_id', 'hypothesis_id', 'stage', 'status', 'diagnostic_only',
+                          'trial_count', 'dev_cutoff'):
+                if result.get(field) != original.get(field):
+                    raise ValueError(f'index metadata mismatch ({field}): {index}')
         else:
             result = index_header(json.loads(path.read_bytes()))
         yield dict(result, ledger_root=str(root.resolve()))

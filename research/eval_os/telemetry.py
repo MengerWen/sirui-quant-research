@@ -16,7 +16,7 @@ def boolean_state(series):
         return series.eq(True).fillna(False).to_numpy(bool), series.isin([True, False]).to_numpy(bool)
     # Map distinct values, avoiding a large repeated string conversion on categorical data.
     normalized = series.astype('string').str.strip().str.lower()
-    return normalized.isin(['true', '1']).to_numpy(bool), normalized.isin(['true', 'false', '1', '0']).to_numpy(bool)
+    return normalized.isin(['true', '1', '1.0']).to_numpy(bool), normalized.isin(['true', 'false', '1', '0', '1.0', '0.0']).to_numpy(bool)
 
 
 def _clear(series):
@@ -24,12 +24,34 @@ def _clear(series):
     return known & ~positive
 
 
+def st_state(frame, *, required=False):
+    """Resolve the two PIT ST aliases; overlapping known states must agree."""
+    columns = [col for col in ('st', 'is_st') if col in frame]
+    if not columns:
+        if required:
+            raise ValueError('exclude_st requires PIT ST column st or is_st')
+        return None
+    positive, known = boolean_state(frame[columns[0]])
+    if len(columns) == 2:
+        other, other_known = boolean_state(frame[columns[1]])
+        conflict = known & other_known & (positive != other)
+        if conflict.any():
+            raise ValueError(f'st/is_st conflict on {int(conflict.sum())} rows')
+        positive = positive | other
+        known = known | other_known
+    return positive, known
+
+
 def tradability_steps(frame, *, date='date', exclude_st=False, min_listing_days=60, warn=True):
     """Return named independent entry screens. Missing columns are explicitly not applied."""
     result = {}
-    for col in ('halted', 'limit_up', 'limit_down', 'open_limit_up', 'buy_blocked', 'st'):
-        if col in frame and (col != 'st' or exclude_st):
+    for col in ('halted', 'limit_up', 'limit_down', 'open_limit_up', 'buy_blocked'):
+        if col in frame:
             result[col] = _clear(frame[col])
+    state = st_state(frame, required=exclude_st)
+    if exclude_st:
+        st, known = state
+        result['st'] = known & ~st
     if 'listing_days' in frame:
         result['min_listing_days'] = frame['listing_days'].ge(min_listing_days).fillna(False).to_numpy(bool)
     if 'price_return' in frame:
@@ -43,8 +65,8 @@ def tradability_steps(frame, *, date='date', exclude_st=False, min_listing_days=
             if date in frame:
                 before = pd.to_datetime(frame[date]) < pd.Timestamp('2020-08-24')
                 limit = np.where(frame['board'].eq('chinext').fillna(False) & before, .1, limit)
-            if 'st' in frame:
-                st, known = boolean_state(frame['st'])
+            if state is not None:
+                st, known = state
                 limit = np.where((limit == .1) & st, .05, limit)
                 limit = np.where(known, limit, np.nan)
         else:
@@ -70,12 +92,27 @@ def _exchange(code):
     return 'unknown'
 
 
+def _markets(frame, exchange, asset):
+    if asset in frame:
+        codes, unique = pd.factorize(frame[asset])
+        names = np.asarray([_exchange(code) for code in unique] + ['unknown'], dtype=object)
+        inferred = pd.Series(names[codes], index=frame.index, dtype='string')
+    else:
+        inferred = pd.Series('unknown', index=frame.index, dtype='string')
+    if exchange not in frame:
+        return inferred
+    explicit = frame[exchange].astype('string').str.strip().str.upper()
+    explicit = explicit.replace({'SH': 'XSHG', 'SSE': 'XSHG', 'SZ': 'XSHE', 'SZSE': 'XSHE',
+                                 'BJ': 'XBSE', 'BSE': 'XBSE'})
+    return explicit.mask(explicit.isin(['', 'UNKNOWN'])).fillna(inferred)
+
+
 def _fraction(n, d):
     return float(n / d) if d else None
 
 
 def data_funnel_report(frame, *, date='date', asset='asset', signal='signal', target='forward_return',
-                       exchange='exchange', exclude_st=False, min_listing_days=60):
+                       exchange='exchange', exclude_st=False, min_listing_days=60, warn=True):
     """Sequential and independent attrition; exchange/year health on RAW rows.
 
     Rates use known booleans as denominator; unknowns and all missing columns are
@@ -84,7 +121,8 @@ def data_funnel_report(frame, *, date='date', asset='asset', signal='signal', ta
     """
     n = len(frame)
     masks = tradability_steps(frame, date=date, exclude_st=exclude_st,
-                              min_listing_days=min_listing_days, warn=False)
+                              min_listing_days=min_listing_days, warn=warn)
+    state = st_state(frame, required=exclude_st)
     masks['signal_notna'] = np.isfinite(values(frame[signal]))
     masks['target_notna'] = np.isfinite(values(frame[target]))
     remaining = np.ones(n, bool)
@@ -92,7 +130,7 @@ def data_funnel_report(frame, *, date='date', asset='asset', signal='signal', ta
     for name in ('halted', 'limit_up', 'limit_down', 'open_limit_up', 'buy_blocked', 'st',
                  'min_listing_days', 'price_limit', 'signal_notna', 'target_notna'):
         if name not in masks:
-            independent = int((~_clear(frame[name])).sum()) if name in frame and name == 'st' else None
+            independent = int((~(state[1] & ~state[0])).sum()) if name == 'st' and state is not None else None
             steps.append(dict(step=name, applied=False, input_n=int(remaining.sum()),
                               removed_n=0, independent_removed_n=independent,
                               remaining_n=int(remaining.sum()),
@@ -107,11 +145,18 @@ def data_funnel_report(frame, *, date='date', asset='asset', signal='signal', ta
         if before and before-after > after:
             anomalies.append(dict(code='coverage_cliff', step=name, input_n=before, remaining_n=after))
     raw = dict(rows=n, valid_rows=int(remaining.sum()), retention_rate=_fraction(int(remaining.sum()), n))
+    if n and raw['valid_rows'] < n - raw['valid_rows']:
+        anomalies.append(dict(code='cumulative_coverage_cliff', **raw))
     states, state_summary = {}, {}
     for col in ('st', 'halted', 'limit_up', 'limit_down', 'open_limit_up', 'buy_blocked'):
-        if col not in frame:
-            continue
-        positive, known = boolean_state(frame[col])
+        if col == 'st':
+            if state is None:
+                continue
+            positive, known = state
+        else:
+            if col not in frame:
+                continue
+            positive, known = boolean_state(frame[col])
         states[col] = (positive, known)
         unknown_n = int((~known).sum())
         state_summary[col] = dict(known_n=int(known.sum()), positive_n=int(positive.sum()),
@@ -122,12 +167,7 @@ def data_funnel_report(frame, *, date='date', asset='asset', signal='signal', ta
     groups = []
     if date in frame and (exchange in frame or asset in frame):
         day = pd.to_datetime(frame[date]).dt.normalize()
-        if exchange in frame:
-            market = frame[exchange].astype('string').fillna('unknown')
-        else:
-            codes, unique = pd.factorize(frame[asset])
-            names = np.asarray([_exchange(code) for code in unique] + ['unknown'], dtype=object)
-            market = names[codes]
+        market = _markets(frame, exchange, asset)
         table = pd.DataFrame(dict(exchange=market, year=day.dt.year, day=day,
                                   valid=remaining), index=frame.index)
         if asset in frame:
@@ -157,12 +197,18 @@ def data_funnel_report(frame, *, date='date', asset='asset', signal='signal', ta
                     anomalies.append(dict(code='all_true' if pos == kp else 'majority_positive',
                                           field=col, exchange=str(market), year=group['year'],
                                           positive_rate=_fraction(pos, kp)))
+            if len(part) and valid_rows < len(part) - valid_rows:
+                anomalies.append(dict(code='exchange_year_coverage_cliff', exchange=str(market),
+                                      year=group['year'], rows=len(part), valid_rows=valid_rows,
+                                      retention_rate=group['retention_rate']))
             if len(part) and not group['valid_rows']:
                 anomalies.append(dict(code='empty_exchange_year', exchange=str(market), year=group['year']))
             groups.append(group)
     if 'price_return' in frame and 'limit_pct' not in frame:
         anomalies.append(dict(code='approximate_board_limits', note='prefer PIT limit_pct; board fallback is approximate'))
-    return dict(**raw, steps=steps, boolean_states=state_summary, exchange_year=groups, anomalies=anomalies)
+    return dict(**raw, steps=steps, boolean_states=state_summary,
+                st_source_columns=[col for col in ('st', 'is_st') if col in frame],
+                exchange_year=groups, anomalies=anomalies)
 
 
 def evaluate_execution_diagnostics(frame, *, touched='touched', filled='filled',

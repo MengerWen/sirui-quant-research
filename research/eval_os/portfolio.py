@@ -46,10 +46,19 @@ class StaggeredBook:
         return dict(two_way_turnover=float(current.subtract(old, fill_value=0).abs().sum()),
                     capital_utilization=float(sum(sleeve.abs().sum() for _, sleeve in self.cohorts)),
                     concurrent_positions=sum(len(sleeve) for _, sleeve in self.cohorts),
-                    held_assets=len(current), net_gross_weight=float(current.abs().sum()), rebalance=entered)
+                    held_assets=len(current), net_gross_weight=float(current.abs().sum()),
+                    max_single_asset_weight=float(current.abs().max()) if len(current) else 0.,
+                    rebalance=entered)
 
-    def marked_return(self, prices):
+    def marked_return(self, prices, *, missing_exit_penalty=None):
         if self.weights.empty:
             return 0.
         returns = prices.reindex(self.weights.index).to_numpy(float)
-        return float(self.weights.to_numpy() @ returns) if np.isfinite(returns).all() else np.nan
+        weights = self.weights.to_numpy()
+        known = np.isfinite(returns)
+        if known.all():
+            return float(weights @ returns)
+        if missing_exit_penalty is None:
+            return np.nan
+        # Impute a loss on absolute held notional, including short positions.
+        return float(weights[known] @ returns[known] + np.abs(weights[~known]).sum() * missing_exit_penalty)

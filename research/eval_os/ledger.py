@@ -82,6 +82,18 @@ def _validate(card):
     cutoff = date.fromisoformat(card['dev_cutoff'])
     if cutoff > DEV_CUTOFF or any(date.fromisoformat(card[k]) > cutoff for k in ('date', 'max_date') if k in card):
         raise ValueError('Dev boundary exceeded')
+    # A declared observation calendar is part of the card's PIT contract,
+    # even when no separate return payload is supplied.
+    calendars = []
+    for name in ('decision_dates', 'dates'):
+        if name in card:
+            value = card[name]
+            raw = np.asarray(value)
+            if raw.ndim != 1:
+                raise ValueError(f'{name} must be a one-dimensional date calendar')
+            calendars.append(_return_dates(value, len(raw), card['dev_cutoff']))
+    if len(calendars) == 2 and not np.array_equal(*calendars):
+        raise ValueError('conflicting card date calendars')
     stage, status = card['stage'], card.get('status')
     if stage not in STAGES or not isinstance(card['hypothesis_id'], str) or not card['hypothesis_id'].strip():
         raise ValueError('invalid stage or hypothesis_id')
@@ -111,6 +123,14 @@ def _return_dates(dates, n, cutoff):
     raw = np.asarray(dates)
     if raw.ndim != 1 or len(raw) != n or (len(raw) and raw.dtype.kind in 'biufc'):
         raise ValueError('dates must be a one-dimensional calendar aligned to daily returns')
+    # Reject incomplete NumPy units before conversion can silently synthesize
+    # a day. Mixed-unit Python sequences must also be checked before promotion.
+    if raw.dtype.kind == 'M' and np.datetime_data(raw.dtype)[0] in ('Y', 'M', 'W', 'generic'):
+        raise ValueError('return dates require day or finer precision')
+    if isinstance(dates, (list, tuple)) or raw.dtype.kind == 'O':
+        if any(isinstance(v, np.datetime64) and np.datetime_data(v.dtype)[0] in ('Y', 'M', 'W', 'generic')
+               for v in dates):
+            raise ValueError('return dates require day or finer precision')
     # Reject ambiguous partial date strings and timezone-bearing inputs rather
     # than silently normalizing a decision timestamp to another trade date.
     if raw.dtype.kind in 'OUS':
