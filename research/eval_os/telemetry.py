@@ -16,7 +16,8 @@ def boolean_state(series):
         return series.eq(True).fillna(False).to_numpy(bool), series.isin([True, False]).to_numpy(bool)
     # Map distinct values, avoiding a large repeated string conversion on categorical data.
     normalized = series.astype('string').str.strip().str.lower()
-    return normalized.isin(['true', '1', '1.0']).to_numpy(bool), normalized.isin(['true', 'false', '1', '0', '1.0', '0.0']).to_numpy(bool)
+    return (normalized.isin(['true', '1', '1.0', '+1', '+1.0']).to_numpy(bool),
+            normalized.isin(['true', 'false', '1', '0', '1.0', '0.0', '-0.0', '-0', '+0', '+0.0', '+1', '+1.0']).to_numpy(bool))
 
 
 def _clear(series):

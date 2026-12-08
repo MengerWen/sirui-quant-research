@@ -249,7 +249,7 @@ def _cost_summary(daily, cost_bps, *, book, daily_target, hac_lag, periods_per_y
         known = returns[np.isfinite(returns)]
         # Unknown returns contribute no positive credit, but every trade is
         # charged. This is a zero-credit scenario, not a worst-case bound.
-        return float(1e4 * known.sum() / total_turnover) if total_turnover > 0 and len(known) else np.nan
+        return float(1e4 * known.sum() / total_turnover) if total_turnover > 0 else np.nan
 
     return dict(total_two_way_turnover=total_turnover, priced_day_two_way_turnover=priced_turnover,
                 gross_priced_day_two_way_turnover=gross_priced_turnover,
@@ -458,7 +458,11 @@ def evaluate_time_series(frame, *, date='date', signal='signal', target='forward
     summary = {c: statistics(daily[c], horizon=horizon, hac_lag=hac_lag, periods_per_year=periods_per_year)
                for c in daily if c != 'turnover'}
     rows = []
-    marked = _values(day[daily_target]) if daily_target else None
+    if daily_target:
+        raw_marked = _values(day[daily_target])
+        marked = np.where(np.isfinite(raw_marked), raw_marked, np.nan)
+    else:
+        marked = None
     benchmark_slots = deque()
     for i, (weight, ret) in enumerate(zip(w, r)):
         row = {}
@@ -547,6 +551,8 @@ def evaluate_events(frame, *, date='date', asset='asset', signal='signal', targe
         raise ValueError('one-period daily_target must match target when horizon=1')
     if daily_target and benchmark and not daily_benchmark:
         raise ValueError('daily_benchmark required with daily_target and explicit window benchmark')
+    if horizon == 1 and daily_target is not None and benchmark is not None and daily_benchmark != benchmark:
+        raise ValueError('one-period daily_benchmark must match benchmark when horizon=1')
     _check_penalty(missing_exit_penalty)
     book = StaggeredBook(horizon, rebalance_every)
     # An explicit trigger column is the signal; it does not require a dummy

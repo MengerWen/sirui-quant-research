@@ -5,7 +5,7 @@ no price drift, fill/slippage inference or forced terminal liquidation.
 """
 from __future__ import annotations
 
-from collections import deque
+from collections import defaultdict, deque
 import math
 import numpy as np
 import pandas as pd
@@ -28,24 +28,34 @@ class StaggeredBook:
     def advance(self, index, proposed):
         """Expire old sleeves; net buys/sells at the same observation; cash is not traded."""
         old = self.weights
-        current = old.copy()
         while self.cohorts and self.cohorts[0][0] <= index:
-            _, expired = self.cohorts.popleft()
-            current = current.subtract(expired, fill_value=0.)
+            self.cohorts.popleft()
         entered = self.rebalances(index)
         if entered and not proposed.empty:
-            sleeve = proposed / self.slots
-            self.cohorts.append((index + self.horizon, sleeve))
-            current = current.add(sleeve, fill_value=0.)
-        # Roundoff cancellation only; preserve economically small nonzero weights.
-        active = set().union(*(sleeve.index for _, sleeve in self.cohorts))
-        current = current.loc[current.index.isin(active)]
-        # Within active sleeves, a signed net position can legitimately cancel.
-        current = current[current != 0.]
+            self.cohorts.append((index + self.horizon, proposed.astype(float)))
+        if not self.cohorts:
+            current = pd.Series(dtype=float)
+        elif len(self.cohorts) == 1:
+            raw = self.cohorts[0][1]
+            current = (raw / self.slots)
+            current = current[current != 0.]
+        else:
+            # Sum exact unscaled cohort weights with math.fsum before scaling by slots
+            # so exact long/short cancellations yield exact 0.0 without dropping tiny real weights.
+            buckets = defaultdict(list)
+            for _, raw in self.cohorts:
+                for asset, weight in raw.items():
+                    buckets[asset].append(float(weight))
+            netted = {}
+            for asset, parts in buckets.items():
+                total = math.fsum(parts)
+                if total != 0.:
+                    netted[asset] = total / self.slots
+            current = pd.Series(netted, dtype=float)
         self.weights = current
         return dict(two_way_turnover=float(current.subtract(old, fill_value=0).abs().sum()),
-                    capital_utilization=float(sum(sleeve.abs().sum() for _, sleeve in self.cohorts)),
-                    concurrent_positions=sum(len(sleeve) for _, sleeve in self.cohorts),
+                    capital_utilization=float(sum(raw.abs().sum() for _, raw in self.cohorts) / self.slots),
+                    concurrent_positions=sum(len(raw) for _, raw in self.cohorts),
                     held_assets=len(current), net_gross_weight=float(current.abs().sum()),
                     max_single_asset_weight=float(current.abs().max()) if len(current) else 0.,
                     rebalance=entered)

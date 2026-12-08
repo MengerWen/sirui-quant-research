@@ -1,6 +1,7 @@
 """Pure-standard-library read projection for immutable experiment and asset records."""
 from __future__ import annotations
 
+from datetime import datetime
 from hashlib import sha256
 import json
 import re
@@ -17,18 +18,10 @@ _METADATA_SEQUENCES = frozenset({
 _DETAIL_KEYS = frozenset({'daily', 'daily_returns', 'daily_metrics', 'decision_dates',
                          'dates', 'date_index', 'positions', 'weights', 'orders',
                          'trades', 'raw_rows', 'observations', 'per_date', 'per_asset'})
-_STATS_FIELDS = frozenset({'n', 'mean', 'std', 'annualized_ir', 'annualized_volatility', 'hac_t', 'hac_se',
-                          'hac_lag', 'hac_lag_requested',
-                          'win_rate', 'total_return', 'annualized_return', 'max_drawdown',
-                          'payoff_ratio', 'sharpe', 'sortino', 'turnover', 'turnover_basis', 'two_way_turnover',
-                          'one_way_turnover', 'path_basis',
-                          'break_even_bps', 'excess_break_even_bps', 'gross_break_even_bps'})
 
 
 def _project(value):
     if isinstance(value, dict):
-        if 'mean' in value and ('n' in value or 'hac_t' in value):
-            return {key: _project(v) for key, v in value.items() if key in _STATS_FIELDS}
         result = {}
         for key, item in value.items():
             # Calendar-keyed dictionaries are per-observation detail, not summaries.
@@ -120,7 +113,13 @@ def index_header(card, *, card_sha256=None):
     for key in ('decision_dates', 'dates'):
         dates = card.get(key)
         if isinstance(dates, list) and dates:
-            header['sample_dates'] = dict(start=min(dates), end=max(dates), n=len(dates))
+            def _date_sort_key(raw):
+                try:
+                    return (0, datetime.fromisoformat(str(raw)), str(raw))
+                except ValueError:
+                    return (1, datetime.min, str(raw))
+            ordered = sorted(dates, key=_date_sort_key)
+            header['sample_dates'] = dict(start=ordered[0], end=ordered[-1], n=len(dates))
             break
     returns = card.get('returns') or {}
     if isinstance(returns, dict) and 'date_start' in returns:
@@ -167,17 +166,19 @@ def read_headers(root):
         index = root / 'index' / path.name
         if index.is_file():
             result = json.loads(index.read_bytes())
-            if result.get('card_id') != path.stem or result.get('record_type') != 'experiment':
+            if (result.get('card_id') != path.stem or result.get('record_type') != 'experiment'
+                    or result.get('card_path') != f'cards/{path.stem}.json'):
                 raise ValueError(f'invalid experiment index: {index}')
             payload = path.read_bytes()
             if result.get('card_sha256') != sha256(payload).hexdigest():
                 raise ValueError(f'index card SHA-256 mismatch: {index}')
             # The hash binds the index to the original card bytes, not the
-            # duplicated metadata itself. Check trial/state identity explicitly.
+            # duplicated metadata itself. Check trial/state identity & exact types explicitly.
             original = json.loads(payload)
             for field in ('card_id', 'hypothesis_id', 'stage', 'status', 'diagnostic_only',
                           'trial_count', 'dev_cutoff'):
-                if result.get(field) != original.get(field):
+                iv, ov = result.get(field), original.get(field)
+                if type(iv) is not type(ov) or iv != ov:
                     raise ValueError(f'index metadata mismatch ({field}): {index}')
         else:
             result = index_header(json.loads(path.read_bytes()))

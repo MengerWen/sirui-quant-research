@@ -316,3 +316,100 @@ def test_p2_mixed_datetime64_partial_unit_rejected(tmp_path):
     with pytest.raises(ValueError, match='date'):
         ledger.append(_card(), [.01, .02],
                       dates=[np.datetime64('2025-09', 'M'), np.datetime64('2025-09-30', 'D')])
+
+
+
+def test_p0_1_negative_zero_object_st_alias_conflict():
+    from research.eval_os.telemetry import st_state
+    frame = pd.DataFrame({'st': pd.Series([-0.0], dtype=object), 'is_st': [True]})
+    pos, known = boolean_state(frame['st'])
+    assert list(pos) == [False]
+    assert list(known) == [True]
+    with pytest.raises(ValueError, match='conflict'):
+        st_state(frame)
+
+
+def test_p0_2_time_series_nonfinite_daily_target_matches_window():
+    frame = pd.DataFrame({
+        'date': pd.date_range('2025-01-01', periods=3, freq='D'),
+        'signal': [1.0, 0.0, -1.0],
+        'forward_return': [np.inf, -np.inf, 0.03],
+    })
+    win = evaluate_time_series(frame, horizon=1, missing_exit_penalty=-0.1)
+    day = evaluate_time_series(frame, horizon=1, daily_target='forward_return', missing_exit_penalty=-0.1)
+    assert np.allclose(win['daily']['gross_return'], day['daily']['gross_return'], equal_nan=True)
+    assert np.allclose(win['daily']['excess_return'], day['daily']['excess_return'], equal_nan=True)
+    assert np.isnan(day['daily']['excess_return'].iloc[0])
+    assert np.isnan(day['daily']['excess_return'].iloc[1])
+
+
+def test_p0_2_events_horizon1_explicit_benchmark_must_match():
+    frame = pd.DataFrame({
+        'date': ['2025-01-02', '2025-01-02'],
+        'asset': ['000001.XSHE', '000002.XSHE'],
+        'signal': [1.0, 1.0],
+        'forward_return': [0.02, 0.04],
+        'bench': [0.01, 0.01],
+        'daily_bench': [0.03, 0.03],
+    })
+    with pytest.raises(ValueError, match='daily_benchmark must match benchmark'):
+        evaluate_events(frame, horizon=1, benchmark='bench',
+                        daily_target='forward_return', daily_benchmark='daily_bench')
+
+
+def test_p1_staggered_book_exact_long_short_cancellation_no_residual():
+    frame = pd.DataFrame({
+        'date': pd.date_range('2025-01-01', periods=6, freq='D'),
+        'signal': [1.0, 1.0, 1.0, -1.0, -1.0, -1.0],
+        'forward_return': [0.01, 0.01, 0.01, 0.01, 0.01, np.nan],
+    })
+    out = evaluate_time_series(frame, horizon=6, rebalance_every=1, daily_target='forward_return')
+    last = out['daily'].iloc[-1]
+    assert last['net_gross_weight'] == 0.0
+    assert last['held_assets'] == 0
+    assert last['gross_return'] == 0.0
+
+
+def test_p1_8_all_missing_returns_zero_credit_full_turnover_be_is_zero():
+    frame = pd.DataFrame({
+        'date': ['2025-01-02'],
+        'signal': [1.0],
+        'forward_return': [np.nan],
+    })
+    out = evaluate_time_series(frame, horizon=1)
+    assert out['summary']['total_two_way_turnover'] == pytest.approx(1.0)
+    assert out['summary']['unpriced_day_turnover_share'] == pytest.approx(1.0)
+    assert out['summary']['full_turnover_conservative_break_even_bps'] == 0.0
+    assert out['summary']['full_turnover_gross_break_even_bps'] == 0.0
+
+
+def test_p1_13_index_strict_type_and_card_path_checks(tmp_path):
+    ledger = Ledger(tmp_path)
+    card = {
+        'card_id': 'strict-idx',
+        'hypothesis_id': 'H-STRICT',
+        'stage': 'stage1_dev',
+        'status': 'eliminated',
+        'dev_cutoff': '2025-09-30',
+        'diagnostic_only': False,
+        'trial_count': 1,
+        'metrics': {'ic': {'n': 10, 'mean': 0.01, 'ir': 0.5, 'annual_arithmetic_return': 0.12}},
+        'decision_dates': ['2025-09-29T09:00:00', '2025-09-29 10:00:00'],
+    }
+    ledger.append(card)
+    header = ledger.headers()[0]
+    assert header['metrics']['ic']['ir'] == 0.5
+    assert header['metrics']['ic']['annual_arithmetic_return'] == 0.12
+    assert header['sample_dates'] == {'start': '2025-09-29T09:00:00', 'end': '2025-09-29 10:00:00', 'n': 2}
+
+    idx_path = tmp_path / 'index' / 'strict-idx.json'
+    base = json.loads(idx_path.read_bytes())
+    for bad in (
+        {**base, 'trial_count': True},
+        {**base, 'trial_count': 1.0},
+        {**base, 'diagnostic_only': 0},
+        {**base, 'card_path': 'cards/other.json'},
+    ):
+        idx_path.write_text(json.dumps(bad), encoding='utf-8')
+        with pytest.raises(ValueError):
+            list(read_headers(tmp_path))
