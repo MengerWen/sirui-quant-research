@@ -101,9 +101,9 @@ for stock in iter_raw_day_by_code(plan, arrow_threads=4):
 
 `QueryPlan.create` 的非范围排序流保留历史调用兼容性，新增或续跑任务须先接入研究入口。正式面板的 priority_codes、三表并发和相应审计要一并迁移；仅换 page_size 会破坏这些旧参数的契约。
 
-L1 日线、官方快照、证券信息、复权因子等按各自 schema 实施简单取数与客户端处理，并复用账户查询锁、页预算和静默窗口原则。当前 `_doris_daily_bar.py` 的 `MARKET_SQL` 仍含数据库聚合，`anchors/l1_io.py` 仍有历史区间和排序查询；不能原样用于新增计算。迁移须核对退市证券、稀疏 as-of 历史、NULL、整数精度和来源字段。近似分位数改为本地精确中位数会改变指标契约，应单独版本化并验收。
+L1 日线、官方快照、证券信息、复权因子等按各自 schema 实施简单取数与客户端处理，并复用账户查询锁、页预算和静默窗口原则。当前 `_doris_daily_bar.py` 的 `MARKET_SQL` 仍含数据库聚合，`anchors/l1_io.py` 仍有历史区间与排序查询——**新计算与重算模块不得直接复用其区间/排序 SQL 模板，也不得在下游评价阶段直连调用**；迁移须核对退市证券、稀疏 as-of 历史、NULL、整数精度、显式布尔/数值类型解析（严禁对字符串 `'0'`/`'1'` 直接 `astype(bool)`）和来源字段。近似分位数改为本地精确中位数会改变指标契约，应单独版本化并验收。
 
-参考数据（交易日历、股票基础信息、日线、复权、ST）默认经 `因子/algobench/src/algobench/anchors/l1_io.py` 从同一 Doris 实例的 `l1` 库读取：仅允许 SELECT、仅在 fetch 阶段使用、仅落入 `anchors/raw/reference/` 离线缓存，下游评价代码只读缓存、不得直连。该网关不触碰 L2 三表；米筐 rqdatac 保留为回退数据源。reference cache 的每个 batch manifest 必须记录实际 provider；正式 Doris L1 值为 `DorisL1`。一次 fetch 为所有新 shard 冻结同一个 `fetched_at`，preflight 若发现跨生成日混合即 fail-closed。provider 或 cache 目录变化不参与正式因子列命名。
+在离线参考数据缓存拉取阶段（仅限 `fetch` 落入 `anchors/raw/reference/`，下游只读缓存），交易日历、股票基础信息、日线、复权与 ST 沿用 `因子/algobench/src/algobench/anchors/l1_io.py` 从同一 Doris 实例的 `l1` 库执行 `SELECT`（不触碰 L2 三表；米筐 rqdatac 保留为回退数据源）。reference cache 的每个 batch manifest 必须记录实际 provider；正式 Doris L1 值为 `DorisL1`。一次 fetch 为所有新 shard 冻结同一个 `fetched_at`，preflight 若发现跨生成日混合即 fail-closed。provider 或 cache 目录变化不参与正式因子列命名。
 
 服务器 Doris 的 naive `data_time` DATETIME 已实测为交易所北京时间裸值：naive 值原样解释，tz-aware 值转换到 `Asia/Shanghai` 后去时区。`seq` 是 channel 内因果顺序，`data_time` 仅用于交易窗口和自然时间差；禁止对 naive 北京时间再次做 UTC→上海转换。
 

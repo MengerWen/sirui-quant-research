@@ -2,9 +2,9 @@
 
 在公司服务器上运行计算、查询 Doris，或涉及代码位置、GitHub 分发、服务器同步、归档、清理时，执行根目录 [AGENT.md](AGENT.md)；激活/部署服务器 Python 环境及核对双机 `run_guarded.py` / partial clone / S3FS 暗礁时，执行 [服务器环境规约](docs/agents/server-environment.md)。
 
-## 自动化研究与多会话总控
+## 自动化研究与人机协作
 
-组建阶段总控、批量派发工兵、挂无人值守 Watchdog 或执行阶段验收与会话回收前，执行 [自动化研究实施规约](docs/agents/autonomous-research-sop.md)。
+日常研究默认直接在对话中按需派活探索；仅当组建批量并发/跨夜调度、挂无人值守 Watchdog、执行冷启动对抗审计或核对生产端质量门禁与会话回收时，执行 [自动化研究与协作规约](docs/agents/autonomous-research-sop.md)。
 
 ## 研究方法、数据口径与 PIT 契约
 
@@ -17,7 +17,7 @@
 
 ## 代码复用、效率与正式运行
 
-- 新增自研功能、迁移 Python 入口或接手跨任务公共实现时，执行 [C++ 迁移与跨任务复用规约](docs/agents/cpp-migration.md)。
+- 新增自研重计算内核/高频热循环、迁移既有 Python 重算入口或接手跨任务公共实现时，执行 [C++ 迁移与跨任务复用规约](docs/agents/cpp-migration.md)（CLI、胶水脚本、轻台账与低频研究探针按可维护性选型，豁免强制 C++）。
 - 新写或修改取数、回放、拟合、调度代码或接入 Doris 网关前，执行 [开发前评核与 Doris 共同方式](docs/agents/compute-preflight-and-doris.md)（先做函数级复用清单，16 核/100G 预算设计，正确性与端到端效率共同验收）。
 - 启动、续跑或接管长期定参、因子生产、训练和批处理前，逐项执行 [正式运行前验收、内存准入与断点恢复](docs/agents/long-run-memory-recovery.md) 与 [存储规约容量核对](docs/agents/storage-lifecycle.md#容量核对与断点状态)。
 - 设定提速目标、估算全期墙钟工期或缩减准备/验收检查时，执行 [速度门与比例原则](docs/agents/speed-gate-and-proportionality.md)（目标是全期墙钟，单日耗时只作诊断）。总路由见 [compute-efficiency.md](docs/agents/compute-efficiency.md)。
