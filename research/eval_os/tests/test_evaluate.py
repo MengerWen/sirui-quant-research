@@ -94,7 +94,7 @@ def test_missing_and_inf_keep_all_days_and_do_not_select_on_future_labels():
     data.loc[data.date == data.date.iloc[40], 'signal'] = np.nan
     daily = evaluate_cross_section(data, top_k=2)['daily']
     assert len(daily) == 10 and daily.iloc[2]['eligible_n'] == 0
-    assert daily['turnover'].iloc[2:4].isna().all()
+    np.testing.assert_allclose(daily['two_way_turnover'].iloc[2:4], [1., 1.])  # cash exit then re-entry
 
 
 def test_halted_nullable_st_listing_and_all_board_limits():
@@ -146,7 +146,7 @@ def test_fwl_residual_ic_and_own_hac_sign(direction):
     amplitude = np.repeat(np.linspace(.1, 1., 60), 60)
     frame['signal'] = 5 * frame.industry + 3 * frame['style'] + x
     frame['forward_return'] = -direction * 4 * frame.industry + 2 * frame['style'] + direction * amplitude * x + rng.normal(size=len(frame))
-    result = evaluate_cross_section(frame, industry='industry', styles=['style'], winsor=None, horizon=5, hac_lag=1)
+    result = evaluate_cross_section(frame, industry='industry', styles=['style'], winsor=None, fwl_winsor=None, horizon=5, hac_lag=1)
     residual = []
     for _, day in frame.groupby('date'):
         design = np.column_stack([np.eye(3)[day.industry], day['style']])
@@ -155,8 +155,9 @@ def test_fwl_residual_ic_and_own_hac_sign(direction):
         residual.append(np.corrcoef(z.T)[0, 1])
     np.testing.assert_allclose(result['daily']['residual_ic'], residual, atol=1e-12)
     stats = result['summary']['residual_ic']
-    ref = _legacy_primitives()['paired_hac'](np.zeros(60), residual, lags=(4,))['lags']['4']['t']
-    assert stats['hac_lag'] == 4 and stats['hac_t'] == pytest.approx(ref)
+    old = _legacy_primitives()['paired_hac'](np.zeros(60), residual, lags=(4,))['lags']['4']
+    se = max(old['se'], np.sqrt(5 * np.var(residual, ddof=1) / len(residual)))
+    assert stats['hac_lag'] == 4 and stats['hac_t'] == pytest.approx(np.mean(residual) / se)
     assert np.sign(stats['hac_t']) == direction and np.sign(stats['mean']) == direction
     assert np.sign(result['summary']['ic']['mean']) == -direction
 
@@ -181,8 +182,8 @@ def test_overlap_annualization_and_timeseries_analytics():
     assert stats['total_return'] == pytest.approx(1.1 * .95 * 1.02 - 1)
     assert stats['max_drawdown'] == pytest.approx(-.05)
     assert stats['win_rate'] == .5 and stats['payoff_ratio'] == pytest.approx(1.2)
-    assert stats['turnover'] == pytest.approx(4/3)
-    assert stats['break_even_bps'] == pytest.approx(1e4 * (-.05 + .02) / 4)
+    assert stats['turnover'] == pytest.approx(5/4)
+    assert stats['break_even_bps'] == pytest.approx(1e4 * (.1 - .05 + .02) / 5)
     assert result['summary']['overnight_split'] == 'provided'
     assert result['summary']['overnight_excess']['mean'] > result['summary']['intraday_excess']['mean']
 

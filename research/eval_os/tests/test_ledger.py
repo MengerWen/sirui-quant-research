@@ -35,6 +35,8 @@ def test_concurrent_process_thread_publish_no_loss_and_duplicate_refused(tmp_pat
     assert len(ledger.cards()) == 66
     assert len(list((tmp_path / 'returns').glob('*.npy'))) == 66
     assert len(list((tmp_path / 'cards').glob('*.json'))) == 66
+    assert len(list((tmp_path / 'index').glob('*.json'))) == 66
+    assert len(ledger.headers()) == 66
     assert json.loads((tmp_path / 'baseline.json').read_text()) == {'base_prior_dev_trials': 1385}
     assert ledger.totals() == dict(base_prior_dev_trials=1385, new_dev_trials=66, cumulative_dev_trials=1451, cards=66)
     for card in ledger.cards():
@@ -116,3 +118,89 @@ def test_evaluator_summary_can_directly_be_written_to_ledger(tmp_path):
     card = ledger.append(_card('evaluation', metrics=result['summary']), result['daily']['return_'])
     assert card['metrics']['return_']['hac_t'] is None
     np.testing.assert_equal(ledger.read_returns('evaluation'), [.01, .01])
+
+
+def test_dated_returns_and_header_assets_readonly(tmp_path):
+    from research.eval_os.index import read_headers
+    from scripts.research_view import aggregate
+    ledger = Ledger(tmp_path)
+    dates = ['2025-09-26', '2025-09-29', '2025-09-30']
+    metrics = dict(mechanism='sparse_events', event_missing_exit_rate=0., daily_returns=[.2, .3, None],
+                   data_funnel=dict(rows=920, valid_rows=40, anomalies=[dict(code='coverage_cliff')]),
+                   cost_ladder={'2.0': {'net_excess': {'n': 3, 'mean': .01, 'hac_t': 2.}}})
+    card = ledger.append(_card('dated', metrics=metrics, source='PIT daily', conclusion_tags=['positive'],
+                               base_sha='abc', artifact_paths=['result.parquet']), [.1, np.nan, -.2], dates=dates)
+    assert card['returns']['path'] == 'returns/dated.npz'
+    values, stamps = ledger.read_returns('dated', with_dates=True)
+    np.testing.assert_equal(values, [.1, np.nan, -.2])
+    np.testing.assert_array_equal(stamps.astype('datetime64[D]'), np.asarray(dates, dtype='datetime64[D]'))
+    np.testing.assert_equal(ledger.read_returns('dated'), values)
+    header = list(read_headers(tmp_path))[0]
+    assert 'daily_returns' not in header['metrics']
+    assert header['metrics']['cost_ladder']['2.0']['net_excess']['hac_t'] == 2.
+    assert header['mechanism'] == 'sparse_events' and header['artifact_paths'] == ['result.parquet']
+    assert header['sample_dates']['n'] == 3 and header['conclusion_tags'] == ['positive']
+    assert header['anomalies'] == [{'code': 'coverage_cliff'}]
+    asset = {'asset_id': 'known-baseline', 'mechanism': 'sparse_events', 'status': 'verified',
+             'source': 'PIT historical', 'description': 'positive evidence', 'artifact_paths': ['old.parquet']}
+    ledger.register_asset(asset)
+    with pytest.raises(FileExistsError):
+        ledger.register_asset(asset)
+    with pytest.raises(ValueError, match='not experiment'):
+        ledger.register_asset(dict(asset, asset_id='fake', trial_count=1))
+    before = {p: p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()}
+    view = aggregate([tmp_path], mechanism=['sparse'], source=['PIT'])
+    assert view['facts']['matching_experiments'] == 1
+    assert view['facts']['matching_historical_assets'] == 1
+    assert view['facts']['matching_new_dev_trials'] == 1
+    assert aggregate([tmp_path], anomaly=['coverage_cliff'])['facts']['matching_experiments'] == 1
+    assert aggregate([tmp_path], keyword=['known-baseline'])['facts']['matching_historical_assets'] == 1
+    assert aggregate([tmp_path], status=['active'])['facts']['matching_experiments'] == 1
+    assert before == {p: p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()}
+    assert ledger.totals()['new_dev_trials'] == 1
+
+
+@pytest.mark.parametrize('dates', [['2025-09-30'], ['2025-09-29', '2025-10-01'],
+                                   ['2025-09-29', '2025-09-29'], ['2025-09-30', '2025-09-29'],
+                                   ['NaT', '2025-09-30'], [1, 2], ['2025-09', '2025-09-30'],
+                                   ['2025-09-29T09:30:00+08:00', '2025-09-30']])
+def test_date_validation_before_publish(tmp_path, dates):
+    ledger = Ledger(tmp_path)
+    with pytest.raises(ValueError, match='date'):
+        ledger.append(_card('bad'), [.01, .02], dates=dates)
+    assert not list((tmp_path / 'index').glob('*.json'))
+    assert not list((tmp_path / 'returns').glob('*'))
+    assert not ledger.cards()
+
+
+def test_legacy_read_without_backfill_and_orphan_header_invisible(tmp_path):
+    from research.eval_os.index import read_headers
+    root = tmp_path / 'old'
+    cards = root / 'cards'
+    cards.mkdir(parents=True)
+    card = _card('legacy', decision_dates=['2025-09-29', '2025-09-30'])
+    (cards / 'legacy.json').write_text(json.dumps(card), encoding='utf-8')
+    before = sorted(root.iterdir())
+    header = list(read_headers(root))[0]
+    assert header['sample_dates']['n'] == 2 and 'decision_dates' not in header
+    assert sorted(root.iterdir()) == before
+    ledger = Ledger(tmp_path / 'new')
+    (ledger.root / 'index' / 'orphan.json').write_text(json.dumps({'card_id': 'orphan'}), encoding='utf-8')
+    assert not ledger.headers()
+    with pytest.raises(FileExistsError, match='orphan index'):
+        ledger.append(_card('orphan'))
+    assert not ledger.cards()
+
+
+def test_date_index_auto_bind_and_mismatch(tmp_path):
+    import pandas as pd
+    ledger = Ledger(tmp_path)
+    series = pd.Series([.1, .2], index=pd.to_datetime(['2025-09-29 09:30:00.000000001',
+                                                     '2025-09-30 09:30:00.000000002']))
+    with pytest.raises(ValueError, match='Series index'):
+        ledger.append(_card('bad'), series, dates=['2025-09-29', '2025-09-30'])
+    card = ledger.append(_card('auto'), series)
+    assert card['returns']['path'].endswith('.npz')
+    values, dates = ledger.read_returns('auto', with_dates=True)
+    np.testing.assert_equal(values, [.1, .2])
+    np.testing.assert_equal(dates, series.index.to_numpy())
