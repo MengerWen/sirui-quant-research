@@ -1,4 +1,4 @@
-﻿"""Offline 601-day minute opportunity survey. No database or vendor client calls."""
+"""Offline 601-day minute opportunity survey. No database or vendor client calls."""
 from __future__ import annotations
 
 import argparse
@@ -157,7 +157,10 @@ def load_day(day):
         slot=phi.trading_slots(f.timestamp.to_numpy(),day)
         bars[:,pos,slot]=f[list(BARS)].to_numpy(float).T
         np.add.at(counts,pos,1)
-    if not np.array_equal(counts,cov.rows.to_numpy(int)):
+    # The independently signed prior root has null counts in union coverage.
+    # Its actual sequence must still be complete or explicitly zero-bar.
+    expected = cov.status.ne("prior").to_numpy()
+    if not np.array_equal(counts[expected],cov.rows[expected].to_numpy(int)):
         raise ValueError("coverage counts differ from decoded stock-minutes")
     if not np.isin(counts,[0,240]).all(): raise ValueError("incomplete minute sequence")
     price, lock, touch, limit=phi.endpoints(bars,up,down)
@@ -174,7 +177,8 @@ def load_day(day):
                      lag_volatility_unknown=int((~np.isfinite(lagvol)).sum()),industry_unknown=int((industry!=1).sum()),
                      st_unknown=int((~np.isfinite(st)).sum()),st_limit5_candidate=int((limit5&(st==0)).sum()),
                      name_conflict_status="no signed full-market day name cache",
-                     invalid_adjustment_predecessor=int((~np.isfinite(adj)).sum()))
+                     invalid_adjustment_predecessor=int((~np.isfinite(adj)).sum()) if day!=phi.END else 0,
+                     censored_crossday_pool=len(codes) if day==phi.END else 0)
     ix=list(phi.ENDPOINTS)
     path=HOT/(day+".npz")
     with path.with_suffix(".pending").open("wb") as f:
