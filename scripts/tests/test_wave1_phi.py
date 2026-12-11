@@ -79,3 +79,9 @@ def test_adv_strata_lag_unknown():
     masks=p.groups(c,np.array([1.,2.,3.,np.nan]))
     assert masks[0].sum()==4 and masks[3:].sum()==3
     assert not masks[3:,3].any()
+
+def test_name_conflict_unknown_not_false():
+    import pandas as pd
+    result=p.st_name_counts([0,1,1,0,np.nan],pd.Series(["*ST example","normal",None,"normal","ST example"]))
+    assert result==dict(pool=5,comparable=3,missing_name=1,missing_status=1,
+                        name_st_status_not_st=1,status_st_name_not_st=1)

@@ -162,3 +162,14 @@ def evaluate_cell(group_masks, entry, exit, adjust, state, signals, entry_amount
         for k in range(len(SIGNALS)):
             out[j,len(METRICS)+3*k:len(METRICS)+3*k+3] = ic_spread(signals[g,k],residual[g])
     return out
+
+def st_name_counts(st, name):
+    """Compare known historical names and status; unknowns do not become conflicts."""
+    x = np.asarray(st, dtype=float)
+    name_known = name.notna().to_numpy() & name.astype(str).str.strip().ne("").to_numpy()
+    name_st = name.fillna("").astype(str).str.contains(r"\*?ST", case=False, regex=True).to_numpy()
+    known = np.isin(x, [0,1]) & name_known
+    return dict(pool=len(x), comparable=int(known.sum()), missing_name=int((~name_known).sum()),
+                missing_status=int((~np.isin(x,[0,1])).sum()),
+                name_st_status_not_st=int((known & name_st & (x==0)).sum()),
+                status_st_name_not_st=int((known & ~name_st & (x==1)).sum()))
