@@ -1,0 +1,323 @@
+{
+  "schema": "wave1-szse-1b-g2-v1",
+  "fields": [
+    "fc__auction_imbalance_001_01__mkt_szse",
+    "fc__auction_imbalance_001_02__mkt_szse",
+    "fc__auction_imbalance_001_03__mkt_szse",
+    "fc__auction_imbalance_001_04__mkt_szse",
+    "fc__auction_imbalance_001_06__mkt_szse",
+    "fc__auction_imbalance_001_07__mkt_szse",
+    "fc__auction_instability_001_01__mkt_szse",
+    "fc__auction_instability_001_02__mkt_szse",
+    "fc__auction_instability_001_03__mkt_szse",
+    "fc__auction_instability_001_04__mkt_szse",
+    "fc__auction_instability_001_05__mkt_szse",
+    "fc__auction_revision_001_01__mkt_szse",
+    "fc__auction_revision_001_03__mkt_szse",
+    "fc__auction_revision_001_04__mkt_szse",
+    "fc__auction_revision_001_05__mkt_szse",
+    "fc__close_concentration_001_01__mkt_szse",
+    "fc__close_concentration_001_03__mkt_szse",
+    "fc__close_concentration_001_04__mkt_szse",
+    "fc__close_concentration_001_05__mkt_szse",
+    "fc__close_concentration_001_06__mkt_szse",
+    "fc__closeauc_resid_002_01__mkt_szse",
+    "fc__closeauc_resid_002_02__mkt_szse",
+    "fc__closeauc_resid_002_03__mkt_szse",
+    "fc__closeauc_resid_002_05__mkt_szse",
+    "fc__gap_rejection_001_01__mkt_szse",
+    "fc__gap_state_001_01__mkt_szse",
+    "fc__gap_state_001_03__mkt_szse",
+    "fc__prev_close_001_01__mkt_szse",
+    "fc__prev_close_001_03__mkt_szse",
+    "fc__tplusone_gainmass_001_01__mkt_szse",
+    "fc__tplusone_gainmass_001_02__mkt_szse",
+    "fc__tplusone_gainmass_001_03__mkt_szse",
+    "fc__tplusone_gainmass_001_04__mkt_szse",
+    "fc__tplusone_gainmass_001_05__mkt_szse"
+  ],
+  "variants": [
+    "VAR-AUCTION-IMBALANCE-001-01",
+    "VAR-AUCTION-IMBALANCE-001-02",
+    "VAR-AUCTION-IMBALANCE-001-03",
+    "VAR-AUCTION-IMBALANCE-001-04",
+    "VAR-AUCTION-IMBALANCE-001-06",
+    "VAR-AUCTION-IMBALANCE-001-07",
+    "VAR-AUCTION-INSTABILITY-001-01",
+    "VAR-AUCTION-INSTABILITY-001-02",
+    "VAR-AUCTION-INSTABILITY-001-03",
+    "VAR-AUCTION-INSTABILITY-001-04",
+    "VAR-AUCTION-INSTABILITY-001-05",
+    "VAR-AUCTION-REVISION-001-01",
+    "VAR-AUCTION-REVISION-001-03",
+    "VAR-AUCTION-REVISION-001-04",
+    "VAR-AUCTION-REVISION-001-05",
+    "VAR-CLOSE-CONCENTRATION-001-01",
+    "VAR-CLOSE-CONCENTRATION-001-03",
+    "VAR-CLOSE-CONCENTRATION-001-04",
+    "VAR-CLOSE-CONCENTRATION-001-05",
+    "VAR-CLOSE-CONCENTRATION-001-06",
+    "VAR-CLOSEAUC-RESID-002-01",
+    "VAR-CLOSEAUC-RESID-002-02",
+    "VAR-CLOSEAUC-RESID-002-03",
+    "VAR-CLOSEAUC-RESID-002-05",
+    "VAR-GAP-REJECTION-001-01",
+    "VAR-GAP-STATE-001-01",
+    "VAR-GAP-STATE-001-03",
+    "VAR-PREV-CLOSE-001-01",
+    "VAR-PREV-CLOSE-001-03",
+    "VAR-TPLUSONE-GAINMASS-001-01",
+    "VAR-TPLUSONE-GAINMASS-001-02",
+    "VAR-TPLUSONE-GAINMASS-001-03",
+    "VAR-TPLUSONE-GAINMASS-001-04",
+    "VAR-TPLUSONE-GAINMASS-001-05"
+  ],
+  "objects": [
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/runs/full-r15-r02/values/szse-2024.parquet",
+      "sha256": "fec9c66a3982a3a6dab2d2a356e4ec3aa2d182a85876bb00934922c088808542",
+      "bytes": 77001561,
+      "year": 2024,
+      "fields": [
+        "fc__auction_imbalance_001_01__mkt_szse",
+        "fc__auction_imbalance_001_02__mkt_szse",
+        "fc__auction_imbalance_001_03__mkt_szse",
+        "fc__auction_imbalance_001_04__mkt_szse",
+        "fc__auction_imbalance_001_06__mkt_szse",
+        "fc__auction_imbalance_001_07__mkt_szse",
+        "fc__auction_revision_001_01__mkt_szse",
+        "fc__auction_revision_001_03__mkt_szse",
+        "fc__auction_revision_001_04__mkt_szse",
+        "fc__auction_revision_001_05__mkt_szse",
+        "fc__closeauc_resid_002_01__mkt_szse",
+        "fc__closeauc_resid_002_02__mkt_szse",
+        "fc__closeauc_resid_002_03__mkt_szse",
+        "fc__closeauc_resid_002_05__mkt_szse"
+      ]
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/runs/full-r15-r02/values/szse-2025.parquet",
+      "sha256": "de4a03cf154f298cf166c0d56975457acb880fdf1a91363c4354a89d23f6cce4",
+      "bytes": 82390213,
+      "year": 2025,
+      "fields": [
+        "fc__auction_imbalance_001_01__mkt_szse",
+        "fc__auction_imbalance_001_02__mkt_szse",
+        "fc__auction_imbalance_001_03__mkt_szse",
+        "fc__auction_imbalance_001_04__mkt_szse",
+        "fc__auction_imbalance_001_06__mkt_szse",
+        "fc__auction_imbalance_001_07__mkt_szse",
+        "fc__auction_revision_001_01__mkt_szse",
+        "fc__auction_revision_001_03__mkt_szse",
+        "fc__auction_revision_001_04__mkt_szse",
+        "fc__auction_revision_001_05__mkt_szse",
+        "fc__closeauc_resid_002_01__mkt_szse",
+        "fc__closeauc_resid_002_02__mkt_szse",
+        "fc__closeauc_resid_002_03__mkt_szse",
+        "fc__closeauc_resid_002_05__mkt_szse"
+      ]
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch3a/fc-batch3a-20261105-r01/runs/full-r15-r02/values/szse-2026.parquet",
+      "sha256": "0fed5add461ba588cdfd5689653bf6ae9f201d639f0fc1057be6bd3b39d0ed07",
+      "bytes": 69177708,
+      "year": 2026,
+      "fields": [
+        "fc__auction_imbalance_001_01__mkt_szse",
+        "fc__auction_imbalance_001_02__mkt_szse",
+        "fc__auction_imbalance_001_03__mkt_szse",
+        "fc__auction_imbalance_001_04__mkt_szse",
+        "fc__auction_imbalance_001_06__mkt_szse",
+        "fc__auction_imbalance_001_07__mkt_szse",
+        "fc__auction_revision_001_01__mkt_szse",
+        "fc__auction_revision_001_03__mkt_szse",
+        "fc__auction_revision_001_04__mkt_szse",
+        "fc__auction_revision_001_05__mkt_szse",
+        "fc__closeauc_resid_002_01__mkt_szse",
+        "fc__closeauc_resid_002_02__mkt_szse",
+        "fc__closeauc_resid_002_03__mkt_szse",
+        "fc__closeauc_resid_002_05__mkt_szse"
+      ]
+    },
+    {
+      "path": "/tmp/wangly-w2-ext-factors/in/b00387e73b356f0eba1ecf073ea5eb53df2f18785419f68296a5ebf8e65e37b8.parquet",
+      "sha256": "b00387e73b356f0eba1ecf073ea5eb53df2f18785419f68296a5ebf8e65e37b8",
+      "bytes": 13803487,
+      "year": 2024,
+      "fields": [
+        "fc__auction_instability_001_01__mkt_szse",
+        "fc__auction_instability_001_02__mkt_szse",
+        "fc__auction_instability_001_03__mkt_szse",
+        "fc__auction_instability_001_04__mkt_szse",
+        "fc__auction_instability_001_05__mkt_szse"
+      ]
+    },
+    {
+      "path": "/tmp/wangly-w2-ext-factors/in/bf65abaafccb61cfd812cb7949cde1678b375431796c74a4741bad477c96fb15.parquet",
+      "sha256": "bf65abaafccb61cfd812cb7949cde1678b375431796c74a4741bad477c96fb15",
+      "bytes": 14294802,
+      "year": 2025,
+      "fields": [
+        "fc__auction_instability_001_01__mkt_szse",
+        "fc__auction_instability_001_02__mkt_szse",
+        "fc__auction_instability_001_03__mkt_szse",
+        "fc__auction_instability_001_04__mkt_szse",
+        "fc__auction_instability_001_05__mkt_szse"
+      ]
+    },
+    {
+      "path": "/tmp/wangly-w2-ext-factors/in/49f28696a1f760f5fc0f83b1ce1b221c39f53228af039154d5b4fcd1a1d17f8b.parquet",
+      "sha256": "49f28696a1f760f5fc0f83b1ce1b221c39f53228af039154d5b4fcd1a1d17f8b",
+      "bytes": 12622438,
+      "year": 2026,
+      "fields": [
+        "fc__auction_instability_001_01__mkt_szse",
+        "fc__auction_instability_001_02__mkt_szse",
+        "fc__auction_instability_001_03__mkt_szse",
+        "fc__auction_instability_001_04__mkt_szse",
+        "fc__auction_instability_001_05__mkt_szse"
+      ]
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/szse-2024.parquet",
+      "sha256": "acff9145e5cfb212c8c8ff9191a8cdbb75b249675e7a8fc5ca5bc8edb1a545eb",
+      "bytes": 37176796,
+      "year": 2024,
+      "fields": [
+        "fc__close_concentration_001_01__mkt_szse",
+        "fc__close_concentration_001_03__mkt_szse",
+        "fc__close_concentration_001_04__mkt_szse",
+        "fc__close_concentration_001_05__mkt_szse",
+        "fc__close_concentration_001_06__mkt_szse",
+        "fc__prev_close_001_01__mkt_szse",
+        "fc__prev_close_001_03__mkt_szse"
+      ]
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/szse-2025.parquet",
+      "sha256": "241e1b11bdc49d6e3cc6e3c5612f90ade67de8c8ae1341f9d21218da5ea67363",
+      "bytes": 40375479,
+      "year": 2025,
+      "fields": [
+        "fc__close_concentration_001_01__mkt_szse",
+        "fc__close_concentration_001_03__mkt_szse",
+        "fc__close_concentration_001_04__mkt_szse",
+        "fc__close_concentration_001_05__mkt_szse",
+        "fc__close_concentration_001_06__mkt_szse",
+        "fc__prev_close_001_01__mkt_szse",
+        "fc__prev_close_001_03__mkt_szse"
+      ]
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-20261103-r01/values-r02/szse-2026.parquet",
+      "sha256": "b6f53849bf3460b638a631862e5172071599e92cb2757796617fe2110382ba96",
+      "bytes": 34289261,
+      "year": 2026,
+      "fields": [
+        "fc__close_concentration_001_01__mkt_szse",
+        "fc__close_concentration_001_03__mkt_szse",
+        "fc__close_concentration_001_04__mkt_szse",
+        "fc__close_concentration_001_05__mkt_szse",
+        "fc__close_concentration_001_06__mkt_szse",
+        "fc__prev_close_001_01__mkt_szse",
+        "fc__prev_close_001_03__mkt_szse"
+      ]
+    },
+    {
+      "path": "/tmp/wangly-w2-ext-factors/in/839884ae1c69d644e409a2f3be4bcd5e77ae7ff331ab104b215c3a1eb152e926.parquet",
+      "sha256": "839884ae1c69d644e409a2f3be4bcd5e77ae7ff331ab104b215c3a1eb152e926",
+      "bytes": 1672899,
+      "year": 2024,
+      "fields": [
+        "fc__gap_rejection_001_01__mkt_szse"
+      ]
+    },
+    {
+      "path": "/tmp/wangly-w2-ext-factors/in/f1daccb60ac51b180b032aaa9ffa35cd331062e1a4dbfd8dcdba2275e3f916b2.parquet",
+      "sha256": "f1daccb60ac51b180b032aaa9ffa35cd331062e1a4dbfd8dcdba2275e3f916b2",
+      "bytes": 1828805,
+      "year": 2025,
+      "fields": [
+        "fc__gap_rejection_001_01__mkt_szse"
+      ]
+    },
+    {
+      "path": "/tmp/wangly-w2-ext-factors/in/0e32cc2aeb0f2a809ef37a559fc460b50d9619a56f211c431b26730fbe5f1ade.parquet",
+      "sha256": "0e32cc2aeb0f2a809ef37a559fc460b50d9619a56f211c431b26730fbe5f1ade",
+      "bytes": 1542937,
+      "year": 2026,
+      "fields": [
+        "fc__gap_rejection_001_01__mkt_szse"
+      ]
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/values/szse-2024.parquet",
+      "sha256": "f9972a4f6679d29ee71ce9edbea6167a6c00f81bd4a1ce4acad56a52074e34d1",
+      "bytes": 13309657,
+      "year": 2024,
+      "fields": [
+        "fc__gap_state_001_01__mkt_szse",
+        "fc__gap_state_001_03__mkt_szse"
+      ]
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/values/szse-2025.parquet",
+      "sha256": "cb01c1aeeca8458de0988e1a3c0ad13e7f7d5bf32796009548541b7f85c8ed93",
+      "bytes": 13953276,
+      "year": 2025,
+      "fields": [
+        "fc__gap_state_001_01__mkt_szse",
+        "fc__gap_state_001_03__mkt_szse"
+      ]
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/values/szse-2026.parquet",
+      "sha256": "62dd9a407ca5320d3f2ca2e708936c59d83c6647fd03e4d6625516ca7f59fa22",
+      "bytes": 12121796,
+      "year": 2026,
+      "fields": [
+        "fc__gap_state_001_01__mkt_szse",
+        "fc__gap_state_001_03__mkt_szse"
+      ]
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/szse-2024.parquet",
+      "sha256": "ab327d9c157df0b83cb464731fcf5c1263f73adc340f5b94f8e56f9ec892a507",
+      "bytes": 22501793,
+      "year": 2024,
+      "fields": [
+        "fc__tplusone_gainmass_001_01__mkt_szse",
+        "fc__tplusone_gainmass_001_02__mkt_szse",
+        "fc__tplusone_gainmass_001_03__mkt_szse",
+        "fc__tplusone_gainmass_001_04__mkt_szse",
+        "fc__tplusone_gainmass_001_05__mkt_szse"
+      ]
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/szse-2025.parquet",
+      "sha256": "62b264cb34088780f81ae8c9812ee7b5c53a206b18a4ab9e02ef85bbd0d3f9d2",
+      "bytes": 24164227,
+      "year": 2025,
+      "fields": [
+        "fc__tplusone_gainmass_001_01__mkt_szse",
+        "fc__tplusone_gainmass_001_02__mkt_szse",
+        "fc__tplusone_gainmass_001_03__mkt_szse",
+        "fc__tplusone_gainmass_001_04__mkt_szse",
+        "fc__tplusone_gainmass_001_05__mkt_szse"
+      ]
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch2/fc-batch2-tplusone-20261104-r01/runs/round15-r01/values/szse-2026.parquet",
+      "sha256": "f2129d40f76535aaa094ef474d1064e44c55e6172f2bee27b5128a5c357bf77c",
+      "bytes": 19803691,
+      "year": 2026,
+      "fields": [
+        "fc__tplusone_gainmass_001_01__mkt_szse",
+        "fc__tplusone_gainmass_001_02__mkt_szse",
+        "fc__tplusone_gainmass_001_03__mkt_szse",
+        "fc__tplusone_gainmass_001_04__mkt_szse",
+        "fc__tplusone_gainmass_001_05__mkt_szse"
+      ]
+    }
+  ]
+}
