@@ -35,8 +35,8 @@ def params_for(member, threads):
     b={k:p[k] for k in DATASET_KEYS+MODEL_KEYS}
     for k in BOOLS:
         require(b[k] in (0,1,True,False),"Non-boolean frozen flag")
-        b[k]=bool(b[k])
-    require(b["feature_pre_filter"] is False and b["zero_as_missing"] is False,"Frozen missingness contract")
+        b[k]="true" if b[k] else "false"
+    require(b["feature_pre_filter"] == "false" and b["zero_as_missing"] == "false","Frozen missingness contract")
     b["num_threads"]=threads
     b["metric"]="None"
     return b
@@ -90,7 +90,7 @@ def parameter_smoke(members):
     for member in members:
         p=params_for(member,1)
         serial=lgb.basic._param_dict_to_str(p)
-        require(all(f"{k}={'True' if p[k] else 'False'}".lower() in serial.lower() for k in BOOLS),
+        require(all(f"{k}={p[k]}" in serial for k in BOOLS),
                 "Python-to-C ABI boolean formatting mismatch")
         data=np.random.default_rng(1).normal(size=(64,4)).astype("float32")
         ds=lgb.Dataset(data,label=np.arange(len(data),dtype="float32"),
