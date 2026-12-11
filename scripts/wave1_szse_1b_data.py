@@ -27,12 +27,15 @@ COLLECTION = BANK + "szse-incremental-completion-20261101/result-collection-fina
 QUOTES = ROOT + "szse344-quotes-v3-20261104-01a1a0ce/collection.json"
 L1 = ROOT + "factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/"
 MINUTES = ROOT + "imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/"
+MINUTES_PRIOR = ROOT + "imported/wenjie/rqdata-1m/rq1m-szse-signal-20261029-r01/"
 FROZEN = ROOT + "wangly-factor-strategy-comparison-20261116-01a1e428/frozen.json"
 SOURCES = {
     COLLECTION: "3837fdfe461bf053eeb1f59d6aef8f6e2d550dfe3c11aac2875cd802b11549f6",
     QUOTES: "75d55670c8f2feaea7e0a1f9a8b3b3df6deb96c7beb6b200bba9bc58e39941e5",
     L1+"manifest.json": "ce23363e5c81c91199224cc16feebacb5229064925168197ccb27dacbe654e4a",
     MINUTES+"TRANSFER_MANIFEST.json": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+    MINUTES+"coverage_index.json": "3e5049016e780900f7b8650439a0835e2470126cc5fff96771640848639cf073",
+    MINUTES_PRIOR+"TRANSFER_MANIFEST.json": "51bea75412779bda89d2752ceeaae7729a0a20969da188b45845f6939c7da3d2",
     FROZEN: "04de66d3cbd27d3f008e3ed1b23d8da8dc346922dd62371026e832e6a21dd19b",
 }
 
@@ -223,7 +226,44 @@ def load_day(reader, day, base_columns, bank, quote, g2):
     return stocks,X,np.isfinite(raw).sum(axis=0),int(present.sum()),qby,known,pool,trade
 
 
-def minute_proxies(reader, date, wanted_bid, wanted_ask, stocks, low, high, records):
+def minute_source_records(reader, dates):
+    """Follow the signed coverage index, including prior-root stock shards."""
+    roots={}
+    for root in (MINUTES,MINUTES_PRIOR):
+        manifest=reader.json(root+"TRANSFER_MANIFEST.json")
+        run=Path(root).name
+        marker=reader.json(root+"_IMPORT_VERIFIED")
+        require(manifest["run_id"]==run and marker["run_id"]==run and
+                marker["manifest_sha256"]==SOURCES[root+"TRANSFER_MANIFEST.json"],
+                "Signed minute import identity differs")
+        roots[run]=(root,{r["path"]:r for r in manifest["files"]})
+    coverage=reader.json(MINUTES+"coverage_index.json")
+    by_date={Path(r["path"]).stem:r for r in coverage["files"]
+             if START<=Path(r["path"]).stem<=END}
+    require(set(by_date)==set(dates),"Signed minute coverage calendar differs")
+    full_root,full_records=roots[Path(MINUTES).name]
+    require(full_records["coverage_index.json"]["sha256"]==SOURCES[MINUTES+"coverage_index.json"],
+            "Coverage index not bound by import manifest")
+    return roots,by_date
+
+
+def routed_minute_objects(coverage, wanted, date, roots):
+    """Yield only explicitly signed shards for the requested stock-day support."""
+    require(coverage.date.eq(date).all() and not coverage.rq_code.duplicated().any(),
+            "Minute coverage stock-day keys differ")
+    require(coverage.status.isin(["returned","prior","missing"]).all(),"Unknown minute coverage status")
+    sub=coverage[coverage.rq_code.isin(wanted)&coverage.status.ne("missing")]
+    for (run,rel), group in sub.groupby(["run_id","path"],sort=False,dropna=False):
+        require(run in roots and isinstance(rel,str) and rel.startswith("stocks/") and
+                (date in rel.split("/") or Path(rel).stem==date),
+                "Unregistered signed minute shard")
+        root,records=roots[run]
+        require(rel in records,"Signed minute shard absent")
+        r=dict(records[rel],path=root+rel)
+        yield run,r,group.rq_code
+
+
+def minute_proxies(reader, date, wanted_bid, wanted_ask, stocks, low, high, roots, coverage_record):
     """First traded minute away from the blocked side's limit, as a proxy.
 
     Genuine signed quotes have priority on the same session. This proxy is
@@ -232,20 +272,25 @@ def minute_proxies(reader, date, wanted_bid, wanted_ask, stocks, low, high, reco
     bid=np.full(len(stocks),np.nan)
     ask=np.full(len(stocks),np.nan)
     wanted=stocks[wanted_bid|wanted_ask]
+    reads=defaultdict(int)
     if not len(wanted):
-        return bid,ask,0
-    groups=sorted({c[:3] for c in wanted})
+        return bid,ask,reads,0
+    root,full_records=roots[Path(MINUTES).name]
+    cov_path=coverage_record["path"]
+    cov_ref=full_records[cov_path]
+    require(cov_ref["sha256"]==coverage_record["sha256"],"Coverage partition signature differs")
+    cov=reader.frame(dict(cov_ref,path=root+cov_path),
+                     ["date","rq_code","status","run_id","path"],day=date)
     stock_idx=pd.Index(stocks)
-    reads=0
-    for group in groups:
-        rel=f"stocks/XSHE/{group}/{date}.parquet"
-        rec=records.get(rel)
-        if rec is None:
-            continue
-        wanted_group=wanted[np.char.startswith(wanted.astype(str),group)]
-        f=reader.frame(dict(rec,path=MINUTES+rel),["date","rq_code","timestamp","close","volume"],day=date)
-        reads+=1
-        f=f.loc[f.rq_code.str[:6].isin(wanted_group)&f.volume.gt(0)&f.close.gt(0)].copy()
+    wanted_rq=pd.Index(wanted)+".XSHE"
+    covered=0
+    for run,rec,requested in routed_minute_objects(cov,wanted_rq,date,roots):
+        covered+=len(requested)
+        f=reader.frame(rec,["date","rq_code","timestamp","close","volume"],day=date)
+        reads[run]+=1
+        f=f.loc[f.rq_code.isin(requested)].copy()
+        require(not f.duplicated(["rq_code","timestamp"]).any(),"Duplicate signed minute key")
+        f=f.loc[f.volume.gt(0)&f.close.gt(0)].copy()
         if f.empty:
             continue
         code=code_column(f.rq_code)
@@ -259,7 +304,8 @@ def minute_proxies(reader, date, wanted_bid, wanted_ask, stocks, low, high, reco
             usable=mask[idx]&np.isfinite(bound[idx])&((price-bound[idx])*direction>1e-8)
             found=f.loc[usable].sort_values("timestamp",kind="stable").drop_duplicates("pos")
             out[found.pos.to_numpy(int)]=found.close.to_numpy(float)
-    return bid,ask,reads
+    require(covered<=len(wanted),"Duplicate minute coverage assignment")
+    return bid,ask,reads,len(wanted)-covered
 
 
 def prepare(work, reader):
@@ -283,6 +329,7 @@ def prepare(work, reader):
     factor=grid("ex_cum_factor").to_numpy()
     low=grid("limit_down").to_numpy()
     high=grid("limit_up").to_numpy()
+    l1_traded=grid("volume").to_numpy()>0
     shape=(n,m)
     X=np.full((*shape,378),np.nan,dtype="float32")
     price=np.full((4,*shape,3),np.nan)
@@ -329,16 +376,21 @@ def prepare(work, reader):
             valid=trade & real[w,:,:,s] & ~np.isfinite(px[s])
             px[s,valid]=price[w,:,:,s][valid]
             mid[s,valid]=price[w,:,:,2][valid]
-    manifests=reader.json(MINUTES+"TRANSFER_MANIFEST.json")
-    records={r["path"]:r for r in manifests["files"] if r["path"].startswith("stocks/XSHE/") and
-             START<=Path(r["path"]).stem<=END}
+    roots,coverage_by_date=minute_source_records(reader,dates)
     pending=np.zeros((2,m),bool)
-    reads=0
+    reads=defaultdict(int)
+    missing_minute_coverage=0
     for t,day in enumerate(dates):
-        wants=pending & trade[t] & ~np.isfinite(px[:,t])
+        # Subsequent inventory exit support is independent of factor
+        # presence; the signed traded-minute and positive L1 volume are
+        # direct evidence, even for a stock no longer in the factor pool.
+        wants=pending & l1_traded[t] & ~np.isfinite(px[:,t])
         if wants.any():
-            b,a,count=minute_proxies(reader,day,wants[0],wants[1],stocks,low[t],high[t],records)
-            reads+=count
+            b,a,count,missing=minute_proxies(reader,day,wants[0],wants[1],stocks,low[t],high[t],
+                                            roots,coverage_by_date[day])
+            missing_minute_coverage+=missing
+            for key,num in count.items():
+                reads[key]+=num
             for s,v in ((0,b),(1,a)):
                 mask=np.isfinite(v)
                 px[s,t,mask]=mid[s,t,mask]=v[mask]
@@ -349,7 +401,8 @@ def prepare(work, reader):
         pending[0] |= pool[t]&real[0,t,:,1]&(~real[2,t,:,0]|~real[3,t,:,0])
         pending[1] |= pool[t]&real[0,t,:,0]&(~real[2,t,:,1]|~real[3,t,:,1])
         if t%60==59:
-            print(f"Delayed price sessions {t+1}/{n}; signed minute objects {reads}",flush=True)
+            print(f"Delayed price sessions {t+1}/{n}; signed minute objects {dict(reads)}",flush=True)
+    require(reads[Path(MINUTES_PRIOR).name]>0,"Prior minute source was never consumed")
     slots={}
     costs={}
     cost_fallback={}
@@ -373,7 +426,8 @@ def prepare(work, reader):
         dates_with_finite_by_column=(finite>0).sum(axis=0).tolist(),
         sources=SOURCES,g2_object_sha256=[r["sha256"] for r in conf["objects"]],
         halt_known=int(known.sum()),eligible=int(pool.sum()),vol_fallback=int((vol_fallback & pool).sum()),
-        cost_fallback={f"{h}-{s}":v for (h,s),v in cost_fallback.items()},minute_proxy_objects=reads,
+        cost_fallback={f"{h}-{s}":v for (h,s),v in cost_fallback.items()},minute_proxy_objects=sum(reads.values()),minute_proxy_objects_by_source=dict(reads),
+        minute_proxy_missing_signed_coverage=missing_minute_coverage,
         label_audit={f"{h}-{s}":dict(entered=int(v.entered.sum()),same_day=int(v.same_day.sum()),
             delayed=int(((v.maturity>np.arange(n)[:,None])&v.entered).sum()),
             censored=int(v.marked.sum()),proxy=int(v.via_proxy.sum()),

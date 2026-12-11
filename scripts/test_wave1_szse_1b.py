@@ -147,3 +147,19 @@ def test_equal_ensemble_round_budget_and_family_sampling():
 def test_month_folds_no_gaps():
     dates=["2024-06-28","2024-07-01","2024-07-02","2024-08-01"]
     assert month_folds(dates,"2024-07")==[("2024-07",1,3),("2024-08",3,4)]
+
+
+def test_minute_coverage_routes_prior_and_full_without_escape():
+    from wave1_szse_1b_data import routed_minute_objects
+    d="2026-06-30"
+    full=f"stocks/XSHE/000/{d}.parquet"
+    prior=f"stocks/{d}.parquet"
+    roots={"full":("/full/",{full:{"sha256":"a"}}),
+           "prior":("/prior/",{prior:{"sha256":"b"}})}
+    coverage=pd.DataFrame(dict(date=[d]*3,rq_code=["000001.XSHE","000002.XSHE","000003.XSHE"],
+         status=["returned","prior","missing"],run_id=["full","prior",None],path=[full,prior,None]))
+    routed=list(routed_minute_objects(coverage,coverage.rq_code,d,roots))
+    assert [x[1]["path"] for x in routed]==["/full/"+full,"/prior/"+prior]
+    coverage.loc[1,"path"]="stocks/2026-07-01.parquet"
+    with pytest.raises(ValueError,match="Unregistered"):
+        list(routed_minute_objects(coverage,coverage.rq_code,d,roots))
