@@ -163,3 +163,159 @@ def test_minute_coverage_routes_prior_and_full_without_escape():
     coverage.loc[1,"path"]="stocks/2026-07-01.parquet"
     with pytest.raises(ValueError,match="Unregistered"):
         list(routed_minute_objects(coverage,coverage.rq_code,d,roots))
+
+
+def test_robust_matrix_float32_is_bitwise_scalar_on_all_fallbacks():
+    from wave1_szse_1b_data import robust_scale_matrix
+    from algobench.ml.open5m_330_data import robust_scale
+
+    rng = np.random.default_rng(541)
+    x = rng.normal(size=(301, 378))
+    x[rng.random(x.shape) < .2] = np.nan
+    x[:, 0] = np.nan
+    x[:, 1] = -0.
+    x[:, 2] = 4.
+    x[:, 3] = 0.
+    x[-100:, 3] = 3.      # MAD zero, IQR usable
+    x[:, 4] = 0.
+    x[-1, 4] = 1.e10     # both MAD and IQR zero, exact std fallback
+    x[:, 5] *= 1.e-14
+    x[:, 6] += 1.e10
+    x[1:, 7] = np.nan
+    x[0, 8] = -1.e8
+    ref = np.column_stack([robust_scale(x[:, i], threshold=6).values
+                           for i in range(x.shape[1])]).astype(np.float32)
+    got = robust_scale_matrix(x)
+    np.testing.assert_array_equal(got.view(np.uint32), ref.view(np.uint32))
+
+
+def test_minute_shard_reads_bounded_and_consumed_in_signed_order():
+    from threading import Lock
+    from time import sleep
+    from wave1_szse_1b_data import read_minute_shards
+
+    class Reader:
+        def __init__(self):
+            self.lock = Lock()
+            self.active = self.maximum = 0
+
+        def frame(self, rec, columns, *, day):
+            with self.lock:
+                self.active += 1
+                self.maximum = max(self.active, self.maximum)
+            sleep(.005 * (4-rec["i"] % 4))
+            with self.lock:
+                self.active -= 1
+            return rec["i"]
+
+    r = Reader()
+    routes = [("source", {"i": i}, [i]) for i in range(13)]
+    seq = list(read_minute_shards(r, "2024-07-01", routes, workers=1))
+    concurrent = list(read_minute_shards(r, "2024-07-01", routes, workers=4))
+    assert seq == concurrent
+    assert 1 < r.maximum <= 4
+
+
+def test_stacking_uses_complete_oof_and_strict_lagged_state():
+    from wave1_szse_1b import stacking_inputs
+    X = np.arange(5*3*378, dtype=np.float32).reshape(5, 3, 378)
+    y = np.full((5,3), np.nan)
+    y[:3] = 1.
+    base = np.full_like(y, np.nan)
+    base[1:4] = .25
+    provenance = np.array([-1, 1, 2, 3, -1])
+    sigma, cost = np.ones_like(y) * .02, np.ones_like(y) * .001
+    features, labels = stacking_inputs(X, y, base, provenance, sigma, cost, 3, 4)
+    assert features.shape == (5, 3, 37)
+    np.testing.assert_array_equal(features[1:4,:,0], base[1:4].astype(np.float32))
+    np.testing.assert_array_equal(features[:4,:,1:35], X[:4,:,344:])
+    np.testing.assert_array_equal(features[:4,:,35], sigma[:4].astype(np.float32))
+    np.testing.assert_array_equal(features[:4,:,36], cost[:4].astype(np.float32))
+    assert np.isnan(features[4:]).all()
+    assert np.isnan(labels[0]).all() and np.isnan(labels[3:]).all()
+    np.testing.assert_array_equal(labels[1:3], y[1:3])
+    provenance[1] = 2
+    with pytest.raises(ValueError, match="In-sample"):
+        stacking_inputs(X, y, base, provenance, sigma, cost, 3, 4)
+
+
+def test_member_receipt_resume_and_fail_closed(tmp_path):
+    from wave1_szse_1b_engine import save_member, read_member
+    a = np.arange(16, dtype=np.float32).reshape(2,8)
+    key = "morning--Arm-00--tree--20260918"
+    assert read_member(tmp_path, key, "science", a.shape) is None
+    np.testing.assert_array_equal(save_member(tmp_path, key, "science", a, {}), a)
+    with pytest.raises(ValueError, match="overwrite"):
+        save_member(tmp_path, key, "science", a, {})
+    with pytest.raises(ValueError, match="identity"):
+        read_member(tmp_path, key, "other", a.shape)
+    f = tmp_path / (key + ".npy")
+    f.write_bytes(f.read_bytes()[:-1] + b"x")
+    with pytest.raises(ValueError, match="SHA"):
+        read_member(tmp_path, key, "science", a.shape)
+
+
+def frozen_member(seed=20260918, bin_seed=7):
+    p = dict(max_bin=63, data_random_seed=bin_seed, device_type="cpu", num_threads=1,
+             bin_construct_sample_cnt=200000, min_data_in_bin=3, verbosity=-1,
+             feature_pre_filter=0, zero_as_missing=0, use_missing=1, enable_bundle=1,
+             is_enable_sparse=1, learning_rate=.09, num_leaves=7, max_depth=4,
+             min_data_in_leaf=5, feature_fraction=.7, bagging_fraction=.7, bagging_freq=1,
+             lambda_l1=0., lambda_l2=0., objective="regression", seed=seed,
+             bagging_seed=seed, feature_fraction_seed=seed, boosting="gbdt",
+             deterministic=1, force_col_wise=1, force_row_wise=0,
+             use_quantized_grad=0, boost_from_average=1)
+    return dict(tree_id="tree", seed=seed, iteration=8, effective_parameters=p)
+
+
+def test_native_bin_reuse_prefix_and_member_increment(tmp_path):
+    pytest.importorskip("lightgbm")
+    from wave1_szse_1b_engine import Fit, run_fits, params_for, bin_signature
+    from wave1_szse_1b import compare_members
+
+    rng = np.random.default_rng(123)
+    X = rng.normal(size=(5, 80, 378)).astype(np.float32)
+    pool = np.ones(X.shape[:2], bool)
+    y = np.full(pool.shape, np.nan)
+    y[:4] = X[:4,:,0] + .1 * X[:4,:,1]
+    first, last = 4, 5
+    m1, m2 = frozen_member(), frozen_member(20260919, 9)
+    # Execution threads do not affect bin identity; sampling seeds do.
+    assert bin_signature(params_for(m1, 1)) == bin_signature(params_for(m1, 16))
+    assert bin_signature(params_for(m1, 1)) != bin_signature(params_for(m2, 1))
+
+    def fits(members):
+        return [Fit("morning", "base", X, y, "features", "base", "full", members, half=True),
+                Fit("morning", "other", X, -y, "features", "base", "full", members)]
+    cache = tmp_path / "members"
+    a, _, r = run_fits(fits([(0,m1)]), pool, first, last, cache, "input", backend="lpt")
+    assert r["dataset_groups"] == 1 and r["projection_groups"] == 1
+    assert r["new_members"] == 2 and r["cache_hits"] == 0
+    b, _, r = run_fits(fits([(0,m1),(1,m2)]), pool, first, last, cache, "input", backend="lpt")
+    assert r["new_members"] == 2 and r["cache_hits"] == 2
+    for k in a:
+        np.testing.assert_array_equal(a[k][0].view(np.uint32), b[k][0].view(np.uint32))
+    c, _, r = run_fits(fits([(0,m1),(1,m2)]), pool, first, last, tmp_path/"reference",
+                       "input", backend="reference3")
+    for k in b:
+        proof = compare_members(b[k], c[k])
+        assert proof["exact_components"] == proof["total_components"], proof
+    _, _, r = run_fits(fits([(0,m1),(1,m2)]), pool, first, last, cache, "input",
+                       backend="lpt", cache_only=True)
+    assert r["new_members"] == 0 and r["cache_hits"] == 4
+
+
+def test_different_training_rows_do_not_share_native_bins(tmp_path):
+    pytest.importorskip("lightgbm")
+    from wave1_szse_1b_engine import Fit, run_fits
+    rng = np.random.default_rng(54)
+    X = rng.normal(size=(5, 32, 378)).astype(np.float32)
+    pool = np.ones(X.shape[:2], bool)
+    y = np.full(pool.shape, np.nan)
+    y[:4] = X[:4,:,0]
+    z = y.copy()
+    z[0,0] = np.nan
+    jobs = [Fit("morning","one",X,y,"feature","base","full",[(0,frozen_member())]),
+            Fit("close","two",X,z,"feature","base","full",[(0,frozen_member())])]
+    _, _, r = run_fits(jobs,pool,4,5,tmp_path/"different","inputs",backend="lpt")
+    assert r["dataset_groups"] == r["projection_groups"] == 2

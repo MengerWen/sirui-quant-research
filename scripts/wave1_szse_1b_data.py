@@ -19,7 +19,9 @@ from wave1_szse_1b_core import (
     END, START, FEE, HORIZONS, WINDOWS, Slots, code_column, date_bound, event_pool,
     full_slots, lagged_cost, lagged_volatility, require, strict_quote,
 )
-from algobench.ml.open5m_330_data import robust_scale
+from algobench.ml.open5m_330_data import (
+    SCALE_ABSOLUTE_FLOOR, SCALE_RELATIVE_MULTIPLIER, robust_scale, soft_compress,
+)
 
 ROOT = "/home/wangly/hdd-store/outputs/sirui/"
 BANK = ROOT + "published/szse-model328-factor-bank/"
@@ -186,6 +188,39 @@ def get_days(reader):
     return dates,col["columns"],daybank,by_quote
 
 
+def robust_scale_matrix(raw, threshold=6):
+    """R1 panel transform; preserve scalar finite support and fallback order.
+
+    The rare std fallback deliberately uses the established compact-column
+    reduction, since replacing it with a masked matrix reduction can change
+    floating-point summation order.
+    """
+    raw = np.asarray(raw, dtype=np.float64)
+    require(raw.ndim == 2, "Feature matrix must have two dimensions")
+    finite = np.isfinite(raw)
+    out = np.full(raw.shape, np.nan, dtype=np.float64)
+    active = np.flatnonzero(finite.any(axis=0))
+    if not len(active):
+        return out.astype("float32")
+    x = np.where(finite[:, active], raw[:, active], np.nan)
+    center = np.nanmedian(x, axis=0)
+    scale = np.nanmedian(np.abs(x - center), axis=0) * 1.4826
+    tolerance = np.maximum(SCALE_ABSOLUTE_FLOOR,
+                           SCALE_RELATIVE_MULTIPLIER * np.nanmax(np.abs(x), axis=0))
+    good = np.isfinite(scale) & (scale > tolerance)
+    fallback = np.flatnonzero(~good)
+    if len(fallback):
+        q25, q75 = np.nanquantile(x[:, fallback], (0.25, 0.75), axis=0, method="linear")
+        scale[fallback] = (q75 - q25) / 1.349
+        good = np.isfinite(scale) & (scale > tolerance)
+    if good.any():
+        vals = (x[:, good] - center[good]) / scale[good]
+        out[:, active[good]] = soft_compress(vals, threshold=threshold)
+    for j in active[~good]:
+        out[:, j] = robust_scale(raw[:, j], threshold=threshold).values
+    return out.astype("float32")
+
+
 def load_day(reader, day, base_columns, bank, quote, g2):
     receipt=reader.json(bank["root"]+"/day_receipts/"+day+"/model328/receipt.json")
     require(receipt["date"]==day and receipt["run_identity_sha256"]==bank["identity_sha256"],"Panel receipt mismatch")
@@ -202,7 +237,7 @@ def load_day(reader, day, base_columns, bank, quote, g2):
     require(not np.isinf(raw).any(),"Infinite feature")
     # Applies the existing R1 definition, including missingness preservation,
     # on the full signed day, identically for the 344 anchor and 378 arms.
-    X=np.column_stack([robust_scale(raw[:,j],threshold=6).values for j in range(raw.shape[1])]).astype("float32")
+    X=robust_scale_matrix(raw)
     quotes=reader.frame(quote["windows"],QCOLS,day=day)
     quotes["code"]=code_column(quotes.code)
     require(not quotes.duplicated(["code","window"]).any() and set(quotes.window)==set(WINDOWS),
@@ -263,6 +298,20 @@ def routed_minute_objects(coverage, wanted, date, roots):
         yield run,r,group.rq_code
 
 
+def read_minute_shards(reader, date, routes, workers=8):
+    """Bound decoded shard residency and consume in the signed route order."""
+    from itertools import islice
+
+    require(1 <= workers <= 8, "Minute read concurrency outside budget")
+    routes = iter(routes)
+    columns = ["date", "rq_code", "timestamp", "close", "volume"]
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        while batch := list(islice(routes, workers)):
+            jobs = [ex.submit(reader.frame, rec, columns, day=date) for _, rec, _ in batch]
+            for (run, _, requested), job in zip(batch, jobs, strict=True):
+                yield run, requested, job.result()
+
+
 def minute_proxies(reader, date, wanted_bid, wanted_ask, stocks, low, high, roots, coverage_record):
     """First traded minute away from the blocked side's limit, as a proxy.
 
@@ -284,9 +333,8 @@ def minute_proxies(reader, date, wanted_bid, wanted_ask, stocks, low, high, root
     stock_idx=pd.Index(stocks)
     wanted_rq=pd.Index(wanted)+".XSHE"
     covered=0
-    for run,rec,requested in routed_minute_objects(cov,wanted_rq,date,roots):
+    for run,requested,f in read_minute_shards(reader, date, routed_minute_objects(cov,wanted_rq,date,roots)):
         covered+=len(requested)
-        f=reader.frame(rec,["date","rq_code","timestamp","close","volume"],day=date)
         reads[run]+=1
         f=f.loc[f.rq_code.isin(requested)].copy()
         require(not f.duplicated(["rq_code","timestamp"]).any(),"Duplicate signed minute key")
