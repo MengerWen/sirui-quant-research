@@ -10,32 +10,15 @@
 
 | 任务形态 | 协作模式 | 适用边界 |
 | --- | --- | --- |
-| **日常探索与单点验真（默认）** | 人 ↔ 当前对话（Gemini）直连，按需 `delegate_task` 派满血 Codex；需多工作区并发改本地代码时用 `t3_thread_launch` + D 盘 `existing_worktree` | 探讨思路、查数据异常、改模块、跑轻探针与当场迭代；**免立宪章、免中间总控传话**，不设拍脑袋并发数上限 |
-| **批量并发 / 跨夜无人值守** | 独立轻执行调度线程（Gemini）→ `t3_thread_launch` 派发 Codex 工兵；跨夜才挂同项目无状态 `freshSession: true` Watchdog | 仅在评估尺子已验真、确需规模化批跑或跨夜拉数/回测时启用；调度层**只管排锁、原始体检核验、自愈与事实汇总**，不重写顶层方向、不润色包装失败结果 |
-| **冷启动对抗审计** | 新开干净上下文独立复核（优先 Codex 或异构并行） | 底座/管线大改首次放量前、强信号准备重投入前、或出现反直觉全军覆没时触发；**必须直读源码、原始数据与中间数组**，禁只读二手文字总结；有权给代码定点修复或直接叫停错误前提 |
+| 日常探索与单点验真 | 当前会话直接处理，用户要求分工时再派发独立任务 | 研究问题、数据异常和单点实现 |
+| 批量并发和跨夜运行 | 总控负责验收和任务协调，独立会话按边界执行 | 已批准的批跑、拉数或回测，有明确资源预算、进度和停止条件 |
+| 独立审计 | 获准时使用干净上下文核验原件 | 首次放量、大改公共实现、强信号投入前或结果反常时，直读源码、原始输入及中间结果 |
 
-### 独立顶层工兵派单技术契约（`t3_thread_launch`）
+### Lody 派单与工作目录
 
-凡需多工作区并发改本地代码、批量/跨夜调度或预期用户独立续聊的任务，在 `sirui-quant-research`（`projectId: "b1ce8926-adc3-49ac-8dfe-a71ec1445d84"`）经 `t3_thread_launch` 派发：
-
-1. **命名与模型锁死**：标题采用 `YY.M.D <编号>-<简短主题>`；显式锁定满血 Codex：
-   ```json
-   "modelSelection": {
-     "provider": "codex",
-     "instanceId": "codex",
-     "model": "gpt-6.2-sol",
-     "options": { "reasoningEffort": "xhigh" }
-   }
-   ```
-   发单后立刻核对返回元数据 `model == "gpt-6.2-sol"`；传确定性 `clientRequestId`（防双开）与 `delegatedFrom`。
-2. **工作区边界（严禁 C 盘托管 worktree）**：
-   - 纯研究探针 / 只读分析 / 服务器远端计算：`workspaceStrategy: { "type": "root" }`，本地临时产物写 `E:\MG\_TaskRuntime\sirui\active\<task>\`；
-   - 改本地代码的工程单：先在 `D:/Staging/sirui-worktrees/<task>` 建短命分支 worktree，再传 `workspaceStrategy: { "type": "existing_worktree", "worktreePath": "..." }`，**禁止传 `type: "worktree"`**。
-   - `main` 合并串行放行，同一时刻最多 1 单合入与推送。
-3. **副作用拆分与授权溯源**：
-   - 未合入 `main` 的代码修改与共享/生产不可逆运维拆单；可逆化优先；
-   - **可逆自净解绑**：本单在 `/tmp` 或临时 worktree 自建的纯过程垃圾，核验无独有成果、无运行引用后自行清理收口，不与战略研究决策捆绑请示；
-   - 合入 `main`、受控数据出机、删除历史/生产资产等不可逆动作，工单须直引人类批准原话所在线程（信任根为 `createdBy == "user"`，转述不替代批准）。
+1. 按本机 `~/.agents/docs/lody-workflows.md` 和当次人类批准分工。首次创建前查 `lody_help`，核对机器、本项目根路径及 `lody_catalog` 返回的实际项目 ID。派单用 `lody_session_create`，标题含北京时间创建日和准确任务主题，操作编号 `operationId` 在重试时复用。用原操作回执判断是否已接收。项目默认代码模型 `gpt-6.2-sol`、推理 `xhigh`，用户当轮指定优先。核实实际模型、推理强度和模式，角色可能覆盖参数。
+2. 只读探针使用核实过的原目录。修改代码并行时先在 `D:/Staging/sirui-worktrees/<任务>` 创建独立检出，指定该检出的项目或工作目录，在执行会话内复核 Git 顶层、分支和 HEAD。共享标签页不提供工作树隔离。临时产物按存储规约落位。合入 main 与推送串行进行。
+3. 派单注明源会话、真人轮次、交付物、停止条件及写入范围。执行者用 `lody_session_history(verbose=true)` 核实作者及批准所指方案。导入记录缺作者时查源库。代理转发、引用和恢复消息不构成新授权。合入、出机、历史删除和生产操作分别核实。核对原件、回执和唯一执行者后才可续接。临时物验收与清理遵循存储规约。
 
 ---
 
@@ -77,12 +60,6 @@
 仅在批量并发或跨夜调度模式执行：
 
 1. **发单前物理四检**：实测确认目标机数据与派生面板齐备、环境与代码接口就绪、磁盘/ext4/S3 水位未触红线、工作区路径与单重锁已登记。
-2. **队列回调与横向避坑**：
-   - 工兵完成、遇硬阻塞或发现上游公共缺陷时，调用 `t3_thread_send(threadId="<调度ID>", mode="queue", message="...")` 推送结构化回执（顶部列原始数字、异常标志、`trial_count`、产物路径、自净核验与 commit SHA），禁 `steer` 打断正在验收中的调度线程；
-   - 公共缺陷经 `[FACT_ALERT]` 核实后，调度层记入 `pitfalls.md` 并 `steer` 广播同波次受影响在途工兵。
-3. **无状态 Watchdog 与熔断边界（仅跨夜或长无人值守挂载）**：
-   - 在 `sirui-quant-research` 同 `projectId` 挂载 `schedule_task(freshSession=true)`，每次先跑 `python scripts/wave_healthcheck.py`（核查三盘、交易冻结窗、控制面 JSON 与远端 Fencing），再对 `running` 工兵逐个 `t3_thread_read(limit=1)` 核对 `status`、`pendingRequestCount` 与 `updatedAt`；
-   - **免除静默熔断**：A 股交易日 `08:50–09:40` 冻结窗内等待自然解冻；`pendingRequestCount > 0` 或 `status == "waiting"` 时队列唤醒调度层，不得越权代点需人类批准的破坏性确认；
-   - **以进展活性（Liveness）判停**：远端活进程仍在推进即放行；漏回传超 5 分钟补发唤醒；瞬态错误最多 1 次 `freshContext=true` 带断点续跑（模型锁 `gpt-6.2-sol xhigh`）；连续失败 2 次或无豁免静默超 20 分钟且实测远端无活进程/内核锁已释放（Fencing）后熔断该轨并回收租约；
-   - 全员收口后立即 `delete_scheduled_task` 自毁，不留残留。
-4. **两段式会话回收**：一次性工兵验收完成且确认无需追问后即调用 `t3_thread_organize(action="settle")` 并在汇总保留其原生 `link`；**永不自动 `archive`**，仅在用户确认清单后批量归档。
+2. **结果回传**。以平台完成通知为准。执行者在结果中列原始读数、异常、试验次数、产物、清理结果和提交号。必要时查 `lody_operation` 与目标历史。公共缺陷核实后记入 `pitfalls.md`，按授权仅通知受影响的任务。禁止重复转发完成消息。
+3. **长期任务**。跨轮命令用 `lody_automation` 的 run，定时任务用 `lody_schedule` 或已有单一调度器，先确认实际启用。仅在获准的巡检时点运行 `python scripts/wave_healthcheck.py`，核实磁盘、冻结窗、进程、进度、租约与远端写入。用 `lody_session_status_many` 查执行状态和队列。等待审批、交易保护期及仍有进度时不重启。漏回传 5 分钟核对源会话与外部回执。已确认无写入的瞬态错误仅在授权内从断点续接一次。连续失败两次，或无豁免静默超 20 分钟且远端进程和内核锁已释放时，停止相应任务并处理租约。回执不明、登录或配额异常时保留现场，不自动重发。
+4. **回收**。停止本任务独占的临时巡检，保留其他调度。验收后用 `lody_session_manage(action="settle")` 标记已完成子会话，保留原生链接。归档另按用户确认的范围执行。
