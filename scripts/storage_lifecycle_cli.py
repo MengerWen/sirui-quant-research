@@ -38,7 +38,7 @@ MAX_PAYLOAD_KEYS = 997  # 给两个侧车保留名额。
 MAX_CONTROL = 8 * 1024**2
 REGISTRIES = (
     "large-artifact-retention", "accepted-detail-summaries",
-    "trial-retirements", "order-audit-releases",
+    "trial-retirements", "order-audit-releases", "authoritative",
 )
 ALIASES = {"wenjie": "quota", "wangly": "sirui-wangly"}
 SERVER_UIDS = {"wenjie": 1005, "wangly": 1007}
@@ -49,6 +49,7 @@ def now():
 
 
 def timestamp(value):
+    require(isinstance(value, str), "时间字段须为带时区的字符串")
     result = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if result.utcoffset() is None:
         raise ValueError("到期时间必须包含时区")
@@ -315,14 +316,18 @@ def atomic_write(path, data):
 def write_ledger(args):
     tier, owner = zone(args.prefix)
     require(args.owner_task == owner, "任务身份必须匹配分区首段")
+    created = timestamp(args.created_at)
+    review = timestamp(args.expires_at) if args.expires_at is not None else None
+    if review is None and tier in TTLS:
+        review = created + TTLS[tier]
     rows = key_rows(read_bytes(args.receipts), args.prefix)
     key_file = gzip.compress(b"".join(map(encoded, rows)), mtime=0)
     ledger = validate_ledger({
         "schema_version": 1, "bucket": args.bucket, "prefix": args.prefix,
         "owner_task": owner, "tier": tier, **totals(rows),
         "git_sha": args.git_sha, "report_path": args.report_path, "consumers": args.consumer,
-        "created_at": timestamp(args.created_at).isoformat(),
-        "expires_at": timestamp(args.expires_at).isoformat() if args.expires_at else None,
+        "created_at": created.isoformat(),
+        "expires_at": review.isoformat() if review else None,
         "sealed": True, "keys_sha256": sha256(key_file), "keys_bytes": len(key_file),
     }, args.bucket, args.prefix)
     if args.publish:
@@ -399,6 +404,8 @@ def ledger_audit(args):
         ),
         "scope": sorted(set(prefixes)), "discovery": discovery, "unledgered": missing,
         "invalid": invalid, "ledgers": ledgers, "ledger_total": accounted,
+        "verification": {"valid_ledgers": len(ledgers), "verified_key_lists": 0,
+                         "payload_heads": 0, "payload_bodies": 0},
         "unreconciled_bytes": size - accounted["bytes"],
         "unreconciled_objects": account["objects"] - accounted["objects"],
         "expired": [p for p, row in ledgers.items()
@@ -761,8 +768,58 @@ def no_worktree(path, args):
                     "已登记的 Git worktree 使用所属仓库的移除入口")
 
 
+def content_identity(root):
+    """按相对路径绑定整个隔离件，移动根目录后仍可核对。"""
+    digest = hashlib.sha256()
+    device = root.lstat().st_dev
+    pending = [root]
+    count = size = 0
+    while pending:
+        path = pending.pop()
+        info = path.lstat()
+        require(not is_link(info) and info.st_dev == device, f"隔离件含链接或跨设备条目 {path}")
+        if os.name == "posix":
+            require(info.st_uid == os.getuid(), f"隔离件属主不一致 {path}")
+        name = path.relative_to(root).as_posix()
+        if stat.S_ISDIR(info.st_mode):
+            digest.update(encoded([name, "directory"]))
+            pending.extend(sorted(path.iterdir(), reverse=True))
+        else:
+            require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1,
+                    f"隔离件须为单链接普通文件 {path}")
+            with path.open("rb") as handle:
+                require(os.path.samestat(info, os.fstat(handle.fileno())), "读取前隔离件身份发生变化")
+                value = hashlib.file_digest(handle, "sha256").hexdigest()
+            latest = path.lstat()
+            require(os.path.samestat(info, latest) and info.st_size == latest.st_size
+                    and info.st_mtime_ns == latest.st_mtime_ns, "读取期间隔离件发生变化")
+            digest.update(encoded([name, "file", info.st_size, value]))
+            count += 1
+            size += info.st_size
+    return {"sha256": digest.hexdigest(), "files": count, "bytes": size}
+
+
+def review_quarantine(args):
+    """复核内容和两处引用，实际调用结果及保留源由操作者验收。"""
+    path = real_path(args.manifest)
+    record = json.loads(read_bytes(path))
+    require(record.get("content") and record.get("review_event"), "旧隔离记录须独立复核保留源与内容")
+    payload = real_path(Path(record["quarantined"]))
+    require(payload == path.parent / "payload" and not mount_path(payload)[1], "隔离位置或挂载不符")
+    source = Path(record["source"])
+    require(not os.path.lexists(source), "原路径已被重新占用")
+    info = payload.lstat()
+    require(str(info.st_dev) == record["device"] and str(info.st_ino) == record["inode"]
+            and content_identity(payload) == record["content"], "隔离件内容或身份已改变")
+    for candidate in (source, payload):
+        require_clear(argparse.Namespace(path=candidate, prefix=None, bucket=None, refs=args.refs))
+    return {"manifest": str(path), "review_event": record["review_event"],
+            "content": record["content"], "references_clear": True}
+
+
 def quarantine(args):
     require(args.u_class in ("U0", "U1", "U2"), "U3 需要迁移消费者与单独审批")
+    require(args.review_event.strip(), "隔离须指定可验证的复核事件")
     source = real_path(args.path)
     source_root = real_path(args.source_root)
     require(source.parent == source_root, "候选须是已核对源目录的单个直接子项")
@@ -782,10 +839,11 @@ def quarantine(args):
     target_mount, _ = mount_path(parent)
     require(not nested and source_mount == target_mount
             and source_stat.st_dev == parent.stat().st_dev, "拒绝跨文件系统或包含子挂载的隔离")
-    require_clear(args)
     no_worktree(source, args)
     no_registered_wsl(source)
-    require(source.lstat() == source_stat, "源身份在检查期间发生变化")
+    content = content_identity(source)
+    require_clear(args)
+    require(os.path.samestat(source.lstat(), source_stat), "源身份在检查期间发生变化")
 
     quarantine_root.mkdir(exist_ok=True)
     root = real_path(quarantine_root)
@@ -813,17 +871,17 @@ def quarantine(args):
         "source": str(source), "quarantined": str(destination), "classification": args.u_class,
         "device": str(source_stat.st_dev), "inode": str(source_stat.st_ino),
         "isolated_at": isolated_at.isoformat(),
-        "review_after": (isolated_at + timedelta(days=7)).isoformat(), "restore_argv": restore,
+        "review_event": args.review_event.strip(), "content": content, "restore_argv": restore,
     }
     # 先落可恢复凭证。若 rename 失败，凭证与实际源/目标状态共同定位断点。
     path = slot / "manifest.json"
     if os.path.lexists(path):
         previous = json.loads(read_bytes(real_path(path)))
-        identity = ("source", "quarantined", "classification", "device", "inode")
-        require(all(previous[key] == manifest[key] for key in identity)
+        identity = ("source", "quarantined", "classification", "device", "inode", "content", "review_event")
+        require(all(previous.get(key) == manifest[key] for key in identity)
                 and not os.path.lexists(destination), "已有隔离记录，须先核对源与目标")
     atomic_write(path, encoded(manifest))
-    require(source.lstat() == source_stat and not os.path.lexists(destination),
+    require(os.path.samestat(source.lstat(), source_stat) and not os.path.lexists(destination),
             "移动前路径身份发生变化")
     try:
         source.rename(destination)
@@ -834,6 +892,7 @@ def quarantine(args):
     isolated = destination.lstat()
     require(not os.path.lexists(source) and (isolated.st_dev, isolated.st_ino)
             == (source_stat.st_dev, source_stat.st_ino), "隔离后的身份或原位状态不符")
+    require(content_identity(destination) == content, "隔离期间内容改变，保留现场核查")
     return {"manifest": str(path), **manifest}
 
 
@@ -932,13 +991,21 @@ def verify_consumer_release(args, ledger, ledger_digest):
     if not ledger["consumers"]:
         return None
     require(args.consumer_release is not None, "账本仍登记消费者，缺少结项凭证")
-    raw = read_bytes(real_path(args.consumer_release))
+    release_path = real_path(args.consumer_release)
+    raw = read_bytes(release_path)
     release = json.loads(raw)
     evidence = release["evidence"]
+    hashes = release.get("evidence_sha256")
     require(release["ledger_sha256"] == ledger_digest and isinstance(evidence, dict)
             and set(evidence) == set(ledger["consumers"])
+            and isinstance(hashes, dict) and set(hashes) == set(evidence)
             and all(isinstance(item, str) and item.strip() for item in evidence.values()),
-            "消费者结项凭证须绑定原账本并逐一列出证据")
+            "消费者结项凭证须绑定原账本并逐一列出证据路径和 SHA-256")
+    for consumer, item in evidence.items():
+        path = real_path(release_path.parent / item)
+        require(path.is_file() and not path.samefile(release_path), "结项证据须是独立文件")
+        data = read_bytes(path)
+        require(data.strip() and sha256(data) == hashes[consumer], "结项证据为空或与登记内容不符")
     return sha256(raw)
 
 
@@ -995,6 +1062,18 @@ def delete_partition(s3, args, control):
         return {"dry_run": True, "remaining_payload_objects": len(pending),
                 "remaining_sidecars": len(sidecars), "prefix": args.prefix, "tier": tier}
 
+    # 反查可能耗时较长，在冻结写入的维护窗口内再核对即将删除的键。
+    if receipt["state"] == "prepared":
+        require(verify_consumer_release(args, ledger, ledger_digest) == release_digest,
+                "反查期间消费者凭证发生变化")
+        require(verify_identity(s3, rows, resume=existing is not None) == pending,
+                "反查期间分区载荷发生变化")
+    for key in sidecars:
+        digest = receipt["ledger_sha256" if key == args.prefix + LEDGER else "keys_sha256"]
+        data = s3.get(key)
+        require(data is not None and sha256(data) == digest, "反查期间侧车内容改变")
+    verify_membership(s3, args.prefix, [*pending, *sidecars])
+
     path.parent.parent.mkdir(exist_ok=True)
     path.parent.mkdir(exist_ok=True)
     real_path(path.parent)
@@ -1041,7 +1120,7 @@ def parser():
     write.add_argument("--report-path", required=True)
     write.add_argument("--consumer", action="append", default=[])
     write.add_argument("--created-at", required=True, help="分区首个写入的带时区时间")
-    write.add_argument("--expires-at")
+    write.add_argument("--expires-at", help="带时区的首次复核时间，L0 默认 72 小时、L1 默认 14 天，可提前")
     write.add_argument("--receipts", type=Path, required=True, help="逐行 JSON，包含 key、bytes、etag")
     destination = write.add_mutually_exclusive_group(required=True)
     destination.add_argument("--output", type=Path, help="输出到独占的新目录")
@@ -1061,13 +1140,18 @@ def parser():
     target.add_argument("--prefix")
     target.add_argument("--path", type=Path)
 
-    isolate = commands.add_parser("quarantine", help="将已授权的单个候选移入同盘冷静区")
+    isolate = commands.add_parser("quarantine", help="按具体复核事件隔离一个可回滚候选")
     isolate.add_argument("--refs", type=Path)
     isolate.add_argument("--path", type=Path, required=True)
     isolate.add_argument("--source-root", "--active-root", type=Path, required=True)
     isolate.add_argument("--quarantine-root", type=Path)
+    isolate.add_argument("--review-event", required=True, help="用于验证依赖的实际调用或恢复演练")
     isolate.add_argument("--u-class", choices=("U0", "U1", "U2", "U3"), required=True)
     isolate.set_defaults(prefix=None, bucket=None)
+
+    review = commands.add_parser("review-quarantine", help="只读核验隔离件内容、原位置和两处引用")
+    review.add_argument("--manifest", type=Path, required=True)
+    review.add_argument("--refs", type=Path)
 
     delete = commands.add_parser("batch-delete-s3", help="按封存键清单预演或执行 L0/L1 退役")
     bucket(delete)
@@ -1090,7 +1174,7 @@ def main(argv=None):
         cli.error("--publish 需要 --control-dir")
     commands = {
         "write-ledger": write_ledger, "ledger-audit": ledger_audit, "check-refs": reference_check,
-        "quarantine": quarantine, "batch-delete-s3": batch_delete,
+        "quarantine": quarantine, "review-quarantine": review_quarantine, "batch-delete-s3": batch_delete,
     }
     try:
         report = commands[args.command](args)

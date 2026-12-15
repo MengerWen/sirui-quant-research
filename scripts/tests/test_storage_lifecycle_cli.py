@@ -191,6 +191,18 @@ def test_write_ledger_local(tmp_path, s3, capsys):
     assert json.loads((tmp_path / "out" / cli.LEDGER).read_bytes()) == ledger
 
 
+@pytest.mark.parametrize("prefix, delay", [(L0, timedelta(hours=72)), (L1, timedelta(days=14)), (L2, None)])
+def test_default_review_time_preserves_published_results(tmp_path, s3, capsys, prefix, delay):
+    args, _ = write_args(tmp_path, prefix)
+    if "--expires-at" in args:
+        index = args.index("--expires-at")
+        del args[index:index + 2]
+    assert cli.main(args) == 0
+    ledger = json.loads(capsys.readouterr().out)
+    assert ledger["expires_at"] == ((T0 + delay).isoformat() if delay else None)
+    assert not s3.deleted
+
+
 @pytest.mark.parametrize("bad_key", [L0 + "../x", L0 + "date/x", L0 + cli.LEDGER, L1 + "a"])
 def test_write_rejects_keys_outside_leaf(tmp_path, s3, bad_key):
     args, _ = write_args(tmp_path, L0, rows=[
@@ -224,6 +236,8 @@ def test_ledger_audit_discovery_and_watermarks(tmp_path, s3, capsys, size, ext4,
     assert result["expired"] == [L1]
     assert result["unledgered"] == ["outputs/sirui/trials/old/"]
     assert result["ledger_total"]["objects"] == 4
+    assert result["verification"] == {"valid_ledgers": 1, "verified_key_lists": 0,
+                                      "payload_heads": 0, "payload_bodies": 0}
     assert result["s3_watermark"] == s3_color
     assert result["ext4_watermark"] == ext4_color
     assert [item for item in s3.requests if item[0] == "list"] == [
@@ -254,6 +268,16 @@ def test_check_refs_zero_registry_then_repo(sources, capsys):
     report = json.loads(capsys.readouterr().out)
     assert report["checks"]["registries"]["hits"] == [str(sources.registry)]
     assert report["checks"]["repo_rg"]["hits"]
+
+
+def test_authoritative_registry_keys_and_values_are_checked(tmp_path):
+    registry = tmp_path / "authoritative"
+    registry.mkdir()
+    path = registry / "entry.json"
+    path.write_bytes(cli.encoded({"first/key": ["second/value"]}))
+    roots = [tmp_path / name for name in cli.REGISTRIES if (tmp_path / name).is_dir()]
+    for term in ("first/key", "second/value"):
+        assert cli.registry_refs(roots, [term]) == [str(path)]
 
 
 @pytest.mark.parametrize("prefix", ["outputs/sirui/legacy/demo/", "scratch/sirui/legacy/demo/"])
@@ -363,16 +387,47 @@ def test_quarantine_moves_same_file_and_records_restore(tmp_path, sources, monke
     source.write_bytes(b"artifact")
     monkeypatch.setattr(cli, "mount_path", lambda path: (tmp_path.anchor, []))
     args = ["quarantine", "--path", str(source), "--active-root", str(active),
-            "--u-class", "U0", "--refs", str(sources.config)]
+            "--u-class", "U0", "--refs", str(sources.config), "--review-event", "旧入口启动验证"]
     assert cli.main(args) == 0
     manifest = json.loads(capsys.readouterr().out)
     assert Path(manifest["quarantined"]).read_bytes() == b"artifact"
     assert not source.exists()
     assert Path(manifest["manifest"]).is_file()
-    assert cli.timestamp(manifest["review_after"]) - cli.timestamp(manifest["isolated_at"]) == timedelta(days=7)
+    assert manifest["review_event"] == "旧入口启动验证"
+    assert manifest["content"]["files"] == 1
+    assert cli.main(["review-quarantine", "--manifest", manifest["manifest"],
+                     "--refs", str(sources.config)]) == 0
     import subprocess
     subprocess.run(manifest["restore_argv"], check=True, timeout=10)
     assert source.read_bytes() == b"artifact"
+
+
+def test_review_quarantine_checks_tree_and_both_paths(tmp_path, sources, monkeypatch, capsys):
+    active = tmp_path / "active"
+    source = active / "candidate"
+    source.mkdir(parents=True)
+    (source / "member").write_bytes(b"before")
+    monkeypatch.setattr(cli, "mount_path", lambda path: (tmp_path.anchor, []))
+    args = ["quarantine", "--path", str(source), "--source-root", str(active),
+            "--u-class", "U2", "--refs", str(sources.config), "--review-event"]
+    assert cli.main([*args, " "]) == 2
+    assert source.is_dir()
+    assert cli.main([*args, "恢复演练"]) == 0
+    record = json.loads(capsys.readouterr().out)
+    review = ["review-quarantine", "--manifest", record["manifest"], "--refs", str(sources.config)]
+    payload = Path(record["quarantined"])
+    for path in (source, payload):
+        sources.registry.write_bytes(cli.encoded({"read": str(path)}))
+        assert cli.main(review) == 2
+        assert "反查" in json.loads(capsys.readouterr().err)["error"]
+    sources.registry.write_bytes(b"{}")
+    assert cli.main(review) == 0
+    source.mkdir()
+    assert cli.main(review) == 2
+    source.rmdir()
+    (payload / "member").write_bytes(b"change")
+    assert cli.main(review) == 2
+    assert (payload / "member").read_bytes() == b"change"
 
 
 def test_quarantine_cross_filesystem(tmp_path, sources, monkeypatch, capsys):
@@ -382,10 +437,25 @@ def test_quarantine_cross_filesystem(tmp_path, sources, monkeypatch, capsys):
     source.mkdir()
     monkeypatch.setattr(cli, "mount_path", lambda path: ("device-a" if path == source else "device-b", []))
     args = ["quarantine", "--path", str(source), "--active-root", str(active),
-            "--u-class", "U0", "--refs", str(sources.config)]
+            "--u-class", "U0", "--refs", str(sources.config), "--review-event", "恢复演练"]
     assert cli.main(args) == 2
     assert "跨文件系统" in json.loads(capsys.readouterr().err)["error"]
     assert source.is_dir()
+    assert not (tmp_path / "_quarantine").exists()
+
+
+def test_quarantine_excludes_linked_members(tmp_path, sources, monkeypatch, make_dir_link):
+    active = tmp_path / "active"
+    source = active / "candidate"
+    source.mkdir(parents=True)
+    other = tmp_path / "external"
+    other.mkdir()
+    make_dir_link(source / "link", other)
+    monkeypatch.setattr(cli, "mount_path", lambda path: (tmp_path.anchor, []))
+    assert cli.main(["quarantine", "--path", str(source), "--active-root", str(active),
+                     "--u-class", "U0", "--refs", str(sources.config),
+                     "--review-event", "恢复演练"]) == 2
+    assert source.is_dir() and other.is_dir()
     assert not (tmp_path / "_quarantine").exists()
 
 
@@ -401,7 +471,8 @@ def test_quarantine_rename_exdev_leaves_source(tmp_path, sources, monkeypatch):
 
     monkeypatch.setattr(Path, "rename", rename)
     assert cli.main(["quarantine", "--path", str(source), "--active-root", str(active),
-                     "--u-class", "U0", "--refs", str(sources.config)]) == 2
+                     "--u-class", "U0", "--refs", str(sources.config),
+                     "--review-event", "恢复演练"]) == 2
     assert source.read_bytes() == b"a"
 
 
@@ -518,16 +589,40 @@ def test_consumer_release_must_match_original_ledger(tmp_path, sources, s3, caps
     key = L0 + cli.LEDGER
     s3.data[key] = cli.encoded({**json.loads(s3.data[key]), "consumers": ["followup"]})
     release = tmp_path / "consumer.json"
-    proof = {"ledger_sha256": "0" * 64, "evidence": {"followup": "reports/closed.md"}}
+    report = tmp_path / "closed.md"
+    report.write_bytes(b"completed")
+    proof = {"ledger_sha256": "0" * 64, "evidence": {"followup": report.name},
+             "evidence_sha256": {"followup": cli.sha256(report.read_bytes())}}
     release.write_bytes(cli.encoded(proof))
     args = batch_args(tmp_path, sources, L0, "--consumer-release", str(release), "--apply")
     assert cli.main(args) == 2
     assert not s3.deleted
     proof["ledger_sha256"] = cli.sha256(s3.data[key])
     release.write_bytes(cli.encoded(proof))
+    report.write_bytes(b"changed")
+    assert cli.main(args) == 2
+    assert not s3.deleted
+    report.write_bytes(b"completed")
     assert cli.main(args) == 0
     output = json.loads(capsys.readouterr().out)
     assert output["consumer_release_sha256"] == cli.sha256(release.read_bytes())
+
+
+@pytest.mark.parametrize("change", ["payload", "ledger", "extra"])
+def test_batch_rechecks_identities_after_reference_scan(tmp_path, sources, s3, monkeypatch, change):
+    rows = seal(s3, tmp_path)
+
+    def change_partition(args):
+        if change == "payload":
+            s3.receipts[rows[0]["key"]] = {**rows[0], "bytes": 77}
+        elif change == "ledger":
+            s3.data[L0 + cli.LEDGER] += b" "
+        else:
+            s3.data[L0 + "unexpected"] = b"new"
+
+    monkeypatch.setattr(cli, "require_clear", change_partition)
+    assert cli.main(batch_args(tmp_path, sources, L0, "--apply")) == 2
+    assert not s3.deleted
 
 
 
