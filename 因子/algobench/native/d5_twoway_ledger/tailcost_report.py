@@ -50,7 +50,7 @@ EXPECTED_ROOMTAIL_SHAS = {
         "daily.csv": "57c571c425aba85ed84ef336154196bb3d9418d6d4fb8079fd44f0f8ac84e5c4",
         "daily.csv.cash.csv": "022793129d07afde83fccc9e28879901e462050ebebd2abf7112252217fc847b",
         "daily.csv.cashroom.csv": "344d578225059bc6eec1bb3ac828dd7cd6afef0c2596bc3a9afada8641888464",
-        "daily.csv.d5.csv": "3d9366b9cd6a34f79b972a3175038c88cad9b317cbb953a93a6024f2e960cbc",
+        "daily.csv.d5.csv": "3d9366b9cd6a34f79b972a3175038c88cad9b317cbb953a93a6024f2e2960cbc",
         "daily.csv.headfirst.csv": "06c256fe3fdd777659f3fe16a959499de33d5408dc738c4e4f864e310574fc27",
         "daily.csv.lotrestore.csv": "3902976559fc65f98d40741daab7b7abb58c1f2a29062361095d508bc9ac7c6b",
         "daily.csv.orders.csv": "5955a30862a62314687dcdce0f8d7c806df77a73058bfc8dac4394931382c58d",
