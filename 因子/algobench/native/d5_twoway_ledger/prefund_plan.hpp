@@ -33,11 +33,23 @@ struct SpareLotTelemetry {
     bool buffer_lt_head_cap{};
     bool operator==(const SpareLotTelemetry&)const=default;
 };
+struct ReserveFirstTelemetry {
+    double free_cash_yuan{}, target_yuan{}, build_requested_yuan{}, build_cash_cap_yuan{};
+    double ref_build_reserved_yuan{}, actual_build_reserved_yuan{}, build_cut_reserved_yuan{};
+    double ref_head_cap_yuan{}, actual_head_cap_yuan{}, head_cap_shared_gain_yuan{};
+    unsigned shared_build_head_slots{};
+    double shared_build_head_raw_gain{};
+    double ref_buffer_yuan{}, actual_buffer_yuan{}, need_in_target_yuan{};
+    double crowded_in_target_gap_yuan{}, crowded_by_build_yuan{}, free_cash_below_need_yuan{}, beyond_target_need_yuan{};
+    bool triggered{};
+    bool operator==(const ReserveFirstTelemetry&)const=default;
+};
 struct FrozenPlan {
     std::vector<Reservation> orders;
     double base_cash{},buffer{},requested{},budget{},active_cash{};
     FlowTailTelemetry flow{};
     SpareLotTelemetry spare{};
+    ReserveFirstTelemetry rf{};
     bool operator==(const FrozenPlan&)const=default;
 };
 struct OpeningResources {
@@ -51,6 +63,19 @@ FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& 
                           bool inactive=false,int spare_mode=0){
     using O=Reservation;
     FrozenPlan plan;
+    FrozenPlan ref_e2_plan;
+    bool has_ref_e2=false;
+    double build_cash_cap=free_cash;
+    if(spare_mode==5){
+        if(flow_mode!=0||inactive||priority||pct!=2)
+            throw std::runtime_error("Invalid reservefirst R2 configuration");
+        ref_e2_plan=reserve_orders(resources,ranks,2,false,free_cash,target,0,nullptr,false,3);
+        has_ref_e2=true;
+        const double need_in_target=std::min(target,ref_e2_plan.spare.head_cap_yuan);
+        const bool trig=(ref_e2_plan.buffer+tiny<need_in_target);
+        plan.rf.triggered=trig;
+        if(trig)build_cash_cap=std::max(0.,free_cash-need_in_target);
+    }
     auto& orders=plan.orders;
     const auto names=inactive?std::vector<unsigned>{}:tails(ranks,pct,false);
     const auto head=inactive?size_t{0}:tails(ranks,2,false).size();
@@ -85,7 +110,7 @@ FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& 
             }
         }
     }
-    const double scale=requested>0 ? std::min(1.,free_cash/requested):0.;
+    const double scale=requested>0 ? std::min(1.,build_cash_cap/requested):0.;
     for(unsigned i=0;i<resources.size();++i){
         const auto& b=resources[i];
         if(b.repair||b.gap<=0)continue;
@@ -104,6 +129,52 @@ FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& 
         if(potential.size()==head)head_cap=plan.requested;
     }
     plan.budget=std::min(plan.buffer,plan.requested);
+    {
+        auto& rf=plan.rf;
+        rf.free_cash_yuan=free_cash;
+        rf.target_yuan=target;
+        rf.build_requested_yuan=requested;
+        rf.build_cash_cap_yuan=build_cash_cap;
+        rf.actual_build_reserved_yuan=plan.base_cash;
+        rf.actual_head_cap_yuan=head_cap;
+        rf.actual_buffer_yuan=plan.buffer;
+        if(has_ref_e2){
+            rf.ref_build_reserved_yuan=ref_e2_plan.base_cash;
+            rf.ref_head_cap_yuan=ref_e2_plan.spare.head_cap_yuan;
+            rf.ref_buffer_yuan=ref_e2_plan.buffer;
+            rf.build_cut_reserved_yuan=std::max(0.,rf.ref_build_reserved_yuan-rf.actual_build_reserved_yuan);
+            rf.head_cap_shared_gain_yuan=rf.actual_head_cap_yuan-rf.ref_head_cap_yuan;
+            // Measure shared (history/depth) capacity released into head slots by trimmed Build
+            std::vector<double> ref_pot(head,0.);
+            size_t h_idx=0;
+            for(const auto& ro:ref_e2_plan.orders){
+                if(ro.kind==O::Active&&ro.head&&h_idx<head){
+                    const double u=ro.limit*(1.+buy_fee);
+                    ref_pot[h_idx]=u>0.?std::round(ro.capacity/u):0.;
+                    ++h_idx;
+                }
+            }
+            for(size_t j=0;j<head&&j<h_idx;++j){
+                const double gain=potential[j]-ref_pot[j];
+                if(gain>tiny){
+                    ++rf.shared_build_head_slots;
+                    rf.shared_build_head_raw_gain+=gain;
+                }
+            }
+        }else{
+            rf.ref_build_reserved_yuan=plan.base_cash;
+            rf.ref_head_cap_yuan=head_cap;
+            rf.ref_buffer_yuan=plan.buffer;
+            rf.build_cut_reserved_yuan=0.;
+            rf.head_cap_shared_gain_yuan=0.;
+        }
+        rf.need_in_target_yuan=std::min(target,rf.ref_head_cap_yuan);
+        rf.crowded_in_target_gap_yuan=std::max(0.,rf.need_in_target_yuan-rf.ref_buffer_yuan);
+        rf.crowded_by_build_yuan=std::min(rf.crowded_in_target_gap_yuan,rf.ref_build_reserved_yuan);
+        rf.free_cash_below_need_yuan=std::max(0.,rf.need_in_target_yuan-free_cash);
+        rf.beyond_target_need_yuan=std::max(0.,rf.ref_head_cap_yuan-target);
+        if(!has_ref_e2)rf.triggered=(rf.ref_buffer_yuan+tiny<rf.need_in_target_yuan);
+    }
 
     // Pre-compute baseline slot allocations for every slot (head + tail).
     std::vector<double> orig_alloc(names.size(),0.);
@@ -235,7 +306,7 @@ FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& 
 
     if(spare_mode!=0){
         const bool valid_bc=(spare_mode==1||spare_mode==2)&&flow_mode==0&&!inactive&&priority&&pct==5;
-        const bool valid_e=(spare_mode==3)&&flow_mode==0&&!inactive&&!priority&&pct==2;
+        const bool valid_e=(spare_mode==3||spare_mode==5)&&flow_mode==0&&!inactive&&!priority&&pct==2;
         const bool valid_f=(spare_mode==4)&&flow_mode==0&&!inactive&&priority&&pct==5;
         if(!valid_bc&&!valid_e&&!valid_f)
             throw std::runtime_error("Invalid spare_mode / allocation design combination");
@@ -313,8 +384,8 @@ FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& 
             ++sp.rounds;
         }
         for(unsigned j=0;j<names.size();++j)final_alloc[j]=final_raw[j]*unit[j];
-    }else if((spare_mode==3||spare_mode==4)&&!names.empty()){
-        // Arm E (spare_mode==3, pct==2): head-only round-robin within head_budget = min(buffer, head_cap).
+    }else if((spare_mode==3||spare_mode==4||spare_mode==5)&&!names.empty()){
+        // Arm E (spare_mode==3, pct==2) & Arm R2 (spare_mode==5, pct==2): head-only round-robin within head_budget = min(buffer, head_cap).
         // Arm F (spare_mode==4, pct==5): exact bit-copy of Arm E head, then residual (plan.budget - E_head_reserved)
         // allocated to tail (equal-split floor/cap, then D4b round-robin +100 shares).
         const double head_budget=std::min(plan.buffer,head_cap);
@@ -341,7 +412,7 @@ FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& 
             ++sp.rounds;
         }
         const double e_head_reserved=sp.orig_head_reserved+sp.head_added_reserved_yuan;
-        if(spare_mode==3){
+        if(spare_mode==3||spare_mode==5){
             sp.added_lots=sp.head_added_lots;
             sp.added_reserved_yuan=sp.head_added_reserved_yuan;
         }else{
@@ -496,6 +567,40 @@ FrozenPlan freeze_opening(const Day& day,const Extra& extra,const PriceMap& pric
                 plan.spare.e_vs_c_abs_raw_diff+=dr;
                 plan.spare.e_vs_c_abs_res_diff+=dres;
             }
+        }
+    }else if(spec.spare_mode==5){
+        // Arm R2: verify exact same-overnight invariants vs reference E2!
+        const auto e2_ref=reserve_orders(resources,ranks,2,false,free_cash,nav*(1.-spec.stock),0,nullptr,false,3);
+        if(!plan.rf.triggered){
+            if(plan.orders!=e2_ref.orders||
+               std::abs(plan.base_cash-e2_ref.base_cash)>tiny||
+               std::abs(plan.buffer-e2_ref.buffer)>tiny||
+               std::abs(plan.budget-e2_ref.budget)>tiny||
+               std::abs(plan.active_cash-e2_ref.active_cash)>tiny)
+                throw std::runtime_error("ReserveFirst R2 altered no-gap day vs E2 on same overnight state");
+        }else{
+            std::vector<Reservation> rr_r2,rr_e2;
+            std::vector<double> ref_build(resources.size(),0.),ref_old(resources.size(),-1.);
+            for(const auto& o:e2_ref.orders){
+                if(o.kind==Reservation::Repair||o.kind==Reservation::Reduce)rr_e2.push_back(o);
+                else if(o.kind==Reservation::Build)ref_build[o.id]+=o.raw;
+                else if(o.kind==Reservation::Active)ref_old[o.id]=o.available_old;
+            }
+            for(const auto& o:plan.orders){
+                if(o.kind==Reservation::Repair||o.kind==Reservation::Reduce)rr_r2.push_back(o);
+                else if(o.kind==Reservation::Build){
+                    if(o.raw>ref_build[o.id]+tiny)
+                        throw std::runtime_error("ReserveFirst R2 increased Build order on gap day");
+                }else if(o.kind==Reservation::Active){
+                    if(ref_old[o.id]<0.||std::abs(o.available_old-ref_old[o.id])>tiny)
+                        throw std::runtime_error("ReserveFirst R2 altered Active available_old (new Build shares must not count as old)");
+                }
+            }
+            if(rr_r2!=rr_e2)
+                throw std::runtime_error("ReserveFirst R2 altered Repair/Reduce orders on same overnight state");
+            if(plan.base_cash>e2_ref.base_cash+tiny||plan.buffer>nav*(1.-spec.stock)+tiny||
+               plan.base_cash+plan.active_cash>free_cash+tiny)
+                throw std::runtime_error("ReserveFirst R2 violated cash/target/Build-cap invariant");
         }
     }else if(spec.spare_mode==4){
         // Arm F: same-overnight head MUST be 100% bit-for-bit identical to Arm E!

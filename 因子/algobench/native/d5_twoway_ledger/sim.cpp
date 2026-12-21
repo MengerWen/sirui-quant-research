@@ -56,10 +56,11 @@ std::vector<Spec> specs(const Paths& path){
             else if(extra=="priority2_spareC")a.spare_mode=2;
             else if(extra=="equal_headfirstE")a.spare_mode=3;
             else if(extra=="priority2_headfirstF")a.spare_mode=4;
+            else if(extra=="equal_reservefirstR2")a.spare_mode=5;
             a.prior_normal=extra=="normal"||extra=="normal_clear0934";
             a.clear0934=extra=="clear0934"||extra=="normal_clear0934";
-            if((!a.inactive&&!a.priority2&&!a.prior_normal&&!a.clear0934&&extra!="equal"&&extra!="equal_headfirstE")||
-               (a.priority2&&a.pct!=5)||(extra=="equal_headfirstE"&&a.pct!=2))
+            if((!a.inactive&&!a.priority2&&!a.prior_normal&&!a.clear0934&&extra!="equal"&&extra!="equal_headfirstE"&&extra!="equal_reservefirstR2")||
+               (a.priority2&&a.pct!=5)||((extra=="equal_headfirstE"||extra=="equal_reservefirstR2")&&a.pct!=2))
                 throw std::runtime_error("D5 unknown allocation design");
             a.audit_slots=!a.inactive;
         }
@@ -183,6 +184,7 @@ void selftest(){
 #include "sparelot_audit.hpp"
 #include "headfirst_audit.hpp"
 #include "headcash_audit.hpp"
+#include "reservefirst_audit.hpp"
 #elif defined(D5_PREFUND)
 #include "prefund_probe.hpp"
 #endif
@@ -204,6 +206,7 @@ int main(int argc,char** argv){
             sparelot_test();
             headfirst_test();
             headcash_test();
+            reservefirst_test();
 #endif
             selftest();return 0;
         }
@@ -224,6 +227,7 @@ int main(int argc,char** argv){
         bool sparelot_mode=false;
         bool headfirst_mode=false;
         bool headcash_mode=false;
+        bool reservefirst_mode=false;
 #endif
         bool require_warmup=true,sz_only=false; unsigned min_periods=capacity_min_periods;
         for(int i=11;i<argc;++i) {
@@ -244,6 +248,7 @@ int main(int argc,char** argv){
             else if(flag=="--sparelot")sparelot_mode=true;
             else if(flag=="--headfirst")headfirst_mode=true;
             else if(flag=="--headcash")headcash_mode=true;
+            else if(flag=="--reservefirst")reservefirst_mode=true;
 #endif
             else if(flag=="--min-periods"&&i+1<argc){
                 const auto value=std::stoi(argv[++i]);
@@ -285,7 +290,11 @@ int main(int argc,char** argv){
         holdings_run(p,a,x,impact,sz_index,work,argv[7],out,sessions,rosters_path);
 #elif defined(D5_FLOWACCOUNT)
         if(!require_warmup||!sz_only||min_periods!=10)throw std::runtime_error("Prefund history");
-        if(headcash_mode){
+        if(reservefirst_mode){
+            if(headcash_mode||headfirst_mode||sparelot_mode||cashfive_mode||exitcapacity_mode||cashbridge_mode||!flow_groups_path.empty())
+                throw std::runtime_error("Cannot combine --reservefirst with other audit modes");
+            reservefirst_run(p,a,x,impact,sz_index,work,argv[7],out,sessions,workers);
+        }else if(headcash_mode){
             if(headfirst_mode||sparelot_mode||cashfive_mode||exitcapacity_mode||cashbridge_mode||!flow_groups_path.empty())
                 throw std::runtime_error("Cannot combine --headcash with other audit modes");
             headcash_run(p,a,x,impact,sz_index,work,argv[7],out,sessions,workers);
