@@ -60,7 +60,9 @@ def verify_pilot_prefix_12files(full_root, pilot_root):
 def load_hl_telemetry(hl_root):
     out = {}
     for r in read(hl_root / "daily.csv.historylot.csv"):
-        out[key(r)] = {c: (v if c in ("date", "arm") else float(v)) for c, v in r.items()}
+        out[r["date"], r["arm"], int(float(r["capital"]))] = {
+            c: (v if c in ("date", "arm") else float(v)) for c, v in r.items()
+        }
     return out
 
 
@@ -609,9 +611,9 @@ def build_report(hl_root, work_ro, rt_root, cr_root, mode, out_json, out_csv=Non
     require((mode == "pilot" and n == 24) or (mode == "full" and n == 308), f"mode/sessions {mode} {n}")
     for arm in accounts:
         require([r["date"] for r in accounts[arm]] == dates, f"date align {arm}")
-    for arm in w2_map:
+    for arm, cap in w2_map.items():
         for r in accounts[arm]:
-            r["hl"] = hl_tel_map[r["date"], arm]
+            r["hl"] = hl_tel_map[r["date"], arm, cap]
 
     # 2. Verify First-20-Day Warmup bit-for-bit parity of W2 vs V2!
     warmup_n = min(20, n)
@@ -662,43 +664,20 @@ def build_report(hl_root, work_ro, rt_root, cr_root, mode, out_json, out_csv=Non
         if int(o["head"]) == 1:
             v2_head_by_scale[tag][t].add(pid)
         else:
+            lim = float(o["limit"])
+            old_s = float(o["old"])
+            hist_y = float(o["history"])
+            dep_y = float(o["depth"])
+            room = math.floor(max(0.0, min(hist_y, dep_y) / lim) / 100.0) * 100.0 if lim > 0.0 else 0.0
+            old_lots = math.floor(max(0.0, old_s) / 100.0) * 100.0
+            pot_s = min(room, old_lots) if float(o["raw"]) > 0.0 else 0.0
             v2_tail_orders_by_scale[tag][t].append({
                 "id": pid,
                 "raw": float(o["raw"]),
-                "limit": float(o["limit"]),
-                "capacity": float(o["old"]) * 0.0 + 0.0, # filled below from slots? Wait: orders.csv doesn't have capacity col!
+                "limit": lim,
+                "capacity": pot_s * lim * (1.0 + BUY_FEE),
+                "ref_price": refs_list[t].get(pid, math.nan),
             })
-    # Wait: compute exact post-Build tail potential from orders.csv's (old, history, depth, limit) directly!
-    # Look at orders.csv columns: raw, limit, reserved, old, history, depth, allocation, filled, flow!
-    # For Active tail order, post-Build/post-head available resources are EXACTLY orders.csv's (old, history, depth)!
-    # So potential_shares = min(floor(min(history, depth)/limit/100)*100, floor(old/100)*100)!
-    v2_tail_orders_by_scale = {tag: [[] for _ in range(n)] for tag, _ in ALL_SCALES}
-    for o in read(rt_root / "daily.csv.orders.csv"):
-        if int(o["kind"]) != 3 or int(o["head"]) == 1:
-            continue
-        arm = o["arm"]
-        if arm not in v2_name_to_tag:
-            continue
-        tag, cap = v2_name_to_tag[arm]
-        if int(float(o["capital"])) != cap:
-            continue
-        t = date_to_idx[o["date"]]
-        pid = int(o["id"])
-        lim = float(o["limit"])
-        old_s = float(o["old"])
-        hist_y = float(o["history"])
-        dep_y = float(o["depth"])
-        room = math.floor(min(hist_y, dep_y) / lim / 100.0 + 1e-12) * 100.0 if lim > 0.0 else 0.0
-        old_lots = math.floor(old_s / 100.0 + 1e-12) * 100.0
-        pot_s = min(room, old_lots) if float(o["raw"]) >= 0.0 else 0.0
-        # Note: if stock was in repair (kind==0 on same day), raw==0 & pot==0; for positive-request H, repair is always false!
-        v2_tail_orders_by_scale[tag][t].append({
-            "id": pid,
-            "raw": float(o["raw"]),
-            "limit": lim,
-            "capacity": pot_s * lim * (1.0 + BUY_FEE),
-            "ref_price": refs_list[t].get(pid, math.nan),
-        })
 
     # Compute V2-path same-state W2 theoretical vs C++ continuous W2
     slices = tailcost_slices(n)
