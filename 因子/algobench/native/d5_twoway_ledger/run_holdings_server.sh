@@ -50,10 +50,10 @@ cp -- "$NATIVE/t5_clean_ledger/execution.hpp" "$NATIVE/t5_clean_ledger/evaluatio
 git -C "$BUILD/source" apply --unidiff-zero --whitespace=error "$NATIVE/t5_clean_ledger/stage1a.patch"
 
 CXX=${CXX:-g++}
-"$CXX" --version | head -1
+("$CXX" --version || true) | head -n 1
 "$CXX" -std=c++20 -O2 -pthread -DD5_PREFUND -DD5_HOLDINGS_AUDIT -I"$BUILD/source" "$HERE/sim.cpp" -o "$BUILD/d5-holdings"
-ldd "$BUILD/d5-holdings"
-if ldd "$BUILD/d5-holdings" | grep -qi libpython; then
+ldd "$BUILD/d5-holdings" | tee "$OUT_ROOT/ldd.txt"
+if grep -qi libpython "$OUT_ROOT/ldd.txt"; then
     echo "Unexpected libpython dependency" >&2
     exit 1
 fi
@@ -102,5 +102,7 @@ cp -- "$OUT_ROOT/binary.sha256" \
       "$FULL/daily.csv.holdings_check.csv" \
       "$FULL/daily.csv.holdings_unique.json" \
       "$PKG/"
+cp -- "$PILOT/d5a-metrics.json" "$PKG/pilot_verify_metrics.json"
+cp -- "$FULL/d5a-metrics.json" "$PKG/full_verify_metrics.json"
 sha256sum "$PKG"/* > "$PKG/SHA256SUMS.txt"
 echo "=== DONE: holdings v3 server pipeline succeeded ==="
