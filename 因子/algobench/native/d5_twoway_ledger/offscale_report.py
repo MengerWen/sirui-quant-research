@@ -15,9 +15,9 @@ import sys
 
 from cashfive_report import strip_private
 from cashroom_report import u2_arm_name
-from exitcapacity_report import max_drawdown_from_returns, series_stats
+from exitcapacity_report import series_stats
 from headcash_report import EXPECTED_CASHBRIDGE_SHAS, verify_sha_map
-from historylot_report import audit_arms_with_fee_split, w2_arm_name
+from historylot_report import account_path_metrics, audit_arms_with_fee_split, w2_arm_name
 from offscale_grid import ALL_SCALES, MISSING_B2_SCALES
 from reservefirst_report import compute_dual_stress_contrast
 from restorescale_report import load_arms_with_caps, write_lossless_gzip
@@ -367,16 +367,12 @@ def build_report(os_root, work_ro, cb_root, cr_root, rt_root, hl_root, mode, out
             for sk, m in slices.items():
                 sub = [r for r, ok in zip(arr, m) if ok]
                 sd = [d for d, ok in zip(dates, m) if ok]
-                mdd_ex, cum_ex = max_drawdown_from_returns([r["ex_bp"] / 1e4 for r in sub])
-                mdd_nav, _cn = max_drawdown_from_returns([r["net_bp"] / 1e4 for r in sub])
                 by_slice[sk] = {
                     "ex_0tick": series_stats([r["ex_bp"] for r in sub], sd),
                     "net_0tick": series_stats([r["net_bp"] for r in sub], sd),
                     "ex_all_1_0tick": series_stats([r["ex_bp"] - r["all_tick1_fee_bp"] for r in sub], sd),
                     "ex_t0_1_0tick": series_stats([r["ex_bp"] - r["t0_tick1_fee_bp"] for r in sub], sd),
-                    "cum_ex_excess": cum_ex,
-                    "ex_max_drawdown": mdd_ex,
-                    "nav_max_drawdown": mdd_nav,
+                    **account_path_metrics(sub),
                     "components_bp_mean": {
                         "t0_direct": fmean(r["direct_bp"] for r in sub),
                         "t0_carry": fmean(r["carry_bp"] for r in sub),

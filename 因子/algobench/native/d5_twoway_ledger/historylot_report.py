@@ -38,6 +38,13 @@ TINY = 1.0e-9
 CELL_EPS = 1.0e-11
 
 
+def account_path_metrics(rows):
+    """分开计量账户净值回撤和剔除基差的超额收益路径。"""
+    ex_dd, ex_cum = max_drawdown_from_returns([r["ex_bp"] / 1e4 for r in rows])
+    nav_dd, _ = max_drawdown_from_returns([r["nav"] / r["prev_nav"] - 1.0 for r in rows])
+    return {"cum_ex_excess": ex_cum, "ex_max_drawdown": ex_dd, "nav_max_drawdown": nav_dd}
+
+
 def w2_arm_name(tag):
     return f"historylotW2_p5_c2_{tag}"
 
@@ -746,16 +753,12 @@ def build_report(hl_root, work_ro, rt_root, cr_root, mode, out_json, out_csv=Non
             for sk, m in slices.items():
                 sub = [r for r, ok in zip(arr, m) if ok]
                 sd = [d for d, ok in zip(dates, m) if ok]
-                cum_ex, mdd_ex = max_drawdown_from_returns([r["ex_bp"] / 1e4 for r in sub])
-                _cn, mdd_nav = max_drawdown_from_returns([r["net_bp"] / 1e4 for r in sub])
                 by_slice[sk] = {
                     "ex_0tick": series_stats([r["ex_bp"] for r in sub], sd),
                     "net_0tick": series_stats([r["net_bp"] for r in sub], sd),
                     "ex_all_1_0tick": series_stats([r["ex_bp"] - r["all_tick1_fee_bp"] for r in sub], sd),
                     "ex_t0_1_0tick": series_stats([r["ex_bp"] - r["t0_tick1_fee_bp"] for r in sub], sd),
-                    "cum_ex_excess": cum_ex,
-                    "ex_max_drawdown": mdd_ex,
-                    "nav_max_drawdown": mdd_nav,
+                    **account_path_metrics(sub),
                     "components_bp_mean": {
                         "t0_direct": fmean(r["direct_bp"] for r in sub),
                         "t0_carry": fmean(r["carry_bp"] for r in sub),

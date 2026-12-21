@@ -4,7 +4,19 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from offscale_grid import ALL_SCALES, MISSING_B2_SCALES, configs
+from historylot_report import account_path_metrics
 from offscale_report import analyze_warmup20_common_drag, b2_arm_name, verify_daily_additive_bridge
+
+
+def test_account_path_metrics():
+    rows = [
+        {"prev_nav": 100, "nav": 80, "ex_bp": 1000, "net_bp": 0},
+        {"prev_nav": 80, "nav": 100, "ex_bp": -500, "net_bp": 0},
+    ]
+    values = account_path_metrics(rows)
+    assert abs(values["nav_max_drawdown"] + 0.20) < 1e-12
+    assert abs(values["ex_max_drawdown"] + 0.05) < 1e-12
+    assert abs(values["cum_ex_excess"] - 0.045) < 1e-12
 
 
 def test_grid_contract():
@@ -61,6 +73,7 @@ def test_bridge_and_warmup_drag_attribution():
 
 
 if __name__ == "__main__":
+    test_account_path_metrics()
     test_grid_contract()
     test_bridge_and_warmup_drag_attribution()
     print("test_offscale.py: all synthetic unit tests passed.")
