@@ -170,8 +170,7 @@ FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& 
         }
         for(unsigned i=0;i<res_work.size();++i){
             if(p2_braw[i]>0.){
-                const double u=res_work[i].limit*(1.+buy_fee);
-                emit_p2(O::Build,i,p2_braw[i],0.,p2_braw[i]*u);
+                emit_p2(O::Build,i,p2_braw[i],0.,p2_braw[i]*res_work[i].limit*(1.+buy_fee));
             }
         }
         p2.buffer=std::max(0.,std::min(target,free_cash-p2.base_cash));
