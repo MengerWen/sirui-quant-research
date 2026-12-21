@@ -341,7 +341,11 @@ public:
       opening_old(p.markets.size()),opening_smart(p.markets.size()),bought_today(p.markets.size()),sold_today(p.markets.size()),smart_sold_today(p.markets.size()),
       nav(spec.capital){book.cash=nav;cfg.channel=a.channel;}
     Row run(unsigned t,const Input& in,const Venues& ranks,const std::vector<unsigned>& basket,double sz_index,
-            const Venues& sell_ranks={}) {
+            const Venues& sell_ranks={}
+#ifdef D5_FLOWACCOUNT
+            ,int exit_channel_override=-1
+#endif
+    ) {
         Row out;d=&out;day=&panel.days[t];ext=&panel.extra[t];r={};
         out.index2000=day->benchmark_return[0];out.index1000=ext->csi1000_ret;out.index_sz=sz_index;
         out.index_cover=day->benchmark_coverage[0];out.opening_cash=book.cash;
@@ -502,9 +506,16 @@ public:
         out.buy_spent=spent;
         if(out.funding_error>.01)throw std::runtime_error("W5 unfunded active purchase");
 #endif
+#ifdef D5_FLOWACCOUNT
+        const int saved_cfg_channel=cfg.channel;
+        const int active_exit_ch=exit_channel_override>=0?exit_channel_override:a.channel;
+        cfg.channel=active_exit_ch;
+#else
+        const int active_exit_ch=a.channel;
+#endif
         for(unsigned w=1;w<=2;++w){
             carry_flow+=restore(w);
-            if(w<unsigned(a.channel+1))continue;
+            if(w<unsigned(active_exit_ch+1))continue;
             for(auto i:high)if(remain[i]>tiny){
                 auto x=trade(i,w,false,remain[i],0.);
                 if(x.q<=tiny)continue;
@@ -523,6 +534,9 @@ public:
                 out.matched_reverse+=entry[i].value*x.q/entry[i].q;out.exit_buy+=x.value;
             }
         }
+#ifdef D5_FLOWACCOUNT
+        cfg.channel=saved_cfg_channel;
+#endif
         for(auto i:day->observed)if(positive(day->rows[i][close_mark]))mark[i]=day->rows[i][close_mark];
         const double old_end=value(delta),fresh_end=value(fresh);
         out.positive_direct=out.direct;out.negative_direct=reverse_direct;
