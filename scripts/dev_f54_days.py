@@ -37,14 +37,14 @@ def denominators(group):
                      lost_known_rows=known-complete)
 
 
-def measure(store, day, names, selected):
-    require(day in DAYS and day <= "2025-09-30", "allowed day")
+def signed_panel(store, day, names, expected_digest):
+    require(day <= "2025-09-30" and day in store.identity["canonical_dates"], "allowed day")
     key = BANK+"/model328/shards/date="+day+".parquet"
-    expected = doc(BANK+"/day_receipts/"+day+"/model328/receipt.json", DAYS[day])
+    expected = doc(BANK+"/day_receipts/"+day+"/model328/receipt.json", expected_digest)
     panel, = [a for a in expected["artifacts"] if a["role"] == "panel"]
     require(expected["date"] == day and relative(panel["path"]) == key, "isolated shard")
     receipt, digest = store.load_with_sha256(day, "model328")
-    require(digest == DAYS[day] and receipt["columns"] == names, "accepted day")
+    require(digest == expected_digest and receipt["columns"] == names, "accepted day")
     raw = fetch(key, panel["sha256"])
     pf = pq.ParquetFile(BytesIO(raw))
     require(pf.schema.names == ["date", "code", *names] and pf.num_row_groups, "raw layout")
@@ -53,11 +53,16 @@ def measure(store, day, names, selected):
         require(s and s.has_min_max and str(s.min)[:10] == str(s.max)[:10] == day, "physical day")
     data = validate_factor_panel(pf.read(use_threads=False).to_pandas(), names, exchange="XSHE",
                                  day=day, stock_keys_sha256=store.identity["stock_keys_sha256"][day])
+    return data, digest, panel["sha256"], len(raw)
+
+
+def measure(store, day, names, selected):
+    data, digest, panel_sha, size = signed_panel(store, day, names, DAYS[day])
     values, eps, tiny = raw_array(data, selected)
     summary = describe(values, eps, tiny)
     for name in ("all_rows", "low", "other_positive"):
         denominators(summary[name])
-    return dict(receipt_sha256=digest, panel_sha256=panel["sha256"], panel_bytes=len(raw),
+    return dict(receipt_sha256=digest, panel_sha256=panel_sha, panel_bytes=size,
                 eps=eps, tiny=tiny, **summary)
 
 
