@@ -1,5 +1,7 @@
 # China A-Share Level-2 Algorithmic-Order Attention Research
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 > **English Overview** (Full Chinese documentation & research log below)
 
 Production-grade quantitative research and high-performance market-microstructure pipeline built during a quantitative research internship at GROW Investment Group (Sirui Investment, started June 2026).
