@@ -20,10 +20,18 @@ struct FlowTailTelemetry {
     double tail_clipped_yuan{},q15_clipped_yuan{},q3_clipped_yuan{};
     bool operator==(const FlowTailTelemetry&)const=default;
 };
+struct SpareLotTelemetry {
+    double budget{}, orig_active_reserved{}, orig_head_reserved{}, orig_tail_reserved{};
+    double total_slack{}, head_cap_slack{}, head_round_slack{}, tail_cap_slack{}, tail_round_slack{};
+    unsigned added_lots{}, added_slots{}, new_slots_from_zero{}, rounds{};
+    double added_reserved_yuan{}, remaining_slack{}, final_active_reserved{};
+    bool operator==(const SpareLotTelemetry&)const=default;
+};
 struct FrozenPlan {
     std::vector<Reservation> orders;
     double base_cash{},buffer{},requested{},budget{},active_cash{};
     FlowTailTelemetry flow{};
+    SpareLotTelemetry spare{};
     bool operator==(const FrozenPlan&)const=default;
 };
 struct OpeningResources {
@@ -34,7 +42,7 @@ struct OpeningResources {
 FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& ranks,
                           unsigned pct,bool priority,double free_cash,double target,
                           int flow_mode=0,const std::vector<unsigned char>* flow_groups=nullptr,
-                          bool inactive=false){
+                          bool inactive=false,int spare_mode=0){
     using O=Reservation;
     FrozenPlan plan;
     auto& orders=plan.orders;
@@ -219,27 +227,85 @@ FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& 
             throw std::runtime_error("Flow tail allocation conservation violated");
     }
 
+    if(spare_mode!=0&&(flow_mode!=0||inactive||!priority||pct!=5))
+        throw std::runtime_error("Spare-lot reallocation requires priority2_5 active baseline");
+
+    // Pre-order original integer-lot requests, fee-inclusive reservations, and 4-way slack breakdown.
+    std::vector<double> unit(names.size(),0.),orig_raw(names.size(),0.),orig_res(names.size(),0.);
+    auto& sp=plan.spare;
+    sp.budget=plan.budget;
     for(unsigned j=0;j<names.size();++j){
         const unsigned i=names[j];
-        const double unit=resources[i].limit*(1.+buy_fee);
-        const double budget_lots=unit>0.?lots(alloc[j]/unit):0.;
-        const double raw=unit>0.?std::min(potential[j],budget_lots):0.;
+        unit[j]=resources[i].limit*(1.+buy_fee);
+        const double budget_lots=unit[j]>0.?lots(alloc[j]/unit[j]):0.;
+        orig_raw[j]=unit[j]>0.?std::min(potential[j],budget_lots):0.;
+        orig_res[j]=orig_raw[j]*unit[j];
         if(j>=head&&flow_groups!=nullptr&&!flow_groups->empty()){
             const unsigned q=(*flow_groups)[i]&0x0Fu;
             if(flow_mode==3&&plan.flow.active_day&&(q==1||q==5)){
-                const double orig_raw=unit>0.?std::min(potential[j],lots(orig_alloc[j]/unit)):0.;
-                if(orig_raw>=100.&&raw<100.)
+                const double orig_raw_a=unit[j]>0.?std::min(potential[j],lots(orig_alloc[j]/unit[j])):0.;
+                if(orig_raw_a>=100.&&orig_raw[j]<100.)
                     throw std::runtime_error("Arm D lost positive original coverage");
             }
             if(budget_lots>potential[j]+tiny){
-                const double clip_yuan=(budget_lots-potential[j])*unit;
+                const double clip_yuan=(budget_lots-potential[j])*unit[j];
                 ++plan.flow.tail_clipped_slots;
                 plan.flow.tail_clipped_yuan+=clip_yuan;
                 if(q==1||q==5){++plan.flow.q15_clipped_slots;plan.flow.q15_clipped_yuan+=clip_yuan;}
                 else if(q==3){++plan.flow.q3_clipped_slots;plan.flow.q3_clipped_yuan+=clip_yuan;}
             }
         }
-        reserve(O::Active,i,raw,potential[j]*unit,alloc[j],j<head);
+        sp.orig_active_reserved+=orig_res[j];
+        if(j<head)sp.orig_head_reserved+=orig_res[j];
+        else sp.orig_tail_reserved+=orig_res[j];
+        const double cap_j=potential[j]*unit[j];
+        const double cs=std::max(0.,alloc[j]-cap_j);
+        const double rs=std::max(0.,std::min(alloc[j],cap_j)-orig_res[j]);
+        if(j<head){sp.head_cap_slack+=cs;sp.head_round_slack+=rs;}
+        else{sp.tail_cap_slack+=cs;sp.tail_round_slack+=rs;}
+    }
+    sp.total_slack=std::max(0.,plan.budget-sp.orig_active_reserved);
+    const double slack_parts=sp.head_cap_slack+sp.head_round_slack+sp.tail_cap_slack+sp.tail_round_slack;
+    if(!inactive&&std::abs(slack_parts-sp.total_slack)>1e-5*std::max(1.,plan.budget))
+        throw std::runtime_error("Pre-order slack decomposition conservation violated");
+
+    std::vector<double> final_raw=orig_raw;
+    std::vector<double> final_alloc=alloc;
+    double rem_slack=sp.total_slack;
+    if(spare_mode!=0&&rem_slack>0.&&!names.empty()){
+        const size_t j_begin=(spare_mode==1)?head:0;
+        const size_t j_end=(spare_mode==1)?names.size():head;
+        std::vector<bool> touched(names.size(),false);
+        while(true){
+            bool progressed=false;
+            for(size_t j=j_begin;j<j_end;++j){
+                const double u=unit[j];
+                if(u<=0.)continue;
+                if(final_raw[j]+100.>potential[j]+tiny)continue;
+                const double lot_cost=100.*u;
+                if(lot_cost>rem_slack+tiny)continue;
+                if(sp.orig_active_reserved+sp.added_reserved_yuan+lot_cost>plan.budget+tiny)continue;
+                if(orig_raw[j]==0.&&final_raw[j]==0.)++sp.new_slots_from_zero;
+                final_raw[j]+=100.;
+                rem_slack=std::max(0.,rem_slack-lot_cost);
+                sp.added_reserved_yuan+=lot_cost;
+                ++sp.added_lots;
+                if(!touched[j]){touched[j]=true;++sp.added_slots;}
+                progressed=true;
+            }
+            if(!progressed)break;
+            ++sp.rounds;
+        }
+        for(unsigned j=0;j<names.size();++j){
+            final_alloc[j]=final_raw[j]*unit[j];
+        }
+    }
+    sp.remaining_slack=std::max(0.,plan.budget-(sp.orig_active_reserved+sp.added_reserved_yuan));
+    sp.final_active_reserved=sp.orig_active_reserved+sp.added_reserved_yuan;
+
+    for(unsigned j=0;j<names.size();++j){
+        const unsigned i=names[j];
+        reserve(O::Active,i,final_raw[j],potential[j]*unit[j],final_alloc[j],j<head);
     }
     if(plan.active_cash>plan.budget+tiny||plan.base_cash+plan.budget>free_cash+tiny)
         throw std::runtime_error("Opening cash over-reserved");
@@ -268,12 +334,12 @@ FrozenPlan freeze_opening(const Day& day,const Extra& extra,const PriceMap& pric
         resources[i]={limit,history,depth,owned,carry?-delta[i]*row[factor]:desired-owned,carry};
     }
     auto plan=reserve_orders(resources,ranks,spec.pct,spec.priority2,free_cash,nav*(1.-spec.stock),
-                             spec.flow_mode,flow_groups,spec.inactive);
+                             spec.flow_mode,flow_groups,spec.inactive,spec.spare_mode);
     if(spec.inactive){
         for(const auto& o:plan.orders){
             if(o.kind==Reservation::Active)throw std::runtime_error("Inactive account emitted Active order");
         }
-        const auto active_ref=reserve_orders(resources,ranks,spec.pct,true,free_cash,nav*(1.-spec.stock),0,nullptr,false);
+        const auto active_ref=reserve_orders(resources,ranks,spec.pct,true,free_cash,nav*(1.-spec.stock),0,nullptr,false,0);
         std::vector<Reservation> ref_non_active;
         for(const auto& o:active_ref.orders){
             if(o.kind!=Reservation::Active)ref_non_active.push_back(o);
@@ -281,6 +347,32 @@ FrozenPlan freeze_opening(const Day& day,const Extra& extra,const PriceMap& pric
         if(plan.orders!=ref_non_active||std::abs(plan.base_cash-active_ref.base_cash)>tiny||
            std::abs(plan.buffer-active_ref.buffer)>tiny)
             throw std::runtime_error("Inactive account altered non-Active base/repair orders on same overnight state");
+    }else if(spec.spare_mode!=0){
+        const auto baseline_a=reserve_orders(resources,ranks,spec.pct,spec.priority2,free_cash,
+                                             nav*(1.-spec.stock),0,nullptr,false,0);
+        if(plan.orders.size()!=baseline_a.orders.size()||
+           std::abs(plan.base_cash-baseline_a.base_cash)>tiny||
+           std::abs(plan.buffer-baseline_a.buffer)>tiny||
+           std::abs(plan.requested-baseline_a.requested)>tiny||
+           std::abs(plan.budget-baseline_a.budget)>tiny)
+            throw std::runtime_error("Spare-lot arm altered base/budget/order count on same overnight state");
+        for(size_t k=0;k<plan.orders.size();++k){
+            const auto& o=plan.orders[k];
+            const auto& a=baseline_a.orders[k];
+            if(o.kind!=Reservation::Active){
+                if(!(o==a))throw std::runtime_error("Spare-lot arm altered non-Active order on same overnight state");
+            }else{
+                if(o.id!=a.id||o.head!=a.head||o.limit!=a.limit||o.available_old!=a.available_old||
+                   o.history!=a.history||o.depth!=a.depth||o.capacity!=a.capacity)
+                    throw std::runtime_error("Spare-lot arm altered Active slot identity/capacity on same overnight state");
+                if(o.raw<a.raw-tiny||o.reserved<a.reserved-tiny)
+                    throw std::runtime_error("Spare-lot arm reduced original Active order on same overnight state");
+                if(spec.spare_mode==1&&o.head&&(o.raw!=a.raw||o.reserved!=a.reserved))
+                    throw std::runtime_error("Spare-lot Arm B altered head order on same overnight state");
+                if(spec.spare_mode==2&&!o.head&&(o.raw!=a.raw||o.reserved!=a.reserved))
+                    throw std::runtime_error("Spare-lot Arm C altered tail order on same overnight state");
+            }
+        }
     }else if(spec.priority2){
         const auto separate=reserve_orders(resources,ranks,2,false,free_cash,nav*(1.-spec.stock));
         if(plan.orders.size()<separate.orders.size()||

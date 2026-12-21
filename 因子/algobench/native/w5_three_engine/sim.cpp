@@ -18,6 +18,7 @@ struct Spec {
     double liquidity_floor{},down_margin{},up_margin{};
     bool audit_slots{},priority2{},prior_normal{},clear0934{},inactive{};
     int flow_mode{}; // 0: baseline/A, 1: B full transfer, 2: C cash release, 3: D coverage-protected transfer
+    int spare_mode{}; // 0: baseline/A, 1: B tail pre-order slack round-robin, 2: C head pre-order slack round-robin
 };
 struct Input {
     std::array<std::vector<double>,4> score;
