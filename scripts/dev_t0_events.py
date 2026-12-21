@@ -72,13 +72,13 @@ def reserved(scores, minutes, budget):
     return np.r_[morning, afternoon], np.r_[first, second]
 
 
-def run(out, pilot=False):
+def run(out, pilot=False, full_dev=False):
     start = perf_counter()
     ref = panel("reference_panel_dev308", ["member", "limit_down", "limit_up",
                 "g2_morning_oof_score", "minute_rows"])
     days, ids = ref.index.levels
     inputs, receipt = minute_inputs(days)
-    cut = np.searchsorted(days, "2024-10-01")
+    cut = 0 if full_dev else np.searchsorted(days, "2024-10-01")
     t, known, entry, ends = clock_grid()
     ok = (ends[1] >= 0) & (entry+16 < 237)
     t, known, entry = t[ok], known[ok], entry[ok]
@@ -87,7 +87,7 @@ def run(out, pilot=False):
     hist = History((240, len(ids)))
     budget = 50
     rows = []
-    for k in range(cut-20, cut+3 if pilot else len(days)):
+    for k in range(max(0, cut-20), max(10, cut)+3 if pilot else len(days)):
         day = days[k]
         cur = ref.loc[day]
         codes, op, close, amount = minute_matrix(day, inputs[day], with_amount=True)
@@ -100,7 +100,8 @@ def run(out, pilot=False):
             q = cur.reindex(ids)
             def array(key):
                 return q[key].to_numpy(float, na_value=np.nan)
-            member = ref.loc[days[k-1]].member.reindex(ids).eq(True).fillna(False).to_numpy(bool)
+            member = (ref.loc[days[k-1]].member.reindex(ids).eq(True).fillna(False).to_numpy(bool)
+                      if k else np.zeros(len(ids), dtype=bool))
             baseline = array("g2_morning_oof_score")
             heads = rankdata(-baseline, method="min", nan_policy="omit") <= np.ceil(
                 .05*np.isfinite(baseline).sum())
@@ -109,7 +110,8 @@ def run(out, pilot=False):
             px[:, pos] = close
             opening = np.full(len(ids), np.nan)
             opening[pos] = op
-            score = event_score(turnover[known], hist.mean()[known], px[known], opening, low)
+            score = (event_score(turnover[known], hist.mean()[known], px[known], opening, low)
+                     if k >= 10 else np.zeros((len(known), len(ids))))
             fixed = np.zeros(len(ids), bool)
             fixed[triggers(score, masks["single"], budget)[1]] = True
             picks = {arm: triggers(score, mask, budget) for arm, mask in masks.items()}
@@ -130,13 +132,18 @@ def run(out, pilot=False):
                         new_member=(added & member[j] & opened).sum(),
                         gross_closed_bp=gross.sum()/budget, net_bp=net.sum()/budget,
                         added_bp=net[added].sum()/budget, inventory_bp=net[member[j]].sum()/budget))
+                    if full_dev:
+                        rows[-1].update(history_days=min(20, k), signal_ready=k >= 10)
+                    if not k:
+                        rows[-1].update(member=np.nan, new_member=np.nan, inventory_bp=np.nan)
         hist.update(turnover)
     frame = pd.DataFrame(rows)
     print(frame.groupby(["arm", "delay"]).mean(numeric_only=True).round(3).to_string())
     print("input", receipt, "rows", len(frame), "seconds", perf_counter()-start,
           "peak", psutil.Process().memory_info().peak_wset)
     if not pilot:
-        check(len(frame) == 244*12, "dates")
+        check(len(frame) == (308 if full_dev else 244)*12 and
+              not frame.duplicated(["date", "arm", "delay"]).any(), "dates")
         out.mkdir(parents=True, exist_ok=True)
         frame.to_csv(out/"events.csv", index=False, mode="x")
 
@@ -145,5 +152,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("output", type=Path)
     p.add_argument("--pilot", action="store_true")
+    p.add_argument("--full-dev", action="store_true", help="Account for all 308 dates, including history accumulation")
     args = p.parse_args()
-    run(args.output, args.pilot)
+    run(args.output, args.pilot, args.full_dev)
