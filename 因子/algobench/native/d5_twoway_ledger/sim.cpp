@@ -157,6 +157,9 @@ void selftest(){
     std::cout<<"D5 synthetic risk tests passed: both sides, missing inputs, 3/5% margins, lagged liquidity\n";
 }
 }
+#ifdef D5_LOT_AUDIT
+#include "lot_audit.hpp"
+#endif
 int main(int argc,char** argv){
     using namespace d5;
     try{
@@ -202,9 +205,13 @@ int main(int argc,char** argv){
         std::vector<double> sz_index;std::vector<double> prev(p.sz);
         for(const auto& d:p.days){double ret=0.;unsigned count=0;for(auto i:d.observed)if(i<p.sz){const auto& s=d.rows[i];const double prior=positive(s[reference])&&positive(s[factor])?s[reference]*s[factor]:prev[i];if(positive(s[weight_index])){++count;if(positive(prior)&&positive(s[close_mark]))ret+=s[close_mark]/prior-1.;}if(positive(s[close_mark]))prev[i]=s[close_mark];}if(!count)throw std::runtime_error("D5 SZ index");sz_index.push_back(ret/count);}
         std::vector<std::vector<Row>> out(a.size());std::vector<std::string> errors(a.size());std::atomic<unsigned> next=0;
+#ifdef D5_LOT_AUDIT
+        lot_audit(p,a,x,impact,sz_index,work,argv[7],out);
+#else
         auto run=[&](){for(unsigned j;(j=next.fetch_add(1))<a.size();)try{w5::Account acct(p,a[j],impact);for(unsigned t=0;t<p.days.size();++t){const auto buy=ranks(p,x[t],t,a[j],true);const auto sell=a[j].reverse_pct?ranks(p,x[t],t,a[j],false):Venues{};out[j].push_back(acct.run(t,x[t],buy,{},sz_index[t],sell));}}catch(const std::exception& e){errors[j]=e.what();}};
         std::vector<std::thread> ts;for(unsigned j=1;j<workers;++j)ts.emplace_back(run);run();for(auto& t:ts)t.join();
         for(unsigned j=0;j<a.size();++j)if(!errors[j].empty())throw std::runtime_error(a[j].name+" "+std::to_string(a[j].capital)+": "+errors[j]);
+#endif
         w5::write(argv[7],p,a,out);write_audit(argv[7],p,a,out);std::cout<<a.size()<<" Dev accounts x "<<p.days.size()<<" sessions\n";
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

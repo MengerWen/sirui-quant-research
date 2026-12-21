@@ -114,6 +114,9 @@ struct BuySlot {
     unsigned id;
     bool head,blocked,submitted;
     double capacity,allocation,spent;
+#ifdef D5_LOT_AUDIT
+    double old_shares{},history{},depth{},submitted_shares{},filled_shares{};
+#endif
 };
 
 // 头部只预留同一账户状态下前 2% 独立入选的额度。
@@ -408,12 +411,25 @@ public:
             // 剔除在排名和定额之后执行，拒绝的资金留在现金中。
             const bool blocked=a.clear0934&&!(in.risk.at(i)&2);
             if(a.audit_slots)out.slots.push_back({i,j<head,blocked,false,cap,alloc,0.});
+#ifdef D5_LOT_AUDIT
+            if(!a.audit_slots)throw std::runtime_error("Lot audit requires fixed slots");
+            auto& observation=out.slots.back();
+            const auto& stock=day->rows[i];
+            observation.old_shares=opening_old[i]*stock[factor];
+            observation.history=cfg.participation*nz(day->lagged[i][3]);
+            observation.depth=prices.usable(*ext,i)?prices.ceiling(*ext,i,0,true):0.;
+            const auto ordered_before=book.ordered[0][i];
+#endif
             if(blocked||cap<=tiny||alloc<=0.||budget<=tiny)continue;
             const auto before=r.submitted_buy;
             auto x=trade(i,0,true,old_trade(i),std::max(0.,std::min(budget-spent,alloc)));
             if(a.audit_slots){
                 out.slots.back().submitted=r.submitted_buy>before;
                 out.slots.back().spent=-x.flow;
+#ifdef D5_LOT_AUDIT
+                observation.submitted_shares=std::round((book.ordered[0][i]-ordered_before)/stock[reference]);
+                observation.filled_shares=std::round(x.q*stock[factor]);
+#endif
                 if(-x.flow>alloc+1e-7)throw std::runtime_error("Slot budget exceeded");
             }
             if(x.q<=tiny)continue;
