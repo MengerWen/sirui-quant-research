@@ -1,11 +1,12 @@
 """Common-budget intraday event diagnostics on frozen development bars."""
 import argparse
+import hashlib
 import sys
 from pathlib import Path
 from time import perf_counter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.dev_factor_clock import check, clock_grid, minute_inputs, minute_matrix, panel
+from scripts.dev_factor_clock import CLOCK, check, clock_grid, minute_inputs, minute_matrix, panel
 import numpy as np
 import pandas as pd
 import psutil
@@ -53,8 +54,8 @@ def triggers(scores, mask, budget):
     return t[order], j[order]
 
 
-def returns(px, entry, j, upper, lower):
-    a, b = px[entry, j], px[entry+15, j]
+def returns(px, entry, j, upper, lower, *, exit_index=None):
+    a, b = px[entry, j], px[entry+15 if exit_index is None else exit_index, j]
     opened = (a < upper[j]) & (upper[j] > lower[j]) & (lower[j] > 0) & (a > 0)
     closed = opened & (b > lower[j])
     gross = np.where(closed, 1e4*(b/a-1), 0.)
@@ -72,6 +73,19 @@ def reserved(scores, minutes, budget):
     return np.r_[morning, afternoon], np.r_[first, second]
 
 
+def same_exit(day, ids, picks, px, high, low, budget):
+    digest = hashlib.sha256("".join(f"{ids[i]}\n" for i in picks).encode("ascii")).hexdigest()
+    sell = int(CLOCK.searchsorted(590))
+    for minute in (572, 573, 575, 576):
+        buy = int(CLOCK.searchsorted(minute))
+        check(CLOCK[buy] == minute and CLOCK[sell] == 590, "fixed exit clock")
+        opened, closed, gross, net = returns(px, buy, picks, high, low, exit_index=sell)
+        yield dict(date=day, buy_minute=minute, sell_minute=590, order_sha256=digest,
+                   budget=budget, intents=len(picks), bought=opened.sum(),
+                   unclosed=(opened & ~closed).sum(), gross_closed_bp=gross.sum()/budget,
+                   net_bp=net.sum()/budget)
+
+
 def run(out, pilot=False, full_dev=False):
     start = perf_counter()
     ref = panel("reference_panel_dev308", ["member", "limit_down", "limit_up",
@@ -87,6 +101,7 @@ def run(out, pilot=False, full_dev=False):
     hist = History((240, len(ids)))
     budget = 50
     rows = []
+    clock_rows = []
     for k in range(max(0, cut-20), max(10, cut)+3 if pilot else len(days)):
         day = days[k]
         cur = ref.loc[day]
@@ -115,6 +130,8 @@ def run(out, pilot=False, full_dev=False):
             fixed = np.zeros(len(ids), bool)
             fixed[triggers(score, masks["single"], budget)[1]] = True
             picks = {arm: triggers(score, mask, budget) for arm, mask in masks.items()}
+            if full_dev:
+                clock_rows.extend(same_exit(day, ids, picks["first"][1], px, high, low, budget))
             picks["reserved"] = reserved(score, t, budget)
             slots, symbols = picks["event"]
             picks["wait"] = np.maximum(slots, np.flatnonzero(t == 575)[0]), symbols
@@ -146,6 +163,9 @@ def run(out, pilot=False, full_dev=False):
               not frame.duplicated(["date", "arm", "delay"]).any(), "dates")
         out.mkdir(parents=True, exist_ok=True)
         frame.to_csv(out/"events.csv", index=False, mode="x")
+        if full_dev:
+            check(len(clock_rows) == 308*4, "fixed exit dates")
+            pd.DataFrame(clock_rows).to_csv(out/"same_exit.csv", index=False, mode="x")
 
 
 if __name__ == "__main__":
