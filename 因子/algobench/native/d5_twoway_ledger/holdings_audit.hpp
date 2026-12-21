@@ -300,8 +300,12 @@ HoldingsMetrics evaluate_roster_holdings(
                 m.pre_cash_lots_shares += after_hist_lots;
 
                 if (after_depth_lots < 100.0) {
+                    if (has_prefund_alloc && in_active_map && final_submitted_lots > tiny)
+                        throw std::runtime_error("Submitted active order disagreed with lost_depth_zero");
                     ++m.lost_depth_zero;
                 } else if (after_hist_lots < 100.0) {
+                    if (has_prefund_alloc && in_active_map && final_submitted_lots > tiny)
+                        throw std::runtime_error("Submitted active order disagreed with lost_history_zero");
                     ++m.lost_history_zero;
                 } else {
                     ++m.surviving_pre_cash;
@@ -323,6 +327,10 @@ HoldingsMetrics evaluate_roster_holdings(
             }
         } else if (has_prefund_alloc && in_active_map) {
             if (final_submitted_lots > tiny) throw std::runtime_error("Submitted active order without sellable lot");
+        }
+        if (has_adj_old && factor_ok && !repair_blocked && net_old_lots >= 100.0 && !data_limit_ok &&
+            has_prefund_alloc && in_active_map && final_submitted_lots > tiny) {
+            throw std::runtime_error("Submitted active order disagreed with lost_data_or_limit");
         }
 
         // Part 3A: 100k nominal coverage @ pre-decision reference price (zero-demand guarded!)
@@ -502,8 +510,9 @@ void holdings_test() {
     extra.liquidity[5] = {1e7, 0.2}; // <= 1/3 => group 0
 
     PriceMap prices{impact};
-    Config cfg;
-    cfg.participation = 0.1;
+    Config cfg = clean_config();
+    if (std::abs(cfg.participation - 0.1) > 1e-12)
+        throw std::runtime_error("holdings_test unexpected clean_config participation");
 
     for (unsigned i = 0; i < N; ++i) {
         auto& r = day.rows[i];
@@ -646,7 +655,7 @@ void holdings_run(Panel& full, const std::vector<Spec>& specs, const std::vector
             a.kind || a.reverse_pct || a.prior_normal || a.clear0934)
             throw std::runtime_error("Frozen prefund accounts");
 
-        Config cfg;
+        Config cfg = clean_config();
         cfg.channel = a.channel;
         Panel prefix;
         prefix.markets = full.markets;
