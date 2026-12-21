@@ -368,7 +368,7 @@ public:
 #ifdef D5_PREFUND
         out.plan=freeze_opening(*day,*ext,prices,cfg,a,opening_old,delta,ranks,nav,book.cash,
                                 in.flow_groups.empty()?nullptr:&in.flow_groups);
-        const auto high=tails(ranks,a.pct,false);
+        const auto high=a.inactive?std::vector<unsigned>{}:tails(ranks,a.pct,false);
         const std::vector<unsigned> low;
         const unsigned n=book.base.size();
         std::vector<Trade> entry(n);std::vector<double> remain(n),fresh(n);

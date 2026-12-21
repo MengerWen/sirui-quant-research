@@ -33,12 +33,13 @@ struct OpeningResources {
 
 FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& ranks,
                           unsigned pct,bool priority,double free_cash,double target,
-                          int flow_mode=0,const std::vector<unsigned char>* flow_groups=nullptr){
+                          int flow_mode=0,const std::vector<unsigned char>* flow_groups=nullptr,
+                          bool inactive=false){
     using O=Reservation;
     FrozenPlan plan;
     auto& orders=plan.orders;
-    const auto names=tails(ranks,pct,false);
-    const auto head=tails(ranks,2,false).size();
+    const auto names=inactive?std::vector<unsigned>{}:tails(ranks,pct,false);
+    const auto head=inactive?size_t{0}:tails(ranks,2,false).size();
     auto room=[](const OpeningResources& b){
         return b.limit>0 ? lots(std::min(b.history,b.depth)/b.limit) : 0.;
     };
@@ -267,8 +268,20 @@ FrozenPlan freeze_opening(const Day& day,const Extra& extra,const PriceMap& pric
         resources[i]={limit,history,depth,owned,carry?-delta[i]*row[factor]:desired-owned,carry};
     }
     auto plan=reserve_orders(resources,ranks,spec.pct,spec.priority2,free_cash,nav*(1.-spec.stock),
-                             spec.flow_mode,flow_groups);
-    if(spec.priority2){
+                             spec.flow_mode,flow_groups,spec.inactive);
+    if(spec.inactive){
+        for(const auto& o:plan.orders){
+            if(o.kind==Reservation::Active)throw std::runtime_error("Inactive account emitted Active order");
+        }
+        const auto active_ref=reserve_orders(resources,ranks,spec.pct,true,free_cash,nav*(1.-spec.stock),0,nullptr,false);
+        std::vector<Reservation> ref_non_active;
+        for(const auto& o:active_ref.orders){
+            if(o.kind!=Reservation::Active)ref_non_active.push_back(o);
+        }
+        if(plan.orders!=ref_non_active||std::abs(plan.base_cash-active_ref.base_cash)>tiny||
+           std::abs(plan.buffer-active_ref.buffer)>tiny)
+            throw std::runtime_error("Inactive account altered non-Active base/repair orders on same overnight state");
+    }else if(spec.priority2){
         const auto separate=reserve_orders(resources,ranks,2,false,free_cash,nav*(1.-spec.stock));
         if(plan.orders.size()<separate.orders.size()||
            !std::equal(separate.orders.begin(),separate.orders.end(),plan.orders.begin()))
