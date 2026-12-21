@@ -185,7 +185,7 @@ def read_g2(n05, dates, workers):
     return out
 
 
-def stock_days(cal, dates, risk_fx, workers):
+def stock_days(cal, dates, risk_fx, workers, *, risk_flags=False):
     """N04 stock_days formulas, identical source pins and history start (May 2024)."""
     n05=doc(N05+"summary.json", "d49ee2f3a22906e903857e76cd17db6f11de248f4652e587eb38dc22017eb287")
     rec,=[r for r in n05["objects"] if PurePosixPath(r["path"]).name=="roster.parquet"]
@@ -198,6 +198,8 @@ def stock_days(cal, dates, risk_fx, workers):
     require(len(rows)==17, "daily source months")
     fields=["date","code","market","listed_date","de_listed_date","open","close","prev_close","limit_up","limit_down",
             "volume","total_turnover","ex_cum_factor","circulation_a"]
+    if risk_flags:
+        fields.append("is_st")
     def read(r):
         b=fetch(r["path"],r["sha256"])
         require(len(b)==r["bytes"], "daily source bytes")
@@ -232,6 +234,10 @@ def stock_days(cal, dates, risk_fx, workers):
     im=risk_fx.old_settle.where(risk_fx.is_roll_day,risk_fx.settle)/risk_fx.settle.shift(1)-1
     pair=pd.DataFrame(np.broadcast_to(im.to_numpy()[:,None],wide.shape),index=wide.index,columns=wide.columns).where(wide.notna())
     beta=wide.rolling(60,min_periods=20).cov(im).div(pair.rolling(60,min_periods=20).var()).shift(1)
+    if risk_flags:
+        require(p.is_st.dropna().isin([0, 1]).all(), "ST flag values")
+        prev = p.date.map(prior).eq(p.date.groupby(g).shift())
+        p["prior_normal"] = prev & p.is_st.groupby(g).shift().eq(0).fillna(False)
     chosen=p.loc[p.date.isin(dates)].copy()
     keys=pd.MultiIndex.from_frame(chosen[["date","code"]])
     def align(a):return a.loc[dates].stack(future_stack=True).reindex(keys).to_numpy()
@@ -276,7 +282,7 @@ def stock_days(cal, dates, risk_fx, workers):
     return chosen,dict(roster_rows=len(roster),member_rows=len(members),daily_rows=len(chosen),industry_snapshots=len(pieces))
 
 
-def minutes(day, frame, records):
+def minutes(day, frame, records, *, prefix=None):
     cov=records[FULL][f"coverage/{day}.parquet"]
     b,=batches([(MINUTE+FULL+"/"+cov["path"],cov)])
     coverage=table(b,["rq_code","status","run_id","path","rows"]).to_pandas()
@@ -291,7 +297,10 @@ def minutes(day, frame, records):
     exits=np.full((len(frame),4),np.nan);support=np.full((len(frame),12),np.nan)
     turn=0.
     for ((run,key),group),payload in zip(groups,batches(requests),strict=True):
-        bars=table(payload,["rq_code","timestamp","total_turnover","low","high"])
+        fields=["rq_code","timestamp","total_turnover","low","high"]
+        if prefix is not None:
+            fields.extend(["close", "volume"])
+        bars=table(payload,fields)
         require(len(bars)==records[run][key]["rows"], "minute rows")
         stamp=bars["timestamp"].to_numpy().astype("datetime64[m]")
         session=stamp.astype("datetime64[D]")
@@ -308,6 +317,13 @@ def minutes(day, frame, records):
         rendered=np.bincount(row,minlength=len(group))
         require((group.rows.eq(rendered)|(group.status.eq("prior")&group.rows.isna())).all(),"coverage row counts")
         mapper=frame.index.get_indexer(group.rq_code.str[:6]);mapped=mapper>=0
+        if prefix is not None:
+            # 09:34 为分钟结束标签，仅作事件时间代理。
+            picked = grid == 574
+            target = mapper[row[picked]]
+            for k, field in enumerate(("close", "volume")):
+                vals = bars[field].to_numpy()[valid][picked]
+                prefix[target[target >= 0], k] = vals[target >= 0]
         mats=np.full((3,len(group),len(SAMPLE)),np.nan)
         for j,m in enumerate(SAMPLE):
             sel=grid==m
@@ -338,7 +354,17 @@ def minutes(day, frame, records):
 
 
 def day_project(day, frame, codes, fx, quotes, records, work):
-    cap,hilo,exits,support,turn,objects=minutes(day,frame,records)
+    prefix = np.full((len(frame), 2), np.nan) if "prior_normal" in frame else None
+    cap,hilo,exits,support,turn,objects=minutes(day,frame,records,prefix=prefix)
+    if prefix is not None:
+        close, volume = prefix.T
+        lower = frame.limit_down.to_numpy(dtype=float, na_value=np.nan)
+        clear = np.isfinite(prefix).all(axis=1) & (volume > 0) & (lower > 0) & (close > lower)
+        flags = np.zeros(len(codes), dtype=np.uint8)
+        ids = codes.get_indexer(frame.index)
+        require((ids >= 0).all(), "risk axis")
+        flags[ids] = frame.prior_normal.to_numpy(dtype=np.uint8) + 2 * clear.astype(np.uint8)
+        (work/"risk"/(day+".bin")).write_bytes(day.encode("ascii")+flags.tobytes())
     rec=quotes[day]
     b,=batches([(relative(rec["path"]),rec)])
     quote=table(b,["date","code","window",*QUOTE_COLS,"window_seconds","both_missing_seconds","bid_qty_mean","ask_qty_mean",
@@ -370,7 +396,7 @@ def day_project(day, frame, codes, fx, quotes, records, work):
                 key_sha=sha256("\n".join(frame.index).encode("ascii")).hexdigest(),minute_objects=objects)
 
 
-def main(work, prediction_dir, workers):
+def main(work, prediction_dir, workers, *, risk_flags=False):
     require(1<=workers<=8,"1..8 read/parse workers")
     require(not work.exists(),"fresh task work directory required")
     work.mkdir(parents=True)
@@ -388,7 +414,9 @@ def main(work, prediction_dir, workers):
         for day in dates:f.write(struct.pack("<10sd",day.encode("ascii"),cfg["index2000"][day]))
     started=time.monotonic()
     risk,fx,extra=futures_data(cal,dates)
-    chosen,audit=stock_days(cal,dates,risk,workers)
+    if risk_flags:
+        (work/"risk").mkdir()
+    chosen,audit=stock_days(cal,dates,risk,workers,risk_flags=risk_flags)
     codes=pd.Index(sorted(chosen.code.unique()))
     (work/"codes.txt").write_text("\n".join(codes)+"\n",encoding="ascii")
     (work/"joint-codes.txt").write_bytes((work/"codes.txt").read_bytes())
