@@ -5,6 +5,7 @@
 并作初始 20 日共同拖累来源与去掉单日最大共同拖累后的方向归因（仅归因，不删主检分母）。
 零新 SQL、零逐股标识外传、零调参、零按规模择优；任务区总计 <= 1.5 MiB。
 """
+from collections import defaultdict
 import csv
 from itertools import zip_longest
 import json
@@ -22,8 +23,8 @@ from reservefirst_report import compute_dual_stress_contrast
 from restorescale_report import load_arms_with_caps, write_lossless_gzip
 from roomtail_report import EXPECTED_CASHROOM_SHAS, v2_arm_name
 from tailcost_report import EXPECTED_ROOMTAIL_SHAS
-from tickstress_report import read_projection_factors_and_limits
-from verify import require
+from tickstress_report import BUY_FEE, SELL_FEE, read_projection_factors_and_limits
+from verify import key, nums, read, require
 
 EXPECTED_HISTORYLOT_SHAS = {
     "pilot": {
@@ -59,6 +60,61 @@ EXPECTED_HISTORYLOT_SHAS = {
 
 def b2_arm_name(tag):
     return "base_only_c2" if tag == "100m" else f"base_only_c2_{tag}"
+
+
+def load_inactive_arms_with_caps(root, arm_cap_map):
+    """Load inactive B2 control arms directly from daily.csv + daily.csv.d5.csv (no headfirst.csv/slots.csv needed)."""
+    rows = {}
+    for r in read(root / "daily.csv"):
+        arm = r["arm"]
+        if arm not in arm_cap_map or int(float(r["capital"])) != arm_cap_map[arm]:
+            continue
+        k = key(r)
+        require(k not in rows, f"duplicate daily key {k}")
+        rows[k] = nums(r)
+    for r in read(root / "daily.csv.d5.csv"):
+        arm = r["arm"]
+        if arm not in arm_cap_map or int(float(r["capital"])) != arm_cap_map[arm]:
+            continue
+        rows[key(r)].update(nums(r))
+
+    accounts = defaultdict(list)
+    for (date, arm, cap), r in rows.items():
+        acc = accounts[arm]
+        prev = acc[-1]["nav"] if acc else float(cap)
+        r["prev_nav"] = prev
+        r["ret"] = r["nav"] / prev - 1.0
+        r["net"] = r["ret"] - r["index2000"]
+        r["ex"] = r["net"] - r["future_basis"] / prev
+        r["net_bp"] = r["net"] * 1e4
+        r["ex_bp"] = r["ex"] * 1e4
+        r["direct_bp"] = r["positive_direct"] / prev * 1e4
+        r["carry_bp"] = r["buy_carry"] / prev * 1e4
+        r["t0_bp"] = r["direct_bp"] + r["carry_bp"]
+        r["base_alpha_bp"] = (r["base_pnl"] / prev - (1.0 - r["opening_cash"] / prev) * r["index2000"]) * 1e4
+        r["cash_drag_bp"] = -(r["opening_cash"] / prev) * r["index2000"] * 1e4
+        r["im_net_bp"] = r["future_pnl"] / prev * 1e4
+        r["im_beta_bp"] = r["future_beta"] / prev * 1e4
+        r["im_basis_bp"] = r["future_basis"] / prev * 1e4
+        r["opening_cash_ratio"] = r["opening_cash"] / prev
+        r["cost_yuan"] = r["entry_buy"] * BUY_FEE + r["exit_sell"] * SELL_FEE
+        wf = r["base_alpha_bp"] + r["direct_bp"] + r["carry_bp"] + r["cash_drag_bp"] + r["im_net_bp"] - r["net_bp"]
+        wf_ex = r["base_alpha_bp"] + r["direct_bp"] + r["carry_bp"] + r["cash_drag_bp"] + r["im_beta_bp"] - r["ex_bp"]
+        require(abs(wf) < 1e-8 and abs(wf_ex) < 1e-8, f"inactive waterfall error on {(date, arm)}")
+        r["slots_map"] = {}
+        r["head_orders"] = r["head_fills"] = r["tail_orders"] = r["tail_fills"] = 0
+        r["head_paid_fee_incl"] = r["tail_paid_fee_incl"] = 0.0
+        r["hf"] = {
+            "final_head_reserved": 0.0,
+            "final_tail_reserved": 0.0,
+            "final_active_reserved": 0.0,
+            "budget": 0.0,
+            "remaining_slack": 0.0,
+        }
+        acc.append(r)
+
+    require(set(accounts.keys()) == set(arm_cap_map.keys()), f"missing inactive arms in {root}")
+    return accounts
 
 
 def verify_pilot_prefix_5files(full_root, pilot_root):
@@ -239,8 +295,8 @@ def build_report(os_root, work_ro, cb_root, cr_root, rt_root, hl_root, mode, out
     v2_map = {v2_arm_name(tag): cap for tag, cap in ALL_SCALES}
     w2_map = {w2_arm_name(tag): cap for tag, cap in ALL_SCALES}
 
-    acc_b2_new = load_arms_with_caps(os_root, b2_new_map)
-    acc_b2_100 = load_arms_with_caps(cb_root, b2_100_map)
+    acc_b2_new = load_inactive_arms_with_caps(os_root, b2_new_map)
+    acc_b2_100 = load_inactive_arms_with_caps(cb_root, b2_100_map)
     acc_u2 = load_arms_with_caps(cr_root, u2_map)
     acc_v2 = load_arms_with_caps(rt_root, v2_map)
     acc_w2 = load_arms_with_caps(hl_root, w2_map)
