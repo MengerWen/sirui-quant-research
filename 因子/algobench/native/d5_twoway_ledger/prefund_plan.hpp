@@ -75,6 +75,7 @@ FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& 
                           unsigned pct,bool priority,double free_cash,double target,
                           int flow_mode=0,const std::vector<unsigned char>* flow_groups=nullptr,
                           bool inactive=false,int spare_mode=0){
+    using O=Reservation;
     if(spare_mode==6){
         if(flow_mode!=0||inactive||priority||pct!=2)
             throw std::runtime_error("Invalid lotrestore P2 configuration");
@@ -269,7 +270,6 @@ FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& 
         return p2;
     }
 
-    using O=Reservation;
     FrozenPlan plan;
     FrozenPlan ref_e2_plan;
     bool has_ref_e2=false;
