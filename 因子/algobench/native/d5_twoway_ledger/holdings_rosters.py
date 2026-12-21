@@ -17,6 +17,7 @@ import math
 from pathlib import Path
 import struct
 import sys
+import threading
 
 import numpy as np
 import pyarrow as pa
@@ -220,7 +221,17 @@ def load_wangly_minutes(
         "wangly rq1m manifest.json sha256 mismatch",
     )
 
+    local_state = threading.local()
+
+    def get_api():
+        client = getattr(local_state, "api", None)
+        if client is None:
+            client = NativeS3("wangly")
+            local_state.api = client
+        return client
+
     def fetch_day(day: str) -> tuple[str, list[tuple[str, float, float, float, float]], int]:
+        client = get_api()
         rows: list[tuple[str, float, float, float, float]] = []
         seen: set[str] = set()
         total_bytes = 0
@@ -228,7 +239,7 @@ def load_wangly_minutes(
             rel = f"stocks/XSHE/{bucket:03d}/{day}.parquet"
             rec = objects.get(rel)
             require(rec is not None, f"Missing minute object {rel}")
-            data = api.get(MINUTE_PREFIX + rel)
+            data = client.get(MINUTE_PREFIX + rel)
             require(
                 data is not None
                 and len(data) == rec["bytes"]
