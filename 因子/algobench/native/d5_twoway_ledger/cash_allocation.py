@@ -45,13 +45,15 @@ def payments(folders):
     return paid
 
 
-def confirm(r, prev, cash, total):
+def confirm(r, prev, cash, total, *, base_reserve=None):
     target = prev*cash/100
     spent = r["buy_spent"]
     before = total-spent
     free = r["opening_cash"]-r["opening_margin"]
     # 只扣窗口内所有买入与买费，任何同窗卖出均不得垫款。
-    available = max(0., min(target, free-before))
+    committed = before if base_reserve is None else base_reserve
+    require(before<=committed+1.e-6 and committed<=free+1.e-6, "base commitment")
+    available = max(0., min(target, free-committed))
     require(r["reverse_released"] == 0 and before >= -1e-6 and total <= free+1e-6, "prefunded buys")
     budget = min(available, r["buy_requested"])
     err = max(abs(r["buffer_available"]-available), abs(budget-r["buy_budget"]),
