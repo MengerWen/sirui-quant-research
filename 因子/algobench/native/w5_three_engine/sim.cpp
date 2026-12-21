@@ -135,6 +135,10 @@ struct Row : Daily {
     FrozenPlan plan;
     std::vector<Trade> fills;
 #endif
+#ifdef D5_HOLDINGS_AUDIT
+    std::vector<double> opening_old_snapshot;
+    std::vector<double> opening_delta_snapshot;
+#endif
     std::vector<BuySlot> slots;
     std::vector<SalesAudit> sale_audit;
     double index_sz{},eta_target{},eta_old{},smart_value{},trade_value{},base_flow{},carry_flow{},fresh_flow{},
@@ -354,6 +358,10 @@ public:
         book.avail=book.base;
         for(unsigned i=0;i<book.base.size();++i)smart_avail[i]=std::min(smart_qty[i],book.avail[i]);
         opening_old=book.avail;opening_smart=smart_avail;
+#ifdef D5_HOLDINGS_AUDIT
+        out.opening_old_snapshot=opening_old;
+        out.opening_delta_snapshot=delta;
+#endif
         std::fill(bought_today.begin(),bought_today.end(),0.);std::fill(sold_today.begin(),sold_today.end(),0.);std::fill(smart_sold_today.begin(),smart_sold_today.end(),0.);
 #ifdef D5_PREFUND
         out.plan=freeze_opening(*day,*ext,prices,cfg,a,opening_old,delta,ranks,nav,book.cash);

@@ -159,6 +159,9 @@ void selftest(){
 }
 #ifdef D5_LOT_AUDIT
 #include "lot_audit.hpp"
+#elif defined(D5_HOLDINGS_AUDIT)
+#include "prefund_probe.hpp"
+#include "holdings_audit.hpp"
 #elif defined(D5_PREFUND)
 #include "prefund_probe.hpp"
 #endif
@@ -169,6 +172,9 @@ int main(int argc,char** argv){
 #ifdef D5_PREFUND
             prefund_test();
 #endif
+#ifdef D5_HOLDINGS_AUDIT
+            holdings_test();
+#endif
             selftest();return 0;
         }
         if(argc<11||std::string_view(argv[9])!="--max-date"||std::string_view(argv[10])!=cutoff)
@@ -177,6 +183,9 @@ int main(int argc,char** argv){
 #ifdef D5_PREFUND
         unsigned sessions=0;
 #endif
+#ifdef D5_HOLDINGS_AUDIT
+        Paths rosters_path;
+#endif
         bool require_warmup=true,sz_only=false; unsigned min_periods=capacity_min_periods;
         for(int i=11;i<argc;++i) {
             const std::string_view flag=argv[i];
@@ -184,6 +193,9 @@ int main(int argc,char** argv){
             else if(flag=="--sz-only")sz_only=true;
 #ifdef D5_PREFUND
             else if(flag=="--prefund-days"&&i+1<argc)sessions=std::stoi(argv[++i]);
+#endif
+#ifdef D5_HOLDINGS_AUDIT
+            else if(flag=="--rosters"&&i+1<argc)rosters_path=argv[++i];
 #endif
             else if(flag=="--min-periods"&&i+1<argc){
                 const auto value=std::stoi(argv[++i]);
@@ -220,6 +232,9 @@ int main(int argc,char** argv){
         std::vector<std::vector<Row>> out(a.size());std::vector<std::string> errors(a.size());std::atomic<unsigned> next=0;
 #ifdef D5_LOT_AUDIT
         lot_audit(p,a,x,impact,sz_index,work,argv[7],out);
+#elif defined(D5_HOLDINGS_AUDIT)
+        if(!require_warmup||!sz_only||min_periods!=10)throw std::runtime_error("Prefund history");
+        holdings_run(p,a,x,impact,sz_index,work,argv[7],out,sessions,rosters_path);
 #elif defined(D5_PREFUND)
         if(!require_warmup||!sz_only||min_periods!=10)throw std::runtime_error("Prefund history");
         prefund_run(p,a,x,impact,sz_index,work,argv[7],out,sessions);
