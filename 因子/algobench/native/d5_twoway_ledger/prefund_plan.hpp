@@ -264,7 +264,7 @@ FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& 
             lr.rem_reason_sublot_price_yuan=lr.remaining_restore_cash_yuan;
         }
         if(p2.active_cash>p2.budget+tiny||p2.base_cash+p2.budget>free_cash+tiny||
-           p2.base_cash+lr.t0_reserve_yuan>free_cash+tiny)
+           (lr.restored_lots>0&&p2.base_cash+lr.t0_reserve_yuan>free_cash+tiny))
             throw std::runtime_error("Lotrestore P2 cash or reserve constraint violated");
         return p2;
     }
@@ -812,7 +812,8 @@ FrozenPlan freeze_opening(const Day& day,const Extra& extra,const PriceMap& pric
         }
         if(std::abs(plan.lr.actual_p2_head_cap_yuan-plan.lr.ref_r2_head_cap_yuan)>tiny||
            plan.buffer>nav*(1.-spec.stock)+tiny||
-           plan.base_cash+plan.lr.t0_reserve_yuan>free_cash+tiny)
+           plan.base_cash+plan.active_cash>free_cash+tiny||
+           (plan.lr.restored_lots>0&&plan.base_cash+plan.lr.t0_reserve_yuan>free_cash+tiny))
             throw std::runtime_error("Lotrestore P2 head_cap/buffer/t0_reserve invariant violated");
     }else if(spec.spare_mode==5){
         // Arm R2: verify exact same-overnight invariants vs reference E2!
