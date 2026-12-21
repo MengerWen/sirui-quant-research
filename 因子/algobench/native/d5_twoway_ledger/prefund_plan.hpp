@@ -44,12 +44,26 @@ struct ReserveFirstTelemetry {
     bool triggered{};
     bool operator==(const ReserveFirstTelemetry&)const=default;
 };
+struct LotRestoreTelemetry {
+    bool r2_triggered{};
+    double free_cash_yuan{}, target_yuan{};
+    double ref_e2_build_reserved_yuan{}, ref_r2_build_reserved_yuan{}, actual_p2_build_reserved_yuan{};
+    double ref_r2_head_cap_yuan{}, actual_p2_head_cap_yuan{};
+    double ref_r2_active_reserved_yuan{}, actual_p2_active_reserved_yuan{};
+    double t0_reserve_yuan{}, restore_budget_yuan{};
+    double eligible_nonhead_gap_yuan{}, head_trimmed_build_excluded_yuan{};
+    double restored_build_reserved_yuan{}, remaining_restore_cash_yuan{};
+    double remaining_eligible_nonhead_yuan{}, rem_reason_exhausted_nonhead_yuan{}, rem_reason_sublot_price_yuan{};
+    unsigned restored_lots{}, restored_slots{}, restored_from_zero_slots{}, restore_rounds{};
+    bool operator==(const LotRestoreTelemetry&)const=default;
+};
 struct FrozenPlan {
     std::vector<Reservation> orders;
     double base_cash{},buffer{},requested{},budget{},active_cash{};
     FlowTailTelemetry flow{};
     SpareLotTelemetry spare{};
     ReserveFirstTelemetry rf{};
+    LotRestoreTelemetry lr{};
     bool operator==(const FrozenPlan&)const=default;
 };
 struct OpeningResources {
@@ -61,6 +75,200 @@ FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& 
                           unsigned pct,bool priority,double free_cash,double target,
                           int flow_mode=0,const std::vector<unsigned char>* flow_groups=nullptr,
                           bool inactive=false,int spare_mode=0){
+    if(spare_mode==6){
+        if(flow_mode!=0||inactive||priority||pct!=2)
+            throw std::runtime_error("Invalid lotrestore P2 configuration");
+        const auto ref_e2=reserve_orders(resources,ranks,2,false,free_cash,target,0,nullptr,false,3);
+        const auto ref_r2=reserve_orders(resources,ranks,2,false,free_cash,target,0,nullptr,false,5);
+        FrozenPlan p2;
+        auto& lr=p2.lr;
+        lr.r2_triggered=ref_r2.rf.triggered;
+        lr.free_cash_yuan=free_cash;
+        lr.target_yuan=target;
+        lr.ref_e2_build_reserved_yuan=ref_e2.base_cash;
+        lr.ref_r2_build_reserved_yuan=ref_r2.base_cash;
+        lr.ref_r2_head_cap_yuan=ref_r2.rf.actual_head_cap_yuan;
+        lr.ref_r2_active_reserved_yuan=ref_r2.active_cash;
+        lr.t0_reserve_yuan=std::max(std::min(target,ref_r2.rf.actual_head_cap_yuan),ref_r2.active_cash);
+        lr.restore_budget_yuan=lr.r2_triggered?std::max(0.,free_cash-ref_r2.base_cash-lr.t0_reserve_yuan):0.;
+
+        const auto head_names=tails(ranks,2,false);
+        std::vector<bool> is_head(resources.size(),false);
+        for(unsigned idx:head_names)if(idx<is_head.size())is_head[idx]=true;
+
+        std::vector<double> e2_braw(resources.size(),0.),r2_braw(resources.size(),0.);
+        for(const auto& o:ref_e2.orders)if(o.kind==O::Build)e2_braw[o.id]+=o.raw;
+        for(const auto& o:ref_r2.orders)if(o.kind==O::Build)r2_braw[o.id]+=o.raw;
+
+        std::vector<double> p2_braw=r2_braw;
+        for(unsigned i=0;i<resources.size();++i){
+            const double diff=std::max(0.,e2_braw[i]-r2_braw[i]);
+            if(diff<=tiny)continue;
+            const double u=resources[i].limit*(1.+buy_fee);
+            if(is_head[i])lr.head_trimmed_build_excluded_yuan+=diff*u;
+            else lr.eligible_nonhead_gap_yuan+=diff*u;
+        }
+
+        if(lr.r2_triggered&&lr.restore_budget_yuan>0.){
+            double rem=lr.restore_budget_yuan;
+            double restored_cash=0.;
+            std::vector<bool> touched(resources.size(),false);
+            while(rem>0.){
+                bool progressed=false;
+                for(unsigned i=0;i<resources.size();++i){
+                    if(is_head[i])continue;
+                    if(p2_braw[i]+100.>e2_braw[i]+tiny)continue;
+                    const double u=resources[i].limit*(1.+buy_fee);
+                    if(u<=0.)continue;
+                    const double lot_cost=100.*u;
+                    if(lot_cost>rem+tiny)continue;
+                    if(ref_r2.base_cash+restored_cash+lot_cost>free_cash-lr.t0_reserve_yuan+tiny)continue;
+                    if(r2_braw[i]<=tiny&&p2_braw[i]<=tiny)++lr.restored_from_zero_slots;
+                    p2_braw[i]+=100.;
+                    rem=std::max(0.,rem-lot_cost);
+                    restored_cash+=lot_cost;
+                    ++lr.restored_lots;
+                    if(!touched[i]){touched[i]=true;++lr.restored_slots;}
+                    progressed=true;
+                }
+                if(!progressed)break;
+                ++lr.restore_rounds;
+            }
+            lr.restored_build_reserved_yuan=restored_cash;
+        }
+
+        // Rebuild full FrozenPlan in exact Repair -> Reduce -> Build -> Active order on fresh resources!
+        auto res_work=resources;
+        auto room_p2=[](const OpeningResources& b){
+            return b.limit>0 ? lots(std::min(b.history,b.depth)/b.limit) : 0.;
+        };
+        auto emit_p2=[&](O::Kind kind,unsigned i,double raw,double capacity,double alloc,bool h=false){
+            auto& b=res_work[i];
+            const bool buy=kind>=O::Build;
+            const double gross=raw*b.limit;
+            const double cash=buy?gross*(1.+buy_fee):0.;
+            if(raw<0||std::fmod(raw,100.)!=0.||gross>b.history+tiny||gross>b.depth+tiny||
+               (kind!=O::Build&&raw>b.old+tiny)||cash>alloc+tiny)
+                throw std::runtime_error("Lotrestore P2 unfunded or unpaired order");
+            p2.orders.push_back({kind,i,raw,b.limit,cash,b.old,b.history,b.depth,capacity,alloc,h});
+            b.history=std::max(0.,b.history-gross);
+            b.depth=std::max(0.,b.depth-gross);
+            if(kind!=O::Build)b.old=std::max(0.,b.old-raw);
+            if(kind==O::Build)p2.base_cash+=cash;
+            if(kind==O::Active)p2.active_cash+=cash;
+        };
+        for(auto kind:{O::Repair,O::Reduce}){
+            for(unsigned i=0;i<res_work.size();++i){
+                auto& b=res_work[i];
+                if(b.repair!=(kind==O::Repair))continue;
+                if(b.gap<0){
+                    const double raw=std::min(room_p2(b),lots(std::min(-b.gap,b.old)));
+                    if(raw>0)emit_p2(kind,i,raw,0.,0.);
+                }
+            }
+        }
+        for(unsigned i=0;i<res_work.size();++i){
+            if(p2_braw[i]>0.){
+                const double u=res_work[i].limit*(1.+buy_fee);
+                emit_p2(O::Build,i,p2_braw[i],0.,p2_braw[i]*u);
+            }
+        }
+        p2.buffer=std::max(0.,std::min(target,free_cash-p2.base_cash));
+        std::vector<double> pot_p2;
+        pot_p2.reserve(head_names.size());
+        double hcap_p2=0.;
+        for(unsigned i:head_names){
+            const auto& b=res_work[i];
+            const double raw=b.repair?0.:std::min(room_p2(b),lots(b.old));
+            pot_p2.push_back(raw);
+            p2.requested+=raw*b.limit*(1.+buy_fee);
+        }
+        hcap_p2=p2.requested;
+        p2.budget=std::min(p2.buffer,p2.requested);
+
+        // Run exact E2 Active head allocation (guaranteed identical to ref_r2!)
+        auto& sp=p2.spare;
+        sp.buffer_yuan=p2.buffer;
+        sp.budget=p2.budget;
+        sp.head_cap_yuan=hcap_p2;
+        sp.buffer_lt_head_cap=(p2.buffer+tiny<hcap_p2);
+        std::vector<double> unit_p2(head_names.size(),0.),orig_raw_p2(head_names.size(),0.),final_raw_p2(head_names.size(),0.);
+        for(unsigned j=0;j<head_names.size();++j){
+            const unsigned i=head_names[j];
+            const double a0=slot_budget(p2.budget,hcap_p2,head_names.size(),head_names.size(),j,false);
+            unit_p2[j]=res_work[i].limit*(1.+buy_fee);
+            const double bl=unit_p2[j]>0.?lots(a0/unit_p2[j]):0.;
+            orig_raw_p2[j]=unit_p2[j]>0.?std::min(pot_p2[j],bl):0.;
+            final_raw_p2[j]=orig_raw_p2[j];
+            const double orj=orig_raw_p2[j]*unit_p2[j];
+            sp.orig_active_reserved+=orj;
+            sp.orig_head_reserved+=orj;
+            const double cap_j=pot_p2[j]*unit_p2[j];
+            sp.head_cap_slack+=std::max(0.,a0-cap_j);
+            sp.head_round_slack+=std::max(0.,std::min(a0,cap_j)-orj);
+        }
+        sp.total_slack=std::max(0.,p2.budget-sp.orig_active_reserved);
+        const double hbud=std::min(p2.buffer,hcap_p2);
+        double hrem=std::max(0.,hbud-sp.orig_head_reserved);
+        std::vector<bool> htouch(head_names.size(),false);
+        while(hrem>0.){
+            bool prog=false;
+            for(size_t j=0;j<head_names.size();++j){
+                const double u=unit_p2[j];
+                if(u<=0.||final_raw_p2[j]+100.>pot_p2[j]+tiny)continue;
+                const double lc=100.*u;
+                if(lc>hrem+tiny||sp.orig_head_reserved+sp.head_added_reserved_yuan+lc>hbud+tiny)continue;
+                if(orig_raw_p2[j]==0.&&final_raw_p2[j]==0.)++sp.new_slots_from_zero;
+                final_raw_p2[j]+=100.;
+                hrem=std::max(0.,hrem-lc);
+                sp.head_added_reserved_yuan+=lc;
+                ++sp.head_added_lots;
+                if(!htouch[j]){htouch[j]=true;++sp.added_slots;}
+                prog=true;
+            }
+            if(!prog)break;
+            ++sp.rounds;
+        }
+        sp.added_lots=sp.head_added_lots;
+        sp.added_reserved_yuan=sp.head_added_reserved_yuan;
+        for(unsigned j=0;j<head_names.size();++j){
+            const double rj=final_raw_p2[j]*unit_p2[j];
+            sp.final_head_reserved+=rj;
+            emit_p2(O::Active,head_names[j],final_raw_p2[j],pot_p2[j]*unit_p2[j],rj,true);
+        }
+        sp.final_active_reserved=sp.final_head_reserved;
+        sp.remaining_slack=std::max(0.,p2.budget-sp.final_active_reserved);
+
+        p2.rf=ref_r2.rf;
+        p2.rf.actual_build_reserved_yuan=p2.base_cash;
+        p2.rf.build_cut_reserved_yuan=std::max(0.,ref_e2.base_cash-p2.base_cash);
+        p2.rf.actual_head_cap_yuan=hcap_p2;
+        p2.rf.actual_buffer_yuan=p2.buffer;
+
+        lr.actual_p2_build_reserved_yuan=p2.base_cash;
+        lr.actual_p2_head_cap_yuan=hcap_p2;
+        lr.actual_p2_active_reserved_yuan=p2.active_cash;
+        lr.remaining_restore_cash_yuan=std::max(0.,lr.restore_budget_yuan-lr.restored_build_reserved_yuan);
+        double rem_elig=0.;
+        for(unsigned i=0;i<resources.size();++i){
+            if(is_head[i])continue;
+            const double d=std::max(0.,e2_braw[i]-p2_braw[i]);
+            if(d>tiny)rem_elig+=d*resources[i].limit*(1.+buy_fee);
+        }
+        lr.remaining_eligible_nonhead_yuan=rem_elig;
+        if(rem_elig<=tiny){
+            lr.rem_reason_exhausted_nonhead_yuan=lr.remaining_restore_cash_yuan;
+            lr.rem_reason_sublot_price_yuan=0.;
+        }else{
+            lr.rem_reason_exhausted_nonhead_yuan=0.;
+            lr.rem_reason_sublot_price_yuan=lr.remaining_restore_cash_yuan;
+        }
+        if(p2.active_cash>p2.budget+tiny||p2.base_cash+p2.budget>free_cash+tiny||
+           p2.base_cash+lr.t0_reserve_yuan>free_cash+tiny)
+            throw std::runtime_error("Lotrestore P2 cash or reserve constraint violated");
+        return p2;
+    }
+
     using O=Reservation;
     FrozenPlan plan;
     FrozenPlan ref_e2_plan;
@@ -568,6 +776,45 @@ FrozenPlan freeze_opening(const Day& day,const Extra& extra,const PriceMap& pric
                 plan.spare.e_vs_c_abs_res_diff+=dres;
             }
         }
+    }else if(spec.spare_mode==6){
+        // Arm P2: hard same-overnight invariants vs ref_e2 and ref_r2!
+        const auto e2_ref=reserve_orders(resources,ranks,2,false,free_cash,nav*(1.-spec.stock),0,nullptr,false,3);
+        const auto r2_ref=reserve_orders(resources,ranks,2,false,free_cash,nav*(1.-spec.stock),0,nullptr,false,5);
+        if(!r2_ref.rf.triggered||plan.lr.restored_lots==0){
+            if(plan.orders!=r2_ref.orders||
+               std::abs(plan.base_cash-r2_ref.base_cash)>tiny||
+               std::abs(plan.budget-r2_ref.budget)>tiny||
+               std::abs(plan.active_cash-r2_ref.active_cash)>tiny)
+                throw std::runtime_error("Lotrestore P2 altered non-triggered or zero-restore day vs R2");
+        }
+        std::vector<Reservation> rr_p2,rr_r2,act_p2,act_r2;
+        const auto hnames=tails(ranks,2,false);
+        std::vector<bool> is_head(resources.size(),false);
+        for(unsigned idx:hnames)if(idx<is_head.size())is_head[idx]=true;
+        std::vector<double> e2_b(resources.size(),0.),r2_b(resources.size(),0.),p2_b(resources.size(),0.);
+        for(const auto& o:e2_ref.orders)if(o.kind==Reservation::Build)e2_b[o.id]+=o.raw;
+        for(const auto& o:r2_ref.orders){
+            if(o.kind==Reservation::Repair||o.kind==Reservation::Reduce)rr_r2.push_back(o);
+            else if(o.kind==Reservation::Build)r2_b[o.id]+=o.raw;
+            else if(o.kind==Reservation::Active)act_r2.push_back(o);
+        }
+        for(const auto& o:plan.orders){
+            if(o.kind==Reservation::Repair||o.kind==Reservation::Reduce)rr_p2.push_back(o);
+            else if(o.kind==Reservation::Build)p2_b[o.id]+=o.raw;
+            else if(o.kind==Reservation::Active)act_p2.push_back(o);
+        }
+        if(rr_p2!=rr_r2)throw std::runtime_error("Lotrestore P2 altered Repair/Reduce vs R2");
+        if(act_p2!=act_r2)throw std::runtime_error("Lotrestore P2 altered Active head orders vs R2");
+        for(unsigned i=0;i<resources.size();++i){
+            if(is_head[i]&&std::abs(p2_b[i]-r2_b[i])>tiny)
+                throw std::runtime_error("Lotrestore P2 altered head-stock Build vs R2");
+            if(p2_b[i]<r2_b[i]-tiny||p2_b[i]>e2_b[i]+tiny)
+                throw std::runtime_error("Lotrestore P2 Build outside [R2, E2] bounds or added new name");
+        }
+        if(std::abs(plan.lr.actual_p2_head_cap_yuan-plan.lr.ref_r2_head_cap_yuan)>tiny||
+           plan.buffer>nav*(1.-spec.stock)+tiny||
+           plan.base_cash+plan.lr.t0_reserve_yuan>free_cash+tiny)
+            throw std::runtime_error("Lotrestore P2 head_cap/buffer/t0_reserve invariant violated");
     }else if(spec.spare_mode==5){
         // Arm R2: verify exact same-overnight invariants vs reference E2!
         const auto e2_ref=reserve_orders(resources,ranks,2,false,free_cash,nav*(1.-spec.stock),0,nullptr,false,3);
