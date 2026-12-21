@@ -21,10 +21,16 @@ struct FlowTailTelemetry {
     bool operator==(const FlowTailTelemetry&)const=default;
 };
 struct SpareLotTelemetry {
-    double budget{}, orig_active_reserved{}, orig_head_reserved{}, orig_tail_reserved{};
+    double buffer_yuan{}, budget{}, head_cap_yuan{}, orig_active_reserved{}, orig_head_reserved{}, orig_tail_reserved{};
     double total_slack{}, head_cap_slack{}, head_round_slack{}, tail_cap_slack{}, tail_round_slack{};
     unsigned added_lots{}, added_slots{}, new_slots_from_zero{}, rounds{};
     double added_reserved_yuan{}, remaining_slack{}, final_active_reserved{};
+    double final_head_reserved{}, final_tail_reserved{};
+    unsigned head_added_lots{}, tail_added_lots{};
+    double head_added_reserved_yuan{}, tail_budget_yuan{}, tail_init_reserved_yuan{}, tail_added_reserved_yuan{};
+    unsigned e_vs_c_diff_slots{};
+    double e_vs_c_abs_raw_diff{}, e_vs_c_abs_res_diff{};
+    bool buffer_lt_head_cap{};
     bool operator==(const SpareLotTelemetry&)const=default;
 };
 struct FrozenPlan {
@@ -227,13 +233,21 @@ FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& 
             throw std::runtime_error("Flow tail allocation conservation violated");
     }
 
-    if(spare_mode!=0&&(flow_mode!=0||inactive||!priority||pct!=5))
-        throw std::runtime_error("Spare-lot reallocation requires priority2_5 active baseline");
+    if(spare_mode!=0){
+        const bool valid_bc=(spare_mode==1||spare_mode==2)&&flow_mode==0&&!inactive&&priority&&pct==5;
+        const bool valid_e=(spare_mode==3)&&flow_mode==0&&!inactive&&!priority&&pct==2;
+        const bool valid_f=(spare_mode==4)&&flow_mode==0&&!inactive&&priority&&pct==5;
+        if(!valid_bc&&!valid_e&&!valid_f)
+            throw std::runtime_error("Invalid spare_mode / allocation design combination");
+    }
 
     // Pre-order original integer-lot requests, fee-inclusive reservations, and 4-way slack breakdown.
     std::vector<double> unit(names.size(),0.),orig_raw(names.size(),0.),orig_res(names.size(),0.);
     auto& sp=plan.spare;
+    sp.buffer_yuan=plan.buffer;
     sp.budget=plan.budget;
+    sp.head_cap_yuan=head_cap;
+    sp.buffer_lt_head_cap=(plan.buffer+tiny<head_cap);
     for(unsigned j=0;j<names.size();++j){
         const unsigned i=names[j];
         unit[j]=resources[i].limit*(1.+buy_fee);
@@ -271,8 +285,8 @@ FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& 
 
     std::vector<double> final_raw=orig_raw;
     std::vector<double> final_alloc=alloc;
-    double rem_slack=sp.total_slack;
-    if(spare_mode!=0&&rem_slack>0.&&!names.empty()){
+    if((spare_mode==1||spare_mode==2)&&sp.total_slack>0.&&!names.empty()){
+        double rem_slack=sp.total_slack;
         const size_t j_begin=(spare_mode==1)?head:0;
         const size_t j_end=(spare_mode==1)?names.size():head;
         std::vector<bool> touched(names.size(),false);
@@ -290,18 +304,95 @@ FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& 
                 rem_slack=std::max(0.,rem_slack-lot_cost);
                 sp.added_reserved_yuan+=lot_cost;
                 ++sp.added_lots;
+                if(j<head){++sp.head_added_lots;sp.head_added_reserved_yuan+=lot_cost;}
+                else{++sp.tail_added_lots;sp.tail_added_reserved_yuan+=lot_cost;}
                 if(!touched[j]){touched[j]=true;++sp.added_slots;}
                 progressed=true;
             }
             if(!progressed)break;
             ++sp.rounds;
         }
-        for(unsigned j=0;j<names.size();++j){
-            final_alloc[j]=final_raw[j]*unit[j];
+        for(unsigned j=0;j<names.size();++j)final_alloc[j]=final_raw[j]*unit[j];
+    }else if((spare_mode==3||spare_mode==4)&&!names.empty()){
+        // Arm E (spare_mode==3, pct==2): head-only round-robin within head_budget = min(buffer, head_cap).
+        // Arm F (spare_mode==4, pct==5): exact bit-copy of Arm E head, then residual (plan.budget - E_head_reserved)
+        // allocated to tail (equal-split floor/cap, then D4b round-robin +100 shares).
+        const double head_budget=std::min(plan.buffer,head_cap);
+        double head_rem=std::max(0.,head_budget-sp.orig_head_reserved);
+        std::vector<bool> touched(names.size(),false);
+        while(head_rem>0.){
+            bool progressed=false;
+            for(size_t j=0;j<head;++j){
+                const double u=unit[j];
+                if(u<=0.)continue;
+                if(final_raw[j]+100.>potential[j]+tiny)continue;
+                const double lot_cost=100.*u;
+                if(lot_cost>head_rem+tiny)continue;
+                if(sp.orig_head_reserved+sp.head_added_reserved_yuan+lot_cost>head_budget+tiny)continue;
+                if(orig_raw[j]==0.&&final_raw[j]==0.)++sp.new_slots_from_zero;
+                final_raw[j]+=100.;
+                head_rem=std::max(0.,head_rem-lot_cost);
+                sp.head_added_reserved_yuan+=lot_cost;
+                ++sp.head_added_lots;
+                if(!touched[j]){touched[j]=true;++sp.added_slots;}
+                progressed=true;
+            }
+            if(!progressed)break;
+            ++sp.rounds;
         }
+        const double e_head_reserved=sp.orig_head_reserved+sp.head_added_reserved_yuan;
+        if(spare_mode==3){
+            sp.added_lots=sp.head_added_lots;
+            sp.added_reserved_yuan=sp.head_added_reserved_yuan;
+        }else{
+            // Arm F tail residual: equal-split floor/cap, then D4b descending round-robin +100 shares.
+            const size_t tail_n=names.size()>head?names.size()-head:0;
+            const double tail_budget=std::max(0.,plan.budget-e_head_reserved);
+            sp.tail_budget_yuan=tail_budget;
+            const double tail_eq=tail_n>0?tail_budget/double(tail_n):0.;
+            double tail_init_res=0.;
+            for(size_t j=head;j<names.size();++j){
+                const double u=unit[j];
+                const double r0=u>0.?std::min(potential[j],lots(tail_eq/u)):0.;
+                final_raw[j]=r0;
+                tail_init_res+=r0*u;
+            }
+            sp.tail_init_reserved_yuan=tail_init_res;
+            double tail_rem=std::max(0.,tail_budget-tail_init_res);
+            while(tail_rem>0.&&tail_n>0){
+                bool progressed=false;
+                for(size_t j=head;j<names.size();++j){
+                    const double u=unit[j];
+                    if(u<=0.)continue;
+                    if(final_raw[j]+100.>potential[j]+tiny)continue;
+                    const double lot_cost=100.*u;
+                    if(lot_cost>tail_rem+tiny)continue;
+                    if(e_head_reserved+tail_init_res+sp.tail_added_reserved_yuan+lot_cost>plan.budget+tiny)continue;
+                    if(final_raw[j]==0.)++sp.new_slots_from_zero;
+                    final_raw[j]+=100.;
+                    tail_rem=std::max(0.,tail_rem-lot_cost);
+                    sp.tail_added_reserved_yuan+=lot_cost;
+                    ++sp.tail_added_lots;
+                    if(!touched[j]){touched[j]=true;++sp.added_slots;}
+                    progressed=true;
+                }
+                if(!progressed)break;
+                ++sp.rounds;
+            }
+            sp.added_lots=sp.head_added_lots+sp.tail_added_lots;
+            sp.added_reserved_yuan=(e_head_reserved+tail_init_res+sp.tail_added_reserved_yuan)-sp.orig_active_reserved;
+        }
+        for(unsigned j=0;j<names.size();++j)final_alloc[j]=final_raw[j]*unit[j];
     }
-    sp.remaining_slack=std::max(0.,plan.budget-(sp.orig_active_reserved+sp.added_reserved_yuan));
-    sp.final_active_reserved=sp.orig_active_reserved+sp.added_reserved_yuan;
+    sp.final_head_reserved=0.;
+    sp.final_tail_reserved=0.;
+    for(unsigned j=0;j<names.size();++j){
+        const double res_j=final_raw[j]*unit[j];
+        if(j<head)sp.final_head_reserved+=res_j;
+        else sp.final_tail_reserved+=res_j;
+    }
+    sp.final_active_reserved=sp.final_head_reserved+sp.final_tail_reserved;
+    sp.remaining_slack=std::max(0.,plan.budget-sp.final_active_reserved);
 
     for(unsigned j=0;j<names.size();++j){
         const unsigned i=names[j];
@@ -347,7 +438,7 @@ FrozenPlan freeze_opening(const Day& day,const Extra& extra,const PriceMap& pric
         if(plan.orders!=ref_non_active||std::abs(plan.base_cash-active_ref.base_cash)>tiny||
            std::abs(plan.buffer-active_ref.buffer)>tiny)
             throw std::runtime_error("Inactive account altered non-Active base/repair orders on same overnight state");
-    }else if(spec.spare_mode!=0){
+    }else if(spec.spare_mode==1||spec.spare_mode==2){
         const auto baseline_a=reserve_orders(resources,ranks,spec.pct,spec.priority2,free_cash,
                                              nav*(1.-spec.stock),0,nullptr,false,0);
         if(plan.orders.size()!=baseline_a.orders.size()||
@@ -373,6 +464,47 @@ FrozenPlan freeze_opening(const Day& day,const Extra& extra,const PriceMap& pric
                     throw std::runtime_error("Spare-lot Arm C altered tail order on same overnight state");
             }
         }
+    }else if(spec.spare_mode==3){
+        // Arm E: verify non-squeeze vs equal_2_c3 AND record exact same-overnight head comparison vs v14 Arm C!
+        const auto eq2_base=reserve_orders(resources,ranks,2,false,free_cash,nav*(1.-spec.stock),0,nullptr,false,0);
+        if(plan.orders.size()!=eq2_base.orders.size()||
+           std::abs(plan.base_cash-eq2_base.base_cash)>tiny||
+           std::abs(plan.buffer-eq2_base.buffer)>tiny||
+           std::abs(plan.budget-eq2_base.budget)>tiny)
+            throw std::runtime_error("Headfirst Arm E altered base/budget vs equal_2 on same overnight state");
+        for(size_t k=0;k<plan.orders.size();++k){
+            const auto& o=plan.orders[k];
+            const auto& a=eq2_base.orders[k];
+            if(o.kind!=Reservation::Active){
+                if(!(o==a))throw std::runtime_error("Headfirst Arm E altered non-Active order on same overnight state");
+            }else{
+                if(o.id!=a.id||!o.head||o.raw<a.raw-tiny||o.reserved<a.reserved-tiny)
+                    throw std::runtime_error("Headfirst Arm E squeezed equal_2 head order on same overnight state");
+            }
+        }
+        const auto c_ref=reserve_orders(resources,ranks,5,true,free_cash,nav*(1.-spec.stock),0,nullptr,false,2);
+        std::vector<Reservation> e_head,c_head;
+        for(const auto& o:plan.orders)if(o.kind==Reservation::Active)e_head.push_back(o);
+        for(const auto& o:c_ref.orders)if(o.kind==Reservation::Active&&o.head)c_head.push_back(o);
+        if(e_head.size()!=c_head.size())throw std::runtime_error("Headfirst E vs C head count mismatch");
+        for(size_t k=0;k<e_head.size();++k){
+            if(e_head[k].id!=c_head[k].id)throw std::runtime_error("Headfirst E vs C head id mismatch");
+            const double dr=std::abs(e_head[k].raw-c_head[k].raw);
+            const double dres=std::abs(e_head[k].reserved-c_head[k].reserved);
+            if(dr>tiny||dres>tiny){
+                ++plan.spare.e_vs_c_diff_slots;
+                plan.spare.e_vs_c_abs_raw_diff+=dr;
+                plan.spare.e_vs_c_abs_res_diff+=dres;
+            }
+        }
+    }else if(spec.spare_mode==4){
+        // Arm F: same-overnight head MUST be 100% bit-for-bit identical to Arm E!
+        const auto e_ref=reserve_orders(resources,ranks,2,false,free_cash,nav*(1.-spec.stock),0,nullptr,false,3);
+        if(plan.orders.size()<e_ref.orders.size()||
+           std::abs(plan.base_cash-e_ref.base_cash)>tiny||
+           std::abs(plan.buffer-e_ref.buffer)>tiny||
+           !std::equal(e_ref.orders.begin(),e_ref.orders.end(),plan.orders.begin()))
+            throw std::runtime_error("Headfirst Arm F head or base orders differ from Arm E on same overnight state");
     }else if(spec.priority2){
         const auto separate=reserve_orders(resources,ranks,2,false,free_cash,nav*(1.-spec.stock));
         if(plan.orders.size()<separate.orders.size()||

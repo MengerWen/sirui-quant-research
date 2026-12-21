@@ -46,17 +46,21 @@ std::vector<Spec> specs(const Paths& path){
             a.inactive=extra=="inactive";
             a.priority2=extra=="priority2"||extra=="priority2_flowA"||extra=="priority2_flowB"||
                         extra=="priority2_flowC"||extra=="priority2_flowD"||
-                        extra=="priority2_spareB"||extra=="priority2_spareC";
+                        extra=="priority2_spareB"||extra=="priority2_spareC"||
+                        extra=="priority2_headfirstF";
             if(extra=="priority2_flowA")a.flow_mode=0;
             else if(extra=="priority2_flowB")a.flow_mode=1;
             else if(extra=="priority2_flowC")a.flow_mode=2;
             else if(extra=="priority2_flowD")a.flow_mode=3;
             else if(extra=="priority2_spareB")a.spare_mode=1;
             else if(extra=="priority2_spareC")a.spare_mode=2;
+            else if(extra=="equal_headfirstE")a.spare_mode=3;
+            else if(extra=="priority2_headfirstF")a.spare_mode=4;
             a.prior_normal=extra=="normal"||extra=="normal_clear0934";
             a.clear0934=extra=="clear0934"||extra=="normal_clear0934";
-            if((!a.inactive&&!a.priority2&&!a.prior_normal&&!a.clear0934&&extra!="equal")||
-               (a.priority2&&a.pct!=5))throw std::runtime_error("D5 unknown allocation design");
+            if((!a.inactive&&!a.priority2&&!a.prior_normal&&!a.clear0934&&extra!="equal"&&extra!="equal_headfirstE")||
+               (a.priority2&&a.pct!=5)||(extra=="equal_headfirstE"&&a.pct!=2))
+                throw std::runtime_error("D5 unknown allocation design");
             a.audit_slots=!a.inactive;
         }
         a.d5=true;a.channel=ch=="close";a.signal=a.channel;a.sz_only=scope=="sz";a.pre_pool=pool=="pre";
@@ -177,6 +181,7 @@ void selftest(){
 #include "exitcapacity_audit.hpp"
 #include "cashfive_audit.hpp"
 #include "sparelot_audit.hpp"
+#include "headfirst_audit.hpp"
 #elif defined(D5_PREFUND)
 #include "prefund_probe.hpp"
 #endif
@@ -196,6 +201,7 @@ int main(int argc,char** argv){
             exitcapacity_test();
             cashfive_test();
             sparelot_test();
+            headfirst_test();
 #endif
             selftest();return 0;
         }
@@ -214,6 +220,7 @@ int main(int argc,char** argv){
         bool exitcapacity_mode=false;
         bool cashfive_mode=false;
         bool sparelot_mode=false;
+        bool headfirst_mode=false;
 #endif
         bool require_warmup=true,sz_only=false; unsigned min_periods=capacity_min_periods;
         for(int i=11;i<argc;++i) {
@@ -232,6 +239,7 @@ int main(int argc,char** argv){
             else if(flag=="--exitcapacity")exitcapacity_mode=true;
             else if(flag=="--cashfive")cashfive_mode=true;
             else if(flag=="--sparelot")sparelot_mode=true;
+            else if(flag=="--headfirst")headfirst_mode=true;
 #endif
             else if(flag=="--min-periods"&&i+1<argc){
                 const auto value=std::stoi(argv[++i]);
@@ -273,7 +281,11 @@ int main(int argc,char** argv){
         holdings_run(p,a,x,impact,sz_index,work,argv[7],out,sessions,rosters_path);
 #elif defined(D5_FLOWACCOUNT)
         if(!require_warmup||!sz_only||min_periods!=10)throw std::runtime_error("Prefund history");
-        if(sparelot_mode){
+        if(headfirst_mode){
+            if(sparelot_mode||cashfive_mode||exitcapacity_mode||cashbridge_mode||!flow_groups_path.empty())
+                throw std::runtime_error("Cannot combine --headfirst with other audit modes");
+            headfirst_run(p,a,x,impact,sz_index,work,argv[7],out,sessions,workers);
+        }else if(sparelot_mode){
             if(cashfive_mode||exitcapacity_mode||cashbridge_mode||!flow_groups_path.empty())
                 throw std::runtime_error("Cannot combine --sparelot with other audit modes");
             sparelot_run(p,a,x,impact,sz_index,work,argv[7],out,sessions,workers);
