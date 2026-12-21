@@ -39,14 +39,15 @@ void restorescale_test() {
             expect(p2.base_cash == r2.base_cash && p2.active_cash == r2.active_cash, "scale zero-gap: cash parity");
         }
 
-        // 2. Crowded day: integer-lot truncation at smaller scale (e.g., 20M/30M/50M/100M) leaves
-        //    unspent restore_budget; P2 restores non-head Build in ascending security order while
-        //    keeping Active head orders & head-stock Build 100% bit-identical to R2!
+        // 2. Crowded day across all 4 scales (0.2x, 0.3x, 0.5x, 1.0x):
+        //    E2 Build crowds free_cash -> R2 trims Build (including head slot 0) -> P2 restores
+        //    non-head Build lots in ascending security order while keeping Active head orders &
+        //    head-stock Build 100% bit-identical to R2!
         {
             std::vector<OpeningResources> b(N, {10.0, 1.e7, 1.e7, 2000.0 * sc, 0.0, false});
-            b[0].gap = 200.0; // Head stock Build (trimmed by R2, MUST be excluded from P2 restore!)
-            b[0].depth = std::max(5000.0, 21500.0 * sc);
-            for (unsigned i = 10; i < 20; ++i) b[i].gap = 100.0;
+            b[0].gap = 400.0; // Head stock Build (positive in E2, trimmed to 0 in R2, MUST stay excluded in P2!)
+            for (unsigned i = 10; i < 15; ++i) b[i].gap = 100.0;
+            b[15].gap = 2000.0; // Large non-head Build so E2 always crowds buffer < target across all 4 scales
             b[20].limit = 90.0; // Expensive 1-lot = 9000.81
             b[20].gap = 100.0;
             b[21].gap = 100.0;
@@ -56,7 +57,7 @@ void restorescale_test() {
             const auto p2 = reserve_orders(b, v, 2, false, free_cash, target, 0, nullptr, false, 6);
             expect(p2.lr.r2_triggered, "scale crowded day triggers R2/P2");
             expect(p2.lr.head_trimmed_build_excluded_yuan > 0.0, "scale head Build excluded");
-            expect(p2.lr.restored_lots > 0, "scale P2 restores non-head lots");
+            expect(p2.lr.restored_lots == 3, "scale P2 restores 3 non-head lots (3000.27 <= 3499.82)");
             expect(p2.base_cash + p2.lr.t0_reserve_yuan <= free_cash + tiny, "scale P2 respects t0_reserve");
             std::vector<Reservation> act_r2, act_p2;
             double b0_r2 = 0.0, b0_p2 = 0.0;
