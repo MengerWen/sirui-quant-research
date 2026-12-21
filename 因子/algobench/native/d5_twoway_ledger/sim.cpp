@@ -182,6 +182,7 @@ void selftest(){
 #include "cashfive_audit.hpp"
 #include "sparelot_audit.hpp"
 #include "headfirst_audit.hpp"
+#include "headcash_audit.hpp"
 #elif defined(D5_PREFUND)
 #include "prefund_probe.hpp"
 #endif
@@ -202,6 +203,7 @@ int main(int argc,char** argv){
             cashfive_test();
             sparelot_test();
             headfirst_test();
+            headcash_test();
 #endif
             selftest();return 0;
         }
@@ -221,6 +223,7 @@ int main(int argc,char** argv){
         bool cashfive_mode=false;
         bool sparelot_mode=false;
         bool headfirst_mode=false;
+        bool headcash_mode=false;
 #endif
         bool require_warmup=true,sz_only=false; unsigned min_periods=capacity_min_periods;
         for(int i=11;i<argc;++i) {
@@ -240,6 +243,7 @@ int main(int argc,char** argv){
             else if(flag=="--cashfive")cashfive_mode=true;
             else if(flag=="--sparelot")sparelot_mode=true;
             else if(flag=="--headfirst")headfirst_mode=true;
+            else if(flag=="--headcash")headcash_mode=true;
 #endif
             else if(flag=="--min-periods"&&i+1<argc){
                 const auto value=std::stoi(argv[++i]);
@@ -281,7 +285,11 @@ int main(int argc,char** argv){
         holdings_run(p,a,x,impact,sz_index,work,argv[7],out,sessions,rosters_path);
 #elif defined(D5_FLOWACCOUNT)
         if(!require_warmup||!sz_only||min_periods!=10)throw std::runtime_error("Prefund history");
-        if(headfirst_mode){
+        if(headcash_mode){
+            if(headfirst_mode||sparelot_mode||cashfive_mode||exitcapacity_mode||cashbridge_mode||!flow_groups_path.empty())
+                throw std::runtime_error("Cannot combine --headcash with other audit modes");
+            headcash_run(p,a,x,impact,sz_index,work,argv[7],out,sessions,workers);
+        }else if(headfirst_mode){
             if(sparelot_mode||cashfive_mode||exitcapacity_mode||cashbridge_mode||!flow_groups_path.empty())
                 throw std::runtime_error("Cannot combine --headfirst with other audit modes");
             headfirst_run(p,a,x,impact,sz_index,work,argv[7],out,sessions,workers);
