@@ -1,4 +1,8 @@
 #include "feed.hpp"
+#include <cstdio>
+#include <fcntl.h>
+#include <fstream>
+#include <unistd.h>
 
 namespace opening {
 constexpr double budget=100000, buy_fee=.00009, sell_fee=.00059;
@@ -145,13 +149,336 @@ void replay(const Feed& f,int t,int lag,bool receipt,int ack,Totals& stats) {
 }
 
 using Groups=std::map<string,Totals>;
+constexpr std::pair<int,int> kClockPairs[]={
+    {32,47},{32,48},{33,47},{33,48},{35,50},{35,51},{36,50},{36,51},{32,50},{33,50}
+};
+Totals init_active_totals() {
+    Totals s;
+    for (const char* k : {"intents","no_decision_snapshot","no_arrival_snapshot","no_exit_snapshot",
+                          "no_exit_bid","no_offer","no_bid","active_buy","active_sell","active_gross",
+                          "active_fees","active_net","active_unfilled","active_partial","active_closed",
+                          "active_open","active_open_cost","active_open_shares","active_yuan_minutes"})
+        s[k] = 0.0;
+    return s;
+}
+Totals init_passive_totals() {
+    Totals s = init_active_totals();
+    for (const char* k : {"posted","abandon_buy","abandon_sell","abandon_gross","abandon_fees",
+                          "abandon_net","abandon_unfilled","abandon_partial","abandon_closed",
+                          "abandon_open","abandon_open_cost","abandon_open_shares","abandon_yuan_minutes",
+                          "timeout_incomplete","timeout_zero","immediate_full","immediate_partial",
+                          "crossed_fill","delta_gross","delta_fees","delta_net","delta_open_cost",
+                          "delta_open_shares","delta_buy","delta_yuan_minutes",
+                          "common_closed_shares","abandon_extra_closed_shares","active_extra_closed_shares",
+                          "common_open_shares","abandon_extra_open_shares","active_extra_open_shares",
+                          "common_closed_gross","common_closed_fees","common_closed_net",
+                          "abandon_extra_closed_gross","abandon_extra_closed_fees","abandon_extra_closed_net",
+                          "active_extra_closed_gross","active_extra_closed_fees","active_extra_closed_net",
+                          "open_fee_diff_fees","open_fee_diff_net",
+                          "both_flat_count","both_flat_delta_net","any_open_count","any_open_delta_net"})
+        s[k] = 0.0;
+    for (const string& b : {"both_filled","abandon_only","active_only","neither_filled"}) {
+        for (const char* suf : {"_count","_delta_gross","_delta_fees","_delta_net","_delta_open_cost",
+                                "_abandon_open","_active_open"})
+            s[b + suf] = 0.0;
+    }
+    return s;
+}
 void split_clocks(const Feed& f,Groups& rows) {
-    constexpr std::pair<int,int> pairs[]={
-        {32,47},{32,48},{33,47},{33,48},{35,50},{35,51},{36,50},{36,51},{32,50},{33,50}
-    };
-    for (auto [start,end]:pairs) for (int lag:{0,5000}) {
+    for (auto [start,end]:kClockPairs) for (int lag:{0,5000}) {
         auto key=std::to_string(start)+"_"+std::to_string(end)+"_"+std::to_string(lag);
         active_order(f,(540+start)*60000,(540+end)*60000,lag,true,rows[key]);
+    }
+}
+
+void passive_0935(const Feed& f, int lag, Totals& stats) {
+    constexpr int t = 575 * 60000;
+    constexpr int exit_time = 590 * 60000;
+    const Book decision = visible(f, t, true);
+    const Book exit_view = visible(f, exit_time, true);
+    const int placed = t + lag;
+    const int end = placed + intent::wait_ms;
+    const Book arrival = intent::asof(f.books, placed);
+    const Book terminal = exit_view.bids[0].price > 0 ? intent::asof(f.books, exit_time + lag) : Book{};
+    ++stats["intents"];
+    stats["no_decision_snapshot"] += decision.time == 0;
+    stats["no_arrival_snapshot"] += arrival.time == 0;
+    stats["no_exit_snapshot"] += exit_view.time == 0;
+    stats["no_exit_bid"] += terminal.bids[0].price <= 0;
+    const double ask = decision.asks[0].price, bid = decision.bids[0].price;
+    stats["no_offer"] += ask <= 0;
+    stats["no_bid"] += bid <= 0;
+    const double target = ask > 0 ? lot(budget / (ask * (1 + buy_fee))) : 0;
+
+    const auto take = buy(arrival, target, budget);
+    const auto active = position(take, terminal, take.amount * 15.0);
+    active.add(stats, "active", target);
+
+    const bool sent = target > 0 && bid > 0;
+    stats["posted"] += sent;
+    const auto immediate = sent ? buy(arrival, target, budget, bid) : Fill{};
+    int cross = end + 1;
+    if (sent && immediate.shares < target) {
+        for (auto tr : f.trades) {
+            if (tr.time > placed && tr.time <= end && tr.price < bid - 1e-8)
+                cross = std::min(cross, tr.time);
+        }
+    }
+    const bool missed = sent && immediate.shares < target && cross > end;
+    const bool zero_timeout = missed && immediate.shares == 0;
+    const double crossed = cross <= end ? target - immediate.shares : 0;
+    const Fill resting = combine(immediate, {crossed, crossed * bid});
+    const double time_value = immediate.amount * 15.0 + crossed * bid * (placed + hold - cross) / 60000.0;
+    const auto abandon = position(resting, terminal, time_value);
+    abandon.add(stats, "abandon", target);
+    stats["timeout_incomplete"] += missed;
+    stats["timeout_zero"] += zero_timeout;
+    stats["immediate_full"] += sent && immediate.shares == target;
+    stats["immediate_partial"] += sent && immediate.shares > 0 && immediate.shares < target;
+    stats["crossed_fill"] += crossed > 0;
+
+    const double d_gross = abandon.gross - active.gross;
+    const double d_fees = abandon.fees - active.fees;
+    const double d_net = abandon.net() - active.net();
+    const double d_open_cost = abandon.open_cost - active.open_cost;
+    const double d_open_shares = (abandon.entry.shares - abandon.exit.shares) - (active.entry.shares - active.exit.shares);
+    stats["delta_gross"] += d_gross;
+    stats["delta_fees"] += d_fees;
+    stats["delta_net"] += d_net;
+    stats["delta_open_cost"] += d_open_cost;
+    stats["delta_open_shares"] += d_open_shares;
+    stats["delta_buy"] += abandon.entry.amount - active.entry.amount;
+    stats["delta_yuan_minutes"] += abandon.minutes - active.minutes;
+
+    const double qa = active.entry.shares, sa = active.exit.shares, oa = qa - sa;
+    const double qp = abandon.entry.shares, sp = abandon.exit.shares, op = qp - sp;
+    const double pa = qa > 0 ? active.entry.amount / qa : 0.0;
+    const double pp = qp > 0 ? abandon.entry.amount / qp : 0.0;
+    const double sc = std::min(sp, sa);
+    const double sp_ex = sp - sc;
+    const double sa_ex = sa - sc;
+    const double xp_ex = sp > sa ? (abandon.exit.amount - active.exit.amount) : 0.0;
+    const double xa_ex = sa > sp ? (active.exit.amount - abandon.exit.amount) : 0.0;
+
+    const double common_closed_gross = sc * (pa - pp);
+    const double common_closed_fees = sc * (pp - pa) * buy_fee;
+    const double common_closed_net = common_closed_gross - common_closed_fees;
+
+    const double abandon_extra_closed_gross = xp_ex - sp_ex * pp;
+    const double abandon_extra_closed_fees = sp_ex * pp * buy_fee + xp_ex * sell_fee;
+    const double abandon_extra_closed_net = abandon_extra_closed_gross - abandon_extra_closed_fees;
+
+    const double active_extra_closed_gross = -(xa_ex - sa_ex * pa);
+    const double active_extra_closed_fees = -(sa_ex * pa * buy_fee + xa_ex * sell_fee);
+    const double active_extra_closed_net = active_extra_closed_gross - active_extra_closed_fees;
+
+    const double open_fee_diff_fees = (abandon.open_cost - active.open_cost) * buy_fee;
+    const double open_fee_diff_net = -open_fee_diff_fees;
+
+    check(std::abs((common_closed_gross + abandon_extra_closed_gross + active_extra_closed_gross) - d_gross) < 1e-6,
+          "reconcile gross identity");
+    check(std::abs((common_closed_fees + abandon_extra_closed_fees + active_extra_closed_fees + open_fee_diff_fees) - d_fees) < 1e-6,
+          "reconcile fees identity");
+    check(std::abs((common_closed_net + abandon_extra_closed_net + active_extra_closed_net + open_fee_diff_net) - d_net) < 1e-6,
+          "reconcile net identity");
+
+    stats["common_closed_shares"] += sc;
+    stats["abandon_extra_closed_shares"] += sp_ex;
+    stats["active_extra_closed_shares"] += sa_ex;
+    stats["common_open_shares"] += std::min(op, oa);
+    stats["abandon_extra_open_shares"] += std::max(0.0, op - oa);
+    stats["active_extra_open_shares"] += std::max(0.0, oa - op);
+
+    stats["common_closed_gross"] += common_closed_gross;
+    stats["common_closed_fees"] += common_closed_fees;
+    stats["common_closed_net"] += common_closed_net;
+    stats["abandon_extra_closed_gross"] += abandon_extra_closed_gross;
+    stats["abandon_extra_closed_fees"] += abandon_extra_closed_fees;
+    stats["abandon_extra_closed_net"] += abandon_extra_closed_net;
+    stats["active_extra_closed_gross"] += active_extra_closed_gross;
+    stats["active_extra_closed_fees"] += active_extra_closed_fees;
+    stats["active_extra_closed_net"] += active_extra_closed_net;
+    stats["open_fee_diff_fees"] += open_fee_diff_fees;
+    stats["open_fee_diff_net"] += open_fee_diff_net;
+
+    const bool p_fill = qp > 0, a_fill = qa > 0;
+    const string bucket = (p_fill && a_fill) ? "both_filled"
+                        : (p_fill && !a_fill) ? "abandon_only"
+                        : (!p_fill && a_fill) ? "active_only"
+                        : "neither_filled";
+    stats[bucket + "_count"] += 1.0;
+    stats[bucket + "_delta_gross"] += d_gross;
+    stats[bucket + "_delta_fees"] += d_fees;
+    stats[bucket + "_delta_net"] += d_net;
+    stats[bucket + "_delta_open_cost"] += d_open_cost;
+    stats[bucket + "_abandon_open"] += op > 0;
+    stats[bucket + "_active_open"] += oa > 0;
+
+    const bool both_flat = (op == 0 && oa == 0);
+    stats["both_flat_count"] += both_flat;
+    stats["both_flat_delta_net"] += both_flat ? d_net : 0.0;
+    stats["any_open_count"] += !both_flat;
+    stats["any_open_delta_net"] += !both_flat ? d_net : 0.0;
+}
+
+Json evaluate_roster(const Selection& sel, const Tapes& tapes) {
+    Groups groups;
+    for (auto [start, end] : kClockPairs) for (int lag : {0, 5000}) {
+        groups[std::to_string(start) + "_" + std::to_string(end) + "_" + std::to_string(lag)] = init_active_totals();
+    }
+    Groups passive;
+    for (int lag : {0, 5000}) passive[std::to_string(lag)] = init_passive_totals();
+    static const Feed kEmptyFeed{};
+    for (const auto& id : sel.codes) {
+        auto it = tapes.find(id);
+        const Feed& f = it == tapes.end() ? kEmptyFeed : it->second;
+        split_clocks(f, groups);
+        for (int lag : {0, 5000}) passive_0935(f, lag, passive[std::to_string(lag)]);
+    }
+    for (int lag : {0, 5000}) {
+        const auto& g = groups.at("35_50_" + std::to_string(lag));
+        const auto& p = passive.at(std::to_string(lag));
+        check(std::abs(g.at("active_net") - p.at("active_net")) < 1e-6 &&
+              std::abs(g.at("active_buy") - p.at("active_buy")) < 1e-6 &&
+              std::abs(g.at("active_sell") - p.at("active_sell")) < 1e-6,
+              "active 09:35 consistency");
+    }
+    return {
+        {"intents", sel.codes.size()},
+        {"identity", sel.hash},
+        {"universe", sel.available},
+        {"bands", sel.bands},
+        {"history", sel.history},
+        {"groups", groups},
+        {"passive_0935", passive},
+    };
+}
+
+void write_atomic_json(const string& path, const Json& obj) {
+    const string tmp = path + ".part";
+    const string payload = obj.dump(2) + "\n";
+    int fd = ::open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    check(fd >= 0, "open checkpoint tmp");
+    size_t written = 0;
+    while (written < payload.size()) {
+        ssize_t n = ::write(fd, payload.data() + written, payload.size() - written);
+        if (n < 0) { ::close(fd); throw std::runtime_error("write checkpoint tmp"); }
+        written += size_t(n);
+    }
+    check(::fsync(fd) == 0, "fsync checkpoint tmp");
+    check(::close(fd) == 0, "close checkpoint tmp");
+    check(::rename(tmp.c_str(), path.c_str()) == 0, "rename checkpoint");
+}
+
+void run_whole_clock(const string& spec_path, const string& out_dir) {
+    check(std::getenv("SIRUI_DB_NAME") && string_view(std::getenv("SIRUI_DB_NAME")) == "l2", "database");
+    std::ifstream sf(spec_path);
+    check(bool(sf), "open batch spec");
+    const Json spec = Json::parse(sf);
+    const auto target_days = spec.at("target_days").get<std::vector<string>>();
+    const auto months = spec.at("months").get<std::vector<string>>();
+    const auto minute_days = spec.at("minute_days").get<std::vector<string>>();
+    const auto& day_specs = spec.at("days");
+
+    const std::set<string> target_set(target_days.begin(), target_days.end());
+    auto bands = read_daily_bands(months, target_set);
+    std::map<string, std::vector<FirstMinute>> cache;
+    for (const auto& d : minute_days) cache[d] = read_first_minute_day(d);
+
+    struct DayPlan {
+        string day, stratum, cohort;
+        Selection local, prewarm;
+        bool same_roster{};
+    };
+    std::vector<DayPlan> plans;
+    plans.reserve(target_days.size());
+    for (const auto& d : target_days) {
+        const auto& ds = day_specs.at(d);
+        const auto local_win = ds.at("local_window").get<std::vector<string>>();
+        const auto prewarm_win = ds.at("prewarm_window").get<std::vector<string>>();
+        const auto& day_band = bands.at(d);
+        auto loc = select_from_cache(d, local_win, cache, day_band);
+        check(int(loc.codes.size()) == ds.at("local_intents").get<int>(), "local intent count mismatch");
+        check(loc.hash == ds.at("local_order_sha256").get<string>(), "local order hash mismatch");
+        Selection pre = (local_win == prewarm_win) ? loc : select_from_cache(d, prewarm_win, cache, day_band);
+        const bool same = (loc.codes == pre.codes && loc.hash == pre.hash);
+        if (local_win == prewarm_win) check(same, "full-history identity mismatch");
+        plans.push_back({d, ds.at("stratum").get<string>(), ds.at("cohort").get<string>(),
+                         std::move(loc), std::move(pre), same});
+    }
+    cache.clear();
+    bands.clear();
+    std::cout << Json{{"stage", "s3_loaded"}, {"months", months.size()}, {"minute_days", minute_days.size()},
+                      {"target_days", plans.size()}}.dump() << std::endl;
+
+    const doris::ResearchGateway db("lv2_snapshot_workspace/src/trading_holidays.json", 2);
+    for (size_t idx = 0; idx < plans.size(); ++idx) {
+        const auto& plan = plans[idx];
+        const auto t_start = doris::Clock::now();
+        std::vector<string> union_codes = plan.prewarm.codes;
+        if (!plan.same_roster) {
+            union_codes.insert(union_codes.end(), plan.local.codes.begin(), plan.local.codes.end());
+            std::sort(union_codes.begin(), union_codes.end());
+            union_codes.erase(std::unique(union_codes.begin(), union_codes.end()), union_codes.end());
+        }
+        Json out{
+            {"day", plan.day},
+            {"cohort", plan.cohort},
+            {"stratum", plan.stratum},
+            {"local_same_as_prewarm", plan.same_roster},
+            {"union_codes_count", union_codes.size()},
+            {"local_intents", plan.local.codes.size()},
+            {"local_identity", plan.local.hash},
+            {"prewarm_intents", plan.prewarm.codes.size()},
+            {"prewarm_identity", plan.prewarm.hash},
+        };
+        if (union_codes.empty()) {
+            out["status"] = "no_signal";
+            out["prewarm"] = evaluate_roster(plan.prewarm, {});
+            if (!plan.same_roster) out["local"] = evaluate_roster(plan.local, {});
+        } else {
+            Audit quotes, trades;
+            auto worker = std::async(std::launch::async, [&] {
+                return load_whole(db, plan.day, union_codes, true, quotes);
+            });
+            auto ticks = load_whole(db, plan.day, union_codes, false, trades);
+            auto tapes = worker.get();
+            out["snapshot"] = quotes.result();
+            out["trade"] = trades.result();
+            if (!quotes.eligible || quotes.official != quotes.eligible || quotes.same_day != quotes.eligible) {
+                out["status"] = "invalid_clock";
+            } else if (!trades.eligible) {
+                out["status"] = "missing_trade";
+            } else {
+                for (const auto& id : union_codes) {
+                    auto& f = tapes[id];
+                    f.trades = std::move(ticks[id].trades);
+                    intent::canonicalize(f.books);
+                }
+                out["prewarm"] = evaluate_roster(plan.prewarm, tapes);
+                if (!plan.same_roster) out["local"] = evaluate_roster(plan.local, tapes);
+                out["status"] = "matched";
+            }
+        }
+        const double elapsed_s = std::chrono::duration<double>(doris::Clock::now() - t_start).count();
+        out["day_wall_seconds"] = elapsed_s;
+        write_atomic_json(out_dir + "/" + plan.day + ".json", out);
+        Json line{
+            {"idx", idx + 1},
+            {"total", plans.size()},
+            {"day", plan.day},
+            {"status", out["status"]},
+            {"local_intents", plan.local.codes.size()},
+            {"prewarm_intents", plan.prewarm.codes.size()},
+            {"elapsed_s", elapsed_s},
+        };
+        if (out.contains("snapshot")) {
+            line["snap_q"] = out["snapshot"]["queries"];
+            line["snap_rows"] = out["snapshot"]["rows"];
+            line["trade_q"] = out["trade"]["queries"];
+            line["trade_rows"] = out["trade"]["rows"];
+        }
+        std::cout << line.dump() << std::endl;
     }
 }
 
@@ -186,6 +513,45 @@ void fixtures() {
           z.at("33_47_0").at("active_gross")<z.at("32_47_0").at("active_gross") &&
           z.at("32_47_5000").at("active_unfilled")==1 &&
           z.at("36_50_0").at("intents")==1,"crossed clocks and stale quotes");
+
+    // Passive 09:35 reconciliation fixtures: both_filled with partial exit (open shares), active_only, abandon_only, neither
+    {
+        const int t35 = 575 * 60000, t50 = 590 * 60000;
+        // Case 1: both_filled with partial active fill, full crossed passive fill, and partial terminal liquidation
+        Feed p1;
+        p1.books.push_back(Book{t35 - 1000, 10.0, {{{10.0, 20000}}}, {{{10.01, 20000}}}});
+        p1.arrival[t35 - 1000] = int64_t(t35) * 1000LL - 500;
+        p1.books.push_back(Book{t35, 10.0, {{{10.0, 20000}}}, {{{10.02, 5000}}}}); // active gets only 5000 shares
+        p1.arrival[t35] = int64_t(t35) * 1000LL + 10000;
+        p1.books.push_back(Book{t50 - 1000, 10.05, {{{10.05, 6000}, {10.04, 1000}}}, {{{10.06, 20000}}}});
+        p1.arrival[t50 - 1000] = int64_t(t50) * 1000LL - 500;
+        p1.trades.push_back({t35 + 5000, 9.99, 100, true}); // strict cross < 10.0 => abandon fills full 9900 at 10.0
+        Totals st = init_passive_totals();
+        passive_0935(p1, 0, st);
+        check(st["both_filled_count"] == 1 && st["common_closed_shares"] == 5000 &&
+              st["abandon_extra_closed_shares"] == 2000 && st["active_extra_closed_shares"] == 0 &&
+              st["abandon_open_shares"] == 2900 && st["active_open_shares"] == 0 &&
+              std::abs(st["common_closed_net"] + st["abandon_extra_closed_net"] + st["active_extra_closed_net"]
+                       + st["open_fee_diff_net"] - st["delta_net"]) < 1e-6,
+              "passive reconcile partial+open");
+        // Case 2: active_only (no crossing trade)
+        Feed p2 = p1;
+        p2.trades.clear();
+        passive_0935(p2, 0, st);
+        check(st["active_only_count"] == 1 && st["timeout_zero"] == 1 &&
+              st["both_filled_count"] + st["abandon_only_count"] + st["active_only_count"] + st["neither_filled_count"] == 2 &&
+              std::abs(st["both_filled_delta_net"] + st["active_only_delta_net"] - st["delta_net"]) < 1e-6,
+              "passive reconcile active_only");
+        // Case 3: neither_filled (empty feed)
+        Feed p3;
+        passive_0935(p3, 0, st);
+        check(st["neither_filled_count"] == 1 && st["intents"] == 3, "passive reconcile neither");
+        // Case 4: select_from_cache with <10 history days returns 0 codes
+        std::map<string, std::vector<FirstMinute>> mc{{"2024-07-01", {{"000001", 1000.0, 10.0, 9.8, 100.0}}}};
+        std::map<string, std::pair<double, double>> mb{{"000001", {9.0, 11.0}}};
+        auto empty_sel = select_from_cache("2024-07-01", {"2024-07-01"}, mc, mb);
+        check(empty_sel.codes.empty() && empty_sel.hash == digest(""), "short history empty selection");
+    }
 }
 } // namespace opening
 
@@ -194,6 +560,10 @@ int main(int argc,char** argv) try {
     fixtures();
     if (argc==2 && string_view(argv[1])=="--test") {
         std::cout<<"fixtures passed\n";
+        return 0;
+    }
+    if (argc==4 && string_view(argv[1])=="--whole-clock") {
+        run_whole_clock(argv[2], argv[3]);
         return 0;
     }
     const bool split=argc==4 && string_view(argv[3])=="--clock-split";

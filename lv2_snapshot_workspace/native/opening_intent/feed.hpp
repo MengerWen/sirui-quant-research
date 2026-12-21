@@ -177,4 +177,84 @@ inline Tapes load(const doris::ResearchGateway& db,const string& day,std::vector
     }
     return tapes;
 }
+
+inline Json request_whole(const string& d, const std::vector<string>& codes, bool book) {
+    if (book) return request(d, codes, true, true);
+    std::vector<string> cols{"code", "data_time", "price", "qty", "side"};
+    Json windows = Json::array();
+    windows.push_back({{"start_inclusive", d + " 09:35:00"}, {"end_exclusive", d + " 09:38:06"}});
+    return {{"table", "trade"}, {"date", d}, {"columns", cols}, {"codes", codes},
+            {"code_range", {codes.front(), codes.back()}}, {"data_time_intervals", windows}};
+}
+
+inline void fetch_whole(const doris::ResearchGateway& db, const string& d, const std::vector<string>& codes,
+                        bool book, Tapes& tapes, Audit& a) {
+    auto spec = request_whole(d, codes, book);
+    auto page = db.read(spec, a.sql);
+    if (page.exceeded) {
+        check(codes.size() > 1, "single-security query cap");
+        ++a.splits;
+        auto mid = codes.begin() + codes.size() / 2;
+        fetch_whole(db, d, {codes.begin(), mid}, book, tapes, a);
+        fetch_whole(db, d, {mid, codes.end()}, book, tapes, a);
+        return;
+    }
+    a.hashes += digest(spec.dump()) + digest(page.view());
+    auto input = page.view();
+    const auto base = midnight(d) / 1000;
+    while (!input.empty()) {
+        auto end = input.find('\n');
+        auto row = input.substr(0, end);
+        input.remove_prefix(end == string_view::npos ? input.size() : end + 1);
+        auto next = [&]() {
+            check(row.data() != nullptr, "short feed row");
+            auto j = row.find('\t');
+            auto x = row.substr(0, j);
+            row = j == string_view::npos ? string_view{} : row.substr(j + 1);
+            return x;
+        };
+        auto id = string(next());
+        if (!std::binary_search(codes.begin(), codes.end(), id)) continue;
+        ++a.eligible;
+        auto& f = tapes[id];
+        int64_t event = clock_us(next(), d);
+        check(event >= 0 && event % 1000 == 0, "event precision");
+        int ms = int(event / 1000);
+        if (!book) {
+            double p = value(next()), q = value(next());
+            bool sell = next() == "S";
+            if (p > 0 && q > 0) f.trades.push_back({ms, p, q, sell});
+        } else {
+            auto src = next(), capture = next(), basis = next();
+            a.official += basis == "OFFICIAL_MDDATE_MDTIME";
+            auto r = received(src, capture, d, base, event, a);
+            auto [it, added] = f.arrival.emplace(ms, r);
+            if (!added && r > 0 && (it->second < 0 || r < it->second)) it->second = r;
+            Book b{ms, value(next())};
+            for (auto* side : {&b.bids, &b.asks}) {
+                for (auto& x : *side) x.price = value(next());
+                for (auto& x : *side) x.shares = value(next());
+            }
+            f.books.push_back(b);
+        }
+        check(!row.data(), "unexpected feed column");
+    }
+}
+
+// Bounded code-range spans (<=512 codes per range, auto-split on 1M rows / 64 MiB).
+inline Tapes load_whole(const doris::ResearchGateway& db, const string& day, std::vector<string> ids,
+                        bool book, Audit& a) {
+    std::sort(ids.begin(), ids.end());
+    ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+    const int max_span = book ? 512 : 200;
+    Tapes tapes;
+    for (size_t i = 0; i < ids.size();) {
+        size_t j = i + 1;
+        while (j < ids.size() && ids[j].substr(0, 2) == ids[i].substr(0, 2)
+               && std::stoi(ids[j]) - std::stoi(ids[i]) < max_span) ++j;
+        fetch_whole(db, day, {ids.begin() + i, ids.begin() + j}, book, tapes, a);
+        i = j;
+    }
+    return tapes;
+}
 } // namespace opening

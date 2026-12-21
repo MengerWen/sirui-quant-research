@@ -78,6 +78,90 @@ def run(config, executable, split=False):
         checked(proc.wait() == 0)
 
 
+def run_whole_clock(checkpoints_path, executable, out_dir, only_days=None):
+    chk = json.loads(Path(checkpoints_path).read_bytes())
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    calendar = chk["calendar"]
+    checked(len(calendar) == 308 and calendar[0] == "2024-07-01" and calendar[-1] == "2025-09-30")
+    requested = calendar if only_days is None else list(only_days)
+    checked(all(d in chk["days"] for d in requested))
+
+    pending = []
+    for d in requested:
+        p = out / f"{d}.json"
+        if p.exists():
+            rec = json.loads(p.read_bytes())
+            checked(rec.get("day") == d and rec.get("status") in ("matched", "no_signal", "invalid_clock", "missing_trade"))
+            continue
+        pending.append(d)
+    if not pending:
+        print(json.dumps({"pending": 0, "skipped_existing": len(requested)}), flush=True)
+        return
+
+    api = NativeS3("wenjie")
+    marker = json.loads(api.get(MINUTE + "_SUCCESS"))
+    manifest = api.get(MINUTE + "TRANSFER_MANIFEST.json")
+    checked(sha256(manifest).hexdigest() == marker["manifest_sha256"] == chk["transfer_manifest_sha256"])
+    objects = {r["path"]: r for r in json.loads(manifest)["files"]}
+    checked(objects["manifest.json"]["sha256"] == chk["minute_manifest_sha256"])
+
+    months = sorted({d[:7] for d in pending})
+    minute_days_set = set()
+    for d in pending:
+        rec = chk["days"][d]
+        minute_days_set.update(rec["local_window"])
+        minute_days_set.update(rec["prewarm_window"])
+    minute_days = sorted(minute_days_set)
+    checked(all("2024-05-31" <= d <= "2025-09-30" and len(d) == 10 for d in minute_days))
+
+    band_items = []
+    for m in months:
+        b = chk["bands_by_month"][m]
+        checked(b["path"] == f"daily_ref/stock/{m}.parquet" and b["date_max"] <= "2025-09-30")
+        band_items.append((REFERENCE + f"{m}.parquet", b))
+
+    minute_items = []
+    for d in minute_days:
+        for i in range(12):
+            k = f"stocks/XSHE/{i:03d}/{d}.parquet"
+            checked(k in objects)
+            minute_items.append((MINUTE + k, objects[k]))
+
+    spec = {
+        "target_days": pending,
+        "months": months,
+        "minute_days": minute_days,
+        "days": {d: chk["days"][d] for d in pending},
+    }
+    spec_path = out / "_batch_spec.json"
+    spec_path.write_bytes(json.dumps(spec, sort_keys=True, separators=(",", ":")).encode("utf-8"))
+
+    cmd = [executable, "--whole-clock", str(spec_path), str(out)]
+    with subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
+        with proc.stdin as stream, ThreadPoolExecutor(max_workers=4) as pool:
+            for month, data in zip(months, pool.map(fetch, band_items, buffersize=4)):
+                stream.write((month + "\n").encode("ascii"))
+                stream.write(f"{len(data)}\n".encode("ascii"))
+                stream.write(data)
+            it = pool.map(fetch, minute_items, buffersize=16)
+            for d in minute_days:
+                stream.write((d + "\n").encode("ascii"))
+                for _ in range(12):
+                    data = next(it)
+                    stream.write(f"{len(data)}\n".encode("ascii"))
+                    stream.write(data)
+        checked(proc.wait() == 0)
+
+
 if __name__ == "__main__":
-    checked(sys.argv[3:] in ([], ["--clock-split"]))
-    run(json.loads(Path(sys.argv[1]).read_bytes()), sys.argv[2], bool(sys.argv[3:]))
+    if len(sys.argv) >= 5 and sys.argv[1] == "--whole-clock":
+        only = None
+        if len(sys.argv) == 7 and sys.argv[5] == "--days":
+            only = [x for x in sys.argv[6].split(",") if x]
+        else:
+            checked(len(sys.argv) == 5)
+        run_whole_clock(sys.argv[2], sys.argv[3], sys.argv[4], only)
+    else:
+        checked(sys.argv[3:] in ([], ["--clock-split"]))
+        run(json.loads(Path(sys.argv[1]).read_bytes()), sys.argv[2], bool(sys.argv[3:]))
