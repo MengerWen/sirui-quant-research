@@ -6,6 +6,7 @@
 #include <openssl/evp.h>
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <iostream>
 #include <map>
 #include <set>
