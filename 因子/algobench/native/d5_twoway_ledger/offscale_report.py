@@ -367,8 +367,8 @@ def build_report(os_root, work_ro, cb_root, cr_root, rt_root, hl_root, mode, out
             for sk, m in slices.items():
                 sub = [r for r, ok in zip(arr, m) if ok]
                 sd = [d for d, ok in zip(dates, m) if ok]
-                cum_ex, mdd_ex = max_drawdown_from_returns([r["ex_bp"] / 1e4 for r in sub])
-                _cn, mdd_nav = max_drawdown_from_returns([r["net_bp"] / 1e4 for r in sub])
+                mdd_ex, cum_ex = max_drawdown_from_returns([r["ex_bp"] / 1e4 for r in sub])
+                mdd_nav, _cn = max_drawdown_from_returns([r["net_bp"] / 1e4 for r in sub])
                 by_slice[sk] = {
                     "ex_0tick": series_stats([r["ex_bp"] for r in sub], sd),
                     "net_0tick": series_stats([r["net_bp"] for r in sub], sd),
