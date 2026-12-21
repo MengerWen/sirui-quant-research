@@ -1,5 +1,6 @@
 """在公司端逐日核对名额、资金及成交。导出结果仅含组合级指标和工程凭证。"""
 from collections import defaultdict
+from itertools import chain
 import json
 import math
 from pathlib import Path
@@ -10,14 +11,23 @@ from allocation_grid import CAPITALS, CHANNELS, grid
 from verify import hac, key, nums, period_rows, read, require, sha
 
 
-def load(root):
-    meta = json.loads((root/"d5a-metrics.json").read_bytes())
-    require(meta["audit"]["accounts"] == len(list(grid())), "independent verifier")
-    rows = {key(r): nums(r) for r in read(root/"daily.csv")}
-    for r in read(root/"daily.csv.d5.csv"):
-        rows[key(r)].update(nums(r))
+def load(root, *, configs=None, extra=()):
+    roots = (root, *extra)
+    expected = list(grid()) if configs is None else configs
+    audits = []
+    rows = {}
+    for folder in roots:
+        audit = json.loads((folder/"d5a-metrics.json").read_bytes())["audit"]
+        audits.append(audit)
+        for r in read(folder/"daily.csv"):
+            require(key(r) not in rows, "unique daily account")
+            rows[key(r)] = nums(r)
+        for r in read(folder/"daily.csv.d5.csv"):
+            rows[key(r)].update(nums(r))
+    require(sum(a["accounts"] for a in audits) == len(expected) and
+            {(arm, cap) for _, arm, cap in rows} == {(r[0], r[1]) for r in expected}, "independent verifier")
     slots = defaultdict(dict)
-    for r in read(root/"daily.csv.slots.csv"):
+    for r in chain.from_iterable(read(p/"daily.csv.slots.csv") for p in roots):
         group = slots[key(r)]
         i = int(r["id"])
         require(i not in group, "duplicate slot")
@@ -73,7 +83,7 @@ def load(root):
             r[name+"_paid"] = sum(v[5] for v in part)
         r["tail_days"] = int(r["tail_paid"]>0)
         r["tail_budget_days"] = int(r["tail_alloc"]>0)
-    return accounts, meta["audit"]
+    return accounts, audits if extra else audits[0]
 
 
 def pair(a, b):
