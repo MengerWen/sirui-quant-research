@@ -197,7 +197,7 @@ void exitcapacity_test() {
     auto make_spec = [](const std::string& name, int ch, bool inactive) {
         Spec sp;
         sp.name = name;
-        sp.capital = 20e6;
+        sp.capital = 800000.0; // 2 stocks x 388k base < 500k per-stock depth ceiling, leaving clean room on day 1
         sp.stock = 0.97;
         sp.pct = 2;
         sp.d5 = true;
