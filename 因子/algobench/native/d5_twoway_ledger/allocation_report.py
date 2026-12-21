@@ -98,9 +98,9 @@ def pair(a, b):
             month = defaultdict(list)
             for row, val in zip(a, delta):
                 month[row["date"][:7]].append(val)
-            reduced = [(sum(delta)-sum(v))/(len(delta)-len(v)) for v in month.values()]
+            reduced = [(sum(delta)-sum(v))/(len(delta)-len(v)) for v in month.values() if len(v)<len(delta)]
             result.update(months=len(month), positive_months=sum(sum(v)>0 for v in month.values()),
-                          omit_month=[min(reduced), max(reduced)], min_delta_bp=min(delta),
+                          omit_month=[min(reduced), max(reduced)] if reduced else None, min_delta_bp=min(delta),
                           max_delta_bp=max(delta), positive_days=sum(d>0 for d in delta))
     return result
 
