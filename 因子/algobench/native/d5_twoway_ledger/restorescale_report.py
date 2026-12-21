@@ -779,9 +779,9 @@ def build_report(rs_root, work_ro, reservefirst_root, lotrestore_root, mode, out
             pid = scales_out[tag]["p2_same_state_identity_audit"]["dev_308"]
             summary[tag] = {
                 "P2_E2_ex0_308": round(c["ex_0tick"]["mean_bp"], 4),
-                "P2_E2_ex0_t": round(c["ex_0tick"]["hac5_t"], 2),
+                "P2_E2_ex0_t": round(c["ex_0tick"]["t_hac5"], 2),
                 "P2_E2_all_1t_308": round(c["all_equity_incl_base_stress"]["ex_1_0tick"]["mean_bp"], 4),
-                "P2_E2_all_1t_t": round(c["all_equity_incl_base_stress"]["ex_1_0tick"]["hac5_t"], 2),
+                "P2_E2_all_1t_t": round(c["all_equity_incl_base_stress"]["ex_1_0tick"]["t_hac5"], 2),
                 "P2_E2_ex0_h1": round(c1["ex_0tick"]["mean_bp"], 4),
                 "P2_E2_ex0_h2": round(c2["ex_0tick"]["mean_bp"], 4),
                 "P2_trig_days": pid["r2_triggered_days"],
