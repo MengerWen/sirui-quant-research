@@ -262,8 +262,15 @@ struct Sample {
 
 Json run(const string& date) {
     const auto begin = doris::Clock::now();
-    require(date == "2024-07-01" || date == "2024-10-29" || date == "2025-04-17" || date == "2025-09-23",
-            "expected a date from the four-day development sample");
+    constexpr std::array<string_view, 30> development{
+        "2024-07-01", "2024-07-05", "2024-07-09", "2024-07-17", "2024-07-31",
+        "2024-08-15", "2024-09-12", "2024-09-25", "2024-10-15", "2024-10-29",
+        "2024-11-12", "2024-11-26", "2024-12-05", "2024-12-11", "2024-12-25",
+        "2025-01-15", "2025-02-19", "2025-03-18", "2025-03-26", "2025-04-17",
+        "2025-04-24", "2025-05-20", "2025-06-17", "2025-07-08", "2025-07-23",
+        "2025-08-05", "2025-08-08", "2025-08-22", "2025-09-08", "2025-09-23"};
+    require(std::find(development.begin(), development.end(), date) != development.end(),
+            "expected a date from the V4-C2b development sample");
     require(std::getenv("SIRUI_DB_NAME") && string(std::getenv("SIRUI_DB_NAME")) == "l2",
             "requires l2 database");
     const doris::ResearchGateway db("lv2_snapshot_workspace/src/trading_holidays.json", 2);
