@@ -1,4 +1,5 @@
 // This probe observes original orders. Both perturbations restart with identical overnight holdings.
+#include "day_prefix.hpp"
 namespace d5 {
 void lot_audit(const Panel& full,const std::vector<Spec>& specs,const std::vector<Input>& inputs,
                const w1::ImpactMap& impact,const std::vector<double>& index,const Paths& work,
@@ -12,9 +13,14 @@ void lot_audit(const Panel& full,const std::vector<Spec>& specs,const std::vecto
         "submitted,filled,paid,price_allocation,price_order,volume_allocation,volume_order\n";
     for(unsigned j=0;j<specs.size();++j){
         const auto& a=specs[j];
+        const bool pair=specs[0].name=="equal_2_am";
+        const bool design=pair ?
+            a.stock==.98 && a.pct==(j?5:2) && a.priority2==bool(j) &&
+                a.name==(j?"priority2_5_am":"equal_2_am") :
+            a.stock==(j?.95:.97) && a.pct==5 && a.priority2 &&
+                a.name==(j?"priority2_5_c5":"priority2_5_c3");
         if(!a.audit_slots||!a.sz_only||!a.pre_pool||!a.im||a.channel||a.reverse_pct||a.prior_normal||
-           a.clear0934||a.kind||a.stock!=.98||a.capital!=100000000||a.pct!=(j?5:2)||a.priority2!=bool(j)||
-           a.name!=(j?"priority2_5_am":"equal_2_am"))
+           a.clear0934||a.kind||a.capital!=100000000||!design)
             throw std::runtime_error("Lot audit design");
         Panel prefix;
         prefix.markets=full.markets;prefix.sz=full.sz;
@@ -25,21 +31,8 @@ void lot_audit(const Panel& full,const std::vector<Spec>& specs,const std::vecto
             const auto& x=inputs[t];
             const auto buy=ranks(full,x,t,a,true);
             auto row=continuous.run(t,x,buy,{},index[t]);
-            // Build today's lagged inputs without passing later sessions to the capacity kernel.
-            std::vector<Day> single{day};
-            single[0].lagged.clear();
-            set_lagged_capacity(single,history,10);
-            if(t){prefix.days.back()=Day{};prefix.extra.back()=Extra{};}
-            prefix.days.push_back(std::move(single[0]));prefix.extra.push_back(full.extra[t]);
+            append_prefix(full,prefix,t,history);
             auto& current=prefix.days.back();
-            CapacityDay realized(full.sz);
-            for(auto id:day.observed){
-                for(unsigned k=0;k<4;++k){
-                    double l=current.lagged[id][k],r=day.lagged[id][k];
-                    if(l!=r&&!(std::isnan(l)&&std::isnan(r)))throw std::runtime_error("Capacity prefix");
-                    realized[id][k]=execution_capacity(day,id,k==3?0:k,k==3);
-                }
-            }
             auto probe=[&](bool price){
                 auto clone=past;
                 for(auto id:day.observed){
@@ -80,8 +73,6 @@ void lot_audit(const Panel& full,const std::vector<Spec>& specs,const std::vecto
                    <<','<<q.allocation<<','<<q.submitted_shares<<','<<m.allocation<<','<<m.submitted_shares<<'\n';
             }
             rows[j].push_back(std::move(row));
-            history.push_back(std::move(realized));
-            if(history.size()>capacity_lookback)history.erase(history.begin());
         }
     }
     log.close();
