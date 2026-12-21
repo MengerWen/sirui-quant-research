@@ -47,7 +47,8 @@ std::vector<Spec> specs(const Paths& path){
             a.priority2=extra=="priority2"||extra=="priority2_flowA"||extra=="priority2_flowB"||
                         extra=="priority2_flowC"||extra=="priority2_flowD"||
                         extra=="priority2_spareB"||extra=="priority2_spareC"||
-                        extra=="priority2_headfirstF"||extra=="priority2_roomtailV2";
+                        extra=="priority2_headfirstF"||extra=="priority2_roomtailV2"||
+                        extra=="priority2_historylotW2";
             if(extra=="priority2_flowA")a.flow_mode=0;
             else if(extra=="priority2_flowB")a.flow_mode=1;
             else if(extra=="priority2_flowC")a.flow_mode=2;
@@ -60,6 +61,7 @@ std::vector<Spec> specs(const Paths& path){
             else if(extra=="equal_lotrestoreP2")a.spare_mode=6;
             else if(extra=="equal_cashroomU2")a.spare_mode=7;
             else if(extra=="priority2_roomtailV2")a.spare_mode=8;
+            else if(extra=="priority2_historylotW2")a.spare_mode=9;
             a.prior_normal=extra=="normal"||extra=="normal_clear0934";
             a.clear0934=extra=="clear0934"||extra=="normal_clear0934";
             if((!a.inactive&&!a.priority2&&!a.prior_normal&&!a.clear0934&&extra!="equal"&&extra!="equal_headfirstE"&&extra!="equal_reservefirstR2"&&extra!="equal_lotrestoreP2"&&extra!="equal_cashroomU2")||
@@ -192,6 +194,7 @@ void selftest(){
 #include "restorescale_audit.hpp"
 #include "cashroom_audit.hpp"
 #include "roomtail_audit.hpp"
+#include "historylot_audit.hpp"
 #elif defined(D5_PREFUND)
 #include "prefund_probe.hpp"
 #endif
@@ -218,6 +221,7 @@ int main(int argc,char** argv){
             restorescale_test();
             cashroom_test();
             roomtail_test();
+            historylot_test();
 #endif
             selftest();return 0;
         }
@@ -243,6 +247,7 @@ int main(int argc,char** argv){
         bool restorescale_mode=false;
         bool cashroom_mode=false;
         bool roomtail_mode=false;
+        bool historylot_mode=false;
 #endif
         bool require_warmup=true,sz_only=false; unsigned min_periods=capacity_min_periods;
         for(int i=11;i<argc;++i) {
@@ -268,6 +273,7 @@ int main(int argc,char** argv){
             else if(flag=="--restorescale")restorescale_mode=true;
             else if(flag=="--cashroom")cashroom_mode=true;
             else if(flag=="--roomtail")roomtail_mode=true;
+            else if(flag=="--historylot")historylot_mode=true;
 #endif
             else if(flag=="--min-periods"&&i+1<argc){
                 const auto value=std::stoi(argv[++i]);
@@ -309,7 +315,11 @@ int main(int argc,char** argv){
         holdings_run(p,a,x,impact,sz_index,work,argv[7],out,sessions,rosters_path);
 #elif defined(D5_FLOWACCOUNT)
         if(!require_warmup||!sz_only||min_periods!=10)throw std::runtime_error("Prefund history");
-        if(roomtail_mode){
+        if(historylot_mode){
+            if(roomtail_mode||cashroom_mode||restorescale_mode||lotrestore_mode||reservefirst_mode||headcash_mode||headfirst_mode||sparelot_mode||cashfive_mode||exitcapacity_mode||cashbridge_mode||!flow_groups_path.empty())
+                throw std::runtime_error("Cannot combine --historylot with other audit modes");
+            historylot_run(p,a,x,impact,sz_index,work,argv[7],out,sessions,workers);
+        }else if(roomtail_mode){
             if(cashroom_mode||restorescale_mode||lotrestore_mode||reservefirst_mode||headcash_mode||headfirst_mode||sparelot_mode||cashfive_mode||exitcapacity_mode||cashbridge_mode||!flow_groups_path.empty())
                 throw std::runtime_error("Cannot combine --roomtail with other audit modes");
             roomtail_run(p,a,x,impact,sz_index,work,argv[7],out,sessions,workers);

@@ -77,6 +77,20 @@ struct RoomtailTelemetry {
     unsigned tail_init_lots{}, tail_added_lots{}, tail_total_lots{}, tail_orders{}, tail_new_from_zero{}, tail_rounds{};
     bool operator==(const RoomtailTelemetry&)const=default;
 };
+struct HistoryLotTelemetry {
+    bool ready{}, changed{};
+    unsigned v2_tail_pos_orders{}, valid_ref_pos_orders{}, missing_ref_pos_orders{};
+    unsigned active_cells{}, cells_with_supply{}, cells_with_h_and_supply{};
+    unsigned n_excess_lots_supply{};
+    double median_pre_tick_bp{};
+    double v2_tail_reserved_yuan{}, w2_tail_reserved_yuan{};
+    double theoretical_supply_yuan{}, active_cell_supply_yuan{};
+    double h_added_reserved_yuan{}, n_restored_reserved_yuan{}, n_net_cut_reserved_yuan{};
+    double unspent_cell_residual_yuan{};
+    unsigned h_added_lots{}, h_added_slots{}, n_net_cut_lots{}, n_restored_lots{}, n_cut_slots{};
+    unsigned h_rounds{}, n_rounds{};
+    bool operator==(const HistoryLotTelemetry&)const=default;
+};
 struct FrozenPlan {
     std::vector<Reservation> orders;
     double base_cash{},buffer{},requested{},budget{},active_cash{};
@@ -86,18 +100,295 @@ struct FrozenPlan {
     LotRestoreTelemetry lr{};
     CashroomTelemetry cr{};
     RoomtailTelemetry rt{};
+    HistoryLotTelemetry hl{};
     bool operator==(const FrozenPlan&)const=default;
 };
 struct OpeningResources {
     double limit{},history{},depth{},old{},gap{};
     bool repair{};
+    double ref_price{};
 };
 
 FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& ranks,
                           unsigned pct,bool priority,double free_cash,double target,
                           int flow_mode=0,const std::vector<unsigned char>* flow_groups=nullptr,
-                          bool inactive=false,int spare_mode=0,double active_cap_yuan=-1.){
+                          bool inactive=false,int spare_mode=0,double active_cap_yuan=-1.,
+                          const std::vector<unsigned char>* history_h=nullptr){
     using O=Reservation;
+    if(spare_mode==9){
+        // Isolated research arm W2: pre-generate full V2 reference on same overnight state;
+        // keep Repair/Reduce/Build/margin and all top-2% head orders bit-identical to V2;
+        // first 20 days (history_h==nullptr) strictly identical to V2;
+        // thereafter ONLY within V2 positive tail requests, partition into 6 cells
+        // (rank_band in {2-3%, 3-4%, 4-5%} x pre_tick_bp <=/> daily positive-tail median).
+        // Zero-request & missing-ref tail slots untouched. Within each cell:
+        //   - N excess above 1 lot (fee-incl limit) forms cell pool;
+        //   - D4b round-robin +100 shares to original positive H in same cell with spare capacity;
+        //   - If H adds 0 lots -> cell stays bit-identical to V2;
+        //   - Else return remaining pool in D4b round-robin +100 shares to N up to original V2 qty (floor >= 100);
+        //   - Never cross cells or spend V2 tail slack; per-cell & total reserved <= original V2!
+        if(flow_mode!=0||inactive||!priority||pct!=5||active_cap_yuan<target-tiny)
+            throw std::runtime_error("Invalid historylot W2 configuration");
+        auto ref_v2=reserve_orders(resources,ranks,5,true,free_cash,target,0,nullptr,false,8,active_cap_yuan);
+        if(!ranks[1].empty())throw std::runtime_error("Historylot W2 requires SZ-only ranks");
+
+        const size_t n_pool=ranks[0].size();
+        const size_t k2=(n_pool*2+99)/100;
+        const size_t k3=(n_pool*3+99)/100;
+        const size_t k4=(n_pool*4+99)/100;
+        const size_t k5=(n_pool*5+99)/100;
+        const size_t tail_n=k5>k2?k5-k2:0;
+        if(ref_v2.orders.size()<tail_n)throw std::runtime_error("Historylot W2 V2 order count < tail_n");
+        const size_t tail_off=ref_v2.orders.size()-tail_n;
+
+        std::vector<unsigned> tail_ids(tail_n,0);
+        std::vector<double> q_v2(tail_n,0.),unit(tail_n,0.),pot(tail_n,0.),ref_px(tail_n,0.);
+        std::vector<unsigned> band_of(tail_n,0);
+
+        HistoryLotTelemetry hl{};
+        hl.ready=(history_h!=nullptr);
+        hl.v2_tail_reserved_yuan=ref_v2.rt.tail_reserved_yuan;
+        hl.w2_tail_reserved_yuan=ref_v2.rt.tail_reserved_yuan;
+
+        std::vector<double> valid_costs;
+        valid_costs.reserve(tail_n);
+        for(size_t k=0;k<tail_n;++k){
+            const auto& o=ref_v2.orders[tail_off+k];
+            if(o.kind!=O::Active||o.head)throw std::runtime_error("Historylot W2 non-tail order in V2 tail suffix");
+            tail_ids[k]=o.id;
+            q_v2[k]=o.raw;
+            unit[k]=o.limit*(1.+buy_fee);
+            pot[k]=unit[k]>0.?std::round(o.capacity/unit[k]):0.;
+            if(std::fmod(pot[k],100.)!=0.||std::abs(pot[k]*unit[k]-o.capacity)>1e-5)
+                throw std::runtime_error("Historylot W2 tail potential recovery mismatch");
+            const size_t j=k2+k;
+            band_of[k]=(j<k3)?0u:((j<k4)?1u:2u);
+            const double rp=resources[o.id].ref_price;
+            ref_px[k]=rp;
+            if(q_v2[k]>tiny){
+                ++hl.v2_tail_pos_orders;
+                if(std::isfinite(rp)&&rp>0.){
+                    ++hl.valid_ref_pos_orders;
+                    valid_costs.push_back(100./rp);
+                }else{
+                    ++hl.missing_ref_pos_orders;
+                }
+            }
+        }
+
+        if(!hl.ready||valid_costs.empty()){
+            ref_v2.hl=hl;
+            return ref_v2;
+        }
+        if(history_h->size()!=resources.size())
+            throw std::runtime_error("Historylot W2 history_h size mismatch");
+
+        std::sort(valid_costs.begin(),valid_costs.end());
+        const size_t m=valid_costs.size();
+        const double med_cost=(m%2==1)?valid_costs[m/2]:0.5*(valid_costs[m/2-1]+valid_costs[m/2]);
+        hl.median_pre_tick_bp=med_cost;
+
+        std::array<std::vector<size_t>,6> cell_h,cell_n;
+        for(size_t k=0;k<tail_n;++k){
+            if(q_v2[k]<=tiny)continue;
+            const double rp=ref_px[k];
+            if(!std::isfinite(rp)||rp<=0.)continue;
+            const unsigned layer=((100./rp)<=med_cost)?0u:1u;
+            const unsigned c=band_of[k]*2u+layer;
+            if((*history_h)[tail_ids[k]])cell_h[c].push_back(k);
+            else cell_n[c].push_back(k);
+        }
+
+        std::vector<double> q_w2=q_v2;
+        constexpr double cell_eps=1.e-11;
+        for(unsigned c=0;c<6;++c){
+            const auto& hs=cell_h[c];
+            const auto& ns=cell_n[c];
+            double pool_supply=0.,orig_cell_res=0.,floor_res=0.;
+            unsigned n_exc_lots=0;
+            for(size_t k:hs){
+                const double r=q_v2[k]*unit[k];
+                orig_cell_res+=r;
+                floor_res+=r;
+            }
+            for(size_t k:ns){
+                const double r=q_v2[k]*unit[k];
+                orig_cell_res+=r;
+                floor_res+=100.*unit[k];
+                if(q_v2[k]>100.+tiny){
+                    const double exc=q_v2[k]-100.;
+                    pool_supply+=exc*unit[k];
+                    n_exc_lots+=static_cast<unsigned>(std::llround(exc/100.));
+                }
+            }
+            hl.theoretical_supply_yuan+=pool_supply;
+            hl.n_excess_lots_supply+=n_exc_lots;
+            if(pool_supply>tiny){
+                ++hl.cells_with_supply;
+                if(!hs.empty())++hl.cells_with_h_and_supply;
+            }
+            if(pool_supply<=tiny||hs.empty())continue;
+
+            // Step A: D4b descending round-robin +100 shares to eligible original positive H in same cell
+            std::vector<double> h_cur(hs.size(),0.);
+            std::vector<bool> h_touched(hs.size(),false);
+            for(size_t idx=0;idx<hs.size();++idx)h_cur[idx]=q_v2[hs[idx]];
+            double rem_pool=pool_supply,h_added_res=0.;
+            unsigned h_added_lots=0,h_rounds_c=0;
+            while(rem_pool>cell_eps){
+                bool prog=false;
+                for(size_t idx=0;idx<hs.size();++idx){
+                    const size_t k=hs[idx];
+                    const double u=unit[k];
+                    if(u<=0.||h_cur[idx]+100.>pot[k]+tiny)continue;
+                    const double lc=100.*u;
+                    if(lc>rem_pool+cell_eps)continue;
+                    if(h_added_res+lc>pool_supply+cell_eps)continue;
+                    h_cur[idx]+=100.;
+                    rem_pool=std::max(0.,rem_pool-lc);
+                    h_added_res+=lc;
+                    ++h_added_lots;
+                    h_touched[idx]=true;
+                    prog=true;
+                }
+                if(!prog)break;
+                ++h_rounds_c;
+            }
+            // No-op rule: if H adds 0 lots in this cell, cell stays bit-identical to V2!
+            if(h_added_lots==0)continue;
+
+            // Step B: N keeps >= 1 lot floor; return remaining cell pool in D4b round-robin +100 to N up to original V2 qty
+            std::vector<double> n_cur(ns.size(),100.);
+            double n_restored_res=0.;
+            unsigned n_restored_lots=0,n_rounds_c=0;
+            while(rem_pool>cell_eps){
+                bool prog=false;
+                for(size_t idx=0;idx<ns.size();++idx){
+                    const size_t k=ns[idx];
+                    const double u=unit[k];
+                    if(u<=0.||n_cur[idx]+100.>q_v2[k]+tiny)continue;
+                    const double lc=100.*u;
+                    if(lc>rem_pool+cell_eps)continue;
+                    if(h_added_res+n_restored_res+lc>pool_supply+cell_eps)continue;
+                    n_cur[idx]+=100.;
+                    rem_pool=std::max(0.,rem_pool-lc);
+                    n_restored_res+=lc;
+                    ++n_restored_lots;
+                    prog=true;
+                }
+                if(!prog)break;
+                ++n_rounds_c;
+            }
+
+            double new_cell_res=0.;
+            for(size_t idx=0;idx<hs.size();++idx){
+                q_w2[hs[idx]]=h_cur[idx];
+                new_cell_res+=h_cur[idx]*unit[hs[idx]];
+                if(h_touched[idx])++hl.h_added_slots;
+            }
+            unsigned n_cut_slots_c=0,n_net_cut_lots_c=0;
+            double n_net_cut_res_c=0.;
+            for(size_t idx=0;idx<ns.size();++idx){
+                const size_t k=ns[idx];
+                q_w2[k]=n_cur[idx];
+                new_cell_res+=n_cur[idx]*unit[k];
+                if(n_cur[idx]<q_v2[k]-tiny){
+                    ++n_cut_slots_c;
+                    const double cut=q_v2[k]-n_cur[idx];
+                    n_net_cut_lots_c+=static_cast<unsigned>(std::llround(cut/100.));
+                    n_net_cut_res_c+=cut*unit[k];
+                }
+            }
+            if(new_cell_res>orig_cell_res+tiny)
+                throw std::runtime_error("Historylot W2 cell fee-inclusive reservation exceeded original V2 cell");
+
+            ++hl.active_cells;
+            hl.active_cell_supply_yuan+=pool_supply;
+            hl.h_added_lots+=h_added_lots;
+            hl.h_added_reserved_yuan+=h_added_res;
+            hl.n_restored_lots+=n_restored_lots;
+            hl.n_restored_reserved_yuan+=n_restored_res;
+            hl.n_net_cut_lots+=n_net_cut_lots_c;
+            hl.n_net_cut_reserved_yuan+=n_net_cut_res_c;
+            hl.n_cut_slots+=n_cut_slots_c;
+            hl.unspent_cell_residual_yuan+=std::max(0.,orig_cell_res-new_cell_res);
+            hl.h_rounds+=h_rounds_c;
+            hl.n_rounds+=n_rounds_c;
+        }
+
+        if(hl.h_added_lots==0){
+            hl.changed=false;
+            ref_v2.hl=hl;
+            return ref_v2;
+        }
+
+        // Re-emit W2 cleanly with full resource & conservation verification
+        FrozenPlan w2;
+        auto res_work=resources;
+        auto emit_w2=[&](O::Kind kind,unsigned i,double raw,double capacity,double alloc,bool h=false){
+            auto& b=res_work[i];
+            const bool buy=kind>=O::Build;
+            const double gross=raw*b.limit;
+            const double cash=buy?gross*(1.+buy_fee):0.;
+            if(raw<0||std::fmod(raw,100.)!=0.||gross>b.history+tiny||gross>b.depth+tiny||
+               (kind!=O::Build&&raw>b.old+tiny)||cash>alloc+tiny)
+                throw std::runtime_error("Historylot W2 unfunded or unpaired order");
+            w2.orders.push_back({kind,i,raw,b.limit,cash,b.old,b.history,b.depth,capacity,alloc,h});
+            b.history=std::max(0.,b.history-gross);
+            b.depth=std::max(0.,b.depth-gross);
+            if(kind!=O::Build)b.old=std::max(0.,b.old-raw);
+            if(kind==O::Build)w2.base_cash+=cash;
+            if(kind==O::Active)w2.active_cash+=cash;
+        };
+
+        // 1. Emit Repair/Reduce/Build + all V2/U2 head Active orders 100% bit-for-bit identically!
+        for(size_t k=0;k<tail_off;++k){
+            const auto& o=ref_v2.orders[k];
+            emit_w2(o.kind,o.id,o.raw,o.capacity,o.allocation,o.head);
+        }
+        // 2. Emit W2 tail Active orders with reallocated integer lots
+        double w2_tail_res=0.;
+        unsigned w2_tail_total_lots=0,w2_tail_pos_orders=0;
+        for(size_t k=0;k<tail_n;++k){
+            const double rj=q_w2[k]*unit[k];
+            w2_tail_res+=rj;
+            if(q_w2[k]>tiny){
+                ++w2_tail_pos_orders;
+                w2_tail_total_lots+=static_cast<unsigned>(std::llround(q_w2[k]/100.));
+            }
+            emit_w2(O::Active,tail_ids[k],q_w2[k],pot[k]*unit[k],rj,false);
+        }
+
+        hl.changed=true;
+        hl.w2_tail_reserved_yuan=w2_tail_res;
+
+        w2.buffer=ref_v2.buffer;
+        w2.requested=ref_v2.requested;
+        w2.budget=ref_v2.budget;
+        w2.spare=ref_v2.spare;
+        w2.spare.final_tail_reserved=w2_tail_res;
+        w2.spare.final_active_reserved=w2.active_cash;
+        w2.spare.remaining_slack=std::max(0.,w2.budget-w2.active_cash);
+        w2.rf=ref_v2.rf;
+        w2.lr=ref_v2.lr;
+        w2.cr=ref_v2.cr;
+        w2.rt=ref_v2.rt;
+        w2.rt.tail_reserved_yuan=w2_tail_res;
+        w2.rt.tail_total_lots=w2_tail_total_lots;
+        w2.rt.tail_orders=w2_tail_pos_orders;
+        w2.rt.tail_remaining_slack_yuan=std::max(0.,w2.rt.tail_extra_cap_yuan-w2_tail_res);
+        w2.rt.tail_orders_positive=(w2_tail_total_lots>0);
+        w2.hl=hl;
+
+        if(w2_tail_res>ref_v2.rt.tail_reserved_yuan+tiny||
+           w2_tail_res>ref_v2.rt.tail_extra_cap_yuan+tiny||
+           w2.active_cash>ref_v2.active_cash+tiny||
+           w2.active_cash>w2.budget+tiny||
+           w2.budget>active_cap_yuan+tiny||
+           w2.base_cash+w2.active_cash>free_cash+tiny)
+            throw std::runtime_error("Historylot W2 exceeded V2 tail reservation, tail_extra_cap, 3% cap, or free_cash");
+        return w2;
+    }
     if(spare_mode==8){
         // Isolated research arm V2: generate full U2 reference on the exact same overnight state;
         // keep Repair/Reduce/Build/margin and all top-2% head orders bit-identical to U2;
@@ -1004,7 +1295,8 @@ FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& 
 FrozenPlan freeze_opening(const Day& day,const Extra& extra,const PriceMap& prices,const Config& cfg,
                           const Spec& spec,const std::vector<double>& old,const std::vector<double>& delta,
                           const Venues& ranks,double nav,double free_cash,
-                          const std::vector<unsigned char>* flow_groups=nullptr){
+                          const std::vector<unsigned char>* flow_groups=nullptr,
+                          const std::vector<unsigned char>* history_h=nullptr){
     std::vector<OpeningResources> resources(old.size());
     unsigned members=0;
     for(unsigned i:day.observed)members+=positive(day.rows[i][weight_index]);
@@ -1020,11 +1312,12 @@ FrozenPlan freeze_opening(const Day& day,const Extra& extra,const PriceMap& pric
         const double owned=old[i]*row[factor];
         const double desired=positive(row[weight_index])?lots(nav*spec.stock/members/row[reference]):0.;
         const bool carry=delta[i]>tiny;
-        resources[i]={limit,history,depth,owned,carry?-delta[i]*row[factor]:desired-owned,carry};
+        resources[i]={limit,history,depth,owned,carry?-delta[i]*row[factor]:desired-owned,carry,row[reference]};
     }
     auto plan=reserve_orders(resources,ranks,spec.pct,spec.priority2,free_cash,nav*(1.-spec.stock),
                              spec.flow_mode,flow_groups,spec.inactive,spec.spare_mode,
-                             (spec.spare_mode==7||spec.spare_mode==8)?nav*0.03:-1.);
+                             (spec.spare_mode==7||spec.spare_mode==8||spec.spare_mode==9)?nav*0.03:-1.,
+                             history_h);
     if(spec.inactive){
         for(const auto& o:plan.orders){
             if(o.kind==Reservation::Active)throw std::runtime_error("Inactive account emitted Active order");
@@ -1096,6 +1389,57 @@ FrozenPlan freeze_opening(const Day& day,const Extra& extra,const PriceMap& pric
                 plan.spare.e_vs_c_abs_res_diff+=dres;
             }
         }
+    }else if(spec.spare_mode==9){
+        // Isolated arm W2: hard same-overnight invariants vs reference V2 (without weakening V2/U2/P2!).
+        if(std::abs(spec.stock-0.98)>1e-12||!spec.priority2||spec.pct!=5)
+            throw std::runtime_error("Historylot W2 requires frozen 98% base / 2% cash / pct=5 priority2");
+        const auto v2_ref=reserve_orders(resources,ranks,5,true,free_cash,nav*(1.-spec.stock),0,nullptr,false,8,nav*0.03);
+        if(plan.orders.size()!=v2_ref.orders.size()||
+           std::abs(plan.base_cash-v2_ref.base_cash)>tiny)
+            throw std::runtime_error("Historylot W2 altered order count or base_cash vs V2");
+        if((!plan.hl.ready||!plan.hl.changed)&&
+           (plan.orders!=v2_ref.orders||std::abs(plan.active_cash-v2_ref.active_cash)>tiny))
+            throw std::runtime_error("Historylot W2 altered warmup or no-op day vs V2");
+        const size_t n_pool=ranks[0].size();
+        const size_t k2=(n_pool*2+99)/100,k3=(n_pool*3+99)/100,k4=(n_pool*4+99)/100,k5=(n_pool*5+99)/100;
+        const size_t tail_n=k5>k2?k5-k2:0;
+        const size_t tail_off=v2_ref.orders.size()-tail_n;
+        for(size_t k=0;k<tail_off;++k){
+            if(!(plan.orders[k]==v2_ref.orders[k]))
+                throw std::runtime_error("Historylot W2 altered non-Active or top-2% head order vs V2");
+        }
+        std::array<double,6> c_orig{},c_new{};
+        for(size_t k=0;k<tail_n;++k){
+            const auto& w=plan.orders[tail_off+k];
+            const auto& v=v2_ref.orders[tail_off+k];
+            if(w.kind!=Reservation::Active||w.head||w.id!=v.id||w.limit!=v.limit||
+               w.available_old!=v.available_old||w.history!=v.history||w.depth!=v.depth||w.capacity!=v.capacity)
+                throw std::runtime_error("Historylot W2 altered tail slot identity or shared capacity vs V2");
+            const double rp=resources[w.id].ref_price;
+            const bool valid_rp=std::isfinite(rp)&&rp>0.;
+            if(v.raw<=tiny||!valid_rp){
+                if(!(w==v))throw std::runtime_error("Historylot W2 altered zero-request or missing-ref tail slot");
+            }else if(plan.hl.ready&&history_h!=nullptr){
+                if(w.raw<100.-tiny)throw std::runtime_error("Historylot W2 violated 1-lot floor on positive tail request");
+                const bool is_h=(*history_h)[w.id]!=0;
+                if(is_h&&w.raw<v.raw-tiny)throw std::runtime_error("Historylot W2 reduced H tail order");
+                if(!is_h&&w.raw>v.raw+tiny)throw std::runtime_error("Historylot W2 increased N tail order");
+                const size_t j=k2+k;
+                const unsigned band=(j<k3)?0u:((j<k4)?1u:2u);
+                const unsigned layer=((100./rp)<=plan.hl.median_pre_tick_bp)?0u:1u;
+                c_orig[band*2u+layer]+=v.reserved;
+                c_new[band*2u+layer]+=w.reserved;
+            }
+        }
+        for(unsigned c=0;c<6;++c){
+            if(c_new[c]>c_orig[c]+tiny)
+                throw std::runtime_error("Historylot W2 cell reservation exceeded V2 cell reservation");
+        }
+        if(plan.active_cash>v2_ref.active_cash+tiny||
+           plan.rt.tail_reserved_yuan>v2_ref.rt.tail_reserved_yuan+tiny||
+           plan.active_cash>nav*0.03+tiny||
+           plan.base_cash+plan.active_cash>free_cash+tiny)
+            throw std::runtime_error("Historylot W2 violated V2 active cap, 3% cap, or free_cash");
     }else if(spec.spare_mode==8){
         // Isolated arm V2: hard same-overnight invariants vs reference U2 (without weakening U2/P2!).
         if(std::abs(spec.stock-0.98)>1e-12||!spec.priority2||spec.pct!=5)

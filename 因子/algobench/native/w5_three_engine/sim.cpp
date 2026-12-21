@@ -28,6 +28,8 @@ struct Input {
     std::vector<double> pre_bid,pre_ask;
     std::vector<unsigned char> risk;
     std::vector<unsigned char> flow_groups;
+    bool history_ready{};
+    std::vector<unsigned char> history_h;
 };
 std::vector<Input> read_input(const Panel& p,const Paths& w) {
     std::ifstream f(w/"w5-extra.bin",std::ios::binary);
@@ -372,7 +374,8 @@ public:
         std::fill(bought_today.begin(),bought_today.end(),0.);std::fill(sold_today.begin(),sold_today.end(),0.);std::fill(smart_sold_today.begin(),smart_sold_today.end(),0.);
 #ifdef D5_PREFUND
         out.plan=freeze_opening(*day,*ext,prices,cfg,a,opening_old,delta,ranks,nav,book.cash,
-                                in.flow_groups.empty()?nullptr:&in.flow_groups);
+                                in.flow_groups.empty()?nullptr:&in.flow_groups,
+                                in.history_ready?&in.history_h:nullptr);
         const auto high=a.inactive?std::vector<unsigned>{}:tails(ranks,a.pct,false);
         const std::vector<unsigned> low;
         const unsigned n=book.base.size();
