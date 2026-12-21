@@ -49,11 +49,15 @@ def read_day(raw, names, selected):
     panel = pf.read(columns=["date", "code", *selected], use_threads=False)
     require(all(str(d) == DAY for d in panel["date"].to_pylist()), "logical day")
     require(not panel["code"].null_count and len(set(panel["code"].to_pylist())) == 2848, "unique keys")
+    return raw_array(panel, selected)
+
+
+def raw_array(panel, selected):
     data = [panel[c].to_numpy() for c in selected]
     require(all(a.dtype in (np.float32, np.float64) for a in data), "raw float types")
     eps = max(float(np.finfo(a.dtype).eps) for a in data)
     tiny = max(float(np.finfo(a.dtype).tiny) for a in data)
-    return np.column_stack(data).astype(float).reshape(2848, 12, 2), eps, tiny
+    return np.column_stack(data).astype(float).reshape(len(panel), 12, 2), eps, tiny
 
 
 def recover(values, eps, tiny):
