@@ -134,16 +134,17 @@ def history_check(original, mid, y, buy, maturity, days):
     return pd.DataFrame(rows)
 
 
-def compute(out):
-    tic = perf_counter()
+def load_inputs(extra=(), checkpoints=()):
     ref = panel("reference_panel_dev308", ["g2_morning_oof_score", "cum_adj_factor",
-                                         "econ_close", "halt_known", "halted"])
+                                         "econ_close", "halt_known", "halted", *extra])
     ft = panel("daily_minute_features_base", ["early4_open_gap", "early4_return",
                                              "early4_amount_vs_prev_day"])
-    q = panel("intraday_checkpoints", [
-        f"quote_{h}_{c}" for h in ("0935", "1100") for c in (
-            "ask_mean", "ask_qty_mean", "bid_mean", "bid_qty_mean", "no_ask_seconds",
-            "no_bid_seconds", "both_missing_seconds", "window_seconds", "uncovered_seconds")])
+    columns = ["ask_mean", "ask_qty_mean", "bid_mean", "bid_qty_mean", "no_ask_seconds",
+               "no_bid_seconds", "both_missing_seconds", "window_seconds", "uncovered_seconds"]
+    quotes = [f"quote_{h}_{c}" for h in ("0935", "1100") for c in columns]
+    if checkpoints:
+        quotes.extend(f"quote_1427_{c}" for c in columns)
+    q = panel("intraday_checkpoints", [*checkpoints, *quotes])
     check(ref.index.equals(ft.index) and ref.index.equals(q.index), "panel mismatch")
     days, ids = ref.index.levels
     idx = pd.MultiIndex.from_product([days, ids], names=["date", "code"])
@@ -153,7 +154,6 @@ def compute(out):
         return s.reindex(idx).to_numpy(float, na_value=np.nan).reshape(shape)
 
     original = mat(ref.g2_morning_oof_score)
-    reach(original)
     mid, x = scores(original, mat(ft.early4_open_gap), mat(ft.early4_return),
                     mat(ft.early4_amount_vs_prev_day))
     adj = mat(ref.cum_adj_factor)
@@ -164,10 +164,28 @@ def compute(out):
         return np.where(active & (adj > 0), raw * adj, np.nan)
 
     buy = price("0935", "ask")
-    y, maturity = settle(buy, price("1100", "bid"), price("0935", "bid"), mat(ref.econ_close))
+    bid = price("1100", "bid")
+    early_bid = price("0935", "bid")
+    y, maturity = settle(buy, bid, early_bid, mat(ref.econ_close))
     check(np.isfinite(y[mid]).all(), "unpriced target")
     print("scores, active, middle", np.isfinite(original).sum(), active.sum(),
           mid.sum(), flush=True)
+    fields = {k: mat(ref[k]) for k in extra}
+    fields.update({k: mat(q[k]) for k in checkpoints})
+    if checkpoints:
+        fields.update(index=ref.index, afternoon=price("1427", "bid"), marks=mat(ref.econ_close),
+                      window=mat(q.quote_1100_bid_mean)*adj, adj=adj)
+        for key in ("no_bid_seconds", "window_seconds", "bid_qty_mean", "uncovered_seconds"):
+            fields[key] = mat(q["quote_1100_"+key])
+    fields.update(early_bid=early_bid, bid=bid, late_ask=price("1100", "ask"))
+    return days, original, mid, x, buy, y, maturity, fields
+
+
+def compute(out):
+    tic = perf_counter()
+    days, original, mid, x, buy, y, maturity, _ = load_inputs()
+    shape = original.shape
+    reach(original)
     month = days.str[:7].to_numpy()
     predicted = np.full((len(ARMS), *shape), np.nan)
     realised = np.full(shape, np.nan)
