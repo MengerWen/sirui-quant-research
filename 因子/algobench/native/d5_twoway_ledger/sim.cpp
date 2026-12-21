@@ -29,7 +29,7 @@ std::vector<Spec> specs(const Paths& path){
     for(std::string line;std::getline(f,line);){
         if(line.empty()||line[0]=='#')continue;
         std::istringstream in(line);Spec a;std::string ch,pool,scope,extra;int im,consensus;
-        if(!(in>>a.name>>a.capital>>ch>>pool>>scope>>a.stock>>im>>a.pct>>a.reverse_pct>>a.reverse_scope>>consensus>>a.liquidity_floor>>a.down_margin>>a.up_margin)||in>>extra)
+        if(!(in>>a.name>>a.capital>>ch>>pool>>scope>>a.stock>>im>>a.pct>>a.reverse_pct>>a.reverse_scope>>consensus>>a.liquidity_floor>>a.down_margin>>a.up_margin))
             throw std::runtime_error("D5 config field count");
         if(!unique.emplace(a.name,a.capital).second||(ch!="morning"&&ch!="close")||(pool!="legacy"&&pool!="pre")||
            (scope!="joint"&&scope!="sz")||!positive(a.capital)||a.stock<=0||a.stock>1||
@@ -38,6 +38,19 @@ std::vector<Spec> specs(const Paths& path){
            bool(a.reverse_scope)!=bool(a.reverse_pct)||(scope=="sz"&&a.reverse_scope==2)||
            a.liquidity_floor<0||a.liquidity_floor>=1||a.down_margin<0||a.up_margin<0||
            (pool=="legacy"&&(a.reverse_pct||consensus)))throw std::runtime_error("D5 invalid config");
+        if(in>>extra){
+            std::string junk;
+            if(in>>junk||scope!="sz"||pool!="pre"||a.reverse_pct||consensus||
+               a.liquidity_floor||a.down_margin||a.up_margin||(a.pct!=2&&a.pct!=5))
+                throw std::runtime_error("D5 incompatible allocation design");
+            a.inactive=extra=="inactive";
+            a.priority2=extra=="priority2";
+            a.prior_normal=extra=="normal"||extra=="normal_clear0934";
+            a.clear0934=extra=="clear0934"||extra=="normal_clear0934";
+            if((!a.inactive&&!a.priority2&&!a.prior_normal&&!a.clear0934&&extra!="equal")||
+               (a.priority2&&a.pct!=5))throw std::runtime_error("D5 unknown allocation design");
+            a.audit_slots=!a.inactive;
+        }
         a.d5=true;a.channel=ch=="close";a.signal=a.channel;a.sz_only=scope=="sz";a.pre_pool=pool=="pre";
         a.im=bool(im);a.consensus=bool(consensus);r.push_back(a);
     }
@@ -90,6 +103,7 @@ Venues ranks(const Panel& p,const Input& x,unsigned t,const Spec& a,bool buy){
         if(sh&&(a.sz_only||(!buy&&a.reverse_scope==1)))continue;
         if(!positive(z[weight_index])||!positive(z[reference])||!positive(z[factor])||positive(z[retired])||!std::isfinite(s[i])||
            (consensus&&!std::isfinite(scores[1-a.channel][i])))continue;
+        if(a.prior_normal&&!(x.risk.at(i)&1))continue;
         v[sh].push_back(i);
     }
     for(auto& ids:v){
@@ -104,6 +118,12 @@ Venues ranks(const Panel& p,const Input& x,unsigned t,const Spec& a,bool buy){
     return v;
 }
 void write_audit(const Paths& dest,const Panel& p,const std::vector<Spec>& a,const std::vector<std::vector<Row>>& all){
+    std::ofstream slots;
+    if(std::any_of(a.begin(),a.end(),[](const Spec& s){return s.audit_slots;})){
+        slots.exceptions(std::ios::badbit|std::ios::failbit);
+        slots.open(dest.string()+".slots.csv");
+        slots<<std::setprecision(17)<<"date,arm,capital,id,head,blocked,submitted,capacity,allocation,spent\n";
+    }
     std::ofstream f(dest.string()+".d5.csv"), cash(dest.string()+".cash.csv");f<<std::setprecision(17);cash<<std::setprecision(17);
     f<<"date,arm,capital,positive_direct,negative_direct,buy_carry,sell_carry,entry_sell,exit_buy,matched_reverse,selected_bottom,traded_bottom,reverse_released,buffer_available,buy_budget,buy_spent,buy_requested,min_cash,opening_margin,pre_filter_top,pre_filter_bottom\n";
     cash<<"date,arm,capital,panel_id,window,buy,qty,value,fee,cash_after\n";
@@ -111,8 +131,12 @@ void write_audit(const Paths& dest,const Panel& p,const std::vector<Spec>& a,con
         const auto& d=all[j][t];const auto& key=p.days[t].date;
         if(key>cutoff)throw std::runtime_error("D5 output cutoff");
         f<<key<<','<<a[j].name<<','<<a[j].capital<<','<<d.positive_direct<<','<<d.negative_direct<<','<<d.buy_carry<<','<<d.sell_carry<<','<<d.entry_sell<<','<<d.exit_buy<<','<<d.matched_reverse<<','<<d.selected_bottom<<','<<d.traded_bottom<<','<<d.reverse_released<<','<<d.buffer_available<<','<<d.buy_budget<<','<<d.buy_spent<<','<<d.buy_requested<<','<<d.min_cash<<','<<d.opening_margin<<','<<d.pre_filter_top<<','<<d.pre_filter_bottom<<'\n';
+        for(const auto& x:d.slots)
+            slots<<key<<','<<a[j].name<<','<<a[j].capital<<','<<x.id<<','<<x.head<<','<<x.blocked<<','
+                 <<x.submitted<<','<<x.capacity<<','<<x.allocation<<','<<x.spent<<'\n';
         for(const auto& x:d.cash_audit)cash<<key<<','<<a[j].name<<','<<a[j].capital<<','<<x.id<<','<<x.window<<','<<x.buy<<','<<x.qty<<','<<x.value<<','<<x.fee<<','<<x.cash_after<<'\n';
     }
+    if(slots.is_open())slots.close();
     if(!f||!cash)throw std::runtime_error("D5 output audit failure");
 }
 void selftest(){
@@ -120,6 +144,9 @@ void selftest(){
     s[limit_down]=10.;s[limit_up]=20.;a.down_margin=.03;a.up_margin=.05;
     auto expect=[](bool ok){if(!ok)throw std::runtime_error("D5 pre-risk synthetic test failure");};
     expect(!pre_risk_keep(a,s,x,in,0,true));expect(!pre_risk_keep(a,s,x,in,0,false));
+    expect(slot_budget(100,60,5,2,1,true)==30&&slot_budget(100,60,5,2,2,true)==40./3);
+    expect(slot_budget(100,120,5,2,0,true)==50&&slot_budget(100,120,5,2,2,true)==0);
+    expect(slot_budget(100,0,5,2,4,true)==100./3&&slot_budget(100,60,5,2,1,false)==20);
     in.pre_bid[0]=10.2;in.pre_ask[0]=19.5;
     expect(!pre_risk_keep(a,s,x,in,0,true));expect(!pre_risk_keep(a,s,x,in,0,false));
     in.pre_bid[0]=10.4;in.pre_ask[0]=18.8;
@@ -158,6 +185,19 @@ int main(int argc,char** argv){
         for(auto& i:x){for(auto& z:i.score)z.assign(p.sz,w1::nan);for(auto& z:i.buy_scores)z.assign(p.markets.size(),w1::nan);for(auto& z:i.sell_scores)z.assign(p.markets.size(),w1::nan);i.pre_bid.assign(p.markets.size(),w1::nan);i.pre_ask=i.pre_bid;}
         load_scores(p,keys,x,argv[4],true);if(std::string_view(argv[5])!="-")load_scores(p,keys,x,argv[5],false);
         load_prequotes(p,keys,x,argv[6]);
+        if(std::any_of(a.begin(),a.end(),[](const Spec& s){return s.prior_normal||s.clear0934;})){
+            for(size_t t=0;t<x.size();++t){
+                const auto& date=p.days[t].date;
+                std::ifstream in(work/"risk"/(date+".bin"),std::ios::binary);
+                char stamp[10];read_exact(in,stamp);
+                auto& flags=x[t].risk;
+                flags.resize(p.sz);
+                in.read(reinterpret_cast<char*>(flags.data()),flags.size());
+                if(!in||std::string_view(stamp,10)!=date||in.peek()!=std::char_traits<char>::eof()||
+                   std::any_of(flags.begin(),flags.end(),[](unsigned v){return v>3;}))
+                    throw std::runtime_error("D5 risk input identity");
+            }
+        }
         w1::ImpactMap impact{};std::ifstream f(work/"impact.bin",std::ios::binary);read_exact(f,impact);if(f.peek()!=std::char_traits<char>::eof())throw std::runtime_error("D5 impact payload");
         std::vector<double> sz_index;std::vector<double> prev(p.sz);
         for(const auto& d:p.days){double ret=0.;unsigned count=0;for(auto i:d.observed)if(i<p.sz){const auto& s=d.rows[i];const double prior=positive(s[reference])&&positive(s[factor])?s[reference]*s[factor]:prev[i];if(positive(s[weight_index])){++count;if(positive(prior)&&positive(s[close_mark]))ret+=s[close_mark]/prior-1.;}if(positive(s[close_mark]))prev[i]=s[close_mark];}if(!count)throw std::runtime_error("D5 SZ index");sz_index.push_back(ret/count);}

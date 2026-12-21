@@ -16,6 +16,7 @@ struct Spec {
     bool d5{},pre_pool{},consensus{},im{true};
     unsigned reverse_pct{},reverse_scope{}; // 0: none, 1: SZ, 2: joint
     double liquidity_floor{},down_margin{},up_margin{};
+    bool audit_slots{},priority2{},prior_normal{},clear0934{},inactive{};
 };
 struct Input {
     std::array<std::vector<double>,4> score;
@@ -23,6 +24,7 @@ struct Input {
     std::array<unsigned char,2> event;
     std::array<std::vector<double>,2> buy_scores,sell_scores;
     std::vector<double> pre_bid,pre_ask;
+    std::vector<unsigned char> risk;
 };
 std::vector<Input> read_input(const Panel& p,const Paths& w) {
     std::ifstream f(w/"w5-extra.bin",std::ios::binary);
@@ -108,7 +110,22 @@ bool pre_risk_keep(const Spec& a,const Stock& s,const Extra& x,const Input& in,u
     if(!buy&&a.up_margin>0. && (!positive(in.pre_ask[i])||!positive(s[limit_up])||1.-in.pre_ask[i]/s[limit_up]<a.up_margin))return false;
     return true;
 }
+struct BuySlot {
+    unsigned id;
+    bool head,blocked,submitted;
+    double capacity,allocation,spent;
+};
+
+// 头部只预留同一账户状态下前 2% 独立入选的额度。
+// 同窗未成交的剩余额度不能再分配。
+double slot_budget(double budget,double head_capacity,size_t count,size_t head,size_t rank,bool priority){
+    if(!count||head>count||rank>=count)throw std::runtime_error("Invalid allocation rank");
+    if(!priority)return budget/count;
+    const double reserve=std::min(budget,head_capacity);
+    return rank<head ? reserve/head : (budget-reserve)/(count-head);
+}
 struct Row : Daily {
+    std::vector<BuySlot> slots;
     std::vector<SalesAudit> sale_audit;
     double index_sz{},eta_target{},eta_old{},smart_value{},trade_value{},base_flow{},carry_flow{},fresh_flow{},
            smart_new_buy{},smart_old_sell{},old_inventory_error{},base_funding_error{},future_target{},sell_old_value{};
@@ -327,6 +344,7 @@ public:
         double carry_flow=restore(0),base_flow=rebalance(in,basket,t);
         auto high=tails(ranks,a.pct,false);
         auto low=a.reverse_pct?tails(sell_ranks,a.reverse_pct,false):std::vector<unsigned>{};
+        if(a.inactive)high.clear();
         out.pre_filter_top=high.size();out.pre_filter_bottom=low.size();
         if(a.d5){
             const auto keep=[&](unsigned i,bool buy){return pre_risk_keep(a,day->rows[i],*ext,in,i,buy);};
@@ -377,10 +395,27 @@ public:
         book.entry_funding=a.reverse_pct?std::max(0.,out.cycle_budget):std::max(0.,std::min(out.cycle_budget,book.entry_funding));
         const double budget=book.entry_funding;
         out.buy_budget=budget;
-        if(top_cap>tiny&&budget>tiny)for(auto i:high){
-            const double cap=potential(i);if(cap<=tiny)continue;
-            const double alloc=a.kind==0?budget/high.size():budget*cap/top_cap;
+        const auto head=a.audit_slots ? tails(ranks,2,false).size() : 0;
+        double head_cap=0.;
+        if(a.audit_slots){
+            if(head>high.size())throw std::runtime_error("Invalid head coverage");
+            for(size_t j=0;j<head;++j)head_cap+=potential(high[j]);
+        }
+        if(a.audit_slots||(top_cap>tiny&&budget>tiny))for(size_t j=0;j<high.size();++j){
+            const auto i=high[j];
+            const double cap=potential(i);
+            const double alloc=a.kind==0?slot_budget(budget,head_cap,high.size(),head,j,a.priority2):budget*cap/top_cap;
+            // 剔除在排名和定额之后执行，拒绝的资金留在现金中。
+            const bool blocked=a.clear0934&&!(in.risk.at(i)&2);
+            if(a.audit_slots)out.slots.push_back({i,j<head,blocked,false,cap,alloc,0.});
+            if(blocked||cap<=tiny||alloc<=0.||budget<=tiny)continue;
+            const auto before=r.submitted_buy;
             auto x=trade(i,0,true,old_trade(i),std::max(0.,std::min(budget-spent,alloc)));
+            if(a.audit_slots){
+                out.slots.back().submitted=r.submitted_buy>before;
+                out.slots.back().spent=-x.flow;
+                if(-x.flow>alloc+1e-7)throw std::runtime_error("Slot budget exceeded");
+            }
             if(x.q<=tiny)continue;
             entry[i]=x;remain[i]=x.q;fresh[i]+=x.q;spent-=x.flow;fresh_flow+=x.flow;
             out.entry_buy+=x.value;++out.traded_top;
