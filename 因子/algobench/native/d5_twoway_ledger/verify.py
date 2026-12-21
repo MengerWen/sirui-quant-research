@@ -105,9 +105,12 @@ def compare_parity(ledger, historical_dir, calendar, sales_path):
     return dict(rows=len(seen),columns=len(columns),cells=count,all_exact=True,stock_sale_rows=stock_rows,stock_sales_exact=True)
 
 
-def verify(prefix, work, out, historical_dir, skip_parity=False):
+def verify(prefix, work, out, historical_dir, skip_parity=False, *, pilot=False):
     calendar=(work/"calendar.txt").read_text().split()
     require(len(calendar)==308 and calendar==sorted(set(calendar)) and calendar[-1]==CUTOFF,"calendar")
+    if pilot:
+        require(skip_parity, "pilot parity uses its signed prefix")
+        calendar = calendar[:24]
     d={}; raw={};extra={}
     for r in read(prefix):
         k=key(r);require(k not in raw,"duplicate daily key");raw[k]=nums(r)

@@ -127,7 +127,14 @@ double slot_budget(double budget,double head_capacity,size_t count,size_t head,s
     const double reserve=std::min(budget,head_capacity);
     return rank<head ? reserve/head : (budget-reserve)/(count-head);
 }
+#ifdef D5_PREFUND
+#include "../d5_twoway_ledger/prefund_plan.hpp"
+#endif
 struct Row : Daily {
+#ifdef D5_PREFUND
+    FrozenPlan plan;
+    std::vector<Trade> fills;
+#endif
     std::vector<BuySlot> slots;
     std::vector<SalesAudit> sale_audit;
     double index_sz{},eta_target{},eta_old{},smart_value{},trade_value{},base_flow{},carry_flow{},fresh_flow{},
@@ -172,6 +179,10 @@ class Account {
         const auto k=quote_start+8*w+unsigned(buy);
         auto adj=s;
         adj[k]*=1.+(buy?1.:-1.)*extra/10000.;
+#ifdef D5_PREFUND
+        // Opening requests already reserve shared depth at the upper price.
+        if(w!=0)
+#endif
         if(positive(adj[k]))want=std::min(want,std::max(0.,prices.ceiling(*ext,id,w,buy)-book.used[w][id])/(adj[k]*s[factor]));
         if(!buy&&(!base||want+tiny<book.base[id]))
             want=book.round_order(want*s[factor],id,cfg)/s[factor];
@@ -344,6 +355,46 @@ public:
         for(unsigned i=0;i<book.base.size();++i)smart_avail[i]=std::min(smart_qty[i],book.avail[i]);
         opening_old=book.avail;opening_smart=smart_avail;
         std::fill(bought_today.begin(),bought_today.end(),0.);std::fill(sold_today.begin(),sold_today.end(),0.);std::fill(smart_sold_today.begin(),smart_sold_today.end(),0.);
+#ifdef D5_PREFUND
+        out.plan=freeze_opening(*day,*ext,prices,cfg,a,opening_old,delta,ranks,nav,book.cash);
+        const auto high=tails(ranks,a.pct,false);
+        const std::vector<unsigned> low;
+        const unsigned n=book.base.size();
+        std::vector<Trade> entry(n);std::vector<double> remain(n),fresh(n);
+        double carry_flow=0.,base_flow=0.,fresh_flow=0.,reverse_flow=0.,reverse_direct=0.;
+        out.selected_top=out.pre_filter_top=high.size();
+        out.old_cap=out.buy_requested=out.plan.requested;
+        out.cycle_budget=out.buy_budget=out.plan.budget;
+        out.buffer_available=out.plan.buffer;
+        for(const auto& order:out.plan.orders){
+            const unsigned i=order.id;
+            const auto& s=day->rows[i];
+            const bool base=order.kind==Reservation::Build||order.kind==Reservation::Reduce;
+            Trade x{};
+            if(order.raw>0.){
+                const double before=book.ordered[0][i];
+                x=trade(i,0,order.buy(),order.raw/s[factor],order.reserved,base);
+                const double submitted=(book.ordered[0][i]-before)/s[reference];
+                if(std::abs(submitted-order.raw)>tiny)
+                    throw std::runtime_error("Opening order resized");
+                if(-x.flow>order.reserved+tiny||x.q*s[factor]>order.raw+tiny)
+                    throw std::runtime_error("Opening fill beyond reservation");
+            }
+            out.fills.push_back(x);
+            if(base){
+                base_flow+=x.flow;
+                if(order.buy())out.base_buy+=x.value;else out.base_sell+=x.value;
+            }else if(order.kind==Reservation::Repair){
+                delta[i]-=x.q;carry_flow+=x.flow;buy_restore+=x.flow;
+            }else{
+                out.slots.push_back({i,order.head,false,order.raw>0,order.capacity,order.allocation,-x.flow});
+                if(x.q<=tiny)continue;
+                entry[i]=x;remain[i]=x.q;fresh[i]+=x.q;fresh_flow+=x.flow;
+                out.buy_spent-=x.flow;out.entry_buy+=x.value;++out.traded_top;
+            }
+        }
+        if(out.buy_spent>out.plan.active_cash+tiny)throw std::runtime_error("Opening cash error");
+#else
         double carry_flow=restore(0),base_flow=rebalance(in,basket,t);
         auto high=tails(ranks,a.pct,false);
         auto low=a.reverse_pct?tails(sell_ranks,a.reverse_pct,false):std::vector<unsigned>{};
@@ -439,6 +490,7 @@ public:
         out.funding_error=std::max(0.,spent-budget);
         out.buy_spent=spent;
         if(out.funding_error>.01)throw std::runtime_error("W5 unfunded active purchase");
+#endif
         for(unsigned w=1;w<=2;++w){
             carry_flow+=restore(w);
             if(w<unsigned(a.channel+1))continue;

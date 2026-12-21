@@ -159,19 +159,32 @@ void selftest(){
 }
 #ifdef D5_LOT_AUDIT
 #include "lot_audit.hpp"
+#elif defined(D5_PREFUND)
+#include "prefund_probe.hpp"
 #endif
 int main(int argc,char** argv){
     using namespace d5;
     try{
-        if(argc==2&&std::string_view(argv[1])=="--selftest"){selftest();return 0;}
+        if(argc==2&&std::string_view(argv[1])=="--selftest"){
+#ifdef D5_PREFUND
+            prefund_test();
+#endif
+            selftest();return 0;
+        }
         if(argc<11||std::string_view(argv[9])!="--max-date"||std::string_view(argv[10])!=cutoff)
             throw std::runtime_error("d5-ledger projection work cfg buy.scores sell.scores|- prequotes|- out.csv workers --max-date 2025-09-30 [--sz-only] [--allow-missing-warmup] [--min-periods N]");
         unsigned workers=std::stoi(argv[8]);if(workers<1||workers>8)throw std::runtime_error("D5 WSL lease");
+#ifdef D5_PREFUND
+        unsigned sessions=0;
+#endif
         bool require_warmup=true,sz_only=false; unsigned min_periods=capacity_min_periods;
         for(int i=11;i<argc;++i) {
             const std::string_view flag=argv[i];
             if(flag=="--allow-missing-warmup")require_warmup=false;
             else if(flag=="--sz-only")sz_only=true;
+#ifdef D5_PREFUND
+            else if(flag=="--prefund-days"&&i+1<argc)sessions=std::stoi(argv[++i]);
+#endif
             else if(flag=="--min-periods"&&i+1<argc){
                 const auto value=std::stoi(argv[++i]);
                 if(value<1||value>int(capacity_lookback))throw std::runtime_error("Invalid capacity min periods");
@@ -183,7 +196,7 @@ int main(int argc,char** argv){
             throw std::runtime_error("SZ-only loader cannot run joint account");
         if(require_warmup && std::any_of(a.begin(),a.end(),[](const Spec& spec){return !spec.sz_only;}))
             throw std::runtime_error("Joint steady state requires signed same-token SSE June capacity; diagnostic override required");
-        const auto p=w1::load(argv[1],work,cutoff,min_periods,require_warmup,sz_only);Keys keys(p,work);
+        auto p=w1::load(argv[1],work,cutoff,min_periods,require_warmup,sz_only);Keys keys(p,work);
         std::vector<Input> x(p.days.size());
         for(auto& i:x){for(auto& z:i.score)z.assign(p.sz,w1::nan);for(auto& z:i.buy_scores)z.assign(p.markets.size(),w1::nan);for(auto& z:i.sell_scores)z.assign(p.markets.size(),w1::nan);i.pre_bid.assign(p.markets.size(),w1::nan);i.pre_ask=i.pre_bid;}
         load_scores(p,keys,x,argv[4],true);if(std::string_view(argv[5])!="-")load_scores(p,keys,x,argv[5],false);
@@ -207,11 +220,14 @@ int main(int argc,char** argv){
         std::vector<std::vector<Row>> out(a.size());std::vector<std::string> errors(a.size());std::atomic<unsigned> next=0;
 #ifdef D5_LOT_AUDIT
         lot_audit(p,a,x,impact,sz_index,work,argv[7],out);
+#elif defined(D5_PREFUND)
+        if(!require_warmup||!sz_only||min_periods!=10)throw std::runtime_error("Prefund history");
+        prefund_run(p,a,x,impact,sz_index,work,argv[7],out,sessions);
 #else
         auto run=[&](){for(unsigned j;(j=next.fetch_add(1))<a.size();)try{w5::Account acct(p,a[j],impact);for(unsigned t=0;t<p.days.size();++t){const auto buy=ranks(p,x[t],t,a[j],true);const auto sell=a[j].reverse_pct?ranks(p,x[t],t,a[j],false):Venues{};out[j].push_back(acct.run(t,x[t],buy,{},sz_index[t],sell));}}catch(const std::exception& e){errors[j]=e.what();}};
         std::vector<std::thread> ts;for(unsigned j=1;j<workers;++j)ts.emplace_back(run);run();for(auto& t:ts)t.join();
         for(unsigned j=0;j<a.size();++j)if(!errors[j].empty())throw std::runtime_error(a[j].name+" "+std::to_string(a[j].capital)+": "+errors[j]);
 #endif
-        w5::write(argv[7],p,a,out);write_audit(argv[7],p,a,out);std::cout<<a.size()<<" Dev accounts x "<<p.days.size()<<" sessions\n";
+        w5::write(argv[7],p,a,out);write_audit(argv[7],p,a,out);std::cout<<a.size()<<" Dev accounts x "<<out.front().size()<<" sessions\n";
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }
