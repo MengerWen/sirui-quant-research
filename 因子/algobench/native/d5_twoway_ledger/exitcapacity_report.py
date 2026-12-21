@@ -622,7 +622,7 @@ def build_report(ec_root, work_ro, prefund_root, cashbridge_root, mode, out_json
     require((mode == "pilot" and n == 24) or (mode == "full" and n == 308), f"mode/session mismatch {mode} {n}")
 
     # 1. Parity checks
-    prefund_shas = verify_baseline_shas(prefund_root) if mode == "full" else None
+    prefund_shas = verify_baseline_shas(prefund_root, mode)
     parity_1e8 = verify_1e8_reference_parity(ec_root, prefund_root, cashbridge_root)
     prefix_parity = verify_pilot_prefix(ec_root, pilot_root) if (mode == "full" and pilot_root is not None) else None
 
