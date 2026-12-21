@@ -187,6 +187,7 @@ void selftest(){
 #include "headcash_audit.hpp"
 #include "reservefirst_audit.hpp"
 #include "lotrestore_audit.hpp"
+#include "restorescale_audit.hpp"
 #elif defined(D5_PREFUND)
 #include "prefund_probe.hpp"
 #endif
@@ -210,6 +211,7 @@ int main(int argc,char** argv){
             headcash_test();
             reservefirst_test();
             lotrestore_test();
+            restorescale_test();
 #endif
             selftest();return 0;
         }
@@ -232,6 +234,7 @@ int main(int argc,char** argv){
         bool headcash_mode=false;
         bool reservefirst_mode=false;
         bool lotrestore_mode=false;
+        bool restorescale_mode=false;
 #endif
         bool require_warmup=true,sz_only=false; unsigned min_periods=capacity_min_periods;
         for(int i=11;i<argc;++i) {
@@ -254,6 +257,7 @@ int main(int argc,char** argv){
             else if(flag=="--headcash")headcash_mode=true;
             else if(flag=="--reservefirst")reservefirst_mode=true;
             else if(flag=="--lotrestore")lotrestore_mode=true;
+            else if(flag=="--restorescale")restorescale_mode=true;
 #endif
             else if(flag=="--min-periods"&&i+1<argc){
                 const auto value=std::stoi(argv[++i]);
@@ -295,7 +299,11 @@ int main(int argc,char** argv){
         holdings_run(p,a,x,impact,sz_index,work,argv[7],out,sessions,rosters_path);
 #elif defined(D5_FLOWACCOUNT)
         if(!require_warmup||!sz_only||min_periods!=10)throw std::runtime_error("Prefund history");
-        if(lotrestore_mode){
+        if(restorescale_mode){
+            if(lotrestore_mode||reservefirst_mode||headcash_mode||headfirst_mode||sparelot_mode||cashfive_mode||exitcapacity_mode||cashbridge_mode||!flow_groups_path.empty())
+                throw std::runtime_error("Cannot combine --restorescale with other audit modes");
+            restorescale_run(p,a,x,impact,sz_index,work,argv[7],out,sessions,workers);
+        }else if(lotrestore_mode){
             if(reservefirst_mode||headcash_mode||headfirst_mode||sparelot_mode||cashfive_mode||exitcapacity_mode||cashbridge_mode||!flow_groups_path.empty())
                 throw std::runtime_error("Cannot combine --lotrestore with other audit modes");
             lotrestore_run(p,a,x,impact,sz_index,work,argv[7],out,sessions,workers);
