@@ -64,16 +64,20 @@ def minute_inputs(dates):
     return by_date, sha(receipt)
 
 
-def minute_matrix(day, buckets):
+def minute_matrix(day, buckets, *, with_amount=False):
     check(START <= day <= END, "development only")
-    codes, data = [], []
+    codes, data, amounts = [], [], []
     for r in buckets.values():
         p = SOURCE / "cache/minutes" / MINUTES / r["path"]
         check(p.stem == day, "wrong session")
         buf = p.read_bytes()
         check(hashlib.sha256(buf).hexdigest() == r["sha256"], str(p))
-        t = pq.ParquetFile(pa.BufferReader(buf)).read(
-            columns=["rq_code", "timestamp", "open", "close", "volume"], use_threads=False)
+        fields = ["rq_code", "timestamp", "open", "close", "volume"]
+        if with_amount:
+            fields.append("total_turnover")
+        t = pq.ParquetFile(pa.BufferReader(buf)).read(columns=fields, use_threads=False)
+        if with_amount:
+            amounts.append(t["total_turnover"].to_numpy().reshape(-1, 240))
         check(len(t) == r["rows"] and len(t) % 240 == 0, "incomplete minute file")
         ts = t["timestamp"].to_numpy().reshape(-1, 240)
         check(np.all(ts == np.datetime64(day) + CLOCK.astype("timedelta64[m]")), "minute grid")
@@ -84,8 +88,9 @@ def minute_matrix(day, buckets):
         op, px, vol = (t[k].to_numpy().reshape(-1, 240) for k in ("open", "close", "volume"))
         data.append((op[:, 0], np.where((vol > 0) & (px > 0), px, np.nan)))
     check(len(codes) == len(set(codes)) and all(c.endswith(".XSHE") for c in codes), "ids")
-    return [c[:-5] for c in codes], np.concatenate([v[0] for v in data]), np.vstack(
-        [v[1] for v in data]).T
+    result = ([c[:-5] for c in codes], np.concatenate([v[0] for v in data]),
+              np.vstack([v[1] for v in data]).T)
+    return (*result, np.vstack(amounts).T) if with_amount else result
 
 
 def clock_grid():
