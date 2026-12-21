@@ -12,6 +12,21 @@ from storage_lifecycle_cli import NativeS3
 MINUTE = "outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/"
 REFERENCE = "outputs/sirui/published/barra-pit-rescued-20261207/daily_ref/stock/"
 DAYS = {"2024-10-29", "2025-02-19", "2025-04-17", "2025-09-23"}
+# Each digest commits to the ordered roster, exact history, price bands and minute manifest.
+CLOCK_SPLIT = {
+    "2024-10-29": "d9846f5f4e40da37f680db00ce12db6d85eb740f33e724f92306ce2a000d1da2",
+    "2025-02-19": "b3765d80077f1a2edec023e3222984e076ef874268e7295044ddb31b964eadc4",
+    "2025-04-17": "f31b7d4cacb11b85cb1bab17f2944ee28c21634632878833657155bdd1e04438",
+    "2025-09-23": "a957f9183bd17c76e8301182c65053b25f89e8cb21359b59dc58d6ec632f4bbf",
+    "2024-10-08": "b22497ea36d9f2787f4979188890c5ca5b2eb6a7a47b65e56cff4ecac869d463",
+    "2024-11-27": "6ce93dcd4a37364026e4bed9f1cee0ab8df909e1c2206a32e95df669b164f163",
+    "2025-01-17": "4cf8b6b57b1649ab42e1f11cea8110879d89852c165d581bf4d424bf8767da1f",
+    "2025-03-10": "006fe39b3dc2bdacc7d8daaf2f7297e7ab21e4c161948c43a48312c2da653c21",
+    "2025-04-30": "4f8902c9ee2849aee884f79ac6b43646e4211c54516e33ca1f5a0df255e6d60d",
+    "2025-06-20": "36f46bb734acc1d05b611b2fcb2ee4e43379207dc2ce2619166ed5a5f7981239",
+    "2025-08-11": "5b2055e7bcedb235886355362c761340a7c6d28f94dde03052b6ebf6b0840a9c",
+    "2025-09-30": "500bb82ce51fb563ec2de1e5e8a2af2f3929444359a7c7739b080b1741cf18e8",
+}
 
 
 def checked(test):
@@ -26,10 +41,15 @@ def fetch(item):
     return data
 
 
-def run(config, executable):
+def run(config, executable, split=False):
     window = config["window"]
     day = window[-1]
-    checked(day in DAYS and len(window) == 21 and window == sorted(set(window)))
+    if split:
+        signed = json.dumps(config, sort_keys=True, separators=(",", ":")).encode()
+        checked(sha256(signed).hexdigest() == CLOCK_SPLIT.get(day))
+    else:
+        checked(day in DAYS)
+    checked(len(window) == 21 and window == sorted(set(window)))
     checked(all("2024-07-01" <= d <= day and len(d) == 10 for d in window))
     api = NativeS3("wenjie")
     marker = json.loads(api.get(MINUTE + "_SUCCESS"))
@@ -46,7 +66,10 @@ def run(config, executable):
     checked(band["date_min"] <= day <= band["date_max"] <= "2025-09-30")
     files = [(REFERENCE + day[:7] + ".parquet", band)]
     files.extend((MINUTE + k, objects[k]) for k in keys)
-    with subprocess.Popen([executable, day, config["order_sha256"]], stdin=subprocess.PIPE) as proc:
+    cmd = [executable, day, config["order_sha256"]]
+    if split:
+        cmd.append("--clock-split")
+    with subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
         with proc.stdin as stream, ThreadPoolExecutor(max_workers=4) as pool:
             stream.write((" ".join(window) + "\n").encode())
             for data in pool.map(fetch, files, buffersize=6):
@@ -56,4 +79,5 @@ def run(config, executable):
 
 
 if __name__ == "__main__":
-    run(json.loads(Path(sys.argv[1]).read_bytes()), sys.argv[2])
+    checked(sys.argv[3:] in ([], ["--clock-split"]))
+    run(json.loads(Path(sys.argv[1]).read_bytes()), sys.argv[2], bool(sys.argv[3:]))

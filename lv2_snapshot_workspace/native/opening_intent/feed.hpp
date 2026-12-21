@@ -88,7 +88,8 @@ inline int64_t received(string_view src,string_view cap,const string& d,int64_t 
     return t;
 }
 
-inline Json request(const string& d,const std::vector<string>& codes,bool book) {
+inline Json request(const string& d,const std::vector<string>& codes,bool book,bool split=false) {
+    check(!split || book,"clock split needs only snapshots");
     std::vector<string> cols{"code","data_time","price","qty","side"};
     Json windows=Json::array();
     auto add=[&](string a,string b){
@@ -99,8 +100,9 @@ inline Json request(const string& d,const std::vector<string>& codes,bool book) 
         for (string s:{"bid","ask"}) for (string k:{"price","qty"}) for (int i=1;i<=5;++i)
             cols.push_back(s+"_"+k+"_"+std::to_string(i));
         for (string minute:{"32","33","35","36","38","39","47","48","50","51"}) {
+            if (split && (minute=="38" || minute=="39")) continue;
             auto prev=std::to_string(std::stoi(minute)-1);
-            add("09:"+prev+":50","09:"+minute+":15");
+            add("09:"+prev+":50","09:"+minute+(split ? ":06" : ":15"));
         }
     } else add("09:32:00","09:39:09");
     return {{"table",book?"snapshot":"trade"},{"date",d},{"columns",cols},{"codes",codes},
@@ -108,15 +110,15 @@ inline Json request(const string& d,const std::vector<string>& codes,bool book) 
 }
 
 inline void fetch(const doris::ResearchGateway& db,const string& d,const std::vector<string>& codes,
-                  bool book,Tapes& tapes,Audit& a) {
-    auto spec=request(d,codes,book);
+                  bool book,Tapes& tapes,Audit& a,bool split) {
+    auto spec=request(d,codes,book,split);
     auto page=db.read(spec,a.sql);
     if (page.exceeded) {
         check(codes.size()>1,"single-security query cap");
         ++a.splits;
         auto mid=codes.begin()+codes.size()/2;
-        fetch(db,d,{codes.begin(),mid},book,tapes,a);
-        fetch(db,d,{mid,codes.end()},book,tapes,a);
+        fetch(db,d,{codes.begin(),mid},book,tapes,a,split);
+        fetch(db,d,{mid,codes.end()},book,tapes,a,split);
         return;
     }
     a.hashes+=digest(spec.dump())+digest(page.view());
@@ -162,14 +164,15 @@ inline void fetch(const doris::ResearchGateway& db,const string& d,const std::ve
 }
 
 // Keep the public ranges narrow even if the selected symbols are sparse.
-inline Tapes load(const doris::ResearchGateway& db,const string& day,std::vector<string> ids,bool book,Audit& a) {
+inline Tapes load(const doris::ResearchGateway& db,const string& day,std::vector<string> ids,bool book,Audit& a,
+                  bool split=false) {
     std::sort(ids.begin(),ids.end());
     Tapes tapes;
     for (size_t i=0;i<ids.size();) {
         size_t j=i+1;
         while (j<ids.size() && ids[j].substr(0,2)==ids[i].substr(0,2)
                && std::stoi(ids[j])-std::stoi(ids[i])<80) ++j;
-        fetch(db,day,{ids.begin()+i,ids.begin()+j},book,tapes,a);
+        fetch(db,day,{ids.begin()+i,ids.begin()+j},book,tapes,a,split);
         i=j;
     }
     return tapes;

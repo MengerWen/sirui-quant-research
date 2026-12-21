@@ -69,11 +69,17 @@ Position position(Fill f,Book terminal,double minutes) {
             (f.shares-exit.shares)*vwap,minutes};
 }
 
-void replay(const Feed& f,int t,int lag,bool receipt,int ack,Totals& stats) {
-    const Book decision=visible(f,t,receipt),exit_view=visible(f,t+hold,receipt);
-    const int placed=t+lag,end=placed+intent::wait_ms,confirmed=end+ack,market=confirmed+lag;
+struct Order {
+    Book arrival,terminal;
+    double target,bid;
+};
+
+Order active_order(const Feed& f,int t,int exit_time,int lag,bool receipt,Totals& stats) {
+    check(exit_time>t,"sale must follow purchase");
+    const Book decision=visible(f,t,receipt),exit_view=visible(f,exit_time,receipt);
+    const int placed=t+lag;
     const Book arrival=intent::asof(f.books,placed);
-    const Book terminal=exit_view.bids[0].price>0 ? intent::asof(f.books,placed+hold) : Book{};
+    const Book terminal=exit_view.bids[0].price>0 ? intent::asof(f.books,exit_time+lag) : Book{};
     ++stats["intents"];
     stats["no_decision_snapshot"]+=decision.time==0;
     stats["no_arrival_snapshot"]+=arrival.time==0;
@@ -84,8 +90,14 @@ void replay(const Feed& f,int t,int lag,bool receipt,int ack,Totals& stats) {
     stats["no_bid"]+=bid<=0;
     const double target=ask>0 ? lot(budget/(ask*(1+buy_fee))) : 0;
     const auto take=buy(arrival,target,budget);
-    const auto active=position(take,terminal,take.amount*15);
+    const auto active=position(take,terminal,take.amount*((exit_time-t)/60000.));
     active.add(stats,"active",target);
+    return {arrival,terminal,target,bid};
+}
+
+void replay(const Feed& f,int t,int lag,bool receipt,int ack,Totals& stats) {
+    const auto [arrival,terminal,target,bid]=active_order(f,t,t+hold,lag,receipt,stats);
+    const int placed=t+lag,end=placed+intent::wait_ms,confirmed=end+ack,market=confirmed+lag;
     const bool sent=target>0 && bid>0;
     stats["posted"]+=sent;
     const auto immediate=sent ? buy(arrival,target,budget,bid) : Fill{};
@@ -132,6 +144,17 @@ void replay(const Feed& f,int t,int lag,bool receipt,int ack,Totals& stats) {
     check(missed || chase.net()==abandon.net(),"unmatched chase");
 }
 
+using Groups=std::map<string,Totals>;
+void split_clocks(const Feed& f,Groups& rows) {
+    constexpr std::pair<int,int> pairs[]={
+        {32,47},{32,48},{33,47},{33,48},{35,50},{35,51},{36,50},{36,51},{32,50},{33,50}
+    };
+    for (auto [start,end]:pairs) for (int lag:{0,5000}) {
+        auto key=std::to_string(start)+"_"+std::to_string(end)+"_"+std::to_string(lag);
+        active_order(f,(540+start)*60000,(540+end)*60000,lag,true,rows[key]);
+    }
+}
+
 void fixtures() {
     intent::test_execution();
     int t=intent::start;
@@ -149,6 +172,20 @@ void fixtures() {
           b["cancel_window_fill"]==1 && b["delta_net"]==0,"cancel timing");
     auto x=position({500,5000},Book{t,10,{{{11,213}}}},1000);
     check(x.exit.shares==200 && x.gross==200 && x.open_cost==3000,"partial liquidation");
+    Feed tape;
+    for (auto [minute,px]:std::map<int,double>{{32,10},{33,11},{47,12},{48,13},{50,14}}) {
+        int ms=(540+minute)*60000;
+        tape.books.push_back(Book{ms-1000,px,{{{px-0.01,20000}}},{{{px,20000}}}});
+        tape.arrival[ms-1000]=ms*1000LL-1;
+    }
+    Groups z;
+    split_clocks(tape,z);
+    check(z.size()==20 && z.at("32_47_0").at("active_closed")==1 &&
+          z.at("32_50_0").at("active_yuan_minutes")==18*99000 &&
+          z.at("32_48_0").at("active_sell")>z.at("32_47_0").at("active_sell") &&
+          z.at("33_47_0").at("active_gross")<z.at("32_47_0").at("active_gross") &&
+          z.at("32_47_5000").at("active_unfilled")==1 &&
+          z.at("36_50_0").at("intents")==1,"crossed clocks and stale quotes");
 }
 } // namespace opening
 
@@ -159,9 +196,16 @@ int main(int argc,char** argv) try {
         std::cout<<"fixtures passed\n";
         return 0;
     }
-    check(argc==3,"day and expected group hash required");
+    const bool split=argc==4 && string_view(argv[3])=="--clock-split";
+    check(argc==3 || split,"day and expected group hash required");
     string day=argv[1];
-    check(day=="2024-10-29"||day=="2025-02-19"||day=="2025-04-17"||day=="2025-09-23","day excluded");
+    const std::vector<string> days={
+        "2024-10-29","2025-02-19","2025-04-17","2025-09-23",
+        "2024-10-08","2024-11-27","2025-01-17","2025-03-10",
+        "2025-04-30","2025-06-20","2025-08-11","2025-09-30",
+    };
+    auto end=split ? days.end() : days.begin()+4;
+    check(std::find(days.begin(),end,day)!=end,"day excluded");
     check(std::getenv("SIRUI_DB_NAME") && string_view(std::getenv("SIRUI_DB_NAME"))=="l2","database");
     auto selected=opening::select(day);
     Json out{{"day",day},{"universe",selected.available},{"bands",selected.bands},{"history",selected.history},
@@ -173,6 +217,24 @@ int main(int argc,char** argv) try {
     }
     const doris::ResearchGateway db("lv2_snapshot_workspace/src/trading_holidays.json",2);
     Audit quotes,trades;
+    if (split) {
+        auto tapes=load(db,day,selected.codes,true,quotes,true);
+        out["snapshot"]=quotes.result();
+        if (!quotes.eligible || quotes.official!=quotes.eligible || quotes.same_day!=quotes.eligible) {
+            out["status"]="invalid_clock";
+        } else {
+            Groups groups;
+            for (const auto& id:selected.codes) {
+                auto& f=tapes[id];
+                intent::canonicalize(f.books);
+                split_clocks(f,groups);
+            }
+            out["groups"]=groups;
+            out["status"]="matched";
+        }
+        std::cout<<out.dump()<<'\n';
+        return 0;
+    }
     auto worker=std::async(std::launch::async,[&]{return load(db,day,selected.codes,true,quotes);});
     auto ticks=load(db,day,selected.codes,false,trades);
     auto tapes=worker.get();
