@@ -83,8 +83,8 @@ def read_projection_factors_and_limits(work_root, dates, n_sz):
             ro = off + k * 52 * 8
             fac = struct.unpack_from("<d", b, ro + 0 * 8)[0]
             ref = struct.unpack_from("<d", b, ro + 2 * 8)[0]
-            ld = struct.unpack_from("<d", b, ro + 4 * 8)[0]
-            lu = struct.unpack_from("<d", b, ro + 5 * 8)[0]
+            lu = struct.unpack_from("<d", b, ro + 4 * 8)[0]
+            ld = struct.unpack_from("<d", b, ro + 5 * 8)[0]
             ret = struct.unpack_from("<d", b, ro + 7 * 8)[0]
             f_day[pid] = fac
             r_day[pid] = ref
