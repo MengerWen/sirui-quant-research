@@ -159,6 +159,10 @@ void selftest(){
 }
 #ifdef D5_LOT_AUDIT
 #include "lot_audit.hpp"
+#elif defined(D5_LIVEEXEC_AUDIT)
+#include "prefund_probe.hpp"
+#include "holdings_audit.hpp"
+#include "liveexec_audit.hpp"
 #elif defined(D5_HOLDINGS_AUDIT)
 #include "prefund_probe.hpp"
 #include "holdings_audit.hpp"
@@ -175,6 +179,9 @@ int main(int argc,char** argv){
 #ifdef D5_HOLDINGS_AUDIT
             holdings_test();
 #endif
+#ifdef D5_LIVEEXEC_AUDIT
+            liveexec::liveexec_test();
+#endif
             selftest();return 0;
         }
         if(argc<11||std::string_view(argv[9])!="--max-date"||std::string_view(argv[10])!=cutoff)
@@ -186,6 +193,9 @@ int main(int argc,char** argv){
 #ifdef D5_HOLDINGS_AUDIT
         Paths rosters_path;
 #endif
+#ifdef D5_LIVEEXEC_AUDIT
+        std::string liveexec_out, liveexec_days="all", calendar_json;
+#endif
         bool require_warmup=true,sz_only=false; unsigned min_periods=capacity_min_periods;
         for(int i=11;i<argc;++i) {
             const std::string_view flag=argv[i];
@@ -196,6 +206,11 @@ int main(int argc,char** argv){
 #endif
 #ifdef D5_HOLDINGS_AUDIT
             else if(flag=="--rosters"&&i+1<argc)rosters_path=argv[++i];
+#endif
+#ifdef D5_LIVEEXEC_AUDIT
+            else if(flag=="--liveexec-out"&&i+1<argc)liveexec_out=argv[++i];
+            else if(flag=="--liveexec-days"&&i+1<argc)liveexec_days=argv[++i];
+            else if(flag=="--calendar-json"&&i+1<argc)calendar_json=argv[++i];
 #endif
             else if(flag=="--min-periods"&&i+1<argc){
                 const auto value=std::stoi(argv[++i]);
@@ -232,6 +247,11 @@ int main(int argc,char** argv){
         std::vector<std::vector<Row>> out(a.size());std::vector<std::string> errors(a.size());std::atomic<unsigned> next=0;
 #ifdef D5_LOT_AUDIT
         lot_audit(p,a,x,impact,sz_index,work,argv[7],out);
+#elif defined(D5_LIVEEXEC_AUDIT)
+        if(!require_warmup||!sz_only||min_periods!=10||liveexec_out.empty()||calendar_json.empty())
+            throw std::runtime_error("Liveexec options required");
+        liveexec::liveexec_run(p,a,x,impact,sz_index,work,argv[7],out,sessions,rosters_path,
+                               liveexec_out,liveexec_days,calendar_json);
 #elif defined(D5_HOLDINGS_AUDIT)
         if(!require_warmup||!sz_only||min_periods!=10)throw std::runtime_error("Prefund history");
         holdings_run(p,a,x,impact,sz_index,work,argv[7],out,sessions,rosters_path);
