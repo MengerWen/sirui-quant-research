@@ -67,6 +67,16 @@ struct CashroomTelemetry {
     unsigned u2_added_lots{}, u2_added_slots{}, u2_new_slots_from_zero{}, u2_rounds{};
     bool operator==(const CashroomTelemetry&)const=default;
 };
+struct RoomtailTelemetry {
+    bool tail_extra_pos{}, tail_orders_positive{};
+    double free_cash_yuan{}, target2_yuan{}, cap3_yuan{};
+    double p2_base_cash_yuan{}, uncapped_free_after_base_yuan{};
+    double orig_head_cap_yuan{}, u2_head_reserved_yuan{}, u2_head_round_slack_unused_yuan{};
+    double tail_extra_cap_yuan{}, tail_cap_yuan{};
+    double tail_init_reserved_yuan{}, tail_added_reserved_yuan{}, tail_reserved_yuan{}, tail_remaining_slack_yuan{};
+    unsigned tail_init_lots{}, tail_added_lots{}, tail_total_lots{}, tail_orders{}, tail_new_from_zero{}, tail_rounds{};
+    bool operator==(const RoomtailTelemetry&)const=default;
+};
 struct FrozenPlan {
     std::vector<Reservation> orders;
     double base_cash{},buffer{},requested{},budget{},active_cash{};
@@ -75,6 +85,7 @@ struct FrozenPlan {
     ReserveFirstTelemetry rf{};
     LotRestoreTelemetry lr{};
     CashroomTelemetry cr{};
+    RoomtailTelemetry rt{};
     bool operator==(const FrozenPlan&)const=default;
 };
 struct OpeningResources {
@@ -87,6 +98,154 @@ FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& 
                           int flow_mode=0,const std::vector<unsigned char>* flow_groups=nullptr,
                           bool inactive=false,int spare_mode=0,double active_cap_yuan=-1.){
     using O=Reservation;
+    if(spare_mode==8){
+        // Isolated research arm V2: generate full U2 reference on the exact same overnight state;
+        // keep Repair/Reduce/Build/margin and all top-2% head orders bit-identical to U2;
+        // allocate ONLY tail_extra_cap = max(0, min(3% NAV, free_cash - P2_base) - max(2% NAV, orig_head_cap))
+        // to D4b 2%-5% using exact Arm F tail rule (equal-split floor/cap + D4b round-robin +100 shares).
+        // Head integer-lot rounding slack is strictly NOT passed to tail!
+        if(flow_mode!=0||inactive||!priority||pct!=5||active_cap_yuan<target-tiny)
+            throw std::runtime_error("Invalid roomtail V2 configuration");
+        const auto ref_u2=reserve_orders(resources,ranks,2,false,free_cash,target,0,nullptr,false,7,active_cap_yuan);
+        const double p2_base=ref_u2.base_cash;
+        const double orig_hcap=ref_u2.cr.p2_head_cap_yuan;
+        const double uncapped_free=std::max(0.,free_cash-p2_base);
+        const double tail_extra_cap=std::max(0.,std::min(active_cap_yuan,uncapped_free)-std::max(target,orig_hcap));
+
+        RoomtailTelemetry rt{};
+        rt.free_cash_yuan=free_cash;
+        rt.target2_yuan=target;
+        rt.cap3_yuan=active_cap_yuan;
+        rt.p2_base_cash_yuan=p2_base;
+        rt.uncapped_free_after_base_yuan=uncapped_free;
+        rt.orig_head_cap_yuan=orig_hcap;
+        rt.u2_head_reserved_yuan=ref_u2.active_cash;
+        rt.u2_head_round_slack_unused_yuan=std::max(0.,ref_u2.budget-ref_u2.active_cash);
+        rt.tail_extra_cap_yuan=tail_extra_cap;
+        rt.tail_extra_pos=(tail_extra_cap>tiny);
+
+        FrozenPlan v2;
+        auto res_work=resources;
+        auto room_v2=[](const OpeningResources& b){
+            return b.limit>0 ? lots(std::min(b.history,b.depth)/b.limit) : 0.;
+        };
+        auto emit_v2=[&](O::Kind kind,unsigned i,double raw,double capacity,double alloc,bool h=false){
+            auto& b=res_work[i];
+            const bool buy=kind>=O::Build;
+            const double gross=raw*b.limit;
+            const double cash=buy?gross*(1.+buy_fee):0.;
+            if(raw<0||std::fmod(raw,100.)!=0.||gross>b.history+tiny||gross>b.depth+tiny||
+               (kind!=O::Build&&raw>b.old+tiny)||cash>alloc+tiny)
+                throw std::runtime_error("Roomtail V2 unfunded or unpaired order");
+            v2.orders.push_back({kind,i,raw,b.limit,cash,b.old,b.history,b.depth,capacity,alloc,h});
+            b.history=std::max(0.,b.history-gross);
+            b.depth=std::max(0.,b.depth-gross);
+            if(kind!=O::Build)b.old=std::max(0.,b.old-raw);
+            if(kind==O::Build)v2.base_cash+=cash;
+            if(kind==O::Active)v2.active_cash+=cash;
+        };
+
+        // 1. Emit Repair/Reduce/Build + all U2 head Active orders 100% bit-for-bit identically!
+        for(const auto& o:ref_u2.orders){
+            emit_v2(o.kind,o.id,o.raw,o.capacity,o.allocation,o.head);
+        }
+        if(std::abs(v2.base_cash-p2_base)>tiny||std::abs(v2.active_cash-ref_u2.active_cash)>tiny)
+            throw std::runtime_error("Roomtail V2 base/head drift vs U2");
+
+        // 2. Compute feasible tail capacities on post-Build/post-U2-head resources
+        const auto names=tails(ranks,5,false);
+        const size_t head_n=tails(ranks,2,false).size();
+        const size_t tail_n=names.size()>head_n?names.size()-head_n:0;
+        std::vector<double> tail_pot(tail_n,0.),tail_unit(tail_n,0.),tail_raw(tail_n,0.);
+        double tail_cap=0.;
+        for(size_t k=0;k<tail_n;++k){
+            const unsigned i=names[head_n+k];
+            const auto& b=res_work[i];
+            tail_pot[k]=b.repair?0.:std::min(room_v2(b),lots(b.old));
+            tail_unit[k]=b.limit*(1.+buy_fee);
+            tail_cap+=tail_pot[k]*tail_unit[k];
+        }
+        rt.tail_cap_yuan=tail_cap;
+
+        // 3. Allocate ONLY tail_extra_cap via exact Arm F tail rule (equal-split floor/cap -> D4b round-robin)
+        double tail_init_res=0.,tail_added_res=0.;
+        if(rt.tail_extra_pos&&tail_n>0){
+            const double tail_eq=tail_extra_cap/double(tail_n);
+            for(size_t k=0;k<tail_n;++k){
+                const double u=tail_unit[k];
+                const double r0=u>0.?std::min(tail_pot[k],lots(tail_eq/u)):0.;
+                tail_raw[k]=r0;
+                if(r0>tiny){
+                    tail_init_res+=r0*u;
+                    rt.tail_init_lots+=static_cast<unsigned>(std::llround(r0/100.));
+                }
+            }
+            double tail_rem=std::max(0.,tail_extra_cap-tail_init_res);
+            while(tail_rem>0.){
+                bool prog=false;
+                for(size_t k=0;k<tail_n;++k){
+                    const double u=tail_unit[k];
+                    if(u<=0.||tail_raw[k]+100.>tail_pot[k]+tiny)continue;
+                    const double lc=100.*u;
+                    if(lc>tail_rem+tiny)continue;
+                    if(tail_init_res+tail_added_res+lc>tail_extra_cap+tiny)continue;
+                    if(v2.base_cash+ref_u2.active_cash+tail_init_res+tail_added_res+lc>free_cash+tiny)continue;
+                    if(tail_raw[k]<=tiny)++rt.tail_new_from_zero;
+                    tail_raw[k]+=100.;
+                    tail_rem=std::max(0.,tail_rem-lc);
+                    tail_added_res+=lc;
+                    ++rt.tail_added_lots;
+                    prog=true;
+                }
+                if(!prog)break;
+                ++rt.tail_rounds;
+            }
+        }
+
+        // 4. Emit tail Active orders (head=false)
+        double tail_res=0.;
+        for(size_t k=0;k<tail_n;++k){
+            const double rj=tail_raw[k]*tail_unit[k];
+            tail_res+=rj;
+            if(tail_raw[k]>tiny)++rt.tail_orders;
+            emit_v2(O::Active,names[head_n+k],tail_raw[k],tail_pot[k]*tail_unit[k],rj,false);
+        }
+
+        rt.tail_init_reserved_yuan=tail_init_res;
+        rt.tail_added_reserved_yuan=tail_added_res;
+        rt.tail_reserved_yuan=tail_res;
+        rt.tail_total_lots=rt.tail_init_lots+rt.tail_added_lots;
+        rt.tail_remaining_slack_yuan=std::max(0.,tail_extra_cap-tail_res);
+        rt.tail_orders_positive=(rt.tail_total_lots>0);
+
+        v2.buffer=rt.tail_extra_pos?std::min(active_cap_yuan,uncapped_free):ref_u2.buffer;
+        v2.requested=orig_hcap+tail_cap;
+        v2.budget=rt.tail_extra_pos?std::min(v2.buffer,v2.requested):ref_u2.budget;
+
+        v2.spare=ref_u2.spare;
+        v2.spare.buffer_yuan=v2.buffer;
+        v2.spare.budget=v2.budget;
+        v2.spare.head_cap_yuan=orig_hcap;
+        v2.spare.buffer_lt_head_cap=(v2.buffer+tiny<orig_hcap);
+        v2.spare.tail_budget_yuan=tail_extra_cap;
+        v2.spare.tail_init_reserved_yuan=tail_init_res;
+        v2.spare.tail_added_lots=rt.tail_added_lots;
+        v2.spare.tail_added_reserved_yuan=tail_added_res;
+        v2.spare.final_head_reserved=ref_u2.active_cash;
+        v2.spare.final_tail_reserved=tail_res;
+        v2.spare.final_active_reserved=v2.active_cash;
+        v2.spare.remaining_slack=std::max(0.,v2.budget-v2.active_cash);
+        v2.rf=ref_u2.rf;
+        v2.lr=ref_u2.lr;
+        v2.cr=ref_u2.cr;
+        v2.rt=rt;
+
+        if(tail_res>tail_extra_cap+tiny||v2.active_cash>v2.budget+tiny||
+           v2.budget>active_cap_yuan+tiny||v2.base_cash+v2.budget>free_cash+tiny||
+           v2.base_cash+v2.active_cash>free_cash+tiny)
+            throw std::runtime_error("Roomtail V2 budget, tail_extra_cap, or free_cash constraint violated");
+        return v2;
+    }
     if(spare_mode==7){
         // Isolated research arm U2: keep base stock 98%, Repair/Reduce/Build, margin, and P2 identical;
         // allow residual opening free cash above 2% (capped at 3% opening NAV and head feasible capacity)
@@ -865,7 +1024,7 @@ FrozenPlan freeze_opening(const Day& day,const Extra& extra,const PriceMap& pric
     }
     auto plan=reserve_orders(resources,ranks,spec.pct,spec.priority2,free_cash,nav*(1.-spec.stock),
                              spec.flow_mode,flow_groups,spec.inactive,spec.spare_mode,
-                             spec.spare_mode==7?nav*0.03:-1.);
+                             (spec.spare_mode==7||spec.spare_mode==8)?nav*0.03:-1.);
     if(spec.inactive){
         for(const auto& o:plan.orders){
             if(o.kind==Reservation::Active)throw std::runtime_error("Inactive account emitted Active order");
@@ -937,6 +1096,27 @@ FrozenPlan freeze_opening(const Day& day,const Extra& extra,const PriceMap& pric
                 plan.spare.e_vs_c_abs_res_diff+=dres;
             }
         }
+    }else if(spec.spare_mode==8){
+        // Isolated arm V2: hard same-overnight invariants vs reference U2 (without weakening U2/P2!).
+        if(std::abs(spec.stock-0.98)>1e-12||!spec.priority2||spec.pct!=5)
+            throw std::runtime_error("Roomtail V2 requires frozen 98% base / 2% cash / pct=5 priority2");
+        const auto u2_ref=reserve_orders(resources,ranks,2,false,free_cash,nav*(1.-spec.stock),0,nullptr,false,7,nav*0.03);
+        if(plan.orders.size()<u2_ref.orders.size()||
+           std::abs(plan.base_cash-u2_ref.base_cash)>tiny||
+           !std::equal(u2_ref.orders.begin(),u2_ref.orders.end(),plan.orders.begin()))
+            throw std::runtime_error("Roomtail V2 altered Repair/Reduce/Build or top-2% head orders vs U2");
+        double tail_res_chk=0.;
+        for(size_t k=u2_ref.orders.size();k<plan.orders.size();++k){
+            const auto& o=plan.orders[k];
+            if(o.kind!=Reservation::Active||o.head)
+                throw std::runtime_error("Roomtail V2 emitted non-tail order after U2 prefix");
+            tail_res_chk+=o.reserved;
+        }
+        if(tail_res_chk>plan.rt.tail_extra_cap_yuan+tiny||
+           (!plan.rt.tail_extra_pos&&tail_res_chk>tiny)||
+           plan.active_cash>nav*0.03+tiny||
+           plan.base_cash+plan.active_cash>free_cash+tiny)
+            throw std::runtime_error("Roomtail V2 violated tail_extra_cap (no head rounding leak), 3% cap, or free_cash");
     }else if(spec.spare_mode==7){
         // Isolated arm U2: hard same-overnight invariants vs reference P2 (without weakening P2!).
         if(std::abs(spec.stock-0.98)>1e-12)
