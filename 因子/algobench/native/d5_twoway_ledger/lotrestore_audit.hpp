@@ -105,7 +105,8 @@ void lotrestore_test() {
     {
         std::vector<OpeningResources> b(N, {10.0, 1.e6, 1.e6, 2000.0, 0.0, false});
         b[0].gap = 1000.0; // Head stock trimmed (excluded!)
-        b[10].gap = 100.0; // Non-head stock trimmed (1000.09)
+        b[10].limit = 5.0;
+        b[10].gap = 100.0; // Non-head stock trimmed (500.045 <= restore_budget ~999.64)
         const double free_cash = 45000.0, target = 40000.0; // build_cash_cap = 5000
         const auto p2 = reserve_orders(b, v, 2, false, free_cash, target, 0, nullptr, false, 6);
         expect(p2.lr.r2_triggered && p2.lr.restored_lots == 1 && p2.lr.remaining_eligible_nonhead_yuan == 0.0,
