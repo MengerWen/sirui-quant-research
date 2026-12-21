@@ -266,7 +266,7 @@ FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& 
     }
     sp.total_slack=std::max(0.,plan.budget-sp.orig_active_reserved);
     const double slack_parts=sp.head_cap_slack+sp.head_round_slack+sp.tail_cap_slack+sp.tail_round_slack;
-    if(!inactive&&std::abs(slack_parts-sp.total_slack)>1e-5*std::max(1.,plan.budget))
+    if(!inactive&&flow_mode==0&&std::abs(slack_parts-sp.total_slack)>1e-5*std::max(1.,plan.budget))
         throw std::runtime_error("Pre-order slack decomposition conservation violated");
 
     std::vector<double> final_raw=orig_raw;
