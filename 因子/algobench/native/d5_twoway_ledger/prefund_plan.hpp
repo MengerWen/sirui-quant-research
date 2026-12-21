@@ -57,6 +57,16 @@ struct LotRestoreTelemetry {
     unsigned restored_lots{}, restored_slots{}, restored_from_zero_slots{}, restore_rounds{};
     bool operator==(const LotRestoreTelemetry&)const=default;
 };
+struct CashroomTelemetry {
+    bool extra_cap_positive{}, u2_orders_changed{};
+    double free_cash_yuan{}, target2_yuan{}, cap3_yuan{};
+    double p2_base_cash_yuan{}, uncapped_free_after_base_yuan{}, p2_head_cap_yuan{};
+    double p2_budget_yuan{}, p2_active_reserved_yuan{}, p2_round_slack_yuan{};
+    double extra_budget_cap_yuan{}, u2_budget_yuan{}, u2_active_reserved_yuan{};
+    double u2_added_reserved_yuan{}, u2_remaining_slack_yuan{};
+    unsigned u2_added_lots{}, u2_added_slots{}, u2_new_slots_from_zero{}, u2_rounds{};
+    bool operator==(const CashroomTelemetry&)const=default;
+};
 struct FrozenPlan {
     std::vector<Reservation> orders;
     double base_cash{},buffer{},requested{},budget{},active_cash{};
@@ -64,6 +74,7 @@ struct FrozenPlan {
     SpareLotTelemetry spare{};
     ReserveFirstTelemetry rf{};
     LotRestoreTelemetry lr{};
+    CashroomTelemetry cr{};
     bool operator==(const FrozenPlan&)const=default;
 };
 struct OpeningResources {
@@ -74,8 +85,158 @@ struct OpeningResources {
 FrozenPlan reserve_orders(std::vector<OpeningResources> resources,const Venues& ranks,
                           unsigned pct,bool priority,double free_cash,double target,
                           int flow_mode=0,const std::vector<unsigned char>* flow_groups=nullptr,
-                          bool inactive=false,int spare_mode=0){
+                          bool inactive=false,int spare_mode=0,double active_cap_yuan=-1.){
     using O=Reservation;
+    if(spare_mode==7){
+        // Isolated research arm U2: keep base stock 98%, Repair/Reduce/Build, margin, and P2 identical;
+        // allow residual opening free cash above 2% (capped at 3% opening NAV and head feasible capacity)
+        // to merge with P2 head integer-lot rounding slack ONLY when extra_budget_cap > 0.
+        if(flow_mode!=0||inactive||priority||pct!=2||active_cap_yuan<target-tiny)
+            throw std::runtime_error("Invalid cashroom U2 configuration");
+        const auto ref_p2=reserve_orders(resources,ranks,2,false,free_cash,target,0,nullptr,false,6);
+        const double p2_base=ref_p2.base_cash;
+        const double p2_hcap=ref_p2.lr.actual_p2_head_cap_yuan;
+        const double uncapped_free=std::max(0.,free_cash-p2_base);
+        const double extra_cap=std::max(0.,std::min({p2_hcap,uncapped_free,active_cap_yuan})-target);
+        const double p2_round_slack=std::max(0.,ref_p2.budget-ref_p2.active_cash);
+
+        CashroomTelemetry cr{};
+        cr.free_cash_yuan=free_cash;
+        cr.target2_yuan=target;
+        cr.cap3_yuan=active_cap_yuan;
+        cr.p2_base_cash_yuan=p2_base;
+        cr.uncapped_free_after_base_yuan=uncapped_free;
+        cr.p2_head_cap_yuan=p2_hcap;
+        cr.p2_budget_yuan=ref_p2.budget;
+        cr.p2_active_reserved_yuan=ref_p2.active_cash;
+        cr.p2_round_slack_yuan=p2_round_slack;
+        cr.extra_budget_cap_yuan=extra_cap;
+        cr.extra_cap_positive=(extra_cap>tiny);
+
+        if(!cr.extra_cap_positive){
+            FrozenPlan u2=ref_p2;
+            cr.u2_budget_yuan=ref_p2.budget;
+            cr.u2_active_reserved_yuan=ref_p2.active_cash;
+            cr.u2_remaining_slack_yuan=p2_round_slack;
+            cr.u2_orders_changed=false;
+            u2.cr=cr;
+            return u2;
+        }
+
+        const double u2_buffer=std::min(active_cap_yuan,uncapped_free);
+        const double u2_budget=std::min(u2_buffer,p2_hcap);
+        FrozenPlan u2;
+        auto res_work=resources;
+        auto room_u2=[](const OpeningResources& b){
+            return b.limit>0 ? lots(std::min(b.history,b.depth)/b.limit) : 0.;
+        };
+        auto emit_u2=[&](O::Kind kind,unsigned i,double raw,double capacity,double alloc,bool h=false){
+            auto& b=res_work[i];
+            const bool buy=kind>=O::Build;
+            const double gross=raw*b.limit;
+            const double cash=buy?gross*(1.+buy_fee):0.;
+            if(raw<0||std::fmod(raw,100.)!=0.||gross>b.history+tiny||gross>b.depth+tiny||
+               (kind!=O::Build&&raw>b.old+tiny)||cash>alloc+tiny)
+                throw std::runtime_error("Cashroom U2 unfunded or unpaired order");
+            u2.orders.push_back({kind,i,raw,b.limit,cash,b.old,b.history,b.depth,capacity,alloc,h});
+            b.history=std::max(0.,b.history-gross);
+            b.depth=std::max(0.,b.depth-gross);
+            if(kind!=O::Build)b.old=std::max(0.,b.old-raw);
+            if(kind==O::Build)u2.base_cash+=cash;
+            if(kind==O::Active)u2.active_cash+=cash;
+        };
+
+        std::vector<Reservation> p2_act;
+        for(const auto& o:ref_p2.orders){
+            if(o.kind!=O::Active){
+                emit_u2(o.kind,o.id,o.raw,o.capacity,o.allocation,o.head);
+            }else{
+                p2_act.push_back(o);
+            }
+        }
+        if(std::abs(u2.base_cash-p2_base)>tiny)
+            throw std::runtime_error("Cashroom U2 base_cash drift vs P2");
+
+        const auto head_names=tails(ranks,2,false);
+        if(p2_act.size()!=head_names.size())
+            throw std::runtime_error("Cashroom U2 head slot count mismatch vs P2");
+        std::vector<double> pot_u2(head_names.size(),0.),unit_u2(head_names.size(),0.),final_raw(head_names.size(),0.);
+        double hcap_chk=0.;
+        for(size_t j=0;j<head_names.size();++j){
+            const unsigned i=head_names[j];
+            if(p2_act[j].id!=i)throw std::runtime_error("Cashroom U2 head order id mismatch vs P2");
+            const auto& b=res_work[i];
+            pot_u2[j]=b.repair?0.:std::min(room_u2(b),lots(b.old));
+            unit_u2[j]=b.limit*(1.+buy_fee);
+            const double cap_j=pot_u2[j]*unit_u2[j];
+            if(std::abs(cap_j-p2_act[j].capacity)>tiny)
+                throw std::runtime_error("Cashroom U2 head slot capacity mismatch vs P2");
+            hcap_chk+=cap_j;
+            final_raw[j]=p2_act[j].raw;
+        }
+        if(std::abs(hcap_chk-p2_hcap)>tiny)
+            throw std::runtime_error("Cashroom U2 head_cap sum mismatch vs P2");
+
+        double rem=std::max(0.,u2_budget-ref_p2.active_cash);
+        double added_res=0.;
+        std::vector<bool> touched(head_names.size(),false);
+        while(rem>0.){
+            bool prog=false;
+            for(size_t j=0;j<head_names.size();++j){
+                const double u=unit_u2[j];
+                if(u<=0.||final_raw[j]+100.>pot_u2[j]+tiny)continue;
+                const double lc=100.*u;
+                if(lc>rem+tiny)continue;
+                if(ref_p2.active_cash+added_res+lc>u2_budget+tiny)continue;
+                if(u2.base_cash+ref_p2.active_cash+added_res+lc>free_cash+tiny)continue;
+                if(p2_act[j].raw<=tiny&&final_raw[j]<=tiny)++cr.u2_new_slots_from_zero;
+                final_raw[j]+=100.;
+                rem=std::max(0.,rem-lc);
+                added_res+=lc;
+                ++cr.u2_added_lots;
+                if(!touched[j]){touched[j]=true;++cr.u2_added_slots;}
+                prog=true;
+            }
+            if(!prog)break;
+            ++cr.u2_rounds;
+        }
+
+        u2.buffer=u2_buffer;
+        u2.requested=p2_hcap;
+        u2.budget=u2_budget;
+        for(size_t j=0;j<head_names.size();++j){
+            const double rj=final_raw[j]*unit_u2[j];
+            emit_u2(O::Active,head_names[j],final_raw[j],pot_u2[j]*unit_u2[j],rj,true);
+        }
+
+        cr.u2_budget_yuan=u2_budget;
+        cr.u2_active_reserved_yuan=u2.active_cash;
+        cr.u2_added_reserved_yuan=added_res;
+        cr.u2_remaining_slack_yuan=std::max(0.,u2_budget-u2.active_cash);
+        cr.u2_orders_changed=(cr.u2_added_lots>0);
+
+        u2.spare=ref_p2.spare;
+        u2.spare.buffer_yuan=u2_buffer;
+        u2.spare.budget=u2_budget;
+        u2.spare.head_cap_yuan=p2_hcap;
+        u2.spare.buffer_lt_head_cap=(u2_buffer+tiny<p2_hcap);
+        u2.spare.head_added_lots=ref_p2.spare.head_added_lots+cr.u2_added_lots;
+        u2.spare.head_added_reserved_yuan=ref_p2.spare.head_added_reserved_yuan+added_res;
+        u2.spare.added_lots=u2.spare.head_added_lots;
+        u2.spare.added_reserved_yuan=u2.spare.head_added_reserved_yuan;
+        u2.spare.final_head_reserved=u2.active_cash;
+        u2.spare.final_tail_reserved=0.;
+        u2.spare.final_active_reserved=u2.active_cash;
+        u2.spare.remaining_slack=cr.u2_remaining_slack_yuan;
+        u2.rf=ref_p2.rf;
+        u2.lr=ref_p2.lr;
+        u2.cr=cr;
+
+        if(u2.active_cash>u2.budget+tiny||u2.budget>active_cap_yuan+tiny||
+           u2.base_cash+u2.budget>free_cash+tiny||u2.base_cash+u2.active_cash>free_cash+tiny)
+            throw std::runtime_error("Cashroom U2 budget or free_cash constraint violated");
+        return u2;
+    }
     if(spare_mode==6){
         if(flow_mode!=0||inactive||priority||pct!=2)
             throw std::runtime_error("Invalid lotrestore P2 configuration");
@@ -703,7 +864,8 @@ FrozenPlan freeze_opening(const Day& day,const Extra& extra,const PriceMap& pric
         resources[i]={limit,history,depth,owned,carry?-delta[i]*row[factor]:desired-owned,carry};
     }
     auto plan=reserve_orders(resources,ranks,spec.pct,spec.priority2,free_cash,nav*(1.-spec.stock),
-                             spec.flow_mode,flow_groups,spec.inactive,spec.spare_mode);
+                             spec.flow_mode,flow_groups,spec.inactive,spec.spare_mode,
+                             spec.spare_mode==7?nav*0.03:-1.);
     if(spec.inactive){
         for(const auto& o:plan.orders){
             if(o.kind==Reservation::Active)throw std::runtime_error("Inactive account emitted Active order");
@@ -775,6 +937,39 @@ FrozenPlan freeze_opening(const Day& day,const Extra& extra,const PriceMap& pric
                 plan.spare.e_vs_c_abs_res_diff+=dres;
             }
         }
+    }else if(spec.spare_mode==7){
+        // Isolated arm U2: hard same-overnight invariants vs reference P2 (without weakening P2!).
+        if(std::abs(spec.stock-0.98)>1e-12)
+            throw std::runtime_error("Cashroom U2 requires frozen 98% base stock / 2% cash target");
+        const auto p2_ref=reserve_orders(resources,ranks,2,false,free_cash,nav*(1.-spec.stock),0,nullptr,false,6);
+        if(p2_ref.buffer>nav*(1.-spec.stock)+tiny||p2_ref.base_cash+p2_ref.active_cash>free_cash+tiny)
+            throw std::runtime_error("Cashroom U2 detected P2 reference invariant violation");
+        std::vector<Reservation> non_act_u2,non_act_p2,act_u2,act_p2;
+        for(const auto& o:p2_ref.orders){
+            if(o.kind==Reservation::Active)act_p2.push_back(o);
+            else non_act_p2.push_back(o);
+        }
+        for(const auto& o:plan.orders){
+            if(o.kind==Reservation::Active)act_u2.push_back(o);
+            else non_act_u2.push_back(o);
+        }
+        if(non_act_u2!=non_act_p2||std::abs(plan.base_cash-p2_ref.base_cash)>tiny)
+            throw std::runtime_error("Cashroom U2 altered Repair/Reduce/Build orders vs P2");
+        if((!plan.cr.extra_cap_positive||plan.cr.u2_added_lots==0)&&
+           (plan.orders!=p2_ref.orders||std::abs(plan.active_cash-p2_ref.active_cash)>tiny))
+            throw std::runtime_error("Cashroom U2 altered zero-extra or zero-add day vs P2");
+        if(act_u2.size()!=act_p2.size())
+            throw std::runtime_error("Cashroom U2 Active head slot count mismatch vs P2");
+        for(size_t k=0;k<act_u2.size();++k){
+            const auto& u=act_u2[k];
+            const auto& p=act_p2[k];
+            if(u.id!=p.id||!u.head||u.limit!=p.limit||u.available_old!=p.available_old||
+               u.history!=p.history||u.depth!=p.depth||u.capacity!=p.capacity||u.raw<p.raw-tiny)
+                throw std::runtime_error("Cashroom U2 reduced order or altered slot capacity vs P2");
+        }
+        const double max_allowed=std::min({p2_ref.lr.actual_p2_head_cap_yuan,std::max(0.,free_cash-plan.base_cash),nav*0.03});
+        if(plan.active_cash>max_allowed+tiny||plan.base_cash+plan.active_cash>free_cash+tiny)
+            throw std::runtime_error("Cashroom U2 exceeded 3%/head_cap/free_cash upper bound");
     }else if(spec.spare_mode==6){
         // Arm P2: hard same-overnight invariants vs ref_e2 and ref_r2!
         const auto e2_ref=reserve_orders(resources,ranks,2,false,free_cash,nav*(1.-spec.stock),0,nullptr,false,3);
