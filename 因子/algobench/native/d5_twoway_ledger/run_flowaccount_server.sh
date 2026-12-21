@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# Reproducible guarded server pipeline for sirui-factor-1221 [flowaccount] v7 on sirui-server-wangly.
+# Read-only on /tmp/wangly-t0live-1221-r3/data/work and flowgroups.bin.
+# Writes ONLY inside caller-provided isolated temp directory ($OUT_ROOT).
+set -euo pipefail
+
+WORK_RO=${1:?usage: run_flowaccount_server.sh WORK_RO FLOWGROUPS_BIN QUOTE_CSV OUT_ROOT}
+FLOWGROUPS_BIN=${2:?usage: run_flowaccount_server.sh WORK_RO FLOWGROUPS_BIN QUOTE_CSV OUT_ROOT}
+QUOTE_CSV=${3:?usage: run_flowaccount_server.sh WORK_RO FLOWGROUPS_BIN QUOTE_CSV OUT_ROOT}
+OUT_ROOT=${4:?usage: run_flowaccount_server.sh WORK_RO FLOWGROUPS_BIN QUOTE_CSV OUT_ROOT}
+
+HERE=$(cd -- "$(dirname -- "$0")" && pwd)
+NATIVE=$(cd -- "$HERE/.." && pwd)
+PYTHON=${PYTHON:-$(command -v python3.14 || command -v python3 || command -v python)}
+
+mkdir -p "$OUT_ROOT"
+OUT_ROOT=$(cd -- "$OUT_ROOT" && pwd)
+
+echo "=== [0/6] Record interpreter & signed inputs ==="
+"$PYTHON" -B -c "import sys; print({'executable': sys.executable, 'python': sys.version.split()[0]})"
+(
+    cd -- "$WORK_RO"
+    sha256sum -c <<'EOF'
+51a4cc90919f33ae93359ab4c3e6487ecdb0335415a034ea7efc30484f434154  d4b.scores
+129ea9b7588bf3cd48d049655cad98b529903941df38d1ea0b99ea0e72efad94  calendar.txt
+0f909a53d6c86d6458dcad9f0233e1b10b0ec0730c8aa1c5a9d359e8762b39db  codes.txt
+01a8a44a2c21e57625ecd35f03fc9d1fb59bf9bb520ed2830595710273d641b0  prepare-audit.json
+9eaedd10c18e0c2693a0879724b5536df96d83da4b8c116da9a905447ba4c054  capacity-warmup.bin
+EOF
+)
+sha256sum "$FLOWGROUPS_BIN" | tee "$OUT_ROOT/flowgroups.bin.sha256"
+
+echo "=== [1/6] Build & selftest d5-flowaccount (no libpython) ==="
+BUILD="$OUT_ROOT/build"
+rm -rf "$BUILD"
+mkdir -p "$BUILD/source"
+(
+    cd -- "$HERE/sz_native"
+    sha256sum -c <<'EOF'
+0dad966a612662632302a1ffa684e1b31e3bf70057aa34fc4a94b15478035c04  stage1a_ledger.cpp
+95e49596524bdbb8fa3f8bc15db11772e34fbbd202850737261769ed6711f80f  stage1a_inputs.hpp
+EOF
+)
+for f in stage1a_ledger.cpp stage1a_inputs.hpp; do
+    sed 's/\r$//' "$HERE/sz_native/$f" > "$BUILD/source/$f"
+done
+cp -- "$NATIVE/t5_clean_ledger/execution.hpp" "$NATIVE/t5_clean_ledger/evaluation.hpp" "$BUILD/source/"
+git -C "$BUILD/source" apply --unidiff-zero --whitespace=error "$NATIVE/t5_clean_ledger/stage1a.patch"
+
+CXX=${CXX:-g++}
+("$CXX" --version || true) | head -n 1
+"$CXX" -std=c++20 -O2 -pthread -DD5_PREFUND -DD5_FLOWACCOUNT -I"$BUILD/source" "$HERE/sim.cpp" -o "$BUILD/d5-flowaccount"
+ldd "$BUILD/d5-flowaccount" | tee "$OUT_ROOT/ldd.txt"
+if grep -qi libpython "$OUT_ROOT/ldd.txt"; then
+    echo "Unexpected libpython dependency" >&2
+    exit 1
+fi
+env -i PATH=/nonexistent "$BUILD/d5-flowaccount" --selftest
+"$PYTHON" -B "$HERE/test_flowaccount.py"
+sha256sum "$BUILD/d5-flowaccount" > "$OUT_ROOT/binary.sha256"
+cat "$OUT_ROOT/binary.sha256"
+
+echo "=== [2/6] Baseline 6-account prefund reproduction (pilot 24d + full 308d) ==="
+BASE_PILOT="$OUT_ROOT/baseline/pilot"
+BASE_FULL="$OUT_ROOT/baseline/full"
+rm -rf "$OUT_ROOT/baseline"
+mkdir -p "$OUT_ROOT/baseline"
+"$PYTHON" -B "$HERE/prefund_grid.py" "$BASE_PILOT" "$WORK_RO" grid
+env -i PATH=/nonexistent "$BUILD/d5-flowaccount" \
+    "$WORK_RO/projection" "$WORK_RO" "$BASE_PILOT/grid.cfg" "$WORK_RO/d4b.scores" - - \
+    "$BASE_PILOT/daily.csv" 1 --max-date 2025-09-30 --sz-only --prefund-days 24
+"$PYTHON" -B "$HERE/prefund_grid.py" "$BASE_PILOT" "$WORK_RO" check
+
+"$PYTHON" -B "$HERE/prefund_grid.py" "$BASE_FULL" "$WORK_RO" grid
+env -i PATH=/nonexistent "$BUILD/d5-flowaccount" \
+    "$WORK_RO/projection" "$WORK_RO" "$BASE_FULL/grid.cfg" "$WORK_RO/d4b.scores" - - \
+    "$BASE_FULL/daily.csv" 1 --max-date 2025-09-30 --sz-only --prefund-days 308
+"$PYTHON" -B "$HERE/prefund_grid.py" "$BASE_FULL" "$WORK_RO" check
+
+echo "=== [3/6] Flowaccount 4-arm A/B/C/D pilot 24d gate ==="
+FLOW_PILOT="$OUT_ROOT/flow/pilot"
+rm -rf "$OUT_ROOT/flow"
+mkdir -p "$OUT_ROOT/flow"
+"$PYTHON" -B "$HERE/flowaccount_grid.py" "$FLOW_PILOT" "$WORK_RO" grid
+env -i PATH=/nonexistent "$BUILD/d5-flowaccount" \
+    "$WORK_RO/projection" "$WORK_RO" "$FLOW_PILOT/grid.cfg" "$WORK_RO/d4b.scores" - - \
+    "$FLOW_PILOT/daily.csv" 1 --max-date 2025-09-30 --sz-only --prefund-days 24 \
+    --flow-groups "$FLOWGROUPS_BIN"
+"$PYTHON" -B "$HERE/flowaccount_grid.py" "$FLOW_PILOT" "$WORK_RO" check
+"$PYTHON" -B "$HERE/flowaccount_report.py" "$FLOW_PILOT" "$BASE_PILOT" pilot \
+    "$OUT_ROOT/pilot_flowaccount_report.json"
+
+echo "=== [4/6] Flowaccount 4-arm A/B/C/D full 308d run ==="
+FLOW_FULL="$OUT_ROOT/flow/full"
+"$PYTHON" -B "$HERE/flowaccount_grid.py" "$FLOW_FULL" "$WORK_RO" grid
+env -i PATH=/nonexistent "$BUILD/d5-flowaccount" \
+    "$WORK_RO/projection" "$WORK_RO" "$FLOW_FULL/grid.cfg" "$WORK_RO/d4b.scores" - - \
+    "$FLOW_FULL/daily.csv" 1 --max-date 2025-09-30 --sz-only --prefund-days 308 \
+    --flow-groups "$FLOWGROUPS_BIN"
+"$PYTHON" -B "$HERE/flowaccount_grid.py" "$FLOW_FULL" "$WORK_RO" check
+"$PYTHON" -B "$HERE/flowaccount_report.py" "$FLOW_FULL" "$BASE_FULL" full \
+    "$OUT_ROOT/full_flowaccount_report.json" "$QUOTE_CSV" "$OUT_ROOT/flowaccount-daily.csv"
+
+echo "=== [5/6] Package strictly non-security receipts ==="
+PKG="$OUT_ROOT/export_non_security"
+rm -rf "$PKG"
+mkdir -p "$PKG"
+cp -- "$OUT_ROOT/binary.sha256" \
+      "$OUT_ROOT/flowgroups.bin.sha256" \
+      "$OUT_ROOT/pilot_flowaccount_report.json" \
+      "$OUT_ROOT/full_flowaccount_report.json" \
+      "$OUT_ROOT/flowaccount-daily.csv" \
+      "$FLOW_FULL/daily.csv.flow_audit.csv" \
+      "$PKG/"
+cp -- "$FLOW_PILOT/d5a-metrics.json" "$PKG/pilot_verify_metrics.json"
+cp -- "$FLOW_FULL/d5a-metrics.json" "$PKG/full_verify_metrics.json"
+sha256sum "$PKG"/* > "$PKG/SHA256SUMS.txt"
+
+echo "=== [6/6] DONE: flowaccount v7 server pipeline succeeded ==="

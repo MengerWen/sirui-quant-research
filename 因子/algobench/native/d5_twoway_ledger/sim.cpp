@@ -44,7 +44,12 @@ std::vector<Spec> specs(const Paths& path){
                a.liquidity_floor||a.down_margin||a.up_margin||(a.pct!=2&&a.pct!=5))
                 throw std::runtime_error("D5 incompatible allocation design");
             a.inactive=extra=="inactive";
-            a.priority2=extra=="priority2";
+            a.priority2=extra=="priority2"||extra=="priority2_flowA"||extra=="priority2_flowB"||
+                        extra=="priority2_flowC"||extra=="priority2_flowD";
+            if(extra=="priority2_flowA")a.flow_mode=0;
+            else if(extra=="priority2_flowB")a.flow_mode=1;
+            else if(extra=="priority2_flowC")a.flow_mode=2;
+            else if(extra=="priority2_flowD")a.flow_mode=3;
             a.prior_normal=extra=="normal"||extra=="normal_clear0934";
             a.clear0934=extra=="clear0934"||extra=="normal_clear0934";
             if((!a.inactive&&!a.priority2&&!a.prior_normal&&!a.clear0934&&extra!="equal")||
@@ -162,6 +167,9 @@ void selftest(){
 #elif defined(D5_HOLDINGS_AUDIT)
 #include "prefund_probe.hpp"
 #include "holdings_audit.hpp"
+#elif defined(D5_FLOWACCOUNT)
+#include "prefund_probe.hpp"
+#include "flowaccount_audit.hpp"
 #elif defined(D5_PREFUND)
 #include "prefund_probe.hpp"
 #endif
@@ -175,6 +183,9 @@ int main(int argc,char** argv){
 #ifdef D5_HOLDINGS_AUDIT
             holdings_test();
 #endif
+#ifdef D5_FLOWACCOUNT
+            flowaccount_test();
+#endif
             selftest();return 0;
         }
         if(argc<11||std::string_view(argv[9])!="--max-date"||std::string_view(argv[10])!=cutoff)
@@ -186,6 +197,9 @@ int main(int argc,char** argv){
 #ifdef D5_HOLDINGS_AUDIT
         Paths rosters_path;
 #endif
+#ifdef D5_FLOWACCOUNT
+        Paths flow_groups_path;
+#endif
         bool require_warmup=true,sz_only=false; unsigned min_periods=capacity_min_periods;
         for(int i=11;i<argc;++i) {
             const std::string_view flag=argv[i];
@@ -196,6 +210,9 @@ int main(int argc,char** argv){
 #endif
 #ifdef D5_HOLDINGS_AUDIT
             else if(flag=="--rosters"&&i+1<argc)rosters_path=argv[++i];
+#endif
+#ifdef D5_FLOWACCOUNT
+            else if(flag=="--flow-groups"&&i+1<argc)flow_groups_path=argv[++i];
 #endif
             else if(flag=="--min-periods"&&i+1<argc){
                 const auto value=std::stoi(argv[++i]);
@@ -235,6 +252,14 @@ int main(int argc,char** argv){
 #elif defined(D5_HOLDINGS_AUDIT)
         if(!require_warmup||!sz_only||min_periods!=10)throw std::runtime_error("Prefund history");
         holdings_run(p,a,x,impact,sz_index,work,argv[7],out,sessions,rosters_path);
+#elif defined(D5_FLOWACCOUNT)
+        if(!require_warmup||!sz_only||min_periods!=10)throw std::runtime_error("Prefund history");
+        if(flow_groups_path.empty()){
+            prefund_run(p,a,x,impact,sz_index,work,argv[7],out,sessions);
+        }else{
+            load_flow_groups(p,x,flow_groups_path);
+            flowaccount_run(p,a,x,impact,sz_index,work,argv[7],out,sessions);
+        }
 #elif defined(D5_PREFUND)
         if(!require_warmup||!sz_only||min_periods!=10)throw std::runtime_error("Prefund history");
         prefund_run(p,a,x,impact,sz_index,work,argv[7],out,sessions);

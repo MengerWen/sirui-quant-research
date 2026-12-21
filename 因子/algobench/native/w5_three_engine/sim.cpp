@@ -17,6 +17,7 @@ struct Spec {
     unsigned reverse_pct{},reverse_scope{}; // 0: none, 1: SZ, 2: joint
     double liquidity_floor{},down_margin{},up_margin{};
     bool audit_slots{},priority2{},prior_normal{},clear0934{},inactive{};
+    int flow_mode{}; // 0: baseline/A, 1: B full transfer, 2: C cash release, 3: D coverage-protected transfer
 };
 struct Input {
     std::array<std::vector<double>,4> score;
@@ -25,6 +26,7 @@ struct Input {
     std::array<std::vector<double>,2> buy_scores,sell_scores;
     std::vector<double> pre_bid,pre_ask;
     std::vector<unsigned char> risk;
+    std::vector<unsigned char> flow_groups;
 };
 std::vector<Input> read_input(const Panel& p,const Paths& w) {
     std::ifstream f(w/"w5-extra.bin",std::ios::binary);
@@ -364,7 +366,8 @@ public:
 #endif
         std::fill(bought_today.begin(),bought_today.end(),0.);std::fill(sold_today.begin(),sold_today.end(),0.);std::fill(smart_sold_today.begin(),smart_sold_today.end(),0.);
 #ifdef D5_PREFUND
-        out.plan=freeze_opening(*day,*ext,prices,cfg,a,opening_old,delta,ranks,nav,book.cash);
+        out.plan=freeze_opening(*day,*ext,prices,cfg,a,opening_old,delta,ranks,nav,book.cash,
+                                in.flow_groups.empty()?nullptr:&in.flow_groups);
         const auto high=tails(ranks,a.pct,false);
         const std::vector<unsigned> low;
         const unsigned n=book.base.size();
