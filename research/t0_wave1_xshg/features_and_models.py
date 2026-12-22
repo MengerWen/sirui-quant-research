@@ -166,6 +166,29 @@ def make_wenjie_s3_byte_reader(store: PayloadNativeS3 | None = None) -> Callable
     return _reader
 
 
+def extract_spec_position_mode(spec_path: str | Path) -> str:
+    """从原始规格卡 JSON 读取可选字段 position_mode（WaveSpec 数据类未映射可选键）。"""
+    raw_doc = json.loads(Path(spec_path).read_text(encoding="utf-8"))
+    val = raw_doc.get("position_mode", "stage2_unit")
+    if not isinstance(val, str) or not val.strip():
+        raise ValueError(f"wave_spec position_mode 非法: {val!r}")
+    return val.strip()
+
+
+def validate_primary_ledger_contract(spec_path: str | Path, spec: WaveSpec) -> tuple[str, str]:
+    """核验沪市预冻结主台账身份：horizon 固定 '30m' 且 position_mode 固定 'stage2_unit'。"""
+    pos_mode = extract_spec_position_mode(spec_path)
+    if PRIMARY_TRIAL_HORIZON != "30m" or pos_mode != "stage2_unit":
+        raise RuntimeError(
+            f"沪市预冻结主台账口径违约: horizon={PRIMARY_TRIAL_HORIZON}, position_mode={pos_mode}"
+        )
+    if spec.market != "XSHG" or spec.inherited_trial_count != 0:
+        raise RuntimeError(
+            f"沪市规格卡市场或继承台账计数异常: market={spec.market}, inherited={spec.inherited_trial_count}"
+        )
+    return PRIMARY_TRIAL_HORIZON, pos_mode
+
+
 def verify_frozen_contracts(spec_path: str | Path, book_json_path: str | Path) -> tuple[WaveSpec, BookDepthTable, str]:
     """核验全部冻结文件 SHA-256、AST 零裸读 Parquet 门禁与 wave1_xshg_spec.json 契约。"""
     actual_kernel_sha = eval_kernel_sha256()
@@ -591,14 +614,13 @@ def load_xshg_l1_reference_matrices(
         if ym > DEV_MAX_DATE[:7]:
             raise RuntimeError(f"严禁读取超开发期月份参考分片: {ym}")
         u_row = next(r for r in base_man["months"][ym]["files"] if r["dataset"] == "universe")
-        tbl = catalog.read_parquet(
-            {
-                "path": str(WENJIE_XSHG_REF_ROOT / u_row["path"]),
-                "sha256": u_row["sha256"],
-                "bytes": u_row["bytes"],
-            },
-            columns=cols,
-        )
+        rec_entry: dict[str, Any] = {
+            "path": str(WENJIE_XSHG_REF_ROOT / u_row["path"]),
+            "sha256": u_row["sha256"],
+        }
+        if "bytes" in u_row and u_row["bytes"] is not None:
+            rec_entry["bytes"] = u_row["bytes"]
+        tbl = catalog.read_parquet(rec_entry, columns=cols)
         df = tbl.to_pandas()
         df["date_s"] = df["date"].astype(str).str[:10]
         df["code6"] = df["code"].astype(str).str.split(".").str[0].str.zfill(6)
@@ -1154,6 +1176,13 @@ def compute_clean_label_parallel_by_slot(
     if max_workers <= 1 or len(tasks) <= 2:
         results = [_compute_clean_label_for_bucket_task(t) for t in tasks]
     elif sys.platform == "linux" and n >= 200_000:
+        repo_root = Path(__file__).resolve().parents[2]
+        needed_paths = [str(repo_root), str(repo_root / "scripts"), str(repo_root / "因子/algobench/src")]
+        cur_pp = [p for p in os.environ.get("PYTHONPATH", "").split(os.pathsep) if p]
+        for np_item in reversed(needed_paths):
+            if np_item not in cur_pp:
+                cur_pp.insert(0, np_item)
+        os.environ["PYTHONPATH"] = os.pathsep.join(cur_pp)
         mp_ctx = multiprocessing.get_context("spawn")
         with ProcessPoolExecutor(max_workers=min(max_workers, len(tasks)), mp_context=mp_ctx) as pool:
             results = list(pool.map(_compute_clean_label_for_bucket_task, tasks))
@@ -1797,10 +1826,7 @@ def run_xshg_wave1_empirical_evaluation(
     spec, book_depth, book_sha = verify_frozen_contracts(spec_path, book_json_path)
 
     # 预冻结主台账身份硬校验 (R1-9)
-    if PRIMARY_TRIAL_HORIZON != "30m" or spec.position_mode != "stage2_unit":
-        raise RuntimeError(
-            f"沪市预冻结主台账口径违约: horizon={PRIMARY_TRIAL_HORIZON}, position_mode={spec.position_mode}"
-        )
+    primary_horizon, primary_position_mode = validate_primary_ledger_contract(spec_path, spec)
 
     store = PayloadNativeS3("wenjie")
     byte_reader = make_wenjie_s3_byte_reader(store)
@@ -2437,7 +2463,7 @@ def run_xshg_wave1_empirical_evaluation(
         raise RuntimeError(
             f"启动前沪市 trial_ledger.json 计数 ({ledger.trial_count}) 与规格卡继承数 ({spec.inherited_trial_count}) 不符，拒绝覆盖"
         )
-    primary_delta = paired_attrib_out[PRIMARY_TRIAL_HORIZON][spec.position_mode]["overall_paired_delta"]
+    primary_delta = paired_attrib_out[primary_horizon][primary_position_mode]["overall_paired_delta"]
     ledger.record_wave(
         wave_id=spec.wave_id or "wave1_xshg_fullday_snap_v1",
         hypothesis_family=spec.hypothesis_family,
@@ -2465,8 +2491,8 @@ def run_xshg_wave1_empirical_evaluation(
         "oof_start_date": OOF,
         "max_date": DEV_MAX_DATE,
         "database_queries": 0,
-        "primary_predeclared_horizon": PRIMARY_TRIAL_HORIZON,
-        "primary_predeclared_position_mode": spec.position_mode,
+        "primary_predeclared_horizon": primary_horizon,
+        "primary_predeclared_position_mode": primary_position_mode,
         "futures_1m_delivery_lag_ns": FUTURES_1M_DELIVERY_LAG_NS,
         "arm1a_sse340_available_at_ns": SSE340_ARM1A_AVAILABLE_AT_NS,
         "arm1b_sse340_available_at_ns": SSE340_ARM1B_AVAILABLE_AT_NS,

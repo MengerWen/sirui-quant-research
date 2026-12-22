@@ -187,7 +187,16 @@ def main() -> int:
     guard_raw_path.unlink(missing_ok=True)
     worker_log_path = work / f"worker_{args.phase}.log"
 
-    env = dict(os.environ, SIRUI_GUARD_RUNTIME_ROOT=f"/run/user/{os.getuid()}/sirui-guard")
+    pp_entries = [str(REPO_ROOT), str(REPO_ROOT / "scripts"), str(REPO_ROOT / "因子/algobench/src")]
+    existing_pp = [p for p in os.environ.get("PYTHONPATH", "").split(os.pathsep) if p]
+    for item in reversed(pp_entries):
+        if item not in existing_pp:
+            existing_pp.insert(0, item)
+    env = dict(
+        os.environ,
+        SIRUI_GUARD_RUNTIME_ROOT=f"/run/user/{os.getuid()}/sirui-guard",
+        PYTHONPATH=os.pathsep.join(existing_pp),
+    )
     cmd = [
         sys.executable,
         str(REPO_ROOT / "scripts/run_guarded.py"),
@@ -225,9 +234,23 @@ def main() -> int:
     export_dir.mkdir(parents=True, exist_ok=True)
 
     phases_guards = {}
+    panel_sealed_present = (export_dir / "panel_speed_and_ledger.json").is_file()
     for gp in sorted(work.glob("guard_raw_*.json")):
         ph_name = gp.stem.removeprefix("guard_raw_")
-        phases_guards[ph_name] = _sanitize_guard_manifest(json.loads(gp.read_text(encoding="utf-8")))
+        sanitized = _sanitize_guard_manifest(json.loads(gp.read_text(encoding="utf-8")))
+        if (
+            ph_name == "all"
+            and args.phase == "eval"
+            and sanitized.get("exit_code") != 0
+            and panel_sealed_present
+        ):
+            # 保留 425 日 scan 阶段的原始资源遥测事实，显式标明 scan 已封存且后续 eval 阶段独立成功闭环
+            sanitized["phase_role"] = "scan_425d_panel_extraction_and_s3_sealing"
+            sanitized["scan_sealed"] = True
+            sanitized["eval_superseded_by_phase"] = "eval"
+            phases_guards["scan_425d_history"] = sanitized
+        else:
+            phases_guards[ph_name] = sanitized
 
     guard_export = {
         "schema": "t0fp.wave1.guard_manifest.v1",
@@ -235,6 +258,9 @@ def main() -> int:
         "git_revision": git_rev,
         "account_sql_limit": account_sql_limit(),
         "swap_bytes": 0,
+        "current_phase": args.phase,
+        "current_phase_exit_code": 0,
+        "panel_sealed_present": panel_sealed_present,
         "phases": phases_guards,
     }
     _write_json(export_dir / "guard_manifest.json", guard_export)

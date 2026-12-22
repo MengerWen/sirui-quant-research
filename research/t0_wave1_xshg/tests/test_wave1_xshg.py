@@ -1,6 +1,7 @@
 """波次 1 沪市全天无损快照面板 ABI、因果红线 (R1-1..R1-9)、对称在线 PAVA 与双锚点实证单测。"""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -19,10 +20,12 @@ from research.t0_eval_fixture.eval_kernel import (
     compute_clean_label,
     eval_kernel_sha256,
 )
+from research.t0_wave1_xshg import features_and_models as fm
 from research.t0_wave1_xshg.features_and_models import (
     EXPECTED_KERNEL_SHA256,
     SSE340_ARM1B_AVAILABLE_AT_NS,
     SYMMETRIC_PAVA_GATE_CONFIG,
+    WAVE1_XSHG_21_FEATURES,
     FoldCausalLabelView,
     build_f5_forward_checkpoint_tables,
     calibrate_online_pava_and_net_edge,
@@ -30,11 +33,15 @@ from research.t0_wave1_xshg.features_and_models import (
     compute_causal_sector_peer_ret_1m,
     compute_clean_label_parallel_by_slot,
     compute_decayed_sse340_prior,
+    extract_spec_position_mode,
     fit_predict_heterogeneous_expanding,
     lookup_f5_settlement,
     run_3day_causal_invariance_proof,
+    run_xshg_wave1_empirical_evaluation,
     select_causal_signal_events_pava,
+    validate_primary_ledger_contract,
 )
+from research.t0_eval_fixture.wave_spec_schema import load_and_validate_wave_spec
 from research.t0_wave1_xshg.panel_runner import PROBES, project_panel_speed
 from research.t0_wave1_xshg.panel_schema import (
     AM_EXIT_SESS_NS,
@@ -561,3 +568,70 @@ def test_speed_gate_projection_sql_slots_2():
     assert project_panel_speed(metrics, setup_s=0.6, batch_wall_s=42.6, aux_3d_s=42.0, day_lanes=2)["passed"] is False
     too_large = [dict(m, parquet_bytes=6_000_000) for m in metrics]
     assert project_panel_speed(too_large, setup_s=0.6, batch_wall_s=42.6, aux_3d_s=12.0, day_lanes=2)["passed"] is False
+
+
+def test_eval_entry_wavespec_position_mode_precheck(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """直接覆盖 run_xshg_wave1_empirical_evaluation 预校验路径，验证 WaveSpec 无 position_mode 属性时不报错且强检口径。"""
+    spec_doc = {
+        "wave_id": "wave1_xshg_fullday_snap_v1",
+        "hypothesis_family": "fullday_multiclock_wakeup_snapshot_cross_asset",
+        "market": "XSHG",
+        "boards": ["60", "688"],
+        "decision_grid_rule": {
+            "mode": "grid_plus_wakeup",
+            "cutoffs": [
+                "09:31", "09:35", "09:40", "09:45", "09:55",
+                "10:05", "10:20", "10:35", "10:50", "11:05", "11:20",
+                "13:05", "13:25", "13:50", "14:15", "14:35",
+            ],
+            "wakeup_rule": "r_clock_3s_turnover_or_cancel_burst_or_l10_imbalance_shock_at_max_E_R_le_decision_at",
+        },
+        "features_added": list(WAVE1_XSHG_21_FEATURES),
+        "max_feature_available_rule": {
+            "clock_basis": "R_clock",
+            "max_offset_ns": 0,
+            "rule": "max_feature_available_at_ns <= decision_at_ns",
+        },
+        "baseline_ref": {
+            "id": "xshg_0935_single_cutoff_clean_kernel_baseline",
+            "commit": "f2a5dd952b3d4d7282ae8be316895051d05c37ef",
+        },
+        "kill_condition": {
+            "metric": "neutral_vwap_delta_ci95_low_bp",
+            "operator": "<=",
+            "threshold": 0.0,
+            "max_consecutive_waves": 2,
+        },
+        "inherited_trial_count": 0,
+        "max_date": DEV_MAX_DATE,
+        "eval_kernel_sha256": EXPECTED_KERNEL_SHA256,
+        "position_mode": "stage2_unit",
+    }
+    spec_path = tmp_path / "wave1_xshg_spec.json"
+    spec_path.write_text(json.dumps(spec_doc), encoding="utf-8")
+
+    spec = load_and_validate_wave_spec(spec_path, min_expected_trials=0)
+    assert not hasattr(spec, "position_mode")
+    assert extract_spec_position_mode(spec_path) == "stage2_unit"
+    assert validate_primary_ledger_contract(spec_path, spec) == ("30m", "stage2_unit")
+
+    # 直接调用 run_xshg_wave1_empirical_evaluation 穿过预校验阶段，断言不发生 AttributeError 并抵达 S3 初始化
+    class _PrecheckReachedSentinel(RuntimeError):
+        pass
+
+    monkeypatch.setattr(fm, "verify_frozen_contracts", lambda sp, bp: (spec, object(), "book_sha_dummy"))
+    monkeypatch.setattr(fm, "PayloadNativeS3", lambda bucket="wenjie": (_ for _ in ()).throw(_PrecheckReachedSentinel("precheck_ok")))
+    with pytest.raises(_PrecheckReachedSentinel, match="precheck_ok"):
+        run_xshg_wave1_empirical_evaluation(
+            spec_path=spec_path,
+            book_json_path=tmp_path / "book.json",
+            sealed_dir=tmp_path / "sealed",
+            out_dir=tmp_path / "out",
+            num_threads=2,
+        )
+
+    # 非法 position_mode 必须被预校验拦截
+    bad_spec_path = tmp_path / "bad_spec.json"
+    bad_spec_path.write_text(json.dumps({**spec_doc, "position_mode": "stage3_100k_compromise"}), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="沪市预冻结主台账口径违约"):
+        validate_primary_ledger_contract(bad_spec_path, spec)
