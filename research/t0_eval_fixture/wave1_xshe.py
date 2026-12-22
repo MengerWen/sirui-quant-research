@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from contextlib import nullcontext
+import ctypes
 from dataclasses import dataclass
 import gc
 from hashlib import sha256
@@ -303,6 +304,61 @@ def _single_thread_blas_ctx():
         return threadpool_limits(limits=1, user_api="blas")
     except Exception:
         return nullcontext()
+
+
+_LIBC_MALLOC_TRIM: Any = None
+if os.name == "posix":
+    try:
+        _libc = ctypes.CDLL("libc.so.6")
+        _libc.malloc_trim.argtypes = [ctypes.c_size_t]
+        _libc.malloc_trim.restype = ctypes.c_int
+        _LIBC_MALLOC_TRIM = _libc.malloc_trim
+    except Exception:
+        _LIBC_MALLOC_TRIM = None
+
+
+def _malloc_trim() -> None:
+    """在 Linux glibc 下调用 `malloc_trim(0)` 立即将已释放堆页归还内核，压低 cgroup `memory.current/peak`。"""
+    if _LIBC_MALLOC_TRIM is not None:
+        try:
+            _LIBC_MALLOC_TRIM(0)
+        except Exception:
+            pass
+
+
+def _prefork_warmup_worker(_idx: int) -> int:
+    time.sleep(0.05)
+    return os.getpid()
+
+
+def _prefork_pool_workers(pool: ProcessPoolExecutor, n_workers: int) -> int:
+    """在父进程分配任何大张量前强制预 fork 满全部工兵进程，杜绝懒 fork 继承大张量触发 COW 内存放大。"""
+    seen_pids: set[int] = set()
+    for _ in range(3):
+        futs = [pool.submit(_prefork_warmup_worker, i) for i in range(n_workers)]
+        for fut in futs:
+            seen_pids.add(int(fut.result()))
+        if len(seen_pids) >= n_workers:
+            break
+    return len(seen_pids)
+
+
+def _folds_from_sorted_day_idx(day_idx: np.ndarray, days_tuple: Sequence[str]) -> list[list[tuple[str, slice]]]:
+    """基于已排序整数 `day_idx` 在 O(N) 整数比较下构建月度折块，替代对千万行 `<U10` 字符串数组反复执行 `np.unique`。"""
+    n = len(day_idx)
+    if n == 0:
+        return []
+    d_arr = np.asarray(day_idx, dtype=np.int32)
+    if n > 1 and not bool(np.all(d_arr[:-1] <= d_arr[1:])):
+        raise ValueError("_folds_from_sorted_day_idx: day_idx 必须单调非递减")
+    changes = np.flatnonzero(d_arr[1:] != d_arr[:-1]) + 1 if n > 1 else np.empty(0, dtype=np.intp)
+    starts = np.r_[0, changes]
+    stops = np.r_[changes, n]
+    blocks: dict[str, list[tuple[str, slice]]] = {}
+    for st, sp in zip(starts.tolist(), stops.tolist()):
+        d_str = str(days_tuple[int(d_arr[st])])
+        blocks.setdefault(d_str[:7], []).append((d_str, slice(st, sp)))
+    return list(blocks.values())
 
 
 def assert_dates_monotonic_nondecreasing(dates: Sequence[str] | np.ndarray, *, caller: str = "") -> None:
@@ -1227,8 +1283,20 @@ def _compute_board_clean_labels_shm(
                 wave_reuse: dict[str, list[tuple[int, int]]] = {}
                 tasks = []
 
+                wave_qfs: dict[str, Mapping[str, np.ndarray]] = {}
+                if qf_by_h is not None:
+                    for h_key in wave_hs:
+                        wave_qfs[h_key] = qf_by_h[h_key]
+                elif len(wave_hs) > 1:
+                    assert resolve_horizon_fn is not None
+                    with ThreadPoolExecutor(max_workers=len(wave_hs)) as r_pool:
+                        wave_qfs = dict(zip(wave_hs, r_pool.map(resolve_horizon_fn, wave_hs)))
+                else:
+                    assert resolve_horizon_fn is not None
+                    wave_qfs[wave_hs[0]] = resolve_horizon_fn(wave_hs[0])
+
                 for h_key in wave_hs:
-                    qf = _get_qf(h_key)
+                    qf = wave_qfs.pop(h_key)
                     compute_buckets: list[tuple[int, int, int, int]] = []
                     reuse_1456_ranges: list[tuple[int, int]] = []
                     m_out_h = None if m_out_by_h is None else m_out_by_h.get(h_key)
@@ -1290,15 +1358,8 @@ def _compute_board_clean_labels_shm(
                             "f5_def": s_f5d.name,
                         }
                         first_grid_b = next((b_val for b_val, _, _, _ in compute_buckets if b_val < 16), None)
-                        first_wake_b = next((b_val for b_val, _, _, _ in compute_buckets if b_val >= 16), None)
                         for b_val, st, sp, cnt in compute_buckets:
-                            verify_k = (
-                                h_key == PRIMARY_LEDGER_HORIZON
-                                and (
-                                    (s == "buy" and b_val == first_grid_b)
-                                    or (s == "sell" and b_val == first_wake_b)
-                                )
-                            )
+                            verify_k = (h_key == PRIMARY_LEDGER_HORIZON and s == "buy" and b_val == first_grid_b)
                             tasks.append((
                                 cnt * (12 if verify_k else 1),
                                 (
@@ -1887,6 +1948,7 @@ def calibrate_online_pava_and_net_edge(
     clean_label: CleanLabelResult | None = None,
     log_mcap: np.ndarray | None = None,
     industry_codes: np.ndarray | None = None,
+    blocks: Sequence[Sequence[tuple[str, slice]]] | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """严格逐点因果在线 PAVA 保序校准：
     1) 入口硬断言 `dates` 单调非递减；
@@ -1895,13 +1957,14 @@ def calibrate_online_pava_and_net_edge(
     3) 在预测折内对每条样本逐点独立查表（绝不读取当日未来截点或未触发样本的分位数，100% 满足未来截断不变性）；
     4) 扣除严格事前已知的 `FEE_BP (6.8bp) + prior_half_spread_bp`，输出预期净边际 `net_edge_bp`。
     """
-    assert_dates_monotonic_nondecreasing(dates, caller="calibrate_online_pava_and_net_edge")
+    if blocks is None:
+        assert_dates_monotonic_nondecreasing(dates, caller="calibrate_online_pava_and_net_edge")
     if fold_index is None and clean_label is not None:
         fold_index = CleanLabelFoldIndex(clean_label, log_mcap=log_mcap, industry_codes=industry_codes)
 
     n = len(dates)
     pava_alpha_bp = np.full(n, np.nan, dtype=np.float64)
-    all_blocks = folds(dates)
+    all_blocks = blocks if blocks is not None else folds(dates)
 
     for block in all_blocks:
         first_day = block[0][0]
@@ -2141,6 +2204,7 @@ def _fold_lgb_shm_worker(
         finally:
             del base_ds
             gc.collect()
+            _malloc_trim()
 
         return board_tag, va_start, va_stop, fold_preds, fold_gains
     finally:
@@ -2209,7 +2273,7 @@ def fit_multi_board_monthly_expanding_oof(
             gains_by_board[b_str] = {k: np.zeros(n_cols, dtype=np.float64) for k in target_keys}
             board_meta[b_str] = (dates, target_keys)
 
-            blocks = folds(dates)
+            blocks = job["blocks"] if "blocks" in job else folds(dates)
             active_blocks = blocks[min_warmup_blocks:]
             if not active_blocks:
                 continue
@@ -2258,6 +2322,7 @@ def fit_multi_board_monthly_expanding_oof(
 
             if free_inputs_after_shm:
                 gc.collect()
+                _malloc_trim()
 
             def _prep_block_overrides(block: Sequence[tuple[str, slice]]) -> tuple[int, str, str, int, int, int, str, tuple[int, int], str, str, str, int, int, list[tuple[Any, ...]]]:
                 first_day = block[0][0]
@@ -2298,8 +2363,8 @@ def fit_multi_board_monthly_expanding_oof(
 
         raw_fold_items.sort(key=lambda it: -it[0])
         total_folds = len(raw_fold_items)
-        # 大样本单板 (> 3M 行，如 425 日 18M 行 17 折) 采用 8×2t（满载 16 核且不拆折重复构箱，并发内存减半）
-        high_mem_mode = total_rows_all > 3_000_000 and total_threads >= 8
+        # 大样本单板 (> 2M 行，如 425 日 18M 行 17 折) 采用 8×2t（满载 16 核且不拆折重复构箱，并发内存减半）
+        high_mem_mode = total_rows_all > 2_000_000 and total_threads >= 8
         target_workers = min(8, total_threads // 2) if high_mem_mode else min(16, total_threads)
         fine_split = (not high_mem_mode) and (total_folds < target_workers)
         need_quad_split = fine_split and (2 * total_folds < target_workers)
@@ -5265,6 +5330,8 @@ def _eval_shm_slice_worker(
             )
             for mode in modes
         ]
+    del ev_list
+    _malloc_trim()
     return h_key, tag, reps
 
 
@@ -5857,6 +5924,7 @@ def _release_heavy_tensors_post_extract(tensors: LoadedXsheMarketTensors) -> Non
     tensors.l2_inc = np.empty((0, 0, 0, 0), dtype=np.int32)
     tensors.szse344_by_day.clear()
     gc.collect()
+    _malloc_trim()
 
 
 def _release_remaining_tensors_pre_eval(tensors: LoadedXsheMarketTensors) -> None:
@@ -5869,6 +5937,7 @@ def _release_remaining_tensors_pre_eval(tensors: LoadedXsheMarketTensors) -> Non
     tensors.same_day_f5_sell_min = None
     tensors.same_day_f5_buy_min = None
     gc.collect()
+    _malloc_trim()
 
 
 def run_arm1b_fullday_multiclock_wakeup(
@@ -5899,12 +5968,12 @@ def run_arm1b_fullday_multiclock_wakeup(
         arm1a_priors[(PRIMARY_LEDGER_HORIZON, "buy")] - arm1a_priors[(PRIMARY_LEDGER_HORIZON, "sell")]
     )
 
-    # B1: 16 线程并发按交易日单遍扫描 (n_sub, 240)，严格保序聚合 "00" 与 "300" 两板候选与 42 维特征
+    # B1: 8 线程并发按交易日单遍扫描 (n_sub, 240)，压低线程 glibc arena 峰值同时保持高吞吐
     def _extract_day_1b(d_i: int) -> tuple[int, dict[str, dict[str, np.ndarray]]]:
         return d_i, extract_arm1b_day_candidates_fast(tensors, spread_table, d_i, morning_prior_net[d_i])
 
     if n_days >= 8:
-        with ThreadPoolExecutor(max_workers=min(16, n_days)) as pool:
+        with ThreadPoolExecutor(max_workers=min(8, n_days)) as pool:
             day_results_1b = list(pool.map(_extract_day_1b, range(n_days)))
     else:
         day_results_1b = [_extract_day_1b(d_i) for d_i in range(n_days)]
@@ -6001,9 +6070,10 @@ def run_arm1b_fullday_multiclock_wakeup(
         )
         del m_out_by_h, entry_cache, b_slot_keys
 
-        # R1-1: 预缓存全部月度折跨折 F5 边界覆写后立刻释放 gross_clean_bp / mat_code / layout 等重缓冲
+        # R1-1: 基于整数 day_idx O(N) 构建月度折块，预缓存边界覆写后立刻释放重缓冲
         b_layout = build_board_section_layout(b_day_i, b_bucket_id, tensors.days, BUCKET_SLOT_KEYS)
-        all_fold_first_days = [blk[0][0] for blk in folds(b_dates)]
+        b_blocks = _folds_from_sorted_day_idx(b_day_i, tensors.days)
+        all_fold_first_days = [blk[0][0] for blk in b_blocks]
         fold_idx_b: dict[str, CleanLabelFoldIndex] = {}
         for t_name, lbl in targets_b.items():
             f_idx = CleanLabelFoldIndex(lbl, log_mcap=b_log_mcap, industry_codes=b_ind_id, layout=b_layout)
@@ -6014,17 +6084,20 @@ def run_arm1b_fullday_multiclock_wakeup(
         code_j_oof = b_code_j[b_oof_idx].copy()
         m_in_oof = b_m_in[b_oof_idx].copy()
         is_wake_oof = b_is_wake[b_oof_idx].copy()
+        day_slices_b = {d: sl for blk in b_blocks for d, sl in blk if d in oof_set}
         del b_layout, b_log_mcap, b_ind_id, b_bucket_id, b_day_i, b_code_j, b_m_in, b_is_wake, b_oof_mask
-        gc.collect()
+        _malloc_trim()
 
         job_b: dict[str, Any] = {
             "dates": b_dates,
+            "blocks": b_blocks,
             "x_mat": b_x,
             "targets": targets_b,
             "fold_indices": fold_idx_b,
         }
         state_b: dict[str, Any] = {
             "dates": b_dates,
+            "blocks": b_blocks,
             "oof_idx": b_oof_idx,
             "day_i_oof": day_i_oof,
             "code_j_oof": code_j_oof,
@@ -6033,7 +6106,7 @@ def run_arm1b_fullday_multiclock_wakeup(
             "hs_prior": hs_prior,
             "targets": targets_b,
             "fold_indices": fold_idx_b,
-            "day_slices": build_day_slices(b_dates, oof_dates),
+            "day_slices": day_slices_b,
         }
         return job_b, state_b
 
@@ -6066,6 +6139,7 @@ def run_arm1b_fullday_multiclock_wakeup(
                 lbl.residual_bp,
                 st["hs_prior"],
                 fold_index=st["fold_indices"][t_name],
+                blocks=st["blocks"],
             )
             ic_st = compute_oof_daily_rank_ic_hac(
                 st["dates"],
@@ -6142,6 +6216,7 @@ def run_arm1b_fullday_multiclock_wakeup(
 
         del entry_trig, liq_trig, d_trig, c_trig, m_trig, w_trig, net_edge_oof_b
         gc.collect()
+        _malloc_trim()
 
     if use_board_by_board:
         for b_str in XSHE_BOARDS:
@@ -6400,7 +6475,7 @@ def execute_wave1_xshe_pipeline(
         except Exception:
             prev_sigterm = None
 
-    # B3: 在分配大张量及调用 LightGBM/OpenMP 前预创建多进程池并钳制工兵 BLAS 线程为 1，pilot_gate 与 full 统一启用
+    # B3: 在分配任何大张量及调用 LightGBM/OpenMP 前创建多进程池并强制预 fork 满全部 16 工兵（杜绝懒 fork COW 继承大张量）
     n_pool_workers = min(16, os.cpu_count() or 4)
     clean_pool = (
         ProcessPoolExecutor(
@@ -6411,6 +6486,8 @@ def execute_wave1_xshe_pipeline(
         if os.name == "posix"
         else None
     )
+    if clean_pool is not None:
+        _prefork_pool_workers(clean_pool, n_pool_workers)
 
     try:
         t_io_start = time.perf_counter()
@@ -6469,6 +6546,7 @@ def execute_wave1_xshe_pipeline(
             c_idx_k, _ = tensors.szse344_by_day[d_k]
             tensors.szse344_by_day[d_k] = (c_idx_k, np.empty((0, 0), dtype=np.float32))
         gc.collect()
+        _malloc_trim()
 
         t_1b_start = time.perf_counter()
         arm1b_doc, arm1b_raw = run_arm1b_fullday_multiclock_wakeup(

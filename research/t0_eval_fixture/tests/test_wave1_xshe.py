@@ -1424,3 +1424,16 @@ def test_shm_cleanup_zero_leaks_on_normal_and_error(monkeypatch):
         assert created_names.issubset(closed_names)
         assert lbl.standardized_label is None
         assert lbl.hist20d_slot_vol_bp is None
+
+
+def test_folds_from_sorted_day_idx_matches_gates_folds():
+    """验证基于整数 `day_idx` 的 O(N) 折块切分与 `gates.folds` 在单调排序日期上逐项一致。"""
+    from research.t0_eval_fixture.gates import folds
+    from research.t0_eval_fixture.wave1_xshe import _folds_from_sorted_day_idx
+
+    days = ("2024-04-08", "2024-04-15", "2024-05-06", "2024-06-03", "2024-07-01")
+    day_idx = np.array([0, 0, 0, 1, 1, 2, 2, 2, 2, 3, 4, 4], dtype=np.int32)
+    dates = np.asarray(days, dtype="<U10")[day_idx]
+    assert _folds_from_sorted_day_idx(day_idx, days) == folds(dates)
+    with pytest.raises(ValueError):
+        _folds_from_sorted_day_idx(np.array([1, 0], dtype=np.int32), days)
