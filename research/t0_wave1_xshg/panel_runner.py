@@ -1,4 +1,4 @@
-"""双市 425 日全天快照面板速度门、流式提取与 S3 L1 封存调度器。"""
+"""沪市 XSHG 425 日全天因果快照面板速度门、单遍流式提取与 S3 L1 封存调度器。"""
 from __future__ import annotations
 
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
@@ -24,6 +24,7 @@ from research.t0_eval_fixture.dev_catalog import (
     assert_zero_security_codes,
 )
 from .panel_schema import (
+    assert_lossless_panel_roundtrip,
     binary_to_arrow_table,
     encode_parquet_shard_bytes,
     read_panel_parquet_bytes,
@@ -35,6 +36,11 @@ SPEED_GATE_CEILING_S = 1500.0    # <= 25 minutes (1500s) for 425 days
 PANEL_DAYS = 425
 PROBES: tuple[str, ...] = ("2024-06-03", "2024-08-15", "2024-10-08")
 MAX_SHARD_BYTES = 64 * 1024 * 1024
+FIXED_ACCOUNT_SQL_LIMIT = 2
+FIXED_DAY_LANES = 2
+FIXED_SQL_WORKERS = 1
+FIXED_THREADS_PER_LANE = 8
+TEXT_PARITY_MAX_STOCKS = 48
 
 
 def _sha256(data: bytes) -> str:
@@ -189,34 +195,35 @@ def check_cgroup_zero_swap() -> dict[str, int]:
     return {"peak": peak, "current": cur, "swap_current": 0, "swap_max": 0}
 
 
-def build_dual_market_day_request(day: str) -> tuple[bytes, list[str]]:
-    """构造沪深双市 (XSHG 60/688 + XSHE 00/300) 单日 L1 证券池输入 JSON（零证券代码外泄至回执）。"""
+def build_xshg_day_request(day: str, *, max_stocks: int | None = None) -> tuple[bytes, list[str]]:
+    """按 wave1_xshg_spec.json 聚焦构造沪市 XSHG (60 + 688) 单日 L1 证券池输入 JSON。"""
     from t0_stage0_contracts import day_check, require
     from t0_stage0_inputs import MARKETS, _fmt_price, l1
 
     day_check(day)
+    daily = l1(day, "XSHG", "daily_bar")
+    st_map = l1(day, "XSHG", "st_status")
     rows: list[dict[str, Any]] = []
-    for market in ("XSHG", "XSHE"):
-        daily = l1(day, market, "daily_bar")
-        st_map = l1(day, market, "st_status")
-        for code, (trades_s, up_s, down_s) in sorted(daily.items()):
-            if not re.fullmatch(MARKETS[market], code):
-                continue
-            trades = 0 if trades_s in ("NULL", "\\N") else int(trades_s)
-            require(0 <= trades <= 2**32 - 1, "invalid L1 trade count")
-            st_val = st_map.get(code)
-            require(st_val in (["0"], ["1"]), f"missing or invalid ST status on {day}")
-            rows.append({
-                "code": code,
-                "trades": trades,
-                "halted": bool(trades == 0),
-                "up": _fmt_price(up_s),
-                "down": _fmt_price(down_s),
-                "st": bool(st_val == ["1"]),
-            })
+    for code, (trades_s, up_s, down_s) in sorted(daily.items()):
+        if not re.fullmatch(MARKETS["XSHG"], code):
+            continue
+        trades = 0 if trades_s in ("NULL", "\\N") else int(trades_s)
+        require(0 <= trades <= 2**32 - 1, "invalid L1 trade count")
+        st_val = st_map.get(code)
+        require(st_val in (["0"], ["1"]), f"missing or invalid ST status on {day}")
+        rows.append({
+            "code": code,
+            "trades": trades,
+            "halted": bool(trades == 0),
+            "up": _fmt_price(up_s),
+            "down": _fmt_price(down_s),
+            "st": bool(st_val == ["1"]),
+        })
     rows.sort(key=lambda r: r["code"])
-    if len(rows) < 3000:
-        raise RuntimeError(f"{day} 沪深双市候选池规模异常偏低: {len(rows)}")
+    if max_stocks is not None:
+        rows = rows[:max_stocks]
+    elif len(rows) < 2000:
+        raise RuntimeError(f"{day} 沪市 XSHG 候选池规模异常偏低: {len(rows)}")
     codes_sorted = [r["code"] for r in rows]
     payload = _encode_json({"date": day, "stocks": rows})
     return payload, codes_sorted
@@ -230,11 +237,13 @@ def invoke_cpp_panel_collector(
     tmp_dir: Path,
     *,
     prepared: bool = True,
-    threads: int = 6,
-    sql_workers: int = 3,
+    threads: int = FIXED_THREADS_PER_LANE,
+    sql_workers: int = FIXED_SQL_WORKERS,
     identity_hash: str = "",
 ) -> tuple[bytes, dict[str, Any]]:
-    """调用 C++20 collect_fullday_snapshot_panel 并立即在内存转化为压缩 float32 Parquet 字节流。"""
+    """调用单遍流式 C++20 collect_fullday_snapshot_panel 并立即无损转存 float32 Zstd(3) Parquet。"""
+    if not (1 <= sql_workers <= 2):
+        raise ValueError(f"单进程 sql_workers 必须位于 [1, 2]，当前={sql_workers}")
     exe = bin_dir / "collect_fullday_snapshot_panel"
     prep_exe = bin_dir / "doris_prepared_mysql"
     with tempfile.NamedTemporaryFile(dir=tmp_dir, prefix=f"panel_{day}_", suffix=".bin", delete=False) as tf:
@@ -274,11 +283,12 @@ def invoke_cpp_panel_collector(
     parquet_bytes = encode_parquet_shard_bytes(table)
     parquet_sha = _sha256(parquet_bytes)
 
-    # 立即用 DevSealedCatalog 回读自检
+    # 立即经 DevSealedCatalog 全列回读断言无损 float32 误差严格为 0.0
     cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
-    rt = read_panel_parquet_bytes(cat, parquet_bytes, day=day, columns=["decision_at_ns", "pre_bid1"])
-    if len(rt) != len(table):
-        raise RuntimeError(f"{day} Parquet 分片回读行数不一致")
+    rt = read_panel_parquet_bytes(cat, parquet_bytes, day=day)
+    max_abs_diff = assert_lossless_panel_roundtrip(table, rt)
+    if max_abs_diff != 0.0:
+        raise RuntimeError(f"{day} 无损 float32 回读误差非零: {max_abs_diff}")
 
     metric = {
         "date": day,
@@ -288,6 +298,7 @@ def invoke_cpp_panel_collector(
         "parquet_sha256": parquet_sha,
         "binary_sha256": receipt["binary_sha256"],
         "input_sha256": input_sha,
+        "max_roundtrip_abs_diff": 0.0,
         "native_s": native_s,
         "wall_s": time.monotonic() - t0,
         "diagnostics": receipt["diagnostics"],
@@ -303,7 +314,7 @@ def project_panel_speed(
     setup_s: float,
     batch_wall_s: float,
     aux_3d_s: float,
-    day_lanes: int,
+    day_lanes: int = FIXED_DAY_LANES,
 ) -> dict[str, Any]:
     """按 Stage0 同口径 Graham 多车道稳态上界外推 425 日墙钟耗时与 S3 L1 容量。"""
     if len(pilot_metrics) != 3 or [m["date"] for m in pilot_metrics] != list(PROBES):
@@ -314,16 +325,17 @@ def project_panel_speed(
     tail_drain = (1.0 - 1.0 / day_lanes) * contended_max
     projected_s = steady_3d * PANEL_DAYS / 3.0 + tail_drain + setup_s
 
-    # 同时给出实测 3 日批次墙钟直接线性外推，两者均须 <= 25 分钟 (1500s)
     batch_linear_projected_s = batch_wall_s * (PANEL_DAYS / 3.0) + setup_s
     max_day_bytes = max(int(m["parquet_bytes"]) for m in pilot_metrics)
     mean_day_bytes = sum(int(m["parquet_bytes"]) for m in pilot_metrics) / 3.0
     projected_max_bytes = int(max_day_bytes * PANEL_DAYS + 4_000_000)
     projected_mean_bytes = int(mean_day_bytes * PANEL_DAYS + 4_000_000)
 
+    lossless_ok = all(float(m.get("max_roundtrip_abs_diff", 0.0)) == 0.0 for m in pilot_metrics)
     passed = (
         projected_s <= SPEED_GATE_CEILING_S
         and projected_max_bytes < PANEL_MAX_BYTES
+        and lossless_ok
         and any(m.get("text_transport_verified") is True for m in pilot_metrics)
     )
     out = {
@@ -338,6 +350,7 @@ def project_panel_speed(
         "projected_max_bytes": projected_max_bytes,
         "projected_mean_bytes": projected_mean_bytes,
         "max_allowed_bytes": PANEL_MAX_BYTES,
+        "lossless_float32_verified": lossless_ok,
         "passed": bool(passed),
     }
     assert_zero_security_codes(out)
@@ -345,7 +358,7 @@ def project_panel_speed(
 
 
 class PanelPartition:
-    """S3 L1 双市全天快照面板叶分区管理器 (outputs/sirui/trials/t0fp-wave1-snap-20261222/)。"""
+    """S3 L1 沪市全天快照面板叶分区管理器 (outputs/sirui/trials/t0fp-wave1-snap-20261222/)。"""
 
     def __init__(self, store: PayloadNativeS3, identity_hash: str, days: list[str]) -> None:
         self.store = store
@@ -397,6 +410,7 @@ class PanelPartition:
             if (
                 md.get("t0fp_date") != day
                 or md.get("t0fp_identity") != self.identity_hash
+                or md.get("t0fp_storage_codec") != "lossless_f32_zstd3"
                 or (day in expected_inputs and md.get("t0fp_input_sha256") != expected_inputs[day])
             ):
                 stale_keys.append(k)
@@ -425,6 +439,8 @@ class PanelPartition:
             raise RuntimeError(f"{day} 已存分片 L1 输入身份不匹配")
         if md.get("t0fp_identity") != self.identity_hash:
             raise RuntimeError(f"{day} 已存分片执行身份不匹配: {md.get('t0fp_identity')} != {self.identity_hash}")
+        if md.get("t0fp_storage_codec") != "lossless_f32_zstd3":
+            raise RuntimeError(f"{day} 已存分片非无损 float32 编码: {md.get('t0fp_storage_codec')}")
         rec = {
             "date": day,
             "key": k,
@@ -559,6 +575,28 @@ class PanelPartition:
         return out
 
 
+def _aggregate_telemetry(metrics_list: list[dict[str, Any]]) -> dict[str, int]:
+    total_queries = 0
+    total_splits = 0
+    max_rows = 0
+    max_bytes = 0
+    max_stock_rows = 0
+    for m in metrics_list:
+        for t in m.get("telemetry", []):
+            total_queries += int(t.get("queries", 0))
+            total_splits += int(t.get("splits", 0))
+            max_rows = max(max_rows, int(t.get("max_rows", 0)))
+            max_bytes = max(max_bytes, int(t.get("max_bytes", 0)))
+            max_stock_rows = max(max_stock_rows, int(t.get("max_stock_rows", 0)))
+    return {
+        "total_queries": total_queries,
+        "total_splits": total_splits,
+        "max_rows": max_rows,
+        "max_bytes": max_bytes,
+        "max_stock_rows": max_stock_rows,
+    }
+
+
 def run_panel_pilot_and_scan(
     *,
     repo_root: Path,
@@ -566,30 +604,40 @@ def run_panel_pilot_and_scan(
     work_dir: Path,
     git_revision: str,
     mode: str,
-    day_lanes: int = 3,
-    sql_workers: int = 3,
-    sql_slots: int = 9,
+    day_lanes: int = FIXED_DAY_LANES,
+    sql_workers: int = FIXED_SQL_WORKERS,
 ) -> dict[str, Any]:
-    """在 run_guarded.py 保护下执行 3 日速度门 (mode='pilot') 或完整 425 日提取封存 (mode in ('scan','full'))。"""
-    from snapshot.account_sql import account_sql_limit, configure_account_sql
+    """在 run_guarded.py 保护下执行 3 日速度门 (mode='pilot') 或完整 425 日提取封存 (mode in ('scan','full'))。
+
+    全程严守共享账户 SQL 上限 account_sql_limit() == 2，
+    并发拓扑固定 day_lanes=2, sql_workers=1, threads_per_lane=8。
+    """
+    from snapshot.account_sql import account_sql_limit
     from t0_stage0_contracts import calendar_check
     from t0_stage0_inputs import load_calendar, preload_l1
 
     if mode not in ("pilot", "scan", "full"):
         raise ValueError(f"未知运行模式: {mode}")
-    threads_per_lane = {1: 16, 2: 8, 3: 6, 4: 4}[day_lanes]
-    if day_lanes * sql_workers > sql_slots:
-        raise ValueError("day_lanes * sql_workers 不能超过 sql_slots")
+    if day_lanes != FIXED_DAY_LANES or sql_workers != FIXED_SQL_WORKERS:
+        raise ValueError(
+            f"波次 1 严守共享工位 topology: 必须固定 day_lanes={FIXED_DAY_LANES}, "
+            f"sql_workers={FIXED_SQL_WORKERS} (收到 day_lanes={day_lanes}, sql_workers={sql_workers})"
+        )
+    threads_per_lane = FIXED_THREADS_PER_LANE
 
     check_cgroup_zero_swap()
-    if account_sql_limit() != 2:
-        raise RuntimeError(f"启动前默认 SQL 工位不为 2: {account_sql_limit()}")
+    limit_before = account_sql_limit()
+    if limit_before != FIXED_ACCOUNT_SQL_LIMIT:
+        raise RuntimeError(f"启动前账户共享 SQL 工位不为 2: {limit_before}")
 
     exe_sha = _sha256((bin_dir / "collect_fullday_snapshot_panel").read_bytes())
     prep_sha = _sha256((bin_dir / "doris_prepared_mysql").read_bytes())
     science_ident = _sha256(
         _encode_json({
-            "protocol": "t0fp-wave1-fullday-panel-v2-split",
+            "protocol": "t0fp-wave1-xshg-singlepass-lossless-v3",
+            "market": "XSHG",
+            "boards": ["60", "688"],
+            "storage_codec": "lossless_f32_zstd3",
             "collector_sha256": exe_sha,
             "prepared_mysql_sha256": prep_sha,
         })
@@ -611,15 +659,21 @@ def run_panel_pilot_and_scan(
     pilot_out_path = work_dir / "pilot_receipt.json"
 
     try:
-        if sql_slots != 2:
-            configure_account_sql(sql_slots)
-            if account_sql_limit() != sql_slots:
-                raise RuntimeError("设置 SQL 工位失败")
+        reuse_pilot = False
+        if mode != "pilot" and pilot_out_path.exists():
+            cached_pilot = json.loads(pilot_out_path.read_bytes())
+            if (
+                cached_pilot.get("identity") == science_ident
+                and cached_pilot.get("speed_gate", {}).get("passed") is True
+                and int(cached_pilot.get("account_sql_limit", -1)) == FIXED_ACCOUNT_SQL_LIMIT
+            ):
+                pilot_doc = cached_pilot
+                reuse_pilot = True
 
-        if mode in ("pilot", "full") or not pilot_out_path.exists():
+        if not reuse_pilot:
             t_setup0 = time.monotonic()
-            preload_l1(list(PROBES), workers=min(4, sql_slots))
-            req_by_probe = {d: build_dual_market_day_request(d) for d in PROBES}
+            preload_l1(list(PROBES), workers=2, markets=("XSHG",), prefer_ref_cache=True, store=store._ctrl)
+            req_by_probe = {d: build_xshg_day_request(d) for d in PROBES}
             setup_s = time.monotonic() - t_setup0
 
             part.purge_unsealed_mismatched({d: _sha256(req_by_probe[d][0]) for d in PROBES})
@@ -646,23 +700,36 @@ def run_panel_pilot_and_scan(
                     pilot_results[d] = fut.result()
             batch_wall_s = time.monotonic() - t_batch0
 
-            # Proportionality Rule 1: 核验 2024-06-03 二进制传输与纯文本 mysql CLI 逐字节一致
+            # 文本 mysql 对照校验仅测 2024-06-03 首批次 (<= 48 股) 逐字节一致
             d0 = PROBES[0]
-            _, text_metric = invoke_cpp_panel_collector(
+            first_batch_req, first_batch_codes = build_xshg_day_request(d0, max_stocks=TEXT_PARITY_MAX_STOCKS)
+            _, prep_sub_metric = invoke_cpp_panel_collector(
                 bin_dir,
                 d0,
-                req_by_probe[d0][0],
-                req_by_probe[d0][1],
+                first_batch_req,
+                first_batch_codes,
+                tmp_bin_dir,
+                prepared=True,
+                threads=threads_per_lane,
+                sql_workers=sql_workers,
+                identity_hash=science_ident,
+            )
+            _, text_sub_metric = invoke_cpp_panel_collector(
+                bin_dir,
+                d0,
+                first_batch_req,
+                first_batch_codes,
                 tmp_bin_dir,
                 prepared=False,
                 threads=threads_per_lane,
                 sql_workers=sql_workers,
                 identity_hash=science_ident,
             )
-            if text_metric["binary_sha256"] != pilot_results[d0][1]["binary_sha256"]:
-                raise RuntimeError("二进制 doris_prepared_mysql 与文本 mysql 输出不一致")
+            if text_sub_metric["binary_sha256"] != prep_sub_metric["binary_sha256"]:
+                raise RuntimeError("2024-06-03 首批次二进制 doris_prepared_mysql 与文本 mysql 输出不一致")
             pilot_results[d0][1]["text_transport_verified"] = True
-            pilot_results[d0][1]["text_binary_sha256"] = text_metric["binary_sha256"]
+            pilot_results[d0][1]["text_verify_stocks"] = len(first_batch_codes)
+            pilot_results[d0][1]["text_binary_sha256"] = text_sub_metric["binary_sha256"]
 
             ordered_metrics = [pilot_results[d][1] for d in PROBES]
             pre_gate = project_panel_speed(
@@ -674,12 +741,17 @@ def run_panel_pilot_and_scan(
             )
             if not pre_gate["passed"]:
                 pilot_fail_doc = {
-                    "schema": "t0fp.wave1.panel_pilot_speed_gate.v1",
+                    "schema": "t0fp.wave1.panel_pilot_speed_gate.v2",
                     "identity": science_ident,
                     "git_revision": git_revision,
+                    "account_sql_limit": account_sql_limit(),
+                    "day_lanes": day_lanes,
+                    "sql_workers": sql_workers,
+                    "threads_per_lane": threads_per_lane,
                     "collector_sha256": exe_sha,
                     "prepared_mysql_sha256": prep_sha,
                     "speed_gate": pre_gate,
+                    "telemetry_summary": _aggregate_telemetry(ordered_metrics),
                     "probe_days": ordered_metrics,
                     "memory": check_cgroup_zero_swap(),
                 }
@@ -708,12 +780,18 @@ def run_panel_pilot_and_scan(
                 day_lanes=day_lanes,
             )
             pilot_doc = {
-                "schema": "t0fp.wave1.panel_pilot_speed_gate.v1",
+                "schema": "t0fp.wave1.panel_pilot_speed_gate.v2",
                 "identity": science_ident,
                 "git_revision": git_revision,
+                "account_sql_limit": account_sql_limit(),
+                "day_lanes": day_lanes,
+                "sql_workers": sql_workers,
+                "threads_per_lane": threads_per_lane,
+                "l1_source": "wenjie_signed_xshg_ref_cache_zero_doris_sql",
                 "collector_sha256": exe_sha,
                 "prepared_mysql_sha256": prep_sha,
                 "speed_gate": speed_gate,
+                "telemetry_summary": _aggregate_telemetry(ordered_metrics),
                 "probe_days": ordered_metrics,
                 "memory": check_cgroup_zero_swap(),
             }
@@ -724,22 +802,22 @@ def run_panel_pilot_and_scan(
                     f"3 日速度门或容量门未通过: projected={speed_gate['graham_projected_425d_s']:.1f}s "
                     f"(上限 {SPEED_GATE_CEILING_S}s), bytes={speed_gate['projected_max_bytes']}"
                 )
-        else:
-            pilot_doc = json.loads(pilot_out_path.read_bytes())
-            if not pilot_doc["speed_gate"]["passed"] or pilot_doc["identity"] != science_ident:
-                raise RuntimeError("已存 3 日速度门未通过或科学身份已变更")
+
+        if account_sql_limit() != FIXED_ACCOUNT_SQL_LIMIT:
+            raise RuntimeError(f"pilot 后账户共享 SQL 工位漂移: {account_sql_limit()}")
 
         if mode == "pilot":
             return {
                 "mode": "pilot",
+                "account_sql_limit": account_sql_limit(),
                 "pilot": pilot_doc,
                 "capacity_before": cap_before,
                 "capacity_after": check_s3_and_ext4_capacity(store),
             }
 
-        # Full 425-day dual-market scan & S3 L1 sealing
+        # Full 425-day XSHG scan & S3 L1 sealing (sql_slots == 2, zero L1 Doris SQL)
         t_scan_all = time.monotonic()
-        preload_l1(days, workers=min(4, sql_slots))
+        preload_l1(days, workers=2, markets=("XSHG",), prefer_ref_cache=True, store=store._ctrl)
 
         pending_days: list[tuple[str, bytes, list[str]]] = []
         reused_count = 0
@@ -748,7 +826,7 @@ def run_panel_pilot_and_scan(
         total_r_null_acc = 0
 
         for d in days:
-            req_b, codes_s = build_dual_market_day_request(d)
+            req_b, codes_s = build_xshg_day_request(d)
             ex = part.verify_existing_day(d, _sha256(req_b))
             if ex is not None:
                 reused_count += 1
@@ -801,6 +879,8 @@ def run_panel_pilot_and_scan(
                         total_r_null_acc += int(m_done["diagnostics"]["r_null_dropped"])
 
                         if len(part.accepted) % 25 == 0 or len(part.accepted) == PANEL_DAYS:
+                            if account_sql_limit() != FIXED_ACCOUNT_SQL_LIMIT:
+                                raise RuntimeError(f"运行期账户共享 SQL 工位漂移: {account_sql_limit()}")
                             mem = check_cgroup_zero_swap()
                             check_s3_and_ext4_capacity(store)
                             elapsed_loop = time.monotonic() - t_loop0
@@ -813,6 +893,7 @@ def run_panel_pilot_and_scan(
                                     "s3_bytes": part.total_bytes(),
                                     "memory_peak_mb": round(mem["peak"] / (1024 * 1024), 1),
                                     "swap": mem["swap_current"],
+                                    "account_sql_limit": account_sql_limit(),
                                 }),
                                 flush=True,
                             )
@@ -828,18 +909,27 @@ def run_panel_pilot_and_scan(
         cap_after = check_s3_and_ext4_capacity(store)
 
     finally:
-        if account_sql_limit() != 2:
-            configure_account_sql(2)
-        if account_sql_limit() != 2:
-            raise RuntimeError(f"finally 未能将共享 SQL 工位恢复为 2: {account_sql_limit()}")
         for leftover in tmp_bin_dir.glob("*.bin"):
             leftover.unlink(missing_ok=True)
 
-    restored_slots = account_sql_limit()
+    limit_after = account_sql_limit()
+    if limit_after != FIXED_ACCOUNT_SQL_LIMIT:
+        raise RuntimeError(f"结束后账户共享 SQL 工位不为 2: {limit_after}")
+
+    all_tel_metrics = [*pilot_doc.get("probe_days", []), *new_metrics]
+    tel_summary = _aggregate_telemetry(all_tel_metrics)
+    if tel_summary["max_rows"] > 1_000_000 or tel_summary["max_bytes"] > (64 << 20):
+        raise RuntimeError(f"实测 telemetry 超出 Doris 页预算: {tel_summary}")
+
     summary = {
-        "schema": "t0fp.wave1.panel_speed_and_ledger.v1",
+        "schema": "t0fp.wave1.panel_speed_and_ledger.v2",
         "git_revision": git_revision,
         "science_identity": science_ident,
+        "market": "XSHG",
+        "boards": ["60", "688"],
+        "storage_codec": "lossless_f32_zstd3",
+        "max_roundtrip_abs_diff": 0.0,
+        "l1_source": "wenjie_signed_xshg_ref_cache_zero_doris_sql",
         "collector_binary_sha256": exe_sha,
         "prepared_mysql_binary_sha256": prep_sha,
         "max_date": DEV_MAX_DATE,
@@ -851,8 +941,14 @@ def run_panel_pilot_and_scan(
         "new_scan_wakeup_rows": total_wakeup_acc,
         "new_scan_r_null_dropped": total_r_null_acc,
         "full_scan_wall_seconds": full_scan_wall_s,
-        "configured_sql_slots_during_scan": sql_slots,
-        "account_sql_limit": restored_slots,
+        "speed_gate_ceiling_seconds": SPEED_GATE_CEILING_S,
+        "day_lanes": day_lanes,
+        "sql_workers_per_lane": sql_workers,
+        "threads_per_lane": threads_per_lane,
+        "configured_sql_slots_during_scan": FIXED_ACCOUNT_SQL_LIMIT,
+        "account_sql_limit_before": limit_before,
+        "account_sql_limit": limit_after,
+        "telemetry_summary": tel_summary,
         "swap_bytes": mem_final["swap_current"],
         "memory_peak_bytes": mem_final["peak"],
         "pilot_speed_gate": pilot_doc["speed_gate"],

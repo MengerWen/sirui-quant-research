@@ -1,13 +1,14 @@
-"""Wenjie-only inputs. This module never opens a blind-period shard."""
+"""Wenjie-only inputs. This module never opens a blind-period shard or issues cross-day Doris range SQL."""
 from __future__ import annotations
 
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from functools import lru_cache
-from pathlib import Path
 import io
 import json
 import os
+from pathlib import Path
 import re
 import subprocess
 import tempfile
@@ -21,6 +22,8 @@ COMPONENTS = ROOT+'rqdata-index-components/rq-components-202312-202610-r01/'
 COMPONENT_SHA = 'a1d39b5c89a7bb7194767f7aa3926e8dec2c349777b30fcafe66a532c228e41d'
 CALENDAR = ROOT+'factor-candidates-reference/fc-batch1a-rq-20261102-r01/calendar.json'
 CALENDAR_SHA = 'c95fb30b60fe739547bad8f2c763100ddb67d834b5dc30b36a136655502f6627'
+XSHG_L1_REF_PREFIX = 'outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/'
+XSHG_L1_REF_MANIFEST_SHA = 'a0e36df4a67fd4672227b0c3ab98b7bfb81f63f083126359ab00563297fd3ce5'
 MARKETS = {'XSHG':r'(60[0-9]{4}|688[0-9]{3})', 'XSHE':r'(00[0-9]{4}|300[0-9]{3})'}
 INDEX_IDS = {'000905.XSHG':'csi500', '000852.XSHG':'csi1000'}
 
@@ -84,45 +87,31 @@ def load_pools(store, days, supplement, digest):
 _L1_BULK: dict[tuple[str, str, str], dict[str, list[str]]] = {}
 
 
-def _parse_l1_lines(raw: bytes, market: str, with_date: bool = False):
+def _parse_l1_lines(raw: bytes, market: str):
     require(0 < len(raw) < 64*1024**2 and raw.count(b'\n') < 1_000_000, 'L1 page size')
     pattern = r'[03][0-9]{5}' if market=='XSHE' else MARKETS[market]
-    if not with_date:
-        result = {}
-        for line in raw.decode('ascii').splitlines():
-            symbol, *values = line.split('\t')
-            if not symbol.endswith('.'+market):
-                continue
-            code = symbol[:6]
-            if not re.fullmatch(pattern, code) or len(symbol) != 11:
-                continue
-            require(code not in result, 'duplicate L1 stock')
-            result[code] = values
-        require(result, 'empty L1 pool')
-        return result
-    by_day: dict[str, dict[str, list[str]]] = defaultdict(dict)
+    result = {}
     for line in raw.decode('ascii').splitlines():
-        d_str, symbol, *values = line.split('\t')
-        d_key = d_str[:10]
-        day_check(d_key)
+        symbol, *values = line.split('\t')
         if not symbol.endswith('.'+market):
             continue
         code = symbol[:6]
         if not re.fullmatch(pattern, code) or len(symbol) != 11:
             continue
-        day_map = by_day[d_key]
-        require(code not in day_map, 'duplicate L1 stock')
-        day_map[code] = values
-    return by_day
+        require(code not in result, 'duplicate L1 stock')
+        result[code] = values
+    require(result, 'empty L1 pool')
+    return result
 
 
-@lru_cache(maxsize=32)
+@lru_cache(maxsize=64)
 def _l1_cached(day, market, table):
     from snapshot.account_sql import query_slot
     from snapshot.io import wait_for_doris_window
+    day_check(day)
     projection = {'daily_bar':'order_book_id, num_trades, limit_up, limit_down',
                   'st_status':'order_book_id, is_st'}[table]
-    # One single-day, exchange-sized L1 reference page. No SQL sorting or aggregation.
+    # Strictly single-day, exchange-sized L1 reference page. No date-range SQL, sorting or aggregation.
     exchange = f"exchange = '{market}'" if table=='daily_bar' else f"order_book_id LIKE '%.{market}'"
     sql = f"SELECT {projection} FROM l1.{table} WHERE date = '{day}' AND {exchange};"
     login_path = os.environ.get('SIRUI_DB_LOGIN_PATH', 'l2')
@@ -131,48 +120,134 @@ def _l1_cached(day, market, table):
         raw = subprocess.check_output(
             ['mysql','--login-path='+login_path,'--batch','--raw',
              '--quick','--skip-column-names','-e',sql], timeout=120, stderr=subprocess.DEVNULL)
-    return _parse_l1_lines(raw, market, with_date=False)
+    return _parse_l1_lines(raw, market)
 
 
-def preload_l1(days, workers: int = 4):
-    """Pre-fetch development-only monthly L1 pages up front so C++ Doris scans run with zero mysql CLI spawns."""
-    from concurrent.futures import ThreadPoolExecutor
-    from snapshot.account_sql import query_slot
-    from snapshot.io import wait_for_doris_window
+def _normalize_l1_str(value) -> str:
+    if value is None:
+        return 'NULL'
+    text = str(value).strip()
+    if text in ('', 'None', 'nan', 'NaN', 'NULL', '\\N'):
+        return 'NULL'
+    return text
+
+
+def preload_l1_from_xshg_ref_cache(days, store=None) -> int:
+    """Zero-SQL read-only preload of XSHG daily_bar & st_status from wenjie's signed XSHG/v1 reference cache."""
+    from research.t0_eval_fixture.dev_catalog import DEV_MAX_DATE, DevSealedCatalog
+
     wanted = {day_check(d) for d in days}
     missing = [d for d in sorted(wanted)
-               if any((d, m, t) not in _L1_BULK for m in ('XSHG', 'XSHE') for t in ('daily_bar', 'st_status'))]
+               if (d, 'XSHG', 'daily_bar') not in _L1_BULK or (d, 'XSHG', 'st_status') not in _L1_BULK]
     if not missing:
-        return
-    months = defaultdict(list)
-    for d in missing:
-        months[d[:7]].append(d)
-    tasks = [(ym, min(ds), max(ds), market, table)
-             for ym, ds in sorted(months.items())
-             for market in ('XSHG', 'XSHE')
-             for table in ('daily_bar', 'st_status')]
-    login_path = os.environ.get('SIRUI_DB_LOGIN_PATH', 'l2')
+        return 0
 
-    def fetch_chunk(task):
-        _, d_min, d_max, market, table = task
-        day_check(d_min)
-        day_check(d_max)
-        projection = {'daily_bar':'date, order_book_id, num_trades, limit_up, limit_down',
-                      'st_status':'date, order_book_id, is_st'}[table]
-        exchange = f"exchange = '{market}'" if table=='daily_bar' else f"order_book_id LIKE '%.{market}'"
-        sql = f"SELECT {projection} FROM l1.{table} WHERE date >= '{d_min}' AND date <= '{d_max}' AND {exchange};"
-        with query_slot():
-            wait_for_doris_window()
-            raw = subprocess.check_output(
-                ['mysql','--login-path='+login_path,'--batch','--raw',
-                 '--quick','--skip-column-names','-e',sql], timeout=180, stderr=subprocess.DEVNULL)
-        return market, table, _parse_l1_lines(raw, market, with_date=True)
+    if store is None:
+        from storage_lifecycle_cli import NativeS3
+        store = NativeS3('wenjie')
 
-    with ThreadPoolExecutor(max_workers=max(1, min(4, workers))) as pool:
-        for market, table, by_day in pool.map(fetch_chunk, tasks):
+    manifest = signed_json(store, XSHG_L1_REF_PREFIX + 'manifest.json', XSHG_L1_REF_MANIFEST_SHA)
+    months_map = manifest.get('months', {})
+    needed_months = sorted({d[:7] for d in missing})
+    cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
+    xshg_pat = re.compile(MARKETS['XSHG'])
+    loaded_days: set[str] = set()
+
+    for ym in needed_months:
+        require(ym <= LAST[:7], f'month outside development bound: {ym}')
+        require(ym in months_map, f'missing month in XSHG/v1 reference manifest: {ym}')
+        files = months_map[ym]['files']
+
+        for dataset, cols in (
+            ('daily_bar', ['date', 'order_book_id', 'num_trades', 'limit_up', 'limit_down']),
+            ('st_status', ['date', 'order_book_id', 'is_st']),
+        ):
+            rec = next(r for r in files if r['dataset'] == dataset)
+            key = XSHG_L1_REF_PREFIX + rec['path']
+            raw = store.get(key)
+            require(raw is not None and sha(raw) == rec['sha256'], f'XSHG/v1 {dataset} digest mismatch: {ym}')
+            tbl = cat.read_parquet_bytes(
+                raw,
+                columns=cols,
+                has_verified_partition_bound=False,
+                source_label=key,
+                date_col='date',
+            )
+            data = tbl.to_pydict()
+            dates_col = data['date']
+            oids_col = data['order_book_id']
+            by_day: dict[str, dict[str, list[str]]] = defaultdict(dict)
+
+            if dataset == 'daily_bar':
+                tr_col = data['num_trades']
+                up_col = data['limit_up']
+                dn_col = data['limit_down']
+                for d_raw, oid_raw, tr_raw, up_raw, dn_raw in zip(dates_col, oids_col, tr_col, up_col, dn_col):
+                    d_key = str(d_raw)[:10]
+                    if d_key not in wanted:
+                        continue
+                    oid = str(oid_raw)
+                    if not oid.endswith('.XSHG') or len(oid) != 11:
+                        continue
+                    code = oid[:6]
+                    if not xshg_pat.fullmatch(code):
+                        continue
+                    day_map = by_day[d_key]
+                    require(code not in day_map, f'duplicate XSHG L1 daily_bar stock on {d_key}')
+                    day_map[code] = [
+                        _normalize_l1_str(tr_raw),
+                        _normalize_l1_str(up_raw),
+                        _normalize_l1_str(dn_raw),
+                    ]
+            else:
+                st_col = data['is_st']
+                for d_raw, oid_raw, st_raw in zip(dates_col, oids_col, st_col):
+                    d_key = str(d_raw)[:10]
+                    if d_key not in wanted:
+                        continue
+                    oid = str(oid_raw)
+                    if not oid.endswith('.XSHG') or len(oid) != 11:
+                        continue
+                    code = oid[:6]
+                    if not xshg_pat.fullmatch(code):
+                        continue
+                    day_map = by_day[d_key]
+                    require(code not in day_map, f'duplicate XSHG L1 st_status stock on {d_key}')
+                    sv = '1' if str(st_raw).strip().lower() in ('1', 'true') else '0'
+                    day_map[code] = [sv]
+
             for d_key, stock_map in by_day.items():
-                if d_key in wanted and stock_map:
-                    _L1_BULK[(d_key, market, table)] = stock_map
+                require(bool(stock_map), f'empty XSHG/v1 {dataset} on {d_key}')
+                _L1_BULK[(d_key, 'XSHG', dataset)] = stock_map
+                loaded_days.add(d_key)
+
+    return len(loaded_days)
+
+
+def preload_l1(days, workers: int = 2, *, markets: tuple[str, ...] = ('XSHG', 'XSHE'),
+               prefer_ref_cache: bool = True, store=None):
+    """Preload L1 daily_bar & st_status using signed local XSHG ref cache first, falling back strictly to single-day SQL."""
+    wanted = sorted({day_check(d) for d in days})
+    if not wanted:
+        return
+
+    if prefer_ref_cache and 'XSHG' in markets:
+        preload_l1_from_xshg_ref_cache(wanted, store=store)
+
+    tasks = [
+        (d, market, table)
+        for d in wanted
+        for market in markets
+        for table in ('daily_bar', 'st_status')
+        if (d, market, table) not in _L1_BULK
+    ]
+    if not tasks:
+        return
+
+    # Strictly single-day queries bounded to <= 2 shared account SQL slots (zero date-range SQL).
+    with ThreadPoolExecutor(max_workers=max(1, min(2, workers))) as pool:
+        for (d, market, table), stock_map in zip(tasks, pool.map(lambda t: _l1_cached(*t), tasks)):
+            _L1_BULK[(d, market, table)] = stock_map
 
 
 def l1(day, market, table):

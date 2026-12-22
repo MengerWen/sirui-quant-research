@@ -27,15 +27,6 @@ inline std::vector<std::string> projection(View table) {
         for (auto side : {"ask","bid"}) for (auto field : {"price","qty"})
             for (int k=1; k<=10; ++k)
                 cols.push_back(std::string(side)+"_"+field+"_"+std::to_string(k));
-    } else if (table == "snapshot_panel_flow") {
-        cols.insert(cols.end(),{"source_receive_time","last_price","open_price",
-                    "cancel_buy_money","cancel_sell_money","ask_total_qty","bid_total_qty",
-                    "total_turnover","total_volume","ask_price_1","ask_qty_1","bid_price_1","bid_qty_1"});
-    } else if (table == "snapshot_panel_book") {
-        cols.insert(cols.end(),{"source_receive_time","ask_total_qty","bid_total_qty"});
-        for (auto side : {"ask","bid"}) for (auto field : {"price","qty"})
-            for (int k=1; k<=10; ++k)
-                cols.push_back(std::string(side)+"_"+field+"_"+std::to_string(k));
     } else if (table == "snapshot_clock") {
         cols.insert(cols.end(),{"source_receive_time","cancel_buy_money","cancel_sell_money",
                     "total_turnover","total_volume","source_time_basis"});
@@ -66,9 +57,7 @@ inline Json cutoff_windows(const std::string& day, std::size_t k_begin, std::siz
 }
 
 inline bool is_virtual_snapshot_table(View table) {
-    return table == "snapshot_clock" || table == "snapshot_book" ||
-           table == "snapshot_panel" || table == "snapshot_panel_flow" ||
-           table == "snapshot_panel_book";
+    return table == "snapshot_clock" || table == "snapshot_book" || table == "snapshot_panel";
 }
 
 inline Json spec(const std::string& day, View table, Pool stocks, int from, int to) {
@@ -85,26 +74,6 @@ inline Json spec(const std::string& day, View table, Pool stocks, int from, int 
     }
     return {{"date",day},{"table",physical},{"columns",projection(table)},{"codes",codes},
             {"code_range",{codes.front(),codes.back()}},{"data_time_intervals",intervals}};
-}
-
-inline Json spec_intervals(const std::string& day, View table, Pool stocks,
-                           std::span<const std::pair<int, int>> sec_intervals) {
-    validate_day(day);
-    require(!stocks.empty() && !sec_intervals.empty(), "bad L2 interval page");
-    std::vector<std::string> codes;
-    for (const auto& stock : stocks) codes.push_back(stock.code);
-    const View physical = is_virtual_snapshot_table(table) ? View("snapshot") : table;
-    Json arr = Json::array();
-    int prev_end = 0;
-    for (const auto& [from, to] : sec_intervals) {
-        require(from >= start/sec && to <= close/sec+1 && from < to && from >= prev_end,
-                "invalid or unsorted L2 second interval");
-        arr.push_back({{"start_inclusive", day + " " + clock_text(from)},
-                       {"end_exclusive", day + " " + clock_text(to)}});
-        prev_end = to;
-    }
-    return {{"date",day},{"table",physical},{"columns",projection(table)},{"codes",codes},
-            {"code_range",{codes.front(),codes.back()}},{"data_time_intervals",arr}};
 }
 
 struct Cells {
@@ -145,35 +114,6 @@ inline PanelSnapshot read_panel_snapshot(Cells& cells, I e, View day) {
     for (auto& n : s.total_qty) n = decimal(cells.take());
     s.turnover = decimal(cells.take());
     s.volume = decimal(cells.take());
-    for (auto& side : s.levels) {
-        for (auto& level : side) level.price = decimal(cells.take());
-        for (auto& level : side) level.qty = decimal(cells.take());
-    }
-    return s;
-}
-
-inline PanelFlowRow read_panel_flow(Cells& cells, I e, View day) {
-    PanelFlowRow s{};
-    s.e = e;
-    s.r = timestamp(cells.take(), day, true);
-    s.last = decimal(cells.take());
-    s.open = decimal(cells.take());
-    for (auto& n : s.cancel) n = decimal(cells.take());
-    for (auto& n : s.total_qty) n = decimal(cells.take());
-    s.turnover = decimal(cells.take());
-    s.volume = decimal(cells.take());
-    s.ask1.price = decimal(cells.take());
-    s.ask1.qty = decimal(cells.take());
-    s.bid1.price = decimal(cells.take());
-    s.bid1.qty = decimal(cells.take());
-    return s;
-}
-
-inline PanelBookRow read_panel_book(Cells& cells, I e, View day) {
-    PanelBookRow s{};
-    s.e = e;
-    s.r = timestamp(cells.take(), day, true);
-    for (auto& n : s.total_qty) n = decimal(cells.take());
     for (auto& side : s.levels) {
         for (auto& level : side) level.price = decimal(cells.take());
         for (auto& level : side) level.qty = decimal(cells.take());
@@ -243,8 +183,6 @@ Buffers<Row> parse(View data, View day, View table, Pool pool) {
         if (e < start || e > close) continue;
         if constexpr (std::is_same_v<Row,Snapshot>) rows[pos].push_back(read_snapshot(cells,e,day));
         else if constexpr (std::is_same_v<Row,PanelSnapshot>) rows[pos].push_back(read_panel_snapshot(cells,e,day));
-        else if constexpr (std::is_same_v<Row,PanelFlowRow>) rows[pos].push_back(read_panel_flow(cells,e,day));
-        else if constexpr (std::is_same_v<Row,PanelBookRow>) rows[pos].push_back(read_panel_book(cells,e,day));
         else if constexpr (std::is_same_v<Row,SnapshotClock>) rows[pos].push_back(read_snapshot_clock(cells,e,day));
         else if constexpr (std::is_same_v<Row,SnapshotBook>) rows[pos].push_back(read_snapshot_book(cells,e));
         else rows[pos].push_back(read_event(cells,e,day,table));
@@ -260,22 +198,18 @@ inline std::size_t width(Pool pool, View table) {
                      table=="trade" ? 560000 :
                      table=="cancel" ? 1150000 :
                      table=="snapshot_clock" ? 54ULL*1024*1024 :
-                     table=="snapshot_panel_flow" ? 42ULL*1024*1024 :
-                     (table=="snapshot_book" || table=="snapshot_panel_book") ? 50ULL*1024*1024 : 48ULL*1024*1024;
+                     table=="snapshot_book" ? 50ULL*1024*1024 :
+                     table=="snapshot_panel" ? 52ULL*1024*1024 : 48ULL*1024*1024;
     const std::size_t cap = table=="snapshot_book" ? 300 :
                             table=="cancel" ? 160 :
                             table=="snapshot_clock" ? 128 :
-                            (table=="order" || table=="trade") ? 96 :
-                            (table=="snapshot_panel_flow" || table=="snapshot_panel_book") ? 64 :
-                            table=="snapshot_panel" ? 32 : 64;
+                            (table=="order" || table=="trade") ? 96 : 64;
     U sum = 0;
     std::size_t i = 0;
     for (const auto& stock : pool) {
         const U load = table=="snapshot_clock" ? 4200*128 + stock.trades :
                        table=="snapshot_book" ? 270*580 + stock.trades :
-                       table=="snapshot_panel_flow" ? 4500*185 + 2*stock.trades :
-                       table=="snapshot_panel_book" ? 450*560 + stock.trades :
-                       table=="snapshot_panel" ? 4300*480 + 4*stock.trades :
+                       table=="snapshot_panel" ? 4200*310 + 2*stock.trades :
                        table=="snapshot" ? 5400*560 + 4*stock.trades : std::max<U>(stock.trades,2000);
         if (i && (sum+load > budget || i >= cap || stock.code.substr(0,2) != pool.front().code.substr(0,2)))
             break;
@@ -351,67 +285,6 @@ void load(const Gateway& gateway, const std::string& day, View table, Pool pool,
             if (to_stock.empty()) to_stock.swap(rows[i]);
             else to_stock.insert(to_stock.end(),rows[i].begin(),rows[i].end());
             metrics.max_stock_rows = std::max<U>(metrics.max_stock_rows,to_stock.size());
-        }
-    }
-    metrics.parse_s += elapsed(clock);
-}
-
-template<class Row, class Gateway>
-void load_intervals(const Gateway& gateway, const std::string& day, View table, Pool pool,
-                    std::span<std::vector<Row>> destination, Metrics& metrics, int workers,
-                    std::span<const std::pair<int, int>> sec_intervals,
-                    std::size_t row_limit = max_stock_rows_limit) {
-    if (sec_intervals.empty()) return;
-    const auto page = gateway.read(spec_intervals(day, table, pool, sec_intervals), metrics.sql);
-    if (page.exceeded) {
-        ++metrics.splits;
-        if (pool.size() > 1) {
-            const auto k = pool.size() / 2;
-            load_intervals<Row>(gateway, day, table, pool.first(k), destination.first(k),
-                                metrics, workers, sec_intervals, row_limit);
-            load_intervals<Row>(gateway, day, table, pool.subspan(k), destination.subspan(k),
-                                metrics, workers, sec_intervals, row_limit);
-        } else if (sec_intervals.size() > 1) {
-            const auto k = sec_intervals.size() / 2;
-            load_intervals<Row>(gateway, day, table, pool, destination,
-                                metrics, workers, sec_intervals.first(k), row_limit);
-            load_intervals<Row>(gateway, day, table, pool, destination,
-                                metrics, workers, sec_intervals.subspan(k), row_limit);
-        } else {
-            const auto [from, to] = sec_intervals.front();
-            require(to - from > 1, "single-second L2 interval page exceeds budget");
-            const int cut = (from + to) / 2;
-            const std::array<std::pair<int, int>, 1> left{{{from, cut}}};
-            const std::array<std::pair<int, int>, 1> right{{{cut, to}}};
-            load_intervals<Row>(gateway, day, table, pool, destination, metrics, workers, left, row_limit);
-            load_intervals<Row>(gateway, day, table, pool, destination, metrics, workers, right, row_limit);
-        }
-        return;
-    }
-    const auto clock = Time::now();
-    const auto data = page.view();
-    std::vector<std::future<Buffers<Row>>> parts;
-    const int lanes = data.size() < 1024 * 1024 ? 1 : workers;
-    for (int i = 0; i < lanes; ++i) {
-        auto boundary = [&](int j) {
-            if (!j) return std::size_t{0};
-            const auto nl = data.find('\n', data.size() * j / lanes);
-            return nl == View::npos ? data.size() : nl + 1;
-        };
-        const auto begin = boundary(i), end = boundary(i + 1);
-        parts.emplace_back(std::async(lanes == 1 ? std::launch::deferred : std::launch::async,
-                                      parse<Row>, data.substr(begin, end - begin), View(day), table, pool));
-    }
-    for (auto& part : parts) {
-        auto rows = part.get();
-        for (std::size_t i = 0; i < rows.size(); ++i) {
-            auto& to_stock = destination[i];
-            const auto add_rows = rows[i].size();
-            check_stock_row_limit(day, table, to_stock.size(), add_rows, row_limit);
-            metrics.retained += add_rows;
-            if (to_stock.empty()) to_stock.swap(rows[i]);
-            else to_stock.insert(to_stock.end(), rows[i].begin(), rows[i].end());
-            metrics.max_stock_rows = std::max<U>(metrics.max_stock_rows, to_stock.size());
         }
     }
     metrics.parse_s += elapsed(clock);

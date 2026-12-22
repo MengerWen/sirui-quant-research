@@ -5,7 +5,6 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
-#include <mutex>
 
 namespace t0 {
 namespace {
@@ -114,7 +113,7 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
 
     std::vector<std::pair<std::size_t, std::size_t>> batches;
     for (std::size_t offset = 0; offset < full_pool.size();) {
-        const auto n = width(full_pool.subspan(offset), "snapshot_panel_flow");
+        const auto n = width(full_pool.subspan(offset), "snapshot_panel");
         batches.emplace_back(offset, n);
         offset += n;
     }
@@ -125,7 +124,7 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
     std::atomic_size_t next_batch{};
     std::atomic_bool stopped{};
     const int lanes = std::max(1, std::min(sql_workers, threads));
-    const int workers = std::max(1, std::min(4, threads / lanes));
+    const int workers = std::max(1, std::min(8, threads / lanes));
 
     auto run_lane = [&]() -> Json {
         Metrics m;
@@ -136,71 +135,11 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
                 const auto [base_off, count] = batches[b_idx];
                 const Pool sub_pool = full_pool.subspan(base_off, count);
 
-                Buffers<PanelFlowRow> flow_bufs(count);
-                load<PanelFlowRow>(gateway, day, "snapshot_panel_flow", sub_pool,
-                                   std::span(flow_bufs), m, workers,
-                                   static_cast<int>(panel_fetch_start / sec),
-                                   static_cast<int>(close / sec + 1));
-
-                const auto grid_windows = fixed_grid_book_windows();
-                Buffers<PanelBookRow> book_bufs(count);
-                load_intervals<PanelBookRow>(gateway, day, "snapshot_panel_book", sub_pool,
-                                             std::span(book_bufs), m, workers,
-                                             std::span<const std::pair<int, int>>(grid_windows));
-
-                // Collect only uncovered extra 1s timestamps (wakeups & stale illiquid quotes), zero gap merging.
-                const auto prep_t0 = Time::now();
-                std::vector<std::vector<int>> per_stock_extra(count);
-                std::atomic_size_t sec_idx{};
-                auto sec_worker = [&]() {
-                    for (;;) {
-                        const auto i = sec_idx.fetch_add(1);
-                        if (i >= count) return;
-                        const std::size_t g_idx = base_off + i;
-                        const auto& inp = inputs[g_idx];
-                        require(!flow_bufs[i].empty() || !inp.stock.trades,
-                                "missing snapshot stream for stock with positive L1 trades");
-                        collect_needed_book_seconds(inp.stock, inp.halted, flow_bufs[i],
-                                                    std::span<const std::pair<int, int>>(grid_windows),
-                                                    per_stock_extra[i]);
-                    }
-                };
-                {
-                    std::vector<std::future<void>> helpers;
-                    for (int w = 1; w < workers; ++w)
-                        helpers.push_back(std::async(std::launch::async, sec_worker));
-                    sec_worker();
-                    for (auto& h : helpers) h.get();
-                }
-                m.reduce_s += elapsed(prep_t0);
-
-                // Query exact 1-second intervals in bounded sub-slices (<= 40 intervals per SQL, zero gap expansion).
-                constexpr std::size_t max_sql_intervals = 40;
-                for (std::size_t s_begin = 0; s_begin < count;) {
-                    while (s_begin < count && per_stock_extra[s_begin].empty()) ++s_begin;
-                    if (s_begin >= count) break;
-                    std::vector<int> union_secs;
-                    std::size_t s_end = s_begin;
-                    while (s_end < count) {
-                        std::vector<int> trial = union_secs;
-                        trial.insert(trial.end(), per_stock_extra[s_end].begin(), per_stock_extra[s_end].end());
-                        const auto trial_iv = exact_second_intervals(trial);
-                        if (s_end > s_begin && trial_iv.size() > max_sql_intervals) break;
-                        union_secs = std::move(trial);
-                        ++s_end;
-                    }
-                    const auto exact_ivs = exact_second_intervals(std::move(union_secs));
-                    for (std::size_t iv_off = 0; iv_off < exact_ivs.size(); iv_off += max_sql_intervals) {
-                        const std::size_t iv_cnt = std::min(max_sql_intervals, exact_ivs.size() - iv_off);
-                        load_intervals<PanelBookRow>(
-                            gateway, day, "snapshot_panel_book",
-                            sub_pool.subspan(s_begin, s_end - s_begin),
-                            std::span(book_bufs).subspan(s_begin, s_end - s_begin),
-                            m, workers,
-                            std::span<const std::pair<int, int>>(exact_ivs).subspan(iv_off, iv_cnt));
-                    }
-                    s_begin = s_end;
-                }
+                Buffers<PanelSnapshot> snap_bufs(count);
+                load<PanelSnapshot>(gateway, day, "snapshot_panel", sub_pool,
+                                    std::span(snap_bufs), m, workers,
+                                    static_cast<int>(panel_fetch_start / sec),
+                                    static_cast<int>(close / sec + 1));
 
                 const auto reduce_t0 = Time::now();
                 std::atomic_size_t local_idx{};
@@ -210,13 +149,14 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
                         if (i >= count) return;
                         const std::size_t g_idx = base_off + i;
                         const auto& inp = inputs[g_idx];
+                        require(!snap_bufs[i].empty() || !inp.stock.trades,
+                                "missing snapshot stream for stock with positive L1 trades");
                         auto& out_vec = per_stock_rows[g_idx];
                         out_vec.reserve(n_decision_cutoffs + 2);
-                        extract_stock_panel_split(inp.stock, static_cast<std::uint32_t>(g_idx),
-                                                  inp.halted, flow_bufs[i], book_bufs[i],
-                                                  out_vec, per_stock_diag[g_idx]);
-                        std::vector<PanelFlowRow>().swap(flow_bufs[i]);
-                        std::vector<PanelBookRow>().swap(book_bufs[i]);
+                        extract_stock_panel(inp.stock, static_cast<std::uint32_t>(g_idx),
+                                            inp.halted, snap_bufs[i],
+                                            out_vec, per_stock_diag[g_idx]);
+                        std::vector<PanelSnapshot>().swap(snap_bufs[i]);
                     }
                 };
                 std::vector<std::future<void>> helpers;
@@ -316,7 +256,8 @@ int main(int argc, char** argv) {
         int sql_workers = (threads == 1) ? 1 : 2;
         if (const char* env_q = std::getenv("SIRUI_STAGE0_SQL_WORKERS"); env_q && *env_q && threads > 1) {
             sql_workers = static_cast<int>(integer(env_q));
-            require(sql_workers >= 1 && sql_workers <= 6, "invalid SQL worker budget");
+            require(sql_workers >= 1 && sql_workers <= doris::max_local_query_workers,
+                    "invalid SQL worker budget");
         }
         const doris::ResearchGateway gateway("lv2_snapshot_workspace/src/trading_holidays.json",
                                              sql_workers, prepared);

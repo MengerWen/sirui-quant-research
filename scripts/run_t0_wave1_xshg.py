@@ -1,4 +1,4 @@
-"""Wenjie 波次 1 全天因果快照面板提取与沪市 XSHG 双锚点实证受控入口 (run_guarded.py --trading-window freeze)。"""
+"""Wenjie 波次 1 沪市全天因果快照面板提取与 XSHG 双锚点实证受控入口 (run_guarded.py --trading-window freeze)。"""
 from __future__ import annotations
 
 import argparse
@@ -24,6 +24,9 @@ from research.t0_wave1_xshg.features_and_models import (
     verify_frozen_contracts,
 )
 from research.t0_wave1_xshg.panel_runner import (
+    FIXED_ACCOUNT_SQL_LIMIT,
+    FIXED_DAY_LANES,
+    FIXED_SQL_WORKERS,
     check_cgroup_zero_swap,
     run_panel_pilot_and_scan,
 )
@@ -65,7 +68,6 @@ def _sanitize_guard_manifest(guard_doc: dict) -> dict:
     for k in keep_keys:
         if k in guard_doc:
             out[k] = guard_doc[k]
-    # 清理 trading_window 中可能含6位数字PID/随机串的原始路径字段，仅保留策略与冻结计时事实
     if isinstance(out.get("trading_window"), dict):
         tw = out["trading_window"]
         out["trading_window"] = {
@@ -79,7 +81,6 @@ def _sanitize_guard_manifest(guard_doc: dict) -> dict:
             )
             if tk in tw
         }
-    # scope_unit 尾部随机哈希若偶然匹配 [036]\d{5}，统一加前缀标记保留审计语义且满足零证券代码正则
     if isinstance(out.get("scope_unit"), str):
         su = out["scope_unit"]
         if re.search(r"(?<![0-9A-Za-z])[036]\d{5}(?![0-9A-Za-z])", su):
@@ -102,7 +103,11 @@ def _seal_sha256sums(export_dir: Path, filenames: list[str]) -> None:
 
 
 def _worker_entry(args: argparse.Namespace, git_rev: str) -> None:
+    from snapshot.account_sql import account_sql_limit
+
     check_cgroup_zero_swap()
+    if account_sql_limit() != FIXED_ACCOUNT_SQL_LIMIT:
+        raise RuntimeError(f"worker 内账户共享 SQL 工位不为 2: {account_sql_limit()}")
     if eval_kernel_sha256() != EXPECTED_KERNEL_SHA256:
         raise RuntimeError("worker 内检测到 eval_kernel.py SHA-256 偏离冻结值")
     verify_frozen_contracts(args.spec, args.book_json)
@@ -121,7 +126,6 @@ def _worker_entry(args: argparse.Namespace, git_rev: str) -> None:
             mode=panel_mode,
             day_lanes=args.day_lanes,
             sql_workers=args.sql_workers,
-            sql_slots=args.sql_slots,
         )
         _write_json(work / "panel_summary_internal.json", panel_summary)
         if args.phase != "pilot":
@@ -139,33 +143,31 @@ def _worker_entry(args: argparse.Namespace, git_rev: str) -> None:
         _write_json(export_dir / "arm1b_xshg_fullday.json", eval_res["arm1b"])
         _write_json(export_dir / "paired_delta_attribution.json", eval_res["paired_delta"])
         _write_json(export_dir / "causal_invariance_proof.json", eval_res["causal_proof"])
-        # trial_ledger.json 已由 TrialLedger.record_wave 落盘，二次校验零证券代码
         assert_zero_security_codes(json.loads((export_dir / "trial_ledger.json").read_text(encoding="utf-8")))
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="波次 1 双市快照面板与沪市 XSHG 双锚点实证受控执行器")
+    parser = argparse.ArgumentParser(description="波次 1 沪市全天快照面板与 XSHG 双锚点实证受控执行器")
     parser.add_argument("phase", choices=("pilot", "scan", "eval", "all"))
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--bin-dir", type=Path, default=CHECKOUT / "build-stage0")
     parser.add_argument("--spec", type=Path, required=True)
     parser.add_argument("--book-json", type=Path, required=True)
-    parser.add_argument("--day-lanes", type=int, choices=(1, 2, 3, 4), default=3)
-    parser.add_argument("--sql-workers", type=int, choices=(1, 2, 3), default=3)
-    parser.add_argument("--sql-slots", type=int, choices=(2, 4, 6, 8, 9, 12), default=9)
+    parser.add_argument("--day-lanes", type=int, choices=(FIXED_DAY_LANES,), default=FIXED_DAY_LANES)
+    parser.add_argument("--sql-workers", type=int, choices=(FIXED_SQL_WORKERS,), default=FIXED_SQL_WORKERS)
     parser.add_argument("--worker", action="store_true")
     args = parser.parse_args()
 
     if sys.platform != "linux":
         raise RuntimeError("正式上机运行仅限 wenjie Linux 环境")
 
-    from snapshot.account_sql import account_sql_limit, configure_account_sql
+    from snapshot.account_sql import account_sql_limit
 
     if os.getuid() != 1005 or Path.home() != Path("/home/wenjie"):
         raise RuntimeError("必须在 wenjie 账户下运行")
     if REPO_ROOT.resolve() != CHECKOUT:
         raise RuntimeError(f"仅允许在独立热区检出 {CHECKOUT} 运行，当前={REPO_ROOT}")
-    if account_sql_limit() != 2:
+    if account_sql_limit() != FIXED_ACCOUNT_SQL_LIMIT:
         raise RuntimeError(f"启动前账户共享 SQL 工位不为 2: {account_sql_limit()}")
 
     git_rev = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, text=True).strip()
@@ -205,13 +207,10 @@ def main() -> int:
         *sys.argv[1:],
         "--worker",
     ]
-    try:
-        subprocess.run(cmd, cwd=REPO_ROOT, env=env, check=True)
-    finally:
-        if account_sql_limit() != 2:
-            configure_account_sql(2)
-        if account_sql_limit() != 2:
-            raise RuntimeError(f"外层守护退出后 SQL 工位未恢复为 2: {account_sql_limit()}")
+    subprocess.run(cmd, cwd=REPO_ROOT, env=env, check=True)
+
+    if account_sql_limit() != FIXED_ACCOUNT_SQL_LIMIT:
+        raise RuntimeError(f"外层守护退出后共享 SQL 工位不为 2: {account_sql_limit()}")
 
     guard_raw = json.loads(guard_raw_path.read_text(encoding="utf-8"))
     if (
@@ -225,7 +224,6 @@ def main() -> int:
     export_dir = work / "export"
     export_dir.mkdir(parents=True, exist_ok=True)
 
-    # 合并本工作目录下所有阶段的 guard 清单证据
     phases_guards = {}
     for gp in sorted(work.glob("guard_raw_*.json")):
         ph_name = gp.stem.removeprefix("guard_raw_")

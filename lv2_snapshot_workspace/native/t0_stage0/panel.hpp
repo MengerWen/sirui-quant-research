@@ -15,25 +15,6 @@ struct PanelSnapshot {
     bool operator==(const PanelSnapshot&) const = default;
 };
 
-// Compact 15-column full-day flow & top-of-book row for columnar Doris streaming.
-struct PanelFlowRow {
-    I e{}, r{};
-    I last = missing, open = missing;
-    std::array<I, 2> cancel{missing, missing};
-    std::array<I, 2> total_qty{missing, missing};
-    I turnover = missing, volume = missing;
-    Level ask1{}, bid1{};
-    bool operator==(const PanelFlowRow&) const = default;
-};
-
-// 10-level order-book ladder row fetched only at target causal event-time seconds.
-struct PanelBookRow {
-    I e{}, r{};
-    std::array<I, 2> total_qty{missing, missing};
-    std::array<Ladder, 2> levels{};
-    bool operator==(const PanelBookRow&) const = default;
-};
-
 inline constexpr I panel_fetch_start = 564 * minute; // 09:24:00 covers 09:25 auction + 300s pre-09:31
 inline constexpr I am_open_ns = 570 * minute;        // 09:30:00
 inline constexpr I am_wake_min_ns = 571 * minute;    // 09:31:00
@@ -78,17 +59,14 @@ inline I exit_decision_ns(I t_dec, std::size_t h) {
     return std::min(pm_exit_sess_ns, t_dec + delta);
 }
 
+// Strictly causal backward diurnal slot lookup: largest cutoff <= t_dec (09:30..09:31 clamped to 0).
 inline std::uint8_t nearest_diurnal_slot(I t_dec) {
-    const bool is_am = t_dec < am_close_ns;
-    const std::size_t first = is_am ? 0 : 11;
-    const std::size_t last = is_am ? 11 : n_decision_cutoffs;
-    std::size_t best = first;
-    I best_dist = std::abs(t_dec - decision_cutoffs[first]);
-    for (std::size_t k = first + 1; k < last; ++k) {
-        const I d = std::abs(t_dec - decision_cutoffs[k]);
-        if (d < best_dist) {
-            best_dist = d;
+    std::size_t best = 0;
+    for (std::size_t k = 1; k < n_decision_cutoffs; ++k) {
+        if (decision_cutoffs[k] <= t_dec) {
             best = k;
+        } else {
+            break;
         }
     }
     return static_cast<std::uint8_t>(best);
@@ -107,6 +85,9 @@ inline constexpr std::uint8_t trig_wake_turnover = 1u << 0;
 inline constexpr std::uint8_t trig_wake_cancel = 1u << 1;
 inline constexpr std::uint8_t trig_wake_l10_imb = 1u << 2;
 
+// Sentinel distance (bp) for stocks without daily price limits (e.g. first 5 trading days of IPO).
+inline constexpr float no_limit_dist_bp = 20000.0f;
+
 // Fixed-layout 224-byte binary record emitted per (stock, decision_point).
 // Zero raw 3s snapshot rows ever leave memory; only decision/wakeup & exit points are emitted.
 struct alignas(8) PanelRow {
@@ -115,7 +96,7 @@ struct alignas(8) PanelRow {
     std::uint32_t code_idx{};
     std::uint8_t market_board{}; // 0="60", 1="688", 2="00", 3="300"
     std::uint8_t trigger_kind{}; // 0=grid, >0=R-clock wakeup bitmask
-    std::uint8_t slot_id{};      // 0..15 diurnal slot index
+    std::uint8_t slot_id{};      // 0..15 causal diurnal slot index
     std::uint8_t state_flags{};  // flag_* bitmask
     std::uint16_t exit_lock_flags{}; // bits [2*h, 2*h+1] = (buy_locked, sell_locked) for h=0..3, bits [8,9] = 14:56
     std::uint16_t reserved_pad{};
@@ -187,24 +168,8 @@ struct PanelDiag {
 
 std::uint8_t encode_market_board(View code);
 
-std::vector<std::pair<int, int>> fixed_grid_book_windows();
-
-bool in_book_intervals(int sec_e, std::span<const std::pair<int, int>> intervals);
-
-std::vector<std::pair<int, int>> exact_second_intervals(std::vector<int> seconds);
-
-void collect_needed_book_seconds(const Stock& stock, bool l1_halted,
-                                 const std::vector<PanelFlowRow>& flow_rows,
-                                 std::span<const std::pair<int, int>> covered_windows,
-                                 std::vector<int>& out_extra_seconds);
-
-void extract_stock_panel_split(const Stock& stock, std::uint32_t code_idx, bool l1_halted,
-                               const std::vector<PanelFlowRow>& flow_rows,
-                               const std::vector<PanelBookRow>& book_rows,
-                               std::vector<PanelRow>& out_rows, PanelDiag& diag);
-
 void extract_stock_panel(const Stock& stock, std::uint32_t code_idx, bool l1_halted,
-                         std::vector<PanelSnapshot>& raw_rows,
+                         const std::vector<PanelSnapshot>& raw_rows,
                          std::vector<PanelRow>& out_rows, PanelDiag& diag);
 
 } // namespace t0
