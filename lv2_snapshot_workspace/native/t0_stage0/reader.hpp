@@ -304,7 +304,7 @@ inline std::size_t width(Pool pool, View table) {
                      table=="cancel" ? 1150000 :
                      table=="cutoff_order" ? 3'550'000ULL :
                      table=="cutoff_trade" ? 6'200'000ULL :
-                     table=="cutoff_cancel" ? 21'000'000ULL :
+                     table=="cutoff_cancel" ? 17'500'000ULL :
                      table=="etf_snapshot" ? 52ULL*1024*1024 :
                      table=="snapshot_clock" ? 54ULL*1024*1024 :
                      table=="snapshot_book" ? 50ULL*1024*1024 :

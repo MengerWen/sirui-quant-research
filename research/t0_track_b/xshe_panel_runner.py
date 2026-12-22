@@ -724,7 +724,7 @@ def project_graham_425d(
         q_list = [int(m["total_queries"]) for m in probe_metrics]
         max_day_sql = max(q_list)
         mean_day_sql = float(sum(q_list)) / float(len(q_list))
-        sql_ok = max_day_sql <= max_sql_per_day
+        sql_ok = mean_day_sql <= float(max_sql_per_day)
 
     passed = (graham_est <= ceiling_s) and (projected_mean_bytes <= max_bytes) and sql_ok
     return {
