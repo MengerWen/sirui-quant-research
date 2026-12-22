@@ -187,12 +187,16 @@ struct PanelDiag {
 
 std::uint8_t encode_market_board(View code);
 
-std::vector<std::pair<int, int>> merge_book_second_intervals(
-    std::vector<int> seconds, std::size_t max_intervals = 48);
+std::vector<std::pair<int, int>> fixed_grid_book_windows();
+
+bool in_book_intervals(int sec_e, std::span<const std::pair<int, int>> intervals);
+
+std::vector<std::pair<int, int>> exact_second_intervals(std::vector<int> seconds);
 
 void collect_needed_book_seconds(const Stock& stock, bool l1_halted,
                                  const std::vector<PanelFlowRow>& flow_rows,
-                                 std::vector<int>& out_seconds);
+                                 std::span<const std::pair<int, int>> covered_windows,
+                                 std::vector<int>& out_extra_seconds);
 
 void extract_stock_panel_split(const Stock& stock, std::uint32_t code_idx, bool l1_halted,
                                const std::vector<PanelFlowRow>& flow_rows,

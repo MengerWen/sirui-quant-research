@@ -567,8 +567,8 @@ def run_panel_pilot_and_scan(
     git_revision: str,
     mode: str,
     day_lanes: int = 3,
-    sql_workers: int = 4,
-    sql_slots: int = 12,
+    sql_workers: int = 3,
+    sql_slots: int = 9,
 ) -> dict[str, Any]:
     """在 run_guarded.py 保护下执行 3 日速度门 (mode='pilot') 或完整 425 日提取封存 (mode in ('scan','full'))。"""
     from snapshot.account_sql import account_sql_limit, configure_account_sql

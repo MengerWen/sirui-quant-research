@@ -234,15 +234,16 @@ void panel_contract() {
     const auto f_spec = spec(day, "snapshot_panel_flow", pool, static_cast<int>(panel_fetch_start / sec), t0::close / sec + 1);
     require(f_spec["columns"].size() == 15, "snapshot_panel_flow column count");
     std::vector<int> raw_secs;
-    for (int k = 0; k < 120; ++k) raw_secs.push_back(static_cast<int>(am_open_ns / sec) + k * 5);
-    const auto merged_iv = merge_book_second_intervals(raw_secs, 48);
-    require(merged_iv.size() <= 48, "adaptive interval merge cap");
+    for (int k = 0; k < 35; ++k) raw_secs.push_back(static_cast<int>(am_open_ns / sec) + k * 5);
+    const auto exact_iv = exact_second_intervals(raw_secs);
+    require(exact_iv.size() == 35, "zero-gap-expansion exact 1s intervals");
     for (int s_chk : raw_secs) {
-        bool covered = false;
-        for (const auto& [a, b] : merged_iv) covered = covered || (s_chk >= a && s_chk < b);
-        require(covered, "merged book intervals cover 100% of requested seconds");
+        require(in_book_intervals(s_chk, exact_iv) && !in_book_intervals(s_chk + 2, exact_iv),
+                "exact 1s intervals cover requested seconds without gap expansion");
     }
-    const auto b_spec = spec_intervals(day, "snapshot_panel_book", pool, merged_iv);
+    const auto grid_iv = fixed_grid_book_windows();
+    require(grid_iv.size() == n_decision_cutoffs, "16 fixed grid book windows");
+    const auto b_spec = spec_intervals(day, "snapshot_panel_book", pool, exact_iv);
     require(b_spec["columns"].size() == 45, "snapshot_panel_book column count");
     const auto b_json = b_spec.dump();
     int rc_b = 1;
@@ -348,15 +349,15 @@ void panel_contract() {
             s.turnover, s.volume, s.levels[0][0], s.levels[1][0]
         });
     }
-    std::vector<int> needed_secs;
-    collect_needed_book_seconds(star_stock, false, split_flows, needed_secs);
-    const auto book_ivs = merge_book_second_intervals(needed_secs, 48);
+    std::vector<int> extra_secs;
+    collect_needed_book_seconds(star_stock, false, split_flows, grid_iv, extra_secs);
+    const auto extra_ivs = exact_second_intervals(extra_secs);
     std::vector<PanelBookRow> filtered_books;
     for (const auto& s : stream) {
         const int es = static_cast<int>(s.e / sec);
-        bool keep = false;
-        for (const auto& [a, b] : book_ivs) keep = keep || (es >= a && es < b);
-        if (keep) filtered_books.push_back(PanelBookRow{s.e, s.r, s.total_qty, s.levels});
+        if (in_book_intervals(es, grid_iv) || in_book_intervals(es, extra_ivs)) {
+            filtered_books.push_back(PanelBookRow{s.e, s.r, s.total_qty, s.levels});
+        }
     }
     std::vector<PanelRow> split_rows;
     PanelDiag diag_split{};

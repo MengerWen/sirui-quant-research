@@ -260,20 +260,20 @@ inline std::size_t width(Pool pool, View table) {
                      table=="trade" ? 560000 :
                      table=="cancel" ? 1150000 :
                      table=="snapshot_clock" ? 54ULL*1024*1024 :
-                     table=="snapshot_panel_flow" ? 50ULL*1024*1024 :
+                     table=="snapshot_panel_flow" ? 42ULL*1024*1024 :
                      (table=="snapshot_book" || table=="snapshot_panel_book") ? 50ULL*1024*1024 : 48ULL*1024*1024;
     const std::size_t cap = table=="snapshot_book" ? 300 :
                             table=="cancel" ? 160 :
                             table=="snapshot_clock" ? 128 :
                             (table=="order" || table=="trade") ? 96 :
-                            (table=="snapshot_panel_flow" || table=="snapshot_panel_book") ? 80 :
+                            (table=="snapshot_panel_flow" || table=="snapshot_panel_book") ? 64 :
                             table=="snapshot_panel" ? 32 : 64;
     U sum = 0;
     std::size_t i = 0;
     for (const auto& stock : pool) {
         const U load = table=="snapshot_clock" ? 4200*128 + stock.trades :
                        table=="snapshot_book" ? 270*580 + stock.trades :
-                       table=="snapshot_panel_flow" ? 4300*175 + 2*stock.trades :
+                       table=="snapshot_panel_flow" ? 4500*185 + 2*stock.trades :
                        table=="snapshot_panel_book" ? 450*560 + stock.trades :
                        table=="snapshot_panel" ? 4300*480 + 4*stock.trades :
                        table=="snapshot" ? 5400*560 + 4*stock.trades : std::max<U>(stock.trades,2000);

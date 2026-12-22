@@ -151,8 +151,8 @@ def main() -> int:
     parser.add_argument("--spec", type=Path, required=True)
     parser.add_argument("--book-json", type=Path, required=True)
     parser.add_argument("--day-lanes", type=int, choices=(1, 2, 3, 4), default=3)
-    parser.add_argument("--sql-workers", type=int, choices=(1, 2, 3, 4), default=4)
-    parser.add_argument("--sql-slots", type=int, choices=(2, 4, 6, 8, 9, 12, 16), default=12)
+    parser.add_argument("--sql-workers", type=int, choices=(1, 2, 3), default=3)
+    parser.add_argument("--sql-slots", type=int, choices=(2, 4, 6, 8, 9, 12), default=9)
     parser.add_argument("--worker", action="store_true")
     args = parser.parse_args()
 

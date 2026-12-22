@@ -142,9 +142,15 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
                                    static_cast<int>(panel_fetch_start / sec),
                                    static_cast<int>(close / sec + 1));
 
-                // Collect exact causal event seconds requiring 10-level order-book ladders.
+                const auto grid_windows = fixed_grid_book_windows();
+                Buffers<PanelBookRow> book_bufs(count);
+                load_intervals<PanelBookRow>(gateway, day, "snapshot_panel_book", sub_pool,
+                                             std::span(book_bufs), m, workers,
+                                             std::span<const std::pair<int, int>>(grid_windows));
+
+                // Collect only uncovered extra 1s timestamps (wakeups & stale illiquid quotes), zero gap merging.
                 const auto prep_t0 = Time::now();
-                std::vector<std::vector<int>> per_stock_secs(count);
+                std::vector<std::vector<int>> per_stock_extra(count);
                 std::atomic_size_t sec_idx{};
                 auto sec_worker = [&]() {
                     for (;;) {
@@ -154,7 +160,9 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
                         const auto& inp = inputs[g_idx];
                         require(!flow_bufs[i].empty() || !inp.stock.trades,
                                 "missing snapshot stream for stock with positive L1 trades");
-                        collect_needed_book_seconds(inp.stock, inp.halted, flow_bufs[i], per_stock_secs[i]);
+                        collect_needed_book_seconds(inp.stock, inp.halted, flow_bufs[i],
+                                                    std::span<const std::pair<int, int>>(grid_windows),
+                                                    per_stock_extra[i]);
                     }
                 };
                 {
@@ -164,19 +172,34 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
                     sec_worker();
                     for (auto& h : helpers) h.get();
                 }
-
-                std::vector<int> all_secs;
-                for (const auto& sv : per_stock_secs) {
-                    all_secs.insert(all_secs.end(), sv.begin(), sv.end());
-                }
-                const auto book_intervals = merge_book_second_intervals(std::move(all_secs), 48);
                 m.reduce_s += elapsed(prep_t0);
 
-                Buffers<PanelBookRow> book_bufs(count);
-                if (!book_intervals.empty()) {
-                    load_intervals<PanelBookRow>(gateway, day, "snapshot_panel_book", sub_pool,
-                                                 std::span(book_bufs), m, workers,
-                                                 std::span<const std::pair<int, int>>(book_intervals));
+                // Query exact 1-second intervals in bounded sub-slices (<= 40 intervals per SQL, zero gap expansion).
+                constexpr std::size_t max_sql_intervals = 40;
+                for (std::size_t s_begin = 0; s_begin < count;) {
+                    while (s_begin < count && per_stock_extra[s_begin].empty()) ++s_begin;
+                    if (s_begin >= count) break;
+                    std::vector<int> union_secs;
+                    std::size_t s_end = s_begin;
+                    while (s_end < count) {
+                        std::vector<int> trial = union_secs;
+                        trial.insert(trial.end(), per_stock_extra[s_end].begin(), per_stock_extra[s_end].end());
+                        const auto trial_iv = exact_second_intervals(trial);
+                        if (s_end > s_begin && trial_iv.size() > max_sql_intervals) break;
+                        union_secs = std::move(trial);
+                        ++s_end;
+                    }
+                    const auto exact_ivs = exact_second_intervals(std::move(union_secs));
+                    for (std::size_t iv_off = 0; iv_off < exact_ivs.size(); iv_off += max_sql_intervals) {
+                        const std::size_t iv_cnt = std::min(max_sql_intervals, exact_ivs.size() - iv_off);
+                        load_intervals<PanelBookRow>(
+                            gateway, day, "snapshot_panel_book",
+                            sub_pool.subspan(s_begin, s_end - s_begin),
+                            std::span(book_bufs).subspan(s_begin, s_end - s_begin),
+                            m, workers,
+                            std::span<const std::pair<int, int>>(exact_ivs).subspan(iv_off, iv_cnt));
+                    }
+                    s_begin = s_end;
                 }
 
                 const auto reduce_t0 = Time::now();

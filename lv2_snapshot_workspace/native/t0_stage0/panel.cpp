@@ -181,10 +181,7 @@ std::ptrdiff_t last_causal_le(const std::vector<CausalFlowPoint>& r_stream, I t)
 
 bool imb_shock_precondition(const CausalFlowPoint& cur, const CausalFlowPoint& prev3s) {
     if (!cur.two_sided || !prev3s.two_sided) return false;
-    const bool jump = (std::abs(cur.l1_imb - prev3s.l1_imb) >= 0.35) ||
-                      (std::abs(cur.tot_imb - prev3s.tot_imb) >= 0.12);
-    const bool level = (std::abs(cur.l1_imb) >= 0.40) || (std::abs(cur.tot_imb) >= 0.25);
-    return jump && level;
+    return (std::abs(cur.l1_imb - prev3s.l1_imb) >= 0.65) && (std::abs(cur.l1_imb) >= 0.80);
 }
 
 FlowPrepared prepare_flow_streams(const std::vector<PanelFlowRow>& flow_rows, PanelDiag* diag) {
@@ -430,16 +427,35 @@ std::uint8_t encode_market_board(View code) {
     throw std::runtime_error("unsupported code prefix for dual-market panel");
 }
 
-std::vector<std::pair<int, int>> merge_book_second_intervals(
-    std::vector<int> seconds, std::size_t max_intervals) {
+std::vector<std::pair<int, int>> fixed_grid_book_windows() {
+    std::vector<std::pair<int, int>> out;
+    out.reserve(n_decision_cutoffs);
+    for (I cut : decision_cutoffs) {
+        const int end_s = static_cast<int>(cut / sec) + 1;
+        const int start_s = std::max(static_cast<int>(start / sec), end_s - 16);
+        if (!out.empty() && start_s <= out.back().second) {
+            out.back().second = std::max(out.back().second, end_s);
+        } else {
+            out.emplace_back(start_s, end_s);
+        }
+    }
+    return out;
+}
+
+bool in_book_intervals(int sec_e, std::span<const std::pair<int, int>> intervals) {
+    for (const auto& [a, b] : intervals) {
+        if (sec_e >= a && sec_e < b) return true;
+    }
+    return false;
+}
+
+std::vector<std::pair<int, int>> exact_second_intervals(std::vector<int> seconds) {
     std::vector<std::pair<int, int>> out;
     if (seconds.empty()) return out;
-    require(max_intervals >= 1, "max_intervals must be positive");
     const int min_s = static_cast<int>(start / sec);
     const int max_s = static_cast<int>(close / sec);
     std::sort(seconds.begin(), seconds.end());
     seconds.erase(std::unique(seconds.begin(), seconds.end()), seconds.end());
-
     for (int s : seconds) {
         if (s < min_s || s > max_s) continue;
         if (!out.empty() && s <= out.back().second) {
@@ -448,35 +464,29 @@ std::vector<std::pair<int, int>> merge_book_second_intervals(
             out.emplace_back(s, s + 1);
         }
     }
-
-    while (out.size() > max_intervals) {
-        std::size_t best_i = 0;
-        int best_gap = out[1].first - out[0].second;
-        for (std::size_t i = 1; i + 1 < out.size(); ++i) {
-            const int gap = out[i + 1].first - out[i].second;
-            if (gap < best_gap) {
-                best_gap = gap;
-                best_i = i;
-            }
-        }
-        out[best_i].second = out[best_i + 1].second;
-        out.erase(out.begin() + static_cast<std::ptrdiff_t>(best_i + 1));
-    }
     return out;
 }
 
 void collect_needed_book_seconds(const Stock& /*stock*/, bool l1_halted,
                                  const std::vector<PanelFlowRow>& flow_rows,
-                                 std::vector<int>& out_seconds) {
+                                 std::span<const std::pair<int, int>> covered_windows,
+                                 std::vector<int>& out_extra_seconds) {
     if (flow_rows.empty()) return;
     const auto prep = prepare_flow_streams(flow_rows, nullptr);
     const auto& r_stream = prep.r_stream;
     if (r_stream.empty()) return;
 
+    auto add_if_uncovered = [&](I ts_e) {
+        const int s = static_cast<int>(ts_e / sec);
+        if (!in_book_intervals(s, covered_windows)) {
+            out_extra_seconds.push_back(s);
+        }
+    };
+
     for (std::size_t s = 0; s < n_decision_cutoffs; ++s) {
         const auto k_now = last_causal_le(r_stream, decision_cutoffs[s]);
         if (k_now >= 0 && r_stream[static_cast<std::size_t>(k_now)].two_sided) {
-            out_seconds.push_back(static_cast<int>(r_stream[static_cast<std::size_t>(k_now)].e / sec));
+            add_if_uncovered(r_stream[static_cast<std::size_t>(k_now)].e);
         }
     }
 
@@ -515,12 +525,15 @@ void collect_needed_book_seconds(const Stock& /*stock*/, bool l1_halted,
         const auto& cp_3s = r_stream[static_cast<std::size_t>(k_3s)];
         const bool c_imb_pre = imb_shock_precondition(cp, cp_3s);
         if (c_turn || c_canc || c_imb_pre) {
-            out_seconds.push_back(static_cast<int>(cp.e / sec));
+            add_if_uncovered(cp.e);
             if (c_imb_pre) {
-                out_seconds.push_back(static_cast<int>(cp_3s.e / sec));
+                add_if_uncovered(cp_3s.e);
             }
         }
     }
+    std::sort(out_extra_seconds.begin(), out_extra_seconds.end());
+    out_extra_seconds.erase(std::unique(out_extra_seconds.begin(), out_extra_seconds.end()),
+                            out_extra_seconds.end());
 }
 
 void extract_stock_panel_split(const Stock& stock, std::uint32_t code_idx, bool l1_halted,
