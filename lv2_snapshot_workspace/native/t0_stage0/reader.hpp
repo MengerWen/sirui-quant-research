@@ -209,7 +209,7 @@ inline std::size_t width(Pool pool, View table) {
     for (const auto& stock : pool) {
         const U load = table=="snapshot_clock" ? 4200*128 + stock.trades :
                        table=="snapshot_book" ? 270*580 + stock.trades :
-                       table=="snapshot_panel" ? 4200*310 + 2*stock.trades :
+                       table=="snapshot_panel" ? 4400*600 + 2*stock.trades :
                        table=="snapshot" ? 5400*560 + 4*stock.trades : std::max<U>(stock.trades,2000);
         if (i && (sum+load > budget || i >= cap || stock.code.substr(0,2) != pool.front().code.substr(0,2)))
             break;

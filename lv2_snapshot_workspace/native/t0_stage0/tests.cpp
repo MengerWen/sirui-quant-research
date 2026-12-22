@@ -241,7 +241,7 @@ void panel_contract() {
             p_sql.find(" IN ") == std::string::npos &&
             p_sql.find(" OR ") == std::string::npos, "single-pass snapshot_panel SQL contract");
 
-    // Verify snapshot_panel width budget (~40-48 normal stocks/page, cap=64)
+    // Verify snapshot_panel width budget (calibrated to real 580 B/row Doris decimal(30,6) wire width, <= 64 MiB/page)
     std::vector<Stock> dense_pool;
     for (int i = 0; i < 80; ++i) {
         char buf[8];
@@ -249,7 +249,7 @@ void panel_contract() {
         dense_pool.push_back(Stock{buf, "XSHG.main", 5000, 11 * scale, 9 * scale, false});
     }
     const auto w_panel = width(dense_pool, "snapshot_panel");
-    require(w_panel >= 35 && w_panel <= 64, "snapshot_panel width batch sizing");
+    require(w_panel >= 16 && w_panel <= 32, "snapshot_panel width batch sizing");
 
     // 2. Exit clock transition contract across AM, 11:29 clamp, lunch break, and 14:56 cap
     require(exit_decision_ns(571 * minute, 0) == 586 * minute, "09:31 +15m");
