@@ -6173,34 +6173,14 @@ def fit_board_arm_c0_c1_oof(
         raw_tasks.sort(key=lambda it: -it[0])
         high_mem_mode = n_rows > 2_000_000 and total_threads >= 8
         target_workers = min(8, total_threads // 2) if high_mem_mode else min(16, total_threads)
-        # 小样本预检折数少于核心数时按买卖两侧或四路拆分，打满 16 核同时保持 425 日大样本 8×2t 单次构箱优势
-        expanded_tasks: list[tuple[int, tuple[Any, ...]]] = []
-        split_small = (not high_mem_mode) and (len(raw_tasks) < target_workers)
-        quad_small = split_small and (2 * len(raw_tasks) < target_workers)
-        for weight, base_t in raw_tasks:
-            specs = base_t[12]
-            if split_small and len(specs) >= 4:
-                buy_sp = [sp for sp in specs if sp[1].endswith("__buy")]
-                sell_sp = [sp for sp in specs if sp[1].endswith("__sell")]
-                if buy_sp and sell_sp:
-                    if quad_small and len(buy_sp) >= 4 and len(sell_sp) >= 4:
-                        mb, ms = len(buy_sp) // 2, len(sell_sp) // 2
-                        grps = (buy_sp[:mb], buy_sp[mb:], sell_sp[:ms], sell_sp[ms:])
-                    else:
-                        grps = (buy_sp, sell_sp)
-                    for sub_sp in grps:
-                        expanded_tasks.append((weight * len(sub_sp), (*base_t[:12], sub_sp)))
-                    continue
-            expanded_tasks.append((weight * len(specs), base_t))
-        expanded_tasks.sort(key=lambda it: -it[0])
-
-        n_par = min(target_workers, len(expanded_tasks))
+        # 每折严格保持 1 个任务仅构箱 1 次 64 列 Dataset，按总核心数均分线程（16d 预检 4×4t，425d 全期 8×2t）
+        n_par = min(target_workers, len(raw_tasks))
         per_worker_threads = max(1, total_threads // n_par)
         worker_params = dict(params, num_threads=per_worker_threads, force_col_wise=True)
 
         payloads = [
             (*base_t, worker_params, num_boost_round, fdr_q_threshold, min_abs_t)
-            for _, base_t in expanded_tasks
+            for _, base_t in raw_tasks
         ]
 
         in_flight = set()
@@ -6681,6 +6661,153 @@ def _evaluate_horizons_shm_parallel(
             },
         }
     return docs_by_h, raw_by_h
+
+
+def _eval_shm_slice_worker_arm(task: tuple[Any, ...]) -> tuple[str, str, str, list[tuple[str, DualAnchorReport]]]:
+    arm_id, h_key, tag, modes, n_ev, shm_name, col_offsets, days_tuple, codes_tuple, oof_dates, book_depth, through_date = task
+    _, _, reps = _eval_shm_slice_worker(
+        (h_key, tag, modes, n_ev, shm_name, col_offsets, days_tuple, codes_tuple, oof_dates, book_depth, through_date)
+    )
+    return arm_id, h_key, tag, reps
+
+
+def _evaluate_two_arms_horizons_shm_parallel(
+    arms_events: Mapping[str, Mapping[str, Mapping[str, np.ndarray]]],
+    *,
+    days_tuple: tuple[str, ...],
+    codes_tuple: tuple[str, ...],
+    oof_dates: tuple[str, ...],
+    book_depth: BookDepthTable,
+    through_date: str,
+    executor: ProcessPoolExecutor | None = None,
+) -> tuple[dict[str, dict[str, dict[str, Any]]], dict[str, dict[str, dict[str, DualAnchorReport]]]]:
+    """合并 Arm C0 与 Arm C1 全部 5 期限 × 15 切片至单一 LPT 16 核 SharedMemory 波次，消除串行尾障。"""
+    if executor is None or os.name != "posix":
+        docs_out: dict[str, dict[str, dict[str, Any]]] = {}
+        raw_out: dict[str, dict[str, dict[str, DualAnchorReport]]] = {}
+        for arm_id, ev_by_h in arms_events.items():
+            docs_out[arm_id], raw_out[arm_id] = _evaluate_horizons_shm_parallel(
+                ev_by_h, days_tuple=days_tuple, codes_tuple=codes_tuple,
+                oof_dates=oof_dates, book_depth=book_depth, through_date=through_date, executor=None,
+            )
+        return docs_out, raw_out
+
+    base_tags = (
+        "all", "board_00", "board_300", "side_buy", "side_sell",
+        "cell_00_buy", "cell_00_sell", "cell_300_buy", "cell_300_sell",
+    )
+    all_tags = base_tags + tuple(f"slice_{s}" for s in TRACK_C_SLICE_NAMES)
+    stage2_only_tags = frozenset({"board_00", "board_300", "side_buy", "side_sell"})
+    split_mode_tags = frozenset({"all", "slice_grid_18_only", "slice_wakeup_only"})
+
+    raw_by_arm: dict[str, dict[str, dict[str, DualAnchorReport]]] = {
+        arm_id: {h: {} for h in HORIZON_KEYS} for arm_id in arms_events
+    }
+    all_shms: list[shared_memory.SharedMemory] = []
+    try:
+        tasks: list[tuple[int, int, tuple[Any, ...]]] = []
+        for arm_id, ev_by_h in arms_events.items():
+            for h_key in HORIZON_KEYS:
+                cols = ev_by_h[h_key]
+                n_ev = int(len(cols["day_i"]))
+                shm_name = ""
+                col_offsets: dict[str, int] = {}
+                if n_ev > 0:
+                    shm_obj, col_offsets = _pack_event_columns_into_single_shm(cols)
+                    all_shms.append(shm_obj)
+                    shm_name = shm_obj.name
+                for tag in all_tags:
+                    if n_ev == 0:
+                        est_cnt = 0
+                    elif tag == "all":
+                        est_cnt = n_ev
+                    else:
+                        m = _slice_mask_for_tag(cols, tag)
+                        est_cnt = int(np.sum(m)) if m is not None else n_ev
+                    if tag in stage2_only_tags:
+                        tasks.append((est_cnt, est_cnt, (arm_id, h_key, tag, ("stage2_unit",), n_ev, shm_name, col_offsets, days_tuple, codes_tuple, oof_dates, book_depth, through_date)))
+                    elif tag in split_mode_tags and est_cnt >= 150_000:
+                        for mode in ("stage2_unit", "stage3_100k_compromise"):
+                            tasks.append((est_cnt, est_cnt, (arm_id, h_key, tag, (mode,), n_ev, shm_name, col_offsets, days_tuple, codes_tuple, oof_dates, book_depth, through_date)))
+                    else:
+                        tasks.append((est_cnt * 2, est_cnt, (arm_id, h_key, tag, ("stage2_unit", "stage3_100k_compromise"), n_ev, shm_name, col_offsets, days_tuple, codes_tuple, oof_dates, book_depth, through_date)))
+
+        tasks.sort(key=lambda it: -it[0])
+        max_workers_cap = min(16, os.cpu_count() or 16)
+        max_in_flight_events = 16_000_000
+        pending = list(tasks)
+        in_flight_map: dict[Any, int] = {}
+        in_flight_events = 0
+
+        def _dispatch() -> None:
+            nonlocal in_flight_events
+            idx_p = 0
+            while idx_p < len(pending) and len(in_flight_map) < max_workers_cap:
+                _, ev_cnt, payload = pending[idx_p]
+                if (not in_flight_map) or (in_flight_events + ev_cnt <= max_in_flight_events):
+                    pending.pop(idx_p)
+                    in_flight_map[executor.submit(_eval_shm_slice_worker_arm, payload)] = ev_cnt
+                    in_flight_events += ev_cnt
+                else:
+                    idx_p += 1
+
+        _dispatch()
+        while in_flight_map:
+            done_fut = next(as_completed(in_flight_map))
+            in_flight_events -= in_flight_map.pop(done_fut)
+            arm_id, h_key, tag, reps = done_fut.result()
+            for mode, rep in reps:
+                raw_by_arm[arm_id][h_key][mode if tag == "all" else f"{tag}_{mode}"] = rep
+            _dispatch()
+    finally:
+        for s in all_shms:
+            try:
+                s.close()
+            except Exception:
+                pass
+            try:
+                s.unlink()
+            except Exception:
+                pass
+
+    docs_by_arm: dict[str, dict[str, dict[str, Any]]] = {}
+    for arm_id in arms_events:
+        docs_by_h: dict[str, dict[str, Any]] = {}
+        for h_key in HORIZON_KEYS:
+            rr = raw_by_arm[arm_id][h_key]
+            rr["board_00_stage3_100k_compromise"] = _combine_disjoint_stage3_reports(
+                rr["cell_00_buy_stage3_100k_compromise"], rr["cell_00_sell_stage3_100k_compromise"]
+            )
+            rr["board_300_stage3_100k_compromise"] = _combine_disjoint_stage3_reports(
+                rr["cell_300_buy_stage3_100k_compromise"], rr["cell_300_sell_stage3_100k_compromise"]
+            )
+            rr["side_buy_stage3_100k_compromise"] = _combine_disjoint_stage3_reports(
+                rr["cell_00_buy_stage3_100k_compromise"], rr["cell_300_buy_stage3_100k_compromise"]
+            )
+            rr["side_sell_stage3_100k_compromise"] = _combine_disjoint_stage3_reports(
+                rr["cell_00_sell_stage3_100k_compromise"], rr["cell_300_sell_stage3_100k_compromise"]
+            )
+            docs_by_h[h_key] = {
+                "stage2_unit": rr["stage2_unit"].to_dict(),
+                "stage3_100k_compromise": rr["stage3_100k_compromise"].to_dict(),
+                "board_x_side_cells": {
+                    f"{b}_{s}": {
+                        "stage2_unit": rr[f"cell_{b}_{s}_stage2_unit"].to_dict(),
+                        "stage3_100k_compromise": rr[f"cell_{b}_{s}_stage3_100k_compromise"].to_dict(),
+                    }
+                    for b in XSHE_BOARDS
+                    for s in SIDES
+                },
+                "session_and_trigger_slices": {
+                    sl_name: {
+                        "stage2_unit": rr[f"slice_{sl_name}_stage2_unit"].to_dict(),
+                        "stage3_100k_compromise": rr[f"slice_{sl_name}_stage3_100k_compromise"].to_dict(),
+                    }
+                    for sl_name in TRACK_C_SLICE_NAMES
+                },
+            }
+        docs_by_arm[arm_id] = docs_by_h
+    return docs_by_arm, raw_by_arm
 
 
 def _compute_oof_daily_rank_ic_hac(
@@ -7659,17 +7786,16 @@ def execute_track_c_xshe_pipeline(
         )
         screen_seconds = time.perf_counter() - t_screen_start
 
-        # 6) SharedMemory 并行评估 Arm C0 与 Arm C1 全部 5 期限 × 双仓位 × 全切片双锚报告
+        # 6) 合并 Arm C0 与 Arm C1 至单一 16 核 SharedMemory 波次并行评估全部 5 期限 × 双仓位 × 全切片双锚报告
         t_eval_start = time.perf_counter()
-        c0_horizons_doc, c0_raw = _evaluate_horizons_shm_parallel(
-            ev_c0_by_h, days_tuple=tensors.days, codes_tuple=tensors.codes,
+        arms_docs, arms_raw = _evaluate_two_arms_horizons_shm_parallel(
+            {"c0": ev_c0_by_h, "c1": ev_c1_by_h},
+            days_tuple=tensors.days, codes_tuple=tensors.codes,
             oof_dates=oof_dates, book_depth=book_depth, through_date=through_date, executor=pool_exec,
         )
-        c1_horizons_doc, c1_raw = _evaluate_horizons_shm_parallel(
-            ev_c1_by_h, days_tuple=tensors.days, codes_tuple=tensors.codes,
-            oof_dates=oof_dates, book_depth=book_depth, through_date=through_date, executor=pool_exec,
-        )
-        del ev_c0_by_h, ev_c1_by_h
+        c0_horizons_doc, c1_horizons_doc = arms_docs["c0"], arms_docs["c1"]
+        c0_raw, c1_raw = arms_raw["c0"], arms_raw["c1"]
+        del ev_c0_by_h, ev_c1_by_h, arms_docs, arms_raw
         gc.collect()
         eval_seconds = time.perf_counter() - t_eval_start
     finally:
