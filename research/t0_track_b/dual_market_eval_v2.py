@@ -1658,8 +1658,13 @@ def _load_wenjie_signed_sse_plus_stock_cols(
                 )
                 obj_cache[op] = tbl.to_pandas()
             df = obj_cache[op]
-            if vid in df.columns and "code" in df.columns:
-                val_col = vid
+            norm_prefix = "fc__" + vid.removeprefix("VAR-").lower().replace("-", "_")
+            matched_col = next(
+                (c for c in df.columns if c == vid or c == norm_prefix or c.startswith(norm_prefix + "__")),
+                None,
+            )
+            if matched_col is not None and "code" in df.columns:
+                val_col = matched_col
             elif "value" in df.columns and "variant_id" in df.columns:
                 df = df.loc[df["variant_id"] == vid]
                 val_col = "value"
@@ -1667,15 +1672,15 @@ def _load_wenjie_signed_sse_plus_stock_cols(
                 continue
             if len(df) == 0:
                 continue
-            d_ser = df["date"].astype(str).str.slice(0, 10)
-            c_ser = df["code"].astype(str).str.slice(0, 6)
-            v_ser = pd.to_numeric(df[val_col], errors="coerce").to_numpy(np.float32)
-            for ds, cs, vv in zip(d_ser.tolist(), c_ser.tolist(), v_ser.tolist()):
-                di = day_to_idx.get(ds)
-                cj = code_to_j.get(cs)
-                if di is not None and cj is not None and math.isfinite(vv):
-                    mat[di, cj] = vv
-                    found_any = True
+            d_idx_s = df["date"].astype(str).str.slice(0, 10).map(day_to_idx)
+            c_idx_s = df["code"].astype(str).str.slice(0, 6).map(code_to_j)
+            v_arr = pd.to_numeric(df[val_col], errors="coerce").to_numpy(np.float32)
+            ok = d_idx_s.notna().to_numpy() & c_idx_s.notna().to_numpy() & np.isfinite(v_arr)
+            if np.any(ok):
+                di = d_idx_s.to_numpy()[ok].astype(np.int64)
+                cj = c_idx_s.to_numpy()[ok].astype(np.int64)
+                mat[di, cj] = v_arr[ok]
+                found_any = True
         if found_any:
             stock_vids_loaded.append(vid)
             col_mats[vid] = mat
