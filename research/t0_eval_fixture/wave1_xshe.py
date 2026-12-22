@@ -52,6 +52,7 @@ from .dev_catalog import (
     scan_ast_raw_parquet_violations,
 )
 from .eval_kernel import (
+    AnchorEvalResult,
     BookDepthTable,
     CleanLabelResult,
     DualAnchorReport,
@@ -277,13 +278,19 @@ def clock_and_delivery_contract_doc() -> dict[str, Any]:
 
 
 def _limit_blas_threads() -> None:
-    """将 BLAS 后端线程数钳制为 1（不影响 OpenMP/LightGBM），杜绝多进程池下的核争用与节流。"""
+    """将 BLAS 后端线程数钳制为 1 并限制 PyArrow 线程池，杜绝 16 核 cgroup 下的核争用与节流（不影响 LightGBM OpenMP）。"""
     os.environ["OPENBLAS_NUM_THREADS"] = "1"
     os.environ["MKL_NUM_THREADS"] = "1"
     os.environ["NUMEXPR_NUM_THREADS"] = "1"
     try:
         from threadpoolctl import threadpool_limits
         threadpool_limits(limits=1, user_api="blas")
+    except Exception:
+        pass
+    try:
+        import pyarrow as pa
+        pa.set_cpu_count(2)
+        pa.set_io_thread_count(4)
     except Exception:
         pass
 
@@ -486,8 +493,184 @@ def _clean_label_slot_worker(payload: dict[str, Any]) -> tuple[np.ndarray, Clean
     return idx, res
 
 
+def _compute_clean_label_bucket_exact(
+    *,
+    day_idx: np.ndarray,
+    ind_id: np.ndarray,
+    log_mcap: np.ndarray,
+    entry_bid1: np.ndarray,
+    entry_ask1: np.ndarray,
+    exit_bid1: np.ndarray,
+    exit_ask1: np.ndarray,
+    exit_bid_ok: np.ndarray,
+    exit_ask_ok: np.ndarray,
+    side: str,
+    f5_px: np.ndarray,
+    f5_dcode: np.ndarray,
+    term_px: np.ndarray,
+    days_tuple: tuple[str, ...],
+    through_date: str = END,
+    lookback_days: int = 20,
+    initial_vol_bp: float = 100.0,
+    vol_floor_bp: float = 1.0,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, str]:
+    """单分桶向量化无损加速算子（调用冻结 `eval_kernel._barra_residualize_section`，与冻结 `compute_clean_label` 逐位 0-ULP 等价）。
+
+    - 对无跨日未成熟 F5 的过往交易日直接复用首次截面残差与 `ddof=1` 标准差，消除 20 日回看中 20× 重复 SVD；
+    - 对存在跨日未成熟 F5 (`mat_code < 0` 或 `mat_code >= d_cur`) 的 `(d_prev, d_cur)` 对仍按冻结内核在已成熟子集上重算残差与波动率。
+    """
+    if side not in SIDES:
+        raise ValueError(f"side 必须为 'buy' 或 'sell': {side!r}")
+    dev(through_date)
+    n = len(day_idx)
+    if n == 0:
+        raise ValueError("训练标签输入不能为空")
+
+    b_in = np.asarray(entry_bid1, dtype=np.float64)
+    a_in = np.asarray(entry_ask1, dtype=np.float64)
+    b_out = np.asarray(exit_bid1, dtype=np.float64)
+    a_out = np.asarray(exit_ask1, dtype=np.float64)
+    if not (np.isfinite(b_in).all() and np.isfinite(a_in).all() and (b_in > 0.0).all() and (a_in >= b_in).all()):
+        raise ValueError("训练样本池入场必须具备合法事前双边报价 (0 < bid1 <= ask1)")
+
+    entry_mid = 0.5 * (b_in + a_in)
+    b_ok = np.asarray(exit_bid_ok, dtype=bool) & np.isfinite(b_out) & (b_out > 0.0)
+    a_ok = np.asarray(exit_ask_ok, dtype=bool) & np.isfinite(a_out) & (a_out > 0.0)
+    both_ok = b_ok & a_ok & (a_out >= b_out)
+    need_bid = side == "buy"
+    own_side_ok = b_ok if need_bid else a_ok
+
+    d_i32 = np.asarray(day_idx, dtype=np.int32)
+    f5_p = np.asarray(f5_px, dtype=np.float64)
+    f5_dc = np.asarray(f5_dcode, dtype=np.int16)
+    t_p = np.asarray(term_px, dtype=np.float64)
+
+    f5_deferred = (~both_ok) & (~own_side_ok)
+    exit_px = np.empty(n, dtype=np.float64)
+    mat_code = d_i32.astype(np.int16)
+
+    if np.any(both_ok):
+        exit_px[both_ok] = 0.5 * (b_out[both_ok] + a_out[both_ok])
+    only_own = (~both_ok) & own_side_ok
+    if np.any(only_own):
+        exit_px[only_own] = b_out[only_own] if need_bid else a_out[only_own]
+
+    if np.any(f5_deferred):
+        def_idx = np.flatnonzero(f5_deferred)
+        fp_d = f5_p[def_idx]
+        tp_d = t_p[def_idx]
+        dc_d = f5_dc[def_idx]
+        cur_d = d_i32[def_idx]
+        has_f5 = np.isfinite(fp_d) & (fp_d > 0.0)
+        has_term = (~has_f5) & np.isfinite(tp_d) & (tp_d > 0.0)
+        if not bool(np.all(has_f5 | has_term)):
+            raise ValueError("退出锁死样本未提供有效 F5 顺延价或终端估值价")
+        if np.any(has_f5):
+            ok_dc = dc_d[has_f5]
+            ok_cur = cur_d[has_f5]
+            if np.any((ok_dc >= 0) & (ok_dc < ok_cur)):
+                raise ValueError("F5 顺延成熟日早于建仓日")
+            idx_f5 = def_idx[has_f5]
+            exit_px[idx_f5] = fp_d[has_f5]
+            mat_code[idx_f5] = ok_dc
+        if np.any(has_term):
+            idx_tm = def_idx[has_term]
+            exit_px[idx_tm] = tp_d[has_term]
+            mat_code[idx_tm] = np.int16(-1)
+
+    ret = (exit_px / entry_mid - 1.0) if need_bid else (entry_mid / exit_px - 1.0)
+    gross_clean_bp = ret * 1e4
+    if not np.isfinite(gross_clean_bp).all():
+        raise ValueError("纯净标签存在非有限值 (NaN/Inf)，违反零幸存者偏差契约")
+
+    # 按单调 day_idx 建立连续切片（若输入未排序则稳定排序回退）
+    is_sorted = (n <= 1) or bool(np.all(d_i32[:-1] <= d_i32[1:]))
+    if is_sorted:
+        changes = np.flatnonzero(d_i32[1:] != d_i32[:-1]) + 1 if n > 1 else np.empty(0, dtype=np.intp)
+        starts = np.r_[0, changes]
+        stops = np.r_[changes, n]
+        uniq_dc = d_i32[starts]
+        sec_idx_list: list[slice | np.ndarray] = [slice(int(st), int(sp)) for st, sp in zip(starts.tolist(), stops.tolist())]
+    else:
+        ord_d = np.argsort(d_i32, kind="stable")
+        ds = d_i32[ord_d]
+        changes = np.flatnonzero(ds[1:] != ds[:-1]) + 1 if n > 1 else np.empty(0, dtype=np.intp)
+        starts = np.r_[0, changes]
+        stops = np.r_[changes, n]
+        uniq_dc = ds[starts]
+        sec_idx_list = [ord_d[int(st):int(sp)] for st, sp in zip(starts.tolist(), stops.tolist())]
+
+    mcap_arr = np.asarray(log_mcap, dtype=np.float64)
+    ind_arr = np.asarray(ind_id, dtype=np.int32)
+    n_u = len(uniq_dc)
+    residual_bp = np.empty(n, dtype=np.float64)
+    day_full_vol = np.full(n_u, np.nan, dtype=np.float64)
+    day_len = np.empty(n_u, dtype=np.int32)
+    day_has_open = np.zeros(n_u, dtype=bool)
+    day_max_mat = np.full(n_u, -1, dtype=np.int32)
+
+    for u in range(n_u):
+        idx = sec_idx_list[u]
+        res_u = _barra_residualize_section(gross_clean_bp[idx], mcap_arr[idx], ind_arr[idx])
+        residual_bp[idx] = res_u
+        cnt_u = len(res_u)
+        day_len[u] = cnt_u
+        if cnt_u >= 2:
+            day_full_vol[u] = float(np.std(res_u, ddof=1))
+        mc_u = mat_code[idx]
+        if np.any(mc_u < 0):
+            day_has_open[u] = True
+        if cnt_u > 0:
+            day_max_mat[u] = int(np.max(mc_u))
+
+    hist20d_vol = np.empty(n, dtype=np.float64)
+    for pos_d in range(n_u):
+        d_cur_code = int(uniq_dc[pos_d])
+        prior_vols: list[float] = []
+        for prev_pos in range(pos_d - 1, -1, -1):
+            if (not day_has_open[prev_pos]) and (day_max_mat[prev_pos] < d_cur_code):
+                if day_len[prev_pos] >= 2:
+                    prior_vols.append(float(day_full_vol[prev_pos]))
+                    if len(prior_vols) >= lookback_days:
+                        break
+            else:
+                p_idx = sec_idx_list[prev_pos]
+                mc_p = mat_code[p_idx]
+                ok_m = (mc_p >= 0) & (mc_p < d_cur_code)
+                if int(np.sum(ok_m)) >= 2:
+                    if isinstance(p_idx, slice):
+                        g_m = gross_clean_bp[p_idx][ok_m]
+                        mc_m = mcap_arr[p_idx][ok_m]
+                        in_m = ind_arr[p_idx][ok_m]
+                    else:
+                        m_idx = p_idx[ok_m]
+                        g_m = gross_clean_bp[m_idx]
+                        mc_m = mcap_arr[m_idx]
+                        in_m = ind_arr[m_idx]
+                    mat_resid = _barra_residualize_section(g_m, mc_m, in_m)
+                    prior_vols.append(float(np.std(mat_resid, ddof=1)))
+                    if len(prior_vols) >= lookback_days:
+                        break
+        vol_est = max(vol_floor_bp, float(np.mean(prior_vols))) if prior_vols else float(initial_vol_bp)
+        hist20d_vol[sec_idx_list[pos_d]] = vol_est
+
+    standardized = residual_bp / hist20d_vol
+    if not (np.isfinite(residual_bp).all() and np.isfinite(standardized).all()):
+        raise ValueError("标准化纯净标签出现 NaN/Inf")
+
+    return (
+        gross_clean_bp,
+        residual_bp,
+        hist20d_vol,
+        standardized,
+        mat_code,
+        f5_deferred,
+        eval_kernel_sha256(),
+    )
+
+
 def _clean_label_shm_bucket_worker(task: tuple[Any, ...]) -> tuple[str, str, int, str]:
-    """基于 SharedMemory 的零字符串 Pickle 分桶工兵：本地切片后传 `slot_keys=None` 与保序整数行业码调用冻结 `compute_clean_label`。"""
+    """基于 SharedMemory 的零字符串 Pickle 分桶工兵：本地切片后执行无损等价内核残差与 20 日波动率标准化，并按需与 `eval_kernel.compute_clean_label` 逐位复核。"""
     (
         h_key,
         side,
@@ -499,6 +682,7 @@ def _clean_label_shm_bucket_worker(task: tuple[Any, ...]) -> tuple[str, str, int
         through_date,
         in_shm_names,
         out_shm_names,
+        verify_against_kernel,
     ) = task
 
     shms: list[shared_memory.SharedMemory] = []
@@ -526,14 +710,11 @@ def _clean_label_shm_bucket_worker(task: tuple[Any, ...]) -> tuple[str, str, int
         f5_dcode = _open(in_shm_names["f5_dcode"], (n_rows,), np.int16)[rows]
         term_px = _open(in_shm_names["term_px"], (n_rows,), np.float64)[rows]
 
-        days_arr = np.asarray(days_tuple, dtype=object)
-        b_dates = days_arr[day_idx]
-        b_f5_mat = np.where(f5_dcode >= 0, days_arr[np.maximum(f5_dcode, 0)], "open")
-
-        # ind_id 与已排序 ind_vocab 呈严格保序双射，传入 _barra_residualize_section 与字符串行业码逐位等价
         with _single_thread_blas_ctx():
-            res = compute_clean_label(
-                dates=b_dates,
+            gross, resid, vol20, std_lbl, mat_codes, f5_def, k_sha = _compute_clean_label_bucket_exact(
+                day_idx=day_idx,
+                ind_id=ind_id,
+                log_mcap=log_mcap,
                 entry_bid1=pre_bid1,
                 entry_ask1=pre_ask1,
                 exit_bid1=exit_bid1,
@@ -541,15 +722,50 @@ def _clean_label_shm_bucket_worker(task: tuple[Any, ...]) -> tuple[str, str, int
                 exit_bid_ok=exit_bid_ok,
                 exit_ask_ok=exit_ask_ok,
                 side=side,
-                slot_keys=None,
-                industry_codes=ind_id,
-                log_mcap=log_mcap,
-                adj_ratio=np.ones(m, dtype=np.float64),
-                f5_settlement_prices=f5_px,
-                f5_maturity_dates=b_f5_mat,
-                terminal_mark_prices=term_px,
+                f5_px=f5_px,
+                f5_dcode=f5_dcode,
+                term_px=term_px,
+                days_tuple=days_tuple,
                 through_date=through_date,
             )
+            if verify_against_kernel:
+                days_arr = np.asarray(days_tuple, dtype=object)
+                b_dates = days_arr[day_idx]
+                b_f5_mat = np.where(f5_dcode >= 0, days_arr[np.maximum(f5_dcode, 0)], "open")
+                ref = compute_clean_label(
+                    dates=b_dates,
+                    entry_bid1=pre_bid1,
+                    entry_ask1=pre_ask1,
+                    exit_bid1=exit_bid1,
+                    exit_ask1=exit_ask1,
+                    exit_bid_ok=exit_bid_ok,
+                    exit_ask_ok=exit_ask_ok,
+                    side=side,
+                    slot_keys=None,
+                    industry_codes=ind_id,
+                    log_mcap=log_mcap,
+                    adj_ratio=np.ones(m, dtype=np.float64),
+                    f5_settlement_prices=f5_px,
+                    f5_maturity_dates=b_f5_mat,
+                    terminal_mark_prices=term_px,
+                    through_date=through_date,
+                )
+                day_to_code = {d: i for i, d in enumerate(days_tuple)}
+                ref_mc = np.array(
+                    [-1 if m_str == "open" else day_to_code[m_str] for m_str in ref.maturity_dates.tolist()],
+                    dtype=np.int16,
+                )
+                if not (
+                    np.array_equal(gross, ref.gross_clean_bp)
+                    and np.array_equal(resid, ref.residual_bp)
+                    and np.array_equal(vol20, ref.hist20d_slot_vol_bp)
+                    and np.array_equal(std_lbl, ref.standardized_label)
+                    and np.array_equal(mat_codes, ref_mc)
+                    and np.array_equal(f5_def, ref.f5_deferred)
+                ):
+                    raise RuntimeError(
+                        f"分桶 ({h_key}, {side}, bucket={bucket_id}) 无损加速算子与冻结 compute_clean_label 存在逐位差异"
+                    )
 
         out_gross = _open(out_shm_names["gross"], (n_rows,), np.float64)
         out_resid = _open(out_shm_names["resid"], (n_rows,), np.float64)
@@ -558,19 +774,13 @@ def _clean_label_shm_bucket_worker(task: tuple[Any, ...]) -> tuple[str, str, int
         out_mat_code = _open(out_shm_names["mat_code"], (n_rows,), np.int16)
         out_f5_def = _open(out_shm_names["f5_def"], (n_rows,), np.bool_)
 
-        day_to_code = {d: i for i, d in enumerate(days_tuple)}
-        mat_codes = np.array(
-            [-1 if m_str == "open" else day_to_code[m_str] for m_str in res.maturity_dates.tolist()],
-            dtype=np.int16,
-        )
-
-        out_gross[rows] = res.gross_clean_bp
-        out_resid[rows] = res.residual_bp
-        out_vol20[rows] = res.hist20d_slot_vol_bp
-        out_std[rows] = res.standardized_label
+        out_gross[rows] = gross
+        out_resid[rows] = resid
+        out_vol20[rows] = vol20
+        out_std[rows] = std_lbl
         out_mat_code[rows] = mat_codes
-        out_f5_def[rows] = res.f5_deferred
-        return h_key, side, bucket_id, res.kernel_sha256
+        out_f5_def[rows] = f5_def
+        return h_key, side, bucket_id, k_sha
     finally:
         for s in shms:
             try:
@@ -860,9 +1070,10 @@ def _compute_board_clean_labels_shm(
                             "mat_code": s_matc.name,
                             "f5_def": s_f5d.name,
                         }
-                        for b_val, st, sp, cnt in bucket_ranges:
+                        for b_idx_pos, (b_val, st, sp, cnt) in enumerate(bucket_ranges):
+                            verify_k = (h_key == PRIMARY_LEDGER_HORIZON and s == "buy" and b_idx_pos == 0)
                             tasks.append((
-                                cnt,
+                                cnt * (12 if verify_k else 1),
                                 (
                                     h_key,
                                     s,
@@ -874,6 +1085,7 @@ def _compute_board_clean_labels_shm(
                                     through_date,
                                     in_names,
                                     out_names,
+                                    verify_k,
                                 ),
                             ))
                 tasks.sort(key=lambda item: -item[0])
@@ -1002,9 +1214,18 @@ def _compute_board_clean_labels_shm(
                             "mat_code": s_matc.name,
                             "f5_def": s_f5d.name,
                         }
+                        first_grid_b = next((b_val for b_val, _, _, _ in compute_buckets if b_val < 16), None)
+                        first_wake_b = next((b_val for b_val, _, _, _ in compute_buckets if b_val >= 16), None)
                         for b_val, st, sp, cnt in compute_buckets:
+                            verify_k = (
+                                h_key == PRIMARY_LEDGER_HORIZON
+                                and (
+                                    (s == "buy" and b_val == first_grid_b)
+                                    or (s == "sell" and b_val == first_wake_b)
+                                )
+                            )
                             tasks.append((
-                                cnt,
+                                cnt * (12 if verify_k else 1),
                                 (
                                     h_key,
                                     s,
@@ -1016,6 +1237,7 @@ def _compute_board_clean_labels_shm(
                                     through_date,
                                     in_names,
                                     out_names,
+                                    verify_k,
                                 ),
                             ))
 
@@ -1876,10 +2098,11 @@ def fit_multi_board_monthly_expanding_oof(
         if not raw_fold_items:
             return preds_by_board, gains_by_board
 
-        # 小折数场景（如 16 日 pilot）按 2~3 目标细拆消除尾部核闲置；425 日全期对最重前 8 折按买卖侧对半拆分
+        # 小折数场景按需对半（或在折数极少时四分）拆分填满 16 核单波并发；425 日全期对最重前 8 折按买卖侧对半拆分
         raw_fold_items.sort(key=lambda it: -it[0])
         total_folds = len(raw_fold_items)
         fine_split = total_folds < total_threads
+        need_quad_split = fine_split and (2 * total_folds < total_threads)
         split_top_k = total_folds if fine_split else min(8, total_folds // 4)
 
         task_specs: list[tuple[int, tuple[Any, ...]]] = []
@@ -1904,7 +2127,7 @@ def fit_multi_board_monthly_expanding_oof(
                 buy_specs = [sp for sp in compact_specs if sp[1].endswith("__buy")]
                 sell_specs = [sp for sp in compact_specs if sp[1].endswith("__sell")]
                 if buy_specs and sell_specs and len(buy_specs) + len(sell_specs) == len(compact_specs):
-                    if fine_split and rank_i < max(4, total_folds // 2) and len(buy_specs) >= 4 and len(sell_specs) >= 4:
+                    if need_quad_split and rank_i < max(2, total_folds // 2) and len(buy_specs) >= 4 and len(sell_specs) >= 4:
                         mb = len(buy_specs) // 2
                         ms = len(sell_specs) // 2
                         groups_to_run = (buy_specs[:mb], buy_specs[mb:], sell_specs[:ms], sell_specs[ms:])
@@ -4546,6 +4769,7 @@ def _pack_events_arrays_for_block(
     net_edge_buy: np.ndarray,
     net_edge_sell: np.ndarray,
     is_wakeup_arr: np.ndarray | None = None,
+    precomputed_liq: np.ndarray | None = None,
 ) -> dict[str, np.ndarray]:
     """零 Python 对象装箱：将满足 `net_edge > 0` 的折外事件直接打包为紧凑 NumPy 列数组（供 SharedMemory 零 Pickle 并行评估）。"""
     oof_day_flags = np.array([d in oof_set for d in tensors.days], dtype=bool)
@@ -4562,15 +4786,18 @@ def _pack_events_arrays_for_block(
     is_buy = np.zeros(n_tot, dtype=np.bool_)
     is_buy[:n_b] = True
 
-    union_rows, inv_u = np.unique(rows, return_inverse=True)
-    liq_u = compute_prior_20d_3m_turnover_median_for_events(
-        tensors.amt_1m,
-        tensors.lag_amount,
-        day_idx[union_rows],
-        code_idx[union_rows],
-        m_in_arr[union_rows],
-    )
-    liq = liq_u[inv_u]
+    if precomputed_liq is not None:
+        liq = precomputed_liq[rows]
+    else:
+        union_rows, inv_u = np.unique(rows, return_inverse=True)
+        liq_u = compute_prior_20d_3m_turnover_median_for_events(
+            tensors.amt_1m,
+            tensors.lag_amount,
+            day_idx[union_rows],
+            code_idx[union_rows],
+            m_in_arr[union_rows],
+        )
+        liq = liq_u[inv_u]
 
     d_ev = day_idx[rows].astype(np.int32, copy=False)
     c_ev = code_idx[rows].astype(np.int32, copy=False)
@@ -4841,6 +5068,56 @@ def _eval_shm_slice_worker(
     return h_key, tag, reps
 
 
+def _combine_disjoint_stage3_anchor(a: AnchorEvalResult, b: AnchorEvalResult) -> AnchorEvalResult:
+    """将两个 `(code, side)` 锁与 T+1 额度完全互斥的 `stage3_100k_compromise` 锚点结果精确线性叠加（用于 `board`/`side` 汇总）。"""
+    assert a.account_daily_pnl_bp is not None and b.account_daily_pnl_bp is not None
+    oof_dates = a.oof_dates
+    acct_arr = np.asarray(a.account_daily_pnl_bp, dtype=np.float64) + np.asarray(b.account_daily_pnl_bp, dtype=np.float64)
+    acct_hac = summarize_daily_series(oof_dates, acct_arr)
+    months = sorted({d[:7] for d in oof_dates})
+    m_arr = np.array([d[:7] for d in oof_dates], dtype=object)
+    by_m = {m: float(acct_arr[m_arr == m].mean()) for m in months}
+    worst_3m = dict(sorted(by_m.items(), key=lambda kv: (kv[1], kv[0]))[:3])
+    return AnchorEvalResult(
+        anchor_name=a.anchor_name,
+        position_mode=a.position_mode,
+        oof_dates=oof_dates,
+        daily_net_bp=tuple(0.0 for _ in oof_dates),
+        daily_hac=acct_hac,
+        total_triggers=a.total_triggers + b.total_triggers,
+        filled_trades=a.filled_trades + b.filled_trades,
+        active_days=int(np.sum(acct_arr != 0.0)),
+        blocked_overlap_count=a.blocked_overlap_count + b.blocked_overlap_count,
+        blocked_entry_lock_count=a.blocked_entry_lock_count + b.blocked_entry_lock_count,
+        blocked_no_volume_count=a.blocked_no_volume_count + b.blocked_no_volume_count,
+        skipped_below_20k_count=a.skipped_below_20k_count + b.skipped_below_20k_count,
+        f5_deferred_count=a.f5_deferred_count + b.f5_deferred_count,
+        by_side={},
+        by_board={},
+        worst_3_months=worst_3m,
+        principal_rmb=a.principal_rmb,
+        total_notional_rmb=(a.total_notional_rmb or 0.0) + (b.total_notional_rmb or 0.0),
+        total_pnl_rmb=(a.total_pnl_rmb or 0.0) + (b.total_pnl_rmb or 0.0),
+        avg_daily_turnover_pct=(a.avg_daily_turnover_pct or 0.0) + (b.avg_daily_turnover_pct or 0.0),
+        account_daily_pnl_bp=tuple(float(x) for x in acct_arr),
+        account_daily_hac=acct_hac,
+    )
+
+
+def _combine_disjoint_stage3_reports(r_a: DualAnchorReport, r_b: DualAnchorReport) -> DualAnchorReport:
+    """精确合并两个互斥 `(board, side)` 单元格的 `stage3_100k_compromise` 双锚报告（`account_daily_pnl_bp` 精确可加）。"""
+    if r_a.position_mode != "stage3_100k_compromise" or r_b.position_mode != "stage3_100k_compromise":
+        raise ValueError("仅支持合并 stage3_100k_compromise 互斥报告")
+    return DualAnchorReport(
+        position_mode="stage3_100k_compromise",
+        oof_dates=r_a.oof_dates,
+        neutral_vwap=_combine_disjoint_stage3_anchor(r_a.neutral_vwap, r_b.neutral_vwap),
+        pessimistic_touch=_combine_disjoint_stage3_anchor(r_a.pessimistic_touch, r_b.pessimistic_touch),
+        kernel_sha256=r_a.kernel_sha256,
+        database_queries=0,
+    )
+
+
 def _evaluate_horizons_shm_parallel(
     event_arrays_by_h: Mapping[str, Mapping[str, np.ndarray]],
     *,
@@ -4852,7 +5129,10 @@ def _evaluate_horizons_shm_parallel(
     include_session_slices: bool = False,
     executor: ProcessPoolExecutor | None = None,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, DualAnchorReport]]]:
-    """经单缓冲 SharedMemory 零 Pickle 并行评估 5 个持有期的全部双锚切片，彻底消除主进程 `SignalEvent` 装箱与 IPC 阻塞。"""
+    """经单缓冲 SharedMemory 零 Pickle 并行评估 5 个持有期的全部双锚切片：
+    - `board_00/300` 与 `side_buy/sell` 的 `stage3_100k_compromise` 经互斥单元格精确叠加（零重复扫描）；
+    - 按在途事件数上限调度，满载 16 核同时严格压低峰值内存杜绝大样本 OOM。
+    """
     slice_names = ("am_open_0931_0945", "am_mid_0955_1120", "pm_1305_1435", "grid_16_only", "wakeup_only")
     base_tags = (
         "all",
@@ -4866,15 +5146,8 @@ def _evaluate_horizons_shm_parallel(
         "cell_300_sell",
     )
     all_tags = base_tags + (tuple(f"slice_{s}" for s in slice_names) if include_session_slices else ())
-    split_mode_tags = frozenset({
-        "all",
-        "board_00",
-        "board_300",
-        "side_buy",
-        "side_sell",
-        "slice_grid_16_only",
-        "slice_wakeup_only",
-    })
+    stage2_only_tags = frozenset({"board_00", "board_300", "side_buy", "side_sell"})
+    split_mode_tags = frozenset({"all", "slice_grid_16_only", "slice_wakeup_only"})
 
     raw_by_h: dict[str, dict[str, DualAnchorReport]] = {h: {} for h in HORIZON_KEYS}
 
@@ -4884,7 +5157,8 @@ def _evaluate_horizons_shm_parallel(
             for tag in all_tags:
                 mask = _slice_mask_for_tag(cols, tag)
                 ev_list = _materialize_signal_events_from_arrays(cols, days_tuple, codes_tuple, mask)
-                for mode in ("stage2_unit", "stage3_100k_compromise"):
+                modes_to_run = ("stage2_unit",) if tag in stage2_only_tags else ("stage2_unit", "stage3_100k_compromise")
+                for mode in modes_to_run:
                     rep = evaluate_dual_anchor(
                         ev_list,
                         oof_dates=oof_dates,
@@ -4897,7 +5171,8 @@ def _evaluate_horizons_shm_parallel(
     else:
         all_shms: list[shared_memory.SharedMemory] = []
         try:
-            tasks: list[tuple[int, tuple[Any, ...]]] = []
+            # (weight, est_ev_cnt, payload)
+            tasks: list[tuple[int, int, tuple[Any, ...]]] = []
             for h_key in HORIZON_KEYS:
                 cols = event_arrays_by_h[h_key]
                 n_ev = int(len(cols["day_i"]))
@@ -4917,15 +5192,23 @@ def _evaluate_horizons_shm_parallel(
                         m = _slice_mask_for_tag(cols, tag)
                         est_cnt = int(np.sum(m)) if m is not None else n_ev
 
-                    if tag in split_mode_tags and est_cnt >= 20_000:
+                    if tag in stage2_only_tags:
+                        tasks.append((
+                            est_cnt,
+                            est_cnt,
+                            (h_key, tag, ("stage2_unit",), n_ev, shm_name, col_offsets, days_tuple, codes_tuple, oof_dates, book_depth, through_date),
+                        ))
+                    elif tag in split_mode_tags and est_cnt >= 150_000:
                         for mode in ("stage2_unit", "stage3_100k_compromise"):
                             tasks.append((
+                                est_cnt,
                                 est_cnt,
                                 (h_key, tag, (mode,), n_ev, shm_name, col_offsets, days_tuple, codes_tuple, oof_dates, book_depth, through_date),
                             ))
                     else:
                         tasks.append((
                             est_cnt * 2,
+                            est_cnt,
                             (
                                 h_key,
                                 tag,
@@ -4942,12 +5225,34 @@ def _evaluate_horizons_shm_parallel(
                         ))
 
             tasks.sort(key=lambda it: -it[0])
-            futs = [executor.submit(_eval_shm_slice_worker, payload) for _, payload in tasks]
-            for fut in as_completed(futs):
-                h_key, tag, reps = fut.result()
+            max_workers_cap = min(16, os.cpu_count() or 16)
+            max_in_flight_events = 28_000_000
+            pending = list(tasks)
+            in_flight_map: dict[Any, int] = {}
+            in_flight_events = 0
+
+            def _dispatch() -> None:
+                nonlocal in_flight_events
+                idx_p = 0
+                while idx_p < len(pending) and len(in_flight_map) < max_workers_cap:
+                    _, ev_cnt, payload = pending[idx_p]
+                    if (not in_flight_map) or (in_flight_events + ev_cnt <= max_in_flight_events):
+                        pending.pop(idx_p)
+                        fut = executor.submit(_eval_shm_slice_worker, payload)
+                        in_flight_map[fut] = ev_cnt
+                        in_flight_events += ev_cnt
+                    else:
+                        idx_p += 1
+
+            _dispatch()
+            while in_flight_map:
+                done_fut = next(as_completed(in_flight_map))
+                in_flight_events -= in_flight_map.pop(done_fut)
+                h_key, tag, reps = done_fut.result()
                 for mode, rep in reps:
                     raw_key = mode if tag == "all" else f"{tag}_{mode}"
                     raw_by_h[h_key][raw_key] = rep
+                _dispatch()
         finally:
             for s in all_shms:
                 try:
@@ -4958,6 +5263,26 @@ def _evaluate_horizons_shm_parallel(
                     s.unlink()
                 except Exception:
                     pass
+
+    # 精确叠加 4 个互斥单元格的 stage3_100k_compromise 报告得到 board_00/300 与 side_buy/sell
+    for h_key in HORIZON_KEYS:
+        rr = raw_by_h[h_key]
+        rr["board_00_stage3_100k_compromise"] = _combine_disjoint_stage3_reports(
+            rr["cell_00_buy_stage3_100k_compromise"],
+            rr["cell_00_sell_stage3_100k_compromise"],
+        )
+        rr["board_300_stage3_100k_compromise"] = _combine_disjoint_stage3_reports(
+            rr["cell_300_buy_stage3_100k_compromise"],
+            rr["cell_300_sell_stage3_100k_compromise"],
+        )
+        rr["side_buy_stage3_100k_compromise"] = _combine_disjoint_stage3_reports(
+            rr["cell_00_buy_stage3_100k_compromise"],
+            rr["cell_300_buy_stage3_100k_compromise"],
+        )
+        rr["side_sell_stage3_100k_compromise"] = _combine_disjoint_stage3_reports(
+            rr["cell_00_sell_stage3_100k_compromise"],
+            rr["cell_300_sell_stage3_100k_compromise"],
+        )
 
     docs_by_h: dict[str, dict[str, Any]] = {}
     for h_key in HORIZON_KEYS:
@@ -5334,12 +5659,12 @@ def run_arm1b_fullday_multiclock_wakeup(
         arm1a_priors[(PRIMARY_LEDGER_HORIZON, "buy")] - arm1a_priors[(PRIMARY_LEDGER_HORIZON, "sell")]
     )
 
-    # B1: 12 线程并发按交易日单遍扫描 (n_sub, 240)，严格保序聚合 "00" 与 "300" 两板候选与 42 维特征
+    # B1: 16 线程并发按交易日单遍扫描 (n_sub, 240)，严格保序聚合 "00" 与 "300" 两板候选与 42 维特征
     def _extract_day_1b(d_i: int) -> tuple[int, dict[str, dict[str, np.ndarray]]]:
         return d_i, extract_arm1b_day_candidates_fast(tensors, spread_table, d_i, morning_prior_net[d_i])
 
     if n_days >= 8:
-        with ThreadPoolExecutor(max_workers=min(12, n_days)) as pool:
+        with ThreadPoolExecutor(max_workers=min(16, n_days)) as pool:
             day_results_1b = list(pool.map(_extract_day_1b, range(n_days)))
     else:
         day_results_1b = [_extract_day_1b(d_i) for d_i in range(n_days)]
@@ -5395,23 +5720,24 @@ def run_arm1b_fullday_multiclock_wakeup(
         b_ind_id = tensors.ind_code_idx[b_day_i, b_code_j]
         b_log_mcap = np.log10(1.0 + np.maximum(tensors.lag_mcap[b_day_i, b_code_j], 0.0))
 
-        # B4: 入场向量仅提取 1 次 + 240 项 LUT 查表退出分钟 + O(1) 同日/跨日 F5 向量化解析
+        # B4: 入场向量仅提取 1 次 + 5 线程并发解析 5 个持有期退出盘口与 O(1) F5 清算点
         entry_cache = resolve_entry_vectors(tensors, spread_table, b_day_i, b_code_j, b_m_in)
         hs_prior = entry_cache["prior_half_spread_bp"]
-        qf_by_h: dict[str, dict[str, np.ndarray]] = {}
-        m_out_by_h: dict[str, np.ndarray] = {}
-        for h_key in HORIZON_KEYS:
-            m_out_vec = _EXIT_MINUTE_LUT[h_key][b_m_in]
-            m_out_by_h[h_key] = m_out_vec
-            qf_by_h[h_key] = resolve_exit_and_f5_vectors(
+        m_out_by_h = {h_key: _EXIT_MINUTE_LUT[h_key][b_m_in] for h_key in HORIZON_KEYS}
+
+        def _resolve_h_1b(h_key: str) -> tuple[str, dict[str, np.ndarray]]:
+            return h_key, resolve_exit_and_f5_vectors(
                 tensors,
                 spread_table,
                 b_day_i,
                 b_code_j,
                 b_m_in,
-                m_out_vec,
+                m_out_by_h[h_key],
                 entry_cache=entry_cache,
             )
+
+        with ThreadPoolExecutor(max_workers=len(HORIZON_KEYS)) as res_pool:
+            qf_by_h = dict(res_pool.map(_resolve_h_1b, HORIZON_KEYS))
 
         # B3: SharedMemory + 预 fork 多进程池分桶调用冻结 eval_kernel.compute_clean_label（含 14:56 重叠桶无损复用）
         targets_b = _compute_board_clean_labels_shm(
@@ -5522,17 +5848,42 @@ def run_arm1b_fullday_multiclock_wakeup(
         )
         return b_str, h_key, s, net_e[st["oof_idx"]], ic_st
 
-    with ThreadPoolExecutor(max_workers=min(10, max(1, len(pava_jobs_1b)))) as pava_pool:
+    with ThreadPoolExecutor(max_workers=min(16, max(1, len(pava_jobs_1b)))) as pava_pool:
         for b_str, h_key, s, net_e_oof, ic_st in pava_pool.map(_pava_and_ic_1b, pava_jobs_1b):
             net_edge_oof_map[(b_str, h_key, s)] = net_e_oof
             ic_by_h[h_key][f"{b_str}_{s}"] = ic_st
     del preds_by_board_1b
 
-    # 释放训练标签与边界索引后，5 线程并发打包紧凑事件列数组并经 SharedMemory 零 Pickle 并行评估
+    # 释放训练标签与边界索引后，每板仅对全持有期触发并集计算 1 次事前 20 日 3m 流动性中位数（消除 5× 重复计算）
     for st in board_state_1b.values():
         st.pop("targets", None)
         st.pop("fold_indices", None)
         st.pop("hs_prior", None)
+
+    def _compute_board_oof_liq(b_str: str) -> tuple[str, np.ndarray]:
+        st = board_state_1b[b_str]
+        n_oof_b = len(st["day_i_oof"])
+        liq_full = np.zeros(n_oof_b, dtype=np.float64)
+        if n_oof_b == 0:
+            return b_str, liq_full
+        any_trig = np.zeros(n_oof_b, dtype=bool)
+        for h_key in HORIZON_KEYS:
+            for s in SIDES:
+                ne = net_edge_oof_map[(b_str, h_key, s)]
+                any_trig |= np.isfinite(ne) & (ne > 0.0)
+        trig_idx = np.flatnonzero(any_trig)
+        if len(trig_idx):
+            liq_full[trig_idx] = compute_prior_20d_3m_turnover_median_for_events(
+                tensors.amt_1m,
+                tensors.lag_amount,
+                st["day_i_oof"][trig_idx],
+                st["code_j_oof"][trig_idx],
+                st["m_in_oof"][trig_idx],
+            )
+        return b_str, liq_full
+
+    with ThreadPoolExecutor(max_workers=max(1, len(board_state_1b))) as liq_pool:
+        liq_oof_by_board = dict(liq_pool.map(_compute_board_oof_liq, list(board_state_1b.keys())))
 
     def _pack_1b_h(h_key: str) -> tuple[str, dict[str, np.ndarray]]:
         parts = []
@@ -5552,13 +5903,14 @@ def run_arm1b_fullday_multiclock_wakeup(
                     net_edge_buy=net_edge_oof_map[(b_str, h_key, "buy")],
                     net_edge_sell=net_edge_oof_map[(b_str, h_key, "sell")],
                     is_wakeup_arr=st["is_wake_oof"],
+                    precomputed_liq=liq_oof_by_board[b_str],
                 )
             )
         return h_key, _concat_event_array_dicts(parts)
 
     with ThreadPoolExecutor(max_workers=len(HORIZON_KEYS)) as pack_pool:
         event_arrays_by_h = dict(pack_pool.map(_pack_1b_h, HORIZON_KEYS))
-    del board_state_1b, net_edge_oof_map
+    del board_state_1b, net_edge_oof_map, liq_oof_by_board
 
     # B5: 16 核满载 SharedMemory 零 Pickle 并行执行 5 个持有期全部分片双锚点评估
     horizons_doc, raw_reports_by_h = _evaluate_horizons_shm_parallel(

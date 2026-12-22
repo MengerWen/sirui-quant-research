@@ -39,6 +39,7 @@ from research.t0_eval_fixture.wave1_xshe import (
     Stage0HalfSpreadTable,
     _build_events_for_horizon,
     _compute_arm1b_slot_matrix,
+    _compute_clean_label_bucket_exact,
     _evaluate_arm_bundle,
     _evaluate_horizons_shm_parallel,
     _pack_events_arrays_for_block,
@@ -1112,7 +1113,7 @@ def test_shm_event_arrays_match_signal_event_bundle_bit_exact():
             is_wakeup_arr=is_wake,
         )
 
-    got_docs, _ = _evaluate_horizons_shm_parallel(
+    got_docs, got_raw = _evaluate_horizons_shm_parallel(
         arr_by_h,
         days_tuple=tensors.days,
         codes_tuple=tensors.codes,
@@ -1123,3 +1124,153 @@ def test_shm_event_arrays_match_signal_event_bundle_bit_exact():
         executor=None,
     )
     assert got_docs == ref_docs
+
+    # 验证 board/side stage3_100k_compromise 互斥叠加与直接 evaluate_dual_anchor 逐日账户收益一致（<= 1e-12）
+    for h in HORIZON_KEYS:
+        ev_list, wk_set = _build_events_for_horizon(
+            tensors=tensors,
+            oof_set=oof_set,
+            day_idx=day_idx,
+            code_idx=code_idx,
+            m_in_arr=m_in,
+            m_out_arr=m_out_by_h[h],
+            qf=resolve_exit_and_f5_vectors(tensors, sp_tbl, day_idx, code_idx, m_in, m_out_by_h[h], entry_cache=ec),
+            net_edge_buy=edge_buy,
+            net_edge_sell=edge_sell,
+            is_wakeup_arr=is_wake,
+        )
+        _, ref_raw = _evaluate_arm_bundle(
+            ev_list,
+            oof_dates=oof_dates,
+            book_depth=book_depth,
+            through_date=through_date,
+            include_session_slices=True,
+            wakeup_event_keys=wk_set,
+        )
+        for key in (
+            "board_00_stage3_100k_compromise",
+            "board_300_stage3_100k_compromise",
+            "side_buy_stage3_100k_compromise",
+            "side_sell_stage3_100k_compromise",
+        ):
+            np.testing.assert_allclose(
+                got_raw[h][key].neutral_vwap.account_daily_pnl_bp,
+                ref_raw[key].neutral_vwap.account_daily_pnl_bp,
+                atol=1e-12,
+                rtol=0.0,
+            )
+            np.testing.assert_allclose(
+                got_raw[h][key].pessimistic_touch.account_daily_pnl_bp,
+                ref_raw[key].pessimistic_touch.account_daily_pnl_bp,
+                atol=1e-12,
+                rtol=0.0,
+            )
+
+    # 验证预计算 precomputed_liq 复用路径逐位一致
+    liq_all = compute_prior_20d_3m_turnover_median_for_events(
+        tensors.amt_1m, tensors.lag_amount, day_idx, code_idx, m_in
+    )
+    qf0 = resolve_exit_and_f5_vectors(tensors, sp_tbl, day_idx, code_idx, m_in, m_out_by_h["session_end"], entry_cache=ec)
+    arr_pre = _pack_events_arrays_for_block(
+        tensors=tensors,
+        oof_set=oof_set,
+        day_idx=day_idx,
+        code_idx=code_idx,
+        m_in_arr=m_in,
+        m_out_arr=m_out_by_h["session_end"],
+        qf=qf0,
+        net_edge_buy=edge_buy,
+        net_edge_sell=edge_sell,
+        is_wakeup_arr=is_wake,
+        precomputed_liq=liq_all,
+    )
+    for col_name in arr_pre:
+        np.testing.assert_array_equal(arr_pre[col_name], arr_by_h["session_end"][col_name])
+
+
+def test_compute_clean_label_bucket_exact_matches_frozen_kernel_zero_ulp():
+    """验证 `_compute_clean_label_bucket_exact` 与冻结 `eval_kernel.compute_clean_label` 在多场景下 0-ULP 逐位一致。"""
+    rng = np.random.default_rng(20261224)
+    days = tuple(f"2024-05-{d:02d}" for d in range(6, 31))
+    n_per = 32
+    day_idx = np.repeat(np.arange(len(days), dtype=np.int32), n_per)
+    n = len(day_idx)
+    dates = np.asarray(days, dtype=object)[day_idx]
+
+    ind_id = np.tile(np.arange(6, dtype=np.int32), n // 6 + 1)[:n]
+    mcap = rng.normal(10.2, 0.6, size=n)
+    entry_bid = rng.uniform(8.0, 25.0, size=n)
+    entry_ask = entry_bid * (1.0 + 1e-3)
+    exit_bid = entry_bid * (1.0 + rng.normal(0.0, 0.015, size=n))
+    exit_ask = exit_bid * (1.0 + 1e-3)
+    b_ok = np.ones(n, dtype=bool)
+    a_ok = np.ones(n, dtype=bool)
+    f5_px = np.full(n, np.nan, dtype=np.float64)
+    f5_dc = np.full(n, -1, dtype=np.int16)
+    term_px = entry_bid * 0.92
+
+    # 覆盖对侧封板 (own_side_ok)、同日 F5、跨 3 日 F5、以及期末未开板 open 估值
+    a_ok[5] = False  # buy 侧 own_side_ok，sell 侧进入 F5
+    f5_px[5] = entry_bid[5] * 1.08
+    f5_dc[5] = np.int16(day_idx[5] + 2)
+
+    b_ok[n_per * 4 + 3] = False  # buy 侧跨 3 日 F5
+    f5_px[n_per * 4 + 3] = entry_bid[n_per * 4 + 3] * 0.85
+    f5_dc[n_per * 4 + 3] = np.int16(day_idx[n_per * 4 + 3] + 3)
+
+    b_ok[n_per * 7 + 1] = False  # buy 侧 open 估值（通过 term_px）
+    a_ok[n_per * 7 + 1] = False
+    f5_px[n_per * 7 + 1] = np.nan
+    f5_dc[n_per * 7 + 1] = np.int16(-1)
+
+    b_ok[n_per * 12 + 2] = False  # 同日 F5
+    f5_px[n_per * 12 + 2] = entry_bid[n_per * 12 + 2] * 0.95
+    f5_dc[n_per * 12 + 2] = np.int16(day_idx[n_per * 12 + 2])
+
+    f5_mat_str = np.where(f5_dc >= 0, np.asarray(days, dtype=object)[np.maximum(f5_dc, 0)], "open")
+    day_to_code = {d: i for i, d in enumerate(days)}
+
+    for side in ("buy", "sell"):
+        ref = compute_clean_label(
+            dates=dates,
+            entry_bid1=entry_bid,
+            entry_ask1=entry_ask,
+            exit_bid1=exit_bid,
+            exit_ask1=exit_ask,
+            exit_bid_ok=b_ok,
+            exit_ask_ok=a_ok,
+            side=side,
+            slot_keys=None,
+            industry_codes=ind_id,
+            log_mcap=mcap,
+            adj_ratio=np.ones(n, dtype=np.float64),
+            f5_settlement_prices=f5_px,
+            f5_maturity_dates=f5_mat_str,
+            terminal_mark_prices=term_px,
+            through_date="2025-09-30",
+        )
+        gross, resid, vol20, std_lbl, mat_c, f5_def, k_sha = _compute_clean_label_bucket_exact(
+            day_idx=day_idx,
+            ind_id=ind_id,
+            log_mcap=mcap,
+            entry_bid1=entry_bid,
+            entry_ask1=entry_ask,
+            exit_bid1=exit_bid,
+            exit_ask1=exit_ask,
+            exit_bid_ok=b_ok,
+            exit_ask_ok=a_ok,
+            side=side,
+            f5_px=f5_px,
+            f5_dcode=f5_dc,
+            term_px=term_px,
+            days_tuple=days,
+            through_date="2025-09-30",
+        )
+        ref_mc = np.array([-1 if m_str == "open" else day_to_code[m_str] for m_str in ref.maturity_dates.tolist()], dtype=np.int16)
+        assert k_sha == ref.kernel_sha256
+        assert gross.tobytes() == ref.gross_clean_bp.tobytes()
+        assert resid.tobytes() == ref.residual_bp.tobytes()
+        assert vol20.tobytes() == ref.hist20d_slot_vol_bp.tobytes()
+        assert std_lbl.tobytes() == ref.standardized_label.tobytes()
+        np.testing.assert_array_equal(mat_c, ref_mc)
+        np.testing.assert_array_equal(f5_def, ref.f5_deferred)
