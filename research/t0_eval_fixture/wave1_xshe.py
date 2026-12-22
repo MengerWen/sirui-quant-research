@@ -37,6 +37,7 @@ import os
 from pathlib import Path
 import shutil
 import signal
+import sys
 import time
 from typing import Any, Callable, Mapping, Sequence
 
@@ -324,6 +325,16 @@ def _malloc_trim() -> None:
             _LIBC_MALLOC_TRIM(0)
         except Exception:
             pass
+
+
+_SHM_SUPPORTS_TRACK = sys.version_info >= (3, 13)
+
+
+def _open_shm_untracked(name: str) -> shared_memory.SharedMemory:
+    """子进程挂载父进程已托管的 SharedMemory，在 Python 3.13+ 上传 `track=False` 避免冗余 resource_tracker 管道注册与假泄露告警。"""
+    if _SHM_SUPPORTS_TRACK:
+        return shared_memory.SharedMemory(name=name, track=False)
+    return shared_memory.SharedMemory(name=name)
 
 
 def _prefork_warmup_worker(_idx: int) -> int:
@@ -746,7 +757,7 @@ def _clean_label_shm_bucket_worker(task: tuple[Any, ...]) -> tuple[str, str, int
     shms: list[shared_memory.SharedMemory] = []
 
     def _open(name: str, shape: tuple[int, ...], dtype: Any) -> np.ndarray:
-        s = shared_memory.SharedMemory(name=name)
+        s = _open_shm_untracked(name)
         shms.append(s)
         return np.ndarray(shape, dtype=dtype, buffer=s.buf)
 
@@ -2127,9 +2138,9 @@ def _fold_lgb_shm_worker(
         params,
         num_boost_round,
     ) = task
-    shm_x = shared_memory.SharedMemory(name=shm_x_name)
-    shm_y = shared_memory.SharedMemory(name=shm_y_name)
-    shm_vol = shared_memory.SharedMemory(name=shm_vol_name)
+    shm_x = _open_shm_untracked(shm_x_name)
+    shm_y = _open_shm_untracked(shm_y_name)
+    shm_vol = _open_shm_untracked(shm_vol_name)
     try:
         x_full = np.ndarray(x_shape, dtype=np.dtype(x_dtype_str), buffer=shm_x.buf)
         y_base = np.ndarray((n_targets, n_rows), dtype=np.float64, buffer=shm_y.buf)
@@ -5302,7 +5313,7 @@ def _eval_shm_slice_worker(
             ]
         return h_key, tag, reps
 
-    shm = shared_memory.SharedMemory(name=shm_name)
+    shm = _open_shm_untracked(shm_name)
     try:
         cols = {
             name: np.ndarray((n_ev,), dtype=dt, buffer=shm.buf, offset=col_offsets[name])
@@ -5968,12 +5979,12 @@ def run_arm1b_fullday_multiclock_wakeup(
         arm1a_priors[(PRIMARY_LEDGER_HORIZON, "buy")] - arm1a_priors[(PRIMARY_LEDGER_HORIZON, "sell")]
     )
 
-    # B1: 8 线程并发按交易日单遍扫描 (n_sub, 240)，压低线程 glibc arena 峰值同时保持高吞吐
+    # B1: 12 线程并发按交易日单遍扫描 (n_sub, 240)，结束后立即 malloc_trim 归还线程临时 arena
     def _extract_day_1b(d_i: int) -> tuple[int, dict[str, dict[str, np.ndarray]]]:
         return d_i, extract_arm1b_day_candidates_fast(tensors, spread_table, d_i, morning_prior_net[d_i])
 
     if n_days >= 8:
-        with ThreadPoolExecutor(max_workers=min(8, n_days)) as pool:
+        with ThreadPoolExecutor(max_workers=min(12, n_days)) as pool:
             day_results_1b = list(pool.map(_extract_day_1b, range(n_days)))
     else:
         day_results_1b = [_extract_day_1b(d_i) for d_i in range(n_days)]
@@ -6215,7 +6226,8 @@ def run_arm1b_fullday_multiclock_wakeup(
                 event_parts_by_h[h_key].append(arrs)
 
         del entry_trig, liq_trig, d_trig, c_trig, m_trig, w_trig, net_edge_oof_b
-        gc.collect()
+        if use_board_by_board:
+            gc.collect()
         _malloc_trim()
 
     if use_board_by_board:
@@ -6236,6 +6248,7 @@ def run_arm1b_fullday_multiclock_wakeup(
             _finalize_board(b_str, state_b, preds_map.pop(b_str), gains_map.pop(b_str))
             del preds_map, gains_map
             gc.collect()
+            _malloc_trim()
     else:
         board_jobs_1b: dict[str, dict[str, Any]] = {}
         board_state_1b: dict[str, dict[str, Any]] = {}
@@ -6255,17 +6268,89 @@ def run_arm1b_fullday_multiclock_wakeup(
         )
         del board_jobs_1b
 
-        for b_str in XSHE_BOARDS:
-            if b_str not in board_state_1b:
-                continue
-            _finalize_board(
-                b_str,
-                board_state_1b.pop(b_str),
-                preds_by_board_1b.pop(b_str),
-                gains_by_board_1b.pop(b_str),
+        # 小样本双板同时收尾：并发执行两板 PAVA/RankIC 与事件打包，最后严格按 ("00", "300") 保序拼接
+        per_board_packed: dict[str, dict[str, dict[str, np.ndarray]]] = {}
+
+        def _finalize_joint_one(b_str: str) -> None:
+            st = board_state_1b[b_str]
+            preds_b = preds_by_board_1b[b_str]
+            gains_b = gains_by_board_1b[b_str]
+            for s in SIDES:
+                g_vec = gains_b[f"{PRIMARY_LEDGER_HORIZON}__{s}"]
+                g_tot = float(np.sum(g_vec))
+                gain_share_primary[f"{b_str}_{s}"] = {
+                    fname: float(val / g_tot) if g_tot > 0 else 0.0
+                    for fname, val in zip(ARM1B_FEATURES, g_vec)
+                }
+            pava_jobs = [(h_key, s) for h_key in HORIZON_KEYS for s in SIDES]
+            net_edge_oof_b: dict[tuple[str, str], np.ndarray] = {}
+
+            def _pava_one(item: tuple[str, str]) -> tuple[str, str, np.ndarray, dict[str, Any]]:
+                h_key, s = item
+                t_name = f"{h_key}__{s}"
+                lbl = st["targets"][t_name]
+                raw_s = preds_b[t_name]
+                _, net_e = calibrate_online_pava_and_net_edge(
+                    st["dates"], None, raw_s, lbl.residual_bp, st["hs_prior"],
+                    fold_index=st["fold_indices"][t_name], blocks=st["blocks"],
+                )
+                ic_st = compute_oof_daily_rank_ic_hac(
+                    st["dates"], oof_dates, raw_s, lbl.residual_bp, day_slices=st["day_slices"],
+                )
+                return h_key, s, net_e[st["oof_idx"]], ic_st
+
+            with ThreadPoolExecutor(max_workers=8) as p_pool:
+                for h_key, s, net_e_oof, ic_st in p_pool.map(_pava_one, pava_jobs):
+                    net_edge_oof_b[(h_key, s)] = net_e_oof
+                    ic_by_h[h_key][f"{b_str}_{s}"] = ic_st
+
+            n_oof_b = len(st["day_i_oof"])
+            any_trig = np.zeros(n_oof_b, dtype=bool)
+            for h_key in HORIZON_KEYS:
+                for s in SIDES:
+                    ne = net_edge_oof_b[(h_key, s)]
+                    any_trig |= np.isfinite(ne) & (ne > 0.0)
+            trig_rel = np.flatnonzero(any_trig)
+            if not len(trig_rel):
+                per_board_packed[b_str] = {
+                    h_key: {name: np.empty(0, dtype=dt) for name, dt in _EVENT_ARRAY_SPECS}
+                    for h_key in HORIZON_KEYS
+                }
+                return
+
+            d_trig = st["day_i_oof"][trig_rel]
+            c_trig = st["code_j_oof"][trig_rel]
+            m_trig = st["m_in_oof"][trig_rel]
+            w_trig = st["is_wake_oof"][trig_rel]
+            entry_trig = resolve_entry_vectors(tensors, spread_table, d_trig, c_trig, m_trig)
+            liq_trig = compute_prior_20d_3m_turnover_median_for_events(
+                tensors.amt_1m, tensors.lag_amount, d_trig, c_trig, m_trig
             )
-        del board_state_1b, preds_by_board_1b, gains_by_board_1b
-        gc.collect()
+
+            def _pack_one(h_key: str) -> tuple[str, dict[str, np.ndarray]]:
+                m_out_t = _EXIT_MINUTE_LUT[h_key][m_trig]
+                qf_t = resolve_exit_and_f5_vectors(
+                    tensors, spread_table, d_trig, c_trig, m_trig, m_out_t, entry_cache=entry_trig
+                )
+                return h_key, _pack_events_arrays_for_block(
+                    tensors=tensors, oof_set=oof_set, day_idx=d_trig, code_idx=c_trig,
+                    m_in_arr=m_trig, m_out_arr=m_out_t, qf=qf_t,
+                    net_edge_buy=net_edge_oof_b[(h_key, "buy")][trig_rel],
+                    net_edge_sell=net_edge_oof_b[(h_key, "sell")][trig_rel],
+                    is_wakeup_arr=w_trig, precomputed_liq=liq_trig,
+                )
+
+            with ThreadPoolExecutor(max_workers=len(HORIZON_KEYS)) as pk_pool:
+                per_board_packed[b_str] = dict(pk_pool.map(_pack_one, HORIZON_KEYS))
+
+        active_boards = [b for b in XSHE_BOARDS if b in board_state_1b]
+        with ThreadPoolExecutor(max_workers=max(1, len(active_boards))) as fin_pool:
+            list(fin_pool.map(_finalize_joint_one, active_boards))
+        for b_str in active_boards:
+            for h_key in HORIZON_KEYS:
+                event_parts_by_h[h_key].append(per_board_packed[b_str][h_key])
+        del per_board_packed, board_state_1b, preds_by_board_1b, gains_by_board_1b
+        _malloc_trim()
 
     event_arrays_by_h = {h_key: _concat_event_array_dicts(event_parts_by_h[h_key]) for h_key in HORIZON_KEYS}
     del event_parts_by_h
