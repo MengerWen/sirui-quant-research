@@ -243,6 +243,7 @@ struct PanelDiag {
     U next_snap_locked_count{};
     U next_snap_e_le_tdec_skipped{};
     U next_snap_r_le_tdec_skipped{};
+    U missing_snapshot_positive_l1_stocks{};
     I max_cont_exec_e_ns{0};
     I max_next_snap_e_ns{0};
     I next_snap_min_e_minus_tdec_ns{std::numeric_limits<I>::max()};

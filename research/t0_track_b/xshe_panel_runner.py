@@ -225,7 +225,7 @@ def preload_xshe_l1_from_s3(
             if ds not in wanted_set:
                 continue
             cs = str(c_v)[:6]
-            if cs[:2] not in ("00", "30"):
+            if not (cs.startswith("00") or cs.startswith("300") or cs.startswith("301")):
                 continue
             tr_i = 0 if tr_v is None or (isinstance(tr_v, float) and np.isnan(tr_v)) else int(tr_v)
             dp_map[(ds, cs)] = (max(0, tr_i), bool(susp_v))
@@ -236,7 +236,7 @@ def preload_xshe_l1_from_s3(
             if ds not in wanted_set:
                 continue
             cs = str(c_v)[:6]
-            if cs[:2] not in ("00", "30"):
+            if not (cs.startswith("00") or cs.startswith("300") or cs.startswith("301")):
                 continue
             st_map[(ds, cs)] = bool(is_st_v)
 
@@ -254,7 +254,7 @@ def preload_xshe_l1_from_s3(
             if ds not in wanted_set or str(mk_v) != "XSHE":
                 continue
             cs = str(c_v)[:6]
-            if cs[:2] not in ("00", "30") or len(cs) != 6 or not cs.isdigit():
+            if not (cs.startswith("00") or cs.startswith("300") or cs.startswith("301")) or len(cs) != 6 or not cs.isdigit():
                 continue
             tr_i, dp_susp = dp_map.get((ds, cs), (0, True))
             halted = bool(susp_v) or bool(dp_susp) or (tr_i == 0)
@@ -752,6 +752,7 @@ def _aggregate_phase1_diagnostics(metrics_list: Sequence[dict[str, Any]]) -> dic
         "closing_auction_frames_excluded", "auc_virtual_frames_used",
         "next_snap_found_count", "next_snap_locked_count",
         "next_snap_e_le_tdec_skipped", "next_snap_r_le_tdec_skipped",
+        "missing_snapshot_positive_l1_stocks",
     )
     sums = {k: 0 for k in sum_keys}
     total_queries = 0

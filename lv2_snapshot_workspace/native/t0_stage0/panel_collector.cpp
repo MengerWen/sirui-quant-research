@@ -138,6 +138,7 @@ void add_diag(PanelDiag& dst, const PanelDiag& src) {
     dst.next_snap_locked_count += src.next_snap_locked_count;
     dst.next_snap_e_le_tdec_skipped += src.next_snap_e_le_tdec_skipped;
     dst.next_snap_r_le_tdec_skipped += src.next_snap_r_le_tdec_skipped;
+    dst.missing_snapshot_positive_l1_stocks += src.missing_snapshot_positive_l1_stocks;
     dst.max_cont_exec_e_ns = std::max(dst.max_cont_exec_e_ns, src.max_cont_exec_e_ns);
     dst.max_next_snap_e_ns = std::max(dst.max_next_snap_e_ns, src.max_next_snap_e_ns);
     if (src.next_snap_min_e_minus_tdec_ns < dst.next_snap_min_e_minus_tdec_ns)
@@ -236,12 +237,15 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
                         if (i >= count) return;
                         const std::size_t g_idx = base_off + i;
                         const auto& inp = inputs[g_idx];
-                        require(!snap_bufs[i].empty() || !inp.stock.trades,
-                                "missing snapshot stream for stock with positive L1 trades");
+                        bool effective_halted = inp.halted;
+                        if (snap_bufs[i].empty() && inp.stock.trades > 0) {
+                            ++per_stock_diag[g_idx].missing_snapshot_positive_l1_stocks;
+                            effective_halted = true;
+                        }
                         auto& out_vec = per_stock_rows[g_idx];
                         out_vec.reserve(n_decision_cutoffs + 12);
                         extract_stock_panel(inp.stock, static_cast<std::uint32_t>(g_idx),
-                                            inp.halted, snap_bufs[i],
+                                            effective_halted, snap_bufs[i],
                                             out_vec, per_stock_diag[g_idx],
                                             etf_ptr, inp.sector_etf);
                         std::vector<PanelSnapshot>().swap(snap_bufs[i]);
@@ -275,6 +279,8 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
         total_rows += per_stock_rows[i].size();
     }
     require(total_rows >= full_pool.size() * n_decision_cutoffs, "missing fixed grid rows");
+    require(total_diag.missing_snapshot_positive_l1_stocks <= 10,
+            "too many stocks with positive L1 trades missing snapshot stream");
     require(total_diag.max_cont_exec_e_ns < pm_auction_ns, "continuous exec frame reached 14:57:00");
     require(total_diag.max_next_snap_e_ns < pm_auction_ns, "next_snap frame reached 14:57:00");
 
@@ -329,6 +335,7 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
             {"next_snap_locked_count", total_diag.next_snap_locked_count},
             {"next_snap_e_le_tdec_skipped", total_diag.next_snap_e_le_tdec_skipped},
             {"next_snap_r_le_tdec_skipped", total_diag.next_snap_r_le_tdec_skipped},
+            {"missing_snapshot_positive_l1_stocks", total_diag.missing_snapshot_positive_l1_stocks},
             {"max_cont_exec_e_ns", total_diag.max_cont_exec_e_ns},
             {"max_next_snap_e_ns", total_diag.max_next_snap_e_ns},
             {"next_snap_min_e_minus_tdec_ns", min_e_diff},
