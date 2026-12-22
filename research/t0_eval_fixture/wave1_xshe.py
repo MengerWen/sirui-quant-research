@@ -4486,85 +4486,442 @@ def _evaluate_arm_bundle(
     return out, raw_reports
 
 
-def _eval_single_dual_anchor_worker(
-    args: tuple[str, str, str, list[SignalEvent], tuple[str, ...], BookDepthTable, str],
-) -> tuple[str, str, str, DualAnchorReport]:
-    h_key, slot_tag, mode, ev_list, oof_dates, book_depth, through_date = args
-    with _single_thread_blas_ctx():
-        rep = evaluate_dual_anchor(
-            ev_list,
-            oof_dates=oof_dates,
-            book_depth=book_depth,
-            position_mode=mode,
-            through_date=through_date,
-        )
-    return h_key, slot_tag, mode, rep
+_EVENT_ARRAY_SPECS: tuple[tuple[str, Any], ...] = (
+    ("day_i", np.int32),
+    ("code_j", np.int32),
+    ("is_buy", np.bool_),
+    ("is_chinext", np.bool_),
+    ("is_wake", np.bool_),
+    ("score", np.float64),
+    ("m_in", np.int16),
+    ("m_out", np.int16),
+    ("pre_bid1", np.float64),
+    ("pre_ask1", np.float64),
+    ("liq", np.float64),
+    ("halted", np.bool_),
+    ("entry_vwap", np.float64),
+    ("entry_vol", np.float64),
+    ("entry_lock", np.bool_),
+    ("exit_vwap", np.float64),
+    ("exit_vol", np.float64),
+    ("exit_lock", np.bool_),
+    ("exit_bid1", np.float64),
+    ("exit_ask1", np.float64),
+    ("f5_px", np.float64),
+    ("f5_dc", np.int16),
+    ("f5_clk", np.int64),
+    ("term_px", np.float64),
+)
 
 
-def _evaluate_horizons_parallel(
-    events_by_h: Mapping[str, Sequence[SignalEvent]],
+def _pack_events_arrays_for_block(
     *,
+    tensors: LoadedXsheMarketTensors,
+    oof_set: set[str],
+    day_idx: np.ndarray,
+    code_idx: np.ndarray,
+    m_in_arr: np.ndarray,
+    m_out_arr: np.ndarray,
+    qf: Mapping[str, np.ndarray],
+    net_edge_buy: np.ndarray,
+    net_edge_sell: np.ndarray,
+    is_wakeup_arr: np.ndarray | None = None,
+) -> dict[str, np.ndarray]:
+    """零 Python 对象装箱：将满足 `net_edge > 0` 的折外事件直接打包为紧凑 NumPy 列数组（供 SharedMemory 零 Pickle 并行评估）。"""
+    oof_day_flags = np.array([d in oof_set for d in tensors.days], dtype=bool)
+    oof_row_mask = oof_day_flags[day_idx]
+
+    trig_buy = np.flatnonzero(oof_row_mask & np.isfinite(net_edge_buy) & (net_edge_buy > 0.0))
+    trig_sell = np.flatnonzero(oof_row_mask & np.isfinite(net_edge_sell) & (net_edge_sell > 0.0))
+    n_b, n_s = len(trig_buy), len(trig_sell)
+    n_tot = n_b + n_s
+    if n_tot == 0:
+        return {name: np.empty(0, dtype=dt) for name, dt in _EVENT_ARRAY_SPECS}
+
+    rows = np.concatenate((trig_buy, trig_sell))
+    is_buy = np.zeros(n_tot, dtype=np.bool_)
+    is_buy[:n_b] = True
+
+    union_rows, inv_u = np.unique(rows, return_inverse=True)
+    liq_u = compute_prior_20d_3m_turnover_median_for_events(
+        tensors.amt_1m,
+        tensors.lag_amount,
+        day_idx[union_rows],
+        code_idx[union_rows],
+        m_in_arr[union_rows],
+    )
+    liq = liq_u[inv_u]
+
+    d_ev = day_idx[rows].astype(np.int32, copy=False)
+    c_ev = code_idx[rows].astype(np.int32, copy=False)
+    is_cx = tensors.is_chinext[c_ev].astype(np.bool_, copy=False)
+    is_wk = (
+        np.zeros(n_tot, dtype=np.bool_)
+        if is_wakeup_arr is None
+        else is_wakeup_arr[rows].astype(np.bool_, copy=False)
+    )
+    score = np.concatenate((net_edge_buy[trig_buy], net_edge_sell[trig_sell])).astype(np.float64, copy=False)
+
+    entry_lock = np.concatenate((qf["entry_1m_locked_buy"][trig_buy], qf["entry_1m_locked_sell"][trig_sell])).astype(np.bool_, copy=False)
+    exit_lock = np.concatenate((qf["exit_1m_locked_buy_pos"][trig_buy], qf["exit_1m_locked_sell_pos"][trig_sell])).astype(np.bool_, copy=False)
+    f5_px = np.concatenate((qf["f5_buy_px"][trig_buy], qf["f5_sell_px"][trig_sell])).astype(np.float64, copy=False)
+    f5_clk = np.concatenate((qf["f5_buy_clk"][trig_buy], qf["f5_sell_clk"][trig_sell])).astype(np.int64, copy=False)
+    if "f5_buy_day_code" in qf:
+        f5_dc = np.concatenate((qf["f5_buy_day_code"][trig_buy], qf["f5_sell_day_code"][trig_sell])).astype(np.int16, copy=False)
+    else:
+        day_to_i = {d: i for i, d in enumerate(tensors.days)}
+        fb_d = qf["f5_buy_date"][trig_buy].tolist()
+        fs_d = qf["f5_sell_date"][trig_sell].tolist()
+        f5_dc = np.array([-1 if x == "open" else day_to_i[str(x)] for x in (fb_d + fs_d)], dtype=np.int16)
+
+    return {
+        "day_i": d_ev,
+        "code_j": c_ev,
+        "is_buy": is_buy,
+        "is_chinext": is_cx,
+        "is_wake": is_wk,
+        "score": score,
+        "m_in": m_in_arr[rows].astype(np.int16, copy=False),
+        "m_out": m_out_arr[rows].astype(np.int16, copy=False),
+        "pre_bid1": qf["pre_bid1"][rows].astype(np.float64, copy=False),
+        "pre_ask1": qf["pre_ask1"][rows].astype(np.float64, copy=False),
+        "liq": liq.astype(np.float64, copy=False),
+        "halted": qf["halted"][rows].astype(np.bool_, copy=False),
+        "entry_vwap": qf["entry_1m_vwap"][rows].astype(np.float64, copy=False),
+        "entry_vol": qf["entry_1m_volume"][rows].astype(np.float64, copy=False),
+        "entry_lock": entry_lock,
+        "exit_vwap": qf["exit_1m_vwap"][rows].astype(np.float64, copy=False),
+        "exit_vol": qf["exit_1m_volume"][rows].astype(np.float64, copy=False),
+        "exit_lock": exit_lock,
+        "exit_bid1": qf["exit_bid1"][rows].astype(np.float64, copy=False),
+        "exit_ask1": qf["exit_ask1"][rows].astype(np.float64, copy=False),
+        "f5_px": f5_px,
+        "f5_dc": f5_dc,
+        "f5_clk": f5_clk,
+        "term_px": qf["terminal_mark_px"][rows].astype(np.float64, copy=False),
+    }
+
+
+def _concat_event_array_dicts(parts: Sequence[Mapping[str, np.ndarray]]) -> dict[str, np.ndarray]:
+    non_empty = [p for p in parts if len(p["day_i"]) > 0]
+    if not non_empty:
+        return {name: np.empty(0, dtype=dt) for name, dt in _EVENT_ARRAY_SPECS}
+    if len(non_empty) == 1:
+        return {name: non_empty[0][name] for name, _ in _EVENT_ARRAY_SPECS}
+    return {
+        name: np.concatenate([p[name] for p in non_empty])
+        for name, _ in _EVENT_ARRAY_SPECS
+    }
+
+
+def _slice_mask_for_tag(cols: Mapping[str, np.ndarray], tag: str) -> np.ndarray | None:
+    if tag == "all":
+        return None
+    if tag == "board_00":
+        return ~cols["is_chinext"]
+    if tag == "board_300":
+        return cols["is_chinext"]
+    if tag == "side_buy":
+        return cols["is_buy"]
+    if tag == "side_sell":
+        return ~cols["is_buy"]
+    if tag == "cell_00_buy":
+        return (~cols["is_chinext"]) & cols["is_buy"]
+    if tag == "cell_00_sell":
+        return (~cols["is_chinext"]) & (~cols["is_buy"])
+    if tag == "cell_300_buy":
+        return cols["is_chinext"] & cols["is_buy"]
+    if tag == "cell_300_sell":
+        return cols["is_chinext"] & (~cols["is_buy"])
+    if tag == "slice_am_open_0931_0945":
+        return cols["m_in"] <= LABEL_TO_MIN_IDX["09:45"]
+    if tag == "slice_am_mid_0955_1120":
+        m_in = cols["m_in"]
+        return (m_in > LABEL_TO_MIN_IDX["09:45"]) & (m_in < LABEL_TO_MIN_IDX["11:30"])
+    if tag == "slice_pm_1305_1435":
+        return cols["m_in"] >= IDX_1301
+    if tag == "slice_grid_16_only":
+        return ~cols["is_wake"]
+    if tag == "slice_wakeup_only":
+        return cols["is_wake"]
+    raise ValueError(f"未知双锚切片标签: {tag!r}")
+
+
+def _materialize_signal_events_from_arrays(
+    cols: Mapping[str, np.ndarray],
+    days_tuple: tuple[str, ...],
+    codes_tuple: tuple[str, ...],
+    mask: np.ndarray | None = None,
+) -> list[SignalEvent]:
+    """向量化切片后直接经 `.tolist()` + `zip()` 快速物化 `SignalEvent` 列表（零 NumPy 标量拆箱开销）。"""
+    if mask is None:
+        n = len(cols["day_i"])
+        if n == 0:
+            return []
+        sel = None
+    else:
+        sel = np.flatnonzero(mask)
+        if len(sel) == 0:
+            return []
+
+    def _get(name: str) -> list[Any]:
+        arr = cols[name]
+        return arr.tolist() if sel is None else arr[sel].tolist()
+
+    clk_list = CLOCK_NS.tolist()
+    day_i_l = _get("day_i")
+    code_j_l = _get("code_j")
+    is_buy_l = _get("is_buy")
+    is_cx_l = _get("is_chinext")
+    score_l = _get("score")
+    m_in_l = _get("m_in")
+    m_out_l = _get("m_out")
+    pb_l = _get("pre_bid1")
+    pa_l = _get("pre_ask1")
+    liq_l = _get("liq")
+    halt_l = _get("halted")
+    evwap_l = _get("entry_vwap")
+    evol_l = _get("entry_vol")
+    elock_l = _get("entry_lock")
+    xvwap_l = _get("exit_vwap")
+    xvol_l = _get("exit_vol")
+    xlock_l = _get("exit_lock")
+    xb_l = _get("exit_bid1")
+    xa_l = _get("exit_ask1")
+    f5px_l = _get("f5_px")
+    f5dc_l = _get("f5_dc")
+    f5clk_l = _get("f5_clk")
+    tpx_l = _get("term_px")
+
+    ev_cls = SignalEvent
+    return [
+        ev_cls(
+            date=days_tuple[di],
+            code=codes_tuple[cj],
+            side="buy" if ib else "sell",
+            score=sc,
+            max_feature_available_at_ns=clk_list[mi],
+            decision_at_ns=clk_list[mi],
+            exec_window_start_ns=clk_list[mi] + 1,
+            exec_window_end_ns=clk_list[mi + 1],
+            exit_decision_at_ns=clk_list[mo],
+            pre_bid1=pb,
+            pre_ask1=pa,
+            prior_20d_3m_turnover_median_rmb=lq,
+            pre_halted=hl,
+            board="300" if icx else "00",
+            entry_1m_vwap=evw,
+            entry_1m_volume=evo,
+            entry_1m_locked=elk,
+            exit_1m_vwap=xvw,
+            exit_1m_volume=xvo,
+            exit_1m_locked=xlk,
+            exit_bid1=xb,
+            exit_ask1=xa,
+            exit_halted=hl,
+            adj_ratio=1.0,
+            f5_exit_price=fpx,
+            f5_exit_date=days_tuple[fdc] if fdc >= 0 else "open",
+            f5_exit_clock_ns=fclk,
+            delisted=False,
+            terminal_mark_price=tpx,
+        )
+        for (
+            di, cj, ib, icx, sc, mi, mo, pb, pa, lq, hl,
+            evw, evo, elk, xvw, xvo, xlk, xb, xa, fpx, fdc, fclk, tpx,
+        ) in zip(
+            day_i_l, code_j_l, is_buy_l, is_cx_l, score_l, m_in_l, m_out_l,
+            pb_l, pa_l, liq_l, halt_l, evwap_l, evol_l, elock_l,
+            xvwap_l, xvol_l, xlock_l, xb_l, xa_l, f5px_l, f5dc_l, f5clk_l, tpx_l,
+        )
+    ]
+
+
+def _eval_shm_slice_worker(
+    task: tuple[
+        str,
+        str,
+        tuple[str, ...],
+        int,
+        dict[str, str],
+        tuple[str, ...],
+        tuple[str, ...],
+        tuple[str, ...],
+        BookDepthTable,
+        str,
+    ],
+) -> tuple[str, str, list[tuple[str, DualAnchorReport]]]:
+    """零 Pickle 事件工兵：在子进程内从 SharedMemory 打开平坦事件列、过滤切片并调用冻结 `evaluate_dual_anchor`。"""
+    h_key, tag, modes, n_ev, shm_names, days_tuple, codes_tuple, oof_dates, book_depth, through_date = task
+    if n_ev == 0:
+        with _single_thread_blas_ctx():
+            reps = [
+                (
+                    mode,
+                    evaluate_dual_anchor(
+                        [],
+                        oof_dates=oof_dates,
+                        book_depth=book_depth,
+                        position_mode=mode,
+                        through_date=through_date,
+                    ),
+                )
+                for mode in modes
+            ]
+        return h_key, tag, reps
+
+    shms: list[shared_memory.SharedMemory] = []
+    cols: dict[str, np.ndarray] = {}
+    try:
+        for name, dt in _EVENT_ARRAY_SPECS:
+            s = shared_memory.SharedMemory(name=shm_names[name])
+            shms.append(s)
+            cols[name] = np.ndarray((n_ev,), dtype=dt, buffer=s.buf)
+
+        mask = _slice_mask_for_tag(cols, tag)
+        ev_list = _materialize_signal_events_from_arrays(cols, days_tuple, codes_tuple, mask)
+    finally:
+        for s in shms:
+            try:
+                s.close()
+            except Exception:
+                pass
+
+    with _single_thread_blas_ctx():
+        reps = [
+            (
+                mode,
+                evaluate_dual_anchor(
+                    ev_list,
+                    oof_dates=oof_dates,
+                    book_depth=book_depth,
+                    position_mode=mode,
+                    through_date=through_date,
+                ),
+            )
+            for mode in modes
+        ]
+    return h_key, tag, reps
+
+
+def _evaluate_horizons_shm_parallel(
+    event_arrays_by_h: Mapping[str, Mapping[str, np.ndarray]],
+    *,
+    days_tuple: tuple[str, ...],
+    codes_tuple: tuple[str, ...],
     oof_dates: tuple[str, ...],
     book_depth: BookDepthTable,
     through_date: str,
     include_session_slices: bool = False,
-    wakeup_keys_by_h: Mapping[str, set[tuple[str, str, int, str]]] | None = None,
     executor: ProcessPoolExecutor | None = None,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, DualAnchorReport]]]:
-    """将 5 个持有期的全部独立 `(h_key, slice, position_mode)` 双锚评估任务满载分发至 16 核进程池。"""
-    t_0945 = int(CLOCK_NS[LABEL_TO_MIN_IDX["09:45"]])
-    t_1130 = int(CLOCK_NS[LABEL_TO_MIN_IDX["11:30"]])
-    t_1301 = int(CLOCK_NS[IDX_1301])
-
-    tasks: list[tuple[int, tuple[str, str, str, list[SignalEvent], tuple[str, ...], BookDepthTable, str]]] = []
+    """经 SharedMemory 零 Pickle 并行评估 5 个持有期的全部双锚切片，彻底消除主进程 `SignalEvent` 装箱与 IPC 阻塞。"""
     slice_names = ("am_open_0931_0945", "am_mid_0955_1120", "pm_1305_1435", "grid_16_only", "wakeup_only")
-
-    for h_key in HORIZON_KEYS:
-        ev_all = list(events_by_h[h_key])
-        subsets: dict[str, list[SignalEvent]] = {"all": ev_all}
-        for b in XSHE_BOARDS:
-            subsets[f"board_{b}"] = [e for e in ev_all if infer_board(e.code, e.board) == b]
-        for s in SIDES:
-            subsets[f"side_{s}"] = [e for e in ev_all if e.side == s]
-        for b in XSHE_BOARDS:
-            for s in SIDES:
-                subsets[f"cell_{b}_{s}"] = [
-                    e for e in subsets[f"board_{b}"] if e.side == s
-                ]
-        if include_session_slices:
-            w_keys = (wakeup_keys_by_h or {}).get(h_key, set())
-            subsets["slice_am_open_0931_0945"] = [e for e in ev_all if e.decision_at_ns <= t_0945]
-            subsets["slice_am_mid_0955_1120"] = [e for e in ev_all if t_0945 < e.decision_at_ns < t_1130]
-            subsets["slice_pm_1305_1435"] = [e for e in ev_all if e.decision_at_ns >= t_1301]
-            subsets["slice_grid_16_only"] = [
-                e for e in ev_all if (e.date, e.code, int(e.decision_at_ns), e.side) not in w_keys
-            ]
-            subsets["slice_wakeup_only"] = [
-                e for e in ev_all if (e.date, e.code, int(e.decision_at_ns), e.side) in w_keys
-            ]
-
-        for tag, sub_ev in subsets.items():
-            for mode in ("stage2_unit", "stage3_100k_compromise"):
-                tasks.append((
-                    len(sub_ev),
-                    (h_key, tag, mode, sub_ev, oof_dates, book_depth, through_date),
-                ))
-
-    tasks.sort(key=lambda it: -it[0])
-    payloads = [t for _, t in tasks]
+    base_tags = (
+        "all",
+        "board_00",
+        "board_300",
+        "side_buy",
+        "side_sell",
+        "cell_00_buy",
+        "cell_00_sell",
+        "cell_300_buy",
+        "cell_300_sell",
+    )
+    all_tags = base_tags + (tuple(f"slice_{s}" for s in slice_names) if include_session_slices else ())
+    split_mode_tags = frozenset({
+        "all",
+        "board_00",
+        "board_300",
+        "side_buy",
+        "side_sell",
+        "slice_grid_16_only",
+        "slice_wakeup_only",
+    })
 
     raw_by_h: dict[str, dict[str, DualAnchorReport]] = {h: {} for h in HORIZON_KEYS}
-    if executor is not None:
-        futs = [executor.submit(_eval_single_dual_anchor_worker, p) for p in payloads]
-        for fut in as_completed(futs):
-            h_key, tag, mode, rep = fut.result()
-            raw_key = mode if tag == "all" else f"{tag}_{mode}"
-            raw_by_h[h_key][raw_key] = rep
+
+    if executor is None or os.name != "posix":
+        for h_key in HORIZON_KEYS:
+            cols = event_arrays_by_h[h_key]
+            for tag in all_tags:
+                mask = _slice_mask_for_tag(cols, tag)
+                ev_list = _materialize_signal_events_from_arrays(cols, days_tuple, codes_tuple, mask)
+                for mode in ("stage2_unit", "stage3_100k_compromise"):
+                    rep = evaluate_dual_anchor(
+                        ev_list,
+                        oof_dates=oof_dates,
+                        book_depth=book_depth,
+                        position_mode=mode,
+                        through_date=through_date,
+                    )
+                    raw_key = mode if tag == "all" else f"{tag}_{mode}"
+                    raw_by_h[h_key][raw_key] = rep
     else:
-        for p in payloads:
-            h_key, tag, mode, rep = _eval_single_dual_anchor_worker(p)
-            raw_key = mode if tag == "all" else f"{tag}_{mode}"
-            raw_by_h[h_key][raw_key] = rep
+        all_shms: list[shared_memory.SharedMemory] = []
+        try:
+            tasks: list[tuple[int, tuple[Any, ...]]] = []
+            for h_key in HORIZON_KEYS:
+                cols = event_arrays_by_h[h_key]
+                n_ev = int(len(cols["day_i"]))
+                shm_names: dict[str, str] = {}
+                if n_ev > 0:
+                    for name, dt in _EVENT_ARRAY_SPECS:
+                        src = np.ascontiguousarray(cols[name], dtype=dt)
+                        s = shared_memory.SharedMemory(create=True, size=max(1, src.nbytes))
+                        all_shms.append(s)
+                        np.ndarray(src.shape, dtype=dt, buffer=s.buf)[:] = src
+                        shm_names[name] = s.name
+
+                for tag in all_tags:
+                    if n_ev == 0:
+                        est_cnt = 0
+                    elif tag == "all":
+                        est_cnt = n_ev
+                    else:
+                        m = _slice_mask_for_tag(cols, tag)
+                        est_cnt = int(np.sum(m)) if m is not None else n_ev
+
+                    if tag in split_mode_tags and est_cnt >= 20_000:
+                        for mode in ("stage2_unit", "stage3_100k_compromise"):
+                            tasks.append((
+                                est_cnt,
+                                (h_key, tag, (mode,), n_ev, shm_names, days_tuple, codes_tuple, oof_dates, book_depth, through_date),
+                            ))
+                    else:
+                        tasks.append((
+                            est_cnt * 2,
+                            (
+                                h_key,
+                                tag,
+                                ("stage2_unit", "stage3_100k_compromise"),
+                                n_ev,
+                                shm_names,
+                                days_tuple,
+                                codes_tuple,
+                                oof_dates,
+                                book_depth,
+                                through_date,
+                            ),
+                        ))
+
+            tasks.sort(key=lambda it: -it[0])
+            futs = [executor.submit(_eval_shm_slice_worker, payload) for _, payload in tasks]
+            for fut in as_completed(futs):
+                h_key, tag, reps = fut.result()
+                for mode, rep in reps:
+                    raw_key = mode if tag == "all" else f"{tag}_{mode}"
+                    raw_by_h[h_key][raw_key] = rep
+        finally:
+            for s in all_shms:
+                try:
+                    s.close()
+                except Exception:
+                    pass
+                try:
+                    s.unlink()
+                except Exception:
+                    pass
 
     docs_by_h: dict[str, dict[str, Any]] = {}
     for h_key in HORIZON_KEYS:
@@ -4847,10 +5204,9 @@ def run_arm1a_clean_0935_baseline(
         mat[all_day_i[valid_v], all_code_j[valid_v]] = vec[valid_v]
         prior_matrices[key] = mat
 
-    events_by_h_1a: dict[str, list[SignalEvent]] = {}
-    for h_key in HORIZON_KEYS:
+    def _pack_1a_h(h_key: str) -> tuple[str, dict[str, np.ndarray]]:
         m_out_val = exit_minute_for_horizon(IDX_0935, h_key)
-        events_h, _ = _build_events_for_horizon(
+        arrs = _pack_events_arrays_for_block(
             tensors=tensors,
             oof_set=oof_set,
             day_idx=all_day_i,
@@ -4861,10 +5217,15 @@ def run_arm1a_clean_0935_baseline(
             net_edge_buy=net_edge_by_h_side[(h_key, "buy")],
             net_edge_sell=net_edge_by_h_side[(h_key, "sell")],
         )
-        events_by_h_1a[h_key] = events_h
+        return h_key, arrs
 
-    horizons_doc, raw_reports_by_h = _evaluate_horizons_parallel(
-        events_by_h_1a,
+    with ThreadPoolExecutor(max_workers=len(HORIZON_KEYS)) as pack_pool:
+        event_arrays_by_h_1a = dict(pack_pool.map(_pack_1a_h, HORIZON_KEYS))
+
+    horizons_doc, raw_reports_by_h = _evaluate_horizons_shm_parallel(
+        event_arrays_by_h_1a,
+        days_tuple=tensors.days,
+        codes_tuple=tensors.codes,
         oof_dates=oof_dates,
         book_depth=book_depth,
         through_date=through_date,
@@ -5131,45 +5492,50 @@ def run_arm1b_fullday_multiclock_wakeup(
             ic_by_h[h_key][f"{b_str}_{s}"] = ic_st
     del preds_by_board_1b
 
-    # 释放训练标签与边界索引后按持有期构造 OOF SignalEvent
+    # 释放训练标签与边界索引后，5 线程并发打包紧凑事件列数组并经 SharedMemory 零 Pickle 并行评估
     for st in board_state_1b.values():
         st.pop("targets", None)
         st.pop("fold_indices", None)
         st.pop("hs_prior", None)
 
-    events_by_h: dict[str, list[SignalEvent]] = {h: [] for h in HORIZON_KEYS}
-    wakeup_keys_by_h: dict[str, set[tuple[str, str, int, str]]] = {h: set() for h in HORIZON_KEYS}
-    for b_str in XSHE_BOARDS:
-        if b_str not in board_state_1b:
-            continue
-        st = board_state_1b[b_str]
-        for h_key in HORIZON_KEYS:
-            ev_b_h, w_keys_b_h = _build_events_for_horizon(
-                tensors=tensors,
-                oof_set=oof_set,
-                day_idx=st["day_i_oof"],
-                code_idx=st["code_j_oof"],
-                m_in_arr=st["m_in_oof"],
-                m_out_arr=st["m_out_oof_by_h"][h_key],
-                qf=st["qf_oof_by_h"][h_key],
-                net_edge_buy=net_edge_oof_map[(b_str, h_key, "buy")],
-                net_edge_sell=net_edge_oof_map[(b_str, h_key, "sell")],
-                is_wakeup_arr=st["is_wake_oof"],
+    def _pack_1b_h(h_key: str) -> tuple[str, dict[str, np.ndarray]]:
+        parts = []
+        for b_str in XSHE_BOARDS:
+            if b_str not in board_state_1b:
+                continue
+            st = board_state_1b[b_str]
+            parts.append(
+                _pack_events_arrays_for_block(
+                    tensors=tensors,
+                    oof_set=oof_set,
+                    day_idx=st["day_i_oof"],
+                    code_idx=st["code_j_oof"],
+                    m_in_arr=st["m_in_oof"],
+                    m_out_arr=st["m_out_oof_by_h"][h_key],
+                    qf=st["qf_oof_by_h"][h_key],
+                    net_edge_buy=net_edge_oof_map[(b_str, h_key, "buy")],
+                    net_edge_sell=net_edge_oof_map[(b_str, h_key, "sell")],
+                    is_wakeup_arr=st["is_wake_oof"],
+                )
             )
-            wakeup_keys_by_h[h_key].update(w_keys_b_h)
-            events_by_h[h_key].extend(ev_b_h)
+        return h_key, _concat_event_array_dicts(parts)
+
+    with ThreadPoolExecutor(max_workers=len(HORIZON_KEYS)) as pack_pool:
+        event_arrays_by_h = dict(pack_pool.map(_pack_1b_h, HORIZON_KEYS))
     del board_state_1b, net_edge_oof_map
 
-    # B5: 16 核满载并行执行 5 个持有期全部分片双锚点评估
-    horizons_doc, raw_reports_by_h = _evaluate_horizons_parallel(
-        events_by_h,
+    # B5: 16 核满载 SharedMemory 零 Pickle 并行执行 5 个持有期全部分片双锚点评估
+    horizons_doc, raw_reports_by_h = _evaluate_horizons_shm_parallel(
+        event_arrays_by_h,
+        days_tuple=tensors.days,
+        codes_tuple=tensors.codes,
         oof_dates=oof_dates,
         book_depth=book_depth,
         through_date=through_date,
         include_session_slices=True,
-        wakeup_keys_by_h=wakeup_keys_by_h,
         executor=clean_label_executor,
     )
+    del event_arrays_by_h
     for h_key in HORIZON_KEYS:
         horizons_doc[h_key]["horizon_label"] = ARM1B_HORIZON_DISPLAY[h_key]
         horizons_doc[h_key]["oof_cross_sectional_rank_ic"] = ic_by_h[h_key]

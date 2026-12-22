@@ -37,9 +37,11 @@ from research.t0_eval_fixture.wave1_xshe import (
     CleanLabelFoldIndex,
     LoadedXsheMarketTensors,
     Stage0HalfSpreadTable,
+    _build_events_for_horizon,
     _compute_arm1b_slot_matrix,
     _evaluate_arm_bundle,
-    _evaluate_horizons_parallel,
+    _evaluate_horizons_shm_parallel,
+    _pack_events_arrays_for_block,
     assert_frozen_identities,
     build_board_section_layout,
     build_causal_quote_pair,
@@ -1047,3 +1049,77 @@ def test_board_layout_int_ind_and_multiboard_fit_bit_exact():
     )
     np.testing.assert_array_equal(p_single["session_end__buy"], p_multi["00"]["session_end__buy"])
     np.testing.assert_array_equal(g_single["session_end__buy"], g_multi["00"]["session_end__buy"])
+
+
+def test_shm_event_arrays_match_signal_event_bundle_bit_exact():
+    """验证紧凑事件列数组 + `_evaluate_horizons_shm_parallel` 与 `_build_events_for_horizon` + `_evaluate_arm_bundle` 逐位一致。"""
+    tensors, _ = _build_synthetic_xshe_tensors()
+    book_doc = _synthetic_stage0_book()
+    sp_tbl = Stage0HalfSpreadTable.from_stage0_book_json(book_doc)
+    book_depth = BookDepthTable.from_stage0_book_json(book_doc)
+    oof_dates = tensors.oof_days
+    oof_set = set(oof_dates)
+    through_date = max(tensors.days)
+
+    n_codes = len(tensors.codes)
+    day_idx = np.repeat(np.arange(len(tensors.days), dtype=np.int32), n_codes)
+    code_idx = np.tile(np.arange(n_codes, dtype=np.int32), len(tensors.days))
+    m_in = np.where((code_idx % 3) == 0, IDX_0935, LABEL_TO_MIN_IDX["10:35"]).astype(np.int32)
+    is_wake = (code_idx % 5) == 0
+    m_out_by_h = {
+        h: np.array([exit_minute_for_horizon(int(m), h) for m in m_in], dtype=np.int32)
+        for h in HORIZON_KEYS
+    }
+    ec = resolve_entry_vectors(tensors, sp_tbl, day_idx, code_idx, m_in)
+    rng = np.random.default_rng(123)
+    edge_buy = rng.normal(5.0, 20.0, size=len(day_idx))
+    edge_sell = rng.normal(5.0, 20.0, size=len(day_idx))
+
+    ref_docs = {}
+    arr_by_h = {}
+    for h in HORIZON_KEYS:
+        qf = resolve_exit_and_f5_vectors(tensors, sp_tbl, day_idx, code_idx, m_in, m_out_by_h[h], entry_cache=ec)
+        ev_list, wk_set = _build_events_for_horizon(
+            tensors=tensors,
+            oof_set=oof_set,
+            day_idx=day_idx,
+            code_idx=code_idx,
+            m_in_arr=m_in,
+            m_out_arr=m_out_by_h[h],
+            qf=qf,
+            net_edge_buy=edge_buy,
+            net_edge_sell=edge_sell,
+            is_wakeup_arr=is_wake,
+        )
+        ref_docs[h], _ = _evaluate_arm_bundle(
+            ev_list,
+            oof_dates=oof_dates,
+            book_depth=book_depth,
+            through_date=through_date,
+            include_session_slices=True,
+            wakeup_event_keys=wk_set,
+        )
+        arr_by_h[h] = _pack_events_arrays_for_block(
+            tensors=tensors,
+            oof_set=oof_set,
+            day_idx=day_idx,
+            code_idx=code_idx,
+            m_in_arr=m_in,
+            m_out_arr=m_out_by_h[h],
+            qf=qf,
+            net_edge_buy=edge_buy,
+            net_edge_sell=edge_sell,
+            is_wakeup_arr=is_wake,
+        )
+
+    got_docs, _ = _evaluate_horizons_shm_parallel(
+        arr_by_h,
+        days_tuple=tensors.days,
+        codes_tuple=tensors.codes,
+        oof_dates=oof_dates,
+        book_depth=book_depth,
+        through_date=through_date,
+        include_session_slices=True,
+        executor=None,
+    )
+    assert got_docs == ref_docs
