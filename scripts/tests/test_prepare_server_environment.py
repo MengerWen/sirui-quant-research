@@ -47,12 +47,19 @@ from run_guarded import _build_parser
 
 def test_pip_source_restore_verifies_missing_files(tmp_path):
     destination = tmp_path / 'site-packages'
+    stale = destination / 'pip-26.1.2.dist-info'
+    stale.mkdir(parents=True)
+    (stale / 'RECORD').write_bytes(b'pip/__init__.py,,\n')
+    partial_current = destination / 'pip-25.2.dist-info'
+    partial_current.mkdir(parents=True)
     source = {'pip/__init__.py': b'__version__ = "25.2"\n',
-        'pip/_vendor/pyproject_hooks/_in_process/_in_process.py': b'print("builder")\n'}
+        'pip/_vendor/pyproject_hooks/_in_process/_in_process.py': b'print("builder")\n',
+        'pip-25.2.dist-info/METADATA': b'Metadata-Version: 2.1\nName: pip\nVersion: 25.2\n'}
     record = 'pip-25.2.dist-info/RECORD'
     source[record] = (''.join(f'{name},sha256={base64.urlsafe_b64encode(hashlib.sha256(raw).digest()).decode().rstrip("=")},{len(raw)}\n'
         for name,raw in source.items()) + f'{record},,\n').encode()
     environment.restore_pip_sources(tmp_path,destination,source.__getitem__)
+    assert not stale.exists()
     for name,raw in source.items():
         assert (destination/name).read_bytes() == raw
     (destination/'pip/__init__.py').write_bytes(b'corrupt')

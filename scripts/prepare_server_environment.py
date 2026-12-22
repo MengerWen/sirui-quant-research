@@ -186,10 +186,18 @@ def ensure_venv(environment):
 
 
 def restore_pip_sources(root, destination, read):
-    """从持久安装记录恢复 pip 引导文件，逐文件验证来源哈希。"""
+    """从持久安装记录恢复 pip 引导文件，逐文件验证来源哈希并移除失效旧版元数据。"""
     version = re.search(r'__version__\s*=\s*["\']([^"\']+)', read("pip/__init__.py").decode()).group(1)
     if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", version):
         raise ValueError("pip 持久来源版本格式不合法")
+    expected_dist_info = f"pip-{version}.dist-info"
+    if destination.is_dir():
+        for dist_info in destination.glob("pip-*.dist-info"):
+            if dist_info.name != expected_dist_info:
+                if dist_info.is_symlink():
+                    raise ValueError("pip 旧版安装记录不能为符号链接")
+                import shutil
+                shutil.rmtree(dist_info)
     lock = root / "pip-source.lock"
     lock.write_text(f"pip=={version}\n")
     receipt = cache_runtime(Path.home() / "hdd-store/.venvs/sirui/lib/python3.14/site-packages",
@@ -218,17 +226,15 @@ def build(root):
         packages = [line.split("==")[0] for line in LOCK.read_text().splitlines() if line and not line.startswith("#")]
         destination = environment / "lib/python3.14/site-packages"
         read = source_reader(root)
-        if not (destination / "pip/__init__.py").exists():
-            pip_version = re.search(r'__version__\s*=\s*["\']([^"\']+)', read("pip/__init__.py").decode()).group(1)
-            if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", pip_version):
-                raise ValueError("引导 pip 的版本格式不合法")
-            uv = shutil.which("uv") or str(Path.home() / "hdd-store/bin/uv")
-            if not Path(uv).is_file():
-                raise ValueError("缺少已部署的 uv，不能建立默认环境")
-            subprocess.run([uv, "pip", "install", "--python", python, "--default-index", INDEX,
-                            "--cache-dir", str(root / "bootstrap-cache"), "--only-binary=:all:",
-                            "--no-deps", f"pip=={pip_version}"], check=True, stdout=sys.stderr, timeout=120)
-        if not (destination / "pip/_vendor/pyproject_hooks/_in_process/_in_process.py").is_file():
+        pip_version = re.search(r'__version__\s*=\s*["\']([^"\']+)', read("pip/__init__.py").decode()).group(1)
+        if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", pip_version):
+            raise ValueError("引导 pip 的版本格式不合法")
+        pip_dist_info = destination / f"pip-{pip_version}.dist-info"
+        if (not (destination / "pip/__init__.py").is_file()
+                or not (destination / "pip/_vendor/pyproject_hooks/_in_process/_in_process.py").is_file()
+                or not (pip_dist_info / "METADATA").is_file()
+                or not (pip_dist_info / "RECORD").is_file()
+                or any(p.name != pip_dist_info.name for p in destination.glob("pip-*.dist-info"))):
             restore_pip_sources(root, destination, read)
         cached = cache_runtime(Path.home() / "hdd-store/.venvs/sirui/lib/python3.14/site-packages",
                                destination, LOCK, packages=packages, budget_bytes=BUDGET,
