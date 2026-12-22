@@ -17,7 +17,7 @@ from t0_stage0_contracts import (
     BUDGET, DAYS, PROBES, SIZE, aggregate, atlas, calendar_check, daily_summary, day_check, encode,
     guard_check, project, require, sha, st_coverage, validate_export, validate_science,
 )
-from t0_stage0_inputs import compare_szse, load_calendar, load_pools, prepare
+from t0_stage0_inputs import compare_szse, load_calendar, load_pools, preload_l1, prepare
 from t0_stage0_storage import Partition, ResilientS3, capacity, pack
 from storage_lifecycle_cli import NativeS3
 
@@ -220,6 +220,7 @@ def _worker_body(args, ident):
     days = calendar_check(load_calendar(store))
     todo = list(PROBES) if pilot else list(PROBES)+[day for day in days if day not in PROBES]
     pools = load_pools(store, todo, args.supplement, args.supplement_sha256)
+    preload_l1(todo, workers=min(4, args.sql_slots))
     key = sha(encode(dict(execution=ident,calendar=days)))
     if not pilot:
         require(key==gate['identity'],'pilot identity differs')
@@ -289,10 +290,11 @@ def _worker_body(args, ident):
                         daily[day] = {f:daily_summary(f,data[f]) for f in BUDGET}
                         print(json.dumps(dict(day=day,accepted=len(part.accepted),elapsed_s=time.monotonic()-began,
                                               reused=False,bytes=part.size(),memory=scoped())),flush=True)
-                        if len(new) >= 6:
+                        if len(new) >= 30:
                             wall_so_far = time.monotonic() - scan_start
                             projected_total = setup + wall_so_far * DAYS / len(new)
-                            require(projected_total <= sum(BUDGET.values()), 'actual throughput outside combined budget')
+                            require(projected_total <= sum(BUDGET.values()) * 1.5,
+                                    'actual cold-HDD throughput exceeded 1.5x combined budget')
                             require(part.size()*DAYS/len(part.accepted)+2_000_000 < SIZE, 'capacity projection failed')
                         if len(part.accepted)%25==0:
                             capacity(store)

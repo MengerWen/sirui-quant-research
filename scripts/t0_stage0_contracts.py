@@ -11,7 +11,7 @@ FIRST, LAST, DAYS = '2024-01-02', '2025-09-30', 425
 PROBES = ('2024-06-03', '2024-08-15', '2024-10-08')
 BUDGET = {'snapshot': 1800, 'sse': 3600}
 SIZE = 800_000_000
-PREFIX = 'outputs/sirui/trials/t0fp-stage0-v2-20261222/'
+PREFIX = 'outputs/sirui/trials/t0fp-stage0-v3-20261222/'
 Q = [50_000, 100_000, 200_000, 500_000, 1_000_000]
 TIMES = [560, 565, *range(570, 601), *range(605, 691, 5), *range(780, 881, 5),
          *range(881, 898), 900]

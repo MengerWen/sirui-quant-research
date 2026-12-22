@@ -23,7 +23,7 @@ inline std::vector<std::string> projection(View table) {
     } else if (table == "snapshot_clock") {
         cols.insert(cols.end(),{"source_receive_time","cancel_buy_money","cancel_sell_money",
                     "total_turnover","total_volume","source_time_basis"});
-    } else if (table == "snapshot_book_am" || table == "snapshot_book_pm") {
+    } else if (table == "snapshot_book") {
         cols.insert(cols.end(),{"ask_total_qty","bid_total_qty"});
         for (auto side : {"ask","bid"}) for (auto field : {"price","qty"})
             for (int k=1; k<=10; ++k)
@@ -54,11 +54,11 @@ inline Json spec(const std::string& day, View table, Pool stocks, int from, int 
     require(!stocks.empty() && from >= start/sec && to <= close/sec+1 && from < to, "bad L2 page");
     std::vector<std::string> codes;
     for (const auto& stock : stocks) codes.push_back(stock.code);
-    const View physical = (table == "snapshot_clock" || table == "snapshot_book_am" || table == "snapshot_book_pm")
+    const View physical = (table == "snapshot_clock" || table == "snapshot_book")
                         ? View("snapshot") : table;
     Json intervals;
-    if ((table == "snapshot_book_am" || table == "snapshot_book_pm") && from == start/sec && to == close/sec+1) {
-        intervals = table == "snapshot_book_am" ? cutoff_windows(day, 0, 51) : cutoff_windows(day, 51, cutoffs.size());
+    if (table == "snapshot_book" && from == start/sec && to == close/sec+1) {
+        intervals = cutoff_windows(day, 0, cutoffs.size());
     } else {
         intervals = Json::array({{{"start_inclusive",day+" "+clock_text(from)},{"end_exclusive",day+" "+clock_text(to)}}});
     }
@@ -166,15 +166,20 @@ Buffers<Row> parse(View data, View day, View table, Pool pool) {
 inline std::size_t width(Pool pool, View table) {
     // Snapshot density is mostly clock-driven. Give high-volume stocks a
     // larger weight, but never divide by the width of an empty numeric gap.
-    const bool narrow_snap = (table == "snapshot_clock" || table == "snapshot_book_am" || table == "snapshot_book_pm");
-    const U budget = table=="order" ? 520000 : table=="trade" ? 670000 :
-                     table=="cancel" ? 1300000 : narrow_snap ? 54ULL*1024*1024 : 48ULL*1024*1024;
-    const std::size_t cap = narrow_snap ? 128 : 64;
+    const U budget = table=="order" ? 390000 :
+                     table=="trade" ? 560000 :
+                     table=="cancel" ? 1150000 :
+                     table=="snapshot_clock" ? 54ULL*1024*1024 :
+                     table=="snapshot_book" ? 50ULL*1024*1024 : 48ULL*1024*1024;
+    const std::size_t cap = table=="snapshot_book" ? 300 :
+                            table=="cancel" ? 160 :
+                            table=="snapshot_clock" ? 128 :
+                            (table=="order" || table=="trade") ? 96 : 64;
     U sum = 0;
     std::size_t i = 0;
     for (const auto& stock : pool) {
         const U load = table=="snapshot_clock" ? 4200*128 + stock.trades :
-                       (table=="snapshot_book_am" || table=="snapshot_book_pm") ? 320*480 + stock.trades :
+                       table=="snapshot_book" ? 270*580 + stock.trades :
                        table=="snapshot" ? 5400*560 + 4*stock.trades : std::max<U>(stock.trades,2000);
         if (i && (sum+load > budget || i >= cap || stock.code.substr(0,2) != pool.front().code.substr(0,2)))
             break;

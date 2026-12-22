@@ -105,7 +105,7 @@ Json collect(const doris::ResearchGateway& gateway, const std::string& day, Pool
     const auto started = Time::now();
     std::vector<Pool> batches;
     for (auto todo=pool; !todo.empty();) {
-        const auto n = width(todo, dual ? "snapshot_clock" : "trade");
+        const auto n = width(todo, dual ? "snapshot_book" : "cancel");
         batches.push_back(todo.first(n));
         todo = todo.subspan(n);
     }
@@ -137,8 +137,7 @@ Json collect(const doris::ResearchGateway& gateway, const std::string& day, Pool
                 };
                 if constexpr (dual) {
                     fetch_generic(clock_data, "snapshot_clock");
-                    fetch_generic(book_data, "snapshot_book_am");
-                    fetch_generic(book_data, "snapshot_book_pm");
+                    fetch_generic(book_data, "snapshot_book");
                 } else {
                     fetch_generic(event_data, "order");
                     fetch_generic(event_data, "trade");

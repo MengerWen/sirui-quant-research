@@ -81,6 +81,41 @@ def load_pools(store, days, supplement, digest):
     return {d:pools[stamps[d]] for d in days}
 
 
+_L1_BULK: dict[tuple[str, str, str], dict[str, list[str]]] = {}
+
+
+def _parse_l1_lines(raw: bytes, market: str, with_date: bool = False):
+    require(0 < len(raw) < 64*1024**2 and raw.count(b'\n') < 1_000_000, 'L1 page size')
+    pattern = r'[03][0-9]{5}' if market=='XSHE' else MARKETS[market]
+    if not with_date:
+        result = {}
+        for line in raw.decode('ascii').splitlines():
+            symbol, *values = line.split('\t')
+            if not symbol.endswith('.'+market):
+                continue
+            code = symbol[:6]
+            if not re.fullmatch(pattern, code) or len(symbol) != 11:
+                continue
+            require(code not in result, 'duplicate L1 stock')
+            result[code] = values
+        require(result, 'empty L1 pool')
+        return result
+    by_day: dict[str, dict[str, list[str]]] = defaultdict(dict)
+    for line in raw.decode('ascii').splitlines():
+        d_str, symbol, *values = line.split('\t')
+        d_key = d_str[:10]
+        day_check(d_key)
+        if not symbol.endswith('.'+market):
+            continue
+        code = symbol[:6]
+        if not re.fullmatch(pattern, code) or len(symbol) != 11:
+            continue
+        day_map = by_day[d_key]
+        require(code not in day_map, 'duplicate L1 stock')
+        day_map[code] = values
+    return by_day
+
+
 @lru_cache(maxsize=32)
 def _l1_cached(day, market, table):
     from snapshot.account_sql import query_slot
@@ -96,25 +131,56 @@ def _l1_cached(day, market, table):
         raw = subprocess.check_output(
             ['mysql','--login-path='+login_path,'--batch','--raw',
              '--quick','--skip-column-names','-e',sql], timeout=120, stderr=subprocess.DEVNULL)
-    require(0 < len(raw) < 64*1024**2 and raw.count(b'\n') < 1_000_000, 'L1 page size')
-    result = {}
-    for line in raw.decode('ascii').splitlines():
-        symbol, *values = line.split('\t')
-        if not symbol.endswith('.'+market):
-            continue
-        code = symbol[:6]
-        pattern = r'[03][0-9]{5}' if market=='XSHE' else MARKETS[market]
-        if not re.fullmatch(pattern,code) or len(symbol)!=11:
-            continue
-        require(code not in result, 'duplicate L1 stock')
-        result[code] = values
-    require(result,'empty L1 pool')
-    return result
+    return _parse_l1_lines(raw, market, with_date=False)
+
+
+def preload_l1(days, workers: int = 4):
+    """Pre-fetch development-only monthly L1 pages up front so C++ Doris scans run with zero mysql CLI spawns."""
+    from concurrent.futures import ThreadPoolExecutor
+    from snapshot.account_sql import query_slot
+    from snapshot.io import wait_for_doris_window
+    wanted = {day_check(d) for d in days}
+    missing = [d for d in sorted(wanted)
+               if any((d, m, t) not in _L1_BULK for m in ('XSHG', 'XSHE') for t in ('daily_bar', 'st_status'))]
+    if not missing:
+        return
+    months = defaultdict(list)
+    for d in missing:
+        months[d[:7]].append(d)
+    tasks = [(ym, min(ds), max(ds), market, table)
+             for ym, ds in sorted(months.items())
+             for market in ('XSHG', 'XSHE')
+             for table in ('daily_bar', 'st_status')]
+    login_path = os.environ.get('SIRUI_DB_LOGIN_PATH', 'l2')
+
+    def fetch_chunk(task):
+        _, d_min, d_max, market, table = task
+        day_check(d_min)
+        day_check(d_max)
+        projection = {'daily_bar':'date, order_book_id, num_trades, limit_up, limit_down',
+                      'st_status':'date, order_book_id, is_st'}[table]
+        exchange = f"exchange = '{market}'" if table=='daily_bar' else f"order_book_id LIKE '%.{market}'"
+        sql = f"SELECT {projection} FROM l1.{table} WHERE date >= '{d_min}' AND date <= '{d_max}' AND {exchange};"
+        with query_slot():
+            wait_for_doris_window()
+            raw = subprocess.check_output(
+                ['mysql','--login-path='+login_path,'--batch','--raw',
+                 '--quick','--skip-column-names','-e',sql], timeout=180, stderr=subprocess.DEVNULL)
+        return market, table, _parse_l1_lines(raw, market, with_date=True)
+
+    with ThreadPoolExecutor(max_workers=max(1, min(4, workers))) as pool:
+        for market, table, by_day in pool.map(fetch_chunk, tasks):
+            for d_key, stock_map in by_day.items():
+                if d_key in wanted and stock_map:
+                    _L1_BULK[(d_key, market, table)] = stock_map
 
 
 def l1(day, market, table):
     day_check(day)
     require(market in MARKETS, 'exchange')
+    hit = _L1_BULK.get((day, market, table))
+    if hit is not None:
+        return hit
     return _l1_cached(day, market, table)
 
 

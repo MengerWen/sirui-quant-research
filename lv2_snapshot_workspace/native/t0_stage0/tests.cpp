@@ -171,6 +171,11 @@ void reader_contract() {
     const std::string sql=doris_select(input.data(),input.size(),&rc);
     require(!rc && sql.find("source_event_time")!=sql.npos && sql.find("15:00:01")!=sql.npos
         && sql.find("ORDER BY")==sql.npos && sql.find(" IN ")==sql.npos,"SQL shape");
+    const auto book_q=spec(day,"snapshot_book",pool,start/sec,t0::close/sec+1).dump();
+    int rc_book=1;
+    const std::string sql_book=doris_select(book_q.data(),book_q.size(),&rc_book);
+    require(!rc_book && sql_book.size() < 16384 && sql_book.find("09:19:45")!=sql_book.npos
+        && sql_book.find("15:00:01")!=sql_book.npos,"90-window book SQL contract");
     Metrics m;
     Buffers<Snapshot> slots(2);
     load<Snapshot>(SplitGateway{},day,"snapshot",pool,slots,m,2);
