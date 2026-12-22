@@ -1827,9 +1827,6 @@ def load_xshe_track_c_market_tensors(
         szse344_f64_by_day[d] = (c_idx, x_f64)
         szse344_by_day[d] = (c_idx, x_f64.astype(np.float32))
     del raw_dfs
-    sz_feats = extract_szse344_dir_and_trait20d(days, n_codes, szse344_f64_by_day, recipe)
-    szse344_f64_by_day.clear()
-    del szse344_f64_by_day
 
     # 物化/校验 wangly 本桶 28 列 G2 物理截断开发期只读切片
     g2_report_path = Path(request["g2_report_json_path"])
@@ -1929,7 +1926,7 @@ def load_xshe_track_c_market_tensors(
             hist_days, dev_hi, ret1_h,
         )
 
-    with ThreadPoolExecutor(max_workers=5) as meta_pool:
+    with ThreadPoolExecutor(max_workers=6) as meta_pool:
         f_l1 = meta_pool.submit(_load_l1_bundle)
         f_ind = meta_pool.submit(
             _load_pit_industries,
@@ -1944,6 +1941,7 @@ def load_xshe_track_c_market_tensors(
             days, Path(src_cfg["futures_root"]), src_cfg["futures_manifest_sha"], catalog=catalog,
         )
         f_g2 = meta_pool.submit(load_g2_28col_composites, days, code_to_j, g2_manifest, catalog=catalog)
+        f_sz = meta_pool.submit(extract_szse344_dir_and_trait20d, days, n_codes, szse344_f64_by_day, recipe)
 
         (
             adj, econ_close, l1_open, l1_prev_close, l1_limit_up, l1_limit_down, l1_volume,
@@ -1954,6 +1952,9 @@ def load_xshe_track_c_market_tensors(
         pool_by_day = f_pool.result()
         fut_ret_1m, fut_ret_3m, fut_ret_5m, fut_open_935, fut_settle_935, fut_daily_ret_bp = f_fut.result()
         g2_comps = f_g2.result()
+        sz_feats = f_sz.result()
+    szse344_f64_by_day.clear()
+    del szse344_f64_by_day
 
     ind_vocab_list = sorted({ind_by_day[d].get(c, "UNKNOWN") for d in days for c in all_codes})
     ind_to_id = {name: idx for idx, name in enumerate(ind_vocab_list)}
@@ -4653,6 +4654,8 @@ def calibrate_split_regime_pava_z(
 
     for block in blocks:
         first_day = block[0][0]
+        if first_day < OOF:
+            continue
         va_start = int(block[0][1].start)
         va_stop = int(block[-1][1].stop)
         va_raw = raw[va_start:va_stop]
@@ -4723,7 +4726,7 @@ def _fit_l2_logistic_irls(
     *,
     l2_reg: float = 10.0,
     max_iter: int = 16,
-    tol: float = 1e-6,
+    tol: float = 1e-5,
     init_b0: float | None = None,
     init_w: np.ndarray | None = None,
     chunk_size: int = 250_000,
@@ -6170,16 +6173,22 @@ def fit_board_arm_c0_c1_oof(
         raw_tasks.sort(key=lambda it: -it[0])
         high_mem_mode = n_rows > 2_000_000 and total_threads >= 8
         target_workers = min(8, total_threads // 2) if high_mem_mode else min(16, total_threads)
-        # 小样本预检折数少于核心数时按买卖两侧拆分，打满 16 核同时不牺牲 425 日大样本单次构箱优势
+        # 小样本预检折数少于核心数时按买卖两侧或四路拆分，打满 16 核同时保持 425 日大样本 8×2t 单次构箱优势
         expanded_tasks: list[tuple[int, tuple[Any, ...]]] = []
         split_small = (not high_mem_mode) and (len(raw_tasks) < target_workers)
+        quad_small = split_small and (2 * len(raw_tasks) < target_workers)
         for weight, base_t in raw_tasks:
             specs = base_t[12]
             if split_small and len(specs) >= 4:
                 buy_sp = [sp for sp in specs if sp[1].endswith("__buy")]
                 sell_sp = [sp for sp in specs if sp[1].endswith("__sell")]
                 if buy_sp and sell_sp:
-                    for sub_sp in (buy_sp, sell_sp):
+                    if quad_small and len(buy_sp) >= 4 and len(sell_sp) >= 4:
+                        mb, ms = len(buy_sp) // 2, len(sell_sp) // 2
+                        grps = (buy_sp[:mb], buy_sp[mb:], sell_sp[:ms], sell_sp[ms:])
+                    else:
+                        grps = (buy_sp, sell_sp)
+                    for sub_sp in grps:
                         expanded_tasks.append((weight * len(sub_sp), (*base_t[:12], sub_sp)))
                     continue
             expanded_tasks.append((weight * len(specs), base_t))
@@ -6744,17 +6753,80 @@ def _release_remaining_tensors_pre_eval(tensors: LoadedTrackCMarketTensors) -> N
     _malloc_trim()
 
 
+def _factor_screen_shm_worker(task: tuple[Any, ...]) -> dict[str, Any]:
+    cand_indices, n_rows, shm_names, oof_dates, slot_vocab = task
+    shms: list[shared_memory.SharedMemory] = []
+
+    def _open(name: str, shape: tuple[int, ...], dtype: Any) -> np.ndarray:
+        s = _open_shm_untracked(name)
+        shms.append(s)
+        return np.ndarray(shape, dtype=dtype, buffer=s.buf)
+
+    try:
+        d_idx = _open(shm_names["d_idx"], (n_rows,), np.int16)
+        s_idx = _open(shm_names["s_idx"], (n_rows,), np.int16)
+        m_in = _open(shm_names["m_in"], (n_rows,), np.int16)
+        x_base42 = _open(shm_names["x_base42"], (n_rows, len(BASE_42_FEATURES)), np.float32)
+        x_cand26 = _open(shm_names["x_cand26"], (n_rows, len(TRACK_C_26_FEATURES)), np.float32)
+        liq = _open(shm_names["liq"], (n_rows,), np.float32)
+        hs_eff = _open(shm_names["hs_eff"], (n_rows,), np.float32)
+        f5_sell = _open(shm_names["f5_sell"], (n_rows,), np.bool_)
+        y_all = _open(shm_names["y_all"], (len(HORIZON_KEYS), n_rows), np.float32)
+
+        oof_arr = np.asarray(oof_dates, dtype=object)
+        slot_arr = np.asarray(slot_vocab, dtype=object)
+        dates_obj = oof_arr[d_idx]
+        slots_obj = slot_arr[s_idx]
+        dec_ns = CLOCK_NS[m_in.astype(np.intp)]
+
+        cand_map = {TRACK_C_26_FEATURES[i]: x_cand26[:, i] for i in cand_indices}
+        active_masks: dict[str, np.ndarray] = {}
+        for i in cand_indices:
+            fname = TRACK_C_26_FEATURES[i]
+            if i in TODAY_0935_ONLY_ALPHA_INDICES or i == FUT_LEAD_3M_ALPHA_IDX:
+                active_masks[fname] = m_in >= IDX_0935
+            elif i == SECTOR_LEADER_3M_ALPHA_IDX:
+                active_masks[fname] = m_in >= 3
+            elif i == LATE_PM_1435_ALPHA_IDX:
+                active_masks[fname] = m_in >= IDX_1435
+
+        clean_by_h = {h: y_all[hi].astype(np.float64) for hi, h in enumerate(HORIZON_KEYS)}
+        with _single_thread_blas_ctx():
+            rep = evaluate_orthogonal_factor_batch(
+                dates=dates_obj,
+                slot_keys=slots_obj,
+                feature_available_at_ns=dec_ns,
+                decision_at_ns=dec_ns,
+                candidate_factors=cand_map,
+                clean_residual_bp_by_horizon=clean_by_h,
+                arrival_half_spread_bp=hs_eff.astype(np.float64),
+                prior_liquidity_rmb=liq.astype(np.float64),
+                base_factors=x_base42,
+                f5_lock_flags=f5_sell,
+                oof_dates=oof_dates,
+                active_row_masks=active_masks,
+            )
+        return rep["factors"]
+    finally:
+        for s in shms:
+            try:
+                s.close()
+            except Exception:
+                pass
+
+
 def run_independent_factor_screen_ledger(
     oof_board_dumps: Sequence[Path],
     *,
     oof_dates: tuple[str, ...],
     ledger_path: Path,
     batch_id: str = "factor_screen_xshe_batch1",
+    executor: ProcessPoolExecutor | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """物理单向隔离的独立全 OOF 多期限正交因子海选（仅在 Arm C0/C1 策略全部预测完毕后运行）：
 
     从暂存盘读取两板 OOF 样本，调用 `factor_factory.evaluate_orthogonal_factor_batch(..., active_row_masks=...)`
-    一次性产出全部 26 项候选原子特征相对 42 维基座的正交衰减谱与锁死 Hazard AUC，
+    并行产出全部 26 项候选原子特征相对 42 维基座的正交衰减谱与锁死 Hazard AUC，
     并持久化登记至 `factor_screen_ledger.json`。
     """
     parts = [np.load(p, allow_pickle=False) for p in oof_board_dumps if p.is_file()]
@@ -6772,55 +6844,138 @@ def run_independent_factor_screen_ledger(
     hs_eff = np.concatenate([p["hs_eff"] for p in parts])
     f5_sell_15m = np.concatenate([p["f5_sell_15m"] for p in parts]).astype(bool)
     f5_buy_15m = np.concatenate([p["f5_buy_15m"] for p in parts]).astype(bool)
-    clean_by_h = {
-        h: np.concatenate([p[f"y_signed_{h}"] for p in parts]).astype(np.float64)
+    y_mat_f32 = np.vstack([
+        np.concatenate([p[f"y_signed_{h}"] for p in parts]).astype(np.float32)
         for h in HORIZON_KEYS
-    }
+    ])
     for p in parts:
         p.close()
     del parts
-
-    cand_map: dict[str, np.ndarray] = {}
-    for c_i, cname in enumerate(ALPHA_22_FEATURES):
-        cand_map[cname] = x_alpha22[:, c_i]
-    for h_i, hname in enumerate(HAZARD_NEW_4_FEATURES):
-        cand_map[hname] = x_haz_sell[:, h_i]
-
-    mask_ge_935 = m_in >= IDX_0935
-    mask_ge_3 = m_in >= 3
-    mask_ge_1435 = m_in >= IDX_1435
-    active_masks: dict[str, np.ndarray] = {}
-    for c_i in TODAY_0935_ONLY_ALPHA_INDICES:
-        active_masks[ALPHA_22_FEATURES[c_i]] = mask_ge_935
-    active_masks[ALPHA_22_FEATURES[SECTOR_LEADER_3M_ALPHA_IDX]] = mask_ge_3
-    active_masks[ALPHA_22_FEATURES[FUT_LEAD_3M_ALPHA_IDX]] = mask_ge_935
-    active_masks[ALPHA_22_FEATURES[LATE_PM_1435_ALPHA_IDX]] = mask_ge_1435
-
-    dec_ns = CLOCK_NS[m_in.astype(np.intp)]
-    batch_rep = evaluate_orthogonal_factor_batch(
-        dates=dates,
-        slot_keys=slot_keys,
-        feature_available_at_ns=dec_ns,
-        decision_at_ns=dec_ns,
-        candidate_factors=cand_map,
-        clean_residual_bp_by_horizon=clean_by_h,
-        arrival_half_spread_bp=hs_eff,
-        prior_liquidity_rmb=liq,
-        base_factors=x_base42,
-        f5_lock_flags=f5_sell_15m,
-        oof_dates=oof_dates,
-        active_row_masks=active_masks,
-    )
-
-    ledger = FactorScreenLedger(ledger_path, market="XSHE")
-    ledger_doc = ledger.record_batch(batch_id, batch_rep)
 
     # 补充买侧 Hazard 4 特征对买侧跌停 F5 锁死的单因子 AUC（写入 hazard_calibration_audit.json）
     buy_haz_aucs: dict[str, float | None] = {}
     for h_i, hname in enumerate(HAZARD_NEW_4_FEATURES):
         buy_haz_aucs[hname] = _binary_auc_fast(x_haz_buy[:, h_i], f5_buy_15m)
+    del x_haz_buy, f5_buy_15m
 
-    del dates, slot_keys, m_in, x_base42, x_alpha22, x_haz_sell, x_haz_buy, clean_by_h
+    n_rows = len(m_in)
+    if executor is not None and os.name == "posix" and n_rows >= 5_000:
+        day_to_i = {d: i for i, d in enumerate(oof_dates)}
+        d_idx = np.array([day_to_i[str(d)] for d in dates.tolist()], dtype=np.int16)
+        uniq_slots, s_inv = np.unique(slot_keys, return_inverse=True)
+        slot_vocab = tuple(str(s) for s in uniq_slots.tolist())
+        s_idx = s_inv.astype(np.int16)
+        x_cand26 = np.hstack((x_alpha22, x_haz_sell)).astype(np.float32, copy=False)
+        del dates, slot_keys, x_alpha22, x_haz_sell
+
+        shms: list[shared_memory.SharedMemory] = []
+
+        def _put(arr: np.ndarray) -> shared_memory.SharedMemory:
+            src = np.ascontiguousarray(arr)
+            s = shared_memory.SharedMemory(create=True, size=max(1, src.nbytes))
+            shms.append(s)
+            np.ndarray(src.shape, dtype=src.dtype, buffer=s.buf)[:] = src
+            return s
+
+        try:
+            shm_names = {
+                "d_idx": _put(d_idx).name,
+                "s_idx": _put(s_idx).name,
+                "m_in": _put(m_in.astype(np.int16, copy=False)).name,
+                "x_base42": _put(x_base42).name,
+                "x_cand26": _put(x_cand26).name,
+                "liq": _put(liq.astype(np.float32, copy=False)).name,
+                "hs_eff": _put(hs_eff.astype(np.float32, copy=False)).name,
+                "f5_sell": _put(f5_sell_15m).name,
+                "y_all": _put(y_mat_f32).name,
+            }
+            del d_idx, s_idx, m_in, x_base42, x_cand26, liq, hs_eff, f5_sell_15m, y_mat_f32
+            gc.collect()
+
+            n_groups = 8 if n_rows > 2_000_000 else 13
+            all_c = list(range(len(TRACK_C_26_FEATURES)))
+            chunks = [all_c[i::n_groups] for i in range(n_groups)]
+            futs = [
+                executor.submit(_factor_screen_shm_worker, (chk, n_rows, shm_names, oof_dates, slot_vocab))
+                for chk in chunks if chk
+            ]
+            merged_factors: dict[str, Any] = {}
+            for fut in as_completed(futs):
+                merged_factors.update(fut.result())
+        finally:
+            for s in shms:
+                try:
+                    s.close()
+                except Exception:
+                    pass
+                try:
+                    s.unlink()
+                except Exception:
+                    pass
+
+        ordered_names = list(TRACK_C_26_FEATURES)
+        peak_ps = [
+            float(merged_factors[fn]["by_horizon"][merged_factors[fn]["peak_horizon"]]["orth_rank_ic_p"])
+            for fn in ordered_names
+        ]
+        q_vals = benjamini_hochberg_fdr(peak_ps)
+        admitted = []
+        ordered_factors: dict[str, Any] = {}
+        for fn, qv in zip(ordered_names, q_vals):
+            fdoc = dict(merged_factors[fn])
+            fdoc["fdr_q_value_peak"] = float(qv)
+            ordered_factors[fn] = fdoc
+            pk_t = float(fdoc["by_horizon"][fdoc["peak_horizon"]]["orth_rank_ic_t"] or 0.0)
+            if float(qv) <= 0.05 and abs(pk_t) >= 2.0:
+                admitted.append(fn)
+
+        batch_rep = {
+            "schema": "t0fp.orthogonal_factor_batch.v1",
+            "kernel_sha256": eval_kernel_sha256(),
+            "database_queries": 0,
+            "max_date": max(oof_dates),
+            "oof_days": len(oof_dates),
+            "n_candidates": len(ordered_factors),
+            "admitted_orthogonal_factors": admitted,
+            "factors": ordered_factors,
+        }
+        assert_zero_security_codes(batch_rep)
+    else:
+        cand_map: dict[str, np.ndarray] = {}
+        for c_i, cname in enumerate(ALPHA_22_FEATURES):
+            cand_map[cname] = x_alpha22[:, c_i]
+        for h_i, hname in enumerate(HAZARD_NEW_4_FEATURES):
+            cand_map[hname] = x_haz_sell[:, h_i]
+        mask_ge_935 = m_in >= IDX_0935
+        mask_ge_3 = m_in >= 3
+        mask_ge_1435 = m_in >= IDX_1435
+        active_masks: dict[str, np.ndarray] = {}
+        for c_i in TODAY_0935_ONLY_ALPHA_INDICES:
+            active_masks[ALPHA_22_FEATURES[c_i]] = mask_ge_935
+        active_masks[ALPHA_22_FEATURES[SECTOR_LEADER_3M_ALPHA_IDX]] = mask_ge_3
+        active_masks[ALPHA_22_FEATURES[FUT_LEAD_3M_ALPHA_IDX]] = mask_ge_935
+        active_masks[ALPHA_22_FEATURES[LATE_PM_1435_ALPHA_IDX]] = mask_ge_1435
+
+        dec_ns = CLOCK_NS[m_in.astype(np.intp)]
+        clean_by_h = {h: y_mat_f32[hi].astype(np.float64) for hi, h in enumerate(HORIZON_KEYS)}
+        batch_rep = evaluate_orthogonal_factor_batch(
+            dates=dates,
+            slot_keys=slot_keys,
+            feature_available_at_ns=dec_ns,
+            decision_at_ns=dec_ns,
+            candidate_factors=cand_map,
+            clean_residual_bp_by_horizon=clean_by_h,
+            arrival_half_spread_bp=hs_eff,
+            prior_liquidity_rmb=liq,
+            base_factors=x_base42,
+            f5_lock_flags=f5_sell_15m,
+            oof_dates=oof_dates,
+            active_row_masks=active_masks,
+        )
+        del dates, slot_keys, m_in, x_base42, x_alpha22, x_haz_sell, clean_by_h, y_mat_f32
+
+    ledger = FactorScreenLedger(ledger_path, market="XSHE")
+    ledger_doc = ledger.record_batch(batch_id, batch_rep)
     gc.collect()
     _malloc_trim()
     return ledger_doc, {"batch_report": batch_rep, "buy_side_hazard_15m_auc": buy_haz_aucs}
@@ -7500,6 +7655,7 @@ def execute_track_c_xshe_pipeline(
             oof_dates=oof_dates,
             ledger_path=ledger_screen_path,
             batch_id=str(raw_spec_doc.get("parallel_factor_track_id") or "factor_screen_xshe_batch1"),
+            executor=pool_exec,
         )
         screen_seconds = time.perf_counter() - t_screen_start
 
