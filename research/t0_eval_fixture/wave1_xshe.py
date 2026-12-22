@@ -1904,7 +1904,7 @@ def fit_multi_board_monthly_expanding_oof(
                 buy_specs = [sp for sp in compact_specs if sp[1].endswith("__buy")]
                 sell_specs = [sp for sp in compact_specs if sp[1].endswith("__sell")]
                 if buy_specs and sell_specs and len(buy_specs) + len(sell_specs) == len(compact_specs):
-                    if fine_split and len(buy_specs) >= 4 and len(sell_specs) >= 4:
+                    if fine_split and rank_i < max(4, total_folds // 2) and len(buy_specs) >= 4 and len(sell_specs) >= 4:
                         mb = len(buy_specs) // 2
                         ms = len(sell_specs) // 2
                         groups_to_run = (buy_specs[:mb], buy_specs[mb:], sell_specs[:ms], sell_specs[ms:])
@@ -5870,7 +5870,7 @@ def execute_wave1_xshe_pipeline(
             raise RuntimeError(
                 f"波次 1 工程速度门未通过: 外推全期 {proj_seconds:.1f}s > 上限 {ceiling:.1f}s"
             )
-        return gate_doc
+        return {k: v for k, v in gate_doc.items() if k != "mode"}
 
     if len(tensors.days) != 425 or len(tensors.oof_days) != 308 or max(tensors.days) != DEV_MAX_DATE:
         raise RuntimeError(
