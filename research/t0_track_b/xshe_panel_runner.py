@@ -111,12 +111,12 @@ def _encode_json(obj: Any) -> bytes:
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":"), sort_keys=True, allow_nan=False).encode("utf-8")
 
 
-def verify_xshg_sealed_prefix_immutable(store: PayloadNativeS3) -> dict[str, str]:
+def verify_xshg_sealed_prefix_immutable(store: PayloadNativeS3) -> dict[str, Any]:
     """A2 硬断言：核验原沪市封存前缀 outputs/sirui/trials/t0fp-wave1-snap-20261222/ 字节级零变化。"""
-    ledger_raw = store.get(XSHG_SEALED_PREFIX + "ledger.json")
-    keys_raw = store.get(XSHG_SEALED_PREFIX + "keys.json")
+    ledger_raw = store.get(XSHG_SEALED_PREFIX + "_ledger.json")
+    keys_raw = store.get(XSHG_SEALED_PREFIX + "_keys.jsonl.gz")
     if ledger_raw is None or keys_raw is None:
-        raise RuntimeError("原沪市封存前缀缺失 ledger.json 或 keys.json")
+        raise RuntimeError("原沪市封存前缀缺失 _ledger.json 或 _keys.jsonl.gz")
     l_sha = _sha256(ledger_raw)
     k_sha = _sha256(keys_raw)
     if l_sha != XSHG_EXPECTED_LEDGER_SHA256:
@@ -300,147 +300,217 @@ def build_xshe_day_request(
 
 
 class SealedDayPartition:
-    """通用 S3 L1 分区封存管理器（严禁覆盖其他前缀，支持断点续跑、全量回读与 ledger/keys 落盘）。"""
+    """符合 storage_lifecycle_cli 规范的 S3 L1 叶分区封存管理器（仅存 {day}.parquet + _keys.jsonl.gz + _ledger.json）。"""
 
-    def __init__(self, store: PayloadNativeS3, prefix: str, identity: str, days: list[str]) -> None:
+    def __init__(
+        self,
+        store: PayloadNativeS3,
+        prefix: str,
+        identity: str,
+        days: list[str],
+        receipt_cache_dir: Path,
+        max_bytes: int,
+    ) -> None:
         if prefix == XSHG_SEALED_PREFIX:
             raise RuntimeError("严禁写入或修改已封存沪市 S3 前缀")
         self.store = store
         self.prefix = prefix
         self.identity = identity
         self.days = list(days)
+        self.days_set = set(days)
+        self.receipt_cache_dir = receipt_cache_dir
+        self.receipt_cache_dir.mkdir(parents=True, exist_ok=True)
+        self.max_bytes = max_bytes
         self.sealed = False
+        self.seen: dict[str, dict[str, Any]] = {}
         self.existing_by_day: dict[str, dict[str, Any]] = {}
+        self.created_at = datetime.now(timezone.utc).isoformat()
+        self._cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
 
     def data_key(self, day: str) -> str:
-        return f"{self.prefix}date={day}.parquet"
+        return f"{self.prefix}{day}.parquet"
 
-    def receipt_key(self, day: str) -> str:
-        return f"{self.prefix}date={day}.receipt.json"
+    def local_receipt_path(self, day: str) -> Path:
+        return self.receipt_cache_dir / f"{day}.json"
 
     def inspect(self) -> None:
+        from storage_lifecycle_cli import KEYS, LEDGER
+
         keys, children, complete = self.store.list_level(self.prefix, limit=1000)
-        if not complete or children:
+        allowed = {self.data_key(d) for d in self.days}
+        sidecars = {self.prefix + KEYS, self.prefix + LEDGER}
+        if not complete or children or not (set(keys) <= (allowed | sidecars)):
             raise RuntimeError(f"S3 分区 {self.prefix} 结构异常: complete={complete}, children={children}")
-        names = {k[len(self.prefix):] for k in keys}
-        if "ledger.json" in names or "keys.json" in names:
-            if "ledger.json" not in names or "keys.json" not in names:
-                raise RuntimeError("已封存前缀缺少配对 ledger.json 或 keys.json")
-            ledger = json.loads(self.store.get(self.prefix + "ledger.json") or b"{}")
-            if ledger.get("identity") != self.identity:
-                raise RuntimeError(f"前缀 {self.prefix} 已被不同 identity 封存，拒绝混用")
-            self.sealed = True
-            return
-        for day in self.days:
-            if f"date={day}.receipt.json" in names and f"date={day}.parquet" in names:
-                raw_rec = self.store.get(self.receipt_key(day))
-                if raw_rec:
-                    self.existing_by_day[day] = json.loads(raw_rec)
+        self.sealed = any(k in sidecars for k in keys)
+        for k in keys:
+            h = self.store.head(k)
+            if not h or int(h["bytes"]) <= 0:
+                raise RuntimeError(f"S3 对象不可读或为空: {k}")
+            self.seen[k] = h
+        for d in self.days:
+            rp = self.local_receipt_path(d)
+            if rp.exists() and self.data_key(d) in self.seen:
+                self.existing_by_day[d] = json.loads(rp.read_bytes())
+
+    def total_bytes(self) -> int:
+        return sum(int(v["bytes"]) for v in self.seen.values())
 
     def verify_existing_day(self, day: str, expected_input_sha: str) -> dict[str, Any] | None:
-        rec = self.existing_by_day.get(day)
-        if rec is None:
+        dk = self.data_key(day)
+        if dk not in self.seen:
             return None
-        if rec.get("identity") != self.identity or rec.get("input_sha256") != expected_input_sha:
+        cached = self.existing_by_day.get(day)
+        if (
+            cached is not None
+            and cached.get("identity") == self.identity
+            and cached.get("input_sha256") == expected_input_sha
+            and int(cached.get("parquet_bytes", -1)) == int(self.seen[dk]["bytes"])
+        ):
+            return cached
+        blob = self.store.get(dk)
+        if blob is None or len(blob) != int(self.seen[dk]["bytes"]):
             return None
-        head = self.store.head(self.data_key(day))
-        if head is None or int(head["bytes"]) != int(rec["parquet_bytes"]):
+        tbl = read_sealed_parquet_bytes(self._cat, blob, day=day, columns=["decision_at_ns"], source_label=dk)
+        md = {mk.decode("utf-8"): mv.decode("utf-8") for mk, mv in (tbl.schema.metadata or {}).items()}
+        if (
+            md.get("t0fp_date") != day
+            or md.get("t0fp_identity") != self.identity
+            or md.get("t0fp_input_sha256") != expected_input_sha
+            or md.get("t0fp_storage_codec") != "lossless_f32_zstd3"
+        ):
             return None
+        rec = {
+            "date": day,
+            "identity": self.identity,
+            "input_sha256": expected_input_sha,
+            "parquet_bytes": len(blob),
+            "parquet_sha256": _sha256(blob),
+            "binary_sha256": md.get("t0fp_binary_sha256", ""),
+            "diagnostics": {},
+            "telemetry": [],
+        }
+        self.existing_by_day[day] = rec
         return rec
 
     def purge_unsealed_mismatched(self, expected_inputs: dict[str, str]) -> int:
         if self.sealed:
             return 0
         to_del: list[str] = []
-        for day, rec in list(self.existing_by_day.items()):
+        for k in list(self.seen):
+            if not k.endswith(".parquet"):
+                continue
+            day = k.removeprefix(self.prefix).removesuffix(".parquet")
             exp_in = expected_inputs.get(day)
-            if rec.get("identity") != self.identity or (exp_in is not None and rec.get("input_sha256") != exp_in):
-                to_del.append(self.data_key(day))
-                to_del.append(self.receipt_key(day))
-                self.existing_by_day.pop(day, None)
+            if exp_in is not None and self.verify_existing_day(day, exp_in) is None:
+                to_del.append(k)
         if to_del:
             for i in range(0, len(to_del), 500):
                 self.store._ctrl.delete_objects(to_del[i : i + 500])
+            for k in to_del:
+                self.seen.pop(k, None)
+                d = k.removeprefix(self.prefix).removesuffix(".parquet")
+                self.existing_by_day.pop(d, None)
+                self.local_receipt_path(d).unlink(missing_ok=True)
         return len(to_del)
 
     def commit_day(self, day: str, parquet_bytes: bytes, receipt_doc: dict[str, Any]) -> None:
         if self.sealed:
             raise RuntimeError("已封存前缀禁止追加写入")
-        rec_bytes = _encode_json(receipt_doc)
-        self.store.create(self.data_key(day), parquet_bytes)
-        self.store.create(self.receipt_key(day), rec_bytes)
+        dk = self.data_key(day)
+        if self.total_bytes() + len(parquet_bytes) + 4_000_000 > self.max_bytes:
+            raise RuntimeError(f"累计字节超出配额上限 {self.max_bytes}")
+        self.store.create(dk, parquet_bytes)
+        head = self.store.head(dk)
+        if not head or int(head["bytes"]) != len(parquet_bytes):
+            raise RuntimeError(f"{day} S3 HEAD 校验失败")
+        self.seen[dk] = head
         self.existing_by_day[day] = receipt_doc
+        self.local_receipt_path(day).write_bytes(_encode_json(receipt_doc) + b"\n")
 
-    def seal(self, extra_ledger: dict[str, Any], max_bytes: int) -> dict[str, Any]:
-        if self.sealed:
-            ledger = json.loads(self.store.get(self.prefix + "ledger.json") or b"{}")
-            keys_doc = json.loads(self.store.get(self.prefix + "keys.json") or b"{}")
-            return {
-                "sealed": True,
-                "already_sealed": True,
-                "ledger": ledger,
-                "ledger_sha256": _sha256(self.store.get(self.prefix + "ledger.json") or b""),
-                "keys_sha256": _sha256(self.store.get(self.prefix + "keys.json") or b""),
-                "total_bytes": int(ledger.get("total_bytes", 0)),
-                "object_count": len(keys_doc.get("keys", [])),
-            }
-        missing = [d for d in self.days if d not in self.existing_by_day]
+    def seal(self, work_dir: Path, git_revision: str, repo_root: Path) -> dict[str, Any]:
+        import sys as _sys
+        from storage_lifecycle_cli import (
+            KEYS,
+            LEDGER,
+            control_lock,
+            encoded,
+            key_rows,
+            receipt_path,
+            validate_ledger,
+            verify_identity,
+            verify_membership,
+            zone,
+        )
+
+        payload_keys = [self.data_key(d) for d in sorted(self.days)]
+        missing = [k for k in payload_keys if k not in self.seen]
         if missing:
-            raise RuntimeError(f"无法封存 {self.prefix}：缺失 {len(missing)} 个交易日（如 {missing[:5]}）")
-        total_bytes = 0
-        key_entries: list[dict[str, Any]] = []
-        for d in self.days:
-            rec = self.existing_by_day[d]
-            dk = self.data_key(d)
-            head = self.store.head(dk)
-            if head is None or int(head["bytes"]) != int(rec["parquet_bytes"]):
-                raise RuntimeError(f"封存前 HEAD 校验失败: {dk}")
-            total_bytes += int(rec["parquet_bytes"])
-            key_entries.append({
-                "date": d,
-                "key": dk,
-                "bytes": int(rec["parquet_bytes"]),
-                "sha256": str(rec["parquet_sha256"]),
-                "binary_sha256": str(rec["binary_sha256"]),
-            })
-        if total_bytes > max_bytes:
-            raise RuntimeError(f"封存总字节 {total_bytes} 超出配额上限 {max_bytes}")
+            raise RuntimeError(f"无法封存 {self.prefix}：缺失 {len(missing)} 个分片（如 {missing[:5]}）")
+        _, owner_task = zone(self.prefix)
+        receipts_path = self.receipt_cache_dir / "s3_receipts.jsonl"
+        with receipts_path.open("wb") as f:
+            for k in payload_keys:
+                f.write(_encode_json(self.seen[k]) + b"\n")
 
-        keys_payload = _encode_json({
-            "schema": "t0fp.trackb.s3_keys.v1",
-            "prefix": self.prefix,
-            "identity": self.identity,
-            "date_count": len(self.days),
-            "total_bytes": total_bytes,
-            "keys": key_entries,
-        })
-        keys_sha = _sha256(keys_payload)
-        ledger_obj = {
-            "schema": "t0fp.trackb.s3_ledger.v1",
-            "prefix": self.prefix,
-            "identity": self.identity,
-            "sealed_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "date_count": len(self.days),
-            "first_date": self.days[0],
-            "last_date": self.days[-1],
-            "total_bytes": total_bytes,
-            "max_allowed_bytes": max_bytes,
-            "keys_sha256": keys_sha,
-            **extra_ledger,
-        }
-        assert_zero_security_codes(ledger_obj)
-        ledger_payload = _encode_json(ledger_obj)
-        self.store.create(self.prefix + "keys.json", keys_payload)
-        self.store.create(self.prefix + "ledger.json", ledger_payload)
+        if self.store.head(self.prefix + LEDGER) is None:
+            with tempfile.TemporaryDirectory(dir=work_dir) as tmp_raw:
+                staged = Path(tmp_raw) / "ledger"
+                subprocess.run(
+                    [
+                        _sys.executable,
+                        str(repo_root / "scripts/storage_lifecycle_cli.py"),
+                        "write-ledger",
+                        "--bucket", "wenjie",
+                        "--prefix", self.prefix,
+                        "--owner-task", owner_task,
+                        "--git-sha", git_revision,
+                        "--report-path", "PLAN/2026-12-22-dual-market-t0-first-principles-roadmap.md",
+                        "--consumer", "t0-fp-wave1-20261222",
+                        "--created-at", self.created_at,
+                        "--receipts", str(receipts_path),
+                        "--output", str(staged),
+                    ],
+                    cwd=repo_root,
+                    check=True,
+                )
+                keys_gz = (staged / KEYS).read_bytes()
+                ledger_obj = json.loads((staged / LEDGER).read_bytes())
+
+            validate_ledger(ledger_obj, "wenjie", self.prefix)
+            rows = key_rows(receipts_path.read_bytes(), self.prefix)
+            control_dir = Path.home() / ".local/state/sirui/runs"
+            with control_lock(control_dir) as control:
+                if receipt_path(control, "wenjie", self.prefix).parent.exists():
+                    raise RuntimeError("目标分区存在退役墓碑，禁止覆盖")
+                expected = verify_identity(self.store._ctrl, rows)
+                for sc in (KEYS, LEDGER):
+                    if self.store.head(self.prefix + sc) is not None:
+                        expected.append(self.prefix + sc)
+                verify_membership(self.store._ctrl, self.prefix, expected)
+                self.store.create(self.prefix + KEYS, keys_gz)
+                self.store.create(self.prefix + LEDGER, encoded(ledger_obj))
+
+        ledger_raw = self.store.get(self.prefix + LEDGER)
+        keys_raw = self.store.get(self.prefix + KEYS)
+        if ledger_raw is None or keys_raw is None:
+            raise RuntimeError("封存后回读 _ledger.json 或 _keys.jsonl.gz 失败")
+        ledger_doc = validate_ledger(json.loads(ledger_raw), "wenjie", self.prefix)
+        total_bytes = int(ledger_doc["bytes"])
+        if total_bytes > self.max_bytes:
+            raise RuntimeError(f"封存总字节 {total_bytes} 超出配额上限 {self.max_bytes}")
+        verify_membership(
+            self.store._ctrl,
+            self.prefix,
+            [*payload_keys, self.prefix + KEYS, self.prefix + LEDGER],
+        )
         self.sealed = True
         return {
             "sealed": True,
-            "already_sealed": False,
-            "ledger": ledger_obj,
-            "ledger_sha256": _sha256(ledger_payload),
-            "keys_sha256": keys_sha,
+            "ledger": ledger_doc,
+            "ledger_sha256": _sha256(ledger_raw),
+            "keys_sha256": _sha256(keys_raw),
             "total_bytes": total_bytes,
-            "object_count": len(key_entries),
+            "object_count": int(ledger_doc["objects"]),
         }
 
 
@@ -800,7 +870,12 @@ def run_xshe_phase1_pipeline(
     work_dir.mkdir(parents=True, exist_ok=True)
     tmp_bin_dir = work_dir / "tmp_phase1_bins"
     tmp_bin_dir.mkdir(exist_ok=True)
-    part = SealedDayPartition(store, XSHE_PANEL_S3_PREFIX, science_ident, days)
+    repo_root = Path(__file__).resolve().parents[2]
+    part = SealedDayPartition(
+        store, XSHE_PANEL_S3_PREFIX, science_ident, days,
+        receipt_cache_dir=work_dir / "phase1_day_receipts",
+        max_bytes=XSHE_PANEL_MAX_BYTES,
+    )
     part.inspect()
 
     pilot_out = work_dir / "xshe_phase1_pilot_receipt.json"
@@ -945,24 +1020,9 @@ def run_xshe_phase1_pipeline(
                         print(f"[Phase1] committed {done_cnt}/{len(pending)} (reused={reused}, elapsed={time.monotonic()-t_full0:.1f}s)", flush=True)
                 _fill()
 
-    all_day_metrics = [part.existing_by_day[d] for d in days if d in part.existing_by_day]
-    if part.sealed and not all_day_metrics:
-        # Read back receipts from S3 for already-sealed partition
-        all_day_metrics = [json.loads(store.get(part.receipt_key(d)) or b"{}") for d in days]
-    diag_agg = _aggregate_phase1_diagnostics(all_day_metrics)
-    seal_res = part.seal(
-        extra_ledger={
-            "market": "XSHE",
-            "boards": ["00", "300"],
-            "git_revision": git_revision,
-            "account_sql_limit": account_sql_limit(),
-            "day_lanes": FIXED_DAY_LANES,
-            "sql_workers": FIXED_SQL_WORKERS,
-            "max_roundtrip_abs_diff": 0.0,
-            "diagnostics_summary": diag_agg,
-        },
-        max_bytes=XSHE_PANEL_MAX_BYTES,
-    )
+    all_day_metrics = [part.existing_by_day[d] for d in days if d in part.existing_by_day and part.existing_by_day[d].get("diagnostics")]
+    diag_agg = _aggregate_phase1_diagnostics(all_day_metrics) if all_day_metrics else {}
+    seal_res = part.seal(work_dir=work_dir, git_revision=git_revision, repo_root=repo_root)
     xshg_after = verify_xshg_sealed_prefix_immutable(store)
     if account_sql_limit() != FIXED_ACCOUNT_SQL_LIMIT:
         raise RuntimeError(f"Phase 1 结束后 account_sql_limit 漂移: {account_sql_limit()}")
@@ -1032,7 +1092,12 @@ def run_xshe_phase2_pipeline(
     work_dir.mkdir(parents=True, exist_ok=True)
     tmp_bin_dir = work_dir / "tmp_phase2_bins"
     tmp_bin_dir.mkdir(exist_ok=True)
-    part = SealedDayPartition(store, XSHE_L2_S3_PREFIX, science_ident, days)
+    repo_root = Path(__file__).resolve().parents[2]
+    part = SealedDayPartition(
+        store, XSHE_L2_S3_PREFIX, science_ident, days,
+        receipt_cache_dir=work_dir / "phase2_day_receipts",
+        max_bytes=XSHE_L2_MAX_BYTES,
+    )
     part.inspect()
 
     pilot_out = work_dir / "xshe_phase2_pilot_receipt.json"
@@ -1178,27 +1243,13 @@ def run_xshe_phase2_pipeline(
                         print(f"[Phase2] committed {done_cnt}/{len(pending)} (reused={reused}, elapsed={time.monotonic()-t_full0:.1f}s)", flush=True)
                 _fill()
 
-    all_day_metrics = [part.existing_by_day[d] for d in days if d in part.existing_by_day]
-    if part.sealed and not all_day_metrics:
-        all_day_metrics = [json.loads(store.get(part.receipt_key(d)) or b"{}") for d in days]
-    diag_agg = _aggregate_phase2_diagnostics(all_day_metrics)
-    seal_res = part.seal(
-        extra_ledger={
-            "market": "XSHE",
-            "boards": ["00", "300"],
-            "git_revision": git_revision,
-            "account_sql_limit": account_sql_limit(),
-            "day_lanes": FIXED_DAY_LANES,
-            "sql_workers": FIXED_SQL_WORKERS,
-            "max_roundtrip_abs_diff": 0.0,
-            "diagnostics_summary": diag_agg,
-        },
-        max_bytes=XSHE_L2_MAX_BYTES,
-    )
+    all_day_metrics = [part.existing_by_day[d] for d in days if d in part.existing_by_day and part.existing_by_day[d].get("diagnostics")]
+    diag_agg = _aggregate_phase2_diagnostics(all_day_metrics) if all_day_metrics else {}
+    seal_res = part.seal(work_dir=work_dir, git_revision=git_revision, repo_root=repo_root)
 
     # Check combined Phase 1 + Phase 2 S3 byte budget (<= 7.5 GB, A12)
-    p1_ledger_raw = store.get(XSHE_PANEL_S3_PREFIX + "ledger.json")
-    p1_bytes = int(json.loads(p1_ledger_raw)["total_bytes"]) if p1_ledger_raw else 0
+    p1_ledger_raw = store.get(XSHE_PANEL_S3_PREFIX + "_ledger.json")
+    p1_bytes = int(json.loads(p1_ledger_raw)["bytes"]) if p1_ledger_raw else 0
     combined_bytes = p1_bytes + int(seal_res["total_bytes"])
     if combined_bytes > XSHE_COMBINED_MAX_BYTES:
         raise RuntimeError(f"Phase 1 + Phase 2 合计 S3 体积 {combined_bytes} 超出 7.5 GB 配额上限")

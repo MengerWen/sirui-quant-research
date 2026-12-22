@@ -996,8 +996,8 @@ def run_xshe_eval_v2(
     cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
 
     def _read_day_pair(d: str) -> tuple[str, pd.DataFrame, pd.DataFrame]:
-        p1_raw = store.get(f"{XSHE_PANEL_S3_PREFIX}date={d}.parquet")
-        p2_raw = store.get(f"{XSHE_L2_S3_PREFIX}date={d}.parquet")
+        p1_raw = store.get(f"{XSHE_PANEL_S3_PREFIX}{d}.parquet")
+        p2_raw = store.get(f"{XSHE_L2_S3_PREFIX}{d}.parquet")
         if p1_raw is None or p2_raw is None:
             raise FileNotFoundError(f"深市封存缺失 {d} Phase 1 或 Phase 2 分片")
         df1 = read_sealed_parquet_bytes(cat, p1_raw, day=d, source_label=f"xshe_p1_{d}").to_pandas()
@@ -1720,7 +1720,7 @@ def run_xshg_0sql_eval_v2(
     cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
 
     def _read_xshg_day(d: str) -> tuple[str, pd.DataFrame]:
-        raw = store.get(f"{XSHG_SEALED_PREFIX}date={d}.parquet")
+        raw = store.get(f"{XSHG_SEALED_PREFIX}{d}.parquet")
         if raw is None:
             raise FileNotFoundError(f"原沪市封存缺失 {d}")
         return d, read_xshg_v1_parquet_bytes(cat, raw, day=d).to_pandas()
