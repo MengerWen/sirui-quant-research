@@ -541,13 +541,22 @@ def test_r1_7_f5_1435_plus_15m_same_day_1456_unseal_and_trial_ledger(tmp_path: P
 
 def test_speed_gate_projection_sql_slots_2():
     metrics = [
-        {"date": PROBES[0], "wall_s": 5.2, "parquet_bytes": 2_400_000, "max_roundtrip_abs_diff": 0.0, "text_transport_verified": True},
-        {"date": PROBES[1], "wall_s": 4.9, "parquet_bytes": 2_200_000, "max_roundtrip_abs_diff": 0.0},
-        {"date": PROBES[2], "wall_s": 6.4, "parquet_bytes": 2_900_000, "max_roundtrip_abs_diff": 0.0},
+        {"date": PROBES[0], "wall_s": 21.43, "parquet_bytes": 4_861_655, "max_roundtrip_abs_diff": 0.0, "text_transport_verified": True},
+        {"date": PROBES[1], "wall_s": 18.67, "parquet_bytes": 4_656_402, "max_roundtrip_abs_diff": 0.0},
+        {"date": PROBES[2], "wall_s": 23.89, "parquet_bytes": 5_148_082, "max_roundtrip_abs_diff": 0.0},
     ]
-    proj = project_panel_speed(metrics, setup_s=2.0, batch_wall_s=11.5, aux_3d_s=0.2, day_lanes=2)
+    proj = project_panel_speed(metrics, setup_s=0.6, batch_wall_s=42.6, aux_3d_s=0.2, day_lanes=2)
     assert proj["passed"] is True
-    assert proj["graham_projected_425d_s"] <= 1500.0
-    assert proj["projected_max_bytes"] < 1_800_000_000
+    assert proj["ceiling_s"] == 5400.0
+    assert proj["max_allowed_bytes"] == 2_400_000_000
+    assert proj["graham_projected_425d_s"] <= 5400.0
+    assert proj["projected_max_bytes"] < 2_400_000_000
     assert proj["lossless_float32_verified"] is True
+    assert proj["physical_gate_basis"]["measured_425d_pure_transfer_floor_s"] == 4246.0
     assert_zero_security_codes(proj)
+
+    # 超出 5400s 或 2.4GB 时门禁必失败
+    too_slow = [dict(m, wall_s=30.0) for m in metrics]
+    assert project_panel_speed(too_slow, setup_s=0.6, batch_wall_s=60.0, aux_3d_s=0.2, day_lanes=2)["passed"] is False
+    too_large = [dict(m, parquet_bytes=6_000_000) for m in metrics]
+    assert project_panel_speed(too_large, setup_s=0.6, batch_wall_s=42.6, aux_3d_s=0.2, day_lanes=2)["passed"] is False

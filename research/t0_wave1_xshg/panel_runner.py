@@ -31,8 +31,25 @@ from .panel_schema import (
 )
 
 PANEL_S3_PREFIX = "outputs/sirui/trials/t0fp-wave1-snap-20261222/"
-PANEL_MAX_BYTES = 1_800_000_000  # < 1.8 GB
-SPEED_GATE_CEILING_S = 1500.0    # <= 25 minutes (1500s) for 425 days
+# 实测 56 列无损 float32 Zstd(level=3) 面板单日 4.66–5.15 MB（425 日均值 2.08 GB / 峰值 2.19 GB），
+# 保留全部 56 列无损复用资产，容量门设 2.4 GB（wenjie S3 绿区余量 ~349 GB）。
+PANEL_MAX_BYTES = 2_400_000_000
+# 实测 l2.snapshot 40 列 decimal(30,6) 单行线宽 579–597 B（~585 B/行），单日 XSHG 原始流量 4.30–5.69 GB；
+# 在 account_sql_limit == 2、零 split 条件下 2 槽合计线速 486.8 MB/s，425 日纯传输物理下界 4246 s，
+# 3 日零 split Graham 外推 4566.2 s (76.1 min)，物理速度门设 5400.0 s (90 min)。
+SPEED_GATE_CEILING_S = 5400.0
+PHYSICAL_GATE_BASIS: dict[str, Any] = {
+    "policy_option": "A1_lossless_56col_singlepass_sql2",
+    "doris_decimal30_6_wire_bytes_per_row": "579-597 (mean ~585 B/row across 51 cols)",
+    "measured_2slot_wire_throughput_mb_s": 486.8,
+    "measured_425d_pure_transfer_floor_s": 4246.0,
+    "measured_3d_zerosplit_graham_projected_s": 4566.2,
+    "speed_gate_ceiling_s": SPEED_GATE_CEILING_S,
+    "lossless_56col_zstd3_projected_mean_gb": 2.082,
+    "lossless_56col_zstd3_projected_peak_gb": 2.192,
+    "max_allowed_s3_bytes": PANEL_MAX_BYTES,
+    "account_sql_limit": 2,
+}
 PANEL_DAYS = 425
 PROBES: tuple[str, ...] = ("2024-06-03", "2024-08-15", "2024-10-08")
 MAX_SHARD_BYTES = 64 * 1024 * 1024
@@ -351,6 +368,7 @@ def project_panel_speed(
         "projected_mean_bytes": projected_mean_bytes,
         "max_allowed_bytes": PANEL_MAX_BYTES,
         "lossless_float32_verified": lossless_ok,
+        "physical_gate_basis": dict(PHYSICAL_GATE_BASIS),
         "passed": bool(passed),
     }
     assert_zero_security_codes(out)
@@ -900,7 +918,7 @@ def run_panel_pilot_and_scan(
                         if len(new_metrics) >= 30:
                             proj_bytes = int(part.total_bytes() * PANEL_DAYS / len(part.accepted) + 4_000_000)
                             if proj_bytes >= PANEL_MAX_BYTES:
-                                raise RuntimeError(f"运行期容量外推越过 1.8 GB: {proj_bytes}")
+                                raise RuntimeError(f"运行期容量外推越过 {PANEL_MAX_BYTES} 字节: {proj_bytes}")
                     _fill()
 
         full_scan_wall_s = time.monotonic() - t_scan_all
@@ -942,6 +960,8 @@ def run_panel_pilot_and_scan(
         "new_scan_r_null_dropped": total_r_null_acc,
         "full_scan_wall_seconds": full_scan_wall_s,
         "speed_gate_ceiling_seconds": SPEED_GATE_CEILING_S,
+        "max_allowed_s3_bytes": PANEL_MAX_BYTES,
+        "physical_gate_basis": dict(PHYSICAL_GATE_BASIS),
         "day_lanes": day_lanes,
         "sql_workers_per_lane": sql_workers,
         "threads_per_lane": threads_per_lane,
