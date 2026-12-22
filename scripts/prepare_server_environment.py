@@ -190,11 +190,30 @@ def _remove_tree_no_symlink(path):
     if not path.exists() and not path.is_symlink():
         return
     if path.is_symlink():
-        raise ValueError(f"pip 目录不能为符号链接：{path}")
+        raise ValueError(f"安装记录目录不能为符号链接：{path}")
     if path.is_dir():
         shutil.rmtree(path)
     else:
         path.unlink()
+
+
+def clean_incomplete_dist_infos(destination):
+    """清除 tmpfs 老化残留的缺失 METADATA 或 RECORD 的损坏安装目录。"""
+    if not destination.is_dir():
+        return
+    for dist_info in list(destination.glob("*.dist-info")):
+        if dist_info.is_symlink() or not (dist_info / "METADATA").is_file() or not (dist_info / "RECORD").is_file():
+            _remove_tree_no_symlink(dist_info)
+
+
+def editable_repo_root():
+    """共享本地环境的可编辑包优先绑定账户持久正式检出，避免绑定短期临时目录。"""
+    if Path.home().name in {"wenjie", "wangly"}:
+        canonical = Path.home() / "src/sirui-quant-research"
+        canonical_lock = canonical / "requirements/server-py314.lock"
+        if canonical_lock.is_file() and canonical_lock.read_bytes() == LOCK.read_bytes():
+            return canonical
+    return ROOT
 
 
 def bootstrap_pip(root, destination, python, read):
@@ -272,6 +291,7 @@ def build(root):
         packages = [line.split("==")[0] for line in LOCK.read_text().splitlines() if line and not line.startswith("#")]
         destination = environment / "lib/python3.14/site-packages"
         read = source_reader(root)
+        clean_incomplete_dist_infos(destination)
         bootstrap_pip(root, destination, python, read)
         cached = cache_runtime(Path.home() / "hdd-store/.venvs/sirui/lib/python3.14/site-packages",
                                destination, LOCK, packages=packages, budget_bytes=BUDGET,
@@ -280,9 +300,11 @@ def build(root):
                                repair_packages=STARTUP_PACKAGES)
         (root / "runtime_cache.json").write_text(json.dumps(cached, indent=2))
         (environment / "pip.conf").write_text(f"[global]\nindex-url = {INDEX}\n")
+        clean_incomplete_dist_infos(destination)
+        target_repo = editable_repo_root()
         for project in ("lv2_snapshot_workspace", "因子/lowlat", "因子/clusterlob", "因子/factor_lab", "因子/algobench"):
             subprocess.run([python, "-m", "pip", "install", "--no-deps", "--no-build-isolation", "--no-index",
-                            "--no-cache-dir", "--editable", str(ROOT / project)], check=True, stdout=sys.stderr, timeout=120)
+                            "--no-cache-dir", "--editable", str(target_repo / project)], check=True, stdout=sys.stderr, timeout=120)
         console_code = r'''
 import importlib.metadata as metadata, json, pathlib, re, sys
 scripts = pathlib.Path(sys.prefix) / 'bin'
@@ -308,7 +330,7 @@ pathlib.Path(sys.argv[1]).write_text(json.dumps(manifest, indent=2))
         subprocess.run([python, "-c", console_code, str(root / "console-scripts.json")], check=True, timeout=30)
         subprocess.run([python, "-m", "pip", "check"], check=True, stdout=sys.stderr, timeout=60)
         audit = root / "environment-audit.json"
-        subprocess.run([python, str(ROOT / "scripts/audit_server_environment.py"), "--repo-root", str(ROOT),
+        subprocess.run([python, str(ROOT / "scripts/audit_server_environment.py"), "--repo-root", str(target_repo),
                         "--expected-index-url", INDEX, "--output", str(audit)], check=True, timeout=180)
         if not runtime_healthy(environment, cached):
             raise ValueError("环境关键包文件或运行导入未通过验收")

@@ -93,6 +93,24 @@ def test_bootstrap_pip_cleans_broken_dist_info_before_uv_fallback(tmp_path, monk
     assert '--reinstall' in calls[0] and 'pip==26.1.2' in calls[0]
 
 
+def test_clean_incomplete_dist_infos_removes_missing_record_or_metadata(tmp_path):
+    destination = tmp_path / 'site-packages'
+    no_record = destination / 'lv2_snapshot_workspace-0.1.0.dist-info'
+    no_record.mkdir(parents=True)
+    (no_record / 'METADATA').write_bytes(b'Name: lv2-snapshot-workspace\n')
+    no_metadata = destination / 'algobench-0.1.0.dist-info'
+    no_metadata.mkdir(parents=True)
+    (no_metadata / 'RECORD').write_bytes(b'algobench/__init__.py,,\n')
+    complete = destination / 'numpy-1.0.dist-info'
+    complete.mkdir(parents=True)
+    (complete / 'METADATA').write_bytes(b'Name: numpy\n')
+    (complete / 'RECORD').write_bytes(b'numpy/__init__.py,,\n')
+    environment.clean_incomplete_dist_infos(destination)
+    assert not no_record.exists()
+    assert not no_metadata.exists()
+    assert complete.exists()
+
+
 def test_environment_build_satisfies_guard_contract(tmp_path):
     arguments = environment.guard_arguments(tmp_path)
     parsed = _build_parser().parse_args(arguments)
