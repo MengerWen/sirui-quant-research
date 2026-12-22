@@ -302,17 +302,17 @@ inline std::size_t width(Pool pool, View table) {
     const U budget = table=="order" ? 390000 :
                      table=="trade" ? 560000 :
                      table=="cancel" ? 1150000 :
-                     table=="cutoff_order" ? 3'400'000ULL :
-                     table=="cutoff_trade" ? 4'800'000ULL :
-                     table=="cutoff_cancel" ? 9'000'000ULL :
+                     table=="cutoff_order" ? 3'550'000ULL :
+                     table=="cutoff_trade" ? 6'200'000ULL :
+                     table=="cutoff_cancel" ? 21'000'000ULL :
                      table=="etf_snapshot" ? 52ULL*1024*1024 :
                      table=="snapshot_clock" ? 54ULL*1024*1024 :
                      table=="snapshot_book" ? 50ULL*1024*1024 :
                      table=="snapshot_panel" ? 52ULL*1024*1024 : 48ULL*1024*1024;
     const std::size_t cap = table=="snapshot_book" ? 300 :
-                            table=="cutoff_cancel" ? 900 :
-                            table=="cutoff_trade" ? 650 :
-                            table=="cutoff_order" ? 450 :
+                            table=="cutoff_cancel" ? 1600 :
+                            table=="cutoff_trade" ? 900 :
+                            table=="cutoff_order" ? 600 :
                             table=="etf_snapshot" ? 64 :
                             table=="cancel" ? 160 :
                             table=="snapshot_clock" ? 128 :

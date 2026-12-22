@@ -111,87 +111,113 @@ Json collect_day_cutoff_l2(const doris::ResearchGateway& gateway, const std::str
     for (const auto& item : inputs) stocks.push_back(item.stock);
     const Pool full_pool(stocks);
 
-    // Partition into adaptive code-range batches sized to cutoff_order budget (~300-450 stocks/batch).
-    std::vector<std::pair<std::size_t, std::size_t>> batches;
-    for (std::size_t offset = 0; offset < full_pool.size();) {
-        const auto n = width(full_pool.subspan(offset), "cutoff_order");
-        batches.emplace_back(offset, n);
-        offset += n;
-    }
+    // Partition each table independently to its own 64 MiB adaptive code-range page budget
+    // so trade (~2x wider) and cancel (~5x wider) avoid unnecessary query round-trips.
+    auto make_batches = [&](View tbl) {
+        std::vector<std::pair<std::size_t, std::size_t>> b;
+        for (std::size_t offset = 0; offset < full_pool.size();) {
+            const auto n = width(full_pool.subspan(offset), tbl);
+            b.emplace_back(offset, n);
+            offset += n;
+        }
+        return b;
+    };
+    const auto ord_batches = make_batches("cutoff_order");
+    const auto trd_batches = make_batches("cutoff_trade");
+    const auto can_batches = make_batches("cutoff_cancel");
 
+    Buffers<CutoffL2Event> ord_bufs(full_pool.size());
+    Buffers<CutoffL2Event> trd_bufs(full_pool.size());
+    Buffers<CutoffL2Event> can_bufs(full_pool.size());
     std::vector<std::vector<CutoffL2Row>> per_stock_rows(full_pool.size());
     std::vector<CutoffL2Diag> per_stock_diag(full_pool.size());
 
-    std::atomic_size_t next_batch{};
-    std::atomic_bool stopped{};
     const int lanes = std::max(1, std::min(sql_workers, threads));
     const int workers = std::max(1, std::min(8, threads / lanes));
     const int ord_from_s = static_cast<int>(decision_cutoffs.front() / sec) - 75;
     const int trd_from_s = static_cast<int>(decision_cutoffs.front() / sec) - 60;
     const int all_to_s = static_cast<int>(decision_cutoffs.back() / sec);
 
-    auto run_lane = [&]() -> Json {
-        Metrics m_ord{}, m_trd{}, m_can{};
-        try {
-            while (!stopped.load()) {
-                const auto b_idx = next_batch.fetch_add(1);
-                if (b_idx >= batches.size()) break;
-                const auto [base_off, count] = batches[b_idx];
-                const Pool sub_pool = full_pool.subspan(base_off, count);
-
-                Buffers<CutoffL2Event> ord_bufs(count);
-                Buffers<CutoffL2Event> trd_bufs(count);
-                Buffers<CutoffL2Event> can_bufs(count);
-
-                load<CutoffL2Event>(gateway, day, "cutoff_order", sub_pool,
-                                    std::span(ord_bufs), m_ord, workers, ord_from_s, all_to_s);
-                load<CutoffL2Event>(gateway, day, "cutoff_trade", sub_pool,
-                                    std::span(trd_bufs), m_trd, workers, trd_from_s, all_to_s);
-                load<CutoffL2Event>(gateway, day, "cutoff_cancel", sub_pool,
-                                    std::span(can_bufs), m_can, workers, trd_from_s, all_to_s);
-
-                const auto reduce_t0 = Time::now();
-                std::atomic_size_t local_idx{};
-                auto reduce_worker = [&]() {
-                    for (;;) {
-                        const auto i = local_idx.fetch_add(1);
-                        if (i >= count) return;
-                        const std::size_t g_idx = base_off + i;
-                        const auto& inp = inputs[g_idx];
-                        auto& out_vec = per_stock_rows[g_idx];
-                        out_vec.reserve(n_decision_cutoffs);
-                        extract_stock_cutoff_l2(inp.stock, static_cast<std::uint32_t>(g_idx),
-                                                inp.halted, ord_bufs[i], trd_bufs[i], can_bufs[i],
-                                                out_vec, per_stock_diag[g_idx]);
-                        std::vector<CutoffL2Event>().swap(ord_bufs[i]);
-                        std::vector<CutoffL2Event>().swap(trd_bufs[i]);
-                        std::vector<CutoffL2Event>().swap(can_bufs[i]);
-                    }
-                };
-                std::vector<std::future<void>> helpers;
-                for (int w = 1; w < workers; ++w)
-                    helpers.push_back(std::async(std::launch::async, reduce_worker));
-                reduce_worker();
-                for (auto& h : helpers) h.get();
-                m_ord.reduce_s += elapsed(reduce_t0);
+    auto load_table = [&](View tbl, const std::vector<std::pair<std::size_t, std::size_t>>& batches,
+                          Buffers<CutoffL2Event>& dst_bufs, int from_s) -> Metrics {
+        std::atomic_size_t next_b{};
+        std::atomic_bool stopped{};
+        auto lane_fn = [&]() -> Metrics {
+            Metrics m{};
+            try {
+                while (!stopped.load()) {
+                    const auto bi = next_b.fetch_add(1);
+                    if (bi >= batches.size()) break;
+                    const auto [off, cnt] = batches[bi];
+                    load<CutoffL2Event>(gateway, day, tbl, full_pool.subspan(off, cnt),
+                                        std::span(dst_bufs).subspan(off, cnt), m, workers, from_s, all_to_s);
+                }
+            } catch (...) {
+                stopped.store(true);
+                throw;
             }
-        } catch (...) {
-            stopped.store(true);
-            throw;
-        }
-        return {
-            {"order", telemetry_json(m_ord)},
-            {"trade", telemetry_json(m_trd)},
-            {"cancel", telemetry_json(m_can)},
+            return m;
         };
+        std::vector<std::future<Metrics>> futs;
+        for (int l = 1; l < lanes; ++l) futs.push_back(std::async(std::launch::async, lane_fn));
+        Metrics tot = lane_fn();
+        for (auto& f : futs) {
+            const auto sub = f.get();
+            tot.sql.query_count += sub.sql.query_count;
+            tot.sql.read_rows += sub.sql.read_rows;
+            tot.sql.bytes_read += sub.sql.bytes_read;
+            tot.sql.max_completed_query_rows = std::max(tot.sql.max_completed_query_rows, sub.sql.max_completed_query_rows);
+            tot.sql.max_completed_query_bytes = std::max(tot.sql.max_completed_query_bytes, sub.sql.max_completed_query_bytes);
+            tot.sql.sql_first_byte_seconds += sub.sql.sql_first_byte_seconds;
+            tot.sql.transfer_after_first_byte_seconds += sub.sql.transfer_after_first_byte_seconds;
+            tot.sql.sql_lock_wait_seconds += sub.sql.sql_lock_wait_seconds;
+            tot.sql.trading_window_wait_seconds += sub.sql.trading_window_wait_seconds;
+            tot.sql.dispatch_wait_seconds += sub.sql.dispatch_wait_seconds;
+            tot.sql.drain_seconds += sub.sql.drain_seconds;
+            tot.parse_s += sub.parse_s;
+            tot.splits += sub.splits;
+            tot.retained += sub.retained;
+            tot.max_stock_rows = std::max(tot.max_stock_rows, sub.max_stock_rows);
+        }
+        return tot;
     };
 
+    Metrics m_ord = load_table("cutoff_order", ord_batches, ord_bufs, ord_from_s);
+    Metrics m_trd = load_table("cutoff_trade", trd_batches, trd_bufs, trd_from_s);
+    Metrics m_can = load_table("cutoff_cancel", can_batches, can_bufs, trd_from_s);
+
+    const auto reduce_t0 = Time::now();
+    std::atomic_size_t next_stock{};
+    auto reduce_worker = [&]() {
+        for (;;) {
+            const auto g_idx = next_stock.fetch_add(1);
+            if (g_idx >= full_pool.size()) return;
+            const auto& inp = inputs[g_idx];
+            auto& out_vec = per_stock_rows[g_idx];
+            out_vec.reserve(n_decision_cutoffs);
+            extract_stock_cutoff_l2(inp.stock, static_cast<std::uint32_t>(g_idx),
+                                    inp.halted, ord_bufs[g_idx], trd_bufs[g_idx], can_bufs[g_idx],
+                                    out_vec, per_stock_diag[g_idx]);
+            std::vector<CutoffL2Event>().swap(ord_bufs[g_idx]);
+            std::vector<CutoffL2Event>().swap(trd_bufs[g_idx]);
+            std::vector<CutoffL2Event>().swap(can_bufs[g_idx]);
+        }
+    };
+    const int red_threads = std::max(1, std::min(8, threads));
+    std::vector<std::future<void>> helpers;
+    for (int w = 1; w < red_threads; ++w)
+        helpers.push_back(std::async(std::launch::async, reduce_worker));
+    reduce_worker();
+    for (auto& h : helpers) h.get();
+    m_ord.reduce_s = elapsed(reduce_t0);
+
     auto telemetry_rows = Json::array();
-    std::vector<std::future<Json>> extra_lanes;
-    for (int l = 1; l < lanes; ++l)
-        extra_lanes.push_back(std::async(std::launch::async, run_lane));
-    telemetry_rows.push_back(run_lane());
-    for (auto& f : extra_lanes) telemetry_rows.push_back(f.get());
+    telemetry_rows.push_back({
+        {"order", telemetry_json(m_ord)},
+        {"trade", telemetry_json(m_trd)},
+        {"cancel", telemetry_json(m_can)},
+    });
+    const std::size_t batches_total = ord_batches.size() + trd_batches.size() + can_batches.size();
 
     CutoffL2Diag total_diag{};
     std::size_t total_rows = 0;
@@ -233,7 +259,7 @@ Json collect_day_cutoff_l2(const doris::ResearchGateway& gateway, const std::str
     return {
         {"date", day},
         {"stocks", full_pool.size()},
-        {"batches", batches.size()},
+        {"batches", batches_total},
         {"cutoff_l2_rows", merged.size()},
         {"row_bytes", sizeof(CutoffL2Row)},
         {"binary_bytes", byte_len},

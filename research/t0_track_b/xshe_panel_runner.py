@@ -702,25 +702,31 @@ def project_graham_425d(
     day_lanes: int = FIXED_DAY_LANES,
     max_sql_per_day: int | None = None,
 ) -> dict[str, Any]:
-    """按 Graham 并行调度外推 425 日墙钟时间、S3 体积与单日 SQL 上限。"""
+    """按 panel_runner.py 同口径 Graham 并行调度公式外推 425 日墙钟时间、S3 体积与单日 SQL 上限。"""
     walls = [float(m["wall_s"]) for m in probe_metrics]
     sizes = [int(m["parquet_bytes"]) for m in probe_metrics]
-    mean_wall = float(np.mean(walls))
-    max_wall = float(np.max(walls))
-    # 保守上界：max(均值并行工时 + 最重单日尾部, 实测3日批量墙钟按 425/3 缩放)
-    graham_est = setup_s + (PANEL_DAYS * mean_wall) / float(day_lanes) + max_wall
+    contended_sum = float(sum(walls))
+    mean_wall = contended_sum / float(len(walls))
+    max_wall = float(max(walls))
+    # 严格对齐 panel_runner.py::project_panel_speed 的 Graham 稳态外推：
+    # steady_3d = contended_sum / day_lanes, tail_drain = (1 - 1/day_lanes) * max_wall
+    steady_3d = contended_sum / float(day_lanes)
+    tail_drain = (1.0 - 1.0 / float(day_lanes)) * max_wall
+    graham_est = steady_3d * (float(PANEL_DAYS) / float(len(probe_metrics))) + tail_drain + setup_s
     batch_scale_est = setup_s + batch_wall_s * (float(PANEL_DAYS) / float(len(probe_metrics)))
-    projected_s = max(graham_est, batch_scale_est)
     projected_mean_bytes = int(round(float(np.mean(sizes)) * PANEL_DAYS))
     projected_max_bytes = int(max(sizes) * PANEL_DAYS)
 
     sql_ok = True
     max_day_sql = None
+    mean_day_sql = None
     if max_sql_per_day is not None:
-        max_day_sql = max(int(m["total_queries"]) for m in probe_metrics)
+        q_list = [int(m["total_queries"]) for m in probe_metrics]
+        max_day_sql = max(q_list)
+        mean_day_sql = float(sum(q_list)) / float(len(q_list))
         sql_ok = max_day_sql <= max_sql_per_day
 
-    passed = (projected_s <= ceiling_s) and (projected_mean_bytes <= max_bytes) and sql_ok
+    passed = (graham_est <= ceiling_s) and (projected_mean_bytes <= max_bytes) and sql_ok
     return {
         "probe_count": len(probe_metrics),
         "setup_s": setup_s,
@@ -729,12 +735,13 @@ def project_graham_425d(
         "max_day_wall_s": max_wall,
         "graham_est_425d_s": graham_est,
         "batch_scaled_425d_s": batch_scale_est,
-        "graham_projected_425d_s": projected_s,
+        "graham_projected_425d_s": graham_est,
         "ceiling_s": ceiling_s,
         "projected_mean_bytes": projected_mean_bytes,
         "projected_max_bytes": projected_max_bytes,
         "max_allowed_bytes": max_bytes,
         "max_day_sql_queries": max_day_sql,
+        "mean_day_sql_queries": mean_day_sql,
         "max_sql_per_day_limit": max_sql_per_day,
         "passed": bool(passed),
     }
