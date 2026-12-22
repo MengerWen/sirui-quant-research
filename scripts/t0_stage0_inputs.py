@@ -118,6 +118,10 @@ def l1(day, market, table):
     return _l1_cached(day, market, table)
 
 
+def _fmt_price(value):
+    return value if value in ('NULL', '\\N') else f'{float(value):.6f}'
+
+
 def prepare(day, family, index):
     rows, pairs, expected = [], {}, defaultdict(lambda: [0,0,0])
     for market in (('XSHG','XSHE') if family=='snapshot' else ('XSHG',)):
@@ -139,7 +143,7 @@ def prepare(day, family, index):
             totals[0] += 1
             totals[1] += flag
             totals[2] += trades
-            rows.append(dict(code=code,trades=trades,up=up,down=down,st=flag,pool=pool))
+            rows.append(dict(code=code,trades=trades,up=_fmt_price(up),down=_fmt_price(down),st=flag,pool=pool))
         require(any(k.startswith(market+'.') for k in expected), 'empty target market')
     request = encode(dict(date=day,stocks=sorted(rows,key=lambda x:x['code'])))
     return request, {k:tuple(v) for k,v in expected.items()}, pairs

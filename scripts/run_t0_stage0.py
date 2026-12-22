@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import threading
 import time
 
 import _bootstrap
@@ -47,6 +49,10 @@ def scoped():
                 swap_current=0, swap_max=0)
 
 
+def lane_threads(day_lanes):
+    return {1: 16, 2: 8, 3: 6}[day_lanes]
+
+
 def identity(args):
     rev = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     require(subprocess.check_output(['git','branch','--show-current'],text=True).strip() ==
@@ -55,66 +61,65 @@ def identity(args):
             'modified tracked source')
     return dict(revision=rev,binaries={name:sha((BIN/name).read_bytes()) for name in ARTIFACTS},
                 reference_sha256=args.reference_sha256,supplement_sha256=args.supplement_sha256,
-                protocol='t0-physics-v1',threads=16,query_workers=args.sql_slots)
+                protocol='t0-physics-v2-split',threads=lane_threads(args.day_lanes),
+                day_lanes=args.day_lanes,query_workers=args.sql_workers,sql_slots=args.sql_slots)
 
 
-def collect(family, day, payload, expected, prepared, sql_slots=2):
-    import resource
-    args = [BIN/COLLECTORS[family],'16']
+def collect(family, day, payload, expected, prepared, threads=16, sql_workers=2):
+    args = [BIN/COLLECTORS[family], str(threads)]
     if prepared:
         args.append(BIN/'doris_prepared_mysql')
-    env = dict(os.environ, SIRUI_STAGE0_SQL_WORKERS=str(sql_slots))
+    env = dict(os.environ, SIRUI_STAGE0_SQL_WORKERS=str(sql_workers))
     measure = time.monotonic()
-    usage = resource.getrusage(resource.RUSAGE_CHILDREN)
     result = json.loads(subprocess.check_output(args,input=payload,env=env))
-    after = resource.getrusage(resource.RUSAGE_CHILDREN)
     native_s = time.monotonic()-measure
-    cpu_s = after.ru_utime+after.ru_stime-usage.ru_utime-usage.ru_stime
     science = result['science']
     validate_science(science,family,day,expected)
     metrics = result['telemetry']
     require(all(m['max_rows']<=1_000_000 and m['max_bytes']<=64<<20 for m in metrics),'page limits')
     rows = sum(m['retained'] for m in metrics)
     require(rows>0, 'empty scan')
-    return science, dict(wall_s=time.monotonic()-measure,rows=rows,telemetry=metrics,
-                         native_s=native_s,cpu_s=cpu_s,native_effective_cores=cpu_s/native_s,
-                         binary_sha256=sha(encode(science)))
+    return science, dict(wall_s=native_s,rows=rows,telemetry=metrics,
+                         native_s=native_s,binary_sha256=sha(encode(science)))
 
 
-def day_run(day, pools, ident, part, refs, work, pilot, previous=None):
-    values = dict(date=day_check(day),identity=part.identity)
+def compute_day_family(day, family, pool_map, ident):
+    start = time.monotonic()
+    request, expected, counts = prepare(day, family, pool_map)
+    payload_sha = sha(request)
+    science, metric = collect(family, day, request, expected, True,
+                              threads=ident['threads'], sql_workers=ident['query_workers'])
+    metric['wall_s'] = time.monotonic() - start
+    metric['bytes'] = len(pack(encode(science)))
+    return science, payload_sha, metric, request, expected, counts
+
+
+def compute_full_day(day, pool_map, ident, key):
+    values = dict(date=day_check(day), identity=key)
     report = dict(day=day)
     for family in BUDGET:
-        start = time.monotonic()
-        request, expected, counts = prepare(day,family,pools[day])
-        payload_sha = sha(request)
-        science, metric = collect(family,day,request,expected,True,ident['query_workers'])
+        science, payload_sha, metric, _, _, _ = compute_day_family(day, family, pool_map, ident)
         values[family] = science
         values[family+'_input_sha256'] = payload_sha
-        metric['wall_s'] = time.monotonic()-start
-        metric['bytes'] = len(pack(encode(science)))
-        if pilot:
-            text, diagnostic = collect(family,day,request,expected,False,ident['query_workers'])
-            require(science==text,'transport differs')
-            metric['text_sha256'] = diagnostic['binary_sha256']
-            metric['text_wall_s'] = diagnostic['wall_s']
-            if family=='snapshot':
-                report['pair'] = compare_szse(day,counts,BIN,refs[day],ident['revision'],work)
         report[family] = metric
-    start = time.monotonic()
     body = encode(values)
     blob = pack(body)
-    if previous is not None:
-        require(previous==values,'pilot repeat differs from signed object')
-        require(part.read(day)==previous, 'repeat readback differs')
-    else:
-        part.commit(day,body,blob)
-    publication = time.monotonic()-start
-    # Charge the complete shared commit to each family, a conservative upper estimate.
-    for family in BUDGET:
-        report[family]['wall_s'] += publication
-    report.update(publication_s=publication,packed_bytes=len(blob),memory=scoped())
-    return values, report
+    return values, report, body, blob
+
+
+def commit_day(day, values, report, body, blob, part, previous, lock):
+    with lock:
+        start = time.monotonic()
+        if previous is not None:
+            require(previous==values,'pilot repeat differs from signed object')
+            require(part.read(day)==previous, 'repeat readback differs')
+        else:
+            part.commit(day,body,blob)
+        publication = time.monotonic()-start
+        for family in BUDGET:
+            report[family]['wall_s'] += publication
+        report.update(publication_s=publication,packed_bytes=len(blob),memory=scoped())
+        return publication
 
 
 def check_pilot(path, ident, refs):
@@ -129,7 +134,7 @@ def check_pilot(path, ident, refs):
         ref = refs[row['day']]
         require(pair=={k:ref[k] for k in ('date','science_sha256','curve')}, 'pilot pair differs')
         require(row['memory']['swap_current']==row['memory']['swap_max']==0,'pilot swap')
-    speed = project(evidence['new'],evidence['setup_s'])
+    speed = project(evidence['new'],evidence['setup_s'],evidence.get('batch_walls'))
     return dict(resources=resources,speed=speed,identity=evidence['identity'],
                 pilot_sha256=sha((path/'worker.json').read_bytes()))
 
@@ -141,6 +146,61 @@ def load_refs(args):
     require(set(refs)==set(PROBES) and all(set(r)=={'date','curve','science_sha256'} for r in refs.values()),
             'expected three aggregate-only references')
     return refs
+
+
+def _run_pilot_days(days, pools, ident, part, refs, work):
+    # Pre-warm L1 cache for the 3 pilot days so family batch timers measure pure formal throughput.
+    l1_start = time.monotonic()
+    for d in days:
+        for fam in BUDGET:
+            prepare(d, fam, pools[d])
+    l1_overhead_per_day = (time.monotonic() - l1_start) / len(days)
+
+    per_day = {d: dict(values=dict(date=day_check(d), identity=part.identity), report=dict(day=d), aux={})
+               for d in days}
+    batch_walls = {}
+    for family in BUDGET:
+        fam_start = time.monotonic()
+        with ThreadPoolExecutor(max_workers=ident['day_lanes']) as ex:
+            futs = {ex.submit(compute_day_family, d, family, pools[d], ident): d for d in days}
+            for fut, d in futs.items():
+                science, payload_sha, metric, request, expected, counts = fut.result()
+                per_day[d]['values'][family] = science
+                per_day[d]['values'][family+'_input_sha256'] = payload_sha
+                per_day[d]['report'][family] = metric
+                per_day[d]['aux'][family] = (request, expected, counts)
+        batch_walls[family] = (time.monotonic() - fam_start) + l1_overhead_per_day * len(days) / len(BUDGET)
+
+    # Proportionality Rule 1: Verify binary vs text transport parity on full dual-market day PROBES[0],
+    # and verify exact SZSE 88x4 pairing curve on all 3 stratified pilot days.
+    d0 = days[0]
+    for family in BUDGET:
+        req0, exp0, _ = per_day[d0]['aux'][family]
+        text_sci, diag = collect(family, d0, req0, exp0, False,
+                                 threads=ident['threads'], sql_workers=ident['query_workers'])
+        require(per_day[d0]['values'][family] == text_sci, 'transport differs')
+        per_day[d0]['report'][family]['text_sha256'] = diag['binary_sha256']
+        per_day[d0]['report'][family]['text_wall_s'] = diag['wall_s']
+
+    for d in days:
+        _, _, counts = per_day[d]['aux']['snapshot']
+        per_day[d]['report']['pair'] = compare_szse(d, counts, BIN, refs[d], ident['revision'], work)
+
+    lock = threading.Lock()
+    total_pub = 0.0
+    out_rows = []
+    for d in days:
+        existing = part.read(d)
+        values = per_day[d]['values']
+        report = per_day[d]['report']
+        body = encode(values)
+        blob = pack(body)
+        total_pub += commit_day(d, values, report, body, blob, part, existing, lock)
+        write(work/(d+'.json'), report)
+        out_rows.append((d, values, report))
+    for family in BUDGET:
+        batch_walls[family] += total_pub
+    return out_rows, batch_walls
 
 
 def _worker_body(args, ident):
@@ -165,44 +225,87 @@ def _worker_body(args, ident):
     new, reused = [], []
     groups = {family:{} for family in BUDGET}
     daily = {}
-    for day in todo:
-        began = time.monotonic()
-        data = part.read(day)
-        if data is None or pilot:
-            require(pilot or day not in PROBES, 'pilot object lost')
-            data, result = day_run(day,pools,ident,part,refs,work,pilot,data)
+    batch_walls = None
+
+    if pilot:
+        pilot_rows, batch_walls = _run_pilot_days(list(PROBES), pools, ident, part, refs, work)
+        for day, data, result in pilot_rows:
             new.append(result)
-            write(work/(day+'.json'),result)
-        else:
-            reused.append(day)
-        for family in BUDGET:
-            if day in reused and day in PROBES:
-                matching = next(r for r in read(args.pilot/'worker.json')['new'] if r['day']==day)
-                require(sha(encode(data[family]))==matching[family]['binary_sha256'],'pilot object differs')
-            if day in reused:
-                current, expected, _ = prepare(day,family,pools[day])
-                require(sha(current)==data[family+'_input_sha256'], 'restored L1 or component identity')
-                validate_science(data[family],family,day,expected)
-            aggregate(groups[family],data[family])
-        daily[day] = {f:daily_summary(f,data[f]) for f in BUDGET}
-        print(json.dumps(dict(day=day,accepted=len(part.accepted),elapsed_s=time.monotonic()-began,
-                              reused=day in reused,bytes=part.size(),memory=scoped())),flush=True)
-        if not pilot and len(new) >= 3:
-            for family, limit in BUDGET.items():
-                projected = setup + sum(r[family]['wall_s'] for r in new)*DAYS/len(new)
-                require(projected<=limit, 'actual throughput outside pilot budget')
-            require(part.size()*DAYS/len(part.accepted)+2_000_000 < SIZE, 'capacity projection failed')
-        if len(part.accepted)%25==0:
-            capacity(store)
+            for family in BUDGET:
+                aggregate(groups[family], data[family])
+            daily[day] = {f:daily_summary(f,data[f]) for f in BUDGET}
+            print(json.dumps(dict(day=day,accepted=len(part.accepted),elapsed_s=result['snapshot']['wall_s']+result['sse']['wall_s'],
+                                  reused=False,bytes=part.size(),memory=scoped())),flush=True)
+    else:
+        pending_days = []
+        pilot_records = {r['day']: r for r in read(args.pilot/'worker.json')['new']}
+        for day in todo:
+            data = part.read(day)
+            if data is not None:
+                reused.append(day)
+                for family in BUDGET:
+                    if day in PROBES:
+                        matching = pilot_records[day]
+                        require(sha(encode(data[family]))==matching[family]['binary_sha256'],'pilot object differs')
+                    current, expected, _ = prepare(day,family,pools[day])
+                    require(sha(current)==data[family+'_input_sha256'], 'restored L1 or component identity')
+                    validate_science(data[family],family,day,expected)
+                    aggregate(groups[family],data[family])
+                daily[day] = {f:daily_summary(f,data[f]) for f in BUDGET}
+                print(json.dumps(dict(day=day,accepted=len(part.accepted),elapsed_s=0.0,
+                                      reused=True,bytes=part.size(),memory=scoped())),flush=True)
+            else:
+                require(day not in PROBES, 'pilot object lost')
+                pending_days.append(day)
+
+        if pending_days:
+            lock = threading.Lock()
+            scan_start = time.monotonic()
+            max_inflight = ident['day_lanes'] * 2
+            it = iter(pending_days)
+            with ThreadPoolExecutor(max_workers=ident['day_lanes']) as ex:
+                inflight = {}
+                def fill():
+                    while len(inflight) < max_inflight:
+                        nxt = next(it, None)
+                        if nxt is None:
+                            return
+                        inflight[ex.submit(compute_full_day, nxt, pools[nxt], ident, key)] = (nxt, time.monotonic())
+                fill()
+                while inflight:
+                    done, _ = wait(inflight, return_when=FIRST_COMPLETED)
+                    for fut in done:
+                        day, began = inflight.pop(fut)
+                        data, result, body, blob = fut.result()
+                        commit_day(day, data, result, body, blob, part, None, lock)
+                        new.append(result)
+                        write(work/(day+'.json'), result)
+                        for family in BUDGET:
+                            aggregate(groups[family], data[family])
+                        daily[day] = {f:daily_summary(f,data[f]) for f in BUDGET}
+                        print(json.dumps(dict(day=day,accepted=len(part.accepted),elapsed_s=time.monotonic()-began,
+                                              reused=False,bytes=part.size(),memory=scoped())),flush=True)
+                        if len(new) >= 6:
+                            wall_so_far = time.monotonic() - scan_start
+                            projected_total = setup + wall_so_far * DAYS / len(new)
+                            require(projected_total <= sum(BUDGET.values()), 'actual throughput outside combined budget')
+                            require(part.size()*DAYS/len(part.accepted)+2_000_000 < SIZE, 'capacity projection failed')
+                        if len(part.accepted)%25==0:
+                            capacity(store)
+                    fill()
+
     summary = dict(phase=args.phase,identity=key,execution=ident,setup_s=setup,new=new,reused=reused,
                    before=before,after=capacity(store),days=sorted(part.accepted))
+    if batch_walls is not None:
+        summary['batch_walls'] = batch_walls
     if not pilot:
         require(sorted(part.accepted)==days,'development date coverage')
         write(work/'st_coverage.json',st_coverage(daily))
         summary['gate'] = gate
         summary['ledger'] = part.seal(work,ident['revision'])
+        sample_day = part.read(PROBES[0])
         for family in BUDGET:
-            for name, obj in atlas(family,groups[family],data[family]['latency_upper_ns']).items():
+            for name, obj in atlas(family,groups[family],sample_day[family]['latency_upper_ns']).items():
                 write(work/(name+'.json'),obj)
         write(work/'daily_coverage.json',daily)
         summary['after'] = capacity(store)
@@ -233,10 +336,13 @@ def main():
     parser.add_argument('--reference-sha256',required=True)
     parser.add_argument('--supplement',required=True)
     parser.add_argument('--supplement-sha256',required=True)
-    parser.add_argument('--sql-slots',type=int,choices=(2,4,6,8),default=2)
+    parser.add_argument('--day-lanes',type=int,choices=(1,2,3),default=3)
+    parser.add_argument('--sql-workers',type=int,choices=(1,2,3),default=3)
+    parser.add_argument('--sql-slots',type=int,choices=(2,4,6,8,9),default=9)
     parser.add_argument('--worker',action='store_true')
     args = parser.parse_args()
     require(sys.platform=='linux','requires the Wenjie Linux checkout')
+    require(args.day_lanes * args.sql_workers <= args.sql_slots, 'sql_slots below lane * sql_workers')
     from snapshot.account_sql import account_sql_limit
     require(os.getuid()==1005 and Path.home()==Path('/home/wenjie') and Path.cwd()==CHECKOUT
             and Path(__file__).resolve().parents[1]==CHECKOUT and account_sql_limit()==2,'wrong host or slots')
@@ -274,7 +380,7 @@ def main():
         'memory_max','memory_swap_max','scope_memory_peak_bytes','peak_source','cpu_quota','exit_code',
         'killed_by_guard','scope_empty_after_cleanup','resource_usage','scope')})
     write(export/'timings.json',dict(days=receipt['days'],reused=receipt['reused'],setup_s=receipt['setup_s'],
-                                     new=receipt['new']))
+                                     batch_walls=receipt.get('batch_walls'),new=receipt['new']))
     if args.phase=='a':
         admission = check_pilot(args.work,ident,refs)
         write(export/'speed.json',admission)

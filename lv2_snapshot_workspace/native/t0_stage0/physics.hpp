@@ -90,7 +90,7 @@ inline I timestamp(View s, View day, bool receive = false) {
 
 inline std::string clock_text(I seconds) {
     require(seconds >= 0 && seconds < 86400, "invalid seconds");
-    char out[16];
+    char out[32];
     std::snprintf(out, sizeof(out), "%02d:%02d:%02d", int(seconds/3600), int(seconds/60%60), int(seconds%60));
     return out;
 }
@@ -169,6 +169,21 @@ struct Snapshot {
     bool operator==(const Snapshot&) const = default;
 };
 
+struct SnapshotClock {
+    I e{}, r{};
+    std::array<I,2> cancel{};
+    I turnover = missing, volume = missing;
+    bool official{};
+    bool operator==(const SnapshotClock&) const = default;
+};
+
+struct SnapshotBook {
+    I e{};
+    std::array<I,2> total_qty{missing,missing};
+    std::array<Ladder,2> levels{};
+    bool operator==(const SnapshotBook&) const = default;
+};
+
 struct Sweep {
     std::array<U,5> count{}, cost{}, insufficient{}, matched_cost{};
     U known{}, empty{}, unknown{}, locked{};
@@ -210,5 +225,6 @@ struct EventStats {
 
 template<class Stats> using Series = std::array<Stats,intervals>;
 Series<SnapshotStats> snapshots(const Stock&, std::vector<Snapshot>&);
+Series<SnapshotStats> snapshots_split(const Stock&, std::vector<SnapshotClock>&, std::vector<SnapshotBook>&);
 Series<EventStats> events(std::vector<Event>&);
 } // namespace t0

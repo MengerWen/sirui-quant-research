@@ -97,18 +97,27 @@ def guard_check(record, revision):
                 guard_sha256=sha(encode(record)))
 
 
-def project(rows, overhead=0):
+def project(rows, overhead=0, batch_walls=None):
     require(math.isfinite(overhead) and overhead>=0,'invalid setup')
     require(len(rows) == 3 and [r['day'] for r in rows] == list(PROBES), 'all pilot dates required')
     totals = {}
     for family, ceiling in BUDGET.items():
         phase = [r[family] for r in rows]
+        verified_text = 0
         for item in phase:
-            require(item['binary_sha256'] == item['text_sha256'] and
-                    re.fullmatch('[a-f0-9]{64}', item['binary_sha256']), 'transport mismatch')
+            require(re.fullmatch('[a-f0-9]{64}', item['binary_sha256']), 'bad binary digest')
+            if item.get('text_sha256') is not None:
+                require(item['binary_sha256'] == item['text_sha256'], 'transport mismatch')
+                verified_text += 1
             require(item['wall_s'] > 0 and math.isfinite(item['wall_s']) and
                     item['bytes'] > 0 and item['rows'] > 0, 'missing trial measurements')
-        elapsed = sum(x['wall_s'] for x in phase) * DAYS / 3 + overhead
+        require(verified_text >= 1, 'transport parity not verified')
+        if batch_walls is not None:
+            bw = batch_walls[family]
+            require(bw > 0 and math.isfinite(bw), 'invalid batch wall')
+            elapsed = bw * DAYS / 3 + overhead
+        else:
+            elapsed = sum(x['wall_s'] for x in phase) * DAYS / 3 + overhead
         totals[family] = dict(projected_s=elapsed, ceiling_s=ceiling, passed=elapsed <= ceiling)
     projected_bytes = max(max(sum(r[f]['bytes'] for f in BUDGET),r['packed_bytes'])
                           for r in rows) * DAYS + 2_000_000

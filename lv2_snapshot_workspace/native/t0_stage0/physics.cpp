@@ -180,7 +180,17 @@ void channel(std::span<const Event> rows, Series<EventStats>& out,
                              || (x.e >= 780*minute && x.e < 897*minute);
         const bool directed = x.kind == Kind::trade && continuous && x.side < 2;
         const I active = directed ? (x.side == 0 ? x.id : x.ask) : 0;
-        if (x.kind == Kind::order || directed) {
+        bool cage_released = false;
+        if (directed) {
+            if (auto it = orders.find(active); it != orders.end() && it->second.resting) {
+                require(it->second.side == x.side, "SSE price-cage side conflict");
+                cage_released = true;
+                auto& f = stats.sides[x.side];
+                ++f.active_trades;
+                f.active_money += amount(x.price,x.qty);
+            }
+        }
+        if (!cage_released && (x.kind == Kind::order || directed)) {
             require(x.side == 0 || x.side == 1, "missing submission side");
             const I id = directed ? active : x.id;
             auto [it,fresh] = orders.try_emplace(id,Order{x.e,0,0,0,x.side,false});
@@ -207,15 +217,15 @@ void channel(std::span<const Event> rows, Series<EventStats>& out,
                 f.residual_money += money;
             }
         }
-        pending = active;
+        pending = cage_released ? 0 : active;
         if (x.kind == Kind::trade) {
             require(x.ask > 0 && x.ask != x.id, "invalid SSE trade references");
             if (!directed) {
                 ++stats.neutral_trades;
                 stats.neutral_money += amount(x.price,x.qty);
             }
-            if (x.id != active) reduce(orders.at(x.id),x,0);
-            if (x.ask != active) reduce(orders.at(x.ask),x,1);
+            if (cage_released || x.id != active) reduce(orders.at(x.id),x,0);
+            if (cage_released || x.ask != active) reduce(orders.at(x.ask),x,1);
         } else if (x.kind == Kind::cancel) {
             auto& order = orders.at(x.id);
             require((x.side == 2 || x.side == order.side) && x.e >= order.first, "SSE cancel conflict");
@@ -289,6 +299,73 @@ Series<SnapshotStats> snapshots(const Stock& stock, std::vector<Snapshot>& rows)
         }
     }
     pulses(rows,[&](I e)->Clock& { return out[bin(e)].clock; });
+    return out;
+}
+
+Series<SnapshotStats> snapshots_split(const Stock& stock, std::vector<SnapshotClock>& clock_rows,
+                                      std::vector<SnapshotBook>& book_rows) {
+    Series<SnapshotStats> out{};
+    std::sort(clock_rows.begin(),clock_rows.end(),[](const auto& a,const auto& b) {
+        return std::tie(a.e,a.r) < std::tie(b.e,b.r);
+    });
+    std::array<I,2> last{missing,missing};
+    I previous_turnover = missing, previous_volume = missing;
+    for (std::size_t i=0; i<clock_rows.size();) {
+        const auto& s = clock_rows[i];
+        const auto k = bin(s.e);
+        auto& stats = out[k];
+        bool conflict = false;
+        do {
+            const auto& row = clock_rows[i++];
+            stats.clock.sample(row.e,row.r);
+            stats.unofficial += !row.official;
+            conflict |= row.cancel != s.cancel || row.turnover != s.turnover || row.volume != s.volume;
+        } while (i < clock_rows.size() && clock_rows[i].e == s.e);
+        stats.conflicts += conflict;
+        if (!conflict && previous_volume >= 0 && s.volume >= 0)
+            stats.volume_reset += s.volume < previous_volume;
+        if (!conflict && previous_turnover >= 0 && s.turnover >= previous_turnover) {
+            stats.turnover_delta += s.turnover - previous_turnover;
+            ++stats.turnover_comparisons;
+        }
+        previous_turnover = conflict ? missing : s.turnover;
+        previous_volume = conflict ? missing : s.volume;
+        for (int d=0; d<2; ++d) {
+            const auto value = conflict ? missing : s.cancel[d];
+            if (value == missing) ++stats.absent[d];
+            else if (last[d] != missing) {
+                if (value >= last[d]) {
+                    stats.delta[d] += value-last[d];
+                    ++stats.compared[d];
+                } else ++stats.reset[d];
+            }
+            last[d] = value;
+        }
+    }
+    pulses(clock_rows,[&](I e)->Clock& { return out[bin(e)].clock; });
+
+    std::sort(book_rows.begin(),book_rows.end(),[](const auto& a,const auto& b) {
+        return a.e < b.e;
+    });
+    for (std::size_t i=0; i<book_rows.size();) {
+        const auto k = bin(book_rows[i].e);
+        std::size_t j = i;
+        while (j < book_rows.size() && bin(book_rows[j].e) == k) ++j;
+        const auto& target = book_rows[j-1];
+        bool book_conflict = false;
+        for (std::size_t m = j-1; m > i && book_rows[m-1].e == target.e; --m) {
+            book_conflict |= book_rows[m-1].levels != target.levels || book_rows[m-1].total_qty != target.total_qty;
+        }
+        if (book_conflict) ++out[k].book.ambiguous;
+        else {
+            Snapshot proxy{};
+            proxy.e = target.e;
+            proxy.total_qty = target.total_qty;
+            proxy.levels = target.levels;
+            book(stock, proxy, out[k].book);
+        }
+        i = j;
+    }
     return out;
 }
 

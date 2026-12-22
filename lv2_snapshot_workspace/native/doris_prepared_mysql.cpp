@@ -15,7 +15,7 @@
 namespace {
 constexpr std::size_t max_fields = 64;
 constexpr std::size_t max_cell_bytes = 64;
-constexpr std::size_t max_sql_bytes = 4096;
+constexpr std::size_t max_sql_bytes = 16384;
 
 void check(bool ok, const char* stage, unsigned code = 0) {
     if (!ok) throw std::runtime_error(std::string(stage) + " " + std::to_string(code));

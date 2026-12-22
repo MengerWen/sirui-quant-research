@@ -54,7 +54,8 @@ struct Group {
     // R-time occupancy across stocks. A bit set at R belongs to only one
     // interval. The other clock metrics retain their original E-time bins.
     std::vector<bool> seconds, ten_ms;
-    void pulse(const std::vector<Snapshot>& rows) {
+    template<class SnapRow>
+    void pulse(const std::vector<SnapRow>& rows) {
         constexpr U seconds_per_session = (close-start)/sec+1;
         if (seconds.empty()) {
             seconds.resize(seconds_per_session);
@@ -104,7 +105,7 @@ Json collect(const doris::ResearchGateway& gateway, const std::string& day, Pool
     const auto started = Time::now();
     std::vector<Pool> batches;
     for (auto todo=pool; !todo.empty();) {
-        const auto n = width(todo,dual ? "snapshot" : "trade");
+        const auto n = width(todo, dual ? "snapshot_clock" : "trade");
         batches.push_back(todo.first(n));
         todo = todo.subspan(n);
     }
@@ -122,17 +123,27 @@ Json collect(const doris::ResearchGateway& gateway, const std::string& day, Pool
                 const auto k = next.fetch_add(1);
                 if (k >= batches.size()) break;
                 const auto stocks = batches[k];
-                Buffers<Row> data(stocks.size());
-                auto fetch = [&](View table) {
+                Buffers<SnapshotClock> clock_data(dual ? stocks.size() : 0);
+                Buffers<SnapshotBook> book_data(dual ? stocks.size() : 0);
+                Buffers<Event> event_data(dual ? 0 : stocks.size());
+                auto fetch_generic = [&](auto& target, View table) {
+                    using Elem = typename std::decay_t<decltype(target)>::value_type::value_type;
                     for (std::size_t offset=0; offset<stocks.size();) {
                         const auto n = width(stocks.subspan(offset),table);
-                        load<Row>(gateway,day,table,stocks.subspan(offset,n),std::span(data).subspan(offset,n),
-                                  m,workers);
+                        load<Elem>(gateway,day,table,stocks.subspan(offset,n),
+                                   std::span(target).subspan(offset,n),m,workers);
                         offset += n;
                     }
                 };
-                if constexpr (dual) fetch("snapshot");
-                else { fetch("order"); fetch("trade"); fetch("cancel"); }
+                if constexpr (dual) {
+                    fetch_generic(clock_data, "snapshot_clock");
+                    fetch_generic(book_data, "snapshot_book_am");
+                    fetch_generic(book_data, "snapshot_book_pm");
+                } else {
+                    fetch_generic(event_data, "order");
+                    fetch_generic(event_data, "trade");
+                    fetch_generic(event_data, "cancel");
+                }
                 const auto start_reduce = Time::now();
                 std::atomic_size_t index{};
                 auto reduce = [&] {
@@ -140,16 +151,17 @@ Json collect(const doris::ResearchGateway& gateway, const std::string& day, Pool
                         const auto i = index.fetch_add(1);
                         if (i >= stocks.size()) return;
                         const auto& stock = stocks[i];
-                        require(!data[i].empty() || !stock.trades, "missing stock with L1 trades");
+                        const bool present = dual ? !clock_data[i].empty() : !event_data[i].empty();
+                        require(present || !stock.trades, "missing stock with L1 trades");
                         std::vector<U> flat;
-                        if constexpr (dual) flat = flatten(snapshots(stock,data[i]));
-                        else flat = flatten(events(data[i]));
+                        if constexpr (dual) flat = flatten(snapshots_split(stock,clock_data[i],book_data[i]));
+                        else flat = flatten(events(event_data[i]));
                         const auto pos = &stock - pool.data();
                         digests[pos] = digest(flat.data(),flat.size()*sizeof(U));
                         const std::lock_guard lock(mutex);
                         auto& group = groups[stock.group];
-                        group.merge(stock,!data[i].empty(),flat);
-                        if constexpr (dual) group.pulse(data[i]);
+                        group.merge(stock,present,flat);
+                        if constexpr (dual) group.pulse(clock_data[i]);
                     }
                 };
                 std::vector<std::future<void>> active;
@@ -194,7 +206,7 @@ int main(int argc,char** argv) {
     try {
         require(argc == 2 || argc == 3, "usage: collector THREADS [PREPARED_MYSQL] < request.json");
         const auto threads = integer(argv[1]);
-        require(threads==1 || threads==4 || threads==8 || threads==16, "invalid worker budget");
+        require(threads==1 || threads==4 || threads==6 || threads==8 || threads==16, "invalid worker budget");
         const auto family = std::filesystem::path(argv[0]).filename();
         const bool dual = family == "collect_dual_snapshot_physics";
         require(dual || family == "collect_sse_intraday_workload", "unknown collector");
@@ -206,8 +218,7 @@ int main(int argc,char** argv) {
         int sql_workers = threads==1 ? 1 : 2;
         if (const char* env_q = std::getenv("SIRUI_STAGE0_SQL_WORKERS"); env_q && *env_q && threads > 1) {
             sql_workers = static_cast<int>(integer(env_q));
-            require(sql_workers==2 || sql_workers==4 || sql_workers==6 || sql_workers==8,
-                    "invalid SQL worker budget");
+            require(sql_workers >= 1 && sql_workers <= 3, "invalid SQL worker budget");
         }
         const doris::ResearchGateway gateway("lv2_snapshot_workspace/src/trading_holidays.json",
                                             sql_workers,prepared);

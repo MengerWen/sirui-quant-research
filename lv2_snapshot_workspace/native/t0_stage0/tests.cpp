@@ -54,6 +54,14 @@ void book_contract() {
     later.cancel = {12*scale,0};
     std::vector<Snapshot> rows{later,s};
     auto result = snapshots(stock,rows)[3];
+    std::vector<SnapshotClock> sc;
+    std::vector<SnapshotBook> sb;
+    for (const auto& r : rows) {
+        sc.push_back({r.e, r.r, r.cancel, r.turnover, r.volume, r.official});
+        sb.push_back({r.e, r.total_qty, r.levels});
+    }
+    require(flatten(snapshots(stock,rows)) == flatten(snapshots_split(stock,sc,sb)),
+            "split snapshot parity");
     const auto& buy = result.book.sides[0];
     require(result.clock.same_second==1 && result.clock.same_10ms==1 &&
             result.delta[0]==2*scale && result.reset[1]==1,"pulse or delta");
@@ -131,6 +139,17 @@ void sse_contract() {
         require(a[std::find(bounds.begin(),bounds.end(),dt)-bounds.begin()]==1,"age endpoints");
         data.clear();
     }
+    // STAR Market 2% price-cage deferred order released into active sweep + passive residual fill.
+    add(0,Kind::order,100,0,258);
+    add(10*ms,Kind::order,101,1,200);
+    add(20*ms,Kind::order,102,1,50);
+    add(90*sec,Kind::trade,100,0,200,101);
+    add(90*sec,Kind::trade,100,0,50,102);
+    add(90*sec+ms,Kind::trade,100,1,8,103);
+    const auto cage = events(data);
+    require(cage[3].sides[0].submissions==1 && cage[4].sides[0].active_trades==2 &&
+            cage[4].sides[0].ended[0]==1 && cage[4].sides[0].live[0]==0, "STAR price-cage conservation");
+    data.clear();
 }
 
 struct SplitGateway {

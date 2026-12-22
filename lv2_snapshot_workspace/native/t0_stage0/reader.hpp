@@ -20,6 +20,14 @@ inline std::vector<std::string> projection(View table) {
         for (auto side : {"ask","bid"}) for (auto field : {"price","qty"})
             for (int k=1; k<=10; ++k)
                 cols.push_back(std::string(side)+"_"+field+"_"+std::to_string(k));
+    } else if (table == "snapshot_clock") {
+        cols.insert(cols.end(),{"source_receive_time","cancel_buy_money","cancel_sell_money",
+                    "total_turnover","total_volume","source_time_basis"});
+    } else if (table == "snapshot_book_am" || table == "snapshot_book_pm") {
+        cols.insert(cols.end(),{"ask_total_qty","bid_total_qty"});
+        for (auto side : {"ask","bid"}) for (auto field : {"price","qty"})
+            for (int k=1; k<=10; ++k)
+                cols.push_back(std::string(side)+"_"+field+"_"+std::to_string(k));
     } else {
         cols.insert(cols.end(),{"received_time","channel_no","seq","qty","side"});
         if (table == "trade") cols.insert(cols.end(),{"bid_id","ask_id","price"});
@@ -30,14 +38,32 @@ inline std::vector<std::string> projection(View table) {
     return cols;
 }
 
+inline Json cutoff_windows(const std::string& day, std::size_t k_begin, std::size_t k_end) {
+    Json arr = Json::array();
+    for (std::size_t k = k_begin; k < k_end; ++k) {
+        const int end_sec = static_cast<int>(cutoffs[k]/sec) + (k + 1 == cutoffs.size() ? 1 : 0);
+        const int start_sec = static_cast<int>(cutoffs[k]/sec) - 15;
+        arr.push_back({{"start_inclusive",day+" "+clock_text(start_sec)},
+                       {"end_exclusive",day+" "+clock_text(end_sec)}});
+    }
+    return arr;
+}
+
 inline Json spec(const std::string& day, View table, Pool stocks, int from, int to) {
     validate_day(day);
     require(!stocks.empty() && from >= start/sec && to <= close/sec+1 && from < to, "bad L2 page");
     std::vector<std::string> codes;
     for (const auto& stock : stocks) codes.push_back(stock.code);
-    const Json range{{"start_inclusive",day+" "+clock_text(from)},{"end_exclusive",day+" "+clock_text(to)}};
-    return {{"date",day},{"table",table},{"columns",projection(table)},{"codes",codes},
-            {"code_range",{codes.front(),codes.back()}},{"data_time_intervals",Json::array({range})}};
+    const View physical = (table == "snapshot_clock" || table == "snapshot_book_am" || table == "snapshot_book_pm")
+                        ? View("snapshot") : table;
+    Json intervals;
+    if ((table == "snapshot_book_am" || table == "snapshot_book_pm") && from == start/sec && to == close/sec+1) {
+        intervals = table == "snapshot_book_am" ? cutoff_windows(day, 0, 51) : cutoff_windows(day, 51, cutoffs.size());
+    } else {
+        intervals = Json::array({{{"start_inclusive",day+" "+clock_text(from)},{"end_exclusive",day+" "+clock_text(to)}}});
+    }
+    return {{"date",day},{"table",physical},{"columns",projection(table)},{"codes",codes},
+            {"code_range",{codes.front(),codes.back()}},{"data_time_intervals",intervals}};
 }
 
 struct Cells {
@@ -61,6 +87,28 @@ inline Snapshot read_snapshot(Cells& cells, I e, View day) {
     s.turnover = decimal(cells.take());
     s.volume = decimal(cells.take());
     s.official = cells.take() == "OFFICIAL_MDDATE_MDTIME";
+    for (auto& side : s.levels) {
+        for (auto& level : side) level.price = decimal(cells.take());
+        for (auto& level : side) level.qty = decimal(cells.take());
+    }
+    return s;
+}
+
+inline SnapshotClock read_snapshot_clock(Cells& cells, I e, View day) {
+    SnapshotClock s{};
+    s.e = e;
+    s.r = timestamp(cells.take(),day,true);
+    for (auto& n : s.cancel) n = decimal(cells.take());
+    s.turnover = decimal(cells.take());
+    s.volume = decimal(cells.take());
+    s.official = cells.take() == "OFFICIAL_MDDATE_MDTIME";
+    return s;
+}
+
+inline SnapshotBook read_snapshot_book(Cells& cells, I e) {
+    SnapshotBook s{};
+    s.e = e;
+    for (auto& n : s.total_qty) n = decimal(cells.take());
     for (auto& side : s.levels) {
         for (auto& level : side) level.price = decimal(cells.take());
         for (auto& level : side) level.qty = decimal(cells.take());
@@ -107,6 +155,8 @@ Buffers<Row> parse(View data, View day, View table, Pool pool) {
         const I e = timestamp(cells.take(),day);
         if (e < start || e > close) continue;
         if constexpr (std::is_same_v<Row,Snapshot>) rows[pos].push_back(read_snapshot(cells,e,day));
+        else if constexpr (std::is_same_v<Row,SnapshotClock>) rows[pos].push_back(read_snapshot_clock(cells,e,day));
+        else if constexpr (std::is_same_v<Row,SnapshotBook>) rows[pos].push_back(read_snapshot_book(cells,e));
         else rows[pos].push_back(read_event(cells,e,day,table));
         require(cells.text.empty(), "unexpected L2 column");
     }
@@ -116,13 +166,17 @@ Buffers<Row> parse(View data, View day, View table, Pool pool) {
 inline std::size_t width(Pool pool, View table) {
     // Snapshot density is mostly clock-driven. Give high-volume stocks a
     // larger weight, but never divide by the width of an empty numeric gap.
+    const bool narrow_snap = (table == "snapshot_clock" || table == "snapshot_book_am" || table == "snapshot_book_pm");
     const U budget = table=="order" ? 520000 : table=="trade" ? 670000 :
-                     table=="cancel" ? 1300000 : 48ULL*1024*1024;
+                     table=="cancel" ? 1300000 : narrow_snap ? 54ULL*1024*1024 : 48ULL*1024*1024;
+    const std::size_t cap = narrow_snap ? 128 : 64;
     U sum = 0;
     std::size_t i = 0;
     for (const auto& stock : pool) {
-        const U load = table=="snapshot" ? 5400*560 + 4*stock.trades : std::max<U>(stock.trades,2000);
-        if (i && (sum+load > budget || i >= 64 || stock.code.substr(0,2) != pool.front().code.substr(0,2)))
+        const U load = table=="snapshot_clock" ? 4200*128 + stock.trades :
+                       (table=="snapshot_book_am" || table=="snapshot_book_pm") ? 320*480 + stock.trades :
+                       table=="snapshot" ? 5400*560 + 4*stock.trades : std::max<U>(stock.trades,2000);
+        if (i && (sum+load > budget || i >= cap || stock.code.substr(0,2) != pool.front().code.substr(0,2)))
             break;
         sum += load;
         ++i;
