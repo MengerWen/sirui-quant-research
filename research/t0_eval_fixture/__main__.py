@@ -135,7 +135,7 @@ def constrain_io(exchange):
 def main():
     started = time.perf_counter()
     p = argparse.ArgumentParser()
-    p.add_argument("stage", choices=["recipe", "pilot", "terrain", "experiment"])
+    p.add_argument("stage", choices=["recipe", "pilot", "terrain", "experiment", "wave1_xshe"])
     p.add_argument("--exchange", required=True, choices=["XSHE", "XSHG"])
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--request", type=Path)
@@ -143,6 +143,7 @@ def main():
     p.add_argument("--kernel", type=Path)
     p.add_argument("--pilot", type=Path)
     p.add_argument("--pilot-sha")
+    p.add_argument("--mode", choices=["pilot_gate", "full"], default="full")
     args = p.parse_args()
     if args.stage == "recipe":
         args.out.mkdir(parents=True, exist_ok=False)
@@ -153,6 +154,44 @@ def main():
     req = json.loads(verify(args.request.read_bytes(), args.request_sha))
     if req["exchange"] != args.exchange:
         raise ValueError("市场身份不一致")
+    if args.stage == "wave1_xshe":
+        if args.exchange != "XSHE":
+            raise ValueError("wave1_xshe 仅支持深市 XSHE")
+        from .wave1_xshe import execute_wave1_xshe_pipeline
+
+        io_guard = constrain_io("XSHE")
+        args.out.mkdir(parents=True, exist_ok=False)
+        summary = execute_wave1_xshe_pipeline(request=req, out_dir=args.out, mode=args.mode)
+        if io_guard.blocked:
+            raise RuntimeError("观察到非存储网络连接，拒绝签收")
+        status = dict(
+            stage="wave1_xshe",
+            mode=args.mode,
+            identity=dict(
+                request_sha256=args.request_sha,
+                commit=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+            ),
+            blocked_connections=io_guard.blocked,
+            network_check="python_socket_connect",
+            **summary,
+        )
+        write(args.out, "status.json", status)
+        sealed_names = (
+            ["causal_invariance_proof.json", "speed_gate_pilot.json", "status.json"]
+            if args.mode == "pilot_gate"
+            else [
+                "arm1a_baseline.json",
+                "arm1b_fullday.json",
+                "causal_invariance_proof.json",
+                "paired_delta_attribution.json",
+                "status.json",
+                "trial_ledger.json",
+            ]
+        )
+        seal(args.out, sealed_names)
+        if not status["passed"]:
+            raise SystemExit(2)
+        return
     if args.stage != "experiment" and args.exchange != "XSHE":
         raise ValueError("双市地形仅从 wangly 本桶读取")
     io_guard = constrain_io(args.exchange)
