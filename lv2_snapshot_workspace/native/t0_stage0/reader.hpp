@@ -1,5 +1,5 @@
 #pragma once
-#include "physics.hpp"
+#include "panel.hpp"
 #include "doris_research_page.hpp"
 #include <future>
 
@@ -17,6 +17,13 @@ inline std::vector<std::string> projection(View table) {
     if (table == "snapshot") {
         cols.insert(cols.end(),{"source_receive_time","cancel_buy_money","cancel_sell_money",
                     "ask_total_qty","bid_total_qty","total_turnover","total_volume","source_time_basis"});
+        for (auto side : {"ask","bid"}) for (auto field : {"price","qty"})
+            for (int k=1; k<=10; ++k)
+                cols.push_back(std::string(side)+"_"+field+"_"+std::to_string(k));
+    } else if (table == "snapshot_panel") {
+        cols.insert(cols.end(),{"source_receive_time","pre_close_price","last_price","open_price",
+                    "cancel_buy_money","cancel_sell_money","ask_total_qty","bid_total_qty",
+                    "total_turnover","total_volume"});
         for (auto side : {"ask","bid"}) for (auto field : {"price","qty"})
             for (int k=1; k<=10; ++k)
                 cols.push_back(std::string(side)+"_"+field+"_"+std::to_string(k));
@@ -54,7 +61,7 @@ inline Json spec(const std::string& day, View table, Pool stocks, int from, int 
     require(!stocks.empty() && from >= start/sec && to <= close/sec+1 && from < to, "bad L2 page");
     std::vector<std::string> codes;
     for (const auto& stock : stocks) codes.push_back(stock.code);
-    const View physical = (table == "snapshot_clock" || table == "snapshot_book")
+    const View physical = (table == "snapshot_clock" || table == "snapshot_book" || table == "snapshot_panel")
                         ? View("snapshot") : table;
     Json intervals;
     if (table == "snapshot_book" && from == start/sec && to == close/sec+1) {
@@ -87,6 +94,24 @@ inline Snapshot read_snapshot(Cells& cells, I e, View day) {
     s.turnover = decimal(cells.take());
     s.volume = decimal(cells.take());
     s.official = cells.take() == "OFFICIAL_MDDATE_MDTIME";
+    for (auto& side : s.levels) {
+        for (auto& level : side) level.price = decimal(cells.take());
+        for (auto& level : side) level.qty = decimal(cells.take());
+    }
+    return s;
+}
+
+inline PanelSnapshot read_panel_snapshot(Cells& cells, I e, View day) {
+    PanelSnapshot s{};
+    s.e = e;
+    s.r = timestamp(cells.take(), day, true);
+    s.pre_close = decimal(cells.take());
+    s.last = decimal(cells.take());
+    s.open = decimal(cells.take());
+    for (auto& n : s.cancel) n = decimal(cells.take());
+    for (auto& n : s.total_qty) n = decimal(cells.take());
+    s.turnover = decimal(cells.take());
+    s.volume = decimal(cells.take());
     for (auto& side : s.levels) {
         for (auto& level : side) level.price = decimal(cells.take());
         for (auto& level : side) level.qty = decimal(cells.take());
@@ -155,6 +180,7 @@ Buffers<Row> parse(View data, View day, View table, Pool pool) {
         const I e = timestamp(cells.take(),day);
         if (e < start || e > close) continue;
         if constexpr (std::is_same_v<Row,Snapshot>) rows[pos].push_back(read_snapshot(cells,e,day));
+        else if constexpr (std::is_same_v<Row,PanelSnapshot>) rows[pos].push_back(read_panel_snapshot(cells,e,day));
         else if constexpr (std::is_same_v<Row,SnapshotClock>) rows[pos].push_back(read_snapshot_clock(cells,e,day));
         else if constexpr (std::is_same_v<Row,SnapshotBook>) rows[pos].push_back(read_snapshot_book(cells,e));
         else rows[pos].push_back(read_event(cells,e,day,table));
@@ -174,12 +200,14 @@ inline std::size_t width(Pool pool, View table) {
     const std::size_t cap = table=="snapshot_book" ? 300 :
                             table=="cancel" ? 160 :
                             table=="snapshot_clock" ? 128 :
-                            (table=="order" || table=="trade") ? 96 : 64;
+                            (table=="order" || table=="trade") ? 96 :
+                            table=="snapshot_panel" ? 32 : 64;
     U sum = 0;
     std::size_t i = 0;
     for (const auto& stock : pool) {
         const U load = table=="snapshot_clock" ? 4200*128 + stock.trades :
                        table=="snapshot_book" ? 270*580 + stock.trades :
+                       table=="snapshot_panel" ? 4300*480 + 4*stock.trades :
                        table=="snapshot" ? 5400*560 + 4*stock.trades : std::max<U>(stock.trades,2000);
         if (i && (sum+load > budget || i >= cap || stock.code.substr(0,2) != pool.front().code.substr(0,2)))
             break;

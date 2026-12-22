@@ -225,11 +225,151 @@ void reader_contract() {
     require(std::set<std::string>(schema.begin(),schema.end()).size()==schema.size(),"schema");
     require(flatten(events(adds[0])).size()==schema.size()*intervals,"shape");
 }
+
+void panel_contract() {
+    // 1. SQL contract & binary wire projection for snapshot_panel
+    std::array<Stock, 2> pool{stock, Stock{"688001", "XSHG.star.other", 200, 120 * scale, 80 * scale, false}};
+    const auto p_spec = spec(day, "snapshot_panel", pool, static_cast<int>(panel_fetch_start / sec), t0::close / sec + 1);
+    require(p_spec["columns"].size() == 52, "snapshot_panel column count");
+    const auto p_json = p_spec.dump();
+    int rc = 1;
+    const std::string p_sql = doris_select(p_json.data(), p_json.size(), &rc);
+    require(!rc && p_sql.find("FROM snapshot") != std::string::npos &&
+            p_sql.find("09:24:00") != std::string::npos &&
+            p_sql.find("ORDER BY") == std::string::npos &&
+            p_sql.find(" IN ") == std::string::npos, "snapshot_panel SQL contract");
+
+    // 2. Exit clock transition contract across AM, 11:29 clamp, lunch break, and 14:56 cap
+    require(exit_decision_ns(571 * minute, 0) == 586 * minute, "09:31 +15m");
+    require(exit_decision_ns(635 * minute, 2) == 785 * minute, "10:35 +60m crosses lunch to 13:05");
+    require(exit_decision_ns(680 * minute, 0) == 785 * minute, "11:20 +15m crosses lunch to 13:05");
+    require(exit_decision_ns(674 * minute + 30 * sec, 0) == 689 * minute, "11:14:30 +15m clamps to 11:29");
+    require(exit_decision_ns(855 * minute, 2) == 896 * minute, "14:15 +60m caps at 14:56");
+    require(exit_decision_ns(575 * minute, 3) == 689 * minute, "AM session exit == 11:29");
+    require(exit_decision_ns(785 * minute, 3) == 896 * minute, "PM session exit == 14:56");
+    for (I t_sample : {571 * minute, 575 * minute, 680 * minute, 685 * minute, 785 * minute, 875 * minute, 890 * minute}) {
+        for (std::size_t h = 0; h < n_exit_horizons; ++h) {
+            require(t_sample + 60 * sec < exit_decision_ns(t_sample, h), "five-timestamp strict inequality");
+        }
+    }
+
+    // 3. R-clock causality (R is null rejection, max(E, R) <= t, out-of-order rejection),
+    //    book slope monotonicity (thick 60 > thin 688), (t, t+60s] VWAP, wakeup & future truncation bit-identity.
+    auto make_snap = [](I e, I r, double bid1, double ask1, double step_bp, double level_qty,
+                        double turnover_rmb, double vol_sh, double cbuy_rmb, double csell_rmb) {
+        PanelSnapshot s{};
+        s.e = e;
+        s.r = r;
+        s.pre_close = 100 * scale;
+        s.open = 100 * scale;
+        s.last = static_cast<I>(std::llround(0.5 * (bid1 + ask1) * scale));
+        s.cancel = {static_cast<I>(std::llround(cbuy_rmb * scale)),
+                    static_cast<I>(std::llround(csell_rmb * scale))};
+        s.total_qty = {static_cast<I>(std::llround(level_qty * 20.0 * scale)),
+                       static_cast<I>(std::llround(level_qty * 30.0 * scale))};
+        s.turnover = static_cast<I>(std::llround(turnover_rmb * scale));
+        s.volume = static_cast<I>(std::llround(vol_sh * scale));
+        for (int k = 0; k < 10; ++k) {
+            const double mult_a = 1.0 + (k * step_bp) * 1e-4;
+            const double mult_b = 1.0 - (k * step_bp) * 1e-4;
+            s.levels[0][k] = {static_cast<I>(std::llround(ask1 * mult_a * scale)),
+                              static_cast<I>(std::llround(level_qty * scale))};
+            s.levels[1][k] = {static_cast<I>(std::llround(bid1 * mult_b * scale)),
+                              static_cast<I>(std::llround(level_qty * 1.5 * scale))};
+        }
+        return s;
+    };
+
+    const Stock star_stock{"688001", "XSHG.star.other", 500, 120 * scale, 80 * scale, false};
+    std::vector<PanelSnapshot> stream;
+    // Baseline continuous auction snapshots from 09:30:00 to 09:35:00
+    double cum_turn = 100'000.0, cum_vol = 1'000.0, cum_cb = 10'000.0, cum_cs = 10'000.0;
+    for (I t = 570 * minute; t <= 575 * minute; t += 3 * sec) {
+        cum_turn += 5'000.0;
+        cum_vol += 50.0;
+        cum_cb += 500.0;
+        cum_cs += 1'500.0;
+        stream.push_back(make_snap(t, t + 20 * ms, 99.95, 100.05, 5.0, 1000.0, cum_turn, cum_vol, cum_cb, cum_cs));
+    }
+    // Inject an R=NULL snapshot right before 09:35:00 with absurd quotes (must be strictly discarded!)
+    stream.push_back(make_snap(574 * minute + 59 * sec, missing, 50.0, 150.0, 50.0, 10.0, cum_turn, cum_vol, cum_cb, cum_cs));
+    // Inject a delayed snapshot with E = 09:34:59.500 <= 09:35:00, but R = 09:35:00.500 > 09:35:00!
+    // Must NOT be visible at 09:35:00!
+    stream.push_back(make_snap(574 * minute + 59 * sec + 500 * ms, 575 * minute + 500 * ms,
+                               95.0, 105.0, 80.0, 50.0, cum_turn + 1'000.0, cum_vol + 10.0, cum_cb, cum_cs));
+    // Note: the snapshot at E=09:35:00, R=09:35:00.020 also has eff > 09:35:00! So at 09:35:00.000,
+    // latest visible causal snapshot is E=09:34:57, R=09:34:57.020!
+    // Next-1m execution trades in (09:35:00, 09:36:00]: +2,000 shares at 101.25 RMB = +202,500 RMB
+    const double turn_at_0935_e = cum_turn; // E=09:35:00 row is in E_stream with cum_turn
+    const double vol_at_0935_e = cum_vol;
+    stream.push_back(make_snap(575 * minute + 30 * sec, 575 * minute + 30 * sec + 10 * ms,
+                               101.20, 101.30, 5.0, 1000.0, turn_at_0935_e + 202'500.0, vol_at_0935_e + 2'000.0, cum_cb, cum_cs));
+    // Trade strictly AFTER 09:36:00 (at 09:36:00.001) must NOT enter (09:35:00, 09:36:00] VWAP!
+    cum_turn = turn_at_0935_e + 902'500.0;
+    cum_vol = vol_at_0935_e + 7'000.0;
+    stream.push_back(make_snap(576 * minute + ms, 576 * minute + 10 * ms,
+                               140.0, 140.10, 5.0, 1000.0, cum_turn, cum_vol, cum_cb, cum_cs));
+    // Inject a 3s turnover burst wakeup at E=09:37:12, R=09:37:12.050 (+600,000 RMB in 3s)
+    stream.push_back(make_snap(577 * minute + 9 * sec, 577 * minute + 9 * sec + 20 * ms,
+                               101.0, 101.10, 5.0, 1000.0, cum_turn + 10'000.0, cum_vol + 100.0, cum_cb, cum_cs));
+    const I t_wake_expected = 577 * minute + 12 * sec + 50 * ms;
+    stream.push_back(make_snap(577 * minute + 12 * sec, t_wake_expected,
+                               101.15, 101.25, 5.0, 1000.0, cum_turn + 650'000.0, cum_vol + 6'400.0, cum_cb, cum_cs));
+
+    std::vector<PanelRow> full_rows;
+    PanelDiag diag_full{};
+    auto stream_copy = stream;
+    extract_stock_panel(star_stock, 7, false, stream_copy, full_rows, diag_full);
+    require(diag_full.r_null_dropped == 1 && diag_full.stale_oop_dropped >= 1, "R=null and out-of-order dropped");
+    require(diag_full.grid_rows == 16 && diag_full.wakeup_rows == 1 && diag_full.wakeup_turnover == 1, "wakeup fired once");
+
+    // Verify 09:35 row (slot 1)
+    auto it_0935 = std::find_if(full_rows.begin(), full_rows.end(),
+                                [](const PanelRow& r) { return r.trigger_kind == trig_grid && r.slot_id == 1; });
+    require(it_0935 != full_rows.end(), "found 09:35 row");
+    require(it_0935->max_feature_available_at_ns == 574 * minute + 57 * sec + 20 * ms,
+            "09:35 strictly excluded R=09:35:00.020 and R=09:35:00.500");
+    require(std::abs(it_0935->pre_bid1 - 99.95f) < 1e-4f && std::abs(it_0935->pre_ask1 - 100.05f) < 1e-4f,
+            "09:35 pre quotes ignored R=null and delayed packets");
+    require(std::abs(it_0935->entry_1m_vwap - 101.25f) < 1e-3f &&
+            std::abs(it_0935->entry_1m_volume - 2000.0f) < 1e-2f,
+            "09:35 next-1m incremental VWAP exact");
+
+    // Verify book slope monotonicity: thick tight book > thin wide-gap book
+    PanelSnapshot thick = make_snap(575 * minute, 575 * minute, 99.99, 100.01, 1.0, 5000.0, 1e6, 1e4, 0, 0);
+    PanelSnapshot thin = make_snap(575 * minute, 575 * minute, 99.80, 100.20, 35.0, 200.0, 1e6, 1e4, 0, 0);
+    std::vector<PanelRow> r_thick, r_thin;
+    PanelDiag d1{}, d2{};
+    std::vector<PanelSnapshot> v_thick{thick}, v_thin{thin};
+    extract_stock_panel(stock, 0, false, v_thick, r_thick, d1);
+    extract_stock_panel(star_stock, 1, false, v_thin, r_thin, d2);
+    require(r_thick[1].snap_book_slope_buy > r_thin[1].snap_book_slope_buy * 3.0f &&
+            r_thick[1].snap_book_slope_sell > r_thin[1].snap_book_slope_sell * 3.0f,
+            "book slope distinguishes thick main-board vs thin STAR book");
+
+    // Future truncation bit-identity: truncate all rows with eff > 09:35:00 -> causal fields of <= 09:35 rows bit-identical!
+    std::vector<PanelSnapshot> trunc_stream;
+    for (const auto& s : stream) {
+        if (s.r != missing && std::max(s.e, s.r) <= 575 * minute) trunc_stream.push_back(s);
+    }
+    std::vector<PanelRow> trunc_rows;
+    PanelDiag diag_trunc{};
+    extract_stock_panel(star_stock, 7, false, trunc_stream, trunc_rows, diag_trunc);
+    auto it_0935_tr = std::find_if(trunc_rows.begin(), trunc_rows.end(),
+                                   [](const PanelRow& r) { return r.trigger_kind == trig_grid && r.slot_id == 1; });
+    require(it_0935_tr != trunc_rows.end(), "truncated 09:35 row present");
+    require(it_0935_tr->max_feature_available_at_ns == it_0935->max_feature_available_at_ns &&
+            it_0935_tr->pre_bid1 == it_0935->pre_bid1 &&
+            it_0935_tr->pre_ask1 == it_0935->pre_ask1 &&
+            std::memcmp(&it_0935_tr->snap_l1_imb, &it_0935->snap_l1_imb, 22 * sizeof(float)) == 0,
+            "future truncation bit-identity on all 22 causal features");
+}
 }
 int main() {
     time_contract();
     book_contract();
     sse_contract();
     reader_contract();
-    std::cout<<"clock, book (1000 random ladders), SSE and gateway contracts passed\n";
+    panel_contract();
+    std::cout<<"clock, book (1000 random ladders), SSE, gateway and fullday panel contracts passed\n";
 }
