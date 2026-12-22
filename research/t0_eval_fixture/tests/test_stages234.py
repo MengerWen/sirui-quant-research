@@ -191,3 +191,37 @@ def test_stage3_and_stage4_capital_conservation():
     b70 = s4["scheme_b_futures_overlay"]["phys_70_fut_30_M1000"]
     assert b70["total_index_beta_pct"] == 100.0
     assert b70["pure_t0_annual_alpha_pct"] > c02["buy_only_annual_alpha_pct"]
+
+
+def test_normalize_prior_l1_frame_derives_missing_ohlc_and_float_shares():
+    import io
+    import pandas as pd
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from research.t0_eval_fixture.stages234 import _normalize_prior_l1_frame
+
+    cols = ["date", "code", "prev_close", "open", "close", "high", "low",
+            "limit_up", "limit_down", "total_turnover", "circulation_a"]
+    df_in = pd.DataFrame({
+        "date": ["2023-12-29", "2023-12-29", "2024-01-02"],
+        "code": ["600000", "000001", "600000"],
+        "market": ["XSHG", "XSHE", "XSHG"],
+        "prev_close": [6.58, 9.60, 6.62],
+        "open": [6.60, 9.62, 6.63],
+        "close": [6.62, 9.65, 6.60],
+        "limit_up": [7.24, 10.56, 7.28],
+        "limit_down": [5.92, 8.64, 5.96],
+        "total_turnover": [1.986e8, 7.5e8, 2.1e8],
+        "volume": [3.0e7, 7.8e7, 3.1e7],
+        "turnover_rate": [0.15, 0.40, 0.16],
+    })
+    buf = io.BytesIO()
+    pq.write_table(pa.Table.from_pandas(df_in, preserve_index=False), buf)
+    out = _normalize_prior_l1_frame(buf.getvalue(), cols)
+    assert len(out) == 1
+    row = out.iloc[0]
+    assert row["code"] == "600000" and row["date_s"] == "2023-12-29"
+    assert row["high"] == pytest.approx(6.62)
+    assert row["low"] == pytest.approx(6.60)
+    assert row["circulation_a"] == pytest.approx(2.0e10)
+

@@ -814,6 +814,30 @@ def _load_futures_signals_and_daily(
     return fut_open_by_day, fut_daily_oof
 
 
+def _normalize_prior_l1_frame(raw_buf: bytes, cols: list[str]) -> pd.DataFrame:
+    """读取前置月份参考日线，在缺少高低价或流通股本列时按当日开收与换手率因果还原。"""
+    import pyarrow as pa
+    pf = pq.ParquetFile(pa.BufferReader(raw_buf))
+    want = [*cols, "market", "volume", "turnover_rate"]
+    avail = [c for c in want if c in pf.schema.names]
+    df = pf.read(columns=avail, use_threads=False).to_pandas()
+    df["date_s"] = df.date.astype(str).str[:10]
+    df["code"] = df.code.astype(str).str.zfill(6)
+    df = df.loc[df.market.eq("XSHG") & (df.date_s < START)].copy()
+    op = pd.to_numeric(df["open"], errors="coerce").to_numpy(float)
+    cl = pd.to_numeric(df["close"], errors="coerce").to_numpy(float)
+    if "high" not in df.columns:
+        df["high"] = np.maximum(op, cl)
+    if "low" not in df.columns:
+        df["low"] = np.minimum(op, cl)
+    if "circulation_a" not in df.columns:
+        vol = pd.to_numeric(df["volume"], errors="coerce").to_numpy(float) if "volume" in df.columns else np.nan
+        tr = pd.to_numeric(df["turnover_rate"], errors="coerce").to_numpy(float) if "turnover_rate" in df.columns else np.nan
+        ok = np.isfinite(vol) & (vol > 0) & np.isfinite(tr) & (tr > 0)
+        df["circulation_a"] = np.where(ok, vol / np.where(ok, tr / 100.0, 1.0), np.nan)
+    return df[[*cols, "date_s"]]
+
+
 def _load_extended_l1(exchange: str, days: tuple[str, ...], all_codes: list[str], quote_spec: dict):
     """读取全部 425 日 L1 日频与前置跨日历史，生成严格因果复权、跨日动量波动率与涨跌停价矩阵。"""
     n_days, n_codes = len(days), len(all_codes)
@@ -834,11 +858,7 @@ def _load_extended_l1(exchange: str, days: tuple[str, ...], all_codes: list[str]
     else:
         from sse340_sources import BASE, BASE_SHA
         base = json.loads(read_bytes(dict(path=str(BASE / "manifest.json"), sha256=BASE_SHA)))
-        prior_df = parquet(read_bytes(quote_spec["prior_dec_stock"]), [*cols, "market"]).to_pandas()
-        prior_df["date_s"] = prior_df.date.astype(str).str[:10]
-        prior_df["code"] = prior_df.code.astype(str).str.zfill(6)
-        prior_df = prior_df.loc[prior_df.market.eq("XSHG") & (prior_df.date_s < START)]
-        frames.append(prior_df[[*cols, "date_s"]])
+        frames.append(_normalize_prior_l1_frame(read_bytes(quote_spec["prior_dec_stock"]), cols))
         for month in sorted({d[:7] for d in days}):
             row, = [r for r in base["months"][month]["files"] if r["dataset"] == "universe"]
             rec = dict(row, path=str(BASE / row["path"]))
