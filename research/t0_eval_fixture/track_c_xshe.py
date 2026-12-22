@@ -1820,11 +1820,16 @@ def load_xshe_track_c_market_tensors(
     is_chinext = np.array([c.startswith("30") for c in all_codes], dtype=bool)
 
     szse344_by_day: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+    szse344_f64_by_day: dict[str, tuple[np.ndarray, np.ndarray]] = {}
     for d, df in zip(days, raw_dfs):
         c_idx = np.array([code_to_j[str(c).zfill(6)] for c in df.code.tolist()], dtype=np.int32)
-        x_f32 = df[recipe.raw].to_numpy(dtype=np.float32)
-        szse344_by_day[d] = (c_idx, x_f32)
+        x_f64 = df[recipe.raw].to_numpy(dtype=np.float64)
+        szse344_f64_by_day[d] = (c_idx, x_f64)
+        szse344_by_day[d] = (c_idx, x_f64.astype(np.float32))
     del raw_dfs
+    sz_feats = extract_szse344_dir_and_trait20d(days, n_codes, szse344_f64_by_day, recipe)
+    szse344_f64_by_day.clear()
+    del szse344_f64_by_day
 
     # 物化/校验 wangly 本桶 28 列 G2 物理截断开发期只读切片
     g2_report_path = Path(request["g2_report_json_path"])
@@ -1924,7 +1929,7 @@ def load_xshe_track_c_market_tensors(
             hist_days, dev_hi, ret1_h,
         )
 
-    with ThreadPoolExecutor(max_workers=6) as meta_pool:
+    with ThreadPoolExecutor(max_workers=5) as meta_pool:
         f_l1 = meta_pool.submit(_load_l1_bundle)
         f_ind = meta_pool.submit(
             _load_pit_industries,
@@ -1939,7 +1944,6 @@ def load_xshe_track_c_market_tensors(
             days, Path(src_cfg["futures_root"]), src_cfg["futures_manifest_sha"], catalog=catalog,
         )
         f_g2 = meta_pool.submit(load_g2_28col_composites, days, code_to_j, g2_manifest, catalog=catalog)
-        f_sz = meta_pool.submit(extract_szse344_dir_and_trait20d, days, n_codes, szse344_by_day, recipe)
 
         (
             adj, econ_close, l1_open, l1_prev_close, l1_limit_up, l1_limit_down, l1_volume,
@@ -1950,7 +1954,6 @@ def load_xshe_track_c_market_tensors(
         pool_by_day = f_pool.result()
         fut_ret_1m, fut_ret_3m, fut_ret_5m, fut_open_935, fut_settle_935, fut_daily_ret_bp = f_fut.result()
         g2_comps = f_g2.result()
-        sz_feats = f_sz.result()
 
     ind_vocab_list = sorted({ind_by_day[d].get(c, "UNKNOWN") for d in days for c in all_codes})
     ind_to_id = {name: idx for idx, name in enumerate(ind_vocab_list)}
