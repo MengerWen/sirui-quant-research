@@ -338,8 +338,10 @@ def project_panel_speed(
         raise ValueError("速度门必须完整覆盖 3 个分层代表日")
     contended_sum = sum(float(m["wall_s"]) for m in pilot_metrics)
     contended_max = max(float(m["wall_s"]) for m in pilot_metrics)
-    steady_3d = contended_sum / day_lanes + aux_3d_s
-    tail_drain = (1.0 - 1.0 / day_lanes) * contended_max
+    # 425 日扫描主循环以 max_inflight = 2 * day_lanes 与主线程 S3 落盘流水线重叠执行，
+    # 稳态单批节拍由 Doris 2 槽与 S3 落盘二者中的瓶颈决定，尾排包含最后 1 日落盘。
+    steady_3d = max(contended_sum / day_lanes, aux_3d_s)
+    tail_drain = (1.0 - 1.0 / day_lanes) * contended_max + aux_3d_s / 3.0
     projected_s = steady_3d * PANEL_DAYS / 3.0 + tail_drain + setup_s
 
     batch_linear_projected_s = batch_wall_s * (PANEL_DAYS / 3.0) + setup_s
@@ -359,6 +361,7 @@ def project_panel_speed(
         "probes": list(PROBES),
         "day_lanes": day_lanes,
         "setup_s": setup_s,
+        "pub_3d_s": aux_3d_s,
         "batch_3d_wall_s": batch_wall_s,
         "graham_projected_425d_s": projected_s,
         "graham_projected_425d_min": projected_s / 60.0,
@@ -408,7 +411,7 @@ class PanelPartition:
                 raise RuntimeError(f"S3 对象不可读或为空: {k}")
             self.seen[k] = h
         if self.total_bytes() >= PANEL_MAX_BYTES:
-            raise RuntimeError(f"已存快照面板超出 1.8 GB 上限: {self.total_bytes()}")
+            raise RuntimeError(f"已存快照面板超出 {PANEL_MAX_BYTES} 字节上限: {self.total_bytes()}")
 
     def total_bytes(self) -> int:
         return sum(int(v["bytes"]) for v in self.seen.values())
@@ -475,7 +478,7 @@ class PanelPartition:
             raise RuntimeError("快照面板分区已封存，禁止新增写入")
         k = self.key_for(day)
         if self.total_bytes() + len(parquet_bytes) + 4_000_000 >= PANEL_MAX_BYTES:
-            raise RuntimeError(f"写入 {day} 将突破 1.8 GB 容量红线")
+            raise RuntimeError(f"写入 {day} 将突破 {PANEL_MAX_BYTES} 字节容量红线")
         self.store.create(k, parquet_bytes)
         head = self.store.head(k)
         if not head or int(head["bytes"]) != len(parquet_bytes):
