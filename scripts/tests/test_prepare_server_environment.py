@@ -67,6 +67,32 @@ def test_pip_source_restore_verifies_missing_files(tmp_path):
         environment.restore_pip_sources(tmp_path,destination,source.__getitem__)
 
 
+def test_bootstrap_pip_cleans_broken_dist_info_before_uv_fallback(tmp_path, monkeypatch):
+    destination = tmp_path / 'site-packages'
+    broken = destination / 'pip-26.1.2.dist-info'
+    broken.mkdir(parents=True)
+    (broken / 'RECORD').write_bytes(b'pip/__init__.py,,\n')
+    fake_uv = tmp_path / 'uv'
+    fake_uv.write_bytes(b'uv')
+    calls = []
+
+    def read(name):
+        if name == 'pip/__init__.py':
+            return b'__version__ = "26.1.2"\n'
+        raise ValueError('镜像修复包不在当前锁文件内：pip==26.1.2')
+
+    def run(command, **kwargs):
+        assert not broken.exists()
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(shutil, 'which', lambda name: str(fake_uv) if name == 'uv' else None)
+    monkeypatch.setattr(environment.subprocess, 'run', run)
+    environment.bootstrap_pip(tmp_path, destination, str(tmp_path / 'python'), read)
+    assert len(calls) == 1
+    assert '--reinstall' in calls[0] and 'pip==26.1.2' in calls[0]
+
+
 def test_environment_build_satisfies_guard_contract(tmp_path):
     arguments = environment.guard_arguments(tmp_path)
     parsed = _build_parser().parse_args(arguments)

@@ -185,6 +185,52 @@ def ensure_venv(environment):
         venv.EnvBuilder(with_pip=False, symlinks=True).create(environment)
 
 
+def _remove_tree_no_symlink(path):
+    import shutil
+    if not path.exists() and not path.is_symlink():
+        return
+    if path.is_symlink():
+        raise ValueError(f"pip 目录不能为符号链接：{path}")
+    if path.is_dir():
+        shutil.rmtree(path)
+    else:
+        path.unlink()
+
+
+def bootstrap_pip(root, destination, python, read):
+    """优先从持久安装记录恢复 pip；持久源缺对应版本 RECORD 时清理残缺目录后经清华镜像引导。"""
+    import shutil
+    pip_version = re.search(r'__version__\s*=\s*["\']([^"\']+)', read("pip/__init__.py").decode()).group(1)
+    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", pip_version):
+        raise ValueError("引导 pip 的版本格式不合法")
+    pip_dist_info = destination / f"pip-{pip_version}.dist-info"
+    has_other_dist_info = destination.is_dir() and any(
+        p.name != pip_dist_info.name for p in destination.glob("pip-*.dist-info")
+    )
+    if ((destination / "pip/__init__.py").is_file()
+            and (destination / "pip/_vendor/pyproject_hooks/_in_process/_in_process.py").is_file()
+            and (pip_dist_info / "METADATA").is_file()
+            and (pip_dist_info / "RECORD").is_file()
+            and not has_other_dist_info):
+        return
+    try:
+        restore_pip_sources(root, destination, read)
+    except ValueError as error:
+        if str(error) != f"镜像修复包不在当前锁文件内：pip=={pip_version}":
+            raise
+        if destination.is_dir():
+            for dist_info in list(destination.glob("pip-*.dist-info")):
+                _remove_tree_no_symlink(dist_info)
+            _remove_tree_no_symlink(destination / "pip")
+        uv = shutil.which("uv") or str(Path.home() / "hdd-store/bin/uv")
+        if not Path(uv).is_file():
+            raise ValueError("缺少已部署的 uv，不能建立默认环境") from None
+        subprocess.run([uv, "pip", "install", "--python", python, "--default-index", INDEX,
+                        "--cache-dir", str(root / "bootstrap-cache"), "--only-binary=:all:",
+                        "--reinstall", "--no-deps", f"pip=={pip_version}"],
+                       check=True, stdout=sys.stderr, timeout=120)
+
+
 def restore_pip_sources(root, destination, read):
     """从持久安装记录恢复 pip 引导文件，逐文件验证来源哈希并移除失效旧版元数据。"""
     version = re.search(r'__version__\s*=\s*["\']([^"\']+)', read("pip/__init__.py").decode()).group(1)
@@ -226,16 +272,7 @@ def build(root):
         packages = [line.split("==")[0] for line in LOCK.read_text().splitlines() if line and not line.startswith("#")]
         destination = environment / "lib/python3.14/site-packages"
         read = source_reader(root)
-        pip_version = re.search(r'__version__\s*=\s*["\']([^"\']+)', read("pip/__init__.py").decode()).group(1)
-        if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", pip_version):
-            raise ValueError("引导 pip 的版本格式不合法")
-        pip_dist_info = destination / f"pip-{pip_version}.dist-info"
-        if (not (destination / "pip/__init__.py").is_file()
-                or not (destination / "pip/_vendor/pyproject_hooks/_in_process/_in_process.py").is_file()
-                or not (pip_dist_info / "METADATA").is_file()
-                or not (pip_dist_info / "RECORD").is_file()
-                or any(p.name != pip_dist_info.name for p in destination.glob("pip-*.dist-info"))):
-            restore_pip_sources(root, destination, read)
+        bootstrap_pip(root, destination, python, read)
         cached = cache_runtime(Path.home() / "hdd-store/.venvs/sirui/lib/python3.14/site-packages",
                                destination, LOCK, packages=packages, budget_bytes=BUDGET,
                                read_bytes=read, resume=True, prefix_assets=True, workers=16,
