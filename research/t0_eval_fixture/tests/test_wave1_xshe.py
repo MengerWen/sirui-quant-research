@@ -20,6 +20,7 @@ from research.t0_eval_fixture.wave1_xshe import (
     ALLOWED_ARM1B_MINUTES,
     ARM1A_AUX_FEATURES,
     ARM1B_FEATURES,
+    BUCKET_SLOT_KEYS,
     CLOCK_NS,
     FROZEN_DEV_CATALOG_SHA256,
     FROZEN_EVAL_KERNEL_SHA256,
@@ -37,7 +38,10 @@ from research.t0_eval_fixture.wave1_xshe import (
     LoadedXsheMarketTensors,
     Stage0HalfSpreadTable,
     _compute_arm1b_slot_matrix,
+    _evaluate_arm_bundle,
+    _evaluate_horizons_parallel,
     assert_frozen_identities,
+    build_board_section_layout,
     build_causal_quote_pair,
     build_day_causal_market_bundle,
     build_day_slices,
@@ -54,6 +58,7 @@ from research.t0_eval_fixture.wave1_xshe import (
     extract_arm1b_day_candidates_fast,
     extract_arm1b_slot_features_from_causal_bundle,
     fit_monthly_expanding_oof,
+    fit_multi_board_monthly_expanding_oof,
     precompute_f5_cross_day_tables,
     resolve_entry_vectors,
     resolve_exit_and_f5_vectors,
@@ -918,3 +923,127 @@ def test_end_to_end_3day_causal_invariance_and_dual_arm_pipeline(tmp_path: Path)
     for payload in (proof, arm1a_doc, arm1b_doc, paired_doc, ledger.to_dict()):
         assert_zero_security_codes(payload)
         json.dumps(payload, allow_nan=False)
+
+
+def test_board_layout_int_ind_and_multiboard_fit_bit_exact():
+    """验证共享整数截面布局 `BoardSectionLayout`、保序整数行业码及跨板训练调度与原逐板实现逐位等价。"""
+    rng = np.random.default_rng(20261223)
+    days = (
+        "2024-04-08", "2024-04-15",
+        "2024-05-08", "2024-05-15",
+        "2024-06-03", "2024-06-28",
+        "2024-07-04", "2024-07-16",
+        "2024-08-05", "2024-08-15",
+    )
+    n_per = 18
+    day_idx = np.repeat(np.arange(len(days), dtype=np.int32), n_per * 2)
+    bucket_id = np.tile(np.r_[np.full(n_per, 1, dtype=np.int16), np.full(n_per, 17, dtype=np.int16)], len(days))
+    dates = np.asarray(days, dtype="<U10")[day_idx]
+    slots = np.asarray(BUCKET_SLOT_KEYS, dtype=object)[bucket_id]
+    n = len(dates)
+
+    ind_vocab = ("SW_COMP", "SW_ELEC", "SW_MACH", "SW_MED")
+    ind_id = np.tile(np.arange(len(ind_vocab), dtype=np.int32), n // len(ind_vocab) + 1)[:n]
+    ind_str = np.asarray(ind_vocab, dtype=object)[ind_id]
+    mcap = rng.normal(10.0, 0.5, size=n)
+    x_mat = rng.normal(0.0, 1.0, size=(n, 6)).astype(np.float32)
+
+    mid_in = np.full(n, 20.0, dtype=np.float64)
+    mid_out = mid_in * (1.0 + rng.normal(0.0, 0.008, size=n))
+    b_ok = np.ones(n, dtype=bool)
+    a_ok = np.ones(n, dtype=bool)
+    f5_px = mid_out.copy()
+    f5_mat = np.asarray(dates.copy(), dtype=object)
+    # 注入跨 7 月折的 F5 锁死样本
+    lock_row = days.index("2024-06-28") * n_per * 2 + 2
+    b_ok[lock_row] = False
+    f5_px[lock_row] = 17.5
+    f5_mat[lock_row] = "2024-08-05"
+
+    lbl_str = compute_clean_label(
+        dates=dates,
+        entry_bid1=mid_in * 0.9995,
+        entry_ask1=mid_in * 1.0005,
+        exit_bid1=mid_out * 0.9995,
+        exit_ask1=mid_out * 1.0005,
+        exit_bid_ok=b_ok,
+        exit_ask_ok=a_ok,
+        side="buy",
+        slot_keys=slots,
+        industry_codes=ind_str,
+        log_mcap=mcap,
+        f5_settlement_prices=f5_px,
+        f5_maturity_dates=f5_mat,
+        terminal_mark_prices=f5_px,
+    )
+    lbl_int = compute_clean_label(
+        dates=dates,
+        entry_bid1=mid_in * 0.9995,
+        entry_ask1=mid_in * 1.0005,
+        exit_bid1=mid_out * 0.9995,
+        exit_ask1=mid_out * 1.0005,
+        exit_bid_ok=b_ok,
+        exit_ask_ok=a_ok,
+        side="buy",
+        slot_keys=slots,
+        industry_codes=ind_id,
+        log_mcap=mcap,
+        f5_settlement_prices=f5_px,
+        f5_maturity_dates=f5_mat,
+        terminal_mark_prices=f5_px,
+    )
+    np.testing.assert_array_equal(lbl_str.gross_clean_bp, lbl_int.gross_clean_bp)
+    np.testing.assert_array_equal(lbl_str.residual_bp, lbl_int.residual_bp)
+    np.testing.assert_array_equal(lbl_str.hist20d_slot_vol_bp, lbl_int.hist20d_slot_vol_bp)
+    np.testing.assert_array_equal(lbl_str.standardized_label, lbl_int.standardized_label)
+
+    layout = build_board_section_layout(day_idx, bucket_id, days, BUCKET_SLOT_KEYS)
+    idx_ref = CleanLabelFoldIndex(lbl_str, log_mcap=mcap, industry_codes=ind_str, layout=None)
+    idx_fast = CleanLabelFoldIndex(lbl_int, log_mcap=mcap, industry_codes=ind_id, layout=layout)
+    for cut_d in ("2024-06-03", "2024-07-01", "2024-08-01"):
+        r_ov = idx_ref.matured_train_overrides(cut_d)
+        f_ov = idx_fast.matured_train_overrides(cut_d)
+        assert r_ov[0] == f_ov[0]
+        for a, b in zip(r_ov[1:], f_ov[1:]):
+            np.testing.assert_array_equal(a, b)
+        tr_r, res_r, std_r = idx_ref.matured_train_view(cut_d)
+        tr_f, res_f, std_f = idx_fast.matured_train_view(cut_d)
+        np.testing.assert_array_equal(tr_r, tr_f)
+        np.testing.assert_array_equal(res_r, res_f)
+        np.testing.assert_array_equal(std_r, std_f)
+
+    lgb_params = {
+        "objective": "regression",
+        "learning_rate": 0.1,
+        "num_leaves": 7,
+        "max_depth": 3,
+        "min_data_in_leaf": 8,
+        "max_bin": 31,
+        "seed": 20261223,
+        "deterministic": True,
+        "force_col_wise": True,
+        "verbosity": -1,
+        "num_threads": 1,
+    }
+    p_single, g_single = fit_monthly_expanding_oof(
+        dates, x_mat, {"session_end__buy": lbl_str}, lgb_params, 10,
+        min_warmup_blocks=1, log_mcap=mcap, industry_codes=ind_str,
+        fold_indices={"session_end__buy": idx_ref},
+    )
+    p_multi, g_multi = fit_multi_board_monthly_expanding_oof(
+        {
+            "00": {
+                "dates": dates,
+                "x_mat": x_mat,
+                "targets": {"session_end__buy": lbl_int},
+                "log_mcap": mcap,
+                "industry_codes": ind_id,
+                "fold_indices": {"session_end__buy": idx_fast},
+            }
+        },
+        lgb_params,
+        10,
+        min_warmup_blocks=1,
+    )
+    np.testing.assert_array_equal(p_single["session_end__buy"], p_multi["00"]["session_end__buy"])
+    np.testing.assert_array_equal(g_single["session_end__buy"], g_multi["00"]["session_end__buy"])
