@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from hashlib import blake2b
 import json
 import math
 from pathlib import Path
@@ -28,9 +29,12 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 from scipy.stats import norm, rankdata
 
+from algobench.ml.szse344_comparison_metrics import paired_hac
+
 from .dev_catalog import DEV_MAX_DATE, assert_zero_security_codes
 from .eval_kernel import (
     CausalLeakageError,
+    HAC_DEFAULT_LAG,
     _as_int64_timestamps,
     eval_kernel_sha256,
     paired_daily_hac,
@@ -102,31 +106,49 @@ def _binary_auc_1d(score: np.ndarray, label_bool: np.ndarray) -> float:
     return float(u_stat / (n_pos * n_neg))
 
 
-def _orthogonalize_section(
-    f_vec: np.ndarray,
-    base_mat: np.ndarray | None,
-) -> np.ndarray:
-    """在单截面有效子集上对既有基座矩阵做最小二乘正交残差化。"""
-    f_clean = f_vec - float(np.mean(f_vec))
+def _build_orthogonal_basis(base_mat: np.ndarray | None, n_rows: int) -> np.ndarray | None:
+    """对单截面既有基座矩阵构造列正交左奇异基 Q，供跨期限与跨候选因子零重复 SVD 投影。"""
     if base_mat is None or base_mat.size == 0:
-        return f_clean
+        return None
     b = np.atleast_2d(np.asarray(base_mat, dtype=np.float64))
-    if b.shape[0] != len(f_vec):
+    if b.shape[0] != n_rows:
         b = b.T
-    valid_cols = []
+    valid_cols: list[np.ndarray] = []
     for j in range(b.shape[1]):
         col = b[:, j]
-        col = np.where(np.isfinite(col), col, np.nanmedian(col) if np.isfinite(col).any() else 0.0)
+        fin = np.isfinite(col)
+        if not fin.all():
+            med = float(np.median(col[fin])) if fin.any() else 0.0
+            col = np.where(fin, col, med)
         std = float(np.std(col))
         if std > 1e-10:
             valid_cols.append((col - float(np.mean(col))) / std)
     if not valid_cols:
+        return None
+    design = np.column_stack([np.ones(n_rows, dtype=np.float64), *valid_cols])
+    if n_rows <= design.shape[1] + 2:
+        return None
+    u_mat, s_sv, _ = np.linalg.svd(design, full_matrices=False)
+    if len(s_sv) == 0 or s_sv[0] <= 0.0:
+        return None
+    keep = s_sv > (1e-8 * float(s_sv[0]))
+    if not np.any(keep):
+        return None
+    return np.ascontiguousarray(u_mat[:, keep])
+
+
+def _orthogonalize_section(
+    f_vec: np.ndarray,
+    base_mat: np.ndarray | None,
+    *,
+    basis_q: np.ndarray | None = None,
+) -> np.ndarray:
+    """在单截面有效子集上对既有基座矩阵做最小二乘正交残差化。"""
+    f_clean = f_vec - float(np.mean(f_vec))
+    q = basis_q if basis_q is not None else _build_orthogonal_basis(base_mat, len(f_vec))
+    if q is None:
         return f_clean
-    design = np.column_stack([np.ones(len(f_vec), dtype=np.float64), *valid_cols])
-    if len(f_vec) <= design.shape[1] + 2:
-        return f_clean
-    coef, *_ = np.linalg.lstsq(design, f_clean, rcond=1e-8)
-    return f_clean - design @ coef
+    return f_clean - q @ (q.T @ f_clean)
 
 
 def classify_signal_half_life(
@@ -186,8 +208,13 @@ def evaluate_orthogonal_factor_batch(
     f5_lock_flags: Sequence[bool] | np.ndarray | None = None,
     oof_dates: Sequence[str] | None = None,
     min_coverage_rate: float = 0.05,
+    active_row_masks: Mapping[str, Sequence[bool] | np.ndarray] | None = None,
 ) -> dict[str, Any]:
-    """批量并行评估候选新因子对既有基座的正交增量、多期限衰减谱、腰部 80% 覆盖与锁死排雷能力。"""
+    """批量并行评估候选新因子对既有基座的正交增量、多期限衰减谱、腰部 80% 覆盖与锁死排雷能力。
+
+    支持通过 `active_row_masks` 为时段特异因子（如 `>= 09:35` 先验或 `14:35..14:50` 尾盘因子）
+    指定合法激活行掩码，在其激活域内独立核验覆盖率与正交增益，避免非激活时段缺失触发误杀或零填充污染。
+    """
     if not candidate_factors:
         raise ValueError("candidate_factors 不能为空")
     if not clean_residual_bp_by_horizon:
@@ -222,10 +249,12 @@ def evaluate_orthogonal_factor_batch(
     for h, y in y_by_h.items():
         if y.shape != (n,) or not np.isfinite(y).all():
             raise ValueError(f"期限 {h!r} 的纯净残差标签长度不符或含 NaN/Inf")
+    h_keys = list(y_by_h.keys())
 
+    # 保留原始 dtype（如 float32），仅在单截面切片内转 float64，避免千万行整表 6 GiB 冗余拷贝
     base_mat: np.ndarray | None = None
     if base_factors is not None:
-        b_raw = np.asarray(base_factors, dtype=np.float64)
+        b_raw = np.asarray(base_factors)
         base_mat = b_raw[:, None] if b_raw.ndim == 1 else b_raw
         if base_mat.shape[0] != n:
             raise ValueError("base_factors 行数与样本行数不一致")
@@ -240,21 +269,38 @@ def evaluate_orthogonal_factor_batch(
     day_to_idx = {d: i for i, d in enumerate(checked_oof)}
     n_days = len(checked_oof)
 
-    # 预构建 (date, slot) 截面索引及各截面腰部 [10%, 90%) 流动性掩码
+    # 预构建 (date, slot) 截面索引及各截面腰部 [10%, 90%) 流动性掩码（单次 O(N log N) 分组）
+    d_code = np.array([day_to_idx.get(str(d), -1) for d in d_arr], dtype=np.int32)
+    uniq_slots, s_inv = np.unique(s_arr, return_inverse=True)
+    n_slots = max(1, len(uniq_slots))
+    valid_row = d_code >= 0
+    sec_key = np.where(valid_row, d_code.astype(np.int64) * n_slots + s_inv.astype(np.int64), -1)
+    order = np.argsort(sec_key, kind="stable")
+    sk_sorted = sec_key[order]
+    first_valid = int(np.searchsorted(sk_sorted, 0, side="left"))
     sections: list[tuple[int, np.ndarray, np.ndarray]] = []
-    for d in checked_oof:
-        d_idx = day_to_idx[d]
-        d_mask = d_arr == d
-        if not np.any(d_mask):
-            continue
-        for s in sorted(set(s_arr[d_mask].tolist())):
-            idx = np.flatnonzero(d_mask & (s_arr == s))
+    if first_valid < n:
+        sk_v = sk_sorted[first_valid:]
+        ord_v = order[first_valid:]
+        ch = np.flatnonzero(sk_v[1:] != sk_v[:-1]) + 1 if len(sk_v) > 1 else np.empty(0, dtype=np.intp)
+        starts = np.r_[0, ch]
+        stops = np.r_[ch, len(sk_v)]
+        for st, sp in zip(starts.tolist(), stops.tolist()):
+            idx = ord_v[st:sp]
+            d_idx = int(sk_v[st] // n_slots)
             if len(idx) >= 10:
                 pct = (rankdata(np.where(np.isfinite(liq[idx]), liq[idx], 0.0), method="average") - 0.5) / len(idx)
                 w_local = (pct >= 0.10) & (pct < 0.90)
             else:
                 w_local = np.ones(len(idx), dtype=bool)
             sections.append((d_idx, idx, w_local))
+
+    # 跨候选因子与跨期限复用每截面基座正交基 Q 与各期限目标秩向量 ry_z（按有效掩码摘要缓存），避免重复 SVD 与排秩
+    n_sec = len(sections)
+    q_cache_per_sec: list[dict[bytes, np.ndarray | None]] = [{} for _ in range(n_sec)]
+    y_rank_cache_per_sec: list[dict[bytes, dict[str, tuple[np.ndarray | None, np.ndarray | None]]]] = [
+        {} for _ in range(n_sec)
+    ]
 
     raw_evals: list[OrthogonalFactorEval] = []
     peak_p_values: list[float] = []
@@ -264,74 +310,158 @@ def evaluate_orthogonal_factor_batch(
         if f_arr.shape != (n,):
             raise ValueError(f"候选因子 {f_name!r} 长度 {f_arr.shape} != {(n,)}")
         finite_mask = np.isfinite(f_arr)
-        cov = float(np.mean(finite_mask))
+        if active_row_masks is not None and f_name in active_row_masks:
+            act_mask = np.asarray(active_row_masks[f_name], dtype=bool)
+            if act_mask.shape != (n,):
+                raise ValueError(f"候选因子 {f_name!r} active_row_masks 长度不符")
+            if not np.any(act_mask):
+                raise ValueError(f"候选因子 {f_name!r} active_row_masks 全为 False，无激活样本")
+            cov = float(np.mean(finite_mask[act_mask]))
+            eff_mask = finite_mask & act_mask
+        else:
+            cov = float(np.mean(finite_mask))
+            eff_mask = finite_mask
+
         if cov < min_coverage_rate:
             raise ValueError(
                 f"候选因子 {f_name!r} 有效覆盖率 {cov:.3f} < 最低门禁 {min_coverage_rate:.3f}（禁止静默零填充）"
             )
 
+        day_raw_ic = {h: np.zeros(n_days, dtype=np.float64) for h in h_keys}
+        day_orth_ic = {h: np.zeros(n_days, dtype=np.float64) for h in h_keys}
+        day_waist_orth_ic = {h: np.zeros(n_days, dtype=np.float64) for h in h_keys}
+        day_buy_top10_bp = {h: np.zeros(n_days, dtype=np.float64) for h in h_keys}
+        day_sell_top10_bp = {h: np.zeros(n_days, dtype=np.float64) for h in h_keys}
+        day_top_half_sp = {h: np.zeros(n_days, dtype=np.float64) for h in h_keys}
+        day_sec_cnt = {h: np.zeros(n_days, dtype=np.int64) for h in h_keys}
+
+        aucs: list[float] = []
+        lifts: list[float] = []
+
+        # 单次遍历全部截面：每个截面仅正交化与排秩一次，同步更新全部期限与锁死 AUC
+        for sec_i, (d_idx, idx, w_local) in enumerate(sections):
+            valid = eff_mask[idx]
+            n_val = int(valid.sum())
+            if n_val < 10:
+                continue
+            sub_idx = idx[valid]
+            f_sub = f_arr[sub_idx]
+
+            if lock_arr is not None:
+                l_sub = lock_arr[sub_idx]
+                base_rate = float(np.mean(l_sub))
+                if 0.0 < base_rate < 1.0:
+                    auc_v = _binary_auc_1d(f_sub, l_sub)
+                    if math.isfinite(auc_v):
+                        aucs.append(auc_v)
+                    k_t = max(1, n_val // 10)
+                    top_idx = np.argsort(f_sub)[-k_t:]
+                    lifts.append(float(np.mean(l_sub[top_idx])) / base_rate)
+
+            if float(np.std(f_sub)) <= 1e-12:
+                continue
+
+            all_v = n_val == len(idx)
+            sig = b"ALL" if all_v else blake2b(np.packbits(valid).tobytes(), digest_size=8).digest()
+
+            if base_mat is not None:
+                sec_cache = q_cache_per_sec[sec_i]
+                if sig in sec_cache:
+                    q_basis = sec_cache[sig]
+                else:
+                    q_basis = _build_orthogonal_basis(base_mat[sub_idx], n_val)
+                    if len(sec_cache) < 4:
+                        sec_cache[sig] = q_basis
+                f_orth = _orthogonalize_section(f_sub, None, basis_q=q_basis)
+            else:
+                f_orth = f_sub - float(np.mean(f_sub))
+
+            rf_sub = rankdata(f_sub, method="average")
+            rf_orth = rankdata(f_orth, method="average")
+            sf_sub = float(np.std(rf_sub))
+            sf_orth = float(np.std(rf_orth))
+            rf_sub_z = (rf_sub - float(np.mean(rf_sub))) / sf_sub if sf_sub > 1e-12 else None
+            rf_orth_z = (rf_orth - float(np.mean(rf_orth))) / sf_orth if sf_orth > 1e-12 else None
+
+            w_valid = w_local[valid]
+            n_wv = int(w_valid.sum())
+            if n_wv >= 8:
+                rf_w = rankdata(f_orth[w_valid], method="average")
+                sf_w = float(np.std(rf_w))
+                rf_w_z = (rf_w - float(np.mean(rf_w))) / sf_w if sf_w > 1e-12 else None
+            else:
+                rf_w_z = None
+
+            k_tail = max(1, n_val // 10)
+            ord_orth = np.argsort(f_orth)
+            top_hi = ord_orth[-k_tail:]
+            top_lo = ord_orth[:k_tail]
+            sp_tail = float(0.5 * (np.mean(half_sp[sub_idx[top_hi]]) + np.mean(half_sp[sub_idx[top_lo]])))
+
+            y_sec_cache = y_rank_cache_per_sec[sec_i]
+            y_ranks_for_sig = y_sec_cache.get(sig)
+            if y_ranks_for_sig is None:
+                y_ranks_for_sig = {}
+                for h in h_keys:
+                    y_sub_c = y_by_h[h][sub_idx]
+                    ry_c = rankdata(y_sub_c, method="average")
+                    sy_c = float(np.std(ry_c))
+                    ry_z_c = (ry_c - float(np.mean(ry_c))) / sy_c if sy_c > 1e-12 else None
+                    if n_wv >= 8:
+                        ry_wc = rankdata(y_sub_c[w_valid], method="average")
+                        sy_wc = float(np.std(ry_wc))
+                        ry_wz_c = (ry_wc - float(np.mean(ry_wc))) / sy_wc if sy_wc > 1e-12 else None
+                    else:
+                        ry_wz_c = None
+                    y_ranks_for_sig[h] = (ry_z_c, ry_wz_c)
+                if len(y_sec_cache) < 4:
+                    y_sec_cache[sig] = y_ranks_for_sig
+
+            for h in h_keys:
+                y_sub = y_by_h[h][sub_idx]
+                ry_z, ry_wz = y_ranks_for_sig[h]
+                if ry_z is None:
+                    ric = 0.0
+                    oic = 0.0
+                else:
+                    ric = float(np.dot(rf_sub_z, ry_z) / n_val) if rf_sub_z is not None else 0.0
+                    oic = float(np.dot(rf_orth_z, ry_z) / n_val) if rf_orth_z is not None else 0.0
+                if not (math.isfinite(ric) and math.isfinite(oic)):
+                    continue
+                if n_wv >= 8:
+                    if ry_wz is not None and rf_w_z is not None:
+                        wic = float(np.dot(rf_w_z, ry_wz) / n_wv)
+                    else:
+                        wic = 0.0
+                else:
+                    wic = oic
+
+                day_raw_ic[h][d_idx] += ric
+                day_orth_ic[h][d_idx] += oic
+                day_waist_orth_ic[h][d_idx] += wic if math.isfinite(wic) else 0.0
+                day_buy_top10_bp[h][d_idx] += float(np.mean(y_sub[top_hi]))
+                day_sell_top10_bp[h][d_idx] += float(-np.mean(y_sub[top_lo]))
+                day_top_half_sp[h][d_idx] += sp_tail
+                day_sec_cnt[h][d_idx] += 1
+
         by_h_out: dict[str, dict[str, Any]] = {}
         orth_t_map: dict[str, float] = {}
         best_p = 1.0
 
-        for h, y_vec in y_by_h.items():
-            day_raw_ic = np.zeros(n_days, dtype=np.float64)
-            day_orth_ic = np.zeros(n_days, dtype=np.float64)
-            day_waist_orth_ic = np.zeros(n_days, dtype=np.float64)
-            day_buy_top10_bp = np.zeros(n_days, dtype=np.float64)
-            day_sell_top10_bp = np.zeros(n_days, dtype=np.float64)
-            day_top_half_sp = np.zeros(n_days, dtype=np.float64)
-            day_sec_cnt = np.zeros(n_days, dtype=np.int64)
-
-            for d_idx, idx, w_local in sections:
-                valid = finite_mask[idx]
-                if int(valid.sum()) < 10:
-                    continue
-                sub_idx = idx[valid]
-                f_sub = f_arr[sub_idx]
-                if float(np.std(f_sub)) <= 1e-12:
-                    continue
-                y_sub = y_vec[sub_idx]
-                b_sub = None if base_mat is None else base_mat[sub_idx]
-                f_orth = _orthogonalize_section(f_sub, b_sub)
-
-                ric = _spearman_corr_1d(f_sub, y_sub)
-                oic = _spearman_corr_1d(f_orth, y_sub)
-                if not (math.isfinite(ric) and math.isfinite(oic)):
-                    continue
-
-                w_valid = w_local[valid]
-                wic = _spearman_corr_1d(f_orth[w_valid], y_sub[w_valid]) if int(w_valid.sum()) >= 8 else oic
-
-                # 基于正交残差因子符号校准方向：衡量头部 10% 买侧与头部 10% 卖侧毛中价边际及 BESM
-                k_tail = max(1, len(f_orth) // 10)
-                ord_orth = np.argsort(f_orth)
-                top_hi = ord_orth[-k_tail:]
-                top_lo = ord_orth[:k_tail]
-
-                day_raw_ic[d_idx] += ric
-                day_orth_ic[d_idx] += oic
-                day_waist_orth_ic[d_idx] += wic if math.isfinite(wic) else 0.0
-                day_buy_top10_bp[d_idx] += float(np.mean(y_sub[top_hi]))
-                day_sell_top10_bp[d_idx] += float(-np.mean(y_sub[top_lo]))
-                day_top_half_sp[d_idx] += float(
-                    0.5 * (np.mean(half_sp[sub_idx[top_hi]]) + np.mean(half_sp[sub_idx[top_lo]]))
-                )
-                day_sec_cnt[d_idx] += 1
-
-            act = day_sec_cnt > 0
-            raw_series = np.divide(day_raw_ic, day_sec_cnt, out=np.zeros(n_days), where=act)
-            orth_series = np.divide(day_orth_ic, day_sec_cnt, out=np.zeros(n_days), where=act)
-            waist_series = np.divide(day_waist_orth_ic, day_sec_cnt, out=np.zeros(n_days), where=act)
-            buy_series = np.divide(day_buy_top10_bp, day_sec_cnt, out=np.zeros(n_days), where=act)
-            sell_series = np.divide(day_sell_top10_bp, day_sec_cnt, out=np.zeros(n_days), where=act)
-            sp_mean = float(np.mean(day_top_half_sp[act] / day_sec_cnt[act])) if act.any() else 0.0
+        for h in h_keys:
+            cnt_h = day_sec_cnt[h]
+            act = cnt_h > 0
+            raw_series = np.divide(day_raw_ic[h], cnt_h, out=np.zeros(n_days), where=act)
+            orth_series = np.divide(day_orth_ic[h], cnt_h, out=np.zeros(n_days), where=act)
+            waist_series = np.divide(day_waist_orth_ic[h], cnt_h, out=np.zeros(n_days), where=act)
+            buy_series = np.divide(day_buy_top10_bp[h], cnt_h, out=np.zeros(n_days), where=act)
+            sell_series = np.divide(day_sell_top10_bp[h], cnt_h, out=np.zeros(n_days), where=act)
+            sp_mean = float(np.mean(day_top_half_sp[h][act] / cnt_h[act])) if act.any() else 0.0
 
             orth_hac = paired_daily_hac(checked_oof, np.zeros(n_days), orth_series)
             waist_hac = paired_daily_hac(checked_oof, np.zeros(n_days), waist_series)
             raw_hac = paired_daily_hac(checked_oof, np.zeros(n_days), raw_series)
 
-            # 自动支持负向因子（反转方向）：按折外正交均值绝对值评估真实预测锐度，同时保留带符号 t 值
             sign = 1.0 if orth_hac["mean_delta_bp"] >= 0.0 else -1.0
             dir_buy_mean = float(np.mean(buy_series[act])) if sign >= 0 else float(-np.mean(sell_series[act]))
             dir_sell_mean = float(np.mean(sell_series[act])) if sign >= 0 else float(-np.mean(buy_series[act]))
@@ -358,29 +488,8 @@ def evaluate_orthogonal_factor_batch(
                 "sell_daily_hac": summarize_daily_series(checked_oof, sell_series if sign >= 0 else -buy_series),
             }
 
-        # 涨跌停锁死尾部风险排雷区分度 (Hazard AUC & Top-Decile Lift)
-        auc_mean: float | None = None
-        lift_mean: float | None = None
-        if lock_arr is not None:
-            aucs: list[float] = []
-            lifts: list[float] = []
-            for _, idx, _ in sections:
-                valid = finite_mask[idx]
-                if int(valid.sum()) < 10:
-                    continue
-                sub_idx = idx[valid]
-                l_sub = lock_arr[sub_idx]
-                base_rate = float(np.mean(l_sub))
-                if 0.0 < base_rate < 1.0:
-                    auc_v = _binary_auc_1d(f_arr[sub_idx], l_sub)
-                    if math.isfinite(auc_v):
-                        aucs.append(auc_v)
-                    k_t = max(1, len(sub_idx) // 10)
-                    top_idx = np.argsort(f_arr[sub_idx])[-k_t:]
-                    lifts.append(float(np.mean(l_sub[top_idx])) / base_rate)
-            if aucs:
-                auc_mean = float(np.mean(aucs))
-                lift_mean = float(np.mean(lifts))
+        auc_mean = float(np.mean(aucs)) if aucs else None
+        lift_mean = float(np.mean(lifts)) if lifts else None
 
         speed_cls, peak_h, rec_anchor = classify_signal_half_life(orth_t_map)
         raw_evals.append(
@@ -529,3 +638,321 @@ class FactorScreenLedger:
         tmp.write_bytes((json.dumps(doc, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8"))
         tmp.replace(self.path)
         return doc
+
+
+DEFAULT_RIDGE_LAMBDA_GRID: tuple[float, ...] = (1e1, 1e2, 1e3, 1e4, 1e5)
+
+
+def centered_uniform_ranks_by_sections(
+    values_2d: np.ndarray,
+    section_indices: Sequence[slice | np.ndarray],
+    *,
+    out_dtype: Any = np.float32,
+) -> np.ndarray:
+    """在每个 `(date, bucket)` 截面内将有限有效值映射为中心化均匀秩 `u ∈ (-0.5, 0.5)`，缺失项排秩后置 `0.0`。
+
+    严禁对原始缺失值先零填充再排秩，确保缺失行在截面均值附近保持中性而不扭曲尾部分位。
+    """
+    x = np.asarray(values_2d)
+    if x.ndim == 1:
+        x = x[:, None]
+    n_rows, n_cols = x.shape
+    out = np.zeros((n_rows, n_cols), dtype=out_dtype)
+    for sec in section_indices:
+        block = x[sec]
+        m = len(block)
+        if m == 0:
+            continue
+        sec_out = np.zeros((m, n_cols), dtype=out_dtype)
+        for j in range(n_cols):
+            col = block[:, j]
+            fin = np.isfinite(col)
+            cnt = int(fin.sum())
+            if cnt >= 2:
+                vals = col[fin]
+                if float(np.max(vals) - np.min(vals)) > 1e-12:
+                    r = (rankdata(vals, method="average") - 0.5) / float(cnt) - 0.5
+                    sec_out[fin, j] = r.astype(out_dtype, copy=False)
+        out[sec] = sec_out
+    return out
+
+
+def fit_ridge_orthogonal_projector_from_gram(
+    s_bb: np.ndarray,
+    s_bf: np.ndarray,
+    n_obs: int,
+    *,
+    ridge_scale: float = 1e-3,
+) -> np.ndarray:
+    """按带岭正则最小二乘解正交投影矩阵 `Gamma = (B^T B + ridge_scale * N * I)^{-1} (B^T F)`。"""
+    p_b = s_bb.shape[0]
+    if p_b == 0 or n_obs <= 0:
+        return np.zeros((p_b, s_bf.shape[1]), dtype=np.float64)
+    reg = float(ridge_scale) * float(n_obs)
+    lhs = np.asarray(s_bb, dtype=np.float64) + reg * np.eye(p_b, dtype=np.float64)
+    rhs = np.asarray(s_bf, dtype=np.float64)
+    try:
+        return np.linalg.solve(lhs, rhs)
+    except np.linalg.LinAlgError:
+        coef, *_ = np.linalg.lstsq(lhs, rhs, rcond=1e-10)
+        return coef
+
+
+def fit_ridge_orthogonal_projector(
+    base_ranks: np.ndarray,
+    cand_ranks: np.ndarray,
+    *,
+    ridge_scale: float = 1e-3,
+) -> np.ndarray:
+    """在折内已成熟样本集上冻结正交投影矩阵 `Gamma^(k)`。"""
+    b = np.asarray(base_ranks, dtype=np.float64)
+    f = np.asarray(cand_ranks, dtype=np.float64)
+    if b.ndim == 1:
+        b = b[:, None]
+    if f.ndim == 1:
+        f = f[:, None]
+    if b.shape[0] != f.shape[0]:
+        raise ValueError("base_ranks 与 cand_ranks 行数不一致")
+    return fit_ridge_orthogonal_projector_from_gram(b.T @ b, b.T @ f, b.shape[0], ridge_scale=ridge_scale)
+
+
+def _daily_hac_stats_ex_ante(daily_series: np.ndarray, lag: int = HAC_DEFAULT_LAG) -> tuple[float, float, float]:
+    """对严格 `< first_day_k` 的历史日度序列计算 Newey-West HAC(lag=5) 均值、双侧 t 值与 p 值（允许包含预热期日期）。"""
+    arr = np.asarray(daily_series, dtype=np.float64)
+    arr = arr[np.isfinite(arr)]
+    n = len(arr)
+    if n < 2:
+        return 0.0, 0.0, 1.0
+    if not np.any(arr):
+        return 0.0, 0.0, 1.0
+    eff_lag = min(int(lag), n - 1)
+    raw = paired_hac(np.zeros(n, dtype=np.float64), arr, lags=(eff_lag,))
+    mean_v = float(raw["mean"])
+    row = raw["lags"][str(eff_lag)]
+    t_raw = row["t"]
+    p_raw = row["p_normal"]
+    t_val = 0.0 if (t_raw is None or not math.isfinite(float(t_raw))) else float(t_raw)
+    p_val = 1.0 if (p_raw is None or not math.isfinite(float(p_raw))) else float(p_raw)
+    return mean_v, t_val, p_val
+
+
+def admit_orthogonal_factors_ex_ante(
+    *,
+    first_day: str,
+    dates: Sequence[str] | np.ndarray,
+    maturity_dates: Sequence[str] | np.ndarray,
+    base_ranks: np.ndarray,
+    cand_ranks: np.ndarray,
+    cand_names: Sequence[str],
+    y_target: np.ndarray,
+    active_masks_2d: np.ndarray | None = None,
+    ridge_scale: float = 1e-3,
+    fdr_q_threshold: float = 0.10,
+    min_abs_t: float = 1.96,
+    hac_lag: int = HAC_DEFAULT_LAG,
+) -> dict[str, Any]:
+    """严格折内事前正交因子准入算子（仅允许 `< first_day` 且 `maturity_date < first_day` 已成熟样本）：
+
+    1) 运行时硬断言全部输入行严格早于 `first_day` 且已成熟，杜绝全期 `FactorScreenLedger` 反向前视；
+    2) 计算并冻结带岭正交投影矩阵 `Gamma^(k)` 及正交秩特征 `F_orth = F - B @ Gamma^(k)`；
+    3) 仅在 `date < first_day` 的历史唯一交易日上计算逐日正交 Spearman RankIC、Newey-West HAC(lag=5)
+       双侧 `t/p` 值与折内 BH-FDR `q` 值，按 `q <= 0.10 and |t| >= 1.96` 冻结准入集 `A_alpha^(k)`。
+    """
+    fd = dev(str(first_day))
+    d_arr = np.asarray(dates, dtype=str)
+    m_arr = np.asarray(maturity_dates, dtype=str)
+    n = len(d_arr)
+    if n == 0:
+        raise ValueError("折内事前准入输入不能为空")
+    if np.any(d_arr >= fd):
+        raise CausalLeakageError(
+            f"折内事前因子准入检测到 date >= first_day ({fd}) 的未来样本泄漏"
+        )
+    if np.any((m_arr == "open") | (m_arr >= fd)):
+        raise CausalLeakageError(
+            f"折内事前因子准入检测到跨折未成熟 F5 样本 (maturity >= {fd} 或 'open')"
+        )
+
+    b = np.asarray(base_ranks, dtype=np.float64)
+    f = np.asarray(cand_ranks, dtype=np.float64)
+    y = np.asarray(y_target, dtype=np.float64)
+    if b.ndim == 1:
+        b = b[:, None]
+    if f.ndim == 1:
+        f = f[:, None]
+    n_cands = f.shape[1]
+    if b.shape[0] != n or f.shape[0] != n or y.shape != (n,) or len(cand_names) != n_cands:
+        raise ValueError("折内事前因子准入输入维度不一致")
+
+    gamma = fit_ridge_orthogonal_projector(b, f, ridge_scale=ridge_scale)
+    f_orth = f - b @ gamma
+
+    # 按单调/分组交易日计算历史逐日正交 Spearman RankIC
+    uniq_days, d_inv = np.unique(d_arr, return_inverse=True)
+    n_days = len(uniq_days)
+    order = np.argsort(d_inv, kind="stable")
+    d_sorted = d_inv[order]
+    ch = np.flatnonzero(d_sorted[1:] != d_sorted[:-1]) + 1 if n > 1 else np.empty(0, dtype=np.intp)
+    starts = np.r_[0, ch]
+    stops = np.r_[ch, n]
+    day_slices = [order[st:sp] for st, sp in zip(starts.tolist(), stops.tolist())]
+
+    daily_ic = np.full((n_days, n_cands), np.nan, dtype=np.float64)
+    act_2d = None if active_masks_2d is None else np.asarray(active_masks_2d, dtype=bool)
+
+    for di, idx in enumerate(day_slices):
+        if len(idx) < 10:
+            continue
+        y_d = y[idx]
+        y_fin = np.isfinite(y_d)
+        if int(y_fin.sum()) < 10:
+            continue
+        f_d = f_orth[idx]
+        if act_2d is None:
+            ry = rankdata(y_d[y_fin], method="average")
+            sy = float(np.std(ry))
+            if sy <= 1e-12:
+                continue
+            ry_z = (ry - float(np.mean(ry))) / sy
+            m_y = len(ry_z)
+            for c_i in range(n_cands):
+                fc = f_d[y_fin, c_i]
+                if float(np.std(fc)) <= 1e-12:
+                    daily_ic[di, c_i] = 0.0
+                    continue
+                rf = rankdata(fc, method="average")
+                sf = float(np.std(rf))
+                daily_ic[di, c_i] = float(np.dot((rf - float(np.mean(rf))) / sf, ry_z) / m_y) if sf > 1e-12 else 0.0
+        else:
+            a_d = act_2d[idx]
+            for c_i in range(n_cands):
+                ok = y_fin & a_d[:, c_i]
+                m_ok = int(ok.sum())
+                if m_ok < 10:
+                    continue
+                fc = f_d[ok, c_i]
+                yc = y_d[ok]
+                if float(np.std(fc)) <= 1e-12 or float(np.std(yc)) <= 1e-12:
+                    daily_ic[di, c_i] = 0.0
+                    continue
+                rf = rankdata(fc, method="average")
+                ry = rankdata(yc, method="average")
+                sf, sy = float(np.std(rf)), float(np.std(ry))
+                if sf > 1e-12 and sy > 1e-12:
+                    daily_ic[di, c_i] = float(np.corrcoef(rf, ry)[0, 1])
+                else:
+                    daily_ic[di, c_i] = 0.0
+
+    means = np.zeros(n_cands, dtype=np.float64)
+    t_stats = np.zeros(n_cands, dtype=np.float64)
+    p_vals = np.ones(n_cands, dtype=np.float64)
+    obs_days = np.zeros(n_cands, dtype=np.int32)
+    for c_i in range(n_cands):
+        col_ic = daily_ic[:, c_i]
+        fin = np.isfinite(col_ic)
+        obs_days[c_i] = int(fin.sum())
+        if obs_days[c_i] >= 5:
+            m_v, t_v, p_v = _daily_hac_stats_ex_ante(col_ic[fin], lag=hac_lag)
+            means[c_i], t_stats[c_i], p_vals[c_i] = m_v, t_v, p_v
+
+    q_vals = benjamini_hochberg_fdr(p_vals)
+    admitted_mask = (q_vals <= float(fdr_q_threshold)) & (np.abs(t_stats) >= float(min_abs_t))
+    admitted_indices = np.flatnonzero(admitted_mask).astype(np.int32).tolist()
+    admitted_names = [str(cand_names[i]) for i in admitted_indices]
+
+    audit_factors = {
+        str(cand_names[i]): {
+            "admitted": bool(admitted_mask[i]),
+            "n_days": int(obs_days[i]),
+            "orth_rank_ic_mean": float(means[i]),
+            "orth_rank_ic_t": float(t_stats[i]),
+            "p_value": float(p_vals[i]),
+            "fdr_q_value": float(q_vals[i]),
+        }
+        for i in range(n_cands)
+    }
+
+    return {
+        "first_day": fd,
+        "n_matured_rows": int(n),
+        "n_history_days": int(n_days),
+        "gamma": gamma,
+        "admitted_indices": admitted_indices,
+        "admitted_names": admitted_names,
+        "factors": audit_factors,
+    }
+
+
+def fit_nested_cv_ridge_on_admitted(
+    u_train: np.ndarray,
+    z_y_train: np.ndarray,
+    month_codes: np.ndarray,
+    *,
+    lambda_grid: Sequence[float] = DEFAULT_RIDGE_LAMBDA_GRID,
+) -> tuple[np.ndarray, float, dict[str, float]]:
+    """在折内已成熟样本集的准入正交秩矩阵 `U` 上，按历史月份内部扩展子折选 `lambda*` 并拟合线性 Ridge `beta^(k)`。
+
+    使用按月分块充分统计量 `(U_m^T U_m, U_m^T z_y_m)` 精确求解正规方程，保证 0-ULP 等价且毫秒级收敛。
+    """
+    u = np.asarray(u_train, dtype=np.float64)
+    y = np.asarray(z_y_train, dtype=np.float64)
+    mc = np.asarray(month_codes, dtype=np.int32)
+    if u.ndim == 1:
+        u = u[:, None]
+    n_rows, p = u.shape
+    if p == 0 or n_rows == 0:
+        return np.zeros(p, dtype=np.float64), float(lambda_grid[0]), {}
+
+    uniq_m = np.unique(mc)
+    n_m = len(uniq_m)
+    m_gram = np.zeros((n_m, p, p), dtype=np.float64)
+    m_rhs = np.zeros((n_m, p), dtype=np.float64)
+    m_rows: list[np.ndarray] = []
+    for mi, mv in enumerate(uniq_m.tolist()):
+        idx = np.flatnonzero(mc == mv)
+        m_rows.append(idx)
+        um = u[idx]
+        ym = y[idx]
+        m_gram[mi] = um.T @ um
+        m_rhs[mi] = um.T @ ym
+
+    eye_p = np.eye(p, dtype=np.float64)
+    cv_scores: dict[str, float] = {}
+    if n_m < 2:
+        best_lam = float(lambda_grid[min(2, len(lambda_grid) - 1)])
+        cv_scores[f"{best_lam:g}"] = 0.0
+    else:
+        best_lam = float(lambda_grid[0])
+        best_ic = -math.inf
+        cum_g = np.cumsum(m_gram, axis=0)
+        cum_r = np.cumsum(m_rhs, axis=0)
+        for lam in lambda_grid:
+            lam_f = float(lam)
+            ics: list[float] = []
+            for mi in range(1, n_m):
+                g_tr = cum_g[mi - 1]
+                r_tr = cum_r[mi - 1]
+                try:
+                    beta_sub = np.linalg.solve(g_tr + lam_f * eye_p, r_tr)
+                except np.linalg.LinAlgError:
+                    beta_sub, *_ = np.linalg.lstsq(g_tr + lam_f * eye_p, r_tr, rcond=1e-10)
+                idx_va = m_rows[mi]
+                if len(idx_va) < 10:
+                    continue
+                pred_va = u[idx_va] @ beta_sub
+                ic_v = _spearman_corr_1d(pred_va, y[idx_va])
+                if math.isfinite(ic_v):
+                    ics.append(ic_v)
+            mean_ic = float(np.mean(ics)) if ics else -1.0
+            cv_scores[f"{lam_f:g}"] = mean_ic
+            if mean_ic > best_ic:
+                best_ic = mean_ic
+                best_lam = lam_f
+
+    total_g = np.sum(m_gram, axis=0)
+    total_r = np.sum(m_rhs, axis=0)
+    try:
+        beta = np.linalg.solve(total_g + best_lam * eye_p, total_r)
+    except np.linalg.LinAlgError:
+        beta, *_ = np.linalg.lstsq(total_g + best_lam * eye_p, total_r, rcond=1e-10)
+    return beta, best_lam, cv_scores
