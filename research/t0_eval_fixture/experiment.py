@@ -45,7 +45,7 @@ def label_reference(quotes, day, t0, delay, exit_at, through, *, delisted=False)
 def settle_quote_windows(days, codes, bid_px, ask_px, bid_ok, ask_ok, adj, econ_close, lag_amount,
                          *, horizon="morning"):
     """按日×股×四窗(entry,m10,morning,close)矩阵执行无幸存者筛选的到达中间价与 F5 顺延清算。"""
-    if horizon not in ("morning", "close"):
+    if horizon not in ("m10", "morning", "close"):
         raise ValueError("不支持的出场窗口")
     days = tuple(dev(str(d)) for d in days)
     n_days, n_codes = len(days), len(codes)
