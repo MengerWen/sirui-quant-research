@@ -910,10 +910,14 @@ def _compute_board_clean_labels_shm(
                         pass
             return results
 
-        # 大样本多桶板（如 Arm 1B 31 桶）：逐持有期执行，先算 14:56 并对后续持有期中 m_out 全等于 14:56 的桶无损拷贝复用
+        # 大样本多桶板（如 Arm 1B 31 桶）：先算 14:56，再批量并发其余持有期并对 m_out 全等于 14:56 的桶无损拷贝复用
         ref_1456_mat_codes: dict[str, np.ndarray] = {}
-        for h_key in h_exec_order:
-            qf = qf_by_h[h_key]
+        horizon_waves: list[tuple[str, ...]] = (
+            [("14:56",), ("session_end", "60m", "30m", "15m")]
+            if n_rows <= 1_500_000
+            else [("14:56",), ("session_end", "60m"), ("30m", "15m")]
+        )
+        for wave_hs in horizon_waves:
             h_shms: list[shared_memory.SharedMemory] = []
 
             def _h_alloc(arr: np.ndarray) -> tuple[shared_memory.SharedMemory, np.ndarray]:
@@ -932,123 +936,130 @@ def _compute_board_clean_labels_shm(
                 return shm, view
 
             try:
-                compute_buckets: list[tuple[int, int, int, int]] = []
-                reuse_1456_ranges: list[tuple[int, int]] = []
-                m_out_h = None if m_out_by_h is None else m_out_by_h.get(h_key)
-                can_reuse_1456 = h_key != "14:56" and m_out_h is not None and bool(ref_1456_mat_codes)
-                for b_val, st, sp, cnt in bucket_ranges:
-                    if can_reuse_1456 and bool(np.all(m_out_h[order[st:sp]] == IDX_1456)):
-                        reuse_1456_ranges.append((st, sp))
-                    else:
-                        compute_buckets.append((b_val, st, sp, cnt))
-
-                shm_eb, _ = _h_alloc(qf["exit_bid1"].astype(np.float64, copy=False))
-                shm_ea, _ = _h_alloc(qf["exit_ask1"].astype(np.float64, copy=False))
-                shm_eb_ok, _ = _h_alloc(qf["exit_bid_ok"].astype(np.bool_, copy=False))
-                shm_ea_ok, _ = _h_alloc(qf["exit_ask_ok"].astype(np.bool_, copy=False))
-
-                side_views: dict[str, dict[str, np.ndarray]] = {}
+                wave_views: dict[tuple[str, str], dict[str, np.ndarray]] = {}
+                wave_reuse: dict[str, list[tuple[int, int]]] = {}
                 tasks = []
 
-                for s in SIDES:
-                    is_buy = s == "buy"
-                    shm_f5_px, _ = _h_alloc((qf["f5_buy_px"] if is_buy else qf["f5_sell_px"]).astype(np.float64, copy=False))
-                    shm_f5_dc, _ = _h_alloc((qf["f5_buy_day_code"] if is_buy else qf["f5_sell_day_code"]).astype(np.int16, copy=False))
+                for h_key in wave_hs:
+                    qf = qf_by_h[h_key]
+                    compute_buckets: list[tuple[int, int, int, int]] = []
+                    reuse_1456_ranges: list[tuple[int, int]] = []
+                    m_out_h = None if m_out_by_h is None else m_out_by_h.get(h_key)
+                    can_reuse_1456 = h_key != "14:56" and m_out_h is not None and bool(ref_1456_mat_codes)
+                    for b_val, st, sp, cnt in bucket_ranges:
+                        if can_reuse_1456 and bool(np.all(m_out_h[order[st:sp]] == IDX_1456)):
+                            reuse_1456_ranges.append((st, sp))
+                        else:
+                            compute_buckets.append((b_val, st, sp, cnt))
+                    wave_reuse[h_key] = reuse_1456_ranges
 
-                    s_gross, v_gross = _h_empty(np.float64)
-                    s_resid, v_resid = _h_empty(np.float64)
-                    s_vol20, v_vol20 = _h_empty(np.float64)
-                    s_std, v_std = _h_empty(np.float64)
-                    s_matc, v_matc = _h_empty(np.int16)
-                    s_f5d, v_f5d = _h_empty(np.bool_)
+                    shm_eb, _ = _h_alloc(qf["exit_bid1"].astype(np.float64, copy=False))
+                    shm_ea, _ = _h_alloc(qf["exit_ask1"].astype(np.float64, copy=False))
+                    shm_eb_ok, _ = _h_alloc(qf["exit_bid_ok"].astype(np.bool_, copy=False))
+                    shm_ea_ok, _ = _h_alloc(qf["exit_ask_ok"].astype(np.bool_, copy=False))
 
-                    side_views[s] = {
-                        "gross": v_gross,
-                        "resid": v_resid,
-                        "vol20": v_vol20,
-                        "std": v_std,
-                        "mat_code": v_matc,
-                        "f5_def": v_f5d,
-                    }
+                    for s in SIDES:
+                        is_buy = s == "buy"
+                        shm_f5_px, _ = _h_alloc((qf["f5_buy_px"] if is_buy else qf["f5_sell_px"]).astype(np.float64, copy=False))
+                        shm_f5_dc, _ = _h_alloc((qf["f5_buy_day_code"] if is_buy else qf["f5_sell_day_code"]).astype(np.int16, copy=False))
 
-                    in_names = {
-                        "order": shm_order.name,
-                        "day_idx": shm_day.name,
-                        "ind_id": shm_ind.name,
-                        "log_mcap": shm_mcap.name,
-                        "pre_bid1": shm_pb.name,
-                        "pre_ask1": shm_pa.name,
-                        "exit_bid1": shm_eb.name,
-                        "exit_ask1": shm_ea.name,
-                        "exit_bid_ok": shm_eb_ok.name,
-                        "exit_ask_ok": shm_ea_ok.name,
-                        "f5_px": shm_f5_px.name,
-                        "f5_dcode": shm_f5_dc.name,
-                        "term_px": shm_term.name,
-                    }
-                    out_names = {
-                        "gross": s_gross.name,
-                        "resid": s_resid.name,
-                        "vol20": s_vol20.name,
-                        "std": s_std.name,
-                        "mat_code": s_matc.name,
-                        "f5_def": s_f5d.name,
-                    }
-                    for b_val, st, sp, cnt in compute_buckets:
-                        tasks.append((
-                            cnt,
-                            (
-                                h_key,
-                                s,
-                                b_val,
-                                n_rows,
-                                st,
-                                sp,
-                                days_tuple,
-                                through_date,
-                                in_names,
-                                out_names,
-                            ),
-                        ))
+                        s_gross, v_gross = _h_empty(np.float64)
+                        s_resid, v_resid = _h_empty(np.float64)
+                        s_vol20, v_vol20 = _h_empty(np.float64)
+                        s_std, v_std = _h_empty(np.float64)
+                        s_matc, v_matc = _h_empty(np.int16)
+                        s_f5d, v_f5d = _h_empty(np.bool_)
+
+                        wave_views[(h_key, s)] = {
+                            "gross": v_gross,
+                            "resid": v_resid,
+                            "vol20": v_vol20,
+                            "std": v_std,
+                            "mat_code": v_matc,
+                            "f5_def": v_f5d,
+                        }
+
+                        in_names = {
+                            "order": shm_order.name,
+                            "day_idx": shm_day.name,
+                            "ind_id": shm_ind.name,
+                            "log_mcap": shm_mcap.name,
+                            "pre_bid1": shm_pb.name,
+                            "pre_ask1": shm_pa.name,
+                            "exit_bid1": shm_eb.name,
+                            "exit_ask1": shm_ea.name,
+                            "exit_bid_ok": shm_eb_ok.name,
+                            "exit_ask_ok": shm_ea_ok.name,
+                            "f5_px": shm_f5_px.name,
+                            "f5_dcode": shm_f5_dc.name,
+                            "term_px": shm_term.name,
+                        }
+                        out_names = {
+                            "gross": s_gross.name,
+                            "resid": s_resid.name,
+                            "vol20": s_vol20.name,
+                            "std": s_std.name,
+                            "mat_code": s_matc.name,
+                            "f5_def": s_f5d.name,
+                        }
+                        for b_val, st, sp, cnt in compute_buckets:
+                            tasks.append((
+                                cnt,
+                                (
+                                    h_key,
+                                    s,
+                                    b_val,
+                                    n_rows,
+                                    st,
+                                    sp,
+                                    days_tuple,
+                                    through_date,
+                                    in_names,
+                                    out_names,
+                                ),
+                            ))
 
                 tasks.sort(key=lambda item: -item[0])
                 k_sha = eval_kernel_sha256()
                 futs = [executor.submit(_clean_label_shm_bucket_worker, t_payload) for _, t_payload in tasks]
 
                 # 主进程趁子进程并发计算非重叠桶时，直接回填与 14:56 逐位恒等的孤立桶
-                if reuse_1456_ranges:
-                    reuse_rows = np.concatenate([order[st:sp] for st, sp in reuse_1456_ranges])
-                    for s in SIDES:
-                        ref_res = results[f"14:56__{s}"]
-                        sv = side_views[s]
-                        sv["gross"][reuse_rows] = ref_res.gross_clean_bp[reuse_rows]
-                        sv["resid"][reuse_rows] = ref_res.residual_bp[reuse_rows]
-                        sv["vol20"][reuse_rows] = ref_res.hist20d_slot_vol_bp[reuse_rows]
-                        sv["std"][reuse_rows] = ref_res.standardized_label[reuse_rows]
-                        sv["mat_code"][reuse_rows] = ref_1456_mat_codes[s][reuse_rows]
-                        sv["f5_def"][reuse_rows] = ref_res.f5_deferred[reuse_rows]
+                for h_key in wave_hs:
+                    reuse_1456_ranges = wave_reuse[h_key]
+                    if reuse_1456_ranges:
+                        reuse_rows = np.concatenate([order[st:sp] for st, sp in reuse_1456_ranges])
+                        for s in SIDES:
+                            ref_res = results[f"14:56__{s}"]
+                            sv = wave_views[(h_key, s)]
+                            sv["gross"][reuse_rows] = ref_res.gross_clean_bp[reuse_rows]
+                            sv["resid"][reuse_rows] = ref_res.residual_bp[reuse_rows]
+                            sv["vol20"][reuse_rows] = ref_res.hist20d_slot_vol_bp[reuse_rows]
+                            sv["std"][reuse_rows] = ref_res.standardized_label[reuse_rows]
+                            sv["mat_code"][reuse_rows] = ref_1456_mat_codes[s][reuse_rows]
+                            sv["f5_def"][reuse_rows] = ref_res.f5_deferred[reuse_rows]
 
                 for fut in as_completed(futs):
                     _, _, _, k_sha = fut.result()
 
-                for s in SIDES:
-                    sv = side_views[s]
-                    mc = sv["mat_code"].copy()
-                    if h_key == "14:56":
-                        ref_1456_mat_codes[s] = mc
-                    mat_str = np.where(mc >= 0, days_str_arr[np.maximum(mc, 0)], "open")
-                    results[f"{h_key}__{s}"] = CleanLabelResult(
-                        dates=dates_shared,
-                        slot_keys=slot_keys_shared,
-                        side=s,
-                        gross_clean_bp=sv["gross"].copy(),
-                        residual_bp=sv["resid"].copy(),
-                        hist20d_slot_vol_bp=sv["vol20"].copy(),
-                        standardized_label=sv["std"].copy(),
-                        maturity_dates=mat_str,
-                        f5_deferred=sv["f5_def"].copy(),
-                        kernel_sha256=k_sha,
-                    )
+                for h_key in wave_hs:
+                    for s in SIDES:
+                        sv = wave_views[(h_key, s)]
+                        mc = sv["mat_code"].copy()
+                        if h_key == "14:56":
+                            ref_1456_mat_codes[s] = mc
+                        mat_str = np.where(mc >= 0, days_str_arr[np.maximum(mc, 0)], "open")
+                        results[f"{h_key}__{s}"] = CleanLabelResult(
+                            dates=dates_shared,
+                            slot_keys=slot_keys_shared,
+                            side=s,
+                            gross_clean_bp=sv["gross"].copy(),
+                            residual_bp=sv["resid"].copy(),
+                            hist20d_slot_vol_bp=sv["vol20"].copy(),
+                            standardized_label=sv["std"].copy(),
+                            maturity_dates=mat_str,
+                            f5_deferred=sv["f5_def"].copy(),
+                            kernel_sha256=k_sha,
+                        )
             finally:
                 for s_obj in h_shms:
                     try:
@@ -1828,7 +1839,7 @@ def fit_multi_board_monthly_expanding_oof(
                 y_view[t_i] = lbl.standardized_label
                 vol_view[t_i] = lbl.hist20d_slot_vol_bp
 
-            for block in active_blocks:
+            def _prep_block_overrides(block: Sequence[tuple[str, slice]]) -> tuple[int, str, str, int, int, int, str, tuple[int, int], str, str, str, int, int, list[tuple[Any, ...]]]:
                 first_day = block[0][0]
                 va_start = int(block[0][1].start)
                 va_stop = int(block[-1][1].stop)
@@ -1842,7 +1853,7 @@ def fit_multi_board_monthly_expanding_oof(
                         raise RuntimeError(f"目标 {key} 折边界长度不一致: {pe_k} != {pre_end}")
                     compact_specs.append((t_i, key, excl_ids, ov_rows, ov_std))
                 assert pre_end is not None
-                raw_fold_items.append((
+                return (
                     pre_end,
                     b_str,
                     first_day,
@@ -1857,15 +1868,19 @@ def fit_multi_board_monthly_expanding_oof(
                     n_targets,
                     n_rows,
                     compact_specs,
-                ))
+                )
+
+            with ThreadPoolExecutor(max_workers=min(8, len(active_blocks))) as ov_pool:
+                raw_fold_items.extend(ov_pool.map(_prep_block_overrides, active_blocks))
 
         if not raw_fold_items:
             return preds_by_board, gains_by_board
 
-        # 对总折数 < 核数（如 16 日 pilot）或 425 日全期最重前 8 折按 buy/sell 分拆，消除尾部单核拖尾
+        # 小折数场景（如 16 日 pilot）按 2~3 目标细拆消除尾部核闲置；425 日全期对最重前 8 折按买卖侧对半拆分
         raw_fold_items.sort(key=lambda it: -it[0])
         total_folds = len(raw_fold_items)
-        split_top_k = total_folds if total_folds < total_threads else min(8, total_folds // 4)
+        fine_split = total_folds < total_threads
+        split_top_k = total_folds if fine_split else min(8, total_folds // 4)
 
         task_specs: list[tuple[int, tuple[Any, ...]]] = []
         for rank_i, item in enumerate(raw_fold_items):
@@ -1889,7 +1904,12 @@ def fit_multi_board_monthly_expanding_oof(
                 buy_specs = [sp for sp in compact_specs if sp[1].endswith("__buy")]
                 sell_specs = [sp for sp in compact_specs if sp[1].endswith("__sell")]
                 if buy_specs and sell_specs and len(buy_specs) + len(sell_specs) == len(compact_specs):
-                    groups_to_run = (buy_specs, sell_specs)
+                    if fine_split and len(buy_specs) >= 4 and len(sell_specs) >= 4:
+                        mb = len(buy_specs) // 2
+                        ms = len(sell_specs) // 2
+                        groups_to_run = (buy_specs[:mb], buy_specs[mb:], sell_specs[:ms], sell_specs[ms:])
+                    else:
+                        groups_to_run = (buy_specs, sell_specs)
                 else:
                     mid_i = len(compact_specs) // 2
                     groups_to_run = (compact_specs[:mid_i], compact_specs[mid_i:])
@@ -4737,13 +4757,33 @@ def _materialize_signal_events_from_arrays(
     ]
 
 
+def _pack_event_columns_into_single_shm(
+    cols: Mapping[str, np.ndarray],
+) -> tuple[shared_memory.SharedMemory, dict[str, int]]:
+    """将单个持有期的全部 24 列平坦数组按 8 字节对齐打包入单个 SharedMemory 缓冲区，消除逐列 shm_open/mmap 系统调用。"""
+    n_ev = int(len(cols["day_i"]))
+    offsets: dict[str, int] = {}
+    cursor = 0
+    for name, dt in _EVENT_ARRAY_SPECS:
+        cursor = (cursor + 7) & ~7
+        offsets[name] = cursor
+        cursor += n_ev * np.dtype(dt).itemsize
+    shm = shared_memory.SharedMemory(create=True, size=max(1, cursor))
+    for name, dt in _EVENT_ARRAY_SPECS:
+        src = np.ascontiguousarray(cols[name], dtype=dt)
+        view = np.ndarray((n_ev,), dtype=dt, buffer=shm.buf, offset=offsets[name])
+        view[:] = src
+    return shm, offsets
+
+
 def _eval_shm_slice_worker(
     task: tuple[
         str,
         str,
         tuple[str, ...],
         int,
-        dict[str, str],
+        str,
+        dict[str, int],
         tuple[str, ...],
         tuple[str, ...],
         tuple[str, ...],
@@ -4751,8 +4791,8 @@ def _eval_shm_slice_worker(
         str,
     ],
 ) -> tuple[str, str, list[tuple[str, DualAnchorReport]]]:
-    """零 Pickle 事件工兵：在子进程内从 SharedMemory 打开平坦事件列、过滤切片并调用冻结 `evaluate_dual_anchor`。"""
-    h_key, tag, modes, n_ev, shm_names, days_tuple, codes_tuple, oof_dates, book_depth, through_date = task
+    """零 Pickle 事件工兵：仅 1 次 `SharedMemory` 映射读取单持有期全部列、过滤切片并调用冻结 `evaluate_dual_anchor`。"""
+    h_key, tag, modes, n_ev, shm_name, col_offsets, days_tuple, codes_tuple, oof_dates, book_depth, through_date = task
     if n_ev == 0:
         with _single_thread_blas_ctx():
             reps = [
@@ -4770,22 +4810,19 @@ def _eval_shm_slice_worker(
             ]
         return h_key, tag, reps
 
-    shms: list[shared_memory.SharedMemory] = []
-    cols: dict[str, np.ndarray] = {}
+    shm = shared_memory.SharedMemory(name=shm_name)
     try:
-        for name, dt in _EVENT_ARRAY_SPECS:
-            s = shared_memory.SharedMemory(name=shm_names[name])
-            shms.append(s)
-            cols[name] = np.ndarray((n_ev,), dtype=dt, buffer=s.buf)
-
+        cols = {
+            name: np.ndarray((n_ev,), dtype=dt, buffer=shm.buf, offset=col_offsets[name])
+            for name, dt in _EVENT_ARRAY_SPECS
+        }
         mask = _slice_mask_for_tag(cols, tag)
         ev_list = _materialize_signal_events_from_arrays(cols, days_tuple, codes_tuple, mask)
     finally:
-        for s in shms:
-            try:
-                s.close()
-            except Exception:
-                pass
+        try:
+            shm.close()
+        except Exception:
+            pass
 
     with _single_thread_blas_ctx():
         reps = [
@@ -4815,7 +4852,7 @@ def _evaluate_horizons_shm_parallel(
     include_session_slices: bool = False,
     executor: ProcessPoolExecutor | None = None,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, DualAnchorReport]]]:
-    """经 SharedMemory 零 Pickle 并行评估 5 个持有期的全部双锚切片，彻底消除主进程 `SignalEvent` 装箱与 IPC 阻塞。"""
+    """经单缓冲 SharedMemory 零 Pickle 并行评估 5 个持有期的全部双锚切片，彻底消除主进程 `SignalEvent` 装箱与 IPC 阻塞。"""
     slice_names = ("am_open_0931_0945", "am_mid_0955_1120", "pm_1305_1435", "grid_16_only", "wakeup_only")
     base_tags = (
         "all",
@@ -4864,14 +4901,12 @@ def _evaluate_horizons_shm_parallel(
             for h_key in HORIZON_KEYS:
                 cols = event_arrays_by_h[h_key]
                 n_ev = int(len(cols["day_i"]))
-                shm_names: dict[str, str] = {}
+                shm_name = ""
+                col_offsets: dict[str, int] = {}
                 if n_ev > 0:
-                    for name, dt in _EVENT_ARRAY_SPECS:
-                        src = np.ascontiguousarray(cols[name], dtype=dt)
-                        s = shared_memory.SharedMemory(create=True, size=max(1, src.nbytes))
-                        all_shms.append(s)
-                        np.ndarray(src.shape, dtype=dt, buffer=s.buf)[:] = src
-                        shm_names[name] = s.name
+                    shm_obj, col_offsets = _pack_event_columns_into_single_shm(cols)
+                    all_shms.append(shm_obj)
+                    shm_name = shm_obj.name
 
                 for tag in all_tags:
                     if n_ev == 0:
@@ -4886,7 +4921,7 @@ def _evaluate_horizons_shm_parallel(
                         for mode in ("stage2_unit", "stage3_100k_compromise"):
                             tasks.append((
                                 est_cnt,
-                                (h_key, tag, (mode,), n_ev, shm_names, days_tuple, codes_tuple, oof_dates, book_depth, through_date),
+                                (h_key, tag, (mode,), n_ev, shm_name, col_offsets, days_tuple, codes_tuple, oof_dates, book_depth, through_date),
                             ))
                     else:
                         tasks.append((
@@ -4896,7 +4931,8 @@ def _evaluate_horizons_shm_parallel(
                                 tag,
                                 ("stage2_unit", "stage3_100k_compromise"),
                                 n_ev,
-                                shm_names,
+                                shm_name,
+                                col_offsets,
                                 days_tuple,
                                 codes_tuple,
                                 oof_dates,
