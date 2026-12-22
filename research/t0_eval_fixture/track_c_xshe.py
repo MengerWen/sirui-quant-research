@@ -6316,15 +6316,31 @@ def fit_board_arm_c0_c1_oof(
 
         raw_tasks.sort(key=lambda it: -it[0])
         high_mem_mode = n_rows > 2_000_000 and total_threads >= 8
-        # 大样本 (>2M 行，如 425d 15M 行) 用 4×4t 满载 16 核同时将并发 Dataset 峰值压至 ~11 GiB；小样本 16d 用 4×4t
+        # 大样本 (>2M 行，如 425d 15M 行) 用 4×4t 满载 16 核同时将并发 Dataset 峰值压至 ~11 GiB；
+        # 小样本 (<=2M 行且折数少，如 16d 预检 4 折) 按 buy/sell 二分折为 8×2t 消除长尾折核闲置（0-ULP 等价）
         target_workers = min(4, max(1, total_threads // 4)) if high_mem_mode else min(16, total_threads)
-        n_par = min(target_workers, len(raw_tasks))
+        expanded_tasks: list[tuple[int, tuple[Any, ...]]] = []
+        if (not high_mem_mode) and len(raw_tasks) * 2 <= target_workers:
+            for pe_w, base_t in raw_tasks:
+                specs_t = base_t[-1]
+                buy_sp = [sp for sp in specs_t if sp[1].endswith("__buy")]
+                sell_sp = [sp for sp in specs_t if sp[1].endswith("__sell")]
+                if buy_sp and sell_sp and len(buy_sp) + len(sell_sp) == len(specs_t):
+                    expanded_tasks.append((pe_w * len(buy_sp), (*base_t[:-1], buy_sp)))
+                    expanded_tasks.append((pe_w * len(sell_sp), (*base_t[:-1], sell_sp)))
+                else:
+                    expanded_tasks.append((pe_w * len(specs_t), base_t))
+            expanded_tasks.sort(key=lambda it: -it[0])
+        else:
+            expanded_tasks = raw_tasks
+
+        n_par = min(target_workers, len(expanded_tasks))
         per_worker_threads = max(1, total_threads // n_par)
         worker_params = dict(params, num_threads=per_worker_threads, force_col_wise=True)
 
         payloads = [
             (*base_t, worker_params, num_boost_round, fdr_q_threshold, min_abs_t)
-            for _, base_t in raw_tasks
+            for _, base_t in expanded_tasks
         ]
 
         in_flight = set()
