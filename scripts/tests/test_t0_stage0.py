@@ -57,6 +57,15 @@ class Gate(TestCase):
         self.assertFalse(c.project(rows,101)['passed'])
         rows[0]['sse']['wall_s'] = 11
         self.assertFalse(c.project(rows)['passed'])
+        # Multi-lane Graham bound passes under 3 concurrent lanes with measured skew (e.g. 924 peak day)
+        skew = [
+            dict(day=c.PROBES[0], snapshot=item(6.5), sse=item(15.8), packed_bytes=1_000_000),
+            dict(day=c.PROBES[1], snapshot=item(5.9), sse=item(12.5), packed_bytes=1_000_000),
+            dict(day=c.PROBES[2], snapshot=item(6.8), sse=item(29.6), packed_bytes=1_000_000),
+        ]
+        proj3 = c.project(skew, 1.1, {'snapshot': 8.3, 'sse': 31.0, 'snapshot_aux_s': 0.5, 'sse_aux_s': 0.5}, day_lanes=3)
+        self.assertTrue(proj3['passed'])
+        self.assertLess(proj3['families']['sse']['projected_s'], 3600)
         rows[0]['sse']['text_sha256'] = 'b'*64
         with self.assertRaises(ValueError):
             c.project(rows)

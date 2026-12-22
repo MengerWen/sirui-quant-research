@@ -134,7 +134,8 @@ def check_pilot(path, ident, refs):
         ref = refs[row['day']]
         require(pair=={k:ref[k] for k in ('date','science_sha256','curve')}, 'pilot pair differs')
         require(row['memory']['swap_current']==row['memory']['swap_max']==0,'pilot swap')
-    speed = project(evidence['new'],evidence['setup_s'],evidence.get('batch_walls'))
+    speed = project(evidence['new'],evidence['setup_s'],evidence.get('batch_walls'),
+                    day_lanes=ident.get('day_lanes', 1))
     return dict(resources=resources,speed=speed,identity=evidence['identity'],
                 pilot_sha256=sha((path/'worker.json').read_bytes()))
 
@@ -169,7 +170,9 @@ def _run_pilot_days(days, pools, ident, part, refs, work):
                 per_day[d]['values'][family+'_input_sha256'] = payload_sha
                 per_day[d]['report'][family] = metric
                 per_day[d]['aux'][family] = (request, expected, counts)
-        batch_walls[family] = (time.monotonic() - fam_start) + l1_overhead_per_day * len(days) / len(BUDGET)
+        l1_3d = l1_overhead_per_day * len(days) / len(BUDGET)
+        batch_walls[family] = (time.monotonic() - fam_start) + l1_3d
+        batch_walls[family + '_aux_s'] = l1_3d
 
     # Proportionality Rule 1: Verify binary vs text transport parity on full dual-market day PROBES[0],
     # and verify exact SZSE 88x4 pairing curve on all 3 stratified pilot days.
@@ -200,6 +203,7 @@ def _run_pilot_days(days, pools, ident, part, refs, work):
         out_rows.append((d, values, report))
     for family in BUDGET:
         batch_walls[family] += total_pub
+        batch_walls[family + '_aux_s'] = batch_walls.get(family + '_aux_s', 0.0) + total_pub / len(BUDGET)
     return out_rows, batch_walls
 
 

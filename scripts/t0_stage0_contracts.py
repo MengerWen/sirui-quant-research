@@ -11,7 +11,7 @@ FIRST, LAST, DAYS = '2024-01-02', '2025-09-30', 425
 PROBES = ('2024-06-03', '2024-08-15', '2024-10-08')
 BUDGET = {'snapshot': 1800, 'sse': 3600}
 SIZE = 800_000_000
-PREFIX = 'outputs/sirui/trials/t0fp-stage0-20261222/'
+PREFIX = 'outputs/sirui/trials/t0fp-stage0-v2-20261222/'
 Q = [50_000, 100_000, 200_000, 500_000, 1_000_000]
 TIMES = [560, 565, *range(570, 601), *range(605, 691, 5), *range(780, 881, 5),
          *range(881, 898), 900]
@@ -97,8 +97,9 @@ def guard_check(record, revision):
                 guard_sha256=sha(encode(record)))
 
 
-def project(rows, overhead=0, batch_walls=None):
+def project(rows, overhead=0, batch_walls=None, day_lanes=1):
     require(math.isfinite(overhead) and overhead>=0,'invalid setup')
+    require(type(day_lanes) is int and 1 <= day_lanes <= 3, 'invalid day_lanes')
     require(len(rows) == 3 and [r['day'] for r in rows] == list(PROBES), 'all pilot dates required')
     totals = {}
     for family, ceiling in BUDGET.items():
@@ -112,12 +113,17 @@ def project(rows, overhead=0, batch_walls=None):
             require(item['wall_s'] > 0 and math.isfinite(item['wall_s']) and
                     item['bytes'] > 0 and item['rows'] > 0, 'missing trial measurements')
         require(verified_text >= 1, 'transport parity not verified')
+        contended_sum = sum(x['wall_s'] for x in phase)
+        contended_max = max(x['wall_s'] for x in phase)
+        aux_3d = 0.0
         if batch_walls is not None:
             bw = batch_walls[family]
             require(bw > 0 and math.isfinite(bw), 'invalid batch wall')
-            elapsed = bw * DAYS / 3 + overhead
-        else:
-            elapsed = sum(x['wall_s'] for x in phase) * DAYS / 3 + overhead
+            aux_3d = float(batch_walls.get(family + '_aux_s', 0.0))
+            require(aux_3d >= 0 and math.isfinite(aux_3d), 'invalid aux wall')
+        steady_3d = contended_sum / day_lanes + aux_3d
+        tail_drain = (1.0 - 1.0 / day_lanes) * contended_max
+        elapsed = steady_3d * DAYS / 3 + tail_drain + overhead
         totals[family] = dict(projected_s=elapsed, ceiling_s=ceiling, passed=elapsed <= ceiling)
     projected_bytes = max(max(sum(r[f]['bytes'] for f in BUDGET),r['packed_bytes'])
                           for r in rows) * DAYS + 2_000_000
