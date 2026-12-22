@@ -3,12 +3,48 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import gzip
+import http.client
 import json
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 from t0_stage0_contracts import PREFIX, SIZE, day_check, encode, require, sha
+
+
+class ResilientS3:
+    """Proactively refresh idle HTTP keep-alive sockets and retry once on peer disconnect."""
+
+    def __init__(self, store, idle_reset_s: float = 10.0):
+        self._store = store
+        self._idle_reset_s = idle_reset_s
+        self._last_ok = time.monotonic()
+
+    def _reset_conn(self):
+        conn = getattr(self._store, 'connection', None)
+        if conn is not None:
+            conn.close()
+
+    def _call(self, fn, *args, **kwargs):
+        now_t = time.monotonic()
+        if now_t - self._last_ok > self._idle_reset_s:
+            self._reset_conn()
+        try:
+            out = fn(*args, **kwargs)
+            self._last_ok = time.monotonic()
+            return out
+        except (http.client.RemoteDisconnected, ConnectionResetError, BrokenPipeError):
+            self._reset_conn()
+            out = fn(*args, **kwargs)
+            self._last_ok = time.monotonic()
+            return out
+
+    def __getattr__(self, name):
+        attr = getattr(self._store, name)
+        if not callable(attr):
+            return attr
+        return lambda *args, **kwargs: self._call(attr, *args, **kwargs)
 
 
 def pack(raw):

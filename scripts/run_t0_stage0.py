@@ -18,7 +18,7 @@ from t0_stage0_contracts import (
     guard_check, project, require, sha, st_coverage, validate_export, validate_science,
 )
 from t0_stage0_inputs import compare_szse, load_calendar, load_pools, prepare
-from t0_stage0_storage import Partition, capacity, pack
+from t0_stage0_storage import Partition, ResilientS3, capacity, pack
 from storage_lifecycle_cli import NativeS3
 
 CHECKOUT = Path('/tmp/wenjie-t0fp-stage0')
@@ -211,7 +211,7 @@ def _worker_body(args, ident):
     if not pilot:
         gate = check_pilot(args.pilot,ident,refs)
         require(gate['speed']['passed'],'do not launch beyond the speed gate')
-    store = NativeS3('wenjie')
+    store = ResilientS3(NativeS3('wenjie'))
     before = capacity(store)
     days = calendar_check(load_calendar(store))
     todo = list(PROBES) if pilot else list(PROBES)+[day for day in days if day not in PROBES]

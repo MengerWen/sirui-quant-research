@@ -193,3 +193,25 @@ class Recovery(TestCase):
     def test_short_coverage(self):
         with self.assertRaises(ValueError):
             self.part.seal(None,'revision')
+
+    def test_resilient_s3_reconnects(self):
+        import http.client
+        class FlakyConn:
+            def __init__(self):
+                self.closed = 0
+            def close(self):
+                self.closed += 1
+        class FlakyStore:
+            def __init__(self):
+                self.connection = FlakyConn()
+                self.calls = 0
+            def get(self, key):
+                self.calls += 1
+                if self.calls == 1:
+                    raise http.client.RemoteDisconnected('idle keep-alive closed')
+                return b'ok:' + key.encode()
+        raw = FlakyStore()
+        resilient = storage.ResilientS3(raw, idle_reset_s=0.0)
+        self.assertEqual(resilient.get('ack.json'), b'ok:ack.json')
+        self.assertEqual(raw.calls, 2)
+        self.assertGreaterEqual(raw.connection.closed, 1)
