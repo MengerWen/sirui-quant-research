@@ -281,8 +281,22 @@ def clock_and_delivery_contract_doc() -> dict[str, Any]:
     }
 
 
+def _disable_thp_for_process() -> None:
+    """仅对当前进程及子进程关闭 Linux 透明大页 (PR_SET_THP_DISABLE=41)，避免长运行宿主机内存碎片下的同步大页整理卡顿。"""
+    if os.name != "posix":
+        return
+    try:
+        libc = ctypes.CDLL("libc.so.6")
+        libc.prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
+        libc.prctl.restype = ctypes.c_int
+        libc.prctl(41, 1, 0, 0, 0)
+    except Exception:
+        pass
+
+
 def _limit_blas_threads() -> None:
-    """将 BLAS 后端线程数钳制为 1 并限制 PyArrow 线程池，杜绝 16 核 cgroup 下的核争用与节流（不影响 LightGBM OpenMP）。"""
+    """将 BLAS 后端线程数钳制为 1、限制 PyArrow 线程池并对本进程关闭 THP，杜绝 16 核 cgroup 下的核争用与同步大页整理停顿。"""
+    _disable_thp_for_process()
     os.environ["OPENBLAS_NUM_THREADS"] = "1"
     os.environ["MKL_NUM_THREADS"] = "1"
     os.environ["NUMEXPR_NUM_THREADS"] = "1"
@@ -6081,15 +6095,19 @@ def run_arm1b_fullday_multiclock_wakeup(
         )
         del m_out_by_h, entry_cache, b_slot_keys
 
-        # R1-1: 基于整数 day_idx O(N) 构建月度折块，预缓存边界覆写后立刻释放重缓冲
+        # R1-1: 基于整数 day_idx O(N) 构建月度折块，10 线程并发预缓存边界覆写后立刻释放重缓冲
         b_layout = build_board_section_layout(b_day_i, b_bucket_id, tensors.days, BUCKET_SLOT_KEYS)
         b_blocks = _folds_from_sorted_day_idx(b_day_i, tensors.days)
         all_fold_first_days = [blk[0][0] for blk in b_blocks]
-        fold_idx_b: dict[str, CleanLabelFoldIndex] = {}
-        for t_name, lbl in targets_b.items():
+
+        def _build_and_precache_idx(item: tuple[str, CleanLabelResult | _CompactCleanLabel]) -> tuple[str, CleanLabelFoldIndex]:
+            t_name, lbl = item
             f_idx = CleanLabelFoldIndex(lbl, log_mcap=b_log_mcap, industry_codes=b_ind_id, layout=b_layout)
             f_idx.precache_and_release_source_arrays(all_fold_first_days)
-            fold_idx_b[t_name] = f_idx
+            return t_name, f_idx
+
+        with ThreadPoolExecutor(max_workers=min(10, max(1, len(targets_b)))) as idx_pool:
+            fold_idx_b = dict(idx_pool.map(_build_and_precache_idx, targets_b.items()))
 
         day_i_oof = b_day_i[b_oof_idx].copy()
         code_j_oof = b_code_j[b_oof_idx].copy()
