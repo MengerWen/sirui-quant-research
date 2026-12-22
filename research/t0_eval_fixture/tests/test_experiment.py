@@ -133,3 +133,19 @@ def test_settle_quote_windows_f5_and_open_mark():
     assert not f0.loc["000002", "f5_buy"] and f0.loc["000002", "f5_sell"]
     assert f0.loc["000002", "maturity"] == "open"
     assert f0.loc["000002", "gross_sell_bp"] == pytest.approx((10.0/12.1 - 1)*1e4)
+
+
+def test_assemble_rejects_sparse_eligibility_on_large_pool():
+    recipe = Recipe("XSHE")
+    codes = [f"{i:06d}" for i in range(1, 121)]
+    x = pd.DataFrame(np.ones((120, 344)), columns=recipe.raw).assign(code=codes, date=D)
+    elig = [i < 10 for i in range(120)]
+    labels = pd.DataFrame(dict(
+        date=[D]*120, code=codes, eligible=elig,
+        gross_buy_bp=[1.0]*120, gross_sell_bp=[-1.0]*120,
+        spread_buy_bp=[1.0]*120, spread_sell_bp=[1.0]*120,
+        maturity=[D]*120, lag_amount=[1e7]*120,
+        f5_buy=[False]*120, f5_sell=[False]*120,
+    ))
+    with pytest.raises(ValueError, match="有效入选股票比例异常偏低"):
+        assemble(D, x, labels, recipe)

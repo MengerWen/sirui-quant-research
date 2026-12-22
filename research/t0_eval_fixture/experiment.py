@@ -155,6 +155,9 @@ def _load_l1_reference(exchange, days, codes, quote_spec):
     econ_close = np.full((n_days, n_codes), np.nan, dtype=np.float64)
     turnover_by_day = {}
 
+    raw_close = np.full((n_days, n_codes), np.nan, dtype=np.float64)
+    raw_prev = np.full((n_days, n_codes), np.nan, dtype=np.float64)
+
     if exchange == "XSHE":
         from prepare_szse344_model_inputs import L1_MANIFEST_SHA, L1_ROOT
         l1 = json.loads(read_bytes(dict(path=str(L1_ROOT/"manifest.json"), sha256=L1_MANIFEST_SHA)))
@@ -164,7 +167,7 @@ def _load_l1_reference(exchange, days, codes, quote_spec):
             if rec["month"] not in wanted_months or rec["month"] > END[:7]:
                 continue
             df = parquet(read_bytes(rec),
-                         ["date", "code", "market", "close", "total_turnover", "ex_cum_factor"]).to_pandas()
+                         ["date", "code", "market", "prev_close", "close", "total_turnover"]).to_pandas()
             df = df.loc[df.market.eq("szse") & (df.date.astype(str) <= END)]
             for dt, grp in df.groupby(df.date.astype(str)):
                 sub = grp.loc[grp.code.isin(code_to_j)]
@@ -175,10 +178,8 @@ def _load_l1_reference(exchange, days, codes, quote_spec):
                 turnover_by_day[dt] = arr_to
                 if dt in day_to_i:
                     t = day_to_i[dt]
-                    f_val = pd.to_numeric(sub.ex_cum_factor, errors="coerce").to_numpy(float)
-                    c_val = pd.to_numeric(sub.close, errors="coerce").to_numpy(float)
-                    adj[t, idx] = f_val
-                    econ_close[t, idx] = c_val * f_val
+                    raw_close[t, idx] = pd.to_numeric(sub.close, errors="coerce").to_numpy(float)
+                    raw_prev[t, idx] = pd.to_numeric(sub.prev_close, errors="coerce").to_numpy(float)
     else:
         from sse340_sources import BASE, BASE_SHA
         base = json.loads(read_bytes(dict(path=str(BASE/"manifest.json"), sha256=BASE_SHA)))
@@ -193,8 +194,6 @@ def _load_l1_reference(exchange, days, codes, quote_spec):
             arr0[code_to_j[c]] = float(val) if np.isfinite(val) and val >= 0 else 0.0
         turnover_by_day[prior_day] = arr0
 
-        raw_close = np.full((n_days, n_codes), np.nan, dtype=np.float64)
-        raw_prev = np.full((n_days, n_codes), np.nan, dtype=np.float64)
         for month in sorted({d[:7] for d in days}):
             row, = [r for r in base["months"][month]["files"] if r["dataset"] == "universe"]
             rec = dict(row, path=str(BASE/row["path"]))
@@ -215,17 +214,17 @@ def _load_l1_reference(exchange, days, codes, quote_spec):
                 arr_to[idx] = np.where(np.isfinite(to_val) & (to_val >= 0), to_val, 0.0)
                 turnover_by_day[dt] = arr_to
 
-        cur_adj = np.ones(n_codes, dtype=np.float64)
-        last_close = np.full(n_codes, np.nan, dtype=np.float64)
-        for t in range(n_days):
-            obs = np.isfinite(raw_close[t]) & (raw_close[t] > 0)
-            has_ratio = obs & np.isfinite(last_close) & (last_close > 0) & np.isfinite(raw_prev[t]) & (raw_prev[t] > 0)
-            ratio = np.where(has_ratio, last_close / np.where(has_ratio, raw_prev[t], 1.0), 1.0)
-            ratio = np.where(np.abs(ratio - 1.0) < 1e-6, 1.0, ratio)
-            cur_adj = np.where(has_ratio, cur_adj * ratio, cur_adj)
-            adj[t] = np.where(obs, cur_adj, np.nan)
-            econ_close[t] = np.where(obs, raw_close[t] * cur_adj, np.nan)
-            last_close = np.where(obs, raw_close[t], last_close)
+    cur_adj = np.ones(n_codes, dtype=np.float64)
+    last_close = np.full(n_codes, np.nan, dtype=np.float64)
+    for t in range(n_days):
+        obs = np.isfinite(raw_close[t]) & (raw_close[t] > 0)
+        has_ratio = obs & np.isfinite(last_close) & (last_close > 0) & np.isfinite(raw_prev[t]) & (raw_prev[t] > 0)
+        ratio = np.where(has_ratio, last_close / np.where(has_ratio, raw_prev[t], 1.0), 1.0)
+        ratio = np.where(np.abs(ratio - 1.0) < 1e-6, 1.0, ratio)
+        cur_adj = np.where(has_ratio, cur_adj * ratio, cur_adj)
+        adj[t] = np.where(obs, cur_adj, np.nan)
+        econ_close[t] = np.where(obs, raw_close[t] * cur_adj, np.nan)
+        last_close = np.where(obs, raw_close[t], last_close)
 
     prev_days = [prior_day, *days[:-1]]
     lag_amount = np.vstack([turnover_by_day.get(p, np.zeros(n_codes, dtype=np.float64)) for p in prev_days])
@@ -305,6 +304,8 @@ def assemble(day, raw, labels, recipe):
     valid = ordered.loc[keep]
     if valid.empty or valid[LABELS[3:]].isna().any().any():
         raise ValueError("入选后不得删除未知或锁死收益")
+    if len(raw) >= 100 and len(valid) < int(0.5 * len(raw)):
+        raise ValueError(f"{day} 有效入选股票比例异常偏低: {len(valid)}/{len(raw)}")
     if not valid[["f5_buy", "f5_sell"]].isin([True, False]).all().all():
         raise ValueError("未知 F5 状态")
     if not valid.maturity.map(lambda m: m == "open" or day <= dev(m) <= END).all():
@@ -347,10 +348,10 @@ def load_panel(recipe, request, scratch):
         raise ValueError("因子清单与集合不一致")
     if request["label_contract"] != "arrival_mid_f5" or request["scope_sha256"] != recipe.scope:
         raise ValueError("缺少已签收的到达中间价及 F5 清算口径")
-    raw_by_day = {}
     for d in days:
         dev(d)
-        raw_by_day[d] = factors.read_day(d)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        raw_by_day = dict(zip(days, pool.map(factors.read_day, days)))
     if "quote_collection" in request:
         label_frames = _build_signed_v3_labels(recipe.exchange, days, raw_by_day, request["quote_collection"])
     else:
