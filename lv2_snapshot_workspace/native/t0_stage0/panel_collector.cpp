@@ -27,6 +27,13 @@ std::string sha256_hex(const void* data, std::size_t size) {
 struct PanelStockInput {
     Stock stock;
     bool halted{};
+    std::string sector_etf;
+};
+
+struct RefEtfInput {
+    Stock stock;
+    bool is_broad_main{};
+    bool is_broad_chinext{};
 };
 
 std::vector<PanelStockInput> parse_panel_universe(const Json& payload) {
@@ -41,24 +48,50 @@ std::vector<PanelStockInput> parse_panel_universe(const Json& payload) {
         if (code.starts_with("60")) group = "XSHG.main";
         else if (code.starts_with("688")) group = "XSHG.star";
         else if (code.starts_with("00")) group = "XSHE.main";
-        else if (code.starts_with("300")) group = "XSHE.chinext";
+        else if (code.starts_with("30")) group = "XSHE.chinext";
         else throw std::runtime_error("outside dual-market stock pool");
         require(item.at("trades").is_number_unsigned() && item.at("trades") <= UINT32_MAX,
                 "invalid L1 trade count");
         const U trades = item.at("trades").get<U>();
         const bool halted = item.contains("halted") ? item.at("halted").get<bool>() : (trades == 0);
+        const std::string sec_etf = item.value("sector_etf", std::string{});
         pool.push_back(PanelStockInput{
             Stock{code, group, trades,
                   decimal(item.at("up").get<std::string>()),
                   decimal(item.at("down").get<std::string>()),
                   item.at("st").get<bool>()},
-            halted
+            halted,
+            sec_etf
         });
         require(pool.size() == 1 || pool[pool.size() - 2].stock.code < code,
                 "unsorted or duplicate stock");
     }
     require(!pool.empty(), "empty L1 pool");
     return pool;
+}
+
+std::vector<RefEtfInput> parse_reference_etfs(const Json& payload) {
+    std::vector<RefEtfInput> etfs;
+    if (!payload.contains("reference_etfs") || payload.at("reference_etfs").is_null()) return etfs;
+    const auto& arr = payload.at("reference_etfs");
+    require(arr.is_array(), "reference_etfs must be an array");
+    etfs.reserve(arr.size());
+    for (const auto& item : arr) {
+        require(item.value("is_reference_etf", false), "reference ETF missing is_reference_etf=true");
+        const auto code = item.at("code").get<std::string>();
+        require(code.size() == 6 && code.starts_with("159") &&
+                code.find_first_not_of("0123456789") == std::string::npos,
+                "reference ETF must be SZSE 159xxx");
+        const bool b_main = item.value("broad_main", false);
+        const bool b_chi = item.value("broad_chinext", false);
+        etfs.push_back(RefEtfInput{
+            Stock{code, "XSHE.ref_etf", 1000, missing, missing, false},
+            b_main, b_chi
+        });
+        require(etfs.size() == 1 || etfs[etfs.size() - 2].stock.code < code,
+                "unsorted or duplicate reference_etf");
+    }
+    return etfs;
 }
 
 Json telemetry_json(const Metrics& m) {
@@ -99,13 +132,65 @@ void add_diag(PanelDiag& dst, const PanelDiag& src) {
     dst.wakeup_turnover += src.wakeup_turnover;
     dst.wakeup_cancel += src.wakeup_cancel;
     dst.wakeup_l10_imb += src.wakeup_l10_imb;
+    dst.closing_auction_frames_excluded += src.closing_auction_frames_excluded;
+    dst.auc_virtual_frames_used += src.auc_virtual_frames_used;
+    dst.next_snap_found_count += src.next_snap_found_count;
+    dst.next_snap_locked_count += src.next_snap_locked_count;
+    dst.next_snap_e_le_tdec_skipped += src.next_snap_e_le_tdec_skipped;
+    dst.next_snap_r_le_tdec_skipped += src.next_snap_r_le_tdec_skipped;
+    dst.max_cont_exec_e_ns = std::max(dst.max_cont_exec_e_ns, src.max_cont_exec_e_ns);
+    dst.max_next_snap_e_ns = std::max(dst.max_next_snap_e_ns, src.max_next_snap_e_ns);
+    if (src.next_snap_min_e_minus_tdec_ns < dst.next_snap_min_e_minus_tdec_ns)
+        dst.next_snap_min_e_minus_tdec_ns = src.next_snap_min_e_minus_tdec_ns;
+    if (src.next_snap_min_r_minus_tdec_ns < dst.next_snap_min_r_minus_tdec_ns)
+        dst.next_snap_min_r_minus_tdec_ns = src.next_snap_min_r_minus_tdec_ns;
+}
+
+EtfRefContext load_etf_reference_context(const doris::ResearchGateway& gateway,
+                                         const std::string& day,
+                                         const std::vector<RefEtfInput>& ref_etfs,
+                                         int workers,
+                                         Metrics& etf_metrics,
+                                         U& etf_rows_loaded) {
+    EtfRefContext ctx;
+    etf_rows_loaded = 0;
+    if (ref_etfs.empty()) return ctx;
+    std::vector<Stock> etf_stocks;
+    etf_stocks.reserve(ref_etfs.size());
+    for (const auto& e : ref_etfs) etf_stocks.push_back(e.stock);
+    const Pool etf_pool(etf_stocks);
+    Buffers<EtfSnapshot> bufs(etf_stocks.size());
+    for (std::size_t off = 0; off < etf_pool.size();) {
+        const auto n = width(etf_pool.subspan(off), "etf_snapshot");
+        load<EtfSnapshot>(gateway, day, "etf_snapshot", etf_pool.subspan(off, n),
+                          std::span(bufs).subspan(off, n), etf_metrics, workers,
+                          static_cast<int>(auc_seg2_end_ns / sec),
+                          static_cast<int>(pm_auction_ns / sec));
+        off += n;
+    }
+    for (std::size_t i = 0; i < ref_etfs.size(); ++i) {
+        etf_rows_loaded += bufs[i].size();
+        auto series = build_etf_ref_series(ref_etfs[i].stock.code, bufs[i]);
+        if (ref_etfs[i].is_broad_main) ctx.broad_main.push_back(series);
+        if (ref_etfs[i].is_broad_chinext) ctx.broad_chinext.push_back(series);
+        ctx.by_code.emplace(ref_etfs[i].stock.code, std::move(series));
+    }
+    return ctx;
 }
 
 Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string& day,
                        const std::vector<PanelStockInput>& inputs,
+                       const std::vector<RefEtfInput>& ref_etfs,
                        const std::filesystem::path& out_bin_path,
                        int threads, int sql_workers) {
     const auto started = Time::now();
+
+    Metrics etf_metrics{};
+    U etf_rows_loaded = 0;
+    const EtfRefContext etf_ctx = load_etf_reference_context(
+        gateway, day, ref_etfs, std::max(1, std::min(4, threads)), etf_metrics, etf_rows_loaded);
+    const EtfRefContext* etf_ptr = ref_etfs.empty() ? nullptr : &etf_ctx;
+
     std::vector<Stock> stocks;
     stocks.reserve(inputs.size());
     for (const auto& item : inputs) stocks.push_back(item.stock);
@@ -136,10 +221,12 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
                 const Pool sub_pool = full_pool.subspan(base_off, count);
 
                 Buffers<PanelSnapshot> snap_bufs(count);
+                // Strictly [09:15:00, 14:57:00) open upper bound: captures virtual opening call auction
+                // and excludes 14:57-15:00 closing call auction frames completely.
                 load<PanelSnapshot>(gateway, day, "snapshot_panel", sub_pool,
                                     std::span(snap_bufs), m, workers,
                                     static_cast<int>(panel_fetch_start / sec),
-                                    static_cast<int>(close / sec + 1));
+                                    static_cast<int>(pm_auction_ns / sec));
 
                 const auto reduce_t0 = Time::now();
                 std::atomic_size_t local_idx{};
@@ -152,10 +239,11 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
                         require(!snap_bufs[i].empty() || !inp.stock.trades,
                                 "missing snapshot stream for stock with positive L1 trades");
                         auto& out_vec = per_stock_rows[g_idx];
-                        out_vec.reserve(n_decision_cutoffs + 2);
+                        out_vec.reserve(n_decision_cutoffs + 12);
                         extract_stock_panel(inp.stock, static_cast<std::uint32_t>(g_idx),
                                             inp.halted, snap_bufs[i],
-                                            out_vec, per_stock_diag[g_idx]);
+                                            out_vec, per_stock_diag[g_idx],
+                                            etf_ptr, inp.sector_etf);
                         std::vector<PanelSnapshot>().swap(snap_bufs[i]);
                     }
                 };
@@ -187,6 +275,8 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
         total_rows += per_stock_rows[i].size();
     }
     require(total_rows >= full_pool.size() * n_decision_cutoffs, "missing fixed grid rows");
+    require(total_diag.max_cont_exec_e_ns < pm_auction_ns, "continuous exec frame reached 14:57:00");
+    require(total_diag.max_next_snap_e_ns < pm_auction_ns, "next_snap frame reached 14:57:00");
 
     std::vector<PanelRow> merged;
     merged.reserve(total_rows);
@@ -206,9 +296,14 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
         require(bool(out), "failed flushing temporary binary output");
     }
 
+    const I min_e_diff = (total_diag.next_snap_found_count > 0) ? total_diag.next_snap_min_e_minus_tdec_ns : 0;
+    const I min_r_diff = (total_diag.next_snap_found_count > 0) ? total_diag.next_snap_min_r_minus_tdec_ns : 0;
+
     return {
         {"date", day},
         {"stocks", full_pool.size()},
+        {"reference_etf_count", ref_etfs.size()},
+        {"etf_ref_rows_loaded", etf_rows_loaded},
         {"panel_rows", merged.size()},
         {"row_bytes", sizeof(PanelRow)},
         {"binary_bytes", byte_len},
@@ -228,7 +323,18 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
             {"wakeup_turnover", total_diag.wakeup_turnover},
             {"wakeup_cancel", total_diag.wakeup_cancel},
             {"wakeup_l10_imb", total_diag.wakeup_l10_imb},
+            {"closing_auction_frames_excluded", total_diag.closing_auction_frames_excluded},
+            {"auc_virtual_frames_used", total_diag.auc_virtual_frames_used},
+            {"next_snap_found_count", total_diag.next_snap_found_count},
+            {"next_snap_locked_count", total_diag.next_snap_locked_count},
+            {"next_snap_e_le_tdec_skipped", total_diag.next_snap_e_le_tdec_skipped},
+            {"next_snap_r_le_tdec_skipped", total_diag.next_snap_r_le_tdec_skipped},
+            {"max_cont_exec_e_ns", total_diag.max_cont_exec_e_ns},
+            {"max_next_snap_e_ns", total_diag.max_next_snap_e_ns},
+            {"next_snap_min_e_minus_tdec_ns", min_e_diff},
+            {"next_snap_min_r_minus_tdec_ns", min_r_diff},
         }},
+        {"etf_telemetry", telemetry_json(etf_metrics)},
         {"telemetry", telemetry_rows},
         {"wall_s", elapsed(started)},
     };
@@ -252,6 +358,7 @@ int main(int argc, char** argv) {
         const auto day = request.at("date").get<std::string>();
         validate_day(day);
         const auto inputs = parse_panel_universe(request);
+        const auto ref_etfs = parse_reference_etfs(request);
 
         int sql_workers = (threads == 1) ? 1 : 2;
         if (const char* env_q = std::getenv("SIRUI_STAGE0_SQL_WORKERS"); env_q && *env_q && threads > 1) {
@@ -261,7 +368,7 @@ int main(int argc, char** argv) {
         }
         const doris::ResearchGateway gateway("lv2_snapshot_workspace/src/trading_holidays.json",
                                              sql_workers, prepared);
-        const auto receipt = collect_day_panel(gateway, day, inputs, out_bin, threads, sql_workers);
+        const auto receipt = collect_day_panel(gateway, day, inputs, ref_etfs, out_bin, threads, sql_workers);
         std::cout << receipt.dump() << '\n';
         require(bool(std::cout), "failed writing panel collector receipt");
         return 0;

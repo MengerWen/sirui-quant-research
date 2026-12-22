@@ -8,12 +8,14 @@ namespace {
 
 constexpr float qnan_f() { return std::numeric_limits<float>::quiet_NaN(); }
 
-constexpr std::size_t max_wakeups_per_stock_day = 2;
-constexpr I wake_cooldown_ns = 600 * sec;
+constexpr std::size_t max_wakeups_per_stock_day = 12;
+constexpr I wake_cooldown_ns = 180 * sec;
 constexpr double wake_money_floor_rmb = 600'000.0;
 constexpr double wake_rate_mult = 10.0;
 constexpr double wake_base_floor_rmb = 15'000.0;
 constexpr double limit_price_eps = 1e-4;
+constexpr I next_snap_max_wait_e_ns = 15 * sec;
+constexpr I next_snap_max_wait_r_ns = 60 * sec;
 
 enum class SideState : std::uint8_t { present, empty, unknown };
 
@@ -47,8 +49,113 @@ bool level1_present(const Level& lv, I total_side_qty) {
     return true;
 }
 
+bool is_virtual_opening_auction_frame(const PanelSnapshot& s) {
+    if (s.e < auc_seg1_start_ns || s.e >= auc_seg2_end_ns) return false;
+    if (s.r == missing || s.r < 0 || s.r >= 86400 * sec) return false;
+    if (std::max(s.e, s.r) >= am_open_ns) return false;
+    const I ap1 = s.levels[0][0].price;
+    const I bp1 = s.levels[1][0].price;
+    const I ap2 = s.levels[0][1].price;
+    const I bp2 = s.levels[1][1].price;
+    if (ap1 <= 0 || bp1 <= 0 || ap1 != bp1) return false;
+    const bool ap2_zero = (ap2 == 0 || ap2 == missing);
+    const bool bp2_zero = (bp2 == 0 || bp2 == missing);
+    return ap2_zero && bp2_zero;
+}
+
+struct AuctionFeatures {
+    float seg1_drift_bp{qnan_f()};
+    float seg2_drift_bp{qnan_f()};
+    float two_seg_div_bp{qnan_f()};
+    float unmatched_imb_ratio{qnan_f()};
+    I max_avail_ns{0};
+    bool any_valid{false};
+};
+
+AuctionFeatures extract_opening_auction(const std::vector<PanelSnapshot>& raw_rows, PanelDiag& diag) {
+    struct AucPt {
+        I eff;
+        I e;
+        std::size_t idx;
+    };
+    std::vector<AucPt> pts;
+    for (std::size_t i = 0; i < raw_rows.size(); ++i) {
+        const auto& s = raw_rows[i];
+        if (!is_virtual_opening_auction_frame(s)) continue;
+        pts.push_back(AucPt{std::max(s.e, s.r), s.e, i});
+    }
+    AuctionFeatures out{};
+    if (pts.empty()) return out;
+
+    std::sort(pts.begin(), pts.end(), [](const AucPt& a, const AucPt& b) {
+        return std::tie(a.eff, a.e) < std::tie(b.eff, b.e);
+    });
+
+    double seg1_first = 0.0, seg1_last = 0.0;
+    double seg2_first = 0.0, seg2_last = 0.0;
+    double last_matched_q = 0.0, last_unmatched_b = 0.0, last_unmatched_a = 0.0;
+    bool has_last_frame = false;
+    I frontier_e = missing;
+
+    for (std::size_t i = 0; i < pts.size();) {
+        const I cur_eff = pts[i].eff;
+        std::size_t j = i + 1;
+        while (j < pts.size() && pts[j].eff == cur_eff) ++j;
+        const I best_e = pts[j - 1].e;
+        if (frontier_e != missing && best_e < frontier_e) {
+            i = j;
+            continue;
+        }
+        std::size_t first_best = j - 1;
+        while (first_best > i && pts[first_best - 1].e == best_e) --first_best;
+        const auto& s = raw_rows[pts[first_best].idx];
+        frontier_e = best_e;
+        i = j;
+
+        const double iev = static_cast<double>(s.levels[0][0].price) / scale;
+        if (!(iev > 0.0)) continue;
+        ++diag.auc_virtual_frames_used;
+        out.max_avail_ns = std::max(out.max_avail_ns, cur_eff);
+        if (best_e < auc_seg1_end_ns) {
+            if (seg1_first <= 0.0) seg1_first = iev;
+            seg1_last = iev;
+        } else {
+            if (seg2_first <= 0.0) seg2_first = iev;
+            seg2_last = iev;
+        }
+        const double mq = (s.levels[1][0].qty > 0) ? static_cast<double>(s.levels[1][0].qty) / scale : 0.0;
+        const double ub = (s.levels[1][1].qty > 0) ? static_cast<double>(s.levels[1][1].qty) / scale : 0.0;
+        const double ua = (s.levels[0][1].qty > 0) ? static_cast<double>(s.levels[0][1].qty) / scale : 0.0;
+        last_matched_q = mq;
+        last_unmatched_b = ub;
+        last_unmatched_a = ua;
+        has_last_frame = true;
+    }
+
+    if (seg1_first > 0.0 && seg1_last > 0.0) {
+        out.seg1_drift_bp = static_cast<float>((seg1_last / seg1_first - 1.0) * 1e4);
+        out.any_valid = true;
+    }
+    const double seg2_anchor = (seg1_last > 0.0) ? seg1_last : seg2_first;
+    if (seg2_anchor > 0.0 && seg2_last > 0.0) {
+        out.seg2_drift_bp = static_cast<float>((seg2_last / seg2_anchor - 1.0) * 1e4);
+        out.any_valid = true;
+    }
+    if (std::isfinite(out.seg1_drift_bp) && std::isfinite(out.seg2_drift_bp)) {
+        out.two_seg_div_bp = out.seg2_drift_bp - out.seg1_drift_bp;
+    }
+    if (has_last_frame) {
+        const double denom = last_matched_q + last_unmatched_b + last_unmatched_a + 1.0;
+        out.unmatched_imb_ratio = static_cast<float>((last_unmatched_b - last_unmatched_a) / denom);
+        out.any_valid = true;
+    }
+    return out;
+}
+
 struct EventPoint {
     I e{};
+    I r{};
+    std::uint32_t raw_idx{};
     double turnover{};
     double volume{};
     std::uint32_t epoch{};
@@ -127,15 +234,17 @@ struct ExecWindow1m {
     bool sell_locked{};
 };
 
+// Strictly enforces continuous-auction upper bound e < pm_auction_ns (14:57:00.000).
 ExecWindow1m query_exec_1m(const std::vector<EventPoint>& e_stream, I t_dec,
-                           double lim_up, double lim_dn, bool has_limits) {
+                           double lim_up, double lim_dn, bool has_limits,
+                           PanelDiag& diag) {
     ExecWindow1m out{};
     if (e_stream.empty()) {
         out.buy_locked = true;
         out.sell_locked = true;
         return out;
     }
-    const I t_end = t_dec + 60 * sec;
+    const I t_end = std::min(t_dec + 60 * sec, pm_auction_ns - 1);
     const auto it0 = std::upper_bound(
         e_stream.begin(), e_stream.end(), t_dec,
         [](I t, const EventPoint& p) { return t < p.e; });
@@ -143,7 +252,6 @@ ExecWindow1m query_exec_1m(const std::vector<EventPoint>& e_stream, I t_dec,
         e_stream.begin(), e_stream.end(), t_end,
         [](I t, const EventPoint& p) { return t < p.e; });
 
-    // No new snapshots inside (t_dec, t_dec + 60s]: inherit book lock state from latest <= t_dec snapshot.
     if (it1 == it0) {
         if (it0 == e_stream.begin()) {
             out.buy_locked = true;
@@ -163,6 +271,8 @@ ExecWindow1m query_exec_1m(const std::vector<EventPoint>& e_stream, I t_dec,
     bool all_snap_ask_at_dn = true;
     bool any_snap_ask_seen = false;
     for (auto it = it0; it != it1; ++it) {
+        require(it->e < pm_auction_ns, "closing auction frame entered continuous 1m exec window");
+        diag.max_cont_exec_e_ns = std::max(diag.max_cont_exec_e_ns, it->e);
         any_ask = any_ask || it->ask1_ok;
         any_bid = any_bid || it->bid1_ok;
         if (it->bid1_ok) {
@@ -215,6 +325,113 @@ ExecWindow1m query_exec_1m(const std::vector<EventPoint>& e_stream, I t_dec,
     return out;
 }
 
+struct NextSnapTaker {
+    I avail_ns{0};
+    float bid1{0.0f};
+    float ask1{0.0f};
+    float buy_sweep_extra_bp{0.0f};
+    float sell_sweep_extra_bp{0.0f};
+    bool buy_locked{true};
+    bool sell_locked{true};
+};
+
+// Sweep a 10-level order book side for target_notional_rmb.
+// Returns {locked, extra_bp_above_l1}. Locked iff L1 invalid, ladder corrupted, or 10-level depth < target_notional_rmb.
+std::pair<bool, float> sweep_ten_levels(const Ladder& levels, I total_side_qty,
+                                        bool is_ask, double target_notional_rmb) {
+    if (!level1_present(levels[0], total_side_qty)) return {true, 0.0f};
+    if (check_ladder(levels, is_ask, total_side_qty) != SideState::present) return {true, 0.0f};
+    const double l1_px = static_cast<double>(levels[0].price) / scale;
+    if (!(l1_px > 0.0)) return {true, 0.0f};
+
+    double remaining = target_notional_rmb;
+    double filled_shares = 0.0;
+    for (std::size_t k = 0; k < 10 && remaining > 1e-6; ++k) {
+        const I p_i = levels[k].price;
+        const I q_i = levels[k].qty;
+        if (p_i <= 0 || q_i <= 0) break;
+        const double px = static_cast<double>(p_i) / scale;
+        const double qty = static_cast<double>(q_i) / scale;
+        const double notional = px * qty;
+        if (!(notional > 0.0)) continue;
+        const double take = std::min(remaining, notional);
+        filled_shares += take / px;
+        remaining -= take;
+    }
+    if (remaining > 1e-3 || !(filled_shares > 0.0)) {
+        return {true, 0.0f};
+    }
+    const double vwap = target_notional_rmb / filled_shares;
+    const double extra_bp = is_ask ? ((vwap / l1_px - 1.0) * 1e4) : ((1.0 - vwap / l1_px) * 1e4);
+    return {false, static_cast<float>(std::max(0.0, extra_bp))};
+}
+
+// Strict dual-clock (e_next > t_req && r_next > t_req) t0+3s taker execution frame lookup.
+// Rejects delayed old-book packets (e <= t_req < r), closing auction frames (e >= 14:57:00.000),
+// and frames with e - t_req > 15s or r > t_req + 60s.
+NextSnapTaker query_next_snap_taker(const std::vector<EventPoint>& e_stream,
+                                    const std::vector<PanelSnapshot>& raw_rows,
+                                    I t_req, PanelDiag& diag, bool record_entry_diag) {
+    NextSnapTaker out{};
+    if (e_stream.empty()) {
+        if (record_entry_diag) ++diag.next_snap_locked_count;
+        return out;
+    }
+    // Check if any delayed packet with e <= t_req had r > t_req (diagnostic proof of A7 rejection).
+    const auto it_gt = std::upper_bound(
+        e_stream.begin(), e_stream.end(), t_req,
+        [](I t, const EventPoint& p) { return t < p.e; });
+    if (record_entry_diag && it_gt != e_stream.begin()) {
+        auto it_back = it_gt;
+        for (int back = 0; back < 8 && it_back != e_stream.begin(); ++back) {
+            --it_back;
+            if (it_back->e < t_req - 15 * sec) break;
+            if (it_back->r != missing && it_back->r > t_req) {
+                ++diag.next_snap_e_le_tdec_skipped;
+            }
+        }
+    }
+
+    const I max_e = std::min(t_req + next_snap_max_wait_e_ns, pm_auction_ns - 1);
+    const I max_r = t_req + next_snap_max_wait_r_ns;
+    for (auto it = it_gt; it != e_stream.end(); ++it) {
+        if (it->e > max_e) break;
+        require(it->e > t_req && it->e < pm_auction_ns, "next_snap event-time bound violated");
+        if (it->r == missing || it->r < 0 || it->r >= 86400 * sec) continue;
+        if (it->r <= t_req) {
+            if (record_entry_diag) ++diag.next_snap_r_le_tdec_skipped;
+            continue;
+        }
+        if (it->r > max_r) continue;
+
+        const auto& snap = raw_rows[it->raw_idx];
+        out.avail_ns = std::max(it->e, it->r);
+        out.ask1 = it->ask1_ok ? static_cast<float>(it->ask1_px) : 0.0f;
+        out.bid1 = it->bid1_ok ? static_cast<float>(it->bid1_px) : 0.0f;
+        const auto [buy_lock, buy_extra] =
+            sweep_ten_levels(snap.levels[0], snap.total_qty[0], true, taker_sweep_notional_rmb);
+        const auto [sell_lock, sell_extra] =
+            sweep_ten_levels(snap.levels[1], snap.total_qty[1], false, taker_sweep_notional_rmb);
+        out.buy_locked = buy_lock;
+        out.sell_locked = sell_lock;
+        out.buy_sweep_extra_bp = buy_extra;
+        out.sell_sweep_extra_bp = sell_extra;
+
+        diag.max_next_snap_e_ns = std::max(diag.max_next_snap_e_ns, it->e);
+        if (record_entry_diag) {
+            ++diag.next_snap_found_count;
+            diag.next_snap_min_e_minus_tdec_ns =
+                std::min(diag.next_snap_min_e_minus_tdec_ns, it->e - t_req);
+            diag.next_snap_min_r_minus_tdec_ns =
+                std::min(diag.next_snap_min_r_minus_tdec_ns, it->r - t_req);
+        }
+        return out;
+    }
+
+    if (record_entry_diag) ++diag.next_snap_locked_count;
+    return out;
+}
+
 std::ptrdiff_t last_causal_le(const std::vector<CausalPoint>& r_stream, I t) {
     const auto it = std::upper_bound(
         r_stream.begin(), r_stream.end(), t,
@@ -223,19 +440,106 @@ std::ptrdiff_t last_causal_le(const std::vector<CausalPoint>& r_stream, I t) {
     return (it - r_stream.begin()) - 1;
 }
 
+std::pair<bool, std::pair<double, I>> query_etf_ret_bp(const EtfRefSeries& s, I t_dec, I lookback_ns) {
+    if (s.points.empty()) return {false, {0.0, 0}};
+    const auto it_now = std::upper_bound(
+        s.points.begin(), s.points.end(), t_dec,
+        [](I val, const EtfCausalPoint& p) { return val < p.eff; });
+    if (it_now == s.points.begin()) return {false, {0.0, 0}};
+    const auto& p_now = *(it_now - 1);
+    const auto it_old = std::upper_bound(
+        s.points.begin(), s.points.end(), t_dec - lookback_ns,
+        [](I val, const EtfCausalPoint& p) { return val < p.eff; });
+    if (it_old == s.points.begin()) return {false, {0.0, 0}};
+    const auto& p_old = *(it_old - 1);
+    if (!(p_now.mid > 0.0) || !(p_old.mid > 0.0)) return {false, {0.0, 0}};
+    return {true, {(p_now.mid / p_old.mid - 1.0) * 1e4, p_now.eff}};
+}
+
+std::pair<float, I> query_etf_basket_ret_bp(const std::vector<EtfRefSeries>& basket,
+                                            I t_dec, I lookback_ns) {
+    double sum = 0.0;
+    int cnt = 0;
+    I max_avail = 0;
+    for (const auto& s : basket) {
+        const auto [ok, val] = query_etf_ret_bp(s, t_dec, lookback_ns);
+        if (ok) {
+            sum += val.first;
+            max_avail = std::max(max_avail, val.second);
+            ++cnt;
+        }
+    }
+    if (cnt == 0) return {qnan_f(), 0};
+    return {static_cast<float>(sum / static_cast<double>(cnt)), max_avail};
+}
+
 } // namespace
 
 std::uint8_t encode_market_board(View code) {
     if (code.starts_with("60")) return 0;
     if (code.starts_with("688")) return 1;
     if (code.starts_with("00")) return 2;
-    if (code.starts_with("300")) return 3;
+    if (code.starts_with("30")) return 3;
     throw std::runtime_error("unsupported code prefix for dual-market panel");
+}
+
+EtfRefSeries build_etf_ref_series(const std::string& code, const std::vector<EtfSnapshot>& raw_rows) {
+    struct RowKey {
+        I eff;
+        I e;
+        std::size_t idx;
+    };
+    std::vector<RowKey> keys;
+    keys.reserve(raw_rows.size());
+    for (std::size_t i = 0; i < raw_rows.size(); ++i) {
+        const auto& s = raw_rows[i];
+        if (s.e < auc_seg2_end_ns || s.e >= pm_auction_ns) continue;
+        if (s.r == missing || s.r < 0 || s.r >= 86400 * sec) continue;
+        if (s.ask1 <= 0 || s.bid1 <= 0 || s.ask1 < s.bid1) continue;
+        if (s.ask1_qty <= 0 || s.bid1_qty <= 0) continue;
+        keys.push_back(RowKey{std::max(s.e, s.r), s.e, i});
+    }
+    std::sort(keys.begin(), keys.end(), [](const RowKey& a, const RowKey& b) {
+        return std::tie(a.eff, a.e) < std::tie(b.eff, b.e);
+    });
+
+    EtfRefSeries out;
+    out.code = code;
+    out.points.reserve(keys.size());
+    I frontier_e = missing;
+    for (std::size_t i = 0; i < keys.size();) {
+        const I cur_eff = keys[i].eff;
+        std::size_t j = i + 1;
+        while (j < keys.size() && keys[j].eff == cur_eff) ++j;
+        const I best_e = keys[j - 1].e;
+        if (frontier_e != missing && best_e < frontier_e) {
+            i = j;
+            continue;
+        }
+        std::size_t first_best = j - 1;
+        while (first_best > i && keys[first_best - 1].e == best_e) --first_best;
+        const auto& ref = raw_rows[keys[first_best].idx];
+        bool conflict = false;
+        for (std::size_t m = first_best + 1; m < j; ++m) {
+            const auto& other = raw_rows[keys[m].idx];
+            if (other.ask1 != ref.ask1 || other.bid1 != ref.bid1) {
+                conflict = true;
+                break;
+            }
+        }
+        frontier_e = best_e;
+        i = j;
+        if (conflict) continue;
+        const double mid = 0.5 * (static_cast<double>(ref.ask1) + static_cast<double>(ref.bid1)) / scale;
+        if (mid > 0.0) out.points.push_back(EtfCausalPoint{cur_eff, best_e, mid});
+    }
+    return out;
 }
 
 void extract_stock_panel(const Stock& stock, std::uint32_t code_idx, bool l1_halted,
                          const std::vector<PanelSnapshot>& raw_rows,
-                         std::vector<PanelRow>& out_rows, PanelDiag& diag) {
+                         std::vector<PanelRow>& out_rows, PanelDiag& diag,
+                         const EtfRefContext* etf_ctx, View sector_etf_code) {
     const std::uint8_t board_id = encode_market_board(stock.code);
     const double lim_up = stock.up > 0 ? static_cast<double>(stock.up) / scale : 0.0;
     const double lim_dn = stock.down > 0 ? static_cast<double>(stock.down) / scale : 0.0;
@@ -243,26 +547,46 @@ void extract_stock_panel(const Stock& stock, std::uint32_t code_idx, bool l1_hal
 
     diag.raw_rows += raw_rows.size();
 
-    // 1. Clean E_stream for post-decision (t, t+60s] incremental VWAP, volume & lock checks.
-    std::vector<std::size_t> e_order(raw_rows.size());
-    for (std::size_t i = 0; i < raw_rows.size(); ++i) e_order[i] = i;
+    // 0. Extract strictly isolated 09:15-09:25 virtual opening call auction two-segment features.
+    const AuctionFeatures auc_feat = extract_opening_auction(raw_rows, diag);
+
+    // 1. Clean E_stream strictly for >= 09:25:00 and < 14:57:00.000 (closing auction hard-excluded!).
+    std::vector<std::size_t> e_order;
+    e_order.reserve(raw_rows.size());
+    for (std::size_t i = 0; i < raw_rows.size(); ++i) {
+        const auto& s = raw_rows[i];
+        if (s.e >= pm_auction_ns) {
+            ++diag.closing_auction_frames_excluded;
+            continue;
+        }
+        if (s.e < auc_seg2_end_ns) continue;
+        e_order.push_back(i);
+    }
     std::sort(e_order.begin(), e_order.end(), [&](std::size_t a, std::size_t b) {
         return std::tie(raw_rows[a].e, raw_rows[a].r) < std::tie(raw_rows[b].e, raw_rows[b].r);
     });
 
     std::vector<EventPoint> e_stream;
-    e_stream.reserve(raw_rows.size());
+    e_stream.reserve(e_order.size());
     std::uint32_t cur_epoch = 0;
     for (std::size_t idx = 0; idx < e_order.size();) {
-        const auto& first = raw_rows[e_order[idx]];
+        const auto first_raw_idx = e_order[idx];
+        const auto& first = raw_rows[first_raw_idx];
         bool conflict = false;
         std::size_t j = idx + 1;
+        // Prefer earliest valid received_time among identical-e duplicates with identical payload.
+        I chosen_r = first.r;
+        std::size_t chosen_raw_idx = first_raw_idx;
         while (j < e_order.size() && raw_rows[e_order[j]].e == first.e) {
             const auto& other = raw_rows[e_order[j]];
             conflict = conflict || (other.turnover != first.turnover) ||
                        (other.volume != first.volume) ||
                        (other.levels[0][0] != first.levels[0][0]) ||
                        (other.levels[1][0] != first.levels[1][0]);
+            if (chosen_r == missing && other.r != missing) {
+                chosen_r = other.r;
+                chosen_raw_idx = e_order[j];
+            }
             ++j;
         }
         idx = j;
@@ -272,30 +596,34 @@ void extract_stock_panel(const Stock& stock, std::uint32_t code_idx, bool l1_hal
             continue;
         }
         if (first.turnover < 0 || first.volume < 0) continue;
-        const bool ask_ok = level1_present(first.levels[0][0], first.total_qty[0]);
-        const bool bid_ok = level1_present(first.levels[1][0], first.total_qty[1]);
-        const double ask_px = ask_ok ? static_cast<double>(first.levels[0][0].price) / scale : 0.0;
-        const double bid_px = bid_ok ? static_cast<double>(first.levels[1][0].price) / scale : 0.0;
-        const double tv = static_cast<double>(first.turnover) / scale;
-        const double vl = static_cast<double>(first.volume) / scale;
+        const auto& chosen = raw_rows[chosen_raw_idx];
+        const bool ask_ok = level1_present(chosen.levels[0][0], chosen.total_qty[0]);
+        const bool bid_ok = level1_present(chosen.levels[1][0], chosen.total_qty[1]);
+        const double ask_px = ask_ok ? static_cast<double>(chosen.levels[0][0].price) / scale : 0.0;
+        const double bid_px = bid_ok ? static_cast<double>(chosen.levels[1][0].price) / scale : 0.0;
+        const double tv = static_cast<double>(chosen.turnover) / scale;
+        const double vl = static_cast<double>(chosen.volume) / scale;
         if (!e_stream.empty() &&
             (vl < e_stream.back().volume || tv < e_stream.back().turnover)) {
             ++diag.volume_resets;
             ++cur_epoch;
         }
-        e_stream.push_back(EventPoint{first.e, tv, vl, cur_epoch, ask_ok, bid_ok, ask_px, bid_px});
+        e_stream.push_back(EventPoint{
+            chosen.e, chosen_r, static_cast<std::uint32_t>(chosen_raw_idx),
+            tv, vl, cur_epoch, ask_ok, bid_ok, ask_px, bid_px
+        });
     }
     diag.e_clean_rows += e_stream.size();
 
-    // 2. Zero-copy strictly causal R-clock frontier: eff = max(E, R) <= t, dropping R=null/other-day/stale.
+    // 2. Zero-copy strictly causal R-clock frontier for real ten-level frames (09:25 <= e < 14:57).
     struct ValidIdx {
         I eff;
         I e;
         std::uint32_t idx;
     };
     std::vector<ValidIdx> r_candidates;
-    r_candidates.reserve(raw_rows.size());
-    for (std::size_t i = 0; i < raw_rows.size(); ++i) {
+    r_candidates.reserve(e_order.size());
+    for (const auto i : e_order) {
         const auto& r_row = raw_rows[i];
         if (r_row.r == missing) {
             ++diag.r_null_dropped;
@@ -339,7 +667,6 @@ void extract_stock_panel(const Stock& stock, std::uint32_t code_idx, bool l1_hal
             const auto& other = raw_rows[r_candidates[m].idx];
             if (other.levels != ref_row.levels ||
                 other.total_qty != ref_row.total_qty ||
-                other.cancel != ref_row.cancel ||
                 other.turnover != ref_row.turnover ||
                 other.volume != ref_row.volume) {
                 r_conflict = true;
@@ -394,8 +721,6 @@ void extract_stock_panel(const Stock& stock, std::uint32_t code_idx, bool l1_hal
     std::vector<double> pref_ut(m_len, 0.0);
     std::vector<double> pref_vol(m_len, 0.0);
     std::vector<double> pref_st(m_len, 0.0);
-    std::vector<double> pref_cbuy(m_len, 0.0);
-    std::vector<double> pref_csell(m_len, 0.0);
 
     for (std::size_t k = 1; k < m_len; ++k) {
         const auto& cur = r_stream[k];
@@ -424,17 +749,10 @@ void extract_stock_panel(const Stock& stock, std::uint32_t code_idx, bool l1_hal
         pref_ut[k] = pref_ut[k - 1] + dt;
         pref_vol[k] = pref_vol[k - 1] + dv;
         pref_st[k] = pref_st[k - 1] + w * dt;
-
-        double dcb = 0.0, dcs = 0.0;
-        if (cur_raw.cancel[0] >= 0 && prv_raw.cancel[0] >= 0 && cur_raw.cancel[0] >= prv_raw.cancel[0])
-            dcb = static_cast<double>(cur_raw.cancel[0] - prv_raw.cancel[0]) / scale;
-        if (cur_raw.cancel[1] >= 0 && prv_raw.cancel[1] >= 0 && cur_raw.cancel[1] >= prv_raw.cancel[1])
-            dcs = static_cast<double>(cur_raw.cancel[1] - prv_raw.cancel[1]) / scale;
-        pref_cbuy[k] = pref_cbuy[k - 1] + dcb;
-        pref_csell[k] = pref_csell[k - 1] + dcs;
     }
 
-    // 4. Collect fixed 16 grid targets + strictly causal R-clock wakeup targets (with exact L10 imbalance).
+    // 4. Collect fixed 18 grid targets + strictly causal R-clock wakeup targets (max=12, 180s cooldown, PM <= 14:54).
+    // Snapshot-level wakeup_cancel is permanently disabled (100% NULL in Doris l2.snapshot).
     struct DecisionTarget {
         I t_dec;
         std::uint8_t trig;
@@ -470,17 +788,6 @@ void extract_stock_panel(const Stock& stock, std::uint32_t code_idx, bool l1_hal
             const bool c_turn = (dt_turn_3s >= wake_money_floor_rmb) &&
                                 (dt_turn_3s >= wake_rate_mult * std::max(base_turn_3s, wake_base_floor_rmb));
 
-            const double dcb_3s = pref_cbuy[k] - pref_cbuy[static_cast<std::size_t>(k_3s)];
-            const double dcs_3s = pref_csell[k] - pref_csell[static_cast<std::size_t>(k_3s)];
-            const double dt_canc_3s = dcb_3s + dcs_3s;
-            const double base_canc_3s =
-                ((pref_cbuy[static_cast<std::size_t>(k_3s)] - pref_cbuy[static_cast<std::size_t>(k_300s)]) +
-                 (pref_csell[static_cast<std::size_t>(k_3s)] - pref_csell[static_cast<std::size_t>(k_300s)])) / 99.0;
-            const double canc_asym = std::abs(dcs_3s - dcb_3s) / (dt_canc_3s + 1.0);
-            const bool c_canc = (dt_canc_3s >= wake_money_floor_rmb) &&
-                                (dt_canc_3s >= wake_rate_mult * std::max(base_canc_3s, wake_base_floor_rmb)) &&
-                                (canc_asym >= 0.55);
-
             const auto& cp_3s = r_stream[static_cast<std::size_t>(k_3s)];
             const bool c_imb = cp.book_valid && cp_3s.book_valid &&
                                (std::abs(cp.l10_imb - cp_3s.l10_imb) >= 0.55f) &&
@@ -488,14 +795,12 @@ void extract_stock_panel(const Stock& stock, std::uint32_t code_idx, bool l1_hal
 
             std::uint8_t mask = 0;
             if (c_turn) mask |= trig_wake_turnover;
-            if (c_canc) mask |= trig_wake_cancel;
             if (c_imb) mask |= trig_wake_l10_imb;
             if (mask != 0) {
                 targets.push_back(DecisionTarget{eff_k, mask, nearest_diurnal_slot(eff_k)});
                 last_wake_eff = eff_k;
                 ++wake_count;
                 if (c_turn) ++diag.wakeup_turnover;
-                if (c_canc) ++diag.wakeup_cancel;
                 if (c_imb) ++diag.wakeup_l10_imb;
             }
         }
@@ -510,7 +815,8 @@ void extract_stock_panel(const Stock& stock, std::uint32_t code_idx, bool l1_hal
         (idx_1456 >= 0) ? static_cast<float>(r_stream[static_cast<std::size_t>(idx_1456)].bid1) : 0.0f;
     const float close_1456_a1 =
         (idx_1456 >= 0) ? static_cast<float>(r_stream[static_cast<std::size_t>(idx_1456)].ask1) : 0.0f;
-    const auto exec_1456 = query_exec_1m(e_stream, pm_exit_sess_ns, lim_up, lim_dn, has_limits);
+    const auto exec_1456 = query_exec_1m(e_stream, pm_exit_sess_ns, lim_up, lim_dn, has_limits, diag);
+    const auto next_1456 = query_next_snap_taker(e_stream, raw_rows, pm_exit_sess_ns, diag, false);
 
     auto prefix_delta = [&](const std::vector<double>& pref, std::ptrdiff_t k_now, I t_past) -> double {
         if (k_now < 0) return 0.0;
@@ -528,7 +834,7 @@ void extract_stock_panel(const Stock& stock, std::uint32_t code_idx, bool l1_hal
         return static_cast<float>((mid_now / mid_old - 1.0) * 1e4);
     };
 
-    auto set_all_nan_features = [](PanelRow& row) {
+    auto set_all_nan_base_features = [](PanelRow& row) {
         row.snap_l1_imb = qnan_f();
         row.snap_l3_imb = qnan_f();
         row.snap_l5_imb = qnan_f();
@@ -541,8 +847,6 @@ void extract_stock_panel(const Stock& stock, std::uint32_t code_idx, bool l1_hal
         row.snap_flow_signed_15s = qnan_f();
         row.snap_flow_signed_60s = qnan_f();
         row.snap_flow_signed_300s = qnan_f();
-        row.snap_cancel_asym_15s = qnan_f();
-        row.snap_cancel_asym_60s = qnan_f();
         row.dist_to_limit_up_bp = qnan_f();
         row.dist_to_limit_down_bp = qnan_f();
         row.ret_1m_bp = qnan_f();
@@ -552,6 +856,12 @@ void extract_stock_panel(const Stock& stock, std::uint32_t code_idx, bool l1_hal
         row.ret_from_open_bp = qnan_f();
         row.vwap_dev_1m_bp = qnan_f();
     };
+
+    const EtfRefSeries* sector_etf_ptr = nullptr;
+    if (etf_ctx && !sector_etf_code.empty()) {
+        auto it = etf_ctx->by_code.find(std::string(sector_etf_code));
+        if (it != etf_ctx->by_code.end()) sector_etf_ptr = &it->second;
+    }
 
     for (const auto& tgt : targets) {
         PanelRow row{};
@@ -563,14 +873,52 @@ void extract_stock_panel(const Stock& stock, std::uint32_t code_idx, bool l1_hal
         if (stock.st) row.state_flags |= flag_is_st;
         if (l1_halted) row.state_flags |= flag_l1_halted;
 
+        // Auction two-segment features (strictly causal <= 09:25:00 <= tgt.t_dec)
+        if (auc_feat.any_valid && auc_feat.max_avail_ns <= tgt.t_dec) {
+            row.auc_0915_0920_virtual_drift_bp = auc_feat.seg1_drift_bp;
+            row.auc_0920_0925_irrevocable_drift_bp = auc_feat.seg2_drift_bp;
+            row.auc_two_seg_divergence_bp = auc_feat.two_seg_div_bp;
+            row.auc_0925_unmatched_imbalance_ratio = auc_feat.unmatched_imb_ratio;
+            row.max_feature_available_at_ns = std::max(row.max_feature_available_at_ns, auc_feat.max_avail_ns);
+        } else {
+            row.auc_0915_0920_virtual_drift_bp = qnan_f();
+            row.auc_0920_0925_irrevocable_drift_bp = qnan_f();
+            row.auc_two_seg_divergence_bp = qnan_f();
+            row.auc_0925_unmatched_imbalance_ratio = qnan_f();
+        }
+
+        // 159xxx ETF strictly causal R-clock lead-lag features
+        if (etf_ctx) {
+            const auto& broad_vec = (board_id == 3) ? etf_ctx->broad_chinext : etf_ctx->broad_main;
+            const auto [b15, av15] = query_etf_basket_ret_bp(broad_vec, tgt.t_dec, 15 * sec);
+            const auto [b60, av60] = query_etf_basket_ret_bp(broad_vec, tgt.t_dec, 60 * sec);
+            row.etf_159_broad_rclock_lead_15s_bp = b15;
+            row.etf_159_broad_rclock_lead_60s_bp = b60;
+            row.max_feature_available_at_ns = std::max(row.max_feature_available_at_ns, std::max(av15, av60));
+            if (sector_etf_ptr) {
+                const auto [ok_s, val_s] = query_etf_ret_bp(*sector_etf_ptr, tgt.t_dec, 60 * sec);
+                if (ok_s) {
+                    row.etf_159_sector_rclock_lead_60s_bp = static_cast<float>(val_s.first);
+                    row.max_feature_available_at_ns = std::max(row.max_feature_available_at_ns, val_s.second);
+                } else {
+                    row.etf_159_sector_rclock_lead_60s_bp = b60;
+                }
+            } else {
+                row.etf_159_sector_rclock_lead_60s_bp = b60;
+            }
+        } else {
+            row.etf_159_broad_rclock_lead_15s_bp = qnan_f();
+            row.etf_159_broad_rclock_lead_60s_bp = qnan_f();
+            row.etf_159_sector_rclock_lead_60s_bp = qnan_f();
+        }
+
         const auto k_now = last_causal_le(r_stream, tgt.t_dec);
         if (k_now < 0) {
-            row.max_feature_available_at_ns = 0;
-            set_all_nan_features(row);
+            set_all_nan_base_features(row);
         } else {
             const auto& cp = r_stream[static_cast<std::size_t>(k_now)];
             const auto& raw = raw_rows[cp.raw_idx];
-            row.max_feature_available_at_ns = cp.eff;
+            row.max_feature_available_at_ns = std::max(row.max_feature_available_at_ns, cp.eff);
             row.pre_bid1 = static_cast<float>(cp.bid1);
             row.pre_ask1 = static_cast<float>(cp.ask1);
             row.last_price = static_cast<float>(cp.last_px);
@@ -620,14 +968,6 @@ void extract_stock_panel(const Stock& stock, std::uint32_t code_idx, bool l1_hal
                 row.snap_flow_signed_60s = signed_flow(60 * sec);
                 row.snap_flow_signed_300s = signed_flow(300 * sec);
 
-                auto cancel_asym = [&](I win_ns) -> float {
-                    const double dcb = prefix_delta(pref_cbuy, k_now, tgt.t_dec - win_ns);
-                    const double dcs = prefix_delta(pref_csell, k_now, tgt.t_dec - win_ns);
-                    return static_cast<float>((dcs - dcb) / (dcs + dcb + 10'000.0));
-                };
-                row.snap_cancel_asym_15s = cancel_asym(15 * sec);
-                row.snap_cancel_asym_60s = cancel_asym(60 * sec);
-
                 if (has_limits) {
                     row.dist_to_limit_up_bp = static_cast<float>((lim_up - cp.mid) / cp.mid * 1e4);
                     row.dist_to_limit_down_bp = static_cast<float>((cp.mid - lim_dn) / cp.mid * 1e4);
@@ -650,16 +990,29 @@ void extract_stock_panel(const Stock& stock, std::uint32_t code_idx, bool l1_hal
                     row.vwap_dev_1m_bp = 0.0f;
                 }
             } else {
-                set_all_nan_features(row);
+                set_all_nan_base_features(row);
             }
         }
+        require(row.max_feature_available_at_ns <= row.decision_at_ns,
+                "max_feature_available_at_ns exceeded decision_at_ns");
 
-        const auto ex_in = query_exec_1m(e_stream, tgt.t_dec, lim_up, lim_dn, has_limits);
+        // Post-decision entry anchors: next-1m VWAP + t0+3s causal_next_snap_taker (e>t_dec && r>t_dec)
+        const auto ex_in = query_exec_1m(e_stream, tgt.t_dec, lim_up, lim_dn, has_limits, diag);
         row.entry_1m_vwap = ex_in.vwap;
         row.entry_1m_volume = ex_in.volume;
         if (ex_in.buy_locked) row.state_flags |= flag_entry_1m_buy_locked;
         if (ex_in.sell_locked) row.state_flags |= flag_entry_1m_sell_locked;
 
+        const auto nx_in = query_next_snap_taker(e_stream, raw_rows, tgt.t_dec, diag, true);
+        row.entry_next_snap_avail_ns = nx_in.avail_ns;
+        row.entry_next_snap_bid1 = nx_in.bid1;
+        row.entry_next_snap_ask1 = nx_in.ask1;
+        row.entry_buy_sweep_extra_bp = nx_in.buy_sweep_extra_bp;
+        row.entry_sell_sweep_extra_bp = nx_in.sell_sweep_extra_bp;
+        if (nx_in.buy_locked) row.state_flags |= flag_entry_next_buy_locked;
+        if (nx_in.sell_locked) row.state_flags |= flag_entry_next_sell_locked;
+
+        // 6 exit horizons (+3m, +5m, +15m, +30m, +60m, session_end)
         for (std::size_t h = 0; h < n_exit_horizons; ++h) {
             const I t_exit = exit_decision_ns(tgt.t_dec, h);
             const auto k_ex = last_causal_le(r_stream, t_exit);
@@ -667,17 +1020,29 @@ void extract_stock_panel(const Stock& stock, std::uint32_t code_idx, bool l1_hal
                 row.exit_bid1[h] = static_cast<float>(r_stream[static_cast<std::size_t>(k_ex)].bid1);
                 row.exit_ask1[h] = static_cast<float>(r_stream[static_cast<std::size_t>(k_ex)].ask1);
             }
-            const auto ex_out = query_exec_1m(e_stream, t_exit, lim_up, lim_dn, has_limits);
+            const auto ex_out = query_exec_1m(e_stream, t_exit, lim_up, lim_dn, has_limits, diag);
             row.exit_vwap_1m[h] = ex_out.vwap;
             row.exit_vol_1m[h] = ex_out.volume;
-            if (ex_out.buy_locked) row.exit_lock_flags |= static_cast<std::uint16_t>(1u << (2 * h));
-            if (ex_out.sell_locked) row.exit_lock_flags |= static_cast<std::uint16_t>(1u << (2 * h + 1));
+            if (ex_out.buy_locked) row.exit_lock_flags |= exit_1m_buy_bit(h);
+            if (ex_out.sell_locked) row.exit_lock_flags |= exit_1m_sell_bit(h);
+
+            const auto nx_out = query_next_snap_taker(e_stream, raw_rows, t_exit, diag, false);
+            row.exit_next_bid1[h] = nx_out.bid1;
+            row.exit_next_ask1[h] = nx_out.ask1;
+            row.exit_next_buy_sweep_extra_bp[h] = nx_out.buy_sweep_extra_bp;
+            row.exit_next_sell_sweep_extra_bp[h] = nx_out.sell_sweep_extra_bp;
+            if (nx_out.buy_locked) row.exit_lock_flags |= exit_next_buy_bit(h);
+            if (nx_out.sell_locked) row.exit_lock_flags |= exit_next_sell_bit(h);
         }
 
         row.close_1456_bid1 = close_1456_b1;
         row.close_1456_ask1 = close_1456_a1;
-        if (exec_1456.buy_locked) row.exit_lock_flags |= static_cast<std::uint16_t>(1u << 8);
-        if (exec_1456.sell_locked) row.exit_lock_flags |= static_cast<std::uint16_t>(1u << 9);
+        row.close_1456_next_bid1 = next_1456.bid1;
+        row.close_1456_next_ask1 = next_1456.ask1;
+        if (exec_1456.buy_locked) row.exit_lock_flags |= close_1456_1m_buy_bit;
+        if (exec_1456.sell_locked) row.exit_lock_flags |= close_1456_1m_sell_bit;
+        if (next_1456.buy_locked) row.exit_lock_flags |= close_1456_next_buy_bit;
+        if (next_1456.sell_locked) row.exit_lock_flags |= close_1456_next_sell_bit;
 
         if (tgt.trig == trig_grid) ++diag.grid_rows;
         else ++diag.wakeup_rows;

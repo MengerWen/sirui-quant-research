@@ -12,6 +12,16 @@ inline double elapsed(Time::time_point start_time) {
     return std::chrono::duration<double>(Time::now()-start_time).count();
 }
 
+// Phase 2 narrow L2 tick event decoded for cutoff pre-60s/75s streaming extraction.
+struct CutoffL2Event {
+    I e{}, r{};
+    I channel{}, id{}, ask{};
+    I price{missing}, qty{};
+    Kind kind{};
+    std::uint8_t side{};     // 0=B, 1=S, 2=N/unknown
+    char ord_type{'L'};      // 'L'=limit, 'M'=market, 'U'=own-best, etc.
+};
+
 inline std::vector<std::string> projection(View table) {
     std::vector<std::string> cols{"code","data_time"};
     if (table == "snapshot") {
@@ -22,11 +32,12 @@ inline std::vector<std::string> projection(View table) {
                 cols.push_back(std::string(side)+"_"+field+"_"+std::to_string(k));
     } else if (table == "snapshot_panel") {
         cols.insert(cols.end(),{"source_receive_time","last_price","open_price",
-                    "cancel_buy_money","cancel_sell_money","ask_total_qty","bid_total_qty",
-                    "total_turnover","total_volume"});
+                    "ask_total_qty","bid_total_qty","total_turnover","total_volume"});
         for (auto side : {"ask","bid"}) for (auto field : {"price","qty"})
             for (int k=1; k<=10; ++k)
                 cols.push_back(std::string(side)+"_"+field+"_"+std::to_string(k));
+    } else if (table == "etf_snapshot") {
+        cols.insert(cols.end(),{"source_receive_time","ask_price_1","bid_price_1","ask_qty_1","bid_qty_1"});
     } else if (table == "snapshot_clock") {
         cols.insert(cols.end(),{"source_receive_time","cancel_buy_money","cancel_sell_money",
                     "total_turnover","total_volume","source_time_basis"});
@@ -35,6 +46,12 @@ inline std::vector<std::string> projection(View table) {
         for (auto side : {"ask","bid"}) for (auto field : {"price","qty"})
             for (int k=1; k<=10; ++k)
                 cols.push_back(std::string(side)+"_"+field+"_"+std::to_string(k));
+    } else if (table == "cutoff_order") {
+        cols.insert(cols.end(),{"received_time","channel_no","order_id","side","ord_type","price","qty"});
+    } else if (table == "cutoff_trade") {
+        cols.insert(cols.end(),{"received_time","channel_no","bid_id","ask_id","side","price","qty"});
+    } else if (table == "cutoff_cancel") {
+        cols.insert(cols.end(),{"received_time","channel_no","order_id","side","qty"});
     } else {
         cols.insert(cols.end(),{"received_time","channel_no","seq","qty","side"});
         if (table == "trade") cols.insert(cols.end(),{"bid_id","ask_id","price"});
@@ -56,24 +73,64 @@ inline Json cutoff_windows(const std::string& day, std::size_t k_begin, std::siz
     return arr;
 }
 
+inline Json decision_cutoff_l2_windows(const std::string& day, int lookback_s, int from_s, int to_s) {
+    Json arr = Json::array();
+    for (std::size_t k = 0; k < n_decision_cutoffs; ++k) {
+        const int end_s = static_cast<int>(decision_cutoffs[k] / sec);
+        const int start_s = end_s - lookback_s;
+        const int clamped_s = std::max(start_s, from_s);
+        const int clamped_e = std::min(end_s, to_s);
+        if (clamped_s < clamped_e) {
+            arr.push_back({{"start_inclusive", day + " " + clock_text(clamped_s)},
+                           {"end_exclusive", day + " " + clock_text(clamped_e)}});
+        }
+    }
+    return arr;
+}
+
 inline bool is_virtual_snapshot_table(View table) {
     return table == "snapshot_clock" || table == "snapshot_book" || table == "snapshot_panel";
+}
+
+inline bool is_cutoff_l2_table(View table) {
+    return table == "cutoff_order" || table == "cutoff_trade" || table == "cutoff_cancel";
+}
+
+inline View physical_table_name(View table) {
+    if (is_virtual_snapshot_table(table)) return "snapshot";
+    if (table == "cutoff_order") return "order";
+    if (table == "cutoff_trade") return "trade";
+    if (table == "cutoff_cancel") return "cancel";
+    return table;
 }
 
 inline Json spec(const std::string& day, View table, Pool stocks, int from, int to) {
     validate_day(day);
     require(!stocks.empty() && from >= start/sec && to <= close/sec+1 && from < to, "bad L2 page");
     std::vector<std::string> codes;
+    codes.reserve(stocks.size());
     for (const auto& stock : stocks) codes.push_back(stock.code);
-    const View physical = is_virtual_snapshot_table(table) ? View("snapshot") : table;
+    const View physical = physical_table_name(table);
     Json intervals;
+    bool use_case_filter = false;
     if (table == "snapshot_book" && from == start/sec && to == close/sec+1) {
         intervals = cutoff_windows(day, 0, cutoffs.size());
+    } else if (is_cutoff_l2_table(table)) {
+        const int lookback_s = (table == "cutoff_order") ? 75 : 60;
+        intervals = decision_cutoff_l2_windows(day, lookback_s, from, to);
+        if (intervals.empty()) {
+            intervals = Json::array({{{"start_inclusive",day+" "+clock_text(from)},
+                                      {"end_exclusive",day+" "+clock_text(to)}}});
+        } else if (intervals.size() >= 2) {
+            use_case_filter = true;
+        }
     } else {
         intervals = Json::array({{{"start_inclusive",day+" "+clock_text(from)},{"end_exclusive",day+" "+clock_text(to)}}});
     }
-    return {{"date",day},{"table",physical},{"columns",projection(table)},{"codes",codes},
-            {"code_range",{codes.front(),codes.back()}},{"data_time_intervals",intervals}};
+    Json out = {{"date",day},{"table",physical},{"columns",projection(table)},{"codes",codes},
+                {"code_range",{codes.front(),codes.back()}},{"data_time_intervals",intervals}};
+    if (use_case_filter) out["interval_case_filter"] = true;
+    return out;
 }
 
 struct Cells {
@@ -110,7 +167,6 @@ inline PanelSnapshot read_panel_snapshot(Cells& cells, I e, View day) {
     s.r = timestamp(cells.take(), day, true);
     s.last = decimal(cells.take());
     s.open = decimal(cells.take());
-    for (auto& n : s.cancel) n = decimal(cells.take());
     for (auto& n : s.total_qty) n = decimal(cells.take());
     s.turnover = decimal(cells.take());
     s.volume = decimal(cells.take());
@@ -118,6 +174,17 @@ inline PanelSnapshot read_panel_snapshot(Cells& cells, I e, View day) {
         for (auto& level : side) level.price = decimal(cells.take());
         for (auto& level : side) level.qty = decimal(cells.take());
     }
+    return s;
+}
+
+inline EtfSnapshot read_etf_snapshot(Cells& cells, I e, View day) {
+    EtfSnapshot s{};
+    s.e = e;
+    s.r = timestamp(cells.take(), day, true);
+    s.ask1 = decimal(cells.take());
+    s.bid1 = decimal(cells.take());
+    s.ask1_qty = decimal(cells.take());
+    s.bid1_qty = decimal(cells.take());
     return s;
 }
 
@@ -160,6 +227,43 @@ inline Event read_event(Cells& cells, I e, View day, View table) {
     return x;
 }
 
+inline CutoffL2Event read_cutoff_l2_event(Cells& cells, I e, View day, View table) {
+    CutoffL2Event x{};
+    x.e = e;
+    x.r = timestamp(cells.take(), day, true);
+    x.channel = integer(cells.take());
+    if (table == "cutoff_order") {
+        x.kind = Kind::order;
+        x.id = integer(cells.take());
+        const auto side = cells.take();
+        require(side == "B" || side == "S" || side == "N" || null(side), "bad cutoff_order side");
+        x.side = side == "B" ? 0 : side == "S" ? 1 : 2;
+        const auto ot = cells.take();
+        x.ord_type = (null(ot) || ot.empty()) ? '?' : ot[0];
+        x.price = decimal(cells.take());
+        x.qty = integer(cells.take());
+    } else if (table == "cutoff_trade") {
+        x.kind = Kind::trade;
+        x.id = integer(cells.take());   // bid_id
+        x.ask = integer(cells.take());  // ask_id
+        const auto side = cells.take();
+        require(side == "B" || side == "S" || side == "N" || null(side), "bad cutoff_trade side");
+        x.side = side == "B" ? 0 : side == "S" ? 1 : 2;
+        x.price = decimal(cells.take());
+        x.qty = integer(cells.take());
+    } else if (table == "cutoff_cancel") {
+        x.kind = Kind::cancel;
+        x.id = integer(cells.take());
+        const auto side = cells.take();
+        require(side == "B" || side == "S" || side == "N" || null(side), "bad cutoff_cancel side");
+        x.side = side == "B" ? 0 : side == "S" ? 1 : 2;
+        x.qty = integer(cells.take());
+    } else {
+        throw std::runtime_error("unexpected cutoff_l2 table");
+    }
+    return x;
+}
+
 template<class Row>
 using Buffers = std::vector<std::vector<Row>>;
 
@@ -183,8 +287,10 @@ Buffers<Row> parse(View data, View day, View table, Pool pool) {
         if (e < start || e > close) continue;
         if constexpr (std::is_same_v<Row,Snapshot>) rows[pos].push_back(read_snapshot(cells,e,day));
         else if constexpr (std::is_same_v<Row,PanelSnapshot>) rows[pos].push_back(read_panel_snapshot(cells,e,day));
+        else if constexpr (std::is_same_v<Row,EtfSnapshot>) rows[pos].push_back(read_etf_snapshot(cells,e,day));
         else if constexpr (std::is_same_v<Row,SnapshotClock>) rows[pos].push_back(read_snapshot_clock(cells,e,day));
         else if constexpr (std::is_same_v<Row,SnapshotBook>) rows[pos].push_back(read_snapshot_book(cells,e));
+        else if constexpr (std::is_same_v<Row,CutoffL2Event>) rows[pos].push_back(read_cutoff_l2_event(cells,e,day,table));
         else rows[pos].push_back(read_event(cells,e,day,table));
         require(cells.text.empty(), "unexpected L2 column");
     }
@@ -192,15 +298,22 @@ Buffers<Row> parse(View data, View day, View table, Pool pool) {
 }
 
 inline std::size_t width(Pool pool, View table) {
-    // Snapshot density is mostly clock-driven. Give high-volume stocks a
-    // larger weight, but never divide by the width of an empty numeric gap.
+    // Snapshot density is mostly clock-driven; Phase 2 cutoff windows carry ~9.5% of full-day tick volume.
     const U budget = table=="order" ? 390000 :
                      table=="trade" ? 560000 :
                      table=="cancel" ? 1150000 :
+                     table=="cutoff_order" ? 3'400'000ULL :
+                     table=="cutoff_trade" ? 4'800'000ULL :
+                     table=="cutoff_cancel" ? 9'000'000ULL :
+                     table=="etf_snapshot" ? 52ULL*1024*1024 :
                      table=="snapshot_clock" ? 54ULL*1024*1024 :
                      table=="snapshot_book" ? 50ULL*1024*1024 :
                      table=="snapshot_panel" ? 52ULL*1024*1024 : 48ULL*1024*1024;
     const std::size_t cap = table=="snapshot_book" ? 300 :
+                            table=="cutoff_cancel" ? 900 :
+                            table=="cutoff_trade" ? 650 :
+                            table=="cutoff_order" ? 450 :
+                            table=="etf_snapshot" ? 64 :
                             table=="cancel" ? 160 :
                             table=="snapshot_clock" ? 128 :
                             (table=="order" || table=="trade") ? 96 : 64;
@@ -209,8 +322,12 @@ inline std::size_t width(Pool pool, View table) {
     for (const auto& stock : pool) {
         const U load = table=="snapshot_clock" ? 4200*128 + stock.trades :
                        table=="snapshot_book" ? 270*580 + stock.trades :
-                       table=="snapshot_panel" ? 4400*600 + 2*stock.trades :
-                       table=="snapshot" ? 5400*560 + 4*stock.trades : std::max<U>(stock.trades,2000);
+                       table=="etf_snapshot" ? 4800*96 + stock.trades :
+                       table=="snapshot_panel" ? 4600*570 + 2*stock.trades :
+                       table=="snapshot" ? 5400*560 + 4*stock.trades :
+                       (table=="cutoff_order" || table=="cutoff_trade" || table=="cutoff_cancel")
+                           ? std::max<U>(stock.trades, 4000)
+                           : std::max<U>(stock.trades, 2000);
         if (i && (sum+load > budget || i >= cap || stock.code.substr(0,2) != pool.front().code.substr(0,2)))
             break;
         sum += load;

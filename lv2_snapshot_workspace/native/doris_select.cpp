@@ -194,9 +194,27 @@ std::string snapshot_event_time_sql(const Json& spec) {
 std::string time_filter(const Json& spec, const std::string& day, const std::string& clock) {
     auto intervals = spec.value("data_time_intervals", Json::array());
     require(intervals.is_array(), "time intervals must be an array");
+    const bool case_filter = spec.value("interval_case_filter", false);
     if (spec.contains("data_time_upper_bound") && !spec.at("data_time_upper_bound").is_null()) {
-        require(intervals.empty(), "pass intervals or one upper bound");
+        require(intervals.empty() && !case_filter, "pass intervals or one upper bound");
         intervals.push_back({{"start_inclusive", nullptr}, {"end_exclusive", spec.at("data_time_upper_bound")}});
+    }
+    if (case_filter) {
+        require(intervals.size() >= 2, "interval_case_filter requires at least two intervals");
+        std::string first_start, previous, whens;
+        for (const auto& interval : intervals) {
+            auto& from = interval.at("start_inclusive");
+            require(!from.is_null(), "interval_case_filter requires closed interval starts");
+            const std::string start = timestamp(from, day);
+            const std::string end = timestamp(interval.at("end_exclusive"), day);
+            require(start < end && start >= previous, "invalid or overlapping time intervals");
+            if (first_start.empty()) first_start = start;
+            if (!whens.empty()) whens.push_back(' ');
+            whens += "WHEN " + clock + " >= '" + start + "' AND " + clock + " < '" + end + "' THEN 1";
+            previous = end;
+        }
+        return clock + " >= '" + first_start + "' AND " + clock + " < '" + previous
+            + "' AND (CASE " + whens + " ELSE 0 END) = 1";
     }
     Names predicates;
     std::string previous;
@@ -220,14 +238,15 @@ std::string select_sql(const Json& spec) {
     if (spec.at("table") == "official_snapshot_history_raw") return history_snapshot_sql(spec);
     if (spec.at("table") == "snapshot_event_time") return snapshot_event_time_sql(spec);
     static const std::set<std::string> fields{"date","table","columns","codes","priority_codes","code_range",
-        "order_by_code_only","data_time_intervals","data_time_upper_bound"};
+        "order_by_code_only","data_time_intervals","data_time_upper_bound","interval_case_filter"};
     for (auto it = spec.begin(); it != spec.end(); ++it) require(fields.count(it.key()) != 0, "unknown query field");
     auto day = spec.at("date").get<std::string>();
     validate_day(day);
     auto table = spec.at("table").get<std::string>();
-    const bool snapshot = table == "snapshot";
+    const bool snapshot = (table == "snapshot" || table == "etf_snapshot");
     const bool range = spec.contains("code_range") && !spec.at("code_range").is_null();
     require(!snapshot || range, "snapshot projection requires a stock range");
+    require(!spec.value("interval_case_filter", false) || range, "interval_case_filter requires a stock range");
     static const Names no_default_projection;
     const auto& allowed = snapshot ? no_default_projection : columns_for(table);
     auto columns = spec.value("columns", allowed);
