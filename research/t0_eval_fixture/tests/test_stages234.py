@@ -225,3 +225,51 @@ def test_normalize_prior_l1_frame_derives_missing_ohlc_and_float_shares():
     assert row["low"] == pytest.approx(6.60)
     assert row["circulation_a"] == pytest.approx(2.0e10)
 
+
+def test_pava_causal_calibration_and_greedy_priority_allocation():
+    from research.t0_eval_fixture.stages234 import (
+        _greedy_fill_day,
+        calibrate_causal_pava_oof,
+        pava_nondecreasing,
+    )
+
+    curve = pava_nondecreasing(np.array([-15.0, 8.0, 2.0, 24.0]), np.array([10.0, 10.0, 10.0, 10.0]))
+    assert np.all(np.diff(curve) >= -1e-12)
+    assert curve[1] == pytest.approx(5.0) and curve[2] == pytest.approx(5.0)
+
+    # 验证因果校准：尚未成熟的 2024-06 样本不得污染 2024-07 校准曲线
+    days_pre = [f"2024-05-{d:02d}" for d in (6, 13, 20, 27)] + [f"2024-06-{d:02d}" for d in (3, 10, 17, 24)]
+    days_oof = [f"2024-07-{d:02d}" for d in (3, 10)]
+    all_d = days_pre + days_oof
+    n_per = 60
+    dates = np.repeat(all_d, n_per).astype(str)
+    maturity = dates.copy()
+    raw_s = np.tile(np.linspace(-2.0, 2.0, n_per), len(all_d))
+    real_net = 20.0 * raw_s
+
+    cal_clean = calibrate_causal_pava_oof(dates, maturity, raw_s, real_net, n_bins=10, min_history_rows=100)
+    oof_mask = dates >= "2024-07-01"
+    assert cal_clean[oof_mask][-1] > 20.0 and cal_clean[oof_mask][0] < -20.0
+
+    mat_poison = maturity.copy()
+    jun = (dates >= "2024-06-01") & (dates < "2024-07-01")
+    mat_poison[jun] = "2024-08-15"
+    net_poison = real_net.copy()
+    net_poison[jun] = -99999.0
+    cal_poison = calibrate_causal_pava_oof(dates, mat_poison, raw_s, net_poison, n_bins=10, min_history_rows=100)
+    keep = ~jun
+    cal_ref = calibrate_causal_pava_oof(dates[keep], maturity[keep], raw_s[keep], real_net[keep], n_bins=10, min_history_rows=100)
+    assert np.allclose(cal_poison[oof_mask], cal_ref[dates[keep] >= "2024-07-01"])
+
+    # 验证贪心优先分配严格优于全池均摊稀释
+    scores = np.array([5.0, 30.0, 18.0])
+    caps = np.array([500_000.0, 500_000.0, 500_000.0])
+    net_bp = np.array([4.0, 32.0, 16.0])
+    notional, real_pnl, ex_pnl, f5_not, n_act = _greedy_fill_day(
+        scores, caps, net_bp, net_bp, np.array([False, True, False]), 750_000.0
+    )
+    assert notional == pytest.approx(750_000.0) and n_act == 2
+    assert f5_not == pytest.approx(500_000.0)
+    assert real_pnl == pytest.approx(500_000.0 * 32e-4 + 250_000.0 * 16e-4)
+
+
