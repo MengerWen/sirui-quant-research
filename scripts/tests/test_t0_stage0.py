@@ -1,0 +1,195 @@
+"""Synthetic protocol and admission tests. No account, network or market data."""
+from datetime import date,timedelta
+import json
+import sys
+from pathlib import Path
+from unittest import TestCase, mock
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+import t0_stage0_contracts as c
+import t0_stage0_inputs as inputs
+import t0_stage0_storage as storage
+
+
+def calendar():
+    stamp = date.fromisoformat(c.FIRST)
+    end = date.fromisoformat(c.LAST)
+    weekdays = []
+    while stamp <= end:
+        if stamp.weekday()<5:
+            weekdays.append(stamp.isoformat())
+        stamp += timedelta(days=1)
+    keep = {c.FIRST,c.LAST,*c.PROBES}
+    return sorted(keep | set([d for d in weekdays if d not in keep][:c.DAYS-len(keep)]))
+
+
+class Gate(TestCase):
+    def test_calendar(self):
+        days = calendar()
+        self.assertEqual(c.calendar_check(days),days)
+        for bad in (days[:-1],days[1:]+['2025-10-01'],days[:2]+days[1:-1]):
+            with self.assertRaises(ValueError):
+                c.calendar_check(bad)
+
+    def test_sql_fence_before_import(self):
+        for day in ('2025-10-01','2024-02-30','2024-06-03;'):
+            with self.assertRaises(ValueError):
+                inputs.l1(day,'XSHG','daily_bar')
+
+    def test_guard(self):
+        record = dict(mode='systemd',lock_name='heavy_task',git_revision='a',exit_code=0,
+                      killed_by_guard=False,scope_empty_after_cleanup=None,memory_swap_max='0',
+                      cpu_quota='1600%',memory_max='100G',peak_source='memory.peak',
+                      scope_memory_peak_bytes=10<<30,scope={'events_delta':dict(high=0,max=0,oom=0,oom_kill=0)},
+                      trading_window=dict(policy='freeze',test_override=None,active_wall_seconds=5,frozen_seconds=5),
+                      resource_usage=dict(cpu_usage_seconds=20,wall_seconds=10))
+        self.assertEqual(c.guard_check(record,'a')['effective_cores'],4)
+        for change in (dict(scope_memory_peak_bytes=20<<30), dict(memory_swap_max='1'),
+                       dict(lock_name='other'),dict(peak_source='sampled'),dict(killed_by_guard=True)):
+            with self.assertRaises(ValueError):
+                c.guard_check(dict(record,**change),'a')
+
+    def test_speed(self):
+        def item(seconds):
+            return dict(wall_s=seconds,binary_sha256='a'*64,text_sha256='a'*64,bytes=500000,rows=100)
+        rows = [dict(day=d,snapshot=item(4),sse=item(8),packed_bytes=1_000_000) for d in c.PROBES]
+        self.assertTrue(c.project(rows)['passed'])
+        self.assertFalse(c.project(rows,101)['passed'])
+        rows[0]['sse']['wall_s'] = 11
+        self.assertFalse(c.project(rows)['passed'])
+        rows[0]['sse']['text_sha256'] = 'b'*64
+        with self.assertRaises(ValueError):
+            c.project(rows)
+
+    def test_pair(self):
+        day = c.PROBES[0]
+        ref = dict(date=day,science_sha256='b'*64,curve=[[i]*4 for i in range(88)])
+        self.assertEqual(c.szse_check(day,ref,ref),ref)
+        for n in (87,87.0,86):
+            bad = json.loads(c.encode(ref))
+            bad['curve'][-1][1]=n
+            if type(n) is int and n==87:
+                bad['science_sha256']='e'*64
+            with self.assertRaises(ValueError):
+                c.szse_check(day,bad,ref)
+
+    def test_index_inputs(self):
+        with self.assertRaises(ValueError):
+            c.membership({'csi500':[],'csi1000':[]})
+        sets = {}
+        n=0
+        for size in (300,500,1000,2000):
+            sets['csi'+str(size)] = [f'{i:06d}' for i in range(n,n+size)]
+            n += size
+        self.assertEqual(len(c.membership(sets)),3800)
+        mainland = dict(sets, csi2000=sets['csi2000'][:1979])
+        self.assertEqual(len(c.membership(mainland)),3779)
+        with self.assertRaises(ValueError):
+            c.membership(dict(sets, csi2000=sets['csi2000'][:1949]))
+        sets['csi300'][0]=sets['csi2000'][0]
+        with self.assertRaises(ValueError):
+            c.membership(sets)
+
+    def test_st_by_year(self):
+        values = dict(stocks=20,st=1,observed=18,st_observed=1)
+        groups = {'XSHG.main.other':values,'XSHE.main.other':values}
+        daily = {d:dict(snapshot=dict(groups=groups)) for d in (c.FIRST,c.LAST)}
+        self.assertEqual(c.st_coverage(daily)['2024.XSHG']['positive_rate'],0.05)
+        values['st'] = 20
+        with self.assertRaises(ValueError):
+            c.st_coverage(daily)
+
+    def test_l1_masks(self):
+        def fake(day,market,table):
+            codes = ('600001','688001') if market=='XSHG' else ('000001','300001','301001')
+            return {k:(['0'] if table=='st_status' else ['5','110','90']) for k in codes}
+        with mock.patch.object(inputs,'l1',fake):
+            raw,expected,counts = inputs.prepare(c.PROBES[0],'snapshot',{})
+            self.assertEqual(len(expected),4)
+            self.assertEqual(len(counts),3)
+            self.assertNotIn(b'301001',raw)
+            self.assertFalse(any(r['st'] for r in json.loads(raw)['stocks']))
+
+    def test_no_code_and_shape(self):
+        c.validate_export({'stock_vector_sha256':'a'*64,'q_yuan':c.Q,'XSHG.main.csi300':300000})
+        for bad in ({'ticker':42},{'day':['000001.XSHE']},{'600001':1},{'value':float('nan')}):
+            with self.assertRaises(ValueError):
+                c.validate_export(bad)
+        vector = [0]*(len(c.columns('snapshot'))*90)
+        group = dict(stocks=1,observed=1,st=0,st_observed=0,l1_trades=1,sums=vector)
+        key = 'XSHG.main.other'
+        science = dict(date=c.PROBES[0],cutoffs=c.CUTOFFS,q_yuan=c.Q,columns=c.columns('snapshot'),
+                       stock_vector_sha256='a'*64,groups={key:group},
+                       latency_upper_ns=[0,1000,10000,100000,1000000,2000000,5000000,10000000,20000000,
+                                         50000000,100000000,200000000,500000000,1000000000,2000000000,
+                                         5000000000,10000000000,30000000000,60000000000,300000000000,
+                                         900000000000,3600000000000,86400000000000])
+        validate = lambda: c.validate_science(science,'snapshot',c.PROBES[0],{key:(1,0,1)})
+        validate()
+        group['code']='600001'
+        with self.assertRaises(ValueError):
+            validate()
+        del group['code']
+        vector[science['columns'].index('buy.matched_cost.0')]=2
+        with self.assertRaises(ValueError):
+            validate()
+        vector[science['columns'].index('buy.matched_cost.0')]=0
+        result = c.atlas('snapshot',science['groups'],science['latency_upper_ns'])
+        self.assertEqual(len(result['book']['groups'][key]['values']),90)
+        self.assertNotIn(b'600001',c.encode(result))
+        self.assertIsNone(c.ratio(0,0))
+
+
+class MemoryStore(dict):
+    def create(self,key,body):
+        if self.setdefault(key,body)!=body:
+            raise ValueError('immutable')
+
+    def head(self,key):
+        if key in self:
+            return dict(key=key,bytes=len(self[key]),etag='fixture')
+
+    def list_level(self,prefix):
+        return list(self),[],True
+
+
+class Recovery(TestCase):
+    def setUp(self):
+        self.store = MemoryStore()
+        self.part = storage.Partition(self.store,'v1',c.PROBES)
+        self.day = c.PROBES[0]
+        self.value = dict(date=self.day,identity='v1',statistic=19)
+        self.body = c.encode(self.value)
+        self.payload,self.receipt = self.part.keys(self.day)
+        self.patch = mock.patch.object(storage,'unpack',lambda data:data)
+        self.patch.start()
+        self.addCleanup(self.patch.stop)
+
+    def test_partial_and_corrupt(self):
+        self.assertIsNone(self.part.read(self.day))
+        self.store[self.payload]=self.body
+        self.part.inspect()
+        self.assertIsNone(self.part.read(self.day))
+        self.part.commit(self.day,self.body,self.body)
+        again = storage.Partition(self.store,'v1',c.PROBES)
+        again.inspect()
+        self.assertEqual(again.read(self.day),self.value)
+        self.assertIsNone(again.read(c.PROBES[-1]))
+        with self.assertRaises(ValueError):
+            storage.Partition(self.store,'v2',c.PROBES).read(self.day)
+        self.store[self.payload]=self.body[:-1]+b'0'
+        with self.assertRaises(ValueError):
+            again.read(self.day)
+
+    def test_immutable_orphans(self):
+        self.store[self.payload]=b'other data'
+        with self.assertRaises(ValueError):
+            self.part.commit(self.day,self.body,self.body)
+        self.assertNotIn(self.receipt,self.store)
+        self.store[c.PREFIX+'unknown']=b'unexpected'
+        with self.assertRaises(ValueError):
+            self.part.inspect()
+
+    def test_short_coverage(self):
+        with self.assertRaises(ValueError):
+            self.part.seal(None,'revision')

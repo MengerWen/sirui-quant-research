@@ -1,0 +1,185 @@
+#pragma once
+#include "physics.hpp"
+#include "doris_research_page.hpp"
+#include <future>
+
+namespace t0 {
+using Json = doris::Json;
+using Time = doris::Clock;
+using Pool = std::span<const Stock>;
+
+inline double elapsed(Time::time_point start_time) {
+    return std::chrono::duration<double>(Time::now()-start_time).count();
+}
+
+inline std::vector<std::string> projection(View table) {
+    std::vector<std::string> cols{"code","data_time"};
+    if (table == "snapshot") {
+        cols.insert(cols.end(),{"source_receive_time","cancel_buy_money","cancel_sell_money",
+                    "ask_total_qty","bid_total_qty","total_turnover","total_volume","source_time_basis"});
+        for (auto side : {"ask","bid"}) for (auto field : {"price","qty"})
+            for (int k=1; k<=10; ++k)
+                cols.push_back(std::string(side)+"_"+field+"_"+std::to_string(k));
+    } else {
+        cols.insert(cols.end(),{"received_time","channel_no","seq","qty","side"});
+        if (table == "trade") cols.insert(cols.end(),{"bid_id","ask_id","price"});
+        else if (table == "order") cols.insert(cols.end(),{"order_id","price"});
+        else if (table == "cancel") cols.push_back("order_id");
+        else throw std::runtime_error("bad L2 family");
+    }
+    return cols;
+}
+
+inline Json spec(const std::string& day, View table, Pool stocks, int from, int to) {
+    validate_day(day);
+    require(!stocks.empty() && from >= start/sec && to <= close/sec+1 && from < to, "bad L2 page");
+    std::vector<std::string> codes;
+    for (const auto& stock : stocks) codes.push_back(stock.code);
+    const Json range{{"start_inclusive",day+" "+clock_text(from)},{"end_exclusive",day+" "+clock_text(to)}};
+    return {{"date",day},{"table",table},{"columns",projection(table)},{"codes",codes},
+            {"code_range",{codes.front(),codes.back()}},{"data_time_intervals",Json::array({range})}};
+}
+
+struct Cells {
+    View text;
+    View take() {
+        const auto n = text.find('\t');
+        require(!text.empty(), "short L2 row");
+        const auto cell = text.substr(0,n);
+        text.remove_prefix(n == View::npos ? text.size() : n+1);
+        require(!cell.empty() && (n == View::npos || !text.empty()), "bad L2 cell");
+        return cell;
+    }
+};
+
+inline Snapshot read_snapshot(Cells& cells, I e, View day) {
+    Snapshot s{};
+    s.e = e;
+    s.r = timestamp(cells.take(),day,true);
+    for (auto& n : s.cancel) n = decimal(cells.take());
+    for (auto& n : s.total_qty) n = decimal(cells.take());
+    s.turnover = decimal(cells.take());
+    s.volume = decimal(cells.take());
+    s.official = cells.take() == "OFFICIAL_MDDATE_MDTIME";
+    for (auto& side : s.levels) {
+        for (auto& level : side) level.price = decimal(cells.take());
+        for (auto& level : side) level.qty = decimal(cells.take());
+    }
+    return s;
+}
+
+inline Event read_event(Cells& cells, I e, View day, View table) {
+    Event x{};
+    x.e = e;
+    x.r = timestamp(cells.take(),day,true);
+    x.channel = integer(cells.take());
+    x.seq = integer(cells.take());
+    x.qty = integer(cells.take());
+    const auto side = cells.take();
+    require(side == "B" || side == "S" || side == "N" || null(side), "bad event side");
+    x.side = side == "B" ? 0 : side == "S" ? 1 : 2;
+    x.id = integer(cells.take());
+    x.kind = table == "trade" ? Kind::trade : table == "order" ? Kind::order : Kind::cancel;
+    if (x.kind == Kind::trade) x.ask = integer(cells.take());
+    if (x.kind != Kind::cancel) x.price = decimal(cells.take());
+    return x;
+}
+
+template<class Row>
+using Buffers = std::vector<std::vector<Row>>;
+
+template<class Row>
+Buffers<Row> parse(View data, View day, View table, Pool pool) {
+    Buffers<Row> rows(pool.size());
+    std::size_t pos = pool.size();
+    while (!data.empty()) {
+        const auto n = data.find('\n');
+        require(n != View::npos, "incomplete page");
+        Cells cells{data.substr(0,n)};
+        data.remove_prefix(n+1);
+        const auto code = cells.take();
+        if (pos >= pool.size() || pool[pos].code != code) {
+            const auto it = std::lower_bound(pool.begin(),pool.end(),code,
+                [](const Stock& stock,View key){ return stock.code < key; });
+            if (it == pool.end() || it->code != code) continue;
+            pos = it-pool.begin();
+        }
+        const I e = timestamp(cells.take(),day);
+        if (e < start || e > close) continue;
+        if constexpr (std::is_same_v<Row,Snapshot>) rows[pos].push_back(read_snapshot(cells,e,day));
+        else rows[pos].push_back(read_event(cells,e,day,table));
+        require(cells.text.empty(), "unexpected L2 column");
+    }
+    return rows;
+}
+
+inline std::size_t width(Pool pool, View table) {
+    // Snapshot density is mostly clock-driven. Give high-volume stocks a
+    // larger weight, but never divide by the width of an empty numeric gap.
+    const U budget = table=="order" ? 520000 : table=="trade" ? 670000 :
+                     table=="cancel" ? 1300000 : 48ULL*1024*1024;
+    U sum = 0;
+    std::size_t i = 0;
+    for (const auto& stock : pool) {
+        const U load = table=="snapshot" ? 5400*560 + 4*stock.trades : std::max<U>(stock.trades,2000);
+        if (i && (sum+load > budget || i >= 64 || stock.code.substr(0,2) != pool.front().code.substr(0,2)))
+            break;
+        sum += load;
+        ++i;
+    }
+    return i;
+}
+
+struct Metrics {
+    doris::QueryMetrics sql;
+    double parse_s{}, reduce_s{};
+    U splits{}, retained{}, max_stock_rows{};
+};
+
+template<class Row, class Gateway>
+void load(const Gateway& gateway, const std::string& day, View table, Pool pool,
+          std::span<std::vector<Row>> destination, Metrics& metrics, int workers,
+          int from = start/sec, int to = close/sec+1) {
+    const auto page = gateway.read(spec(day,table,pool,from,to),metrics.sql);
+    if (page.exceeded) {
+        ++metrics.splits;
+        if (pool.size()>1) {
+            const auto k = pool.size()/2;
+            load<Row>(gateway,day,table,pool.first(k),destination.first(k),metrics,workers,from,to);
+            load<Row>(gateway,day,table,pool.subspan(k),destination.subspan(k),metrics,workers,from,to);
+        } else {
+            require(to-from > 1, "single-second L2 page exceeds budget");
+            const int cut = (from+to)/2;
+            load<Row>(gateway,day,table,pool,destination,metrics,workers,from,cut);
+            load<Row>(gateway,day,table,pool,destination,metrics,workers,cut,to);
+        }
+        return;
+    }
+    const auto clock = Time::now();
+    const auto data = page.view();
+    std::vector<std::future<Buffers<Row>>> parts;
+    const int lanes = data.size() < 1024*1024 ? 1 : workers;
+    for (int i=0; i<lanes; ++i) {
+        auto boundary = [&](int j) {
+            if (!j) return std::size_t{0};
+            const auto nl = data.find('\n',data.size()*j/lanes);
+            return nl == View::npos ? data.size() : nl+1;
+        };
+        const auto begin = boundary(i), end = boundary(i+1);
+        parts.emplace_back(std::async(lanes == 1 ? std::launch::deferred : std::launch::async,
+                                      parse<Row>,data.substr(begin,end-begin),View(day),table,pool));
+    }
+    for (auto& part : parts) {
+        auto rows = part.get();
+        for (std::size_t i=0; i<rows.size(); ++i) {
+            auto& to_stock = destination[i];
+            metrics.retained += rows[i].size();
+            if (to_stock.empty()) to_stock.swap(rows[i]);
+            else to_stock.insert(to_stock.end(),rows[i].begin(),rows[i].end());
+            metrics.max_stock_rows = std::max<U>(metrics.max_stock_rows,to_stock.size());
+            require(to_stock.size() <= 8'000'000, "stock requires additional memory admission");
+        }
+    }
+    metrics.parse_s += elapsed(clock);
+}
+} // namespace t0

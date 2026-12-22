@@ -10,9 +10,10 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <type_traits>
 
 namespace {
-constexpr std::size_t max_fields = 10;
+constexpr std::size_t max_fields = 64;
 constexpr std::size_t max_cell_bytes = 64;
 constexpr std::size_t max_sql_bytes = 4096;
 
@@ -58,13 +59,15 @@ std::string query(int argc, char** argv) {
 
 using Values = std::array<std::array<char, max_cell_bytes>, max_fields>;
 using Sizes = std::array<unsigned long, max_fields>;
-using Nulls = std::array<bool, max_fields>;
+using Nulls = std::array<std::remove_pointer_t<decltype(MYSQL_BIND::is_null)>, max_fields>;
 
 class PageOutput {
 public:
     void append(const Values& values, const Sizes& sizes, const Nulls& nulls, unsigned columns) {
-        if (buffer_.size() - used_ < max_fields * (max_cell_bytes + 1)) flush();
+        if (buffer_.size() - used_ < columns * (max_cell_bytes + 1)) flush();
         for (unsigned c = 0; c < columns; ++c) {
+            if (!nulls[c] && sizes[c] > max_cell_bytes)
+                throw std::runtime_error("truncated prepared Doris cell");
             const auto value = nulls[c] ? std::string_view("\\N")
                                         : std::string_view(values[c].data(), sizes[c]);
             std::memcpy(buffer_.data() + used_, value.data(), value.size());
