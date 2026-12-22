@@ -92,7 +92,22 @@ def test_panel_binary_abi_224_bytes_and_dev_catalog_parquet_roundtrip():
     rt = read_panel_parquet_bytes(cat, pq_bytes, day="2024-06-03")
     assert len(rt) == 3
     assert rt["code"].to_pylist() == codes
-    np.testing.assert_allclose(rt["snap_book_slope_buy"].to_numpy(), [0.42, 0.08, 0.25], rtol=1e-6)
+    np.testing.assert_array_equal(rt["decision_at_ns"].to_numpy(), rows["decision_at_ns"])
+    np.testing.assert_array_equal(rt["max_feature_available_at_ns"].to_numpy(), rows["max_feature_available_at_ns"])
+    np.testing.assert_allclose(rt["pre_bid1"].to_numpy(), [10.0, 45.5, 22.1], atol=1e-5)
+    np.testing.assert_allclose(rt["pre_ask1"].to_numpy(), [10.02, 45.58, 22.14], atol=1e-5)
+    np.testing.assert_allclose(rt["entry_1m_vwap"].to_numpy(), [10.01, 45.55, 22.12], atol=1e-3)
+    np.testing.assert_allclose(rt["snap_book_slope_buy"].to_numpy(), [0.42, 0.08, 0.25], atol=2e-3)
+
+    rt_sub = read_panel_parquet_bytes(
+        cat,
+        pq_bytes,
+        day="2024-06-03",
+        columns=["code", "pre_ask1", "max_feature_available_at_ns"],
+    )
+    assert rt_sub.column_names == ["code", "pre_ask1", "max_feature_available_at_ns"]
+    np.testing.assert_allclose(rt_sub["pre_ask1"].to_numpy(), [10.02, 45.58, 22.14], atol=1e-5)
+    np.testing.assert_array_equal(rt_sub["max_feature_available_at_ns"].to_numpy(), rows["max_feature_available_at_ns"])
 
     # 越界日期必须被物理二极管直接阻断
     with pytest.raises(Exception):

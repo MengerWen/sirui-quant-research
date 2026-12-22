@@ -227,10 +227,28 @@ void reader_contract() {
 }
 
 void panel_contract() {
-    // 1. SQL contract & binary wire projection for snapshot_panel
+    // 1. SQL contract & binary wire projection for snapshot_panel, snapshot_panel_flow & snapshot_panel_book
     std::array<Stock, 2> pool{stock, Stock{"688001", "XSHG.star.other", 200, 120 * scale, 80 * scale, false}};
     const auto p_spec = spec(day, "snapshot_panel", pool, static_cast<int>(panel_fetch_start / sec), t0::close / sec + 1);
-    require(p_spec["columns"].size() == 52, "snapshot_panel column count");
+    require(p_spec["columns"].size() == 51, "snapshot_panel column count");
+    const auto f_spec = spec(day, "snapshot_panel_flow", pool, static_cast<int>(panel_fetch_start / sec), t0::close / sec + 1);
+    require(f_spec["columns"].size() == 15, "snapshot_panel_flow column count");
+    std::vector<int> raw_secs;
+    for (int k = 0; k < 120; ++k) raw_secs.push_back(static_cast<int>(am_open_ns / sec) + k * 5);
+    const auto merged_iv = merge_book_second_intervals(raw_secs, 48);
+    require(merged_iv.size() <= 48, "adaptive interval merge cap");
+    for (int s_chk : raw_secs) {
+        bool covered = false;
+        for (const auto& [a, b] : merged_iv) covered = covered || (s_chk >= a && s_chk < b);
+        require(covered, "merged book intervals cover 100% of requested seconds");
+    }
+    const auto b_spec = spec_intervals(day, "snapshot_panel_book", pool, merged_iv);
+    require(b_spec["columns"].size() == 45, "snapshot_panel_book column count");
+    const auto b_json = b_spec.dump();
+    int rc_b = 1;
+    const std::string b_sql = doris_select(b_json.data(), b_json.size(), &rc_b);
+    require(!rc_b && b_sql.size() <= 8000 && b_sql.find("FROM snapshot") != std::string::npos,
+            "snapshot_panel_book SQL stays well within max_sql_bytes");
     const auto p_json = p_spec.dump();
     int rc = 1;
     const std::string p_sql = doris_select(p_json.data(), p_json.size(), &rc);
@@ -260,7 +278,6 @@ void panel_contract() {
         PanelSnapshot s{};
         s.e = e;
         s.r = r;
-        s.pre_close = 100 * scale;
         s.open = 100 * scale;
         s.last = static_cast<I>(std::llround(0.5 * (bid1 + ask1) * scale));
         s.cancel = {static_cast<I>(std::llround(cbuy_rmb * scale)),
@@ -322,6 +339,31 @@ void panel_contract() {
     extract_stock_panel(star_stock, 7, false, stream_copy, full_rows, diag_full);
     require(diag_full.r_null_dropped == 1 && diag_full.stale_oop_dropped >= 1, "R=null and out-of-order dropped");
     require(diag_full.grid_rows == 16 && diag_full.wakeup_rows == 1 && diag_full.wakeup_turnover == 1, "wakeup fired once");
+
+    // Verify two-query columnar split (flow + interval-filtered book) is bit-identical to monolithic extract_stock_panel!
+    std::vector<PanelFlowRow> split_flows;
+    for (const auto& s : stream) {
+        split_flows.push_back(PanelFlowRow{
+            s.e, s.r, s.last, s.open, s.cancel, s.total_qty,
+            s.turnover, s.volume, s.levels[0][0], s.levels[1][0]
+        });
+    }
+    std::vector<int> needed_secs;
+    collect_needed_book_seconds(star_stock, false, split_flows, needed_secs);
+    const auto book_ivs = merge_book_second_intervals(needed_secs, 48);
+    std::vector<PanelBookRow> filtered_books;
+    for (const auto& s : stream) {
+        const int es = static_cast<int>(s.e / sec);
+        bool keep = false;
+        for (const auto& [a, b] : book_ivs) keep = keep || (es >= a && es < b);
+        if (keep) filtered_books.push_back(PanelBookRow{s.e, s.r, s.total_qty, s.levels});
+    }
+    std::vector<PanelRow> split_rows;
+    PanelDiag diag_split{};
+    extract_stock_panel_split(star_stock, 7, false, split_flows, filtered_books, split_rows, diag_split);
+    require(split_rows.size() == full_rows.size() &&
+            std::memcmp(split_rows.data(), full_rows.data(), full_rows.size() * sizeof(PanelRow)) == 0,
+            "two-query columnar split bit-identical to full snapshot panel");
 
     // Verify 09:35 row (slot 1)
     auto it_0935 = std::find_if(full_rows.begin(), full_rows.end(),

@@ -7,12 +7,31 @@ namespace t0 {
 // Full-day causal snapshot row decoded directly from Doris binary wire output.
 struct PanelSnapshot {
     I e{}, r{};
-    I pre_close = missing, last = missing, open = missing;
+    I last = missing, open = missing;
     std::array<I, 2> cancel{missing, missing};    // [0]=cancel_buy_money, [1]=cancel_sell_money
     std::array<I, 2> total_qty{missing, missing}; // [0]=ask_total_qty, [1]=bid_total_qty
     I turnover = missing, volume = missing;
     std::array<Ladder, 2> levels{};               // [0]=ask 1..10, [1]=bid 1..10
     bool operator==(const PanelSnapshot&) const = default;
+};
+
+// Compact 15-column full-day flow & top-of-book row for columnar Doris streaming.
+struct PanelFlowRow {
+    I e{}, r{};
+    I last = missing, open = missing;
+    std::array<I, 2> cancel{missing, missing};
+    std::array<I, 2> total_qty{missing, missing};
+    I turnover = missing, volume = missing;
+    Level ask1{}, bid1{};
+    bool operator==(const PanelFlowRow&) const = default;
+};
+
+// 10-level order-book ladder row fetched only at target causal event-time seconds.
+struct PanelBookRow {
+    I e{}, r{};
+    std::array<I, 2> total_qty{missing, missing};
+    std::array<Ladder, 2> levels{};
+    bool operator==(const PanelBookRow&) const = default;
 };
 
 inline constexpr I panel_fetch_start = 564 * minute; // 09:24:00 covers 09:25 auction + 300s pre-09:31
@@ -167,6 +186,18 @@ struct PanelDiag {
 };
 
 std::uint8_t encode_market_board(View code);
+
+std::vector<std::pair<int, int>> merge_book_second_intervals(
+    std::vector<int> seconds, std::size_t max_intervals = 48);
+
+void collect_needed_book_seconds(const Stock& stock, bool l1_halted,
+                                 const std::vector<PanelFlowRow>& flow_rows,
+                                 std::vector<int>& out_seconds);
+
+void extract_stock_panel_split(const Stock& stock, std::uint32_t code_idx, bool l1_halted,
+                               const std::vector<PanelFlowRow>& flow_rows,
+                               const std::vector<PanelBookRow>& book_rows,
+                               std::vector<PanelRow>& out_rows, PanelDiag& diag);
 
 void extract_stock_panel(const Stock& stock, std::uint32_t code_idx, bool l1_halted,
                          std::vector<PanelSnapshot>& raw_rows,

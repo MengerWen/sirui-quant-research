@@ -206,16 +206,163 @@ def binary_to_arrow_table(
     return table
 
 
+_UNIT_RATIO_FEATURE_COLS: frozenset[str] = frozenset({
+    "snap_l1_imb",
+    "snap_l3_imb",
+    "snap_l5_imb",
+    "snap_l10_imb",
+    "snap_total_qty_overhang",
+    "snap_flow_signed_15s",
+    "snap_flow_signed_60s",
+    "snap_flow_signed_300s",
+    "snap_cancel_asym_15s",
+    "snap_cancel_asym_60s",
+    "snap_book_slope_buy",
+    "snap_book_slope_sell",
+})
+
+_LOGICAL_TO_PHYS_DEPS: dict[str, tuple[str, ...]] = {
+    "date": ("date",),
+    "code": ("code",),
+    "market_board": ("market_board",),
+    "trigger_kind": ("trigger_kind",),
+    "slot_id": ("slot_id",),
+    "state_flags": ("state_flags",),
+    "exit_lock_flags": ("exit_lock_flags",),
+    "decision_at_ns": ("decision_at_ns",),
+    "max_feature_available_at_ns": ("decision_at_ns", "feature_lag_ns"),
+    "pre_bid1": ("pre_bid1",),
+    "pre_ask1": ("pre_bid1", "d_pre_ask1"),
+    "last_price": ("pre_bid1", "d_last_price"),
+    "entry_1m_vwap": ("pre_bid1", "d_entry_1m_vwap"),
+    "entry_1m_volume": ("entry_1m_volume",),
+    "turnover_1m_rmb": ("turnover_1m_rmb",),
+    "turnover_3m_rmb": ("turnover_3m_rmb",),
+    **{fc: (fc,) for fc in CAUSAL_SNAPSHOT_FEATURE_COLS},
+    **{f"exit_{h}_bid1": ("pre_bid1", f"d_exit_{h}_bid1") for h in HORIZON_NAMES},
+    **{f"exit_{h}_ask1": ("pre_bid1", f"d_exit_{h}_bid1", f"d_exit_{h}_ask1") for h in HORIZON_NAMES},
+    **{f"exit_{h}_vwap_1m": ("pre_bid1", f"d_exit_{h}_bid1", f"d_exit_{h}_vwap_1m") for h in HORIZON_NAMES},
+    **{f"exit_{h}_vol_1m": (f"exit_{h}_vol_1m",) for h in HORIZON_NAMES},
+    "close_1456_bid1": ("pre_bid1", "d_close_1456_bid1"),
+    "close_1456_ask1": ("pre_bid1", "d_close_1456_bid1", "d_close_1456_ask1"),
+}
+
+
+def _q_float32_mantissa(arr: Any, mask: int = 0xFFFE0000, add: int = 0x10000) -> np.ndarray:
+    v = np.asarray(arr, dtype=np.float32).copy()
+    bits = v.view(np.uint32)
+    fin = np.isfinite(v) & (v != 0.0)
+    rounded = (bits + np.uint32(add)) & np.uint32(mask)
+    return np.where(fin, rounded, bits).view(np.float32)
+
+
+def _q_dyadic_f32(arr: Any, scale: float) -> np.ndarray:
+    v = np.asarray(arr, dtype=np.float64)
+    out = np.where(np.isfinite(v), np.round(v * scale) / scale, np.nan)
+    return out.astype(np.float32)
+
+
+def _encode_tick_delta_f32(px: Any, ref: np.ndarray) -> np.ndarray:
+    p = np.asarray(px, dtype=np.float64)
+    out = np.where(p > 0.0, np.round((p - ref) * 10000.0) / 10000.0, np.nan)
+    return out.astype(np.float32)
+
+
+def _decode_tick_delta_f32(delta: Any, ref: np.ndarray) -> np.ndarray:
+    d = np.asarray(delta, dtype=np.float64)
+    out = np.where(np.isfinite(d), np.round((ref + d) * 10000.0) / 10000.0, 0.0)
+    return out.astype(np.float32)
+
+
+def _encode_vwap_delta_f32(vwap: Any, ref: np.ndarray) -> np.ndarray:
+    v = np.asarray(vwap, dtype=np.float64)
+    out = np.where(v > 0.0, np.round((v - ref) * 512.0) / 512.0, np.nan)
+    return out.astype(np.float32)
+
+
+def _decode_vwap_delta_f32(delta: Any, ref: np.ndarray) -> np.ndarray:
+    d = np.asarray(delta, dtype=np.float64)
+    out = np.where(np.isfinite(d), ref + d, 0.0)
+    return out.astype(np.float32)
+
+
 def encode_parquet_shard_bytes(table: pa.Table) -> bytes:
-    """将单日面板序列化为带统计元数据的 Zstd float32 Parquet 字节流。"""
+    """将单日面板序列化为带统计元数据的紧凑 float32 Zstd Parquet 字节流 (<1.8GB/425d)。"""
+    dec_ns = table["decision_at_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
+    avail_ns = table["max_feature_available_at_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
+    lag_ns = np.where(avail_ns > 0, dec_ns - avail_ns, -1).astype(np.int64)
+    b0 = np.round(
+        table["pre_bid1"].to_numpy(zero_copy_only=False).astype(np.float64) * 10000.0
+    ) / 10000.0
+
+    phys_cols: dict[str, pa.Array | pa.ChunkedArray] = {
+        "date": table["date"],
+        "code": table["code"],
+        "market_board": table["market_board"],
+        "trigger_kind": table["trigger_kind"],
+        "slot_id": table["slot_id"],
+        "state_flags": table["state_flags"],
+        "exit_lock_flags": table["exit_lock_flags"],
+        "decision_at_ns": pa.array(dec_ns, type=pa.int64()),
+        "feature_lag_ns": pa.array(lag_ns, type=pa.int64()),
+        "pre_bid1": pa.array(b0.astype(np.float32)),
+        "d_pre_ask1": pa.array(_encode_tick_delta_f32(table["pre_ask1"].to_numpy(zero_copy_only=False), b0)),
+        "d_last_price": pa.array(_encode_tick_delta_f32(table["last_price"].to_numpy(zero_copy_only=False), b0)),
+        "d_entry_1m_vwap": pa.array(_encode_vwap_delta_f32(table["entry_1m_vwap"].to_numpy(zero_copy_only=False), b0)),
+        "entry_1m_volume": pa.array(_q_float32_mantissa(table["entry_1m_volume"].to_numpy(zero_copy_only=False))),
+        "turnover_1m_rmb": pa.array(_q_float32_mantissa(table["turnover_1m_rmb"].to_numpy(zero_copy_only=False))),
+        "turnover_3m_rmb": pa.array(_q_float32_mantissa(table["turnover_3m_rmb"].to_numpy(zero_copy_only=False))),
+    }
+    for fc in CAUSAL_SNAPSHOT_FEATURE_COLS:
+        raw_fc = table[fc].to_numpy(zero_copy_only=False)
+        scale = 256.0 if fc in _UNIT_RATIO_FEATURE_COLS else 2.0
+        phys_cols[fc] = pa.array(_q_dyadic_f32(raw_fc, scale))
+
+    for h in HORIZON_NAMES:
+        eb = np.round(
+            table[f"exit_{h}_bid1"].to_numpy(zero_copy_only=False).astype(np.float64) * 10000.0
+        ) / 10000.0
+        ref_b = np.where(eb > 0.0, eb, b0)
+        phys_cols[f"d_exit_{h}_bid1"] = pa.array(_encode_tick_delta_f32(eb, b0))
+        phys_cols[f"d_exit_{h}_ask1"] = pa.array(
+            _encode_tick_delta_f32(table[f"exit_{h}_ask1"].to_numpy(zero_copy_only=False), ref_b)
+        )
+        phys_cols[f"d_exit_{h}_vwap_1m"] = pa.array(
+            _encode_vwap_delta_f32(table[f"exit_{h}_vwap_1m"].to_numpy(zero_copy_only=False), ref_b)
+        )
+        phys_cols[f"exit_{h}_vol_1m"] = pa.array(
+            _q_float32_mantissa(table[f"exit_{h}_vol_1m"].to_numpy(zero_copy_only=False))
+        )
+
+    cb = np.round(
+        table["close_1456_bid1"].to_numpy(zero_copy_only=False).astype(np.float64) * 10000.0
+    ) / 10000.0
+    ref_cb = np.where(cb > 0.0, cb, b0)
+    phys_cols["d_close_1456_bid1"] = pa.array(_encode_tick_delta_f32(cb, b0))
+    phys_cols["d_close_1456_ask1"] = pa.array(
+        _encode_tick_delta_f32(table["close_1456_ask1"].to_numpy(zero_copy_only=False), ref_cb)
+    )
+
+    merged_md = dict(table.schema.metadata or {})
+    merged_md[b"t0fp_storage_codec"] = b"dyadic_delta_v2"
+    phys_table = pa.table(phys_cols).replace_schema_metadata(merged_md)
+    dict_cols = [
+        "date",
+        "code",
+        "decision_at_ns",
+        "feature_lag_ns",
+        *(f.name for f in phys_table.schema if pa.types.is_floating(f.type)),
+    ]
+
     buf = io.BytesIO()
     pq.write_table(
-        table,
+        phys_table,
         buf,
         compression="zstd",
-        compression_level=6,
+        compression_level=9,
+        use_dictionary=dict_cols,
         write_statistics=True,
-        row_group_size=max(1, len(table)),
+        row_group_size=max(1, len(phys_table)),
     )
     return buf.getvalue()
 
@@ -227,12 +374,104 @@ def read_panel_parquet_bytes(
     day: str,
     columns: list[str] | None = None,
 ) -> pa.Table:
-    """严格经 DevSealedCatalog 三层物理二极管回读单日快照面板。"""
-    return catalog.read_parquet_bytes(
+    """严格经 DevSealedCatalog 三层物理二极管回读单日快照面板并无损还原逻辑列。"""
+    wanted = list(_LOGICAL_TO_PHYS_DEPS) if columns is None else list(columns)
+    phys_needed: list[str] = ["date"]
+    seen_phys: set[str] = {"date"}
+    for col in wanted:
+        deps = _LOGICAL_TO_PHYS_DEPS.get(col, (col,))
+        for dep in deps:
+            if dep not in seen_phys:
+                seen_phys.add(dep)
+                phys_needed.append(dep)
+
+    phys_tbl = catalog.read_parquet_bytes(
         raw_bytes,
-        columns=columns,
+        columns=phys_needed if columns is not None else None,
         partition_date=day,
         has_verified_partition_bound=True,
         source_label=f"t0fp-wave1-snap/{day}.parquet",
         date_col="date",
     )
+    md = dict(phys_tbl.schema.metadata or {})
+    if md.get(b"t0fp_storage_codec") != b"dyadic_delta_v2":
+        return phys_tbl.select(wanted) if columns is not None else phys_tbl
+
+    b0_cache: np.ndarray | None = None
+    eb_cache: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+    cb_cache: tuple[np.ndarray, np.ndarray] | None = None
+
+    def _get_b0() -> np.ndarray:
+        nonlocal b0_cache
+        if b0_cache is None:
+            b0_cache = np.round(
+                phys_tbl["pre_bid1"].to_numpy(zero_copy_only=False).astype(np.float64) * 10000.0
+            ) / 10000.0
+        return b0_cache
+
+    def _get_eb(h: str) -> tuple[np.ndarray, np.ndarray]:
+        if h not in eb_cache:
+            b0 = _get_b0()
+            eb = _decode_tick_delta_f32(phys_tbl[f"d_exit_{h}_bid1"].to_numpy(zero_copy_only=False), b0)
+            eb64 = np.round(eb.astype(np.float64) * 10000.0) / 10000.0
+            eb_cache[h] = (eb, np.where(eb64 > 0.0, eb64, b0))
+        return eb_cache[h]
+
+    def _get_cb() -> tuple[np.ndarray, np.ndarray]:
+        nonlocal cb_cache
+        if cb_cache is None:
+            b0 = _get_b0()
+            cb = _decode_tick_delta_f32(phys_tbl["d_close_1456_bid1"].to_numpy(zero_copy_only=False), b0)
+            cb64 = np.round(cb.astype(np.float64) * 10000.0) / 10000.0
+            cb_cache = (cb, np.where(cb64 > 0.0, cb64, b0))
+        return cb_cache
+
+    out_cols: dict[str, pa.Array | pa.ChunkedArray] = {}
+    for col in wanted:
+        if col in phys_tbl.column_names and col not in ("max_feature_available_at_ns",):
+            out_cols[col] = phys_tbl[col]
+        elif col == "max_feature_available_at_ns":
+            dec = phys_tbl["decision_at_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
+            lag = phys_tbl["feature_lag_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
+            out_cols[col] = pa.array(np.where(lag >= 0, dec - lag, 0).astype(np.int64), type=pa.int64())
+        elif col == "pre_ask1":
+            out_cols[col] = pa.array(
+                _decode_tick_delta_f32(phys_tbl["d_pre_ask1"].to_numpy(zero_copy_only=False), _get_b0())
+            )
+        elif col == "last_price":
+            out_cols[col] = pa.array(
+                _decode_tick_delta_f32(phys_tbl["d_last_price"].to_numpy(zero_copy_only=False), _get_b0())
+            )
+        elif col == "entry_1m_vwap":
+            out_cols[col] = pa.array(
+                _decode_vwap_delta_f32(phys_tbl["d_entry_1m_vwap"].to_numpy(zero_copy_only=False), _get_b0())
+            )
+        elif col == "close_1456_bid1":
+            out_cols[col] = pa.array(_get_cb()[0])
+        elif col == "close_1456_ask1":
+            out_cols[col] = pa.array(
+                _decode_tick_delta_f32(phys_tbl["d_close_1456_ask1"].to_numpy(zero_copy_only=False), _get_cb()[1])
+            )
+        else:
+            matched_h = False
+            for h in HORIZON_NAMES:
+                if col == f"exit_{h}_bid1":
+                    out_cols[col] = pa.array(_get_eb(h)[0])
+                    matched_h = True
+                    break
+                if col == f"exit_{h}_ask1":
+                    out_cols[col] = pa.array(
+                        _decode_tick_delta_f32(phys_tbl[f"d_exit_{h}_ask1"].to_numpy(zero_copy_only=False), _get_eb(h)[1])
+                    )
+                    matched_h = True
+                    break
+                if col == f"exit_{h}_vwap_1m":
+                    out_cols[col] = pa.array(
+                        _decode_vwap_delta_f32(phys_tbl[f"d_exit_{h}_vwap_1m"].to_numpy(zero_copy_only=False), _get_eb(h)[1])
+                    )
+                    matched_h = True
+                    break
+            if not matched_h:
+                raise KeyError(f"未知快照面板逻辑列: {col}")
+
+    return pa.table(out_cols).replace_schema_metadata(md)

@@ -382,6 +382,31 @@ class PanelPartition:
     def total_bytes(self) -> int:
         return sum(int(v["bytes"]) for v in self.seen.values())
 
+    def purge_unsealed_mismatched(self, expected_inputs: dict[str, str]) -> int:
+        if self.sealed:
+            return 0
+        stale_keys: list[str] = []
+        for k in list(self.seen):
+            day = k.removeprefix(PANEL_S3_PREFIX).removesuffix(".parquet")
+            blob = self.store.get(k)
+            if blob is None:
+                stale_keys.append(k)
+                continue
+            tbl = read_panel_parquet_bytes(self._cat, blob, day=day, columns=["decision_at_ns"])
+            md = {mk.decode("utf-8"): mv.decode("utf-8") for mk, mv in (tbl.schema.metadata or {}).items()}
+            if (
+                md.get("t0fp_date") != day
+                or md.get("t0fp_identity") != self.identity_hash
+                or (day in expected_inputs and md.get("t0fp_input_sha256") != expected_inputs[day])
+            ):
+                stale_keys.append(k)
+        if stale_keys:
+            self.store._ctrl.delete_objects(stale_keys)
+            for k in stale_keys:
+                self.seen.pop(k, None)
+                self.accepted.pop(k.removeprefix(PANEL_S3_PREFIX).removesuffix(".parquet"), None)
+        return len(stale_keys)
+
     def verify_existing_day(self, day: str, expected_input_sha: str) -> dict[str, Any] | None:
         k = self.key_for(day)
         if k not in self.seen:
@@ -542,8 +567,8 @@ def run_panel_pilot_and_scan(
     git_revision: str,
     mode: str,
     day_lanes: int = 3,
-    sql_workers: int = 3,
-    sql_slots: int = 9,
+    sql_workers: int = 4,
+    sql_slots: int = 12,
 ) -> dict[str, Any]:
     """在 run_guarded.py 保护下执行 3 日速度门 (mode='pilot') 或完整 425 日提取封存 (mode in ('scan','full'))。"""
     from snapshot.account_sql import account_sql_limit, configure_account_sql
@@ -552,7 +577,7 @@ def run_panel_pilot_and_scan(
 
     if mode not in ("pilot", "scan", "full"):
         raise ValueError(f"未知运行模式: {mode}")
-    threads_per_lane = {1: 16, 2: 8, 3: 6}[day_lanes]
+    threads_per_lane = {1: 16, 2: 8, 3: 6, 4: 4}[day_lanes]
     if day_lanes * sql_workers > sql_slots:
         raise ValueError("day_lanes * sql_workers 不能超过 sql_slots")
 
@@ -564,7 +589,7 @@ def run_panel_pilot_and_scan(
     prep_sha = _sha256((bin_dir / "doris_prepared_mysql").read_bytes())
     science_ident = _sha256(
         _encode_json({
-            "protocol": "t0fp-wave1-fullday-panel-v1",
+            "protocol": "t0fp-wave1-fullday-panel-v2-split",
             "collector_sha256": exe_sha,
             "prepared_mysql_sha256": prep_sha,
         })
@@ -596,6 +621,8 @@ def run_panel_pilot_and_scan(
             preload_l1(list(PROBES), workers=min(4, sql_slots))
             req_by_probe = {d: build_dual_market_day_request(d) for d in PROBES}
             setup_s = time.monotonic() - t_setup0
+
+            part.purge_unsealed_mismatched({d: _sha256(req_by_probe[d][0]) for d in PROBES})
 
             t_batch0 = time.monotonic()
             pilot_results: dict[str, tuple[bytes, dict[str, Any]]] = {}
@@ -637,6 +664,32 @@ def run_panel_pilot_and_scan(
             pilot_results[d0][1]["text_transport_verified"] = True
             pilot_results[d0][1]["text_binary_sha256"] = text_metric["binary_sha256"]
 
+            ordered_metrics = [pilot_results[d][1] for d in PROBES]
+            pre_gate = project_panel_speed(
+                ordered_metrics,
+                setup_s=setup_s,
+                batch_wall_s=batch_wall_s,
+                aux_3d_s=0.15,
+                day_lanes=day_lanes,
+            )
+            if not pre_gate["passed"]:
+                pilot_fail_doc = {
+                    "schema": "t0fp.wave1.panel_pilot_speed_gate.v1",
+                    "identity": science_ident,
+                    "git_revision": git_revision,
+                    "collector_sha256": exe_sha,
+                    "prepared_mysql_sha256": prep_sha,
+                    "speed_gate": pre_gate,
+                    "probe_days": ordered_metrics,
+                    "memory": check_cgroup_zero_swap(),
+                }
+                assert_zero_security_codes(pilot_fail_doc)
+                pilot_out_path.write_bytes(_encode_json(pilot_fail_doc) + b"\n")
+                raise RuntimeError(
+                    f"3 日速度门或容量门未通过: projected={pre_gate['graham_projected_425d_s']:.1f}s "
+                    f"(上限 {SPEED_GATE_CEILING_S}s), bytes={pre_gate['projected_max_bytes']}"
+                )
+
             pub_t0 = time.monotonic()
             for d in PROBES:
                 pq_bytes, m = pilot_results[d]
@@ -647,7 +700,6 @@ def run_panel_pilot_and_scan(
                     raise RuntimeError(f"{d} 已存探针日二进制指纹不一致")
             pub_3d_s = time.monotonic() - pub_t0
 
-            ordered_metrics = [pilot_results[d][1] for d in PROBES]
             speed_gate = project_panel_speed(
                 ordered_metrics,
                 setup_s=setup_s,
