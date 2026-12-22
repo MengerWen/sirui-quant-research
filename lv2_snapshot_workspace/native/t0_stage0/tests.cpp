@@ -161,7 +161,19 @@ struct SplitGateway {
     }
 };
 
+struct FixedPageGateway {
+    std::string body;
+    doris::Page read(const Json&,doris::QueryMetrics& m) const {
+        ++m.query_count;
+        auto buf = std::make_unique<char[]>(body.size()+1);
+        std::copy(body.begin(),body.end(),buf.get());
+        buf[body.size()] = '\0';
+        return {std::move(buf),body.size(),false};
+    }
+};
+
 void reader_contract() {
+    require(max_stock_rows_limit >= 32'000'000 && sizeof(Event) == 72, "row limit or Event size contract");
     std::array<Stock,2> pool{stock,stock};
     pool[1].code="605999";
     const auto query=spec(day,"snapshot",pool,start/sec,t0::close/sec+1);
@@ -189,6 +201,26 @@ void reader_contract() {
     auto adds=parse<Event>(sample,day,"order",pool);
     require(adds[0].size()==1 && adds[0][0].price==10010000,"order decode");
     rejects([&]{parse<Event>(sample.substr(0,sample.size()-1),day,"order",pool);});
+    Buffers<Event> bounded(2);
+    Metrics bm;
+    load<Event>(FixedPageGateway{sample+sample},day,"order",pool,bounded,bm,1,start/sec,t0::close/sec+1,2);
+    require(bounded[0].size()==2 && bm.max_stock_rows==2,"exact row limit allowed");
+    bool caught=false;
+    try {
+        load<Event>(FixedPageGateway{sample},day,"order",pool,bounded,bm,1,start/sec,t0::close/sec+1,2);
+    } catch (const std::runtime_error& err) {
+        caught=true;
+        const std::string msg=err.what();
+        require(msg.find("date=2024-06-03")!=std::string::npos &&
+                msg.find("table=order")!=std::string::npos &&
+                msg.find("current_rows=2")!=std::string::npos &&
+                msg.find("add_rows=1")!=std::string::npos &&
+                msg.find("limit=2")!=std::string::npos &&
+                msg.find(stock.code)==std::string::npos &&
+                msg.find(pool[1].code)==std::string::npos,
+                "admission diagnostic leaked code or missed fields");
+    }
+    require(caught && bounded[0].size()==2,"row limit fail-closed");
     const auto schema=names<EventStats>();
     require(std::set<std::string>(schema.begin(),schema.end()).size()==schema.size(),"schema");
     require(flatten(events(adds[0])).size()==schema.size()*intervals,"shape");

@@ -14,11 +14,13 @@ import time
 
 import _bootstrap
 from t0_stage0_contracts import (
-    BUDGET, DAYS, PROBES, SIZE, aggregate, atlas, calendar_check, daily_summary, day_check, encode,
-    guard_check, project, require, sha, st_coverage, validate_export, validate_science,
+    BIT_IDENTITY_PROOF_SCHEMA, BUDGET, COMPATIBLE_BASE_IDENTITY, COMPATIBLE_BASE_REVISION,
+    DAYS, MAX_STOCK_ROWS_LIMIT, PREFIX, PROBES, SIZE, aggregate, atlas, calendar_check, columns,
+    daily_summary, day_check, encode, guard_check, project, require, science_execution,
+    science_identity, sha, st_coverage, validate_bit_identity_proof, validate_export, validate_science,
 )
 from t0_stage0_inputs import compare_szse, load_calendar, load_pools, preload_l1, prepare
-from t0_stage0_storage import Partition, ResilientS3, capacity, pack
+from t0_stage0_storage import Partition, ResilientS3, capacity, pack, unpack
 from storage_lifecycle_cli import NativeS3
 
 CHECKOUT = Path('/tmp/wenjie-t0fp-stage0')
@@ -37,9 +39,38 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
+class ReadOnlyS3:
+    """Forbid any S3 write or delete while proving 3-day bit identity."""
+
+    def __init__(self, store):
+        self._store = store
+
+    def create(self, *args, **kwargs):
+        raise RuntimeError('S3 write forbidden during bit-identity proof')
+
+    def delete_objects(self, *args, **kwargs):
+        raise RuntimeError('S3 delete forbidden during bit-identity proof')
+
+    def __getattr__(self, name):
+        return getattr(self._store, name)
+
+
+def book_cost_monotone(snapshot_science):
+    names = columns('snapshot')
+    for group in snapshot_science['groups'].values():
+        values = group['sums']
+        for offset in range(0, len(values), len(names)):
+            row = dict(zip(names, values[offset:offset+len(names)], strict=True))
+            for side in ('buy', 'sell'):
+                costs = [row[f'{side}.matched_cost.{i}'] for i in range(5)]
+                if costs != sorted(costs):
+                    return False
+    return True
+
+
 def scoped():
     cgroup = Path('/proc/self/cgroup').read_text().strip().split('::',1)[1]
-    require(re.search(r'/guard-t0fp-stage0-[ab]-[a-zA-Z0-9]+\.scope$',cgroup), 'guard required')
+    require(re.search(r'/guard-t0fp-stage0-(?:a|b|prove)-[a-zA-Z0-9]+\.scope$',cgroup), 'guard required')
     root = Path('/sys/fs/cgroup')/cgroup.lstrip('/')
     require((root/'memory.swap.max').read_text().strip()=='0'
             and int((root/'memory.swap.current').read_text())==0, 'nonzero swap')
@@ -122,13 +153,24 @@ def commit_day(day, values, report, body, blob, part, previous, lock):
         return publication
 
 
-def check_pilot(path, ident, refs):
+def check_pilot(path, ident, refs, *, allow_compatible_base=False, proof=None):
     evidence = read(path/'worker.json')
     guard = read(path/'guard.json')
-    require(evidence['execution']==ident and evidence['phase']=='a' and
-            guard['repo_root']==str(CHECKOUT) and guard['name']=='t0fp-stage0-a'
-            and str(path) in guard['argv'], 'wrong pilot')
-    resources = guard_check(guard,ident['revision'])
+    require(evidence['phase']=='a' and guard['repo_root']==str(CHECKOUT)
+            and guard['name']=='t0fp-stage0-a' and str(path) in guard['argv'], 'wrong pilot')
+    if evidence['execution'] == ident:
+        pilot_rev = ident['revision']
+    else:
+        require(allow_compatible_base
+                and evidence['execution'].get('revision') == COMPATIBLE_BASE_REVISION
+                and evidence['identity'] == COMPATIBLE_BASE_IDENTITY
+                and science_execution(evidence['execution']) == science_execution(ident),
+                'wrong pilot')
+        if proof is not None:
+            validate_bit_identity_proof(proof, base_execution=evidence['execution'],
+                                        candidate_execution=ident)
+        pilot_rev = COMPATIBLE_BASE_REVISION
+    resources = guard_check(guard,pilot_rev)
     for row in evidence['new']:
         pair = row['pair']
         ref = refs[row['day']]
@@ -137,7 +179,7 @@ def check_pilot(path, ident, refs):
     speed = project(evidence['new'],evidence['setup_s'],evidence.get('batch_walls'),
                     day_lanes=ident.get('day_lanes', 1))
     return dict(resources=resources,speed=speed,identity=evidence['identity'],
-                pilot_sha256=sha((path/'worker.json').read_bytes()))
+                pilot_revision=pilot_rev,pilot_sha256=sha((path/'worker.json').read_bytes()))
 
 
 def load_refs(args):
@@ -207,13 +249,150 @@ def _run_pilot_days(days, pools, ident, part, refs, work):
     return out_rows, batch_walls
 
 
+def _prove_worker_body(args, ident):
+    start = time.monotonic()
+    work = args.work
+    refs = load_refs(args)
+    pilot_evidence = read(args.pilot/'worker.json')
+    gate = check_pilot(args.pilot, ident, refs, allow_compatible_base=True)
+    require(gate['speed']['passed'], 'do not launch beyond the speed gate')
+    store = ReadOnlyS3(ResilientS3(NativeS3('wenjie')))
+    before = capacity(store)
+    days = calendar_check(load_calendar(store))
+    pools = load_pools(store, list(PROBES), args.supplement, args.supplement_sha256)
+    candidate_key = sha(encode(dict(execution=ident, calendar=days)))
+    sci_id = science_identity(ident, days)
+    signed_part = Partition(store, COMPATIBLE_BASE_IDENTITY, days)
+    signed_part.inspect()
+    signed_objs = {}
+    for d in PROBES:
+        signed_val = signed_part.read(d)
+        require(signed_val is not None, 'missing signed probe day')
+        signed_objs[d] = signed_val
+    setup = time.monotonic() - start
+
+    for d in PROBES:
+        for fam in BUDGET:
+            prepare(d, fam, pools[d])
+
+    recomputed = {d: {} for d in PROBES}
+    batch_walls = {}
+    for family in BUDGET:
+        fam_start = time.monotonic()
+        with ThreadPoolExecutor(max_workers=ident['day_lanes']) as ex:
+            futs = {ex.submit(compute_day_family, d, family, pools[d], ident): d for d in PROBES}
+            for fut, d in futs.items():
+                science, payload_sha, metric, _, _, _ = fut.result()
+                recomputed[d][family] = (science, payload_sha, metric)
+        batch_walls[family] = time.monotonic() - fam_start
+
+    pilot_records = {r['day']: r for r in pilot_evidence['new']}
+    proof_days = {}
+    new_rows = []
+    for d in PROBES:
+        ack = signed_part.accepted[d]
+        signed_val = signed_objs[d]
+        pilot_rec = pilot_records[d]
+        snap_sci, snap_in_sha, snap_metric = recomputed[d]['snapshot']
+        sse_sci, sse_in_sha, sse_metric = recomputed[d]['sse']
+        compat_values = dict(
+            date=day_check(d),
+            identity=COMPATIBLE_BASE_IDENTITY,
+            snapshot=snap_sci,
+            snapshot_input_sha256=snap_in_sha,
+            sse=sse_sci,
+            sse_input_sha256=sse_in_sha,
+        )
+        recomp_body = encode(compat_values)
+        recomp_blob = pack(recomp_body)
+        monotone = book_cost_monotone(snap_sci)
+        entry = dict(
+            date=d,
+            signed_zst_sha256=ack['sha256'],
+            recomputed_zst_sha256=sha(recomp_blob),
+            signed_zst_bytes=ack['bytes'],
+            recomputed_zst_bytes=len(recomp_blob),
+            signed_body_sha256=ack['body_sha256'],
+            recomputed_body_sha256=sha(recomp_body),
+            book_cost_monotone=monotone,
+            snapshot=dict(
+                signed_binary_sha256=sha(encode(signed_val['snapshot'])),
+                recomputed_binary_sha256=snap_metric['binary_sha256'],
+                pilot_binary_sha256=pilot_rec['snapshot']['binary_sha256'],
+                signed_input_sha256=signed_val['snapshot_input_sha256'],
+                recomputed_input_sha256=snap_in_sha,
+                wall_s=snap_metric['wall_s'],
+                rows=snap_metric['rows'],
+            ),
+            sse=dict(
+                signed_binary_sha256=sha(encode(signed_val['sse'])),
+                recomputed_binary_sha256=sse_metric['binary_sha256'],
+                pilot_binary_sha256=pilot_rec['sse']['binary_sha256'],
+                signed_input_sha256=signed_val['sse_input_sha256'],
+                recomputed_input_sha256=sse_in_sha,
+                wall_s=sse_metric['wall_s'],
+                rows=sse_metric['rows'],
+            ),
+        )
+        entry['bit_identical'] = (
+            entry['recomputed_zst_sha256'] == entry['signed_zst_sha256']
+            and entry['recomputed_zst_bytes'] == entry['signed_zst_bytes']
+            and entry['recomputed_body_sha256'] == entry['signed_body_sha256']
+            and entry['snapshot']['recomputed_binary_sha256'] == entry['snapshot']['signed_binary_sha256']
+            and entry['sse']['recomputed_binary_sha256'] == entry['sse']['signed_binary_sha256']
+            and entry['snapshot']['recomputed_input_sha256'] == entry['snapshot']['signed_input_sha256']
+            and entry['sse']['recomputed_input_sha256'] == entry['sse']['signed_input_sha256']
+        )
+        proof_days[d] = entry
+        rep = dict(day=d, snapshot=snap_metric, sse=sse_metric, packed_bytes=len(recomp_blob), memory=scoped())
+        write(work/(d+'.json'), rep)
+        new_rows.append(rep)
+        print(json.dumps(dict(day=d, bit_identical=entry['bit_identical'],
+                              signed_zst_sha256=entry['signed_zst_sha256'],
+                              recomputed_zst_sha256=entry['recomputed_zst_sha256'],
+                              memory=rep['memory'])), flush=True)
+
+    proof_doc = dict(
+        schema=BIT_IDENTITY_PROOF_SCHEMA,
+        s3_prefix=PREFIX,
+        s3_writes_performed=0,
+        max_stock_rows_limit=MAX_STOCK_ROWS_LIMIT,
+        base_revision=COMPATIBLE_BASE_REVISION,
+        base_identity=COMPATIBLE_BASE_IDENTITY,
+        base_execution=pilot_evidence['execution'],
+        candidate_revision=ident['revision'],
+        candidate_identity=candidate_key,
+        candidate_execution=ident,
+        science_identity=sci_id,
+        all_days_bit_identical=all(v['bit_identical'] for v in proof_days.values()),
+        days=proof_days,
+    )
+    validate_bit_identity_proof(proof_doc, base_execution=pilot_evidence['execution'],
+                                candidate_execution=ident, candidate_identity=candidate_key,
+                                calendar=days)
+    write(work/'3day_bit_identity_proof.json', proof_doc)
+    summary = dict(phase='prove', identity=candidate_key, execution=ident, setup_s=setup,
+                   new=new_rows, reused=[], before=before, after=capacity(store),
+                   days=list(PROBES), batch_walls=batch_walls, gate=gate)
+    write(work/'worker.json', summary)
+
+
 def _worker_body(args, ident):
+    if args.phase == 'prove':
+        _prove_worker_body(args, ident)
+        return
     start = time.monotonic()
     work = args.work
     refs = load_refs(args)
     pilot = args.phase=='a'
+    proof_doc = read(args.bit_identity_proof) if getattr(args, 'bit_identity_proof', None) else None
+    proof_sha = sha(args.bit_identity_proof.read_bytes()) if getattr(args, 'bit_identity_proof', None) else None
     if not pilot:
-        gate = check_pilot(args.pilot,ident,refs)
+        pilot_evidence = read(args.pilot/'worker.json')
+        require(pilot_evidence['execution'] == ident or proof_doc is not None,
+                'bit-identity proof required when execution differs from pilot')
+        gate = check_pilot(args.pilot, ident, refs,
+                           allow_compatible_base=(proof_doc is not None), proof=proof_doc)
         require(gate['speed']['passed'],'do not launch beyond the speed gate')
     store = ResilientS3(NativeS3('wenjie'))
     before = capacity(store)
@@ -222,9 +401,16 @@ def _worker_body(args, ident):
     pools = load_pools(store, todo, args.supplement, args.supplement_sha256)
     preload_l1(todo, workers=min(4, args.sql_slots))
     key = sha(encode(dict(execution=ident,calendar=days)))
+    compat_ids = ()
     if not pilot:
-        require(key==gate['identity'],'pilot identity differs')
-    part = Partition(store,key,days)
+        if proof_doc is not None:
+            compat_ids = validate_bit_identity_proof(
+                proof_doc, base_execution=pilot_evidence['execution'],
+                candidate_execution=ident, candidate_identity=key, calendar=days,
+            )
+        else:
+            require(key==gate['identity'],'pilot identity differs')
+    part = Partition(store,key,days,compatible_identities=compat_ids)
     part.inspect()
     setup = time.monotonic()-start
     new, reused = [], []
@@ -292,7 +478,8 @@ def _worker_body(args, ident):
                                               reused=False,bytes=part.size(),memory=scoped())),flush=True)
                         if len(new) >= 30:
                             wall_so_far = time.monotonic() - scan_start
-                            projected_total = setup + wall_so_far * DAYS / len(new)
+                            projected_span = len(pending_days) if len(reused) > len(PROBES) else DAYS
+                            projected_total = setup + wall_so_far * projected_span / len(new)
                             require(projected_total <= sum(BUDGET.values()) * 1.5,
                                     'actual cold-HDD throughput exceeded 1.5x combined budget')
                             require(part.size()*DAYS/len(part.accepted)+2_000_000 < SIZE, 'capacity projection failed')
@@ -308,7 +495,11 @@ def _worker_body(args, ident):
         require(sorted(part.accepted)==days,'development date coverage')
         write(work/'st_coverage.json',st_coverage(daily))
         summary['gate'] = gate
-        summary['ledger'] = part.seal(work,ident['revision'])
+        summary['ledger'] = part.seal(
+            work, ident['revision'],
+            base_revision=COMPATIBLE_BASE_REVISION if proof_doc is not None else None,
+            proof_sha256=proof_sha if proof_doc is not None else None,
+        )
         sample_day = part.read(PROBES[0])
         for family in BUDGET:
             for name, obj in atlas(family,groups[family],sample_day[family]['latency_upper_ns']).items():
@@ -335,9 +526,10 @@ def worker(args, ident):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('phase',choices=('a','b'))
+    parser.add_argument('phase',choices=('a','prove','b'))
     parser.add_argument('--work',type=Path,required=True)
     parser.add_argument('--pilot',type=Path)
+    parser.add_argument('--bit-identity-proof',type=Path)
     parser.add_argument('--references',type=Path,required=True)
     parser.add_argument('--reference-sha256',required=True)
     parser.add_argument('--supplement',required=True)
@@ -356,23 +548,36 @@ def main():
         if path:
             require(path.is_absolute() and path.resolve().parent==CHECKOUT and
                     re.fullmatch(r'run-[a-z0-9-]+',path.name),'invalid run path')
-    require((args.phase=='b')==(args.pilot is not None),'pilot evidence required for b only')
+    if args.bit_identity_proof is not None:
+        require(args.phase=='b' and args.bit_identity_proof.is_absolute()
+                and args.bit_identity_proof.resolve().is_relative_to(CHECKOUT)
+                and args.bit_identity_proof.is_file(), 'invalid bit-identity proof path')
+    require((args.phase in ('prove','b'))==(args.pilot is not None),'pilot evidence required for prove/b only')
     ident = identity(args)
     if args.worker:
         worker(args,ident)
         return
     refs = load_refs(args)
-    if args.phase=='b':
-        require(check_pilot(args.pilot,ident,refs)['speed']['passed'],'pilot failed')
+    proof_doc = read(args.bit_identity_proof) if args.bit_identity_proof is not None else None
+    if args.phase=='prove':
+        require(check_pilot(args.pilot,ident,refs,allow_compatible_base=True)['speed']['passed'],'pilot failed')
+    elif args.phase=='b':
+        pilot_ev = read(args.pilot/'worker.json')
+        require(pilot_ev['execution']==ident or proof_doc is not None,
+                'bit-identity proof required when execution differs from pilot')
+        require(check_pilot(args.pilot,ident,refs,
+                            allow_compatible_base=(proof_doc is not None),proof=proof_doc)['speed']['passed'],
+                'pilot failed')
     args.work.mkdir(exist_ok=False,mode=0o700)
     manifest = args.work/'guard.json'
+    env = dict(os.environ, SIRUI_GUARD_RUNTIME_ROOT=f'/run/user/{os.getuid()}/sirui-guard')
     command = [sys.executable,'scripts/run_guarded.py','--repo-root',CHECKOUT,
                '--name','t0fp-stage0-'+args.phase,'--lock-name','heavy_task','--trading-window','freeze',
                '--cpu-quota','1600%','--memory-max','100G','--memory-swap-max','0','--manifest-out',manifest,
                '--log',args.work/'worker.log','--',sys.executable,'-B','scripts/run_t0_stage0.py',*sys.argv[1:],
                '--worker']
     try:
-        subprocess.run(command,check=True)
+        subprocess.run(command,check=True,env=env)
     finally:
         require(account_sql_limit()==2,'account SQL configuration changed')
     guard = read(manifest)
@@ -391,12 +596,17 @@ def main():
         admission = check_pilot(args.work,ident,refs)
         write(export/'speed.json',admission)
         write(export/'pairs.json',[r['pair'] for r in receipt['new']])
+    elif args.phase=='prove':
+        write(export/'3day_bit_identity_proof.json',read(args.work/'3day_bit_identity_proof.json'))
+        write(export/'speed.json',receipt['gate'])
     else:
         for name in ('daily_coverage','st_coverage','clock','book','events','survival'):
             write(export/(name+'.json'),read(args.work/(name+'.json')))
         write(export/'ledger.json',receipt['ledger'])
         write(export/'speed.json',receipt['gate'])
         write(export/'pairs.json',[r['pair'] for r in read(args.pilot/'worker.json')['new']])
+        if proof_doc is not None:
+            write(export/'3day_bit_identity_proof.json',proof_doc)
     entries = sorted(export.iterdir())
     for path in entries:
         validate_export(read(path))

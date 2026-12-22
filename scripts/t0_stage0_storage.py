@@ -6,11 +6,15 @@ import gzip
 import http.client
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
+import tempfile
 import time
 
-from t0_stage0_contracts import PREFIX, SIZE, day_check, encode, require, sha
+from t0_stage0_contracts import (
+    COMPATIBLE_BASE_IDENTITY, COMPATIBLE_BASE_REVISION, PREFIX, SIZE, day_check, encode, require, sha,
+)
 
 
 class ResilientS3:
@@ -66,9 +70,10 @@ def capacity(store):
 
 
 class Partition:
-    def __init__(self, store, identity, days):
+    def __init__(self, store, identity, days, *, compatible_identities=()):
         self.store = store
         self.identity = identity
+        self.allowed_identities = frozenset({identity, *compatible_identities})
         self.days = set(days)
         self.seen = {}
         self.accepted = {}
@@ -101,13 +106,13 @@ class Partition:
             require(not self.sealed and ack_key not in self.seen,'missing accepted day')
             return None
         ack = json.loads(raw)
-        require(ack['date']==day and ack['identity']==self.identity, 'receipt identity differs')
+        require(ack['date']==day and ack['identity'] in self.allowed_identities, 'receipt identity differs')
         blob = self.store.get(data_key)
         require(blob and sha(blob)==ack['sha256'] and len(blob)==ack['bytes'], 'object SHA mismatch')
         body = unpack(blob)
         require(sha(body)==ack['body_sha256'],'payload SHA mismatch')
         result = json.loads(body)
-        require(result['date']==day and result['identity']==self.identity,'payload identity differs')
+        require(result['date']==day and result['identity']==ack['identity'],'payload identity differs')
         self.started = min(self.started or ack['created'], ack['created'])
         self.accepted[day] = ack
         return result
@@ -127,30 +132,78 @@ class Partition:
             self.seen[key] = self.store.head(key)
         require(encode(self.read(day))==raw, 'day transaction differs')
 
-    def seal(self, work, revision):
+    def seal(self, work, revision, *, base_revision=None, proof_sha256=None):
         require(self.accepted.keys()==self.days, 'cannot seal partial dates')
+        by_ident = {}
+        for day, ack in sorted(self.accepted.items()):
+            by_ident.setdefault(ack['identity'], []).append(day)
+        commits = []
+        if COMPATIBLE_BASE_IDENTITY in by_ident:
+            require(base_revision == COMPATIBLE_BASE_REVISION
+                    and isinstance(proof_sha256, str) and re.fullmatch('[a-f0-9]{64}', proof_sha256),
+                    'compatible base provenance requires base_revision and bit-identity proof')
+            b_days = by_ident[COMPATIBLE_BASE_IDENTITY]
+            commits.append(dict(git_sha=base_revision, identity=COMPATIBLE_BASE_IDENTITY,
+                                days_count=len(b_days), first_day=b_days[0], last_day=b_days[-1]))
+        if self.identity in by_ident and self.identity != COMPATIBLE_BASE_IDENTITY:
+            c_days = by_ident[self.identity]
+            commits.append(dict(git_sha=revision, identity=self.identity,
+                                days_count=len(c_days), first_day=c_days[0], last_day=c_days[-1]))
+        require(sum(item['days_count'] for item in commits) == len(self.days), 'unaccounted identity in seal')
+        from storage_lifecycle_cli import (
+            KEYS, LEDGER, control_lock, encoded, key_rows, receipt_path,
+            validate_ledger, verify_identity, verify_membership, zone,
+        )
+        _, owner_task = zone(PREFIX)
         receipts = work/'receipts.jsonl'
         keys = [k for d in sorted(self.days) for k in self.keys(d)]
         with receipts.open('xb') as stream:
             for key in keys:
                 stream.write(encode(self.seen[key])+b'\n')
-        if not self.store.head(PREFIX+'_ledger.json'):
-            subprocess.run([sys.executable,'scripts/storage_lifecycle_cli.py','write-ledger',
-                '--bucket','wenjie','--prefix',PREFIX,'--owner-task','t0fp-stage0-20261222',
-                '--git-sha',revision,'--report-path','PLAN/2026-12-22-dual-market-t0-first-principles-roadmap.md',
-                '--consumer','t0-fp-20261222','--created-at',self.started,'--receipts',receipts,
-                '--publish','--control-dir',Path.home()/'.local/state/sirui/runs'],check=True)
-        from storage_lifecycle_cli import validate_ledger, verify_membership
-        body = self.store.get(PREFIX+'_ledger.json')
+        if not self.store.head(PREFIX+LEDGER):
+            with tempfile.TemporaryDirectory(dir=work) as tmp_raw:
+                staged = Path(tmp_raw)/'ledger'
+                subprocess.run([sys.executable,'scripts/storage_lifecycle_cli.py','write-ledger',
+                    '--bucket','wenjie','--prefix',PREFIX,'--owner-task',owner_task,
+                    '--git-sha',revision,'--report-path','PLAN/2026-12-22-dual-market-t0-first-principles-roadmap.md',
+                    '--consumer','t0-fp-20261222','--created-at',self.started,'--receipts',receipts,
+                    '--output',staged],check=True)
+                key_file = (staged/KEYS).read_bytes()
+                ledger_obj = json.loads((staged/LEDGER).read_bytes())
+            ledger_obj['provenance_commits'] = commits
+            if base_revision is not None:
+                ledger_obj['base_git_sha'] = base_revision
+            if proof_sha256 is not None:
+                ledger_obj['bit_identity_proof_sha256'] = proof_sha256
+            validate_ledger(ledger_obj, 'wenjie', PREFIX)
+            rows = key_rows(receipts.read_bytes(), PREFIX)
+            control_dir = Path.home()/'.local/state/sirui/runs'
+            with control_lock(control_dir) as control:
+                require(not receipt_path(control, 'wenjie', PREFIX).parent.exists(),
+                        'partition has retirement receipt')
+                expected = verify_identity(self.store, rows)
+                for sidecar in (KEYS, LEDGER):
+                    if self.store.head(PREFIX+sidecar) is not None:
+                        expected.append(PREFIX+sidecar)
+                verify_membership(self.store, PREFIX, expected)
+                self.store.create(PREFIX+KEYS, key_file)
+                self.store.create(PREFIX+LEDGER, encoded(ledger_obj))
+        body = self.store.get(PREFIX+LEDGER)
         ledger = validate_ledger(json.loads(body),'wenjie',PREFIX)
-        compressed = self.store.get(PREFIX+'_keys.jsonl.gz')
+        compressed = self.store.get(PREFIX+KEYS)
         require(sha(compressed)==ledger['keys_sha256'] and len(compressed)==ledger['keys_bytes']
                 and ledger['git_sha']==revision and ledger['objects']==len(keys), 'ledger binding')
-        verify_membership(self.store,PREFIX,[*keys,PREFIX+'_keys.jsonl.gz',PREFIX+'_ledger.json'])
+        verify_membership(self.store,PREFIX,[*keys,PREFIX+KEYS,PREFIX+LEDGER])
         actual = [json.loads(line) for line in gzip.decompress(compressed).splitlines()]
         require(actual==[self.seen[k] for k in sorted(keys)] and
                 sum(row['bytes'] for row in actual)==ledger['bytes'], 'ledger payload differs')
         total = ledger['bytes']+len(body)+len(compressed)
         require(total < SIZE, 'sealed size exceeded')
-        return dict(bytes=total,ledger_sha256=sha(body),objects=len(keys),keys_sha256=sha(compressed),
-                    daily={day:ack['sha256'] for day,ack in sorted(self.accepted.items())})
+        out = dict(bytes=total,ledger_sha256=sha(body),objects=len(keys),keys_sha256=sha(compressed),
+                   git_sha=revision,provenance_commits=commits,
+                   daily={day:ack['sha256'] for day,ack in sorted(self.accepted.items())})
+        if base_revision is not None:
+            out['base_git_sha'] = base_revision
+        if proof_sha256 is not None:
+            out['bit_identity_proof_sha256'] = proof_sha256
+        return out

@@ -189,6 +189,22 @@ inline std::size_t width(Pool pool, View table) {
     return i;
 }
 
+inline constexpr std::size_t max_stock_rows_limit = 32'000'000;
+
+inline void check_stock_row_limit(View day, View table, std::size_t current_rows,
+                                  std::size_t add_rows,
+                                  std::size_t limit = max_stock_rows_limit) {
+    static_assert(sizeof(Event) == 72, "Event layout budget changed");
+    if (add_rows > limit || current_rows > limit - add_rows) {
+        throw std::runtime_error(
+            "stock requires additional memory admission (date=" + std::string(day) +
+            ", table=" + std::string(table) +
+            ", current_rows=" + std::to_string(current_rows) +
+            ", add_rows=" + std::to_string(add_rows) +
+            ", limit=" + std::to_string(limit) + ")");
+    }
+}
+
 struct Metrics {
     doris::QueryMetrics sql;
     double parse_s{}, reduce_s{};
@@ -198,19 +214,20 @@ struct Metrics {
 template<class Row, class Gateway>
 void load(const Gateway& gateway, const std::string& day, View table, Pool pool,
           std::span<std::vector<Row>> destination, Metrics& metrics, int workers,
-          int from = start/sec, int to = close/sec+1) {
+          int from = start/sec, int to = close/sec+1,
+          std::size_t row_limit = max_stock_rows_limit) {
     const auto page = gateway.read(spec(day,table,pool,from,to),metrics.sql);
     if (page.exceeded) {
         ++metrics.splits;
         if (pool.size()>1) {
             const auto k = pool.size()/2;
-            load<Row>(gateway,day,table,pool.first(k),destination.first(k),metrics,workers,from,to);
-            load<Row>(gateway,day,table,pool.subspan(k),destination.subspan(k),metrics,workers,from,to);
+            load<Row>(gateway,day,table,pool.first(k),destination.first(k),metrics,workers,from,to,row_limit);
+            load<Row>(gateway,day,table,pool.subspan(k),destination.subspan(k),metrics,workers,from,to,row_limit);
         } else {
             require(to-from > 1, "single-second L2 page exceeds budget");
             const int cut = (from+to)/2;
-            load<Row>(gateway,day,table,pool,destination,metrics,workers,from,cut);
-            load<Row>(gateway,day,table,pool,destination,metrics,workers,cut,to);
+            load<Row>(gateway,day,table,pool,destination,metrics,workers,from,cut,row_limit);
+            load<Row>(gateway,day,table,pool,destination,metrics,workers,cut,to,row_limit);
         }
         return;
     }
@@ -232,11 +249,12 @@ void load(const Gateway& gateway, const std::string& day, View table, Pool pool,
         auto rows = part.get();
         for (std::size_t i=0; i<rows.size(); ++i) {
             auto& to_stock = destination[i];
-            metrics.retained += rows[i].size();
+            const auto add_rows = rows[i].size();
+            check_stock_row_limit(day, table, to_stock.size(), add_rows, row_limit);
+            metrics.retained += add_rows;
             if (to_stock.empty()) to_stock.swap(rows[i]);
             else to_stock.insert(to_stock.end(),rows[i].begin(),rows[i].end());
             metrics.max_stock_rows = std::max<U>(metrics.max_stock_rows,to_stock.size());
-            require(to_stock.size() <= 8'000'000, "stock requires additional memory admission");
         }
     }
     metrics.parse_s += elapsed(clock);

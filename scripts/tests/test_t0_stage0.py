@@ -224,3 +224,129 @@ class Recovery(TestCase):
         self.assertEqual(resilient.get('ack.json'), b'ok:ack.json')
         self.assertEqual(raw.calls, 2)
         self.assertGreaterEqual(raw.connection.closed, 1)
+
+    def test_bit_identity_proof_and_compatible_resume(self):
+        import run_t0_stage0 as runner
+        days = calendar()
+        base_exec = dict(
+            revision=c.COMPATIBLE_BASE_REVISION,
+            binaries={'collect_sse_intraday_workload': '1'*64},
+            protocol='t0-physics-v2-split',
+            reference_sha256='2'*64,
+            supplement_sha256='3'*64,
+            threads=6,
+            day_lanes=3,
+            query_workers=3,
+            sql_slots=9,
+        )
+        cand_rev = 'f'*40
+        cand_exec = dict(
+            base_exec,
+            revision=cand_rev,
+            binaries={'collect_sse_intraday_workload': '9'*64},
+        )
+        self.assertEqual(c.science_execution(base_exec), c.science_execution(cand_exec))
+        sci_id = c.science_identity(cand_exec, days)
+        self.assertEqual(sci_id, c.science_identity(base_exec, days))
+        cand_id = c.sha(c.encode(dict(execution=cand_exec, calendar=days)))
+
+        def day_entry(d):
+            fam = dict(
+                signed_binary_sha256='a'*64,
+                recomputed_binary_sha256='a'*64,
+                pilot_binary_sha256='a'*64,
+                signed_input_sha256='b'*64,
+                recomputed_input_sha256='b'*64,
+                wall_s=1.5,
+                rows=1000,
+            )
+            return dict(
+                date=d,
+                signed_zst_sha256='c'*64,
+                recomputed_zst_sha256='c'*64,
+                signed_zst_bytes=4096,
+                recomputed_zst_bytes=4096,
+                signed_body_sha256='d'*64,
+                recomputed_body_sha256='d'*64,
+                book_cost_monotone=True,
+                bit_identical=True,
+                snapshot=dict(fam),
+                sse=dict(fam),
+            )
+
+        proof = dict(
+            schema=c.BIT_IDENTITY_PROOF_SCHEMA,
+            s3_prefix=c.PREFIX,
+            s3_writes_performed=0,
+            max_stock_rows_limit=c.MAX_STOCK_ROWS_LIMIT,
+            base_revision=c.COMPATIBLE_BASE_REVISION,
+            base_identity=c.COMPATIBLE_BASE_IDENTITY,
+            base_execution=base_exec,
+            candidate_revision=cand_rev,
+            candidate_identity=cand_id,
+            candidate_execution=cand_exec,
+            science_identity=sci_id,
+            all_days_bit_identical=True,
+            days={d: day_entry(d) for d in c.PROBES},
+        )
+        compat = c.validate_bit_identity_proof(
+            proof, base_execution=base_exec, candidate_execution=cand_exec,
+            candidate_identity=cand_id, calendar=days,
+        )
+        self.assertEqual(compat, (c.COMPATIBLE_BASE_IDENTITY,))
+
+        # Negative controls on proof
+        for mutate in (
+            lambda p: p.update(max_stock_rows_limit=8_000_000),
+            lambda p: p.update(s3_writes_performed=1),
+            lambda p: p['days'][c.PROBES[0]].update(recomputed_zst_sha256='e'*64),
+            lambda p: p['days'][c.PROBES[1]]['sse'].update(recomputed_binary_sha256='e'*64),
+            lambda p: p['days'][c.PROBES[2]].update(book_cost_monotone=False),
+            lambda p: p['candidate_execution'].update(protocol='changed'),
+            lambda p: p.update(leaked_note='600001'),
+        ):
+            bad = json.loads(c.encode(proof))
+            mutate(bad)
+            with self.assertRaises(ValueError):
+                c.validate_bit_identity_proof(
+                    bad, base_execution=base_exec, candidate_execution=cand_exec,
+                    candidate_identity=cand_id, calendar=days,
+                )
+
+        # ReadOnlyS3 blocks mutations
+        ro = runner.ReadOnlyS3(self.store)
+        with self.assertRaises(RuntimeError):
+            ro.create('k', b'v')
+        with self.assertRaises(RuntimeError):
+            ro.delete_objects(['k'])
+
+        # Base partition signs 2 days under COMPATIBLE_BASE_IDENTITY; candidate resumes 3rd day
+        store = MemoryStore()
+        base_part = storage.Partition(store, c.COMPATIBLE_BASE_IDENTITY, c.PROBES)
+        base_part.inspect()
+        for d in c.PROBES[:2]:
+            val = dict(date=d, identity=c.COMPATIBLE_BASE_IDENTITY, statistic=7)
+            raw_b = c.encode(val)
+            base_part.commit(d, raw_b, raw_b)
+
+        # Without compatible_identities, candidate Partition rejects base objects fail-closed
+        strict_part = storage.Partition(store, cand_id, c.PROBES)
+        strict_part.inspect()
+        with self.assertRaises(ValueError):
+            strict_part.read(c.PROBES[0])
+
+        # With validated compatible_identities, candidate Partition reads 2 base days without overwriting,
+        # commits missing 3rd day under cand_id, and blocks seal without dual-commit provenance arguments.
+        resumed = storage.Partition(store, cand_id, c.PROBES, compatible_identities=compat)
+        resumed.inspect()
+        self.assertEqual(resumed.read(c.PROBES[0])['identity'], c.COMPATIBLE_BASE_IDENTITY)
+        self.assertEqual(resumed.read(c.PROBES[1])['identity'], c.COMPATIBLE_BASE_IDENTITY)
+        self.assertIsNone(resumed.read(c.PROBES[2]))
+        with self.assertRaises(ValueError):
+            resumed.commit(c.PROBES[0], b'{}', b'{}')
+        last_val = dict(date=c.PROBES[2], identity=cand_id, statistic=11)
+        last_raw = c.encode(last_val)
+        resumed.commit(c.PROBES[2], last_raw, last_raw)
+        self.assertEqual(set(resumed.accepted), set(c.PROBES))
+        with self.assertRaises(ValueError):
+            resumed.seal(Path('.'), cand_rev)

@@ -12,6 +12,14 @@ PROBES = ('2024-06-03', '2024-08-15', '2024-10-08')
 BUDGET = {'snapshot': 1800, 'sse': 3600}
 SIZE = 800_000_000
 PREFIX = 'outputs/sirui/trials/t0fp-stage0-v3-20261222/'
+MAX_STOCK_ROWS_LIMIT = 32_000_000
+COMPATIBLE_BASE_REVISION = '0664ee8dda2891c8ded40c5281cc93457e9a8a48'
+COMPATIBLE_BASE_IDENTITY = '594f7f9b67c37ef997e35c0edeab9a6abd46663de1a67d9319062129c5750555'
+SCIENCE_EXECUTION_KEYS = (
+    'protocol', 'reference_sha256', 'supplement_sha256',
+    'threads', 'day_lanes', 'query_workers', 'sql_slots',
+)
+BIT_IDENTITY_PROOF_SCHEMA = 't0-stage0-3day-bit-identity-proof-v1'
 Q = [50_000, 100_000, 200_000, 500_000, 1_000_000]
 TIMES = [560, 565, *range(570, 601), *range(605, 691, 5), *range(780, 881, 5),
          *range(881, 898), 900]
@@ -133,6 +141,84 @@ def project(rows, overhead=0, batch_walls=None, day_lanes=1):
 
 def ratio(n, d):
     return n / d if d else None
+
+
+def science_execution(execution):
+    require(isinstance(execution, dict) and set(SCIENCE_EXECUTION_KEYS) <= set(execution),
+            'incomplete execution configuration')
+    return {k: execution[k] for k in SCIENCE_EXECUTION_KEYS}
+
+
+def science_identity(execution, calendar):
+    return sha(encode(dict(science_execution=science_execution(execution),
+                           calendar=calendar_check(list(calendar)))))
+
+
+def validate_bit_identity_proof(proof, *, base_execution=None, candidate_execution=None,
+                                candidate_identity=None, calendar=None):
+    validate_export(proof)
+    require(isinstance(proof, dict) and proof.get('schema') == BIT_IDENTITY_PROOF_SCHEMA,
+            'bad bit-identity proof schema')
+    require(proof.get('base_revision') == COMPATIBLE_BASE_REVISION
+            and proof.get('base_identity') == COMPATIBLE_BASE_IDENTITY,
+            'unexpected compatible base identity')
+    require(re.fullmatch('[a-f0-9]{40}', str(proof.get('candidate_revision', '')))
+            and re.fullmatch('[a-f0-9]{64}', str(proof.get('candidate_identity', ''))),
+            'bad candidate identity')
+    require(type(proof.get('max_stock_rows_limit')) is int
+            and proof['max_stock_rows_limit'] >= MAX_STOCK_ROWS_LIMIT,
+            'insufficient stock row admission limit')
+    require(proof.get('s3_prefix') == PREFIX and proof.get('s3_writes_performed') == 0
+            and proof.get('all_days_bit_identical') is True,
+            'proof S3 immutability or global parity violated')
+    base_exec = proof.get('base_execution')
+    cand_exec = proof.get('candidate_execution')
+    require(isinstance(base_exec, dict) and isinstance(cand_exec, dict)
+            and base_exec.get('revision') == COMPATIBLE_BASE_REVISION
+            and cand_exec.get('revision') == proof['candidate_revision']
+            and science_execution(base_exec) == science_execution(cand_exec),
+            'science execution parameters diverged')
+    if base_execution is not None:
+        require(base_exec == base_execution, 'base execution differs from pilot')
+    if candidate_execution is not None:
+        require(cand_exec == candidate_execution, 'candidate execution differs from active binary')
+    if candidate_identity is not None:
+        require(proof['candidate_identity'] == candidate_identity, 'candidate identity differs')
+    if calendar is not None:
+        require(proof.get('science_identity') == science_identity(cand_exec, calendar),
+                'science identity differs from calendar')
+    else:
+        require(re.fullmatch('[a-f0-9]{64}', str(proof.get('science_identity', ''))),
+                'missing science identity digest')
+    days_map = proof.get('days')
+    require(isinstance(days_map, dict) and list(days_map) == list(PROBES),
+            '3-day bit-identity proof dates differ')
+    for day in PROBES:
+        entry = days_map[day]
+        require(isinstance(entry, dict) and entry.get('date') == day
+                and entry.get('bit_identical') is True
+                and entry.get('book_cost_monotone') is True,
+                'day parity or book monotonicity not established')
+        require(re.fullmatch('[a-f0-9]{64}', str(entry.get('signed_zst_sha256', '')))
+                and entry.get('recomputed_zst_sha256') == entry['signed_zst_sha256'],
+                'compressed zst payload sha256 differs')
+        require(type(entry.get('signed_zst_bytes')) is int and entry['signed_zst_bytes'] > 0
+                and entry.get('recomputed_zst_bytes') == entry['signed_zst_bytes'],
+                'compressed zst byte length differs')
+        require(re.fullmatch('[a-f0-9]{64}', str(entry.get('signed_body_sha256', '')))
+                and entry.get('recomputed_body_sha256') == entry['signed_body_sha256'],
+                'uncompressed payload sha256 differs')
+        for fam in BUDGET:
+            f = entry.get(fam)
+            require(isinstance(f, dict)
+                    and re.fullmatch('[a-f0-9]{64}', str(f.get('signed_binary_sha256', '')))
+                    and f.get('recomputed_binary_sha256') == f['signed_binary_sha256']
+                    and f.get('pilot_binary_sha256') == f['signed_binary_sha256'],
+                    f'{fam} binary_sha256 differs')
+            require(re.fullmatch('[a-f0-9]{64}', str(f.get('signed_input_sha256', '')))
+                    and f.get('recomputed_input_sha256') == f['signed_input_sha256'],
+                    f'{fam} L1 input sha256 differs')
+    return (COMPATIBLE_BASE_IDENTITY,)
 
 
 def validate_export(obj):
