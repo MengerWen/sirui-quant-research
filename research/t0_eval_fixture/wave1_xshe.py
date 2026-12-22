@@ -26,6 +26,7 @@ from __future__ import annotations
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from contextlib import nullcontext
 from dataclasses import dataclass
+import gc
 from hashlib import sha256
 import json
 import math
@@ -34,8 +35,9 @@ from multiprocessing import shared_memory
 import os
 from pathlib import Path
 import shutil
+import signal
 import time
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
@@ -902,6 +904,32 @@ def compute_clean_label_by_slot(
     )
 
 
+@dataclass
+class _CompactCleanLabel:
+    """内部紧凑纯净标签容器：用 `int16 mat_code`（2B）替代 `<U10` 成熟日字符串（40B，省 20× 内存），
+    并允许在边界覆写预缓存与 SHM 拷贝后逐项释放重缓冲，保持与 `CleanLabelResult` 0-ULP 逐位等价。
+    """
+
+    dates: np.ndarray
+    slot_keys: np.ndarray
+    side: str
+    residual_bp: np.ndarray
+    hist20d_slot_vol_bp: np.ndarray | None
+    standardized_label: np.ndarray | None
+    gross_clean_bp: np.ndarray | None
+    mat_code: np.ndarray | None
+    f5_deferred: np.ndarray | None
+    days_tuple: tuple[str, ...]
+    kernel_sha256: str
+
+    @property
+    def maturity_dates(self) -> np.ndarray:
+        if self.mat_code is None:
+            raise RuntimeError("mat_code 已在预缓存后释放，请经 CleanLabelFoldIndex.matured_train_overrides 访问")
+        days_arr = np.asarray(self.days_tuple, dtype="<U10")
+        return np.where(self.mat_code >= 0, days_arr[np.maximum(self.mat_code, 0)], "open")
+
+
 def _compute_board_clean_labels_shm(
     *,
     day_idx: np.ndarray,
@@ -911,27 +939,40 @@ def _compute_board_clean_labels_shm(
     days_tuple: tuple[str, ...],
     ind_vocab_tuple: tuple[str, ...],
     entry_cache: Mapping[str, np.ndarray],
-    qf_by_h: Mapping[str, Mapping[str, np.ndarray]],
+    qf_by_h: Mapping[str, Mapping[str, np.ndarray]] | None,
     through_date: str,
     dates_shared: np.ndarray,
     slot_keys_shared: np.ndarray,
     executor: ProcessPoolExecutor | None,
     m_out_by_h: Mapping[str, np.ndarray] | None = None,
-) -> dict[str, CleanLabelResult]:
+    compact: bool = False,
+    resolve_horizon_fn: Callable[[str], dict[str, np.ndarray]] | None = None,
+) -> dict[str, CleanLabelResult | _CompactCleanLabel]:
     """用 SharedMemory + 预 fork 多进程池批量计算单板 10 目标 (`5 horizons × 2 sides`) 的分桶隔离纯净标签。
 
     - 每个 `(horizon, side, bucket_id)` 仅传轻量索引元组，彻底消除千万行字符串 Pickle IPC；
     - 先算 `14:56` 基准，对 `session_end / 60m / 30m / 15m` 中与 `14:56` 具有逐行相同 `m_out == IDX_1456` 的孤立桶无损复用，
       保持与全量重复调用 `compute_clean_label` 逐位 100% 等价；
-    - 单桶板（如 Arm 1A `grid_01`）一次性并发派发全部 5 持有期 × 2 侧 = 10 任务填满进程池。
+    - 当 `compact=True` 且提供 `resolve_horizon_fn` 时，按波次按需解析退出向量并在波次结束后立刻释放，
+      同时用 `int16 mat_code` 替代 `<U10` 成熟日字符串，彻底压低 18M 行单板峰值内存。
     """
     n_rows = len(day_idx)
+    if qf_by_h is None and resolve_horizon_fn is None:
+        raise ValueError("_compute_board_clean_labels_shm 必须提供 qf_by_h 或 resolve_horizon_fn")
+
+    def _get_qf(h_k: str) -> Mapping[str, np.ndarray]:
+        if qf_by_h is not None:
+            return qf_by_h[h_k]
+        assert resolve_horizon_fn is not None
+        return resolve_horizon_fn(h_k)
+
     if executor is None:
         days_arr = np.asarray(days_tuple, dtype=object)
         adj_ones = np.ones(n_rows, dtype=np.float64)
-        out_local: dict[str, CleanLabelResult] = {}
+        out_local: dict[str, CleanLabelResult | _CompactCleanLabel] = {}
+        day_to_code = {d: i for i, d in enumerate(days_tuple)}
         for h_key in HORIZON_KEYS:
-            qf = qf_by_h[h_key]
+            qf = _get_qf(h_key)
             for s in SIDES:
                 is_buy = s == "buy"
                 dcode = qf["f5_buy_day_code"] if is_buy else qf["f5_sell_day_code"]
@@ -955,18 +996,37 @@ def _compute_board_clean_labels_shm(
                     through_date=through_date,
                     executor=None,
                 )
-                out_local[f"{h_key}__{s}"] = CleanLabelResult(
-                    dates=dates_shared,
-                    slot_keys=slot_keys_shared,
-                    side=s,
-                    gross_clean_bp=res.gross_clean_bp,
-                    residual_bp=res.residual_bp,
-                    hist20d_slot_vol_bp=res.hist20d_slot_vol_bp,
-                    standardized_label=res.standardized_label,
-                    maturity_dates=res.maturity_dates,
-                    f5_deferred=res.f5_deferred,
-                    kernel_sha256=res.kernel_sha256,
-                )
+                if compact:
+                    mc = np.array(
+                        [-1 if m_str == "open" else day_to_code[m_str] for m_str in res.maturity_dates.tolist()],
+                        dtype=np.int16,
+                    )
+                    out_local[f"{h_key}__{s}"] = _CompactCleanLabel(
+                        dates=dates_shared,
+                        slot_keys=slot_keys_shared,
+                        side=s,
+                        residual_bp=res.residual_bp,
+                        hist20d_slot_vol_bp=res.hist20d_slot_vol_bp,
+                        standardized_label=res.standardized_label,
+                        gross_clean_bp=res.gross_clean_bp,
+                        mat_code=mc,
+                        f5_deferred=res.f5_deferred,
+                        days_tuple=days_tuple,
+                        kernel_sha256=res.kernel_sha256,
+                    )
+                else:
+                    out_local[f"{h_key}__{s}"] = CleanLabelResult(
+                        dates=dates_shared,
+                        slot_keys=slot_keys_shared,
+                        side=s,
+                        gross_clean_bp=res.gross_clean_bp,
+                        residual_bp=res.residual_bp,
+                        hist20d_slot_vol_bp=res.hist20d_slot_vol_bp,
+                        standardized_label=res.standardized_label,
+                        maturity_dates=res.maturity_dates,
+                        f5_deferred=res.f5_deferred,
+                        kernel_sha256=res.kernel_sha256,
+                    )
         return out_local
 
     # 按 bucket_id 稳定排序一次，使每个分桶对应 order[start:stop] 连续下标段
@@ -988,7 +1048,7 @@ def _compute_board_clean_labels_shm(
         view[:] = src
         return shm, view
 
-    results: dict[str, CleanLabelResult] = {}
+    results: dict[str, CleanLabelResult | _CompactCleanLabel] = {}
     days_str_arr = np.asarray(days_tuple, dtype="<U10")
     h_exec_order = ("14:56", "session_end", "60m", "30m", "15m")
 
@@ -1024,7 +1084,7 @@ def _compute_board_clean_labels_shm(
                 target_views: dict[tuple[str, str], dict[str, np.ndarray]] = {}
                 tasks: list[tuple[int, tuple[Any, ...]]] = []
                 for h_key in h_exec_order:
-                    qf = qf_by_h[h_key]
+                    qf = _get_qf(h_key)
                     shm_eb, _ = _w_alloc(qf["exit_bid1"].astype(np.float64, copy=False))
                     shm_ea, _ = _w_alloc(qf["exit_ask1"].astype(np.float64, copy=False))
                     shm_eb_ok, _ = _w_alloc(qf["exit_bid_ok"].astype(np.bool_, copy=False))
@@ -1097,19 +1157,34 @@ def _compute_board_clean_labels_shm(
                     for s in SIDES:
                         sv = target_views[(h_key, s)]
                         mc = sv["mat_code"].copy()
-                        mat_str = np.where(mc >= 0, days_str_arr[np.maximum(mc, 0)], "open")
-                        results[f"{h_key}__{s}"] = CleanLabelResult(
-                            dates=dates_shared,
-                            slot_keys=slot_keys_shared,
-                            side=s,
-                            gross_clean_bp=sv["gross"].copy(),
-                            residual_bp=sv["resid"].copy(),
-                            hist20d_slot_vol_bp=sv["vol20"].copy(),
-                            standardized_label=sv["std"].copy(),
-                            maturity_dates=mat_str,
-                            f5_deferred=sv["f5_def"].copy(),
-                            kernel_sha256=k_sha,
-                        )
+                        if compact:
+                            results[f"{h_key}__{s}"] = _CompactCleanLabel(
+                                dates=dates_shared,
+                                slot_keys=slot_keys_shared,
+                                side=s,
+                                residual_bp=sv["resid"].copy(),
+                                hist20d_slot_vol_bp=sv["vol20"].copy(),
+                                standardized_label=sv["std"].copy(),
+                                gross_clean_bp=sv["gross"].copy(),
+                                mat_code=mc,
+                                f5_deferred=sv["f5_def"].copy(),
+                                days_tuple=days_tuple,
+                                kernel_sha256=k_sha,
+                            )
+                        else:
+                            mat_str = np.where(mc >= 0, days_str_arr[np.maximum(mc, 0)], "open")
+                            results[f"{h_key}__{s}"] = CleanLabelResult(
+                                dates=dates_shared,
+                                slot_keys=slot_keys_shared,
+                                side=s,
+                                gross_clean_bp=sv["gross"].copy(),
+                                residual_bp=sv["resid"].copy(),
+                                hist20d_slot_vol_bp=sv["vol20"].copy(),
+                                standardized_label=sv["std"].copy(),
+                                maturity_dates=mat_str,
+                                f5_deferred=sv["f5_def"].copy(),
+                                kernel_sha256=k_sha,
+                            )
             finally:
                 for s_obj in w_shms:
                     try:
@@ -1122,12 +1197,12 @@ def _compute_board_clean_labels_shm(
                         pass
             return results
 
-        # 大样本多桶板（如 Arm 1B 31 桶）：先算 14:56，再批量并发其余持有期并对 m_out 全等于 14:56 的桶无损拷贝复用
+        # 大样本多桶板（如 Arm 1B 31 桶）：按波次解析退出向量并立即释放，对 m_out 全等于 14:56 的桶无损拷贝复用
         ref_1456_mat_codes: dict[str, np.ndarray] = {}
         horizon_waves: list[tuple[str, ...]] = (
             [("14:56",), ("session_end", "60m", "30m", "15m")]
             if n_rows <= 1_500_000
-            else [("14:56",), ("session_end", "60m"), ("30m", "15m")]
+            else [("14:56",), ("session_end",), ("60m",), ("30m",), ("15m",)]
         )
         for wave_hs in horizon_waves:
             h_shms: list[shared_memory.SharedMemory] = []
@@ -1153,7 +1228,7 @@ def _compute_board_clean_labels_shm(
                 tasks = []
 
                 for h_key in wave_hs:
-                    qf = qf_by_h[h_key]
+                    qf = _get_qf(h_key)
                     compute_buckets: list[tuple[int, int, int, int]] = []
                     reuse_1456_ranges: list[tuple[int, int]] = []
                     m_out_h = None if m_out_by_h is None else m_out_by_h.get(h_key)
@@ -1240,6 +1315,7 @@ def _compute_board_clean_labels_shm(
                                     verify_k,
                                 ),
                             ))
+                    del qf
 
                 tasks.sort(key=lambda item: -item[0])
                 k_sha = eval_kernel_sha256()
@@ -1253,6 +1329,7 @@ def _compute_board_clean_labels_shm(
                         for s in SIDES:
                             ref_res = results[f"14:56__{s}"]
                             sv = wave_views[(h_key, s)]
+                            assert ref_res.gross_clean_bp is not None and ref_res.hist20d_slot_vol_bp is not None and ref_res.standardized_label is not None and ref_res.f5_deferred is not None
                             sv["gross"][reuse_rows] = ref_res.gross_clean_bp[reuse_rows]
                             sv["resid"][reuse_rows] = ref_res.residual_bp[reuse_rows]
                             sv["vol20"][reuse_rows] = ref_res.hist20d_slot_vol_bp[reuse_rows]
@@ -1269,19 +1346,34 @@ def _compute_board_clean_labels_shm(
                         mc = sv["mat_code"].copy()
                         if h_key == "14:56":
                             ref_1456_mat_codes[s] = mc
-                        mat_str = np.where(mc >= 0, days_str_arr[np.maximum(mc, 0)], "open")
-                        results[f"{h_key}__{s}"] = CleanLabelResult(
-                            dates=dates_shared,
-                            slot_keys=slot_keys_shared,
-                            side=s,
-                            gross_clean_bp=sv["gross"].copy(),
-                            residual_bp=sv["resid"].copy(),
-                            hist20d_slot_vol_bp=sv["vol20"].copy(),
-                            standardized_label=sv["std"].copy(),
-                            maturity_dates=mat_str,
-                            f5_deferred=sv["f5_def"].copy(),
-                            kernel_sha256=k_sha,
-                        )
+                        if compact:
+                            results[f"{h_key}__{s}"] = _CompactCleanLabel(
+                                dates=dates_shared,
+                                slot_keys=slot_keys_shared,
+                                side=s,
+                                residual_bp=sv["resid"].copy(),
+                                hist20d_slot_vol_bp=sv["vol20"].copy(),
+                                standardized_label=sv["std"].copy(),
+                                gross_clean_bp=sv["gross"].copy(),
+                                mat_code=mc,
+                                f5_deferred=sv["f5_def"].copy(),
+                                days_tuple=days_tuple,
+                                kernel_sha256=k_sha,
+                            )
+                        else:
+                            mat_str = np.where(mc >= 0, days_str_arr[np.maximum(mc, 0)], "open")
+                            results[f"{h_key}__{s}"] = CleanLabelResult(
+                                dates=dates_shared,
+                                slot_keys=slot_keys_shared,
+                                side=s,
+                                gross_clean_bp=sv["gross"].copy(),
+                                residual_bp=sv["resid"].copy(),
+                                hist20d_slot_vol_bp=sv["vol20"].copy(),
+                                standardized_label=sv["std"].copy(),
+                                maturity_dates=mat_str,
+                                f5_deferred=sv["f5_def"].copy(),
+                                kernel_sha256=k_sha,
+                            )
             finally:
                 for s_obj in h_shms:
                     try:
@@ -1473,18 +1565,29 @@ class CleanLabelFoldIndex:
                     self._slot_day_pos[(si, di)] = len(self._slot_days[si])
                     self._slot_days[si].append(di)
 
-        # 仅扫描 F5 顺延稀疏子集（通常 < 0.5% 行）建立跨折成熟度索引
-        mat_arr = lbl.maturity_dates
+        # 仅扫描 F5 顺延稀疏子集（通常 < 0.5% 行）建立跨折成熟度索引，支持 _CompactCleanLabel 零字符串直读
+        assert lbl.f5_deferred is not None
         f5_idx = np.flatnonzero(lbl.f5_deferred)
         self._f5_idx = f5_idx.astype(np.int32)
         if len(f5_idx):
-            f5_mats = mat_arr[f5_idx]
-            f5_is_open = f5_mats == "open"
-            f5_closed = f5_mats[~f5_is_open]
-            extra_mats = np.unique(f5_closed) if len(f5_closed) else np.empty(0, dtype=self.uniq_days.dtype)
-            all_date_vocab = np.unique(np.concatenate((self.uniq_days.astype(str), extra_mats.astype(str))))
+            if isinstance(lbl, _CompactCleanLabel):
+                assert lbl.mat_code is not None
+                f5_mc = lbl.mat_code[f5_idx]
+                f5_is_open = f5_mc < 0
+                f5_closed = (
+                    np.asarray(lbl.days_tuple, dtype=str)[f5_mc[~f5_is_open]]
+                    if np.any(~f5_is_open)
+                    else np.empty(0, dtype=str)
+                )
+            else:
+                f5_mats = lbl.maturity_dates[f5_idx]
+                f5_is_open = f5_mats == "open"
+                f5_closed = f5_mats[~f5_is_open].astype(str)
+            extra_mats = np.unique(f5_closed) if len(f5_closed) else np.empty(0, dtype=str)
+            all_date_vocab = np.unique(np.concatenate((self.uniq_days.astype(str), extra_mats)))
         else:
             f5_is_open = np.empty(0, dtype=bool)
+            f5_closed = np.empty(0, dtype=str)
             all_date_vocab = self.uniq_days.astype(str)
 
         self._all_date_vocab = all_date_vocab
@@ -1500,9 +1603,7 @@ class CleanLabelFoldIndex:
             if np.any(f5_is_open):
                 f5_codes[f5_is_open] = self._open_code
             if np.any(~f5_is_open):
-                f5_codes[~f5_is_open] = np.searchsorted(
-                    all_date_vocab, f5_mats[~f5_is_open].astype(str)
-                ).astype(np.int32)
+                f5_codes[~f5_is_open] = np.searchsorted(all_date_vocab, f5_closed).astype(np.int32)
             mat_vocab[f5_idx] = f5_codes
 
             sec_max_f5: dict[tuple[int, int], int] = {}
@@ -1523,6 +1624,22 @@ class CleanLabelFoldIndex:
         self._mat_vocab = mat_vocab
         self._fold_cache: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
         self._override_cache: dict[str, tuple[int, np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
+
+    def precache_and_release_source_arrays(self, fold_first_days: Sequence[str]) -> None:
+        """对全部预测折首日预计算并缓存稀疏边界覆写后，立刻释放 `gross_clean_bp` / `mat_vocab` / `mat_code` 等重缓冲。"""
+        for fd in fold_first_days:
+            self.matured_train_overrides(fd)
+        self._mat_vocab = None
+        self._f5_idx = None
+        self.log_mcap = None
+        self.ind_codes = None
+        self._d_inv = None
+        self._s_inv = None
+        self._sec_rows = None
+        if isinstance(self.lbl, _CompactCleanLabel):
+            self.lbl.gross_clean_bp = None
+            self.lbl.mat_code = None
+            self.lbl.f5_deferred = None
 
     def _rows_as_array(self, ref: slice | np.ndarray) -> np.ndarray:
         if isinstance(ref, slice):
@@ -1759,7 +1876,7 @@ def build_causal_quote_pair(
 
 def calibrate_online_pava_and_net_edge(
     dates: np.ndarray,
-    maturity: np.ndarray,
+    maturity: np.ndarray | None,
     raw_pred_bp: np.ndarray,
     clean_residual_bp: np.ndarray,
     prior_half_spread_bp: np.ndarray,
@@ -1794,12 +1911,28 @@ def calibrate_online_pava_and_net_edge(
         s_va = raw_pred_bp[va]
 
         if fold_index is not None:
-            tr_ids, tr_resid, _ = fold_index.matured_train_view(first_day)
-            s_tr = raw_pred_bp[tr_ids]
-            ok_h = np.isfinite(s_tr)
-            s_h = s_tr[ok_h]
-            y_h = tr_resid[ok_h]
+            pre_end, excl_ids, ov_rows, ov_res, _ = fold_index.matured_train_overrides(first_day)
+            if pre_end == 0:
+                s_h = np.empty(0, dtype=np.float64)
+                y_h = np.empty(0, dtype=np.float64)
+            else:
+                s_pre = raw_pred_bp[:pre_end]
+                ok_pre = np.isfinite(s_pre)
+                if len(excl_ids):
+                    ok_pre = ok_pre.copy()
+                    ok_pre[excl_ids] = False
+                if len(ov_rows):
+                    y_pre = clean_residual_bp[:pre_end].copy()
+                    y_pre[ov_rows] = ov_res
+                    s_h = s_pre[ok_pre]
+                    y_h = y_pre[ok_pre]
+                    del y_pre
+                else:
+                    s_h = s_pre[ok_pre]
+                    y_h = clean_residual_bp[:pre_end][ok_pre]
         else:
+            if maturity is None:
+                raise ValueError("未提供 fold_index 时必须传入 maturity 数组")
             pre_end = int(np.searchsorted(dates, first_day, side="left"))
             hist = np.flatnonzero(
                 (maturity[:pre_end] != "open")
@@ -1909,7 +2042,11 @@ def _train_one_fold_targets(
 def _fold_lgb_shm_worker(
     task: tuple[Any, ...],
 ) -> tuple[str, int, int, dict[str, np.ndarray], dict[str, np.ndarray]]:
-    """折级并行 LightGBM 工兵：经 SharedMemory 零拷贝读取 `x_mat` 与基础标准化标签矩阵，仅传稀疏边界覆盖。"""
+    """折级并行 LightGBM 工兵：经 SharedMemory 零拷贝读取 `x_mat` 与标准化标签矩阵，
+    按相同 `excluded_ids` 分组且逐目标流式物化单份 `y_tr`（杜绝 `np.arange` 与多目标并发拷贝内存放大）。
+    """
+    import lightgbm as lgb
+
     (
         board_tag,
         shm_x_name,
@@ -1938,30 +2075,74 @@ def _fold_lgb_shm_worker(
         x_pre = x_full[:pre_end]
         x_va = x_full[va_start:va_stop]
 
-        specs: list[tuple[str, np.ndarray, np.ndarray, np.ndarray]] = []
-        for t_i, key, excluded_ids, ov_rows, ov_std in compact_target_specs:
-            y_pre = y_base[t_i, :pre_end].copy()
-            if len(ov_rows):
-                y_pre[ov_rows] = ov_std
-            if len(excluded_ids):
-                keep = np.ones(pre_end, dtype=bool)
-                keep[excluded_ids] = False
-                tr_ids = np.flatnonzero(keep)
-                y_tr = np.clip(y_pre[tr_ids], -LABEL_CLIP_BP, LABEL_CLIP_BP)
-            else:
-                tr_ids = np.arange(pre_end, dtype=np.intp)
-                y_tr = np.clip(y_pre, -LABEL_CLIP_BP, LABEL_CLIP_BP)
-            specs.append((key, tr_ids, y_tr, vol_base[t_i, va_start:va_stop]))
+        min_leaf = max(20, int(params.get("min_data_in_leaf", 20)))
+        is_oof_fold = first_day >= OOF
+        fold_preds: dict[str, np.ndarray] = {}
+        fold_gains: dict[str, np.ndarray] = {}
 
-        preds, gains = _train_one_fold_targets(
-            x_pre,
-            x_va,
-            first_day,
-            specs,
-            params,
-            num_boost_round,
-        )
-        return board_tag, va_start, va_stop, preds, gains
+        # 按相同的稀疏 excluded_ids 分组，避免为全部目标提前构造 `np.arange(pre_end)` 或多份 `y_tr`
+        grouped: list[tuple[np.ndarray, list[tuple[int, str, np.ndarray, np.ndarray]]]] = []
+        for t_i, key, excluded_ids, ov_rows, ov_std in compact_target_specs:
+            n_mat = pre_end - len(excluded_ids)
+            if n_mat < min_leaf:
+                if is_oof_fold:
+                    raise ValueError(f"目标 {key} 在 OOF 折 {first_day} 缺少足够已成熟训练样本 ({n_mat})")
+                continue
+            placed = False
+            for g_excl, g_items in grouped:
+                if len(g_excl) == len(excluded_ids) and (len(excluded_ids) == 0 or np.array_equal(g_excl, excluded_ids)):
+                    g_items.append((t_i, key, ov_rows, ov_std))
+                    placed = True
+                    break
+            if not placed:
+                grouped.append((excluded_ids, [(t_i, key, ov_rows, ov_std)]))
+
+        if not grouped:
+            return board_tag, va_start, va_stop, fold_preds, fold_gains
+
+        base_ds = lgb.Dataset(x_pre, params=params, free_raw_data=False).construct()
+        try:
+            for excl_ids, g_items in grouped:
+                if len(excl_ids) == 0:
+                    ds = base_ds
+                    sub_ds = None
+                    tr_ids_i32 = None
+                else:
+                    keep = np.ones(pre_end, dtype=bool)
+                    keep[excl_ids] = False
+                    tr_ids_i32 = np.flatnonzero(keep).astype(np.int32)
+                    del keep
+                    sub_ds = base_ds.subset(tr_ids_i32, params=params).construct()
+                    ds = sub_ds
+                try:
+                    for t_i, key, ov_rows, ov_std in g_items:
+                        if len(ov_rows):
+                            y_pre = y_base[t_i, :pre_end].copy()
+                            y_pre[ov_rows] = ov_std
+                            y_sel = y_pre if tr_ids_i32 is None else y_pre[tr_ids_i32]
+                            del y_pre
+                        else:
+                            y_sel = y_base[t_i, :pre_end] if tr_ids_i32 is None else y_base[t_i, :pre_end][tr_ids_i32]
+                        y_tr = np.clip(y_sel, -LABEL_CLIP_BP, LABEL_CLIP_BP)
+                        del y_sel
+                        ds.set_label(y_tr)
+                        del y_tr
+                        booster = lgb.train(params, ds, num_boost_round=num_boost_round)
+                        pred_std = _predict(booster, x_va)
+                        fold_preds[key] = pred_std * vol_base[t_i, va_start:va_stop]
+                        if is_oof_fold:
+                            fold_gains[key] = booster.feature_importance("gain").astype(np.float64)
+                        del booster
+                finally:
+                    if sub_ds is not None:
+                        del sub_ds
+                    if tr_ids_i32 is not None:
+                        del tr_ids_i32
+        finally:
+            del base_ds
+            gc.collect()
+
+        return board_tag, va_start, va_stop, fold_preds, fold_gains
     finally:
         for s_obj in (shm_x, shm_y, shm_vol):
             try:
@@ -1977,9 +2158,12 @@ def fit_multi_board_monthly_expanding_oof(
     *,
     min_warmup_blocks: int = 1,
     executor: ProcessPoolExecutor | None = None,
+    free_inputs_after_shm: bool = False,
 ) -> tuple[dict[str, dict[str, np.ndarray]], dict[str, dict[str, np.ndarray]]]:
-    """跨板 (`00` + `300`) 统一调度月度扩展折外 LightGBM 训练：
-    将两板全部活跃折合并入单一 LPT 进程池队列（按 `16×1t` 全核并行，对小折数或最大重折按买卖侧分拆消除尾部拖尾）。
+    """跨板/单板统一调度月度扩展折外 LightGBM 训练：
+    - 小规模场景 (`<= 3M` 行，如 16 日 pilot) 按 `16×1t` 全核单波并行；
+    - 大规模场景 (`> 3M` 行，如 425 日全期单板 18M 行) 自动切换为 `8×2t`（满载 16 核同时将并发 Dataset 峰值内存减半），
+      并在 `free_inputs_after_shm=True` 时于 SHM 拷贝后立即释放父进程中的 `x_mat`/`std`/`vol20` 消除双份驻留。
     """
     params = dict(lgb_params)
     params.setdefault("force_col_wise", True)
@@ -2009,6 +2193,7 @@ def fit_multi_board_monthly_expanding_oof(
     shms: list[shared_memory.SharedMemory] = []
     board_meta: dict[str, tuple[np.ndarray, list[str]]] = {}
     raw_fold_items: list[tuple[int, str, str, int, int, int, str, tuple[int, int], str, str, str, int, int, list[tuple[Any, ...]]]] = []
+    total_rows_all = 0
 
     try:
         for b_str, job in board_jobs.items():
@@ -2017,6 +2202,7 @@ def fit_multi_board_monthly_expanding_oof(
             x_mat = job["x_mat"]
             targets = job["targets"]
             n_rows, n_cols = x_mat.shape
+            total_rows_all += n_rows
             target_keys = list(targets.keys())
             n_targets = len(target_keys)
             preds_by_board[b_str] = {k: np.full(n_rows, np.nan, dtype=np.float64) for k in target_keys}
@@ -2043,9 +2229,14 @@ def fit_multi_board_monthly_expanding_oof(
             }
 
             x_contig = np.ascontiguousarray(x_mat)
+            x_shape = x_contig.shape
+            x_dtype_str = str(x_contig.dtype)
             shm_x = shared_memory.SharedMemory(create=True, size=max(1, x_contig.nbytes))
             shms.append(shm_x)
-            np.ndarray(x_contig.shape, dtype=x_contig.dtype, buffer=shm_x.buf)[:] = x_contig
+            np.ndarray(x_shape, dtype=x_contig.dtype, buffer=shm_x.buf)[:] = x_contig
+            del x_contig, x_mat
+            if free_inputs_after_shm and isinstance(job, dict):
+                job.pop("x_mat", None)
 
             y_nbytes = max(1, n_targets * n_rows * 8)
             shm_y = shared_memory.SharedMemory(create=True, size=y_nbytes)
@@ -2058,8 +2249,15 @@ def fit_multi_board_monthly_expanding_oof(
 
             for t_i, key in enumerate(target_keys):
                 lbl = targets[key]
+                assert lbl.standardized_label is not None and lbl.hist20d_slot_vol_bp is not None
                 y_view[t_i] = lbl.standardized_label
                 vol_view[t_i] = lbl.hist20d_slot_vol_bp
+                if free_inputs_after_shm and isinstance(lbl, _CompactCleanLabel):
+                    lbl.standardized_label = None
+                    lbl.hist20d_slot_vol_bp = None
+
+            if free_inputs_after_shm:
+                gc.collect()
 
             def _prep_block_overrides(block: Sequence[tuple[str, slice]]) -> tuple[int, str, str, int, int, int, str, tuple[int, int], str, str, str, int, int, list[tuple[Any, ...]]]:
                 first_day = block[0][0]
@@ -2083,8 +2281,8 @@ def fit_multi_board_monthly_expanding_oof(
                     va_start,
                     va_stop,
                     shm_x.name,
-                    x_contig.shape,
-                    str(x_contig.dtype),
+                    x_shape,
+                    x_dtype_str,
                     shm_y.name,
                     shm_vol.name,
                     n_targets,
@@ -2098,12 +2296,14 @@ def fit_multi_board_monthly_expanding_oof(
         if not raw_fold_items:
             return preds_by_board, gains_by_board
 
-        # 小折数场景按需对半（或在折数极少时四分）拆分填满 16 核单波并发；425 日全期对最重前 8 折按买卖侧对半拆分
         raw_fold_items.sort(key=lambda it: -it[0])
         total_folds = len(raw_fold_items)
-        fine_split = total_folds < total_threads
-        need_quad_split = fine_split and (2 * total_folds < total_threads)
-        split_top_k = total_folds if fine_split else min(8, total_folds // 4)
+        # 大样本单板 (> 3M 行，如 425 日 18M 行 17 折) 采用 8×2t（满载 16 核且不拆折重复构箱，并发内存减半）
+        high_mem_mode = total_rows_all > 3_000_000 and total_threads >= 8
+        target_workers = min(8, total_threads // 2) if high_mem_mode else min(16, total_threads)
+        fine_split = (not high_mem_mode) and (total_folds < target_workers)
+        need_quad_split = fine_split and (2 * total_folds < target_workers)
+        split_top_k = 0 if high_mem_mode else (total_folds if fine_split else min(8, total_folds // 4))
 
         task_specs: list[tuple[int, tuple[Any, ...]]] = []
         for rank_i, item in enumerate(raw_fold_items):
@@ -2160,7 +2360,7 @@ def fit_multi_board_monthly_expanding_oof(
                 ))
 
         task_specs.sort(key=lambda it: -it[0])
-        n_par = min(16, total_threads, len(task_specs))
+        n_par = min(target_workers, len(task_specs))
         per_worker_threads = max(1, total_threads // n_par)
         worker_params = dict(params, num_threads=per_worker_threads, force_col_wise=True)
 
@@ -5226,7 +5426,7 @@ def _evaluate_horizons_shm_parallel(
 
             tasks.sort(key=lambda it: -it[0])
             max_workers_cap = min(16, os.cpu_count() or 16)
-            max_in_flight_events = 28_000_000
+            max_in_flight_events = 16_000_000
             pending = list(tasks)
             in_flight_map: dict[Any, int] = {}
             in_flight_events = 0
@@ -5634,6 +5834,43 @@ def run_arm1a_clean_0935_baseline(
     return doc, raw_reports_by_h, prior_matrices
 
 
+def _read_linux_vm_hwm_mb() -> float | None:
+    """读取当前进程在 Linux `/proc/self/status` 中的 VmHWM 峰值常驻内存（MiB），非 Linux 返回 None。"""
+    status_p = Path("/proc/self/status")
+    if not status_p.is_file():
+        return None
+    try:
+        for line in status_p.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if line.startswith("VmHWM:"):
+                parts = line.split()
+                if len(parts) >= 2:
+                    return round(float(parts[1]) / 1024.0, 2)
+    except Exception:
+        return None
+    return None
+
+
+def _release_heavy_tensors_post_extract(tensors: LoadedXsheMarketTensors) -> None:
+    """Arm 1B 特征提取结束后释放仅用于特征构造的 3D/4D 张量与 szse344 原始矩阵。"""
+    tensors.mu20_amt_1m = np.empty((0, 0, 0), dtype=np.float32)
+    tensors.sd20_amt_1m = np.empty((0, 0, 0), dtype=np.float32)
+    tensors.l2_inc = np.empty((0, 0, 0, 0), dtype=np.int32)
+    tensors.szse344_by_day.clear()
+    gc.collect()
+
+
+def _release_remaining_tensors_pre_eval(tensors: LoadedXsheMarketTensors) -> None:
+    """事件打包完成后、双锚评估启动前释放全部日内行情与 F5 查表大张量，保留 `days`/`oof_days`/`codes`。"""
+    tensors.close_1m = np.empty((0, 0, 0), dtype=np.float32)
+    tensors.low_1m = np.empty((0, 0, 0), dtype=np.float32)
+    tensors.high_1m = np.empty((0, 0, 0), dtype=np.float32)
+    tensors.vol_1m = np.empty((0, 0, 0), dtype=np.float32)
+    tensors.amt_1m = np.empty((0, 0, 0), dtype=np.float32)
+    tensors.same_day_f5_sell_min = None
+    tensors.same_day_f5_buy_min = None
+    gc.collect()
+
+
 def run_arm1b_fullday_multiclock_wakeup(
     tensors: LoadedXsheMarketTensors,
     spread_table: Stage0HalfSpreadTable,
@@ -5644,11 +5881,14 @@ def run_arm1b_fullday_multiclock_wakeup(
     *,
     min_warmup_blocks: int = 2,
     clean_label_executor: ProcessPoolExecutor | None = None,
+    board_by_board: bool | None = None,
+    release_tensors: bool = False,
 ) -> tuple[dict[str, Any], dict[str, dict[str, DualAnchorReport]]]:
     """运行实验臂 Arm 1B（深市全天 16 截点 + 单股事前异常唤醒多源异构模型）。
 
-    B1 12 线程并发单遍矩阵化提取两板特征，R1-2 严格按 `grid_00..15` 与 `wake_00..15` 分桶隔离调用冻结 `compute_clean_label`，
-    R1-1 共享单板整数截面布局并在跨折 F5 边界日重算 OLS 残差与 20 日波动率，B2..B5 跨板 `16×1t` LPT 并发训练与 16 核双锚评估。
+    - B1 16 线程单遍矩阵化提取两板特征，R1-2 按 `grid_00..15` 与 `wake_00..15` 分桶隔离；
+    - 全期大样本 (`> 3M` 行) 按板串行流式完成 `clean_label -> 边界预缓存与源缓冲释放 -> 8×2t LightGBM -> PAVA -> 仅对触发 OOF 解析并打包事件`，
+      彻底消除双板 SHM 同驻、`<U10` 字符串矩阵与全量 `qf_oof_by_h` 缓存导致的峰值内存膨胀。
     """
     through_date = max(tensors.days)
     oof_dates = tensors.oof_days
@@ -5686,19 +5926,25 @@ def run_arm1b_fullday_multiclock_wakeup(
                 bp["x_f32"].append(part["x_f32"])
     del day_results_1b
 
+    if release_tensors:
+        _release_heavy_tensors_post_extract(tensors)
+
     row_stats = {
         "00": {"dev_grid_16": 0, "dev_wakeup": 0, "oof_grid_16": 0, "oof_wakeup": 0},
         "300": {"dev_grid_16": 0, "dev_wakeup": 0, "oof_grid_16": 0, "oof_wakeup": 0},
     }
     days_str_arr = np.asarray(tensors.days, dtype="<U10")
+    total_1b_rows = sum(sum(len(a) for a in board_parts[b]["day_i"]) for b in XSHE_BOARDS)
+    use_board_by_board = (total_1b_rows > 3_000_000) if board_by_board is None else bool(board_by_board)
 
-    board_jobs_1b: dict[str, dict[str, Any]] = {}
-    board_state_1b: dict[str, dict[str, Any]] = {}
+    gain_share_primary: dict[str, dict[str, float]] = {}
+    ic_by_h: dict[str, dict[str, Any]] = {h: {} for h in HORIZON_KEYS}
+    event_parts_by_h: dict[str, list[dict[str, np.ndarray]]] = {h: [] for h in HORIZON_KEYS}
 
-    for b_str in XSHE_BOARDS:
+    def _prepare_board(b_str: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
         bp = board_parts.pop(b_str)
         if not bp["day_i"]:
-            continue
+            return None
         b_day_i = np.concatenate(bp["day_i"])
         b_code_j = np.concatenate(bp["code_j"])
         b_m_in = np.concatenate(bp["m_in"])
@@ -5720,13 +5966,13 @@ def run_arm1b_fullday_multiclock_wakeup(
         b_ind_id = tensors.ind_code_idx[b_day_i, b_code_j]
         b_log_mcap = np.log10(1.0 + np.maximum(tensors.lag_mcap[b_day_i, b_code_j], 0.0))
 
-        # B4: 入场向量仅提取 1 次 + 5 线程并发解析 5 个持有期退出盘口与 O(1) F5 清算点
+        # B4 + 紧凑流式清洗：入场向量提取 1 次，退出向量按波次按需解析并在单波次结束后立即释放（零全量 qf 驻留）
         entry_cache = resolve_entry_vectors(tensors, spread_table, b_day_i, b_code_j, b_m_in)
         hs_prior = entry_cache["prior_half_spread_bp"]
         m_out_by_h = {h_key: _EXIT_MINUTE_LUT[h_key][b_m_in] for h_key in HORIZON_KEYS}
 
-        def _resolve_h_1b(h_key: str) -> tuple[str, dict[str, np.ndarray]]:
-            return h_key, resolve_exit_and_f5_vectors(
+        def _resolve_h_on_demand(h_key: str) -> dict[str, np.ndarray]:
+            return resolve_exit_and_f5_vectors(
                 tensors,
                 spread_table,
                 b_day_i,
@@ -5736,10 +5982,6 @@ def run_arm1b_fullday_multiclock_wakeup(
                 entry_cache=entry_cache,
             )
 
-        with ThreadPoolExecutor(max_workers=len(HORIZON_KEYS)) as res_pool:
-            qf_by_h = dict(res_pool.map(_resolve_h_1b, HORIZON_KEYS))
-
-        # B3: SharedMemory + 预 fork 多进程池分桶调用冻结 eval_kernel.compute_clean_label（含 14:56 重叠桶无损复用）
         targets_b = _compute_board_clean_labels_shm(
             day_idx=b_day_i,
             ind_id=b_ind_id,
@@ -5748,171 +5990,215 @@ def run_arm1b_fullday_multiclock_wakeup(
             days_tuple=tensors.days,
             ind_vocab_tuple=tensors.ind_vocab,
             entry_cache=entry_cache,
-            qf_by_h=qf_by_h,
+            qf_by_h=None,
             through_date=through_date,
             dates_shared=b_dates,
             slot_keys_shared=b_slot_keys,
             executor=clean_label_executor,
             m_out_by_h=m_out_by_h,
+            compact=True,
+            resolve_horizon_fn=_resolve_h_on_demand,
         )
+        del m_out_by_h, entry_cache, b_slot_keys
 
-        # 仅保留 OOF 切片供后续事件构造，及时释放非 OOF 退出报价缓存压低峰值内存
-        qf_oof_by_h = {
-            h_key: {k: v[b_oof_idx] for k, v in qf_by_h[h_key].items() if not k.startswith("_")}
-            for h_key in HORIZON_KEYS
-        }
-        m_out_oof_by_h = {h_key: m_out_by_h[h_key][b_oof_idx] for h_key in HORIZON_KEYS}
-        del qf_by_h, m_out_by_h, entry_cache
-
-        # R1-1: 单板共享纯整数截面索引 + 跨折 F5 边界重算索引
+        # R1-1: 预缓存全部月度折跨折 F5 边界覆写后立刻释放 gross_clean_bp / mat_code / layout 等重缓冲
         b_layout = build_board_section_layout(b_day_i, b_bucket_id, tensors.days, BUCKET_SLOT_KEYS)
-        fold_idx_b = {
-            t_name: CleanLabelFoldIndex(lbl, log_mcap=b_log_mcap, industry_codes=b_ind_id, layout=b_layout)
-            for t_name, lbl in targets_b.items()
-        }
+        all_fold_first_days = [blk[0][0] for blk in folds(b_dates)]
+        fold_idx_b: dict[str, CleanLabelFoldIndex] = {}
+        for t_name, lbl in targets_b.items():
+            f_idx = CleanLabelFoldIndex(lbl, log_mcap=b_log_mcap, industry_codes=b_ind_id, layout=b_layout)
+            f_idx.precache_and_release_source_arrays(all_fold_first_days)
+            fold_idx_b[t_name] = f_idx
 
-        board_jobs_1b[b_str] = {
+        day_i_oof = b_day_i[b_oof_idx].copy()
+        code_j_oof = b_code_j[b_oof_idx].copy()
+        m_in_oof = b_m_in[b_oof_idx].copy()
+        is_wake_oof = b_is_wake[b_oof_idx].copy()
+        del b_layout, b_log_mcap, b_ind_id, b_bucket_id, b_day_i, b_code_j, b_m_in, b_is_wake, b_oof_mask
+        gc.collect()
+
+        job_b: dict[str, Any] = {
             "dates": b_dates,
             "x_mat": b_x,
             "targets": targets_b,
-            "log_mcap": b_log_mcap,
-            "industry_codes": b_ind_id,
             "fold_indices": fold_idx_b,
         }
-        board_state_1b[b_str] = {
+        state_b: dict[str, Any] = {
             "dates": b_dates,
             "oof_idx": b_oof_idx,
-            "day_i_oof": b_day_i[b_oof_idx],
-            "code_j_oof": b_code_j[b_oof_idx],
-            "m_in_oof": b_m_in[b_oof_idx],
-            "is_wake_oof": b_is_wake[b_oof_idx],
+            "day_i_oof": day_i_oof,
+            "code_j_oof": code_j_oof,
+            "m_in_oof": m_in_oof,
+            "is_wake_oof": is_wake_oof,
             "hs_prior": hs_prior,
             "targets": targets_b,
             "fold_indices": fold_idx_b,
-            "qf_oof_by_h": qf_oof_by_h,
-            "m_out_oof_by_h": m_out_oof_by_h,
             "day_slices": build_day_slices(b_dates, oof_dates),
         }
+        return job_b, state_b
 
-    # B2: 跨板 (00 + 300) 合并 LPT 16×1t 并发训练 Arm 1B
-    preds_by_board_1b, gains_by_board_1b = fit_multi_board_monthly_expanding_oof(
-        board_jobs_1b,
-        lgb_params,
-        lgb_rounds,
-        min_warmup_blocks=min_warmup_blocks,
-        executor=clean_label_executor,
-    )
-    del board_jobs_1b
-
-    gain_share_primary: dict[str, dict[str, float]] = {}
-    for b_str in board_state_1b:
+    def _finalize_board(
+        b_str: str,
+        st: dict[str, Any],
+        preds_b: dict[str, np.ndarray],
+        gains_b: dict[str, np.ndarray],
+    ) -> None:
         for s in SIDES:
-            g_vec = gains_by_board_1b[b_str][f"{PRIMARY_LEDGER_HORIZON}__{s}"]
+            g_vec = gains_b[f"{PRIMARY_LEDGER_HORIZON}__{s}"]
             g_tot = float(np.sum(g_vec))
             gain_share_primary[f"{b_str}_{s}"] = {
                 fname: float(val / g_tot) if g_tot > 0 else 0.0
                 for fname, val in zip(ARM1B_FEATURES, g_vec)
             }
-    del gains_by_board_1b
 
-    # B5: 10 线程并发执行两板在线因果 PAVA 校准与折外 RankIC
-    ic_by_h: dict[str, dict[str, Any]] = {h: {} for h in HORIZON_KEYS}
-    net_edge_oof_map: dict[tuple[str, str, str], np.ndarray] = {}
-    pava_jobs_1b = [
-        (b_str, h_key, s)
-        for b_str in board_state_1b
-        for h_key in HORIZON_KEYS
-        for s in SIDES
-    ]
+        pava_jobs = [(h_key, s) for h_key in HORIZON_KEYS for s in SIDES]
+        net_edge_oof_b: dict[tuple[str, str], np.ndarray] = {}
 
-    def _pava_and_ic_1b(item: tuple[str, str, str]) -> tuple[str, str, str, np.ndarray, dict[str, Any]]:
-        b_str, h_key, s = item
-        st = board_state_1b[b_str]
-        t_name = f"{h_key}__{s}"
-        lbl = st["targets"][t_name]
-        raw_s = preds_by_board_1b[b_str][t_name]
-        _, net_e = calibrate_online_pava_and_net_edge(
-            st["dates"],
-            lbl.maturity_dates,
-            raw_s,
-            lbl.residual_bp,
-            st["hs_prior"],
-            fold_index=st["fold_indices"][t_name],
-        )
-        ic_st = compute_oof_daily_rank_ic_hac(
-            st["dates"],
-            oof_dates,
-            raw_s,
-            lbl.residual_bp,
-            day_slices=st["day_slices"],
-        )
-        return b_str, h_key, s, net_e[st["oof_idx"]], ic_st
+        def _pava_and_ic_one(item: tuple[str, str]) -> tuple[str, str, np.ndarray, dict[str, Any]]:
+            h_key, s = item
+            t_name = f"{h_key}__{s}"
+            lbl = st["targets"][t_name]
+            raw_s = preds_b[t_name]
+            _, net_e = calibrate_online_pava_and_net_edge(
+                st["dates"],
+                None,
+                raw_s,
+                lbl.residual_bp,
+                st["hs_prior"],
+                fold_index=st["fold_indices"][t_name],
+            )
+            ic_st = compute_oof_daily_rank_ic_hac(
+                st["dates"],
+                oof_dates,
+                raw_s,
+                lbl.residual_bp,
+                day_slices=st["day_slices"],
+            )
+            return h_key, s, net_e[st["oof_idx"]], ic_st
 
-    with ThreadPoolExecutor(max_workers=min(16, max(1, len(pava_jobs_1b)))) as pava_pool:
-        for b_str, h_key, s, net_e_oof, ic_st in pava_pool.map(_pava_and_ic_1b, pava_jobs_1b):
-            net_edge_oof_map[(b_str, h_key, s)] = net_e_oof
-            ic_by_h[h_key][f"{b_str}_{s}"] = ic_st
-    del preds_by_board_1b
+        with ThreadPoolExecutor(max_workers=min(10, len(pava_jobs))) as pava_pool:
+            for h_key, s, net_e_oof, ic_st in pava_pool.map(_pava_and_ic_one, pava_jobs):
+                net_edge_oof_b[(h_key, s)] = net_e_oof
+                ic_by_h[h_key][f"{b_str}_{s}"] = ic_st
 
-    # 释放训练标签与边界索引后，每板仅对全持有期触发并集计算 1 次事前 20 日 3m 流动性中位数（消除 5× 重复计算）
-    for st in board_state_1b.values():
         st.pop("targets", None)
         st.pop("fold_indices", None)
         st.pop("hs_prior", None)
+        st.pop("dates", None)
+        st.pop("day_slices", None)
+        preds_b.clear()
 
-    def _compute_board_oof_liq(b_str: str) -> tuple[str, np.ndarray]:
-        st = board_state_1b[b_str]
+        # 仅对 PAVA 净边际 > 0 的折外触发并集解析盘口、F5 与 20 日 3m 流动性中位数（省去 80% 无关行内存）
         n_oof_b = len(st["day_i_oof"])
-        liq_full = np.zeros(n_oof_b, dtype=np.float64)
-        if n_oof_b == 0:
-            return b_str, liq_full
         any_trig = np.zeros(n_oof_b, dtype=bool)
         for h_key in HORIZON_KEYS:
             for s in SIDES:
-                ne = net_edge_oof_map[(b_str, h_key, s)]
+                ne = net_edge_oof_b[(h_key, s)]
                 any_trig |= np.isfinite(ne) & (ne > 0.0)
-        trig_idx = np.flatnonzero(any_trig)
-        if len(trig_idx):
-            liq_full[trig_idx] = compute_prior_20d_3m_turnover_median_for_events(
-                tensors.amt_1m,
-                tensors.lag_amount,
-                st["day_i_oof"][trig_idx],
-                st["code_j_oof"][trig_idx],
-                st["m_in_oof"][trig_idx],
+        trig_rel = np.flatnonzero(any_trig)
+
+        if not len(trig_rel):
+            empty_cols = {name: np.empty(0, dtype=dt) for name, dt in _EVENT_ARRAY_SPECS}
+            for h_key in HORIZON_KEYS:
+                event_parts_by_h[h_key].append(empty_cols)
+            st.clear()
+            gc.collect()
+            return
+
+        d_trig = st["day_i_oof"][trig_rel]
+        c_trig = st["code_j_oof"][trig_rel]
+        m_trig = st["m_in_oof"][trig_rel]
+        w_trig = st["is_wake_oof"][trig_rel]
+        st.clear()
+
+        entry_trig = resolve_entry_vectors(tensors, spread_table, d_trig, c_trig, m_trig)
+        liq_trig = compute_prior_20d_3m_turnover_median_for_events(
+            tensors.amt_1m, tensors.lag_amount, d_trig, c_trig, m_trig
+        )
+
+        def _pack_h_trig(h_key: str) -> tuple[str, dict[str, np.ndarray]]:
+            m_out_t = _EXIT_MINUTE_LUT[h_key][m_trig]
+            qf_t = resolve_exit_and_f5_vectors(
+                tensors, spread_table, d_trig, c_trig, m_trig, m_out_t, entry_cache=entry_trig
             )
-        return b_str, liq_full
+            arrs = _pack_events_arrays_for_block(
+                tensors=tensors,
+                oof_set=oof_set,
+                day_idx=d_trig,
+                code_idx=c_trig,
+                m_in_arr=m_trig,
+                m_out_arr=m_out_t,
+                qf=qf_t,
+                net_edge_buy=net_edge_oof_b[(h_key, "buy")][trig_rel],
+                net_edge_sell=net_edge_oof_b[(h_key, "sell")][trig_rel],
+                is_wakeup_arr=w_trig,
+                precomputed_liq=liq_trig,
+            )
+            return h_key, arrs
 
-    with ThreadPoolExecutor(max_workers=max(1, len(board_state_1b))) as liq_pool:
-        liq_oof_by_board = dict(liq_pool.map(_compute_board_oof_liq, list(board_state_1b.keys())))
+        with ThreadPoolExecutor(max_workers=len(HORIZON_KEYS)) as pack_pool:
+            for h_key, arrs in pack_pool.map(_pack_h_trig, HORIZON_KEYS):
+                event_parts_by_h[h_key].append(arrs)
 
-    def _pack_1b_h(h_key: str) -> tuple[str, dict[str, np.ndarray]]:
-        parts = []
+        del entry_trig, liq_trig, d_trig, c_trig, m_trig, w_trig, net_edge_oof_b
+        gc.collect()
+
+    if use_board_by_board:
+        for b_str in XSHE_BOARDS:
+            prep = _prepare_board(b_str)
+            if prep is None:
+                continue
+            job_b, state_b = prep
+            preds_map, gains_map = fit_multi_board_monthly_expanding_oof(
+                {b_str: job_b},
+                lgb_params,
+                lgb_rounds,
+                min_warmup_blocks=min_warmup_blocks,
+                executor=clean_label_executor,
+                free_inputs_after_shm=True,
+            )
+            del job_b
+            _finalize_board(b_str, state_b, preds_map.pop(b_str), gains_map.pop(b_str))
+            del preds_map, gains_map
+            gc.collect()
+    else:
+        board_jobs_1b: dict[str, dict[str, Any]] = {}
+        board_state_1b: dict[str, dict[str, Any]] = {}
+        for b_str in XSHE_BOARDS:
+            prep = _prepare_board(b_str)
+            if prep is None:
+                continue
+            board_jobs_1b[b_str], board_state_1b[b_str] = prep
+
+        preds_by_board_1b, gains_by_board_1b = fit_multi_board_monthly_expanding_oof(
+            board_jobs_1b,
+            lgb_params,
+            lgb_rounds,
+            min_warmup_blocks=min_warmup_blocks,
+            executor=clean_label_executor,
+            free_inputs_after_shm=True,
+        )
+        del board_jobs_1b
+
         for b_str in XSHE_BOARDS:
             if b_str not in board_state_1b:
                 continue
-            st = board_state_1b[b_str]
-            parts.append(
-                _pack_events_arrays_for_block(
-                    tensors=tensors,
-                    oof_set=oof_set,
-                    day_idx=st["day_i_oof"],
-                    code_idx=st["code_j_oof"],
-                    m_in_arr=st["m_in_oof"],
-                    m_out_arr=st["m_out_oof_by_h"][h_key],
-                    qf=st["qf_oof_by_h"][h_key],
-                    net_edge_buy=net_edge_oof_map[(b_str, h_key, "buy")],
-                    net_edge_sell=net_edge_oof_map[(b_str, h_key, "sell")],
-                    is_wakeup_arr=st["is_wake_oof"],
-                    precomputed_liq=liq_oof_by_board[b_str],
-                )
+            _finalize_board(
+                b_str,
+                board_state_1b.pop(b_str),
+                preds_by_board_1b.pop(b_str),
+                gains_by_board_1b.pop(b_str),
             )
-        return h_key, _concat_event_array_dicts(parts)
+        del board_state_1b, preds_by_board_1b, gains_by_board_1b
+        gc.collect()
 
-    with ThreadPoolExecutor(max_workers=len(HORIZON_KEYS)) as pack_pool:
-        event_arrays_by_h = dict(pack_pool.map(_pack_1b_h, HORIZON_KEYS))
-    del board_state_1b, net_edge_oof_map, liq_oof_by_board
+    event_arrays_by_h = {h_key: _concat_event_array_dicts(event_parts_by_h[h_key]) for h_key in HORIZON_KEYS}
+    del event_parts_by_h
 
-    # B5: 16 核满载 SharedMemory 零 Pickle 并行执行 5 个持有期全部分片双锚点评估
+    if release_tensors:
+        _release_remaining_tensors_pre_eval(tensors)
+
+    # B5: 16 核内存有界 SharedMemory 零 Pickle 并行执行 5 个持有期全部分片双锚点评估
     horizons_doc, raw_reports_by_h = _evaluate_horizons_shm_parallel(
         event_arrays_by_h,
         days_tuple=tensors.days,
@@ -5924,6 +6210,7 @@ def run_arm1b_fullday_multiclock_wakeup(
         executor=clean_label_executor,
     )
     del event_arrays_by_h
+    gc.collect()
     for h_key in HORIZON_KEYS:
         horizons_doc[h_key]["horizon_label"] = ARM1B_HORIZON_DISPLAY[h_key]
         horizons_doc[h_key]["oof_cross_sectional_rank_ic"] = ic_by_h[h_key]
@@ -6103,6 +6390,16 @@ def execute_wave1_xshe_pipeline(
     spread_table = Stage0HalfSpreadTable.from_stage0_book_json(book_doc)
     catalog = DevSealedCatalog(max_date=DEV_MAX_DATE, manifest_path=catalog_manifest_path)
 
+    # 注册 SIGTERM 优雅退出处理，确保收尾 finally 中的 SharedMemory close/unlink 必执行
+    prev_sigterm = None
+    if hasattr(signal, "SIGTERM"):
+        def _on_sigterm(_signum: int, _frame: Any) -> None:
+            raise SystemExit(143)
+        try:
+            prev_sigterm = signal.signal(signal.SIGTERM, _on_sigterm)
+        except Exception:
+            prev_sigterm = None
+
     # B3: 在分配大张量及调用 LightGBM/OpenMP 前预创建多进程池并钳制工兵 BLAS 线程为 1，pilot_gate 与 full 统一启用
     n_pool_workers = min(16, os.cpu_count() or 4)
     clean_pool = (
@@ -6167,6 +6464,12 @@ def execute_wave1_xshe_pipeline(
         arm1a_doc["frozen_identities"] = identities
         arm1a_seconds = time.perf_counter() - t_1a_start
 
+        # Arm 1B 仅使用 szse344_by_day 中的证券下标，立刻释放 344 维原始 float32 矩阵 (-1.7 GB)
+        for d_k in list(tensors.szse344_by_day.keys()):
+            c_idx_k, _ = tensors.szse344_by_day[d_k]
+            tensors.szse344_by_day[d_k] = (c_idx_k, np.empty((0, 0), dtype=np.float32))
+        gc.collect()
+
         t_1b_start = time.perf_counter()
         arm1b_doc, arm1b_raw = run_arm1b_fullday_multiclock_wakeup(
             tensors,
@@ -6177,14 +6480,23 @@ def execute_wave1_xshe_pipeline(
             arm1b_rounds,
             min_warmup_blocks=2,
             clean_label_executor=clean_pool,
+            release_tensors=True,
         )
         arm1b_doc["frozen_identities"] = identities
         arm1b_seconds = time.perf_counter() - t_1b_start
+        del arm1a_priors
+        gc.collect()
     finally:
         if clean_pool is not None:
             clean_pool.shutdown(wait=True)
+        if prev_sigterm is not None and hasattr(signal, "SIGTERM"):
+            try:
+                signal.signal(signal.SIGTERM, prev_sigterm)
+            except Exception:
+                pass
         shutil.rmtree(out_dir / "_scratch", ignore_errors=True)
 
+    parent_vm_hwm_mb = _read_linux_vm_hwm_mb()
     if mode == "pilot_gate":
         scale_days = 425.0 / max(1, len(tensors.days))
         proj_io_s = (
@@ -6210,6 +6522,7 @@ def execute_wave1_xshe_pipeline(
             "elapsed_wall_seconds": round(time.perf_counter() - t0, 3),
             "projected_full_425d_seconds": round(proj_seconds, 3),
             "speed_gate_ceiling_seconds": ceiling,
+            "parent_vm_hwm_mb": parent_vm_hwm_mb,
             "pool_workers": n_pool_workers if os.name == "posix" else 1,
             "clock_and_delivery_contract": clock_and_delivery_contract_doc(),
             "causal_invariance_passed": True,
@@ -6237,6 +6550,7 @@ def execute_wave1_xshe_pipeline(
         "arm1a_seconds": round(arm1a_seconds, 3),
         "arm1b_seconds": round(arm1b_seconds, 3),
         "total_wall_seconds": round(time.perf_counter() - t0, 3),
+        "parent_vm_hwm_mb": parent_vm_hwm_mb,
     }
     assert_zero_security_codes(paired_doc)
 

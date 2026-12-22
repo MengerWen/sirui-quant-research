@@ -38,7 +38,9 @@ from research.t0_eval_fixture.wave1_xshe import (
     LoadedXsheMarketTensors,
     Stage0HalfSpreadTable,
     _build_events_for_horizon,
+    _CompactCleanLabel,
     _compute_arm1b_slot_matrix,
+    _compute_board_clean_labels_shm,
     _compute_clean_label_bucket_exact,
     _evaluate_arm_bundle,
     _evaluate_horizons_shm_parallel,
@@ -1274,3 +1276,151 @@ def test_compute_clean_label_bucket_exact_matches_frozen_kernel_zero_ulp():
         assert std_lbl.tobytes() == ref.standardized_label.tobytes()
         np.testing.assert_array_equal(mat_c, ref_mc)
         np.testing.assert_array_equal(f5_def, ref.f5_deferred)
+
+
+def test_compact_board_by_board_and_buffer_release_bit_exact():
+    """验证紧凑 `_CompactCleanLabel`、边界覆写预缓存后释放源缓冲、按板串行执行及张量释放与常规路径逐位一致。"""
+    tensors_a, _ = _build_synthetic_xshe_tensors()
+    tensors_b, _ = _build_synthetic_xshe_tensors()
+    book_doc = _synthetic_stage0_book()
+    sp_tbl = Stage0HalfSpreadTable.from_stage0_book_json(book_doc)
+    book_depth = BookDepthTable.from_stage0_book_json(book_doc)
+
+    lgb_params = {
+        "objective": "regression",
+        "learning_rate": 0.1,
+        "num_leaves": 7,
+        "max_depth": 3,
+        "min_data_in_leaf": 5,
+        "max_bin": 31,
+        "seed": 20261224,
+        "deterministic": True,
+        "force_col_wise": True,
+        "verbosity": -1,
+        "num_threads": 1,
+    }
+    _, _, priors_a = run_arm1a_clean_0935_baseline(
+        tensors_a, sp_tbl, book_depth, lgb_params, 10, min_warmup_blocks=1
+    )
+    _, _, priors_b = run_arm1a_clean_0935_baseline(
+        tensors_b, sp_tbl, book_depth, lgb_params, 10, min_warmup_blocks=1
+    )
+
+    doc_joint, _ = run_arm1b_fullday_multiclock_wakeup(
+        tensors_a, sp_tbl, book_depth, priors_a, lgb_params, 10,
+        min_warmup_blocks=1, board_by_board=False, release_tensors=False,
+    )
+    doc_serial, _ = run_arm1b_fullday_multiclock_wakeup(
+        tensors_b, sp_tbl, book_depth, priors_b, lgb_params, 10,
+        min_warmup_blocks=1, board_by_board=True, release_tensors=True,
+    )
+
+    assert doc_serial == doc_joint
+    # 验证 release_tensors=True 已实际释放大张量并保留日历/股票元数据
+    assert tensors_b.close_1m.size == 0
+    assert tensors_b.amt_1m.size == 0
+    assert tensors_b.mu20_amt_1m.size == 0
+    assert tensors_b.l2_inc.size == 0
+    assert len(tensors_b.szse344_by_day) == 0
+    assert len(tensors_b.days) == len(tensors_a.days)
+    assert len(tensors_b.oof_days) == len(tensors_a.oof_days)
+
+
+def test_shm_cleanup_zero_leaks_on_normal_and_error(monkeypatch):
+    """验证 SharedMemory 在正常执行与异常中断路径下均严格执行 close+unlink，零残留泄露。"""
+    import os
+    from multiprocessing import shared_memory
+    import research.t0_eval_fixture.wave1_xshe as w
+
+    created_names: set[str] = set()
+    unlinked_names: set[str] = set()
+    closed_names: set[str] = set()
+    orig_shm = shared_memory.SharedMemory
+
+    class _TrackedSHM(orig_shm):
+        def __init__(self, name=None, create=False, size=0):
+            super().__init__(name=name, create=create, size=size)
+            if create:
+                created_names.add(self.name)
+
+        def close(self):
+            closed_names.add(self.name)
+            return super().close()
+
+        def unlink(self):
+            unlinked_names.add(self.name)
+            return super().unlink()
+
+    monkeypatch.setattr(w.shared_memory, "SharedMemory", _TrackedSHM)
+
+    # 1) 测试 _pack_event_columns_into_single_shm + _evaluate_horizons_shm_parallel 在 POSIX/非POSIX 下零残留
+    tensors, _ = _build_synthetic_xshe_tensors()
+    book_doc = _synthetic_stage0_book()
+    sp_tbl = Stage0HalfSpreadTable.from_stage0_book_json(book_doc)
+    n_c = len(tensors.codes)
+    day_idx = np.repeat(np.arange(len(tensors.days), dtype=np.int32), n_c)
+    code_idx = np.tile(np.arange(n_c, dtype=np.int32), len(tensors.days))
+    m_in = np.full(len(day_idx), IDX_0935, dtype=np.int32)
+    m_out = np.full(len(day_idx), exit_minute_for_horizon(IDX_0935, "session_end"), dtype=np.int32)
+    ec = resolve_entry_vectors(tensors, sp_tbl, day_idx, code_idx, m_in)
+    qf = resolve_exit_and_f5_vectors(tensors, sp_tbl, day_idx, code_idx, m_in, m_out, entry_cache=ec)
+    cols = _pack_events_arrays_for_block(
+        tensors=tensors,
+        oof_set=set(tensors.oof_days),
+        day_idx=day_idx,
+        code_idx=code_idx,
+        m_in_arr=m_in,
+        m_out_arr=m_out,
+        qf=qf,
+        net_edge_buy=np.full(len(day_idx), 10.0),
+        net_edge_sell=np.full(len(day_idx), -5.0),
+    )
+    shm_obj, _ = w._pack_event_columns_into_single_shm(cols)
+    try:
+        assert shm_obj.name in created_names
+    finally:
+        shm_obj.close()
+        shm_obj.unlink()
+    assert created_names == unlinked_names
+    assert created_names.issubset(closed_names)
+
+    # 2) 验证 fit_multi_board_monthly_expanding_oof 在工兵抛异常时仍彻底 close+unlink 全部 SHM
+    if os.name == "posix":
+        class _BoomExecutor:
+            def submit(self, fn, *args, **kwargs):
+                raise RuntimeError("simulated worker boom")
+
+        n = 64
+        dates = np.asarray(
+            [tensors.days[i // 8] for i in range(n)],
+            dtype="<U10",
+        )
+        x_mat = np.ones((n, 4), dtype=np.float32)
+        lbl = _CompactCleanLabel(
+            dates=dates,
+            slot_keys=np.full(n, "grid_01", dtype=object),
+            side="buy",
+            residual_bp=np.zeros(n, dtype=np.float64),
+            hist20d_slot_vol_bp=np.full(n, 100.0, dtype=np.float64),
+            standardized_label=np.zeros(n, dtype=np.float64),
+            gross_clean_bp=np.zeros(n, dtype=np.float64),
+            mat_code=np.array([i // 8 for i in range(n)], dtype=np.int16),
+            f5_deferred=np.zeros(n, dtype=bool),
+            days_tuple=tensors.days,
+            kernel_sha256=eval_kernel_sha256(),
+        )
+        before_cnt = len(created_names)
+        with pytest.raises(RuntimeError, match="simulated worker boom"):
+            fit_multi_board_monthly_expanding_oof(
+                {"00": {"dates": dates, "x_mat": x_mat, "targets": {"session_end__buy": lbl}}},
+                {"objective": "regression", "num_threads": 4, "force_col_wise": True},
+                5,
+                min_warmup_blocks=1,
+                executor=_BoomExecutor(),
+                free_inputs_after_shm=True,
+            )
+        assert len(created_names) == before_cnt + 3
+        assert created_names == unlinked_names
+        assert created_names.issubset(closed_names)
+        assert lbl.standardized_label is None
+        assert lbl.hist20d_slot_vol_bp is None
