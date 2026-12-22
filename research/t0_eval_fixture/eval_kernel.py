@@ -85,6 +85,18 @@ class CausalLeakageError(ValueError):
     """时间戳因果违约、未来截断不一致或未来信息投毒泄漏异常。"""
 
 
+class AsymmetricBaselineError(ValueError):
+    """稻草人基线违约：非门控专题实验在基线与实验臂之间使用了不对等的选股或正边际过滤参数。"""
+
+
+class DilutionParadoxError(ValueError):
+    """边际稀释悖论违约：扩时点或扩覆盖实验误用单笔算术均值作为淘汰或熔断指标。"""
+
+
+class CrossSectionalVolMisuseError(ValueError):
+    """波动率错配违约：用全市场同一横截面常数标准差替代个股自身事前波动率还原单票 bp 过成本门槛。"""
+
+
 class StagnationCircuitBreakerError(RuntimeError):
     """同一假说族连续两波 95% 置信下限 <= 0 触发停滞熔断。"""
 
@@ -603,6 +615,162 @@ def compute_clean_label(
     )
 
 
+def compute_stock_ex_ante_vol_bp(
+    *,
+    dates: Sequence[str] | np.ndarray,
+    codes: Sequence[str] | np.ndarray,
+    gross_clean_bp: Sequence[float] | np.ndarray,
+    maturity_dates: Sequence[str] | np.ndarray,
+    slot_keys: Sequence[str] | np.ndarray | None = None,
+    lookback_days: int = 20,
+    prior_shrinkage_obs: float = 2.0,
+    initial_vol_bp: float = 100.0,
+    vol_floor_bp: float = 3.0,
+) -> np.ndarray:
+    """严格事前个股×时段波动率估计器（经验贝叶斯向同槽位历史截面先验收缩，零跨日未成熟 F5 泄漏）：
+    解决用全截面常数标准差同时乘在低波银行股与高弹性题材股上造成的成本门槛错配。
+    """
+    if lookback_days < 1 or prior_shrinkage_obs < 0.0 or initial_vol_bp <= 0.0 or vol_floor_bp <= 0.0:
+        raise ValueError("个股事前波动率超参必须合法为正")
+    d_arr = np.asarray([dev(str(d)) for d in dates], dtype=object)
+    n = len(d_arr)
+    if n == 0:
+        raise ValueError("输入不能为空")
+    c_arr = np.asarray([str(c).strip() for c in codes], dtype=object)
+    s_arr = (
+        np.full(n, "default_slot", dtype=object)
+        if slot_keys is None
+        else np.asarray([str(s) for s in slot_keys], dtype=object)
+    )
+    y_arr = np.asarray(gross_clean_bp, dtype=np.float64)
+    m_arr = np.asarray([str(m) for m in maturity_dates], dtype=object)
+    if any(arr.shape != (n,) for arr in (c_arr, s_arr, y_arr, m_arr)) or not np.isfinite(y_arr).all():
+        raise ValueError("个股事前波动率输入形状不符或含非有限值")
+
+    out_vol = np.empty(n, dtype=np.float64)
+    unique_days = sorted(set(d_arr.tolist()))
+    unique_slots = sorted(set(s_arr.tolist()))
+
+    for s in unique_slots:
+        s_mask = s_arr == s
+        slot_days = [d for d in unique_days if np.any(s_mask & (d_arr == d))]
+        day_rows = {d: np.flatnonzero(s_mask & (d_arr == d)) for d in slot_days}
+
+        for pos_d, d_cur in enumerate(slot_days):
+            cur_idx = day_rows[d_cur]
+            # 仅收集严格在 d_cur 之前已清算成熟的过往最多 lookback_days 个交易日观测
+            prior_stock_sq: dict[str, list[float]] = {}
+            prior_slot_stds: list[float] = []
+            days_collected = 0
+            for d_prev in reversed(slot_days[:pos_d]):
+                p_idx = day_rows[d_prev]
+                matured = p_idx[(m_arr[p_idx] != "open") & (m_arr[p_idx] < d_cur)]
+                if len(matured) < 2:
+                    continue
+                y_mat = y_arr[matured]
+                y_centered = y_mat - float(np.median(y_mat))
+                prior_slot_stds.append(float(np.std(y_centered, ddof=1)))
+                for r_i, dev_val in zip(matured, y_centered):
+                    prior_stock_sq.setdefault(str(c_arr[r_i]), []).append(float(dev_val * dev_val))
+                days_collected += 1
+                if days_collected >= lookback_days:
+                    break
+
+            slot_prior = max(vol_floor_bp, float(np.mean(prior_slot_stds))) if prior_slot_stds else float(initial_vol_bp)
+            for r_i in cur_idx:
+                sq_list = prior_stock_sq.get(str(c_arr[r_i]))
+                if sq_list:
+                    n_obs = float(len(sq_list))
+                    stock_rms = math.sqrt(float(np.mean(sq_list)))
+                    shrunk = (n_obs * stock_rms + prior_shrinkage_obs * slot_prior) / (n_obs + prior_shrinkage_obs)
+                    out_vol[r_i] = max(vol_floor_bp, shrunk)
+                else:
+                    out_vol[r_i] = max(vol_floor_bp, slot_prior)
+
+    return out_vol
+
+
+def assert_individual_vol_scaling(
+    vol_bp: Sequence[float] | np.ndarray,
+    section_keys: Sequence[str] | np.ndarray,
+) -> None:
+    """硬拦截将全截面常数标准差（如 hist20d_slot_vol_bp）当作个股波动率乘数还原单票 bp。"""
+    v = np.asarray(vol_bp, dtype=np.float64)
+    sec = np.asarray(section_keys, dtype=object)
+    if v.shape != sec.shape or v.ndim != 1 or len(v) == 0:
+        raise ValueError("vol_bp 与 section_keys 必须为等长非空一维数组")
+    if not (np.isfinite(v).all() and (v > 0.0).all()):
+        raise ValueError("个股事前波动率必须全部有限且严格为正")
+
+    checked_sections = 0
+    has_cross_stock_variation = False
+    for s_key in set(sec.tolist()):
+        sub = v[sec == s_key]
+        if len(sub) >= 5:
+            checked_sections += 1
+            if float(np.max(sub) - np.min(sub)) > 1e-7:
+                has_cross_stock_variation = True
+                break
+    if checked_sections > 0 and not has_cross_stock_variation:
+        raise CrossSectionalVolMisuseError(
+            "检测到同一截面内所有股票共享完全相同的波动率常数：严禁用全市场横截面标准差替代个股事前波动率还原单票 bp 过成本槛，"
+            "请改用 compute_stock_ex_ante_vol_bp"
+        )
+
+
+def restore_stock_net_edge_bp(
+    calibrated_std_alpha: Sequence[float] | np.ndarray,
+    stock_ex_ante_vol_bp: Sequence[float] | np.ndarray,
+    section_keys: Sequence[str] | np.ndarray,
+    *,
+    fee_bp: float = FEE_BP,
+    half_spread_bp: float | Sequence[float] | np.ndarray = 0.0,
+    extra_depth_bp: float | Sequence[float] | np.ndarray = 0.0,
+    lock_prob: Sequence[float] | np.ndarray | None = None,
+    lock_cond_loss_bp: float | Sequence[float] | np.ndarray = 0.0,
+) -> np.ndarray:
+    """结合个股事前波动率与涨跌停锁死尾部风险排雷项 (Hazard Model) 还原真实单票预期净边际 bp：
+    E_net(i, t) = alpha_std(i, t) * sigma_stock(i, t) - fee - half_spread - extra_depth - P(lock) * Loss(lock)
+    """
+    assert_individual_vol_scaling(stock_ex_ante_vol_bp, section_keys)
+    z = np.asarray(calibrated_std_alpha, dtype=np.float64)
+    vol = np.asarray(stock_ex_ante_vol_bp, dtype=np.float64)
+    if z.shape != vol.shape or not np.isfinite(z).all():
+        raise ValueError("calibrated_std_alpha 形状不符或含非有限值")
+    gross_bp = z * vol
+    friction_bp = float(fee_bp) + np.asarray(half_spread_bp, dtype=np.float64) + np.asarray(extra_depth_bp, dtype=np.float64)
+    hazard_penalty_bp = np.zeros_like(gross_bp)
+    if lock_prob is not None:
+        p = np.asarray(lock_prob, dtype=np.float64)
+        if p.shape != z.shape or not np.isfinite(p).all() or np.any((p < 0.0) | (p > 1.0)):
+            raise ValueError("lock_prob 必须位于 [0, 1] 且与预测数组等长")
+        loss = np.abs(np.asarray(lock_cond_loss_bp, dtype=np.float64))
+        hazard_penalty_bp = p * loss
+    return gross_bp - friction_bp - hazard_penalty_bp
+
+
+def assert_symmetric_arm_gating(
+    baseline_gating: Mapping[str, Any],
+    candidate_gating: Mapping[str, Any],
+    *,
+    varied_dimension: str = "features",
+) -> None:
+    """硬断言基线臂与实验臂在选股分位、正边际门槛、单槽限额与校准器上严格对称（拦截稻草人基线）。"""
+    if not isinstance(baseline_gating, Mapping) or not isinstance(candidate_gating, Mapping):
+        raise ValueError("baseline_gating 与 candidate_gating 必须为字典映射")
+    if varied_dimension == "gating_hurdle":
+        return
+    b_dict = dict(baseline_gating)
+    c_dict = dict(candidate_gating)
+    if b_dict != c_dict:
+        diff_keys = sorted(k for k in (set(b_dict) | set(c_dict)) if b_dict.get(k) != c_dict.get(k))
+        raise AsymmetricBaselineError(
+            f"检测到稻草人基线双标 (varied_dimension={varied_dimension!r})："
+            f"基线与实验臂门控配置存在不对等参数 {diff_keys} (baseline={ {k: b_dict.get(k) for k in diff_keys} } "
+            f"vs candidate={ {k: c_dict.get(k) for k in diff_keys} })"
+        )
+
+
 class BookDepthTable:
     """Stage0 book.json 分板块×时段静态 10 万元十档附加深度垫 (c_book_100k) 只读查询表。
 
@@ -980,6 +1148,13 @@ class SignalEvent:
     exit_bid1: float = 0.0
     exit_ask1: float = 0.0
     exit_halted: bool | None = False
+    # 快单实收直打锚点 (causal_next_snap_taker)：严格晚于 decision_at_ns 的下一张 R-clock 快照盘口与动态十档扫单附加损耗
+    next_snap_avail_ns: int | None = None
+    next_snap_bid1: float = 0.0
+    next_snap_ask1: float = 0.0
+    next_snap_locked: bool = False
+    entry_book_sweep_extra_bp: float | None = None
+    exit_book_sweep_extra_bp: float | None = None
     # 跨日复权比率与 F5 顺延清算输入
     adj_ratio: float = 1.0
     f5_exit_price: float | None = None
@@ -1007,6 +1182,9 @@ class AnchorEvalResult:
     by_side: dict[str, Any]
     by_board: dict[str, Any]
     worst_3_months: dict[str, float]
+    daily_total_net_bp: tuple[float, ...] = ()
+    daily_total_hac: dict[str, Any] | None = None
+    vwap_vs_pre_mid_slippage_bp: float | None = None
     gross_mid_bp: float | None = None
     arrival_half_spread_bp: float | None = None
     besm: float | None = None
@@ -1026,6 +1204,7 @@ class AnchorEvalResult:
             "oof_days": len(self.oof_dates),
             "net_bp": float(self.daily_hac["mean_bp"]),
             "daily_hac": self.daily_hac,
+            "daily_total_hac": self.daily_total_hac,
             "total_triggers": self.total_triggers,
             "filled_trades": self.filled_trades,
             "active_days": self.active_days,
@@ -1038,6 +1217,8 @@ class AnchorEvalResult:
             "by_board": self.by_board,
             "worst_3_months": self.worst_3_months,
         }
+        if self.vwap_vs_pre_mid_slippage_bp is not None:
+            out["vwap_vs_pre_mid_slippage_bp"] = self.vwap_vs_pre_mid_slippage_bp
         if self.position_mode == "stage2_unit":
             out.update({
                 "gross_mid_bp": self.gross_mid_bp,
@@ -1064,12 +1245,14 @@ class DualAnchorReport:
     oof_dates: tuple[str, ...]
     neutral_vwap: AnchorEvalResult
     pessimistic_touch: AnchorEvalResult
+    causal_next_snap_taker: AnchorEvalResult | None = None
+    passive_vwap_unpenalized: AnchorEvalResult | None = None
     kernel_sha256: str = field(default_factory=eval_kernel_sha256)
     database_queries: int = 0
 
     def to_dict(self) -> dict[str, Any]:
-        payload = {
-            "schema": "t0fp.dual_anchor_eval_report.v1",
+        payload: dict[str, Any] = {
+            "schema": "t0fp.dual_anchor_eval_report.v2",
             "kernel_sha256": self.kernel_sha256,
             "database_queries": self.database_queries,
             "position_mode": self.position_mode,
@@ -1078,6 +1261,10 @@ class DualAnchorReport:
             "neutral_vwap": self.neutral_vwap.to_dict(),
             "pessimistic_touch": self.pessimistic_touch.to_dict(),
         }
+        if self.causal_next_snap_taker is not None:
+            payload["causal_next_snap_taker"] = self.causal_next_snap_taker.to_dict()
+        if self.passive_vwap_unpenalized is not None:
+            payload["passive_vwap_unpenalized"] = self.passive_vwap_unpenalized.to_dict()
         assert_zero_security_codes(payload)
         return payload
 
@@ -1208,6 +1395,7 @@ def _evaluate_single_anchor(
     day_gross_mid_sum = np.zeros(n_days, dtype=np.float64)
     day_half_sp_sum = np.zeros(n_days, dtype=np.float64)
     day_count = np.zeros(n_days, dtype=np.int64)
+    vwap_slippage_samples: list[float] = []
 
     side_acc = {
         s: {
@@ -1260,13 +1448,23 @@ def _evaluate_single_anchor(
             blocked_entry_lock += 1
             continue
 
-        if anchor_name == "neutral_vwap":
+        if anchor_name in ("neutral_vwap", "passive_vwap_unpenalized"):
             if (
                 ev.entry_1m_locked
                 or not (math.isfinite(ev.entry_1m_volume) and ev.entry_1m_volume > 0.0)
                 or not (math.isfinite(ev.entry_1m_vwap) and ev.entry_1m_vwap > 0.0)
             ):
                 blocked_no_vol += 1
+                continue
+        elif anchor_name == "causal_next_snap_taker" and ev.next_snap_avail_ns is not None:
+            if (
+                ev.next_snap_locked
+                or not (math.isfinite(ev.next_snap_bid1) and math.isfinite(ev.next_snap_ask1))
+                or ev.next_snap_bid1 <= 0.0
+                or ev.next_snap_ask1 <= 0.0
+                or ev.next_snap_ask1 < ev.next_snap_bid1
+            ):
+                blocked_entry_lock += 1
                 continue
 
         # ⑤ 冻结仓位计算（仅用 <= decision_at 已知价格与事前 20 日中位成交额）
@@ -1341,9 +1539,11 @@ def _evaluate_single_anchor(
                 through_date=through_date,
             )
 
-        # ⑥ 分别按中性 VWAP 锚点与悲观对手价+c_book_100k 锚点清算
-        if anchor_name == "neutral_vwap":
+        # ⑥ 分别按快单实收下一快照尺、无双扣被动 VWAP 尺、传统中性 VWAP 尺与悲观对手价尺清算
+        if anchor_name in ("neutral_vwap", "passive_vwap_unpenalized"):
             px_in = float(ev.entry_1m_vwap)
+            in_slip_bp = ((px_in / pre_mid - 1.0) if need_bid_exit else (pre_mid / px_in - 1.0)) * 1e4
+            vwap_slippage_samples.append(float(in_slip_bp))
             immediate_ok = (
                 not ev.exit_1m_locked
                 and ev.exit_halted is False
@@ -1370,9 +1570,15 @@ def _evaluate_single_anchor(
                     through_date=through_date,
                 )
                 is_f5 = True
-            net_bp = gross_exec_bp - FEE_BP - 0.5 * pre_full_spread_bp
+            if anchor_name == "passive_vwap_unpenalized":
+                net_bp = gross_exec_bp - FEE_BP
+            else:
+                net_bp = gross_exec_bp - FEE_BP - 0.5 * pre_full_spread_bp
         else:
-            px_in = float(ev.pre_ask1 if ev.side == "buy" else ev.pre_bid1)
+            if anchor_name == "causal_next_snap_taker" and ev.next_snap_avail_ns is not None:
+                px_in = float(ev.next_snap_ask1 if ev.side == "buy" else ev.next_snap_bid1)
+            else:
+                px_in = float(ev.pre_ask1 if ev.side == "buy" else ev.pre_bid1)
             if exit_own_touch_ok:
                 px_out = float(ev.exit_bid1 if need_bid_exit else ev.exit_ask1) * float(ev.adj_ratio)
                 gross_exec_bp = (
@@ -1395,10 +1601,16 @@ def _evaluate_single_anchor(
                 exit_settled_by_trade = mat_tag != "open" and not ev.delisted
                 is_f5 = True
 
-            c_in = book_depth.lookup_bp(board, int(ev.decision_at_ns), ev.side)
+            if anchor_name == "causal_next_snap_taker" and ev.entry_book_sweep_extra_bp is not None:
+                c_in = max(0.0, float(ev.entry_book_sweep_extra_bp))
+            else:
+                c_in = book_depth.lookup_bp(board, int(ev.decision_at_ns), ev.side)
             if book_depth.legs == "both" and exit_settled_by_trade:
-                exit_book_side = "sell" if ev.side == "buy" else "buy"
-                c_out = book_depth.lookup_bp(board, exit_clk, exit_book_side)
+                if anchor_name == "causal_next_snap_taker" and ev.exit_book_sweep_extra_bp is not None:
+                    c_out = max(0.0, float(ev.exit_book_sweep_extra_bp))
+                else:
+                    exit_book_side = "sell" if ev.side == "buy" else "buy"
+                    c_out = book_depth.lookup_bp(board, exit_clk, exit_book_side)
             else:
                 c_out = 0.0
             net_bp = gross_exec_bp - FEE_BP - (c_in + c_out)
@@ -1456,6 +1668,12 @@ def _evaluate_single_anchor(
     )
     daily_hac = summarize_daily_series(oof_dates, daily_trade_net_bp)
     active_days = int(np.sum(day_count > 0))
+    vwap_slip_mean = float(np.mean(vwap_slippage_samples)) if vwap_slippage_samples else None
+    if position_mode == "stage2_unit":
+        daily_total_series = day_net_sum.copy()
+    else:
+        daily_total_series = day_pnl_rmb / principal_rmb * 1e4
+    daily_total_hac = summarize_daily_series(oof_dates, daily_total_series)
 
     def _summarize_bucket(b_dict: dict[str, Any]) -> dict[str, Any]:
         w_arr = b_dict["w_sum"]
@@ -1516,6 +1734,9 @@ def _evaluate_single_anchor(
             oof_dates=oof_dates,
             daily_net_bp=tuple(float(x) for x in daily_trade_net_bp),
             daily_hac=daily_hac,
+            daily_total_net_bp=tuple(float(x) for x in daily_total_series),
+            daily_total_hac=daily_total_hac,
+            vwap_vs_pre_mid_slippage_bp=vwap_slip_mean,
             total_triggers=len(ordered_events),
             filled_trades=filled_trades,
             active_days=active_days,
@@ -1543,6 +1764,9 @@ def _evaluate_single_anchor(
         oof_dates=oof_dates,
         daily_net_bp=tuple(float(x) for x in daily_trade_net_bp),
         daily_hac=daily_hac,
+        daily_total_net_bp=tuple(float(x) for x in daily_total_series),
+        daily_total_hac=daily_total_hac,
+        vwap_vs_pre_mid_slippage_bp=vwap_slip_mean,
         total_triggers=len(ordered_events),
         filled_trades=filled_trades,
         active_days=active_days,
@@ -1612,6 +1836,15 @@ def evaluate_dual_anchor(
                 raise ValueError(f"非法交易方向: {e.side!r}")
             if not math.isfinite(e.score):
                 raise ValueError("信号分数必须为有限浮点数")
+            if e.next_snap_avail_ns is not None:
+                if type(e.next_snap_avail_ns) is not int or e.next_snap_avail_ns <= int(e.decision_at_ns):
+                    raise CausalLeakageError(
+                        f"next_snap_avail_ns ({e.next_snap_avail_ns}) 必须严格晚于 decision_at_ns ({e.decision_at_ns})"
+                    )
+                if e.next_snap_avail_ns >= int(e.exit_decision_at_ns):
+                    raise CausalLeakageError(
+                        f"next_snap_avail_ns ({e.next_snap_avail_ns}) 必须严格早于 exit_decision_at_ns ({e.exit_decision_at_ns})"
+                    )
 
     ordered = sorted(
         events,
@@ -1647,12 +1880,42 @@ def evaluate_dual_anchor(
         f5_quotes_by_code=f5_quotes_by_code,
         through_date=through_date,
     )
+    next_snap_taker = _evaluate_single_anchor(
+        anchor_name="causal_next_snap_taker",
+        ordered_events=ordered,
+        waist_flags=waist_flags,
+        oof_dates=checked_oof,
+        position_mode=position_mode,
+        book_depth=book_depth,
+        initial_inventories=initial_inventories,
+        default_t1_sellable_shares=default_t1_sellable_shares,
+        default_t1_buy_quota_rmb=default_t1_buy_quota_rmb,
+        principal_rmb=principal_rmb,
+        f5_quotes_by_code=f5_quotes_by_code,
+        through_date=through_date,
+    )
+    passive_unpenalized = _evaluate_single_anchor(
+        anchor_name="passive_vwap_unpenalized",
+        ordered_events=ordered,
+        waist_flags=waist_flags,
+        oof_dates=checked_oof,
+        position_mode=position_mode,
+        book_depth=book_depth,
+        initial_inventories=initial_inventories,
+        default_t1_sellable_shares=default_t1_sellable_shares,
+        default_t1_buy_quota_rmb=default_t1_buy_quota_rmb,
+        principal_rmb=principal_rmb,
+        f5_quotes_by_code=f5_quotes_by_code,
+        through_date=through_date,
+    )
 
     return DualAnchorReport(
         position_mode=position_mode,
         oof_dates=checked_oof,
         neutral_vwap=neutral,
         pessimistic_touch=pessimistic,
+        causal_next_snap_taker=next_snap_taker,
+        passive_vwap_unpenalized=passive_unpenalized,
     )
 
 
@@ -1661,10 +1924,23 @@ def compare_dual_anchor_reports(
     candidate: DualAnchorReport,
     *,
     lag: int = HAC_DEFAULT_LAG,
+    baseline_gating: Mapping[str, Any] | None = None,
+    candidate_gating: Mapping[str, Any] | None = None,
+    varied_dimension: str = "features",
 ) -> dict[str, Any]:
-    """在完全相同的 OOF 日度日历上计算新旧模型双锚配对差 Δr_d 的 Newey-West HAC(lag=5) 统计量。"""
+    """在完全相同的 OOF 日度日历上计算新旧模型配对差 Δr_d 的 Newey-West HAC(lag=5) 统计量：
+    同时输出防稀释的『日累计总净收益增量 (*_total_delta)』与单笔效率增量 (*_delta)，并硬拦截不对称基线。
+    """
     if baseline.oof_dates != candidate.oof_dates or baseline.position_mode != candidate.position_mode:
         raise ValueError("新旧 DualAnchorReport 的 OOF 日历或仓位模式不一致，禁止跨口径混比")
+    if baseline_gating is not None or candidate_gating is not None:
+        if baseline_gating is None or candidate_gating is None:
+            raise ValueError("提供门控校验时须同时传入 baseline_gating 与 candidate_gating")
+        assert_symmetric_arm_gating(
+            baseline_gating,
+            candidate_gating,
+            varied_dimension=varied_dimension,
+        )
 
     if baseline.position_mode == "stage2_unit":
         n_base, n_cand = baseline.neutral_vwap.daily_net_bp, candidate.neutral_vwap.daily_net_bp
@@ -1677,14 +1953,39 @@ def compare_dual_anchor_reports(
         n_base, n_cand = baseline.neutral_vwap.account_daily_pnl_bp, candidate.neutral_vwap.account_daily_pnl_bp
         p_base, p_cand = baseline.pessimistic_touch.account_daily_pnl_bp, candidate.pessimistic_touch.account_daily_pnl_bp
 
-    out = {
+    out: dict[str, Any] = {
         "kernel_sha256": eval_kernel_sha256(),
         "database_queries": 0,
         "position_mode": baseline.position_mode,
         "oof_days": len(baseline.oof_dates),
         "neutral_vwap_delta": paired_daily_hac(baseline.oof_dates, n_base, n_cand, lag=lag),
         "pessimistic_touch_delta": paired_daily_hac(baseline.oof_dates, p_base, p_cand, lag=lag),
+        "neutral_vwap_total_delta": paired_daily_hac(
+            baseline.oof_dates,
+            baseline.neutral_vwap.daily_total_net_bp,
+            candidate.neutral_vwap.daily_total_net_bp,
+            lag=lag,
+        ),
+        "pessimistic_touch_total_delta": paired_daily_hac(
+            baseline.oof_dates,
+            baseline.pessimistic_touch.daily_total_net_bp,
+            candidate.pessimistic_touch.daily_total_net_bp,
+            lag=lag,
+        ),
     }
+    if baseline.causal_next_snap_taker is not None and candidate.causal_next_snap_taker is not None:
+        out["causal_next_snap_taker_delta"] = paired_daily_hac(
+            baseline.oof_dates,
+            baseline.causal_next_snap_taker.daily_net_bp,
+            candidate.causal_next_snap_taker.daily_net_bp,
+            lag=lag,
+        )
+        out["causal_next_snap_taker_total_delta"] = paired_daily_hac(
+            baseline.oof_dates,
+            baseline.causal_next_snap_taker.daily_total_net_bp,
+            candidate.causal_next_snap_taker.daily_total_net_bp,
+            lag=lag,
+        )
     assert_zero_security_codes(out)
     return out
 
@@ -1798,8 +2099,17 @@ class TrialLedger:
         neutral_hac: Mapping[str, Any],
         pessimistic_hac: Mapping[str, Any] | None = None,
         allow_record_if_tripped: bool = False,
+        scope_expanded: bool = False,
+        metric_aggregation: str = "daily_total",
     ) -> dict[str, Any]:
-        """登记一次完整 OOF 波次实验结果，更新多重检验计数与假说族连续跨零熔断状态。"""
+        """登记一次完整 OOF 波次实验结果，更新多重检验计数与假说族连续跨零熔断状态。
+        当 scope_expanded=True 时，硬拦截使用 per_trade_mean 污染熔断台账（防边际稀释误杀）。
+        """
+        if scope_expanded and metric_aggregation == "per_trade_mean":
+            raise DilutionParadoxError(
+                "扩时点/扩覆盖波次严禁用单笔算术均值 (per_trade_mean) 登记 TrialLedger 熔断判据，"
+                "必须传入日累计总净收益 (*_total_delta / account_daily_pnl_bp) 统计量"
+            )
         w_id = str(wave_id).strip()
         fam = str(hypothesis_family).strip()
         if not w_id or not fam:
