@@ -9,8 +9,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pyarrow as pa
-import pyarrow.parquet as pq
 
+from .dev_catalog import DEFAULT_DEV_CATALOG
 from .execution import END, START, dev
 from .terrain import CLOCK, POOLS, decode_l2, intraday, surface, validate_bars
 
@@ -54,8 +54,13 @@ def daily_bytes(day, record, *, suffix=".parquet", read=read_bytes):
     return read(record)
 
 
-def parquet(buf, columns):
-    return pq.ParquetFile(pa.BufferReader(buf)).read(columns=columns, use_threads=False)
+def parquet(buf, columns, *, partition_date=None, has_verified_partition_bound=True):
+    return DEFAULT_DEV_CATALOG.read_parquet_bytes(
+        buf,
+        columns=columns,
+        partition_date=partition_date,
+        has_verified_partition_bound=has_verified_partition_bound,
+    )
 
 
 def check_dates(frame, day):

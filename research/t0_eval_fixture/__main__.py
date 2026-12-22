@@ -135,7 +135,7 @@ def constrain_io(exchange):
 def main():
     started = time.perf_counter()
     p = argparse.ArgumentParser()
-    p.add_argument("stage", choices=["recipe", "pilot", "terrain", "experiment", "stages234"])
+    p.add_argument("stage", choices=["recipe", "pilot", "terrain", "experiment"])
     p.add_argument("--exchange", required=True, choices=["XSHE", "XSHG"])
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--request", type=Path)
@@ -153,7 +153,7 @@ def main():
     req = json.loads(verify(args.request.read_bytes(), args.request_sha))
     if req["exchange"] != args.exchange:
         raise ValueError("市场身份不一致")
-    if args.stage not in ("experiment", "stages234") and args.exchange != "XSHE":
+    if args.stage != "experiment" and args.exchange != "XSHE":
         raise ValueError("双市地形仅从 wangly 本桶读取")
     io_guard = constrain_io(args.exchange)
     args.out.mkdir(parents=True, exist_ok=False)
@@ -167,10 +167,6 @@ def main():
         names.append("recipe.json")
         status.update(k_star=report["k_star"], gate_passed=report["k_star"] is not None,
                       passed=report["days"] == 425 and report["oof_days"] == 308 and report["max_date"] == END)
-    elif args.stage == "stages234":
-        from .stages234 import run_stages234
-        report = run_stages234(req, args.out/"scratch")
-        status.update(passed=report["days"] == 425 and report["oof_days"] == 308 and report["max_date"] == END)
     else:
         identity.update(kernel_sha256=sha256(args.kernel.read_bytes()).hexdigest())
         if args.stage == "terrain":
