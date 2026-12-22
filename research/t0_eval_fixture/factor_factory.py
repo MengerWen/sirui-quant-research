@@ -194,7 +194,7 @@ class OrthogonalFactorEval:
         return payload
 
 
-def evaluate_orthogonal_factor_batch(
+def accumulate_orthogonal_factor_sections(
     *,
     dates: Sequence[str] | np.ndarray,
     slot_keys: Sequence[str] | np.ndarray,
@@ -207,25 +207,28 @@ def evaluate_orthogonal_factor_batch(
     base_factors: np.ndarray | None = None,
     f5_lock_flags: Sequence[bool] | np.ndarray | None = None,
     oof_dates: Sequence[str] | None = None,
-    min_coverage_rate: float = 0.05,
     active_row_masks: Mapping[str, Sequence[bool] | np.ndarray] | None = None,
 ) -> dict[str, Any]:
-    """批量并行评估候选新因子对既有基座的正交增量、多期限衰减谱、腰部 80% 覆盖与锁死排雷能力。
+    """按 `(date, slot)` 截面外循环累积候选因子的每日正交增量与锁死判别充分统计量。
 
-    支持通过 `active_row_masks` 为时段特异因子（如 `>= 09:35` 先验或 `14:35..14:50` 尾盘因子）
-    指定合法激活行掩码，在其激活域内独立核验覆盖率与正交增益，避免非激活时段缺失触发误杀或零填充污染。
+    采用「截面外循环、因子内循环」：每个 `(date, slot)` 截面仅构造一次基座 SVD 正交基 `Q`
+    与各期限目标秩向量，全部候选因子共享后立即释放，彻底消除千万行场景下跨截面缓存的几十 GiB 内存膨胀；
+    输出可跨互不相交的日期/板块分片精确无损相加后交由 `finalize_orthogonal_factor_batch` 汇总。
     """
     if not candidate_factors:
         raise ValueError("candidate_factors 不能为空")
     if not clean_residual_bp_by_horizon:
         raise ValueError("clean_residual_bp_by_horizon 至少需提供一个预测期限")
 
-    d_arr = np.asarray([dev(str(d)) for d in dates], dtype=object)
+    d_arr = np.asarray(dates)
     n = len(d_arr)
     if n == 0:
         raise ValueError("样本行数不能为空")
-    if any(str(d) < OOF for d in d_arr):
-        raise ValueError("因子正式折外筛选序列不得混入 < 2024-07-01 的预热期样本")
+    uniq_d_raw = np.unique(d_arr)
+    for d_val in uniq_d_raw.tolist():
+        ds = dev(str(d_val))
+        if ds < OOF:
+            raise ValueError("因子正式折外筛选序列不得混入 < 2024-07-01 的预热期样本")
 
     t_feat = _as_int64_timestamps(feature_available_at_ns, "feature_available_at_ns")
     t_dec = _as_int64_timestamps(decision_at_ns, "decision_at_ns")
@@ -239,19 +242,21 @@ def evaluate_orthogonal_factor_batch(
             f"新因子可用时戳越过决策时点 (row={i}: {int(t_feat_b[i])} > {int(t_dec_b[i])})"
         )
 
-    s_arr = np.asarray([str(s) for s in slot_keys], dtype=object)
-    half_sp = np.asarray(arrival_half_spread_bp, dtype=np.float64)
-    liq = np.asarray(prior_liquidity_rmb, dtype=np.float64)
+    s_arr = np.asarray(slot_keys)
+    half_sp = np.asarray(arrival_half_spread_bp)
+    liq = np.asarray(prior_liquidity_rmb)
     if s_arr.shape != (n,) or half_sp.shape != (n,) or liq.shape != (n,):
         raise ValueError("slot_keys / arrival_half_spread_bp / prior_liquidity_rmb 长度不一致")
 
-    y_by_h = {str(h): np.asarray(vals, dtype=np.float64) for h, vals in clean_residual_bp_by_horizon.items()}
-    for h, y in y_by_h.items():
+    # 保留原始 dtype（如 float32），仅在单截面小切片内转 float64，避免千万行整表冗余拷贝
+    h_keys = [str(h) for h in clean_residual_bp_by_horizon.keys()]
+    y_by_h: dict[str, np.ndarray] = {}
+    for h, vals in clean_residual_bp_by_horizon.items():
+        y = np.asarray(vals)
         if y.shape != (n,) or not np.isfinite(y).all():
             raise ValueError(f"期限 {h!r} 的纯净残差标签长度不符或含 NaN/Inf")
-    h_keys = list(y_by_h.keys())
+        y_by_h[str(h)] = y
 
-    # 保留原始 dtype（如 float32），仅在单截面切片内转 float64，避免千万行整表 6 GiB 冗余拷贝
     base_mat: np.ndarray | None = None
     if base_factors is not None:
         b_raw = np.asarray(base_factors)
@@ -263,14 +268,21 @@ def evaluate_orthogonal_factor_batch(
     if lock_arr is not None and lock_arr.shape != (n,):
         raise ValueError("f5_lock_flags 长度与样本行数不一致")
 
-    checked_oof = tuple(sorted({str(d) for d in d_arr})) if oof_dates is None else tuple(dev(str(d)) for d in oof_dates)
+    checked_oof = (
+        tuple(sorted(str(d) for d in uniq_d_raw.tolist()))
+        if oof_dates is None
+        else tuple(dev(str(d)) for d in oof_dates)
+    )
     if len(checked_oof) < 2 or list(checked_oof) != sorted(set(checked_oof)):
         raise ValueError("oof_dates 必须为至少 2 个严格递增且无重复的 OOF 交易日")
     day_to_idx = {d: i for i, d in enumerate(checked_oof)}
     n_days = len(checked_oof)
 
-    # 预构建 (date, slot) 截面索引及各截面腰部 [10%, 90%) 流动性掩码（单次 O(N log N) 分组）
-    d_code = np.array([day_to_idx.get(str(d), -1) for d in d_arr], dtype=np.int32)
+    uniq_d_str = np.asarray([str(d) for d in uniq_d_raw.tolist()], dtype=object)
+    d_raw_inv = np.searchsorted(uniq_d_raw, d_arr)
+    uniq_d_to_oof = np.array([day_to_idx.get(str(d), -1) for d in uniq_d_str.tolist()], dtype=np.int32)
+    d_code = uniq_d_to_oof[d_raw_inv]
+
     uniq_slots, s_inv = np.unique(s_arr, return_inverse=True)
     n_slots = max(1, len(uniq_slots))
     valid_row = d_code >= 0
@@ -289,89 +301,99 @@ def evaluate_orthogonal_factor_batch(
             idx = ord_v[st:sp]
             d_idx = int(sk_v[st] // n_slots)
             if len(idx) >= 10:
-                pct = (rankdata(np.where(np.isfinite(liq[idx]), liq[idx], 0.0), method="average") - 0.5) / len(idx)
+                liq_sec = liq[idx].astype(np.float64, copy=False)
+                pct = (rankdata(np.where(np.isfinite(liq_sec), liq_sec, 0.0), method="average") - 0.5) / len(idx)
                 w_local = (pct >= 0.10) & (pct < 0.90)
             else:
                 w_local = np.ones(len(idx), dtype=bool)
             sections.append((d_idx, idx, w_local))
 
-    # 跨候选因子与跨期限复用每截面基座正交基 Q 与各期限目标秩向量 ry_z（按有效掩码摘要缓存），避免重复 SVD 与排秩
-    n_sec = len(sections)
-    q_cache_per_sec: list[dict[bytes, np.ndarray | None]] = [{} for _ in range(n_sec)]
-    y_rank_cache_per_sec: list[dict[bytes, dict[str, tuple[np.ndarray | None, np.ndarray | None]]]] = [
-        {} for _ in range(n_sec)
-    ]
+    cand_names = [str(k) for k in candidate_factors.keys()]
+    n_cands = len(cand_names)
+    n_h = len(h_keys)
+    cand_arrays: list[np.ndarray] = []
+    act_masks_list: list[np.ndarray | None] = []
+    act_counts = np.zeros(n_cands, dtype=np.int64)
+    fin_counts = np.zeros(n_cands, dtype=np.int64)
 
-    raw_evals: list[OrthogonalFactorEval] = []
-    peak_p_values: list[float] = []
-
-    for f_name, f_vals in candidate_factors.items():
-        f_arr = np.asarray(f_vals, dtype=np.float64)
+    for ci, f_name in enumerate(cand_names):
+        f_arr = np.asarray(candidate_factors[f_name])
         if f_arr.shape != (n,):
             raise ValueError(f"候选因子 {f_name!r} 长度 {f_arr.shape} != {(n,)}")
-        finite_mask = np.isfinite(f_arr)
+        cand_arrays.append(f_arr)
+        fin = np.isfinite(f_arr)
         if active_row_masks is not None and f_name in active_row_masks:
-            act_mask = np.asarray(active_row_masks[f_name], dtype=bool)
-            if act_mask.shape != (n,):
+            act_m = np.asarray(active_row_masks[f_name], dtype=bool)
+            if act_m.shape != (n,):
                 raise ValueError(f"候选因子 {f_name!r} active_row_masks 长度不符")
-            if not np.any(act_mask):
-                raise ValueError(f"候选因子 {f_name!r} active_row_masks 全为 False，无激活样本")
-            cov = float(np.mean(finite_mask[act_mask]))
-            eff_mask = finite_mask & act_mask
+            act_masks_list.append(act_m)
+            act_counts[ci] = int(np.sum(act_m))
+            fin_counts[ci] = int(np.sum(fin & act_m))
         else:
-            cov = float(np.mean(finite_mask))
-            eff_mask = finite_mask
+            act_masks_list.append(None)
+            act_counts[ci] = n
+            fin_counts[ci] = int(np.sum(fin))
 
-        if cov < min_coverage_rate:
-            raise ValueError(
-                f"候选因子 {f_name!r} 有效覆盖率 {cov:.3f} < 最低门禁 {min_coverage_rate:.3f}（禁止静默零填充）"
-            )
+    day_raw_ic = np.zeros((n_cands, n_h, n_days), dtype=np.float64)
+    day_orth_ic = np.zeros((n_cands, n_h, n_days), dtype=np.float64)
+    day_waist_orth_ic = np.zeros((n_cands, n_h, n_days), dtype=np.float64)
+    day_buy_top10_bp = np.zeros((n_cands, n_h, n_days), dtype=np.float64)
+    day_sell_top10_bp = np.zeros((n_cands, n_h, n_days), dtype=np.float64)
+    day_top_half_sp = np.zeros((n_cands, n_h, n_days), dtype=np.float64)
+    day_sec_cnt = np.zeros((n_cands, n_h, n_days), dtype=np.int64)
+    auc_sum = np.zeros(n_cands, dtype=np.float64)
+    auc_cnt = np.zeros(n_cands, dtype=np.int64)
+    lift_sum = np.zeros(n_cands, dtype=np.float64)
+    lift_cnt = np.zeros(n_cands, dtype=np.int64)
 
-        day_raw_ic = {h: np.zeros(n_days, dtype=np.float64) for h in h_keys}
-        day_orth_ic = {h: np.zeros(n_days, dtype=np.float64) for h in h_keys}
-        day_waist_orth_ic = {h: np.zeros(n_days, dtype=np.float64) for h in h_keys}
-        day_buy_top10_bp = {h: np.zeros(n_days, dtype=np.float64) for h in h_keys}
-        day_sell_top10_bp = {h: np.zeros(n_days, dtype=np.float64) for h in h_keys}
-        day_top_half_sp = {h: np.zeros(n_days, dtype=np.float64) for h in h_keys}
-        day_sec_cnt = {h: np.zeros(n_days, dtype=np.int64) for h in h_keys}
+    # 截面外循环：单截面基座 SVD 正交基 Q 与各期限目标秩仅计算一次并立刻释放
+    for d_idx, idx, w_local in sections:
+        m_sec = len(idx)
+        if m_sec < 10:
+            continue
+        q_sec_cache: dict[bytes, np.ndarray | None] = {}
+        y_rank_sec_cache: dict[bytes, list[tuple[np.ndarray | None, np.ndarray | None]]] = {}
+        y_sec_f64 = [y_by_h[h][idx].astype(np.float64, copy=False) for h in h_keys]
+        hs_sec = half_sp[idx].astype(np.float64, copy=False)
+        l_sec = None if lock_arr is None else lock_arr[idx]
+        base_sec = None if base_mat is None else base_mat[idx]
 
-        aucs: list[float] = []
-        lifts: list[float] = []
-
-        # 单次遍历全部截面：每个截面仅正交化与排秩一次，同步更新全部期限与锁死 AUC
-        for sec_i, (d_idx, idx, w_local) in enumerate(sections):
-            valid = eff_mask[idx]
+        for ci in range(n_cands):
+            f_sec = cand_arrays[ci][idx].astype(np.float64, copy=False)
+            valid = np.isfinite(f_sec)
+            act_m = act_masks_list[ci]
+            if act_m is not None:
+                valid = valid & act_m[idx]
             n_val = int(valid.sum())
             if n_val < 10:
                 continue
-            sub_idx = idx[valid]
-            f_sub = f_arr[sub_idx]
+            all_v = n_val == m_sec
+            f_sub = f_sec if all_v else f_sec[valid]
 
-            if lock_arr is not None:
-                l_sub = lock_arr[sub_idx]
+            if l_sec is not None:
+                l_sub = l_sec if all_v else l_sec[valid]
                 base_rate = float(np.mean(l_sub))
                 if 0.0 < base_rate < 1.0:
                     auc_v = _binary_auc_1d(f_sub, l_sub)
                     if math.isfinite(auc_v):
-                        aucs.append(auc_v)
+                        auc_sum[ci] += auc_v
+                        auc_cnt[ci] += 1
                     k_t = max(1, n_val // 10)
                     top_idx = np.argsort(f_sub)[-k_t:]
-                    lifts.append(float(np.mean(l_sub[top_idx])) / base_rate)
+                    lift_sum[ci] += float(np.mean(l_sub[top_idx])) / base_rate
+                    lift_cnt[ci] += 1
 
             if float(np.std(f_sub)) <= 1e-12:
                 continue
 
-            all_v = n_val == len(idx)
             sig = b"ALL" if all_v else blake2b(np.packbits(valid).tobytes(), digest_size=8).digest()
-
-            if base_mat is not None:
-                sec_cache = q_cache_per_sec[sec_i]
-                if sig in sec_cache:
-                    q_basis = sec_cache[sig]
+            if base_sec is not None:
+                if sig in q_sec_cache:
+                    q_basis = q_sec_cache[sig]
                 else:
-                    q_basis = _build_orthogonal_basis(base_mat[sub_idx], n_val)
-                    if len(sec_cache) < 4:
-                        sec_cache[sig] = q_basis
+                    q_basis = _build_orthogonal_basis(base_sec if all_v else base_sec[valid], n_val)
+                    if len(q_sec_cache) < 8:
+                        q_sec_cache[sig] = q_basis
                 f_orth = _orthogonalize_section(f_sub, None, basis_q=q_basis)
             else:
                 f_orth = f_sub - float(np.mean(f_sub))
@@ -383,7 +405,7 @@ def evaluate_orthogonal_factor_batch(
             rf_sub_z = (rf_sub - float(np.mean(rf_sub))) / sf_sub if sf_sub > 1e-12 else None
             rf_orth_z = (rf_orth - float(np.mean(rf_orth))) / sf_orth if sf_orth > 1e-12 else None
 
-            w_valid = w_local[valid]
+            w_valid = w_local if all_v else w_local[valid]
             n_wv = int(w_valid.sum())
             if n_wv >= 8:
                 rf_w = rankdata(f_orth[w_valid], method="average")
@@ -396,14 +418,14 @@ def evaluate_orthogonal_factor_batch(
             ord_orth = np.argsort(f_orth)
             top_hi = ord_orth[-k_tail:]
             top_lo = ord_orth[:k_tail]
-            sp_tail = float(0.5 * (np.mean(half_sp[sub_idx[top_hi]]) + np.mean(half_sp[sub_idx[top_lo]])))
+            hs_sub = hs_sec if all_v else hs_sec[valid]
+            sp_tail = float(0.5 * (np.mean(hs_sub[top_hi]) + np.mean(hs_sub[top_lo])))
 
-            y_sec_cache = y_rank_cache_per_sec[sec_i]
-            y_ranks_for_sig = y_sec_cache.get(sig)
+            y_ranks_for_sig = y_rank_sec_cache.get(sig)
             if y_ranks_for_sig is None:
-                y_ranks_for_sig = {}
-                for h in h_keys:
-                    y_sub_c = y_by_h[h][sub_idx]
+                y_ranks_for_sig = []
+                for hi in range(n_h):
+                    y_sub_c = y_sec_f64[hi] if all_v else y_sec_f64[hi][valid]
                     ry_c = rankdata(y_sub_c, method="average")
                     sy_c = float(np.std(ry_c))
                     ry_z_c = (ry_c - float(np.mean(ry_c))) / sy_c if sy_c > 1e-12 else None
@@ -413,13 +435,13 @@ def evaluate_orthogonal_factor_batch(
                         ry_wz_c = (ry_wc - float(np.mean(ry_wc))) / sy_wc if sy_wc > 1e-12 else None
                     else:
                         ry_wz_c = None
-                    y_ranks_for_sig[h] = (ry_z_c, ry_wz_c)
-                if len(y_sec_cache) < 4:
-                    y_sec_cache[sig] = y_ranks_for_sig
+                    y_ranks_for_sig.append((ry_z_c, ry_wz_c))
+                if len(y_rank_sec_cache) < 8:
+                    y_rank_sec_cache[sig] = y_ranks_for_sig
 
-            for h in h_keys:
-                y_sub = y_by_h[h][sub_idx]
-                ry_z, ry_wz = y_ranks_for_sig[h]
+            for hi in range(n_h):
+                y_sub = y_sec_f64[hi] if all_v else y_sec_f64[hi][valid]
+                ry_z, ry_wz = y_ranks_for_sig[hi]
                 if ry_z is None:
                     ric = 0.0
                     oic = 0.0
@@ -429,38 +451,115 @@ def evaluate_orthogonal_factor_batch(
                 if not (math.isfinite(ric) and math.isfinite(oic)):
                     continue
                 if n_wv >= 8:
-                    if ry_wz is not None and rf_w_z is not None:
-                        wic = float(np.dot(rf_w_z, ry_wz) / n_wv)
-                    else:
-                        wic = 0.0
+                    wic = float(np.dot(rf_w_z, ry_wz) / n_wv) if (ry_wz is not None and rf_w_z is not None) else 0.0
                 else:
                     wic = oic
 
-                day_raw_ic[h][d_idx] += ric
-                day_orth_ic[h][d_idx] += oic
-                day_waist_orth_ic[h][d_idx] += wic if math.isfinite(wic) else 0.0
-                day_buy_top10_bp[h][d_idx] += float(np.mean(y_sub[top_hi]))
-                day_sell_top10_bp[h][d_idx] += float(-np.mean(y_sub[top_lo]))
-                day_top_half_sp[h][d_idx] += sp_tail
-                day_sec_cnt[h][d_idx] += 1
+                day_raw_ic[ci, hi, d_idx] += ric
+                day_orth_ic[ci, hi, d_idx] += oic
+                day_waist_orth_ic[ci, hi, d_idx] += wic if math.isfinite(wic) else 0.0
+                day_buy_top10_bp[ci, hi, d_idx] += float(np.mean(y_sub[top_hi]))
+                day_sell_top10_bp[ci, hi, d_idx] += float(-np.mean(y_sub[top_lo]))
+                day_top_half_sp[ci, hi, d_idx] += sp_tail
+                day_sec_cnt[ci, hi, d_idx] += 1
+
+    return {
+        "oof_dates": checked_oof,
+        "h_keys": tuple(h_keys),
+        "cand_names": tuple(cand_names),
+        "act_counts": act_counts,
+        "fin_counts": fin_counts,
+        "day_raw_ic": day_raw_ic,
+        "day_orth_ic": day_orth_ic,
+        "day_waist_orth_ic": day_waist_orth_ic,
+        "day_buy_top10_bp": day_buy_top10_bp,
+        "day_sell_top10_bp": day_sell_top10_bp,
+        "day_top_half_sp": day_top_half_sp,
+        "day_sec_cnt": day_sec_cnt,
+        "auc_sum": auc_sum,
+        "auc_cnt": auc_cnt,
+        "lift_sum": lift_sum,
+        "lift_cnt": lift_cnt,
+    }
+
+
+def finalize_orthogonal_factor_batch(
+    accumulators: Sequence[Mapping[str, Any]],
+    *,
+    min_coverage_rate: float = 0.05,
+) -> dict[str, Any]:
+    """合并一个或多个互不相交 `(date, slot)` 分片的截面累积量，产出标准正交因子筛选报告。"""
+    if not accumulators:
+        raise ValueError("accumulators 不能为空")
+    first = accumulators[0]
+    checked_oof = tuple(first["oof_dates"])
+    h_keys = tuple(first["h_keys"])
+    cand_names = tuple(first["cand_names"])
+    n_days = len(checked_oof)
+    n_cands = len(cand_names)
+    n_h = len(h_keys)
+
+    act_counts = np.zeros(n_cands, dtype=np.int64)
+    fin_counts = np.zeros(n_cands, dtype=np.int64)
+    day_raw_ic = np.zeros((n_cands, n_h, n_days), dtype=np.float64)
+    day_orth_ic = np.zeros((n_cands, n_h, n_days), dtype=np.float64)
+    day_waist_orth_ic = np.zeros((n_cands, n_h, n_days), dtype=np.float64)
+    day_buy_top10_bp = np.zeros((n_cands, n_h, n_days), dtype=np.float64)
+    day_sell_top10_bp = np.zeros((n_cands, n_h, n_days), dtype=np.float64)
+    day_top_half_sp = np.zeros((n_cands, n_h, n_days), dtype=np.float64)
+    day_sec_cnt = np.zeros((n_cands, n_h, n_days), dtype=np.int64)
+    auc_sum = np.zeros(n_cands, dtype=np.float64)
+    auc_cnt = np.zeros(n_cands, dtype=np.int64)
+    lift_sum = np.zeros(n_cands, dtype=np.float64)
+    lift_cnt = np.zeros(n_cands, dtype=np.int64)
+
+    for acc in accumulators:
+        if tuple(acc["oof_dates"]) != checked_oof or tuple(acc["h_keys"]) != h_keys or tuple(acc["cand_names"]) != cand_names:
+            raise ValueError("分片累积量的 oof_dates / h_keys / cand_names 元数据不一致")
+        act_counts += acc["act_counts"]
+        fin_counts += acc["fin_counts"]
+        day_raw_ic += acc["day_raw_ic"]
+        day_orth_ic += acc["day_orth_ic"]
+        day_waist_orth_ic += acc["day_waist_orth_ic"]
+        day_buy_top10_bp += acc["day_buy_top10_bp"]
+        day_sell_top10_bp += acc["day_sell_top10_bp"]
+        day_top_half_sp += acc["day_top_half_sp"]
+        day_sec_cnt += acc["day_sec_cnt"]
+        auc_sum += acc["auc_sum"]
+        auc_cnt += acc["auc_cnt"]
+        lift_sum += acc["lift_sum"]
+        lift_cnt += acc["lift_cnt"]
+
+    raw_evals: list[OrthogonalFactorEval] = []
+    peak_p_values: list[float] = []
+    zeros_days = np.zeros(n_days, dtype=np.float64)
+
+    for ci, f_name in enumerate(cand_names):
+        if int(act_counts[ci]) <= 0:
+            raise ValueError(f"候选因子 {f_name!r} active_row_masks 全为 False，无激活样本")
+        cov = float(fin_counts[ci]) / float(act_counts[ci])
+        if cov < min_coverage_rate:
+            raise ValueError(
+                f"候选因子 {f_name!r} 有效覆盖率 {cov:.3f} < 最低门禁 {min_coverage_rate:.3f}（禁止静默零填充）"
+            )
 
         by_h_out: dict[str, dict[str, Any]] = {}
         orth_t_map: dict[str, float] = {}
         best_p = 1.0
 
-        for h in h_keys:
-            cnt_h = day_sec_cnt[h]
+        for hi, h in enumerate(h_keys):
+            cnt_h = day_sec_cnt[ci, hi]
             act = cnt_h > 0
-            raw_series = np.divide(day_raw_ic[h], cnt_h, out=np.zeros(n_days), where=act)
-            orth_series = np.divide(day_orth_ic[h], cnt_h, out=np.zeros(n_days), where=act)
-            waist_series = np.divide(day_waist_orth_ic[h], cnt_h, out=np.zeros(n_days), where=act)
-            buy_series = np.divide(day_buy_top10_bp[h], cnt_h, out=np.zeros(n_days), where=act)
-            sell_series = np.divide(day_sell_top10_bp[h], cnt_h, out=np.zeros(n_days), where=act)
-            sp_mean = float(np.mean(day_top_half_sp[h][act] / cnt_h[act])) if act.any() else 0.0
+            raw_series = np.divide(day_raw_ic[ci, hi], cnt_h, out=np.zeros(n_days), where=act)
+            orth_series = np.divide(day_orth_ic[ci, hi], cnt_h, out=np.zeros(n_days), where=act)
+            waist_series = np.divide(day_waist_orth_ic[ci, hi], cnt_h, out=np.zeros(n_days), where=act)
+            buy_series = np.divide(day_buy_top10_bp[ci, hi], cnt_h, out=np.zeros(n_days), where=act)
+            sell_series = np.divide(day_sell_top10_bp[ci, hi], cnt_h, out=np.zeros(n_days), where=act)
+            sp_mean = float(np.mean(day_top_half_sp[ci, hi][act] / cnt_h[act])) if act.any() else 0.0
 
-            orth_hac = paired_daily_hac(checked_oof, np.zeros(n_days), orth_series)
-            waist_hac = paired_daily_hac(checked_oof, np.zeros(n_days), waist_series)
-            raw_hac = paired_daily_hac(checked_oof, np.zeros(n_days), raw_series)
+            orth_hac = paired_daily_hac(checked_oof, zeros_days, orth_series)
+            waist_hac = paired_daily_hac(checked_oof, zeros_days, waist_series)
+            raw_hac = paired_daily_hac(checked_oof, zeros_days, raw_series)
 
             sign = 1.0 if orth_hac["mean_delta_bp"] >= 0.0 else -1.0
             dir_buy_mean = float(np.mean(buy_series[act])) if sign >= 0 else float(-np.mean(sell_series[act]))
@@ -488,13 +587,13 @@ def evaluate_orthogonal_factor_batch(
                 "sell_daily_hac": summarize_daily_series(checked_oof, sell_series if sign >= 0 else -buy_series),
             }
 
-        auc_mean = float(np.mean(aucs)) if aucs else None
-        lift_mean = float(np.mean(lifts)) if lifts else None
+        auc_mean = float(auc_sum[ci] / auc_cnt[ci]) if int(auc_cnt[ci]) > 0 else None
+        lift_mean = float(lift_sum[ci] / lift_cnt[ci]) if int(lift_cnt[ci]) > 0 else None
 
         speed_cls, peak_h, rec_anchor = classify_signal_half_life(orth_t_map)
         raw_evals.append(
             OrthogonalFactorEval(
-                factor_name=str(f_name),
+                factor_name=f_name,
                 coverage_rate=cov,
                 natural_speed_class=speed_cls,
                 peak_horizon=peak_h,
@@ -542,6 +641,44 @@ def evaluate_orthogonal_factor_batch(
     }
     assert_zero_security_codes(report)
     return report
+
+
+def evaluate_orthogonal_factor_batch(
+    *,
+    dates: Sequence[str] | np.ndarray,
+    slot_keys: Sequence[str] | np.ndarray,
+    feature_available_at_ns: int | Sequence[int] | np.ndarray,
+    decision_at_ns: int | Sequence[int] | np.ndarray,
+    candidate_factors: Mapping[str, Sequence[float] | np.ndarray],
+    clean_residual_bp_by_horizon: Mapping[str, Sequence[float] | np.ndarray],
+    arrival_half_spread_bp: Sequence[float] | np.ndarray,
+    prior_liquidity_rmb: Sequence[float] | np.ndarray,
+    base_factors: np.ndarray | None = None,
+    f5_lock_flags: Sequence[bool] | np.ndarray | None = None,
+    oof_dates: Sequence[str] | None = None,
+    min_coverage_rate: float = 0.05,
+    active_row_masks: Mapping[str, Sequence[bool] | np.ndarray] | None = None,
+) -> dict[str, Any]:
+    """批量并行评估候选新因子对既有基座的正交增量、多期限衰减谱、腰部 80% 覆盖与锁死排雷能力。
+
+    支持通过 `active_row_masks` 为时段特异因子（如 `>= 09:35` 先验或 `14:35..14:50` 尾盘因子）
+    指定合法激活行掩码，在其激活域内独立核验覆盖率与正交增益，避免非激活时段缺失触发误杀或零填充污染。
+    """
+    acc = accumulate_orthogonal_factor_sections(
+        dates=dates,
+        slot_keys=slot_keys,
+        feature_available_at_ns=feature_available_at_ns,
+        decision_at_ns=decision_at_ns,
+        candidate_factors=candidate_factors,
+        clean_residual_bp_by_horizon=clean_residual_bp_by_horizon,
+        arrival_half_spread_bp=arrival_half_spread_bp,
+        prior_liquidity_rmb=prior_liquidity_rmb,
+        base_factors=base_factors,
+        f5_lock_flags=f5_lock_flags,
+        oof_dates=oof_dates,
+        active_row_masks=active_row_masks,
+    )
+    return finalize_orthogonal_factor_batch([acc], min_coverage_rate=min_coverage_rate)
 
 
 class FactorScreenLedger:

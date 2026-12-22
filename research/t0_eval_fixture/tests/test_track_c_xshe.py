@@ -785,3 +785,105 @@ def test_fit_board_arm_c0_c1_oof_end_to_end_additive_residual_tree() -> None:
     assert corr1 > corr0 + 0.15
     assert g0["15m__buy"].shape == (42,)
     assert g1["15m__buy"].shape == (64,)
+
+
+def test_factor_factory_sharded_accumulators_match_monolithic() -> None:
+    from research.t0_eval_fixture.factor_factory import (
+        accumulate_orthogonal_factor_sections,
+        evaluate_orthogonal_factor_batch,
+        finalize_orthogonal_factor_batch,
+    )
+
+    rng = np.random.default_rng(123)
+    oof_dates = tuple(f"2024-07-{d + 1:02d}" for d in range(8))
+    rows_d, rows_s, rows_ns, rows_b, rows_f1, rows_f2, rows_y3, rows_y15, rows_liq, rows_hs, rows_lk, rows_m = (
+        [], [], [], [], [], [], [], [], [], [], [], []
+    )
+    for b_tag in ("00", "300"):
+        for d in oof_dates:
+            for sl_i, sl_name in enumerate(("grid_00", "grid_01")):
+                n_s = 40
+                rows_d.append(np.full(n_s, d, dtype="<U10"))
+                rows_s.append(np.full(n_s, f"{b_tag}_{sl_name}", dtype="<U16"))
+                rows_ns.append(np.full(n_s, int(CLOCK_NS[IDX_0931 if sl_i == 0 else IDX_0935]), dtype=np.int64))
+                rows_m.append(np.full(n_s, IDX_0931 if sl_i == 0 else IDX_0935, dtype=np.int16))
+                b_m = rng.normal(0.0, 1.0, size=(n_s, 6)).astype(np.float32)
+                rows_b.append(b_m)
+                f1 = (0.3 * b_m[:, 0] + rng.normal(0.0, 1.0, size=n_s)).astype(np.float32)
+                f2 = np.full(n_s, np.nan, dtype=np.float32) if sl_i == 0 else rng.normal(0.0, 1.0, size=n_s).astype(np.float32)
+                rows_f1.append(f1)
+                rows_f2.append(f2)
+                y15 = (12.0 * f1 + (8.0 * np.nan_to_num(f2, nan=0.0)) + rng.normal(0.0, 15.0, size=n_s)).astype(np.float32)
+                y3 = (6.0 * f1 + rng.normal(0.0, 12.0, size=n_s)).astype(np.float32)
+                rows_y3.append(y3)
+                rows_y15.append(y15)
+                rows_liq.append(rng.uniform(1e5, 5e6, size=n_s).astype(np.float32))
+                rows_hs.append(rng.uniform(3.0, 12.0, size=n_s).astype(np.float32))
+                rows_lk.append(rng.uniform(0.0, 1.0, size=n_s) < 0.08)
+
+    dates_all = np.concatenate(rows_d)
+    slots_all = np.concatenate(rows_s)
+    ns_all = np.concatenate(rows_ns)
+    m_all = np.concatenate(rows_m)
+    b_all = np.vstack(rows_b)
+    f1_all = np.concatenate(rows_f1)
+    f2_all = np.concatenate(rows_f2)
+    y3_all = np.concatenate(rows_y3)
+    y15_all = np.concatenate(rows_y15)
+    liq_all = np.concatenate(rows_liq)
+    hs_all = np.concatenate(rows_hs)
+    lk_all = np.concatenate(rows_lk)
+
+    mono = evaluate_orthogonal_factor_batch(
+        dates=dates_all, slot_keys=slots_all,
+        feature_available_at_ns=ns_all, decision_at_ns=ns_all,
+        candidate_factors={"f1": f1_all, "f2_0935": f2_all},
+        clean_residual_bp_by_horizon={"3m": y3_all, "15m": y15_all},
+        arrival_half_spread_bp=hs_all, prior_liquidity_rmb=liq_all,
+        base_factors=b_all, f5_lock_flags=lk_all, oof_dates=oof_dates,
+        active_row_masks={"f2_0935": m_all >= IDX_0935},
+    )
+
+    # 按板块 × 4 个互不相交日期块分片累积，再经 finalize 汇总
+    accs = []
+    for b_prefix in ("00_", "300_"):
+        for d_grp in (oof_dates[:4], oof_dates[4:]):
+            sel = np.array([s.startswith(b_prefix) and (d in d_grp) for s, d in zip(slots_all.tolist(), dates_all.tolist())])
+            accs.append(
+                accumulate_orthogonal_factor_sections(
+                    dates=dates_all[sel], slot_keys=slots_all[sel],
+                    feature_available_at_ns=ns_all[sel], decision_at_ns=ns_all[sel],
+                    candidate_factors={"f1": f1_all[sel], "f2_0935": f2_all[sel]},
+                    clean_residual_bp_by_horizon={"3m": y3_all[sel], "15m": y15_all[sel]},
+                    arrival_half_spread_bp=hs_all[sel], prior_liquidity_rmb=liq_all[sel],
+                    base_factors=b_all[sel], f5_lock_flags=lk_all[sel], oof_dates=oof_dates,
+                    active_row_masks={"f2_0935": m_all[sel] >= IDX_0935},
+                )
+            )
+    sharded = finalize_orthogonal_factor_batch(accs)
+
+    for fn in ("f1", "f2_0935"):
+        assert abs(mono["factors"][fn]["coverage_rate"] - sharded["factors"][fn]["coverage_rate"]) < 1e-12
+        assert abs(mono["factors"][fn]["fdr_q_value_peak"] - sharded["factors"][fn]["fdr_q_value_peak"]) < 1e-12
+        assert abs(mono["factors"][fn]["lock_hazard_auc_mean"] - sharded["factors"][fn]["lock_hazard_auc_mean"]) < 1e-12
+        for hk in ("3m", "15m"):
+            m_h = mono["factors"][fn]["by_horizon"][hk]
+            s_h = sharded["factors"][fn]["by_horizon"][hk]
+            assert abs(m_h["orth_rank_ic_mean"] - s_h["orth_rank_ic_mean"]) < 1e-12
+            assert abs(m_h["orth_rank_ic_t"] - s_h["orth_rank_ic_t"]) < 1e-12
+            assert abs(m_h["waist_80pct_orth_ic_mean"] - s_h["waist_80pct_orth_ic_mean"]) < 1e-12
+
+
+def test_irls_skip_range_zero_copy_equivalence() -> None:
+    from research.t0_eval_fixture.track_c_xshe import _fit_l2_logistic_irls
+
+    rng = np.random.default_rng(99)
+    x = rng.normal(0.0, 1.0, size=(3000, 10)).astype(np.float32)
+    y = (rng.uniform(0.0, 1.0, size=3000) < (1.0 / (1.0 + np.exp(-(-2.5 + 1.1 * x[:, 0] - 0.8 * x[:, 3]))))).astype(np.float64)
+    s0, s1 = 1000, 2000
+    mask = np.ones(3000, dtype=bool)
+    mask[s0:s1] = False
+    b0_ref, w_ref = _fit_l2_logistic_irls(x[mask], y[mask], l2_reg=10.0)
+    b0_skip, w_skip = _fit_l2_logistic_irls(x, y, l2_reg=10.0, skip_range=(s0, s1))
+    assert abs(b0_ref - b0_skip) < 1e-10
+    np.testing.assert_allclose(w_ref, w_skip, rtol=1e-10, atol=1e-10)
