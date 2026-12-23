@@ -1,9 +1,11 @@
-"""波次 3 轨 D（1 亿元 T+1 动态现金接力与 7 底仓 × 双现金制度赛马账簿）CLI 入口。
+"""波次 3 轨 D v3（1 亿元 T+1 动态现金接力、两融信用、动态期指对冲与 7×4+Legacy 正式评估）CLI 入口。
 
-提供三个子命令：
-- validate-contracts：核验 4 冻结文件 SHA256、v1.1 总契约、AST 零裸读 Parquet、book.json 20 组与 events.json/clock.json 时延直方图；
-- benchmark-speed-gate：执行 10,000 事件八项守恒 fuzzing + 多日多臂赛马吞吐与 308 日外推速度门；
-- run-race：在确定性预热期合成数据集（<= 2024-06-28, 0 OOF）或密封 Parquet 轨 C v1.1 26 列信号流上运行 7 底仓 × 双现金制度（+ PURE_SPOT_100_0 诊断）赛马。
+提供五个子命令：
+- validate-contracts：核验 4 冻结文件 SHA256、v1.2 总契约、AST 零裸读 Parquet、book.json 20 组、时延直方图与只读 TrialLedger 7/2；
+- benchmark-speed-gate：执行 4 种核心模式 + D-1 紧现金压力各 10,000 事件十项守恒 fuzzing + 42 臂赛马吞吐与 308 日外推速度门；
+- scan-warmup-curves：在预热期（<= 2024-06-28, 0 OOF）扫描曲线 A/B 并确定性锁定各切片 f_fut* / c* / credit_star_rmb；
+- run-formal-matrix：读取预热曲线拐点，运行 7×(4 现实架构 + Wave 2 Legacy 100k Taker + 可选 100/0) 正式评估矩阵与 HAC/BH-FDR 汇总；
+- run-race：保持兼容旧版 7 底仓 × 双现金制度（可选 +PURE_SPOT_100_0 诊断，或传入 --formal-matrix 切换 v3 正式矩阵）。
 """
 from __future__ import annotations
 
@@ -49,6 +51,7 @@ from research.t0_relay_ledger import (
     BookSliceImpactModel,
     DEFAULT_ACK_LAG_NS,
     DEFAULT_BUY_FEE_RATE,
+    DEFAULT_OVERNIGHT_BORROW_APR,
     DEFAULT_SELL_FEE_RATE,
     DEFAULT_SEND_LAG_NS,
     DynamicT1RelayLedger,
@@ -65,6 +68,9 @@ from research.t0_relay_ledger import (
     generate_synthetic_multiday_universe_and_signals,
     load_track_c_signal_stream_sealed,
     run_fair_portfolio_race,
+    run_formal_oof_evaluation_matrix,
+    scan_warmup_capital_curves,
+    verify_inherited_trial_ledgers,
 )
 
 EXPECTED_BOOK_JSON_SHA256 = "de830979fc4de7cbc0f0aca21ed5be1f1572a8b37e95f26b6cc93056e6540682"
@@ -104,6 +110,8 @@ def verify_track_d_contracts(
     events_json: Path | None = None,
     clock_json: Path | None = None,
     use_clock_fallback: bool = False,
+    xshe_trial_ledger: Path | None = None,
+    xshg_trial_ledger: Path | None = None,
 ) -> dict[str, Any]:
     contracts_doc = json.loads(contracts_json.read_text(encoding="utf-8"))
     inv = contracts_doc.get("frozen_invariants", {})
@@ -174,8 +182,16 @@ def verify_track_d_contracts(
         use_clock_fallback=False,
     )
 
+    trial_ledgers_info = None
+    if xshe_trial_ledger is not None or xshg_trial_ledger is not None:
+        if xshe_trial_ledger is None or xshg_trial_ledger is None:
+            raise ValueError("须同时传入 --xshe-trial-ledger 与 --xshg-trial-ledger")
+        trial_ledgers_info = verify_inherited_trial_ledgers(
+            xshe_trial_ledger, xshg_trial_ledger, expected_xshe=7, expected_xshg=2
+        )
+
     result: dict[str, Any] = {
-        "schema": "t0fp.wave3.track_d_contracts_validation.v1",
+        "schema": "t0fp.wave3.track_d_contracts_validation.v2",
         "contracts_schema": str(contracts_doc.get("schema", "")),
         "contracts_sha256": file_sha256(contracts_json),
         "frozen_sha256_verified": actual_shas,
@@ -186,8 +202,10 @@ def verify_track_d_contracts(
         "ack_lag_estimation_all": ack_info,
         "ack_lag_estimation_xshe": ack_xshe,
         "ack_lag_estimation_xshg": ack_xshg,
+        "inherited_trial_ledgers_verified": trial_ledgers_info,
         "database_queries": 0,
         "oof_days_touched": 0,
+        "trial_budget_consumed": 0,
         "status": "ok",
     }
     assert_zero_security_codes(result)
@@ -201,8 +219,11 @@ def run_random_conservation_fuzz(
     ack_lag_ns: int = DEFAULT_ACK_LAG_NS,
     sell_first_mode: str = SELL_FIRST_MODE_STRICT,
     tight_cash_d1_stress: bool = False,
+    intraday_margin_credit_rmb: float = 0.0,
+    allow_intraday_futures_hedge: bool = False,
+    overnight_borrow_apr: float = DEFAULT_OVERNIGHT_BORROW_APR,
 ) -> dict[str, Any]:
-    """固定种子随机 >= 10,000 笔事件压力测试：覆盖买先/卖先开平、部分成交、撤单、盯市、期指追保、跨日 T+1 结转、F5 跨夜锁死、D-1 欠配降级与 locked_proceeds_no_relay。"""
+    """固定种子随机 >= 10,000 笔事件压力测试：覆盖 strict、locked_no_relay、两融日内信用+F5 隔夜息、动态期指对冲与 D-1 欠配降级。"""
     t0 = time.perf_counter()
     rng = np.random.default_rng(int(seed))
     fuzz_dates = [
@@ -219,8 +240,18 @@ def run_random_conservation_fuzz(
     init_shares: dict[str, int] = {}
     code_boards: dict[str, str] = {}
 
-    # 80% 现货 (8,000万) + 20% 期指 (IC/IM 各半) + 1,500万自由现金（locked_no_relay=零自由现金；tight_cash_d1_stress=极紧现金）
-    per_stk_target = (99_950_000.0 if tight_cash_d1_stress else (100_000_000.0 if sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY else 80_000_000.0)) / n_stocks
+    if tight_cash_d1_stress:
+        per_stk_target = 99_950_000.0 / n_stocks
+    elif sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY:
+        per_stk_target = 100_000_000.0 / n_stocks
+    elif intraday_margin_credit_rmb > 0.0:
+        # 刻意极紧自由现金，强制买先真实动用两融日内信用并触发 F5 跨夜 6.5% 计息
+        per_stk_target = 99_980_000.0 / n_stocks
+    elif allow_intraday_futures_hedge:
+        per_stk_target = 95_000_000.0 / n_stocks
+    else:
+        per_stk_target = 80_000_000.0 / n_stocks
+
     spot_mv = 0.0
     for i, c in enumerate(codes):
         px = round(float(rng.uniform(8.0, 95.0)), 2)
@@ -234,6 +265,8 @@ def run_random_conservation_fuzz(
         code_boards[c] = b
         spot_mv += float(qty) * px
 
+    dyn_hedge_insts: tuple[tuple[str, float], ...] = ()
+    dyn_hedge_marks: dict[str, float] | None = None
     if sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY:
         fut_im = 0.0
         fut_var = 0.0
@@ -246,6 +279,20 @@ def run_random_conservation_fuzz(
         fut_pos = ()
         free_cash = 15_000.0
         init_equity = spot_mv + free_cash
+    elif intraday_margin_credit_rmb > 0.0:
+        fut_im = 0.0
+        fut_var = 0.0
+        fut_pos = ()
+        free_cash = INITIAL_EQUITY_RMB - spot_mv
+        init_equity = INITIAL_EQUITY_RMB
+    elif allow_intraday_futures_hedge:
+        fut_im = 0.0
+        fut_var = 0.0
+        fut_pos = ()
+        free_cash = INITIAL_EQUITY_RMB - spot_mv
+        init_equity = INITIAL_EQUITY_RMB
+        dyn_hedge_insts = (("IC", 0.5), ("IM", 0.5))
+        dyn_hedge_marks = {"IC": 5500.0, "IM": 5800.0}
     else:
         fut_im = 3_000_000.0
         fut_var = 2_000_000.0
@@ -272,6 +319,11 @@ def run_random_conservation_fuzz(
         conservation_tol_rmb=EQUITY_CONSERVATION_TOL_RMB,
         sell_first_mode=sell_first_mode,
         code_boards=code_boards,
+        intraday_margin_credit_rmb=intraday_margin_credit_rmb,
+        overnight_borrow_apr=overnight_borrow_apr,
+        allow_intraday_futures_hedge=allow_intraday_futures_hedge,
+        dynamic_hedge_instruments=dyn_hedge_insts,
+        dynamic_hedge_initial_marks=dyn_hedge_marks,
     )
 
     day_idx = 0
@@ -345,7 +397,7 @@ def run_random_conservation_fuzz(
                 assert not ok_b and reason_b == "locked_proceeds_no_relay_forbids_buy_first"
                 blocked_buy_first_count += 1
                 continue
-            if uncomm < 100 or ledger.free_cash_rmb < 30_000.0:
+            if uncomm < 100 or ledger.available_buying_power_rmb < 30_000.0:
                 continue
             ref_px = ledger.last_mark_px[c]
             b = code_boards[c]
@@ -361,6 +413,7 @@ def run_random_conservation_fuzz(
                 t_decision_ns=ts_cursor,
                 t_order_send_ns=ts_cursor + 1_000_000,
                 ref_px=ref_px,
+                beta_h=float(rng.uniform(0.8, 1.3)),
             )
             if not ok:
                 continue
@@ -381,6 +434,8 @@ def run_random_conservation_fuzz(
             ledger.on_buy_first_entry_ack(oid, t_ack)
             if q_fill > 0:
                 open_buy_legs.append((lid, c, q_fill))
+                if allow_intraday_futures_hedge:
+                    ledger.rebalance_dynamic_hedge(t_ack)
             ts_cursor = t_ack
 
         elif op < 0.56:
@@ -502,15 +557,35 @@ def run_random_conservation_fuzz(
             ledger.mark_stock_price(c, nxt, ts_cursor)
 
         else:
-            # 随机期指盯市波动与变动保证金扣划/追保
-            new_fut = {}
-            for inst, pos in ledger.futures_positions.items():
-                new_fut[inst] = max(1000.0, round(pos.mark_px * float(rng.uniform(0.992, 1.008)), 2))
-            ledger.mark_futures_and_settle_variation(new_fut, ts_cursor, reanchor_initial_margin=True)
+            # 随机期指盯市波动与动态对冲调仓/追保
+            if allow_intraday_futures_hedge:
+                new_dyn = {
+                    inst: max(1000.0, round(ledger._dynamic_hedge_ref_px[inst] * float(rng.uniform(0.992, 1.008)), 2))
+                    for inst, _w in dyn_hedge_insts
+                }
+                ledger.rebalance_dynamic_hedge(ts_cursor, futures_marks=new_dyn)
+            else:
+                new_fut = {}
+                for inst, pos in ledger.futures_positions.items():
+                    new_fut[inst] = max(1000.0, round(pos.mark_px * float(rng.uniform(0.992, 1.008)), 2))
+                ledger.mark_futures_and_settle_variation(new_fut, ts_cursor, reanchor_initial_margin=True)
 
     fsum_max_diff = ledger.assert_exact_spot_mv_audit()
     bs = ledger.get_by_side_breakdown()
-    by_side_fee_err = abs(float(bs["buy_first"]["fees_rmb"]) + float(bs["sell_first"]["fees_rmb"]) - ledger.cum_fees_rmb)
+    by_side_fee_err = abs(
+        float(bs["buy_first"]["fees_rmb"])
+        + float(bs["sell_first"]["fees_rmb"])
+        + ledger.cum_dynamic_hedge_fees_rmb
+        - ledger.cum_fees_rmb
+    )
+    mtm_bucket_err = abs(
+        (
+            ledger.cum_spot_gross_mtm_pnl_rmb
+            + ledger.cum_futures_mtm_pnl_rmb
+            + ledger.cum_dynamic_hedge_gross_mtm_rmb
+        )
+        - ledger.cum_gross_mtm_pnl_rmb
+    )
     elapsed_s = time.perf_counter() - t0
     if ledger.event_count < target_events:
         raise RuntimeError(f"fuzzing 事件数不足: {ledger.event_count} < {target_events}")
@@ -519,6 +594,8 @@ def run_random_conservation_fuzz(
         "seed": int(seed),
         "sell_first_mode": str(sell_first_mode),
         "tight_cash_d1_stress": bool(tight_cash_d1_stress),
+        "intraday_margin_credit_rmb": float(intraday_margin_credit_rmb),
+        "allow_intraday_futures_hedge": bool(allow_intraday_futures_hedge),
         "target_events": target_events,
         "actual_events": int(ledger.event_count),
         "wall_seconds": round(elapsed_s, 4),
@@ -526,11 +603,20 @@ def run_random_conservation_fuzz(
         "max_conservation_err_rmb": float(ledger.max_conservation_err_rmb),
         "fsum_audit_max_diff_rmb": float(fsum_max_diff),
         "by_side_fee_reconciliation_err_rmb": float(by_side_fee_err),
+        "mtm_bucket_reconciliation_err_rmb": float(mtm_bucket_err),
         "min_free_cash_rmb": float(ledger.min_free_cash_rmb),
         "peak_reserved_buyback_cash_rmb": float(ledger.peak_reserved_buyback_cash_rmb),
         "peak_pending_buy_frozen_cash_rmb": float(ledger.peak_pending_buy_frozen_cash_rmb),
         "relay_funded_buys_count": int(ledger.relay_funded_buys_count),
         "blocked_buy_first_count": int(blocked_buy_first_count),
+        "margin_funded_buys_count": int(ledger.margin_funded_buys_count),
+        "peak_margin_borrowed_rmb": float(ledger.peak_margin_borrowed_rmb),
+        "peak_overnight_margin_borrowed_rmb": float(ledger.peak_overnight_margin_borrowed_rmb),
+        "overnight_margin_carry_events": int(ledger.overnight_margin_carry_events),
+        "cum_margin_interest_rmb": float(ledger.cum_margin_interest_rmb),
+        "dynamic_hedge_trades_count": int(ledger.dynamic_hedge_trades_count),
+        "dynamic_hedge_fees_rmb": float(ledger.cum_dynamic_hedge_fees_rmb),
+        "dynamic_hedge_slippage_rmb": float(ledger.cum_dynamic_hedge_slippage_rmb),
         "f5_locked_events": int(ledger.f5_locked_events),
         "margin_call_events": int(ledger.margin_call_events),
         "reserve_topup_shortfall_events": int(ledger.reserve_topup_shortfall_events),
@@ -545,6 +631,7 @@ def run_random_conservation_fuzz(
             ledger.max_conservation_err_rmb < EQUITY_CONSERVATION_TOL_RMB
             and fsum_max_diff < EQUITY_CONSERVATION_TOL_RMB
             and by_side_fee_err < EQUITY_CONSERVATION_TOL_RMB
+            and mtm_bucket_err < EQUITY_CONSERVATION_TOL_RMB
             and ledger.min_free_cash_rmb >= 0.0
         ),
     }
@@ -554,15 +641,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_val = sub.add_parser("validate-contracts", help="核验冻结文件哈希、AST 零裸读、20 组 book.json 与直方图")
+    p_val = sub.add_parser("validate-contracts", help="核验冻结文件哈希、AST 零裸读、20 组 book.json、直方图与 TrialLedger 底数")
     p_val.add_argument("--contracts-json", type=Path, required=True)
     p_val.add_argument("--book-json", type=Path, required=True)
     p_val.add_argument("--events-json", type=Path, default=None)
     p_val.add_argument("--clock-json", type=Path, default=None)
+    p_val.add_argument("--xshe-trial-ledger", type=Path, default=None)
+    p_val.add_argument("--xshg-trial-ledger", type=Path, default=None)
     p_val.add_argument("--use-clock-fallback", action="store_true")
     p_val.add_argument("--work-dir", type=Path, default=None)
 
-    p_spd = sub.add_parser("benchmark-speed-gate", help="运行 10,000 事件 fuzzing 测速与 308 日×15/21 臂外推速度门")
+    p_spd = sub.add_parser("benchmark-speed-gate", help="运行 4 核心模式 + D-1 压力 10k 事件 fuzzing 与 42 臂 308 日外推速度门")
     p_spd.add_argument("--out-dir", type=Path, required=True)
     p_spd.add_argument("--book-json", type=Path, required=True)
     p_spd.add_argument("--events-json", type=Path, default=None)
@@ -571,12 +660,38 @@ def build_parser() -> argparse.ArgumentParser:
     p_spd.add_argument("--race-days", type=int, default=10)
     p_spd.add_argument("--use-clock-fallback", action="store_true")
 
-    p_race = sub.add_parser("run-race", help="运行 7 底仓 × 双标准化现金制度（可选 +PURE_SPOT_100_0 诊断）赛马")
+    p_cur = sub.add_parser("scan-warmup-curves", help="预热期 (<=2024-06-28, 0 OOF) 两条物理诊断拐点曲线扫描")
+    p_cur.add_argument("--out-dir", type=Path, required=True)
+    p_cur.add_argument("--book-json", type=Path, required=True)
+    p_cur.add_argument("--events-json", type=Path, default=None)
+    p_cur.add_argument("--clock-json", type=Path, default=None)
+    p_cur.add_argument("--signal-parquet", type=Path, default=None)
+    p_cur.add_argument("--n-synthetic-days", type=int, default=12)
+    p_cur.add_argument("--target-ticket-rmb", type=float, default=30_000.0)
+    p_cur.add_argument("--curve-b-spot-ratio", type=float, default=0.95)
+    p_cur.add_argument("--use-clock-fallback", action="store_true")
+
+    p_fm = sub.add_parser("run-formal-matrix", help="运行 7×(4 现实架构 + Wave 2 Legacy 100k Taker + 可选 100/0) 正式评估矩阵")
+    p_fm.add_argument("--out-dir", type=Path, required=True)
+    p_fm.add_argument("--book-json", type=Path, required=True)
+    p_fm.add_argument("--events-json", type=Path, default=None)
+    p_fm.add_argument("--clock-json", type=Path, default=None)
+    p_fm.add_argument("--signal-parquet", type=Path, default=None)
+    p_fm.add_argument("--warmup-curves-json", type=Path, default=None)
+    p_fm.add_argument("--n-synthetic-days", type=int, default=15)
+    p_fm.add_argument("--target-ticket-rmb", type=float, default=30_000.0)
+    p_fm.add_argument("--min-notional-mode", type=str, default="sliced_20k_30k", choices=("auto", "sliced_20k_30k", "legacy_100k_parity"))
+    p_fm.add_argument("--include-100-0-diagnostic", action="store_true")
+    p_fm.add_argument("--use-clock-fallback", action="store_true")
+
+    p_race = sub.add_parser("run-race", help="运行 7 底仓 × 双标准化现金制度（或 --formal-matrix 切换 v3 正式矩阵）")
     p_race.add_argument("--out-dir", type=Path, required=True)
     p_race.add_argument("--book-json", type=Path, required=True)
     p_race.add_argument("--events-json", type=Path, default=None)
     p_race.add_argument("--clock-json", type=Path, default=None)
     p_race.add_argument("--signal-parquet", type=Path, default=None)
+    p_race.add_argument("--warmup-curves-json", type=Path, default=None)
+    p_race.add_argument("--formal-matrix", action="store_true")
     p_race.add_argument("--n-synthetic-days", type=int, default=15)
     p_race.add_argument("--target-ticket-rmb", type=float, default=30_000.0)
     p_race.add_argument("--min-notional-mode", type=str, default="auto", choices=("auto", "sliced_20k_30k", "legacy_100k_parity"))
@@ -602,6 +717,59 @@ def _resolve_ack_lag(
     )
 
 
+def _load_race_inputs(
+    *,
+    signal_parquet: Path | None,
+    book_model: BookSliceImpactModel,
+    n_synthetic_days: int,
+    target_ticket_rmb: float,
+) -> dict[str, Any]:
+    if signal_parquet is not None:
+        cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
+        sigs = load_track_c_signal_stream_sealed(signal_parquet, catalog=cat, max_date=DEV_MAX_DATE)
+        dates = sorted({s.date for s in sigs})
+        universe: dict[str, dict[str, Any]] = {}
+        by_slice: dict[str, set[str]] = {s: set() for s in MANDATORY_PORTFOLIO_SLICES}
+        for s in sigs:
+            px = float(s.ref_price if s.ref_price is not None else 10.0)
+            universe.setdefault(s.code, {
+                "market": s.market,
+                "board": s.board,
+                "native_pool": "other" if s.pool_slice == "NON_INDEX_LIQUID" else s.pool_slice.lower(),
+                "init_px": px,
+            })
+            if s.pool_slice in by_slice:
+                by_slice[s.pool_slice].add(s.code)
+        slice_weights = {}
+        for s_name, c_set in by_slice.items():
+            chosen = sorted(c_set) if c_set else sorted(universe)
+            w = 1.0 / len(chosen)
+            slice_weights[s_name] = {c: w for c in chosen}
+        return {
+            "dates": dates,
+            "universe": universe,
+            "slice_weights": slice_weights,
+            "signals": sigs,
+            "daily_close_marks": {},
+            "daily_limit_ups": {},
+            "daily_limit_downs": {},
+            "daily_futures_marks": None,
+            "daily_spot_index_marks": None,
+            "intraday_futures_marks": None,
+            "data_source": "sealed_track_c_v1_1_parquet",
+            "custom_basket_meta": None,
+            "stress_day": None,
+        }
+    synth = generate_synthetic_multiday_universe_and_signals(
+        n_days=n_synthetic_days,
+        book_model=book_model,
+        target_ticket_rmb=target_ticket_rmb,
+        include_stress_day=True,
+    )
+    synth["data_source"] = "synthetic_warmup_le_2024_06_28"
+    return synth
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -613,6 +781,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             events_json=args.events_json,
             clock_json=args.clock_json,
             use_clock_fallback=args.use_clock_fallback,
+            xshe_trial_ledger=args.xshe_trial_ledger,
+            xshg_trial_ledger=args.xshg_trial_ledger,
         )
         if args.work_dir is not None:
             _write_json_checked(args.work_dir / "contracts_validation_receipt.json", res)
@@ -633,6 +803,21 @@ def main(argv: Sequence[str] | None = None) -> int:
             ack_lag_ns=ack_ns,
             sell_first_mode=SELL_FIRST_MODE_LOCKED_NO_RELAY,
         )
+        fuzz_margin_res = run_random_conservation_fuzz(
+            n_events=args.fuzz_events,
+            seed=20261226,
+            ack_lag_ns=ack_ns,
+            sell_first_mode=SELL_FIRST_MODE_STRICT,
+            intraday_margin_credit_rmb=30_000_000.0,
+            overnight_borrow_apr=DEFAULT_OVERNIGHT_BORROW_APR,
+        )
+        fuzz_hedge_res = run_random_conservation_fuzz(
+            n_events=args.fuzz_events,
+            seed=20261227,
+            ack_lag_ns=ack_ns,
+            sell_first_mode=SELL_FIRST_MODE_STRICT,
+            allow_intraday_futures_hedge=True,
+        )
         fuzz_d1_stress_res = run_random_conservation_fuzz(
             n_events=args.fuzz_events,
             seed=20261225,
@@ -648,7 +833,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             include_stress_day=True,
         )
         t_race = time.perf_counter()
-        race_res = run_fair_portfolio_race(
+        matrix_res = run_formal_oof_evaluation_matrix(
             dates=synth["dates"],
             universe=synth["universe"],
             slice_weights=synth["slice_weights"],
@@ -657,63 +842,175 @@ def main(argv: Sequence[str] | None = None) -> int:
             daily_limit_ups=synth["daily_limit_ups"],
             daily_limit_downs=synth["daily_limit_downs"],
             daily_futures_marks=synth["daily_futures_marks"],
+            daily_spot_index_marks=synth["daily_spot_index_marks"],
+            intraday_futures_marks=synth["intraday_futures_marks"],
             slices=MANDATORY_PORTFOLIO_SLICES,
             include_100_0_diagnostic=True,
             ack_lag_ns=ack_ns,
+            book_model=book_model,
         )
         race_wall_s = time.perf_counter() - t_race
-        per_arm_day_s = race_wall_s / float(race_res["total_arms"] * race_res["n_days"])
+        per_arm_day_s = race_wall_s / float(matrix_res["total_arms"] * matrix_res["n_days"])
         proj_308d_15arm_s = per_arm_day_s * 308.0 * 15.0
-        proj_308d_21arm_s = per_arm_day_s * 308.0 * 21.0
+        proj_308d_28arm_s = per_arm_day_s * 308.0 * 28.0
+        proj_308d_42arm_s = per_arm_day_s * 308.0 * 42.0
         rss_gib = float(psutil.Process().memory_info().rss) / float(1024**3)
+        all_fuzz = (fuzz_res, fuzz_locked_res, fuzz_margin_res, fuzz_hedge_res, fuzz_d1_stress_res)
         max_err = max(
-            float(fuzz_res["max_conservation_err_rmb"]),
-            float(fuzz_locked_res["max_conservation_err_rmb"]),
-            float(fuzz_d1_stress_res["max_conservation_err_rmb"]),
-            float(race_res["max_conservation_err_rmb"]),
+            max(float(f["max_conservation_err_rmb"]) for f in all_fuzz),
+            float(matrix_res["max_conservation_err_rmb"]),
         )
-        max_side_err = float(race_res["max_side_reconciliation_err_rmb"])
+        max_side_err = float(matrix_res["max_side_reconciliation_err_rmb"])
+        max_four_col_err = float(matrix_res["max_four_col_reconciliation_err_rmb"])
         passed = bool(
-            fuzz_res["passed"]
-            and fuzz_locked_res["passed"]
-            and fuzz_d1_stress_res["passed"]
+            all(f["passed"] for f in all_fuzz)
             and max_err < EQUITY_CONSERVATION_TOL_RMB
             and max_side_err < EQUITY_CONSERVATION_TOL_RMB
-            and proj_308d_15arm_s < 600.0
+            and max_four_col_err < EQUITY_CONSERVATION_TOL_RMB
+            and proj_308d_42arm_s < 600.0
             and rss_gib < 4.0
         )
 
         receipt: dict[str, Any] = {
-            "schema": "t0fp.wave3.track_d_speed_gate.v2",
+            "schema": "t0fp.wave3.track_d_speed_gate.v3",
             "database_queries": 0,
             "oof_days_touched": 0,
             "trial_budget_consumed": 0,
             "ack_lag_estimation": ack_info,
             "fuzz_10k_benchmark": fuzz_res,
             "fuzz_10k_locked_no_relay": fuzz_locked_res,
+            "fuzz_10k_margin_intraday_credit": fuzz_margin_res,
+            "fuzz_10k_dynamic_futures_hedge": fuzz_hedge_res,
             "fuzz_10k_d1_stress": fuzz_d1_stress_res,
             "multi_arm_race_benchmark": {
-                "n_days": race_res["n_days"],
-                "total_arms": race_res["total_arms"],
+                "n_days": matrix_res["n_days"],
+                "total_arms": matrix_res["total_arms"],
                 "total_signals": len(synth["signals"]),
-                "total_ledger_events": race_res["total_ledger_events"],
+                "total_ledger_events": matrix_res["total_ledger_events"],
                 "wall_seconds": round(race_wall_s, 4),
                 "ms_per_arm_day": round(per_arm_day_s * 1000.0, 3),
                 "projected_308d_15arm_wall_s": round(proj_308d_15arm_s, 2),
-                "projected_308d_21arm_wall_s": round(proj_308d_21arm_s, 2),
-                "max_conservation_err_rmb": float(race_res["max_conservation_err_rmb"]),
+                "projected_308d_28arm_wall_s": round(proj_308d_28arm_s, 2),
+                "projected_308d_42arm_wall_s": round(proj_308d_42arm_s, 2),
+                "max_conservation_err_rmb": float(matrix_res["max_conservation_err_rmb"]),
                 "max_side_reconciliation_err_rmb": max_side_err,
+                "max_four_col_reconciliation_err_rmb": max_four_col_err,
             },
             "peak_rss_gib": round(rss_gib, 4),
             "max_conservation_err_rmb": max_err,
             "max_side_reconciliation_err_rmb": max_side_err,
+            "max_four_col_reconciliation_err_rmb": max_four_col_err,
             "passed": passed,
         }
         _write_json_checked(args.out_dir / "speed_gate_receipt.json", receipt)
         write_sha256sums_and_audit_zero_codes(args.out_dir)
         print(json.dumps(receipt, ensure_ascii=False, sort_keys=True), flush=True)
         if not passed:
-            raise RuntimeError(f"轨 D 工程速度门未通过: passed={passed}, max_err={max_err}, proj_15arm={proj_308d_15arm_s:.2f}s")
+            raise RuntimeError(
+                f"轨 D v3 工程速度门未通过: passed={passed}, max_err={max_err}, "
+                f"max_four_col_err={max_four_col_err}, proj_42arm={proj_308d_42arm_s:.2f}s"
+            )
+        return 0
+
+    if args.command == "scan-warmup-curves":
+        book_doc = json.loads(args.book_json.read_text(encoding="utf-8"))
+        book_model = BookSliceImpactModel(book_doc)
+        ack_info = _resolve_ack_lag(args.events_json, args.clock_json, args.use_clock_fallback)
+        ack_ns = int(ack_info["effective_ack_lag_ns"])
+        inp = _load_race_inputs(
+            signal_parquet=args.signal_parquet,
+            book_model=book_model,
+            n_synthetic_days=args.n_synthetic_days,
+            target_ticket_rmb=args.target_ticket_rmb,
+        )
+        curves = scan_warmup_capital_curves(
+            dates=inp["dates"],
+            universe=inp["universe"],
+            slice_weights=inp["slice_weights"],
+            signals=inp["signals"],
+            daily_close_marks=inp["daily_close_marks"],
+            daily_limit_ups=inp["daily_limit_ups"],
+            daily_limit_downs=inp["daily_limit_downs"],
+            daily_futures_marks=inp["daily_futures_marks"],
+            daily_spot_index_marks=inp["daily_spot_index_marks"],
+            slices=MANDATORY_PORTFOLIO_SLICES,
+            curve_b_spot_ratio=args.curve_b_spot_ratio,
+            ack_lag_ns=ack_ns,
+            target_ticket_rmb=args.target_ticket_rmb,
+        )
+        curves["data_source"] = inp["data_source"]
+        curves["database_queries"] = 0
+        curves["ack_lag_estimation"] = ack_info
+        out_path = args.out_dir / "warmup_capital_curves_receipt.json"
+        _write_json_checked(out_path, curves)
+        sums = write_sha256sums_and_audit_zero_codes(args.out_dir)
+        print(json.dumps({
+            "command": "scan-warmup-curves",
+            "status": "ok",
+            "out_file": str(out_path),
+            "max_date": curves["max_date"],
+            "oof_days_touched": curves["oof_days_touched"],
+            "max_conservation_err_rmb": curves["max_conservation_err_rmb"],
+            "max_four_col_reconciliation_err_rmb": curves["max_four_col_reconciliation_err_rmb"],
+            "sha256sums": str(sums),
+        }, ensure_ascii=False), flush=True)
+        return 0
+
+    if args.command == "run-formal-matrix" or (args.command == "run-race" and args.formal_matrix):
+        book_doc = json.loads(args.book_json.read_text(encoding="utf-8"))
+        book_model = BookSliceImpactModel(book_doc)
+        ack_info = _resolve_ack_lag(args.events_json, args.clock_json, args.use_clock_fallback)
+        ack_ns = int(ack_info["effective_ack_lag_ns"])
+        inp = _load_race_inputs(
+            signal_parquet=args.signal_parquet,
+            book_model=book_model,
+            n_synthetic_days=args.n_synthetic_days,
+            target_ticket_rmb=args.target_ticket_rmb,
+        )
+        warmup_doc = (
+            json.loads(args.warmup_curves_json.read_text(encoding="utf-8"))
+            if args.warmup_curves_json is not None and args.warmup_curves_json.is_file()
+            else None
+        )
+        matrix = run_formal_oof_evaluation_matrix(
+            dates=inp["dates"],
+            universe=inp["universe"],
+            slice_weights=inp["slice_weights"],
+            signals=inp["signals"],
+            daily_close_marks=inp["daily_close_marks"],
+            daily_limit_ups=inp["daily_limit_ups"],
+            daily_limit_downs=inp["daily_limit_downs"],
+            daily_futures_marks=inp["daily_futures_marks"],
+            daily_spot_index_marks=inp["daily_spot_index_marks"],
+            intraday_futures_marks=inp["intraday_futures_marks"],
+            warmup_curves_receipt=warmup_doc,
+            slices=MANDATORY_PORTFOLIO_SLICES,
+            include_100_0_diagnostic=args.include_100_0_diagnostic,
+            ack_lag_ns=ack_ns,
+            target_ticket_rmb=args.target_ticket_rmb,
+            min_notional_mode=args.min_notional_mode,
+            book_model=book_model,
+        )
+        matrix["data_source"] = inp["data_source"]
+        matrix["database_queries"] = 0
+        matrix["trial_budget_consumed"] = 0
+        matrix["ack_lag_estimation"] = ack_info
+        matrix["custom_basket_meta"] = inp["custom_basket_meta"]
+        matrix["stress_day"] = inp["stress_day"]
+        out_name = "formal_matrix_receipt.json" if args.signal_parquet is not None else "synthetic_formal_matrix_receipt.json"
+        _write_json_checked(args.out_dir / out_name, matrix)
+        sums = write_sha256sums_and_audit_zero_codes(args.out_dir)
+        print(json.dumps({
+            "command": "run-formal-matrix",
+            "status": "ok",
+            "out_file": str(args.out_dir / out_name),
+            "total_arms": matrix["total_arms"],
+            "n_days": matrix["n_days"],
+            "oof_days_touched": matrix["oof_days_touched"],
+            "max_conservation_err_rmb": matrix["max_conservation_err_rmb"],
+            "max_four_col_reconciliation_err_rmb": matrix["max_four_col_reconciliation_err_rmb"],
+            "sha256sums": str(sums),
+        }, ensure_ascii=False), flush=True)
         return 0
 
     if args.command == "run-race":
@@ -721,78 +1018,35 @@ def main(argv: Sequence[str] | None = None) -> int:
         book_model = BookSliceImpactModel(book_doc)
         ack_info = _resolve_ack_lag(args.events_json, args.clock_json, args.use_clock_fallback)
         ack_ns = int(ack_info["effective_ack_lag_ns"])
-
-        if args.signal_parquet is not None:
-            cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
-            sigs = load_track_c_signal_stream_sealed(args.signal_parquet, catalog=cat, max_date=DEV_MAX_DATE)
-            dates = sorted({s.date for s in sigs})
-            # 若输入为外部真实 Parquet，需构建与信号池匹配的最小元信息
-            universe: dict[str, dict[str, Any]] = {}
-            by_slice: dict[str, set[str]] = {s: set() for s in MANDATORY_PORTFOLIO_SLICES}
-            for s in sigs:
-                px = float(s.ref_price if s.ref_price is not None else 10.0)
-                universe.setdefault(s.code, {
-                    "market": s.market,
-                    "board": s.board,
-                    "native_pool": "other" if s.pool_slice == "NON_INDEX_LIQUID" else s.pool_slice.lower(),
-                    "init_px": px,
-                })
-                if s.pool_slice in by_slice:
-                    by_slice[s.pool_slice].add(s.code)
-            slice_weights = {}
-            for s_name, c_set in by_slice.items():
-                chosen = sorted(c_set) if c_set else sorted(universe)
-                w = 1.0 / len(chosen)
-                slice_weights[s_name] = {c: w for c in chosen}
-            d_close: dict[str, dict[str, float]] = {}
-            d_lu: dict[str, dict[str, float]] = {}
-            d_ld: dict[str, dict[str, float]] = {}
-            d_fut = None
-            data_source = "sealed_track_c_v1_1_parquet"
-            out_name = "race_receipt.json"
-            custom_meta = None
-            stress_day = None
-        else:
-            synth = generate_synthetic_multiday_universe_and_signals(
-                n_days=args.n_synthetic_days,
-                book_model=book_model,
-                target_ticket_rmb=args.target_ticket_rmb,
-                include_stress_day=True,
-            )
-            dates = synth["dates"]
-            universe = synth["universe"]
-            slice_weights = synth["slice_weights"]
-            sigs = synth["signals"]
-            d_close = synth["daily_close_marks"]
-            d_lu = synth["daily_limit_ups"]
-            d_ld = synth["daily_limit_downs"]
-            d_fut = synth["daily_futures_marks"]
-            data_source = "synthetic_warmup_le_2024_06_28"
-            out_name = "synthetic_race_receipt.json"
-            custom_meta = synth["custom_basket_meta"]
-            stress_day = synth["stress_day"]
-
+        inp = _load_race_inputs(
+            signal_parquet=args.signal_parquet,
+            book_model=book_model,
+            n_synthetic_days=args.n_synthetic_days,
+            target_ticket_rmb=args.target_ticket_rmb,
+        )
+        out_name = "race_receipt.json" if args.signal_parquet is not None else "synthetic_race_receipt.json"
         race = run_fair_portfolio_race(
-            dates=dates,
-            universe=universe,
-            slice_weights=slice_weights,
-            signals=sigs,
-            daily_close_marks=d_close,
-            daily_limit_ups=d_lu,
-            daily_limit_downs=d_ld,
-            daily_futures_marks=d_fut,
+            dates=inp["dates"],
+            universe=inp["universe"],
+            slice_weights=inp["slice_weights"],
+            signals=inp["signals"],
+            daily_close_marks=inp["daily_close_marks"],
+            daily_limit_ups=inp["daily_limit_ups"],
+            daily_limit_downs=inp["daily_limit_downs"],
+            daily_futures_marks=inp["daily_futures_marks"],
+            daily_spot_index_marks=inp["daily_spot_index_marks"],
             slices=MANDATORY_PORTFOLIO_SLICES,
             include_100_0_diagnostic=args.include_100_0_diagnostic,
             ack_lag_ns=ack_ns,
             target_ticket_rmb=args.target_ticket_rmb,
             min_notional_mode=args.min_notional_mode,
         )
-        race["data_source"] = data_source
+        race["data_source"] = inp["data_source"]
         race["database_queries"] = 0
         race["trial_budget_consumed"] = 0
         race["ack_lag_estimation"] = ack_info
-        race["custom_basket_meta"] = custom_meta
-        race["stress_day"] = stress_day
+        race["custom_basket_meta"] = inp["custom_basket_meta"]
+        race["stress_day"] = inp["stress_day"]
         _write_json_checked(args.out_dir / out_name, race)
         sums = write_sha256sums_and_audit_zero_codes(args.out_dir)
         print(json.dumps({
@@ -803,6 +1057,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "n_days": race["n_days"],
             "oof_days_touched": race["oof_days_touched"],
             "max_conservation_err_rmb": race["max_conservation_err_rmb"],
+            "max_four_col_reconciliation_err_rmb": race["max_four_col_reconciliation_err_rmb"],
             "sha256sums": str(sums),
         }, ensure_ascii=False), flush=True)
         return 0

@@ -1,34 +1,52 @@
-"""1 亿元整户 A 股 T+1 动态现金接力与防卖先回款重复占用账簿引擎 (Wave 3 Track D)。
+"""1 亿元整户 A 股 T+1 动态现金接力与参数化两融/动态对冲账簿引擎 (Wave 3 Track D v3)。
 
-严格落实 wave3_four_track_contracts.json (v1.1) 与 Opus 5.5 写码前净室盲审补丁 P3/P4/P6：
-1. 完备八项纳秒权益守恒（每次事件转移后 O(1) 校验 |LHS - RHS| < 1e-6 RMB）：
-   free_cash_rmb + pending_buy_frozen_cash_rmb + reserved_buyback_cash_rmb
-   + settled_spot_mv_rmb + intraday_bought_locked_mv_rmb
-   + futures_initial_margin_rmb + futures_variation_cash_rmb + cum_fees_rmb
+严格落实 wave3_four_track_contracts.json (v1.2 P10) 与 Opus 5.5 净室盲审补丁 P3/P4/P6/P10：
+1. 完备十项纳秒权益守恒（每次事件转移后 O(1) 校验 |LHS - RHS| < 1e-6 RMB）：
+   (free_cash_rmb - margin_borrowed_principal_rmb)
+   + pending_buy_frozen_cash_rmb
+   + reserved_buyback_cash_rmb
+   + underweight_recovery_cash_rmb
+   + settled_spot_mv_rmb
+   + intraday_bought_locked_mv_rmb
+   + futures_initial_margin_rmb
+   + futures_variation_cash_rmb
+   + cum_fees_rmb
+   + cum_margin_interest_rmb
    == initial_equity_rmb + cum_gross_mtm_pnl_rmb
+   注：base_underweight_shares 为相对被动底仓的未持仓欠配跟踪备忘（非借券负债），
+   出售老股已减少 settled_spot_mv_rmb 并将回款入 underweight_recovery_cash_rmb，
+   故真实净资产守恒式不可扣减 base_underweight_mv_rmb。
 2. A 股 T+1 股份硬顶：废除硬编码 20,000 股，全部由组合模板按 <=T-1 权重与收盘价换算各股
    真实 t0_settled_shares[code]；当日买入股（含买先开仓与卖先买回）收盘前锁定不可卖。
 3. P4 卖先买回准备金防重复占用（Anti-Double-Spend）：
-   卖先卖出老股 A 开仓回款全额锁入 reserved_buyback_cash_rmb = filled_shares * limit_up_px(code, date)
-   * (1 + buy_fee_rate) 直至 A 完成买回平仓；唯有初始自由现金垫、买先平仓确认回款
-   （于 t_ack_ns = t_fill_exch_ns + ack_lag_ns 到账）及卖先买回释放的余量可供给
-   t_decision_B_ns >= t_ack_ns 的跨票买单按净边际优先级抢占接力。
-4. P3 因果回报时延与 F5 跨夜结算：
+   卖先卖出老股 A 开仓回款全额锁入 reserved_buyback_cash_rmb = filled_shares * limit_up_px(code, date) * (1 + buy_fee_rate)
+   直至 A 完成买回平仓；唯有初始自由现金垫、买先平仓确认回款（于 t_ack_ns = t_fill_exch_ns + ack_lag_ns 到账）
+   及卖先买回释放的余量可供给 t_decision_B_ns >= t_ack_ns 的跨票买单按净边际优先级抢占接力。
+4. P10-1 两融日内信用账户与动态期指对冲：
+   intraday_margin_credit_rmb 扩充买先购买力，当日平仓归还本金 0 利息，仅因 F5 跌停顺延跨夜的
+   买先占用融资额按 borrowed_overnight_rmb * overnight_borrow_apr / 365.0 * calendar_days 计提
+   cum_margin_interest_rmb；allow_intraday_futures_hedge=True 允许承接异步 ConfirmedWakeupModel
+   与单边净优势信号并实时对冲残余净 Beta 敞口（扣真实对冲手续费与滑点）。
+5. 四分列损益精确对账（误差 < 1e-6 RMB）：
+   pure_t0_net_pnl_rmb + futures_overlay_basis_pnl_rmb + dynamic_hedge_net_pnl_rmb - cum_margin_interest_rmb
+   与整户相对等敞口现货基准的超额净收益精确对账，绝不把期指贴水红利混充 T0 交易超额。
+6. P3 因果回报时延与 F5 跨夜结算：
    ack_lag_ns 从同目录 events.json 的 trade.latency 直方图实算 p95 桶上界（若退化为 0 或缺失则
    保守保底 >= 50ms，严禁取 0，严禁对 23 个桶上界数组直接求 np.percentile）；
    F5 锁死复用冻结 eval_kernel._resolve_f5_return_and_release / features_and_models.lookup_f5_settlement。
-5. P6 分档拆单器 size_sliced_t0_order：
+7. P6 分档拆单器 size_sliced_t0_order：
    纳入 0.25 * pre_opp_l2_depth_rmb 上限，20k/30k 档支持 10,000 元下限消除 50-100 元整手断崖，
    保留 legacy_100k_parity (20,000 元下限) 对照并按 pool_slice x price_bucket 分层统计整手拒单率。
 """
 from __future__ import annotations
 
+from bisect import bisect_right
 from dataclasses import dataclass, field
 from datetime import date as _date
 from decimal import Decimal, ROUND_HALF_UP
 import heapq
 import math
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
 
@@ -70,6 +88,10 @@ EQUITY_CONSERVATION_TOL_RMB = 1e-6
 
 DEFAULT_BUY_FEE_RATE = float(BUY_FEE)  # 0.9e-4
 DEFAULT_SELL_FEE_RATE = float(SELL_FEE)  # 5.9e-4
+DEFAULT_OVERNIGHT_BORROW_APR = 0.065
+DEFAULT_DYNAMIC_HEDGE_FEE_RATE = 1.25e-4  # 1.25 bp/边
+DEFAULT_DYNAMIC_HEDGE_SLIPPAGE_BP = 0.75  # 0.75 bp/边
+DEFAULT_DYNAMIC_HEDGE_MARGIN_RATE = 0.15
 
 DEFAULT_ACK_LAG_NS = 50_000_000  # 50 ms 保守地板
 STRESS_ACK_LAG_NS = 500_000_000  # 500 ms 压力档
@@ -227,6 +249,8 @@ class CandidateSignal:
     entry_filled_ratio: float = 1.0
     order_limit_px: float | None = None
     exit_ref_price: float | None = None
+    entry_futures_px: float | None = None
+    exit_futures_px: float | None = None
 
     def __post_init__(self) -> None:
         validate_iso_date(str(self.date))
@@ -315,7 +339,7 @@ class FuturesOverlayPosition:
 
 @dataclass(frozen=True)
 class LedgerSnapshot:
-    """任意纳秒事件点的八项权益守恒快照。"""
+    """任意纳秒事件点的十项权益守恒快照。"""
 
     ts_abs_ns: int
     date: str
@@ -334,6 +358,11 @@ class LedgerSnapshot:
     underweight_recovery_cash_rmb: float = 0.0
     base_underweight_mv_rmb: float = 0.0
     total_reserve_deficit_rmb: float = 0.0
+    margin_borrowed_principal_rmb: float = 0.0
+    cum_margin_interest_rmb: float = 0.0
+    dynamic_hedge_net_pnl_rmb: float = 0.0
+    dynamic_hedge_fees_rmb: float = 0.0
+    futures_overlay_mtm_pnl_rmb: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -724,6 +753,9 @@ class _PendingBuyEntryOrder:
     funded_by_relay_cash: bool = False
     ref_px: float | None = None
     estimated_impact_cost_rmb: float = 0.0
+    margin_drawn_rmb: float = 0.0
+    beta_h: float = 1.0
+    regime_source: str = "grid18"
 
 
 @dataclass
@@ -743,6 +775,9 @@ class _PendingSellFirstEntryOrder:
     ref_px: float | None = None
     estimated_impact_cost_rmb: float = 0.0
     sell_first_mode: str = SELL_FIRST_MODE_STRICT
+    margin_drawn_rmb: float = 0.0
+    beta_h: float = 1.0
+    regime_source: str = "grid18"
 
 
 @dataclass
@@ -796,6 +831,8 @@ class _OpenLeg:
     f5_settle_clock_ns: int | None = None
     f5_settle_px: float | None = None
     closed: bool = False
+    beta_h: float = 1.0
+    regime_source: str = "grid18"
 
 
 # =============================================================================
@@ -826,6 +863,14 @@ class DynamicT1RelayLedger:
         record_history: bool = False,
         sell_first_mode: str = SELL_FIRST_MODE_STRICT,
         code_boards: Mapping[str, str] | None = None,
+        intraday_margin_credit_rmb: float = 0.0,
+        overnight_borrow_apr: float = DEFAULT_OVERNIGHT_BORROW_APR,
+        allow_intraday_futures_hedge: bool = False,
+        dynamic_hedge_instruments: Sequence[tuple[str, float]] = (),
+        dynamic_hedge_initial_marks: Mapping[str, float] | None = None,
+        dynamic_hedge_fee_rate: float = DEFAULT_DYNAMIC_HEDGE_FEE_RATE,
+        dynamic_hedge_slippage_bp: float = DEFAULT_DYNAMIC_HEDGE_SLIPPAGE_BP,
+        dynamic_hedge_margin_rate: float = DEFAULT_DYNAMIC_HEDGE_MARGIN_RATE,
     ) -> None:
         validate_iso_date(current_date)
         if sell_first_mode not in VALID_SELL_FIRST_MODES:
@@ -840,6 +885,16 @@ class DynamicT1RelayLedger:
             raise CashDeficitError(f"初始自由现金不能为负: {initial_free_cash_rmb}")
         if futures_initial_margin_rmb < -_EPS_CASH or futures_variation_cash_rmb < -_EPS_CASH:
             raise CashDeficitError("初始期指保证金与变动保证金缓冲不能为负")
+        if not (math.isfinite(float(intraday_margin_credit_rmb)) and float(intraday_margin_credit_rmb) >= 0.0):
+            raise ValueError(f"intraday_margin_credit_rmb 必须为非负有限数: {intraday_margin_credit_rmb}")
+        if not (math.isfinite(float(overnight_borrow_apr)) and float(overnight_borrow_apr) >= 0.0):
+            raise ValueError(f"overnight_borrow_apr 必须为非负有限数: {overnight_borrow_apr}")
+        if not (math.isfinite(float(dynamic_hedge_fee_rate)) and float(dynamic_hedge_fee_rate) >= 0.0):
+            raise ValueError(f"dynamic_hedge_fee_rate 必须为非负有限数: {dynamic_hedge_fee_rate}")
+        if not (math.isfinite(float(dynamic_hedge_slippage_bp)) and float(dynamic_hedge_slippage_bp) >= 0.0):
+            raise ValueError(f"dynamic_hedge_slippage_bp 必须为非负有限数: {dynamic_hedge_slippage_bp}")
+        if not (math.isfinite(float(dynamic_hedge_margin_rate)) and 0.0 < float(dynamic_hedge_margin_rate) <= 1.0):
+            raise ValueError(f"dynamic_hedge_margin_rate 必须位于 (0, 1]: {dynamic_hedge_margin_rate}")
 
         self.current_date = str(current_date)
         self.initial_equity_rmb = float(initial_equity_rmb)
@@ -850,22 +905,44 @@ class DynamicT1RelayLedger:
         self.conservation_tol_rmb = float(conservation_tol_rmb)
         self.record_history = bool(record_history)
         self.sell_first_mode = str(sell_first_mode)
+        self.intraday_margin_credit_rmb = float(intraday_margin_credit_rmb)
+        self.overnight_borrow_apr = float(overnight_borrow_apr)
+        self.allow_intraday_futures_hedge = bool(allow_intraday_futures_hedge)
+        if dynamic_hedge_instruments:
+            w_sum = math.fsum(float(w) for _, w in dynamic_hedge_instruments)
+            if w_sum <= 0.0:
+                raise ValueError("dynamic_hedge_instruments 权重之和必须为正")
+            self.dynamic_hedge_instruments: tuple[tuple[str, float], ...] = tuple(
+                (str(inst), float(w) / w_sum) for inst, w in dynamic_hedge_instruments if float(w) > 0.0
+            )
+        else:
+            self.dynamic_hedge_instruments = ()
+        self.dynamic_hedge_fee_rate = float(dynamic_hedge_fee_rate)
+        self.dynamic_hedge_slippage_bp = float(dynamic_hedge_slippage_bp)
+        self.dynamic_hedge_margin_rate = float(dynamic_hedge_margin_rate)
         self._code_boards: dict[str, str] = (
             {str(k): _norm_board(str(k), v) for k, v in code_boards.items()}
             if code_boards
             else {}
         )
 
-        # 现金与费用账户
+        # 现金、两融信用、费用与三桶 MTM 账户
         self.free_cash_rmb = max(0.0, float(initial_free_cash_rmb))
         self.initial_free_cash_rmb = self.free_cash_rmb
+        self.margin_borrowed_principal_rmb = 0.0
+        self.cum_margin_interest_rmb = 0.0
         self.pending_buy_frozen_cash_rmb = 0.0
         self.reserved_buyback_cash_rmb = 0.0
         self.underweight_recovery_cash_rmb = 0.0
         self.futures_initial_margin_rmb = max(0.0, float(futures_initial_margin_rmb))
         self.futures_variation_cash_rmb = max(0.0, float(futures_variation_cash_rmb))
         self.cum_fees_rmb = 0.0
+        self.cum_stock_fees_rmb = 0.0
+        self.cum_dynamic_hedge_fees_rmb = 0.0
+        self.cum_dynamic_hedge_slippage_rmb = 0.0
         self.cum_gross_mtm_pnl_rmb = 0.0
+        self.cum_spot_gross_mtm_pnl_rmb = 0.0
+        self.cum_dynamic_hedge_gross_mtm_rmb = 0.0
 
         # 持仓与行情
         self.t0_settled_shares: dict[str, int] = {}
@@ -912,6 +989,18 @@ class DynamicT1RelayLedger:
             inst: 0.0 for inst in self.futures_positions
         }
 
+        # 动态期指/宽基 ETF 对冲头寸（与被动底仓替代 futures_positions 物理隔离）
+        self.dynamic_hedge_positions: dict[str, FuturesOverlayPosition] = {}
+        self.dynamic_hedge_mtm_pnl_by_instrument: dict[str, float] = {}
+        self._dynamic_hedge_ref_px: dict[str, float] = {}
+        for inst, pos in self.futures_positions.items():
+            self._dynamic_hedge_ref_px[inst] = float(pos.mark_px)
+        if dynamic_hedge_initial_marks:
+            for inst, px in dynamic_hedge_initial_marks.items():
+                px_f = float(px)
+                if math.isfinite(px_f) and px_f > 0.0:
+                    self._dynamic_hedge_ref_px[str(inst)] = px_f
+
         # 订单、在途回报、持仓腿与互斥锁
         self._pending_buy_orders: dict[str, _PendingBuyEntryOrder] = {}
         self._pending_sell_entry_orders: dict[str, _PendingSellFirstEntryOrder] = {}
@@ -947,6 +1036,19 @@ class DynamicT1RelayLedger:
         self.filled_entries = 0
         self.filled_exits = 0
         self.total_notional_rmb = 0.0
+        self.peak_margin_borrowed_rmb = 0.0
+        self.peak_overnight_margin_borrowed_rmb = 0.0
+        self.overnight_margin_carry_events = 0
+        self.margin_funded_buys_count = 0
+        self.total_margin_drawn_rmb = 0.0
+        self.total_margin_repaid_rmb = 0.0
+        self.dynamic_hedge_trades_count = 0
+        self.dynamic_hedge_notional_rmb = 0.0
+        self.peak_unhedged_beta_notional_rmb = 0.0
+        self.peak_post_hedge_residual_beta_notional_rmb = 0.0
+        self.confirmed_wakeup_filled_entries = 0
+        self.grid18_filled_entries = 0
+        self.unilateral_signal_filled_entries = 0
         self.reject_counts: dict[str, int] = {}
         self.snapshots: list[LedgerSnapshot] = []
         self._last_ts_abs_ns = _offset(self.current_date)
@@ -997,8 +1099,98 @@ class DynamicT1RelayLedger:
         return self._base_underweight_mv_rmb
 
     @property
+    def available_margin_credit_rmb(self) -> float:
+        return max(0.0, self.intraday_margin_credit_rmb - self.margin_borrowed_principal_rmb)
+
+    @property
+    def available_buying_power_rmb(self) -> float:
+        return self.free_cash_rmb + self.available_margin_credit_rmb
+
+    @property
     def total_equity_net_rmb(self) -> float:
-        return self.initial_equity_rmb + self.cum_gross_mtm_pnl_rmb - self.cum_fees_rmb
+        return self.initial_equity_rmb + self.cum_gross_mtm_pnl_rmb - self.cum_fees_rmb - self.cum_margin_interest_rmb
+
+    def _debit_cash_or_margin(
+        self,
+        amount_rmb: float,
+        *,
+        allow_margin: bool = True,
+        allow_uncapped_margin: bool = False,
+    ) -> tuple[float, float]:
+        """扣减现金：优先消耗 free_cash_rmb，不足部分按授权计入 margin_borrowed_principal_rmb。"""
+        amt = float(amount_rmb)
+        if amt <= 0.0:
+            return 0.0, 0.0
+        cash_part = min(amt, self.free_cash_rmb)
+        rem = amt - cash_part
+        if rem > _EPS_CASH:
+            if not allow_margin:
+                raise CashDeficitError(f"自由现金不足: need={amt:.6f}, free_cash={self.free_cash_rmb:.6f}")
+            if not allow_uncapped_margin and self.available_margin_credit_rmb + _EPS_CASH < rem:
+                raise CashDeficitError(
+                    f"自由现金与两融信用额度不足: need={amt:.6f}, free_cash={self.free_cash_rmb:.6f}, "
+                    f"avail_credit={self.available_margin_credit_rmb:.6f}"
+                )
+            if not allow_uncapped_margin and rem > self.available_margin_credit_rmb:
+                rem = self.available_margin_credit_rmb
+            self.free_cash_rmb -= cash_part
+            self.margin_borrowed_principal_rmb += rem
+            self.total_margin_drawn_rmb += rem
+            if self.margin_borrowed_principal_rmb > self.peak_margin_borrowed_rmb:
+                self.peak_margin_borrowed_rmb = self.margin_borrowed_principal_rmb
+            return cash_part, rem
+        self.free_cash_rmb -= cash_part
+        return cash_part, 0.0
+
+    def _credit_cash_and_repay_margin(self, amount_rmb: float) -> tuple[float, float]:
+        """资金回笼：优先归还日内两融借款本金，余量入 free_cash_rmb。"""
+        amt = float(amount_rmb)
+        if amt <= 0.0:
+            return 0.0, 0.0
+        repay = min(amt, self.margin_borrowed_principal_rmb)
+        if repay > 0.0:
+            self.margin_borrowed_principal_rmb -= repay
+            if self.margin_borrowed_principal_rmb < _EPS_CASH:
+                self.margin_borrowed_principal_rmb = 0.0
+            self.total_margin_repaid_rmb += repay
+        cash_part = amt - repay
+        if cash_part > 0.0:
+            self.free_cash_rmb += cash_part
+        return repay, cash_part
+
+    def current_stock_t0_net_beta_notional_rmb(self) -> float:
+        """当前未平仓股票 T0 腿的净 Beta 敞口（买先为正，卖先为负）。"""
+        terms: list[float] = []
+        for leg in self._open_legs.values():
+            if leg.closed or leg.remaining_shares <= 0:
+                continue
+            mark = self.last_mark_px.get(leg.code, leg.entry_avg_px)
+            sign = 1.0 if leg.side == "buy" else -1.0
+            terms.append(sign * float(leg.remaining_shares) * float(mark) * float(leg.beta_h))
+        for lot in self._awaiting_ack_sold_lots.values():
+            if lot.leg_role == "sell_first_entry":
+                pend = self._pending_sell_entry_orders.get(lot.order_id)
+                beta_h = float(pend.beta_h) if pend is not None else 1.0
+                mark = self.last_mark_px.get(lot.code, lot.fill_px)
+                terms.append(-float(lot.filled_shares) * float(mark) * beta_h)
+        return math.fsum(terms)
+
+    def current_dynamic_hedge_notional_rmb(self) -> float:
+        """当前日内动态对冲期指/宽基 ETF 头寸的带符号名义敞口。"""
+        return math.fsum(
+            float(pos.units) * float(pos.mark_px) for pos in self.dynamic_hedge_positions.values()
+        )
+
+    def _combined_futures_target_im(self) -> float:
+        passive_im = math.fsum(
+            abs(float(p.units)) * float(p.mark_px) * float(p.margin_rate)
+            for p in self.futures_positions.values()
+        )
+        dyn_im = math.fsum(
+            abs(float(p.units)) * float(p.mark_px) * float(p.margin_rate)
+            for p in self.dynamic_hedge_positions.values()
+        )
+        return passive_im + dyn_im
 
     def _board_for_code(self, code: str) -> str:
         b = self._code_boards.get(code)
@@ -1088,7 +1280,7 @@ class DynamicT1RelayLedger:
 
     def _conservation_lhs_rhs(self) -> tuple[float, float, float]:
         lhs = math.fsum((
-            self.free_cash_rmb,
+            self.free_cash_rmb - self.margin_borrowed_principal_rmb,
             self.pending_buy_frozen_cash_rmb,
             self.reserved_buyback_cash_rmb,
             self.underweight_recovery_cash_rmb,
@@ -1097,6 +1289,7 @@ class DynamicT1RelayLedger:
             self.futures_initial_margin_rmb,
             self.futures_variation_cash_rmb,
             self.cum_fees_rmb,
+            self.cum_margin_interest_rmb,
         ))
         rhs = self.initial_equity_rmb + self.cum_gross_mtm_pnl_rmb
         return lhs, rhs, abs(lhs - rhs)
@@ -1105,10 +1298,14 @@ class DynamicT1RelayLedger:
         lhs, rhs, err = self._conservation_lhs_rhs()
         if not (math.isfinite(lhs) and math.isfinite(rhs) and err < self.conservation_tol_rmb):
             raise LedgerConservationError(
-                f"九项权益守恒违约 @ts={ts_abs_ns}: LHS={lhs:.9f}, RHS={rhs:.9f}, |err|={err:.3e} >= {self.conservation_tol_rmb:.1e}"
+                f"十项权益守恒违约 @ts={ts_abs_ns}: LHS={lhs:.9f}, RHS={rhs:.9f}, |err|={err:.3e} >= {self.conservation_tol_rmb:.1e}"
             )
         if self.free_cash_rmb < -_EPS_CASH:
             raise CashDeficitError(f"自由现金为负 @ts={ts_abs_ns}: free_cash_rmb={self.free_cash_rmb:.9f}")
+        if self.margin_borrowed_principal_rmb < -_EPS_CASH:
+            raise CashDeficitError(f"两融借款本金为负: {self.margin_borrowed_principal_rmb:.9f}")
+        if self.cum_margin_interest_rmb < -_EPS_CASH:
+            raise CashDeficitError(f"累计两融利息为负: {self.cum_margin_interest_rmb:.9f}")
         if self.pending_buy_frozen_cash_rmb < -_EPS_CASH:
             raise CashDeficitError(f"在途买单冻结现金为负: {self.pending_buy_frozen_cash_rmb:.9f}")
         if self.reserved_buyback_cash_rmb < -_EPS_CASH:
@@ -1120,6 +1317,8 @@ class DynamicT1RelayLedger:
 
         if abs(self.free_cash_rmb) < _EPS_CASH and self.free_cash_rmb < 0.0:
             self.free_cash_rmb = 0.0
+        if abs(self.margin_borrowed_principal_rmb) < _EPS_CASH and self.margin_borrowed_principal_rmb < 0.0:
+            self.margin_borrowed_principal_rmb = 0.0
         if abs(self.pending_buy_frozen_cash_rmb) < _EPS_CASH and self.pending_buy_frozen_cash_rmb < 0.0:
             self.pending_buy_frozen_cash_rmb = 0.0
         if abs(self.reserved_buyback_cash_rmb) < _EPS_CASH and self.reserved_buyback_cash_rmb < 0.0:
@@ -1135,6 +1334,8 @@ class DynamicT1RelayLedger:
             self.max_conservation_err_rmb = err
         if self.free_cash_rmb < self.min_free_cash_rmb:
             self.min_free_cash_rmb = self.free_cash_rmb
+        if self.margin_borrowed_principal_rmb > self.peak_margin_borrowed_rmb:
+            self.peak_margin_borrowed_rmb = self.margin_borrowed_principal_rmb
         if self.reserved_buyback_cash_rmb > self.peak_reserved_buyback_cash_rmb:
             self.peak_reserved_buyback_cash_rmb = self.reserved_buyback_cash_rmb
         if self.pending_buy_frozen_cash_rmb > self.peak_pending_buy_frozen_cash_rmb:
@@ -1162,6 +1363,11 @@ class DynamicT1RelayLedger:
             underweight_recovery_cash_rmb=self.underweight_recovery_cash_rmb,
             base_underweight_mv_rmb=self._base_underweight_mv_rmb,
             total_reserve_deficit_rmb=self.total_reserve_deficit_rmb,
+            margin_borrowed_principal_rmb=self.margin_borrowed_principal_rmb,
+            cum_margin_interest_rmb=self.cum_margin_interest_rmb,
+            dynamic_hedge_net_pnl_rmb=self.cum_dynamic_hedge_gross_mtm_rmb - self.cum_dynamic_hedge_fees_rmb,
+            dynamic_hedge_fees_rmb=self.cum_dynamic_hedge_fees_rmb,
+            futures_overlay_mtm_pnl_rmb=self.cum_futures_mtm_pnl_rmb,
         )
         if self.record_history:
             self.snapshots.append(snap)
@@ -1188,6 +1394,11 @@ class DynamicT1RelayLedger:
             underweight_recovery_cash_rmb=self.underweight_recovery_cash_rmb,
             base_underweight_mv_rmb=self._base_underweight_mv_rmb,
             total_reserve_deficit_rmb=self.total_reserve_deficit_rmb,
+            margin_borrowed_principal_rmb=self.margin_borrowed_principal_rmb,
+            cum_margin_interest_rmb=self.cum_margin_interest_rmb,
+            dynamic_hedge_net_pnl_rmb=self.cum_dynamic_hedge_gross_mtm_rmb - self.cum_dynamic_hedge_fees_rmb,
+            dynamic_hedge_fees_rmb=self.cum_dynamic_hedge_fees_rmb,
+            futures_overlay_mtm_pnl_rmb=self.cum_futures_mtm_pnl_rmb,
         )
 
     def assert_exact_spot_mv_audit(self) -> float:
@@ -1216,6 +1427,12 @@ class DynamicT1RelayLedger:
             for leg in self._open_legs.values()
             if leg.side == "sell" and not leg.closed and leg.reserve_deficit_rmb > 0.0
         )
+        mtm_sum = math.fsum((
+            self.cum_spot_gross_mtm_pnl_rmb,
+            self.cum_futures_mtm_pnl_rmb,
+            self.cum_dynamic_hedge_gross_mtm_rmb,
+        ))
+        fee_sum = self.cum_stock_fees_rmb + self.cum_dynamic_hedge_fees_rmb
         diffs = (
             abs(exact_live - self._settled_live_mv_rmb),
             abs(exact_locked - self._intraday_bought_locked_mv_rmb),
@@ -1225,10 +1442,12 @@ class DynamicT1RelayLedger:
             abs(exact_buyback - self.reserved_buyback_cash_rmb),
             abs(exact_uw_cash - self.underweight_recovery_cash_rmb),
             abs(exact_deficit - self.total_reserve_deficit_rmb),
+            abs(mtm_sum - self.cum_gross_mtm_pnl_rmb),
+            abs(fee_sum - self.cum_fees_rmb),
         )
         max_diff = max(diffs)
         if max_diff >= self.conservation_tol_rmb:
-            raise LedgerConservationError(f"增量账簿与全量 fsum 对账漂移: diffs={diffs}")
+            raise LedgerConservationError(f"增量账簿与全量 fsum/分桶对账漂移: diffs={diffs}")
 
         # 精确整数股份守恒核验
         open_buy_by_code: dict[str, int] = {}
@@ -1306,6 +1525,7 @@ class DynamicT1RelayLedger:
             d_lock = float(lock_q) * delta_px
             self._settled_live_mv_rmb += d_live
             self._intraday_bought_locked_mv_rmb += d_lock
+            self.cum_spot_gross_mtm_pnl_rmb += d_live + d_lock
             self.cum_gross_mtm_pnl_rmb += d_live + d_lock
             if uw_q > 0:
                 d_uw = float(uw_q) * delta_px
@@ -1322,8 +1542,12 @@ class DynamicT1RelayLedger:
         reanchor_initial_margin: bool = True,
         allow_partial_margin_call_shortfall: bool = False,
     ) -> dict[str, float]:
-        """期指逐日/盘中盯市，扣划变动保证金并按 margin_rate 重锚初始保证金，必要时从 free_cash 追保。"""
+        """被动替代期指逐日/盘中盯市，扣划变动保证金并按合并保证金重锚初始保证金，必要时追保。"""
         total_delta_mtm = 0.0
+        for inst, px in new_marks.items():
+            px_f = float(px)
+            if math.isfinite(px_f) and px_f > 0.0:
+                self._dynamic_hedge_ref_px[str(inst)] = px_f
         for inst, pos in self.futures_positions.items():
             if inst not in new_marks:
                 continue
@@ -1340,32 +1564,25 @@ class DynamicT1RelayLedger:
         self.futures_variation_cash_rmb += total_delta_mtm
 
         im_delta = 0.0
-        if reanchor_initial_margin and self.futures_positions:
-            target_im = math.fsum(
-                abs(float(p.units)) * float(p.mark_px) * float(p.margin_rate)
-                for p in self.futures_positions.values()
-            )
+        if reanchor_initial_margin and (self.futures_positions or self.dynamic_hedge_positions):
+            target_im = self._combined_futures_target_im()
             im_delta = target_im - self.futures_initial_margin_rmb
             self.futures_initial_margin_rmb += im_delta
             self.futures_variation_cash_rmb -= im_delta
 
         margin_call_rmb = 0.0
-        shortfall_rmb = 0.0
         if self.futures_variation_cash_rmb < 0.0:
             need = -self.futures_variation_cash_rmb
-            if self.free_cash_rmb + _EPS_CASH < need:
+            allow_m = self.intraday_margin_credit_rmb > 0.0
+            avail_tot = self.free_cash_rmb + (self.available_margin_credit_rmb if allow_m else 0.0)
+            if avail_tot + _EPS_CASH < need:
                 if not allow_partial_margin_call_shortfall:
                     raise CashDeficitError(
                         f"期指追保不足: need={need:.2f}, free_cash={self.free_cash_rmb:.2f}"
                     )
-                margin_call_rmb = self.free_cash_rmb
-                shortfall_rmb = need - margin_call_rmb
-                self.free_cash_rmb = 0.0
-                self.futures_variation_cash_rmb += margin_call_rmb
-                # 仅在显式允许欠缴诊断时将 shortfall 暂记负缺口会触发非负断言，故直接报错
-                raise CashDeficitError(f"期指追保仍存在缺口 shortfall={shortfall_rmb:.2f}")
-            margin_call_rmb = min(need, self.free_cash_rmb)
-            self.free_cash_rmb -= margin_call_rmb
+                raise CashDeficitError(f"期指追保仍存在缺口 shortfall={need - avail_tot:.2f}")
+            cash_pulled, margin_pulled = self._debit_cash_or_margin(need, allow_margin=allow_m)
+            margin_call_rmb = cash_pulled + margin_pulled
             self.futures_variation_cash_rmb += margin_call_rmb
             self.total_margin_calls_rmb += margin_call_rmb
             self.margin_call_events += 1
@@ -1375,6 +1592,197 @@ class DynamicT1RelayLedger:
             "delta_mtm_rmb": total_delta_mtm,
             "im_delta_rmb": im_delta,
             "margin_call_rmb": margin_call_rmb,
+        }
+
+    def mark_dynamic_hedge_futures(
+        self,
+        new_marks: Mapping[str, float],
+        ts_abs_ns: int,
+        *,
+        reanchor_initial_margin: bool = True,
+    ) -> dict[str, float]:
+        """日内动态对冲期指/宽基 ETF 单独盯市（严格隔离于被动底仓替代 cum_futures_mtm_pnl_rmb）。"""
+        for inst, px in new_marks.items():
+            px_f = float(px)
+            if math.isfinite(px_f) and px_f > 0.0:
+                self._dynamic_hedge_ref_px[str(inst)] = px_f
+        total_delta_mtm = 0.0
+        for inst, pos in self.dynamic_hedge_positions.items():
+            if inst not in new_marks:
+                continue
+            new_px = float(new_marks[inst])
+            if not (math.isfinite(new_px) and new_px > 0.0):
+                raise ValueError(f"无效动态对冲价格: {new_px}")
+            delta = float(pos.units) * (new_px - float(pos.mark_px))
+            pos.mark_px = new_px
+            total_delta_mtm += delta
+            self.dynamic_hedge_mtm_pnl_by_instrument[inst] = (
+                self.dynamic_hedge_mtm_pnl_by_instrument.get(inst, 0.0) + delta
+            )
+
+        self.cum_dynamic_hedge_gross_mtm_rmb += total_delta_mtm
+        self.cum_gross_mtm_pnl_rmb += total_delta_mtm
+        self.futures_variation_cash_rmb += total_delta_mtm
+
+        im_delta = 0.0
+        if reanchor_initial_margin and (self.futures_positions or self.dynamic_hedge_positions):
+            target_im = self._combined_futures_target_im()
+            im_delta = target_im - self.futures_initial_margin_rmb
+            self.futures_initial_margin_rmb += im_delta
+            self.futures_variation_cash_rmb -= im_delta
+
+        margin_call_rmb = 0.0
+        if self.futures_variation_cash_rmb < 0.0:
+            need = -self.futures_variation_cash_rmb
+            allow_m = self.intraday_margin_credit_rmb > 0.0
+            cash_pulled, margin_pulled = self._debit_cash_or_margin(need, allow_margin=allow_m)
+            margin_call_rmb = cash_pulled + margin_pulled
+            self.futures_variation_cash_rmb += margin_call_rmb
+            self.total_margin_calls_rmb += margin_call_rmb
+            self.margin_call_events += 1
+
+        self._assert_invariants(ts_abs_ns)
+        return {
+            "delta_mtm_rmb": total_delta_mtm,
+            "im_delta_rmb": im_delta,
+            "margin_call_rmb": margin_call_rmb,
+        }
+
+    def rebalance_dynamic_hedge(
+        self,
+        ts_abs_ns: int,
+        *,
+        futures_marks: Mapping[str, float] | None = None,
+    ) -> dict[str, Any]:
+        """按当前未平仓股票 T0 腿残余净 Beta 实时调仓动态期指/ETF 对冲头寸，扣真实手续费与滑点。"""
+        if not self.allow_intraday_futures_hedge or not self.dynamic_hedge_instruments:
+            return {"traded": False, "delta_notional_rmb": 0.0, "fees_rmb": 0.0, "slippage_rmb": 0.0}
+
+        if futures_marks:
+            self.mark_dynamic_hedge_futures(futures_marks, ts_abs_ns, reanchor_initial_margin=True)
+
+        net_beta_notional = self.current_stock_t0_net_beta_notional_rmb()
+        if abs(net_beta_notional) > self.peak_unhedged_beta_notional_rmb:
+            self.peak_unhedged_beta_notional_rmb = abs(net_beta_notional)
+
+        target_total = 0.0 if abs(net_beta_notional) < 1e-6 else -net_beta_notional
+        slip_rate = self.dynamic_hedge_slippage_bp * 1e-4
+        fee_rate = self.dynamic_hedge_fee_rate
+        margin_rate = self.dynamic_hedge_margin_rate
+        allow_m = self.intraday_margin_credit_rmb > 0.0
+
+        tot_delta_notional = 0.0
+        tot_fees = 0.0
+        tot_slip = 0.0
+        trades_now = 0
+
+        for inst, weight in self.dynamic_hedge_instruments:
+            ref_px = self._dynamic_hedge_ref_px.get(inst)
+            if ref_px is None and inst in self.futures_positions:
+                ref_px = float(self.futures_positions[inst].mark_px)
+            if ref_px is None and inst in self.dynamic_hedge_positions:
+                ref_px = float(self.dynamic_hedge_positions[inst].mark_px)
+            if ref_px is None or not (math.isfinite(ref_px) and ref_px > 0.0):
+                continue
+
+            pos = self.dynamic_hedge_positions.get(inst)
+            cur_units = float(pos.units) if pos is not None else 0.0
+            target_units = (target_total * float(weight)) / ref_px
+            raw_delta = target_units - cur_units
+            if abs(raw_delta) * ref_px < 1.0:
+                continue
+
+            # 保证金与交易摩擦预算检查：扩仓时按可用预算等比限幅防穿仓；减仓释放保证金优先放行
+            new_abs = abs(cur_units + raw_delta)
+            cur_abs = abs(cur_units)
+            extra_im_full = max(0.0, (new_abs - cur_abs) * ref_px * margin_rate)
+            est_fric_full = abs(raw_delta) * ref_px * (slip_rate + fee_rate * (1.0 + slip_rate))
+            avail_budget = (
+                self.futures_variation_cash_rmb
+                + self.free_cash_rmb
+                + (self.available_margin_credit_rmb if allow_m else 0.0)
+            )
+            delta_units = raw_delta
+            need_full = extra_im_full + est_fric_full
+            if need_full > avail_budget and need_full > 0.0:
+                if new_abs <= cur_abs:
+                    delta_units = raw_delta
+                else:
+                    scale = max(0.0, (avail_budget * 0.99) / need_full)
+                    delta_units = raw_delta * scale
+                    if abs(delta_units) * ref_px < 1.0:
+                        continue
+
+            sign_d = 1.0 if delta_units > 0.0 else -1.0
+            exec_px = ref_px * (1.0 + sign_d * slip_rate)
+            slip_pnl = delta_units * (ref_px - exec_px)  # 恒 <= 0
+            trade_notional = abs(delta_units) * exec_px
+            fee = trade_notional * fee_rate
+
+            new_units = cur_units + delta_units
+            if abs(new_units) * ref_px < 1e-6:
+                self.dynamic_hedge_positions.pop(inst, None)
+            elif pos is None:
+                self.dynamic_hedge_positions[inst] = FuturesOverlayPosition(
+                    instrument=inst, units=new_units, mark_px=ref_px, margin_rate=margin_rate
+                )
+            else:
+                pos.units = new_units
+                pos.mark_px = ref_px
+
+            self.cum_dynamic_hedge_gross_mtm_rmb += slip_pnl
+            self.cum_gross_mtm_pnl_rmb += slip_pnl
+            self.cum_dynamic_hedge_slippage_rmb += -slip_pnl
+            self.cum_dynamic_hedge_fees_rmb += fee
+            self.cum_fees_rmb += fee
+            self.futures_variation_cash_rmb += slip_pnl - fee
+            self.dynamic_hedge_mtm_pnl_by_instrument[inst] = (
+                self.dynamic_hedge_mtm_pnl_by_instrument.get(inst, 0.0) + slip_pnl
+            )
+            self.dynamic_hedge_trades_count += 1
+            self.dynamic_hedge_notional_rmb += trade_notional
+            tot_delta_notional += trade_notional
+            tot_fees += fee
+            tot_slip += -slip_pnl
+            trades_now += 1
+
+        target_im = self._combined_futures_target_im()
+        im_delta = target_im - self.futures_initial_margin_rmb
+        self.futures_initial_margin_rmb += im_delta
+        self.futures_variation_cash_rmb -= im_delta
+
+        if self.futures_variation_cash_rmb < 0.0:
+            need = -self.futures_variation_cash_rmb
+            cash_pulled, margin_pulled = self._debit_cash_or_margin(
+                need, allow_margin=allow_m, allow_uncapped_margin=allow_m
+            )
+            pulled = cash_pulled + margin_pulled
+            self.futures_variation_cash_rmb += pulled
+            self.total_margin_calls_rmb += pulled
+            self.margin_call_events += 1
+
+        # 无被动期指且无动态持仓时将剩余变动保证金归还现金/偿还融资
+        if not self.futures_positions and not self.dynamic_hedge_positions and self.futures_initial_margin_rmb <= _EPS_CASH:
+            if abs(self.futures_initial_margin_rmb) > 0.0:
+                self.futures_variation_cash_rmb += self.futures_initial_margin_rmb
+                self.futures_initial_margin_rmb = 0.0
+            if self.futures_variation_cash_rmb > 0.0:
+                var_rel = self.futures_variation_cash_rmb
+                self.futures_variation_cash_rmb = 0.0
+                self._credit_cash_and_repay_margin(var_rel)
+
+        residual = abs(self.current_stock_t0_net_beta_notional_rmb() + self.current_dynamic_hedge_notional_rmb())
+        if residual > self.peak_post_hedge_residual_beta_notional_rmb:
+            self.peak_post_hedge_residual_beta_notional_rmb = residual
+
+        self._assert_invariants(ts_abs_ns)
+        return {
+            "traded": trades_now > 0,
+            "trades_count": trades_now,
+            "delta_notional_rmb": tot_delta_notional,
+            "fees_rmb": tot_fees,
+            "slippage_rmb": tot_slip,
+            "residual_beta_notional_rmb": residual,
         }
 
     # -------------------------------------------------------------------------
@@ -1394,6 +1802,8 @@ class DynamicT1RelayLedger:
         enforce_t1_exit_cover: bool = True,
         ref_px: float | None = None,
         estimated_impact_cost_rmb: float = 0.0,
+        beta_h: float = 1.0,
+        regime_source: str = "grid18",
     ) -> tuple[bool, str]:
         if self.sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY:
             self._inc_reject("locked_proceeds_no_relay_forbids_buy_first")
@@ -1412,10 +1822,13 @@ class DynamicT1RelayLedger:
             return False, "insufficient_t1_sellable_cover"
 
         frozen = float(q) * float(order_limit_px) * (1.0 + self.buy_fee_rate)
-        if self.free_cash_rmb + _EPS_CASH < frozen:
-            self._inc_reject("insufficient_free_cash")
-            return False, "insufficient_free_cash"
-        frozen = min(frozen, self.free_cash_rmb) if frozen > self.free_cash_rmb else frozen
+        allow_m = self.intraday_margin_credit_rmb > 0.0
+        avail_bp = self.free_cash_rmb + (self.available_margin_credit_rmb if allow_m else 0.0)
+        if avail_bp + _EPS_CASH < frozen:
+            reason = "insufficient_free_cash_and_margin_credit" if allow_m else "insufficient_free_cash"
+            self._inc_reject(reason)
+            return False, reason
+        frozen = min(frozen, avail_bp) if frozen > avail_bp else frozen
 
         # 判定本笔是否依赖前期回报释放后的接力现金（低于初始自由现金或发生在首次回款释放之后）
         funded_by_relay = (
@@ -1424,7 +1837,7 @@ class DynamicT1RelayLedger:
             and self.relay_cash_inflows_rmb > 0.0
         )
 
-        self.free_cash_rmb -= frozen
+        _cash_part, margin_part = self._debit_cash_or_margin(frozen, allow_margin=allow_m)
         self.pending_buy_frozen_cash_rmb += frozen
         if enforce_t1_exit_cover:
             self.reserved_buy_first_exit_shares[c] = self.reserved_buy_first_exit_shares.get(c, 0) + q
@@ -1441,6 +1854,9 @@ class DynamicT1RelayLedger:
             funded_by_relay_cash=funded_by_relay,
             ref_px=(None if ref_px is None else float(ref_px)),
             estimated_impact_cost_rmb=max(0.0, float(estimated_impact_cost_rmb)),
+            margin_drawn_rmb=margin_part,
+            beta_h=float(beta_h),
+            regime_source=str(regime_source),
         )
         self._assert_invariants(int(t_order_send_ns))
         return True, "ok"
@@ -1470,6 +1886,7 @@ class DynamicT1RelayLedger:
             order.consumed_cash_rmb = total_outlay
             self.pending_buy_frozen_cash_rmb -= total_outlay
             self.cum_fees_rmb += float(ev.fee_rmb)
+            self.cum_stock_fees_rmb += float(ev.fee_rmb)
 
             c = order.code
             old_px = self.last_mark_px.get(c, float(ev.fill_px))
@@ -1477,10 +1894,13 @@ class DynamicT1RelayLedger:
             self.intraday_bought_shares[c] = self.intraday_bought_shares.get(c, 0) + q_fill
             self._intraday_bought_locked_mv_rmb += float(q_fill) * old_px
             # gross_mtm 相对 old_px 的瞬间成交盈亏（含卖出价与成交价差额）
-            self.cum_gross_mtm_pnl_rmb += float(q_fill) * (old_px - float(ev.fill_px))
+            d_mtm = float(q_fill) * (old_px - float(ev.fill_px))
+            self.cum_spot_gross_mtm_pnl_rmb += d_mtm
+            self.cum_gross_mtm_pnl_rmb += d_mtm
             # 修正因 total_outlay clamp 造成的极微差（保证 LHS_delta == RHS_delta）
             adj = (gross + float(ev.fee_rmb)) - total_outlay
             if adj != 0.0:
+                self.cum_spot_gross_mtm_pnl_rmb += adj
                 self.cum_gross_mtm_pnl_rmb += adj
 
             self._open_legs[order.leg_id] = _OpenLeg(
@@ -1493,11 +1913,19 @@ class DynamicT1RelayLedger:
                 entry_avg_px=float(ev.fill_px),
                 reserved_exit_shares=q_fill,
                 entry_fee_rmb=float(ev.fee_rmb),
+                beta_h=order.beta_h,
+                regime_source=order.regime_source,
             )
             self.filled_entries += 1
             self.total_notional_rmb += gross
             if order.funded_by_relay_cash:
                 self.relay_funded_buys_count += 1
+            if order.margin_drawn_rmb > 0.0:
+                self.margin_funded_buys_count += 1
+            if order.regime_source == "confirmed_wakeup":
+                self.confirmed_wakeup_filled_entries += 1
+            else:
+                self.grid18_filled_entries += 1
             st_bf = self._side_stats["buy_first"]
             st_bf["filled_entries"] += 1
             st_bf["entry_notional_rmb"] += gross
@@ -1519,7 +1947,7 @@ class DynamicT1RelayLedger:
         order.acked = True
         refund = max(0.0, order.frozen_cash_rmb - order.consumed_cash_rmb)
         self.pending_buy_frozen_cash_rmb -= refund
-        self.free_cash_rmb += refund
+        self._credit_cash_and_repay_margin(refund)
 
         unfilled = order.qty - order.filled_shares
         if unfilled > 0 and self.reserved_buy_first_exit_shares.get(order.code, 0) >= unfilled:
@@ -1630,7 +2058,9 @@ class DynamicT1RelayLedger:
             gross = float(q_fill) * float(ev.fill_px)
             self._settled_live_mv_rmb -= float(q_fill) * old_px
             self._awaiting_ack_proceeds_mv_rmb += gross
-            self.cum_gross_mtm_pnl_rmb += float(q_fill) * (float(ev.fill_px) - old_px)
+            d_mtm = float(q_fill) * (float(ev.fill_px) - old_px)
+            self.cum_spot_gross_mtm_pnl_rmb += d_mtm
+            self.cum_gross_mtm_pnl_rmb += d_mtm
 
             self._awaiting_ack_sold_lots[ev.order_id] = _AwaitingAckSoldLot(
                 order_id=ev.order_id,
@@ -1692,15 +2122,17 @@ class DynamicT1RelayLedger:
                 raise CashDeficitError(f"平仓税费超成交额: {lot.fee_rmb} > {lot.gross_rmb}")
             self._awaiting_ack_proceeds_mv_rmb -= lot.gross_rmb
             self.cum_fees_rmb += lot.fee_rmb
+            self.cum_stock_fees_rmb += lot.fee_rmb
             st_bf = self._side_stats["buy_first"]
             st_bf["fees_rmb"] += lot.fee_rmb
             if leg.had_f5_lock:
                 st_bf["f5_fees_rmb"] += lot.fee_rmb
-            released_cash = max(0.0, net_proceeds)
-            self.free_cash_rmb += released_cash
+            net_inflow = max(0.0, net_proceeds)
+            self._credit_cash_and_repay_margin(net_inflow)
+            replenished = 0.0
             if self.total_reserve_deficit_rmb > _EPS_CASH and self.free_cash_rmb > _EPS_CASH:
                 replenished = self.replenish_reserve_deficits(int(t_ack_ns))
-                released_cash = max(0.0, released_cash - replenished)
+            released_cash = max(0.0, net_inflow - replenished)
             if released_cash > 0.0:
                 self.relay_cash_inflows_rmb += released_cash
                 self.buy_first_exit_inflows_rmb += released_cash
@@ -1730,6 +2162,8 @@ class DynamicT1RelayLedger:
         t_order_send_ns: int,
         ref_px: float | None = None,
         estimated_impact_cost_rmb: float = 0.0,
+        beta_h: float = 1.0,
+        regime_source: str = "grid18",
     ) -> tuple[bool, str]:
         if self.total_reserve_deficit_rmb > 1e-6:
             self._inc_reject("overnight_reserve_deficit_blocks_new_sell_first")
@@ -1753,19 +2187,24 @@ class DynamicT1RelayLedger:
             return False, "insufficient_t1_sellable_shares"
 
         lu_px = float(self.limit_up_px[c])
+        margin_drawn = 0.0
         if self.sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY:
             topup = 0.0
         else:
             required_reserve = float(q) * lu_px * (1.0 + self.buy_fee_rate)
             worst_net_proceeds = float(q) * float(order_limit_px) * (1.0 - self.sell_fee_rate)
             topup = max(0.0, required_reserve - worst_net_proceeds)
-            if self.free_cash_rmb + _EPS_CASH < topup:
+            allow_m = self.intraday_margin_credit_rmb > 0.0
+            avail_bp = self.free_cash_rmb + (self.available_margin_credit_rmb if allow_m else 0.0)
+            if avail_bp + _EPS_CASH < topup:
                 self._inc_reject("insufficient_buyback_reserve_topup")
                 return False, "insufficient_buyback_reserve_topup"
-            topup = min(topup, self.free_cash_rmb) if topup > self.free_cash_rmb else topup
+            topup = min(topup, avail_bp) if topup > avail_bp else topup
 
         if topup > 0.0:
-            self.free_cash_rmb -= topup
+            _cash_part, margin_drawn = self._debit_cash_or_margin(
+                topup, allow_margin=(self.intraday_margin_credit_rmb > 0.0)
+            )
             self.reserved_buyback_cash_rmb += topup
         self.pending_sell_order_shares[c] = pend + q
         self._active_locks.add((c, "sell"))
@@ -1782,6 +2221,9 @@ class DynamicT1RelayLedger:
             ref_px=(None if ref_px is None else float(ref_px)),
             estimated_impact_cost_rmb=max(0.0, float(estimated_impact_cost_rmb)),
             sell_first_mode=self.sell_first_mode,
+            margin_drawn_rmb=margin_drawn,
+            beta_h=float(beta_h),
+            regime_source=str(regime_source),
         )
         self._assert_invariants(int(t_order_send_ns))
         return True, "ok"
@@ -1816,7 +2258,9 @@ class DynamicT1RelayLedger:
             gross = float(q_fill) * float(ev.fill_px)
             self._settled_live_mv_rmb -= float(q_fill) * old_px
             self._awaiting_ack_proceeds_mv_rmb += gross
-            self.cum_gross_mtm_pnl_rmb += float(q_fill) * (float(ev.fill_px) - old_px)
+            d_mtm = float(q_fill) * (float(ev.fill_px) - old_px)
+            self.cum_spot_gross_mtm_pnl_rmb += d_mtm
+            self.cum_gross_mtm_pnl_rmb += d_mtm
 
             self._awaiting_ack_sold_lots[ev.order_id] = _AwaitingAckSoldLot(
                 order_id=ev.order_id,
@@ -1857,7 +2301,7 @@ class DynamicT1RelayLedger:
         if order.filled_shares == 0:
             if order.topup_at_send_rmb > 0.0:
                 self.reserved_buyback_cash_rmb -= order.topup_at_send_rmb
-                self.free_cash_rmb += order.topup_at_send_rmb
+                self._credit_cash_and_repay_margin(order.topup_at_send_rmb)
             self._active_locks.discard((c, "sell"))
             self._assert_invariants(int(t_ack_ns))
             return 0.0
@@ -1870,10 +2314,15 @@ class DynamicT1RelayLedger:
 
         self._awaiting_ack_proceeds_mv_rmb -= lot.gross_rmb
         self.cum_fees_rmb += lot.fee_rmb
+        self.cum_stock_fees_rmb += lot.fee_rmb
         st_sf = self._side_stats["sell_first"]
         st_sf["filled_entries"] += 1
         st_sf["entry_notional_rmb"] += lot.gross_rmb
         st_sf["fees_rmb"] += lot.fee_rmb
+        if order.regime_source == "confirmed_wakeup":
+            self.confirmed_wakeup_filled_entries += 1
+        else:
+            self.grid18_filled_entries += 1
         if order.ref_px is not None and order.ref_px > 0.0:
             st_sf["slippage_rmb"] += float(order.filled_shares) * (float(order.ref_px) - lot.fill_px)
         if order.estimated_impact_cost_rmb > 0.0 and order.qty > 0:
@@ -1895,16 +2344,18 @@ class DynamicT1RelayLedger:
                 excess_refund = leg_cash - target_reserve
                 if excess_refund > 0.0:
                     self.reserved_buyback_cash_rmb -= excess_refund
-                    self.free_cash_rmb += excess_refund
+                    self._credit_cash_and_repay_margin(excess_refund)
                 final_reserve = target_reserve
             else:
                 shortfall = target_reserve - leg_cash
-                if self.free_cash_rmb + _EPS_CASH < shortfall:
+                allow_m = self.intraday_margin_credit_rmb > 0.0
+                avail_bp = self.free_cash_rmb + (self.available_margin_credit_rmb if allow_m else 0.0)
+                if avail_bp + _EPS_CASH < shortfall:
                     raise CashDeficitError(
                         f"卖先买回准备金不足以覆盖涨停价: shortfall={shortfall:.2f}, free_cash={self.free_cash_rmb:.2f}"
                     )
-                pull = min(shortfall, self.free_cash_rmb)
-                self.free_cash_rmb -= pull
+                pull_c, pull_m = self._debit_cash_or_margin(shortfall, allow_margin=allow_m)
+                pull = pull_c + pull_m
                 self.reserved_buyback_cash_rmb += pull
                 final_reserve = leg_cash + pull
 
@@ -1919,6 +2370,8 @@ class DynamicT1RelayLedger:
             reserved_cash_rmb=final_reserve,
             sell_first_mode=order.sell_first_mode,
             entry_fee_rmb=lot.fee_rmb,
+            beta_h=order.beta_h,
+            regime_source=order.regime_source,
         )
         self._assert_invariants(int(t_ack_ns))
         return final_reserve
@@ -1993,17 +2446,19 @@ class DynamicT1RelayLedger:
             if eps > 1e-6:
                 raise CashDeficitError(f"欠配回补资金不足: rem_outlay={rem_outlay:.6f}, free={self.free_cash_rmb:.6f}")
             if eps > 0.0:
+                self.cum_spot_gross_mtm_pnl_rmb += eps
                 self.cum_gross_mtm_pnl_rmb += eps
 
         old_px = self.last_mark_px.get(c, float(fill_px))
         self.cum_fees_rmb += fee
+        self.cum_stock_fees_rmb += fee
         rem_uw = uw_q - q_rec
         if rem_uw == 0:
             self.base_underweight_shares.pop(c, None)
             leftover = self.underweight_recovery_cash_by_code.pop(c, 0.0)
             if leftover > 0.0:
                 self.underweight_recovery_cash_rmb -= leftover
-                self.free_cash_rmb += leftover
+                self._credit_cash_and_repay_margin(leftover)
         else:
             self.base_underweight_shares[c] = rem_uw
 
@@ -2013,7 +2468,9 @@ class DynamicT1RelayLedger:
         self.cum_underweight_mtm_pnl_rmb += float(q_rec) * (old_px - float(fill_px))
         self.intraday_bought_shares[c] = self.intraday_bought_shares.get(c, 0) + q_rec
         self._intraday_bought_locked_mv_rmb += float(q_rec) * old_px
-        self.cum_gross_mtm_pnl_rmb += float(q_rec) * (old_px - float(fill_px))
+        d_rec_mtm = float(q_rec) * (old_px - float(fill_px))
+        self.cum_spot_gross_mtm_pnl_rmb += d_rec_mtm
+        self.cum_gross_mtm_pnl_rmb += d_rec_mtm
         self.underweight_recovered_shares += q_rec
         self.total_notional_rmb += gross
         st_sf = self._side_stats["sell_first"]
@@ -2094,14 +2551,18 @@ class DynamicT1RelayLedger:
                             f"mode={leg.sell_first_mode}, reserved={leg.reserved_cash_rmb:.2f}, free={self.free_cash_rmb:.2f}"
                         )
                     if unpaid_eps > 0.0:
+                        self.cum_spot_gross_mtm_pnl_rmb += unpaid_eps
                         self.cum_gross_mtm_pnl_rmb += unpaid_eps
 
                 gross_afford = float(q_afford) * fill_px
                 self.cum_fees_rmb += actual_fee
+                self.cum_stock_fees_rmb += actual_fee
                 old_px = self.last_mark_px.get(c, fill_px)
                 self.intraday_bought_shares[c] = self.intraday_bought_shares.get(c, 0) + q_afford
                 self._intraday_bought_locked_mv_rmb += float(q_afford) * old_px
-                self.cum_gross_mtm_pnl_rmb += float(q_afford) * (old_px - fill_px)
+                d_sx_mtm = float(q_afford) * (old_px - fill_px)
+                self.cum_spot_gross_mtm_pnl_rmb += d_sx_mtm
+                self.cum_gross_mtm_pnl_rmb += d_sx_mtm
                 self.filled_exits += 1
                 self.total_notional_rmb += gross_afford
                 st_sf = self._side_stats["sell_first"]
@@ -2187,7 +2648,7 @@ class DynamicT1RelayLedger:
                 self._assert_invariants(int(t_ack_ns))
                 return 0.0
 
-            self.free_cash_rmb += rem_res
+            self._credit_cash_and_repay_margin(rem_res)
             released_surplus = rem_res
             if leg.sell_first_mode == SELL_FIRST_MODE_STRICT:
                 if self.total_reserve_deficit_rmb > _EPS_CASH and self.free_cash_rmb > _EPS_CASH:
@@ -2253,7 +2714,7 @@ class DynamicT1RelayLedger:
         if total_t0_excess_pnl_rmb is not None:
             recon_err = abs(tot_side_net - float(total_t0_excess_pnl_rmb))
         else:
-            recon_err = abs(tot_side_fees - self.cum_fees_rmb)
+            recon_err = abs(tot_side_fees - self.cum_stock_fees_rmb)
 
         fut_gross = float(self.cum_futures_mtm_pnl_rmb)
         return {
@@ -2335,10 +2796,40 @@ class DynamicT1RelayLedger:
         futures_marks: Mapping[str, float] | None = None,
         reanchor_futures_margin: bool = True,
     ) -> dict[str, Any]:
-        """日终 T+1 结转：当日买入锁定股解锁为次日可卖底仓，保留跨夜 F5 持仓锁与准备金追补。"""
+        """日终 T+1 结转：解锁当日买入股、对 F5 跌停跨夜买先融资按自然日计提过夜息、保留跨夜 F5 持仓锁与准备金追补。"""
         validate_iso_date(next_date)
         if next_date <= self.current_date:
             raise RelayCausalityError(f"结转日期必须严格递增: {next_date} <= {self.current_date}")
+
+        calendar_days = (_date.fromisoformat(str(next_date)) - _date.fromisoformat(self.current_date)).days
+        # 日终自动用残留自由现金冲抵两融借款本金（确保当日平仓回款归还后精确 0 过夜息）
+        if self.free_cash_rmb > 0.0 and self.margin_borrowed_principal_rmb > 0.0:
+            offset_amt = min(self.free_cash_rmb, self.margin_borrowed_principal_rmb)
+            self.free_cash_rmb -= offset_amt
+            self.margin_borrowed_principal_rmb -= offset_amt
+            if self.margin_borrowed_principal_rmb < _EPS_CASH:
+                self.margin_borrowed_principal_rmb = 0.0
+            self.total_margin_repaid_rmb += offset_amt
+
+        # 仅对因 F5 跌停顺延跨夜的未平仓买先腿占用融资额计提过夜利息；当日平仓归还 0 息
+        open_buy_f5_cost_cap = math.fsum(
+            float(leg.remaining_shares) * float(leg.entry_avg_px) + float(leg.entry_fee_rmb)
+            for leg in self._open_legs.values()
+            if leg.side == "buy" and not leg.closed and leg.remaining_shares > 0
+        )
+        borrowed_overnight_rmb = min(self.margin_borrowed_principal_rmb, open_buy_f5_cost_cap)
+        overnight_interest_rmb = 0.0
+        if borrowed_overnight_rmb > _EPS_CASH and self.overnight_borrow_apr > 0.0 and calendar_days > 0:
+            overnight_interest_rmb = (
+                borrowed_overnight_rmb * self.overnight_borrow_apr / 365.0 * float(calendar_days)
+            )
+            self.cum_margin_interest_rmb += overnight_interest_rmb
+            self._debit_cash_or_margin(
+                overnight_interest_rmb, allow_margin=True, allow_uncapped_margin=True
+            )
+            self.overnight_margin_carry_events += 1
+            if borrowed_overnight_rmb > self.peak_overnight_margin_borrowed_rmb:
+                self.peak_overnight_margin_borrowed_rmb = borrowed_overnight_rmb
 
         rolled_shares_total = 0
         for c, q in list(self.intraday_bought_shares.items()):
@@ -2367,6 +2858,7 @@ class DynamicT1RelayLedger:
                     if live_q:
                         d_mv = float(live_q) * delta_px
                         self._settled_live_mv_rmb += d_mv
+                        self.cum_spot_gross_mtm_pnl_rmb += d_mv
                         self.cum_gross_mtm_pnl_rmb += d_mv
                     uw_q = self.base_underweight_shares.get(c, 0)
                     if uw_q > 0:
@@ -2417,11 +2909,20 @@ class DynamicT1RelayLedger:
                 _offset(self.current_date),
                 reanchor_initial_margin=reanchor_futures_margin,
             )
+            if self.dynamic_hedge_positions:
+                self.mark_dynamic_hedge_futures(
+                    futures_marks,
+                    _offset(self.current_date),
+                    reanchor_initial_margin=reanchor_futures_margin,
+                )
         else:
             self._assert_invariants(_offset(self.current_date))
 
         return {
             "date": self.current_date,
+            "calendar_days": int(calendar_days),
+            "borrowed_overnight_rmb": borrowed_overnight_rmb,
+            "overnight_margin_interest_rmb": overnight_interest_rmb,
             "rolled_shares_total": rolled_shares_total,
             "reserve_topup_rmb": reserve_topup_rmb,
             "total_reserve_deficit_rmb": total_deficit,
@@ -2441,11 +2942,17 @@ class DynamicT1RelayLedger:
         daily_limit_ups: Mapping[str, Mapping[str, float]] | None = None,
         daily_limit_downs: Mapping[str, Mapping[str, float]] | None = None,
         daily_futures_marks: Mapping[str, Mapping[str, float]] | None = None,
+        daily_spot_index_marks: Mapping[str, Mapping[str, float]] | None = None,
+        initial_spot_index_marks: Mapping[str, float] | None = None,
+        intraday_futures_marks: Mapping[tuple[str, int], Mapping[str, float]] | None = None,
         target_ticket_rmb: float | None = None,
         min_notional_mode: str = "auto",
         strict_audit_each_day: bool = True,
+        u4_same_timestamp_beta_pair: bool = False,
+        u4_beta_imbalance_tol_ratio: float = 0.20,
+        legacy_taker_extra_slip_bp_by_code_or_fn: Callable[[CandidateSignal, float], float] | None = None,
     ) -> dict[str, Any]:
-        """按纳秒因果优先队列回放标准化 26 列信号流，同步运行零 T0 被动底仓对照以精确剥离超额净收益。"""
+        """按纳秒因果优先队列回放标准化 26 列信号流，严格四分列剥离纯 T0、期指贴水基差、动态对冲净损益与两融过夜息。"""
         if not trading_dates:
             raise ValueError("trading_dates 不能为空")
         dates_sorted = [validate_iso_date(str(d)) for d in trading_dates]
@@ -2453,18 +2960,38 @@ class DynamicT1RelayLedger:
             raise ValueError("trading_dates 必须严格递增且无重复")
         date_set = set(dates_sorted)
 
-        # 同步构建零 T0 影子底仓以精准分离被动 Beta 收益与纯 T0 超额净收益
+        # 预处理日内期指因果索引（严格查 <= local_ns 的最新行情）
+        intraday_fut_idx: dict[str, tuple[list[int], list[Mapping[str, float]]]] = {}
+        if intraday_futures_marks:
+            grouped: dict[str, list[tuple[int, Mapping[str, float]]]] = {}
+            for (d_k, clk_k), m_dict in intraday_futures_marks.items():
+                d_s = str(d_k)
+                if d_s in date_set:
+                    grouped.setdefault(d_s, []).append((int(clk_k), m_dict))
+            for d_s, pairs in grouped.items():
+                pairs.sort(key=lambda x: x[0])
+                intraday_fut_idx[d_s] = ([p[0] for p in pairs], [p[1] for p in pairs])
+
+        def _causal_intraday_fut(d_s: str, local_ns: int) -> Mapping[str, float] | None:
+            entry = intraday_fut_idx.get(d_s)
+            if not entry:
+                return None
+            clks, dicts = entry
+            pos = bisect_right(clks, int(local_ns)) - 1
+            return dicts[pos] if pos >= 0 else None
+
+        # 同步构建零 T0 影子底仓与期指纯现货等价基准以精确执行四分列拆账
         base_shares = dict(self.t0_settled_shares)
         base_marks = dict(self.last_mark_px)
         base_fut_units = {k: p.units for k, p in self.futures_positions.items()}
         base_fut_marks = {k: p.mark_px for k, p in self.futures_positions.items()}
-        base_fut_cum_mtm = 0.0
-        base_cash = (
-            self.free_cash_rmb
-            + self.futures_initial_margin_rmb
-            + self.futures_variation_cash_rmb
-        )
-        base_equity_prev = self.initial_equity_rmb
+        base_spot_idx_marks: dict[str, float] | None = None
+        if initial_spot_index_marks:
+            base_spot_idx_marks = {str(k): float(v) for k, v in initial_spot_index_marks.items()}
+        elif daily_spot_index_marks and dates_sorted[0] in daily_spot_index_marks:
+            base_spot_idx_marks = {str(k): float(v) for k, v in daily_spot_index_marks[dates_sorted[0]].items()}
+
+        base_spot_prev = math.fsum(float(q) * base_marks[c] for c, q in base_shares.items() if q != 0)
         ledger_equity_prev = self.total_equity_net_rmb
 
         # 按 (date, decision_at_ns) 聚合成批，同刻按 net_edge_lcb_bp 降序抢占
@@ -2496,7 +3023,7 @@ class DynamicT1RelayLedger:
             _push(_offset(d_str) + (15 * 3600 + 5) * SECOND, _PHASE_EOD_ROLLOVER, "eod_mark", d_str)
 
         daily_records: list[dict[str, Any]] = []
-        # P6 分层整手拒单率遥测：pool_slice -> price_bucket -> {attempts, lot_rejected, other_rejected, filled}
+        # P6 分层整手拒单率遥测：pool_slice -> price_bucket -> {attempts, lot_rejected, other_rejected, submitted}
         telemetry: dict[str, dict[str, dict[str, int]]] = {}
 
         def _tele_cell(p_slice: str, p_bucket: str) -> dict[str, int]:
@@ -2506,6 +3033,8 @@ class DynamicT1RelayLedger:
         order_counter = 0
         leg_counter = 0
         date_to_idx = {d: i for i, d in enumerate(dates_sorted)}
+        unilateral_leg_ids: set[str] = set()
+        counted_unilateral_legs: set[str] = set()
 
         def _next_order_id(prefix: str) -> str:
             nonlocal order_counter
@@ -2521,10 +3050,29 @@ class DynamicT1RelayLedger:
         day_filled_entries_prev = 0
         day_notional_prev = 0.0
         day_fees_prev = 0.0
+        day_stock_fees_prev = 0.0
+        day_spot_gross_mtm_prev = 0.0
+        day_dyn_hedge_gross_mtm_prev = 0.0
+        day_dyn_hedge_fees_prev = 0.0
+        day_margin_interest_prev = 0.0
         day_relay_prev = 0
         day_f5_prev = 0
         day_margin_calls_prev = 0
         day_rejects_prev = sum(self.reject_counts.values())
+        total_signal_attempts = 0
+        inventory_insufficient_rejects = 0
+        inventory_binding_count = 0
+
+        # 惰性导入波次 2 U4 离散 Beta 配平算子（仅 legacy 对照臂使用，避免模块循环导入）
+        u4_pair_cls: Any = None
+        u4_pair_fn: Any = None
+        if u4_same_timestamp_beta_pair:
+            from research.t0_wave2.dual_base_synthesis_v1 import (
+                BetaPairCandidate,
+                _greedy_beta_balanced_prefix,
+            )
+            u4_pair_cls = BetaPairCandidate
+            u4_pair_fn = _greedy_beta_balanced_prefix
 
         while heap:
             ts_abs, _phase, _sq, kind, payload = heapq.heappop(heap)
@@ -2533,6 +3081,11 @@ class DynamicT1RelayLedger:
                 d_str, dec_ns, batch = payload
                 if d_str != self.current_date:
                     continue
+                is_unilateral_batch = len({s.side for s in batch}) == 1
+                day_offset_ns = _offset(d_str)
+
+                # 第一阶段：预校验与定量（供 U4 同刻 Beta 配平或直接发单）
+                prepared_items: list[tuple[CandidateSignal, str, float, float, float, float, SizedOrderResult, dict[str, int]]] = []
                 for sig in batch:
                     c = sig.code
                     board = _norm_board(c, sig.board)
@@ -2546,8 +3099,6 @@ class DynamicT1RelayLedger:
                     self.limit_down_px.setdefault(c, ld_px)
                     self.last_mark_px.setdefault(c, ref_px)
 
-                    t_send_ns = dec_ns + self.send_lag_ns
-                    t_send_abs = _offset(d_str) + t_send_ns
                     order_limit_px = float(
                         sig.order_limit_px
                         if sig.order_limit_px is not None
@@ -2556,6 +3107,7 @@ class DynamicT1RelayLedger:
                     tgt_ticket = float(target_ticket_rmb if target_ticket_rmb is not None else sig.suggested_order_rmb)
                     cell = _tele_cell(sig.pool_slice, classify_price_bucket(ref_px))
                     cell["attempts"] += 1
+                    total_signal_attempts += 1
 
                     # 检查模式硬限制、跨夜追保缺口与活跃锁先于拆单，避免误计为整手拒单
                     if sig.side == "buy" and self.sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY:
@@ -2574,23 +3126,26 @@ class DynamicT1RelayLedger:
                     uncommitted = self.uncommitted_sellable_shares(c)
                     if uncommitted <= 0:
                         self._inc_reject("no_t1_sellable_inventory")
+                        inventory_insufficient_rejects += 1
                         cell["other_rejected"] += 1
                         continue
 
                     inv_cap_rmb = float(uncommitted) * ref_px
                     free_cash_cap: float | None = None
+                    avail_bp = self.free_cash_rmb + (
+                        self.available_margin_credit_rmb if self.intraday_margin_credit_rmb > 0.0 else 0.0
+                    )
                     if sig.side == "buy":
-                        # 预留买单上限按 order_limit_px*(1+buy_fee) 折算，确保不透支
-                        free_cash_cap = self.free_cash_rmb * ref_px / (order_limit_px * (1.0 + self.buy_fee_rate))
+                        free_cash_cap = avail_bp * ref_px / (order_limit_px * (1.0 + self.buy_fee_rate))
                     elif self.sell_first_mode == SELL_FIRST_MODE_STRICT:
-                        # 卖先补足保证金 per share = max(0, lu*(1+bf) - order_limit*(1-sf))
                         per_sh_topup = max(
                             0.0,
                             lu_px * (1.0 + self.buy_fee_rate) - order_limit_px * (1.0 - self.sell_fee_rate),
                         )
                         if per_sh_topup > 0.0:
-                            free_cash_cap = (self.free_cash_rmb / per_sh_topup) * ref_px
+                            free_cash_cap = (avail_bp / per_sh_topup) * ref_px
 
+                    # 在 U4 配平模式下先不按余额提前剔除（或使用当前可用购买力上限），保持配平口径一致
                     sized = size_sliced_t0_order(
                         board=board,
                         side=sig.side,
@@ -2605,17 +3160,64 @@ class DynamicT1RelayLedger:
                     )
                     if sized.shares <= 0:
                         self._inc_reject(sized.reason)
+                        if sized.binding_cap in ("inventory_cap", "t1_sellable_shares"):
+                            inventory_binding_count += 1
+                            if sized.reason in ("no_t1_sellable_inventory", "below_100_lot", "below_star_200_min_lot", "below_min_notional_budget"):
+                                inventory_insufficient_rejects += 1
                         if sized.lot_rejected:
                             cell["lot_rejected"] += 1
                         else:
                             cell["other_rejected"] += 1
                         continue
+                    if sized.binding_cap in ("inventory_cap", "t1_sellable_shares"):
+                        inventory_binding_count += 1
+                    prepared_items.append((sig, board, ref_px, lu_px, ld_px, order_limit_px, sized, cell))
 
+                # 若开启波次 2 U4 同刻跨股 Beta 配平：单边/异步唤醒直接 0 成交饿死
+                if u4_same_timestamp_beta_pair and prepared_items:
+                    buys_cand: list[Any] = []
+                    sells_cand: list[Any] = []
+                    for pos_i, item in enumerate(prepared_items):
+                        sig_i, board_i, _ref_i, _lu_i, _ld_i, _ol_i, sized_i, _cell_i = item
+                        b20 = max(0.1, float(sig_i.beta_20d_mkt if math.isfinite(sig_i.beta_20d_mkt) else 1.0))
+                        cand_obj = u4_pair_cls(
+                            row_pos=pos_i,
+                            code=sig_i.code,
+                            board=board_i,
+                            side=sig_i.side,
+                            net_edge_bp=float(sig_i.net_edge_lcb_bp),
+                            beta_20d=b20,
+                            planned_shares=int(sized_i.shares),
+                            planned_notional_rmb=float(sized_i.planned_notional_rmb),
+                            release_abs_ns=day_offset_ns + int(sig_i.exit_at_ns),
+                        )
+                        if sig_i.side == "buy":
+                            buys_cand.append(cand_obj)
+                        else:
+                            sells_cand.append(cand_obj)
+                    sel_b, sel_s, _u4_metrics = u4_pair_fn(
+                        buys_cand, sells_cand, beta_imbalance_tol_ratio=float(u4_beta_imbalance_tol_ratio)
+                    )
+                    kept_pos = {c.row_pos for c in sel_b} | {c.row_pos for c in sel_s}
+                    next_items = []
+                    for pos_i, item in enumerate(prepared_items):
+                        if pos_i in kept_pos:
+                            next_items.append(item)
+                        else:
+                            self._inc_reject("u4_unpaired_rejected")
+                            item[7]["other_rejected"] += 1
+                    prepared_items = next_items
+
+                # 第二阶段：按优先顺序提交正式委托
+                for sig, board, ref_px, lu_px, ld_px, order_limit_px, sized, cell in prepared_items:
+                    c = sig.code
+                    t_send_ns = dec_ns + self.send_lag_ns
+                    t_send_abs = day_offset_ns + t_send_ns
                     oid = _next_order_id("en")
                     lid = _next_leg_id()
                     est_impact_rmb = float(sized.planned_notional_rmb) * max(0.0, float(sig.cost_est_bp)) * 1e-4
                     if sig.side == "buy":
-                        ok, reason = self.submit_buy_first_entry(
+                        ok, _reason = self.submit_buy_first_entry(
                             order_id=oid,
                             leg_id=lid,
                             code=c,
@@ -2625,9 +3227,11 @@ class DynamicT1RelayLedger:
                             t_order_send_ns=t_send_abs,
                             ref_px=ref_px,
                             estimated_impact_cost_rmb=est_impact_rmb,
+                            beta_h=float(sig.beta_h if math.isfinite(sig.beta_h) else 1.0),
+                            regime_source=str(sig.regime_source),
                         )
                     else:
-                        ok, reason = self.submit_sell_first_entry(
+                        ok, _reason = self.submit_sell_first_entry(
                             order_id=oid,
                             leg_id=lid,
                             code=c,
@@ -2637,13 +3241,17 @@ class DynamicT1RelayLedger:
                             t_order_send_ns=t_send_abs,
                             ref_px=ref_px,
                             estimated_impact_cost_rmb=est_impact_rmb,
+                            beta_h=float(sig.beta_h if math.isfinite(sig.beta_h) else 1.0),
+                            regime_source=str(sig.regime_source),
                         )
                     if not ok:
                         cell["other_rejected"] += 1
                         continue
 
+                    if is_unilateral_batch:
+                        unilateral_leg_ids.add(lid)
                     cell["submitted"] += 1
-                    t_fill_abs = _offset(d_str) + int(
+                    t_fill_abs = day_offset_ns + int(
                         sig.entry_snap_ns if sig.entry_snap_ns is not None else (t_send_ns + 1_000_000)
                     )
                     if t_fill_abs < t_send_abs:
@@ -2651,7 +3259,6 @@ class DynamicT1RelayLedger:
                     t_ack_abs = t_fill_abs + self.ack_lag_ns
                     fill_px = float(sig.entry_exec_px if sig.entry_exec_px is not None else ref_px)
                     fill_ratio = float(sig.entry_filled_ratio)
-                    # 价格笼子保护：市价越界视为未成交
                     if sig.side == "buy" and fill_px > order_limit_px + _EPS_CASH:
                         q_fill = 0
                     elif sig.side == "sell" and fill_px < order_limit_px - _EPS_CASH:
@@ -2689,22 +3296,38 @@ class DynamicT1RelayLedger:
 
             elif kind == "ack":
                 oid, leg_role, lid, sig = payload
+                local_ns = ts_abs - _offset(self.current_date)
+                fut_now = _causal_intraday_fut(self.current_date, local_ns) if self.allow_intraday_futures_hedge else None
                 if leg_role == "buy_first_entry":
                     self.on_buy_first_entry_ack(oid, ts_abs)
                     leg = self._open_legs.get(lid)
                     if leg is not None and leg.remaining_shares > 0:
+                        if lid in unilateral_leg_ids and lid not in counted_unilateral_legs:
+                            counted_unilateral_legs.add(lid)
+                            self.unilateral_signal_filled_entries += 1
+                        if self.allow_intraday_futures_hedge:
+                            self.rebalance_dynamic_hedge(ts_abs, futures_marks=fut_now)
                         exit_send_abs = max(ts_abs + self.send_lag_ns, _offset(sig.date) + int(sig.exit_at_ns))
                         _push(exit_send_abs, _PHASE_EXIT_SEND, "exit_send", (lid, sig, False))
                 elif leg_role == "sell_first_entry":
                     self.on_sell_first_entry_ack(oid, ts_abs)
                     leg = self._open_legs.get(lid)
                     if leg is not None and leg.remaining_shares > 0:
+                        if lid in unilateral_leg_ids and lid not in counted_unilateral_legs:
+                            counted_unilateral_legs.add(lid)
+                            self.unilateral_signal_filled_entries += 1
+                        if self.allow_intraday_futures_hedge:
+                            self.rebalance_dynamic_hedge(ts_abs, futures_marks=fut_now)
                         exit_send_abs = max(ts_abs + self.send_lag_ns, _offset(sig.date) + int(sig.exit_at_ns))
                         _push(exit_send_abs, _PHASE_EXIT_SEND, "exit_send", (lid, sig, False))
                 elif leg_role == "buy_first_exit":
                     self.on_buy_first_exit_ack(oid, ts_abs)
+                    if self.allow_intraday_futures_hedge:
+                        self.rebalance_dynamic_hedge(ts_abs, futures_marks=fut_now)
                 elif leg_role == "sell_first_exit":
                     self.on_sell_first_exit_ack(oid, ts_abs)
+                    if self.allow_intraday_futures_hedge:
+                        self.rebalance_dynamic_hedge(ts_abs, futures_marks=fut_now)
 
             elif kind == "exit_send":
                 lid, sig, is_f5_retry = payload
@@ -2772,6 +3395,16 @@ class DynamicT1RelayLedger:
                         exit_px = float(sig.f5_settle_px if sig.f5_settle_px is not None else self.last_mark_px[leg.code])
                     else:
                         exit_px = float(sig.exit_exec_px if sig.exit_exec_px is not None else self.last_mark_px[leg.code])
+                        if legacy_taker_extra_slip_bp_by_code_or_fn is not None and sig.exec_mode == "maker_then_sweep":
+                            tgt_t = float(target_ticket_rmb if target_ticket_rmb is not None else sig.suggested_order_rmb)
+                            extra_bp = max(0.0, float(legacy_taker_extra_slip_bp_by_code_or_fn(sig, tgt_t)))
+                            if extra_bp > 0.0:
+                                ld_c = float(self.limit_down_px.get(leg.code, TICK_SIZE_RMB))
+                                lu_c = float(self.limit_up_px.get(leg.code, exit_px * 1.2))
+                                if exit_side == "sell":
+                                    exit_px = max(ld_c, exit_px * (1.0 - extra_bp * 1e-4))
+                                else:
+                                    exit_px = min(lu_c, exit_px * (1.0 + extra_bp * 1e-4))
                     t_fill_abs = ts_abs + 1_000_000
                     t_ack_abs = t_fill_abs + self.ack_lag_ns
                     q_fill = leg.remaining_shares
@@ -2808,23 +3441,73 @@ class DynamicT1RelayLedger:
                             self.mark_stock_price(c, float(px), ts_abs)
                         if c in base_shares:
                             base_marks[c] = float(px)
+
+                day_base_spot_now = math.fsum(float(q) * base_marks[c] for c, q in base_shares.items() if q != 0)
+                day_base_spot_pnl_rmb = day_base_spot_now - base_spot_prev
+                r_spot_slice = (day_base_spot_pnl_rmb / base_spot_prev) if base_spot_prev > 0.0 else 0.0
+
+                day_fut_overlay_mtm_rmb = 0.0
+                day_fut_matched_spot_beta_pnl_rmb = 0.0
                 if daily_futures_marks and d_str in daily_futures_marks:
                     f_marks = daily_futures_marks[d_str]
-                    for inst, px in f_marks.items():
-                        if inst in base_fut_units:
-                            px_f = float(px)
-                            base_fut_cum_mtm += float(base_fut_units[inst]) * (px_f - base_fut_marks[inst])
-                            base_fut_marks[inst] = px_f
+                    for inst, units in base_fut_units.items():
+                        if inst not in f_marks:
+                            continue
+                        px_prev = float(base_fut_marks[inst])
+                        px_f = float(f_marks[inst])
+                        notional_prev = float(units) * px_prev
+                        day_fut_overlay_mtm_rmb += float(units) * (px_f - px_prev)
+                        base_fut_marks[inst] = px_f
+                        if (
+                            daily_spot_index_marks
+                            and d_str in daily_spot_index_marks
+                            and inst in daily_spot_index_marks[d_str]
+                            and base_spot_idx_marks is not None
+                            and inst in base_spot_idx_marks
+                        ):
+                            idx_prev = float(base_spot_idx_marks[inst])
+                            idx_now = float(daily_spot_index_marks[d_str][inst])
+                            r_idx = (idx_now / idx_prev - 1.0) if idx_prev > 0.0 else r_spot_slice
+                            base_spot_idx_marks[inst] = idx_now
+                        else:
+                            r_idx = r_spot_slice
+                        day_fut_matched_spot_beta_pnl_rmb += notional_prev * r_idx
                     self.mark_futures_and_settle_variation(f_marks, ts_abs, reanchor_initial_margin=True)
+                    if self.dynamic_hedge_positions:
+                        self.mark_dynamic_hedge_futures(f_marks, ts_abs, reanchor_initial_margin=True)
+                elif daily_spot_index_marks and d_str in daily_spot_index_marks and base_spot_idx_marks is not None:
+                    for inst, idx_v in daily_spot_index_marks[d_str].items():
+                        base_spot_idx_marks[str(inst)] = float(idx_v)
 
                 if strict_audit_each_day:
                     self.assert_exact_spot_mv_audit()
 
                 cur_ledger_eq = self.total_equity_net_rmb
                 day_total_pnl_rmb = cur_ledger_eq - ledger_equity_prev
-                day_base_spot_now = math.fsum(float(q) * base_marks[c] for c, q in base_shares.items() if q != 0)
-                base_eq_now_simple = base_cash + day_base_spot_now + base_fut_cum_mtm
-                day_base_pnl_rmb = base_eq_now_simple - base_equity_prev
+                day_spot_gross_mtm = self.cum_spot_gross_mtm_pnl_rmb - day_spot_gross_mtm_prev
+                day_stock_fees = self.cum_stock_fees_rmb - day_stock_fees_prev
+                day_pure_t0_net_pnl_rmb = (day_spot_gross_mtm - day_stock_fees) - day_base_spot_pnl_rmb
+                day_futures_overlay_basis_pnl_rmb = day_fut_overlay_mtm_rmb - day_fut_matched_spot_beta_pnl_rmb
+                day_dyn_hedge_gross_mtm = self.cum_dynamic_hedge_gross_mtm_rmb - day_dyn_hedge_gross_mtm_prev
+                day_dyn_hedge_fees = self.cum_dynamic_hedge_fees_rmb - day_dyn_hedge_fees_prev
+                day_dynamic_hedge_net_pnl_rmb = day_dyn_hedge_gross_mtm - day_dyn_hedge_fees
+                day_margin_interest_rmb = self.cum_margin_interest_rmb - day_margin_interest_prev
+                day_equal_exposure_spot_bench_pnl_rmb = day_base_spot_pnl_rmb + day_fut_matched_spot_beta_pnl_rmb
+                day_four_col_excess_net_pnl_rmb = (
+                    day_pure_t0_net_pnl_rmb
+                    + day_futures_overlay_basis_pnl_rmb
+                    + day_dynamic_hedge_net_pnl_rmb
+                    - day_margin_interest_rmb
+                )
+                day_four_col_recon_err = abs(
+                    (day_equal_exposure_spot_bench_pnl_rmb + day_four_col_excess_net_pnl_rmb) - day_total_pnl_rmb
+                )
+                if day_four_col_recon_err >= self.conservation_tol_rmb:
+                    raise LedgerConservationError(
+                        f"日度四分列损益对账违约 @date={d_str}: err={day_four_col_recon_err:.3e} >= {self.conservation_tol_rmb:.1e}"
+                    )
+
+                day_base_pnl_rmb = day_base_spot_pnl_rmb + day_fut_overlay_mtm_rmb
                 day_t0_excess_pnl_rmb = day_total_pnl_rmb - day_base_pnl_rmb
 
                 day_entries = self.filled_entries - day_filled_entries_prev
@@ -2835,15 +3518,31 @@ class DynamicT1RelayLedger:
                 day_mcall = self.margin_call_events - day_margin_calls_prev
                 cur_rejects_total = sum(self.reject_counts.values())
                 day_rejects = cur_rejects_total - day_rejects_prev
+                bp_scale = 1e4 / self.initial_equity_rmb
 
                 daily_records.append({
                     "date": d_str,
                     "end_equity_rmb": cur_ledger_eq,
                     "day_total_pnl_rmb": day_total_pnl_rmb,
-                    "day_total_pnl_bp": day_total_pnl_rmb / self.initial_equity_rmb * 1e4,
+                    "day_total_pnl_bp": day_total_pnl_rmb * bp_scale,
                     "day_passive_base_pnl_rmb": day_base_pnl_rmb,
+                    "day_equal_exposure_spot_bench_pnl_rmb": day_equal_exposure_spot_bench_pnl_rmb,
                     "day_t0_excess_pnl_rmb": day_t0_excess_pnl_rmb,
-                    "day_t0_excess_bp": day_t0_excess_pnl_rmb / self.initial_equity_rmb * 1e4,
+                    "day_t0_excess_bp": day_t0_excess_pnl_rmb * bp_scale,
+                    "day_pure_t0_net_pnl_rmb": day_pure_t0_net_pnl_rmb,
+                    "day_pure_t0_net_bp": day_pure_t0_net_pnl_rmb * bp_scale,
+                    "day_futures_overlay_mtm_pnl_rmb": day_fut_overlay_mtm_rmb,
+                    "day_futures_matched_spot_beta_pnl_rmb": day_fut_matched_spot_beta_pnl_rmb,
+                    "day_futures_overlay_basis_pnl_rmb": day_futures_overlay_basis_pnl_rmb,
+                    "day_futures_overlay_basis_bp": day_futures_overlay_basis_pnl_rmb * bp_scale,
+                    "day_dynamic_hedge_net_pnl_rmb": day_dynamic_hedge_net_pnl_rmb,
+                    "day_dynamic_hedge_net_bp": day_dynamic_hedge_net_pnl_rmb * bp_scale,
+                    "day_dynamic_hedge_fees_rmb": day_dyn_hedge_fees,
+                    "day_margin_interest_rmb": day_margin_interest_rmb,
+                    "day_margin_interest_bp": day_margin_interest_rmb * bp_scale,
+                    "day_four_col_excess_net_pnl_rmb": day_four_col_excess_net_pnl_rmb,
+                    "day_four_col_excess_net_bp": day_four_col_excess_net_pnl_rmb * bp_scale,
+                    "day_four_col_reconciliation_err_rmb": day_four_col_recon_err,
                     "day_filled_entries": day_entries,
                     "day_notional_rmb": day_notional,
                     "day_turnover_pct": day_notional / self.initial_equity_rmb * 100.0,
@@ -2853,6 +3552,7 @@ class DynamicT1RelayLedger:
                     "day_margin_call_events": day_mcall,
                     "day_rejects": day_rejects,
                     "eod_free_cash_rmb": self.free_cash_rmb,
+                    "eod_margin_borrowed_principal_rmb": self.margin_borrowed_principal_rmb,
                     "eod_reserved_buyback_cash_rmb": self.reserved_buyback_cash_rmb,
                     "eod_futures_initial_margin_rmb": self.futures_initial_margin_rmb,
                     "eod_futures_variation_cash_rmb": self.futures_variation_cash_rmb,
@@ -2860,16 +3560,21 @@ class DynamicT1RelayLedger:
                 })
 
                 ledger_equity_prev = cur_ledger_eq
-                base_equity_prev = base_eq_now_simple
+                base_spot_prev = day_base_spot_now
                 day_filled_entries_prev = self.filled_entries
                 day_notional_prev = self.total_notional_rmb
                 day_fees_prev = self.cum_fees_rmb
+                day_stock_fees_prev = self.cum_stock_fees_rmb
+                day_spot_gross_mtm_prev = self.cum_spot_gross_mtm_pnl_rmb
+                day_dyn_hedge_gross_mtm_prev = self.cum_dynamic_hedge_gross_mtm_rmb
+                day_dyn_hedge_fees_prev = self.cum_dynamic_hedge_fees_rmb
+                day_margin_interest_prev = self.cum_margin_interest_rmb
                 day_relay_prev = self.relay_funded_buys_count
                 day_f5_prev = self.f5_locked_events
                 day_margin_calls_prev = self.margin_call_events
                 day_rejects_prev = cur_rejects_total
 
-                # 2) 若存在下一交易日，执行 T+1 日终结转（仅在无未处理在途 ack 时）
+                # 2) 若存在下一交易日，执行 T+1 日终结转（含 F5 跌停跨夜融资自然日计息）
                 if d_idx + 1 < len(dates_sorted):
                     next_d = dates_sorted[d_idx + 1]
                     self.end_of_day_rollover(
@@ -2897,8 +3602,68 @@ class DynamicT1RelayLedger:
                 }
             lot_reject_telemetry[p_slice] = pb_out
 
+        bp_scale = 1e4 / self.initial_equity_rmb
+        total_pnl_rmb = self.total_equity_net_rmb - self.initial_equity_rmb
         total_t0_excess_pnl_rmb = math.fsum(r["day_t0_excess_pnl_rmb"] for r in daily_records)
-        by_side = self.get_by_side_breakdown(total_t0_excess_pnl_rmb=total_t0_excess_pnl_rmb)
+        total_pure_t0_net_pnl_rmb = math.fsum(r["day_pure_t0_net_pnl_rmb"] for r in daily_records)
+        total_futures_overlay_basis_pnl_rmb = math.fsum(r["day_futures_overlay_basis_pnl_rmb"] for r in daily_records)
+        total_dynamic_hedge_net_pnl_rmb = math.fsum(r["day_dynamic_hedge_net_pnl_rmb"] for r in daily_records)
+        total_margin_interest_rmb = math.fsum(r["day_margin_interest_rmb"] for r in daily_records)
+        total_equal_exposure_spot_bench_pnl_rmb = math.fsum(
+            r["day_equal_exposure_spot_bench_pnl_rmb"] for r in daily_records
+        )
+        four_col_excess_net_pnl_rmb = math.fsum(
+            (
+                total_pure_t0_net_pnl_rmb,
+                total_futures_overlay_basis_pnl_rmb,
+                total_dynamic_hedge_net_pnl_rmb,
+                -total_margin_interest_rmb,
+            )
+        )
+        reported_four_col_excess_sum = math.fsum(r["day_four_col_excess_net_pnl_rmb"] for r in daily_records)
+        four_col_recon_err = abs(four_col_excess_net_pnl_rmb - reported_four_col_excess_sum)
+        acct_total_four_col_recon_err = abs(
+            (total_equal_exposure_spot_bench_pnl_rmb + four_col_excess_net_pnl_rmb) - total_pnl_rmb
+        )
+        if four_col_recon_err >= self.conservation_tol_rmb or acct_total_four_col_recon_err >= self.conservation_tol_rmb:
+            raise LedgerConservationError(
+                f"汇总四分列对账违约: excess_err={four_col_recon_err:.3e}, acct_err={acct_total_four_col_recon_err:.3e}"
+            )
+
+        by_side = self.get_by_side_breakdown(total_t0_excess_pnl_rmb=total_pure_t0_net_pnl_rmb)
+        inv_insuff_rate = (
+            float(inventory_insufficient_rejects) / float(total_signal_attempts)
+            if total_signal_attempts > 0
+            else 0.0
+        )
+        inv_bind_rate = (
+            float(inventory_binding_count) / float(total_signal_attempts)
+            if total_signal_attempts > 0
+            else 0.0
+        )
+        daily_turnover_multiple = (
+            self.total_notional_rmb / (float(len(dates_sorted)) * self.initial_equity_rmb)
+            if dates_sorted and self.initial_equity_rmb > 0.0
+            else 0.0
+        )
+
+        four_col_doc = {
+            "pure_t0_net_pnl_rmb": total_pure_t0_net_pnl_rmb,
+            "pure_t0_net_bp": total_pure_t0_net_pnl_rmb * bp_scale,
+            "futures_overlay_basis_pnl_rmb": total_futures_overlay_basis_pnl_rmb,
+            "futures_overlay_basis_bp": total_futures_overlay_basis_pnl_rmb * bp_scale,
+            "dynamic_hedge_net_pnl_rmb": total_dynamic_hedge_net_pnl_rmb,
+            "dynamic_hedge_net_bp": total_dynamic_hedge_net_pnl_rmb * bp_scale,
+            "cum_margin_interest_rmb": total_margin_interest_rmb,
+            "cum_margin_interest_bp": total_margin_interest_rmb * bp_scale,
+            "margin_interest_drag_rmb": -total_margin_interest_rmb,
+            "margin_interest_drag_bp": -total_margin_interest_rmb * bp_scale,
+            "equal_exposure_spot_bench_pnl_rmb": total_equal_exposure_spot_bench_pnl_rmb,
+            "four_column_excess_net_pnl_rmb": four_col_excess_net_pnl_rmb,
+            "four_column_excess_net_bp": four_col_excess_net_pnl_rmb * bp_scale,
+            "four_column_reconciliation_err_rmb": four_col_recon_err,
+            "account_total_four_col_reconciliation_err_rmb": acct_total_four_col_recon_err,
+        }
 
         return {
             "dates": dates_sorted,
@@ -2908,18 +3673,58 @@ class DynamicT1RelayLedger:
                 "sell_first_mode": self.sell_first_mode,
                 "initial_equity_rmb": self.initial_equity_rmb,
                 "final_equity_rmb": self.total_equity_net_rmb,
-                "total_pnl_rmb": self.total_equity_net_rmb - self.initial_equity_rmb,
-                "total_pnl_bp": (self.total_equity_net_rmb - self.initial_equity_rmb) / self.initial_equity_rmb * 1e4,
+                "total_pnl_rmb": total_pnl_rmb,
+                "total_pnl_bp": total_pnl_rmb * bp_scale,
                 "total_t0_excess_pnl_rmb": total_t0_excess_pnl_rmb,
                 "total_t0_excess_bp": math.fsum(r["day_t0_excess_bp"] for r in daily_records),
+                "pure_t0_net_pnl_rmb": total_pure_t0_net_pnl_rmb,
+                "pure_t0_net_bp": total_pure_t0_net_pnl_rmb * bp_scale,
+                "futures_overlay_basis_pnl_rmb": total_futures_overlay_basis_pnl_rmb,
+                "futures_overlay_basis_bp": total_futures_overlay_basis_pnl_rmb * bp_scale,
+                "dynamic_hedge_net_pnl_rmb": total_dynamic_hedge_net_pnl_rmb,
+                "dynamic_hedge_net_bp": total_dynamic_hedge_net_pnl_rmb * bp_scale,
+                "dynamic_hedge_gross_mtm_rmb": self.cum_dynamic_hedge_gross_mtm_rmb,
+                "dynamic_hedge_fees_rmb": self.cum_dynamic_hedge_fees_rmb,
+                "dynamic_hedge_slippage_rmb": self.cum_dynamic_hedge_slippage_rmb,
+                "dynamic_hedge_trades_count": self.dynamic_hedge_trades_count,
+                "dynamic_hedge_notional_rmb": self.dynamic_hedge_notional_rmb,
+                "peak_unhedged_beta_notional_rmb": self.peak_unhedged_beta_notional_rmb,
+                "peak_post_hedge_residual_beta_notional_rmb": self.peak_post_hedge_residual_beta_notional_rmb,
+                "cum_margin_interest_rmb": total_margin_interest_rmb,
+                "cum_margin_interest_bp": total_margin_interest_rmb * bp_scale,
+                "margin_interest_drag_rmb": -total_margin_interest_rmb,
+                "margin_interest_drag_bp": -total_margin_interest_rmb * bp_scale,
+                "equal_exposure_spot_bench_pnl_rmb": total_equal_exposure_spot_bench_pnl_rmb,
+                "four_column_excess_net_pnl_rmb": four_col_excess_net_pnl_rmb,
+                "four_column_excess_net_bp": four_col_excess_net_pnl_rmb * bp_scale,
+                "four_column_reconciliation_err_rmb": four_col_recon_err,
+                "account_total_four_col_reconciliation_err_rmb": acct_total_four_col_recon_err,
+                "four_column_pnl_decomposition": four_col_doc,
                 "cum_fees_rmb": self.cum_fees_rmb,
+                "cum_stock_fees_rmb": self.cum_stock_fees_rmb,
                 "total_notional_rmb": self.total_notional_rmb,
+                "daily_turnover_multiple": daily_turnover_multiple,
                 "filled_entries": self.filled_entries,
                 "filled_exits": self.filled_exits,
+                "confirmed_wakeup_filled_entries": self.confirmed_wakeup_filled_entries,
+                "grid18_filled_entries": self.grid18_filled_entries,
+                "unilateral_signal_filled_entries": self.unilateral_signal_filled_entries,
+                "total_signal_attempts": total_signal_attempts,
+                "inventory_insufficient_rejects": inventory_insufficient_rejects,
+                "sellable_inventory_insufficiency_rate": inv_insuff_rate,
+                "sellable_inventory_binding_rate": inv_bind_rate,
                 "relay_funded_buys_count": self.relay_funded_buys_count,
                 "relay_cash_inflows_rmb": self.relay_cash_inflows_rmb,
                 "buy_first_exit_inflows_rmb": self.buy_first_exit_inflows_rmb,
                 "sell_first_surplus_released_rmb": self.sell_first_surplus_released_rmb,
+                "intraday_margin_credit_rmb": self.intraday_margin_credit_rmb,
+                "overnight_borrow_apr": self.overnight_borrow_apr,
+                "margin_funded_buys_count": self.margin_funded_buys_count,
+                "total_margin_drawn_rmb": self.total_margin_drawn_rmb,
+                "total_margin_repaid_rmb": self.total_margin_repaid_rmb,
+                "peak_margin_borrowed_rmb": self.peak_margin_borrowed_rmb,
+                "peak_overnight_margin_borrowed_rmb": self.peak_overnight_margin_borrowed_rmb,
+                "overnight_margin_carry_events": self.overnight_margin_carry_events,
                 "f5_locked_events": self.f5_locked_events,
                 "margin_call_events": self.margin_call_events,
                 "total_margin_calls_rmb": self.total_margin_calls_rmb,

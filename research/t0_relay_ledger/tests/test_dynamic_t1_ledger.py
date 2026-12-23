@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
+import shutil
 import sys
 
 import numpy as np
@@ -27,29 +28,39 @@ from research.t0_eval_fixture.dev_catalog import (
     scan_ast_raw_parquet_violations,
     scan_source_for_raw_parquet_violations,
 )
-from research.t0_eval_fixture.eval_kernel import CausalLeakageError, SignalEvent
+from research.t0_eval_fixture.eval_kernel import CausalLeakageError, SignalEvent, paired_daily_hac
 from research.t0_eval_fixture.execution import _offset
 from research.t0_relay_ledger import (
     BookSliceImpactModel,
+    CURVE_A_DEFAULT_F_FUT_GRID,
+    CURVE_B_DEFAULT_CREDIT_GRID_RMB,
     CandidateSignal,
+    CapitalStructureConfig,
     CashDeficitError,
     DEFAULT_ACK_LAG_NS,
     DEFAULT_BUY_FEE_RATE,
+    DEFAULT_DYNAMIC_HEDGE_FEE_RATE,
+    DEFAULT_DYNAMIC_HEDGE_SLIPPAGE_BP,
+    DEFAULT_OVERNIGHT_BORROW_APR,
     DEFAULT_SELL_FEE_RATE,
     DEFAULT_SEND_LAG_NS,
+    DIAGNOSTIC_FLOOR_ARM_NAME,
     DynamicT1RelayLedger,
     EQUITY_CONSERVATION_TOL_RMB,
+    FORMAL_OOF_ARCHETYPES,
     FillEvent,
     FuturesOverlayPosition,
     INITIAL_EQUITY_RMB,
     MANDATORY_PORTFOLIO_SLICES,
     PRICE_BUCKETS,
+    PRIMARY_SELECTION_HORIZON,
     RelayCausalityError,
     SELL_FIRST_MODE_LOCKED_NO_RELAY,
     SELL_FIRST_MODE_STRICT,
     STRESS_ACK_LAG_NS,
     T1InventoryViolationError,
     TRACK_C_SIGNAL_STREAM_V1_1_COLS,
+    WAVE2_LEGACY_ARM_NAME,
     build_portfolio_template,
     compute_limit_prices,
     compute_price_cage_limit,
@@ -57,12 +68,16 @@ from research.t0_relay_ledger import (
     generate_synthetic_multiday_universe_and_signals,
     load_track_c_signal_stream_sealed,
     map_constituent_to_book_group,
+    record_wave3_joint_oof_trial_ledgers,
     resolve_f5_from_eval_kernel_event,
     resolve_f5_from_lookup_table,
     run_fair_portfolio_race,
+    run_formal_oof_evaluation_matrix,
+    scan_warmup_capital_curves,
     select_causal_custom_vol_depth_basket,
     size_sliced_t0_order,
     validate_track_c_signal_table,
+    verify_inherited_trial_ledgers,
 )
 from research.t0_wave1_xshg.features_and_models import build_f5_forward_checkpoint_tables
 import run_t0_relay_ledger as track_d_cli
@@ -72,6 +87,8 @@ CONTRACTS_PATH = RUNTIME_ROOT / "wave3_specs" / "wave3_four_track_contracts.json
 BOOK_JSON_PATH = RUNTIME_ROOT / "stage0-wenjie-doris" / "book.json"
 EVENTS_JSON_PATH = RUNTIME_ROOT / "stage0-wenjie-doris" / "events.json"
 CLOCK_JSON_PATH = RUNTIME_ROOT / "stage0-wenjie-doris" / "clock.json"
+XSHE_TRIAL_LEDGER_PATH = RUNTIME_ROOT / "wave2-wenjie-synthesis" / "trial_ledger_xshe_wave2.json"
+XSHG_TRIAL_LEDGER_PATH = RUNTIME_ROOT / "track-b-wenjie-dual" / "trial_ledger_xshg.json"
 
 
 def _basic_three_stock_ledger(
@@ -1109,3 +1126,524 @@ def test_16_random_10000_event_fuzzing_locked_no_relay_and_d1_stress() -> None:
     assert res_d1["fsum_audit_max_diff_rmb"] < EQUITY_CONSERVATION_TOL_RMB
     assert res_d1["by_side_fee_reconciliation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB
     assert res_d1["min_free_cash_rmb"] >= 0.0
+
+
+def test_17_capital_structure_config_and_special_case_factories() -> None:
+    """P10-1 连续参数化配置 CapitalStructureConfig 校验与三大特例工厂逐位等价。"""
+    weights = {"600001": 0.5, "600002": 0.5}
+    prices = {"600001": 10.0, "600002": 20.0}
+    meta = {
+        "600001": {"market": "XSHG", "board": "60", "native_pool": "csi300"},
+        "600002": {"market": "XSHG", "board": "60", "native_pool": "csi300"},
+    }
+    for regime, factory in (
+        ("PURE_SPOT_95_5", CapitalStructureConfig.pure_spot_95_5),
+        ("FUTURES_CASH_CUSHION_80_20", CapitalStructureConfig.futures_cash_cushion_80_20),
+        ("PURE_SPOT_100_0", CapitalStructureConfig.pure_spot_100_0),
+    ):
+        tpl_old = build_portfolio_template(
+            slice_name="CSI300", cash_regime=regime, as_of_date="2024-06-03",
+            weights=weights, prev_close_prices=prices, constituent_meta=meta,
+            exact_zero_cash_diagnostic=(regime == "PURE_SPOT_100_0"),
+        )
+        cfg = factory()
+        assert len(cfg.as_tuple()) == 8
+        tpl_new = build_portfolio_template(
+            slice_name="CSI300", cash_regime=cfg.name, as_of_date="2024-06-03",
+            weights=weights, prev_close_prices=prices, constituent_meta=meta,
+            exact_zero_cash_diagnostic=(regime == "PURE_SPOT_100_0"),
+            capital_config=cfg,
+        )
+        assert tpl_old.actual_spot_mv_rmb == tpl_new.actual_spot_mv_rmb
+        assert tpl_old.free_cash_rmb == tpl_new.free_cash_rmb
+        assert tpl_old.futures_initial_margin_rmb == tpl_new.futures_initial_margin_rmb
+        assert tpl_old.futures_variation_cash_rmb == tpl_new.futures_variation_cash_rmb
+        assert tpl_old.settled_shares == tpl_new.settled_shares
+        assert tpl_old.sell_first_mode == tpl_new.sell_first_mode
+
+    # 非法参数必须拦截
+    with pytest.raises(ValueError, match="资金占用超 100%"):
+        CapitalStructureConfig(spot_ratio=0.90, futures_ratio=0.50, margin_rate=0.15, var_buffer_ratio=0.10)
+    with pytest.raises(ValueError, match="intraday_margin_credit_rmb"):
+        CapitalStructureConfig(spot_ratio=0.95, intraday_margin_credit_rmb=-1.0)
+    with pytest.raises(ValueError, match="overnight_borrow_apr"):
+        CapitalStructureConfig(spot_ratio=0.95, overnight_borrow_apr=-0.01)
+
+
+def test_18_margin_intraday_zero_interest_vs_f5_overnight_6_5pct_ten_term_conservation() -> None:
+    """两融信用账户：日内借还精确 0 过夜息 vs F5 跌停跨夜按 6.5%/365*自然日 计息与十项守恒。"""
+    ld, lu = compute_limit_prices(10.0, "60")
+    # 分支 A：日内融资买先 4,000 股（约 40,004 元 > 自由现金 5,000 元），当日平仓归还 -> 0 息
+    l_day = DynamicT1RelayLedger(
+        current_date="2024-06-03",
+        initial_equity_rmb=105_000.0,
+        initial_free_cash_rmb=5_000.0,
+        initial_settled_shares={"600001": 10_000},
+        initial_marks={"600001": 10.0},
+        limit_up_prices={"600001": lu},
+        limit_down_prices={"600001": ld},
+        intraday_margin_credit_rmb=30_000_000.0,
+        overnight_borrow_apr=DEFAULT_OVERNIGHT_BORROW_APR,
+    )
+    t0 = _offset("2024-06-03") + (9 * 60 + 35) * MINUTE
+    ok, reason = l_day.submit_buy_first_entry(
+        order_id="mb1", leg_id="ml1", code="600001", qty=4_000, order_limit_px=10.0,
+        t_decision_ns=t0, t_order_send_ns=t0 + 1_000_000, ref_px=10.0,
+    )
+    assert ok and reason == "ok"
+    assert l_day.margin_borrowed_principal_rmb > 35_000.0
+    fee_in = 4_000 * 10.0 * DEFAULT_BUY_FEE_RATE
+    l_day.on_buy_first_entry_fill(
+        FillEvent("mb1", "buy_first_entry", "600001", "buy", t0 + 1_000_000, t0 + 10_000_000, t0 + 10_000_000 + DEFAULT_ACK_LAG_NS, 4_000, 10.0, fee_in)
+    )
+    l_day.on_buy_first_entry_ack("mb1", t0 + 10_000_000 + DEFAULT_ACK_LAG_NS)
+    assert l_day.margin_funded_buys_count == 1
+    tx = t0 + 5 * MINUTE
+    l_day.submit_buy_first_exit(order_id="mx1", leg_id="ml1", t_order_send_ns=tx, ref_px=10.05)
+    l_day.on_buy_first_exit_fill(
+        FillEvent("mx1", "buy_first_exit", "600001", "sell", tx, tx + 10_000_000, tx + 10_000_000 + DEFAULT_ACK_LAG_NS, 4_000, 10.05, 4_000 * 10.05 * DEFAULT_SELL_FEE_RATE)
+    )
+    l_day.on_buy_first_exit_ack("mx1", tx + 10_000_000 + DEFAULT_ACK_LAG_NS)
+    ro_day = l_day.end_of_day_rollover("2024-06-04")
+    assert ro_day["borrowed_overnight_rmb"] == 0.0
+    assert ro_day["overnight_margin_interest_rmb"] == 0.0
+    assert l_day.cum_margin_interest_rmb == 0.0
+    assert l_day.margin_borrowed_principal_rmb == 0.0
+    assert l_day.max_conservation_err_rmb < EQUITY_CONSERVATION_TOL_RMB
+    assert l_day.assert_exact_spot_mv_audit() < EQUITY_CONSERVATION_TOL_RMB
+
+    # 分支 B1：周五 (2024-05-31) -> 周一 (2024-06-03) 3 个自然日 F5 跌停跨夜，精确按 6.5%/365*3 计息
+    l_ov = DynamicT1RelayLedger(
+        current_date="2024-05-31",
+        initial_equity_rmb=100_000.0,
+        initial_free_cash_rmb=0.0,
+        initial_settled_shares={"600001": 10_000},
+        initial_marks={"600001": 10.0},
+        limit_up_prices={"600001": lu},
+        limit_down_prices={"600001": ld},
+        intraday_margin_credit_rmb=30_000_000.0,
+        overnight_borrow_apr=0.065,
+    )
+    tf = _offset("2024-05-31") + (14 * 60 + 35) * MINUTE
+    assert l_ov.submit_buy_first_entry(
+        order_id="ob1", leg_id="ol1", code="600001", qty=5_000, order_limit_px=10.0,
+        t_decision_ns=tf, t_order_send_ns=tf + 1_000_000, ref_px=10.0,
+    )[0]
+    fee_ov = 5_000 * 10.0 * DEFAULT_BUY_FEE_RATE
+    l_ov.on_buy_first_entry_fill(
+        FillEvent("ob1", "buy_first_entry", "600001", "buy", tf + 1_000_000, tf + 10_000_000, tf + 10_000_000 + DEFAULT_ACK_LAG_NS, 5_000, 10.0, fee_ov)
+    )
+    l_ov.on_buy_first_entry_ack("ob1", tf + 10_000_000 + DEFAULT_ACK_LAG_NS)
+    tfx = tf + MINUTE
+    l_ov.submit_buy_first_exit(order_id="ox1", leg_id="ol1", t_order_send_ns=tfx, ref_px=9.0)
+    l_ov.on_buy_first_exit_fill(
+        FillEvent("ox1", "buy_first_exit", "600001", "sell", tfx, tfx + 10_000_000, tfx + 10_000_000 + DEFAULT_ACK_LAG_NS, 0, 0.0, 0.0, True, "2024-06-03", (9 * 60 + 35) * MINUTE, 9.5)
+    )
+    l_ov.on_buy_first_exit_ack("ox1", tfx + 10_000_000 + DEFAULT_ACK_LAG_NS)
+    borrowed_before = 5_000 * 10.0 + fee_ov
+    assert abs(l_ov.margin_borrowed_principal_rmb - borrowed_before) < 1e-9
+
+    ro_wknd = l_ov.end_of_day_rollover("2024-06-03")
+    expected_int_3d = borrowed_before * 0.065 / 365.0 * 3.0
+    assert ro_wknd["calendar_days"] == 3
+    assert ro_wknd["borrowed_overnight_rmb"] == pytest.approx(borrowed_before, abs=1e-9)
+    assert l_ov.cum_margin_interest_rmb == pytest.approx(expected_int_3d, abs=1e-9)
+    assert l_ov.overnight_margin_carry_events == 1
+    assert l_ov.max_conservation_err_rmb < EQUITY_CONSERVATION_TOL_RMB
+    assert l_ov.assert_exact_spot_mv_audit() < EQUITY_CONSERVATION_TOL_RMB
+
+    # 分支 B2：次日工作日 (2024-06-03 -> 2024-06-04) 再跨 1 个自然日，再解锁平仓还本
+    borrowed_after_wknd = borrowed_before + expected_int_3d
+    ro_1d = l_ov.end_of_day_rollover("2024-06-04")
+    # 注意 open_buy_f5_cost_cap == borrowed_before，利息资本化部分不重复计复利或按本金上限计提
+    expected_int_1d = borrowed_before * 0.065 / 365.0 * 1.0
+    assert ro_1d["calendar_days"] == 1
+    assert ro_1d["overnight_margin_interest_rmb"] == pytest.approx(expected_int_1d, abs=1e-9)
+    assert l_ov.cum_margin_interest_rmb == pytest.approx(expected_int_3d + expected_int_1d, abs=1e-9)
+    assert l_ov.margin_borrowed_principal_rmb == pytest.approx(borrowed_after_wknd + expected_int_1d, abs=1e-9)
+
+    tm = _offset("2024-06-04") + (9 * 60 + 35) * MINUTE
+    l_ov.submit_buy_first_exit(order_id="ox2", leg_id="ol1", t_order_send_ns=tm, ref_px=10.10)
+    l_ov.on_buy_first_exit_fill(
+        FillEvent("ox2", "buy_first_exit", "600001", "sell", tm, tm + 10_000_000, tm + 10_000_000 + DEFAULT_ACK_LAG_NS, 5_000, 10.10, 5_000 * 10.10 * DEFAULT_SELL_FEE_RATE)
+    )
+    l_ov.on_buy_first_exit_ack("ox2", tm + 10_000_000 + DEFAULT_ACK_LAG_NS)
+    assert l_ov.margin_borrowed_principal_rmb == 0.0
+    assert l_ov.free_cash_rmb > 0.0
+    assert l_ov.max_conservation_err_rmb < EQUITY_CONSERVATION_TOL_RMB
+    assert l_ov.assert_exact_spot_mv_audit() < EQUITY_CONSERVATION_TOL_RMB
+
+
+def test_19_four_column_pnl_decomposition_separates_futures_basis_from_pure_t0() -> None:
+    """四分列对账：现货不动而期指贴水收敛 +500 bp -> 100万红利全入 futures_overlay_basis，绝不污染 pure_t0_net。"""
+    fut_units = 20_000_000.0 / 5000.0
+    ledger = DynamicT1RelayLedger(
+        current_date="2024-06-03",
+        initial_equity_rmb=INITIAL_EQUITY_RMB,
+        initial_free_cash_rmb=15_000_000.0,
+        initial_settled_shares={"600001": 8_000_000},
+        initial_marks={"600001": 10.0},
+        limit_up_prices={"600001": 11.0},
+        limit_down_prices={"600001": 9.0},
+        initial_futures_positions=(FuturesOverlayPosition("IC", fut_units, 5000.0, 0.15),),
+        futures_initial_margin_rmb=3_000_000.0,
+        futures_variation_cash_rmb=2_000_000.0,
+    )
+    dec_ns = (10 * 60) * MINUTE
+    sig = CandidateSignal(
+        date="2024-06-03", decision_at_ns=dec_ns, info_available_at_ns=dec_ns - SECOND,
+        exit_at_ns=dec_ns + 15 * MINUTE, horizon_tag="15m", code="600001", market="XSHG",
+        board="60", pool_slice="CSI500", regime_source="grid18", side="buy",
+        resid_edge_bp=20.0, resid_edge_lcb_bp=15.0, beta_h=1.0, beta_20d_mkt=1.0,
+        mkt_drift_bp=0.0, mkt_drift_lcb_bp=0.0, mkt_drift_ucb_bp=0.0, gross_edge_lcb_bp=15.0,
+        exec_mode="taker_immediate", cost_est_bp=5.0, cost_ucb_bp=7.0, net_edge_lcb_bp=8.0,
+        prior_20d_3m_turnover_med_rmb=5_000_000.0, pre_opp_l2_depth_rmb=1_000_000.0,
+        suggested_order_rmb=30_000.0, ref_price=10.0, entry_exec_px=10.0, exit_exec_px=10.10,
+        exit_ref_price=10.10, order_limit_px=10.10,
+    )
+    res = ledger.run_signal_stream(
+        trading_dates=["2024-06-03", "2024-06-04"],
+        signals=[sig],
+        daily_close_marks={"2024-06-03": {"600001": 10.0}, "2024-06-04": {"600001": 10.0}},
+        daily_futures_marks={"2024-06-03": {"IC": 5000.0}, "2024-06-04": {"IC": 5250.0}},
+        daily_spot_index_marks={"2024-06-03": {"IC": 5000.0}, "2024-06-04": {"IC": 5000.0}},
+        initial_spot_index_marks={"IC": 5000.0},
+        target_ticket_rmb=30_000.0,
+    )
+    sm = res["summary"]
+    expected_pure_t0 = 3_000.0 * (10.10 - 10.00) - (30_000.0 * DEFAULT_BUY_FEE_RATE + 30_300.0 * DEFAULT_SELL_FEE_RATE)
+    assert sm["futures_overlay_basis_pnl_rmb"] == pytest.approx(1_000_000.0, abs=1e-6)
+    assert sm["pure_t0_net_pnl_rmb"] == pytest.approx(expected_pure_t0, abs=1e-6)
+    assert sm["dynamic_hedge_net_pnl_rmb"] == 0.0
+    assert sm["cum_margin_interest_rmb"] == 0.0
+    assert sm["four_column_reconciliation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB
+    assert sm["account_total_four_col_reconciliation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB
+    assert sm["by_side"]["d1_summary"]["side_reconciliation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB
+    assert sm["max_conservation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB
+
+
+def test_20_dynamic_intraday_futures_hedge_rescues_async_wakeup_and_cuts_short_f5() -> None:
+    """动态期指对冲：Wave 2 Legacy U4 饿死异步唤醒 (0笔) vs ARCH4 全额救活并对冲急跌净 Beta。"""
+    weights = {"600001": 0.5, "600002": 0.5}
+    prices = {"600001": 10.0, "600002": 20.0}
+    meta = {
+        "600001": {"market": "XSHG", "board": "60", "native_pool": "csi500"},
+        "600002": {"market": "XSHG", "board": "60", "native_pool": "csi500"},
+    }
+    dates = ["2024-06-03", "2024-06-04"]
+    wk1 = (10 * 60 + 2) * MINUTE + 17 * SECOND
+    wk2 = (13 * 60 + 22) * MINUTE + 31 * SECOND
+    # 两条不同时刻的异步单边买先 confirmed_wakeup 脉冲（同刻无相反卖单）
+    sigs = [
+        CandidateSignal(
+            date="2024-06-03", decision_at_ns=wk1, info_available_at_ns=wk1 - SECOND,
+            exit_at_ns=wk1 + 30 * MINUTE, horizon_tag="30m", code="600001", market="XSHG",
+            board="60", pool_slice="CSI500", regime_source="confirmed_wakeup", side="buy",
+            resid_edge_bp=30.0, resid_edge_lcb_bp=25.0, beta_h=1.0, beta_20d_mkt=1.0,
+            mkt_drift_bp=0.0, mkt_drift_lcb_bp=0.0, mkt_drift_ucb_bp=0.0, gross_edge_lcb_bp=25.0,
+            exec_mode="taker_immediate", cost_est_bp=6.0, cost_ucb_bp=8.0, net_edge_lcb_bp=17.0,
+            prior_20d_3m_turnover_med_rmb=10_000_000.0, pre_opp_l2_depth_rmb=2_000_000.0,
+            suggested_order_rmb=50_000.0, ref_price=10.0, entry_exec_px=10.0, exit_exec_px=9.50,
+            exit_ref_price=9.50, order_limit_px=10.10, entry_snap_ns=wk1 + 10_000_000,
+        ),
+        CandidateSignal(
+            date="2024-06-03", decision_at_ns=wk2, info_available_at_ns=wk2 - SECOND,
+            exit_at_ns=wk2 + 30 * MINUTE, horizon_tag="30m", code="600002", market="XSHG",
+            board="60", pool_slice="CSI500", regime_source="confirmed_wakeup", side="buy",
+            resid_edge_bp=30.0, resid_edge_lcb_bp=25.0, beta_h=1.0, beta_20d_mkt=1.0,
+            mkt_drift_bp=0.0, mkt_drift_lcb_bp=0.0, mkt_drift_ucb_bp=0.0, gross_edge_lcb_bp=25.0,
+            exec_mode="taker_immediate", cost_est_bp=6.0, cost_ucb_bp=8.0, net_edge_lcb_bp=17.0,
+            prior_20d_3m_turnover_med_rmb=10_000_000.0, pre_opp_l2_depth_rmb=2_000_000.0,
+            suggested_order_rmb=50_000.0, ref_price=20.0, entry_exec_px=20.0, exit_exec_px=19.00,
+            exit_ref_price=19.00, order_limit_px=20.20, entry_snap_ns=wk2 + 10_000_000,
+        ),
+    ]
+    # 盘中急跌 -5%（wk1+15m / wk2+15m IC 跌 5%，做空 IC 对冲应显著盈利！）
+    intraday_fut = {
+        ("2024-06-03", wk1): {"IC": 5000.0},
+        ("2024-06-03", wk1 + 30 * MINUTE): {"IC": 4750.0},
+        ("2024-06-03", wk2): {"IC": 4750.0},
+        ("2024-06-03", wk2 + 30 * MINUTE): {"IC": 4512.5},
+    }
+    daily_close = {"2024-06-03": {"600001": 10.0, "600002": 20.0}, "2024-06-04": {"600001": 10.0, "600002": 20.0}}
+    daily_fut = {"2024-06-03": {"IC": 4512.5}, "2024-06-04": {"IC": 4512.5}}
+    lu_map = {d: {"600001": 11.0, "600002": 22.0} for d in dates}
+    ld_map = {d: {"600001": 9.0, "600002": 18.0} for d in dates}
+
+    # 1) Legacy U4 同刻个股配对臂 -> 异步唤醒饿死 0 成交
+    tpl_leg = build_portfolio_template(
+        slice_name="CSI500", cash_regime="PURE_SPOT_95_5", as_of_date=dates[0],
+        weights=weights, prev_close_prices=prices, constituent_meta=meta,
+        futures_marks={"IC": 5000.0},
+    )
+    res_leg = tpl_leg.make_ledger().run_signal_stream(
+        trading_dates=dates, signals=sigs, daily_close_marks=daily_close,
+        daily_limit_ups=lu_map, daily_limit_downs=ld_map, daily_futures_marks=daily_fut,
+        target_ticket_rmb=100_000.0, min_notional_mode="legacy_100k_parity",
+        u4_same_timestamp_beta_pair=True,
+    )
+    assert res_leg["summary"]["confirmed_wakeup_filled_entries"] == 0
+    assert res_leg["summary"]["reject_counts"].get("u4_unpaired_rejected", 0) == 2
+
+    # 2) ARCH4 动态期指对冲 -> 全部救活并盈利对冲掉 -5% 急跌
+    cfg_h = CapitalStructureConfig.dynamic_futures_etf_hedge(
+        spot_ratio=0.95,
+        dynamic_hedge_fee_rate=DEFAULT_DYNAMIC_HEDGE_FEE_RATE,
+        dynamic_hedge_slippage_bp=DEFAULT_DYNAMIC_HEDGE_SLIPPAGE_BP,
+    )
+    tpl_h = build_portfolio_template(
+        slice_name="CSI500", cash_regime=cfg_h.name, as_of_date=dates[0],
+        weights=weights, prev_close_prices=prices, constituent_meta=meta,
+        futures_marks={"IC": 5000.0}, capital_config=cfg_h,
+    )
+    res_h = tpl_h.make_ledger().run_signal_stream(
+        trading_dates=dates, signals=sigs, daily_close_marks=daily_close,
+        daily_limit_ups=lu_map, daily_limit_downs=ld_map, daily_futures_marks=daily_fut,
+        intraday_futures_marks=intraday_fut, target_ticket_rmb=50_000.0,
+        min_notional_mode="sliced_20k_30k",
+    )
+    sm_h = res_h["summary"]
+    assert sm_h["confirmed_wakeup_filled_entries"] == 2
+    assert sm_h["unilateral_signal_filled_entries"] == 2
+    assert sm_h["dynamic_hedge_trades_count"] >= 4
+    assert sm_h["dynamic_hedge_fees_rmb"] > 0.0
+    assert sm_h["dynamic_hedge_slippage_rmb"] > 0.0
+    assert sm_h["dynamic_hedge_net_pnl_rmb"] > 4_000.0  # 做空 IC 对冲两笔 5万买单的 -5% 系统下行
+    assert sm_h["peak_post_hedge_residual_beta_notional_rmb"] < 1e-2
+    assert sm_h["max_conservation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB
+    assert sm_h["four_column_reconciliation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB
+    assert sm_h["account_total_four_col_reconciliation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB
+
+
+def test_21_warmup_capital_curves_scanner_and_oof_firewall() -> None:
+    """P10-2 两条预热期物理诊断拐点曲线扫描器与 <=2024-06-28 OOF 硬防火墙。"""
+    book_doc = json.loads(BOOK_JSON_PATH.read_text(encoding="utf-8"))
+    bm = BookSliceImpactModel(book_doc)
+    synth = generate_synthetic_multiday_universe_and_signals(n_days=6, book_model=bm, target_ticket_rmb=30_000.0)
+
+    # 负控 1：dates 含 OOF 日期立即拦截
+    with pytest.raises(CausalLeakageError, match="防火墙"):
+        scan_warmup_capital_curves(
+            dates=list(synth["dates"]) + ["2024-07-01"],
+            universe=synth["universe"], slice_weights=synth["slice_weights"],
+            signals=synth["signals"], daily_close_marks=synth["daily_close_marks"],
+            daily_limit_ups=synth["daily_limit_ups"], daily_limit_downs=synth["daily_limit_downs"],
+            daily_futures_marks=synth["daily_futures_marks"],
+            daily_spot_index_marks=synth["daily_spot_index_marks"],
+        )
+
+    # 负控 2：signals 含 OOF 日期立即拦截
+    bad_sig = CandidateSignal(**{**synth["signals"][0].__dict__, "date": "2024-07-01"})
+    with pytest.raises(CausalLeakageError, match="防火墙"):
+        scan_warmup_capital_curves(
+            dates=synth["dates"],
+            universe=synth["universe"], slice_weights=synth["slice_weights"],
+            signals=list(synth["signals"]) + [bad_sig],
+            daily_close_marks=synth["daily_close_marks"],
+            daily_limit_ups=synth["daily_limit_ups"], daily_limit_downs=synth["daily_limit_downs"],
+            daily_futures_marks=synth["daily_futures_marks"],
+            daily_spot_index_marks=synth["daily_spot_index_marks"],
+        )
+
+    res = scan_warmup_capital_curves(
+        dates=synth["dates"],
+        universe=synth["universe"], slice_weights=synth["slice_weights"],
+        signals=synth["signals"], daily_close_marks=synth["daily_close_marks"],
+        daily_limit_ups=synth["daily_limit_ups"], daily_limit_downs=synth["daily_limit_downs"],
+        daily_futures_marks=synth["daily_futures_marks"],
+        daily_spot_index_marks=synth["daily_spot_index_marks"],
+        slices=MANDATORY_PORTFOLIO_SLICES,
+    )
+    assert res["passed"] is True
+    assert res["max_date"] <= "2024-06-28"
+    assert res["oof_days_touched"] == 0
+    assert res["trial_budget_consumed"] == 0
+    assert res["max_conservation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB
+    assert res["max_four_col_reconciliation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB
+    assert len(res["warmup_dates_sha256"]) == 64
+    for s_name in MANDATORY_PORTFOLIO_SLICES:
+        ca = res["curve_a_futures_substitution"][s_name]
+        cb = res["curve_b_margin_intraday_credit"][s_name]
+        assert len(ca["points"]) == len(CURVE_A_DEFAULT_F_FUT_GRID)
+        assert len(cb["points"]) == len(CURVE_B_DEFAULT_CREDIT_GRID_RMB)
+        assert ca["f_fut_star"] in CURVE_A_DEFAULT_F_FUT_GRID
+        assert cb["credit_star_rmb"] in CURVE_B_DEFAULT_CREDIT_GRID_RMB
+        assert 0.0 <= ca["sellable_inventory_insufficiency_rate_at_star"] <= 1.0
+        assert res["locked_oof_knees_by_slice"][s_name]["f_fut_star"] == ca["f_fut_star"]
+        assert res["locked_oof_knees_by_slice"][s_name]["credit_star_rmb"] == cb["credit_star_rmb"]
+    assert_zero_security_codes(res)
+
+
+def test_22_formal_oof_7x4_plus_legacy_matrix_hac_bhfdr_and_trial_ledger_7to8_2to3(tmp_path: Path) -> None:
+    """P10-3 + Opus (3)②：7×4+Legacy+100/0 矩阵、60m 主期限锁死与 TrialLedger 只读校验/副本 7->8 & 2->3。"""
+    book_doc = json.loads(BOOK_JSON_PATH.read_text(encoding="utf-8"))
+    bm = BookSliceImpactModel(book_doc)
+    synth = generate_synthetic_multiday_universe_and_signals(n_days=5, book_model=bm, target_ticket_rmb=30_000.0)
+
+    # 非 60m 主期限与缺短期限必须硬拒
+    with pytest.raises(ValueError, match="60m"):
+        run_formal_oof_evaluation_matrix(
+            dates=synth["dates"], universe=synth["universe"], slice_weights=synth["slice_weights"],
+            signals=synth["signals"], daily_close_marks=synth["daily_close_marks"],
+            daily_limit_ups=synth["daily_limit_ups"], daily_limit_downs=synth["daily_limit_downs"],
+            primary_horizon="5m",
+        )
+    with pytest.raises(ValueError, match="短期限"):
+        run_formal_oof_evaluation_matrix(
+            dates=synth["dates"], universe=synth["universe"], slice_weights=synth["slice_weights"],
+            signals=synth["signals"], daily_close_marks=synth["daily_close_marks"],
+            daily_limit_ups=synth["daily_limit_ups"], daily_limit_downs=synth["daily_limit_downs"],
+            horizons_evaluated=("60m",),
+        )
+
+    curves = scan_warmup_capital_curves(
+        dates=synth["dates"], universe=synth["universe"], slice_weights=synth["slice_weights"],
+        signals=synth["signals"], daily_close_marks=synth["daily_close_marks"],
+        daily_limit_ups=synth["daily_limit_ups"], daily_limit_downs=synth["daily_limit_downs"],
+        daily_futures_marks=synth["daily_futures_marks"],
+        daily_spot_index_marks=synth["daily_spot_index_marks"],
+    )
+    matrix = run_formal_oof_evaluation_matrix(
+        dates=synth["dates"], universe=synth["universe"], slice_weights=synth["slice_weights"],
+        signals=synth["signals"], daily_close_marks=synth["daily_close_marks"],
+        daily_limit_ups=synth["daily_limit_ups"], daily_limit_downs=synth["daily_limit_downs"],
+        daily_futures_marks=synth["daily_futures_marks"],
+        daily_spot_index_marks=synth["daily_spot_index_marks"],
+        intraday_futures_marks=synth["intraday_futures_marks"],
+        warmup_curves_receipt=curves,
+        include_100_0_diagnostic=True,
+        book_model=bm,
+    )
+    assert matrix["total_arms"] == 42  # 7 * (4 现实架构 + Legacy + 100/0)
+    assert matrix["primary_selection_horizon"] == PRIMARY_SELECTION_HORIZON
+    assert matrix["oof_days_touched"] == 0
+    assert matrix["max_conservation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB
+    assert matrix["max_side_reconciliation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB
+    assert matrix["max_four_col_reconciliation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB
+    stats = matrix["statistics"]
+    assert stats["multiple_testing_family_size"] == 28
+    assert stats["is_oof_verdict"] is False
+    for k, st in stats["per_arm_stats"].items():
+        assert 0.0 <= st["bh_fdr_q_value"] <= 1.0
+        assert "hlz_z_ge_3" in st["pure_t0_hac"]
+        assert st["delta_vs_legacy_pure_t0_hac"] is not None, f"{k} 缺失 vs Legacy 配对 HAC"
+    assert sum(v["legacy_confirmed_wakeup_filled"] for v in stats["d3_wakeup_rescue_summary"].values()) == 0
+    assert sum(v["arch4_confirmed_wakeup_filled"] for v in stats["d3_wakeup_rescue_summary"].values()) > 0
+    assert sum(v["legacy_unilateral_filled"] for v in stats["d3_wakeup_rescue_summary"].values()) == 0
+    assert sum(v["arch4_unilateral_filled"] for v in stats["d3_wakeup_rescue_summary"].values()) > 0
+    assert_zero_security_codes(matrix)
+
+    # 只读核验真实生产 TrialLedger 底数 == 7/2
+    pre = verify_inherited_trial_ledgers(XSHE_TRIAL_LEDGER_PATH, XSHG_TRIAL_LEDGER_PATH, expected_xshe=7, expected_xshg=2)
+    assert pre["xshe_pre_trial_count"] == 7
+    assert pre["xshg_pre_trial_count"] == 2
+    with pytest.raises(ValueError, match="底数不符"):
+        verify_inherited_trial_ledgers(XSHE_TRIAL_LEDGER_PATH, XSHG_TRIAL_LEDGER_PATH, expected_xshe=6, expected_xshg=2)
+
+    # 仅在 tmp_path 副本上验证唯一一次 7->8 / 2->3 递增，绝不碰生产文件
+    cp_sz = tmp_path / "trial_ledger_xshe_copy.json"
+    cp_sh = tmp_path / "trial_ledger_xshg_copy.json"
+    shutil.copy2(XSHE_TRIAL_LEDGER_PATH, cp_sz)
+    shutil.copy2(XSHG_TRIAL_LEDGER_PATH, cp_sh)
+    sim_oof_dates = ["2024-07-01", "2024-07-02", "2024-07-03", "2024-07-04", "2024-07-05"]
+    hac_sz = paired_daily_hac(sim_oof_dates, [0.0] * 5, [1.2, 0.8, 1.5, 0.9, 1.1], lag=2)
+    hac_sh = paired_daily_hac(sim_oof_dates, [0.0] * 5, [0.4, 0.2, 0.6, 0.3, 0.5], lag=2)
+    with pytest.raises(ValueError, match="60m"):
+        record_wave3_joint_oof_trial_ledgers(
+            xshe_ledger_path=cp_sz, xshg_ledger_path=cp_sh,
+            wave_id="w3_test", hypothesis_family="w3_joint_oof_test",
+            oof_dates=sim_oof_dates, xshe_neutral_hac=hac_sz, xshg_neutral_hac=hac_sh,
+            primary_horizon="5m", dry_run=True,
+        )
+    dry = record_wave3_joint_oof_trial_ledgers(
+        xshe_ledger_path=cp_sz, xshg_ledger_path=cp_sh,
+        wave_id="w3_test", hypothesis_family="w3_joint_oof_test",
+        oof_dates=sim_oof_dates, xshe_neutral_hac=hac_sz, xshg_neutral_hac=hac_sh,
+        dry_run=True,
+    )
+    assert dry["would_increment_to"] == {"XSHE": 8, "XSHG": 3}
+    assert json.loads(cp_sz.read_text(encoding="utf-8"))["trial_count"] == 7
+    live = record_wave3_joint_oof_trial_ledgers(
+        xshe_ledger_path=cp_sz, xshg_ledger_path=cp_sh,
+        wave_id="w3_test", hypothesis_family="w3_joint_oof_test",
+        oof_dates=sim_oof_dates, xshe_neutral_hac=hac_sz, xshg_neutral_hac=hac_sh,
+        dry_run=False,
+    )
+    assert live["post_trial_counts"] == {"XSHE": 8, "XSHG": 3}
+    assert json.loads(cp_sz.read_text(encoding="utf-8"))["trial_count"] == 8
+    assert json.loads(cp_sh.read_text(encoding="utf-8"))["trial_count"] == 3
+
+
+def test_23_four_mode_10000_event_ten_term_conservation_fuzzing() -> None:
+    """四种核心模式各 >= 10,000 事件十项权益守恒与三桶 MTM/费用对账 fuzzing。"""
+    r_strict = track_d_cli.run_random_conservation_fuzz(n_events=10_000, seed=20261223)
+    r_locked = track_d_cli.run_random_conservation_fuzz(
+        n_events=10_000, seed=20261224, sell_first_mode=SELL_FIRST_MODE_LOCKED_NO_RELAY,
+    )
+    r_margin = track_d_cli.run_random_conservation_fuzz(
+        n_events=10_000, seed=20261226, sell_first_mode=SELL_FIRST_MODE_STRICT,
+        intraday_margin_credit_rmb=30_000_000.0, overnight_borrow_apr=DEFAULT_OVERNIGHT_BORROW_APR,
+    )
+    r_hedge = track_d_cli.run_random_conservation_fuzz(
+        n_events=10_000, seed=20261227, sell_first_mode=SELL_FIRST_MODE_STRICT,
+        allow_intraday_futures_hedge=True,
+    )
+    for label, r in (
+        ("strict", r_strict),
+        ("locked", r_locked),
+        ("margin", r_margin),
+        ("hedge", r_hedge),
+    ):
+        assert r["passed"] is True, f"{label} fuzz 未通过: {r}"
+        assert r["actual_events"] >= 10_000
+        assert r["max_conservation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB
+        assert r["fsum_audit_max_diff_rmb"] < EQUITY_CONSERVATION_TOL_RMB
+        assert r["by_side_fee_reconciliation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB
+        assert r["mtm_bucket_reconciliation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB
+        assert r["min_free_cash_rmb"] >= 0.0
+
+    assert r_margin["margin_funded_buys_count"] > 0
+    assert r_margin["overnight_margin_carry_events"] > 0
+    assert r_margin["cum_margin_interest_rmb"] > 0.0
+    assert r_hedge["dynamic_hedge_trades_count"] > 0
+    assert r_hedge["dynamic_hedge_fees_rmb"] > 0.0
+    assert r_hedge["dynamic_hedge_slippage_rmb"] > 0.0
+
+
+def test_24_cli_scan_warmup_curves_and_formal_matrix_end_to_end(tmp_path: Path) -> None:
+    out_dir = tmp_path / "cli_v3_out"
+    assert track_d_cli.main([
+        "validate-contracts",
+        "--contracts-json", str(CONTRACTS_PATH),
+        "--book-json", str(BOOK_JSON_PATH),
+        "--events-json", str(EVENTS_JSON_PATH),
+        "--clock-json", str(CLOCK_JSON_PATH),
+        "--xshe-trial-ledger", str(XSHE_TRIAL_LEDGER_PATH),
+        "--xshg-trial-ledger", str(XSHG_TRIAL_LEDGER_PATH),
+        "--work-dir", str(out_dir),
+    ]) == 0
+    assert track_d_cli.main([
+        "scan-warmup-curves",
+        "--out-dir", str(out_dir),
+        "--book-json", str(BOOK_JSON_PATH),
+        "--events-json", str(EVENTS_JSON_PATH),
+        "--clock-json", str(CLOCK_JSON_PATH),
+        "--n-synthetic-days", "4",
+    ]) == 0
+    assert track_d_cli.main([
+        "run-formal-matrix",
+        "--out-dir", str(out_dir),
+        "--book-json", str(BOOK_JSON_PATH),
+        "--events-json", str(EVENTS_JSON_PATH),
+        "--clock-json", str(CLOCK_JSON_PATH),
+        "--warmup-curves-json", str(out_dir / "warmup_capital_curves_receipt.json"),
+        "--n-synthetic-days", "4",
+        "--include-100-0-diagnostic",
+    ]) == 0
+    sums_text = (out_dir / "SHA256SUMS.txt").read_text(encoding="utf-8").strip().splitlines()
+    assert len(sums_text) == 3
+    for line in sums_text:
+        digest, name = line.split("  ", 1)
+        p = out_dir / name
+        assert file_sha256(p) == digest
+        assert_zero_security_codes(json.loads(p.read_text(encoding="utf-8")))
