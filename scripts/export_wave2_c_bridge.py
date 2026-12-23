@@ -49,6 +49,8 @@ def main(argv: list[str] | None = None) -> int:
     if req.get("exchange") != "XSHE":
         raise ValueError(f"轨道 C 桥接导出仅支持深市 XSHE，收到: {req.get('exchange')!r}")
 
+    import os
+    os.environ["SIRUI_BRIDGE_CONSTRAIN_IO"] = "XSHE"
     io_guard = constrain_io("XSHE")
     git_rev = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=str(REPO_ROOT), text=True

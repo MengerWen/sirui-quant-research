@@ -833,8 +833,20 @@ def verify_exported_bridge_dir(
 _G_SZ_STATE: dict[str, Any] = {}
 
 
+def _mp_forkserver_ctx():
+    """返回独立的 `forkserver` 多进程上下文，彻底杜绝多线程/pyarrow C++ 线程池后的 POSIX fork 死锁。"""
+    return mp.get_context("forkserver")
+
+
+def _maybe_constrain_worker_io() -> None:
+    if os.name == "posix" and os.environ.get("SIRUI_BRIDGE_CONSTRAIN_IO") == "XSHE":
+        from .__main__ import constrain_io
+        constrain_io("XSHE")
+
+
 def _init_szse344_worker(raw_hot_base: str, recipe_exchange: str) -> None:
     _limit_blas_threads()
+    _maybe_constrain_worker_io()
     pid_hot = Path(raw_hot_base) / f"w_{os.getpid()}"
     factors = _open_native_collection(recipe_exchange, pid_hot)
     recipe = Recipe(recipe_exchange)
@@ -961,6 +973,7 @@ def _init_intraday_worker(
     shm_names: dict[str, str],
 ) -> None:
     _limit_blas_threads()
+    _maybe_constrain_worker_io()
     from prepare_szse344_model_inputs import source
 
     providers = {name: source(name) for name in ("full", "prior")}
@@ -1030,6 +1043,7 @@ def _morning_prior_side_worker(task: tuple[Any, ...]) -> tuple[str, str, np.ndar
     import lightgbm as lgb
 
     _limit_blas_threads()
+    _maybe_constrain_worker_io()
     (
         board_str,
         side,
@@ -1362,6 +1376,7 @@ def _init_export_minute_worker(
     use_s3_pub: bool,
 ) -> None:
     _limit_blas_threads()
+    _maybe_constrain_worker_io()
     try:
         import pyarrow as _pa
         _pa.set_cpu_count(1)
@@ -1556,39 +1571,62 @@ def execute_wave2_c_bridge_export(
     sz_results: list[tuple[int, str, list[str], np.ndarray, np.ndarray, np.ndarray, str]] = []
 
     try:
-        with ThreadPoolExecutor(max_workers=4) as meta_pool:
-            f_l1 = meta_pool.submit(_load_l1_raw)
-            f_ind = meta_pool.submit(
-                _load_pit_industries,
-                days, Path(src_cfg["industry_root"]), src_cfg["industry_manifest_sha"], catalog=catalog,
+        # 先独立拉起 forkserver 进程池提交 SZSE344 任务，再并行读取 L1/ind/pool/fut，物理杜绝 fork-after-threads 死锁
+        sz_pool_cm = (
+            ProcessPoolExecutor(
+                max_workers=sz_workers,
+                mp_context=_mp_forkserver_ctx(),
+                initializer=_init_szse344_worker,
+                initargs=(str(raw_hot_base), "XSHE"),
             )
-            f_pool = meta_pool.submit(
-                _load_pit_pools,
-                days, Path(src_cfg["components_root"]), src_cfg["components_sha"], src_cfg["prior_sets"], catalog=catalog,
-            )
-            f_fut = meta_pool.submit(
-                _load_futures_intraday_1m,
-                days, Path(src_cfg["futures_root"]), src_cfg["futures_manifest_sha"], catalog=catalog,
-            )
-
-            if os.name == "posix" and sz_workers > 1:
-                ctx = mp.get_context("fork")
-                with ProcessPoolExecutor(
-                    max_workers=sz_workers,
-                    mp_context=ctx,
-                    initializer=_init_szse344_worker,
-                    initargs=(str(raw_hot_base), "XSHE"),
-                ) as sz_pool:
-                    sz_tasks = [(i, d, str(sz_npy_dir)) for i, d in enumerate(days)]
-                    sz_results = list(sz_pool.map(_szse344_day_worker, sz_tasks))
-            else:
+            if (os.name == "posix" and sz_workers > 1)
+            else None
+        )
+        sz_tasks = [(i, d, str(sz_npy_dir)) for i, d in enumerate(days)]
+        if sz_pool_cm is not None:
+            with sz_pool_cm as sz_pool:
+                sz_futs = [sz_pool.submit(_szse344_day_worker, t) for t in sz_tasks]
+                with ThreadPoolExecutor(max_workers=4) as meta_pool:
+                    f_l1 = meta_pool.submit(_load_l1_raw)
+                    f_ind = meta_pool.submit(
+                        _load_pit_industries,
+                        days, Path(src_cfg["industry_root"]), src_cfg["industry_manifest_sha"], catalog=catalog,
+                    )
+                    f_pool = meta_pool.submit(
+                        _load_pit_pools,
+                        days, Path(src_cfg["components_root"]), src_cfg["components_sha"], src_cfg["prior_sets"], catalog=catalog,
+                    )
+                    f_fut = meta_pool.submit(
+                        _load_futures_intraday_1m,
+                        days, Path(src_cfg["futures_root"]), src_cfg["futures_manifest_sha"], catalog=catalog,
+                    )
+                    l1_all, hist_days = f_l1.result()
+                    ind_by_day = f_ind.result()
+                    pool_by_day = f_pool.result()
+                    _, fut_ret_3m, _, fut_open_935, fut_settle_935, fut_daily_ret_bp = f_fut.result()
+                    _log_stage_progress(f"meta_l1_ind_pool_fut_done(days={n_days})", t0)
+                sz_results = [fut.result() for fut in sz_futs]
+        else:
+            with ThreadPoolExecutor(max_workers=4) as meta_pool:
+                f_l1 = meta_pool.submit(_load_l1_raw)
+                f_ind = meta_pool.submit(
+                    _load_pit_industries,
+                    days, Path(src_cfg["industry_root"]), src_cfg["industry_manifest_sha"], catalog=catalog,
+                )
+                f_pool = meta_pool.submit(
+                    _load_pit_pools,
+                    days, Path(src_cfg["components_root"]), src_cfg["components_sha"], src_cfg["prior_sets"], catalog=catalog,
+                )
+                f_fut = meta_pool.submit(
+                    _load_futures_intraday_1m,
+                    days, Path(src_cfg["futures_root"]), src_cfg["futures_manifest_sha"], catalog=catalog,
+                )
                 _init_szse344_worker(str(raw_hot_base), "XSHE")
-                sz_results = [_szse344_day_worker((i, d, str(sz_npy_dir))) for i, d in enumerate(days)]
-
-            l1_all, hist_days = f_l1.result()
-            ind_by_day = f_ind.result()
-            pool_by_day = f_pool.result()
-            _, fut_ret_3m, _, fut_open_935, fut_settle_935, fut_daily_ret_bp = f_fut.result()
+                sz_results = [_szse344_day_worker(t) for t in sz_tasks]
+                l1_all, hist_days = f_l1.result()
+                ind_by_day = f_ind.result()
+                pool_by_day = f_pool.result()
+                _, fut_ret_3m, _, fut_open_935, fut_settle_935, fut_daily_ret_bp = f_fut.result()
 
         # 清理 SZSE344 原始热缓存（npy 已落盘）
         shutil.rmtree(raw_hot_base, ignore_errors=True)
@@ -1784,10 +1822,9 @@ def execute_wave2_c_bridge_export(
             shm_names_intra = {k: core_shms[k].name for k in ("close", "low", "high", "vol", "amt", "l2_6")}
             intra_workers = min(14, max(1, n_days))
             if os.name == "posix" and intra_workers > 1:
-                ctx = mp.get_context("fork")
                 with ProcessPoolExecutor(
                     max_workers=intra_workers,
-                    mp_context=ctx,
+                    mp_context=_mp_forkserver_ctx(),
                     initializer=_init_intraday_worker,
                     initargs=(n_days, n_codes, all_codes, l2_accepted, shm_names_intra),
                 ) as i_pool:
@@ -1842,7 +1879,7 @@ def execute_wave2_c_bridge_export(
             prior_pool_exec: ProcessPoolExecutor | None = None
             try:
                 if os.name == "posix":
-                    prior_pool_exec = ProcessPoolExecutor(max_workers=4, mp_context=mp.get_context("fork"))
+                    prior_pool_exec = ProcessPoolExecutor(max_workers=4, mp_context=_mp_forkserver_ctx())
                 morning_prior_raw = compute_morning_0935_prior_scores_bridge(
                     days=days, codes=all_codes, is_chinext=is_chinext,
                     close_1m=close_1m, low_1m=low_1m, high_1m=high_1m, vol_1m=vol_1m, amt_1m=amt_1m,
@@ -1941,10 +1978,9 @@ def execute_wave2_c_bridge_export(
             exp_tasks = [(i, days[i], day_active_codes[i]) for i in range(n_days)]
             exp_workers = min(12, max(1, n_days))
             if os.name == "posix" and exp_workers > 1:
-                ctx = mp.get_context("fork")
                 with ProcessPoolExecutor(
                     max_workers=exp_workers,
-                    mp_context=ctx,
+                    mp_context=_mp_forkserver_ctx(),
                     initializer=_init_export_minute_worker,
                     initargs=(n_days, n_codes, all_codes, shm_specs_exp, str(stage_parquet_dir), str(mf_out_dir), publisher is not None),
                 ) as e_pool:
