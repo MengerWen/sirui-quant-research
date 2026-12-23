@@ -629,6 +629,7 @@ class PortfolioTemplate:
         sell_fee_rate: float = DEFAULT_SELL_FEE_RATE,
         record_history: bool = False,
         sell_first_mode: str | None = None,
+        charge_full_unpaid_margin_interest: bool = True,
     ) -> DynamicT1RelayLedger:
         cfg = self.capital_config
         eff_mode = (
@@ -665,6 +666,7 @@ class PortfolioTemplate:
             dynamic_hedge_fee_rate=(cfg.dynamic_hedge_fee_rate if cfg is not None else DEFAULT_DYNAMIC_HEDGE_FEE_RATE),
             dynamic_hedge_slippage_bp=(cfg.dynamic_hedge_slippage_bp if cfg is not None else DEFAULT_DYNAMIC_HEDGE_SLIPPAGE_BP),
             dynamic_hedge_margin_rate=(cfg.dynamic_hedge_margin_rate if cfg is not None else DEFAULT_DYNAMIC_HEDGE_MARGIN_RATE),
+            charge_full_unpaid_margin_interest=charge_full_unpaid_margin_interest,
         )
 
 
@@ -1414,11 +1416,22 @@ def scan_warmup_capital_curves(
     target_ticket_rmb: float | None = 30_000.0,
     min_notional_mode: str = "auto",
     initial_equity_rmb: float = INITIAL_EQUITY_RMB,
+    data_source: str = "unspecified",
+    require_real_117d_warmup: bool = False,
 ) -> dict[str, Any]:
     """严格锁死 <= 2024-06-28 的两条预热期物理诊断拐点曲线扫描器（零人工干预确定性锁拐点）。"""
     dates_sorted = [validate_iso_date(str(d)) for d in dates]
     if dates_sorted != sorted(set(dates_sorted)):
         raise ValueError("dates 必须严格递增且无重复")
+    if require_real_117d_warmup:
+        if str(data_source) != "wenjie_real_warmup_117d":
+            raise ValueError(
+                f"Opus B1 门禁拒绝非真实预热数据源: data_source={data_source!r} != 'wenjie_real_warmup_117d'"
+            )
+        if len(dates_sorted) != 117:
+            raise ValueError(
+                f"Opus B1 门禁要求真实 117 日预热期: len(dates)={len(dates_sorted)} != 117"
+            )
     warmup_dates_sha = _assert_warmup_only(dates_sorted, signals)
     if not (0.95 <= float(curve_b_spot_ratio) <= 1.00):
         raise ValueError(f"curve_b_spot_ratio 须位于 [0.95, 1.00]，当前 {curve_b_spot_ratio}")
@@ -1590,16 +1603,23 @@ def scan_warmup_capital_curves(
             "f5_interest_drag_bp_at_star": float(pt_b_star["f5_interest_drag_bp"]),
         }
 
+        f_star_v = float(pt_a_star["f_fut"])
+        c_star_v = float(pt_b_star["intraday_margin_credit_rmb"])
         locked_knees[s_name] = {
-            "f_fut_star": float(pt_a_star["f_fut"]),
+            "f_fut_star": f_star_v,
             "spot_ratio_star": float(pt_a_star["spot_ratio"]),
             "c_star_rmb": float(pt_a_star["initial_free_cash_rmb"]),
-            "credit_star_rmb": float(pt_b_star["intraday_margin_credit_rmb"]),
+            "credit_star_rmb": c_star_v,
             "curve_b_spot_ratio": float(curve_b_spot_ratio),
+            "arch2_degenerated_to_zero": bool(f_star_v <= 1e-12),
+            "arch2_structural_ref_f_fut": (0.20 if f_star_v <= 1e-12 else None),
+            "arch3_degenerated_to_zero": bool(c_star_v <= 1e-6),
+            "arch3_structural_ref_credit_rmb": (30_000_000.0 if c_star_v <= 1e-6 else None),
         }
 
     payload: dict[str, Any] = {
         "schema": "t0fp.wave3.track_d_warmup_capital_curves.v1",
+        "data_source": str(data_source),
         "dates": dates_sorted,
         "n_days": len(dates_sorted),
         "max_date": max(dates_sorted),
@@ -1644,6 +1664,7 @@ def build_formal_oof_archetype_configs(
     dynamic_hedge_slippage_bp: float = DEFAULT_DYNAMIC_HEDGE_SLIPPAGE_BP,
     dynamic_hedge_margin_rate: float = DEFAULT_DYNAMIC_HEDGE_MARGIN_RATE,
     include_100_0_diagnostic: bool = True,
+    attach_degenerate_structural_refs: bool = False,
 ) -> dict[str, CapitalStructureConfig]:
     """构建单切片事前锁定的 4 类代表现实账户架构 + Wave 2 Legacy 对照臂 + 可选 100/0 诊断底线。"""
     if slice_name not in MANDATORY_PORTFOLIO_SLICES:
@@ -1681,6 +1702,22 @@ def build_formal_oof_archetype_configs(
         ),
         WAVE2_LEGACY_ARM_NAME: CapitalStructureConfig.pure_spot_95_5(name=WAVE2_LEGACY_ARM_NAME),
     }
+    if attach_degenerate_structural_refs:
+        if f_fut_star <= 1e-12:
+            out["ARCH2_FIXED_20PCT_REF"] = CapitalStructureConfig.futures_substitution(
+                0.20,
+                margin_rate=margin_rate,
+                var_buffer_ratio=var_buffer_ratio,
+                sell_first_reserve_mode=SELL_FIRST_MODE_STRICT,
+                name="ARCH2_FIXED_20PCT_REF",
+            )
+        if credit_star <= 1e-6:
+            out["ARCH3_FIXED_30M_REF"] = CapitalStructureConfig.margin_intraday_credit(
+                30_000_000.0,
+                spot_ratio=cb_spot,
+                overnight_borrow_apr=overnight_borrow_apr,
+                name="ARCH3_FIXED_30M_REF",
+            )
     if include_100_0_diagnostic:
         out[DIAGNOSTIC_FLOOR_ARM_NAME] = CapitalStructureConfig.pure_spot_100_0(name=DIAGNOSTIC_FLOOR_ARM_NAME)
     return out
@@ -1930,6 +1967,7 @@ def run_formal_oof_evaluation_matrix(
     min_notional_mode: str = "sliced_20k_30k",
     legacy_taker_extra_slip_bp_by_code_or_fn: Callable[[CandidateSignal, float], float] | None = None,
     book_model: BookSliceImpactModel | None = None,
+    attach_degenerate_structural_refs: bool = False,
 ) -> dict[str, Any]:
     """执行正式 308 日预注册 7 切片 × (4 现实架构 + Wave 2 Legacy 100k Taker + 可选 100/0) 评估矩阵。"""
     if str(primary_horizon) != PRIMARY_SELECTION_HORIZON:
@@ -1991,14 +2029,17 @@ def run_formal_oof_evaluation_matrix(
             s_name,
             locked_knee=knees_src.get(s_name),
             include_100_0_diagnostic=include_100_0_diagnostic,
+            attach_degenerate_structural_refs=attach_degenerate_structural_refs,
         )
-        if not arm_names_order:
-            arm_names_order = list(configs.keys())
+        for nm_k in configs.keys():
+            if nm_k not in arm_names_order:
+                arm_names_order.append(nm_k)
 
         for arm_name, cfg in configs.items():
             arm_key = f"{s_name}__{arm_name}"
             is_legacy = arm_name == WAVE2_LEGACY_ARM_NAME
             is_floor = arm_name == DIAGNOSTIC_FLOOR_ARM_NAME
+            is_struct_ref = arm_name in ("ARCH2_FIXED_20PCT_REF", "ARCH3_FIXED_30M_REF")
             tpl = build_portfolio_template(
                 slice_name=s_name,
                 cash_regime=arm_name,
@@ -2045,6 +2086,7 @@ def run_formal_oof_evaluation_matrix(
                 "capital_config": cfg.to_dict(),
                 "is_legacy_parity_arm": is_legacy,
                 "is_diagnostic_floor": is_floor,
+                "is_non_selecting_structural_ref": is_struct_ref,
                 "u4_same_timestamp_beta_pair": is_legacy,
                 "n_constituents": len(tpl.settled_shares),
                 "initial_spot_mv_rmb": tpl.actual_spot_mv_rmb,

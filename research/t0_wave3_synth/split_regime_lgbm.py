@@ -69,6 +69,16 @@ DEFAULT_CLUSTER_CORR_THRESHOLD = 0.65
 DEFAULT_FAMILY_CLUSTER_CORR_THRESHOLD = 0.45
 DEFAULT_LGBM_FEATURE_FRACTION = 0.75
 DEFAULT_LGBM_LAMBDA_L2 = 10.0
+DEFAULT_LGBM_NUM_BOOST_ROUND = 400
+DEFAULT_LGBM_EARLY_STOPPING_ROUNDS = 40
+DEFAULT_LGBM_VAL_FRAC = 0.20
+DEFAULT_ENSEMBLE_SPECS: tuple[tuple[int, int, int], ...] = (
+    (0, 15, 4),
+    (101, 31, 5),
+    (202, 23, 5),
+)
+AUTHORITATIVE_TRACK_A_GIT_REVISION = "cdc960a7877ad310eae67ffb7864aed736edb98f"
+UNLOCK_093000_NS = 34_200_000_000_000
 VALID_REGIME_SCOPES = frozenset({"both", "grid18_only", "wakeup_only"})
 CUTOFF_L2_PREFIX = "l2_pre60s_"
 L2_PRE60S_VALID_MASK_COL = "l2_pre60s_valid_mask"
@@ -112,6 +122,85 @@ def default_unlock_clock_ns(col: str) -> int:
     if name in W3_DAILY_093505_LOCKED_COLS or name.endswith("_0935") or ("raw130" in name.lower()):
         return UNLOCK_093505_NS
     return 0
+
+
+def resolve_scale_adaptive_lgb_reg(
+    n_samples: int,
+    *,
+    base_min_data_in_leaf: int = 25,
+    base_lambda_l2: float = DEFAULT_LGBM_LAMBDA_L2,
+) -> tuple[int, float, int]:
+    """按训练样本量自适应定标 (min_data_in_leaf, lambda_l2, max_bin)。
+
+    - n_samples >= 100_000: min_data_in_leaf in [500, 5000] (~0.1% * n),
+      lambda_l2 in [100.0, 1000.0] (~0.2 * min_data_in_leaf);
+    - n_samples < 100_000: 平滑小样本回退，兼容微型单测;
+    - max_bin: n_samples >= 2000 恢复标准 255，微型样本保持 63。
+    """
+    n = int(n_samples)
+    if n >= 100_000:
+        eff_min_leaf = max(500, min(5000, int(0.001 * n)))
+        eff_lambda_l2 = max(100.0, min(1000.0, 0.2 * float(eff_min_leaf)))
+    else:
+        eff_min_leaf = min(int(base_min_data_in_leaf), max(5, n // 20))
+        eff_lambda_l2 = float(base_lambda_l2)
+    eff_max_bin = 255 if n >= 2000 else 63
+    return int(eff_min_leaf), float(eff_lambda_l2), int(eff_max_bin)
+
+
+def load_authoritative_unlock_manifest(
+    manifest_path: str | Path,
+    *,
+    expected_git_revision: str = AUTHORITATIVE_TRACK_A_GIT_REVISION,
+    overrides: Mapping[str, int] | None = None,
+) -> tuple[dict[str, int], dict[str, Any]]:
+    """读取轨 A column_unlock_manifest.json 作为权威列级解锁时钟（含 Opus 接缝 2 约定）。"""
+    p = Path(manifest_path)
+    doc = json.loads(p.read_text(encoding="utf-8"))
+    actual_rev = str(doc.get("git_revision", "")).strip()
+    if expected_git_revision and actual_rev != expected_git_revision:
+        raise ValueError(
+            f"column_unlock_manifest.json git_revision 不符: {actual_rev!r} != {expected_git_revision!r}"
+        )
+    raw_map = doc.get("column_unlock_ns_map")
+    if not isinstance(raw_map, Mapping) or not raw_map:
+        raise ValueError("column_unlock_manifest.json 缺少非空 column_unlock_ns_map")
+    unlock_map: dict[str, int] = {str(k).strip(): int(v) for k, v in raw_map.items()}
+    # 校验原清单 09:35:05 关键锁与三档计数
+    if unlock_map.get("w3_d130_auction_imb_rev_0925") != UNLOCK_093505_NS:
+        raise ValueError(
+            "column_unlock_manifest.json 中 w3_d130_auction_imb_rev_0925 必须锁死在 09:35:05"
+        )
+    raw_counts = {
+        "unlock_prev_day": sum(1 for v in unlock_map.values() if v == 0),
+        "unlock_09_30_00": sum(1 for v in unlock_map.values() if v == UNLOCK_093000_NS),
+        "unlock_09_35_05": sum(1 for v in unlock_map.values() if v == UNLOCK_093505_NS),
+    }
+    if raw_counts["unlock_prev_day"] < 55 or raw_counts["unlock_09_30_00"] < 11 or raw_counts["unlock_09_35_05"] != 25:
+        raise ValueError(f"column_unlock_manifest.json 解锁档位计数异常: {raw_counts}")
+
+    # Opus 接缝约定 2：将 overnight_gap_barra_resid_bp 设为 09:30:00 (34_200_000_000_000 ns)
+    unlock_map["overnight_gap_barra_resid_bp"] = UNLOCK_093000_NS
+    if overrides:
+        for k, v in overrides.items():
+            unlock_map[str(k).strip()] = int(v)
+    if unlock_map.get("w3_d130_auction_imb_rev_0925") != UNLOCK_093505_NS:
+        raise ValueError("overrides 不得放宽 w3_d130_auction_imb_rev_0925 的 09:35:05 锁定")
+
+    meta = {
+        "manifest_sha256": file_sha256(p),
+        "git_revision": actual_rev,
+        "column_count": len(unlock_map),
+        "raw_manifest_tier_counts": raw_counts,
+        "effective_tier_counts": {
+            "unlock_prev_day": sum(1 for v in unlock_map.values() if v == 0),
+            "unlock_09_30_00": sum(1 for v in unlock_map.values() if v == UNLOCK_093000_NS),
+            "unlock_09_35_05": sum(1 for v in unlock_map.values() if v == UNLOCK_093505_NS),
+        },
+        "overnight_gap_override_ns": UNLOCK_093000_NS,
+    }
+    assert_zero_security_codes(meta)
+    return unlock_map, meta
 
 
 def assert_minute_bridge_clock_gate(
@@ -302,6 +391,29 @@ class FeaturePluginRegistry:
 
     def __init__(self) -> None:
         self._specs: dict[str, FeatureSpec] = {}
+        self._authoritative_unlock_map: dict[str, int] | None = None
+        self._strict_authoritative_unlock: bool = False
+
+    def set_authoritative_unlock_map(
+        self,
+        unlock_map: Mapping[str, int],
+        *,
+        strict: bool = True,
+    ) -> None:
+        """注入轨 A 权威列级解锁时钟映射（覆盖泛 *raw130* 默认后缀，strict=True 遇未登记列即报错）。"""
+        cleaned = {str(k).strip(): int(v) for k, v in unlock_map.items()}
+        self._authoritative_unlock_map = cleaned
+        self._strict_authoritative_unlock = bool(strict)
+        for col, spec in list(self._specs.items()):
+            if col in cleaned:
+                self._specs[col] = FeatureSpec(
+                    name=spec.name,
+                    family=spec.family,
+                    regime_scope=spec.regime_scope,
+                    unlock_clock_ns=cleaned[col],
+                    is_cutoff_l2=spec.is_cutoff_l2,
+                    source_tag=spec.source_tag,
+                )
 
     def register_plugin_column(
         self,
@@ -319,8 +431,11 @@ class FeaturePluginRegistry:
             raise ValueError("特征列名不能为空")
         eff_l2 = bool(is_cutoff_l2 or col.startswith(CUTOFF_L2_PREFIX))
         eff_scope = "grid18_only" if eff_l2 else str(regime_scope)
-        # 动态注册插件列同样受 fail-closed 默认解锁时钟约束
-        eff_unlock = max(int(unlock_clock_ns), default_unlock_clock_ns(col))
+        if self._authoritative_unlock_map is not None and col in self._authoritative_unlock_map:
+            eff_unlock = int(self._authoritative_unlock_map[col])
+        else:
+            # 未受权威清单覆盖的动态插件列受 fail-closed 默认解锁时钟约束
+            eff_unlock = max(int(unlock_clock_ns), default_unlock_clock_ns(col))
         spec = FeatureSpec(
             name=col,
             family=str(family),
@@ -375,6 +490,14 @@ class FeaturePluginRegistry:
         return "plugin_misc"
 
     def unlock_clock_of(self, name: str) -> int:
+        if self._authoritative_unlock_map is not None:
+            if name in self._authoritative_unlock_map:
+                return int(self._authoritative_unlock_map[name])
+            spec = self._specs.get(name)
+            if spec is not None:
+                return int(spec.unlock_clock_ns)
+            if self._strict_authoritative_unlock:
+                raise CausalLeakageError(f"strict 权威解锁时钟模式拒绝未登记列: {name!r}")
         spec = self._specs.get(name)
         reg_clk = spec.unlock_clock_ns if spec is not None else 0
         return max(int(reg_clk), default_unlock_clock_ns(name))
@@ -388,7 +511,8 @@ class FeaturePluginRegistry:
         copy: bool = True,
     ) -> tuple[np.ndarray, dict[str, int]]:
         """按每列 unlock_clock_ns 执行硬闸：凡 decision_at_ns < unlock_ns 的单元格一律置为 np.nan。"""
-        X_arr = np.array(X, dtype=np.float64, copy=True) if copy else np.asarray(X, dtype=np.float64)
+        base_dt = np.float32 if np.asarray(X).dtype == np.float32 else np.float64
+        X_arr = np.array(X, dtype=base_dt, copy=True) if copy else np.asarray(X, dtype=base_dt)
         if X_arr.ndim != 2:
             raise ValueError(f"X 必须为二维矩阵，当前 ndim={X_arr.ndim}")
         names = [str(c) for c in feature_names]
@@ -749,7 +873,8 @@ class CausalRollingStandardizer:
             raise ValueError(f"transform 列数不匹配: {X_arr.shape[1]} != {len(self.feature_names)}")
 
         n, p = X_arr.shape
-        out = np.empty((n, p), dtype=np.float64)
+        out_dt = np.float32 if np.asarray(X).dtype == np.float32 else np.float64
+        out = np.empty((n, p), dtype=out_dt)
         cz = self.clip_z
         for j in range(p):
             col = X_arr[:, j]
@@ -758,7 +883,7 @@ class CausalRollingStandardizer:
             fin = np.isfinite(col)
             safe = np.where(fin, col, mj)
             z = np.clip((safe - mj) / sj, -cz, cz)
-            out[:, j] = np.where(fin, z, np.nan) if self.preserve_nan else z
+            out[:, j] = (np.where(fin, z, np.nan) if self.preserve_nan else z).astype(out_dt, copy=False)
         return out
 
     def fit_transform(
@@ -812,11 +937,18 @@ def _make_lgb_params(
     min_data_in_leaf: int = 30,
     feature_fraction: float = DEFAULT_LGBM_FEATURE_FRACTION,
     lambda_l2: float = DEFAULT_LGBM_LAMBDA_L2,
+    objective: str = "regression",
+    huber_alpha: float | None = None,
 ) -> dict[str, Any]:
-    eff_min_leaf = min(int(min_data_in_leaf), max(5, int(n_samples) // 20))
-    return {
-        "objective": "regression",
-        "metric": "l2",
+    eff_min_leaf, eff_lambda_l2, eff_max_bin = resolve_scale_adaptive_lgb_reg(
+        int(n_samples),
+        base_min_data_in_leaf=int(min_data_in_leaf),
+        base_lambda_l2=float(lambda_l2),
+    )
+    eff_obj = str(objective).strip().lower()
+    params: dict[str, Any] = {
+        "objective": eff_obj,
+        "metric": ("huber" if eff_obj == "huber" else "l2"),
         "boosting_type": "gbdt",
         "num_leaves": int(num_leaves),
         "max_depth": int(max_depth),
@@ -825,16 +957,60 @@ def _make_lgb_params(
         "feature_fraction": float(feature_fraction),
         "bagging_fraction": 0.90,
         "bagging_freq": 1,
-        "lambda_l2": float(lambda_l2),
+        "lambda_l2": eff_lambda_l2,
         "use_missing": True,
         "zero_as_missing": False,
-        "max_bin": 63,
+        "max_bin": eff_max_bin,
         "force_col_wise": True,
         "deterministic": True,
         "verbose": -1,
         "num_threads": max(1, int(num_threads)),
         "seed": int(seed),
     }
+    if eff_obj == "huber" and huber_alpha is not None:
+        params["alpha"] = float(max(1.0, huber_alpha))
+    return params
+
+
+def _split_mature_core_val(
+    d_arr: np.ndarray,
+    m_arr: np.ndarray,
+    *,
+    strict_limit: int,
+    purge_days: int,
+    val_frac: float = DEFAULT_LGBM_VAL_FRAC,
+    min_core_rows: int = 20,
+    min_val_rows: int = 10,
+) -> tuple[np.ndarray, np.ndarray, int, int, int]:
+    """在严格成熟历史内切分时间有序且带 >= purge_days 隔离带的 (D_core, D_val)。
+
+    若成熟交易日 >= 20 且无法切出合法 D_core/D_val，直接抛 RuntimeError，严禁静默回退样本内。
+    """
+    uniq_days = sorted({int(x) for x in d_arr.tolist()})
+    n_u_days = len(uniq_days)
+    if n_u_days < 4:
+        return (
+            np.zeros(len(d_arr), dtype=bool),
+            np.zeros(len(d_arr), dtype=bool),
+            int(strict_limit),
+            int(strict_limit),
+            n_u_days,
+        )
+    n_val_days = max(1, int(round(n_u_days * float(val_frac))))
+    if n_u_days >= 20:
+        n_val_days = max(4, n_val_days)
+    split_pos = max(1, n_u_days - n_val_days)
+    val_first_day = uniq_days[split_pos]
+    val_mask = (d_arr >= val_first_day) & (d_arr < strict_limit) & (m_arr < strict_limit)
+    core_limit = val_first_day - int(purge_days)
+    core_mask = (d_arr < core_limit) & (m_arr < core_limit)
+    if n_u_days >= 20 and (int(np.count_nonzero(core_mask)) < min_core_rows or int(np.count_nonzero(val_mask)) < min_val_rows):
+        raise RuntimeError(
+            f"成熟日 {n_u_days} >= 20 但无法切出合法 D_core/D_val: "
+            f"core={int(np.count_nonzero(core_mask))}, val={int(np.count_nonzero(val_mask))}, "
+            f"val_first_day={val_first_day}, core_limit={core_limit}"
+        )
+    return core_mask, val_mask, int(core_limit), int(val_first_day), n_u_days
 
 
 def _resolve_intra_corr_threshold(
@@ -991,6 +1167,8 @@ def admit_features_mature_fold(
     num_threads: int = 1,
     seed: int = 20261223,
     min_coverage: float = 0.05,
+    loco_max_core_rows: int | None = None,
+    loco_max_val_rows: int | None = None,
 ) -> tuple[list[int], list[str], dict[str, Any]]:
     """P9：在严格 < first_day_k - purge_days 成熟历史上完成：
     (1) 时间序列内部切分 D_core / D_val（含 purge 隔离），fit 忽略 NaN 且保留原生 NaN；
@@ -1116,9 +1294,24 @@ def admit_features_mature_fold(
     )
     Z_core = std_core.transform(X_arr[core_mask][:, active_cols], act_names)
     y_core = y_arr[core_mask]
+    d_core = d_arr[core_mask]
     Z_val = std_core.transform(X_arr[val_mask][:, active_cols], act_names)
     y_val = y_arr[val_mask]
     d_val = d_arr[val_mask]
+
+    # 仅在显式配置 loco_max_* 且样本量超阈值时执行确定性分层子采样，加速千万行簇 LOCO 筛选；
+    # 最终 3 成员集成训练与 D_val PAVA 校准永远使用 100% 全量成熟行。
+    rng_sub = np.random.default_rng(int(seed) + 997)
+    if loco_max_core_rows is not None and len(y_core) > int(loco_max_core_rows):
+        sel_c = _deterministic_day_stratified_indices(d_core, int(loco_max_core_rows), rng_sub)
+        Z_core = Z_core[sel_c]
+        y_core = y_core[sel_c]
+        d_core = d_core[sel_c]
+    if loco_max_val_rows is not None and len(y_val) > int(loco_max_val_rows):
+        sel_v = _deterministic_day_stratified_indices(d_val, int(loco_max_val_rows), rng_sub)
+        Z_val = Z_val[sel_v]
+        y_val = y_val[sel_v]
+        d_val = d_val[sel_v]
 
     # 快速浅层 LightGBM 排序分（避免纯非线性交互项被线性相关性误删）
     p_screen = _make_lgb_params(
@@ -1136,7 +1329,14 @@ def admit_features_mature_fold(
     bst_scr = lgb.train(p_screen, ds_scr, num_boost_round=min(40, int(num_boost_round)))
     gain_imp = np.asarray(bst_scr.feature_importance(importance_type="gain"), dtype=np.float64)
     gain_norm = gain_imp / max(float(np.max(gain_imp)), 1e-12)
-    uni_corr = np.array([_safe_abs_corr_1d(Z_core[:, k], y_core) for k in range(len(active_cols))], dtype=np.float64)
+    if len(y_core) <= 150_000:
+        Z_corr_ref = Z_core
+        uni_corr = np.array([_safe_abs_corr_1d(Z_core[:, k], y_core) for k in range(len(active_cols))], dtype=np.float64)
+    else:
+        idx_c150 = np.linspace(0, len(y_core) - 1, num=150_000, dtype=np.int64)
+        Z_corr_ref = Z_core[idx_c150]
+        y_c150 = y_core[idx_c150]
+        uni_corr = np.array([_safe_abs_corr_1d(Z_corr_ref[:, k], y_c150) for k in range(len(active_cols))], dtype=np.float64)
     rank_score = gain_norm + 0.15 * uni_corr
 
     # P9 ①：族内仅剔除真克隆体 |corr| >= max_intra_corr（默认 0.94）
@@ -1156,7 +1356,7 @@ def admit_features_mature_fold(
             max_c = 0.0
             drop_by = ""
             for ref_k in kept_in_fam:
-                cc = _safe_abs_corr_1d(Z_core[:, cand_k], Z_core[:, ref_k])
+                cc = _safe_abs_corr_1d(Z_corr_ref[:, cand_k], Z_corr_ref[:, ref_k])
                 if cc > max_c:
                     max_c = cc
                     drop_by = act_names[ref_k]
@@ -1178,7 +1378,7 @@ def admit_features_mature_fold(
 
     # P9 ②：构建相关性连通簇/机制族分组，执行前向验证集留一簇整体增量与尾部稳健性准入
     clusters = _build_correlation_clusters(
-        Z_core,
+        Z_corr_ref,
         dedup_kept_local,
         dedup_names,
         registry,
@@ -1345,7 +1545,7 @@ def admit_features_mature_fold(
         for i_b in range(i_a + 1, len(admitted_local_pos)):
             if registry.family_of(admitted_names[i_b]) != fa:
                 continue
-            cc = _safe_abs_corr_1d(Z_core[:, admitted_local_pos[i_a]], Z_core[:, admitted_local_pos[i_b]])
+            cc = _safe_abs_corr_1d(Z_corr_ref[:, admitted_local_pos[i_a]], Z_corr_ref[:, admitted_local_pos[i_b]])
             final_max_fam_corr = max(final_max_fam_corr, cc)
     if final_max_fam_corr >= eff_max_corr:
         raise RuntimeError(
@@ -1387,6 +1587,31 @@ def admit_features_mature_fold(
         "max_within_family_abs_corr_before_val_filter": float(max_fam_corr_seen),
     }
     return admitted_orig_indices, admitted_names, audit
+
+
+def _deterministic_day_stratified_indices(
+    day_idx: np.ndarray,
+    max_rows: int,
+    rng: np.random.Generator,
+) -> np.ndarray:
+    """按交易日等比例确定性子采样（仅用于加速千万行簇 LOCO 筛选，保留全时间覆盖）。"""
+    n = len(day_idx)
+    if n <= max_rows:
+        return np.arange(n, dtype=np.int64)
+    u_days, counts = np.unique(day_idx, return_counts=True)
+    frac = float(max_rows) / float(n)
+    picked: list[np.ndarray] = []
+    for dv, cnt in zip(u_days.tolist(), counts.tolist()):
+        k_d = max(1, min(int(cnt), int(round(float(cnt) * frac))))
+        d_rows = np.flatnonzero(day_idx == dv)
+        if len(d_rows) <= k_d:
+            picked.append(d_rows)
+        else:
+            picked.append(np.sort(rng.choice(d_rows, size=k_d, replace=False)))
+    out = np.sort(np.concatenate(picked))
+    if len(out) > max_rows:
+        out = np.sort(rng.choice(out, size=max_rows, replace=False))
+    return out
 
 
 # =============================================================================
@@ -1455,10 +1680,13 @@ class RegimeModelState:
     unmodeled_ind_style_se_bp: float
     residual_se_bp: float
     fold_audit: dict[str, Any] = field(default_factory=dict)
+    boosters: tuple[Any, ...] = ()
+    best_iterations: tuple[int, ...] = ()
+    val_resid_std_bp: float = 0.0
 
 
 class RegimeLGBMModel:
-    """单体制 LightGBM 非线性合成专模（严格因果标准化 + 物理列切片 + 残差不确定性 LCB）。"""
+    """单体制 LightGBM 非线性合成专模（严格因果标准化 + 物理列切片 + D_val 折外早停与 PAVA 校准）。"""
 
     regime_name: str = "grid18"
 
@@ -1471,7 +1699,11 @@ class RegimeLGBMModel:
         max_family_corr: float | None = None,
         cluster_corr_threshold: float = DEFAULT_CLUSTER_CORR_THRESHOLD,
         family_cluster_corr_threshold: float = DEFAULT_FAMILY_CLUSTER_CORR_THRESHOLD,
-        num_boost_round: int = 120,
+        num_boost_round: int = DEFAULT_LGBM_NUM_BOOST_ROUND,
+        early_stopping_rounds: int = DEFAULT_LGBM_EARLY_STOPPING_ROUNDS,
+        val_frac: float = DEFAULT_LGBM_VAL_FRAC,
+        use_huber_loss: bool = True,
+        ensemble_specs: Sequence[tuple[int, int, int]] | None = None,
         num_leaves: int = 15,
         max_depth: int = 4,
         learning_rate: float = 0.05,
@@ -1482,6 +1714,8 @@ class RegimeLGBMModel:
         seed: int = 20261223,
         lcb_z: float = LCB_95_Z,
         pava_min_history: int = 200,
+        loco_max_core_rows: int | None = None,
+        loco_max_val_rows: int | None = None,
     ) -> None:
         eff_max_corr = _resolve_intra_corr_threshold(max_intra_corr, max_family_corr)
         self.registry = registry if registry is not None else build_default_feature_registry()
@@ -1491,8 +1725,21 @@ class RegimeLGBMModel:
         self.cluster_corr_threshold = float(cluster_corr_threshold)
         self.family_cluster_corr_threshold = float(family_cluster_corr_threshold)
         self.num_boost_round = int(num_boost_round)
+        self.early_stopping_rounds = max(1, int(early_stopping_rounds))
+        self.val_frac = float(val_frac)
+        self.use_huber_loss = bool(use_huber_loss)
         self.num_leaves = int(num_leaves)
         self.max_depth = int(max_depth)
+        if ensemble_specs is not None:
+            self.ensemble_specs: tuple[tuple[int, int, int], ...] = tuple(
+                (int(ds), int(nl), int(md)) for ds, nl, md in ensemble_specs
+            )
+        else:
+            self.ensemble_specs = (
+                (0, self.num_leaves, self.max_depth),
+                (101, max(31, self.num_leaves), max(5, self.max_depth)),
+                (202, max(23, self.num_leaves), max(5, self.max_depth)),
+            )
         self.learning_rate = float(learning_rate)
         self.min_data_in_leaf = int(min_data_in_leaf)
         self.feature_fraction = float(feature_fraction)
@@ -1501,6 +1748,8 @@ class RegimeLGBMModel:
         self.seed = int(seed)
         self.lcb_z = float(lcb_z)
         self.pava_min_history = int(pava_min_history)
+        self.loco_max_core_rows = loco_max_core_rows
+        self.loco_max_val_rows = loco_max_val_rows
         self.state: RegimeModelState | None = None
 
     def _prepare_regime_inputs(
@@ -1512,7 +1761,8 @@ class RegimeLGBMModel:
         l2_pre60s_valid_mask: np.ndarray | None = None,
     ) -> tuple[np.ndarray, list[str], dict[str, int], bool]:
         """在进入列筛选/标准化前统一注入 Grid18 l2_pre60s_valid_mask 并执行 unlock_ns 硬闸。"""
-        X_cur = np.array(X, dtype=np.float64, copy=True)
+        in_dt = np.float32 if np.asarray(X).dtype == np.float32 else np.float64
+        X_cur = np.array(X, dtype=in_dt, copy=True)
         names_cur = [str(c) for c in feature_names]
         if X_cur.ndim != 2 or X_cur.shape[1] != len(names_cur):
             raise ValueError("X 与 feature_names 维度不匹配")
@@ -1605,6 +1855,7 @@ class RegimeLGBMModel:
 
         # 物理切片：确认唤醒模型在此之后根本看不到 l2_pre60s_* 任何字节
         X_reg = X_prep[:, reg_col_idx]
+        del X_prep
         y_arr = np.asarray(y_bp, dtype=np.float64)
 
         if skip_admission:
@@ -1636,6 +1887,8 @@ class RegimeLGBMModel:
                 num_boost_round=min(60, self.num_boost_round),
                 num_threads=self.num_threads,
                 seed=self.seed,
+                loco_max_core_rows=self.loco_max_core_rows,
+                loco_max_val_rows=self.loco_max_val_rows,
             )
 
         if not adm_cols:
@@ -1668,52 +1921,173 @@ class RegimeLGBMModel:
             )
             return self.state
 
-        # 物理切片：仅用已准入列拟合标准化器与 LightGBM（保留原生 NaN 分支）
+        # 物理切片：仅用已准入列在带 purge 隔离的 D_core / D_val 上训练 3 成员集成并做真折外 PAVA 校准
         X_adm = X_reg[:, adm_local_idx]
-        std = CausalRollingStandardizer(preserve_nan=True).fit(
-            X_adm,
-            adm_cols,
-            day_idx=d_arr,
-            maturity_day_idx=m_arr,
-            first_day_k=first_day_k,
+        del X_reg
+        core_mask, val_mask, core_limit, val_first_day, n_u_days = _split_mature_core_val(
+            d_arr,
+            m_arr,
+            strict_limit=strict_limit,
             purge_days=self.purge_days,
+            val_frac=self.val_frac,
         )
-        Z_adm = std.transform(X_adm, adm_cols).astype(np.float32)
-
-        params = _make_lgb_params(
-            num_threads=self.num_threads,
-            seed=self.seed,
-            n_samples=len(y_arr),
-            num_leaves=self.num_leaves,
-            max_depth=self.max_depth,
-            learning_rate=self.learning_rate,
-            min_data_in_leaf=self.min_data_in_leaf,
-            feature_fraction=self.feature_fraction,
-            lambda_l2=self.lambda_l2,
-        )
-        ds = lgb.Dataset(Z_adm, label=y_arr, feature_name=adm_cols, free_raw_data=True)
-        booster = lgb.train(params, ds, num_boost_round=self.num_boost_round)
-        if int(booster.num_feature()) != len(adm_cols):
+        has_val_split = int(np.count_nonzero(core_mask)) >= 20 and int(np.count_nonzero(val_mask)) >= 10
+        if n_u_days >= 20 and not has_val_split:
             raise RuntimeError(
-                f"{self.regime_name} LightGBM 输入列数违约: {booster.num_feature()} != {len(adm_cols)}"
+                f"{self.regime_name}.fit 成熟日 {n_u_days} >= 20 严禁回退样本内 PAVA"
             )
 
-        tr_pred = booster.predict(Z_adm, num_threads=self.num_threads).astype(np.float64)
-        tr_resid = y_arr - tr_pred
-        ind_style_se = estimate_unmodeled_industry_style_se_bp(
-            resid_bp=tr_resid, day_idx=d_arr, industry_id=industry_id,
-        )
-        resid_se = float(np.std(tr_resid, ddof=1) / math.sqrt(max(1.0, float(len(tr_resid)) / 50.0))) if len(tr_resid) > 2 else 0.0
+        obj_name = "huber" if self.use_huber_loss else "regression"
+        if has_val_split:
+            X_core = X_adm[core_mask]
+            y_core = y_arr[core_mask]
+            d_core = d_arr[core_mask]
+            m_core = m_arr[core_mask]
+            X_val = X_adm[val_mask]
+            y_val = y_arr[val_mask]
+            d_val = d_arr[val_mask]
+            n_val_u = max(1, len(np.unique(d_val)))
+            ind_val = None if industry_id is None else np.asarray(industry_id)[val_mask]
 
-        pava_model = None
-        if len(y_arr) >= self.pava_min_history:
-            pava_model = fit_pava_block_hac_lcb(
-                hist_scores=tr_pred,
-                hist_y_std=y_arr,
-                hist_day_idx=d_arr,
-                min_history=self.pava_min_history,
-                min_block_days=3,
+            std = CausalRollingStandardizer(preserve_nan=True).fit(
+                X_core,
+                adm_cols,
+                day_idx=d_core,
+                maturity_day_idx=m_core,
+                first_day_k=core_limit,
+                purge_days=0,
             )
+            Z_core = std.transform(X_core, adm_cols).astype(np.float32, copy=False)
+            Z_val = std.transform(X_val, adm_cols).astype(np.float32, copy=False)
+
+            core_med = float(np.median(y_core))
+            huber_alpha = (
+                max(15.0, float(np.quantile(np.abs(y_core - core_med), 0.95)))
+                if self.use_huber_loss
+                else 0.0
+            )
+            eff_min_leaf, eff_lambda_l2, eff_max_bin = resolve_scale_adaptive_lgb_reg(
+                len(y_core),
+                base_min_data_in_leaf=self.min_data_in_leaf,
+                base_lambda_l2=self.lambda_l2,
+            )
+            ds_core = lgb.Dataset(Z_core, label=y_core, feature_name=adm_cols, free_raw_data=False)
+            ds_val = lgb.Dataset(Z_val, label=y_val, reference=ds_core, free_raw_data=False)
+
+            boosters_list: list[Any] = []
+            best_iters_list: list[int] = []
+            val_preds_acc = np.zeros(len(y_val), dtype=np.float64)
+            for seed_off, n_leaves_m, max_depth_m in self.ensemble_specs:
+                params_m = _make_lgb_params(
+                    num_threads=self.num_threads,
+                    seed=self.seed + int(seed_off),
+                    n_samples=len(y_core),
+                    num_leaves=int(n_leaves_m),
+                    max_depth=int(max_depth_m),
+                    learning_rate=self.learning_rate,
+                    min_data_in_leaf=self.min_data_in_leaf,
+                    feature_fraction=self.feature_fraction,
+                    lambda_l2=self.lambda_l2,
+                    objective=obj_name,
+                    huber_alpha=(huber_alpha if self.use_huber_loss else None),
+                )
+                bst_m = lgb.train(
+                    params_m,
+                    ds_core,
+                    num_boost_round=self.num_boost_round,
+                    valid_sets=[ds_val],
+                    callbacks=[lgb.early_stopping(stopping_rounds=self.early_stopping_rounds, verbose=False)],
+                )
+                if int(bst_m.num_feature()) != len(adm_cols):
+                    raise RuntimeError(
+                        f"{self.regime_name} LightGBM 输入列数违约: {bst_m.num_feature()} != {len(adm_cols)}"
+                    )
+                bi = int(bst_m.best_iteration) if (bst_m.best_iteration and int(bst_m.best_iteration) > 0) else self.num_boost_round
+                boosters_list.append(bst_m)
+                best_iters_list.append(bi)
+                val_preds_acc += bst_m.predict(Z_val, num_iteration=bi, num_threads=self.num_threads).astype(np.float64)
+
+            val_pred = val_preds_acc / float(len(boosters_list))
+            val_resid = y_val - val_pred
+            val_resid_std_bp = float(np.std(val_resid, ddof=1)) if len(val_resid) > 2 else 0.0
+            ind_style_se = estimate_unmodeled_industry_style_se_bp(
+                resid_bp=val_resid, day_idx=d_val, industry_id=ind_val,
+            )
+            resid_se = (
+                val_resid_std_bp / math.sqrt(float(n_val_u))
+                if len(val_resid) > 2
+                else 0.0
+            )
+            pava_model = None
+            if len(y_val) >= self.pava_min_history:
+                eff_n_bins = min(60, max(10, len(y_val) // 100))
+                pava_model = fit_pava_block_hac_lcb(
+                    hist_scores=val_pred,
+                    hist_y_std=y_val,
+                    hist_day_idx=d_val,
+                    n_bins=eff_n_bins,
+                    min_history=self.pava_min_history,
+                    min_block_days=(5 if n_val_u >= 10 else 3),
+                )
+            pava_cal_src = "purged_out_of_core_d_val"
+            n_core_rows = int(len(y_core))
+            n_val_rows = int(len(y_val))
+        else:
+            # 仅限 <20 个成熟日的极小单测回退：绝不用训练集 tr_pred 拟合 PAVA
+            std = CausalRollingStandardizer(preserve_nan=True).fit(
+                X_adm,
+                adm_cols,
+                day_idx=d_arr,
+                maturity_day_idx=m_arr,
+                first_day_k=first_day_k,
+                purge_days=self.purge_days,
+            )
+            Z_adm = std.transform(X_adm, adm_cols).astype(np.float32, copy=False)
+            med_all = float(np.median(y_arr))
+            huber_alpha = (
+                max(15.0, float(np.quantile(np.abs(y_arr - med_all), 0.95)))
+                if self.use_huber_loss
+                else 0.0
+            )
+            eff_min_leaf, eff_lambda_l2, eff_max_bin = resolve_scale_adaptive_lgb_reg(
+                len(y_arr),
+                base_min_data_in_leaf=self.min_data_in_leaf,
+                base_lambda_l2=self.lambda_l2,
+            )
+            ds = lgb.Dataset(Z_adm, label=y_arr, feature_name=adm_cols, free_raw_data=False)
+            boosters_list = []
+            best_iters_list = []
+            for seed_off, n_leaves_m, max_depth_m in self.ensemble_specs:
+                params_m = _make_lgb_params(
+                    num_threads=self.num_threads,
+                    seed=self.seed + int(seed_off),
+                    n_samples=len(y_arr),
+                    num_leaves=int(n_leaves_m),
+                    max_depth=int(max_depth_m),
+                    learning_rate=self.learning_rate,
+                    min_data_in_leaf=self.min_data_in_leaf,
+                    feature_fraction=self.feature_fraction,
+                    lambda_l2=self.lambda_l2,
+                    objective=obj_name,
+                    huber_alpha=(huber_alpha if self.use_huber_loss else None),
+                )
+                bst_m = lgb.train(params_m, ds, num_boost_round=self.num_boost_round)
+                if int(bst_m.num_feature()) != len(adm_cols):
+                    raise RuntimeError(
+                        f"{self.regime_name} LightGBM 输入列数违约: {bst_m.num_feature()} != {len(adm_cols)}"
+                    )
+                boosters_list.append(bst_m)
+                best_iters_list.append(int(self.num_boost_round))
+            ind_style_se = estimate_unmodeled_industry_style_se_bp(
+                resid_bp=y_arr, day_idx=d_arr, industry_id=industry_id,
+            )
+            resid_se = float(np.std(y_arr, ddof=1) / math.sqrt(max(1.0, float(n_u_days)))) if len(y_arr) > 2 else 0.0
+            pava_model = None
+            val_resid_std_bp = float(np.std(y_arr, ddof=1)) if len(y_arr) > 2 else 0.0
+            pava_cal_src = "small_sample_fallback_no_val_split"
+            n_core_rows = int(len(y_arr))
+            n_val_rows = 0
+            n_val_u = 0
 
         adm_orig_indices = tuple(reg_col_idx[k] for k in adm_local_idx)
         self.state = RegimeModelState(
@@ -1721,24 +2095,42 @@ class RegimeLGBMModel:
             standardizer=std,
             admitted_cols=tuple(adm_cols),
             admitted_col_indices=adm_orig_indices,
-            booster=booster,
+            booster=boosters_list[0],
             pava_model=pava_model,
             unmodeled_ind_style_se_bp=float(ind_style_se),
             residual_se_bp=float(resid_se),
+            boosters=tuple(boosters_list),
+            best_iterations=tuple(best_iters_list),
+            val_resid_std_bp=val_resid_std_bp,
             fold_audit={
                 "regime_name": self.regime_name,
                 "strict_limit_day_idx": strict_limit,
+                "core_limit_day_idx": int(core_limit),
+                "val_first_day_idx": int(val_first_day),
                 "n_train_rows": int(len(y_arr)),
+                "n_core_rows": n_core_rows,
+                "n_val_rows": n_val_rows,
+                "n_val_days": int(n_val_u),
+                "n_mature_days": int(n_u_days),
                 "regime_candidate_cols": reg_col_names,
                 "admitted_cols": adm_cols,
                 "dropped_cutoff_l2_count": int(
                     sum(1 for c in names_prep if c.startswith(CUTOFF_L2_PREFIX))
                 ) if self.regime_name == "confirmed_wakeup" else 0,
-                "booster_num_feature": int(booster.num_feature()),
+                "booster_num_feature": int(boosters_list[0].num_feature()),
                 "preserve_nan": True,
                 "max_intra_corr": float(self.max_intra_corr),
                 "feature_fraction": float(self.feature_fraction),
                 "lambda_l2": float(self.lambda_l2),
+                "effective_min_data_in_leaf": int(eff_min_leaf),
+                "effective_lambda_l2": float(eff_lambda_l2),
+                "effective_max_bin": int(eff_max_bin),
+                "objective": obj_name,
+                "huber_alpha_core_bp": float(huber_alpha),
+                "ensemble_size": len(boosters_list),
+                "ensemble_best_iterations": list(best_iters_list),
+                "pava_calibration_source": pava_cal_src,
+                "pava_uses_insample_tr_pred": False,
                 "unlock_gate_masked_counts": unlock_masked_counts,
                 "has_l2_pre60s_valid_mask": bool(has_valid_mask and self.regime_name == "grid18"),
                 "unmodeled_ind_style_se_bp": float(ind_style_se),
@@ -1790,17 +2182,33 @@ class RegimeLGBMModel:
                 if bad:
                     raise RuntimeError(f"ConfirmedWakeupModel.predict 违约访问 L2 列: {bad}")
             X_adm = X_prep[:, [name_to_idx[c] for c in self.state.admitted_cols]]
-            Z_adm = self.state.standardizer.transform(X_adm, self.state.admitted_cols).astype(np.float32)
-            raw_pred = self.state.booster.predict(Z_adm, num_threads=self.num_threads).astype(np.float64)
+            Z_adm = self.state.standardizer.transform(X_adm, self.state.admitted_cols).astype(np.float32, copy=False)
+            if self.state.boosters:
+                raw_pred = np.mean(
+                    [
+                        bst.predict(Z_adm, num_iteration=int(bi), num_threads=self.num_threads).astype(np.float64)
+                        for bst, bi in zip(self.state.boosters, self.state.best_iterations)
+                    ],
+                    axis=0,
+                )
+            else:
+                raw_pred = self.state.booster.predict(Z_adm, num_threads=self.num_threads).astype(np.float64)
             if self.state.pava_model is not None and not self.state.pava_model.is_fallback:
-                # 取台阶块 HAC SE（未建模行业/风格不确定性正交叠加）
+                # 严格映射至 D_val 真折外 PAVA 台阶均值与 HAC SE（样本不足块退回 0 均值高 SE）
                 blk_edges = self.state.pava_model.block_upper_edges
                 if len(blk_edges) == 1:
                     b_id = np.zeros(n, dtype=np.int32)
                 else:
                     b_id = np.clip(np.searchsorted(blk_edges[:-1], raw_pred, side="right"), 0, len(blk_edges) - 1)
                 blk_se = self.state.pava_model.block_se_hac[b_id]
-                pava_se = np.where(np.isfinite(blk_se), blk_se, self.state.residual_se_bp)
+                blk_mu = self.state.pava_model.block_mu[b_id]
+                blk_cnt = self.state.pava_model.block_counts[b_id]
+                fin_blk = np.isfinite(blk_se)
+                # 防止小样本块因 HAC 负自相关方差低估虚报 LCB
+                iid_floor = float(self.state.val_resid_std_bp) / np.sqrt(np.maximum(blk_cnt.astype(np.float64), 1.0))
+                eff_blk_se = np.maximum(blk_se, iid_floor)
+                raw_pred = np.where(fin_blk, blk_mu, 0.0)
+                pava_se = np.where(fin_blk, eff_blk_se, max(float(self.state.residual_se_bp), 100.0))
             else:
                 pava_se = np.full(n, self.state.residual_se_bp, dtype=np.float64)
 
@@ -1894,7 +2302,14 @@ class SplitRegimeSynthPipeline:
         lambda_l2: float = DEFAULT_LGBM_LAMBDA_L2,
         phase1_warmup_only: bool = True,
         warmup_cutoff_date: str = WARMUP_CUTOFF_DATE,
-        num_boost_round: int = 80,
+        num_boost_round: int = DEFAULT_LGBM_NUM_BOOST_ROUND,
+        early_stopping_rounds: int = DEFAULT_LGBM_EARLY_STOPPING_ROUNDS,
+        val_frac: float = DEFAULT_LGBM_VAL_FRAC,
+        use_huber_loss: bool = True,
+        ensemble_specs: Sequence[tuple[int, int, int]] | None = None,
+        pava_min_history: int = 200,
+        loco_max_core_rows: int | None = None,
+        loco_max_val_rows: int | None = None,
         num_threads: int = 1,
         seed: int = 20261223,
     ) -> None:
@@ -1910,6 +2325,13 @@ class SplitRegimeSynthPipeline:
         self.phase1_warmup_only = bool(phase1_warmup_only)
         self.warmup_cutoff_date = str(warmup_cutoff_date)
         self.num_boost_round = int(num_boost_round)
+        self.early_stopping_rounds = int(early_stopping_rounds)
+        self.val_frac = float(val_frac)
+        self.use_huber_loss = bool(use_huber_loss)
+        self.ensemble_specs = ensemble_specs
+        self.pava_min_history = int(pava_min_history)
+        self.loco_max_core_rows = loco_max_core_rows
+        self.loco_max_val_rows = loco_max_val_rows
         self.num_threads = max(1, int(num_threads))
         self.seed = int(seed)
 
@@ -1990,6 +2412,13 @@ class SplitRegimeSynthPipeline:
                     feature_fraction=self.feature_fraction,
                     lambda_l2=self.lambda_l2,
                     num_boost_round=self.num_boost_round,
+                    early_stopping_rounds=self.early_stopping_rounds,
+                    val_frac=self.val_frac,
+                    use_huber_loss=self.use_huber_loss,
+                    ensemble_specs=self.ensemble_specs,
+                    pava_min_history=self.pava_min_history,
+                    loco_max_core_rows=self.loco_max_core_rows,
+                    loco_max_val_rows=self.loco_max_val_rows,
                     num_threads=self.num_threads,
                     seed=self.seed + f_i * 13,
                 )

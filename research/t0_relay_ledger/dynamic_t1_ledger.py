@@ -871,6 +871,7 @@ class DynamicT1RelayLedger:
         dynamic_hedge_fee_rate: float = DEFAULT_DYNAMIC_HEDGE_FEE_RATE,
         dynamic_hedge_slippage_bp: float = DEFAULT_DYNAMIC_HEDGE_SLIPPAGE_BP,
         dynamic_hedge_margin_rate: float = DEFAULT_DYNAMIC_HEDGE_MARGIN_RATE,
+        charge_full_unpaid_margin_interest: bool = False,
     ) -> None:
         validate_iso_date(current_date)
         if sell_first_mode not in VALID_SELL_FIRST_MODES:
@@ -920,6 +921,7 @@ class DynamicT1RelayLedger:
         self.dynamic_hedge_fee_rate = float(dynamic_hedge_fee_rate)
         self.dynamic_hedge_slippage_bp = float(dynamic_hedge_slippage_bp)
         self.dynamic_hedge_margin_rate = float(dynamic_hedge_margin_rate)
+        self.charge_full_unpaid_margin_interest = bool(charge_full_unpaid_margin_interest)
         self._code_boards: dict[str, str] = (
             {str(k): _norm_board(str(k), v) for k, v in code_boards.items()}
             if code_boards
@@ -930,6 +932,8 @@ class DynamicT1RelayLedger:
         self.free_cash_rmb = max(0.0, float(initial_free_cash_rmb))
         self.initial_free_cash_rmb = self.free_cash_rmb
         self.margin_borrowed_principal_rmb = 0.0
+        self._capitalized_interest_in_margin_rmb = 0.0
+        self.max_unbilled_overnight_margin_rmb = 0.0
         self.cum_margin_interest_rmb = 0.0
         self.pending_buy_frozen_cash_rmb = 0.0
         self.reserved_buyback_cash_rmb = 0.0
@@ -1152,6 +1156,9 @@ class DynamicT1RelayLedger:
             self.margin_borrowed_principal_rmb -= repay
             if self.margin_borrowed_principal_rmb < _EPS_CASH:
                 self.margin_borrowed_principal_rmb = 0.0
+            self._capitalized_interest_in_margin_rmb = min(
+                self._capitalized_interest_in_margin_rmb, self.margin_borrowed_principal_rmb
+            )
             self.total_margin_repaid_rmb += repay
         cash_part = amt - repay
         if cash_part > 0.0:
@@ -2809,24 +2816,40 @@ class DynamicT1RelayLedger:
             self.margin_borrowed_principal_rmb -= offset_amt
             if self.margin_borrowed_principal_rmb < _EPS_CASH:
                 self.margin_borrowed_principal_rmb = 0.0
+            self._capitalized_interest_in_margin_rmb = min(
+                self._capitalized_interest_in_margin_rmb, self.margin_borrowed_principal_rmb
+            )
             self.total_margin_repaid_rmb += offset_amt
 
-        # 仅对因 F5 跌停顺延跨夜的未平仓买先腿占用融资额计提过夜利息；当日平仓归还 0 息
+        pre_interest_margin = self.margin_borrowed_principal_rmb
         open_buy_f5_cost_cap = math.fsum(
             float(leg.remaining_shares) * float(leg.entry_avg_px) + float(leg.entry_fee_rmb)
             for leg in self._open_legs.values()
             if leg.side == "buy" and not leg.closed and leg.remaining_shares > 0
         )
-        borrowed_overnight_rmb = min(self.margin_borrowed_principal_rmb, open_buy_f5_cost_cap)
+        if self.charge_full_unpaid_margin_interest:
+            borrowed_overnight_rmb = pre_interest_margin
+        else:
+            # 覆盖全部未还非利息本金（防止卖先追保/日内亏损失血漏计），仅排除已资本化利息复利以兼容单利基线
+            non_interest_principal = max(0.0, pre_interest_margin - self._capitalized_interest_in_margin_rmb)
+            borrowed_overnight_rmb = max(min(pre_interest_margin, open_buy_f5_cost_cap), non_interest_principal)
+        unbilled_margin_rmb = max(0.0, pre_interest_margin - borrowed_overnight_rmb)
+        if unbilled_margin_rmb > self.max_unbilled_overnight_margin_rmb:
+            self.max_unbilled_overnight_margin_rmb = unbilled_margin_rmb
+        if self.charge_full_unpaid_margin_interest and unbilled_margin_rmb > 1e-6:
+            raise LedgerConservationError(
+                f"隔夜未计息融资本金越界: {pre_interest_margin:.6f} - {borrowed_overnight_rmb:.6f} > 1e-6"
+            )
         overnight_interest_rmb = 0.0
         if borrowed_overnight_rmb > _EPS_CASH and self.overnight_borrow_apr > 0.0 and calendar_days > 0:
             overnight_interest_rmb = (
                 borrowed_overnight_rmb * self.overnight_borrow_apr / 365.0 * float(calendar_days)
             )
             self.cum_margin_interest_rmb += overnight_interest_rmb
-            self._debit_cash_or_margin(
+            _cash_i, margin_i = self._debit_cash_or_margin(
                 overnight_interest_rmb, allow_margin=True, allow_uncapped_margin=True
             )
+            self._capitalized_interest_in_margin_rmb += margin_i
             self.overnight_margin_carry_events += 1
             if borrowed_overnight_rmb > self.peak_overnight_margin_borrowed_rmb:
                 self.peak_overnight_margin_borrowed_rmb = borrowed_overnight_rmb
@@ -2922,6 +2945,8 @@ class DynamicT1RelayLedger:
             "date": self.current_date,
             "calendar_days": int(calendar_days),
             "borrowed_overnight_rmb": borrowed_overnight_rmb,
+            "unbilled_overnight_margin_rmb": unbilled_margin_rmb,
+            "max_unbilled_overnight_margin_rmb": self.max_unbilled_overnight_margin_rmb,
             "overnight_margin_interest_rmb": overnight_interest_rmb,
             "rolled_shares_total": rolled_shares_total,
             "reserve_topup_rmb": reserve_topup_rmb,
@@ -3724,6 +3749,7 @@ class DynamicT1RelayLedger:
                 "total_margin_repaid_rmb": self.total_margin_repaid_rmb,
                 "peak_margin_borrowed_rmb": self.peak_margin_borrowed_rmb,
                 "peak_overnight_margin_borrowed_rmb": self.peak_overnight_margin_borrowed_rmb,
+                "max_unbilled_overnight_margin_rmb": self.max_unbilled_overnight_margin_rmb,
                 "overnight_margin_carry_events": self.overnight_margin_carry_events,
                 "f5_locked_events": self.f5_locked_events,
                 "margin_call_events": self.margin_call_events,

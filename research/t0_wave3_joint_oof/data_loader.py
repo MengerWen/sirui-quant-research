@@ -1,0 +1,1337 @@
+"""波次 3 联合 OOF 数据加载底座（wenjie_native_s3 + DevSealedCatalog <= 2025-09-30，零 SQL，AST 零裸读）。
+
+核心不变量：
+1. 沪市 (XSHG) 与深市 (XSHE) 严格分函数独立加载，绝不混池；
+2. 所有大文件（Track A daily_priors_w3_* 67-87 MiB、daily_raw130_w3_* 66-91 MiB）走 256 MiB NativeS3；
+3. 跨期 futures daily.parquet 经 materialize_truncated_parquet_slice 按 <= 2025-09-30 物理截断后只读回读；
+4. 所有 Parquet 字节流统一经 DevSealedCatalog(max_date='2025-09-30') 解码；
+5. 分钟特征严格按 grid `==` / wakeup `<=` 与 `fut_avail_ns - 60s <= decision_at_ns` 对齐（并每日抽样经
+   align_wave3_minute_features_to_decisions 双重验真）；
+6. 保留 l2_pre60s_* 原生 np.nan 与 l2_pre60s_valid_mask，严禁以 0.0 填充缺失 L2 槽。
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date as _date
+from hashlib import sha256
+import json
+import math
+from pathlib import Path
+from typing import Any, Mapping, Sequence
+
+import numpy as np
+import pyarrow as pa
+
+from research.t0_eval_fixture.dev_catalog import (
+    DEV_MAX_DATE,
+    DevSealedCatalog,
+    materialize_truncated_parquet_slice,
+    validate_iso_date,
+)
+from research.t0_eval_fixture.eval_kernel import CausalLeakageError, infer_board
+from research.t0_eval_fixture.wave3_factor_factory import (
+    align_wave3_minute_features_to_decisions,
+)
+from research.t0_relay_ledger.dynamic_t1_ledger import compute_limit_prices
+from research.t0_track_b.panel_v2_schema import (
+    AUCTION_TWO_SEG_COLS,
+    BASE_SNAPSHOT_V2_COLS,
+    CUTOFF_L2_FEATURE_COLS,
+    DECISION_CUTOFFS_NS_V2,
+    ETF_159_LEAD_COLS,
+    FLAG_BOOK_VALID,
+    FLAG_ENTRY_1M_BUY_LOCKED,
+    FLAG_ENTRY_1M_SELL_LOCKED,
+    FLAG_ENTRY_NEXT_BUY_LOCKED,
+    FLAG_ENTRY_NEXT_SELL_LOCKED,
+    FLAG_IS_ST,
+    FLAG_L1_HALTED,
+    HORIZON_NAMES_V2,
+    exit_1m_buy_bit,
+    exit_1m_sell_bit,
+    exit_decision_ns_v2,
+    exit_next_buy_bit,
+    exit_next_sell_bit,
+)
+from research.t0_wave1_xshg.panel_runner import PayloadNativeS3
+from research.t0_wave1_xshg.panel_schema import (
+    CAUSAL_SNAPSHOT_FEATURE_COLS,
+    DECISION_CUTOFFS_NS,
+    HORIZON_NAMES,
+    exit_decision_ns as exit_decision_ns_v1,
+)
+from research.t0_wave2.dual_base_synthesis_v1 import (
+    BRIDGE_DAILY_ALPHA_COLS,
+    BRIDGE_MINUTE_FUTURES_COLS,
+    BRIDGE_MINUTE_STOCK_COLS,
+)
+from research.t0_wave3_synth.split_regime_lgbm import (
+    FUTURES_BAR_LAG_STEP_NS,
+    FeaturePluginRegistry,
+    L2_PRE60S_VALID_MASK_COL,
+    W3_MINUTE_PLUGIN_COLS,
+    assert_minute_bridge_clock_gate,
+    build_default_feature_registry,
+)
+
+SECOND_NS = 1_000_000_000
+MINUTE_NS = 60 * SECOND_NS
+LARGE_S3_MAX_BYTES = 256 * 1024 * 1024
+
+# 已封存 wenjie S3 资产前缀（全部 <= 2025-09-30 或经物理截断）
+S3_XSHG_SNAP_V1 = "outputs/sirui/trials/t0fp-wave1-snap-20261222"
+S3_XSHG_L2_V2 = "outputs/sirui/trials/t0fp-wave3-xshg-l2-v2-20261223"
+S3_XSHE_SNAP_V2 = "outputs/sirui/trials/t0fp-trackb-xshe-snap-v2-20261223"
+S3_XSHE_L2_V2 = "outputs/sirui/trials/t0fp-trackb-xshe-l2-v2-20261223"
+S3_W2_XSHE_BRIDGE = "outputs/sirui/imported/wangly/t0fp-wave2/track-c-xshe-clean-bridge-20261223"
+S3_W3_TRACK_A = "outputs/sirui/imported/wangly/t0fp-wave3/track-a-factors-20261223"
+S3_W3_TRACK_A_RAW130_V2 = "outputs/sirui/imported/wangly/t0fp-wave3/track-a-raw130-v2-20261223"
+S3_PRIOR_300_2000_JSON = "outputs/sirui/published/rqdata-index-components/t0fp-prior-300-2000-dev-20261222/prior_300_2000_dev.json"
+S3_RQ_COMPONENTS_PREFIX = "outputs/sirui/published/rqdata-index-components/rq-components-202312-202610-r01/index_components"
+S3_CSI2000_WEIGHTS_PREFIX = "outputs/sirui/published/barra-pit-rescued-20261207/daily_ref/csi2000_weights"
+S3_FUTURES_ROOT = "outputs/sirui/published/rqdata-futures-contracts/rq-futures-contracts-20261102-r01"
+
+HORIZON_MINUTES_MAP: dict[str, int] = {
+    "3m": 3,
+    "5m": 5,
+    "15m": 15,
+    "30m": 30,
+    "60m": 60,
+}
+
+# 从已发布的 XSHG/XSHE 面板文件名列出标准交易日历（严格 <= 2025-09-30）
+WARMUP_START_DATE = "2024-01-02"
+WARMUP_END_DATE = "2024-06-28"
+OOF_START_DATE = "2024-07-01"
+OOF_END_DATE = "2025-09-30"
+
+
+def _norm_code6(raw: Any) -> str:
+    s = str(raw).strip()
+    if "." in s:
+        s = s.split(".", 1)[0]
+    return s[:6]
+
+
+def _norm_date10(raw: Any) -> str:
+    return str(raw).strip()[:10]
+
+
+class LargeObjectNativeS3(PayloadNativeS3):
+    """支持最高 256 MiB 单对象读取的 wenjie NativeS3 只读客户端。"""
+
+    def __init__(self, bucket: str = "wenjie", *, max_bytes: int = LARGE_S3_MAX_BYTES) -> None:
+        super().__init__(bucket=bucket)
+        self.max_bytes = int(max_bytes)
+
+    def get_large(self, key: str, *, missing: bool = False) -> bytes | None:
+        res = self._call(
+            self._raw_request,
+            "GET",
+            self._ctrl.object_path(key),
+            missing=missing,
+            max_bytes=self.max_bytes,
+        )
+        return None if res is None else res[0]
+
+    def list_all_parquet_keys(self, prefix: str) -> list[str]:
+        p = prefix.rstrip("/") + "/"
+        out: list[str] = []
+        token: str | None = None
+        while True:
+            params: dict[str, Any] = {"list-type": "2", "prefix": p, "max-keys": "1000"}
+            if token:
+                params["continuation-token"] = token
+            files, _dirs, next_tok = self._call(self._ctrl.list_level, p, 1000)
+            out.extend(f for f in files if f.endswith(".parquet"))
+            if not next_tok:
+                break
+            token = next_tok
+            break
+        return sorted(set(out))
+
+
+def list_trading_dates_from_s3(
+    s3: LargeObjectNativeS3,
+    *,
+    max_date: str = DEV_MAX_DATE,
+) -> list[str]:
+    """从 wenjie 封存面板分片列出严格 <= max_date 的沪深共同交易日历。"""
+    max_d = validate_iso_date(max_date)
+    xshg_files, _d1, _t1 = s3.list_level(S3_XSHG_SNAP_V1 + "/", limit=1000)
+    xshe_files, _d2, _t2 = s3.list_level(S3_XSHE_SNAP_V2 + "/", limit=1000)
+    sh_days = {Path(k).stem for k in xshg_files if k.endswith(".parquet") and len(Path(k).stem) == 10}
+    sz_days = {Path(k).stem for k in xshe_files if k.endswith(".parquet") and len(Path(k).stem) == 10}
+    common = sorted(d for d in (sh_days & sz_days) if d <= max_d)
+    if not common:
+        raise RuntimeError("未能从 wenjie S3 获取共同交易日历")
+    return common
+
+
+def build_authoritative_plugin_registry(
+    unlock_map: Mapping[str, int],
+    *,
+    strict: bool = True,
+) -> FeaturePluginRegistry:
+    """构建注入轨 A 权威列级解锁时钟映射的 FeaturePluginRegistry（覆盖泛 *raw130* 默认后缀）。"""
+    reg = build_default_feature_registry()
+    reg.set_authoritative_unlock_map(unlock_map, strict=strict)
+    # 补充未在默认注册表登记但存在于权威解锁清单中的 Track A 日频 / raw130 列
+    for col, u_ns in unlock_map.items():
+        if reg.get(col) is None:
+            fam = "w3_raw130_sidecar" if "raw130" in col.lower() else "w3_track_a_daily"
+            reg.register_plugin_column(
+                col,
+                family=fam,
+                regime_scope="both",
+                unlock_clock_ns=int(u_ns),
+                source_tag="wave3_track_a_authoritative",
+            )
+    # 补全 XSHG Snap v1 独有撤单不对称列
+    for col in ("snap_cancel_asym_15s", "snap_cancel_asym_60s"):
+        if reg.get(col) is None:
+            reg.register_plugin_column(col, family="order_flow", regime_scope="both", unlock_clock_ns=0, source_tag="panel_v1")
+    return reg
+
+
+def _vectorized_align_minute_table(
+    *,
+    dec_codes: np.ndarray,
+    dec_ns: np.ndarray,
+    dec_is_grid: np.ndarray,
+    min_table: pa.Table,
+    feat_cols: Sequence[str],
+    day_str: str,
+    spot_check_fn_enabled: bool = True,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[str, Any]]:
+    """按单股分钟轴严格因果对齐 minute_features 至决策时刻。
+
+    - grid (`trigger_kind == 0`): 严格要求 `bar_end_ns == decision_at_ns`（缺失填 NaN）
+    - wakeup (`trigger_kind != 0`): 严格要求 `max(bar_end_ns <= decision_at_ns)`
+    - 双重检验: `fut_avail_ns - 60s <= decision_at_ns`（违规立即抛 CausalLeakageError）
+    """
+    n_dec = len(dec_ns)
+    n_f = len(feat_cols)
+    out = np.full((n_dec, n_f), np.nan, dtype=np.float32)
+    aligned_bar = dec_ns.copy()
+    aligned_fut = dec_ns.copy()  # 无命中行置为安全占位，命中行以实际 fut_avail_ns 严格校验
+
+    if min_table.num_rows == 0 or n_dec == 0:
+        return out, aligned_bar, aligned_fut, {"hit_rows": 0, "miss_rows": int(n_dec), "spot_checked": False}
+
+    m_codes = np.asarray([_norm_code6(c) for c in min_table["code"].to_pylist()], dtype=object)
+    m_bar = min_table["bar_end_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
+    m_fut = min_table["fut_avail_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
+    feat_src = [min_table[c].to_numpy(zero_copy_only=False).astype(np.float32, copy=False) for c in feat_cols]
+
+    # 构建 (code_str -> integer id) 统一有序映射，并用 composite key = cid * STRIDE + ns 一次性 searchsorted
+    STRIDE = 100_000_000_000_000  # 1e14 ns (~27.7h)，远超单日 ns (8.64e13)
+    uniq_codes = sorted(set(m_codes.tolist()))
+    code_to_cid = {c: i for i, c in enumerate(uniq_codes)}
+    m_cid = np.fromiter((code_to_cid[c] for c in m_codes), dtype=np.int64, count=len(m_codes))
+    m_key = m_cid * STRIDE + m_bar
+    m_ord = np.argsort(m_key, kind="mergesort")
+    m_key_s = m_key[m_ord]
+    m_cid_s = m_cid[m_ord]
+    m_bar_s = m_bar[m_ord]
+    m_fut_s = m_fut[m_ord]
+
+    d_cid = np.array([code_to_cid.get(c, -1) for c in dec_codes], dtype=np.int64)
+    has_code = d_cid >= 0
+    q_key = np.where(has_code, d_cid * STRIDE + dec_ns, -1)
+    pos = np.searchsorted(m_key_s, q_key, side="right") - 1
+    pos_safe = np.clip(pos, 0, len(m_key_s) - 1)
+
+    same_code = has_code & (pos >= 0) & (m_cid_s[pos_safe] == d_cid)
+    grid_hit = same_code & dec_is_grid & (m_bar_s[pos_safe] == dec_ns)
+    wake_hit = same_code & (~dec_is_grid) & (m_bar_s[pos_safe] <= dec_ns)
+    hit = grid_hit | wake_hit
+
+    if np.any(hit):
+        hp = pos_safe[hit]
+        aligned_bar[hit] = m_bar_s[hp]
+        aligned_fut[hit] = m_fut_s[hp]
+        for j, src in enumerate(feat_src):
+            out[hit, j] = src[m_ord[hp]]
+        # 硬闸：100% 命中行核验 bar_end_ns 与 fut_avail_ns - 60s <= decision_at_ns
+        fut_ok = (aligned_fut[hit] - FUTURES_BAR_LAG_STEP_NS) <= dec_ns[hit]
+        if not np.all(fut_ok):
+            bad_i = int(np.flatnonzero(hit)[int(np.flatnonzero(~fut_ok)[0])])
+            raise CausalLeakageError(
+                f"[{day_str}] 分钟期指可得时钟违约: fut_avail_ns-60s={int(aligned_fut[bad_i]-FUTURES_BAR_LAG_STEP_NS)} > "
+                f"decision_at_ns={int(dec_ns[bad_i])}"
+            )
+        assert_minute_bridge_clock_gate(
+            decision_at_ns=dec_ns[hit],
+            bar_end_ns=aligned_bar[hit],
+            fut_avail_ns=aligned_fut[hit],
+        )
+
+    # 每日对首只命中证券调用权威函数 align_wave3_minute_features_to_decisions 双重对拍（仅针对 w3 分钟列）
+    spot_checked = False
+    w3_cols_present = [c for c in feat_cols if c in W3_MINUTE_PLUGIN_COLS]
+    if spot_check_fn_enabled and w3_cols_present and np.any(hit):
+        sample_cid = int(d_cid[int(np.flatnonzero(hit)[0])])
+        sample_code = uniq_codes[sample_cid]
+        m_sub = np.flatnonzero(m_cid_s == sample_cid)
+        d_sub = np.flatnonzero((d_cid == sample_cid) & dec_is_grid)
+        if len(m_sub) > 0 and len(d_sub) > 0:
+            # 去重 bar_end_ns 以满足严格递增断言
+            _, u_b_idx = np.unique(m_bar_s[m_sub], return_index=True)
+            m_u = m_sub[u_b_idx]
+            if len(m_u) >= 2:
+                feat_dict = {
+                    c: feat_src[feat_cols.index(c)][m_ord[m_u]].astype(np.float64)
+                    for c in w3_cols_present[:3]
+                }
+                gated_ref, _, _, _ = align_wave3_minute_features_to_decisions(
+                    bar_end_ns=m_bar_s[m_u],
+                    fut_avail_ns=m_fut_s[m_u],
+                    minute_features=feat_dict,
+                    decision_at_ns=dec_ns[d_sub],
+                    decision_mode="grid",
+                )
+                for c, ref_v in gated_ref.items():
+                    j = feat_cols.index(c)
+                    got_v = out[d_sub, j].astype(np.float64)
+                    both = np.isfinite(ref_v) & np.isfinite(got_v)
+                    if np.any(both) and not np.allclose(ref_v[both], got_v[both], rtol=1e-5, atol=1e-5):
+                        raise RuntimeError(f"[{day_str}] {sample_code} 分钟对齐与 align_wave3_minute_features_to_decisions 不一致: {c}")
+                spot_checked = True
+
+    return out, aligned_bar, aligned_fut, {
+        "hit_rows": int(np.count_nonzero(hit)),
+        "miss_rows": int(n_dec - np.count_nonzero(hit)),
+        "spot_checked": spot_checked,
+    }
+
+
+class _CompactDailyLookup:
+    """低内存 (date_idx, code_str) -> float32[p] 查表器。"""
+
+    def __init__(
+        self,
+        s3: LargeObjectNativeS3,
+        catalog: DevSealedCatalog,
+        key: str,
+        value_cols: Sequence[str],
+        date_to_idx: Mapping[str, int],
+    ) -> None:
+        raw = s3.get_large(key, missing=False)
+        assert raw is not None
+        req_cols = list(dict.fromkeys(["date", "code", *value_cols]))
+        tbl = catalog.read_parquet_bytes(
+            raw,
+            columns=req_cols,
+            source_label=key,
+            date_col="date",
+        )
+        del raw
+        d_all = tbl["date"].to_pylist()
+        c_all = tbl["code"].to_pylist()
+        mat_all = np.column_stack(
+            [tbl[c].to_numpy(zero_copy_only=False).astype(np.float32, copy=False) for c in value_cols]
+        )
+        keep: list[int] = []
+        d_idxs: list[int] = []
+        c_strs: list[str] = []
+        for i, (dv, cv) in enumerate(zip(d_all, c_all)):
+            ds = _norm_date10(dv)
+            di = date_to_idx.get(ds)
+            if di is not None:
+                keep.append(i)
+                d_idxs.append(di)
+                c_strs.append(_norm_code6(cv))
+        self.value_cols = tuple(value_cols)
+        self.mat = mat_all[keep] if keep else np.zeros((0, len(value_cols)), dtype=np.float32)
+        uniq_c = sorted(set(c_strs))
+        self.code_to_id = {c: i for i, c in enumerate(uniq_c)}
+        self.n_c = max(1, len(uniq_c))
+        self.lut = np.full(len(date_to_idx) * self.n_c, -1, dtype=np.int32)
+        for r_i, (di, cs) in enumerate(zip(d_idxs, c_strs)):
+            self.lut[di * self.n_c + self.code_to_id[cs]] = r_i
+
+    def lookup_day(self, day_idx: int, codes: Sequence[str]) -> np.ndarray:
+        n = len(codes)
+        p = len(self.value_cols)
+        out = np.full((n, p), np.nan, dtype=np.float32)
+        if self.mat.shape[0] == 0 or n == 0:
+            return out
+        base = int(day_idx) * self.n_c
+        cids = np.fromiter((self.code_to_id.get(c, -1) for c in codes), dtype=np.int64, count=n)
+        ok_c = cids >= 0
+        if not np.any(ok_c):
+            return out
+        pos = np.full(n, -1, dtype=np.int32)
+        pos[ok_c] = self.lut[base + cids[ok_c]]
+        ok_r = pos >= 0
+        if np.any(ok_r):
+            out[ok_r] = self.mat[pos[ok_r]]
+        return out
+
+
+@dataclass
+class MarketPanelBundle:
+    """单市场（XSHE 或 XSHG）物理隔离、紧凑 float32 面板包。"""
+
+    market: str
+    dates: tuple[str, ...]
+    feature_names: tuple[str, ...]
+    X: np.ndarray  # float32, shape (N, P), 保留 L2 原生 np.nan 并含 l2_pre60s_valid_mask
+    l2_valid_mask: np.ndarray  # float32, shape (N,)
+    day_idx: np.ndarray  # int32
+    code_id: np.ndarray  # int32
+    codes_vocab: tuple[str, ...]
+    board_code: np.ndarray  # uint8: 0=60, 1=688, 2=00, 3=300
+    slot_id: np.ndarray  # uint8
+    trigger_kind: np.ndarray  # uint8: 0=grid, !=0=wakeup
+    decision_at_ns: np.ndarray  # int64
+    state_flags: np.ndarray  # uint8
+    pre_bid1: np.ndarray  # float32
+    pre_ask1: np.ndarray  # float32
+    last_price: np.ndarray  # float32
+    turnover_1m_rmb: np.ndarray  # float32
+    turnover_3m_rmb: np.ndarray  # float32
+    entry_1m_vwap: np.ndarray  # float32
+    entry_1m_volume: np.ndarray  # float32
+    entry_next_snap_bid1: np.ndarray  # float32 (XSHG=NaN)
+    entry_next_snap_ask1: np.ndarray  # float32 (XSHG=NaN)
+    entry_buy_sweep_extra_bp: np.ndarray  # float32 (XSHG=NaN)
+    entry_sell_sweep_extra_bp: np.ndarray  # float32 (XSHG=NaN)
+    spread_bp: np.ndarray  # float32
+    snap_l10_imb: np.ndarray  # float32
+    snap_flow_signed_15s: np.ndarray  # float32
+    snap_flow_signed_60s: np.ndarray  # float32
+    snap_book_slope_buy: np.ndarray  # float32
+    snap_book_slope_sell: np.ndarray  # float32
+    dist_to_limit_up_bp: np.ndarray  # float32
+    dist_to_limit_down_bp: np.ndarray  # float32
+    beta_20d_mkt: np.ndarray  # float32
+    beta_h_by_horizon: dict[str, np.ndarray]  # h -> float32 (N,)
+    exit_data_by_horizon: dict[str, dict[str, np.ndarray]]  # h -> {bid1, ask1, vwap_1m, next_bid1, next_ask1, buy_locked, sell_locked, exit_at_ns}
+    daily_close_marks: dict[str, dict[str, float]]  # date -> code -> close_px
+    daily_turnover_3m: dict[str, dict[str, float]]  # date -> code -> median_3m_turnover
+    daily_vol_bp: dict[str, dict[str, float]]  # date -> code -> intraday_vol_bp
+    daily_depth_proxy_rmb: dict[str, dict[str, float]]  # date -> code -> depth_proxy
+    audit: dict[str, Any] = field(default_factory=dict)
+
+
+def _board_id_to_str(bid: int) -> str:
+    return {0: "60", 1: "688", 2: "00", 3: "300"}.get(int(bid), "00")
+
+
+def _extract_day_close_and_stats(
+    codes: np.ndarray,
+    slot_id: np.ndarray,
+    pre_bid1: np.ndarray,
+    pre_ask1: np.ndarray,
+    last_price: np.ndarray,
+    c1456_bid1: np.ndarray,
+    c1456_ask1: np.ndarray,
+    turnover_3m: np.ndarray,
+) -> tuple[dict[str, float], dict[str, float], dict[str, float], dict[str, float]]:
+    """从单日快照提取收盘盯市价、日内 3m 成交额中位、波动率 bp 与盘口深度代理（严格仅当日本日）。"""
+    mid_pre = np.where(
+        (pre_bid1 > 0.0) & (pre_ask1 > 0.0),
+        0.5 * (pre_bid1 + pre_ask1),
+        np.where(last_price > 0.0, last_price, np.nan),
+    )
+    mid_1456 = np.where(
+        (c1456_bid1 > 0.0) & (c1456_ask1 > 0.0),
+        0.5 * (c1456_bid1 + c1456_ask1),
+        np.nan,
+    )
+    close_map: dict[str, float] = {}
+    t3m_map: dict[str, float] = {}
+    vol_map: dict[str, float] = {}
+    depth_map: dict[str, float] = {}
+    order = np.lexsort((slot_id, codes))
+    c_s = codes[order]
+    mp_s = mid_pre[order]
+    mc_s = mid_1456[order]
+    t3_s = turnover_3m[order]
+    n = len(c_s)
+    i = 0
+    while i < n:
+        c = str(c_s[i])
+        j = i + 1
+        while j < n and c_s[j] == c:
+            j += 1
+        # 收盘盯市价优先取 close_1456 mid，缺失则取日内最后有效 pre_mid
+        mc_fin = mc_s[i:j][np.isfinite(mc_s[i:j]) & (mc_s[i:j] > 0.0)]
+        mp_fin = mp_s[i:j][np.isfinite(mp_s[i:j]) & (mp_s[i:j] > 0.0)]
+        if len(mc_fin):
+            close_map[c] = float(mc_fin[-1])
+        elif len(mp_fin):
+            close_map[c] = float(mp_fin[-1])
+        t3_fin = t3_s[i:j][np.isfinite(t3_s[i:j]) & (t3_s[i:j] > 0.0)]
+        if len(t3_fin):
+            med_t3 = float(np.median(t3_fin))
+            t3m_map[c] = med_t3
+            # 保守盘口深度代理：无原生 RMB L10 深度列时取 3m 成交额中位数 0.5x，并封顶于 400k 防止高估
+            depth_map[c] = float(min(400_000.0, max(20_000.0, 0.5 * med_t3)))
+        if len(mp_fin) >= 2:
+            lo = float(np.min(mp_fin))
+            hi = float(np.max(mp_fin))
+            vol_map[c] = float((hi - lo) / max(lo, 1e-4) * 1e4)
+        else:
+            vol_map[c] = 100.0
+        i = j
+    return close_map, t3m_map, vol_map, depth_map
+
+
+def _join_l2_by_code_slot(
+    snap_codes: np.ndarray,
+    snap_slot: np.ndarray,
+    snap_is_grid: np.ndarray,
+    l2_tbl: pa.Table,
+) -> tuple[np.ndarray, np.ndarray]:
+    """严格按 (code, slot_id) 连接 L2 截点前 60s 特征，保留原生 np.nan 与 l2_pre60s_valid_mask。"""
+    n = len(snap_codes)
+    l2_mat = np.full((n, len(CUTOFF_L2_FEATURE_COLS)), np.nan, dtype=np.float32)
+    vm_out = np.zeros(n, dtype=np.float32)
+    if l2_tbl.num_rows == 0 or n == 0:
+        return l2_mat, vm_out
+    lc = [_norm_code6(c) for c in l2_tbl["code"].to_pylist()]
+    ls = l2_tbl["slot_id"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
+    lv = l2_tbl["valid_mask"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+    lcols = [l2_tbl[c].to_numpy(zero_copy_only=False).astype(np.float32, copy=False) for c in CUTOFF_L2_FEATURE_COLS]
+    lut: dict[tuple[str, int], int] = {}
+    for r_i, (cv, sv) in enumerate(zip(lc, ls.tolist())):
+        lut[(cv, sv)] = r_i
+    for i in range(n):
+        if not snap_is_grid[i]:
+            continue
+        ri = lut.get((str(snap_codes[i]), int(snap_slot[i])))
+        if ri is None:
+            continue
+        if float(lv[ri]) > 0.0:
+            vm_out[i] = 1.0
+            for j, arr in enumerate(lcols):
+                v = arr[ri]
+                l2_mat[i, j] = v if np.isfinite(v) else np.nan
+    return l2_mat, vm_out
+
+
+def load_market_panel_compact(
+    *,
+    market: str,
+    dates: Sequence[str],
+    admitted_track_a_cols: Sequence[str],
+    registry: FeaturePluginRegistry,
+    s3: LargeObjectNativeS3,
+    catalog: DevSealedCatalog,
+    horizons: Sequence[str] = ("60m", "15m"),
+    spot_check_minute_align: bool = True,
+) -> MarketPanelBundle:
+    """物理隔离加载单市场 (XSHE 或 XSHG) 全量或子期紧凑 float32 面板包。"""
+    mkt = str(market).strip().upper()
+    if mkt not in ("XSHE", "XSHG"):
+        raise ValueError(f"未知市场: {market!r}")
+    dates_sorted = tuple(validate_iso_date(str(d)) for d in dates)
+    if any(d > DEV_MAX_DATE for d in dates_sorted):
+        raise CausalLeakageError("load_market_panel_compact 拒绝 > 2025-09-30 日期")
+    date_to_idx = {d: i for i, d in enumerate(dates_sorted)}
+
+    # 识别 Track A 48 列来自哪张表
+    w3_d_key = f"{S3_W3_TRACK_A}/daily_priors_w3_{mkt.lower()}.parquet"
+    w3_r_key = f"{S3_W3_TRACK_A_RAW130_V2}/daily_raw130_w3_{mkt.lower()}.parquet"
+    w3_m_prefix = f"{S3_W3_TRACK_A}/minute_features_w3_{mkt.lower()}"
+
+    admitted_set = set(admitted_track_a_cols)
+    # 探测 Track A 三表实际列名
+    probe_day = dates_sorted[0]
+    w3_d_cols_all = [
+        "beta_20d_mkt", "beta_h_3m", "beta_h_5m", "beta_h_15m", "beta_h_30m", "beta_h_60m", "beta_h_session_end",
+        "overnight_gap_barra_resid_bp",
+        "w3_d130_activity_attention_grain_t1", "w3_d130_capacity_float_tick_t1",
+        "w3_d130_prev_path_limit_vol_t1", "w3_d130_prev_closeauc_conc_t1",
+        "w3_d130_regime_reopen_age_t1", "w3_d130_auction_imb_rev_0925",
+        "w3_d130_tplusone_gainmass_0935", "w3_d130_etf_lead_pressure_0935",
+        "w3_d130_ind_liqcommon_0935", "w3_d130_mkt_stress_x_stock_vol_0935",
+    ]
+    w3_d_alpha_cols = [c for c in w3_d_cols_all if c in admitted_set or c == "overnight_gap_barra_resid_bp"]
+    w3_d_load_cols = list(dict.fromkeys(["beta_20d_mkt", "beta_h_5m", "beta_h_15m", "beta_h_60m", *w3_d_alpha_cols]))
+    w3_raw_alpha_cols = sorted(c for c in admitted_set if c.startswith("w3_raw130_"))
+    w3_m_alpha_cols = [c for c in W3_MINUTE_PLUGIN_COLS if c in admitted_set]
+
+    lut_w3_d = _CompactDailyLookup(s3, catalog, w3_d_key, w3_d_load_cols, date_to_idx)
+    lut_w3_r = _CompactDailyLookup(s3, catalog, w3_r_key, w3_raw_alpha_cols, date_to_idx) if w3_raw_alpha_cols else None
+
+    if mkt == "XSHE":
+        w2_d_alpha_cols = [c for c in BRIDGE_DAILY_ALPHA_COLS if c != "morning_szse344_prior_score_decayed" and c != "overnight_gap_barra_resid_bp"]
+        lut_w2_d = _CompactDailyLookup(s3, catalog, f"{S3_W2_XSHE_BRIDGE}/daily_priors.parquet", w2_d_alpha_cols, date_to_idx)
+        w2_m_cols = [*BRIDGE_MINUTE_STOCK_COLS, *BRIDGE_MINUTE_FUTURES_COLS]
+        base_snap_cols = [*BASE_SNAPSHOT_V2_COLS, *AUCTION_TWO_SEG_COLS, *ETF_159_LEAD_COLS]
+    else:
+        w2_d_alpha_cols = []
+        lut_w2_d = None
+        w2_m_cols = []
+        base_snap_cols = list(CAUSAL_SNAPSHOT_FEATURE_COLS)
+
+    # 最终统一特征列顺序（包含 l2_pre60s_* 与显式 l2_pre60s_valid_mask）
+    feature_names: list[str] = [
+        *base_snap_cols,
+        *CUTOFF_L2_FEATURE_COLS,
+        L2_PRE60S_VALID_MASK_COL,
+        *w2_d_alpha_cols,
+        *w2_m_cols,
+        *w3_d_alpha_cols,
+        *w3_raw_alpha_cols,
+        *w3_m_alpha_cols,
+    ]
+    # 去重保序
+    feature_names = list(dict.fromkeys(feature_names))
+    daily_gate_cols = list(dict.fromkeys([*w2_d_alpha_cols, *w3_d_alpha_cols, *w3_raw_alpha_cols]))
+
+    # 预验：所有列均已在权威 registry 登记
+    for col in feature_names:
+        _ = registry.unlock_clock_of(col)
+
+    chunks_X: list[np.ndarray] = []
+    chunks_vm: list[np.ndarray] = []
+    chunks_d: list[np.ndarray] = []
+    chunks_c_str: list[np.ndarray] = []
+    chunks_b: list[np.ndarray] = []
+    chunks_sl: list[np.ndarray] = []
+    chunks_tk: list[np.ndarray] = []
+    chunks_dec: list[np.ndarray] = []
+    chunks_sf: list[np.ndarray] = []
+    chunks_pb: list[np.ndarray] = []
+    chunks_pa: list[np.ndarray] = []
+    chunks_lp: list[np.ndarray] = []
+    chunks_t1: list[np.ndarray] = []
+    chunks_t3: list[np.ndarray] = []
+    chunks_evwap: list[np.ndarray] = []
+    chunks_evol: list[np.ndarray] = []
+    chunks_enbid: list[np.ndarray] = []
+    chunks_enask: list[np.ndarray] = []
+    chunks_esbuy: list[np.ndarray] = []
+    chunks_essell: list[np.ndarray] = []
+    chunks_b20: list[np.ndarray] = []
+    chunks_bh: dict[str, list[np.ndarray]] = {h: [] for h in horizons}
+    chunks_exit: dict[str, dict[str, list[np.ndarray]]] = {
+        h: {k: [] for k in ("bid1", "ask1", "vwap_1m", "next_bid1", "next_ask1", "buy_locked", "sell_locked", "exit_at_ns")}
+        for h in horizons
+    }
+
+    daily_close_marks: dict[str, dict[str, float]] = {}
+    daily_turnover_3m: dict[str, dict[str, float]] = {}
+    daily_vol_bp: dict[str, dict[str, float]] = {}
+    daily_depth_proxy: dict[str, dict[str, float]] = {}
+
+    w3_min_hits = 0
+    w3_min_misses = 0
+    w2_min_hits = 0
+    w3_spot_checks = 0
+    unlock_masked_totals: dict[str, int] = {}
+    missing_days: list[str] = []
+
+    snap_prefix = S3_XSHE_SNAP_V2 if mkt == "XSHE" else S3_XSHG_SNAP_V1
+    l2_prefix = S3_XSHE_L2_V2 if mkt == "XSHE" else S3_XSHG_L2_V2
+
+    for di, d_str in enumerate(dates_sorted):
+        snap_raw = s3.get_large(f"{snap_prefix}/{d_str}.parquet", missing=True)
+        if snap_raw is None:
+            missing_days.append(d_str)
+            continue
+        snap_tbl = catalog.read_parquet_bytes(
+            snap_raw,
+            partition_date=d_str,
+            source_label=f"{snap_prefix}/{d_str}.parquet",
+            date_col="date",
+        )
+        del snap_raw
+        n = snap_tbl.num_rows
+        if n == 0:
+            continue
+
+        codes = np.asarray([_norm_code6(c) for c in snap_tbl["code"].to_pylist()], dtype=object)
+        mb = snap_tbl["market_board"].to_numpy(zero_copy_only=False).astype(np.uint8, copy=False)
+        tk = snap_tbl["trigger_kind"].to_numpy(zero_copy_only=False).astype(np.uint8, copy=False)
+        sl = snap_tbl["slot_id"].to_numpy(zero_copy_only=False).astype(np.uint8, copy=False)
+        sf = snap_tbl["state_flags"].to_numpy(zero_copy_only=False).astype(np.uint8, copy=False)
+        elf = snap_tbl["exit_lock_flags"].to_numpy(zero_copy_only=False).astype(np.uint32, copy=False)
+        dec = snap_tbl["decision_at_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
+        pb = snap_tbl["pre_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+        pa_q = snap_tbl["pre_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+        lp = snap_tbl["last_price"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+        t1 = snap_tbl["turnover_1m_rmb"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+        t3 = snap_tbl["turnover_3m_rmb"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+        evwap = snap_tbl["entry_1m_vwap"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+        evol = snap_tbl["entry_1m_volume"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+        c1456_b = snap_tbl["close_1456_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+        c1456_a = snap_tbl["close_1456_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+
+        if mkt == "XSHE":
+            enbid = snap_tbl["entry_next_snap_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+            enask = snap_tbl["entry_next_snap_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+            esbuy = snap_tbl["entry_buy_sweep_extra_bp"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+            essell = snap_tbl["entry_sell_sweep_extra_bp"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+        else:
+            enbid = np.full(n, np.nan, dtype=np.float32)
+            enask = np.full(n, np.nan, dtype=np.float32)
+            esbuy = np.full(n, np.nan, dtype=np.float32)
+            essell = np.full(n, np.nan, dtype=np.float32)
+
+        cm, t3m, vm_d, dp_d = _extract_day_close_and_stats(codes, sl, pb, pa_q, lp, c1456_b, c1456_a, t3)
+        daily_close_marks[d_str] = cm
+        daily_turnover_3m[d_str] = t3m
+        daily_vol_bp[d_str] = vm_d
+        daily_depth_proxy[d_str] = dp_d
+
+        # 基础快照列
+        base_mat = np.column_stack(
+            [snap_tbl[c].to_numpy(zero_copy_only=False).astype(np.float32, copy=False) for c in base_snap_cols]
+        )
+
+        # L2 截点前 60s（严格保留 np.nan 与 l2_pre60s_valid_mask）
+        l2_raw = s3.get_large(f"{l2_prefix}/{d_str}.parquet", missing=True)
+        if l2_raw is not None:
+            l2_tbl = catalog.read_parquet_bytes(
+                l2_raw,
+                columns=["date", "code", "slot_id", "valid_mask", *CUTOFF_L2_FEATURE_COLS],
+                partition_date=d_str,
+                source_label=f"{l2_prefix}/{d_str}.parquet",
+                date_col="date",
+            )
+            del l2_raw
+            l2_mat, l2_vm = _join_l2_by_code_slot(codes, sl, tk == 0, l2_tbl)
+            del l2_tbl
+        else:
+            l2_mat = np.full((n, len(CUTOFF_L2_FEATURE_COLS)), np.nan, dtype=np.float32)
+            l2_vm = np.zeros(n, dtype=np.float32)
+
+        # Wave 2 桥接（仅 XSHE）
+        blocks_d: dict[str, np.ndarray] = {}
+        for j, c in enumerate(base_snap_cols):
+            blocks_d[c] = base_mat[:, j]
+        for j, c in enumerate(CUTOFF_L2_FEATURE_COLS):
+            blocks_d[c] = l2_mat[:, j]
+        blocks_d[L2_PRE60S_VALID_MASK_COL] = l2_vm
+
+        if mkt == "XSHE" and lut_w2_d is not None:
+            w2d_mat = lut_w2_d.lookup_day(di, codes)
+            for j, c in enumerate(w2_d_alpha_cols):
+                blocks_d[c] = w2d_mat[:, j]
+            w2m_raw = s3.get_large(f"{S3_W2_XSHE_BRIDGE}/minute_features/{d_str}.parquet", missing=True)
+            if w2m_raw is not None:
+                w2m_tbl = catalog.read_parquet_bytes(
+                    w2m_raw,
+                    columns=["date", "code", "bar_end_ns", "fut_avail_ns", *w2_m_cols],
+                    partition_date=d_str,
+                    source_label=f"{S3_W2_XSHE_BRIDGE}/minute_features/{d_str}.parquet",
+                    date_col="date",
+                )
+                del w2m_raw
+                w2m_mat, _, _, st_w2m = _vectorized_align_minute_table(
+                    dec_codes=codes, dec_ns=dec, dec_is_grid=(tk == 0),
+                    min_table=w2m_tbl, feat_cols=w2_m_cols, day_str=d_str,
+                    spot_check_fn_enabled=False,
+                )
+                w2_min_hits += int(st_w2m["hit_rows"])
+                del w2m_tbl
+                for j, c in enumerate(w2_m_cols):
+                    blocks_d[c] = w2m_mat[:, j]
+            else:
+                for c in w2_m_cols:
+                    blocks_d[c] = np.full(n, np.nan, dtype=np.float32)
+
+        # Wave 3 Track A daily priors + beta_h_*
+        w3d_mat = lut_w3_d.lookup_day(di, codes)
+        w3d_idx = {c: j for j, c in enumerate(w3_d_load_cols)}
+        for c in w3_d_alpha_cols:
+            blocks_d[c] = w3d_mat[:, w3d_idx[c]]
+        b20_col = w3d_mat[:, w3d_idx["beta_20d_mkt"]]
+        chunks_b20.append(np.where(np.isfinite(b20_col), b20_col, np.float32(1.0)))
+        for h in horizons:
+            b_name = f"beta_h_{h}"
+            bv = w3d_mat[:, w3d_idx[b_name]] if b_name in w3d_idx else b20_col
+            chunks_bh[h].append(np.where(np.isfinite(bv), bv, np.float32(1.0)))
+
+        # Wave 3 Track A v2 raw130 sidecar
+        if lut_w3_r is not None and w3_raw_alpha_cols:
+            w3r_mat = lut_w3_r.lookup_day(di, codes)
+            for j, c in enumerate(w3_raw_alpha_cols):
+                blocks_d[c] = w3r_mat[:, j]
+
+        # Wave 3 Track A minute features（严格对齐 + fut_avail_ns - 60s 硬闸）
+        if w3_m_alpha_cols:
+            w3m_raw = s3.get_large(f"{w3_m_prefix}/{d_str}.parquet", missing=True)
+            if w3m_raw is not None:
+                w3m_tbl = catalog.read_parquet_bytes(
+                    w3m_raw,
+                    columns=["date", "code", "bar_end_ns", "fut_avail_ns", *w3_m_alpha_cols],
+                    partition_date=d_str,
+                    source_label=f"{w3_m_prefix}/{d_str}.parquet",
+                    date_col="date",
+                )
+                del w3m_raw
+                w3m_mat, _, _, st_w3m = _vectorized_align_minute_table(
+                    dec_codes=codes, dec_ns=dec, dec_is_grid=(tk == 0),
+                    min_table=w3m_tbl, feat_cols=w3_m_alpha_cols, day_str=d_str,
+                    spot_check_fn_enabled=(spot_check_minute_align and (di % 20 == 0 or di < 4)),
+                )
+                w3_min_hits += int(st_w3m["hit_rows"])
+                w3_min_misses += int(st_w3m["miss_rows"])
+                if st_w3m["spot_checked"]:
+                    w3_spot_checks += 1
+                del w3m_tbl
+                for j, c in enumerate(w3_m_alpha_cols):
+                    blocks_d[c] = w3m_mat[:, j]
+            else:
+                for c in w3_m_alpha_cols:
+                    blocks_d[c] = np.full(n, np.nan, dtype=np.float32)
+
+        # 对全部日频先验与 raw130 特征即时施加权威解锁时钟硬闸（保持原生 float32 NaN）
+        X_day = np.column_stack([blocks_d[c] for c in feature_names]).astype(np.float32, copy=False)
+        X_day, m_cnt = registry.apply_unlock_clock_gate(X_day, feature_names, decision_at_ns=dec, copy=False)
+        for ck, cv in m_cnt.items():
+            unlock_masked_totals[ck] = unlock_masked_totals.get(ck, 0) + int(cv)
+
+        # 提取目标期限退出数据
+        for h in horizons:
+            if mkt == "XSHE":
+                hi = HORIZON_NAMES_V2.index(h)
+                chunks_exit[h]["bid1"].append(snap_tbl[f"exit_{h}_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                chunks_exit[h]["ask1"].append(snap_tbl[f"exit_{h}_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                chunks_exit[h]["vwap_1m"].append(snap_tbl[f"exit_{h}_vwap_1m"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                chunks_exit[h]["next_bid1"].append(snap_tbl[f"exit_{h}_next_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                chunks_exit[h]["next_ask1"].append(snap_tbl[f"exit_{h}_next_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                b_lck = ((elf & exit_1m_buy_bit(hi)) != 0) | ((elf & exit_next_buy_bit(hi)) != 0)
+                s_lck = ((elf & exit_1m_sell_bit(hi)) != 0) | ((elf & exit_next_sell_bit(hi)) != 0)
+                chunks_exit[h]["buy_locked"].append(b_lck)
+                chunks_exit[h]["sell_locked"].append(s_lck)
+                chunks_exit[h]["exit_at_ns"].append(np.asarray(exit_decision_ns_v2(dec, hi), dtype=np.int64))
+            else:
+                if h not in HORIZON_NAMES:
+                    raise ValueError(f"XSHG Snap v1 不含期限 {h!r}（仅支持 {HORIZON_NAMES}）")
+                hi = HORIZON_NAMES.index(h)
+                chunks_exit[h]["bid1"].append(snap_tbl[f"exit_{h}_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                chunks_exit[h]["ask1"].append(snap_tbl[f"exit_{h}_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                chunks_exit[h]["vwap_1m"].append(snap_tbl[f"exit_{h}_vwap_1m"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                chunks_exit[h]["next_bid1"].append(np.full(n, np.nan, dtype=np.float32))
+                chunks_exit[h]["next_ask1"].append(np.full(n, np.nan, dtype=np.float32))
+                b_lck = (elf & (1 << (2 * hi))) != 0
+                s_lck = (elf & (1 << (2 * hi + 1))) != 0
+                chunks_exit[h]["buy_locked"].append(b_lck)
+                chunks_exit[h]["sell_locked"].append(s_lck)
+                chunks_exit[h]["exit_at_ns"].append(np.asarray(exit_decision_ns_v1(dec, hi), dtype=np.int64))
+
+        chunks_X.append(X_day)
+        chunks_vm.append(l2_vm)
+        chunks_d.append(np.full(n, di, dtype=np.int32))
+        chunks_c_str.append(codes)
+        chunks_b.append(mb)
+        chunks_sl.append(sl)
+        chunks_tk.append(tk)
+        chunks_dec.append(dec)
+        chunks_sf.append(sf)
+        chunks_pb.append(pb)
+        chunks_pa.append(pa_q)
+        chunks_lp.append(lp)
+        chunks_t1.append(t1)
+        chunks_t3.append(t3)
+        chunks_evwap.append(evwap)
+        chunks_evol.append(evol)
+        chunks_enbid.append(enbid)
+        chunks_enask.append(enask)
+        chunks_esbuy.append(esbuy)
+        chunks_essell.append(essell)
+        del snap_tbl
+
+    if not chunks_X:
+        raise RuntimeError(f"市场 {mkt} 未加载到任何面板行")
+
+    all_c_str = np.concatenate(chunks_c_str)
+    codes_vocab = tuple(sorted(set(all_c_str.tolist())))
+    c_to_id = {c: i for i, c in enumerate(codes_vocab)}
+    code_id = np.fromiter((c_to_id[c] for c in all_c_str), dtype=np.int32, count=len(all_c_str))
+    del all_c_str, chunks_c_str
+
+    total_rows_x = sum(arr.shape[0] for arr in chunks_X)
+    n_feat_x = len(feature_names)
+    X = np.empty((total_rows_x, n_feat_x), dtype=np.float32)
+    cursor_x = 0
+    for i_x in range(len(chunks_X)):
+        blk = chunks_X[i_x]
+        m_x = blk.shape[0]
+        X[cursor_x:cursor_x + m_x] = blk
+        cursor_x += m_x
+        chunks_X[i_x] = None  # type: ignore[call-overload]
+    del chunks_X
+    all_vm = np.concatenate(chunks_vm)
+    all_tk = np.concatenate(chunks_tk)
+    del chunks_vm, chunks_tk
+    grid_mask_all = all_tk == 0
+    f_idx = {c: i for i, c in enumerate(feature_names)}
+    exit_data_by_horizon = {
+        h: {k: np.concatenate(vs) for k, vs in d.items()} for h, d in chunks_exit.items()
+    }
+    return MarketPanelBundle(
+        market=mkt,
+        dates=dates_sorted,
+        feature_names=tuple(feature_names),
+        X=X,
+        l2_valid_mask=all_vm,
+        day_idx=np.concatenate(chunks_d),
+        code_id=code_id,
+        codes_vocab=codes_vocab,
+        board_code=np.concatenate(chunks_b),
+        slot_id=np.concatenate(chunks_sl),
+        trigger_kind=all_tk,
+        decision_at_ns=np.concatenate(chunks_dec),
+        state_flags=np.concatenate(chunks_sf),
+        pre_bid1=np.concatenate(chunks_pb),
+        pre_ask1=np.concatenate(chunks_pa),
+        last_price=np.concatenate(chunks_lp),
+        turnover_1m_rmb=np.concatenate(chunks_t1),
+        turnover_3m_rmb=np.concatenate(chunks_t3),
+        entry_1m_vwap=np.concatenate(chunks_evwap),
+        entry_1m_volume=np.concatenate(chunks_evol),
+        entry_next_snap_bid1=np.concatenate(chunks_enbid),
+        entry_next_snap_ask1=np.concatenate(chunks_enask),
+        entry_buy_sweep_extra_bp=np.concatenate(chunks_esbuy),
+        entry_sell_sweep_extra_bp=np.concatenate(chunks_essell),
+        spread_bp=X[:, f_idx["snap_spread_bp"]].copy(),
+        snap_l10_imb=X[:, f_idx["snap_l10_imb"]].copy(),
+        snap_flow_signed_15s=X[:, f_idx["snap_flow_signed_15s"]].copy(),
+        snap_flow_signed_60s=X[:, f_idx["snap_flow_signed_60s"]].copy(),
+        snap_book_slope_buy=X[:, f_idx["snap_book_slope_buy"]].copy(),
+        snap_book_slope_sell=X[:, f_idx["snap_book_slope_sell"]].copy(),
+        dist_to_limit_up_bp=X[:, f_idx["dist_to_limit_up_bp"]].copy(),
+        dist_to_limit_down_bp=X[:, f_idx["dist_to_limit_down_bp"]].copy(),
+        beta_20d_mkt=np.concatenate(chunks_b20),
+        beta_h_by_horizon={h: np.concatenate(vs) for h, vs in chunks_bh.items()},
+        exit_data_by_horizon=exit_data_by_horizon,
+        daily_close_marks=daily_close_marks,
+        daily_turnover_3m=daily_turnover_3m,
+        daily_vol_bp=daily_vol_bp,
+        daily_depth_proxy_rmb=daily_depth_proxy,
+        audit={
+            "market": mkt,
+            "n_rows": int(X.shape[0]),
+            "n_features": int(X.shape[1]),
+            "n_days_loaded": len(dates_sorted) - len(missing_days),
+            "missing_days": missing_days,
+            "n_codes": len(codes_vocab),
+            "w3_minute_hit_rows": int(w3_min_hits),
+            "w3_minute_miss_rows": int(w3_min_misses),
+            "w3_minute_spot_checks_passed": int(w3_spot_checks),
+            "w2_minute_hit_rows": int(w2_min_hits),
+            "grid_rows": int(np.count_nonzero(grid_mask_all)),
+            "wakeup_rows": int(np.count_nonzero(~grid_mask_all)),
+            "l2_valid_rate_grid": float(np.mean(all_vm[grid_mask_all])) if np.any(grid_mask_all) else 0.0,
+            "unlock_gate_masked_totals": unlock_masked_totals,
+            "database_queries": 0,
+        },
+    )
+
+
+def load_pit_index_memberships(
+    *,
+    s3: LargeObjectNativeS3,
+    catalog: DevSealedCatalog,
+    max_date: str = DEV_MAX_DATE,
+) -> dict[str, Any]:
+    """加载 <= max_date 的 PIT CSI300/CSI500/CSI1000/CSI2000 成分股与 CSI2000 权重。"""
+    max_d = validate_iso_date(max_date)
+    raw_p3 = s3.get_large(S3_PRIOR_300_2000_JSON, missing=False)
+    assert raw_p3 is not None
+    doc_p3 = json.loads(raw_p3.decode("utf-8"))
+    csi300_by_snap: dict[str, set[str]] = {}
+    csi2000_by_snap: dict[str, set[str]] = {}
+    for snap_d, payload in doc_p3.get("sets", {}).items():
+        sd = _norm_date10(snap_d)
+        if sd > max_d:
+            continue
+        csi300_by_snap[sd] = {_norm_code6(c) for c in payload.get("csi300", ())}
+        csi2000_by_snap[sd] = {_norm_code6(c) for c in payload.get("csi2000", ())}
+
+    # 加载 zz500 / zz1000（严格跳过 > max_d 分区）
+    def _load_zz(index_tag: str) -> dict[str, set[str]]:
+        out_map: dict[str, set[str]] = {}
+        for yr in ("2023", "2024", "2025"):
+            yr_pref = f"{S3_RQ_COMPONENTS_PREFIX}/index={index_tag}/year={yr}/"
+            _f, m_dirs, _t = s3.list_level(yr_pref, limit=50)
+            for md in sorted(m_dirs):
+                m_str = Path(md.rstrip("/")).name.replace("month=", "")
+                ym = f"{yr}-{int(m_str):02d}"
+                if ym > max_d[:7]:
+                    continue
+                files, _d2, _t2 = s3.list_level(md, limit=20)
+                for fk in sorted(files):
+                    if not fk.endswith(".parquet"):
+                        continue
+                    fb = s3.get_large(fk, missing=True)
+                    if fb is None:
+                        continue
+                    tbl = catalog.read_parquet_bytes(
+                        fb,
+                        columns=["date", "code"],
+                        source_label=fk,
+                        date_col="date",
+                    )
+                    del fb
+                    if tbl.num_rows == 0:
+                        continue
+                    d_vals = [_norm_date10(x) for x in tbl["date"].to_pylist()]
+                    c_vals = [_norm_code6(x) for x in tbl["code"].to_pylist()]
+                    for dv, cv in zip(d_vals, c_vals):
+                        if dv <= max_d:
+                            out_map.setdefault(dv, set()).add(cv)
+        return out_map
+
+    csi500_by_snap = _load_zz("zz500")
+    csi1000_by_snap = _load_zz("zz1000")
+
+    # CSI2000 月度权重（仅 <= max_d）
+    w_files, _wd, _wt = s3.list_level(S3_CSI2000_WEIGHTS_PREFIX + "/", limit=100)
+    csi2000_weights_by_ym: dict[str, dict[str, float]] = {}
+    for fk in sorted(w_files):
+        if not fk.endswith(".parquet"):
+            continue
+        ym = Path(fk).stem
+        if len(ym) == 7 and ym > max_d[:7]:
+            continue
+        fb = s3.get_large(fk, missing=True)
+        if fb is None:
+            continue
+        tbl = catalog.read_parquet_bytes(
+            fb,
+            columns=["date", "code", "weight"],
+            source_label=fk,
+            date_col="date",
+        )
+        del fb
+        w_map: dict[str, float] = {}
+        for cv, wv in zip(tbl["code"].to_pylist(), tbl["weight"].to_pylist()):
+            if wv is not None and math.isfinite(float(wv)) and float(wv) > 0.0:
+                w_map[_norm_code6(cv)] = float(wv)
+        if w_map:
+            csi2000_weights_by_ym[ym] = w_map
+
+    return {
+        "csi300_by_snap": csi300_by_snap,
+        "csi500_by_snap": csi500_by_snap,
+        "csi1000_by_snap": csi1000_by_snap,
+        "csi2000_by_snap": csi2000_by_snap,
+        "csi2000_weights_by_ym": csi2000_weights_by_ym,
+    }
+
+
+def _latest_before(snap_map: Mapping[str, Any], as_of_date: str) -> tuple[str | None, Any]:
+    cands = [k for k in snap_map if k < as_of_date]
+    if not cands:
+        cands = [k for k in snap_map if k <= as_of_date]
+    if not cands:
+        return None, None
+    best = max(cands)
+    return best, snap_map[best]
+
+
+def resolve_native_pool_for_date(
+    code: str,
+    as_of_date: str,
+    pit_members: Mapping[str, Any],
+) -> str:
+    """严格用 < as_of_date 最新 PIT 成分归属原生池标签。"""
+    _, s300 = _latest_before(pit_members["csi300_by_snap"], as_of_date)
+    if s300 and code in s300:
+        return "CSI300"
+    _, s500 = _latest_before(pit_members["csi500_by_snap"], as_of_date)
+    if s500 and code in s500:
+        return "CSI500"
+    _, s1000 = _latest_before(pit_members["csi1000_by_snap"], as_of_date)
+    if s1000 and code in s1000:
+        return "CSI1000"
+    _, s2000 = _latest_before(pit_members["csi2000_by_snap"], as_of_date)
+    if s2000 and code in s2000:
+        return "CSI2000"
+    return "NON_INDEX_LIQUID"
+
+
+def load_dominant_futures_and_intraday(
+    *,
+    s3: LargeObjectNativeS3,
+    catalog: DevSealedCatalog,
+    cache_dir: str | Path,
+    dates: Sequence[str],
+    max_date: str = DEV_MAX_DATE,
+) -> dict[str, Any]:
+    """物理截断 futures daily.parquet (<=2025-09-30)，按 T-1 最大持仓量选主力并读取日内 1m 期指行情。"""
+    max_d = validate_iso_date(max_date)
+    c_dir = Path(cache_dir)
+    c_dir.mkdir(parents=True, exist_ok=True)
+    trunc_path = c_dir / "futures_daily_dev.parquet"
+    if not trunc_path.is_file():
+        man_raw = s3.get_large(f"{S3_FUTURES_ROOT}/TRANSFER_MANIFEST.json", missing=False)
+        assert man_raw is not None
+        man = json.loads(man_raw.decode("utf-8"))
+        daily_entry = next(f for f in man["files"] if f["path"] == "daily.parquet")
+        raw_daily = s3.get_large(f"{S3_FUTURES_ROOT}/daily.parquet", missing=False)
+        assert raw_daily is not None
+        materialize_truncated_parquet_slice(
+            raw_daily,
+            source_sha256=daily_entry["sha256"],
+            out_path=trunc_path,
+            date_col="date",
+            max_date=max_d,
+        )
+        del raw_daily
+
+    # 只读回读物理截断后的切片
+    ftbl = catalog.read_parquet(
+        str(trunc_path),
+        columns=["rq_code", "date", "close", "open_interest"],
+        date_col="date",
+    )
+    rq_codes = [str(x).strip() for x in ftbl["rq_code"].to_pylist()]
+    f_dates = [_norm_date10(x) for x in ftbl["date"].to_pylist()]
+    f_close = ftbl["close"].to_numpy(zero_copy_only=False).astype(np.float64, copy=False)
+    f_oi = ftbl["open_interest"].to_numpy(zero_copy_only=False).astype(np.float64, copy=False)
+
+    # (family, date) -> [(oi, rq_code, close)] 和 (rq_code, date) -> close
+    close_by_cd: dict[tuple[str, str], float] = {}
+    oi_by_fd: dict[tuple[str, str], list[tuple[float, str, float]]] = {}
+    for rc, ds, cl, oi in zip(rq_codes, f_dates, f_close.tolist(), f_oi.tolist()):
+        fam = rc[:2].upper()
+        if fam not in ("IF", "IC", "IM"):
+            continue
+        if not (math.isfinite(cl) and cl > 0.0):
+            continue
+        close_by_cd[(rc, ds)] = cl
+        oi_v = oi if math.isfinite(oi) else 0.0
+        oi_by_fd.setdefault((fam, ds), []).append((oi_v, rc, cl))
+
+    all_fut_days = sorted({d for (_f, d) in oi_by_fd})
+    dates_set = set(dates)
+    dom_contract: dict[tuple[str, str], str] = {}
+    chained_daily_marks: dict[str, dict[str, float]] = {}
+    level: dict[str, float] = {"IF": 3800.0, "IC": 5500.0, "IM": 5800.0}
+    prev_day: str | None = None
+    for ds in all_fut_days:
+        if prev_day is not None:
+            day_m: dict[str, float] = {}
+            for fam in ("IF", "IC", "IM"):
+                # 严格按 T-1 最大持仓量选择当日主力合约（零前视！）
+                prev_cands = oi_by_fd.get((fam, prev_day), [])
+                if not prev_cands:
+                    day_m[fam] = level[fam]
+                    continue
+                _, chosen_rc, prev_cl = max(prev_cands, key=lambda x: (x[0], x[1]))
+                dom_contract[(fam, ds)] = chosen_rc
+                cur_cl = close_by_cd.get((chosen_rc, ds))
+                if cur_cl is not None and prev_cl > 0.0:
+                    level[fam] = level[fam] * (cur_cl / prev_cl)
+                day_m[fam] = level[fam]
+            if ds in dates_set:
+                chained_daily_marks[ds] = day_m
+        prev_day = ds
+
+    # 加载当日主力合约日内 1m 收盘序列（用于 MarketDriftHead +5s/-60s 特征与 ARCH4 动态对冲）
+    intraday_marks: dict[tuple[str, int], dict[str, float]] = {}
+    intraday_1m_series: dict[str, dict[str, tuple[np.ndarray, np.ndarray]]] = {}  # date -> fam -> (bar_end_ns, close)
+    for ds in dates:
+        if ds > max_d:
+            raise CausalLeakageError(f"futures minute 日期越界: {ds}")
+        needed = {fam: dom_contract.get((fam, ds)) for fam in ("IF", "IC", "IM")}
+        if not any(needed.values()):
+            continue
+        raw_m = s3.get_large(f"{S3_FUTURES_ROOT}/minute/reused/{ds}.parquet", missing=True)
+        src_used = "reused"
+        if raw_m is None:
+            raw_m = s3.get_large(f"{S3_FUTURES_ROOT}/minute/new/{ds}.parquet", missing=True)
+            src_used = "new"
+        if raw_m is None:
+            continue
+        mtbl = catalog.read_parquet_bytes(
+            raw_m,
+            columns=["rq_code", "date", "timestamp", "close"],
+            partition_date=ds,
+            source_label=f"{S3_FUTURES_ROOT}/minute/{src_used}/{ds}.parquet",
+            date_col="date",
+        )
+        del raw_m
+        rc_m = [str(x).strip() for x in mtbl["rq_code"].to_pylist()]
+        ts_m = mtbl["timestamp"].to_pylist()
+        cl_m = mtbl["close"].to_numpy(zero_copy_only=False).astype(np.float64, copy=False)
+        per_fam: dict[str, list[tuple[int, float]]] = {}
+        wanted_rc = {v: k for k, v in needed.items() if v is not None}
+        for rc, tv, cv in zip(rc_m, ts_m, cl_m.tolist()):
+            fam = wanted_rc.get(rc)
+            if fam is None or not (math.isfinite(cv) and cv > 0.0):
+                continue
+            # timestamp 转为当日纳秒
+            ns_local = (int(tv.hour) * 3600 + int(tv.minute) * 60 + int(tv.second)) * SECOND_NS
+            per_fam.setdefault(fam, []).append((ns_local, cv))
+        day_series: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+        for fam, pairs in per_fam.items():
+            pairs.sort(key=lambda x: x[0])
+            b_arr = np.asarray([p[0] for p in pairs], dtype=np.int64)
+            c_arr = np.asarray([p[1] for p in pairs], dtype=np.float64)
+            day_series[fam] = (b_arr, c_arr)
+            # 按每 5 分钟采样并额外保留关键尾盘时点供 Track D 动态对冲快速查表
+            for ns_l, cv in pairs:
+                if (ns_l % (5 * MINUTE_NS) == 0) or ns_l >= (14 * 60 + 50) * MINUTE_NS or ns_l <= (9 * 60 + 40) * MINUTE_NS:
+                    intraday_marks.setdefault((ds, ns_l), {})[fam] = cv
+        intraday_1m_series[ds] = day_series
+
+    return {
+        "daily_futures_marks": chained_daily_marks,
+        "intraday_futures_marks": intraday_marks,
+        "intraday_1m_series": intraday_1m_series,
+        "dominant_contracts_count": len(dom_contract),
+    }
+
+
+def compute_chained_spot_index_marks(
+    *,
+    dates: Sequence[str],
+    combined_close_marks: Mapping[str, Mapping[str, float]],
+    pit_members: Mapping[str, Any],
+) -> dict[str, dict[str, float]]:
+    """按 PIT CSI300/500/1000 成分股等权日度真实收盘收益连乘构建现货指数基准（供期指贴水分列拆账）。"""
+    levels: dict[str, float] = {"IF": 3800.0, "IC": 5500.0, "IM": 5800.0}
+    idx_map = {
+        "IF": "csi300_by_snap",
+        "IC": "csi500_by_snap",
+        "IM": "csi1000_by_snap",
+    }
+    out: dict[str, dict[str, float]] = {}
+    prev_d: str | None = None
+    for d in dates:
+        if prev_d is not None:
+            cm_prev = combined_close_marks.get(prev_d, {})
+            cm_cur = combined_close_marks.get(d, {})
+            for fam, snap_key in idx_map.items():
+                _, members = _latest_before(pit_members[snap_key], d)
+                if members:
+                    rets: list[float] = []
+                    for c in members:
+                        p0 = cm_prev.get(c)
+                        p1 = cm_cur.get(c)
+                        if p0 and p1 and p0 > 0.0 and p1 > 0.0:
+                            r = p1 / p0 - 1.0
+                            if -0.25 <= r <= 0.25:
+                                rets.append(r)
+                    if rets:
+                        levels[fam] *= (1.0 + float(np.mean(rets)))
+        out[d] = dict(levels)
+        prev_d = d
+    return out
+
+
+def build_pit_slice_weights(
+    *,
+    as_of_date: str,
+    dates_all: Sequence[str],
+    combined_close_marks: Mapping[str, Mapping[str, float]],
+    combined_turnover_3m: Mapping[str, Mapping[str, float]],
+    combined_vol_bp: Mapping[str, Mapping[str, float]],
+    combined_depth_rmb: Mapping[str, Mapping[str, float]],
+    pit_members: Mapping[str, Any],
+    code_meta: Mapping[str, Mapping[str, Any]],
+) -> tuple[dict[str, dict[str, float]], dict[str, str]]:
+    """严格用 < as_of_date 历史数据构建 7 大底仓切片权重（零预筛排除）。"""
+    prev_days = [d for d in dates_all if d < as_of_date]
+    if not prev_days:
+        prev_days = [as_of_date]
+    ref_day = prev_days[-1]
+    hist_20 = prev_days[-20:]
+    avail_codes = {
+        c for c, px in combined_close_marks.get(ref_day, {}).items()
+        if c in code_meta and math.isfinite(px) and px > 0.0
+    }
+
+    _, s300 = _latest_before(pit_members["csi300_by_snap"], as_of_date)
+    _, s500 = _latest_before(pit_members["csi500_by_snap"], as_of_date)
+    _, s1000 = _latest_before(pit_members["csi1000_by_snap"], as_of_date)
+    _, s2000 = _latest_before(pit_members["csi2000_by_snap"], as_of_date)
+    set300 = set(s300 or ()) & avail_codes
+    set500 = set(s500 or ()) & avail_codes
+    set1000 = set(s1000 or ()) & avail_codes
+    set2000 = set(s2000 or ()) & avail_codes
+    set1800 = set300 | set500 | set1000
+    all_idx = set1800 | set2000
+
+    def _equal_weights(cs: set[str]) -> dict[str, float]:
+        if not cs:
+            return {}
+        w = 1.0 / float(len(cs))
+        return {c: w for c in sorted(cs)}
+
+    # CSI2000 使用最新 <= T-1 月度真实权重（缺失回退等权）
+    _, w2000_raw = _latest_before(pit_members["csi2000_weights_by_ym"], as_of_date[:7])
+    if w2000_raw:
+        w2000_sub = {c: float(w2000_raw[c]) for c in sorted(set2000) if c in w2000_raw and float(w2000_raw[c]) > 0.0}
+        s_w = sum(w2000_sub.values())
+        w2000 = {c: v / s_w for c, v in w2000_sub.items()} if s_w > 0.0 else _equal_weights(set2000)
+    else:
+        w2000 = _equal_weights(set2000)
+
+    # NON_INDEX_LIQUID：指数外按 < T 近 20 日 3m 成交额中位数排序取高流动前 500 股
+    non_idx_cands = avail_codes - all_idx
+    non_idx_scores: list[tuple[float, str]] = []
+    for c in non_idx_cands:
+        vals = [combined_turnover_3m.get(d, {}).get(c, 0.0) for d in hist_20]
+        vals = [v for v in vals if v > 0.0]
+        if vals:
+            non_idx_scores.append((float(np.median(vals)), c))
+    non_idx_scores.sort(key=lambda x: (-x[0], x[1]))
+    set_non_idx = {c for _, c in non_idx_scores[:500]}
+
+    # CUSTOM_VOL_DEPTH_TOP_BASKET：严格 < as_of_date 近 20 日 vol x depth 得分前 300 股
+    custom_scores: list[tuple[float, str]] = []
+    for c in avail_codes:
+        vs = [combined_vol_bp.get(d, {}).get(c, 0.0) for d in hist_20]
+        ds = [combined_depth_rmb.get(d, {}).get(c, 0.0) for d in hist_20]
+        vs = [v for v in vs if v > 0.0]
+        ds = [v for v in ds if v > 0.0]
+        if vs and ds:
+            custom_scores.append((float(np.mean(vs)) * float(np.mean(ds)), c))
+    custom_scores.sort(key=lambda x: (-x[0], x[1]))
+    set_custom = {c for _, c in custom_scores[:300]}
+
+    slice_weights = {
+        "CSI300": _equal_weights(set300),
+        "CSI500": _equal_weights(set500),
+        "CSI1000": _equal_weights(set1000),
+        "CSI2000": w2000,
+        "CSI1800": _equal_weights(set1800),
+        "NON_INDEX_LIQUID": _equal_weights(set_non_idx),
+        "CUSTOM_VOL_DEPTH_TOP_BASKET": _equal_weights(set_custom),
+    }
+    native_pool_map = {
+        c: resolve_native_pool_for_date(c, as_of_date, pit_members)
+        for c in avail_codes
+    }
+    return slice_weights, native_pool_map
+
+
+def build_daily_limit_maps(
+    *,
+    dates: Sequence[str],
+    combined_close_marks: Mapping[str, Mapping[str, float]],
+    code_meta: Mapping[str, Mapping[str, Any]],
+) -> tuple[dict[str, dict[str, float]], dict[str, dict[str, float]]]:
+    """基于 T-1 收盘价按板块规则 (10%/20%) 计算当日涨跌停价。"""
+    lim_up: dict[str, dict[str, float]] = {}
+    lim_dn: dict[str, dict[str, float]] = {}
+    prev_cm: Mapping[str, float] = {}
+    for d in dates:
+        cur_cm = combined_close_marks.get(d, {})
+        lu_d: dict[str, float] = {}
+        ld_d: dict[str, float] = {}
+        for c, px in cur_cm.items():
+            base_px = prev_cm.get(c, px)
+            if not (math.isfinite(base_px) and base_px > 0.0):
+                continue
+            b = str(code_meta.get(c, {}).get("board", infer_board(c)))
+            ld, lu = compute_limit_prices(float(base_px), b, is_st=False)
+            ld_d[c] = float(ld)
+            lu_d[c] = float(lu)
+        lim_up[d] = lu_d
+        lim_dn[d] = ld_d
+        prev_cm = cur_cm
+    return lim_up, lim_dn
