@@ -475,6 +475,23 @@ def _open_shm_untracked(name: str) -> shared_memory.SharedMemory:
     return shared_memory.SharedMemory(name=name)
 
 
+def _get_safe_mp_context() -> mp.context.BaseContext:
+    """返回禁止 POSIX fork 的多进程上下文（Linux 优先 forkserver 并清空 preload，其余回退 spawn）。"""
+    avail = tuple(mp.get_all_start_methods())
+    if sys.platform.startswith("linux") and "forkserver" in avail:
+        method = "forkserver"
+    elif "spawn" in avail:
+        method = "spawn"
+    else:
+        raise RuntimeError(f"当前平台 {sys.platform!r} 缺少安全多进程上下文 (forkserver/spawn)，可用: {avail}")
+    if method not in ("forkserver", "spawn"):
+        raise RuntimeError(f"禁止使用不安全多进程上下文 {method!r}")
+    ctx = mp.get_context(method)
+    if ctx.get_start_method() == "forkserver" and hasattr(ctx, "set_forkserver_preload"):
+        ctx.set_forkserver_preload([])
+    return ctx
+
+
 def _prefork_warmup_worker(_idx: int) -> int:
     time.sleep(0.05)
     return os.getpid()
@@ -1008,7 +1025,7 @@ def load_g2_28col_composites(
         for d_i in range(n_days):
             _compose_day(d_i)
 
-    del raw_3d
+    raw_3d = None
     return out
 
 
@@ -7627,7 +7644,7 @@ def execute_track_c_xshe_pipeline(
     pool_exec = (
         ProcessPoolExecutor(
             max_workers=n_pool_workers,
-            mp_context=mp.get_context("fork"),
+            mp_context=_get_safe_mp_context(),
             initializer=_limit_blas_threads,
         )
         if os.name == "posix"
@@ -7702,7 +7719,7 @@ def execute_track_c_xshe_pipeline(
                 day_outs = list(pool.map(_extract_day_tc, range(n_days)))
         else:
             day_outs = [_extract_day_tc(d_i) for d_i in range(n_days)]
-        del morning_prior_net
+        morning_prior_net = None
 
         board_parts: dict[str, dict[str, list[np.ndarray]]] = {
             b: {"day_i": [], "code_j": [], "m_in": [], "is_wake": [], "x_base42": [], "x_alpha22": [], "x_haz_buy": [], "x_haz_sell": []}
@@ -7802,7 +7819,7 @@ def execute_track_c_xshe_pipeline(
                 dates_shared=b_dates, slot_keys_shared=b_slot_keys, executor=pool_exec,
                 horizons=HORIZON_KEYS, resolve_horizon_fn=_resolve_h_on_demand,
             )
-            del m_out_by_h, entry_cache
+            m_out_by_h = entry_cache = None
 
             # 立刻将本板 OOF 特征与 5 期限纯净签名残差暂存至 scratch（供策略全部结束后独立运行 FactorScreenLedger）
             oof_dump_p = scratch_dir / f"oof_screen_{b_str}.npz"
@@ -7846,7 +7863,7 @@ def execute_track_c_xshe_pipeline(
 
             with ThreadPoolExecutor(max_workers=min(10, len(targets_b))) as idx_pool:
                 fold_idx_b = dict(idx_pool.map(_build_fidx, targets_b.items()))
-            del b_layout, b_log_mcap, b_ind_id
+            b_layout = b_log_mcap = b_ind_id = None
 
             # 并发计算本板 10 目标的非退化个股 20 日事前残差波动率（grid_00..17 锚定 wake_00..17）
             def _calc_vol_one(item: tuple[str, _CompactCleanLabel]) -> tuple[str, np.ndarray, dict[str, Any]]:
@@ -7975,7 +7992,7 @@ def execute_track_c_xshe_pipeline(
                     ic_c0_by_h[h_key][f"{b_str}_{s}"] = ic0
                     ic_c1_by_h[h_key][f"{b_str}_{s}"] = ic1
 
-            del haz_p_oof, haz_cl_oof, haz_aud, targets_b, fold_idx_b, stock_vol_oof_b, p_c0_b, p_c1_b
+            haz_p_oof = haz_cl_oof = haz_aud = targets_b = fold_idx_b = stock_vol_oof_b = p_c0_b = p_c1_b = None
 
             # 强制执行同股同刻买卖双向冲突互斥（仅保留净边际更大且超对侧 >= 3.0 bp 的一侧，否则双撤）
             any_trig = np.zeros(len(b_oof_idx), dtype=bool)
@@ -8032,8 +8049,8 @@ def execute_track_c_xshe_pipeline(
                     event_parts_c0[h_key].append(empty_c)
                     event_parts_c1[h_key].append(empty_c)
 
-            del b_day_i, b_code_j, b_m_in, b_is_wake, b_dates, b_oof_mask, b_oof_idx, b_bucket_id, hs_prior
-            del ne_c0_oof, ne_c1_oof, oof_d_i, oof_c_j, oof_m_in, oof_liq_all
+            b_day_i = b_code_j = b_m_in = b_is_wake = b_dates = b_oof_mask = b_oof_idx = b_bucket_id = hs_prior = None
+            ne_c0_oof = ne_c1_oof = oof_d_i = oof_c_j = oof_m_in = oof_liq_all = None
             gc.collect()
             _malloc_trim()
 
