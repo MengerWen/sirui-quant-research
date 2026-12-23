@@ -16,7 +16,11 @@ for p in (str(REPO_ROOT), str(REPO_ROOT / "scripts"), str(REPO_ROOT / "因子" /
 
 from research.t0_eval_fixture.dev_catalog import assert_zero_security_codes
 from research.t0_track_b.dual_market_eval_v2 import run_xshg_0sql_eval_v2, run_xshe_eval_v2
-from research.t0_track_b.xshe_panel_runner import run_xshe_phase1_pipeline, run_xshe_phase2_pipeline
+from research.t0_track_b.xshe_panel_runner import (
+    run_xshg_phase2_cutoff_l2_pipeline,
+    run_xshe_phase1_pipeline,
+    run_xshe_phase2_pipeline,
+)
 
 
 def _git_rev(repo_root: Path) -> str:
@@ -41,6 +45,7 @@ def main() -> int:
     parser.add_argument(
         "stage",
         choices=("pilot-phase1", "full-phase1", "pilot-phase2", "full-phase2",
+                 "pilot-xshg-phase2", "full-xshg-phase2",
                  "profile-phase3", "benchmark-phase3", "eval-xshe", "eval-xshg", "eval-dual", "full-all"),
     )
     parser.add_argument("--bin-dir", type=Path, default=REPO_ROOT / "lv2_snapshot_workspace/native/t0_stage0/build")
@@ -60,6 +65,10 @@ def main() -> int:
     elif args.stage in ("pilot-phase2", "full-phase2"):
         mode = "pilot" if args.stage == "pilot-phase2" else "full"
         res = run_xshe_phase2_pipeline(bin_dir=args.bin_dir, work_dir=args.work_dir, git_revision=rev, mode=mode)
+        print(json.dumps({"stage": args.stage, "status": "ok", "wall_s": res.get("wall_s")}, ensure_ascii=False), flush=True)
+    elif args.stage in ("pilot-xshg-phase2", "full-xshg-phase2"):
+        mode = "pilot" if args.stage == "pilot-xshg-phase2" else "full"
+        res = run_xshg_phase2_cutoff_l2_pipeline(bin_dir=args.bin_dir, work_dir=args.work_dir, git_revision=rev, mode=mode)
         print(json.dumps({"stage": args.stage, "status": "ok", "wall_s": res.get("wall_s")}, ensure_ascii=False), flush=True)
     elif args.stage == "profile-phase3":
         assert args.spec_path is not None and args.book_json is not None

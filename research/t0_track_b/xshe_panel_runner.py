@@ -48,14 +48,32 @@ XSHG_EXPECTED_KEYS_SHA256 = "0b0a8e7621e560df88afb8f89528a757ab42e2289ebdc1bfbeb
 
 # 深市全新独立 S3 L1 封存前缀与物理配额/速度门（A6 / A12）
 XSHE_PANEL_S3_PREFIX = "outputs/sirui/trials/t0fp-trackb-xshe-snap-v2-20261223/"
+XSHE_PANEL_EXPECTED_LEDGER_SHA256 = "a2d0824b36253cd0d122b7cf5a6637f4a71e46171e3d1fbc36131973d7b352f4"
+XSHE_PANEL_EXPECTED_KEYS_SHA256 = "5a85816ad62875e1c31722aafc2bfec75dd94ab709352895b0aa2bbca5b9b7a7"
 XSHE_PANEL_MAX_BYTES = 6_800_000_000
 XSHE_PANEL_SPEED_GATE_S = 8400.0
 
 XSHE_L2_S3_PREFIX = "outputs/sirui/trials/t0fp-trackb-xshe-l2-v2-20261223/"
+XSHE_L2_EXPECTED_LEDGER_SHA256 = "822e33a32c541c973a58b160135d511e14c3ccf5fea9afb9faa293d97c41e23b"
+XSHE_L2_EXPECTED_KEYS_SHA256 = "754c006a64f1faa0c422e684529749eb6a1922c29907d85f36f2b75952043409"
 XSHE_L2_MAX_BYTES = 700_000_000
 XSHE_COMBINED_MAX_BYTES = 7_500_000_000
 XSHE_L2_SPEED_GATE_S = 3600.0
 XSHE_L2_MAX_SQL_PER_DAY = 48
+
+# 沪市波次 3 Phase 2（60 + 688 截点前 60s L2 五维特征）全新独立 S3 L1 封存前缀与 L1 签名缓存源
+XSHG_L2_S3_PREFIX = "outputs/sirui/trials/t0fp-wave3-xshg-l2-v2-20261223/"
+XSHG_L2_MAX_BYTES = 700_000_000
+XSHG_L2_SPEED_GATE_S = 3600.0
+XSHG_L2_MAX_SQL_PER_DAY = 48
+XSHG_L1_REF_PREFIX = "outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/"
+XSHG_L1_REF_MANIFEST_SHA256 = "a0e36df4a67fd4672227b0c3ab98b7bfb81f63f083126359ab00563297fd3ce5"
+
+PRIOR_SEALED_PREFIX_HASHES: dict[str, tuple[str, str, str]] = {
+    "xshg_snap_v1": (XSHG_SEALED_PREFIX, XSHG_EXPECTED_LEDGER_SHA256, XSHG_EXPECTED_KEYS_SHA256),
+    "xshe_snap_v2": (XSHE_PANEL_S3_PREFIX, XSHE_PANEL_EXPECTED_LEDGER_SHA256, XSHE_PANEL_EXPECTED_KEYS_SHA256),
+    "xshe_l2_v2": (XSHE_L2_S3_PREFIX, XSHE_L2_EXPECTED_LEDGER_SHA256, XSHE_L2_EXPECTED_KEYS_SHA256),
+}
 
 TEXT_PARITY_MAX_STOCKS = 48
 
@@ -109,6 +127,407 @@ def _sha256(data: bytes) -> str:
 
 def _encode_json(obj: Any) -> bytes:
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":"), sort_keys=True, allow_nan=False).encode("utf-8")
+
+
+def verify_all_prior_sealed_prefixes_immutable(store: PayloadNativeS3) -> dict[str, Any]:
+    """硬断言：核验既有全部 3 个已封存 S3 前缀的 _ledger.json 与 _keys.jsonl.gz 字节级零变化。"""
+    results: dict[str, Any] = {"all_verified_unchanged": True}
+    for name, (prefix, exp_ledger_sha, exp_keys_sha) in PRIOR_SEALED_PREFIX_HASHES.items():
+        ledger_raw = store.get(prefix + "_ledger.json")
+        keys_raw = store.get(prefix + "_keys.jsonl.gz")
+        if ledger_raw is None or keys_raw is None:
+            raise RuntimeError(f"既有封存前缀 {name} ({prefix}) 缺失 _ledger.json 或 _keys.jsonl.gz")
+        l_sha = _sha256(ledger_raw)
+        k_sha = _sha256(keys_raw)
+        if l_sha != exp_ledger_sha:
+            raise RuntimeError(f"既有封存前缀 {name} ledger_sha256 漂移: {l_sha} != {exp_ledger_sha}")
+        if k_sha != exp_keys_sha:
+            raise RuntimeError(f"既有封存前缀 {name} keys_sha256 漂移: {k_sha} != {exp_keys_sha}")
+        results[name] = {
+            "prefix": prefix,
+            "ledger_sha256": l_sha,
+            "keys_sha256": k_sha,
+            "verified_unchanged": True,
+        }
+    return results
+
+
+def _fmt_opt_price(raw_val: Any) -> str | None:
+    if raw_val is None:
+        return None
+    text = str(raw_val).strip()
+    if text in ("", "None", "nan", "NaN", "NULL", "\\N"):
+        return None
+    fv = float(text)
+    if not np.isfinite(fv) or fv <= 0.0:
+        return None
+    return f"{fv:.6f}"
+
+
+def _parse_bool_flag(raw_val: Any) -> bool:
+    if isinstance(raw_val, bool):
+        return raw_val
+    return str(raw_val).strip().lower() in ("1", "true")
+
+
+def preload_xshg_l1_from_s3(
+    store: PayloadNativeS3,
+    days: Sequence[str],
+    *,
+    min_stocks_per_day: int = 2000,
+) -> dict[str, list[dict[str, Any]]]:
+    """零 SQL 从 wenjie 本地 S3 预载沪市 XSHG (60* + 688*) L1 证券池（全经 DevSealedCatalog）。
+
+    以签名缓存 XSHG/v1 (daily_bar + st_status) 驱动股票池（与波次 1 1:1 对齐），
+    并与 barra-pit daily_ref 交叉核对停牌状态及缺省涨跌停；显式剔除 689* CDR、ETF 与深市代码。
+    """
+    wanted_days = sorted({str(d) for d in days})
+    for d in wanted_days:
+        if d > DEV_MAX_DATE:
+            raise ValueError(f"沪市 L1 预载日期越界: {d} > {DEV_MAX_DATE}")
+    wanted_set = set(wanted_days)
+    months = sorted({d[:7] for d in wanted_days})
+    cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
+
+    manifest_raw = store.get(XSHG_L1_REF_PREFIX + "manifest.json")
+    if manifest_raw is None or _sha256(manifest_raw) != XSHG_L1_REF_MANIFEST_SHA256:
+        raise RuntimeError("XSHG/v1 参考缓存 manifest.json 缺失或 SHA-256 不符")
+    months_map = json.loads(manifest_raw).get("months", {})
+
+    by_day: dict[str, list[dict[str, Any]]] = {}
+    for ym in months:
+        if ym > DEV_MAX_DATE[:7]:
+            raise ValueError(f"沪市 L1 预载月份越界: {ym}")
+        if ym not in months_map:
+            raise FileNotFoundError(f"XSHG/v1 参考缓存缺失月份: {ym}")
+        files = months_map[ym]["files"]
+
+        db_rec = next(r for r in files if r["dataset"] == "daily_bar")
+        db_key = XSHG_L1_REF_PREFIX + db_rec["path"]
+        db_raw = store.get(db_key)
+        if db_raw is None or _sha256(db_raw) != db_rec["sha256"]:
+            raise RuntimeError(f"XSHG/v1 daily_bar 缺失或 SHA-256 不符: {db_key}")
+        t_db = cat.read_parquet_bytes(
+            db_raw,
+            columns=["date", "order_book_id", "num_trades", "limit_up", "limit_down"],
+            has_verified_partition_bound=False,
+            source_label=db_key,
+            date_col="date",
+        ).to_pydict()
+
+        st_rec = next(r for r in files if r["dataset"] == "st_status")
+        st_key = XSHG_L1_REF_PREFIX + st_rec["path"]
+        st_raw = store.get(st_key)
+        if st_raw is None or _sha256(st_raw) != st_rec["sha256"]:
+            raise RuntimeError(f"XSHG/v1 st_status 缺失或 SHA-256 不符: {st_key}")
+        t_st = cat.read_parquet_bytes(
+            st_raw,
+            columns=["date", "order_book_id", "is_st"],
+            has_verified_partition_bound=False,
+            source_label=st_key,
+            date_col="date",
+        ).to_pydict()
+
+        ref_key = f"outputs/sirui/published/barra-pit-rescued-20261207/daily_ref/stock/{ym}.parquet"
+        ref_raw = store.get(ref_key)
+        if ref_raw is None:
+            raise FileNotFoundError(f"缺少 barra-pit daily_ref 月表: {ref_key}")
+        t_ref = cat.read_parquet_bytes(
+            ref_raw,
+            columns=["date", "code", "market", "limit_up", "limit_down", "is_suspended"],
+            has_verified_partition_bound=False,
+            source_label=ref_key,
+            date_col="date",
+        ).to_pydict()
+
+        st_map: dict[tuple[str, str], bool] = {}
+        for d_v, oid_v, st_v in zip(t_st["date"], t_st["order_book_id"], t_st["is_st"]):
+            ds = str(d_v)[:10]
+            if ds not in wanted_set:
+                continue
+            oid = str(oid_v)
+            if not oid.endswith(".XSHG") or len(oid) != 11:
+                continue
+            cs = oid[:6]
+            if not (cs.isdigit() and (cs.startswith("60") or cs.startswith("688"))):
+                continue
+            key_dc = (ds, cs)
+            if key_dc in st_map:
+                raise RuntimeError(f"XSHG/v1 st_status 重复证券记录: {ds}")
+            st_map[key_dc] = _parse_bool_flag(st_v)
+
+        ref_map: dict[tuple[str, str], tuple[str | None, str | None, bool]] = {}
+        for d_v, c_v, mk_v, lu_v, ld_v, susp_v in zip(
+            t_ref["date"], t_ref["code"], t_ref["market"],
+            t_ref["limit_up"], t_ref["limit_down"], t_ref["is_suspended"],
+        ):
+            ds = str(d_v)[:10]
+            if ds not in wanted_set or str(mk_v) != "XSHG":
+                continue
+            cs = str(c_v)[:6]
+            if len(cs) != 6 or not (cs.isdigit() and (cs.startswith("60") or cs.startswith("688"))):
+                continue
+            ref_map[(ds, cs)] = (_fmt_opt_price(lu_v), _fmt_opt_price(ld_v), _parse_bool_flag(susp_v))
+
+        day_buckets: dict[str, dict[str, dict[str, Any]]] = {}
+        for d_v, oid_v, tr_v, lu_v, ld_v in zip(
+            t_db["date"], t_db["order_book_id"], t_db["num_trades"],
+            t_db["limit_up"], t_db["limit_down"],
+        ):
+            ds = str(d_v)[:10]
+            if ds not in wanted_set:
+                continue
+            oid = str(oid_v)
+            if not oid.endswith(".XSHG") or len(oid) != 11:
+                continue
+            cs = oid[:6]
+            if not (cs.isdigit() and (cs.startswith("60") or cs.startswith("688"))):
+                continue
+            day_map = day_buckets.setdefault(ds, {})
+            if cs in day_map:
+                raise RuntimeError(f"XSHG/v1 daily_bar 重复证券记录: {ds}")
+            if (ds, cs) not in st_map:
+                raise RuntimeError(f"XSHG/v1 缺失对应 ST 状态记录: {ds}")
+            tr_i = 0 if tr_v is None or (isinstance(tr_v, float) and np.isnan(tr_v)) else max(0, int(tr_v))
+            ref_lu, ref_ld, ref_susp = ref_map.get((ds, cs), (None, None, False))
+            up_s = _fmt_opt_price(lu_v) or ref_lu or "NULL"
+            dn_s = _fmt_opt_price(ld_v) or ref_ld or "NULL"
+            halted = bool(ref_susp) or (tr_i == 0)
+            day_map[cs] = {
+                "code": cs,
+                "trades": int(tr_i),
+                "halted": halted,
+                "up": up_s,
+                "down": dn_s,
+                "st": bool(st_map[(ds, cs)]),
+            }
+
+        for ds, stock_dict in day_buckets.items():
+            rows = [stock_dict[c] for c in sorted(stock_dict)]
+            if len(rows) < min_stocks_per_day:
+                raise RuntimeError(f"{ds} 沪市 XSHG L1 证券池数量异常偏低: {len(rows)} < {min_stocks_per_day}")
+            by_day[ds] = rows
+
+    missing = [d for d in wanted_days if d not in by_day]
+    if missing:
+        raise RuntimeError(f"沪市 S3 L1 缓存缺失交易日: {missing[:5]} (共 {len(missing)} 天)")
+    return by_day
+
+
+def select_xshg_parity_subset(
+    l1_rows: list[dict[str, Any]],
+    max_stocks: int = TEXT_PARITY_MAX_STOCKS,
+) -> list[dict[str, Any]]:
+    """选取覆盖沪市主板 60* 与科创板 688* 的均衡代码升序子集用于 prepared vs text 一致性校验。"""
+    if max_stocks <= 0:
+        raise ValueError("max_stocks 必须为正整数")
+    rows_60 = sorted((r for r in l1_rows if r["code"].startswith("60")), key=lambda r: r["code"])
+    rows_688 = sorted((r for r in l1_rows if r["code"].startswith("688")), key=lambda r: r["code"])
+    take_60 = min(len(rows_60), max_stocks // 2)
+    take_688 = min(len(rows_688), max_stocks - take_60)
+    rem = max_stocks - take_60 - take_688
+    if rem > 0:
+        extra_60 = min(len(rows_60) - take_60, rem)
+        take_60 += extra_60
+        rem -= extra_60
+    if rem > 0:
+        extra_688 = min(len(rows_688) - take_688, rem)
+        take_688 += extra_688
+    picked = rows_60[:take_60] + rows_688[:take_688]
+    picked.sort(key=lambda r: r["code"])
+    return picked
+
+
+def build_xshg_cutoff_l2_day_request(
+    day: str,
+    l1_rows: list[dict[str, Any]],
+    *,
+    max_stocks: int | None = None,
+) -> tuple[bytes, list[str]]:
+    """构造沪市 XSHG (60* + 688*) Phase 2 cutoff_l2 单日请求 JSON（不含 reference_etfs）。"""
+    rows = select_xshg_parity_subset(l1_rows, max_stocks) if max_stocks is not None else sorted(l1_rows, key=lambda r: r["code"])
+    if not rows:
+        raise ValueError(f"{day} 沪市 cutoff_l2 证券池为空")
+    codes_sorted: list[str] = []
+    for r in rows:
+        c = str(r["code"])
+        if len(c) != 6 or not (c.isdigit() and (c.startswith("60") or c.startswith("688"))):
+            raise ValueError(f"{day} 检测到非沪市 60/688 证券代码")
+        if codes_sorted and codes_sorted[-1] >= c:
+            raise ValueError(f"{day} 沪市证券代码未严格升序或存在重复")
+        codes_sorted.append(c)
+    payload: dict[str, Any] = {"date": day, "stocks": rows}
+    return _encode_json(payload), codes_sorted
+
+
+def probe_xshg_doris_ord_type_coverage(probe_days: Sequence[str]) -> dict[str, Any]:
+    """在共享 SQL 工位 (account_sql_limit==2) 下抽检沪市 60/688 在 l2.`order` 的 ord_type 限价单覆盖率。"""
+    from snapshot.account_sql import query_slot
+    from snapshot.io import wait_for_doris_window
+
+    login_path = os.environ.get("SIRUI_DB_LOGIN_PATH", "l2")
+    by_board: dict[str, dict[str, Any]] = {}
+    tot_orders = 0
+    tot_ot: dict[str, int] = {}
+    tot_px0 = 0
+    tot_rnull = 0
+    per_day: dict[str, dict[str, Any]] = {}
+
+    def _run_narrow_sql(sql: str) -> list[str]:
+        with query_slot():
+            wait_for_doris_window()
+            out = subprocess.check_output(
+                ["mysql", f"--login-path={login_path}", "--batch", "--raw", "--quick", "--skip-column-names", "l2", "-e", sql],
+                timeout=60,
+                stderr=subprocess.DEVNULL,
+            )
+        return out.decode("utf-8", errors="replace").splitlines()
+
+    board_windows = (("XSHG_60", "600000", "600050"), ("XSHG_688", "688001", "688050"))
+    for day in probe_days:
+        if day > DEV_MAX_DATE:
+            raise ValueError(f"ord_type 探针日期越界: {day}")
+        day_rec: dict[str, Any] = {}
+        for board_key, lo, hi in board_windows:
+            sql = (
+                "SELECT ord_type, price, received_time FROM `order` "
+                f"WHERE date = '{day}' AND code >= '{lo}' AND code <= '{hi}' "
+                f"AND data_time >= '{day} 09:33:45' AND data_time < '{day} 09:35:00';"
+            )
+            lines = _run_narrow_sql(sql)
+            ot_counts: dict[str, int] = {}
+            px0_cnt = 0
+            rnull_cnt = 0
+            for ln in lines:
+                ot_raw, px_raw, rt_raw = ln.split("\t")
+                ot = "NULL" if ot_raw in ("\\N", "NULL", "") else ot_raw
+                ot_counts[ot] = ot_counts.get(ot, 0) + 1
+                tot_ot[ot] = tot_ot.get(ot, 0) + 1
+                if px_raw in ("\\N", "NULL", "") or float(px_raw) <= 0.0:
+                    px0_cnt += 1
+                if rt_raw in ("\\N", "NULL", ""):
+                    rnull_cnt += 1
+            n_rows = len(lines)
+            tot_orders += n_rows
+            tot_px0 += px0_cnt
+            tot_rnull += rnull_cnt
+            b_acc = by_board.setdefault(board_key, {"total_orders": 0, "ord_type_counts": {}, "price_le0_count": 0, "r_null_count": 0})
+            b_acc["total_orders"] += n_rows
+            b_acc["price_le0_count"] += px0_cnt
+            b_acc["r_null_count"] += rnull_cnt
+            for k, v in ot_counts.items():
+                b_acc["ord_type_counts"][k] = b_acc["ord_type_counts"].get(k, 0) + v
+            day_rec[board_key] = {
+                "total_orders": n_rows,
+                "ord_type_counts": ot_counts,
+                "limit_L_count": ot_counts.get("L", 0),
+                "limit_L_share": float(ot_counts.get("L", 0)) / n_rows if n_rows else 0.0,
+                "marker_A_count": ot_counts.get("A", 0),
+                "price_le0_count": px0_cnt,
+                "r_null_count": rnull_cnt,
+            }
+        per_day[day] = day_rec
+
+    for b_acc in by_board.values():
+        n_b = b_acc["total_orders"]
+        l_b = b_acc["ord_type_counts"].get("L", 0)
+        b_acc["limit_L_count"] = l_b
+        b_acc["limit_L_share"] = float(l_b) / n_b if n_b else 0.0
+        b_acc["marker_A_count"] = b_acc["ord_type_counts"].get("A", 0)
+
+    limit_l_tot = tot_ot.get("L", 0)
+    marker_a_tot = tot_ot.get("A", 0)
+    result = {
+        "schema": "t0fp.wave3.xshg_ord_type_audit.v1",
+        "probe_days": list(probe_days),
+        "window_local_time": "09:33:45-09:35:00",
+        "total_orders": tot_orders,
+        "ord_type_counts": tot_ot,
+        "limit_L_count": limit_l_tot,
+        "limit_L_share": float(limit_l_tot) / tot_orders if tot_orders else 0.0,
+        "marker_A_count": marker_a_tot,
+        "has_A_marker": bool(marker_a_tot > 0),
+        "price_le0_count": tot_px0,
+        "r_null_count": tot_rnull,
+        "by_board": by_board,
+        "per_day": per_day,
+    }
+    assert_zero_security_codes(result)
+    return result
+
+
+def compute_phase2_funnel_summary(metrics_list: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """计算 Phase 2 cutoff_l2 的漏斗覆盖率汇总指标（valid_slot_rows / matched_limit_cancels / pure_limit）。"""
+    agg = _aggregate_phase2_diagnostics(metrics_list)
+    valid_slots = int(agg["valid_slot_rows"])
+    empty_slots = int(agg["empty_slot_rows"])
+    total_slots = valid_slots + empty_slots
+    raw_orders = int(agg["raw_orders"])
+    non_limit_stripped = int(agg["non_limit_orders_stripped"])
+    raw_cancels = int(agg["raw_cancels"])
+    matched_limit_cancels = int(agg["matched_limit_cancels"])
+    per_day_valid_rates: dict[str, float] = {}
+    for m in metrics_list:
+        d = m.get("diagnostics", {})
+        vs = int(d.get("valid_slot_rows", 0))
+        es = int(d.get("empty_slot_rows", 0))
+        ts = vs + es
+        if m.get("date"):
+            per_day_valid_rates[str(m["date"])] = float(vs) / ts if ts else 0.0
+
+    summary = {
+        "days_counted": len(metrics_list),
+        "valid_slot_rows": valid_slots,
+        "empty_slot_rows": empty_slots,
+        "total_slot_rows": total_slots,
+        "valid_slot_rate": float(valid_slots) / total_slots if total_slots else 0.0,
+        "raw_orders": raw_orders,
+        "non_limit_orders_stripped": non_limit_stripped,
+        "pure_limit_order_ratio": float(max(0, raw_orders - non_limit_stripped)) / raw_orders if raw_orders else 0.0,
+        "raw_cancels": raw_cancels,
+        "matched_limit_cancels": matched_limit_cancels,
+        "matched_limit_cancel_rate": float(matched_limit_cancels) / raw_cancels if raw_cancels else 0.0,
+        "fak_or_market_cancels_stripped": int(agg["fak_or_market_cancels_stripped"]),
+        "lt1s_limit_spoof_cancels": int(agg["lt1s_limit_spoof_cancels"]),
+        "matched_gt10s_cancels": int(agg["matched_gt10s_cancels"]),
+        "prewindow_gt15s_cancels": int(agg["prewindow_gt15s_cancels"]),
+        "raw_trades": int(agg["raw_trades"]),
+        "active_sweeps_count": int(agg["active_sweeps_count"]),
+        "r_null_or_other_dropped": int(agg["r_null_or_other_dropped"]),
+        "r_late_dropped": int(agg["r_late_dropped"]),
+        "per_day_valid_slot_rates": per_day_valid_rates,
+    }
+    assert_zero_security_codes(summary)
+    return summary
+
+
+def assert_xshg_phase2_non_degenerate(
+    funnel: dict[str, Any],
+    ord_type_audit: dict[str, Any] | None = None,
+) -> None:
+    """Fail-closed 断言沪市 Phase 2 cutoff_l2 漏斗非退化且无未兼容的 'A' 标记。"""
+    if ord_type_audit is not None:
+        if ord_type_audit.get("has_A_marker"):
+            raise RuntimeError(f"沪市 Doris l2.order 检测到 'A' 标记 ({ord_type_audit.get('marker_A_count')})，须先兼容处理")
+        if int(ord_type_audit.get("total_orders", 0)) <= 0:
+            raise RuntimeError("沪市 ord_type 探针返回 0 行")
+        if float(ord_type_audit.get("limit_L_share", 0.0)) < 0.95:
+            raise RuntimeError(f"沪市 ord_type='L' 占比过低: {ord_type_audit.get('limit_L_share')}")
+    if int(funnel.get("valid_slot_rows", 0)) <= 0:
+        raise RuntimeError("沪市 Phase 2 valid_slot_rows == 0（退化）")
+    per_day = funnel.get("per_day_valid_slot_rates", {})
+    for normal_day in ("2024-06-03", "2024-08-15"):
+        if normal_day in per_day and float(per_day[normal_day]) < 0.90:
+            raise RuntimeError(f"沪市正常代表日 {normal_day} valid_slot_rate 过低: {per_day[normal_day]}")
+    if int(funnel.get("matched_limit_cancels", 0)) <= 0 or float(funnel.get("matched_limit_cancel_rate", 0.0)) < 0.15:
+        raise RuntimeError(
+            f"沪市 matched_limit_cancels 退化: count={funnel.get('matched_limit_cancels')}, "
+            f"rate={funnel.get('matched_limit_cancel_rate')}"
+        )
+    if float(funnel.get("pure_limit_order_ratio", 0.0)) < 0.95:
+        raise RuntimeError(f"沪市 pure_limit_order_ratio 过低: {funnel.get('pure_limit_order_ratio')}")
+    if int(funnel.get("r_null_or_other_dropped", -1)) != 0:
+        raise RuntimeError(f"沪市检测到非零 r_null_or_other_dropped: {funnel.get('r_null_or_other_dropped')}")
 
 
 def verify_xshg_sealed_prefix_immutable(store: PayloadNativeS3) -> dict[str, Any]:
@@ -310,9 +729,11 @@ class SealedDayPartition:
         days: list[str],
         receipt_cache_dir: Path,
         max_bytes: int,
+        *,
+        protected_prefixes: Sequence[str] = (XSHG_SEALED_PREFIX,),
     ) -> None:
-        if prefix == XSHG_SEALED_PREFIX:
-            raise RuntimeError("严禁写入或修改已封存沪市 S3 前缀")
+        if prefix in set(protected_prefixes):
+            raise RuntimeError(f"严禁写入或修改已封存 S3 前缀: {prefix}")
         self.store = store
         self.prefix = prefix
         self.identity = identity
@@ -427,7 +848,15 @@ class SealedDayPartition:
         self.existing_by_day[day] = receipt_doc
         self.local_receipt_path(day).write_bytes(_encode_json(receipt_doc) + b"\n")
 
-    def seal(self, work_dir: Path, git_revision: str, repo_root: Path) -> dict[str, Any]:
+    def seal(
+        self,
+        work_dir: Path,
+        git_revision: str,
+        repo_root: Path,
+        *,
+        report_path: str = "PLAN/2026-12-22-dual-market-t0-first-principles-roadmap.md",
+        consumer: str = "t0-fp-wave1-20261222",
+    ) -> dict[str, Any]:
         import sys as _sys
         from storage_lifecycle_cli import (
             KEYS,
@@ -464,8 +893,8 @@ class SealedDayPartition:
                         "--prefix", self.prefix,
                         "--owner-task", owner_task,
                         "--git-sha", git_revision,
-                        "--report-path", "PLAN/2026-12-22-dual-market-t0-first-principles-roadmap.md",
-                        "--consumer", "t0-fp-wave1-20261222",
+                        "--report-path", report_path,
+                        "--consumer", consumer,
                         "--created-at", self.created_at,
                         "--receipts", str(receipts_path),
                         "--output", str(staged),
@@ -618,11 +1047,12 @@ def invoke_cpp_xshe_cutoff_l2(
     threads: int = FIXED_THREADS_PER_LANE,
     sql_workers: int = FIXED_SQL_WORKERS,
     identity_hash: str = "",
+    market_tag: str = "xshe",
 ) -> tuple[bytes, dict[str, Any]]:
     """调用 C++20 collect_cutoff_l2_features，做 A5/A6 页预算与无损 float32 回读校验。"""
     exe = bin_dir / "collect_cutoff_l2_features"
     prep_exe = bin_dir / "doris_prepared_mysql"
-    with tempfile.NamedTemporaryFile(dir=tmp_dir, prefix=f"xshe_l2_{day}_", suffix=".bin", delete=False) as tf:
+    with tempfile.NamedTemporaryFile(dir=tmp_dir, prefix=f"{market_tag}_l2_{day}_", suffix=".bin", delete=False) as tf:
         tmp_bin = Path(tf.name)
     try:
         cmd = [str(exe), str(threads), str(tmp_bin)]
@@ -639,6 +1069,10 @@ def invoke_cpp_xshe_cutoff_l2(
 
     if len(raw_bin) != int(receipt["binary_bytes"]) or _sha256(raw_bin) != receipt["binary_sha256"]:
         raise RuntimeError(f"{day} Phase 2 L2 二进制长度或 SHA-256 校验失败")
+    if int(receipt["cutoff_l2_rows"]) != len(codes_sorted) * 18:
+        raise RuntimeError(
+            f"{day} Phase 2 L2 行数不符: {receipt['cutoff_l2_rows']} != {len(codes_sorted) * 18}"
+        )
     for lane in receipt["telemetry"]:
         for tbl in ("order", "trade", "cancel"):
             m = lane[tbl]
@@ -663,7 +1097,7 @@ def invoke_cpp_xshe_cutoff_l2(
     parquet_bytes = encode_lossless_zstd3_parquet(table)
     parquet_sha = _sha256(parquet_bytes)
     cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
-    rt = read_sealed_parquet_bytes(cat, parquet_bytes, day=day, source_label=f"xshe_cutoff_l2_{day}")
+    rt = read_sealed_parquet_bytes(cat, parquet_bytes, day=day, source_label=f"{market_tag}_cutoff_l2_{day}")
     max_abs_diff = assert_lossless_table_roundtrip(table, rt)
     if max_abs_diff != 0.0:
         raise RuntimeError(f"{day} Phase 2 L2 无损回读误差非零: {max_abs_diff}")
@@ -1292,4 +1726,298 @@ def run_xshe_phase2_pipeline(
     }
     assert_zero_security_codes(out_doc)
     (work_dir / "xshe_phase2_l2_ledger.json").write_bytes(_encode_json(out_doc) + b"\n")
+    return out_doc
+
+
+def run_xshg_phase2_cutoff_l2_pipeline(
+    *,
+    bin_dir: Path,
+    work_dir: Path,
+    git_revision: str,
+    mode: str,
+) -> dict[str, Any]:
+    """Phase 2: 沪市 XSHG (60 + 688) 425 日 18 截点前 60s/75s 逐笔母单与撤单五维特征库（零 OOF 标签）。"""
+    from snapshot.account_sql import account_sql_limit
+    from t0_stage0_contracts import calendar_check
+    from t0_stage0_inputs import load_calendar
+
+    if mode not in ("pilot", "full"):
+        raise ValueError(f"XSHG Phase 2 未知模式: {mode}")
+    check_cgroup_zero_swap()
+    if account_sql_limit() != FIXED_ACCOUNT_SQL_LIMIT:
+        raise RuntimeError(f"启动前 account_sql_limit != 2: {account_sql_limit()}")
+
+    store = PayloadNativeS3("wenjie")
+    prior_before = verify_all_prior_sealed_prefixes_immutable(store)
+    cap_before = check_track_b_capacity(store, XSHG_L2_MAX_BYTES)
+    days = calendar_check(load_calendar(store._ctrl))
+    if len(days) != PANEL_DAYS or days[0] != "2024-01-02" or days[-1] != DEV_MAX_DATE:
+        raise RuntimeError("425 开发日历校验失败")
+
+    exe_sha = _sha256((bin_dir / "collect_cutoff_l2_features").read_bytes())
+    prep_sha = _sha256((bin_dir / "doris_prepared_mysql").read_bytes())
+    science_ident = _sha256(_encode_json({
+        "protocol": "t0fp-wave3-xshg-cutoff-l2-v2-casefilter-75s-order-60s-tc",
+        "market": "XSHG",
+        "boards": ["60", "688"],
+        "storage_codec": "lossless_f32_zstd3",
+        "collector_sha256": exe_sha,
+        "prepared_mysql_sha256": prep_sha,
+    }))
+
+    work_dir.mkdir(parents=True, exist_ok=True)
+    tmp_bin_dir = work_dir / "tmp_xshg_phase2_bins"
+    tmp_bin_dir.mkdir(exist_ok=True)
+    repo_root = Path(__file__).resolve().parents[2]
+    part = SealedDayPartition(
+        store,
+        XSHG_L2_S3_PREFIX,
+        science_ident,
+        days,
+        receipt_cache_dir=work_dir / "phase2_day_receipts",
+        max_bytes=XSHG_L2_MAX_BYTES,
+        protected_prefixes=(XSHG_SEALED_PREFIX, XSHE_PANEL_S3_PREFIX, XSHE_L2_S3_PREFIX),
+    )
+    part.inspect()
+
+    pilot_out = work_dir / "xshg_phase2_pilot_receipt.json"
+    reuse_pilot = False
+    pilot_doc: dict[str, Any] = {}
+    if mode == "full" and pilot_out.exists():
+        cached = json.loads(pilot_out.read_bytes())
+        if cached.get("identity") == science_ident and cached.get("speed_gate", {}).get("passed") is True:
+            pilot_doc = cached
+            reuse_pilot = True
+
+    if not reuse_pilot:
+        ord_type_audit = probe_xshg_doris_ord_type_coverage(PROBES)
+        t0_setup = time.monotonic()
+        l1_probes = preload_xshg_l1_from_s3(store, list(PROBES))
+        req_probes = {d: build_xshg_cutoff_l2_day_request(d, l1_probes[d]) for d in PROBES}
+        setup_s = time.monotonic() - t0_setup
+
+        part.purge_unsealed_mismatched({d: _sha256(req_probes[d][0]) for d in PROBES})
+        t0_batch = time.monotonic()
+        pilot_res: dict[str, tuple[bytes, dict[str, Any]]] = {}
+        with ThreadPoolExecutor(max_workers=FIXED_DAY_LANES) as ex:
+            futs = {
+                ex.submit(
+                    invoke_cpp_xshe_cutoff_l2,
+                    bin_dir,
+                    d,
+                    req_probes[d][0],
+                    req_probes[d][1],
+                    tmp_bin_dir,
+                    prepared=True,
+                    threads=FIXED_THREADS_PER_LANE,
+                    sql_workers=FIXED_SQL_WORKERS,
+                    identity_hash=science_ident,
+                    market_tag="xshg",
+                ): d
+                for d in PROBES
+            }
+            for fut, d in futs.items():
+                pilot_res[d] = fut.result()
+        batch_wall_s = time.monotonic() - t0_batch
+
+        # 48 股（24 只主板 60* + 24 只科创板 688*）prepared_mysql vs text mysql 二进制一致性校验
+        d0 = PROBES[0]
+        sub_req, sub_codes = build_xshg_cutoff_l2_day_request(d0, l1_probes[d0], max_stocks=TEXT_PARITY_MAX_STOCKS)
+        _, m_prep = invoke_cpp_xshe_cutoff_l2(
+            bin_dir, d0, sub_req, sub_codes, tmp_bin_dir, prepared=True, identity_hash=science_ident, market_tag="xshg"
+        )
+        _, m_text = invoke_cpp_xshe_cutoff_l2(
+            bin_dir, d0, sub_req, sub_codes, tmp_bin_dir, prepared=False, identity_hash=science_ident, market_tag="xshg"
+        )
+        if m_prep["binary_sha256"] != m_text["binary_sha256"]:
+            raise RuntimeError("XSHG Phase 2 prepared_mysql 与 text mysql 48 股子集二进制不一致")
+
+        ordered = [pilot_res[d][1] for d in PROBES]
+        speed_gate = project_graham_425d(
+            ordered,
+            setup_s=setup_s,
+            batch_wall_s=batch_wall_s,
+            ceiling_s=XSHG_L2_SPEED_GATE_S,
+            max_bytes=XSHG_L2_MAX_BYTES,
+            day_lanes=FIXED_DAY_LANES,
+            max_sql_per_day=XSHG_L2_MAX_SQL_PER_DAY,
+        )
+        funnel_summary = compute_phase2_funnel_summary(ordered)
+        assert_xshg_phase2_non_degenerate(funnel_summary, ord_type_audit)
+        prior_after_pilot = verify_all_prior_sealed_prefixes_immutable(store)
+
+        pilot_doc = {
+            "schema": "t0fp.wave3.xshg_phase2_pilot.v1",
+            "identity": science_ident,
+            "git_revision": git_revision,
+            "market": "XSHG",
+            "boards": ["60", "688"],
+            "max_date": DEV_MAX_DATE,
+            "oof_label_days_touched": 0,
+            "trial_budget_consumed": 0,
+            "l1_source": "wenjie_s3_xshg_v1_signed_and_barra_pit_daily_ref_zero_sql",
+            "account_sql_limit": account_sql_limit(),
+            "day_lanes": FIXED_DAY_LANES,
+            "sql_workers": FIXED_SQL_WORKERS,
+            "threads_per_lane": FIXED_THREADS_PER_LANE,
+            "sql_strategy": "single_outer_range_vectorized_case_filter_zero_or",
+            "prepared_vs_text_verified": True,
+            "prepared_vs_text_stocks": len(sub_codes),
+            "prepared_vs_text_60_count": sum(1 for c in sub_codes if c.startswith("60")),
+            "prepared_vs_text_688_count": sum(1 for c in sub_codes if c.startswith("688")),
+            "prepared_vs_text_sha256": m_prep["binary_sha256"],
+            "xshg_ord_type_audit": ord_type_audit,
+            "funnel_coverage_summary": funnel_summary,
+            "speed_gate": speed_gate,
+            "diagnostics_summary": _aggregate_phase2_diagnostics(ordered),
+            "probe_days": ordered,
+            "prior_sealed_prefixes_before": prior_before,
+            "prior_sealed_prefixes_after": prior_after_pilot,
+            "memory": check_cgroup_zero_swap(),
+        }
+        assert_zero_security_codes(pilot_doc)
+        pilot_out.write_bytes(_encode_json(pilot_doc) + b"\n")
+        if not speed_gate["passed"]:
+            raise RuntimeError(
+                f"XSHG Phase 2 3 日速度门/SQL 门未通过: proj={speed_gate['graham_projected_425d_s']:.1f}s "
+                f"(上限 {XSHG_L2_SPEED_GATE_S}s), mean_sql={speed_gate['mean_day_sql_queries']} (上限 {XSHG_L2_MAX_SQL_PER_DAY})"
+            )
+        if not part.sealed:
+            for d in PROBES:
+                pq_b, m = pilot_res[d]
+                if part.verify_existing_day(d, m["input_sha256"]) is None:
+                    part.commit_day(d, pq_b, m)
+
+    if mode == "pilot":
+        return {
+            "mode": "pilot",
+            "account_sql_limit": account_sql_limit(),
+            "pilot": pilot_doc,
+            "prior_sealed_prefixes_before": prior_before,
+            "prior_sealed_prefixes_after": verify_all_prior_sealed_prefixes_immutable(store),
+            "capacity_before": cap_before,
+            "capacity_after": check_track_b_capacity(store, XSHG_L2_MAX_BYTES),
+        }
+
+    # Full 425-day XSHG Phase 2 cutoff L2 extraction & S3 seal
+    t_full0 = time.monotonic()
+    all_l1 = preload_xshg_l1_from_s3(store, days)
+    pending: list[tuple[str, bytes, list[str]]] = []
+    reused = 0
+    for d in days:
+        req_b, codes_s = build_xshg_cutoff_l2_day_request(d, all_l1[d])
+        if part.sealed or part.verify_existing_day(d, _sha256(req_b)) is not None:
+            reused += 1
+        else:
+            pending.append((d, req_b, codes_s))
+
+    if pending and not part.sealed:
+        commit_lock = threading.Lock()
+        it = iter(pending)
+        max_inflight = FIXED_DAY_LANES * 2
+        with ThreadPoolExecutor(max_workers=FIXED_DAY_LANES) as ex_pool:
+            inflight: dict[Any, str] = {}
+
+            def _fill() -> None:
+                while len(inflight) < max_inflight:
+                    nxt = next(it, None)
+                    if nxt is None:
+                        return
+                    d_c, r_c, c_c = nxt
+                    inflight[ex_pool.submit(
+                        invoke_cpp_xshe_cutoff_l2,
+                        bin_dir, d_c, r_c, c_c, tmp_bin_dir,
+                        prepared=True, threads=FIXED_THREADS_PER_LANE,
+                        sql_workers=FIXED_SQL_WORKERS, identity_hash=science_ident,
+                        market_tag="xshg",
+                    )] = d_c
+
+            _fill()
+            done_cnt = 0
+            while inflight:
+                done, _ = wait(inflight, return_when=FIRST_COMPLETED)
+                for fut in done:
+                    d_done = inflight.pop(fut)
+                    pq_b, m_done = fut.result()
+                    with commit_lock:
+                        part.commit_day(d_done, pq_b, m_done)
+                    del pq_b
+                    done_cnt += 1
+                    if done_cnt % 25 == 0 or done_cnt == len(pending):
+                        if account_sql_limit() != FIXED_ACCOUNT_SQL_LIMIT:
+                            raise RuntimeError(f"运行期 account_sql_limit 漂移: {account_sql_limit()}")
+                        mem_prog = check_cgroup_zero_swap()
+                        check_track_b_capacity(store, XSHG_L2_MAX_BYTES)
+                        print(
+                            json.dumps({
+                                "stage": "xshg_phase2",
+                                "committed": done_cnt,
+                                "pending_total": len(pending),
+                                "reused": reused,
+                                "elapsed_s": round(time.monotonic() - t_full0, 2),
+                                "s3_bytes": part.total_bytes(),
+                                "memory_peak_mb": round(mem_prog["peak"] / (1024 * 1024), 1),
+                                "swap": mem_prog["swap_current"],
+                                "account_sql_limit": account_sql_limit(),
+                            }),
+                            flush=True,
+                        )
+                _fill()
+
+    all_day_metrics = [part.existing_by_day[d] for d in days if d in part.existing_by_day and part.existing_by_day[d].get("diagnostics")]
+    diag_agg = _aggregate_phase2_diagnostics(all_day_metrics) if all_day_metrics else {}
+    funnel_all = compute_phase2_funnel_summary(all_day_metrics) if all_day_metrics else {}
+    ord_type_audit_final = pilot_doc.get("xshg_ord_type_audit")
+    assert_xshg_phase2_non_degenerate(funnel_all, ord_type_audit_final)
+
+    seal_res = part.seal(
+        work_dir=work_dir,
+        git_revision=git_revision,
+        repo_root=repo_root,
+        report_path="PLAN/2026-12-22-dual-market-t0-first-principles-roadmap.md",
+        consumer="t0-fp-wave3-20261223",
+    )
+    prior_after = verify_all_prior_sealed_prefixes_immutable(store)
+    if account_sql_limit() != FIXED_ACCOUNT_SQL_LIMIT:
+        raise RuntimeError(f"XSHG Phase 2 结束后 account_sql_limit 漂移: {account_sql_limit()}")
+    mem_final = check_cgroup_zero_swap()
+    cap_after = check_track_b_capacity(store, 0)
+
+    out_doc = {
+        "schema": "t0fp.wave3.xshg_phase2_l2_ledger.v1",
+        "prefix": XSHG_L2_S3_PREFIX,
+        "identity": science_ident,
+        "git_revision": git_revision,
+        "market": "XSHG",
+        "boards": ["60", "688"],
+        "max_date": DEV_MAX_DATE,
+        "oof_label_days_touched": 0,
+        "trial_budget_consumed": 0,
+        "l1_source": "wenjie_s3_xshg_v1_signed_and_barra_pit_daily_ref_zero_sql",
+        "account_sql_limit": account_sql_limit(),
+        "day_lanes": FIXED_DAY_LANES,
+        "sql_workers": FIXED_SQL_WORKERS,
+        "threads_per_lane": FIXED_THREADS_PER_LANE,
+        "date_count": len(days),
+        "reused_days": reused,
+        "newly_scanned_days": len(pending),
+        "wall_s": time.monotonic() - t_full0,
+        "total_bytes": seal_res["total_bytes"],
+        "max_allowed_bytes": XSHG_L2_MAX_BYTES,
+        "object_count": seal_res["object_count"],
+        "max_roundtrip_abs_diff": 0.0,
+        "ledger_sha256": seal_res["ledger_sha256"],
+        "keys_sha256": seal_res["keys_sha256"],
+        "diagnostics_summary": diag_agg,
+        "funnel_coverage_summary": funnel_all,
+        "xshg_ord_type_audit": ord_type_audit_final,
+        "pilot_speed_gate": pilot_doc["speed_gate"],
+        "prior_sealed_prefixes_before": prior_before,
+        "prior_sealed_prefixes_after": prior_after,
+        "capacity_before": cap_before,
+        "capacity_after": cap_after,
+        "memory": mem_final,
+    }
+    assert_zero_security_codes(out_doc)
+    (work_dir / "xshg_phase2_l2_ledger.json").write_bytes(_encode_json(out_doc) + b"\n")
     return out_doc

@@ -645,3 +645,241 @@ def test_fast_orthogonal_factor_batch_matches_frozen_factor_factory_exact() -> N
                 "buy_besm", "sell_besm",
             ):
                 assert abs(float(ff["by_horizon"][h][k]) - float(rf["by_horizon"][h][k])) < 1e-12
+
+
+def test_xshg_cutoff_l2_abi_lossless_roundtrip_and_dev_cutoff() -> None:
+    l2_rec = np.zeros(2, dtype=CUTOFF_L2_ROW_DTYPE)
+    l2_rec["decision_at_ns"] = [DECISION_CUTOFFS_NS_V2[1], DECISION_CUTOFFS_NS_V2[17]]
+    l2_rec["max_l2_available_at_ns"] = [DECISION_CUTOFFS_NS_V2[1] - SECOND_NS, DECISION_CUTOFFS_NS_V2[17] - SECOND_NS]
+    l2_rec["code_idx"] = [0, 1]
+    l2_rec["slot_id"] = [1, 17]
+    l2_rec["valid_mask"] = [1, 1]
+    l2_rec["l2_pre60s_parent_order_net_buy_ratio"] = [0.375, -0.625]
+    l2_rec["l2_pre60s_parent_order_concentration_top5"] = [0.55, 0.81]
+    l2_rec["l2_pre60s_cancel_age_lt1s_limit_spoof_share"] = [0.04, 0.12]
+    l2_rec["l2_pre60s_cancel_age_gt10s_collapse_asym"] = [-0.25, 0.41]
+    l2_rec["l2_pre60s_active_sweep_minus_passive_asym"] = [0.18, -0.33]
+
+    codes = ["600001", "688001"]
+    tbl = binary_to_cutoff_l2_table("2025-09-30", codes, l2_rec.tobytes())
+    raw_pq = encode_lossless_zstd3_parquet(tbl)
+    cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
+    rt = read_sealed_parquet_bytes(cat, raw_pq, day="2025-09-30", source_label="xshg_test_rt")
+    assert assert_lossless_table_roundtrip(tbl, rt) == 0.0
+
+    with pytest.raises(ValueError):
+        binary_to_cutoff_l2_table("2025-10-01", codes, l2_rec.tobytes())
+    with pytest.raises(ValueError):
+        read_sealed_parquet_bytes(cat, raw_pq, day="2025-10-01", source_label="xshg_test_bad")
+
+
+def test_preload_xshg_l1_from_s3_filters_60_688_and_cross_checks_barra_susp() -> None:
+    import hashlib
+    import io
+    import json
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from research.t0_track_b import xshe_panel_runner as runner
+
+    def _pq_bytes(cols: dict[str, list]) -> bytes:
+        buf = io.BytesIO()
+        pq.write_table(pa.table(cols), buf)
+        return buf.getvalue()
+
+    db_bytes = _pq_bytes({
+        "date": ["2024-06-03"] * 6,
+        "order_book_id": ["600001.XSHG", "600002.XSHG", "688001.XSHG", "689009.XSHG", "510300.XSHG", "000001.XSHE"],
+        "num_trades": [1000, 0, 500, 800, 900, 1200],
+        "limit_up": [11.0, 12.0, np.nan, 50.0, 4.0, 10.0],
+        "limit_down": [9.0, 10.0, 80.0, 30.0, 3.0, 8.0],
+    })
+    st_bytes = _pq_bytes({
+        "date": ["2024-06-03"] * 5,
+        "order_book_id": ["600001.XSHG", "600002.XSHG", "688001.XSHG", "689009.XSHG", "510300.XSHG"],
+        "is_st": [False, True, False, False, False],
+    })
+    ref_bytes = _pq_bytes({
+        "date": ["2024-06-03"] * 4,
+        "code": ["600001", "600002", "688001", "689009"],
+        "market": ["XSHG", "XSHG", "XSHG", "XSHG"],
+        "limit_up": [11.0, 12.0, 120.5, 50.0],
+        "limit_down": [9.0, 10.0, 80.0, 30.0],
+        "is_suspended": [True, False, False, False],  # 600001 suspended via barra-pit even with trades=1000
+    })
+
+    manifest_obj = {
+        "months": {
+            "2024-06": {
+                "files": [
+                    {"dataset": "daily_bar", "path": "2024-06/daily_bar.parquet", "sha256": hashlib.sha256(db_bytes).hexdigest()},
+                    {"dataset": "st_status", "path": "2024-06/st_status.parquet", "sha256": hashlib.sha256(st_bytes).hexdigest()},
+                ]
+            }
+        }
+    }
+    man_bytes = json.dumps(manifest_obj).encode("utf-8")
+    orig_sha = runner.XSHG_L1_REF_MANIFEST_SHA256
+    runner.XSHG_L1_REF_MANIFEST_SHA256 = hashlib.sha256(man_bytes).hexdigest()
+    try:
+        class _FakeStore:
+            def __init__(self, mapping: dict[str, bytes]) -> None:
+                self._m = mapping
+            def get(self, key: str) -> bytes | None:
+                return self._m.get(key)
+
+        fake = _FakeStore({
+            runner.XSHG_L1_REF_PREFIX + "manifest.json": man_bytes,
+            runner.XSHG_L1_REF_PREFIX + "2024-06/daily_bar.parquet": db_bytes,
+            runner.XSHG_L1_REF_PREFIX + "2024-06/st_status.parquet": st_bytes,
+            "outputs/sirui/published/barra-pit-rescued-20261207/daily_ref/stock/2024-06.parquet": ref_bytes,
+        })
+        out = runner.preload_xshg_l1_from_s3(fake, ["2024-06-03"], min_stocks_per_day=3)  # type: ignore[arg-type]
+        rows = out["2024-06-03"]
+        assert [r["code"] for r in rows] == ["600001", "600002", "688001"]
+        assert rows[0]["halted"] is True   # barra-pit is_suspended
+        assert rows[1]["halted"] is True and rows[1]["st"] is True  # trades == 0 & ST
+        assert rows[2]["halted"] is False and rows[2]["up"] == "120.500000"  # fallback to barra-pit limit_up
+
+        with pytest.raises(ValueError):
+            runner.preload_xshg_l1_from_s3(fake, ["2025-10-01"], min_stocks_per_day=1)  # type: ignore[arg-type]
+    finally:
+        runner.XSHG_L1_REF_MANIFEST_SHA256 = orig_sha
+
+
+def test_select_xshg_parity_subset_covers_60_and_688_sorted() -> None:
+    import json
+    from research.t0_track_b.xshe_panel_runner import (
+        build_xshg_cutoff_l2_day_request,
+        select_xshg_parity_subset,
+    )
+
+    l1_rows = [
+        {"code": f"60{i:04d}", "trades": 100, "halted": False, "up": "11.0", "down": "9.0", "st": False}
+        for i in range(40)
+    ] + [
+        {"code": f"688{i:03d}", "trades": 100, "halted": False, "up": "120.0", "down": "80.0", "st": False}
+        for i in range(40)
+    ]
+    picked = select_xshg_parity_subset(l1_rows, max_stocks=48)
+    assert len(picked) == 48
+    assert sum(1 for r in picked if r["code"].startswith("60")) == 24
+    assert sum(1 for r in picked if r["code"].startswith("688")) == 24
+    assert [r["code"] for r in picked] == sorted(r["code"] for r in picked)
+
+    req_b, codes = build_xshg_cutoff_l2_day_request("2024-06-03", l1_rows, max_stocks=48)
+    parsed = json.loads(req_b)
+    assert "reference_etfs" not in parsed
+    assert len(codes) == 48 and codes == sorted(codes)
+
+    with pytest.raises(ValueError):
+        build_xshg_cutoff_l2_day_request(
+            "2024-06-03",
+            [{"code": "689009", "trades": 10, "halted": False, "up": "10.0", "down": "8.0", "st": False}],
+        )
+
+
+def test_verify_all_prior_sealed_prefixes_immutable_and_protected_partition(tmp_path: Path) -> None:
+    from research.t0_track_b import xshe_panel_runner as runner
+
+    class _MockStore:
+        def __init__(self, blobs: dict[str, bytes]) -> None:
+            self.blobs = blobs
+        def get(self, key: str) -> bytes | None:
+            return self.blobs.get(key)
+
+    orig_map = dict(runner.PRIOR_SEALED_PREFIX_HASHES)
+    import hashlib
+    blobs: dict[str, bytes] = {}
+    patched: dict[str, tuple[str, str, str]] = {}
+    for name, (pfx, _, _) in orig_map.items():
+        lb = f'{{"p":"{name}"}}'.encode("utf-8")
+        kb = f"keys-{name}".encode("utf-8")
+        blobs[pfx + "_ledger.json"] = lb
+        blobs[pfx + "_keys.jsonl.gz"] = kb
+        patched[name] = (pfx, hashlib.sha256(lb).hexdigest(), hashlib.sha256(kb).hexdigest())
+
+    runner.PRIOR_SEALED_PREFIX_HASHES = patched
+    try:
+        store = _MockStore(blobs)
+        res = runner.verify_all_prior_sealed_prefixes_immutable(store)  # type: ignore[arg-type]
+        assert res["all_verified_unchanged"] is True
+        assert_zero_security_codes(res)
+
+        # Flip 1 byte in xshe_l2_v2 ledger -> must fail closed.
+        blobs[runner.XSHE_L2_S3_PREFIX + "_ledger.json"] += b" "
+        with pytest.raises(RuntimeError, match="xshe_l2_v2"):
+            runner.verify_all_prior_sealed_prefixes_immutable(store)  # type: ignore[arg-type]
+    finally:
+        runner.PRIOR_SEALED_PREFIX_HASHES = orig_map
+
+    for protected in (runner.XSHG_SEALED_PREFIX, runner.XSHE_PANEL_S3_PREFIX, runner.XSHE_L2_S3_PREFIX):
+        with pytest.raises(RuntimeError, match="严禁写入"):
+            runner.SealedDayPartition(
+                _MockStore({}),  # type: ignore[arg-type]
+                protected,
+                "id",
+                ["2024-06-03"],
+                tmp_path,
+                1000,
+                protected_prefixes=(runner.XSHG_SEALED_PREFIX, runner.XSHE_PANEL_S3_PREFIX, runner.XSHE_L2_S3_PREFIX),
+            )
+
+
+def test_xshg_phase2_funnel_non_degeneracy_and_zero_security_codes() -> None:
+    from research.t0_track_b.xshe_panel_runner import (
+        assert_xshg_phase2_non_degenerate,
+        compute_phase2_funnel_summary,
+    )
+
+    healthy_metrics = [
+        {
+            "date": "2024-06-03",
+            "total_queries": 22,
+            "total_splits": 0,
+            "diagnostics": {
+                "raw_orders": 1_000_000,
+                "raw_trades": 600_000,
+                "raw_cancels": 200_000,
+                "r_null_or_other_dropped": 0,
+                "r_late_dropped": 100,
+                "non_limit_orders_stripped": 0,
+                "fak_or_market_cancels_stripped": 5_000,
+                "matched_limit_cancels": 120_000,
+                "lt1s_limit_spoof_cancels": 12_000,
+                "matched_gt10s_cancels": 40_000,
+                "prewindow_gt15s_cancels": 70_000,
+                "active_sweeps_count": 20_000,
+                "valid_slot_rows": 40_000,
+                "empty_slot_rows": 800,
+                "max_l2_e_ns": 53_399_980_000_000,
+            },
+        }
+    ]
+    healthy_ot = {
+        "total_orders": 10_000,
+        "limit_L_share": 1.0,
+        "marker_A_count": 0,
+        "has_A_marker": False,
+    }
+    funnel = compute_phase2_funnel_summary(healthy_metrics)
+    assert_zero_security_codes(funnel)
+    assert_xshg_phase2_non_degenerate(funnel, healthy_ot)
+
+    # Reject 'A' marker
+    with pytest.raises(RuntimeError, match="'A'"):
+        assert_xshg_phase2_non_degenerate(funnel, {**healthy_ot, "marker_A_count": 10, "has_A_marker": True})
+
+    # Reject degenerate valid_slot_rows == 0
+    bad_zero = dict(funnel, valid_slot_rows=0)
+    with pytest.raises(RuntimeError, match="valid_slot_rows"):
+        assert_xshg_phase2_non_degenerate(bad_zero, healthy_ot)
+
+    # Reject degenerate matched_limit_cancels == 0
+    bad_can = dict(funnel, matched_limit_cancels=0, matched_limit_cancel_rate=0.0)
+    with pytest.raises(RuntimeError, match="matched_limit_cancels"):
+        assert_xshg_phase2_non_degenerate(bad_can, healthy_ot)
+
+    # Reject pure_limit_order_ratio < 0.95
+    bad_lim = dict(funnel, pure_limit_order_ratio=0.80)
+    with pytest.raises(RuntimeError, match="pure_limit_order_ratio"):
+        assert_xshg_phase2_non_degenerate(bad_lim, healthy_ot)
