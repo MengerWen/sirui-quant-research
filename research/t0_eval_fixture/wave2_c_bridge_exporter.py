@@ -2015,163 +2015,158 @@ def execute_wave2_c_bridge_export(
             sample_minute_days=sample_days,
         )
         t_verify_done = time.perf_counter()
+
+        # 9) 聚合 425 日分钟级统计并生成严格零证券代码 bridge_summary.json
+        day_diags.sort(key=lambda item: item["date"])
+        total_mf_rows = sum(int(d["rows"]) for d in day_diags)
+        total_mf_bytes = sum(int(d["bytes"]) for d in day_diags)
+        total_singleton_nan = sum(int(d["singleton_leader_nan_count"]) for d in day_diags)
+        total_lunch_non_null = sum(int(d["lunch_120_122_non_null_count"]) for d in day_diags)
+        if total_lunch_non_null != 0:
+            raise RuntimeError(f"午休隔离总计异常: {total_lunch_non_null}")
+
+        mf_manifest_lines = "\n".join(
+            f"{d['sha256']}  {d['bytes']}  {d['relative_path']}" for d in day_diags
+        ).encode("utf-8")
+        mf_manifest_sha = sha256(mf_manifest_lines).hexdigest()
+
+        mf_col_coverage: dict[str, dict[str, Any]] = {}
+        for col in MINUTE_ALL_FEATURE_COLUMNS:
+            nn = sum(int(d["col_stats"][col]["non_null"]) for d in day_diags)
+            s1 = sum(float(d["col_stats"][col]["sum"]) for d in day_diags)
+            s2 = sum(float(d["col_stats"][col]["sum_sq"]) for d in day_diags)
+            mins = [d["col_stats"][col]["min"] for d in day_diags if d["col_stats"][col]["min"] is not None]
+            maxs = [d["col_stats"][col]["max"] for d in day_diags if d["col_stats"][col]["max"] is not None]
+            entry: dict[str, Any] = {
+                "non_null_rows": int(nn),
+                "total_rows": int(total_mf_rows),
+                "coverage_rate": round(float(nn) / float(max(1, total_mf_rows)), 6),
+            }
+            if nn > 0:
+                mean_v = s1 / float(nn)
+                var_v = max(0.0, s2 / float(nn) - mean_v * mean_v)
+                entry.update(
+                    mean=round(mean_v, 6),
+                    std=round(math.sqrt(var_v), 6),
+                    min=round(float(min(mins)), 6),
+                    max=round(float(max(maxs)), 6),
+                )
+            mf_col_coverage[col] = entry
+
+        sz_meta_s = t_sz_meta_done - t_io_start
+        g2_s = t_g2_done - t_g2_start
+        intra_s = t_intra_done - t_intra_start
+        prep_s = t_prep_done - t_prep_start
+        prior_s = t_prior_done - t_prior_start
+        dp_s = t_dp_done - t_dp_start
+        mf_s = t_mf_done - t_mf_start
+        verify_s = t_verify_done - t_verify_start
+        total_wall_s = time.perf_counter() - t0
+        parent_hwm_mb = _read_linux_vm_hwm_mb()
+
+        if git_revision is None:
+            try:
+                git_revision = subprocess.check_output(
+                    ["git", "rev-parse", "HEAD"], cwd=str(pkg_root), text=True
+                ).strip()
+            except Exception:
+                git_revision = "unknown"
+
+        scale_days = 425.0 / float(max(1, n_days))
+        # 保守外推：仅将已全量读取 2024+2025 年表的 g2_s 按固定项计，其余全阶段线性按 425/n_days 放大
+        projected_425d_s = (
+            g2_s * 1.25
+            + (sz_meta_s + intra_s + prep_s + prior_s + dp_s + mf_s) * scale_days
+            + verify_s * 1.5
+        )
+        ceiling_s = float(request.get("bridge_speed_gate_ceiling_seconds", DEFAULT_BRIDGE_SPEED_GATE_CEILING_SECONDS))
+        passed_gate = bool(
+            verify_diag["schema_and_types_matched"]
+            and verify_diag["lunch_isolation_verified"]
+            and verify_diag["primary_key_unique_verified"]
+            and total_lunch_non_null == 0
+            and max(days) <= DEV_MAX_DATE
+            and (projected_425d_s <= ceiling_s if mode == "pilot_gate" else n_days == 425)
+        )
+
+        summary: dict[str, Any] = {
+            "schema": BRIDGE_SUMMARY_SCHEMA,
+            "contract_schema": BRIDGE_CONTRACT_SCHEMA,
+            "mode": mode,
+            "git_revision": git_revision,
+            "database_queries": 0,
+            "market": "XSHE",
+            "boards": ["00", "300"],
+            "min_date": min(days),
+            "max_date": max(days),
+            "days_exported": int(n_days),
+            "oof_days_exported": int(len(oof_days)),
+            "unique_stocks_union": int(n_codes),
+            "frozen_identities": identities,
+            "ast_raw_parquet_violations": 0,
+            "audit_fixes_verified": {
+                "fix_c1_singleton_leader_nan": True,
+                "singleton_leader_nan_count": int(total_singleton_nan),
+                "fix_c2_lunch_isolation_1301_1303_nan": True,
+                "lunch_120_122_non_null_count": int(total_lunch_non_null),
+                "fix_c2_deterministic_tiebreak": "(-cum_prev, -prior_amount, code)",
+                "beta_20d_mkt_diagnostics": dp_diag["beta_20d_mkt_diagnostics"],
+                "hazard_limit_chase_velocity_5m_sign_convention": (
+                    "signed lossless: +clip(r5/(dist_up+10),0,20) if r5>0 else -clip(-r5/(dist_dn+10),0,20) if r5<0 else 0.0"
+                ),
+                "unlock_clocks_ns": {
+                    "prev_day": 0,
+                    "open_auction_09:25:03": 33903000000000,
+                    "first_bar_09:31:00": 34260000000000,
+                    "open5m_09:35:00": 34500000000000,
+                },
+            },
+            "daily_priors": {
+                "relative_path": contract["daily_priors_table"]["relative_path"],
+                "sha256": dp_sha,
+                "bytes": int(dp_bytes),
+                "rows": int(dp_diag["rows"]),
+                "columns": list(DAILY_PRIOR_ALL_COLUMNS),
+                "schema_fields": [{"column": f.name, "dtype": str(f.type)} for f in DAILY_PRIORS_ARROW_SCHEMA],
+                "column_coverage": dp_diag["column_coverage"],
+            },
+            "minute_features": {
+                "relative_dir": contract["minute_features_table"]["relative_dir"],
+                "file_count": len(day_diags),
+                "total_rows": int(total_mf_rows),
+                "total_bytes": int(total_mf_bytes),
+                "minute_files_manifest_sha256": mf_manifest_sha,
+                "columns": list(MINUTE_ALL_COLUMNS),
+                "schema_fields": [{"column": f.name, "dtype": str(f.type)} for f in MINUTE_FEATURES_ARROW_SCHEMA],
+                "column_coverage": mf_col_coverage,
+            },
+            "readback_verification": verify_diag,
+            "runtime_profile": {
+                "szse344_and_meta_seconds": round(sz_meta_s, 3),
+                "g2_load_seconds": round(g2_s, 3),
+                "intraday_bars_and_l2_seconds": round(intra_s, 3),
+                "prior_tensor_prep_seconds": round(prep_s, 3),
+                "morning_0935_prior_seconds": round(prior_s, 3),
+                "daily_priors_write_seconds": round(dp_s, 3),
+                "minute_features_export_seconds": round(mf_s, 3),
+                "readback_verify_seconds": round(verify_s, 3),
+                "total_wall_seconds": round(total_wall_s, 3),
+                "parent_vm_hwm_mb": parent_hwm_mb,
+                "projected_full_425d_seconds": round(projected_425d_s, 3) if mode == "pilot_gate" else round(total_wall_s, 3),
+                "speed_gate_ceiling_seconds": ceiling_s,
+                "memory_ceiling_gib": DEFAULT_BRIDGE_MEMORY_CEILING_GIB,
+            },
+            "passed": passed_gate,
+        }
+        assert_zero_security_codes(summary)
+        summary_bytes, summary_sha = _write_json_atomic(
+            out_path / "bridge_summary.json",
+            summary,
+            publisher=publisher,
+            stage_dir=(scratch / "tmp_summary") if publisher is not None else None,
+        )
+        summary["summary_bytes"] = summary_bytes
+        summary["summary_sha256"] = summary_sha
+        return summary
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
-
-    # 9) 聚合 425 日分钟级统计并生成严格零证券代码 bridge_summary.json
-    day_diags.sort(key=lambda item: item["date"])
-    total_mf_rows = sum(int(d["rows"]) for d in day_diags)
-    total_mf_bytes = sum(int(d["bytes"]) for d in day_diags)
-    total_singleton_nan = sum(int(d["singleton_leader_nan_count"]) for d in day_diags)
-    total_lunch_non_null = sum(int(d["lunch_120_122_non_null_count"]) for d in day_diags)
-    if total_lunch_non_null != 0:
-        raise RuntimeError(f"午休隔离总计异常: {total_lunch_non_null}")
-
-    mf_manifest_lines = "\n".join(
-        f"{d['sha256']}  {d['bytes']}  {d['relative_path']}" for d in day_diags
-    ).encode("utf-8")
-    mf_manifest_sha = sha256(mf_manifest_lines).hexdigest()
-
-    mf_col_coverage: dict[str, dict[str, Any]] = {}
-    for col in MINUTE_ALL_FEATURE_COLUMNS:
-        nn = sum(int(d["col_stats"][col]["non_null"]) for d in day_diags)
-        s1 = sum(float(d["col_stats"][col]["sum"]) for d in day_diags)
-        s2 = sum(float(d["col_stats"][col]["sum_sq"]) for d in day_diags)
-        mins = [d["col_stats"][col]["min"] for d in day_diags if d["col_stats"][col]["min"] is not None]
-        maxs = [d["col_stats"][col]["max"] for d in day_diags if d["col_stats"][col]["max"] is not None]
-        entry: dict[str, Any] = {
-            "non_null_rows": int(nn),
-            "total_rows": int(total_mf_rows),
-            "coverage_rate": round(float(nn) / float(max(1, total_mf_rows)), 6),
-        }
-        if nn > 0:
-            mean_v = s1 / float(nn)
-            var_v = max(0.0, s2 / float(nn) - mean_v * mean_v)
-            entry.update(
-                mean=round(mean_v, 6),
-                std=round(math.sqrt(var_v), 6),
-                min=round(float(min(mins)), 6),
-                max=round(float(max(maxs)), 6),
-            )
-        mf_col_coverage[col] = entry
-
-    sz_meta_s = t_sz_meta_done - t_io_start
-    g2_s = t_g2_done - t_g2_start
-    intra_s = t_intra_done - t_intra_start
-    prep_s = t_prep_done - t_prep_start
-    prior_s = t_prior_done - t_prior_start
-    dp_s = t_dp_done - t_dp_start
-    mf_s = t_mf_done - t_mf_start
-    verify_s = t_verify_done - t_verify_start
-    total_wall_s = time.perf_counter() - t0
-    parent_hwm_mb = _read_linux_vm_hwm_mb()
-
-    if git_revision is None:
-        try:
-            git_revision = subprocess.check_output(
-                ["git", "rev-parse", "HEAD"], cwd=str(pkg_root), text=True
-            ).strip()
-        except Exception:
-            git_revision = "unknown"
-
-    scale_days = 425.0 / float(max(1, n_days))
-    # 保守外推：固定 L1/meta 读数与 G2 年表读数约占固定成本，szse344/intraday/prior/minute 按日数缩放
-    # 实测 16 日 pilot 中 sz_meta_s 含一次性 open_collection 与全 23 个月 L1 读取 (~6s 固定) + 16日 sz344
-    fixed_est = min(sz_meta_s, 10.0) + g2_s
-    var_sz_est = max(0.0, sz_meta_s - min(sz_meta_s, 10.0))
-    projected_425d_s = (
-        fixed_est * 1.25
-        + (var_sz_est + intra_s + prep_s + prior_s + dp_s + mf_s) * scale_days
-        + verify_s * 1.5
-    )
-    ceiling_s = float(request.get("bridge_speed_gate_ceiling_seconds", DEFAULT_BRIDGE_SPEED_GATE_CEILING_SECONDS))
-    passed_gate = bool(
-        verify_diag["schema_and_types_matched"]
-        and verify_diag["lunch_isolation_verified"]
-        and verify_diag["primary_key_unique_verified"]
-        and total_lunch_non_null == 0
-        and max(days) <= DEV_MAX_DATE
-        and (projected_425d_s <= ceiling_s if mode == "pilot_gate" else n_days == 425)
-    )
-
-    summary: dict[str, Any] = {
-        "schema": BRIDGE_SUMMARY_SCHEMA,
-        "contract_schema": BRIDGE_CONTRACT_SCHEMA,
-        "mode": mode,
-        "git_revision": git_revision,
-        "database_queries": 0,
-        "market": "XSHE",
-        "boards": ["00", "300"],
-        "min_date": min(days),
-        "max_date": max(days),
-        "days_exported": int(n_days),
-        "oof_days_exported": int(len(oof_days)),
-        "unique_stocks_union": int(n_codes),
-        "frozen_identities": identities,
-        "ast_raw_parquet_violations": 0,
-        "audit_fixes_verified": {
-            "fix_c1_singleton_leader_nan": True,
-            "singleton_leader_nan_count": int(total_singleton_nan),
-            "fix_c2_lunch_isolation_1301_1303_nan": True,
-            "lunch_120_122_non_null_count": int(total_lunch_non_null),
-            "fix_c2_deterministic_tiebreak": "(-cum_prev, -prior_amount, code)",
-            "beta_20d_mkt_diagnostics": dp_diag["beta_20d_mkt_diagnostics"],
-            "hazard_limit_chase_velocity_5m_sign_convention": (
-                "signed lossless: +clip(r5/(dist_up+10),0,20) if r5>0 else -clip(-r5/(dist_dn+10),0,20) if r5<0 else 0.0"
-            ),
-            "unlock_clocks_ns": {
-                "prev_day": 0,
-                "open_auction_09:25:03": 33903000000000,
-                "first_bar_09:31:00": 34260000000000,
-                "open5m_09:35:00": 34500000000000,
-            },
-        },
-        "daily_priors": {
-            "relative_path": contract["daily_priors_table"]["relative_path"],
-            "sha256": dp_sha,
-            "bytes": int(dp_bytes),
-            "rows": int(dp_diag["rows"]),
-            "columns": list(DAILY_PRIOR_ALL_COLUMNS),
-            "dtypes": {f.name: str(f.type) for f in DAILY_PRIORS_ARROW_SCHEMA},
-            "column_coverage": dp_diag["column_coverage"],
-        },
-        "minute_features": {
-            "relative_dir": contract["minute_features_table"]["relative_dir"],
-            "file_count": len(day_diags),
-            "total_rows": int(total_mf_rows),
-            "total_bytes": int(total_mf_bytes),
-            "minute_files_manifest_sha256": mf_manifest_sha,
-            "columns": list(MINUTE_ALL_COLUMNS),
-            "dtypes": {f.name: str(f.type) for f in MINUTE_FEATURES_ARROW_SCHEMA},
-            "column_coverage": mf_col_coverage,
-        },
-        "readback_verification": verify_diag,
-        "runtime_profile": {
-            "szse344_and_meta_seconds": round(sz_meta_s, 3),
-            "g2_load_seconds": round(g2_s, 3),
-            "intraday_bars_and_l2_seconds": round(intra_s, 3),
-            "prior_tensor_prep_seconds": round(prep_s, 3),
-            "morning_0935_prior_seconds": round(prior_s, 3),
-            "daily_priors_write_seconds": round(dp_s, 3),
-            "minute_features_export_seconds": round(mf_s, 3),
-            "readback_verify_seconds": round(verify_s, 3),
-            "total_wall_seconds": round(total_wall_s, 3),
-            "parent_vm_hwm_mb": parent_hwm_mb,
-            "projected_full_425d_seconds": round(projected_425d_s, 3) if mode == "pilot_gate" else round(total_wall_s, 3),
-            "speed_gate_ceiling_seconds": ceiling_s,
-            "memory_ceiling_gib": DEFAULT_BRIDGE_MEMORY_CEILING_GIB,
-        },
-        "passed": passed_gate,
-    }
-    assert_zero_security_codes(summary)
-    summary_bytes, summary_sha = _write_json_atomic(
-        out_path / "bridge_summary.json",
-        summary,
-        publisher=publisher,
-        stage_dir=out_path / "_tmp_summary" if publisher is not None else None,
-    )
-    if (out_path / "_tmp_summary").exists():
-        shutil.rmtree(out_path / "_tmp_summary", ignore_errors=True)
-    summary["summary_bytes"] = summary_bytes
-    summary["summary_sha256"] = summary_sha
-    return summary

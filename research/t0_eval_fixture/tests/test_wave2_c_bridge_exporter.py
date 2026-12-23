@@ -412,7 +412,11 @@ def test_end_to_end_export_schema_causal_alignment_and_dev_catalog_roundtrip(tmp
             base20_amihud_15m=base_ami[0], grid18_vol20_15m_bp=g18_vol[0],
         )
 
-    # 校验零证券代码元数据清单结构无误撞（含时间戳冒号写法）
+    # 校验零证券代码元数据清单结构无误撞（含时间戳冒号写法与 schema_fields 列表）
+    from research.t0_eval_fixture.wave2_c_bridge_exporter import (
+        DAILY_PRIORS_ARROW_SCHEMA,
+        MINUTE_FEATURES_ARROW_SCHEMA,
+    )
     mock_summary = {
         "schema": "t0fp.wave2.track_c_bridge_summary.v1",
         "max_date": "2025-09-30",
@@ -423,7 +427,14 @@ def test_end_to_end_export_schema_causal_alignment_and_dev_catalog_roundtrip(tmp
             "first_bar_09:31:00": 34260000000000,
             "open5m_09:35:00": 34500000000000,
         },
-        "columns": list(DAILY_PRIOR_ALL_COLUMNS) + list(MINUTE_ALL_COLUMNS),
+        "daily_priors": {
+            "columns": list(DAILY_PRIOR_ALL_COLUMNS),
+            "schema_fields": [{"column": f.name, "dtype": str(f.type)} for f in DAILY_PRIORS_ARROW_SCHEMA],
+        },
+        "minute_features": {
+            "columns": list(MINUTE_ALL_COLUMNS),
+            "schema_fields": [{"column": f.name, "dtype": str(f.type)} for f in MINUTE_FEATURES_ARROW_SCHEMA],
+        },
     }
     assert_zero_security_codes(mock_summary)
 
