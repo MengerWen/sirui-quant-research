@@ -60,6 +60,10 @@ from research.t0_track_b.panel_v2_schema import (
     binary_to_panel_v2_table,
     exit_decision_ns_v2,
 )
+from research.t0_wave1_xshg.features_and_models import (
+    build_f5_forward_checkpoint_tables,
+    lookup_f5_settlement,
+)
 from research.t0_wave2.dual_base_synthesis_v1 import (
     BRIDGE_DAILY_PRIORS_BY_UNLOCK,
     BRIDGE_DAILY_PRIOR_ALL_COLS,
@@ -71,6 +75,7 @@ from research.t0_wave2.dual_base_synthesis_v1 import (
     UNLOCK_093100_NS,
     UNLOCK_093500_NS,
     WAVE2_SYMMETRIC_GATING,
+    MonthlyBucketMedSdCache,
     TrackCBridgeReader,
     admit_fold_prefix,
     align_bridge_day_causal,
@@ -83,6 +88,9 @@ from research.t0_wave2.dual_base_synthesis_v1 import (
     fit_pava_block_hac_lcb,
     fit_predict_wave2_dual_arm_fold,
     fit_predict_wave2_fold_models,
+    lookup_f5_settlement_sparse,
+    precompute_exact_med_sd_by_fold,
+    restore_dual_side_net_edges_pruned,
     run_wave2_causal_invariance_proof,
     run_wave2_eval,
     run_wave2_synthesis_on_dataset,
@@ -1524,3 +1532,281 @@ def test_16_fast_med_sd_and_fold_parallel_exact_equivalence_and_determinism(tmp_
     assert np.allclose(ds1["sell_account_daily_pnl_bp"], ds4["sell_account_daily_pnl_bp"], atol=1e-12, rtol=0.0)
     assert out_w1["horizons"]["5m"]["modes"]["stage3_100k_compromise"]["arm_w1"] == out_w4["horizons"]["5m"]["modes"]["stage3_100k_compromise"]["arm_w1"]
     assert out_w1["horizons"]["5m"]["modes"]["stage3_100k_compromise"]["arm_w0"] == out_w4["horizons"]["5m"]["modes"]["stage3_100k_compromise"]["arm_w0"]
+
+
+# =============================================================================
+# 17. v3 四项无损性能加固逐位等价与零大数组循环泄漏验证
+#     (32k 就地 L3 缓冲+分块测试打分、月桶静态缓存+F5 跨折扣除、稀疏 F5 查表、净边际数学剪枝)
+# =============================================================================
+
+def test_17_v3_lossless_32k_inplace_monthly_cache_sparse_f5_and_edge_prune(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import research.t0_wave2.dual_base_synthesis_v1 as w2_mod
+
+    rng = np.random.default_rng(20261223)
+
+    # (a) 跨持有期月桶预排序缓存 MonthlyBucketMedSdCache + 跨折 F5 排除精确修正（0-ULP 中位数 & atol<=1e-11 标准差）
+    n_rows, p_cols = 45_000, 10
+    X_f32 = np.asfortranarray(rng.normal(2.0, 3.5, size=(n_rows, p_cols)).astype(np.float32))
+    # 注入边界：NaN、-0.0、全 NaN 列、常量列、极大平移偏置列
+    X_f32[::9, 0] = np.nan
+    X_f32[::13, 1] = np.float32(-0.0)
+    X_f32[:17, 2] = np.nan
+    X_f32[:, 3] = np.nan
+    X_f32[:, 4] = np.float32(19.5)
+    X_f32[:, 5] = (5000.0 + rng.normal(0.0, 0.25, size=n_rows)).astype(np.float32)
+
+    cuts = [10_000, 22_000, 35_000, 45_000]
+    slice_buckets = [slice(0 if k == 0 else cuts[k - 1], c) for k, c in enumerate(cuts)]
+    idx_buckets = [np.arange(0 if k == 0 else cuts[k - 1], c, dtype=np.int64) for k, c in enumerate(cuts)]
+    excl_by_fold = [
+        np.array([100, 505, 9_999], dtype=np.int64),
+        np.empty(0, dtype=np.int64),
+        np.arange(21_800, 22_150, 7, dtype=np.int64),
+        np.arange(34_900, 35_300, 5, dtype=np.int64),
+    ]
+
+    cache_slice = MonthlyBucketMedSdCache(X_f32, slice_buckets, n_workers=4)
+    med_s, sd_s = cache_slice.query_by_excl(excl_by_fold, n_workers=4)
+    # 同步验证 1D 列视图列表 + 下标数组月桶零拷贝路径
+    med_v, sd_v = precompute_exact_med_sd_by_fold(
+        [X_f32[:, j] for j in range(p_cols)], idx_buckets, excl_by_fold, n_workers=2,
+    )
+    assert np.array_equal(med_s, med_v)
+    assert np.allclose(sd_s, sd_v, atol=1e-13, rtol=0.0)
+
+    for k, c_end in enumerate(cuts):
+        keep_mask = np.ones(c_end, dtype=bool)
+        if len(excl_by_fold[k]) > 0:
+            keep_mask[excl_by_fold[k]] = False
+        m_ref, s_ref = compute_col_med_sd_fast(X_f32, prefix_end=c_end, prefix_mask=keep_mask, n_workers=2)
+        assert np.array_equal(med_s[k], m_ref), f"fold {k} median 应 0-ULP 精确匹配"
+        assert np.allclose(sd_s[k], s_ref, atol=1e-11, rtol=1e-11), f"fold {k} std 超出容差"
+
+    # (b) 32,768 行就地 L3 缓冲 + 分块测试打分：跨越多个 32k 块（含尾块），校验与单大块等价且零 np.hstack 调用
+    n_tot = 145_000
+    n_tr_raw = 75_000
+    bX = np.asfortranarray(rng.normal(0.0, 1.0, size=(n_tot, 8)).astype(np.float32))
+    cX = np.asfortranarray(rng.normal(0.0, 1.0, size=(n_tot, 10)).astype(np.float32))
+    bX[::11, 1] = np.nan
+    cX[::15, 2] = np.nan
+    hx0 = np.asfortranarray(rng.normal(0.0, 1.0, size=(n_tot, 3)).astype(np.float32))
+    hx1 = np.asfortranarray(np.column_stack([hx0, rng.normal(0.0, 1.0, size=n_tot).astype(np.float32)]))
+    y_s = (0.35 * np.nan_to_num(bX[:, 0]) + 0.25 * np.nan_to_num(cX[:, 1]) + rng.normal(0.0, 0.85, size=n_tot)).astype(np.float64)
+    bf5 = y_s < -1.35
+    sf5 = y_s > 1.35
+    bg = y_s * 32.0
+    sg = -y_s * 32.0
+    pmask = np.ones(n_tr_raw, dtype=bool)
+    pmask[71_000:72_500:5] = False  # 跨折未成熟 F5 排除行
+    tr_idx = np.flatnonzero(pmask)
+    te_idx = np.arange(n_tr_raw, n_tot, dtype=np.int64)  # 70,000 行 -> 跨 3 个 32,768 分块!
+    adm0 = [0, 2, 4]
+    adm1 = [0, 2, 6, 8]
+
+    # 用月桶预计算精确 (med, sd) 直接馈入 32k 双臂拟合器
+    excl_1 = [np.flatnonzero(~pmask)]
+    mb_p, sb_p = precompute_exact_med_sd_by_fold(bX, [slice(0, n_tr_raw)], excl_1, n_workers=2)
+    mc_p, sc_p = precompute_exact_med_sd_by_fold(cX, [slice(0, n_tr_raw)], excl_1, n_workers=2)
+    mh0_p, sh0_p = precompute_exact_med_sd_by_fold(hx0, [slice(0, n_tr_raw)], excl_1, n_workers=2)
+    mh1_p, sh1_p = precompute_exact_med_sd_by_fold(hx1, [slice(0, n_tr_raw)], excl_1, n_workers=2)
+    pre_ms_tuple = (mb_p[0], sb_p[0], mc_p[0], sc_p[0], mh0_p[0], sh0_p[0], mh1_p[0], sh1_p[0])
+
+    # 以大块 (250k) 两次独立单臂调用作为参考基准
+    p0_ref, p0b_ref, p0s_ref, lb_ref, ls_ref, _ = fit_predict_wave2_fold_models(
+        base_X=bX, cand_X=cX[:, :5], haz_extra_X=hx0, haz_base_idx=(0, 1, 2),
+        adm_idx=adm0, tr_idx=tr_idx, te_idx=te_idx, y_std=y_s,
+        buy_f5_def=bf5, sell_f5_def=sf5, buy_gross_bp=bg, sell_gross_bp=sg,
+        chunk_rows=250_000, n_workers=1,
+    )
+    p1_ref, p1b_ref, p1s_ref, _, _, _ = fit_predict_wave2_fold_models(
+        base_X=bX, cand_X=cX, haz_extra_X=hx1, haz_base_idx=(0, 1, 2),
+        adm_idx=adm1, tr_idx=tr_idx, te_idx=te_idx, y_std=y_s,
+        buy_f5_def=bf5, sell_f5_def=sf5, buy_gross_bp=bg, sell_gross_bp=sg,
+        chunk_rows=250_000, n_workers=1,
+    )
+
+    # 验证 fit_predict_wave2_dual_arm_fold (32k 就地缓冲 + 跨块测试打分) 全程零 np.hstack 调用且逐位等价
+    def _forbid_hstack(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("禁止在 32k 就地双臂拟合器内调用 np.hstack")
+
+    with monkeypatch.context() as mp:
+        mp.setattr(np, "hstack", _forbid_hstack)
+        p0_32k, p1_32k, p0b_32k, p0s_32k, p1b_32k, p1s_32k, lb_32k, ls_32k, fa0, fa1, _ = fit_predict_wave2_dual_arm_fold(
+            base_X=bX, all_cand_X=cX, n_track_b_cand=5,
+            haz_extra_w0=hx0, haz_extra_w1=hx1, haz_base_idx=(0, 1, 2),
+            adm_idx_w0=adm0, adm_idx_w1=adm1, te_idx=te_idx, y_std=y_s,
+            buy_f5_def=bf5, sell_f5_def=sf5, buy_gross_bp=bg, sell_gross_bp=sg,
+            prefix_end=n_tr_raw, prefix_mask=pmask, precomputed_med_sd=pre_ms_tuple,
+            chunk_rows=32_768, n_col_workers=1,
+        )
+        # 同时验证更小 chunk_rows=4_096 (18 块训练 + 18 块测试) 结果仍逐位一致且零泄漏
+        p0_4k, p1_4k, p0b_4k, p0s_4k, p1b_4k, p1s_4k, lb_4k, ls_4k, _, _, _ = fit_predict_wave2_dual_arm_fold(
+            base_X=bX, all_cand_X=cX, n_track_b_cand=5,
+            haz_extra_w0=hx0, haz_extra_w1=hx1, haz_base_idx=(0, 1, 2),
+            adm_idx_w0=adm0, adm_idx_w1=adm1, te_idx=te_idx, y_std=y_s,
+            buy_f5_def=bf5, sell_f5_def=sf5, buy_gross_bp=bg, sell_gross_bp=sg,
+            tr_idx=tr_idx, precomputed_med_sd=pre_ms_tuple,
+            chunk_rows=4_096, n_col_workers=1,
+        )
+
+    assert np.allclose(p0_32k, p0_ref, atol=1e-10, rtol=1e-10)
+    assert np.allclose(p1_32k, p1_ref, atol=1e-10, rtol=1e-10)
+    assert np.allclose(p0b_32k, p0b_ref, atol=1e-10, rtol=1e-10)
+    assert np.allclose(p0s_32k, p0s_ref, atol=1e-10, rtol=1e-10)
+    assert np.allclose(p1b_32k, p1b_ref, atol=1e-10, rtol=1e-10)
+    assert np.allclose(p1s_32k, p1s_ref, atol=1e-10, rtol=1e-10)
+    assert abs(lb_32k - lb_ref) < 1e-12 and abs(ls_32k - ls_ref) < 1e-12
+    assert np.allclose(p0_4k, p0_32k, atol=1e-10, rtol=1e-10)
+    assert np.allclose(p1_4k, p1_32k, atol=1e-10, rtol=1e-10)
+    assert np.allclose(p0b_4k, p0b_32k, atol=1e-10, rtol=1e-10)
+    assert np.allclose(p1s_4k, p1s_32k, atol=1e-10, rtol=1e-10)
+    assert abs(lb_4k - lb_32k) < 1e-12 and abs(ls_4k - ls_32k) < 1e-12
+    assert fa0["disallowed_feature_splits"] == 0 and fa1["disallowed_feature_splits"] == 0
+
+    # (c) 稀疏 F5 顺延查表 lookup_f5_settlement_sparse：跳过 ~95% 即时成交行，对锁死/无量行与全量查表 100% 逐位一致
+    f5_days = ("2024-07-01", "2024-07-02", "2024-07-03", "2024-07-04")
+    ckpt_t = np.array([*DECISION_CUTOFFS_NS_V2, DECISION_CUTOFFS_NS_V2[-1] + 6 * MINUTE_NS], dtype=np.int64)
+    n_c = 12
+    ck_b = np.full((len(f5_days), len(ckpt_t), n_c), 10.0, dtype=np.float64)
+    ck_a = np.full((len(f5_days), len(ckpt_t), n_c), 10.02, dtype=np.float64)
+    ck_h = np.zeros((len(f5_days), n_c), dtype=bool)
+    # 第 0 日第 0 只股票全天后续盘口跌停锁死，第 1 日早盘解封至 9.20/9.22
+    ck_b[0, 2:, 0] = 0.0
+    ck_b[1:, :, 0] = 9.20
+    ck_a[1:, :, 0] = 9.22
+    cum_adj = np.ones((len(f5_days), n_c), dtype=np.float64)
+    term_mk = np.full((len(f5_days), n_c), 10.0, dtype=np.float64)
+    f5_tab = build_f5_forward_checkpoint_tables(f5_days, ckpt_t, ck_b, ck_a, ck_h, cum_adj, term_mk)
+
+    n_q = 400
+    q_day = (np.arange(n_q) % 3).astype(np.int16)
+    q_code = (np.arange(n_q) % n_c).astype(np.int32)
+    q_tex = np.full(n_q, DECISION_CUTOFFS_NS_V2[2], dtype=np.int64)
+    q_def_px = np.full(n_q, 10.0, dtype=np.float64)
+    need_mask = (q_code == 0) & (q_day == 0)  # 仅 ~2.8% 行触发锁死顺延
+    assert 0 < int(need_mask.sum()) < n_q // 10
+
+    seen_f5_n: list[int] = []
+    orig_lookup = w2_mod.lookup_f5_settlement
+
+    def _counting_lookup(*args: Any, **kwargs: Any) -> Any:
+        seen_f5_n.append(len(kwargs["day_idx"]))
+        return orig_lookup(*args, **kwargs)
+
+    d_full, c_full, cl_full, ex_full = orig_lookup(
+        f5_tab, side_tag="buy", day_idx=q_day, t_exit_ns=q_tex, code_id=q_code,
+        ckpt_times_ns=ckpt_t, cum_adj=cum_adj, terminal_mark_unadj=term_mk,
+    )
+    with monkeypatch.context() as mp:
+        mp.setattr(w2_mod, "lookup_f5_settlement", _counting_lookup)
+        d_sp, c_sp, cl_sp, ex_sp = lookup_f5_settlement_sparse(
+            f5_tab, side_tag="buy", need_mask=need_mask,
+            day_idx=q_day, t_exit_ns=q_tex, code_id=q_code, default_px=q_def_px,
+            ckpt_times_ns=ckpt_t, cum_adj=cum_adj, terminal_mark_unadj=term_mk,
+        )
+    assert seen_f5_n == [int(need_mask.sum())]
+    assert np.array_equal(d_sp[need_mask], d_full[need_mask])
+    assert np.array_equal(c_sp[need_mask], c_full[need_mask])
+    assert np.array_equal(cl_sp[need_mask], cl_full[need_mask])
+    assert np.array_equal(ex_sp[need_mask], ex_full[need_mask])
+    assert np.array_equal(d_sp[~need_mask], q_day[~need_mask].astype(np.int32))
+    assert np.array_equal(c_sp[~need_mask], q_tex[~need_mask])
+
+    # (d) 净边际数学必然零损前置剪枝 restore_dual_side_net_edges_pruned：仅在活跃子集调冻结 restore_stock_net_edge_bp 且选中结果 0-ULP 一致
+    n_e = 10_000
+    cz_e = np.zeros(n_e, dtype=np.float64)
+    active_seed = rng.choice(n_e, size=450, replace=False)
+    cz_e[active_seed] = rng.choice([-1.0, 1.0], size=450) * rng.uniform(0.05, 1.8, size=450)
+    vol_e = rng.uniform(20.0, 90.0, size=n_e)
+    sec_e = (np.arange(n_e, dtype=np.int32) // 50)
+    al_b_e = rng.random(n_e) > 0.15
+    al_s_e = rng.random(n_e) > 0.15
+    hs_b_e = rng.uniform(3.0, 15.0, size=n_e)
+    hs_s_e = rng.uniform(3.0, 15.0, size=n_e)
+    ed_b_e = rng.uniform(2.0, 12.0, size=n_e)
+    ed_s_e = rng.uniform(2.0, 12.0, size=n_e)
+    pl_b_e = rng.uniform(0.0, 0.08, size=n_e)
+    pl_s_e = rng.uniform(0.0, 0.08, size=n_e)
+    ll_b_e = rng.uniform(10.0, 60.0, size=n_e)
+    ll_s_e = rng.uniform(10.0, 60.0, size=n_e)
+
+    # 全量无剪枝对照
+    eb_full = restore_stock_net_edge_bp(
+        cz_e, vol_e, sec_e, fee_bp=FEE_BP, half_spread_bp=hs_b_e, extra_depth_bp=ed_b_e,
+        lock_prob=pl_b_e, lock_cond_loss_bp=ll_b_e,
+    )
+    es_full = restore_stock_net_edge_bp(
+        -cz_e, vol_e, sec_e, fee_bp=FEE_BP, half_spread_bp=hs_s_e, extra_depth_bp=ed_s_e,
+        lock_prob=pl_s_e, lock_cond_loss_bp=ll_s_e,
+    )
+    eff_b_full = np.where(al_b_e, eb_full, -1e9)
+    eff_s_full = np.where(al_s_e, es_full, -1e9)
+    best_full = np.maximum(eff_b_full, eff_s_full)
+    pick_full = np.flatnonzero(best_full > 0.0)
+
+    seen_restore_n: list[int] = []
+    orig_restore = w2_mod.restore_stock_net_edge_bp
+
+    def _counting_restore(*args: Any, **kwargs: Any) -> Any:
+        seen_restore_n.append(len(args[0]))
+        return orig_restore(*args, **kwargs)
+
+    with monkeypatch.context() as mp:
+        mp.setattr(w2_mod, "restore_stock_net_edge_bp", _counting_restore)
+        act_idx, eb_act, es_act = restore_dual_side_net_edges_pruned(
+            cal_z=cz_e, stock_vol_bp=vol_e, sec_code=sec_e,
+            allow_buy=al_b_e, allow_sell=al_s_e, fee_bp=FEE_BP,
+            half_spread_buy_bp=hs_b_e, half_spread_sell_bp=hs_s_e,
+            extra_depth_buy_bp=ed_b_e, extra_depth_sell_bp=ed_s_e,
+            lock_prob_buy=pl_b_e, lock_prob_sell=pl_s_e,
+            lock_cond_loss_buy_bp=ll_b_e, lock_cond_loss_sell_bp=ll_s_e,
+        )
+    assert len(seen_restore_n) == 2
+    assert seen_restore_n[0] == seen_restore_n[1] == len(act_idx)
+    assert 0 < len(act_idx) < n_e // 10  # 剪掉了 >90% 必不可能为正的候选!
+    eff_b_p = np.where(al_b_e[act_idx], eb_act, -1e9)
+    eff_s_p = np.where(al_s_e[act_idx], es_act, -1e9)
+    best_p = np.maximum(eff_b_p, eff_s_p)
+    pick_p_loc = np.flatnonzero(best_p > 0.0)
+    assert np.array_equal(act_idx[pick_p_loc], pick_full)
+    assert np.array_equal(best_p[pick_p_loc], best_full[pick_full])
+    assert np.array_equal(eff_b_p[pick_p_loc] >= eff_s_p[pick_p_loc], eff_b_full[pick_full] >= eff_s_full[pick_full])
+
+    # 全零分数边界（活跃子集为空时不得对空数组调用 restore_stock_net_edge_bp）
+    act_empty, eb_empty, es_empty = restore_dual_side_net_edges_pruned(
+        cal_z=np.zeros(n_e, dtype=np.float64), stock_vol_bp=vol_e, sec_code=sec_e,
+        allow_buy=al_b_e, allow_sell=al_s_e, fee_bp=FEE_BP,
+        half_spread_buy_bp=hs_b_e, half_spread_sell_bp=hs_s_e,
+        extra_depth_buy_bp=0.0, extra_depth_sell_bp=0.0,
+        lock_prob_buy=pl_b_e, lock_prob_sell=pl_s_e,
+        lock_cond_loss_buy_bp=ll_b_e, lock_cond_loss_sell_bp=ll_s_e,
+    )
+    assert len(act_empty) == 0 and len(eb_empty) == 0 and len(es_empty) == 0
+
+    # (e) 端到端流水线核验新增计时与稀疏 F5 诊断字段存在且与线程数无关
+    e2e_days = [
+        *[f"2024-05-{d:02d}" for d in range(6, 16)],
+        *[f"2024-06-{d:02d}" for d in range(3, 13)],
+        *[f"2024-07-{d:02d}" for d in range(1, 11)],
+        *[f"2024-08-{d:02d}" for d in range(1, 11)],
+    ]
+    panel_root, bridge_root = _build_synthetic_local_world(tmp_path, days=e2e_days, n_stocks=16, seed=1717)
+    d_list, read_triad, dp_idx, ref_dc, ind_list = w2_mod._make_local_panel_provider(
+        panel_root=panel_root, bridge_root=bridge_root, max_date=DEV_MAX_DATE,
+    )
+    bundle = build_wave2_compact_bundle(
+        days=d_list, read_day_triad=read_triad, daily_priors=dp_idx,
+        ref_by_dc=ref_dc, ind_list=ind_list, n_io_workers=1,
+    )
+    book = BookDepthTable.from_mapping({"00": {"09:35": 3.0}, "300": {"09:35": 5.0}})
+    out_e2e = run_wave2_synthesis_on_dataset(
+        bundle, book_depth=book, horizons_subset=("3m", "5m"),
+        max_horizon_workers=1, n_fold_workers=4, run_ablation_ladder=True, run_factor_screen=False,
+    )
+    assert out_e2e["static_med_sd_cache_wall_s"] >= 0.0
+    st5 = out_e2e["horizons"]["5m"]["stage_timings_s"]
+    assert "med_sd_pre" in st5 and st5["med_sd_pre"] >= 0.0
+    assert st5["f5_sparse_buy_rows"] == 0 and st5["f5_sparse_sell_rows"] == 0  # 合成世界无锁死行 -> 100% 跳过!

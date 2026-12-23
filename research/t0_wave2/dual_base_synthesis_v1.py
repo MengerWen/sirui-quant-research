@@ -89,15 +89,12 @@ from research.t0_track_b.dual_market_eval_v2 import (
     PrecomputedFoldAdmissionIndex,
     _build_grid_valid_day_sections,
     _build_market_section_indices,
-    _compute_col_med_sd_lowmem,
     _compute_cum_adj_matrix,
     _evaluate_dual_with_exact_next_snap,
     _evaluate_orthogonal_factor_batch_fast,
     _finalize_admission_from_day_stats,
-    _fit_hazard_from_standardized,
     _load_daily_ref_and_barra,
     _pa_col,
-    _standardize_slice,
     compute_fast_clean_residuals,
     compute_fast_stock_ex_ante_vol_bp,
 )
@@ -1174,8 +1171,522 @@ def calibrate_monthly_fold_pava_lcb(
 
 
 # =============================================================================
-# 五、U5 高速零拷贝 med/sd、双臂单遍联合正规方程与物理切片残差浅树（瑕疵 B 根除）
+# 五、U5 跨期限月桶精确 (med, sd) 缓存、32k L3 就地双臂拟合与物理切片残差浅树（瑕疵 B 根除）
 # =============================================================================
+
+_SIGN_MASK_U32 = np.uint32(0x80000000)
+_ALL_ONES_U32 = np.uint32(0xFFFFFFFF)
+
+
+def _float32_to_sortable_uint32(x: np.ndarray) -> np.ndarray:
+    xc = np.ascontiguousarray(x + np.float32(0.0), dtype=np.float32)
+    u = xc.view(np.uint32)
+    mask = np.where((u & _SIGN_MASK_U32) != 0, _ALL_ONES_U32, _SIGN_MASK_U32)
+    return u ^ mask
+
+
+def _sortable_uint32_to_float32(s: np.ndarray) -> np.ndarray:
+    sc = np.ascontiguousarray(s, dtype=np.uint32)
+    mask = np.where((sc & _SIGN_MASK_U32) != 0, _SIGN_MASK_U32, _ALL_ONES_U32)
+    return (sc ^ mask).view(np.float32)
+
+
+def _exact_f32_kth_from_sorted_minus_excl(
+    sorted_buckets: Sequence[np.ndarray],
+    excl_sorted: np.ndarray,
+    ks: Sequence[int],
+) -> np.ndarray:
+    """在已排序 float32 月桶集合（扣除跨折未成熟排除行 excl_sorted）上经 32 位保序二分求 0-ULP 精确序统计量。"""
+    non_empty = [b for b in sorted_buckets if len(b) > 0]
+    n_k = len(ks)
+    ks_arr = np.asarray(ks, dtype=np.int64)
+    min_f = min(np.float32(b[0]) for b in non_empty)
+    max_f = max(np.float32(b[-1]) for b in non_empty)
+    if min_f == max_f:
+        return np.full(n_k, min_f, dtype=np.float32)
+    min_u = _float32_to_sortable_uint32(np.array([min_f], dtype=np.float32))[0]
+    max_u = _float32_to_sortable_uint32(np.array([max_f], dtype=np.float32))[0]
+    lo_u = np.full(n_k, min_u, dtype=np.uint32)
+    hi_u = np.full(n_k, max_u, dtype=np.uint32)
+    has_excl = len(excl_sorted) > 0
+    for _ in range(32):
+        active = lo_u < hi_u
+        if not np.any(active):
+            break
+        act_idx = np.flatnonzero(active)
+        mid_u = lo_u[act_idx] + ((hi_u[act_idx] - lo_u[act_idx]) >> np.uint32(1))
+        mid_f = _sortable_uint32_to_float32(mid_u)
+        cnt = np.zeros(len(act_idx), dtype=np.int64)
+        for b in non_empty:
+            cnt += np.searchsorted(b, mid_f, side="right")
+        if has_excl:
+            cnt -= np.searchsorted(excl_sorted, mid_f, side="right")
+        go_left = cnt > ks_arr[act_idx]
+        hi_u[act_idx[go_left]] = mid_u[go_left]
+        lo_u[act_idx[~go_left]] = mid_u[~go_left] + np.uint32(1)
+    return _sortable_uint32_to_float32(lo_u) + np.float32(0.0)
+
+
+class MonthlyBucketMedSdCache:
+    """跨持有期复用静态特征列的精确月桶排序缓存（0-ULP 匹配 np.median + 双精度 std，精确扣除跨折 F5 未成熟行）。
+
+    支持 2D 矩阵或 1D 列视图列表（避免重复 hstack 拷贝），以及 slice（有序连续前缀零拷贝）或下标数组月桶。
+    """
+
+    def __init__(
+        self,
+        cols_or_mat: np.ndarray | Sequence[np.ndarray],
+        bucket_specs: Sequence[slice | np.ndarray],
+        *,
+        n_workers: int = 8,
+    ) -> None:
+        if isinstance(cols_or_mat, np.ndarray) and cols_or_mat.ndim == 2:
+            self._col_refs: list[np.ndarray] = [cols_or_mat[:, j] for j in range(cols_or_mat.shape[1])]
+        else:
+            self._col_refs = [np.asarray(c) for c in cols_or_mat]
+        self.n_folds = len(bucket_specs)
+        self.p = len(self._col_refs)
+        self._cols: list[tuple[list[np.ndarray], np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]] = []
+        if self.n_folds == 0 or self.p == 0:
+            return
+
+        def _build_col(j: int) -> tuple[int, tuple[list[np.ndarray], np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]]:
+            col_f32 = np.ascontiguousarray(self._col_refs[j], dtype=np.float32)
+            s_buckets: list[np.ndarray] = []
+            b_n_tot = np.zeros(self.n_folds, dtype=np.int64)
+            b_n_fin = np.zeros(self.n_folds, dtype=np.int64)
+            b_sum_d = np.zeros(self.n_folds, dtype=np.float64)
+            b_sum_d2 = np.zeros(self.n_folds, dtype=np.float64)
+            shift_c = 0.0
+            shift_set = False
+            for b_i, b_spec in enumerate(bucket_specs):
+                if isinstance(b_spec, slice):
+                    vals = col_f32[b_spec]
+                    b_len = len(vals)
+                else:
+                    b_len = len(b_spec)
+                    vals = col_f32[b_spec] if b_len > 0 else np.empty(0, dtype=np.float32)
+                b_n_tot[b_i] = b_len
+                if b_len == 0:
+                    s_buckets.append(np.empty(0, dtype=np.float32))
+                    continue
+                fin = np.isfinite(vals)
+                v_fin = vals[fin] + np.float32(0.0) if not fin.all() else (vals + np.float32(0.0))
+                if len(v_fin) == 0:
+                    s_buckets.append(np.empty(0, dtype=np.float32))
+                    continue
+                sv = np.sort(v_fin)
+                s_buckets.append(sv)
+                b_n_fin[b_i] = len(sv)
+                if not shift_set:
+                    shift_c = float(sv[len(sv) // 2])
+                    shift_set = True
+                # 分块累加平滑双精度一/二阶矩，防止单桶超大 float64 临时数组
+                s_d = 0.0
+                s_d2 = 0.0
+                for st in range(0, len(sv), 262_144):
+                    d64 = sv[st:st + 262_144].astype(np.float64)
+                    d64 -= shift_c
+                    s_d += float(np.sum(d64))
+                    s_d2 += float(np.dot(d64, d64))
+                b_sum_d[b_i] = s_d
+                b_sum_d2[b_i] = s_d2
+            return j, (
+                s_buckets,
+                np.cumsum(b_n_tot),
+                np.cumsum(b_n_fin),
+                np.cumsum(b_sum_d),
+                np.cumsum(b_sum_d2),
+                shift_c,
+            )
+
+        eff_w = max(1, min(int(n_workers), self.p))
+        if eff_w == 1:
+            built = [_build_col(j) for j in range(self.p)]
+        else:
+            with ThreadPoolExecutor(max_workers=eff_w) as pool:
+                built = list(pool.map(_build_col, range(self.p)))
+        built.sort(key=lambda item: item[0])
+        self._cols = [item[1] for item in built]
+
+    def query_by_excl(
+        self,
+        excl_indices_by_fold: Sequence[np.ndarray],
+        *,
+        n_workers: int = 8,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        med_all = np.zeros((self.n_folds, self.p), dtype=np.float64)
+        sd_all = np.ones((self.n_folds, self.p), dtype=np.float64)
+        if self.n_folds == 0 or self.p == 0:
+            return med_all, sd_all
+
+        def _query_col(j: int) -> tuple[int, np.ndarray, np.ndarray]:
+            s_buckets, cum_tot, cum_fin, cum_d, cum_d2, shift_c = self._cols[j]
+            col_ref = self._col_refs[j]
+            med_col = np.zeros(self.n_folds, dtype=np.float64)
+            sd_col = np.ones(self.n_folds, dtype=np.float64)
+            for k_f in range(self.n_folds):
+                e_idx = excl_indices_by_fold[k_f]
+                if len(e_idx) > 0:
+                    ev = np.asarray(col_ref[e_idx], dtype=np.float32)
+                    efin = np.isfinite(ev)
+                    ev_fin = np.sort(ev[efin] + np.float32(0.0)) if efin.any() else np.empty(0, dtype=np.float32)
+                    e_tot = len(e_idx)
+                else:
+                    ev_fin = np.empty(0, dtype=np.float32)
+                    e_tot = 0
+
+                n_tot = int(cum_tot[k_f]) - e_tot
+                n_fin = int(cum_fin[k_f]) - len(ev_fin)
+                if n_tot <= 0 or n_fin <= 0:
+                    med_col[k_f] = 0.0
+                    sd_col[k_f] = 1.0
+                    continue
+
+                if n_fin & 1:
+                    mv_f32 = _exact_f32_kth_from_sorted_minus_excl(s_buckets[:k_f + 1], ev_fin, [n_fin // 2])[0]
+                    m_val = float(mv_f32)
+                else:
+                    pair = _exact_f32_kth_from_sorted_minus_excl(
+                        s_buckets[:k_f + 1], ev_fin, [n_fin // 2 - 1, n_fin // 2]
+                    )
+                    m_val = float((pair[0] + pair[1]) * np.float32(0.5))
+
+                if len(ev_fin) > 0:
+                    ed = ev_fin.astype(np.float64)
+                    ed -= shift_c
+                    s_d = float(cum_d[k_f]) - float(np.sum(ed))
+                    s_d2 = float(cum_d2[k_f]) - float(np.dot(ed, ed))
+                else:
+                    s_d = float(cum_d[k_f])
+                    s_d2 = float(cum_d2[k_f])
+
+                n_nan = n_tot - n_fin
+                md = m_val - shift_c
+                tot_d = s_d + float(n_nan) * md
+                tot_d2 = s_d2 + float(n_nan) * (md * md)
+                mean_d = tot_d / float(n_tot)
+                var = max(0.0, tot_d2 / float(n_tot) - mean_d * mean_d)
+                s_val = math.sqrt(var)
+                med_col[k_f] = m_val
+                sd_col[k_f] = s_val if s_val > 1e-8 else 1.0
+            return j, med_col, sd_col
+
+        eff_w = max(1, min(int(n_workers), self.p))
+        if eff_w == 1:
+            res = [_query_col(j) for j in range(self.p)]
+        else:
+            with ThreadPoolExecutor(max_workers=eff_w) as pool:
+                res = list(pool.map(_query_col, range(self.p)))
+        for j, mc, sc in res:
+            med_all[:, j] = mc
+            sd_all[:, j] = sc
+        return med_all, sd_all
+
+
+def precompute_exact_med_sd_by_fold(
+    cols_or_mat: np.ndarray | Sequence[np.ndarray],
+    bucket_specs: Sequence[slice | np.ndarray],
+    excl_indices_by_fold: Sequence[np.ndarray],
+    *,
+    n_workers: int = 8,
+) -> tuple[np.ndarray, np.ndarray]:
+    """一次月桶排序 + 平移双精度方差预计算全部月折的精确 (med, sd)，用后即释放无常驻内存。"""
+    cache = MonthlyBucketMedSdCache(cols_or_mat, bucket_specs, n_workers=n_workers)
+    return cache.query_by_excl(excl_indices_by_fold, n_workers=n_workers)
+
+
+def lookup_f5_settlement_sparse(
+    f5_tables: Any,
+    *,
+    side_tag: str,
+    need_mask: np.ndarray,
+    day_idx: np.ndarray,
+    t_exit_ns: np.ndarray,
+    code_id: np.ndarray,
+    default_px: np.ndarray,
+    ckpt_times_ns: np.ndarray,
+    cum_adj: np.ndarray,
+    terminal_mark_unadj: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """稀疏 F5 顺延清算查表：仅对真正可能触发 F5 顺延的锁死/无量/缺价行 (~2%-5%) 调用 lookup_f5_settlement，跳过其余 ~95% 即时成交行。"""
+    out_day = day_idx.astype(np.int32, copy=True)
+    out_clk = t_exit_ns.astype(np.int64, copy=True)
+    out_clean = default_px.astype(np.float64, copy=True)
+    out_exec = default_px.astype(np.float64, copy=True)
+    idx = np.flatnonzero(need_mask)
+    if len(idx) > 0:
+        d_s, c_s, cl_s, ex_s = lookup_f5_settlement(
+            f5_tables,
+            side_tag=side_tag,
+            day_idx=day_idx[idx],
+            t_exit_ns=t_exit_ns[idx],
+            code_id=code_id[idx],
+            ckpt_times_ns=ckpt_times_ns,
+            cum_adj=cum_adj,
+            terminal_mark_unadj=terminal_mark_unadj,
+        )
+        out_day[idx] = d_s
+        out_clk[idx] = c_s
+        out_clean[idx] = cl_s
+        out_exec[idx] = ex_s
+    return out_day, out_clk, out_clean, out_exec
+
+
+def restore_dual_side_net_edges_pruned(
+    *,
+    cal_z: np.ndarray,
+    stock_vol_bp: np.ndarray,
+    sec_code: np.ndarray,
+    allow_buy: np.ndarray,
+    allow_sell: np.ndarray,
+    fee_bp: float,
+    half_spread_buy_bp: float | np.ndarray,
+    half_spread_sell_bp: float | np.ndarray,
+    extra_depth_buy_bp: float | np.ndarray,
+    extra_depth_sell_bp: float | np.ndarray,
+    lock_prob_buy: np.ndarray,
+    lock_prob_sell: np.ndarray,
+    lock_cond_loss_buy_bp: np.ndarray,
+    lock_cond_loss_sell_bp: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """数学必然零损前置剪枝后调用冻结 restore_stock_net_edge_bp。
+
+    因 fee_bp > 0 且 half_spread >= 0、extra_depth >= 0、lock_prob * |lock_cond_loss| >= 0，
+    凡不满足 (allow_buy & (cal_z * vol > fee_bp)) | (allow_sell & ((-cal_z) * vol > fee_bp))
+    的行数学上必有有效双侧 net_edge_bp <= 0.0，绝不可能被选中；仅在活跃子集 act_idx 上调用冻结
+    restore_stock_net_edge_bp，保证选中事件集与净边际值 0-ULP 逐位不变。
+    """
+    if len(cal_z) == 0:
+        empty_i = np.empty(0, dtype=np.int64)
+        empty_f = np.empty(0, dtype=np.float64)
+        return empty_i, empty_f, empty_f
+    if not np.isfinite(cal_z).all():
+        raise ValueError("calibrated_std_alpha 含非有限值")
+    gross_b = cal_z * stock_vol_bp
+    can_pos = (allow_buy & (gross_b > float(fee_bp))) | (allow_sell & ((-gross_b) > float(fee_bp)))
+    act_idx = np.flatnonzero(can_pos)
+    if len(act_idx) == 0:
+        empty_f = np.empty(0, dtype=np.float64)
+        return act_idx, empty_f, empty_f
+
+    def _slice_opt(v: float | np.ndarray) -> float | np.ndarray:
+        return v[act_idx] if isinstance(v, np.ndarray) else v
+
+    cz_a = cal_z[act_idx]
+    vol_a = stock_vol_bp[act_idx]
+    sec_a = sec_code[act_idx]
+    e_buy_a = restore_stock_net_edge_bp(
+        cz_a, vol_a, sec_a,
+        fee_bp=fee_bp,
+        half_spread_bp=_slice_opt(half_spread_buy_bp),
+        extra_depth_bp=_slice_opt(extra_depth_buy_bp),
+        lock_prob=lock_prob_buy[act_idx],
+        lock_cond_loss_bp=lock_cond_loss_buy_bp[act_idx],
+    )
+    e_sell_a = restore_stock_net_edge_bp(
+        -cz_a, vol_a, sec_a,
+        fee_bp=fee_bp,
+        half_spread_bp=_slice_opt(half_spread_sell_bp),
+        extra_depth_bp=_slice_opt(extra_depth_sell_bp),
+        lock_prob=lock_prob_sell[act_idx],
+        lock_cond_loss_bp=lock_cond_loss_sell_bp[act_idx],
+    )
+    return act_idx, e_buy_a, e_sell_a
+
+
+def _fill_std_cols_inplace(
+    X_src: np.ndarray,
+    *,
+    col_indices: Sequence[int] | None,
+    med: np.ndarray,
+    sd: np.ndarray,
+    z_dst: np.ndarray,
+    col_offset: int,
+    s1d_f32: np.ndarray,
+    s1d_f64: np.ndarray,
+    x1d: np.ndarray,
+    f1d: np.ndarray,
+    row_idx: np.ndarray | None = None,
+    st: int = 0,
+    en: int = 0,
+    mask: np.ndarray | None = None,
+    m_override: int | None = None,
+) -> None:
+    """零循环内 >128KB 临时分配的 L3 缓存就地列标准化（与 _standardize_slice 0-ULP 逐位等价）。"""
+    cols = range(X_src.shape[1]) if col_indices is None else col_indices
+    if m_override is not None:
+        m = m_override
+    elif row_idx is not None:
+        m = len(row_idx)
+    elif mask is not None:
+        m = int(np.count_nonzero(mask))
+    else:
+        m = en - st
+    if m == 0:
+        return
+    x_v = x1d[:m]
+    f_v = f1d[:m]
+    s_v = s1d_f32[:m] if X_src.dtype == np.float32 else s1d_f64[:m]
+    for out_j, src_j in enumerate(cols):
+        mj = float(med[out_j])
+        sj = float(sd[out_j])
+        if row_idx is not None:
+            np.take(X_src[:, src_j], row_idx, out=s_v)
+            raw = s_v
+        elif mask is not None:
+            np.compress(mask, X_src[st:en, src_j], out=s_v)
+            raw = s_v
+        else:
+            raw = X_src[st:en, src_j]
+        np.isfinite(raw, out=f_v)
+        x_v[:] = mj
+        np.copyto(x_v, raw, where=f_v)
+        np.subtract(x_v, mj, out=x_v)
+        np.divide(x_v, sj, out=x_v)
+        np.clip(x_v, -5.0, 5.0, out=x_v)
+        z_dst[:m, col_offset + out_j] = x_v
+
+
+def _fit_hazard_model_from_stats(
+    Xt_z_sub: np.ndarray,
+    *,
+    n_tr: int,
+    n_pos: int,
+    cond_loss: float,
+    y_lock_sub: np.ndarray,
+) -> tuple[LogisticRegression | None, IsotonicRegression | None, float, float]:
+    """仅用流式汇总统计量 (n_tr, n_pos, cond_loss) 与 300k 抽样子集拟合单路 Hazard 模型，零全长 200MB 复制。"""
+    p = Xt_z_sub.shape[1]
+    base_p = float(np.clip(float(n_pos) / max(1, n_tr), 0.0, 1.0))
+    if n_tr < 200 or p == 0 or n_pos < 10 or n_pos == n_tr:
+        return None, None, base_p, float(cond_loss)
+
+    yb_fit = y_lock_sub.astype(bool)
+    n_sub_pos = int(np.count_nonzero(yb_fit))
+    if n_sub_pos < 5 or n_sub_pos == len(yb_fit):
+        return None, None, base_p, float(cond_loss)
+
+    clf = LogisticRegression(C=0.2, max_iter=100, solver="lbfgs")
+    clf.fit(Xt_z_sub, yb_fit.astype(np.int32))
+    raw_tr = clf.predict_proba(Xt_z_sub)[:, 1]
+    iso = IsotonicRegression(y_min=0.0, y_max=1.0, out_of_bounds="clip")
+    iso.fit(raw_tr, yb_fit.astype(np.float64))
+    return clf, iso, base_p, float(cond_loss)
+
+
+def _stream_train_y_mean_and_lock_stats(
+    *,
+    y_std: np.ndarray,
+    buy_f5_def: np.ndarray,
+    sell_f5_def: np.ndarray,
+    buy_gross_bp: np.ndarray,
+    sell_gross_bp: np.ndarray,
+    n_tr: int,
+    cs: int,
+    yc_buf: np.ndarray,
+    s1d_f64: np.ndarray,
+    x1d: np.ndarray,
+    b1d: np.ndarray,
+    use_prefix: bool,
+    prefix_end: int | None,
+    prefix_mask: np.ndarray | None,
+    tr_idx: np.ndarray | None,
+) -> tuple[float, int, float, int, float]:
+    """单遍 32k 块流式计算截断目标均值 y_mean 与双侧锁死条件损失（零 >256KB 临时分配）。"""
+    y_sum = 0.0
+    n_pos_b = 0
+    loss_b_sum = 0.0
+    n_pos_s = 0
+    loss_s_sum = 0.0
+
+    def _accum_side(
+        lock_arr: np.ndarray,
+        gross_arr: np.ndarray,
+        *,
+        st: int,
+        en: int,
+        m_blk: np.ndarray | None,
+        c_idx: np.ndarray | None,
+    ) -> tuple[int, float]:
+        if c_idx is not None:
+            m = len(c_idx)
+            b_v = b1d[:m]
+            np.take(lock_arr, c_idx, out=b_v)
+            c_pos = int(np.count_nonzero(b_v))
+            if c_pos == 0:
+                return 0, 0.0
+            g_v = s1d_f64[:m]
+            np.take(gross_arr, c_idx, out=g_v)
+            lv = x1d[:c_pos]
+            np.compress(b_v, g_v, out=lv)
+        else:
+            raw_b = lock_arr[st:en]
+            if m_blk is None:
+                b_v = raw_b
+            else:
+                b_v = b1d[:en - st]
+                np.logical_and(raw_b, m_blk, out=b_v)
+            c_pos = int(np.count_nonzero(b_v))
+            if c_pos == 0:
+                return 0, 0.0
+            lv = x1d[:c_pos]
+            np.compress(b_v, gross_arr[st:en], out=lv)
+        np.negative(lv, out=lv)
+        np.maximum(lv, 0.0, out=lv)
+        return c_pos, float(np.sum(lv))
+
+    if use_prefix:
+        assert prefix_end is not None
+        p_end = int(prefix_end)
+        for st in range(0, p_end, cs):
+            en = min(p_end, st + cs)
+            m_blk = None if prefix_mask is None else prefix_mask[st:en]
+            if m_blk is not None:
+                m = int(np.count_nonzero(m_blk))
+                if m == 0:
+                    continue
+                if m == (en - st):
+                    m_blk = None
+            else:
+                m = en - st
+            yc = yc_buf[:m]
+            if m_blk is None:
+                np.copyto(yc, y_std[st:en])
+            else:
+                np.compress(m_blk, y_std[st:en], out=yc)
+            np.clip(yc, -6.0, 6.0, out=yc)
+            y_sum += float(np.sum(yc))
+
+            cb, lb = _accum_side(buy_f5_def, buy_gross_bp, st=st, en=en, m_blk=m_blk, c_idx=None)
+            n_pos_b += cb
+            loss_b_sum += lb
+            cs_cnt, ls = _accum_side(sell_f5_def, sell_gross_bp, st=st, en=en, m_blk=m_blk, c_idx=None)
+            n_pos_s += cs_cnt
+            loss_s_sum += ls
+    else:
+        assert tr_idx is not None
+        for st in range(0, n_tr, cs):
+            en = min(n_tr, st + cs)
+            m = en - st
+            c_idx = tr_idx[st:en]
+            yc = yc_buf[:m]
+            np.take(y_std, c_idx, out=yc)
+            np.clip(yc, -6.0, 6.0, out=yc)
+            y_sum += float(np.sum(yc))
+
+            cb, lb = _accum_side(buy_f5_def, buy_gross_bp, st=0, en=0, m_blk=None, c_idx=c_idx)
+            n_pos_b += cb
+            loss_b_sum += lb
+            cs_cnt, ls = _accum_side(sell_f5_def, sell_gross_bp, st=0, en=0, m_blk=None, c_idx=c_idx)
+            n_pos_s += cs_cnt
+            loss_s_sum += ls
+
+    y_mean = y_sum / float(max(1, n_tr))
+    cond_b = (loss_b_sum / float(n_pos_b)) if n_pos_b > 0 else 0.0
+    cond_s = (loss_s_sum / float(n_pos_s)) if n_pos_s > 0 else 0.0
+    return y_mean, n_pos_b, cond_b, n_pos_s, cond_s
+
 
 def _col_med_sd_from_1d(vals_src: np.ndarray, n_tr: int, *, chunk_elems: int = 1_000_000) -> tuple[float, float]:
     """在 1D 连续列上用原地 partition + 分块中心化 float64 点积精确计算中位数与总体标准差。
@@ -1271,32 +1782,6 @@ def compute_col_med_sd_fast(
     return med, sd
 
 
-def _standardize_contiguous_block(
-    X_full: np.ndarray,
-    st: int,
-    en: int,
-    mask: np.ndarray | None,
-    med: np.ndarray,
-    sd: np.ndarray,
-    col_indices: Sequence[int] | None = None,
-) -> np.ndarray:
-    """在连续块 [st:en] 上零花式索引提取并标准化至 [-5, 5] float64。"""
-    cols = list(range(X_full.shape[1])) if col_indices is None else [int(c) for c in col_indices]
-    n_out = (en - st) if mask is None else int(np.count_nonzero(mask))
-    out = np.empty((n_out, len(cols)), dtype=np.float64)
-    if n_out == 0 or not cols:
-        return out
-    for out_j, src_j in enumerate(cols):
-        c_seg = X_full[st:en, src_j]
-        c_sub = c_seg if mask is None else c_seg[mask]
-        x64 = np.where(np.isfinite(c_sub), c_sub, med[out_j]).astype(np.float64, copy=False)
-        x64 -= med[out_j]
-        x64 /= sd[out_j]
-        np.clip(x64, -5.0, 5.0, out=x64)
-        out[:, out_j] = x64
-    return out
-
-
 def fit_predict_wave2_fold_models(
     *,
     base_X: np.ndarray,
@@ -1315,18 +1800,22 @@ def fit_predict_wave2_fold_models(
     tree_weight: float = 0.40,
     max_tree_train_rows: int = 350_000,
     max_hazard_train_rows: int = 300_000,
-    chunk_rows: int = 250_000,
+    chunk_rows: int = 32_768,
     n_workers: int = 4,
     base_med_sd: tuple[np.ndarray, np.ndarray] | None = None,
+    precomputed_med_sd: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None = None,
     timings: dict[str, float] | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, float, float, dict[str, Any]]:
-    """单臂单折拟合：严格物理切片 X[:, admitted_cols] 送入 Ridge、HGB 残差树与双向 Hazard（根除瑕疵 B）。"""
+    """单臂单折拟合：L3 预分配 32k 就地缓冲 + 分块测试打分 + 严格物理切片 X[:, admitted_cols]（根除瑕疵 B 与 mmap_lock）。"""
     n_tr = len(tr_idx)
     n_te = len(te_idx)
     p_base = base_X.shape[1]
     adm_cols = tuple(int(c) for c in adm_idx)
     p_adm = len(adm_cols)
     p_tot = p_base + p_adm
+    hb_idx = tuple(int(c) for c in haz_base_idx)
+    p_hb = len(hb_idx)
+    p_hx = haz_extra_X.shape[1]
 
     if n_tr < 50 or n_te == 0:
         return (
@@ -1339,50 +1828,78 @@ def fit_predict_wave2_fold_models(
         )
 
     _t0 = time.monotonic()
-    if base_med_sd is not None:
-        med_b, sd_b = base_med_sd
+    if precomputed_med_sd is not None:
+        med_b, sd_b, med_c_all, sd_c_all, med_hx, sd_hx = precomputed_med_sd
+        med_a = med_c_all[list(adm_cols)] if p_adm > 0 else np.zeros(0, dtype=np.float64)
+        sd_a = sd_c_all[list(adm_cols)] if p_adm > 0 else np.ones(0, dtype=np.float64)
     else:
-        med_b, sd_b = compute_col_med_sd_fast(base_X, tr_idx=tr_idx, n_workers=n_workers)
-    med_a, sd_a = (
-        compute_col_med_sd_fast(cand_X, tr_idx=tr_idx, col_indices=adm_cols, n_workers=n_workers)
-        if p_adm > 0
-        else (np.zeros(0, dtype=np.float64), np.ones(0, dtype=np.float64))
-    )
-    med_hx, sd_hx = compute_col_med_sd_fast(haz_extra_X, tr_idx=tr_idx, n_workers=n_workers)
+        if base_med_sd is not None:
+            med_b, sd_b = base_med_sd
+        else:
+            med_b, sd_b = compute_col_med_sd_fast(base_X, tr_idx=tr_idx, n_workers=n_workers)
+        med_a, sd_a = (
+            compute_col_med_sd_fast(cand_X, tr_idx=tr_idx, col_indices=adm_cols, n_workers=n_workers)
+            if p_adm > 0
+            else (np.zeros(0, dtype=np.float64), np.ones(0, dtype=np.float64))
+        )
+        med_hx, sd_hx = compute_col_med_sd_fast(haz_extra_X, tr_idx=tr_idx, n_workers=n_workers)
     if timings is not None:
         timings["med_sd"] = timings.get("med_sd", 0.0) + (time.monotonic() - _t0)
 
-    # 1. 分块精确累计 Ridge 正规方程（仅含 base_X + 物理切片 cand_X[:, adm_cols]）
+    # 一次性预分配 L3 缓存常驻工作缓冲区（彻底杜绝训练/测试 chunk 循环内 >128KB mmap/munmap）
+    cs_tr = max(1, min(int(chunk_rows), n_tr))
+    cs_te = max(1, min(int(chunk_rows), n_te))
+    cs = max(cs_tr, cs_te)
+    z_buf = np.empty((cs, p_tot), dtype=np.float64)
+    s1d_f32 = np.empty(cs, dtype=np.float32)
+    s1d_f64 = np.empty(cs, dtype=np.float64)
+    x1d = np.empty(cs, dtype=np.float64)
+    f1d = np.empty(cs, dtype=bool)
+    b1d = np.empty(cs, dtype=bool)
+    yc_buf = np.empty(cs, dtype=np.float64)
+    gram_tmp = np.empty((p_tot, p_tot), dtype=np.float64)
+    rhs_tmp = np.empty(p_tot, dtype=np.float64)
+
+    # 1. 流式计算截断目标均值与锁死统计 + L3 就地分块累计精确 Ridge 正规方程
     _t1 = time.monotonic()
-    y_tr_all = np.clip(y_std[tr_idx].astype(np.float64, copy=False), -6.0, 6.0)
-    y_mean = float(np.mean(y_tr_all))
+    y_mean, n_pos_b, cond_loss_b, n_pos_s, cond_loss_s = _stream_train_y_mean_and_lock_stats(
+        y_std=y_std, buy_f5_def=buy_f5_def, sell_f5_def=sell_f5_def,
+        buy_gross_bp=buy_gross_bp, sell_gross_bp=sell_gross_bp,
+        n_tr=n_tr, cs=cs_tr, yc_buf=yc_buf, s1d_f64=s1d_f64, x1d=x1d, b1d=b1d,
+        use_prefix=False, prefix_end=None, prefix_mask=None, tr_idx=tr_idx,
+    )
     reg = float(ridge_alpha) * max(1.0, float(n_tr) / 10_000.0)
 
     gram = np.zeros((p_tot, p_tot), dtype=np.float64)
     rhs = np.zeros(p_tot, dtype=np.float64)
-    for st in range(0, n_tr, chunk_rows):
-        en = min(n_tr, st + chunk_rows)
+    for st in range(0, n_tr, cs_tr):
+        en = min(n_tr, st + cs_tr)
+        m = en - st
         c_idx = tr_idx[st:en]
-        zb = _standardize_slice(base_X, c_idx, med_b, sd_b)
+        _fill_std_cols_inplace(
+            base_X, col_indices=None, med=med_b, sd=sd_b, z_dst=z_buf, col_offset=0,
+            s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+        )
         if p_adm > 0:
-            za = _standardize_slice(cand_X, c_idx, med_a, sd_a, adm_cols)
-            z_blk = np.hstack([zb, za])
-        else:
-            z_blk = zb
-        yc = y_tr_all[st:en] - y_mean
-        gram += z_blk.T @ z_blk
-        rhs += z_blk.T @ yc
+            _fill_std_cols_inplace(
+                cand_X, col_indices=adm_cols, med=med_a, sd=sd_a, z_dst=z_buf, col_offset=p_base,
+                s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+            )
+        z_blk = z_buf[:m]
+        yc = yc_buf[:m]
+        np.take(y_std, c_idx, out=yc)
+        np.clip(yc, -6.0, 6.0, out=yc)
+        np.subtract(yc, y_mean, out=yc)
+        np.matmul(z_blk.T, z_blk, out=gram_tmp)
+        gram += gram_tmp
+        np.matmul(z_blk.T, yc, out=rhs_tmp)
+        rhs += rhs_tmp
 
     gram[np.diag_indices(p_tot)] += reg
     try:
         w = np.linalg.solve(gram, rhs)
     except np.linalg.LinAlgError:
         w, *_ = np.linalg.lstsq(gram, rhs, rcond=1e-8)
-
-    zp_b = _standardize_slice(base_X, te_idx, med_b, sd_b)
-    zp_a = _standardize_slice(cand_X, te_idx, med_a, sd_a, adm_cols) if p_adm > 0 else None
-    zp_full = np.hstack([zp_b, zp_a]) if zp_a is not None else zp_b
-    pred_te_ridge = y_mean + zp_full @ w
     if timings is not None:
         timings["ridge"] = timings.get("ridge", 0.0) + (time.monotonic() - _t1)
 
@@ -1394,15 +1911,32 @@ def fit_predict_wave2_fold_models(
     else:
         sub_pos_t = np.arange(0, n_tr, dtype=np.int64)
     sub_idx_t = tr_idx[sub_pos_t]
-    zb_sub = _standardize_slice(base_X, sub_idx_t, med_b, sd_b)
-    if p_adm > 0:
-        za_sub = _standardize_slice(cand_X, sub_idx_t, med_a, sd_a, adm_cols)
-        z_sub = np.hstack([zb_sub, za_sub])
-    else:
-        z_sub = zb_sub
-    r_tree = y_tr_all[sub_pos_t] - (y_mean + z_sub @ w)
+    n_t = len(sub_idx_t)
+    z_sub_f32 = np.empty((n_t, p_tot), dtype=np.float32)
+    r_tree = np.empty(n_t, dtype=np.float64)
+    for st in range(0, n_t, cs):
+        en = min(n_t, st + cs)
+        m = en - st
+        c_idx = sub_idx_t[st:en]
+        _fill_std_cols_inplace(
+            base_X, col_indices=None, med=med_b, sd=sd_b, z_dst=z_buf, col_offset=0,
+            s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+        )
+        if p_adm > 0:
+            _fill_std_cols_inplace(
+                cand_X, col_indices=adm_cols, med=med_a, sd=sd_a, z_dst=z_buf, col_offset=p_base,
+                s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+            )
+        z_blk = z_buf[:m]
+        yc = yc_buf[:m]
+        np.take(y_std, c_idx, out=yc)
+        np.clip(yc, -6.0, 6.0, out=yc)
+        np.matmul(z_blk, w, out=x1d[:m])
+        x1d[:m] += y_mean
+        np.subtract(yc, x1d[:m], out=r_tree[st:en])
+        np.copyto(z_sub_f32[st:en], z_blk, casting="unsafe")
 
-    min_leaf = min(200, max(20, len(sub_idx_t) // 20))
+    min_leaf = min(200, max(20, n_t // 20))
     tree = HistGradientBoostingRegressor(
         max_depth=3,
         max_leaf_nodes=8,
@@ -1414,15 +1948,14 @@ def fit_predict_wave2_fold_models(
         early_stopping=False,
         random_state=42,
     )
-    tree.fit(z_sub.astype(np.float32, copy=False), r_tree)
+    tree.fit(z_sub_f32, r_tree)
     if int(tree.n_features_in_) != p_tot:
         raise RuntimeError(f"残差树输入维度校验失败: {tree.n_features_in_} != {p_tot}")
-    pred_out = pred_te_ridge + float(tree_weight) * tree.predict(zp_full.astype(np.float32, copy=False))
-    del zb_sub, z_sub
+    del z_sub_f32, r_tree
     if timings is not None:
         timings["tree"] = timings.get("tree", 0.0) + (time.monotonic() - _t2)
 
-    # 3. 双向锁死 Hazard（同样仅使用已准入切片列）
+    # 3. 双向锁死 Hazard（仅 300k 抽样行拟合）+ 单遍 32k 分块测试集全模型打分
     _t3 = time.monotonic()
     if n_tr > max_hazard_train_rows:
         step_h = max(1, n_tr // max_hazard_train_rows)
@@ -1430,26 +1963,81 @@ def fit_predict_wave2_fold_models(
     else:
         sub_pos_h = np.arange(0, n_tr, dtype=np.int64)
     sub_idx_h = tr_idx[sub_pos_h]
+    n_h = len(sub_idx_h)
+    p_hz = p_hb + p_hx + p_adm
+    hz_sub = np.empty((n_h, p_hz), dtype=np.float64)
+    med_hb = med_b[list(hb_idx)]
+    sd_hb = sd_b[list(hb_idx)]
+    for st in range(0, n_h, cs):
+        en = min(n_h, st + cs)
+        m = en - st
+        c_idx = sub_idx_h[st:en]
+        _fill_std_cols_inplace(
+            base_X, col_indices=hb_idx, med=med_hb, sd=sd_hb, z_dst=hz_sub[st:en], col_offset=0,
+            s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+        )
+        if p_hx > 0:
+            _fill_std_cols_inplace(
+                haz_extra_X, col_indices=None, med=med_hx, sd=sd_hx, z_dst=hz_sub[st:en], col_offset=p_hb,
+                s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+            )
+        if p_adm > 0:
+            _fill_std_cols_inplace(
+                cand_X, col_indices=adm_cols, med=med_a, sd=sd_a, z_dst=hz_sub[st:en], col_offset=p_hb + p_hx,
+                s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+            )
 
-    hb_idx = list(haz_base_idx)
-    hz_parts_sub = [
-        _standardize_slice(base_X, sub_idx_h, med_b[hb_idx], sd_b[hb_idx], hb_idx),
-        _standardize_slice(haz_extra_X, sub_idx_h, med_hx, sd_hx),
-    ]
-    hz_parts_te = [
-        zp_b[:, hb_idx],
-        _standardize_slice(haz_extra_X, te_idx, med_hx, sd_hx),
-    ]
-    if p_adm > 0 and zp_a is not None:
-        hz_parts_sub.append(_standardize_slice(cand_X, sub_idx_h, med_a, sd_a, adm_cols))
-        hz_parts_te.append(zp_a)
-    hz_sub = np.hstack(hz_parts_sub)
-    hz_te = np.hstack(hz_parts_te)
+    clf_b, iso_b, fb_b, l_buy = _fit_hazard_model_from_stats(
+        hz_sub, n_tr=n_tr, n_pos=n_pos_b, cond_loss=cond_loss_b, y_lock_sub=buy_f5_def[sub_idx_h],
+    )
+    clf_s, iso_s, fb_s, l_sell = _fit_hazard_model_from_stats(
+        hz_sub, n_tr=n_tr, n_pos=n_pos_s, cond_loss=cond_loss_s, y_lock_sub=sell_f5_def[sub_idx_h],
+    )
+    del hz_sub
 
-    y_buy_all = buy_f5_def[tr_idx]
-    y_sell_all = sell_f5_def[tr_idx]
-    p_buy, l_buy = _fit_hazard_from_standardized(hz_sub, hz_te, y_buy_all, y_buy_all[sub_pos_h], buy_gross_bp[tr_idx])
-    p_sell, l_sell = _fit_hazard_from_standardized(hz_sub, hz_te, y_sell_all, y_sell_all[sub_pos_h], sell_gross_bp[tr_idx])
+    pred_out = np.empty(n_te, dtype=np.float64)
+    p_buy = np.full(n_te, fb_b, dtype=np.float64)
+    p_sell = np.full(n_te, fb_s, dtype=np.float64)
+    need_hz = (clf_b is not None) or (clf_s is not None)
+    z_te_f32 = np.empty((cs_te, p_tot), dtype=np.float32)
+    hz_te_buf = np.empty((cs_te, p_hz), dtype=np.float64) if need_hz else None
+    tw = float(tree_weight)
+
+    for st in range(0, n_te, cs_te):
+        en = min(n_te, st + cs_te)
+        m = en - st
+        c_idx = te_idx[st:en]
+        _fill_std_cols_inplace(
+            base_X, col_indices=None, med=med_b, sd=sd_b, z_dst=z_buf, col_offset=0,
+            s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+        )
+        if p_adm > 0:
+            _fill_std_cols_inplace(
+                cand_X, col_indices=adm_cols, med=med_a, sd=sd_a, z_dst=z_buf, col_offset=p_base,
+                s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+            )
+        z_blk = z_buf[:m]
+        np.matmul(z_blk, w, out=pred_out[st:en])
+        pred_out[st:en] += y_mean
+        np.copyto(z_te_f32[:m], z_blk, casting="unsafe")
+        pred_out[st:en] += tw * tree.predict(z_te_f32[:m])
+
+        if need_hz and hz_te_buf is not None:
+            hz_blk = hz_te_buf[:m]
+            for out_j, src_j in enumerate(hb_idx):
+                hz_blk[:, out_j] = z_blk[:, src_j]
+            if p_hx > 0:
+                _fill_std_cols_inplace(
+                    haz_extra_X, col_indices=None, med=med_hx, sd=sd_hx, z_dst=hz_blk, col_offset=p_hb,
+                    s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+                )
+            if p_adm > 0:
+                hz_blk[:, p_hb + p_hx:] = z_blk[:, p_base:]
+            if clf_b is not None and iso_b is not None:
+                np.clip(iso_b.predict(clf_b.predict_proba(hz_blk)[:, 1]), 0.0, 1.0, out=p_buy[st:en])
+            if clf_s is not None and iso_s is not None:
+                np.clip(iso_s.predict(clf_s.predict_proba(hz_blk)[:, 1]), 0.0, 1.0, out=p_sell[st:en])
+
     if timings is not None:
         timings["hazard"] = timings.get("hazard", 0.0) + (time.monotonic() - _t3)
 
@@ -1482,11 +2070,17 @@ def fit_predict_wave2_dual_arm_fold(
     tr_idx: np.ndarray | None = None,
     prefix_end: int | None = None,
     prefix_mask: np.ndarray | None = None,
+    precomputed_med_sd: tuple[
+        np.ndarray, np.ndarray,
+        np.ndarray, np.ndarray,
+        np.ndarray, np.ndarray,
+        np.ndarray, np.ndarray,
+    ] | None = None,
     ridge_alpha: float = 100.0,
     tree_weight: float = 0.40,
     max_tree_train_rows: int = 350_000,
     max_hazard_train_rows: int = 300_000,
-    chunk_rows: int = 250_000,
+    chunk_rows: int = 32_768,
     n_col_workers: int = 1,
 ) -> tuple[
     np.ndarray, np.ndarray,
@@ -1494,7 +2088,13 @@ def fit_predict_wave2_dual_arm_fold(
     float, float,
     dict[str, Any], dict[str, Any], dict[str, float],
 ]:
-    """单遍联合双臂（Arm W0 + Arm W1）单折高速拟合器（支持连续前缀零拷贝 + 并集正规方程共享，数学与双臂独立调用逐位等价 atol <= 1e-11）。"""
+    """单遍联合双臂（Arm W0 + Arm W1）零 mmap_lock L3 缓存 32k 就地拟合器 + 分块测试打分器。
+
+    - 支持跨期限预计算月桶 (med, sd) 缓存零分配直取；
+    - 训练 Ridge Gram 累计与测试折全量打分全部复用预分配 <=32,768 行就地缓冲区，
+      零循环内 >128KB 临时分配与全长测试矩阵构造，消除 Linux 8 线程 glibc mmap_lock 争用，
+      数学与双臂独立调用逐位等价 (atol <= 1e-10)。
+    """
     p_base = base_X.shape[1]
     cols_w0 = tuple(int(c) for c in adm_idx_w0)
     cols_w1 = tuple(int(c) for c in adm_idx_w1)
@@ -1503,6 +2103,10 @@ def fit_predict_wave2_dual_arm_fold(
     p_u = len(union_cols)
     p_tot_u = p_base + p_u
     n_te = len(te_idx)
+    hb_idx = tuple(int(c) for c in haz_base_idx)
+    p_hb = len(hb_idx)
+    p_hx0 = haz_extra_w0.shape[1]
+    p_hx1 = haz_extra_w1.shape[1]
 
     use_prefix = prefix_end is not None
     if use_prefix:
@@ -1522,46 +2126,63 @@ def fit_predict_wave2_dual_arm_fold(
         fa1 = {"tree_input_n_features_in": p_base + len(cols_w1), "disallowed_feature_splits": 0, "skipped_small_train": True}
         return z_e, z_e.copy(), z_e.copy(), z_e.copy(), z_e.copy(), z_e.copy(), 0.0, 0.0, fa0, fa1, local_t
 
-    # 1. 共享一次高速零拷贝 med/sd（base_X + 并集准入列 + W0/W1 Hazard 附加列；W1 附加列含 W0 的全部 4 列 + chase 列）
+    # 1. 优先复用跨期限精确月桶预计算 (med, sd)，否则回退零拷贝 compute_col_med_sd_fast
     _t0 = time.monotonic()
-    med_b, sd_b = compute_col_med_sd_fast(
-        base_X, tr_idx=tr_idx, prefix_end=prefix_end, prefix_mask=prefix_mask, n_workers=n_col_workers,
-    )
-    med_u, sd_u = (
-        compute_col_med_sd_fast(
-            all_cand_X, tr_idx=tr_idx, prefix_end=prefix_end, prefix_mask=prefix_mask,
-            col_indices=union_cols, n_workers=n_col_workers,
+    if precomputed_med_sd is not None:
+        med_b, sd_b, med_cand_all, sd_cand_all, med_hx0, sd_hx0, med_hx1, sd_hx1 = precomputed_med_sd
+        med_u = med_cand_all[list(union_cols)] if p_u > 0 else np.zeros(0, dtype=np.float64)
+        sd_u = sd_cand_all[list(union_cols)] if p_u > 0 else np.ones(0, dtype=np.float64)
+    else:
+        med_b, sd_b = compute_col_med_sd_fast(
+            base_X, tr_idx=tr_idx, prefix_end=prefix_end, prefix_mask=prefix_mask, n_workers=n_col_workers,
         )
-        if p_u > 0
-        else (np.zeros(0, dtype=np.float64), np.ones(0, dtype=np.float64))
-    )
-    med_hx0, sd_hx0 = compute_col_med_sd_fast(
-        haz_extra_w0, tr_idx=tr_idx, prefix_end=prefix_end, prefix_mask=prefix_mask, n_workers=n_col_workers,
-    )
-    med_hx1, sd_hx1 = compute_col_med_sd_fast(
-        haz_extra_w1, tr_idx=tr_idx, prefix_end=prefix_end, prefix_mask=prefix_mask, n_workers=n_col_workers,
-    )
+        med_u, sd_u = (
+            compute_col_med_sd_fast(
+                all_cand_X, tr_idx=tr_idx, prefix_end=prefix_end, prefix_mask=prefix_mask,
+                col_indices=union_cols, n_workers=n_col_workers,
+            )
+            if p_u > 0
+            else (np.zeros(0, dtype=np.float64), np.ones(0, dtype=np.float64))
+        )
+        med_hx0, sd_hx0 = compute_col_med_sd_fast(
+            haz_extra_w0, tr_idx=tr_idx, prefix_end=prefix_end, prefix_mask=prefix_mask, n_workers=n_col_workers,
+        )
+        med_hx1, sd_hx1 = compute_col_med_sd_fast(
+            haz_extra_w1, tr_idx=tr_idx, prefix_end=prefix_end, prefix_mask=prefix_mask, n_workers=n_col_workers,
+        )
     local_t["med_sd"] = time.monotonic() - _t0
 
-    # 2. 单遍分块累计 [base_X, union_cand_X] 联合 Gram 矩阵与 RHS，直接子矩阵切片解 W0 与 W1 的精确 Ridge 权重！
+    # 一次性预分配单折 L3 缓存常驻就地缓冲区（严禁在 chunk 循环内分配 >128KB 临时数组或调用 np.hstack）
+    cs_tr = max(1, min(int(chunk_rows), n_tr))
+    cs_te = max(1, min(int(chunk_rows), n_te))
+    cs = max(cs_tr, cs_te)
+    z_buf = np.empty((cs, p_tot_u), dtype=np.float64)
+    s1d_f32 = np.empty(cs, dtype=np.float32)
+    s1d_f64 = np.empty(cs, dtype=np.float64)
+    x1d = np.empty(cs, dtype=np.float64)
+    f1d = np.empty(cs, dtype=bool)
+    b1d = np.empty(cs, dtype=bool)
+    yc_buf = np.empty(cs, dtype=np.float64)
+    gram_tmp = np.empty((p_tot_u, p_tot_u), dtype=np.float64)
+    rhs_tmp = np.empty(p_tot_u, dtype=np.float64)
+
+    # 2. 流式计算截断目标均值与双侧锁死条件损失 + 单遍 32k L3 就地分块累计 [base_X, union_cand_X] 联合正规方程
     _t1 = time.monotonic()
-    if use_prefix:
-        assert prefix_end is not None
-        y_pref = y_std[:prefix_end]
-        y_tr_all = np.clip((y_pref if prefix_mask is None else y_pref[prefix_mask]).astype(np.float64, copy=False), -6.0, 6.0)
-    else:
-        assert tr_idx is not None
-        y_tr_all = np.clip(y_std[tr_idx].astype(np.float64, copy=False), -6.0, 6.0)
-    y_mean = float(np.mean(y_tr_all))
+    y_mean, n_pos_b, cond_loss_b, n_pos_s, cond_loss_s = _stream_train_y_mean_and_lock_stats(
+        y_std=y_std, buy_f5_def=buy_f5_def, sell_f5_def=sell_f5_def,
+        buy_gross_bp=buy_gross_bp, sell_gross_bp=sell_gross_bp,
+        n_tr=n_tr, cs=cs_tr, yc_buf=yc_buf, s1d_f64=s1d_f64, x1d=x1d, b1d=b1d,
+        use_prefix=use_prefix, prefix_end=prefix_end, prefix_mask=prefix_mask, tr_idx=tr_idx,
+    )
     reg = float(ridge_alpha) * max(1.0, float(n_tr) / 10_000.0)
 
     gram_u = np.zeros((p_tot_u, p_tot_u), dtype=np.float64)
     rhs_u = np.zeros(p_tot_u, dtype=np.float64)
     if use_prefix:
         assert prefix_end is not None
-        y_cursor = 0
-        for st in range(0, int(prefix_end), chunk_rows):
-            en = min(int(prefix_end), st + chunk_rows)
+        p_end = int(prefix_end)
+        for st in range(0, p_end, cs_tr):
+            en = min(p_end, st + cs_tr)
             m_blk = None if prefix_mask is None else prefix_mask[st:en]
             if m_blk is not None:
                 n_blk = int(np.count_nonzero(m_blk))
@@ -1571,30 +2192,53 @@ def fit_predict_wave2_dual_arm_fold(
                     m_blk = None
             else:
                 n_blk = en - st
-            zb = _standardize_contiguous_block(base_X, st, en, m_blk, med_b, sd_b)
+            _fill_std_cols_inplace(
+                base_X, col_indices=None, med=med_b, sd=sd_b, z_dst=z_buf, col_offset=0,
+                s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d,
+                st=st, en=en, mask=m_blk, m_override=n_blk,
+            )
             if p_u > 0:
-                zu = _standardize_contiguous_block(all_cand_X, st, en, m_blk, med_u, sd_u, union_cols)
-                z_blk = np.hstack([zb, zu])
+                _fill_std_cols_inplace(
+                    all_cand_X, col_indices=union_cols, med=med_u, sd=sd_u, z_dst=z_buf, col_offset=p_base,
+                    s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d,
+                    st=st, en=en, mask=m_blk, m_override=n_blk,
+                )
+            z_blk = z_buf[:n_blk]
+            yc = yc_buf[:n_blk]
+            if m_blk is None:
+                np.copyto(yc, y_std[st:en])
             else:
-                z_blk = zb
-            yc = y_tr_all[y_cursor:y_cursor + n_blk] - y_mean
-            y_cursor += n_blk
-            gram_u += z_blk.T @ z_blk
-            rhs_u += z_blk.T @ yc
+                np.compress(m_blk, y_std[st:en], out=yc)
+            np.clip(yc, -6.0, 6.0, out=yc)
+            np.subtract(yc, y_mean, out=yc)
+            np.matmul(z_blk.T, z_blk, out=gram_tmp)
+            gram_u += gram_tmp
+            np.matmul(z_blk.T, yc, out=rhs_tmp)
+            rhs_u += rhs_tmp
     else:
         assert tr_idx is not None
-        for st in range(0, n_tr, chunk_rows):
-            en = min(n_tr, st + chunk_rows)
+        for st in range(0, n_tr, cs_tr):
+            en = min(n_tr, st + cs_tr)
+            n_blk = en - st
             c_idx = tr_idx[st:en]
-            zb = _standardize_slice(base_X, c_idx, med_b, sd_b)
+            _fill_std_cols_inplace(
+                base_X, col_indices=None, med=med_b, sd=sd_b, z_dst=z_buf, col_offset=0,
+                s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=n_blk,
+            )
             if p_u > 0:
-                zu = _standardize_slice(all_cand_X, c_idx, med_u, sd_u, union_cols)
-                z_blk = np.hstack([zb, zu])
-            else:
-                z_blk = zb
-            yc = y_tr_all[st:en] - y_mean
-            gram_u += z_blk.T @ z_blk
-            rhs_u += z_blk.T @ yc
+                _fill_std_cols_inplace(
+                    all_cand_X, col_indices=union_cols, med=med_u, sd=sd_u, z_dst=z_buf, col_offset=p_base,
+                    s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=n_blk,
+                )
+            z_blk = z_buf[:n_blk]
+            yc = yc_buf[:n_blk]
+            np.take(y_std, c_idx, out=yc)
+            np.clip(yc, -6.0, 6.0, out=yc)
+            np.subtract(yc, y_mean, out=yc)
+            np.matmul(z_blk.T, z_blk, out=gram_tmp)
+            gram_u += gram_tmp
+            np.matmul(z_blk.T, yc, out=rhs_tmp)
+            rhs_u += rhs_tmp
 
     pos_w0 = [*range(p_base), *(p_base + u_pos[c] for c in cols_w0)]
     pos_w1 = [*range(p_base), *(p_base + u_pos[c] for c in cols_w1)]
@@ -1611,17 +2255,14 @@ def fit_predict_wave2_dual_arm_fold(
 
     w0 = _solve_ridge(pos_w0)
     w1 = _solve_ridge(pos_w1)
-
-    zp_b = _standardize_slice(base_X, te_idx, med_b, sd_b)
-    zp_u = _standardize_slice(all_cand_X, te_idx, med_u, sd_u, union_cols) if p_u > 0 else None
-    zp_all = np.hstack([zp_b, zp_u]) if zp_u is not None else zp_b
-    zp_0 = zp_all[:, pos_w0]
-    zp_1 = zp_all[:, pos_w1]
-    pred_r0 = y_mean + zp_0 @ w0
-    pred_r1 = y_mean + zp_1 @ w1
+    # 嵌入到并集维度的稀疏权重向量，使测试与残差打分可在单块 z_buf 上零拷贝点积
+    w0_full = np.zeros(p_tot_u, dtype=np.float64)
+    w0_full[pos_w0] = w0
+    w1_full = np.zeros(p_tot_u, dtype=np.float64)
+    w1_full[pos_w1] = w1
     local_t["ridge"] = time.monotonic() - _t1
 
-    # 构建确定性抽样索引（纯连续无掩码前缀零拷贝，避免每折分配 200MB 全长索引数组）
+    # 构建确定性抽样索引（纯连续无掩码前缀零拷贝，避免分配 200MB 全长索引数组）
     if n_tr > max_tree_train_rows:
         step_t = max(1, n_tr // max_tree_train_rows)
         sub_pos_t = np.arange(0, n_tr, step_t, dtype=np.int64)[:max_tree_train_rows]
@@ -1648,91 +2289,198 @@ def fit_predict_wave2_dual_arm_fold(
         sub_idx_t = tr_idx[sub_pos_t]
         sub_idx_h = tr_idx[sub_pos_h]
 
-    # 3. 物理切片残差浅树（W0 仅入 pos_w0 列，W1 仅入 pos_w1 列，根除瑕疵 B）
+    # 3. 物理切片残差浅树（32k 分块写入 float32 训练矩阵，W0 仅入 pos_w0 列，W1 仅入 pos_w1 列，根除瑕疵 B）
     _t2 = time.monotonic()
-    zb_sub = _standardize_slice(base_X, sub_idx_t, med_b, sd_b)
-    if p_u > 0:
-        zu_sub = _standardize_slice(all_cand_X, sub_idx_t, med_u, sd_u, union_cols)
-        z_sub_all = np.hstack([zb_sub, zu_sub])
-    else:
-        z_sub_all = zb_sub
-    y_sub_t = y_tr_all[sub_pos_t]
-    min_leaf = min(200, max(20, len(sub_idx_t) // 20))
+    n_t = len(sub_idx_t)
+    z_sub_0_f32 = np.empty((n_t, len(pos_w0)), dtype=np.float32)
+    z_sub_1_f32 = np.empty((n_t, len(pos_w1)), dtype=np.float32)
+    r_tree_0 = np.empty(n_t, dtype=np.float64)
+    r_tree_1 = np.empty(n_t, dtype=np.float64)
+    for st in range(0, n_t, cs):
+        en = min(n_t, st + cs)
+        m = en - st
+        c_idx = sub_idx_t[st:en]
+        _fill_std_cols_inplace(
+            base_X, col_indices=None, med=med_b, sd=sd_b, z_dst=z_buf, col_offset=0,
+            s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+        )
+        if p_u > 0:
+            _fill_std_cols_inplace(
+                all_cand_X, col_indices=union_cols, med=med_u, sd=sd_u, z_dst=z_buf, col_offset=p_base,
+                s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+            )
+        z_blk = z_buf[:m]
+        yc = yc_buf[:m]
+        np.take(y_std, c_idx, out=yc)
+        np.clip(yc, -6.0, 6.0, out=yc)
+        np.matmul(z_blk, w0_full, out=x1d[:m])
+        x1d[:m] += y_mean
+        np.subtract(yc, x1d[:m], out=r_tree_0[st:en])
+        np.matmul(z_blk, w1_full, out=x1d[:m])
+        x1d[:m] += y_mean
+        np.subtract(yc, x1d[:m], out=r_tree_1[st:en])
+        for out_j, src_j in enumerate(pos_w0):
+            np.copyto(z_sub_0_f32[st:en, out_j], z_blk[:, src_j], casting="unsafe")
+        for out_j, src_j in enumerate(pos_w1):
+            np.copyto(z_sub_1_f32[st:en, out_j], z_blk[:, src_j], casting="unsafe")
 
-    z_sub_0 = z_sub_all[:, pos_w0]
-    r_tree_0 = y_sub_t - (y_mean + z_sub_0 @ w0)
+    min_leaf = min(200, max(20, n_t // 20))
     tree0 = HistGradientBoostingRegressor(
         max_depth=3, max_leaf_nodes=8, min_samples_leaf=min_leaf,
         l2_regularization=50.0, learning_rate=0.06, max_iter=40, max_bins=128,
         early_stopping=False, random_state=42,
     )
-    tree0.fit(z_sub_0.astype(np.float32, copy=False), r_tree_0)
+    tree0.fit(z_sub_0_f32, r_tree_0)
     if int(tree0.n_features_in_) != len(pos_w0):
         raise RuntimeError(f"Arm W0 残差树维度校验失败: {tree0.n_features_in_} != {len(pos_w0)}")
-    pred_0 = pred_r0 + float(tree_weight) * tree0.predict(zp_0.astype(np.float32, copy=False))
+    del z_sub_0_f32, r_tree_0
 
-    z_sub_1 = z_sub_all[:, pos_w1]
-    r_tree_1 = y_sub_t - (y_mean + z_sub_1 @ w1)
     tree1 = HistGradientBoostingRegressor(
         max_depth=3, max_leaf_nodes=8, min_samples_leaf=min_leaf,
         l2_regularization=50.0, learning_rate=0.06, max_iter=40, max_bins=128,
         early_stopping=False, random_state=42,
     )
-    tree1.fit(z_sub_1.astype(np.float32, copy=False), r_tree_1)
+    tree1.fit(z_sub_1_f32, r_tree_1)
     if int(tree1.n_features_in_) != len(pos_w1):
         raise RuntimeError(f"Arm W1 残差树维度校验失败: {tree1.n_features_in_} != {len(pos_w1)}")
-    pred_1 = pred_r1 + float(tree_weight) * tree1.predict(zp_1.astype(np.float32, copy=False))
-    del zb_sub, z_sub_all, z_sub_0, z_sub_1
+    del z_sub_1_f32, r_tree_1
     local_t["tree"] = time.monotonic() - _t2
 
-    # 4. 四路尾部锁死 Hazard（严格各臂仅用各自已准入切片列）
+    # 4. 四路尾部锁死 Hazard 拟合（仅 300k 抽样行，32k 分块就地装配，零全量测试矩阵构造）
     _t3 = time.monotonic()
-    hb_idx = list(haz_base_idx)
-    hz_base_sub = _standardize_slice(base_X, sub_idx_h, med_b[hb_idx], sd_b[hb_idx], hb_idx)
-    hz_base_te = zp_b[:, hb_idx]
-    zu_h_sub = _standardize_slice(all_cand_X, sub_idx_h, med_u, sd_u, union_cols) if p_u > 0 else None
+    n_h = len(sub_idx_h)
+    w0_u_pos = tuple(p_base + u_pos[c] for c in cols_w0)
+    w1_u_pos = tuple(p_base + u_pos[c] for c in cols_w1)
+    p_hz0 = p_hb + p_hx0 + len(cols_w0)
+    p_hz1 = p_hb + p_hx1 + len(cols_w1)
+    hz0_sub = np.empty((n_h, p_hz0), dtype=np.float64)
+    hz1_sub = np.empty((n_h, p_hz1), dtype=np.float64)
 
-    hz0_sub_parts = [hz_base_sub, _standardize_slice(haz_extra_w0, sub_idx_h, med_hx0, sd_hx0)]
-    hz0_te_parts = [hz_base_te, _standardize_slice(haz_extra_w0, te_idx, med_hx0, sd_hx0)]
-    if cols_w0 and zu_h_sub is not None and zp_u is not None:
-        w0_u_idx = [u_pos[c] for c in cols_w0]
-        hz0_sub_parts.append(zu_h_sub[:, w0_u_idx])
-        hz0_te_parts.append(zp_u[:, w0_u_idx])
-    hz0_sub = np.hstack(hz0_sub_parts)
-    hz0_te = np.hstack(hz0_te_parts)
+    for st in range(0, n_h, cs):
+        en = min(n_h, st + cs)
+        m = en - st
+        c_idx = sub_idx_h[st:en]
+        _fill_std_cols_inplace(
+            base_X, col_indices=None, med=med_b, sd=sd_b, z_dst=z_buf, col_offset=0,
+            s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+        )
+        if p_u > 0:
+            _fill_std_cols_inplace(
+                all_cand_X, col_indices=union_cols, med=med_u, sd=sd_u, z_dst=z_buf, col_offset=p_base,
+                s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+            )
+        z_blk = z_buf[:m]
+        for out_j, src_j in enumerate(hb_idx):
+            hz0_sub[st:en, out_j] = z_blk[:, src_j]
+            hz1_sub[st:en, out_j] = z_blk[:, src_j]
+        if p_hx0 > 0:
+            _fill_std_cols_inplace(
+                haz_extra_w0, col_indices=None, med=med_hx0, sd=sd_hx0, z_dst=hz0_sub[st:en], col_offset=p_hb,
+                s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+            )
+        if p_hx1 > 0:
+            _fill_std_cols_inplace(
+                haz_extra_w1, col_indices=None, med=med_hx1, sd=sd_hx1, z_dst=hz1_sub[st:en], col_offset=p_hb,
+                s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+            )
+        for out_j, src_j in enumerate(w0_u_pos):
+            hz0_sub[st:en, p_hb + p_hx0 + out_j] = z_blk[:, src_j]
+        for out_j, src_j in enumerate(w1_u_pos):
+            hz1_sub[st:en, p_hb + p_hx1 + out_j] = z_blk[:, src_j]
 
-    hz1_sub_parts = [hz_base_sub, _standardize_slice(haz_extra_w1, sub_idx_h, med_hx1, sd_hx1)]
-    hz1_te_parts = [hz_base_te, _standardize_slice(haz_extra_w1, te_idx, med_hx1, sd_hx1)]
-    if cols_w1 and zu_h_sub is not None and zp_u is not None:
-        w1_u_idx = [u_pos[c] for c in cols_w1]
-        hz1_sub_parts.append(zu_h_sub[:, w1_u_idx])
-        hz1_te_parts.append(zp_u[:, w1_u_idx])
-    hz1_sub = np.hstack(hz1_sub_parts)
-    hz1_te = np.hstack(hz1_te_parts)
+    y_buy_sub = buy_f5_def[sub_idx_h]
+    y_sell_sub = sell_f5_def[sub_idx_h]
+    clf_0b, iso_0b, fb_0b, lb = _fit_hazard_model_from_stats(
+        hz0_sub, n_tr=n_tr, n_pos=n_pos_b, cond_loss=cond_loss_b, y_lock_sub=y_buy_sub,
+    )
+    clf_0s, iso_0s, fb_0s, ls = _fit_hazard_model_from_stats(
+        hz0_sub, n_tr=n_tr, n_pos=n_pos_s, cond_loss=cond_loss_s, y_lock_sub=y_sell_sub,
+    )
+    clf_1b, iso_1b, fb_1b, _ = _fit_hazard_model_from_stats(
+        hz1_sub, n_tr=n_tr, n_pos=n_pos_b, cond_loss=cond_loss_b, y_lock_sub=y_buy_sub,
+    )
+    clf_1s, iso_1s, fb_1s, _ = _fit_hazard_model_from_stats(
+        hz1_sub, n_tr=n_tr, n_pos=n_pos_s, cond_loss=cond_loss_s, y_lock_sub=y_sell_sub,
+    )
+    del hz0_sub, hz1_sub, y_buy_sub, y_sell_sub
 
-    if use_prefix:
-        assert prefix_end is not None
-        if prefix_mask is None:
-            y_buy_all = buy_f5_def[:prefix_end]
-            y_sell_all = sell_f5_def[:prefix_end]
-            g_buy_all = buy_gross_bp[:prefix_end]
-            g_sell_all = sell_gross_bp[:prefix_end]
-        else:
-            y_buy_all = buy_f5_def[:prefix_end][prefix_mask]
-            y_sell_all = sell_f5_def[:prefix_end][prefix_mask]
-            g_buy_all = buy_gross_bp[:prefix_end][prefix_mask]
-            g_sell_all = sell_gross_bp[:prefix_end][prefix_mask]
-    else:
-        assert tr_idx is not None
-        y_buy_all = buy_f5_def[tr_idx]
-        y_sell_all = sell_f5_def[tr_idx]
-        g_buy_all = buy_gross_bp[tr_idx]
-        g_sell_all = sell_gross_bp[tr_idx]
+    # 5. 单遍 32k L3 缓存分块完成测试集双臂全模型打分（Ridge + 浅树 + 4 路 Hazard），零 150 万行瞬态矩阵分配！
+    pred_0 = np.empty(n_te, dtype=np.float64)
+    pred_1 = np.empty(n_te, dtype=np.float64)
+    p0_b = np.full(n_te, fb_0b, dtype=np.float64)
+    p0_s = np.full(n_te, fb_0s, dtype=np.float64)
+    p1_b = np.full(n_te, fb_1b, dtype=np.float64)
+    p1_s = np.full(n_te, fb_1s, dtype=np.float64)
 
-    p0_b, lb = _fit_hazard_from_standardized(hz0_sub, hz0_te, y_buy_all, y_buy_all[sub_pos_h], g_buy_all)
-    p0_s, ls = _fit_hazard_from_standardized(hz0_sub, hz0_te, y_sell_all, y_sell_all[sub_pos_h], g_sell_all)
-    p1_b, _ = _fit_hazard_from_standardized(hz1_sub, hz1_te, y_buy_all, y_buy_all[sub_pos_h], g_buy_all)
-    p1_s, _ = _fit_hazard_from_standardized(hz1_sub, hz1_te, y_sell_all, y_sell_all[sub_pos_h], g_sell_all)
+    need_h0 = (clf_0b is not None) or (clf_0s is not None)
+    need_h1 = (clf_1b is not None) or (clf_1s is not None)
+    z0_f32_buf = np.empty((cs_te, len(pos_w0)), dtype=np.float32)
+    z1_f32_buf = np.empty((cs_te, len(pos_w1)), dtype=np.float32)
+    hz0_buf = np.empty((cs_te, p_hz0), dtype=np.float64) if need_h0 else None
+    hz1_buf = np.empty((cs_te, p_hz1), dtype=np.float64) if need_h1 else None
+    tw = float(tree_weight)
+
+    for st in range(0, n_te, cs_te):
+        en = min(n_te, st + cs_te)
+        m = en - st
+        c_idx = te_idx[st:en]
+        _fill_std_cols_inplace(
+            base_X, col_indices=None, med=med_b, sd=sd_b, z_dst=z_buf, col_offset=0,
+            s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+        )
+        if p_u > 0:
+            _fill_std_cols_inplace(
+                all_cand_X, col_indices=union_cols, med=med_u, sd=sd_u, z_dst=z_buf, col_offset=p_base,
+                s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+            )
+        z_blk = z_buf[:m]
+
+        np.matmul(z_blk, w0_full, out=pred_0[st:en])
+        pred_0[st:en] += y_mean
+        z0_f32 = z0_f32_buf[:m]
+        for out_j, src_j in enumerate(pos_w0):
+            np.copyto(z0_f32[:, out_j], z_blk[:, src_j], casting="unsafe")
+        pred_0[st:en] += tw * tree0.predict(z0_f32)
+
+        np.matmul(z_blk, w1_full, out=pred_1[st:en])
+        pred_1[st:en] += y_mean
+        z1_f32 = z1_f32_buf[:m]
+        for out_j, src_j in enumerate(pos_w1):
+            np.copyto(z1_f32[:, out_j], z_blk[:, src_j], casting="unsafe")
+        pred_1[st:en] += tw * tree1.predict(z1_f32)
+
+        if need_h0 and hz0_buf is not None:
+            hz0 = hz0_buf[:m]
+            for out_j, src_j in enumerate(hb_idx):
+                hz0[:, out_j] = z_blk[:, src_j]
+            if p_hx0 > 0:
+                _fill_std_cols_inplace(
+                    haz_extra_w0, col_indices=None, med=med_hx0, sd=sd_hx0, z_dst=hz0, col_offset=p_hb,
+                    s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+                )
+            for out_j, src_j in enumerate(w0_u_pos):
+                hz0[:, p_hb + p_hx0 + out_j] = z_blk[:, src_j]
+            if clf_0b is not None and iso_0b is not None:
+                np.clip(iso_0b.predict(clf_0b.predict_proba(hz0)[:, 1]), 0.0, 1.0, out=p0_b[st:en])
+            if clf_0s is not None and iso_0s is not None:
+                np.clip(iso_0s.predict(clf_0s.predict_proba(hz0)[:, 1]), 0.0, 1.0, out=p0_s[st:en])
+
+        if need_h1 and hz1_buf is not None:
+            hz1 = hz1_buf[:m]
+            for out_j, src_j in enumerate(hb_idx):
+                hz1[:, out_j] = z_blk[:, src_j]
+            if p_hx1 > 0:
+                _fill_std_cols_inplace(
+                    haz_extra_w1, col_indices=None, med=med_hx1, sd=sd_hx1, z_dst=hz1, col_offset=p_hb,
+                    s1d_f32=s1d_f32, s1d_f64=s1d_f64, x1d=x1d, f1d=f1d, row_idx=c_idx, m_override=m,
+                )
+            for out_j, src_j in enumerate(w1_u_pos):
+                hz1[:, p_hb + p_hx1 + out_j] = z_blk[:, src_j]
+            if clf_1b is not None and iso_1b is not None:
+                np.clip(iso_1b.predict(clf_1b.predict_proba(hz1)[:, 1]), 0.0, 1.0, out=p1_b[st:en])
+            if clf_1s is not None and iso_1s is not None:
+                np.clip(iso_1s.predict(clf_1s.predict_proba(hz1)[:, 1]), 0.0, 1.0, out=p1_s[st:en])
+
     local_t["hazard"] = time.monotonic() - _t3
 
     fa0 = {
@@ -3003,7 +3751,7 @@ def run_wave2_synthesis_on_dataset(
     base_X_v = np.asfortranarray(data["base_X"] if all_valid_identity else data["base_X"][valid_rows])
     if all_valid_identity:
         data["base_X"] = base_X_v
-    static_b_cand_v = (
+    static_b_cand_v = np.asfortranarray(
         np.hstack([data["auc_X"], data["etf_X"], data["l2_X"]])
         if all_valid_identity
         else np.hstack([data["auc_X"][valid_rows], data["etf_X"][valid_rows], data["l2_X"][valid_rows]])
@@ -3012,6 +3760,41 @@ def run_wave2_synthesis_on_dataset(
     late_pm_imb_v = late_pm_imb if all_valid_identity else late_pm_imb[valid_rows]
     hazard_l10_depletion_v = hazard_l10_depletion if all_valid_identity else hazard_l10_depletion[valid_rows]
     board_is_chi_v = board_is_chi if all_valid_identity else board_is_chi[valid_rows]
+
+    # 跨 6 个持有期复用的静态特征精确月桶排序缓存（61 列仅按月桶排 1 次序，零 6x 重复排序与大块 partition mmap）
+    n_static_b = int(static_b_cand_v.shape[1])
+    n_bridge_c = int(bridge_cand_v.shape[1])
+    fd_to_bucket_pos = {fd: k for k, fd in enumerate(fold_fds_sorted)}
+    if is_day_sorted_v and v_day_end is not None:
+        fold_bucket_specs: list[slice | np.ndarray] = [
+            slice(int(v_day_end[0 if k == 0 else fold_fds_sorted[k - 1]]), int(v_day_end[fd]))
+            for k, fd in enumerate(fold_fds_sorted)
+        ]
+    else:
+        fold_bucket_specs = [
+            np.flatnonzero(
+                (day_idx_v < fd) if k == 0 else ((day_idx_v >= fold_fds_sorted[k - 1]) & (day_idx_v < fd))
+            )
+            for k, fd in enumerate(fold_fds_sorted)
+        ]
+
+    t_sc0 = time.monotonic()
+    base_ms_cache = MonthlyBucketMedSdCache(base_X_v, fold_bucket_specs, n_workers=n_inner_workers)
+    static_aux_cols: list[np.ndarray] = [
+        *[static_b_cand_v[:, j] for j in range(n_static_b)],
+        late_pm_imb_v,
+        hazard_l10_depletion_v,
+        *[bridge_cand_v[:, j] for j in range(n_bridge_c)],
+        board_is_chi_v,
+    ]
+    idx_sa_late = n_static_b
+    idx_sa_haz_dep = n_static_b + 1
+    idx_sa_bridge_lo = n_static_b + 2
+    idx_sa_bridge_hi = idx_sa_bridge_lo + n_bridge_c
+    idx_sa_chase = idx_sa_bridge_lo + bridge_chase_col_idx
+    idx_sa_chi = idx_sa_bridge_hi
+    static_aux_ms_cache = MonthlyBucketMedSdCache(static_aux_cols, fold_bucket_specs, n_workers=n_inner_workers)
+    t_static_cache_s = time.monotonic() - t_sc0
 
     n_track_b_cand = len(TRACK_B_CANDIDATE_COLS)
     b_name_to_idx = {c: i for i, c in enumerate(TRACK_B_CANDIDATE_COLS)}
@@ -3041,19 +3824,35 @@ def run_wave2_synthesis_on_dataset(
 
         ex_both_ok = np.isfinite(ex_b1) & np.isfinite(ex_a1) & (ex_b1 > 0.0) & (ex_a1 >= ex_b1)
         ex_mid = np.where(ex_both_ok, 0.5 * (ex_b1 + ex_a1), np.nan)
+        buy_imm_ok = (ex_b1 > 0.0) & np.isfinite(ex_b1)
+        sell_imm_ok = (ex_a1 > 0.0) & np.isfinite(ex_a1)
+        ex_1m_no_vol = ~(np.isfinite(ex_vol) & (ex_vol > 0.0) & np.isfinite(ex_vwap) & (ex_vwap > 0.0))
+        # 稀疏 F5 顺延查表掩码：精确覆盖全部可能触发 F5 的锁死/缺价/无量行（含 causal_next_snap_taker 与 neutral/pessimistic 锚），跳过 ~95% 即时成交行
+        need_f5_b = (~(ex_both_ok | buy_imm_ok)) | ex_1m_buy_lock | ex_nx_buy_lock | ex_1m_no_vol | (~(np.isfinite(ex_nx_b1) & (ex_nx_b1 > 0.0)))
+        need_f5_s = (~(ex_both_ok | sell_imm_ok)) | ex_1m_sell_lock | ex_nx_sell_lock | ex_1m_no_vol | (~(np.isfinite(ex_nx_a1) & (ex_nx_a1 > 0.0)))
+        n_f5_sparse_b = int(np.count_nonzero(need_f5_b))
+        n_f5_sparse_s = int(np.count_nonzero(need_f5_s))
 
         t_f50 = time.monotonic()
-        f5_b_day, f5_b_clk, f5_b_clean, f5_b_exec = lookup_f5_settlement(
-            f5_tables, side_tag="buy", day_idx=day_idx, t_exit_ns=t_exit_ns, code_id=code_id,
-            ckpt_times_ns=bundle.ckpt_times_ns, cum_adj=bundle.cum_adj, terminal_mark_unadj=bundle.terminal_mark,
-        )
-        f5_s_day, f5_s_clk, f5_s_clean, f5_s_exec = lookup_f5_settlement(
-            f5_tables, side_tag="sell", day_idx=day_idx, t_exit_ns=t_exit_ns, code_id=code_id,
-            ckpt_times_ns=bundle.ckpt_times_ns, cum_adj=bundle.cum_adj, terminal_mark_unadj=bundle.terminal_mark,
-        )
+        with ThreadPoolExecutor(max_workers=2) as f5_pool:
+            fut_b = f5_pool.submit(
+                lookup_f5_settlement_sparse,
+                f5_tables, side_tag="buy", need_mask=need_f5_b,
+                day_idx=day_idx, t_exit_ns=t_exit_ns, code_id=code_id,
+                default_px=np.where(buy_imm_ok, ex_b1, pre_mid),
+                ckpt_times_ns=bundle.ckpt_times_ns, cum_adj=bundle.cum_adj, terminal_mark_unadj=bundle.terminal_mark,
+            )
+            fut_s = f5_pool.submit(
+                lookup_f5_settlement_sparse,
+                f5_tables, side_tag="sell", need_mask=need_f5_s,
+                day_idx=day_idx, t_exit_ns=t_exit_ns, code_id=code_id,
+                default_px=np.where(sell_imm_ok, ex_a1, pre_mid),
+                ckpt_times_ns=bundle.ckpt_times_ns, cum_adj=bundle.cum_adj, terminal_mark_unadj=bundle.terminal_mark,
+            )
+            f5_b_day, f5_b_clk, f5_b_clean, f5_b_exec = fut_b.result()
+            f5_s_day, f5_s_clk, f5_s_clean, f5_s_exec = fut_s.result()
         t_f5_s = time.monotonic() - t_f50
 
-        buy_imm_ok = (ex_b1 > 0.0) & np.isfinite(ex_b1)
         buy_clean_px = np.where(ex_both_ok, ex_mid, np.where(buy_imm_ok, ex_b1, f5_b_clean))
         buy_gross_bp = np.where(
             np.isfinite(pre_mid) & (pre_mid > 0.0) & np.isfinite(buy_clean_px) & (buy_clean_px > 0.0),
@@ -3063,7 +3862,6 @@ def run_wave2_synthesis_on_dataset(
         buy_mat_day = np.where(buy_imm_ok, day_idx, f5_b_day).astype(np.int32)
         buy_f5_def = (~buy_imm_ok) | ex_nx_buy_lock
 
-        sell_imm_ok = (ex_a1 > 0.0) & np.isfinite(ex_a1)
         sell_clean_px = np.where(ex_both_ok, ex_mid, np.where(sell_imm_ok, ex_a1, f5_s_clean))
         sell_gross_bp = np.where(
             np.isfinite(pre_mid) & (pre_mid > 0.0) & np.isfinite(sell_clean_px) & (sell_clean_px > 0.0),
@@ -3128,6 +3926,54 @@ def run_wave2_synthesis_on_dataset(
         )
         t_adm_s = time.monotonic() - t_adm0
 
+        # 复用跨期限静态特征月桶缓存 + 仅对 2 个动态波动率派生列建月桶，精确扣除跨折 F5 未成熟行
+        t_ms0 = time.monotonic()
+        if is_day_sorted_v and v_day_end is not None:
+            excl_by_fold = [
+                np.flatnonzero(mat_day_v[:int(v_day_end[fd])] >= fd)
+                for fd in fold_fds_sorted
+            ]
+        else:
+            excl_by_fold = [
+                np.flatnonzero((day_idx_v < fd) & (mat_day_v >= fd))
+                for fd in fold_fds_sorted
+            ]
+        med_b_all, sd_b_all = base_ms_cache.query_by_excl(excl_by_fold, n_workers=n_inner_workers)
+        med_sa, sd_sa = static_aux_ms_cache.query_by_excl(excl_by_fold, n_workers=n_inner_workers)
+        med_dyn, sd_dyn = precompute_exact_med_sd_by_fold(
+            [tick_burden_v, signed_lim_vol_v], fold_bucket_specs, excl_by_fold, n_workers=2,
+        )
+        med_cand_all = np.column_stack([
+            med_sa[:, :n_static_b],
+            med_dyn[:, 0],
+            med_sa[:, idx_sa_late],
+            med_dyn[:, 1],
+            med_sa[:, idx_sa_haz_dep],
+            med_sa[:, idx_sa_bridge_lo:idx_sa_bridge_hi],
+        ]) if len(fold_fds_sorted) > 0 else np.zeros((0, all_cand_X_v.shape[1]), dtype=np.float64)
+        sd_cand_all = np.column_stack([
+            sd_sa[:, :n_static_b],
+            sd_dyn[:, 0],
+            sd_sa[:, idx_sa_late],
+            sd_dyn[:, 1],
+            sd_sa[:, idx_sa_haz_dep],
+            sd_sa[:, idx_sa_bridge_lo:idx_sa_bridge_hi],
+        ]) if len(fold_fds_sorted) > 0 else np.ones((0, all_cand_X_v.shape[1]), dtype=np.float64)
+        med_hx0_all = np.column_stack([
+            med_dyn[:, 0], med_dyn[:, 1], med_sa[:, idx_sa_haz_dep], med_sa[:, idx_sa_chi],
+        ]) if len(fold_fds_sorted) > 0 else np.zeros((0, haz_extra_w0_v.shape[1]), dtype=np.float64)
+        sd_hx0_all = np.column_stack([
+            sd_dyn[:, 0], sd_dyn[:, 1], sd_sa[:, idx_sa_haz_dep], sd_sa[:, idx_sa_chi],
+        ]) if len(fold_fds_sorted) > 0 else np.ones((0, haz_extra_w0_v.shape[1]), dtype=np.float64)
+        med_hx1_all = np.column_stack([
+            med_dyn[:, 0], med_dyn[:, 1], med_sa[:, idx_sa_haz_dep], med_sa[:, idx_sa_chase], med_sa[:, idx_sa_chi],
+        ]) if len(fold_fds_sorted) > 0 else np.zeros((0, haz_extra_w1_v.shape[1]), dtype=np.float64)
+        sd_hx1_all = np.column_stack([
+            sd_dyn[:, 0], sd_dyn[:, 1], sd_sa[:, idx_sa_haz_dep], sd_sa[:, idx_sa_chase], sd_sa[:, idx_sa_chi],
+        ]) if len(fold_fds_sorted) > 0 else np.ones((0, haz_extra_w1_v.shape[1]), dtype=np.float64)
+        del med_sa, sd_sa, med_dyn, sd_dyn, excl_by_fold
+        t_med_pre_s = time.monotonic() - t_ms0
+
         # 预先串行查询全部月折准入清单（约 0.02s），确保计数器确定性并提前释放 adm_idx_w1 内存
         eval_month_set = set(eval_months)
         fold_tasks: list[dict[str, Any]] = []
@@ -3160,6 +4006,17 @@ def run_wave2_synthesis_on_dataset(
 
             adm_cols_w0, _det_w0 = admit_fold_prefix(adm_idx_w1, fd, n_track_b_cand)
             adm_cols_w1, det_w1 = adm_idx_w1.admit_fold(fd)
+            b_pos = fd_to_bucket_pos.get(fd)
+            pre_ms = (
+                (
+                    med_b_all[b_pos], sd_b_all[b_pos],
+                    med_cand_all[b_pos], sd_cand_all[b_pos],
+                    med_hx0_all[b_pos], sd_hx0_all[b_pos],
+                    med_hx1_all[b_pos], sd_hx1_all[b_pos],
+                )
+                if b_pos is not None
+                else None
+            )
             fold_tasks.append({
                 "ym": ym,
                 "fd": fd,
@@ -3168,6 +4025,7 @@ def run_wave2_synthesis_on_dataset(
                 "tr_idx": tr_idx_arg,
                 "prefix_end": p_end,
                 "prefix_mask": p_mask,
+                "precomputed_med_sd": pre_ms,
                 "n_tr_fold": int(n_tr_fold),
                 "cross_trunc": cross_trunc,
                 "adm_cols_w0": adm_cols_w0,
@@ -3243,6 +4101,7 @@ def run_wave2_synthesis_on_dataset(
                 tr_idx=task["tr_idx"],
                 prefix_end=task["prefix_end"],
                 prefix_mask=task["prefix_mask"],
+                precomputed_med_sd=task["precomputed_med_sd"],
                 n_col_workers=inner_col_w,
             )
             return task, res
@@ -3421,17 +4280,6 @@ def run_wave2_synthesis_on_dataset(
             ed_b = u3_ex_buy_elig if use_u3_fullcost else 0.0
             ed_s = u3_ex_sell_elig if use_u3_fullcost else 0.0
 
-            e_buy = restore_stock_net_edge_bp(
-                cz, stock_vol_elig, sec_code_elig,
-                fee_bp=FEE_BP, half_spread_bp=hs_b, extra_depth_bp=ed_b,
-                lock_prob=p_l_b[elig_eval_idx], lock_cond_loss_bp=loss_b_elig,
-            )
-            e_sell = restore_stock_net_edge_bp(
-                -cz, stock_vol_elig, sec_code_elig,
-                fee_bp=FEE_BP, half_spread_bp=hs_s, extra_depth_bp=ed_s,
-                lock_prob=p_l_s[elig_eval_idx], lock_cond_loss_bp=loss_s_elig,
-            )
-
             if grid_only:
                 al_b = is_grid_elig
                 al_s = is_grid_elig
@@ -3442,26 +4290,61 @@ def run_wave2_synthesis_on_dataset(
                 al_b = np.ones(len(elig_eval_idx), dtype=bool)
                 al_s = np.ones(len(elig_eval_idx), dtype=bool)
 
+            # 数学必然零损剪枝：仅对允许侧且 |z|*vol > FEE_BP 的活跃子集调用冻结 restore_stock_net_edge_bp
+            act_idx, e_buy_act, e_sell_act = restore_dual_side_net_edges_pruned(
+                cal_z=cz,
+                stock_vol_bp=stock_vol_elig,
+                sec_code=sec_code_elig,
+                allow_buy=al_b,
+                allow_sell=al_s,
+                fee_bp=FEE_BP,
+                half_spread_buy_bp=hs_b,
+                half_spread_sell_bp=hs_s,
+                extra_depth_buy_bp=ed_b,
+                extra_depth_sell_bp=ed_s,
+                lock_prob_buy=p_l_b[elig_eval_idx],
+                lock_prob_sell=p_l_s[elig_eval_idx],
+                lock_cond_loss_buy_bp=loss_b_elig,
+                lock_cond_loss_sell_bp=loss_s_elig,
+            )
+
+            if len(act_idx) == 0:
+                if use_u4_beta_pair:
+                    return select_u4_beta_paired_events(
+                        cand_indices=np.empty(0, dtype=np.int64),
+                        day_idx=day_idx, days=days, code_id=code_id, all_codes=all_codes,
+                        market_board=data["market_board"], decision_at_ns=dec_ns, exit_decision_at_ns=t_exit_ns,
+                        pre_bid1=pre_b1, pre_ask1=pre_a1, prior_liq_rmb=prior_liq, beta_20d=beta_20d,
+                        edge_buy_bp=e_buy_act, edge_sell_bp=e_sell_act,
+                        allow_buy=np.empty(0, dtype=bool), allow_sell=np.empty(0, dtype=bool),
+                        release_abs_buy_ns=np.empty(0, dtype=np.int64), release_abs_sell_ns=np.empty(0, dtype=np.int64),
+                        beta_imbalance_tol_ratio=beta_imbalance_tol_ratio,
+                    )
+                return np.empty(0, dtype=np.int64), np.empty(0, dtype=bool), np.empty(0, dtype=np.float64), None
+
+            cand_act = elig_eval_idx[act_idx]
+            al_b_act = al_b[act_idx]
+            al_s_act = al_s[act_idx]
             if use_u4_beta_pair:
                 return select_u4_beta_paired_events(
-                    cand_indices=elig_eval_idx,
+                    cand_indices=cand_act,
                     day_idx=day_idx, days=days, code_id=code_id, all_codes=all_codes,
                     market_board=data["market_board"], decision_at_ns=dec_ns, exit_decision_at_ns=t_exit_ns,
                     pre_bid1=pre_b1, pre_ask1=pre_a1, prior_liq_rmb=prior_liq, beta_20d=beta_20d,
-                    edge_buy_bp=e_buy, edge_sell_bp=e_sell, allow_buy=al_b, allow_sell=al_s,
-                    release_abs_buy_ns=rel_buy_elig, release_abs_sell_ns=rel_sell_elig,
-                    entry_ack_abs_ns=entry_ack_abs_elig,
-                    entry_failed_buy=entry_failed_buy_elig,
-                    entry_failed_sell=entry_failed_sell_elig,
+                    edge_buy_bp=e_buy_act, edge_sell_bp=e_sell_act, allow_buy=al_b_act, allow_sell=al_s_act,
+                    release_abs_buy_ns=rel_buy_elig[act_idx], release_abs_sell_ns=rel_sell_elig[act_idx],
+                    entry_ack_abs_ns=entry_ack_abs_elig[act_idx],
+                    entry_failed_buy=entry_failed_buy_elig[act_idx],
+                    entry_failed_sell=entry_failed_sell_elig[act_idx],
                     beta_imbalance_tol_ratio=beta_imbalance_tol_ratio,
                 )
 
             # 非配对分支：单边净边际 > 0，同股同刻互斥选更优一侧
-            eff_b = np.where(al_b, e_buy, -1e9)
-            eff_s = np.where(al_s, e_sell, -1e9)
+            eff_b = np.where(al_b_act, e_buy_act, -1e9)
+            eff_s = np.where(al_s_act, e_sell_act, -1e9)
             best_edge = np.maximum(eff_b, eff_s)
             pick = best_edge > 0.0
-            sel_rows = elig_eval_idx[pick]
+            sel_rows = cand_act[pick]
             sel_is_buy = eff_b[pick] >= eff_s[pick]
             sel_scores = best_edge[pick]
             return sel_rows, sel_is_buy, sel_scores, None
@@ -3606,7 +4489,10 @@ def run_wave2_synthesis_on_dataset(
                     "eval_wall_s": wall_h,
                     "stage_timings_s": {
                         "f5": t_f5_s,
+                        "f5_sparse_buy_rows": n_f5_sparse_b,
+                        "f5_sparse_sell_rows": n_f5_sparse_s,
                         "adm_pre": t_adm_s,
+                        "med_sd_pre": t_med_pre_s,
                         "fold_fit": t_fit_s,
                         "pava_lcb": t_pava_s,
                         "u4_pairing": t_u4_s,
@@ -3790,7 +4676,10 @@ def run_wave2_synthesis_on_dataset(
                 "eval_wall_s": wall_h,
                 "stage_timings_s": {
                     "f5": t_f5_s,
+                    "f5_sparse_buy_rows": n_f5_sparse_b,
+                    "f5_sparse_sell_rows": n_f5_sparse_s,
                     "adm_pre": t_adm_s,
+                    "med_sd_pre": t_med_pre_s,
                     "fold_fit": t_fit_s,
                     "pava_lcb": t_pava_s,
                     "event_and_kernel_eval": t_ev_s,
@@ -3834,7 +4723,7 @@ def run_wave2_synthesis_on_dataset(
             lock_flag_primary_oof_grid = ho["oof_lock"]
         if ho["primary_cmp"] is not None:
             primary_cmp_s3 = ho["primary_cmp"]
-    del h_outputs
+    del h_outputs, base_ms_cache, static_aux_ms_cache, static_aux_cols
 
     factor_batch_report: dict[str, Any] | None = None
     if run_factor_screen and not skip_frozen_eval_kernel_for_warmup and clean_resid_by_h_oof_grid:
@@ -3902,6 +4791,7 @@ def run_wave2_synthesis_on_dataset(
         "eval_days": len(eval_dates),
         "oof_days_touched": int(sum(1 for d in days if d >= OOF)),
         "load_wall_s": bundle.load_wall_s,
+        "static_med_sd_cache_wall_s": float(t_static_cache_s),
         "engine_wall_s": time.monotonic() - t_engine0,
         "peak_rss_gib": _peak_rss_gib(),
         "bridge_align_summary": bundle.bridge_align_summary,
