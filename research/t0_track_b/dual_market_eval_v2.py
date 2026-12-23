@@ -4101,8 +4101,10 @@ def run_xshe_eval_v2(
     fsl_path = out_dir / "factor_screen_ledger_xshe_rclock.json"
     if fsl_path.exists():
         fsl_path.unlink()
+    raw_spec_doc = json.loads(Path(spec_path).read_text(encoding="utf-8"))
+    fsl_batch_id = str(raw_spec_doc.get("parallel_factor_track_id") or "factor_screen_wenjie_rclock_l2_batch1")
     fsl = FactorScreenLedger(fsl_path, market="XSHE")
-    fsl_doc = fsl.record_batch(spec.parallel_factor_track_id or "factor_screen_wenjie_rclock_l2_batch1", factor_batch_report)
+    fsl_doc = fsl.record_batch(fsl_batch_id, factor_batch_report)
     (out_dir / "xshe_orthogonal_factor_batch.json").write_bytes(_encode_json(factor_batch_report))
 
     # 7. 诚实递增深市 TrialLedger (4 -> 5, scope_expanded=True, metric_aggregation="daily_total")
@@ -4112,7 +4114,7 @@ def run_xshe_eval_v2(
         tl_path.unlink()
     tl = TrialLedger(tl_path, market="XSHE", initial_inherited_trials=4)
     tl_entry = tl.record_wave(
-        wave_id=spec.wave_id,
+        wave_id=spec.wave_id or "track_b_wenjie_dual_snap_v2_and_cutoff_l2_v1",
         hypothesis_family=spec.hypothesis_family,
         neutral_hac=primary_cmp_s3["causal_next_snap_taker_account_daily_pnl_delta"],
         pessimistic_hac=primary_cmp_s3["pessimistic_touch_total_delta"],

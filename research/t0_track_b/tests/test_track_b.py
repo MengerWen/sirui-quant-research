@@ -911,3 +911,68 @@ def test_cross_period_sse_plus_parquet_physically_truncated_via_dev_catalog(tmp_
     assert trunc_info["truncated_rows"] == 2
     assert tbl_out.column("date").to_pylist() == ["2025-01-02", "2025-09-30"]
     assert_zero_security_codes(trunc_info)
+
+
+def test_post_eval_ledgers_and_optional_spec_track_id_wiring(tmp_path: Path) -> None:
+    """回归验证 WaveSpec 可选键 parallel_factor_track_id 与 FactorScreenLedger / TrialLedger 落盘全链路无属性错误。"""
+    import json
+    from research.t0_eval_fixture.factor_factory import FactorScreenLedger
+    from research.t0_eval_fixture.wave_spec_schema import load_and_validate_wave_spec
+
+    spec_doc = {
+        "wave_id": "track_b_wenjie_dual_snap_v2_and_cutoff_l2_v1",
+        "hypothesis_family": "fullday_rclock_snap_v2_auction_etf_cutoff_l2",
+        "market": "XSHE",
+        "boards": ["00", "300"],
+        "decision_grid_rule": {
+            "mode": "grid_plus_wakeup",
+            "cutoffs": ["09:35", "10:35", "14:45", "14:50"],
+            "wakeup_rule": "rclock_shock_max12_le_145500_le_decision_at",
+            "max_wakeups_per_stock_day": 12,
+        },
+        "features_added": ["snap_l1_imb", "auc_two_seg_divergence_bp"],
+        "max_feature_available_rule": {"clock_basis": "R_clock", "max_offset_ns": 0, "rule": "max <= decision_at"},
+        "baseline_ref": {"id": "arm_b0_sym"},
+        "kill_condition": {"metric": "causal_next_snap_taker_account_daily_pnl_delta.ci95_low_bp", "operator": "<=", "threshold": 0.0, "max_consecutive_waves": 2},
+        "primary_anchor": "causal_next_snap_taker",
+        "primary_horizon": "5m",
+        "horizons_evaluated": ["5m", "30m"],
+        "arm_gating_contract": {
+            "varied_dimension": "features",
+            "baseline_gating": {"require_positive_edge": True, "min_net_edge_bp": 0.0},
+            "candidate_gating": {"require_positive_edge": True, "min_net_edge_bp": 0.0},
+        },
+        "parallel_factor_track_id": "factor_screen_wenjie_rclock_l2_batch1",
+        "inherited_trial_count": 4,
+    }
+    sp = tmp_path / "spec.json"
+    sp.write_text(json.dumps(spec_doc), encoding="utf-8")
+    spec = load_and_validate_wave_spec(sp, min_expected_trials=4)
+    raw_doc = json.loads(sp.read_text(encoding="utf-8"))
+    fsl_batch_id = str(raw_doc.get("parallel_factor_track_id") or "factor_screen_wenjie_rclock_l2_batch1")
+    assert fsl_batch_id == "factor_screen_wenjie_rclock_l2_batch1"
+
+    fsl = FactorScreenLedger(tmp_path / "fsl.json", market="XSHE")
+    fsl_doc = fsl.record_batch(fsl_batch_id, {
+        "factors": {
+            "auc_two_seg_divergence_bp": {
+                "peak_horizon": "5m",
+                "natural_speed_class": "fast_micro",
+                "recommended_anchor": "causal_next_snap_taker",
+                "by_horizon": {"5m": {"orth_rank_ic_mean": 0.01, "orth_rank_ic_t": 2.5, "orth_rank_ic_p": 0.012, "waist_80pct_orth_ic_t": 2.2}},
+                "lock_hazard_auc_mean": 0.55,
+            }
+        }
+    })
+    assert "global_fdr_admitted_factors" in fsl_doc
+
+    tl = TrialLedger(tmp_path / "tl.json", market="XSHE", initial_inherited_trials=4)
+    tl.record_wave(
+        wave_id=spec.wave_id or "fallback",
+        hypothesis_family=spec.hypothesis_family,
+        neutral_hac={"n_days": 308, "mean_delta_bp": 1.2, "se_bp": 0.5, "t_stat": 2.4, "ci95_low_bp": 0.22},
+        pessimistic_hac={"n_days": 308, "mean_delta_bp": 0.8, "se_bp": 0.5, "t_stat": 1.6, "ci95_low_bp": -0.18},
+        scope_expanded=True,
+        metric_aggregation="daily_total",
+    )
+    assert tl.trial_count == 5
