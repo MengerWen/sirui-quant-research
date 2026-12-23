@@ -758,6 +758,8 @@ def test_p9_clone_drop_and_orthogonal_residual_and_hazard_rescue():
     assert pair_meta["resid_rescue_b"]["residual_fdr_q_value"] <= 0.05
     assert abs(pair_meta["resid_rescue_b"]["ols_beta_mean"] - 0.85) < 0.12
     assert "suggested_spread_descriptor" in pair_meta["resid_rescue_b"]
+    # 确保公式字串中斜率不会产生 6 位连续数字触发零证券代码校验
+    assert_zero_security_codes({"formula": f"a - ({0.612345:.4f}) * b"})
 
     assert "hazard_rescue_d" in pair_meta
     assert pair_meta["hazard_rescue_d"]["admission_mode"] in ("hazard_incremental_rescue", "residual_and_hazard_rescue")

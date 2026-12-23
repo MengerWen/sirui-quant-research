@@ -1109,7 +1109,7 @@ def select_orthogonal_factors_p9(
                     **haz_meta,
                     "suggested_spread_descriptor": {
                         "name": f"{fname}__resid_vs__{nearest_name}",
-                        "formula": f"{fname} - ({beta_ols:.6f}) * {nearest_name}",
+                        "formula": f"{fname} - ({beta_ols:.4f}) * {nearest_name}",
                         "raw_diff_formula": f"{fname} - {nearest_name}",
                         "same_unit_raw_diff_applicable": _is_same_unit_raw_diff_applicable(fname, nearest_name),
                         "left_factor": fname,
