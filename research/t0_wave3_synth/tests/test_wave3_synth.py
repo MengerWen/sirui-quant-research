@@ -1851,3 +1851,197 @@ def test_26_opus_b1_real_480cell_track_b_table_board_isolated_lookup_book20_and_
         l2_depth_rmb=400_000.0, horizon="5m", cond_state=cs_neu,
     )
     assert r_fb2["calibration_fallback_level"] == "exact_cell"
+
+
+# =============================================================================
+# 27. Step 4.B 16 核改造：掩码 BLAS 相关矩阵、分块标准器、禁 fork 与 SharedMemory 零泄漏
+# =============================================================================
+
+def test_masked_blas_pairwise_corr_exact_parity_and_150k_speed() -> None:
+    import inspect
+    from research.t0_wave3_synth import split_regime_lgbm as srl
+
+    # AST 硬断言：_pairwise_abs_corr_matrix 内不存在双层 Python for 循环
+    fn_src = inspect.getsource(srl._pairwise_abs_corr_matrix)
+    fn_tree = ast.parse(fn_src)
+    nested_fors = [
+        node for node in ast.walk(fn_tree)
+        if isinstance(node, ast.For) and any(isinstance(sub, ast.For) for sub in ast.walk(node) if sub is not node)
+    ]
+    assert nested_fors == [], f"检测到禁止的双层 Python 循环: {len(nested_fors)}"
+
+    rng = np.random.default_rng(20261227)
+    # 1) 极端混合矩阵：随机 NaN、±inf、1e7 平移、常数列、全 NaN 列、稀疏重叠列 (< min_overlap)
+    Z = rng.normal(size=(500, 12))
+    Z[:, 0] = 1e7 + 1e-3 * rng.normal(size=500)
+    Z[:, 1] = Z[:, 0] * 0.5 + 1e-3 * rng.normal(size=500)
+    Z[rng.random((500, 12)) < 0.30] = np.nan
+    Z[10, 2] = np.inf
+    Z[11, 3] = -np.inf
+    Z[:, 9] = 42.0
+    Z[:, 10] = np.nan
+    Z[:495, 11] = np.nan
+    got = srl._pairwise_abs_corr_matrix(Z, min_overlap=10)
+    assert got.shape == (12, 12)
+    assert np.allclose(got, got.T, atol=0.0)
+    assert np.all((got >= 0.0) & (got <= 1.0))
+    max_err = 0.0
+    for i in range(12):
+        assert got[i, i] == pytest.approx(1.0, abs=0.0)
+        for j in range(i + 1, 12):
+            ref = srl._safe_abs_corr_1d(Z[:, i], Z[:, j], min_overlap=10)
+            max_err = max(max_err, abs(float(got[i, j]) - ref))
+    assert max_err < 1e-12, f"掩码矩阵乘最大误差 {max_err:.3e} >= 1e-12"
+
+    # 2) 纯有限快速路径精度核验
+    Z_fin = rng.normal(size=(400, 8))
+    Z_fin[:, 1] = -0.8 * Z_fin[:, 0] + 0.2 * rng.normal(size=400)
+    Z_fin[:, 7] = 5.0
+    got_fin = srl._pairwise_abs_corr_matrix(Z_fin, min_overlap=10)
+    max_err_fin = max(
+        abs(float(got_fin[i, j]) - srl._safe_abs_corr_1d(Z_fin[:, i], Z_fin[:, j], min_overlap=10))
+        for i in range(8) for j in range(i + 1, 8)
+    )
+    assert max_err_fin < 1e-12, f"纯有限路径最大误差 {max_err_fin:.3e} >= 1e-12"
+
+    # 3) 99 列 × 150,000 行含随机 NaN 耗时硬门 < 0.5s
+    X_big = rng.normal(size=(150_000, 99)).astype(np.float32)
+    X_big[rng.random((150_000, 99)) < 0.05] = np.nan
+    X_big[:, 96] = 3.0
+    X_big[:, 97] = np.nan
+    _ = srl._pairwise_abs_corr_matrix(X_big[:1000])
+    t0 = time.perf_counter()
+    C_big = srl._pairwise_abs_corr_matrix(X_big)
+    elapsed = time.perf_counter() - t0
+    assert C_big.shape == (99, 99)
+    assert C_big[97, 0] == 0.0 and C_big[96, 0] == 0.0 and C_big[97, 97] == 1.0
+    assert elapsed < 0.5, f"99×150,000 掩码相关矩阵耗时 {elapsed:.3f}s >= 0.5s"
+
+
+def test_causal_standardizer_fit_blocked_memory_and_accuracy() -> None:
+    import tracemalloc
+
+    rng = np.random.default_rng(20261228)
+    n_rows, p = 150_000, 99
+    X = rng.normal(loc=1.5, scale=4.0, size=(n_rows, p)).astype(np.float32)
+    X[rng.random((n_rows, p)) < 0.03] = np.nan
+    X[5, 0] = np.inf
+    X[6, 1] = -np.inf
+    X[:, 96] = 7.0
+    X[:, 97] = np.nan
+    snap_before = X[:100, :5].copy()
+    d_idx = np.zeros(n_rows, dtype=np.int64)
+    fnames = [f"f_{j}" for j in range(p)]
+
+    tracemalloc.start()
+    std = CausalRollingStandardizer(preserve_nan=True).fit(
+        X, fnames, day_idx=d_idx, maturity_day_idx=d_idx, first_day_k=2, purge_days=1,
+    )
+    _cur_b, peak_b = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    peak_mib = peak_b / (1024.0 * 1024.0)
+    assert peak_mib < 256.0, f"CausalRollingStandardizer.fit 峰值额外内存 {peak_mib:.1f} MiB >= 256 MiB"
+    assert np.array_equal(X[:100, :5], snap_before, equal_nan=True)
+    assert std.med[97] == 0.0 and std.sd[97] == 1.0
+    assert std.med[96] == pytest.approx(7.0, abs=1e-5) and std.sd[96] == 1.0
+    for j in (0, 1, 2, 50):
+        col = X[:, j].astype(np.float64)
+        col = np.where(np.isfinite(col), col, np.nan)
+        assert std.med[j] == pytest.approx(float(np.nanmedian(col)), abs=1e-5)
+        assert std.sd[j] == pytest.approx(float(np.nanstd(col)), abs=1e-5)
+
+
+def test_fold_mp_context_forbids_fork_and_shm_zero_leak_normal_and_exception() -> None:
+    from multiprocessing import shared_memory
+    from research.t0_wave3_synth import split_regime_lgbm as srl
+
+    # 1) 平台启动方式严禁 'fork'
+    assert srl.resolve_fold_mp_start_method("linux", ("fork", "forkserver", "spawn")) == "forkserver"
+    assert srl.resolve_fold_mp_start_method("linux", ("fork", "spawn")) == "spawn"
+    assert srl.resolve_fold_mp_start_method("win32", ("spawn",)) == "spawn"
+    with pytest.raises(RuntimeError):
+        srl.resolve_fold_mp_start_method("linux", ("fork",))
+    ctx = srl.get_safe_fold_mp_context()
+    assert ctx.get_start_method() in ("forkserver", "spawn")
+    assert ctx.get_start_method() != "fork"
+
+    # 2) AST 扫描 split_regime_lgbm.py 零 get_context('fork')
+    src_path = Path(srl.__file__).resolve()
+    tree = ast.parse(src_path.read_text(encoding="utf-8"), filename=src_path.name)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "get_context":
+            if node.args and isinstance(node.args[0], ast.Constant):
+                assert node.args[0].value != "fork"
+
+    # 3) _SharedArrayPool 异常路径零泄漏
+    created_in_err: list[str] = []
+    with pytest.raises(RuntimeError, match="forced_pool_err"):
+        with srl._SharedArrayPool() as pool:
+            spec = pool.put("a", np.arange(100, dtype=np.float32))
+            created_in_err.append(spec[0])
+            raise RuntimeError("forced_pool_err")
+    assert len(created_in_err) == 1
+    with pytest.raises(FileNotFoundError):
+        shared_memory.SharedMemory(name=created_in_err[0])
+
+    # 4) SplitRegimeSynthPipeline 多进程正常路径：只读挂载且零 SHM 泄漏
+    rng = np.random.default_rng(20261229)
+    n_days, rpd = 28, 30
+    n = n_days * rpd
+    d_idx = np.repeat(np.arange(n_days, dtype=np.int64), rpd)
+    dates = [f"2024-05-{(d % 28) + 1:02d}" for d in d_idx]
+    X = rng.normal(size=(n, 4)).astype(np.float32)
+    y = 12.0 * X[:, 0] + rng.normal(0.0, 2.0, size=n)
+    fnames = ["snap_l10_imb", "snap_flow_signed_15s", "l2_pre60s_parent_order_net_buy_ratio", "ret_1m_bp"]
+    tk = np.zeros(n, dtype=np.uint8)
+    cw = np.zeros(n, dtype=bool)
+    pipe = SplitRegimeSynthPipeline(
+        phase1_warmup_only=True,
+        num_boost_round=20,
+        early_stopping_rounds=10,
+        pava_min_history=5000,
+        workers=2,
+        threads_per_worker=2,
+        seed=77,
+    )
+    ok_shms: list[str] = []
+    out_ok = pipe.fit_predict_expanding_folds(
+        X=X, y_resid_bp=y, feature_names=fnames, dates=dates,
+        day_idx=d_idx, maturity_day_idx=d_idx, trigger_kind=tk, confirmed_wakeup_mask=cw,
+        fold_first_day_indices=[18, 23],
+        _shm_names_sink=ok_shms,
+    )
+    assert out_ok["parallel_audit"]["mp_start_method"] in ("forkserver", "spawn")
+    assert len(ok_shms) >= 5
+    for nm in ok_shms:
+        with pytest.raises(FileNotFoundError):
+            shared_memory.SharedMemory(name=nm)
+    for fa in out_ok["fold_audits"]:
+        if not fa["grid18"].get("skipped"):
+            assert fa["grid18"]["worker_shm_readonly_enforced"] is True
+
+    # 5) SplitRegimeSynthPipeline 多进程子进程异常路径：仍须零 SHM 泄漏
+    strict_reg = build_default_feature_registry()
+    strict_reg.set_authoritative_unlock_map({"snap_l10_imb": 0}, strict=True)
+    pipe_err = SplitRegimeSynthPipeline(
+        registry=strict_reg,
+        phase1_warmup_only=True,
+        num_boost_round=10,
+        workers=2,
+        threads_per_worker=2,
+        seed=77,
+    )
+    err_shms: list[str] = []
+    fnames_err = [*fnames[:-1], "unregistered_boom_col"]
+    with pytest.raises(CausalLeakageError):
+        pipe_err.fit_predict_expanding_folds(
+            X=X, y_resid_bp=y, feature_names=fnames_err, dates=dates,
+            day_idx=d_idx, maturity_day_idx=d_idx, trigger_kind=tk, confirmed_wakeup_mask=cw,
+            fold_first_day_indices=[18, 23],
+            decision_at_ns=np.full(n, DECISION_CUTOFFS_NS_V2[1], dtype=np.int64),
+            _shm_names_sink=err_shms,
+        )
+    assert len(err_shms) >= 6
+    for nm in err_shms:
+        with pytest.raises(FileNotFoundError):
+            shared_memory.SharedMemory(name=nm)

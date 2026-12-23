@@ -1,0 +1,16 @@
+id: no-sub-ulp-rmb-epsilon
+language: python
+severity: error
+message: 1 亿元级 float64 资金非负容差须 >= 1e-7（> 6 × ULP(1e8)）；禁止设 1e-9 及更小亚 ULP 阈值以防浮点尾差假崩溃。
+note: 请改用 >= 1e-7 或 scripts/verify_guard_efficiency.py 的 min_safe_float64_eps(1e8)。
+ignores:
+  - "**/tests/**"
+rule:
+  kind: assignment
+  all:
+    - has:
+        field: left
+        regex: "(?i)(cash|rmb|equity|margin)"
+    - has:
+        field: right
+        regex: "^1(?:\\.0+)?[eE]-(?:9|1[0-9])$"

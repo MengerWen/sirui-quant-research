@@ -35,9 +35,13 @@ from research.t0_wave3_synth.split_regime_lgbm import (
     DEFAULT_LGBM_EARLY_STOPPING_ROUNDS,
     DEFAULT_LGBM_NUM_BOOST_ROUND,
     DEFAULT_LGBM_VAL_FRAC,
+    DEFAULT_THREADS_PER_WORKER,
+    DEFAULT_WORKERS,
     FeaturePluginRegistry,
     SplitRegimeSynthPipeline,
+    configure_worker_thread_env,
     filter_confirmed_wakeups,
+    validate_core_budget,
 )
 from research.t0_wave3_synth.universe_slice_attrib import (
     LegacyV2FlatTakerCostModel,
@@ -292,12 +296,15 @@ def generate_market_signals_for_schedule(
     daily_limit_ups: Mapping[str, Mapping[str, float]],
     daily_limit_downs: Mapping[str, Mapping[str, float]],
     target_ticket_rmb: float = 30_000.0,
-    num_threads: int = 16,
+    workers: int = DEFAULT_WORKERS,
+    threads_per_worker: int = DEFAULT_THREADS_PER_WORKER,
     loco_max_core_rows: int | None = 300_000,
     loco_max_val_rows: int | None = 150_000,
     seed: int = 20261223,
 ) -> tuple[list[CandidateSignal], dict[str, Any]]:
     """对单一市场 (XSHE 或 XSHG) 执行严格因果滚动训练、D_val 早停与 PAVA 校准并产出 v1.1 候选信号流。"""
+    eff_workers, eff_tpw = validate_core_budget(workers, threads_per_worker)
+    configure_worker_thread_env(eff_tpw)
     mkt = bundle.market
     dates = bundle.dates
     date_to_idx = {d: i for i, d in enumerate(dates)}
@@ -433,7 +440,8 @@ def generate_market_signals_for_schedule(
         pava_min_history=200,
         loco_max_core_rows=loco_max_core_rows,
         loco_max_val_rows=loco_max_val_rows,
-        num_threads=num_threads,
+        workers=eff_workers,
+        threads_per_worker=eff_tpw,
         seed=seed + (0 if mkt == "XSHE" else 5000),
     )
     res_pipe = pipe.fit_predict_expanding_folds(
@@ -727,6 +735,10 @@ def generate_market_signals_for_schedule(
             }
 
     fold_summary = _summarize_fold_audits(res_pipe["fold_audits"])
+    total_mature_train_rows = int(
+        sum(int(r.get("n_train_rows") or 0) for r in fold_summary["fold_details"])
+    )
+    parallel_audit = res_pipe.get("parallel_audit", {})
     audit = {
         "market": mkt,
         "horizon": horizon,
@@ -745,6 +757,14 @@ def generate_market_signals_for_schedule(
         "signals_f5_locked": sum(1 for s in signals if s.is_exit_f5_locked),
         "wake_stats": wake_stats,
         "fold_summary": fold_summary,
+        "total_mature_train_rows": total_mature_train_rows,
+        "parallel_config": {
+            "workers": eff_workers,
+            "threads_per_worker": eff_tpw,
+            "total_cores": eff_workers * eff_tpw,
+            "mp_start_method": parallel_audit.get("mp_start_method"),
+            "parallel_audit": parallel_audit,
+        },
         "mkt_drift_se_bp_max": (float(np.max(mkt_se[ev_mask])) if np.any(ev_mask) else 0.0),
         "mkt_drift_mu_range": (
             [float(np.min(mkt_mu[ev_mask])), float(np.max(mkt_mu[ev_mask]))] if np.any(ev_mask) else [0.0, 0.0]

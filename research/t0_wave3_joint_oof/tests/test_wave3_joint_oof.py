@@ -629,3 +629,363 @@ def test_11_ledger_float64_ulp_buyback_reserve_and_chunked_standardizer() -> Non
     assert Z64_fill.dtype == np.float64
     assert np.all(Z64_fill[:500, 0] == 0.0)
     assert np.all(Z64_fill[500:700, 1] == 0.0)
+
+
+def test_12_core_budget_and_step4b_watch_max_hours_fail_closed(tmp_path: Path) -> None:
+    import os
+    from research.t0_wave3_joint_oof.orchestrator import (
+        MIN_STEP4B_WATCH_MAX_HOURS,
+        compute_nonlinear_308d_oof_projection,
+        validate_step4b_watch_max_hours,
+    )
+    from research.t0_wave3_synth.split_regime_lgbm import (
+        SplitRegimeSynthPipeline,
+        configure_worker_thread_env,
+        validate_core_budget,
+    )
+    import scripts.run_t0_wave3_joint_oof as cli_mod
+
+    # 1) 核心预算硬锁 1 <= workers * threads_per_worker <= 16
+    assert validate_core_budget(4, 4) == (4, 4)
+    assert validate_core_budget(1, 16) == (1, 16)
+    for bad_w, bad_t in ((4, 6), (1, 24), (0, 4), (4, 0), (-1, 4), (17, 1)):
+        with pytest.raises(ValueError):
+            validate_core_budget(bad_w, bad_t)
+        with pytest.raises(ValueError):
+            SplitRegimeSynthPipeline(workers=bad_w, threads_per_worker=bad_t)
+    with pytest.raises(ValueError):
+        _make_lgb_params(num_threads=24)
+
+    # 2) 线程环境变量显式配置
+    applied = configure_worker_thread_env(4)
+    assert applied["OMP_NUM_THREADS"] == "4"
+    assert applied["OPENBLAS_NUM_THREADS"] == "1"
+    assert applied["MKL_NUM_THREADS"] == "1"
+    assert applied["OMP_WAIT_POLICY"] == "PASSIVE"
+    assert os.environ["OMP_NUM_THREADS"] == "4"
+    assert os.environ["OPENBLAS_NUM_THREADS"] == "1"
+    assert os.environ["MKL_NUM_THREADS"] == "1"
+    assert os.environ["OMP_WAIT_POLICY"] == "PASSIVE"
+
+    # 3) 非线性工期外推与 Step 4.B >= 6.0h 监听上限护栏
+    proj = compute_nonlinear_308d_oof_projection(
+        load_seconds=50.0,
+        ledger_replay_seconds=2.0,
+        fit_seconds_by_market={"XSHE": 40.0, "XSHG": 20.0},
+        gate_train_rows_by_market={"XSHE": 100_000, "XSHG": 50_000},
+        n_gate_load_days=30,
+        n_gate_eval_days=4,
+        n_gate_mature_days=25,
+        oof_fold_mature_days=[100, 120, 140, 160],
+        n_full_load_days=425,
+        n_oof_days=308,
+        gate_horizons_by_market={"XSHE": 1, "XSHG": 1},
+        full_horizons_by_market={"XSHE": 3, "XSHG": 2},
+    )
+    assert proj["oof_fold_mature_days_sum"] == 520
+    assert proj["recommended_watch_max_hours"] >= MIN_STEP4B_WATCH_MAX_HOURS
+    exp_fit = 40.0 * (520.0 / 25.0) * 3.0 + 20.0 * (520.0 / 25.0) * 2.0
+    exp_tot = 50.0 * (425.0 / 30.0) + exp_fit + 2.0 * (308.0 / 4.0)
+    assert proj["nonlinear_projected_308d_oof_seconds"] == pytest.approx(exp_tot, abs=0.2)
+
+    assert validate_step4b_watch_max_hours(6.0) == 6.0
+    for bad_h in (5.9, 2.0, 0.0, -1.0):
+        with pytest.raises(ValueError):
+            validate_step4b_watch_max_hours(bad_h)
+        with pytest.raises(ValueError):
+            cli_mod.build_step4b_launch_plan(
+                inputs_dir=tmp_path,
+                out_dir=tmp_path / "out",
+                workers=4,
+                threads_per_worker=4,
+                watch_max_hours=bad_h,
+            )
+
+    # 4) CLI build-step4b-launch-plan & verify-guard 与 verify_guard_efficiency 联动
+    ok_guard_p = tmp_path / "guard_ok.json"
+    ok_guard_p.write_text(json.dumps({
+        "business_command_timing": {"active_wall_seconds": 180.0},
+        "resource_usage": {
+            "wall_seconds": 180.0,
+            "cpu_usage_seconds": 2160.0,
+            "cpu_system_seconds": 120.0,
+            "cpu_throttled_seconds": 0.0,
+            "average_effective_cores": 12.0,
+            "memory_peak_bytes": 4_000_000_000,
+            "swap_peak_bytes": 0,
+        },
+    }), encoding="utf-8")
+    plan = cli_mod.build_step4b_launch_plan(
+        inputs_dir=tmp_path,
+        out_dir=tmp_path / "out",
+        workers=4,
+        threads_per_worker=4,
+        watch_max_hours=6.0,
+        guard_json_path=ok_guard_p,
+    )
+    assert plan["passed"] is True
+    assert plan["total_cores"] == 16
+    assert "--workers" in plan["step4b_command"] and "--threads-per-worker" in plan["step4b_command"]
+    assert cli_mod.main([
+        "verify-guard",
+        "--guard-json", str(ok_guard_p),
+        "--stage", "step4-b-joint-oof",
+        "--workers", "4",
+        "--threads-per-worker", "4",
+        "--watch-max-hours", "6.0",
+        "--projected-full-wall-seconds", "3600",
+    ]) == 0
+
+    bad_guard_p = tmp_path / "guard_bad.json"
+    bad_guard_p.write_text(json.dumps({
+        "business_command_timing": {"active_wall_seconds": 600.0},
+        "resource_usage": {
+            "wall_seconds": 600.0,
+            "cpu_usage_seconds": 600.0,
+            "cpu_system_seconds": 240.0,
+            "cpu_throttled_seconds": 0.0,
+            "average_effective_cores": 1.0,
+            "memory_peak_bytes": 4_000_000_000,
+            "swap_peak_bytes": 0,
+        },
+    }), encoding="utf-8")
+    assert cli_mod.main([
+        "verify-guard",
+        "--guard-json", str(bad_guard_p),
+        "--stage", "step4-b-joint-oof",
+        "--workers", "4",
+        "--threads-per-worker", "4",
+        "--watch-max-hours", "6.0",
+        "--projected-full-wall-seconds", "3600",
+    ]) == 2
+
+
+def test_13_fold_mp_context_forbids_fork_across_wave3_packages() -> None:
+    import ast
+    from research.t0_wave3_synth.split_regime_lgbm import (
+        get_safe_fold_mp_context,
+        resolve_fold_mp_start_method,
+    )
+
+    assert resolve_fold_mp_start_method("linux", ("fork", "forkserver", "spawn")) == "forkserver"
+    assert resolve_fold_mp_start_method("linux", ("fork", "spawn")) == "spawn"
+    assert resolve_fold_mp_start_method("win32", ("spawn",)) == "spawn"
+    with pytest.raises(RuntimeError):
+        resolve_fold_mp_start_method("linux", ("fork",))
+    ctx = get_safe_fold_mp_context()
+    assert ctx.get_start_method() in ("forkserver", "spawn")
+    assert ctx.get_start_method() != "fork"
+
+    repo_root = Path(__file__).resolve().parents[3]
+    targets = [
+        *(repo_root / "research" / "t0_wave3_joint_oof").glob("*.py"),
+        *(repo_root / "research" / "t0_wave3_synth").glob("*.py"),
+        repo_root / "scripts" / "run_t0_wave3_joint_oof.py",
+    ]
+    for py_p in targets:
+        tree = ast.parse(py_p.read_text(encoding="utf-8"), filename=py_p.name)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "get_context":
+                if node.args and isinstance(node.args[0], ast.Constant):
+                    assert node.args[0].value != "fork", f"{py_p.name}:{node.lineno} 禁止调用 get_context('fork')"
+
+
+def test_14_fold_parallel_workers1_vs_workers2_end_to_end_parity_and_shm_cleanup() -> None:
+    from multiprocessing import shared_memory
+    from research.t0_wave3_joint_oof.data_loader import MarketPanelBundle
+    from research.t0_wave3_joint_oof.signal_engine import generate_market_signals_for_schedule
+    from research.t0_wave3_synth.split_regime_lgbm import (
+        SplitRegimeSynthPipeline,
+        build_default_feature_registry,
+    )
+    from research.t0_wave3_synth.universe_slice_attrib import (
+        SIGNAL_STREAM_V11_COLUMNS,
+        build_signal_stream_v11_table,
+    )
+
+    if not DEFAULT_BOOK_JSON_PATH.is_file() or not DEFAULT_TRACK_B_COST_TABLE_PATH.is_file():
+        pytest.skip("本机轨 B 标定表或 book.json 不存在")
+
+    rng = np.random.default_rng(20261230)
+    dates = tuple(f"2024-05-{d:02d}" for d in range(1, 31))  # 30 个 <= 2024-06-28 预热日
+    codes_vocab = tuple(f"0000{c:02d}" for c in range(1, 13))
+    n_days, n_codes, rpsc = len(dates), len(codes_vocab), 2
+    n = n_days * n_codes * rpsc
+
+    day_idx = np.repeat(np.arange(n_days, dtype=np.int32), n_codes * rpsc)
+    code_id = np.tile(np.repeat(np.arange(n_codes, dtype=np.int32), rpsc), n_days)
+    slot_id = np.tile(np.array([1, 2], dtype=np.uint8), n_days * n_codes)
+    # 前一半股票行设为 grid18 (0)，偶数日 slot=2 额外混入确认唤醒行 (1) 以覆盖双体制折并行
+    tk = np.where((day_idx % 2 == 0) & (slot_id == 2) & (code_id >= 6), 1, 0).astype(np.uint8)
+    dec_ns = np.where(slot_id == 1, (9 * 60 + 45) * MINUTE_NS, (10 * 60 + 30) * MINUTE_NS).astype(np.int64)
+    exit_ns = dec_ns + 60 * MINUTE_NS
+
+    fnames = (
+        "snap_l10_imb",
+        "snap_flow_signed_15s",
+        "l2_pre60s_parent_order_net_buy_ratio",
+        "ret_1m_bp",
+    )
+    X = rng.normal(size=(n, len(fnames))).astype(np.float32)
+    X[::11, 2] = np.nan  # 注入真实 L2 缺失语义
+    l2_vm = np.where(np.isfinite(X[:, 2]), 1.0, 0.0).astype(np.float32)
+
+    # 强方向性收益保证触发 PAVA 非回退校准与有效候选信号发出
+    sig_strength = np.where(X[:, 0] > 0.0, 45.0, -45.0) + 12.0 * X[:, 1]
+    noise = rng.normal(0.0, 4.0, size=n)
+    pre_mid = np.full(n, 10.0, dtype=np.float32)
+    pre_bid1 = pre_mid - np.float32(0.01)
+    pre_ask1 = pre_mid + np.float32(0.01)
+    exit_mid = (10.0 * (1.0 + (sig_strength + noise) * 1e-4)).astype(np.float32)
+    state_flags = np.full(n, 1, dtype=np.uint8)  # FLAG_BOOK_VALID
+
+    daily_close_marks = {d: {c: 10.0 for c in codes_vocab} for d in dates}
+    daily_turnover_3m = {d: {c: 2_000_000.0 for c in codes_vocab} for d in dates}
+    daily_vol_bp = {d: {c: 120.0 for c in codes_vocab} for d in dates}
+    daily_depth = {d: {c: 250_000.0 for c in codes_vocab} for d in dates}
+    bundle = MarketPanelBundle(
+        market="XSHE",
+        dates=dates,
+        feature_names=fnames,
+        X=X,
+        l2_valid_mask=l2_vm,
+        day_idx=day_idx,
+        code_id=code_id,
+        codes_vocab=codes_vocab,
+        board_code=np.full(n, 2, dtype=np.uint8),
+        slot_id=slot_id,
+        trigger_kind=tk,
+        decision_at_ns=dec_ns,
+        state_flags=state_flags,
+        pre_bid1=pre_bid1,
+        pre_ask1=pre_ask1,
+        last_price=pre_mid,
+        turnover_1m_rmb=np.full(n, 800_000.0, dtype=np.float32),
+        turnover_3m_rmb=np.full(n, 2_000_000.0, dtype=np.float32),
+        entry_1m_vwap=pre_mid,
+        entry_1m_volume=np.full(n, 80_000.0, dtype=np.float32),
+        entry_next_snap_bid1=pre_bid1,
+        entry_next_snap_ask1=pre_ask1,
+        entry_buy_sweep_extra_bp=np.full(n, 0.5, dtype=np.float32),
+        entry_sell_sweep_extra_bp=np.full(n, 0.5, dtype=np.float32),
+        spread_bp=np.full(n, 20.0, dtype=np.float32),
+        snap_l10_imb=np.where(X[:, 0] >= 0, 0.6, -0.6).astype(np.float32),
+        snap_flow_signed_15s=np.where(X[:, 0] >= 0, 0.5, -0.5).astype(np.float32),
+        snap_flow_signed_60s=np.zeros(n, dtype=np.float32),
+        snap_book_slope_buy=np.full(n, 0.3, dtype=np.float32),
+        snap_book_slope_sell=np.full(n, 0.3, dtype=np.float32),
+        dist_to_limit_up_bp=np.full(n, 500.0, dtype=np.float32),
+        dist_to_limit_down_bp=np.full(n, 500.0, dtype=np.float32),
+        beta_20d_mkt=np.ones(n, dtype=np.float32),
+        beta_h_by_horizon={"60m": np.ones(n, dtype=np.float32)},
+        exit_data_by_horizon={
+            "60m": {
+                "bid1": (exit_mid - np.float32(0.01)),
+                "ask1": (exit_mid + np.float32(0.01)),
+                "vwap_1m": exit_mid,
+                "next_bid1": (exit_mid - np.float32(0.01)),
+                "next_ask1": (exit_mid + np.float32(0.01)),
+                "buy_locked": np.zeros(n, dtype=bool),
+                "sell_locked": np.zeros(n, dtype=bool),
+                "exit_at_ns": exit_ns,
+            }
+        },
+        daily_close_marks=daily_close_marks,
+        daily_turnover_3m=daily_turnover_3m,
+        daily_vol_bp=daily_vol_bp,
+        daily_depth_proxy_rmb=daily_depth,
+    )
+
+    # 1) 直接比对 SplitRegimeSynthPipeline 原始 OOF 预测与 PAVA 审计（workers=1 vs workers=2）
+    y_dir = (exit_mid.astype(np.float64) / pre_mid.astype(np.float64) - 1.0) * 1e4
+    date_strs = np.asarray([dates[int(di)] for di in day_idx], dtype=object)
+    reg = build_default_feature_registry()
+    cw = tk != 0
+    shm_seen: list[str] = []
+    pipe_w1 = SplitRegimeSynthPipeline(
+        registry=reg, phase1_warmup_only=True, num_boost_round=40, early_stopping_rounds=15,
+        pava_min_history=30, workers=1, threads_per_worker=2, seed=20261223,
+    )
+    pipe_w2 = SplitRegimeSynthPipeline(
+        registry=reg, phase1_warmup_only=True, num_boost_round=40, early_stopping_rounds=15,
+        pava_min_history=30, workers=2, threads_per_worker=2, seed=20261223,
+    )
+    r1 = pipe_w1.fit_predict_expanding_folds(
+        X=X, y_resid_bp=y_dir, feature_names=fnames, dates=date_strs,
+        day_idx=day_idx, maturity_day_idx=day_idx, trigger_kind=tk, confirmed_wakeup_mask=cw,
+        fold_first_day_indices=[20, 24, 27], decision_at_ns=dec_ns, l2_pre60s_valid_mask=l2_vm,
+    )
+    r2 = pipe_w2.fit_predict_expanding_folds(
+        X=X, y_resid_bp=y_dir, feature_names=fnames, dates=date_strs,
+        day_idx=day_idx, maturity_day_idx=day_idx, trigger_kind=tk, confirmed_wakeup_mask=cw,
+        fold_first_day_indices=[20, 24, 27], decision_at_ns=dec_ns, l2_pre60s_valid_mask=l2_vm,
+        _shm_names_sink=shm_seen,
+    )
+    assert np.array_equal(r1["evaluated_mask"], r2["evaluated_mask"])
+    ev = r1["evaluated_mask"]
+    assert int(np.count_nonzero(ev)) > 0
+    for k in ("resid_edge_buy_bp", "resid_edge_buy_lcb_bp", "resid_edge_sell_bp", "resid_edge_sell_lcb_bp"):
+        diff = np.max(np.abs(r1[k][ev] - r2[k][ev]))
+        assert diff < 1e-12, f"{k} workers=1 vs 2 max_diff={diff:.3e}"
+    assert r2["parallel_audit"]["mp_start_method"] in ("forkserver", "spawn")
+    assert len(shm_seen) >= 5
+    for nm in shm_seen:
+        with pytest.raises(FileNotFoundError):
+            shared_memory.SharedMemory(name=nm)
+
+    # 2) 端到端 generate_market_signals_for_schedule (workers=1 vs workers=2) + 26 列信号流全一致
+    book_entry_model = LegacyV2FlatTakerCostModel.from_book_json_path(DEFAULT_BOOK_JSON_PATH)
+    cost_adapter = TrackBConditionalCostAdapter.from_calibration_json(
+        DEFAULT_TRACK_B_COST_TABLE_PATH,
+        entry_cost_model=book_entry_model,
+        enforce_warmup_firewall=True,
+        warmup_cutoff_date="2024-06-28",
+    )
+    pit_members = {
+        "csi300_by_snap": {"2024-01-01": set(codes_vocab[:4])},
+        "csi500_by_snap": {"2024-01-01": set(codes_vocab[4:8])},
+        "csi1000_by_snap": {"2024-01-01": set(codes_vocab[8:12])},
+        "csi2000_by_snap": {"2024-01-01": set()},
+    }
+    lim_up = {d: {c: 11.0 for c in codes_vocab} for d in dates}
+    lim_dn = {d: {c: 9.0 for c in codes_vocab} for d in dates}
+    fold_starts = [dates[20], dates[24], dates[27]]
+    eval_filter = set(dates[20:])
+
+    s1, a1 = generate_market_signals_for_schedule(
+        bundle=bundle, horizon="60m", fold_first_dates=fold_starts, eval_dates_filter=eval_filter,
+        phase1_warmup_only=True, registry=reg, cost_adapter=cost_adapter,
+        book_entry_model=book_entry_model, pit_members=pit_members,
+        intraday_1m_series={}, combined_close_marks=daily_close_marks,
+        daily_limit_ups=lim_up, daily_limit_downs=lim_dn,
+        workers=1, threads_per_worker=2, seed=20261223,
+    )
+    s2, a2 = generate_market_signals_for_schedule(
+        bundle=bundle, horizon="60m", fold_first_dates=fold_starts, eval_dates_filter=eval_filter,
+        phase1_warmup_only=True, registry=reg, cost_adapter=cost_adapter,
+        book_entry_model=book_entry_model, pit_members=pit_members,
+        intraday_1m_series={}, combined_close_marks=daily_close_marks,
+        daily_limit_ups=lim_up, daily_limit_downs=lim_dn,
+        workers=2, threads_per_worker=2, seed=20261223,
+    )
+    assert len(s1) > 0, f"预期合成强信号至少发出 1 条候选信号, audit={a1['fold_summary']}"
+    assert len(s1) == len(s2)
+    assert a1["fold_summary"]["fold_details"] == a2["fold_summary"]["fold_details"]
+    assert a2["parallel_config"]["mp_start_method"] in ("forkserver", "spawn")
+
+    def _to_v11_dict(sigs):
+        return {col: [getattr(s, col) for s in sigs] for col in SIGNAL_STREAM_V11_COLUMNS}
+
+    t1 = build_signal_stream_v11_table(_to_v11_dict(s1))
+    t2 = build_signal_stream_v11_table(_to_v11_dict(s2))
+    assert t1.schema.names == list(SIGNAL_STREAM_V11_COLUMNS) and len(SIGNAL_STREAM_V11_COLUMNS) == 26
+    for col in SIGNAL_STREAM_V11_COLUMNS:
+        c1 = t1[col]
+        c2 = t2[col]
+        if pa.types.is_floating(c1.type):
+            v1 = c1.to_numpy(zero_copy_only=False).astype(np.float64)
+            v2 = c2.to_numpy(zero_copy_only=False).astype(np.float64)
+            max_d = float(np.max(np.abs(v1 - v2))) if len(v1) else 0.0
+            assert max_d < 1e-12, f"26 列信号流 {col} max_diff={max_d:.3e}"
+        else:
+            assert c1.to_pylist() == c2.to_pylist(), f"26 列信号流非浮点列 {col} 不一致"

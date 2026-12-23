@@ -16,11 +16,17 @@
 """
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from hashlib import sha256
+import inspect
 import json
 import math
+import multiprocessing as mp
+from multiprocessing import shared_memory
+import os
 from pathlib import Path
+import sys
 from typing import Any, Mapping, Sequence
 
 import numpy as np
@@ -72,6 +78,9 @@ DEFAULT_LGBM_LAMBDA_L2 = 10.0
 DEFAULT_LGBM_NUM_BOOST_ROUND = 400
 DEFAULT_LGBM_EARLY_STOPPING_ROUNDS = 40
 DEFAULT_LGBM_VAL_FRAC = 0.20
+MAX_ACCOUNT_CORES = 16
+DEFAULT_WORKERS = 4
+DEFAULT_THREADS_PER_WORKER = 4
 DEFAULT_ENSEMBLE_SPECS: tuple[tuple[int, int, int], ...] = (
     (0, 15, 4),
     (101, 31, 5),
@@ -114,6 +123,169 @@ W3_MINUTE_PLUGIN_FAMILY_MAP: dict[str, str] = {
     "w3_f4_limit_squeeze_vol_hazard": "market_crash_squeeze_vol_regime_interactions",
 }
 W3_MINUTE_PLUGIN_COLS: tuple[str, ...] = tuple(W3_MINUTE_PLUGIN_FAMILY_MAP.keys())
+
+
+def validate_core_budget(
+    workers: int,
+    threads_per_worker: int,
+    *,
+    max_cores: int = MAX_ACCOUNT_CORES,
+) -> tuple[int, int]:
+    """Fail-closed 校验 1 <= workers * threads_per_worker <= max_cores（默认硬锁 16 核）。"""
+    if isinstance(workers, bool) or isinstance(threads_per_worker, bool):
+        raise ValueError("workers 与 threads_per_worker 必须为整数，不能为布尔值")
+    w = int(workers)
+    tpw = int(threads_per_worker)
+    cap = int(max_cores)
+    if cap < 1:
+        raise ValueError(f"max_cores 必须 >= 1，收到 {max_cores!r}")
+    if w < 1 or tpw < 1 or w * tpw > cap:
+        raise ValueError(
+            f"核心预算违约：要求 1 <= workers * threads_per_worker <= {cap}，"
+            f"实得 workers={w}, threads_per_worker={tpw} (total={w * tpw})"
+        )
+    return w, tpw
+
+
+def configure_worker_thread_env(
+    threads_per_worker: int,
+    *,
+    max_cores: int = MAX_ACCOUNT_CORES,
+) -> dict[str, str]:
+    """为主进程或 worker 进程显式配置 OpenMP/BLAS 线程环境变量并抑制忙等自旋。"""
+    _, tpw = validate_core_budget(1, threads_per_worker, max_cores=max_cores)
+    applied = {
+        "OMP_NUM_THREADS": str(tpw),
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "OMP_WAIT_POLICY": "PASSIVE",
+    }
+    for k, v in applied.items():
+        os.environ[k] = v
+    try:
+        from threadpoolctl import threadpool_limits
+
+        threadpool_limits(limits=1, user_api="blas")
+    except Exception:
+        pass
+    return applied
+
+
+def resolve_fold_mp_start_method(
+    platform_name: str | None = None,
+    available_methods: Sequence[str] | None = None,
+) -> str:
+    """选择禁止 POSIX 'fork' 的折级多进程启动方式（Linux 优先 forkserver，其他/回退 spawn）。"""
+    plat = (sys.platform if platform_name is None else str(platform_name)).lower()
+    avail = (
+        tuple(mp.get_all_start_methods())
+        if available_methods is None
+        else tuple(str(m) for m in available_methods)
+    )
+    if plat.startswith("linux"):
+        if "forkserver" in avail:
+            method = "forkserver"
+        elif "spawn" in avail:
+            method = "spawn"
+        else:
+            raise RuntimeError(f"Linux 下缺少安全多进程启动方式 (forkserver/spawn)，可用: {avail}")
+    else:
+        if "spawn" in avail:
+            method = "spawn"
+        else:
+            raise RuntimeError(f"当前平台 {plat!r} 缺少 spawn 启动方式，可用: {avail}")
+    if method == "fork":
+        raise RuntimeError("严禁使用 POSIX 'fork' 上下文以防 PyArrow/OpenMP 死锁")
+    return method
+
+
+def get_safe_fold_mp_context(platform_name: str | None = None) -> mp.context.BaseContext:
+    """返回经硬断言禁止 'fork' 的安全 multiprocessing 上下文。"""
+    method = resolve_fold_mp_start_method(platform_name=platform_name)
+    ctx = mp.get_context(method)
+    actual = ctx.get_start_method()
+    if actual not in ("forkserver", "spawn"):
+        raise RuntimeError(f"非法多进程上下文 {actual!r}，仅允许 ('forkserver', 'spawn')")
+    return ctx
+
+
+_SHM_SUPPORTS_TRACK = "track" in inspect.signature(shared_memory.SharedMemory.__init__).parameters
+
+
+def _open_shm_readonly(name: str) -> shared_memory.SharedMemory:
+    """在 worker 中以不接管生命周期的方式挂载父进程创建的 SharedMemory。"""
+    if _SHM_SUPPORTS_TRACK:
+        return shared_memory.SharedMemory(name=name, track=False)
+    shm = shared_memory.SharedMemory(name=name)
+    if os.name == "posix":
+        try:
+            from multiprocessing import resource_tracker
+
+            resource_tracker.unregister(shm._name, "shared_memory")  # type: ignore[attr-defined]
+        except Exception:
+            pass
+    return shm
+
+
+class _SharedArrayPool:
+    """父进程托管的零拷贝只读 SharedMemory 池，确保正常与异常路径均严格 close + unlink。"""
+
+    def __init__(self, *, copy_chunk_bytes: int = 64 * 1024 * 1024) -> None:
+        self._copy_chunk_bytes = max(1024 * 1024, int(copy_chunk_bytes))
+        self._shms: list[shared_memory.SharedMemory] = []
+        self.specs: dict[str, tuple[str, tuple[int, ...], str]] = {}
+        self.created_names: list[str] = []
+
+    def put(self, key: str, arr: np.ndarray) -> tuple[str, tuple[int, ...], str]:
+        src = np.asarray(arr)
+        if src.dtype.hasobject:
+            raise TypeError(f"SharedMemory 不支持 object dtype 数组: key={key!r}")
+        shape = tuple(int(s) for s in src.shape)
+        dt_str = src.dtype.str
+        nbytes = int(src.nbytes)
+        shm = shared_memory.SharedMemory(create=True, size=max(1, nbytes))
+        self._shms.append(shm)
+        self.created_names.append(shm.name)
+        if nbytes > 0:
+            view = np.ndarray(shape, dtype=src.dtype, buffer=shm.buf)
+            try:
+                if src.ndim >= 1 and shape[0] > 0:
+                    row_bytes = max(1, nbytes // shape[0])
+                    step = max(1, self._copy_chunk_bytes // row_bytes)
+                    if step >= shape[0]:
+                        view[...] = src
+                    else:
+                        for start in range(0, shape[0], step):
+                            end = min(shape[0], start + step)
+                            view[start:end] = src[start:end]
+                else:
+                    view[...] = src
+            finally:
+                del view
+        spec = (shm.name, shape, dt_str)
+        self.specs[key] = spec
+        return spec
+
+    def close_and_unlink_all(self) -> None:
+        for shm in self._shms:
+            try:
+                shm.close()
+            except Exception:
+                pass
+            try:
+                shm.unlink()
+            except FileNotFoundError:
+                pass
+            except Exception:
+                pass
+        self._shms.clear()
+
+    def __enter__(self) -> _SharedArrayPool:
+        return self
+
+    def __exit__(self, _exc_type: Any, _exc: Any, _tb: Any) -> None:
+        self.close_and_unlink_all()
 
 
 def default_unlock_clock_ns(col: str) -> int:
@@ -834,17 +1006,59 @@ class CausalRollingStandardizer:
         med = np.zeros(p, dtype=np.float64)
         sd = np.ones(p, dtype=np.float64)
         n_rows = X_arr.shape[0]
-        for j in range(p):
-            col_1d = np.asarray(X_arr[:, j], dtype=np.float64)
-            col_nan = np.where(np.isfinite(col_1d), col_1d, np.nan)
-            if not np.any(np.isfinite(col_nan)):
-                med[j] = 0.0
-                sd[j] = 1.0
-                continue
-            mv = float(np.nanmedian(col_nan))
-            sv = float(np.nanstd(col_nan))
-            med[j] = mv if math.isfinite(mv) else 0.0
-            sd[j] = sv if (math.isfinite(sv) and sv > 1e-8) else 1.0
+        if n_rows > 0 and p > 0:
+            work_dt = np.float32 if X_arr.dtype == np.float32 else np.float64
+            elem_b = np.dtype(work_dt).itemsize
+            max_block_bytes = 64 * 1024 * 1024
+            blk_cols = max(1, min(16, max_block_bytes // max(1, n_rows * elem_b)))
+            row_chunk = 65_536
+            for c0 in range(0, p, blk_cols):
+                c1 = min(p, c0 + blk_cols)
+                w = c1 - c0
+                blk = np.array(X_arr[:, c0:c1], dtype=work_dt, copy=True, order="C")
+                cnt = np.zeros(w, dtype=np.int64)
+                s1 = np.zeros(w, dtype=np.float64)
+                for r0 in range(0, n_rows, row_chunk):
+                    r1 = min(n_rows, r0 + row_chunk)
+                    sub = blk[r0:r1]
+                    inf_m = np.isinf(sub)
+                    if np.any(inf_m):
+                        sub[inf_m] = np.nan
+                    fin = np.isfinite(sub)
+                    cnt += np.sum(fin, axis=0)
+                    s1 += np.sum(np.where(fin, sub, 0.0), axis=0, dtype=np.float64)
+                has_fin = cnt > 0
+                if not np.any(has_fin):
+                    del blk
+                    continue
+                mean_v = np.divide(s1, np.maximum(cnt, 1))
+                ss = np.zeros(w, dtype=np.float64)
+                for r0 in range(0, n_rows, row_chunk):
+                    r1 = min(n_rows, r0 + row_chunk)
+                    sub = blk[r0:r1]
+                    fin = np.isfinite(sub)
+                    diff = np.asarray(sub, dtype=np.float64) - mean_v[None, :]
+                    diff[~fin] = 0.0
+                    ss += np.sum(diff * diff, axis=0)
+                sv_arr = np.sqrt(np.divide(ss, np.maximum(cnt, 1)))
+                if np.all(has_fin):
+                    mv_arr = np.atleast_1d(np.nanmedian(blk, axis=0, overwrite_input=True)).astype(np.float64)
+                    for k in range(w):
+                        mv = float(mv_arr[k])
+                        sv = float(sv_arr[k])
+                        med[c0 + k] = mv if math.isfinite(mv) else 0.0
+                        sd[c0 + k] = sv if (math.isfinite(sv) and sv > 1e-8) else 1.0
+                else:
+                    valid_k = np.flatnonzero(has_fin)
+                    mv_sub = np.atleast_1d(
+                        np.nanmedian(blk[:, valid_k], axis=0, overwrite_input=True)
+                    ).astype(np.float64)
+                    for idx_k, mv_raw in zip(valid_k.tolist(), mv_sub.tolist()):
+                        mv = float(mv_raw)
+                        sv = float(sv_arr[idx_k])
+                        med[c0 + idx_k] = mv if math.isfinite(mv) else 0.0
+                        sd[c0 + idx_k] = sv if (math.isfinite(sv) and sv > 1e-8) else 1.0
+                del blk
 
         self.feature_names = names
         self.med = med
@@ -935,43 +1149,88 @@ def _safe_abs_corr_1d(x: np.ndarray, y: np.ndarray, *, min_overlap: int = 10) ->
     return abs(float(np.dot(xc, yc) / (nx * ny)))
 
 
-def _pairwise_abs_corr_matrix(Z: np.ndarray, *, min_overlap: int = 10) -> np.ndarray:
-    """向量化计算全部列对的 |corr| 矩阵（纯有限列走单次 BLAS 矩阵乘，含缺失列按有限交集计算）。"""
-    Zf = np.asarray(Z, dtype=np.float64)
-    n, p = Zf.shape
+def _pairwise_abs_corr_matrix(
+    Z: np.ndarray,
+    *,
+    min_overlap: int = 10,
+    chunk_rows: int = 16_384,
+) -> np.ndarray:
+    """向量化掩码 BLAS 矩阵乘计算全部列对在共同有限行上的精确 |corr| 矩阵（0 列对双循环）。"""
+    Z_arr = np.asarray(Z)
+    if Z_arr.ndim != 2:
+        raise ValueError(f"Z 必须为二维矩阵，当前 ndim={Z_arr.ndim}")
+    n, p = Z_arr.shape
     corr = np.zeros((p, p), dtype=np.float64)
     if p == 0 or n < int(min_overlap):
         return corr
 
-    fin_mask = np.isfinite(Zf)
-    col_all_fin = np.all(fin_mask, axis=0)
-    all_fin_cols = np.flatnonzero(col_all_fin)
-    nan_cols = np.flatnonzero(~col_all_fin)
+    step = max(1024, int(chunk_rows))
+    col_sum = np.zeros(p, dtype=np.float64)
+    col_cnt = np.zeros(p, dtype=np.float64)
+    any_nonfin = False
+    for start in range(0, n, step):
+        blk = Z_arr[start:min(n, start + step)]
+        fin = np.isfinite(blk)
+        if np.all(fin):
+            col_cnt += float(blk.shape[0])
+            col_sum += np.sum(blk, axis=0, dtype=np.float64)
+        else:
+            any_nonfin = True
+            col_cnt += np.sum(fin, axis=0)
+            tmp = np.array(blk, dtype=np.float64, copy=True)
+            tmp[~fin] = 0.0
+            col_sum += np.sum(tmp, axis=0)
+    col_mean = np.divide(col_sum, np.maximum(col_cnt, 1.0))
 
-    if len(all_fin_cols) >= 2:
-        U = Zf[:, all_fin_cols]
-        U = U - np.mean(U, axis=0, keepdims=True)
-        norms = np.linalg.norm(U, axis=0)
-        good_n = norms > 1e-12
-        if np.any(good_n):
-            g_idx = all_fin_cols[good_n]
-            Un = U[:, good_n] / norms[good_n][None, :]
-            sub_c = np.clip(np.abs(Un.T @ Un), 0.0, 1.0)
-            corr[np.ix_(g_idx, g_idx)] = sub_c
+    if not any_nonfin:
+        S_ab = np.zeros((p, p), dtype=np.float64)
+        for start in range(0, n, step):
+            X0 = np.array(Z_arr[start:min(n, start + step)], dtype=np.float64, copy=True)
+            X0 -= col_mean[None, :]
+            S_ab += X0.T @ X0
+        ss = np.maximum(np.diag(S_ab), 0.0)
+        valid = (ss[:, None] > 1e-24) & (ss[None, :] > 1e-24)
+        denom = np.sqrt(np.where(valid, ss[:, None] * ss[None, :], 1.0))
+        corr = np.where(valid, np.abs(S_ab) / denom, 0.0)
+        corr = 0.5 * (corr + corr.T)
+        np.clip(corr, 0.0, 1.0, out=corr)
+        np.fill_diagonal(corr, 1.0)
+        return corr
 
-    for i_raw in nan_cols.tolist():
-        fi = fin_mask[:, i_raw]
-        if int(np.count_nonzero(fi)) < int(min_overlap):
-            continue
-        xi = Zf[:, i_raw]
-        for j_raw in range(p):
-            if j_raw == i_raw:
-                continue
-            if j_raw < i_raw and (not bool(col_all_fin[j_raw])):
-                continue
-            cc = _safe_abs_corr_1d(xi, Zf[:, j_raw], min_overlap=min_overlap)
-            corr[i_raw, j_raw] = cc
-            corr[j_raw, i_raw] = cc
+    N_ab = np.zeros((p, p), dtype=np.float64)
+    S_a = np.zeros((p, p), dtype=np.float64)
+    S2_a = np.zeros((p, p), dtype=np.float64)
+    S_ab = np.zeros((p, p), dtype=np.float64)
+    for start in range(0, n, step):
+        blk_raw = Z_arr[start:min(n, start + step)]
+        fin = np.isfinite(blk_raw)
+        if np.all(fin):
+            X0 = np.array(blk_raw, dtype=np.float64, copy=True)
+            X0 -= col_mean[None, :]
+            N_ab += float(X0.shape[0])
+            S_a += np.sum(X0, axis=0)[:, None]
+            S2_a += np.sum(X0 * X0, axis=0)[:, None]
+            S_ab += X0.T @ X0
+        else:
+            X0 = np.array(blk_raw, dtype=np.float64, copy=True)
+            np.subtract(X0, col_mean[None, :], out=X0, where=fin)
+            X0[~fin] = 0.0
+            M = fin.astype(np.float64)
+            N_ab += M.T @ M
+            S_a += X0.T @ M
+            S_ab += X0.T @ X0
+            np.square(X0, out=X0)
+            S2_a += X0.T @ M
+
+    N_safe = np.maximum(N_ab, 1.0)
+    cov_num = S_ab - (S_a * S_a.T) / N_safe
+    ss_a = np.maximum(S2_a - (S_a * S_a) / N_safe, 0.0)
+    ss_b = ss_a.T
+    valid = (N_ab >= float(min_overlap)) & (ss_a > 1e-24) & (ss_b > 1e-24)
+    denom = np.sqrt(np.where(valid, ss_a * ss_b, 1.0))
+    corr = np.where(valid, np.abs(cov_num) / denom, 0.0)
+    corr = 0.5 * (corr + corr.T)
+    np.clip(corr, 0.0, 1.0, out=corr)
     np.fill_diagonal(corr, 1.0)
     return corr
 
@@ -991,6 +1250,7 @@ def _make_lgb_params(
     huber_alpha: float | None = None,
     max_bin_override: int | None = None,
 ) -> dict[str, Any]:
+    _, eff_threads = validate_core_budget(1, num_threads)
     eff_min_leaf, eff_lambda_l2, eff_max_bin = resolve_scale_adaptive_lgb_reg(
         int(n_samples),
         base_min_data_in_leaf=int(min_data_in_leaf),
@@ -1015,7 +1275,7 @@ def _make_lgb_params(
         "force_col_wise": True,
         "deterministic": True,
         "verbose": -1,
-        "num_threads": max(1, int(num_threads)),
+        "num_threads": eff_threads,
         "seed": int(seed),
     }
     if eff_obj == "huber" and huber_alpha is not None:
@@ -1815,7 +2075,8 @@ class RegimeLGBMModel:
         self.min_data_in_leaf = int(min_data_in_leaf)
         self.feature_fraction = float(feature_fraction)
         self.lambda_l2 = float(lambda_l2)
-        self.num_threads = max(1, int(num_threads))
+        _, eff_tpw = validate_core_budget(1, num_threads)
+        self.num_threads = eff_tpw
         self.seed = int(seed)
         self.lcb_z = float(lcb_z)
         self.pava_min_history = int(pava_min_history)
@@ -1831,9 +2092,11 @@ class RegimeLGBMModel:
         decision_at_ns: np.ndarray | None = None,
         l2_pre60s_valid_mask: np.ndarray | None = None,
     ) -> tuple[np.ndarray, list[str], dict[str, int], bool]:
-        """在进入列筛选/标准化前统一注入 Grid18 l2_pre60s_valid_mask 并执行 unlock_ns 硬闸。"""
-        in_dt = np.float32 if np.asarray(X).dtype == np.float32 else np.float64
-        X_cur = np.array(X, dtype=in_dt, copy=True)
+        """在进入列筛选/标准化前统一注入 Grid18 l2_pre60s_valid_mask 并执行 unlock_ns 硬闸（按需写时拷贝）。"""
+        X_in = np.asarray(X)
+        in_dt = np.float32 if X_in.dtype == np.float32 else np.float64
+        X_cur = X_in if X_in.dtype == in_dt else X_in.astype(in_dt, copy=False)
+        copied = False
         names_cur = [str(c) for c in feature_names]
         if X_cur.ndim != 2 or X_cur.shape[1] != len(names_cur):
             raise ValueError("X 与 feature_names 维度不匹配")
@@ -1843,23 +2106,52 @@ class RegimeLGBMModel:
             mask_raw = np.asarray(l2_pre60s_valid_mask)
             if mask_raw.ndim != 1 or len(mask_raw) != X_cur.shape[0]:
                 raise ValueError("l2_pre60s_valid_mask 必须与 X 行数一致")
-            mask_f = (np.nan_to_num(mask_raw.astype(np.float64), nan=0.0) != 0.0).astype(np.float64)
+            mask_f = (np.nan_to_num(mask_raw.astype(np.float64), nan=0.0) != 0.0).astype(in_dt)
             inv_mask = mask_f == 0.0
-            for j, nm in enumerate(names_cur):
-                if nm.startswith(CUTOFF_L2_PREFIX) and nm != L2_PRE60S_VALID_MASK_COL:
-                    X_cur[inv_mask, j] = np.nan
+            if np.any(inv_mask):
+                l2_cols = [
+                    j for j, nm in enumerate(names_cur)
+                    if nm.startswith(CUTOFF_L2_PREFIX) and nm != L2_PRE60S_VALID_MASK_COL
+                ]
+                if l2_cols:
+                    if not copied:
+                        X_cur = np.array(X_cur, dtype=in_dt, copy=True)
+                        copied = True
+                    for j in l2_cols:
+                        X_cur[inv_mask, j] = np.nan
             if L2_PRE60S_VALID_MASK_COL in names_cur:
-                X_cur[:, names_cur.index(L2_PRE60S_VALID_MASK_COL)] = mask_f
+                vm_j = names_cur.index(L2_PRE60S_VALID_MASK_COL)
+                if not np.array_equal(X_cur[:, vm_j], mask_f):
+                    if not copied:
+                        X_cur = np.array(X_cur, dtype=in_dt, copy=True)
+                        copied = True
+                    X_cur[:, vm_j] = mask_f
             else:
                 X_cur = np.column_stack([X_cur, mask_f])
                 names_cur.append(L2_PRE60S_VALID_MASK_COL)
+                copied = True
             has_valid_mask = True
 
         masked_counts: dict[str, int] = {}
         if decision_at_ns is not None:
-            X_cur, masked_counts = self.registry.apply_unlock_clock_gate(
-                X_cur, names_cur, decision_at_ns=decision_at_ns, copy=False,
-            )
+            dec = np.asarray(decision_at_ns, dtype=np.int64)
+            if dec.ndim != 1 or len(dec) != X_cur.shape[0]:
+                raise ValueError("decision_at_ns 必须与 X 行数一致的一维整数数组")
+            locked_cols: list[tuple[int, str, np.ndarray]] = []
+            for j, col in enumerate(names_cur):
+                u_ns = self.registry.unlock_clock_of(col)
+                if u_ns <= 0:
+                    continue
+                lock_mask = dec < u_ns
+                if np.any(lock_mask):
+                    locked_cols.append((j, col, lock_mask))
+            if locked_cols:
+                if not copied:
+                    X_cur = np.array(X_cur, dtype=in_dt, copy=True)
+                    copied = True
+                for j, col, lock_mask in locked_cols:
+                    X_cur[lock_mask, j] = np.nan
+                    masked_counts[col] = int(np.count_nonzero(lock_mask))
         return X_cur, names_cur, masked_counts, has_valid_mask
 
     def _validate_regime_rows(self, trigger_kind: np.ndarray, *, context: str) -> None:
@@ -2356,11 +2648,114 @@ class RidgeBaselineModel:
 
 
 # =============================================================================
-# 七、双体制分家滚动管道 SplitRegimeSynthPipeline
+# 七、双体制分家滚动管道 SplitRegimeSynthPipeline（forkserver/spawn + 零拷贝 SharedMemory）
 # =============================================================================
 
+_FOLD_WORKER_CFG: dict[str, Any] = {}
+
+
+def _init_fold_worker(threads_per_worker: int, cfg: dict[str, Any]) -> None:
+    """初始化折级并行 worker 线程预算与静态配置（禁用 POSIX fork）。"""
+    configure_worker_thread_env(threads_per_worker)
+    if sys.platform == "win32":
+        try:
+            import lightgbm as _lgb_worker_preload  # noqa: F401
+        except ImportError:
+            pass
+    _FOLD_WORKER_CFG.clear()
+    _FOLD_WORKER_CFG.update(cfg)
+
+
+def _run_fold_regime_task(
+    task: tuple[Any, ...],
+) -> tuple[int, str, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict[str, Any]]:
+    """子进程挂载父进程只读 SharedMemory 面板并执行单个 (fold_idx, regime) 拟合与预测。"""
+    f_i, reg_tag, fd, tr_idx, te_idx, task_seed, shm_specs = task
+    cfg = _FOLD_WORKER_CFG
+    opened_shms: list[shared_memory.SharedMemory] = []
+    views: dict[str, np.ndarray] = {}
+    try:
+        for key, (s_name, shape, dt_str) in shm_specs.items():
+            dt = np.dtype(dt_str)
+            if 0 in shape:
+                views[key] = np.empty(shape, dtype=dt)
+                continue
+            shm = _open_shm_readonly(s_name)
+            opened_shms.append(shm)
+            arr = np.ndarray(shape, dtype=dt, buffer=shm.buf)
+            arr.flags.writeable = False
+            views[key] = arr
+
+        reg_cls = Grid18Model if reg_tag == "grid18" else ConfirmedWakeupModel
+        model = reg_cls(
+            registry=cfg["registry"],
+            purge_days=cfg["purge_days"],
+            max_intra_corr=cfg["max_intra_corr"],
+            cluster_corr_threshold=cfg["cluster_corr_threshold"],
+            family_cluster_corr_threshold=cfg["family_cluster_corr_threshold"],
+            feature_fraction=cfg["feature_fraction"],
+            lambda_l2=cfg["lambda_l2"],
+            num_boost_round=cfg["num_boost_round"],
+            early_stopping_rounds=cfg["early_stopping_rounds"],
+            val_frac=cfg["val_frac"],
+            use_huber_loss=cfg["use_huber_loss"],
+            ensemble_specs=cfg["ensemble_specs"],
+            pava_min_history=cfg["pava_min_history"],
+            loco_max_core_rows=cfg["loco_max_core_rows"],
+            loco_max_val_rows=cfg["loco_max_val_rows"],
+            num_threads=cfg["threads_per_worker"],
+            seed=int(task_seed),
+        )
+        X_view = views["X"]
+        y_view = views["y"]
+        d_view = views["d"]
+        m_view = views["m"]
+        tk_view = views["tk"]
+        ind_tr = None if "ind" not in views else views["ind"][tr_idx]
+        dec_tr = None if "dec" not in views else views["dec"][tr_idx]
+        dec_te = None if "dec" not in views else views["dec"][te_idx]
+        vm_tr = None if "vm" not in views else views["vm"][tr_idx]
+        vm_te = None if "vm" not in views else views["vm"][te_idx]
+        fnames = cfg["feature_names"]
+        st = model.fit(
+            X_view[tr_idx], y_view[tr_idx], fnames,
+            trigger_kind=tk_view[tr_idx],
+            day_idx=d_view[tr_idx],
+            maturity_day_idx=m_view[tr_idx],
+            first_day_k=int(fd),
+            decision_at_ns=dec_tr,
+            l2_pre60s_valid_mask=vm_tr,
+            industry_id=ind_tr,
+        )
+        pb, pbl = model.predict(
+            X_view[te_idx], fnames,
+            trigger_kind=tk_view[te_idx],
+            side=np.full(len(te_idx), "buy", dtype=object),
+            decision_at_ns=dec_te,
+            l2_pre60s_valid_mask=vm_te,
+        )
+        ps, psl = model.predict(
+            X_view[te_idx], fnames,
+            trigger_kind=tk_view[te_idx],
+            side=np.full(len(te_idx), "sell", dtype=object),
+            decision_at_ns=dec_te,
+            l2_pre60s_valid_mask=vm_te,
+        )
+        audit = dict(st.fold_audit)
+        audit["worker_shm_readonly_enforced"] = bool(not X_view.flags.writeable)
+        del model, st, X_view, y_view, d_view, m_view, tk_view, ind_tr, dec_tr, dec_te, vm_tr, vm_te
+        return (int(f_i), str(reg_tag), te_idx, pb, pbl, ps, psl, audit)
+    finally:
+        views.clear()
+        for shm in opened_shms:
+            try:
+                shm.close()
+            except Exception:
+                pass
+
+
 class SplitRegimeSynthPipeline:
-    """将整点网格行与盘中确认唤醒行完全物理分家后按扩展折滚动训练与预测。"""
+    """将整点网格行与盘中确认唤醒行完全物理分家后按扩展折滚动训练与预测（支持安全多进程 SharedMemory）。"""
 
     def __init__(
         self,
@@ -2383,9 +2778,21 @@ class SplitRegimeSynthPipeline:
         pava_min_history: int = 200,
         loco_max_core_rows: int | None = None,
         loco_max_val_rows: int | None = None,
+        workers: int = 1,
+        threads_per_worker: int | None = None,
         num_threads: int = 1,
         seed: int = 20261223,
     ) -> None:
+        if threads_per_worker is not None:
+            if int(num_threads) != 1 and int(num_threads) != int(threads_per_worker):
+                raise ValueError(
+                    f"threads_per_worker ({threads_per_worker}) 与 num_threads ({num_threads}) 取值冲突"
+                )
+            eff_tpw = int(threads_per_worker)
+        else:
+            eff_tpw = int(num_threads)
+        eff_workers, eff_tpw = validate_core_budget(workers, eff_tpw)
+
         eff_max_corr = _resolve_intra_corr_threshold(max_intra_corr, max_family_corr)
         self.registry = registry if registry is not None else build_default_feature_registry()
         self.purge_days = int(purge_days)
@@ -2405,8 +2812,31 @@ class SplitRegimeSynthPipeline:
         self.pava_min_history = int(pava_min_history)
         self.loco_max_core_rows = loco_max_core_rows
         self.loco_max_val_rows = loco_max_val_rows
-        self.num_threads = max(1, int(num_threads))
+        self.workers = eff_workers
+        self.threads_per_worker = eff_tpw
+        self.num_threads = eff_tpw
         self.seed = int(seed)
+
+    def _worker_cfg(self, feature_names: Sequence[str]) -> dict[str, Any]:
+        return {
+            "feature_names": tuple(str(c) for c in feature_names),
+            "registry": self.registry,
+            "purge_days": self.purge_days,
+            "max_intra_corr": self.max_intra_corr,
+            "cluster_corr_threshold": self.cluster_corr_threshold,
+            "family_cluster_corr_threshold": self.family_cluster_corr_threshold,
+            "feature_fraction": self.feature_fraction,
+            "lambda_l2": self.lambda_l2,
+            "num_boost_round": self.num_boost_round,
+            "early_stopping_rounds": self.early_stopping_rounds,
+            "val_frac": self.val_frac,
+            "use_huber_loss": self.use_huber_loss,
+            "ensemble_specs": self.ensemble_specs,
+            "pava_min_history": self.pava_min_history,
+            "loco_max_core_rows": self.loco_max_core_rows,
+            "loco_max_val_rows": self.loco_max_val_rows,
+            "threads_per_worker": self.threads_per_worker,
+        }
 
     def fit_predict_expanding_folds(
         self,
@@ -2423,14 +2853,17 @@ class SplitRegimeSynthPipeline:
         decision_at_ns: np.ndarray | None = None,
         l2_pre60s_valid_mask: np.ndarray | None = None,
         industry_id: np.ndarray | None = None,
+        _shm_names_sink: list[str] | None = None,
     ) -> dict[str, Any]:
-        """按扩展折预测双体制 resid_edge_bp 与 resid_edge_lcb_bp（buy 方向基线，sell 取对称反号扣减 SE）。"""
+        """按扩展折预测双体制 resid_edge_bp 与 resid_edge_lcb_bp（确定性种子与升序归并）。"""
         d_strs = [str(d)[:10] for d in dates]
         firewall_audit: dict[str, Any] | None = None
         if self.phase1_warmup_only:
             firewall_audit = assert_phase1_warmup_label_firewall(d_strs, cutoff_date=self.warmup_cutoff_date)
 
         n = len(d_strs)
+        X_arr = np.asarray(X)
+        y_arr = np.asarray(y_resid_bp, dtype=np.float64)
         d_arr = np.asarray(day_idx, dtype=np.int64)
         m_arr = np.asarray(maturity_day_idx, dtype=np.int64)
         tk = np.asarray(trigger_kind)
@@ -2450,6 +2883,8 @@ class SplitRegimeSynthPipeline:
 
         sorted_fds = sorted({int(fd) for fd in fold_first_day_indices})
         fold_audits: list[dict[str, Any]] = []
+        exec_tasks: list[tuple[int, str, int, np.ndarray, np.ndarray, int]] = []
+        reg_order_map = {"grid18": 0, "confirmed_wakeup": 1}
 
         for f_i, fd in enumerate(sorted_fds):
             fd_next = sorted_fds[f_i + 1] if (f_i + 1) < len(sorted_fds) else (int(d_arr.max()) + 1 if n > 0 else fd + 1)
@@ -2462,10 +2897,9 @@ class SplitRegimeSynthPipeline:
                 "strict_limit_day_idx": strict_limit,
                 "next_fold_day_idx": fd_next,
             }
-
-            for reg_cls, reg_mask, reg_tag in (
-                (Grid18Model, is_grid, "grid18"),
-                (ConfirmedWakeupModel, is_conf_wake, "confirmed_wakeup"),
+            for reg_mask, reg_tag in (
+                (is_grid, "grid18"),
+                (is_conf_wake, "confirmed_wakeup"),
             ):
                 tr_idx = np.flatnonzero(tr_base & reg_mask)
                 te_idx = np.flatnonzero(te_base & reg_mask)
@@ -2475,7 +2909,71 @@ class SplitRegimeSynthPipeline:
                 if len(tr_idx) < 30:
                     f_rec[reg_tag] = {"skipped": True, "reason": "insufficient_mature_train", "n_train": int(len(tr_idx))}
                     continue
+                exec_tasks.append((f_i, reg_tag, fd, tr_idx, te_idx, self.seed + f_i * 13))
+            fold_audits.append(f_rec)
 
+        configure_worker_thread_env(self.threads_per_worker)
+        results_map: dict[tuple[int, str], tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict[str, Any]]] = {}
+        mp_method_used: str | None = None
+        shm_names_created: list[str] = []
+
+        if self.workers > 1 and len(exec_tasks) > 1:
+            # 严禁 POSIX fork：Linux 优先 forkserver，其他/回退 spawn，并经 SharedMemory 零拷贝共享只读大面板
+            ctx = get_safe_fold_mp_context()
+            mp_method_used = ctx.get_start_method()
+            dec_arr = None if decision_at_ns is None else np.asarray(decision_at_ns, dtype=np.int64)
+            vm_arr = None if l2_pre60s_valid_mask is None else np.asarray(l2_pre60s_valid_mask)
+            ind_arr: np.ndarray | None = None
+            if industry_id is not None:
+                raw_ind = np.asarray(industry_id)
+                if raw_ind.dtype.hasobject:
+                    _, ind_arr = np.unique(raw_ind.astype(str), return_inverse=True)
+                    ind_arr = ind_arr.astype(np.int64, copy=False)
+                else:
+                    ind_arr = raw_ind
+
+            lpt_tasks = sorted(
+                exec_tasks,
+                key=lambda t: (-len(t[3]), t[0], reg_order_map[t[1]]),
+            )
+            worker_cfg = self._worker_cfg(feature_names)
+            with _SharedArrayPool() as shm_pool:
+                shm_pool.put("X", X_arr)
+                shm_pool.put("y", y_arr)
+                shm_pool.put("d", d_arr)
+                shm_pool.put("m", m_arr)
+                shm_pool.put("tk", tk)
+                if dec_arr is not None:
+                    shm_pool.put("dec", dec_arr)
+                if vm_arr is not None:
+                    shm_pool.put("vm", vm_arr)
+                if ind_arr is not None:
+                    shm_pool.put("ind", ind_arr)
+                shm_names_created = list(shm_pool.created_names)
+                if _shm_names_sink is not None:
+                    _shm_names_sink.extend(shm_names_created)
+
+                specs_copy = dict(shm_pool.specs)
+                pool_size = min(self.workers, len(lpt_tasks))
+                with ProcessPoolExecutor(
+                    max_workers=pool_size,
+                    mp_context=ctx,
+                    initializer=_init_fold_worker,
+                    initargs=(self.threads_per_worker, worker_cfg),
+                ) as pool:
+                    futs = [
+                        pool.submit(_run_fold_regime_task, (*t, specs_copy))
+                        for t in lpt_tasks
+                    ]
+                    for fut in as_completed(futs):
+                        f_i, reg_tag, te_idx, pb, pbl, ps, psl, audit = fut.result()
+                        results_map[(f_i, reg_tag)] = (te_idx, pb, pbl, ps, psl, audit)
+        else:
+            ind_base = None if industry_id is None else np.asarray(industry_id)
+            dec_base = None if decision_at_ns is None else np.asarray(decision_at_ns, dtype=np.int64)
+            vm_base = None if l2_pre60s_valid_mask is None else np.asarray(l2_pre60s_valid_mask)
+            for f_i, reg_tag, fd, tr_idx, te_idx, task_seed in exec_tasks:
+                reg_cls = Grid18Model if reg_tag == "grid18" else ConfirmedWakeupModel
                 model = reg_cls(
                     registry=self.registry,
                     purge_days=self.purge_days,
@@ -2492,16 +2990,16 @@ class SplitRegimeSynthPipeline:
                     pava_min_history=self.pava_min_history,
                     loco_max_core_rows=self.loco_max_core_rows,
                     loco_max_val_rows=self.loco_max_val_rows,
-                    num_threads=self.num_threads,
-                    seed=self.seed + f_i * 13,
+                    num_threads=self.threads_per_worker,
+                    seed=task_seed,
                 )
-                ind_tr = None if industry_id is None else np.asarray(industry_id)[tr_idx]
-                dec_tr = None if decision_at_ns is None else np.asarray(decision_at_ns, dtype=np.int64)[tr_idx]
-                dec_te = None if decision_at_ns is None else np.asarray(decision_at_ns, dtype=np.int64)[te_idx]
-                vm_tr = None if l2_pre60s_valid_mask is None else np.asarray(l2_pre60s_valid_mask)[tr_idx]
-                vm_te = None if l2_pre60s_valid_mask is None else np.asarray(l2_pre60s_valid_mask)[te_idx]
+                ind_tr = None if ind_base is None else ind_base[tr_idx]
+                dec_tr = None if dec_base is None else dec_base[tr_idx]
+                dec_te = None if dec_base is None else dec_base[te_idx]
+                vm_tr = None if vm_base is None else vm_base[tr_idx]
+                vm_te = None if vm_base is None else vm_base[te_idx]
                 st = model.fit(
-                    X[tr_idx], y_resid_bp[tr_idx], feature_names,
+                    X_arr[tr_idx], y_arr[tr_idx], feature_names,
                     trigger_kind=tk[tr_idx],
                     day_idx=d_arr[tr_idx],
                     maturity_day_idx=m_arr[tr_idx],
@@ -2511,26 +3009,30 @@ class SplitRegimeSynthPipeline:
                     industry_id=ind_tr,
                 )
                 pb, pbl = model.predict(
-                    X[te_idx], feature_names,
+                    X_arr[te_idx], feature_names,
                     trigger_kind=tk[te_idx],
                     side=np.full(len(te_idx), "buy", dtype=object),
                     decision_at_ns=dec_te,
                     l2_pre60s_valid_mask=vm_te,
                 )
                 ps, psl = model.predict(
-                    X[te_idx], feature_names,
+                    X_arr[te_idx], feature_names,
                     trigger_kind=tk[te_idx],
                     side=np.full(len(te_idx), "sell", dtype=object),
                     decision_at_ns=dec_te,
                     l2_pre60s_valid_mask=vm_te,
                 )
-                pred_buy[te_idx] = pb
-                pred_buy_lcb[te_idx] = pbl
-                pred_sell[te_idx] = ps
-                pred_sell_lcb[te_idx] = psl
-                evaluated_mask[te_idx] = True
-                f_rec[reg_tag] = st.fold_audit
-            fold_audits.append(f_rec)
+                results_map[(f_i, reg_tag)] = (te_idx, pb, pbl, ps, psl, st.fold_audit)
+
+        # 严格按 (fold_idx, regime) 升序确定性归并（与并发调度完成先后完全解耦）
+        for (f_i, reg_tag) in sorted(results_map, key=lambda key: (key[0], reg_order_map[key[1]])):
+            te_idx, pb, pbl, ps, psl, audit = results_map[(f_i, reg_tag)]
+            pred_buy[te_idx] = pb
+            pred_buy_lcb[te_idx] = pbl
+            pred_sell[te_idx] = ps
+            pred_sell_lcb[te_idx] = psl
+            evaluated_mask[te_idx] = True
+            fold_audits[f_i][reg_tag] = audit
 
         return {
             "firewall_audit": firewall_audit,
@@ -2542,4 +3044,13 @@ class SplitRegimeSynthPipeline:
             "resid_edge_sell_bp": pred_sell,
             "resid_edge_sell_lcb_bp": pred_sell_lcb,
             "fold_audits": fold_audits,
+            "parallel_audit": {
+                "workers": self.workers,
+                "threads_per_worker": self.threads_per_worker,
+                "total_cores": self.workers * self.threads_per_worker,
+                "mp_start_method": mp_method_used,
+                "n_exec_tasks": len(exec_tasks),
+                "shm_segments_created": shm_names_created,
+                "shm_cleaned_up": True,
+            },
         }

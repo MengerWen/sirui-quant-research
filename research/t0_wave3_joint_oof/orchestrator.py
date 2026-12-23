@@ -46,8 +46,13 @@ from research.t0_relay_ledger.portfolio_templates import (
 )
 from research.t0_wave3_synth.split_regime_lgbm import (
     AUTHORITATIVE_TRACK_A_GIT_REVISION,
+    DEFAULT_THREADS_PER_WORKER,
+    DEFAULT_WORKERS,
+    MAX_ACCOUNT_CORES,
     WARMUP_CUTOFF_DATE,
+    configure_worker_thread_env,
     load_authoritative_unlock_manifest,
+    validate_core_budget,
 )
 from research.t0_wave3_synth.universe_slice_attrib import (
     LegacyV2FlatTakerCostModel,
@@ -82,6 +87,106 @@ MARKET_REGIMES_308D: tuple[tuple[str, str, str], ...] = (
     ("2025_02_03_rebound", "2025-02-01", "2025-03-31"),
     ("2025Q2_Q3_steady", "2025-04-01", "2025-09-30"),
 )
+MIN_STEP4B_WATCH_MAX_HOURS = 6.0
+
+
+def validate_step4b_watch_max_hours(
+    watch_max_hours: float,
+    *,
+    nonlinear_projected_seconds: float | None = None,
+    min_hours: float = MIN_STEP4B_WATCH_MAX_HOURS,
+) -> float:
+    """Fail-closed 校验 Step 4.B 远端监听上限 >= max(6.0h, ceil(2 * nonlinear_projected / 3600 * 10)/10)。"""
+    if isinstance(watch_max_hours, bool):
+        raise ValueError("watch_max_hours 不能为布尔值")
+    wh = float(watch_max_hours)
+    if not math.isfinite(wh) or wh <= 0.0:
+        raise ValueError(f"watch_max_hours 必须为正有限数，实得 {watch_max_hours!r}")
+    required_h = float(min_hours)
+    if nonlinear_projected_seconds is not None:
+        nl_s = float(nonlinear_projected_seconds)
+        if math.isfinite(nl_s) and nl_s > 0.0:
+            required_h = max(required_h, math.ceil(2.0 * nl_s / 3600.0 * 10.0) / 10.0)
+    if wh + 1e-9 < required_h:
+        raise ValueError(
+            f"Step 4.B watch_max_hours={wh:.2f}h 低于硬下界 {required_h:.1f}h "
+            f"(min_hours={float(min_hours):.1f}h, nonlinear_projected_seconds={nonlinear_projected_seconds})"
+        )
+    return wh
+
+
+def compute_nonlinear_308d_oof_projection(
+    *,
+    load_seconds: float,
+    ledger_replay_seconds: float,
+    fit_seconds_by_market: Mapping[str, float],
+    gate_train_rows_by_market: Mapping[str, int],
+    n_gate_load_days: int,
+    n_gate_eval_days: int,
+    n_gate_mature_days: int,
+    oof_fold_mature_days: Sequence[int],
+    n_full_load_days: int = 425,
+    n_oof_days: int = 308,
+    gate_horizons_by_market: Mapping[str, int] | None = None,
+    full_horizons_by_market: Mapping[str, int] | None = None,
+) -> dict[str, Any]:
+    """按 sum(各折成熟训练行数) × 期限组数 执行 308 日扩展折非线性工期外推。"""
+    gate_h_map = dict(gate_horizons_by_market or {"XSHE": 1, "XSHG": 1})
+    full_h_map = dict(full_horizons_by_market or {"XSHE": 3, "XSHG": 2})
+    mature_days_sum = int(sum(max(0, int(d)) for d in oof_fold_mature_days))
+    eff_gate_mature_days = max(1, int(n_gate_mature_days))
+
+    proj_fit_total = 0.0
+    gate_units_total = 0.0
+    full_units_total = 0.0
+    by_market: dict[str, dict[str, Any]] = {}
+    for mkt in sorted(set(fit_seconds_by_market) | set(gate_train_rows_by_market)):
+        g_rows = max(0.0, float(gate_train_rows_by_market.get(mkt, 0)))
+        rows_per_day = g_rows / float(eff_gate_mature_days)
+        full_rows_per_h = rows_per_day * float(mature_days_sum)
+        g_h = max(1, int(gate_h_map.get(mkt, 1)))
+        f_h = max(1, int(full_h_map.get(mkt, 1)))
+        g_units = g_rows * float(g_h)
+        f_units = full_rows_per_h * float(f_h)
+        fit_s = max(0.0, float(fit_seconds_by_market.get(mkt, 0.0)))
+        mult = (f_units / g_units) if g_units > 0.0 else 0.0
+        p_fit_s = fit_s * mult
+        proj_fit_total += p_fit_s
+        gate_units_total += g_units
+        full_units_total += f_units
+        by_market[mkt] = {
+            "gate_fit_seconds": round(fit_s, 3),
+            "gate_train_rows": int(round(g_rows)),
+            "gate_horizons": g_h,
+            "full_horizons": f_h,
+            "gate_train_units": round(g_units, 1),
+            "full_train_units": round(f_units, 1),
+            "workload_multiplier": round(mult, 4),
+            "projected_fit_seconds": round(p_fit_s, 1),
+        }
+
+    proj_load_s = max(0.0, float(load_seconds)) * (float(n_full_load_days) / float(max(1, int(n_gate_load_days))))
+    proj_ledger_s = max(0.0, float(ledger_replay_seconds)) * (float(n_oof_days) / float(max(1, int(n_gate_eval_days))))
+    nl_proj_s = proj_load_s + proj_fit_total + proj_ledger_s
+    rec_watch_h = max(
+        MIN_STEP4B_WATCH_MAX_HOURS,
+        math.ceil(2.0 * nl_proj_s / 3600.0 * 10.0) / 10.0,
+    )
+    return {
+        "nonlinear_projected_308d_oof_seconds": round(nl_proj_s, 1),
+        "recommended_watch_max_hours": rec_watch_h,
+        "projected_load_seconds": round(proj_load_s, 1),
+        "projected_fit_seconds": round(proj_fit_total, 1),
+        "projected_ledger_seconds": round(proj_ledger_s, 1),
+        "oof_fold_count": len(oof_fold_mature_days),
+        "oof_fold_mature_days_sum": mature_days_sum,
+        "gate_mature_days": eff_gate_mature_days,
+        "gate_train_units_total": round(gate_units_total, 1),
+        "full_train_units_total": round(full_units_total, 1),
+        "workload_multiplier": round((full_units_total / gate_units_total) if gate_units_total > 0.0 else 0.0, 4),
+        "full_horizons_by_market": full_h_map,
+        "by_market": by_market,
+    }
 
 
 def _peak_rss_gib() -> float:
@@ -357,10 +462,17 @@ def _execute_stage(
     inputs_dir: Path,
     out_dir: Path,
     cache_dir: Path,
-    num_threads: int = 16,
+    workers: int = DEFAULT_WORKERS,
+    threads_per_worker: int = DEFAULT_THREADS_PER_WORKER,
+    watch_max_hours: float | None = None,
     loco_max_core_rows: int = 300_000,
     loco_max_val_rows: int = 150_000,
 ) -> dict[str, Any]:
+    eff_workers, eff_tpw = validate_core_budget(workers, threads_per_worker)
+    configure_worker_thread_env(eff_tpw)
+    if stage == "step4-b-joint-oof" and watch_max_hours is not None:
+        validate_step4b_watch_max_hours(watch_max_hours)
+
     t0 = time.monotonic()
     out_dir.mkdir(parents=True, exist_ok=True)
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -547,6 +659,25 @@ def _execute_stage(
         mkt_sigs_by_h: dict[str, list[CandidateSignal]] = {}
         mkt_sig_audits: dict[str, dict[str, Any]] = {}
         for h in m_horizons:
+            h_ckpt_path = cache_dir / f"{stage}_{len(load_dates)}d_{mkt}_{h}.pkl"
+            if enable_mkt_ckpt and h_ckpt_path.is_file():
+                with h_ckpt_path.open("rb") as fh:
+                    h_ck = pickle.load(fh)
+                if (
+                    h_ck.get("stage") == stage
+                    and h_ck.get("n_load_dates") == len(load_dates)
+                    and h_ck.get("market") == mkt
+                    and h_ck.get("horizon") == h
+                ):
+                    sigs = h_ck["signals"]
+                    s_aud = h_ck["signal_audit"]
+                    print(f"[{stage}] {mkt}/{h} loaded from checkpoint {h_ckpt_path.name} (signals={len(sigs)})", flush=True)
+                    signals_by_h[h].extend(sigs)
+                    signal_audits[f"{mkt}_{h}"] = s_aud
+                    mkt_sigs_by_h[h] = sigs
+                    mkt_sig_audits[f"{mkt}_{h}"] = s_aud
+                    continue
+
             t_sig = time.monotonic()
             sigs, s_aud = generate_market_signals_for_schedule(
                 bundle=bundle,
@@ -562,12 +693,29 @@ def _execute_stage(
                 combined_close_marks=bundle.daily_close_marks,
                 daily_limit_ups=tmp_lu,
                 daily_limit_downs=tmp_ld,
-                num_threads=num_threads,
+                workers=eff_workers,
+                threads_per_worker=eff_tpw,
                 loco_max_core_rows=loco_max_core_rows,
                 loco_max_val_rows=loco_max_val_rows,
             )
             s_aud["elapsed_seconds"] = round(time.monotonic() - t_sig, 3)
-            print(f"[{stage}] {mkt}/{h} signals={len(sigs)} in {s_aud['elapsed_seconds']}s (rss={_peak_rss_gib():.2f}GiB)", flush=True)
+            print(
+                f"[{stage}] {mkt}/{h} ({eff_workers}x{eff_tpw}) signals={len(sigs)} "
+                f"in {s_aud['elapsed_seconds']}s (rss={_peak_rss_gib():.2f}GiB)",
+                flush=True,
+            )
+            if enable_mkt_ckpt:
+                tmp_h_ck = h_ckpt_path.with_suffix(".pkl.tmp")
+                with tmp_h_ck.open("wb") as fh:
+                    pickle.dump({
+                        "stage": stage,
+                        "n_load_dates": len(load_dates),
+                        "market": mkt,
+                        "horizon": h,
+                        "signals": sigs,
+                        "signal_audit": s_aud,
+                    }, fh, protocol=pickle.HIGHEST_PROTOCOL)
+                os.replace(tmp_h_ck, h_ckpt_path)
             signals_by_h[h].extend(sigs)
             signal_audits[f"{mkt}_{h}"] = s_aud
             mkt_sigs_by_h[h] = sigs
@@ -647,11 +795,37 @@ def _execute_stage(
             default=0.0,
         )
         peak_rss = _peak_rss_gib()
-        # 保守外推：按 117d (warmup ~9 folds) 与 308d (OOF 15 folds)
+        # 严格按 sum(各折成熟训练行数) × 期限组数 非线性外推 308d 联合 OOF 工期
         fit_sec = sum(float(a.get("elapsed_seconds", 0.0)) for a in signal_audits.values())
         load_sec = sum(float(a.get("load_seconds", 0.0)) for a in panel_audits.values())
         proj_117d_s = load_sec * (117.0 / len(load_dates)) + fit_sec * 9.0 + ledger_sec * 25.0
-        proj_308d_s = load_sec * (425.0 / len(load_dates)) + fit_sec * 15.0 * 3.0 + ledger_sec * 77.0
+        oof_fold_starts = _monthly_fold_starts(all_dates, OOF_START_DATE, DEV_MAX_DATE)
+        date_pos_all = {d: i for i, d in enumerate(all_dates)}
+        oof_fold_mature_days = [max(0, date_pos_all[fd] - 1) for fd in oof_fold_starts]
+        n_gate_mature_days = max(1, load_dates.index(eval_dates[0]) - 1)
+        fit_sec_by_mkt = {
+            m: float(signal_audits.get(f"{m}_60m", {}).get("elapsed_seconds", 0.0))
+            for m in ("XSHE", "XSHG")
+        }
+        gate_rows_by_mkt = {
+            m: int(signal_audits.get(f"{m}_60m", {}).get("total_mature_train_rows", 0))
+            for m in ("XSHE", "XSHG")
+        }
+        nl_proj = compute_nonlinear_308d_oof_projection(
+            load_seconds=load_sec,
+            ledger_replay_seconds=ledger_sec,
+            fit_seconds_by_market=fit_sec_by_mkt,
+            gate_train_rows_by_market=gate_rows_by_mkt,
+            n_gate_load_days=len(load_dates),
+            n_gate_eval_days=len(eval_dates),
+            n_gate_mature_days=n_gate_mature_days,
+            oof_fold_mature_days=oof_fold_mature_days,
+            n_full_load_days=len(all_dates),
+            n_oof_days=len(oof_dates),
+            gate_horizons_by_market={"XSHE": 1, "XSHG": 1},
+            full_horizons_by_market={"XSHE": 3, "XSHG": 2},
+        )
+        proj_308d_s = float(nl_proj["nonlinear_projected_308d_oof_seconds"])
         any_insample = any(bool(a["fold_summary"]["any_pava_uses_insample_tr_pred"]) for a in signal_audits.values())
         receipt = {
             "schema": "t0fp.wave3.joint_oof_speed_gate.v1",
@@ -676,6 +850,16 @@ def _execute_stage(
             "peak_rss_gib": round(peak_rss, 3),
             "projected_117d_warmup_seconds": round(proj_117d_s, 1),
             "projected_308d_oof_seconds": round(proj_308d_s, 1),
+            "nonlinear_projected_308d_oof_seconds": round(proj_308d_s, 1),
+            "recommended_watch_max_hours": float(nl_proj["recommended_watch_max_hours"]),
+            "nonlinear_extrapolation_detail": nl_proj,
+            "parallel_config": {
+                "workers": eff_workers,
+                "threads_per_worker": eff_tpw,
+                "total_cores": eff_workers * eff_tpw,
+                "max_cores_quota": MAX_ACCOUNT_CORES,
+            },
+            "stage_checkpoint_enabled_for_long_stages": True,
             "panel_audits": panel_audits,
             "signal_audits": signal_audits,
             "unlock_manifest_meta": unlock_meta,
@@ -711,6 +895,13 @@ def _execute_stage(
         curves["total_signals_60m_emitted"] = len(sigs_60m)
         curves["wall_seconds"] = round(time.monotonic() - t0, 3)
         curves["peak_rss_gib"] = round(_peak_rss_gib(), 3)
+        curves["parallel_config"] = {
+            "workers": eff_workers,
+            "threads_per_worker": eff_tpw,
+            "total_cores": eff_workers * eff_tpw,
+            "max_cores_quota": MAX_ACCOUNT_CORES,
+        }
+        curves["has_stage_checkpoint"] = True
         curves["panel_audits"] = panel_audits
         curves["signal_audits"] = signal_audits
         curves["unlock_manifest_meta"] = unlock_meta
@@ -871,6 +1062,13 @@ def _execute_stage(
         "panel_audits": panel_audits,
         "signal_audits": signal_audits,
         "unlock_manifest_meta": unlock_meta,
+        "parallel_config": {
+            "workers": eff_workers,
+            "threads_per_worker": eff_tpw,
+            "total_cores": eff_workers * eff_tpw,
+            "max_cores_quota": MAX_ACCOUNT_CORES,
+        },
+        "has_stage_checkpoint": True,
         "wall_seconds": round(time.monotonic() - t0, 3),
         "peak_rss_gib": round(_peak_rss_gib(), 3),
     }
