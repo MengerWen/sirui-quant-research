@@ -11,12 +11,15 @@
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date as _date
+import gc
 from hashlib import sha256
 import json
 import math
 from pathlib import Path
+import threading
 from typing import Any, Mapping, Sequence
 
 import numpy as np
@@ -71,6 +74,7 @@ from research.t0_wave3_synth.split_regime_lgbm import (
     FeaturePluginRegistry,
     L2_PRE60S_VALID_MASK_COL,
     W3_MINUTE_PLUGIN_COLS,
+    _malloc_trim_os,
     assert_minute_bridge_clock_gate,
     build_default_feature_registry,
 )
@@ -149,6 +153,7 @@ class LargeObjectNativeS3(PayloadNativeS3):
 
     def __init__(self, bucket: str = "wenjie", *, max_bytes: int = LARGE_S3_MAX_BYTES) -> None:
         super().__init__(bucket=bucket)
+        self.bucket = str(bucket)
         self.max_bytes = int(max_bytes)
 
     def get_large(self, key: str, *, missing: bool = False) -> bytes | None:
@@ -572,6 +577,8 @@ def load_market_panel_compact(
     catalog: DevSealedCatalog,
     horizons: Sequence[str] = ("60m", "15m"),
     spot_check_minute_align: bool = True,
+    prefetch_workers: int = 4,
+    x_shm_pool: Any | None = None,
 ) -> MarketPanelBundle:
     """物理隔离加载单市场 (XSHE 或 XSHG) 全量或子期紧凑 float32 面板包。"""
     mkt = str(market).strip().upper()
@@ -678,222 +685,289 @@ def load_market_panel_compact(
 
     snap_prefix = S3_XSHE_SNAP_V2 if mkt == "XSHE" else S3_XSHG_SNAP_V1
     l2_prefix = S3_XSHE_L2_V2 if mkt == "XSHE" else S3_XSHG_L2_V2
+    _snap1d_names = (
+        "snap_spread_bp",
+        "snap_l10_imb",
+        "snap_flow_signed_15s",
+        "snap_flow_signed_60s",
+        "snap_book_slope_buy",
+        "snap_book_slope_sell",
+        "dist_to_limit_up_bp",
+        "dist_to_limit_down_bp",
+    )
+    chunks_snap1d: dict[str, list[np.ndarray]] = {nm: [] for nm in _snap1d_names}
+    f_idx_early = {c: i for i, c in enumerate(feature_names)}
+
     import time as _time
     t_load_start = _time.monotonic()
     print(f"[{mkt}] daily lookups ready in {_time.monotonic()-t_load_start:.1f}s; loading {len(dates_sorted)} days...", flush=True)
 
-    for di, d_str in enumerate(dates_sorted):
-        snap_raw = s3.get_large(f"{snap_prefix}/{d_str}.parquet", missing=True)
-        if snap_raw is None:
-            missing_days.append(d_str)
-            continue
-        snap_tbl = catalog.read_parquet_bytes(
-            snap_raw,
-            partition_date=d_str,
-            source_label=f"{snap_prefix}/{d_str}.parquet",
-            date_col="date",
+    use_prefetch = (
+        int(prefetch_workers) > 1
+        and len(dates_sorted) >= 4
+        and type(s3) is LargeObjectNativeS3
+    )
+    tls_s3 = threading.local()
+
+    def _fetch_day_raw(d_s: str) -> tuple[bytes | None, bytes | None, bytes | None, bytes | None]:
+        cli = getattr(tls_s3, "cli", None)
+        if cli is None:
+            cli = LargeObjectNativeS3(bucket=s3.bucket, max_bytes=s3.max_bytes)
+            tls_s3.cli = cli
+        sr = cli.get_large(f"{snap_prefix}/{d_s}.parquet", missing=True)
+        if sr is None:
+            return None, None, None, None
+        lr = cli.get_large(f"{l2_prefix}/{d_s}.parquet", missing=True)
+        w2r = (
+            cli.get_large(f"{S3_W2_XSHE_BRIDGE}/minute_features/{d_s}.parquet", missing=True)
+            if (mkt == "XSHE" and lut_w2_d is not None)
+            else None
         )
-        del snap_raw
-        n = snap_tbl.num_rows
-        if n == 0:
-            continue
-
-        sc_vocab, sc_vidx = _arrow_codes_to_vocab_and_idx(snap_tbl["code"])
-        codes = np.asarray(sc_vocab, dtype=object)[sc_vidx]
-        mb = snap_tbl["market_board"].to_numpy(zero_copy_only=False).astype(np.uint8, copy=False)
-        tk = snap_tbl["trigger_kind"].to_numpy(zero_copy_only=False).astype(np.uint8, copy=False)
-        sl = snap_tbl["slot_id"].to_numpy(zero_copy_only=False).astype(np.uint8, copy=False)
-        sf = snap_tbl["state_flags"].to_numpy(zero_copy_only=False).astype(np.uint8, copy=False)
-        elf = snap_tbl["exit_lock_flags"].to_numpy(zero_copy_only=False).astype(np.uint32, copy=False)
-        dec = snap_tbl["decision_at_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
-        pb = snap_tbl["pre_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
-        pa_q = snap_tbl["pre_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
-        lp = snap_tbl["last_price"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
-        t1 = snap_tbl["turnover_1m_rmb"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
-        t3 = snap_tbl["turnover_3m_rmb"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
-        evwap = snap_tbl["entry_1m_vwap"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
-        evol = snap_tbl["entry_1m_volume"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
-        c1456_b = snap_tbl["close_1456_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
-        c1456_a = snap_tbl["close_1456_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
-
-        if mkt == "XSHE":
-            enbid = snap_tbl["entry_next_snap_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
-            enask = snap_tbl["entry_next_snap_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
-            esbuy = snap_tbl["entry_buy_sweep_extra_bp"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
-            essell = snap_tbl["entry_sell_sweep_extra_bp"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
-        else:
-            enbid = np.full(n, np.nan, dtype=np.float32)
-            enask = np.full(n, np.nan, dtype=np.float32)
-            esbuy = np.full(n, np.nan, dtype=np.float32)
-            essell = np.full(n, np.nan, dtype=np.float32)
-
-        cm, t3m, vm_d, dp_d = _extract_day_close_and_stats(codes, sl, pb, pa_q, lp, c1456_b, c1456_a, t3)
-        daily_close_marks[d_str] = cm
-        daily_turnover_3m[d_str] = t3m
-        daily_vol_bp[d_str] = vm_d
-        daily_depth_proxy[d_str] = dp_d
-
-        # 基础快照列
-        base_mat = np.column_stack(
-            [snap_tbl[c].to_numpy(zero_copy_only=False).astype(np.float32, copy=False) for c in base_snap_cols]
+        w3r = (
+            cli.get_large(f"{w3_m_prefix}/{d_s}.parquet", missing=True)
+            if w3_m_alpha_cols
+            else None
         )
+        return sr, lr, w2r, w3r
 
-        # L2 截点前 60s（严格保留 np.nan 与 l2_pre60s_valid_mask）
-        l2_raw = s3.get_large(f"{l2_prefix}/{d_str}.parquet", missing=True)
-        if l2_raw is not None:
-            l2_tbl = catalog.read_parquet_bytes(
-                l2_raw,
-                columns=["date", "code", "slot_id", "valid_mask", *CUTOFF_L2_FEATURE_COLS],
+    pf_pool: ThreadPoolExecutor | None = None
+    pf_futs: dict[int, Any] = {}
+    pf_win = min(8, len(dates_sorted))
+    if use_prefetch:
+        pf_pool = ThreadPoolExecutor(max_workers=max(1, min(4, int(prefetch_workers))))
+        for k_pf in range(pf_win):
+            pf_futs[k_pf] = pf_pool.submit(_fetch_day_raw, dates_sorted[k_pf])
+
+    try:
+        for di, d_str in enumerate(dates_sorted):
+            if pf_pool is not None:
+                snap_raw, l2_raw, w2m_raw, w3m_raw = pf_futs.pop(di).result()
+                next_pf = di + pf_win
+                if next_pf < len(dates_sorted):
+                    pf_futs[next_pf] = pf_pool.submit(_fetch_day_raw, dates_sorted[next_pf])
+            else:
+                snap_raw = s3.get_large(f"{snap_prefix}/{d_str}.parquet", missing=True)
+                l2_raw = None
+                w2m_raw = None
+                w3m_raw = None
+            if snap_raw is None:
+                missing_days.append(d_str)
+                continue
+            snap_tbl = catalog.read_parquet_bytes(
+                snap_raw,
                 partition_date=d_str,
-                source_label=f"{l2_prefix}/{d_str}.parquet",
+                source_label=f"{snap_prefix}/{d_str}.parquet",
                 date_col="date",
             )
-            del l2_raw
-            l2_mat, l2_vm = _join_l2_by_code_slot(codes, sl, tk == 0, l2_tbl)
-            del l2_tbl
-        else:
-            l2_mat = np.full((n, len(CUTOFF_L2_FEATURE_COLS)), np.nan, dtype=np.float32)
-            l2_vm = np.zeros(n, dtype=np.float32)
+            del snap_raw
+            n = snap_tbl.num_rows
+            if n == 0:
+                continue
 
-        # Wave 2 桥接（仅 XSHE）
-        blocks_d: dict[str, np.ndarray] = {}
-        for j, c in enumerate(base_snap_cols):
-            blocks_d[c] = base_mat[:, j]
-        for j, c in enumerate(CUTOFF_L2_FEATURE_COLS):
-            blocks_d[c] = l2_mat[:, j]
-        blocks_d[L2_PRE60S_VALID_MASK_COL] = l2_vm
+            sc_vocab, sc_vidx = _arrow_codes_to_vocab_and_idx(snap_tbl["code"])
+            codes = np.asarray(sc_vocab, dtype=object)[sc_vidx]
+            mb = snap_tbl["market_board"].to_numpy(zero_copy_only=False).astype(np.uint8, copy=False)
+            tk = snap_tbl["trigger_kind"].to_numpy(zero_copy_only=False).astype(np.uint8, copy=False)
+            sl = snap_tbl["slot_id"].to_numpy(zero_copy_only=False).astype(np.uint8, copy=False)
+            sf = snap_tbl["state_flags"].to_numpy(zero_copy_only=False).astype(np.uint8, copy=False)
+            elf = snap_tbl["exit_lock_flags"].to_numpy(zero_copy_only=False).astype(np.uint32, copy=False)
+            dec = snap_tbl["decision_at_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
+            pb = snap_tbl["pre_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+            pa_q = snap_tbl["pre_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+            lp = snap_tbl["last_price"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+            t1 = snap_tbl["turnover_1m_rmb"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+            t3 = snap_tbl["turnover_3m_rmb"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+            evwap = snap_tbl["entry_1m_vwap"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+            evol = snap_tbl["entry_1m_volume"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+            c1456_b = snap_tbl["close_1456_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+            c1456_a = snap_tbl["close_1456_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
 
-        if mkt == "XSHE" and lut_w2_d is not None:
-            w2d_mat = lut_w2_d.lookup_day(di, codes)
-            for j, c in enumerate(w2_d_alpha_cols):
-                blocks_d[c] = w2d_mat[:, j]
-            w2m_raw = s3.get_large(f"{S3_W2_XSHE_BRIDGE}/minute_features/{d_str}.parquet", missing=True)
-            if w2m_raw is not None:
-                w2m_tbl = catalog.read_parquet_bytes(
-                    w2m_raw,
-                    columns=["date", "code", "bar_end_ns", "fut_avail_ns", *w2_m_cols],
-                    partition_date=d_str,
-                    source_label=f"{S3_W2_XSHE_BRIDGE}/minute_features/{d_str}.parquet",
-                    date_col="date",
-                )
-                del w2m_raw
-                w2m_mat, _, _, st_w2m = _vectorized_align_minute_table(
-                    dec_codes=codes, dec_ns=dec, dec_is_grid=(tk == 0),
-                    min_table=w2m_tbl, feat_cols=w2_m_cols, day_str=d_str,
-                    spot_check_fn_enabled=False,
-                )
-                w2_min_hits += int(st_w2m["hit_rows"])
-                del w2m_tbl
-                for j, c in enumerate(w2_m_cols):
-                    blocks_d[c] = w2m_mat[:, j]
-            else:
-                for c in w2_m_cols:
-                    blocks_d[c] = np.full(n, np.nan, dtype=np.float32)
-
-        # Wave 3 Track A daily priors + beta_h_*
-        w3d_mat = lut_w3_d.lookup_day(di, codes)
-        w3d_idx = {c: j for j, c in enumerate(w3_d_load_cols)}
-        for c in w3_d_alpha_cols:
-            blocks_d[c] = w3d_mat[:, w3d_idx[c]]
-        b20_col = w3d_mat[:, w3d_idx["beta_20d_mkt"]]
-        chunks_b20.append(np.where(np.isfinite(b20_col), b20_col, np.float32(1.0)))
-        for h in horizons:
-            b_name = f"beta_h_{h}"
-            bv = w3d_mat[:, w3d_idx[b_name]] if b_name in w3d_idx else b20_col
-            chunks_bh[h].append(np.where(np.isfinite(bv), bv, np.float32(1.0)))
-
-        # Wave 3 Track A v2 raw130 sidecar
-        if lut_w3_r is not None and w3_raw_alpha_cols:
-            w3r_mat = lut_w3_r.lookup_day(di, codes)
-            for j, c in enumerate(w3_raw_alpha_cols):
-                blocks_d[c] = w3r_mat[:, j]
-
-        # Wave 3 Track A minute features（严格对齐 + fut_avail_ns - 60s 硬闸）
-        if w3_m_alpha_cols:
-            w3m_raw = s3.get_large(f"{w3_m_prefix}/{d_str}.parquet", missing=True)
-            if w3m_raw is not None:
-                w3m_tbl = catalog.read_parquet_bytes(
-                    w3m_raw,
-                    columns=["date", "code", "bar_end_ns", "fut_avail_ns", *w3_m_alpha_cols],
-                    partition_date=d_str,
-                    source_label=f"{w3_m_prefix}/{d_str}.parquet",
-                    date_col="date",
-                )
-                del w3m_raw
-                w3m_mat, _, _, st_w3m = _vectorized_align_minute_table(
-                    dec_codes=codes, dec_ns=dec, dec_is_grid=(tk == 0),
-                    min_table=w3m_tbl, feat_cols=w3_m_alpha_cols, day_str=d_str,
-                    spot_check_fn_enabled=(spot_check_minute_align and (di % 20 == 0 or di < 4)),
-                )
-                w3_min_hits += int(st_w3m["hit_rows"])
-                w3_min_misses += int(st_w3m["miss_rows"])
-                if st_w3m["spot_checked"]:
-                    w3_spot_checks += 1
-                del w3m_tbl
-                for j, c in enumerate(w3_m_alpha_cols):
-                    blocks_d[c] = w3m_mat[:, j]
-            else:
-                for c in w3_m_alpha_cols:
-                    blocks_d[c] = np.full(n, np.nan, dtype=np.float32)
-
-        # 对全部日频先验与 raw130 特征即时施加权威解锁时钟硬闸（保持原生 float32 NaN）
-        X_day = np.column_stack([blocks_d[c] for c in feature_names]).astype(np.float32, copy=False)
-        X_day, m_cnt = registry.apply_unlock_clock_gate(X_day, feature_names, decision_at_ns=dec, copy=False)
-        for ck, cv in m_cnt.items():
-            unlock_masked_totals[ck] = unlock_masked_totals.get(ck, 0) + int(cv)
-
-        # 提取目标期限退出数据
-        for h in horizons:
             if mkt == "XSHE":
-                hi = HORIZON_NAMES_V2.index(h)
-                chunks_exit[h]["bid1"].append(snap_tbl[f"exit_{h}_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
-                chunks_exit[h]["ask1"].append(snap_tbl[f"exit_{h}_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
-                chunks_exit[h]["vwap_1m"].append(snap_tbl[f"exit_{h}_vwap_1m"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
-                chunks_exit[h]["next_bid1"].append(snap_tbl[f"exit_{h}_next_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
-                chunks_exit[h]["next_ask1"].append(snap_tbl[f"exit_{h}_next_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
-                b_lck = ((elf & exit_1m_buy_bit(hi)) != 0) | ((elf & exit_next_buy_bit(hi)) != 0)
-                s_lck = ((elf & exit_1m_sell_bit(hi)) != 0) | ((elf & exit_next_sell_bit(hi)) != 0)
-                chunks_exit[h]["buy_locked"].append(b_lck)
-                chunks_exit[h]["sell_locked"].append(s_lck)
-                chunks_exit[h]["exit_at_ns"].append(np.asarray(exit_decision_ns_v2(dec, hi), dtype=np.int64))
+                enbid = snap_tbl["entry_next_snap_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                enask = snap_tbl["entry_next_snap_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                esbuy = snap_tbl["entry_buy_sweep_extra_bp"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                essell = snap_tbl["entry_sell_sweep_extra_bp"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
             else:
-                if h not in HORIZON_NAMES:
-                    raise ValueError(f"XSHG Snap v1 不含期限 {h!r}（仅支持 {HORIZON_NAMES}）")
-                hi = HORIZON_NAMES.index(h)
-                chunks_exit[h]["bid1"].append(snap_tbl[f"exit_{h}_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
-                chunks_exit[h]["ask1"].append(snap_tbl[f"exit_{h}_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
-                chunks_exit[h]["vwap_1m"].append(snap_tbl[f"exit_{h}_vwap_1m"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
-                chunks_exit[h]["next_bid1"].append(np.full(n, np.nan, dtype=np.float32))
-                chunks_exit[h]["next_ask1"].append(np.full(n, np.nan, dtype=np.float32))
-                b_lck = (elf & (1 << (2 * hi))) != 0
-                s_lck = (elf & (1 << (2 * hi + 1))) != 0
-                chunks_exit[h]["buy_locked"].append(b_lck)
-                chunks_exit[h]["sell_locked"].append(s_lck)
-                chunks_exit[h]["exit_at_ns"].append(np.asarray(exit_decision_ns_v1(dec, hi), dtype=np.int64))
+                enbid = np.full(n, np.nan, dtype=np.float32)
+                enask = np.full(n, np.nan, dtype=np.float32)
+                esbuy = np.full(n, np.nan, dtype=np.float32)
+                essell = np.full(n, np.nan, dtype=np.float32)
 
-        chunks_X.append(X_day)
-        chunks_vm.append(l2_vm)
-        chunks_d.append(np.full(n, di, dtype=np.int32))
-        chunks_c_str.append(codes)
-        chunks_b.append(mb)
-        chunks_sl.append(sl)
-        chunks_tk.append(tk)
-        chunks_dec.append(dec)
-        chunks_sf.append(sf)
-        chunks_pb.append(pb)
-        chunks_pa.append(pa_q)
-        chunks_lp.append(lp)
-        chunks_t1.append(t1)
-        chunks_t3.append(t3)
-        chunks_evwap.append(evwap)
-        chunks_evol.append(evol)
-        chunks_enbid.append(enbid)
-        chunks_enask.append(enask)
-        chunks_esbuy.append(esbuy)
-        chunks_essell.append(essell)
-        del snap_tbl
-        if (di + 1) % 25 == 0 or (di + 1) == len(dates_sorted):
-            print(f"[{mkt}] loaded {di+1}/{len(dates_sorted)} days ({_time.monotonic()-t_load_start:.1f}s)", flush=True)
+            cm, t3m, vm_d, dp_d = _extract_day_close_and_stats(codes, sl, pb, pa_q, lp, c1456_b, c1456_a, t3)
+            daily_close_marks[d_str] = cm
+            daily_turnover_3m[d_str] = t3m
+            daily_vol_bp[d_str] = vm_d
+            daily_depth_proxy[d_str] = dp_d
+
+            # 基础快照列
+            base_mat = np.column_stack(
+                [snap_tbl[c].to_numpy(zero_copy_only=False).astype(np.float32, copy=False) for c in base_snap_cols]
+            )
+
+            # L2 截点前 60s（严格保留 np.nan 与 l2_pre60s_valid_mask）
+            if pf_pool is None:
+                l2_raw = s3.get_large(f"{l2_prefix}/{d_str}.parquet", missing=True)
+            if l2_raw is not None:
+                l2_tbl = catalog.read_parquet_bytes(
+                    l2_raw,
+                    columns=["date", "code", "slot_id", "valid_mask", *CUTOFF_L2_FEATURE_COLS],
+                    partition_date=d_str,
+                    source_label=f"{l2_prefix}/{d_str}.parquet",
+                    date_col="date",
+                )
+                del l2_raw
+                l2_mat, l2_vm = _join_l2_by_code_slot(codes, sl, tk == 0, l2_tbl)
+                del l2_tbl
+            else:
+                l2_mat = np.full((n, len(CUTOFF_L2_FEATURE_COLS)), np.nan, dtype=np.float32)
+                l2_vm = np.zeros(n, dtype=np.float32)
+
+            # Wave 2 桥接（仅 XSHE）
+            blocks_d: dict[str, np.ndarray] = {}
+            for j, c in enumerate(base_snap_cols):
+                blocks_d[c] = base_mat[:, j]
+            for j, c in enumerate(CUTOFF_L2_FEATURE_COLS):
+                blocks_d[c] = l2_mat[:, j]
+            blocks_d[L2_PRE60S_VALID_MASK_COL] = l2_vm
+
+            if mkt == "XSHE" and lut_w2_d is not None:
+                w2d_mat = lut_w2_d.lookup_day(di, codes)
+                for j, c in enumerate(w2_d_alpha_cols):
+                    blocks_d[c] = w2d_mat[:, j]
+                if pf_pool is None:
+                    w2m_raw = s3.get_large(f"{S3_W2_XSHE_BRIDGE}/minute_features/{d_str}.parquet", missing=True)
+                if w2m_raw is not None:
+                    w2m_tbl = catalog.read_parquet_bytes(
+                        w2m_raw,
+                        columns=["date", "code", "bar_end_ns", "fut_avail_ns", *w2_m_cols],
+                        partition_date=d_str,
+                        source_label=f"{S3_W2_XSHE_BRIDGE}/minute_features/{d_str}.parquet",
+                        date_col="date",
+                    )
+                    del w2m_raw
+                    w2m_mat, _, _, st_w2m = _vectorized_align_minute_table(
+                        dec_codes=codes, dec_ns=dec, dec_is_grid=(tk == 0),
+                        min_table=w2m_tbl, feat_cols=w2_m_cols, day_str=d_str,
+                        spot_check_fn_enabled=False,
+                    )
+                    w2_min_hits += int(st_w2m["hit_rows"])
+                    del w2m_tbl
+                    for j, c in enumerate(w2_m_cols):
+                        blocks_d[c] = w2m_mat[:, j]
+                else:
+                    for c in w2_m_cols:
+                        blocks_d[c] = np.full(n, np.nan, dtype=np.float32)
+
+            # Wave 3 Track A daily priors + beta_h_*
+            w3d_mat = lut_w3_d.lookup_day(di, codes)
+            w3d_idx = {c: j for j, c in enumerate(w3_d_load_cols)}
+            for c in w3_d_alpha_cols:
+                blocks_d[c] = w3d_mat[:, w3d_idx[c]]
+            b20_col = w3d_mat[:, w3d_idx["beta_20d_mkt"]]
+            chunks_b20.append(np.where(np.isfinite(b20_col), b20_col, np.float32(1.0)))
+            for h in horizons:
+                b_name = f"beta_h_{h}"
+                bv = w3d_mat[:, w3d_idx[b_name]] if b_name in w3d_idx else b20_col
+                chunks_bh[h].append(np.where(np.isfinite(bv), bv, np.float32(1.0)))
+
+            # Wave 3 Track A v2 raw130 sidecar
+            if lut_w3_r is not None and w3_raw_alpha_cols:
+                w3r_mat = lut_w3_r.lookup_day(di, codes)
+                for j, c in enumerate(w3_raw_alpha_cols):
+                    blocks_d[c] = w3r_mat[:, j]
+
+            # Wave 3 Track A minute features（严格对齐 + fut_avail_ns - 60s 硬闸）
+            if w3_m_alpha_cols:
+                if pf_pool is None:
+                    w3m_raw = s3.get_large(f"{w3_m_prefix}/{d_str}.parquet", missing=True)
+                if w3m_raw is not None:
+                    w3m_tbl = catalog.read_parquet_bytes(
+                        w3m_raw,
+                        columns=["date", "code", "bar_end_ns", "fut_avail_ns", *w3_m_alpha_cols],
+                        partition_date=d_str,
+                        source_label=f"{w3_m_prefix}/{d_str}.parquet",
+                        date_col="date",
+                    )
+                    del w3m_raw
+                    w3m_mat, _, _, st_w3m = _vectorized_align_minute_table(
+                        dec_codes=codes, dec_ns=dec, dec_is_grid=(tk == 0),
+                        min_table=w3m_tbl, feat_cols=w3_m_alpha_cols, day_str=d_str,
+                        spot_check_fn_enabled=(spot_check_minute_align and (di % 20 == 0 or di < 4)),
+                    )
+                    w3_min_hits += int(st_w3m["hit_rows"])
+                    w3_min_misses += int(st_w3m["miss_rows"])
+                    if st_w3m["spot_checked"]:
+                        w3_spot_checks += 1
+                    del w3m_tbl
+                    for j, c in enumerate(w3_m_alpha_cols):
+                        blocks_d[c] = w3m_mat[:, j]
+                else:
+                    for c in w3_m_alpha_cols:
+                        blocks_d[c] = np.full(n, np.nan, dtype=np.float32)
+
+            # 对全部日频先验与 raw130 特征即时施加权威解锁时钟硬闸（保持原生 float32 NaN）
+            X_day = np.column_stack([blocks_d[c] for c in feature_names]).astype(np.float32, copy=False)
+            X_day, m_cnt = registry.apply_unlock_clock_gate(X_day, feature_names, decision_at_ns=dec, copy=False)
+            for ck, cv in m_cnt.items():
+                unlock_masked_totals[ck] = unlock_masked_totals.get(ck, 0) + int(cv)
+            for s_nm in _snap1d_names:
+                chunks_snap1d[s_nm].append(X_day[:, f_idx_early[s_nm]].copy())
+
+            # 提取目标期限退出数据
+            for h in horizons:
+                if mkt == "XSHE":
+                    hi = HORIZON_NAMES_V2.index(h)
+                    chunks_exit[h]["bid1"].append(snap_tbl[f"exit_{h}_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                    chunks_exit[h]["ask1"].append(snap_tbl[f"exit_{h}_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                    chunks_exit[h]["vwap_1m"].append(snap_tbl[f"exit_{h}_vwap_1m"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                    chunks_exit[h]["next_bid1"].append(snap_tbl[f"exit_{h}_next_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                    chunks_exit[h]["next_ask1"].append(snap_tbl[f"exit_{h}_next_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                    b_lck = ((elf & exit_1m_buy_bit(hi)) != 0) | ((elf & exit_next_buy_bit(hi)) != 0)
+                    s_lck = ((elf & exit_1m_sell_bit(hi)) != 0) | ((elf & exit_next_sell_bit(hi)) != 0)
+                    chunks_exit[h]["buy_locked"].append(b_lck)
+                    chunks_exit[h]["sell_locked"].append(s_lck)
+                    chunks_exit[h]["exit_at_ns"].append(np.asarray(exit_decision_ns_v2(dec, hi), dtype=np.int64))
+                else:
+                    if h not in HORIZON_NAMES:
+                        raise ValueError(f"XSHG Snap v1 不含期限 {h!r}（仅支持 {HORIZON_NAMES}）")
+                    hi = HORIZON_NAMES.index(h)
+                    chunks_exit[h]["bid1"].append(snap_tbl[f"exit_{h}_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                    chunks_exit[h]["ask1"].append(snap_tbl[f"exit_{h}_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                    chunks_exit[h]["vwap_1m"].append(snap_tbl[f"exit_{h}_vwap_1m"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                    chunks_exit[h]["next_bid1"].append(np.full(n, np.nan, dtype=np.float32))
+                    chunks_exit[h]["next_ask1"].append(np.full(n, np.nan, dtype=np.float32))
+                    b_lck = (elf & (1 << (2 * hi))) != 0
+                    s_lck = (elf & (1 << (2 * hi + 1))) != 0
+                    chunks_exit[h]["buy_locked"].append(b_lck)
+                    chunks_exit[h]["sell_locked"].append(s_lck)
+                    chunks_exit[h]["exit_at_ns"].append(np.asarray(exit_decision_ns_v1(dec, hi), dtype=np.int64))
+
+            chunks_X.append(X_day)
+            chunks_vm.append(l2_vm)
+            chunks_d.append(np.full(n, di, dtype=np.int32))
+            chunks_c_str.append(codes)
+            chunks_b.append(mb)
+            chunks_sl.append(sl)
+            chunks_tk.append(tk)
+            chunks_dec.append(dec)
+            chunks_sf.append(sf)
+            chunks_pb.append(pb)
+            chunks_pa.append(pa_q)
+            chunks_lp.append(lp)
+            chunks_t1.append(t1)
+            chunks_t3.append(t3)
+            chunks_evwap.append(evwap)
+            chunks_evol.append(evol)
+            chunks_enbid.append(enbid)
+            chunks_enask.append(enask)
+            chunks_esbuy.append(esbuy)
+            chunks_essell.append(essell)
+            del snap_tbl
+            if (di + 1) % 25 == 0 or (di + 1) == len(dates_sorted):
+                print(f"[{mkt}] loaded {di+1}/{len(dates_sorted)} days ({_time.monotonic()-t_load_start:.1f}s)", flush=True)
+    finally:
+        if pf_pool is not None:
+            pf_pool.shutdown(wait=True, cancel_futures=True)
 
     if not chunks_X:
         raise RuntimeError(f"市场 {mkt} 未加载到任何面板行")
@@ -906,20 +980,38 @@ def load_market_panel_compact(
 
     total_rows_x = sum(arr.shape[0] for arr in chunks_X)
     n_feat_x = len(feature_names)
-    X = np.empty((total_rows_x, n_feat_x), dtype=np.float32)
-    cursor_x = 0
-    for i_x in range(len(chunks_X)):
-        blk = chunks_X[i_x]
-        m_x = blk.shape[0]
-        X[cursor_x:cursor_x + m_x] = blk
-        cursor_x += m_x
-        chunks_X[i_x] = None  # type: ignore[call-overload]
-    del chunks_X
+    x_loaded_directly_to_shm = x_shm_pool is not None
+    if x_shm_pool is not None:
+        shm_x, spec_x = x_shm_pool.allocate_empty("X", (total_rows_x, n_feat_x), np.float32)
+        x_dst = np.ndarray(spec_x[1], dtype=np.float32, buffer=shm_x.buf)
+        cursor_x = 0
+        for i_x in range(len(chunks_X)):
+            blk = chunks_X[i_x]
+            m_x = blk.shape[0]
+            x_dst[cursor_x:cursor_x + m_x] = blk
+            cursor_x += m_x
+            chunks_X[i_x] = None  # type: ignore[call-overload]
+            if (i_x + 1) % 32 == 0:
+                gc.collect()
+                _malloc_trim_os()
+        del x_dst, chunks_X
+        gc.collect()
+        _malloc_trim_os()
+        X = np.empty((0, n_feat_x), dtype=np.float32)
+    else:
+        X = np.empty((total_rows_x, n_feat_x), dtype=np.float32)
+        cursor_x = 0
+        for i_x in range(len(chunks_X)):
+            blk = chunks_X[i_x]
+            m_x = blk.shape[0]
+            X[cursor_x:cursor_x + m_x] = blk
+            cursor_x += m_x
+            chunks_X[i_x] = None  # type: ignore[call-overload]
+        del chunks_X
     all_vm = np.concatenate(chunks_vm)
     all_tk = np.concatenate(chunks_tk)
     del chunks_vm, chunks_tk
     grid_mask_all = all_tk == 0
-    f_idx = {c: i for i, c in enumerate(feature_names)}
     exit_data_by_horizon = {
         h: {k: np.concatenate(vs) for k, vs in d.items()} for h, d in chunks_exit.items()
     }
@@ -948,14 +1040,14 @@ def load_market_panel_compact(
         entry_next_snap_ask1=np.concatenate(chunks_enask),
         entry_buy_sweep_extra_bp=np.concatenate(chunks_esbuy),
         entry_sell_sweep_extra_bp=np.concatenate(chunks_essell),
-        spread_bp=X[:, f_idx["snap_spread_bp"]].copy(),
-        snap_l10_imb=X[:, f_idx["snap_l10_imb"]].copy(),
-        snap_flow_signed_15s=X[:, f_idx["snap_flow_signed_15s"]].copy(),
-        snap_flow_signed_60s=X[:, f_idx["snap_flow_signed_60s"]].copy(),
-        snap_book_slope_buy=X[:, f_idx["snap_book_slope_buy"]].copy(),
-        snap_book_slope_sell=X[:, f_idx["snap_book_slope_sell"]].copy(),
-        dist_to_limit_up_bp=X[:, f_idx["dist_to_limit_up_bp"]].copy(),
-        dist_to_limit_down_bp=X[:, f_idx["dist_to_limit_down_bp"]].copy(),
+        spread_bp=np.concatenate(chunks_snap1d["snap_spread_bp"]),
+        snap_l10_imb=np.concatenate(chunks_snap1d["snap_l10_imb"]),
+        snap_flow_signed_15s=np.concatenate(chunks_snap1d["snap_flow_signed_15s"]),
+        snap_flow_signed_60s=np.concatenate(chunks_snap1d["snap_flow_signed_60s"]),
+        snap_book_slope_buy=np.concatenate(chunks_snap1d["snap_book_slope_buy"]),
+        snap_book_slope_sell=np.concatenate(chunks_snap1d["snap_book_slope_sell"]),
+        dist_to_limit_up_bp=np.concatenate(chunks_snap1d["dist_to_limit_up_bp"]),
+        dist_to_limit_down_bp=np.concatenate(chunks_snap1d["dist_to_limit_down_bp"]),
         beta_20d_mkt=np.concatenate(chunks_b20),
         beta_h_by_horizon={h: np.concatenate(vs) for h, vs in chunks_bh.items()},
         exit_data_by_horizon=exit_data_by_horizon,
@@ -965,8 +1057,10 @@ def load_market_panel_compact(
         daily_depth_proxy_rmb=daily_depth_proxy,
         audit={
             "market": mkt,
-            "n_rows": int(X.shape[0]),
-            "n_features": int(X.shape[1]),
+            "n_rows": int(total_rows_x),
+            "n_features": int(n_feat_x),
+            "x_loaded_directly_to_shm": bool(x_loaded_directly_to_shm),
+            "prefetch_workers": int(max(1, min(4, int(prefetch_workers)))) if use_prefetch else 1,
             "n_days_loaded": len(dates_sorted) - len(missing_days),
             "missing_days": missing_days,
             "n_codes": len(codes_vocab),

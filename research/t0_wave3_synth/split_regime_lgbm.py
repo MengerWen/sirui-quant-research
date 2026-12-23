@@ -17,7 +17,9 @@
 from __future__ import annotations
 
 from concurrent.futures import ProcessPoolExecutor, as_completed
+import ctypes
 from dataclasses import dataclass, field
+import gc
 from hashlib import sha256
 import inspect
 import json
@@ -148,19 +150,31 @@ def validate_core_budget(
     return w, tpw
 
 
+def _malloc_trim_os() -> None:
+    """在 Linux glibc 上显式归还已释放堆页至操作系统，抑制长期运行 RSS 虚高与 THP 碎片。"""
+    if os.name != "posix" or not sys.platform.startswith("linux"):
+        return
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except Exception:
+        pass
+
+
 def configure_worker_thread_env(
     threads_per_worker: int,
     *,
     max_cores: int = MAX_ACCOUNT_CORES,
 ) -> dict[str, str]:
-    """为主进程或 worker 进程显式配置 OpenMP/BLAS 线程环境变量并抑制忙等自旋。"""
+    """为主进程或 worker 进程显式配置 OpenMP/BLAS/PyArrow 线程环境变量并抑制忙等自旋。"""
     _, tpw = validate_core_budget(1, threads_per_worker, max_cores=max_cores)
     applied = {
         "OMP_NUM_THREADS": str(tpw),
         "OPENBLAS_NUM_THREADS": "1",
         "MKL_NUM_THREADS": "1",
         "NUMEXPR_NUM_THREADS": "1",
+        "VECLIB_MAXIMUM_THREADS": "1",
         "OMP_WAIT_POLICY": "PASSIVE",
+        "GOMP_SPINCOUNT": "0",
     }
     for k, v in applied.items():
         os.environ[k] = v
@@ -168,6 +182,14 @@ def configure_worker_thread_env(
         from threadpoolctl import threadpool_limits
 
         threadpool_limits(limits=1, user_api="blas")
+        threadpool_limits(limits=tpw, user_api="openmp")
+    except Exception:
+        pass
+    try:
+        import pyarrow as _pa
+
+        _pa.set_cpu_count(1)
+        _pa.set_io_thread_count(2)
     except Exception:
         pass
     return applied
@@ -208,6 +230,11 @@ def get_safe_fold_mp_context(platform_name: str | None = None) -> mp.context.Bas
     actual = ctx.get_start_method()
     if actual not in ("forkserver", "spawn"):
         raise RuntimeError(f"非法多进程上下文 {actual!r}，仅允许 ('forkserver', 'spawn')")
+    if actual == "forkserver" and hasattr(ctx, "set_forkserver_preload"):
+        try:
+            ctx.set_forkserver_preload([])
+        except Exception:
+            pass
     return ctx
 
 
@@ -232,11 +259,32 @@ def _open_shm_readonly(name: str) -> shared_memory.SharedMemory:
 class _SharedArrayPool:
     """父进程托管的零拷贝只读 SharedMemory 池，确保正常与异常路径均严格 close + unlink。"""
 
-    def __init__(self, *, copy_chunk_bytes: int = 64 * 1024 * 1024) -> None:
+    def __init__(self, *, copy_chunk_bytes: int = 16 * 1024 * 1024) -> None:
         self._copy_chunk_bytes = max(1024 * 1024, int(copy_chunk_bytes))
         self._shms: list[shared_memory.SharedMemory] = []
         self.specs: dict[str, tuple[str, tuple[int, ...], str]] = {}
         self.created_names: list[str] = []
+
+    def allocate_empty(
+        self,
+        key: str,
+        shape: tuple[int, ...],
+        dtype: Any,
+    ) -> tuple[shared_memory.SharedMemory, tuple[str, tuple[int, ...], str]]:
+        dt = np.dtype(dtype)
+        if dt.hasobject:
+            raise TypeError(f"SharedMemory 不支持 object dtype 数组: key={key!r}")
+        shp = tuple(int(s) for s in shape)
+        n_elem = 1
+        for dim in shp:
+            n_elem *= dim
+        nbytes = int(n_elem * dt.itemsize)
+        shm = shared_memory.SharedMemory(create=True, size=max(1, nbytes))
+        self._shms.append(shm)
+        self.created_names.append(shm.name)
+        spec = (shm.name, shp, dt.str)
+        self.specs[key] = spec
+        return shm, spec
 
     def put(self, key: str, arr: np.ndarray) -> tuple[str, tuple[int, ...], str]:
         src = np.asarray(arr)
@@ -1010,9 +1058,9 @@ class CausalRollingStandardizer:
         if n_rows > 0 and p > 0:
             work_dt = np.float32 if X_arr.dtype == np.float32 else np.float64
             elem_b = np.dtype(work_dt).itemsize
-            max_block_bytes = 64 * 1024 * 1024
+            max_block_bytes = 16 * 1024 * 1024
             blk_cols = max(1, min(16, max_block_bytes // max(1, n_rows * elem_b)))
-            row_chunk = 65_536
+            row_chunk = 32_768
             for c0 in range(0, p, blk_cols):
                 c1 = min(p, c0 + blk_cols)
                 w = c1 - c0
@@ -1108,7 +1156,7 @@ class CausalRollingStandardizer:
         med_arr = self.med.astype(out_dt, copy=False)
         inv_sd_arr = (1.0 / self.sd).astype(out_dt, copy=False)
         fill_val = np.nan if self.preserve_nan else out_dt(0.0)
-        chunk = 262_144
+        chunk = 32_768
         for start in range(0, n, chunk):
             end = min(n, start + chunk)
             if can_inplace:
@@ -1491,7 +1539,7 @@ def _extract_masked_submatrix(
     registry: FeaturePluginRegistry,
     decision_at_ns: np.ndarray | None = None,
     l2_pre60s_valid_mask: np.ndarray | None = None,
-    chunk_rows: int = 262_144,
+    chunk_rows: int = 32_768,
 ) -> np.ndarray:
     """从只读大矩阵按行/列单次拷贝出连续可写子矩阵，并就地施加 L2 有效掩码与 unlock_ns 硬闸。"""
     in_dt = np.float32 if X_src.dtype == np.float32 else np.float64
@@ -1577,9 +1625,9 @@ def _compute_chunked_cov_std_and_unlock_counts(
     registry: FeaturePluginRegistry,
     decision_at_ns: np.ndarray | None = None,
     l2_pre60s_valid_mask: np.ndarray | None = None,
-    chunk_rows: int = 262_144,
+    chunk_rows: int = 32_768,
 ) -> tuple[np.ndarray, np.ndarray, dict[str, int]]:
-    """分块单遍（Chan 并行方差）计算每列有限覆盖率、标准差与全列 unlock_ns 掩蔽计数（<120MB）。"""
+    """分块单遍（Chan 并行方差，原地运算控单块 <32MB 避开 THP 压缩）计算覆盖率、标准差与 unlock 计数。"""
     masked_counts: dict[str, int] = {}
     if decision_at_ns is not None:
         dec_full = np.asarray(decision_at_ns, dtype=np.int64)
@@ -1623,10 +1671,11 @@ def _compute_chunked_cov_std_and_unlock_counts(
             continue
         sum_b = np.sum(np.where(fin_b, b64, 0.0), axis=0, dtype=np.float64)
         mean_b = np.divide(sum_b, np.maximum(cnt_b, 1))
-        diff_b = b64 - mean_b[None, :]
-        diff_b[~fin_b] = 0.0
-        m2_b = np.sum(diff_b * diff_b, axis=0, dtype=np.float64)
-        del b64, fin_b, diff_b
+        np.subtract(b64, mean_b[None, :], out=b64)
+        b64[~fin_b] = 0.0
+        np.square(b64, out=b64)
+        m2_b = np.sum(b64, axis=0, dtype=np.float64)
+        del b64, fin_b
 
         new_cnt = cnt + cnt_b
         safe_new = np.maximum(new_cnt, 1).astype(np.float64)
@@ -3167,9 +3216,9 @@ def _init_fold_worker(threads_per_worker: int, cfg: dict[str, Any]) -> None:
 
 def _run_fold_regime_task(
     task: tuple[Any, ...],
-) -> tuple[int, str, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict[str, Any]]:
-    """子进程挂载父进程只读 SharedMemory 面板并零冗余拷贝执行单个 (fold_idx, regime) 拟合与双侧预测。"""
-    f_i, reg_tag, fd, tr_idx, te_idx, tr_x_idx, te_x_idx, task_seed, shm_specs = task
+) -> tuple[int, str, np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict[str, Any]]:
+    """子进程挂载只读 SharedMemory 并凭轻量标量元组在本地重建索引切片（零 IPC 索引膨胀）。"""
+    f_i, reg_tag, fd, fd_next, strict_limit, task_seed, shm_specs = task
     cfg = _FOLD_WORKER_CFG
     opened_shms: list[shared_memory.SharedMemory] = []
     views: dict[str, np.ndarray] = {}
@@ -3210,6 +3259,16 @@ def _run_fold_regime_task(
         d_view = views["d"]
         m_view = views["m"]
         tk_view = views["tk"]
+        reg_mask = (tk_view == 0) if reg_tag == "grid18" else ((tk_view != 0) & views["cw"])
+        tr_idx = np.flatnonzero((d_view < int(strict_limit)) & (m_view < int(strict_limit)) & reg_mask)
+        te_idx = np.flatnonzero((d_view >= int(fd)) & (d_view < int(fd_next)) & reg_mask)
+        if "row_map" in views:
+            rm = views["row_map"]
+            tr_x_idx = rm[tr_idx]
+            te_x_idx = rm[te_idx]
+        else:
+            tr_x_idx = tr_idx
+            te_x_idx = te_idx
         ind_tr = None if "ind" not in views else views["ind"][tr_idx]
         dec_tr = None if "dec" not in views else views["dec"][tr_idx]
         dec_te = None if "dec" not in views else views["dec"][te_idx]
@@ -3238,8 +3297,9 @@ def _run_fold_regime_task(
         audit = dict(st.fold_audit)
         audit["worker_shm_readonly_enforced"] = bool(not X_view.flags.writeable)
         audit["loco_num_threads"] = int(cfg["loco_num_threads"])
-        del model, st, X_view, y_view, d_view, m_view, tk_view, ind_tr, dec_tr, dec_te, vm_tr, vm_te
-        return (int(f_i), str(reg_tag), te_idx, pb, pbl, ps, psl, audit)
+        audit["zero_ipc_index_rebuild"] = True
+        del model, st, X_view, y_view, d_view, m_view, tk_view, reg_mask, tr_idx, te_idx, tr_x_idx, te_x_idx, ind_tr, dec_tr, dec_te, vm_tr, vm_te
+        return (int(f_i), str(reg_tag), pb, pbl, ps, psl, audit)
     finally:
         views.clear()
         for shm in opened_shms:
@@ -3247,6 +3307,8 @@ def _run_fold_regime_task(
                 shm.close()
             except Exception:
                 pass
+        gc.collect()
+        _malloc_trim_os()
 
 
 class SplitRegimeSynthPipeline:
@@ -3309,7 +3371,7 @@ class SplitRegimeSynthPipeline:
         self.loco_max_val_rows = loco_max_val_rows
         self.workers = eff_workers
         self.threads_per_worker = eff_tpw
-        self.loco_num_threads = 1 if self.workers >= 4 else self.threads_per_worker
+        self.loco_num_threads = self.threads_per_worker
         self.num_threads = eff_tpw
         self.seed = int(seed)
 
@@ -3387,7 +3449,8 @@ class SplitRegimeSynthPipeline:
 
         sorted_fds = sorted({int(fd) for fd in fold_first_day_indices})
         fold_audits: list[dict[str, Any]] = []
-        exec_tasks: list[tuple[int, str, int, np.ndarray, np.ndarray, np.ndarray, np.ndarray, int]] = []
+        exec_tasks: list[tuple[int, str, int, int, int, int, int]] = []
+        te_idx_by_key: dict[tuple[int, str], np.ndarray] = {}
         reg_order_map = {"grid18": 0, "confirmed_wakeup": 1}
 
         for f_i, fd in enumerate(sorted_fds):
@@ -3405,17 +3468,16 @@ class SplitRegimeSynthPipeline:
                 (is_grid, "grid18"),
                 (is_conf_wake, "confirmed_wakeup"),
             ):
-                tr_idx = np.flatnonzero(tr_base & reg_mask)
+                n_tr = int(np.count_nonzero(tr_base & reg_mask))
                 te_idx = np.flatnonzero(te_base & reg_mask)
                 if len(te_idx) == 0:
                     f_rec[reg_tag] = {"skipped": True, "reason": "no_test_rows"}
                     continue
-                if len(tr_idx) < 30:
-                    f_rec[reg_tag] = {"skipped": True, "reason": "insufficient_mature_train", "n_train": int(len(tr_idx))}
+                if n_tr < 30:
+                    f_rec[reg_tag] = {"skipped": True, "reason": "insufficient_mature_train", "n_train": n_tr}
                     continue
-                tr_x_idx = tr_idx if row_map_arr is None else row_map_arr[tr_idx]
-                te_x_idx = te_idx if row_map_arr is None else row_map_arr[te_idx]
-                exec_tasks.append((f_i, reg_tag, fd, tr_idx, te_idx, tr_x_idx, te_x_idx, self.seed + f_i * 13))
+                te_idx_by_key[(f_i, reg_tag)] = te_idx
+                exec_tasks.append((f_i, reg_tag, fd, fd_next, strict_limit, self.seed + f_i * 13, n_tr))
             fold_audits.append(f_rec)
 
         configure_worker_thread_env(self.threads_per_worker)
@@ -3423,7 +3485,7 @@ class SplitRegimeSynthPipeline:
         mp_method_used: str | None = None
         shm_names_created: list[str] = []
 
-        if self.workers > 1 and len(exec_tasks) > 1:
+        if self.workers > 1 and (len(exec_tasks) > 1 or (x_shm_spec is not None and len(exec_tasks) >= 1)):
             # 严禁 POSIX fork：Linux 优先 forkserver，其他/回退 spawn，并经 SharedMemory 零拷贝共享只读大面板
             ctx = get_safe_fold_mp_context()
             mp_method_used = ctx.get_start_method()
@@ -3439,9 +3501,9 @@ class SplitRegimeSynthPipeline:
                     ind_arr = raw_ind
 
             # 重轻交错调度：最长 grid18 折 t=0 首发保 makespan，同时与轻量 confirmed_wakeup 折配对压低并发内存峰值
-            heavy = sorted([t for t in exec_tasks if t[1] == "grid18"], key=lambda t: (-len(t[3]), t[0]))
-            light = sorted([t for t in exec_tasks if t[1] != "grid18"], key=lambda t: (-len(t[3]), t[0]))
-            sched_tasks: list[tuple[int, str, int, np.ndarray, np.ndarray, np.ndarray, np.ndarray, int]] = []
+            heavy = sorted([t for t in exec_tasks if t[1] == "grid18"], key=lambda t: (-t[6], t[0]))
+            light = sorted([t for t in exec_tasks if t[1] != "grid18"], key=lambda t: (-t[6], t[0]))
+            sched_tasks: list[tuple[int, str, int, int, int, int, int]] = []
             for idx_i in range(max(len(heavy), len(light))):
                 if idx_i < len(heavy):
                     sched_tasks.append(heavy[idx_i])
@@ -3457,6 +3519,9 @@ class SplitRegimeSynthPipeline:
                 shm_pool.put("d", d_arr)
                 shm_pool.put("m", m_arr)
                 shm_pool.put("tk", tk)
+                shm_pool.put("cw", cw)
+                if row_map_arr is not None:
+                    shm_pool.put("row_map", row_map_arr)
                 if dec_arr is not None:
                     shm_pool.put("dec", dec_arr)
                 if vm_arr is not None:
@@ -3479,13 +3544,13 @@ class SplitRegimeSynthPipeline:
                     initargs=(self.threads_per_worker, worker_cfg),
                 ) as pool:
                     futs = [
-                        pool.submit(_run_fold_regime_task, (*t, specs_copy))
-                        for t in sched_tasks
+                        pool.submit(_run_fold_regime_task, (f_i, reg_tag, fd, fd_next, s_lim, t_seed, specs_copy))
+                        for (f_i, reg_tag, fd, fd_next, s_lim, t_seed, _n_tr) in sched_tasks
                     ]
                     done_cnt = 0
                     for fut in as_completed(futs):
-                        f_i, reg_tag, te_idx, pb, pbl, ps, psl, audit = fut.result()
-                        results_map[(f_i, reg_tag)] = (te_idx, pb, pbl, ps, psl, audit)
+                        f_i, reg_tag, pb, pbl, ps, psl, audit = fut.result()
+                        results_map[(f_i, reg_tag)] = (te_idx_by_key[(f_i, reg_tag)], pb, pbl, ps, psl, audit)
                         done_cnt += 1
                         if n_total_tasks >= 6 and (
                             reg_tag == "grid18" or done_cnt % 4 == 0 or done_cnt == n_total_tasks
@@ -3496,13 +3561,18 @@ class SplitRegimeSynthPipeline:
                                 f"elapsed={time.monotonic() - t_pool0:.1f}s",
                                 flush=True,
                             )
-        else:
+        elif exec_tasks:
             if x_shm_spec is not None and X_arr.shape[0] == 0:
                 raise RuntimeError("workers==1 时不可传入已清空的 X 与外部 x_shm_spec")
             ind_base = None if industry_id is None else np.asarray(industry_id)
             dec_base = None if decision_at_ns is None else np.asarray(decision_at_ns, dtype=np.int64)
             vm_base = None if l2_pre60s_valid_mask is None else np.asarray(l2_pre60s_valid_mask)
-            for f_i, reg_tag, fd, tr_idx, te_idx, tr_x_idx, te_x_idx, task_seed in exec_tasks:
+            for f_i, reg_tag, fd, _fd_next, s_lim, task_seed, _n_tr in exec_tasks:
+                reg_mask = is_grid if reg_tag == "grid18" else is_conf_wake
+                tr_idx = np.flatnonzero((d_arr < s_lim) & (m_arr < s_lim) & reg_mask)
+                te_idx = te_idx_by_key[(f_i, reg_tag)]
+                tr_x_idx = tr_idx if row_map_arr is None else row_map_arr[tr_idx]
+                te_x_idx = te_idx if row_map_arr is None else row_map_arr[te_idx]
                 reg_cls = Grid18Model if reg_tag == "grid18" else ConfirmedWakeupModel
                 model = reg_cls(
                     registry=self.registry,

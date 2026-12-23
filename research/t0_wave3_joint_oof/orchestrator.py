@@ -51,6 +51,7 @@ from research.t0_wave3_synth.split_regime_lgbm import (
     MAX_ACCOUNT_CORES,
     WARMUP_CUTOFF_DATE,
     _SharedArrayPool,
+    _malloc_trim_os,
     configure_worker_thread_env,
     load_authoritative_unlock_manifest,
     validate_core_budget,
@@ -639,79 +640,78 @@ def _execute_stage(
                     )
                     continue
 
-        t_load = time.monotonic()
-        bundle = load_market_panel_compact(
-            market=mkt,
-            dates=load_dates,
-            admitted_track_a_cols=admitted_map[mkt],
-            registry=registry,
-            s3=s3,
-            catalog=catalog,
-            horizons=m_horizons,
-        )
-        load_sec = time.monotonic() - t_load
-        bundle.audit["load_seconds"] = round(load_sec, 3)
-        panel_audits[mkt] = bundle.audit
-
-        mkt_code_market: dict[str, str] = {}
-        mkt_code_board: dict[str, str] = {}
-        mkt_code_beta20: dict[str, float] = {}
-        _merge_market_dicts(close_marks, bundle.daily_close_marks)
-        _merge_market_dicts(turnover_3m, bundle.daily_turnover_3m)
-        _merge_market_dicts(vol_bp, bundle.daily_vol_bp)
-        _merge_market_dicts(depth_rmb, bundle.daily_depth_proxy_rmb)
-        for ci, c_str in enumerate(bundle.codes_vocab):
-            mkt_code_market[c_str] = mkt
-            mkt_code_board[c_str] = infer_board(c_str)
-            mask_c = bundle.code_id == ci
-            if np.any(mask_c):
-                bv = float(np.nanmedian(bundle.beta_20d_mkt[mask_c]))
-                mkt_code_beta20[c_str] = bv if math.isfinite(bv) else 1.0
-        code_market_map.update(mkt_code_market)
-        code_board_map.update(mkt_code_board)
-        code_beta20_map.update(mkt_code_beta20)
-
-        if enable_mkt_ckpt:
-            tmp_meta = meta_ckpt.with_suffix(".pkl.tmp")
-            with tmp_meta.open("wb") as fh:
-                pickle.dump({
-                    "checkpoint_ver": checkpoint_ver,
-                    "stage": stage,
-                    "n_load_dates": len(load_dates),
-                    "market": mkt,
-                    "panel_audit": bundle.audit,
-                    "close_marks": bundle.daily_close_marks,
-                    "turnover_3m": bundle.daily_turnover_3m,
-                    "vol_bp": bundle.daily_vol_bp,
-                    "depth_rmb": bundle.daily_depth_proxy_rmb,
-                    "code_market_map": mkt_code_market,
-                    "code_board_map": mkt_code_board,
-                    "code_beta20_map": mkt_code_beta20,
-                }, fh, protocol=pickle.HIGHEST_PROTOCOL)
-            os.replace(tmp_meta, meta_ckpt)
-
-        # 需要限价表用于 F5 结算
-        tmp_lu, tmp_ld = build_daily_limit_maps(
-            dates=load_dates,
-            combined_close_marks=bundle.daily_close_marks,
-            code_meta={c: {"board": mkt_code_board[c]} for c in bundle.codes_vocab},
-        )
-        # 多进程模式下将单市场面板 X 仅移入 SharedMemory 一次，并释放堆内副本供全部期限复用
-        mkt_x_shm: _SharedArrayPool | None = None
-        mkt_x_shm_spec: tuple[str, tuple[int, ...], str] | None = None
         pending_h = [
             h for h in m_horizons
             if not (enable_mkt_ckpt and h_ckpts[h].is_file())
         ]
+        mkt_x_shm: _SharedArrayPool | None = _SharedArrayPool() if (eff_workers > 1 and pending_h) else None
         try:
-            if eff_workers > 1 and bundle.X.size > 0 and pending_h:
-                mkt_x_shm = _SharedArrayPool()
-                mkt_x_shm_spec = mkt_x_shm.put("X", bundle.X)
-                bundle.X = np.empty((0, len(bundle.feature_names)), dtype=bundle.X.dtype)
-                gc.collect()
+            t_load = time.monotonic()
+            bundle = load_market_panel_compact(
+                market=mkt,
+                dates=load_dates,
+                admitted_track_a_cols=admitted_map[mkt],
+                registry=registry,
+                s3=s3,
+                catalog=catalog,
+                horizons=m_horizons,
+                prefetch_workers=4,
+                x_shm_pool=mkt_x_shm,
+            )
+            load_sec = time.monotonic() - t_load
+            bundle.audit["load_seconds"] = round(load_sec, 3)
+            panel_audits[mkt] = bundle.audit
+
+            mkt_code_market: dict[str, str] = {}
+            mkt_code_board: dict[str, str] = {}
+            mkt_code_beta20: dict[str, float] = {}
+            _merge_market_dicts(close_marks, bundle.daily_close_marks)
+            _merge_market_dicts(turnover_3m, bundle.daily_turnover_3m)
+            _merge_market_dicts(vol_bp, bundle.daily_vol_bp)
+            _merge_market_dicts(depth_rmb, bundle.daily_depth_proxy_rmb)
+            for ci, c_str in enumerate(bundle.codes_vocab):
+                mkt_code_market[c_str] = mkt
+                mkt_code_board[c_str] = infer_board(c_str)
+                mask_c = bundle.code_id == ci
+                if np.any(mask_c):
+                    bv = float(np.nanmedian(bundle.beta_20d_mkt[mask_c]))
+                    mkt_code_beta20[c_str] = bv if math.isfinite(bv) else 1.0
+            code_market_map.update(mkt_code_market)
+            code_board_map.update(mkt_code_board)
+            code_beta20_map.update(mkt_code_beta20)
+
+            if enable_mkt_ckpt:
+                tmp_meta = meta_ckpt.with_suffix(".pkl.tmp")
+                with tmp_meta.open("wb") as fh:
+                    pickle.dump({
+                        "checkpoint_ver": checkpoint_ver,
+                        "stage": stage,
+                        "n_load_dates": len(load_dates),
+                        "market": mkt,
+                        "panel_audit": bundle.audit,
+                        "close_marks": bundle.daily_close_marks,
+                        "turnover_3m": bundle.daily_turnover_3m,
+                        "vol_bp": bundle.daily_vol_bp,
+                        "depth_rmb": bundle.daily_depth_proxy_rmb,
+                        "code_market_map": mkt_code_market,
+                        "code_board_map": mkt_code_board,
+                        "code_beta20_map": mkt_code_beta20,
+                    }, fh, protocol=pickle.HIGHEST_PROTOCOL)
+                os.replace(tmp_meta, meta_ckpt)
+
+            # 需要限价表用于 F5 结算
+            tmp_lu, tmp_ld = build_daily_limit_maps(
+                dates=load_dates,
+                combined_close_marks=bundle.daily_close_marks,
+                code_meta={c: {"board": mkt_code_board[c]} for c in bundle.codes_vocab},
+            )
+            mkt_x_shm_spec: tuple[str, tuple[int, ...], str] | None = (
+                mkt_x_shm.specs.get("X") if mkt_x_shm is not None else None
+            )
+            if mkt_x_shm_spec is not None:
                 print(
-                    f"[{stage}] {mkt} moved X to SharedMemory once "
-                    f"(shape={mkt_x_shm_spec[1]}, rss={_peak_rss_gib():.2f}GiB)",
+                    f"[{stage}] {mkt} X loaded directly into SharedMemory "
+                    f"(shape={mkt_x_shm_spec[1]}, load_s={load_sec:.1f}s, rss={_peak_rss_gib():.2f}GiB)",
                     flush=True,
                 )
 
@@ -776,12 +776,12 @@ def _execute_stage(
                         }, fh_h, protocol=pickle.HIGHEST_PROTOCOL)
                     os.replace(tmp_h, h_ck)
                     print(f"[{stage}] {mkt}/{h} checkpoint saved: {h_ck.name}", flush=True)
+            del bundle, tmp_lu, tmp_ld
         finally:
             if mkt_x_shm is not None:
                 mkt_x_shm.close_and_unlink_all()
-
-        del bundle, tmp_lu, tmp_ld
-        gc.collect()
+            gc.collect()
+            _malloc_trim_os()
 
     # 构建全市场统一 7 大切片权重与连续现货指数基准
     code_meta, slice_weights, daily_lu, daily_ld = _build_universe_and_reference(

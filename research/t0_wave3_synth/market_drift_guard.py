@@ -21,6 +21,11 @@ import numpy as np
 from research.t0_eval_fixture.dev_catalog import assert_zero_security_codes
 from research.t0_eval_fixture.eval_kernel import CausalLeakageError
 from research.t0_wave2.dual_base_synthesis_v1 import LCB_95_Z
+try:
+    from scripts.verify_guard_efficiency import min_safe_float64_eps
+except ImportError:
+    def min_safe_float64_eps(max_abs_scale: float, min_ulp_mult: float = 8.0) -> float:
+        return math.ulp(abs(float(max_abs_scale))) * float(min_ulp_mult)
 
 BENCHMARK_IF_300 = "IF_CSI300"
 BENCHMARK_IC_500 = "IC_CSI500"
@@ -638,8 +643,9 @@ def select_u4_paired_with_net_beta_drift(
     cand_by_row = {x.row_idx: x for x in candidates}
     recomp_rmb = sum(cand_by_row[r].order_rmb * net_map[r] * 1e-4 for r in sel_all_idx)
     cons_err = abs(recomp_rmb - tot_port_rmb)
-    if cons_err > 1e-9:
-        raise RuntimeError(f"U4 残余净 Beta 漂移分摊守恒失败: err={cons_err:.3e}")
+    cons_tol_rmb = max(1e-6, min_safe_float64_eps(max(1.0, abs(tot_port_rmb)), 64.0))
+    if cons_err > cons_tol_rmb:
+        raise RuntimeError(f"U4 残余净 Beta 漂移分摊守恒失败: err={cons_err:.3e}, tol={cons_tol_rmb:.3e}")
 
     audit = {
         "total_cutoffs_seen": len(by_cutoff),

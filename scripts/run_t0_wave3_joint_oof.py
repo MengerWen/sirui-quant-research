@@ -2,11 +2,47 @@
 """CLI 入口：波次 3 Step 4 四轨正交合流、117 日真实预热曲线锁拐点与唯一 308 日联合 OOF 终考。"""
 from __future__ import annotations
 
+import os
+import sys
+
+
+def _preinit_c_runtime_thread_caps(argv: list[str]) -> int:
+    """早于 numpy/pyarrow/scipy/lightgbm 导入写入 C 运行时线程上限，避免 libgomp 默认 128 线程自旋。"""
+    tpw = 4
+    for idx, tok in enumerate(argv):
+        if tok == "--threads-per-worker" and idx + 1 < len(argv):
+            try:
+                tpw = int(argv[idx + 1])
+            except ValueError:
+                pass
+        elif tok.startswith("--threads-per-worker="):
+            try:
+                tpw = int(tok.split("=", 1)[1])
+            except ValueError:
+                pass
+    tpw = max(1, min(16, tpw))
+    os.environ["OMP_WAIT_POLICY"] = "PASSIVE"
+    os.environ["GOMP_SPINCOUNT"] = "0"
+    os.environ["OPENBLAS_NUM_THREADS"] = "1"
+    os.environ["MKL_NUM_THREADS"] = "1"
+    os.environ["NUMEXPR_NUM_THREADS"] = "1"
+    os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
+    os.environ["OMP_NUM_THREADS"] = str(tpw)
+    try:
+        import pyarrow as _pa
+
+        _pa.set_cpu_count(1)
+        _pa.set_io_thread_count(2)
+    except Exception:
+        pass
+    return tpw
+
+
+_preinit_c_runtime_thread_caps(sys.argv[1:])
+
 import argparse
 import json
-import os
 from pathlib import Path
-import sys
 from typing import Any, Sequence
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -43,8 +79,14 @@ def run_guard_self_check(
     projected_full_wall_seconds: float | None = None,
     speed_gate_receipt_path: Path | None = None,
     has_stage_checkpoint: bool = True,
+    max_memory_gib: float = 85.0,
+    gate_memory_units: float | None = None,
+    full_memory_units: float | None = None,
+    fixed_memory_bytes: float = 0.0,
+    io_load_seconds: float = 0.0,
+    max_serial_io_wall_ratio: float = 0.35,
 ) -> dict[str, Any]:
-    """校验核心预算与监听护栏，并调用 verify_guard_efficiency 对 guard_*.json 做硬件效率自检。"""
+    """校验核心预算与监听护栏，并调用 verify_guard_efficiency 对 guard_*.json 做 6 道硬件效率与内存准入自检。"""
     eff_w, eff_tpw = validate_core_budget(workers, threads_per_worker)
     nl_proj_s = projected_full_wall_seconds
     if nl_proj_s is None and speed_gate_receipt_path is not None and speed_gate_receipt_path.is_file():
@@ -70,6 +112,12 @@ def run_guard_self_check(
         projected_full_wall_seconds=nl_proj_s,
         has_stage_checkpoint=has_stage_checkpoint,
         watch_max_hours=eff_watch_h,
+        max_memory_gib=max_memory_gib,
+        gate_memory_units=gate_memory_units,
+        full_memory_units=full_memory_units,
+        fixed_memory_bytes=fixed_memory_bytes,
+        io_load_seconds=io_load_seconds,
+        max_serial_io_wall_ratio=max_serial_io_wall_ratio,
     )
 
 
@@ -198,6 +246,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_guard.add_argument("--watch-max-hours", type=float, default=None)
     p_guard.add_argument("--projected-full-wall-seconds", type=float, default=None)
     p_guard.add_argument("--speed-gate-receipt", type=Path, default=None)
+    p_guard.add_argument("--max-memory-gib", type=float, default=85.0)
+    p_guard.add_argument("--gate-memory-units", type=float, default=None)
+    p_guard.add_argument("--full-memory-units", type=float, default=None)
+    p_guard.add_argument("--fixed-memory-bytes", type=float, default=0.0)
+    p_guard.add_argument("--io-load-seconds", type=float, default=0.0)
+    p_guard.add_argument("--max-serial-io-wall-ratio", type=float, default=0.35)
     ckpt_grp = p_guard.add_mutually_exclusive_group()
     ckpt_grp.add_argument("--has-stage-checkpoint", dest="has_stage_checkpoint", action="store_true", default=True)
     ckpt_grp.add_argument("--no-stage-checkpoint", dest="has_stage_checkpoint", action="store_false")
@@ -254,6 +308,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             projected_full_wall_seconds=args.projected_full_wall_seconds,
             speed_gate_receipt_path=args.speed_gate_receipt,
             has_stage_checkpoint=args.has_stage_checkpoint,
+            max_memory_gib=args.max_memory_gib,
+            gate_memory_units=args.gate_memory_units,
+            full_memory_units=args.full_memory_units,
+            fixed_memory_bytes=args.fixed_memory_bytes,
+            io_load_seconds=args.io_load_seconds,
+            max_serial_io_wall_ratio=args.max_serial_io_wall_ratio,
         )
         print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
         return 0 if report["passed"] else 2

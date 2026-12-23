@@ -1145,7 +1145,7 @@ def test_100_zerocopy_row_indices_inplace_std_and_external_shm_parity() -> None:
     )
     with _SharedArrayPool() as ext_pool:
         x_spec = ext_pool.put("X", X)
-        for w, tpw, expect_loco_t in ((2, 2, 2), (4, 2, 1)):
+        for w, tpw, expect_loco_t in ((2, 2, 2), (4, 2, 2)):
             shm_seen: list[str] = []
             rw = SplitRegimeSynthPipeline(
                 registry=reg, phase1_warmup_only=True, num_boost_round=35, early_stopping_rounds=12,
@@ -1169,5 +1169,33 @@ def test_100_zerocopy_row_indices_inplace_std_and_external_shm_parity() -> None:
             for nm in shm_seen:
                 with pytest.raises(FileNotFoundError):
                     shared_memory.SharedMemory(name=nm)
+
+        # Fix #4: 单任务 (1 fold x 1 regime) + 外部 x_shm_spec + 空 X 不可落入单进程崩溃分支
+        grid_only = keep[tk[keep] == 0]
+        r_single = SplitRegimeSynthPipeline(
+            registry=reg, phase1_warmup_only=True, num_boost_round=35, early_stopping_rounds=12,
+            pava_min_history=25, workers=4, threads_per_worker=2, seed=20261231,
+        ).fit_predict_expanding_folds(
+            X=empty_X, y_resid_bp=y[grid_only], feature_names=fnames,
+            dates=np.asarray([f"2024-05-{int(d)+1:02d}" for d in day_idx[grid_only]], dtype=object),
+            day_idx=day_idx[grid_only], maturity_day_idx=day_idx[grid_only], trigger_kind=tk[grid_only],
+            confirmed_wakeup_mask=np.zeros(len(grid_only), dtype=bool), fold_first_day_indices=[25],
+            decision_at_ns=dec_ns[grid_only], l2_pre60s_valid_mask=l2_vm[grid_only],
+            x_shm_spec=x_spec, x_row_map=grid_only,
+        )
+        assert r_single["parallel_audit"]["n_exec_tasks"] == 1
+        assert r_single["parallel_audit"]["external_x_shm_reused"] is True
+        assert int(np.count_nonzero(r_single["evaluated_mask"])) > 0
+
+        # Fix #3: allocate_empty 直接写入 SharedMemory 并正确清理
+        with _SharedArrayPool() as alloc_pool:
+            shm_a, spec_a = alloc_pool.allocate_empty("buf", (8, 4), np.float32)
+            v_a = np.ndarray(spec_a[1], dtype=np.float32, buffer=shm_a.buf)
+            v_a[:] = 1.5
+            assert float(v_a.sum()) == 48.0
+            del v_a
+            alloc_name = spec_a[0]
+        with pytest.raises(FileNotFoundError):
+            shared_memory.SharedMemory(name=alloc_name)
     with pytest.raises(FileNotFoundError):
         shared_memory.SharedMemory(name=x_spec[0])
