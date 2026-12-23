@@ -19,7 +19,7 @@ from research.t0_wave3_synth.split_regime_lgbm import (
     _pairwise_abs_corr_matrix,
 )
 
-from .continuous_sizing import compute_xshg_conservative_entry_px
+from .continuous_sizing import TICK_SIZE_RMB, _norm_board_code, compute_xshg_conservative_entry_px
 from .km_censoring import (
     StratifiedKMF5Prior,
     censor_immature_f5_targets,
@@ -103,19 +103,34 @@ def build_dual_anchor_horizon_targets(
             entry_px[ok_next] = en_b[ok_next] * (1.0 - extra[ok_next] * 1e-4)
         entry_px = np.where(np.isfinite(entry_px), np.clip(entry_px, ld, lu), np.nan)
     else:
-        for i in range(n):
-            if math.isfinite(pb[i]) and math.isfinite(pa_q[i]) and pb[i] > 0.0 and pa_q[i] > 0.0:
-                px_i, _ = compute_xshg_conservative_entry_px(
-                    board=str(br_arr[i]),
-                    side=side,
-                    pre_bid1=float(pb[i]),
-                    pre_ask1=float(pa_q[i]),
-                    entry_1m_vwap=float(v1m[i]) if math.isfinite(v1m[i]) else 0.0,
-                    limit_down_px=float(ld[i]),
-                    limit_up_px=float(lu[i]),
-                    r7_by_market_board=r7_by_market_board,
-                )
-                entry_px[i] = px_i
+        ok_sh = np.isfinite(pb) & np.isfinite(pa_q) & (pb > 0.0) & (pa_q > 0.0)
+        if np.any(ok_sh):
+            u_b, u_inv = np.unique(br_arr, return_inverse=True)
+            lat_u = np.empty(len(u_b), dtype=np.float64)
+            for k_b, raw_b in enumerate(u_b.tolist()):
+                nb = _norm_board_code(str(raw_b))
+                r7_key = f"XSHG.{nb}"
+                lat_exc = 2.5 if nb == "60" else 3.5
+                if r7_by_market_board and r7_key in r7_by_market_board:
+                    cell = r7_by_market_board[r7_key]
+                    adv_taker = float(cell.get("adverse_bin_taker_cost_bp", cell.get("always_taker_cost_bp", 8.0)))
+                    hs_ref = float(cell.get("mean_maker_half_spread_bp", 6.0))
+                    lat_exc = max(lat_exc * 0.5, adv_taker - hs_ref)
+                lat_u[k_b] = lat_exc
+            lat_exc_arr = lat_u[u_inv]
+            half_tick_bp = 0.5 * TICK_SIZE_RMB / np.maximum(np.where(ok_sh, mid_t, TICK_SIZE_RMB), TICK_SIZE_RMB) * 1e4
+            latency_friction_bp = np.maximum(half_tick_bp, lat_exc_arr)
+            ok_v = ok_sh & np.isfinite(v1m) & (v1m > 0.0)
+            if side == "buy":
+                safe_pa = np.where(ok_sh, np.maximum(pa_q, 1e-6), 1.0)
+                vwap_adv_bp = np.where(ok_v, np.maximum(0.0, (v1m / safe_pa - 1.0) * 1e4), 0.0)
+                px_raw = pa_q * (1.0 + (latency_friction_bp + 0.25 * vwap_adv_bp) * 1e-4)
+            else:
+                safe_pb = np.where(ok_sh, np.maximum(pb, 1e-6), 1.0)
+                vwap_adv_bp = np.where(ok_v, np.maximum(0.0, (1.0 - v1m / safe_pb) * 1e4), 0.0)
+                px_raw = pb * (1.0 - (latency_friction_bp + 0.25 * vwap_adv_bp) * 1e-4)
+            px_clip = np.maximum(TICK_SIZE_RMB, np.minimum(lu, np.maximum(ld, px_raw)))
+            entry_px = np.where(ok_sh, px_clip, np.nan)
 
     # 2. 成本反比权重 w = 1 / (1 + spread_bp / 10)
     cost_weights = 1.0 / (1.0 + np.maximum(0.0, np.where(np.isfinite(sp), sp, 0.0)) / 10.0)

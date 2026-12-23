@@ -2102,3 +2102,43 @@ def test_daily_summary_catalog_allows_dev_span_and_blocks_holdout() -> None:
             attach_sse340=False,
             prefetch_workers=1,
         )
+
+
+def test_vectorized_xshg_entry_px_parity_exact() -> None:
+    """向量化 XSHG entry_px 与标量 compute_xshg_conservative_entry_px 在 60/688 与 buy/sell 全路径保持 1e-12 一致。"""
+    pb = np.array([9.99, 50.00, 1.00, 20.00], dtype=np.float64)
+    pa = np.array([10.01, 50.05, 1.01, 20.04], dtype=np.float64)
+    v1m = np.array([10.05, 49.90, 0.0, np.nan], dtype=np.float64)
+    ld = np.array([9.00, 40.00, 0.90, 16.00], dtype=np.float64)
+    lu = np.array([11.00, 60.00, 1.10, 24.00], dtype=np.float64)
+    boards = np.array(["60", "688", "60", "688"], dtype=object)
+    ex_b = np.array([10.10, 50.50, 1.02, 20.20], dtype=np.float64)
+    ex_a = np.array([10.11, 50.55, 1.03, 20.25], dtype=np.float64)
+    r7 = {
+        "XSHG.60": {"adverse_bin_taker_cost_bp": 11.0, "mean_maker_half_spread_bp": 6.0},
+        "XSHG.688": {"adverse_bin_taker_cost_bp": 14.0, "mean_maker_half_spread_bp": 7.0},
+    }
+    n = len(pb)
+    for side in ("buy", "sell"):
+        res = build_dual_anchor_horizon_targets(
+            market="XSHG", side=side, pre_bid1=pb, pre_ask1=pa,
+            entry_next_bid1=pb, entry_next_ask1=pa,
+            entry_buy_sweep_extra_bp=np.zeros(n), entry_sell_sweep_extra_bp=np.zeros(n),
+            entry_1m_vwap=v1m, spread_bp=np.full(n, 10.0), limit_down_px=ld, limit_up_px=lu,
+            exit_by_horizon={"15m": {"bid1": ex_b, "ask1": ex_a, "locked": np.zeros(n, dtype=bool)}},
+            horizon_source_types={h: ("r_clock_l10" if h == "15m" else "unavailable") for h in WAVE4_HORIZONS},
+            day_idx=np.array([0, 1, 2, 3]), f5_settle_day_idx=np.array([0, 1, 2, 3]),
+            is_f5_locked=np.zeros(n, dtype=bool), cutoff_limit_ret_bp=np.full(n, -1000.0),
+            realized_f5_ret_bp=np.full(n, np.nan),
+            markets=np.full(n, "XSHG", dtype=object), boards=boards,
+            boundary_day_idx=4, purge_days=1, r7_by_market_board=r7, fee_bp=0.0,
+        )
+        expected = np.empty(n, dtype=np.float64)
+        for i in range(n):
+            px_i, _ = compute_xshg_conservative_entry_px(
+                board=str(boards[i]), side=side, pre_bid1=float(pb[i]), pre_ask1=float(pa[i]),
+                entry_1m_vwap=(float(v1m[i]) if np.isfinite(v1m[i]) else 0.0),
+                limit_down_px=float(ld[i]), limit_up_px=float(lu[i]), r7_by_market_board=r7,
+            )
+            expected[i] = (ex_b[i] / px_i - 1.0) * 1e4 if side == "buy" else (1.0 - ex_a[i] / px_i) * 1e4
+        np.testing.assert_allclose(res["entry_targets"]["15m"], expected, atol=1e-11)

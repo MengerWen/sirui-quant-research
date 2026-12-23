@@ -243,18 +243,27 @@ def _compute_causal_prior_depth_proxy(
     return out
 
 
-def _build_row_native_pool_array(
+def _build_row_native_pool_and_benchmark_arrays(
     dates: Sequence[str],
     day_idx: np.ndarray,
     code_id: np.ndarray,
     codes_vocab: Sequence[str],
     pit_members: Mapping[str, Any] | None,
-) -> np.ndarray:
-    """向量化按 <= T-1 PIT 指数成分归属每行原生 pool_slice。"""
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """向量化按 <= T-1 PIT 指数成分归属每行原生 pool_slice、benchmark_id 及整型 benchmark 编码。"""
     n_rows = len(day_idx)
     if pit_members is None or n_rows == 0:
-        return np.full(n_rows, "NON_INDEX_LIQUID", dtype=object)
-    _pool_names = ("CSI300", "CSI500", "CSI1000", "CSI2000", "NON_INDEX_LIQUID")
+        return (
+            np.full(n_rows, "NON_INDEX_LIQUID", dtype=object),
+            np.full(n_rows, BENCHMARK_IM_1000_2000, dtype=object),
+            np.full(n_rows, 2, dtype=np.int8),
+        )
+    _pool_names = np.asarray(("CSI300", "CSI500", "CSI1000", "CSI2000", "NON_INDEX_LIQUID"), dtype=object)
+    _bm_names = np.asarray(
+        (BENCHMARK_IF_300, BENCHMARK_IC_500, BENCHMARK_IM_1000_2000, BENCHMARK_IM_1000_2000, BENCHMARK_IM_1000_2000),
+        dtype=object,
+    )
+    _bm_ints = np.asarray((0, 1, 2, 2, 2), dtype=np.int8)
     n_d = len(dates)
     n_c = len(codes_vocab)
     pool_id_mat = np.full((n_d, n_c), 4, dtype=np.int8)
@@ -272,7 +281,18 @@ def _build_row_native_pool_array(
                 if ci is not None:
                     pool_id_mat[di, ci] = pid
     row_pid = pool_id_mat[day_idx, code_id]
-    return np.asarray(_pool_names, dtype=object)[row_pid]
+    return _pool_names[row_pid], _bm_names[row_pid], _bm_ints[row_pid]
+
+
+def _build_row_native_pool_array(
+    dates: Sequence[str],
+    day_idx: np.ndarray,
+    code_id: np.ndarray,
+    codes_vocab: Sequence[str],
+    pit_members: Mapping[str, Any] | None,
+) -> np.ndarray:
+    """向量化按 <= T-1 PIT 指数成分归属每行原生 pool_slice。"""
+    return _build_row_native_pool_and_benchmark_arrays(dates, day_idx, code_id, codes_vocab, pit_members)[0]
 
 
 def _run_w4_p15_extreme_stress_suite(*, warmup_end_date: str = WARMUP_END_DATE) -> dict[str, Any]:
@@ -528,7 +548,7 @@ def _compute_per_horizon_f5_settlement_arrays(
     lim_up_m: Mapping[str, Mapping[str, float]],
     lim_dn_m: Mapping[str, Mapping[str, float]],
 ) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray], dict[str, np.ndarray]]:
-    """按期限 h 分别计算 lock 掩码、真实多日开板日 f5_settle_day_idx 与 realized_f5_ret_bp。"""
+    """向量化按期限 h 分别计算 lock 掩码、真实多日开板日 f5_settle_day_idx 与 realized_f5_ret_bp。"""
     lock_key = "sell_locked" if side == "buy" else "buy_locked"
     n_rows = len(pre_mid_arr)
     day_arr = bundle.day_idx.astype(np.int64, copy=False)
@@ -536,46 +556,65 @@ def _compute_per_horizon_f5_settlement_arrays(
     dates = bundle.dates
     codes_vocab = bundle.codes_vocab
     close_marks = bundle.daily_close_marks
-    cache: dict[tuple[int, int], tuple[int, float]] = {}
+    n_d = len(dates)
+    n_c = len(codes_vocab)
 
     is_lck_by_h: dict[str, np.ndarray] = {}
+    for h in avail_hs:
+        src_k = "session" if (market == "XSHG" and h == "session_end") else h
+        is_lck_by_h[h] = np.asarray(bundle.exit_data_by_horizon[src_k][lock_key], dtype=bool)
+
+    if not avail_hs or n_rows == 0 or n_c == 0:
+        empty_idx = {h: day_arr.copy() for h in avail_hs}
+        empty_ret = {h: np.full(n_rows, np.nan, dtype=np.float64) for h in avail_hs}
+        return is_lck_by_h, empty_idx, empty_ret
+
+    any_lck = np.logical_or.reduce(list(is_lck_by_h.values()))
+    locked_pos = np.flatnonzero(any_lck)
+    if len(locked_pos) == 0:
+        empty_idx = {h: day_arr.copy() for h in avail_hs}
+        empty_ret = {h: np.full(n_rows, np.nan, dtype=np.float64) for h in avail_hs}
+        return is_lck_by_h, empty_idx, empty_ret
+
+    s_di_mat = np.broadcast_to(np.arange(n_d, dtype=np.int64)[:, None], (n_d, n_c)).copy()
+    s_px_mat = np.full((n_d, n_c), np.nan, dtype=np.float64)
+    dc_locked = day_arr[locked_pos] * n_c + code_id_arr[locked_pos]
+    u_dc, u_first_pos = np.unique(dc_locked, return_index=True)
+    for k_dc, first_k in zip(u_dc.tolist(), u_first_pos.tolist()):
+        di = int(k_dc // n_c)
+        ci = int(k_dc % n_c)
+        mid_r = float(pre_mid_arr[int(locked_pos[first_k])])
+        fb_px = mid_r if (math.isfinite(mid_r) and mid_r > 0.0) else 10.0
+        s_di, _s_d, _s_clk, s_px = _resolve_f5_settlement_day_and_px(
+            di=di,
+            dates=dates,
+            code=codes_vocab[ci],
+            combined_close_marks=close_marks,
+            daily_limit_ups=lim_up_m,
+            daily_limit_downs=lim_dn_m,
+            side=side,
+            fallback_px=fb_px,
+        )
+        s_di_mat[di, ci] = int(s_di)
+        s_px_mat[di, ci] = float(s_px)
+
+    row_s_di = s_di_mat[day_arr, code_id_arr]
+    row_s_px = s_px_mat[day_arr, code_id_arr]
+    ok_ret = np.isfinite(pre_mid_arr) & (pre_mid_arr > 0.0) & np.isfinite(row_s_px) & (row_s_px > 0.0)
+    safe_mid = np.where(ok_ret, pre_mid_arr, 1.0)
+    row_ratio = np.where(ok_ret, row_s_px / safe_mid, 1.0)
+    row_ret = np.where(
+        ok_ret,
+        (row_ratio - 1.0) * 1e4 if side == "buy" else (1.0 - row_ratio) * 1e4,
+        np.nan,
+    )
+
     f5_idx_by_h: dict[str, np.ndarray] = {}
     real_f5_by_h: dict[str, np.ndarray] = {}
     for h in avail_hs:
-        src_k = "session" if (market == "XSHG" and h == "session_end") else h
-        lck_h = np.asarray(bundle.exit_data_by_horizon[src_k][lock_key], dtype=bool)
-        is_lck_by_h[h] = lck_h
-        s_idx_h = day_arr.copy()
-        r_f5_h = np.full(n_rows, np.nan, dtype=np.float64)
-        locked_pos = np.flatnonzero(lck_h)
-        for ri in locked_pos.tolist():
-            di = int(day_arr[ri])
-            ci = int(code_id_arr[ri])
-            mid_r = float(pre_mid_arr[ri])
-            key = (di, ci)
-            hit = cache.get(key)
-            if hit is None:
-                fb_px = mid_r if (math.isfinite(mid_r) and mid_r > 0.0) else 10.0
-                s_di, _s_d, _s_clk, s_px = _resolve_f5_settlement_day_and_px(
-                    di=di,
-                    dates=dates,
-                    code=codes_vocab[ci],
-                    combined_close_marks=close_marks,
-                    daily_limit_ups=lim_up_m,
-                    daily_limit_downs=lim_dn_m,
-                    side=side,
-                    fallback_px=fb_px,
-                )
-                hit = (int(s_di), float(s_px))
-                cache[key] = hit
-            s_idx_h[ri] = hit[0]
-            if math.isfinite(mid_r) and mid_r > 0.0 and math.isfinite(hit[1]) and hit[1] > 0.0:
-                if side == "buy":
-                    r_f5_h[ri] = (hit[1] / mid_r - 1.0) * 1e4
-                else:
-                    r_f5_h[ri] = (1.0 - hit[1] / mid_r) * 1e4
-        f5_idx_by_h[h] = s_idx_h
-        real_f5_by_h[h] = r_f5_h
+        lck_h = is_lck_by_h[h]
+        f5_idx_by_h[h] = np.where(lck_h, row_s_di, day_arr)
+        real_f5_by_h[h] = np.where(lck_h, row_ret, np.nan)
     return is_lck_by_h, f5_idx_by_h, real_f5_by_h
 
 
@@ -1476,7 +1515,8 @@ def _run_market_wave4_engine(
     dec_arr_all = bundle.decision_at_ns.astype(np.int64, copy=False)
     n_d = len(bundle.dates)
     mkt_arr = np.full(n_rows, mkt, dtype=object)
-    board_str_arr = np.array([_board_id_to_str(int(b)) for b in bundle.board_code], dtype=object)
+    _board_lut = np.asarray(("60", "688", "00", "300"), dtype=object)
+    board_str_arr = _board_lut[np.clip(bundle.board_code.astype(np.int64, copy=False), 0, 3)]
     codes_vocab = bundle.codes_vocab
 
     code_boards_m = {c: infer_board(c) for c in codes_vocab}
@@ -1544,19 +1584,9 @@ def _run_market_wave4_engine(
         bundle.dates, bundle.daily_depth_proxy_rmb, bundle.daily_turnover_3m, codes_vocab
     )
     prior_depth_row = prior_depth_mat[bundle.day_idx, bundle.code_id].astype(np.float64)
-    row_pool_arr = _build_row_native_pool_array(bundle.dates, bundle.day_idx, bundle.code_id, codes_vocab, pit_members)
-
-    # F4c：构建基准 ID、Beta 裁剪数组与同期截面市场中价收益 mkt_mid_ret_bp(t -> t+h)
-    _pool_to_bm = {
-        "CSI300": BENCHMARK_IF_300,
-        "CSI500": BENCHMARK_IC_500,
-        "CSI1000": BENCHMARK_IM_1000_2000,
-        "CSI2000": BENCHMARK_IM_1000_2000,
-        "NON_INDEX_LIQUID": BENCHMARK_IM_1000_2000,
-    }
-    _bm_to_int = {BENCHMARK_IF_300: 0, BENCHMARK_IC_500: 1, BENCHMARK_IM_1000_2000: 2}
-    bm_arr = np.asarray([_pool_to_bm.get(str(p), BENCHMARK_IM_1000_2000) for p in row_pool_arr], dtype=object)
-    bm_int_arr = np.asarray([_bm_to_int[str(b)] for b in bm_arr], dtype=np.int8)
+    row_pool_arr, bm_arr, bm_int_arr = _build_row_native_pool_and_benchmark_arrays(
+        bundle.dates, bundle.day_idx, bundle.code_id, codes_vocab, pit_members
+    )
     beta_raw_all = np.asarray(bundle.beta_20d_mkt, dtype=np.float64)
     beta_c_all = np.clip(np.where(np.isfinite(beta_raw_all), beta_raw_all, 1.0), 0.2, 2.5)
 
@@ -1575,17 +1605,21 @@ def _run_market_wave4_engine(
         benchmark_ids=bm_arr,
         intraday_1m_series=intraday_1m_series,
     )
-    # 因果 +5s 大盘特征（严格 avail_ns <= decision_at_ns）
-    if intraday_1m_series and avail_model_hs:
+    # 因果 +5s 大盘特征：仅在唯一 (day_idx, decision_at_ns, bm_int) 市场 bar 上计算再广播回全量行
+    if intraday_1m_series and avail_model_hs and n_rows > 0:
         src0 = "session" if (mkt == "XSHG" and avail_model_hs[0] == "session_end") else avail_model_hs[0]
-        mkt_X_all, mkt_avail_all, _ = _compute_futures_features_and_targets(
+        bar_key_all = day_arr * 1_000_000_000_000_000 + dec_arr_all * 4 + bm_int_arr.astype(np.int64, copy=False)
+        _, uniq_idx, uniq_inv = np.unique(bar_key_all, return_index=True, return_inverse=True)
+        mkt_X_u, mkt_av_u, _ = _compute_futures_features_and_targets(
             dates=bundle.dates,
-            day_idx=day_arr,
-            decision_at_ns=dec_arr_all,
-            exit_at_ns=np.asarray(bundle.exit_data_by_horizon[src0]["exit_at_ns"], dtype=np.int64),
-            benchmark_ids=bm_arr,
+            day_idx=day_arr[uniq_idx],
+            decision_at_ns=dec_arr_all[uniq_idx],
+            exit_at_ns=np.asarray(bundle.exit_data_by_horizon[src0]["exit_at_ns"][uniq_idx], dtype=np.int64),
+            benchmark_ids=bm_arr[uniq_idx],
             intraday_1m_series=intraday_1m_series,
         )
+        mkt_X_all = mkt_X_u[uniq_inv]
+        mkt_avail_all = mkt_av_u[uniq_inv]
     else:
         mkt_X_all = np.zeros((n_rows, 3), dtype=np.float64)
         mkt_avail_all = dec_arr_all.copy()
@@ -1613,6 +1647,7 @@ def _run_market_wave4_engine(
         min_prior_liq_rmb=40_000.0,
     )
 
+    dates_obj = np.asarray(bundle.dates, dtype=object)
     d_to_i = {d: i for i, d in enumerate(bundle.dates)}
     tasks: list[dict[str, Any]] = []
     fold_audits: list[dict[str, Any]] = []
@@ -1700,7 +1735,7 @@ def _run_market_wave4_engine(
                     "val_start": val_start,
                     "b_test": b_test,
                     "purge_d": purge_d,
-                    "val_dates": [bundle.dates[int(di)] for di in day_arr[idx_val]],
+                    "val_dates": dates_obj[day_arr[idx_val]],
                     "h_src": h_src,
                     "ex_c": ex_c,
                     "ex_v": ex_v,
@@ -1817,7 +1852,7 @@ def _run_market_wave4_engine(
             md_cache[(fs_t, h_k)] = None
             md_zero_fb += 1
             continue
-        bar_keys = np.rec.fromarrays([day_arr[tr_idx], dec_arr_all[tr_idx], bm_int_arr[tr_idx]])
+        bar_keys = day_arr[tr_idx] * 1_000_000_000_000_000 + dec_arr_all[tr_idx] * 4 + bm_int_arr[tr_idx].astype(np.int64, copy=False)
         _, uniq_pos = np.unique(bar_keys, return_index=True)
         tr_u = tr_idx[uniq_pos]
         if len(tr_u) < 15:
@@ -1850,6 +1885,13 @@ def _run_market_wave4_engine(
         sd_t = str(tr["side"])
         side_arr_te = np.full(len(idx_te), sd_t, dtype=object)
         beta_te = beta_c_all[idx_te]
+        te_bar_keys = (
+            day_arr[idx_te] * 1_000_000_000_000_000
+            + dec_arr_all[idx_te] * 4
+            + bm_int_arr[idx_te].astype(np.int64, copy=False)
+        )
+        _, u_te_pos, u_te_inv = np.unique(te_bar_keys, return_index=True, return_inverse=True)
+        u_te_rows = idx_te[u_te_pos]
         adj_lcb_map: dict[str, np.ndarray] = {}
         md_out_map: dict[str, dict[str, np.ndarray]] = {}
         for h_k, r_lcb_raw in r_lcb_map.items():
@@ -1857,17 +1899,17 @@ def _run_market_wave4_engine(
             mdh = md_cache.get((fs_t, h_k))
             if mdh is not None:
                 pr = mdh.predict(
-                    mkt_X=mkt_X_all[idx_te],
-                    benchmark_id=bm_arr[idx_te],
-                    mkt_feat_avail_ns=mkt_avail_all[idx_te],
-                    decision_at_ns=dec_arr_all[idx_te],
+                    mkt_X=mkt_X_all[u_te_rows],
+                    benchmark_id=bm_arr[u_te_rows],
+                    mkt_feat_avail_ns=mkt_avail_all[u_te_rows],
+                    decision_at_ns=dec_arr_all[u_te_rows],
                 )
-                mu_h = pr.mkt_drift_bp
-                lcb_h = pr.mkt_drift_lcb_bp
-                ucb_h = pr.mkt_drift_ucb_bp
+                mu_h = pr.mkt_drift_bp[u_te_inv]
+                lcb_h = pr.mkt_drift_lcb_bp[u_te_inv]
+                ucb_h = pr.mkt_drift_ucb_bp[u_te_inv]
                 if len(pr.mkt_drift_se_bp) > 0:
-                    md_se_samples.append(float(np.nanmedian(pr.mkt_drift_se_bp)))
-                    md_abs_mu_max = max(md_abs_mu_max, float(np.nanmax(np.abs(mu_h))))
+                    md_se_samples.append(float(np.nanmedian(pr.mkt_drift_se_bp[u_te_inv])))
+                    md_abs_mu_max = max(md_abs_mu_max, float(np.nanmax(np.abs(pr.mkt_drift_bp))))
                 sym_entry = compute_symmetric_gross_edge_lcb(
                     resid_edge_lcb_bp=r_lcb_h,
                     beta_h=beta_te,
