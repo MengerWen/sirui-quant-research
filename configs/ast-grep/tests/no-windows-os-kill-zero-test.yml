@@ -1,0 +1,18 @@
+id: no-windows-os-kill-zero
+valid:
+  - |
+    import psutil
+    alive = psutil.pid_exists(12345)
+  - |
+    import os, signal
+    os.kill(12345, signal.SIGTERM)
+invalid:
+  - |
+    import os
+    os.kill(pid, 0)
+  - |
+    import os
+    os.kill(
+        12345,
+        0,
+    )

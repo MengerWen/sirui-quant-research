@@ -7,13 +7,66 @@ import argparse
 import json
 import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 import time
-from typing import Sequence
+from typing import Mapping, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lv2_snapshot_workspace/src"))
 from sirui_trading_window import active_monotonic
+
+
+_DEFAULT_QUOTA_THREAD_VARS = (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+)
+
+
+def _child_environ(
+    base_env: Mapping[str, str] | None = None,
+    *,
+    home: Path | None = None,
+) -> dict[str, str]:
+    """Build child env with soft 16-core thread defaults and optional ptracer preload."""
+    env = dict(os.environ if base_env is None else base_env)
+    if not sys.platform.startswith("linux"):
+        return env
+    if env.get("SIRUI_GUARD_THREAD_DEFAULTS", "1") != "0":
+        env.setdefault("OMP_WAIT_POLICY", "PASSIVE")
+        for var in _DEFAULT_QUOTA_THREAD_VARS:
+            env.setdefault(var, "16")
+    if env.get("SIRUI_GUARD_PTRACER", "1") == "0":
+        return env
+    override = env.get("SIRUI_CHRONON_PTRACER_LIB")
+    candidate = (
+        Path(override)
+        if override
+        else (Path.home() if home is None else home)
+        / ".local/share/chronon-profiler/libchronon_ptracer.so"
+    )
+    try:
+        st = os.lstat(candidate)
+    except OSError:
+        return env
+    if not stat.S_ISREG(st.st_mode):
+        return env
+    if st.st_uid != os.getuid():
+        return env
+    if st.st_mode & 0o002:
+        return env
+    if (st.st_mode & 0o020) and st.st_gid != os.getgid():
+        return env
+    preload = env.get("LD_PRELOAD", "")
+    parts = [p for p in preload.split(":") if p]
+    lib_str = str(candidate)
+    if lib_str not in parts:
+        parts.append(lib_str)
+        env["LD_PRELOAD"] = ":".join(parts)
+    return env
 
 
 def _oom_preferred_command(command: list[str]) -> list[str]:
@@ -68,7 +121,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 125
     command_start = active_monotonic()
     raw_start, start_epoch = time.monotonic(), time.time()
-    completed = subprocess.run(_oom_preferred_command(command), check=False)
+    completed = subprocess.run(
+        _oom_preferred_command(command),
+        check=False,
+        env=_child_environ(),
+    )
     raw_end, end_epoch = time.monotonic(), time.time()
     command_end = active_monotonic()
     returncode = _normalise_returncode(completed.returncode)

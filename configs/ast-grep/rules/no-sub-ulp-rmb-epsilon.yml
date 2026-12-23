@@ -14,7 +14,7 @@ rule:
             all:
               - regex: "(?i)(cash|rmb|equity|margin|cons_err|conservation_err)"
               - not:
-                  regex: "(?i)(drag|weight|ratio|share|rate|pct|bp|alpha)"
+                  regex: "(?i)(drag|weight|ratio|share|rate|pct|bp|alpha|nav|unit|norm)"
         - has:
             field: right
             regex: "^1(?:\\.0+)?[eE]-(?:9|1[0-9])$"
@@ -27,7 +27,7 @@ rule:
             all:
               - regex: "(?i)(cash|rmb|equity|margin|cons_err|conservation_err)"
               - not:
-                  regex: "(?i)(drag|weight|ratio|share|rate|pct|bp|alpha)"
+                  regex: "(?i)(drag|weight|ratio|share|rate|pct|bp|alpha|nav|unit|norm)"
             stopBy: end
         - has:
             kind: float

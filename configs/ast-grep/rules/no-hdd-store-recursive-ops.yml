@@ -1,0 +1,19 @@
+id: no-hdd-store-recursive-ops
+language: python
+severity: error
+message: 禁止对 S3FS 挂载路径 hdd-store 调用 shutil.rmtree / os.walk / rglob；请改用原生 MinIO API 与 storage_lifecycle_cli.py。
+note: 遵循 docs/agents/storage-lifecycle.md S3FS 治理红线。
+ignores:
+  - "**/tests/**"
+rule:
+  all:
+    - any:
+        - pattern: shutil.rmtree($ARG)
+        - pattern: shutil.rmtree($ARG, $$$REST)
+        - pattern: os.walk($ARG)
+        - pattern: os.walk($ARG, $$$REST)
+        - pattern: $OBJ.rglob($$$ARGS)
+    - has:
+        stopBy: end
+        kind: string
+        regex: hdd-store

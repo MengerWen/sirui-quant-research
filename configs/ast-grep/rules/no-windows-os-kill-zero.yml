@@ -1,0 +1,10 @@
+id: no-windows-os-kill-zero
+language: python
+severity: warning
+message: 跨平台代码避免使用 os.kill(pid, 0) 探测进程存活（Windows 会异常或发送信号）；请改用 psutil.pid_exists(pid)。
+note: 遵循 AGENTS.md Windows 本地测试规范。
+ignores:
+  - "**/tests/**"
+  - 因子/algobench/src/algobench/ml/resource_scheduler.py
+rule:
+  pattern: os.kill($PID, 0)

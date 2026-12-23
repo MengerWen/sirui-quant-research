@@ -1,0 +1,19 @@
+id: no-hdd-store-recursive-ops
+valid:
+  - |
+    import shutil
+    shutil.rmtree("/tmp/wenjie-task")
+  - |
+    from pathlib import Path
+    list(Path("/tmp/wenjie-task").rglob("*.parquet"))
+invalid:
+  - |
+    import shutil
+    shutil.rmtree("/home/wenjie/hdd-store/outputs/sirui/tmp")
+  - |
+    import os
+    for r, d, f in os.walk("/home/wangly/hdd-store/outputs"):
+        pass
+  - |
+    from pathlib import Path
+    list(Path("/home/wenjie/hdd-store/scratch").rglob("*"))

@@ -1,0 +1,19 @@
+id: no-subprocess-shell-true
+snapshots:
+  "import subprocess\nsubprocess.check_output(\n    \"echo hi\",\n    shell=True,\n    text=True,\n)\n":
+    labels:
+    - source: |-
+        subprocess.check_output(
+            "echo hi",
+            shell=True,
+            text=True,
+        )
+      style: primary
+      start: 18
+      end: 90
+  "import subprocess\nsubprocess.run(\"echo hi\", shell=True)\n":
+    labels:
+    - source: subprocess.run("echo hi", shell=True)
+      style: primary
+      start: 18
+      end: 55

@@ -1,0 +1,19 @@
+id: no-cpp-oversubscribe-or-system
+language: cpp
+severity: error
+message: 禁止在 C++ 中硬编码 omp_set_num_threads >= 17（账户硬锁 16 核）或调用 system()/std::system()（改用无 shell 的 exec/posix_spawn）。
+note: 遵循 AGENT.md 16 核配额与项目安全红线。
+ignores:
+  - "**/tests/**"
+rule:
+  any:
+    - all:
+        - pattern: omp_set_num_threads($N)
+        - has:
+            stopBy: end
+            kind: number_literal
+            regex: "^(1[7-9]|[2-9][0-9]|[1-9][0-9]{2,})$"
+    - kind: call_expression
+      has:
+        field: function
+        regex: "^(::)?(std::)?system$"
