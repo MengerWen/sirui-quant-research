@@ -1,0 +1,41 @@
+id: warn-pyarrow-fork-context
+snapshots:
+  "from pyarrow import parquet as pq\nimport multiprocessing\nctx = multiprocessing.get_context(\n    'fork'\n)\n":
+    labels:
+    - source: |-
+        multiprocessing.get_context(
+            'fork'
+        )
+      style: primary
+      start: 63
+      end: 104
+    - source: from pyarrow import parquet as pq
+      style: secondary
+      start: 0
+      end: 33
+    - source: |
+        from pyarrow import parquet as pq
+        import multiprocessing
+        ctx = multiprocessing.get_context(
+            'fork'
+        )
+      style: secondary
+      start: 0
+      end: 105
+  "import pyarrow as pa\nimport multiprocessing as mp\nctx = mp.get_context(\"fork\")\n":
+    labels:
+    - source: mp.get_context("fork")
+      style: primary
+      start: 56
+      end: 78
+    - source: import pyarrow as pa
+      style: secondary
+      start: 0
+      end: 20
+    - source: |
+        import pyarrow as pa
+        import multiprocessing as mp
+        ctx = mp.get_context("fork")
+      style: secondary
+      start: 0
+      end: 79

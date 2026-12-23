@@ -1,0 +1,17 @@
+id: warn-cuda-autoswitch
+valid:
+  - |
+    device = "cpu"
+  - |
+    def resolve_device(use_gpu: bool):
+        return "cuda" if use_gpu else "cpu"
+invalid:
+  - |
+    import torch
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+  - |
+    import torch
+    if (
+        torch.cuda.is_available()
+    ):
+        pass

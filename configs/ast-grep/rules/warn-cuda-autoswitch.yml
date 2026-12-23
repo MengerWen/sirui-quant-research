@@ -1,0 +1,15 @@
+id: warn-cuda-autoswitch
+language: python
+severity: warning
+message: 不得仅因 torch.cuda.is_available() 为真而自动切换到 GPU；是否启用 GPU 须由资源配置显式决定。
+note: 遵循 docs/agents/server-environment.md CUDA 使用边界。
+ignores:
+  - "**/tests/**"
+  - "**/*cuda*.py"
+  - "**/gpu_execution.py"
+  - "**/audit_server_environment.py"
+  - "**/build_intraday_ml_environment_manifest.py"
+  - "**/autoencoders.py"
+  - "**/stage_runtime.py"
+rule:
+  pattern: torch.cuda.is_available()

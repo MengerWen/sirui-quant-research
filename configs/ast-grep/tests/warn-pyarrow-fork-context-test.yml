@@ -1,0 +1,24 @@
+id: warn-pyarrow-fork-context
+valid:
+  - |
+    import multiprocessing as mp
+    ctx = mp.get_context("fork")
+  - |
+    import pyarrow as pa
+    import multiprocessing as mp
+    ctx = mp.get_context("forkserver")
+  - |
+    import pyarrow.parquet as pq
+    import multiprocessing as mp
+    ctx = mp.get_context("spawn")
+invalid:
+  - |
+    import pyarrow as pa
+    import multiprocessing as mp
+    ctx = mp.get_context("fork")
+  - |
+    from pyarrow import parquet as pq
+    import multiprocessing
+    ctx = multiprocessing.get_context(
+        'fork'
+    )

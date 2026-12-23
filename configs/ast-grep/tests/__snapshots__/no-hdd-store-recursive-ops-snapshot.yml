@@ -1,0 +1,32 @@
+id: no-hdd-store-recursive-ops
+snapshots:
+  "from pathlib import Path\nlist(Path(\"/home/wenjie/hdd-store/scratch\").rglob(\"*\"))\n":
+    labels:
+    - source: Path("/home/wenjie/hdd-store/scratch").rglob("*")
+      style: primary
+      start: 30
+      end: 79
+    - source: "\"/home/wenjie/hdd-store/scratch\""
+      style: secondary
+      start: 35
+      end: 67
+  "import os\nfor r, d, f in os.walk(\"/home/wangly/hdd-store/outputs\"):\n    pass\n":
+    labels:
+    - source: os.walk("/home/wangly/hdd-store/outputs")
+      style: primary
+      start: 25
+      end: 66
+    - source: "\"/home/wangly/hdd-store/outputs\""
+      style: secondary
+      start: 33
+      end: 65
+  "import shutil\nshutil.rmtree(\"/home/wenjie/hdd-store/outputs/sirui/tmp\")\n":
+    labels:
+    - source: shutil.rmtree("/home/wenjie/hdd-store/outputs/sirui/tmp")
+      style: primary
+      start: 14
+      end: 71
+    - source: "\"/home/wenjie/hdd-store/outputs/sirui/tmp\""
+      style: secondary
+      start: 28
+      end: 70

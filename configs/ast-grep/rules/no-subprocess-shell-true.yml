@@ -1,0 +1,12 @@
+id: no-subprocess-shell-true
+language: python
+severity: error
+message: 禁止在 subprocess 调用中使用 shell=True；请改用参数列表传参并避免命令注入风险。
+note: 遵循 scripts/run_guarded.py 与项目安全红线。
+ignores:
+  - "**/tests/**"
+rule:
+  any:
+    - pattern: subprocess.$FN($$$ARGS, shell=True, $$$REST)
+    - pattern: subprocess.$FN($$$ARGS, shell=True)
+    - pattern: subprocess.$FN(shell=True, $$$REST)

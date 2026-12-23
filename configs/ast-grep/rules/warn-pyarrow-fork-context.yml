@@ -1,0 +1,23 @@
+id: warn-pyarrow-fork-context
+language: python
+severity: warning
+message: 同模块导入了 pyarrow 且调用 get_context("fork")，若 PyArrow C++ 线程池或 jemalloc 持锁时 fork 会导致子进程死锁；请改用 spawn 或 forkserver。
+note: 依据 2026-12-23 波次 2 wangly 死锁 28 分钟实测事故。
+ignores:
+  - "**/tests/**"
+rule:
+  all:
+    - pattern: $MP.get_context($CTX)
+    - inside:
+        kind: module
+        stopBy: end
+        has:
+          any:
+            - pattern: import pyarrow
+            - pattern: import pyarrow as $_
+            - pattern: from pyarrow import $$$
+            - pattern: from pyarrow.$_ import $$$
+          stopBy: end
+constraints:
+  CTX:
+    regex: "^[\"']fork[\"']$"
