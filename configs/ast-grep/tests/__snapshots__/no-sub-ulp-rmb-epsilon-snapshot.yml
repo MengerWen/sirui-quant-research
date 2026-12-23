@@ -42,3 +42,17 @@ snapshots:
       style: secondary
       start: 13
       end: 18
+  "if cons_err > 1e-9:\n    raise RuntimeError(\"boom\")\n":
+    labels:
+    - source: cons_err > 1e-9
+      style: primary
+      start: 3
+      end: 18
+    - source: cons_err
+      style: secondary
+      start: 3
+      end: 11
+    - source: "1e-9"
+      style: secondary
+      start: 14
+      end: 18

@@ -1,0 +1,14 @@
+id: no-research-fork-context
+snapshots:
+  "import multiprocessing\nctx = multiprocessing.get_context('fork')\n":
+    labels:
+    - source: multiprocessing.get_context('fork')
+      style: primary
+      start: 29
+      end: 64
+  "import multiprocessing as mp\nctx = mp.get_context(\"fork\")\n":
+    labels:
+    - source: mp.get_context("fork")
+      style: primary
+      start: 35
+      end: 57

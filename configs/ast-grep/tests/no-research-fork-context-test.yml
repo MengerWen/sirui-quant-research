@@ -1,0 +1,15 @@
+id: no-research-fork-context
+valid:
+  - |
+    import multiprocessing as mp
+    ctx = mp.get_context("forkserver")
+  - |
+    import multiprocessing as mp
+    ctx = mp.get_context("spawn")
+invalid:
+  - |
+    import multiprocessing as mp
+    ctx = mp.get_context("fork")
+  - |
+    import multiprocessing
+    ctx = multiprocessing.get_context('fork')

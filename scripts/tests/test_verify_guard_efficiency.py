@@ -220,3 +220,89 @@ def test_compliant_4x4_and_exemptions_pass(tmp_path: Path) -> None:
         "--threads-per-worker", "24",
         "--projected-full-wall-seconds", "1800",
     ]) == 2
+
+
+def test_step4a_copy_amplification_oom_projection_blocked() -> None:
+    guard = _guard_payload(
+        wall_seconds=959.4,
+        cpu_usage_seconds=959.4 * 8.0,
+        cpu_system_seconds=600.0,
+        average_effective_cores=8.0,
+    )
+    guard["resource_usage"]["memory_peak_bytes"] = 34_668_838_912
+    rep = vge.verify_guard_efficiency(
+        guard,
+        workers=4,
+        threads_per_worker=4,
+        projected_full_wall_seconds=3600.0,
+        has_stage_checkpoint=True,
+        watch_max_hours=4.0,
+        gate_memory_units=117.0,
+        full_memory_units=425.0,
+    )
+    assert rep["passed"] is False
+    assert "projected_memory_peak_exceeded" in _codes(rep)
+    assert rep["metrics"]["projected_memory_peak_bytes"] > 85.0 * (1024.0 ** 3)
+
+
+def test_swap_and_cgroup_oom_events_blocked() -> None:
+    guard = _guard_payload(
+        wall_seconds=200.0,
+        cpu_usage_seconds=1600.0,
+        cpu_system_seconds=100.0,
+        average_effective_cores=8.0,
+    )
+    guard["resource_usage"]["swap_peak_bytes"] = 4096
+    guard["scope"] = {"events_delta": {"max": 1, "oom": 0, "oom_kill": 1, "oom_group_kill": 0}}
+    rep = vge.verify_guard_efficiency(
+        guard,
+        workers=4,
+        threads_per_worker=4,
+        projected_full_wall_seconds=1200.0,
+        has_stage_checkpoint=True,
+        watch_max_hours=2.0,
+    )
+    assert rep["passed"] is False
+    codes = _codes(rep)
+    assert "swap_peak_nonzero" in codes
+    assert "cgroup_oom_or_max_event" in codes
+
+
+def test_bounded_io_load_deduction_and_excessive_serial_io_guard() -> None:
+    # 串行 I/O 占 25%（<= 35%），扣除后纯计算有效核 = (1100 - 50) / (200 - 50) = 7.0 >= 6.0，放行
+    ok_guard = _guard_payload(
+        wall_seconds=200.0,
+        cpu_usage_seconds=1100.0,
+        cpu_system_seconds=80.0,
+        average_effective_cores=5.5,
+    )
+    rep_ok = vge.verify_guard_efficiency(
+        ok_guard,
+        workers=4,
+        threads_per_worker=4,
+        projected_full_wall_seconds=1800.0,
+        has_stage_checkpoint=True,
+        watch_max_hours=2.0,
+        io_load_seconds=50.0,
+    )
+    assert rep_ok["passed"] is True, rep_ok
+    assert rep_ok["metrics"]["compute_effective_cores"] == 7.0
+
+    # 串行 I/O 占 50%（> 35%），即使纯计算阶段高核数也须拦截
+    bad_guard = _guard_payload(
+        wall_seconds=200.0,
+        cpu_usage_seconds=1000.0,
+        cpu_system_seconds=80.0,
+        average_effective_cores=5.0,
+    )
+    rep_bad = vge.verify_guard_efficiency(
+        bad_guard,
+        workers=4,
+        threads_per_worker=4,
+        projected_full_wall_seconds=1800.0,
+        has_stage_checkpoint=True,
+        watch_max_hours=2.0,
+        io_load_seconds=100.0,
+    )
+    assert rep_bad["passed"] is False
+    assert "excessive_serial_io_share" in _codes(rep_bad)
