@@ -22,6 +22,7 @@
 - 新写或修改取数、回放、拟合、调度代码或接入 Doris 网关前，执行 [开发前评核与 Doris 共同方式](docs/agents/compute-preflight-and-doris.md)（先做函数级复用清单，16 核/100G 预算设计，正确性与端到端效率共同验收）。
 - 启动、续跑或接管长期定参、因子生产、训练和批处理前，逐项执行 [正式运行前验收、内存准入与断点恢复](docs/agents/long-run-memory-recovery.md) 与 [存储规约容量核对](docs/agents/storage-lifecycle.md#容量核对与断点状态)。
 - 设定提速目标、估算全期墙钟工期或缩减准备/验收检查时，执行 [速度门与比例原则](docs/agents/speed-gate-and-proportionality.md)（目标是全期墙钟，单日耗时只作诊断）。总路由见 [compute-efficiency.md](docs/agents/compute-efficiency.md)。
+- 诊断性能瓶颈、核对 Python↔C++ 热点、排查卡顿长尾任务时，使用双机已部署的 `chronon-aid`（`scripts/chronon_workflow.py`），细则见 [C++ 迁移规约](docs/agents/cpp-migration.md#chronon-混合栈剖析与线上热诊断)。
 
 ## Windows 本地测试
 

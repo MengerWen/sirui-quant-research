@@ -36,6 +36,8 @@ Python 3.14 的清华 PyPI `torch` Linux wheel 是 CUDA 13 build，并声明 CUD
 - `SIRUI_OUTPUT_ROOT`：默认 `$HOME/hdd-store/outputs/sirui`，保存持久结果与运行证据。
 - `SIRUI_SCRATCH_ROOT`：默认 `$HOME/hdd-store/scratch/sirui`，保存有恢复用途的持久中间数据。
 
+用户级剖析工具隔离部署在 `~/.local/bin/{chronon,chronon-aid}` 与 `~/.local/share/chronon-profiler/{libchronon_ptracer.so,site-packages}`，独立于 `requirements/server-py314.lock` 及 `/tmp` 锁环境。`scripts/_guard_sentinel.py` 在 `libchronon_ptracer.so` 通过属主与权限校验后自动注入 `LD_PRELOAD` 以支持同 UID `--pid`/`--subprocesses` 热诊断（不改变跨用户隔离；设 `SIRUI_GUARD_PTRACER=0` 可关闭）。
+
 账户配额、程序内存预算与 guard 限额含义不同；并发应按该账户所有任务的实际占用设计，不能按整机资源设置。混合阶段默认 2 路取数 × 4 解析线程 + 8 单线程计算进程 = 16 核，覆盖内部线程及显式配置；超配时入口拒绝激活。纯计算另按实际预算配置。MinIO 原生入口统一使用 `quota`（wenjie）与 `sirui-wangly`（wangly），旧 `usage` 只作为历史引用别名。
 
 真实凭据由 `mysql_config_editor` 维护在服务器用户目录的登录配置中，不写入 Git。`RQDATAC_CONF` 同样只从仓库外、权限为 `600` 的文件载入；`wenjie` 使用获准的原生路径 `/home/wenjie/.rqdatac_conf.sh`，仅在该账户内使用前核对属主与 `600` 权限，不输出凭据、不复制出机。服务器尚未建立 `l2` 登录项时，由本人在服务器终端交互式设置（主机名和密码不要写入脚本或聊天记录）：
