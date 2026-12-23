@@ -80,6 +80,35 @@ _CALIBRATION_DIAG_KEYS: tuple[str, ...] = (
     "early_fill_opportunity_bp",
     "f5_lock_rate",
 )
+_TICKET_BUCKET_ANCHORS: tuple[tuple[float, str], ...] = (
+    (20_000.0, "20k"),
+    (30_000.0, "30k"),
+    (50_000.0, "50k"),
+    (100_000.0, "100k"),
+)
+CALIBRATED_EXIT_HORIZONS: tuple[str, ...] = ("5m", "15m", "30m", "60m", "session_end")
+DIAGNOSTIC_HORIZON_FALLBACK_MAP: dict[str, str] = {"3m": "5m"}
+DEFAULT_3M_SE_FLOOR_BP = 1.0
+
+
+def resolve_ticket_bucket_label(order_rmb: float) -> str:
+    """将正名义金额映射到最近的 {20k, 30k, 50k, 100k} 分档标签。"""
+    val = float(order_rmb)
+    if not (math.isfinite(val) and val > 0.0):
+        raise ValueError(f"order_rmb 必须为有限正数: {order_rmb!r}")
+    return min(_TICKET_BUCKET_ANCHORS, key=lambda pair: abs(val - pair[0]))[1]
+
+
+def resolve_calibration_horizon(horizon: str) -> tuple[str, bool]:
+    """返回 (查表期限键, 是否触发 3m->5m 诊断回退)。"""
+    h = str(horizon).strip()
+    if h in DIAGNOSTIC_HORIZON_FALLBACK_MAP:
+        return DIAGNOSTIC_HORIZON_FALLBACK_MAP[h], True
+    if h in CALIBRATED_EXIT_HORIZONS:
+        return h, False
+    raise ValueError(
+        f"未知平仓期限 {horizon!r}；支持 {list(CALIBRATED_EXIT_HORIZONS)} 及诊断回退 {list(DIAGNOSTIC_HORIZON_FALLBACK_MAP)}"
+    )
 
 MANDATORY_UNIVERSE_SLICES: tuple[str, ...] = (
     "CSI300",
@@ -395,7 +424,15 @@ def _shrink_joint_cells(
 
 
 class _TrackBCalibrationJsonCostModel:
-    """读取轨 B conditional_exit_calibration.v1 标定表 JSON 的联合条件成本模型。"""
+    """读取轨 B conditional_exit_calibration.v1 标定表 JSON 的联合条件成本模型。
+
+    平仓 m_T 锚定成本严格按沪深/板块隔离的五级保守收缩链查表：
+      cells_by_board_ticket_horizon (480) -> cells_by_board_ticket (96) ->
+      cells_by_key (24) -> fallback_by_side_bin (6) -> global_by_bin (3)。
+    硬不变量 5：禁止读取混市场的 cells_by_slice_ticket_horizon 作为主表。
+    开仓扫单成本绑定冻结 book.json 20 组 {exchange}.{board}.{pool} 曲线，
+    同板块内精确区分 CSI300 与 CSI2000 的开仓深度和半价差。
+    """
 
     def __init__(
         self,
@@ -404,6 +441,7 @@ class _TrackBCalibrationJsonCostModel:
         entry_cost_model: LegacyV2FlatTakerCostModel | None = None,
         fee_bp: float = FEE_BP,
         tick_size_rmb: float = 0.01,
+        diagnostic_3m_se_floor_bp: float = DEFAULT_3M_SE_FLOOR_BP,
         enforce_warmup_firewall: bool = True,
         warmup_cutoff_date: str = WARMUP_CUTOFF_DATE,
     ) -> None:
@@ -446,14 +484,21 @@ class _TrackBCalibrationJsonCostModel:
         ci_z = float(cal_doc.get("ci_z", 1.6448536269514722))
         if not (math.isfinite(ci_z) and ci_z > 0.0):
             raise ValueError(f"ci_z 必须为有限正数: {ci_z!r}")
+        se_floor_3m = float(diagnostic_3m_se_floor_bp)
+        if not (math.isfinite(se_floor_3m) and se_floor_3m >= 0.0):
+            raise ValueError(f"diagnostic_3m_se_floor_bp 必须为有限非负数: {diagnostic_3m_se_floor_bp!r}")
 
         raw_global = cal_doc.get("global_by_bin")
         if not isinstance(raw_global, Mapping) or not raw_global:
             raise ValueError("轨 B 标定表缺少非空 global_by_bin")
+        raw_bth = cal_doc.get("cells_by_board_ticket_horizon", {})
+        raw_bt = cal_doc.get("cells_by_board_ticket", {})
         raw_cells = cal_doc.get("cells_by_key", {})
         raw_fallback = cal_doc.get("fallback_by_side_bin", {})
-        if not isinstance(raw_cells, Mapping) or not isinstance(raw_fallback, Mapping):
-            raise ValueError("cells_by_key / fallback_by_side_bin 必须为映射对象")
+        if any(not isinstance(m, Mapping) for m in (raw_bth, raw_bt, raw_cells, raw_fallback)):
+            raise ValueError(
+                "cells_by_board_ticket_horizon / cells_by_board_ticket / cells_by_key / fallback_by_side_bin 必须为映射对象"
+            )
 
         self.schema = schema
         self.source_mode = str(cal_doc.get("source_mode", "unknown"))
@@ -466,8 +511,18 @@ class _TrackBCalibrationJsonCostModel:
         self.min_bin_obs = int(min_obs_raw)
         self.fee_bp = float(fee_bp)
         self.tick_size_rmb = float(tick_size_rmb)
+        self.diagnostic_3m_se_floor_bp = se_floor_3m
         self._entry_model = entry_cost_model
 
+        # 刻意不加载混市场的 cells_by_slice_ticket_horizon，严守沪深及 10%/20% 板块物理隔离
+        self.cells_by_board_ticket_horizon: dict[str, dict[str, Any]] = {
+            str(k): _validate_calibration_cell(v, cell_label=f"cells_by_board_ticket_horizon.{k}")
+            for k, v in raw_bth.items()
+        }
+        self.cells_by_board_ticket: dict[str, dict[str, Any]] = {
+            str(k): _validate_calibration_cell(v, cell_label=f"cells_by_board_ticket.{k}")
+            for k, v in raw_bt.items()
+        }
         self.cells_by_key: dict[str, dict[str, Any]] = {
             str(k): _validate_calibration_cell(v, cell_label=f"cells_by_key.{k}")
             for k, v in raw_cells.items()
@@ -492,9 +547,21 @@ class _TrackBCalibrationJsonCostModel:
             "drift_bin_edges": list(self.drift_bin_edges),
             "ci_z": self.ci_z,
             "min_bin_obs": self.min_bin_obs,
+            "n_cells_board_ticket_horizon": len(self.cells_by_board_ticket_horizon),
+            "n_cells_board_ticket": len(self.cells_by_board_ticket),
             "n_cells": len(self.cells_by_key),
             "n_fallback_side_bins": len(self.fallback_by_side_bin),
             "n_global_bins": len(self.global_by_bin),
+            "ignored_mixed_market_slice_table": True,
+            "lookup_hierarchy": [
+                "cells_by_board_ticket_horizon",
+                "cells_by_board_ticket",
+                "cells_by_key",
+                "fallback_by_side_bin",
+                "global_by_bin",
+            ],
+            "diagnostic_3m_fallback_horizon": "5m",
+            "diagnostic_3m_se_floor_bp": self.diagnostic_3m_se_floor_bp,
             "r7_falsification_audit": self.r7_falsification_audit,
             "entry_cost_source": (
                 "legacy_v2_book_json" if entry_cost_model is not None else "spread_tick_floor_with_depth_cap"
@@ -508,57 +575,114 @@ class _TrackBCalibrationJsonCostModel:
         *,
         market_code: str,
         kernel_board: str,
+        ticket_bucket: str,
+        horizon: str,
         side: str,
         signed_exit_drift_bp: float,
-    ) -> tuple[str, dict[str, Any], str, float]:
+    ) -> tuple[str, dict[str, Any], str, float, str, bool, str]:
         drift_bin = _classify_drift_bin(signed_exit_drift_bp, self.drift_bin_edges)
-        cell_l0 = self.cells_by_key.get(f"{market_code}.{kernel_board}.{side}.{drift_bin}")
-        cell_l1 = self.fallback_by_side_bin.get(f"{side}.{drift_bin}")
-        cell_l2 = self.global_by_bin.get(drift_bin)
+        eff_horizon, from_3m = resolve_calibration_horizon(horizon)
 
-        if cell_l2 is not None:
-            l2_supported = int(cell_l2["n_obs"]) >= self.min_bin_obs
-            global_cell = dict(cell_l2)
-            if not l2_supported:
-                global_cell["recommended_exit_mode"] = "taker_immediate"
-            l2_level = "global_by_bin" if l2_supported else "global_sparse_taker"
+        key_bth = f"{market_code}.{kernel_board}.{ticket_bucket}.{eff_horizon}.{side}.{drift_bin}"
+        key_bt = f"{market_code}.{kernel_board}.{ticket_bucket}.{side}.{drift_bin}"
+        key_board = f"{market_code}.{kernel_board}.{side}.{drift_bin}"
+        key_sb = f"{side}.{drift_bin}"
+
+        cell_bth = self.cells_by_board_ticket_horizon.get(key_bth)
+        cell_bt = self.cells_by_board_ticket.get(key_bt)
+        cell_board = self.cells_by_key.get(key_board)
+        cell_sb = self.fallback_by_side_bin.get(key_sb)
+        cell_global = self.global_by_bin.get(drift_bin)
+
+        # L4: global_by_bin
+        if cell_global is not None:
+            sup_l4 = int(cell_global["n_obs"]) >= self.min_bin_obs
+            res_l4 = dict(cell_global)
+            if not sup_l4:
+                res_l4["recommended_exit_mode"] = "taker_immediate"
+            lvl_l4 = "global_by_bin" if sup_l4 else "global_sparse_taker"
+            key_l4 = f"global_by_bin.{drift_bin}"
         else:
-            worst = max(self.global_by_bin.values(), key=lambda c: float(c["taker_cost_ucb_bp"]))
-            global_cell = dict(worst)
-            global_cell["recommended_exit_mode"] = "taker_immediate"
-            l2_supported = False
-            l2_level = "global_worst_taker"
-
-        if cell_l1 is not None and int(cell_l1["n_obs"]) >= self.min_bin_obs:
-            side_bin_cell = dict(cell_l1)
-            l1_supported = True
-            l1_level = "fallback_by_side_bin"
-            l1_weight = 1.0
-        elif cell_l1 is not None and int(cell_l1["n_obs"]) > 0:
-            w1 = float(cell_l1["n_obs"]) / float(self.min_bin_obs)
-            side_bin_cell = _shrink_joint_cells(
-                cell_l1, global_cell, weight=w1, ci_z=self.ci_z, parent_supported=l2_supported,
+            worst_key, worst_val = max(
+                self.global_by_bin.items(), key=lambda kv: float(kv[1]["taker_cost_ucb_bp"])
             )
-            l1_supported = l2_supported
-            l1_level = "shrunk_side_bin_to_global"
-            l1_weight = w1
+            res_l4 = dict(worst_val)
+            res_l4["recommended_exit_mode"] = "taker_immediate"
+            sup_l4 = False
+            lvl_l4 = "global_worst_taker"
+            key_l4 = f"global_by_bin.{worst_key}"
+
+        # L3: fallback_by_side_bin
+        if cell_sb is not None and int(cell_sb["n_obs"]) >= self.min_bin_obs:
+            res_l3, sup_l3, lvl_l3, w_l3, key_l3 = dict(cell_sb), True, "fallback_by_side_bin", 1.0, key_sb
+        elif cell_sb is not None and int(cell_sb["n_obs"]) > 0:
+            w_l3 = float(cell_sb["n_obs"]) / float(self.min_bin_obs)
+            res_l3 = _shrink_joint_cells(cell_sb, res_l4, weight=w_l3, ci_z=self.ci_z, parent_supported=sup_l4)
+            sup_l3, lvl_l3, key_l3 = sup_l4, "shrunk_side_bin_to_global", key_sb
         else:
-            side_bin_cell = global_cell
-            l1_supported = l2_supported
-            l1_level = l2_level
-            l1_weight = 0.0
+            res_l3, sup_l3, lvl_l3, w_l3, key_l3 = res_l4, sup_l4, lvl_l4, 0.0, key_l4
 
-        if cell_l0 is not None and int(cell_l0["n_obs"]) >= self.min_bin_obs:
-            return drift_bin, dict(cell_l0), "exact_cell", 1.0
-        if cell_l0 is not None and int(cell_l0["n_obs"]) > 0:
-            w0 = float(cell_l0["n_obs"]) / float(self.min_bin_obs)
-            shrunk = _shrink_joint_cells(
-                cell_l0, side_bin_cell, weight=w0, ci_z=self.ci_z, parent_supported=l1_supported,
+        # L2: cells_by_key ({market}.{board}.{side}.{drift_bin})
+        if cell_board is not None and int(cell_board["n_obs"]) >= self.min_bin_obs:
+            res_l2, sup_l2, lvl_l2, w_l2, key_l2 = dict(cell_board), True, "exact_cell", 1.0, key_board
+        elif cell_board is not None and int(cell_board["n_obs"]) > 0:
+            w_l2 = float(cell_board["n_obs"]) / float(self.min_bin_obs)
+            res_l2 = _shrink_joint_cells(cell_board, res_l3, weight=w_l2, ci_z=self.ci_z, parent_supported=sup_l3)
+            sup_l2 = sup_l3
+            lvl_l2 = "shrunk_cell_to_side_bin" if cell_sb is not None else "shrunk_cell_to_global"
+            key_l2 = key_board
+        else:
+            res_l2, sup_l2, lvl_l2, w_l2, key_l2 = res_l3, sup_l3, lvl_l3, (w_l3 if lvl_l3 == "shrunk_side_bin_to_global" else 0.0), key_l3
+
+        # L1: cells_by_board_ticket ({market}.{board}.{ticket}.{side}.{drift_bin})
+        if cell_bt is not None and int(cell_bt["n_obs"]) >= self.min_bin_obs:
+            res_l1, sup_l1, lvl_l1, w_l1, key_l1 = dict(cell_bt), True, "exact_board_ticket", 1.0, key_bt
+        elif cell_bt is not None and int(cell_bt["n_obs"]) > 0:
+            w_l1 = float(cell_bt["n_obs"]) / float(self.min_bin_obs)
+            res_l1 = _shrink_joint_cells(cell_bt, res_l2, weight=w_l1, ci_z=self.ci_z, parent_supported=sup_l2)
+            sup_l1 = sup_l2
+            lvl_l1 = "shrunk_board_ticket_to_cell" if cell_board is not None else "shrunk_board_ticket_to_parent"
+            key_l1 = key_bt
+        else:
+            res_l1, sup_l1, lvl_l1, w_l1, key_l1 = res_l2, sup_l2, lvl_l2, w_l2, key_l2
+
+        # L0: cells_by_board_ticket_horizon ({market}.{board}.{ticket}.{horizon}.{side}.{drift_bin})
+        if cell_bth is not None and int(cell_bth["n_obs"]) >= self.min_bin_obs:
+            res_out, lvl_out, w_out, key_out = dict(cell_bth), "exact_board_ticket_horizon", 1.0, key_bth
+        elif cell_bth is not None and int(cell_bth["n_obs"]) > 0:
+            w_out = float(cell_bth["n_obs"]) / float(self.min_bin_obs)
+            res_out = _shrink_joint_cells(cell_bth, res_l1, weight=w_out, ci_z=self.ci_z, parent_supported=sup_l1)
+            lvl_out = (
+                "shrunk_board_ticket_horizon_to_board_ticket"
+                if cell_bt is not None
+                else "shrunk_board_ticket_horizon_to_parent"
             )
-            lvl = "shrunk_cell_to_side_bin" if cell_l1 is not None else "shrunk_cell_to_global"
-            return drift_bin, shrunk, lvl, w0
-        out_weight = l1_weight if l1_level == "shrunk_side_bin_to_global" else 0.0
-        return drift_bin, side_bin_cell, l1_level, out_weight
+            key_out = key_bth
+        else:
+            res_out, lvl_out, w_out, key_out = dict(res_l1), lvl_l1, w_l1, key_l1
+
+        # 3m 诊断期限回退至 5m 并保留保守 SE 地板，再重评事前挂单/吃单模式
+        if from_3m:
+            for prefix in ("maker", "taker"):
+                mu = float(res_out[f"{prefix}_expected_cost_bp"])
+                parent_se = max(
+                    float(res_l1[f"{prefix}_cost_se_bp"]),
+                    float(res_l2[f"{prefix}_cost_se_bp"]),
+                    float(res_l4[f"{prefix}_cost_se_bp"]),
+                )
+                eff_se = max(float(res_out[f"{prefix}_cost_se_bp"]), parent_se, self.diagnostic_3m_se_floor_bp)
+                res_out[f"{prefix}_cost_se_bp"] = eff_se
+                res_out[f"{prefix}_cost_ucb_bp"] = max(float(res_out[f"{prefix}_cost_ucb_bp"]), mu + self.ci_z * eff_se, mu)
+                res_out[f"{prefix}_cost_lcb_bp"] = min(float(res_out[f"{prefix}_cost_lcb_bp"]), mu - self.ci_z * eff_se, mu)
+            use_maker = (
+                (res_out["maker_expected_cost_bp"] < res_out["taker_expected_cost_bp"])
+                and (res_out["maker_cost_ucb_bp"] <= res_out["taker_cost_ucb_bp"])
+                and (res_out.get("recommended_exit_mode") == "maker_then_sweep")
+            )
+            res_out["recommended_exit_mode"] = "maker_then_sweep" if use_maker else "taker_immediate"
+            lvl_out = f"{lvl_out}_3m_to_5m"
+
+        return drift_bin, res_out, lvl_out, float(w_out), eff_horizon, from_3m, key_out
 
     def _estimate_entry_cost_bp(
         self,
@@ -572,7 +696,7 @@ class _TrackBCalibrationJsonCostModel:
         pre_mid: float,
         spread_bp: float,
         l2_depth_rmb: float,
-    ) -> float:
+    ) -> tuple[float, str]:
         if self._entry_model is not None:
             ps = str(pool_slice).strip().upper()
             bin_idx = self._entry_model.slot_to_bin[
@@ -586,24 +710,29 @@ class _TrackBCalibrationJsonCostModel:
                 cand_pools = NATIVE_POOL_SLICES
             else:
                 raise ValueError(f"未知 pool_slice: {pool_slice!r}")
-            impacts = [
-                self._entry_model.interpolate_one_way_impact_bp(
-                    group_key=map_slice_to_book_json_group(market_code, kernel_board, cp),
+            best_imp = -1.0
+            best_key = ""
+            for cp in cand_pools:
+                gk = map_slice_to_book_json_group(market_code, kernel_board, cp)
+                imp = self._entry_model.interpolate_one_way_impact_bp(
+                    group_key=gk,
                     side=side,
                     bin_idx=bin_idx,
                     order_rmb=order_rmb,
                     pre_mid=pre_mid,
                     spread_bp=spread_bp,
+                    l2_depth_rmb=l2_depth_rmb,
                 )
-                for cp in cand_pools
-            ]
-            return float(max(impacts))
+                if imp > best_imp:
+                    best_imp = imp
+                    best_key = gk
+            return float(best_imp), best_key
 
         tick_floor_hs = 0.5 * self.tick_size_rmb / max(float(pre_mid), 0.1) * 1e4
         obs_hs = max(0.5 * max(float(spread_bp), 0.0), tick_floor_hs)
         if math.isfinite(l2_depth_rmb) and l2_depth_rmb > 0.0 and float(order_rmb) > 0.25 * float(l2_depth_rmb):
-            return float(obs_hs * (float(order_rmb) / (0.25 * float(l2_depth_rmb))))
-        return float(obs_hs)
+            return float(obs_hs * (float(order_rmb) / (0.25 * float(l2_depth_rmb)))), "spread_tick_floor_with_depth_cap"
+        return float(obs_hs), "spread_tick_floor_with_depth_cap"
 
     def estimate(
         self,
@@ -625,9 +754,10 @@ class _TrackBCalibrationJsonCostModel:
         if s_norm is None:
             raise ValueError(f"非法方向取值: {side!r}")
         m_code, k_board = _normalize_market_board(market, board)
+        ticket_bucket = resolve_ticket_bucket_label(float(order_rmb))
         signed_exit_drift_bp = _exit_side_sign(s_norm) * float(checked["pred_drift_bp"])
 
-        entry_cost_bp = self._estimate_entry_cost_bp(
+        entry_cost_bp, entry_group_key = self._estimate_entry_cost_bp(
             market_code=m_code,
             kernel_board=k_board,
             pool_slice=pool_slice,
@@ -638,9 +768,11 @@ class _TrackBCalibrationJsonCostModel:
             spread_bp=float(spread_bp),
             l2_depth_rmb=float(l2_depth_rmb),
         )
-        drift_bin, cell, fb_level, shrink_w = self._lookup_joint_cell(
+        drift_bin, cell, fb_level, shrink_w, eff_horizon, from_3m, cell_key = self._lookup_joint_cell(
             market_code=m_code,
             kernel_board=k_board,
+            ticket_bucket=ticket_bucket,
+            horizon=str(horizon),
             side=s_norm,
             signed_exit_drift_bp=signed_exit_drift_bp,
         )
@@ -665,6 +797,7 @@ class _TrackBCalibrationJsonCostModel:
         total_ucb_bp = entry_cost_bp + exit_ucb + self.fee_bp
         return {
             "entry_cost_bp": float(entry_cost_bp),
+            "entry_book_group_key": entry_group_key,
             "exit_expected_cost_bp": float(exit_exp),
             "exit_cost_lcb_bp": float(exit_lcb),
             "exit_cost_ucb_bp": float(exit_ucb),
@@ -675,6 +808,11 @@ class _TrackBCalibrationJsonCostModel:
             "total_roundtrip_cost_bp": float(total_bp),
             "total_roundtrip_cost_ucb_bp": float(total_ucb_bp),
             "lot_rejected": False,
+            "ticket_bucket": ticket_bucket,
+            "requested_horizon": str(horizon).strip(),
+            "calibration_horizon_used": eff_horizon,
+            "horizon_fallback_applied": bool(from_3m),
+            "calibration_cell_key": cell_key,
             "drift_bin": drift_bin,
             "calibration_fallback_level": fb_level,
             "calibration_shrinkage_weight": float(shrink_w),
@@ -745,6 +883,11 @@ def evaluate_conditional_cost(
     }
     if "calibration_fallback_level" in resp:
         out["calibration_fallback_level"] = str(resp["calibration_fallback_level"])
+    for opt_k in ("ticket_bucket", "calibration_horizon_used"):
+        if opt_k in resp:
+            out[opt_k] = str(resp[opt_k])
+    if "horizon_fallback_applied" in resp:
+        out["horizon_fallback_applied"] = bool(resp["horizon_fallback_applied"])
     return out
 
 
@@ -779,6 +922,7 @@ class TrackBConditionalCostAdapter:
         entry_cost_model: LegacyV2FlatTakerCostModel | None = None,
         fee_bp: float = FEE_BP,
         tick_size_rmb: float = 0.01,
+        diagnostic_3m_se_floor_bp: float = DEFAULT_3M_SE_FLOOR_BP,
         enforce_warmup_firewall: bool = True,
         warmup_cutoff_date: str = WARMUP_CUTOFF_DATE,
     ) -> TrackBConditionalCostAdapter:
@@ -794,6 +938,7 @@ class TrackBConditionalCostAdapter:
             entry_cost_model=eff_entry,
             fee_bp=fee_bp,
             tick_size_rmb=tick_size_rmb,
+            diagnostic_3m_se_floor_bp=diagnostic_3m_se_floor_bp,
             enforce_warmup_firewall=enforce_warmup_firewall,
             warmup_cutoff_date=warmup_cutoff_date,
         )
@@ -863,6 +1008,7 @@ class LegacyV2FlatTakerCostModel:
         self.slot_to_bin = self._map_default_slots(cutoffs)
         self._half_spread: dict[str, np.ndarray] = {}
         self._impact: dict[tuple[str, str], np.ndarray] = {}  # (group, side) -> shape (n_bins, n_q)
+        self._extra_sweep: dict[tuple[str, str], np.ndarray] = {}  # (group, side) -> 相对 half_spread 附加扫单冲击
 
         groups = book_doc.get("groups", {})
         if not groups:
@@ -873,39 +1019,45 @@ class LegacyV2FlatTakerCostModel:
             cmap = {c: i for i, c in enumerate(cols)}
             if "book.half_spread" in cmap and "book.valid" in cmap:
                 bv = vals[:, cmap["book.valid"]]
+                hs_raw = vals[:, cmap["book.half_spread"]]
                 hs = np.divide(
-                    vals[:, cmap["book.half_spread"]],
+                    hs_raw,
                     bv * self.scale,
                     out=np.full(self.n_bins, np.nan),
-                    where=bv > 0,
+                    where=(bv > 0) & (hs_raw > 0),
                 )
             else:
                 hs = vals[:, cmap["book.half_spread_bp"]]
-            self._half_spread[g_key] = self._ffill_bfill(hs, default=5.0)
+            hs_filled = self._ffill_bfill(hs, default=5.0)
+            self._half_spread[g_key] = hs_filled
             for side in ("buy", "sell"):
                 mat = np.full((self.n_bins, len(self.q_yuan)), np.nan, dtype=np.float64)
                 for q_i, q_val in enumerate(self.q_yuan.tolist()):
                     if f"{side}.cost.{q_i}" in cmap and f"{side}.count.{q_i}" in cmap:
                         cnt = vals[:, cmap[f"{side}.count.{q_i}"]]
+                        c_raw = vals[:, cmap[f"{side}.cost.{q_i}"]]
                         mat[:, q_i] = np.divide(
-                            vals[:, cmap[f"{side}.cost.{q_i}"]],
+                            c_raw,
                             cnt * self.scale,
                             out=np.full(self.n_bins, np.nan),
-                            where=cnt > 0,
+                            where=(cnt > 0) & (c_raw > 0),
                         )
                     elif f"{side}.impact_bp.{int(q_val)}" in cmap:
                         mat[:, q_i] = vals[:, cmap[f"{side}.impact_bp.{int(q_val)}"]]
-                # 保证沿票面档位非递减并回填缺值
+                extra = np.zeros_like(mat)
+                # 保证沿票面档位非递减并分离附加扫单冲击（避免观测量半价差较高时抹平池间深度差）
                 for b_i in range(self.n_bins):
                     row = mat[b_i]
-                    hs_b = float(self._half_spread[g_key][b_i])
+                    hs_b = float(hs_filled[b_i])
                     fin = np.flatnonzero(np.isfinite(row))
                     if len(fin) == 0:
                         mat[b_i] = hs_b
                     else:
                         filled = np.interp(np.arange(len(row)), fin, row[fin])
                         mat[b_i] = np.maximum.accumulate(np.maximum(hs_b, filled))
+                    extra[b_i] = np.maximum.accumulate(np.maximum(0.0, mat[b_i] - hs_b))
                 self._impact[(g_key, side)] = mat
+                self._extra_sweep[(g_key, side)] = extra
 
     @classmethod
     def from_book_json_path(cls, book_json_path: str | Path, **kwargs: Any) -> LegacyV2FlatTakerCostModel:
@@ -944,16 +1096,26 @@ class LegacyV2FlatTakerCostModel:
         order_rmb: float,
         pre_mid: float,
         spread_bp: float,
+        l2_depth_rmb: float | None = None,
     ) -> float:
-        """在 (0 -> half_spread_bp) 与 (q_yuan -> impact_q_bp) 上做单调线性插值并守住 1-tick 地板。"""
+        """半价差（含 0.5-tick 地板与分组先验）叠加单调插值的附加十档扫单冲击。"""
         tick_floor_hs = 0.5 * self.tick_size_rmb / max(float(pre_mid), 0.1) * 1e4
-        obs_hs = max(0.5 * max(float(spread_bp), 0.0), float(self._half_spread[group_key][bin_idx]), tick_floor_hs)
+        book_hs = float(self._half_spread[group_key][bin_idx])
+        obs_hs = max(0.5 * max(float(spread_bp), 0.0), book_hs, tick_floor_hs)
         q_ext = np.concatenate(([0.0], self.q_yuan))
-        imp_row = self._impact[(group_key, side)][bin_idx]
-        imp_ext = np.concatenate(([obs_hs], np.maximum(obs_hs, imp_row)))
-        imp_ext = np.maximum.accumulate(imp_ext)
+        extra_row = self._extra_sweep[(group_key, side)][bin_idx]
+        extra_ext = np.concatenate(([0.0], extra_row))
         q_clamped = max(0.0, float(order_rmb))
-        return float(np.interp(q_clamped, q_ext, imp_ext))
+        if q_clamped <= float(q_ext[-1]):
+            extra_bp = float(np.interp(q_clamped, q_ext, extra_ext))
+        else:
+            slope = max(0.0, float(extra_ext[-1] - extra_ext[-2]) / float(q_ext[-1] - q_ext[-2]))
+            extra_bp = float(extra_ext[-1] + slope * (q_clamped - float(q_ext[-1])))
+        if l2_depth_rmb is not None and math.isfinite(l2_depth_rmb) and l2_depth_rmb > 0.0:
+            safe_cap = 0.25 * float(l2_depth_rmb)
+            if q_clamped > safe_cap:
+                extra_bp *= q_clamped / safe_cap
+        return float(obs_hs + extra_bp)
 
     def estimate(
         self,

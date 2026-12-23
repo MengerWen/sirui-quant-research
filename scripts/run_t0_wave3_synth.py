@@ -56,6 +56,10 @@ from research.t0_wave3_synth.market_drift_guard import (
     select_u4_paired_with_net_beta_drift,
 )
 from research.t0_wave3_synth.split_regime_lgbm import (
+    DEFAULT_LGBM_FEATURE_FRACTION,
+    DEFAULT_LGBM_LAMBDA_L2,
+    DEFAULT_MAX_INTRA_CORR,
+    L2_PRE60S_VALID_MASK_COL,
     WARMUP_CUTOFF_DATE,
     RidgeBaselineModel,
     SplitRegimeSynthPipeline,
@@ -148,7 +152,11 @@ def generate_synthetic_warmup_panel(
     true_betas = np.linspace(0.65, 1.55, n_stocks)
     base_prices = np.array([8.5, 18.0, 42.0, 72.0, 125.0] * (n_stocks // 5 + 1), dtype=np.float64)[:n_stocks]
 
-    feat_names = list(BASE_SNAPSHOT_V2_COLS[:8]) + list(CUTOFF_L2_FEATURE_COLS[:2]) + ["snap_flow_signed_15s", "snap_spread_bp"]
+    feat_names = (
+        list(BASE_SNAPSHOT_V2_COLS[:8])
+        + list(CUTOFF_L2_FEATURE_COLS[:2])
+        + [L2_PRE60S_VALID_MASK_COL, "snap_flow_signed_15s", "snap_spread_bp"]
+    )
     p = len(feat_names)
     f_l10 = feat_names.index("snap_l10_imb")
     f_l5 = feat_names.index("snap_l5_imb")
@@ -156,6 +164,7 @@ def generate_synthetic_warmup_panel(
     f_ss = feat_names.index("snap_book_slope_sell")
     f_l2a = feat_names.index("l2_pre60s_parent_order_net_buy_ratio")
     f_l2b = feat_names.index("l2_pre60s_parent_order_concentration_top5")
+    f_l2_vm = feat_names.index(L2_PRE60S_VALID_MASK_COL)
     f_f15 = feat_names.index("snap_flow_signed_15s")
     f_sp = feat_names.index("snap_spread_bp")
 
@@ -220,15 +229,23 @@ def generate_synthetic_warmup_panel(
                     # 模拟唤醒行不存在截点 L2（置 NaN）
                     x_row[f_l2a] = np.nan
                     x_row[f_l2b] = np.nan
+                    x_row[f_l2_vm] = np.nan
                     # 强非线性交互信号
                     true_r = 22.0 * np.tanh(x_row[f_l10] * x_row[f_f15] * 2.0) + 12.0 * (x_row[f_l10] ** 2 - 0.5)
                 else:
-                    # 网格行包含 L2 非线性交互信号 + 线性残差
-                    true_r = (
-                        18.0 * np.sign(x_row[f_l2a]) * np.abs(x_row[f_l2b])
-                        + 14.0 * x_row[f_l10] * x_row[f_l5]
-                        + 6.0 * x_row[f_l2a]
-                    )
+                    # 模拟约 10% L2 空槽故障（valid_mask=0 且保留 np.nan 语义）
+                    if (d_i * n_stocks + c_i + s_pos) % 10 == 0:
+                        x_row[f_l2a] = np.nan
+                        x_row[f_l2b] = np.nan
+                        x_row[f_l2_vm] = 0.0
+                        true_r = -6.0 + 14.0 * x_row[f_l10] * x_row[f_l5]
+                    else:
+                        x_row[f_l2_vm] = 1.0
+                        true_r = (
+                            18.0 * np.sign(x_row[f_l2a]) * np.abs(x_row[f_l2b])
+                            + 14.0 * x_row[f_l10] * x_row[f_l5]
+                            + 6.0 * x_row[f_l2a]
+                        )
                 noise = float(rng.normal(0.0, 8.0))
                 r_res = true_r + noise
                 X[ptr] = x_row
@@ -333,7 +350,9 @@ def run_end_to_end_synth_pipeline(
     pipeline = SplitRegimeSynthPipeline(
         registry=registry,
         purge_days=1,
-        max_family_corr=0.70,
+        max_intra_corr=DEFAULT_MAX_INTRA_CORR,
+        feature_fraction=DEFAULT_LGBM_FEATURE_FRACTION,
+        lambda_l2=DEFAULT_LGBM_LAMBDA_L2,
         phase1_warmup_only=phase1_warmup_only,
         num_boost_round=60,
         num_threads=1,
@@ -349,6 +368,7 @@ def run_end_to_end_synth_pipeline(
         trigger_kind=tk,
         confirmed_wakeup_mask=conf_wake_mask,
         fold_first_day_indices=fold_fds,
+        decision_at_ns=panel["decision_at_ns"],
         industry_id=panel["industry_id"],
     )
     t_fit_s = time.monotonic() - t_fit0
@@ -586,6 +606,132 @@ def run_end_to_end_synth_pipeline(
         lot_rejected=lot_rej_flags,
     )
 
+    # 提取 P9 按簇准入摘要与细分成本对照探针（均零证券代码）
+    def _compact_probe(
+        mkt: str,
+        brd: str,
+        ps: str,
+        ticket: float,
+        hz: str,
+        side: str = "buy",
+        pred_drift: float = 0.0,
+        spread_bp: float = 6.0,
+    ) -> dict[str, Any]:
+        resp = cost_model.estimate(
+            market=mkt,
+            board=brd,
+            pool_slice=ps,
+            slot_idx=1,
+            side=side,
+            order_rmb=ticket,
+            pre_mid=20.0,
+            spread_bp=spread_bp,
+            l2_depth_rmb=400_000.0,
+            horizon=hz,
+            cond_state={
+                "pred_drift_bp": pred_drift,
+                "queue_ahead_ratio": 1.0,
+                "ofi_60s": 0.0,
+                "spread_ticks": 1.2,
+            },
+        )
+        return {
+            "market": mkt,
+            "board": brd,
+            "pool_slice": ps,
+            "order_rmb": float(ticket),
+            "horizon": hz,
+            "entry_cost_bp": float(resp["entry_cost_bp"]),
+            "entry_book_group_key": str(resp.get("entry_book_group_key", "")),
+            "exit_expected_cost_bp": float(resp["exit_expected_cost_bp"]),
+            "exit_cost_ucb_bp": float(resp["exit_cost_ucb_bp"]),
+            "total_roundtrip_cost_bp": float(resp["total_roundtrip_cost_bp"]),
+            "total_roundtrip_cost_ucb_bp": float(resp["total_roundtrip_cost_ucb_bp"]),
+            "recommended_exit_mode": str(resp["recommended_exit_mode"]),
+            "calibration_fallback_level": str(resp.get("calibration_fallback_level", "")),
+            "calibration_horizon_used": str(resp.get("calibration_horizon_used", hz)),
+            "horizon_fallback_applied": bool(resp.get("horizon_fallback_applied", False)),
+        }
+
+    p_20k_xshe00 = _compact_probe("XSHE", "00", "CSI300", 20_000.0, "5m")
+    p_100k_xshe00 = _compact_probe("XSHE", "00", "CSI300", 100_000.0, "5m")
+    p_20k_xshe300 = _compact_probe("XSHE", "300", "CSI2000", 20_000.0, "5m")
+    p_100k_xshe300 = _compact_probe("XSHE", "300", "CSI2000", 100_000.0, "5m")
+    p_60m_xshe00 = _compact_probe("XSHE", "00", "CSI300", 20_000.0, "60m")
+    p_60m_xshe300 = _compact_probe("XSHE", "300", "CSI2000", 20_000.0, "60m")
+    p_3m_xshe00 = _compact_probe("XSHE", "00", "CSI300", 20_000.0, "3m")
+    p_sz_300 = _compact_probe("XSHE", "00", "CSI300", 30_000.0, "5m")
+    p_sz_2000 = _compact_probe("XSHE", "00", "CSI2000", 30_000.0, "5m")
+    p_sh_300 = _compact_probe("XSHG", "60", "CSI300", 30_000.0, "5m")
+    p_sh_2000 = _compact_probe("XSHG", "60", "CSI2000", 30_000.0, "5m")
+
+    cost_diff_probes = {
+        "ticket_20k_vs_100k": {
+            "xshe_00_csi300_5m": {
+                "p20k": p_20k_xshe00,
+                "p100k": p_100k_xshe00,
+                "diff_100k_minus_20k_bp": float(p_100k_xshe00["total_roundtrip_cost_bp"] - p_20k_xshe00["total_roundtrip_cost_bp"]),
+            },
+            "xshe_300_csi2000_5m": {
+                "p20k": p_20k_xshe300,
+                "p100k": p_100k_xshe300,
+                "diff_100k_minus_20k_bp": float(p_100k_xshe300["total_roundtrip_cost_bp"] - p_20k_xshe300["total_roundtrip_cost_bp"]),
+            },
+        },
+        "horizon_5m_vs_60m_and_3m": {
+            "xshe_00_csi300_20k": {
+                "p5m": p_20k_xshe00,
+                "p60m": p_60m_xshe00,
+                "p3m": p_3m_xshe00,
+                "diff_60m_minus_5m_bp": float(p_60m_xshe00["total_roundtrip_cost_bp"] - p_20k_xshe00["total_roundtrip_cost_bp"]),
+                "three_m_horizon_used": p_3m_xshe00["calibration_horizon_used"],
+                "three_m_ucb_ge_5m_ucb": bool(p_3m_xshe00["exit_cost_ucb_bp"] >= p_20k_xshe00["exit_cost_ucb_bp"] - 1e-12),
+            },
+            "xshe_300_csi2000_20k": {
+                "p5m": p_20k_xshe300,
+                "p60m": p_60m_xshe300,
+                "diff_60m_minus_5m_bp": float(p_60m_xshe300["total_roundtrip_cost_bp"] - p_20k_xshe300["total_roundtrip_cost_bp"]),
+            },
+        },
+        "pool_csi300_vs_csi2000_same_board": {
+            "xshe_00_30k_5m": {
+                "csi300": p_sz_300,
+                "csi2000": p_sz_2000,
+                "diff_csi2000_minus_csi300_bp": float(p_sz_2000["total_roundtrip_cost_bp"] - p_sz_300["total_roundtrip_cost_bp"]),
+            },
+            "xshg_60_30k_5m": {
+                "csi300": p_sh_300,
+                "csi2000": p_sh_2000,
+                "diff_csi2000_minus_csi300_bp": float(p_sh_2000["total_roundtrip_cost_bp"] - p_sh_300["total_roundtrip_cost_bp"]),
+            },
+        },
+        "board_isolation_4boards_30k_5m": {
+            "XSHE.00": p_sz_300,
+            "XSHE.300": _compact_probe("XSHE", "300", "CSI300", 30_000.0, "5m"),
+            "XSHG.60": p_sh_300,
+            "XSHG.688": _compact_probe("XSHG", "688", "CSI300", 30_000.0, "5m"),
+        },
+    }
+
+    grid_audits = [fa["grid18"] for fa in synth_res["fold_audits"] if not fa["grid18"].get("skipped")]
+    p9_admission_summary = {
+        "max_intra_corr_threshold": float(DEFAULT_MAX_INTRA_CORR),
+        "feature_fraction": float(DEFAULT_LGBM_FEATURE_FRACTION),
+        "lambda_l2": float(DEFAULT_LGBM_LAMBDA_L2),
+        "l2_nan_preserved": True,
+        "admission_method": (
+            grid_audits[0]["admission"]["admission_method"] if grid_audits else "none"
+        ),
+        "single_column_permutation_abolished": bool(
+            all(a["admission"].get("single_column_permutation_abolished", False) for a in grid_audits)
+        ),
+        "grid18_has_l2_valid_mask": bool(
+            any(a.get("has_l2_pre60s_valid_mask", False) for a in grid_audits)
+        ),
+        "grid18_fold_admitted_counts": [int(len(a["admitted_cols"])) for a in grid_audits],
+        "grid18_fold_n_clusters": [int(a["admission"].get("n_clusters", 0)) for a in grid_audits],
+    }
+
     total_wall = time.monotonic() - t0
     out = {
         "schema": "t0fp.wave3.track_c_synth_pipeline_summary.v1",
@@ -603,6 +749,8 @@ def run_end_to_end_synth_pipeline(
         "book_json_groups_loaded": int(cost_model.group_count),
         "exec_mode_counts": exec_mode_counts,
         "calibration_fallback_level_counts": fallback_level_counts,
+        "cost_differentiation_probes": cost_diff_probes,
+        "p9_admission_summary": p9_admission_summary,
         "track_b_calibration_meta": track_b_cal_meta,
         "wakeup_stats": wake_stats,
         "dropped_unconfirmed_wakeup_count": int(synth_res["dropped_unconfirmed_wakeup_count"]),
@@ -624,7 +772,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_val = sub.add_parser("validate-contracts", help="核验 v1.1 契约、冻结文件哈希与 AST 零裸读")
+    p_val = sub.add_parser("validate-contracts", help="核验 v1.2 契约、冻结文件哈希与 AST 零裸读")
     p_val.add_argument("--contracts-json", type=Path, required=True)
     p_val.add_argument("--book-json", type=Path, required=True)
     p_val.add_argument("--work-dir", type=Path, required=True)
