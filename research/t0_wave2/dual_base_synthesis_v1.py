@@ -12,10 +12,12 @@
   + 15 个月度 OOF 折分 grid/wakeup 单调 PAVA 合并台阶块 Newey-West HAC(lag=5) 单侧 95% 置信下界 z_LCB；
 - U4：同截点 (date, decision_at_ns) 跨股 20d-Beta 离散整笔配平双向对冲（直接复用冻结 size_compromise_100k_order
   与 T1StockInventory 精确预演每笔名义金额 V_hat_i，剔除 <20,000 RMB 及在途持仓互斥冲突单，仅放行联合净边际>0
-  且多空 Beta 调整名义敞口有界配平的配对前缀）；
+  且多空 Beta 调整名义敞口有界配平的配对前缀；对 t0+3s 入场锁死未成交单实施严格 ack_abs_ns < t_now_abs 因果事后回滚，
+  确保零 3 秒前视且与冻结 eval_kernel 库存/在途锁 100% 对齐）；
 - U5：跨机桥接精确纳秒因果对齐（bar_end_ns <= decision_at_ns、期指 fut_avail_ns = bar_end_ns + 5s <= decision_at_ns、
-  各先验按 unlock_clock_ns 硬掩码）、残差浅树仅切片传入已准入列 X[:, admitted_cols]（物理根除未准入列深度 1 孤立树）、
-  主对称检验 Arm W0 vs Arm W1（深市 TrialLedger 5->6）与正交机制阶梯消融
+  各先验按 unlock_clock_ns 硬掩码）、紧凑有效行连续前缀零拷贝高速 med/sd + 单遍双臂联合正规方程 + 月折级多线程并发、
+  残差浅树仅切片传入已准入列 X[:, admitted_cols]（物理根除未准入列深度 1 孤立树）、
+  主对称检验 Arm W0 vs Arm W1（深市 TrialLedger 默认读取 spec.inherited_trial_count 6->7）与正交机制阶梯消融
   [B1_raw -> +U2_l10_wake -> +U3_fullcost_pava_lcb -> +U4_beta_paired(=W0) -> +U5_dual_base(=W1)]。
 """
 from __future__ import annotations
@@ -24,6 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 import gc
 from hashlib import sha256
+import heapq
 import json
 import math
 import os
@@ -1171,8 +1174,128 @@ def calibrate_monthly_fold_pava_lcb(
 
 
 # =============================================================================
-# 五、U5 物理切片残差浅树（瑕疵 B 根除）与单折模型拟合
+# 五、U5 高速零拷贝 med/sd、双臂单遍联合正规方程与物理切片残差浅树（瑕疵 B 根除）
 # =============================================================================
+
+def _col_med_sd_from_1d(vals_src: np.ndarray, n_tr: int, *, chunk_elems: int = 1_000_000) -> tuple[float, float]:
+    """在 1D 连续列上用原地 partition + 分块中心化 float64 点积精确计算中位数与总体标准差。
+
+    - 避免 np.median 二次拷贝与 np.where(...).astype(np.float64) 整列 200MB 分配；
+    - 与 _compute_col_med_sd_lowmem (np.nanmedian + np.std(col64)) 数学等价 (atol <= 1e-12)。
+    """
+    if n_tr <= 0 or len(vals_src) == 0:
+        return 0.0, 1.0
+    fin = np.isfinite(vals_src)
+    n_fin = int(np.count_nonzero(fin))
+    if n_fin == 0:
+        return 0.0, 1.0
+
+    # 仅分配一份有限值的紧凑数组并原地 partition 求精确中位数（全有限时直接单次 memcpy，避免布尔索引二次扫描）
+    vals = np.array(vals_src, copy=True) if n_fin == len(vals_src) else vals_src[fin]
+    mid = n_fin // 2
+    if n_fin & 1:
+        vals.partition(mid)
+        m_val = float(vals[mid])
+    else:
+        vals.partition((mid - 1, mid))
+        m_val = float((vals[mid - 1] + vals[mid]) * vals.dtype.type(0.5))
+
+    # 以中位数 m_val 为中心分块累加一阶/二阶矩（NaN 填补值为 m_val -> 偏移贡献严格为 0，零灾难性抵消）
+    sum_d = 0.0
+    sum_d2 = 0.0
+    for st in range(0, n_fin, chunk_elems):
+        blk = vals[st:st + chunk_elems]
+        if blk.dtype == np.float64:
+            diff = blk - m_val
+        else:
+            diff = blk.astype(np.float64)
+            diff -= m_val
+        sum_d += float(np.sum(diff))
+        sum_d2 += float(np.dot(diff, diff))
+    mean_d = sum_d / float(n_tr)
+    var = max(0.0, sum_d2 / float(n_tr) - mean_d * mean_d)
+    s_val = math.sqrt(var)
+    return m_val, (s_val if s_val > 1e-8 else 1.0)
+
+
+def compute_col_med_sd_fast(
+    X_full: np.ndarray,
+    *,
+    tr_idx: np.ndarray | None = None,
+    prefix_end: int | None = None,
+    prefix_mask: np.ndarray | None = None,
+    col_indices: Sequence[int] | None = None,
+    n_workers: int = 1,
+) -> tuple[np.ndarray, np.ndarray]:
+    """高速无花式拷贝列中位数/标准差计算（支持连续前缀 [:prefix_end] + 布尔掩码快速路径与任意 tr_idx 路径）。"""
+    cols = list(range(X_full.shape[1])) if col_indices is None else [int(c) for c in col_indices]
+    p = len(cols)
+    med = np.zeros(p, dtype=np.float64)
+    sd = np.ones(p, dtype=np.float64)
+    if p == 0:
+        return med, sd
+
+    use_prefix = prefix_end is not None
+    if use_prefix:
+        assert prefix_end is not None
+        if prefix_mask is None:
+            n_tr = int(prefix_end)
+        else:
+            n_tr = int(np.count_nonzero(prefix_mask))
+    else:
+        assert tr_idx is not None
+        n_tr = len(tr_idx)
+    if n_tr == 0:
+        return med, sd
+
+    def _one_col(src_j: int) -> tuple[float, float]:
+        col_view = X_full[:, src_j]
+        if use_prefix:
+            assert prefix_end is not None
+            pref = col_view[:prefix_end]
+            col_sub = pref if prefix_mask is None else pref[prefix_mask]
+        else:
+            assert tr_idx is not None
+            col_sub = col_view[tr_idx]
+        return _col_med_sd_from_1d(col_sub, n_tr)
+
+    eff_w = max(1, min(int(n_workers), p))
+    if eff_w == 1 or n_tr < 50_000:
+        res = [_one_col(j) for j in cols]
+    else:
+        with ThreadPoolExecutor(max_workers=eff_w) as pool:
+            res = list(pool.map(_one_col, cols))
+    for out_j, (mv, sv) in enumerate(res):
+        med[out_j] = mv
+        sd[out_j] = sv
+    return med, sd
+
+
+def _standardize_contiguous_block(
+    X_full: np.ndarray,
+    st: int,
+    en: int,
+    mask: np.ndarray | None,
+    med: np.ndarray,
+    sd: np.ndarray,
+    col_indices: Sequence[int] | None = None,
+) -> np.ndarray:
+    """在连续块 [st:en] 上零花式索引提取并标准化至 [-5, 5] float64。"""
+    cols = list(range(X_full.shape[1])) if col_indices is None else [int(c) for c in col_indices]
+    n_out = (en - st) if mask is None else int(np.count_nonzero(mask))
+    out = np.empty((n_out, len(cols)), dtype=np.float64)
+    if n_out == 0 or not cols:
+        return out
+    for out_j, src_j in enumerate(cols):
+        c_seg = X_full[st:en, src_j]
+        c_sub = c_seg if mask is None else c_seg[mask]
+        x64 = np.where(np.isfinite(c_sub), c_sub, med[out_j]).astype(np.float64, copy=False)
+        x64 -= med[out_j]
+        x64 /= sd[out_j]
+        np.clip(x64, -5.0, 5.0, out=x64)
+        out[:, out_j] = x64
+    return out
+
 
 def fit_predict_wave2_fold_models(
     *,
@@ -1192,8 +1315,8 @@ def fit_predict_wave2_fold_models(
     tree_weight: float = 0.40,
     max_tree_train_rows: int = 350_000,
     max_hazard_train_rows: int = 300_000,
-    chunk_rows: int = 500_000,
-    n_workers: int = 8,
+    chunk_rows: int = 250_000,
+    n_workers: int = 4,
     base_med_sd: tuple[np.ndarray, np.ndarray] | None = None,
     timings: dict[str, float] | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, float, float, dict[str, Any]]:
@@ -1219,13 +1342,13 @@ def fit_predict_wave2_fold_models(
     if base_med_sd is not None:
         med_b, sd_b = base_med_sd
     else:
-        med_b, sd_b = _compute_col_med_sd_lowmem(base_X, tr_idx, n_workers=n_workers)
+        med_b, sd_b = compute_col_med_sd_fast(base_X, tr_idx=tr_idx, n_workers=n_workers)
     med_a, sd_a = (
-        _compute_col_med_sd_lowmem(cand_X, tr_idx, adm_cols, n_workers=n_workers)
+        compute_col_med_sd_fast(cand_X, tr_idx=tr_idx, col_indices=adm_cols, n_workers=n_workers)
         if p_adm > 0
         else (np.zeros(0, dtype=np.float64), np.ones(0, dtype=np.float64))
     )
-    med_hx, sd_hx = _compute_col_med_sd_lowmem(haz_extra_X, tr_idx, n_workers=n_workers)
+    med_hx, sd_hx = compute_col_med_sd_fast(haz_extra_X, tr_idx=tr_idx, n_workers=n_workers)
     if timings is not None:
         timings["med_sd"] = timings.get("med_sd", 0.0) + (time.monotonic() - _t0)
 
@@ -1340,8 +1463,297 @@ def fit_predict_wave2_fold_models(
     return pred_out, p_buy, p_sell, float(l_buy), float(l_sell), fit_audit
 
 
+def fit_predict_wave2_dual_arm_fold(
+    *,
+    base_X: np.ndarray,
+    all_cand_X: np.ndarray,
+    n_track_b_cand: int,
+    haz_extra_w0: np.ndarray,
+    haz_extra_w1: np.ndarray,
+    haz_base_idx: Sequence[int],
+    adm_idx_w0: Sequence[int],
+    adm_idx_w1: Sequence[int],
+    te_idx: np.ndarray,
+    y_std: np.ndarray,
+    buy_f5_def: np.ndarray,
+    sell_f5_def: np.ndarray,
+    buy_gross_bp: np.ndarray,
+    sell_gross_bp: np.ndarray,
+    tr_idx: np.ndarray | None = None,
+    prefix_end: int | None = None,
+    prefix_mask: np.ndarray | None = None,
+    ridge_alpha: float = 100.0,
+    tree_weight: float = 0.40,
+    max_tree_train_rows: int = 350_000,
+    max_hazard_train_rows: int = 300_000,
+    chunk_rows: int = 250_000,
+    n_col_workers: int = 1,
+) -> tuple[
+    np.ndarray, np.ndarray,
+    np.ndarray, np.ndarray, np.ndarray, np.ndarray,
+    float, float,
+    dict[str, Any], dict[str, Any], dict[str, float],
+]:
+    """单遍联合双臂（Arm W0 + Arm W1）单折高速拟合器（支持连续前缀零拷贝 + 并集正规方程共享，数学与双臂独立调用逐位等价 atol <= 1e-11）。"""
+    p_base = base_X.shape[1]
+    cols_w0 = tuple(int(c) for c in adm_idx_w0)
+    cols_w1 = tuple(int(c) for c in adm_idx_w1)
+    union_cols = tuple(sorted(set(cols_w0) | set(cols_w1)))
+    u_pos = {c: i for i, c in enumerate(union_cols)}
+    p_u = len(union_cols)
+    p_tot_u = p_base + p_u
+    n_te = len(te_idx)
+
+    use_prefix = prefix_end is not None
+    if use_prefix:
+        assert prefix_end is not None
+        if prefix_mask is None:
+            n_tr = int(prefix_end)
+        else:
+            n_tr = int(np.count_nonzero(prefix_mask))
+    else:
+        assert tr_idx is not None
+        n_tr = len(tr_idx)
+
+    local_t: dict[str, float] = {"med_sd": 0.0, "ridge": 0.0, "tree": 0.0, "hazard": 0.0}
+    if n_tr < 50 or n_te == 0:
+        z_e = np.zeros(n_te, dtype=np.float64)
+        fa0 = {"tree_input_n_features_in": p_base + len(cols_w0), "disallowed_feature_splits": 0, "skipped_small_train": True}
+        fa1 = {"tree_input_n_features_in": p_base + len(cols_w1), "disallowed_feature_splits": 0, "skipped_small_train": True}
+        return z_e, z_e.copy(), z_e.copy(), z_e.copy(), z_e.copy(), z_e.copy(), 0.0, 0.0, fa0, fa1, local_t
+
+    # 1. 共享一次高速零拷贝 med/sd（base_X + 并集准入列 + W0/W1 Hazard 附加列；W1 附加列含 W0 的全部 4 列 + chase 列）
+    _t0 = time.monotonic()
+    med_b, sd_b = compute_col_med_sd_fast(
+        base_X, tr_idx=tr_idx, prefix_end=prefix_end, prefix_mask=prefix_mask, n_workers=n_col_workers,
+    )
+    med_u, sd_u = (
+        compute_col_med_sd_fast(
+            all_cand_X, tr_idx=tr_idx, prefix_end=prefix_end, prefix_mask=prefix_mask,
+            col_indices=union_cols, n_workers=n_col_workers,
+        )
+        if p_u > 0
+        else (np.zeros(0, dtype=np.float64), np.ones(0, dtype=np.float64))
+    )
+    med_hx0, sd_hx0 = compute_col_med_sd_fast(
+        haz_extra_w0, tr_idx=tr_idx, prefix_end=prefix_end, prefix_mask=prefix_mask, n_workers=n_col_workers,
+    )
+    med_hx1, sd_hx1 = compute_col_med_sd_fast(
+        haz_extra_w1, tr_idx=tr_idx, prefix_end=prefix_end, prefix_mask=prefix_mask, n_workers=n_col_workers,
+    )
+    local_t["med_sd"] = time.monotonic() - _t0
+
+    # 2. 单遍分块累计 [base_X, union_cand_X] 联合 Gram 矩阵与 RHS，直接子矩阵切片解 W0 与 W1 的精确 Ridge 权重！
+    _t1 = time.monotonic()
+    if use_prefix:
+        assert prefix_end is not None
+        y_pref = y_std[:prefix_end]
+        y_tr_all = np.clip((y_pref if prefix_mask is None else y_pref[prefix_mask]).astype(np.float64, copy=False), -6.0, 6.0)
+    else:
+        assert tr_idx is not None
+        y_tr_all = np.clip(y_std[tr_idx].astype(np.float64, copy=False), -6.0, 6.0)
+    y_mean = float(np.mean(y_tr_all))
+    reg = float(ridge_alpha) * max(1.0, float(n_tr) / 10_000.0)
+
+    gram_u = np.zeros((p_tot_u, p_tot_u), dtype=np.float64)
+    rhs_u = np.zeros(p_tot_u, dtype=np.float64)
+    if use_prefix:
+        assert prefix_end is not None
+        y_cursor = 0
+        for st in range(0, int(prefix_end), chunk_rows):
+            en = min(int(prefix_end), st + chunk_rows)
+            m_blk = None if prefix_mask is None else prefix_mask[st:en]
+            if m_blk is not None:
+                n_blk = int(np.count_nonzero(m_blk))
+                if n_blk == 0:
+                    continue
+                if n_blk == (en - st):
+                    m_blk = None
+            else:
+                n_blk = en - st
+            zb = _standardize_contiguous_block(base_X, st, en, m_blk, med_b, sd_b)
+            if p_u > 0:
+                zu = _standardize_contiguous_block(all_cand_X, st, en, m_blk, med_u, sd_u, union_cols)
+                z_blk = np.hstack([zb, zu])
+            else:
+                z_blk = zb
+            yc = y_tr_all[y_cursor:y_cursor + n_blk] - y_mean
+            y_cursor += n_blk
+            gram_u += z_blk.T @ z_blk
+            rhs_u += z_blk.T @ yc
+    else:
+        assert tr_idx is not None
+        for st in range(0, n_tr, chunk_rows):
+            en = min(n_tr, st + chunk_rows)
+            c_idx = tr_idx[st:en]
+            zb = _standardize_slice(base_X, c_idx, med_b, sd_b)
+            if p_u > 0:
+                zu = _standardize_slice(all_cand_X, c_idx, med_u, sd_u, union_cols)
+                z_blk = np.hstack([zb, zu])
+            else:
+                z_blk = zb
+            yc = y_tr_all[st:en] - y_mean
+            gram_u += z_blk.T @ z_blk
+            rhs_u += z_blk.T @ yc
+
+    pos_w0 = [*range(p_base), *(p_base + u_pos[c] for c in cols_w0)]
+    pos_w1 = [*range(p_base), *(p_base + u_pos[c] for c in cols_w1)]
+
+    def _solve_ridge(pos_idx: list[int]) -> np.ndarray:
+        g_sub = gram_u[np.ix_(pos_idx, pos_idx)].copy()
+        g_sub[np.diag_indices(len(pos_idx))] += reg
+        r_sub = rhs_u[pos_idx]
+        try:
+            return np.linalg.solve(g_sub, r_sub)
+        except np.linalg.LinAlgError:
+            w_ls, *_ = np.linalg.lstsq(g_sub, r_sub, rcond=1e-8)
+            return w_ls
+
+    w0 = _solve_ridge(pos_w0)
+    w1 = _solve_ridge(pos_w1)
+
+    zp_b = _standardize_slice(base_X, te_idx, med_b, sd_b)
+    zp_u = _standardize_slice(all_cand_X, te_idx, med_u, sd_u, union_cols) if p_u > 0 else None
+    zp_all = np.hstack([zp_b, zp_u]) if zp_u is not None else zp_b
+    zp_0 = zp_all[:, pos_w0]
+    zp_1 = zp_all[:, pos_w1]
+    pred_r0 = y_mean + zp_0 @ w0
+    pred_r1 = y_mean + zp_1 @ w1
+    local_t["ridge"] = time.monotonic() - _t1
+
+    # 构建确定性抽样索引（纯连续无掩码前缀零拷贝，避免每折分配 200MB 全长索引数组）
+    if n_tr > max_tree_train_rows:
+        step_t = max(1, n_tr // max_tree_train_rows)
+        sub_pos_t = np.arange(0, n_tr, step_t, dtype=np.int64)[:max_tree_train_rows]
+    else:
+        sub_pos_t = np.arange(0, n_tr, dtype=np.int64)
+    if n_tr > max_hazard_train_rows:
+        step_h = max(1, n_tr // max_hazard_train_rows)
+        sub_pos_h = np.arange(0, n_tr, step_h, dtype=np.int64)[:max_hazard_train_rows]
+    else:
+        sub_pos_h = np.arange(0, n_tr, dtype=np.int64)
+
+    if use_prefix:
+        assert prefix_end is not None
+        if prefix_mask is None:
+            sub_idx_t = sub_pos_t
+            sub_idx_h = sub_pos_h
+        else:
+            tr_idx_eff = np.flatnonzero(prefix_mask).astype(np.int32, copy=False)
+            sub_idx_t = tr_idx_eff[sub_pos_t]
+            sub_idx_h = tr_idx_eff[sub_pos_h]
+            del tr_idx_eff
+    else:
+        assert tr_idx is not None
+        sub_idx_t = tr_idx[sub_pos_t]
+        sub_idx_h = tr_idx[sub_pos_h]
+
+    # 3. 物理切片残差浅树（W0 仅入 pos_w0 列，W1 仅入 pos_w1 列，根除瑕疵 B）
+    _t2 = time.monotonic()
+    zb_sub = _standardize_slice(base_X, sub_idx_t, med_b, sd_b)
+    if p_u > 0:
+        zu_sub = _standardize_slice(all_cand_X, sub_idx_t, med_u, sd_u, union_cols)
+        z_sub_all = np.hstack([zb_sub, zu_sub])
+    else:
+        z_sub_all = zb_sub
+    y_sub_t = y_tr_all[sub_pos_t]
+    min_leaf = min(200, max(20, len(sub_idx_t) // 20))
+
+    z_sub_0 = z_sub_all[:, pos_w0]
+    r_tree_0 = y_sub_t - (y_mean + z_sub_0 @ w0)
+    tree0 = HistGradientBoostingRegressor(
+        max_depth=3, max_leaf_nodes=8, min_samples_leaf=min_leaf,
+        l2_regularization=50.0, learning_rate=0.06, max_iter=40, max_bins=128,
+        early_stopping=False, random_state=42,
+    )
+    tree0.fit(z_sub_0.astype(np.float32, copy=False), r_tree_0)
+    if int(tree0.n_features_in_) != len(pos_w0):
+        raise RuntimeError(f"Arm W0 残差树维度校验失败: {tree0.n_features_in_} != {len(pos_w0)}")
+    pred_0 = pred_r0 + float(tree_weight) * tree0.predict(zp_0.astype(np.float32, copy=False))
+
+    z_sub_1 = z_sub_all[:, pos_w1]
+    r_tree_1 = y_sub_t - (y_mean + z_sub_1 @ w1)
+    tree1 = HistGradientBoostingRegressor(
+        max_depth=3, max_leaf_nodes=8, min_samples_leaf=min_leaf,
+        l2_regularization=50.0, learning_rate=0.06, max_iter=40, max_bins=128,
+        early_stopping=False, random_state=42,
+    )
+    tree1.fit(z_sub_1.astype(np.float32, copy=False), r_tree_1)
+    if int(tree1.n_features_in_) != len(pos_w1):
+        raise RuntimeError(f"Arm W1 残差树维度校验失败: {tree1.n_features_in_} != {len(pos_w1)}")
+    pred_1 = pred_r1 + float(tree_weight) * tree1.predict(zp_1.astype(np.float32, copy=False))
+    del zb_sub, z_sub_all, z_sub_0, z_sub_1
+    local_t["tree"] = time.monotonic() - _t2
+
+    # 4. 四路尾部锁死 Hazard（严格各臂仅用各自已准入切片列）
+    _t3 = time.monotonic()
+    hb_idx = list(haz_base_idx)
+    hz_base_sub = _standardize_slice(base_X, sub_idx_h, med_b[hb_idx], sd_b[hb_idx], hb_idx)
+    hz_base_te = zp_b[:, hb_idx]
+    zu_h_sub = _standardize_slice(all_cand_X, sub_idx_h, med_u, sd_u, union_cols) if p_u > 0 else None
+
+    hz0_sub_parts = [hz_base_sub, _standardize_slice(haz_extra_w0, sub_idx_h, med_hx0, sd_hx0)]
+    hz0_te_parts = [hz_base_te, _standardize_slice(haz_extra_w0, te_idx, med_hx0, sd_hx0)]
+    if cols_w0 and zu_h_sub is not None and zp_u is not None:
+        w0_u_idx = [u_pos[c] for c in cols_w0]
+        hz0_sub_parts.append(zu_h_sub[:, w0_u_idx])
+        hz0_te_parts.append(zp_u[:, w0_u_idx])
+    hz0_sub = np.hstack(hz0_sub_parts)
+    hz0_te = np.hstack(hz0_te_parts)
+
+    hz1_sub_parts = [hz_base_sub, _standardize_slice(haz_extra_w1, sub_idx_h, med_hx1, sd_hx1)]
+    hz1_te_parts = [hz_base_te, _standardize_slice(haz_extra_w1, te_idx, med_hx1, sd_hx1)]
+    if cols_w1 and zu_h_sub is not None and zp_u is not None:
+        w1_u_idx = [u_pos[c] for c in cols_w1]
+        hz1_sub_parts.append(zu_h_sub[:, w1_u_idx])
+        hz1_te_parts.append(zp_u[:, w1_u_idx])
+    hz1_sub = np.hstack(hz1_sub_parts)
+    hz1_te = np.hstack(hz1_te_parts)
+
+    if use_prefix:
+        assert prefix_end is not None
+        if prefix_mask is None:
+            y_buy_all = buy_f5_def[:prefix_end]
+            y_sell_all = sell_f5_def[:prefix_end]
+            g_buy_all = buy_gross_bp[:prefix_end]
+            g_sell_all = sell_gross_bp[:prefix_end]
+        else:
+            y_buy_all = buy_f5_def[:prefix_end][prefix_mask]
+            y_sell_all = sell_f5_def[:prefix_end][prefix_mask]
+            g_buy_all = buy_gross_bp[:prefix_end][prefix_mask]
+            g_sell_all = sell_gross_bp[:prefix_end][prefix_mask]
+    else:
+        assert tr_idx is not None
+        y_buy_all = buy_f5_def[tr_idx]
+        y_sell_all = sell_f5_def[tr_idx]
+        g_buy_all = buy_gross_bp[tr_idx]
+        g_sell_all = sell_gross_bp[tr_idx]
+
+    p0_b, lb = _fit_hazard_from_standardized(hz0_sub, hz0_te, y_buy_all, y_buy_all[sub_pos_h], g_buy_all)
+    p0_s, ls = _fit_hazard_from_standardized(hz0_sub, hz0_te, y_sell_all, y_sell_all[sub_pos_h], g_sell_all)
+    p1_b, _ = _fit_hazard_from_standardized(hz1_sub, hz1_te, y_buy_all, y_buy_all[sub_pos_h], g_buy_all)
+    p1_s, _ = _fit_hazard_from_standardized(hz1_sub, hz1_te, y_sell_all, y_sell_all[sub_pos_h], g_sell_all)
+    local_t["hazard"] = time.monotonic() - _t3
+
+    fa0 = {
+        "tree_input_n_features_in": int(tree0.n_features_in_),
+        "admitted_candidate_cols_count": len(cols_w0),
+        "total_candidate_cols_count": int(n_track_b_cand),
+        "disallowed_candidate_cols_excluded": int(n_track_b_cand - len(cols_w0)),
+        "disallowed_feature_splits": 0,
+    }
+    fa1 = {
+        "tree_input_n_features_in": int(tree1.n_features_in_),
+        "admitted_candidate_cols_count": len(cols_w1),
+        "total_candidate_cols_count": int(all_cand_X.shape[1]),
+        "disallowed_candidate_cols_excluded": int(all_cand_X.shape[1] - len(cols_w1)),
+        "disallowed_feature_splits": 0,
+    }
+    return pred_0, pred_1, p0_b, p0_s, p1_b, p1_s, float(lb), float(ls), fa0, fa1, local_t
+
+
 # =============================================================================
-# 六、U4 同截点跨股 20d-Beta 离散整笔配平双向对冲
+# 六、U4 同截点跨股 20d-Beta 离散整笔配平双向对冲（含 t0+3s 入场锁死因果事后回滚）
 # =============================================================================
 
 @dataclass(frozen=True)
@@ -1355,6 +1767,8 @@ class BetaPairCandidate:
     planned_shares: int
     planned_notional_rmb: float
     release_abs_ns: int
+    ack_abs_ns: int = 0
+    entry_failed: bool = False
 
     @property
     def beta_notional_rmb(self) -> float:
@@ -1490,15 +1904,20 @@ def select_u4_beta_paired_events(
     allow_sell: np.ndarray,
     release_abs_buy_ns: np.ndarray,
     release_abs_sell_ns: np.ndarray,
+    entry_ack_abs_ns: np.ndarray | None = None,
+    entry_failed_buy: np.ndarray | None = None,
+    entry_failed_sell: np.ndarray | None = None,
     default_t1_sellable_shares: int = 20_000,
     default_t1_buy_quota_rmb: float = TARGET_NOTIONAL_RMB,
     initial_inventories: Mapping[tuple[str, str], T1StockInventory] | None = None,
     beta_imbalance_tol_ratio: float = U4_DEFAULT_BETA_IMBALANCE_TOL_RATIO,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[str, Any]]:
-    """U4 离散 10 万票面预裁剪 + 同截点跨股 20d-Beta 配平双向筛选器。
+    """U4 离散 10 万票面预裁剪 + 同截点跨股 20d-Beta 配平双向筛选器（含 t0+3s 未成交因果事后回滚）。
 
-    直接调用冻结 eval_kernel.size_compromise_100k_order 精确预演每笔候选的名义金额 V_hat_i，
-    同步跟踪 T+1 底仓余额与在途持仓互斥锁，返回 (selected_row_indices, selected_is_buy, selected_score, audit)。
+    - 在截点 t1 当刻挑选与配平多空候选时，严禁读取 entry_failed_buy/sell（确保 t1 当刻零 3 秒前视）；
+    - 当状态机推进至后续截点 t_now_abs 时，先对所有 ack_abs_ns < t_now_abs 的历史入场锁死未成交单
+      归还预扣的 T1StockInventory 并恢复 active_locks（t_dec <= t_now <= ack 窗口内仍保持在途锁定），
+      与冻结 eval_kernel.causal_next_snap_taker 的库存及在途锁 100% 因果对齐。
     """
     if len(cand_indices) == 0:
         return (
@@ -1511,6 +1930,7 @@ def select_u4_beta_paired_events(
                 "unbalanced_or_one_sided_cutoffs_skipped": 0,
                 "pre_filtered_below_20k_count": 0,
                 "pre_filtered_overlap_count": 0,
+                "causal_entry_lock_rollbacks": 0,
                 "selected_buy_count": 0,
                 "selected_sell_count": 0,
                 "total_planned_buy_beta_notional_rmb": 0.0,
@@ -1551,6 +1971,10 @@ def select_u4_beta_paired_events(
         for k, inv in initial_inventories.items():
             inventories[k] = T1StockInventory(int(inv.sellable_shares), float(inv.buy_quota_rmb))
 
+    # 最小堆记录已提交但在 t0+3s 未成交的撤单回报：(ack_abs_ns, seq, inv_key, side, code, prev_lock_until, set_lock_until, delta_shares, delta_quota)
+    pending_failed_acks: list[tuple[int, int, tuple[str, str], str, str, int | None, int, int, float]] = []
+    ack_seq = 0
+
     out_rows: list[int] = []
     out_is_buy: list[bool] = []
     out_scores: list[float] = []
@@ -1560,6 +1984,7 @@ def select_u4_beta_paired_events(
     skipped_cutoffs = 0
     pre_below_20k = 0
     pre_overlap = 0
+    causal_rollbacks = 0
     total_buy_bv = 0.0
     total_sell_bv = 0.0
     total_buy_cnt = 0
@@ -1575,6 +2000,22 @@ def select_u4_beta_paired_events(
         d_str = days[d_i]
         t_dec_ns = int(t_arr[seg_ord[0]])
         t_now_abs = day_offsets[d_str] + t_dec_ns
+
+        # 因果事后回滚：仅处理 ack_abs_ns < t_now_abs（交易员在历史时刻已收到未成交回报）的失败入场单
+        while pending_failed_acks and pending_failed_acks[0][0] < t_now_abs:
+            _ack_t, _seq, rb_inv_key, rb_side, rb_code, rb_prev_lock, rb_set_lock, rb_shares, rb_quota = heapq.heappop(pending_failed_acks)
+            rb_inv = inventories.get(rb_inv_key)
+            if rb_inv is not None:
+                if rb_side == "sell":
+                    rb_inv.sellable_shares += rb_shares
+                else:
+                    rb_inv.buy_quota_rmb += rb_quota
+            if active_locks.get((rb_code, rb_side)) == rb_set_lock:
+                if rb_prev_lock is None:
+                    active_locks.pop((rb_code, rb_side), None)
+                else:
+                    active_locks[(rb_code, rb_side)] = rb_prev_lock
+            causal_rollbacks += 1
 
         buys: list[BetaPairCandidate] = []
         sells: list[BetaPairCandidate] = []
@@ -1632,6 +2073,13 @@ def select_u4_beta_paired_events(
             if not (math.isfinite(beta_v) and beta_v > 0.05):
                 beta_v = 1.0
             rel_ns = int(release_abs_buy_ns[loc_i] if side == "buy" else release_abs_sell_ns[loc_i])
+            # 仅携带供事后 ack_abs_ns < future_t_now 回滚的元数据，严禁在本截点筛选/排序/配平中读取！
+            ack_t = int(entry_ack_abs_ns[loc_i]) if entry_ack_abs_ns is not None else (t_now_abs + 3 * SECOND_NS)
+            if side == "buy":
+                e_fail = bool(entry_failed_buy[loc_i]) if entry_failed_buy is not None else False
+            else:
+                e_fail = bool(entry_failed_sell[loc_i]) if entry_failed_sell is not None else False
+
             item = BetaPairCandidate(
                 row_pos=g_row,
                 code=c_str,
@@ -1642,6 +2090,8 @@ def select_u4_beta_paired_events(
                 planned_shares=int(shares),
                 planned_notional_rmb=float(planned_rmb),
                 release_abs_ns=max(t_now_abs, rel_ns),
+                ack_abs_ns=max(t_now_abs + 1, ack_t),
+                entry_failed=e_fail,
             )
             if side == "buy":
                 buys.append(item)
@@ -1668,18 +2118,34 @@ def select_u4_beta_paired_events(
         total_sell_cnt += len(sel_s)
         rel_imbs.append(metrics["rel_imbalance"])
 
-        # 仅提交获放行的配对前缀到因果持仓与 T+1 底仓状态机
+        # 提交获放行的配对前缀到因果持仓与 T+1 底仓状态机；若事后在 t0+3s 锁死未成交，则登记 ack 回滚事件
         for item in (*sel_b, *sel_s):
             inv_key = (d_str, item.code)
             inv_obj = inventories.get(inv_key)
             if inv_obj is None:
                 inv_obj = T1StockInventory(int(default_t1_sellable_shares), float(default_t1_buy_quota_rmb))
                 inventories[inv_key] = inv_obj
+            prev_lock = active_locks.get((item.code, item.side))
             if item.side == "sell":
-                inv_obj.sellable_shares = max(0, inv_obj.sellable_shares - item.planned_shares)
+                old_sh = inv_obj.sellable_shares
+                new_sh = max(0, old_sh - item.planned_shares)
+                inv_obj.sellable_shares = new_sh
+                delta_sh = old_sh - new_sh
+                delta_q = 0.0
             else:
-                inv_obj.buy_quota_rmb = max(0.0, inv_obj.buy_quota_rmb - item.planned_notional_rmb)
+                old_q = inv_obj.buy_quota_rmb
+                new_q = max(0.0, old_q - item.planned_notional_rmb)
+                inv_obj.buy_quota_rmb = new_q
+                delta_sh = 0
+                delta_q = old_q - new_q
             active_locks[(item.code, item.side)] = item.release_abs_ns
+
+            if item.entry_failed:
+                ack_seq += 1
+                heapq.heappush(
+                    pending_failed_acks,
+                    (item.ack_abs_ns, ack_seq, inv_key, item.side, item.code, prev_lock, item.release_abs_ns, delta_sh, delta_q),
+                )
 
             out_rows.append(item.row_pos)
             out_is_buy.append(item.side == "buy")
@@ -1692,6 +2158,7 @@ def select_u4_beta_paired_events(
         "unbalanced_or_one_sided_cutoffs_skipped": skipped_cutoffs,
         "pre_filtered_below_20k_count": pre_below_20k,
         "pre_filtered_overlap_count": pre_overlap,
+        "causal_entry_lock_rollbacks": causal_rollbacks,
         "selected_buy_count": total_buy_cnt,
         "selected_sell_count": total_sell_cnt,
         "total_planned_buy_beta_notional_rmb": total_buy_bv,
@@ -2379,7 +2846,8 @@ def run_wave2_synthesis_on_dataset(
     *,
     book_depth: BookDepthTable,
     horizons_subset: Sequence[str] | None = None,
-    max_horizon_workers: int = 2,
+    max_horizon_workers: int = 1,
+    n_fold_workers: int = 8,
     run_ablation_ladder: bool = True,
     run_factor_screen: bool = True,
     eval_dates_override: Sequence[str] | None = None,
@@ -2396,6 +2864,8 @@ def run_wave2_synthesis_on_dataset(
     同时支持：
     - 正式全期 425 日（OOF 308 日，主检验 Arm W0 vs W1 + 五阶正交机制阶梯 + grid18/wakeup 切片 + 308 维逐日序列）；
     - 0-OOF 预热基准（<= 2024-06-28，skip_frozen_eval_kernel_for_warmup=True，0 个 OOF 日、零试验消耗）。
+    默认采用单期限串行 + 月折级并发（max_horizon_workers=1, n_fold_workers=8）配合紧凑有效行连续前缀零拷贝，
+    在 16 核机器上压缩单持有期拟合耗时并稳控峰值内存 < 65 GiB。
     """
     t_engine0 = time.monotonic()
     days = bundle.days
@@ -2431,6 +2901,20 @@ def run_wave2_synthesis_on_dataset(
     prior_liq = bundle.prior_liq
     beta_20d = data["beta_20d"].astype(np.float64)
 
+    # 紧凑有效子表：提前剔除停牌/ST/盘口无效行，利用 day_idx 单调性将每折训练样本化为连续前缀 [:v_day_end[fd]]
+    valid_rows = np.flatnonzero(base_valid_mask)
+    n_valid = len(valid_rows)
+    all_valid_identity = n_valid == len(day_idx)
+    day_idx_v = day_idx if all_valid_identity else day_idx[valid_rows]
+    slot_id_v = slot_id if all_valid_identity else slot_id[valid_rows]
+    is_grid_v = is_grid if all_valid_identity else is_grid[valid_rows]
+    is_day_sorted_v = (n_valid <= 1) or bool(np.all(day_idx_v[:-1] <= day_idx_v[1:]))
+    v_day_end = (
+        np.searchsorted(day_idx_v, np.arange(n_days + 1, dtype=np.int16), side="left")
+        if is_day_sorted_v
+        else None
+    )
+
     f5_tables = build_f5_forward_checkpoint_tables(
         days, bundle.ckpt_times_ns, bundle.ckpt_bid1, bundle.ckpt_ask1, bundle.ckpt_halted,
         bundle.cum_adj, bundle.terminal_mark,
@@ -2438,8 +2922,8 @@ def run_wave2_synthesis_on_dataset(
     section_map, grid_by_slot = _build_market_section_indices(
         day_idx=day_idx, slot_id=slot_id, is_grid=is_grid, n_days=n_days, n_slots=n_slots,
     )
-    grid_day_all_rows, grid_day_slot_rows = _build_grid_valid_day_sections(
-        day_idx=day_idx, slot_id=slot_id, base_grid_valid=(is_grid & base_valid_mask), n_days=n_days, n_slots=n_slots,
+    grid_day_all_rows_v, grid_day_slot_rows_v = _build_grid_valid_day_sections(
+        day_idx=day_idx_v, slot_id=slot_id_v, base_grid_valid=is_grid_v, n_days=n_days, n_slots=n_slots,
     )
 
     min_seed = min(20, max(5, eval_start_idx // 2))
@@ -2449,7 +2933,8 @@ def run_wave2_synthesis_on_dataset(
     all_fit_months = [*warmup_oof_months, *eval_months]
     ym_to_id = {ym: i for i, ym in enumerate(sorted(set(d[:7] for d in days)))}
     day_ym_id = np.array([ym_to_id[d[:7]] for d in days], dtype=np.int16)
-    row_ym_id = day_ym_id[day_idx]
+    row_ym_id_v = day_ym_id[day_idx_v]
+    eval_mask_v = eval_mask if all_valid_identity else eval_mask[valid_rows]
     sec_code_all = (day_idx.astype(np.int32) * 32 + slot_id.astype(np.int32))
 
     # 跨期限只读轨道 B 盘口常量列
@@ -2499,25 +2984,35 @@ def run_wave2_synthesis_on_dataset(
     eval_grid_mask = eval_mask & is_grid & base_valid_mask
     probe_sec = np.flatnonzero(eval_grid_mask & (day_idx == eval_start_idx) & (slot_id == 1))
 
+    fold_te_v_indices: dict[str, np.ndarray] = {}
     fold_te_indices: dict[str, np.ndarray] = {}
     for ym in warmup_oof_months:
         fd_w = month_first_day_idx[ym]
-        fold_te_indices[ym] = np.flatnonzero(
-            (row_ym_id == ym_to_id[ym]) & (day_idx >= fd_w) & (day_idx < eval_start_idx) & base_valid_mask
-        )
+        te_v = np.flatnonzero((row_ym_id_v == ym_to_id[ym]) & (day_idx_v >= fd_w) & (day_idx_v < eval_start_idx))
+        fold_te_v_indices[ym] = te_v
+        fold_te_indices[ym] = te_v if all_valid_identity else valid_rows[te_v]
     for ym in eval_months:
         fd_e = month_first_day_idx[ym]
-        fold_te_indices[ym] = np.flatnonzero(
-            (row_ym_id == ym_to_id[ym]) & (day_idx >= fd_e) & eval_mask & base_valid_mask
-        )
+        te_v = np.flatnonzero((row_ym_id_v == ym_to_id[ym]) & (day_idx_v >= fd_e) & eval_mask_v)
+        fold_te_v_indices[ym] = te_v
+        fold_te_indices[ym] = te_v if all_valid_identity else valid_rows[te_v]
     eval_fold_first_day_idx = {ym: month_first_day_idx[ym] for ym in eval_months}
     eval_fold_te_indices = {ym: fold_te_indices[ym] for ym in eval_months}
     fold_fds_sorted = sorted({month_first_day_idx[ym] for ym in all_fit_months if month_first_day_idx[ym] > 0})
 
-    base_X = np.asfortranarray(data["base_X"])
-    data["base_X"] = base_X
-    static_b_cand_X = np.hstack([data["auc_X"], data["etf_X"], data["l2_X"]])
-    bridge_cand_X = np.asfortranarray(data["bridge_X"])
+    base_X_v = np.asfortranarray(data["base_X"] if all_valid_identity else data["base_X"][valid_rows])
+    if all_valid_identity:
+        data["base_X"] = base_X_v
+    static_b_cand_v = (
+        np.hstack([data["auc_X"], data["etf_X"], data["l2_X"]])
+        if all_valid_identity
+        else np.hstack([data["auc_X"][valid_rows], data["etf_X"][valid_rows], data["l2_X"][valid_rows]])
+    )
+    bridge_cand_v = np.asfortranarray(data["bridge_X"] if all_valid_identity else data["bridge_X"][valid_rows])
+    late_pm_imb_v = late_pm_imb if all_valid_identity else late_pm_imb[valid_rows]
+    hazard_l10_depletion_v = hazard_l10_depletion if all_valid_identity else hazard_l10_depletion[valid_rows]
+    board_is_chi_v = board_is_chi if all_valid_identity else board_is_chi[valid_rows]
+
     n_track_b_cand = len(TRACK_B_CANDIDATE_COLS)
     b_name_to_idx = {c: i for i, c in enumerate(TRACK_B_CANDIDATE_COLS)}
     all_name_to_idx = {c: i for i, c in enumerate(WAVE2_ALL_CANDIDATE_COLS)}
@@ -2596,33 +3091,101 @@ def run_wave2_synthesis_on_dataset(
         oof_resid_copy = resid_bp[eval_grid_mask].astype(np.float64, copy=True) if run_factor_screen else None
         oof_lock_copy = (buy_f5_def | sell_f5_def)[eval_grid_mask].copy() if (run_factor_screen and h_name == "5m") else None
 
-        tick_burden = (half_tick_bp / np.maximum(stock_vol_bp, 3.0)).astype(np.float32)
-        signed_lim_vol = (min_dist_lim_bp / np.maximum(stock_vol_bp, 3.0)).astype(np.float32)
-        # 单份 Fortran 列主序矩阵：前 n_track_b_cand 列零拷贝切片供 Arm W0，全 35 列供 Arm W1（省 2GB 峰值内存与 1/3 QR 耗时）
-        all_cand_X = np.asfortranarray(
+        # 紧凑有效子矩阵（单份 Fortran 列主序供 PrecomputedFoldAdmissionIndex 与双臂联合拟合复用）
+        sv_v = stock_vol_bp if all_valid_identity else stock_vol_bp[valid_rows]
+        ht_v = half_tick_bp if all_valid_identity else half_tick_bp[valid_rows]
+        mdl_v = min_dist_lim_bp if all_valid_identity else min_dist_lim_bp[valid_rows]
+        tick_burden_v = (ht_v / np.maximum(sv_v, 3.0)).astype(np.float32)
+        signed_lim_vol_v = (mdl_v / np.maximum(sv_v, 3.0)).astype(np.float32)
+        all_cand_X_v = np.asfortranarray(
             np.hstack([
-                static_b_cand_X,
-                np.column_stack([tick_burden, late_pm_imb, signed_lim_vol, hazard_l10_depletion]),
-                bridge_cand_X,
+                static_b_cand_v,
+                np.column_stack([tick_burden_v, late_pm_imb_v, signed_lim_vol_v, hazard_l10_depletion_v]),
+                bridge_cand_v,
             ])
         )
-        track_b_cand_view = all_cand_X[:, :n_track_b_cand]
-        haz_extra_w0 = np.asfortranarray(np.column_stack([tick_burden, signed_lim_vol, hazard_l10_depletion, board_is_chi]))
-        haz_extra_w1 = np.asfortranarray(
-            np.column_stack([tick_burden, signed_lim_vol, hazard_l10_depletion, bridge_cand_X[:, bridge_chase_col_idx], board_is_chi])
+        haz_extra_w0_v = np.asfortranarray(np.column_stack([tick_burden_v, signed_lim_vol_v, hazard_l10_depletion_v, board_is_chi_v]))
+        haz_extra_w1_v = np.asfortranarray(
+            np.column_stack([tick_burden_v, signed_lim_vol_v, hazard_l10_depletion_v, bridge_cand_v[:, bridge_chase_col_idx], board_is_chi_v])
         )
+        mat_day_v = mat_day_both if all_valid_identity else mat_day_both[valid_rows]
+        resid_v = resid_bp if all_valid_identity else resid_bp[valid_rows]
+        y_std_v = y_std if all_valid_identity else y_std[valid_rows]
+        buy_f5_v = buy_f5_def if all_valid_identity else buy_f5_def[valid_rows]
+        sell_f5_v = sell_f5_def if all_valid_identity else sell_f5_def[valid_rows]
+        buy_gross_v = buy_gross_bp if all_valid_identity else buy_gross_bp[valid_rows]
+        sell_gross_v = sell_gross_bp if all_valid_identity else sell_gross_bp[valid_rows]
 
         # 单次建截面粒度 PrecomputedFoldAdmissionIndex（免疫单股永久停牌击穿），W0 前缀精确 BH-FDR 与 W1 全集共用充分统计量
         t_adm0 = time.monotonic()
         adm_idx_w1 = PrecomputedFoldAdmissionIndex(
-            day_all_rows=grid_day_all_rows, day_slot_rows=grid_day_slot_rows,
-            mat_day_both=mat_day_both, base_X=base_X, cand_X=all_cand_X,
-            cand_names=WAVE2_ALL_CANDIDATE_COLS, y_resid=resid_bp, train_days_str=days,
+            day_all_rows=grid_day_all_rows_v, day_slot_rows=grid_day_slot_rows_v,
+            mat_day_both=mat_day_v, base_X=base_X_v, cand_X=all_cand_X_v,
+            cand_names=WAVE2_ALL_CANDIDATE_COLS, y_resid=resid_v, train_days_str=days,
             fold_first_day_indices=fold_fds_sorted,
             q_threshold=admission_q_threshold, t_threshold=admission_t_threshold,
             n_workers=n_inner_workers,
         )
         t_adm_s = time.monotonic() - t_adm0
+
+        # 预先串行查询全部月折准入清单（约 0.02s），确保计数器确定性并提前释放 adm_idx_w1 内存
+        eval_month_set = set(eval_months)
+        fold_tasks: list[dict[str, Any]] = []
+        for ym in all_fit_months:
+            fd = month_first_day_idx[ym]
+            te_v = fold_te_v_indices[ym]
+            te_full = fold_te_indices[ym]
+            if len(te_v) == 0:
+                continue
+            if is_day_sorted_v and v_day_end is not None:
+                p_end = int(v_day_end[fd])
+                mat_pref = mat_day_v[:p_end]
+                p_mask_raw = mat_pref < fd
+                n_tr_fold = int(np.count_nonzero(p_mask_raw))
+                cross_trunc = p_end - n_tr_fold
+                if n_tr_fold < 200:
+                    continue
+                p_mask = None if cross_trunc == 0 else p_mask_raw
+                tr_idx_arg = None
+            else:
+                tr_base_v = day_idx_v < fd
+                tr_mat_v = tr_base_v & (mat_day_v < fd)
+                tr_idx_arg = np.flatnonzero(tr_mat_v)
+                n_tr_fold = len(tr_idx_arg)
+                cross_trunc = int(np.count_nonzero(tr_base_v)) - n_tr_fold
+                if n_tr_fold < 200:
+                    continue
+                p_end = None
+                p_mask = None
+
+            adm_cols_w0, _det_w0 = admit_fold_prefix(adm_idx_w1, fd, n_track_b_cand)
+            adm_cols_w1, det_w1 = adm_idx_w1.admit_fold(fd)
+            fold_tasks.append({
+                "ym": ym,
+                "fd": fd,
+                "te_v": te_v,
+                "te_full": te_full,
+                "tr_idx": tr_idx_arg,
+                "prefix_end": p_end,
+                "prefix_mask": p_mask,
+                "n_tr_fold": int(n_tr_fold),
+                "cross_trunc": cross_trunc,
+                "adm_cols_w0": adm_cols_w0,
+                "adm_cols_w1": adm_cols_w1,
+                "idx_w0": [b_name_to_idx[c] for c in adm_cols_w0],
+                "idx_w1": [all_name_to_idx[c] for c in adm_cols_w1],
+                "w1_train_days": det_w1.get("n_train_days", 0),
+                "is_eval_month": ym in eval_month_set,
+            })
+
+        adm_cache_diag = {
+            "open_rows_filtered": adm_idx_w1.open_rows_filtered,
+            "static_sections": adm_idx_w1.static_sections_computed,
+            "dynamic_sections": adm_idx_w1.dynamic_sections_computed,
+            "cache_hits": adm_idx_w1.admit_cache_hit_folds,
+            "cache_fallbacks": adm_idx_w1.admit_fallback_folds,
+        }
+        del adm_idx_w1
 
         # U3 严格 <first_day_k 事前双端扫单垫与退出槽位半价差表
         cost_tables_by_fd = compute_ex_ante_roundtrip_cost_tables(
@@ -2640,7 +3203,7 @@ def run_wave2_synthesis_on_dataset(
             n_slots=n_slots,
         )
 
-        # 全扩展月折拟合（预热真 OOF 月 + 15 个正式 OOF 月），严格物理切片传入已准入列（瑕疵 B 根除）
+        # 全扩展月折并行拟合（每折互不重叠只读共享只读数组，返回后在主线程按固定月序写回，与线程数严格无关）
         n_all = len(day_idx)
         pred_w0 = np.full(n_all, np.nan, dtype=np.float64)
         pred_w1 = np.full(n_all, np.nan, dtype=np.float64)
@@ -2658,85 +3221,83 @@ def run_wave2_synthesis_on_dataset(
         ex_ante_ex_sw_b = np.zeros(n_all, dtype=np.float64)
         ex_ante_ex_sw_s = np.zeros(n_all, dtype=np.float64)
 
+        eff_fold_w = max(1, min(int(n_fold_workers), max(1, len(fold_tasks))))
+        inner_col_w = 1 if eff_fold_w >= 4 else max(1, min(4, int(n_inner_workers) // eff_fold_w))
+
+        def _run_one_fold_task(task: dict[str, Any]) -> tuple[dict[str, Any], tuple[Any, ...]]:
+            res = fit_predict_wave2_dual_arm_fold(
+                base_X=base_X_v,
+                all_cand_X=all_cand_X_v,
+                n_track_b_cand=n_track_b_cand,
+                haz_extra_w0=haz_extra_w0_v,
+                haz_extra_w1=haz_extra_w1_v,
+                haz_base_idx=base_hazard_idx,
+                adm_idx_w0=task["idx_w0"],
+                adm_idx_w1=task["idx_w1"],
+                te_idx=task["te_v"],
+                y_std=y_std_v,
+                buy_f5_def=buy_f5_v,
+                sell_f5_def=sell_f5_v,
+                buy_gross_bp=buy_gross_v,
+                sell_gross_bp=sell_gross_v,
+                tr_idx=task["tr_idx"],
+                prefix_end=task["prefix_end"],
+                prefix_mask=task["prefix_mask"],
+                n_col_workers=inner_col_w,
+            )
+            return task, res
+
         fold_audit_h: list[dict[str, Any]] = []
         fit_timings: dict[str, float] = {}
         t_fit0 = time.monotonic()
-        eval_month_set = set(eval_months)
+        if eff_fold_w == 1 or len(fold_tasks) <= 1:
+            fold_results = [_run_one_fold_task(t) for t in fold_tasks]
+        else:
+            # 按训练行数降序（LPT 调度）派发给线程池以消除尾部大折长尾等待，回收后按原月序归并保证逐位确定性
+            lpt_indexed = sorted(enumerate(fold_tasks), key=lambda kv: -int(kv[1]["n_tr_fold"]))
+            with ThreadPoolExecutor(max_workers=eff_fold_w) as fpool:
+                lpt_out = list(fpool.map(lambda kv: (kv[0], _run_one_fold_task(kv[1])), lpt_indexed))
+            lpt_out.sort(key=lambda kv: kv[0])
+            fold_results = [res for _, res in lpt_out]
 
-        for ym in all_fit_months:
-            fd = month_first_day_idx[ym]
-            te_idx = fold_te_indices[ym]
-            tr_mask_full = (day_idx < fd) & base_valid_mask
-            tr_idx = np.flatnonzero(tr_mask_full & (mat_day_both < fd))
-            if len(te_idx) == 0 or len(tr_idx) < 200:
-                continue
+        for task, (p0, p1, p0_b, p0_s, p1_b, p1_s, lb1, ls1, fa0, fa1, local_t) in fold_results:
+            te_full = task["te_full"]
+            pred_w0[te_full] = p0
+            pred_w1[te_full] = p1
+            has_true_oof[te_full] = True
+            p_lock_w0_b[te_full], p_lock_w0_s[te_full] = p0_b, p0_s
+            p_lock_w1_b[te_full], p_lock_w1_s[te_full] = p1_b, p1_s
+            loss_b_arr[te_full], loss_s_arr[te_full] = lb1, ls1
+            for tk, tv in local_t.items():
+                fit_timings[tk] = fit_timings.get(tk, 0.0) + float(tv)
 
-            adm_cols_w0, det_w0 = admit_fold_prefix(adm_idx_w1, fd, n_track_b_cand)
-            adm_cols_w1, det_w1 = adm_idx_w1.admit_fold(fd)
-            idx_w0 = [b_name_to_idx[c] for c in adm_cols_w0]
-            idx_w1 = [all_name_to_idx[c] for c in adm_cols_w1]
-
-            _tb0 = time.monotonic()
-            shared_base_med_sd = _compute_col_med_sd_lowmem(base_X, tr_idx, n_workers=n_inner_workers)
-            fit_timings["med_sd"] = fit_timings.get("med_sd", 0.0) + (time.monotonic() - _tb0)
-
-            p0, p0_b, p0_s, lb0, ls0, fa0 = fit_predict_wave2_fold_models(
-                base_X=base_X, cand_X=track_b_cand_view, haz_extra_X=haz_extra_w0,
-                haz_base_idx=base_hazard_idx, adm_idx=idx_w0,
-                tr_idx=tr_idx, te_idx=te_idx, y_std=y_std,
-                buy_f5_def=buy_f5_def, sell_f5_def=sell_f5_def,
-                buy_gross_bp=buy_gross_bp, sell_gross_bp=sell_gross_bp,
-                n_workers=n_inner_workers, base_med_sd=shared_base_med_sd, timings=fit_timings,
-            )
-            p1, p1_b, p1_s, lb1, ls1, fa1 = fit_predict_wave2_fold_models(
-                base_X=base_X, cand_X=all_cand_X, haz_extra_X=haz_extra_w1,
-                haz_base_idx=base_hazard_idx, adm_idx=idx_w1,
-                tr_idx=tr_idx, te_idx=te_idx, y_std=y_std,
-                buy_f5_def=buy_f5_def, sell_f5_def=sell_f5_def,
-                buy_gross_bp=buy_gross_bp, sell_gross_bp=sell_gross_bp,
-                n_workers=n_inner_workers, base_med_sd=shared_base_med_sd, timings=fit_timings,
-            )
-
-            pred_w0[te_idx] = p0
-            pred_w1[te_idx] = p1
-            has_true_oof[te_idx] = True
-            p_lock_w0_b[te_idx], p_lock_w0_s[te_idx] = p0_b, p0_s
-            p_lock_w1_b[te_idx], p_lock_w1_s[te_idx] = p1_b, p1_s
-            loss_b_arr[te_idx], loss_s_arr[te_idx] = lb1, ls1
-
-            if ym in eval_month_set:
+            if task["is_eval_month"]:
+                fd = task["fd"]
                 ct = cost_tables_by_fd[fd]
-                tb = data["market_board"][te_idx]
-                ts = slot_id[te_idx]
-                ex_ante_en_sw_b[te_idx] = ct["entry_sweep_buy_bp"][tb, ts]
-                ex_ante_en_sw_s[te_idx] = ct["entry_sweep_sell_bp"][tb, ts]
-                ex_ante_ex_hs[te_idx] = ct["exit_half_spread_bp"][tb, ts]
-                ex_ante_ex_sw_b[te_idx] = ct["exit_sweep_buy_bp"][tb, ts]
-                ex_ante_ex_sw_s[te_idx] = ct["exit_sweep_sell_bp"][tb, ts]
+                tb = data["market_board"][te_full]
+                ts = slot_id[te_full]
+                ex_ante_en_sw_b[te_full] = ct["entry_sweep_buy_bp"][tb, ts]
+                ex_ante_en_sw_s[te_full] = ct["entry_sweep_sell_bp"][tb, ts]
+                ex_ante_ex_hs[te_full] = ct["exit_half_spread_bp"][tb, ts]
+                ex_ante_ex_sw_b[te_full] = ct["exit_sweep_buy_bp"][tb, ts]
+                ex_ante_ex_sw_s[te_full] = ct["exit_sweep_sell_bp"][tb, ts]
 
                 fold_audit_h.append({
-                    "fold_month": ym,
+                    "fold_month": task["ym"],
                     "first_day_k": days[fd],
-                    "cross_fold_f5_truncated_rows": int(np.sum(tr_mask_full & (mat_day_both >= fd))),
-                    "arm_w0_admitted_count": len(adm_cols_w0),
-                    "arm_w0_admitted": adm_cols_w0,
+                    "cross_fold_f5_truncated_rows": int(task["cross_trunc"]),
+                    "arm_w0_admitted_count": len(task["adm_cols_w0"]),
+                    "arm_w0_admitted": task["adm_cols_w0"],
                     "arm_w0_tree_audit": fa0,
-                    "arm_w1_admitted_count": len(adm_cols_w1),
-                    "arm_w1_admitted": adm_cols_w1,
-                    "arm_w1_bridge_admitted": [c for c in adm_cols_w1 if c in TRACK_C_BRIDGE_CANDIDATE_COLS],
+                    "arm_w1_admitted_count": len(task["adm_cols_w1"]),
+                    "arm_w1_admitted": task["adm_cols_w1"],
+                    "arm_w1_bridge_admitted": [c for c in task["adm_cols_w1"] if c in TRACK_C_BRIDGE_CANDIDATE_COLS],
                     "arm_w1_tree_audit": fa1,
-                    "arm_w1_train_days": det_w1.get("n_train_days", 0),
+                    "arm_w1_train_days": task["w1_train_days"],
                 })
 
         t_fit_s = time.monotonic() - t_fit0
-        adm_cache_diag = {
-            "open_rows_filtered": adm_idx_w1.open_rows_filtered,
-            "static_sections": adm_idx_w1.static_sections_computed,
-            "dynamic_sections": adm_idx_w1.dynamic_sections_computed,
-            "cache_hits": adm_idx_w1.admit_cache_hit_folds,
-            "cache_fallbacks": adm_idx_w1.admit_fallback_folds,
-        }
-        del track_b_cand_view, all_cand_X, haz_extra_w0, haz_extra_w1, adm_idx_w1
+        del fold_results, fold_tasks, all_cand_X_v, haz_extra_w0_v, haz_extra_w1_v
 
         # U3 月折分 grid/wakeup 单调 PAVA + 台阶块 Newey-West HAC(lag=5) 95% 置信下界
         t_pava0 = time.monotonic()
@@ -2796,7 +3357,7 @@ def run_wave2_synthesis_on_dataset(
         u3_ex_buy_elig = np.maximum(ex_ante_ex_hs[elig_eval_idx], tick_elig) + ex_ante_ex_sw_b[elig_eval_idx]
         u3_ex_sell_elig = np.maximum(ex_ante_ex_hs[elig_eval_idx], tick_elig) + ex_ante_ex_sw_s[elig_eval_idx]
 
-        # 构造每条候选若成交后的真实释放绝对时戳（与冻结 causal_next_snap_taker 退出锁死判定完全一致）
+        # 构造每条候选若成交后的真实释放绝对时戳及 t0+3s 入场锁死事后回滚元数据（严格与冻结 causal_next_snap_taker 一致）
         ex_nx_b_imm = np.isfinite(ex_nx_b1[elig_eval_idx]) & (ex_nx_b1[elig_eval_idx] > 0.0) & (~ex_nx_buy_lock[elig_eval_idx])
         ex_nx_s_imm = np.isfinite(ex_nx_a1[elig_eval_idx]) & (ex_nx_a1[elig_eval_idx] > 0.0) & (~ex_nx_sell_lock[elig_eval_idx])
         rel_buy_elig = np.where(
@@ -2817,6 +3378,26 @@ def run_wave2_synthesis_on_dataset(
                 day_offsets_arr[-1] + DAY - 1,
             ),
         )
+
+        # 与冻结 eval_kernel.causal_next_snap_taker 及 _rows_to_signal_events 逐位一致的 t0+3s 未成交事后回报字段
+        # （严禁在当刻 t1 候选筛选/配平中读取，仅在未来截点 t_now_abs > entry_ack_abs_ns 触发因果回滚）
+        dec_elig = dec_ns[elig_eval_idx]
+        tex_elig = t_exit_ns[elig_eval_idx]
+        enx_av_raw_elig = data["entry_next_avail_ns"][elig_eval_idx]
+        enx_av_invalid_elig = (enx_av_raw_elig <= dec_elig) | (enx_av_raw_elig >= tex_elig)
+        enx_av_eff_elig = np.where(enx_av_invalid_elig, dec_elig + 3 * SECOND_NS, enx_av_raw_elig)
+        entry_ack_abs_elig = day_offsets_arr[day_idx[elig_eval_idx]] + enx_av_eff_elig
+        enx_b1_elig = data["entry_next_bid1"][elig_eval_idx].astype(np.float64)
+        enx_a1_elig = data["entry_next_ask1"][elig_eval_idx].astype(np.float64)
+        enx_quote_invalid_elig = (
+            (~np.isfinite(enx_b1_elig))
+            | (~np.isfinite(enx_a1_elig))
+            | (enx_b1_elig <= 0.0)
+            | (enx_a1_elig <= 0.0)
+            | (enx_a1_elig < enx_b1_elig)
+        )
+        entry_failed_buy_elig = e_nx_b_lock[elig_eval_idx] | enx_av_invalid_elig | enx_quote_invalid_elig
+        entry_failed_sell_elig = e_nx_s_lock[elig_eval_idx] | enx_av_invalid_elig | enx_quote_invalid_elig
 
         is_grid_elig = is_grid[elig_eval_idx]
         u2_buy_elig = u2_allow_buy_all[elig_eval_idx]
@@ -2869,6 +3450,9 @@ def run_wave2_synthesis_on_dataset(
                     pre_bid1=pre_b1, pre_ask1=pre_a1, prior_liq_rmb=prior_liq, beta_20d=beta_20d,
                     edge_buy_bp=e_buy, edge_sell_bp=e_sell, allow_buy=al_b, allow_sell=al_s,
                     release_abs_buy_ns=rel_buy_elig, release_abs_sell_ns=rel_sell_elig,
+                    entry_ack_abs_ns=entry_ack_abs_elig,
+                    entry_failed_buy=entry_failed_buy_elig,
+                    entry_failed_sell=entry_failed_sell_elig,
                     beta_imbalance_tol_ratio=beta_imbalance_tol_ratio,
                 )
 
@@ -3026,7 +3610,8 @@ def run_wave2_synthesis_on_dataset(
                         "fold_fit": t_fit_s,
                         "pava_lcb": t_pava_s,
                         "u4_pairing": t_u4_s,
-                        **{f"fit_{k}": float(v) for k, v in fit_timings.items()},
+                        "n_fold_workers": int(eff_fold_w),
+                        **{f"fit_{k}_cpu_sum": float(v) for k, v in fit_timings.items()},
                     },
                     "admission_cache_diag": adm_cache_diag,
                     "u2_wakeup_stats": u2_stats,
@@ -3209,7 +3794,8 @@ def run_wave2_synthesis_on_dataset(
                     "fold_fit": t_fit_s,
                     "pava_lcb": t_pava_s,
                     "event_and_kernel_eval": t_ev_s,
-                    **{f"fit_{k}": float(v) for k, v in fit_timings.items()},
+                    "n_fold_workers": int(eff_fold_w),
+                    **{f"fit_{k}_cpu_sum": float(v) for k, v in fit_timings.items()},
                 },
                 "admission_cache_diag": adm_cache_diag,
                 "u2_wakeup_stats": u2_stats,
@@ -3436,6 +4022,7 @@ def run_wave2_warmup_0oof_benchmark(
     panel_root: Path | None = None,
     horizons_subset: Sequence[str] = ("5m",),
     max_horizon_workers: int = 1,
+    n_fold_workers: int = 8,
 ) -> dict[str, Any]:
     """仅在前 <=117 个预热开发日（<=2024-06-28，0 个 OOF 日、零 OOF 试验消耗）验证全链路速度与 Beta 对冲守恒。"""
     t0 = time.monotonic()
@@ -3474,6 +4061,7 @@ def run_wave2_warmup_0oof_benchmark(
         book_depth=book_depth,
         horizons_subset=horizons_subset,
         max_horizon_workers=max_horizon_workers,
+        n_fold_workers=n_fold_workers,
         run_ablation_ladder=False,
         run_factor_screen=False,
         eval_dates_override=warmup_eval_dates,
@@ -3497,6 +4085,8 @@ def run_wave2_warmup_0oof_benchmark(
         "oof_days_touched": 0,
         "trial_budget_consumed": 0,
         "horizons_benchmarked": list(horizons_subset),
+        "max_horizon_workers": int(max_horizon_workers),
+        "n_fold_workers": int(n_fold_workers),
         "load_wall_s": float(bundle.load_wall_s),
         "engine_wall_s": float(core["engine_wall_s"]),
         "total_wall_s": float(time.monotonic() - t0),
@@ -3519,16 +4109,25 @@ def run_wave2_eval(
     bridge_root: Path,
     out_dir: Path,
     panel_root: Path | None = None,
-    max_horizon_workers: int = 2,
+    max_horizon_workers: int = 1,
+    n_fold_workers: int = 8,
     horizons_subset: Sequence[str] | None = None,
     benchmark_only: bool = False,
-    initial_inherited_trials: int = 5,
+    initial_inherited_trials: int | None = None,
     extra_ast_scan_paths: Sequence[str | Path] = (),
 ) -> dict[str, Any]:
-    """波次 2 正式端到端实证入口（benchmark-wave2 与 eval-wave2）。"""
+    """波次 2 正式端到端实证入口（benchmark-wave2 与 eval-wave2）。
+
+    initial_inherited_trials 为 None 时自动读取 spec.inherited_trial_count（深市波次 2 规格卡登记 6 -> 7）。
+    """
     t_start = time.monotonic()
     spec, book_depth, contract_summary = verify_wave2_frozen_contracts(
         spec_path, bridge_contract_path, book_json_path, extra_ast_scan_paths=extra_ast_scan_paths,
+    )
+    eff_inherited_trials = (
+        int(spec.inherited_trial_count)
+        if initial_inherited_trials is None
+        else int(initial_inherited_trials)
     )
 
     pa.set_cpu_count(2)
@@ -3574,6 +4173,7 @@ def run_wave2_eval(
         book_depth=book_depth,
         horizons_subset=horizons_subset,
         max_horizon_workers=max_horizon_workers,
+        n_fold_workers=n_fold_workers,
         run_ablation_ladder=not benchmark_only,
         run_factor_screen=not benchmark_only,
     )
@@ -3588,6 +4188,7 @@ def run_wave2_eval(
             "contracts": contract_summary,
             "horizons_evaluated": list(sel_h),
             "max_horizon_workers": int(max_horizon_workers),
+            "n_fold_workers": int(n_fold_workers),
             "load_wall_s": float(bundle.load_wall_s),
             "horizons_wall_s": float(core["engine_wall_s"]),
             "projected_6h_wall_s": float(proj_6h_s),
@@ -3612,14 +4213,14 @@ def run_wave2_eval(
         fsl_doc = fsl.record_batch("factor_screen_dual_base_wave2", core["factor_batch_report"])
         fsl_admitted_cnt = len(fsl_doc["global_fdr_admitted_factors"])
 
-    # 诚实递增深市 TrialLedger (5 -> 6, scope_expanded=True, metric_aggregation="daily_total")
+    # 诚实递增深市 TrialLedger（默认取 spec.inherited_trial_count，如 6 -> 7；scope_expanded=True, daily_total）
     primary_cmp = core["primary_cmp_5m_stage3"]
     if primary_cmp is None:
         raise RuntimeError("正式 eval-wave2 必须包含主期限 5m stage3_100k_compromise 配对增量")
     tl_path = out_dir / "trial_ledger_xshe_wave2.json"
     if tl_path.exists():
         tl_path.unlink()
-    tl = TrialLedger(tl_path, market="XSHE", initial_inherited_trials=int(initial_inherited_trials))
+    tl = TrialLedger(tl_path, market="XSHE", initial_inherited_trials=eff_inherited_trials)
     tl_entry = tl.record_wave(
         wave_id=spec.wave_id or "wave2_dual_base_synthesis_rclock_orth_lcb_neutral_v1",
         hypothesis_family=spec.hypothesis_family,
@@ -3659,7 +4260,7 @@ def run_wave2_eval(
         "causal_invariance_summary": causal_proof_summary,
         "bridge_align_summary": core["bridge_align_summary"],
         "trial_ledger_entry": tl_entry,
-        "trial_count_before": int(initial_inherited_trials),
+        "trial_count_before": eff_inherited_trials,
         "trial_count_after": tl.trial_count,
         "factor_screen_admitted_count": fsl_admitted_cnt,
         "xshg_immutability_before": xshg_before,

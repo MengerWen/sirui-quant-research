@@ -43,6 +43,7 @@ from research.t0_track_b.dual_market_eval_v2 import (
     EXPECTED_V2_WAVE_SPEC_SHA256,
     PrecomputedFoldAdmissionIndex,
     _build_grid_valid_day_sections,
+    _compute_col_med_sd_lowmem,
     _evaluate_dual_with_exact_next_snap,
 )
 from research.t0_track_b.panel_v2_schema import (
@@ -73,14 +74,18 @@ from research.t0_wave2.dual_base_synthesis_v1 import (
     TrackCBridgeReader,
     admit_fold_prefix,
     align_bridge_day_causal,
+    build_wave2_compact_bundle,
     calibrate_monthly_fold_pava_lcb,
+    compute_col_med_sd_fast,
     compute_ex_ante_roundtrip_cost_tables,
     compute_u2_wakeup_side_mask,
     extract_daily_account_and_side_series,
     fit_pava_block_hac_lcb,
+    fit_predict_wave2_dual_arm_fold,
     fit_predict_wave2_fold_models,
     run_wave2_causal_invariance_proof,
     run_wave2_eval,
+    run_wave2_synthesis_on_dataset,
     select_u4_beta_paired_events,
     validate_bridge_contract,
     verify_wave2_frozen_contracts,
@@ -1093,17 +1098,17 @@ def test_10_perm_suspended_zero_cache_thrash_and_flaw_b_zero_disallowed_splits()
 
 
 # =============================================================================
-# 11. Arm W0 vs Arm W1 对称门控硬断言与深市 TrialLedger 5 -> 6
+# 11. Arm W0 vs Arm W1 对称门控硬断言与深市 TrialLedger 6 -> 7（对齐 spec.inherited_trial_count=6）
 # =============================================================================
 
-def test_11_symmetric_gating_and_trial_ledger_5_to_6(tmp_path: Path) -> None:
+def test_11_symmetric_gating_and_trial_ledger_6_to_7(tmp_path: Path) -> None:
     assert_symmetric_arm_gating(WAVE2_SYMMETRIC_GATING, dict(WAVE2_SYMMETRIC_GATING), varied_dimension="features")
     bad_gating = dict(WAVE2_SYMMETRIC_GATING, pava_uncertainty_gate="point_estimate_only")
     with pytest.raises(AsymmetricBaselineError):
         assert_symmetric_arm_gating(WAVE2_SYMMETRIC_GATING, bad_gating, varied_dimension="features")
 
-    tl = TrialLedger(tmp_path / "trial_ledger_xshe_wave2.json", market="XSHE", initial_inherited_trials=5)
-    assert tl.trial_count == 5
+    tl = TrialLedger(tmp_path / "trial_ledger_xshe_wave2.json", market="XSHE", initial_inherited_trials=6)
+    assert tl.trial_count == 6
     with pytest.raises(DilutionParadoxError):
         tl.record_wave(
             wave_id="w2_bad", hypothesis_family="fam_w2",
@@ -1116,13 +1121,13 @@ def test_11_symmetric_gating_and_trial_ledger_5_to_6(tmp_path: Path) -> None:
         neutral_hac={"n_days": 308, "mean_delta_bp": 2.4, "se_bp": 0.6, "t_stat": 4.0, "ci95_low_bp": 1.22},
         scope_expanded=True, metric_aggregation="daily_total",
     )
-    assert tl.trial_count == 6
-    assert entry["trial_number"] == 6
+    assert tl.trial_count == 7
+    assert entry["trial_number"] == 7
     assert_zero_security_codes(tl.to_dict())
 
 
 # =============================================================================
-# 12. 端到端本地合成 eval-wave2（Arm W0 vs W1 + 五阶正交消融 + U2 切片 + 逐日分侧序列 + 台账 5->6）
+# 12. 端到端本地合成 eval-wave2（Arm W0 vs W1 + 五阶正交消融 + U2 切片 + 逐日分侧序列 + 默认台账 6->7 及显式覆盖）
 # =============================================================================
 
 def test_12_end_to_end_synthetic_eval_wave2_full_pipeline(tmp_path: Path) -> None:
@@ -1144,6 +1149,7 @@ def test_12_end_to_end_synthetic_eval_wave2_full_pipeline(tmp_path: Path) -> Non
         pytest.skip("需要本地冻结 book.json 以核验 EXPECTED_BOOK_SHA256")
 
     out_dir = tmp_path / "eval_out"
+    # 默认 initial_inherited_trials=None 必须自动读取 spec.inherited_trial_count (=6 -> 7)
     report = run_wave2_eval(
         spec_path=spec_p,
         bridge_contract_path=bridge_c_p,
@@ -1152,17 +1158,47 @@ def test_12_end_to_end_synthetic_eval_wave2_full_pipeline(tmp_path: Path) -> Non
         panel_root=panel_root,
         out_dir=out_dir,
         max_horizon_workers=1,
+        n_fold_workers=2,
         horizons_subset=("3m", "5m"),
         benchmark_only=False,
-        initial_inherited_trials=5,
     )
 
     assert report["database_queries"] == 0
     assert report["oof_days"] == 20
-    assert report["trial_count_before"] == 5
-    assert report["trial_count_after"] == 6
+    assert report["trial_count_before"] == 6
+    assert report["trial_count_after"] == 7
     assert report["causal_invariance_summary"]["all_passed"] is True
     assert report["causal_invariance_summary"]["all_poison_1tick_negative_controls_caught"] is True
+
+    # 验证显式传入 initial_inherited_trials 仍精确按显式值执行（同时校验 CLI 解析默认 None）
+    parsed_default = wave2_cli.build_parser().parse_args([
+        "eval-wave2",
+        "--spec-path", str(spec_p),
+        "--bridge-contract", str(bridge_c_p),
+        "--book-json", str(book_p),
+        "--bridge-root", str(bridge_root),
+        "--work-dir", str(out_dir),
+    ])
+    assert parsed_default.initial_inherited_trials is None
+    assert parsed_default.max_horizon_workers == 1
+    assert parsed_default.n_fold_workers == 8
+
+    out_override = tmp_path / "eval_out_override"
+    rep_ov = run_wave2_eval(
+        spec_path=spec_p,
+        bridge_contract_path=bridge_c_p,
+        book_json_path=book_p,
+        bridge_root=bridge_root,
+        panel_root=panel_root,
+        out_dir=out_override,
+        max_horizon_workers=1,
+        n_fold_workers=2,
+        horizons_subset=("5m",),
+        benchmark_only=False,
+        initial_inherited_trials=9,
+    )
+    assert rep_ov["trial_count_before"] == 9
+    assert rep_ov["trial_count_after"] == 10
 
     h5 = report["horizons"]["5m"]
     assert "stage3_100k_compromise" in h5["modes"]
@@ -1275,3 +1311,216 @@ def test_14_zero_security_codes_strict_guard(tmp_path: Path) -> None:
         assert_zero_security_codes({"bad_field": "stock 000001 leaked"})
     with pytest.raises(ValueError):
         assert_zero_security_codes({"bad_key_093500": 1})
+
+
+# =============================================================================
+# 15. U4 状态机对 t0+3s 入场锁死未成交单的因果事后回滚（零 3s 前视 + 与冻结 eval_kernel 100% 成交对齐）
+# =============================================================================
+
+def test_15_u4_causal_entry_lock_rollback_zero_3s_lookahead_and_eval_kernel_parity() -> None:
+    days = ["2024-07-01", "2024-07-02"]
+    codes = ["000001", "000002", "000003"]
+    d0_off = _offset("2024-07-01")
+    t1 = DECISION_CUTOFFS_NS_V2[1]                 # 09:35:00
+    t1_ack = t1 + 3 * SECOND_NS                    # 09:35:03 (未成交回报时刻)
+    t_inflight = t1 + 2 * SECOND_NS                # 09:35:02 (在途窗口 [t1, t1_ack] 内，必须仍保持锁定!)
+    t2 = DECISION_CUTOFFS_NS_V2[2]                 # 09:40:00 (ack < t2，已因果回滚!)
+    t_ex1 = exit_decision_ns_v2(t1, 2)             # 15m -> 09:50:00 (覆盖 09:40:00，若不回滚必撞 active_locks!)
+    t_ex_in = exit_decision_ns_v2(t_inflight, 2)
+    t_ex2 = exit_decision_ns_v2(t2, 2)
+
+    # 行构造（全部默认 buy_quota_rmb = 100,000，若 09:35:00 未回滚则 09:40:00 同时被 active_locks 与 buy_quota=0 双杀）：
+    # - 截点 t1 (09:35:00): row 0 = 000001 BUY (在 09:35:03 锁死未成交!), row 1 = 000002 SELL (成交)
+    # - 截点 t_inflight (09:35:02): row 2 = 000001 BUY (在 3s 窗口内，应被在途锁拦截!), row 3 = 000003 SELL
+    # - 截点 t2 (09:40:00): row 4 = 000001 BUY (ack 09:35:03 < 09:40:00 -> 因果回滚恢复额度与在途锁，重新入选!),
+    #                       row 5 = 000003 SELL (成交)
+    rows_d = np.zeros(6, dtype=np.int16)
+    rows_c = np.array([0, 1, 0, 2, 0, 2], dtype=np.int32)
+    rows_b = np.full(6, 2, dtype=np.uint8)
+    rows_dec = np.array([t1, t1, t_inflight, t_inflight, t2, t2], dtype=np.int64)
+    rows_ex = np.array([t_ex1, t_ex1, t_ex_in, t_ex_in, t_ex2, t_ex2], dtype=np.int64)
+    pre_b = np.full(6, 10.00)
+    pre_a = np.full(6, 10.00)
+    liq = np.full(6, 5_000_000.0)
+    beta = np.ones(6, dtype=np.float64)
+    eb = np.array([40.0, -5.0, 50.0, -5.0, 45.0, -5.0])
+    es = np.array([-5.0, 40.0, -5.0, 50.0, -5.0, 45.0])
+    rel = d0_off + rows_ex
+    ack = d0_off + np.array([t1_ack, t1_ack, t_inflight + 3 * SECOND_NS, t_inflight + 3 * SECOND_NS, t2 + 3 * SECOND_NS, t2 + 3 * SECOND_NS], dtype=np.int64)
+
+    fail_b_locked = np.array([True, False, False, False, False, False], dtype=bool)
+    fail_b_ok = np.zeros(6, dtype=bool)
+    fail_s_ok = np.zeros(6, dtype=bool)
+
+    sel_locked, is_b_locked, sc_locked, aud_locked = select_u4_beta_paired_events(
+        cand_indices=np.arange(6, dtype=np.int64),
+        day_idx=rows_d, days=days, code_id=rows_c, all_codes=codes,
+        market_board=rows_b, decision_at_ns=rows_dec, exit_decision_at_ns=rows_ex,
+        pre_bid1=pre_b, pre_ask1=pre_a, prior_liq_rmb=liq, beta_20d=beta,
+        edge_buy_bp=eb, edge_sell_bp=es,
+        allow_buy=np.ones(6, dtype=bool), allow_sell=np.ones(6, dtype=bool),
+        release_abs_buy_ns=rel, release_abs_sell_ns=rel,
+        entry_ack_abs_ns=ack, entry_failed_buy=fail_b_locked, entry_failed_sell=fail_s_ok,
+    )
+    sel_ok, is_b_ok, _, aud_ok = select_u4_beta_paired_events(
+        cand_indices=np.arange(6, dtype=np.int64),
+        day_idx=rows_d, days=days, code_id=rows_c, all_codes=codes,
+        market_board=rows_b, decision_at_ns=rows_dec, exit_decision_at_ns=rows_ex,
+        pre_bid1=pre_b, pre_ask1=pre_a, prior_liq_rmb=liq, beta_20d=beta,
+        edge_buy_bp=eb, edge_sell_bp=es,
+        allow_buy=np.ones(6, dtype=bool), allow_sell=np.ones(6, dtype=bool),
+        release_abs_buy_ns=rel, release_abs_sell_ns=rel,
+        entry_ack_abs_ns=ack, entry_failed_buy=fail_b_ok, entry_failed_sell=fail_s_ok,
+    )
+
+    # (a) 零 3 秒前视：t1 (09:35:00) 与在途窗口 t_inflight (09:35:02) 的配对结果对 09:35:03 锁死状态完全不变!
+    assert sel_locked[:2].tolist() == [0, 1]
+    assert sel_ok[:2].tolist() == [0, 1]
+    assert is_b_locked[:2].tolist() == is_b_ok[:2].tolist() == [True, False]
+    assert 2 not in sel_locked.tolist()  # 09:35:02 仍处于 [09:35:00, 09:35:03] 在途锁内!
+    assert aud_locked["pre_filtered_overlap_count"] == 1
+
+    # (b) 因果事后回滚：若 09:35:03 成交，09:40:00 被锁且额度耗尽（仅放行 0, 1）；
+    #     若 09:35:03 锁死未成交，09:40:00 触发回滚恢复额度与在途锁，重新放行 [4, 5]!
+    assert sel_ok.tolist() == [0, 1]
+    assert aud_ok["causal_entry_lock_rollbacks"] == 0
+    assert sel_locked.tolist() == [0, 1, 4, 5]
+    assert is_b_locked.tolist() == [True, False, True, False]
+    assert aud_locked["causal_entry_lock_rollbacks"] == 1
+
+    # (c) 与冻结 eval_kernel.causal_next_snap_taker 成交笔数、锁死计数、重叠与额度跳过 100% 对齐
+    book = BookDepthTable.from_mapping({"00": {"09:35": 0.0, "09:40": 0.0}})
+    evs: list[SignalEvent] = []
+    for r_i, is_b, sc in zip(sel_locked.tolist(), is_b_locked.tolist(), sc_locked.tolist()):
+        is_failed = bool(fail_b_locked[r_i]) if is_b else False
+        evs.append(SignalEvent(
+            date="2024-07-01", code=codes[rows_c[r_i]], side=("buy" if is_b else "sell"), score=sc,
+            max_feature_available_at_ns=int(rows_dec[r_i] - SECOND_NS), decision_at_ns=int(rows_dec[r_i]),
+            exec_window_start_ns=int(rows_dec[r_i] + 1), exec_window_end_ns=int(rows_dec[r_i] + 60 * SECOND_NS),
+            exit_decision_at_ns=int(rows_ex[r_i]),
+            pre_bid1=10.0, pre_ask1=10.0, prior_20d_3m_turnover_median_rmb=5_000_000.0,
+            pre_halted=False, board="00",
+            exit_bid1=10.05 if is_b else 9.95, exit_ask1=10.05 if is_b else 9.95, exit_halted=False,
+            next_snap_avail_ns=int(rows_dec[r_i] + 3 * SECOND_NS),
+            next_snap_bid1=0.0 if is_failed else 10.0,
+            next_snap_ask1=0.0 if is_failed else 10.0,
+            next_snap_locked=is_failed,
+            entry_book_sweep_extra_bp=0.0, exit_book_sweep_extra_bp=0.0,
+        ))
+    rep = evaluate_dual_anchor(evs, oof_dates=("2024-07-01", "2024-07-02"), book_depth=book, position_mode="stage3_100k_compromise")
+    assert rep.causal_next_snap_taker is not None
+    assert rep.causal_next_snap_taker.blocked_entry_lock_count == 1
+    assert rep.causal_next_snap_taker.blocked_overlap_count == 0
+    assert rep.causal_next_snap_taker.skipped_below_20k_count == 0
+    assert rep.causal_next_snap_taker.filled_trades == 3  # row 1 (sell), row 4 (buy), row 5 (sell) 全部实收成交!
+
+
+# =============================================================================
+# 16. 高速零拷贝 med/sd、双臂单遍联合正规方程与月折级并发的数学等价性与线程无关确定性
+# =============================================================================
+
+def test_16_fast_med_sd_and_fold_parallel_exact_equivalence_and_determinism(tmp_path: Path) -> None:
+    rng = np.random.default_rng(20261223)
+    n, p_base, p_cand = 12_000, 8, 10
+    base_X = np.asfortranarray(rng.normal(1.5, 2.3, size=(n, p_base)).astype(np.float32))
+    cand_X = np.asfortranarray(rng.normal(-0.8, 1.7, size=(n, p_cand)).astype(np.float32))
+    # 注入各种边界：部分 NaN（奇/偶有限样本）、全 NaN 列、常量列、极大偏置均值
+    base_X[::7, 1] = np.nan
+    base_X[:11, 2] = np.nan
+    base_X[:, 3] = np.nan
+    base_X[:, 4] = 42.0
+    base_X[:, 5] = (1e4 + rng.normal(0.0, 0.5, size=n)).astype(np.float32)
+    cand_X[::5, 2] = np.nan
+
+    prefix_end = 9_500
+    prefix_mask = np.ones(prefix_end, dtype=bool)
+    prefix_mask[8_800:9_000:3] = False  # 模拟跨折未成熟 F5 掩码行
+    tr_idx = np.flatnonzero(prefix_mask)
+    te_idx = np.arange(prefix_end, n, dtype=np.int64)
+
+    # (a) compute_col_med_sd_fast (tr_idx 模式与 prefix+mask 模式) 与原 _compute_col_med_sd_lowmem 逐位等价
+    med_ref, sd_ref = _compute_col_med_sd_lowmem(base_X, tr_idx, n_workers=2)
+    med_tr, sd_tr = compute_col_med_sd_fast(base_X, tr_idx=tr_idx, n_workers=2)
+    med_pf, sd_pf = compute_col_med_sd_fast(base_X, prefix_end=prefix_end, prefix_mask=prefix_mask, n_workers=2)
+    assert np.allclose(med_tr, med_ref, atol=1e-12, rtol=0.0)
+    assert np.allclose(sd_tr, sd_ref, atol=1e-11, rtol=1e-11)
+    assert np.allclose(med_pf, med_ref, atol=1e-12, rtol=0.0)
+    assert np.allclose(sd_pf, sd_ref, atol=1e-11, rtol=1e-11)
+
+    # 纯无掩码连续前缀也精确等价
+    tr_all = np.arange(prefix_end, dtype=np.int64)
+    med_ref_all, sd_ref_all = _compute_col_med_sd_lowmem(base_X, tr_all, n_workers=2)
+    med_pf_all, sd_pf_all = compute_col_med_sd_fast(base_X, prefix_end=prefix_end, prefix_mask=None, n_workers=2)
+    assert np.allclose(med_pf_all, med_ref_all, atol=1e-12, rtol=0.0)
+    assert np.allclose(sd_pf_all, sd_ref_all, atol=1e-11, rtol=1e-11)
+
+    # (b) 双臂单遍联合正规方程 fit_predict_wave2_dual_arm_fold vs 两次独立串行 fit_predict_wave2_fold_models 逐位等价 (atol <= 1e-10)
+    haz_w0 = np.asfortranarray(rng.normal(0.0, 1.0, size=(n, 3)).astype(np.float32))
+    haz_w1 = np.asfortranarray(np.column_stack([haz_w0, rng.normal(0.0, 1.0, size=n).astype(np.float32)]))
+    y_std = (0.3 * np.nan_to_num(base_X[:, 0]) + 0.2 * np.nan_to_num(cand_X[:, 1]) + rng.normal(0.0, 0.8, size=n)).astype(np.float64)
+    buy_f5 = y_std < -1.2
+    sell_f5 = y_std > 1.2
+    buy_g = y_std * 35.0
+    sell_g = -y_std * 35.0
+    adm_w0 = [0, 2, 4]
+    adm_w1 = [0, 2, 6, 8]
+
+    p0_ref, p0b_ref, p0s_ref, lb0_ref, ls0_ref, _ = fit_predict_wave2_fold_models(
+        base_X=base_X, cand_X=cand_X[:, :5], haz_extra_X=haz_w0, haz_base_idx=(0, 1, 2),
+        adm_idx=adm_w0, tr_idx=tr_idx, te_idx=te_idx, y_std=y_std,
+        buy_f5_def=buy_f5, sell_f5_def=sell_f5, buy_gross_bp=buy_g, sell_gross_bp=sell_g, n_workers=1,
+    )
+    p1_ref, p1b_ref, p1s_ref, lb1_ref, ls1_ref, _ = fit_predict_wave2_fold_models(
+        base_X=base_X, cand_X=cand_X, haz_extra_X=haz_w1, haz_base_idx=(0, 1, 2),
+        adm_idx=adm_w1, tr_idx=tr_idx, te_idx=te_idx, y_std=y_std,
+        buy_f5_def=buy_f5, sell_f5_def=sell_f5, buy_gross_bp=buy_g, sell_gross_bp=sell_g, n_workers=1,
+    )
+    p0_fast, p1_fast, p0b_f, p0s_f, p1b_f, p1s_f, lb_f, ls_f, fa0, fa1, _ = fit_predict_wave2_dual_arm_fold(
+        base_X=base_X, all_cand_X=cand_X, n_track_b_cand=5,
+        haz_extra_w0=haz_w0, haz_extra_w1=haz_w1, haz_base_idx=(0, 1, 2),
+        adm_idx_w0=adm_w0, adm_idx_w1=adm_w1, te_idx=te_idx, y_std=y_std,
+        buy_f5_def=buy_f5, sell_f5_def=sell_f5, buy_gross_bp=buy_g, sell_gross_bp=sell_g,
+        prefix_end=prefix_end, prefix_mask=prefix_mask, n_col_workers=1,
+    )
+    assert np.allclose(p0_fast, p0_ref, atol=1e-10, rtol=1e-10)
+    assert np.allclose(p1_fast, p1_ref, atol=1e-10, rtol=1e-10)
+    assert np.allclose(p0b_f, p0b_ref, atol=1e-10, rtol=1e-10)
+    assert np.allclose(p0s_f, p0s_ref, atol=1e-10, rtol=1e-10)
+    assert np.allclose(p1b_f, p1b_ref, atol=1e-10, rtol=1e-10)
+    assert np.allclose(p1s_f, p1s_ref, atol=1e-10, rtol=1e-10)
+    assert abs(lb_f - lb1_ref) < 1e-12 and abs(ls_f - ls1_ref) < 1e-12
+    assert fa0["disallowed_feature_splits"] == 0 and fa1["disallowed_feature_splits"] == 0
+
+    # (c) 月折级并发线程数无关确定性：n_fold_workers=1 vs n_fold_workers=4 全量结果逐位完全一致
+    days = [
+        *[f"2024-05-{d:02d}" for d in range(6, 16)],
+        *[f"2024-06-{d:02d}" for d in range(3, 13)],
+        *[f"2024-07-{d:02d}" for d in range(1, 11)],
+        *[f"2024-08-{d:02d}" for d in range(1, 11)],
+    ]
+    panel_root, bridge_root = _build_synthetic_local_world(tmp_path, days=days, n_stocks=18, seed=909)
+    from research.t0_wave2.dual_base_synthesis_v1 import _make_local_panel_provider
+
+    d_list, read_triad, dp_idx, ref_dc, ind_list = _make_local_panel_provider(
+        panel_root=panel_root, bridge_root=bridge_root, max_date=DEV_MAX_DATE,
+    )
+    bundle = build_wave2_compact_bundle(
+        days=d_list, read_day_triad=read_triad, daily_priors=dp_idx,
+        ref_by_dc=ref_dc, ind_list=ind_list, n_io_workers=1,
+    )
+    book = BookDepthTable.from_mapping({"00": {"09:35": 3.0}, "300": {"09:35": 5.0}})
+    out_w1 = run_wave2_synthesis_on_dataset(
+        bundle, book_depth=book, horizons_subset=("5m",),
+        max_horizon_workers=1, n_fold_workers=1, run_ablation_ladder=True, run_factor_screen=False,
+    )
+    out_w4 = run_wave2_synthesis_on_dataset(
+        bundle, book_depth=book, horizons_subset=("5m",),
+        max_horizon_workers=1, n_fold_workers=4, run_ablation_ladder=True, run_factor_screen=False,
+    )
+    ds1 = out_w1["horizons"]["5m"]["daily_series_stage3_causal_next_snap_taker"]["arm_w1"]
+    ds4 = out_w4["horizons"]["5m"]["daily_series_stage3_causal_next_snap_taker"]["arm_w1"]
+    assert np.allclose(ds1["account_daily_pnl_bp"], ds4["account_daily_pnl_bp"], atol=1e-12, rtol=0.0)
+    assert np.allclose(ds1["buy_account_daily_pnl_bp"], ds4["buy_account_daily_pnl_bp"], atol=1e-12, rtol=0.0)
+    assert np.allclose(ds1["sell_account_daily_pnl_bp"], ds4["sell_account_daily_pnl_bp"], atol=1e-12, rtol=0.0)
+    assert out_w1["horizons"]["5m"]["modes"]["stage3_100k_compromise"]["arm_w1"] == out_w4["horizons"]["5m"]["modes"]["stage3_100k_compromise"]["arm_w1"]
+    assert out_w1["horizons"]["5m"]["modes"]["stage3_100k_compromise"]["arm_w0"] == out_w4["horizons"]["5m"]["modes"]["stage3_100k_compromise"]["arm_w0"]

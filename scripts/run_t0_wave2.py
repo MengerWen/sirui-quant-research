@@ -4,9 +4,21 @@
 - validate-contracts：静态核验冻结文件 SHA-256、AST 零裸读 Parquet、波次 2 规格卡与跨机桥接契约；
 - benchmark-warmup-0oof：仅在前 <=117 个预热开发日（<=2024-06-28，0 个 OOF 日、零试验消耗）验证全链路速度与 Beta 对冲守恒；
 - benchmark-wave2：2 期限全量速度门外推与内存预算门禁（0 试验消耗）；
-- eval-wave2：全 6 期限正式主检验 Arm W0 vs W1（TrialLedger 5->6）+ 五阶正交消融 + 308 维逐日净收益序列 + SHA256SUMS 落盘。
+- eval-wave2：全 6 期限正式主检验 Arm W0 vs W1（TrialLedger 默认读取 spec.inherited_trial_count 6->7）+ 五阶正交消融 + 308 维逐日净收益序列 + SHA256SUMS 落盘。
 """
 from __future__ import annotations
+
+import os
+
+# 在导入 numpy / scipy / sklearn 前默认封顶单线程 BLAS/OpenMP，防止月折级并发下 16 核自旋锁争用
+for _env_var in (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+):
+    os.environ.setdefault(_env_var, "1")
 
 import argparse
 from hashlib import sha256
@@ -72,17 +84,25 @@ def build_parser() -> argparse.ArgumentParser:
     _add_common(p_warm, require_work_dir=True, require_bridge_root=True)
     p_warm.add_argument("--horizons", type=str, default="5m", help="逗号分隔测试期限，默认 5m")
     p_warm.add_argument("--max-horizon-workers", type=int, default=1)
+    p_warm.add_argument("--n-fold-workers", type=int, default=8, help="单持有期内月折并发线程数，默认 8")
 
     p_bench = sub.add_parser("benchmark-wave2", help="波次 2 双期限全量速度门外推（零试验消耗）")
     _add_common(p_bench, require_work_dir=True, require_bridge_root=True)
     p_bench.add_argument("--horizons", type=str, default="3m,5m", help="逗号分隔测速期限，默认 3m,5m")
-    p_bench.add_argument("--max-horizon-workers", type=int, default=2)
+    p_bench.add_argument("--max-horizon-workers", type=int, default=1)
+    p_bench.add_argument("--n-fold-workers", type=int, default=8, help="单持有期内月折并发线程数，默认 8")
 
-    p_eval = sub.add_parser("eval-wave2", help="波次 2 全 6 期限正式主检验 Arm W0 vs W1 + 正交消融 + TrialLedger 5->6")
+    p_eval = sub.add_parser("eval-wave2", help="波次 2 全 6 期限正式主检验 Arm W0 vs W1 + 正交消融 + TrialLedger (默认取 spec 6->7)")
     _add_common(p_eval, require_work_dir=True, require_bridge_root=True)
     p_eval.add_argument("--horizons", type=str, default=None, help="可选逗号分隔期限子集；默认全 6 期限")
-    p_eval.add_argument("--max-horizon-workers", type=int, default=2)
-    p_eval.add_argument("--initial-inherited-trials", type=int, default=5)
+    p_eval.add_argument("--max-horizon-workers", type=int, default=1)
+    p_eval.add_argument("--n-fold-workers", type=int, default=8, help="单持有期内月折并发线程数，默认 8")
+    p_eval.add_argument(
+        "--initial-inherited-trials",
+        type=int,
+        default=None,
+        help="可选覆盖历史继承试验数；默认 None 自动读取 spec.inherited_trial_count（深市波次 2 为 6 -> 7）",
+    )
     return parser
 
 
@@ -143,6 +163,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             panel_root=args.panel_root,
             horizons_subset=hs,
             max_horizon_workers=args.max_horizon_workers,
+            n_fold_workers=args.n_fold_workers,
         )
         write_sha256sums_and_audit_zero_codes(args.work_dir)
         print(json.dumps({
@@ -166,6 +187,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             out_dir=args.work_dir,
             panel_root=args.panel_root,
             max_horizon_workers=args.max_horizon_workers,
+            n_fold_workers=args.n_fold_workers,
             horizons_subset=hs,
             benchmark_only=True,
             extra_ast_scan_paths=(cli_path,),
@@ -188,6 +210,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             out_dir=args.work_dir,
             panel_root=args.panel_root,
             max_horizon_workers=args.max_horizon_workers,
+            n_fold_workers=args.n_fold_workers,
             horizons_subset=hs,
             benchmark_only=False,
             initial_inherited_trials=args.initial_inherited_trials,
