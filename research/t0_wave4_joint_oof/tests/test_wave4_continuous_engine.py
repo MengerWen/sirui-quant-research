@@ -2032,3 +2032,73 @@ def test_f7_sse340_duplicate_key_rejected_and_step4b_signals_bundle_resume_and_p
     in_hard, out_hard, deps_hard, _ = _prep_case("hard", ref_mean_bp=0.06)
     with pytest.raises(RuntimeError, match="0.05 bp"):
         execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=in_hard, out_dir=out_hard, workers=1, threads_per_worker=1, git_revision="rev1", authorize_step4b_exam=True, watch_max_hours=6.0, step4b_deps=deps_hard)
+
+
+def test_daily_summary_catalog_allows_dev_span_and_blocks_holdout() -> None:
+    """跨期单文件日频汇总表允许 <= DEV_MAX_DATE 且按 <= warmup_cutoff_date 过滤，> DEV_MAX_DATE 必抛 CatalogBoundaryError。"""
+    from research.t0_eval_fixture.dev_catalog import CatalogBoundaryError, DevSealedCatalog
+    from research.t0_wave4_joint_oof.feature_mount import (
+        S3_W4_TRACK2,
+        W4_DAILY_COLS,
+        W4_MINUTE_COLS,
+        attach_wave4_track2_features_to_panel,
+    )
+
+    dates = ("2024-06-26",)
+    codes = ("600000",)
+    bundle_dev = _make_synthetic_bundle(
+        market="XSHG", dates=dates, codes=codes, feature_names=("snap_spread_bp",), decision_ns_list=(34_800_000_000_000,),
+    )
+    bundle_hold = _make_synthetic_bundle(
+        market="XSHG", dates=dates, codes=codes, feature_names=("snap_spread_bp",), decision_ns_list=(34_800_000_000_000,),
+    )
+    min_bytes = _parquet_bytes(pd.DataFrame([{
+        "code": "600000", "bar_end_ns": 34_800_000_000_000, "fut_avail_ns": 34_800_000_000_000,
+        **{c: 1.0 for c in W4_MINUTE_COLS},
+    }]))
+    dev_df = pd.DataFrame([
+        {"date": "2024-06-26", "code": "600000", **{c: 3.0 for c in W4_DAILY_COLS}},
+        {"date": "2025-07-15", "code": "600000", **{c: 99.0 for c in W4_DAILY_COLS}},
+    ])
+    hold_df = pd.DataFrame([
+        {"date": "2024-06-26", "code": "600000", **{c: 3.0 for c in W4_DAILY_COLS}},
+        {"date": "2025-10-09", "code": "600000", **{c: 99.0 for c in W4_DAILY_COLS}},
+    ])
+
+    def _mk_s3(daily_bytes: bytes) -> Any:
+        st = {
+            f"{S3_W4_TRACK2}/daily_priors_w4_xshg.parquet": daily_bytes,
+            f"{S3_W4_TRACK2}/minute_features_w4_xshg/2024-06-26.parquet": min_bytes,
+        }
+        class _FakeS3:
+            bucket = "wenjie"
+            max_bytes = 256 * 1024 * 1024
+            def get_large(self, key: str, *, missing: bool = False) -> bytes | None:
+                return st.get(key)
+        return _FakeS3()
+
+    aud = attach_wave4_track2_features_to_panel(
+        bundle_dev,
+        s3=_mk_s3(_parquet_bytes(dev_df)),
+        catalog=DevSealedCatalog(max_date="2024-06-28"),
+        max_date="2024-06-28",
+        merged_feature_manifest=None,
+        attach_barra17=False,
+        attach_sse340=False,
+        prefetch_workers=1,
+    )
+    assert aud["w4_cols_attached"] == 10
+    j_d = bundle_dev.feature_names.index(W4_DAILY_COLS[0])
+    assert float(bundle_dev.X[0, j_d]) == pytest.approx(3.0)
+
+    with pytest.raises(CatalogBoundaryError):
+        attach_wave4_track2_features_to_panel(
+            bundle_hold,
+            s3=_mk_s3(_parquet_bytes(hold_df)),
+            catalog=DevSealedCatalog(max_date="2024-06-28"),
+            max_date="2024-06-28",
+            merged_feature_manifest=None,
+            attach_barra17=False,
+            attach_sse340=False,
+            prefetch_workers=1,
+        )

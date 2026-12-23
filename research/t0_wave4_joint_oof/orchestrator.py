@@ -2068,6 +2068,11 @@ def _run_real_panel_continuous_engine(
     phi_used = DEFAULT_PHI_SYNTHETIC
     eval_set = set(eval_dates)
 
+    if not load_dates or max(load_dates) > WARMUP_CUTOFF_DATE:
+        raise CausalLeakageError(f"阶段 A load_dates 越过预热期边界 {WARMUP_CUTOFF_DATE}: {max(load_dates) if load_dates else None}")
+    # load_market_panel_compact 需读取跨期单文件日频汇总表 (<= DEV_MAX_DATE)，仅传入严格 <= WARMUP_CUTOFF_DATE 的 load_dates
+    panel_catalog = DevSealedCatalog(max_date=DEV_MAX_DATE)
+
     for mkt, load_hs in (("XSHE", _XSHE_LOAD_HORIZONS), ("XSHG", _XSHG_LOAD_HORIZONS)):
         t_l0 = time.monotonic()
         bundle = load_market_panel_compact(
@@ -2076,7 +2081,7 @@ def _run_real_panel_continuous_engine(
             admitted_track_a_cols=w3_adm[mkt],
             registry=registry,
             s3=s3,
-            catalog=catalog,
+            catalog=panel_catalog,
             horizons=load_hs,
             prefetch_workers=min(4, max(1, workers)),
             spot_check_minute_align=False,

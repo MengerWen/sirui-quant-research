@@ -285,6 +285,8 @@ def _load_daily_parquet_dict(
     key: str,
     value_cols: Sequence[str],
     date_set: set[str],
+    *,
+    max_retained_date: str | None = None,
 ) -> tuple[dict[str, pd.DataFrame], list[str]]:
     raw = s3_get_large(key)
     if raw is None:
@@ -304,6 +306,10 @@ def _load_daily_parquet_dict(
     df["code"] = df["code"].astype(str).str.split(".", n=1).str[0].str.zfill(6)
     df = df.loc[df["date"].isin(date_set)]
     by_day = {d: g.reset_index(drop=True) for d, g in df.groupby("date", sort=True)}
+    if max_retained_date is not None and by_day and max(by_day) > max_retained_date:
+        raise CausalLeakageError(
+            f"日频汇总表 {key} 过滤后越界 max_retained_date={max_retained_date}: {max(by_day)}"
+        )
     return by_day, actual_cols
 
 
@@ -337,6 +343,8 @@ def mount_and_screen_wenjie_track2_warmup(
         raise ValueError(f"prefetch_workers 须位于 [1, 16]: {prefetch_workers}")
 
     catalog = DevSealedCatalog(max_date=max_date)
+    # 预导出跨期单文件日频汇总表覆盖至 DEV_MAX_DATE；读取后立即按 <= warmup_cutoff_date 过滤并硬断言
+    daily_summary_catalog = DevSealedCatalog(max_date=DEV_MAX_DATE)
     w_day_set = set(w_days)
 
     # 1. 读取 Wave 4 列解锁清单并验证 0 OOF / 0 SQL
@@ -417,7 +425,12 @@ def mount_and_screen_wenjie_track2_warmup(
 
         # 3b. 加载 Wave 4 日频表 (w4_s6, w4_s8, w4_s9) 与 W3 日频/raw130（经 S3 get_large + DevSealedCatalog）
         w4_d_by_day, w4_d_actual = _load_daily_parquet_dict(
-            s3_get_large, catalog, f"{S3_W4_TRACK2}/daily_priors_w4_{mkt_l}.parquet", W4_DAILY_COLS, w_day_set
+            s3_get_large,
+            daily_summary_catalog,
+            f"{S3_W4_TRACK2}/daily_priors_w4_{mkt_l}.parquet",
+            W4_DAILY_COLS,
+            w_day_set,
+            max_retained_date=warmup_cutoff_date,
         )
         if set(w4_d_actual) != set(W4_DAILY_COLS):
             raise PITContractError(f"{mkt} 缺失 Wave 4 日频列: {set(W4_DAILY_COLS) - set(w4_d_actual)}")
@@ -428,11 +441,21 @@ def mount_and_screen_wenjie_track2_warmup(
         w3_r_req = [c for c in w3_adm if c.startswith("w3_raw130_")]
         w3_d_req = [c for c in w3_adm if c not in w3_m_cols and c not in w3_r_req]
         w3_d_by_day, w3_d_actual = _load_daily_parquet_dict(
-            s3_get_large, catalog, w3_d_key, w3_d_req, w_day_set
+            s3_get_large,
+            daily_summary_catalog,
+            w3_d_key,
+            w3_d_req,
+            w_day_set,
+            max_retained_date=warmup_cutoff_date,
         )
         if w3_r_req:
             w3_r_by_day, w3_r_actual = _load_daily_parquet_dict(
-                s3_get_large, catalog, w3_r_key, w3_r_req, w_day_set
+                s3_get_large,
+                daily_summary_catalog,
+                w3_r_key,
+                w3_r_req,
+                w_day_set,
+                max_retained_date=warmup_cutoff_date,
             )
         else:
             w3_r_by_day, w3_r_actual = {}, []
@@ -981,8 +1004,15 @@ def attach_wave4_track2_features_to_panel(
     # 5. 挂载 Wave 4 卖侧 10 因子（日频解锁时钟 + 分钟因果对齐）
     w4_daily_needed = [c for c in W4_DAILY_COLS if c in w4_cols_to_attach]
     w4_min_needed = [c for c in W4_MINUTE_COLS if c in w4_cols_to_attach]
+    daily_summary_catalog = DevSealedCatalog(max_date=DEV_MAX_DATE)
     lut_w4_d = (
-        _CompactDailyLookup(s3, catalog, f"{S3_W4_TRACK2}/daily_priors_w4_{mkt_l}.parquet", W4_DAILY_COLS, date_to_idx)
+        _CompactDailyLookup(
+            s3,
+            daily_summary_catalog,
+            f"{S3_W4_TRACK2}/daily_priors_w4_{mkt_l}.parquet",
+            W4_DAILY_COLS,
+            date_to_idx,
+        )
         if w4_daily_needed
         else None
     )
