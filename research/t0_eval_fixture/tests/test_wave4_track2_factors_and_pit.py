@@ -45,6 +45,8 @@ from research.t0_eval_fixture.wave4_sell_regime_factors import (
     W4_DAILY_FEATURE_COLUMNS,
     W4_MINUTE_ALL_FEATURE_COLUMNS,
     W4_WARMUP_LEDGER_SCHEMA,
+    _materialize_wangly_130col_bounded,
+    _shard_year_exceeds_max_date,
     _verify_exported_w4_sidecar_dir,
     apply_wave4_feature_availability_gate,
     build_wave4_column_unlock_manifest,
@@ -56,6 +58,7 @@ from research.t0_eval_fixture.wave4_sell_regime_factors import (
     screen_wave4_warmup_asymmetric_stratified,
     write_parquet_bss_zstd,
 )
+from research.t0_eval_fixture.wave3_bridge_exporter import load_wangly_130col_priors
 from research.t0_eval_fixture.wenjie_s3_sse340_and_barra17_connector import (
     BARRA_17_STYLE_COLS,
     CROSS_MARKET_FUTURES_BUFFER_NS,
@@ -612,3 +615,118 @@ def test_w4_p11_all_seven_pit_assertions_and_connector_e2e(tmp_path: Path):
     )
     assert len(joined) == 3 and rec["passed"] is True and rec["database_queries"] == 0
     assert_zero_security_codes(rec)
+
+
+def test_warmup_130col_bounded_skips_future_year_shards(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """回归：预热期有界物化必须在拉取前跳过 2025 分片，仅截断 2024 分片至 <= 2024-06-28。"""
+    import hashlib
+    import sys
+    import types
+
+    assert _shard_year_exceeds_max_date("stocks/szse-2025.parquet", "2024-06-28") is True
+    assert _shard_year_exceeds_max_date("stocks/szse-2024.parquet", "2024-06-28") is False
+    assert _shard_year_exceeds_max_date("stocks/szse_2025_part0.parquet", "2024-06-28") is True
+    assert _shard_year_exceeds_max_date("stocks/szse-2025.parquet", "2025-09-30") is False
+    assert _shard_year_exceeds_max_date("stocks/no_year_tag.parquet", "2024-06-28") is False
+
+    # 构造 2024（含预热前后日期）与 2025 Parquet 字节
+    p24 = tmp_path / "src_2024.parquet"
+    p25 = tmp_path / "src_2025.parquet"
+    codes = ["001001", "001002", "001003"]
+    write_parquet_zstd(
+        pa.table({
+            "date": ["2024-06-27"] * 3 + ["2024-06-28"] * 3 + ["2024-07-01"] * 3,
+            "code": codes * 3,
+            "fc__grain_001_01__mkt_szse": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 9.1, 9.2, 9.3],
+        }),
+        p24,
+    )
+    write_parquet_zstd(
+        pa.table({
+            "date": ["2025-01-02"] * 3,
+            "code": codes,
+            "fc__grain_001_01__mkt_szse": [8.1, 8.2, 8.3],
+        }),
+        p25,
+    )
+    b24 = p24.read_bytes()
+    b25 = p25.read_bytes()
+    sha24 = hashlib.sha256(b24).hexdigest()
+    sha256_25 = hashlib.sha256(b25).hexdigest()
+
+    vid = "VAR-ACTIVITY-GRAIN-001-01"
+    fake_inv = types.ModuleType("szse344_d24_inventory")
+    fake_inv.metadata = lambda: {
+        "candidates": [{
+            "variant_id": vid,
+            "family_id": "FAM-ACTIVITY-GRAIN-001",
+            "scope": "stock",
+            "type": "continuous",
+            "column": "fc__grain_001_01",
+            "aliases": {"szse": "fc__grain_001_01__mkt_szse"},
+        }]
+    }
+    fake_inv.signed_sources = lambda inv, include_test=False, market="szse": {
+        vid: {
+            "owner": "wangly",
+            "objects": [
+                {"path": "stocks/szse-2024.parquet", "sha256": sha24},
+                {"path": "stocks/szse-2025.parquet", "sha256": sha256_25},
+            ],
+        }
+    }
+    monkeypatch.setitem(sys.modules, "szse344_d24_inventory", fake_inv)
+
+    read_paths: list[str] = []
+
+    def _fake_reader(rec: dict) -> bytes:
+        read_paths.append(rec["path"])
+        if "2025" in rec["path"]:
+            raise AssertionError("不得下载 2025 分片")
+        return b24
+
+    out_dir = tmp_path / "sealed_warmup"
+    d130_man = _materialize_wangly_130col_bounded(
+        "XSHE",
+        out_dir,
+        max_date=WARMUP_CUTOFF_DATE,
+        selected_stock_vids=(vid,),
+        byte_reader=_fake_reader,
+    )
+    assert read_paths == ["stocks/szse-2024.parquet"]
+    assert d130_man["max_date"] == WARMUP_CUTOFF_DATE
+    assert d130_man["variant_count"] == 1
+    assert d130_man["slice_count"] == 1
+    s0 = d130_man["slices"]["s00_stock"]
+    assert s0["max_date"] == WARMUP_CUTOFF_DATE
+    assert s0["rows"] == 6
+
+    # 缓存命中时不再调用 byte_reader
+    read_paths.clear()
+    d130_cached = _materialize_wangly_130col_bounded(
+        "XSHE",
+        out_dir,
+        max_date=WARMUP_CUTOFF_DATE,
+        selected_stock_vids=(vid,),
+        byte_reader=_fake_reader,
+    )
+    assert read_paths == []
+    assert d130_cached["slices"] == d130_man["slices"]
+
+    # DevSealedCatalog(max_date='2024-06-28') 经 load_wangly_130col_priors 完整读回
+    cat = DevSealedCatalog(max_date=WARMUP_CUTOFF_DATE)
+    _, raw_v, diag = load_wangly_130col_priors(
+        market="XSHE",
+        days=["2024-06-27", "2024-06-28"],
+        all_codes=codes,
+        ind_by_day={"2024-06-27": {}, "2024-06-28": {}},
+        stock_vol_daily_bp=np.full((2, 3), 150.0, dtype=np.float32),
+        beta_20d_mat=np.ones((2, 3), dtype=np.float32),
+        d130_manifest=d130_man,
+        catalog=cat,
+        return_stock_raw_variants=True,
+        selected_stock_vids={vid},
+        load_market_and_industry=False,
+    )
+    assert diag["loaded_continuous_variants"] == 1
+    assert vid in raw_v and np.isfinite(raw_v[vid]).all()

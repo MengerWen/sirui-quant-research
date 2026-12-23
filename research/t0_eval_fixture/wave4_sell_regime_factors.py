@@ -23,6 +23,7 @@ import math
 from multiprocessing import shared_memory
 import os
 from pathlib import Path
+import re
 import shutil
 import time
 from typing import Any, Mapping, Sequence
@@ -34,6 +35,7 @@ import pyarrow.parquet as pq
 from scipy.stats import rankdata
 
 from .dev_catalog import (
+    CatalogBoundaryError,
     DEV_MAX_DATE,
     DevSealedCatalog,
     assert_zero_security_codes,
@@ -102,6 +104,7 @@ from .wave3_bridge_exporter import (
     D130_COMPOSITE_COLS,
     DEFAULT_W3_S3_MAX_BYTES,
     DEFAULT_W3_SPEED_GATE_CEILING_SECONDS,
+    W3_D130_MANIFEST_SCHEMA,
     W3_MINUTE_ALL_FEATURE_COLUMNS,
     _close_shms,
     _load_pit_industries_with_names,
@@ -2019,6 +2022,166 @@ def _build_truncated_futures_catalog(
     return DevSealedCatalog(max_date=max_date, manifest_path=man_p)
 
 
+def _shard_year_exceeds_max_date(path_str: str, max_date: str) -> bool:
+    """若文件名包含明确年份标记（如 `-2025.parquet`）且大于 `max_date` 年份，则在拉取前跳过。"""
+    m = re.search(r"(?:^|[-_])(20\d{2})(?:[-_.]|$)", Path(path_str).name)
+    if not m:
+        return False
+    return int(m.group(1)) > int(str(max_date)[:4])
+
+
+def _materialize_wangly_130col_bounded(
+    market: str,
+    out_dir: str | Path,
+    *,
+    max_date: str,
+    selected_stock_vids: Sequence[str] | frozenset[str] = W4_NEEDED_D130_STOCK_VIDS,
+    byte_reader: Any = None,
+) -> dict[str, Any]:
+    """按 `selected_stock_vids` 与 `max_date` 有界物化 130 列子集，在拉取前跳过超界年份分片。"""
+    if market not in SUPPORTED_MARKETS:
+        raise ValueError(f"不支持的市场: {market!r}")
+    inv_market = "sse" if market == "XSHG" else "szse"
+    reader = byte_reader if byte_reader is not None else _read_verified_object_bytes
+    wanted_set = frozenset(str(v) for v in selected_stock_vids)
+    if not wanted_set:
+        raise ValueError("selected_stock_vids 不能为空")
+
+    out_root = Path(out_dir).resolve() / inv_market
+    out_root.mkdir(parents=True, exist_ok=True)
+    manifest_path = out_root / "d130_manifest.json"
+
+    if manifest_path.is_file():
+        existing = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if (
+            existing.get("schema") == W3_D130_MANIFEST_SCHEMA
+            and existing.get("market") == market
+            and existing.get("max_date") == max_date
+            and existing.get("variant_count") == len(wanted_set)
+            and existing.get("alias_resolution_version") == 2
+            and set(existing.get("variants", {}).keys()) == wanted_set
+        ):
+            ok_all = True
+            for rec in existing.get("slices", {}).values():
+                p = out_root / rec["relative_path"]
+                if not p.is_file() or file_sha256(p) != rec["sha256"]:
+                    ok_all = False
+                    break
+            if ok_all:
+                return existing
+
+    from szse344_d24_inventory import metadata, signed_sources
+
+    inv = metadata()
+    by_id = {r["variant_id"]: r for r in inv["candidates"]}
+    srcs = signed_sources(inv, include_test=False, market=inv_market)
+
+    target_vids = sorted(
+        k for k, v in srcs.items() if v.get("owner") == "wangly" and k in wanted_set
+    )
+    missing_vids = sorted(wanted_set - set(target_vids))
+    if missing_vids:
+        raise ValueError(f"{market} 缺少预期的 130 列 wangly 变体: {missing_vids}")
+
+    source_files: dict[str, dict[str, Any]] = {}
+    variant_map: dict[str, dict[str, Any]] = {}
+    for vid in target_vids:
+        meta_r = by_id[vid]
+        scope = str(meta_r["scope"])
+        if scope in ("market", "industry"):
+            col_alias = str(meta_r["column"])
+        else:
+            col_alias = str(meta_r["aliases"].get(inv_market) or meta_r["column"])
+        objs = _resolve_manifest_backed_objects(srcs[vid], scope, inv_market, reader)
+        file_keys: list[str] = []
+        for obj in objs:
+            src_p = str(obj["path"])
+            if _shard_year_exceeds_max_date(src_p, max_date):
+                continue
+            src_sha = str(obj["sha256"])
+            if src_p not in source_files:
+                source_files[src_p] = {
+                    "source_path": src_p,
+                    "source_sha256": src_sha,
+                    "scope": scope,
+                    "columns": [],
+                    "variants": [],
+                }
+            if col_alias not in source_files[src_p]["columns"]:
+                source_files[src_p]["columns"].append(col_alias)
+            if vid not in source_files[src_p]["variants"]:
+                source_files[src_p]["variants"].append(vid)
+            file_keys.append(src_p)
+        variant_map[vid] = {
+            "family_id": str(meta_r["family_id"]),
+            "scope": scope,
+            "type": str(meta_r["type"]),
+            "alias": col_alias,
+            "fallback_col": str(meta_r["column"]),
+            "source_paths": file_keys,
+        }
+
+    slices_meta: dict[str, Any] = {}
+    path_to_slice_key: dict[str, str] = {}
+    for idx, (src_p, info) in enumerate(sorted(source_files.items())):
+        s_key = f"s{idx:02d}_{info['scope']}"
+        rel_name = f"{s_key}_dev.parquet"
+        dst_path = out_root / rel_name
+        raw_buf = reader({"path": src_p, "sha256": info["source_sha256"]})
+        try:
+            meta = materialize_truncated_parquet_slice(
+                raw_buf,
+                source_sha256=info["source_sha256"],
+                out_path=dst_path,
+                date_col="date",
+                max_date=max_date,
+            )
+        except CatalogBoundaryError as exc:
+            if "结果为空表" in str(exc):
+                continue
+            raise
+        finally:
+            del raw_buf
+        meta["relative_path"] = rel_name
+        meta["scope"] = info["scope"]
+        meta["columns"] = sorted(info["columns"])
+        meta["variants"] = sorted(info["variants"])
+        slices_meta[s_key] = meta
+        path_to_slice_key[src_p] = s_key
+
+    clean_vmap: dict[str, dict[str, Any]] = {}
+    for vid, info in variant_map.items():
+        s_keys = [path_to_slice_key[sp] for sp in info["source_paths"] if sp in path_to_slice_key]
+        if not s_keys:
+            raise CatalogBoundaryError(f"{market} 变体 {vid} 在 <= {max_date} 范围无有效切片")
+        clean_vmap[vid] = {
+            "family_id": info["family_id"],
+            "scope": info["scope"],
+            "type": info["type"],
+            "alias": info["alias"],
+            "fallback_col": info["fallback_col"],
+            "slice_keys": s_keys,
+        }
+
+    doc = {
+        "schema": W3_D130_MANIFEST_SCHEMA,
+        "alias_resolution_version": 2,
+        "market": market,
+        "database_queries": 0,
+        "max_date": max_date,
+        "sealed_root": str(out_root),
+        "variant_count": len(target_vids),
+        "slice_count": len(slices_meta),
+        "slices": slices_meta,
+        "variants": clean_vmap,
+    }
+    assert_zero_security_codes(doc)
+    tmp = manifest_path.with_suffix(".json.tmp")
+    tmp.write_bytes((json.dumps(doc, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    tmp.replace(manifest_path)
+    return doc
+
+
 def _prepare_w4_market_state(
     market: str,
     days: tuple[str, ...],
@@ -2161,7 +2324,12 @@ def _prepare_w4_market_state(
         if max_date_bound == DEV_MAX_DATE
         else (scratch / f"sealed_130col_{max_date_bound}")
     )
-    d130_manifest = materialize_wangly_130col_dev_sealed(market, d130_dir, max_date=max_date_bound)
+    if max_date_bound < DEV_MAX_DATE:
+        d130_manifest = _materialize_wangly_130col_bounded(
+            market, d130_dir, max_date=max_date_bound, selected_stock_vids=W4_NEEDED_D130_STOCK_VIDS
+        )
+    else:
+        d130_manifest = materialize_wangly_130col_dev_sealed(market, d130_dir, max_date=max_date_bound)
     d130_composites, d130_raw_stock, d130_diag = load_wangly_130col_priors(
         market=market,
         days=days,

@@ -32,6 +32,7 @@ from research.t0_eval_fixture.dev_catalog import (
 )
 from research.t0_eval_fixture.inputs import verify
 from research.t0_eval_fixture.track_c_xshe import assert_frozen_identities
+from research.t0_eval_fixture.wave2_c_bridge_exporter import _write_json_atomic
 from research.t0_eval_fixture.wave4_sell_regime_factors import (
     W4_DEFAULT_EXT4_MIN_FREE_GIB,
     W4_DEFAULT_S3_MAX_BYTES,
@@ -234,10 +235,23 @@ def main(argv: list[str] | None = None) -> int:
         man_txt = json.dumps(unlock_man, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
         (args.receipt_dir / "wave4_column_unlock_manifest.json").write_text(man_txt, encoding="utf-8")
         if args.stage in ("export_425d_sidecar", "full_pipeline"):
-            (args.out / "wave4_column_unlock_manifest.json").write_text(man_txt, encoding="utf-8")
+            publisher = None
+            if os.name == "posix":
+                from algobench.artifact_io import ObjectPublication
+                publisher = ObjectPublication.for_path(args.out)
+            stage_json = (args.scratch / "pub_json") if publisher is not None else None
+            _write_json_atomic(
+                args.out / "wave4_column_unlock_manifest.json",
+                unlock_man,
+                publisher=publisher,
+                stage_dir=stage_json,
+            )
             for mk, led in ledgers.items():
-                (args.out / f"factor_screen_ledger_w4_{mk.lower()}_warmup.json").write_text(
-                    json.dumps(led, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+                _write_json_atomic(
+                    args.out / f"factor_screen_ledger_w4_{mk.lower()}_warmup.json",
+                    led,
+                    publisher=publisher,
+                    stage_dir=stage_json,
                 )
 
     if io_guard.blocked:
