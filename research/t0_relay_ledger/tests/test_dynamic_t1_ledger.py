@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from pathlib import Path
 import shutil
 import sys
@@ -82,13 +83,19 @@ from research.t0_relay_ledger import (
 from research.t0_wave1_xshg.features_and_models import build_f5_forward_checkpoint_tables
 import run_t0_relay_ledger as track_d_cli
 
-RUNTIME_ROOT = Path("E:/MG/_TaskRuntime/sirui/active/t0-fp-20261222")
+RUNTIME_ROOT = Path(os.environ.get("SIRUI_T0_RUNTIME_ROOT", "E:/MG/_TaskRuntime/sirui/active/t0-fp-20261222"))
 CONTRACTS_PATH = RUNTIME_ROOT / "wave3_specs" / "wave3_four_track_contracts.json"
 BOOK_JSON_PATH = RUNTIME_ROOT / "stage0-wenjie-doris" / "book.json"
 EVENTS_JSON_PATH = RUNTIME_ROOT / "stage0-wenjie-doris" / "events.json"
 CLOCK_JSON_PATH = RUNTIME_ROOT / "stage0-wenjie-doris" / "clock.json"
 XSHE_TRIAL_LEDGER_PATH = RUNTIME_ROOT / "wave2-wenjie-synthesis" / "trial_ledger_xshe_wave2.json"
 XSHG_TRIAL_LEDGER_PATH = RUNTIME_ROOT / "track-b-wenjie-dual" / "trial_ledger_xshg.json"
+
+
+def _require_runtime_paths(*paths: Path) -> None:
+    missing = [str(p) for p in paths if not p.is_file()]
+    if missing and os.name == "posix":
+        pytest.skip(f"POSIX runtime fixture missing (set SIRUI_T0_RUNTIME_ROOT): {missing[0]}")
 
 
 def _basic_three_stock_ledger(
@@ -118,6 +125,7 @@ def _basic_three_stock_ledger(
 
 
 def test_01_frozen_files_sha256_and_ast_zero_raw_parquet() -> None:
+    _require_runtime_paths(CONTRACTS_PATH, BOOK_JSON_PATH, EVENTS_JSON_PATH, CLOCK_JSON_PATH)
     res = track_d_cli.verify_track_d_contracts(
         contracts_json=CONTRACTS_PATH,
         book_json=BOOK_JSON_PATH,
@@ -142,6 +150,7 @@ def test_01_frozen_files_sha256_and_ast_zero_raw_parquet() -> None:
 
 
 def test_02_ack_lag_histogram_estimation_and_zero_rejection() -> None:
+    _require_runtime_paths(EVENTS_JSON_PATH, CLOCK_JSON_PATH)
     # 1) 真实 events.json 退化为 0（仅含 XSHG），必须触发保底 >= 50ms 绝不返回 0
     events_doc = json.loads(EVENTS_JSON_PATH.read_text(encoding="utf-8"))
     clock_doc = json.loads(CLOCK_JSON_PATH.read_text(encoding="utf-8"))
@@ -488,6 +497,7 @@ def test_06_t1_inventory_cap_csi2000_small_cap_real_sellable_limit_and_intraday_
 
 def test_07_p6_sliced_sizing_l2_depth_cap_min_notional_and_book_20groups() -> None:
     """P6 0.25*L2深度上限、50-100元整手断崖在 10k 下限下消除 vs 20k 复现、科创 688 规则及 book.json 20 组插值。"""
+    _require_runtime_paths(BOOK_JSON_PATH)
     # 1) 0.25 * pre_opp_l2_depth_rmb 上限生效
     r_cap = size_sliced_t0_order(
         board="60", side="buy", ref_price=20.0, target_ticket_rmb=100_000.0,
@@ -638,6 +648,7 @@ def test_09_custom_vol_depth_basket_strict_causality() -> None:
 
 
 def test_10_track_c_v1_1_26col_parquet_compat_and_7x2_plus_100_0_race(tmp_path: Path) -> None:
+    _require_runtime_paths(BOOK_JSON_PATH)
     book_doc = json.loads(BOOK_JSON_PATH.read_text(encoding="utf-8"))
     bm = BookSliceImpactModel(book_doc)
     synth = generate_synthetic_multiday_universe_and_signals(n_days=6, book_model=bm, target_ticket_rmb=30_000.0)
@@ -721,6 +732,7 @@ def test_11_random_10000_event_fuzzing_eight_term_conservation() -> None:
 
 
 def test_12_cli_validate_contracts_speed_gate_and_run_race_end_to_end(tmp_path: Path) -> None:
+    _require_runtime_paths(CONTRACTS_PATH, BOOK_JSON_PATH, EVENTS_JSON_PATH, CLOCK_JSON_PATH)
     out_dir = tmp_path / "cli_out"
     rc1 = track_d_cli.main([
         "validate-contracts",
@@ -1417,6 +1429,7 @@ def test_20_dynamic_intraday_futures_hedge_rescues_async_wakeup_and_cuts_short_f
 
 def test_21_warmup_capital_curves_scanner_and_oof_firewall() -> None:
     """P10-2 两条预热期物理诊断拐点曲线扫描器与 <=2024-06-28 OOF 硬防火墙。"""
+    _require_runtime_paths(BOOK_JSON_PATH)
     book_doc = json.loads(BOOK_JSON_PATH.read_text(encoding="utf-8"))
     bm = BookSliceImpactModel(book_doc)
     synth = generate_synthetic_multiday_universe_and_signals(n_days=6, book_model=bm, target_ticket_rmb=30_000.0)
@@ -1476,6 +1489,7 @@ def test_21_warmup_capital_curves_scanner_and_oof_firewall() -> None:
 
 def test_22_formal_oof_7x4_plus_legacy_matrix_hac_bhfdr_and_trial_ledger_7to8_2to3(tmp_path: Path) -> None:
     """P10-3 + Opus (3)②：7×4+Legacy+100/0 矩阵、60m 主期限锁死与 TrialLedger 只读校验/副本 7->8 & 2->3。"""
+    _require_runtime_paths(BOOK_JSON_PATH, XSHE_TRIAL_LEDGER_PATH, XSHG_TRIAL_LEDGER_PATH)
     book_doc = json.loads(BOOK_JSON_PATH.read_text(encoding="utf-8"))
     bm = BookSliceImpactModel(book_doc)
     synth = generate_synthetic_multiday_universe_and_signals(n_days=5, book_model=bm, target_ticket_rmb=30_000.0)
@@ -1611,6 +1625,7 @@ def test_23_four_mode_10000_event_ten_term_conservation_fuzzing() -> None:
 
 
 def test_24_cli_scan_warmup_curves_and_formal_matrix_end_to_end(tmp_path: Path) -> None:
+    _require_runtime_paths(CONTRACTS_PATH, BOOK_JSON_PATH, EVENTS_JSON_PATH, CLOCK_JSON_PATH, XSHE_TRIAL_LEDGER_PATH, XSHG_TRIAL_LEDGER_PATH)
     out_dir = tmp_path / "cli_v3_out"
     assert track_d_cli.main([
         "validate-contracts",

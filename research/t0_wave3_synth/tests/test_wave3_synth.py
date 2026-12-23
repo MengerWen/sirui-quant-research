@@ -8,6 +8,7 @@ from __future__ import annotations
 import ast
 import datetime as dt
 import json
+import os
 from pathlib import Path
 import sys
 import time
@@ -105,11 +106,17 @@ from research.t0_wave3_synth import (
 )
 import scripts.run_t0_wave3_synth as w3_cli
 
-RUNTIME_ROOT = Path("E:/MG/_TaskRuntime/sirui/active/t0-fp-20261222")
+RUNTIME_ROOT = Path(os.environ.get("SIRUI_T0_RUNTIME_ROOT", "E:/MG/_TaskRuntime/sirui/active/t0-fp-20261222"))
 REAL_CONTRACTS_PATH = RUNTIME_ROOT / "wave3_specs" / "wave3_four_track_contracts.json"
 REAL_BOOK_JSON_PATH = RUNTIME_ROOT / "stage0-wenjie-doris" / "book.json"
 REAL_TRACK_B_CAL_JSON_PATH = RUNTIME_ROOT / "wave3-track-b-exec" / "synthetic_warmup_calibration_smoke.json"
 REAL_TRACK_B_WARMUP117D_JSON_PATH = RUNTIME_ROOT / "wave3-track-b-exec" / "asymmetric_exec_cost_table_warmup117d.json"
+
+
+def _require_runtime_paths(*paths: Path) -> None:
+    missing = [str(p) for p in paths if not p.is_file()]
+    if missing and os.name == "posix":
+        pytest.skip(f"POSIX runtime fixture missing (set SIRUI_T0_RUNTIME_ROOT): {missing[0]}")
 
 
 def _warmup_days(n_days: int, *, end: str = WARMUP_CUTOFF_DATE) -> list[str]:
@@ -128,6 +135,7 @@ def _warmup_days(n_days: int, *, end: str = WARMUP_CUTOFF_DATE) -> list[str]:
 # =============================================================================
 
 def test_01_frozen_sha256_zero_ast_raw_parquet_and_wave3_contract() -> None:
+    _require_runtime_paths(REAL_CONTRACTS_PATH, REAL_BOOK_JSON_PATH)
     assert eval_kernel_sha256() == EXPECTED_V2_KERNEL_SHA256
     assert file_sha256(Path(dev_catalog.__file__).resolve()) == EXPECTED_V2_DEV_CATALOG_SHA256
     assert file_sha256(Path(wave_spec_schema.__file__).resolve()) == EXPECTED_V2_WAVE_SPEC_SHA256
@@ -592,6 +600,7 @@ def test_10_u4_pairing_penalizes_only_unpaired_net_beta_residual() -> None:
 # =============================================================================
 
 def test_11_p1_cost_model_interface_direct_joint_ucb_no_naive_recombination() -> None:
+    _require_runtime_paths(REAL_BOOK_JSON_PATH)
     class _MockTrackBConditionalModel:
         def estimate(self, *, market, board, pool_slice, slot_idx, side, order_rmb, pre_mid, spread_bp, l2_depth_rmb, horizon, cond_state):
             # 刻意让联合成本 ucb 远高于用无条件 p_bar=0.8 与 k_sweep=5 拼装出的朴素值
@@ -848,6 +857,7 @@ def test_16_dynamic_plugin_registry_wave3_bridge_columns() -> None:
 # =============================================================================
 
 def test_17_end_to_end_pipeline_synthetic_warmup_and_cli_subcommands(tmp_path: Path) -> None:
+    _require_runtime_paths(REAL_CONTRACTS_PATH, REAL_BOOK_JSON_PATH)
     work_dir = tmp_path / "receipts"
     scratch = tmp_path / "scratch"
     rc_val = w3_cli.main([
@@ -889,6 +899,7 @@ def test_17_end_to_end_pipeline_synthetic_warmup_and_cli_subcommands(tmp_path: P
 # =============================================================================
 
 def test_18_engineering_speed_gate_and_determinism() -> None:
+    _require_runtime_paths(REAL_BOOK_JSON_PATH)
     panel = w3_cli.generate_synthetic_warmup_panel(n_days=36, n_stocks=30, seed=20261223)
     t0 = time.monotonic()
     r1 = w3_cli.run_end_to_end_synth_pipeline(panel=panel, book_json_path=REAL_BOOK_JSON_PATH, phase1_warmup_only=True)
@@ -907,6 +918,7 @@ def test_18_engineering_speed_gate_and_determinism() -> None:
 # =============================================================================
 
 def test_19_track_b_calibration_json_loader_exact_probes_and_no_pk_recombination(tmp_path: Path) -> None:
+    _require_runtime_paths(REAL_BOOK_JSON_PATH, REAL_TRACK_B_CAL_JSON_PATH)
     raw_doc = json.loads(REAL_TRACK_B_CAL_JSON_PATH.read_text(encoding="utf-8"))
     assert raw_doc["schema"] == TRACK_B_CALIBRATION_SCHEMA
     probes = raw_doc["estimate_roundtrip_probes"]
@@ -1017,6 +1029,7 @@ def test_19_track_b_calibration_json_loader_exact_probes_and_no_pk_recombination
 # =============================================================================
 
 def test_20_track_b_calibration_hierarchical_shrinkage_fallback_for_sparse_buckets(tmp_path: Path) -> None:
+    _require_runtime_paths(REAL_BOOK_JSON_PATH, REAL_TRACK_B_CAL_JSON_PATH)
     raw_doc = json.loads(REAL_TRACK_B_CAL_JSON_PATH.read_text(encoding="utf-8"))
     cs_neu = {"pred_drift_bp": 0.0, "queue_ahead_ratio": 1.2, "ofi_60s": 0.1, "spread_ticks": 2.0}
     cs_adv = {"pred_drift_bp": -12.0, "queue_ahead_ratio": 2.4, "ofi_60s": -0.6, "spread_ticks": 2.0}
@@ -1653,6 +1666,7 @@ def test_25_opus_a1_unlock_093505_clock_gate_and_minute_futures_alignment() -> N
 # =============================================================================
 
 def test_26_opus_b1_real_480cell_track_b_table_board_isolated_lookup_book20_and_3m_fallback(tmp_path: Path) -> None:
+    _require_runtime_paths(REAL_BOOK_JSON_PATH, REAL_TRACK_B_WARMUP117D_JSON_PATH)
     adp = TrackBConditionalCostAdapter.from_calibration_json(
         REAL_TRACK_B_WARMUP117D_JSON_PATH,
         book_json_path=REAL_BOOK_JSON_PATH,

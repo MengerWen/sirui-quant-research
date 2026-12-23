@@ -264,6 +264,36 @@ def calibrate_phi_by_signal_tercile(
     }
 
 
+def extract_book_impact_curve(
+    book_model: Any,
+    *,
+    market: str,
+    board: str,
+    native_pool: str,
+    clock_ns: int,
+    side: str,
+    ref_price: float,
+    slice_name: str | None = None,
+) -> tuple[np.ndarray, np.ndarray] | None:
+    """从冻结 BookSliceImpactModel 提取单调冲击曲线 (q_rmb_xs, impact_bp_ys) 供 q* 向量化枚举。"""
+    if book_model is None:
+        return None
+    from research.t0_relay_ledger.portfolio_templates import map_constituent_to_book_group
+
+    g_key = map_constituent_to_book_group(market, board, native_pool, slice_name=slice_name)
+    g_entry = book_model._data.get(g_key)
+    if g_entry is None or side not in ("buy", "sell"):
+        return None
+    pos = int(np.searchsorted(book_model.cutoffs_ns, int(clock_ns), side="left"))
+    pos = min(max(pos, 0), len(book_model.cutoffs_ns) - 1)
+    hs_bp = float(g_entry["half_spread_bp"][pos])
+    tick_floor_bp = 0.5 * TICK_SIZE_RMB / max(float(ref_price), TICK_SIZE_RMB) * 1e4
+    base_floor = max(hs_bp, tick_floor_bp)
+    xs = np.concatenate(([0.0], book_model.q_yuan))
+    ys = np.concatenate(([base_floor], np.maximum(base_floor, g_entry[side][pos])))
+    return xs, ys
+
+
 def _estimate_l10_sweep_impact_rmb(
     qty: int,
     ref_price: float,
@@ -340,6 +370,8 @@ def solve_optimal_order_shares_q_star(
     exit_impact_base_ucb_bp: float = 6.0,
     exit_impact_slope_bp_per_util: float = 12.0,
     l10_levels: Sequence[tuple[float, int]] | None = None,
+    book_entry_curve: tuple[np.ndarray, np.ndarray] | None = None,
+    book_exit_curve: tuple[np.ndarray, np.ndarray] | None = None,
     order_type: str = "limit",
     decision_at_ns: int | None = None,
     max_input_avail_ns: int | None = None,
@@ -422,16 +454,27 @@ def solve_optimal_order_shares_q_star(
     edge_net_before_imp_bp = float(gross_edge_lcb_bp) - float(lambda_t_bp_per_min) * max(0.0, float(horizon_minutes)) - float(fee_bp)
     eff_d10 = max(1.0, float(d10_opp_rmb) * eff_phi)
 
-    def _eval_q(q: int) -> tuple[float, float, float]:
-        notional = float(q) * px
-        entry_imp = _estimate_l10_sweep_impact_rmb(
-            q, px, d10_opp_rmb, eff_phi, l10_levels, base_half_spread_bp
-        )
-        util = notional / eff_d10
-        exit_imp_bp = max(0.0, float(exit_impact_base_ucb_bp) + float(exit_impact_slope_bp_per_util) * util)
-        exit_imp = notional * exit_imp_bp * 1e-4
-        pi_rmb = notional * edge_net_before_imp_bp * 1e-4 - entry_imp - exit_imp
-        return pi_rmb, entry_imp, exit_imp
+    def _eval_vec(q_arr: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        not_arr = q_arr.astype(np.float64) * px
+        util_arr = not_arr / eff_d10
+        if book_entry_curve is not None:
+            ex_x, ex_y = book_entry_curve
+            adj_q = np.clip(not_arr / eff_phi, 0.0, float(ex_x[-1]))
+            ent_imp_bp = np.interp(adj_q, ex_x, ex_y)
+            ent_imp = not_arr * np.maximum(0.0, ent_imp_bp) * 1e-4
+        else:
+            ent_imp_bp = float(base_half_spread_bp) * (1.0 + 3.0 * util_arr + 4.0 * util_arr * util_arr)
+            ent_imp = not_arr * ent_imp_bp * 1e-4
+        if book_exit_curve is not None:
+            ox_x, ox_y = book_exit_curve
+            adj_qx = np.clip(not_arr / eff_phi, 0.0, float(ox_x[-1]))
+            out_imp_bp = np.maximum(0.0, np.interp(adj_qx, ox_x, ox_y) + 0.5 * float(exit_impact_slope_bp_per_util) * util_arr)
+            out_imp = not_arr * out_imp_bp * 1e-4
+        else:
+            out_imp_bp = np.maximum(0.0, float(exit_impact_base_ucb_bp) + float(exit_impact_slope_bp_per_util) * util_arr)
+            out_imp = not_arr * out_imp_bp * 1e-4
+        pi_arr = not_arr * edge_net_before_imp_bp * 1e-4 - ent_imp - out_imp
+        return pi_arr, ent_imp, out_imp
 
     best_q = 0
     best_pi = 0.0
@@ -439,20 +482,23 @@ def solve_optimal_order_shares_q_star(
     best_eout = 0.0
     eval_cnt = 0
 
-    for q in grid:
-        pi_v, e_in, e_out = _eval_q(q)
-        eval_cnt += 1
-        if pi_v > best_pi:
-            best_pi = pi_v
-            best_q = q
-            best_ein = e_in
-            best_eout = e_out
+    if l10_levels is not None:
+        def _eval_q(q: int) -> tuple[float, float, float]:
+            notional = float(q) * px
+            entry_imp = _estimate_l10_sweep_impact_rmb(
+                q, px, d10_opp_rmb, eff_phi, l10_levels, base_half_spread_bp
+            )
+            util = notional / eff_d10
+            if book_exit_curve is not None:
+                ox_x, ox_y = book_exit_curve
+                exit_imp_bp = max(0.0, float(np.interp(min(notional / eff_phi, float(ox_x[-1])), ox_x, ox_y)) + 0.5 * float(exit_impact_slope_bp_per_util) * util)
+            else:
+                exit_imp_bp = max(0.0, float(exit_impact_base_ucb_bp) + float(exit_impact_slope_bp_per_util) * util)
+            exit_imp = notional * exit_imp_bp * 1e-4
+            pi_rmb = notional * edge_net_before_imp_bp * 1e-4 - entry_imp - exit_imp
+            return pi_rmb, entry_imp, exit_imp
 
-    # 对科创板粗采样在最优点附近 ±25 股逐股精搜
-    if b == "688" and best_q > 0 and (max_q - STAR_MIN_SHARES) > 256:
-        lo_f = max(STAR_MIN_SHARES, best_q - 25)
-        hi_f = min(max_q, best_q + 25)
-        for q in range(lo_f, hi_f + 1):
+        for q in grid:
             pi_v, e_in, e_out = _eval_q(q)
             eval_cnt += 1
             if pi_v > best_pi:
@@ -461,15 +507,59 @@ def solve_optimal_order_shares_q_star(
                 best_ein = e_in
                 best_eout = e_out
 
-    # AC5 边际 T0 容量钩子：单位新增容量对 1 亿整户纯 T0 净收益的边际 bp/RMB
-    if best_q > 0:
-        step = 1 if b == "688" else MAIN_LOT_SHARES
-        q_lo = max(0, best_q - step)
-        pi_lo, _, _ = _eval_q(q_lo) if q_lo > 0 else (0.0, 0.0, 0.0)
-        d_not = max(float(step) * px, 1.0)
-        marg_bp_per_rmb = ((best_pi - pi_lo) / float(INITIAL_EQUITY_RMB) * 1e4) / d_not
+        if b == "688" and best_q > 0 and (max_q - STAR_MIN_SHARES) > 256:
+            lo_f = max(STAR_MIN_SHARES, best_q - 25)
+            hi_f = min(max_q, best_q + 25)
+            for q in range(lo_f, hi_f + 1):
+                pi_v, e_in, e_out = _eval_q(q)
+                eval_cnt += 1
+                if pi_v > best_pi:
+                    best_pi = pi_v
+                    best_q = q
+                    best_ein = e_in
+                    best_eout = e_out
+
+        if best_q > 0:
+            step = 1 if b == "688" else MAIN_LOT_SHARES
+            q_lo = max(0, best_q - step)
+            pi_lo, _, _ = _eval_q(q_lo) if q_lo > 0 else (0.0, 0.0, 0.0)
+            d_not = max(float(step) * px, 1.0)
+            marg_bp_per_rmb = ((best_pi - pi_lo) / float(INITIAL_EQUITY_RMB) * 1e4) / d_not
+        else:
+            marg_bp_per_rmb = 0.0
     else:
-        marg_bp_per_rmb = 0.0
+        q_arr = np.asarray(grid, dtype=np.int64)
+        pi_arr, ein_arr, eout_arr = _eval_vec(q_arr)
+        eval_cnt = int(len(q_arr))
+        if eval_cnt > 0:
+            k_best = int(np.argmax(pi_arr))
+            if float(pi_arr[k_best]) > 0.0:
+                best_q = int(q_arr[k_best])
+                best_pi = float(pi_arr[k_best])
+                best_ein = float(ein_arr[k_best])
+                best_eout = float(eout_arr[k_best])
+
+        if b == "688" and best_q > 0 and (max_q - STAR_MIN_SHARES) > 256:
+            lo_f = max(STAR_MIN_SHARES, best_q - 25)
+            hi_f = min(max_q, best_q + 25)
+            qf_arr = np.arange(lo_f, hi_f + 1, dtype=np.int64)
+            pf_arr, ef_in, ef_out = _eval_vec(qf_arr)
+            eval_cnt += int(len(qf_arr))
+            kf = int(np.argmax(pf_arr))
+            if float(pf_arr[kf]) > best_pi:
+                best_q = int(qf_arr[kf])
+                best_pi = float(pf_arr[kf])
+                best_ein = float(ef_in[kf])
+                best_eout = float(ef_out[kf])
+
+        if best_q > 0:
+            step = 1 if b == "688" else MAIN_LOT_SHARES
+            q_lo = max(0, best_q - step)
+            pi_lo = float(_eval_vec(np.array([q_lo], dtype=np.int64))[0][0]) if q_lo > 0 else 0.0
+            d_not = max(float(step) * px, 1.0)
+            marg_bp_per_rmb = ((best_pi - pi_lo) / float(INITIAL_EQUITY_RMB) * 1e4) / d_not
+        else:
+            marg_bp_per_rmb = 0.0
 
     if best_q <= 0 or best_pi <= 0.0:
         return QStarSizingResult(

@@ -662,13 +662,12 @@ def mount_and_screen_wenjie_track2_warmup(
                                 vals_w = pd.to_numeric(day_base.loc[m_st, wc], errors="coerce").to_numpy(np.float64)
                                 sub_map[wc] += int(np.count_nonzero(np.isfinite(vals_w)))
 
-                        # 流式更新 float64 NaN 感知相关矩阵
-                        blk = np.empty((len(day_base), len(feature_order)), dtype=np.float64)
-                        for j, fn in enumerate(feature_order):
-                            if fn in day_base.columns:
-                                blk[:, j] = pd.to_numeric(day_base[fn], errors="coerce").to_numpy(np.float64)
-                            else:
-                                blk[:, j] = np.nan
+                        # 流式更新 float64 NaN 感知相关矩阵（向量化提取，避免逐列 pd.to_numeric 开销）
+                        missing_cols = [fn for fn in feature_order if fn not in day_base.columns]
+                        if missing_cols:
+                            for mc in missing_cols:
+                                day_base[mc] = np.nan
+                        blk = day_base[feature_order].to_numpy(dtype=np.float64, na_value=np.nan, copy=False)
                         corr_acc.update(blk)
                         del blk
 
@@ -760,99 +759,409 @@ def mount_and_screen_wenjie_track2_warmup(
     return manifest
 
 
+def _prev_calendar_ym(ym: str) -> str:
+    yr, mo = int(ym[:4]), int(ym[5:7])
+    if mo == 1:
+        return f"{yr - 1:04d}-12"
+    return f"{yr:04d}-{mo - 1:02d}"
+
+
+def _resolve_prev_trading_day_for_barra(
+    first_date: str,
+    *,
+    s3_getter: Callable[[str], bytes | None],
+    catalog: DevSealedCatalog,
+) -> str:
+    """从 barra_pit daily_ref/stock 月表解析严格早于 first_date 的最近真实交易日。"""
+    cur_ym = str(first_date)[:7]
+    for ym in (cur_ym, _prev_calendar_ym(cur_ym)):
+        key = f"{S3_BARRA_PIT}/daily_ref/stock/{ym}.parquet"
+        raw = s3_getter(key)
+        if raw is None:
+            continue
+        tbl = catalog.read_parquet_bytes(raw, columns=["date"], source_label=key, date_col="date")
+        del raw
+        d_raw, _ = _arrow_col_dict_encode(tbl["date"])
+        del tbl
+        pre = sorted({validate_iso_date(str(d)[:10]) for d in d_raw if str(d)[:10] < first_date})
+        if pre:
+            return pre[-1]
+    raise PITContractError(f"未能从 {S3_BARRA_PIT}/daily_ref/stock 解析早于 {first_date} 的前置交易日")
+
+
 def attach_wave4_track2_features_to_panel(
     bundle: MarketPanelBundle,
     *,
     s3: LargeObjectNativeS3,
     catalog: DevSealedCatalog,
     max_date: str = DEV_MAX_DATE,
+    merged_feature_manifest: Mapping[str, Any] | None = None,
+    attach_barra17: bool = True,
+    attach_sse340: bool = True,
+    keep_existing_base_causal_cols: bool = True,
+    prefetch_workers: int = 8,
 ) -> dict[str, Any]:
-    """将 Wave 4 轨 2 的 10 个卖侧/波动率体制因子按严格因果解锁时钟附加到紧凑 float32 面板包上。"""
+    """将 Wave 4 卖侧 10 因子、Barra17 风格（<=T-1 PIT）与沪市去重后 SSE340（09:35:05 门禁）原地挂载到 float32 面板包。
+
+    若传入 `merged_feature_manifest`，严格按 `markets[mkt].w4_p12_dedup` 排除 `dropped_clones` 并对齐 `kept_features`。
+    通过预分配最终矩阵并立即释放旧 `bundle.X` 避免 `np.hstack` 峰值内存翻倍。
+    """
+    import threading
+
     max_d = validate_iso_date(max_date)
     if max(bundle.dates) > max_d:
         raise CausalLeakageError(f"bundle.dates 越过 max_date={max_d}: {max(bundle.dates)}")
     mkt = str(bundle.market).strip().upper()
     mkt_l = mkt.lower()
     date_to_idx = {d: i for i, d in enumerate(bundle.dates)}
-
-    w4_d_key = f"{S3_W4_TRACK2}/daily_priors_w4_{mkt_l}.parquet"
-    lut_w4_d = _CompactDailyLookup(s3, catalog, w4_d_key, W4_DAILY_COLS, date_to_idx)
     n_tot = int(bundle.X.shape[0])
-    extra_cols = [c for c in W4_ALL_10_COLS if c not in bundle.feature_names]
-    if not extra_cols:
-        return {"attached_count": 0, "daily_cols": [], "minute_cols": [], "minute_hit_rows": 0}
+    orig_names = list(bundle.feature_names)
+    orig_idx = {c: j for j, c in enumerate(orig_names)}
 
-    add_mat = np.full((n_tot, len(extra_cols)), np.nan, dtype=np.float32)
-    extra_idx = {c: j for j, c in enumerate(extra_cols)}
+    # 1. 解析 W4-P12 合并去重清单
+    kept_set: set[str] | None = None
+    dropped_clone_set: set[str] = set()
+    manifest_kept_list: list[str] = []
+    if merged_feature_manifest is not None:
+        m_entry = merged_feature_manifest.get("markets", {}).get(mkt, {})
+        dedup_doc = m_entry.get("w4_p12_dedup", {})
+        manifest_kept_list = [str(c) for c in dedup_doc.get("kept_features", ())]
+        if not manifest_kept_list:
+            raise PITContractError(f"merged_feature_manifest 缺失 {mkt} 的 w4_p12_dedup.kept_features")
+        kept_set = set(manifest_kept_list)
+        dropped_clone_set = {
+            str(item["dropped"])
+            for item in dedup_doc.get("dropped_clones", ())
+            if isinstance(item, Mapping) and "dropped" in item
+        }
+
+    # 2. 预加载 SSE340 过滤后元信息（打开任何分片前物理剔除 > max_date bank）
+    filtered_sse_coll: dict[str, Any] | None = None
+    sse_filter_audit: dict[str, Any] | None = None
+    sse_all_340_set: set[str] = set()
+    sse_cols_to_attach: list[str] = []
+    s3_get = lambda key: s3.get_large(key)  # noqa: E731
+    if mkt == "XSHG" and attach_sse340:
+        raw_coll = s3_get(S3_SSE340_COLLECTION)
+        if raw_coll is None:
+            raise FileNotFoundError(f"SSE340 collection.json 缺失: {S3_SSE340_COLLECTION}")
+        filtered_sse_coll, sse_filter_audit = filter_sse340_collection_before_open(
+            raw_coll, max_date=max_d
+        )
+        del raw_coll
+        sse_all_cols = [str(c) for c in filtered_sse_coll["columns"]]
+        sse_all_340_set = set(sse_all_cols)
+        sse_allowed = [c for c in sse_all_cols if (kept_set is None or c in kept_set)]
+        if sse_allowed:
+            assert_feature_columns_whitelist_and_blacklist(sse_allowed, whitelist=sse_all_340_set)
+        sse_cols_to_attach = [c for c in sse_allowed if c not in orig_idx or c in dropped_clone_set]
+        # 既有列中若误含被 W4-P12 剔除的 SSE 克隆列，后续 retained_orig 会将其排除
+
+    # 3. 确定最终列布局：保留既有合法列（排除 dropped_clones）+ 新增 W4 / Barra17 / 去重后 SSE340
+    retained_orig: list[str] = []
+    excluded_clones_from_existing: list[str] = []
+    for c in orig_names:
+        if c in dropped_clone_set:
+            excluded_clones_from_existing.append(c)
+            continue
+        if not keep_existing_base_causal_cols and kept_set is not None and c not in kept_set:
+            continue
+        retained_orig.append(c)
+    retained_set = set(retained_orig)
+
+    w4_cols_to_attach = [
+        c for c in W4_ALL_10_COLS
+        if c not in retained_set and (kept_set is None or c in kept_set)
+    ]
+    barra_cols_to_attach = (
+        [
+            c for c in BARRA_17_STYLE_COLS
+            if c not in retained_set and (kept_set is None or c in kept_set)
+        ]
+        if attach_barra17
+        else []
+    )
+    sse_cols_to_attach = [c for c in sse_cols_to_attach if c not in retained_set]
+
+    final_cols = [*retained_orig, *w4_cols_to_attach, *barra_cols_to_attach, *sse_cols_to_attach]
+    col_pos = {c: j for j, c in enumerate(final_cols)}
+
+    # 原地预分配最终 float32 矩阵并立即释放旧 bundle.X
+    old_X = bundle.X
+    new_X = np.full((n_tot, len(final_cols)), np.nan, dtype=np.float32)
+    if retained_orig:
+        if len(retained_orig) == len(orig_names) and retained_orig == orig_names:
+            new_X[:, : len(retained_orig)] = old_X
+        else:
+            src_idx = [orig_idx[c] for c in retained_orig]
+            new_X[:, : len(retained_orig)] = old_X[:, src_idx]
+    bundle.X = new_X
+    bundle.feature_names = tuple(final_cols)
+    del old_X
+    gc.collect()
+
     codes_vocab_arr = np.asarray(bundle.codes_vocab, dtype=object)
+    # 预先构建每交易日行切片，减少重复 scan
+    rows_by_day: list[np.ndarray] = [np.flatnonzero(bundle.day_idx == di) for di in range(len(bundle.dates))]
+
+    # 4. 挂载 Barra17 风格暴露（严格 <= T-1 交易日 PIT + W4-P11①/⑤ fail-closed）
+    barra_audit_summary: dict[str, Any] = {
+        "enabled": bool(attach_barra17),
+        "cols_attached": 0,
+        "w4_p11_assertion_1_passed": (not attach_barra17),
+        "w4_p11_assertion_5_passed": (not attach_barra17),
+        "rows_matched": 0,
+    }
+    if barra_cols_to_attach:
+        prev_td0 = _resolve_prev_trading_day_for_barra(
+            bundle.dates[0], s3_getter=s3_get, catalog=catalog
+        )
+        ext_cal = [prev_td0, *bundle.dates]
+        connector = WenjieS3SSE340Barra17Connector(
+            trading_calendar=ext_cal,
+            max_date=max_d,
+            barra_s3_prefix=S3_BARRA_PIT,
+            s3_getter=s3_get,
+        )
+        barra_df, b_aud = connector.load_barra17_and_sw_industry(
+            target_dates=bundle.dates,
+            market=mkt,
+            fail_closed_halted_mode="raise",
+        )
+        a1_ok = bool(b_aud["assertion_1"]["passed"])
+        a5_ok = bool(b_aud["assertion_5"]["passed"])
+        if not (a1_ok and a5_ok):
+            raise PITContractError(f"{mkt} Barra17 未通过 W4-P11①/⑤ 断言")
+        barra_matched = 0
+        b_col_positions = [col_pos[c] for c in barra_cols_to_attach]
+        for d_str, g_df in barra_df.groupby("date", sort=False):
+            di = date_to_idx.get(str(d_str)[:10])
+            if di is None:
+                continue
+            rows_d = rows_by_day[di]
+            if len(rows_d) == 0:
+                continue
+            b_codes = g_df["code"].astype(str).str.zfill(6).to_numpy(dtype=object)
+            b_vals = g_df[barra_cols_to_attach].to_numpy(dtype=np.float32, na_value=np.nan, copy=False)
+            c_map = {str(c): i for i, c in enumerate(b_codes.tolist())}
+            codes_d = codes_vocab_arr[bundle.code_id[rows_d]]
+            u_c, u_inv = np.unique(codes_d, return_inverse=True)
+            u_map = np.fromiter((c_map.get(str(c), -1) for c in u_c), dtype=np.int64, count=len(u_c))
+            hit_pos = u_map[u_inv]
+            ok = hit_pos >= 0
+            if np.any(ok):
+                r_ok = rows_d[ok]
+                p_ok = hit_pos[ok]
+                for k_j, dst_j in enumerate(b_col_positions):
+                    new_X[r_ok, dst_j] = b_vals[p_ok, k_j]
+                barra_matched += int(np.count_nonzero(ok))
+        del barra_df
+        gc.collect()
+        barra_audit_summary = {
+            "enabled": True,
+            "cols_attached": len(barra_cols_to_attach),
+            "prepended_prev_trading_day": prev_td0,
+            "w4_p11_assertion_1_passed": a1_ok,
+            "w4_p11_assertion_5_passed": a5_ok,
+            "industry_source_date_checked": bool(b_aud["assertion_1"].get("industry_source_date_checked", False)),
+            "industry_source_date_null_rows": int(b_aud["assertion_1"].get("industry_source_date_null_rows", 0)),
+            "unknown_halted_rows": int(b_aud["assertion_5"].get("unknown_halted_rows", 0)),
+            "rows_matched": int(barra_matched),
+        }
+
+    # 5. 挂载 Wave 4 卖侧 10 因子（日频解锁时钟 + 分钟因果对齐）
+    w4_daily_needed = [c for c in W4_DAILY_COLS if c in w4_cols_to_attach]
+    w4_min_needed = [c for c in W4_MINUTE_COLS if c in w4_cols_to_attach]
+    lut_w4_d = (
+        _CompactDailyLookup(s3, catalog, f"{S3_W4_TRACK2}/daily_priors_w4_{mkt_l}.parquet", W4_DAILY_COLS, date_to_idx)
+        if w4_daily_needed
+        else None
+    )
     daily_unlock_map = {
         "w4_s9_d130_large_order_net_buy_asymmetry": UNLOCK_NS_PREV_DAY,
         "w4_s6_limit_streak_prev_limit_gap_state": UNLOCK_093000_NS,
         "w4_s8_t1_gain_overhang_x_gap_exhaustion": UNLOCK_NS_OPEN5M_0935_PLUS5S,
     }
-    minute_cols_req = [c for c in W4_MINUTE_COLS if c in extra_idx]
     min_hits = 0
     min_misses = 0
     unlock_masked = 0
+    sse_days_verified = 0
+    sse_pre_unlock_masked = 0
+    sse_matched_rows = 0
+    sse_dst_positions = [col_pos[c] for c in sse_cols_to_attach]
 
-    for di, d_str in enumerate(bundle.dates):
-        rows_d = np.flatnonzero(bundle.day_idx == di)
+    use_prefetch = (
+        int(prefetch_workers) > 1
+        and len(bundle.dates) >= 4
+        and type(s3) is LargeObjectNativeS3
+        and (bool(w4_min_needed) or bool(sse_cols_to_attach))
+    )
+    tls_s3 = threading.local()
+
+    def _fetch_day(d_str: str) -> tuple[str, bytes | None, bytes | None, bytes | None]:
+        cli = getattr(tls_s3, "cli", None)
+        if cli is None:
+            cli = LargeObjectNativeS3(bucket=s3.bucket, max_bytes=s3.max_bytes) if use_prefetch else s3
+            tls_s3.cli = cli
+        b_w4m = cli.get_large(f"{S3_W4_TRACK2}/minute_features_w4_{mkt_l}/{d_str}.parquet", missing=False) if w4_min_needed else None
+        b_sse = None
+        b_sser = None
+        if sse_cols_to_attach and filtered_sse_coll is not None:
+            sk = filtered_sse_coll["day_to_s3_shard_key"].get(d_str)
+            rk = filtered_sse_coll["day_to_s3_receipt_key"].get(d_str)
+            if not sk or not rk:
+                raise PITContractError(f"SSE340 缺少日期 {d_str} 的 shard/receipt key")
+            b_sse = cli.get_large(str(sk))
+            b_sser = cli.get_large(str(rk))
+        return d_str, b_w4m, b_sse, b_sser
+
+    def _process_day(di: int, d_str: str, b_w4m: bytes | None, b_sse: bytes | None, b_sser: bytes | None) -> None:
+        nonlocal min_hits, min_misses, unlock_masked, sse_days_verified, sse_pre_unlock_masked, sse_matched_rows
+        rows_d = rows_by_day[di]
         if len(rows_d) == 0:
-            continue
+            return
         codes_d = codes_vocab_arr[bundle.code_id[rows_d]]
         dec_d = bundle.decision_at_ns[rows_d]
         is_grid_d = bundle.trigger_kind[rows_d] == 0
 
-        # 1) 日频先验 w4_s6 / w4_s8 / w4_s9 + 解锁时钟门禁
-        d_mat = lut_w4_d.lookup_day(di, codes_d)
-        for col_i, c_nm in enumerate(W4_DAILY_COLS):
-            if c_nm not in extra_idx:
-                continue
-            vals = d_mat[:, col_i].copy()
-            u_ns = daily_unlock_map[c_nm]
-            if u_ns > 0:
-                blk = dec_d < u_ns
-                unlock_masked += int(np.count_nonzero(blk & np.isfinite(vals)))
-                vals[blk] = np.nan
-            add_mat[rows_d, extra_idx[c_nm]] = vals
+        if lut_w4_d is not None and w4_daily_needed:
+            d_mat = lut_w4_d.lookup_day(di, codes_d)
+            for col_i, c_nm in enumerate(W4_DAILY_COLS):
+                if c_nm not in col_pos or c_nm not in w4_daily_needed:
+                    continue
+                vals = d_mat[:, col_i].copy()
+                u_ns = daily_unlock_map[c_nm]
+                if u_ns > 0:
+                    blk = dec_d < u_ns
+                    unlock_masked += int(np.count_nonzero(blk & np.isfinite(vals)))
+                    vals[blk] = np.nan
+                new_X[rows_d, col_pos[c_nm]] = vals
 
-        # 2) 分钟特征 w4_s1..s5, w4_s7, w4_s10（严格 bar_end_ns 与 fut_avail_ns - 60s <= decision_at_ns）
-        if minute_cols_req:
-            m_key = f"{S3_W4_TRACK2}/minute_features_w4_{mkt_l}/{d_str}.parquet"
-            raw_m = s3.get_large(m_key, missing=False)
-            if raw_m is None:
-                raise FileNotFoundError(f"Wave 4 分钟特征分片缺失: {m_key}")
+        if w4_min_needed:
+            if b_w4m is None:
+                raise FileNotFoundError(f"Wave 4 分钟特征分片缺失: {mkt} {d_str}")
             m_tbl = catalog.read_parquet_bytes(
-                raw_m,
-                columns=list(dict.fromkeys(["code", "bar_end_ns", "fut_avail_ns", *minute_cols_req])),
+                b_w4m,
+                columns=list(dict.fromkeys(["code", "bar_end_ns", "fut_avail_ns", *w4_min_needed])),
                 partition_date=d_str,
-                source_label=m_key,
+                source_label=f"{S3_W4_TRACK2}/minute_features_w4_{mkt_l}/{d_str}.parquet",
             )
-            del raw_m
             m_mat, _, _, st_m = _vectorized_align_minute_table(
                 dec_codes=codes_d,
                 dec_ns=dec_d,
                 dec_is_grid=is_grid_d,
                 min_table=m_tbl,
-                feat_cols=minute_cols_req,
+                feat_cols=w4_min_needed,
                 day_str=d_str,
                 spot_check_fn_enabled=False,
             )
             del m_tbl
             min_hits += int(st_m["hit_rows"])
             min_misses += int(st_m["miss_rows"])
-            for col_i, c_nm in enumerate(minute_cols_req):
-                add_mat[rows_d, extra_idx[c_nm]] = m_mat[:, col_i]
+            for col_i, c_nm in enumerate(w4_min_needed):
+                new_X[rows_d, col_pos[c_nm]] = m_mat[:, col_i]
 
-    bundle.X = np.hstack([bundle.X, add_mat]).astype(np.float32, copy=False)
-    bundle.feature_names = tuple(bundle.feature_names) + tuple(extra_cols)
-    del add_mat, lut_w4_d
+        if sse_cols_to_attach and filtered_sse_coll is not None:
+            if b_sse is None or b_sser is None:
+                raise FileNotFoundError(f"SSE340 分片或 receipt 缺失: {d_str}")
+            rcpt_doc = json.loads(b_sser.decode("utf-8"))
+            panel_arts = [a for a in rcpt_doc.get("artifacts", ()) if a.get("role") == "panel"]
+            if len(panel_arts) != 1 or sha256(b_sse).hexdigest() != str(panel_arts[0]["sha256"]):
+                raise PITContractError(f"SSE340 分片 receipt SHA-256 校验失败: {d_str}")
+            shard_key = str(filtered_sse_coll["day_to_s3_shard_key"][d_str])
+            sse_tbl = catalog.read_parquet_bytes(
+                b_sse,
+                columns=["date", "code", *sse_cols_to_attach],
+                partition_date=d_str,
+                source_label=shard_key,
+                date_col="date",
+            )
+            s_vocab, s_vidx = _arrow_codes_to_vocab_and_idx(sse_tbl["code"])
+            # 直接转为 (n_sse, p_sse) float32 避免 257 列 pandas 复制
+            s_mat = np.empty((sse_tbl.num_rows, len(sse_cols_to_attach)), dtype=np.float32)
+            for k_j, c_nm in enumerate(sse_cols_to_attach):
+                s_mat[:, k_j] = sse_tbl[c_nm].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+            del sse_tbl
+            # 建立 code -> row_idx 映射（仅 ~2200 唯一代码）
+            code_to_sse_row: dict[str, int] = {}
+            for r_i, v_i in enumerate(s_vidx.tolist()):
+                code_to_sse_row[s_vocab[v_i]] = r_i
+            u_c, u_inv = np.unique(codes_d, return_inverse=True)
+            u_map = np.fromiter((code_to_sse_row.get(str(c), -1) for c in u_c), dtype=np.int64, count=len(u_c))
+            hit_pos = u_map[u_inv]
+            unlocked = dec_d >= SSE340_DEFAULT_UNLOCK_CLOCK_NS
+            if np.any(unlocked):
+                assert_minute_bar_causality(
+                    np.full(int(np.count_nonzero(unlocked)), SSE340_DEFAULT_UNLOCK_CLOCK_NS, dtype=np.int64),
+                    dec_d[unlocked],
+                    is_cross_market_futures=False,
+                )
+            ok_unlk = (hit_pos >= 0) & unlocked
+            ok_pre = (hit_pos >= 0) & (~unlocked)
+            sse_pre_unlock_masked += int(np.count_nonzero(ok_pre)) * len(sse_cols_to_attach)
+            if np.any(ok_unlk):
+                r_ok = rows_d[ok_unlk]
+                p_ok = hit_pos[ok_unlk]
+                for k_j, dst_j in enumerate(sse_dst_positions):
+                    new_X[r_ok, dst_j] = s_mat[p_ok, k_j]
+                sse_matched_rows += int(np.count_nonzero(ok_unlk))
+            del s_mat, code_to_sse_row
+            sse_days_verified += 1
+
+    if use_prefetch:
+        eff_pf = min(8, max(1, int(prefetch_workers)))
+        batch_sz = min(8, len(bundle.dates))
+        with ThreadPoolExecutor(max_workers=eff_pf) as pool:
+            for i0 in range(0, len(bundle.dates), batch_sz):
+                batch = list(range(i0, min(len(bundle.dates), i0 + batch_sz)))
+                fetched = list(pool.map(lambda idx: _fetch_day(bundle.dates[idx]), batch))
+                for di_b, (ds_b, b_w4m, b_sse, b_sser) in zip(batch, fetched):
+                    _process_day(di_b, ds_b, b_w4m, b_sse, b_sser)
+                del fetched
+    else:
+        for di, d_str in enumerate(bundle.dates):
+            if len(rows_by_day[di]) == 0:
+                continue
+            ds_b, b_w4m, b_sse, b_sser = _fetch_day(d_str)
+            _process_day(di, ds_b, b_w4m, b_sse, b_sser)
+
+    lut_w4_d = None
     gc.collect()
+
+    # 6. 分列精准计数汇报（W4 / W3 / Barra17 / SSE340 / 基础因果列）
+    w4_set = set(W4_ALL_10_COLS)
+    b17_set = set(BARRA_17_STYLE_COLS)
+    w3_retained = [c for c in retained_orig if c.startswith("w3_")]
+    w4_final = [c for c in final_cols if c in w4_set]
+    b17_final = [c for c in final_cols if c in b17_set]
+    sse_final = [c for c in final_cols if c in sse_all_340_set]
+    base_causal_final = [
+        c for c in final_cols
+        if c not in w4_set and c not in b17_set and c not in sse_all_340_set and c not in set(w3_retained)
+    ]
+
     return {
-        "attached_count": len(extra_cols),
-        "daily_cols": [c for c in W4_DAILY_COLS if c in extra_idx],
-        "minute_cols": minute_cols_req,
+        "attached_count": len(w4_cols_to_attach) + len(barra_cols_to_attach) + len(sse_cols_to_attach),
+        "w4_cols_attached": len(w4_cols_to_attach),
+        "w4_total_present": len(w4_final),
+        "w3_admitted_retained_count": len(w3_retained),
+        "barra17_cols_attached": len(barra_cols_to_attach),
+        "barra17_total_present": len(b17_final),
+        "sse340_cols_attached": len(sse_cols_to_attach),
+        "sse340_total_present": len(sse_final),
+        "base_causal_cols_retained_count": len(base_causal_final),
+        "total_feature_count_after_attach": len(final_cols),
+        "manifest_dedup_kept_count": (len(manifest_kept_list) if kept_set is not None else None),
+        "manifest_dropped_clones_count": len(dropped_clone_set),
+        "manifest_dropped_clones_excluded_from_existing": len(excluded_clones_from_existing),
+        "daily_cols": w4_daily_needed,
+        "minute_cols": w4_min_needed,
         "minute_hit_rows": int(min_hits),
         "minute_miss_rows": int(min_misses),
         "daily_unlock_masked_values": int(unlock_masked),
+        "barra17_audit": barra_audit_summary,
+        "sse340_preopen_filter_audit": sse_filter_audit,
+        "sse340_days_receipt_verified": int(sse_days_verified),
+        "sse340_matched_unlocked_rows": int(sse_matched_rows),
+        "sse340_pre_093505_masked_values": int(sse_pre_unlock_masked),
     }

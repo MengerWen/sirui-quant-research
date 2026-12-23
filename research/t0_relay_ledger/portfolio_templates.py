@@ -396,6 +396,7 @@ class CapitalStructureConfig:
     dynamic_hedge_fee_rate: float = DEFAULT_DYNAMIC_HEDGE_FEE_RATE
     dynamic_hedge_slippage_bp: float = DEFAULT_DYNAMIC_HEDGE_SLIPPAGE_BP
     dynamic_hedge_margin_rate: float = DEFAULT_DYNAMIC_HEDGE_MARGIN_RATE
+    dynamic_hedge_min_deadband_rmb: float = 0.0
 
     def __post_init__(self) -> None:
         sr = float(self.spot_ratio)
@@ -458,6 +459,7 @@ class CapitalStructureConfig:
             "dynamic_hedge_fee_rate": float(self.dynamic_hedge_fee_rate),
             "dynamic_hedge_slippage_bp": float(self.dynamic_hedge_slippage_bp),
             "dynamic_hedge_margin_rate": float(self.dynamic_hedge_margin_rate),
+            "dynamic_hedge_min_deadband_rmb": float(self.dynamic_hedge_min_deadband_rmb),
         }
 
     @classmethod
@@ -576,6 +578,7 @@ class CapitalStructureConfig:
         dynamic_hedge_fee_rate: float = DEFAULT_DYNAMIC_HEDGE_FEE_RATE,
         dynamic_hedge_slippage_bp: float = DEFAULT_DYNAMIC_HEDGE_SLIPPAGE_BP,
         dynamic_hedge_margin_rate: float = DEFAULT_DYNAMIC_HEDGE_MARGIN_RATE,
+        dynamic_hedge_min_deadband_rmb: float = 0.0,
         name: str = "ARCH4_DYNAMIC_FUTURES_ETF_HEDGE",
     ) -> CapitalStructureConfig:
         return cls(
@@ -591,6 +594,7 @@ class CapitalStructureConfig:
             dynamic_hedge_fee_rate=dynamic_hedge_fee_rate,
             dynamic_hedge_slippage_bp=dynamic_hedge_slippage_bp,
             dynamic_hedge_margin_rate=dynamic_hedge_margin_rate,
+            dynamic_hedge_min_deadband_rmb=dynamic_hedge_min_deadband_rmb,
         )
 
 
@@ -666,6 +670,7 @@ class PortfolioTemplate:
             dynamic_hedge_fee_rate=(cfg.dynamic_hedge_fee_rate if cfg is not None else DEFAULT_DYNAMIC_HEDGE_FEE_RATE),
             dynamic_hedge_slippage_bp=(cfg.dynamic_hedge_slippage_bp if cfg is not None else DEFAULT_DYNAMIC_HEDGE_SLIPPAGE_BP),
             dynamic_hedge_margin_rate=(cfg.dynamic_hedge_margin_rate if cfg is not None else DEFAULT_DYNAMIC_HEDGE_MARGIN_RATE),
+            dynamic_hedge_min_deadband_rmb=(cfg.dynamic_hedge_min_deadband_rmb if cfg is not None else 0.0),
             charge_full_unpaid_margin_interest=charge_full_unpaid_margin_interest,
         )
 
@@ -725,6 +730,7 @@ def build_portfolio_template(
             dynamic_hedge_fee_rate=cfg.dynamic_hedge_fee_rate,
             dynamic_hedge_slippage_bp=cfg.dynamic_hedge_slippage_bp,
             dynamic_hedge_margin_rate=cfg.dynamic_hedge_margin_rate,
+            dynamic_hedge_min_deadband_rmb=cfg.dynamic_hedge_min_deadband_rmb,
         )
     validate_iso_date(str(as_of_date))
 
@@ -1418,6 +1424,9 @@ def scan_warmup_capital_curves(
     initial_equity_rmb: float = INITIAL_EQUITY_RMB,
     data_source: str = "unspecified",
     require_real_117d_warmup: bool = False,
+    curve_b_objective: str = "net_after_interest_bp",
+    enable_w4_rmb_replacement: bool = False,
+    w4_switch_hysteresis_rmb: float = 50.0,
 ) -> dict[str, Any]:
     """严格锁死 <= 2024-06-28 的两条预热期物理诊断拐点曲线扫描器（零人工干预确定性锁拐点）。"""
     dates_sorted = [validate_iso_date(str(d)) for d in dates]
@@ -1490,6 +1499,8 @@ def scan_warmup_capital_curves(
                 target_ticket_rmb=target_ticket_rmb,
                 min_notional_mode=min_notional_mode,
                 strict_audit_each_day=True,
+                enable_w4_rmb_replacement=enable_w4_rmb_replacement,
+                w4_switch_hysteresis_rmb=w4_switch_hysteresis_rmb,
             )
             sm_a = res_a["summary"]
             max_cons_err = max(max_cons_err, float(sm_a["max_conservation_err_rmb"]))
@@ -1564,6 +1575,8 @@ def scan_warmup_capital_curves(
                 target_ticket_rmb=target_ticket_rmb,
                 min_notional_mode=min_notional_mode,
                 strict_audit_each_day=True,
+                enable_w4_rmb_replacement=enable_w4_rmb_replacement,
+                w4_switch_hysteresis_rmb=w4_switch_hysteresis_rmb,
             )
             sm_b = res_b["summary"]
             max_cons_err = max(max_cons_err, float(sm_b["max_conservation_err_rmb"]))
@@ -1575,7 +1588,11 @@ def scan_warmup_capital_curves(
             net_after_int_bp = (
                 float(sm_b["pure_t0_net_pnl_rmb"]) - float(sm_b["cum_margin_interest_rmb"])
             ) / float(initial_equity_rmb) * 1e4
-            objs_b.append(net_after_int_bp)
+            objs_b.append(
+                float(sm_b["pure_t0_net_bp"])
+                if str(curve_b_objective) == "pure_t0_net_bp"
+                else net_after_int_bp
+            )
             pts_b.append({
                 "intraday_margin_credit_rmb": c_val,
                 "spot_ratio": float(cfg_b.spot_ratio),
@@ -1634,7 +1651,14 @@ def scan_warmup_capital_curves(
         "overnight_borrow_apr": float(overnight_borrow_apr),
         "saturation_frac": float(saturation_frac),
         "objective_curve_a": "pure_t0_net_bp_excluding_futures_basis",
-        "objective_curve_b": "pure_t0_net_bp_minus_f5_overnight_margin_interest_bp",
+        "objective_curve_b": (
+            "pure_t0_net_bp"
+            if str(curve_b_objective) == "pure_t0_net_bp"
+            else "pure_t0_net_bp_minus_f5_overnight_margin_interest_bp"
+        ),
+        "target_ticket_rmb": target_ticket_rmb,
+        "min_notional_mode": min_notional_mode,
+        "enable_w4_rmb_replacement": bool(enable_w4_rmb_replacement),
         "curve_a_futures_substitution": curve_a_by_slice,
         "curve_b_margin_intraday_credit": curve_b_by_slice,
         "locked_oof_knees_by_slice": locked_knees,
@@ -1663,6 +1687,7 @@ def build_formal_oof_archetype_configs(
     dynamic_hedge_fee_rate: float = DEFAULT_DYNAMIC_HEDGE_FEE_RATE,
     dynamic_hedge_slippage_bp: float = DEFAULT_DYNAMIC_HEDGE_SLIPPAGE_BP,
     dynamic_hedge_margin_rate: float = DEFAULT_DYNAMIC_HEDGE_MARGIN_RATE,
+    dynamic_hedge_min_deadband_rmb: float = 0.0,
     include_100_0_diagnostic: bool = True,
     attach_degenerate_structural_refs: bool = False,
 ) -> dict[str, CapitalStructureConfig]:
@@ -1698,6 +1723,7 @@ def build_formal_oof_archetype_configs(
             dynamic_hedge_fee_rate=dynamic_hedge_fee_rate,
             dynamic_hedge_slippage_bp=dynamic_hedge_slippage_bp,
             dynamic_hedge_margin_rate=dynamic_hedge_margin_rate,
+            dynamic_hedge_min_deadband_rmb=dynamic_hedge_min_deadband_rmb,
             name="ARCH4_DYNAMIC_FUTURES_ETF_HEDGE",
         ),
         WAVE2_LEGACY_ARM_NAME: CapitalStructureConfig.pure_spot_95_5(name=WAVE2_LEGACY_ARM_NAME),
@@ -1968,11 +1994,16 @@ def run_formal_oof_evaluation_matrix(
     horizons_evaluated: Sequence[str] = ("5m", "15m", "30m", "60m"),
     ack_lag_ns: int = DEFAULT_ACK_LAG_NS,
     send_lag_ns: int = DEFAULT_SEND_LAG_NS,
-    target_ticket_rmb: float = 30_000.0,
+    target_ticket_rmb: float | None = 30_000.0,
     min_notional_mode: str = "sliced_20k_30k",
     legacy_taker_extra_slip_bp_by_code_or_fn: Callable[[CandidateSignal, float], float] | None = None,
     book_model: BookSliceImpactModel | None = None,
     attach_degenerate_structural_refs: bool = False,
+    enable_w4_rmb_replacement: bool = False,
+    w4_switch_hysteresis_rmb: float = 50.0,
+    dynamic_hedge_min_deadband_rmb: float = 0.0,
+    expected_post_xshe_trials: int = 8,
+    expected_post_xshg_trials: int = 3,
 ) -> dict[str, Any]:
     """执行正式 308 日预注册 7 切片 × (4 现实架构 + Wave 2 Legacy 100k Taker + 可选 100/0) 评估矩阵。"""
     if str(primary_horizon) != PRIMARY_SELECTION_HORIZON:
@@ -2033,6 +2064,7 @@ def run_formal_oof_evaluation_matrix(
         configs = build_formal_oof_archetype_configs(
             s_name,
             locked_knee=knees_src.get(s_name),
+            dynamic_hedge_min_deadband_rmb=dynamic_hedge_min_deadband_rmb,
             include_100_0_diagnostic=include_100_0_diagnostic,
             attach_degenerate_structural_refs=attach_degenerate_structural_refs,
         )
@@ -2072,6 +2104,8 @@ def run_formal_oof_evaluation_matrix(
                 strict_audit_each_day=True,
                 u4_same_timestamp_beta_pair=is_legacy,
                 legacy_taker_extra_slip_bp_by_code_or_fn=(eff_legacy_slip_fn if is_legacy else None),
+                enable_w4_rmb_replacement=(False if is_legacy else enable_w4_rmb_replacement),
+                w4_switch_hysteresis_rmb=w4_switch_hysteresis_rmb,
             )
             sm = res["summary"]
             bs = sm["by_side"]
@@ -2124,6 +2158,8 @@ def run_formal_oof_evaluation_matrix(
         legacy_arm_name=WAVE2_LEGACY_ARM_NAME,
         primary_horizon=primary_horizon,
         horizons_evaluated=horizons_evaluated,
+        expected_post_xshe_trials=expected_post_xshe_trials,
+        expected_post_xshg_trials=expected_post_xshg_trials,
     )
     oof_days_touched = sum(1 for d in dates_sorted if d >= OOF)
     payload: dict[str, Any] = {
