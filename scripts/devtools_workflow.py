@@ -89,7 +89,7 @@ def build_cmake_sanitize_steps(
 ) -> tuple[list[str], list[str], list[str]]:
     extra = list(extra_cmake_args or [])
     existing_keys = {
-        arg.split("=", 1)[0][2:]
+        arg.split("=", 1)[0][2:].split(":", 1)[0]
         for arg in extra
         if arg.startswith("-D") and "=" in arg
     }
@@ -103,6 +103,20 @@ def build_cmake_sanitize_steps(
         if rpath and "CMAKE_BUILD_RPATH" not in existing_keys:
             sysroot_defs.append(f"-DCMAKE_BUILD_RPATH={rpath}")
     preset = "tsan" if tsan else "asan"
+    san_flags = (
+        "-O1 -g -fno-omit-frame-pointer -fsanitize=thread"
+        if tsan
+        else "-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined"
+    )
+    universal_flags: list[str] = []
+    for key in (
+        "CMAKE_CXX_FLAGS",
+        "CMAKE_C_FLAGS",
+        "CMAKE_EXE_LINKER_FLAGS",
+        "CMAKE_SHARED_LINKER_FLAGS",
+    ):
+        if key not in existing_keys:
+            universal_flags.append(f"-D{key}={san_flags}")
     configure_cmd = [
         cmake_bin,
         "-S",
@@ -112,6 +126,7 @@ def build_cmake_sanitize_steps(
         "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
         f"-DSIRUI_BUILD_POLISH_SANITIZE={preset}",
         "-DBUILD_TESTING=ON",
+        *universal_flags,
         *sysroot_defs,
         *extra,
     ]
@@ -124,6 +139,60 @@ def build_cmake_sanitize_steps(
         *list(ctest_args or []),
     ]
     return configure_cmd, build_cmd, ctest_cmd
+
+
+_NON_BINARY_SUFFIXES = frozenset({".o", ".a", ".obj", ".lib", ".lo", ".la"})
+
+
+def verify_sanitizer_linked(
+    build_dir: Path,
+    *,
+    tsan: bool = False,
+    readelf_bin: str = "readelf",
+) -> tuple[bool, list[str]]:
+    """校验 CMake 构建产物中至少有一个 ELF 二进制实际链接了 ASan/TSan 运行库。"""
+    lib_needle = "libtsan" if tsan else "libasan"
+    sym_needle = "__tsan_init" if tsan else "__asan_init"
+    matched: list[str] = []
+    for cand in build_dir.rglob("*"):
+        if "CMakeFiles" in cand.parts or cand.is_symlink() or not cand.is_file():
+            continue
+        if cand.suffix.lower() in _NON_BINARY_SUFFIXES:
+            continue
+        try:
+            with cand.open("rb") as fh:
+                magic = fh.read(4)
+        except OSError:
+            continue
+        if magic != b"\x7fELF":
+            continue
+        linked = False
+        try:
+            dyn = subprocess.run(
+                [readelf_bin, "-d", str(cand)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+            if dyn.returncode == 0 and lib_needle in dyn.stdout:
+                linked = True
+            else:
+                syms = subprocess.run(
+                    [readelf_bin, "-s", str(cand)],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                )
+                if syms.returncode == 0 and sym_needle in syms.stdout:
+                    linked = True
+        except OSError:
+            return False, []
+        if linked:
+            matched.append(str(cand.relative_to(build_dir)))
+    matched.sort()
+    return len(matched) > 0, matched
 
 
 @dataclass(frozen=True)
@@ -497,11 +566,25 @@ def cmd_sanitize(args: argparse.Namespace) -> int:
             )
             if not args.tsan:
                 env.setdefault("ASAN_OPTIONS", "detect_leaks=0")
-            for step_cmd in (configure_cmd, build_cmd, ctest_cmd):
+            for step_cmd in (configure_cmd, build_cmd):
                 step_rc = subprocess.run(step_cmd, env=env).returncode
                 if step_rc != 0:
                     return step_rc
-            return 0
+            if sys.platform.startswith("linux"):
+                readelf_bin = shutil.which("readelf", path=env.get("PATH")) or "readelf"
+                ok, verified_bins = verify_sanitizer_linked(
+                    out_dir / "build", tsan=args.tsan, readelf_bin=readelf_bin
+                )
+                if not ok:
+                    san_label = "TSan" if args.tsan else "ASan+UBSan"
+                    print(
+                        f"ERROR: 构建产物未检测到 {san_label} 链接符号，拒绝执行假绿 ctest",
+                        file=sys.stderr,
+                    )
+                    return 2
+                preview = ", ".join(verified_bins[:5])
+                print(f"SANITIZE_VERIFIED_BINARIES={len(verified_bins)} ({preview})")
+            return subprocess.run(ctest_cmd, env=env).returncode
         out_bin = out_dir / "a.out"
         comp = build_sanitize_compile_cmd(src, out_bin, tsan=args.tsan, std=args.std)
         comp_rc = subprocess.run(comp).returncode

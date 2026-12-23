@@ -5,6 +5,10 @@ valid:
   - |
     ProcessPoolExecutor(max_workers=14)
   - |
+    ThreadPoolExecutor(max_workers=32)
+  - |
+    parser.add_argument("--max-workers", type=int, default=32)
+  - |
     clf = Model(n_jobs=4)
   - |
     fit_model(num_threads=n_workers)

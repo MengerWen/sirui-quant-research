@@ -11,6 +11,10 @@ valid:
         raise RuntimeError("boom")
   - |
     assert abs(g.cash_drag) < 1e-10
+  - |
+    nav_equity_tol = 1e-10
+  - |
+    assert unit_equity_cons_err < 1e-12
 invalid:
   - |
     _EPS_CASH = 1e-9

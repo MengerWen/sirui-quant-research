@@ -383,3 +383,109 @@ def test_step4a_to_4b_memory_extrapolation_and_diagnostics_bridge() -> None:
     )
     assert rep_safe["passed"] is True, rep_safe
     assert rep_safe["recommended_diagnostics"] == []
+
+
+def test_streaming_bounded_and_two_point_memory_slope() -> None:
+    gib = 1024.0 ** 3
+    stream_guard = _guard_payload(
+        wall_seconds=200.0,
+        cpu_usage_seconds=2400.0,
+        cpu_system_seconds=100.0,
+        average_effective_cores=12.0,
+        memory_peak_bytes=int(8.0 * gib),
+    )
+    # streaming_bounded 不做 8 GiB * 308/3 = 821 GiB 假线性放大
+    rep_stream = vge.verify_guard_efficiency(
+        stream_guard,
+        workers=4,
+        threads_per_worker=4,
+        projected_full_wall_seconds=1800.0,
+        has_stage_checkpoint=True,
+        watch_max_hours=2.0,
+        gate_memory_units=3.0,
+        full_memory_units=308.0,
+        memory_scaling="streaming_bounded",
+    )
+    assert rep_stream["passed"] is True, rep_stream
+    assert rep_stream["metrics"]["memory_scaling"] == "streaming_bounded"
+    assert rep_stream["metrics"]["memory_scale_factor"] == 1.0
+    assert rep_stream["metrics"]["memory_marginal_bytes_per_unit"] == 0.0
+    assert abs(rep_stream["metrics"]["projected_peak_memory_gib"] - 8.0) < 0.01
+
+    # 两点实测平坦（8 GiB @ 3, 8 GiB @ 9 -> 斜率 0）放行
+    rep_flat = vge.verify_guard_efficiency(
+        stream_guard,
+        workers=4,
+        threads_per_worker=4,
+        projected_full_wall_seconds=1800.0,
+        has_stage_checkpoint=True,
+        watch_max_hours=2.0,
+        gate_memory_units=3.0,
+        full_memory_units=308.0,
+        second_gate_memory_bytes=8.0 * gib,
+        second_gate_memory_units=9.0,
+    )
+    assert rep_flat["passed"] is True, rep_flat
+    assert rep_flat["metrics"]["memory_marginal_bytes_per_unit"] == 0.0
+    assert abs(rep_flat["metrics"]["projected_peak_memory_gib"] - 8.0) < 0.01
+
+    # 两点实测线性增长（8 GiB @ 3, 14 GiB @ 9 -> 斜率 1 GiB/unit -> 308 单位外推 313 GiB）拦截
+    rep_grow = vge.verify_guard_efficiency(
+        stream_guard,
+        workers=4,
+        threads_per_worker=4,
+        projected_full_wall_seconds=1800.0,
+        has_stage_checkpoint=True,
+        watch_max_hours=2.0,
+        gate_memory_units=3.0,
+        full_memory_units=308.0,
+        second_gate_memory_bytes=14.0 * gib,
+        second_gate_memory_units=9.0,
+    )
+    assert rep_grow["passed"] is False
+    assert "projected_memory_peak_exceeded" in _codes(rep_grow)
+    assert abs(rep_grow["metrics"]["projected_peak_memory_gib"] - 313.0) < 0.5
+
+
+def test_wall_target_met_moves_efficiency_to_advisories_and_pure_cpp_native_only() -> None:
+    fast_cpp_guard = _guard_payload(
+        wall_seconds=120.0,
+        cpu_usage_seconds=360.0,
+        cpu_system_seconds=120.0,
+        average_effective_cores=3.0,
+        memory_peak_bytes=int(4.0 * (1024 ** 3)),
+    )
+    rep_fast = vge.verify_guard_efficiency(
+        fast_cpp_guard,
+        workers=2,
+        threads_per_worker=2,
+        projected_full_wall_seconds=1200.0,
+        target_wall_seconds=1800.0,
+        has_stage_checkpoint=True,
+        watch_max_hours=2.0,
+        runtime_kind="pure_cpp",
+    )
+    assert rep_fast["passed"] is True, rep_fast
+    assert rep_fast["violations"] == []
+    assert rep_fast["metrics"]["wall_target_met"] is True
+    adv_codes = {a["code"] for a in rep_fast["advisories"]}
+    assert "low_effective_cores" in adv_codes
+    assert "high_kernel_sys_ratio" in adv_codes
+    assert any("chronon-aid record --native-only" in d for d in rep_fast["recommended_diagnostics"])
+
+    # 墙钟未达标（1900 > 1800）仍按阻断处理，且 pure_cpp 推荐 --native-only
+    rep_slow = vge.verify_guard_efficiency(
+        fast_cpp_guard,
+        workers=2,
+        threads_per_worker=2,
+        projected_full_wall_seconds=1900.0,
+        target_wall_seconds=1800.0,
+        has_stage_checkpoint=True,
+        watch_max_hours=2.0,
+        runtime_kind="pure_cpp",
+    )
+    assert rep_slow["passed"] is False
+    assert rep_slow["metrics"]["wall_target_met"] is False
+    assert "low_effective_cores" in _codes(rep_slow)
+    assert "high_kernel_sys_ratio" in _codes(rep_slow)
+    assert any("chronon-aid record --native-only" in d for d in rep_slow["recommended_diagnostics"])

@@ -2,10 +2,10 @@ id: no-unbounded-cpu-oversubscribe
 snapshots:
   "ProcessPoolExecutor(max_workers=32)\n":
     labels:
-    - source: max_workers=32
+    - source: ProcessPoolExecutor(max_workers=32)
       style: primary
-      start: 20
-      end: 34
+      start: 0
+      end: 35
     - source: max_workers
       style: secondary
       start: 20
@@ -13,6 +13,10 @@ snapshots:
     - source: "32"
       style: secondary
       start: 32
+      end: 34
+    - source: max_workers=32
+      style: secondary
+      start: 20
       end: 34
   "clf = Model(n_jobs=-1)\n":
     labels:

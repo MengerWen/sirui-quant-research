@@ -1,7 +1,7 @@
 id: no-unbounded-cpu-oversubscribe
 language: python
 severity: error
-message: 账户 cgroup 硬锁 16 核，禁止硬编码 n_jobs=-1、num_threads/max_workers/n_jobs/threads_per_worker >= 17，或超配 OpenMP/BLAS 线程环境变量。
+message: 账户 cgroup 硬锁 16 核，禁止硬编码 n_jobs=-1、num_threads/n_jobs/threads_per_worker >= 17、ProcessPoolExecutor(max_workers >= 17 或 -1)，或超配 OpenMP/BLAS 线程环境变量（允许 ThreadPoolExecutor I/O 池）。
 note: 遵循 AGENT.md 16 核配额与 docs/agents/hard-invariants.md。
 ignores:
   - "**/tests/**"
@@ -11,10 +11,24 @@ rule:
       all:
         - has:
             field: name
-            regex: "^(num_threads|max_workers|n_jobs)$"
+            regex: "^(num_threads|n_jobs)$"
         - has:
             field: value
             regex: "^(-1|1[7-9]|[2-9][0-9]|[1-9][0-9]{2,})$"
+    - all:
+        - any:
+            - pattern: ProcessPoolExecutor($$$ARGS)
+            - pattern: $MOD.ProcessPoolExecutor($$$ARGS)
+        - has:
+            stopBy: end
+            kind: keyword_argument
+            all:
+              - has:
+                  field: name
+                  regex: "^max_workers$"
+              - has:
+                  field: value
+                  regex: "^(-1|1[7-9]|[2-9][0-9]|[1-9][0-9]{2,})$"
     - kind: pair
       all:
         - has:
@@ -28,7 +42,7 @@ rule:
         - has:
             stopBy: end
             kind: string
-            regex: "^[\"']--(num[-_]threads|max[-_]workers|n[-_]jobs|threads[-_]per[-_]worker)[\"']$"
+            regex: "^[\"']--(num[-_]threads|n[-_]jobs|threads[-_]per[-_]worker)[\"']$"
         - has:
             stopBy: end
             kind: keyword_argument
@@ -39,6 +53,22 @@ rule:
               - has:
                   field: value
                   regex: "^(-1|1[7-9]|[2-9][0-9]|[1-9][0-9]{2,})$"
+    - all:
+        - pattern: $P.add_argument($$$ARGS)
+        - has:
+            stopBy: end
+            kind: string
+            regex: "^[\"']--max[-_]workers[\"']$"
+        - has:
+            stopBy: end
+            kind: keyword_argument
+            all:
+              - has:
+                  field: name
+                  regex: "^default$"
+              - has:
+                  field: value
+                  regex: "^-1$"
     - kind: assignment
       all:
         - has:

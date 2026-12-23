@@ -96,6 +96,10 @@ def test_is_cmake_target_and_build_cmake_sanitize_steps(tmp_path: Path) -> None:
         },
     )
     assert "-DSIRUI_BUILD_POLISH_SANITIZE=asan" in cfg_a
+    assert "-DCMAKE_CXX_FLAGS=-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined" in cfg_a
+    assert "-DCMAKE_C_FLAGS=-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined" in cfg_a
+    assert "-DCMAKE_EXE_LINKER_FLAGS=-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined" in cfg_a
+    assert "-DCMAKE_SHARED_LINKER_FLAGS=-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined" in cfg_a
     assert "-DDORIS_STREAM_BUILD_LIVE=OFF" in cfg_a
     assert "-DDORIS_ARROW_SDK=/sdk/arrow" in cfg_a
     assert "-DCMAKE_BUILD_RPATH=/sdk/lib;/sdk/arrow/lib" in cfg_a
@@ -103,10 +107,54 @@ def test_is_cmake_target_and_build_cmake_sanitize_steps(tmp_path: Path) -> None:
     assert tst_a == ["/sys/ctest", "--test-dir", str(tmp_path / "build"), "--output-on-failure", "-R", "contracts"]
 
     cfg_t, _bld_t, _tst_t = dw.build_cmake_sanitize_steps(
-        cm_dir, tmp_path / "build_t", tsan=True, extra_cmake_args=["-DDORIS_ARROW_SDK=/custom"]
+        cm_dir,
+        tmp_path / "build_t",
+        tsan=True,
+        extra_cmake_args=[
+            "-DDORIS_ARROW_SDK=/custom",
+            "-DCMAKE_CXX_FLAGS=-O2 -fsanitize=thread",
+        ],
     )
     assert "-DSIRUI_BUILD_POLISH_SANITIZE=tsan" in cfg_t
     assert "-DDORIS_ARROW_SDK=/custom" in cfg_t
+    assert "-DCMAKE_CXX_FLAGS=-O2 -fsanitize=thread" in cfg_t
+    assert sum(1 for a in cfg_t if a.startswith("-DCMAKE_CXX_FLAGS=")) == 1
+    assert "-DCMAKE_EXE_LINKER_FLAGS=-O1 -g -fno-omit-frame-pointer -fsanitize=thread" in cfg_t
+
+
+def test_verify_sanitizer_linked(monkeypatch, tmp_path: Path) -> None:
+    import types
+
+    build = tmp_path / "build"
+    build.mkdir()
+    (build / "CMakeFiles").mkdir()
+    (build / "CMakeFiles" / "ignored_bin").write_bytes(b"\x7fELFdummy")
+    (build / "obj.o").write_bytes(b"\x7fELFdummy")
+    (build / "libfoo.a").write_bytes(b"\x7fELFdummy")
+    bin_path = build / "unit_test"
+    bin_path.write_bytes(b"\x7fELFdummy")
+
+    mode = {"case": "asan_dt_needed"}
+
+    def _fake_run(cmd, **_kw):
+        flag = cmd[1]
+        if mode["case"] == "asan_dt_needed" and flag == "-d":
+            return types.SimpleNamespace(returncode=0, stdout="NEEDED [libasan.so.8]")
+        if mode["case"] == "tsan_static_sym" and flag == "-s":
+            return types.SimpleNamespace(returncode=0, stdout="FUNC GLOBAL __tsan_init")
+        return types.SimpleNamespace(returncode=0, stdout="")
+
+    monkeypatch.setattr(dw.subprocess, "run", _fake_run)
+    ok, bins = dw.verify_sanitizer_linked(build, tsan=False)
+    assert ok is True and bins == ["unit_test"]
+
+    mode["case"] = "tsan_static_sym"
+    ok_t, bins_t = dw.verify_sanitizer_linked(build, tsan=True)
+    assert ok_t is True and bins_t == ["unit_test"]
+
+    mode["case"] = "missing"
+    ok_m, bins_m = dw.verify_sanitizer_linked(build, tsan=False)
+    assert ok_m is False and bins_m == []
 
 
 def test_sanitize_cli_splits_cmake_arg_after_source_and_double_dash(monkeypatch, tmp_path: Path) -> None:

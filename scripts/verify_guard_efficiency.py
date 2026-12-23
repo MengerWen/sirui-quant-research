@@ -110,12 +110,20 @@ def verify_guard_efficiency(
     io_load_seconds: float = 0.0,
     max_serial_io_wall_ratio: float = 0.35,
     runtime_kind: str = "python_mixed",
+    memory_scaling: str = "resident_linear",
+    second_gate_memory_bytes: float | None = None,
+    second_gate_memory_units: float | None = None,
+    target_wall_seconds: float | None = None,
 ) -> dict[str, Any]:
     """对 run_guarded.py 回执执行 6 道 fail-closed 硬件效率、内存准入与工程防呆检查。"""
     if mode not in ("pure_cpu", "doris_io"):
         raise ValueError(f"mode 仅支持 pure_cpu / doris_io，收到: {mode!r}")
     if runtime_kind not in ("python_mixed", "pure_cpp"):
         raise ValueError(f"runtime_kind 仅支持 python_mixed / pure_cpp，收到: {runtime_kind!r}")
+    if memory_scaling not in ("resident_linear", "streaming_bounded"):
+        raise ValueError(
+            f"memory_scaling 仅支持 resident_linear / streaming_bounded，收到: {memory_scaling!r}"
+        )
     if float(io_load_seconds) < 0.0:
         raise ValueError(f"io_load_seconds 不能为负，收到: {io_load_seconds!r}")
     if not (math.isfinite(float(max_memory_gib)) and float(max_memory_gib) > 0.0):
@@ -127,6 +135,26 @@ def verify_guard_efficiency(
             raise ValueError(f"gate_memory_units 必须为正有限数，收到: {gate_memory_units!r}")
         if not (math.isfinite(float(full_memory_units)) and float(full_memory_units) > 0.0):
             raise ValueError(f"full_memory_units 必须为正有限数，收到: {full_memory_units!r}")
+    if (second_gate_memory_bytes is None) != (second_gate_memory_units is None):
+        raise ValueError(
+            "second_gate_memory_bytes 与 second_gate_memory_units 必须同时提供或同时省略"
+        )
+    if second_gate_memory_bytes is not None and second_gate_memory_units is not None:
+        if gate_memory_units is None or full_memory_units is None:
+            raise ValueError("使用两点内存斜率外推时须同时提供 gate_memory_units 与 full_memory_units")
+        if not (math.isfinite(float(second_gate_memory_bytes)) and float(second_gate_memory_bytes) > 0.0):
+            raise ValueError(
+                f"second_gate_memory_bytes 必须为正有限数，收到: {second_gate_memory_bytes!r}"
+            )
+        if not (math.isfinite(float(second_gate_memory_units)) and float(second_gate_memory_units) > 0.0):
+            raise ValueError(
+                f"second_gate_memory_units 必须为正有限数，收到: {second_gate_memory_units!r}"
+            )
+        if float(second_gate_memory_units) == float(gate_memory_units):
+            raise ValueError("second_gate_memory_units 必须与 gate_memory_units 不同以计算两点斜率")
+    if target_wall_seconds is not None:
+        if not (math.isfinite(float(target_wall_seconds)) and float(target_wall_seconds) > 0.0):
+            raise ValueError(f"target_wall_seconds 必须为正有限数，收到: {target_wall_seconds!r}")
 
     m = _extract_guard_metrics(guard_data)
     wall_s = m["wall_seconds"]
@@ -136,8 +164,13 @@ def verify_guard_efficiency(
     avg_cores = m["average_effective_cores"]
 
     cpu_diag_cmd = (
-        "~/.local/bin/chronon-aid record -o /tmp/$USER-gate-prof.bin -- <$PY> <script.py> <small_sample_args> "
+        "~/.local/bin/chronon-aid record --native-only -o /tmp/$USER-gate-prof.bin -- <cpp_bin> <small_sample_args> "
         "&& ~/.local/bin/chronon-aid analyze /tmp/$USER-gate-prof.bin --json --budget 4000"
+        if runtime_kind == "pure_cpp"
+        else (
+            "~/.local/bin/chronon-aid record -o /tmp/$USER-gate-prof.bin -- <$PY> <script.py> <small_sample_args> "
+            "&& ~/.local/bin/chronon-aid analyze /tmp/$USER-gate-prof.bin --json --budget 4000"
+        )
     )
     mem_diag_cmd = (
         "~/.local/bin/sirui-dev tcmalloc -- <cpp_bin> <small_sample_args>"
@@ -146,6 +179,7 @@ def verify_guard_efficiency(
     )
 
     violations: list[dict[str, Any]] = []
+    advisories: list[dict[str, Any]] = []
     recommended_diagnostics: list[str] = []
 
     def _add_diag(cmd: str) -> None:
@@ -221,7 +255,11 @@ def verify_guard_efficiency(
                 "underestimation_factor": round(eff_projected_s / rep_s, 4),
             })
 
-    # 3. 纯计算长任务有效核下界检查（支持扣除有界串行 I/O，doris_io 或 <15m 短任务显式豁免）
+    # 3. 纯计算长任务有效核下界检查（支持扣除有界串行 I/O，doris_io 或 <15m 短任务显式豁免；墙钟达标降级为 advisory）
+    wall_target_met = (
+        target_wall_seconds is not None and eff_projected_s <= float(target_wall_seconds)
+    )
+    efficiency_bucket = advisories if wall_target_met else violations
     io_load_s = float(io_load_seconds)
     io_wall_ratio = (io_load_s / wall_s) if wall_s > 0.0 else 0.0
     compute_wall_s = max(0.0, wall_s - io_load_s)
@@ -234,7 +272,7 @@ def verify_guard_efficiency(
     if mode == "pure_cpu" and wall_s >= 45.0 and eff_projected_s >= 900.0:
         if io_load_s > 0.0 and io_wall_ratio > float(max_serial_io_wall_ratio):
             _add_diag(cpu_diag_cmd)
-            violations.append({
+            efficiency_bucket.append({
                 "check": "effective_cores_floor",
                 "code": "excessive_serial_io_share",
                 "message": (
@@ -252,7 +290,7 @@ def verify_guard_efficiency(
         )
         if eff_cores_for_gate < float(min_effective_cores):
             _add_diag(cpu_diag_cmd)
-            violations.append({
+            efficiency_bucket.append({
                 "check": "effective_cores_floor",
                 "code": "low_effective_cores",
                 "message": (
@@ -264,12 +302,12 @@ def verify_guard_efficiency(
                 "diagnostic_action": cpu_diag_cmd,
             })
 
-    # 4. 内核态 sys CPU 占比上限检查（拦截缺页拷贝风暴与 OpenMP 忙等自旋）
+    # 4. 内核态 sys CPU 占比上限检查（拦截缺页拷贝风暴与 OpenMP 忙等自旋；墙钟达标降级为 advisory）
     sys_cpu_ratio = (cpu_system_s / cpu_usage_s) if cpu_usage_s > 0.0 else 0.0
     if cpu_usage_s >= 45.0 and sys_cpu_ratio > float(max_sys_cpu_ratio):
         _add_diag(cpu_diag_cmd)
         _add_diag(mem_diag_cmd)
-        violations.append({
+        efficiency_bucket.append({
             "check": "kernel_sys_thrash_ceiling",
             "code": "high_kernel_sys_ratio",
             "message": (
@@ -312,17 +350,34 @@ def verify_guard_efficiency(
     # 6. 全 cgroup 峰值内存、swap 与 OOM/max 事件准入检查
     max_memory_bytes = float(max_memory_gib) * (1024.0 ** 3)
     peak_memory_gib = m["memory_peak_bytes"] / (1024.0 ** 3)
-    memory_scale_factor = (
-        (float(full_memory_units) / float(gate_memory_units))
-        if (gate_memory_units is not None and full_memory_units is not None)
-        else 1.0
-    )
-    fixed_b = max(0.0, float(fixed_memory_bytes))
-    projected_memory_peak_bytes = (
-        fixed_b + max(0.0, m["memory_peak_bytes"] - fixed_b) * memory_scale_factor
-        if memory_scale_factor > 1.0
-        else m["memory_peak_bytes"]
-    )
+    memory_marginal_bytes_per_unit: float | None = None
+    if memory_scaling == "streaming_bounded":
+        memory_scale_factor = 1.0
+        memory_marginal_bytes_per_unit = 0.0
+        projected_memory_peak_bytes = m["memory_peak_bytes"]
+    elif second_gate_memory_bytes is not None and second_gate_memory_units is not None:
+        assert gate_memory_units is not None and full_memory_units is not None
+        u1, b1 = float(gate_memory_units), float(m["memory_peak_bytes"])
+        u2, b2 = float(second_gate_memory_units), float(second_gate_memory_bytes)
+        memory_marginal_bytes_per_unit = max(0.0, (b2 - b1) / (u2 - u1))
+        u_hi, b_hi = (u2, b2) if u2 >= u1 else (u1, b1)
+        memory_scale_factor = float(full_memory_units) / u_hi
+        delta_u = max(0.0, float(full_memory_units) - u_hi)
+        projected_memory_peak_bytes = max(
+            b1, b2, b_hi + memory_marginal_bytes_per_unit * delta_u
+        )
+    else:
+        memory_scale_factor = (
+            (float(full_memory_units) / float(gate_memory_units))
+            if (gate_memory_units is not None and full_memory_units is not None)
+            else 1.0
+        )
+        fixed_b = max(0.0, float(fixed_memory_bytes))
+        projected_memory_peak_bytes = (
+            fixed_b + max(0.0, m["memory_peak_bytes"] - fixed_b) * memory_scale_factor
+            if memory_scale_factor > 1.0
+            else m["memory_peak_bytes"]
+        )
     projected_peak_memory_gib = projected_memory_peak_bytes / (1024.0 ** 3)
     if m["swap_peak_bytes"] > 0.0:
         _add_diag(mem_diag_cmd)
@@ -380,6 +435,7 @@ def verify_guard_efficiency(
         "passed": len(violations) == 0,
         "mode": mode,
         "violations": violations,
+        "advisories": advisories,
         "recommended_diagnostics": recommended_diagnostics,
         "metrics": {
             **m,
@@ -390,10 +446,17 @@ def verify_guard_efficiency(
             "io_wall_ratio": round(io_wall_ratio, 6),
             "workload_multiplier": round(workload_multiplier, 4),
             "projected_full_wall_seconds": round(eff_projected_s, 3),
+            "wall_target_met": wall_target_met,
             "required_watch_seconds": (
                 round(required_watch_s, 3) if required_watch_s is not None else None
             ),
             "peak_memory_gib": round(peak_memory_gib, 4),
+            "memory_scaling": memory_scaling,
+            "memory_marginal_bytes_per_unit": (
+                round(memory_marginal_bytes_per_unit, 2)
+                if memory_marginal_bytes_per_unit is not None
+                else None
+            ),
             "memory_scale_factor": round(memory_scale_factor, 4),
             "projected_peak_memory_gib": round(projected_peak_memory_gib, 4),
             "projected_memory_peak_bytes": round(projected_memory_peak_bytes, 1),
@@ -431,6 +494,14 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--io-load-seconds", type=float, default=0.0)
     parser.add_argument("--max-serial-io-wall-ratio", type=float, default=0.35)
     parser.add_argument("--runtime-kind", choices=("python_mixed", "pure_cpp"), default="python_mixed")
+    parser.add_argument(
+        "--memory-scaling",
+        choices=("resident_linear", "streaming_bounded"),
+        default="resident_linear",
+    )
+    parser.add_argument("--second-gate-memory-bytes", type=float, default=None)
+    parser.add_argument("--second-gate-memory-units", type=float, default=None)
+    parser.add_argument("--target-wall-seconds", type=float, default=None)
     return parser
 
 
@@ -462,6 +533,10 @@ def main(argv: list[str] | None = None) -> int:
         io_load_seconds=args.io_load_seconds,
         max_serial_io_wall_ratio=args.max_serial_io_wall_ratio,
         runtime_kind=args.runtime_kind,
+        memory_scaling=args.memory_scaling,
+        second_gate_memory_bytes=args.second_gate_memory_bytes,
+        second_gate_memory_units=args.second_gate_memory_units,
+        target_wall_seconds=args.target_wall_seconds,
     )
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["passed"] else 2

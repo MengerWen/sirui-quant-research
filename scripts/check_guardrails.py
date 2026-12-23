@@ -127,9 +127,11 @@ def check_staged_added_fork_in_scripts(repo_root: Path) -> list[str]:
                 skip_file = True
                 continue
             current_rel = target[2:] if target.startswith("b/") else target
+            norm_rel = current_rel.replace("\\", "/")
             skip_file = (
-                not current_rel.endswith(".py")
-                or "/tests/" in current_rel.replace("\\", "/")
+                not norm_rel.endswith(".py")
+                or "/tests/" in norm_rel
+                or norm_rel == "scripts/_mp_safety.py"
             )
             continue
         if skip_file or not line.startswith("+"):

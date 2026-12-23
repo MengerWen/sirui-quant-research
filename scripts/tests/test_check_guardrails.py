@@ -118,6 +118,29 @@ def test_staged_added_fork_in_scripts_blocked(tmp_path: Path) -> None:
     errs = check_guardrails.check_staged_added_fork_in_scripts(repo)
     assert len(errs) == 1 and "scripts/job.py" in errs[0], errs
 
+    # scripts/_mp_safety.py 允许封装单线程校验后的 fork，且不放宽其他脚本拦截
+    helper = repo / "scripts" / "_mp_safety.py"
+    helper.write_text('import multiprocessing as mp\nctx = mp.get_context("fork")\n', encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "scripts/_mp_safety.py"], check=True)
+    errs2 = check_guardrails.check_staged_added_fork_in_scripts(repo)
+    assert len(errs2) == 1 and "scripts/job.py" in errs2[0], errs2
+
+
+def test_thread_pool_io_and_normalized_equity_tol_pass(tmp_path: Path) -> None:
+    target = tmp_path / "allowed.py"
+    target.write_text(
+        "\n".join([
+            "from concurrent.futures import ThreadPoolExecutor",
+            "ex = ThreadPoolExecutor(max_workers=32)",
+            "nav_equity_tol = 1e-10",
+            "unit_equity_cons_err = 1e-13",
+            "assert unit_equity_cons_err < 1e-12",
+        ]) + "\n",
+        encoding="utf-8",
+    )
+    errors, _warnings = check_guardrails.run_ast_grep(_repo_root(), [target], strict_tools=True)
+    assert errors == [], errors
+
 
 def test_undefined_name_blocked_by_ruff(tmp_path: Path) -> None:
     target = tmp_path / "undef.py"
