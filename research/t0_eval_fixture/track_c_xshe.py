@@ -3485,6 +3485,110 @@ def _compute_morning_0935_aux_matrix(
     return np.nan_to_num(out, nan=0.0, posinf=0.0, neginf=0.0)
 
 
+SECTOR_LEADER_BLOCKED_MINUTES = frozenset({0, 1, 2, IDX_1301, IDX_1301 + 1, IDX_1301 + 2})
+
+
+def compute_sector_top10pct_leader_lead_3m_loo(
+    *,
+    minute_idx: int,
+    cum_prev: np.ndarray,
+    r3_now: np.ndarray,
+    valid_prev_and_now: np.ndarray,
+    valid_now: np.ndarray,
+    ind_codes: np.ndarray,
+    prior_amount: np.ndarray,
+    code_rank: np.ndarray | None = None,
+    codes: Sequence[str] | None = None,
+    ind_members_map: Mapping[int, np.ndarray] | None = None,
+) -> tuple[np.ndarray, int]:
+    """计算 `<= m-3` 事前锁定行业前 10% 龙头 3m 领涨差（修复盲审瑕疵 C1 与 C2）：
+
+    - 午休隔离（C2）：`minute_idx in {0, 1, 2, 120, 121, 122}`（09:31..09:33 与 13:01..13:03）
+      严禁跨开盘前或跨 `11:30-13:00` 午休窗回看 `mi - 3`，一律硬置 `np.nan`。
+    - 确定性打破平局（C2）：按 `(-cum_prev, -prior_amount, code)` 严格全序选取前 `k_top` 龙头，
+      与输入数组原始行排布顺序 100% 无关。
+    - 单龙头 LOO 语义修正（C1）：当行业有效成分股 `nm >= 2` 致 `k_top == 1` 时，唯一龙头股自身
+      严格置 `np.nan`（禁止拿非龙头跟风股均值减自身导致语义反转）；`k_top > 1` 时采用留一龙头均值减自身。
+
+    返回 `(lead_diff_bp, singleton_leader_nan_count)`。
+    """
+    n = len(cum_prev)
+    out = np.full(n, np.nan, dtype=np.float64)
+    if int(minute_idx) in SECTOR_LEADER_BLOCKED_MINUTES or n < 2:
+        return out, 0
+
+    if code_rank is None:
+        if codes is None:
+            raise ValueError("compute_sector_top10pct_leader_lead_3m_loo 需要提供 code_rank 或 codes")
+        codes_arr = np.asarray(codes, dtype=object)
+        sort_idx = np.argsort(codes_arr, kind="mergesort")
+        rank_arr = np.empty(n, dtype=np.int32)
+        rank_arr[sort_idx] = np.arange(n, dtype=np.int32)
+    else:
+        rank_arr = np.asarray(code_rank, dtype=np.int32)
+
+    cum_arr = np.asarray(cum_prev, dtype=np.float64)
+    r3_arr = np.asarray(r3_now, dtype=np.float64)
+    ind_arr = np.asarray(ind_codes, dtype=np.int32)
+    amt_arr = np.asarray(prior_amount, dtype=np.float64)
+    ok_prev_now = np.asarray(valid_prev_and_now, dtype=bool) & np.isfinite(cum_arr) & np.isfinite(r3_arr)
+    ok_now = np.asarray(valid_now, dtype=bool) & np.isfinite(r3_arr)
+
+    ok_idx = np.flatnonzero(ok_prev_now)
+    if len(ok_idx) < 2:
+        return out, 0
+
+    # 规范化 -0.0 -> 0.0 并对缺失成交额置 -inf，确保确定性三元组次级键排序
+    cum_ok = cum_arr[ok_idx] + 0.0
+    amt_raw = amt_arr[ok_idx]
+    amt_ok = np.where(np.isfinite(amt_raw), amt_raw + 0.0, -np.inf)
+    rk_ok = rank_arr[ok_idx]
+    ind_ok = ind_arr[ok_idx]
+
+    order = np.lexsort((rk_ok, -amt_ok, -cum_ok, ind_ok))
+    sorted_idx = ok_idx[order]
+    sorted_ind = ind_ok[order]
+
+    changes = np.flatnonzero(sorted_ind[1:] != sorted_ind[:-1]) + 1 if len(sorted_ind) > 1 else np.empty(0, dtype=np.intp)
+    starts = np.r_[0, changes]
+    stops = np.r_[changes, len(sorted_ind)]
+
+    if ind_members_map is None:
+        uniq_all, inv_all = np.unique(ind_arr, return_inverse=True)
+        ind_lookup: dict[int, np.ndarray] = {
+            int(u_val): np.flatnonzero(inv_all == gi) for gi, u_val in enumerate(uniq_all.tolist())
+        }
+    else:
+        ind_lookup = dict(ind_members_map)
+
+    singleton_nan_count = 0
+    for st, sp in zip(starts.tolist(), stops.tolist()):
+        nm = sp - st
+        if nm < 2:
+            continue
+        ind_val = int(sorted_ind[st])
+        k_top = max(1, int(math.ceil(0.10 * nm)))
+        if k_top >= nm:
+            k_top = nm - 1
+
+        leaders = sorted_idx[st : st + k_top]
+        r3_lead_sum = float(np.sum(r3_arr[leaders]))
+        r3_lead_mean = r3_lead_sum / float(k_top)
+
+        mem = ind_lookup[ind_val]
+        mem_act = mem[ok_now[mem]]
+        if len(mem_act):
+            out[mem_act] = r3_lead_mean - r3_arr[mem_act]
+
+        if k_top > 1:
+            out[leaders] = (r3_lead_sum - r3_arr[leaders]) / float(k_top - 1) - r3_arr[leaders]
+        else:
+            out[leaders[0]] = np.nan
+            singleton_nan_count += 1
+
+    return np.clip(out, -2000.0, 2000.0), singleton_nan_count
+
+
 def compute_morning_0935_prior_scores(
     tensors: LoadedTrackCMarketTensors,
     spread_table: Stage0HalfSpreadTable,
@@ -3492,6 +3596,7 @@ def compute_morning_0935_prior_scores(
     lgb_rounds: int,
     *,
     executor: ProcessPoolExecutor | None = None,
+    fill_missing: float = 0.0,
 ) -> np.ndarray:
     """生成严格折外 `09:35` 早盘先验净分 `(n_days, n_codes)`（仅用于基座特征 #20 `morning_szse344_prior_score_decayed`，`<09:35` 硬置 0）。"""
     import lightgbm as lgb
@@ -3553,7 +3658,7 @@ def compute_morning_0935_prior_scores(
         outs = [_extract_day(d_i) for d_i in range(n_days)]
     valid_outs = [o for o in outs if o is not None]
     if not valid_outs:
-        return np.zeros((n_days, n_codes), dtype=np.float64)
+        return np.full((n_days, n_codes), float(fill_missing), dtype=np.float64)
 
     all_day_i = np.concatenate([o[0] for o in valid_outs])
     all_code_j = np.concatenate([o[1] for o in valid_outs])
@@ -3572,7 +3677,7 @@ def compute_morning_0935_prior_scores(
     m_out_15 = np.full(n_tot, exit_minute_for_horizon(IDX_0935, PRIMARY_HORIZON), dtype=np.int32)
     qf_15 = resolve_exit_and_f5_vectors(tensors, spread_table, all_day_i, all_code_j, all_m_in, m_out_15, entry_cache=ec)
 
-    prior_net = np.zeros((n_days, n_codes), dtype=np.float64)
+    prior_net = np.full((n_days, n_codes), float(fill_missing), dtype=np.float64)
     params = dict(lgb_params, force_col_wise=True, num_threads=min(16, int(lgb_params.get("num_threads", 16))))
 
     for b_sel in (~all_cx, all_cx):
@@ -3599,7 +3704,8 @@ def compute_morning_0935_prior_scores(
         layout = build_board_section_layout(bd_i, b_buck, tensors.days, BUCKET_SLOT_KEYS)
         blocks = _folds_from_sorted_day_idx(bd_i, tensors.days)
         f_idx = {k: CleanLabelFoldIndex(lbl, log_mcap=bmcap, industry_codes=bind, layout=layout) for k, lbl in t_map.items()}
-        preds_s: dict[str, np.ndarray] = {s: np.zeros(len(b_rows), dtype=np.float64) for s in SIDES}
+        preds_s: dict[str, np.ndarray] = {s: np.full(len(b_rows), float(fill_missing), dtype=np.float64) for s in SIDES}
+        predicted_mask = np.zeros(len(b_rows), dtype=bool)
 
         for blk in blocks[1:]:
             fd = blk[0][0]
@@ -3627,8 +3733,12 @@ def compute_morning_0935_prior_scores(
                     ds.set_label(np.clip(y_pre, -STD_LABEL_CLIP, STD_LABEL_CLIP))
                 booster = lgb.train(p_fold, ds, num_boost_round=lgb_rounds)
                 preds_s[s][va_s:va_e] = _predict(booster, bx[va_s:va_e]) * lbl.hist20d_slot_vol_bp[va_s:va_e]
+            predicted_mask[va_s:va_e] = True
             del base_ds
-        prior_net[bd_i, bc_j] = 0.5 * (preds_s["buy"] - preds_s["sell"])
+        if np.any(predicted_mask):
+            prior_net[bd_i[predicted_mask], bc_j[predicted_mask]] = 0.5 * (
+                preds_s["buy"][predicted_mask] - preds_s["sell"][predicted_mask]
+            )
 
     return prior_net
 
@@ -3800,7 +3910,8 @@ def extract_track_c_day_candidates_fast(
     # 按需仅对实际有命中的分钟计算 #16 行业前10%龙头(<=m-3事前锁定) 3m领涨差与 #11 路径秩交互
     leader_lead_hit = np.full(n_hits, np.nan, dtype=np.float64)
     path_rank_hit = np.zeros(n_hits, dtype=np.float64)
-    ind_members = [np.flatnonzero(inv_ind == g_i) for g_i in range(n_ind)]
+    ind_members_map = {int(uniq_ind[g_i]): np.flatnonzero(inv_ind == g_i) for g_i in range(n_ind)}
+    sub_code_rank = np.argsort(np.argsort(np.asarray([tensors.codes[j] for j in c_sub.tolist()], dtype=object), kind="mergesort")).astype(np.int32)
 
     hit_a_changes = np.flatnonzero(a_pos[1:] != a_pos[:-1]) + 1 if n_hits > 1 else np.empty(0, dtype=np.intp)
     h_starts = np.r_[0, hit_a_changes]
@@ -3818,32 +3929,20 @@ def extract_track_c_day_candidates_fast(
             p_rk_full[act_m] = _centered_rank_1d(path_barra_allow[act_m, ai])
         path_rank_hit[st_h:sp_h] = p_rk_full[sp_slice]
 
-        if mi >= 3:
-            # 严格使用 <= m-3 时刻累计涨幅锁定行业前 10% 龙头名单，再测其在 (m-3, m] 的领涨差
+        if mi not in SECTOR_LEADER_BLOCKED_MINUTES:
             cum_prev = 1e4 * (safe_p[:, mi - 3] / safe_pc[:, mi - 3] - 1.0)
-            r3_now = r3_240[:, mi]
-            ok_prev = c_ok[:, mi - 3] & c_ok[:, mi]
-            lead_diff_full = np.zeros(n_sub, dtype=np.float64)
-            for mem in ind_members:
-                ok_mem = mem[ok_prev[mem]]
-                nm = len(ok_mem)
-                if nm < 2:
-                    continue
-                k_top = max(1, int(math.ceil(0.10 * nm)))
-                if k_top >= nm:
-                    k_top = nm - 1
-                top_local = np.argpartition(cum_prev[ok_mem], nm - k_top)[nm - k_top:]
-                leaders = ok_mem[top_local]
-                r3_lead_sum = float(np.sum(r3_now[leaders]))
-                r3_lead_mean = r3_lead_sum / float(k_top)
-                lead_diff_full[mem] = r3_lead_mean - r3_now[mem]
-                # 龙头自身做 LOO 处理
-                if k_top > 1:
-                    lead_diff_full[leaders] = (r3_lead_sum - r3_now[leaders]) / float(k_top - 1) - r3_now[leaders]
-                else:
-                    peer_mean = (float(np.sum(r3_now[ok_mem])) - float(r3_now[leaders[0]])) / float(nm - 1)
-                    lead_diff_full[leaders[0]] = peer_mean - float(r3_now[leaders[0]])
-            leader_lead_hit[st_h:sp_h] = np.clip(lead_diff_full[sp_slice], -2000.0, 2000.0)
+            lead_diff_full, _ = compute_sector_top10pct_leader_lead_3m_loo(
+                minute_idx=mi,
+                cum_prev=cum_prev,
+                r3_now=r3_240[:, mi],
+                valid_prev_and_now=c_ok[:, mi - 3] & c_ok[:, mi],
+                valid_now=c_ok[:, mi],
+                ind_codes=ind_c,
+                prior_amount=lag_a,
+                code_rank=sub_code_rank,
+                ind_members_map=ind_members_map,
+            )
+            leader_lead_hit[st_h:sp_h] = lead_diff_full[sp_slice]
 
     # 前缀和：成交额、成交量与 L2 累计
     cum_amt_240 = np.cumsum(a_day, axis=1)
@@ -4422,26 +4521,19 @@ def extract_track_c_slot_features_from_causal_bundle(
     loo_den = act_sum_i[inv_i] - act_m_f
     alpha22[:, 16] = np.where(loo_den > 0.0, (lu_sum_i[inv_i] - is_lu_m) / np.maximum(loo_den, 1.0), 0.0)
 
-    if m_in >= 3:
+    if m_in not in SECTOR_LEADER_BLOCKED_MINUTES:
         cum_prev = 1e4 * (np.where(c_ok[:, m_in - 3], c_mat[:, m_in - 3], safe_op) / safe_pc - 1.0)
-        ok_p = c_ok[:, m_in - 3] & c_ok[:, m_in]
-        lead_diff = np.zeros(n_s, dtype=np.float64)
-        for gi in range(len(uniq_i)):
-            mem = np.flatnonzero(inv_i == gi)
-            ok_mem = mem[ok_p[mem]]
-            nm = len(ok_mem)
-            if nm < 2:
-                continue
-            k_top = min(nm - 1, max(1, int(math.ceil(0.10 * nm))))
-            leaders = ok_mem[np.argpartition(cum_prev[ok_mem], nm - k_top)[nm - k_top:]]
-            r3_ls = float(np.sum(r3[leaders]))
-            lead_diff[mem] = r3_ls / float(k_top) - r3[mem]
-            if k_top > 1:
-                lead_diff[leaders] = (r3_ls - r3[leaders]) / float(k_top - 1) - r3[leaders]
-            else:
-                pm = (float(np.sum(r3[ok_mem])) - float(r3[leaders[0]])) / float(nm - 1)
-                lead_diff[leaders[0]] = pm - float(r3[leaders[0]])
-        alpha22[:, 15] = np.clip(lead_diff, -2000.0, 2000.0)
+        lead_diff, _ = compute_sector_top10pct_leader_lead_3m_loo(
+            minute_idx=m_in,
+            cum_prev=cum_prev,
+            r3_now=r3,
+            valid_prev_and_now=c_ok[:, m_in - 3] & c_ok[:, m_in],
+            valid_now=c_ok[:, m_in],
+            ind_codes=ind_c,
+            prior_amount=lag_a,
+            code_rank=np.arange(n_s, dtype=np.int32),
+        )
+        alpha22[:, 15] = lead_diff
 
     # #18 期指 +5s 延迟 Beta 匹配 3m 领滞 (m_in >= 4 且 latest_fm >= 3)
     if has_fut and m_in >= 4 and latest_fm >= 3:
