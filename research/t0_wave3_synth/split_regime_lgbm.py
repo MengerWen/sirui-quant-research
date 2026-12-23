@@ -1,0 +1,2043 @@
+"""波次 3 轨 C 核心建模引擎：物理分家（Grid18 vs ConfirmedWakeup）+ 原生 NaN 保留 + P9 按簇整组准入 + LightGBM。
+
+核心不变量：
+1. 阶段 1 标签防火墙（P7）：max(label_eval_dates) <= "2024-06-28"，oof_label_days_touched == 0；
+2. 物理分家：18 个整点网格行（Grid18Model，可使用 l2_pre60s_* + l2_pre60s_valid_mask + 快照 + 桥接列）与
+   盘中十档确认唤醒行（ConfirmedWakeupModel，物理剔除全部 l2_pre60s_* 列，废弃无方向裸成交额唤醒）完全独立；
+3. 严苛因果标准化与缺失语义保留：绝不用同截点或当日截面统计量标准化异步唤醒行，
+   fit 严格使用 nanmedian/nanstd 忽略 NaN，transform 默认保留 np.nan 交由 LightGBM 原生缺失分支处理；
+4. P9 去克隆与按簇整组准入：族内仅剔除 |corr| >= 0.94 的真克隆体，废除易双杀相关好因子的单列排列 MSE，
+   改用相关性连通簇/机制族整组前向时间序列验证集增量与最差子期尾部稳健性准入；
+   一切逻辑严锁 day_idx < first_day_k - purge_days 且 maturity_day_idx < first_day_k - purge_days；
+5. 插件列可得时钟硬闸：*_0935、w3_d130_regime_reopen_age_t1 与 *raw130* 要求 decision_at_ns >= 34_505_000_000_000，
+   分钟桥接特征硬断言 bar_end_ns <= decision_at_ns 且 fut_avail_ns - 60_000_000_000 <= decision_at_ns；
+6. 仅物理切片已准入列 Z[:, admitted_col_indices] 送入 LightGBM，杜绝未准入列深度 1 孤立树；
+7. 未建模行业/风格日内漂移方差显式计入 resid_edge_lcb_bp 残差不确定性扣减。
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from hashlib import sha256
+import json
+import math
+from pathlib import Path
+from typing import Any, Mapping, Sequence
+
+import numpy as np
+
+from research.t0_eval_fixture import dev_catalog, wave_spec_schema
+from research.t0_eval_fixture.dev_catalog import (
+    assert_zero_security_codes,
+    file_sha256,
+    scan_ast_raw_parquet_violations,
+    scan_source_for_raw_parquet_violations,
+    validate_iso_date,
+)
+from research.t0_eval_fixture.eval_kernel import CausalLeakageError, eval_kernel_sha256
+from research.t0_track_b.dual_market_eval_v2 import (
+    EXPECTED_BOOK_SHA256,
+    EXPECTED_V2_DEV_CATALOG_SHA256,
+    EXPECTED_V2_KERNEL_SHA256,
+    EXPECTED_V2_WAVE_SPEC_SHA256,
+)
+from research.t0_track_b.panel_v2_schema import (
+    AUCTION_TWO_SEG_COLS,
+    BASE_SNAPSHOT_V2_COLS,
+    CUTOFF_L2_FEATURE_COLS,
+    ETF_159_LEAD_COLS,
+)
+from research.t0_wave2.dual_base_synthesis_v1 import (
+    LCB_95_Z,
+    TRACK_C_BRIDGE_CANDIDATE_COLS,
+    UNLOCK_092503_NS,
+    UNLOCK_093100_NS,
+    UNLOCK_093500_NS,
+    compute_u2_wakeup_side_mask,
+    fit_pava_block_hac_lcb,
+)
+
+WAVE3_CONTRACT_SCHEMA = "t0fp.wave3.four_track_contracts.v1.2"
+SUPPORTED_WAVE3_CONTRACT_SCHEMAS = frozenset({
+    "t0fp.wave3.four_track_contracts.v1.1",
+    "t0fp.wave3.four_track_contracts.v1.2",
+})
+WARMUP_CUTOFF_DATE = "2024-06-28"
+DEFAULT_PURGE_DAYS = 1
+DEFAULT_MAX_INTRA_CORR = 0.94
+DEFAULT_MAX_FAMILY_CORR = DEFAULT_MAX_INTRA_CORR
+DEFAULT_CLUSTER_CORR_THRESHOLD = 0.65
+DEFAULT_FAMILY_CLUSTER_CORR_THRESHOLD = 0.45
+DEFAULT_LGBM_FEATURE_FRACTION = 0.75
+DEFAULT_LGBM_LAMBDA_L2 = 10.0
+VALID_REGIME_SCOPES = frozenset({"both", "grid18_only", "wakeup_only"})
+CUTOFF_L2_PREFIX = "l2_pre60s_"
+L2_PRE60S_VALID_MASK_COL = "l2_pre60s_valid_mask"
+UNLOCK_093505_NS = 34_505_000_000_000  # 09:35:05，在 09:35:00 基础上留足 +5s 交付安全裕度
+FUTURES_BAR_LAG_STEP_NS = 60_000_000_000  # 第 mi 行期指项使用 mi-1 根 bar，其真实可得时刻为 fut_avail_ns - 60s
+
+W3_DAILY_PREV_DAY_COLS: tuple[str, ...] = (
+    "w3_d130_activity_attention_grain_t1",
+    "w3_d130_capacity_float_tick_t1",
+    "w3_d130_prev_path_limit_vol_t1",
+    "w3_d130_prev_closeauc_conc_t1",
+)
+W3_DAILY_093505_LOCKED_COLS: frozenset[str] = frozenset({
+    "w3_d130_regime_reopen_age_t1",
+    "w3_d130_auction_imb_rev_0925",
+    "w3_d130_tplusone_gainmass_0935",
+    "w3_d130_etf_lead_pressure_0935",
+    "w3_d130_ind_liqcommon_0935",
+    "w3_d130_mkt_stress_x_stock_vol_0935",
+})
+W3_MINUTE_PLUGIN_FAMILY_MAP: dict[str, str] = {
+    "w3_f1_ind_megacap_to_small_spillover_5m_loo_bp": "cross_stock_sector_lead_lag_spillover_matrix_loo",
+    "w3_f1_concept_corr_cluster_spillover_5m_loo_bp": "cross_stock_sector_lead_lag_spillover_matrix_loo",
+    "w3_f1_sector_smallcap_catchup_gap_15m_loo_bp": "cross_stock_sector_lead_lag_spillover_matrix_loo",
+    "w3_f2_active_flow_persistence_15m_vs_pulse": "multi_cutoff_parent_order_persistence_vs_pulse",
+    "w3_f2_signed_run_consistency_5m_vs_1m_pulse": "multi_cutoff_parent_order_persistence_vs_pulse",
+    "w3_f2_cutoff_intensity_persistence_vs_pulse": "multi_cutoff_parent_order_persistence_vs_pulse",
+    "w3_f3_shock_wick_replenishment_resilience_3m": "post_shock_15s_60s_book_replenishment_resilience",
+    "w3_f3_post_shock_vol_absorption_elasticity_5m": "post_shock_15s_60s_book_replenishment_resilience",
+    "w3_f3_volume_recovery_vs_price_decay_5m": "post_shock_15s_60s_book_replenishment_resilience",
+    "w3_f4_intraday_vol_regime_reversal_interaction": "market_crash_squeeze_vol_regime_interactions",
+    "w3_f4_mkt_crash_beta_overshoot_5m_bp": "market_crash_squeeze_vol_regime_interactions",
+    "w3_f4_limit_squeeze_vol_hazard": "market_crash_squeeze_vol_regime_interactions",
+}
+W3_MINUTE_PLUGIN_COLS: tuple[str, ...] = tuple(W3_MINUTE_PLUGIN_FAMILY_MAP.keys())
+
+
+def default_unlock_clock_ns(col: str) -> int:
+    """按列名硬编码可得时钟下界；*_0935、w3_d130_regime_reopen_age_t1 及 *raw130* 一律锁死 09:35:05。"""
+    name = str(col).strip()
+    if name in W3_DAILY_093505_LOCKED_COLS or name.endswith("_0935") or ("raw130" in name.lower()):
+        return UNLOCK_093505_NS
+    return 0
+
+
+def assert_minute_bridge_clock_gate(
+    *,
+    decision_at_ns: np.ndarray,
+    bar_end_ns: np.ndarray,
+    fut_avail_ns: np.ndarray | None = None,
+    futures_lag_step_ns: int = FUTURES_BAR_LAG_STEP_NS,
+) -> dict[str, Any]:
+    """分钟桥接特征可得时钟硬闸：bar_end_ns <= decision_at_ns 且 fut_avail_ns - 60s <= decision_at_ns。"""
+    dec = np.asarray(decision_at_ns, dtype=np.int64)
+    bar_end = np.asarray(bar_end_ns, dtype=np.int64)
+    if dec.ndim != 1 or bar_end.ndim != 1 or len(dec) != len(bar_end):
+        raise ValueError("decision_at_ns 与 bar_end_ns 必须为等长一维整数数组")
+    n = len(dec)
+    if n == 0:
+        return {
+            "checked_rows": 0,
+            "max_bar_end_minus_dec_ns": 0,
+            "futures_checked": fut_avail_ns is not None,
+            "max_fut_eff_avail_minus_dec_ns": None,
+            "passed": True,
+        }
+
+    bar_diff = bar_end - dec
+    bad_bar = np.flatnonzero(bar_diff > 0)
+    if len(bad_bar):
+        i = int(bad_bar[0])
+        raise CausalLeakageError(
+            f"分钟特征时钟硬闸拦截：row={i} bar_end_ns={int(bar_end[i])} > decision_at_ns={int(dec[i])}"
+        )
+
+    max_fut_diff: int | None = None
+    if fut_avail_ns is not None:
+        fut = np.asarray(fut_avail_ns, dtype=np.int64)
+        if fut.ndim != 1 or len(fut) != n:
+            raise ValueError("fut_avail_ns 必须与 decision_at_ns 等长")
+        eff_fut = fut - int(futures_lag_step_ns)
+        fut_diff = eff_fut - dec
+        bad_fut = np.flatnonzero(fut_diff > 0)
+        if len(bad_fut):
+            i = int(bad_fut[0])
+            raise CausalLeakageError(
+                f"期指分钟特征时钟硬闸拦截：row={i} fut_avail_ns-60s={int(eff_fut[i])} > decision_at_ns={int(dec[i])}"
+            )
+        max_fut_diff = int(np.max(fut_diff))
+
+    return {
+        "checked_rows": int(n),
+        "max_bar_end_minus_dec_ns": int(np.max(bar_diff)),
+        "futures_checked": fut_avail_ns is not None,
+        "max_fut_eff_avail_minus_dec_ns": max_fut_diff,
+        "passed": True,
+    }
+
+
+def assert_phase1_warmup_label_firewall(
+    label_dates: Sequence[str] | np.ndarray,
+    *,
+    cutoff_date: str = WARMUP_CUTOFF_DATE,
+) -> dict[str, Any]:
+    """阶段 1 预热期标签硬防火墙（P7）：硬断言所有标签评估日期 <= 2024-06-28。"""
+    cutoff = validate_iso_date(str(cutoff_date))
+    raw_list = [str(d).strip()[:10] for d in label_dates]
+    if not raw_list:
+        raise ValueError("label_dates 不能为空")
+    uniq = sorted({validate_iso_date(d) for d in raw_list})
+    max_d = uniq[-1]
+    if max_d > cutoff:
+        raise CausalLeakageError(
+            f"阶段 1 预热期标签防火墙拦截：max_label_date={max_d} > {cutoff}，严禁触碰 OOF 标签"
+        )
+    digest = sha256("\n".join(uniq).encode("utf-8")).hexdigest()
+    return {
+        "warmup_cutoff_date": cutoff,
+        "first_label_date": uniq[0],
+        "max_label_date": max_d,
+        "n_unique_label_days": len(uniq),
+        "oof_label_days_touched": 0,
+        "warmup_dates_sha256": digest,
+    }
+
+
+def verify_wave3_frozen_contracts(
+    contracts_json_path: str | Path,
+    book_json_path: str | Path,
+    *,
+    extra_ast_scan_paths: Sequence[str | Path] = (),
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """核验波次 3 四轨总契约 v1.1、四个冻结文件 SHA-256 及全包 AST 零裸读 Parquet。"""
+    k_sha = eval_kernel_sha256()
+    if k_sha != EXPECTED_V2_KERNEL_SHA256:
+        raise RuntimeError(f"eval_kernel.py SHA-256 漂移: {k_sha} != {EXPECTED_V2_KERNEL_SHA256}")
+    c_sha = file_sha256(Path(dev_catalog.__file__).resolve())
+    if c_sha != EXPECTED_V2_DEV_CATALOG_SHA256:
+        raise RuntimeError(f"dev_catalog.py SHA-256 漂移: {c_sha} != {EXPECTED_V2_DEV_CATALOG_SHA256}")
+    w_sha = file_sha256(Path(wave_spec_schema.__file__).resolve())
+    if w_sha != EXPECTED_V2_WAVE_SPEC_SHA256:
+        raise RuntimeError(f"wave_spec_schema.py SHA-256 漂移: {w_sha} != {EXPECTED_V2_WAVE_SPEC_SHA256}")
+
+    book_p = Path(book_json_path).resolve()
+    b_sha = file_sha256(book_p)
+    if b_sha != EXPECTED_BOOK_SHA256:
+        raise RuntimeError(f"book.json SHA-256 漂移: {b_sha} != {EXPECTED_BOOK_SHA256}")
+
+    contract_p = Path(contracts_json_path).resolve()
+    contract_doc = json.loads(contract_p.read_text(encoding="utf-8"))
+    actual_schema = str(contract_doc.get("schema", ""))
+    if actual_schema not in SUPPORTED_WAVE3_CONTRACT_SCHEMAS:
+        raise ValueError(
+            f"波次 3 契约 schema 不符: {actual_schema!r} not in {sorted(SUPPORTED_WAVE3_CONTRACT_SCHEMAS)!r}"
+        )
+    fi = contract_doc.get("frozen_invariants", {})
+    if fi.get("frozen_eval_kernel_sha256") != EXPECTED_V2_KERNEL_SHA256:
+        raise ValueError("波次 3 契约 frozen_eval_kernel_sha256 与冻结内核不一致")
+    if fi.get("frozen_dev_catalog_sha256") != EXPECTED_V2_DEV_CATALOG_SHA256:
+        raise ValueError("波次 3 契约 frozen_dev_catalog_sha256 与冻结二极管不一致")
+    if fi.get("frozen_wave_spec_schema_sha256") != EXPECTED_V2_WAVE_SPEC_SHA256:
+        raise ValueError("波次 3 契约 frozen_wave_spec_schema_sha256 与冻结规格检查器不一致")
+    if fi.get("warmup_cutoff_date") != WARMUP_CUTOFF_DATE:
+        raise ValueError("波次 3 契约 warmup_cutoff_date 不符")
+
+    # AST 零裸读 Parquet 扫描（覆盖冻结夹具、轨 B、波次 2、波次 3 轨 C 及额外脚本）
+    w3_dir = Path(__file__).resolve().parent
+    research_dir = w3_dir.parent
+    scan_targets = [
+        research_dir / "t0_eval_fixture",
+        research_dir / "t0_track_b",
+        research_dir / "t0_wave2",
+        w3_dir,
+        *(Path(p) for p in extra_ast_scan_paths),
+    ]
+    violations: list[dict[str, Any]] = []
+    for target in scan_targets:
+        t_res = Path(target).resolve()
+        if t_res.is_file():
+            violations.extend(
+                scan_source_for_raw_parquet_violations(
+                    t_res.read_text(encoding="utf-8"),
+                    rel_path=t_res.name,
+                )
+            )
+        elif t_res.is_dir():
+            violations.extend(scan_ast_raw_parquet_violations(t_res))
+    if violations:
+        raise RuntimeError(f"检测到绕过 DevSealedCatalog 的裸 Parquet 调用: {violations}")
+
+    summary = {
+        "schema": actual_schema,
+        "contracts_json_sha256": file_sha256(contract_p),
+        "frozen_eval_kernel_sha256": k_sha,
+        "frozen_dev_catalog_sha256": c_sha,
+        "frozen_wave_spec_schema_sha256": w_sha,
+        "frozen_book_json_sha256": b_sha,
+        "warmup_cutoff_date": WARMUP_CUTOFF_DATE,
+        "ast_raw_parquet_violations": 0,
+        "verified": True,
+    }
+    assert_zero_security_codes(summary)
+    return contract_doc, summary
+
+
+# =============================================================================
+# 一、动态特征插件注册表（PanelRow v2 + 波次 2/3 轨 A 桥接列 + 物理体制隔离）
+# =============================================================================
+
+@dataclass(frozen=True)
+class FeatureSpec:
+    name: str
+    family: str
+    regime_scope: str = "both"  # "both" | "grid18_only" | "wakeup_only"
+    unlock_clock_ns: int = 0
+    is_cutoff_l2: bool = False
+    source_tag: str = "panel_v2"
+
+    def __post_init__(self) -> None:
+        if self.regime_scope not in VALID_REGIME_SCOPES:
+            raise ValueError(f"非法 regime_scope: {self.regime_scope!r}")
+        if self.name.startswith(CUTOFF_L2_PREFIX):
+            if not self.is_cutoff_l2 or self.regime_scope != "grid18_only":
+                raise ValueError(
+                    f"l2_pre60s_* 列 {self.name!r} 必须强制标为 is_cutoff_l2=True 且 regime_scope='grid18_only'"
+                )
+
+
+class FeaturePluginRegistry:
+    """动态特征插件注册表，强制约束 Grid18 与 ConfirmedWakeup 物理列隔离。"""
+
+    def __init__(self) -> None:
+        self._specs: dict[str, FeatureSpec] = {}
+
+    def register_plugin_column(
+        self,
+        name: str,
+        *,
+        family: str,
+        regime_scope: str = "both",
+        unlock_clock_ns: int = 0,
+        is_cutoff_l2: bool = False,
+        source_tag: str = "plugin",
+        overwrite: bool = False,
+    ) -> FeatureSpec:
+        col = str(name).strip()
+        if not col:
+            raise ValueError("特征列名不能为空")
+        eff_l2 = bool(is_cutoff_l2 or col.startswith(CUTOFF_L2_PREFIX))
+        eff_scope = "grid18_only" if eff_l2 else str(regime_scope)
+        # 动态注册插件列同样受 fail-closed 默认解锁时钟约束
+        eff_unlock = max(int(unlock_clock_ns), default_unlock_clock_ns(col))
+        spec = FeatureSpec(
+            name=col,
+            family=str(family),
+            regime_scope=eff_scope,
+            unlock_clock_ns=eff_unlock,
+            is_cutoff_l2=eff_l2,
+            source_tag=str(source_tag),
+        )
+        if col in self._specs and not overwrite:
+            if self._specs[col] == spec:
+                return self._specs[col]
+            raise ValueError(f"重复注册特征列 {col!r}（且规格冲突）")
+        self._specs[col] = spec
+        return spec
+
+    def register_plugin_columns(
+        self,
+        columns: Sequence[str],
+        *,
+        family: str,
+        regime_scope: str = "both",
+        unlock_clock_ns: int = 0,
+        is_cutoff_l2: bool = False,
+        source_tag: str = "plugin",
+        overwrite: bool = False,
+    ) -> list[FeatureSpec]:
+        return [
+            self.register_plugin_column(
+                c,
+                family=family,
+                regime_scope=regime_scope,
+                unlock_clock_ns=unlock_clock_ns,
+                is_cutoff_l2=is_cutoff_l2,
+                source_tag=source_tag,
+                overwrite=overwrite,
+            )
+            for c in columns
+        ]
+
+    def get(self, name: str) -> FeatureSpec | None:
+        return self._specs.get(name)
+
+    def all_names(self) -> tuple[str, ...]:
+        return tuple(self._specs.keys())
+
+    def family_of(self, name: str) -> str:
+        spec = self._specs.get(name)
+        if spec is not None:
+            return spec.family
+        if name.startswith(CUTOFF_L2_PREFIX):
+            return "cutoff_l2"
+        return "plugin_misc"
+
+    def unlock_clock_of(self, name: str) -> int:
+        spec = self._specs.get(name)
+        reg_clk = spec.unlock_clock_ns if spec is not None else 0
+        return max(int(reg_clk), default_unlock_clock_ns(name))
+
+    def apply_unlock_clock_gate(
+        self,
+        X: np.ndarray,
+        feature_names: Sequence[str],
+        *,
+        decision_at_ns: np.ndarray,
+        copy: bool = True,
+    ) -> tuple[np.ndarray, dict[str, int]]:
+        """按每列 unlock_clock_ns 执行硬闸：凡 decision_at_ns < unlock_ns 的单元格一律置为 np.nan。"""
+        X_arr = np.array(X, dtype=np.float64, copy=True) if copy else np.asarray(X, dtype=np.float64)
+        if X_arr.ndim != 2:
+            raise ValueError(f"X 必须为二维矩阵，当前 ndim={X_arr.ndim}")
+        names = [str(c) for c in feature_names]
+        if X_arr.shape[1] != len(names):
+            raise ValueError(f"特征列数不匹配: {X_arr.shape[1]} != {len(names)}")
+        dec = np.asarray(decision_at_ns, dtype=np.int64)
+        if dec.ndim != 1 or len(dec) != X_arr.shape[0]:
+            raise ValueError("decision_at_ns 必须与 X 行数一致的一维整数数组")
+
+        masked_counts: dict[str, int] = {}
+        for j, col in enumerate(names):
+            u_ns = self.unlock_clock_of(col)
+            if u_ns <= 0:
+                continue
+            lock_mask = dec < u_ns
+            n_lock = int(np.count_nonzero(lock_mask))
+            if n_lock > 0:
+                X_arr[lock_mask, j] = np.nan
+                masked_counts[col] = n_lock
+        return X_arr, masked_counts
+
+    def select_columns_for_regime(
+        self,
+        available_cols: Sequence[str],
+        regime: str,
+    ) -> list[str]:
+        """按运行体制物理筛选特征列；confirmed_wakeup 硬剔除一切 l2_pre60s_* 与 grid18_only 列。"""
+        if regime not in ("grid18", "confirmed_wakeup"):
+            raise ValueError(f"未知体制: {regime!r}")
+        out: list[str] = []
+        seen: set[str] = set()
+        for c in available_cols:
+            if c in seen:
+                continue
+            seen.add(c)
+            is_l2_pref = c.startswith(CUTOFF_L2_PREFIX)
+            spec = self._specs.get(c)
+            if regime == "confirmed_wakeup":
+                if is_l2_pref:
+                    continue
+                if spec is not None and (spec.is_cutoff_l2 or spec.regime_scope == "grid18_only"):
+                    continue
+                out.append(c)
+            else:
+                if spec is not None and spec.regime_scope == "wakeup_only":
+                    continue
+                out.append(c)
+        if regime == "confirmed_wakeup":
+            leaked = [c for c in out if c.startswith(CUTOFF_L2_PREFIX)]
+            if leaked:
+                raise RuntimeError(f"ConfirmedWakeup 列隔离违约：残留 l2_pre60s_* 列 {leaked}")
+        return out
+
+
+def _classify_base_snap_family(col: str) -> str:
+    if col.startswith(("snap_l1_", "snap_l3_", "snap_l5_", "snap_l10_")):
+        return "l10_imbalance"
+    if col.startswith(("snap_book_slope_", "snap_total_qty_overhang")):
+        return "book_slope_depth"
+    if col.startswith(("snap_microprice_", "snap_spread_")):
+        return "spread_micro"
+    if col.startswith("snap_flow_signed_"):
+        return "order_flow"
+    if col.startswith("dist_to_limit_"):
+        return "limit_distance"
+    return "intraday_returns"
+
+
+def _classify_bridge_family_and_unlock(col: str) -> tuple[str, int]:
+    if col == "overnight_gap_barra_resid_bp":
+        return "bridge_daily_gap", UNLOCK_093100_NS
+    if col in ("g2_28col_auction_imbalance_orth_prior", "g2_28col_auction_revision_2seg_prior"):
+        return "bridge_daily_auction", UNLOCK_092503_NS
+    if col in (
+        "g2_28col_tplusone_gainmass_overhang",
+        "szse344_dir_taker_sweep_minus_maker_prior",
+        "szse344_dir_cancel_phase_impact_prior",
+        "surprise_szse344_vs_trait20d",
+        "morning_szse344_prior_score_raw",
+        "morning_szse344_prior_score_decayed",
+    ):
+        return "bridge_daily_0935", UNLOCK_093500_NS
+    if col in ("trait20d_szse344_quantile_mean", "g2_28col_prev_closeauc_resid_prior"):
+        return "bridge_daily_prevday", 0
+    if col == "fut_ic_im_beta_matched_lead_3m_plus5s_bp":
+        return "bridge_futures_lead", 0
+    return "bridge_minute_stock", 0
+
+
+def build_default_feature_registry() -> FeaturePluginRegistry:
+    """构建预注册 PanelRow v2 全列 + Wave 2/3 桥接列及 L2 valid_mask 的默认注册表。"""
+    reg = FeaturePluginRegistry()
+    for c in BASE_SNAPSHOT_V2_COLS:
+        reg.register_plugin_column(c, family=_classify_base_snap_family(c), regime_scope="both", source_tag="panel_v2")
+    for c in AUCTION_TWO_SEG_COLS:
+        reg.register_plugin_column(c, family="auction_two_seg", regime_scope="both", source_tag="panel_v2")
+    for c in ETF_159_LEAD_COLS:
+        reg.register_plugin_column(c, family="etf_lead", regime_scope="both", source_tag="panel_v2")
+    for c in CUTOFF_L2_FEATURE_COLS:
+        reg.register_plugin_column(
+            c,
+            family="cutoff_l2",
+            regime_scope="grid18_only",
+            is_cutoff_l2=True,
+            source_tag="cutoff_l2",
+        )
+    reg.register_plugin_column(
+        L2_PRE60S_VALID_MASK_COL,
+        family="cutoff_l2_valid_mask",
+        regime_scope="grid18_only",
+        is_cutoff_l2=True,
+        source_tag="cutoff_l2",
+    )
+    for c in TRACK_C_BRIDGE_CANDIDATE_COLS:
+        fam, ulk = _classify_bridge_family_and_unlock(c)
+        reg.register_plugin_column(c, family=fam, regime_scope="both", unlock_clock_ns=ulk, source_tag="wave2_bridge")
+    for c in W3_DAILY_PREV_DAY_COLS:
+        reg.register_plugin_column(c, family="w3_d130_prev_day", regime_scope="both", unlock_clock_ns=0, source_tag="wave3_track_a")
+    for c in sorted(W3_DAILY_093505_LOCKED_COLS):
+        reg.register_plugin_column(
+            c,
+            family="w3_d130_0935",
+            regime_scope="both",
+            unlock_clock_ns=UNLOCK_093505_NS,
+            source_tag="wave3_track_a",
+        )
+    for c in W3_MINUTE_PLUGIN_COLS:
+        reg.register_plugin_column(
+            c,
+            family=W3_MINUTE_PLUGIN_FAMILY_MAP[c],
+            regime_scope="both",
+            unlock_clock_ns=0,
+            source_tag="wave3_track_a",
+        )
+    return reg
+
+
+def join_and_gate_panel_features(
+    *,
+    X_base: np.ndarray,
+    base_feature_names: Sequence[str],
+    decision_at_ns: np.ndarray,
+    registry: FeaturePluginRegistry | None = None,
+    daily_prior_X: np.ndarray | None = None,
+    daily_prior_names: Sequence[str] = (),
+    minute_X: np.ndarray | None = None,
+    minute_names: Sequence[str] = (),
+    bar_end_ns: np.ndarray | None = None,
+    fut_avail_ns: np.ndarray | None = None,
+) -> tuple[np.ndarray, list[str], dict[str, Any]]:
+    """拼接基础面板、日频先验与分钟桥接特征，并强制通过 unlock_ns 与分钟/期指可得时钟硬闸。"""
+    reg = registry if registry is not None else build_default_feature_registry()
+    dec = np.asarray(decision_at_ns, dtype=np.int64)
+    Xb = np.asarray(X_base, dtype=np.float64)
+    if Xb.ndim != 2:
+        raise ValueError(f"X_base 必须为二维矩阵，当前 ndim={Xb.ndim}")
+    n = Xb.shape[0]
+    b_names = [str(c) for c in base_feature_names]
+    if Xb.shape[1] != len(b_names):
+        raise ValueError("base_feature_names 与 X_base 列数不一致")
+    if dec.ndim != 1 or len(dec) != n:
+        raise ValueError("decision_at_ns 必须与 X_base 行数一致")
+
+    blocks: list[np.ndarray] = [Xb]
+    all_names: list[str] = list(b_names)
+
+    if daily_prior_X is not None:
+        Xd = np.asarray(daily_prior_X, dtype=np.float64)
+        d_names = [str(c) for c in daily_prior_names]
+        if Xd.ndim != 2 or Xd.shape[0] != n or Xd.shape[1] != len(d_names):
+            raise ValueError("daily_prior_X / daily_prior_names 维度与 X_base 不匹配")
+        blocks.append(Xd)
+        all_names.extend(d_names)
+
+    minute_clock_audit: dict[str, Any] | None = None
+    if minute_X is not None or bar_end_ns is not None or fut_avail_ns is not None:
+        if minute_X is not None and bar_end_ns is None:
+            raise CausalLeakageError("拼接分钟桥接特征时必须提供 bar_end_ns 以校验可得时钟硬闸")
+        if bar_end_ns is not None:
+            minute_clock_audit = assert_minute_bridge_clock_gate(
+                decision_at_ns=dec,
+                bar_end_ns=bar_end_ns,
+                fut_avail_ns=fut_avail_ns,
+            )
+    if minute_X is not None:
+        Xm = np.asarray(minute_X, dtype=np.float64)
+        m_names = [str(c) for c in minute_names]
+        if Xm.ndim != 2 or Xm.shape[0] != n or Xm.shape[1] != len(m_names):
+            raise ValueError("minute_X / minute_names 维度与 X_base 不匹配")
+        blocks.append(Xm)
+        all_names.extend(m_names)
+
+    if len(set(all_names)) != len(all_names):
+        raise ValueError("拼接面板特征存在重复列名")
+
+    X_cat = blocks[0] if len(blocks) == 1 else np.hstack(blocks)
+    X_gated, masked_counts = reg.apply_unlock_clock_gate(X_cat, all_names, decision_at_ns=dec, copy=True)
+    return X_gated, all_names, {
+        "n_rows": int(n),
+        "n_cols": len(all_names),
+        "unlock_gate_masked_counts": masked_counts,
+        "minute_clock_audit": minute_clock_audit,
+    }
+
+
+# =============================================================================
+# 二、盘口确认唤醒过滤（废弃无方向裸成交额唤醒）
+# =============================================================================
+
+def filter_confirmed_wakeups(
+    *,
+    trigger_kind: np.ndarray,
+    base_valid_mask: np.ndarray,
+    spread_bp: np.ndarray,
+    max_spread_cap: np.ndarray,
+    snap_l10_imb: np.ndarray,
+    snap_flow_signed_15s: np.ndarray,
+    snap_book_slope_buy: np.ndarray,
+    snap_book_slope_sell: np.ndarray,
+    dist_to_limit_up_bp: np.ndarray,
+    dist_to_limit_down_bp: np.ndarray,
+    ex_ante_entry_sweep_buy_bp: np.ndarray,
+    ex_ante_entry_sweep_sell_bp: np.ndarray,
+    prior_liq_rmb: np.ndarray | None = None,
+    min_prior_liq_rmb: float = 40_000.0,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[str, int]]:
+    """复用波次 2 双门禁过滤唤醒行：仅放行十档失衡+15s净流同向且深度有界的确认唤醒。
+
+    默认 min_prior_liq_rmb = 40,000 RMB（对应 20k 分档拆单的 2x 事前流动性门槛），
+    杜绝无依据的 200k 高门槛误杀中证 2000 流动股。
+    """
+    is_grid = np.asarray(trigger_kind) == 0
+    allow_buy, allow_sell, stats = compute_u2_wakeup_side_mask(
+        is_grid=is_grid,
+        base_valid_mask=base_valid_mask,
+        spread_bp=spread_bp,
+        max_spread_cap=max_spread_cap,
+        snap_l10_imb=snap_l10_imb,
+        snap_flow_signed_15s=snap_flow_signed_15s,
+        snap_book_slope_buy=snap_book_slope_buy,
+        snap_book_slope_sell=snap_book_slope_sell,
+        dist_to_limit_up_bp=dist_to_limit_up_bp,
+        dist_to_limit_down_bp=dist_to_limit_down_bp,
+        ex_ante_entry_sweep_buy_bp=ex_ante_entry_sweep_buy_bp,
+        ex_ante_entry_sweep_sell_bp=ex_ante_entry_sweep_sell_bp,
+        prior_liq_rmb=prior_liq_rmb,
+        min_prior_liq_rmb=float(min_prior_liq_rmb),
+    )
+    is_wake = ~is_grid
+    confirmed_mask = is_wake & (allow_buy | allow_sell)
+    raw_wake_cnt = int(np.sum(is_wake))
+    confirmed_cnt = int(np.sum(confirmed_mask))
+    out_stats = {
+        **stats,
+        "raw_wakeup_rows": raw_wake_cnt,
+        "confirmed_wakeup_rows": confirmed_cnt,
+        "dropped_unconfirmed_wakeup_count": raw_wake_cnt - confirmed_cnt,
+    }
+    return confirmed_mask, allow_buy, allow_sell, out_stats
+
+
+# =============================================================================
+# 三、严苛因果标准化器（零同截点/当日截面统计量泄漏）
+# =============================================================================
+
+class CausalRollingStandardizer:
+    """严格基于 < first_day_k - purge_days 已成熟历史拟合的逐列 (nanmedian, nanstd) 标准化器。
+
+    - fit() 忽略 NaN，严格按有限观测计算 nanmedian / nanstd（防止缺失率压低标准差估计）；
+    - transform() 默认保留 np.nan（preserve_nan=True），将真实缺失（如 2024-09-27 L2 空槽或未解锁列）
+      原样传给 LightGBM 原生缺失分支，严禁用 0.0 中位数伪装成中性盘口。
+    - 仅使用拟合好的标量 (med_j, sd_j) 对每一行独立变换，杜绝异步唤醒行横向/前视泄漏。
+    """
+
+    def __init__(self, *, clip_z: float = 5.0, preserve_nan: bool = True) -> None:
+        self.clip_z = float(clip_z)
+        self.preserve_nan = bool(preserve_nan)
+        self.feature_names: tuple[str, ...] = ()
+        self.med: np.ndarray = np.zeros(0, dtype=np.float64)
+        self.sd: np.ndarray = np.ones(0, dtype=np.float64)
+        self.fitted_cutoff_day_idx: int | None = None
+        self.fitted_n_rows: int = 0
+
+    def fit(
+        self,
+        X: np.ndarray,
+        feature_names: Sequence[str],
+        *,
+        day_idx: np.ndarray,
+        maturity_day_idx: np.ndarray,
+        first_day_k: int,
+        purge_days: int = DEFAULT_PURGE_DAYS,
+    ) -> CausalRollingStandardizer:
+        X_arr = np.asarray(X)
+        if X_arr.ndim != 2:
+            raise ValueError(f"X 必须为二维矩阵，当前 ndim={X_arr.ndim}")
+        names = tuple(str(c) for c in feature_names)
+        if X_arr.shape[1] != len(names):
+            raise ValueError(f"特征列数不匹配: {X_arr.shape[1]} != {len(names)}")
+        d_arr = np.asarray(day_idx, dtype=np.int64)
+        m_arr = np.asarray(maturity_day_idx, dtype=np.int64)
+        if len(d_arr) != X_arr.shape[0] or len(m_arr) != X_arr.shape[0]:
+            raise ValueError("day_idx / maturity_day_idx 与 X 行数不一致")
+        if purge_days < 0:
+            raise ValueError("purge_days 不能为负")
+        strict_limit = int(first_day_k) - int(purge_days)
+        if len(d_arr) == 0:
+            raise CausalLeakageError("CausalRollingStandardizer.fit 传入空成熟训练集")
+        if np.any(d_arr >= strict_limit):
+            raise CausalLeakageError(
+                f"标准化器泄漏：检测到训练行 day_idx={int(d_arr.max())} >= first_day_k - purge ({strict_limit})"
+            )
+        if np.any(m_arr >= strict_limit):
+            raise CausalLeakageError(
+                f"标准化器泄漏：检测到未成熟训练行 maturity_day_idx={int(m_arr.max())} >= first_day_k - purge ({strict_limit})"
+            )
+
+        p = len(names)
+        med = np.zeros(p, dtype=np.float64)
+        sd = np.ones(p, dtype=np.float64)
+        n_rows = X_arr.shape[0]
+        for j in range(p):
+            col_1d = np.asarray(X_arr[:, j], dtype=np.float64)
+            col_nan = np.where(np.isfinite(col_1d), col_1d, np.nan)
+            if not np.any(np.isfinite(col_nan)):
+                med[j] = 0.0
+                sd[j] = 1.0
+                continue
+            mv = float(np.nanmedian(col_nan))
+            sv = float(np.nanstd(col_nan))
+            med[j] = mv if math.isfinite(mv) else 0.0
+            sd[j] = sv if (math.isfinite(sv) and sv > 1e-8) else 1.0
+
+        self.feature_names = names
+        self.med = med
+        self.sd = sd
+        self.fitted_cutoff_day_idx = strict_limit
+        self.fitted_n_rows = n_rows
+        return self
+
+    def transform(
+        self,
+        X: np.ndarray,
+        feature_names: Sequence[str] | None = None,
+    ) -> np.ndarray:
+        if not self.feature_names:
+            raise RuntimeError("CausalRollingStandardizer 尚未 fit")
+        X_arr = np.asarray(X, dtype=np.float64)
+        if X_arr.ndim != 2:
+            raise ValueError(f"X 必须为二维矩阵，当前 ndim={X_arr.ndim}")
+        if feature_names is not None and tuple(feature_names) != self.feature_names:
+            name_to_pos = {n: i for i, n in enumerate(feature_names)}
+            missing = [n for n in self.feature_names if n not in name_to_pos]
+            if missing:
+                raise KeyError(f"transform 缺少已拟合列: {missing}")
+            X_arr = X_arr[:, [name_to_pos[n] for n in self.feature_names]]
+        elif X_arr.shape[1] != len(self.feature_names):
+            raise ValueError(f"transform 列数不匹配: {X_arr.shape[1]} != {len(self.feature_names)}")
+
+        n, p = X_arr.shape
+        out = np.empty((n, p), dtype=np.float64)
+        cz = self.clip_z
+        for j in range(p):
+            col = X_arr[:, j]
+            mj = float(self.med[j])
+            sj = float(self.sd[j])
+            fin = np.isfinite(col)
+            safe = np.where(fin, col, mj)
+            z = np.clip((safe - mj) / sj, -cz, cz)
+            out[:, j] = np.where(fin, z, np.nan) if self.preserve_nan else z
+        return out
+
+    def fit_transform(
+        self,
+        X: np.ndarray,
+        feature_names: Sequence[str],
+        *,
+        day_idx: np.ndarray,
+        maturity_day_idx: np.ndarray,
+        first_day_k: int,
+        purge_days: int = DEFAULT_PURGE_DAYS,
+    ) -> np.ndarray:
+        self.fit(
+            X,
+            feature_names,
+            day_idx=day_idx,
+            maturity_day_idx=maturity_day_idx,
+            first_day_k=first_day_k,
+            purge_days=purge_days,
+        )
+        return self.transform(X, feature_names)
+
+
+# =============================================================================
+# 四、P9 折内 |corr|<0.94 去真克隆 + 相关性连通簇/机制族整组前向验证与尾部稳健准入
+# =============================================================================
+
+def _safe_abs_corr_1d(x: np.ndarray, y: np.ndarray, *, min_overlap: int = 10) -> float:
+    ok = np.isfinite(x) & np.isfinite(y)
+    if int(np.count_nonzero(ok)) < int(min_overlap):
+        return 0.0
+    xv = x[ok]
+    yv = y[ok]
+    xc = xv - float(np.mean(xv))
+    yc = yv - float(np.mean(yv))
+    nx = float(np.linalg.norm(xc))
+    ny = float(np.linalg.norm(yc))
+    if nx <= 1e-12 or ny <= 1e-12:
+        return 0.0
+    return abs(float(np.dot(xc, yc) / (nx * ny)))
+
+
+def _make_lgb_params(
+    *,
+    num_threads: int = 1,
+    seed: int = 42,
+    n_samples: int = 1000,
+    num_leaves: int = 15,
+    max_depth: int = 4,
+    learning_rate: float = 0.05,
+    min_data_in_leaf: int = 30,
+    feature_fraction: float = DEFAULT_LGBM_FEATURE_FRACTION,
+    lambda_l2: float = DEFAULT_LGBM_LAMBDA_L2,
+) -> dict[str, Any]:
+    eff_min_leaf = min(int(min_data_in_leaf), max(5, int(n_samples) // 20))
+    return {
+        "objective": "regression",
+        "metric": "l2",
+        "boosting_type": "gbdt",
+        "num_leaves": int(num_leaves),
+        "max_depth": int(max_depth),
+        "min_data_in_leaf": eff_min_leaf,
+        "learning_rate": float(learning_rate),
+        "feature_fraction": float(feature_fraction),
+        "bagging_fraction": 0.90,
+        "bagging_freq": 1,
+        "lambda_l2": float(lambda_l2),
+        "use_missing": True,
+        "zero_as_missing": False,
+        "max_bin": 63,
+        "force_col_wise": True,
+        "deterministic": True,
+        "verbose": -1,
+        "num_threads": max(1, int(num_threads)),
+        "seed": int(seed),
+    }
+
+
+def _resolve_intra_corr_threshold(
+    max_intra_corr: float | None,
+    max_family_corr: float | None,
+) -> float:
+    if max_intra_corr is not None and max_family_corr is not None:
+        if abs(float(max_intra_corr) - float(max_family_corr)) > 1e-12:
+            raise ValueError(
+                f"max_intra_corr ({max_intra_corr}) 与兼容别名 max_family_corr ({max_family_corr}) 取值冲突"
+            )
+    raw = max_intra_corr if max_intra_corr is not None else (
+        max_family_corr if max_family_corr is not None else DEFAULT_MAX_INTRA_CORR
+    )
+    thr = float(raw)
+    if not (0.0 < thr <= 1.0):
+        raise ValueError(f"max_intra_corr 必须位于 (0, 1]，实得 {thr!r}")
+    return thr
+
+
+def _build_val_subperiods(
+    d_val: np.ndarray,
+    y_val: np.ndarray,
+) -> tuple[list[tuple[str, np.ndarray]], np.ndarray | None]:
+    """在 D_val 上按时间顺序构造连续子期与高波动尾部三分位（crash-tercile）掩码。"""
+    uniq_d = sorted({int(x) for x in d_val.tolist()})
+    n_d = len(uniq_d)
+    subperiods: list[tuple[str, np.ndarray]] = []
+    if n_d >= 6:
+        k_blk = min(4, max(2, n_d // 5))
+        chunks = np.array_split(np.asarray(uniq_d, dtype=np.int64), k_blk)
+        for bi, ch in enumerate(chunks):
+            bm = np.isin(d_val, ch)
+            if int(np.count_nonzero(bm)) >= 5:
+                subperiods.append((f"block_{bi}", bm))
+    elif n_d >= 2:
+        for di in uniq_d:
+            bm = d_val == di
+            if int(np.count_nonzero(bm)) >= 5:
+                subperiods.append((f"day_{di}", bm))
+    if not subperiods and len(y_val) >= 5:
+        subperiods.append(("all_val", np.ones(len(y_val), dtype=bool)))
+
+    crash_mask: np.ndarray | None = None
+    if n_d >= 3:
+        day_disp = [(di, float(np.mean(np.abs(y_val[d_val == di])))) for di in uniq_d]
+        vals = np.asarray([v for _, v in day_disp], dtype=np.float64)
+        thr = float(np.quantile(vals, 2.0 / 3.0))
+        crash_days = [di for di, v in day_disp if v >= thr - 1e-12]
+        cm = np.isin(d_val, crash_days)
+        if int(np.count_nonzero(cm)) >= 5:
+            crash_mask = cm
+    return subperiods, crash_mask
+
+
+def _build_correlation_clusters(
+    Z_core: np.ndarray,
+    col_indices: Sequence[int],
+    col_names: Sequence[str],
+    registry: FeaturePluginRegistry,
+    *,
+    cluster_corr_threshold: float,
+    family_cluster_corr_threshold: float,
+    max_intra_corr: float,
+) -> list[list[int]]:
+    """按成对 |corr| 连通分量与同机制族中高度相关边构建特征簇（返回 dedup 内部位置下标）。"""
+    m = len(col_indices)
+    parent = list(range(m))
+
+    def _find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def _union(a: int, b: int) -> None:
+        ra, rb = _find(a), _find(b)
+        if ra != rb:
+            if ra < rb:
+                parent[rb] = ra
+            else:
+                parent[ra] = rb
+
+    eff_c_thr = min(float(cluster_corr_threshold), float(max_intra_corr))
+    eff_fc_thr = min(float(family_cluster_corr_threshold), float(max_intra_corr))
+    fams = [registry.family_of(nm) for nm in col_names]
+
+    for i in range(m):
+        xi = Z_core[:, col_indices[i]]
+        for j in range(i + 1, m):
+            cc = _safe_abs_corr_1d(xi, Z_core[:, col_indices[j]])
+            if cc >= eff_c_thr or (fams[i] == fams[j] and cc >= eff_fc_thr):
+                _union(i, j)
+
+    groups: dict[int, list[int]] = {}
+    for i in range(m):
+        groups.setdefault(_find(i), []).append(i)
+    return [sorted(members) for _, members in sorted(groups.items())]
+
+
+def _paired_mse_gain_se_z(
+    sq_wo: np.ndarray,
+    sq_full: np.ndarray,
+    d_arr: np.ndarray,
+) -> tuple[float, float, float]:
+    """计算留一簇前向验证配对 MSE 增益、保守标准误（取行与按日聚类较大值）与单侧 DM z 统计量。"""
+    diff = np.asarray(sq_wo, dtype=np.float64) - np.asarray(sq_full, dtype=np.float64)
+    n = len(diff)
+    if n == 0:
+        return 0.0, 0.0, 0.0
+    gain = float(np.mean(diff))
+    se_row = float(np.std(diff, ddof=1) / math.sqrt(n)) if n > 1 else 0.0
+    u_d = np.unique(d_arr)
+    if len(u_d) >= 5:
+        day_means = np.asarray([float(np.mean(diff[d_arr == dv])) for dv in u_d], dtype=np.float64)
+        se_day = float(np.std(day_means, ddof=1) / math.sqrt(len(u_d)))
+    else:
+        se_day = 0.0
+    se = max(se_row, se_day)
+    if se > 1e-12:
+        z = gain / se
+    elif gain > 0.0:
+        z = math.inf
+    elif gain < 0.0:
+        z = -math.inf
+    else:
+        z = 0.0
+    return gain, se, float(z)
+
+
+def admit_features_mature_fold(
+    *,
+    X: np.ndarray,
+    y: np.ndarray,
+    feature_names: Sequence[str],
+    day_idx: np.ndarray,
+    maturity_day_idx: np.ndarray,
+    first_day_k: int,
+    registry: FeaturePluginRegistry,
+    purge_days: int = DEFAULT_PURGE_DAYS,
+    max_intra_corr: float | None = None,
+    max_family_corr: float | None = None,
+    cluster_corr_threshold: float = DEFAULT_CLUSTER_CORR_THRESHOLD,
+    family_cluster_corr_threshold: float = DEFAULT_FAMILY_CLUSTER_CORR_THRESHOLD,
+    feature_fraction: float = DEFAULT_LGBM_FEATURE_FRACTION,
+    lambda_l2: float = DEFAULT_LGBM_LAMBDA_L2,
+    min_val_gain: float = 0.0,
+    min_val_dm_z: float = 1.0,
+    min_cluster_core_gain_share: float = 0.002,
+    tail_overall_noise_tol_rel: float = 0.005,
+    tail_min_rel_gain: float = 0.005,
+    val_frac: float = 0.25,
+    num_boost_round: int = 60,
+    num_threads: int = 1,
+    seed: int = 20261223,
+    min_coverage: float = 0.05,
+) -> tuple[list[int], list[str], dict[str, Any]]:
+    """P9：在严格 < first_day_k - purge_days 成熟历史上完成：
+    (1) 时间序列内部切分 D_core / D_val（含 purge 隔离），fit 忽略 NaN 且保留原生 NaN；
+    (2) D_core 快速 LightGBM gain + 单变量相关性排序，族内仅剔除 |corr| >= max_intra_corr（默认 0.94）真克隆体；
+    (3) 废除单列打乱 MSE 筛除，按相关性连通簇/机制族整组执行前向时间序列验证集留一簇增量检验
+        与最差验证子期 / 高波动尾部三分位（crash-tercile）稳健性检查，整簇保留或剔除。
+    """
+    import lightgbm as lgb
+
+    eff_max_corr = _resolve_intra_corr_threshold(max_intra_corr, max_family_corr)
+    names = [str(c) for c in feature_names]
+    p = len(names)
+    X_arr = np.asarray(X, dtype=np.float64)
+    y_arr = np.asarray(y, dtype=np.float64)
+    d_arr = np.asarray(day_idx, dtype=np.int64)
+    m_arr = np.asarray(maturity_day_idx, dtype=np.int64)
+
+    strict_limit = int(first_day_k) - int(purge_days)
+    if np.any(d_arr >= strict_limit) or np.any(m_arr >= strict_limit):
+        raise CausalLeakageError(
+            f"折内准入泄漏：传入样本越过 first_day_k - purge_days ({strict_limit})"
+        )
+    if X_arr.shape != (len(y_arr), p) or len(d_arr) != len(y_arr):
+        raise ValueError("admit_features_mature_fold 输入维度不匹配")
+
+    fin_y = np.isfinite(y_arr)
+    if not np.all(fin_y):
+        X_arr, y_arr, d_arr, m_arr = X_arr[fin_y], y_arr[fin_y], d_arr[fin_y], m_arr[fin_y]
+
+    n_tot = len(y_arr)
+    if n_tot < 40 or p == 0:
+        keep_idx = [j for j in range(p) if n_tot > 0 and float(np.mean(np.isfinite(X_arr[:, j]))) >= min_coverage]
+        return keep_idx, [names[j] for j in keep_idx], {
+            "admission_method": "cluster_group_forward_val_and_tail_v3",
+            "single_column_permutation_abolished": True,
+            "max_intra_corr_threshold": float(eff_max_corr),
+            "strict_limit_day_idx": strict_limit,
+            "n_mature_rows": int(n_tot),
+            "fallback_small_sample": True,
+            "dedup_dropped_count": 0,
+            "dedup_dropped": [],
+            "val_gain_dropped_count": 0,
+            "val_gain_dropped": [],
+            "cluster_audits": [],
+            "admitted_cols": [names[j] for j in keep_idx],
+            "max_within_family_abs_corr": 0.0,
+        }
+
+    # 覆盖率与非退化常数过滤
+    active_cols: list[int] = []
+    cov_dropped: list[str] = []
+    for j in range(p):
+        col = X_arr[:, j]
+        fin = np.isfinite(col)
+        if float(np.mean(fin)) < min_coverage or float(np.std(col[fin])) <= 1e-10:
+            cov_dropped.append(names[j])
+        else:
+            active_cols.append(j)
+    if not active_cols:
+        return [], [], {
+            "admission_method": "cluster_group_forward_val_and_tail_v3",
+            "single_column_permutation_abolished": True,
+            "max_intra_corr_threshold": float(eff_max_corr),
+            "strict_limit_day_idx": strict_limit,
+            "n_mature_rows": int(n_tot),
+            "cov_dropped": cov_dropped,
+            "dedup_dropped_count": 0,
+            "dedup_dropped": [],
+            "val_gain_dropped_count": 0,
+            "val_gain_dropped": [],
+            "cluster_audits": [],
+            "admitted_cols": [],
+            "max_within_family_abs_corr": 0.0,
+        }
+
+    # 时间序列内部切分（严格保证 core 成熟日 < val_first_day - purge_days）
+    uniq_days = sorted({int(x) for x in d_arr.tolist()})
+    n_u_days = len(uniq_days)
+    if n_u_days < 4:
+        cut_pos = max(1, int(n_tot * (1.0 - val_frac)))
+        core_mask = np.zeros(n_tot, dtype=bool)
+        core_mask[:cut_pos] = True
+        val_mask = ~core_mask
+        core_limit = strict_limit
+    else:
+        n_val_days = max(1, int(round(n_u_days * float(val_frac))))
+        split_pos = max(1, n_u_days - n_val_days)
+        val_first_day = uniq_days[split_pos]
+        val_mask = d_arr >= val_first_day
+        core_limit = val_first_day - int(purge_days)
+        core_mask = (d_arr < core_limit) & (m_arr < core_limit)
+        if int(core_mask.sum()) < 20:
+            core_mask = (d_arr < val_first_day) & (m_arr < val_first_day)
+            core_limit = val_first_day
+
+    if int(core_mask.sum()) < 20 or int(val_mask.sum()) < 10:
+        return active_cols, [names[j] for j in active_cols], {
+            "admission_method": "cluster_group_forward_val_and_tail_v3",
+            "single_column_permutation_abolished": True,
+            "max_intra_corr_threshold": float(eff_max_corr),
+            "strict_limit_day_idx": strict_limit,
+            "n_mature_rows": int(n_tot),
+            "fallback_insufficient_val_split": True,
+            "cov_dropped": cov_dropped,
+            "dedup_dropped_count": 0,
+            "dedup_dropped": [],
+            "val_gain_dropped_count": 0,
+            "val_gain_dropped": [],
+            "cluster_audits": [],
+            "admitted_cols": [names[j] for j in active_cols],
+            "max_within_family_abs_corr": 0.0,
+        }
+
+    # 在 core 上独立拟合标准化器（严格保留 NaN 语义）
+    act_names = [names[j] for j in active_cols]
+    std_core = CausalRollingStandardizer(preserve_nan=True).fit(
+        X_arr[core_mask][:, active_cols],
+        act_names,
+        day_idx=d_arr[core_mask],
+        maturity_day_idx=m_arr[core_mask],
+        first_day_k=core_limit,
+        purge_days=0,
+    )
+    Z_core = std_core.transform(X_arr[core_mask][:, active_cols], act_names)
+    y_core = y_arr[core_mask]
+    Z_val = std_core.transform(X_arr[val_mask][:, active_cols], act_names)
+    y_val = y_arr[val_mask]
+    d_val = d_arr[val_mask]
+
+    # 快速浅层 LightGBM 排序分（避免纯非线性交互项被线性相关性误删）
+    p_screen = _make_lgb_params(
+        num_threads=num_threads,
+        seed=seed,
+        n_samples=len(y_core),
+        num_leaves=15,
+        max_depth=4,
+        learning_rate=0.06,
+        min_data_in_leaf=20,
+        feature_fraction=feature_fraction,
+        lambda_l2=lambda_l2,
+    )
+    ds_scr = lgb.Dataset(Z_core.astype(np.float32), label=y_core, free_raw_data=True)
+    bst_scr = lgb.train(p_screen, ds_scr, num_boost_round=min(40, int(num_boost_round)))
+    gain_imp = np.asarray(bst_scr.feature_importance(importance_type="gain"), dtype=np.float64)
+    gain_norm = gain_imp / max(float(np.max(gain_imp)), 1e-12)
+    uni_corr = np.array([_safe_abs_corr_1d(Z_core[:, k], y_core) for k in range(len(active_cols))], dtype=np.float64)
+    rank_score = gain_norm + 0.15 * uni_corr
+
+    # P9 ①：族内仅剔除真克隆体 |corr| >= max_intra_corr（默认 0.94）
+    by_family: dict[str, list[int]] = {}
+    for local_k, col_name in enumerate(act_names):
+        fam = registry.family_of(col_name)
+        by_family.setdefault(fam, []).append(local_k)
+
+    dedup_kept_local: list[int] = []
+    dedup_dropped: list[dict[str, Any]] = []
+    max_fam_corr_seen = 0.0
+
+    for fam in sorted(by_family):
+        members = sorted(by_family[fam], key=lambda k: (-float(rank_score[k]), act_names[k]))
+        kept_in_fam: list[int] = []
+        for cand_k in members:
+            max_c = 0.0
+            drop_by = ""
+            for ref_k in kept_in_fam:
+                cc = _safe_abs_corr_1d(Z_core[:, cand_k], Z_core[:, ref_k])
+                if cc > max_c:
+                    max_c = cc
+                    drop_by = act_names[ref_k]
+            if kept_in_fam and max_c >= eff_max_corr:
+                dedup_dropped.append({
+                    "feature": act_names[cand_k],
+                    "family": fam,
+                    "dropped_by": drop_by,
+                    "abs_corr": float(max_c),
+                })
+            else:
+                if kept_in_fam:
+                    max_fam_corr_seen = max(max_fam_corr_seen, max_c)
+                kept_in_fam.append(cand_k)
+        dedup_kept_local.extend(kept_in_fam)
+
+    dedup_kept_local.sort()
+    dedup_names = [act_names[k] for k in dedup_kept_local]
+
+    # P9 ②：构建相关性连通簇/机制族分组，执行前向验证集留一簇整体增量与尾部稳健性准入
+    clusters = _build_correlation_clusters(
+        Z_core,
+        dedup_kept_local,
+        dedup_names,
+        registry,
+        cluster_corr_threshold=cluster_corr_threshold,
+        family_cluster_corr_threshold=family_cluster_corr_threshold,
+        max_intra_corr=eff_max_corr,
+    )
+    subperiods, crash_mask = _build_val_subperiods(d_val, y_val)
+
+    def _eval_val_metrics(pred: np.ndarray) -> tuple[float, float, float, dict[str, float]]:
+        sq = (y_val - pred) ** 2
+        overall_mse = float(np.mean(sq))
+        sp_mses: dict[str, float] = {}
+        for sp_name, sp_m in subperiods:
+            sp_mses[sp_name] = float(np.mean(sq[sp_m]))
+        worst_sp_mse = max(sp_mses.values()) if sp_mses else overall_mse
+        crash_mse = float(np.mean(sq[crash_mask])) if crash_mask is not None else worst_sp_mse
+        return overall_mse, worst_sp_mse, crash_mse, sp_mses
+
+    Z_core_d = Z_core[:, dedup_kept_local].astype(np.float32)
+    Z_val_d = Z_val[:, dedup_kept_local].astype(np.float32)
+    n_val_round = min(50, int(num_boost_round))
+    # LOCO 留一簇消融固定 feature_fraction=1.0、bagging_fraction=1.0，避免小维去列时子采样随机数混杂；
+    # 排序筛选阶段（p_screen）与最终专模训练（RegimeLGBMModel.fit）保留 feature_fraction=0.75 自然分配簇内分裂。
+    p_val = _make_lgb_params(
+        num_threads=num_threads,
+        seed=seed + 17,
+        n_samples=len(y_core),
+        num_leaves=15,
+        max_depth=4,
+        learning_rate=0.05,
+        min_data_in_leaf=20,
+        feature_fraction=1.0,
+        lambda_l2=lambda_l2,
+    )
+    p_val["bagging_fraction"] = 1.0
+    ds_val_fit = lgb.Dataset(Z_core_d, label=y_core, free_raw_data=True)
+    bst_full = lgb.train(p_val, ds_val_fit, num_boost_round=n_val_round)
+    pred_full = bst_full.predict(Z_val_d, num_threads=max(1, int(num_threads))).astype(np.float64)
+    sq_full = (y_val - pred_full) ** 2
+    mse_full, worst_sp_full, crash_full, sp_mses_full = _eval_val_metrics(pred_full)
+    core_mean = float(np.mean(y_core))
+    pred_const = np.full(len(y_val), core_mean, dtype=np.float64)
+    mse_const, worst_sp_const, crash_const, _ = _eval_val_metrics(pred_const)
+    gain_full = np.asarray(bst_full.feature_importance(importance_type="gain"), dtype=np.float64)
+    total_gain_full = float(np.sum(gain_full))
+
+    admitted_local_pos: list[int] = []
+    val_dropped: list[dict[str, Any]] = []
+    cluster_audits: list[dict[str, Any]] = []
+    n_d = len(dedup_kept_local)
+
+    for c_id, member_pos in enumerate(clusters):
+        member_set = set(member_pos)
+        member_names = [dedup_names[pos] for pos in member_pos]
+        member_families = sorted({registry.family_of(nm) for nm in member_names})
+        cluster_gain_imp = float(sum(gain_full[pos] for pos in member_pos))
+        cluster_gain_share = (cluster_gain_imp / total_gain_full) if total_gain_full > 1e-12 else 0.0
+
+        if cluster_gain_imp <= 0.0 or cluster_gain_share < float(min_cluster_core_gain_share):
+            overall_gain = 0.0
+            overall_se = 0.0
+            overall_dm_z = 0.0
+            worst_sp_gain = 0.0
+            crash_gain = 0.0
+            tail_dm_z = 0.0
+            admitted_flag = False
+            reason = (
+                "zero_split_gain_in_full_model"
+                if cluster_gain_imp <= 0.0
+                else "negligible_core_split_gain_share"
+            )
+        else:
+            keep_wo = [pos for pos in range(n_d) if pos not in member_set]
+            if not keep_wo:
+                pred_wo = pred_const
+            else:
+                ds_wo = lgb.Dataset(Z_core_d[:, keep_wo], label=y_core, free_raw_data=True)
+                bst_wo = lgb.train(p_val, ds_wo, num_boost_round=n_val_round)
+                pred_wo = bst_wo.predict(Z_val_d[:, keep_wo], num_threads=max(1, int(num_threads))).astype(np.float64)
+            sq_wo = (y_val - pred_wo) ** 2
+            mse_wo, worst_sp_wo, crash_wo, sp_mses_wo = _eval_val_metrics(pred_wo)
+            overall_gain, overall_se, overall_dm_z = _paired_mse_gain_se_z(sq_wo, sq_full, d_val)
+            worst_sp_gain = worst_sp_wo - worst_sp_full
+            crash_gain = crash_wo - crash_full
+
+            if sp_mses_wo:
+                worst_sp_name = max(sp_mses_wo, key=lambda k_sp: sp_mses_wo[k_sp])
+                worst_sp_mask = dict(subperiods)[worst_sp_name]
+                _w_g, _w_se, worst_sp_dm_z = _paired_mse_gain_se_z(sq_wo[worst_sp_mask], sq_full[worst_sp_mask], d_val[worst_sp_mask])
+            else:
+                worst_sp_dm_z = overall_dm_z
+
+            if crash_mask is not None:
+                _c_g, _c_se, crash_dm_z = _paired_mse_gain_se_z(sq_wo[crash_mask], sq_full[crash_mask], d_val[crash_mask])
+            else:
+                crash_dm_z = worst_sp_dm_z
+
+            if crash_gain >= worst_sp_gain:
+                tail_gain, tail_dm_z = crash_gain, crash_dm_z
+            else:
+                tail_gain, tail_dm_z = worst_sp_gain, worst_sp_dm_z
+
+            tail_base = max(worst_sp_wo, crash_wo, 1e-12)
+            overall_tol = max(0.0, float(tail_overall_noise_tol_rel) * max(mse_full, 1e-12))
+            tail_min_abs = max(float(min_val_gain), float(tail_min_rel_gain) * tail_base)
+
+            if overall_gain > float(min_val_gain) and overall_dm_z >= float(min_val_dm_z):
+                admitted_flag = True
+                reason = "overall_forward_val_mse_gain"
+            elif overall_gain >= -overall_tol and tail_gain > tail_min_abs and tail_dm_z >= float(min_val_dm_z):
+                admitted_flag = True
+                reason = "worst_subperiod_tail_robustness"
+            else:
+                admitted_flag = False
+                reason = "no_overall_or_tail_val_gain"
+
+        cluster_audits.append({
+            "cluster_id": int(c_id),
+            "features": member_names,
+            "families": member_families,
+            "size": len(member_names),
+            "core_split_gain_sum": cluster_gain_imp,
+            "core_split_gain_share": float(cluster_gain_share),
+            "overall_val_mse_gain": float(overall_gain),
+            "overall_val_mse_se": float(overall_se),
+            "overall_val_dm_z": float(overall_dm_z),
+            "worst_subperiod_mse_gain": float(worst_sp_gain),
+            "crash_tercile_mse_gain": float(crash_gain),
+            "tail_val_dm_z": float(tail_dm_z),
+            "admitted": admitted_flag,
+            "reason": reason,
+        })
+        if admitted_flag:
+            admitted_local_pos.extend(dedup_kept_local[pos] for pos in member_pos)
+        else:
+            for nm in member_names:
+                val_dropped.append({
+                    "feature": nm,
+                    "cluster_id": int(c_id),
+                    "overall_val_mse_gain": float(overall_gain),
+                    "worst_subperiod_mse_gain": float(worst_sp_gain),
+                    "crash_tercile_mse_gain": float(crash_gain),
+                    "reason": reason,
+                })
+
+    # 若总体模型优于常数基线但单簇增量被跨簇共享稀释为空集，保留整体增量最高的一整簇
+    if not admitted_local_pos and mse_full < mse_const and clusters:
+        best_c = max(range(len(clusters)), key=lambda idx_c: cluster_audits[idx_c]["overall_val_mse_gain"])
+        admitted_local_pos = [dedup_kept_local[pos] for pos in clusters[best_c]]
+        cluster_audits[best_c]["admitted"] = True
+        cluster_audits[best_c]["reason"] = "fallback_best_cluster_above_const"
+        dropped_names = set(cluster_audits[best_c]["features"])
+        val_dropped = [d for d in val_dropped if d["feature"] not in dropped_names]
+
+    admitted_local_pos.sort()
+    admitted_orig_indices = [active_cols[k] for k in admitted_local_pos]
+    admitted_names = [names[j] for j in admitted_orig_indices]
+
+    # 复核最终准入集合同族最大 |corr| 严格 < eff_max_corr
+    final_max_fam_corr = 0.0
+    for i_a in range(len(admitted_local_pos)):
+        fa = registry.family_of(admitted_names[i_a])
+        for i_b in range(i_a + 1, len(admitted_local_pos)):
+            if registry.family_of(admitted_names[i_b]) != fa:
+                continue
+            cc = _safe_abs_corr_1d(Z_core[:, admitted_local_pos[i_a]], Z_core[:, admitted_local_pos[i_b]])
+            final_max_fam_corr = max(final_max_fam_corr, cc)
+    if final_max_fam_corr >= eff_max_corr:
+        raise RuntimeError(
+            f"族内去克隆不变量违约: final_max_fam_corr={final_max_fam_corr:.4f} >= {eff_max_corr}"
+        )
+
+    audit = {
+        "admission_method": "cluster_group_forward_val_and_tail_v3",
+        "single_column_permutation_abolished": True,
+        "max_intra_corr_threshold": float(eff_max_corr),
+        "cluster_corr_threshold": float(cluster_corr_threshold),
+        "family_cluster_corr_threshold": float(family_cluster_corr_threshold),
+        "feature_fraction": float(feature_fraction),
+        "lambda_l2": float(lambda_l2),
+        "min_val_dm_z": float(min_val_dm_z),
+        "min_cluster_core_gain_share": float(min_cluster_core_gain_share),
+        "strict_limit_day_idx": strict_limit,
+        "n_mature_rows": int(n_tot),
+        "n_core_rows": int(np.sum(core_mask)),
+        "n_val_rows": int(np.sum(val_mask)),
+        "n_clusters": len(clusters),
+        "n_val_subperiods": len(subperiods),
+        "val_mse_const": float(mse_const),
+        "val_mse_dedup_lgbm": float(mse_full),
+        "val_worst_subperiod_mse_const": float(worst_sp_const),
+        "val_worst_subperiod_mse_full": float(worst_sp_full),
+        "val_crash_tercile_mse_const": float(crash_const),
+        "val_crash_tercile_mse_full": float(crash_full),
+        "val_subperiod_mses_full": sp_mses_full,
+        "cov_dropped": cov_dropped,
+        "dedup_dropped_count": len(dedup_dropped),
+        "dedup_dropped": dedup_dropped,
+        "val_gain_dropped_count": len(val_dropped),
+        "val_gain_dropped": val_dropped,
+        "cluster_audits": cluster_audits,
+        "admitted_count": len(admitted_names),
+        "admitted_cols": admitted_names,
+        "max_within_family_abs_corr": float(final_max_fam_corr),
+        "max_within_family_abs_corr_before_val_filter": float(max_fam_corr_seen),
+    }
+    return admitted_orig_indices, admitted_names, audit
+
+
+# =============================================================================
+# 五、未建模行业/风格残差不确定性估算
+# =============================================================================
+
+def estimate_unmodeled_industry_style_se_bp(
+    *,
+    resid_bp: np.ndarray,
+    day_idx: np.ndarray,
+    industry_id: np.ndarray | None = None,
+    min_obs_per_day_ind: int = 3,
+) -> float:
+    """估算未建模行业/风格日内漂移在残差边际上的不确定性标准误 (bp)。
+
+    当提供 industry_id 时，计算每日各行业组均值相对于全市场日均的超额漂移 RMS；
+    若缺失 industry_id，则按日内残差均值离散度与截面波动率下界做保守估计。
+    """
+    r = np.asarray(resid_bp, dtype=np.float64)
+    d = np.asarray(day_idx, dtype=np.int64)
+    fin = np.isfinite(r)
+    if int(np.sum(fin)) < 20:
+        return 0.0
+    r_f = r[fin]
+    d_f = d[fin]
+    if industry_id is not None:
+        ind = np.asarray(industry_id)[fin]
+        u_days = np.unique(d_f)
+        excess_sq: list[float] = []
+        for dv in u_days.tolist():
+            dm = d_f == dv
+            rd = r_f[dm]
+            if len(rd) < min_obs_per_day_ind:
+                continue
+            d_mean = float(np.mean(rd))
+            id_d = ind[dm]
+            for iv in np.unique(id_d).tolist():
+                im = id_d == iv
+                if int(np.sum(im)) >= min_obs_per_day_ind:
+                    diff = float(np.mean(rd[im])) - d_mean
+                    excess_sq.append(diff * diff)
+        if excess_sq:
+            return float(math.sqrt(float(np.mean(excess_sq))))
+    # 无行业分组时保守估计每日残差均值的波动
+    u_days, inv = np.unique(d_f, return_inverse=True)
+    if len(u_days) >= 3:
+        cnt = np.bincount(inv).astype(np.float64)
+        sm = np.bincount(inv, weights=r_f)
+        day_means = sm / np.maximum(cnt, 1.0)
+        return float(np.std(day_means, ddof=1))
+    return 0.0
+
+
+# =============================================================================
+# 六、物理分家专模（Grid18Model / ConfirmedWakeupModel）与 Ridge 基线
+# =============================================================================
+
+@dataclass
+class RegimeModelState:
+    regime_name: str
+    standardizer: CausalRollingStandardizer
+    admitted_cols: tuple[str, ...]
+    admitted_col_indices: tuple[int, ...]
+    booster: Any
+    pava_model: Any
+    unmodeled_ind_style_se_bp: float
+    residual_se_bp: float
+    fold_audit: dict[str, Any] = field(default_factory=dict)
+
+
+class RegimeLGBMModel:
+    """单体制 LightGBM 非线性合成专模（严格因果标准化 + 物理列切片 + 残差不确定性 LCB）。"""
+
+    regime_name: str = "grid18"
+
+    def __init__(
+        self,
+        *,
+        registry: FeaturePluginRegistry | None = None,
+        purge_days: int = DEFAULT_PURGE_DAYS,
+        max_intra_corr: float | None = None,
+        max_family_corr: float | None = None,
+        cluster_corr_threshold: float = DEFAULT_CLUSTER_CORR_THRESHOLD,
+        family_cluster_corr_threshold: float = DEFAULT_FAMILY_CLUSTER_CORR_THRESHOLD,
+        num_boost_round: int = 120,
+        num_leaves: int = 15,
+        max_depth: int = 4,
+        learning_rate: float = 0.05,
+        min_data_in_leaf: int = 25,
+        feature_fraction: float = DEFAULT_LGBM_FEATURE_FRACTION,
+        lambda_l2: float = DEFAULT_LGBM_LAMBDA_L2,
+        num_threads: int = 1,
+        seed: int = 20261223,
+        lcb_z: float = LCB_95_Z,
+        pava_min_history: int = 200,
+    ) -> None:
+        eff_max_corr = _resolve_intra_corr_threshold(max_intra_corr, max_family_corr)
+        self.registry = registry if registry is not None else build_default_feature_registry()
+        self.purge_days = int(purge_days)
+        self.max_intra_corr = float(eff_max_corr)
+        self.max_family_corr = float(eff_max_corr)
+        self.cluster_corr_threshold = float(cluster_corr_threshold)
+        self.family_cluster_corr_threshold = float(family_cluster_corr_threshold)
+        self.num_boost_round = int(num_boost_round)
+        self.num_leaves = int(num_leaves)
+        self.max_depth = int(max_depth)
+        self.learning_rate = float(learning_rate)
+        self.min_data_in_leaf = int(min_data_in_leaf)
+        self.feature_fraction = float(feature_fraction)
+        self.lambda_l2 = float(lambda_l2)
+        self.num_threads = max(1, int(num_threads))
+        self.seed = int(seed)
+        self.lcb_z = float(lcb_z)
+        self.pava_min_history = int(pava_min_history)
+        self.state: RegimeModelState | None = None
+
+    def _prepare_regime_inputs(
+        self,
+        X: np.ndarray,
+        feature_names: Sequence[str],
+        *,
+        decision_at_ns: np.ndarray | None = None,
+        l2_pre60s_valid_mask: np.ndarray | None = None,
+    ) -> tuple[np.ndarray, list[str], dict[str, int], bool]:
+        """在进入列筛选/标准化前统一注入 Grid18 l2_pre60s_valid_mask 并执行 unlock_ns 硬闸。"""
+        X_cur = np.array(X, dtype=np.float64, copy=True)
+        names_cur = [str(c) for c in feature_names]
+        if X_cur.ndim != 2 or X_cur.shape[1] != len(names_cur):
+            raise ValueError("X 与 feature_names 维度不匹配")
+
+        has_valid_mask = L2_PRE60S_VALID_MASK_COL in names_cur
+        if l2_pre60s_valid_mask is not None and self.regime_name == "grid18":
+            mask_raw = np.asarray(l2_pre60s_valid_mask)
+            if mask_raw.ndim != 1 or len(mask_raw) != X_cur.shape[0]:
+                raise ValueError("l2_pre60s_valid_mask 必须与 X 行数一致")
+            mask_f = (np.nan_to_num(mask_raw.astype(np.float64), nan=0.0) != 0.0).astype(np.float64)
+            inv_mask = mask_f == 0.0
+            for j, nm in enumerate(names_cur):
+                if nm.startswith(CUTOFF_L2_PREFIX) and nm != L2_PRE60S_VALID_MASK_COL:
+                    X_cur[inv_mask, j] = np.nan
+            if L2_PRE60S_VALID_MASK_COL in names_cur:
+                X_cur[:, names_cur.index(L2_PRE60S_VALID_MASK_COL)] = mask_f
+            else:
+                X_cur = np.column_stack([X_cur, mask_f])
+                names_cur.append(L2_PRE60S_VALID_MASK_COL)
+            has_valid_mask = True
+
+        masked_counts: dict[str, int] = {}
+        if decision_at_ns is not None:
+            X_cur, masked_counts = self.registry.apply_unlock_clock_gate(
+                X_cur, names_cur, decision_at_ns=decision_at_ns, copy=False,
+            )
+        return X_cur, names_cur, masked_counts, has_valid_mask
+
+    def _validate_regime_rows(self, trigger_kind: np.ndarray, *, context: str) -> None:
+        tk = np.asarray(trigger_kind)
+        if self.regime_name == "grid18" and np.any(tk != 0):
+            raise ValueError(f"Grid18Model({context}) 拒绝非整点网格唤醒行 (trigger_kind != 0)")
+        if self.regime_name == "confirmed_wakeup" and np.any(tk == 0):
+            raise ValueError(f"ConfirmedWakeupModel({context}) 拒绝整点网格行 (trigger_kind == 0)")
+
+    def _resolve_regime_columns(
+        self,
+        feature_names: Sequence[str],
+        force_features: Sequence[str] | None,
+    ) -> tuple[list[int], list[str]]:
+        if force_features is not None:
+            for c in force_features:
+                if self.regime_name == "confirmed_wakeup" and (
+                    c.startswith(CUTOFF_L2_PREFIX)
+                    or (self.registry.get(c) is not None and self.registry.get(c).is_cutoff_l2)  # type: ignore[union-attr]
+                ):
+                    raise ValueError(f"ConfirmedWakeupModel 严禁传入截点 L2 列: {c!r}")
+            name_to_idx = {c: i for i, c in enumerate(feature_names)}
+            allowed = list(force_features)
+            return [name_to_idx[c] for c in allowed], allowed
+        allowed = self.registry.select_columns_for_regime(feature_names, self.regime_name)
+        name_to_idx = {c: i for i, c in enumerate(feature_names)}
+        return [name_to_idx[c] for c in allowed], allowed
+
+    def fit(
+        self,
+        X: np.ndarray,
+        y_bp: np.ndarray,
+        feature_names: Sequence[str],
+        *,
+        trigger_kind: np.ndarray,
+        day_idx: np.ndarray,
+        maturity_day_idx: np.ndarray,
+        first_day_k: int,
+        decision_at_ns: np.ndarray | None = None,
+        l2_pre60s_valid_mask: np.ndarray | None = None,
+        industry_id: np.ndarray | None = None,
+        skip_admission: bool = False,
+        force_features: Sequence[str] | None = None,
+    ) -> RegimeModelState:
+        import lightgbm as lgb
+
+        self._validate_regime_rows(trigger_kind, context="fit")
+        strict_limit = int(first_day_k) - self.purge_days
+        d_arr = np.asarray(day_idx, dtype=np.int64)
+        m_arr = np.asarray(maturity_day_idx, dtype=np.int64)
+        if np.any(d_arr >= strict_limit) or np.any(m_arr >= strict_limit):
+            raise CausalLeakageError(
+                f"{self.regime_name}.fit 泄漏：样本越过 first_day_k - purge_days ({strict_limit})"
+            )
+
+        X_prep, names_prep, unlock_masked_counts, has_valid_mask = self._prepare_regime_inputs(
+            X, feature_names,
+            decision_at_ns=decision_at_ns,
+            l2_pre60s_valid_mask=l2_pre60s_valid_mask,
+        )
+        reg_col_idx, reg_col_names = self._resolve_regime_columns(names_prep, force_features)
+        if not reg_col_names:
+            raise ValueError(f"{self.regime_name} 物理列筛选后无可用特征")
+
+        # 物理切片：确认唤醒模型在此之后根本看不到 l2_pre60s_* 任何字节
+        X_reg = X_prep[:, reg_col_idx]
+        y_arr = np.asarray(y_bp, dtype=np.float64)
+
+        if skip_admission:
+            adm_local_idx = list(range(len(reg_col_names)))
+            adm_cols = list(reg_col_names)
+            adm_audit: dict[str, Any] = {
+                "skipped_admission": True,
+                "admission_method": "skipped",
+                "single_column_permutation_abolished": True,
+                "max_intra_corr_threshold": float(self.max_intra_corr),
+                "admitted_cols": adm_cols,
+                "strict_limit_day_idx": strict_limit,
+            }
+        else:
+            adm_local_idx, adm_cols, adm_audit = admit_features_mature_fold(
+                X=X_reg,
+                y=y_arr,
+                feature_names=reg_col_names,
+                day_idx=d_arr,
+                maturity_day_idx=m_arr,
+                first_day_k=first_day_k,
+                registry=self.registry,
+                purge_days=self.purge_days,
+                max_intra_corr=self.max_intra_corr,
+                cluster_corr_threshold=self.cluster_corr_threshold,
+                family_cluster_corr_threshold=self.family_cluster_corr_threshold,
+                feature_fraction=self.feature_fraction,
+                lambda_l2=self.lambda_l2,
+                num_boost_round=min(60, self.num_boost_round),
+                num_threads=self.num_threads,
+                seed=self.seed,
+            )
+
+        if not adm_cols:
+            self.state = RegimeModelState(
+                regime_name=self.regime_name,
+                standardizer=CausalRollingStandardizer(preserve_nan=True).fit(
+                    X_reg[:, :1], reg_col_names[:1],
+                    day_idx=d_arr, maturity_day_idx=m_arr,
+                    first_day_k=first_day_k, purge_days=self.purge_days,
+                ),
+                admitted_cols=(),
+                admitted_col_indices=(),
+                booster=None,
+                pava_model=None,
+                unmodeled_ind_style_se_bp=estimate_unmodeled_industry_style_se_bp(
+                    resid_bp=y_arr, day_idx=d_arr, industry_id=industry_id,
+                ),
+                residual_se_bp=float(np.std(y_arr, ddof=1)) if len(y_arr) > 1 else 0.0,
+                fold_audit={
+                    "admission": adm_audit,
+                    "booster_num_feature": 0,
+                    "empty_admitted_fallback": True,
+                    "preserve_nan": True,
+                    "max_intra_corr": float(self.max_intra_corr),
+                    "feature_fraction": float(self.feature_fraction),
+                    "lambda_l2": float(self.lambda_l2),
+                    "unlock_gate_masked_counts": unlock_masked_counts,
+                    "has_l2_pre60s_valid_mask": bool(has_valid_mask and self.regime_name == "grid18"),
+                },
+            )
+            return self.state
+
+        # 物理切片：仅用已准入列拟合标准化器与 LightGBM（保留原生 NaN 分支）
+        X_adm = X_reg[:, adm_local_idx]
+        std = CausalRollingStandardizer(preserve_nan=True).fit(
+            X_adm,
+            adm_cols,
+            day_idx=d_arr,
+            maturity_day_idx=m_arr,
+            first_day_k=first_day_k,
+            purge_days=self.purge_days,
+        )
+        Z_adm = std.transform(X_adm, adm_cols).astype(np.float32)
+
+        params = _make_lgb_params(
+            num_threads=self.num_threads,
+            seed=self.seed,
+            n_samples=len(y_arr),
+            num_leaves=self.num_leaves,
+            max_depth=self.max_depth,
+            learning_rate=self.learning_rate,
+            min_data_in_leaf=self.min_data_in_leaf,
+            feature_fraction=self.feature_fraction,
+            lambda_l2=self.lambda_l2,
+        )
+        ds = lgb.Dataset(Z_adm, label=y_arr, feature_name=adm_cols, free_raw_data=True)
+        booster = lgb.train(params, ds, num_boost_round=self.num_boost_round)
+        if int(booster.num_feature()) != len(adm_cols):
+            raise RuntimeError(
+                f"{self.regime_name} LightGBM 输入列数违约: {booster.num_feature()} != {len(adm_cols)}"
+            )
+
+        tr_pred = booster.predict(Z_adm, num_threads=self.num_threads).astype(np.float64)
+        tr_resid = y_arr - tr_pred
+        ind_style_se = estimate_unmodeled_industry_style_se_bp(
+            resid_bp=tr_resid, day_idx=d_arr, industry_id=industry_id,
+        )
+        resid_se = float(np.std(tr_resid, ddof=1) / math.sqrt(max(1.0, float(len(tr_resid)) / 50.0))) if len(tr_resid) > 2 else 0.0
+
+        pava_model = None
+        if len(y_arr) >= self.pava_min_history:
+            pava_model = fit_pava_block_hac_lcb(
+                hist_scores=tr_pred,
+                hist_y_std=y_arr,
+                hist_day_idx=d_arr,
+                min_history=self.pava_min_history,
+                min_block_days=3,
+            )
+
+        adm_orig_indices = tuple(reg_col_idx[k] for k in adm_local_idx)
+        self.state = RegimeModelState(
+            regime_name=self.regime_name,
+            standardizer=std,
+            admitted_cols=tuple(adm_cols),
+            admitted_col_indices=adm_orig_indices,
+            booster=booster,
+            pava_model=pava_model,
+            unmodeled_ind_style_se_bp=float(ind_style_se),
+            residual_se_bp=float(resid_se),
+            fold_audit={
+                "regime_name": self.regime_name,
+                "strict_limit_day_idx": strict_limit,
+                "n_train_rows": int(len(y_arr)),
+                "regime_candidate_cols": reg_col_names,
+                "admitted_cols": adm_cols,
+                "dropped_cutoff_l2_count": int(
+                    sum(1 for c in names_prep if c.startswith(CUTOFF_L2_PREFIX))
+                ) if self.regime_name == "confirmed_wakeup" else 0,
+                "booster_num_feature": int(booster.num_feature()),
+                "preserve_nan": True,
+                "max_intra_corr": float(self.max_intra_corr),
+                "feature_fraction": float(self.feature_fraction),
+                "lambda_l2": float(self.lambda_l2),
+                "unlock_gate_masked_counts": unlock_masked_counts,
+                "has_l2_pre60s_valid_mask": bool(has_valid_mask and self.regime_name == "grid18"),
+                "unmodeled_ind_style_se_bp": float(ind_style_se),
+                "residual_se_bp": float(resid_se),
+                "admission": adm_audit,
+            },
+        )
+        return self.state
+
+    def predict(
+        self,
+        X: np.ndarray,
+        feature_names: Sequence[str],
+        *,
+        trigger_kind: np.ndarray,
+        side: np.ndarray | None = None,
+        decision_at_ns: np.ndarray | None = None,
+        l2_pre60s_valid_mask: np.ndarray | None = None,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """输出 (resid_edge_bp, resid_edge_lcb_bp)。
+
+        若传入 side ('buy' / 'sell')，输出方向化预测（sell 取反号）；
+        未传入 side 时默认按 buy 方向（+pred）输出。
+        """
+        if self.state is None:
+            raise RuntimeError(f"{self.regime_name} 尚未 fit")
+        self._validate_regime_rows(trigger_kind, context="predict")
+        n = np.asarray(X).shape[0]
+        if n == 0:
+            return np.zeros(0, dtype=np.float64), np.zeros(0, dtype=np.float64)
+
+        X_prep, names_prep, _masked, _has_vm = self._prepare_regime_inputs(
+            X, feature_names,
+            decision_at_ns=decision_at_ns,
+            l2_pre60s_valid_mask=l2_pre60s_valid_mask,
+        )
+
+        if self.state.booster is None or not self.state.admitted_cols:
+            raw_pred = np.zeros(n, dtype=np.float64)
+            pava_se = np.full(n, self.state.residual_se_bp, dtype=np.float64)
+        else:
+            name_to_idx = {c: i for i, c in enumerate(names_prep)}
+            missing = [c for c in self.state.admitted_cols if c not in name_to_idx]
+            if missing:
+                raise KeyError(f"{self.regime_name}.predict 缺少已准入列: {missing}")
+            # 确认唤醒模型绝不访问任何 l2_pre60s_* 列
+            if self.regime_name == "confirmed_wakeup":
+                bad = [c for c in self.state.admitted_cols if c.startswith(CUTOFF_L2_PREFIX)]
+                if bad:
+                    raise RuntimeError(f"ConfirmedWakeupModel.predict 违约访问 L2 列: {bad}")
+            X_adm = X_prep[:, [name_to_idx[c] for c in self.state.admitted_cols]]
+            Z_adm = self.state.standardizer.transform(X_adm, self.state.admitted_cols).astype(np.float32)
+            raw_pred = self.state.booster.predict(Z_adm, num_threads=self.num_threads).astype(np.float64)
+            if self.state.pava_model is not None and not self.state.pava_model.is_fallback:
+                # 取台阶块 HAC SE（未建模行业/风格不确定性正交叠加）
+                blk_edges = self.state.pava_model.block_upper_edges
+                if len(blk_edges) == 1:
+                    b_id = np.zeros(n, dtype=np.int32)
+                else:
+                    b_id = np.clip(np.searchsorted(blk_edges[:-1], raw_pred, side="right"), 0, len(blk_edges) - 1)
+                blk_se = self.state.pava_model.block_se_hac[b_id]
+                pava_se = np.where(np.isfinite(blk_se), blk_se, self.state.residual_se_bp)
+            else:
+                pava_se = np.full(n, self.state.residual_se_bp, dtype=np.float64)
+
+        if side is not None:
+            s_arr = np.asarray(side, dtype=object)
+            sgn = np.where(s_arr == "sell", -1.0, 1.0)
+            signed_pred = raw_pred * sgn
+        else:
+            signed_pred = raw_pred
+
+        # 残差不确定性合成：PAVA/模型估计 SE 与未建模行业/风格日内漂移 SE 正交叠加
+        total_se = np.sqrt(pava_se ** 2 + float(self.state.unmodeled_ind_style_se_bp) ** 2)
+        resid_lcb = signed_pred - self.lcb_z * total_se
+        return signed_pred, resid_lcb
+
+
+class Grid18Model(RegimeLGBMModel):
+    """整点 18 网格专模（可使用 l2_pre60s_* + 十档快照 + 桥接特征）。"""
+
+    regime_name = "grid18"
+
+
+class ConfirmedWakeupModel(RegimeLGBMModel):
+    """盘中十档确认唤醒专模（物理剔除全部 l2_pre60s_* 列）。"""
+
+    regime_name = "confirmed_wakeup"
+
+
+class RidgeBaselineModel:
+    """同折成熟历史闭式 Ridge 线性基线，供非线性 LightGBM 严格同台对照。"""
+
+    def __init__(self, *, alpha: float = 10.0, purge_days: int = DEFAULT_PURGE_DAYS) -> None:
+        self.alpha = float(alpha)
+        self.purge_days = int(purge_days)
+        self.standardizer = CausalRollingStandardizer(preserve_nan=False)
+        self.weights: np.ndarray = np.zeros(0, dtype=np.float64)
+        self.intercept: float = 0.0
+        self.feature_names: tuple[str, ...] = ()
+
+    def fit(
+        self,
+        X: np.ndarray,
+        y: np.ndarray,
+        feature_names: Sequence[str],
+        *,
+        day_idx: np.ndarray,
+        maturity_day_idx: np.ndarray,
+        first_day_k: int,
+    ) -> RidgeBaselineModel:
+        Z = self.standardizer.fit_transform(
+            X, feature_names,
+            day_idx=day_idx, maturity_day_idx=maturity_day_idx,
+            first_day_k=first_day_k, purge_days=self.purge_days,
+        )
+        y_arr = np.asarray(y, dtype=np.float64)
+        self.intercept = float(np.mean(y_arr))
+        yc = y_arr - self.intercept
+        p = Z.shape[1]
+        gram = Z.T @ Z
+        gram[np.diag_indices(p)] += self.alpha
+        rhs = Z.T @ yc
+        try:
+            self.weights = np.linalg.solve(gram, rhs)
+        except np.linalg.LinAlgError:
+            self.weights, *_ = np.linalg.lstsq(gram, rhs, rcond=1e-8)
+        self.feature_names = tuple(feature_names)
+        return self
+
+    def predict(self, X: np.ndarray, feature_names: Sequence[str] | None = None) -> np.ndarray:
+        Z = self.standardizer.transform(X, feature_names or self.feature_names)
+        return Z @ self.weights + self.intercept
+
+
+# =============================================================================
+# 七、双体制分家滚动管道 SplitRegimeSynthPipeline
+# =============================================================================
+
+class SplitRegimeSynthPipeline:
+    """将整点网格行与盘中确认唤醒行完全物理分家后按扩展折滚动训练与预测。"""
+
+    def __init__(
+        self,
+        *,
+        registry: FeaturePluginRegistry | None = None,
+        purge_days: int = DEFAULT_PURGE_DAYS,
+        max_intra_corr: float | None = None,
+        max_family_corr: float | None = None,
+        cluster_corr_threshold: float = DEFAULT_CLUSTER_CORR_THRESHOLD,
+        family_cluster_corr_threshold: float = DEFAULT_FAMILY_CLUSTER_CORR_THRESHOLD,
+        feature_fraction: float = DEFAULT_LGBM_FEATURE_FRACTION,
+        lambda_l2: float = DEFAULT_LGBM_LAMBDA_L2,
+        phase1_warmup_only: bool = True,
+        warmup_cutoff_date: str = WARMUP_CUTOFF_DATE,
+        num_boost_round: int = 80,
+        num_threads: int = 1,
+        seed: int = 20261223,
+    ) -> None:
+        eff_max_corr = _resolve_intra_corr_threshold(max_intra_corr, max_family_corr)
+        self.registry = registry if registry is not None else build_default_feature_registry()
+        self.purge_days = int(purge_days)
+        self.max_intra_corr = float(eff_max_corr)
+        self.max_family_corr = float(eff_max_corr)
+        self.cluster_corr_threshold = float(cluster_corr_threshold)
+        self.family_cluster_corr_threshold = float(family_cluster_corr_threshold)
+        self.feature_fraction = float(feature_fraction)
+        self.lambda_l2 = float(lambda_l2)
+        self.phase1_warmup_only = bool(phase1_warmup_only)
+        self.warmup_cutoff_date = str(warmup_cutoff_date)
+        self.num_boost_round = int(num_boost_round)
+        self.num_threads = max(1, int(num_threads))
+        self.seed = int(seed)
+
+    def fit_predict_expanding_folds(
+        self,
+        *,
+        X: np.ndarray,
+        y_resid_bp: np.ndarray,
+        feature_names: Sequence[str],
+        dates: Sequence[str] | np.ndarray,
+        day_idx: np.ndarray,
+        maturity_day_idx: np.ndarray,
+        trigger_kind: np.ndarray,
+        confirmed_wakeup_mask: np.ndarray,
+        fold_first_day_indices: Sequence[int],
+        decision_at_ns: np.ndarray | None = None,
+        l2_pre60s_valid_mask: np.ndarray | None = None,
+        industry_id: np.ndarray | None = None,
+    ) -> dict[str, Any]:
+        """按扩展折预测双体制 resid_edge_bp 与 resid_edge_lcb_bp（buy 方向基线，sell 取对称反号扣减 SE）。"""
+        d_strs = [str(d)[:10] for d in dates]
+        firewall_audit: dict[str, Any] | None = None
+        if self.phase1_warmup_only:
+            firewall_audit = assert_phase1_warmup_label_firewall(d_strs, cutoff_date=self.warmup_cutoff_date)
+
+        n = len(d_strs)
+        d_arr = np.asarray(day_idx, dtype=np.int64)
+        m_arr = np.asarray(maturity_day_idx, dtype=np.int64)
+        tk = np.asarray(trigger_kind)
+        cw = np.asarray(confirmed_wakeup_mask, dtype=bool)
+        is_grid = tk == 0
+        is_conf_wake = (~is_grid) & cw
+        dropped_unconf_wake = int(np.sum((~is_grid) & (~cw)))
+
+        pred_buy = np.full(n, np.nan, dtype=np.float64)
+        pred_buy_lcb = np.full(n, np.nan, dtype=np.float64)
+        pred_sell = np.full(n, np.nan, dtype=np.float64)
+        pred_sell_lcb = np.full(n, np.nan, dtype=np.float64)
+        regime_label = np.full(n, "dropped_unconfirmed_wakeup", dtype=object)
+        regime_label[is_grid] = "grid18"
+        regime_label[is_conf_wake] = "confirmed_wakeup"
+        evaluated_mask = np.zeros(n, dtype=bool)
+
+        sorted_fds = sorted({int(fd) for fd in fold_first_day_indices})
+        fold_audits: list[dict[str, Any]] = []
+
+        for f_i, fd in enumerate(sorted_fds):
+            fd_next = sorted_fds[f_i + 1] if (f_i + 1) < len(sorted_fds) else (int(d_arr.max()) + 1 if n > 0 else fd + 1)
+            strict_limit = fd - self.purge_days
+            tr_base = (d_arr < strict_limit) & (m_arr < strict_limit)
+            te_base = (d_arr >= fd) & (d_arr < fd_next)
+            f_rec: dict[str, Any] = {
+                "fold_idx": f_i,
+                "first_day_idx": fd,
+                "strict_limit_day_idx": strict_limit,
+                "next_fold_day_idx": fd_next,
+            }
+
+            for reg_cls, reg_mask, reg_tag in (
+                (Grid18Model, is_grid, "grid18"),
+                (ConfirmedWakeupModel, is_conf_wake, "confirmed_wakeup"),
+            ):
+                tr_idx = np.flatnonzero(tr_base & reg_mask)
+                te_idx = np.flatnonzero(te_base & reg_mask)
+                if len(te_idx) == 0:
+                    f_rec[reg_tag] = {"skipped": True, "reason": "no_test_rows"}
+                    continue
+                if len(tr_idx) < 30:
+                    f_rec[reg_tag] = {"skipped": True, "reason": "insufficient_mature_train", "n_train": int(len(tr_idx))}
+                    continue
+
+                model = reg_cls(
+                    registry=self.registry,
+                    purge_days=self.purge_days,
+                    max_intra_corr=self.max_intra_corr,
+                    cluster_corr_threshold=self.cluster_corr_threshold,
+                    family_cluster_corr_threshold=self.family_cluster_corr_threshold,
+                    feature_fraction=self.feature_fraction,
+                    lambda_l2=self.lambda_l2,
+                    num_boost_round=self.num_boost_round,
+                    num_threads=self.num_threads,
+                    seed=self.seed + f_i * 13,
+                )
+                ind_tr = None if industry_id is None else np.asarray(industry_id)[tr_idx]
+                dec_tr = None if decision_at_ns is None else np.asarray(decision_at_ns, dtype=np.int64)[tr_idx]
+                dec_te = None if decision_at_ns is None else np.asarray(decision_at_ns, dtype=np.int64)[te_idx]
+                vm_tr = None if l2_pre60s_valid_mask is None else np.asarray(l2_pre60s_valid_mask)[tr_idx]
+                vm_te = None if l2_pre60s_valid_mask is None else np.asarray(l2_pre60s_valid_mask)[te_idx]
+                st = model.fit(
+                    X[tr_idx], y_resid_bp[tr_idx], feature_names,
+                    trigger_kind=tk[tr_idx],
+                    day_idx=d_arr[tr_idx],
+                    maturity_day_idx=m_arr[tr_idx],
+                    first_day_k=fd,
+                    decision_at_ns=dec_tr,
+                    l2_pre60s_valid_mask=vm_tr,
+                    industry_id=ind_tr,
+                )
+                pb, pbl = model.predict(
+                    X[te_idx], feature_names,
+                    trigger_kind=tk[te_idx],
+                    side=np.full(len(te_idx), "buy", dtype=object),
+                    decision_at_ns=dec_te,
+                    l2_pre60s_valid_mask=vm_te,
+                )
+                ps, psl = model.predict(
+                    X[te_idx], feature_names,
+                    trigger_kind=tk[te_idx],
+                    side=np.full(len(te_idx), "sell", dtype=object),
+                    decision_at_ns=dec_te,
+                    l2_pre60s_valid_mask=vm_te,
+                )
+                pred_buy[te_idx] = pb
+                pred_buy_lcb[te_idx] = pbl
+                pred_sell[te_idx] = ps
+                pred_sell_lcb[te_idx] = psl
+                evaluated_mask[te_idx] = True
+                f_rec[reg_tag] = st.fold_audit
+            fold_audits.append(f_rec)
+
+        return {
+            "firewall_audit": firewall_audit,
+            "dropped_unconfirmed_wakeup_count": dropped_unconf_wake,
+            "regime_label": regime_label,
+            "evaluated_mask": evaluated_mask,
+            "resid_edge_buy_bp": pred_buy,
+            "resid_edge_buy_lcb_bp": pred_buy_lcb,
+            "resid_edge_sell_bp": pred_sell,
+            "resid_edge_sell_lcb_bp": pred_sell_lcb,
+            "fold_audits": fold_audits,
+        }

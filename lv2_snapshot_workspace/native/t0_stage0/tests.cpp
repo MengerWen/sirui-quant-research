@@ -633,6 +633,107 @@ void cutoff_l2_contract() {
     require(std::memcmp(&l2_rows[1], &l2_rows_fut[1], sizeof(CutoffL2Row)) == 0,
             "Phase 2 cutoff L2 future truncation bit-identity");
 }
+
+void xshg_cutoff_l2_contract() {
+    // 1. SQL contract & board-isolated pagination width for XSHG.main (60*) and XSHG.star (688*).
+    std::array<Stock, 2> xshg_pool{
+        Stock{"600001", "XSHG.main", 1500, 11 * scale, 9 * scale, false},
+        Stock{"688001", "XSHG.star", 1200, 120 * scale, 80 * scale, false},
+    };
+    const auto q_ord = spec(day, "cutoff_order", xshg_pool,
+                            static_cast<int>(decision_cutoffs.front() / sec) - 75,
+                            static_cast<int>(decision_cutoffs.back() / sec)).dump();
+    int rc = 1;
+    const std::string sql_ord = doris_select(q_ord.data(), q_ord.size(), &rc);
+    require(!rc && sql_ord.find("FROM `order`") != std::string::npos &&
+            sql_ord.find("ord_type") != std::string::npos &&
+            sql_ord.find("CASE WHEN") != std::string::npos &&
+            sql_ord.find(" OR ") == std::string::npos &&
+            sql_ord.find("ORDER BY") == std::string::npos &&
+            sql_ord.find(" IN ") == std::string::npos,
+            "XSHG cutoff_order SQL uses CASE filter with zero OR/ORDER BY/IN");
+    require(width(xshg_pool, "cutoff_order") == 1,
+            "XSHG cutoff_order width must never mix 60* and 688* in one code range");
+
+    // 2. Full causal & feature contract on BOTH XSHG.main (600001) and XSHG.star (688001).
+    const I t_cut = decision_cutoffs[1]; // 09:35:00
+    for (std::size_t idx = 0; idx < xshg_pool.size(); ++idx) {
+        const Stock& s = xshg_pool[idx];
+        std::vector<CutoffL2Event> orders, trades, cancels;
+
+        // Resting pure-limit BUY placed inside [c-75s, c-60s), canceled at c-59s -> age 13s (>=10s).
+        orders.push_back(CutoffL2Event{t_cut - 72 * sec, t_cut - 72 * sec + 5 * ms, 1, 100, 0, 10 * scale, 6000, Kind::order, 0, 'L'});
+        cancels.push_back(CutoffL2Event{t_cut - 59 * sec, t_cut - 59 * sec + 5 * ms, 1, 100, 0, missing, 6000, Kind::cancel, 0, 'L'});
+
+        // Pure-limit BUY spoof (<1s unfilled cancel).
+        orders.push_back(CutoffL2Event{t_cut - 30 * sec, t_cut - 30 * sec + 5 * ms, 2, 100, 0, 10 * scale, 7000, Kind::order, 0, 'L'});
+        cancels.push_back(CutoffL2Event{t_cut - 30 * sec + 250 * ms, t_cut - 30 * sec + 260 * ms, 2, 100, 0, missing, 7000, Kind::cancel, 0, 'L'});
+
+        // FAK partial-fill residual cancel (<1s after trade) -> MUST be stripped from spoof count.
+        orders.push_back(CutoffL2Event{t_cut - 15 * sec, t_cut - 15 * sec + 5 * ms, 1, 300, 0, 10 * scale, 10000, Kind::order, 0, 'L'});
+        trades.push_back(CutoffL2Event{t_cut - 15 * sec + 1 * ms, t_cut - 15 * sec + 6 * ms, 1, 300, 50, 10 * scale, 4000, Kind::trade, 0, 'L'});
+        cancels.push_back(CutoffL2Event{t_cut - 15 * sec + 5 * ms, t_cut - 15 * sec + 10 * ms, 1, 300, 0, missing, 6000, Kind::cancel, 0, 'L'});
+
+        // Pre-window resting SELL cancel (age > 15s).
+        cancels.push_back(CutoffL2Event{t_cut - 10 * sec, t_cut - 10 * sec + 5 * ms, 1, 9, 0, missing, 18000, Kind::cancel, 1, 'L'});
+
+        // Multi-level aggressive BUY sweep.
+        trades.push_back(CutoffL2Event{t_cut - 8 * sec, t_cut - 8 * sec + 5 * ms, 1, 500, 60, 10 * scale, 3000, Kind::trade, 0, 'L'});
+        trades.push_back(CutoffL2Event{t_cut - 8 * sec + 1 * ms, t_cut - 8 * sec + 6 * ms, 1, 500, 61, 10020000, 3000, Kind::trade, 0, 'L'});
+
+        // Late-arriving event (r > t_cut) -> MUST be dropped.
+        orders.push_back(CutoffL2Event{t_cut - 1 * sec, t_cut + 20 * ms, 1, 999, 0, 10 * scale, 999999, Kind::order, 1, 'L'});
+
+        std::vector<CutoffL2Row> rows;
+        CutoffL2Diag diag{};
+        extract_stock_cutoff_l2(s, static_cast<std::uint32_t>(idx), false, orders, trades, cancels, rows, diag);
+        require(rows.size() == n_decision_cutoffs, "XSHG emits 18 cutoff_l2 rows");
+        require(diag.r_late_dropped == 1, "XSHG late received_time dropped");
+        require(diag.non_limit_orders_stripped == 0, "XSHG normalized 'L' orders retained");
+        require(diag.fak_or_market_cancels_stripped == 1, "XSHG FAK partial-trade cancel stripped");
+        require(diag.matched_limit_cancels == 3, "XSHG matched_limit_cancels exact");
+        require(diag.lt1s_limit_spoof_cancels == 1, "XSHG pure-limit <1s spoof cancel exact");
+        require(diag.matched_gt10s_cancels == 1, "XSHG [c-75s, c-60s) >=10s cancel exact");
+        require(diag.prewindow_gt15s_cancels == 1, "XSHG pre-window >15s cancel exact");
+        require(diag.active_sweeps_count == 1, "XSHG multi-level aggressive sweep exact");
+        require(rows[1].valid_mask == 1 && rows[1].max_l2_available_at_ns <= t_cut,
+                "XSHG causal slot 1 valid");
+        require(rows[0].valid_mask == 0 && std::isnan(rows[0].l2_pre60s_parent_order_net_buy_ratio),
+                "XSHG empty slot 0 emits valid_mask=0/NaN");
+
+        // Future truncation bit-identity.
+        auto ord_fut = orders;
+        ord_fut.push_back(CutoffL2Event{decision_cutoffs[2] - 10 * sec, decision_cutoffs[2] - 10 * sec + 5 * ms,
+                                        1, 777, 0, 10 * scale, 500000, Kind::order, 1, 'L'});
+        std::vector<CutoffL2Row> rows_fut;
+        CutoffL2Diag diag_fut{};
+        extract_stock_cutoff_l2(s, static_cast<std::uint32_t>(idx), false, ord_fut, trades, cancels, rows_fut, diag_fut);
+        require(std::memcmp(&rows[1], &rows_fut[1], sizeof(CutoffL2Row)) == 0,
+                "XSHG cutoff L2 future truncation bit-identity");
+
+        // Halted stock emits all valid_mask=0 and NaN.
+        std::vector<CutoffL2Row> rows_h;
+        CutoffL2Diag diag_h{};
+        extract_stock_cutoff_l2(s, static_cast<std::uint32_t>(idx), true, orders, trades, cancels, rows_h, diag_h);
+        require(diag_h.valid_slot_rows == 0 && diag_h.empty_slot_rows == n_decision_cutoffs &&
+                rows_h[1].valid_mask == 0 && std::isnan(rows_h[1].l2_pre60s_parent_order_net_buy_ratio),
+                "XSHG halted stock emits empty NaN rows");
+    }
+
+    // 3. Unsupported XSHG codes (CDR 689009 and ETF 510300) must be rejected immediately.
+    rejects([&] {
+        std::vector<CutoffL2Row> out;
+        CutoffL2Diag dg{};
+        extract_stock_cutoff_l2(Stock{"689009", "XSHG.star", 10, 50 * scale, 30 * scale, false},
+                                0, false, {}, {}, {}, out, dg);
+    });
+    rejects([&] {
+        std::vector<CutoffL2Row> out;
+        CutoffL2Diag dg{};
+        extract_stock_cutoff_l2(Stock{"510300", "XSHG.etf", 10, 5 * scale, 4 * scale, false},
+                                0, false, {}, {}, {}, out, dg);
+    });
+}
 }
 int main() {
     time_contract();
@@ -641,5 +742,6 @@ int main() {
     reader_contract();
     panel_contract();
     cutoff_l2_contract();
-    std::cout<<"clock, book (1000 random ladders), SSE, gateway, fullday panel v2 and cutoff L2 contracts passed\n";
+    xshg_cutoff_l2_contract();
+    std::cout<<"clock, book (1000 random ladders), SSE, gateway, fullday panel v2 and cutoff L2 (XSHE+XSHG) contracts passed\n";
 }
