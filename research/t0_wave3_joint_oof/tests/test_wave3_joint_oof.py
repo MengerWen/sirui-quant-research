@@ -1030,3 +1030,144 @@ def test_99_market_drift_liang_zeger_leverage_se() -> None:
     se_ext = float(pr.mkt_drift_se_bp[1])
     assert 4.0 <= se_calm <= 14.0, f"expected calm SE ~8bp, got {se_calm:.2f}"
     assert se_ext > 2.0 * se_calm, f"expected extreme leverage SE > 2x calm, got {se_ext:.2f} vs {se_calm:.2f}"
+
+
+def test_100_zerocopy_row_indices_inplace_std_and_external_shm_parity() -> None:
+    """零冗余拷贝 row_indices、inplace 标准化、predict_both_sides 与外部 SharedMemory (1/2/4 workers) 等价性。"""
+    from multiprocessing import shared_memory
+    from research.t0_wave3_synth.split_regime_lgbm import (
+        SplitRegimeSynthPipeline,
+        _SharedArrayPool,
+        build_default_feature_registry,
+    )
+
+    rng = np.random.default_rng(20261231)
+    n_days, rows_per_day = 28, 36
+    n = n_days * rows_per_day
+    day_idx = np.repeat(np.arange(n_days, dtype=np.int64), rows_per_day)
+    tk = np.where((day_idx % 2 == 0) & (np.arange(n) % 6 >= 4), 1, 0).astype(np.uint8)
+    dec_ns = np.where(np.arange(n) % 3 == 0, 34_200_000_000_000, 34_600_000_000_000).astype(np.int64)
+    fnames = (
+        "snap_l10_imb",
+        "snap_flow_signed_15s",
+        "l2_pre60s_parent_order_net_buy_ratio",
+        "w3_d130_auction_imb_rev_0925",
+    )
+    X = rng.normal(size=(n, len(fnames))).astype(np.float32)
+    X[::13, 2] = np.nan
+    X[::17, 1] = np.inf
+    l2_vm = np.where(np.isfinite(X[:, 2]), 1.0, 0.0).astype(np.float32)
+    y = (
+        18.0 * np.nan_to_num(X[:, 0], nan=0.0, posinf=0.0, neginf=0.0)
+        + 10.0 * np.nan_to_num(X[:, 1], nan=0.0, posinf=0.0, neginf=0.0)
+        + rng.normal(0.0, 5.0, size=n)
+    ).astype(np.float64)
+    y[5] = np.nan
+    reg = build_default_feature_registry()
+
+    # 1) CausalRollingStandardizer.transform(inplace=True) 原地无拷贝且逐位等价
+    tr_ok = (day_idx < 20) & np.isfinite(y)
+    std = CausalRollingStandardizer(preserve_nan=True).fit(
+        X[tr_ok], fnames, day_idx=day_idx[tr_ok], maturity_day_idx=day_idx[tr_ok], first_day_k=21, purge_days=1,
+    )
+    X_copy_a = X[:200].copy()
+    X_copy_b = X[:200].copy()
+    z_out = std.transform(X_copy_a, fnames, inplace=False)
+    z_in = std.transform(X_copy_b, fnames, inplace=True)
+    assert np.shares_memory(z_in, X_copy_b)
+    assert not np.shares_memory(z_out, X_copy_a)
+    assert np.array_equal(z_out, z_in, equal_nan=True)
+
+    # 2) Grid18Model.fit(row_indices=...) + predict_both_sides 匹配旧路径 (< 1e-12)
+    # 同时覆盖 l2_pre60s_valid_mask 独立传入与解锁硬闸、非有限 y
+    tr_idx = np.flatnonzero((day_idx < 22) & (tk == 0))
+    te_idx = np.flatnonzero((day_idx >= 23) & (tk == 0))
+    m_leg = Grid18Model(
+        registry=reg, purge_days=1, num_boost_round=35, early_stopping_rounds=12,
+        pava_min_history=25, num_threads=2, seed=20261231,
+    )
+    m_zc = Grid18Model(
+        registry=reg, purge_days=1, num_boost_round=35, early_stopping_rounds=12,
+        pava_min_history=25, num_threads=2, seed=20261231,
+    )
+    st_leg = m_leg.fit(
+        X[tr_idx], y[tr_idx], fnames, trigger_kind=tk[tr_idx],
+        day_idx=day_idx[tr_idx], maturity_day_idx=day_idx[tr_idx],
+        first_day_k=23, decision_at_ns=dec_ns[tr_idx], l2_pre60s_valid_mask=l2_vm[tr_idx],
+    )
+    st_zc = m_zc.fit(
+        X, y[tr_idx], fnames, trigger_kind=tk[tr_idx],
+        day_idx=day_idx[tr_idx], maturity_day_idx=day_idx[tr_idx],
+        first_day_k=23, decision_at_ns=dec_ns[tr_idx], l2_pre60s_valid_mask=l2_vm[tr_idx],
+        row_indices=tr_idx, loco_num_threads=1,
+    )
+    assert st_leg.admitted_cols == st_zc.admitted_cols
+    assert st_leg.fold_audit["unlock_gate_masked_counts"] == st_zc.fold_audit["unlock_gate_masked_counts"]
+    assert st_leg.fold_audit["has_l2_pre60s_valid_mask"] == st_zc.fold_audit["has_l2_pre60s_valid_mask"]
+
+    pb_leg, pbl_leg = m_leg.predict(
+        X[te_idx], fnames, trigger_kind=tk[te_idx],
+        side=np.full(len(te_idx), "buy", dtype=object),
+        decision_at_ns=dec_ns[te_idx], l2_pre60s_valid_mask=l2_vm[te_idx],
+    )
+    ps_leg, psl_leg = m_leg.predict(
+        X[te_idx], fnames, trigger_kind=tk[te_idx],
+        side=np.full(len(te_idx), "sell", dtype=object),
+        decision_at_ns=dec_ns[te_idx], l2_pre60s_valid_mask=l2_vm[te_idx],
+    )
+    pb_zc, pbl_zc, ps_zc, psl_zc = m_zc.predict_both_sides(
+        X, fnames, trigger_kind=tk[te_idx],
+        decision_at_ns=dec_ns[te_idx], l2_pre60s_valid_mask=l2_vm[te_idx],
+        row_indices=te_idx,
+    )
+    for nm, a, b in (
+        ("pb", pb_leg, pb_zc),
+        ("pbl", pbl_leg, pbl_zc),
+        ("ps", ps_leg, ps_zc),
+        ("psl", psl_leg, psl_zc),
+    ):
+        assert float(np.max(np.abs(a - b))) < 1e-12, f"{nm} parity diff={np.max(np.abs(a - b)):.3e}"
+
+    # 3) 外部共享 x_shm_spec + x_row_map 下 workers=1/2/4（含交错调度与 loco_num_threads=1）严格一致
+    keep = np.flatnonzero(np.isfinite(y))
+    dates_sub = np.asarray([f"2024-05-{int(d)+1:02d}" for d in day_idx[keep]], dtype=object)
+    cw_sub = tk[keep] != 0
+    empty_X = np.empty((0, len(fnames)), dtype=np.float32)
+
+    r1 = SplitRegimeSynthPipeline(
+        registry=reg, phase1_warmup_only=True, num_boost_round=35, early_stopping_rounds=12,
+        pava_min_history=25, workers=1, threads_per_worker=1, seed=20261231,
+    ).fit_predict_expanding_folds(
+        X=X, y_resid_bp=y[keep], feature_names=fnames, dates=dates_sub,
+        day_idx=day_idx[keep], maturity_day_idx=day_idx[keep], trigger_kind=tk[keep],
+        confirmed_wakeup_mask=cw_sub, fold_first_day_indices=[18, 22, 25],
+        decision_at_ns=dec_ns[keep], l2_pre60s_valid_mask=l2_vm[keep], x_row_map=keep,
+    )
+    with _SharedArrayPool() as ext_pool:
+        x_spec = ext_pool.put("X", X)
+        for w, tpw, expect_loco_t in ((2, 2, 2), (4, 2, 1)):
+            shm_seen: list[str] = []
+            rw = SplitRegimeSynthPipeline(
+                registry=reg, phase1_warmup_only=True, num_boost_round=35, early_stopping_rounds=12,
+                pava_min_history=25, workers=w, threads_per_worker=tpw, seed=20261231,
+            ).fit_predict_expanding_folds(
+                X=empty_X, y_resid_bp=y[keep], feature_names=fnames, dates=dates_sub,
+                day_idx=day_idx[keep], maturity_day_idx=day_idx[keep], trigger_kind=tk[keep],
+                confirmed_wakeup_mask=cw_sub, fold_first_day_indices=[18, 22, 25],
+                decision_at_ns=dec_ns[keep], l2_pre60s_valid_mask=l2_vm[keep],
+                x_shm_spec=x_spec, x_row_map=keep, _shm_names_sink=shm_seen,
+            )
+            assert rw["parallel_audit"]["external_x_shm_reused"] is True
+            assert rw["parallel_audit"]["schedule_policy"] == "interleaved_heavy_light"
+            assert rw["parallel_audit"]["loco_num_threads"] == expect_loco_t
+            assert np.array_equal(r1["evaluated_mask"], rw["evaluated_mask"])
+            ev = r1["evaluated_mask"]
+            assert int(np.count_nonzero(ev)) > 0
+            for k in ("resid_edge_buy_bp", "resid_edge_buy_lcb_bp", "resid_edge_sell_bp", "resid_edge_sell_lcb_bp"):
+                diff = float(np.max(np.abs(r1[k][ev] - rw[k][ev])))
+                assert diff < 1e-12, f"w={w} tpw={tpw} {k} diff={diff:.3e}"
+            for nm in shm_seen:
+                with pytest.raises(FileNotFoundError):
+                    shared_memory.SharedMemory(name=nm)
+    with pytest.raises(FileNotFoundError):
+        shared_memory.SharedMemory(name=x_spec[0])

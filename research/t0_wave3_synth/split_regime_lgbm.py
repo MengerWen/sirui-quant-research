@@ -27,7 +27,8 @@ from multiprocessing import shared_memory
 import os
 from pathlib import Path
 import sys
-from typing import Any, Mapping, Sequence
+import time
+from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
 
@@ -1071,12 +1072,15 @@ class CausalRollingStandardizer:
         self,
         X: np.ndarray,
         feature_names: Sequence[str] | None = None,
+        *,
+        inplace: bool = False,
     ) -> np.ndarray:
         if not self.feature_names:
             raise RuntimeError("CausalRollingStandardizer 尚未 fit")
         X_raw = np.asarray(X)
         if X_raw.ndim != 2:
             raise ValueError(f"X 必须为二维矩阵，当前 ndim={X_raw.ndim}")
+        needs_reindex = False
         X_arr = X_raw
         if feature_names is not None and tuple(feature_names) != self.feature_names:
             name_to_pos = {n: i for i, n in enumerate(feature_names)}
@@ -1084,12 +1088,19 @@ class CausalRollingStandardizer:
             if missing:
                 raise KeyError(f"transform 缺少已拟合列: {missing}")
             X_arr = X_raw[:, [name_to_pos[n] for n in self.feature_names]]
+            needs_reindex = True
         elif X_raw.shape[1] != len(self.feature_names):
             raise ValueError(f"transform 列数不匹配: {X_raw.shape[1]} != {len(self.feature_names)}")
 
         n, p = X_arr.shape
         out_dt = np.float32 if X_raw.dtype == np.float32 else np.float64
-        out = np.empty((n, p), dtype=out_dt)
+        can_inplace = bool(
+            inplace
+            and not needs_reindex
+            and X_raw.flags.writeable
+            and X_raw.dtype == out_dt
+        )
+        out = X_raw if can_inplace else np.empty((n, p), dtype=out_dt)
         if n == 0 or p == 0:
             return out
         lo_c = out_dt(-self.clip_z)
@@ -1100,13 +1111,22 @@ class CausalRollingStandardizer:
         chunk = 262_144
         for start in range(0, n, chunk):
             end = min(n, start + chunk)
-            blk = np.asarray(X_arr[start:end], dtype=out_dt)
-            fin = np.isfinite(blk)
-            res = (blk - med_arr[None, :]) * inv_sd_arr[None, :]
-            np.clip(res, lo_c, hi_c, out=res)
-            if not np.all(fin):
-                res[~fin] = fill_val
-            out[start:end] = res
+            if can_inplace:
+                blk = out[start:end]
+                fin = np.isfinite(blk)
+                np.subtract(blk, med_arr[None, :], out=blk)
+                np.multiply(blk, inv_sd_arr[None, :], out=blk)
+                np.clip(blk, lo_c, hi_c, out=blk)
+                if not np.all(fin):
+                    blk[~fin] = fill_val
+            else:
+                blk = np.asarray(X_arr[start:end], dtype=out_dt)
+                fin = np.isfinite(blk)
+                res = (blk - med_arr[None, :]) * inv_sd_arr[None, :]
+                np.clip(res, lo_c, hi_c, out=res)
+                if not np.all(fin):
+                    res[~fin] = fill_val
+                out[start:end] = res
         return out
 
     def fit_transform(
@@ -1461,9 +1481,178 @@ def _paired_mse_gain_se_z(
     return gain, se, float(z)
 
 
+def _extract_masked_submatrix(
+    X_src: np.ndarray,
+    row_idx: np.ndarray,
+    col_idx: Sequence[int],
+    col_names: Sequence[str],
+    *,
+    regime_name: str,
+    registry: FeaturePluginRegistry,
+    decision_at_ns: np.ndarray | None = None,
+    l2_pre60s_valid_mask: np.ndarray | None = None,
+    chunk_rows: int = 262_144,
+) -> np.ndarray:
+    """从只读大矩阵按行/列单次拷贝出连续可写子矩阵，并就地施加 L2 有效掩码与 unlock_ns 硬闸。"""
+    in_dt = np.float32 if X_src.dtype == np.float32 else np.float64
+    r_idx = np.asarray(row_idx, dtype=np.int64)
+    n_rows = int(len(r_idx))
+    n_cols = int(len(col_idx))
+    out = np.empty((n_rows, n_cols), dtype=in_dt)
+    if n_rows == 0 or n_cols == 0:
+        return out
+
+    real_pos = [j for j, c in enumerate(col_idx) if int(c) >= 0]
+    real_cols = np.asarray([int(col_idx[j]) for j in real_pos], dtype=np.int64)
+    real_pos_arr = np.asarray(real_pos, dtype=np.int64)
+    sent_pos = [j for j, c in enumerate(col_idx) if int(c) < 0]
+
+    use_l2_vm = l2_pre60s_valid_mask is not None and regime_name == "grid18"
+    mask_f: np.ndarray | None = None
+    l2_data_pos: list[int] = []
+    vm_col_pos: list[int] = []
+    if use_l2_vm:
+        mask_raw = np.asarray(l2_pre60s_valid_mask)
+        if mask_raw.ndim != 1 or len(mask_raw) != n_rows:
+            raise ValueError("l2_pre60s_valid_mask 必须与 row_idx 行数一致")
+        mask_f = (np.nan_to_num(mask_raw.astype(np.float64), nan=0.0) != 0.0).astype(in_dt)
+        for j, nm in enumerate(col_names):
+            if nm == L2_PRE60S_VALID_MASK_COL:
+                vm_col_pos.append(j)
+            elif nm.startswith(CUTOFF_L2_PREFIX):
+                l2_data_pos.append(j)
+
+    dec_arr: np.ndarray | None = None
+    unlock_pairs: list[tuple[int, int]] = []
+    if decision_at_ns is not None:
+        dec_arr = np.asarray(decision_at_ns, dtype=np.int64)
+        if dec_arr.ndim != 1 or len(dec_arr) != n_rows:
+            raise ValueError("decision_at_ns 必须与 row_idx 行数一致的一维整数数组")
+        for j, nm in enumerate(col_names):
+            u_ns = int(registry.unlock_clock_of(nm))
+            if u_ns > 0:
+                unlock_pairs.append((j, u_ns))
+
+    step = max(16_384, int(chunk_rows))
+    all_real = len(real_cols) == n_cols
+    for s in range(0, n_rows, step):
+        e = min(n_rows, s + step)
+        r_part = r_idx[s:e]
+        blk = out[s:e]
+        if len(real_cols) > 0:
+            sub = X_src[r_part]
+            if all_real:
+                blk[...] = sub[:, real_cols]
+            else:
+                blk[:, real_pos_arr] = sub[:, real_cols]
+            del sub
+        if mask_f is not None:
+            m_chunk = mask_f[s:e]
+            for j_s in sent_pos:
+                blk[:, j_s] = m_chunk
+            for j_vm in vm_col_pos:
+                blk[:, j_vm] = m_chunk
+            if l2_data_pos:
+                inv_m = m_chunk == 0.0
+                if np.any(inv_m):
+                    for j_l2 in l2_data_pos:
+                        blk[inv_m, j_l2] = np.nan
+        if dec_arr is not None and unlock_pairs:
+            d_chunk = dec_arr[s:e]
+            for j_u, u_ns in unlock_pairs:
+                lk = d_chunk < u_ns
+                if np.any(lk):
+                    blk[lk, j_u] = np.nan
+    return out
+
+
+def _compute_chunked_cov_std_and_unlock_counts(
+    X_src: np.ndarray,
+    row_idx: np.ndarray,
+    col_idx: Sequence[int],
+    col_names: Sequence[str],
+    all_names_prep: Sequence[str],
+    *,
+    regime_name: str,
+    registry: FeaturePluginRegistry,
+    decision_at_ns: np.ndarray | None = None,
+    l2_pre60s_valid_mask: np.ndarray | None = None,
+    chunk_rows: int = 262_144,
+) -> tuple[np.ndarray, np.ndarray, dict[str, int]]:
+    """分块单遍（Chan 并行方差）计算每列有限覆盖率、标准差与全列 unlock_ns 掩蔽计数（<120MB）。"""
+    masked_counts: dict[str, int] = {}
+    if decision_at_ns is not None:
+        dec_full = np.asarray(decision_at_ns, dtype=np.int64)
+        for nm in all_names_prep:
+            u_ns = int(registry.unlock_clock_of(nm))
+            if u_ns > 0:
+                cnt_lk = int(np.count_nonzero(dec_full < u_ns))
+                if cnt_lk > 0:
+                    masked_counts[nm] = cnt_lk
+
+    r_idx = np.asarray(row_idx, dtype=np.int64)
+    n_rows = int(len(r_idx))
+    p = int(len(col_idx))
+    if n_rows == 0 or p == 0:
+        return np.zeros(p, dtype=np.float64), np.zeros(p, dtype=np.float64), masked_counts
+
+    cnt = np.zeros(p, dtype=np.int64)
+    mean = np.zeros(p, dtype=np.float64)
+    m2 = np.zeros(p, dtype=np.float64)
+    step = max(16_384, int(chunk_rows))
+    for s in range(0, n_rows, step):
+        e = min(n_rows, s + step)
+        dec_c = None if decision_at_ns is None else decision_at_ns[s:e]
+        vm_c = None if l2_pre60s_valid_mask is None else l2_pre60s_valid_mask[s:e]
+        blk = _extract_masked_submatrix(
+            X_src,
+            r_idx[s:e],
+            col_idx,
+            col_names,
+            regime_name=regime_name,
+            registry=registry,
+            decision_at_ns=dec_c,
+            l2_pre60s_valid_mask=vm_c,
+            chunk_rows=step,
+        )
+        b64 = blk.astype(np.float64, copy=False)
+        del blk
+        fin_b = np.isfinite(b64)
+        cnt_b = np.sum(fin_b, axis=0, dtype=np.int64)
+        if not np.any(cnt_b > 0):
+            continue
+        sum_b = np.sum(np.where(fin_b, b64, 0.0), axis=0, dtype=np.float64)
+        mean_b = np.divide(sum_b, np.maximum(cnt_b, 1))
+        diff_b = b64 - mean_b[None, :]
+        diff_b[~fin_b] = 0.0
+        m2_b = np.sum(diff_b * diff_b, axis=0, dtype=np.float64)
+        del b64, fin_b, diff_b
+
+        new_cnt = cnt + cnt_b
+        safe_new = np.maximum(new_cnt, 1).astype(np.float64)
+        delta = mean_b - mean
+        has_b = cnt_b > 0
+        ratio_b = np.where(has_b, cnt_b.astype(np.float64) / safe_new, 0.0)
+        mean = np.where(has_b, mean + delta * ratio_b, mean)
+        m2 = np.where(
+            has_b,
+            m2 + m2_b + (delta * delta) * cnt.astype(np.float64) * ratio_b,
+            m2,
+        )
+        cnt = new_cnt
+
+    fin_frac = cnt.astype(np.float64) / float(n_rows)
+    col_std = np.where(
+        cnt > 0,
+        np.sqrt(np.maximum(m2 / np.maximum(cnt, 1).astype(np.float64), 0.0)),
+        0.0,
+    )
+    return fin_frac, col_std, masked_counts
+
+
 def admit_features_mature_fold(
     *,
-    X: np.ndarray,
+    X: np.ndarray | None,
     y: np.ndarray,
     feature_names: Sequence[str],
     day_idx: np.ndarray,
@@ -1485,10 +1674,13 @@ def admit_features_mature_fold(
     val_frac: float = 0.25,
     num_boost_round: int = 60,
     num_threads: int = 1,
+    loco_num_threads: int | None = None,
     seed: int = 20261223,
     min_coverage: float = 0.05,
     loco_max_core_rows: int | None = None,
     loco_max_val_rows: int | None = None,
+    row_extractor: Callable[[np.ndarray, Sequence[int]], np.ndarray] | None = None,
+    precomputed_cov_std: tuple[np.ndarray, np.ndarray] | None = None,
 ) -> tuple[list[int], list[str], dict[str, Any]]:
     """P9：在严格 < first_day_k - purge_days 成熟历史上完成：
     (1) 时间序列内部切分 D_core / D_val（含 purge 隔离），fit 忽略 NaN 且保留原生 NaN；
@@ -1499,9 +1691,16 @@ def admit_features_mature_fold(
     import lightgbm as lgb
 
     eff_max_corr = _resolve_intra_corr_threshold(max_intra_corr, max_family_corr)
+    eff_loco_threads = (
+        int(num_threads)
+        if loco_num_threads is None
+        else validate_core_budget(1, loco_num_threads)[1]
+    )
     names = [str(c) for c in feature_names]
     p = len(names)
-    X_arr = np.asarray(X)
+    use_extractor = row_extractor is not None and precomputed_cov_std is not None
+    if (row_extractor is None) != (precomputed_cov_std is None):
+        raise ValueError("row_extractor 与 precomputed_cov_std 必须同时提供或同时省略")
     y_arr = np.asarray(y, dtype=np.float64)
     d_arr = np.asarray(day_idx, dtype=np.int64)
     m_arr = np.asarray(maturity_day_idx, dtype=np.int64)
@@ -1511,16 +1710,32 @@ def admit_features_mature_fold(
         raise CausalLeakageError(
             f"折内准入泄漏：传入样本越过 first_day_k - purge_days ({strict_limit})"
         )
-    if X_arr.shape != (len(y_arr), p) or len(d_arr) != len(y_arr):
+    if len(d_arr) != len(y_arr) or len(m_arr) != len(y_arr):
         raise ValueError("admit_features_mature_fold 输入维度不匹配")
 
     fin_y = np.isfinite(y_arr)
-    if not np.all(fin_y):
-        X_arr, y_arr, d_arr, m_arr = X_arr[fin_y], y_arr[fin_y], d_arr[fin_y], m_arr[fin_y]
+    if use_extractor:
+        if not np.all(fin_y):
+            raise ValueError("precomputed_cov_std 仅支持已过滤非有限 y 的输入")
+        fin_frac_pre, col_std_pre = precomputed_cov_std  # type: ignore[misc]
+        if len(fin_frac_pre) != p or len(col_std_pre) != p:
+            raise ValueError("precomputed_cov_std 维度与 feature_names 不匹配")
+        X_arr = None
+    else:
+        if X is None:
+            raise ValueError("未提供 row_extractor 时必须传入 X")
+        X_arr = np.asarray(X)
+        if X_arr.shape != (len(y_arr), p):
+            raise ValueError("admit_features_mature_fold 输入维度不匹配")
+        if not np.all(fin_y):
+            X_arr, y_arr, d_arr, m_arr = X_arr[fin_y], y_arr[fin_y], d_arr[fin_y], m_arr[fin_y]
 
     n_tot = len(y_arr)
     if n_tot < 40 or p == 0:
-        keep_idx = [j for j in range(p) if n_tot > 0 and float(np.mean(np.isfinite(X_arr[:, j]))) >= min_coverage]
+        if use_extractor:
+            keep_idx = [j for j in range(p) if n_tot > 0 and float(fin_frac_pre[j]) >= min_coverage]
+        else:
+            keep_idx = [j for j in range(p) if n_tot > 0 and float(np.mean(np.isfinite(X_arr[:, j]))) >= min_coverage]  # type: ignore[index]
         return keep_idx, [names[j] for j in keep_idx], {
             "admission_method": "cluster_group_forward_val_and_tail_v3",
             "single_column_permutation_abolished": True,
@@ -1537,16 +1752,23 @@ def admit_features_mature_fold(
             "max_within_family_abs_corr": 0.0,
         }
 
-    # 覆盖率与非退化常数过滤（逐列转为 float64，避免整矩阵 2D float64 拷贝）
+    # 覆盖率与非退化常数过滤（优先使用分块单遍预计算统计量，避免 99 次跨列全矩阵扫描）
     active_cols: list[int] = []
     cov_dropped: list[str] = []
-    for j in range(p):
-        col = np.asarray(X_arr[:, j], dtype=np.float64)
-        fin = np.isfinite(col)
-        if float(np.mean(fin)) < min_coverage or float(np.std(col[fin])) <= 1e-10:
-            cov_dropped.append(names[j])
-        else:
-            active_cols.append(j)
+    if use_extractor:
+        for j in range(p):
+            if float(fin_frac_pre[j]) < min_coverage or float(col_std_pre[j]) <= 1e-10:
+                cov_dropped.append(names[j])
+            else:
+                active_cols.append(j)
+    else:
+        for j in range(p):
+            col = np.asarray(X_arr[:, j], dtype=np.float64)  # type: ignore[index]
+            fin = np.isfinite(col)
+            if float(np.mean(fin)) < min_coverage or float(np.std(col[fin])) <= 1e-10:
+                cov_dropped.append(names[j])
+            else:
+                active_cols.append(j)
     if not active_cols:
         return [], [], {
             "admission_method": "cluster_group_forward_val_and_tail_v3",
@@ -1618,8 +1840,12 @@ def admit_features_mature_fold(
 
     # 在 core 子样本上独立拟合标准化器（严格保留 NaN 语义）
     act_names = [names[j] for j in active_cols]
-    X_core_act = X_arr[core_idx][:, active_cols]
-    X_val_act = X_arr[val_idx][:, active_cols]
+    if use_extractor:
+        X_core_act = row_extractor(core_idx, active_cols)  # type: ignore[misc]
+        X_val_act = row_extractor(val_idx, active_cols)  # type: ignore[misc]
+    else:
+        X_core_act = X_arr[core_idx][:, active_cols]  # type: ignore[index]
+        X_val_act = X_arr[val_idx][:, active_cols]  # type: ignore[index]
     d_core = d_arr[core_idx]
     m_core = m_arr[core_idx]
     y_core = y_arr[core_idx]
@@ -1634,13 +1860,13 @@ def admit_features_mature_fold(
         first_day_k=core_limit,
         purge_days=0,
     )
-    Z_core = std_core.transform(X_core_act, act_names)
-    Z_val = std_core.transform(X_val_act, act_names)
+    Z_core = std_core.transform(X_core_act, act_names, inplace=use_extractor)
+    Z_val = std_core.transform(X_val_act, act_names, inplace=use_extractor)
     del X_core_act, X_val_act
 
-    # 快速浅层 LightGBM 排序分（LOCO 筛选专用 max_bin=63 提速；最终专模仍用 max_bin=255 全量行）
+    # 快速浅层 LightGBM 排序分（LOCO 筛选专用 max_bin=63 与 eff_loco_threads 消除小矩阵 OpenMP 抖动）
     p_screen = _make_lgb_params(
-        num_threads=num_threads,
+        num_threads=eff_loco_threads,
         seed=seed,
         n_samples=len(y_core),
         num_leaves=15,
@@ -1732,7 +1958,7 @@ def admit_features_mature_fold(
     # LOCO 留一簇消融固定 feature_fraction=1.0、bagging_fraction=1.0 与筛选专用 max_bin=63；
     # 排序筛选阶段（p_screen）与最终专模训练（RegimeLGBMModel.fit）保留 feature_fraction=0.75 与 max_bin=255。
     p_val = _make_lgb_params(
-        num_threads=num_threads,
+        num_threads=eff_loco_threads,
         seed=seed + 17,
         n_samples=len(y_core),
         num_leaves=15,
@@ -1746,7 +1972,7 @@ def admit_features_mature_fold(
     p_val["bagging_fraction"] = 1.0
     ds_val_fit = lgb.Dataset(Z_core_d, label=y_core, free_raw_data=True)
     bst_full = lgb.train(p_val, ds_val_fit, num_boost_round=n_val_round)
-    pred_full = bst_full.predict(Z_val_d, num_threads=max(1, int(num_threads))).astype(np.float64)
+    pred_full = bst_full.predict(Z_val_d, num_threads=eff_loco_threads).astype(np.float64)
     sq_full = (y_val - pred_full) ** 2
     mse_full, worst_sp_full, crash_full, sp_mses_full = _eval_val_metrics(pred_full)
     core_mean = float(np.mean(y_core))
@@ -1787,7 +2013,7 @@ def admit_features_mature_fold(
             else:
                 ds_wo = lgb.Dataset(Z_core_d[:, keep_wo], label=y_core, free_raw_data=True)
                 bst_wo = lgb.train(p_val, ds_wo, num_boost_round=n_val_round)
-                pred_wo = bst_wo.predict(Z_val_d[:, keep_wo], num_threads=max(1, int(num_threads))).astype(np.float64)
+                pred_wo = bst_wo.predict(Z_val_d[:, keep_wo], num_threads=eff_loco_threads).astype(np.float64)
             sq_wo = (y_val - pred_wo) ** 2
             mse_wo, worst_sp_wo, crash_wo, sp_mses_wo = _eval_val_metrics(pred_wo)
             overall_gain, overall_se, overall_dm_z = _paired_mse_gain_se_z(sq_wo, sq_full, d_val)
@@ -2195,6 +2421,8 @@ class RegimeLGBMModel:
         industry_id: np.ndarray | None = None,
         skip_admission: bool = False,
         force_features: Sequence[str] | None = None,
+        row_indices: np.ndarray | None = None,
+        loco_num_threads: int | None = None,
     ) -> RegimeModelState:
         import lightgbm as lgb
 
@@ -2202,63 +2430,192 @@ class RegimeLGBMModel:
         strict_limit = int(first_day_k) - self.purge_days
         d_arr = np.asarray(day_idx, dtype=np.int64)
         m_arr = np.asarray(maturity_day_idx, dtype=np.int64)
+        y_arr = np.asarray(y_bp, dtype=np.float64)
         if np.any(d_arr >= strict_limit) or np.any(m_arr >= strict_limit):
             raise CausalLeakageError(
                 f"{self.regime_name}.fit 泄漏：样本越过 first_day_k - purge_days ({strict_limit})"
             )
 
-        X_prep, names_prep, unlock_masked_counts, has_valid_mask = self._prepare_regime_inputs(
-            X, feature_names,
-            decision_at_ns=decision_at_ns,
-            l2_pre60s_valid_mask=l2_pre60s_valid_mask,
-        )
-        reg_col_idx, reg_col_names = self._resolve_regime_columns(names_prep, force_features)
-        if not reg_col_names:
-            raise ValueError(f"{self.regime_name} 物理列筛选后无可用特征")
-
-        # 物理切片：确认唤醒模型在此之后根本看不到 l2_pre60s_* 任何字节
-        X_reg = X_prep[:, reg_col_idx]
-        del X_prep
-        y_arr = np.asarray(y_bp, dtype=np.float64)
-
-        if skip_admission:
-            adm_local_idx = list(range(len(reg_col_names)))
-            adm_cols = list(reg_col_names)
-            adm_audit: dict[str, Any] = {
-                "skipped_admission": True,
-                "admission_method": "skipped",
-                "single_column_permutation_abolished": True,
-                "max_intra_corr_threshold": float(self.max_intra_corr),
-                "admitted_cols": adm_cols,
-                "strict_limit_day_idx": strict_limit,
-            }
-        else:
-            adm_local_idx, adm_cols, adm_audit = admit_features_mature_fold(
-                X=X_reg,
-                y=y_arr,
-                feature_names=reg_col_names,
-                day_idx=d_arr,
-                maturity_day_idx=m_arr,
-                first_day_k=first_day_k,
-                registry=self.registry,
-                purge_days=self.purge_days,
-                max_intra_corr=self.max_intra_corr,
-                cluster_corr_threshold=self.cluster_corr_threshold,
-                family_cluster_corr_threshold=self.family_cluster_corr_threshold,
-                feature_fraction=self.feature_fraction,
-                lambda_l2=self.lambda_l2,
-                num_boost_round=min(60, self.num_boost_round),
-                num_threads=self.num_threads,
-                seed=self.seed,
-                loco_max_core_rows=self.loco_max_core_rows,
-                loco_max_val_rows=self.loco_max_val_rows,
+        use_row_idx = row_indices is not None
+        r_idx_arr: np.ndarray | None = None
+        X_reg: np.ndarray | None = None
+        if use_row_idx:
+            X_src = np.asarray(X)
+            r_idx_arr = np.asarray(row_indices, dtype=np.int64)
+            if X_src.ndim != 2 or X_src.shape[1] != len(feature_names):
+                raise ValueError("X 与 feature_names 维度不匹配")
+            if r_idx_arr.ndim != 1 or len(r_idx_arr) != len(y_arr):
+                raise ValueError("row_indices 必须与 y_bp 行数一致")
+            names_prep = [str(c) for c in feature_names]
+            has_valid_mask = L2_PRE60S_VALID_MASK_COL in names_prep
+            name_to_orig_col: dict[str, int] = {nm: j for j, nm in enumerate(names_prep)}
+            if l2_pre60s_valid_mask is not None and self.regime_name == "grid18":
+                if not has_valid_mask:
+                    names_prep.append(L2_PRE60S_VALID_MASK_COL)
+                    name_to_orig_col[L2_PRE60S_VALID_MASK_COL] = -1
+                has_valid_mask = True
+            reg_col_names = (
+                list(force_features)
+                if force_features is not None
+                else self.registry.select_columns_for_regime(names_prep, self.regime_name)
             )
+            if force_features is not None:
+                for c in force_features:
+                    if self.regime_name == "confirmed_wakeup" and (
+                        c.startswith(CUTOFF_L2_PREFIX)
+                        or (self.registry.get(c) is not None and self.registry.get(c).is_cutoff_l2)  # type: ignore[union-attr]
+                    ):
+                        raise ValueError(f"ConfirmedWakeupModel 严禁传入截点 L2 列: {c!r}")
+            reg_col_idx = [name_to_orig_col[c] for c in reg_col_names]
+            if not reg_col_names:
+                raise ValueError(f"{self.regime_name} 物理列筛选后无可用特征")
+
+            fin_y = np.isfinite(y_arr)
+            if np.all(fin_y):
+                r_fin, y_fin, d_fin, m_fin = r_idx_arr, y_arr, d_arr, m_arr
+                dec_fin = None if decision_at_ns is None else np.asarray(decision_at_ns, dtype=np.int64)
+                vm_fin = None if l2_pre60s_valid_mask is None else np.asarray(l2_pre60s_valid_mask)
+            else:
+                r_fin, y_fin, d_fin, m_fin = r_idx_arr[fin_y], y_arr[fin_y], d_arr[fin_y], m_arr[fin_y]
+                dec_fin = None if decision_at_ns is None else np.asarray(decision_at_ns, dtype=np.int64)[fin_y]
+                vm_fin = None if l2_pre60s_valid_mask is None else np.asarray(l2_pre60s_valid_mask)[fin_y]
+
+            fin_frac_pre, col_std_pre, unlock_masked_counts = _compute_chunked_cov_std_and_unlock_counts(
+                X_src,
+                r_fin,
+                reg_col_idx,
+                reg_col_names,
+                names_prep,
+                regime_name=self.regime_name,
+                registry=self.registry,
+                decision_at_ns=dec_fin,
+                l2_pre60s_valid_mask=vm_fin,
+            )
+            if not np.all(fin_y) and decision_at_ns is not None:
+                dec_full_tmp = np.asarray(decision_at_ns, dtype=np.int64)
+                unlock_masked_counts = {}
+                for nm in names_prep:
+                    u_ns = int(self.registry.unlock_clock_of(nm))
+                    if u_ns > 0:
+                        cnt_lk = int(np.count_nonzero(dec_full_tmp < u_ns))
+                        if cnt_lk > 0:
+                            unlock_masked_counts[nm] = cnt_lk
+
+            def _extract_fin(sub_pos: np.ndarray, local_cols: Sequence[int]) -> np.ndarray:
+                sel_c = [reg_col_idx[k] for k in local_cols]
+                sel_n = [reg_col_names[k] for k in local_cols]
+                return _extract_masked_submatrix(
+                    X_src,
+                    r_fin[sub_pos],
+                    sel_c,
+                    sel_n,
+                    regime_name=self.regime_name,
+                    registry=self.registry,
+                    decision_at_ns=(None if dec_fin is None else dec_fin[sub_pos]),
+                    l2_pre60s_valid_mask=(None if vm_fin is None else vm_fin[sub_pos]),
+                )
+
+            if skip_admission:
+                adm_local_idx = list(range(len(reg_col_names)))
+                adm_cols = list(reg_col_names)
+                adm_audit = {
+                    "skipped_admission": True,
+                    "admission_method": "skipped",
+                    "single_column_permutation_abolished": True,
+                    "max_intra_corr_threshold": float(self.max_intra_corr),
+                    "admitted_cols": adm_cols,
+                    "strict_limit_day_idx": strict_limit,
+                }
+            else:
+                adm_local_idx, adm_cols, adm_audit = admit_features_mature_fold(
+                    X=None,
+                    y=y_fin,
+                    feature_names=reg_col_names,
+                    day_idx=d_fin,
+                    maturity_day_idx=m_fin,
+                    first_day_k=first_day_k,
+                    registry=self.registry,
+                    purge_days=self.purge_days,
+                    max_intra_corr=self.max_intra_corr,
+                    cluster_corr_threshold=self.cluster_corr_threshold,
+                    family_cluster_corr_threshold=self.family_cluster_corr_threshold,
+                    feature_fraction=self.feature_fraction,
+                    lambda_l2=self.lambda_l2,
+                    num_boost_round=min(60, self.num_boost_round),
+                    num_threads=self.num_threads,
+                    loco_num_threads=loco_num_threads,
+                    seed=self.seed,
+                    loco_max_core_rows=self.loco_max_core_rows,
+                    loco_max_val_rows=self.loco_max_val_rows,
+                    row_extractor=_extract_fin,
+                    precomputed_cov_std=(fin_frac_pre, col_std_pre),
+                )
+        else:
+            X_prep, names_prep, unlock_masked_counts, has_valid_mask = self._prepare_regime_inputs(
+                X, feature_names,
+                decision_at_ns=decision_at_ns,
+                l2_pre60s_valid_mask=l2_pre60s_valid_mask,
+            )
+            reg_col_idx, reg_col_names = self._resolve_regime_columns(names_prep, force_features)
+            if not reg_col_names:
+                raise ValueError(f"{self.regime_name} 物理列筛选后无可用特征")
+
+            # 物理切片：确认唤醒模型在此之后根本看不到 l2_pre60s_* 任何字节
+            X_reg = X_prep[:, reg_col_idx]
+            del X_prep
+
+            if skip_admission:
+                adm_local_idx = list(range(len(reg_col_names)))
+                adm_cols = list(reg_col_names)
+                adm_audit = {
+                    "skipped_admission": True,
+                    "admission_method": "skipped",
+                    "single_column_permutation_abolished": True,
+                    "max_intra_corr_threshold": float(self.max_intra_corr),
+                    "admitted_cols": adm_cols,
+                    "strict_limit_day_idx": strict_limit,
+                }
+            else:
+                adm_local_idx, adm_cols, adm_audit = admit_features_mature_fold(
+                    X=X_reg,
+                    y=y_arr,
+                    feature_names=reg_col_names,
+                    day_idx=d_arr,
+                    maturity_day_idx=m_arr,
+                    first_day_k=first_day_k,
+                    registry=self.registry,
+                    purge_days=self.purge_days,
+                    max_intra_corr=self.max_intra_corr,
+                    cluster_corr_threshold=self.cluster_corr_threshold,
+                    family_cluster_corr_threshold=self.family_cluster_corr_threshold,
+                    feature_fraction=self.feature_fraction,
+                    lambda_l2=self.lambda_l2,
+                    num_boost_round=min(60, self.num_boost_round),
+                    num_threads=self.num_threads,
+                    loco_num_threads=loco_num_threads,
+                    seed=self.seed,
+                    loco_max_core_rows=self.loco_max_core_rows,
+                    loco_max_val_rows=self.loco_max_val_rows,
+                )
 
         if not adm_cols:
+            if use_row_idx:
+                X_col0 = _extract_masked_submatrix(
+                    X_src,
+                    r_idx_arr,  # type: ignore[arg-type]
+                    reg_col_idx[:1],
+                    reg_col_names[:1],
+                    regime_name=self.regime_name,
+                    registry=self.registry,
+                    decision_at_ns=decision_at_ns,
+                    l2_pre60s_valid_mask=l2_pre60s_valid_mask,
+                )
+            else:
+                X_col0 = X_reg[:, :1]  # type: ignore[index]
             self.state = RegimeModelState(
                 regime_name=self.regime_name,
                 standardizer=CausalRollingStandardizer(preserve_nan=True).fit(
-                    X_reg[:, :1], reg_col_names[:1],
+                    X_col0, reg_col_names[:1],
                     day_idx=d_arr, maturity_day_idx=m_arr,
                     first_day_k=first_day_k, purge_days=self.purge_days,
                 ),
@@ -2284,9 +2641,13 @@ class RegimeLGBMModel:
             )
             return self.state
 
-        # 物理切片：仅用已准入列在带 purge 隔离的 D_core / D_val 上训练 3 成员集成并做真折外 PAVA 校准
-        X_adm = X_reg[:, adm_local_idx]
-        del X_reg
+        adm_orig_indices = tuple(reg_col_idx[k] for k in adm_local_idx)
+        X_adm: np.ndarray | None = None
+        if not use_row_idx:
+            # 物理切片：仅用已准入列在带 purge 隔离的 D_core / D_val 上训练 3 成员集成并做真折外 PAVA 校准
+            X_adm = X_reg[:, adm_local_idx]  # type: ignore[index]
+            del X_reg
+
         core_mask, val_mask, core_limit, val_first_day, n_u_days = _split_mature_core_val(
             d_arr,
             m_arr,
@@ -2302,11 +2663,38 @@ class RegimeLGBMModel:
 
         obj_name = "huber" if self.use_huber_loss else "regression"
         if has_val_split:
-            X_core = X_adm[core_mask]
+            if use_row_idx:
+                dec_core = None if decision_at_ns is None else np.asarray(decision_at_ns, dtype=np.int64)[core_mask]
+                dec_val = None if decision_at_ns is None else np.asarray(decision_at_ns, dtype=np.int64)[val_mask]
+                vm_core = None if l2_pre60s_valid_mask is None else np.asarray(l2_pre60s_valid_mask)[core_mask]
+                vm_val = None if l2_pre60s_valid_mask is None else np.asarray(l2_pre60s_valid_mask)[val_mask]
+                X_core = _extract_masked_submatrix(
+                    X_src,
+                    r_idx_arr[core_mask],  # type: ignore[index]
+                    adm_orig_indices,
+                    adm_cols,
+                    regime_name=self.regime_name,
+                    registry=self.registry,
+                    decision_at_ns=dec_core,
+                    l2_pre60s_valid_mask=vm_core,
+                )
+                X_val = _extract_masked_submatrix(
+                    X_src,
+                    r_idx_arr[val_mask],  # type: ignore[index]
+                    adm_orig_indices,
+                    adm_cols,
+                    regime_name=self.regime_name,
+                    registry=self.registry,
+                    decision_at_ns=dec_val,
+                    l2_pre60s_valid_mask=vm_val,
+                )
+            else:
+                X_core = X_adm[core_mask]  # type: ignore[index]
+                X_val = X_adm[val_mask]  # type: ignore[index]
+                del X_adm
             y_core = y_arr[core_mask]
             d_core = d_arr[core_mask]
             m_core = m_arr[core_mask]
-            X_val = X_adm[val_mask]
             y_val = y_arr[val_mask]
             d_val = d_arr[val_mask]
             n_val_u = max(1, len(np.unique(d_val)))
@@ -2320,9 +2708,9 @@ class RegimeLGBMModel:
                 first_day_k=core_limit,
                 purge_days=0,
             )
-            Z_core = std.transform(X_core, adm_cols).astype(np.float32, copy=False)
-            Z_val = std.transform(X_val, adm_cols).astype(np.float32, copy=False)
-            del X_core, X_val, X_adm
+            Z_core = std.transform(X_core, adm_cols, inplace=True).astype(np.float32, copy=False)
+            Z_val = std.transform(X_val, adm_cols, inplace=True).astype(np.float32, copy=False)
+            del X_core, X_val
 
             core_med = float(np.median(y_core))
             huber_alpha = (
@@ -2399,15 +2787,27 @@ class RegimeLGBMModel:
             n_val_rows = int(len(y_val))
         else:
             # 仅限 <20 个成熟日的极小单测回退：绝不用训练集 tr_pred 拟合 PAVA
+            if use_row_idx:
+                X_adm = _extract_masked_submatrix(
+                    X_src,
+                    r_idx_arr,  # type: ignore[arg-type]
+                    adm_orig_indices,
+                    adm_cols,
+                    regime_name=self.regime_name,
+                    registry=self.registry,
+                    decision_at_ns=decision_at_ns,
+                    l2_pre60s_valid_mask=l2_pre60s_valid_mask,
+                )
             std = CausalRollingStandardizer(preserve_nan=True).fit(
-                X_adm,
+                X_adm,  # type: ignore[arg-type]
                 adm_cols,
                 day_idx=d_arr,
                 maturity_day_idx=m_arr,
                 first_day_k=first_day_k,
                 purge_days=self.purge_days,
             )
-            Z_adm = std.transform(X_adm, adm_cols).astype(np.float32, copy=False)
+            Z_adm = std.transform(X_adm, adm_cols, inplace=True).astype(np.float32, copy=False)  # type: ignore[arg-type]
+            del X_adm
             med_all = float(np.median(y_arr))
             huber_alpha = (
                 max(15.0, float(np.quantile(np.abs(y_arr - med_all), 0.95)))
@@ -2443,6 +2843,7 @@ class RegimeLGBMModel:
                     )
                 boosters_list.append(bst_m)
                 best_iters_list.append(int(self.num_boost_round))
+            del ds, Z_adm
             ind_style_se = estimate_unmodeled_industry_style_se_bp(
                 resid_bp=y_arr, day_idx=d_arr, industry_id=industry_id,
             )
@@ -2454,7 +2855,6 @@ class RegimeLGBMModel:
             n_val_rows = 0
             n_val_u = 0
 
-        adm_orig_indices = tuple(reg_col_idx[k] for k in adm_local_idx)
         self.state = RegimeModelState(
             regime_name=self.regime_name,
             standardizer=std,
@@ -2589,6 +2989,105 @@ class RegimeLGBMModel:
         resid_lcb = signed_pred - self.lcb_z * total_se
         return signed_pred, resid_lcb
 
+    def predict_both_sides(
+        self,
+        X: np.ndarray,
+        feature_names: Sequence[str],
+        *,
+        trigger_kind: np.ndarray,
+        decision_at_ns: np.ndarray | None = None,
+        l2_pre60s_valid_mask: np.ndarray | None = None,
+        row_indices: np.ndarray | None = None,
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        """单次提取与推理同时输出 buy/sell 两侧 (pb, pbl, ps, psl)，与两次 predict() 零误差等价。"""
+        if self.state is None:
+            raise RuntimeError(f"{self.regime_name} 尚未 fit")
+        self._validate_regime_rows(trigger_kind, context="predict")
+        n = int(len(row_indices)) if row_indices is not None else int(np.asarray(X).shape[0])
+        if n == 0:
+            z0 = np.zeros(0, dtype=np.float64)
+            return z0, z0, z0, z0
+
+        if self.state.booster is None or not self.state.admitted_cols:
+            raw_pred = np.zeros(n, dtype=np.float64)
+            pava_se = np.full(n, self.state.residual_se_bp, dtype=np.float64)
+        else:
+            if self.regime_name == "confirmed_wakeup":
+                bad = [c for c in self.state.admitted_cols if c.startswith(CUTOFF_L2_PREFIX)]
+                if bad:
+                    raise RuntimeError(f"ConfirmedWakeupModel.predict 违约访问 L2 列: {bad}")
+            if row_indices is not None:
+                X_src = np.asarray(X)
+                names_prep = [str(c) for c in feature_names]
+                name_to_idx = {c: i for i, c in enumerate(names_prep)}
+                if l2_pre60s_valid_mask is not None and self.regime_name == "grid18" and L2_PRE60S_VALID_MASK_COL not in name_to_idx:
+                    names_prep.append(L2_PRE60S_VALID_MASK_COL)
+                    name_to_idx[L2_PRE60S_VALID_MASK_COL] = -1
+                missing = [c for c in self.state.admitted_cols if c not in name_to_idx]
+                if missing:
+                    raise KeyError(f"{self.regime_name}.predict 缺少已准入列: {missing}")
+                adm_idx = [name_to_idx[c] for c in self.state.admitted_cols]
+                X_adm = _extract_masked_submatrix(
+                    X_src,
+                    row_indices,
+                    adm_idx,
+                    self.state.admitted_cols,
+                    regime_name=self.regime_name,
+                    registry=self.registry,
+                    decision_at_ns=decision_at_ns,
+                    l2_pre60s_valid_mask=l2_pre60s_valid_mask,
+                )
+            else:
+                X_prep, names_prep, _masked, _has_vm = self._prepare_regime_inputs(
+                    X, feature_names,
+                    decision_at_ns=decision_at_ns,
+                    l2_pre60s_valid_mask=l2_pre60s_valid_mask,
+                )
+                name_to_idx = {c: i for i, c in enumerate(names_prep)}
+                missing = [c for c in self.state.admitted_cols if c not in name_to_idx]
+                if missing:
+                    raise KeyError(f"{self.regime_name}.predict 缺少已准入列: {missing}")
+                X_adm = X_prep[:, [name_to_idx[c] for c in self.state.admitted_cols]]
+                del X_prep
+
+            Z_adm = self.state.standardizer.transform(X_adm, self.state.admitted_cols, inplace=True).astype(np.float32, copy=False)
+            del X_adm
+            if self.state.boosters:
+                raw_pred = np.mean(
+                    [
+                        bst.predict(Z_adm, num_iteration=int(bi), num_threads=self.num_threads).astype(np.float64)
+                        for bst, bi in zip(self.state.boosters, self.state.best_iterations)
+                    ],
+                    axis=0,
+                )
+            else:
+                raw_pred = self.state.booster.predict(Z_adm, num_threads=self.num_threads).astype(np.float64)
+            del Z_adm
+            if self.state.pava_model is not None and not self.state.pava_model.is_fallback:
+                blk_edges = self.state.pava_model.block_upper_edges
+                if len(blk_edges) == 1:
+                    b_id = np.zeros(n, dtype=np.int32)
+                else:
+                    b_id = np.clip(np.searchsorted(blk_edges[:-1], raw_pred, side="right"), 0, len(blk_edges) - 1)
+                blk_se = self.state.pava_model.block_se_hac[b_id]
+                blk_mu = self.state.pava_model.block_mu[b_id]
+                blk_cnt = self.state.pava_model.block_counts[b_id]
+                fin_blk = np.isfinite(blk_se)
+                iid_floor = float(self.state.val_resid_std_bp) / np.sqrt(np.maximum(blk_cnt.astype(np.float64), 1.0))
+                eff_blk_se = np.maximum(blk_se, iid_floor)
+                raw_pred = np.where(fin_blk, blk_mu, 0.0)
+                pava_se = np.where(fin_blk, eff_blk_se, max(float(self.state.residual_se_bp), 100.0))
+            else:
+                pava_se = np.full(n, self.state.residual_se_bp, dtype=np.float64)
+
+        total_se = np.sqrt(pava_se ** 2 + float(self.state.unmodeled_ind_style_se_bp) ** 2)
+        margin = self.lcb_z * total_se
+        pb = raw_pred
+        pbl = pb - margin
+        ps = -raw_pred
+        psl = ps - margin
+        return pb, pbl, ps, psl
+
 
 class Grid18Model(RegimeLGBMModel):
     """整点 18 网格专模（可使用 l2_pre60s_* + 十档快照 + 桥接特征）。"""
@@ -2669,8 +3168,8 @@ def _init_fold_worker(threads_per_worker: int, cfg: dict[str, Any]) -> None:
 def _run_fold_regime_task(
     task: tuple[Any, ...],
 ) -> tuple[int, str, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict[str, Any]]:
-    """子进程挂载父进程只读 SharedMemory 面板并执行单个 (fold_idx, regime) 拟合与预测。"""
-    f_i, reg_tag, fd, tr_idx, te_idx, task_seed, shm_specs = task
+    """子进程挂载父进程只读 SharedMemory 面板并零冗余拷贝执行单个 (fold_idx, regime) 拟合与双侧预测。"""
+    f_i, reg_tag, fd, tr_idx, te_idx, tr_x_idx, te_x_idx, task_seed, shm_specs = task
     cfg = _FOLD_WORKER_CFG
     opened_shms: list[shared_memory.SharedMemory] = []
     views: dict[str, np.ndarray] = {}
@@ -2718,7 +3217,7 @@ def _run_fold_regime_task(
         vm_te = None if "vm" not in views else views["vm"][te_idx]
         fnames = cfg["feature_names"]
         st = model.fit(
-            X_view[tr_idx], y_view[tr_idx], fnames,
+            X_view, y_view[tr_idx], fnames,
             trigger_kind=tk_view[tr_idx],
             day_idx=d_view[tr_idx],
             maturity_day_idx=m_view[tr_idx],
@@ -2726,23 +3225,19 @@ def _run_fold_regime_task(
             decision_at_ns=dec_tr,
             l2_pre60s_valid_mask=vm_tr,
             industry_id=ind_tr,
+            row_indices=tr_x_idx,
+            loco_num_threads=cfg["loco_num_threads"],
         )
-        pb, pbl = model.predict(
-            X_view[te_idx], fnames,
+        pb, pbl, ps, psl = model.predict_both_sides(
+            X_view, fnames,
             trigger_kind=tk_view[te_idx],
-            side=np.full(len(te_idx), "buy", dtype=object),
             decision_at_ns=dec_te,
             l2_pre60s_valid_mask=vm_te,
-        )
-        ps, psl = model.predict(
-            X_view[te_idx], fnames,
-            trigger_kind=tk_view[te_idx],
-            side=np.full(len(te_idx), "sell", dtype=object),
-            decision_at_ns=dec_te,
-            l2_pre60s_valid_mask=vm_te,
+            row_indices=te_x_idx,
         )
         audit = dict(st.fold_audit)
         audit["worker_shm_readonly_enforced"] = bool(not X_view.flags.writeable)
+        audit["loco_num_threads"] = int(cfg["loco_num_threads"])
         del model, st, X_view, y_view, d_view, m_view, tk_view, ind_tr, dec_tr, dec_te, vm_tr, vm_te
         return (int(f_i), str(reg_tag), te_idx, pb, pbl, ps, psl, audit)
     finally:
@@ -2814,6 +3309,7 @@ class SplitRegimeSynthPipeline:
         self.loco_max_val_rows = loco_max_val_rows
         self.workers = eff_workers
         self.threads_per_worker = eff_tpw
+        self.loco_num_threads = 1 if self.workers >= 4 else self.threads_per_worker
         self.num_threads = eff_tpw
         self.seed = int(seed)
 
@@ -2836,6 +3332,7 @@ class SplitRegimeSynthPipeline:
             "loco_max_core_rows": self.loco_max_core_rows,
             "loco_max_val_rows": self.loco_max_val_rows,
             "threads_per_worker": self.threads_per_worker,
+            "loco_num_threads": self.loco_num_threads,
         }
 
     def fit_predict_expanding_folds(
@@ -2853,9 +3350,11 @@ class SplitRegimeSynthPipeline:
         decision_at_ns: np.ndarray | None = None,
         l2_pre60s_valid_mask: np.ndarray | None = None,
         industry_id: np.ndarray | None = None,
+        x_shm_spec: tuple[str, tuple[int, ...], str] | None = None,
+        x_row_map: np.ndarray | None = None,
         _shm_names_sink: list[str] | None = None,
     ) -> dict[str, Any]:
-        """按扩展折预测双体制 resid_edge_bp 与 resid_edge_lcb_bp（确定性种子与升序归并）。"""
+        """按扩展折预测双体制 resid_edge_bp 与 resid_edge_lcb_bp（确定性种子、重轻交错调度与零冗余拷贝）。"""
         d_strs = [str(d)[:10] for d in dates]
         firewall_audit: dict[str, Any] | None = None
         if self.phase1_warmup_only:
@@ -2863,6 +3362,11 @@ class SplitRegimeSynthPipeline:
 
         n = len(d_strs)
         X_arr = np.asarray(X)
+        row_map_arr: np.ndarray | None = None
+        if x_row_map is not None:
+            row_map_arr = np.asarray(x_row_map, dtype=np.int64)
+            if row_map_arr.ndim != 1 or len(row_map_arr) != n:
+                raise ValueError("x_row_map 必须为与 dates 等长的一维整数索引")
         y_arr = np.asarray(y_resid_bp, dtype=np.float64)
         d_arr = np.asarray(day_idx, dtype=np.int64)
         m_arr = np.asarray(maturity_day_idx, dtype=np.int64)
@@ -2883,7 +3387,7 @@ class SplitRegimeSynthPipeline:
 
         sorted_fds = sorted({int(fd) for fd in fold_first_day_indices})
         fold_audits: list[dict[str, Any]] = []
-        exec_tasks: list[tuple[int, str, int, np.ndarray, np.ndarray, int]] = []
+        exec_tasks: list[tuple[int, str, int, np.ndarray, np.ndarray, np.ndarray, np.ndarray, int]] = []
         reg_order_map = {"grid18": 0, "confirmed_wakeup": 1}
 
         for f_i, fd in enumerate(sorted_fds):
@@ -2909,7 +3413,9 @@ class SplitRegimeSynthPipeline:
                 if len(tr_idx) < 30:
                     f_rec[reg_tag] = {"skipped": True, "reason": "insufficient_mature_train", "n_train": int(len(tr_idx))}
                     continue
-                exec_tasks.append((f_i, reg_tag, fd, tr_idx, te_idx, self.seed + f_i * 13))
+                tr_x_idx = tr_idx if row_map_arr is None else row_map_arr[tr_idx]
+                te_x_idx = te_idx if row_map_arr is None else row_map_arr[te_idx]
+                exec_tasks.append((f_i, reg_tag, fd, tr_idx, te_idx, tr_x_idx, te_x_idx, self.seed + f_i * 13))
             fold_audits.append(f_rec)
 
         configure_worker_thread_env(self.threads_per_worker)
@@ -2932,13 +3438,21 @@ class SplitRegimeSynthPipeline:
                 else:
                     ind_arr = raw_ind
 
-            lpt_tasks = sorted(
-                exec_tasks,
-                key=lambda t: (-len(t[3]), t[0], reg_order_map[t[1]]),
-            )
+            # 重轻交错调度：最长 grid18 折 t=0 首发保 makespan，同时与轻量 confirmed_wakeup 折配对压低并发内存峰值
+            heavy = sorted([t for t in exec_tasks if t[1] == "grid18"], key=lambda t: (-len(t[3]), t[0]))
+            light = sorted([t for t in exec_tasks if t[1] != "grid18"], key=lambda t: (-len(t[3]), t[0]))
+            sched_tasks: list[tuple[int, str, int, np.ndarray, np.ndarray, np.ndarray, np.ndarray, int]] = []
+            for idx_i in range(max(len(heavy), len(light))):
+                if idx_i < len(heavy):
+                    sched_tasks.append(heavy[idx_i])
+                if idx_i < len(light):
+                    sched_tasks.append(light[idx_i])
+
             worker_cfg = self._worker_cfg(feature_names)
+            t_pool0 = time.monotonic()
             with _SharedArrayPool() as shm_pool:
-                shm_pool.put("X", X_arr)
+                if x_shm_spec is None:
+                    shm_pool.put("X", X_arr)
                 shm_pool.put("y", y_arr)
                 shm_pool.put("d", d_arr)
                 shm_pool.put("m", m_arr)
@@ -2954,7 +3468,10 @@ class SplitRegimeSynthPipeline:
                     _shm_names_sink.extend(shm_names_created)
 
                 specs_copy = dict(shm_pool.specs)
-                pool_size = min(self.workers, len(lpt_tasks))
+                if x_shm_spec is not None:
+                    specs_copy["X"] = x_shm_spec
+                pool_size = min(self.workers, len(sched_tasks))
+                n_total_tasks = len(sched_tasks)
                 with ProcessPoolExecutor(
                     max_workers=pool_size,
                     mp_context=ctx,
@@ -2963,16 +3480,29 @@ class SplitRegimeSynthPipeline:
                 ) as pool:
                     futs = [
                         pool.submit(_run_fold_regime_task, (*t, specs_copy))
-                        for t in lpt_tasks
+                        for t in sched_tasks
                     ]
+                    done_cnt = 0
                     for fut in as_completed(futs):
                         f_i, reg_tag, te_idx, pb, pbl, ps, psl, audit = fut.result()
                         results_map[(f_i, reg_tag)] = (te_idx, pb, pbl, ps, psl, audit)
+                        done_cnt += 1
+                        if n_total_tasks >= 6 and (
+                            reg_tag == "grid18" or done_cnt % 4 == 0 or done_cnt == n_total_tasks
+                        ):
+                            print(
+                                f"[fold_pool] done {done_cnt}/{n_total_tasks} "
+                                f"fold={f_i} regime={reg_tag} n_train={audit.get('n_train_rows')} "
+                                f"elapsed={time.monotonic() - t_pool0:.1f}s",
+                                flush=True,
+                            )
         else:
+            if x_shm_spec is not None and X_arr.shape[0] == 0:
+                raise RuntimeError("workers==1 时不可传入已清空的 X 与外部 x_shm_spec")
             ind_base = None if industry_id is None else np.asarray(industry_id)
             dec_base = None if decision_at_ns is None else np.asarray(decision_at_ns, dtype=np.int64)
             vm_base = None if l2_pre60s_valid_mask is None else np.asarray(l2_pre60s_valid_mask)
-            for f_i, reg_tag, fd, tr_idx, te_idx, task_seed in exec_tasks:
+            for f_i, reg_tag, fd, tr_idx, te_idx, tr_x_idx, te_x_idx, task_seed in exec_tasks:
                 reg_cls = Grid18Model if reg_tag == "grid18" else ConfirmedWakeupModel
                 model = reg_cls(
                     registry=self.registry,
@@ -2999,7 +3529,7 @@ class SplitRegimeSynthPipeline:
                 vm_tr = None if vm_base is None else vm_base[tr_idx]
                 vm_te = None if vm_base is None else vm_base[te_idx]
                 st = model.fit(
-                    X_arr[tr_idx], y_arr[tr_idx], feature_names,
+                    X_arr, y_arr[tr_idx], feature_names,
                     trigger_kind=tk[tr_idx],
                     day_idx=d_arr[tr_idx],
                     maturity_day_idx=m_arr[tr_idx],
@@ -3007,22 +3537,19 @@ class SplitRegimeSynthPipeline:
                     decision_at_ns=dec_tr,
                     l2_pre60s_valid_mask=vm_tr,
                     industry_id=ind_tr,
+                    row_indices=tr_x_idx,
+                    loco_num_threads=self.loco_num_threads,
                 )
-                pb, pbl = model.predict(
-                    X_arr[te_idx], feature_names,
+                pb, pbl, ps, psl = model.predict_both_sides(
+                    X_arr, feature_names,
                     trigger_kind=tk[te_idx],
-                    side=np.full(len(te_idx), "buy", dtype=object),
                     decision_at_ns=dec_te,
                     l2_pre60s_valid_mask=vm_te,
+                    row_indices=te_x_idx,
                 )
-                ps, psl = model.predict(
-                    X_arr[te_idx], feature_names,
-                    trigger_kind=tk[te_idx],
-                    side=np.full(len(te_idx), "sell", dtype=object),
-                    decision_at_ns=dec_te,
-                    l2_pre60s_valid_mask=vm_te,
-                )
-                results_map[(f_i, reg_tag)] = (te_idx, pb, pbl, ps, psl, st.fold_audit)
+                audit = dict(st.fold_audit)
+                audit["loco_num_threads"] = int(self.loco_num_threads)
+                results_map[(f_i, reg_tag)] = (te_idx, pb, pbl, ps, psl, audit)
 
         # 严格按 (fold_idx, regime) 升序确定性归并（与并发调度完成先后完全解耦）
         for (f_i, reg_tag) in sorted(results_map, key=lambda key: (key[0], reg_order_map[key[1]])):
@@ -3047,10 +3574,13 @@ class SplitRegimeSynthPipeline:
             "parallel_audit": {
                 "workers": self.workers,
                 "threads_per_worker": self.threads_per_worker,
+                "loco_num_threads": self.loco_num_threads,
                 "total_cores": self.workers * self.threads_per_worker,
                 "mp_start_method": mp_method_used,
                 "n_exec_tasks": len(exec_tasks),
                 "shm_segments_created": shm_names_created,
+                "external_x_shm_reused": bool(x_shm_spec is not None),
+                "schedule_policy": "interleaved_heavy_light",
                 "shm_cleaned_up": True,
             },
         }

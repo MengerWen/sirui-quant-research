@@ -50,6 +50,7 @@ from research.t0_wave3_synth.split_regime_lgbm import (
     DEFAULT_WORKERS,
     MAX_ACCOUNT_CORES,
     WARMUP_CUTOFF_DATE,
+    _SharedArrayPool,
     configure_worker_thread_env,
     load_authoritative_unlock_manifest,
     validate_core_budget,
@@ -695,66 +696,89 @@ def _execute_stage(
             combined_close_marks=bundle.daily_close_marks,
             code_meta={c: {"board": mkt_code_board[c]} for c in bundle.codes_vocab},
         )
-        for h in m_horizons:
-            h_ck = h_ckpts[h]
-            if enable_mkt_ckpt and h_ck.is_file():
-                with h_ck.open("rb") as fh_h:
-                    hk = pickle.load(fh_h)
-                if (
-                    hk.get("checkpoint_ver") == checkpoint_ver
-                    and hk.get("stage") == stage
-                    and hk.get("n_load_dates") == len(load_dates)
-                    and hk.get("market") == mkt
-                    and hk.get("horizon") == h
-                ):
-                    signals_by_h[h].extend(hk["signals"])
-                    signal_audits[f"{mkt}_{h}"] = hk["signal_audit"]
-                    print(f"[{stage}] {mkt}/{h} reused checkpoint signals={len(hk['signals'])}", flush=True)
-                    continue
+        # 多进程模式下将单市场面板 X 仅移入 SharedMemory 一次，并释放堆内副本供全部期限复用
+        mkt_x_shm: _SharedArrayPool | None = None
+        mkt_x_shm_spec: tuple[str, tuple[int, ...], str] | None = None
+        pending_h = [
+            h for h in m_horizons
+            if not (enable_mkt_ckpt and h_ckpts[h].is_file())
+        ]
+        try:
+            if eff_workers > 1 and bundle.X.size > 0 and pending_h:
+                mkt_x_shm = _SharedArrayPool()
+                mkt_x_shm_spec = mkt_x_shm.put("X", bundle.X)
+                bundle.X = np.empty((0, len(bundle.feature_names)), dtype=bundle.X.dtype)
+                gc.collect()
+                print(
+                    f"[{stage}] {mkt} moved X to SharedMemory once "
+                    f"(shape={mkt_x_shm_spec[1]}, rss={_peak_rss_gib():.2f}GiB)",
+                    flush=True,
+                )
 
-            t_sig = time.monotonic()
-            sigs, s_aud = generate_market_signals_for_schedule(
-                bundle=bundle,
-                horizon=h,
-                fold_first_dates=fold_starts,
-                eval_dates_filter=eval_set,
-                phase1_warmup_only=phase1_fw,
-                registry=registry,
-                cost_adapter=cost_adapter,
-                book_entry_model=book_entry_model,
-                pit_members=pit_members,
-                intraday_1m_series=fut_bundle["intraday_1m_series"],
-                combined_close_marks=bundle.daily_close_marks,
-                daily_limit_ups=tmp_lu,
-                daily_limit_downs=tmp_ld,
-                workers=eff_workers,
-                threads_per_worker=eff_tpw,
-                loco_max_core_rows=loco_max_core_rows,
-                loco_max_val_rows=loco_max_val_rows,
-            )
-            s_aud["elapsed_seconds"] = round(time.monotonic() - t_sig, 3)
-            print(
-                f"[{stage}] {mkt}/{h} ({eff_workers}x{eff_tpw}) signals={len(sigs)} "
-                f"in {s_aud['elapsed_seconds']}s (rss={_peak_rss_gib():.2f}GiB)",
-                flush=True,
-            )
-            signals_by_h[h].extend(sigs)
-            signal_audits[f"{mkt}_{h}"] = s_aud
+            for h in m_horizons:
+                h_ck = h_ckpts[h]
+                if enable_mkt_ckpt and h_ck.is_file():
+                    with h_ck.open("rb") as fh_h:
+                        hk = pickle.load(fh_h)
+                    if (
+                        hk.get("checkpoint_ver") == checkpoint_ver
+                        and hk.get("stage") == stage
+                        and hk.get("n_load_dates") == len(load_dates)
+                        and hk.get("market") == mkt
+                        and hk.get("horizon") == h
+                    ):
+                        signals_by_h[h].extend(hk["signals"])
+                        signal_audits[f"{mkt}_{h}"] = hk["signal_audit"]
+                        print(f"[{stage}] {mkt}/{h} reused checkpoint signals={len(hk['signals'])}", flush=True)
+                        continue
 
-            if enable_mkt_ckpt:
-                tmp_h = h_ck.with_suffix(".pkl.tmp")
-                with tmp_h.open("wb") as fh_h:
-                    pickle.dump({
-                        "checkpoint_ver": checkpoint_ver,
-                        "stage": stage,
-                        "n_load_dates": len(load_dates),
-                        "market": mkt,
-                        "horizon": h,
-                        "signals": sigs,
-                        "signal_audit": s_aud,
-                    }, fh_h, protocol=pickle.HIGHEST_PROTOCOL)
-                os.replace(tmp_h, h_ck)
-                print(f"[{stage}] {mkt}/{h} checkpoint saved: {h_ck.name}", flush=True)
+                t_sig = time.monotonic()
+                sigs, s_aud = generate_market_signals_for_schedule(
+                    bundle=bundle,
+                    horizon=h,
+                    fold_first_dates=fold_starts,
+                    eval_dates_filter=eval_set,
+                    phase1_warmup_only=phase1_fw,
+                    registry=registry,
+                    cost_adapter=cost_adapter,
+                    book_entry_model=book_entry_model,
+                    pit_members=pit_members,
+                    intraday_1m_series=fut_bundle["intraday_1m_series"],
+                    combined_close_marks=bundle.daily_close_marks,
+                    daily_limit_ups=tmp_lu,
+                    daily_limit_downs=tmp_ld,
+                    workers=eff_workers,
+                    threads_per_worker=eff_tpw,
+                    loco_max_core_rows=loco_max_core_rows,
+                    loco_max_val_rows=loco_max_val_rows,
+                    x_shm_spec=mkt_x_shm_spec,
+                )
+                s_aud["elapsed_seconds"] = round(time.monotonic() - t_sig, 3)
+                print(
+                    f"[{stage}] {mkt}/{h} ({eff_workers}x{eff_tpw}) signals={len(sigs)} "
+                    f"in {s_aud['elapsed_seconds']}s (rss={_peak_rss_gib():.2f}GiB)",
+                    flush=True,
+                )
+                signals_by_h[h].extend(sigs)
+                signal_audits[f"{mkt}_{h}"] = s_aud
+
+                if enable_mkt_ckpt:
+                    tmp_h = h_ck.with_suffix(".pkl.tmp")
+                    with tmp_h.open("wb") as fh_h:
+                        pickle.dump({
+                            "checkpoint_ver": checkpoint_ver,
+                            "stage": stage,
+                            "n_load_dates": len(load_dates),
+                            "market": mkt,
+                            "horizon": h,
+                            "signals": sigs,
+                            "signal_audit": s_aud,
+                        }, fh_h, protocol=pickle.HIGHEST_PROTOCOL)
+                    os.replace(tmp_h, h_ck)
+                    print(f"[{stage}] {mkt}/{h} checkpoint saved: {h_ck.name}", flush=True)
+        finally:
+            if mkt_x_shm is not None:
+                mkt_x_shm.close_and_unlink_all()
 
         del bundle, tmp_lu, tmp_ld
         gc.collect()

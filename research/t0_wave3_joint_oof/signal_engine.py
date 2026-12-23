@@ -300,6 +300,7 @@ def generate_market_signals_for_schedule(
     threads_per_worker: int = DEFAULT_THREADS_PER_WORKER,
     loco_max_core_rows: int | None = 300_000,
     loco_max_val_rows: int | None = 150_000,
+    x_shm_spec: tuple[str, tuple[int, ...], str] | None = None,
     seed: int = 20261223,
 ) -> tuple[list[CandidateSignal], dict[str, Any]]:
     """对单一市场 (XSHE 或 XSHG) 执行严格因果滚动训练、D_val 早停与 PAVA 校准并产出 v1.1 候选信号流。"""
@@ -312,7 +313,7 @@ def generate_market_signals_for_schedule(
         raise ValueError(f"{mkt} 面板包不含期限 {horizon!r}")
     ex = bundle.exit_data_by_horizon[horizon]
 
-    n = bundle.X.shape[0]
+    n = len(bundle.day_idx)
     pre_mid = np.where(
         (bundle.pre_bid1 > 0.0) & (bundle.pre_ask1 > 0.0),
         0.5 * (bundle.pre_bid1 + bundle.pre_ask1),
@@ -413,7 +414,6 @@ def generate_market_signals_for_schedule(
         return [], {"market": mkt, "horizon": horizon, "n_valid_rows": 0, "wake_stats": wake_stats, "signals_emitted": 0}
 
     row_idx_orig = np.flatnonzero(keep_rows)
-    X_sub = bundle.X[row_idx_orig]
     y_sub = y_resid_bp[row_idx_orig]
     d_sub = bundle.day_idx[row_idx_orig].astype(np.int64)
     # 成熟日：对任一方向平仓锁死的样本保守设为 di+1（严禁在锁死未结算期间泄漏入下一折训练集）
@@ -445,7 +445,7 @@ def generate_market_signals_for_schedule(
         seed=seed + (0 if mkt == "XSHE" else 5000),
     )
     res_pipe = pipe.fit_predict_expanding_folds(
-        X=X_sub,
+        X=bundle.X,
         y_resid_bp=y_sub,
         feature_names=bundle.feature_names,
         dates=date_strs_sub,
@@ -456,8 +456,9 @@ def generate_market_signals_for_schedule(
         fold_first_day_indices=fold_day_indices,
         decision_at_ns=dec_sub,
         l2_pre60s_valid_mask=vm_sub,
+        x_shm_spec=x_shm_spec,
+        x_row_map=row_idx_orig,
     )
-    del X_sub
     gc.collect()
 
     # 因果 +5s 大盘漂移头按相同折滚动预测
