@@ -68,6 +68,7 @@ from research.t0_wave3_synth.universe_slice_attrib import (
     MANDATORY_UNIVERSE_SLICES,
     SIGNAL_STREAM_V11_COLUMNS,
     LegacyV2FlatTakerCostModel,
+    TrackBConditionalCostAdapter,
     attribute_seven_universe_slices,
     build_signal_stream_v11_table,
     compute_lot_reject_telemetry,
@@ -287,6 +288,7 @@ def run_end_to_end_synth_pipeline(
     *,
     panel: dict[str, Any],
     book_json_path: Path,
+    track_b_calibration_json: Path | None = None,
     out_stream_path: Path | None = None,
     phase1_warmup_only: bool = True,
     target_ticket_rmb: float = 30_000.0,
@@ -419,8 +421,19 @@ def run_end_to_end_synth_pipeline(
         panel["daily_vol_mat"], panel["daily_depth_mat"], lookback_days=20, top_pct=0.20,
     )
 
-    # P1 成本接口与 P6 分档拆单（兼容传统吃单基线 book.json 20 组）
-    cost_model = LegacyV2FlatTakerCostModel.from_book_json_path(book_json_path)
+    # P1 成本接口与 P6 分档拆单（优先对接轨 B 条件标定 JSON，缺省兼容传统吃单基线 book.json 20 组）
+    cost_model: LegacyV2FlatTakerCostModel | TrackBConditionalCostAdapter
+    if track_b_calibration_json is not None:
+        cost_model = TrackBConditionalCostAdapter.from_calibration_json(
+            track_b_calibration_json,
+            book_json_path=book_json_path,
+        )
+        cost_model_source = "track_b_calibration_json"
+        track_b_cal_meta: dict[str, Any] | None = cost_model.calibration_meta
+    else:
+        cost_model = LegacyV2FlatTakerCostModel.from_book_json_path(book_json_path)
+        cost_model_source = "legacy_v2_flat_taker_book_json"
+        track_b_cal_meta = None
 
     ev_indices = np.flatnonzero(synth_res["evaluated_mask"])
     rows_out: dict[str, list[Any]] = {c: [] for c in SIGNAL_STREAM_V11_COLUMNS}
@@ -428,6 +441,10 @@ def run_end_to_end_synth_pipeline(
     lot_rej_flags: list[bool] = []
     ref_px_list: list[float] = []
     pool_list: list[str] = []
+    bench_ret_row_list: list[float] = []
+    bm_id_row_list: list[str] = []
+    fallback_level_counts: dict[str, int] = {}
+    exec_mode_counts: dict[str, int] = {}
     u4_cands: list[U4NetBetaPairCandidate] = []
 
     for r_pos, r_i in enumerate(ev_indices.tolist()):
@@ -475,6 +492,11 @@ def run_end_to_end_synth_pipeline(
             cond_state_avail_ns=int(panel["info_available_at_ns"][r_i]),
             decision_at_ns=int(panel["decision_at_ns"][r_i]),
         )
+        em = str(c_res["exec_mode"])
+        exec_mode_counts[em] = exec_mode_counts.get(em, 0) + 1
+        fb_lvl = c_res.get("calibration_fallback_level")
+        if fb_lvl is not None:
+            fallback_level_counts[fb_lvl] = fallback_level_counts.get(fb_lvl, 0) + 1
         g_lcb_ind = float(
             compute_symmetric_gross_edge_lcb(
                 resid_edge_lcb_bp=np.array([r_lcb]),
@@ -511,6 +533,8 @@ def run_end_to_end_synth_pipeline(
         rows_out["pre_opp_l2_depth_rmb"].append(dep)
         rows_out["suggested_order_rmb"].append(ord_rmb)
         cb_row_flags.append(bool(cb_mat[d_i, c_i]))
+        bench_ret_row_list.append(float(panel["bench_ret_h_bp"][r_i]))
+        bm_id_row_list.append(str(bm_ids[r_i]))
 
         u4_cands.append(
             U4NetBetaPairCandidate(
@@ -549,6 +573,12 @@ def run_end_to_end_synth_pipeline(
         regime_source=rows_out["regime_source"],
         custom_basket_mask=np.asarray(cb_row_flags, dtype=bool),
         dates=rows_out["date"],
+        gross_pnl_bp=np.asarray(rows_out["gross_edge_lcb_bp"], dtype=np.float64),
+        cost_bp=np.asarray(rows_out["cost_ucb_bp"], dtype=np.float64),
+        net_pnl_bp=np.asarray(rows_out["net_edge_lcb_bp"], dtype=np.float64),
+        is_f5_locked=np.zeros(len(rows_out["date"]), dtype=bool),
+        window_benchmark_drift_bp=np.asarray(bench_ret_row_list, dtype=np.float64),
+        benchmark_id=bm_id_row_list,
     )
     lot_tel = compute_lot_reject_telemetry(
         pool_slices=pool_list,
@@ -569,7 +599,11 @@ def run_end_to_end_synth_pipeline(
         "stream_rows": int(tbl.num_rows),
         "stream_columns": 26,
         "stream_schema_columns": list(SIGNAL_STREAM_V11_COLUMNS),
+        "cost_model_source": cost_model_source,
         "book_json_groups_loaded": int(cost_model.group_count),
+        "exec_mode_counts": exec_mode_counts,
+        "calibration_fallback_level_counts": fallback_level_counts,
+        "track_b_calibration_meta": track_b_cal_meta,
         "wakeup_stats": wake_stats,
         "dropped_unconfirmed_wakeup_count": int(synth_res["dropped_unconfirmed_wakeup_count"]),
         "ridge_vs_lgbm_grid18": ridge_vs_lgbm,
@@ -598,6 +632,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_bench = sub.add_parser("benchmark-warmup-0oof", help="运行 <=2024-06-28 合成预热速度门与全链路实证")
     p_bench.add_argument("--contracts-json", type=Path, required=True)
     p_bench.add_argument("--book-json", type=Path, required=True)
+    p_bench.add_argument("--track-b-calibration-json", type=Path, default=None)
     p_bench.add_argument("--work-dir", type=Path, required=True)
     p_bench.add_argument("--scratch-dir", type=Path, default=None)
     p_bench.add_argument("--n-days", type=int, default=60)
@@ -606,6 +641,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_run = sub.add_parser("run-synth-stream", help="导出 v1.1 26 列 standardized_signal_stream.parquet")
     p_run.add_argument("--contracts-json", type=Path, required=True)
     p_run.add_argument("--book-json", type=Path, required=True)
+    p_run.add_argument("--track-b-calibration-json", type=Path, default=None)
     p_run.add_argument("--panel-parquet", type=Path, default=None)
     p_run.add_argument("--out-stream", type=Path, required=True)
     p_run.add_argument("--work-dir", type=Path, required=True)
@@ -652,6 +688,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         res = run_end_to_end_synth_pipeline(
             panel=panel,
             book_json_path=args.book_json,
+            track_b_calibration_json=args.track_b_calibration_json,
             out_stream_path=stream_path,
             phase1_warmup_only=True,
         )
@@ -694,6 +731,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         res = run_end_to_end_synth_pipeline(
             panel=panel,
             book_json_path=args.book_json,
+            track_b_calibration_json=args.track_b_calibration_json,
             out_stream_path=args.out_stream,
             phase1_warmup_only=args.phase1_warmup_only,
         )

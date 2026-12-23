@@ -41,6 +41,46 @@ from research.t0_eval_fixture.eval_kernel import (
 )
 from research.t0_eval_fixture.execution import FEE_BP
 
+from .market_drift_guard import POOL_TO_BENCHMARK
+from .split_regime_lgbm import WARMUP_CUTOFF_DATE
+
+TRACK_B_CALIBRATION_SCHEMA = "t0fp.wave3.conditional_exit_calibration.v1"
+D1_SIDE_KEYS: tuple[str, str] = ("buy_first", "sell_first")
+_MARKET_ALIASES: dict[str, str] = {
+    "XSHE": "XSHE",
+    "SZ": "XSHE",
+    "SZSE": "XSHE",
+    "XSHG": "XSHG",
+    "SH": "XSHG",
+    "SSE": "XSHG",
+}
+_SIDE_NORMALIZATION: dict[str, str] = {
+    "buy": "buy",
+    "buy_first": "buy",
+    "sell": "sell",
+    "sell_first": "sell",
+}
+_CALIBRATION_CELL_FLOAT_KEYS: tuple[str, ...] = (
+    "maker_expected_cost_bp",
+    "maker_cost_se_bp",
+    "maker_cost_lcb_bp",
+    "maker_cost_ucb_bp",
+    "taker_expected_cost_bp",
+    "taker_cost_se_bp",
+    "taker_cost_lcb_bp",
+    "taker_cost_ucb_bp",
+    "exit_maker_fill_prob",
+    "nofill_adverse_drift_bp",
+    "early_fill_opportunity_bp",
+    "f5_lock_rate",
+)
+_CALIBRATION_DIAG_KEYS: tuple[str, ...] = (
+    "exit_maker_fill_prob",
+    "nofill_adverse_drift_bp",
+    "early_fill_opportunity_bp",
+    "f5_lock_rate",
+)
+
 MANDATORY_UNIVERSE_SLICES: tuple[str, ...] = (
     "CSI300",
     "CSI500",
@@ -219,6 +259,432 @@ def _validate_cond_state(
     return out
 
 
+def _normalize_market_board(market: str, board: str) -> tuple[str, str]:
+    m_raw = str(market).strip().upper()
+    mkt = _MARKET_ALIASES.get(m_raw)
+    if mkt is None:
+        raise ValueError(f"未知交易所标识: {market!r}")
+    b_raw = str(board).strip().lower()
+    if b_raw in ("60", "sse_main"):
+        if mkt != "XSHG":
+            raise ValueError(f"冲突的交易所/板块组合: market={market!r}, board={board!r}")
+        return "XSHG", "60"
+    if b_raw in ("688", "star"):
+        if mkt != "XSHG":
+            raise ValueError(f"冲突的交易所/板块组合: market={market!r}, board={board!r}")
+        return "XSHG", "688"
+    if b_raw in ("00", "szse_main"):
+        if mkt != "XSHE":
+            raise ValueError(f"冲突的交易所/板块组合: market={market!r}, board={board!r}")
+        return "XSHE", "00"
+    if b_raw in ("300", "chinext"):
+        if mkt != "XSHE":
+            raise ValueError(f"冲突的交易所/板块组合: market={market!r}, board={board!r}")
+        return "XSHE", "300"
+    if b_raw == "main":
+        return (mkt, "60") if mkt == "XSHG" else (mkt, "00")
+    raise ValueError(f"未知板块标识: {board!r}")
+
+
+def _exit_side_sign(side: str) -> float:
+    s_norm = _SIDE_NORMALIZATION.get(str(side).strip().lower())
+    if s_norm == "buy":
+        return 1.0
+    if s_norm == "sell":
+        return -1.0
+    raise ValueError(f"非法方向取值: {side!r}")
+
+
+def _classify_drift_bin(signed_exit_drift_bp: float, edges: Sequence[float]) -> str:
+    if len(edges) == 2:
+        if signed_exit_drift_bp <= float(edges[0]):
+            return "adverse"
+        if signed_exit_drift_bp >= float(edges[1]):
+            return "favorable"
+        return "neutral"
+    pos = int(np.searchsorted(np.asarray(edges, dtype=np.float64), signed_exit_drift_bp, side="left"))
+    if pos == 0:
+        return "adverse"
+    if pos >= len(edges):
+        return "favorable"
+    return f"bin_{pos}"
+
+
+def _validate_calibration_cell(cell: Mapping[str, Any], *, cell_label: str) -> dict[str, Any]:
+    if not isinstance(cell, Mapping):
+        raise ValueError(f"标定桶 {cell_label!r} 必须为映射对象")
+    out: dict[str, Any] = dict(cell)
+    n_obs_raw = cell.get("n_obs", 0)
+    if isinstance(n_obs_raw, bool) or not isinstance(n_obs_raw, (int, np.integer)) or int(n_obs_raw) < 0:
+        raise ValueError(f"标定桶 {cell_label!r} 的 n_obs 非法: {n_obs_raw!r}")
+    out["n_obs"] = int(n_obs_raw)
+    for k in _CALIBRATION_CELL_FLOAT_KEYS:
+        if k not in cell:
+            raise KeyError(f"标定桶 {cell_label!r} 缺少必须字段 {k!r}")
+        v = float(cell[k])
+        if not math.isfinite(v):
+            raise ValueError(f"标定桶 {cell_label!r} 字段 {k!r} 非有限值: {cell[k]!r}")
+        out[k] = v
+    for prefix in ("maker", "taker"):
+        se = out[f"{prefix}_cost_se_bp"]
+        lcb = out[f"{prefix}_cost_lcb_bp"]
+        mu = out[f"{prefix}_expected_cost_bp"]
+        ucb = out[f"{prefix}_cost_ucb_bp"]
+        if se < -1e-12:
+            raise ValueError(f"标定桶 {cell_label!r} 的 {prefix}_cost_se_bp 不能为负: {se}")
+        if lcb > mu + 1e-9 or mu > ucb + 1e-9:
+            raise ValueError(
+                f"标定桶 {cell_label!r} 的 {prefix} 置信区间排序违约: lcb={lcb}, mu={mu}, ucb={ucb}"
+            )
+    if "recommended_exit_mode" in cell:
+        out["recommended_exit_mode"] = str(cell["recommended_exit_mode"])
+    else:
+        out["recommended_exit_mode"] = "taker_immediate"
+    return out
+
+
+def _shrink_joint_cells(
+    child: Mapping[str, Any],
+    parent: Mapping[str, Any],
+    *,
+    weight: float,
+    ci_z: float,
+    parent_supported: bool,
+) -> dict[str, Any]:
+    """仅对联合 m_T 锚定成本矩做层级收缩回退，严禁用 exit_maker_fill_prob 拆拼成本。"""
+    w = min(max(float(weight), 0.0), 1.0)
+    one_minus_w = 1.0 - w
+    out: dict[str, Any] = {
+        "n_obs": int(child["n_obs"]),
+        "n_days": int(child.get("n_days", parent.get("n_days", 0))),
+    }
+    for prefix in ("maker", "taker"):
+        c_mu = float(child[f"{prefix}_expected_cost_bp"])
+        p_mu = float(parent[f"{prefix}_expected_cost_bp"])
+        mu = w * c_mu + one_minus_w * p_mu
+
+        c_se = max(0.0, float(child[f"{prefix}_cost_se_bp"]))
+        p_se = max(0.0, float(parent[f"{prefix}_cost_se_bp"]))
+        # 保守 SE 地板：稀疏子桶（如 n_obs=1 且 se=0）不得压低父桶不确定度
+        eff_se_child = max(c_se, p_se)
+        se = w * eff_se_child + one_minus_w * p_se
+
+        c_ucb = float(child[f"{prefix}_cost_ucb_bp"])
+        p_ucb = float(parent[f"{prefix}_cost_ucb_bp"])
+        ucb = max(mu + ci_z * se, w * c_ucb + one_minus_w * p_ucb, mu)
+
+        c_lcb = float(child[f"{prefix}_cost_lcb_bp"])
+        p_lcb = float(parent[f"{prefix}_cost_lcb_bp"])
+        lcb = min(mu - ci_z * se, w * c_lcb + one_minus_w * p_lcb, mu)
+
+        out[f"{prefix}_expected_cost_bp"] = mu
+        out[f"{prefix}_cost_se_bp"] = se
+        out[f"{prefix}_cost_lcb_bp"] = lcb
+        out[f"{prefix}_cost_ucb_bp"] = ucb
+
+    for diag_k in _CALIBRATION_DIAG_KEYS:
+        out[diag_k] = w * float(child[diag_k]) + one_minus_w * float(parent[diag_k])
+
+    use_maker = (
+        bool(parent_supported)
+        and (out["maker_expected_cost_bp"] < out["taker_expected_cost_bp"])
+        and (out["maker_cost_ucb_bp"] <= out["taker_cost_ucb_bp"])
+    )
+    out["recommended_exit_mode"] = "maker_then_sweep" if use_maker else "taker_immediate"
+    return out
+
+
+class _TrackBCalibrationJsonCostModel:
+    """读取轨 B conditional_exit_calibration.v1 标定表 JSON 的联合条件成本模型。"""
+
+    def __init__(
+        self,
+        cal_doc: Mapping[str, Any],
+        *,
+        entry_cost_model: LegacyV2FlatTakerCostModel | None = None,
+        fee_bp: float = FEE_BP,
+        tick_size_rmb: float = 0.01,
+        enforce_warmup_firewall: bool = True,
+        warmup_cutoff_date: str = WARMUP_CUTOFF_DATE,
+    ) -> None:
+        if not isinstance(cal_doc, Mapping):
+            raise ValueError("轨 B 标定 JSON 顶层必须为映射对象")
+        schema = str(cal_doc.get("schema", ""))
+        if schema != TRACK_B_CALIBRATION_SCHEMA:
+            raise ValueError(
+                f"轨 B 标定 JSON schema 不符: {schema!r} != {TRACK_B_CALIBRATION_SCHEMA!r}"
+            )
+        max_d = validate_iso_date(str(cal_doc["max_calibration_date"]))
+        cutoff = validate_iso_date(str(warmup_cutoff_date))
+        if enforce_warmup_firewall and max_d > cutoff:
+            raise CausalLeakageError(
+                f"轨 B 标定表越界拦截: max_calibration_date={max_d} > {cutoff}"
+            )
+        oof_touched_raw = cal_doc.get("oof_label_days_touched", -1)
+        if isinstance(oof_touched_raw, bool) or not isinstance(oof_touched_raw, (int, np.integer)):
+            raise CausalLeakageError(
+                f"轨 B 标定表 oof_label_days_touched 非法: {oof_touched_raw!r}"
+            )
+        oof_touched = int(oof_touched_raw)
+        if enforce_warmup_firewall and oof_touched != 0:
+            raise CausalLeakageError(
+                f"轨 B 标定表违约: oof_label_days_touched={oof_touched} != 0"
+            )
+
+        raw_edges = cal_doc.get("drift_bin_edges")
+        if not isinstance(raw_edges, (list, tuple)) or len(raw_edges) < 2:
+            raise ValueError("drift_bin_edges 必须至少含 2 个递增阈值以形成 >=3 档")
+        edges = tuple(float(x) for x in raw_edges)
+        if any(not math.isfinite(x) for x in edges) or any(
+            edges[i + 1] <= edges[i] for i in range(len(edges) - 1)
+        ):
+            raise ValueError("drift_bin_edges 必须为严格递增有限实数序列")
+
+        min_obs_raw = cal_doc.get("min_bin_obs", 10)
+        if isinstance(min_obs_raw, bool) or not isinstance(min_obs_raw, (int, np.integer)) or int(min_obs_raw) < 1:
+            raise ValueError(f"min_bin_obs 必须为正整数: {min_obs_raw!r}")
+        ci_z = float(cal_doc.get("ci_z", 1.6448536269514722))
+        if not (math.isfinite(ci_z) and ci_z > 0.0):
+            raise ValueError(f"ci_z 必须为有限正数: {ci_z!r}")
+
+        raw_global = cal_doc.get("global_by_bin")
+        if not isinstance(raw_global, Mapping) or not raw_global:
+            raise ValueError("轨 B 标定表缺少非空 global_by_bin")
+        raw_cells = cal_doc.get("cells_by_key", {})
+        raw_fallback = cal_doc.get("fallback_by_side_bin", {})
+        if not isinstance(raw_cells, Mapping) or not isinstance(raw_fallback, Mapping):
+            raise ValueError("cells_by_key / fallback_by_side_bin 必须为映射对象")
+
+        self.schema = schema
+        self.source_mode = str(cal_doc.get("source_mode", "unknown"))
+        self.max_calibration_date = max_d
+        self.warmup_dates_count = int(cal_doc.get("warmup_dates_count", 0))
+        self.warmup_dates_sha256 = str(cal_doc.get("warmup_dates_sha256", ""))
+        self.oof_label_days_touched = oof_touched
+        self.drift_bin_edges = edges
+        self.ci_z = ci_z
+        self.min_bin_obs = int(min_obs_raw)
+        self.fee_bp = float(fee_bp)
+        self.tick_size_rmb = float(tick_size_rmb)
+        self._entry_model = entry_cost_model
+
+        self.cells_by_key: dict[str, dict[str, Any]] = {
+            str(k): _validate_calibration_cell(v, cell_label=f"cells_by_key.{k}")
+            for k, v in raw_cells.items()
+        }
+        self.fallback_by_side_bin: dict[str, dict[str, Any]] = {
+            str(k): _validate_calibration_cell(v, cell_label=f"fallback_by_side_bin.{k}")
+            for k, v in raw_fallback.items()
+        }
+        self.global_by_bin: dict[str, dict[str, Any]] = {
+            str(k): _validate_calibration_cell(v, cell_label=f"global_by_bin.{k}")
+            for k, v in raw_global.items()
+        }
+        self.r7_falsification_audit = dict(cal_doc.get("r7_falsification_audit", {}))
+        self.group_count = int(entry_cost_model.group_count) if entry_cost_model is not None else 0
+        meta: dict[str, Any] = {
+            "schema": self.schema,
+            "source_mode": self.source_mode,
+            "max_calibration_date": self.max_calibration_date,
+            "warmup_dates_count": self.warmup_dates_count,
+            "warmup_dates_sha256": self.warmup_dates_sha256,
+            "oof_label_days_touched": self.oof_label_days_touched,
+            "drift_bin_edges": list(self.drift_bin_edges),
+            "ci_z": self.ci_z,
+            "min_bin_obs": self.min_bin_obs,
+            "n_cells": len(self.cells_by_key),
+            "n_fallback_side_bins": len(self.fallback_by_side_bin),
+            "n_global_bins": len(self.global_by_bin),
+            "r7_falsification_audit": self.r7_falsification_audit,
+            "entry_cost_source": (
+                "legacy_v2_book_json" if entry_cost_model is not None else "spread_tick_floor_with_depth_cap"
+            ),
+        }
+        assert_zero_security_codes(meta)
+        self.calibration_meta = meta
+
+    def _lookup_joint_cell(
+        self,
+        *,
+        market_code: str,
+        kernel_board: str,
+        side: str,
+        signed_exit_drift_bp: float,
+    ) -> tuple[str, dict[str, Any], str, float]:
+        drift_bin = _classify_drift_bin(signed_exit_drift_bp, self.drift_bin_edges)
+        cell_l0 = self.cells_by_key.get(f"{market_code}.{kernel_board}.{side}.{drift_bin}")
+        cell_l1 = self.fallback_by_side_bin.get(f"{side}.{drift_bin}")
+        cell_l2 = self.global_by_bin.get(drift_bin)
+
+        if cell_l2 is not None:
+            l2_supported = int(cell_l2["n_obs"]) >= self.min_bin_obs
+            global_cell = dict(cell_l2)
+            if not l2_supported:
+                global_cell["recommended_exit_mode"] = "taker_immediate"
+            l2_level = "global_by_bin" if l2_supported else "global_sparse_taker"
+        else:
+            worst = max(self.global_by_bin.values(), key=lambda c: float(c["taker_cost_ucb_bp"]))
+            global_cell = dict(worst)
+            global_cell["recommended_exit_mode"] = "taker_immediate"
+            l2_supported = False
+            l2_level = "global_worst_taker"
+
+        if cell_l1 is not None and int(cell_l1["n_obs"]) >= self.min_bin_obs:
+            side_bin_cell = dict(cell_l1)
+            l1_supported = True
+            l1_level = "fallback_by_side_bin"
+            l1_weight = 1.0
+        elif cell_l1 is not None and int(cell_l1["n_obs"]) > 0:
+            w1 = float(cell_l1["n_obs"]) / float(self.min_bin_obs)
+            side_bin_cell = _shrink_joint_cells(
+                cell_l1, global_cell, weight=w1, ci_z=self.ci_z, parent_supported=l2_supported,
+            )
+            l1_supported = l2_supported
+            l1_level = "shrunk_side_bin_to_global"
+            l1_weight = w1
+        else:
+            side_bin_cell = global_cell
+            l1_supported = l2_supported
+            l1_level = l2_level
+            l1_weight = 0.0
+
+        if cell_l0 is not None and int(cell_l0["n_obs"]) >= self.min_bin_obs:
+            return drift_bin, dict(cell_l0), "exact_cell", 1.0
+        if cell_l0 is not None and int(cell_l0["n_obs"]) > 0:
+            w0 = float(cell_l0["n_obs"]) / float(self.min_bin_obs)
+            shrunk = _shrink_joint_cells(
+                cell_l0, side_bin_cell, weight=w0, ci_z=self.ci_z, parent_supported=l1_supported,
+            )
+            lvl = "shrunk_cell_to_side_bin" if cell_l1 is not None else "shrunk_cell_to_global"
+            return drift_bin, shrunk, lvl, w0
+        out_weight = l1_weight if l1_level == "shrunk_side_bin_to_global" else 0.0
+        return drift_bin, side_bin_cell, l1_level, out_weight
+
+    def _estimate_entry_cost_bp(
+        self,
+        *,
+        market_code: str,
+        kernel_board: str,
+        pool_slice: str,
+        slot_idx: int,
+        side: str,
+        order_rmb: float,
+        pre_mid: float,
+        spread_bp: float,
+        l2_depth_rmb: float,
+    ) -> float:
+        if self._entry_model is not None:
+            ps = str(pool_slice).strip().upper()
+            bin_idx = self._entry_model.slot_to_bin[
+                min(max(int(slot_idx), 0), len(self._entry_model.slot_to_bin) - 1)
+            ]
+            if ps in NATIVE_POOL_SLICES:
+                cand_pools: tuple[str, ...] = (ps,)
+            elif ps == "CSI1800":
+                cand_pools = ("CSI500", "CSI1000")
+            elif ps == CUSTOM_BASKET_SLICE:
+                cand_pools = NATIVE_POOL_SLICES
+            else:
+                raise ValueError(f"未知 pool_slice: {pool_slice!r}")
+            impacts = [
+                self._entry_model.interpolate_one_way_impact_bp(
+                    group_key=map_slice_to_book_json_group(market_code, kernel_board, cp),
+                    side=side,
+                    bin_idx=bin_idx,
+                    order_rmb=order_rmb,
+                    pre_mid=pre_mid,
+                    spread_bp=spread_bp,
+                )
+                for cp in cand_pools
+            ]
+            return float(max(impacts))
+
+        tick_floor_hs = 0.5 * self.tick_size_rmb / max(float(pre_mid), 0.1) * 1e4
+        obs_hs = max(0.5 * max(float(spread_bp), 0.0), tick_floor_hs)
+        if math.isfinite(l2_depth_rmb) and l2_depth_rmb > 0.0 and float(order_rmb) > 0.25 * float(l2_depth_rmb):
+            return float(obs_hs * (float(order_rmb) / (0.25 * float(l2_depth_rmb))))
+        return float(obs_hs)
+
+    def estimate(
+        self,
+        *,
+        market: str,
+        board: str,
+        pool_slice: str,
+        slot_idx: int,
+        side: str,
+        order_rmb: float,
+        pre_mid: float,
+        spread_bp: float,
+        l2_depth_rmb: float,
+        horizon: str,
+        cond_state: Mapping[str, float],
+    ) -> Mapping[str, Any]:
+        checked = _validate_cond_state(cond_state)
+        s_norm = _SIDE_NORMALIZATION.get(str(side).strip().lower())
+        if s_norm is None:
+            raise ValueError(f"非法方向取值: {side!r}")
+        m_code, k_board = _normalize_market_board(market, board)
+        signed_exit_drift_bp = _exit_side_sign(s_norm) * float(checked["pred_drift_bp"])
+
+        entry_cost_bp = self._estimate_entry_cost_bp(
+            market_code=m_code,
+            kernel_board=k_board,
+            pool_slice=pool_slice,
+            slot_idx=int(slot_idx),
+            side=s_norm,
+            order_rmb=float(order_rmb),
+            pre_mid=float(pre_mid),
+            spread_bp=float(spread_bp),
+            l2_depth_rmb=float(l2_depth_rmb),
+        )
+        drift_bin, cell, fb_level, shrink_w = self._lookup_joint_cell(
+            market_code=m_code,
+            kernel_board=k_board,
+            side=s_norm,
+            signed_exit_drift_bp=signed_exit_drift_bp,
+        )
+        maker_exp = float(cell["maker_expected_cost_bp"])
+        maker_lcb = float(cell["maker_cost_lcb_bp"])
+        maker_ucb = float(cell["maker_cost_ucb_bp"])
+        taker_exp = float(cell["taker_expected_cost_bp"])
+        taker_lcb = float(cell["taker_cost_lcb_bp"])
+        taker_ucb = float(cell["taker_cost_ucb_bp"])
+        rec_mode = str(cell["recommended_exit_mode"])
+        cell_fill_prob = float(cell["exit_maker_fill_prob"])
+        nofill_adv = float(cell["nofill_adverse_drift_bp"])
+        early_opp = float(cell["early_fill_opportunity_bp"])
+        f5_rate = float(cell["f5_lock_rate"])
+
+        if rec_mode == "maker_then_sweep":
+            exit_exp, exit_lcb, exit_ucb = maker_exp, maker_lcb, maker_ucb
+        else:
+            exit_exp, exit_lcb, exit_ucb = taker_exp, taker_lcb, taker_ucb
+
+        total_bp = entry_cost_bp + exit_exp + self.fee_bp
+        total_ucb_bp = entry_cost_bp + exit_ucb + self.fee_bp
+        return {
+            "entry_cost_bp": float(entry_cost_bp),
+            "exit_expected_cost_bp": float(exit_exp),
+            "exit_cost_lcb_bp": float(exit_lcb),
+            "exit_cost_ucb_bp": float(exit_ucb),
+            "exit_maker_fill_prob": cell_fill_prob if rec_mode == "maker_then_sweep" else 0.0,
+            "nofill_adverse_drift_bp": nofill_adv,
+            "early_fill_opportunity_bp": early_opp,
+            "recommended_exit_mode": rec_mode,
+            "total_roundtrip_cost_bp": float(total_bp),
+            "total_roundtrip_cost_ucb_bp": float(total_ucb_bp),
+            "lot_rejected": False,
+            "drift_bin": drift_bin,
+            "calibration_fallback_level": fb_level,
+            "calibration_shrinkage_weight": float(shrink_w),
+            "f5_lock_rate": f5_rate,
+            "fee_bp": self.fee_bp,
+            "maker_exit_expected_cost_bp": maker_exp,
+            "taker_exit_expected_cost_bp": taker_exp,
+        }
+
+
 def evaluate_conditional_cost(
     cost_model: CostModelInterface,
     *,
@@ -270,20 +736,77 @@ def evaluate_conditional_cost(
         )
     c_est = max(0.0, c_est)
     c_ucb = max(c_est, c_ucb)
-    return {
+    out: dict[str, Any] = {
         "cost_est_bp": c_est,
         "cost_ucb_bp": c_ucb,
         "exec_mode": str(resp["recommended_exit_mode"]),
         "lot_rejected": bool(resp.get("lot_rejected", False)),
         "nofill_adverse_drift_bp": float(resp.get("nofill_adverse_drift_bp", 0.0)),
     }
+    if "calibration_fallback_level" in resp:
+        out["calibration_fallback_level"] = str(resp["calibration_fallback_level"])
+    return out
 
 
 class TrackBConditionalCostAdapter:
-    """包装任意轨 B AsymmetricExecCostModel，透传 cond_state 并校验联合输出不变量。"""
+    """包装任意轨 B AsymmetricExecCostModel 或标定表 JSON，透传 cond_state 并校验联合输出不变量。"""
 
-    def __init__(self, track_b_model: CostModelInterface) -> None:
+    def __init__(
+        self,
+        track_b_model: CostModelInterface,
+        *,
+        calibration_meta: Mapping[str, Any] | None = None,
+        book_group_count: int = 0,
+    ) -> None:
         self._model = track_b_model
+        self._calibration_meta = None if calibration_meta is None else dict(calibration_meta)
+        self._group_count = int(book_group_count)
+
+    @property
+    def calibration_meta(self) -> dict[str, Any] | None:
+        return None if self._calibration_meta is None else dict(self._calibration_meta)
+
+    @property
+    def group_count(self) -> int:
+        return self._group_count
+
+    @classmethod
+    def from_calibration_json(
+        cls,
+        path: str | Path,
+        *,
+        book_json_path: str | Path | None = None,
+        entry_cost_model: LegacyV2FlatTakerCostModel | None = None,
+        fee_bp: float = FEE_BP,
+        tick_size_rmb: float = 0.01,
+        enforce_warmup_firewall: bool = True,
+        warmup_cutoff_date: str = WARMUP_CUTOFF_DATE,
+    ) -> TrackBConditionalCostAdapter:
+        """加载轨 B calibrate_w3_asymmetric_exec.py 产出的 conditional_exit_calibration.v1 标定表。"""
+        cal_doc = json.loads(Path(path).read_text(encoding="utf-8"))
+        eff_entry = entry_cost_model
+        if eff_entry is None and book_json_path is not None:
+            eff_entry = LegacyV2FlatTakerCostModel.from_book_json_path(
+                book_json_path, fee_bp=fee_bp, tick_size_rmb=tick_size_rmb,
+            )
+        inner = _TrackBCalibrationJsonCostModel(
+            cal_doc,
+            entry_cost_model=eff_entry,
+            fee_bp=fee_bp,
+            tick_size_rmb=tick_size_rmb,
+            enforce_warmup_firewall=enforce_warmup_firewall,
+            warmup_cutoff_date=warmup_cutoff_date,
+        )
+        return cls(
+            inner,
+            calibration_meta=inner.calibration_meta,
+            book_group_count=inner.group_count,
+        )
+
+    @classmethod
+    def from_json(cls, path: str | Path, **kwargs: Any) -> TrackBConditionalCostAdapter:
+        """from_calibration_json 的兼容别名。"""
+        return cls.from_calibration_json(path, **kwargs)
 
     def estimate(
         self,
@@ -627,6 +1150,103 @@ def select_causal_custom_vol_depth_basket(
     return out
 
 
+def _weighted_benchmark_drift_by_index(
+    mask: np.ndarray,
+    ord_arr: np.ndarray,
+    bm_drift: np.ndarray,
+    bm_id_arr: np.ndarray,
+) -> dict[str, float]:
+    out: dict[str, float] = {}
+    if not np.any(mask):
+        return out
+    bm_sub = bm_id_arr[mask]
+    ord_sub = ord_arr[mask]
+    dr_sub = bm_drift[mask]
+    for bm_key in sorted(set(bm_sub.tolist())):
+        if bm_key == "UNMAPPED":
+            continue
+        sel = bm_sub == bm_key
+        w_sum = float(np.sum(ord_sub[sel]))
+        if w_sum > 0.0:
+            out[str(bm_key)] = float(np.sum(ord_sub[sel] * dr_sub[sel]) / w_sum)
+    return out
+
+
+def _build_d1_side_metrics(
+    mask: np.ndarray,
+    *,
+    ord_arr: np.ndarray,
+    eff_gross: np.ndarray,
+    eff_cost: np.ndarray,
+    eff_net: np.ndarray,
+    f5_mask: np.ndarray,
+    f5_row_bp: np.ndarray,
+    bm_drift: np.ndarray,
+    bm_id_arr: np.ndarray,
+    d_arr: np.ndarray | None,
+) -> dict[str, Any]:
+    cnt = int(np.sum(mask))
+    if cnt == 0:
+        return {
+            "trade_count": 0,
+            "notional_rmb": 0.0,
+            "gross_pnl_bp": 0.0,
+            "cost_bp": 0.0,
+            "net_pnl_bp": 0.0,
+            "gross_pnl_rmb": 0.0,
+            "cost_rmb": 0.0,
+            "net_pnl_rmb": 0.0,
+            "f5_locked_count": 0,
+            "f5_locked_notional_rmb": 0.0,
+            "f5_pnl_rmb": 0.0,
+            "f5_pnl_contrib_bp": 0.0,
+            "f5_mean_pnl_bp": 0.0,
+            "non_f5_net_pnl_rmb": 0.0,
+            "non_f5_net_pnl_bp": 0.0,
+            "window_matched_benchmark_drift_bp": 0.0,
+            "window_benchmark_drift_by_index_bp": {},
+            "active_days": 0,
+        }
+
+    notional = float(np.sum(ord_arr[mask]))
+    gross_rmb = float(np.sum(ord_arr[mask] * eff_gross[mask] * 1e-4))
+    cost_rmb = float(np.sum(ord_arr[mask] * eff_cost[mask] * 1e-4))
+    net_rmb = float(np.sum(ord_arr[mask] * eff_net[mask] * 1e-4))
+    inv_n = (1e4 / notional) if notional > 0.0 else 0.0
+
+    m_f5 = mask & f5_mask
+    m_non = mask & (~f5_mask)
+    f5_cnt = int(np.sum(m_f5))
+    f5_notional = float(np.sum(ord_arr[m_f5])) if f5_cnt > 0 else 0.0
+    f5_pnl_rmb = float(np.sum(ord_arr[m_f5] * f5_row_bp[m_f5] * 1e-4)) if f5_cnt > 0 else 0.0
+    non_f5_notional = float(np.sum(ord_arr[m_non])) if np.any(m_non) else 0.0
+    non_f5_net_rmb = float(np.sum(ord_arr[m_non] * eff_net[m_non] * 1e-4)) if np.any(m_non) else 0.0
+    bm_weighted = float(np.sum(ord_arr[mask] * bm_drift[mask]) / notional) if notional > 0.0 else 0.0
+    bm_by_idx = _weighted_benchmark_drift_by_index(mask, ord_arr, bm_drift, bm_id_arr)
+    active_days = int(len(set(d_arr[mask].tolist()))) if d_arr is not None else 0
+
+    return {
+        "trade_count": cnt,
+        "notional_rmb": notional,
+        "gross_pnl_bp": float(gross_rmb * inv_n),
+        "cost_bp": float(cost_rmb * inv_n),
+        "net_pnl_bp": float(net_rmb * inv_n),
+        "gross_pnl_rmb": gross_rmb,
+        "cost_rmb": cost_rmb,
+        "net_pnl_rmb": net_rmb,
+        "f5_locked_count": f5_cnt,
+        "f5_locked_notional_rmb": f5_notional,
+        "f5_pnl_rmb": f5_pnl_rmb,
+        "f5_pnl_contrib_bp": float(f5_pnl_rmb * inv_n),
+        "f5_mean_pnl_bp": float(f5_pnl_rmb / f5_notional * 1e4) if f5_notional > 0.0 else 0.0,
+        "non_f5_net_pnl_rmb": non_f5_net_rmb,
+        "non_f5_net_pnl_bp": float(non_f5_net_rmb / non_f5_notional * 1e4) if non_f5_notional > 0.0 else 0.0,
+        "window_matched_benchmark_drift_bp": bm_weighted,
+        "window_benchmark_drift_by_index_bp": bm_by_idx,
+        "active_days": active_days,
+    }
+
+
 def attribute_seven_universe_slices(
     *,
     pool_slice: Sequence[str] | np.ndarray,
@@ -637,17 +1257,79 @@ def attribute_seven_universe_slices(
     custom_basket_mask: np.ndarray,
     csi1800_mask: np.ndarray | None = None,
     dates: Sequence[str] | np.ndarray | None = None,
+    gross_pnl_bp: np.ndarray | None = None,
+    cost_bp: np.ndarray | None = None,
+    net_pnl_bp: np.ndarray | None = None,
+    is_f5_locked: Sequence[bool] | np.ndarray | None = None,
+    f5_pnl_bp: np.ndarray | None = None,
+    window_benchmark_drift_bp: np.ndarray | None = None,
+    benchmark_id: Sequence[str] | np.ndarray | None = None,
+    entered_mask: Sequence[bool] | np.ndarray | None = None,
 ) -> dict[str, dict[str, Any]]:
-    """原生输出全部 7 大强制底仓切片归因，绝不遗漏任一切片键且绝不预过滤 CSI2000/NON_INDEX_LIQUID。"""
+    """原生输出全部 7 大强制底仓切片及波次 2 D1 分侧/F5/宽基漂移拆账，绝不预过滤 CSI2000/NON_INDEX_LIQUID。"""
     ps_arr = np.asarray([str(x).strip().upper() for x in pool_slice], dtype=object)
     net_arr = np.asarray(net_edge_lcb_bp, dtype=np.float64)
     ord_arr = np.asarray(suggested_order_rmb, dtype=np.float64)
-    s_arr = np.asarray([str(x).strip().lower() for x in side], dtype=object)
+    s_norm_list: list[str] = []
+    for raw_s in side:
+        key_s = _SIDE_NORMALIZATION.get(str(raw_s).strip().lower())
+        if key_s is None:
+            raise ValueError(f"非法方向取值: {raw_s!r}")
+        s_norm_list.append(key_s)
+    s_arr = np.asarray(s_norm_list, dtype=object)
     reg_arr = np.asarray([str(x) for x in regime_source], dtype=object)
     cb_mask = np.asarray(custom_basket_mask, dtype=bool)
     n = len(ps_arr)
     if any(len(a) != n for a in (net_arr, ord_arr, s_arr, reg_arr, cb_mask)):
         raise ValueError("attribute_seven_universe_slices 输入数组长度不一致")
+
+    for opt_name, opt_val in (
+        ("csi1800_mask", csi1800_mask),
+        ("dates", dates),
+        ("gross_pnl_bp", gross_pnl_bp),
+        ("cost_bp", cost_bp),
+        ("net_pnl_bp", net_pnl_bp),
+        ("is_f5_locked", is_f5_locked),
+        ("f5_pnl_bp", f5_pnl_bp),
+        ("window_benchmark_drift_bp", window_benchmark_drift_bp),
+        ("benchmark_id", benchmark_id),
+        ("entered_mask", entered_mask),
+    ):
+        if opt_val is not None and len(opt_val) != n:
+            raise ValueError(f"attribute_seven_universe_slices 可选参数 {opt_name} 长度不匹配: {len(opt_val)} != {n}")
+
+    if gross_pnl_bp is not None and cost_bp is not None:
+        eff_gross = np.asarray(gross_pnl_bp, dtype=np.float64)
+        eff_cost = np.asarray(cost_bp, dtype=np.float64)
+        eff_net = np.asarray(net_pnl_bp, dtype=np.float64) if net_pnl_bp is not None else (eff_gross - eff_cost)
+    elif cost_bp is not None:
+        eff_cost = np.asarray(cost_bp, dtype=np.float64)
+        eff_net = np.asarray(net_pnl_bp, dtype=np.float64) if net_pnl_bp is not None else net_arr
+        eff_gross = eff_net + eff_cost
+    elif gross_pnl_bp is not None:
+        eff_gross = np.asarray(gross_pnl_bp, dtype=np.float64)
+        eff_net = np.asarray(net_pnl_bp, dtype=np.float64) if net_pnl_bp is not None else net_arr
+        eff_cost = eff_gross - eff_net
+    else:
+        eff_net = np.asarray(net_pnl_bp, dtype=np.float64) if net_pnl_bp is not None else net_arr
+        eff_cost = np.zeros(n, dtype=np.float64)
+        eff_gross = eff_net.copy()
+
+    f5_mask = np.zeros(n, dtype=bool) if is_f5_locked is None else np.asarray(is_f5_locked, dtype=bool)
+    f5_row_bp = np.where(
+        f5_mask,
+        np.asarray(f5_pnl_bp, dtype=np.float64) if f5_pnl_bp is not None else eff_net,
+        0.0,
+    )
+    bm_drift = (
+        np.zeros(n, dtype=np.float64)
+        if window_benchmark_drift_bp is None
+        else np.asarray(window_benchmark_drift_bp, dtype=np.float64)
+    )
+    if benchmark_id is not None:
+        bm_id_arr = np.asarray([str(x) for x in benchmark_id], dtype=object)
+    else:
+        bm_id_arr = np.asarray([POOL_TO_BENCHMARK.get(str(p), "UNMAPPED") for p in ps_arr.tolist()], dtype=object)
 
     if csi1800_mask is None:
         m_1800 = np.isin(ps_arr, ["CSI300", "CSI500", "CSI1000"])
@@ -664,12 +1346,17 @@ def attribute_seven_universe_slices(
         CUSTOM_BASKET_SLICE: cb_mask,
     }
     d_arr = None if dates is None else np.asarray([str(x)[:10] for x in dates], dtype=object)
+    ent_arr = (
+        np.asarray(entered_mask, dtype=bool)
+        if entered_mask is not None
+        else (np.isfinite(net_arr) & (net_arr > 0.0))
+    )
 
     out: dict[str, dict[str, Any]] = {}
     for sl_name in MANDATORY_UNIVERSE_SLICES:
         m = slice_masks[sl_name]
         n_cand = int(np.sum(m))
-        pos = m & np.isfinite(net_arr) & (net_arr > 0.0) & (ord_arr > 0.0)
+        pos = m & ent_arr & (ord_arr > 0.0)
         n_ent = int(np.sum(pos))
         if n_ent > 0:
             tot_notional = float(np.sum(ord_arr[pos]))
@@ -680,11 +1367,40 @@ def attribute_seven_universe_slices(
             n_grid = int(np.sum(pos & (reg_arr == "grid18")))
             n_wake = int(np.sum(pos & (reg_arr == "confirmed_wakeup")))
             active_days = int(len(set(d_arr[pos].tolist()))) if d_arr is not None else 0
+            slice_bm_drift = float(np.sum(ord_arr[pos] * bm_drift[pos]) / tot_notional) if tot_notional > 0.0 else 0.0
         else:
             tot_notional = 0.0
             expected_net_rmb = 0.0
             weighted_net_bp = 0.0
             n_buy = n_sell = n_grid = n_wake = active_days = 0
+            slice_bm_drift = 0.0
+
+        buy_metrics = _build_d1_side_metrics(
+            pos & (s_arr == "buy"),
+            ord_arr=ord_arr,
+            eff_gross=eff_gross,
+            eff_cost=eff_cost,
+            eff_net=eff_net,
+            f5_mask=f5_mask,
+            f5_row_bp=f5_row_bp,
+            bm_drift=bm_drift,
+            bm_id_arr=bm_id_arr,
+            d_arr=d_arr,
+        )
+        sell_metrics = _build_d1_side_metrics(
+            pos & (s_arr == "sell"),
+            ord_arr=ord_arr,
+            eff_gross=eff_gross,
+            eff_cost=eff_cost,
+            eff_net=eff_net,
+            f5_mask=f5_mask,
+            f5_row_bp=f5_row_bp,
+            bm_drift=bm_drift,
+            bm_id_arr=bm_id_arr,
+            d_arr=d_arr,
+        )
+        slice_bm_by_idx = _weighted_benchmark_drift_by_index(pos, ord_arr, bm_drift, bm_id_arr)
+
         out[sl_name] = {
             "candidate_rows": n_cand,
             "entered_rows": n_ent,
@@ -696,6 +1412,21 @@ def attribute_seven_universe_slices(
             "total_suggested_notional_rmb": tot_notional,
             "expected_net_lcb_rmb": expected_net_rmb,
             "notional_weighted_net_lcb_bp": weighted_net_bp,
+            "by_side": {
+                "buy_first": buy_metrics,
+                "sell_first": sell_metrics,
+            },
+            "d1_drift_f5_decomposition": {
+                "common_upward_drift_net_bp": 0.5 * (buy_metrics["net_pnl_bp"] - sell_metrics["net_pnl_bp"]),
+                "common_upward_drift_gross_bp": 0.5 * (buy_metrics["gross_pnl_bp"] - sell_metrics["gross_pnl_bp"]),
+                "half_paired_net_bp": 0.5 * (buy_metrics["net_pnl_bp"] + sell_metrics["net_pnl_bp"]),
+                "cost_asymmetry_bp": buy_metrics["cost_bp"] - sell_metrics["cost_bp"],
+                "buy_first_f5_pnl_contrib_bp": buy_metrics["f5_pnl_contrib_bp"],
+                "sell_first_f5_pnl_contrib_bp": sell_metrics["f5_pnl_contrib_bp"],
+                "common_upward_drift_ex_f5_bp": 0.5 * (buy_metrics["non_f5_net_pnl_bp"] - sell_metrics["non_f5_net_pnl_bp"]),
+                "window_matched_benchmark_drift_bp": slice_bm_drift,
+                "window_benchmark_drift_by_index_bp": slice_bm_by_idx,
+            },
         }
     assert_zero_security_codes(out)
     return out

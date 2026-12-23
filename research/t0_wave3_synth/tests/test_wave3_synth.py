@@ -1,15 +1,19 @@
-"""波次 3 轨 C（w3-track-c-lgbm-synth）18 项机制与防泄漏单元测试。
+"""波次 3 轨 C（w3-track-c-lgbm-synth）机制、防泄漏、轨 B 标定接入与 D1 分侧拆账单元测试。
 
 全部 Parquet 读取严格经 DevSealedCatalog（零 AST 裸读违约）；
 全部日期严守 <= 2024-06-28（阶段 1 零 OOF 标签触碰）。
 """
 from __future__ import annotations
 
+import ast
 import datetime as dt
 import json
 from pathlib import Path
+import sys
 import time
 from typing import Any
+
+import research.t0_wave3_synth  # noqa: F401  # win32 下先于 numpy/pyarrow 预加载 lib_lightgbm.dll
 
 import numpy as np
 import pyarrow as pa
@@ -50,10 +54,12 @@ from research.t0_wave3_synth import (
     BENCHMARK_IM_1000_2000,
     BOOK_JSON_GROUPS_EXPECTED,
     CUSTOM_BASKET_SLICE,
+    D1_SIDE_KEYS,
     MANDATORY_UNIVERSE_SLICES,
     PRICE_BUCKET_LABELS,
     REQUIRED_COND_STATE_KEYS,
     SIGNAL_STREAM_V11_COLUMNS,
+    TRACK_B_CALIBRATION_SCHEMA,
     WARMUP_CUTOFF_DATE,
     CausalRollingStandardizer,
     ConfirmedWakeupModel,
@@ -90,6 +96,7 @@ import scripts.run_t0_wave3_synth as w3_cli
 RUNTIME_ROOT = Path("E:/MG/_TaskRuntime/sirui/active/t0-fp-20261222")
 REAL_CONTRACTS_PATH = RUNTIME_ROOT / "wave3_specs" / "wave3_four_track_contracts.json"
 REAL_BOOK_JSON_PATH = RUNTIME_ROOT / "stage0-wenjie-doris" / "book.json"
+REAL_TRACK_B_CAL_JSON_PATH = RUNTIME_ROOT / "wave3-track-b-exec" / "synthetic_warmup_calibration_smoke.json"
 
 
 def _warmup_days(n_days: int, *, end: str = WARMUP_CUTOFF_DATE) -> list[str]:
@@ -880,3 +887,355 @@ def test_18_engineering_speed_gate_and_determinism() -> None:
     assert r1["ridge_vs_lgbm_grid18"] == r2["ridge_vs_lgbm_grid18"]
     assert r1["slice_attribution"] == r2["slice_attribution"]
     assert r1["u4_net_beta_audit"] == r2["u4_net_beta_audit"]
+
+
+# =============================================================================
+# 19. 轨 B 标定表 JSON 加载器：精确对齐探针、双侧对称、禁 p/k 拆拼与预热防火墙
+# =============================================================================
+
+def test_19_track_b_calibration_json_loader_exact_probes_and_no_pk_recombination(tmp_path: Path) -> None:
+    raw_doc = json.loads(REAL_TRACK_B_CAL_JSON_PATH.read_text(encoding="utf-8"))
+    assert raw_doc["schema"] == TRACK_B_CALIBRATION_SCHEMA
+    probes = raw_doc["estimate_roundtrip_probes"]
+
+    # 单参数加载（无 book.json）、from_json 别名与挂接 book.json 三种入口均须无缝可用
+    adapter_solo = TrackBConditionalCostAdapter.from_calibration_json(REAL_TRACK_B_CAL_JSON_PATH)
+    adapter_alias = TrackBConditionalCostAdapter.from_json(REAL_TRACK_B_CAL_JSON_PATH)
+    adapter_book = TrackBConditionalCostAdapter.from_calibration_json(
+        REAL_TRACK_B_CAL_JSON_PATH, book_json_path=REAL_BOOK_JSON_PATH,
+    )
+    assert adapter_solo.calibration_meta is not None
+    assert adapter_solo.calibration_meta["oof_label_days_touched"] == 0
+    assert adapter_book.group_count == BOOK_JSON_GROUPS_EXPECTED
+
+    cs_adv_buy = {"pred_drift_bp": -12.0, "queue_ahead_ratio": 2.4, "ofi_60s": -0.6, "spread_ticks": 2.0}
+    cs_neu_buy = {"pred_drift_bp": 0.0, "queue_ahead_ratio": 1.2, "ofi_60s": 0.1, "spread_ticks": 2.0}
+
+    for adp in (adapter_solo, adapter_alias, adapter_book):
+        r_adv = adp.estimate(
+            market="XSHE", board="300", pool_slice="CSI1000", slot_idx=1,
+            side="buy", order_rmb=30_000.0, pre_mid=20.0, spread_bp=10.0,
+            l2_depth_rmb=400_000.0, horizon="5m", cond_state=cs_adv_buy,
+        )
+        r_neu = adp.estimate(
+            market="XSHE", board="300", pool_slice="CSI1000", slot_idx=1,
+            side="buy", order_rmb=30_000.0, pre_mid=20.0, spread_bp=10.0,
+            l2_depth_rmb=400_000.0, horizon="5m", cond_state=cs_neu_buy,
+        )
+        assert r_adv["recommended_exit_mode"] == probes["adverse_buy_exit_mode"] == "taker_immediate"
+        assert abs(r_adv["exit_expected_cost_bp"] - float(probes["adverse_buy_exit_cost_bp"])) < 1e-12
+        assert r_neu["recommended_exit_mode"] == probes["neutral_buy_exit_mode"] == "maker_then_sweep"
+        assert abs(r_neu["exit_expected_cost_bp"] - float(probes["neutral_buy_exit_cost_bp"])) < 1e-12
+        assert r_adv["calibration_fallback_level"] == "exact_cell"
+        assert r_neu["calibration_fallback_level"] == "exact_cell"
+        assert evaluate_conditional_cost(
+            adp, market="XSHE", board="300", pool_slice="CSI1000", slot_idx=1,
+            side="buy", order_rmb=30_000.0, pre_mid=20.0, spread_bp=10.0,
+            l2_depth_rmb=400_000.0, horizon="5m", cond_state=cs_adv_buy,
+        )["exec_mode"] == "taker_immediate"
+
+    # 双侧对称与板块别名归一（chinext == 300；卖先腿遇上涨 +12bp 属不利漂移 -> taker_immediate）
+    r_chi = adapter_solo.estimate(
+        market="XSHE", board="chinext", pool_slice="CSI1000", slot_idx=1,
+        side="buy", order_rmb=30_000.0, pre_mid=20.0, spread_bp=10.0,
+        l2_depth_rmb=400_000.0, horizon="5m", cond_state=cs_adv_buy,
+    )
+    r_300 = adapter_solo.estimate(
+        market="XSHE", board="300", pool_slice="CSI1000", slot_idx=1,
+        side="buy", order_rmb=30_000.0, pre_mid=20.0, spread_bp=10.0,
+        l2_depth_rmb=400_000.0, horizon="5m", cond_state=cs_adv_buy,
+    )
+    assert r_chi["total_roundtrip_cost_bp"] == r_300["total_roundtrip_cost_bp"]
+
+    cs_adv_sell = {"pred_drift_bp": 12.0, "queue_ahead_ratio": 2.4, "ofi_60s": 0.6, "spread_ticks": 2.0}
+    r_sell_adv = adapter_solo.estimate(
+        market="XSHE", board="300", pool_slice="CSI1000", slot_idx=1,
+        side="sell", order_rmb=30_000.0, pre_mid=20.0, spread_bp=10.0,
+        l2_depth_rmb=400_000.0, horizon="5m", cond_state=cs_adv_sell,
+    )
+    r_sell_neu = adapter_solo.estimate(
+        market="XSHE", board="300", pool_slice="CSI1000", slot_idx=1,
+        side="sell", order_rmb=30_000.0, pre_mid=20.0, spread_bp=10.0,
+        l2_depth_rmb=400_000.0, horizon="5m", cond_state=cs_neu_buy,
+    )
+    assert r_sell_adv["drift_bin"] == "adverse" and r_sell_adv["recommended_exit_mode"] == "taker_immediate"
+    assert r_sell_neu["drift_bin"] == "neutral" and r_sell_neu["recommended_exit_mode"] == "maker_then_sweep"
+
+    # 严禁无条件 p/k 拆拼：只篡改 exit_maker_fill_prob（0.99 vs 0.05），联合往返成本必须逐位一致
+    doc_hi = json.loads(json.dumps(raw_doc))
+    doc_lo = json.loads(json.dumps(raw_doc))
+    doc_hi["cells_by_key"]["XSHE.300.buy.neutral"]["exit_maker_fill_prob"] = 0.99
+    doc_lo["cells_by_key"]["XSHE.300.buy.neutral"]["exit_maker_fill_prob"] = 0.05
+    p_hi = tmp_path / "cal_p_hi.json"
+    p_lo = tmp_path / "cal_p_lo.json"
+    p_hi.write_text(json.dumps(doc_hi), encoding="utf-8")
+    p_lo.write_text(json.dumps(doc_lo), encoding="utf-8")
+    r_hi = TrackBConditionalCostAdapter.from_calibration_json(p_hi).estimate(
+        market="XSHE", board="300", pool_slice="CSI1000", slot_idx=1,
+        side="buy", order_rmb=30_000.0, pre_mid=20.0, spread_bp=10.0,
+        l2_depth_rmb=400_000.0, horizon="5m", cond_state=cs_neu_buy,
+    )
+    r_lo = TrackBConditionalCostAdapter.from_calibration_json(p_lo).estimate(
+        market="XSHE", board="300", pool_slice="CSI1000", slot_idx=1,
+        side="buy", order_rmb=30_000.0, pre_mid=20.0, spread_bp=10.0,
+        l2_depth_rmb=400_000.0, horizon="5m", cond_state=cs_neu_buy,
+    )
+    assert r_hi["total_roundtrip_cost_bp"] == r_lo["total_roundtrip_cost_bp"]
+    assert r_hi["total_roundtrip_cost_ucb_bp"] == r_lo["total_roundtrip_cost_ucb_bp"]
+
+    # 预热期防火墙：越界日期或非零 OOF 天数必须抛 CausalLeakageError
+    doc_oof_date = json.loads(json.dumps(raw_doc))
+    doc_oof_date["max_calibration_date"] = "2024-07-01"
+    p_bad_date = tmp_path / "cal_bad_date.json"
+    p_bad_date.write_text(json.dumps(doc_oof_date), encoding="utf-8")
+    with pytest.raises(CausalLeakageError):
+        TrackBConditionalCostAdapter.from_calibration_json(p_bad_date)
+
+    doc_oof_cnt = json.loads(json.dumps(raw_doc))
+    doc_oof_cnt["oof_label_days_touched"] = 1
+    p_bad_cnt = tmp_path / "cal_bad_cnt.json"
+    p_bad_cnt.write_text(json.dumps(doc_oof_cnt), encoding="utf-8")
+    with pytest.raises(CausalLeakageError):
+        TrackBConditionalCostAdapter.from_calibration_json(p_bad_cnt)
+
+
+# =============================================================================
+# 20. 轨 B 标定表稀疏桶层级收缩回退与端到端流水线无缝接线
+# =============================================================================
+
+def test_20_track_b_calibration_hierarchical_shrinkage_fallback_for_sparse_buckets(tmp_path: Path) -> None:
+    raw_doc = json.loads(REAL_TRACK_B_CAL_JSON_PATH.read_text(encoding="utf-8"))
+    cs_neu = {"pred_drift_bp": 0.0, "queue_ahead_ratio": 1.2, "ofi_60s": 0.1, "spread_ticks": 2.0}
+    cs_adv = {"pred_drift_bp": -12.0, "queue_ahead_ratio": 2.4, "ofi_60s": -0.6, "spread_ticks": 2.0}
+
+    # (A) 细粒度桶缺失（smoke 表无 XSHE.00）：自动回退 fallback_by_side_bin
+    adp_real = TrackBConditionalCostAdapter.from_calibration_json(REAL_TRACK_B_CAL_JSON_PATH)
+    r_fb = adp_real.estimate(
+        market="XSHE", board="00", pool_slice="CSI300", slot_idx=1,
+        side="buy", order_rmb=30_000.0, pre_mid=20.0, spread_bp=10.0,
+        l2_depth_rmb=400_000.0, horizon="5m", cond_state=cs_neu,
+    )
+    assert r_fb["calibration_fallback_level"] == "fallback_by_side_bin"
+    assert abs(r_fb["exit_expected_cost_bp"] - float(raw_doc["fallback_by_side_bin"]["buy.neutral"]["maker_expected_cost_bp"])) < 1e-12
+
+    # (B) 稀疏细粒度桶（n_obs=3 < min_bin_obs=10）乐观污染：层级收缩至父桶后自动禁用 maker 且保留 SE 地板
+    doc_sp = json.loads(json.dumps(raw_doc))
+    parent_adv = doc_sp["fallback_by_side_bin"]["buy.adverse"]
+    doc_sp["cells_by_key"]["XSHE.00.buy.adverse"] = {
+        "n_obs": 3,
+        "n_days": 2,
+        "maker_expected_cost_bp": 4.0,
+        "maker_cost_se_bp": 0.0,
+        "maker_cost_lcb_bp": 4.0,
+        "maker_cost_ucb_bp": 4.0,
+        "taker_expected_cost_bp": 5.0,
+        "taker_cost_se_bp": 0.0,
+        "taker_cost_lcb_bp": 5.0,
+        "taker_cost_ucb_bp": 5.0,
+        "exit_maker_fill_prob": 0.90,
+        "nofill_adverse_drift_bp": 0.0,
+        "early_fill_opportunity_bp": 0.0,
+        "f5_lock_rate": 0.0,
+        "recommended_exit_mode": "maker_then_sweep",
+    }
+    p_sp = tmp_path / "cal_sparse.json"
+    p_sp.write_text(json.dumps(doc_sp), encoding="utf-8")
+    r_sp = TrackBConditionalCostAdapter.from_calibration_json(p_sp).estimate(
+        market="XSHE", board="00", pool_slice="CSI300", slot_idx=1,
+        side="buy", order_rmb=30_000.0, pre_mid=20.0, spread_bp=10.0,
+        l2_depth_rmb=400_000.0, horizon="5m", cond_state=cs_adv,
+    )
+    expected_shrunk_maker = 0.3 * 4.0 + 0.7 * float(parent_adv["maker_expected_cost_bp"])
+    assert r_sp["calibration_fallback_level"] == "shrunk_cell_to_side_bin"
+    assert abs(r_sp["calibration_shrinkage_weight"] - 0.3) < 1e-12
+    assert abs(r_sp["maker_exit_expected_cost_bp"] - expected_shrunk_maker) < 1e-12
+    assert r_sp["recommended_exit_mode"] == "taker_immediate"
+    assert r_sp["exit_cost_ucb_bp"] > r_sp["exit_expected_cost_bp"]
+    assert r_sp["exit_cost_lcb_bp"] <= r_sp["exit_expected_cost_bp"] <= r_sp["exit_cost_ucb_bp"]
+
+    # (C) 稀疏 fallback_by_side_bin（n_obs=4 < 10）：向 global_by_bin 收缩
+    doc_sp2 = json.loads(json.dumps(raw_doc))
+    doc_sp2["fallback_by_side_bin"]["buy.neutral"]["n_obs"] = 4
+    p_sp2 = tmp_path / "cal_sparse_l1.json"
+    p_sp2.write_text(json.dumps(doc_sp2), encoding="utf-8")
+    r_sp2 = TrackBConditionalCostAdapter.from_calibration_json(p_sp2).estimate(
+        market="XSHE", board="00", pool_slice="CSI300", slot_idx=1,
+        side="buy", order_rmb=30_000.0, pre_mid=20.0, spread_bp=10.0,
+        l2_depth_rmb=400_000.0, horizon="5m", cond_state=cs_neu,
+    )
+    assert r_sp2["calibration_fallback_level"] == "shrunk_side_bin_to_global"
+    assert abs(r_sp2["calibration_shrinkage_weight"] - 0.4) < 1e-12
+
+    # (D) 缺失整个 drift_bin：保守回退 global 最差 taker 桶
+    doc_miss = json.loads(json.dumps(raw_doc))
+    doc_miss["cells_by_key"].pop("XSHE.300.buy.adverse", None)
+    doc_miss["fallback_by_side_bin"].pop("buy.adverse", None)
+    doc_miss["global_by_bin"].pop("adverse", None)
+    p_miss = tmp_path / "cal_miss_bin.json"
+    p_miss.write_text(json.dumps(doc_miss), encoding="utf-8")
+    r_miss = TrackBConditionalCostAdapter.from_calibration_json(p_miss).estimate(
+        market="XSHE", board="300", pool_slice="CSI300", slot_idx=1,
+        side="buy", order_rmb=30_000.0, pre_mid=20.0, spread_bp=10.0,
+        l2_depth_rmb=400_000.0, horizon="5m", cond_state=cs_adv,
+    )
+    worst_taker_bp = max(float(c["taker_cost_ucb_bp"]) for c in doc_miss["global_by_bin"].values())
+    assert r_miss["calibration_fallback_level"] == "global_worst_taker"
+    assert r_miss["recommended_exit_mode"] == "taker_immediate"
+    assert r_miss["exit_cost_ucb_bp"] >= worst_taker_bp - 1e-12
+
+    # (E) 端到端合成流水线挂接轨 B 标定表 JSON，同时覆盖 maker_then_sweep 与 taker_immediate
+    panel = w3_cli.generate_synthetic_warmup_panel(n_days=36, n_stocks=30, seed=20261223)
+    res = w3_cli.run_end_to_end_synth_pipeline(
+        panel=panel,
+        book_json_path=REAL_BOOK_JSON_PATH,
+        track_b_calibration_json=REAL_TRACK_B_CAL_JSON_PATH,
+        phase1_warmup_only=True,
+    )
+    assert res["cost_model_source"] == "track_b_calibration_json"
+    assert res["book_json_groups_loaded"] == BOOK_JSON_GROUPS_EXPECTED
+    assert res["stream_columns"] == 26 and res["stream_rows"] > 0
+    assert "maker_then_sweep" in res["exec_mode_counts"]
+    assert "taker_immediate" in res["exec_mode_counts"]
+    assert_zero_security_codes(res)
+
+
+# =============================================================================
+# 21. 波次 2 Opus 终审 D1：7 切片 by_side 分侧、F5 涨停尾损与宽基漂移拆账
+# =============================================================================
+
+def test_21_d1_by_side_and_f5_tail_decomposition_in_seven_slice_attribution() -> None:
+    pools: list[str] = []
+    sides: list[str] = []
+    regimes: list[str] = []
+    orders: list[float] = []
+    gross_bp: list[float] = []
+    cost_bp: list[float] = []
+    net_bp: list[float] = []
+    f5_flags: list[bool] = []
+    bm_drift: list[float] = []
+    cb_mask: list[bool] = []
+    dates: list[str] = []
+
+    def _add(pool: str, side: str, g: float, c: float, is_f5: bool, dr: float, in_cb: bool = False) -> None:
+        pools.append(pool)
+        sides.append(side)
+        regimes.append("grid18")
+        orders.append(100_000.0)
+        gross_bp.append(g)
+        cost_bp.append(c)
+        net_bp.append(g - c)
+        f5_flags.append(is_f5)
+        bm_drift.append(dr)
+        cb_mask.append(in_cb)
+        dates.append("2024-06-28")
+
+    # CSI2000 精确解析 D1 场景：10 买 + 9 正常卖 + 1 涨停 F5 锁死卖
+    for _ in range(10):
+        _add("CSI2000", "buy_first", 30.0, 12.0, False, 30.0, in_cb=True)
+    for _ in range(9):
+        _add("CSI2000", "sell_first", -30.0, 12.0, False, 30.0, in_cb=False)
+    _add("CSI2000", "sell_first", -230.0, 12.0, True, 30.0, in_cb=True)
+
+    # 覆盖其余 4 个原生池确保 7 大切片均完整具备 by_side 与 d1_drift_f5_decomposition
+    for p, dr in (("CSI300", 10.0), ("CSI500", 15.0), ("CSI1000", 20.0), ("NON_INDEX_LIQUID", 25.0)):
+        _add(p, "buy", dr, 10.0, False, dr)
+        _add(p, "sell", -dr, 10.0, False, dr)
+
+    attr = attribute_seven_universe_slices(
+        pool_slice=pools,
+        net_edge_lcb_bp=np.asarray(net_bp, dtype=np.float64),
+        suggested_order_rmb=np.asarray(orders, dtype=np.float64),
+        side=sides,
+        regime_source=regimes,
+        custom_basket_mask=np.asarray(cb_mask, dtype=bool),
+        dates=dates,
+        gross_pnl_bp=np.asarray(gross_bp, dtype=np.float64),
+        cost_bp=np.asarray(cost_bp, dtype=np.float64),
+        net_pnl_bp=np.asarray(net_bp, dtype=np.float64),
+        is_f5_locked=np.asarray(f5_flags, dtype=bool),
+        window_benchmark_drift_bp=np.asarray(bm_drift, dtype=np.float64),
+        entered_mask=np.ones(len(pools), dtype=bool),
+    )
+
+    assert tuple(attr.keys()) == MANDATORY_UNIVERSE_SLICES
+    for sl_name in MANDATORY_UNIVERSE_SLICES:
+        sl = attr[sl_name]
+        assert tuple(sl["by_side"].keys()) == D1_SIDE_KEYS
+        assert "d1_drift_f5_decomposition" in sl
+        for sk in D1_SIDE_KEYS:
+            sm = sl["by_side"][sk]
+            assert abs((sm["gross_pnl_rmb"] - sm["cost_rmb"]) - sm["net_pnl_rmb"]) < 1e-9
+            assert abs((sm["f5_pnl_rmb"] + sm["non_f5_net_pnl_rmb"]) - sm["net_pnl_rmb"]) < 1e-9
+
+    c2k = attr["CSI2000"]
+    bf = c2k["by_side"]["buy_first"]
+    sf = c2k["by_side"]["sell_first"]
+    d1 = c2k["d1_drift_f5_decomposition"]
+
+    assert bf["trade_count"] == 10 and abs(bf["notional_rmb"] - 1_000_000.0) < 1e-9
+    assert abs(bf["gross_pnl_bp"] - 30.0) < 1e-9
+    assert abs(bf["cost_bp"] - 12.0) < 1e-9
+    assert abs(bf["net_pnl_bp"] - 18.0) < 1e-9
+    assert bf["f5_locked_count"] == 0 and abs(bf["f5_pnl_contrib_bp"] - 0.0) < 1e-9
+    assert abs(bf["window_matched_benchmark_drift_bp"] - 30.0) < 1e-9
+
+    assert sf["trade_count"] == 10 and abs(sf["notional_rmb"] - 1_000_000.0) < 1e-9
+    assert abs(sf["gross_pnl_bp"] - (-50.0)) < 1e-9
+    assert abs(sf["cost_bp"] - 12.0) < 1e-9
+    assert abs(sf["net_pnl_bp"] - (-62.0)) < 1e-9
+    assert sf["f5_locked_count"] == 1
+    assert abs(sf["f5_mean_pnl_bp"] - (-242.0)) < 1e-9
+    assert abs(sf["f5_pnl_contrib_bp"] - (-24.2)) < 1e-9
+    assert abs(sf["non_f5_net_pnl_bp"] - (-42.0)) < 1e-9
+    assert abs(sf["window_matched_benchmark_drift_bp"] - 30.0) < 1e-9
+
+    assert abs(d1["common_upward_drift_net_bp"] - 40.0) < 1e-9
+    assert abs(d1["common_upward_drift_ex_f5_bp"] - 30.0) < 1e-9
+    assert abs(d1["half_paired_net_bp"] - (-22.0)) < 1e-9
+    assert abs(d1["cost_asymmetry_bp"] - 0.0) < 1e-9
+    assert abs(d1["window_matched_benchmark_drift_bp"] - 30.0) < 1e-9
+    assert_zero_security_codes(attr)
+
+
+# =============================================================================
+# 22. C③ win32 裸跑预加载守卫：conftest.py + 顶层 import 顺序与原生 LightGBM 冒烟
+# =============================================================================
+
+def test_22_c3_win32_bare_import_order_and_conftest_guard() -> None:
+    conftest_p = Path(__file__).with_name("conftest.py")
+    assert conftest_p.is_file()
+    ct_src = conftest_p.read_text(encoding="utf-8")
+    assert 'sys.platform == "win32"' in ct_src
+    assert "import lightgbm" in ct_src
+
+    self_tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
+    first_w3_line: int | None = None
+    first_np_line: int | None = None
+    first_pa_line: int | None = None
+    for node in self_tree.body:
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == "research.t0_wave3_synth" and first_w3_line is None:
+                    first_w3_line = node.lineno
+                if alias.name == "numpy" and first_np_line is None:
+                    first_np_line = node.lineno
+                if alias.name == "pyarrow" and first_pa_line is None:
+                    first_pa_line = node.lineno
+    assert first_w3_line is not None and first_np_line is not None and first_pa_line is not None
+    assert first_w3_line < first_np_line
+    assert first_w3_line < first_pa_line
+
+    assert "lightgbm" in sys.modules
+    import lightgbm as lgb
+
+    rng = np.random.default_rng(77)
+    X_sm = rng.normal(size=(64, 3)).astype(np.float32)
+    y_sm = (X_sm[:, 0] - 0.5 * X_sm[:, 1]).astype(np.float64)
+    ds = lgb.Dataset(X_sm, label=y_sm, free_raw_data=True)
+    bst = lgb.train(
+        {"objective": "regression", "verbosity": -1, "num_threads": 1, "num_leaves": 7, "min_data_in_leaf": 5},
+        ds,
+        num_boost_round=5,
+    )
+    preds = bst.predict(X_sm[:4], num_threads=1)
+    assert preds.shape == (4,) and np.all(np.isfinite(preds))
