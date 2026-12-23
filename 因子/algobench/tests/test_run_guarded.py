@@ -1321,3 +1321,42 @@ def test_sentinel_child_environ_fails_open_on_missing_lib(tmp_path, monkeypatch)
     monkeypatch.setattr(sentinel.os, "lstat", _raise_missing)
     env = sentinel._child_environ({}, home=tmp_path)
     assert "LD_PRELOAD" not in env
+
+
+def test_sentinel_child_environ_sets_passive_wait_and_16_core_soft_ceiling(tmp_path, monkeypatch):
+    monkeypatch.setattr(sentinel.sys, "platform", "linux")
+    monkeypatch.setattr(sentinel.os, "lstat", lambda _p: (_ for _ in ()).throw(FileNotFoundError()))
+
+    env = sentinel._child_environ({}, home=tmp_path)
+    assert env["OMP_WAIT_POLICY"] == "PASSIVE"
+    assert "GOMP_SPINCOUNT" not in env
+    for var in (
+        "OMP_NUM_THREADS",
+        "OPENBLAS_NUM_THREADS",
+        "MKL_NUM_THREADS",
+        "NUMEXPR_NUM_THREADS",
+        "VECLIB_MAXIMUM_THREADS",
+    ):
+        assert env[var] == "16"
+
+
+def test_sentinel_child_environ_preserves_explicit_thread_settings_and_opt_out(tmp_path, monkeypatch):
+    monkeypatch.setattr(sentinel.sys, "platform", "linux")
+    monkeypatch.setattr(sentinel.os, "lstat", lambda _p: (_ for _ in ()).throw(FileNotFoundError()))
+
+    explicit = {
+        "OPENBLAS_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": "4",
+        "OMP_WAIT_POLICY": "ACTIVE",
+        "SIRUI_GUARD_PTRACER": "0",
+    }
+    env = sentinel._child_environ(explicit, home=tmp_path)
+    assert env["OPENBLAS_NUM_THREADS"] == "1"
+    assert env["OMP_NUM_THREADS"] == "4"
+    assert env["OMP_WAIT_POLICY"] == "ACTIVE"
+    assert env["MKL_NUM_THREADS"] == "16"
+    assert "LD_PRELOAD" not in env
+
+    env_off = sentinel._child_environ({"SIRUI_GUARD_THREAD_DEFAULTS": "0"}, home=tmp_path)
+    assert "OMP_WAIT_POLICY" not in env_off
+    assert "OMP_NUM_THREADS" not in env_off

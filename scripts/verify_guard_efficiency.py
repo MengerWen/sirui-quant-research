@@ -11,6 +11,18 @@ import sys
 from typing import Any, Mapping
 
 
+_BLACKBOX_PERF_CODES = frozenset({
+    "low_effective_cores",
+    "high_kernel_sys_ratio",
+    "excessive_serial_io_share",
+    "cpu_throttle_excessive",
+    "memory_peak_exceeded",
+    "projected_memory_peak_exceeded",
+    "swap_peak_nonzero",
+    "cgroup_oom_or_max_event",
+})
+
+
 def min_safe_float64_eps(max_abs_scale: float, min_ulp_mult: float = 8.0) -> float:
     """返回指定量级 float64 金额/权益下安全的非负容差下界。"""
     scale = abs(float(max_abs_scale))
@@ -431,12 +443,32 @@ def verify_guard_efficiency(
             "diagnostic_action": mem_diag_cmd,
         })
 
+    has_blackbox_perf_violation = any(
+        v.get("code") in _BLACKBOX_PERF_CODES for v in violations
+    )
+    diagnostic_policy = (
+        {
+            "profile_required_before_second_retry": True,
+            "reason": (
+                "黑盒性能或内存未达标：字面配置项可直接修正；若首次调整后仍未过线，"
+                "禁止第 2 次凭直觉盲改，须先执行 recommended_diagnostics 获取真实热点证据。"
+            ),
+        }
+        if has_blackbox_perf_violation
+        else {
+            "profile_required_before_second_retry": False,
+            "reason": "无黑盒性能阻塞，字面配置修正或已达标项无需额外剖析。",
+        }
+    )
+
     return {
+        "schema_version": "sirui-guard-efficiency-v1",
         "passed": len(violations) == 0,
         "mode": mode,
         "violations": violations,
         "advisories": advisories,
         "recommended_diagnostics": recommended_diagnostics,
+        "diagnostic_policy": diagnostic_policy,
         "metrics": {
             **m,
             "requested_cores": requested_cores,
@@ -502,10 +534,13 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--second-gate-memory-bytes", type=float, default=None)
     parser.add_argument("--second-gate-memory-units", type=float, default=None)
     parser.add_argument("--target-wall-seconds", type=float, default=None)
+    parser.add_argument("--out-json", type=Path, default=None, help="可选原子写入机读准入回执 JSON 路径")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
+    import os
+
     args = _build_parser().parse_args(argv)
     guard_data = json.loads(args.guard_json.read_text(encoding="utf-8"))
     report = verify_guard_efficiency(
@@ -538,7 +573,13 @@ def main(argv: list[str] | None = None) -> int:
         second_gate_memory_units=args.second_gate_memory_units,
         target_wall_seconds=args.target_wall_seconds,
     )
-    print(json.dumps(report, ensure_ascii=False, indent=2))
+    rendered = json.dumps(report, ensure_ascii=False, indent=2)
+    if args.out_json is not None:
+        args.out_json.parent.mkdir(parents=True, exist_ok=True)
+        tmp = args.out_json.with_name(f".{args.out_json.name}.{os.getpid()}.tmp")
+        tmp.write_text(rendered + "\n", encoding="utf-8")
+        os.replace(tmp, args.out_json)
+    print(rendered)
     return 0 if report["passed"] else 2
 
 

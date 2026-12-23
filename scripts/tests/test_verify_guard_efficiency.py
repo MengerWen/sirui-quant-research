@@ -489,3 +489,60 @@ def test_wall_target_met_moves_efficiency_to_advisories_and_pure_cpp_native_only
     assert "low_effective_cores" in _codes(rep_slow)
     assert "high_kernel_sys_ratio" in _codes(rep_slow)
     assert any("chronon-aid record --native-only" in d for d in rep_slow["recommended_diagnostics"])
+
+
+def test_diagnostic_policy_distinguishes_literal_config_vs_blackbox_perf(tmp_path: Path) -> None:
+    # 仅字面配置错误（超核数参数/缺断点/监听过短）无需先录火焰图
+    ok_metrics = _guard_payload(
+        wall_seconds=180.0,
+        cpu_usage_seconds=2160.0,
+        cpu_system_seconds=100.0,
+        average_effective_cores=12.0,
+    )
+    rep_literal = vge.verify_guard_efficiency(
+        ok_metrics,
+        workers=1,
+        threads_per_worker=24,
+        projected_full_wall_seconds=1800.0,
+        has_stage_checkpoint=False,
+        watch_max_hours=0.5,
+    )
+    assert rep_literal["passed"] is False
+    assert rep_literal["schema_version"] == "sirui-guard-efficiency-v1"
+    assert rep_literal["diagnostic_policy"]["profile_required_before_second_retry"] is False
+
+    # 黑盒性能/内存违规要求第 2 次改动前必须有真实剖析证据
+    bad_perf = _guard_payload(
+        wall_seconds=180.0,
+        cpu_usage_seconds=540.0,
+        cpu_system_seconds=80.0,
+        average_effective_cores=3.0,
+    )
+    rep_perf = vge.verify_guard_efficiency(
+        bad_perf,
+        workers=4,
+        threads_per_worker=4,
+        projected_full_wall_seconds=1800.0,
+        has_stage_checkpoint=True,
+        watch_max_hours=2.0,
+    )
+    assert rep_perf["passed"] is False
+    assert rep_perf["diagnostic_policy"]["profile_required_before_second_retry"] is True
+
+    # CLI --out-json 原子写出准入回执
+    g_path = tmp_path / "guard.json"
+    out_path = tmp_path / "admission.json"
+    g_path.write_text(json.dumps(ok_metrics), encoding="utf-8")
+    rc = vge.main([
+        "--guard-json", str(g_path),
+        "--workers", "4",
+        "--threads-per-worker", "4",
+        "--projected-full-wall-seconds", "1800",
+        "--has-stage-checkpoint",
+        "--watch-max-hours", "2.0",
+        "--out-json", str(out_path),
+    ])
+    assert rc == 0
+    saved = json.loads(out_path.read_text(encoding="utf-8"))
+    assert saved["schema_version"] == "sirui-guard-efficiency-v1"
+    assert saved["passed"] is True

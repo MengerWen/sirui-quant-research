@@ -17,15 +17,28 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lv2_snapshot_works
 from sirui_trading_window import active_monotonic
 
 
+_DEFAULT_QUOTA_THREAD_VARS = (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+)
+
+
 def _child_environ(
     base_env: Mapping[str, str] | None = None,
     *,
     home: Path | None = None,
 ) -> dict[str, str]:
-    """Build child env with optional same-UID ptracer preload for live profiling."""
+    """Build child env with soft 16-core thread defaults and optional ptracer preload."""
     env = dict(os.environ if base_env is None else base_env)
     if not sys.platform.startswith("linux"):
         return env
+    if env.get("SIRUI_GUARD_THREAD_DEFAULTS", "1") != "0":
+        env.setdefault("OMP_WAIT_POLICY", "PASSIVE")
+        for var in _DEFAULT_QUOTA_THREAD_VARS:
+            env.setdefault(var, "16")
     if env.get("SIRUI_GUARD_PTRACER", "1") == "0":
         return env
     override = env.get("SIRUI_CHRONON_PTRACER_LIB")
