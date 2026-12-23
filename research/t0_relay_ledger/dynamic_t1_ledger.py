@@ -81,6 +81,13 @@ MIN_NOTIONAL_LEGACY_100K_RMB = 20_000.0
 PRIOR_TURNOVER_CAP_RATIO = 0.10
 OPP_L2_DEPTH_CAP_RATIO = 0.25
 
+SELL_FIRST_MODE_STRICT = "strict_limit_up_reserve"
+SELL_FIRST_MODE_LOCKED_NO_RELAY = "locked_proceeds_no_relay"
+VALID_SELL_FIRST_MODES: tuple[str, ...] = (
+    SELL_FIRST_MODE_STRICT,
+    SELL_FIRST_MODE_LOCKED_NO_RELAY,
+)
+
 PRICE_BUCKETS: tuple[str, ...] = ("<=10", "10-30", "30-50", "50-100", ">100")
 VALID_LEG_ROLES: tuple[str, ...] = (
     "buy_first_entry",
@@ -219,6 +226,7 @@ class CandidateSignal:
     f5_settle_px: float | None = None
     entry_filled_ratio: float = 1.0
     order_limit_px: float | None = None
+    exit_ref_price: float | None = None
 
     def __post_init__(self) -> None:
         validate_iso_date(str(self.date))
@@ -323,6 +331,9 @@ class LedgerSnapshot:
     cum_gross_mtm_pnl_rmb: float
     conservation_err_rmb: float
     total_equity_net_rmb: float
+    underweight_recovery_cash_rmb: float = 0.0
+    base_underweight_mv_rmb: float = 0.0
+    total_reserve_deficit_rmb: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -711,6 +722,8 @@ class _PendingBuyEntryOrder:
     fill_received: bool = False
     acked: bool = False
     funded_by_relay_cash: bool = False
+    ref_px: float | None = None
+    estimated_impact_cost_rmb: float = 0.0
 
 
 @dataclass
@@ -727,6 +740,9 @@ class _PendingSellFirstEntryOrder:
     t_order_send_ns: int = 0
     fill_received: bool = False
     acked: bool = False
+    ref_px: float | None = None
+    estimated_impact_cost_rmb: float = 0.0
+    sell_first_mode: str = SELL_FIRST_MODE_STRICT
 
 
 @dataclass
@@ -741,6 +757,9 @@ class _PendingExitOrder:
     fill_received: bool = False
     acked: bool = False
     is_f5_locked: bool = False
+    ref_px: float | None = None
+    underweight_transferred_shares: int = 0
+    last_fill_px: float = 0.0
 
 
 @dataclass
@@ -767,6 +786,11 @@ class _OpenLeg:
     entry_avg_px: float
     reserved_exit_shares: int = 0  # buy-first 预留的可卖老股
     reserved_cash_rmb: float = 0.0  # sell-first 锁定的买回准备金
+    reserve_deficit_rmb: float = 0.0  # D-1 跨夜追保未补齐缺口
+    sell_first_mode: str = SELL_FIRST_MODE_STRICT
+    entry_fee_rmb: float = 0.0
+    had_f5_lock: bool = False
+    had_underweight_transfer: bool = False
     f5_locked: bool = False
     f5_settle_date: str | None = None
     f5_settle_clock_ns: int | None = None
@@ -800,8 +824,12 @@ class DynamicT1RelayLedger:
         send_lag_ns: int = DEFAULT_SEND_LAG_NS,
         conservation_tol_rmb: float = EQUITY_CONSERVATION_TOL_RMB,
         record_history: bool = False,
+        sell_first_mode: str = SELL_FIRST_MODE_STRICT,
+        code_boards: Mapping[str, str] | None = None,
     ) -> None:
         validate_iso_date(current_date)
+        if sell_first_mode not in VALID_SELL_FIRST_MODES:
+            raise ValueError(f"未知 sell_first_mode: {sell_first_mode!r} (合法: {VALID_SELL_FIRST_MODES})")
         ack_checked = _require_int_ns(ack_lag_ns, "ack_lag_ns")
         send_checked = _require_int_ns(send_lag_ns, "send_lag_ns")
         if ack_checked <= 0:
@@ -821,12 +849,19 @@ class DynamicT1RelayLedger:
         self.send_lag_ns = send_checked
         self.conservation_tol_rmb = float(conservation_tol_rmb)
         self.record_history = bool(record_history)
+        self.sell_first_mode = str(sell_first_mode)
+        self._code_boards: dict[str, str] = (
+            {str(k): _norm_board(str(k), v) for k, v in code_boards.items()}
+            if code_boards
+            else {}
+        )
 
         # 现金与费用账户
         self.free_cash_rmb = max(0.0, float(initial_free_cash_rmb))
         self.initial_free_cash_rmb = self.free_cash_rmb
         self.pending_buy_frozen_cash_rmb = 0.0
         self.reserved_buyback_cash_rmb = 0.0
+        self.underweight_recovery_cash_rmb = 0.0
         self.futures_initial_margin_rmb = max(0.0, float(futures_initial_margin_rmb))
         self.futures_variation_cash_rmb = max(0.0, float(futures_variation_cash_rmb))
         self.cum_fees_rmb = 0.0
@@ -839,6 +874,8 @@ class DynamicT1RelayLedger:
         self.pending_sell_order_shares: dict[str, int] = {}
         self.reserved_buy_first_exit_shares: dict[str, int] = {}
         self.cum_sold_shares: dict[str, int] = {}
+        self.base_underweight_shares: dict[str, int] = {}
+        self.underweight_recovery_cash_by_code: dict[str, float] = {}
 
         self.last_mark_px: dict[str, float] = {str(k): float(v) for k, v in initial_marks.items()}
         self.limit_up_px: dict[str, float] = {str(k): float(v) for k, v in limit_up_prices.items()}
@@ -859,15 +896,21 @@ class DynamicT1RelayLedger:
             self.settled_live_shares[c] = q
             mv_terms.append(float(q) * px)
 
+        self._initial_base_shares: dict[str, int] = dict(self.t0_settled_shares)
         self._settled_live_mv_rmb = math.fsum(mv_terms)
         self._awaiting_ack_proceeds_mv_rmb = 0.0
         self._intraday_bought_locked_mv_rmb = 0.0
+        self._base_underweight_mv_rmb = 0.0
 
         self.futures_positions: dict[str, FuturesOverlayPosition] = {
             p.instrument: FuturesOverlayPosition(p.instrument, float(p.units), float(p.mark_px), float(p.margin_rate))
             for p in initial_futures_positions
         }
         self._init_fut_total_cash = self.futures_initial_margin_rmb + self.futures_variation_cash_rmb
+        self.cum_futures_mtm_pnl_rmb = 0.0
+        self.futures_mtm_pnl_by_instrument: dict[str, float] = {
+            inst: 0.0 for inst in self.futures_positions
+        }
 
         # 订单、在途回报、持仓腿与互斥锁
         self._pending_buy_orders: dict[str, _PendingBuyEntryOrder] = {}
@@ -892,6 +935,14 @@ class DynamicT1RelayLedger:
         self.total_margin_calls_rmb = 0.0
         self.reserve_topup_shortfall_events = 0
         self.reserve_topup_shortfall_rmb = 0.0
+        self.total_reserve_deficit_rmb = 0.0
+        self.peak_reserve_deficit_rmb = 0.0
+        self.cum_underweight_mtm_pnl_rmb = 0.0
+        self.peak_underweight_notional_rmb = 0.0
+        self.forced_underweight_events = 0
+        self.total_forced_underweight_shares = 0
+        self.underweight_recovered_shares = 0
+        self.underweight_gt_1_lot_events = 0
         self.f5_locked_events = 0
         self.filled_entries = 0
         self.filled_exits = 0
@@ -899,6 +950,36 @@ class DynamicT1RelayLedger:
         self.reject_counts: dict[str, int] = {}
         self.snapshots: list[LedgerSnapshot] = []
         self._last_ts_abs_ns = _offset(self.current_date)
+
+        # 波次 2 D1 分侧拆账累计器
+        self._side_stats: dict[str, dict[str, Any]] = {
+            "buy_first": {
+                "filled_entries": 0,
+                "filled_exits": 0,
+                "entry_notional_rmb": 0.0,
+                "exit_notional_rmb": 0.0,
+                "realized_closed_gross_pnl_rmb": 0.0,
+                "fees_rmb": 0.0,
+                "slippage_rmb": 0.0,
+                "estimated_impact_cost_rmb": 0.0,
+                "f5_locked_count": 0,
+                "f5_realized_gross_pnl_rmb": 0.0,
+                "f5_fees_rmb": 0.0,
+            },
+            "sell_first": {
+                "filled_entries": 0,
+                "filled_exits": 0,
+                "entry_notional_rmb": 0.0,
+                "exit_notional_rmb": 0.0,
+                "realized_closed_gross_pnl_rmb": 0.0,
+                "fees_rmb": 0.0,
+                "slippage_rmb": 0.0,
+                "estimated_impact_cost_rmb": 0.0,
+                "f5_locked_count": 0,
+                "f5_realized_gross_pnl_rmb": 0.0,
+                "f5_fees_rmb": 0.0,
+            },
+        }
 
         # 初态守恒硬校验
         self._assert_invariants(self._last_ts_abs_ns)
@@ -912,8 +993,89 @@ class DynamicT1RelayLedger:
         return self._intraday_bought_locked_mv_rmb
 
     @property
+    def base_underweight_mv_rmb(self) -> float:
+        return self._base_underweight_mv_rmb
+
+    @property
     def total_equity_net_rmb(self) -> float:
         return self.initial_equity_rmb + self.cum_gross_mtm_pnl_rmb - self.cum_fees_rmb
+
+    def _board_for_code(self, code: str) -> str:
+        b = self._code_boards.get(code)
+        if b is not None:
+            return b
+        return infer_board(code)
+
+    def _recompute_total_reserve_deficit(self) -> float:
+        total = math.fsum(
+            leg.reserve_deficit_rmb
+            for leg in self._open_legs.values()
+            if leg.side == "sell" and not leg.closed and leg.reserve_deficit_rmb > 0.0
+        )
+        if total < _EPS_CASH:
+            total = 0.0
+        self.total_reserve_deficit_rmb = total
+        if total > self.peak_reserve_deficit_rmb:
+            self.peak_reserve_deficit_rmb = total
+        return total
+
+    def _max_affordable_buyback_shares(
+        self,
+        code: str,
+        max_shares: int,
+        fill_px: float,
+        eff_fee_rate: float,
+        avail_cash_rmb: float,
+    ) -> int:
+        if max_shares <= 0 or fill_px <= 0.0 or avail_cash_rmb <= 0.0:
+            return 0
+        unit_cost = float(fill_px) * (1.0 + max(0.0, float(eff_fee_rate)))
+        raw_q = int(math.floor(float(avail_cash_rmb) / unit_cost + 1e-9))
+        q = min(int(max_shares), max(0, raw_q))
+        board = self._board_for_code(code)
+        if board == "688":
+            if q < STAR_MIN_SHARES:
+                return 0
+        else:
+            q = (q // MAIN_LOT_SHARES) * MAIN_LOT_SHARES
+            if q < MAIN_LOT_SHARES:
+                return 0
+        # 二次防浮点舍入越界校验
+        while q > 0 and float(q) * unit_cost > float(avail_cash_rmb) + _EPS_CASH:
+            if board == "688":
+                q -= 1
+                if q < STAR_MIN_SHARES:
+                    return 0
+            else:
+                q -= MAIN_LOT_SHARES
+        return max(0, q)
+
+    def replenish_reserve_deficits(self, ts_abs_ns: int) -> float:
+        """当自由现金回笼时优先补齐跨夜卖先腿准备金缺口（strict_limit_up_reserve）。"""
+        if self.total_reserve_deficit_rmb <= _EPS_CASH or self.free_cash_rmb <= _EPS_CASH:
+            return 0.0
+        pulled_total = 0.0
+        for leg_id in sorted(self._open_legs):
+            if self.free_cash_rmb <= _EPS_CASH:
+                break
+            leg = self._open_legs[leg_id]
+            if (
+                leg.side != "sell"
+                or leg.closed
+                or leg.sell_first_mode != SELL_FIRST_MODE_STRICT
+                or leg.reserve_deficit_rmb <= _EPS_CASH
+            ):
+                continue
+            pull = min(leg.reserve_deficit_rmb, self.free_cash_rmb)
+            self.free_cash_rmb -= pull
+            self.reserved_buyback_cash_rmb += pull
+            leg.reserved_cash_rmb += pull
+            leg.reserve_deficit_rmb -= pull
+            if leg.reserve_deficit_rmb < _EPS_CASH:
+                leg.reserve_deficit_rmb = 0.0
+            pulled_total += pull
+        self._recompute_total_reserve_deficit()
+        return pulled_total
 
     def uncommitted_sellable_shares(self, code: str) -> int:
         live = self.settled_live_shares.get(code, 0)
@@ -929,6 +1091,7 @@ class DynamicT1RelayLedger:
             self.free_cash_rmb,
             self.pending_buy_frozen_cash_rmb,
             self.reserved_buyback_cash_rmb,
+            self.underweight_recovery_cash_rmb,
             self.settled_spot_mv_rmb,
             self.intraday_bought_locked_mv_rmb,
             self.futures_initial_margin_rmb,
@@ -942,7 +1105,7 @@ class DynamicT1RelayLedger:
         lhs, rhs, err = self._conservation_lhs_rhs()
         if not (math.isfinite(lhs) and math.isfinite(rhs) and err < self.conservation_tol_rmb):
             raise LedgerConservationError(
-                f"八项权益守恒违约 @ts={ts_abs_ns}: LHS={lhs:.9f}, RHS={rhs:.9f}, |err|={err:.3e} >= {self.conservation_tol_rmb:.1e}"
+                f"九项权益守恒违约 @ts={ts_abs_ns}: LHS={lhs:.9f}, RHS={rhs:.9f}, |err|={err:.3e} >= {self.conservation_tol_rmb:.1e}"
             )
         if self.free_cash_rmb < -_EPS_CASH:
             raise CashDeficitError(f"自由现金为负 @ts={ts_abs_ns}: free_cash_rmb={self.free_cash_rmb:.9f}")
@@ -950,6 +1113,8 @@ class DynamicT1RelayLedger:
             raise CashDeficitError(f"在途买单冻结现金为负: {self.pending_buy_frozen_cash_rmb:.9f}")
         if self.reserved_buyback_cash_rmb < -_EPS_CASH:
             raise CashDeficitError(f"卖先买回准备金为负: {self.reserved_buyback_cash_rmb:.9f}")
+        if self.underweight_recovery_cash_rmb < -_EPS_CASH:
+            raise CashDeficitError(f"欠配回补冻结现金为负: {self.underweight_recovery_cash_rmb:.9f}")
         if self.futures_variation_cash_rmb < -_EPS_CASH:
             raise CashDeficitError(f"期指变动保证金为负: {self.futures_variation_cash_rmb:.9f}")
 
@@ -959,6 +1124,8 @@ class DynamicT1RelayLedger:
             self.pending_buy_frozen_cash_rmb = 0.0
         if abs(self.reserved_buyback_cash_rmb) < _EPS_CASH and self.reserved_buyback_cash_rmb < 0.0:
             self.reserved_buyback_cash_rmb = 0.0
+        if abs(self.underweight_recovery_cash_rmb) < _EPS_CASH and self.underweight_recovery_cash_rmb < 0.0:
+            self.underweight_recovery_cash_rmb = 0.0
         if abs(self.futures_variation_cash_rmb) < _EPS_CASH and self.futures_variation_cash_rmb < 0.0:
             self.futures_variation_cash_rmb = 0.0
 
@@ -972,6 +1139,10 @@ class DynamicT1RelayLedger:
             self.peak_reserved_buyback_cash_rmb = self.reserved_buyback_cash_rmb
         if self.pending_buy_frozen_cash_rmb > self.peak_pending_buy_frozen_cash_rmb:
             self.peak_pending_buy_frozen_cash_rmb = self.pending_buy_frozen_cash_rmb
+        if self._base_underweight_mv_rmb > self.peak_underweight_notional_rmb:
+            self.peak_underweight_notional_rmb = self._base_underweight_mv_rmb
+        if self.total_reserve_deficit_rmb > self.peak_reserve_deficit_rmb:
+            self.peak_reserve_deficit_rmb = self.total_reserve_deficit_rmb
 
         snap = LedgerSnapshot(
             ts_abs_ns=int(ts_abs_ns),
@@ -988,6 +1159,9 @@ class DynamicT1RelayLedger:
             cum_gross_mtm_pnl_rmb=self.cum_gross_mtm_pnl_rmb,
             conservation_err_rmb=err,
             total_equity_net_rmb=self.total_equity_net_rmb,
+            underweight_recovery_cash_rmb=self.underweight_recovery_cash_rmb,
+            base_underweight_mv_rmb=self._base_underweight_mv_rmb,
+            total_reserve_deficit_rmb=self.total_reserve_deficit_rmb,
         )
         if self.record_history:
             self.snapshots.append(snap)
@@ -1011,15 +1185,21 @@ class DynamicT1RelayLedger:
             cum_gross_mtm_pnl_rmb=self.cum_gross_mtm_pnl_rmb,
             conservation_err_rmb=err,
             total_equity_net_rmb=self.total_equity_net_rmb,
+            underweight_recovery_cash_rmb=self.underweight_recovery_cash_rmb,
+            base_underweight_mv_rmb=self._base_underweight_mv_rmb,
+            total_reserve_deficit_rmb=self.total_reserve_deficit_rmb,
         )
 
     def assert_exact_spot_mv_audit(self) -> float:
-        """全量 math.fsum 核对增量股票市值与在途卖出款，确保零累计浮点漂移。"""
+        """全量 math.fsum 核对增量账簿与每只股票精确整数股份守恒，确保零累计浮点漂移。"""
         exact_live = math.fsum(
             float(q) * self.last_mark_px[c] for c, q in self.settled_live_shares.items() if q != 0
         )
         exact_locked = math.fsum(
             float(q) * self.last_mark_px[c] for c, q in self.intraday_bought_shares.items() if q != 0
+        )
+        exact_uw_mv = math.fsum(
+            float(q) * self.last_mark_px[c] for c, q in self.base_underweight_shares.items() if q != 0
         )
         exact_await = math.fsum(lot.gross_rmb for lot in self._awaiting_ack_sold_lots.values())
         exact_pending_buy = math.fsum(
@@ -1030,22 +1210,82 @@ class DynamicT1RelayLedger:
         ) + math.fsum(
             o.topup_at_send_rmb for o in self._pending_sell_entry_orders.values() if not o.acked
         )
+        exact_uw_cash = math.fsum(self.underweight_recovery_cash_by_code.values())
+        exact_deficit = math.fsum(
+            leg.reserve_deficit_rmb
+            for leg in self._open_legs.values()
+            if leg.side == "sell" and not leg.closed and leg.reserve_deficit_rmb > 0.0
+        )
         diffs = (
             abs(exact_live - self._settled_live_mv_rmb),
             abs(exact_locked - self._intraday_bought_locked_mv_rmb),
+            abs(exact_uw_mv - self._base_underweight_mv_rmb),
             abs(exact_await - self._awaiting_ack_proceeds_mv_rmb),
             abs(exact_pending_buy - self.pending_buy_frozen_cash_rmb),
             abs(exact_buyback - self.reserved_buyback_cash_rmb),
+            abs(exact_uw_cash - self.underweight_recovery_cash_rmb),
+            abs(exact_deficit - self.total_reserve_deficit_rmb),
         )
         max_diff = max(diffs)
         if max_diff >= self.conservation_tol_rmb:
             raise LedgerConservationError(f"增量账簿与全量 fsum 对账漂移: diffs={diffs}")
+
+        # 精确整数股份守恒核验
+        open_buy_by_code: dict[str, int] = {}
+        open_sell_by_code: dict[str, int] = {}
+        for leg in self._open_legs.values():
+            if leg.closed or leg.remaining_shares == 0:
+                continue
+            if leg.side == "buy":
+                open_buy_by_code[leg.code] = open_buy_by_code.get(leg.code, 0) + leg.remaining_shares
+            else:
+                open_sell_by_code[leg.code] = open_sell_by_code.get(leg.code, 0) + leg.remaining_shares
+        await_buy_exit_by_code: dict[str, int] = {}
+        await_sell_entry_by_code: dict[str, int] = {}
+        for lot in self._awaiting_ack_sold_lots.values():
+            if lot.leg_role == "sell_first_entry":
+                await_sell_entry_by_code[lot.code] = await_sell_entry_by_code.get(lot.code, 0) + lot.filled_shares
+            elif lot.leg_role == "buy_first_exit":
+                await_buy_exit_by_code[lot.code] = await_buy_exit_by_code.get(lot.code, 0) + lot.filled_shares
+
+        all_codes = (
+            set(self._initial_base_shares)
+            | set(self.settled_live_shares)
+            | set(self.intraday_bought_shares)
+            | set(self.base_underweight_shares)
+            | set(open_buy_by_code)
+            | set(open_sell_by_code)
+            | set(await_sell_entry_by_code)
+            | set(await_buy_exit_by_code)
+        )
+        for c in all_codes:
+            # 买先平仓在 fill 时已减 settled_live 与 open_buy_remaining，故二者同步下降，不影响 lhs
+            lhs_q = (
+                self.settled_live_shares.get(c, 0)
+                + self.intraday_bought_shares.get(c, 0)
+                - open_buy_by_code.get(c, 0)
+                + open_sell_by_code.get(c, 0)
+                + await_sell_entry_by_code.get(c, 0)
+                + self.base_underweight_shares.get(c, 0)
+            )
+            rhs_q = self._initial_base_shares.get(c, 0)
+            if lhs_q != rhs_q:
+                raise LedgerConservationError(
+                    f"精确整数股份守恒违约: lhs={lhs_q}, rhs={rhs_q}, "
+                    f"live={self.settled_live_shares.get(c, 0)}, locked={self.intraday_bought_shares.get(c, 0)}, "
+                    f"open_buy={open_buy_by_code.get(c, 0)}, open_sell={open_sell_by_code.get(c, 0)}, "
+                    f"await_se={await_sell_entry_by_code.get(c, 0)}, uw={self.base_underweight_shares.get(c, 0)}"
+                )
+
         # 重锚至精确 fsum
         self._settled_live_mv_rmb = exact_live
         self._intraday_bought_locked_mv_rmb = exact_locked
+        self._base_underweight_mv_rmb = exact_uw_mv
         self._awaiting_ack_proceeds_mv_rmb = exact_await
         self.pending_buy_frozen_cash_rmb = exact_pending_buy
         self.reserved_buyback_cash_rmb = exact_buyback
+        self.underweight_recovery_cash_rmb = exact_uw_cash
+        self.total_reserve_deficit_rmb = 0.0 if exact_deficit < _EPS_CASH else exact_deficit
         return max_diff
 
     # -------------------------------------------------------------------------
@@ -1061,11 +1301,16 @@ class DynamicT1RelayLedger:
             delta_px = float(new_px) - old_px
             live_q = self.settled_live_shares.get(c, 0)
             lock_q = self.intraday_bought_shares.get(c, 0)
+            uw_q = self.base_underweight_shares.get(c, 0)
             d_live = float(live_q) * delta_px
             d_lock = float(lock_q) * delta_px
             self._settled_live_mv_rmb += d_live
             self._intraday_bought_locked_mv_rmb += d_lock
             self.cum_gross_mtm_pnl_rmb += d_live + d_lock
+            if uw_q > 0:
+                d_uw = float(uw_q) * delta_px
+                self._base_underweight_mv_rmb += d_uw
+                self.cum_underweight_mtm_pnl_rmb -= d_uw
             self.last_mark_px[c] = float(new_px)
         self._assert_invariants(ts_abs_ns)
 
@@ -1088,7 +1333,9 @@ class DynamicT1RelayLedger:
             delta = float(pos.units) * (new_px - float(pos.mark_px))
             pos.mark_px = new_px
             total_delta_mtm += delta
+            self.futures_mtm_pnl_by_instrument[inst] = self.futures_mtm_pnl_by_instrument.get(inst, 0.0) + delta
 
+        self.cum_futures_mtm_pnl_rmb += total_delta_mtm
         self.cum_gross_mtm_pnl_rmb += total_delta_mtm
         self.futures_variation_cash_rmb += total_delta_mtm
 
@@ -1145,7 +1392,12 @@ class DynamicT1RelayLedger:
         t_decision_ns: int,
         t_order_send_ns: int,
         enforce_t1_exit_cover: bool = True,
+        ref_px: float | None = None,
+        estimated_impact_cost_rmb: float = 0.0,
     ) -> tuple[bool, str]:
+        if self.sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY:
+            self._inc_reject("locked_proceeds_no_relay_forbids_buy_first")
+            return False, "locked_proceeds_no_relay_forbids_buy_first"
         c = str(code)
         q = int(qty)
         if q <= 0 or not (math.isfinite(order_limit_px) and order_limit_px > 0.0):
@@ -1187,6 +1439,8 @@ class DynamicT1RelayLedger:
             t_decision_ns=int(t_decision_ns),
             t_order_send_ns=int(t_order_send_ns),
             funded_by_relay_cash=funded_by_relay,
+            ref_px=(None if ref_px is None else float(ref_px)),
+            estimated_impact_cost_rmb=max(0.0, float(estimated_impact_cost_rmb)),
         )
         self._assert_invariants(int(t_order_send_ns))
         return True, "ok"
@@ -1238,11 +1492,22 @@ class DynamicT1RelayLedger:
                 entry_filled_shares=q_fill,
                 entry_avg_px=float(ev.fill_px),
                 reserved_exit_shares=q_fill,
+                entry_fee_rmb=float(ev.fee_rmb),
             )
             self.filled_entries += 1
             self.total_notional_rmb += gross
             if order.funded_by_relay_cash:
                 self.relay_funded_buys_count += 1
+            st_bf = self._side_stats["buy_first"]
+            st_bf["filled_entries"] += 1
+            st_bf["entry_notional_rmb"] += gross
+            st_bf["fees_rmb"] += float(ev.fee_rmb)
+            if order.ref_px is not None and order.ref_px > 0.0:
+                st_bf["slippage_rmb"] += float(q_fill) * (float(ev.fill_px) - float(order.ref_px))
+            if order.estimated_impact_cost_rmb > 0.0 and order.qty > 0:
+                st_bf["estimated_impact_cost_rmb"] += float(order.estimated_impact_cost_rmb) * (
+                    float(q_fill) / float(order.qty)
+                )
 
         self._assert_invariants(int(ev.t_fill_exch_ns))
 
@@ -1275,6 +1540,7 @@ class DynamicT1RelayLedger:
         leg_id: str,
         qty: int | None = None,
         t_order_send_ns: int,
+        ref_px: float | None = None,
     ) -> tuple[bool, str]:
         leg = self._open_legs[leg_id]
         if leg.side != "buy" or leg.closed:
@@ -1308,6 +1574,7 @@ class DynamicT1RelayLedger:
             code=c,
             qty=q,
             t_order_send_ns=int(t_order_send_ns),
+            ref_px=(None if ref_px is None else float(ref_px)),
         )
         self._assert_invariants(int(t_order_send_ns))
         return True, "ok"
@@ -1333,6 +1600,11 @@ class DynamicT1RelayLedger:
             leg.f5_settle_clock_ns = int(ev.f5_settle_clock_ns)  # type: ignore[arg-type]
             leg.f5_settle_px = float(ev.f5_settle_px)  # type: ignore[arg-type]
             self.f5_locked_events += 1
+            st_bf = self._side_stats["buy_first"]
+            st_bf["f5_locked_count"] += 1
+            if not leg.had_f5_lock:
+                st_bf["f5_fees_rmb"] += leg.entry_fee_rmb
+                leg.had_f5_lock = True
             self._assert_invariants(int(ev.t_fill_exch_ns))
             return
 
@@ -1373,6 +1645,15 @@ class DynamicT1RelayLedger:
             )
             self.filled_exits += 1
             self.total_notional_rmb += gross
+            st_bf = self._side_stats["buy_first"]
+            st_bf["filled_exits"] += 1
+            st_bf["exit_notional_rmb"] += gross
+            realized_g = float(q_fill) * (float(ev.fill_px) - leg.entry_avg_px)
+            st_bf["realized_closed_gross_pnl_rmb"] += realized_g
+            if order.ref_px is not None and order.ref_px > 0.0:
+                st_bf["slippage_rmb"] += float(q_fill) * (float(order.ref_px) - float(ev.fill_px))
+            if leg.had_f5_lock:
+                st_bf["f5_realized_gross_pnl_rmb"] += realized_g
 
         self._assert_invariants(int(ev.t_fill_exch_ns))
 
@@ -1411,11 +1692,19 @@ class DynamicT1RelayLedger:
                 raise CashDeficitError(f"平仓税费超成交额: {lot.fee_rmb} > {lot.gross_rmb}")
             self._awaiting_ack_proceeds_mv_rmb -= lot.gross_rmb
             self.cum_fees_rmb += lot.fee_rmb
+            st_bf = self._side_stats["buy_first"]
+            st_bf["fees_rmb"] += lot.fee_rmb
+            if leg.had_f5_lock:
+                st_bf["f5_fees_rmb"] += lot.fee_rmb
             released_cash = max(0.0, net_proceeds)
             self.free_cash_rmb += released_cash
-            self.relay_cash_inflows_rmb += released_cash
-            self.buy_first_exit_inflows_rmb += released_cash
-            self._last_relay_release_ack_ns = max(self._last_relay_release_ack_ns, int(t_ack_ns))
+            if self.total_reserve_deficit_rmb > _EPS_CASH and self.free_cash_rmb > _EPS_CASH:
+                replenished = self.replenish_reserve_deficits(int(t_ack_ns))
+                released_cash = max(0.0, released_cash - replenished)
+            if released_cash > 0.0:
+                self.relay_cash_inflows_rmb += released_cash
+                self.buy_first_exit_inflows_rmb += released_cash
+                self._last_relay_release_ack_ns = max(self._last_relay_release_ack_ns, int(t_ack_ns))
 
         if leg.remaining_shares == 0:
             leg.closed = True
@@ -1439,7 +1728,12 @@ class DynamicT1RelayLedger:
         order_limit_px: float,
         t_decision_ns: int,
         t_order_send_ns: int,
+        ref_px: float | None = None,
+        estimated_impact_cost_rmb: float = 0.0,
     ) -> tuple[bool, str]:
+        if self.total_reserve_deficit_rmb > 1e-6:
+            self._inc_reject("overnight_reserve_deficit_blocks_new_sell_first")
+            return False, "overnight_reserve_deficit_blocks_new_sell_first"
         c = str(code)
         q = int(qty)
         if q <= 0 or not (math.isfinite(order_limit_px) and order_limit_px > 0.0):
@@ -1459,16 +1753,20 @@ class DynamicT1RelayLedger:
             return False, "insufficient_t1_sellable_shares"
 
         lu_px = float(self.limit_up_px[c])
-        required_reserve = float(q) * lu_px * (1.0 + self.buy_fee_rate)
-        worst_net_proceeds = float(q) * float(order_limit_px) * (1.0 - self.sell_fee_rate)
-        topup = max(0.0, required_reserve - worst_net_proceeds)
-        if self.free_cash_rmb + _EPS_CASH < topup:
-            self._inc_reject("insufficient_buyback_reserve_topup")
-            return False, "insufficient_buyback_reserve_topup"
-        topup = min(topup, self.free_cash_rmb) if topup > self.free_cash_rmb else topup
+        if self.sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY:
+            topup = 0.0
+        else:
+            required_reserve = float(q) * lu_px * (1.0 + self.buy_fee_rate)
+            worst_net_proceeds = float(q) * float(order_limit_px) * (1.0 - self.sell_fee_rate)
+            topup = max(0.0, required_reserve - worst_net_proceeds)
+            if self.free_cash_rmb + _EPS_CASH < topup:
+                self._inc_reject("insufficient_buyback_reserve_topup")
+                return False, "insufficient_buyback_reserve_topup"
+            topup = min(topup, self.free_cash_rmb) if topup > self.free_cash_rmb else topup
 
-        self.free_cash_rmb -= topup
-        self.reserved_buyback_cash_rmb += topup
+        if topup > 0.0:
+            self.free_cash_rmb -= topup
+            self.reserved_buyback_cash_rmb += topup
         self.pending_sell_order_shares[c] = pend + q
         self._active_locks.add((c, "sell"))
         self._pending_sell_entry_orders[order_id] = _PendingSellFirstEntryOrder(
@@ -1481,6 +1779,9 @@ class DynamicT1RelayLedger:
             topup_at_send_rmb=topup,
             t_decision_ns=int(t_decision_ns),
             t_order_send_ns=int(t_order_send_ns),
+            ref_px=(None if ref_px is None else float(ref_px)),
+            estimated_impact_cost_rmb=max(0.0, float(estimated_impact_cost_rmb)),
+            sell_first_mode=self.sell_first_mode,
         )
         self._assert_invariants(int(t_order_send_ns))
         return True, "ok"
@@ -1534,7 +1835,7 @@ class DynamicT1RelayLedger:
         self._assert_invariants(int(ev.t_fill_exch_ns))
 
     def on_sell_first_entry_ack(self, order_id: str, t_ack_ns: int) -> float:
-        """P4 核心：卖先开仓净回款全额锁入 reserved_buyback_cash_rmb，绝不流入 free_cash_rmb。"""
+        """P4/locked_proceeds 核心：卖先开仓净回款全额锁入 reserved_buyback_cash_rmb，绝不流入 free_cash_rmb。"""
         order = self._pending_sell_entry_orders[order_id]
         if not order.fill_received:
             raise RelayCausalityError("收到卖先 ack 前尚未记录 fill_exch")
@@ -1554,8 +1855,9 @@ class DynamicT1RelayLedger:
                 self.pending_sell_order_shares.pop(c, None)
 
         if order.filled_shares == 0:
-            self.reserved_buyback_cash_rmb -= order.topup_at_send_rmb
-            self.free_cash_rmb += order.topup_at_send_rmb
+            if order.topup_at_send_rmb > 0.0:
+                self.reserved_buyback_cash_rmb -= order.topup_at_send_rmb
+                self.free_cash_rmb += order.topup_at_send_rmb
             self._active_locks.discard((c, "sell"))
             self._assert_invariants(int(t_ack_ns))
             return 0.0
@@ -1568,28 +1870,43 @@ class DynamicT1RelayLedger:
 
         self._awaiting_ack_proceeds_mv_rmb -= lot.gross_rmb
         self.cum_fees_rmb += lot.fee_rmb
+        st_sf = self._side_stats["sell_first"]
+        st_sf["filled_entries"] += 1
+        st_sf["entry_notional_rmb"] += lot.gross_rmb
+        st_sf["fees_rmb"] += lot.fee_rmb
+        if order.ref_px is not None and order.ref_px > 0.0:
+            st_sf["slippage_rmb"] += float(order.filled_shares) * (float(order.ref_px) - lot.fill_px)
+        if order.estimated_impact_cost_rmb > 0.0 and order.qty > 0:
+            st_sf["estimated_impact_cost_rmb"] += float(order.estimated_impact_cost_rmb) * (
+                float(order.filled_shares) / float(order.qty)
+            )
+
         # 净回款全部先进入卖先买回准备金账户
         self.reserved_buyback_cash_rmb += net_proceeds
-
         leg_cash = order.topup_at_send_rmb + net_proceeds
-        target_reserve = float(order.filled_shares) * order.limit_up_px_at_send * (1.0 + self.buy_fee_rate)
-        if leg_cash >= target_reserve:
-            # 仅退回发送时多冻结的准备金补足余量（绝不将必需买回准备金放出）
-            excess_refund = leg_cash - target_reserve
-            if excess_refund > 0.0:
-                self.reserved_buyback_cash_rmb -= excess_refund
-                self.free_cash_rmb += excess_refund
-            final_reserve = target_reserve
+
+        if order.sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY:
+            # 100% 锁死本腿实收净回款，零跨票接力，零触碰 free_cash_rmb
+            final_reserve = leg_cash
         else:
-            shortfall = target_reserve - leg_cash
-            if self.free_cash_rmb + _EPS_CASH < shortfall:
-                raise CashDeficitError(
-                    f"卖先买回准备金不足以覆盖涨停价: shortfall={shortfall:.2f}, free_cash={self.free_cash_rmb:.2f}"
-                )
-            pull = min(shortfall, self.free_cash_rmb)
-            self.free_cash_rmb -= pull
-            self.reserved_buyback_cash_rmb += pull
-            final_reserve = leg_cash + pull
+            target_reserve = float(order.filled_shares) * order.limit_up_px_at_send * (1.0 + self.buy_fee_rate)
+            if leg_cash >= target_reserve:
+                # 仅退回发送时多冻结的准备金补足余量（绝不将必需买回准备金放出）
+                excess_refund = leg_cash - target_reserve
+                if excess_refund > 0.0:
+                    self.reserved_buyback_cash_rmb -= excess_refund
+                    self.free_cash_rmb += excess_refund
+                final_reserve = target_reserve
+            else:
+                shortfall = target_reserve - leg_cash
+                if self.free_cash_rmb + _EPS_CASH < shortfall:
+                    raise CashDeficitError(
+                        f"卖先买回准备金不足以覆盖涨停价: shortfall={shortfall:.2f}, free_cash={self.free_cash_rmb:.2f}"
+                    )
+                pull = min(shortfall, self.free_cash_rmb)
+                self.free_cash_rmb -= pull
+                self.reserved_buyback_cash_rmb += pull
+                final_reserve = leg_cash + pull
 
         self._open_legs[order.leg_id] = _OpenLeg(
             leg_id=order.leg_id,
@@ -1600,6 +1917,8 @@ class DynamicT1RelayLedger:
             entry_filled_shares=order.filled_shares,
             entry_avg_px=lot.fill_px,
             reserved_cash_rmb=final_reserve,
+            sell_first_mode=order.sell_first_mode,
+            entry_fee_rmb=lot.fee_rmb,
         )
         self._assert_invariants(int(t_ack_ns))
         return final_reserve
@@ -1611,6 +1930,7 @@ class DynamicT1RelayLedger:
         leg_id: str,
         qty: int | None = None,
         t_order_send_ns: int,
+        ref_px: float | None = None,
     ) -> tuple[bool, str]:
         leg = self._open_legs[leg_id]
         if leg.side != "sell" or leg.closed:
@@ -1625,9 +1945,82 @@ class DynamicT1RelayLedger:
             code=leg.code,
             qty=q,
             t_order_send_ns=int(t_order_send_ns),
+            ref_px=(None if ref_px is None else float(ref_px)),
         )
         self._assert_invariants(int(t_order_send_ns))
         return True, "ok"
+
+    def recover_underweight_shares(
+        self,
+        code: str,
+        fill_px: float,
+        ts_abs_ns: int,
+        *,
+        use_free_cash: bool = False,
+    ) -> int:
+        """使用同票冻结的欠配回补现金（可选叠加自由现金）买回最大可负担整手欠配股。"""
+        c = str(code)
+        uw_q = self.base_underweight_shares.get(c, 0)
+        if uw_q <= 0 or not (math.isfinite(fill_px) and fill_px > 0.0):
+            self._assert_invariants(int(ts_abs_ns))
+            return 0
+        frozen_c = self.underweight_recovery_cash_by_code.get(c, 0.0)
+        avail = frozen_c + (self.free_cash_rmb if use_free_cash else 0.0)
+        q_rec = self._max_affordable_buyback_shares(c, uw_q, float(fill_px), self.buy_fee_rate, avail)
+        if q_rec <= 0:
+            self._assert_invariants(int(ts_abs_ns))
+            return 0
+
+        gross = float(q_rec) * float(fill_px)
+        fee = gross * self.buy_fee_rate
+        outlay = gross + fee
+        used_frozen = min(outlay, frozen_c)
+        new_frozen = frozen_c - used_frozen
+        self.underweight_recovery_cash_rmb -= used_frozen
+        if new_frozen > _EPS_CASH:
+            self.underweight_recovery_cash_by_code[c] = new_frozen
+        else:
+            self.underweight_recovery_cash_by_code.pop(c, None)
+            if new_frozen > 0.0:
+                self.underweight_recovery_cash_rmb -= new_frozen
+                self.free_cash_rmb += new_frozen
+
+        rem_outlay = outlay - used_frozen
+        if rem_outlay > 0.0:
+            free_pulled = min(rem_outlay, self.free_cash_rmb)
+            self.free_cash_rmb -= free_pulled
+            eps = rem_outlay - free_pulled
+            if eps > 1e-6:
+                raise CashDeficitError(f"欠配回补资金不足: rem_outlay={rem_outlay:.6f}, free={self.free_cash_rmb:.6f}")
+            if eps > 0.0:
+                self.cum_gross_mtm_pnl_rmb += eps
+
+        old_px = self.last_mark_px.get(c, float(fill_px))
+        self.cum_fees_rmb += fee
+        rem_uw = uw_q - q_rec
+        if rem_uw == 0:
+            self.base_underweight_shares.pop(c, None)
+            leftover = self.underweight_recovery_cash_by_code.pop(c, 0.0)
+            if leftover > 0.0:
+                self.underweight_recovery_cash_rmb -= leftover
+                self.free_cash_rmb += leftover
+        else:
+            self.base_underweight_shares[c] = rem_uw
+
+        self._base_underweight_mv_rmb -= float(q_rec) * old_px
+        if abs(self._base_underweight_mv_rmb) < _EPS_CASH:
+            self._base_underweight_mv_rmb = 0.0
+        self.cum_underweight_mtm_pnl_rmb += float(q_rec) * (old_px - float(fill_px))
+        self.intraday_bought_shares[c] = self.intraday_bought_shares.get(c, 0) + q_rec
+        self._intraday_bought_locked_mv_rmb += float(q_rec) * old_px
+        self.cum_gross_mtm_pnl_rmb += float(q_rec) * (old_px - float(fill_px))
+        self.underweight_recovered_shares += q_rec
+        self.total_notional_rmb += gross
+        st_sf = self._side_stats["sell_first"]
+        st_sf["exit_notional_rmb"] += gross
+        st_sf["fees_rmb"] += fee
+        self._assert_invariants(int(ts_abs_ns))
+        return q_rec
 
     def on_sell_first_exit_fill(self, ev: FillEvent) -> None:
         if ev.leg_role != "sell_first_exit":
@@ -1645,52 +2038,119 @@ class DynamicT1RelayLedger:
             leg.f5_settle_clock_ns = int(ev.f5_settle_clock_ns)  # type: ignore[arg-type]
             leg.f5_settle_px = float(ev.f5_settle_px)  # type: ignore[arg-type]
             self.f5_locked_events += 1
+            st_sf = self._side_stats["sell_first"]
+            st_sf["f5_locked_count"] += 1
+            if not leg.had_f5_lock:
+                st_sf["f5_fees_rmb"] += leg.entry_fee_rmb
+                leg.had_f5_lock = True
             self._assert_invariants(int(ev.t_fill_exch_ns))
             return
 
-        q_fill = int(ev.filled_shares)
-        if q_fill > order.qty:
+        q_req = int(ev.filled_shares)
+        if q_req > order.qty:
             raise ValueError("买回成交股数超委托量")
-        order.filled_shares = q_fill
-        if q_fill > 0:
-            gross = float(q_fill) * float(ev.fill_px)
-            outlay = gross + float(ev.fee_rmb)
-            if leg.reserved_cash_rmb + 1e-6 >= outlay:
+
+        q_afford = 0
+        q_uw = 0
+        if q_req > 0:
+            fill_px = float(ev.fill_px)
+            order.last_fill_px = fill_px
+            eff_fee_rate = (
+                float(ev.fee_rmb) / (float(q_req) * fill_px)
+                if fill_px > 0.0
+                else self.buy_fee_rate
+            )
+            full_outlay = float(q_req) * fill_px + float(ev.fee_rmb)
+            if leg.sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY:
+                avail_cash = leg.reserved_cash_rmb
+            else:
+                avail_cash = leg.reserved_cash_rmb + self.free_cash_rmb
+
+            if full_outlay <= avail_cash + 1e-6:
+                q_afford = q_req
+                q_uw = 0
+                actual_fee = float(ev.fee_rmb)
+                outlay = full_outlay
+            else:
+                q_afford = self._max_affordable_buyback_shares(c, q_req, fill_px, eff_fee_rate, avail_cash)
+                q_uw = q_req - q_afford
+                actual_fee = float(q_afford) * fill_px * eff_fee_rate
+                outlay = float(q_afford) * fill_px + actual_fee
+
+            if q_afford > 0:
                 used_reserve = min(outlay, leg.reserved_cash_rmb)
                 leg.reserved_cash_rmb -= used_reserve
                 self.reserved_buyback_cash_rmb -= used_reserve
-                diff = outlay - used_reserve
-                if diff > 0.0:
-                    if self.free_cash_rmb + _EPS_CASH < diff:
-                        raise CashDeficitError("卖先买回微差补足失败")
-                    pull = min(diff, self.free_cash_rmb)
-                    self.free_cash_rmb -= pull
-            else:
-                # 仅在极小准备金跨夜追补不足时兜底校验 free_cash
-                need_extra = outlay - leg.reserved_cash_rmb
-                if self.free_cash_rmb + _EPS_CASH < need_extra:
-                    raise CashDeficitError(
-                        f"卖先买回准备金及自由现金均不足: reserved={leg.reserved_cash_rmb:.2f}, "
-                        f"outlay={outlay:.2f}, free_cash={self.free_cash_rmb:.2f}"
+                rem_outlay = outlay - used_reserve
+                if rem_outlay > 0.0:
+                    free_pulled = 0.0
+                    if leg.sell_first_mode == SELL_FIRST_MODE_STRICT:
+                        free_pulled = min(rem_outlay, self.free_cash_rmb)
+                        self.free_cash_rmb -= free_pulled
+                    unpaid_eps = rem_outlay - free_pulled
+                    if unpaid_eps > 1e-6:
+                        raise CashDeficitError(
+                            f"卖先买回扣款超过可用资金: unpaid={unpaid_eps:.6f}, "
+                            f"mode={leg.sell_first_mode}, reserved={leg.reserved_cash_rmb:.2f}, free={self.free_cash_rmb:.2f}"
+                        )
+                    if unpaid_eps > 0.0:
+                        self.cum_gross_mtm_pnl_rmb += unpaid_eps
+
+                gross_afford = float(q_afford) * fill_px
+                self.cum_fees_rmb += actual_fee
+                old_px = self.last_mark_px.get(c, fill_px)
+                self.intraday_bought_shares[c] = self.intraday_bought_shares.get(c, 0) + q_afford
+                self._intraday_bought_locked_mv_rmb += float(q_afford) * old_px
+                self.cum_gross_mtm_pnl_rmb += float(q_afford) * (old_px - fill_px)
+                self.filled_exits += 1
+                self.total_notional_rmb += gross_afford
+                st_sf = self._side_stats["sell_first"]
+                st_sf["filled_exits"] += 1
+                st_sf["exit_notional_rmb"] += gross_afford
+                realized_g = float(q_afford) * (leg.entry_avg_px - fill_px)
+                st_sf["realized_closed_gross_pnl_rmb"] += realized_g
+                st_sf["fees_rmb"] += actual_fee
+                if order.ref_px is not None and order.ref_px > 0.0:
+                    st_sf["slippage_rmb"] += float(q_afford) * (fill_px - float(order.ref_px))
+                if leg.had_f5_lock:
+                    st_sf["f5_realized_gross_pnl_rmb"] += realized_g
+                    st_sf["f5_fees_rmb"] += actual_fee
+
+            if q_uw > 0:
+                old_px = self.last_mark_px.get(c, fill_px)
+                self.base_underweight_shares[c] = self.base_underweight_shares.get(c, 0) + q_uw
+                self._base_underweight_mv_rmb += float(q_uw) * old_px
+                self.cum_underweight_mtm_pnl_rmb += float(q_uw) * (leg.entry_avg_px - old_px)
+                if self._base_underweight_mv_rmb > self.peak_underweight_notional_rmb:
+                    self.peak_underweight_notional_rmb = self._base_underweight_mv_rmb
+                self.forced_underweight_events += 1
+                self.total_forced_underweight_shares += q_uw
+                if q_uw > MAIN_LOT_SHARES:
+                    self.underweight_gt_1_lot_events += 1
+                leg.had_underweight_transfer = True
+                order.underweight_transferred_shares = q_uw
+                if leg.had_f5_lock:
+                    self._side_stats["sell_first"]["f5_realized_gross_pnl_rmb"] += float(q_uw) * (
+                        leg.entry_avg_px - fill_px
                     )
-                self.reserved_buyback_cash_rmb -= leg.reserved_cash_rmb
-                leg.reserved_cash_rmb = 0.0
-                pull = min(need_extra, self.free_cash_rmb)
-                self.free_cash_rmb -= pull
 
-            self.cum_fees_rmb += float(ev.fee_rmb)
-            leg.remaining_shares -= q_fill
-            old_px = self.last_mark_px.get(c, float(ev.fill_px))
-            self.intraday_bought_shares[c] = self.intraday_bought_shares.get(c, 0) + q_fill
-            self._intraday_bought_locked_mv_rmb += float(q_fill) * old_px
-            self.cum_gross_mtm_pnl_rmb += float(q_fill) * (old_px - float(ev.fill_px))
-            self.filled_exits += 1
-            self.total_notional_rmb += gross
+            leg.remaining_shares -= q_req
+            if leg.remaining_shares == 0:
+                leg.reserve_deficit_rmb = 0.0
+            elif leg.sell_first_mode == SELL_FIRST_MODE_STRICT:
+                lu_now = float(self.limit_up_px.get(c, self.last_mark_px.get(c, 0.0) * 1.2))
+                new_target = float(leg.remaining_shares) * lu_now * (1.0 + self.buy_fee_rate)
+                deficit = max(0.0, new_target - leg.reserved_cash_rmb)
+                leg.reserve_deficit_rmb = 0.0 if deficit < _EPS_CASH else deficit
+            else:
+                leg.reserve_deficit_rmb = 0.0
+            self._recompute_total_reserve_deficit()
 
+        order.filled_shares = q_afford
         self._assert_invariants(int(ev.t_fill_exch_ns))
 
     def on_sell_first_exit_ack(self, order_id: str, t_ack_ns: int) -> float:
-        """卖先买回平仓确认：仅此时释放买回余量 surplus 至 free_cash_rmb 供跨票接力。"""
+        """卖先买回平仓确认：strict 模式释放买回余量并优先补缺口；欠配腿余钱继续冻结于同票回补池。"""
         order = self._pending_exit_orders[order_id]
         if not order.fill_received:
             raise RelayCausalityError("收到卖先平仓 ack 前尚未记录 fill_exch")
@@ -1704,19 +2164,162 @@ class DynamicT1RelayLedger:
 
         released_surplus = 0.0
         if leg.remaining_shares == 0:
-            released_surplus = max(0.0, leg.reserved_cash_rmb)
-            self.reserved_buyback_cash_rmb -= released_surplus
-            leg.reserved_cash_rmb = 0.0
-            self.free_cash_rmb += released_surplus
-            self.relay_cash_inflows_rmb += released_surplus
-            self.sell_first_surplus_released_rmb += released_surplus
-            self._last_relay_release_ack_ns = max(self._last_relay_release_ack_ns, int(t_ack_ns))
+            leg.reserve_deficit_rmb = 0.0
+            self._recompute_total_reserve_deficit()
             leg.closed = True
             leg.f5_locked = False
             self._active_locks.discard((leg.code, "sell"))
 
+            rem_res = max(0.0, leg.reserved_cash_rmb)
+            self.reserved_buyback_cash_rmb -= rem_res
+            leg.reserved_cash_rmb = 0.0
+
+            c = leg.code
+            if self.base_underweight_shares.get(c, 0) > 0 or leg.had_underweight_transfer:
+                if rem_res > 0.0:
+                    self.underweight_recovery_cash_by_code[c] = (
+                        self.underweight_recovery_cash_by_code.get(c, 0.0) + rem_res
+                    )
+                    self.underweight_recovery_cash_rmb += rem_res
+                if order.last_fill_px > 0.0 and self.base_underweight_shares.get(c, 0) > 0:
+                    self.recover_underweight_shares(c, order.last_fill_px, int(t_ack_ns), use_free_cash=False)
+                    return 0.0
+                self._assert_invariants(int(t_ack_ns))
+                return 0.0
+
+            self.free_cash_rmb += rem_res
+            released_surplus = rem_res
+            if leg.sell_first_mode == SELL_FIRST_MODE_STRICT:
+                if self.total_reserve_deficit_rmb > _EPS_CASH and self.free_cash_rmb > _EPS_CASH:
+                    replenished = self.replenish_reserve_deficits(int(t_ack_ns))
+                    released_surplus = max(0.0, released_surplus - replenished)
+                if released_surplus > 0.0:
+                    self.relay_cash_inflows_rmb += released_surplus
+                    self.sell_first_surplus_released_rmb += released_surplus
+                    self._last_relay_release_ack_ns = max(self._last_relay_release_ack_ns, int(t_ack_ns))
+
         self._assert_invariants(int(t_ack_ns))
         return released_surplus
+
+    # -------------------------------------------------------------------------
+    # 波次 2 D1 分侧拆账
+    # -------------------------------------------------------------------------
+
+    def get_by_side_breakdown(
+        self,
+        *,
+        total_t0_excess_pnl_rmb: float | None = None,
+    ) -> dict[str, Any]:
+        """输出对齐波次 2 终审 D1 的 buy_first / sell_first / futures_leg 分侧拆账与对账误差。"""
+        bf_open_unr = 0.0
+        sf_open_unr = 0.0
+        for leg in self._open_legs.values():
+            if leg.closed or leg.remaining_shares <= 0:
+                continue
+            mark = self.last_mark_px.get(leg.code, leg.entry_avg_px)
+            if leg.side == "buy":
+                bf_open_unr += float(leg.remaining_shares) * (mark - leg.entry_avg_px)
+            else:
+                sf_open_unr += float(leg.remaining_shares) * (leg.entry_avg_px - mark)
+        for lot in self._awaiting_ack_sold_lots.values():
+            if lot.leg_role == "sell_first_entry":
+                mark = self.last_mark_px.get(lot.code, lot.fill_px)
+                sf_open_unr += float(lot.filled_shares) * (lot.fill_px - mark)
+
+        inv_eq = self.initial_equity_rmb if self.initial_equity_rmb > 0.0 else 1.0
+        bp_scale = 1e4 / inv_eq
+
+        st_bf = self._side_stats["buy_first"]
+        bf_gross = float(st_bf["realized_closed_gross_pnl_rmb"]) + bf_open_unr
+        bf_fees = float(st_bf["fees_rmb"])
+        bf_net = bf_gross - bf_fees
+        bf_f5_gross = float(st_bf["f5_realized_gross_pnl_rmb"])
+        bf_f5_fees = float(st_bf["f5_fees_rmb"])
+        bf_f5_net = bf_f5_gross - bf_f5_fees
+
+        st_sf = self._side_stats["sell_first"]
+        sf_realized = float(st_sf["realized_closed_gross_pnl_rmb"])
+        sf_gross = sf_realized + sf_open_unr + float(self.cum_underweight_mtm_pnl_rmb)
+        sf_fees = float(st_sf["fees_rmb"])
+        sf_net = sf_gross - sf_fees
+        sf_f5_gross = float(st_sf["f5_realized_gross_pnl_rmb"])
+        sf_f5_fees = float(st_sf["f5_fees_rmb"])
+        sf_f5_net = sf_f5_gross - sf_f5_fees
+
+        bf_net_bp = bf_net * bp_scale
+        sf_net_bp = sf_net * bp_scale
+        tot_side_net = bf_net + sf_net
+        tot_side_fees = bf_fees + sf_fees
+        if total_t0_excess_pnl_rmb is not None:
+            recon_err = abs(tot_side_net - float(total_t0_excess_pnl_rmb))
+        else:
+            recon_err = abs(tot_side_fees - self.cum_fees_rmb)
+
+        fut_gross = float(self.cum_futures_mtm_pnl_rmb)
+        return {
+            "buy_first": {
+                "filled_entries": int(st_bf["filled_entries"]),
+                "filled_exits": int(st_bf["filled_exits"]),
+                "entry_notional_rmb": float(st_bf["entry_notional_rmb"]),
+                "exit_notional_rmb": float(st_bf["exit_notional_rmb"]),
+                "notional_rmb": float(st_bf["entry_notional_rmb"]) + float(st_bf["exit_notional_rmb"]),
+                "gross_pnl_rmb": bf_gross,
+                "gross_pnl_bp": bf_gross * bp_scale,
+                "fees_rmb": bf_fees,
+                "slippage_rmb": float(st_bf["slippage_rmb"]),
+                "estimated_impact_cost_rmb": float(st_bf["estimated_impact_cost_rmb"]),
+                "net_pnl_rmb": bf_net,
+                "net_pnl_bp": bf_net_bp,
+                "f5_locked_count": int(st_bf["f5_locked_count"]),
+                "f5_gross_pnl_rmb": bf_f5_gross,
+                "f5_fees_rmb": bf_f5_fees,
+                "f5_net_pnl_rmb": bf_f5_net,
+                "f5_pnl_bp": bf_f5_net * bp_scale,
+            },
+            "sell_first": {
+                "filled_entries": int(st_sf["filled_entries"]),
+                "filled_exits": int(st_sf["filled_exits"]),
+                "entry_notional_rmb": float(st_sf["entry_notional_rmb"]),
+                "exit_notional_rmb": float(st_sf["exit_notional_rmb"]),
+                "notional_rmb": float(st_sf["entry_notional_rmb"]) + float(st_sf["exit_notional_rmb"]),
+                "realized_closed_gross_pnl_rmb": sf_realized,
+                "open_unrealized_gross_pnl_rmb": sf_open_unr,
+                "underweight_mtm_pnl_rmb": float(self.cum_underweight_mtm_pnl_rmb),
+                "forced_underweight_events": int(self.forced_underweight_events),
+                "underweight_gt_1_lot_events": int(self.underweight_gt_1_lot_events),
+                "peak_underweight_notional_rmb": float(self.peak_underweight_notional_rmb),
+                "gross_pnl_rmb": sf_gross,
+                "gross_pnl_bp": sf_gross * bp_scale,
+                "fees_rmb": sf_fees,
+                "slippage_rmb": float(st_sf["slippage_rmb"]),
+                "estimated_impact_cost_rmb": float(st_sf["estimated_impact_cost_rmb"]),
+                "net_pnl_rmb": sf_net,
+                "net_pnl_bp": sf_net_bp,
+                "f5_locked_count": int(st_sf["f5_locked_count"]),
+                "f5_gross_pnl_rmb": sf_f5_gross,
+                "f5_fees_rmb": sf_f5_fees,
+                "f5_net_pnl_rmb": sf_f5_net,
+                "f5_pnl_bp": sf_f5_net * bp_scale,
+            },
+            "futures_leg": {
+                "gross_pnl_rmb": fut_gross,
+                "fees_rmb": 0.0,
+                "net_pnl_rmb": fut_gross,
+                "net_pnl_bp": fut_gross * bp_scale,
+                "pnl_by_instrument_rmb": {
+                    str(k): float(v) for k, v in sorted(self.futures_mtm_pnl_by_instrument.items())
+                },
+                "margin_call_events": int(self.margin_call_events),
+                "total_margin_calls_rmb": float(self.total_margin_calls_rmb),
+            },
+            "d1_summary": {
+                "common_upward_drift_bp": 0.5 * (bf_net_bp - sf_net_bp),
+                "half_paired_net_bp": 0.5 * (bf_net_bp + sf_net_bp),
+                "total_t0_side_net_pnl_rmb": tot_side_net,
+                "total_t0_side_fees_rmb": tot_side_fees,
+                "side_reconciliation_err_rmb": recon_err,
+            },
+        }
 
     # -------------------------------------------------------------------------
     # 日终结转与 T+1 解锁
@@ -1759,11 +2362,19 @@ class DynamicT1RelayLedger:
                     continue
                 old_px = self.last_mark_px.get(c, px_f)
                 if old_px != px_f:
+                    delta_px = px_f - old_px
                     live_q = self.settled_live_shares.get(c, 0)
                     if live_q:
-                        d_mv = float(live_q) * (px_f - old_px)
+                        d_mv = float(live_q) * delta_px
                         self._settled_live_mv_rmb += d_mv
                         self.cum_gross_mtm_pnl_rmb += d_mv
+                    uw_q = self.base_underweight_shares.get(c, 0)
+                    if uw_q > 0:
+                        d_uw = float(uw_q) * delta_px
+                        self._base_underweight_mv_rmb += d_uw
+                        self.cum_underweight_mtm_pnl_rmb -= d_uw
+                        if self._base_underweight_mv_rmb > self.peak_underweight_notional_rmb:
+                            self.peak_underweight_notional_rmb = self._base_underweight_mv_rmb
                     self.last_mark_px[c] = px_f
 
         if next_limit_ups:
@@ -1773,10 +2384,13 @@ class DynamicT1RelayLedger:
             for c, ld in next_limit_downs.items():
                 self.limit_down_px[c] = float(ld)
 
-        # 跨夜 F5 卖先腿若次日涨停价上移，须从 free_cash 追补准备金至新涨停上限
+        # 跨夜 F5 卖先腿若次日涨停价上移，strict 模式须从 free_cash 追补准备金至新涨停上限并维护缺口
         reserve_topup_rmb = 0.0
         for leg in self._open_legs.values():
             if leg.side == "sell" and not leg.closed and leg.remaining_shares > 0:
+                if leg.sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY:
+                    leg.reserve_deficit_rmb = 0.0
+                    continue
                 new_lu = float(self.limit_up_px.get(leg.code, self.last_mark_px.get(leg.code, 0.0) * 1.2))
                 new_target = float(leg.remaining_shares) * new_lu * (1.0 + self.buy_fee_rate)
                 if new_target > leg.reserved_cash_rmb + _EPS_CASH:
@@ -1787,9 +2401,14 @@ class DynamicT1RelayLedger:
                         self.reserved_buyback_cash_rmb += pull
                         leg.reserved_cash_rmb += pull
                         reserve_topup_rmb += pull
+                    deficit = max(0.0, new_target - leg.reserved_cash_rmb)
+                    leg.reserve_deficit_rmb = 0.0 if deficit < _EPS_CASH else deficit
                     if need > pull + _EPS_CASH:
                         self.reserve_topup_shortfall_events += 1
                         self.reserve_topup_shortfall_rmb += (need - pull)
+                else:
+                    leg.reserve_deficit_rmb = 0.0
+        total_deficit = self._recompute_total_reserve_deficit()
 
         fut_info = {"delta_mtm_rmb": 0.0, "im_delta_rmb": 0.0, "margin_call_rmb": 0.0}
         if futures_marks:
@@ -1805,6 +2424,7 @@ class DynamicT1RelayLedger:
             "date": self.current_date,
             "rolled_shares_total": rolled_shares_total,
             "reserve_topup_rmb": reserve_topup_rmb,
+            "total_reserve_deficit_rmb": total_deficit,
             "futures_settlement": fut_info,
         }
 
@@ -1937,7 +2557,15 @@ class DynamicT1RelayLedger:
                     cell = _tele_cell(sig.pool_slice, classify_price_bucket(ref_px))
                     cell["attempts"] += 1
 
-                    # 检查活跃锁先于拆单，避免重复统计锁冲突为整手拒单
+                    # 检查模式硬限制、跨夜追保缺口与活跃锁先于拆单，避免误计为整手拒单
+                    if sig.side == "buy" and self.sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY:
+                        self._inc_reject("locked_proceeds_no_relay_forbids_buy_first")
+                        cell["other_rejected"] += 1
+                        continue
+                    if sig.side == "sell" and self.total_reserve_deficit_rmb > 1e-6:
+                        self._inc_reject("overnight_reserve_deficit_blocks_new_sell_first")
+                        cell["other_rejected"] += 1
+                        continue
                     if (c, sig.side) in self._active_locks:
                         self._inc_reject("overlap_active_lock")
                         cell["other_rejected"] += 1
@@ -1954,7 +2582,7 @@ class DynamicT1RelayLedger:
                     if sig.side == "buy":
                         # 预留买单上限按 order_limit_px*(1+buy_fee) 折算，确保不透支
                         free_cash_cap = self.free_cash_rmb * ref_px / (order_limit_px * (1.0 + self.buy_fee_rate))
-                    else:
+                    elif self.sell_first_mode == SELL_FIRST_MODE_STRICT:
                         # 卖先补足保证金 per share = max(0, lu*(1+bf) - order_limit*(1-sf))
                         per_sh_topup = max(
                             0.0,
@@ -1985,6 +2613,7 @@ class DynamicT1RelayLedger:
 
                     oid = _next_order_id("en")
                     lid = _next_leg_id()
+                    est_impact_rmb = float(sized.planned_notional_rmb) * max(0.0, float(sig.cost_est_bp)) * 1e-4
                     if sig.side == "buy":
                         ok, reason = self.submit_buy_first_entry(
                             order_id=oid,
@@ -1994,6 +2623,8 @@ class DynamicT1RelayLedger:
                             order_limit_px=order_limit_px,
                             t_decision_ns=t_send_abs - self.send_lag_ns,
                             t_order_send_ns=t_send_abs,
+                            ref_px=ref_px,
+                            estimated_impact_cost_rmb=est_impact_rmb,
                         )
                     else:
                         ok, reason = self.submit_sell_first_entry(
@@ -2004,6 +2635,8 @@ class DynamicT1RelayLedger:
                             order_limit_px=order_limit_px,
                             t_decision_ns=t_send_abs - self.send_lag_ns,
                             t_order_send_ns=t_send_abs,
+                            ref_px=ref_px,
+                            estimated_impact_cost_rmb=est_impact_rmb,
                         )
                     if not ok:
                         cell["other_rejected"] += 1
@@ -2079,13 +2712,26 @@ class DynamicT1RelayLedger:
                 if leg is None or leg.closed or leg.remaining_shares <= 0:
                     continue
                 oid = _next_order_id("ex")
+                exit_ref = float(
+                    sig.exit_ref_price
+                    if sig.exit_ref_price is not None
+                    else (
+                        sig.f5_settle_px
+                        if (is_f5_retry and sig.f5_settle_px is not None)
+                        else (sig.exit_exec_px if sig.exit_exec_px is not None else self.last_mark_px[leg.code])
+                    )
+                )
                 if leg.side == "buy":
-                    ok, _ = self.submit_buy_first_exit(order_id=oid, leg_id=lid, t_order_send_ns=ts_abs)
+                    ok, _ = self.submit_buy_first_exit(
+                        order_id=oid, leg_id=lid, t_order_send_ns=ts_abs, ref_px=exit_ref
+                    )
                     leg_role = "buy_first_exit"
                     exit_side = "sell"
                     fee_rate = self.sell_fee_rate
                 else:
-                    ok, _ = self.submit_sell_first_exit(order_id=oid, leg_id=lid, t_order_send_ns=ts_abs)
+                    ok, _ = self.submit_sell_first_exit(
+                        order_id=oid, leg_id=lid, t_order_send_ns=ts_abs, ref_px=exit_ref
+                    )
                     leg_role = "sell_first_exit"
                     exit_side = "buy"
                     fee_rate = self.buy_fee_rate
@@ -2148,11 +2794,17 @@ class DynamicT1RelayLedger:
             elif kind == "eod_mark":
                 d_str = payload
                 d_idx = date_to_idx[d_str]
-                # 1) 当日收盘股票与期指盯市
+                # 1) 当日收盘股票与期指盯市（覆盖欠配与未平腿持仓防漏盯市）
                 if daily_close_marks and d_str in daily_close_marks:
                     c_marks = daily_close_marks[d_str]
+                    open_leg_codes = {leg.code for leg in self._open_legs.values() if not leg.closed}
                     for c, px in c_marks.items():
-                        if c in self.settled_live_shares or c in self.intraday_bought_shares:
+                        if (
+                            c in self.settled_live_shares
+                            or c in self.intraday_bought_shares
+                            or c in self.base_underweight_shares
+                            or c in open_leg_codes
+                        ):
                             self.mark_stock_price(c, float(px), ts_abs)
                         if c in base_shares:
                             base_marks[c] = float(px)
@@ -2245,16 +2897,20 @@ class DynamicT1RelayLedger:
                 }
             lot_reject_telemetry[p_slice] = pb_out
 
+        total_t0_excess_pnl_rmb = math.fsum(r["day_t0_excess_pnl_rmb"] for r in daily_records)
+        by_side = self.get_by_side_breakdown(total_t0_excess_pnl_rmb=total_t0_excess_pnl_rmb)
+
         return {
             "dates": dates_sorted,
             "daily_records": daily_records,
             "final_snapshot": self.snapshot().__dict__,
             "summary": {
+                "sell_first_mode": self.sell_first_mode,
                 "initial_equity_rmb": self.initial_equity_rmb,
                 "final_equity_rmb": self.total_equity_net_rmb,
                 "total_pnl_rmb": self.total_equity_net_rmb - self.initial_equity_rmb,
                 "total_pnl_bp": (self.total_equity_net_rmb - self.initial_equity_rmb) / self.initial_equity_rmb * 1e4,
-                "total_t0_excess_pnl_rmb": math.fsum(r["day_t0_excess_pnl_rmb"] for r in daily_records),
+                "total_t0_excess_pnl_rmb": total_t0_excess_pnl_rmb,
                 "total_t0_excess_bp": math.fsum(r["day_t0_excess_bp"] for r in daily_records),
                 "cum_fees_rmb": self.cum_fees_rmb,
                 "total_notional_rmb": self.total_notional_rmb,
@@ -2269,6 +2925,16 @@ class DynamicT1RelayLedger:
                 "total_margin_calls_rmb": self.total_margin_calls_rmb,
                 "reserve_topup_shortfall_events": self.reserve_topup_shortfall_events,
                 "reserve_topup_shortfall_rmb": self.reserve_topup_shortfall_rmb,
+                "total_reserve_deficit_rmb": self.total_reserve_deficit_rmb,
+                "peak_reserve_deficit_rmb": self.peak_reserve_deficit_rmb,
+                "forced_underweight_events": self.forced_underweight_events,
+                "total_forced_underweight_shares": self.total_forced_underweight_shares,
+                "underweight_recovered_shares": self.underweight_recovered_shares,
+                "underweight_gt_1_lot_events": self.underweight_gt_1_lot_events,
+                "peak_underweight_notional_rmb": self.peak_underweight_notional_rmb,
+                "eod_underweight_notional_rmb": self._base_underweight_mv_rmb,
+                "underweight_mtm_pnl_rmb": self.cum_underweight_mtm_pnl_rmb,
+                "underweight_recovery_cash_rmb": self.underweight_recovery_cash_rmb,
                 "max_conservation_err_rmb": self.max_conservation_err_rmb,
                 "min_free_cash_rmb": self.min_free_cash_rmb,
                 "peak_reserved_buyback_cash_rmb": self.peak_reserved_buyback_cash_rmb,
@@ -2277,5 +2943,6 @@ class DynamicT1RelayLedger:
                 "reject_counts": dict(sorted(self.reject_counts.items())),
                 "lot_reject_telemetry": lot_reject_telemetry,
                 "unresolved_open_legs": sum(1 for leg in self._open_legs.values() if not leg.closed),
+                "by_side": by_side,
             },
         }

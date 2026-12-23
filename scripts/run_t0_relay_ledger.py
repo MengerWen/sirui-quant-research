@@ -57,6 +57,8 @@ from research.t0_relay_ledger import (
     FuturesOverlayPosition,
     INITIAL_EQUITY_RMB,
     MANDATORY_PORTFOLIO_SLICES,
+    SELL_FIRST_MODE_LOCKED_NO_RELAY,
+    SELL_FIRST_MODE_STRICT,
     compute_limit_prices,
     compute_price_cage_limit,
     estimate_ack_lag_ns_from_histogram,
@@ -197,8 +199,10 @@ def run_random_conservation_fuzz(
     n_events: int = 10_000,
     seed: int = 20261223,
     ack_lag_ns: int = DEFAULT_ACK_LAG_NS,
+    sell_first_mode: str = SELL_FIRST_MODE_STRICT,
+    tight_cash_d1_stress: bool = False,
 ) -> dict[str, Any]:
-    """固定种子随机 >= 10,000 笔事件压力测试：覆盖买先/卖先开平、部分成交、撤单、盯市、期指追保、跨日 T+1 结转与 F5 跨夜锁死。"""
+    """固定种子随机 >= 10,000 笔事件压力测试：覆盖买先/卖先开平、部分成交、撤单、盯市、期指追保、跨日 T+1 结转、F5 跨夜锁死、D-1 欠配降级与 locked_proceeds_no_relay。"""
     t0 = time.perf_counter()
     rng = np.random.default_rng(int(seed))
     fuzz_dates = [
@@ -213,9 +217,10 @@ def run_random_conservation_fuzz(
     lim_ups: dict[str, float] = {}
     lim_downs: dict[str, float] = {}
     init_shares: dict[str, int] = {}
+    code_boards: dict[str, str] = {}
 
-    # 80% 现货 (8,000万) + 20% 期指 (IF/IC/IM 各三分之一, 300万 IM + 200万缓冲) + 1,500万自由现金
-    per_stk_target = 80_000_000.0 / n_stocks
+    # 80% 现货 (8,000万) + 20% 期指 (IC/IM 各半) + 1,500万自由现金（locked_no_relay=零自由现金；tight_cash_d1_stress=极紧现金）
+    per_stk_target = (99_950_000.0 if tight_cash_d1_stress else (100_000_000.0 if sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY else 80_000_000.0)) / n_stocks
     spot_mv = 0.0
     for i, c in enumerate(codes):
         px = round(float(rng.uniform(8.0, 95.0)), 2)
@@ -226,19 +231,34 @@ def run_random_conservation_fuzz(
         lim_downs[c] = ld
         lim_ups[c] = lu
         init_shares[c] = qty
+        code_boards[c] = b
         spot_mv += float(qty) * px
 
-    fut_im = 3_000_000.0
-    fut_var = 2_000_000.0
-    fut_pos = (
-        FuturesOverlayPosition("IC", 10_000_000.0 / 5500.0, 5500.0, 0.15),
-        FuturesOverlayPosition("IM", 10_000_000.0 / 5800.0, 5800.0, 0.15),
-    )
-    free_cash = INITIAL_EQUITY_RMB - spot_mv - fut_im - fut_var
+    if sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY:
+        fut_im = 0.0
+        fut_var = 0.0
+        fut_pos: tuple[FuturesOverlayPosition, ...] = ()
+        free_cash = 0.0
+        init_equity = spot_mv
+    elif tight_cash_d1_stress:
+        fut_im = 0.0
+        fut_var = 0.0
+        fut_pos = ()
+        free_cash = 15_000.0
+        init_equity = spot_mv + free_cash
+    else:
+        fut_im = 3_000_000.0
+        fut_var = 2_000_000.0
+        fut_pos = (
+            FuturesOverlayPosition("IC", 10_000_000.0 / 5500.0, 5500.0, 0.15),
+            FuturesOverlayPosition("IM", 10_000_000.0 / 5800.0, 5800.0, 0.15),
+        )
+        free_cash = INITIAL_EQUITY_RMB - spot_mv - fut_im - fut_var
+        init_equity = INITIAL_EQUITY_RMB
 
     ledger = DynamicT1RelayLedger(
         current_date=fuzz_dates[0],
-        initial_equity_rmb=INITIAL_EQUITY_RMB,
+        initial_equity_rmb=init_equity,
         initial_free_cash_rmb=free_cash,
         initial_settled_shares=init_shares,
         initial_marks=init_marks,
@@ -250,6 +270,8 @@ def run_random_conservation_fuzz(
         ack_lag_ns=ack_lag_ns,
         send_lag_ns=DEFAULT_SEND_LAG_NS,
         conservation_tol_rmb=EQUITY_CONSERVATION_TOL_RMB,
+        sell_first_mode=sell_first_mode,
+        code_boards=code_boards,
     )
 
     day_idx = 0
@@ -258,6 +280,7 @@ def run_random_conservation_fuzz(
     lid_seq = 0
     open_buy_legs: list[tuple[str, str, int]] = []
     open_sell_legs: list[tuple[str, str, int]] = []
+    blocked_buy_first_count = 0
 
     def _oid() -> str:
         nonlocal oid_seq
@@ -271,34 +294,61 @@ def run_random_conservation_fuzz(
 
     target_events = int(n_events)
     safety_iters = 0
-    max_iters = target_events * 3
+    max_iters = target_events * 4
     while ledger.event_count < target_events and safety_iters < max_iters:
         safety_iters += 1
         ts_cursor += 1_000_000_000
-        # 周期性触发跨日结转（每 ~600 笔事件切一天，覆盖 T+1 解锁与跨夜 F5）
+        # 周期性触发跨日结转（每 ~600 笔事件切一天，覆盖 T+1 解锁、跨夜 F5 与连续涨停追保）
         if ledger.event_count > 0 and ledger.event_count % 600 == 0 and day_idx + 1 < len(fuzz_dates):
             day_idx += 1
             next_d = fuzz_dates[day_idx]
+            new_marks: dict[str, float] = {}
             new_lu: dict[str, float] = {}
             new_ld: dict[str, float] = {}
+            f5_sell_codes = {
+                c for _lid_k, c, _q in open_sell_legs
+                if tight_cash_d1_stress
+            }
             for i, c in enumerate(codes):
                 b = "60" if i % 2 == 0 else "00"
-                ld, lu = compute_limit_prices(ledger.last_mark_px[c], b)
+                mark_c = ledger.limit_up_px[c] if c in f5_sell_codes else ledger.last_mark_px[c]
+                new_marks[c] = mark_c
+                ld, lu = compute_limit_prices(mark_c, b)
                 new_ld[c] = ld
                 new_lu[c] = lu
-            ledger.end_of_day_rollover(next_d, next_limit_ups=new_lu, next_limit_downs=new_ld)
+            ledger.end_of_day_rollover(
+                next_d,
+                next_marks=new_marks if tight_cash_d1_stress else None,
+                next_limit_ups=new_lu,
+                next_limit_downs=new_ld,
+            )
             ts_cursor = _offset(next_d) + (9 * 60 + 31) * MINUTE
             continue
 
         op = float(rng.random())
         if op < 0.28:
-            # 买先开+成交+确认（含 15% 零成交撤单与 25% 部分成交）
+            # 买先开+成交+确认（locked_no_relay 模式下验证必被硬拒绝）
             c = codes[int(rng.integers(0, n_stocks))]
             uncomm = ledger.uncommitted_sellable_shares(c)
+            if sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY:
+                ref_px = ledger.last_mark_px[c]
+                ok_b, reason_b = ledger.submit_buy_first_entry(
+                    order_id=_oid(),
+                    leg_id=_lid(),
+                    code=c,
+                    qty=100,
+                    order_limit_px=ref_px,
+                    t_decision_ns=ts_cursor,
+                    t_order_send_ns=ts_cursor + 1_000_000,
+                    ref_px=ref_px,
+                )
+                assert not ok_b and reason_b == "locked_proceeds_no_relay_forbids_buy_first"
+                blocked_buy_first_count += 1
+                continue
             if uncomm < 100 or ledger.free_cash_rmb < 30_000.0:
                 continue
             ref_px = ledger.last_mark_px[c]
-            b = "60" if c.startswith("60") else "00"
+            b = code_boards[c]
             lim_px = compute_price_cage_limit(ref_px, "buy", b, ledger.limit_down_px[c], ledger.limit_up_px[c])
             qty = min(uncomm, max(100, (int(rng.integers(1, 20)) * 100)))
             oid, lid = _oid(), _lid()
@@ -310,6 +360,7 @@ def run_random_conservation_fuzz(
                 order_limit_px=lim_px,
                 t_decision_ns=ts_cursor,
                 t_order_send_ns=ts_cursor + 1_000_000,
+                ref_px=ref_px,
             )
             if not ok:
                 continue
@@ -333,13 +384,13 @@ def run_random_conservation_fuzz(
             ts_cursor = t_ack
 
         elif op < 0.56:
-            # 卖先开+成交+确认（严守 P4 涨停准备金全额锁仓）
+            # 卖先开+成交+确认（strict 模式严守涨停准备金；locked_no_relay 锁 100% 净回款）
             c = codes[int(rng.integers(0, n_stocks))]
             uncomm = ledger.uncommitted_sellable_shares(c)
             if uncomm < 100:
                 continue
             ref_px = ledger.last_mark_px[c]
-            b = "60" if c.startswith("60") else "00"
+            b = code_boards[c]
             lim_px = compute_price_cage_limit(ref_px, "sell", b, ledger.limit_down_px[c], ledger.limit_up_px[c])
             qty = min(uncomm, max(100, (int(rng.integers(1, 20)) * 100)))
             oid, lid = _oid(), _lid()
@@ -351,6 +402,7 @@ def run_random_conservation_fuzz(
                 order_limit_px=lim_px,
                 t_decision_ns=ts_cursor,
                 t_order_send_ns=ts_cursor + 1_000_000,
+                ref_px=ref_px,
             )
             if not ok:
                 continue
@@ -378,7 +430,8 @@ def run_random_conservation_fuzz(
             idx = int(rng.integers(0, len(open_buy_legs)))
             lid, c, rem_q = open_buy_legs[idx]
             oid = _oid()
-            ok, _ = ledger.submit_buy_first_exit(order_id=oid, leg_id=lid, qty=rem_q, t_order_send_ns=ts_cursor)
+            ref_px = ledger.last_mark_px[c]
+            ok, _ = ledger.submit_buy_first_exit(order_id=oid, leg_id=lid, qty=rem_q, t_order_send_ns=ts_cursor, ref_px=ref_px)
             if not ok:
                 continue
             t_fill = ts_cursor + 10_000_000
@@ -402,25 +455,31 @@ def run_random_conservation_fuzz(
             ts_cursor = t_ack
 
         elif op < 0.88 and open_sell_legs:
-            # 卖先买回平仓（直接从准备金账户支出，余量于 ack 后释放）
+            # 卖先买回平仓（覆盖 locked_no_relay 欠配转出与 D-1 追保不足安全降级）
             idx = int(rng.integers(0, len(open_sell_legs)))
             lid, c, rem_q = open_sell_legs[idx]
             oid = _oid()
-            ok, _ = ledger.submit_sell_first_exit(order_id=oid, leg_id=lid, qty=rem_q, t_order_send_ns=ts_cursor)
+            ref_px = ledger.last_mark_px[c]
+            ok, _ = ledger.submit_sell_first_exit(order_id=oid, leg_id=lid, qty=rem_q, t_order_send_ns=ts_cursor, ref_px=ref_px)
             if not ok:
                 continue
             t_fill = ts_cursor + 10_000_000
             t_ack = t_fill + ack_lag_ns
-            if float(rng.random()) < 0.08 and day_idx + 1 < len(fuzz_dates):
+            if float(rng.random()) < (0.18 if tight_cash_d1_stress else 0.08) and day_idx + 1 < len(fuzz_dates):
                 ledger.on_sell_first_exit_fill(
                     FillEvent(
                         oid, "sell_first_exit", c, "buy", ts_cursor, t_fill, t_ack,
-                        0, 0.0, 0.0, True, fuzz_dates[day_idx + 1], (9 * 60 + 35) * MINUTE, ledger.last_mark_px[c]
+                        0, 0.0, 0.0, True, fuzz_dates[day_idx + 1], (9 * 60 + 35) * MINUTE, ledger.limit_up_px[c]
                     )
                 )
                 ledger.on_sell_first_exit_ack(oid, t_ack)
             else:
-                exit_px = ledger.last_mark_px[c]
+                if sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY:
+                    exit_px = float(np.clip(round(ref_px * float(rng.uniform(0.99, 1.025)), 2), ledger.limit_down_px[c], ledger.limit_up_px[c]))
+                elif tight_cash_d1_stress and ledger.total_reserve_deficit_rmb > 1e-6:
+                    exit_px = float(ledger.limit_up_px[c])
+                else:
+                    exit_px = ref_px
                 fee = float(rem_q) * exit_px * DEFAULT_BUY_FEE_RATE
                 ledger.on_sell_first_exit_fill(
                     FillEvent(oid, "sell_first_exit", c, "buy", ts_cursor, t_fill, t_ack, rem_q, exit_px, fee)
@@ -429,11 +488,17 @@ def run_random_conservation_fuzz(
                 open_sell_legs.pop(idx)
             ts_cursor = t_ack
 
+        elif op < 0.91 and ledger.base_underweight_shares:
+            uw_codes = sorted(ledger.base_underweight_shares)
+            c = uw_codes[int(rng.integers(0, len(uw_codes)))]
+            ledger.recover_underweight_shares(c, ledger.last_mark_px[c], ts_cursor, use_free_cash=False)
+
         elif op < 0.96:
             # 随机股票盯市价格波动（严格裁剪在当日涨跌停内）
             c = codes[int(rng.integers(0, n_stocks))]
             old = ledger.last_mark_px[c]
-            nxt = float(np.clip(round(old * float(rng.uniform(0.985, 1.015)), 2), ledger.limit_down_px[c], ledger.limit_up_px[c]))
+            hi = 1.03 if (tight_cash_d1_stress or sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY) else 1.015
+            nxt = float(np.clip(round(old * float(rng.uniform(0.985, hi)), 2), ledger.limit_down_px[c], ledger.limit_up_px[c]))
             ledger.mark_stock_price(c, nxt, ts_cursor)
 
         else:
@@ -444,28 +509,44 @@ def run_random_conservation_fuzz(
             ledger.mark_futures_and_settle_variation(new_fut, ts_cursor, reanchor_initial_margin=True)
 
     fsum_max_diff = ledger.assert_exact_spot_mv_audit()
+    bs = ledger.get_by_side_breakdown()
+    by_side_fee_err = abs(float(bs["buy_first"]["fees_rmb"]) + float(bs["sell_first"]["fees_rmb"]) - ledger.cum_fees_rmb)
     elapsed_s = time.perf_counter() - t0
     if ledger.event_count < target_events:
         raise RuntimeError(f"fuzzing 事件数不足: {ledger.event_count} < {target_events}")
 
     return {
         "seed": int(seed),
+        "sell_first_mode": str(sell_first_mode),
+        "tight_cash_d1_stress": bool(tight_cash_d1_stress),
         "target_events": target_events,
         "actual_events": int(ledger.event_count),
         "wall_seconds": round(elapsed_s, 4),
         "events_per_second": round(ledger.event_count / max(elapsed_s, 1e-9), 1),
         "max_conservation_err_rmb": float(ledger.max_conservation_err_rmb),
         "fsum_audit_max_diff_rmb": float(fsum_max_diff),
+        "by_side_fee_reconciliation_err_rmb": float(by_side_fee_err),
         "min_free_cash_rmb": float(ledger.min_free_cash_rmb),
         "peak_reserved_buyback_cash_rmb": float(ledger.peak_reserved_buyback_cash_rmb),
         "peak_pending_buy_frozen_cash_rmb": float(ledger.peak_pending_buy_frozen_cash_rmb),
         "relay_funded_buys_count": int(ledger.relay_funded_buys_count),
+        "blocked_buy_first_count": int(blocked_buy_first_count),
         "f5_locked_events": int(ledger.f5_locked_events),
         "margin_call_events": int(ledger.margin_call_events),
         "reserve_topup_shortfall_events": int(ledger.reserve_topup_shortfall_events),
+        "peak_reserve_deficit_rmb": float(ledger.peak_reserve_deficit_rmb),
+        "forced_underweight_events": int(ledger.forced_underweight_events),
+        "underweight_gt_1_lot_events": int(ledger.underweight_gt_1_lot_events),
+        "peak_underweight_notional_rmb": float(ledger.peak_underweight_notional_rmb),
+        "underweight_recovered_shares": int(ledger.underweight_recovered_shares),
         "filled_entries": int(ledger.filled_entries),
         "filled_exits": int(ledger.filled_exits),
-        "passed": bool(ledger.max_conservation_err_rmb < EQUITY_CONSERVATION_TOL_RMB and ledger.min_free_cash_rmb >= 0.0),
+        "passed": bool(
+            ledger.max_conservation_err_rmb < EQUITY_CONSERVATION_TOL_RMB
+            and fsum_max_diff < EQUITY_CONSERVATION_TOL_RMB
+            and by_side_fee_err < EQUITY_CONSERVATION_TOL_RMB
+            and ledger.min_free_cash_rmb >= 0.0
+        ),
     }
 
 
@@ -546,6 +627,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         ack_ns = int(ack_info["effective_ack_lag_ns"])
 
         fuzz_res = run_random_conservation_fuzz(n_events=args.fuzz_events, ack_lag_ns=ack_ns)
+        fuzz_locked_res = run_random_conservation_fuzz(
+            n_events=args.fuzz_events,
+            seed=20261224,
+            ack_lag_ns=ack_ns,
+            sell_first_mode=SELL_FIRST_MODE_LOCKED_NO_RELAY,
+        )
+        fuzz_d1_stress_res = run_random_conservation_fuzz(
+            n_events=args.fuzz_events,
+            seed=20261225,
+            ack_lag_ns=ack_ns,
+            sell_first_mode=SELL_FIRST_MODE_STRICT,
+            tight_cash_d1_stress=True,
+        )
 
         synth = generate_synthetic_multiday_universe_and_signals(
             n_days=args.race_days,
@@ -572,21 +666,32 @@ def main(argv: Sequence[str] | None = None) -> int:
         proj_308d_15arm_s = per_arm_day_s * 308.0 * 15.0
         proj_308d_21arm_s = per_arm_day_s * 308.0 * 21.0
         rss_gib = float(psutil.Process().memory_info().rss) / float(1024**3)
-        max_err = max(float(fuzz_res["max_conservation_err_rmb"]), float(race_res["max_conservation_err_rmb"]))
+        max_err = max(
+            float(fuzz_res["max_conservation_err_rmb"]),
+            float(fuzz_locked_res["max_conservation_err_rmb"]),
+            float(fuzz_d1_stress_res["max_conservation_err_rmb"]),
+            float(race_res["max_conservation_err_rmb"]),
+        )
+        max_side_err = float(race_res["max_side_reconciliation_err_rmb"])
         passed = bool(
             fuzz_res["passed"]
+            and fuzz_locked_res["passed"]
+            and fuzz_d1_stress_res["passed"]
             and max_err < EQUITY_CONSERVATION_TOL_RMB
+            and max_side_err < EQUITY_CONSERVATION_TOL_RMB
             and proj_308d_15arm_s < 600.0
             and rss_gib < 4.0
         )
 
         receipt: dict[str, Any] = {
-            "schema": "t0fp.wave3.track_d_speed_gate.v1",
+            "schema": "t0fp.wave3.track_d_speed_gate.v2",
             "database_queries": 0,
             "oof_days_touched": 0,
             "trial_budget_consumed": 0,
             "ack_lag_estimation": ack_info,
             "fuzz_10k_benchmark": fuzz_res,
+            "fuzz_10k_locked_no_relay": fuzz_locked_res,
+            "fuzz_10k_d1_stress": fuzz_d1_stress_res,
             "multi_arm_race_benchmark": {
                 "n_days": race_res["n_days"],
                 "total_arms": race_res["total_arms"],
@@ -597,9 +702,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "projected_308d_15arm_wall_s": round(proj_308d_15arm_s, 2),
                 "projected_308d_21arm_wall_s": round(proj_308d_21arm_s, 2),
                 "max_conservation_err_rmb": float(race_res["max_conservation_err_rmb"]),
+                "max_side_reconciliation_err_rmb": max_side_err,
             },
             "peak_rss_gib": round(rss_gib, 4),
             "max_conservation_err_rmb": max_err,
+            "max_side_reconciliation_err_rmb": max_side_err,
             "passed": passed,
         }
         _write_json_checked(args.out_dir / "speed_gate_receipt.json", receipt)

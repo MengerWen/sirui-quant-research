@@ -51,8 +51,11 @@ from research.t0_relay_ledger.dynamic_t1_ledger import (
     FuturesOverlayPosition,
     INITIAL_EQUITY_RMB,
     PRICE_BUCKETS,
+    SELL_FIRST_MODE_LOCKED_NO_RELAY,
+    SELL_FIRST_MODE_STRICT,
     TICK_SIZE_RMB,
     TRACK_C_SIGNAL_STREAM_V1_1_COLS,
+    VALID_SELL_FIRST_MODES,
     classify_price_bucket,
     compute_limit_prices,
 )
@@ -361,6 +364,7 @@ class PortfolioTemplate:
     avg_stock_notional_rmb: float
     max_stock_shares: int
     min_stock_shares: int
+    sell_first_mode: str = SELL_FIRST_MODE_STRICT
 
     def make_ledger(
         self,
@@ -370,7 +374,10 @@ class PortfolioTemplate:
         buy_fee_rate: float = DEFAULT_BUY_FEE_RATE,
         sell_fee_rate: float = DEFAULT_SELL_FEE_RATE,
         record_history: bool = False,
+        sell_first_mode: str | None = None,
     ) -> DynamicT1RelayLedger:
+        eff_mode = self.sell_first_mode if sell_first_mode is None else str(sell_first_mode)
+        boards = {c: str(m.get("board", infer_board(c))) for c, m in self.constituent_meta.items()}
         return DynamicT1RelayLedger(
             current_date=self.as_of_date,
             initial_equity_rmb=self.initial_equity_rmb,
@@ -387,6 +394,8 @@ class PortfolioTemplate:
             ack_lag_ns=ack_lag_ns,
             send_lag_ns=send_lag_ns,
             record_history=record_history,
+            sell_first_mode=eff_mode,
+            code_boards=boards,
         )
 
 
@@ -407,13 +416,24 @@ def build_portfolio_template(
     futures_marks: Mapping[str, float] | None = None,
     futures_margin_rate: float = FUTURES_DEFAULT_MARGIN_RATE,
     exact_zero_cash_diagnostic: bool = False,
+    sell_first_mode: str | None = None,
 ) -> PortfolioTemplate:
-    """按 <= T-1 权重与收盘价换算各股真实整数手 t0_settled_shares，精确配齐 1 亿元八项守恒初态。"""
+    """按 <= T-1 权重与收盘价换算各股真实整数手 t0_settled_shares，精确配齐 1 亿元九项守恒初态。"""
     if slice_name not in MANDATORY_PORTFOLIO_SLICES:
         raise ValueError(f"未知底仓切片: {slice_name!r}")
     all_regimes = STANDARDIZED_CASH_REGIMES + DIAGNOSTIC_CASH_REGIMES
     if cash_regime not in all_regimes:
         raise ValueError(f"未知现金制度: {cash_regime!r} (合法: {all_regimes})")
+    if sell_first_mode is None:
+        eff_sell_mode = (
+            SELL_FIRST_MODE_LOCKED_NO_RELAY
+            if cash_regime == "PURE_SPOT_100_0"
+            else SELL_FIRST_MODE_STRICT
+        )
+    else:
+        eff_sell_mode = str(sell_first_mode)
+        if eff_sell_mode not in VALID_SELL_FIRST_MODES:
+            raise ValueError(f"未知 sell_first_mode: {eff_sell_mode!r} (合法: {VALID_SELL_FIRST_MODES})")
     validate_iso_date(str(as_of_date))
 
     scale_eq = float(initial_equity_rmb) / INITIAL_EQUITY_RMB
@@ -544,6 +564,7 @@ def build_portfolio_template(
         avg_stock_notional_rmb=(math.fsum(held_vals) / len(held_vals)) if held_vals else 0.0,
         max_stock_shares=max(held_qs) if held_qs else 0,
         min_stock_shares=min(held_qs) if held_qs else 0,
+        sell_first_mode=eff_sell_mode,
     )
 
 
@@ -571,6 +592,7 @@ def validate_track_c_signal_table(table: pa.Table) -> list[CandidateSignal]:
         "f5_settle_px",
         "entry_filled_ratio",
         "order_limit_px",
+        "exit_ref_price",
     )
     opt_data = {c: table[c].to_pylist() for c in opt_cols if c in cols}
     n = len(table)
@@ -795,14 +817,17 @@ def generate_synthetic_multiday_universe_and_signals(
                 net_lcb = gross_lcb - cost_ucb
                 if net_lcb <= 0.0:
                     continue
-                # 模拟温和正期望微观均值回归成交价（含少量 F5 跨夜锁死样本）
+                # 模拟温和正期望微观均值回归成交价与半价差滑点（含 F5 跨夜锁死样本）
                 gross_realized_bp = float(rng.normal(14.5, 16.0))
+                slip_bp_leg = max(0.25, 0.5 * max(0.0, cost_est - 6.8))
                 if side == "buy":
-                    in_px = round(min(lu, max(ld, ref_px)), 2)
-                    out_px = round(min(lu, max(ld, in_px * (1.0 + gross_realized_bp * 1e-4))), 2)
+                    in_px = round(min(lu, max(ld, ref_px * (1.0 + slip_bp_leg * 1e-4))), 2)
+                    exit_ref_px = round(min(lu, max(ld, ref_px * (1.0 + gross_realized_bp * 1e-4))), 2)
+                    out_px = round(min(lu, max(ld, exit_ref_px * (1.0 - slip_bp_leg * 1e-4))), 2)
                 else:
-                    in_px = round(min(lu, max(ld, ref_px)), 2)
-                    out_px = round(min(lu, max(ld, in_px * (1.0 - gross_realized_bp * 1e-4))), 2)
+                    in_px = round(min(lu, max(ld, ref_px * (1.0 - slip_bp_leg * 1e-4))), 2)
+                    exit_ref_px = round(min(lu, max(ld, ref_px * (1.0 - gross_realized_bp * 1e-4))), 2)
+                    out_px = round(min(lu, max(ld, exit_ref_px * (1.0 + slip_bp_leg * 1e-4))), 2)
 
                 is_f5 = (
                     d_i < len(dates) - 1
@@ -847,9 +872,10 @@ def generate_synthetic_multiday_universe_and_signals(
                         prior_20d_3m_turnover_med_rmb=info["turnover_3m"],
                         pre_opp_l2_depth_rmb=info["depth_rmb"],
                         suggested_order_rmb=target_ticket_rmb,
-                        ref_price=in_px,
+                        ref_price=ref_px,
                         entry_exec_px=in_px,
                         exit_exec_px=out_px,
+                        exit_ref_price=exit_ref_px,
                         entry_snap_ns=dec_ns + 10_000_000,
                         is_exit_f5_locked=is_f5,
                         f5_settle_date=f5_d,
@@ -942,7 +968,9 @@ def run_fair_portfolio_race(
     init_px = {str(c): float(info["init_px"]) for c, info in universe.items()}
     arms: dict[str, dict[str, Any]] = {}
     paired_vs_95_5: dict[str, dict[str, Any]] = {}
+    pure_spot_100_0_diagnostics: dict[str, dict[str, Any]] = {}
     max_err_global = 0.0
+    max_side_recon_err_global = 0.0
     total_events_global = 0
     total_arms = 0
 
@@ -979,7 +1007,12 @@ def run_fair_portfolio_race(
                 strict_audit_each_day=True,
             )
             sm = res["summary"]
+            bs = sm["by_side"]
             max_err_global = max(max_err_global, float(sm["max_conservation_err_rmb"]))
+            max_side_recon_err_global = max(
+                max_side_recon_err_global,
+                float(bs["d1_summary"]["side_reconciliation_err_rmb"]),
+            )
             total_events_global += int(sm["event_count"])
             total_arms += 1
             s_daily_excess[regime] = [float(r["day_t0_excess_bp"]) for r in res["daily_records"]]
@@ -988,6 +1021,7 @@ def run_fair_portfolio_race(
             arms[arm_key] = {
                 "slice_name": s_name,
                 "cash_regime": regime,
+                "sell_first_mode": sm["sell_first_mode"],
                 "n_constituents": len(tpl.settled_shares),
                 "avg_stock_notional_rmb": tpl.avg_stock_notional_rmb,
                 "min_stock_shares": tpl.min_stock_shares,
@@ -998,10 +1032,28 @@ def run_fair_portfolio_race(
                 "initial_futures_var_rmb": tpl.futures_variation_cash_rmb,
                 "futures_family": "+".join(p.instrument for p in tpl.futures_positions) or "NONE",
                 "candidate_signals_in_slice": len(slice_signals),
+                "by_side": bs,
                 "summary": sm,
                 "daily_t0_excess_bp": s_daily_excess[regime],
                 "daily_total_pnl_bp": s_daily_total[regime],
             }
+            if regime == "PURE_SPOT_100_0":
+                pure_spot_100_0_diagnostics[s_name] = {
+                    "sell_first_mode": sm["sell_first_mode"],
+                    "sell_first_filled_entries": int(bs["sell_first"]["filled_entries"]),
+                    "sell_first_filled_exits": int(bs["sell_first"]["filled_exits"]),
+                    "buy_first_filled_entries": int(bs["buy_first"]["filled_entries"]),
+                    "relay_funded_buys_count": int(sm["relay_funded_buys_count"]),
+                    "relay_cash_inflows_rmb": float(sm["relay_cash_inflows_rmb"]),
+                    "forced_underweight_events": int(sm["forced_underweight_events"]),
+                    "underweight_gt_1_lot_events": int(sm["underweight_gt_1_lot_events"]),
+                    "peak_underweight_notional_rmb": float(sm["peak_underweight_notional_rmb"]),
+                    "eod_underweight_notional_rmb": float(sm["eod_underweight_notional_rmb"]),
+                    "underweight_mtm_pnl_rmb": float(sm["underweight_mtm_pnl_rmb"]),
+                    "underweight_recovery_cash_rmb": float(sm["underweight_recovery_cash_rmb"]),
+                    "total_t0_excess_pnl_rmb": float(sm["total_t0_excess_pnl_rmb"]),
+                    "max_conservation_err_rmb": float(sm["max_conservation_err_rmb"]),
+                }
 
         paired_vs_95_5[s_name] = {
             "futures_80_20_minus_spot_95_5_t0_excess_bp": _summarize_daily_pair(
@@ -1018,7 +1070,7 @@ def run_fair_portfolio_race(
 
     oof_days_touched = sum(1 for d in dates_sorted if d >= OOF)
     payload: dict[str, Any] = {
-        "schema": "t0fp.wave3.track_d_fair_portfolio_race.v1",
+        "schema": "t0fp.wave3.track_d_fair_portfolio_race.v2",
         "dates": dates_sorted,
         "n_days": len(dates_sorted),
         "oof_days_touched": oof_days_touched,
@@ -1030,8 +1082,10 @@ def run_fair_portfolio_race(
         "target_ticket_rmb": target_ticket_rmb,
         "min_notional_mode": min_notional_mode,
         "max_conservation_err_rmb": max_err_global,
+        "max_side_reconciliation_err_rmb": max_side_recon_err_global,
         "total_ledger_events": total_events_global,
         "arms": arms,
+        "pure_spot_100_0_diagnostics": pure_spot_100_0_diagnostics,
         "paired_regime_comparisons": paired_vs_95_5,
     }
     assert_zero_security_codes(payload)
