@@ -372,6 +372,17 @@ def test_w4_p10_km_censoring_poison_invariance_zero_drop() -> None:
     np.testing.assert_allclose(y_a, y_b, rtol=0.0, atol=0.0)
     assert y_a[29] == pytest.approx(-320.0, abs=1e-6)
 
+    # 非锁死日内平仓腿（f5_settle == day_idx, is_f5_locked == False）即使紧邻边界 B-1 也不得被截尾覆盖
+    f5_intraday = day_idx.copy()
+    raw_ok = np.linspace(-10.0, 25.0, n)
+    y_ok, mask_ok, _ = censor_immature_f5_targets(
+        raw_target_bp=raw_ok, cutoff_limit_ret_bp=cut_ret,
+        day_idx=day_idx, f5_settle_day_idx=f5_intraday, is_f5_locked=np.zeros(n, dtype=bool),
+        markets=mkts, boards=brds, prior=p_a, split_name="D_core",
+    )
+    assert not bool(np.any(mask_ok))
+    np.testing.assert_allclose(y_ok, raw_ok, rtol=0.0, atol=0.0)
+
 
 # =============================================================================
 # W4-P11：SSE340 预开过滤、barra_pit NaT industry_source_date 与 7 重断言
@@ -603,8 +614,13 @@ def test_w4_p14_3seed_dataset_reuse_lcb_and_empty_fold_contract() -> None:
     pa_q = np.full(n, 10.01)
     ld = np.full(n, 9.0)
     lu = np.full(n, 11.0)
+    exit_15m_bid = 10.0 + rng.normal(0, 0.03, n)
+    exit_15m_ask = 10.01 + rng.normal(0, 0.03, n)
+    # 注入部分 NaN 使 ds_core.subset(fin_idx) 在更小 n_samples 下触发 feature_pre_filter=False 回归检验
+    exit_15m_bid[:30] = np.nan
+    exit_15m_ask[:30] = np.nan
     exit_map = {
-        "15m": {"bid1": 10.0 + rng.normal(0, 0.03, n), "ask1": 10.01 + rng.normal(0, 0.03, n)},
+        "15m": {"bid1": exit_15m_bid, "ask1": exit_15m_ask},
         "60m": {"bid1": 10.0 + rng.normal(0, 0.05, n), "ask1": 10.01 + rng.normal(0, 0.05, n)},
     }
     h_src = {h: ("r_clock_l10" if h in exit_map else "unavailable") for h in WAVE4_HORIZONS}

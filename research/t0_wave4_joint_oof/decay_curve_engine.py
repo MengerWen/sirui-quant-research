@@ -635,6 +635,7 @@ def fit_predict_wave4_asymmetric_fold(
     ds_params["verbose"] = -1
     ds_params["force_col_wise"] = True
     ds_params["max_bin"] = int(max_bin)
+    ds_params["feature_pre_filter"] = False
 
     y_init = np.nan_to_num(np.asarray(targets_core["entry_targets"][ref_h], dtype=np.float64), nan=0.0)
     yv_init = np.nan_to_num(np.asarray(targets_val["entry_targets"][ref_h], dtype=np.float64), nan=0.0)
@@ -695,6 +696,7 @@ def fit_predict_wave4_asymmetric_fold(
             p_run["verbose"] = -1
             p_run["force_col_wise"] = True
             p_run["max_bin"] = int(max_bin)
+            p_run["feature_pre_filter"] = False
             if is_binary:
                 p_run["objective"] = "binary"
                 p_run["metric"] = "binary_logloss"

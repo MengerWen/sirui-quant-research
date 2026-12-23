@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timezone
 import gc
 from hashlib import sha256
@@ -62,8 +63,11 @@ from research.t0_wave3_synth.split_regime_lgbm import (
     DEFAULT_THREADS_PER_WORKER,
     DEFAULT_WORKERS,
     WARMUP_CUTOFF_DATE,
+    _SharedArrayPool,
     _malloc_trim_os,
+    _open_shm_readonly,
     configure_worker_thread_env,
+    get_safe_fold_mp_context,
     load_authoritative_unlock_manifest,
     validate_core_budget,
 )
@@ -567,6 +571,130 @@ def _replay_pure_spot_ledger(
     }
 
 
+_W4_WORKER_SHM_HANDLE: Any = None
+_W4_WORKER_X: np.ndarray | None = None
+_W4_WORKER_TPW: int = 1
+
+
+def _w4_fold_worker_init(threads_per_worker: int, x_spec: tuple[str, tuple[int, ...], str]) -> None:
+    global _W4_WORKER_SHM_HANDLE, _W4_WORKER_X, _W4_WORKER_TPW
+    _W4_WORKER_TPW = int(threads_per_worker)
+    configure_worker_thread_env(_W4_WORKER_TPW)
+    name, shape, dt_str = x_spec
+    shm = _open_shm_readonly(name)
+    _W4_WORKER_SHM_HANDLE = shm
+    _W4_WORKER_X = np.ndarray(shape, dtype=np.dtype(dt_str), buffer=shm.buf)
+
+
+def _w4_fold_worker_run(task: Mapping[str, Any], *, direct_X: np.ndarray | None = None) -> dict[str, Any]:
+    x_mat = direct_X if direct_X is not None else _W4_WORKER_X
+    if x_mat is None:
+        raise RuntimeError("worker SharedMemory X 未初始化")
+    tpw = int(task["threads_per_worker"]) if direct_X is not None else _W4_WORKER_TPW
+    idx_core = task["idx_core"]
+    idx_val = task["idx_val"]
+    idx_test = task["idx_test"]
+    t_c = build_dual_anchor_horizon_targets(
+        market=task["market"],
+        side=task["side"],
+        pre_bid1=task["c_pb"],
+        pre_ask1=task["c_pa"],
+        entry_next_bid1=task["c_enb"],
+        entry_next_ask1=task["c_ena"],
+        entry_buy_sweep_extra_bp=task["c_esb"],
+        entry_sell_sweep_extra_bp=task["c_ess"],
+        entry_1m_vwap=task["c_v1m"],
+        spread_bp=task["c_sp"],
+        limit_down_px=task["c_ld"],
+        limit_up_px=task["c_lu"],
+        exit_by_horizon=task["ex_c"],
+        horizon_source_types=task["h_src"],
+        day_idx=task["c_day"],
+        f5_settle_day_idx=task["c_f5"],
+        is_f5_locked=task["c_lck"],
+        cutoff_limit_ret_bp=task["c_cut"],
+        realized_f5_ret_bp=task["c_cut"],
+        markets=task["c_mkt"],
+        boards=task["c_brd"],
+        boundary_day_idx=int(task["val_start"]),
+        purge_days=int(task["purge_d"]),
+        r7_by_market_board=task["r7_mb"],
+        split_name="D_core",
+    )
+    t_v = build_dual_anchor_horizon_targets(
+        market=task["market"],
+        side=task["side"],
+        pre_bid1=task["v_pb"],
+        pre_ask1=task["v_pa"],
+        entry_next_bid1=task["v_enb"],
+        entry_next_ask1=task["v_ena"],
+        entry_buy_sweep_extra_bp=task["v_esb"],
+        entry_sell_sweep_extra_bp=task["v_ess"],
+        entry_1m_vwap=task["v_v1m"],
+        spread_bp=task["v_sp"],
+        limit_down_px=task["v_ld"],
+        limit_up_px=task["v_lu"],
+        exit_by_horizon=task["ex_v"],
+        horizon_source_types=task["h_src"],
+        day_idx=task["v_day"],
+        f5_settle_day_idx=task["v_f5"],
+        is_f5_locked=task["v_lck"],
+        cutoff_limit_ret_bp=task["v_cut"],
+        realized_f5_ret_bp=task["v_cut"],
+        markets=task["v_mkt"],
+        boards=task["v_brd"],
+        boundary_day_idx=int(task["b_test"]),
+        purge_days=int(task["purge_d"]),
+        r7_by_market_board=task["r7_mb"],
+        split_name="D_val",
+        km_prior=t_c["km_prior"],
+    )
+    res = fit_predict_wave4_asymmetric_fold(
+        market=task["market"],
+        regime=task["regime"],
+        side=task["side"],
+        feature_names=task["feature_names"],
+        X_core=x_mat[idx_core],
+        X_val=x_mat[idx_val],
+        X_test=x_mat[idx_test],
+        targets_core=t_c,
+        targets_val=t_v,
+        val_dates=task["val_dates"],
+        threads_per_worker=tpw,
+        num_boost_round=int(task["num_boost_round"]),
+        early_stopping_rounds=25,
+        ensemble_specs=task["ensemble_specs"],
+        max_bin=255,
+    )
+    fa = dict(res["fold_audit"])
+    fa["fold_start"] = str(task["fold_start"])
+    p_out = Path(task["pkl_path"])
+    tmp_p = p_out.with_suffix(".pkl.tmp")
+    tmp_p.write_bytes(
+        pickle.dumps(
+            {
+                "fold_audit": fa,
+                "calibration": res["calibration"],
+                "n_test_rows": int(len(idx_test)),
+            },
+            protocol=pickle.HIGHEST_PROTOCOL,
+        )
+    )
+    tmp_p.replace(p_out)
+    return {
+        "order_idx": int(task["order_idx"]),
+        "market": task["market"],
+        "regime": task["regime"],
+        "side": task["side"],
+        "fold_start": str(task["fold_start"]),
+        "idx_test": idx_test,
+        "fold_audit": fa,
+        "pred_entry_lcb_test": res["pred_entry_lcb_test"],
+        "pred_hazard_test": res["pred_hazard_test"],
+        "pkl_path": str(p_out),
+    }
+
+
 def _run_real_panel_continuous_engine(
     *,
     stage: str,
@@ -639,32 +767,38 @@ def _run_real_panel_continuous_engine(
             code_meta={c: {"board": all_code_boards[c]} for c in bundle.codes_vocab},
         )
 
-        # 构建日终近似涨跌停回撤/封板标记（用于 KM 截尾与 f5_settle_day_idx）
+        # 构建物理涨跌停价与分方向截止涨跌停收益（仅锁死跨日腿 f5_settle=day+1，普通日内平仓腿当日结算）
         n_rows = int(bundle.X.shape[0])
         day_arr = bundle.day_idx.astype(np.int64, copy=False)
         n_d = len(bundle.dates)
-        f5_settle = np.minimum(n_d - 1, day_arr + 1)
         mkt_arr = np.full(n_rows, mkt, dtype=object)
         board_str_arr = np.array([_board_id_to_str(int(b)) for b in bundle.board_code], dtype=object)
         ld_arr = np.full(n_rows, np.nan, dtype=np.float64)
         lu_arr = np.full(n_rows, np.nan, dtype=np.float64)
         codes_vocab = bundle.codes_vocab
+        pre_mid_arr = 0.5 * (bundle.pre_bid1.astype(np.float64) + bundle.pre_ask1.astype(np.float64))
         for ri in range(n_rows):
             ds = bundle.dates[int(day_arr[ri])]
             cd = codes_vocab[int(bundle.code_id[ri])]
-            mid_r = 0.5 * (float(bundle.pre_bid1[ri]) + float(bundle.pre_ask1[ri]))
+            mid_r = float(pre_mid_arr[ri])
             b_r = str(board_str_arr[ri])
             ld_arr[ri] = float(lim_dn_m.get(ds, {}).get(cd, mid_r * (0.80 if b_r in ("300", "688") else 0.90)))
             lu_arr[ri] = float(lim_up_m.get(ds, {}).get(cd, mid_r * (1.20 if b_r in ("300", "688") else 1.10)))
-        cutoff_ret_bp = np.full(n_rows, -250.0, dtype=np.float64)
-        real_f5_bp = np.full(n_rows, -250.0, dtype=np.float64)
+        ok_mid = np.isfinite(pre_mid_arr) & (pre_mid_arr > 0.0)
+        safe_mid = np.where(ok_mid, pre_mid_arr, 1.0)
+        cutoff_ret_buy = np.where(ok_mid, np.clip((ld_arr / safe_mid - 1.0) * 1e4, -2500.0, 0.0), -250.0)
+        cutoff_ret_sell = np.where(ok_mid, np.clip((1.0 - lu_arr / safe_mid) * 1e4, -2500.0, 0.0), -250.0)
         long_h_key = "60m" if "60m" in bundle.exit_data_by_horizon else load_hs[-1]
         is_f5_lock_buy = np.asarray(bundle.exit_data_by_horizon[long_h_key]["buy_locked"], dtype=bool)
         is_f5_lock_sell = np.asarray(bundle.exit_data_by_horizon[long_h_key]["sell_locked"], dtype=bool)
+        f5_settle_buy = np.where(is_f5_lock_buy, np.minimum(n_d - 1, day_arr + 1), day_arr)
+        f5_settle_sell = np.where(is_f5_lock_sell, np.minimum(n_d - 1, day_arr + 1), day_arr)
 
         t_f0 = time.monotonic()
         mkt_train_rows = 0
         d_to_i = {d: i for i, d in enumerate(bundle.dates)}
+        tasks: list[dict[str, Any]] = []
+        n_boost = 80 if stage == "phase-a-speed-gate" else 160
         for f_idx, f_start in enumerate(fold_starts):
             b_test = d_to_i.get(f_start)
             if b_test is None or b_test < 6:
@@ -691,9 +825,8 @@ def _run_real_panel_continuous_engine(
                 )
                 mkt_train_rows += len(idx_core)
                 for side in ("buy", "sell"):
-                    is_lck = is_f5_lock_buy if side == "buy" else is_f5_lock_sell
                     if len(idx_core) < 40 or len(idx_val) < 10:
-                        fa_skip = {
+                        fold_audits.append({
                             "skipped": True,
                             "skip_reason": "insufficient_rows_or_horizons",
                             "market": mkt,
@@ -704,98 +837,114 @@ def _run_real_panel_continuous_engine(
                             "pava_calibration_source": "skipped_empty_admitted",
                             "pava_uses_insample_tr_pred": False,
                             "dataset_reused_count": 0,
-                        }
-                        fold_audits.append(fa_skip)
+                        })
                         continue
+                    is_lck = is_f5_lock_buy if side == "buy" else is_f5_lock_sell
+                    f5_s = f5_settle_buy if side == "buy" else f5_settle_sell
+                    cut_s = cutoff_ret_buy if side == "buy" else cutoff_ret_sell
                     ex_c, h_src = _normalize_exit_map_for_bundle(mkt, bundle.exit_data_by_horizon, idx_core, side)
                     ex_v, _ = _normalize_exit_map_for_bundle(mkt, bundle.exit_data_by_horizon, idx_val, side)
-                    t_c = build_dual_anchor_horizon_targets(
-                        market=mkt, side=side,
-                        pre_bid1=bundle.pre_bid1[idx_core], pre_ask1=bundle.pre_ask1[idx_core],
-                        entry_next_bid1=bundle.entry_next_snap_bid1[idx_core],
-                        entry_next_ask1=bundle.entry_next_snap_ask1[idx_core],
-                        entry_buy_sweep_extra_bp=bundle.entry_buy_sweep_extra_bp[idx_core],
-                        entry_sell_sweep_extra_bp=bundle.entry_sell_sweep_extra_bp[idx_core],
-                        entry_1m_vwap=bundle.entry_1m_vwap[idx_core],
-                        spread_bp=bundle.spread_bp[idx_core],
-                        limit_down_px=ld_arr[idx_core], limit_up_px=lu_arr[idx_core],
-                        exit_by_horizon=ex_c, horizon_source_types=h_src,
-                        day_idx=day_arr[idx_core], f5_settle_day_idx=f5_settle[idx_core],
-                        is_f5_locked=is_lck[idx_core],
-                        cutoff_limit_ret_bp=cutoff_ret_bp[idx_core], realized_f5_ret_bp=real_f5_bp[idx_core],
-                        markets=mkt_arr[idx_core], boards=board_str_arr[idx_core],
-                        boundary_day_idx=val_start, purge_days=purge_d,
-                        r7_by_market_board=r7_mb, split_name="D_core",
-                    )
-                    t_v = build_dual_anchor_horizon_targets(
-                        market=mkt, side=side,
-                        pre_bid1=bundle.pre_bid1[idx_val], pre_ask1=bundle.pre_ask1[idx_val],
-                        entry_next_bid1=bundle.entry_next_snap_bid1[idx_val],
-                        entry_next_ask1=bundle.entry_next_snap_ask1[idx_val],
-                        entry_buy_sweep_extra_bp=bundle.entry_buy_sweep_extra_bp[idx_val],
-                        entry_sell_sweep_extra_bp=bundle.entry_sell_sweep_extra_bp[idx_val],
-                        entry_1m_vwap=bundle.entry_1m_vwap[idx_val],
-                        spread_bp=bundle.spread_bp[idx_val],
-                        limit_down_px=ld_arr[idx_val], limit_up_px=lu_arr[idx_val],
-                        exit_by_horizon=ex_v, horizon_source_types=h_src,
-                        day_idx=day_arr[idx_val], f5_settle_day_idx=f5_settle[idx_val],
-                        is_f5_locked=is_lck[idx_val],
-                        cutoff_limit_ret_bp=cutoff_ret_bp[idx_val], realized_f5_ret_bp=real_f5_bp[idx_val],
-                        markets=mkt_arr[idx_val], boards=board_str_arr[idx_val],
-                        boundary_day_idx=b_test, purge_days=purge_d,
-                        r7_by_market_board=r7_mb, split_name="D_val",
-                        km_prior=t_c["km_prior"],
-                    )
-                    res = fit_predict_wave4_asymmetric_fold(
-                        market=mkt,
-                        regime=reg,
-                        side=side,
-                        feature_names=bundle.feature_names,
-                        X_core=bundle.X[idx_core],
-                        X_val=bundle.X[idx_val],
-                        X_test=bundle.X[idx_test],
-                        targets_core=t_c,
-                        targets_val=t_v,
-                        val_dates=[bundle.dates[int(di)] for di in day_arr[idx_val]],
-                        threads_per_worker=threads_per_worker,
-                        num_boost_round=(80 if stage == "phase-a-speed-gate" else 160),
-                        early_stopping_rounds=25,
-                        ensemble_specs=ensemble_specs,
-                        max_bin=255,
-                    )
-                    fa = dict(res["fold_audit"])
-                    fa["fold_start"] = f_start
-                    fold_audits.append(fa)
-                    total_ds_reused += int(fa.get("dataset_reused_count", 0))
-                    p_out = ckpt_dir / f"w4_{mkt.lower()}_{f_start}_{reg}_{side}.pkl"
-                    p_out.write_bytes(
-                        pickle.dumps(
-                            {
-                                "fold_audit": fa,
-                                "calibration": res["calibration"],
-                                "n_test_rows": len(idx_test),
-                            },
-                            protocol=pickle.HIGHEST_PROTOCOL,
-                        )
-                    )
-                    pkl_paths.append(p_out)
+                    tasks.append({
+                        "order_idx": len(tasks),
+                        "market": mkt,
+                        "regime": reg,
+                        "side": side,
+                        "fold_start": f_start,
+                        "feature_names": tuple(bundle.feature_names),
+                        "idx_core": idx_core,
+                        "idx_val": idx_val,
+                        "idx_test": idx_test,
+                        "val_start": val_start,
+                        "b_test": b_test,
+                        "purge_d": purge_d,
+                        "val_dates": [bundle.dates[int(di)] for di in day_arr[idx_val]],
+                        "h_src": h_src,
+                        "ex_c": ex_c,
+                        "ex_v": ex_v,
+                        "r7_mb": r7_mb,
+                        "threads_per_worker": threads_per_worker,
+                        "num_boost_round": n_boost,
+                        "ensemble_specs": tuple(ensemble_specs),
+                        "pkl_path": str(ckpt_dir / f"w4_{mkt.lower()}_{f_start}_{reg}_{side}.pkl"),
+                        "c_pb": bundle.pre_bid1[idx_core],
+                        "c_pa": bundle.pre_ask1[idx_core],
+                        "c_enb": bundle.entry_next_snap_bid1[idx_core],
+                        "c_ena": bundle.entry_next_snap_ask1[idx_core],
+                        "c_esb": bundle.entry_buy_sweep_extra_bp[idx_core],
+                        "c_ess": bundle.entry_sell_sweep_extra_bp[idx_core],
+                        "c_v1m": bundle.entry_1m_vwap[idx_core],
+                        "c_sp": bundle.spread_bp[idx_core],
+                        "c_ld": ld_arr[idx_core],
+                        "c_lu": lu_arr[idx_core],
+                        "c_day": day_arr[idx_core],
+                        "c_f5": f5_s[idx_core],
+                        "c_lck": is_lck[idx_core],
+                        "c_cut": cut_s[idx_core],
+                        "c_mkt": mkt_arr[idx_core],
+                        "c_brd": board_str_arr[idx_core],
+                        "v_pb": bundle.pre_bid1[idx_val],
+                        "v_pa": bundle.pre_ask1[idx_val],
+                        "v_enb": bundle.entry_next_snap_bid1[idx_val],
+                        "v_ena": bundle.entry_next_snap_ask1[idx_val],
+                        "v_esb": bundle.entry_buy_sweep_extra_bp[idx_val],
+                        "v_ess": bundle.entry_sell_sweep_extra_bp[idx_val],
+                        "v_v1m": bundle.entry_1m_vwap[idx_val],
+                        "v_sp": bundle.spread_bp[idx_val],
+                        "v_ld": ld_arr[idx_val],
+                        "v_lu": lu_arr[idx_val],
+                        "v_day": day_arr[idx_val],
+                        "v_f5": f5_s[idx_val],
+                        "v_lck": is_lck[idx_val],
+                        "v_cut": cut_s[idx_val],
+                        "v_mkt": mkt_arr[idx_val],
+                        "v_brd": board_str_arr[idx_val],
+                    })
 
-                    if len(idx_test) > 0 and res["pred_entry_lcb_test"]:
-                        sigs, s_info = _build_signals_from_predictions(
-                            market=mkt, side=side, regime=reg,
-                            test_rows=idx_test, bundle=bundle,
-                            pred_entry_lcb_by_h=res["pred_entry_lcb_test"],
-                            pred_haz_by_h=res["pred_hazard_test"],
-                            r7_by_market_board=r7_mb,
-                            lim_up=lim_up_m, lim_dn=lim_dn_m,
-                            phi_val=phi_used,
-                        )
-                        all_signals.extend(sigs)
-                        marg_cap_all.extend(s_info["marginal_cap_samples"])
+        # 16 核弹性预算并行执行：workers * threads_per_worker <= 16，经安全 forkserver/spawn 上下文共享只读 X
+        eff_pool_w = min(max(1, int(workers)), max(1, len(tasks)))
+        task_results: list[dict[str, Any]] = []
+        if eff_pool_w > 1 and tasks:
+            with _SharedArrayPool() as shm_pool:
+                x_spec = shm_pool.put("X", bundle.X)
+                mp_ctx = get_safe_fold_mp_context()
+                with ProcessPoolExecutor(
+                    max_workers=eff_pool_w,
+                    mp_context=mp_ctx,
+                    initializer=_w4_fold_worker_init,
+                    initargs=(int(threads_per_worker), x_spec),
+                ) as ex:
+                    task_results = list(ex.map(_w4_fold_worker_run, tasks))
+        else:
+            for tk in tasks:
+                task_results.append(_w4_fold_worker_run(tk, direct_X=bundle.X))
+
+        task_results.sort(key=lambda r: r["order_idx"])
+        for tr in task_results:
+            fa = tr["fold_audit"]
+            fold_audits.append(fa)
+            total_ds_reused += int(fa.get("dataset_reused_count", 0))
+            pkl_paths.append(Path(tr["pkl_path"]))
+            idx_test = tr["idx_test"]
+            if len(idx_test) > 0 and tr["pred_entry_lcb_test"]:
+                sigs, s_info = _build_signals_from_predictions(
+                    market=tr["market"],
+                    side=tr["side"],
+                    regime=tr["regime"],
+                    test_rows=idx_test,
+                    bundle=bundle,
+                    pred_entry_lcb_by_h=tr["pred_entry_lcb_test"],
+                    pred_haz_by_h=tr["pred_hazard_test"],
+                    r7_by_market_board=r7_mb,
+                    lim_up=lim_up_m,
+                    lim_dn=lim_dn_m,
+                    phi_val=phi_used,
+                )
+                all_signals.extend(sigs)
+                marg_cap_all.extend(s_info["marginal_cap_samples"])
 
         fit_s_by_mkt[mkt] = time.monotonic() - t_f0
         train_rows_by_mkt[mkt] = int(mkt_train_rows)
-        del bundle, mkt_arr, board_str_arr, ld_arr, lu_arr, cutoff_ret_bp, real_f5_bp
+        del bundle, mkt_arr, board_str_arr, ld_arr, lu_arr, cutoff_ret_buy, cutoff_ret_sell, f5_settle_buy, f5_settle_sell, tasks, task_results
         gc.collect()
         _malloc_trim_os()
 
