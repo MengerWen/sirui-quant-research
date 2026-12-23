@@ -983,7 +983,8 @@ def test_g1_attach_barra17_sse340_dedup_and_pre_093505_nan() -> None:
     post_m = bundle.decision_at_ns >= SSE340_DEFAULT_UNLOCK_CLOCK_NS
     assert np.all(np.isnan(bundle.X[pre_m, j_sse]))
     assert np.all(np.isfinite(bundle.X[post_m, j_sse]))
-    assert aud["sse340_pre_093505_masked_values"] > 0
+    assert aud["sse340_pre_unlock_masked_values"] > 0
+    assert_zero_security_codes(aud)
 
 
 def test_g2_f5_direction_real_km_tail_loss_and_worker_nan_quarantine() -> None:

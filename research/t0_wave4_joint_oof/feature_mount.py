@@ -1163,5 +1163,5 @@ def attach_wave4_track2_features_to_panel(
         "sse340_preopen_filter_audit": sse_filter_audit,
         "sse340_days_receipt_verified": int(sse_days_verified),
         "sse340_matched_unlocked_rows": int(sse_matched_rows),
-        "sse340_pre_093505_masked_values": int(sse_pre_unlock_masked),
+        "sse340_pre_unlock_masked_values": int(sse_pre_unlock_masked),
     }
