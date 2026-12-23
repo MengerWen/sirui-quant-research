@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import time
 from typing import Any, Callable, Mapping, Sequence
+import warnings
 
 try:
     import resource as _resource
@@ -19,6 +20,7 @@ except ImportError:  # Windows
 
 import numpy as np
 import pandas as pd
+import pyarrow as pa
 from scipy.stats import norm, rankdata
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.isotonic import IsotonicRegression
@@ -2282,6 +2284,8 @@ def run_xshe_eval_v2(
     n_days = len(days)
 
     # 1. 流式分批零 SQL 读取 425 日封存 Phase 1 Panel v2 与 Phase 2 Cutoff L2（即读即转紧凑数组并释放 DataFrame，峰值内存直降 4x）
+    pa.set_cpu_count(2)
+    pa.set_io_thread_count(2)
     cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
     ref_by_dc, _, ind_list = _load_daily_ref_and_barra(store, days, "XSHE")
     ind_to_id = {ind: i for i, ind in enumerate(ind_list)}
@@ -2461,19 +2465,21 @@ def run_xshe_eval_v2(
     prior20_turn3m = np.full((n_days, n_slots, n_codes), 500_000.0, dtype=np.float64)
 
     for t_d, (gc_tmp, gs, gb1, ga1, g1456b, g1456a, ghalt, gt3m) in enumerate(day_grid_meta):
-        gc = code_remap[gc_tmp]
-        ckpt_bid1[t_d, gs, gc] = gb1
-        ckpt_ask1[t_d, gs, gc] = ga1
-        ckpt_bid1[t_d, n_ckpts - 1, gc] = g1456b
-        ckpt_ask1[t_d, n_ckpts - 1, gc] = g1456a
-        ckpt_halted[t_d, gc] = ghalt
-        turn3m_grid[t_d, gs, gc] = np.where(np.isfinite(gt3m), gt3m, np.nan)
+        g_cid = code_remap[gc_tmp]
+        ckpt_bid1[t_d, gs, g_cid] = gb1
+        ckpt_ask1[t_d, gs, g_cid] = ga1
+        ckpt_bid1[t_d, n_ckpts - 1, g_cid] = g1456b
+        ckpt_ask1[t_d, n_ckpts - 1, g_cid] = g1456a
+        ckpt_halted[t_d, g_cid] = ghalt
+        turn3m_grid[t_d, gs, g_cid] = np.where(np.isfinite(gt3m), gt3m, np.nan)
     day_grid_meta.clear()
 
-    for t_d in range(1, n_days):
-        lo = max(0, t_d - 20)
-        med = np.nanmedian(turn3m_grid[lo:t_d], axis=0)
-        prior20_turn3m[t_d] = np.where(np.isfinite(med) & (med > 0.0), med, 500_000.0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        for t_d in range(1, n_days):
+            lo = max(0, t_d - 20)
+            med = np.nanmedian(turn3m_grid[lo:t_d], axis=0)
+            prior20_turn3m[t_d] = np.where(np.isfinite(med) & (med > 0.0), med, 500_000.0)
     del turn3m_grid
 
     # 逐键 pop 拼接紧凑全局数组（严禁 2x 峰值内存复制！）
@@ -3164,6 +3170,8 @@ def run_xshg_0sql_eval_v2(
     day_to_idx = {d: i for i, d in enumerate(days)}
     n_days = len(days)
 
+    pa.set_cpu_count(2)
+    pa.set_io_thread_count(2)
     cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
     ref_by_dc, barra_t1_by_dc, ind_list = _load_daily_ref_and_barra(store, days, "XSHG")
     ind_to_id = {ind: i for i, ind in enumerate(ind_list)}
@@ -3305,19 +3313,21 @@ def run_xshg_0sql_eval_v2(
     prior20_turn3m = np.full((n_days, n_slots, n_codes), 500_000.0, dtype=np.float64)
 
     for t_d, (gc_tmp, gs, gb1, ga1, g1456b, g1456a, ghalt, gt3m) in enumerate(day_grid_meta):
-        gc = code_remap[gc_tmp]
-        ckpt_bid1[t_d, gs, gc] = gb1
-        ckpt_ask1[t_d, gs, gc] = ga1
-        ckpt_bid1[t_d, n_ckpts - 1, gc] = g1456b
-        ckpt_ask1[t_d, n_ckpts - 1, gc] = g1456a
-        ckpt_halted[t_d, gc] = ghalt
-        turn3m_grid[t_d, gs, gc] = np.where(np.isfinite(gt3m), gt3m, np.nan)
+        g_cid = code_remap[gc_tmp]
+        ckpt_bid1[t_d, gs, g_cid] = gb1
+        ckpt_ask1[t_d, gs, g_cid] = ga1
+        ckpt_bid1[t_d, n_ckpts - 1, g_cid] = g1456b
+        ckpt_ask1[t_d, n_ckpts - 1, g_cid] = g1456a
+        ckpt_halted[t_d, g_cid] = ghalt
+        turn3m_grid[t_d, gs, g_cid] = np.where(np.isfinite(gt3m), gt3m, np.nan)
     day_grid_meta.clear()
 
-    for t_d in range(1, n_days):
-        lo = max(0, t_d - 20)
-        med = np.nanmedian(turn3m_grid[lo:t_d], axis=0)
-        prior20_turn3m[t_d] = np.where(np.isfinite(med) & (med > 0.0), med, 500_000.0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        for t_d in range(1, n_days):
+            lo = max(0, t_d - 20)
+            med = np.nanmedian(turn3m_grid[lo:t_d], axis=0)
+            prior20_turn3m[t_d] = np.where(np.isfinite(med) & (med > 0.0), med, 500_000.0)
     del turn3m_grid
 
     chunk_keys = list(chunks[0].keys())
