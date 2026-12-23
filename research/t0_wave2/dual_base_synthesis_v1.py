@@ -5290,6 +5290,21 @@ def run_wave2_eval(
         sel_h = tuple(HORIZON_NAMES_V2) if horizons_subset is None else tuple(horizons_subset)
         waves_factor = 6.0 / float(max(1, len(sel_h)))
         proj_6h_s = float(bundle.load_wall_s) + float(core["engine_wall_s"]) * waves_factor
+        beta_audits: dict[str, Any] = {}
+        max_beta_imb = 0.0
+        for hn in sel_h:
+            m_s3 = core["horizons"][hn]["modes"]["stage3_100k_compromise"]
+            w0_aud = m_s3.get("arm_w0_beta_neutrality_audit") or {}
+            w1_aud = m_s3.get("arm_w1_beta_neutrality_audit") or {}
+            imb_w0 = float(w0_aud.get("max_cutoff_rel_beta_imbalance", 0.0))
+            imb_w1 = float(w1_aud.get("max_cutoff_rel_beta_imbalance", 0.0))
+            max_beta_imb = max(max_beta_imb, imb_w0, imb_w1)
+            beta_audits[hn] = {
+                "arm_w0_max_cutoff_rel_beta_imbalance": imb_w0,
+                "arm_w1_max_cutoff_rel_beta_imbalance": imb_w1,
+                "arm_w0_overall_rel_beta_imbalance": float(w0_aud.get("overall_rel_beta_imbalance", 0.0)),
+                "arm_w1_overall_rel_beta_imbalance": float(w1_aud.get("overall_rel_beta_imbalance", 0.0)),
+            }
         gate = {
             "schema": "t0fp.wave2.speed_gate_receipt.v1",
             "database_queries": 0,
@@ -5303,7 +5318,10 @@ def run_wave2_eval(
             "wall_budget_s": 2400.0,
             "peak_rss_gib": float(core["peak_rss_gib"]),
             "rss_budget_gib": 85.0,
-            "passed": (proj_6h_s <= 2400.0) and (float(core["peak_rss_gib"]) <= 85.0),
+            "max_cutoff_rel_beta_imbalance": float(max_beta_imb),
+            "beta_imbalance_budget": 0.200001,
+            "beta_neutrality_by_horizon": beta_audits,
+            "passed": (proj_6h_s <= 2400.0) and (float(core["peak_rss_gib"]) <= 85.0) and (max_beta_imb <= 0.200001),
             "trial_budget_consumed": 0,
         }
         assert_zero_security_codes(gate)
