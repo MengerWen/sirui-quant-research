@@ -1265,14 +1265,16 @@ def test_12_end_to_end_synthetic_eval_wave2_full_pipeline(tmp_path: Path) -> Non
 def test_13_cli_validate_contracts_and_warmup_0oof_benchmark(tmp_path: Path) -> None:
     if not REAL_BOOK_JSON_PATH.is_file():
         pytest.skip("需要本地冻结 book.json 以核验 EXPECTED_BOOK_SHA256")
-    # 构造纯预热期日期（全部 <= 2024-06-28, 0 个 OOF 日）
+    # 构造含预热期 (<=2024-06-28) 与 OOF 日 (2024-07-01..07-03) 的完整开发期整表，
+    # 验证 benchmark-warmup-0oof 可在完整封存 daily_priors.parquet 上运行且严格做到 0 OOF 日接触
     warmup_days = [
         *[f"2024-03-{d:02d}" for d in range(4, 14)],
         *[f"2024-04-{d:02d}" for d in range(8, 18)],
         *[f"2024-05-{d:02d}" for d in range(6, 16)],
         *[f"2024-06-{d:02d}" for d in range(17, 27)],
     ]
-    panel_root, bridge_root = _build_synthetic_local_world(tmp_path, days=warmup_days, n_stocks=18, seed=77)
+    all_dev_days = [*warmup_days, "2024-07-01", "2024-07-02", "2024-07-03"]
+    panel_root, bridge_root = _build_synthetic_local_world(tmp_path, days=all_dev_days, n_stocks=18, seed=77)
     spec_p = tmp_path / "spec.json"
     spec_p.write_text(json.dumps(_make_sample_spec_doc()), encoding="utf-8")
     bridge_c_p = tmp_path / "bridge_contract.json"
@@ -1290,7 +1292,7 @@ def test_13_cli_validate_contracts_and_warmup_0oof_benchmark(tmp_path: Path) -> 
     assert rc_val == 0
     val_doc = json.loads((val_dir / "contracts_validation_receipt.json").read_text(encoding="utf-8"))
     assert val_doc["status"] == "ok"
-    assert val_doc["bridge_probe"]["daily_priors_unique_days"] == len(warmup_days)
+    assert val_doc["bridge_probe"]["daily_priors_unique_days"] == len(all_dev_days)
     assert_zero_security_codes(val_doc)
 
     warm_dir = tmp_path / "warm_out"

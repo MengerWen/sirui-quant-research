@@ -551,14 +551,20 @@ class TrackCBridgeReader:
                 found.append(d_checked)
         return sorted(found)
 
-    def load_daily_priors(self, wanted_days: Sequence[str] | None = None) -> DailyPriorsIndex:
+    def load_daily_priors(
+        self,
+        wanted_days: Sequence[str] | None = None,
+        *,
+        daily_priors_catalog: DevSealedCatalog | None = None,
+    ) -> DailyPriorsIndex:
         req_cols = ["date", "code", *BRIDGE_DAILY_PRIOR_ALL_COLS]
+        dp_cat = daily_priors_catalog if daily_priors_catalog is not None else self.catalog
         if self.uses_native_s3:
             s3_key = f"{self.s3_prefix}/daily_priors.parquet"
             raw_bytes = self.s3_store.get(s3_key)
             if raw_bytes is None:
                 raise FileNotFoundError(f"wenjie NativeS3 缺少桥接日先验对象: {s3_key}")
-            tbl = self.catalog.read_parquet_bytes(
+            tbl = dp_cat.read_parquet_bytes(
                 raw_bytes,
                 columns=req_cols,
                 has_verified_partition_bound=False,
@@ -567,7 +573,7 @@ class TrackCBridgeReader:
             )
         else:
             dp_path = self.root / "daily_priors.parquet"
-            tbl = self.catalog.read_parquet(dp_path, columns=req_cols, date_col="date")
+            tbl = dp_cat.read_parquet(dp_path, columns=req_cols, date_col="date")
 
         n = len(tbl)
         dates_raw = tbl.column("date").to_numpy(zero_copy_only=False)
@@ -580,10 +586,12 @@ class TrackCBridgeReader:
         norm_dates = [_norm_date10(d) for d in dates_raw.tolist()]
 
         for i, ds in enumerate(norm_dates):
-            if ds > self.catalog.max_date:
-                raise CausalLeakageError(f"daily_priors 含越界日期 {ds} > {self.catalog.max_date}")
+            if ds > dp_cat.max_date:
+                raise CausalLeakageError(f"daily_priors 含越界日期 {ds} > {dp_cat.max_date}")
             if wanted_set is not None and ds not in wanted_set:
                 continue
+            if ds > self.catalog.max_date:
+                raise CausalLeakageError(f"daily_priors 含越界日期 {ds} > {self.catalog.max_date}")
             by_day_rows.setdefault(ds, []).append(i)
 
         by_day: dict[str, tuple[dict[str, int], np.ndarray]] = {}
@@ -5031,6 +5039,7 @@ def _make_local_panel_provider(
 ]:
     """从本地目录经 DevSealedCatalog 读取 Panel v2 / L2 / Bridge / daily_ref（纯本机测试与基准用，零网络）。"""
     cat = DevSealedCatalog(max_date=max_date)
+    cat_dev = DevSealedCatalog(max_date=DEV_MAX_DATE)
     p1_dir = panel_root / "panel_v2"
     p2_dir = panel_root / "cutoff_l2"
     days = sorted(p.stem for p in p1_dir.glob("*.parquet") if p.stem <= max_date)
@@ -5038,13 +5047,13 @@ def _make_local_panel_provider(
         raise FileNotFoundError(f"本地面板目录未找到 <= {max_date} 的分片: {p1_dir}")
 
     bridge_reader = TrackCBridgeReader(bridge_root, catalog=cat)
-    daily_priors = bridge_reader.load_daily_priors(wanted_days=days)
+    daily_priors = bridge_reader.load_daily_priors(wanted_days=days, daily_priors_catalog=cat_dev)
 
     ref_by_dc: dict[tuple[str, str], dict[str, Any]] = {}
     ind_set: set[str] = {"OTHER"}
     ref_path = panel_root / "daily_ref.parquet"
     if ref_path.is_file():
-        t_ref = cat.read_parquet(ref_path, date_col="date").to_pydict()
+        t_ref = cat_dev.read_parquet(ref_path, date_col="date").to_pydict()
         for d_v, c_v, cl_v, pc_v, susp_v, ind_v, turn_v in zip(
             t_ref["date"], t_ref["code"], t_ref["close"], t_ref["prev_close"],
             t_ref["is_suspended"], t_ref["industry"], t_ref["total_turnover"],
@@ -5093,9 +5102,10 @@ def _make_wenjie_s3_provider(
     all_days = calendar_check(load_calendar(store._ctrl))
     days = [d for d in all_days if d <= max_date]
     cat = DevSealedCatalog(max_date=max_date)
+    cat_dev = DevSealedCatalog(max_date=DEV_MAX_DATE)
     ref_by_dc, _, ind_list = _load_daily_ref_and_barra(store, days, "XSHE")
     bridge_reader = TrackCBridgeReader(bridge_root, catalog=cat, s3_store=store)
-    daily_priors = bridge_reader.load_daily_priors(wanted_days=days)
+    daily_priors = bridge_reader.load_daily_priors(wanted_days=days, daily_priors_catalog=cat_dev)
 
     def _read_triad(d: str) -> tuple[pa.Table, pa.Table, pa.Table | None]:
         p1_raw = store.get(f"{XSHE_PANEL_S3_PREFIX}{d}.parquet")
