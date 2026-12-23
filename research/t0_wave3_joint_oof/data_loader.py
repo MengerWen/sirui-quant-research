@@ -1163,12 +1163,16 @@ def load_dominant_futures_and_intraday(
     dates_set = set(dates)
     dom_contract: dict[tuple[str, str], str] = {}
     chained_daily_marks: dict[str, dict[str, float]] = {}
+    prev_level_by_fd: dict[tuple[str, str], float] = {}
+    prev_day_by_d: dict[str, str] = {}
     level: dict[str, float] = {"IF": 3800.0, "IC": 5500.0, "IM": 5800.0}
     prev_day: str | None = None
     for ds in all_fut_days:
         if prev_day is not None:
+            prev_day_by_d[ds] = prev_day
             day_m: dict[str, float] = {}
             for fam in ("IF", "IC", "IM"):
+                prev_level_by_fd[(fam, ds)] = level[fam]
                 # 严格按 T-1 最大持仓量选择当日主力合约（零前视！）
                 prev_cands = oi_by_fd.get((fam, prev_day), [])
                 if not prev_cands:
@@ -1184,52 +1188,74 @@ def load_dominant_futures_and_intraday(
                 chained_daily_marks[ds] = day_m
         prev_day = ds
 
-    # 加载当日主力合约日内 1m 收盘序列（用于 MarketDriftHead +5s/-60s 特征与 ARCH4 动态对冲）
+    # 加载当日主力合约日内 1m 收盘序列（同时读取 reused 与 new，按 T-1 持仓量选分钟存档中可见主力并做因果同尺对齐）
     intraday_marks: dict[tuple[str, int], dict[str, float]] = {}
     intraday_1m_series: dict[str, dict[str, tuple[np.ndarray, np.ndarray]]] = {}  # date -> fam -> (bar_end_ns, close)
     for ds in dates:
         if ds > max_d:
             raise CausalLeakageError(f"futures minute 日期越界: {ds}")
-        needed = {fam: dom_contract.get((fam, ds)) for fam in ("IF", "IC", "IM")}
-        if not any(needed.values()):
-            continue
-        raw_m = s3.get_large(f"{S3_FUTURES_ROOT}/minute/reused/{ds}.parquet", missing=True)
-        src_used = "reused"
-        if raw_m is None:
-            raw_m = s3.get_large(f"{S3_FUTURES_ROOT}/minute/new/{ds}.parquet", missing=True)
-            src_used = "new"
-        if raw_m is None:
-            continue
-        mtbl = catalog.read_parquet_bytes(
-            raw_m,
-            columns=["rq_code", "date", "timestamp", "close"],
-            partition_date=ds,
-            source_label=f"{S3_FUTURES_ROOT}/minute/{src_used}/{ds}.parquet",
-            date_col="date",
-        )
-        del raw_m
-        rc_m = [str(x).strip() for x in mtbl["rq_code"].to_pylist()]
-        ts_m = mtbl["timestamp"].to_pylist()
-        cl_m = mtbl["close"].to_numpy(zero_copy_only=False).astype(np.float64, copy=False)
-        per_fam: dict[str, list[tuple[int, float]]] = {}
-        wanted_rc = {v: k for k, v in needed.items() if v is not None}
-        for rc, tv, cv in zip(rc_m, ts_m, cl_m.tolist()):
-            fam = wanted_rc.get(rc)
-            if fam is None or not (math.isfinite(cv) and cv > 0.0):
+        per_rc: dict[str, dict[int, float]] = {}
+        for src_used in ("reused", "new"):
+            raw_m = s3.get_large(f"{S3_FUTURES_ROOT}/minute/{src_used}/{ds}.parquet", missing=True)
+            if raw_m is None:
                 continue
-            # timestamp 转为当日纳秒
-            ns_local = (int(tv.hour) * 3600 + int(tv.minute) * 60 + int(tv.second)) * SECOND_NS
-            per_fam.setdefault(fam, []).append((ns_local, cv))
+            mtbl = catalog.read_parquet_bytes(
+                raw_m,
+                columns=["rq_code", "date", "timestamp", "close"],
+                partition_date=ds,
+                source_label=f"{S3_FUTURES_ROOT}/minute/{src_used}/{ds}.parquet",
+                date_col="date",
+            )
+            del raw_m
+            rc_m = [str(x).strip() for x in mtbl["rq_code"].to_pylist()]
+            ts_m = mtbl["timestamp"].to_pylist()
+            cl_m = mtbl["close"].to_numpy(zero_copy_only=False).astype(np.float64, copy=False)
+            for rc, tv, cv in zip(rc_m, ts_m, cl_m.tolist()):
+                fam = rc[:2].upper()
+                if fam not in ("IF", "IC", "IM") or not (math.isfinite(cv) and cv > 0.0):
+                    continue
+                ns_local = (int(tv.hour) * 3600 + int(tv.minute) * 60 + int(tv.second)) * SECOND_NS
+                per_rc.setdefault(rc, {})[ns_local] = cv
+
+        p_day = prev_day_by_d.get(ds)
         day_series: dict[str, tuple[np.ndarray, np.ndarray]] = {}
-        for fam, pairs in per_fam.items():
-            pairs.sort(key=lambda x: x[0])
+        for fam in ("IF", "IC", "IM"):
+            cands_rc = [rc for rc in per_rc if rc[:2].upper() == fam and per_rc[rc]]
+            if not cands_rc:
+                raise RuntimeError(f"[{ds}] 期指分钟线缺失品种 {fam}（已同时检查 reused 与 new）")
+            pref_rc = dom_contract.get((fam, ds))
+            if pref_rc is not None and pref_rc in cands_rc:
+                chosen_min_rc = pref_rc
+            else:
+                oi_map: dict[str, float] = {}
+                if p_day is not None:
+                    for oi_v, rc_o, _cl_o in oi_by_fd.get((fam, p_day), []):
+                        oi_map[rc_o] = oi_v
+                chosen_min_rc = max(
+                    cands_rc,
+                    key=lambda rc_x: (oi_map.get(rc_x, -1.0), len(per_rc[rc_x]), rc_x),
+                )
+            pairs = sorted(per_rc[chosen_min_rc].items(), key=lambda x: x[0])
             b_arr = np.asarray([p[0] for p in pairs], dtype=np.int64)
             c_arr = np.asarray([p[1] for p in pairs], dtype=np.float64)
-            day_series[fam] = (b_arr, c_arr)
-            # 按每 5 分钟采样并额外保留关键尾盘时点供 Track D 动态对冲快速查表
-            for ns_l, cv in pairs:
+            if len(b_arr) < 60:
+                raise RuntimeError(
+                    f"[{ds}] 期指分钟线不足 60 根 bar: fam={fam}, rc={chosen_min_rc}, n={len(b_arr)}"
+                )
+            # 因果同尺对齐至 chained_daily_marks（优先用 T-1 收盘比例，避免与日终盯市产生价格尺度跳变）
+            prev_cl_rc = close_by_cd.get((chosen_min_rc, p_day)) if p_day is not None else None
+            prev_lvl = prev_level_by_fd.get((fam, ds))
+            if prev_cl_rc is not None and prev_cl_rc > 0.0 and prev_lvl is not None and prev_lvl > 0.0:
+                scale = float(prev_lvl) / float(prev_cl_rc)
+            elif ds in chained_daily_marks and c_arr[-1] > 0.0:
+                scale = float(chained_daily_marks[ds][fam]) / float(c_arr[-1])
+            else:
+                scale = 1.0
+            c_scaled = c_arr * scale
+            day_series[fam] = (b_arr, c_scaled)
+            for ns_l, cv_s in zip(b_arr.tolist(), c_scaled.tolist()):
                 if (ns_l % (5 * MINUTE_NS) == 0) or ns_l >= (14 * 60 + 50) * MINUTE_NS or ns_l <= (9 * 60 + 40) * MINUTE_NS:
-                    intraday_marks.setdefault((ds, ns_l), {})[fam] = cv
+                    intraday_marks.setdefault((ds, ns_l), {})[fam] = cv_s
         intraday_1m_series[ds] = day_series
 
     return {

@@ -262,6 +262,8 @@ def _summarize_fold_audits(fold_audits: Sequence[Mapping[str, Any]]) -> dict[str
                 "ensemble_best_iterations": r.get("ensemble_best_iterations"),
                 "pava_calibration_source": r.get("pava_calibration_source"),
                 "pava_uses_insample_tr_pred": r.get("pava_uses_insample_tr_pred"),
+                "unmodeled_ind_style_se_bp": r.get("unmodeled_ind_style_se_bp"),
+                "residual_se_bp": r.get("residual_se_bp"),
                 "admitted_count": len(r.get("admitted_cols", ())),
             })
     return {
@@ -455,6 +457,7 @@ def generate_market_signals_for_schedule(
     mkt_mu = np.zeros(n_sub, dtype=np.float64)
     mkt_lcb = np.zeros(n_sub, dtype=np.float64)
     mkt_ucb = np.zeros(n_sub, dtype=np.float64)
+    mkt_se = np.zeros(n_sub, dtype=np.float64)
     mkt_X_sub = mkt_X[row_idx_orig]
     mkt_av_sub = mkt_avail[row_idx_orig]
     mkt_y_sub = mkt_ret_h[row_idx_orig]
@@ -487,6 +490,7 @@ def generate_market_signals_for_schedule(
         mkt_mu[te_m] = pr.mkt_drift_bp
         mkt_lcb[te_m] = pr.mkt_drift_lcb_bp
         mkt_ucb[te_m] = pr.mkt_drift_ucb_bp
+        mkt_se[te_m] = pr.mkt_drift_se_bp
 
     # 计算双侧对称 gross_edge_lcb_bp
     ev_mask = res_pipe["evaluated_mask"]
@@ -741,6 +745,10 @@ def generate_market_signals_for_schedule(
         "signals_f5_locked": sum(1 for s in signals if s.is_exit_f5_locked),
         "wake_stats": wake_stats,
         "fold_summary": fold_summary,
+        "mkt_drift_se_bp_max": (float(np.max(mkt_se[ev_mask])) if np.any(ev_mask) else 0.0),
+        "mkt_drift_mu_range": (
+            [float(np.min(mkt_mu[ev_mask])), float(np.max(mkt_mu[ev_mask]))] if np.any(ev_mask) else [0.0, 0.0]
+        ),
         "firewall_audit": res_pipe["firewall_audit"],
         "lot_reject_telemetry_signal_level": lot_rates,
         "entry_ruler": ("t0+3s_rclock_next_snap_sweep_ex_fee" if mkt == "XSHE" else "snap_v1_pre_quote_plus_book_extra_and_0.25x_vwap_drift_ex_fee"),

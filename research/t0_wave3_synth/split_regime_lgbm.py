@@ -860,24 +860,25 @@ class CausalRollingStandardizer:
     ) -> np.ndarray:
         if not self.feature_names:
             raise RuntimeError("CausalRollingStandardizer 尚未 fit")
-        X_arr = np.asarray(X, dtype=np.float64)
-        if X_arr.ndim != 2:
-            raise ValueError(f"X 必须为二维矩阵，当前 ndim={X_arr.ndim}")
+        X_raw = np.asarray(X)
+        if X_raw.ndim != 2:
+            raise ValueError(f"X 必须为二维矩阵，当前 ndim={X_raw.ndim}")
+        X_arr = X_raw
         if feature_names is not None and tuple(feature_names) != self.feature_names:
             name_to_pos = {n: i for i, n in enumerate(feature_names)}
             missing = [n for n in self.feature_names if n not in name_to_pos]
             if missing:
                 raise KeyError(f"transform 缺少已拟合列: {missing}")
-            X_arr = X_arr[:, [name_to_pos[n] for n in self.feature_names]]
-        elif X_arr.shape[1] != len(self.feature_names):
-            raise ValueError(f"transform 列数不匹配: {X_arr.shape[1]} != {len(self.feature_names)}")
+            X_arr = X_raw[:, [name_to_pos[n] for n in self.feature_names]]
+        elif X_raw.shape[1] != len(self.feature_names):
+            raise ValueError(f"transform 列数不匹配: {X_raw.shape[1]} != {len(self.feature_names)}")
 
         n, p = X_arr.shape
-        out_dt = np.float32 if np.asarray(X).dtype == np.float32 else np.float64
+        out_dt = np.float32 if X_raw.dtype == np.float32 else np.float64
         out = np.empty((n, p), dtype=out_dt)
         cz = self.clip_z
         for j in range(p):
-            col = X_arr[:, j]
+            col = np.asarray(X_arr[:, j], dtype=np.float64)
             mj = float(self.med[j])
             sj = float(self.sd[j])
             fin = np.isfinite(col)
@@ -926,6 +927,47 @@ def _safe_abs_corr_1d(x: np.ndarray, y: np.ndarray, *, min_overlap: int = 10) ->
     return abs(float(np.dot(xc, yc) / (nx * ny)))
 
 
+def _pairwise_abs_corr_matrix(Z: np.ndarray, *, min_overlap: int = 10) -> np.ndarray:
+    """向量化计算全部列对的 |corr| 矩阵（纯有限列走单次 BLAS 矩阵乘，含缺失列按有限交集计算）。"""
+    Zf = np.asarray(Z, dtype=np.float64)
+    n, p = Zf.shape
+    corr = np.zeros((p, p), dtype=np.float64)
+    if p == 0 or n < int(min_overlap):
+        return corr
+
+    fin_mask = np.isfinite(Zf)
+    col_all_fin = np.all(fin_mask, axis=0)
+    all_fin_cols = np.flatnonzero(col_all_fin)
+    nan_cols = np.flatnonzero(~col_all_fin)
+
+    if len(all_fin_cols) >= 2:
+        U = Zf[:, all_fin_cols]
+        U = U - np.mean(U, axis=0, keepdims=True)
+        norms = np.linalg.norm(U, axis=0)
+        good_n = norms > 1e-12
+        if np.any(good_n):
+            g_idx = all_fin_cols[good_n]
+            Un = U[:, good_n] / norms[good_n][None, :]
+            sub_c = np.clip(np.abs(Un.T @ Un), 0.0, 1.0)
+            corr[np.ix_(g_idx, g_idx)] = sub_c
+
+    for i_raw in nan_cols.tolist():
+        fi = fin_mask[:, i_raw]
+        if int(np.count_nonzero(fi)) < int(min_overlap):
+            continue
+        xi = Zf[:, i_raw]
+        for j_raw in range(p):
+            if j_raw == i_raw:
+                continue
+            if j_raw < i_raw and (not bool(col_all_fin[j_raw])):
+                continue
+            cc = _safe_abs_corr_1d(xi, Zf[:, j_raw], min_overlap=min_overlap)
+            corr[i_raw, j_raw] = cc
+            corr[j_raw, i_raw] = cc
+    np.fill_diagonal(corr, 1.0)
+    return corr
+
+
 def _make_lgb_params(
     *,
     num_threads: int = 1,
@@ -939,6 +981,7 @@ def _make_lgb_params(
     lambda_l2: float = DEFAULT_LGBM_LAMBDA_L2,
     objective: str = "regression",
     huber_alpha: float | None = None,
+    max_bin_override: int | None = None,
 ) -> dict[str, Any]:
     eff_min_leaf, eff_lambda_l2, eff_max_bin = resolve_scale_adaptive_lgb_reg(
         int(n_samples),
@@ -960,7 +1003,7 @@ def _make_lgb_params(
         "lambda_l2": eff_lambda_l2,
         "use_missing": True,
         "zero_as_missing": False,
-        "max_bin": eff_max_bin,
+        "max_bin": (int(max_bin_override) if max_bin_override is not None else eff_max_bin),
         "force_col_wise": True,
         "deterministic": True,
         "verbose": -1,
@@ -1075,6 +1118,7 @@ def _build_correlation_clusters(
     cluster_corr_threshold: float,
     family_cluster_corr_threshold: float,
     max_intra_corr: float,
+    corr_mat: np.ndarray | None = None,
 ) -> list[list[int]]:
     """按成对 |corr| 连通分量与同机制族中高度相关边构建特征簇（返回 dedup 内部位置下标）。"""
     m = len(col_indices)
@@ -1098,12 +1142,20 @@ def _build_correlation_clusters(
     eff_fc_thr = min(float(family_cluster_corr_threshold), float(max_intra_corr))
     fams = [registry.family_of(nm) for nm in col_names]
 
-    for i in range(m):
-        xi = Z_core[:, col_indices[i]]
-        for j in range(i + 1, m):
-            cc = _safe_abs_corr_1d(xi, Z_core[:, col_indices[j]])
-            if cc >= eff_c_thr or (fams[i] == fams[j] and cc >= eff_fc_thr):
-                _union(i, j)
+    if corr_mat is not None:
+        for i in range(m):
+            ci = col_indices[i]
+            for j in range(i + 1, m):
+                cc = float(corr_mat[ci, col_indices[j]])
+                if cc >= eff_c_thr or (fams[i] == fams[j] and cc >= eff_fc_thr):
+                    _union(i, j)
+    else:
+        for i in range(m):
+            xi = Z_core[:, col_indices[i]]
+            for j in range(i + 1, m):
+                cc = _safe_abs_corr_1d(xi, Z_core[:, col_indices[j]])
+                if cc >= eff_c_thr or (fams[i] == fams[j] and cc >= eff_fc_thr):
+                    _union(i, j)
 
     groups: dict[int, list[int]] = {}
     for i in range(m):
@@ -1181,7 +1233,7 @@ def admit_features_mature_fold(
     eff_max_corr = _resolve_intra_corr_threshold(max_intra_corr, max_family_corr)
     names = [str(c) for c in feature_names]
     p = len(names)
-    X_arr = np.asarray(X, dtype=np.float64)
+    X_arr = np.asarray(X)
     y_arr = np.asarray(y, dtype=np.float64)
     d_arr = np.asarray(day_idx, dtype=np.int64)
     m_arr = np.asarray(maturity_day_idx, dtype=np.int64)
@@ -1217,11 +1269,11 @@ def admit_features_mature_fold(
             "max_within_family_abs_corr": 0.0,
         }
 
-    # 覆盖率与非退化常数过滤
+    # 覆盖率与非退化常数过滤（逐列转为 float64，避免整矩阵 2D float64 拷贝）
     active_cols: list[int] = []
     cov_dropped: list[str] = []
     for j in range(p):
-        col = X_arr[:, j]
+        col = np.asarray(X_arr[:, j], dtype=np.float64)
         fin = np.isfinite(col)
         if float(np.mean(fin)) < min_coverage or float(np.std(col[fin])) <= 1e-10:
             cov_dropped.append(names[j])
@@ -1282,38 +1334,43 @@ def admit_features_mature_fold(
             "max_within_family_abs_corr": 0.0,
         }
 
-    # 在 core 上独立拟合标准化器（严格保留 NaN 语义）
+    # 仅在显式配置 loco_max_* 且样本量超阈值时，于切片 X_arr 之前做按日等比例确定性子采样，
+    # 避免在 425 日全量面板上拷贝 20M×99 矩阵；最终 3 成员集成与 D_val PAVA 仍用 100% 全量成熟行。
+    core_idx = np.flatnonzero(core_mask)
+    val_idx = np.flatnonzero(val_mask)
+    n_core_orig = int(len(core_idx))
+    n_val_orig = int(len(val_idx))
+    rng_sub = np.random.default_rng(int(seed) + 997)
+    if loco_max_core_rows is not None and len(core_idx) > int(loco_max_core_rows):
+        sel_c = _deterministic_day_stratified_indices(d_arr[core_idx], int(loco_max_core_rows), rng_sub)
+        core_idx = core_idx[sel_c]
+    if loco_max_val_rows is not None and len(val_idx) > int(loco_max_val_rows):
+        sel_v = _deterministic_day_stratified_indices(d_arr[val_idx], int(loco_max_val_rows), rng_sub)
+        val_idx = val_idx[sel_v]
+
+    # 在 core 子样本上独立拟合标准化器（严格保留 NaN 语义）
     act_names = [names[j] for j in active_cols]
+    X_core_act = X_arr[core_idx][:, active_cols]
+    X_val_act = X_arr[val_idx][:, active_cols]
+    d_core = d_arr[core_idx]
+    m_core = m_arr[core_idx]
+    y_core = y_arr[core_idx]
+    d_val = d_arr[val_idx]
+    y_val = y_arr[val_idx]
+
     std_core = CausalRollingStandardizer(preserve_nan=True).fit(
-        X_arr[core_mask][:, active_cols],
+        X_core_act,
         act_names,
-        day_idx=d_arr[core_mask],
-        maturity_day_idx=m_arr[core_mask],
+        day_idx=d_core,
+        maturity_day_idx=m_core,
         first_day_k=core_limit,
         purge_days=0,
     )
-    Z_core = std_core.transform(X_arr[core_mask][:, active_cols], act_names)
-    y_core = y_arr[core_mask]
-    d_core = d_arr[core_mask]
-    Z_val = std_core.transform(X_arr[val_mask][:, active_cols], act_names)
-    y_val = y_arr[val_mask]
-    d_val = d_arr[val_mask]
+    Z_core = std_core.transform(X_core_act, act_names)
+    Z_val = std_core.transform(X_val_act, act_names)
+    del X_core_act, X_val_act
 
-    # 仅在显式配置 loco_max_* 且样本量超阈值时执行确定性分层子采样，加速千万行簇 LOCO 筛选；
-    # 最终 3 成员集成训练与 D_val PAVA 校准永远使用 100% 全量成熟行。
-    rng_sub = np.random.default_rng(int(seed) + 997)
-    if loco_max_core_rows is not None and len(y_core) > int(loco_max_core_rows):
-        sel_c = _deterministic_day_stratified_indices(d_core, int(loco_max_core_rows), rng_sub)
-        Z_core = Z_core[sel_c]
-        y_core = y_core[sel_c]
-        d_core = d_core[sel_c]
-    if loco_max_val_rows is not None and len(y_val) > int(loco_max_val_rows):
-        sel_v = _deterministic_day_stratified_indices(d_val, int(loco_max_val_rows), rng_sub)
-        Z_val = Z_val[sel_v]
-        y_val = y_val[sel_v]
-        d_val = d_val[sel_v]
-
-    # 快速浅层 LightGBM 排序分（避免纯非线性交互项被线性相关性误删）
+    # 快速浅层 LightGBM 排序分（LOCO 筛选专用 max_bin=63 提速；最终专模仍用 max_bin=255 全量行）
     p_screen = _make_lgb_params(
         num_threads=num_threads,
         seed=seed,
@@ -1324,19 +1381,21 @@ def admit_features_mature_fold(
         min_data_in_leaf=20,
         feature_fraction=feature_fraction,
         lambda_l2=lambda_l2,
+        max_bin_override=63,
     )
-    ds_scr = lgb.Dataset(Z_core.astype(np.float32), label=y_core, free_raw_data=True)
+    ds_scr = lgb.Dataset(Z_core.astype(np.float32, copy=False), label=y_core, free_raw_data=True)
     bst_scr = lgb.train(p_screen, ds_scr, num_boost_round=min(40, int(num_boost_round)))
     gain_imp = np.asarray(bst_scr.feature_importance(importance_type="gain"), dtype=np.float64)
     gain_norm = gain_imp / max(float(np.max(gain_imp)), 1e-12)
     if len(y_core) <= 150_000:
         Z_corr_ref = Z_core
-        uni_corr = np.array([_safe_abs_corr_1d(Z_core[:, k], y_core) for k in range(len(active_cols))], dtype=np.float64)
+        y_corr_ref = y_core
     else:
         idx_c150 = np.linspace(0, len(y_core) - 1, num=150_000, dtype=np.int64)
         Z_corr_ref = Z_core[idx_c150]
-        y_c150 = y_core[idx_c150]
-        uni_corr = np.array([_safe_abs_corr_1d(Z_corr_ref[:, k], y_c150) for k in range(len(active_cols))], dtype=np.float64)
+        y_corr_ref = y_core[idx_c150]
+    corr_mat = _pairwise_abs_corr_matrix(Z_corr_ref)
+    uni_corr = np.array([_safe_abs_corr_1d(Z_corr_ref[:, k], y_corr_ref) for k in range(len(active_cols))], dtype=np.float64)
     rank_score = gain_norm + 0.15 * uni_corr
 
     # P9 ①：族内仅剔除真克隆体 |corr| >= max_intra_corr（默认 0.94）
@@ -1356,7 +1415,7 @@ def admit_features_mature_fold(
             max_c = 0.0
             drop_by = ""
             for ref_k in kept_in_fam:
-                cc = _safe_abs_corr_1d(Z_corr_ref[:, cand_k], Z_corr_ref[:, ref_k])
+                cc = float(corr_mat[cand_k, ref_k])
                 if cc > max_c:
                     max_c = cc
                     drop_by = act_names[ref_k]
@@ -1385,6 +1444,7 @@ def admit_features_mature_fold(
         cluster_corr_threshold=cluster_corr_threshold,
         family_cluster_corr_threshold=family_cluster_corr_threshold,
         max_intra_corr=eff_max_corr,
+        corr_mat=corr_mat,
     )
     subperiods, crash_mask = _build_val_subperiods(d_val, y_val)
 
@@ -1398,11 +1458,11 @@ def admit_features_mature_fold(
         crash_mse = float(np.mean(sq[crash_mask])) if crash_mask is not None else worst_sp_mse
         return overall_mse, worst_sp_mse, crash_mse, sp_mses
 
-    Z_core_d = Z_core[:, dedup_kept_local].astype(np.float32)
-    Z_val_d = Z_val[:, dedup_kept_local].astype(np.float32)
+    Z_core_d = Z_core[:, dedup_kept_local].astype(np.float32, copy=False)
+    Z_val_d = Z_val[:, dedup_kept_local].astype(np.float32, copy=False)
     n_val_round = min(50, int(num_boost_round))
-    # LOCO 留一簇消融固定 feature_fraction=1.0、bagging_fraction=1.0，避免小维去列时子采样随机数混杂；
-    # 排序筛选阶段（p_screen）与最终专模训练（RegimeLGBMModel.fit）保留 feature_fraction=0.75 自然分配簇内分裂。
+    # LOCO 留一簇消融固定 feature_fraction=1.0、bagging_fraction=1.0 与筛选专用 max_bin=63；
+    # 排序筛选阶段（p_screen）与最终专模训练（RegimeLGBMModel.fit）保留 feature_fraction=0.75 与 max_bin=255。
     p_val = _make_lgb_params(
         num_threads=num_threads,
         seed=seed + 17,
@@ -1413,6 +1473,7 @@ def admit_features_mature_fold(
         min_data_in_leaf=20,
         feature_fraction=1.0,
         lambda_l2=lambda_l2,
+        max_bin_override=63,
     )
     p_val["bagging_fraction"] = 1.0
     ds_val_fit = lgb.Dataset(Z_core_d, label=y_core, free_raw_data=True)
@@ -1545,7 +1606,7 @@ def admit_features_mature_fold(
         for i_b in range(i_a + 1, len(admitted_local_pos)):
             if registry.family_of(admitted_names[i_b]) != fa:
                 continue
-            cc = _safe_abs_corr_1d(Z_corr_ref[:, admitted_local_pos[i_a]], Z_corr_ref[:, admitted_local_pos[i_b]])
+            cc = float(corr_mat[admitted_local_pos[i_a], admitted_local_pos[i_b]])
             final_max_fam_corr = max(final_max_fam_corr, cc)
     if final_max_fam_corr >= eff_max_corr:
         raise RuntimeError(
@@ -1564,8 +1625,10 @@ def admit_features_mature_fold(
         "min_cluster_core_gain_share": float(min_cluster_core_gain_share),
         "strict_limit_day_idx": strict_limit,
         "n_mature_rows": int(n_tot),
-        "n_core_rows": int(np.sum(core_mask)),
-        "n_val_rows": int(np.sum(val_mask)),
+        "n_core_rows": n_core_orig,
+        "n_val_rows": n_val_orig,
+        "n_core_rows_screened": int(len(y_core)),
+        "n_val_rows_screened": int(len(y_val)),
         "n_clusters": len(clusters),
         "n_val_subperiods": len(subperiods),
         "val_mse_const": float(mse_const),
@@ -1654,14 +1717,14 @@ def estimate_unmodeled_industry_style_se_bp(
                     diff = float(np.mean(rd[im])) - d_mean
                     excess_sq.append(diff * diff)
         if excess_sq:
-            return float(math.sqrt(float(np.mean(excess_sq))))
-    # 无行业分组时保守估计每日残差均值的波动
+            return float(math.sqrt(float(np.mean(excess_sq))) / math.sqrt(float(max(1, len(u_days)))))
+    # 无行业分组时按日均值波动除以 sqrt(n_days) 估算标准误
     u_days, inv = np.unique(d_f, return_inverse=True)
     if len(u_days) >= 3:
         cnt = np.bincount(inv).astype(np.float64)
         sm = np.bincount(inv, weights=r_f)
         day_means = sm / np.maximum(cnt, 1.0)
-        return float(np.std(day_means, ddof=1))
+        return float(np.std(day_means, ddof=1) / math.sqrt(float(len(u_days))))
     return 0.0
 
 
@@ -1959,6 +2022,7 @@ class RegimeLGBMModel:
             )
             Z_core = std.transform(X_core, adm_cols).astype(np.float32, copy=False)
             Z_val = std.transform(X_val, adm_cols).astype(np.float32, copy=False)
+            del X_core, X_val, X_adm
 
             core_med = float(np.median(y_core))
             huber_alpha = (
@@ -2008,6 +2072,7 @@ class RegimeLGBMModel:
                 val_preds_acc += bst_m.predict(Z_val, num_iteration=bi, num_threads=self.num_threads).astype(np.float64)
 
             val_pred = val_preds_acc / float(len(boosters_list))
+            del ds_core, ds_val, Z_core, Z_val
             val_resid = y_val - val_pred
             val_resid_std_bp = float(np.std(val_resid, ddof=1)) if len(val_resid) > 2 else 0.0
             ind_style_se = estimate_unmodeled_industry_style_se_bp(

@@ -31,6 +31,7 @@ from research.t0_relay_ledger.dynamic_t1_ledger import (
     INITIAL_EQUITY_RMB,
 )
 from research.t0_relay_ledger.portfolio_templates import (
+    BookSliceImpactModel,
     FORMAL_OOF_ARCHETYPES,
     MANDATORY_PORTFOLIO_SLICES,
     PRIMARY_SELECTION_HORIZON,
@@ -392,6 +393,7 @@ def _execute_stage(
     admitted_map = load_admitted_factor_lists(lx_p, lg_p)
     registry = build_authoritative_plugin_registry(unlock_map, strict=True)
     book_entry_model = LegacyV2FlatTakerCostModel.from_book_json_path(book_p)
+    book_slice_model = BookSliceImpactModel(json.loads(book_p.read_text(encoding="utf-8")))
     cost_adapter = TrackBConditionalCostAdapter.from_calibration_json(
         tb_p,
         entry_cost_model=book_entry_model,
@@ -573,6 +575,7 @@ def _execute_stage(
             include_100_0_diagnostic=True,
             primary_horizon=PRIMARY_SELECTION_HORIZON,
             horizons_evaluated=("5m", "15m", "60m"),
+            book_model=book_slice_model,
             attach_degenerate_structural_refs=True,
         )
         ledger_sec = time.monotonic() - t_ld
@@ -615,7 +618,8 @@ def _execute_stage(
             "signal_audits": signal_audits,
             "unlock_manifest_meta": unlock_meta,
             "passed": bool(
-                mat["max_conservation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB
+                len(sigs_60m) > 0
+                and mat["max_conservation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB
                 and mat["max_four_col_reconciliation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB
                 and max_unbilled <= 1e-6
                 and not any_insample
@@ -669,6 +673,7 @@ def _execute_stage(
         include_100_0_diagnostic=True,
         primary_horizon=PRIMARY_SELECTION_HORIZON,
         horizons_evaluated=("5m", "15m", "60m"),
+        book_model=book_slice_model,
         attach_degenerate_structural_refs=True,
     )
 
@@ -798,7 +803,7 @@ def _execute_stage(
         "honest_gaps": [
             "XSHG Snap v1 schema covers 16 slots (09:31..14:35) and {15m, 30m, 60m, session}; 5m diagnostic is XSHE-only.",
             "XSHG Snap v1 lacks entry_next_snap_bid1/ask1 and entry_sweep_extra_bp; XSHG entry uses pre_ask1/bid1 plus book.json extra impact and 0.25x adverse 1m VWAP drift (ex-fee).",
-            "rqdata-industry/signal-industry-20261029-r01/days starts at 2025-10-09 (> 2025-09-30), so unmodeled_ind_style_se_bp uses the conservative day-mean residual std fallback.",
+            "rqdata-industry/signal-industry-20261029-r01/days starts at 2025-10-09 (> 2025-09-30), so unmodeled_ind_style_se_bp uses the conservative day-mean residual SE fallback.",
             "Snap v1/v2 Parquet stores normalized slope/imbalance features rather than raw RMB L10 cumulative depth; pre_opp_l2_depth_rmb uses causal min(400k, max(20k, 0.5 * prior_20d_3m_turnover_med_rmb)).",
         ],
         "panel_audits": panel_audits,

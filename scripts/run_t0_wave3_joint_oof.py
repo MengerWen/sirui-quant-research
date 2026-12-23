@@ -32,13 +32,16 @@ def main() -> int:
         sp.add_argument("--out-dir", type=Path, required=True)
         sp.add_argument("--cache-dir", type=Path, default=Path("/tmp/wenjie-t0fp-w3-joint-oof-cache"))
         sp.add_argument("--num-threads", type=int, default=16)
-        sp.add_argument("--loco-max-core-rows", type=int, default=300_000)
-        sp.add_argument("--loco-max-val-rows", type=int, default=150_000)
+        sp.add_argument("--loco-max-core-rows", type=int, default=150_000)
+        sp.add_argument("--loco-max-val-rows", type=int, default=75_000)
 
     args = parser.parse_args()
-    os.environ.setdefault("OMP_NUM_THREADS", "1")
     os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
     os.environ.setdefault("MKL_NUM_THREADS", "1")
+    if hasattr(args, "num_threads"):
+        os.environ.setdefault("OMP_NUM_THREADS", str(max(1, int(args.num_threads))))
+    else:
+        os.environ.setdefault("OMP_NUM_THREADS", "1")
 
     if args.cmd == "validate-contracts":
         d = args.inputs_dir

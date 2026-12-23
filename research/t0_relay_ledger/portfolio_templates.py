@@ -1918,6 +1918,11 @@ def summarize_formal_oof_statistics(
                 "arch4_dynamic_hedge_fees_rmb": float(sm4["dynamic_hedge_fees_rmb"]),
                 "arch4_dynamic_hedge_slippage_rmb": float(sm4["dynamic_hedge_slippage_rmb"]),
                 "arch4_dynamic_hedge_net_pnl_rmb": float(sm4["dynamic_hedge_net_pnl_rmb"]),
+                "arch4_vs_legacy_pure_t0_delta_bp": float(sm4["pure_t0_net_bp"]) - float(sml["pure_t0_net_bp"]),
+                "arch4_vs_legacy_four_col_excess_delta_bp": (
+                    float(sm4["four_column_pnl_decomposition"]["four_column_excess_net_bp"])
+                    - float(sml["four_column_pnl_decomposition"]["four_column_excess_net_bp"])
+                ),
             }
 
     q_vals = benjamini_hochberg_fdr(raw_p_values)

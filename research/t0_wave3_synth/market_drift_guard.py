@@ -258,14 +258,18 @@ class MarketDriftHead:
             except np.linalg.LinAlgError:
                 w, *_ = np.linalg.lstsq(gram, Z.T @ yc, rcond=1e-8)
             resid = yb - (Z @ w + intercept)
-            # 按日聚类计算残差标准误，防止日内同截点相关性低估区间宽度
+            # 按日聚类计算残差均值标准误，防止日内同截点相关性低估区间宽度
             u_d, inv = np.unique(db, return_inverse=True)
             if len(u_d) >= 3:
                 cnt = np.bincount(inv).astype(np.float64)
                 sm = np.bincount(inv, weights=resid)
-                se_bp = float(np.std(sm / np.maximum(cnt, 1.0), ddof=1))
+                se_bp = float(np.std(sm / np.maximum(cnt, 1.0), ddof=1) / math.sqrt(float(len(u_d))))
             else:
-                se_bp = float(np.std(resid, ddof=1)) if len(resid) > 1 else self.default_se_bp
+                se_bp = (
+                    float(np.std(resid, ddof=1) / math.sqrt(float(len(resid))))
+                    if len(resid) > 1
+                    else self.default_se_bp
+                )
             self._models[b_id] = (w, intercept, max(0.0, se_bp), med, sd)
         return self
 

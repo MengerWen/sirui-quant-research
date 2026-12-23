@@ -52,11 +52,15 @@ from research.t0_wave3_joint_oof.data_loader import (
 )
 from research.t0_wave3_joint_oof.orchestrator import _compute_regime_breakdown
 from research.t0_wave3_joint_oof.signal_engine import build_ex_fee_entry_exit_prices
+from research.t0_wave3_synth.market_drift_guard import MarketDriftHead
 from research.t0_wave3_synth.split_regime_lgbm import (
     Grid18Model,
     UNLOCK_093000_NS,
     UNLOCK_093505_NS,
     _make_lgb_params,
+    _pairwise_abs_corr_matrix,
+    _safe_abs_corr_1d,
+    estimate_unmodeled_industry_style_se_bp,
     load_authoritative_unlock_manifest,
     resolve_scale_adaptive_lgb_reg,
 )
@@ -508,3 +512,59 @@ def test_09_opus_b1_warmup_gate_degenerate_refs_4regimes_and_trial_ledger(tmp_pa
     )
     assert rec["post_trial_counts"] == {"XSHE": 8, "XSHG": 3}
     assert_zero_security_codes(rec)
+
+
+def test_10_se_sqrt_n_days_scaling_and_pairwise_corr_matrix_parity() -> None:
+    # 1) 验证 MarketDriftHead.se_bp 与 estimate_unmodeled_industry_style_se_bp 按 1/sqrt(n_days) 缩放
+    rng = np.random.default_rng(20261225)
+    n_days = 25
+    rpd = 40
+    n = n_days * rpd
+    d_idx = np.repeat(np.arange(n_days, dtype=np.int64), rpd)
+    # 每日共同冲击 ~ N(0, 40^2 bp) + 个股特质噪声 ~ N(0, 5^2 bp)
+    day_shocks = rng.normal(0.0, 40.0, size=n_days)
+    y = day_shocks[d_idx] + rng.normal(0.0, 5.0, size=n)
+
+    ind_se = estimate_unmodeled_industry_style_se_bp(resid_bp=y, day_idx=d_idx, industry_id=None)
+    assert 4.0 <= ind_se <= 14.0, f"expected ~8bp SE (not ~40bp std), got {ind_se:.2f}"
+
+    ind_id = np.tile(np.arange(4, dtype=np.int64), n // 4)
+    ind_se_grp = estimate_unmodeled_industry_style_se_bp(resid_bp=y, day_idx=d_idx, industry_id=ind_id)
+    assert ind_se_grp < 5.0
+
+    mkt_X = rng.normal(size=(n, 3))
+    bm = np.full(n, "IM_CSI1000_2000", dtype=object)
+    dec_ns = np.full(n, 10 * 3600 * SECOND_NS, dtype=np.int64)
+    mdh = MarketDriftHead(purge_days=1).fit(
+        mkt_X=mkt_X,
+        mkt_ret_h_bp=y,
+        benchmark_id=bm,
+        day_idx=d_idx,
+        maturity_day_idx=d_idx,
+        first_day_k=n_days + 1,
+        mkt_feat_avail_ns=dec_ns,
+        decision_at_ns=dec_ns,
+    )
+    pred = mdh.predict(
+        mkt_X=mkt_X[:5],
+        benchmark_id=bm[:5],
+        mkt_feat_avail_ns=dec_ns[:5],
+        decision_at_ns=dec_ns[:5],
+    )
+    assert 4.0 <= float(pred.mkt_drift_se_bp[0]) <= 14.0, float(pred.mkt_drift_se_bp[0])
+
+    # 2) 验证向量化 _pairwise_abs_corr_matrix 与逐对 _safe_abs_corr_1d 在混合有限/NaN/常数列下完全一致
+    Z = rng.normal(size=(200, 8)).astype(np.float32)
+    Z[:, 2] = Z[:, 0] * 0.9 + rng.normal(0.0, 0.1, size=200).astype(np.float32)
+    Z[:60, 4] = np.nan
+    Z[30:90, 5] = np.nan
+    Z[:, 6] = 3.0  # 常数列
+    Z[:, 7] = np.nan  # 全 NaN 列
+    cm = _pairwise_abs_corr_matrix(Z, min_overlap=10)
+    assert cm.shape == (8, 8)
+    for i in range(8):
+        assert cm[i, i] == pytest.approx(1.0)
+        for j in range(i + 1, 8):
+            ref = _safe_abs_corr_1d(Z[:, i].astype(np.float64), Z[:, j].astype(np.float64), min_overlap=10)
+            assert cm[i, j] == pytest.approx(ref, abs=1e-6)
+            assert cm[j, i] == pytest.approx(ref, abs=1e-6)
