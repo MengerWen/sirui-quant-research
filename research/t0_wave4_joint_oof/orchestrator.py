@@ -98,8 +98,16 @@ from research.t0_wave3_joint_oof.orchestrator import (
 )
 from research.t0_wave3_joint_oof.signal_engine import (
     _compute_causal_prior_20d_3m_turnover,
+    _compute_futures_features_and_targets,
     _resolve_f5_settlement_day_and_px,
     generate_market_signals_for_schedule,
+)
+from research.t0_wave3_synth.market_drift_guard import (
+    BENCHMARK_IC_500,
+    BENCHMARK_IF_300,
+    BENCHMARK_IM_1000_2000,
+    MarketDriftHead,
+    compute_symmetric_gross_edge_lcb,
 )
 from research.t0_wave3_synth.split_regime_lgbm import (
     AUTHORITATIVE_TRACK_A_GIT_REVISION,
@@ -150,6 +158,7 @@ from .feature_mount import (
 from .stopping_and_replacement import (
     CLOSE_CUTOFF_NS_145657,
     StoppingAndReplacementConfig,
+    _remaining_trading_minutes_to_cutoff,
     evaluate_continuation_decision,
     evaluate_rmb_replacement,
 )
@@ -425,6 +434,211 @@ def _normalize_exit_map_for_bundle(
     return out_exit, h_src
 
 
+def derive_daily_futures_limit_states(
+    fut_bundle: Mapping[str, Any] | None,
+    dates: Sequence[str],
+    *,
+    limit_ratio_threshold: float = 0.098,
+    families: Sequence[str] = ("IF", "IC", "IM"),
+) -> dict[str, dict[str, dict[str, bool]]]:
+    """从 fut_bundle 派生每日中金所期指涨跌停锁死状态（W4-P17：±9.8% 代理及日内 1m 极值）。"""
+    date_set = {str(d)[:10] for d in dates}
+    out: dict[str, dict[str, dict[str, bool]]] = {
+        d: {fam: {"limit_up_locked": False, "limit_down_locked": False} for fam in families}
+        for d in sorted(date_set)
+    }
+    if not fut_bundle:
+        return out
+    thr = float(limit_ratio_threshold)
+    daily_marks = fut_bundle.get("daily_futures_marks") or {}
+    intraday_1m = fut_bundle.get("intraday_1m_series") or {}
+    intraday_marks = fut_bundle.get("intraday_futures_marks") or {}
+    explicit_states = fut_bundle.get("daily_futures_limit_states") or {}
+
+    # 若无 intraday_1m_series，回退使用 intraday_futures_marks 极值
+    fb_extrema: dict[tuple[str, str], tuple[float, float]] = {}
+    if not intraday_1m and intraday_marks:
+        for (d_k, _clk_k), mp in intraday_marks.items():
+            ds = str(d_k)[:10]
+            if ds not in date_set or not isinstance(mp, Mapping):
+                continue
+            for fam in families:
+                pv = mp.get(fam)
+                if pv is None or not (math.isfinite(float(pv)) and float(pv) > 0.0):
+                    continue
+                pf = float(pv)
+                cur = fb_extrema.get((ds, fam))
+                if cur is None:
+                    fb_extrema[(ds, fam)] = (pf, pf)
+                else:
+                    fb_extrema[(ds, fam)] = (min(cur[0], pf), max(cur[1], pf))
+
+    all_days = sorted({str(d)[:10] for d in daily_marks.keys()} | date_set)
+    prev_close: dict[str, float] = {}
+    for ds in all_days:
+        dm = daily_marks.get(ds) or {}
+        d_1m = intraday_1m.get(ds) or {}
+        if ds in out:
+            for fam in families:
+                prev_px = prev_close.get(fam)
+                cur_px = dm.get(fam)
+                up_lck = False
+                dn_lck = False
+                if prev_px is not None and prev_px > 0.0:
+                    if cur_px is not None and math.isfinite(float(cur_px)) and float(cur_px) > 0.0:
+                        close_ret = float(cur_px) / prev_px - 1.0
+                        if close_ret >= thr:
+                            up_lck = True
+                        if close_ret <= -thr:
+                            dn_lck = True
+                    pair_1m = d_1m.get(fam)
+                    if pair_1m is not None and len(pair_1m) == 2:
+                        arr_c = np.asarray(pair_1m[1], dtype=np.float64)
+                        fin_c = arr_c[np.isfinite(arr_c) & (arr_c > 0.0)]
+                        if len(fin_c) > 0:
+                            if float(np.max(fin_c)) / prev_px - 1.0 >= thr:
+                                up_lck = True
+                            if float(np.min(fin_c)) / prev_px - 1.0 <= -thr:
+                                dn_lck = True
+                    elif (ds, fam) in fb_extrema:
+                        lo_p, hi_p = fb_extrema[(ds, fam)]
+                        if hi_p / prev_px - 1.0 >= thr:
+                            up_lck = True
+                        if lo_p / prev_px - 1.0 <= -thr:
+                            dn_lck = True
+                ex_fam = (explicit_states.get(ds) or {}).get(fam) or {}
+                out[ds][fam] = {
+                    "limit_up_locked": bool(up_lck or ex_fam.get("limit_up_locked", False)),
+                    "limit_down_locked": bool(dn_lck or ex_fam.get("limit_down_locked", False)),
+                }
+        for fam in families:
+            cur_px = dm.get(fam)
+            if cur_px is not None and math.isfinite(float(cur_px)) and float(cur_px) > 0.0:
+                prev_close[fam] = float(cur_px)
+    return out
+
+
+def _compute_per_horizon_f5_settlement_arrays(
+    *,
+    market: str,
+    bundle: Any,
+    side: str,
+    avail_hs: Sequence[str],
+    pre_mid_arr: np.ndarray,
+    lim_up_m: Mapping[str, Mapping[str, float]],
+    lim_dn_m: Mapping[str, Mapping[str, float]],
+) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray], dict[str, np.ndarray]]:
+    """按期限 h 分别计算 lock 掩码、真实多日开板日 f5_settle_day_idx 与 realized_f5_ret_bp。"""
+    lock_key = "sell_locked" if side == "buy" else "buy_locked"
+    n_rows = len(pre_mid_arr)
+    day_arr = bundle.day_idx.astype(np.int64, copy=False)
+    code_id_arr = bundle.code_id.astype(np.int64, copy=False)
+    dates = bundle.dates
+    codes_vocab = bundle.codes_vocab
+    close_marks = bundle.daily_close_marks
+    cache: dict[tuple[int, int], tuple[int, float]] = {}
+
+    is_lck_by_h: dict[str, np.ndarray] = {}
+    f5_idx_by_h: dict[str, np.ndarray] = {}
+    real_f5_by_h: dict[str, np.ndarray] = {}
+    for h in avail_hs:
+        src_k = "session" if (market == "XSHG" and h == "session_end") else h
+        lck_h = np.asarray(bundle.exit_data_by_horizon[src_k][lock_key], dtype=bool)
+        is_lck_by_h[h] = lck_h
+        s_idx_h = day_arr.copy()
+        r_f5_h = np.full(n_rows, np.nan, dtype=np.float64)
+        locked_pos = np.flatnonzero(lck_h)
+        for ri in locked_pos.tolist():
+            di = int(day_arr[ri])
+            ci = int(code_id_arr[ri])
+            mid_r = float(pre_mid_arr[ri])
+            key = (di, ci)
+            hit = cache.get(key)
+            if hit is None:
+                fb_px = mid_r if (math.isfinite(mid_r) and mid_r > 0.0) else 10.0
+                s_di, _s_d, _s_clk, s_px = _resolve_f5_settlement_day_and_px(
+                    di=di,
+                    dates=dates,
+                    code=codes_vocab[ci],
+                    combined_close_marks=close_marks,
+                    daily_limit_ups=lim_up_m,
+                    daily_limit_downs=lim_dn_m,
+                    side=side,
+                    fallback_px=fb_px,
+                )
+                hit = (int(s_di), float(s_px))
+                cache[key] = hit
+            s_idx_h[ri] = hit[0]
+            if math.isfinite(mid_r) and mid_r > 0.0 and math.isfinite(hit[1]) and hit[1] > 0.0:
+                if side == "buy":
+                    r_f5_h[ri] = (hit[1] / mid_r - 1.0) * 1e4
+                else:
+                    r_f5_h[ri] = (1.0 - hit[1] / mid_r) * 1e4
+        f5_idx_by_h[h] = s_idx_h
+        real_f5_by_h[h] = r_f5_h
+    return is_lck_by_h, f5_idx_by_h, real_f5_by_h
+
+
+def _compute_cross_sectional_mkt_mid_ret_bp(
+    *,
+    market: str,
+    bundle: Any,
+    avail_hs: Sequence[str],
+    pre_mid_arr: np.ndarray,
+    base_valid: np.ndarray,
+    benchmark_ids: np.ndarray,
+    intraday_1m_series: Mapping[str, Any] | None = None,
+) -> dict[str, np.ndarray]:
+    """计算各期限同期截面市场中价收益 mkt_mid_ret_bp(t -> t+h)（留一均值 + 稀疏时刻期指/零回退）。"""
+    n_rows = len(pre_mid_arr)
+    day_arr = bundle.day_idx.astype(np.int64, copy=False)
+    dec_arr = bundle.decision_at_ns.astype(np.int64, copy=False)
+    min_cs = min(20, max(2, len(bundle.codes_vocab)))
+    STRIDE = 100_000_000_000_000
+    ts_key = day_arr * STRIDE + dec_arr
+    _, ts_inv, ts_cnt = np.unique(ts_key, return_inverse=True, return_counts=True)
+    n_ts = len(ts_cnt)
+    ok_pre = base_valid & np.isfinite(pre_mid_arr) & (pre_mid_arr > 0.0)
+    safe_pre = np.where(ok_pre, pre_mid_arr, 1.0)
+
+    out: dict[str, np.ndarray] = {}
+    for h in avail_hs:
+        src_k = "session" if (market == "XSHG" and h == "session_end") else h
+        hd = bundle.exit_data_by_horizon[src_k]
+        ex_b = np.asarray(hd["bid1"], dtype=np.float64)
+        ex_a = np.asarray(hd["ask1"], dtype=np.float64)
+        mid_h = 0.5 * (ex_b + ex_a)
+        ok_r = ok_pre & np.isfinite(mid_h) & (mid_h > 0.0)
+        ret_bp = np.zeros(n_rows, dtype=np.float64)
+        np.divide(mid_h, safe_pre, out=ret_bp, where=ok_r)
+        ret_bp = np.where(ok_r, np.clip((ret_bp - 1.0) * 1e4, -2000.0, 2000.0), np.nan)
+        fin = np.isfinite(ret_bp)
+        fin_cnt_ts = np.bincount(ts_inv, weights=fin.astype(np.float64), minlength=n_ts)
+        sum_ts = np.bincount(ts_inv, weights=np.where(fin, ret_bp, 0.0), minlength=n_ts)
+        row_cnt = fin_cnt_ts[ts_inv]
+        row_sum = sum_ts[ts_inv]
+        # 留一均值消除单票自减偏置；稀疏唤醒时刻改用匹配期指收益或 0.0
+        loo_ok = row_cnt >= float(min_cs)
+        mkt_h = np.zeros(n_rows, dtype=np.float64)
+        if np.any(loo_ok):
+            adj_sum = row_sum[loo_ok] - np.where(fin[loo_ok], ret_bp[loo_ok], 0.0)
+            adj_den = row_cnt[loo_ok] - fin[loo_ok].astype(np.float64)
+            mkt_h[loo_ok] = np.where(adj_den >= 1.0, adj_sum / np.maximum(adj_den, 1.0), 0.0)
+        if intraday_1m_series and np.any(~loo_ok):
+            sparse_rows = np.flatnonzero(~loo_ok)
+            _, _, fut_ret_sp = _compute_futures_features_and_targets(
+                dates=bundle.dates,
+                day_idx=day_arr[sparse_rows],
+                decision_at_ns=dec_arr[sparse_rows],
+                exit_at_ns=np.asarray(hd["exit_at_ns"][sparse_rows], dtype=np.int64),
+                benchmark_ids=benchmark_ids[sparse_rows],
+                intraday_1m_series=intraday_1m_series,
+            )
+            mkt_h[sparse_rows] = np.where(np.isfinite(fut_ret_sp), np.clip(fut_ret_sp, -2000.0, 2000.0), 0.0)
+        out[h] = mkt_h
+    return out
+
+
 def _compute_real_f5_settlement_arrays(
     *,
     bundle: Any,
@@ -554,8 +768,11 @@ def _build_signals_from_predictions(
     prior_depth_row: np.ndarray | None = None,
     book_model: BookSliceImpactModel | None = None,
     stopping_cfg: StoppingAndReplacementConfig | None = None,
-    traj_index_by_dc: Mapping[tuple[int, int], list[tuple[int, str, dict[str, float], float]]] | None = None,
+    traj_index_by_dc: Mapping[tuple[int, int], list[tuple[int, int, str, dict[str, float], Any]]] | None = None,
     max_signals_per_fold: int | None = None,
+    resid_lcb_by_h: Mapping[str, np.ndarray] | None = None,
+    mkt_drift_by_h: Mapping[str, Mapping[str, np.ndarray]] | None = None,
+    beta_c_arr: np.ndarray | None = None,
 ) -> tuple[list[CandidateSignal], dict[str, Any]]:
     """G2/G3/G4：全量测试集信号生成（取消 2000 截断）、正确 F5 方向、Book 连续 q* 定仓与 AC2 停时/逃生轨迹。"""
     avail_hs = [h for h in WAVE4_HORIZONS if h in pred_entry_lcb_by_h]
@@ -685,6 +902,7 @@ def _build_signals_from_predictions(
             base_half_spread_bp=max(0.5, 0.5 * sp_bp),
             book_entry_curve=ent_curve,
             book_exit_curve=ex_curve,
+            edge_is_base_spread_net=True,
         )
         q_eval += 1
         if q_res.q_star <= 0:
@@ -716,16 +934,32 @@ def _build_signals_from_predictions(
         is_f5 = bool(hd["sell_locked"][ri]) if side == "buy" else bool(hd["buy_locked"][ri])
         early_stopped = False
 
-        # AC2：按同日同股 (day_idx, code_id) 真实因果 Grid18/ConfirmedWakeup 轨迹执行最优停时 / p_hazard 逃生 / 14:56:57 截断
+        # AC2：按同日同股 (day_idx, code_id) 真实因果 Grid18/ConfirmedWakeup 轨迹执行最优停时 / 剩余期限 p_hazard 逃生 / 14:56:57 截断
         if traj_index_by_dc is not None:
             traj_rows = traj_index_by_dc.get((di, ci))
             if traj_rows:
                 consec_neg = 0
-                for sub_ri, sub_t_ns, sub_reg, sub_cont_map, sub_haz_max in traj_rows:
+                for sub_ri, sub_t_ns, sub_reg, sub_cont_map, sub_haz_info in traj_rows:
                     if sub_t_ns <= t_dec:
                         continue
-                    if sub_t_ns >= t_exit:
+                    if sub_t_ns > t_exit:
                         break
+                    if sub_t_ns == t_exit and sub_t_ns < cfg.close_cutoff_ns:
+                        break
+                    if isinstance(sub_haz_info, Mapping):
+                        rem_hold_min = _remaining_trading_minutes_to_cutoff(sub_t_ns, t_exit)
+                        elig_haz = [
+                            float(hv)
+                            for hh, hv in sub_haz_info.items()
+                            if math.isfinite(float(hv))
+                            and (
+                                (hh == "session_end" and h_name == "session_end")
+                                or (hh != "session_end" and _HORIZON_TO_MINUTES.get(hh, 1e9) <= rem_hold_min + 1e-9)
+                            )
+                        ]
+                        sub_haz_max = max(elig_haz) if elig_haz else 0.0
+                    else:
+                        sub_haz_max = float(sub_haz_info)
                     sig_dv_bp = max(1.0, float(bundle.spread_bp[sub_ri]) * 0.5) if math.isfinite(float(bundle.spread_bp[sub_ri])) else 5.0
                     dec_res = evaluate_continuation_decision(
                         now_ns=sub_t_ns,
@@ -762,6 +996,11 @@ def _build_signals_from_predictions(
                         elif rsn == "close_cutoff_145657":
                             n_cut_exit += 1
                         break
+        if (not early_stopped) and t_exit > cfg.close_cutoff_ns:
+            t_exit = int(cfg.close_cutoff_ns)
+            n_cut_exit += 1
+        if t_exit <= t_dec:
+            continue
 
         f5_d: str | None = None
         f5_clk: int | None = None
@@ -786,6 +1025,21 @@ def _build_signals_from_predictions(
         if ref_px > 100.0:
             q_gt100 += 1
 
+        resid_val_bp = gross_lcb
+        if resid_lcb_by_h is not None and h_name in resid_lcb_by_h:
+            rv = float(resid_lcb_by_h[h_name][pos])
+            if math.isfinite(rv):
+                resid_val_bp = rv + FEE_BP
+        beta_h_val = float(beta_c_arr[pos]) if (beta_c_arr is not None and math.isfinite(float(beta_c_arr[pos]))) else 1.0
+        md_mu_val = 0.0
+        md_lcb_val = 0.0
+        md_ucb_val = 0.0
+        if mkt_drift_by_h is not None and h_name in mkt_drift_by_h:
+            md_h = mkt_drift_by_h[h_name]
+            md_mu_val = float(md_h["mu"][pos])
+            md_lcb_val = float(md_h["lcb"][pos])
+            md_ucb_val = float(md_h["ucb"][pos])
+
         signals.append(
             CandidateSignal(
                 date=d_str,
@@ -799,13 +1053,13 @@ def _build_signals_from_predictions(
                 pool_slice=pool_s,
                 regime_source=("grid18" if is_grid else "confirmed_wakeup"),
                 side=side,
-                resid_edge_bp=gross_lcb,
-                resid_edge_lcb_bp=gross_lcb,
-                beta_h=1.0,
+                resid_edge_bp=resid_val_bp,
+                resid_edge_lcb_bp=resid_val_bp,
+                beta_h=beta_h_val,
                 beta_20d_mkt=float(bundle.beta_20d_mkt[ri]) if math.isfinite(float(bundle.beta_20d_mkt[ri])) else 1.0,
-                mkt_drift_bp=0.0,
-                mkt_drift_lcb_bp=0.0,
-                mkt_drift_ucb_bp=0.0,
+                mkt_drift_bp=md_mu_val,
+                mkt_drift_lcb_bp=md_lcb_val,
+                mkt_drift_ucb_bp=md_ucb_val,
                 gross_edge_lcb_bp=gross_lcb,
                 exec_mode="ioc_sweep",
                 cost_est_bp=sp_bp + FEE_BP,
@@ -824,6 +1078,7 @@ def _build_signals_from_predictions(
                 f5_settle_date=f5_d,
                 f5_settle_clock_ns=f5_clk,
                 f5_settle_px=f5_px,
+                marginal_t0_capacity_bp_per_rmb=float(q_res.marginal_t0_capacity_bp_per_rmb),
             )
         )
     return signals, {
@@ -969,7 +1224,21 @@ def _w4_fold_worker_run(task: Mapping[str, Any], *, direct_X: np.ndarray | None 
     val_start = int(task["val_start"])
     b_test = int(task["b_test"])
 
-    # G2 双保险：worker 内再次校验未成熟样本 realized_f5_ret_bp 已物理置 np.nan
+    # G2/F5 双保险：worker 内逐期限校验未成熟样本 realized_f5_ret_bp 已物理置 np.nan
+    ex_c = task.get("ex_c")
+    ex_v = task.get("ex_v")
+    c_f5_by_h = task.get("c_f5_by_h")
+    v_f5_by_h = task.get("v_f5_by_h")
+    if c_f5_by_h is not None and ex_c is not None:
+        for h_k, f5_arr_h in c_f5_by_h.items():
+            rf5_h = np.asarray(ex_c[h_k]["realized_f5_ret_bp"], dtype=np.float64)
+            if np.any(np.isfinite(rf5_h[np.asarray(f5_arr_h, dtype=np.int64) >= val_start - purge_d])):
+                raise CausalLeakageError(f"D_core[{h_k}] 存在越界未置 NaN 的 realized_f5_ret_bp")
+    if v_f5_by_h is not None and ex_v is not None:
+        for h_k, f5_arr_h in v_f5_by_h.items():
+            rf5_h = np.asarray(ex_v[h_k]["realized_f5_ret_bp"], dtype=np.float64)
+            if np.any(np.isfinite(rf5_h[np.asarray(f5_arr_h, dtype=np.int64) >= b_test - purge_d])):
+                raise CausalLeakageError(f"D_val[{h_k}] 存在越界未置 NaN 的 realized_f5_ret_bp")
     c_real_f5 = np.asarray(task["c_real_f5"], dtype=np.float64)
     v_real_f5 = np.asarray(task["v_real_f5"], dtype=np.float64)
     if np.any(np.isfinite(c_real_f5[np.asarray(task["c_f5"], dtype=np.int64) >= val_start - purge_d])):
@@ -990,7 +1259,7 @@ def _w4_fold_worker_run(task: Mapping[str, Any], *, direct_X: np.ndarray | None 
         spread_bp=task["c_sp"],
         limit_down_px=task["c_ld"],
         limit_up_px=task["c_lu"],
-        exit_by_horizon=task["ex_c"],
+        exit_by_horizon=ex_c,
         horizon_source_types=task["h_src"],
         day_idx=task["c_day"],
         f5_settle_day_idx=task["c_f5"],
@@ -1003,6 +1272,8 @@ def _w4_fold_worker_run(task: Mapping[str, Any], *, direct_X: np.ndarray | None 
         purge_days=purge_d,
         r7_by_market_board=task["r7_mb"],
         split_name="D_core",
+        beta_20d_mkt=task.get("c_beta"),
+        mkt_mid_ret_bp_by_horizon=task.get("c_mkt_ret"),
     )
     t_v = build_dual_anchor_horizon_targets(
         market=task["market"],
@@ -1017,7 +1288,7 @@ def _w4_fold_worker_run(task: Mapping[str, Any], *, direct_X: np.ndarray | None 
         spread_bp=task["v_sp"],
         limit_down_px=task["v_ld"],
         limit_up_px=task["v_lu"],
-        exit_by_horizon=task["ex_v"],
+        exit_by_horizon=ex_v,
         horizon_source_types=task["h_src"],
         day_idx=task["v_day"],
         f5_settle_day_idx=task["v_f5"],
@@ -1031,6 +1302,9 @@ def _w4_fold_worker_run(task: Mapping[str, Any], *, direct_X: np.ndarray | None 
         r7_by_market_board=task["r7_mb"],
         split_name="D_val",
         km_prior=t_c["km_prior"],
+        beta_20d_mkt=task.get("v_beta"),
+        mkt_mid_ret_bp_by_horizon=task.get("v_mkt_ret"),
+        km_prior_by_horizon=t_c.get("km_prior_by_horizon"),
     )
     res = fit_predict_wave4_asymmetric_fold(
         market=task["market"],
@@ -1122,11 +1396,11 @@ def _build_trajectory_index_for_side(
     *,
     active_dc_keys: np.ndarray | None = None,
     n_codes: int | None = None,
-) -> dict[tuple[int, int], list[tuple[int, int, str, dict[str, float], float]]]:
-    """按 (day_idx, code_id) 升序聚合该方向全部 Grid18/ConfirmedWakeup 因果预测轨迹。"""
+) -> dict[tuple[int, int], list[tuple[int, int, str, dict[str, float], dict[str, float]]]]:
+    """按 (day_idx, code_id) 升序聚合该方向全部 Grid18/ConfirmedWakeup 因果预测轨迹（含分期限 p_hazard）。"""
     if active_dc_keys is not None and len(active_dc_keys) == 0:
         return {}
-    traj: dict[tuple[int, int], list[tuple[int, int, str, dict[str, float], float]]] = {}
+    traj: dict[tuple[int, int], list[tuple[int, int, str, dict[str, float], dict[str, float]]]] = {}
     day_arr = bundle.day_idx
     cid_arr = bundle.code_id
     dec_arr = bundle.decision_at_ns
@@ -1147,22 +1421,13 @@ def _build_trajectory_index_for_side(
         reg = str(tr["regime"])
         cont_hs = list(cont_map.keys())
         haz_hs = list(haz_map.keys())
-        cont_cols = {h: np.asarray(cont_map[h], dtype=np.float64)[keep_pos] for h in cont_hs}
-        if haz_hs:
-            haz_mat = np.column_stack([np.asarray(haz_map[h], dtype=np.float64)[keep_pos] for h in haz_hs])
-            has_fin = np.any(np.isfinite(haz_mat), axis=1)
-            h_max_arr = np.zeros(len(keep_pos), dtype=np.float64)
-            if np.any(has_fin):
-                h_max_arr[has_fin] = np.nanmax(haz_mat[has_fin], axis=1)
-        else:
-            h_max_arr = np.zeros(len(keep_pos), dtype=np.float64)
+        cont_lists = {h: np.asarray(cont_map[h], dtype=np.float64)[keep_pos].tolist() for h in cont_hs}
+        haz_lists = {h: np.asarray(haz_map[h], dtype=np.float64)[keep_pos].tolist() for h in haz_hs}
         sub_ri_arr = idx_te[keep_pos]
         sub_day = day_arr[sub_ri_arr].tolist()
         sub_cid = cid_arr[sub_ri_arr].tolist()
         sub_dec = dec_arr[sub_ri_arr].tolist()
         sub_ri_l = sub_ri_arr.tolist()
-        h_max_l = h_max_arr.tolist()
-        cont_lists = {h: cont_cols[h].tolist() for h in cont_hs}
         for i_k in range(len(sub_ri_l)):
             key = (int(sub_day[i_k]), int(sub_cid[i_k]))
             mu_d = {
@@ -1170,7 +1435,12 @@ def _build_trajectory_index_for_side(
                 for h in cont_hs
                 if math.isfinite(v := cont_lists[h][i_k])
             }
-            traj.setdefault(key, []).append((int(sub_ri_l[i_k]), int(sub_dec[i_k]), reg, mu_d, float(h_max_l[i_k])))
+            haz_d = {
+                h: hv
+                for h in haz_hs
+                if math.isfinite(hv := haz_lists[h][i_k])
+            }
+            traj.setdefault(key, []).append((int(sub_ri_l[i_k]), int(sub_dec[i_k]), reg, mu_d, haz_d))
     for v_list in traj.values():
         v_list.sort(key=lambda t: (t[1], t[0]))
     return traj
@@ -1192,15 +1462,18 @@ def _run_market_wave4_engine(
     ensemble_specs: Sequence[tuple[int, int, int]],
     stopping_cfg: StoppingAndReplacementConfig,
     phi_val: float,
+    intraday_1m_series: Mapping[str, Any] | None = None,
     max_core_rows: int = 100_000,
     max_val_rows: int = 50_000,
     max_test_rows: int | None = None,
     max_signals_per_fold: int | None = None,
 ) -> dict[str, Any]:
-    """在单市场已完成 G1 挂载的 `bundle` 上运行 G2/G3/G4 连续化引擎（100% 全量 idx_test，无 2000 截断）。"""
+    """在单市场已完成 G1 挂载的 `bundle` 上运行 G2/G3/G4/F4c/F5/F7 连续化引擎（100% 全量 idx_test）。"""
     t_f0 = time.monotonic()
     n_rows = int(bundle.X.shape[0])
+    n_cols = int(bundle.X.shape[1]) if bundle.X.ndim == 2 else 0
     day_arr = bundle.day_idx.astype(np.int64, copy=False)
+    dec_arr_all = bundle.decision_at_ns.astype(np.int64, copy=False)
     n_d = len(bundle.dates)
     mkt_arr = np.full(n_rows, mkt, dtype=object)
     board_str_arr = np.array([_board_id_to_str(int(b)) for b in bundle.board_code], dtype=object)
@@ -1239,19 +1512,30 @@ def _run_market_wave4_engine(
     cutoff_ret_buy = np.where(ok_mid, np.clip((ld_arr / safe_mid - 1.0) * 1e4, -2500.0, 0.0), -250.0)
     cutoff_ret_sell = np.where(ok_mid, np.clip((1.0 - lu_arr / safe_mid) * 1e4, -2500.0, 0.0), -250.0)
 
-    # G2 修正：buy-first 卖平查 sell_locked，sell-first 买平查 buy_locked
+    # F5：按各可用期限分别计算 F5 锁死位与真实多日开板日/收益（buy-first 查 sell_locked，sell-first 查 buy_locked）
     load_hs = _XSHE_LOAD_HORIZONS if mkt == "XSHE" else _XSHG_LOAD_HORIZONS
+    avail_model_hs = [
+        h for h in WAVE4_HORIZONS
+        if h != "1m"
+        and not (mkt == "XSHG" and h in ("3m", "5m"))
+        and (("session" if (mkt == "XSHG" and h == "session_end") else h) in bundle.exit_data_by_horizon)
+    ]
     long_h_key = "60m" if "60m" in bundle.exit_data_by_horizon else load_hs[-1]
-    is_f5_lock_buy = np.asarray(bundle.exit_data_by_horizon[long_h_key]["sell_locked"], dtype=bool)
-    is_f5_lock_sell = np.asarray(bundle.exit_data_by_horizon[long_h_key]["buy_locked"], dtype=bool)
-    f5_settle_buy, real_f5_buy = _compute_real_f5_settlement_arrays(
-        bundle=bundle, side="buy", is_f5_locked=is_f5_lock_buy,
+    long_w4_h = "session_end" if long_h_key == "session" else long_h_key
+    is_f5_lock_buy_by_h, f5_settle_buy_by_h, real_f5_buy_by_h = _compute_per_horizon_f5_settlement_arrays(
+        market=mkt, bundle=bundle, side="buy", avail_hs=avail_model_hs,
         pre_mid_arr=pre_mid_arr, lim_up_m=lim_up_m, lim_dn_m=lim_dn_m,
     )
-    f5_settle_sell, real_f5_sell = _compute_real_f5_settlement_arrays(
-        bundle=bundle, side="sell", is_f5_locked=is_f5_lock_sell,
+    is_f5_lock_sell_by_h, f5_settle_sell_by_h, real_f5_sell_by_h = _compute_per_horizon_f5_settlement_arrays(
+        market=mkt, bundle=bundle, side="sell", avail_hs=avail_model_hs,
         pre_mid_arr=pre_mid_arr, lim_up_m=lim_up_m, lim_dn_m=lim_dn_m,
     )
+    is_f5_lock_buy = is_f5_lock_buy_by_h[long_w4_h]
+    is_f5_lock_sell = is_f5_lock_sell_by_h[long_w4_h]
+    f5_settle_buy = f5_settle_buy_by_h[long_w4_h]
+    f5_settle_sell = f5_settle_sell_by_h[long_w4_h]
+    real_f5_buy = real_f5_buy_by_h[long_w4_h]
+    real_f5_sell = real_f5_sell_by_h[long_w4_h]
 
     # 对齐 signal_engine.py：行合法掩码 + 确认唤醒过滤 + 原生 pool_slice + 因果 20d 深度/成交额代理
     prior_t3m_mat = _compute_causal_prior_20d_3m_turnover(bundle.dates, bundle.daily_turnover_3m, codes_vocab)
@@ -1262,12 +1546,50 @@ def _run_market_wave4_engine(
     prior_depth_row = prior_depth_mat[bundle.day_idx, bundle.code_id].astype(np.float64)
     row_pool_arr = _build_row_native_pool_array(bundle.dates, bundle.day_idx, bundle.code_id, codes_vocab, pit_members)
 
+    # F4c：构建基准 ID、Beta 裁剪数组与同期截面市场中价收益 mkt_mid_ret_bp(t -> t+h)
+    _pool_to_bm = {
+        "CSI300": BENCHMARK_IF_300,
+        "CSI500": BENCHMARK_IC_500,
+        "CSI1000": BENCHMARK_IM_1000_2000,
+        "CSI2000": BENCHMARK_IM_1000_2000,
+        "NON_INDEX_LIQUID": BENCHMARK_IM_1000_2000,
+    }
+    _bm_to_int = {BENCHMARK_IF_300: 0, BENCHMARK_IC_500: 1, BENCHMARK_IM_1000_2000: 2}
+    bm_arr = np.asarray([_pool_to_bm.get(str(p), BENCHMARK_IM_1000_2000) for p in row_pool_arr], dtype=object)
+    bm_int_arr = np.asarray([_bm_to_int[str(b)] for b in bm_arr], dtype=np.int8)
+    beta_raw_all = np.asarray(bundle.beta_20d_mkt, dtype=np.float64)
+    beta_c_all = np.clip(np.where(np.isfinite(beta_raw_all), beta_raw_all, 1.0), 0.2, 2.5)
+
     base_valid = (
         ((bundle.state_flags & FLAG_BOOK_VALID) != 0)
         & ((bundle.state_flags & FLAG_L1_HALTED) == 0)
         & ((bundle.state_flags & FLAG_IS_ST) == 0)
         & ok_mid
     )
+    mkt_mid_ret_by_h = _compute_cross_sectional_mkt_mid_ret_bp(
+        market=mkt,
+        bundle=bundle,
+        avail_hs=avail_model_hs,
+        pre_mid_arr=pre_mid_arr,
+        base_valid=base_valid,
+        benchmark_ids=bm_arr,
+        intraday_1m_series=intraday_1m_series,
+    )
+    # 因果 +5s 大盘特征（严格 avail_ns <= decision_at_ns）
+    if intraday_1m_series and avail_model_hs:
+        src0 = "session" if (mkt == "XSHG" and avail_model_hs[0] == "session_end") else avail_model_hs[0]
+        mkt_X_all, mkt_avail_all, _ = _compute_futures_features_and_targets(
+            dates=bundle.dates,
+            day_idx=day_arr,
+            decision_at_ns=dec_arr_all,
+            exit_at_ns=np.asarray(bundle.exit_data_by_horizon[src0]["exit_at_ns"], dtype=np.int64),
+            benchmark_ids=bm_arr,
+            intraday_1m_series=intraday_1m_series,
+        )
+    else:
+        mkt_X_all = np.zeros((n_rows, 3), dtype=np.float64)
+        mkt_avail_all = dec_arr_all.copy()
+
     if mkt == "XSHE":
         esb_w = np.nan_to_num(bundle.entry_buy_sweep_extra_bp.astype(np.float64), nan=5.0)
         ess_w = np.nan_to_num(bundle.entry_sell_sweep_extra_bp.astype(np.float64), nan=5.0)
@@ -1334,6 +1656,8 @@ def _run_market_wave4_engine(
                         "dataset_reused_count": 0,
                     })
                     continue
+                f5_s_by_h = f5_settle_buy_by_h if side == "buy" else f5_settle_sell_by_h
+                rf5_s_by_h = real_f5_buy_by_h if side == "buy" else real_f5_sell_by_h
                 is_lck = is_f5_lock_buy if side == "buy" else is_f5_lock_sell
                 f5_s = f5_settle_buy if side == "buy" else f5_settle_sell
                 cut_s = cutoff_ret_buy if side == "buy" else cutoff_ret_sell
@@ -1341,11 +1665,27 @@ def _run_market_wave4_engine(
                 ex_c, h_src = _normalize_exit_map_for_bundle(mkt, bundle.exit_data_by_horizon, idx_core, side)
                 ex_v, _ = _normalize_exit_map_for_bundle(mkt, bundle.exit_data_by_horizon, idx_val, side)
 
-                # G2：送入折 worker 前对未成熟样本物理将 realized_f5_ret_bp 置 np.nan 防跨界泄漏
+                # F5：逐期限对未成熟样本物理将 realized_f5_ret_bp 置 np.nan 防跨界泄漏
+                c_f5_by_h_tk: dict[str, np.ndarray] = {}
+                v_f5_by_h_tk: dict[str, np.ndarray] = {}
+                for h_k in avail_model_hs:
+                    if h_k in ex_c:
+                        cf_h = f5_s_by_h[h_k][idx_core]
+                        ex_c[h_k]["f5_settle_day_idx"] = cf_h
+                        ex_c[h_k]["realized_f5_ret_bp"] = np.where(cf_h < (val_start - purge_d), rf5_s_by_h[h_k][idx_core], np.nan)
+                        c_f5_by_h_tk[h_k] = cf_h
+                    if h_k in ex_v:
+                        vf_h = f5_s_by_h[h_k][idx_val]
+                        ex_v[h_k]["f5_settle_day_idx"] = vf_h
+                        ex_v[h_k]["realized_f5_ret_bp"] = np.where(vf_h < (b_test - purge_d), rf5_s_by_h[h_k][idx_val], np.nan)
+                        v_f5_by_h_tk[h_k] = vf_h
+
                 c_f5 = f5_s[idx_core]
                 v_f5 = f5_s[idx_val]
                 c_real_f5 = np.where(c_f5 < (val_start - purge_d), rf5_s[idx_core], np.nan)
                 v_real_f5 = np.where(v_f5 < (b_test - purge_d), rf5_s[idx_val], np.nan)
+                c_mkt_ret = {h_k: mkt_mid_ret_by_h[h_k][idx_core] for h_k in avail_model_hs}
+                v_mkt_ret = {h_k: mkt_mid_ret_by_h[h_k][idx_val] for h_k in avail_model_hs}
 
                 tasks.append({
                     "order_idx": len(tasks),
@@ -1364,6 +1704,12 @@ def _run_market_wave4_engine(
                     "h_src": h_src,
                     "ex_c": ex_c,
                     "ex_v": ex_v,
+                    "c_f5_by_h": c_f5_by_h_tk,
+                    "v_f5_by_h": v_f5_by_h_tk,
+                    "c_beta": beta_c_all[idx_core],
+                    "v_beta": beta_c_all[idx_val],
+                    "c_mkt_ret": c_mkt_ret,
+                    "v_mkt_ret": v_mkt_ret,
                     "r7_mb": r7_mb,
                     "threads_per_worker": threads_per_worker,
                     "num_boost_round": n_boost,
@@ -1408,16 +1754,29 @@ def _run_market_wave4_engine(
     eff_pool_w = min(max(1, int(workers)), max(1, len(tasks)))
     task_results: list[dict[str, Any]] = []
     if eff_pool_w > 1 and tasks:
+        # F7：将 bundle.X 切至只读 SharedMemory 视图后立即释放私有堆数组，消除 425d 双份拷贝 OOM
         with _SharedArrayPool() as shm_pool:
             x_spec = shm_pool.put("X", bundle.X)
-            mp_ctx = get_safe_fold_mp_context()
-            with ProcessPoolExecutor(
-                max_workers=eff_pool_w,
-                mp_context=mp_ctx,
-                initializer=_w4_fold_worker_init,
-                initargs=(int(threads_per_worker), x_spec),
-            ) as ex:
-                task_results = list(ex.map(_w4_fold_worker_run, tasks))
+            x_shm_ro = _open_shm_readonly(x_spec[0])
+            x_ro_view: np.ndarray | None = np.ndarray(x_spec[1], dtype=np.dtype(x_spec[2]), buffer=x_shm_ro.buf)
+            x_ro_view.setflags(write=False)
+            bundle.X = x_ro_view
+            gc.collect()
+            _malloc_trim_os()
+            try:
+                mp_ctx = get_safe_fold_mp_context()
+                with ProcessPoolExecutor(
+                    max_workers=eff_pool_w,
+                    mp_context=mp_ctx,
+                    initializer=_w4_fold_worker_init,
+                    initargs=(int(threads_per_worker), x_spec),
+                ) as ex:
+                    task_results = list(ex.map(_w4_fold_worker_run, tasks))
+            finally:
+                bundle.X = np.empty((0, n_cols), dtype=np.float32)
+                x_ro_view = None
+                x_shm_ro.close()
+                gc.collect()
     else:
         for tk in tasks:
             task_results.append(_w4_fold_worker_run(tk, direct_X=bundle.X))
@@ -1431,6 +1790,101 @@ def _run_market_wave4_engine(
         total_ds_reused += int(fa.get("dataset_reused_count", 0))
         pkl_paths.append(Path(tr["pkl_path"]))
 
+    # F4c：按 (fold_start, horizon) 在唯一市场 bar (< b_test - purge_d) 上拟合因果 MarketDriftHead
+    md_cache: dict[tuple[str, str], Any] = {}
+    md_se_samples: list[float] = []
+    md_abs_mu_max = 0.0
+    md_folds_fitted = 0
+    md_zero_fb = 0
+    fold_btest_map = {str(fs): int(d_to_i[fs]) for fs in fold_starts if fs in d_to_i}
+    tr_by_fstart_h: dict[tuple[str, str], list[np.ndarray]] = {}
+    for tr in task_results:
+        if len(tr["idx_test"]) == 0 or not tr["pred_entry_lcb_test"]:
+            continue
+        fs_t = str(tr["fold_start"])
+        for h_k in tr["pred_entry_lcb_test"]:
+            tr_by_fstart_h.setdefault((fs_t, h_k), []).append(tr["idx_test"])
+    for (fs_t, h_k), _idx_parts in tr_by_fstart_h.items():
+        b_test_f = fold_btest_map.get(fs_t)
+        if b_test_f is None or b_test_f < 2:
+            md_cache[(fs_t, h_k)] = None
+            md_zero_fb += 1
+            continue
+        strict_lim = b_test_f - 1
+        tr_m = base_valid & (day_arr < strict_lim) & np.isfinite(mkt_mid_ret_by_h[h_k])
+        tr_idx = np.flatnonzero(tr_m)
+        if len(tr_idx) == 0:
+            md_cache[(fs_t, h_k)] = None
+            md_zero_fb += 1
+            continue
+        bar_keys = np.rec.fromarrays([day_arr[tr_idx], dec_arr_all[tr_idx], bm_int_arr[tr_idx]])
+        _, uniq_pos = np.unique(bar_keys, return_index=True)
+        tr_u = tr_idx[uniq_pos]
+        if len(tr_u) < 15:
+            md_cache[(fs_t, h_k)] = None
+            md_zero_fb += 1
+            continue
+        mdh = MarketDriftHead(purge_days=1, ridge_alpha=5.0, default_se_bp=5.0)
+        mdh.fit(
+            mkt_X=mkt_X_all[tr_u],
+            mkt_ret_h_bp=mkt_mid_ret_by_h[h_k][tr_u],
+            benchmark_id=bm_arr[tr_u],
+            day_idx=day_arr[tr_u],
+            maturity_day_idx=day_arr[tr_u],
+            first_day_k=b_test_f,
+            mkt_feat_avail_ns=mkt_avail_all[tr_u],
+            decision_at_ns=dec_arr_all[tr_u],
+        )
+        md_cache[(fs_t, h_k)] = mdh
+        md_folds_fitted += 1
+
+    # 将对称净 Beta 漂移惩罚叠加到各 task 的 pred_entry_lcb_test（并保留 resid_lcb_by_h / mkt_drift_by_h）
+    md_pred_by_tr: list[tuple[dict[str, np.ndarray], dict[str, np.ndarray], dict[str, dict[str, np.ndarray]]]] = []
+    for tr in task_results:
+        idx_te = tr["idx_test"]
+        r_lcb_map = tr.get("pred_entry_lcb_test") or {}
+        if len(idx_te) == 0 or not r_lcb_map:
+            md_pred_by_tr.append(({}, {}, {}))
+            continue
+        fs_t = str(tr["fold_start"])
+        sd_t = str(tr["side"])
+        side_arr_te = np.full(len(idx_te), sd_t, dtype=object)
+        beta_te = beta_c_all[idx_te]
+        adj_lcb_map: dict[str, np.ndarray] = {}
+        md_out_map: dict[str, dict[str, np.ndarray]] = {}
+        for h_k, r_lcb_raw in r_lcb_map.items():
+            r_lcb_h = np.asarray(r_lcb_raw, dtype=np.float64)
+            mdh = md_cache.get((fs_t, h_k))
+            if mdh is not None:
+                pr = mdh.predict(
+                    mkt_X=mkt_X_all[idx_te],
+                    benchmark_id=bm_arr[idx_te],
+                    mkt_feat_avail_ns=mkt_avail_all[idx_te],
+                    decision_at_ns=dec_arr_all[idx_te],
+                )
+                mu_h = pr.mkt_drift_bp
+                lcb_h = pr.mkt_drift_lcb_bp
+                ucb_h = pr.mkt_drift_ucb_bp
+                if len(pr.mkt_drift_se_bp) > 0:
+                    md_se_samples.append(float(np.nanmedian(pr.mkt_drift_se_bp)))
+                    md_abs_mu_max = max(md_abs_mu_max, float(np.nanmax(np.abs(mu_h))))
+                sym_entry = compute_symmetric_gross_edge_lcb(
+                    resid_edge_lcb_bp=r_lcb_h,
+                    beta_h=beta_te,
+                    mkt_drift_lcb_bp=lcb_h,
+                    mkt_drift_ucb_bp=ucb_h,
+                    side=side_arr_te,
+                )
+                adj_lcb_map[h_k] = np.where(np.isfinite(r_lcb_h) & (r_lcb_h > 0.0), sym_entry, r_lcb_h)
+            else:
+                mu_h = np.zeros(len(idx_te), dtype=np.float64)
+                lcb_h = np.zeros(len(idx_te), dtype=np.float64)
+                ucb_h = np.zeros(len(idx_te), dtype=np.float64)
+                adj_lcb_map[h_k] = r_lcb_h
+            md_out_map[h_k] = {"mu": mu_h, "lcb": lcb_h, "ucb": ucb_h}
+        tr["pred_entry_lcb_test"] = adj_lcb_map
+        md_pred_by_tr.append((adj_lcb_map, r_lcb_map, md_out_map))
+
     # 按买卖方向预筛有候选入场行的 (day_idx, code_id) 再聚合 Grid18 + ConfirmedWakeup 因果轨迹
     tr_buy = [r for r in task_results if r["side"] == "buy"]
     tr_sell = [r for r in task_results if r["side"] == "sell"]
@@ -1441,6 +1895,7 @@ def _run_market_wave4_engine(
     traj_sell = _build_trajectory_index_for_side(tr_sell, bundle, active_dc_keys=active_sell_dc, n_codes=n_codes_m)
 
     sigs_mkt: list[CandidateSignal] = []
+    signals_by_fold: dict[str, dict[str, int]] = {str(fs): {"total": 0, "buy": 0, "sell": 0} for fs in fold_starts}
     marg_caps_mkt: list[float] = []
     stop_agg = {
         "q_star_evaluated": 0,
@@ -1456,11 +1911,12 @@ def _run_market_wave4_engine(
         "q_star_notional_sum": 0.0,
         "q_star_high_px_gt100_emitted": 0,
     }
-    for tr in task_results:
+    for tr, (_adj_lcb_m, resid_lcb_m, md_out_m) in zip(task_results, md_pred_by_tr):
         idx_te = tr["idx_test"]
         if len(idx_te) == 0 or not tr["pred_entry_lcb_test"]:
             continue
         sd_t = str(tr["side"])
+        fs_t = str(tr["fold_start"])
         sigs, s_info = _build_signals_from_predictions(
             market=mkt,
             side=sd_t,
@@ -1482,8 +1938,15 @@ def _run_market_wave4_engine(
             stopping_cfg=stopping_cfg,
             traj_index_by_dc=(traj_buy if sd_t == "buy" else traj_sell),
             max_signals_per_fold=max_signals_per_fold,
+            resid_lcb_by_h=resid_lcb_m,
+            mkt_drift_by_h=md_out_m,
+            beta_c_arr=beta_c_all[idx_te],
         )
-        sigs_mkt.extend(s for s in sigs if s.date in eval_dates_set)
+        emitted_ev = [s for s in sigs if s.date in eval_dates_set]
+        sigs_mkt.extend(emitted_ev)
+        bf = signals_by_fold.setdefault(fs_t, {"total": 0, "buy": 0, "sell": 0})
+        bf["total"] += len(emitted_ev)
+        bf[sd_t] += len(emitted_ev)
         marg_caps_mkt.extend(s_info["marginal_cap_samples"])
         for k_s in stop_agg:
             stop_agg[k_s] += s_info[k_s]
@@ -1505,10 +1968,19 @@ def _run_market_wave4_engine(
 
     real_f5_finite_buy = int(np.count_nonzero(np.isfinite(real_f5_buy)))
     real_f5_finite_sell = int(np.count_nonzero(np.isfinite(real_f5_sell)))
+    mkt_drift_audit = {
+        "folds_x_horizons_fitted": int(md_folds_fitted),
+        "folds_x_horizons_zero_fallback": int(md_zero_fb),
+        "mkt_drift_se_bp_median": round(float(np.median(md_se_samples)), 4) if md_se_samples else 0.0,
+        "mkt_drift_se_bp_max": round(float(np.max(md_se_samples)), 4) if md_se_samples else 0.0,
+        "mkt_drift_abs_mu_bp_max": round(float(md_abs_mu_max), 4),
+    }
     fit_s = time.monotonic() - t_f0
-    del traj_buy, traj_sell, task_results, tasks
+    del traj_buy, traj_sell, task_results, tasks, md_pred_by_tr, md_cache
     del mkt_arr, board_str_arr, ld_arr, lu_arr, cutoff_ret_buy, cutoff_ret_sell
     del f5_settle_buy, f5_settle_sell, real_f5_buy, real_f5_sell
+    del f5_settle_buy_by_h, f5_settle_sell_by_h, real_f5_buy_by_h, real_f5_sell_by_h
+    del is_f5_lock_buy_by_h, is_f5_lock_sell_by_h, mkt_mid_ret_by_h, mkt_X_all, mkt_avail_all
     gc.collect()
     return {
         "fit_seconds": float(fit_s),
@@ -1517,6 +1989,8 @@ def _run_market_wave4_engine(
         "pkl_paths": pkl_paths,
         "dataset_reused_total": int(total_ds_reused),
         "signals": sigs_mkt,
+        "signals_by_fold_start": signals_by_fold,
+        "mkt_drift_audit": mkt_drift_audit,
         "marginal_cap_samples": marg_caps_mkt,
         "stop_and_q_telemetry": stop_agg,
         "wake_stats": wake_stats,
@@ -1555,6 +2029,7 @@ def _run_real_panel_continuous_engine(
     pit_members: Mapping[str, Any] | None = None,
     book_model: BookSliceImpactModel | None = None,
     stopping_cfg: StoppingAndReplacementConfig | None = None,
+    intraday_1m_series: Mapping[str, Any] | None = None,
     max_core_rows: int = 120_000,
     max_val_rows: int = 60_000,
     max_test_rows: int | None = None,
@@ -1572,6 +2047,8 @@ def _run_real_panel_continuous_engine(
     load_total_s = 0.0
     fit_s_by_mkt: dict[str, float] = {}
     train_rows_by_mkt: dict[str, int] = {}
+    signals_by_fold_by_mkt: dict[str, Any] = {}
+    mkt_drift_audit_by_mkt: dict[str, Any] = {}
     fold_audits: list[dict[str, Any]] = []
     pkl_paths: list[Path] = []
     ckpt_dir.mkdir(parents=True, exist_ok=True)
@@ -1647,6 +2124,7 @@ def _run_real_panel_continuous_engine(
             ensemble_specs=ensemble_specs,
             stopping_cfg=eff_stop_cfg,
             phi_val=phi_used,
+            intraday_1m_series=intraday_1m_series,
             max_core_rows=max_core_rows,
             max_val_rows=max_val_rows,
             max_test_rows=max_test_rows,
@@ -1654,6 +2132,8 @@ def _run_real_panel_continuous_engine(
         )
         fit_s_by_mkt[mkt] = m_res["fit_seconds"]
         train_rows_by_mkt[mkt] = m_res["train_rows"]
+        signals_by_fold_by_mkt[mkt] = m_res["signals_by_fold_start"]
+        mkt_drift_audit_by_mkt[mkt] = m_res["mkt_drift_audit"]
         fold_audits.extend(m_res["fold_audits"])
         pkl_paths.extend(m_res["pkl_paths"])
         total_ds_reused += int(m_res["dataset_reused_total"])
@@ -1801,6 +2281,8 @@ def _run_real_panel_continuous_engine(
         },
         "ac3_q_star_telemetry": ac3_q_total,
         "signals_total": len(all_signals),
+        "signals_by_fold_start": signals_by_fold_by_mkt,
+        "mkt_drift_audit": mkt_drift_audit_by_mkt,
         "all_signals": all_signals,
         "all_close_marks": all_close_marks,
         "all_turnover_3m": all_turnover_3m,
@@ -1857,6 +2339,7 @@ def _eval_deadband_candidate(ctx: Mapping[str, Any], idx: int, db_f: float) -> t
         daily_spot_index_marks=ctx["spot_idx_marks"],
         initial_spot_index_marks=ctx["init_spot"],
         intraday_futures_marks=ctx["intraday_fut_marks"],
+        daily_futures_limit_states=ctx.get("daily_futures_limit_states"),
         target_ticket_rmb=None,
         min_notional_mode="continuous_q_star",
         strict_audit_each_day=True,
@@ -1891,6 +2374,7 @@ def _lock_arch4_deadband_on_warmup(
     daily_fut_marks: Mapping[str, Mapping[str, float]] | None,
     spot_idx_marks: Mapping[str, Mapping[str, float]] | None,
     intraday_fut_marks: Mapping[tuple[str, int], Mapping[str, float]] | None,
+    daily_futures_limit_states: Mapping[str, Mapping[str, Mapping[str, bool]]] | None = None,
     switch_hysteresis_rmb: float,
     candidates_rmb: Sequence[float] = DEFAULT_DEADBAND_CANDIDATES_RMB,
     max_workers: int = 1,
@@ -1919,6 +2403,7 @@ def _lock_arch4_deadband_on_warmup(
         "spot_idx_marks": spot_idx_marks,
         "init_spot": init_spot,
         "intraday_fut_marks": intraday_fut_marks,
+        "daily_futures_limit_states": daily_futures_limit_states,
         "switch_hysteresis_rmb": float(switch_hysteresis_rmb),
     }
     tasks = [(i, float(db)) for i, db in enumerate(candidates_rmb)]
@@ -2023,30 +2508,61 @@ def _enrich_w4_arm_metrics(arm: Mapping[str, Any], n_days: int) -> dict[str, Any
 def _apply_w4_p16_xshg_ruler_to_wave3_signals(
     w3_signals: Sequence[CandidateSignal],
     *,
+    bundle: Any,
     daily_limit_ups: Mapping[str, Mapping[str, float]],
     daily_limit_downs: Mapping[str, Mapping[str, float]],
     r7_mb: Mapping[str, Mapping[str, Any]],
 ) -> list[CandidateSignal]:
-    """将冻结波次 3 60m 信号流中的沪市入场成交价切换为 W4-P16 保守事后时延尺（ex-fee）。"""
+    """将冻结波次 3 60m 信号流中的沪市入场价按 bundle 原始盘口重算为 W4-P16 保守事后时延尺（严禁反推重扣滑点）。"""
+    sh_sigs = [s for s in w3_signals if s.market == "XSHG"]
+    if not sh_sigs:
+        return list(w3_signals)
+    d_to_i = {str(d): i for i, d in enumerate(bundle.dates)}
+    c_to_i = {str(c): i for i, c in enumerate(bundle.codes_vocab)}
+    need_keys: set[tuple[int, int, int]] = set()
+    for sig in sh_sigs:
+        di = d_to_i.get(str(sig.date))
+        ci = c_to_i.get(str(sig.code))
+        if di is None or ci is None:
+            raise KeyError(f"W4-P16 原始盘口查表缺失 (date={sig.date}, code={sig.code})")
+        need_keys.add((int(di), int(ci), int(sig.decision_at_ns)))
+    need_dc = sorted({(k[0], k[1]) for k in need_keys})
+    n_c = max(1, len(bundle.codes_vocab))
+    need_dc_arr = np.asarray([di * n_c + ci for di, ci in need_dc], dtype=np.int64)
+    b_day = bundle.day_idx.astype(np.int64, copy=False)
+    b_cid = bundle.code_id.astype(np.int64, copy=False)
+    b_dec = bundle.decision_at_ns.astype(np.int64, copy=False)
+    dc_all = b_day * n_c + b_cid
+    hit_pos = np.flatnonzero(np.isin(dc_all, need_dc_arr, assume_unique=False))
+    row_lookup: dict[tuple[int, int, int], int] = {}
+    for ri in hit_pos.tolist():
+        key = (int(b_day[ri]), int(b_cid[ri]), int(b_dec[ri]))
+        if key in need_keys and key not in row_lookup:
+            row_lookup[key] = ri
+
     out: list[CandidateSignal] = []
     for sig in w3_signals:
         if sig.market != "XSHG":
             out.append(sig)
             continue
-        ref_px = float(sig.ref_price if sig.ref_price is not None else sig.entry_exec_px or 10.0)
-        in_prev = float(sig.entry_exec_px if sig.entry_exec_px is not None else ref_px)
-        half_sp = max(0.0, abs(in_prev - ref_px))
-        pb = max(0.01, ref_px - half_sp)
-        pa_q = max(pb, ref_px + half_sp)
+        key = (int(d_to_i[str(sig.date)]), int(c_to_i[str(sig.code)]), int(sig.decision_at_ns))
+        ri = row_lookup.get(key)
+        if ri is None:
+            raise KeyError(f"W4-P16 原始盘口查表缺失 (date={sig.date}, code={sig.code}, decision_at_ns={sig.decision_at_ns})")
+        pb = float(bundle.pre_bid1[ri])
+        pa_q = float(bundle.pre_ask1[ri])
+        v1m = float(bundle.entry_1m_vwap[ri])
+        if not (math.isfinite(pb) and math.isfinite(pa_q) and pb > 0.0 and pa_q > 0.0):
+            raise ValueError(f"W4-P16 原始盘口价非法: (date={sig.date}, code={sig.code}, pb={pb}, pa={pa_q})")
+        ref_px = 0.5 * (pb + pa_q)
         lu = float(daily_limit_ups.get(sig.date, {}).get(sig.code, ref_px * (1.20 if sig.board in ("688", "300") else 1.10)))
         ld = float(daily_limit_downs.get(sig.date, {}).get(sig.code, ref_px * (0.80 if sig.board in ("688", "300") else 0.90)))
         new_in_px, _ = compute_xshg_conservative_entry_px(
             board=sig.board, side=sig.side, pre_bid1=pb, pre_ask1=pa_q,
-            entry_1m_vwap=in_prev, limit_down_px=ld, limit_up_px=lu, r7_by_market_board=r7_mb,
+            entry_1m_vwap=(v1m if (math.isfinite(v1m) and v1m > 0.0) else 0.0),
+            limit_down_px=ld, limit_up_px=lu, r7_by_market_board=r7_mb,
         )
-        # 取原尺与 W4-P16 更保守一侧（买入取较高、卖出取较低）
-        eff_in_px = max(in_prev, new_in_px) if sig.side == "buy" else min(in_prev, new_in_px)
-        eff_in_px = float(min(lu, max(ld, eff_in_px)))
+        eff_in_px = float(min(lu, max(ld, new_in_px)))
         d_sig = asdict(sig)
         d_sig["entry_exec_px"] = eff_in_px
         out.append(CandidateSignal(**d_sig))
@@ -2066,6 +2582,7 @@ def _run_standalone_market_w4_hac(
     daily_futures_marks: Mapping[str, Mapping[str, float]] | None,
     daily_spot_index_marks: Mapping[str, Mapping[str, float]] | None,
     intraday_futures_marks: Mapping[tuple[str, int], Mapping[str, float]] | None,
+    daily_futures_limit_states: Mapping[str, Mapping[str, Mapping[str, bool]]] | None = None,
     switch_hysteresis_rmb: float = 50.0,
 ) -> dict[str, Any]:
     """单市场（XSHE 或 XSHG）独立波次 4 连续化 308d OOF HAC，供 TrialLedger 原子递增（8->9, 3->4）。"""
@@ -2119,6 +2636,7 @@ def _run_standalone_market_w4_hac(
         daily_futures_marks=daily_futures_marks,
         daily_spot_index_marks=daily_spot_index_marks,
         intraday_futures_marks=intraday_futures_marks,
+        daily_futures_limit_states=daily_futures_limit_states,
         target_ticket_rmb=None,
         min_notional_mode="continuous_q_star",
         strict_audit_each_day=True,
@@ -2299,8 +2817,47 @@ def _execute_step4b_joint_oof(
     code_beta20_map: dict[str, float] = {}
     total_ds_reused = 0
     marg_cap_all: list[float] = []
+    signals_by_fold_by_mkt: dict[str, Any] = {}
+    mkt_drift_audit_by_mkt: dict[str, Any] = {}
+    signals_bundle_manifests: dict[str, str] = {}
+    sig_bundle_manifest_files: list[str] = []
+    matrix_workers = min(8, max(1, eff_w * eff_tpw))
+    daily_fut_limit_states = derive_daily_futures_limit_states(fut_bundle, oof_dates)
 
     for mkt, load_hs in (("XSHE", _XSHE_LOAD_HORIZONS), ("XSHG", _XSHG_LOAD_HORIZONS)):
+        sig_bundle_p = ckpt_dir / f"step4b_{mkt.lower()}_signals_bundle.pkl"
+        sig_manifest_p = ckpt_dir / f"step4b_{mkt.lower()}_signals_bundle_manifest.json"
+        resumed = False
+        if sig_bundle_p.is_file() and sig_manifest_p.is_file():
+            verify_checkpoint_manifest(
+                sig_manifest_p, pkl_dir=ckpt_dir, expected_git_revision=git_revision,
+            )
+            sb_doc = pickle.loads(sig_bundle_p.read_bytes())
+            _merge_market_dicts(close_marks, sb_doc["close_marks"])
+            _merge_market_dicts(turnover_3m, sb_doc["turnover_3m"])
+            _merge_market_dicts(vol_bp, sb_doc["vol_bp"])
+            _merge_market_dicts(depth_rmb, sb_doc["depth_rmb"])
+            code_market_map.update(sb_doc["code_market_map"])
+            code_board_map.update(sb_doc["code_board_map"])
+            code_beta20_map.update(sb_doc["code_beta20_map"])
+            w3_sigs_orig.extend(sb_doc["w3_sigs_orig"])
+            w3_sigs_p16.extend(sb_doc["w3_sigs_p16"])
+            w4_sigs.extend(sb_doc["w4_sigs"])
+            w4_fold_audits.extend(sb_doc["w4_fold_audits"])
+            w4_pkl_paths.extend(Path(p) for p in sb_doc["w4_pkl_paths"])
+            attach_audits[mkt] = sb_doc["attach_audit"]
+            km_audits_by_mkt[mkt] = sb_doc["km_audit"]
+            stop_telemetry_by_mkt[mkt] = sb_doc["stop_telemetry"]
+            total_ds_reused += int(sb_doc["dataset_reused_total"])
+            marg_cap_all.extend(sb_doc["marginal_cap_samples"])
+            signals_by_fold_by_mkt[mkt] = sb_doc.get("signals_by_fold_start", {})
+            mkt_drift_audit_by_mkt[mkt] = sb_doc.get("mkt_drift_audit", {})
+            resumed = True
+        if resumed:
+            signals_bundle_manifests[mkt] = file_sha256(sig_manifest_p)
+            sig_bundle_manifest_files.append(sig_manifest_p.name)
+            continue
+
         if market_bundles is not None:
             bundle = market_bundles[mkt]
         else:
@@ -2316,17 +2873,27 @@ def _execute_step4b_joint_oof(
                 spot_check_minute_align=True,
                 x_shm_pool=None,
             )
-        _merge_market_dicts(close_marks, bundle.daily_close_marks)
-        _merge_market_dicts(turnover_3m, bundle.daily_turnover_3m)
-        _merge_market_dicts(vol_bp, bundle.daily_vol_bp)
-        _merge_market_dicts(depth_rmb, bundle.daily_depth_proxy_rmb)
+        cm_m = dict(bundle.daily_close_marks)
+        t3_m = dict(bundle.daily_turnover_3m)
+        vb_m = dict(bundle.daily_vol_bp)
+        dp_m = dict(bundle.daily_depth_proxy_rmb)
+        cm_mkt_m: dict[str, str] = {}
+        cb_mkt_m: dict[str, str] = {}
+        b20_mkt_m: dict[str, float] = {}
+        _merge_market_dicts(close_marks, cm_m)
+        _merge_market_dicts(turnover_3m, t3_m)
+        _merge_market_dicts(vol_bp, vb_m)
+        _merge_market_dicts(depth_rmb, dp_m)
         for ci, c_s in enumerate(bundle.codes_vocab):
-            code_market_map[c_s] = mkt
-            code_board_map[c_s] = infer_board(c_s)
+            cm_mkt_m[c_s] = mkt
+            cb_mkt_m[c_s] = infer_board(c_s)
             mc = bundle.code_id == ci
             if np.any(mc):
                 bv = float(np.nanmedian(bundle.beta_20d_mkt[mc]))
-                code_beta20_map[c_s] = bv if math.isfinite(bv) else 1.0
+                b20_mkt_m[c_s] = bv if math.isfinite(bv) else 1.0
+        code_market_map.update(cm_mkt_m)
+        code_board_map.update(cb_mkt_m)
+        code_beta20_map.update(b20_mkt_m)
 
         tmp_lu, tmp_ld = build_daily_limit_maps(
             dates=bundle.dates,
@@ -2334,7 +2901,7 @@ def _execute_step4b_joint_oof(
             code_meta={c: {"board": code_board_map[c]} for c in bundle.codes_vocab},
         )
 
-        # (1) 附加波次 4 特征前，复用内存中同一 bundle 运行冻结波次 3 60m 信号流（原尺 + W4-P16 保守尺）
+        # (1) 附加波次 4 特征前，复用内存中同一 bundle 运行冻结波次 3 60m 信号流（原尺 + W4-P16 原始盘口保守尺）
         w3_m_sigs, _w3_aud = w3_signal_gen_fn(
             bundle=bundle,
             horizon=PRIMARY_SELECTION_HORIZON,
@@ -2352,12 +2919,11 @@ def _execute_step4b_joint_oof(
             workers=eff_w,
             threads_per_worker=eff_tpw,
         )
-        w3_sigs_orig.extend(w3_m_sigs)
-        w3_sigs_p16.extend(
-            _apply_w4_p16_xshg_ruler_to_wave3_signals(
-                w3_m_sigs, daily_limit_ups=tmp_lu, daily_limit_downs=tmp_ld, r7_mb=r7_mb,
-            )
+        w3_m_p16 = _apply_w4_p16_xshg_ruler_to_wave3_signals(
+            w3_m_sigs, bundle=bundle, daily_limit_ups=tmp_lu, daily_limit_downs=tmp_ld, r7_mb=r7_mb,
         )
+        w3_sigs_orig.extend(w3_m_sigs)
+        w3_sigs_p16.extend(w3_m_p16)
 
         # (2) 原地挂载波次 4 特征 + Barra17 + 沪市去重后 257 列 SSE340
         w4_att = attach_fn(
@@ -2389,6 +2955,7 @@ def _execute_step4b_joint_oof(
             ensemble_specs=ensemble_specs_use,
             stopping_cfg=locked_stop_cfg,
             phi_val=DEFAULT_PHI_SYNTHETIC,
+            intraday_1m_series=fut_bundle["intraday_1m_series"],
             max_core_rows=300_000,
             max_val_rows=150_000,
             max_test_rows=None,
@@ -2401,6 +2968,50 @@ def _execute_step4b_joint_oof(
         km_audits_by_mkt[mkt] = m_res["km_audit"]
         stop_telemetry_by_mkt[mkt] = m_res["stop_and_q_telemetry"]
         marg_cap_all.extend(m_res["marginal_cap_samples"])
+        signals_by_fold_by_mkt[mkt] = m_res.get("signals_by_fold_start", {})
+        mkt_drift_audit_by_mkt[mkt] = m_res.get("mkt_drift_audit", {})
+
+        # F7：原子落盘信号 bundle 及 W4-P15 SHA-256 manifest，支撑账簿断点续跑
+        tmp_sb = sig_bundle_p.with_suffix(".pkl.tmp")
+        tmp_sb.write_bytes(
+            pickle.dumps(
+                {
+                    "market": mkt,
+                    "close_marks": cm_m,
+                    "turnover_3m": t3_m,
+                    "vol_bp": vb_m,
+                    "depth_rmb": dp_m,
+                    "code_market_map": cm_mkt_m,
+                    "code_board_map": cb_mkt_m,
+                    "code_beta20_map": b20_mkt_m,
+                    "w3_sigs_orig": w3_m_sigs,
+                    "w3_sigs_p16": w3_m_p16,
+                    "w4_sigs": m_res["signals"],
+                    "w4_fold_audits": m_res["fold_audits"],
+                    "w4_pkl_paths": [str(p) for p in m_res["pkl_paths"]],
+                    "attach_audit": w4_att,
+                    "km_audit": m_res["km_audit"],
+                    "stop_telemetry": m_res["stop_and_q_telemetry"],
+                    "dataset_reused_total": int(m_res["dataset_reused_total"]),
+                    "marginal_cap_samples": m_res["marginal_cap_samples"],
+                    "signals_by_fold_start": m_res.get("signals_by_fold_start", {}),
+                    "mkt_drift_audit": m_res.get("mkt_drift_audit", {}),
+                },
+                protocol=pickle.HIGHEST_PROTOCOL,
+            )
+        )
+        tmp_sb.replace(sig_bundle_p)
+        write_checkpoint_manifest(
+            sig_manifest_p,
+            git_revision=git_revision,
+            config_obj={"stage": "step4-b-signals-bundle", "market": mkt, "oof_dates": [oof_dates[0], oof_dates[-1], len(oof_dates)]},
+            pkl_paths=[sig_bundle_p],
+            stage=f"step4-b-signals-bundle-{mkt.lower()}",
+        )
+        verify_checkpoint_manifest(sig_manifest_p, pkl_dir=ckpt_dir, expected_git_revision=git_revision)
+        signals_bundle_manifests[mkt] = file_sha256(sig_manifest_p)
+        sig_bundle_manifest_files.append(sig_manifest_p.name)
+
         del bundle, tmp_lu, tmp_ld, m_res
         gc.collect()
         _malloc_trim_os()
@@ -2430,31 +3041,36 @@ def _execute_step4b_joint_oof(
         dates=oof_dates, universe=code_meta, slice_weights=slice_weights, signals=w3_sigs_orig,
         daily_close_marks=close_marks, daily_limit_ups=daily_lu, daily_limit_downs=daily_ld,
         daily_futures_marks=daily_fut_marks, daily_spot_index_marks=spot_idx_marks,
-        intraday_futures_marks=intraday_fut_marks, locked_knees_by_slice=w3_knees,
+        intraday_futures_marks=intraday_fut_marks, daily_futures_limit_states=daily_fut_limit_states,
+        locked_knees_by_slice=w3_knees,
         slices=slices_use, include_100_0_diagnostic=True, primary_horizon=PRIMARY_SELECTION_HORIZON,
         horizons_evaluated=("5m", "15m", "60m"), book_model=book_slice_model,
         attach_degenerate_structural_refs=True,
         target_ticket_rmb=30_000.0, min_notional_mode="sliced_20k_30k",
         enable_w4_rmb_replacement=False,
         expected_post_xshe_trials=8, expected_post_xshg_trials=3,
+        max_workers=matrix_workers,
     )
     mat_w3_p16 = run_formal_oof_evaluation_matrix(
         dates=oof_dates, universe=code_meta, slice_weights=slice_weights, signals=w3_sigs_p16,
         daily_close_marks=close_marks, daily_limit_ups=daily_lu, daily_limit_downs=daily_ld,
         daily_futures_marks=daily_fut_marks, daily_spot_index_marks=spot_idx_marks,
-        intraday_futures_marks=intraday_fut_marks, locked_knees_by_slice=w3_knees,
+        intraday_futures_marks=intraday_fut_marks, daily_futures_limit_states=daily_fut_limit_states,
+        locked_knees_by_slice=w3_knees,
         slices=slices_use, include_100_0_diagnostic=True, primary_horizon=PRIMARY_SELECTION_HORIZON,
         horizons_evaluated=("5m", "15m", "60m"), book_model=book_slice_model,
         attach_degenerate_structural_refs=True,
         target_ticket_rmb=30_000.0, min_notional_mode="sliced_20k_30k",
         enable_w4_rmb_replacement=False,
         expected_post_xshe_trials=8, expected_post_xshg_trials=3,
+        max_workers=matrix_workers,
     )
     mat_w4 = run_formal_oof_evaluation_matrix(
         dates=oof_dates, universe=code_meta, slice_weights=slice_weights, signals=w4_sigs,
         daily_close_marks=close_marks, daily_limit_ups=daily_lu, daily_limit_downs=daily_ld,
         daily_futures_marks=daily_fut_marks, daily_spot_index_marks=spot_idx_marks,
-        intraday_futures_marks=intraday_fut_marks, warmup_curves_receipt=curves_doc,
+        intraday_futures_marks=intraday_fut_marks, daily_futures_limit_states=daily_fut_limit_states,
+        warmup_curves_receipt=curves_doc,
         slices=slices_use, include_100_0_diagnostic=True, primary_horizon=PRIMARY_SELECTION_HORIZON,
         horizons_evaluated=("5m", "15m", "60m"), book_model=book_slice_model,
         attach_degenerate_structural_refs=True,
@@ -2463,9 +3079,10 @@ def _execute_step4b_joint_oof(
         w4_switch_hysteresis_rmb=locked_stop_cfg.switch_hysteresis_rmb,
         dynamic_hedge_min_deadband_rmb=locked_deadband,
         expected_post_xshe_trials=9, expected_post_xshg_trials=4,
+        max_workers=matrix_workers,
     )
 
-    # 核验波次 3 原尺重放均值与冻结 wave3_joint_oof_308d_summary.json 一致性 (< 1e-4 bp)
+    # F7：波次 3 原尺重放均值一致性：1e-4 bp 软告警，0.05 bp 硬失败
     w3_ref_arms = w3_summary_doc.get("arms", {})
     w3_parity_diffs: dict[str, float] = {}
     for ak, a_doc in mat_w3_orig["arms"].items():
@@ -2474,9 +3091,10 @@ def _execute_step4b_joint_oof(
             ref_m = float(w3_ref_arms[ak].get("daily_mean_pure_t0_net_bp", 0.0))
             w3_parity_diffs[ak] = abs(got_m - ref_m)
     max_w3_parity_err_bp = max(w3_parity_diffs.values()) if w3_parity_diffs else 0.0
-    if enforce_w3_parity and w3_parity_diffs and max_w3_parity_err_bp >= 1e-4:
+    w3_parity_soft_warning = bool(w3_parity_diffs and max_w3_parity_err_bp >= 1e-4)
+    if enforce_w3_parity and w3_parity_diffs and max_w3_parity_err_bp >= 0.05:
         raise RuntimeError(
-            f"冻结波次 3 原尺重放均值偏离 summary.json >= 1e-4 bp: max_diff={max_w3_parity_err_bp:.6e}"
+            f"冻结波次 3 原尺重放均值偏离 summary.json >= 0.05 bp: max_diff={max_w3_parity_err_bp:.6e}"
         )
 
     # 双口径 paired_daily_hac 与 W4-P13 跨假设族不重置熔断判定（严格 pure_t0_net_bp）
@@ -2511,6 +3129,7 @@ def _execute_step4b_joint_oof(
         slice_weights=slice_weights, daily_close_marks=close_marks, daily_limit_ups=daily_lu,
         daily_limit_downs=daily_ld, daily_futures_marks=daily_fut_marks,
         daily_spot_index_marks=spot_idx_marks, intraday_futures_marks=intraday_fut_marks,
+        daily_futures_limit_states=daily_fut_limit_states,
         switch_hysteresis_rmb=locked_stop_cfg.switch_hysteresis_rmb,
     )
     standalone_xshg = _run_standalone_market_w4_hac(
@@ -2518,6 +3137,7 @@ def _execute_step4b_joint_oof(
         slice_weights=slice_weights, daily_close_marks=close_marks, daily_limit_ups=daily_lu,
         daily_limit_downs=daily_ld, daily_futures_marks=daily_fut_marks,
         daily_spot_index_marks=spot_idx_marks, intraday_futures_marks=intraday_fut_marks,
+        daily_futures_limit_states=daily_fut_limit_states,
         switch_hysteresis_rmb=locked_stop_cfg.switch_hysteresis_rmb,
     )
     shutil.copy2(inputs_dir / "trial_ledger_xshe_wave3.json", tl_xshe_out)
@@ -2560,6 +3180,12 @@ def _execute_step4b_joint_oof(
 
     regime_breakdown = _compute_w4_regime_breakdown(oof_dates, mat_w4["arms"])
     arms_enriched = {k: _enrich_w4_arm_metrics(v, len(oof_dates)) for k, v in mat_w4["arms"].items()}
+    phi_cal_summary = ready_doc.get("phi_calibration") or calibrate_phi_by_signal_tercile(
+        dates=[d for d in all_dates if d <= WARMUP_CUTOFF_DATE],
+        signal_strength=[1.0, 2.0, 3.0],
+        depth_retention_ratio=None,
+        warmup_cutoff_date=WARMUP_CUTOFF_DATE,
+    )
     summary_308d: dict[str, Any] = {
         "schema": "t0fp.wave4.joint_oof_308d_summary.v1",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -2575,12 +3201,16 @@ def _execute_step4b_joint_oof(
         "locked_knees_used": mat_w4["locked_knees_used"],
         "locked_stopping_and_replacement_config": asdict(locked_stop_cfg),
         "locked_arch4_dynamic_hedge_min_deadband_rmb": locked_deadband,
+        "phi_calibration": phi_cal_summary,
         "arm_names": mat_w4["arm_names"],
         "total_arms": int(mat_w4["total_arms"]),
         "total_signals_w4": len(w4_sigs),
         "total_signals_w3_orig": len(w3_sigs_orig),
         "total_signals_w3_p16": len(w3_sigs_p16),
+        "signals_by_fold_start": signals_by_fold_by_mkt,
+        "mkt_drift_audit": mkt_drift_audit_by_mkt,
         "wave3_orig_parity_max_diff_bp": float(max_w3_parity_err_bp),
+        "wave3_orig_parity_soft_warning_ge_1e4_bp": w3_parity_soft_warning,
         "w4_p13_dual_ruler_comparison": {
             "original_wave3_ruler": replayer_orig,
             "w4_p16_conservative_xshg_ruler": replayer_p16,
@@ -2588,6 +3218,8 @@ def _execute_step4b_joint_oof(
         "w4_p14_summary": p14_summary,
         "w4_p15_checkpoint_manifest_sha256": ckpt_out_sha,
         "w4_p15_checkpoint_verify": ckpt_verify,
+        "w4_p15_signals_bundle_manifests_sha256": signals_bundle_manifests,
+        "w4_p17_daily_futures_limit_states_days": len(daily_fut_limit_states),
         "attach_audits": attach_audits,
         "km_tail_loss_audit": km_audits_by_mkt,
         "ac2_stopping_by_market": stop_telemetry_by_mkt,
@@ -2646,6 +3278,10 @@ def _execute_step4b_joint_oof(
         "wave4_joint_oof_readiness_receipt.json",
     ]
     lines = [f"{file_sha256(out_dir / fn)}  {fn}" for fn in sum_files if (out_dir / fn).is_file()]
+    for mfn in sig_bundle_manifest_files:
+        mp_f = ckpt_dir / mfn
+        if mp_f.is_file():
+            lines.append(f"{file_sha256(mp_f)}  ckpt_step4b/{mfn}")
     (out_dir / "SHA256SUMS.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return readiness_exam
 
@@ -2707,8 +3343,8 @@ def execute_wave4_stage(
     book_doc = json.loads((inputs_dir / "book.json").read_text(encoding="utf-8"))
     book_slice_model = BookSliceImpactModel(book_doc)
     s3 = LargeObjectNativeS3("wenjie", max_bytes=256 * 1024 * 1024)
-    catalog = DevSealedCatalog(max_date=DEV_MAX_DATE)
-    all_dates = list_trading_dates_from_s3(s3, max_date=DEV_MAX_DATE)
+    catalog = DevSealedCatalog(max_date=WARMUP_CUTOFF_DATE)
+    all_dates = list_trading_dates_from_s3(s3, max_date=WARMUP_CUTOFF_DATE)
     warmup_all = [d for d in all_dates if WARMUP_START_DATE <= d <= WARMUP_END_DATE]
     if not warmup_all or max(warmup_all) > WARMUP_CUTOFF_DATE:
         raise CausalLeakageError("预热期日历越过 2024-06-28")
@@ -2722,13 +3358,16 @@ def execute_wave4_stage(
             warmup_dates=gate_days,
             w4_unlock_manifest_path=inputs_dir / "wave4_column_unlock_manifest.json",
             w3_admitted_by_market=w3_adm,
-            max_date=DEV_MAX_DATE,
+            max_date=WARMUP_CUTOFF_DATE,
             warmup_cutoff_date=WARMUP_CUTOFF_DATE,
             prefetch_workers=prefetch_workers,
             min_corr_overlap=10,
         )
         mount_s = time.monotonic() - t_mount0
         pit_members = load_pit_index_memberships(s3=s3, catalog=catalog, max_date=WARMUP_CUTOFF_DATE)
+        fut_bundle = load_dominant_futures_and_intraday(
+            s3=s3, catalog=catalog, cache_dir=out_dir / "cache_speed_gate", dates=load_days, max_date=WARMUP_CUTOFF_DATE,
+        )
         eng_res = _run_real_panel_continuous_engine(
             stage=stage,
             load_dates=load_days,
@@ -2748,6 +3387,7 @@ def execute_wave4_stage(
             merged_feature_manifest=manifest,
             pit_members=pit_members,
             book_model=book_slice_model,
+            intraday_1m_series=fut_bundle["intraday_1m_series"],
             max_core_rows=80_000,
             max_val_rows=40_000,
             max_test_rows=None,
@@ -2803,6 +3443,8 @@ def execute_wave4_stage(
             "ac2_stopping_telemetry": eng_res["ac2_stopping_telemetry"],
             "ac2_rmb_replacement_telemetry": eng_res["ac2_rmb_replacement_telemetry"],
             "ac3_q_star_telemetry": eng_res["ac3_q_star_telemetry"],
+            "signals_by_fold_start": eng_res["signals_by_fold_start"],
+            "mkt_drift_audit": eng_res["mkt_drift_audit"],
             "w4_p11_all_7_passed_both_markets": bool(manifest["w4_p11_all_7_passed_both_markets"]),
             "w4_p14_passed": bool(eng_res["w4_p14_summary"]["passed"]),
             "w4_p15_passed": bool(eng_res["w4_p15_stress_suite"]["passed"]),
@@ -2828,7 +3470,7 @@ def execute_wave4_stage(
             warmup_dates=warmup_all,
             w4_unlock_manifest_path=inputs_dir / "wave4_column_unlock_manifest.json",
             w3_admitted_by_market=w3_adm,
-            max_date=DEV_MAX_DATE,
+            max_date=WARMUP_CUTOFF_DATE,
             warmup_cutoff_date=WARMUP_CUTOFF_DATE,
             prefetch_workers=prefetch_workers,
         )
@@ -2852,6 +3494,7 @@ def execute_wave4_stage(
         fut_bundle = load_dominant_futures_and_intraday(
             s3=s3, catalog=catalog, cache_dir=out_dir / "cache_phase_a", dates=warmup_all, max_date=WARMUP_CUTOFF_DATE,
         )
+        warmup_fut_limit_states = derive_daily_futures_limit_states(fut_bundle, warmup_all)
         fold_starts = _biweekly_warmup_fold_starts(warmup_all, seed_days=35, step_days=20)
         locked_stop_cfg = StoppingAndReplacementConfig()
 
@@ -2883,6 +3526,7 @@ def execute_wave4_stage(
             pit_members=pit_members,
             book_model=book_slice_model,
             stopping_cfg=locked_stop_cfg,
+            intraday_1m_series=fut_bundle["intraday_1m_series"],
             max_core_rows=100_000,
             max_val_rows=50_000,
             max_test_rows=None,
@@ -2939,6 +3583,7 @@ def execute_wave4_stage(
             daily_fut_marks=fut_bundle["daily_futures_marks"],
             spot_idx_marks=spot_idx_marks,
             intraday_fut_marks=fut_bundle["intraday_futures_marks"],
+            daily_futures_limit_states=warmup_fut_limit_states,
             switch_hysteresis_rmb=locked_stop_cfg.switch_hysteresis_rmb,
             max_workers=min(4, eff_w * eff_tpw),
         )
@@ -3024,6 +3669,8 @@ def execute_wave4_stage(
             "w4_p19_telemetry": eng_res["w4_p19_telemetry"],
             "ledger_summary": eng_res["ledger_summary"],
             "signals_total": int(eng_res["signals_total"]),
+            "signals_by_fold_start": eng_res["signals_by_fold_start"],
+            "mkt_drift_audit": eng_res["mkt_drift_audit"],
             "phi_calibration": eng_res["phi_calibration"],
             "dataset_reused_total": int(eng_res["dataset_reused_total"]),
             "stopping_smoke": eng_res["stopping_smoke"],

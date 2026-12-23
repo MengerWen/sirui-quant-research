@@ -60,6 +60,9 @@ def build_dual_anchor_horizon_targets(
     fee_bp: float = FEE_BP,
     split_name: str = "D_core",
     km_prior: Any | None = None,
+    beta_20d_mkt: np.ndarray | None = None,
+    mkt_mid_ret_bp_by_horizon: Mapping[str, np.ndarray] | None = None,
+    km_prior_by_horizon: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """构建双锚点 7 期限训练标签（entry 扫单锚点 + cont_mid 无沉没成本延续锚点 + hazard 封板风险率）。
 
@@ -151,6 +154,13 @@ def build_dual_anchor_horizon_targets(
     available_mask: dict[str, bool] = {}
     km_audits: dict[str, Any] = {}
     censored_masks: dict[str, np.ndarray] = {}
+    km_prior_by_h: dict[str, Any] = {}
+
+    beta_c: np.ndarray | None = None
+    if beta_20d_mkt is not None:
+        beta_raw = np.asarray(beta_20d_mkt, dtype=np.float64)
+        beta_c = np.clip(np.where(np.isfinite(beta_raw), beta_raw, 1.0), 0.2, 2.5)
+    sign_s = 1.0 if side == "buy" else -1.0
 
     for h in WAVE4_HORIZONS:
         src = str(horizon_source_types.get(h, "unavailable")).strip().lower()
@@ -191,30 +201,79 @@ def build_dual_anchor_horizon_targets(
             np.divide(mid_h, mid_t, out=raw_cont, where=ok_c)
             raw_cont = np.where(ok_c, (1.0 - raw_cont) * 1e4, np.nan)
 
+        if beta_c is not None and mkt_mid_ret_bp_by_horizon is not None and h in mkt_mid_ret_bp_by_horizon:
+            mkt_h = np.asarray(mkt_mid_ret_bp_by_horizon[h], dtype=np.float64)
+            mkt_h_safe = np.where(np.isfinite(mkt_h), mkt_h, 0.0)
+            raw_entry = raw_entry - sign_s * beta_c * mkt_h_safe
+            raw_cont = raw_cont - sign_s * beta_c * mkt_h_safe
+
+        # 按期限 h 独立计算或复用 F5 结算日与 KM 右截尾先验，严防跨期限泄漏
+        if "f5_settle_day_idx" in hd:
+            f5_s_h = np.asarray(hd["f5_settle_day_idx"], dtype=np.int64)
+            real_f5_h = (
+                np.asarray(hd["realized_f5_ret_bp"], dtype=np.float64)
+                if "realized_f5_ret_bp" in hd
+                else realized_f5_ret_bp
+            )
+            lck_eff_h = lck_h
+            ext_p_h = km_prior_by_horizon.get(h) if km_prior_by_horizon is not None else None
+            if ext_p_h is None:
+                eff_prior_h = fit_stratified_km_f5_tail_prior(
+                    day_idx=day_idx,
+                    f5_settle_day_idx=f5_s_h,
+                    is_f5_locked=lck_eff_h,
+                    cutoff_limit_ret_bp=cutoff_limit_ret_bp,
+                    realized_f5_ret_bp=real_f5_h,
+                    markets=markets,
+                    boards=boards,
+                    boundary_day_idx=boundary_day_idx,
+                    purge_days=purge_days,
+                    side=side,
+                )
+            elif int(ext_p_h.boundary_day_idx) < int(boundary_day_idx):
+                eff_prior_h = StratifiedKMF5Prior(
+                    boundary_day_idx=int(boundary_day_idx),
+                    purge_days=int(purge_days),
+                    strict_mature_limit_day_idx=int(boundary_day_idx) - int(purge_days),
+                    side=ext_p_h.side,
+                    prior_by_stratum_bp=dict(ext_p_h.prior_by_stratum_bp),
+                    counts_by_stratum=dict(ext_p_h.counts_by_stratum),
+                    global_fallback_bp=float(ext_p_h.global_fallback_bp),
+                    default_board_prior_bp=dict(ext_p_h.default_board_prior_bp),
+                )
+            else:
+                eff_prior_h = ext_p_h
+        else:
+            f5_s_h = f5_settle_day_idx
+            lck_eff_h = is_f5_locked | lck_h
+            eff_prior_h = eff_prior
+
+        km_prior_by_h[h] = eff_prior_h
+
         # W4-P10：对 D_core 与 D_val 均执行 KM 右截尾（零删行、不读取越界重开价）
         y_ent_c, cm_e, ka_e = censor_immature_f5_targets(
             raw_target_bp=raw_entry,
             cutoff_limit_ret_bp=cutoff_limit_ret_bp,
             day_idx=day_idx,
-            f5_settle_day_idx=f5_settle_day_idx,
-            is_f5_locked=is_f5_locked | lck_h,
+            f5_settle_day_idx=f5_s_h,
+            is_f5_locked=lck_eff_h,
             markets=markets,
             boards=boards,
-            prior=eff_prior,
+            prior=eff_prior_h,
             split_name=f"{split_name}.entry.{h}",
         )
         y_cnt_c, _, _ = censor_immature_f5_targets(
             raw_target_bp=raw_cont,
             cutoff_limit_ret_bp=cutoff_limit_ret_bp,
             day_idx=day_idx,
-            f5_settle_day_idx=f5_settle_day_idx,
-            is_f5_locked=is_f5_locked | lck_h,
+            f5_settle_day_idx=f5_s_h,
+            is_f5_locked=lck_eff_h,
             markets=markets,
             boards=boards,
-            prior=eff_prior,
+            prior=eff_prior_h,
             split_name=f"{split_name}.cont_mid.{h}",
         )
-        haz = (lck_h | np.asarray(is_f5_locked, dtype=bool)).astype(np.float64)
+        haz = lck_eff_h.astype(np.float64)
         valid_h = np.isfinite(y_ent_c) & np.isfinite(y_cnt_c)
         available_mask[h] = bool(np.any(valid_h))
         entry_targets[h] = y_ent_c
@@ -233,8 +292,10 @@ def build_dual_anchor_horizon_targets(
         "hazard_targets": hazard_targets,
         "available_horizon_mask": available_mask,
         "km_prior": eff_prior,
+        "km_prior_by_horizon": km_prior_by_h,
         "km_audits": km_audits,
         "censored_masks": censored_masks,
+        "beta_neutralized": bool(beta_c is not None and mkt_mid_ret_bp_by_horizon is not None),
     }
 
 
@@ -291,12 +352,6 @@ def calibrate_post_selection_horizon_d_val(
     score_star = np.where(has_any_pred, pred_mat[row_idx_all, best_h_col], np.nan)
     y_star = np.where(has_any_pred, true_mat[row_idx_all, best_h_col], np.nan)
 
-    sel_arr = (
-        np.asarray(selected_horizon_per_row, dtype=object)
-        if selected_horizon_per_row is not None
-        else np.array([avail_hs[int(k)] if has_any_pred[i] else "" for i, k in enumerate(best_h_col)], dtype=object)
-    )
-
     m_ps = np.isfinite(score_star) & np.isfinite(y_star)
     n_ps = int(np.count_nonzero(m_ps))
     ps_model = None
@@ -306,7 +361,7 @@ def calibrate_post_selection_horizon_d_val(
             hist_scores=score_star[m_ps],
             hist_y_std=y_star[m_ps],
             hist_day_idx=d_idx_all[m_ps],
-            n_bins=min(8, max(3, n_ps // max(10, min_bin_obs))),
+            n_bins=min(60, max(3, n_ps // max(10, min_bin_obs))),
             min_history=int(min_bin_obs),
             min_block_days=3,
             hac_lag=5,
@@ -321,11 +376,8 @@ def calibrate_post_selection_horizon_d_val(
     for h in avail_hs:
         p = np.asarray(val_raw_pred_by_h[h], dtype=np.float64)
         y = np.asarray(val_true_by_h[h], dtype=np.float64)
+        # 各期限统一在全量有效 D_val 行上校准，消除获胜子集截断偏差
         m = np.isfinite(p) & np.isfinite(y)
-        if len(sel_arr) == len(p):
-            m_sel = m & (sel_arr == h)
-            if int(np.count_nonzero(m_sel)) >= min_bin_obs:
-                m = m_sel
         n_obs = int(np.count_nonzero(m))
         if n_obs < min_bin_obs:
             used_sidak = True
@@ -347,7 +399,7 @@ def calibrate_post_selection_horizon_d_val(
             hist_scores=p_m,
             hist_y_std=y_m,
             hist_day_idx=d_m,
-            n_bins=min(8, max(3, n_obs // max(10, min_bin_obs))),
+            n_bins=min(60, max(3, n_obs // max(10, min_bin_obs))),
             min_history=int(min_bin_obs),
             min_block_days=3,
             hac_lag=5,
@@ -493,16 +545,25 @@ def _apply_lcb_calibration(
     raw_pred: np.ndarray,
     h_meta: Mapping[str, Any],
     model: Any | None,
+    *,
+    post_selection_model: Any | None = None,
 ) -> np.ndarray:
-    if len(raw_pred) == 0:
+    raw = np.asarray(raw_pred, dtype=np.float64)
+    if len(raw) == 0:
         return np.empty(0, dtype=np.float64)
     if model is not None and not bool(getattr(model, "is_fallback", True)):
-        return np.asarray(model.predict_lcb(raw_pred), dtype=np.float64)
-    # 稀疏箱保守退回：扣除 Šidák z=2.44 * se 截断至样本均值下界
-    floor_v = float(h_meta.get("lcb_floor_bp", 0.0))
-    se_v = float(h_meta.get("se_bp", 0.0))
-    sz = float(h_meta.get("sidak_z", SIDAK_Z_K7))
-    return np.where(np.isfinite(raw_pred), np.minimum(raw_pred - sz * se_v, np.maximum(raw_pred - sz * se_v, floor_v)), np.nan)
+        lcb = np.where(np.isfinite(raw), np.asarray(model.predict_lcb(raw), dtype=np.float64), np.nan)
+    else:
+        # 稀疏箱保守退回：叠加 D_val 偏置修正与 Šidák z=2.44 * se，并与样本均值下界取较小值
+        floor_v = float(h_meta.get("lcb_floor_bp", 0.0))
+        se_v = float(h_meta.get("se_bp", 0.0))
+        sz = float(h_meta.get("sidak_z", SIDAK_Z_K7))
+        bias_v = float(h_meta.get("bias_offset_bp", 0.0))
+        lcb = np.where(np.isfinite(raw), np.minimum(floor_v, raw + bias_v - sz * se_v), np.nan)
+    if post_selection_model is not None and not bool(getattr(post_selection_model, "is_fallback", True)):
+        ps_lcb = np.asarray(post_selection_model.predict_lcb(raw), dtype=np.float64)
+        lcb = np.where(np.isfinite(raw), np.minimum(lcb, ps_lcb), np.nan)
+    return lcb
 
 
 def fit_predict_wave4_asymmetric_fold(
@@ -759,6 +820,7 @@ def fit_predict_wave4_asymmetric_fold(
             pred_entry_test[h],
             cal_entry["per_horizon"].get(h, {}),
             cal_entry["per_horizon_models"].get(h),
+            post_selection_model=cal_entry["post_selection_model"],
         )
         for h in avail_hs
     }
@@ -767,6 +829,7 @@ def fit_predict_wave4_asymmetric_fold(
             pred_cont_test[h],
             cal_cont["per_horizon"].get(h, {}),
             cal_cont["per_horizon_models"].get(h),
+            post_selection_model=cal_cont["post_selection_model"],
         )
         for h in avail_hs
     }

@@ -394,6 +394,7 @@ def solve_optimal_order_shares_q_star(
     decision_at_ns: int | None = None,
     max_input_avail_ns: int | None = None,
     max_calibration_cap_rmb: float = MAX_CALIBRATION_NOTIONAL_RMB,
+    edge_is_base_spread_net: bool = False,
 ) -> QStarSizingResult:
     """W4-P8：废除固定 {20k,30k,50k,100k} 档位，在 LegalShareGrid(board) 上最大化总人民币净利 Π(q)。
 
@@ -478,18 +479,40 @@ def solve_optimal_order_shares_q_star(
         if book_entry_curve is not None:
             ex_x, ex_y = book_entry_curve
             adj_q = np.clip(not_arr / eff_phi, 0.0, float(ex_x[-1]))
-            ent_imp_bp = np.interp(adj_q, ex_x, ex_y)
-            ent_imp = not_arr * np.maximum(0.0, ent_imp_bp) * 1e-4
+            raw_ent_bp = np.interp(adj_q, ex_x, ex_y)
+            if edge_is_base_spread_net:
+                # 预测边际已扣除基础半点差，仅计超出基础半点差地板的边际扫单冲击
+                ent_imp_bp = np.maximum(0.0, raw_ent_bp - float(ex_y[0]))
+            else:
+                ent_imp_bp = np.maximum(0.0, raw_ent_bp)
+            ent_imp = not_arr * ent_imp_bp * 1e-4
         else:
-            ent_imp_bp = float(base_half_spread_bp) * (1.0 + 3.0 * util_arr + 4.0 * util_arr * util_arr)
+            if edge_is_base_spread_net:
+                ent_imp_bp = float(base_half_spread_bp) * (3.0 * util_arr + 4.0 * util_arr * util_arr)
+            else:
+                ent_imp_bp = float(base_half_spread_bp) * (1.0 + 3.0 * util_arr + 4.0 * util_arr * util_arr)
             ent_imp = not_arr * ent_imp_bp * 1e-4
         if book_exit_curve is not None:
             ox_x, ox_y = book_exit_curve
             adj_qx = np.clip(not_arr / eff_phi, 0.0, float(ox_x[-1]))
-            out_imp_bp = np.maximum(0.0, np.interp(adj_qx, ox_x, ox_y) + 0.5 * float(exit_impact_slope_bp_per_util) * util_arr)
+            raw_out_bp = np.interp(adj_qx, ox_x, ox_y)
+            if edge_is_base_spread_net:
+                out_imp_bp = np.maximum(
+                    0.0,
+                    np.maximum(0.0, raw_out_bp - float(ox_y[0])) + 0.5 * float(exit_impact_slope_bp_per_util) * util_arr,
+                )
+            else:
+                out_imp_bp = np.maximum(0.0, raw_out_bp + 0.5 * float(exit_impact_slope_bp_per_util) * util_arr)
             out_imp = not_arr * out_imp_bp * 1e-4
         else:
-            out_imp_bp = np.maximum(0.0, float(exit_impact_base_ucb_bp) + float(exit_impact_slope_bp_per_util) * util_arr)
+            if edge_is_base_spread_net:
+                out_imp_bp = np.maximum(
+                    0.0,
+                    max(0.0, float(exit_impact_base_ucb_bp) - float(base_half_spread_bp))
+                    + float(exit_impact_slope_bp_per_util) * util_arr,
+                )
+            else:
+                out_imp_bp = np.maximum(0.0, float(exit_impact_base_ucb_bp) + float(exit_impact_slope_bp_per_util) * util_arr)
             out_imp = not_arr * out_imp_bp * 1e-4
         pi_arr = not_arr * edge_net_before_imp_bp * 1e-4 - ent_imp - out_imp
         return pi_arr, ent_imp, out_imp
@@ -503,15 +526,34 @@ def solve_optimal_order_shares_q_star(
     if l10_levels is not None:
         def _eval_q(q: int) -> tuple[float, float, float]:
             notional = float(q) * px
-            entry_imp = _estimate_l10_sweep_impact_rmb(
+            raw_entry_imp = _estimate_l10_sweep_impact_rmb(
                 q, px, d10_opp_rmb, eff_phi, l10_levels, base_half_spread_bp
+            )
+            entry_imp = (
+                max(0.0, raw_entry_imp - notional * float(base_half_spread_bp) * 1e-4)
+                if edge_is_base_spread_net
+                else raw_entry_imp
             )
             util = notional / eff_d10
             if book_exit_curve is not None:
                 ox_x, ox_y = book_exit_curve
-                exit_imp_bp = max(0.0, float(np.interp(min(notional / eff_phi, float(ox_x[-1])), ox_x, ox_y)) + 0.5 * float(exit_impact_slope_bp_per_util) * util)
+                raw_out_bp = float(np.interp(min(notional / eff_phi, float(ox_x[-1])), ox_x, ox_y))
+                if edge_is_base_spread_net:
+                    exit_imp_bp = max(
+                        0.0,
+                        max(0.0, raw_out_bp - float(ox_y[0])) + 0.5 * float(exit_impact_slope_bp_per_util) * util,
+                    )
+                else:
+                    exit_imp_bp = max(0.0, raw_out_bp + 0.5 * float(exit_impact_slope_bp_per_util) * util)
             else:
-                exit_imp_bp = max(0.0, float(exit_impact_base_ucb_bp) + float(exit_impact_slope_bp_per_util) * util)
+                if edge_is_base_spread_net:
+                    exit_imp_bp = max(
+                        0.0,
+                        max(0.0, float(exit_impact_base_ucb_bp) - float(base_half_spread_bp))
+                        + float(exit_impact_slope_bp_per_util) * util,
+                    )
+                else:
+                    exit_imp_bp = max(0.0, float(exit_impact_base_ucb_bp) + float(exit_impact_slope_bp_per_util) * util)
             exit_imp = notional * exit_imp_bp * 1e-4
             pi_rmb = notional * edge_net_before_imp_bp * 1e-4 - entry_imp - exit_imp
             return pi_rmb, entry_imp, exit_imp

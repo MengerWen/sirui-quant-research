@@ -41,6 +41,29 @@ DEFAULT_TRIAL_LEDGER_XSHE_W3 = TASK_RUNTIME_ROOT / "wave3-joint-oof-verdict" / "
 DEFAULT_TRIAL_LEDGER_XSHG_W3 = TASK_RUNTIME_ROOT / "wave3-joint-oof-verdict" / "trial_ledger_xshg_wave3.json"
 TARGET_PURE_T0_DAILY_BP = 4.1
 ENTERING_WAVE4_GLOBAL_NONPOSITIVE_STREAK = 1
+DEPLOYABLE_ARCHETYPE_SUFFIXES: tuple[str, ...] = (
+    "ARCH1_PURE_SPOT_BASE",
+    "ARCH2_FUTURES_CUSHION_KNEE",
+    "ARCH3_MARGIN_INTRADAY_CREDIT",
+    "ARCH4_DYNAMIC_FUTURES_ETF_HEDGE",
+)
+NON_SELECTING_DIAGNOSTIC_ARM_SUFFIXES: tuple[str, ...] = (
+    "PURE_SPOT_100_0",
+    "WAVE2_LEGACY_100K_TAKER_PARITY",
+    "ARCH2_FIXED_20PCT_REF",
+    "ARCH3_FIXED_30M_REF",
+)
+
+
+def _is_non_selecting_diagnostic_arm(arm_key: str) -> bool:
+    """判定臂键是否属于非择优诊断/legacy/参考臂（严禁驱动 W4-P13 熔断重置与达标停机）。"""
+    key_s = str(arm_key)
+    suffix = key_s.rsplit("__", 1)[-1]
+    if suffix in NON_SELECTING_DIAGNOSTIC_ARM_SUFFIXES:
+        return True
+    if "__" in key_s and suffix not in DEPLOYABLE_ARCHETYPE_SUFFIXES:
+        return True
+    return False
 
 _FORBIDDEN_SQL_MODULES = frozenset({
     "pymysql",
@@ -305,17 +328,16 @@ def evaluate_w4_p13_stagnation_gate(
     if int(global_consecutive_nonpositive_entering) < 0:
         raise ValueError("global_consecutive_nonpositive_entering 不能为负")
     common_arms = sorted(set(wave4_pure_t0_daily_bp_by_arm) & set(wave3_pure_t0_daily_bp_by_arm))
-    if not common_arms:
-        raise ValueError("Wave 4 与 Wave 3 缺少共同可部署臂序列以执行 paired_daily_hac")
+    deployable_arms = [k for k in common_arms if not _is_non_selecting_diagnostic_arm(k)]
+    non_selecting_arms = [k for k in common_arms if _is_non_selecting_diagnostic_arm(k)]
+    if not deployable_arms:
+        raise ValueError("Wave 4 与 Wave 3 缺少共同可部署臂 (ARCH1..ARCH4) 以执行 paired_daily_hac")
 
     n_d = len(dates)
     if n_d < 2:
         raise ValueError("paired_daily_hac 至少需要 2 个交易日")
 
-    per_arm: dict[str, dict[str, Any]] = {}
-    any_sig_pos_vs_w3 = False
-    any_target_achieved = False
-    for arm_k in common_arms:
+    def _eval_one_arm(arm_k: str) -> tuple[dict[str, Any], bool, bool]:
         w4_s = [float(x) for x in wave4_pure_t0_daily_bp_by_arm[arm_k]]
         w3_s = [float(x) for x in wave3_pure_t0_daily_bp_by_arm[arm_k]]
         if len(w4_s) != n_d or len(w3_s) != n_d:
@@ -325,28 +347,44 @@ def evaluate_w4_p13_stagnation_gate(
         sig_pos_w3 = bool(float(hac_vs_w3["ci95_low_bp"]) > 0.0)
         mean_w4 = float(np.mean(w4_s))
         hit_target = bool(mean_w4 >= float(target_daily_bp) and sig_pos_w3 and float(hac_vs_zero["ci95_low_bp"]) > 0.0)
+        return (
+            {
+                "wave4_mean_pure_t0_net_bp": mean_w4,
+                "wave3_mean_pure_t0_net_bp": float(np.mean(w3_s)),
+                "delta_vs_wave3_paired_hac": {
+                    "mean_delta_bp": float(hac_vs_w3["mean_delta_bp"]),
+                    "se_bp": float(hac_vs_w3["se_bp"]),
+                    "t_stat": (None if hac_vs_w3["t_stat"] is None else float(hac_vs_w3["t_stat"])),
+                    "ci95_low_bp": float(hac_vs_w3["ci95_low_bp"]),
+                    "ci95_high_bp": float(hac_vs_w3["ci95_high_bp"]),
+                    "ci95_low_gt_zero": sig_pos_w3,
+                },
+                "vs_zero_paired_hac": {
+                    "mean_delta_bp": float(hac_vs_zero["mean_delta_bp"]),
+                    "ci95_low_bp": float(hac_vs_zero["ci95_low_bp"]),
+                    "ci95_high_bp": float(hac_vs_zero["ci95_high_bp"]),
+                },
+                "target_achieved": hit_target,
+            },
+            sig_pos_w3,
+            hit_target,
+        )
+
+    per_arm: dict[str, dict[str, Any]] = {}
+    non_selecting_per_arm: dict[str, dict[str, Any]] = {}
+    any_sig_pos_vs_w3 = False
+    any_target_achieved = False
+    for arm_k in deployable_arms:
+        arm_doc, sig_pos_w3, hit_target = _eval_one_arm(arm_k)
         if sig_pos_w3:
             any_sig_pos_vs_w3 = True
         if hit_target:
             any_target_achieved = True
-        per_arm[arm_k] = {
-            "wave4_mean_pure_t0_net_bp": mean_w4,
-            "wave3_mean_pure_t0_net_bp": float(np.mean(w3_s)),
-            "delta_vs_wave3_paired_hac": {
-                "mean_delta_bp": float(hac_vs_w3["mean_delta_bp"]),
-                "se_bp": float(hac_vs_w3["se_bp"]),
-                "t_stat": (None if hac_vs_w3["t_stat"] is None else float(hac_vs_w3["t_stat"])),
-                "ci95_low_bp": float(hac_vs_w3["ci95_low_bp"]),
-                "ci95_high_bp": float(hac_vs_w3["ci95_high_bp"]),
-                "ci95_low_gt_zero": sig_pos_w3,
-            },
-            "vs_zero_paired_hac": {
-                "mean_delta_bp": float(hac_vs_zero["mean_delta_bp"]),
-                "ci95_low_bp": float(hac_vs_zero["ci95_low_bp"]),
-                "ci95_high_bp": float(hac_vs_zero["ci95_high_bp"]),
-            },
-            "target_achieved": hit_target,
-        }
+        per_arm[arm_k] = arm_doc
+    # 非择优诊断/legacy/参考臂仅作披露，严禁重置连败计数或触发达标停机
+    for arm_k in non_selecting_arms:
+        arm_doc, _sig_pos_ns, _hit_ns = _eval_one_arm(arm_k)
+        non_selecting_per_arm[arm_k] = arm_doc
 
     # 即使 hypothesis_family 改名，也绝对不重置 global_consecutive_nonpositive_waves！
     renamed_family = str(hypothesis_family_wave4) != str(hypothesis_family_wave3)
@@ -362,10 +400,13 @@ def evaluate_w4_p13_stagnation_gate(
         "global_consecutive_nonpositive_waves_entering": int(global_consecutive_nonpositive_entering),
         "global_consecutive_nonpositive_waves_after": int(new_global_streak),
         "any_deployable_arm_sig_pos_vs_wave3": any_sig_pos_vs_w3,
+        "deployable_arm_count": len(per_arm),
+        "excluded_non_selecting_arm_suffixes": list(NON_SELECTING_DIAGNOSTIC_ARM_SUFFIXES),
         "stagnation_circuit_breaker": breaker_tripped,
         "hard_stop_before_wave5": breaker_tripped,
         "target_achieved_stop": any_target_achieved,
         "arms": per_arm,
+        "non_selecting_diagnostic_arms": non_selecting_per_arm,
     }
     assert_zero_security_codes(out)
     return out

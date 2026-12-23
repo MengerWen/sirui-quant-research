@@ -53,13 +53,8 @@ def _remaining_trading_minutes_to_cutoff(now_ns: int, close_cutoff_ns: int = CLO
     cut = int(close_cutoff_ns)
     if t >= cut:
         return 0.0
-    if t < AM_CLOSE_NS:
-        am_rem = max(0, AM_CLOSE_NS - t)
-        pm_rem = max(0, cut - PM_OPEN_NS)
-        return float(am_rem + pm_rem) / float(MINUTE_NS)
-    if t < PM_OPEN_NS:
-        return float(max(0, cut - PM_OPEN_NS)) / float(MINUTE_NS)
-    return float(max(0, cut - t)) / float(MINUTE_NS)
+    lunch_overlap = max(0, min(cut, PM_OPEN_NS) - max(t, AM_CLOSE_NS))
+    return float(max(0, (cut - t) - lunch_overlap)) / float(MINUTE_NS)
 
 
 def remaining_valid_horizons(

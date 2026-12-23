@@ -17,6 +17,7 @@ from .continuous_sizing import (
 )
 from .contracts import (
     CheckpointIntegrityError,
+    NON_SELECTING_DIAGNOSTIC_ARM_SUFFIXES,
     WAVE4_CONTRACT_SCHEMA,
     evaluate_w4_p13_stagnation_gate,
     replay_frozen_wave3_60m_baseline,
@@ -25,6 +26,7 @@ from .contracts import (
     verify_wave4_joint_contracts,
     write_checkpoint_manifest,
 )
+from .orchestrator import derive_daily_futures_limit_states
 from .decay_curve_engine import (
     SIDAK_Z_K7,
     WAVE4_HORIZONS,
@@ -62,6 +64,7 @@ __all__ = [
     "CLOSE_CUTOFF_NS_145657",
     "CheckpointIntegrityError",
     "DEFAULT_PHI_SYNTHETIC",
+    "NON_SELECTING_DIAGNOSTIC_ARM_SUFFIXES",
     "LegalCloseResult",
     "MAX_CALIBRATION_NOTIONAL_RMB",
     "QStarSizingResult",
@@ -87,6 +90,7 @@ __all__ = [
     "compute_xshg_conservative_entry_px",
     "extract_book_impact_curve",
     "deduplicate_clones_w4_p12",
+    "derive_daily_futures_limit_states",
     "evaluate_continuation_decision",
     "evaluate_rmb_replacement",
     "evaluate_w4_p13_stagnation_gate",

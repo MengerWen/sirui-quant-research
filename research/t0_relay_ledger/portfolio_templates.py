@@ -883,6 +883,7 @@ def validate_track_c_signal_table(table: pa.Table) -> list[CandidateSignal]:
         "entry_filled_ratio",
         "order_limit_px",
         "exit_ref_price",
+        "marginal_t0_capacity_bp_per_rmb",
     )
     opt_data = {c: table[c].to_pylist() for c in opt_cols if c in cols}
     n = len(table)
@@ -2079,6 +2080,134 @@ def summarize_formal_oof_statistics(
     }
 
 
+_FORMAL_MAT_WORKER_CTX: dict[str, Any] = {}
+
+
+def _init_formal_matrix_worker(ctx: dict[str, Any]) -> None:
+    global _FORMAL_MAT_WORKER_CTX
+    _FORMAL_MAT_WORKER_CTX = ctx
+
+
+def _eval_formal_matrix_arm(
+    ctx: Mapping[str, Any],
+    task_idx: int,
+    s_name: str,
+    arm_name: str,
+    cfg: CapitalStructureConfig,
+) -> tuple[int, str, str, dict[str, Any], float, float, float, int]:
+    dates_sorted = ctx["dates_sorted"]
+    universe = ctx["universe"]
+    s_weights = ctx["slice_weights"][s_name]
+    slice_signals = ctx["signals_by_slice"][s_name]
+    init_px = ctx["init_px"]
+    init_fut_marks = ctx["init_fut_marks"]
+    init_spot_idx = ctx["init_spot_idx"]
+    book_model = ctx["book_model"]
+    ext_slip_fn = ctx["legacy_taker_extra_slip_bp_by_code_or_fn"]
+    is_legacy = arm_name == WAVE2_LEGACY_ARM_NAME
+    is_floor = arm_name == DIAGNOSTIC_FLOOR_ARM_NAME
+    is_struct_ref = arm_name in ("ARCH2_FIXED_20PCT_REF", "ARCH3_FIXED_30M_REF")
+
+    eff_legacy_slip_fn: Callable[[CandidateSignal, float], float] | None = None
+    if is_legacy:
+        if ext_slip_fn is not None:
+            eff_legacy_slip_fn = ext_slip_fn
+        elif book_model is not None:
+            def _default_legacy_slip(sig: CandidateSignal, ticket_rmb: float) -> float:
+                native = "other" if sig.pool_slice == "NON_INDEX_LIQUID" else sig.pool_slice.lower()
+                px = float(sig.ref_price if sig.ref_price is not None else 10.0)
+                imp_100k = book_model.lookup_impact_bp(
+                    market=sig.market, board=sig.board, native_pool=native,
+                    clock_ns=sig.exit_at_ns, side=("sell" if sig.side == "buy" else "buy"),
+                    order_rmb=100_000.0, ref_price=px, slice_name=sig.pool_slice,
+                )
+                imp_cur = book_model.lookup_impact_bp(
+                    market=sig.market, board=sig.board, native_pool=native,
+                    clock_ns=sig.exit_at_ns, side=("sell" if sig.side == "buy" else "buy"),
+                    order_rmb=ticket_rmb, ref_price=px, slice_name=sig.pool_slice,
+                )
+                return max(0.0, imp_100k - imp_cur)
+            eff_legacy_slip_fn = _default_legacy_slip
+
+    tpl = build_portfolio_template(
+        slice_name=s_name,
+        cash_regime=arm_name,
+        as_of_date=dates_sorted[0],
+        weights=s_weights,
+        prev_close_prices=init_px,
+        constituent_meta=universe,
+        futures_marks=init_fut_marks,
+        exact_zero_cash_diagnostic=is_floor,
+        capital_config=cfg,
+    )
+    ledger = tpl.make_ledger(ack_lag_ns=int(ctx["ack_lag_ns"]), send_lag_ns=int(ctx["send_lag_ns"]))
+    res = ledger.run_signal_stream(
+        trading_dates=dates_sorted,
+        signals=slice_signals,
+        daily_close_marks=ctx["daily_close_marks"],
+        daily_limit_ups=ctx["daily_limit_ups"],
+        daily_limit_downs=ctx["daily_limit_downs"],
+        daily_futures_marks=ctx["daily_futures_marks"],
+        daily_spot_index_marks=ctx["daily_spot_index_marks"],
+        initial_spot_index_marks=init_spot_idx,
+        intraday_futures_marks=ctx["intraday_futures_marks"],
+        daily_futures_limit_states=ctx["daily_futures_limit_states"],
+        target_ticket_rmb=(100_000.0 if is_legacy else ctx["target_ticket_rmb"]),
+        min_notional_mode=("legacy_100k_parity" if is_legacy else str(ctx["min_notional_mode"])),
+        strict_audit_each_day=True,
+        u4_same_timestamp_beta_pair=is_legacy,
+        legacy_taker_extra_slip_bp_by_code_or_fn=eff_legacy_slip_fn,
+        enable_w4_rmb_replacement=(False if is_legacy else bool(ctx["enable_w4_rmb_replacement"])),
+        w4_switch_hysteresis_rmb=float(ctx["w4_switch_hysteresis_rmb"]),
+    )
+    sm = res["summary"]
+    bs = sm["by_side"]
+    cons_err = float(sm["max_conservation_err_rmb"])
+    side_err = float(bs["d1_summary"]["side_reconciliation_err_rmb"])
+    four_col_err = max(
+        float(sm["four_column_reconciliation_err_rmb"]),
+        float(sm["account_total_four_col_reconciliation_err_rmb"]),
+    )
+    arm_doc = {
+        "slice_name": s_name,
+        "archetype": arm_name,
+        "capital_config": cfg.to_dict(),
+        "is_legacy_parity_arm": is_legacy,
+        "is_diagnostic_floor": is_floor,
+        "is_non_selecting_structural_ref": is_struct_ref,
+        "u4_same_timestamp_beta_pair": is_legacy,
+        "n_constituents": len(tpl.settled_shares),
+        "initial_spot_mv_rmb": tpl.actual_spot_mv_rmb,
+        "initial_free_cash_rmb": tpl.free_cash_rmb,
+        "initial_futures_im_rmb": tpl.futures_initial_margin_rmb,
+        "initial_futures_var_rmb": tpl.futures_variation_cash_rmb,
+        "futures_family": "+".join(p.instrument for p in tpl.futures_positions) or "NONE",
+        "dynamic_hedge_family": (
+            "+".join(inst for inst, _ in FUTURES_BENCHMARK_BY_SLICE[s_name])
+            if cfg.allow_intraday_futures_hedge
+            else "NONE"
+        ),
+        "four_column_pnl_decomposition": sm["four_column_pnl_decomposition"],
+        "by_side": bs,
+        "summary": sm,
+        "daily_pure_t0_net_bp": [float(r["day_pure_t0_net_bp"]) for r in res["daily_records"]],
+        "daily_futures_overlay_basis_bp": [float(r["day_futures_overlay_basis_bp"]) for r in res["daily_records"]],
+        "daily_dynamic_hedge_net_bp": [float(r["day_dynamic_hedge_net_bp"]) for r in res["daily_records"]],
+        "daily_margin_interest_bp": [float(r["day_margin_interest_bp"]) for r in res["daily_records"]],
+        "daily_four_col_excess_net_bp": [float(r["day_four_col_excess_net_bp"]) for r in res["daily_records"]],
+        "daily_t0_excess_bp": [float(r["day_t0_excess_bp"]) for r in res["daily_records"]],
+        "daily_total_pnl_bp": [float(r["day_total_pnl_bp"]) for r in res["daily_records"]],
+    }
+    return task_idx, s_name, arm_name, arm_doc, cons_err, side_err, four_col_err, int(sm["event_count"])
+
+
+def _run_formal_matrix_arm_task(
+    task: tuple[int, str, str, CapitalStructureConfig],
+) -> tuple[int, str, str, dict[str, Any], float, float, float, int]:
+    task_idx, s_name, arm_name, cfg = task
+    return _eval_formal_matrix_arm(_FORMAL_MAT_WORKER_CTX, task_idx, s_name, arm_name, cfg)
+
+
 def run_formal_oof_evaluation_matrix(
     *,
     dates: Sequence[str],
@@ -2091,6 +2220,7 @@ def run_formal_oof_evaluation_matrix(
     daily_futures_marks: Mapping[str, Mapping[str, float]] | None = None,
     daily_spot_index_marks: Mapping[str, Mapping[str, float]] | None = None,
     intraday_futures_marks: Mapping[tuple[str, int], Mapping[str, float]] | None = None,
+    daily_futures_limit_states: Mapping[str, Mapping[str, Mapping[str, bool]]] | None = None,
     warmup_curves_receipt: Mapping[str, Any] | None = None,
     locked_knees_by_slice: Mapping[str, Mapping[str, Any]] | None = None,
     slices: Sequence[str] = MANDATORY_PORTFOLIO_SLICES,
@@ -2109,6 +2239,7 @@ def run_formal_oof_evaluation_matrix(
     dynamic_hedge_min_deadband_rmb: float = 0.0,
     expected_post_xshe_trials: int = 8,
     expected_post_xshg_trials: int = 3,
+    max_workers: int = 1,
 ) -> dict[str, Any]:
     """执行正式 308 日预注册 7 切片 × (4 现实架构 + Wave 2 Legacy 100k Taker + 可选 100/0) 评估矩阵。"""
     if str(primary_horizon) != PRIMARY_SELECTION_HORIZON:
@@ -2135,37 +2266,12 @@ def run_formal_oof_evaluation_matrix(
         init_spot_idx.update(daily_spot_index_marks[dates_sorted[0]])
     init_px = {str(c): float(info["init_px"]) for c, info in universe.items()}
 
-    if legacy_taker_extra_slip_bp_by_code_or_fn is None and book_model is not None:
-        def _default_legacy_slip(sig: CandidateSignal, ticket_rmb: float) -> float:
-            native = "other" if sig.pool_slice == "NON_INDEX_LIQUID" else sig.pool_slice.lower()
-            px = float(sig.ref_price if sig.ref_price is not None else 10.0)
-            imp_100k = book_model.lookup_impact_bp(
-                market=sig.market, board=sig.board, native_pool=native,
-                clock_ns=sig.exit_at_ns, side=("sell" if sig.side == "buy" else "buy"),
-                order_rmb=100_000.0, ref_price=px, slice_name=sig.pool_slice,
-            )
-            imp_cur = book_model.lookup_impact_bp(
-                market=sig.market, board=sig.board, native_pool=native,
-                clock_ns=sig.exit_at_ns, side=("sell" if sig.side == "buy" else "buy"),
-                order_rmb=ticket_rmb, ref_price=px, slice_name=sig.pool_slice,
-            )
-            return max(0.0, imp_100k - imp_cur)
-        eff_legacy_slip_fn: Callable[[CandidateSignal, float], float] | None = _default_legacy_slip
-    else:
-        eff_legacy_slip_fn = legacy_taker_extra_slip_bp_by_code_or_fn
-
-    arms: dict[str, dict[str, Any]] = {}
-    max_cons_err = 0.0
-    max_side_err = 0.0
-    max_four_col_err = 0.0
-    total_events = 0
-    total_arms = 0
+    signals_by_slice: dict[str, list[CandidateSignal]] = {}
+    tasks: list[tuple[int, str, str, CapitalStructureConfig]] = []
     arm_names_order: list[str] = []
-
     for s_name in slices:
-        s_weights = slice_weights[s_name]
-        s_codes = set(s_weights.keys())
-        slice_signals = [sig for sig in signals if sig.code in s_codes]
+        s_codes = set(slice_weights[s_name].keys())
+        signals_by_slice[s_name] = [sig for sig in signals if sig.code in s_codes]
         configs = build_formal_oof_archetype_configs(
             s_name,
             locked_knee=knees_src.get(s_name),
@@ -2173,87 +2279,68 @@ def run_formal_oof_evaluation_matrix(
             include_100_0_diagnostic=include_100_0_diagnostic,
             attach_degenerate_structural_refs=attach_degenerate_structural_refs,
         )
-        for nm_k in configs.keys():
-            if nm_k not in arm_names_order:
-                arm_names_order.append(nm_k)
-
         for arm_name, cfg in configs.items():
-            arm_key = f"{s_name}__{arm_name}"
-            is_legacy = arm_name == WAVE2_LEGACY_ARM_NAME
-            is_floor = arm_name == DIAGNOSTIC_FLOOR_ARM_NAME
-            is_struct_ref = arm_name in ("ARCH2_FIXED_20PCT_REF", "ARCH3_FIXED_30M_REF")
-            tpl = build_portfolio_template(
-                slice_name=s_name,
-                cash_regime=arm_name,
-                as_of_date=dates_sorted[0],
-                weights=s_weights,
-                prev_close_prices=init_px,
-                constituent_meta=universe,
-                futures_marks=init_fut_marks,
-                exact_zero_cash_diagnostic=is_floor,
-                capital_config=cfg,
-            )
-            ledger = tpl.make_ledger(ack_lag_ns=ack_lag_ns, send_lag_ns=send_lag_ns)
-            res = ledger.run_signal_stream(
-                trading_dates=dates_sorted,
-                signals=slice_signals,
-                daily_close_marks=daily_close_marks,
-                daily_limit_ups=daily_limit_ups,
-                daily_limit_downs=daily_limit_downs,
-                daily_futures_marks=daily_futures_marks,
-                daily_spot_index_marks=daily_spot_index_marks,
-                initial_spot_index_marks=init_spot_idx,
-                intraday_futures_marks=intraday_futures_marks,
-                target_ticket_rmb=(100_000.0 if is_legacy else target_ticket_rmb),
-                min_notional_mode=("legacy_100k_parity" if is_legacy else min_notional_mode),
-                strict_audit_each_day=True,
-                u4_same_timestamp_beta_pair=is_legacy,
-                legacy_taker_extra_slip_bp_by_code_or_fn=(eff_legacy_slip_fn if is_legacy else None),
-                enable_w4_rmb_replacement=(False if is_legacy else enable_w4_rmb_replacement),
-                w4_switch_hysteresis_rmb=w4_switch_hysteresis_rmb,
-            )
-            sm = res["summary"]
-            bs = sm["by_side"]
-            max_cons_err = max(max_cons_err, float(sm["max_conservation_err_rmb"]))
-            max_side_err = max(max_side_err, float(bs["d1_summary"]["side_reconciliation_err_rmb"]))
-            max_four_col_err = max(
-                max_four_col_err,
-                float(sm["four_column_reconciliation_err_rmb"]),
-                float(sm["account_total_four_col_reconciliation_err_rmb"]),
-            )
-            total_events += int(sm["event_count"])
-            total_arms += 1
+            if arm_name not in arm_names_order:
+                arm_names_order.append(arm_name)
+            tasks.append((len(tasks), s_name, arm_name, cfg))
 
-            arms[arm_key] = {
-                "slice_name": s_name,
-                "archetype": arm_name,
-                "capital_config": cfg.to_dict(),
-                "is_legacy_parity_arm": is_legacy,
-                "is_diagnostic_floor": is_floor,
-                "is_non_selecting_structural_ref": is_struct_ref,
-                "u4_same_timestamp_beta_pair": is_legacy,
-                "n_constituents": len(tpl.settled_shares),
-                "initial_spot_mv_rmb": tpl.actual_spot_mv_rmb,
-                "initial_free_cash_rmb": tpl.free_cash_rmb,
-                "initial_futures_im_rmb": tpl.futures_initial_margin_rmb,
-                "initial_futures_var_rmb": tpl.futures_variation_cash_rmb,
-                "futures_family": "+".join(p.instrument for p in tpl.futures_positions) or "NONE",
-                "dynamic_hedge_family": (
-                    "+".join(inst for inst, _ in FUTURES_BENCHMARK_BY_SLICE[s_name])
-                    if cfg.allow_intraday_futures_hedge
-                    else "NONE"
-                ),
-                "four_column_pnl_decomposition": sm["four_column_pnl_decomposition"],
-                "by_side": bs,
-                "summary": sm,
-                "daily_pure_t0_net_bp": [float(r["day_pure_t0_net_bp"]) for r in res["daily_records"]],
-                "daily_futures_overlay_basis_bp": [float(r["day_futures_overlay_basis_bp"]) for r in res["daily_records"]],
-                "daily_dynamic_hedge_net_bp": [float(r["day_dynamic_hedge_net_bp"]) for r in res["daily_records"]],
-                "daily_margin_interest_bp": [float(r["day_margin_interest_bp"]) for r in res["daily_records"]],
-                "daily_four_col_excess_net_bp": [float(r["day_four_col_excess_net_bp"]) for r in res["daily_records"]],
-                "daily_t0_excess_bp": [float(r["day_t0_excess_bp"]) for r in res["daily_records"]],
-                "daily_total_pnl_bp": [float(r["day_total_pnl_bp"]) for r in res["daily_records"]],
-            }
+    shared_ctx: dict[str, Any] = {
+        "dates_sorted": dates_sorted,
+        "universe": universe,
+        "slice_weights": {s_name: slice_weights[s_name] for s_name in slices},
+        "signals_by_slice": signals_by_slice,
+        "daily_close_marks": daily_close_marks,
+        "daily_limit_ups": daily_limit_ups,
+        "daily_limit_downs": daily_limit_downs,
+        "daily_futures_marks": daily_futures_marks,
+        "daily_spot_index_marks": daily_spot_index_marks,
+        "intraday_futures_marks": intraday_futures_marks,
+        "daily_futures_limit_states": daily_futures_limit_states,
+        "init_fut_marks": init_fut_marks,
+        "init_spot_idx": init_spot_idx,
+        "init_px": init_px,
+        "ack_lag_ns": int(ack_lag_ns),
+        "send_lag_ns": int(send_lag_ns),
+        "target_ticket_rmb": target_ticket_rmb,
+        "min_notional_mode": str(min_notional_mode),
+        "legacy_taker_extra_slip_bp_by_code_or_fn": legacy_taker_extra_slip_bp_by_code_or_fn,
+        "book_model": book_model,
+        "enable_w4_rmb_replacement": bool(enable_w4_rmb_replacement),
+        "w4_switch_hysteresis_rmb": float(w4_switch_hysteresis_rmb),
+    }
+
+    if int(max_workers) > 1 and len(tasks) > 1 and legacy_taker_extra_slip_bp_by_code_or_fn is None:
+        from scripts._mp_safety import safe_mp_context
+
+        eff_w = min(12, max(1, int(max_workers)), len(tasks))
+        mp_ctx = safe_mp_context("forkserver")
+        with ProcessPoolExecutor(
+            max_workers=eff_w,
+            mp_context=mp_ctx,
+            initializer=_init_formal_matrix_worker,
+            initargs=(shared_ctx,),
+        ) as ex:
+            results = list(ex.map(_run_formal_matrix_arm_task, tasks))
+    else:
+        results = [
+            _eval_formal_matrix_arm(shared_ctx, task_idx, s_name, arm_name, cfg)
+            for task_idx, s_name, arm_name, cfg in tasks
+        ]
+
+    results.sort(key=lambda r: r[0])
+    arms: dict[str, dict[str, Any]] = {}
+    max_cons_err = 0.0
+    max_side_err = 0.0
+    max_four_col_err = 0.0
+    total_events = 0
+    total_arms = 0
+    for _idx, s_name, arm_name, arm_doc, cons_err, side_err, four_col_err, ev_cnt in results:
+        arms[f"{s_name}__{arm_name}"] = arm_doc
+        max_cons_err = max(max_cons_err, cons_err)
+        max_side_err = max(max_side_err, side_err)
+        max_four_col_err = max(max_four_col_err, four_col_err)
+        total_events += ev_cnt
+        total_arms += 1
 
     stats_summary = summarize_formal_oof_statistics(
         dates=dates_sorted,

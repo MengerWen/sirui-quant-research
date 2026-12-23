@@ -602,6 +602,11 @@ def mount_and_screen_wenjie_track2_warmup(
                         sse_df = sse_tbl.to_pandas()
                         del sse_tbl
                         sse_df["code"] = sse_df["code"].astype(str).str.zfill(6)
+                        if sse_df["code"].duplicated().any():
+                            dup_n = int(sse_df["code"].duplicated().sum())
+                            raise PITContractError(
+                                f"SSE340 分片存在重复 (date, code) 主键: date={ds}, duplicate_rows={dup_n}"
+                            )
                         sse_df["date"] = ds
                         sse_df["bar_end_ns"] = np.int64(SSE340_DEFAULT_UNLOCK_CLOCK_NS)
                         if not w4_a7_checked:
@@ -944,6 +949,10 @@ def attach_wave4_track2_features_to_panel(
             b_codes = g_df["code"].astype(str).str.zfill(6).to_numpy(dtype=object)
             b_vals = g_df[barra_cols_to_attach].to_numpy(dtype=np.float32, na_value=np.nan, copy=False)
             c_map = {str(c): i for i, c in enumerate(b_codes.tolist())}
+            if len(c_map) != len(b_codes):
+                raise PITContractError(
+                    f"Barra17 分片存在重复 (date, code) 主键: date={str(d_str)[:10]}, duplicate_rows={len(b_codes) - len(c_map)}"
+                )
             codes_d = codes_vocab_arr[bundle.code_id[rows_d]]
             u_c, u_inv = np.unique(codes_d, return_inverse=True)
             u_map = np.fromiter((c_map.get(str(c), -1) for c in u_c), dtype=np.int64, count=len(u_c))
@@ -1082,10 +1091,19 @@ def attach_wave4_track2_features_to_panel(
             for k_j, c_nm in enumerate(sse_cols_to_attach):
                 s_mat[:, k_j] = sse_tbl[c_nm].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
             del sse_tbl
-            # 建立 code -> row_idx 映射（仅 ~2200 唯一代码）
+            # 建立 code -> row_idx 映射（仅 ~2200 唯一代码），严禁静默覆盖重复 (date, code)
             code_to_sse_row: dict[str, int] = {}
+            dup_count = 0
             for r_i, v_i in enumerate(s_vidx.tolist()):
-                code_to_sse_row[s_vocab[v_i]] = r_i
+                c_key = s_vocab[v_i]
+                if c_key in code_to_sse_row:
+                    dup_count += 1
+                else:
+                    code_to_sse_row[c_key] = r_i
+            if dup_count > 0:
+                raise PITContractError(
+                    f"SSE340 分片存在重复 (date, code) 主键: date={d_str}, duplicate_rows={dup_count}"
+                )
             u_c, u_inv = np.unique(codes_d, return_inverse=True)
             u_map = np.fromiter((code_to_sse_row.get(str(c), -1) for c in u_c), dtype=np.int64, count=len(u_c))
             hit_pos = u_map[u_inv]
