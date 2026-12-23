@@ -1,11 +1,13 @@
 """波次 3 轨 A 预热期硬防火墙正交因子筛选与按折准入算子。
 
 严格遵守 P7 预热期标签硬防火墙与冻结内核契约：
-1. 阶段 1 一切标签 Y 评估、6 期限 IC/t 值统计、lock_hazard_auc 与 |corr|<0.70 去重
-   必须通过 `assert_phase1_warmup_label_firewall` 硬断言 `max(label_eval_dates) <= '2024-06-28'`
-   (`oof_label_days_touched == 0`) 并固化 `warmup_dates_sha256`；
-2. 零字节复用冻结 `eval_kernel.py`、`dev_catalog.py`、`wave_spec_schema.py` 与 `book.json`；
-3. 导出供 Step 4 联合运行时调用的纯函数 `fold_admission_fn(train_dates < first_day_k - purge)`。
+1. 阶段 1 一切标签 Y 评估、6 期限 IC/t 值统计、lock_hazard_auc 与 P9 去真克隆（|corr|>=0.95）+
+   正交残差/Hazard 增量准入（[0.70, 0.95)）必须通过 `assert_phase1_warmup_label_firewall`
+   硬断言 `max(label_eval_dates) <= '2024-06-28'` (`oof_label_days_touched == 0`) 并固化 `warmup_dates_sha256`；
+2. 导出 Opus A1 纯函数列级可得时钟门禁 `apply_wave3_feature_availability_gate`、`column_unlock_ns_map`
+   及分钟/期指 mi-1 对齐校验器 `align_wave3_minute_features_to_decisions`；
+3. 零字节复用冻结 `eval_kernel.py`、`dev_catalog.py`、`wave_spec_schema.py` 与 `book.json`；
+4. 导出供 Step 4 联合运行时调用的纯函数 `fold_admission_fn(train_dates < first_day_k - purge)`。
 """
 from __future__ import annotations
 
@@ -48,12 +50,167 @@ WARMUP_CUTOFF_DATE = "2024-06-28"
 EXPECTED_WARMUP_DAYS = 117
 OOF_FIRST_DATE = "2024-07-01"
 WAVE3_EVAL_HORIZONS: tuple[str, ...] = ("3m", "5m", "15m", "30m", "60m", "session_end")
-WAVE3_WARMUP_LEDGER_SCHEMA = "t0fp.wave3.warmup_factor_screen_ledger.v1"
+WAVE3_WARMUP_LEDGER_SCHEMA = "t0fp.wave3.warmup_factor_screen_ledger.v2"
 
-DEFAULT_MAX_ABS_PAIRWISE_CORR = 0.70
+DEFAULT_CLONE_DROP_ABS_CORR = 0.95
+DEFAULT_ORTH_CHECK_MIN_ABS_CORR = 0.70
+DEFAULT_MAX_ABS_PAIRWISE_CORR = DEFAULT_CLONE_DROP_ABS_CORR
 DEFAULT_FDR_Q_THRESHOLD = 0.05
 DEFAULT_MIN_ABS_T = 2.0
+DEFAULT_RESID_MIN_ABS_T = 2.0
+DEFAULT_RESID_FDR_Q_THRESHOLD = 0.05
 DEFAULT_HAZARD_MIN_AUC = 0.55
+DEFAULT_HAZARD_RESCUE_MIN_LIFT = 2.0
+DEFAULT_HAZARD_RESCUE_MIN_AUC = 0.65
+DEFAULT_HAZARD_RESCUE_MIN_DELTA_AUC = 0.005
+DEFAULT_HAZARD_RESCUE_MIN_DELTA_LIFT = 0.25
+
+# Opus A1 显式列级可得时钟常量（纳秒，自北京当日 00:00:00 起算）
+UNLOCK_NS_PREV_DAY = 0
+UNLOCK_NS_AUCTION_0925 = 34_200_000_000_000        # 09:30:00
+PANEL_V2_EARLIEST_CUTOFF_NS = 34_260_000_000_000   # 09:31:00
+UNLOCK_NS_OPEN5M_0935_PLUS5S = 34_505_000_000_000  # 09:35:05（含 +5s 计算交付时延，遮蔽 09:31:00 与 09:35:00）
+FUTURES_LAG1_OFFSET_NS = 60_000_000_000            # 第 mi 行期指项使用 mi-1 bar，故真实可得刻为 fut_avail_ns - 60s
+
+W3_MINUTE_STOCK_COLS: tuple[str, ...] = (
+    "w3_f1_ind_megacap_to_small_spillover_5m_loo_bp",
+    "w3_f1_concept_corr_cluster_spillover_5m_loo_bp",
+    "w3_f1_sector_smallcap_catchup_gap_15m_loo_bp",
+    "w3_f2_active_flow_persistence_15m_vs_pulse",
+    "w3_f2_signed_run_consistency_5m_vs_1m_pulse",
+    "w3_f2_cutoff_intensity_persistence_vs_pulse",
+    "w3_f3_shock_wick_replenishment_resilience_3m",
+    "w3_f3_post_shock_vol_absorption_elasticity_5m",
+    "w3_f3_volume_recovery_vs_price_decay_5m",
+    "w3_f4_intraday_vol_regime_reversal_interaction",
+)
+W3_MINUTE_FUTURES_COLS: tuple[str, ...] = (
+    "w3_f4_mkt_crash_beta_overshoot_5m_bp",
+    "w3_f4_limit_squeeze_vol_hazard",
+)
+W3_MINUTE_ALL_COLS: tuple[str, ...] = W3_MINUTE_STOCK_COLS + W3_MINUTE_FUTURES_COLS
+
+# 一手对照 PLAN/factor_preregister_candidates_*.yaml 核定的全量列级可得时钟表（92 列：18 日频 + 74 连续 raw130）
+column_unlock_ns_map: dict[str, int] = {
+    # --- Tier 0: 纯 T-1 列（unlock_ns = 0）---
+    "beta_20d_mkt": UNLOCK_NS_PREV_DAY,
+    "beta_h_3m": UNLOCK_NS_PREV_DAY,
+    "beta_h_5m": UNLOCK_NS_PREV_DAY,
+    "beta_h_15m": UNLOCK_NS_PREV_DAY,
+    "beta_h_30m": UNLOCK_NS_PREV_DAY,
+    "beta_h_60m": UNLOCK_NS_PREV_DAY,
+    "beta_h_session_end": UNLOCK_NS_PREV_DAY,
+    "overnight_gap_barra_resid_bp": UNLOCK_NS_PREV_DAY,
+    "w3_d130_activity_attention_grain_t1": UNLOCK_NS_PREV_DAY,
+    "w3_d130_capacity_float_tick_t1": UNLOCK_NS_PREV_DAY,
+    "w3_d130_prev_path_limit_vol_t1": UNLOCK_NS_PREV_DAY,
+    "w3_d130_prev_closeauc_conc_t1": UNLOCK_NS_PREV_DAY,
+    # 纯 T-1 raw130 单变体（44 列）
+    "w3_raw130_var_activity_attention_001_01": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_activity_attention_001_02": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_activity_attention_001_03": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_activity_attention_001_04": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_activity_capacity_001_01": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_activity_capacity_001_02": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_activity_capacity_001_03": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_activity_capacity_001_04": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_activity_capacity_001_07": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_activity_grain_001_01": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_activity_grain_001_02": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_activity_grain_001_03": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_activity_grain_001_04": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_activity_grain_001_05": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_close_concentration_001_01": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_close_concentration_001_02": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_close_concentration_001_03": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_close_concentration_001_04": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_close_concentration_001_05": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_close_concentration_001_06": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_closeauc_resid_002_01": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_closeauc_resid_002_02": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_closeauc_resid_002_03": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_closeauc_resid_002_05": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_float_supply_001_01": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_float_supply_001_04": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_float_supply_001_08": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_prev_close_001_01": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_prev_close_001_02": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_prev_close_001_03": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_prev_limit_001_01": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_prev_limit_001_02": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_prev_path_001_01": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_prev_path_001_02": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_prev_path_001_03": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_prev_path_001_04": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_prev_path_001_05": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_prev_path_001_06": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_tick_discreteness_001_01": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_tick_discreteness_001_03": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_vol_state_001_01": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_vol_state_001_02": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_vol_state_001_03": UNLOCK_NS_PREV_DAY,
+    "w3_raw130_var_vol_state_001_05": UNLOCK_NS_PREV_DAY,
+    # --- Tier 1: 纯 09:25 集合竞价列（unlock_ns = 34_200_000_000_000, 09:30:00）---
+    "w3_raw130_var_auction_imbalance_001_01": UNLOCK_NS_AUCTION_0925,
+    "w3_raw130_var_auction_imbalance_001_02": UNLOCK_NS_AUCTION_0925,
+    "w3_raw130_var_auction_imbalance_001_03": UNLOCK_NS_AUCTION_0925,
+    "w3_raw130_var_auction_imbalance_001_05": UNLOCK_NS_AUCTION_0925,
+    "w3_raw130_var_auction_imbalance_001_06": UNLOCK_NS_AUCTION_0925,
+    "w3_raw130_var_auction_imbalance_001_07": UNLOCK_NS_AUCTION_0925,
+    "w3_raw130_var_auction_revision_001_01": UNLOCK_NS_AUCTION_0925,
+    "w3_raw130_var_auction_revision_001_02": UNLOCK_NS_AUCTION_0925,
+    "w3_raw130_var_auction_revision_001_03": UNLOCK_NS_AUCTION_0925,
+    "w3_raw130_var_auction_revision_001_04": UNLOCK_NS_AUCTION_0925,
+    "w3_raw130_var_auction_revision_001_05": UNLOCK_NS_AUCTION_0925,
+    # --- Tier 2: 依赖 09:30-09:35 或 09:35 确认状态列（unlock_ns = 34_505_000_000_000, 09:35:05）---
+    "w3_d130_regime_reopen_age_t1": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_d130_auction_imb_rev_0925": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_d130_tplusone_gainmass_0935": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_d130_etf_lead_pressure_0935": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_d130_ind_liqcommon_0935": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_d130_mkt_stress_x_stock_vol_0935": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_raw130_var_auction_imbalance_001_04": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_raw130_var_tplusone_gainmass_001_01": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_raw130_var_tplusone_gainmass_001_02": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_raw130_var_tplusone_gainmass_001_03": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_raw130_var_tplusone_gainmass_001_04": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_raw130_var_tplusone_gainmass_001_05": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_raw130_var_etf_lead_001_01": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_raw130_var_etf_lead_001_02": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_raw130_var_etf_lead_001_03": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_raw130_var_etf_pressure_001_01": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_raw130_var_etf_pressure_001_02": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_raw130_var_etf_pressure_001_03": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_raw130_var_regime_listingage_001_01": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_raw130_var_regime_reopen_001_01": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_raw130_var_regime_reopen_001_02": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_raw130_var_event_age_001_01": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_raw130_var_gap_state_001_01": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_raw130_var_gap_state_001_02": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    "w3_raw130_var_gap_state_001_03": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+}
+
+W3_COLUMN_UNLOCK_AUDIT_NOTES: dict[str, str] = {
+    "w3_d130_auction_imb_rev_0925": (
+        "已发布 v1 daily_priors 中的该复合列均值纳入了 VAR-AUCTION-IMBALANCE-001-04，"
+        "其预注册公式分母依赖 T 日 [09:30,09:35) 三秒网格前五档深度，故保守锁在 09:35:05 (34_505_000_000_000 ns) 解锁。"
+    ),
+    "w3_raw130_var_auction_imbalance_001_04": (
+        "分母依赖 T 日 [09:30,09:35) 三秒网格前五档挂单股数中位数，保守锁在 09:35:05 (34_505_000_000_000 ns) 解锁。"
+    ),
+    "w3_d130_regime_reopen_age_t1": (
+        "含 T 日 09:35 已确认复牌/公告状态（VAR-REGIME-REOPEN / VAR-EVENT-AGE），保守锁在 09:35:05 解锁。"
+    ),
+    "w3_raw130_var_gap_state_001_01": (
+        "预注册定义要求 T 日日线 open 须在 09:35 前形成且实际收到，保守锁在 09:35:05 解锁。"
+    ),
+    "w3_raw130_var_gap_state_001_02": (
+        "预注册定义要求 T 日日线 open 须在 09:35 前形成且实际收到，保守锁在 09:35:05 解锁。"
+    ),
+    "w3_raw130_var_gap_state_001_03": (
+        "预注册定义要求 T 日日线 open 须在 09:35 前形成且实际收到，保守锁在 09:35:05 解锁。"
+    ),
+}
 
 SUPPORTED_MARKETS = ("XSHE", "XSHG")
 _MARKET_BOARD_MAP: dict[str, tuple[tuple[str, str], tuple[str, str]]] = {
@@ -353,6 +510,676 @@ def _compute_pairwise_corr_from_matrix(
     return corr
 
 
+def resolve_wave3_column_unlock_ns(
+    col_name: str,
+    unlock_ns_map: Mapping[str, int] | None = None,
+    *,
+    strict: bool = True,
+) -> int:
+    """解析波次 3 日频/d130/raw130 特征列的显式可得解锁时钟（纳秒）。"""
+    lookup = column_unlock_ns_map if unlock_ns_map is None else unlock_ns_map
+    if col_name in lookup:
+        return int(lookup[col_name])
+    if strict:
+        raise CausalLeakageError(f"未登记可得时钟的特征列: {col_name!r}")
+    if col_name.endswith("_0925"):
+        return UNLOCK_NS_AUCTION_0925
+    return UNLOCK_NS_OPEN5M_0935_PLUS5S
+
+
+def build_wave3_column_unlock_ns_map(
+    columns: Sequence[str] | None = None,
+) -> dict[str, int]:
+    """返回按键排序的波次 3 列级可得时钟字典（可按指定非分钟列子集校验并裁剪）。"""
+    if columns is None:
+        return {k: int(column_unlock_ns_map[k]) for k in sorted(column_unlock_ns_map)}
+    out: dict[str, int] = {}
+    for col in sorted(set(str(c) for c in columns)):
+        if col in W3_MINUTE_ALL_COLS:
+            continue
+        out[col] = resolve_wave3_column_unlock_ns(col, column_unlock_ns_map, strict=True)
+    return out
+
+
+def apply_wave3_feature_availability_gate(
+    features: Mapping[str, Sequence[float] | np.ndarray],
+    decision_at_ns: int | Sequence[int] | np.ndarray,
+    *,
+    unlock_ns_map: Mapping[str, int] | None = None,
+    feature_available_at_ns: Mapping[str, int | Sequence[int] | np.ndarray] | None = None,
+    minute_bar_end_ns: Sequence[int] | np.ndarray | None = None,
+    minute_fut_avail_ns: Sequence[int] | np.ndarray | None = None,
+    decision_mode: str = "grid",
+    is_grid_row_mask: Sequence[bool] | np.ndarray | None = None,
+    strict_unknown_columns: bool = True,
+    assert_pre_masked: bool = False,
+) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+    """Opus A1 纯函数列级可得时钟门禁（不修改输入数组，防 09:31:00 与同秒 09:35:00 前视）。
+
+    规则：
+    1. 若显式传入 `feature_available_at_ns[col]`，任意有限值满足 `avail > decision_at_ns` 即抛 `CausalLeakageError`；
+    2. 分钟特征：网格截点硬断言 `bar_end_ns == decision_at_ns`；异步唤醒硬断言 `bar_end_ns <= decision_at_ns`；
+       期指派生项（`w3_f4_mkt_crash_beta_overshoot_5m_bp`, `w3_f4_limit_squeeze_vol_hazard`）
+       因第 `mi` 行期指采用 `mi-1` bar，硬断言 `fut_avail_ns - 60_000_000_000 <= decision_at_ns`；
+    3. 日频/d130/raw130 列：查 `column_unlock_ns_map`，凡 `decision_at_ns < unlock_ns` 一律硬置 `NaN`
+       （`assert_pre_masked=True` 时若发现仍为有限值则直接抛 `CausalLeakageError`）。
+    """
+    if decision_mode not in ("grid", "wakeup", "mixed"):
+        raise ValueError(f"不支持的 decision_mode: {decision_mode!r}")
+
+    dec_raw = _as_int64_timestamps(decision_at_ns, "decision_at_ns")
+    in_len: int | None = None
+    arrays_copy: dict[str, np.ndarray] = {}
+    for col, raw_vals in features.items():
+        arr = np.array(raw_vals, dtype=np.float64, copy=True)
+        if arr.ndim != 1:
+            raise ValueError(f"特征列 {col!r} 必须为一维数组，收到 shape={arr.shape}")
+        if in_len is None:
+            in_len = len(arr)
+        elif len(arr) != in_len:
+            raise ValueError(f"特征列 {col!r} 长度 {len(arr)} != {in_len}")
+        arrays_copy[str(col)] = arr
+
+    n = int(dec_raw.shape[0]) if in_len is None else in_len
+    if dec_raw.ndim != 1:
+        raise ValueError("decision_at_ns 必须为一维或标量")
+    if dec_raw.shape[0] == 1 and n > 1:
+        dec_ns = np.full(n, int(dec_raw[0]), dtype=np.int64)
+    elif dec_raw.shape[0] == n:
+        dec_ns = dec_raw
+    else:
+        raise ValueError(f"decision_at_ns 长度 {dec_raw.shape[0]} 与特征行数 {n} 不一致")
+
+    if decision_mode == "grid":
+        grid_mask = np.ones(n, dtype=bool)
+    elif decision_mode == "wakeup":
+        grid_mask = np.zeros(n, dtype=bool)
+    else:
+        if is_grid_row_mask is None:
+            raise ValueError("decision_mode='mixed' 时必须提供 is_grid_row_mask")
+        grid_mask = np.asarray(is_grid_row_mask, dtype=bool)
+        if grid_mask.shape != (n,):
+            raise ValueError(f"is_grid_row_mask 形状 {grid_mask.shape} != {(n,)}")
+    wake_mask = ~grid_mask
+
+    has_minute_col = any(col in W3_MINUTE_ALL_COLS for col in arrays_copy)
+    has_fut_col = any(col in W3_MINUTE_FUTURES_COLS for col in arrays_copy)
+
+    minute_align_verified = False
+    futures_lag1_verified = False
+    if has_minute_col and n > 0:
+        if minute_bar_end_ns is None:
+            raise CausalLeakageError("存在分钟特征列但缺少 minute_bar_end_ns 对齐时钟")
+        bar_ns = _as_int64_timestamps(minute_bar_end_ns, "minute_bar_end_ns")
+        if bar_ns.shape != (n,):
+            raise ValueError(f"minute_bar_end_ns 长度 {bar_ns.shape[0]} != {n}")
+        bad_grid = np.flatnonzero(grid_mask & (bar_ns != dec_ns))
+        if len(bad_grid):
+            i = int(bad_grid[0])
+            raise CausalLeakageError(
+                f"分钟特征网格对齐违规 (row={i}: bar_end_ns={int(bar_ns[i])} != decision_at_ns={int(dec_ns[i])})"
+            )
+        bad_wake = np.flatnonzero(wake_mask & (bar_ns > dec_ns))
+        if len(bad_wake):
+            i = int(bad_wake[0])
+            raise CausalLeakageError(
+                f"分钟特征唤醒前视违规 (row={i}: bar_end_ns={int(bar_ns[i])} > decision_at_ns={int(dec_ns[i])})"
+            )
+        minute_align_verified = True
+
+    if has_fut_col and n > 0:
+        if minute_fut_avail_ns is None:
+            raise CausalLeakageError("存在期指派生分钟特征列但缺少 minute_fut_avail_ns")
+        fut_ns = _as_int64_timestamps(minute_fut_avail_ns, "minute_fut_avail_ns")
+        if fut_ns.shape != (n,):
+            raise ValueError(f"minute_fut_avail_ns 长度 {fut_ns.shape[0]} != {n}")
+        effective_fut_avail = fut_ns - FUTURES_LAG1_OFFSET_NS
+        bad_fut = np.flatnonzero(effective_fut_avail > dec_ns)
+        if len(bad_fut):
+            i = int(bad_fut[0])
+            raise CausalLeakageError(
+                f"期指派生特征 mi-1 可得时钟前视违规 (row={i}: "
+                f"fut_avail_ns-60s={int(effective_fut_avail[i])} > decision_at_ns={int(dec_ns[i])})"
+            )
+        futures_lag1_verified = True
+
+    effective_map = column_unlock_ns_map if unlock_ns_map is None else unlock_ns_map
+    per_col_unlock: dict[str, int | str] = {}
+    per_col_masked: dict[str, int] = {}
+
+    for col, vals in arrays_copy.items():
+        if feature_available_at_ns is not None and col in feature_available_at_ns:
+            col_avail = _as_int64_timestamps(feature_available_at_ns[col], f"feature_available_at_ns[{col}]")
+            if col_avail.shape[0] == 1 and n > 1:
+                col_avail = np.full(n, int(col_avail[0]), dtype=np.int64)
+            elif col_avail.shape != (n,):
+                raise ValueError(f"feature_available_at_ns[{col}] 长度 {col_avail.shape[0]} != {n}")
+            bad_inj = np.flatnonzero(np.isfinite(vals) & (col_avail > dec_ns))
+            if len(bad_inj):
+                i = int(bad_inj[0])
+                raise CausalLeakageError(
+                    f"特征 {col!r} 检测到未来可用时戳 (row={i}: avail={int(col_avail[i])} > decision_at_ns={int(dec_ns[i])})"
+                )
+
+        if col in W3_MINUTE_ALL_COLS:
+            per_col_unlock[col] = (
+                "minute_bar_end_and_fut_avail_minus_60s"
+                if col in W3_MINUTE_FUTURES_COLS
+                else "minute_bar_end"
+            )
+            per_col_masked[col] = 0
+            continue
+
+        unlock_ns = resolve_wave3_column_unlock_ns(col, effective_map, strict=strict_unknown_columns)
+        per_col_unlock[col] = int(unlock_ns)
+        blocked = dec_ns < unlock_ns
+        if assert_pre_masked:
+            leaked = np.flatnonzero(blocked & np.isfinite(vals))
+            if len(leaked):
+                i = int(leaked[0])
+                raise CausalLeakageError(
+                    f"特征 {col!r} 未按可得时钟预先遮蔽 (row={i}: "
+                    f"decision_at_ns={int(dec_ns[i])} < unlock_ns={int(unlock_ns)})"
+                )
+        n_masked = int(np.sum(blocked & np.isfinite(vals)))
+        vals[blocked] = np.nan
+        per_col_masked[col] = n_masked
+
+    audit = {
+        "decision_mode": decision_mode,
+        "row_count": n,
+        "minute_alignment_verified": minute_align_verified,
+        "futures_lag1_verified": futures_lag1_verified,
+        "per_column_unlock_ns": per_col_unlock,
+        "per_column_masked_count": per_col_masked,
+    }
+    return arrays_copy, audit
+
+
+def align_wave3_minute_features_to_decisions(
+    *,
+    bar_end_ns: Sequence[int] | np.ndarray,
+    fut_avail_ns: Sequence[int] | np.ndarray,
+    minute_features: Mapping[str, Sequence[float] | np.ndarray],
+    decision_at_ns: Sequence[int] | np.ndarray,
+    decision_mode: str,
+) -> tuple[dict[str, np.ndarray], np.ndarray, np.ndarray, dict[str, Any]]:
+    """按单股当日排序分钟轴将波次 3 分钟特征对齐至网格或唤醒决策时刻，并经门禁核验。
+
+    - `grid`: 严格取 `bar_end_ns == decision_at_ns`（缺失填 `NaN`）；
+    - `wakeup`: 严格取 `max(bar_end_ns <= decision_at_ns)`（无可用 bar 填 `NaN`）。
+    """
+    if decision_mode not in ("grid", "wakeup"):
+        raise ValueError(f"decision_mode 必须为 'grid' 或 'wakeup': {decision_mode!r}")
+
+    b_ns = _as_int64_timestamps(bar_end_ns, "bar_end_ns")
+    f_ns = _as_int64_timestamps(fut_avail_ns, "fut_avail_ns")
+    d_ns = _as_int64_timestamps(decision_at_ns, "decision_at_ns")
+    if b_ns.ndim != 1 or f_ns.shape != b_ns.shape or len(b_ns) == 0:
+        raise ValueError("bar_end_ns / fut_avail_ns 必须为等长非空一维数组")
+    if np.any(np.diff(b_ns) <= 0):
+        raise ValueError("bar_end_ns 必须严格递增")
+
+    n_dec = len(d_ns)
+    pos = np.searchsorted(b_ns, d_ns, side="right") - 1
+    if decision_mode == "grid":
+        hit = (pos >= 0) & (b_ns[np.maximum(pos, 0)] == d_ns)
+        aligned_b = d_ns.copy()
+        aligned_f = np.where(hit, f_ns[np.maximum(pos, 0)], d_ns + 5_000_000_000)
+    else:
+        hit = pos >= 0
+        aligned_b = np.where(hit, b_ns[np.maximum(pos, 0)], d_ns)
+        aligned_f = np.where(hit, f_ns[np.maximum(pos, 0)], d_ns + 5_000_000_000)
+
+    aligned_feats: dict[str, np.ndarray] = {}
+    safe_pos = np.maximum(pos, 0)
+    for col, raw_vals in minute_features.items():
+        src = np.asarray(raw_vals, dtype=np.float64)
+        if src.shape != b_ns.shape:
+            raise ValueError(f"分钟特征列 {col!r} 长度 {src.shape} != {b_ns.shape}")
+        aligned_feats[str(col)] = np.where(hit, src[safe_pos], np.nan)
+
+    gated, audit = apply_wave3_feature_availability_gate(
+        aligned_feats,
+        d_ns,
+        minute_bar_end_ns=aligned_b,
+        minute_fut_avail_ns=aligned_f,
+        decision_mode=decision_mode,
+    )
+    return gated, aligned_b, aligned_f, audit
+
+
+def _is_same_unit_raw_diff_applicable(left_name: str, right_name: str) -> bool:
+    """判断两特征是否处于同一量纲，可供下游树模型直接使用显式差值 `left - right`。"""
+    if left_name.startswith(("w3_d130_", "w3_raw130_")) and right_name.startswith(("w3_d130_", "w3_raw130_")):
+        return True
+    for suffix in ("_bp", "_pulse", "_resilience_3m", "_elasticity_5m", "_decay_5m"):
+        if left_name.endswith(suffix) and right_name.endswith(suffix):
+            return True
+    return False
+
+
+def _evaluate_orthogonal_residual_pair(
+    *,
+    cand_arr: np.ndarray,
+    nearest_arr: np.ndarray,
+    cand_act_mask: np.ndarray | None,
+    nearest_act_mask: np.ndarray | None,
+    sections: Sequence[tuple[int, np.ndarray, np.ndarray]],
+    n_days: int,
+    h_keys: Sequence[str],
+    y_by_h: Mapping[str, np.ndarray],
+    base_mat: np.ndarray | None,
+    hac_lag: int,
+    sec_q_cache: dict[tuple[int, bytes], np.ndarray | None] | None = None,
+    sec_yr_cache: dict[tuple[int, bytes], list[np.ndarray | None]] | None = None,
+) -> dict[str, Any]:
+    """按截面计算 `X_cand - beta_ols * X_nearest` 对 `base_mat` 正交化后的多期限 HAC 残差显著性。"""
+    n_h = len(h_keys)
+    day_resid_ic = np.zeros((n_h, n_days), dtype=np.float64)
+    day_sec_cnt = np.zeros((n_h, n_days), dtype=np.int64)
+    betas: list[float] = []
+
+    for sec_i, (d_idx, idx, _) in enumerate(sections):
+        m_sec = len(idx)
+        if m_sec < 10:
+            continue
+        c_sec = cand_arr[idx]
+        n_sec = nearest_arr[idx]
+        valid = np.isfinite(c_sec) & np.isfinite(n_sec)
+        if cand_act_mask is not None:
+            valid = valid & cand_act_mask[idx]
+        if nearest_act_mask is not None:
+            valid = valid & nearest_act_mask[idx]
+        n_val = int(valid.sum())
+        if n_val < 10:
+            continue
+        all_v = n_val == m_sec
+        fc = c_sec if all_v else c_sec[valid]
+        fn = n_sec if all_v else n_sec[valid]
+        xc = fc - float(np.mean(fc))
+        xn = fn - float(np.mean(fn))
+        denom = float(np.dot(xn, xn))
+        if denom <= 1e-12:
+            continue
+        beta_sec = float(np.dot(xc, xn) / denom)
+        x_resid = xc - beta_sec * xn
+        if float(np.std(x_resid)) <= 1e-12:
+            continue
+        betas.append(beta_sec)
+
+        sig = b"ALL" if all_v else np.packbits(valid).tobytes()
+        if base_mat is not None:
+            key_c = (sec_i, sig)
+            if sec_q_cache is not None and key_c in sec_q_cache:
+                q_basis = sec_q_cache[key_c]
+            else:
+                b_sub = base_mat[idx] if all_v else base_mat[idx][valid]
+                q_basis = _build_orthogonal_basis(b_sub, n_val)
+                if sec_q_cache is not None and len(sec_q_cache) < 2048:
+                    sec_q_cache[key_c] = q_basis
+            x_orth = _orthogonalize_section(x_resid, None, basis_q=q_basis)
+        else:
+            x_orth = x_resid - float(np.mean(x_resid))
+
+        rx = rankdata(x_orth, method="average")
+        sx = float(np.std(rx))
+        if sx <= 1e-12:
+            continue
+        rx_z = (rx - float(np.mean(rx))) / sx
+
+        key_y = (sec_i, sig)
+        yr_list = sec_yr_cache.get(key_y) if sec_yr_cache is not None else None
+        if yr_list is None:
+            yr_list = []
+            for h in h_keys:
+                yc = y_by_h[h][idx] if all_v else y_by_h[h][idx][valid]
+                ry = rankdata(yc, method="average")
+                sy = float(np.std(ry))
+                yr_list.append((ry - float(np.mean(ry))) / sy if sy > 1e-12 else None)
+            if sec_yr_cache is not None and len(sec_yr_cache) < 2048:
+                sec_yr_cache[key_y] = yr_list
+
+        for hi in range(n_h):
+            ry_z = yr_list[hi]
+            if ry_z is None:
+                continue
+            ric = float(np.dot(rx_z, ry_z) / n_val)
+            if math.isfinite(ric):
+                day_resid_ic[hi, d_idx] += ric
+                day_sec_cnt[hi, d_idx] += 1
+
+    by_h: dict[str, dict[str, Any]] = {}
+    best_h = str(h_keys[0])
+    best_p = 1.0
+    best_abs_t = -1.0
+    best_m = 0.0
+    best_t = 0.0
+    for hi, h in enumerate(h_keys):
+        cnt_h = day_sec_cnt[hi]
+        act = cnt_h > 0
+        if not np.any(act):
+            by_h[str(h)] = {"n_days": 0, "resid_ic_mean": 0.0, "resid_t": 0.0, "resid_p": 1.0}
+            continue
+        daily_s = day_resid_ic[hi][act] / cnt_h[act]
+        m_v, t_v, p_v = _daily_hac_stats_ex_ante(daily_s, lag=hac_lag)
+        by_h[str(h)] = {
+            "n_days": int(np.sum(act)),
+            "resid_ic_mean": round(float(m_v), 6),
+            "resid_t": round(float(t_v), 4),
+            "resid_p": float(p_v),
+        }
+        if (p_v < best_p) or (p_v == best_p and abs(t_v) > best_abs_t):
+            best_h = str(h)
+            best_p = float(p_v)
+            best_t = float(t_v)
+            best_abs_t = abs(float(t_v))
+            best_m = float(m_v)
+
+    beta_mean = float(np.mean(betas)) if betas else 0.0
+    beta_std = float(np.std(betas)) if len(betas) >= 2 else 0.0
+    return {
+        "beta_ols_mean": round(beta_mean, 6),
+        "beta_ols_std": round(beta_std, 6),
+        "n_sections": len(betas),
+        "peak_horizon": best_h,
+        "resid_ic_mean": round(best_m, 6),
+        "resid_t": round(best_t, 4),
+        "resid_p": float(best_p),
+        "by_horizon": by_h,
+    }
+
+
+def _check_hazard_incremental_rescue(
+    cand_stat: Mapping[str, Any],
+    nearest_stat: Mapping[str, Any],
+    *,
+    hazard_rescue_min_lift: float = DEFAULT_HAZARD_RESCUE_MIN_LIFT,
+    hazard_rescue_min_auc: float = DEFAULT_HAZARD_RESCUE_MIN_AUC,
+    hazard_rescue_min_delta_auc: float = DEFAULT_HAZARD_RESCUE_MIN_DELTA_AUC,
+    hazard_rescue_min_delta_lift: float = DEFAULT_HAZARD_RESCUE_MIN_DELTA_LIFT,
+) -> tuple[bool, dict[str, float | None]]:
+    """判定 `[0.70, 0.95)` 候选相对最近邻已选因子是否具备涨跌停锁死预警增量。"""
+    c_auc_raw = cand_stat.get("lock_hazard_auc_mean")
+    n_auc_raw = nearest_stat.get("lock_hazard_auc_mean")
+    c_lift_raw = cand_stat.get("lock_top_decile_lift")
+    n_lift_raw = nearest_stat.get("lock_top_decile_lift")
+    cand_auc = float(c_auc_raw) if c_auc_raw is not None and math.isfinite(float(c_auc_raw)) else None
+    near_auc = float(n_auc_raw) if n_auc_raw is not None and math.isfinite(float(n_auc_raw)) else None
+    cand_lift = float(c_lift_raw) if c_lift_raw is not None and math.isfinite(float(c_lift_raw)) else None
+    near_lift = float(n_lift_raw) if n_lift_raw is not None and math.isfinite(float(n_lift_raw)) else None
+
+    delta_auc = (cand_auc - near_auc) if (cand_auc is not None and near_auc is not None) else None
+    delta_lift = (cand_lift - near_lift) if (cand_lift is not None and near_lift is not None) else None
+    hazard_bar_met = (
+        (cand_lift is not None and cand_lift >= float(hazard_rescue_min_lift))
+        or (cand_auc is not None and cand_auc >= float(hazard_rescue_min_auc))
+    )
+    hazard_inc_met = (
+        (delta_auc is not None and delta_auc >= float(hazard_rescue_min_delta_auc))
+        or (
+            delta_lift is not None
+            and delta_lift >= float(hazard_rescue_min_delta_lift)
+            and (delta_auc is None or delta_auc >= 0.0)
+        )
+    )
+    ok = bool(hazard_bar_met and hazard_inc_met)
+    return ok, {
+        "cand_lock_hazard_auc": round(cand_auc, 6) if cand_auc is not None else None,
+        "nearest_lock_hazard_auc": round(near_auc, 6) if near_auc is not None else None,
+        "delta_lock_hazard_auc": round(delta_auc, 6) if delta_auc is not None else None,
+        "cand_lock_top_decile_lift": round(cand_lift, 4) if cand_lift is not None else None,
+        "nearest_lock_top_decile_lift": round(near_lift, 4) if near_lift is not None else None,
+        "delta_lock_top_decile_lift": round(delta_lift, 4) if delta_lift is not None else None,
+    }
+
+
+def select_orthogonal_factors_p9(
+    factor_stats: Mapping[str, Mapping[str, Any]],
+    corr_names: Sequence[str],
+    corr_mat: np.ndarray,
+    *,
+    residual_evaluator: Any,
+    fdr_q_threshold: float = DEFAULT_FDR_Q_THRESHOLD,
+    min_abs_t: float = DEFAULT_MIN_ABS_T,
+    clone_corr_threshold: float = DEFAULT_CLONE_DROP_ABS_CORR,
+    orth_check_corr_low: float = DEFAULT_ORTH_CHECK_MIN_ABS_CORR,
+    resid_min_abs_t: float = DEFAULT_RESID_MIN_ABS_T,
+    resid_fdr_q_threshold: float = DEFAULT_RESID_FDR_Q_THRESHOLD,
+    hazard_min_auc: float = DEFAULT_HAZARD_MIN_AUC,
+    hazard_rescue_min_lift: float = DEFAULT_HAZARD_RESCUE_MIN_LIFT,
+    hazard_rescue_min_auc: float = DEFAULT_HAZARD_RESCUE_MIN_AUC,
+    hazard_rescue_min_delta_auc: float = DEFAULT_HAZARD_RESCUE_MIN_DELTA_AUC,
+    hazard_rescue_min_delta_lift: float = DEFAULT_HAZARD_RESCUE_MIN_DELTA_LIFT,
+) -> dict[str, Any]:
+    """P9 去真克隆 + 正交残差/Hazard 增量准入（多轮不动点收敛至精确 `q_resid` BH-FDR）。"""
+    if not (0.0 < float(orth_check_corr_low) < float(clone_corr_threshold) <= 1.0):
+        raise ValueError(
+            f"P9 相关区间参数非法: orth_check_corr_low={orth_check_corr_low}, clone_corr_threshold={clone_corr_threshold}"
+        )
+
+    name_to_idx = {str(nm): i for i, nm in enumerate(corr_names)}
+    cmat = np.asarray(corr_mat, dtype=np.float64)
+    if cmat.shape != (len(corr_names), len(corr_names)):
+        raise ValueError("corr_mat 维度与 corr_names 不一致")
+
+    eligible: list[tuple[float, float, str, str]] = []
+    for fname, st in factor_stats.items():
+        if fname not in name_to_idx:
+            raise KeyError(f"因子 {fname!r} 不在 corr_names 中")
+        q_val = float(st.get("fdr_q_value_peak", 1.0))
+        peak_h = str(st.get("peak_horizon", ""))
+        if "by_horizon" in st and peak_h in st["by_horizon"]:
+            abs_t = abs(float(st["by_horizon"][peak_h].get("orth_rank_ic_t") or 0.0))
+        else:
+            abs_t = abs(float(st.get("orth_rank_ic_t") or 0.0))
+        cov = float(st.get("coverage_rate", 1.0))
+        auc = st.get("lock_hazard_auc_mean")
+        auc_f = float(auc) if auc is not None else 0.0
+        alpha_ok = (q_val <= float(fdr_q_threshold)) and (abs_t >= float(min_abs_t))
+        haz_ok = (st.get("role") == "hazard") and (auc_f >= float(hazard_min_auc))
+        if alpha_ok or haz_ok:
+            score_rank = abs_t if alpha_ok else (10.0 * max(0.0, auc_f - 0.5))
+            reason = "alpha_fdr" if alpha_ok else "hazard_auc"
+            eligible.append((score_rank, cov, str(fname), reason))
+
+    eligible.sort(key=lambda item: (-item[0], -item[1], item[2]))
+
+    band_cache: dict[tuple[str, str], dict[str, Any]] = {}
+    q_resid_map: dict[str, float] = {}
+    prev_band_pairs: list[tuple[str, str]] | None = None
+    prev_selected: list[str] | None = None
+
+    selected: list[str] = []
+    selected_idx: list[int] = []
+    admission_details: dict[str, dict[str, Any]] = {}
+    rejected_clones: list[dict[str, Any]] = []
+    rejected_band_no_increment: list[dict[str, Any]] = []
+    correlated_pair_metadata: list[dict[str, Any]] = []
+
+    for pass_idx in range(4):
+        selected = []
+        selected_idx = []
+        admission_details = {}
+        rejected_clones = []
+        rejected_band_no_increment = []
+        correlated_pair_metadata = []
+        band_pairs_this_pass: list[tuple[str, str]] = []
+        needs_recompute = False
+
+        for _, _, fname, reason in eligible:
+            idx = name_to_idx[fname]
+            if not selected:
+                selected.append(fname)
+                selected_idx.append(idx)
+                admission_details[fname] = {
+                    "mode": "direct_low_corr",
+                    "nearest_admitted": None,
+                    "pairwise_corr": 0.0,
+                    "candidate_reason": reason,
+                }
+                continue
+
+            # 定位与当前已选集合绝对相关性最大的最近邻因子
+            nearest_name = selected[0]
+            nearest_corr = float(cmat[idx, selected_idx[0]])
+            for s_name, s_idx in zip(selected[1:], selected_idx[1:]):
+                cv = float(cmat[idx, s_idx])
+                if abs(cv) > abs(nearest_corr):
+                    nearest_name = s_name
+                    nearest_corr = cv
+
+            abs_nc = abs(nearest_corr)
+            if abs_nc < float(orth_check_corr_low):
+                selected.append(fname)
+                selected_idx.append(idx)
+                admission_details[fname] = {
+                    "mode": "direct_low_corr",
+                    "nearest_admitted": nearest_name,
+                    "pairwise_corr": round(nearest_corr, 6),
+                    "candidate_reason": reason,
+                }
+                continue
+
+            if abs_nc >= float(clone_corr_threshold):
+                rejected_clones.append({
+                    "factor_name": fname,
+                    "blocked_by": nearest_name,
+                    "pairwise_corr": round(nearest_corr, 6),
+                    "candidate_reason": reason,
+                    "rejection_reason": "true_clone_ge_0.95",
+                })
+                continue
+
+            pair_key = (fname, nearest_name)
+            if pair_key not in band_cache:
+                band_cache[pair_key] = residual_evaluator(fname, nearest_name)
+            res_eval = band_cache[pair_key]
+            band_pairs_this_pass.append(pair_key)
+
+            resid_t = float(res_eval["resid_t"])
+            resid_p = float(res_eval["resid_p"])
+            if fname in q_resid_map:
+                q_resid = float(q_resid_map[fname])
+            else:
+                q_resid = resid_p
+                needs_recompute = True
+
+            alpha_resid_ok = (abs(resid_t) >= float(resid_min_abs_t)) and (q_resid <= float(resid_fdr_q_threshold))
+            haz_rescue_ok, haz_meta = _check_hazard_incremental_rescue(
+                factor_stats[fname],
+                factor_stats[nearest_name],
+                hazard_rescue_min_lift=hazard_rescue_min_lift,
+                hazard_rescue_min_auc=hazard_rescue_min_auc,
+                hazard_rescue_min_delta_auc=hazard_rescue_min_delta_auc,
+                hazard_rescue_min_delta_lift=hazard_rescue_min_delta_lift,
+            )
+
+            if alpha_resid_ok or haz_rescue_ok:
+                if alpha_resid_ok and haz_rescue_ok:
+                    adm_mode = "residual_and_hazard_rescue"
+                elif alpha_resid_ok:
+                    adm_mode = "orthogonal_residual_rescue"
+                else:
+                    adm_mode = "hazard_incremental_rescue"
+                selected.append(fname)
+                selected_idx.append(idx)
+                admission_details[fname] = {
+                    "mode": adm_mode,
+                    "nearest_admitted": nearest_name,
+                    "pairwise_corr": round(nearest_corr, 6),
+                    "candidate_reason": reason,
+                    "residual_t": round(resid_t, 4),
+                    "residual_fdr_q_value": round(q_resid, 8),
+                }
+                beta_ols = float(res_eval["beta_ols_mean"])
+                correlated_pair_metadata.append({
+                    "candidate_factor": fname,
+                    "nearest_admitted_factor": nearest_name,
+                    "pairwise_corr": round(nearest_corr, 6),
+                    "admission_mode": adm_mode,
+                    "ols_beta_mean": round(beta_ols, 6),
+                    "ols_beta_std": round(float(res_eval["beta_ols_std"]), 6),
+                    "ols_beta_n_sections": int(res_eval["n_sections"]),
+                    "residual_peak_horizon": str(res_eval["peak_horizon"]),
+                    "residual_orth_rank_ic_mean": round(float(res_eval["resid_ic_mean"]), 6),
+                    "residual_orth_rank_ic_t": round(resid_t, 4),
+                    "residual_orth_rank_ic_p": float(resid_p),
+                    "residual_fdr_q_value": round(q_resid, 8),
+                    **haz_meta,
+                    "suggested_spread_descriptor": {
+                        "name": f"{fname}__resid_vs__{nearest_name}",
+                        "formula": f"{fname} - ({beta_ols:.6f}) * {nearest_name}",
+                        "raw_diff_formula": f"{fname} - {nearest_name}",
+                        "same_unit_raw_diff_applicable": _is_same_unit_raw_diff_applicable(fname, nearest_name),
+                        "left_factor": fname,
+                        "right_factor": nearest_name,
+                        "warmup_ols_beta": round(beta_ols, 6),
+                    },
+                })
+            else:
+                rejected_band_no_increment.append({
+                    "factor_name": fname,
+                    "blocked_by": nearest_name,
+                    "pairwise_corr": round(nearest_corr, 6),
+                    "candidate_reason": reason,
+                    "rejection_reason": "band_no_residual_or_hazard_increment",
+                    "residual_peak_horizon": str(res_eval["peak_horizon"]),
+                    "residual_orth_rank_ic_t": round(resid_t, 4),
+                    "residual_orth_rank_ic_p": float(resid_p),
+                    "residual_fdr_q_value": round(q_resid, 8),
+                    **haz_meta,
+                })
+
+        if band_pairs_this_pass:
+            p_vec = [float(band_cache[pk]["resid_p"]) for pk in band_pairs_this_pass]
+            q_vec = benjamini_hochberg_fdr(p_vec)
+            new_q_map = {pk[0]: float(qv) for pk, qv in zip(band_pairs_this_pass, q_vec.tolist())}
+        else:
+            new_q_map = {}
+
+        if (
+            pass_idx >= 1
+            and not needs_recompute
+            and band_pairs_this_pass == prev_band_pairs
+            and selected == prev_selected
+        ):
+            break
+        q_resid_map = new_q_map
+        prev_band_pairs = band_pairs_this_pass
+        prev_selected = list(selected)
+
+    max_obs_corr = 0.0
+    sub_corr: dict[str, dict[str, float]] = {}
+    for a_i, a_name in enumerate(selected):
+        row_map: dict[str, float] = {}
+        ia = selected_idx[a_i]
+        for b_i, b_name in enumerate(selected):
+            ib = selected_idx[b_i]
+            val = 1.0 if a_i == b_i else float(cmat[ia, ib])
+            row_map[b_name] = round(val, 6)
+            if a_i != b_i:
+                max_obs_corr = max(max_obs_corr, abs(val))
+        sub_corr[a_name] = row_map
+
+    if len(selected) >= 2 and max_obs_corr >= float(clone_corr_threshold):
+        raise RuntimeError(
+            f"P9 去克隆后仍存在真克隆相关性: max|corr|={max_obs_corr:.6f} >= {clone_corr_threshold}"
+        )
+
+    rejected_collinear = [*rejected_clones, *rejected_band_no_increment]
+    return {
+        "admitted_factors": selected,
+        "admission_details": admission_details,
+        "rejected_clones": rejected_clones,
+        "rejected_band_no_increment": rejected_band_no_increment,
+        "rejected_collinear": rejected_collinear,
+        "correlated_pair_metadata": correlated_pair_metadata,
+        "selected_max_abs_pairwise_corr": round(max_obs_corr, 6),
+        "selected_pairwise_corr_matrix": sub_corr,
+    }
+
+
 def select_orthogonal_factors_max_corr(
     factor_stats: Mapping[str, Mapping[str, Any]],
     corr_names: Sequence[str],
@@ -361,9 +1188,36 @@ def select_orthogonal_factors_max_corr(
     fdr_q_threshold: float = DEFAULT_FDR_Q_THRESHOLD,
     min_abs_t: float = DEFAULT_MIN_ABS_T,
     max_abs_corr: float = DEFAULT_MAX_ABS_PAIRWISE_CORR,
+    orth_check_corr_low: float = DEFAULT_ORTH_CHECK_MIN_ABS_CORR,
     hazard_min_auc: float = DEFAULT_HAZARD_MIN_AUC,
+    residual_evaluator: Any = None,
+    resid_min_abs_t: float = DEFAULT_RESID_MIN_ABS_T,
+    resid_fdr_q_threshold: float = DEFAULT_RESID_FDR_Q_THRESHOLD,
+    hazard_rescue_min_lift: float = DEFAULT_HAZARD_RESCUE_MIN_LIFT,
+    hazard_rescue_min_auc: float = DEFAULT_HAZARD_RESCUE_MIN_AUC,
+    hazard_rescue_min_delta_auc: float = DEFAULT_HAZARD_RESCUE_MIN_DELTA_AUC,
+    hazard_rescue_min_delta_lift: float = DEFAULT_HAZARD_RESCUE_MIN_DELTA_LIFT,
 ) -> dict[str, Any]:
-    """按显著性确定性排序并执行贪心两两 `|corr| < max_abs_corr` 正交去重。"""
+    """按显著性确定性排序；提供 `residual_evaluator` 时走 P9 去克隆与残差/Hazard 增量准入。"""
+    if residual_evaluator is not None and float(max_abs_corr) > float(orth_check_corr_low):
+        return select_orthogonal_factors_p9(
+            factor_stats,
+            corr_names,
+            corr_mat,
+            residual_evaluator=residual_evaluator,
+            fdr_q_threshold=fdr_q_threshold,
+            min_abs_t=min_abs_t,
+            clone_corr_threshold=max_abs_corr,
+            orth_check_corr_low=orth_check_corr_low,
+            resid_min_abs_t=resid_min_abs_t,
+            resid_fdr_q_threshold=resid_fdr_q_threshold,
+            hazard_min_auc=hazard_min_auc,
+            hazard_rescue_min_lift=hazard_rescue_min_lift,
+            hazard_rescue_min_auc=hazard_rescue_min_auc,
+            hazard_rescue_min_delta_auc=hazard_rescue_min_delta_auc,
+            hazard_rescue_min_delta_lift=hazard_rescue_min_delta_lift,
+        )
+
     name_to_idx = {str(nm): i for i, nm in enumerate(corr_names)}
     cmat = np.asarray(corr_mat, dtype=np.float64)
     if cmat.shape != (len(corr_names), len(corr_names)):
@@ -393,6 +1247,7 @@ def select_orthogonal_factors_max_corr(
 
     selected: list[str] = []
     selected_idx: list[int] = []
+    admission_details: dict[str, dict[str, Any]] = {}
     rejected_collinear: list[dict[str, Any]] = []
     for _, _, fname, reason in eligible:
         idx = name_to_idx[fname]
@@ -410,10 +1265,17 @@ def select_orthogonal_factors_max_corr(
                 "blocked_by": conflict_name,
                 "pairwise_corr": round(conflict_corr, 6),
                 "candidate_reason": reason,
+                "rejection_reason": "hard_max_abs_corr",
             })
         else:
             selected.append(fname)
             selected_idx.append(idx)
+            admission_details[fname] = {
+                "mode": "direct_low_corr",
+                "nearest_admitted": None,
+                "pairwise_corr": 0.0,
+                "candidate_reason": reason,
+            }
 
     max_obs_corr = 0.0
     sub_corr: dict[str, dict[str, float]] = {}
@@ -435,7 +1297,11 @@ def select_orthogonal_factors_max_corr(
 
     return {
         "admitted_factors": selected,
+        "admission_details": admission_details,
+        "rejected_clones": [],
+        "rejected_band_no_increment": rejected_collinear,
         "rejected_collinear": rejected_collinear,
+        "correlated_pair_metadata": [],
         "selected_max_abs_pairwise_corr": round(max_obs_corr, 6),
         "selected_pairwise_corr_matrix": sub_corr,
     }
@@ -460,8 +1326,15 @@ def screen_warmup_orthogonal_factors(
     min_coverage_rate: float = 0.05,
     fdr_q_threshold: float = DEFAULT_FDR_Q_THRESHOLD,
     min_abs_t: float = DEFAULT_MIN_ABS_T,
-    max_abs_corr: float = DEFAULT_MAX_ABS_PAIRWISE_CORR,
+    max_abs_corr: float = DEFAULT_CLONE_DROP_ABS_CORR,
+    orth_check_corr_low: float = DEFAULT_ORTH_CHECK_MIN_ABS_CORR,
+    resid_min_abs_t: float = DEFAULT_RESID_MIN_ABS_T,
+    resid_fdr_q_threshold: float = DEFAULT_RESID_FDR_Q_THRESHOLD,
     hazard_min_auc: float = DEFAULT_HAZARD_MIN_AUC,
+    hazard_rescue_min_lift: float = DEFAULT_HAZARD_RESCUE_MIN_LIFT,
+    hazard_rescue_min_auc: float = DEFAULT_HAZARD_RESCUE_MIN_AUC,
+    hazard_rescue_min_delta_auc: float = DEFAULT_HAZARD_RESCUE_MIN_DELTA_AUC,
+    hazard_rescue_min_delta_lift: float = DEFAULT_HAZARD_RESCUE_MIN_DELTA_LIFT,
     require_exact_117_days: bool = False,
     hac_lag: int = HAC_DEFAULT_LAG,
 ) -> dict[str, Any]:
@@ -805,6 +1678,28 @@ def screen_warmup_orthogonal_factors(
     corr_names, corr_mat = compute_pairwise_factor_corr_matrix(
         d_arr, s_arr, corr_subset, active_row_masks=mask_subset
     )
+    cand_name_to_ci = {nm: ci for ci, nm in enumerate(cand_names)}
+    sec_q_cache_p9: dict[tuple[int, bytes], np.ndarray | None] = {}
+    sec_yr_cache_p9: dict[tuple[int, bytes], list[np.ndarray | None]] = {}
+
+    def _p9_resid_eval(c_name: str, n_name: str) -> dict[str, Any]:
+        ci_c = cand_name_to_ci[c_name]
+        ci_n = cand_name_to_ci[n_name]
+        return _evaluate_orthogonal_residual_pair(
+            cand_arr=cand_arrays[ci_c],
+            nearest_arr=cand_arrays[ci_n],
+            cand_act_mask=act_masks_list[ci_c],
+            nearest_act_mask=act_masks_list[ci_n],
+            sections=sections,
+            n_days=n_days,
+            h_keys=h_keys,
+            y_by_h=y_by_h,
+            base_mat=base_mat,
+            hac_lag=hac_lag,
+            sec_q_cache=sec_q_cache_p9,
+            sec_yr_cache=sec_yr_cache_p9,
+        )
+
     dedup = select_orthogonal_factors_max_corr(
         raw_records,
         corr_names,
@@ -812,11 +1707,22 @@ def screen_warmup_orthogonal_factors(
         fdr_q_threshold=fdr_q_threshold,
         min_abs_t=min_abs_t,
         max_abs_corr=max_abs_corr,
+        orth_check_corr_low=orth_check_corr_low,
         hazard_min_auc=hazard_min_auc,
+        residual_evaluator=_p9_resid_eval,
+        resid_min_abs_t=resid_min_abs_t,
+        resid_fdr_q_threshold=resid_fdr_q_threshold,
+        hazard_rescue_min_lift=hazard_rescue_min_lift,
+        hazard_rescue_min_auc=hazard_rescue_min_auc,
+        hazard_rescue_min_delta_auc=hazard_rescue_min_delta_auc,
+        hazard_rescue_min_delta_lift=hazard_rescue_min_delta_lift,
     )
     admitted_set = set(dedup["admitted_factors"])
+    adm_details = dedup.get("admission_details", {})
     for fname in eval_names:
         raw_records[fname]["admitted"] = fname in admitted_set
+        if fname in adm_details:
+            raw_records[fname]["admission_mode"] = adm_details[fname]["mode"]
 
     family_summary: dict[str, dict[str, Any]] = {}
     for fname, rec in raw_records.items():
@@ -829,6 +1735,12 @@ def screen_warmup_orthogonal_factors(
         if cur_t >= fs["best_abs_orth_t"]:
             fs["best_abs_orth_t"] = round(cur_t, 4)
             fs["best_factor"] = fname
+
+    screened_unlock_map = {
+        fname: int(column_unlock_ns_map[fname])
+        for fname in sorted(eval_names)
+        if fname in column_unlock_ns_map
+    }
 
     ledger = {
         "schema": WAVE3_WARMUP_LEDGER_SCHEMA,
@@ -844,17 +1756,30 @@ def screen_warmup_orthogonal_factors(
         "screening_thresholds": {
             "fdr_q_threshold": float(fdr_q_threshold),
             "min_abs_t": float(min_abs_t),
+            "clone_drop_abs_corr": float(max_abs_corr),
+            "orth_check_min_abs_corr": float(orth_check_corr_low),
             "max_abs_pairwise_corr": float(max_abs_corr),
+            "resid_min_abs_t": float(resid_min_abs_t),
+            "resid_fdr_q_threshold": float(resid_fdr_q_threshold),
             "hazard_min_auc": float(hazard_min_auc),
+            "hazard_rescue_min_lift": float(hazard_rescue_min_lift),
+            "hazard_rescue_min_auc": float(hazard_rescue_min_auc),
+            "hazard_rescue_min_delta_auc": float(hazard_rescue_min_delta_auc),
+            "hazard_rescue_min_delta_lift": float(hazard_rescue_min_delta_lift),
             "min_coverage_rate": float(min_coverage_rate),
             "hac_lag": int(hac_lag),
         },
+        "column_unlock_ns_map": screened_unlock_map,
         "n_candidates": len(eval_names),
         "n_skipped_low_coverage": len(skipped_low_cov),
         "skipped_low_coverage": skipped_low_cov,
         "admitted_factors": dedup["admitted_factors"],
         "admitted_count": len(dedup["admitted_factors"]),
+        "admission_details": adm_details,
+        "rejected_clones": dedup.get("rejected_clones", []),
+        "rejected_band_no_increment": dedup.get("rejected_band_no_increment", []),
         "rejected_collinear": dedup["rejected_collinear"],
+        "correlated_pair_metadata": dedup.get("correlated_pair_metadata", []),
         "selected_max_abs_pairwise_corr": dedup["selected_max_abs_pairwise_corr"],
         "selected_pairwise_corr_matrix": dedup["selected_pairwise_corr_matrix"],
         "family_summary": family_summary,
@@ -878,7 +1803,10 @@ def fold_admission_fn(
     ridge_scale: float = 1e-3,
     fdr_q_threshold: float = DEFAULT_FDR_Q_THRESHOLD,
     min_abs_t: float = DEFAULT_MIN_ABS_T,
-    max_abs_pairwise_corr: float = DEFAULT_MAX_ABS_PAIRWISE_CORR,
+    max_abs_pairwise_corr: float = DEFAULT_CLONE_DROP_ABS_CORR,
+    orth_check_corr_low: float = DEFAULT_ORTH_CHECK_MIN_ABS_CORR,
+    resid_min_abs_t: float = DEFAULT_RESID_MIN_ABS_T,
+    resid_fdr_q_threshold: float = DEFAULT_RESID_FDR_Q_THRESHOLD,
     hac_lag: int = HAC_DEFAULT_LAG,
     trading_calendar: Sequence[str] | None = None,
     phase1_warmup_only: bool = False,
@@ -1034,6 +1962,30 @@ def fold_admission_fn(
         }
 
     corr_mat = _compute_pairwise_corr_from_matrix(f, active_masks_2d=act_2d)
+    fold_name_to_ci = {nm: ci for ci, nm in enumerate(names)}
+    fold_sections = [(di, idx, np.ones(len(idx), dtype=bool)) for di, idx in enumerate(day_slices)]
+    fold_resid_eval = None
+    if float(max_abs_pairwise_corr) > float(orth_check_corr_low):
+        def _fold_resid_fn(c_name: str, n_name: str) -> dict[str, Any]:
+            ci_c = fold_name_to_ci[c_name]
+            ci_n = fold_name_to_ci[n_name]
+            y_fin = np.isfinite(y)
+            c_mask = (act_2d[:, ci_c] if act_2d is not None else np.isfinite(f[:, ci_c])) & y_fin
+            n_mask = (act_2d[:, ci_n] if act_2d is not None else np.isfinite(f[:, ci_n])) & y_fin
+            return _evaluate_orthogonal_residual_pair(
+                cand_arr=f_orth[:, ci_c],
+                nearest_arr=f_orth[:, ci_n],
+                cand_act_mask=c_mask,
+                nearest_act_mask=n_mask,
+                sections=fold_sections,
+                n_days=n_days,
+                h_keys=("fold",),
+                y_by_h={"fold": y},
+                base_mat=None,
+                hac_lag=hac_lag,
+            )
+        fold_resid_eval = _fold_resid_fn
+
     dedup = select_orthogonal_factors_max_corr(
         stats_map,
         names,
@@ -1041,6 +1993,10 @@ def fold_admission_fn(
         fdr_q_threshold=fdr_q_threshold,
         min_abs_t=min_abs_t,
         max_abs_corr=max_abs_pairwise_corr,
+        orth_check_corr_low=orth_check_corr_low,
+        residual_evaluator=fold_resid_eval,
+        resid_min_abs_t=resid_min_abs_t,
+        resid_fdr_q_threshold=resid_fdr_q_threshold,
     )
     admitted_set = set(dedup["admitted_factors"])
     name_to_pos = {nm: i for i, nm in enumerate(names)}
@@ -1059,7 +2015,10 @@ def fold_admission_fn(
         "gamma": gamma,
         "admitted_indices": admitted_indices,
         "admitted_names": dedup["admitted_factors"],
+        "rejected_clones": dedup.get("rejected_clones", []),
+        "rejected_band_no_increment": dedup.get("rejected_band_no_increment", []),
         "rejected_collinear": dedup["rejected_collinear"],
+        "correlated_pair_metadata": dedup.get("correlated_pair_metadata", []),
         "max_abs_pairwise_corr": dedup["selected_max_abs_pairwise_corr"],
         "pairwise_corr_matrix": dedup["selected_pairwise_corr_matrix"],
         "factors": stats_map,

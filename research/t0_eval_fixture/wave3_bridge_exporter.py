@@ -86,23 +86,44 @@ from .wave2_c_bridge_exporter import (
     write_parquet_zstd,
 )
 from .wave3_factor_factory import (
+    DEFAULT_CLONE_DROP_ABS_CORR,
     DEFAULT_FDR_Q_THRESHOLD,
     DEFAULT_HAZARD_MIN_AUC,
+    DEFAULT_HAZARD_RESCUE_MIN_DELTA_AUC,
+    DEFAULT_HAZARD_RESCUE_MIN_DELTA_LIFT,
+    DEFAULT_HAZARD_RESCUE_MIN_AUC,
+    DEFAULT_HAZARD_RESCUE_MIN_LIFT,
     DEFAULT_MAX_ABS_PAIRWISE_CORR,
     DEFAULT_MIN_ABS_T,
+    DEFAULT_ORTH_CHECK_MIN_ABS_CORR,
+    DEFAULT_RESID_FDR_Q_THRESHOLD,
+    DEFAULT_RESID_MIN_ABS_T,
     EXPECTED_WARMUP_DAYS,
+    FUTURES_LAG1_OFFSET_NS,
     OOF_FIRST_DATE,
+    PANEL_V2_EARLIEST_CUTOFF_NS,
     SUPPORTED_MARKETS,
     Stage0MarketHalfSpreadTable,
+    UNLOCK_NS_AUCTION_0925,
+    UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    UNLOCK_NS_PREV_DAY,
+    W3_COLUMN_UNLOCK_AUDIT_NOTES,
     WARMUP_CUTOFF_DATE,
     WAVE3_EVAL_HORIZONS,
+    align_wave3_minute_features_to_decisions,
+    apply_wave3_feature_availability_gate,
     assert_phase1_warmup_label_firewall,
+    build_wave3_column_unlock_ns_map,
+    column_unlock_ns_map,
     exit_minute_for_horizon_w3,
     fold_admission_fn,
+    resolve_wave3_column_unlock_ns,
     screen_warmup_orthogonal_factors,
 )
 
 W3_BRIDGE_SUMMARY_SCHEMA = "t0fp.wave3.track_a_bridge_summary.v1"
+W3_RAW130_SIDECAR_SUMMARY_SCHEMA = "t0fp.wave3.track_a_raw130_sidecar_summary.v1"
+W3_COLUMN_UNLOCK_MANIFEST_SCHEMA = "t0fp.wave3.column_unlock_manifest.v1"
 W3_D130_MANIFEST_SCHEMA = "t0fp.wave3.wangly_130col_dev_sealed_manifest.v1"
 
 BETA_H_COLS: tuple[str, ...] = tuple(f"beta_h_{h}" for h in WAVE3_EVAL_HORIZONS)
@@ -116,11 +137,11 @@ BETA_H_SHRINK_K: dict[str, float] = {
 }
 
 # 10 个按解锁时钟严密分级的 wangly 130 列经济族复合特征
-# （凡族内含任意 09:30-09:35 观测变体者，一律保守锁定在 ge_09:35:00 解锁，杜绝 09:31..09:34 前视）
+# （凡族内含任意 09:30-09:35 观测或 09:35 确认状态变体者，一律保守锁定在 09:35:05 解锁，杜绝 09:31 与同秒 09:35 前视）
 D130_COMPOSITE_BY_UNLOCK: tuple[tuple[str, int, tuple[str, ...]], ...] = (
     (
         "le_prev_day_0ns",
-        0,
+        UNLOCK_NS_PREV_DAY,
         (
             "w3_d130_activity_attention_grain_t1",
             "w3_d130_capacity_float_tick_t1",
@@ -129,8 +150,8 @@ D130_COMPOSITE_BY_UNLOCK: tuple[tuple[str, int, tuple[str, ...]], ...] = (
         ),
     ),
     (
-        "ge_09:35:00",
-        34_500_000_000_000,
+        "ge_09:35:05",
+        UNLOCK_NS_OPEN5M_0935_PLUS5S,
         (
             "w3_d130_regime_reopen_age_t1",
             "w3_d130_auction_imb_rev_0925",
@@ -1282,10 +1303,24 @@ def load_wangly_130col_priors(
     d130_manifest: Mapping[str, Any],
     catalog: DevSealedCatalog,
     return_stock_raw_variants: bool = False,
+    active_mask_2d: np.ndarray | None = None,
+    selected_stock_vids: set[str] | None = None,
+    load_market_and_industry: bool = True,
 ) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray], dict[str, Any]]:
-    """通过 `DevSealedCatalog` 读取已截断的 130 列扩展特征，按经济族与解锁时钟构造 10 组因果复合特征。"""
+    """通过 `DevSealedCatalog` 读取已截断的 130 列扩展特征，按经济族与解锁时钟构造因果复合与单变体。
+
+    传入 `active_mask_2d`（shape `(n_days, n_codes)`，如当日 `l1_volume > 0`）时，
+    每日截面居中秩 `_centered_rank_1d` 严格限于当日活跃股票集合，保证 425 日侧车与 117 日预热期逐位一致。
+    """
     n_days = len(days)
     n_codes = len(all_codes)
+    if active_mask_2d is not None:
+        act_2d = np.asarray(active_mask_2d, dtype=bool)
+        if act_2d.shape != (n_days, n_codes):
+            raise ValueError(f"active_mask_2d 形状 {act_2d.shape} != {(n_days, n_codes)}")
+    else:
+        act_2d = None
+
     day_to_i = {d: i for i, d in enumerate(days)}
     code_to_j = {str(c).zfill(6): j for j, c in enumerate(all_codes)}
     sealed_root = Path(d130_manifest["sealed_root"])
@@ -1300,6 +1335,10 @@ def load_wangly_130col_priors(
     # 按 slice 聚合需要的 variant 列表
     slice_to_vids: dict[str, list[str]] = {}
     for vid, info in vmap.items():
+        if not load_market_and_industry and info["scope"] != "stock":
+            continue
+        if selected_stock_vids is not None and info["scope"] == "stock" and vid not in selected_stock_vids:
+            continue
         for sk in info["slice_keys"]:
             slice_to_vids.setdefault(sk, []).append(vid)
 
@@ -1309,8 +1348,20 @@ def load_wangly_130col_priors(
             continue
         p = sealed_root / srec["relative_path"]
         scope = str(srec["scope"])
+        if scope == "stock" and selected_stock_vids is not None:
+            needed_cols: set[str] = {"date", "code"}
+            for vid in vids_here:
+                vinfo = vmap[vid]
+                for c_opt in (vinfo["alias"], vinfo.get("fallback_col", ""), vid):
+                    if c_opt:
+                        needed_cols.add(c_opt)
+            avail_hint = set(srec.get("columns") or [])
+            read_cols = sorted(needed_cols & (avail_hint | {"date", "code"})) if avail_hint else None
+        else:
+            read_cols = None
         tbl = catalog.read_parquet(
             {"path": str(p), "sha256": srec["sha256"], "bytes": srec["bytes"]},
+            columns=read_cols,
             date_col="date",
         )
         df = tbl.to_pandas()
@@ -1331,7 +1382,15 @@ def load_wangly_130col_priors(
                 continue
             d_idx_s = d_idx_all[c_ok_mask]
             c_idx_s = c_idx_all.to_numpy()[c_ok_mask].astype(np.int32)
-            df_sub = df.loc[c_ok_mask]
+            if act_2d is not None:
+                act_row = act_2d[d_idx_s, c_idx_s]
+                if not np.any(act_row):
+                    continue
+                d_idx_s = d_idx_s[act_row]
+                c_idx_s = c_idx_s[act_row]
+                df_sub = df.loc[c_ok_mask].loc[act_row]
+            else:
+                df_sub = df.loc[c_ok_mask]
             uniq_di, di_inv = np.unique(d_idx_s, return_inverse=True)
             ord_di = np.argsort(di_inv, kind="stable")
             ch_di = np.flatnonzero(di_inv[ord_di][1:] != di_inv[ord_di][:-1]) + 1 if len(ord_di) > 1 else np.empty(0, dtype=np.intp)
@@ -1872,6 +1931,7 @@ def _prepare_w3_market_state(
         d130_manifest=d130_manifest,
         catalog=catalog,
         return_stock_raw_variants=return_raw_d130_stock,
+        active_mask_2d=(l1_volume > 0.0),
     )
 
     # 加载 1m 分钟线与 XSHE 88 截点 L2（SharedMemory 零拷贝多进程）
@@ -2063,8 +2123,9 @@ def run_warmup_factor_screening_market(
     request: Mapping[str, Any],
     out_dir: str | Path,
     scratch_root: str | Path | None = None,
+    ledger_version: str = "v2",
 ) -> dict[str, Any]:
-    """阶段 1 预热期 117 日（严格 `<= '2024-06-28'`）全 6 期限正交筛选与内部子折 `fold_admission_fn` 验证。"""
+    """阶段 1 预热期 117 日（严格 `<= '2024-06-28'`）全 6 期限 P9 正交筛选与 A1 可得时钟门禁验证。"""
     if market not in SUPPORTED_MARKETS:
         raise ValueError(f"不支持的市场: {market!r}")
     _limit_blas_threads()
@@ -2273,17 +2334,9 @@ def run_warmup_factor_screening_market(
                 for cn in W3_MINUTE_ALL_FEATURE_COLUMNS:
                     row_cands[cn].append(mf_mats[cn][sel, mi])
                 for cn in D130_COMPOSITE_COLS:
-                    unlock_ns = D130_COMPOSITE_UNLOCK_MAP[cn]
-                    if int(CLOCK_NS[mi]) >= unlock_ns:
-                        row_cands[cn].append(d130_comps[cn][di, c_sub[sel]].astype(np.float64))
-                    else:
-                        row_cands[cn].append(np.full(m_sel, np.nan, dtype=np.float64))
+                    row_cands[cn].append(d130_comps[cn][di, c_sub[sel]].astype(np.float64))
                 for vid in row_d130_raw:
-                    # 原 130 列在 >= 09:35 解锁（保守口径，杜绝集合竞价与 09:35 混用）
-                    if int(CLOCK_NS[mi]) >= 34_500_000_000_000:
-                        row_d130_raw[vid].append(d130_raw_stock[vid][di, c_sub[sel]].astype(np.float64))
-                    else:
-                        row_d130_raw[vid].append(np.full(m_sel, np.nan, dtype=np.float64))
+                    row_d130_raw[vid].append(d130_raw_stock[vid][di, c_sub[sel]].astype(np.float64))
 
         dates_arr = np.asarray(row_dates, dtype=object)
         slots_arr = np.asarray(row_slots, dtype=object)
@@ -2322,17 +2375,32 @@ def run_warmup_factor_screening_market(
             clean_resid_by_h[h_k] = cl.residual_bp
 
         cand_map = {cn: np.concatenate(row_cands[cn]) for cn in cand_col_names}
-        # 加入通过 09:35 后覆盖率的 wangly 独有 130 列个股原变量
+        # 显式经 Opus A1 纯函数列级可得时钟门禁遮蔽全部 d130 与 raw130 列（09:35:05 前硬置 NaN）
+        daily_raw_to_gate: dict[str, np.ndarray] = {cn: cand_map[cn] for cn in D130_COMPOSITE_COLS}
+        raw_vid_fnames: dict[str, str] = {}
+        for vid, parts in row_d130_raw.items():
+            fname = f"w3_raw130_{vid.lower().replace('-', '_')}"
+            raw_vid_fnames[vid] = fname
+            daily_raw_to_gate[fname] = np.concatenate(parts)
+        gated_daily_map, a1_gate_audit = apply_wave3_feature_availability_gate(
+            daily_raw_to_gate,
+            dec_ns_arr,
+            decision_mode="grid",
+            strict_unknown_columns=True,
+        )
+        for cn in D130_COMPOSITE_COLS:
+            cand_map[cn] = gated_daily_map[cn]
+
         fam_map = dict(W3_FEATURE_FAMILY_MAP)
         role_map = dict(W3_FEATURE_ROLE_MAP)
         act_masks: dict[str, np.ndarray] = {}
         for cn in D130_COMPOSITE_COLS:
-            act_masks[cn] = dec_ns_arr >= int(D130_COMPOSITE_UNLOCK_MAP[cn])
-        for vid, parts in row_d130_raw.items():
-            vec = np.concatenate(parts)
-            m_act = dec_ns_arr >= 34_500_000_000_000
+            act_masks[cn] = dec_ns_arr >= int(resolve_wave3_column_unlock_ns(cn, strict=True))
+        for vid, fname in raw_vid_fnames.items():
+            vec = gated_daily_map[fname]
+            unlock_ns = int(resolve_wave3_column_unlock_ns(fname, strict=True))
+            m_act = dec_ns_arr >= unlock_ns
             if np.any(m_act) and float(np.mean(np.isfinite(vec[m_act]))) >= 0.50:
-                fname = f"w3_raw130_{vid.lower().replace('-', '_')}"
                 cand_map[fname] = vec
                 act_masks[fname] = m_act
                 fam_map[fname] = "wangly_130col_stock_variants"
@@ -2355,8 +2423,15 @@ def run_warmup_factor_screening_market(
             factor_role_map=role_map,
             fdr_q_threshold=DEFAULT_FDR_Q_THRESHOLD,
             min_abs_t=DEFAULT_MIN_ABS_T,
-            max_abs_corr=DEFAULT_MAX_ABS_PAIRWISE_CORR,
+            max_abs_corr=DEFAULT_CLONE_DROP_ABS_CORR,
+            orth_check_corr_low=DEFAULT_ORTH_CHECK_MIN_ABS_CORR,
+            resid_min_abs_t=DEFAULT_RESID_MIN_ABS_T,
+            resid_fdr_q_threshold=DEFAULT_RESID_FDR_Q_THRESHOLD,
             hazard_min_auc=DEFAULT_HAZARD_MIN_AUC,
+            hazard_rescue_min_lift=DEFAULT_HAZARD_RESCUE_MIN_LIFT,
+            hazard_rescue_min_auc=DEFAULT_HAZARD_RESCUE_MIN_AUC,
+            hazard_rescue_min_delta_auc=DEFAULT_HAZARD_RESCUE_MIN_DELTA_AUC,
+            hazard_rescue_min_delta_lift=DEFAULT_HAZARD_RESCUE_MIN_DELTA_LIFT,
             require_exact_117_days=True,
         )
 
@@ -2401,7 +2476,10 @@ def run_warmup_factor_screening_market(
                 phase1_warmup_only=True,
                 fdr_q_threshold=DEFAULT_FDR_Q_THRESHOLD,
                 min_abs_t=DEFAULT_MIN_ABS_T,
-                max_abs_pairwise_corr=DEFAULT_MAX_ABS_PAIRWISE_CORR,
+                max_abs_pairwise_corr=DEFAULT_CLONE_DROP_ABS_CORR,
+                orth_check_corr_low=DEFAULT_ORTH_CHECK_MIN_ABS_CORR,
+                resid_min_abs_t=DEFAULT_RESID_MIN_ABS_T,
+                resid_fdr_q_threshold=DEFAULT_RESID_FDR_Q_THRESHOLD,
             )
             subfold_audits.append({
                 "first_day_k": res_f["first_day_k"],
@@ -2415,6 +2493,13 @@ def run_warmup_factor_screening_market(
             })
 
         ledger["warmup_subfold_admission_selftest"] = subfold_audits
+        ledger["availability_gate_audit"] = {
+            "row_count": a1_gate_audit["row_count"],
+            "decision_mode": a1_gate_audit["decision_mode"],
+            "masked_columns_nonzero": {
+                k: int(v) for k, v in a1_gate_audit["per_column_masked_count"].items() if int(v) > 0
+            },
+        }
         ledger["d130_source_diagnostics"] = st["d130_diag"]
         ledger["elapsed_seconds"] = round(time.perf_counter() - t0, 3)
         ledger["parent_vm_hwm_mb"] = _read_linux_vm_hwm_mb()
@@ -2427,10 +2512,12 @@ def run_warmup_factor_screening_market(
             ledger["honest_gaps"].append("xshg_88cutoff_l2_counts_unavailable_on_wangly_used_3x5m_turnover_persistence_proxy")
         assert_zero_security_codes(ledger)
 
-        out_file = out_path / f"factor_screen_ledger_w3_{market.lower()}_warmup.json"
+        suffix = "_v2" if str(ledger_version) == "v2" else ""
+        out_file = out_path / f"factor_screen_ledger_w3_{market.lower()}_warmup{suffix}.json"
         _write_json_atomic(out_file, ledger)
         _log_stage_progress(
-            f"w3_warmup_done(market={market},n={ledger['n_candidates']},admitted={ledger['admitted_count']},max_corr={ledger['selected_max_abs_pairwise_corr']})",
+            f"w3_warmup_{ledger_version}_done(market={market},n={ledger['n_candidates']},admitted={ledger['admitted_count']},"
+            f"clones={len(ledger['rejected_clones'])},rescued_pairs={len(ledger['correlated_pair_metadata'])},max_corr={ledger['selected_max_abs_pairwise_corr']})",
             t0,
         )
         return ledger
@@ -2747,3 +2834,473 @@ def publish_wave3_success_marker(
     if tmp_stage.exists():
         shutil.rmtree(tmp_stage, ignore_errors=True)
     return pub_receipt
+
+
+# =============================================================================
+# Opus A2: 入选 w3_raw130_var_* 425 日纯因果日频侧车导出与解锁时钟清单
+# =============================================================================
+
+def _raw130_col_to_variant_id(col_name: str) -> str:
+    if not col_name.startswith("w3_raw130_"):
+        raise ValueError(f"非 raw130 列名: {col_name!r}")
+    return col_name[len("w3_raw130_"):].upper().replace("_", "-")
+
+
+def build_w3_daily_raw130_table(
+    *,
+    days: Sequence[str],
+    all_codes: Sequence[str],
+    day_active_code_indices: Sequence[np.ndarray],
+    raw130_matrices: Mapping[str, np.ndarray],
+    selected_raw130_cols: Sequence[str],
+) -> tuple[pa.Table, dict[str, Any]]:
+    """构造单文件 `daily_raw130_w3_{xshe,xshg}.parquet`（纯因果 float32，主键顺序与 `daily_priors` 完全一致）。"""
+    cols_sorted = sorted(set(str(c) for c in selected_raw130_cols))
+    if not cols_sorted:
+        raise ValueError("selected_raw130_cols 不能为空")
+    for col in cols_sorted:
+        if col not in raw130_matrices:
+            raise KeyError(f"raw130_matrices 缺少入选列: {col!r}")
+        resolve_wave3_column_unlock_ns(col, column_unlock_ns_map, strict=True)
+
+    codes_arr = np.asarray([str(c).zfill(6) for c in all_codes], dtype=object)
+    date_parts: list[np.ndarray] = []
+    code_parts: list[np.ndarray] = []
+    feat_parts: dict[str, list[np.ndarray]] = {c: [] for c in cols_sorted}
+
+    for d_i, d_str in enumerate(days):
+        dev(d_str)
+        c_idx = np.asarray(day_active_code_indices[d_i], dtype=np.intp)
+        if len(c_idx) == 0:
+            continue
+        sub_codes = codes_arr[c_idx]
+        ord_c = np.argsort(sub_codes, kind="mergesort")
+        c_idx = c_idx[ord_c]
+        sub_codes = sub_codes[ord_c]
+        date_parts.append(np.full(len(c_idx), d_str, dtype=object))
+        code_parts.append(sub_codes)
+        for col in cols_sorted:
+            feat_parts[col].append(np.asarray(raw130_matrices[col][d_i, c_idx], dtype=np.float32))
+
+    if not date_parts:
+        raise ValueError("daily_raw130 表为空")
+
+    all_dates_flat = np.concatenate(date_parts)
+    all_codes_flat = np.concatenate(code_parts)
+    n_rows = len(all_dates_flat)
+    schema = pa.schema([
+        pa.field("date", pa.string()),
+        pa.field("code", pa.string()),
+        *[pa.field(col, pa.float32()) for col in cols_sorted],
+    ])
+    arrays: list[pa.Array] = [
+        pa.array(all_dates_flat, type=pa.string()),
+        pa.array(all_codes_flat, type=pa.string()),
+    ]
+    coverage: dict[str, dict[str, Any]] = {}
+    for col in cols_sorted:
+        vec = np.concatenate(feat_parts[col]).astype(np.float32, copy=False)
+        arrays.append(pa.array(vec, type=pa.float32()))
+        fin = np.isfinite(vec)
+        cnt = int(np.sum(fin))
+        entry: dict[str, Any] = {
+            "non_null_rows": cnt,
+            "total_rows": int(n_rows),
+            "coverage_rate": round(float(cnt) / float(n_rows), 6),
+            "unlock_ns": int(resolve_wave3_column_unlock_ns(col, column_unlock_ns_map, strict=True)),
+        }
+        if cnt > 0:
+            vals = vec[fin].astype(np.float64)
+            entry.update(
+                mean=round(float(np.mean(vals)), 6),
+                std=round(float(np.std(vals)), 6),
+                min=round(float(np.min(vals)), 6),
+                max=round(float(np.max(vals)), 6),
+            )
+        coverage[col] = entry
+
+    table = pa.Table.from_arrays(arrays, schema=schema)
+    return table, {
+        "rows": int(n_rows),
+        "feature_columns": cols_sorted,
+        "column_coverage": coverage,
+    }
+
+
+def _verify_exported_w3_raw130_sidecar(
+    out_dir: Path,
+    market: str,
+    expected_days: Sequence[str],
+    selected_raw130_cols: Sequence[str],
+    *,
+    v1_daily_priors_path: Path | None = None,
+) -> dict[str, Any]:
+    """经 `DevSealedCatalog` 回读核验 raw130 侧车 schema、类型、日期边界、主键唯一及与 v1 `daily_priors` 行级对齐。"""
+    tag = market.lower()
+    cols_sorted = sorted(set(str(c) for c in selected_raw130_cols))
+    expected_cols = ["date", "code", *cols_sorted]
+    cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
+    sidecar_path = out_dir / f"daily_raw130_w3_{tag}.parquet"
+    tbl = cat.read_parquet(sidecar_path, date_col="date")
+    if tbl.schema.names != expected_cols:
+        raise RuntimeError(f"{sidecar_path.name} 列名不匹配: {tbl.schema.names} != {expected_cols}")
+    for col in cols_sorted:
+        if tbl.schema.field(col).type != pa.float32():
+            raise RuntimeError(f"{sidecar_path.name} 列 {col} 类型非 float32")
+    sc_dates = sorted(set(tbl["date"].to_pylist()))
+    if sc_dates != sorted(expected_days) or max(sc_dates) > DEV_MAX_DATE:
+        raise RuntimeError(f"{sidecar_path.name} 日期集合不匹配: n={len(sc_dates)}, max={max(sc_dates)}")
+
+    sc_keys = tbl.select(["date", "code"]).to_pandas()
+    if sc_keys.duplicated().any():
+        raise RuntimeError(f"{sidecar_path.name} 存在重复主键 (date, code)")
+
+    v1_parity_verified = False
+    if v1_daily_priors_path is not None:
+        v1_tbl = cat.read_parquet(v1_daily_priors_path, columns=["date", "code"], date_col="date")
+        v1_keys = v1_tbl.to_pandas()
+        if len(v1_keys) != len(sc_keys):
+            raise RuntimeError(
+                f"{sidecar_path.name} 与 v1 {v1_daily_priors_path.name} 行数不符: {len(sc_keys)} != {len(v1_keys)}"
+            )
+        if not (
+            (sc_keys["date"].to_numpy() == v1_keys["date"].to_numpy()).all()
+            and (sc_keys["code"].to_numpy() == v1_keys["code"].to_numpy()).all()
+        ):
+            raise RuntimeError(f"{sidecar_path.name} 与 v1 {v1_daily_priors_path.name} 的 (date, code) 主键顺序或集合不一致")
+        v1_parity_verified = True
+
+    return {
+        "rows_verified": int(len(tbl)),
+        "feature_column_count": len(cols_sorted),
+        "days_verified": len(sc_dates),
+        "max_date_verified": max(sc_dates),
+        "schema_and_types_matched": True,
+        "primary_key_unique_verified": True,
+        "v1_daily_priors_key_parity_verified": v1_parity_verified,
+    }
+
+
+def export_wave3_raw130_sidecar_market(
+    *,
+    market: str,
+    request: Mapping[str, Any],
+    out_dir: str | Path,
+    selected_raw130_cols: Sequence[str],
+    mode: str = "full",
+    scratch_root: str | Path | None = None,
+    git_revision: str | None = None,
+    v1_published_dir: str | Path | None = None,
+) -> dict[str, Any]:
+    """轻量导出单市入选 `w3_raw130_var_*` 的 425 日纯因果日频侧车（零分钟线、零 L2、零 Y 标签读取、零 SQL）。"""
+    if market not in SUPPORTED_MARKETS:
+        raise ValueError(f"不支持的市场: {market!r}")
+    if mode not in ("pilot_gate", "full"):
+        raise ValueError(f"不支持的运行模式: {mode!r}")
+
+    _limit_blas_threads()
+    t0 = time.perf_counter()
+    tag = market.lower()
+    cols_sorted = sorted(set(str(c) for c in selected_raw130_cols))
+    if not cols_sorted:
+        raise ValueError(f"{market}: selected_raw130_cols 不能为空")
+    for col in cols_sorted:
+        resolve_wave3_column_unlock_ns(col, column_unlock_ns_map, strict=True)
+
+    out_path = Path(out_dir).resolve()
+    out_path.mkdir(parents=True, exist_ok=True)
+    book_path = Path(request["book_json_path"])
+    identities = assert_frozen_identities(book_path, enforce_book_sha=bool(request.get("enforce_frozen_book_sha", True)))
+    ast_v = scan_ast_raw_parquet_violations(Path(__file__).resolve().parent)
+    if ast_v:
+        raise RuntimeError(f"AST 裸读 Parquet 违规: {ast_v}")
+
+    catalog = DevSealedCatalog(max_date=DEV_MAX_DATE, manifest_path=Path(request["catalog_manifest_path"]))
+    factors_meta = _open_native_collection("XSHE", Path(scratch_root or "/tmp") / f"w3_raw130_meta_{tag}")
+    full_days = calendar(factors_meta.dates)
+    days = _select_pilot_gate_days(full_days) if mode == "pilot_gate" else full_days
+    for d in days:
+        dev(d)
+    if mode == "full" and (len(days) != 425 or max(days) != DEV_MAX_DATE):
+        raise RuntimeError(f"{market} raw130 侧车日历异常: {len(days)}, max={max(days)}")
+
+    scratch = Path(scratch_root).resolve() if scratch_root is not None else (out_path / f"_scratch_raw130_{tag}")
+    if scratch.exists():
+        shutil.rmtree(scratch, ignore_errors=True)
+    stage_pq = scratch / "staged_parquet"
+    stage_pq.mkdir(parents=True, exist_ok=True)
+
+    publisher = None
+    if os.name == "posix":
+        from algobench.artifact_io import ObjectPublication
+        publisher = ObjectPublication.for_path(out_path)
+
+    _log_stage_progress(f"w3_raw130_start(market={market},mode={mode},days={len(days)},cols={len(cols_sorted)})", t0)
+    try:
+        l1_all, _ = _load_l1_market_history(market, days, catalog)
+        l1_dev_act = l1_all.loc[
+            l1_all["date_s"].isin(set(days)) & (pd.to_numeric(l1_all["volume"], errors="coerce") > 0),
+            ["date_s", "code"],
+        ]
+        all_codes = tuple(sorted(set(l1_dev_act["code"].tolist())))
+        if not all_codes:
+            raise RuntimeError(f"{market}: 活跃股票池为空")
+        n_days = len(days)
+        n_codes = len(all_codes)
+        code_to_j = {c: j for j, c in enumerate(all_codes)}
+        active_mask_2d = np.zeros((n_days, n_codes), dtype=bool)
+        day_to_i = {d: i for i, d in enumerate(days)}
+        d_pos_act = l1_dev_act["date_s"].map(day_to_i).to_numpy(np.int32)
+        c_pos_act = l1_dev_act["code"].map(code_to_j).to_numpy(np.int32)
+        active_mask_2d[d_pos_act, c_pos_act] = True
+        day_active_codes = [np.flatnonzero(active_mask_2d[di]).astype(np.int32) for di in range(n_days)]
+        del l1_all, l1_dev_act, d_pos_act, c_pos_act
+
+        selected_vids = {_raw130_col_to_variant_id(c) for c in cols_sorted}
+        d130_manifest = materialize_wangly_130col_dev_sealed(market, Path(request["sealed_130col_dir"]), max_date=DEV_MAX_DATE)
+        _, raw_stock_by_vid, d130_diag = load_wangly_130col_priors(
+            market=market,
+            days=days,
+            all_codes=all_codes,
+            ind_by_day={},
+            stock_vol_daily_bp=np.full((n_days, n_codes), 150.0, dtype=np.float32),
+            beta_20d_mat=np.ones((n_days, n_codes), dtype=np.float32),
+            d130_manifest=d130_manifest,
+            catalog=catalog,
+            return_stock_raw_variants=True,
+            active_mask_2d=active_mask_2d,
+            selected_stock_vids=selected_vids,
+            load_market_and_industry=False,
+        )
+        raw130_mats: dict[str, np.ndarray] = {}
+        missing_vids: list[str] = []
+        for col in cols_sorted:
+            vid = _raw130_col_to_variant_id(col)
+            if vid not in raw_stock_by_vid:
+                missing_vids.append(col)
+            else:
+                raw130_mats[col] = raw_stock_by_vid[vid]
+        if missing_vids:
+            raise RuntimeError(f"{market} raw130 侧车缺失入选变体: {missing_vids}")
+
+        t_wr = time.perf_counter()
+        tbl, tbl_diag = build_w3_daily_raw130_table(
+            days=days,
+            all_codes=all_codes,
+            day_active_code_indices=day_active_codes,
+            raw130_matrices=raw130_mats,
+            selected_raw130_cols=cols_sorted,
+        )
+        stage_p = stage_pq / f"daily_raw130_w3_{tag}.parquet"
+        pq_bytes, pq_sha = write_parquet_zstd(tbl, stage_p, compression_level=3)
+        dst_p = out_path / f"daily_raw130_w3_{tag}.parquet"
+        _publish_staged_file(stage_p, dst_p, publisher=publisher)
+        del tbl, raw130_mats, raw_stock_by_vid
+        wr_s = time.perf_counter() - t_wr
+
+        v1_dp_path = None
+        if mode == "full" and v1_published_dir is not None:
+            cand_v1 = Path(v1_published_dir) / f"daily_priors_w3_{tag}.parquet"
+            if cand_v1.is_file():
+                v1_dp_path = cand_v1
+            else:
+                raise FileNotFoundError(f"未找到用于主键对齐核验的 v1 daily_priors: {cand_v1}")
+
+        verify_diag = _verify_exported_w3_raw130_sidecar(
+            out_path,
+            market,
+            days,
+            cols_sorted,
+            v1_daily_priors_path=v1_dp_path,
+        )
+        total_wall_s = time.perf_counter() - t0
+        scale = 425.0 / float(max(1, n_days))
+        projected_425d_s = total_wall_s * scale if mode == "pilot_gate" else total_wall_s
+        projected_425d_bytes = int(pq_bytes * scale) if mode == "pilot_gate" else int(pq_bytes)
+        ceiling_s = float(request.get("speed_gate_ceiling_seconds", DEFAULT_W3_SPEED_GATE_CEILING_SECONDS))
+
+        summary: dict[str, Any] = {
+            "schema": W3_RAW130_SIDECAR_SUMMARY_SCHEMA,
+            "mode": mode,
+            "market": market,
+            "git_revision": git_revision or "unknown",
+            "database_queries": 0,
+            "export_touches_y_labels": False,
+            "oof_label_days_touched": 0,
+            "min_date": min(days),
+            "max_date": max(days),
+            "days_exported": int(n_days),
+            "unique_stocks_union": int(n_codes),
+            "frozen_identities": identities,
+            "ast_raw_parquet_violations": 0,
+            "d130_source_diagnostics": d130_diag,
+            "daily_raw130": {
+                "relative_path": f"daily_raw130_w3_{tag}.parquet",
+                "sha256": pq_sha,
+                "bytes": int(pq_bytes),
+                "rows": int(tbl_diag["rows"]),
+                "columns": ["date", "code", *cols_sorted],
+                "feature_columns": cols_sorted,
+                "column_coverage": tbl_diag["column_coverage"],
+            },
+            "readback_verification": verify_diag,
+            "runtime_profile": {
+                "write_seconds": round(wr_s, 3),
+                "total_wall_seconds": round(total_wall_s, 3),
+                "projected_full_425d_seconds": round(projected_425d_s, 3),
+                "projected_full_425d_bytes": projected_425d_bytes,
+                "speed_gate_ceiling_seconds": ceiling_s,
+                "memory_ceiling_gib": DEFAULT_W3_MEMORY_CEILING_GIB,
+                "parent_vm_hwm_mb": _read_linux_vm_hwm_mb(),
+            },
+            "passed": bool(
+                verify_diag["schema_and_types_matched"]
+                and verify_diag["primary_key_unique_verified"]
+                and (verify_diag["v1_daily_priors_key_parity_verified"] if (mode == "full" and v1_dp_path is not None) else True)
+                and max(days) <= DEV_MAX_DATE
+                and (projected_425d_s <= ceiling_s if mode == "pilot_gate" else n_days == 425)
+            ),
+        }
+        assert_zero_security_codes(summary)
+        sum_path = out_path / f"w3_raw130_sidecar_summary_{tag}.json"
+        _write_json_atomic(sum_path, summary, publisher=publisher, stage_dir=(scratch / "tmp_sum") if publisher else None)
+        _log_stage_progress(
+            f"w3_raw130_done(market={market},mode={mode},days={n_days},cols={len(cols_sorted)},bytes={pq_bytes},wall={total_wall_s:.1f}s)",
+            t0,
+        )
+        return summary
+    finally:
+        gc.collect()
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+def write_wave3_column_unlock_manifest(
+    *,
+    out_dir: str | Path,
+    receipt_dir: str | Path,
+    ledgers_by_market: Mapping[str, Mapping[str, Any]],
+    sidecar_summaries_by_market: Mapping[str, Mapping[str, Any]],
+    git_revision: str,
+    v1_published_dir: str | Path | None = None,
+    scratch_dir: str | Path | None = None,
+) -> dict[str, Any]:
+    """核验双市 v2 台账入选列 100% 落位于 v1+v2 双桥接包，并写出 `column_unlock_manifest.json`（不写 `_SUCCESS`）。"""
+    out_path = Path(out_dir).resolve()
+    rec_path = Path(receipt_dir).resolve()
+    out_path.mkdir(parents=True, exist_ok=True)
+    rec_path.mkdir(parents=True, exist_ok=True)
+
+    publisher = None
+    if os.name == "posix":
+        from algobench.artifact_io import ObjectPublication
+        publisher = ObjectPublication.for_path(out_path)
+    tmp_stage = Path(scratch_dir or out_path) / "_tmp_unlock_manifest"
+
+    cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
+    v1_root = Path(v1_published_dir) if v1_published_dir is not None else None
+    markets_info: dict[str, Any] = {}
+    all_needed_daily_cols: set[str] = set(W3_DAILY_PRIOR_FEATURE_COLUMNS)
+
+    for mk in sorted(ledgers_by_market.keys()):
+        tag = mk.lower()
+        led = ledgers_by_market[mk]
+        s_sum = sidecar_summaries_by_market[mk]
+        sidecar_cols = list(s_sum["daily_raw130"]["feature_columns"])
+        all_needed_daily_cols.update(sidecar_cols)
+
+        if v1_root is not None:
+            v1_dp_p = v1_root / f"daily_priors_w3_{tag}.parquet"
+            v1_dp_tbl = cat.read_parquet(v1_dp_p, date_col="date")
+            v1_daily_cols = {c for c in v1_dp_tbl.schema.names if c not in ("date", "code")}
+            del v1_dp_tbl
+            v1_mf_dir = v1_root / f"minute_features_w3_{tag}"
+            mf_sample = sorted(v1_mf_dir.glob("*.parquet"))
+            if not mf_sample:
+                raise RuntimeError(f"v1 分钟目录为空: {v1_mf_dir}")
+            v1_mf_tbl = cat.read_parquet(mf_sample[0], partition_date=mf_sample[0].stem, date_col="date")
+            v1_min_cols = {c for c in v1_mf_tbl.schema.names if c not in W3_MINUTE_TIME_COLUMNS}
+            del v1_mf_tbl
+        else:
+            v1_daily_cols = set(W3_DAILY_PRIOR_FEATURE_COLUMNS)
+            v1_min_cols = set(W3_MINUTE_ALL_FEATURE_COLUMNS)
+
+        sidecar_set = set(sidecar_cols)
+        admitted = list(led["admitted_factors"])
+        missing = [c for c in admitted if c not in v1_daily_cols and c not in v1_min_cols and c not in sidecar_set]
+        if missing:
+            raise RuntimeError(f"{mk} 台账入选列未全部落盘于 v1+v2 双桥接包: missing={missing}")
+
+        by_src = {
+            "v1_minute_features": sorted(c for c in admitted if c in v1_min_cols),
+            "v1_daily_priors": sorted(c for c in admitted if c in v1_daily_cols),
+            "v2_daily_raw130_sidecar": sorted(c for c in admitted if c in sidecar_set),
+        }
+        markets_info[mk] = {
+            "admitted_count": len(admitted),
+            "coverage_ratio": 1.0,
+            "admitted_by_source": by_src,
+            "sidecar_parquet": {
+                "relative_path": s_sum["daily_raw130"]["relative_path"],
+                "sha256": s_sum["daily_raw130"]["sha256"],
+                "bytes": int(s_sum["daily_raw130"]["bytes"]),
+                "rows": int(s_sum["daily_raw130"]["rows"]),
+                "feature_column_count": len(sidecar_cols),
+            },
+            "rejected_clone_count": len(led.get("rejected_clones", [])),
+            "rejected_band_no_increment_count": len(led.get("rejected_band_no_increment", [])),
+            "correlated_pair_count": len(led.get("correlated_pair_metadata", [])),
+            "correlated_pair_metadata": led.get("correlated_pair_metadata", []),
+            "p9_key_rescues": {
+                "w3_f1_concept_corr_cluster_spillover_5m_loo_bp": "w3_f1_concept_corr_cluster_spillover_5m_loo_bp" in admitted,
+                "w3_d130_tplusone_gainmass_0935": "w3_d130_tplusone_gainmass_0935" in admitted,
+            },
+        }
+        # 将 v2 预热筛选账本一并纳入侧车目录，便于 wenjie 端独立复核
+        _write_json_atomic(
+            out_path / f"factor_screen_ledger_w3_{tag}_warmup_v2.json",
+            led,
+            publisher=publisher,
+            stage_dir=tmp_stage if publisher else None,
+        )
+
+    unlock_map_all = build_wave3_column_unlock_ns_map()
+    for col in sorted(all_needed_daily_cols):
+        if col not in unlock_map_all:
+            raise RuntimeError(f"列 {col!r} 缺失于 column_unlock_ns_map")
+
+    manifest_doc: dict[str, Any] = {
+        "schema": W3_COLUMN_UNLOCK_MANIFEST_SCHEMA,
+        "git_revision": git_revision,
+        "database_queries": 0,
+        "export_touches_y_labels": False,
+        "oof_label_days_touched": 0,
+        "max_date": DEV_MAX_DATE,
+        "warmup_cutoff_date": WARMUP_CUTOFF_DATE,
+        "unlock_clock_tiers_ns": {
+            "pure_t_minus_1": UNLOCK_NS_PREV_DAY,
+            "auction_0925_complete": UNLOCK_NS_AUCTION_0925,
+            "panel_v2_earliest_cutoff_0931": PANEL_V2_EARLIEST_CUTOFF_NS,
+            "open5m_0935_plus_5s_delay": UNLOCK_NS_OPEN5M_0935_PLUS5S,
+        },
+        "minute_alignment_contract": {
+            "grid_rule": "bar_end_ns == decision_at_ns",
+            "wakeup_rule": "max(bar_end_ns <= decision_at_ns)",
+            "futures_derived_columns": list(W3_MINUTE_FUTURES_FEATURE_COLUMNS),
+            "futures_lag1_offset_ns": FUTURES_LAG1_OFFSET_NS,
+            "futures_rule": "fut_avail_ns - 60_000_000_000 <= decision_at_ns",
+        },
+        "column_audit_notes": W3_COLUMN_UNLOCK_AUDIT_NOTES,
+        "column_unlock_ns_map": unlock_map_all,
+        "markets": markets_info,
+    }
+    assert_zero_security_codes(manifest_doc)
+    _write_json_atomic(
+        out_path / "column_unlock_manifest.json",
+        manifest_doc,
+        publisher=publisher,
+        stage_dir=tmp_stage if publisher else None,
+    )
+    _write_json_atomic(rec_path / "column_unlock_manifest.json", manifest_doc)
+    if tmp_stage.exists():
+        shutil.rmtree(tmp_stage, ignore_errors=True)
+    return manifest_doc

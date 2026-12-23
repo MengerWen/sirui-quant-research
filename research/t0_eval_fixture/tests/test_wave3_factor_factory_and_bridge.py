@@ -38,19 +38,32 @@ from research.t0_eval_fixture.wave3_bridge_exporter import (
     W3_MINUTE_ALL_COLUMNS,
     W3_MINUTE_ALL_FEATURE_COLUMNS,
     _verify_exported_w3_bridge_dir,
+    _verify_exported_w3_raw130_sidecar,
     build_w3_daily_priors_table,
+    build_w3_daily_raw130_table,
     compute_causal_concept_peer_weights_day,
     compute_day_w3_minute_features_arrays,
     compute_rolling_intraday_horizon_betas,
+    load_wangly_130col_priors,
     lunch_safe_return_bp,
+    write_wave3_column_unlock_manifest,
 )
 from research.t0_eval_fixture.wave3_factor_factory import (
+    DEFAULT_CLONE_DROP_ABS_CORR,
+    FUTURES_LAG1_OFFSET_NS,
     OOF_FIRST_DATE,
     Stage0MarketHalfSpreadTable,
+    UNLOCK_NS_AUCTION_0925,
+    UNLOCK_NS_OPEN5M_0935_PLUS5S,
+    UNLOCK_NS_PREV_DAY,
     WARMUP_CUTOFF_DATE,
     WAVE3_EVAL_HORIZONS,
+    WAVE3_WARMUP_LEDGER_SCHEMA,
     WarmupLabelFirewallError,
+    align_wave3_minute_features_to_decisions,
+    apply_wave3_feature_availability_gate,
     assert_phase1_warmup_label_firewall,
+    column_unlock_ns_map,
     exit_minute_for_horizon_w3,
     fold_admission_fn,
     screen_warmup_orthogonal_factors,
@@ -198,14 +211,16 @@ def test_p7_warmup_label_firewall_blocks_oof_and_dedups_pairwise_corr():
         base_factors=base_f,
         f5_lock_flags=lock_flags,
     )
+    assert ledger["schema"] == WAVE3_WARMUP_LEDGER_SCHEMA
     assert ledger["oof_label_days_touched"] == 0
     assert ledger["max_label_eval_date"] <= WARMUP_CUTOFF_DATE
     assert ledger["warmup_dates_sha256"] == fw["warmup_dates_sha256"]
     assert set(ledger["horizons"]) == set(WAVE3_EVAL_HORIZONS)
-    assert ledger["selected_max_abs_pairwise_corr"] < 0.70
-    # true_a 与 dup_a 至多保留一个
+    assert ledger["selected_max_abs_pairwise_corr"] < DEFAULT_CLONE_DROP_ABS_CORR
+    # true_a 与 dup_a (|corr|>=0.95 真克隆) 至多保留一个，且记录于 rejected_clones
     assert not ({"true_a", "dup_a"} <= set(ledger["admitted_factors"]))
     assert "orth_b" in ledger["admitted_factors"]
+    assert len(ledger["rejected_clones"]) >= 1
     assert len(ledger["rejected_collinear"]) >= 1
     assert_zero_security_codes(ledger)
 
@@ -241,9 +256,10 @@ def test_fold_admission_fn_enforces_purge_maturity_warmup_and_corr_cap():
         phase1_warmup_only=True,
     )
     assert res["oof_label_days_touched"] == 0
-    assert res["max_abs_pairwise_corr"] < 0.70
+    assert res["max_abs_pairwise_corr"] < DEFAULT_CLONE_DROP_ABS_CORR
     assert "sig2" in res["admitted_names"]
     assert not ({"sig1", "sig1_dup"} <= set(res["admitted_names"]))
+    assert len(res["rejected_clones"]) >= 1
 
     # 2) purge 边界日 cal[34] 必须被拒
     bad_d = d_arr.copy()
@@ -647,3 +663,427 @@ def test_load_wangly_130col_multi_year_merge_and_industry_name_join(tmp_path: Pa
     ind_mat = comps["w3_d130_ind_liqcommon_0935"]
     assert np.all(np.isfinite(ind_mat))
     assert diag["composite_coverage"]["w3_d130_ind_liqcommon_0935"] == 1.0
+
+
+def test_p9_clone_drop_and_orthogonal_residual_and_hazard_rescue():
+    days = _warmup_bdays(35)
+    rng = np.random.default_rng(20261224)
+    n_s = 60
+    dates_arr = np.repeat(days, n_s)
+    n = len(dates_arr)
+    slots_arr = np.full(n, "grid_05")
+    t_dec = np.full(n, int(CLOCK_NS[20]), dtype=np.int64)
+
+    base_f = rng.normal(0.0, 1.0, size=n)
+    anchor_a = rng.normal(0.0, 1.0, size=n)
+    indep_alpha = rng.normal(0.0, 1.0, size=n)
+    raw_clone_e = rng.normal(0.0, 1.0, size=n)
+    raw_noise = rng.normal(0.0, 1.0, size=n)
+
+    e_mid = np.full(n, 20.0)
+    cl_by_h = {}
+    for h in WAVE3_EVAL_HORIZONS:
+        alpha_bp = 10.0 * base_f + 25.0 * anchor_a + 6.0 * indep_alpha
+        ret_bp = alpha_bp + rng.normal(0.0, 20.0, size=n)
+        out_mid = e_mid * (1.0 + ret_bp * 1e-4)
+        cl = compute_clean_label(
+            dates=dates_arr,
+            entry_bid1=e_mid - 0.01,
+            entry_ask1=e_mid + 0.01,
+            exit_bid1=out_mid - 0.01,
+            exit_ask1=out_mid + 0.01,
+            slot_keys=slots_arr,
+        )
+        cl_by_h[h] = cl.residual_bp
+
+    # 构造严格正交于全部标签与基座的真克隆噪声与无增量噪声，保证测试夹具精确满足原假设前提
+    e_clone = np.empty_like(raw_clone_e)
+    pure_noise = np.empty_like(raw_noise)
+    y_mat = np.column_stack([cl_by_h[h] for h in WAVE3_EVAL_HORIZONS])
+    for di in range(len(days)):
+        sl = slice(di * n_s, (di + 1) * n_s)
+        basis_c = np.column_stack([np.ones(n_s), base_f[sl], anchor_a[sl], indep_alpha[sl]])
+        coef_c, *_ = np.linalg.lstsq(basis_c, raw_clone_e[sl], rcond=None)
+        e_clone[sl] = raw_clone_e[sl] - basis_c @ coef_c
+        e_clone[sl] /= max(float(np.std(e_clone[sl])), 1e-6)
+        basis_n = np.column_stack([basis_c, y_mat[sl]])
+        coef_n, *_ = np.linalg.lstsq(basis_n, raw_noise[sl], rcond=None)
+        pure_noise[sl] = raw_noise[sl] - basis_n @ coef_n
+        pure_noise[sl] /= max(float(np.std(pure_noise[sl])), 1e-6)
+
+    clone_a = 0.965 * anchor_a + 0.25 * e_clone                     # |corr| ~ 0.968 >= 0.95 真克隆
+    resid_rescue_b = 0.85 * anchor_a + 0.52 * indep_alpha            # |corr| ~ 0.85, 残差强 alpha
+    noisy_copy_c = 0.84 * anchor_a + 0.54 * pure_noise               # |corr| ~ 0.84, 无残差增量
+    hazard_driver = rng.normal(0.0, 1.0, size=n)
+    hazard_rescue_d = 0.80 * anchor_a + 0.60 * hazard_driver         # |corr| ~ 0.80, 无残差 alpha 但强 lock_hazard 增量
+
+    # 涨跌停锁死标志由 hazard_driver 主导，与 anchor_a/indep_alpha/pure_noise 无关
+    lock_flags = (hazard_driver + rng.normal(0.0, 0.35, size=n)) > 1.35
+
+    ledger = screen_warmup_orthogonal_factors(
+        market="XSHE",
+        dates=dates_arr,
+        slot_keys=slots_arr,
+        feature_available_at_ns=t_dec,
+        decision_at_ns=t_dec,
+        candidate_factors={
+            "anchor_a": anchor_a,
+            "clone_a": clone_a,
+            "resid_rescue_b": resid_rescue_b,
+            "noisy_copy_c": noisy_copy_c,
+            "hazard_rescue_d": hazard_rescue_d,
+        },
+        clean_residual_bp_by_horizon=cl_by_h,
+        arrival_half_spread_bp=np.full(n, 5.0),
+        prior_liquidity_rmb=np.full(n, 1e8),
+        base_factors=base_f,
+        f5_lock_flags=lock_flags,
+    )
+    admitted = set(ledger["admitted_factors"])
+    clone_names = {r["factor_name"] for r in ledger["rejected_clones"]}
+    band_rej_names = {r["factor_name"] for r in ledger["rejected_band_no_increment"]}
+    pair_meta = {r["candidate_factor"]: r for r in ledger["correlated_pair_metadata"]}
+
+    assert ledger["schema"] == WAVE3_WARMUP_LEDGER_SCHEMA
+    assert ledger["selected_max_abs_pairwise_corr"] < 0.95
+    assert "anchor_a" in admitted
+    assert "clone_a" in clone_names and "clone_a" not in admitted
+    assert "resid_rescue_b" in admitted
+    assert "noisy_copy_c" in band_rej_names and "noisy_copy_c" not in admitted
+    assert "hazard_rescue_d" in admitted
+
+    assert "resid_rescue_b" in pair_meta
+    assert pair_meta["resid_rescue_b"]["admission_mode"] in ("orthogonal_residual_rescue", "residual_and_hazard_rescue")
+    assert abs(pair_meta["resid_rescue_b"]["residual_orth_rank_ic_t"]) >= 2.0
+    assert pair_meta["resid_rescue_b"]["residual_fdr_q_value"] <= 0.05
+    assert abs(pair_meta["resid_rescue_b"]["ols_beta_mean"] - 0.85) < 0.12
+    assert "suggested_spread_descriptor" in pair_meta["resid_rescue_b"]
+
+    assert "hazard_rescue_d" in pair_meta
+    assert pair_meta["hazard_rescue_d"]["admission_mode"] in ("hazard_incremental_rescue", "residual_and_hazard_rescue")
+    assert pair_meta["hazard_rescue_d"]["delta_lock_hazard_auc"] >= 0.005
+    assert (
+        pair_meta["hazard_rescue_d"]["cand_lock_top_decile_lift"] >= 2.0
+        or pair_meta["hazard_rescue_d"]["cand_lock_hazard_auc"] >= 0.65
+    )
+    assert_zero_security_codes(ledger)
+
+    # 同步验证 fold_admission_fn P9 残差救回路径
+    cal = _warmup_bdays(40)
+    fold_res = fold_admission_fn(
+        first_day_k=cal[36],
+        purge_days=1,
+        dates=dates_arr,
+        maturity_dates=dates_arr,
+        base_ranks=base_f[:, None],
+        cand_ranks=np.column_stack([anchor_a, clone_a, resid_rescue_b, noisy_copy_c]),
+        cand_names=["anchor_a", "clone_a", "resid_rescue_b", "noisy_copy_c"],
+        y_target=cl_by_h["15m"],
+        trading_calendar=cal,
+        phase1_warmup_only=True,
+    )
+    assert "resid_rescue_b" in fold_res["admitted_names"]
+    assert "clone_a" in {r["factor_name"] for r in fold_res["rejected_clones"]}
+    assert "noisy_copy_c" in {r["factor_name"] for r in fold_res["rejected_band_no_increment"]}
+    assert fold_res["max_abs_pairwise_corr"] < 0.95
+
+
+def test_opus_a1_column_unlock_gate_masks_0931_0935_and_catches_future_injection():
+    # 09:29:59, 09:31:00, 09:35:00, 09:35:05, 09:40:00
+    dec_ns = np.array(
+        [34_199_000_000_000, 34_260_000_000_000, 34_500_000_000_000, 34_505_000_000_000, 34_800_000_000_000],
+        dtype=np.int64,
+    )
+    feats = {
+        # 纯 T-1 (0)
+        "beta_20d_mkt": np.ones(5),
+        "beta_h_5m": np.ones(5),
+        "overnight_gap_barra_resid_bp": np.full(5, 12.0),
+        "w3_d130_prev_closeauc_conc_t1": np.full(5, 0.2),
+        "w3_raw130_var_float_supply_001_01": np.full(5, 0.3),
+        # 纯 09:25 竞价 (34_200_000_000_000)
+        "w3_raw130_var_auction_imbalance_001_06": np.full(5, 0.1),
+        "w3_raw130_var_auction_revision_001_02": np.full(5, -0.1),
+        # 依赖 09:30-09:35 / 09:35 确认状态 (34_505_000_000_000)
+        "w3_d130_regime_reopen_age_t1": np.full(5, 0.4),
+        "w3_d130_tplusone_gainmass_0935": np.full(5, -0.2),
+        "w3_d130_ind_liqcommon_0935": np.full(5, 0.15),
+        "w3_d130_auction_imb_rev_0925": np.full(5, 0.05),
+        "w3_raw130_var_tplusone_gainmass_001_05": np.full(5, -0.25),
+        "w3_raw130_var_auction_imbalance_001_04": np.full(5, 0.12),
+    }
+    # 确认关键时钟映射符合一手 YAML
+    assert column_unlock_ns_map["beta_20d_mkt"] == UNLOCK_NS_PREV_DAY
+    assert column_unlock_ns_map["w3_raw130_var_auction_imbalance_001_06"] == UNLOCK_NS_AUCTION_0925
+    assert column_unlock_ns_map["w3_d130_auction_imb_rev_0925"] == UNLOCK_NS_OPEN5M_0935_PLUS5S
+    assert column_unlock_ns_map["w3_raw130_var_auction_imbalance_001_04"] == UNLOCK_NS_OPEN5M_0935_PLUS5S
+    assert column_unlock_ns_map["w3_d130_regime_reopen_age_t1"] == UNLOCK_NS_OPEN5M_0935_PLUS5S
+
+    gated, audit = apply_wave3_feature_availability_gate(feats, dec_ns, decision_mode="grid")
+    # 纯函数不得篡改输入数组
+    assert np.all(np.isfinite(feats["w3_d130_tplusone_gainmass_0935"]))
+
+    # 纯 T-1 列全部 5 个时点均可见
+    for col in (
+        "beta_20d_mkt", "beta_h_5m", "overnight_gap_barra_resid_bp",
+        "w3_d130_prev_closeauc_conc_t1", "w3_raw130_var_float_supply_001_01",
+    ):
+        assert np.all(np.isfinite(gated[col]))
+
+    # 纯 09:25 竞价列在 09:29:59 遮蔽，在 09:31:00..09:40:00 可见
+    for col in ("w3_raw130_var_auction_imbalance_001_06", "w3_raw130_var_auction_revision_001_02"):
+        assert np.isnan(gated[col][0])
+        assert np.all(np.isfinite(gated[col][1:]))
+
+    # 09:35:05 列在 09:29:59、09:31:00、09:35:00 三刻全部硬置 NaN，仅 09:35:05 与 09:40:00 可见
+    for col in (
+        "w3_d130_regime_reopen_age_t1", "w3_d130_tplusone_gainmass_0935",
+        "w3_d130_ind_liqcommon_0935", "w3_d130_auction_imb_rev_0925",
+        "w3_raw130_var_tplusone_gainmass_001_05", "w3_raw130_var_auction_imbalance_001_04",
+    ):
+        assert np.all(np.isnan(gated[col][:3]))
+        assert np.all(np.isfinite(gated[col][3:]))
+        assert audit["per_column_masked_count"][col] == 3
+
+    # 分钟网格对齐：09:40:00 下 bar_end_ns=34_800e9, fut_avail_ns=34_805e9 必须通过（fut_avail_ns - 60s <= dec）
+    g_ns = np.array([34_800_000_000_000], dtype=np.int64)
+    min_feats = {
+        "w3_f1_ind_megacap_to_small_spillover_5m_loo_bp": np.array([3.5]),
+        "w3_f4_limit_squeeze_vol_hazard": np.array([1.2]),
+    }
+    mg, ma = apply_wave3_feature_availability_gate(
+        min_feats,
+        g_ns,
+        minute_bar_end_ns=g_ns,
+        minute_fut_avail_ns=g_ns + 5_000_000_000,
+        decision_mode="grid",
+    )
+    assert ma["minute_alignment_verified"] is True and ma["futures_lag1_verified"] is True
+    assert np.isfinite(mg["w3_f4_limit_squeeze_vol_hazard"][0])
+
+    # 唤醒对齐：09:40:27 必须选中 09:40:00 bar
+    bar_axis = np.array([34_740_000_000_000, 34_800_000_000_000, 34_860_000_000_000], dtype=np.int64)
+    w_aligned, wb, wf, wa = align_wave3_minute_features_to_decisions(
+        bar_end_ns=bar_axis,
+        fut_avail_ns=bar_axis + 5_000_000_000,
+        minute_features={
+            "w3_f1_ind_megacap_to_small_spillover_5m_loo_bp": np.array([1.0, 2.0, 3.0]),
+            "w3_f4_limit_squeeze_vol_hazard": np.array([0.1, 0.2, 0.3]),
+        },
+        decision_at_ns=np.array([34_827_000_000_000], dtype=np.int64),
+        decision_mode="wakeup",
+    )
+    assert int(wb[0]) == 34_800_000_000_000
+    assert int(wf[0]) == 34_805_000_000_000
+    assert w_aligned["w3_f1_ind_megacap_to_small_spillover_5m_loo_bp"][0] == 2.0
+    assert wa["futures_lag1_verified"] is True
+
+    # 反例投毒 1：显式注入未来 feature_available_at_ns 必报错
+    with pytest.raises(CausalLeakageError):
+        apply_wave3_feature_availability_gate(
+            {"beta_20d_mkt": np.array([1.0])},
+            np.array([34_260_000_000_000], dtype=np.int64),
+            feature_available_at_ns={"beta_20d_mkt": np.array([34_261_000_000_000], dtype=np.int64)},
+        )
+
+    # 反例投毒 2：未登记列在 strict_unknown_columns=True 下必报错
+    with pytest.raises(CausalLeakageError):
+        apply_wave3_feature_availability_gate(
+            {"w3_unregistered_future_col": np.array([1.0])},
+            np.array([34_800_000_000_000], dtype=np.int64),
+            strict_unknown_columns=True,
+        )
+
+    # 反例投毒 3：assert_pre_masked=True 时 09:35:00 未遮蔽必报错
+    with pytest.raises(CausalLeakageError):
+        apply_wave3_feature_availability_gate(
+            {"w3_d130_tplusone_gainmass_0935": np.array([0.5])},
+            np.array([34_500_000_000_000], dtype=np.int64),
+            assert_pre_masked=True,
+        )
+
+    # 反例投毒 4：网格行 bar_end_ns > decision_at_ns 或错位必报错
+    with pytest.raises(CausalLeakageError):
+        apply_wave3_feature_availability_gate(
+            min_feats,
+            np.array([34_800_000_000_000], dtype=np.int64),
+            minute_bar_end_ns=np.array([34_860_000_000_000], dtype=np.int64),
+            minute_fut_avail_ns=np.array([34_865_000_000_000], dtype=np.int64),
+            decision_mode="grid",
+        )
+
+    # 反例投毒 5：唤醒行 bar_end_ns > decision_at_ns 必报错
+    with pytest.raises(CausalLeakageError):
+        apply_wave3_feature_availability_gate(
+            min_feats,
+            np.array([34_800_000_000_000], dtype=np.int64),
+            minute_bar_end_ns=np.array([34_801_000_000_000], dtype=np.int64),
+            minute_fut_avail_ns=np.array([34_806_000_000_000], dtype=np.int64),
+            decision_mode="wakeup",
+        )
+
+    # 反例投毒 6：期指派生项 fut_avail_ns - 60s > decision_at_ns 必报错
+    with pytest.raises(CausalLeakageError):
+        apply_wave3_feature_availability_gate(
+            {"w3_f4_limit_squeeze_vol_hazard": np.array([1.0])},
+            np.array([34_800_000_000_000], dtype=np.int64),
+            minute_bar_end_ns=np.array([34_800_000_000_000], dtype=np.int64),
+            minute_fut_avail_ns=np.array([34_800_000_000_000 + FUTURES_LAG1_OFFSET_NS + 1], dtype=np.int64),
+            decision_mode="grid",
+        )
+
+
+def test_raw130_sidecar_roundtrip_truncation_invariance_and_unlock_manifest(tmp_path: Path):
+    import pyarrow as pa
+
+    days_5 = ["2024-06-24", "2024-06-25", "2024-06-26", "2024-07-01", "2024-07-02"]
+    days_3 = days_5[:3]
+    codes = ["000001", "000002", "000003", "000004"]
+    # 股 000004 在前 3 天停牌，后 2 天复牌；检验 active_mask_2d 确保截断前后前 3 天逐位一致
+    act_5 = np.ones((5, 4), dtype=bool)
+    act_5[:3, 3] = False
+
+    rows = []
+    for di, d in enumerate(days_5):
+        for j, c in enumerate(codes):
+            rows.append((d, c, float(di * 10 + j + 1)))
+    sl_p = tmp_path / "s00_stock.parquet"
+    sz, sha = write_parquet_zstd(
+        pa.table({
+            "date": [r[0] for r in rows],
+            "code": [r[1] for r in rows],
+            "col_float": [r[2] for r in rows],
+        }),
+        sl_p,
+        compression_level=1,
+    )
+    manifest = {
+        "variant_count": 1,
+        "wenjie_unavailable_count": 0,
+        "sealed_root": str(tmp_path),
+        "slices": {
+            "s00": {
+                "relative_path": "s00_stock.parquet",
+                "sha256": sha,
+                "bytes": sz,
+                "scope": "stock",
+                "columns": ["col_float"],
+                "variants": ["VAR-FLOAT-SUPPLY-001-01"],
+            }
+        },
+        "variants": {
+            "VAR-FLOAT-SUPPLY-001-01": {
+                "family_id": "FAM-FLOAT-SUPPLY-001",
+                "scope": "stock",
+                "type": "continuous",
+                "alias": "col_float",
+                "fallback_col": "col_float",
+                "slice_keys": ["s00"],
+            }
+        },
+    }
+    cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
+    _, raw_5, _ = load_wangly_130col_priors(
+        market="XSHE",
+        days=days_5,
+        all_codes=codes,
+        ind_by_day={},
+        stock_vol_daily_bp=np.full((5, 4), 150.0, dtype=np.float32),
+        beta_20d_mat=np.ones((5, 4), dtype=np.float32),
+        d130_manifest=manifest,
+        catalog=cat,
+        return_stock_raw_variants=True,
+        active_mask_2d=act_5,
+        selected_stock_vids={"VAR-FLOAT-SUPPLY-001-01"},
+        load_market_and_industry=False,
+    )
+    _, raw_3, _ = load_wangly_130col_priors(
+        market="XSHE",
+        days=days_3,
+        all_codes=codes,
+        ind_by_day={},
+        stock_vol_daily_bp=np.full((3, 4), 150.0, dtype=np.float32),
+        beta_20d_mat=np.ones((3, 4), dtype=np.float32),
+        d130_manifest=manifest,
+        catalog=cat,
+        return_stock_raw_variants=True,
+        active_mask_2d=act_5[:3],
+        selected_stock_vids={"VAR-FLOAT-SUPPLY-001-01"},
+        load_market_and_industry=False,
+    )
+    np.testing.assert_array_equal(
+        raw_5["VAR-FLOAT-SUPPLY-001-01"][:3],
+        raw_3["VAR-FLOAT-SUPPLY-001-01"],
+    )
+    assert np.all(np.isnan(raw_5["VAR-FLOAT-SUPPLY-001-01"][:3, 3]))
+    assert np.all(np.isfinite(raw_5["VAR-FLOAT-SUPPLY-001-01"][3:, 3]))
+
+    # 写出 sidecar 与 daily_priors 并验证主键 100% 对齐
+    out_dir = tmp_path / "pub"
+    rec_dir = tmp_path / "rec"
+    day_act_idx = [np.flatnonzero(act_5[di]).astype(np.int32) for di in range(5)]
+    sc_col = "w3_raw130_var_float_supply_001_01"
+    sc_tbl, sc_diag = build_w3_daily_raw130_table(
+        days=days_5,
+        all_codes=codes,
+        day_active_code_indices=day_act_idx,
+        raw130_matrices={sc_col: raw_5["VAR-FLOAT-SUPPLY-001-01"]},
+        selected_raw130_cols=[sc_col],
+    )
+    sc_bytes, sc_sha = write_parquet_zstd(sc_tbl, out_dir / "daily_raw130_w3_xshe.parquet", compression_level=1)
+    dp_feats = {
+        "beta_20d_mkt": np.ones((5, 4), dtype=np.float32),
+        **{c: np.ones((5, 4), dtype=np.float32) for c in BETA_H_COLS},
+        "overnight_gap_barra_resid_bp": np.zeros((5, 4), dtype=np.float32),
+        **{c: np.zeros((5, 4), dtype=np.float32) for c in D130_COMPOSITE_COLS},
+    }
+    dp_tbl, _ = build_w3_daily_priors_table(
+        days=days_5, all_codes=codes, day_active_code_indices=day_act_idx, feature_matrices=dp_feats
+    )
+    dp_path = out_dir / "daily_priors_w3_xshe.parquet"
+    write_parquet_zstd(dp_tbl, dp_path, compression_level=1)
+
+    v_sc = _verify_exported_w3_raw130_sidecar(
+        out_dir, "XSHE", days_5, [sc_col], v1_daily_priors_path=dp_path
+    )
+    assert v_sc["v1_daily_priors_key_parity_verified"] is True
+    assert v_sc["rows_verified"] == 17  # 3*3 + 2*4
+
+    # 解锁清单在缺失列时必 fail-closed，100% 覆盖时通过
+    s_sum = {
+        "daily_raw130": {
+            "relative_path": "daily_raw130_w3_xshe.parquet",
+            "sha256": sc_sha,
+            "bytes": sc_bytes,
+            "rows": sc_diag["rows"],
+            "feature_columns": [sc_col],
+        }
+    }
+    with pytest.raises(RuntimeError, match="未全部落盘"):
+        write_wave3_column_unlock_manifest(
+            out_dir=out_dir,
+            receipt_dir=rec_dir,
+            ledgers_by_market={"XSHE": {"admitted_factors": [sc_col, "w3_missing_col"]}},
+            sidecar_summaries_by_market={"XSHE": s_sum},
+            git_revision="testsha",
+        )
+    man = write_wave3_column_unlock_manifest(
+        out_dir=out_dir,
+        receipt_dir=rec_dir,
+        ledgers_by_market={
+            "XSHE": {
+                "admitted_factors": [
+                    sc_col,
+                    "w3_d130_tplusone_gainmass_0935",
+                    "w3_f1_concept_corr_cluster_spillover_5m_loo_bp",
+                ]
+            }
+        },
+        sidecar_summaries_by_market={"XSHE": s_sum},
+        git_revision="testsha",
+    )
+    assert man["markets"]["XSHE"]["coverage_ratio"] == 1.0
+    assert (out_dir / "column_unlock_manifest.json").is_file()
+    assert not (out_dir / "_SUCCESS").exists()
+    assert not (out_dir / "TRANSFER_MANIFEST.json").exists()
+    assert_zero_security_codes(man)
