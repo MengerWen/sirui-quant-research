@@ -453,9 +453,11 @@ def _execute_stage(
         raise ValueError(f"未知阶段: {stage!r}")
 
     pit_members = load_pit_index_memberships(s3=s3, catalog=catalog, max_date=(WARMUP_CUTOFF_DATE if phase1_fw else DEV_MAX_DATE))
+    print(f"[{stage}] pit_members loaded in {time.monotonic()-t0:.1f}s", flush=True)
     fut_bundle = load_dominant_futures_and_intraday(
         s3=s3, catalog=catalog, cache_dir=cache_dir, dates=load_dates, max_date=DEV_MAX_DATE
     )
+    print(f"[{stage}] futures loaded in {time.monotonic()-t0:.1f}s ({len(load_dates)} days)", flush=True)
 
     close_marks: dict[str, dict[str, float]] = {}
     turnover_3m: dict[str, dict[str, float]] = {}
@@ -525,6 +527,7 @@ def _execute_stage(
                 loco_max_val_rows=loco_max_val_rows,
             )
             s_aud["elapsed_seconds"] = round(time.monotonic() - t_sig, 3)
+            print(f"[{stage}] {mkt}/{h} signals={len(sigs)} in {s_aud['elapsed_seconds']}s (rss={_peak_rss_gib():.2f}GiB)", flush=True)
             signals_by_h[h].extend(sigs)
             signal_audits[f"{mkt}_{h}"] = s_aud
 

@@ -21,6 +21,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 import pyarrow as pa
+import pyarrow.compute as pc
 
 from research.t0_eval_fixture.dev_catalog import (
     DEV_MAX_DATE,
@@ -115,6 +116,32 @@ def _norm_code6(raw: Any) -> str:
 
 def _norm_date10(raw: Any) -> str:
     return str(raw).strip()[:10]
+
+
+def _arrow_col_dict_encode(col: pa.Array | pa.ChunkedArray) -> tuple[list[str], np.ndarray]:
+    """用 Arrow C++ 字典编码将百万行字符串/日期列转为 (唯一值列表, int32 索引数组)，彻底消除 Python 逐行循环。"""
+    if isinstance(col, pa.ChunkedArray):
+        arr = col.combine_chunks()
+    else:
+        arr = col
+    if pa.types.is_dictionary(arr.type):
+        vocab_raw = arr.dictionary.to_pylist()
+        idx_arr = arr.indices.to_numpy(zero_copy_only=False).astype(np.int32, copy=False)
+        return [str(v) for v in vocab_raw], idx_arr
+    if pa.types.is_string(arr.type) or pa.types.is_large_string(arr.type):
+        enc = pc.dictionary_encode(arr)
+        vocab_raw = enc.dictionary.to_pylist()
+        idx_arr = enc.indices.to_numpy(zero_copy_only=False).astype(np.int32, copy=False)
+        return [str(v) for v in vocab_raw], idx_arr
+    enc = pc.dictionary_encode(pc.cast(arr, pa.string()))
+    vocab_raw = enc.dictionary.to_pylist()
+    idx_arr = enc.indices.to_numpy(zero_copy_only=False).astype(np.int32, copy=False)
+    return [str(v) for v in vocab_raw], idx_arr
+
+
+def _arrow_codes_to_vocab_and_idx(col: pa.Array | pa.ChunkedArray) -> tuple[list[str], np.ndarray]:
+    vocab_raw, idx_arr = _arrow_col_dict_encode(col)
+    return [_norm_code6(v) for v in vocab_raw], idx_arr
 
 
 class LargeObjectNativeS3(PayloadNativeS3):
@@ -219,16 +246,16 @@ def _vectorized_align_minute_table(
     if min_table.num_rows == 0 or n_dec == 0:
         return out, aligned_bar, aligned_fut, {"hit_rows": 0, "miss_rows": int(n_dec), "spot_checked": False}
 
-    m_codes = np.asarray([_norm_code6(c) for c in min_table["code"].to_pylist()], dtype=object)
+    m_vocab, m_vidx = _arrow_codes_to_vocab_and_idx(min_table["code"])
     m_bar = min_table["bar_end_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
     m_fut = min_table["fut_avail_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
     feat_src = [min_table[c].to_numpy(zero_copy_only=False).astype(np.float32, copy=False) for c in feat_cols]
 
-    # 构建 (code_str -> integer id) 统一有序映射，并用 composite key = cid * STRIDE + ns 一次性 searchsorted
+    # 构建共享整数 cid 映射：只处理 ~2800 个唯一证券名，百万行全走 NumPy int64
     STRIDE = 100_000_000_000_000  # 1e14 ns (~27.7h)，远超单日 ns (8.64e13)
-    uniq_codes = sorted(set(m_codes.tolist()))
-    code_to_cid = {c: i for i, c in enumerate(uniq_codes)}
-    m_cid = np.fromiter((code_to_cid[c] for c in m_codes), dtype=np.int64, count=len(m_codes))
+    code_to_cid = {c: i for i, c in enumerate(sorted(set(m_vocab)))}
+    m_vmap = np.fromiter((code_to_cid[c] for c in m_vocab), dtype=np.int64, count=len(m_vocab))
+    m_cid = m_vmap[m_vidx]
     m_key = m_cid * STRIDE + m_bar
     m_ord = np.argsort(m_key, kind="mergesort")
     m_key_s = m_key[m_ord]
@@ -236,7 +263,10 @@ def _vectorized_align_minute_table(
     m_bar_s = m_bar[m_ord]
     m_fut_s = m_fut[m_ord]
 
-    d_cid = np.array([code_to_cid.get(c, -1) for c in dec_codes], dtype=np.int64)
+    # 仅对 dec_codes 的唯一证券做字典查表（若传入为普通 object 数组，用 np.unique 降到 ~2800 次 dict 查询）
+    d_uniq, d_inv = np.unique(dec_codes, return_inverse=True)
+    d_umap = np.fromiter((code_to_cid.get(str(c), -1) for c in d_uniq), dtype=np.int64, count=len(d_uniq))
+    d_cid = d_umap[d_inv]
     has_code = d_cid >= 0
     q_key = np.where(has_code, d_cid * STRIDE + dec_ns, -1)
     pos = np.searchsorted(m_key_s, q_key, side="right") - 1
@@ -251,8 +281,9 @@ def _vectorized_align_minute_table(
         hp = pos_safe[hit]
         aligned_bar[hit] = m_bar_s[hp]
         aligned_fut[hit] = m_fut_s[hp]
+        src_ord = m_ord[hp]
         for j, src in enumerate(feat_src):
-            out[hit, j] = src[m_ord[hp]]
+            out[hit, j] = src[src_ord]
         # 硬闸：100% 命中行核验 bar_end_ns 与 fut_avail_ns - 60s <= decision_at_ns
         fut_ok = (aligned_fut[hit] - FUTURES_BAR_LAG_STEP_NS) <= dec_ns[hit]
         if not np.all(fut_ok):
@@ -272,11 +303,9 @@ def _vectorized_align_minute_table(
     w3_cols_present = [c for c in feat_cols if c in W3_MINUTE_PLUGIN_COLS]
     if spot_check_fn_enabled and w3_cols_present and np.any(hit):
         sample_cid = int(d_cid[int(np.flatnonzero(hit)[0])])
-        sample_code = uniq_codes[sample_cid]
         m_sub = np.flatnonzero(m_cid_s == sample_cid)
         d_sub = np.flatnonzero((d_cid == sample_cid) & dec_is_grid)
         if len(m_sub) > 0 and len(d_sub) > 0:
-            # 去重 bar_end_ns 以满足严格递增断言
             _, u_b_idx = np.unique(m_bar_s[m_sub], return_index=True)
             m_u = m_sub[u_b_idx]
             if len(m_u) >= 2:
@@ -296,7 +325,7 @@ def _vectorized_align_minute_table(
                     got_v = out[d_sub, j].astype(np.float64)
                     both = np.isfinite(ref_v) & np.isfinite(got_v)
                     if np.any(both) and not np.allclose(ref_v[both], got_v[both], rtol=1e-5, atol=1e-5):
-                        raise RuntimeError(f"[{day_str}] {sample_code} 分钟对齐与 align_wave3_minute_features_to_decisions 不一致: {c}")
+                        raise RuntimeError(f"[{day_str}] cid={sample_cid} 分钟对齐与 align_wave3_minute_features_to_decisions 不一致: {c}")
                 spot_checked = True
 
     return out, aligned_bar, aligned_fut, {
@@ -327,38 +356,50 @@ class _CompactDailyLookup:
             date_col="date",
         )
         del raw
-        d_all = tbl["date"].to_pylist()
-        c_all = tbl["code"].to_pylist()
-        mat_all = np.column_stack(
-            [tbl[c].to_numpy(zero_copy_only=False).astype(np.float32, copy=False) for c in value_cols]
+        d_vocab, d_vidx = _arrow_col_dict_encode(tbl["date"])
+        c_vocab, c_vidx = _arrow_codes_to_vocab_and_idx(tbl["code"])
+        d_target_map = np.fromiter(
+            (date_to_idx.get(_norm_date10(dv), -1) for dv in d_vocab),
+            dtype=np.int32,
+            count=len(d_vocab),
         )
-        keep: list[int] = []
-        d_idxs: list[int] = []
-        c_strs: list[str] = []
-        for i, (dv, cv) in enumerate(zip(d_all, c_all)):
-            ds = _norm_date10(dv)
-            di = date_to_idx.get(ds)
-            if di is not None:
-                keep.append(i)
-                d_idxs.append(di)
-                c_strs.append(_norm_code6(cv))
+        d_idxs = d_target_map[d_vidx]
+        keep_mask = d_idxs >= 0
+        keep_pos = np.flatnonzero(keep_mask)
         self.value_cols = tuple(value_cols)
-        self.mat = mat_all[keep] if keep else np.zeros((0, len(value_cols)), dtype=np.float32)
-        uniq_c = sorted(set(c_strs))
-        self.code_to_id = {c: i for i, c in enumerate(uniq_c)}
-        self.n_c = max(1, len(uniq_c))
-        self.lut = np.full(len(date_to_idx) * self.n_c, -1, dtype=np.int32)
-        for r_i, (di, cs) in enumerate(zip(d_idxs, c_strs)):
-            self.lut[di * self.n_c + self.code_to_id[cs]] = r_i
+        if len(keep_pos) == 0:
+            self.mat = np.zeros((0, len(value_cols)), dtype=np.float32)
+            self.code_to_id: dict[str, int] = {}
+            self.n_c = 1
+            self.lut = np.full(len(date_to_idx), -1, dtype=np.int32)
+        else:
+            mat_cols = [
+                tbl[c].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)[keep_pos]
+                for c in value_cols
+            ]
+            self.mat = np.column_stack(mat_cols)
+            d_keep = d_idxs[keep_pos].astype(np.int64, copy=False)
+            c_keep = c_vidx[keep_pos]
+            uniq_c = sorted(set(c_vocab))
+            self.code_to_id = {c: i for i, c in enumerate(uniq_c)}
+            c_remap = np.fromiter((self.code_to_id[c] for c in c_vocab), dtype=np.int64, count=len(c_vocab))
+            c_keep_id = c_remap[c_keep]
+            self.n_c = max(1, len(uniq_c))
+            self.lut = np.full(len(date_to_idx) * self.n_c, -1, dtype=np.int32)
+            self.lut[d_keep * self.n_c + c_keep_id] = np.arange(len(keep_pos), dtype=np.int32)
+        del tbl
 
-    def lookup_day(self, day_idx: int, codes: Sequence[str]) -> np.ndarray:
+    def lookup_day(self, day_idx: int, codes: Sequence[str] | np.ndarray) -> np.ndarray:
         n = len(codes)
         p = len(self.value_cols)
         out = np.full((n, p), np.nan, dtype=np.float32)
         if self.mat.shape[0] == 0 or n == 0:
             return out
         base = int(day_idx) * self.n_c
-        cids = np.fromiter((self.code_to_id.get(c, -1) for c in codes), dtype=np.int64, count=n)
+        c_arr = np.asarray(codes, dtype=object) if not isinstance(codes, np.ndarray) else codes
+        u_codes, u_inv = np.unique(c_arr, return_inverse=True)
+        u_map = np.fromiter((self.code_to_id.get(str(c), -1) for c in u_codes), dtype=np.int64, count=len(u_codes))
+        cids = u_map[u_inv]
         ok_c = cids >= 0
         if not np.any(ok_c):
             return out
@@ -486,30 +527,38 @@ def _join_l2_by_code_slot(
     snap_is_grid: np.ndarray,
     l2_tbl: pa.Table,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """严格按 (code, slot_id) 连接 L2 截点前 60s 特征，保留原生 np.nan 与 l2_pre60s_valid_mask。"""
+    """严格按 (code, slot_id) 向量化连接 L2 截点前 60s 特征，保留原生 np.nan 与 l2_pre60s_valid_mask。"""
     n = len(snap_codes)
     l2_mat = np.full((n, len(CUTOFF_L2_FEATURE_COLS)), np.nan, dtype=np.float32)
     vm_out = np.zeros(n, dtype=np.float32)
     if l2_tbl.num_rows == 0 or n == 0:
         return l2_mat, vm_out
-    lc = [_norm_code6(c) for c in l2_tbl["code"].to_pylist()]
+    l_vocab, l_vidx = _arrow_codes_to_vocab_and_idx(l2_tbl["code"])
     ls = l2_tbl["slot_id"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
     lv = l2_tbl["valid_mask"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
     lcols = [l2_tbl[c].to_numpy(zero_copy_only=False).astype(np.float32, copy=False) for c in CUTOFF_L2_FEATURE_COLS]
-    lut: dict[tuple[str, int], int] = {}
-    for r_i, (cv, sv) in enumerate(zip(lc, ls.tolist())):
-        lut[(cv, sv)] = r_i
-    for i in range(n):
-        if not snap_is_grid[i]:
-            continue
-        ri = lut.get((str(snap_codes[i]), int(snap_slot[i])))
-        if ri is None:
-            continue
-        if float(lv[ri]) > 0.0:
-            vm_out[i] = 1.0
+    c_map = {c: i for i, c in enumerate(sorted(set(l_vocab)))}
+    l_remap = np.fromiter((c_map[c] for c in l_vocab), dtype=np.int64, count=len(l_vocab))
+    l_key = l_remap[l_vidx] * 64 + ls
+    l_ord = np.argsort(l_key, kind="mergesort")
+    l_key_s = l_key[l_ord]
+
+    s_uniq, s_inv = np.unique(snap_codes, return_inverse=True)
+    s_umap = np.fromiter((c_map.get(str(c), -1) for c in s_uniq), dtype=np.int64, count=len(s_uniq))
+    s_cid = s_umap[s_inv]
+    q_key = s_cid * 64 + snap_slot.astype(np.int64, copy=False)
+    pos = np.clip(np.searchsorted(l_key_s, q_key, side="left"), 0, len(l_key_s) - 1)
+    matched = snap_is_grid & (s_cid >= 0) & (l_key_s[pos] == q_key)
+    if np.any(matched):
+        r_idx = l_ord[pos[matched]]
+        is_val = lv[r_idx] > 0.0
+        m_rows = np.flatnonzero(matched)[is_val]
+        v_ridx = r_idx[is_val]
+        if len(m_rows):
+            vm_out[m_rows] = 1.0
             for j, arr in enumerate(lcols):
-                v = arr[ri]
-                l2_mat[i, j] = v if np.isfinite(v) else np.nan
+                vals = arr[v_ridx]
+                l2_mat[m_rows, j] = np.where(np.isfinite(vals), vals, np.nan)
     return l2_mat, vm_out
 
 
@@ -629,6 +678,9 @@ def load_market_panel_compact(
 
     snap_prefix = S3_XSHE_SNAP_V2 if mkt == "XSHE" else S3_XSHG_SNAP_V1
     l2_prefix = S3_XSHE_L2_V2 if mkt == "XSHE" else S3_XSHG_L2_V2
+    import time as _time
+    t_load_start = _time.monotonic()
+    print(f"[{mkt}] daily lookups ready in {_time.monotonic()-t_load_start:.1f}s; loading {len(dates_sorted)} days...", flush=True)
 
     for di, d_str in enumerate(dates_sorted):
         snap_raw = s3.get_large(f"{snap_prefix}/{d_str}.parquet", missing=True)
@@ -646,7 +698,8 @@ def load_market_panel_compact(
         if n == 0:
             continue
 
-        codes = np.asarray([_norm_code6(c) for c in snap_tbl["code"].to_pylist()], dtype=object)
+        sc_vocab, sc_vidx = _arrow_codes_to_vocab_and_idx(snap_tbl["code"])
+        codes = np.asarray(sc_vocab, dtype=object)[sc_vidx]
         mb = snap_tbl["market_board"].to_numpy(zero_copy_only=False).astype(np.uint8, copy=False)
         tk = snap_tbl["trigger_kind"].to_numpy(zero_copy_only=False).astype(np.uint8, copy=False)
         sl = snap_tbl["slot_id"].to_numpy(zero_copy_only=False).astype(np.uint8, copy=False)
@@ -839,6 +892,8 @@ def load_market_panel_compact(
         chunks_esbuy.append(esbuy)
         chunks_essell.append(essell)
         del snap_tbl
+        if (di + 1) % 25 == 0 or (di + 1) == len(dates_sorted):
+            print(f"[{mkt}] loaded {di+1}/{len(dates_sorted)} days ({_time.monotonic()-t_load_start:.1f}s)", flush=True)
 
     if not chunks_X:
         raise RuntimeError(f"市场 {mkt} 未加载到任何面板行")

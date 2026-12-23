@@ -320,36 +320,28 @@ def generate_market_signals_for_schedule(
         np.nan,
     )
 
-    # 构建每行原生 pool_slice 与 benchmark_id（严格 <= T-1 PIT 归属）
+    # 向量化构建每行原生 pool_slice 与 benchmark_id（严格 <= T-1 PIT 归属）
     n_d = len(dates)
     n_c = len(bundle.codes_vocab)
-    day_code_pool: list[dict[int, str]] = []
+    _pool_names = ("CSI300", "CSI500", "CSI1000", "CSI2000", "NON_INDEX_LIQUID")
+    _bm_names = (BENCHMARK_IF_300, BENCHMARK_IC_500, BENCHMARK_IM_1000_2000, BENCHMARK_IM_1000_2000, BENCHMARK_IM_1000_2000)
+    pool_id_mat = np.full((n_d, n_c), 4, dtype=np.int8)
+    c_to_ci = {c: ci for ci, c in enumerate(bundle.codes_vocab)}
     for di, d_str in enumerate(dates):
         _, s300 = _latest_before(pit_members["csi300_by_snap"], d_str)
         _, s500 = _latest_before(pit_members["csi500_by_snap"], d_str)
         _, s1000 = _latest_before(pit_members["csi1000_by_snap"], d_str)
         _, s2000 = _latest_before(pit_members["csi2000_by_snap"], d_str)
-        s300, s500, s1000, s2000 = s300 or set(), s500 or set(), s1000 or set(), s2000 or set()
-        mp: dict[int, str] = {}
-        for ci, c_str in enumerate(bundle.codes_vocab):
-            if c_str in s300:
-                mp[ci] = "CSI300"
-            elif c_str in s500:
-                mp[ci] = "CSI500"
-            elif c_str in s1000:
-                mp[ci] = "CSI1000"
-            elif c_str in s2000:
-                mp[ci] = "CSI2000"
-            else:
-                mp[ci] = "NON_INDEX_LIQUID"
-        day_code_pool.append(mp)
-
-    pool_arr = np.empty(n, dtype=object)
-    bm_arr = np.empty(n, dtype=object)
-    for i in range(n):
-        p_s = day_code_pool[int(bundle.day_idx[i])][int(bundle.code_id[i])]
-        pool_arr[i] = p_s
-        bm_arr[i] = resolve_matched_benchmark(p_s)
+        for pid, ss in ((3, s2000), (2, s1000), (1, s500), (0, s300)):
+            if not ss:
+                continue
+            for c_s in ss:
+                ci = c_to_ci.get(c_s)
+                if ci is not None:
+                    pool_id_mat[di, ci] = pid
+    row_pid = pool_id_mat[bundle.day_idx, bundle.code_id]
+    pool_arr = np.asarray(_pool_names, dtype=object)[row_pid]
+    bm_arr = np.asarray(_bm_names, dtype=object)[row_pid]
 
     # 期指因果特征 (+5s) 与同窗口目标收益
     mkt_X, mkt_avail, mkt_ret_h = _compute_futures_features_and_targets(
