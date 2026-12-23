@@ -1,0 +1,17 @@
+id: no-unbounded-cpu-oversubscribe
+valid:
+  - |
+    fit_model(num_threads=16)
+  - |
+    ProcessPoolExecutor(max_workers=14)
+  - |
+    clf = Model(n_jobs=4)
+  - |
+    fit_model(num_threads=n_workers)
+invalid:
+  - |
+    clf = Model(n_jobs=-1)
+  - |
+    fit_model(num_threads=24)
+  - |
+    ProcessPoolExecutor(max_workers=32)
