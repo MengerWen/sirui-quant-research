@@ -143,8 +143,12 @@ def _load_w3_admitted_cols(inputs_dir: Path) -> dict[str, list[str]]:
 
 def _run_w4_p15_extreme_stress_suite(*, warmup_end_date: str = WARMUP_END_DATE) -> dict[str, Any]:
     """W4-P15 / W4-P17 / W4-P9：极端零股残余挂账、中金所期指涨跌停不可强平顺延 T+1 与守恒压测。"""
-    d0 = "2024-06-27"
-    d1 = warmup_end_date
+    from datetime import date as _dt_date, timedelta as _td
+
+    d1 = str(warmup_end_date)[:10]
+    d0 = (_dt_date.fromisoformat(d1) - _td(days=1)).isoformat()
+    if d0 >= d1:
+        raise ValueError(f"W4-P15 压测日期非法: d0={d0} >= d1={d1}")
     t_base = (10 * 3600) * 1_000_000_000
     marks0 = {"000001": 10.0}
     lu0 = {"000001": 11.0}

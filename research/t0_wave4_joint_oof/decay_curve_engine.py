@@ -172,28 +172,24 @@ def build_dual_anchor_horizon_targets(
         mid_h = 0.5 * (ex_b + ex_a)
         lck_h = np.asarray(hd.get("locked", np.zeros(n, dtype=bool)), dtype=bool)
         if side == "buy":
-            raw_entry = np.where(
-                np.isfinite(entry_px) & np.isfinite(ex_b) & (entry_px > 0.0) & (ex_b > 0.0),
-                (ex_b / entry_px - 1.0) * 1e4 - float(fee_bp),
-                np.nan,
-            )
+            ok_e = np.isfinite(entry_px) & np.isfinite(ex_b) & (entry_px > 0.0) & (ex_b > 0.0)
+            raw_entry = np.full(n, np.nan, dtype=np.float64)
+            np.divide(ex_b, entry_px, out=raw_entry, where=ok_e)
+            raw_entry = np.where(ok_e, (raw_entry - 1.0) * 1e4 - float(fee_bp), np.nan)
             # W4-P1：延续锚点严禁重扣沉没进场点差与手续费，严格使用 mid_t -> mid_{t+h}
-            raw_cont = np.where(
-                np.isfinite(mid_t) & np.isfinite(mid_h) & (mid_t > 0.0) & (mid_h > 0.0),
-                (mid_h / mid_t - 1.0) * 1e4,
-                np.nan,
-            )
+            ok_c = np.isfinite(mid_t) & np.isfinite(mid_h) & (mid_t > 0.0) & (mid_h > 0.0)
+            raw_cont = np.full(n, np.nan, dtype=np.float64)
+            np.divide(mid_h, mid_t, out=raw_cont, where=ok_c)
+            raw_cont = np.where(ok_c, (raw_cont - 1.0) * 1e4, np.nan)
         else:
-            raw_entry = np.where(
-                np.isfinite(entry_px) & np.isfinite(ex_a) & (entry_px > 0.0) & (ex_a > 0.0),
-                (1.0 - ex_a / entry_px) * 1e4 - float(fee_bp),
-                np.nan,
-            )
-            raw_cont = np.where(
-                np.isfinite(mid_t) & np.isfinite(mid_h) & (mid_t > 0.0) & (mid_h > 0.0),
-                (1.0 - mid_h / mid_t) * 1e4,
-                np.nan,
-            )
+            ok_e = np.isfinite(entry_px) & np.isfinite(ex_a) & (entry_px > 0.0) & (ex_a > 0.0)
+            raw_entry = np.full(n, np.nan, dtype=np.float64)
+            np.divide(ex_a, entry_px, out=raw_entry, where=ok_e)
+            raw_entry = np.where(ok_e, (1.0 - raw_entry) * 1e4 - float(fee_bp), np.nan)
+            ok_c = np.isfinite(mid_t) & np.isfinite(mid_h) & (mid_t > 0.0) & (mid_h > 0.0)
+            raw_cont = np.full(n, np.nan, dtype=np.float64)
+            np.divide(mid_h, mid_t, out=raw_cont, where=ok_c)
+            raw_cont = np.where(ok_c, (1.0 - raw_cont) * 1e4, np.nan)
 
         # W4-P10：对 D_core 与 D_val 均执行 KM 右截尾（零删行、不读取越界重开价）
         y_ent_c, cm_e, ka_e = censor_immature_f5_targets(
