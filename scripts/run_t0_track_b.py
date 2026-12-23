@@ -2,12 +2,22 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
 import gc
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
+
+# 禁用当前进程内透明大页 (THP) 同步整理停顿（NumPy 2.x/PyArrow MADV_HUGEPAGE 在高内存碎片宿主上触发 40x 内核态尖峰）
+os.environ.setdefault("NUMPY_MADVISE_HUGEPAGE", "0")
+if os.name == "posix":
+    try:
+        ctypes.CDLL("libc.so.6").prctl(41, 1, 0, 0, 0)  # PR_SET_THP_DISABLE=41
+    except OSError:
+        pass
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 for p in (str(REPO_ROOT), str(REPO_ROOT / "scripts"), str(REPO_ROOT / "因子" / "algobench" / "src")):

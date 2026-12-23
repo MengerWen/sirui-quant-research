@@ -49,6 +49,7 @@ from research.t0_track_b.dual_market_eval_v2 import (
     _online_pava_calibrate_stream,
     _online_pava_calibrate_stream_reference,
     _precompute_exact_med_sd_by_fold,
+    _read_dev_sealed_or_truncate_parquet,
     compute_fast_clean_residuals,
     compute_fast_stock_ex_ante_vol_bp,
 )
@@ -879,3 +880,34 @@ def test_dev_sealed_catalog_uses_explicit_byte_reader_and_eval_parallel_parity()
     r_seq = _eval_dual_anchor_jobs_parallel(jobs, oof_dates=oof, book_depth=bd, allow_fork=False)
     r_par = _eval_dual_anchor_jobs_parallel(jobs, oof_dates=oof, book_depth=bd, allow_fork=True, min_fork_events=1)
     assert [r.to_dict() for r in r_par] == [r.to_dict() for r in r_seq]
+
+
+def test_cross_period_sse_plus_parquet_physically_truncated_via_dev_catalog(tmp_path: Path) -> None:
+    """回归验证含 2025-12-31 盲期行的 sse-2025.parquet 经冻结 materialize_truncated_parquet_slice 物理截断 <=2025-09-30 后可读且零盲期残留。"""
+    import io
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    tbl_cross = pa.table({
+        "date": ["2025-01-02", "2025-09-30", "2025-10-08", "2025-12-31"],
+        "code": ["600000", "600000", "600000", "600000"],
+        "val": [1.0, 2.0, 999.0, -999.0],
+    })
+    buf = io.BytesIO()
+    pq.write_table(tbl_cross, buf, write_statistics=True)
+    raw = buf.getvalue()
+
+    cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
+    tbl_out, trunc_info = _read_dev_sealed_or_truncate_parquet(
+        cat,
+        raw,
+        source_path="/home/wenjie/hdd-store/mock/sse-2025.parquet",
+        source_sha256=None,
+        sealed_cache_dir=tmp_path / "sealed",
+        date_col="date",
+    )
+    assert trunc_info is not None
+    assert trunc_info["max_date"] == DEV_MAX_DATE
+    assert trunc_info["truncated_rows"] == 2
+    assert tbl_out.column("date").to_pylist() == ["2025-01-02", "2025-09-30"]
+    assert_zero_security_codes(trunc_info)

@@ -12,6 +12,7 @@ from pathlib import Path
 import pickle
 import selectors
 import sys
+import threading
 import time
 from typing import Any, Callable, Mapping, Sequence
 import warnings
@@ -32,9 +33,11 @@ from sklearn.linear_model import LogisticRegression
 from research.t0_eval_fixture import dev_catalog, wave_spec_schema
 from research.t0_eval_fixture.dev_catalog import (
     DEV_MAX_DATE,
+    CatalogBoundaryError,
     DevSealedCatalog,
     assert_zero_security_codes,
     file_sha256,
+    materialize_truncated_parquet_slice,
     scan_ast_raw_parquet_violations,
 )
 from research.t0_eval_fixture.eval_kernel import (
@@ -184,6 +187,44 @@ BARRA_STYLE_COLS: tuple[str, ...] = (
 
 def _encode_json(obj: Any) -> bytes:
     return (json.dumps(obj, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
+
+
+class _ThreadLocalWenjieS3:
+    """线程局部 PayloadNativeS3 池：为每个工作线程维护独立本机 127.0.0.1:9000 S3 连接，避免单锁串行化。"""
+
+    def __init__(self, bucket: str = "wenjie") -> None:
+        self._bucket = bucket
+        self._local = threading.local()
+
+    def _conn(self) -> PayloadNativeS3:
+        c = getattr(self._local, "s3", None)
+        if c is None:
+            c = PayloadNativeS3(self._bucket)
+            self._local.s3 = c
+        return c
+
+    def get(self, key: str) -> bytes | None:
+        return self._conn().get(key)
+
+    def make_byte_reader(self) -> Callable[[dict[str, Any]], bytes]:
+        def _reader(rec: dict[str, Any]) -> bytes:
+            p = Path(rec["path"])
+            try:
+                key = p.relative_to(WENJIE_MOUNT).as_posix()
+            except ValueError:
+                key = str(rec["path"]).lstrip("/")
+            raw = self.get(key)
+            if raw is None:
+                raise FileNotFoundError(f"wenjie S3 未找到对象: {key}")
+            exp_bytes = rec.get("bytes")
+            if exp_bytes is not None and len(raw) != int(exp_bytes):
+                raise ValueError(f"S3 对象长度不符 ({len(raw)} != {exp_bytes}): {key}")
+            exp_sha = rec.get("sha256")
+            if exp_sha is not None and sha256(raw).hexdigest() != exp_sha:
+                raise ValueError(f"S3 对象 SHA-256 不符: {key}")
+            return raw
+
+        return _reader
 
 
 def _peak_rss_gib() -> float:
@@ -3181,16 +3222,17 @@ def run_xshe_eval_v2(
     day_to_idx = {d: i for i, d in enumerate(days)}
     n_days = len(days)
 
-    # 1. 流式分批零 SQL 读取 425 日封存 Phase 1 Panel v2 与 Phase 2 Cutoff L2（即读即转紧凑数组并释放 DataFrame，峰值内存直降 4x）
+    # 1. 流式分批零 SQL 读取 425 日封存 Phase 1 Panel v2 与 Phase 2 Cutoff L2（线程局部 S3 并发直读，即读即转紧凑数组）
     pa.set_cpu_count(2)
     pa.set_io_thread_count(2)
-    cat = DevSealedCatalog(max_date=DEV_MAX_DATE, byte_reader=make_wenjie_s3_byte_reader(store))
+    tl_s3 = _ThreadLocalWenjieS3("wenjie")
+    cat = DevSealedCatalog(max_date=DEV_MAX_DATE, byte_reader=tl_s3.make_byte_reader())
     ref_by_dc, _, ind_list = _load_daily_ref_and_barra(store, days, "XSHE")
     ind_to_id = {ind: i for i, ind in enumerate(ind_list)}
 
     def _read_day_pair(d: str) -> tuple[str, pa.Table, pa.Table]:
-        p1_raw = store.get(f"{XSHE_PANEL_S3_PREFIX}{d}.parquet")
-        p2_raw = store.get(f"{XSHE_L2_S3_PREFIX}{d}.parquet")
+        p1_raw = tl_s3.get(f"{XSHE_PANEL_S3_PREFIX}{d}.parquet")
+        p2_raw = tl_s3.get(f"{XSHE_L2_S3_PREFIX}{d}.parquet")
         if p1_raw is None or p2_raw is None:
             raise FileNotFoundError(f"深市封存缺失 {d} Phase 1 或 Phase 2 分片")
         t1 = read_sealed_parquet_bytes(cat, p1_raw, day=d, source_label=f"xshe_p1_{d}")
@@ -4119,10 +4161,61 @@ def run_xshe_eval_v2(
     return out_report
 
 
+def _read_dev_sealed_or_truncate_parquet(
+    cat: DevSealedCatalog,
+    raw: bytes,
+    *,
+    source_path: str,
+    source_sha256: str | None,
+    sealed_cache_dir: Path,
+    date_col: str = "date",
+) -> tuple[pa.Table, dict[str, Any] | None]:
+    """严格经 DevSealedCatalog 读取对象；若为含 > 2025-09-30 元数据的跨期整表（如 sse-2025.parquet），
+    调用冻结 dev_catalog.materialize_truncated_parquet_slice 在 Arrow I/O 层一次性物理截断为只读 <=2025-09-30 切片后回读。
+    """
+    try:
+        tbl = cat.read_parquet_bytes(
+            raw,
+            has_verified_partition_bound=False,
+            source_label=source_path,
+            date_col=date_col,
+        )
+        return tbl, None
+    except CatalogBoundaryError:
+        src_sha = str(source_sha256 or sha256(raw).hexdigest())
+        sealed_cache_dir.mkdir(parents=True, exist_ok=True)
+        sealed_path = sealed_cache_dir / f"sse_plus_{src_sha[:16]}_le_{DEV_MAX_DATE}.parquet"
+        if not sealed_path.is_file():
+            meta = materialize_truncated_parquet_slice(
+                raw,
+                source_sha256=src_sha,
+                out_path=sealed_path,
+                date_col=date_col,
+                max_date=DEV_MAX_DATE,
+            )
+            trunc_sha = str(meta["sha256"])
+            trunc_rows = int(meta["rows"])
+        else:
+            trunc_sha = file_sha256(sealed_path)
+            trunc_rows = -1
+        tbl = cat.read_parquet(sealed_path, date_col=date_col)
+        if trunc_rows < 0:
+            trunc_rows = int(tbl.num_rows)
+        return tbl, {
+            "file_name": Path(source_path).name,
+            "source_sha256": src_sha,
+            "truncated_sha256": trunc_sha,
+            "truncated_rows": trunc_rows,
+            "max_date": DEV_MAX_DATE,
+        }
+
+
 def _load_wenjie_signed_sse_plus_stock_cols(
     store: PayloadNativeS3,
     days: Sequence[str],
     code_to_j: Mapping[str, int],
+    *,
+    sealed_cache_dir: Path,
 ) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
     """从 wenjie 本桶签收对象经 DevSealedCatalog 物理截断 (<= 2025-09-30) 加载 SSE+ 股票级扩展列。
     wangly 独有对象绝不伪造填零，仅诚实记录缺口。
@@ -4138,6 +4231,7 @@ def _load_wenjie_signed_sse_plus_stock_cols(
 
     # 按物理文件去重读取 wenjie 桶内对象（避免重复下载同一 parquet）
     obj_cache: dict[str, pd.DataFrame] = {}
+    trunc_records: list[dict[str, Any]] = []
     wanted_days = set(days)
     day_to_idx = {d: i for i, d in enumerate(days)}
     n_days = len(days)
@@ -4162,12 +4256,16 @@ def _load_wenjie_signed_sse_plus_stock_cols(
             op = str(o["path"])
             if op not in obj_cache:
                 raw = reader(o)
-                tbl = cat.read_parquet_bytes(
+                tbl, trunc_info = _read_dev_sealed_or_truncate_parquet(
+                    cat,
                     raw,
-                    has_verified_partition_bound=False,
-                    source_label=op,
+                    source_path=op,
+                    source_sha256=o.get("sha256"),
+                    sealed_cache_dir=sealed_cache_dir,
                     date_col="date",
                 )
+                if trunc_info is not None:
+                    trunc_records.append(trunc_info)
                 obj_cache[op] = tbl.to_pandas()
             df = obj_cache[op]
             norm_prefix = "fc__" + vid.removeprefix("VAR-").lower().replace("-", "_")
@@ -4204,6 +4302,7 @@ def _load_wenjie_signed_sse_plus_stock_cols(
         "wangly_bucket_only_unavailable_count": len(wangly_vids),
         "wangly_zero_imputation_forbidden": True,
         "loaded_stock_variant_names": stock_vids_loaded,
+        "physically_truncated_cross_period_slices": trunc_records,
     }
     return col_mats, audit
 
@@ -4240,13 +4339,14 @@ def run_xshg_0sql_eval_v2(
 
     pa.set_cpu_count(2)
     pa.set_io_thread_count(2)
-    byte_reader = make_wenjie_s3_byte_reader(store)
+    tl_s3 = _ThreadLocalWenjieS3("wenjie")
+    byte_reader = tl_s3.make_byte_reader()
     cat = DevSealedCatalog(max_date=DEV_MAX_DATE, byte_reader=byte_reader)
     ref_by_dc, barra_t1_by_dc, ind_list = _load_daily_ref_and_barra(store, days, "XSHG")
     ind_to_id = {ind: i for i, ind in enumerate(ind_list)}
 
     def _read_xshg_day(d: str) -> tuple[str, pa.Table]:
-        raw = store.get(f"{XSHG_SEALED_PREFIX}{d}.parquet")
+        raw = tl_s3.get(f"{XSHG_SEALED_PREFIX}{d}.parquet")
         if raw is None:
             raise FileNotFoundError(f"原沪市封存缺失 {d}")
         return d, read_xshg_v1_parquet_bytes(cat, raw, day=d)
@@ -4352,7 +4452,10 @@ def run_xshg_0sql_eval_v2(
 
     # 加载 SSE340 日前验分 + wenjie 本桶签收 SSE+ 股票级扩展列（严格物理截断 <= 2025-09-30，零 SQL）
     sse340_by_day, _ = load_sse340_dev_factor_cube(cat, byte_reader, days, all_codes)
-    sse_plus_mats, sse_plus_audit = _load_wenjie_signed_sse_plus_stock_cols(store, days, code_to_j)
+    sse_plus_cache_dir = Path(out_dir).resolve().parent / "_sealed_sse_plus_dev_slices"
+    sse_plus_mats, sse_plus_audit = _load_wenjie_signed_sse_plus_stock_cols(
+        store, days, code_to_j, sealed_cache_dir=sse_plus_cache_dir
+    )
     sse_plus_names = sorted(sse_plus_mats)
 
     # 重映射 code_id 并原位注入 SSE340 先验与 SSE+ 扩展列
