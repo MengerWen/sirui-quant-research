@@ -876,15 +876,23 @@ class CausalRollingStandardizer:
         n, p = X_arr.shape
         out_dt = np.float32 if X_raw.dtype == np.float32 else np.float64
         out = np.empty((n, p), dtype=out_dt)
-        cz = self.clip_z
-        for j in range(p):
-            col = np.asarray(X_arr[:, j], dtype=np.float64)
-            mj = float(self.med[j])
-            sj = float(self.sd[j])
-            fin = np.isfinite(col)
-            safe = np.where(fin, col, mj)
-            z = np.clip((safe - mj) / sj, -cz, cz)
-            out[:, j] = (np.where(fin, z, np.nan) if self.preserve_nan else z).astype(out_dt, copy=False)
+        if n == 0 or p == 0:
+            return out
+        lo_c = out_dt(-self.clip_z)
+        hi_c = out_dt(self.clip_z)
+        med_arr = self.med.astype(out_dt, copy=False)
+        inv_sd_arr = (1.0 / self.sd).astype(out_dt, copy=False)
+        fill_val = np.nan if self.preserve_nan else out_dt(0.0)
+        chunk = 262_144
+        for start in range(0, n, chunk):
+            end = min(n, start + chunk)
+            blk = np.asarray(X_arr[start:end], dtype=out_dt)
+            fin = np.isfinite(blk)
+            res = (blk - med_arr[None, :]) * inv_sd_arr[None, :]
+            np.clip(res, lo_c, hi_c, out=res)
+            if not np.all(fin):
+                res[~fin] = fill_val
+            out[start:end] = res
         return out
 
     def fit_transform(

@@ -8,6 +8,7 @@ import json
 import math
 import os
 from pathlib import Path
+import pickle
 try:
     import resource
 except ImportError:  # Windows local tests
@@ -474,8 +475,37 @@ def _execute_stage(
     signal_audits: dict[str, dict[str, Any]] = {}
     panel_audits: dict[str, dict[str, Any]] = {}
 
-    # 严格物理隔离且串行释放内存：先 XSHE 后 XSHG
+    # 严格物理隔离且串行释放内存：先 XSHE 后 XSHG（长阶段按市场写临时断点防账簿/末段意外重算）
+    enable_mkt_ckpt = stage in ("step4-a-warmup-curves", "step4-b-joint-oof")
     for mkt, m_horizons in (("XSHE", horizons_xshe), ("XSHG", horizons_xshg)):
+        ckpt_path = cache_dir / f"{stage}_{len(load_dates)}d_{mkt}.pkl"
+        if enable_mkt_ckpt and ckpt_path.is_file():
+            with ckpt_path.open("rb") as fh:
+                ck = pickle.load(fh)
+            if (
+                ck.get("stage") == stage
+                and ck.get("n_load_dates") == len(load_dates)
+                and ck.get("market") == mkt
+                and tuple(ck.get("horizons", ())) == tuple(m_horizons)
+            ):
+                panel_audits[mkt] = ck["panel_audit"]
+                _merge_market_dicts(close_marks, ck["close_marks"])
+                _merge_market_dicts(turnover_3m, ck["turnover_3m"])
+                _merge_market_dicts(vol_bp, ck["vol_bp"])
+                _merge_market_dicts(depth_rmb, ck["depth_rmb"])
+                code_market_map.update(ck["code_market_map"])
+                code_board_map.update(ck["code_board_map"])
+                code_beta20_map.update(ck["code_beta20_map"])
+                for h_k, h_sigs in ck["signals_by_h"].items():
+                    signals_by_h[h_k].extend(h_sigs)
+                signal_audits.update(ck["signal_audits"])
+                print(
+                    f"[{stage}] {mkt} loaded from checkpoint {ckpt_path.name} "
+                    f"(signals={ {h: len(v) for h, v in ck['signals_by_h'].items()} })",
+                    flush=True,
+                )
+                continue
+
         t_load = time.monotonic()
         bundle = load_market_panel_compact(
             market=mkt,
@@ -490,24 +520,32 @@ def _execute_stage(
         bundle.audit["load_seconds"] = round(load_sec, 3)
         panel_audits[mkt] = bundle.audit
 
+        mkt_code_market: dict[str, str] = {}
+        mkt_code_board: dict[str, str] = {}
+        mkt_code_beta20: dict[str, float] = {}
         _merge_market_dicts(close_marks, bundle.daily_close_marks)
         _merge_market_dicts(turnover_3m, bundle.daily_turnover_3m)
         _merge_market_dicts(vol_bp, bundle.daily_vol_bp)
         _merge_market_dicts(depth_rmb, bundle.daily_depth_proxy_rmb)
         for ci, c_str in enumerate(bundle.codes_vocab):
-            code_market_map[c_str] = mkt
-            code_board_map[c_str] = infer_board(c_str)
+            mkt_code_market[c_str] = mkt
+            mkt_code_board[c_str] = infer_board(c_str)
             mask_c = bundle.code_id == ci
             if np.any(mask_c):
                 bv = float(np.nanmedian(bundle.beta_20d_mkt[mask_c]))
-                code_beta20_map[c_str] = bv if math.isfinite(bv) else 1.0
+                mkt_code_beta20[c_str] = bv if math.isfinite(bv) else 1.0
+        code_market_map.update(mkt_code_market)
+        code_board_map.update(mkt_code_board)
+        code_beta20_map.update(mkt_code_beta20)
 
         # 需要限价表用于 F5 结算
         tmp_lu, tmp_ld = build_daily_limit_maps(
             dates=load_dates,
             combined_close_marks=bundle.daily_close_marks,
-            code_meta={c: {"board": code_board_map[c]} for c in bundle.codes_vocab},
+            code_meta={c: {"board": mkt_code_board[c]} for c in bundle.codes_vocab},
         )
+        mkt_sigs_by_h: dict[str, list[CandidateSignal]] = {}
+        mkt_sig_audits: dict[str, dict[str, Any]] = {}
         for h in m_horizons:
             t_sig = time.monotonic()
             sigs, s_aud = generate_market_signals_for_schedule(
@@ -532,6 +570,30 @@ def _execute_stage(
             print(f"[{stage}] {mkt}/{h} signals={len(sigs)} in {s_aud['elapsed_seconds']}s (rss={_peak_rss_gib():.2f}GiB)", flush=True)
             signals_by_h[h].extend(sigs)
             signal_audits[f"{mkt}_{h}"] = s_aud
+            mkt_sigs_by_h[h] = sigs
+            mkt_sig_audits[f"{mkt}_{h}"] = s_aud
+
+        if enable_mkt_ckpt:
+            tmp_ck = ckpt_path.with_suffix(".pkl.tmp")
+            with tmp_ck.open("wb") as fh:
+                pickle.dump({
+                    "stage": stage,
+                    "n_load_dates": len(load_dates),
+                    "market": mkt,
+                    "horizons": tuple(m_horizons),
+                    "panel_audit": bundle.audit,
+                    "close_marks": bundle.daily_close_marks,
+                    "turnover_3m": bundle.daily_turnover_3m,
+                    "vol_bp": bundle.daily_vol_bp,
+                    "depth_rmb": bundle.daily_depth_proxy_rmb,
+                    "code_market_map": mkt_code_market,
+                    "code_board_map": mkt_code_board,
+                    "code_beta20_map": mkt_code_beta20,
+                    "signals_by_h": mkt_sigs_by_h,
+                    "signal_audits": mkt_sig_audits,
+                }, fh, protocol=pickle.HIGHEST_PROTOCOL)
+            os.replace(tmp_ck, ckpt_path)
+            print(f"[{stage}] {mkt} checkpoint saved: {ckpt_path.name}", flush=True)
 
         del bundle, tmp_lu, tmp_ld
         gc.collect()

@@ -162,7 +162,7 @@ _LOT_REJECT_REASONS = frozenset({
     "below_min_notional_after_lot_rounding",
 })
 
-_EPS_CASH = 1e-9
+_EPS_CASH = 1e-7
 
 
 # =============================================================================
@@ -1326,14 +1326,17 @@ class DynamicT1RelayLedger:
             self.free_cash_rmb = 0.0
         if abs(self.margin_borrowed_principal_rmb) < _EPS_CASH and self.margin_borrowed_principal_rmb < 0.0:
             self.margin_borrowed_principal_rmb = 0.0
-        if abs(self.pending_buy_frozen_cash_rmb) < _EPS_CASH and self.pending_buy_frozen_cash_rmb < 0.0:
-            self.pending_buy_frozen_cash_rmb = 0.0
-        if abs(self.reserved_buyback_cash_rmb) < _EPS_CASH and self.reserved_buyback_cash_rmb < 0.0:
-            self.reserved_buyback_cash_rmb = 0.0
-        if abs(self.underweight_recovery_cash_rmb) < _EPS_CASH and self.underweight_recovery_cash_rmb < 0.0:
-            self.underweight_recovery_cash_rmb = 0.0
-        if abs(self.futures_variation_cash_rmb) < _EPS_CASH and self.futures_variation_cash_rmb < 0.0:
-            self.futures_variation_cash_rmb = 0.0
+        for _bucket_attr in (
+            "pending_buy_frozen_cash_rmb",
+            "reserved_buyback_cash_rmb",
+            "underweight_recovery_cash_rmb",
+            "futures_variation_cash_rmb",
+        ):
+            _bval = float(getattr(self, _bucket_attr))
+            if -_EPS_CASH < _bval < 0.0:
+                setattr(self, _bucket_attr, 0.0)
+                if self.free_cash_rmb >= -_bval:
+                    self.free_cash_rmb += _bval
 
         self.event_count += 1
         self._last_ts_abs_ns = max(self._last_ts_abs_ns, int(ts_abs_ns))

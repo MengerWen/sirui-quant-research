@@ -13,6 +13,7 @@ from research.t0_eval_fixture.dev_catalog import assert_zero_security_codes
 from research.t0_eval_fixture.eval_kernel import CausalLeakageError, TrialLedger
 from research.t0_eval_fixture.execution import FEE_BP
 from research.t0_relay_ledger.dynamic_t1_ledger import (
+    CashDeficitError,
     DEFAULT_ACK_LAG_NS,
     DEFAULT_BUY_FEE_RATE,
     DEFAULT_SELL_FEE_RATE,
@@ -54,6 +55,7 @@ from research.t0_wave3_joint_oof.orchestrator import _compute_regime_breakdown
 from research.t0_wave3_joint_oof.signal_engine import build_ex_fee_entry_exit_prices
 from research.t0_wave3_synth.market_drift_guard import MarketDriftHead
 from research.t0_wave3_synth.split_regime_lgbm import (
+    CausalRollingStandardizer,
     Grid18Model,
     UNLOCK_093000_NS,
     UNLOCK_093505_NS,
@@ -568,3 +570,62 @@ def test_10_se_sqrt_n_days_scaling_and_pairwise_corr_matrix_parity() -> None:
             ref = _safe_abs_corr_1d(Z[:, i].astype(np.float64), Z[:, j].astype(np.float64), min_overlap=10)
             assert cm[i, j] == pytest.approx(ref, abs=1e-6)
             assert cm[j, i] == pytest.approx(ref, abs=1e-6)
+
+
+def test_11_ledger_float64_ulp_buyback_reserve_and_chunked_standardizer() -> None:
+    # 1) 复现 1 亿元级 float64 ULP 舍入噪声 (-5e-9 RMB)：须平滑吸收且十项守恒误差 < 1e-6
+    ledger = DynamicT1RelayLedger(
+        current_date="2024-06-03",
+        initial_equity_rmb=100_000_000.0,
+        initial_free_cash_rmb=5_000_000.0,
+        initial_settled_shares={"000001": 9_500_000},
+        initial_marks={"000001": 10.0},
+        limit_up_prices={"000001": 11.0},
+        limit_down_prices={"000001": 9.0},
+    )
+    t0 = _offset("2024-06-03") + (9 * 60 + 35) * MINUTE_NS
+    ledger.reserved_buyback_cash_rmb = -5e-9
+    ledger.free_cash_rmb += 5e-9
+    ledger._assert_invariants(t0)
+    assert ledger.reserved_buyback_cash_rmb == 0.0
+    assert ledger.max_conservation_err_rmb < EQUITY_CONSERVATION_TOL_RMB
+
+    # 真实负余额 (-1e-3 RMB，保持 LHS 守恒) 仍须立即触发 CashDeficitError
+    ledger.reserved_buyback_cash_rmb = -1e-3
+    ledger.free_cash_rmb += 1e-3
+    with pytest.raises(CashDeficitError):
+        ledger._assert_invariants(t0 + 1_000)
+
+    # 2) 分块向量化 CausalRollingStandardizer.transform 在 float32/float64 + NaN/Inf/常数列下与解析式严格等价
+    rng = np.random.default_rng(20261226)
+    n_rows = 300_000  # 跨 262_144 chunk 边界
+    fnames = ["c0", "c1", "c_const", "c_nan"]
+    X_fit = rng.normal(loc=2.0, scale=3.0, size=(2000, 4)).astype(np.float32)
+    X_fit[:, 2] = 7.0
+    X_fit[:, 3] = np.nan
+    d_fit = np.zeros(2000, dtype=np.int64)
+    std = CausalRollingStandardizer(clip_z=5.0, preserve_nan=True).fit(
+        X_fit, fnames, day_idx=d_fit, maturity_day_idx=d_fit, first_day_k=2, purge_days=1,
+    )
+    X_test32 = rng.normal(loc=2.0, scale=8.0, size=(n_rows, 4)).astype(np.float32)
+    X_test32[:500, 0] = np.nan
+    X_test32[500:600, 1] = np.inf
+    X_test32[600:700, 1] = -np.inf
+    X_test32[:, 2] = 7.0
+    X_test32[:, 3] = np.nan
+    Z32 = std.transform(X_test32, fnames)
+    assert Z32.dtype == np.float32 and Z32.shape == (n_rows, 4)
+    ref_0 = np.clip((X_test32[:, 0].astype(np.float64) - std.med[0]) / std.sd[0], -5.0, 5.0)
+    assert np.all(np.isnan(Z32[:500, 0]))
+    assert np.allclose(Z32[500:, 0], ref_0[500:], atol=1e-5)
+    assert np.all(np.isnan(Z32[500:700, 1]))
+    assert np.allclose(Z32[:, 2], 0.0, atol=1e-6)
+    assert np.all(np.isnan(Z32[:, 3]))
+
+    std_fill = CausalRollingStandardizer(clip_z=5.0, preserve_nan=False).fit(
+        X_fit, fnames, day_idx=d_fit, maturity_day_idx=d_fit, first_day_k=2, purge_days=1,
+    )
+    Z64_fill = std_fill.transform(X_test32[:1000].astype(np.float64), fnames)
+    assert Z64_fill.dtype == np.float64
+    assert np.all(Z64_fill[:500, 0] == 0.0)
+    assert np.all(Z64_fill[500:700, 1] == 0.0)

@@ -38,6 +38,7 @@ def main() -> int:
     args = parser.parse_args()
     os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
     os.environ.setdefault("MKL_NUM_THREADS", "1")
+    os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
     if hasattr(args, "num_threads"):
         os.environ.setdefault("OMP_NUM_THREADS", str(max(1, int(args.num_threads))))
     else:
