@@ -245,7 +245,7 @@ def compute_pairwise_factor_corr_matrix(
         m = len(idx)
         if m < 5:
             continue
-        z_blk = np.zeros((m, p), dtype=np.float64)
+        r_blk = np.zeros((m, p), dtype=np.float64)
         act_blk = np.zeros((m, p), dtype=np.float64)
         for j in range(p):
             ok = valid_mat[idx, j]
@@ -255,46 +255,36 @@ def compute_pairwise_factor_corr_matrix(
             vals = cols[j][idx[ok]]
             if float(np.std(vals)) <= 1e-12:
                 continue
-            r = rankdata(vals, method="average")
-            r = r - float(np.mean(r))
+            r_raw = rankdata(vals, method="average")
+            r = r_raw - float(np.mean(r_raw))
             norm_r = float(np.linalg.norm(r))
             if norm_r <= 1e-12:
                 continue
-            z_blk[ok, j] = r / norm_r
+            r_blk[ok, j] = (r_raw - 0.5) / float(cnt)
             act_blk[ok, j] = 1.0
             pooled_z[idx[ok], j] = r / norm_r * math.sqrt(float(cnt))
 
-        # 单截面逐对重叠有效支持近似（全有效对精确等于 Pearson/Spearman 相关）
-        overlap = act_blk.T @ act_blk
-        gram = z_blk.T @ z_blk
-        pair_ok = overlap >= 5.0
-        # 当某对仅部分重叠时，用重叠子集重新归一以防稀疏掩码稀释相关性
-        for i in range(p):
-            if not np.any(act_blk[:, i] > 0.0):
-                continue
-            cnt_i = float(np.sum(act_blk[:, i]))
-            for j in range(i + 1, p):
-                if not pair_ok[i, j]:
-                    continue
-                cnt_j = float(np.sum(act_blk[:, j]))
-                ov = float(overlap[i, j])
-                if ov == cnt_i and ov == cnt_j:
-                    c_ij = float(np.clip(gram[i, j], -1.0, 1.0))
-                else:
-                    both = (act_blk[:, i] > 0.0) & (act_blk[:, j] > 0.0)
-                    vi = cols[i][idx[both]]
-                    vj = cols[j][idx[both]]
-                    if float(np.std(vi)) <= 1e-12 or float(np.std(vj)) <= 1e-12:
-                        c_ij = 0.0
-                    else:
-                        ri = rankdata(vi, method="average")
-                        rj = rankdata(vj, method="average")
-                        ri -= float(np.mean(ri))
-                        rj -= float(np.mean(rj))
-                        den = float(np.linalg.norm(ri) * np.linalg.norm(rj))
-                        c_ij = float(np.clip(np.dot(ri, rj) / den, -1.0, 1.0)) if den > 1e-12 else 0.0
-                sec_corr_sum[i, j] += c_ij
-                sec_corr_cnt[i, j] += 1
+        # 向量化 BLAS 计算单截面共同有效子集秩相关矩阵（零 Python 双重循环）
+        n_ij = act_blk.T @ act_blk
+        sx = r_blk.T @ act_blk
+        sy = sx.T
+        sxx = (r_blk * r_blk).T @ act_blk
+        syy = sxx.T
+        sxy = r_blk.T @ r_blk
+        safe_n = np.maximum(n_ij, 1.0)
+        cov = sxy - (sx * sy) / safe_n
+        vx = np.maximum(0.0, sxx - (sx * sx) / safe_n)
+        vy = np.maximum(0.0, syy - (sy * sy) / safe_n)
+        den = np.sqrt(vx * vy)
+        pair_ok = n_ij >= 5.0
+        c_mat = np.where(
+            pair_ok & (den > 1e-12),
+            np.clip(cov / np.where(den > 1e-12, den, 1.0), -1.0, 1.0),
+            0.0,
+        )
+        np.fill_diagonal(c_mat, 1.0)
+        sec_corr_sum += np.where(pair_ok, c_mat, 0.0)
+        sec_corr_cnt += pair_ok.astype(np.int64)
 
     # 全样本中心化秩相关矩阵（处理跨截面恒定因子或稀疏覆盖因子对）
     norms_p = np.linalg.norm(pooled_z, axis=0)
@@ -639,7 +629,7 @@ def screen_warmup_orthogonal_factors(
                     q_basis = q_cache[sig]
                 else:
                     q_basis = _build_orthogonal_basis(base_sec if all_v else base_sec[valid], n_val)
-                    if len(q_cache) < 8:
+                    if len(q_cache) < 64:
                         q_cache[sig] = q_basis
                 f_orth = _orthogonalize_section(f_sub, None, basis_q=q_basis)
             else:
@@ -683,7 +673,7 @@ def screen_warmup_orthogonal_factors(
                     else:
                         ryw_z = None
                     yr_list.append((ry_z, ryw_z))
-                if len(yr_cache) < 8:
+                if len(yr_cache) < 64:
                     yr_cache[sig] = yr_list
 
             for hi in range(n_h):
