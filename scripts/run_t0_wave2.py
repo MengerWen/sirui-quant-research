@@ -123,16 +123,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
             reader = TrackCBridgeReader(args.bridge_root, catalog=cat)
             dp_idx = reader.load_daily_priors()
-            mf_dir = args.bridge_root / "minute_features"
-            mf_files = sorted(mf_dir.glob("*.parquet")) if mf_dir.is_dir() else []
-            if mf_files:
-                reader.load_minute_features_day(mf_files[0].stem)
-                if len(mf_files) > 1:
-                    reader.load_minute_features_day(mf_files[-1].stem)
+            mf_days = reader.list_minute_feature_days()
+            if mf_days:
+                reader.load_minute_features_day(mf_days[0])
+                if len(mf_days) > 1:
+                    reader.load_minute_features_day(mf_days[-1])
             bridge_probe = {
                 "daily_priors_rows": dp_idx.total_rows,
                 "daily_priors_unique_days": dp_idx.unique_days,
-                "minute_features_day_files": len(mf_files),
+                "minute_features_day_files": len(mf_days),
+                "bridge_io_mode": "wenjie_native_s3" if reader.uses_native_s3 else "local_fs",
             }
         payload = {
             "schema": "t0fp.wave2.contracts_validation_receipt.v1",

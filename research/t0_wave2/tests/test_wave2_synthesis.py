@@ -58,7 +58,11 @@ from research.t0_track_b.panel_v2_schema import (
     SECOND_NS,
     binary_to_cutoff_l2_table,
     binary_to_panel_v2_table,
+    exit_1m_buy_bit,
+    exit_1m_sell_bit,
     exit_decision_ns_v2,
+    exit_next_buy_bit,
+    exit_next_sell_bit,
 )
 from research.t0_wave1_xshg.features_and_models import (
     build_f5_forward_checkpoint_tables,
@@ -71,6 +75,7 @@ from research.t0_wave2.dual_base_synthesis_v1 import (
     BRIDGE_MINUTE_STOCK_COLS,
     LCB_95_Z,
     TRACK_C_BRIDGE_CANDIDATE_COLS,
+    U2_MIN_PRIOR_LIQ_RMB,
     UNLOCK_092503_NS,
     UNLOCK_093100_NS,
     UNLOCK_093500_NS,
@@ -84,7 +89,9 @@ from research.t0_wave2.dual_base_synthesis_v1 import (
     compute_col_med_sd_fast,
     compute_ex_ante_roundtrip_cost_tables,
     compute_u2_wakeup_side_mask,
+    extract_by_trigger_kind_summary,
     extract_daily_account_and_side_series,
+    extract_wenjie_hdd_store_s3_prefix,
     fit_pava_block_hac_lcb,
     fit_predict_wave2_dual_arm_fold,
     fit_predict_wave2_fold_models,
@@ -770,20 +777,22 @@ def test_05_u1_next_snap_taker_and_daily_side_conservation() -> None:
 # =============================================================================
 
 def test_06_u2_l10_confirmed_wakeup_dual_gate() -> None:
-    # 6 行：0=网格(全放行), 1=买向全确认唤醒(通过买), 2=卖向全确认唤醒(通过卖),
-    #      3=失衡与15s流反号唤醒(双拒), 4=对侧十档深度枯竭唤醒(双拒), 5=事前扫单冲击超界唤醒(双拒)
-    is_grid = np.array([True, False, False, False, False, False])
-    base_ok = np.ones(6, dtype=bool)
-    spread = np.full(6, 10.0)
-    cap = np.full(6, 35.0)
-    l10 = np.array([-0.5, +0.45, -0.45, +0.45, +0.98, +0.45])
-    f15 = np.array([+0.5, +0.35, -0.35, -0.35, +0.35, +0.35])
-    sb = np.array([0.2, 0.2, 0.2, 0.2, 0.2, 0.2])
-    ss = np.array([0.2, 0.2, 0.2, 0.2, 0.001, 0.2])
-    dup = np.full(6, 500.0)
-    ddn = np.full(6, 500.0)
-    sw_b = np.array([2.0, 3.0, 3.0, 3.0, 3.0, 25.0])  # row 5 > 0.5*35=17.5
-    sw_s = np.array([2.0, 3.0, 3.0, 3.0, 3.0, 25.0])
+    # 7 行：0=网格(全放行), 1=买向全确认唤醒(通过买), 2=卖向全确认唤醒(通过卖),
+    #      3=失衡与15s流反号唤醒(双拒), 4=对侧十档深度枯竭唤醒(双拒),
+    #      5=事前扫单冲击超界唤醒(双拒), 6=高价薄盘口 prior_liq < 200k 唤醒(即使斜率达标亦双拒)
+    is_grid = np.array([True, False, False, False, False, False, False])
+    base_ok = np.ones(7, dtype=bool)
+    spread = np.full(7, 10.0)
+    cap = np.full(7, 35.0)
+    l10 = np.array([-0.5, +0.45, -0.45, +0.45, +0.98, +0.45, +0.45])
+    f15 = np.array([+0.5, +0.35, -0.35, -0.35, +0.35, +0.35, +0.35])
+    sb = np.array([0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.05])
+    ss = np.array([0.2, 0.2, 0.2, 0.2, 0.001, 0.2, 0.05])
+    dup = np.full(7, 500.0)
+    ddn = np.full(7, 500.0)
+    sw_b = np.array([2.0, 3.0, 3.0, 3.0, 3.0, 25.0, 3.0])  # row 5 > 0.5*35=17.5
+    sw_s = np.array([2.0, 3.0, 3.0, 3.0, 3.0, 25.0, 3.0])
+    prior_liq = np.array([150_000.0, 500_000.0, 500_000.0, 500_000.0, 500_000.0, 500_000.0, 150_000.0])
 
     allow_b, allow_s, stats = compute_u2_wakeup_side_mask(
         is_grid=is_grid, base_valid_mask=base_ok, spread_bp=spread, max_spread_cap=cap,
@@ -791,12 +800,15 @@ def test_06_u2_l10_confirmed_wakeup_dual_gate() -> None:
         snap_book_slope_buy=sb, snap_book_slope_sell=ss,
         dist_to_limit_up_bp=dup, dist_to_limit_down_bp=ddn,
         ex_ante_entry_sweep_buy_bp=sw_b, ex_ante_entry_sweep_sell_bp=sw_s,
+        prior_liq_rmb=prior_liq,
     )
-    assert allow_b.tolist() == [True, True, False, False, False, False]
-    assert allow_s.tolist() == [True, False, True, False, False, False]
-    assert stats["total_wakeup_eligible_rows"] == 5
+    assert U2_MIN_PRIOR_LIQ_RMB == 200_000.0
+    assert allow_b.tolist() == [True, True, False, False, False, False, False]
+    assert allow_s.tolist() == [True, False, True, False, False, False, False]
+    assert stats["total_wakeup_eligible_rows"] == 6
     assert stats["u2_confirmed_wakeup_any_rows"] == 2
-    assert stats["u2_rejected_wakeup_rows"] == 3
+    assert stats["u2_rejected_wakeup_rows"] == 4
+    assert stats["u2_rejected_thin_prior_liq_rows"] == 1
 
 
 # =============================================================================
@@ -1211,6 +1223,11 @@ def test_12_end_to_end_synthetic_eval_wave2_full_pipeline(tmp_path: Path) -> Non
     h5 = report["horizons"]["5m"]
     assert "stage3_100k_compromise" in h5["modes"]
     assert "stage2_unit" in h5["modes"]
+    for arm_k in ("arm_w0", "arm_w1"):
+        btk = h5["modes"]["stage3_100k_compromise"][arm_k]["by_trigger_kind"]
+        assert "grid18_only" in btk and "u2_confirmed_wakeup_only" in btk
+        assert "filled_trades" in btk["grid18_only"] and "account_daily_mean_bp" in btk["grid18_only"]
+        assert "filled_trades" in btk["u2_confirmed_wakeup_only"] and "account_daily_mean_bp" in btk["u2_confirmed_wakeup_only"]
     assert "grid18_only" in h5["u2_trigger_slices_stage3"]["arm_w1"]
     assert "grid18_plus_l10_confirmed_wakeup" in h5["u2_trigger_slices_stage3"]["arm_w1"]
 
@@ -1810,3 +1827,462 @@ def test_17_v3_lossless_32k_inplace_monthly_cache_sparse_f5_and_edge_prune(
     st5 = out_e2e["horizons"]["5m"]["stage_timings_s"]
     assert "med_sd_pre" in st5 and st5["med_sd_pre"] >= 0.0
     assert st5["f5_sparse_buy_rows"] == 0 and st5["f5_sparse_sell_rows"] == 0  # 合成世界无锁死行 -> 100% 跳过!
+
+
+# =============================================================================
+# 18. 平仓锁死位方向性反例单测：多单涨停止盈/薄买盘顺延 + 空单跌停止盈/薄卖盘顺延 + U3 扫单均值防污染
+# =============================================================================
+
+def test_18_exit_lock_flags_limit_profit_and_thin_book_deferral(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import research.t0_wave2.dual_base_synthesis_v1 as w2_mod
+
+    # (a) U3 事前平仓扫单表：多单平仓（卖出）受 exit_next_sell_locked 过滤，空单平仓（买入）受 exit_next_buy_locked 过滤，
+    #     0.0 锁死哨兵严禁混入对应侧扫单均值，涨停/跌停厚对手盘样本必须保留
+    book = BookDepthTable.from_mapping({"00": {"09:35": 3.0}, "300": {"09:35": 5.0}})
+    n_normal, n_lim_up, n_thin_bid = 40, 30, 30
+    n = n_normal + n_lim_up + n_thin_bid
+    d_idx = (np.arange(n, dtype=np.int16) % 10)
+    m_idx = d_idx.astype(np.int32)
+    board = np.full(n, 2, dtype=np.uint8)
+    slot = np.ones(n, dtype=np.uint8)
+    valid = np.ones(n, dtype=bool)
+    ex_nx_buy_lock = np.zeros(n, dtype=bool)
+    ex_nx_sell_lock = np.zeros(n, dtype=bool)
+    ex_nx_sell_sw = np.full(n, 6.0, dtype=np.float64)
+    ex_nx_buy_sw = np.full(n, 4.0, dtype=np.float64)
+
+    # 涨停封板：卖盘 Ask 锁死 (buy_lock=True, buy_sw=0.0 哨兵)，买盘 Bid 极厚 (sell_lock=False, sell_sw=6.0 有效!)
+    s1 = slice(n_normal, n_normal + n_lim_up)
+    ex_nx_buy_lock[s1] = True
+    ex_nx_buy_sw[s1] = 0.0
+
+    # 买十档 <10万 枯竭：买盘 Bid 锁死 (sell_lock=True, sell_sw=0.0 哨兵)，卖盘 Ask 有效 (buy_lock=False, buy_sw=4.0 有效!)
+    s2 = slice(n_normal + n_lim_up, n)
+    ex_nx_sell_lock[s2] = True
+    ex_nx_sell_sw[s2] = 0.0
+
+    ct = compute_ex_ante_roundtrip_cost_tables(
+        day_idx=d_idx, mat_day_both=m_idx, market_board=board, slot_id=slot, base_valid_mask=valid,
+        entry_next_buy_locked=np.zeros(n, dtype=bool), entry_next_sell_locked=np.zeros(n, dtype=bool),
+        entry_buy_sweep_extra_bp=np.full(n, 2.0), entry_sell_sweep_extra_bp=np.full(n, 2.0),
+        exit_next_bid1=np.full(n, 9.99), exit_next_ask1=np.full(n, 10.01),
+        exit_next_buy_locked=ex_nx_buy_lock, exit_next_sell_locked=ex_nx_sell_lock,
+        exit_next_buy_sweep_extra_bp=ex_nx_buy_sw, exit_next_sell_sweep_extra_bp=ex_nx_sell_sw,
+        horizon_idx=1, book_depth=book, fold_first_day_indices=[12], n_slots=18, min_obs=20,
+    )[12]
+    assert abs(ct["exit_sweep_buy_bp"][2, 1] - 6.0) < 1e-10
+    assert abs(ct["exit_sweep_sell_bp"][2, 1] - 4.0) < 1e-10
+
+    # (b) 端到端反例验证（覆盖 buy_f5_def / sell_f5_def、need_f5_b/s、ex_nx_b/s_imm 与 _rows_to_signal_events 全部 5 处）
+    days = [
+        *[f"2024-05-{d:02d}" for d in range(6, 16)],
+        *[f"2024-06-{d:02d}" for d in range(3, 13)],
+        *[f"2024-07-{d:02d}" for d in range(1, 7)],
+    ]
+    panel_root, bridge_root = _build_synthetic_local_world(tmp_path, days=days, n_stocks=16, seed=1818)
+    d_list, read_triad, dp_idx, ref_dc, ind_list = w2_mod._make_local_panel_provider(
+        panel_root=panel_root, bridge_root=bridge_root, max_date=DEV_MAX_DATE,
+    )
+    base_bundle = build_wave2_compact_bundle(
+        days=d_list, read_day_triad=read_triad, daily_priors=dp_idx,
+        ref_by_dc=ref_dc, ind_list=ind_list, n_io_workers=1,
+    )
+
+    h_i = HORIZON_NAMES_V2.index("5m")
+    oof_day_lo = d_list.index("2024-07-01")
+    oof_day_hi = d_list.index("2024-07-05")
+
+    def _clone_bundle_with_scenario(scenario: str) -> Any:
+        data_c = {k: v.copy() for k, v in base_bundle.data.items()}
+        ckpt_b = base_bundle.ckpt_bid1.copy()
+        ckpt_a = base_bundle.ckpt_ask1.copy()
+        d_arr = data_c["day_idx"]
+        c_arr = data_c["code_id"]
+        pre_mid = 0.5 * (data_c["pre_bid1"].astype(np.float64) + data_c["pre_ask1"].astype(np.float64))
+
+        # 偶数 code_id 为多头目标，奇数 code_id 为空头目标；仅在非最后一日的 OOF 及预热抽样日注入极端场景
+        is_long_target = (c_arr % 2) == 0
+        is_short_target = ~is_long_target
+        target_days = (d_arr == 5) | ((d_arr >= oof_day_lo) & (d_arr <= oof_day_hi))
+
+        data_c["exit_lock_flags"][:] = 0
+        if scenario == "limit_profit":
+            # 反例 1a：多单平仓遇涨停 (exit_next_buy_bit=1, exit_next_sell_bit=0, exit_next_bid1=涨停价)
+            # 反例 1b（空单对称）：空单平仓遇跌停 (exit_next_buy_bit=0, exit_next_sell_bit=1, exit_next_ask1=跌停价)
+            m_b = target_days & is_long_target
+            lim_up = (pre_mid[m_b] * 1.10).astype(np.float32)
+            data_c["exit_5m_bid1"][m_b] = lim_up
+            data_c["exit_5m_ask1"][m_b] = 0.0
+            data_c["exit_5m_next_bid1"][m_b] = lim_up
+            data_c["exit_5m_next_ask1"][m_b] = 0.0
+            data_c["exit_5m_next_sell_sweep_extra_bp"][m_b] = 1.0
+            data_c["exit_5m_next_buy_sweep_extra_bp"][m_b] = 0.0
+            data_c["exit_lock_flags"][m_b] |= (exit_next_buy_bit(h_i) | exit_1m_buy_bit(h_i))
+
+            m_s = target_days & is_short_target
+            lim_dn = (pre_mid[m_s] * 0.90).astype(np.float32)
+            data_c["exit_5m_bid1"][m_s] = 0.0
+            data_c["exit_5m_ask1"][m_s] = lim_dn
+            data_c["exit_5m_next_bid1"][m_s] = 0.0
+            data_c["exit_5m_next_ask1"][m_s] = lim_dn
+            data_c["exit_5m_next_buy_sweep_extra_bp"][m_s] = 1.0
+            data_c["exit_5m_next_sell_sweep_extra_bp"][m_s] = 0.0
+            data_c["exit_lock_flags"][m_s] |= (exit_next_sell_bit(h_i) | exit_1m_sell_bit(h_i))
+        elif scenario == "thin_book_defer":
+            # 反例 2a：多单平仓遇买十档 <10万 枯竭 (exit_next_buy_bit=0, exit_next_sell_bit=1, exit_next_bid1>0, sweep=0.0 哨兵)
+            # 反例 2b（空单对称）：空单平仓遇卖十档 <10万 枯竭 (exit_next_buy_bit=1, exit_next_sell_bit=0, exit_next_ask1>0, sweep=0.0 哨兵)
+            m_b = target_days & is_long_target
+            data_c["exit_5m_bid1"][m_b] = (pre_mid[m_b] * 1.02).astype(np.float32)
+            data_c["exit_5m_ask1"][m_b] = (pre_mid[m_b] * 1.021).astype(np.float32)
+            data_c["exit_5m_next_bid1"][m_b] = (pre_mid[m_b] * 1.02).astype(np.float32)
+            data_c["exit_5m_next_ask1"][m_b] = (pre_mid[m_b] * 1.021).astype(np.float32)
+            data_c["exit_5m_next_sell_sweep_extra_bp"][m_b] = 0.0
+            data_c["exit_5m_next_buy_sweep_extra_bp"][m_b] = 2.0
+            data_c["exit_lock_flags"][m_b] |= exit_next_sell_bit(h_i)
+
+            m_s = target_days & is_short_target
+            data_c["exit_5m_bid1"][m_s] = (pre_mid[m_s] * 0.979).astype(np.float32)
+            data_c["exit_5m_ask1"][m_s] = (pre_mid[m_s] * 0.98).astype(np.float32)
+            data_c["exit_5m_next_bid1"][m_s] = (pre_mid[m_s] * 0.979).astype(np.float32)
+            data_c["exit_5m_next_ask1"][m_s] = (pre_mid[m_s] * 0.98).astype(np.float32)
+            data_c["exit_5m_next_buy_sweep_extra_bp"][m_s] = 0.0
+            data_c["exit_5m_next_sell_sweep_extra_bp"][m_s] = 2.0
+            data_c["exit_lock_flags"][m_s] |= exit_next_buy_bit(h_i)
+
+            # 令后续 F5 顺延成交价显著劣于当日价，便于区分真实 F5 顺延 vs 误判白嫖
+            ckpt_b[oof_day_lo:, :, 0::2] *= 0.90
+            ckpt_a[oof_day_lo:, :, 1::2] *= 1.10
+
+        return w2_mod.Wave2CompactBundle(
+            days=base_bundle.days,
+            oof_dates=base_bundle.oof_dates,
+            all_codes=base_bundle.all_codes,
+            data=data_c,
+            ckpt_times_ns=base_bundle.ckpt_times_ns,
+            ckpt_bid1=ckpt_b,
+            ckpt_ask1=ckpt_a,
+            ckpt_halted=base_bundle.ckpt_halted.copy(),
+            cum_adj=base_bundle.cum_adj.copy(),
+            terminal_mark=base_bundle.terminal_mark.copy(),
+            prior_liq=base_bundle.prior_liq.copy(),
+            load_wall_s=0.0,
+            bridge_align_summary=dict(base_bundle.bridge_align_summary),
+        )
+
+    def _run_and_capture(scenario: str) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
+        b_scen = _clone_bundle_with_scenario(scenario)
+        captured: dict[str, np.ndarray] = {}
+        orig_fit = w2_mod.fit_predict_wave2_dual_arm_fold
+
+        def _spy_fit(*args: Any, **kwargs: Any) -> Any:
+            if "buy_f5_def" not in captured:
+                captured["buy_f5_def"] = np.asarray(kwargs["buy_f5_def"], dtype=bool).copy()
+                captured["sell_f5_def"] = np.asarray(kwargs["sell_f5_def"], dtype=bool).copy()
+            # 返回确定性强信号：偶数股高正分（必选 BUY），奇数股高负分（必选 SELL），确保两类目标均在 OOF 触发成交
+            te_idx = kwargs["te_idx"]
+            c_te = b_scen.data["code_id"][te_idx]
+            d_te = b_scen.data["day_idx"][te_idx]
+            sig = np.where((d_te >= oof_day_lo) & (d_te <= oof_day_hi), np.where((c_te % 2) == 0, 4.0, -4.0), 0.0)
+            z0 = np.zeros(len(te_idx), dtype=np.float64)
+            fa_dummy = {"tree_input_n_features_in": 1, "disallowed_feature_splits": 0}
+            return sig, sig, z0, z0, z0, z0, 0.0, 0.0, fa_dummy, fa_dummy, {}
+
+        def _passthrough_pava(**kwargs: Any) -> tuple[np.ndarray, np.ndarray, dict[str, Any]]:
+            raw_s = np.nan_to_num(kwargs["raw_score"], nan=0.0)
+            return raw_s.copy(), raw_s.copy(), {"bypassed_for_test": True}
+
+        with monkeypatch.context() as mp:
+            mp.setattr(w2_mod, "fit_predict_wave2_dual_arm_fold", _spy_fit)
+            mp.setattr(w2_mod, "calibrate_monthly_fold_pava_lcb", _passthrough_pava)
+            out = run_wave2_synthesis_on_dataset(
+                b_scen, book_depth=book, horizons_subset=("5m",),
+                max_horizon_workers=1, n_fold_workers=1,
+                run_ablation_ladder=False, run_factor_screen=False,
+            )
+        return out, captured
+
+    # 断言场景 1：多单涨停 & 空单跌停必须按涨跌停价即时成交 (f5_deferred_count==0) 且不进入对应侧 Hazard 正类
+    out_lim, cap_lim = _run_and_capture("limit_profit")
+    d5_mask = base_bundle.data["day_idx"] == 5
+    long_d5 = d5_mask & ((base_bundle.data["code_id"] % 2) == 0)
+    short_d5 = d5_mask & ((base_bundle.data["code_id"] % 2) == 1)
+    assert not np.any(cap_lim["buy_f5_def"][long_d5]), "多单平仓涨停不得计入 buy_f5_def 正类"
+    assert np.all(cap_lim["sell_f5_def"][long_d5]), "涨停无卖盘必须计入空单平仓 sell_f5_def 正类"
+    assert not np.any(cap_lim["sell_f5_def"][short_d5]), "空单平仓跌停不得计入 sell_f5_def 正类"
+    assert np.all(cap_lim["buy_f5_def"][short_d5]), "跌停无买盘必须计入多单平仓 buy_f5_def 正类"
+
+    anc_lim = out_lim["horizons"]["5m"]["modes"]["stage3_100k_compromise"]["arm_w0"]["causal_next_snap_taker"]
+    assert anc_lim["filled_trades"] > 0
+    assert anc_lim["active_days"] == 5
+    assert anc_lim["by_side"]["buy"]["filled_trades"] > 0
+    assert anc_lim["by_side"]["sell"]["filled_trades"] > 0
+    assert anc_lim["f5_deferred_count"] == 0, "多单涨停与空单跌停平仓必须即时成交，严禁打入 F5"
+    # 6 个 OOF 日中有 5 日活跃（多单 +10% 约 +1000bp、空单 -10% 约 +1111bp），活跃日均值 > 1000bp、全 6 日均值约 +867bp
+    assert anc_lim["net_bp"] > 800.0 and (anc_lim["net_bp"] * 6.0 / 5.0) > 1000.0, (
+        f"涨跌停即时止盈活跃日均值应 >1000 bp，实得全 6 日均值 {anc_lim['net_bp']}"
+    )
+
+    # 断言场景 2：多单买十档 <10万 枯竭 & 空单卖十档 <10万 枯竭必须转入 F5 顺延并计入对应侧 Hazard 正类
+    out_thin, cap_thin = _run_and_capture("thin_book_defer")
+    assert np.all(cap_thin["buy_f5_def"][long_d5]), "多单平仓买十档枯竭必须计入 buy_f5_def 正类"
+    assert not np.any(cap_thin["sell_f5_def"][long_d5]), "买十档枯竭时卖盘正常，不得污染 sell_f5_def"
+    assert np.all(cap_thin["sell_f5_def"][short_d5]), "空单平仓卖十档枯竭必须计入 sell_f5_def 正类"
+    assert not np.any(cap_thin["buy_f5_def"][short_d5]), "卖十档枯竭时买盘正常，不得污染 buy_f5_def"
+
+    anc_thin = out_thin["horizons"]["5m"]["modes"]["stage3_100k_compromise"]["arm_w0"]["causal_next_snap_taker"]
+    assert anc_thin["filled_trades"] > 0
+    assert anc_thin["f5_deferred_count"] == anc_thin["filled_trades"], "薄十档枯竭平仓必须 100% 转入 F5 顺延"
+    assert anc_thin["net_bp"] < -500.0, f"F5 顺延应反映次日大幅回撤而非白嫖当日价，实得 {anc_thin['net_bp']}"
+
+
+# =============================================================================
+# 19. 平仓回执窗 [t_exit, t_exit + 60s] 因果隔离单测（零 3s 平仓前视 + 冻结内核 blocked_overlap == 0）
+# =============================================================================
+
+def test_19_exit_ack_60s_window_zero_lookahead(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import research.t0_wave2.dual_base_synthesis_v1 as w2_mod
+
+    days = [
+        *[f"2024-05-{d:02d}" for d in range(6, 16)],
+        *[f"2024-06-{d:02d}" for d in range(3, 13)],
+        *[f"2024-07-{d:02d}" for d in range(1, 5)],
+    ]
+    panel_root, bridge_root = _build_synthetic_local_world(tmp_path, days=days, n_stocks=12, seed=1919)
+    d_list, read_triad, dp_idx, ref_dc, ind_list = w2_mod._make_local_panel_provider(
+        panel_root=panel_root, bridge_root=bridge_root, max_date=DEV_MAX_DATE,
+    )
+    bundle_imm = build_wave2_compact_bundle(
+        days=d_list, read_day_triad=read_triad, daily_priors=dp_idx,
+        ref_by_dc=ref_dc, ind_list=ind_list, n_io_workers=1,
+    )
+    h_i = HORIZON_NAMES_V2.index("5m")
+    oof_d0 = d_list.index("2024-07-01")
+    t_0935 = DECISION_CUTOFFS_NS_V2[1]          # 09:35:00 -> 5m t_exit = 09:40:00
+    t_in_ack = t_0935 + 5 * MINUTE_NS + 30 * SECOND_NS  # 09:40:30，落在 (t_exit, t_exit + 60s] 回执窗内!
+
+    # 将 OOF 首日的唤醒行时间挪至 09:40:30（正好在 09:35:00 开仓的 5m 平仓 60s 回执窗内）
+    wake_oof_d0 = (bundle_imm.data["day_idx"] == oof_d0) & (bundle_imm.data["trigger_kind"] == 1)
+    assert np.any(wake_oof_d0)
+    bundle_imm.data["decision_at_ns"][wake_oof_d0] = t_in_ack
+    bundle_imm.data["avail_ns"][wake_oof_d0] = t_in_ack - SECOND_NS
+    bundle_imm.data["entry_next_avail_ns"][wake_oof_d0] = t_in_ack + 3 * SECOND_NS
+
+    # 构造对照世界：仅在 09:35:00 行上把 t_exit+3s 平仓改为锁死顺延 F5
+    data_def = {k: v.copy() for k, v in bundle_imm.data.items()}
+    at_0935_d0 = (data_def["day_idx"] == oof_d0) & (data_def["decision_at_ns"] == t_0935)
+    data_def["exit_lock_flags"][at_0935_d0] |= (exit_next_buy_bit(h_i) | exit_next_sell_bit(h_i))
+    bundle_def = w2_mod.Wave2CompactBundle(
+        days=bundle_imm.days, oof_dates=bundle_imm.oof_dates, all_codes=bundle_imm.all_codes,
+        data=data_def, ckpt_times_ns=bundle_imm.ckpt_times_ns,
+        ckpt_bid1=bundle_imm.ckpt_bid1.copy(), ckpt_ask1=bundle_imm.ckpt_ask1.copy(),
+        ckpt_halted=bundle_imm.ckpt_halted.copy(), cum_adj=bundle_imm.cum_adj.copy(),
+        terminal_mark=bundle_imm.terminal_mark.copy(), prior_liq=bundle_imm.prior_liq.copy(),
+        load_wall_s=0.0, bridge_align_summary=dict(bundle_imm.bridge_align_summary),
+    )
+
+    book = BookDepthTable.from_mapping({"00": {"09:35": 3.0}, "300": {"09:35": 5.0}})
+
+    def _run_world(b_obj: Any) -> tuple[dict[str, Any], list[int]]:
+        selected_at_ack_window: list[int] = []
+        orig_select = w2_mod.select_u4_beta_paired_events
+
+        def _spy_select(*args: Any, **kwargs: Any) -> Any:
+            r_sel, b_sel, s_sel, aud = orig_select(*args, **kwargs)
+            if len(r_sel) > 0:
+                hit = r_sel[
+                    (b_obj.data["day_idx"][r_sel] == oof_d0)
+                    & (b_obj.data["decision_at_ns"][r_sel] == t_in_ack)
+                ]
+                selected_at_ack_window.extend(hit.tolist())
+            return r_sel, b_sel, s_sel, aud
+
+        def _spy_fit(*args: Any, **kwargs: Any) -> Any:
+            te_idx = kwargs["te_idx"]
+            c_te = b_obj.data["code_id"][te_idx]
+            d_te = b_obj.data["day_idx"][te_idx]
+            sig = np.where(d_te == oof_d0, np.where((c_te % 2) == 0, 4.0, -4.0), 0.0)
+            z0 = np.zeros(len(te_idx), dtype=np.float64)
+            return sig, sig, z0, z0, z0, z0, 0.0, 0.0, {"disallowed_feature_splits": 0}, {"disallowed_feature_splits": 0}, {}
+
+        def _passthrough_pava(**kwargs: Any) -> tuple[np.ndarray, np.ndarray, dict[str, Any]]:
+            raw_s = np.nan_to_num(kwargs["raw_score"], nan=0.0)
+            return raw_s.copy(), raw_s.copy(), {"bypassed_for_test": True}
+
+        with monkeypatch.context() as mp:
+            mp.setattr(w2_mod, "select_u4_beta_paired_events", _spy_select)
+            mp.setattr(w2_mod, "fit_predict_wave2_dual_arm_fold", _spy_fit)
+            mp.setattr(w2_mod, "calibrate_monthly_fold_pava_lcb", _passthrough_pava)
+            out = run_wave2_synthesis_on_dataset(
+                b_obj, book_depth=book, horizons_subset=("5m",),
+                max_horizon_workers=1, n_fold_workers=1,
+                run_ablation_ladder=False, run_factor_screen=False,
+            )
+        return out, selected_at_ack_window
+
+    out_imm, hit_imm = _run_world(bundle_imm)
+    out_def, hit_def = _run_world(bundle_def)
+
+    # 在 [t_exit, t_exit + 60s] (09:40:30) 窗口内，无论 09:40:03 是否即时平仓，原在途标的均保持锁定（零前视）
+    assert hit_imm == [] and hit_def == []
+    assert out_imm["horizons"]["5m"]["modes"]["stage3_100k_compromise"]["arm_w0"]["causal_next_snap_taker"]["blocked_overlap_count"] == 0
+    assert out_def["horizons"]["5m"]["modes"]["stage3_100k_compromise"]["arm_w0"]["causal_next_snap_taker"]["blocked_overlap_count"] == 0
+
+
+# =============================================================================
+# 20. 空网格槽 (l2_src_valid == 0) L2 严格置 NaN 与 by_trigger_kind 拆分核验
+# =============================================================================
+
+def test_20_empty_l2_grid_slots_strict_nan_and_by_trigger_kind_split(tmp_path: Path) -> None:
+    import research.t0_wave2.dual_base_synthesis_v1 as w2_mod
+
+    days = ["2024-07-01", "2024-07-02"]
+    panel_root, bridge_root = _build_synthetic_local_world(tmp_path, days=days, n_stocks=8, seed=2020)
+
+    # 将首日一半 L2 网格槽改写为 valid_mask=0 且写入非零伪值（0.0 / 99.5），核验加载后全部严格保持 NaN
+    l2_p = panel_root / "cutoff_l2" / "2024-07-01.parquet"
+    t2 = DevSealedCatalog(max_date=DEV_MAX_DATE).read_parquet(l2_p, partition_date="2024-07-01", date_col="date")
+    n2 = len(t2)
+    vm = np.ones(n2, dtype=np.uint8)
+    vm[::2] = 0
+    cols = {name: t2.column(name) for name in t2.column_names}
+    cols["valid_mask"] = pa.array(vm)
+    for j, f_col in enumerate(CUTOFF_L2_FEATURE_COLS):
+        arr = t2.column(f_col).to_numpy(zero_copy_only=False).astype(np.float32).copy()
+        arr[::2] = np.float32(0.0 if j == 0 else 99.5)
+        cols[f_col] = pa.array(arr)
+    pq.write_table(pa.table(cols), l2_p, write_statistics=True)
+
+    d_list, read_triad, dp_idx, ref_dc, ind_list = w2_mod._make_local_panel_provider(
+        panel_root=panel_root, bridge_root=bridge_root, max_date=DEV_MAX_DATE,
+    )
+    bundle = build_wave2_compact_bundle(
+        days=d_list, read_day_triad=read_triad, daily_priors=dp_idx,
+        ref_by_dc=ref_dc, ind_list=ind_list, n_io_workers=1,
+    )
+    empty_grid_mask = (bundle.data["day_idx"] == 0) & (bundle.data["trigger_kind"] == 0) & (bundle.data["l2_valid"] == 0)
+    valid_grid_mask = (bundle.data["day_idx"] == 0) & (bundle.data["trigger_kind"] == 0) & (bundle.data["l2_valid"] > 0)
+    wake_mask = bundle.data["trigger_kind"] != 0
+    assert np.any(empty_grid_mask) and np.any(valid_grid_mask) and np.any(wake_mask)
+    assert np.all(np.isnan(bundle.data["l2_X"][empty_grid_mask]))
+    assert np.all(np.isnan(bundle.data["l2_X"][wake_mask]))
+    assert np.all(np.isfinite(bundle.data["l2_X"][valid_grid_mask]))
+
+    # 校验 extract_by_trigger_kind_summary 精确拆分 grid18_only 与 u2_confirmed_wakeup_only
+    book = BookDepthTable.from_mapping({"00": {"09:35": 0.0}, "300": {"09:35": 0.0}})
+    t_g = DECISION_CUTOFFS_NS_V2[1]
+    t_w = t_g + 90 * SECOND_NS
+    evs = [
+        SignalEvent(
+            date="2024-07-01", code="000001", side="buy", score=30.0,
+            max_feature_available_at_ns=t_g - SECOND_NS, decision_at_ns=t_g,
+            exec_window_start_ns=t_g + 1, exec_window_end_ns=t_g + 60 * SECOND_NS,
+            exit_decision_at_ns=exit_decision_ns_v2(t_g, 1),
+            pre_bid1=10.0, pre_ask1=10.0, prior_20d_3m_turnover_median_rmb=5_000_000.0,
+            pre_halted=False, board="00", exit_bid1=10.06, exit_ask1=10.06, exit_halted=False,
+            next_snap_avail_ns=t_g + 3 * SECOND_NS, next_snap_bid1=10.0, next_snap_ask1=10.0,
+            next_snap_locked=False, entry_book_sweep_extra_bp=0.0, exit_book_sweep_extra_bp=0.0,
+        ),
+        SignalEvent(
+            date="2024-07-01", code="000002", side="sell", score=28.0,
+            max_feature_available_at_ns=t_w - SECOND_NS, decision_at_ns=t_w,
+            exec_window_start_ns=t_w + 1, exec_window_end_ns=t_w + 60 * SECOND_NS,
+            exit_decision_at_ns=exit_decision_ns_v2(t_w, 1),
+            pre_bid1=10.0, pre_ask1=10.0, prior_20d_3m_turnover_median_rmb=5_000_000.0,
+            pre_halted=False, board="00", exit_bid1=9.96, exit_ask1=9.96, exit_halted=False,
+            next_snap_avail_ns=t_w + 3 * SECOND_NS, next_snap_bid1=10.0, next_snap_ask1=10.0,
+            next_snap_locked=False, entry_book_sweep_extra_bp=0.0, exit_book_sweep_extra_bp=0.0,
+        ),
+    ]
+    full_rep = evaluate_dual_anchor(evs, oof_dates=("2024-07-01", "2024-07-02"), book_depth=book, position_mode="stage3_100k_compromise")
+    btk = extract_by_trigger_kind_summary(
+        events_next_snap=evs,
+        is_grid_flags=np.array([True, False], dtype=bool),
+        full_report=full_rep,
+        book_depth=book,
+    )
+    assert btk["grid18_only"]["filled_trades"] == 1
+    assert btk["u2_confirmed_wakeup_only"]["filled_trades"] == 1
+    assert btk["sum_check_filled_trades_diff"] == 0
+    assert abs(btk["sum_check_account_daily_mean_bp_diff"]) < 1e-10
+    assert_zero_security_codes(btk)
+
+
+# =============================================================================
+# 21. wenjie 绕过 s3fs FUSE 经 PayloadNativeS3 + DevSealedCatalog.read_parquet_bytes 内存直读桥接包
+# =============================================================================
+
+def test_21_wenjie_native_s3_bridge_reader_bypass_fuse(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    s3_prefix = "outputs/sirui/imported/wangly/t0fp-wave2/track-c-xshe-clean-bridge-20261223"
+    wenjie_mount_path = Path(f"/home/wenjie/hdd-store/{s3_prefix}")
+    assert extract_wenjie_hdd_store_s3_prefix(wenjie_mount_path) == s3_prefix
+    assert extract_wenjie_hdd_store_s3_prefix(tmp_path / "local_bridge") is None
+
+    days = ["2024-07-01", "2024-07-02"]
+    _, local_bridge = _build_synthetic_local_world(tmp_path, days=days, n_stocks=6, seed=2121)
+
+    objects: dict[str, bytes] = {
+        f"{s3_prefix}/daily_priors.parquet": (local_bridge / "daily_priors.parquet").read_bytes(),
+        **{
+            f"{s3_prefix}/minute_features/{d}.parquet": (local_bridge / "minute_features" / f"{d}.parquet").read_bytes()
+            for d in days
+        },
+    }
+
+    class _FakeNativeS3:
+        def __init__(self, objs: dict[str, bytes]) -> None:
+            self.objs = objs
+            self.get_calls: list[str] = []
+            self.list_calls: list[str] = []
+
+        def get(self, key: str) -> bytes | None:
+            self.get_calls.append(key)
+            return self.objs.get(key)
+
+        def list_level(self, prefix: str, limit: int = 1000) -> tuple[list[str], list[str], bool]:
+            self.list_calls.append(prefix)
+            matched = sorted(k for k in self.objs if k.startswith(prefix) and "/" not in k[len(prefix):])
+            return matched, [], True
+
+    fake_s3 = _FakeNativeS3(objects)
+    reader = TrackCBridgeReader(wenjie_mount_path, s3_store=fake_s3)
+    assert reader.uses_native_s3 is True
+
+    # 强制禁止任何 Path.glob 调用，确保完全绕开 s3fs FUSE 遍历
+    def _forbid_glob(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("wenjie NativeS3 模式下严禁对 /home/wenjie/hdd-store 调用 glob")
+
+    with monkeypatch.context() as mp:
+        mp.setattr(Path, "glob", _forbid_glob)
+        dp_idx = reader.load_daily_priors()
+        mf_days = reader.list_minute_feature_days()
+        tbl_0 = reader.load_minute_features_day(mf_days[0])
+        tbl_1 = reader.load_minute_features_day(mf_days[-1])
+
+    assert dp_idx.unique_days == 2
+    assert dp_idx.total_rows == 12
+    assert mf_days == days
+    assert len(tbl_0) > 0 and len(tbl_1) > 0
+    assert f"{s3_prefix}/daily_priors.parquet" in fake_s3.get_calls
+    assert f"{s3_prefix}/minute_features/" in fake_s3.list_calls
+    assert f"{s3_prefix}/minute_features/2024-07-01.parquet" in fake_s3.get_calls
+
+    # 验证盲测期越界日期 (>2025-09-30) 在 NativeS3 字节直读路径下同样被 DevSealedCatalog 硬拦截
+    bad_dp_path = tmp_path / "bad_dp.parquet"
+    pq.write_table(
+        pa.table({"date": ["2025-10-08"], "code": ["000001"], **{c: [1.0] for c in BRIDGE_DAILY_PRIOR_ALL_COLS}}),
+        bad_dp_path,
+        write_statistics=True,
+    )
+    bad_s3 = _FakeNativeS3({f"{s3_prefix}/daily_priors.parquet": bad_dp_path.read_bytes()})
+    bad_reader = TrackCBridgeReader(wenjie_mount_path, s3_store=bad_s3)
+    with pytest.raises(CatalogBoundaryError):
+        bad_reader.load_daily_priors()
