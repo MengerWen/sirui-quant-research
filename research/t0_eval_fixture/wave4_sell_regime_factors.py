@@ -14,19 +14,35 @@
 """
 from __future__ import annotations
 
+import atexit
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import datetime, timezone
 import gc
 from hashlib import sha256
 import json
 import math
+import multiprocessing as mp
 from multiprocessing import shared_memory
 import os
 from pathlib import Path
 import re
 import shutil
+import sys
 import time
 from typing import Any, Mapping, Sequence
+
+# 在导入 numpy / pyarrow / scipy 前默认封顶 C 运行时线程并关闭 OpenMP 忙等自旋
+W4_PRE_IMPORT_THREAD_ENV: dict[str, str] = {
+    "OMP_WAIT_POLICY": "PASSIVE",
+    "GOMP_SPINCOUNT": "0",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+}
+for _env_k, _env_v in W4_PRE_IMPORT_THREAD_ENV.items():
+    os.environ.setdefault(_env_k, _env_v)
 
 import numpy as np
 import pandas as pd
@@ -144,6 +160,200 @@ W4_DEFAULT_S3_MAX_BYTES = DEFAULT_W3_S3_MAX_BYTES  # 350_000_000_000 (70% of 500
 W4_DEFAULT_EXT4_MIN_FREE_GIB = 1.5
 W4_DEFAULT_SPEED_GATE_CEILING_SECONDS = DEFAULT_W3_SPEED_GATE_CEILING_SECONDS
 W4_DEFAULT_MEMORY_CEILING_GIB = 65.0
+W4_MAX_ACCOUNT_CORES = 16
+W4_MAX_EXPORT_WORKERS = 14
+
+
+def validate_w4_core_budget(
+    workers: int,
+    threads_per_worker: int = 1,
+    *,
+    max_cores: int = W4_MAX_ACCOUNT_CORES,
+) -> tuple[int, int]:
+    """Fail-closed 校验 1 <= workers * threads_per_worker <= max_cores（默认硬锁 16 核）。"""
+    if isinstance(workers, bool) or isinstance(threads_per_worker, bool):
+        raise ValueError("workers 与 threads_per_worker 必须为整数，不能为布尔值")
+    if not isinstance(workers, int) or not isinstance(threads_per_worker, int):
+        raise ValueError("workers 与 threads_per_worker 必须为整数")
+    w = int(workers)
+    tpw = int(threads_per_worker)
+    cap = int(max_cores)
+    if cap < 1 or w < 1 or tpw < 1 or w * tpw > cap:
+        raise ValueError(
+            f"核心预算违约：要求 1 <= workers * threads_per_worker <= {cap}，"
+            f"实得 workers={w}, threads_per_worker={tpw} (total={w * tpw})"
+        )
+    return w, tpw
+
+
+def configure_w4_runtime_threads(
+    *,
+    workers: int = 1,
+    threads_per_worker: int = 1,
+    pyarrow_io_threads: int = 1,
+    max_cores: int = W4_MAX_ACCOUNT_CORES,
+) -> dict[str, Any]:
+    """封顶 OpenMP/BLAS/PyArrow 线程数并关闭忙等自旋；在 _limit_blas_threads 之后收紧 PyArrow。"""
+    w, tpw = validate_w4_core_budget(workers, threads_per_worker, max_cores=max_cores)
+    if isinstance(pyarrow_io_threads, bool) or not isinstance(pyarrow_io_threads, int) or not (1 <= pyarrow_io_threads <= 2):
+        raise ValueError(f"pyarrow_io_threads 必须为 1 或 2，收到 {pyarrow_io_threads!r}")
+    _limit_blas_threads()
+    applied_env = dict(W4_PRE_IMPORT_THREAD_ENV)
+    applied_env["OMP_NUM_THREADS"] = str(tpw)
+    for k, v in applied_env.items():
+        os.environ[k] = v
+    # _limit_blas_threads() 会把 PyArrow 设为 cpu=2/io=4，必须在之后显式收紧。
+    pa.set_cpu_count(1)
+    pa.set_io_thread_count(pyarrow_io_threads)
+    return {
+        "workers": w,
+        "threads_per_worker": tpw,
+        "pyarrow_cpu_count": int(pa.cpu_count()),
+        "pyarrow_io_thread_count": int(pa.io_thread_count()),
+        "env": applied_env,
+    }
+
+
+def get_safe_mp_context(
+    platform_name: str | None = None,
+    available_methods: Sequence[str] | None = None,
+) -> mp.context.BaseContext:
+    """返回禁用 POSIX fork 的安全多进程上下文（Linux 优先 forkserver 并清空 preload，其余用 spawn）。"""
+    plat = (sys.platform if platform_name is None else str(platform_name)).lower()
+    avail = (
+        tuple(mp.get_all_start_methods())
+        if available_methods is None
+        else tuple(str(m) for m in available_methods)
+    )
+    if plat.startswith("linux"):
+        if "forkserver" in avail:
+            method = "forkserver"
+        elif "spawn" in avail:
+            method = "spawn"
+        else:
+            raise RuntimeError(f"Linux 下缺少安全多进程启动方式 (forkserver/spawn)，可用: {avail}")
+    else:
+        if "spawn" in avail:
+            method = "spawn"
+        else:
+            raise RuntimeError(f"当前平台 {plat!r} 缺少 spawn 启动方式，可用: {avail}")
+    if method not in ("forkserver", "spawn"):
+        raise RuntimeError(f"禁止使用不安全多进程上下文 {method!r}，仅允许 ('forkserver', 'spawn')")
+    ctx = mp.get_context(method)
+    if ctx.get_start_method() == "forkserver" and hasattr(ctx, "set_forkserver_preload"):
+        ctx.set_forkserver_preload([])
+    return ctx
+
+
+def _read_cgroup_memory_peak_bytes(
+    *,
+    proc_cgroup_path: Path = Path("/proc/self/cgroup"),
+    cgroup_root: Path = Path("/sys/fs/cgroup"),
+) -> int | None:
+    candidates: list[Path] = []
+    if proc_cgroup_path.is_file():
+        try:
+            text = proc_cgroup_path.read_text(encoding="utf-8", errors="ignore")
+            for line in text.splitlines():
+                parts = line.split(":", 2)
+                if len(parts) != 3:
+                    continue
+                _, controllers, rel_path = parts
+                rel = rel_path.strip().lstrip("/")
+                if controllers == "":
+                    candidates.append(cgroup_root / rel / "memory.peak" if rel else cgroup_root / "memory.peak")
+                elif "memory" in controllers.split(","):
+                    candidates.append(
+                        (cgroup_root / "memory" / rel / "memory.max_usage_in_bytes")
+                        if rel
+                        else (cgroup_root / "memory" / "memory.max_usage_in_bytes")
+                    )
+        except Exception:
+            pass
+    candidates.append(cgroup_root / "memory.peak")
+    for cand in candidates:
+        if not cand.is_file():
+            continue
+        try:
+            raw = cand.read_text(encoding="utf-8", errors="ignore").strip()
+            val = int(raw)
+            if val > 0:
+                return val
+        except Exception:
+            continue
+    return None
+
+
+def _read_observed_peak_memory_gib(
+    *,
+    cgroup_peak_bytes: int | None = None,
+    vm_hwm_mb: float | None = None,
+    proc_cgroup_path: Path = Path("/proc/self/cgroup"),
+    cgroup_root: Path = Path("/sys/fs/cgroup"),
+) -> tuple[float | None, str]:
+    cg_b = (
+        int(cgroup_peak_bytes)
+        if cgroup_peak_bytes is not None
+        else _read_cgroup_memory_peak_bytes(proc_cgroup_path=proc_cgroup_path, cgroup_root=cgroup_root)
+    )
+    if cg_b is not None and cg_b > 0:
+        return round(float(cg_b) / (1024.0 ** 3), 6), "cgroup_memory_peak"
+    hwm_mb = vm_hwm_mb if vm_hwm_mb is not None else _read_linux_vm_hwm_mb()
+    if hwm_mb is not None and math.isfinite(float(hwm_mb)) and float(hwm_mb) > 0.0:
+        return round(float(hwm_mb) / 1024.0, 6), "proc_vm_hwm"
+    if os.name == "nt":
+        try:
+            import psutil
+            peak_wset = getattr(psutil.Process().memory_info(), "peak_wset", None)
+            if peak_wset is not None and int(peak_wset) > 0:
+                return round(float(peak_wset) / (1024.0 ** 3), 6), "windows_peak_wset"
+        except Exception:
+            pass
+    return None, "unavailable"
+
+
+def evaluate_w4_memory_gate(
+    *,
+    mode: str,
+    n_days: int,
+    full_days: int = 425,
+    memory_ceiling_gib: float = W4_DEFAULT_MEMORY_CEILING_GIB,
+    observed_peak_gib: float | None = None,
+    peak_source: str | None = None,
+    fixed_overhead_gib: float = 0.0,
+    use_live_probe: bool = True,
+) -> dict[str, Any]:
+    """按实测峰值（优先 cgroup memory.peak，回退 VmHWM）外推全期内存并执行上限 fail-closed 判定。"""
+    if n_days < 1 or full_days < 1:
+        raise ValueError(f"n_days 与 full_days 必须 >= 1，收到 n_days={n_days}, full_days={full_days}")
+    ceil_gib = float(memory_ceiling_gib)
+    if not (math.isfinite(ceil_gib) and ceil_gib > 0.0):
+        raise ValueError(f"memory_ceiling_gib 必须为正有限数，收到 {memory_ceiling_gib!r}")
+    obs = observed_peak_gib
+    src = peak_source or ("injected" if obs is not None else "unavailable")
+    if obs is None and use_live_probe:
+        obs, src = _read_observed_peak_memory_gib()
+    scale = (float(full_days) / float(n_days)) if mode == "pilot_gate" else 1.0
+    if obs is None or not math.isfinite(float(obs)) or float(obs) < 0.0:
+        return {
+            "observed_peak_gib": None,
+            "projected_full_memory_gib": None,
+            "memory_ceiling_gib": ceil_gib,
+            "peak_source": src,
+            "memory_scale_factor": round(scale, 6),
+            "memory_gate_passed": False,
+        }
+    obs_f = float(obs)
+    fixed = max(0.0, float(fixed_overhead_gib))
+    projected = (fixed + max(0.0, obs_f - fixed) * scale) if scale > 1.0 else obs_f
+    return {
+        "observed_peak_gib": round(obs_f, 6),
+        "projected_full_memory_gib": round(projected, 6),
+        "memory_ceiling_gib": ceil_gib,
+        "peak_source": src,
+        "memory_scale_factor": round(scale, 6),
+        "memory_gate_passed": bool(projected <= ceil_gib),
+    }
 W4_DEFAULT_WARMUP_SAMPLE_SLOTS: tuple[str, ...] = (
     "09:35", "09:45", "09:55", "10:20", "11:05", "13:25", "14:45",
 )
@@ -1432,6 +1642,9 @@ def _evaluate_directional_alpha_by_horizon(
     side: str,
     d_minus_15m: np.ndarray | None = None,
     hac_lag: int = HAC_DEFAULT_LAG,
+    sec_q_cache: dict[tuple[int, bytes], np.ndarray | None] | None = None,
+    sec_yr_cache: dict[tuple[int, bytes], list[np.ndarray | None]] | None = None,
+    max_cache_entries: int = 4096,
 ) -> dict[str, Any]:
     """独立计算单侧（`buy_first` 或 `sell_first`）多期限 Rank IC、HAC t/p、Top10% 毛收益与 BESM。"""
     n_h = len(h_keys)
@@ -1443,7 +1656,7 @@ def _evaluate_directional_alpha_by_horizon(
     day_top_dm = np.zeros(n_days, dtype=np.float64)
     day_dm_cnt = np.zeros(n_days, dtype=np.int64)
 
-    for d_idx, idx in sections:
+    for sec_i, (d_idx, idx) in enumerate(sections):
         if len(idx) < 10:
             continue
         f_s = cand_arr[idx]
@@ -1453,11 +1666,20 @@ def _evaluate_directional_alpha_by_horizon(
         n_v = int(ok.sum())
         if n_v < 10:
             continue
-        f_v = f_s[ok]
+        all_v = n_v == len(idx)
+        f_v = f_s if all_v else f_s[ok]
         if float(np.std(f_v)) <= 1e-12:
             continue
+        sig = b"ALL" if all_v else np.packbits(ok).tobytes()
+        cache_key = (sec_i, sig)
         if base_mat is not None:
-            q_b = _build_orthogonal_basis(base_mat[idx][ok], n_v)
+            if sec_q_cache is not None and cache_key in sec_q_cache:
+                q_b = sec_q_cache[cache_key]
+            else:
+                b_sub = base_mat[idx] if all_v else base_mat[idx][ok]
+                q_b = _build_orthogonal_basis(b_sub, n_v)
+                if sec_q_cache is not None and len(sec_q_cache) < max_cache_entries:
+                    sec_q_cache[cache_key] = q_b
             f_o = _orthogonalize_section(f_v, None, basis_q=q_b)
         else:
             f_o = f_v - float(np.mean(f_v))
@@ -1469,20 +1691,29 @@ def _evaluate_directional_alpha_by_horizon(
         zr = (rf_raw - float(np.mean(rf_raw))) / sr
         zo = (rf_ort - float(np.mean(rf_ort))) / so
 
-        hs_v = half_sp[idx][ok]
+        hs_v = half_sp[idx] if all_v else half_sp[idx][ok]
         k_t = max(1, n_v // 10)
         ord_o = np.argsort(f_o)
         hi_sel = ord_o[-k_t:]
         lo_sel = ord_o[:k_t]
         sp_m = float(0.5 * (np.mean(hs_v[hi_sel]) + np.mean(hs_v[lo_sel])))
 
+        yr_list = sec_yr_cache.get(cache_key) if sec_yr_cache is not None else None
+        if yr_list is None:
+            yr_list = []
+            for h in h_keys:
+                yv_c = y_by_h[h][idx] if all_v else y_by_h[h][idx][ok]
+                ry = rankdata(yv_c, method="average")
+                sy = float(np.std(ry))
+                yr_list.append((ry - float(np.mean(ry))) / sy if sy > 1e-12 else None)
+            if sec_yr_cache is not None and len(sec_yr_cache) < max_cache_entries:
+                sec_yr_cache[cache_key] = yr_list
+
         for hi, h in enumerate(h_keys):
-            yv = y_by_h[h][idx][ok]
-            ry = rankdata(yv, method="average")
-            sy = float(np.std(ry))
-            if sy <= 1e-12:
+            zy = yr_list[hi]
+            if zy is None:
                 continue
-            zy = (ry - float(np.mean(ry))) / sy
+            yv = y_by_h[h][idx] if all_v else y_by_h[h][idx][ok]
             ric = float(np.dot(zr, zy) / n_v)
             oic = float(np.dot(zo, zy) / n_v)
             day_raw[hi, d_idx] += ric
@@ -1492,7 +1723,7 @@ def _evaluate_directional_alpha_by_horizon(
             day_top_sp[hi, d_idx] += sp_m
             day_cnt[hi, d_idx] += 1
             if side == "sell" and h == "15m" and d_minus_15m is not None:
-                dm_v = d_minus_15m[idx][ok]
+                dm_v = d_minus_15m[idx] if all_v else d_minus_15m[idx][ok]
                 day_top_dm[d_idx] += float(np.mean(dm_v[hi_sel]))
                 day_dm_cnt[d_idx] += 1
 
@@ -1558,45 +1789,83 @@ def _eval_pair_residual(
     y_15m: np.ndarray,
     base_mat: np.ndarray | None,
     hac_lag: int = HAC_DEFAULT_LAG,
+    *,
+    sec_q_cache: dict[tuple[int, bytes], np.ndarray | None] | None = None,
+    sec_yr_cache: dict[tuple[int, bytes], np.ndarray | None] | None = None,
+    sec_rx_cache: dict[int, tuple[float, np.ndarray | None, bytes, int]] | None = None,
+    max_cache_entries: int = 4096,
 ) -> dict[str, Any]:
     day_ic = np.zeros(n_days, dtype=np.float64)
     day_cnt = np.zeros(n_days, dtype=np.int64)
     betas: list[float] = []
-    for d_idx, idx in sections:
+    for sec_i, (d_idx, idx) in enumerate(sections):
         if len(idx) < 10:
             continue
-        cs = cand_arr[idx]
-        ns = near_arr[idx]
-        ok = np.isfinite(cs) & np.isfinite(ns)
-        if c_act is not None:
-            ok = ok & c_act[idx]
-        if n_act is not None:
-            ok = ok & n_act[idx]
-        nv = int(ok.sum())
-        if nv < 10:
-            continue
-        fc, fn = cs[ok], ns[ok]
-        xc = fc - float(np.mean(fc))
-        xn = fn - float(np.mean(fn))
-        den = float(np.dot(xn, xn))
-        if den <= 1e-12:
-            continue
-        beta = float(np.dot(xc, xn) / den)
-        xr = xc - beta * xn
-        if float(np.std(xr)) <= 1e-12:
-            continue
-        betas.append(beta)
-        if base_mat is not None:
-            q_b = _build_orthogonal_basis(base_mat[idx][ok], nv)
-            xo = _orthogonalize_section(xr, None, basis_q=q_b)
+        if sec_rx_cache is not None and sec_i in sec_rx_cache:
+            beta, rx_z, sig, nv = sec_rx_cache[sec_i]
+            betas.append(beta)
+            if rx_z is None:
+                continue
+            all_v = sig == b"ALL"
+            ok: np.ndarray | None = None if all_v else np.unpackbits(np.frombuffer(sig, dtype=np.uint8), count=len(idx)).astype(bool)
         else:
-            xo = xr - float(np.mean(xr))
-        rx = rankdata(xo, method="average")
-        ry = rankdata(y_15m[idx][ok], method="average")
-        sx, sy = float(np.std(rx)), float(np.std(ry))
-        if sx <= 1e-12 or sy <= 1e-12:
+            cs = cand_arr[idx]
+            ns = near_arr[idx]
+            ok = np.isfinite(cs) & np.isfinite(ns)
+            if c_act is not None:
+                ok = ok & c_act[idx]
+            if n_act is not None:
+                ok = ok & n_act[idx]
+            nv = int(ok.sum())
+            if nv < 10:
+                continue
+            all_v = nv == len(idx)
+            fc = cs if all_v else cs[ok]
+            fn = ns if all_v else ns[ok]
+            xc = fc - float(np.mean(fc))
+            xn = fn - float(np.mean(fn))
+            den = float(np.dot(xn, xn))
+            if den <= 1e-12:
+                continue
+            beta = float(np.dot(xc, xn) / den)
+            xr = xc - beta * xn
+            if float(np.std(xr)) <= 1e-12:
+                continue
+            betas.append(beta)
+            sig = b"ALL" if all_v else np.packbits(ok).tobytes()
+            cache_key = (sec_i, sig)
+            if base_mat is not None:
+                if sec_q_cache is not None and cache_key in sec_q_cache:
+                    q_b = sec_q_cache[cache_key]
+                else:
+                    b_sub = base_mat[idx] if all_v else base_mat[idx][ok]
+                    q_b = _build_orthogonal_basis(b_sub, nv)
+                    if sec_q_cache is not None and len(sec_q_cache) < max_cache_entries:
+                        sec_q_cache[cache_key] = q_b
+                xo = _orthogonalize_section(xr, None, basis_q=q_b)
+            else:
+                xo = xr - float(np.mean(xr))
+            rx = rankdata(xo, method="average")
+            sx = float(np.std(rx))
+            rx_z = (rx - float(np.mean(rx))) / sx if sx > 1e-12 else None
+            if sec_rx_cache is not None and len(sec_rx_cache) < max_cache_entries:
+                sec_rx_cache[sec_i] = (beta, rx_z, sig, nv)
+            if rx_z is None:
+                continue
+
+        y_key = (sec_i, sig)
+        if sec_yr_cache is not None and y_key in sec_yr_cache:
+            ry_z = sec_yr_cache[y_key]
+        else:
+            yv = y_15m[idx] if ok is None else y_15m[idx][ok]
+            ry = rankdata(yv, method="average")
+            sy = float(np.std(ry))
+            ry_z = (ry - float(np.mean(ry))) / sy if sy > 1e-12 else None
+            if sec_yr_cache is not None and len(sec_yr_cache) < max_cache_entries:
+                sec_yr_cache[y_key] = ry_z
+        if ry_z is None:
             continue
-        ric = float(np.corrcoef(rx, ry)[0, 1])
+        ric = float(np.dot(rx_z, ry_z) / nv)
         if math.isfinite(ric):
             day_ic[d_idx] += ric
             day_cnt[d_idx] += 1
@@ -1692,6 +1961,9 @@ def screen_wave4_warmup_asymmetric_stratified(
     factors_out: dict[str, dict[str, Any]] = {}
     p_buy_list: list[float] = []
     p_sell_list: list[float] = []
+    sec_q_cache: dict[tuple[int, bytes], np.ndarray | None] = {}
+    sec_yr_buy_cache: dict[tuple[int, bytes], list[np.ndarray | None]] = {}
+    sec_yr_sell_cache: dict[tuple[int, bytes], list[np.ndarray | None]] = {}
 
     for nm in cand_names:
         arr = cand_arrays[nm]
@@ -1699,10 +1971,12 @@ def screen_wave4_warmup_asymmetric_stratified(
         denom = int(np.sum(am)) if am is not None else n
         cov = (float(np.sum(np.isfinite(arr) & (am if am is not None else True))) / float(max(1, denom)))
         buy_res = _evaluate_directional_alpha_by_horizon(
-            arr, am, sections, n_days, h_keys, buy_y, base_mat, hs_arr, side="buy", hac_lag=hac_lag
+            arr, am, sections, n_days, h_keys, buy_y, base_mat, hs_arr, side="buy", hac_lag=hac_lag,
+            sec_q_cache=sec_q_cache, sec_yr_cache=sec_yr_buy_cache,
         )
         sell_res = _evaluate_directional_alpha_by_horizon(
-            arr, am, sections, n_days, h_keys, sell_y, base_mat, hs_arr, side="sell", d_minus_15m=dm_15, hac_lag=hac_lag
+            arr, am, sections, n_days, h_keys, sell_y, base_mat, hs_arr, side="sell", d_minus_15m=dm_15, hac_lag=hac_lag,
+            sec_q_cache=sec_q_cache, sec_yr_cache=sec_yr_sell_cache,
         )
         dm_res = _evaluate_binary_hazard_sections(arr, dm_15, sections, am)
         dp_res = _evaluate_binary_hazard_sections(arr, dp_15, sections, am)
@@ -1749,14 +2023,19 @@ def screen_wave4_warmup_asymmetric_stratified(
         ]
         st_factors: dict[str, Any] = {}
         h_eval_st = ("15m", "session_end") if ("15m" in buy_y and "session_end" in buy_y) else (h_keys[0],)
+        st_q_cache: dict[tuple[int, bytes], np.ndarray | None] = {}
+        st_yr_buy_cache: dict[tuple[int, bytes], list[np.ndarray | None]] = {}
+        st_yr_sell_cache: dict[tuple[int, bytes], list[np.ndarray | None]] = {}
         for nm in cand_names:
             arr = cand_arrays[nm]
             am = act_masks.get(nm)
             st_buy = _evaluate_directional_alpha_by_horizon(
-                arr, am, st_sections, n_days, h_eval_st, buy_y, base_mat, hs_arr, side="buy", hac_lag=hac_lag
+                arr, am, st_sections, n_days, h_eval_st, buy_y, base_mat, hs_arr, side="buy", hac_lag=hac_lag,
+                sec_q_cache=st_q_cache, sec_yr_cache=st_yr_buy_cache,
             )
             st_sell = _evaluate_directional_alpha_by_horizon(
-                arr, am, st_sections, n_days, h_eval_st, sell_y, base_mat, hs_arr, side="sell", d_minus_15m=dm_15, hac_lag=hac_lag
+                arr, am, st_sections, n_days, h_eval_st, sell_y, base_mat, hs_arr, side="sell", d_minus_15m=dm_15, hac_lag=hac_lag,
+                sec_q_cache=st_q_cache, sec_yr_cache=st_yr_sell_cache,
             )
             st_dm = _evaluate_binary_hazard_sections(arr, dm_15, st_sections, am)
             st_dp = _evaluate_binary_hazard_sections(arr, dp_15, st_sections, am)
@@ -1799,8 +2078,16 @@ def screen_wave4_warmup_asymmetric_stratified(
     retained: list[str] = []
     rejected_clones: list[dict[str, Any]] = []
     band_pairs_raw: list[dict[str, Any]] = []
-    y15_buy = buy_y["15m"] if "15m" in buy_y else buy_y[h_keys[0]]
-    y15_sell = sell_y["15m"] if "15m" in sell_y else sell_y[h_keys[0]]
+    y15_key = "15m" if "15m" in buy_y else h_keys[0]
+    y15_hi = h_keys.index(y15_key)
+    y15_buy = buy_y[y15_key]
+    y15_sell = sell_y[y15_key]
+    pair_yr_buy_cache: dict[tuple[int, bytes], np.ndarray | None] = {
+        k: v[y15_hi] for k, v in sec_yr_buy_cache.items()
+    }
+    pair_yr_sell_cache: dict[tuple[int, bytes], np.ndarray | None] = {
+        k: v[y15_hi] for k, v in sec_yr_sell_cache.items()
+    }
 
     for nm in ordered_names:
         ci = name_to_ci[nm]
@@ -1825,13 +2112,16 @@ def screen_wave4_warmup_asymmetric_stratified(
 
         retained.append(nm)
         if abs(near_c) >= float(orth_check_corr_low):
+            pair_rx_cache: dict[int, tuple[float, np.ndarray | None, bytes, int]] = {}
             rb = _eval_pair_residual(
                 cand_arrays[nm], cand_arrays[near_nm], act_masks.get(nm), act_masks.get(near_nm),
                 sections, n_days, y15_buy, base_mat, hac_lag=hac_lag,
+                sec_q_cache=sec_q_cache, sec_yr_cache=pair_yr_buy_cache, sec_rx_cache=pair_rx_cache,
             )
             rs = _eval_pair_residual(
                 cand_arrays[nm], cand_arrays[near_nm], act_masks.get(nm), act_masks.get(near_nm),
                 sections, n_days, y15_sell, base_mat, hac_lag=hac_lag,
+                sec_q_cache=sec_q_cache, sec_yr_cache=pair_yr_sell_cache, sec_rx_cache=pair_rx_cache,
             )
             fc = factors_out[nm]
             fn = factors_out[near_nm]
@@ -1944,6 +2234,57 @@ def screen_wave4_warmup_asymmetric_stratified(
 # =============================================================================
 
 _G_W4_INTRA: dict[str, Any] = {}
+_W4_INTRA_ATEXIT_REGISTERED = False
+_W4_EXP_ATEXIT_REGISTERED = False
+
+
+def _cleanup_w4_worker_state(state: dict[str, Any]) -> None:
+    """先清空视图与全局引用并触发回收，再关闭 SharedMemory 句柄。"""
+    shms = state.pop("shms", None)
+    views = state.pop("views", None)
+    if isinstance(views, dict):
+        views.clear()
+    state.clear()
+    del views
+    gc.collect()
+    if isinstance(shms, dict):
+        for s_obj in list(shms.values()):
+            try:
+                s_obj.close()
+            except Exception:
+                pass
+        shms.clear()
+
+
+def _cleanup_w4_intraday_worker() -> None:
+    _cleanup_w4_worker_state(_G_W4_INTRA)
+
+
+def _cleanup_w4_export_worker() -> None:
+    _cleanup_w4_worker_state(_G_W4_EXP)
+
+
+def _release_parent_shms(
+    core_shms: dict[str, shared_memory.SharedMemory],
+    state_dict: dict[str, Any] | None = None,
+) -> None:
+    """释放父进程及同进程 worker 的全部 ndarray 视图后关闭并 unlink 全部 SharedMemory。"""
+    _cleanup_w4_export_worker()
+    _cleanup_w4_intraday_worker()
+    if state_dict is not None:
+        for view_key in ("open_1m", "close_1m", "low_1m", "high_1m", "vol_1m", "amt_1m"):
+            state_dict.pop(view_key, None)
+    gc.collect()
+    for s_obj in list(core_shms.values()):
+        try:
+            s_obj.close()
+        except Exception:
+            pass
+        try:
+            s_obj.unlink()
+        except Exception:
+            pass
+    core_shms.clear()
 
 
 def _init_w4_intraday_worker(
@@ -1953,7 +2294,9 @@ def _init_w4_intraday_worker(
     market: str,
     shm_names: dict[str, str],
 ) -> None:
-    _limit_blas_threads()
+    global _W4_INTRA_ATEXIT_REGISTERED
+    _cleanup_w4_intraday_worker()
+    configure_w4_runtime_threads(workers=1, threads_per_worker=1, pyarrow_io_threads=1)
     _maybe_constrain_worker_io()
     from prepare_szse344_model_inputs import source
 
@@ -1961,12 +2304,25 @@ def _init_w4_intraday_worker(
     rq_ids = [f"{c}.{market}" for c in all_codes]
     shms: dict[str, shared_memory.SharedMemory] = {}
     views: dict[str, np.ndarray] = {}
-    for k, dt in (("open", np.float32), ("close", np.float32), ("low", np.float32), ("high", np.float32), ("vol", np.float32), ("amt", np.float32)):
-        s = _open_shm_untracked(shm_names[k])
-        shms[k] = s
-        views[k] = np.ndarray((n_days, n_codes, 240), dtype=dt, buffer=s.buf)
-    _G_W4_INTRA.clear()
+    try:
+        for k, dt in (("open", np.float32), ("close", np.float32), ("low", np.float32), ("high", np.float32), ("vol", np.float32), ("amt", np.float32)):
+            s = _open_shm_untracked(shm_names[k])
+            shms[k] = s
+            views[k] = np.ndarray((n_days, n_codes, 240), dtype=dt, buffer=s.buf)
+    except Exception:
+        views.clear()
+        gc.collect()
+        for s_obj in shms.values():
+            try:
+                s_obj.close()
+            except Exception:
+                pass
+        shms.clear()
+        raise
     _G_W4_INTRA.update(providers=providers, rq_ids=rq_ids, shms=shms, views=views)
+    if not _W4_INTRA_ATEXIT_REGISTERED:
+        atexit.register(_cleanup_w4_intraday_worker)
+        _W4_INTRA_ATEXIT_REGISTERED = True
 
 
 def _w4_intraday_day_worker(task: tuple[int, str]) -> int:
@@ -2365,19 +2721,23 @@ def _prepare_w4_market_state(
     amt_1m = _make_shm("amt", (n_days, n_codes, 240), np.float32, 0.0)
 
     shm_names_i = {k: core_shms[k].name for k in core_shms}
-    intra_workers = min(14, max(1, n_days))
+    intra_workers = min(W4_MAX_EXPORT_WORKERS, max(1, n_days))
+    validate_w4_core_budget(intra_workers, 1)
     if os.name == "posix" and intra_workers > 1:
         with ProcessPoolExecutor(
             max_workers=intra_workers,
-            mp_context=_mp_forkserver_ctx(),
+            mp_context=get_safe_mp_context(),
             initializer=_init_w4_intraday_worker,
             initargs=(n_days, n_codes, all_codes, market, shm_names_i),
         ) as i_pool:
             list(i_pool.map(_w4_intraday_day_worker, enumerate(days)))
     else:
-        _init_w4_intraday_worker(n_days, n_codes, all_codes, market, shm_names_i)
-        for task in enumerate(days):
-            _w4_intraday_day_worker(task)
+        try:
+            _init_w4_intraday_worker(n_days, n_codes, all_codes, market, shm_names_i)
+            for task in enumerate(days):
+                _w4_intraday_day_worker(task)
+        finally:
+            _cleanup_w4_intraday_worker()
 
     # 09:31..09:35 首 5m 成交额（供 w4_s8，强制锁在 09:35:05）
     amt_open5m = np.sum(np.nan_to_num(amt_1m[:, :, :5].astype(np.float64), nan=0.0), axis=2)
@@ -2529,7 +2889,7 @@ def run_wave4_warmup_screening_market(
     """运行 117 日预热期（硬锁 `<= '2024-06-28'`）W4-P12 双侧独立 + 涨跌停风险 + 板块分层评测。"""
     if market not in SUPPORTED_MARKETS:
         raise ValueError(f"不支持的市场: {market!r}")
-    _limit_blas_threads()
+    configure_w4_runtime_threads(workers=1, threads_per_worker=1, pyarrow_io_threads=1)
     t0 = time.perf_counter()
 
     book_path = Path(request["book_json_path"])
@@ -2876,7 +3236,7 @@ def run_wave4_warmup_screening_market(
         )
         return ledger
     finally:
-        _close_shms(st["core_shms"])
+        _release_parent_shms(st.get("core_shms", {}), st)
         shutil.rmtree(scratch, ignore_errors=True)
 
 
@@ -2890,31 +3250,53 @@ def _init_w4_export_worker(
     final_mf_dir: str,
     use_s3_pub: bool,
 ) -> None:
-    _limit_blas_threads()
+    global _W4_EXP_ATEXIT_REGISTERED
+    _cleanup_w4_export_worker()
+    configure_w4_runtime_threads(workers=1, threads_per_worker=1, pyarrow_io_threads=1)
     _maybe_constrain_worker_io()
-    try:
-        pa.set_cpu_count(1)
-        pa.set_io_thread_count(2)
-    except Exception:
-        pass
     shms: dict[str, shared_memory.SharedMemory] = {}
     views: dict[str, np.ndarray] = {}
-    for k, (s_name, shape, dt_str) in shm_specs.items():
-        s = _open_shm_untracked(s_name)
-        shms[k] = s
-        views[k] = np.ndarray(shape, dtype=np.dtype(dt_str), buffer=s.buf)
+    try:
+        for k, (s_name, shape, dt_str) in shm_specs.items():
+            s = _open_shm_untracked(s_name)
+            shms[k] = s
+            views[k] = np.ndarray(shape, dtype=np.dtype(dt_str), buffer=s.buf)
+    except Exception:
+        views.clear()
+        gc.collect()
+        for s_obj in shms.values():
+            try:
+                s_obj.close()
+            except Exception:
+                pass
+        shms.clear()
+        raise
     publisher = None
     if use_s3_pub:
         from algobench.artifact_io import ObjectPublication
         publisher = ObjectPublication.for_path(Path(final_mf_dir))
-    _G_W4_EXP.clear()
     _G_W4_EXP.update(all_codes=all_codes, shms=shms, views=views, stage_dir=Path(stage_dir), final_mf_dir=Path(final_mf_dir), publisher=publisher)
+    if not _W4_EXP_ATEXIT_REGISTERED:
+        atexit.register(_cleanup_w4_export_worker)
+        _W4_EXP_ATEXIT_REGISTERED = True
 
 
-def _w4_export_day_worker(task: tuple[int, str, np.ndarray, np.ndarray, np.ndarray, np.ndarray | None]) -> dict[str, Any]:
-    d_i, d_str, c_sub, peer_idx_sub, peer_w_sub, hist_amt5_sub = task
+def _w4_export_day_worker(task: tuple[Any, ...]) -> dict[str, Any]:
+    if len(task) == 6:
+        d_i, d_str, c_sub, peer_idx_sub, peer_w_sub, hist_amt5_sub = task
+    elif len(task) == 5:
+        d_i, d_str, c_sub, peer_idx_sub, peer_w_sub = task
+        hist_amt5_sub = None
+    else:
+        raise ValueError(f"_w4_export_day_worker task 长度非法: {len(task)}")
     st = _G_W4_EXP
     v = st["views"]
+    if hist_amt5_sub is None and int(d_i) > 0:
+        lo_amt = max(0, int(d_i) - 20)
+        hist_amt5_sub = np.stack(
+            [compute_rolling_5m_amt_matrix(v["amt"][k, c_sub]).astype(np.float32) for k in range(lo_amt, int(d_i))],
+            axis=0,
+        )
     codes_sub = [st["all_codes"][int(j)] for j in c_sub.tolist()]
     tbl, diag = compute_day_w4_minute_features_arrays(
         day_str=d_str,
@@ -2951,6 +3333,76 @@ def _w4_export_day_worker(task: tuple[int, str, np.ndarray, np.ndarray, np.ndarr
     return diag
 
 
+def export_w4_minute_sidecar_days(
+    *,
+    all_codes: tuple[str, ...],
+    exp_tasks: Sequence[tuple[Any, ...]],
+    stage_dir: str | Path,
+    final_mf_dir: str | Path,
+    core_shms: Mapping[str, shared_memory.SharedMemory] | None = None,
+    core_array_specs: Mapping[str, tuple[tuple[int, ...], str]] | None = None,
+    extra_arrays: Mapping[str, np.ndarray] | None = None,
+    use_s3_pub: bool = False,
+    export_workers: int = 1,
+    created_shm_names_out: list[str] | None = None,
+) -> list[dict[str, Any]]:
+    """通过安全非 fork 多进程池 + SharedMemory 并行导出日级侧车，并确保视图清空与 SHM 全释放。"""
+    if isinstance(export_workers, bool) or not isinstance(export_workers, int) or not (1 <= export_workers <= W4_MAX_EXPORT_WORKERS):
+        raise ValueError(f"export_workers 必须为 1..{W4_MAX_EXPORT_WORKERS} 的整数，收到 {export_workers!r}")
+    validate_w4_core_budget(export_workers, 1)
+
+    stage_p = Path(stage_dir)
+    mf_p = Path(final_mf_dir)
+    stage_p.mkdir(parents=True, exist_ok=True)
+    mf_p.mkdir(parents=True, exist_ok=True)
+
+    owned_shms: dict[str, shared_memory.SharedMemory] = {}
+    shm_specs: dict[str, tuple[str, tuple[int, ...], str]] = {}
+    try:
+        if core_shms and core_array_specs:
+            for k, (shape, dt_str) in core_array_specs.items():
+                shm_specs[k] = (core_shms[k].name, shape, dt_str)
+        for k, arr in (extra_arrays or {}).items():
+            src = np.ascontiguousarray(arr)
+            s = shared_memory.SharedMemory(create=True, size=max(1, src.nbytes))
+            owned_shms[k] = s
+            if created_shm_names_out is not None:
+                created_shm_names_out.append(s.name)
+            tmp_view = np.ndarray(src.shape, dtype=src.dtype, buffer=s.buf)
+            tmp_view[:] = src
+            del tmp_view
+            shm_specs[k] = (s.name, src.shape, src.dtype.str)
+            del src
+
+        eff_workers = min(int(export_workers), max(1, len(exp_tasks)))
+        if eff_workers > 1:
+            with ProcessPoolExecutor(
+                max_workers=eff_workers,
+                mp_context=get_safe_mp_context(),
+                initializer=_init_w4_export_worker,
+                initargs=(all_codes, shm_specs, str(stage_p), str(mf_p), bool(use_s3_pub)),
+            ) as e_pool:
+                return list(e_pool.map(_w4_export_day_worker, exp_tasks))
+        try:
+            _init_w4_export_worker(all_codes, shm_specs, str(stage_p), str(mf_p), bool(use_s3_pub))
+            return [_w4_export_day_worker(t) for t in exp_tasks]
+        finally:
+            _cleanup_w4_export_worker()
+    finally:
+        _cleanup_w4_export_worker()
+        gc.collect()
+        for s_obj in list(owned_shms.values()):
+            try:
+                s_obj.close()
+            except Exception:
+                pass
+            try:
+                s_obj.unlink()
+            except Exception:
+                pass
+        owned_shms.clear()
+
+
 def export_wave4_pure_causal_sidecar_market(
     *,
     market: str,
@@ -2959,6 +3411,7 @@ def export_wave4_pure_causal_sidecar_market(
     mode: str = "full",
     scratch_root: str | Path | None = None,
     git_revision: str | None = None,
+    export_workers: int | None = None,
 ) -> dict[str, Any]:
     """仅物化波次 4 纯前向因果 `X_t` 侧车（物理零 `Y` 标签读取，`<= '2025-09-30'`）。"""
     if market not in SUPPORTED_MARKETS:
@@ -2966,7 +3419,7 @@ def export_wave4_pure_causal_sidecar_market(
     if mode not in ("pilot_gate", "full"):
         raise ValueError(f"不支持的模式: {mode!r}")
 
-    _limit_blas_threads()
+    configure_w4_runtime_threads(workers=1, threads_per_worker=1, pyarrow_io_threads=1)
     t0 = time.perf_counter()
     tag = market.lower()
     out_path = Path(out_dir).resolve()
@@ -2988,6 +3441,15 @@ def export_wave4_pure_causal_sidecar_market(
     if mode == "full" and (len(days) != 425 or max(days) != DEV_MAX_DATE):
         raise RuntimeError(f"{market} 正式导出日历异常: {len(days)}, max={max(days)}")
 
+    raw_ew = export_workers if export_workers is not None else request.get("export_workers")
+    if raw_ew is None:
+        eff_export_workers = min(W4_MAX_EXPORT_WORKERS, max(1, len(days))) if os.name == "posix" else 1
+    else:
+        if isinstance(raw_ew, bool) or not isinstance(raw_ew, int) or not (1 <= raw_ew <= W4_MAX_EXPORT_WORKERS):
+            raise ValueError(f"export_workers 必须为 1..{W4_MAX_EXPORT_WORKERS} 的整数，收到 {raw_ew!r}")
+        validate_w4_core_budget(raw_ew, 1)
+        eff_export_workers = int(raw_ew)
+
     scratch = Path(scratch_root).resolve() if scratch_root is not None else (out_path / f"_scratch_w4_exp_{tag}")
     if scratch.exists():
         shutil.rmtree(scratch, ignore_errors=True)
@@ -2999,7 +3461,7 @@ def export_wave4_pure_causal_sidecar_market(
         from algobench.artifact_io import ObjectPublication
         publisher = ObjectPublication.for_path(out_path)
 
-    _log_stage_progress(f"w4_export_start(market={market},mode={mode},days={len(days)})", t0)
+    _log_stage_progress(f"w4_export_start(market={market},mode={mode},days={len(days)},workers={eff_export_workers})", t0)
     st = _prepare_w4_market_state(market, days, request, max_date_bound=DEV_MAX_DATE, scratch=scratch)
     try:
         n_days = len(days)
@@ -3020,40 +3482,29 @@ def export_wave4_pure_causal_sidecar_market(
         del dp_tbl
         dp_s = time.perf_counter() - t_dp
 
-        # 2) 按日导出 GRID_18 无损 float32 BSS+Zstd9 分钟侧车（完整 240m 上计算）
-        # 为控制多进程内存，按 8 日分批或直接单进程流式传递前 20 日 5m 成交额环形缓冲（40MB/day? 40*20=800MB，极轻！）
+        # 2) 按日并行导出 GRID_18 无损 float32 BSS+Zstd9 分钟侧车（worker 内按因果 [T-20, T-1] 计算 5m 成交额分位）
         t_mf = time.perf_counter()
         core_shms = st["core_shms"]
-
-        def _share(key: str, arr: np.ndarray) -> tuple[str, tuple[int, ...], str]:
-            src = np.ascontiguousarray(arr)
-            s = shared_memory.SharedMemory(create=True, size=max(1, src.nbytes))
-            core_shms[key] = s
-            np.ndarray(src.shape, dtype=src.dtype, buffer=s.buf)[:] = src
-            return s.name, src.shape, src.dtype.str
-
-        shm_specs: dict[str, tuple[str, tuple[int, ...], str]] = {
-            "open": (core_shms["open"].name, st["open_1m"].shape, st["open_1m"].dtype.str),
-            "close": (core_shms["close"].name, st["close_1m"].shape, st["close_1m"].dtype.str),
-            "low": (core_shms["low"].name, st["low_1m"].shape, st["low_1m"].dtype.str),
-            "high": (core_shms["high"].name, st["high_1m"].shape, st["high_1m"].dtype.str),
-            "vol": (core_shms["vol"].name, st["vol_1m"].shape, st["vol_1m"].dtype.str),
-            "amt": (core_shms["amt"].name, st["amt_1m"].shape, st["amt_1m"].dtype.str),
-            "l1_open": _share("l1_open", st["l1_open"]),
-            "l1_prev_close": _share("l1_prev_close", st["l1_prev_close"]),
-            "l1_limit_up": _share("l1_limit_up", st["l1_limit_up"]),
-            "l1_limit_down": _share("l1_limit_down", st["l1_limit_down"]),
-            "lag_amount": _share("lag_amount", st["lag_amount"]),
-            "ind_code_idx": _share("ind_code_idx", st["ind_code_idx"]),
-            "pool_idx": _share("pool_idx", st["pool_idx"]),
-            "tail_beta_asym": _share("tail_beta_asym", st["tail_beta_asym"]),
-            "fut_ret_1m_bp": _share("fut_ret_1m_bp", st["fut_ret_1m"]),
+        core_specs: dict[str, tuple[tuple[int, ...], str]] = {
+            "open": (st["open_1m"].shape, st["open_1m"].dtype.str),
+            "close": (st["close_1m"].shape, st["close_1m"].dtype.str),
+            "low": (st["low_1m"].shape, st["low_1m"].dtype.str),
+            "high": (st["high_1m"].shape, st["high_1m"].dtype.str),
+            "vol": (st["vol_1m"].shape, st["vol_1m"].dtype.str),
+            "amt": (st["amt_1m"].shape, st["amt_1m"].dtype.str),
         }
-
-        amt5_ring: list[np.ndarray] = []
-        day_diags: list[dict[str, Any]] = []
-        # 顺序推进严格因果 [T-20, T-1] 5m 成交额环形缓冲；单日计算与 BSS Zstd-9 写盘仅需 ~0.25s（425d ~106s）
-        _init_w4_export_worker(all_codes, shm_specs, str(stage_pq), str(mf_out_dir), publisher is not None)
+        extra_arrays: dict[str, np.ndarray] = {
+            "l1_open": st["l1_open"],
+            "l1_prev_close": st["l1_prev_close"],
+            "l1_limit_up": st["l1_limit_up"],
+            "l1_limit_down": st["l1_limit_down"],
+            "lag_amount": st["lag_amount"],
+            "ind_code_idx": st["ind_code_idx"],
+            "pool_idx": st["pool_idx"],
+            "tail_beta_asym": st["tail_beta_asym"],
+            "fut_ret_1m_bp": st["fut_ret_1m"],
+        }
+        exp_tasks: list[tuple[int, str, np.ndarray, np.ndarray, np.ndarray]] = []
         for di, d_str in enumerate(days):
             c_sub = st["day_active_codes"][di]
             hi = st["dev_hi"][di]
@@ -3066,18 +3517,21 @@ def export_wave4_pure_causal_sidecar_market(
                 st["lag_amount"][di, c_sub],
                 sub_codes,
             )
-            cur_amt5 = compute_rolling_5m_amt_matrix(st["amt_1m"][di]).astype(np.float32)
-            hist_sub = np.stack([buf[c_sub] for buf in amt5_ring], axis=0) if amt5_ring else None
-            diag_d = _w4_export_day_worker((di, d_str, c_sub, p_idx_d, p_w_d, hist_sub))
-            day_diags.append(diag_d)
-            amt5_ring.append(cur_amt5)
-            if len(amt5_ring) > 20:
-                amt5_ring.pop(0)
-            if (di + 1) % 50 == 0 or (di + 1) == n_days:
-                _log_stage_progress(f"w4_export_progress(market={market},{di+1}/{n_days})", t0)
+            exp_tasks.append((di, d_str, c_sub, p_idx_d, p_w_d))
+
+        day_diags = export_w4_minute_sidecar_days(
+            all_codes=all_codes,
+            exp_tasks=exp_tasks,
+            stage_dir=stage_pq,
+            final_mf_dir=mf_out_dir,
+            core_shms=core_shms,
+            core_array_specs=core_specs,
+            extra_arrays=extra_arrays,
+            use_s3_pub=(publisher is not None),
+            export_workers=eff_export_workers,
+        )
         mf_s = time.perf_counter() - t_mf
-        amt5_ring.clear()
-        _close_shms(core_shms)
+        _release_parent_shms(core_shms, st)
 
         sample_days = sorted({days[0], days[-1], *(d for d in PILOT if d in set(days))})
         verify_diag = _verify_exported_w4_sidecar_dir(out_path, market, days, sample_days)
@@ -3105,6 +3559,13 @@ def export_wave4_pure_causal_sidecar_market(
         projected_425d_s = total_wall_s * scale if mode == "pilot_gate" else total_wall_s
         projected_425d_bytes = int((dp_bytes + total_mf_bytes) * scale) if mode == "pilot_gate" else int(dp_bytes + total_mf_bytes)
         ceiling_s = float(request.get("speed_gate_ceiling_seconds", W4_DEFAULT_SPEED_GATE_CEILING_SECONDS))
+        memory_ceiling_gib = float(request.get("memory_ceiling_gib", W4_DEFAULT_MEMORY_CEILING_GIB))
+        mem_gate = evaluate_w4_memory_gate(
+            mode=mode,
+            n_days=n_days,
+            full_days=425,
+            memory_ceiling_gib=memory_ceiling_gib,
+        )
 
         summary: dict[str, Any] = {
             "schema": W4_SIDECAR_SUMMARY_SCHEMA,
@@ -3149,7 +3610,12 @@ def export_wave4_pure_causal_sidecar_market(
                 "projected_full_425d_seconds": round(projected_425d_s, 3),
                 "projected_full_425d_bytes": projected_425d_bytes,
                 "speed_gate_ceiling_seconds": ceiling_s,
-                "memory_ceiling_gib": W4_DEFAULT_MEMORY_CEILING_GIB,
+                "export_workers": int(eff_export_workers),
+                "memory_ceiling_gib": mem_gate["memory_ceiling_gib"],
+                "observed_peak_gib": mem_gate["observed_peak_gib"],
+                "projected_full_memory_gib": mem_gate["projected_full_memory_gib"],
+                "memory_peak_source": mem_gate["peak_source"],
+                "memory_gate_passed": mem_gate["memory_gate_passed"],
                 "parent_vm_hwm_mb": _read_linux_vm_hwm_mb(),
             },
             "passed": bool(
@@ -3159,6 +3625,7 @@ def export_wave4_pure_causal_sidecar_market(
                 and verify_diag["primary_key_unique_verified"]
                 and total_lunch_nn == 0
                 and max(days) <= DEV_MAX_DATE
+                and mem_gate["memory_gate_passed"]
                 and (projected_425d_s <= ceiling_s if mode == "pilot_gate" else n_days == 425)
             ),
         }
@@ -3175,6 +3642,5 @@ def export_wave4_pure_causal_sidecar_market(
         )
         return summary
     finally:
-        _close_shms(st.get("core_shms", {}))
-        gc.collect()
+        _release_parent_shms(st.get("core_shms", {}), st)
         shutil.rmtree(scratch, ignore_errors=True)

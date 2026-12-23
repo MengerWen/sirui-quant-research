@@ -9,9 +9,23 @@
 """
 from __future__ import annotations
 
+import os
+
+# 在导入 numpy / pyarrow / scipy 前封顶 C 运行时线程并关闭 OpenMP 忙等自旋
+_PRE_IMPORT_THREAD_ENV: dict[str, str] = {
+    "OMP_WAIT_POLICY": "PASSIVE",
+    "GOMP_SPINCOUNT": "0",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+}
+for _k, _v in _PRE_IMPORT_THREAD_ENV.items():
+    os.environ[_k] = _v
+
 import argparse
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -37,8 +51,10 @@ from research.t0_eval_fixture.wave4_sell_regime_factors import (
     W4_DEFAULT_EXT4_MIN_FREE_GIB,
     W4_DEFAULT_S3_MAX_BYTES,
     build_wave4_column_unlock_manifest,
+    configure_w4_runtime_threads,
     export_wave4_pure_causal_sidecar_market,
     run_wave4_warmup_screening_market,
+    validate_w4_core_budget,
 )
 
 
@@ -98,8 +114,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--receipt-dir", type=Path, required=True)
     ap.add_argument("--scratch", type=Path, required=True)
+    ap.add_argument("--export-workers", type=int, default=None)
     ap.add_argument("--skip-guard-check", action="store_true")
     args = ap.parse_args(argv)
+
+    configure_w4_runtime_threads(workers=1, threads_per_worker=1, pyarrow_io_threads=1)
+    if args.export_workers is not None:
+        if not (1 <= args.export_workers <= 14):
+            raise ValueError(f"--export-workers 必须在 1..14 之间，收到 {args.export_workers!r}")
+        validate_w4_core_budget(args.export_workers, 1)
 
     if not args.skip_guard_check:
         check_guard()
@@ -146,6 +169,7 @@ def main(argv: list[str] | None = None) -> int:
                 mode="pilot_gate",
                 scratch_root=args.scratch / f"pilot_{mk.lower()}",
                 git_revision=git_rev,
+                export_workers=args.export_workers,
             )
             pilot_summaries[mk] = sdoc
             proj_bytes_total += int(sdoc["runtime_profile"]["projected_full_425d_bytes"])
@@ -181,6 +205,12 @@ def main(argv: list[str] | None = None) -> int:
                     "wall_seconds": s["runtime_profile"]["total_wall_seconds"],
                     "projected_425d_seconds": s["runtime_profile"]["projected_full_425d_seconds"],
                     "hwm_mb": s["runtime_profile"]["parent_vm_hwm_mb"],
+                    "observed_peak_gib": s["runtime_profile"]["observed_peak_gib"],
+                    "projected_full_memory_gib": s["runtime_profile"]["projected_full_memory_gib"],
+                    "memory_ceiling_gib": s["runtime_profile"]["memory_ceiling_gib"],
+                    "memory_peak_source": s["runtime_profile"]["memory_peak_source"],
+                    "memory_gate_passed": s["runtime_profile"]["memory_gate_passed"],
+                    "export_workers": s["runtime_profile"]["export_workers"],
                     "all_10_coverage_rate": s["all_10_coverage_rate"],
                 }
                 for mk, s in pilot_summaries.items()
@@ -216,6 +246,7 @@ def main(argv: list[str] | None = None) -> int:
                 mode="full",
                 scratch_root=args.scratch / f"export_{mk.lower()}",
                 git_revision=git_rev,
+                export_workers=args.export_workers,
             )
             sidecar_summaries[mk] = sdoc
             sdoc_local = dict(sdoc, blocked_connections=int(io_guard.blocked))

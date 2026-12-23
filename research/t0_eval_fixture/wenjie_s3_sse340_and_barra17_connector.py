@@ -416,7 +416,9 @@ def standardize_cross_section_pit(
     mode: str = "same_timestamp",
     fit_dates: Sequence[str] | np.ndarray | None = None,
     fit_timestamps_ns: Sequence[int] | np.ndarray | None = None,
+    fit_values: Sequence[float] | np.ndarray | None = None,
     fold_boundary_date: str | None = None,
+    min_valid: int = 2,
 ) -> tuple[np.ndarray, dict[str, Any]]:
     """严格 PIT 截面标准化：仅允许 `same_timestamp` 同截面或 `historical_prior` (`< fold_boundary`)。"""
     vals = np.asarray(values, dtype=np.float64)
@@ -453,6 +455,8 @@ def standardize_cross_section_pit(
         }
 
     if mode == "historical_prior":
+        if type(min_valid) is not int or min_valid < 2:
+            raise PITContractError(f"W4-P11⑥ historical_prior min_valid 必须为 >= 2 的整数，收到 {min_valid!r}")
         if fold_boundary_date is None:
             raise PITContractError("W4-P11⑥ historical_prior 模式必须显式指定 fold_boundary_date")
         b_d = validate_iso_date(str(fold_boundary_date)[:10])
@@ -465,27 +469,48 @@ def standardize_cross_section_pit(
             raise PITContractError(
                 f"W4-P11⑥ 标准化统计量越过 fold_boundary (max_fit={max(f_dates)} >= boundary={b_d})"
             )
-        fin = np.isfinite(vals)
-        # 仅在传入的历史参考值上计算 mu/sd，但此函数同时校验传入的 fit_dates 严格早于 fold_boundary
-        raise_if_empty = not np.any(fin)
-        if raise_if_empty:
-            return np.full(n, np.nan, dtype=np.float64), {
-                "assertion": "W4-P11.6_cross_sectional_standardization",
-                "mode": mode,
-                "fold_boundary_date": b_d,
-                "passed": True,
-            }
-        # 若 target 日期含 < boundary 行则用 fit 集；此处调用方已提供同源统计时直接按 < b_d 断言
-        hist_mask = np.array([d < b_d for d in d_list], dtype=bool) & fin
-        ref = vals[hist_mask] if np.any(hist_mask) else vals[fin]
+        if fit_timestamps_ns is not None:
+            f_ts = _as_int64_timestamps(fit_timestamps_ns, "fit_timestamps_ns")
+            if f_ts.shape != (len(f_dates),):
+                raise PITContractError("W4-P11⑥ fit_timestamps_ns 长度与 fit_dates 不一致")
+
+        # 统计量严格仅来源于 < fold_boundary_date 的历史参考样本，禁止回退使用目标折 values[fin]
+        if fit_values is not None:
+            f_vals = np.asarray(fit_values, dtype=np.float64)
+            if f_vals.ndim != 1 or len(f_vals) != len(f_dates):
+                raise PITContractError("W4-P11⑥ fit_values 长度与 fit_dates 不一致")
+            f_hist_mask = np.array([d < b_d for d in f_dates], dtype=bool) & np.isfinite(f_vals)
+            ref = f_vals[f_hist_mask]
+            if len(ref) < min_valid:
+                raise PITContractError(
+                    f"W4-P11⑥ historical_prior 显式 fit_values 有效历史样本不足 "
+                    f"(valid={len(ref)} < min_valid={min_valid}, boundary={b_d})"
+                )
+            fit_source = "explicit_fit_values"
+        else:
+            hist_mask = np.array([d < b_d for d in d_list], dtype=bool) & np.isfinite(vals)
+            n_hist = int(np.sum(hist_mask))
+            if n_hist < min_valid:
+                raise PITContractError(
+                    f"W4-P11⑥ historical_prior 缺少独立 fit_values 且 values 中早于 {b_d} 的有效历史样本不足 "
+                    f"(valid={n_hist} < min_valid={min_valid})；严禁回退使用目标折统计量"
+                )
+            ref = vals[hist_mask]
+            fit_source = "in_series_pre_boundary_rows"
+
         mu = float(np.mean(ref))
         sd = float(np.std(ref))
+        fin = np.isfinite(vals)
         out = np.where(fin, (vals - mu) / sd if sd > 1e-12 else 0.0, np.nan)
         return out, {
             "assertion": "W4-P11.6_cross_sectional_standardization",
             "mode": mode,
             "fold_boundary_date": b_d,
             "max_fit_date": max(f_dates),
+            "fit_source": fit_source,
+            "fit_sample_count": int(len(ref)),
+            "fit_mean": mu,
+            "fit_std": sd,
             "passed": True,
         }
 
@@ -784,6 +809,8 @@ class WenjieS3SSE340Barra17Connector:
         right_time_col: str = "bar_end_ns",
         tolerance_ns: int = 60_000_000_000,
         fold_boundary_date: str | None = None,
+        historical_fit_values: Sequence[float] | np.ndarray | None = None,
+        historical_fit_dates: Sequence[str] | np.ndarray | None = None,
     ) -> tuple[pd.DataFrame, dict[str, Any]]:
         """串联全部 7 重 W4-P11 PIT 断言并输出零证券代码审计回执。"""
         a3 = assert_feature_columns_whitelist_and_blacklist(list(feature_whitelist), whitelist=set(feature_whitelist))
@@ -843,12 +870,18 @@ class WenjieS3SSE340Barra17Connector:
         std_col = next((c for c in BARRA_17_STYLE_COLS if c in merged.columns), None)
         a6: dict[str, Any] = {"assertion": "W4-P11.6_cross_sectional_standardization", "skipped": True, "passed": True}
         if std_col is not None:
+            hist_fit_dates = (
+                historical_fit_dates
+                if historical_fit_dates is not None
+                else (merged["exposure_date"].tolist() if fold_boundary_date is not None else None)
+            )
             z_vals, a6 = standardize_cross_section_pit(
                 pd.to_numeric(merged[std_col], errors="coerce").to_numpy(np.float64),
                 dates=merged["date"].tolist(),
                 decision_at_ns=merged[left_time_col].to_numpy(np.int64),
                 mode=std_mode,
-                fit_dates=merged["exposure_date"].tolist() if fold_boundary_date is not None else None,
+                fit_dates=hist_fit_dates,
+                fit_values=historical_fit_values if fold_boundary_date is not None else None,
                 fold_boundary_date=fold_boundary_date,
             )
             merged[f"{std_col}_z_pit"] = z_vals.astype(np.float32)

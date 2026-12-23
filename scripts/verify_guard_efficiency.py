@@ -1,0 +1,425 @@
+#!/usr/bin/env python3
+"""验证 run_guarded.py 回执的 16 核效率、非线性工期外推、断点与监听裕度。"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from pathlib import Path
+import sys
+from typing import Any, Mapping
+
+
+def min_safe_float64_eps(max_abs_scale: float, min_ulp_mult: float = 8.0) -> float:
+    """返回指定量级 float64 金额/权益下安全的非负容差下界。"""
+    scale = abs(float(max_abs_scale))
+    mult = float(min_ulp_mult)
+    if not (math.isfinite(scale) and scale > 0.0):
+        raise ValueError(f"max_abs_scale 必须为正有限数，收到: {max_abs_scale!r}")
+    if not (math.isfinite(mult) and mult > 0.0):
+        raise ValueError(f"min_ulp_mult 必须为正有限数，收到: {min_ulp_mult!r}")
+    return math.ulp(scale) * mult
+
+
+def _extract_guard_metrics(guard_data: Mapping[str, Any]) -> dict[str, float]:
+    usage = guard_data.get("resource_usage")
+    if not isinstance(usage, Mapping):
+        raise ValueError("guard JSON 缺少 resource_usage 对象")
+    timing = guard_data.get("business_command_timing")
+    wall_raw = usage.get("wall_seconds")
+    if wall_raw is None and isinstance(timing, Mapping):
+        wall_raw = timing.get("active_wall_seconds")
+    active_raw = timing.get("active_wall_seconds") if isinstance(timing, Mapping) else None
+    wall_s = float(wall_raw or 0.0)
+    active_wall_s = float(active_raw) if active_raw is not None else wall_s
+    if wall_s <= 0.0 and active_wall_s > 0.0:
+        wall_s = active_wall_s
+
+    cpu_usage_s = float(usage.get("cpu_usage_seconds") or 0.0)
+    cpu_system_s = float(usage.get("cpu_system_seconds") or 0.0)
+    cpu_throttled_s = float(usage.get("cpu_throttled_seconds") or 0.0)
+    avg_cores_raw = usage.get("average_effective_cores")
+    if avg_cores_raw is not None:
+        avg_cores = float(avg_cores_raw)
+    elif wall_s > 0.0:
+        avg_cores = cpu_usage_s / wall_s
+    else:
+        avg_cores = 0.0
+
+    scope_obj = guard_data.get("scope")
+    scope_delta = scope_obj.get("events_delta") if isinstance(scope_obj, Mapping) else None
+    if not isinstance(scope_delta, Mapping):
+        scope_delta = {}
+    parent_obj = guard_data.get("parent_slice")
+    parent_delta = parent_obj.get("events_delta") if isinstance(parent_obj, Mapping) else None
+    if not isinstance(parent_delta, Mapping):
+        parent_delta = {}
+
+    memory_peak_bytes = max(
+        float(usage.get("memory_peak_bytes") or 0.0),
+        float(guard_data.get("scope_memory_peak_bytes") or 0.0),
+    )
+
+    return {
+        "wall_seconds": wall_s,
+        "active_wall_seconds": active_wall_s,
+        "cpu_usage_seconds": cpu_usage_s,
+        "cpu_system_seconds": cpu_system_s,
+        "cpu_throttled_seconds": cpu_throttled_s,
+        "average_effective_cores": avg_cores,
+        "memory_peak_bytes": memory_peak_bytes,
+        "swap_peak_bytes": float(usage.get("swap_peak_bytes") or 0.0),
+        "scope_max_events": int(scope_delta.get("max") or 0),
+        "scope_oom_events": int(
+            (scope_delta.get("oom") or 0)
+            + (scope_delta.get("oom_kill") or 0)
+            + (scope_delta.get("oom_group_kill") or 0)
+        ),
+        "parent_oom_events": int(
+            (parent_delta.get("oom") or 0)
+            + (parent_delta.get("oom_kill") or 0)
+            + (parent_delta.get("oom_group_kill") or 0)
+        ),
+    }
+
+
+def verify_guard_efficiency(
+    guard_data: Mapping[str, Any],
+    *,
+    mode: str = "pure_cpu",
+    workers: int = 1,
+    threads_per_worker: int = 1,
+    max_cores_quota: int = 16,
+    min_effective_cores: float = 6.0,
+    max_sys_cpu_ratio: float = 0.22,
+    max_throttle_ratio: float = 0.10,
+    gate_train_units: float | None = None,
+    full_train_units: float | None = None,
+    gate_horizons: int = 1,
+    full_horizons: int = 1,
+    reported_projected_seconds: float | None = None,
+    projected_full_wall_seconds: float | None = None,
+    has_stage_checkpoint: bool | None = None,
+    watch_max_hours: float | None = None,
+    extrapolation_underest_factor: float = 1.5,
+    max_memory_gib: float = 85.0,
+    gate_memory_units: float | None = None,
+    full_memory_units: float | None = None,
+    fixed_memory_bytes: float = 0.0,
+    io_load_seconds: float = 0.0,
+    max_serial_io_wall_ratio: float = 0.35,
+) -> dict[str, Any]:
+    """对 run_guarded.py 回执执行 6 道 fail-closed 硬件效率、内存准入与工程防呆检查。"""
+    if mode not in ("pure_cpu", "doris_io"):
+        raise ValueError(f"mode 仅支持 pure_cpu / doris_io，收到: {mode!r}")
+    if float(io_load_seconds) < 0.0:
+        raise ValueError(f"io_load_seconds 不能为负，收到: {io_load_seconds!r}")
+    if (gate_memory_units is None) != (full_memory_units is None):
+        raise ValueError("gate_memory_units 与 full_memory_units 必须同时提供或同时省略")
+    if gate_memory_units is not None and full_memory_units is not None:
+        if gate_memory_units <= 0.0 or full_memory_units <= 0.0:
+            raise ValueError("gate_memory_units 与 full_memory_units 必须 > 0")
+
+    m = _extract_guard_metrics(guard_data)
+    wall_s = m["wall_seconds"]
+    cpu_usage_s = m["cpu_usage_seconds"]
+    cpu_system_s = m["cpu_system_seconds"]
+    cpu_throttled_s = m["cpu_throttled_seconds"]
+    avg_cores = m["average_effective_cores"]
+
+    violations: list[dict[str, Any]] = []
+
+    # 1. 账户 16 核配额与 CFS 限流检查
+    requested_cores = int(workers) * int(threads_per_worker)
+    if workers < 1 or threads_per_worker < 1:
+        violations.append({
+            "check": "quota_16_cores",
+            "code": "invalid_parallel_config",
+            "message": f"workers ({workers}) 与 threads_per_worker ({threads_per_worker}) 必须 >= 1",
+        })
+    elif requested_cores > int(max_cores_quota):
+        violations.append({
+            "check": "quota_16_cores",
+            "code": "core_quota_oversubscribed",
+            "message": (
+                f"请求总核数 {workers}×{threads_per_worker}={requested_cores} "
+                f"超过账户硬上限 {max_cores_quota}"
+            ),
+            "requested_cores": requested_cores,
+            "max_cores_quota": int(max_cores_quota),
+        })
+
+    throttle_ratio = cpu_throttled_s / max(wall_s, 1.0)
+    if throttle_ratio > float(max_throttle_ratio):
+        violations.append({
+            "check": "quota_16_cores",
+            "code": "cpu_throttle_excessive",
+            "message": (
+                f"CPU 限流占比 {throttle_ratio:.3f} 超过上限 {max_throttle_ratio:.3f}"
+            ),
+            "throttle_ratio": round(throttle_ratio, 6),
+            "limit": float(max_throttle_ratio),
+        })
+
+    # 2. 扩展折非线性工作量外推检查
+    workload_multiplier = 1.0
+    if (gate_train_units is None) != (full_train_units is None):
+        raise ValueError("gate_train_units 与 full_train_units 必须同时提供或同时省略")
+    if gate_train_units is not None and full_train_units is not None:
+        if gate_train_units <= 0.0 or full_train_units <= 0.0:
+            raise ValueError("gate_train_units 与 full_train_units 必须 > 0")
+        if gate_horizons < 1 or full_horizons < 1:
+            raise ValueError("gate_horizons 与 full_horizons 必须 >= 1")
+        workload_multiplier = (float(full_train_units) / float(gate_train_units)) * (
+            float(full_horizons) / float(gate_horizons)
+        )
+        eff_projected_s = wall_s * workload_multiplier
+    elif projected_full_wall_seconds is not None:
+        eff_projected_s = float(projected_full_wall_seconds)
+        if wall_s > 0.0:
+            workload_multiplier = eff_projected_s / wall_s
+    else:
+        eff_projected_s = wall_s
+
+    if reported_projected_seconds is not None and float(reported_projected_seconds) > 0.0:
+        rep_s = float(reported_projected_seconds)
+        if eff_projected_s > rep_s * float(extrapolation_underest_factor):
+            violations.append({
+                "check": "nonlinear_expanding_extrapolation",
+                "code": "underestimated_nonlinear_fold_scaling",
+                "message": (
+                    f"自报工期 {rep_s:.1f}s 相对非线性外推 {eff_projected_s:.1f}s "
+                    f"低估 {eff_projected_s / rep_s:.2f}×（超过阈值 {extrapolation_underest_factor:.2f}×）"
+                ),
+                "reported_projected_seconds": round(rep_s, 3),
+                "nonlinear_projected_seconds": round(eff_projected_s, 3),
+                "underestimation_factor": round(eff_projected_s / rep_s, 4),
+            })
+
+    # 3. 纯计算长任务有效核下界检查（支持扣除有界串行 I/O，doris_io 或 <15m 短任务显式豁免）
+    io_load_s = float(io_load_seconds)
+    io_wall_ratio = (io_load_s / wall_s) if wall_s > 0.0 else 0.0
+    compute_wall_s = max(0.0, wall_s - io_load_s)
+    compute_cpu_s = max(0.0, cpu_usage_s - io_load_s)
+    compute_effective_cores = (
+        (compute_cpu_s / compute_wall_s)
+        if (io_load_s > 0.0 and compute_wall_s >= 30.0)
+        else avg_cores
+    )
+    if mode == "pure_cpu" and wall_s >= 45.0 and eff_projected_s >= 900.0:
+        if io_load_s > 0.0 and io_wall_ratio > float(max_serial_io_wall_ratio):
+            violations.append({
+                "check": "effective_cores_floor",
+                "code": "excessive_serial_io_share",
+                "message": (
+                    f"串行 I/O 占比 {io_wall_ratio:.3f} ({io_load_s:.1f}s/{wall_s:.1f}s) "
+                    f"超过上限 {max_serial_io_wall_ratio:.3f}"
+                ),
+                "io_wall_ratio": round(io_wall_ratio, 6),
+                "max_serial_io_wall_ratio": float(max_serial_io_wall_ratio),
+            })
+        eff_cores_for_gate = (
+            compute_effective_cores
+            if (io_load_s > 0.0 and io_wall_ratio <= float(max_serial_io_wall_ratio))
+            else avg_cores
+        )
+        if eff_cores_for_gate < float(min_effective_cores):
+            violations.append({
+                "check": "effective_cores_floor",
+                "code": "low_effective_cores",
+                "message": (
+                    f"纯计算长任务实测平均有效核 {eff_cores_for_gate:.2f} 低于下界 {min_effective_cores:.2f}"
+                ),
+                "average_effective_cores": round(avg_cores, 4),
+                "compute_effective_cores": round(compute_effective_cores, 4),
+                "min_effective_cores": float(min_effective_cores),
+            })
+
+    # 4. 内核态 sys CPU 占比上限检查（拦截缺页拷贝风暴与 OpenMP 忙等自旋）
+    sys_cpu_ratio = (cpu_system_s / cpu_usage_s) if cpu_usage_s > 0.0 else 0.0
+    if cpu_usage_s >= 45.0 and sys_cpu_ratio > float(max_sys_cpu_ratio):
+        violations.append({
+            "check": "kernel_sys_thrash_ceiling",
+            "code": "high_kernel_sys_ratio",
+            "message": (
+                f"内核态 CPU 占比 {sys_cpu_ratio:.3f} ({cpu_system_s:.1f}s/{cpu_usage_s:.1f}s) "
+                f"超过上限 {max_sys_cpu_ratio:.3f}"
+            ),
+            "sys_cpu_ratio": round(sys_cpu_ratio, 6),
+            "max_sys_cpu_ratio": float(max_sys_cpu_ratio),
+        })
+
+    # 5. 长任务阶段断点与远端监听超时裕度检查
+    required_watch_s: float | None = None
+    if eff_projected_s >= 900.0:
+        if has_stage_checkpoint is not True:
+            violations.append({
+                "check": "checkpoint_and_watcher_headroom",
+                "code": "missing_stage_checkpoint",
+                "message": (
+                    f"外推全期耗时 {eff_projected_s:.1f}s >= 900s，必须在重计算与下游接缝启用阶段断点"
+                ),
+                "projected_full_wall_seconds": round(eff_projected_s, 3),
+                "has_stage_checkpoint": has_stage_checkpoint,
+            })
+        if watch_max_hours is not None:
+            required_watch_s = max(1800.0, 2.0 * eff_projected_s)
+            actual_watch_s = float(watch_max_hours) * 3600.0
+            if actual_watch_s < required_watch_s:
+                violations.append({
+                    "check": "checkpoint_and_watcher_headroom",
+                    "code": "insufficient_watcher_headroom",
+                    "message": (
+                        f"监听上限 {watch_max_hours:.2f}h ({actual_watch_s:.0f}s) "
+                        f"低于所需安全下界 {required_watch_s / 3600.0:.2f}h ({required_watch_s:.0f}s)"
+                    ),
+                    "watch_max_hours": float(watch_max_hours),
+                    "required_watch_hours": round(required_watch_s / 3600.0, 4),
+                })
+
+    # 6. 全 cgroup 峰值内存、swap 与 OOM/max 事件准入检查
+    max_memory_bytes = float(max_memory_gib) * (1024.0 ** 3)
+    memory_scale_factor = (
+        (float(full_memory_units) / float(gate_memory_units))
+        if (gate_memory_units is not None and full_memory_units is not None)
+        else 1.0
+    )
+    fixed_b = max(0.0, float(fixed_memory_bytes))
+    projected_memory_peak_bytes = (
+        fixed_b + max(0.0, m["memory_peak_bytes"] - fixed_b) * memory_scale_factor
+        if memory_scale_factor > 1.0
+        else m["memory_peak_bytes"]
+    )
+    if m["swap_peak_bytes"] > 0.0:
+        violations.append({
+            "check": "cgroup_memory_and_swap_admission",
+            "code": "swap_peak_nonzero",
+            "message": f"检测到非零 swap 峰值 {m['swap_peak_bytes']:.0f} B（严禁使用 swap）",
+            "swap_peak_bytes": m["swap_peak_bytes"],
+        })
+    if m["scope_max_events"] > 0 or m["scope_oom_events"] > 0 or m["parent_oom_events"] > 0:
+        violations.append({
+            "check": "cgroup_memory_and_swap_admission",
+            "code": "cgroup_oom_or_max_event",
+            "message": (
+                f"检测到 cgroup 内存超限或 OOM 事件: scope_max={m['scope_max_events']}, "
+                f"scope_oom={m['scope_oom_events']}, parent_oom={m['parent_oom_events']}"
+            ),
+            "scope_max_events": m["scope_max_events"],
+            "scope_oom_events": m["scope_oom_events"],
+            "parent_oom_events": m["parent_oom_events"],
+        })
+    if m["memory_peak_bytes"] > max_memory_bytes:
+        violations.append({
+            "check": "cgroup_memory_and_swap_admission",
+            "code": "memory_peak_exceeded",
+            "message": (
+                f"实测 cgroup 峰值内存 {m['memory_peak_bytes'] / (1024.0 ** 3):.2f} GiB "
+                f"超过准入上限 {float(max_memory_gib):.2f} GiB"
+            ),
+            "memory_peak_bytes": m["memory_peak_bytes"],
+            "max_memory_bytes": max_memory_bytes,
+        })
+    elif projected_memory_peak_bytes > max_memory_bytes:
+        violations.append({
+            "check": "cgroup_memory_and_swap_admission",
+            "code": "projected_memory_peak_exceeded",
+            "message": (
+                f"外推全期 cgroup 峰值内存 {projected_memory_peak_bytes / (1024.0 ** 3):.2f} GiB "
+                f"({memory_scale_factor:.2f}×) 超过准入上限 {float(max_memory_gib):.2f} GiB"
+            ),
+            "memory_peak_bytes": m["memory_peak_bytes"],
+            "projected_memory_peak_bytes": round(projected_memory_peak_bytes, 1),
+            "memory_scale_factor": round(memory_scale_factor, 4),
+            "max_memory_bytes": max_memory_bytes,
+        })
+
+    return {
+        "passed": len(violations) == 0,
+        "mode": mode,
+        "violations": violations,
+        "metrics": {
+            **m,
+            "requested_cores": requested_cores,
+            "throttle_ratio": round(throttle_ratio, 6),
+            "sys_cpu_ratio": round(sys_cpu_ratio, 6),
+            "compute_effective_cores": round(compute_effective_cores, 4),
+            "io_wall_ratio": round(io_wall_ratio, 6),
+            "workload_multiplier": round(workload_multiplier, 4),
+            "projected_full_wall_seconds": round(eff_projected_s, 3),
+            "required_watch_seconds": (
+                round(required_watch_s, 3) if required_watch_s is not None else None
+            ),
+            "memory_scale_factor": round(memory_scale_factor, 4),
+            "projected_memory_peak_bytes": round(projected_memory_peak_bytes, 1),
+            "max_memory_bytes": round(max_memory_bytes, 1),
+            "min_safe_eps_1e8_rmb": min_safe_float64_eps(1e8),
+        },
+    }
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--guard-json", type=Path, required=True, help="run_guarded.py 输出的 guard_*.json 路径")
+    parser.add_argument("--mode", choices=("pure_cpu", "doris_io"), default="pure_cpu")
+    parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--threads-per-worker", type=int, default=1)
+    parser.add_argument("--max-cores-quota", type=int, default=16)
+    parser.add_argument("--min-effective-cores", type=float, default=6.0)
+    parser.add_argument("--max-sys-cpu-ratio", type=float, default=0.22)
+    parser.add_argument("--max-throttle-ratio", type=float, default=0.10)
+    parser.add_argument("--gate-train-units", type=float, default=None)
+    parser.add_argument("--full-train-units", type=float, default=None)
+    parser.add_argument("--gate-horizons", type=int, default=1)
+    parser.add_argument("--full-horizons", type=int, default=1)
+    parser.add_argument("--reported-projected-seconds", type=float, default=None)
+    parser.add_argument("--projected-full-wall-seconds", type=float, default=None)
+    ckpt_group = parser.add_mutually_exclusive_group()
+    ckpt_group.add_argument("--has-stage-checkpoint", dest="has_stage_checkpoint", action="store_true", default=None)
+    ckpt_group.add_argument("--no-stage-checkpoint", dest="has_stage_checkpoint", action="store_false")
+    parser.add_argument("--watch-max-hours", type=float, default=None)
+    parser.add_argument("--extrapolation-underest-factor", type=float, default=1.5)
+    parser.add_argument("--max-memory-gib", type=float, default=85.0)
+    parser.add_argument("--gate-memory-units", type=float, default=None)
+    parser.add_argument("--full-memory-units", type=float, default=None)
+    parser.add_argument("--fixed-memory-bytes", type=float, default=0.0)
+    parser.add_argument("--io-load-seconds", type=float, default=0.0)
+    parser.add_argument("--max-serial-io-wall-ratio", type=float, default=0.35)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
+    guard_data = json.loads(args.guard_json.read_text(encoding="utf-8"))
+    report = verify_guard_efficiency(
+        guard_data,
+        mode=args.mode,
+        workers=args.workers,
+        threads_per_worker=args.threads_per_worker,
+        max_cores_quota=args.max_cores_quota,
+        min_effective_cores=args.min_effective_cores,
+        max_sys_cpu_ratio=args.max_sys_cpu_ratio,
+        max_throttle_ratio=args.max_throttle_ratio,
+        gate_train_units=args.gate_train_units,
+        full_train_units=args.full_train_units,
+        gate_horizons=args.gate_horizons,
+        full_horizons=args.full_horizons,
+        reported_projected_seconds=args.reported_projected_seconds,
+        projected_full_wall_seconds=args.projected_full_wall_seconds,
+        has_stage_checkpoint=args.has_stage_checkpoint,
+        watch_max_hours=args.watch_max_hours,
+        extrapolation_underest_factor=args.extrapolation_underest_factor,
+        max_memory_gib=args.max_memory_gib,
+        gate_memory_units=args.gate_memory_units,
+        full_memory_units=args.full_memory_units,
+        fixed_memory_bytes=args.fixed_memory_bytes,
+        io_load_seconds=args.io_load_seconds,
+        max_serial_io_wall_ratio=args.max_serial_io_wall_ratio,
+    )
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0 if report["passed"] else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
