@@ -406,16 +406,18 @@ def test_precomputed_fold_admission_matches_reference_with_cross_fold_f5() -> No
     cand_X[:, 4] = np.nan
     cand_X[:10, 4] = 1.0
 
-    # 构造跨折未成熟 F5 样本（例如 day 13, 14 成熟于 day 17 >= fd=15；day 28, 29 成熟于 day 33 >= fd=30；且有一整天完全未成熟！）
+    # 构造跨折未成熟 F5 样本（含永久停牌/退市 open 样本 mat_day==n_days 验证绝不击穿缓存！）
     mat_day = day_idx.astype(np.int32).copy()
     cross_1 = (day_idx == 14) & ((np.arange(n) % 3) == 0)
     cross_2 = (day_idx == 13)  # 整天都未在 fd=15 成熟！
     cross_3 = (day_idx == 29) & ((np.arange(n) % 2) == 0)
+    perm_open = (np.arange(n) % 31) == 0  # 每天每个截面都混入 1 只永久停牌/退市股 (mat_day == n_days)！
     mat_day[cross_1] = 17
     mat_day[cross_2] = 18
     mat_day[cross_3] = 33
-    # 在未成熟行注入强相关，验证边界日精准过滤零泄漏
-    cand_X[cross_1 | cross_2 | cross_3, 5] = (y_res[cross_1 | cross_2 | cross_3] * 5.0).astype(np.float32)
+    mat_day[perm_open] = n_days
+    # 在未成熟行与永久停牌行注入强相关，验证零泄漏与零缓存击穿
+    cand_X[cross_1 | cross_2 | cross_3 | perm_open, 5] = (y_res[cross_1 | cross_2 | cross_3 | perm_open] * 5.0).astype(np.float32)
 
     day_all_rows, day_slot_rows = _build_grid_valid_day_sections(
         day_idx=day_idx, slot_id=slot_id, base_grid_valid=(is_grid & base_valid),
@@ -426,13 +428,17 @@ def test_precomputed_fold_admission_matches_reference_with_cross_fold_f5() -> No
         day_all_rows=day_all_rows,
         day_slot_rows=day_slot_rows,
         mat_day_both=mat_day,
-        base_X=base_X,
-        cand_X=cand_X,
+        base_X=np.asfortranarray(base_X),
+        cand_X=np.asfortranarray(cand_X),
         cand_names=cand_names,
         y_resid=y_res,
         train_days_str=days,
-        max_fold_first_day_idx=max(fold_fds),
+        fold_first_day_indices=fold_fds,
+        n_workers=4,
     )
+    # 断言绝大多数截面命中 O(1) 静态缓存（即便每天每截面都有 perm_open 退市股！）
+    assert idx_fast.open_rows_filtered > 0
+    assert idx_fast.static_sections_computed > idx_fast.dynamic_sections_computed * 5
 
     for fd in fold_fds:
         tr_mask = (day_idx < fd) & (mat_day < fd) & base_valid
@@ -455,6 +461,8 @@ def test_precomputed_fold_admission_matches_reference_with_cross_fold_f5() -> No
             assert cf.get("reason") == cr.get("reason")
             for k_f in ("coverage", "orth_ic_mean", "orth_ic_t", "p_value", "fdr_q_value"):
                 assert abs(float(cf[k_f]) - float(cr[k_f])) < 1e-12
+    assert idx_fast.admit_cache_hit_folds == len(fold_fds)
+    assert idx_fast.admit_fallback_folds == 0
 
 
 def test_block_sorted_online_pava_matches_reference_exact() -> None:
@@ -510,9 +518,9 @@ def test_fast_fold_models_match_reference_and_parallel_determinism() -> None:
     tr_idx = np.arange(n_tr, dtype=np.int64)
     te_idx = np.arange(n_tr, n_tot, dtype=np.int64)
 
-    # 强制 chunk_rows=173 充分覆盖多块累加路径
+    # 强制 chunk_rows=173 且使用 Fortran 列主序矩阵充分覆盖多块累加与列主序快速路径
     p0_f, p1_f, pb0_f, ps0_f, pb1_f, ps1_f, lb_f, ls_f = _fit_predict_fold_models_fast(
-        base_X=base_X, cand_X=cand_X, haz_extra_X=haz_extra,
+        base_X=np.asfortranarray(base_X), cand_X=np.asfortranarray(cand_X), haz_extra_X=np.asfortranarray(haz_extra),
         haz_base_idx=haz_base_idx, adm_idx=adm_idx,
         tr_idx=tr_idx, te_idx=te_idx, y_std=y_std,
         buy_f5_def=buy_f5, sell_f5_def=sell_f5,

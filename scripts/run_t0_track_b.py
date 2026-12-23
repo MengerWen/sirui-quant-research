@@ -41,7 +41,7 @@ def main() -> int:
     parser.add_argument(
         "stage",
         choices=("pilot-phase1", "full-phase1", "pilot-phase2", "full-phase2",
-                 "benchmark-phase3", "eval-xshe", "eval-xshg", "eval-dual", "full-all"),
+                 "profile-phase3", "benchmark-phase3", "eval-xshe", "eval-xshg", "eval-dual", "full-all"),
     )
     parser.add_argument("--bin-dir", type=Path, default=REPO_ROOT / "lv2_snapshot_workspace/native/t0_stage0/build")
     parser.add_argument("--work-dir", type=Path, required=True)
@@ -61,6 +61,18 @@ def main() -> int:
         mode = "pilot" if args.stage == "pilot-phase2" else "full"
         res = run_xshe_phase2_pipeline(bin_dir=args.bin_dir, work_dir=args.work_dir, git_revision=rev, mode=mode)
         print(json.dumps({"stage": args.stage, "status": "ok", "wall_s": res.get("wall_s")}, ensure_ascii=False), flush=True)
+    elif args.stage == "profile-phase3":
+        assert args.spec_path is not None and args.book_json is not None
+        prof = run_xshe_eval_v2(
+            spec_path=args.spec_path,
+            book_json_path=args.book_json,
+            out_dir=args.work_dir,
+            max_horizon_workers=1,
+            horizons_subset=("5m",),
+            benchmark_only=True,
+        )
+        print(json.dumps(prof, ensure_ascii=False), flush=True)
+        return 0
     elif args.stage == "benchmark-phase3":
         assert args.spec_path is not None and args.book_json is not None
         xshe_b = run_xshe_eval_v2(
