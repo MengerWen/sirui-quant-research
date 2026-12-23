@@ -150,6 +150,16 @@ def validate_core_budget(
     return w, tpw
 
 
+def _disable_thp_for_process() -> None:
+    """仅对当前进程树禁用 Linux THP，规避 NumPy 2.x >=2MiB MADV_HUGEPAGE 撞上宿主机同步压缩。"""
+    if os.name != "posix" or not sys.platform.startswith("linux"):
+        return
+    try:
+        ctypes.CDLL("libc.so.6").prctl(41, 1, 0, 0, 0)  # PR_SET_THP_DISABLE
+    except Exception:
+        pass
+
+
 def _malloc_trim_os() -> None:
     """在 Linux glibc 上显式归还已释放堆页至操作系统，抑制长期运行 RSS 虚高与 THP 碎片。"""
     if os.name != "posix" or not sys.platform.startswith("linux"):
@@ -165,7 +175,8 @@ def configure_worker_thread_env(
     *,
     max_cores: int = MAX_ACCOUNT_CORES,
 ) -> dict[str, str]:
-    """为主进程或 worker 进程显式配置 OpenMP/BLAS/PyArrow 线程环境变量并抑制忙等自旋。"""
+    """为主进程或 worker 进程显式配置 OpenMP/BLAS/PyArrow 线程环境变量并禁用进程级 THP。"""
+    _disable_thp_for_process()
     _, tpw = validate_core_budget(1, threads_per_worker, max_cores=max_cores)
     applied = {
         "OMP_NUM_THREADS": str(tpw),

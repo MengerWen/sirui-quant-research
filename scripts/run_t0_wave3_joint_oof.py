@@ -28,6 +28,13 @@ def _preinit_c_runtime_thread_caps(argv: list[str]) -> int:
     os.environ["NUMEXPR_NUM_THREADS"] = "1"
     os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
     os.environ["OMP_NUM_THREADS"] = str(tpw)
+    if sys.platform.startswith("linux"):
+        try:
+            import ctypes as _ctypes
+
+            _ctypes.CDLL("libc.so.6").prctl(41, 1, 0, 0, 0)  # PR_SET_THP_DISABLE
+        except Exception:
+            pass
     try:
         import pyarrow as _pa
 
