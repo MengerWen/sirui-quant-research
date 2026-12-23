@@ -1,0 +1,882 @@
+"""波次 3 轨 C（w3-track-c-lgbm-synth）18 项机制与防泄漏单元测试。
+
+全部 Parquet 读取严格经 DevSealedCatalog（零 AST 裸读违约）；
+全部日期严守 <= 2024-06-28（阶段 1 零 OOF 标签触碰）。
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+from pathlib import Path
+import time
+from typing import Any
+
+import numpy as np
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+
+from research.t0_eval_fixture import dev_catalog, wave_spec_schema
+from research.t0_eval_fixture.dev_catalog import (
+    DEV_MAX_DATE,
+    CatalogBoundaryError,
+    DevSealedCatalog,
+    assert_zero_security_codes,
+    file_sha256,
+    scan_ast_raw_parquet_violations,
+    scan_source_for_raw_parquet_violations,
+)
+from research.t0_eval_fixture.eval_kernel import (
+    CausalLeakageError,
+    assert_causal_invariance,
+    eval_kernel_sha256,
+)
+from research.t0_track_b.dual_market_eval_v2 import (
+    EXPECTED_BOOK_SHA256,
+    EXPECTED_V2_DEV_CATALOG_SHA256,
+    EXPECTED_V2_KERNEL_SHA256,
+    EXPECTED_V2_WAVE_SPEC_SHA256,
+)
+from research.t0_track_b.panel_v2_schema import (
+    BASE_SNAPSHOT_V2_COLS,
+    CUTOFF_L2_FEATURE_COLS,
+    DECISION_CUTOFFS_NS_V2,
+    SECOND_NS,
+    exit_decision_ns_v2,
+)
+from research.t0_wave3_synth import (
+    BENCHMARK_IC_500,
+    BENCHMARK_IF_300,
+    BENCHMARK_IM_1000_2000,
+    BOOK_JSON_GROUPS_EXPECTED,
+    CUSTOM_BASKET_SLICE,
+    MANDATORY_UNIVERSE_SLICES,
+    PRICE_BUCKET_LABELS,
+    REQUIRED_COND_STATE_KEYS,
+    SIGNAL_STREAM_V11_COLUMNS,
+    WARMUP_CUTOFF_DATE,
+    CausalRollingStandardizer,
+    ConfirmedWakeupModel,
+    FeaturePluginRegistry,
+    Grid18Model,
+    LegacyV2FlatTakerCostModel,
+    MarketDriftHead,
+    RidgeBaselineModel,
+    SplitRegimeSynthPipeline,
+    TrackBConditionalCostAdapter,
+    U4NetBetaPairCandidate,
+    admit_features_mature_fold,
+    assert_phase1_warmup_label_firewall,
+    attribute_seven_universe_slices,
+    build_default_feature_registry,
+    build_signal_stream_v11_table,
+    compute_lot_reject_telemetry,
+    compute_symmetric_gross_edge_lcb,
+    estimate_rolling_horizon_beta_h,
+    evaluate_conditional_cost,
+    export_signal_stream_v11_parquet,
+    filter_confirmed_wakeups,
+    map_slice_to_book_json_group,
+    read_signal_stream_v11_parquet,
+    resolve_matched_benchmark,
+    select_causal_custom_vol_depth_basket,
+    select_u4_paired_with_net_beta_drift,
+    size_sliced_t0_order,
+    validate_signal_stream_v11,
+    verify_wave3_frozen_contracts,
+)
+import scripts.run_t0_wave3_synth as w3_cli
+
+RUNTIME_ROOT = Path("E:/MG/_TaskRuntime/sirui/active/t0-fp-20261222")
+REAL_CONTRACTS_PATH = RUNTIME_ROOT / "wave3_specs" / "wave3_four_track_contracts.json"
+REAL_BOOK_JSON_PATH = RUNTIME_ROOT / "stage0-wenjie-doris" / "book.json"
+
+
+def _warmup_days(n_days: int, *, end: str = WARMUP_CUTOFF_DATE) -> list[str]:
+    cur = dt.date.fromisoformat(end)
+    out: list[str] = []
+    while len(out) < n_days:
+        if cur.weekday() < 5:
+            out.append(cur.isoformat())
+        cur -= dt.timedelta(days=1)
+    out.reverse()
+    return out
+
+
+# =============================================================================
+# 1. 冻结四文件 SHA-256、AST 零裸读 Parquet 与 v1.1 契约静态核验
+# =============================================================================
+
+def test_01_frozen_sha256_zero_ast_raw_parquet_and_wave3_contract() -> None:
+    assert eval_kernel_sha256() == EXPECTED_V2_KERNEL_SHA256
+    assert file_sha256(Path(dev_catalog.__file__).resolve()) == EXPECTED_V2_DEV_CATALOG_SHA256
+    assert file_sha256(Path(wave_spec_schema.__file__).resolve()) == EXPECTED_V2_WAVE_SPEC_SHA256
+    assert file_sha256(REAL_BOOK_JSON_PATH) == EXPECTED_BOOK_SHA256
+
+    w3_dir = Path(__file__).resolve().parent.parent
+    cli_path = Path(w3_cli.__file__).resolve()
+    assert scan_ast_raw_parquet_violations(w3_dir) == []
+    assert scan_source_for_raw_parquet_violations(cli_path.read_text(encoding="utf-8"), rel_path=cli_path.name) == []
+
+    doc, summary = verify_wave3_frozen_contracts(
+        REAL_CONTRACTS_PATH, REAL_BOOK_JSON_PATH, extra_ast_scan_paths=(cli_path,),
+    )
+    assert doc["schema"] == "t0fp.wave3.four_track_contracts.v1.1"
+    assert summary["ast_raw_parquet_violations"] == 0
+    assert summary["frozen_book_json_sha256"] == EXPECTED_BOOK_SHA256
+    assert_zero_security_codes(summary)
+
+
+# =============================================================================
+# 2. P7 预热期标签硬防火墙（严锁 <= 2024-06-28）
+# =============================================================================
+
+def test_02_phase1_warmup_label_firewall_blocks_oof_dates() -> None:
+    ok_days = _warmup_days(15)
+    audit = assert_phase1_warmup_label_firewall(ok_days)
+    assert audit["max_label_date"] <= WARMUP_CUTOFF_DATE
+    assert audit["oof_label_days_touched"] == 0
+    assert len(audit["warmup_dates_sha256"]) == 64
+
+    with pytest.raises(CausalLeakageError):
+        assert_phase1_warmup_label_firewall([*ok_days, "2024-07-01"])
+
+    # 流水线默认 phase1_warmup_only=True 必须拦截 OOF 日期
+    rng = np.random.default_rng(1)
+    pipe = SplitRegimeSynthPipeline(phase1_warmup_only=True)
+    with pytest.raises(CausalLeakageError):
+        pipe.fit_predict_expanding_folds(
+            X=rng.normal(size=(10, 3)),
+            y_resid_bp=rng.normal(size=10),
+            feature_names=["snap_l10_imb", "snap_spread_bp", "l2_pre60s_parent_order_net_buy_ratio"],
+            dates=["2024-06-28"] * 9 + ["2024-07-01"],
+            day_idx=np.arange(10),
+            maturity_day_idx=np.arange(10),
+            trigger_kind=np.zeros(10, dtype=np.uint8),
+            confirmed_wakeup_mask=np.zeros(10, dtype=bool),
+            fold_first_day_indices=[5],
+        )
+
+
+# =============================================================================
+# 3. Grid18Model 与 ConfirmedWakeupModel 物理列隔离 + 无方向裸成交额唤醒废弃
+# =============================================================================
+
+def test_03_physical_column_isolation_grid18_vs_confirmed_wakeup() -> None:
+    reg = build_default_feature_registry()
+    all_cols = list(BASE_SNAPSHOT_V2_COLS[:5]) + list(CUTOFF_L2_FEATURE_COLS) + ["snap_flow_signed_15s", "l2_pre60s_custom_w3"]
+    grid_cols = reg.select_columns_for_regime(all_cols, "grid18")
+    wake_cols = reg.select_columns_for_regime(all_cols, "confirmed_wakeup")
+    assert all(c in grid_cols for c in CUTOFF_L2_FEATURE_COLS)
+    assert "l2_pre60s_custom_w3" in grid_cols
+    assert not any(c.startswith("l2_pre60s_") for c in wake_cols)
+
+    # 确认唤醒过滤：废弃反号/无方向裸冲击，仅放行同向+有深度
+    tk = np.array([0, 1, 1, 1], dtype=np.uint8)
+    ok_mask = np.ones(4, dtype=bool)
+    sp = np.full(4, 10.0)
+    cap = np.full(4, 35.0)
+    l10 = np.array([0.0, 0.50, -0.50, 0.50])
+    f15 = np.array([0.0, 0.40, -0.40, -0.30])  # row 3 反号必拒
+    sb = np.full(4, 0.25)
+    ss = np.full(4, 0.25)
+    conf, _, _, stats = filter_confirmed_wakeups(
+        trigger_kind=tk, base_valid_mask=ok_mask, spread_bp=sp, max_spread_cap=cap,
+        snap_l10_imb=l10, snap_flow_signed_15s=f15,
+        snap_book_slope_buy=sb, snap_book_slope_sell=ss,
+        dist_to_limit_up_bp=np.full(4, 500.0), dist_to_limit_down_bp=np.full(4, 500.0),
+        ex_ante_entry_sweep_buy_bp=np.full(4, 2.0), ex_ante_entry_sweep_sell_bp=np.full(4, 2.0),
+        prior_liq_rmb=np.full(4, 100_000.0), min_prior_liq_rmb=40_000.0,
+    )
+    assert conf.tolist() == [False, True, True, False]
+    assert stats["dropped_unconfirmed_wakeup_count"] == 1
+
+    # ConfirmedWakeupModel 显式传入 l2_pre60s_* 必须报错；正常训练后 Booster 列完全不含 L2
+    rng = np.random.default_rng(7)
+    n = 160
+    X = rng.normal(size=(n, 4))
+    X[:, 2] = 999.0  # 即使塞入极值 L2 列，ConfirmedWakeup 也不得接触
+    y = 8.0 * X[:, 0] + rng.normal(0.0, 1.0, size=n)
+    fnames = ["snap_l10_imb", "snap_flow_signed_15s", "l2_pre60s_parent_order_net_buy_ratio", "l2_pre60s_active_sweep_minus_passive_asym"]
+    d_idx = np.repeat(np.arange(16), 10)
+    wake_m = ConfirmedWakeupModel(registry=reg, purge_days=1, num_boost_round=25)
+    with pytest.raises(ValueError):
+        wake_m.fit(
+            X, y, fnames,
+            trigger_kind=np.ones(n, dtype=np.uint8),
+            day_idx=d_idx, maturity_day_idx=d_idx, first_day_k=20,
+            force_features=["snap_l10_imb", "l2_pre60s_parent_order_net_buy_ratio"],
+        )
+    st_w = wake_m.fit(
+        X, y, fnames,
+        trigger_kind=np.ones(n, dtype=np.uint8),
+        day_idx=d_idx, maturity_day_idx=d_idx, first_day_k=20,
+    )
+    assert not any(c.startswith("l2_pre60s_") for c in st_w.admitted_cols)
+    assert st_w.fold_audit["dropped_cutoff_l2_count"] == 2
+
+    # 篡改测试集中 L2 列数值，ConfirmedWakeup 预测逐位不变（误差 == 0.0）
+    X_te1 = rng.normal(size=(20, 4))
+    X_te2 = X_te1.copy()
+    X_te2[:, 2:] = -1e7
+    p1, l1 = wake_m.predict(X_te1, fnames, trigger_kind=np.ones(20, dtype=np.uint8))
+    p2, l2 = wake_m.predict(X_te2, fnames, trigger_kind=np.ones(20, dtype=np.uint8))
+    assert np.array_equal(p1, p2) and np.array_equal(l1, l2)
+
+    # Grid18Model 拒绝唤醒行，ConfirmedWakeupModel 拒绝网格行
+    grid_m = Grid18Model(registry=reg, purge_days=1, num_boost_round=20)
+    with pytest.raises(ValueError):
+        grid_m.fit(X, y, fnames, trigger_kind=np.ones(n, dtype=np.uint8), day_idx=d_idx, maturity_day_idx=d_idx, first_day_k=20)
+    with pytest.raises(ValueError):
+        wake_m.fit(X, y, fnames, trigger_kind=np.zeros(n, dtype=np.uint8), day_idx=d_idx, maturity_day_idx=d_idx, first_day_k=20)
+
+
+# =============================================================================
+# 4. 异步唤醒零同桶/当日截面标准化泄漏测试
+# =============================================================================
+
+def test_04_async_wakeup_standardization_zero_same_bucket_or_sameday_leakage() -> None:
+    rng = np.random.default_rng(13)
+    X_tr = rng.normal(loc=2.0, scale=3.0, size=(200, 3))
+    d_tr = np.repeat(np.arange(10), 20)
+    std = CausalRollingStandardizer().fit(
+        X_tr, ["f1", "f2", "f3"],
+        day_idx=d_tr, maturity_day_idx=d_tr, first_day_k=12, purge_days=1,
+    )
+    # 篡改训练边界违约必抛 CausalLeakageError
+    with pytest.raises(CausalLeakageError):
+        CausalRollingStandardizer().fit(
+            X_tr, ["f1", "f2", "f3"],
+            day_idx=d_tr, maturity_day_idx=np.full(200, 11), first_day_k=12, purge_days=1,
+        )
+
+    # 同一天异步唤醒批次：极端污染同桶/当日其他行后，目标行 row 0 标准化结果逐位不变
+    X_wake_a = np.array([
+        [2.5, -1.0, 4.0],
+        [3.0, 0.5, 1.0],
+        [1.5, 2.0, 0.5],
+        [4.0, -3.0, 2.0],
+    ])
+    X_wake_b = X_wake_a.copy()
+    X_wake_b[1:] = 1e6
+    z_a = std.transform(X_wake_a, ["f1", "f2", "f3"])
+    z_b = std.transform(X_wake_b, ["f1", "f2", "f3"])
+    assert z_a[0].tobytes() == z_b[0].tobytes()
+    # 单行独立调用与批量调用亦逐位相等
+    z_single = std.transform(X_wake_a[:1], ["f1", "f2", "f3"])
+    assert z_a[0].tobytes() == z_single[0].tobytes()
+
+
+# =============================================================================
+# 5. 成熟历史 purge、|corr|<0.70 族内去重与物理列切片零孤立树
+# =============================================================================
+
+def test_05_mature_history_purge_and_within_family_corr_dedup_and_column_slicing() -> None:
+    rng = np.random.default_rng(21)
+    n_days = 20
+    rows_per_day = 25
+    n = n_days * rows_per_day
+    d_idx = np.repeat(np.arange(n_days), rows_per_day)
+    m_idx = d_idx.copy()
+
+    # 同族高相关两列 (corr > 0.99) + 1 个纯噪声列 + 1 个正交信号列
+    s1 = rng.normal(size=n)
+    s1_dup = s1 + rng.normal(0.0, 0.05, size=n)
+    s2 = rng.normal(size=n)
+    noise = rng.normal(size=n)
+    X = np.column_stack([s1, s1_dup, s2, noise])
+    y = 10.0 * s1 + 8.0 * s2 + rng.normal(0.0, 1.0, size=n)
+    fnames = ["snap_l10_imb", "snap_l5_imb", "snap_flow_signed_15s", "ret_15m_bp"]
+    reg = build_default_feature_registry()
+
+    # 未成熟样本越过 first_day_k - purge 必拦截
+    m_bad = m_idx.copy()
+    m_bad[-1] = 19
+    with pytest.raises(CausalLeakageError):
+        admit_features_mature_fold(
+            X=X, y=y, feature_names=fnames, day_idx=d_idx, maturity_day_idx=m_bad,
+            first_day_k=20, registry=reg, purge_days=1,
+        )
+
+    adm_idx, adm_names, audit = admit_features_mature_fold(
+        X=X, y=y, feature_names=fnames, day_idx=d_idx, maturity_day_idx=m_idx,
+        first_day_k=21, registry=reg, purge_days=1, max_family_corr=0.70,
+    )
+    assert audit["max_within_family_abs_corr"] < 0.70
+    assert audit["dedup_dropped_count"] >= 1
+    # 同族 snap_l10_imb 与 snap_l5_imb 至多保留其一
+    assert not (("snap_l10_imb" in adm_names) and ("snap_l5_imb" in adm_names))
+    assert "snap_flow_signed_15s" in adm_names
+
+    # LightGBM 物理列切片断言：booster.num_feature() == len(admitted_cols)
+    model = Grid18Model(registry=reg, purge_days=1, num_boost_round=40)
+    st = model.fit(
+        X, y, fnames,
+        trigger_kind=np.zeros(n, dtype=np.uint8),
+        day_idx=d_idx, maturity_day_idx=m_idx, first_day_k=21,
+    )
+    assert st.booster.num_feature() == len(st.admitted_cols)
+    assert st.fold_audit["booster_num_feature"] == len(st.admitted_cols)
+    assert len(st.admitted_cols) < len(fnames)
+
+
+# =============================================================================
+# 6. 非线性交互信号：LightGBM 严格显著优于线性 Ridge 基线
+# =============================================================================
+
+def test_06_nonlinear_interaction_lgbm_outperforms_ridge() -> None:
+    rng = np.random.default_rng(2026)
+    n_days = 32
+    rows_per_day = 40
+    n = n_days * rows_per_day
+    d_idx = np.repeat(np.arange(n_days), rows_per_day)
+    x1 = rng.normal(size=n)
+    x2 = rng.normal(size=n)
+    x3 = rng.normal(size=n)
+    # 纯非线性交互信号（对 x1, x2 的边际线性相关均为 ~0）
+    y = 20.0 * np.sign(x1) * np.sign(x2) * (np.abs(x1) * np.abs(x2) > 0.2).astype(float) + rng.normal(0.0, 2.0, size=n)
+    X = np.column_stack([x1, x2, x3])
+    fnames = ["snap_l10_imb", "snap_flow_signed_15s", "ret_1m_bp"]
+
+    tr = d_idx < 23
+    te = d_idx >= 24
+    ridge = RidgeBaselineModel(alpha=1.0, purge_days=1).fit(
+        X[tr], y[tr], fnames, day_idx=d_idx[tr], maturity_day_idx=d_idx[tr], first_day_k=24,
+    )
+    p_ridge = ridge.predict(X[te], fnames)
+
+    lgbm_m = Grid18Model(
+        purge_days=1, num_boost_round=120, num_leaves=15, max_depth=4, learning_rate=0.06,
+    )
+    st = lgbm_m.fit(
+        X[tr], y[tr], fnames,
+        trigger_kind=np.zeros(int(np.sum(tr)), dtype=np.uint8),
+        day_idx=d_idx[tr], maturity_day_idx=d_idx[tr], first_day_k=24,
+    )
+    p_lgbm, p_lgbm_lcb = lgbm_m.predict(
+        X[te], fnames, trigger_kind=np.zeros(int(np.sum(te)), dtype=np.uint8),
+    )
+
+    mse_ridge = float(np.mean((y[te] - p_ridge) ** 2))
+    mse_lgbm = float(np.mean((y[te] - p_lgbm) ** 2))
+    assert "snap_l10_imb" in st.admitted_cols and "snap_flow_signed_15s" in st.admitted_cols
+    assert mse_lgbm < mse_ridge * 0.45, f"LightGBM MSE {mse_lgbm:.2f} 未显著优于 Ridge {mse_ridge:.2f}"
+    assert np.all(p_lgbm_lcb <= p_lgbm + 1e-12)
+
+
+# =============================================================================
+# 7. P2 同期限 beta_h：基准映射、滚动 [T-20, T-1] 因果估计与轨 A 覆盖
+# =============================================================================
+
+def test_07_horizon_matched_beta_h_causal_rolling_and_track_a_override() -> None:
+    assert resolve_matched_benchmark("CSI300") == BENCHMARK_IF_300
+    assert resolve_matched_benchmark("CSI500") == BENCHMARK_IC_500
+    assert resolve_matched_benchmark("CSI1000") == BENCHMARK_IM_1000_2000
+    assert resolve_matched_benchmark("CSI2000") == BENCHMARK_IM_1000_2000
+    assert resolve_matched_benchmark("NON_INDEX_LIQUID") == BENCHMARK_IM_1000_2000
+
+    rng = np.random.default_rng(31)
+    n_days = 25
+    n_codes = 2
+    d_idx = np.repeat(np.arange(n_days), n_codes)
+    c_idx = np.tile(np.arange(n_codes), n_days)
+    true_b = np.array([0.6, 1.8])
+    rb = rng.normal(0.0, 20.0, size=n_days)
+    bench_r = np.repeat(rb, n_codes)
+    stock_r = true_b[c_idx] * bench_r + rng.normal(0.0, 2.0, size=len(d_idx))
+
+    # 污染最后一天 T=24 的收益，验证当日估计 beta_h 不受 T 日污染（严格 <= T-1）
+    stock_r_poll = stock_r.copy()
+    stock_r_poll[d_idx == 24] = -99999.0
+    bh_a, used_a = estimate_rolling_horizon_beta_h(
+        day_idx=d_idx, maturity_day_idx=d_idx, code_id=c_idx,
+        stock_ret_h_bp=stock_r, bench_ret_h_bp=bench_r,
+        n_days=n_days, n_codes=n_codes, lookback_days=20, shrinkage_obs=2.0,
+    )
+    bh_b, _ = estimate_rolling_horizon_beta_h(
+        day_idx=d_idx, maturity_day_idx=d_idx, code_id=c_idx,
+        stock_ret_h_bp=stock_r_poll, bench_ret_h_bp=bench_r,
+        n_days=n_days, n_codes=n_codes, lookback_days=20, shrinkage_obs=2.0,
+    )
+    assert np.all(used_a == False)
+    assert np.array_equal(bh_a[d_idx == 24], bh_b[d_idx == 24])
+    assert abs(bh_a[(d_idx == 24) & (c_idx == 0)][0] - 0.6) < 0.25
+    assert abs(bh_a[(d_idx == 24) & (c_idx == 1)][0] - 1.8) < 0.25
+
+    # 提供轨 A 导出列时优先采用轨 A 值
+    ta_col = np.full(len(d_idx), np.nan)
+    ta_col[-1] = 2.25
+    bh_ta, used_ta = estimate_rolling_horizon_beta_h(
+        day_idx=d_idx, maturity_day_idx=d_idx, code_id=c_idx,
+        stock_ret_h_bp=stock_r, bench_ret_h_bp=bench_r,
+        n_days=n_days, n_codes=n_codes, track_a_beta_h=ta_col,
+    )
+    assert bool(used_ta[-1]) is True and abs(bh_ta[-1] - 2.25) < 1e-12
+
+
+# =============================================================================
+# 8. 大盘/ETF(+5s) 漂移头因果时戳与 1-tick 投毒检查
+# =============================================================================
+
+def test_08_market_drift_head_plus5s_causality_and_1tick_poison_check() -> None:
+    rng = np.random.default_rng(41)
+    n = 120
+    d_idx = np.repeat(np.arange(12), 10)
+    mkt_X = rng.normal(size=(n, 2))
+    mkt_y = 6.0 * mkt_X[:, 0] + rng.normal(0.0, 2.0, size=n)
+    bm = np.array([BENCHMARK_IF_300] * n, dtype=object)
+    dec = np.full(n, DECISION_CUTOFFS_NS_V2[1], dtype=np.int64)
+    av_ok = dec - SECOND_NS
+    av_bad = dec.copy()
+    av_bad[0] = dec[0] + 1  # 晚于决策时点 1ns 必须拦截
+
+    head = MarketDriftHead(purge_days=1)
+    with pytest.raises(CausalLeakageError):
+        head.fit(
+            mkt_X=mkt_X, mkt_ret_h_bp=mkt_y, benchmark_id=bm,
+            day_idx=d_idx, maturity_day_idx=d_idx, first_day_k=15,
+            mkt_feat_avail_ns=av_bad, decision_at_ns=dec,
+        )
+    head.fit(
+        mkt_X=mkt_X, mkt_ret_h_bp=mkt_y, benchmark_id=bm,
+        day_idx=d_idx, maturity_day_idx=d_idx, first_day_k=15,
+        mkt_feat_avail_ns=av_ok, decision_at_ns=dec,
+    )
+    pred = head.predict(
+        mkt_X=mkt_X[:5], benchmark_id=bm[:5], mkt_feat_avail_ns=av_ok[:5], decision_at_ns=dec[:5],
+    )
+    assert np.all(pred.mkt_drift_lcb_bp <= pred.mkt_drift_bp)
+    assert np.all(pred.mkt_drift_bp <= pred.mkt_drift_ucb_bp)
+
+    # 通过冻结 assert_causal_invariance 检验（含内置 1-tick 未来投毒负控）
+    ts_stream = np.array([DECISION_CUTOFFS_NS_V2[1] - 5 * SECOND_NS, DECISION_CUTOFFS_NS_V2[1], DECISION_CUTOFFS_NS_V2[1] + 5 * SECOND_NS], dtype=np.int64)
+    m_data = {"available_at_ns": ts_stream, "f0": np.array([1.2, 0.4, 9.9]), "f1": np.array([-0.5, 0.1, -9.9])}
+
+    def _causal_pred(data: dict[str, np.ndarray], cut_ns: int) -> np.ndarray:
+        mask = data["available_at_ns"] <= cut_ns
+        last_i = int(np.flatnonzero(mask)[-1])
+        x_row = np.array([[data["f0"][last_i], data["f1"][last_i]]])
+        out = head.predict(
+            mkt_X=x_row, benchmark_id=[BENCHMARK_IF_300],
+            mkt_feat_avail_ns=np.array([data["available_at_ns"][last_i]]),
+            decision_at_ns=np.array([cut_ns]),
+        )
+        return out.mkt_drift_bp
+
+    proof = assert_causal_invariance(_causal_pred, m_data, int(DECISION_CUTOFFS_NS_V2[1]), value_cols=["f0", "f1"])
+    assert proof["passed"] is True and proof["poison_1tick_negative_control_caught"] is True
+
+
+# =============================================================================
+# 9. 双侧带符号对称净 Beta 漂移头：拦截逼空裸卖且中性市场不造成买侧笔数膨胀
+# =============================================================================
+
+def test_09_symmetric_two_sided_drift_head_blocks_squeeze_shorts_without_buy_inflation() -> None:
+    # (A) 逼空行情：drift=+25bp, lcb=+15bp, ucb=+35bp；同样 residual=+18bp, cost=8bp
+    resid = np.array([18.0, 18.0])
+    bh = np.array([1.2, 1.2])
+    g_squeeze = compute_symmetric_gross_edge_lcb(
+        resid_edge_lcb_bp=resid, beta_h=bh,
+        mkt_drift_lcb_bp=np.array([15.0, 15.0]),
+        mkt_drift_ucb_bp=np.array([35.0, 35.0]),
+        side=["buy", "sell"],
+    )
+    # 卖先腿被重罚至 18 - 1.2*35 = -24bp（强拦截逼空裸卖）
+    assert g_squeeze[1] < 0.0 and abs(g_squeeze[1] - (18.0 - 1.2 * 35.0)) < 1e-12
+    assert abs(g_squeeze[0] - (18.0 + 1.2 * 15.0)) < 1e-12
+
+    # (B) 急跌行情：drift=-25bp, lcb=-35bp, ucb=-15bp（对称拦截接飞刀裸买）
+    g_crash = compute_symmetric_gross_edge_lcb(
+        resid_edge_lcb_bp=resid, beta_h=bh,
+        mkt_drift_lcb_bp=np.array([-35.0, -35.0]),
+        mkt_drift_ucb_bp=np.array([-15.0, -15.0]),
+        side=["buy", "sell"],
+    )
+    assert g_crash[0] < 0.0 and abs(g_crash[0] - (18.0 + 1.2 * (-35.0))) < 1e-12
+    assert abs(g_crash[1] - (18.0 - 1.2 * (-15.0))) < 1e-12
+
+    # (C) 中性不确定市场：100 条对称残差信号，lcb=-10bp, ucb=+10bp -> 买/卖入场笔数完全 1:1 零膨胀！
+    rng = np.random.default_rng(51)
+    r_sym = np.abs(rng.normal(22.0, 8.0, size=100))
+    bh_sym = rng.uniform(0.7, 1.5, size=100)
+    gb = compute_symmetric_gross_edge_lcb(
+        resid_edge_lcb_bp=r_sym, beta_h=bh_sym,
+        mkt_drift_lcb_bp=np.full(100, -10.0), mkt_drift_ucb_bp=np.full(100, 10.0),
+        side=["buy"] * 100,
+    )
+    gs = compute_symmetric_gross_edge_lcb(
+        resid_edge_lcb_bp=r_sym, beta_h=bh_sym,
+        mkt_drift_lcb_bp=np.full(100, -10.0), mkt_drift_ucb_bp=np.full(100, 10.0),
+        side=["sell"] * 100,
+    )
+    assert np.allclose(gb, gs)
+    assert int(np.sum(gb > 8.0)) == int(np.sum(gs > 8.0))
+
+
+# =============================================================================
+# 10. U4 同刻配对：仅罚未配平残余净 Beta 名义敞口（绝不重复扣减已对冲敞口）
+# =============================================================================
+
+def test_10_u4_pairing_penalizes_only_unpaired_net_beta_residual() -> None:
+    t_dec = DECISION_CUTOFFS_NS_V2[1]
+    # 场景 1：完全配平（买 100k*1.0 = 100k Beta，卖 100k*1.0 = 100k Beta），即使大盘极端波动也零漂移扣减！
+    c_bal = [
+        U4NetBetaPairCandidate(
+            row_idx=0, date="2024-06-28", decision_at_ns=t_dec, code="000001",
+            benchmark_id=BENCHMARK_IM_1000_2000, side="buy", order_rmb=100_000.0, beta_h=1.0,
+            resid_edge_lcb_bp=15.0, cost_ucb_bp=10.0,
+            mkt_drift_bp=0.0, mkt_drift_lcb_bp=-50.0, mkt_drift_ucb_bp=50.0,
+        ),
+        U4NetBetaPairCandidate(
+            row_idx=1, date="2024-06-28", decision_at_ns=t_dec, code="000002",
+            benchmark_id=BENCHMARK_IM_1000_2000, side="sell", order_rmb=100_000.0, beta_h=1.0,
+            resid_edge_lcb_bp=15.0, cost_ucb_bp=10.0,
+            mkt_drift_bp=0.0, mkt_drift_lcb_bp=-50.0, mkt_drift_ucb_bp=50.0,
+        ),
+    ]
+    sel1, g1, n1, aud1 = select_u4_paired_with_net_beta_drift(c_bal)
+    assert sel1 == [0, 1]
+    assert aud1["unpaired_net_beta_notional_rmb"] == 0.0
+    assert aud1["residual_drift_rmb"] == 0.0
+    assert abs(n1[0] - 5.0) < 1e-12 and abs(n1[1] - 5.0) < 1e-12
+    assert aud1["conservation_err_rmb"] < 1e-9
+
+    # 场景 2：部分配平（买 120k*1.0=120k Beta，卖 100k*1.0=100k Beta -> 残余净多 +20k Beta）
+    c_part = [
+        U4NetBetaPairCandidate(
+            row_idx=0, date="2024-06-28", decision_at_ns=t_dec, code="000001",
+            benchmark_id=BENCHMARK_IM_1000_2000, side="buy", order_rmb=120_000.0, beta_h=1.0,
+            resid_edge_lcb_bp=20.0, cost_ucb_bp=10.0,
+            mkt_drift_bp=-10.0, mkt_drift_lcb_bp=-30.0, mkt_drift_ucb_bp=10.0,
+        ),
+        U4NetBetaPairCandidate(
+            row_idx=1, date="2024-06-28", decision_at_ns=t_dec, code="000002",
+            benchmark_id=BENCHMARK_IM_1000_2000, side="sell", order_rmb=100_000.0, beta_h=1.0,
+            resid_edge_lcb_bp=20.0, cost_ucb_bp=10.0,
+            mkt_drift_bp=-10.0, mkt_drift_lcb_bp=-30.0, mkt_drift_ucb_bp=10.0,
+        ),
+    ]
+    sel2, g2, n2, aud2 = select_u4_paired_with_net_beta_drift(c_part, beta_imbalance_tol_ratio=0.20)
+    assert sel2 == [0, 1]
+    assert abs(aud2["matched_hedged_beta_notional_rmb"] - 100_000.0) < 1e-9
+    assert abs(aud2["unpaired_net_beta_notional_rmb"] - 20_000.0) < 1e-9
+    # 仅残余 20k * (-30bp) = -60 RMB 被扣减，绝不扣减已对冲 100k！
+    assert abs(aud2["residual_drift_rmb"] - (-60.0)) < 1e-9
+    assert abs(aud2["portfolio_net_lcb_rmb"] - (220.0 - 60.0)) < 1e-9
+    assert abs(n2[1] - 10.0) < 1e-12
+    assert aud2["conservation_err_rmb"] < 1e-9
+
+
+# =============================================================================
+# 11. P1 联合条件成本接口：直接消费轨 B 联合 ucb，禁止无条件拼装，兼容 book.json 20 组
+# =============================================================================
+
+def test_11_p1_cost_model_interface_direct_joint_ucb_no_naive_recombination() -> None:
+    class _MockTrackBConditionalModel:
+        def estimate(self, *, market, board, pool_slice, slot_idx, side, order_rmb, pre_mid, spread_bp, l2_depth_rmb, horizon, cond_state):
+            # 刻意让联合成本 ucb 远高于用无条件 p_bar=0.8 与 k_sweep=5 拼装出的朴素值
+            if cond_state["pred_drift_bp"] < -15.0:
+                return {
+                    "entry_cost_bp": 5.0,
+                    "exit_expected_cost_bp": 22.0,
+                    "exit_cost_lcb_bp": 15.0,
+                    "exit_cost_ucb_bp": 32.0,
+                    "exit_maker_fill_prob": 0.80,
+                    "nofill_adverse_drift_bp": 25.0,
+                    "early_fill_opportunity_bp": 1.0,
+                    "recommended_exit_mode": "taker_immediate",
+                    "total_roundtrip_cost_bp": 33.8,
+                    "total_roundtrip_cost_ucb_bp": 43.8,
+                    "lot_rejected": False,
+                }
+            return {
+                "entry_cost_bp": 4.0,
+                "exit_expected_cost_bp": 3.0,
+                "exit_cost_lcb_bp": 1.0,
+                "exit_cost_ucb_bp": 5.0,
+                "exit_maker_fill_prob": 0.80,
+                "nofill_adverse_drift_bp": 1.0,
+                "early_fill_opportunity_bp": 0.5,
+                "recommended_exit_mode": "maker_then_sweep",
+                "total_roundtrip_cost_bp": 13.8,
+                "total_roundtrip_cost_ucb_bp": 15.8,
+                "lot_rejected": False,
+            }
+
+    adapter = TrackBConditionalCostAdapter(_MockTrackBConditionalModel())
+    bad_cs = {"pred_drift_bp": -20.0, "queue_ahead_ratio": 0.6, "ofi_60s": -0.5, "spread_ticks": 1.0}
+    res_adv = evaluate_conditional_cost(
+        adapter, market="XSHE", board="300", pool_slice="CSI2000", slot_idx=1,
+        side="buy", order_rmb=30_000.0, pre_mid=25.0, spread_bp=8.0,
+        l2_depth_rmb=200_000.0, horizon="5m", cond_state=bad_cs,
+        cond_state_avail_ns=100, decision_at_ns=100,
+    )
+    assert res_adv["cost_est_bp"] == 33.8
+    assert res_adv["cost_ucb_bp"] == 43.8
+    assert res_adv["exec_mode"] == "taker_immediate"
+    assert res_adv["nofill_adverse_drift_bp"] == 25.0
+
+    # 缺少 cond_state 键或时间越界必须报错
+    with pytest.raises(ValueError):
+        evaluate_conditional_cost(
+            adapter, market="XSHE", board="300", pool_slice="CSI2000", slot_idx=1,
+            side="buy", order_rmb=30_000.0, pre_mid=25.0, spread_bp=8.0,
+            l2_depth_rmb=200_000.0, horizon="5m", cond_state={"pred_drift_bp": 0.0},
+        )
+    with pytest.raises(CausalLeakageError):
+        evaluate_conditional_cost(
+            adapter, market="XSHE", board="300", pool_slice="CSI2000", slot_idx=1,
+            side="buy", order_rmb=30_000.0, pre_mid=25.0, spread_bp=8.0,
+            l2_depth_rmb=200_000.0, horizon="5m", cond_state=bad_cs,
+            cond_state_avail_ns=101, decision_at_ns=100,
+        )
+
+    # 验证兼容冻结 book.json 20 组与 20k/30k 单调插值
+    legacy = LegacyV2FlatTakerCostModel.from_book_json_path(REAL_BOOK_JSON_PATH)
+    assert legacy.group_count == BOOK_JSON_GROUPS_EXPECTED
+    g_key = map_slice_to_book_json_group("XSHE", "300", "CSI2000")
+    assert g_key == "XSHE.chinext.csi2000"
+    i20 = legacy.interpolate_one_way_impact_bp(group_key=g_key, side="buy", bin_idx=10, order_rmb=20_000.0, pre_mid=20.0, spread_bp=4.0)
+    i30 = legacy.interpolate_one_way_impact_bp(group_key=g_key, side="buy", bin_idx=10, order_rmb=30_000.0, pre_mid=20.0, spread_bp=4.0)
+    i50 = legacy.interpolate_one_way_impact_bp(group_key=g_key, side="buy", bin_idx=10, order_rmb=50_000.0, pre_mid=20.0, spread_bp=4.0)
+    assert i20 <= i30 <= i50
+
+
+# =============================================================================
+# 12. P6 分档拆单（含 0.25*depth 上限与 10k/20k 下限）与 5 股价桶整手拒单监控
+# =============================================================================
+
+def test_12_sliced_ticket_sizing_and_lot_reject_telemetry() -> None:
+    # 70 元股，目标 25k：legacy 20k 下限只够 300 股(21k)OK；若目标 20k 仅够 200 股(14k)则 legacy 拒单，sliced_20k_30k(10k)放行！
+    sh_leg, n_leg, rej_leg, _ = size_sliced_t0_order(
+        board="00", side="buy", ref_price=70.0, target_ticket_rmb=20_000.0,
+        prior_20d_3m_turnover_med_rmb=5_000_000.0, pre_opp_l2_depth_rmb=500_000.0,
+        inv_cap_rmb=500_000.0, mode="legacy_100k_parity",
+    )
+    sh_slc, n_slc, rej_slc, _ = size_sliced_t0_order(
+        board="00", side="buy", ref_price=70.0, target_ticket_rmb=20_000.0,
+        prior_20d_3m_turnover_med_rmb=5_000_000.0, pre_opp_l2_depth_rmb=500_000.0,
+        inv_cap_rmb=500_000.0, mode="sliced_20k_30k",
+    )
+    assert rej_leg is True and sh_leg == 0
+    assert rej_slc is False and sh_slc == 200 and abs(n_slc - 14_000.0) < 1e-9
+
+    # 盘口深度封顶 0.25 * 60_000 = 15_000 RMB
+    sh_dp, n_dp, rej_dp, _ = size_sliced_t0_order(
+        board="00", side="buy", ref_price=10.0, target_ticket_rmb=50_000.0,
+        prior_20d_3m_turnover_med_rmb=5_000_000.0, pre_opp_l2_depth_rmb=60_000.0,
+        inv_cap_rmb=500_000.0, mode="sliced_20k_30k",
+    )
+    assert rej_dp is False and sh_dp == 1500 and abs(n_dp - 15_000.0) < 1e-9
+
+    tel = compute_lot_reject_telemetry(
+        pool_slices=["CSI2000", "CSI2000", "CSI300"],
+        ref_prices=[70.0, 75.0, 8.0],
+        lot_rejected=[True, False, False],
+    )
+    assert tel["CSI2000"]["50-100"]["total"] == 2
+    assert abs(tel["CSI2000"]["50-100"]["lot_reject_rate"] - 0.5) < 1e-12
+    assert tuple(tel["CSI300"].keys()) == PRICE_BUCKET_LABELS
+    assert_zero_security_codes(tel)
+
+
+# =============================================================================
+# 13. <= T-1 因果滚动自定义篮子零前视
+# =============================================================================
+
+def test_13_causal_custom_vol_depth_basket_zero_lookahead() -> None:
+    rng = np.random.default_rng(61)
+    vol = rng.uniform(20.0, 60.0, size=(25, 10))
+    dep = rng.uniform(50_000.0, 300_000.0, size=(25, 10))
+    mask_clean = select_causal_custom_vol_depth_basket(vol, dep, lookback_days=20, top_k=3)
+    assert not np.any(mask_clean[0])  # d=0 严禁前视
+
+    # 极端污染 T=24 当日波动率与深度，T=24 选出篮子必须逐位不变！
+    vol_poll = vol.copy()
+    dep_poll = dep.copy()
+    vol_poll[24] = np.linspace(1.0, 1e6, 10)
+    dep_poll[24] = np.linspace(1.0, 1e9, 10)
+    mask_poll = select_causal_custom_vol_depth_basket(vol_poll, dep_poll, lookback_days=20, top_k=3)
+    assert np.array_equal(mask_clean[24], mask_poll[24])
+    assert int(np.sum(mask_clean[24])) == 3
+
+
+# =============================================================================
+# 14. 7 大强制底仓切片零遗漏与零预过滤（保留 CSI2000 与 NON_INDEX_LIQUID）
+# =============================================================================
+
+def test_14_seven_universe_slices_complete_attribution_and_no_prefilter() -> None:
+    pools = ["CSI300", "CSI500", "CSI1000", "CSI2000", "NON_INDEX_LIQUID"]
+    net = np.array([10.0, -5.0, 12.0, 18.0, 14.0])
+    ord_r = np.array([30_000.0, 30_000.0, 30_000.0, 20_000.0, 20_000.0])
+    sides = ["buy", "sell", "buy", "sell", "buy"]
+    regimes = ["grid18", "grid18", "confirmed_wakeup", "grid18", "confirmed_wakeup"]
+    cb_mask = np.array([False, False, True, True, False])
+    attr = attribute_seven_universe_slices(
+        pool_slice=pools, net_edge_lcb_bp=net, suggested_order_rmb=ord_r,
+        side=sides, regime_source=regimes, custom_basket_mask=cb_mask,
+        dates=["2024-06-28"] * 5,
+    )
+    assert tuple(attr.keys()) == MANDATORY_UNIVERSE_SLICES
+    assert attr["CSI2000"]["entered_rows"] == 1
+    assert attr["NON_INDEX_LIQUID"]["entered_rows"] == 1
+    assert attr["CSI1800"]["candidate_rows"] == 3  # CSI300 + CSI500 + CSI1000
+    assert attr["CSI1800"]["entered_rows"] == 2
+    assert attr[CUSTOM_BASKET_SLICE]["entered_rows"] == 2
+    assert_zero_security_codes(attr)
+
+
+# =============================================================================
+# 15. 契约 v1.1 精确 26 列 standardized_signal_stream Arrow/Parquet 往返校验
+# =============================================================================
+
+def test_15_standardized_signal_stream_v11_exact_26_cols_parquet_roundtrip(tmp_path: Path) -> None:
+    expected_26 = (
+        "date", "decision_at_ns", "info_available_at_ns", "exit_at_ns", "horizon_tag",
+        "code", "market", "board", "pool_slice", "regime_source", "side",
+        "resid_edge_bp", "resid_edge_lcb_bp", "beta_h", "beta_20d_mkt",
+        "mkt_drift_bp", "mkt_drift_lcb_bp", "mkt_drift_ucb_bp",
+        "gross_edge_lcb_bp", "exec_mode", "cost_est_bp", "cost_ucb_bp",
+        "net_edge_lcb_bp", "prior_20d_3m_turnover_med_rmb",
+        "pre_opp_l2_depth_rmb", "suggested_order_rmb",
+    )
+    assert SIGNAL_STREAM_V11_COLUMNS == expected_26
+    assert len(SIGNAL_STREAM_V11_COLUMNS) == 26
+
+    t_dec = int(DECISION_CUTOFFS_NS_V2[1])
+    t_ex = int(exit_decision_ns_v2(t_dec, 1))
+    data = {
+        "date": ["2024-06-28", "2024-06-28"],
+        "decision_at_ns": [t_dec, t_dec],
+        "info_available_at_ns": [t_dec - SECOND_NS, t_dec - SECOND_NS],
+        "exit_at_ns": [t_ex, t_ex],
+        "horizon_tag": ["5m", "5m"],
+        "code": ["000001", "688001"],
+        "market": ["XSHE", "XSHG"],
+        "board": ["00", "688"],
+        "pool_slice": ["CSI300", "CSI1000"],
+        "regime_source": ["grid18", "confirmed_wakeup"],
+        "side": ["buy", "sell"],
+        "resid_edge_bp": [25.0, 22.0],
+        "resid_edge_lcb_bp": [18.0, 16.0],
+        "beta_h": [1.05, 1.35],
+        "beta_20d_mkt": [1.02, 1.30],
+        "mkt_drift_bp": [2.0, -3.0],
+        "mkt_drift_lcb_bp": [-4.0, -9.0],
+        "mkt_drift_ucb_bp": [8.0, 3.0],
+        "gross_edge_lcb_bp": [13.8, 11.95],
+        "exec_mode": ["maker_then_sweep", "taker_immediate"],
+        "cost_est_bp": [11.0, 12.5],
+        "cost_ucb_bp": [13.0, 14.5],
+        "net_edge_lcb_bp": [0.8, -2.55],
+        "prior_20d_3m_turnover_med_rmb": [3_000_000.0, 1_800_000.0],
+        "pre_opp_l2_depth_rmb": [250_000.0, 180_000.0],
+        "suggested_order_rmb": [30_000.0, 20_000.0],
+    }
+    tbl = build_signal_stream_v11_table(data)
+    out_p = tmp_path / "standardized_signal_stream.parquet"
+    meta = export_signal_stream_v11_parquet(tbl, out_p, max_date=WARMUP_CUTOFF_DATE)
+    assert meta["roundtrip_verified"] is True and meta["columns"] == 26 and meta["rows"] == 2
+
+    cat = DevSealedCatalog(max_date=WARMUP_CUTOFF_DATE)
+    rt = read_signal_stream_v11_parquet(out_p, catalog=cat)
+    assert tuple(rt.column_names) == expected_26
+    assert rt.num_rows == 2
+
+    # 越界日期必须拦截
+    bad = dict(data)
+    bad["date"] = ["2024-06-28", "2024-07-01"]
+    bad_tbl = build_signal_stream_v11_table(bad)
+    with pytest.raises(CausalLeakageError):
+        validate_signal_stream_v11(bad_tbl, max_date=WARMUP_CUTOFF_DATE)
+
+    # 信息晚于决策时点必须拦截
+    bad_t = dict(data)
+    bad_t["info_available_at_ns"] = [t_dec + 1, t_dec - SECOND_NS]
+    with pytest.raises(CausalLeakageError):
+        build_signal_stream_v11_table(bad_t)
+
+
+# =============================================================================
+# 16. 动态插件注册表：支持波次 3 轨 A 新特征族并强制 L2 前缀隔离
+# =============================================================================
+
+def test_16_dynamic_plugin_registry_wave3_bridge_columns() -> None:
+    reg = build_default_feature_registry()
+    reg.register_plugin_column(
+        "w3_sector_loo_lead_lag_spillover_3m",
+        family="w3_spillover",
+        regime_scope="both",
+        source_tag="wave3_track_a",
+    )
+    reg.register_plugin_column(
+        "l2_pre60s_w3_replenishment_resilience",
+        family="w3_resilience",
+        regime_scope="both",  # 必须被强制收紧为 grid18_only!
+        source_tag="wave3_track_a",
+    )
+    spec_l2 = reg.get("l2_pre60s_w3_replenishment_resilience")
+    assert spec_l2 is not None and spec_l2.is_cutoff_l2 is True and spec_l2.regime_scope == "grid18_only"
+    all_c = ["snap_l10_imb", "w3_sector_loo_lead_lag_spillover_3m", "l2_pre60s_w3_replenishment_resilience"]
+    assert "w3_sector_loo_lead_lag_spillover_3m" in reg.select_columns_for_regime(all_c, "confirmed_wakeup")
+    assert "l2_pre60s_w3_replenishment_resilience" not in reg.select_columns_for_regime(all_c, "confirmed_wakeup")
+    assert "l2_pre60s_w3_replenishment_resilience" in reg.select_columns_for_regime(all_c, "grid18")
+
+
+# =============================================================================
+# 17. 端到端合成预热流水线与 CLI 子命令校验
+# =============================================================================
+
+def test_17_end_to_end_pipeline_synthetic_warmup_and_cli_subcommands(tmp_path: Path) -> None:
+    work_dir = tmp_path / "receipts"
+    scratch = tmp_path / "scratch"
+    rc_val = w3_cli.main([
+        "validate-contracts",
+        "--contracts-json", str(REAL_CONTRACTS_PATH),
+        "--book-json", str(REAL_BOOK_JSON_PATH),
+        "--work-dir", str(work_dir),
+    ])
+    assert rc_val == 0
+    assert (work_dir / "contracts_validation_receipt.json").is_file()
+    assert (work_dir / "SHA256SUMS.txt").is_file()
+
+    rc_bench = w3_cli.main([
+        "benchmark-warmup-0oof",
+        "--contracts-json", str(REAL_CONTRACTS_PATH),
+        "--book-json", str(REAL_BOOK_JSON_PATH),
+        "--work-dir", str(work_dir),
+        "--scratch-dir", str(scratch),
+        "--n-days", "40",
+        "--n-stocks", "30",
+    ])
+    assert rc_bench == 0
+    doc = json.loads((work_dir / "warmup_0oof_speed_gate_receipt.json").read_text(encoding="utf-8"))
+    assert doc["oof_label_days_touched"] == 0
+    assert doc["database_queries"] == 0
+    assert doc["stream_columns"] == 26
+    assert tuple(doc["seven_slices_present"]) == MANDATORY_UNIVERSE_SLICES
+    assert doc["book_json_groups_loaded"] == BOOK_JSON_GROUPS_EXPECTED
+    assert doc["ridge_vs_lgbm_grid18"]["lgbm_mse"] < doc["ridge_vs_lgbm_grid18"]["ridge_mse"]
+    # 断言事件流同时包含整点网格与确认唤醒双体制，且废弃无方向裸冲击
+    assert doc["dropped_unconfirmed_wakeup_count"] > 0
+    assert any(doc["slice_attribution"][s]["wakeup_entered_rows"] > 0 for s in MANDATORY_UNIVERSE_SLICES)
+    assert any(doc["slice_attribution"][s]["grid18_entered_rows"] > 0 for s in MANDATORY_UNIVERSE_SLICES)
+    assert_zero_security_codes(doc)
+
+
+# =============================================================================
+# 18. 工程速度门与确定性复现（同种子逐位一致）
+# =============================================================================
+
+def test_18_engineering_speed_gate_and_determinism() -> None:
+    panel = w3_cli.generate_synthetic_warmup_panel(n_days=36, n_stocks=30, seed=20261223)
+    t0 = time.monotonic()
+    r1 = w3_cli.run_end_to_end_synth_pipeline(panel=panel, book_json_path=REAL_BOOK_JSON_PATH, phase1_warmup_only=True)
+    wall = time.monotonic() - t0
+    r2 = w3_cli.run_end_to_end_synth_pipeline(panel=panel, book_json_path=REAL_BOOK_JSON_PATH, phase1_warmup_only=True)
+
+    assert wall < 60.0, f"合成 36d x 30 股工程速度门超限: {wall:.2f}s"
+    assert r1["stream_rows"] == r2["stream_rows"]
+    assert r1["ridge_vs_lgbm_grid18"] == r2["ridge_vs_lgbm_grid18"]
+    assert r1["slice_attribution"] == r2["slice_attribution"]
+    assert r1["u4_net_beta_audit"] == r2["u4_net_beta_audit"]
