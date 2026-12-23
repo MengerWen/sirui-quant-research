@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import random
 import subprocess
@@ -41,22 +42,33 @@ from research.t0_exec_model import (
     PRICE_BUCKET_LABELS,
     SlicedBookImpactModel,
     WARMUP_CUTOFF_DATE,
+    build_compact_code_pages,
+    build_snapshot_code_range_sql,
+    build_window_intervals,
     calibrate_from_replay_records,
+    compute_causal_cond_state,
     extract_latency_quantile_ns,
     load_stage0_latency_profile,
     normalize_market_board,
+    parse_exit_window_specs,
     price_to_bucket,
     replay_maker_exit_window,
     resolve_book_group_keys,
     size_sliced_t0_order,
     sweep_book_ladder_shares,
     validate_cond_state,
+    validate_snapshot_sql,
     validate_warmup_calibration_dates,
 )
 from research.t0_track_b.panel_v2_schema import DECISION_CUTOFFS_NS_V2, PM_AUCTION_NS, SECOND_NS
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-STAGE0_DIR = Path(r"E:/MG/_TaskRuntime/sirui/active/t0-fp-20261222/stage0-wenjie-doris")
+_DEFAULT_STAGE0_DIR = (
+    Path(r"E:/MG/_TaskRuntime/sirui/active/t0-fp-20261222/stage0-wenjie-doris")
+    if sys.platform == "win32"
+    else Path("/tmp/wenjie-t0fp-stage0/run-stage0-b-v2")
+)
+STAGE0_DIR = Path(os.environ.get("T0_STAGE0_DIR", str(_DEFAULT_STAGE0_DIR)))
 BOOK_JSON = STAGE0_DIR / "book.json"
 CLI_SCRIPT = REPO_ROOT / "scripts" / "calibrate_w3_asymmetric_exec.py"
 
@@ -645,21 +657,222 @@ def test_14_cli_subcommands_end_to_end(tmp_path: Path) -> None:
     assert syn_doc["oof_label_days_touched"] == 0
     assert_zero_security_codes(syn_doc)
 
+    codes_file = tmp_path / "sample_codes.txt"
+    codes_file.write_text("000001\n300001\n600519\n688001\n", encoding="utf-8")
+
     out_plan = tmp_path / "plan.json"
     r_plan = _run(
         "calibrate-warmup-doris", "--book-json", str(BOOK_JSON),
-        "--dates", "2024-01-02,2024-06-28", "--tau-seconds", "60",
-        "--dry-run-plan", "--out-json", str(out_plan),
+        "--dates", "2024-01-02,2024-06-28", "--codes-file", str(codes_file),
+        "--tau-seconds", "60", "--dry-run-plan", "--out-json", str(out_plan),
     )
     assert r_plan.returncode == 0, r_plan.stderr
     plan_doc = json.loads(out_plan.read_text(encoding="utf-8"))
     assert plan_doc["database_queries"] == 0
     assert plan_doc["oof_label_days_touched"] == 0
+    assert plan_doc["pre_snap_lookback_seconds"] == 15
+    assert plan_doc["snapshot_receive_time_col"] == "source_receive_time"
+    assert plan_doc["planned_days"][0]["code_count"] == 4
+    # 验证 trade/cancel 时间窗起点覆盖 t_place - 15s (09:40 - 60s - 15s = 09:38:45)
+    assert plan_doc["planned_days"][0]["trade_cancel_intervals"][0]["start"] == "2024-01-02 09:38:45"
     assert_zero_security_codes(plan_doc)
+
+    # 缺 --codes-file 的 --dry-run-plan 必须硬报错（禁止静默退化单股）
+    r_nocode = _run(
+        "calibrate-warmup-doris", "--book-json", str(BOOK_JSON),
+        "--dates", "2024-01-02", "--dry-run-plan", "--out-json", str(tmp_path / "nocode.json"),
+    )
+    assert r_nocode.returncode != 0
 
     # CLI 层同样硬拒 > 2024-06-28 越界日期
     r_bad = _run(
         "calibrate-warmup-doris", "--book-json", str(BOOK_JSON),
-        "--dates", "2024-07-01", "--dry-run-plan", "--out-json", str(tmp_path / "bad.json"),
+        "--dates", "2024-07-01", "--codes-file", str(codes_file),
+        "--dry-run-plan", "--out-json", str(tmp_path / "bad.json"),
     )
     assert r_bad.returncode != 0
+
+
+def test_15_opus_b1_gap_between_t_snap_and_t_place_queue_accumulation() -> None:
+    """Opus 盲审 B-1 反例：t_snap=t_place-2s 快照 1000，t_place-1s 新挂 500，到达后对手成交 1200，本方 300 -> Q_ahead=1500 成交 0。"""
+    t_snap = BASE_T_PLACE - 2 * SECOND_NS
+    pre = _snap(t_snap, 9.99, 10.01, bid_qty=1000, ask_qty=1000)
+    t_s = _snap(BASE_T_EXIT, 9.99, 10.01, bid_qty=2000, ask_qty=2000)
+
+    # 1) 买先腿（挂卖一 10.01）：t_place-1s 新挂 500 -> 真实 Q_ahead=1500；到达后对手成交 1200 -> 成交 0，余量 300
+    events_buy = [
+        L2TickEvent(BASE_T_PLACE - SECOND_NS, BASE_T_PLACE - SECOND_NS, "order", 1, 1, 10.01, 500, "S", order_id=901, ord_type="L"),
+        L2TickEvent(BASE_T_PLACE + SECOND_NS, BASE_T_PLACE + SECOND_NS, "trade", 1, 2, 10.01, 1200, "B", bid_id=950, ask_id=902),
+    ]
+    rec_buy = replay_maker_exit_window(
+        date="2024-03-04", market="XSHE", board="main", pool_slice="CSI300", slot_idx=1, horizon="60m",
+        entry_side="buy", q_own_shares=300, t_place_ns=BASE_T_PLACE, t_exit_ns=BASE_T_EXIT,
+        send_lat_ns=DEFAULT_SEND_LAT_NS, pre_place_snapshot=pre, horizon_T_snapshot=t_s,
+        timeout_sweep_snapshot=t_s, events=events_buy, cond_state=_default_cs(),
+    )
+    assert rec_buy.filled_maker_shares == 0
+    assert rec_buy.swept_rem_shares == 300
+
+    # 2) 卖先腿镜像（挂买一 9.99）：t_place-1s 新挂 500 -> 真实 Q_ahead=1500；到达后对手成交 1200 -> 成交 0
+    events_sell = [
+        L2TickEvent(BASE_T_PLACE - SECOND_NS, BASE_T_PLACE - SECOND_NS, "order", 1, 1, 9.99, 500, "B", order_id=911, ord_type="L"),
+        L2TickEvent(BASE_T_PLACE + SECOND_NS, BASE_T_PLACE + SECOND_NS, "trade", 1, 2, 9.99, 1200, "S", bid_id=912, ask_id=960),
+    ]
+    rec_sell = replay_maker_exit_window(
+        date="2024-03-04", market="XSHE", board="main", pool_slice="CSI300", slot_idx=1, horizon="60m",
+        entry_side="sell", q_own_shares=300, t_place_ns=BASE_T_PLACE, t_exit_ns=BASE_T_EXIT,
+        send_lat_ns=DEFAULT_SEND_LAT_NS, pre_place_snapshot=pre, horizon_T_snapshot=t_s,
+        timeout_sweep_snapshot=t_s, events=events_sell, cond_state=_default_cs(),
+    )
+    assert rec_sell.filled_maker_shares == 0
+    assert rec_sell.swept_rem_shares == 300
+
+    # 3) <= t_snap 的成交/撤单已反映在快照 1000 中，不得重复扣减 q_ahead
+    events_pre_snap = [
+        L2TickEvent(t_snap - SECOND_NS, t_snap - SECOND_NS, "trade", 1, 1, 10.01, 800, "B", bid_id=970, ask_id=800),
+        L2TickEvent(t_snap - 500_000_000, t_snap - 500_000_000, "cancel", 1, 2, 10.01, 500, "S", order_id=801),
+        # 到达后对手仅成交 900 (< 1000)，不得因 pre-snap 双扣而误成交
+        L2TickEvent(BASE_T_PLACE + SECOND_NS, BASE_T_PLACE + SECOND_NS, "trade", 1, 3, 10.01, 900, "B", bid_id=971, ask_id=802),
+    ]
+    rec_no_dbl = replay_maker_exit_window(
+        date="2024-03-04", market="XSHG", board="main", pool_slice="CSI300", slot_idx=1, horizon="60m",
+        entry_side="buy", q_own_shares=300, t_place_ns=BASE_T_PLACE, t_exit_ns=BASE_T_EXIT,
+        send_lat_ns=DEFAULT_SEND_LAT_NS, pre_place_snapshot=pre, horizon_T_snapshot=t_s,
+        timeout_sweep_snapshot=t_s, events=events_pre_snap, cond_state=_default_cs(),
+        ahead_order_ids={(1, 801): 500},
+    )
+    assert rec_no_dbl.filled_maker_shares == 0
+    assert rec_no_dbl.swept_rem_shares == 300
+
+    # 4) (t_snap, t_place] 新挂 500 在到达后撤单 -> q_ahead 从 1500 精确回到 1000（而非倒扣到 500）
+    events_cancel_gap = [
+        L2TickEvent(BASE_T_PLACE - SECOND_NS, BASE_T_PLACE - SECOND_NS, "order", 1, 1, 10.01, 500, "S", order_id=921, ord_type="L"),
+        L2TickEvent(BASE_T_PLACE + 500_000_000, BASE_T_PLACE + 500_000_000, "cancel", 1, 2, 10.01, 500, "S", order_id=921),
+        L2TickEvent(BASE_T_PLACE + SECOND_NS, BASE_T_PLACE + SECOND_NS, "trade", 1, 3, 10.01, 1100, "B", bid_id=980, ask_id=922),
+    ]
+    rec_cg = replay_maker_exit_window(
+        date="2024-03-04", market="XSHE", board="main", pool_slice="CSI300", slot_idx=1, horizon="60m",
+        entry_side="buy", q_own_shares=300, t_place_ns=BASE_T_PLACE, t_exit_ns=BASE_T_EXIT,
+        send_lat_ns=DEFAULT_SEND_LAT_NS, pre_place_snapshot=pre, horizon_T_snapshot=t_s,
+        timeout_sweep_snapshot=t_s, events=events_cancel_gap, cond_state=_default_cs(),
+    )
+    assert rec_cg.filled_maker_shares == 100
+    assert rec_cg.swept_rem_shares == 200
+    assert rec_cg.diag.cancels_proven_ahead == 1
+
+
+def test_16_opus_b2_uncalibrated_fallback_early_opp_polarity() -> None:
+    """Opus 盲审 B-2：无标定表兜底先验 early_opp = max(0, 0.25 * signed_exit_drift_bp)，买卖双侧极性一致。"""
+    book_model = SlicedBookImpactModel.from_book_json_path(BOOK_JSON)
+    model = AsymmetricExecCostModel(book_model, calibration_table=None)
+
+    # 买先腿：平仓=卖，pred_drift_bp=+12.0 -> signed_exit_drift_bp=+12.0（有利）-> early_opp=3.0, nofill_adv=0.0
+    out_buy_fav = model.estimate(
+        "XSHE", "chinext", "CSI1000", 1, "buy", 30_000.0, 20.0, 10.0, 400_000.0, "60m",
+        _default_cs(pred_drift_bp=12.0),
+    )
+    assert out_buy_fav["early_fill_opportunity_bp"] == pytest.approx(3.0, rel=1e-9)
+    assert out_buy_fav["nofill_adverse_drift_bp"] == pytest.approx(0.0, abs=1e-12)
+
+    # 买先腿不利：pred_drift_bp=-12.0 -> early_opp=0.0, nofill_adv=14.0, 自动回退吃单
+    out_buy_adv = model.estimate(
+        "XSHE", "chinext", "CSI1000", 1, "buy", 30_000.0, 20.0, 10.0, 400_000.0, "60m",
+        _default_cs(pred_drift_bp=-12.0),
+    )
+    assert out_buy_adv["early_fill_opportunity_bp"] == pytest.approx(0.0, abs=1e-12)
+    assert out_buy_adv["nofill_adverse_drift_bp"] == pytest.approx(14.0, rel=1e-9)
+    assert out_buy_adv["recommended_exit_mode"] == "taker_immediate"
+
+    # 卖先腿镜像：平仓=买，pred_drift_bp=-12.0 -> signed_exit_drift_bp=+12.0（有利）-> early_opp=3.0
+    out_sell_fav = model.estimate(
+        "XSHG", "main", "CSI300", 1, "sell", 30_000.0, 20.0, 10.0, 400_000.0, "60m",
+        _default_cs(pred_drift_bp=-12.0),
+    )
+    assert out_sell_fav["early_fill_opportunity_bp"] == pytest.approx(3.0, rel=1e-9)
+    assert out_sell_fav["nofill_adverse_drift_bp"] == pytest.approx(0.0, abs=1e-12)
+
+    out_sell_adv = model.estimate(
+        "XSHG", "main", "CSI300", 1, "sell", 30_000.0, 20.0, 10.0, 400_000.0, "60m",
+        _default_cs(pred_drift_bp=12.0),
+    )
+    assert out_sell_adv["early_fill_opportunity_bp"] == pytest.approx(0.0, abs=1e-12)
+    assert out_sell_adv["nofill_adverse_drift_bp"] == pytest.approx(14.0, rel=1e-9)
+    assert out_sell_adv["recommended_exit_mode"] == "taker_immediate"
+
+
+def test_17_snapshot_sql_validation_cond_state_and_multidim_calibration() -> None:
+    """核验 l2.snapshot 合规 SQL（source_receive_time）、紧凑分页、因果 cond_state 镜像与多维标定表。"""
+    specs = parse_exit_window_specs()
+    ord_iv, tc_iv, sn_iv = build_window_intervals("2024-03-04", specs, 60)
+    assert len(ord_iv) == 8 and len(tc_iv) == 8 and len(sn_iv) == 8
+    sql = build_snapshot_code_range_sql("2024-03-04", "000001", "000020", sn_iv)
+    validate_snapshot_sql(sql, "2024-03-04")
+    assert "source_receive_time" in sql and "source_event_time" in sql
+    assert "received_time" not in sql
+
+    for bad_sql in (
+        "SELECT * FROM snapshot WHERE date = '2024-03-04' AND code >= '000001' AND code <= '000020';",
+        "SELECT source_event_time, source_receive_time FROM snapshot WHERE date = '2024-03-04' AND code >= '000001' AND code <= '000020' ORDER BY code;",
+        "SELECT source_event_time, source_receive_time FROM snapshot WHERE date = '2024-03-04' AND code >= '000001' AND code <= '000020' LIMIT 10 OFFSET 5;",
+        "SELECT source_event_time, source_receive_time FROM snapshot WHERE date = '2024-03-04' AND code IN ('000001','000002');",
+        "SELECT source_event_time, received_time FROM snapshot WHERE date = '2024-03-04' AND code >= '000001' AND code <= '000020';",
+        "SELECT source_event_time, source_receive_time FROM snapshot WHERE date >= '2024-03-04' AND code >= '000001' AND code <= '000020';",
+    ):
+        with pytest.raises(ValueError):
+            validate_snapshot_sql(bad_sql, "2024-03-04")
+
+    with pytest.raises(CatalogBoundaryError):
+        build_snapshot_code_range_sql("2024-07-01", "000001", "000020", [("2024-07-01 09:38:00", "2024-07-01 09:40:09")])
+
+    # 紧凑代码页切分：跨板块 / 超 max_gap / 超 max_page_codes 均自动分页
+    pages = build_compact_code_pages(
+        ["000001", "000010", "000200", "300001", "300002", "600001", "688001"],
+        max_gap=40, max_page_codes=2,
+    )
+    assert pages == (("000001", "000010"), ("000200",), ("300001", "300002"), ("600001",), ("688001",))
+
+    # 因果 cond_state 镜像反对称性
+    s0 = _snap(BASE_T_PLACE - 10 * SECOND_NS, 19.99, 20.01, bid_qty=500, ask_qty=500)
+    s1 = _snap(BASE_T_PLACE - SECOND_NS, 20.00, 20.02, bid_qty=1200, ask_qty=400)
+    cs_a = compute_causal_cond_state([s0, s1], s1, q_own_shares=400, entry_side="buy")
+    s0_m = _snap(BASE_T_PLACE - 10 * SECOND_NS, 19.99, 20.01, bid_qty=500, ask_qty=500)
+    s1_m = _snap(BASE_T_PLACE - SECOND_NS, 19.98, 20.00, bid_qty=400, ask_qty=1200)
+    cs_b = compute_causal_cond_state([s0_m, s1_m], s1_m, q_own_shares=400, entry_side="sell")
+    assert cs_a["available_at_ns"] <= BASE_T_PLACE
+    assert cs_a["ofi_60s"] == pytest.approx(-cs_b["ofi_60s"], rel=1e-9)
+    # 剥离 ret_60s 常数分母项 (20.00) 后，其余三项均严格按 mid=20.01 vs 19.99 比例反对称
+    ret_term = 0.15 * (0.01 / 20.00 * 1e4)
+    assert (cs_a["pred_drift_bp"] - ret_term) == pytest.approx(
+        -(cs_b["pred_drift_bp"] + ret_term) * (19.99 / 20.01), rel=1e-9
+    )
+
+    # 多维 {20k, 30k, 50k, 100k} x 60m x 7 切片标定表往返与 assert_zero_security_codes
+    pre = _snap(BASE_T_PLACE - SECOND_NS, 9.99, 10.01, 600, 600)
+    t_s = _snap(BASE_T_EXIT, 9.99, 10.01, 20_000, 20_000)
+    recs = []
+    for d in ("2024-01-02", "2024-03-04", "2024-06-24"):
+        for sl in ("CSI300", "CSI500", "CSI1000", "CSI2000", "NON_INDEX_LIQUID"):
+            for tk in (20_000.0, 30_000.0, 50_000.0, 100_000.0):
+                for drift in (-10.0, 0.0, 10.0):
+                    recs.append(replay_maker_exit_window(
+                        date=d, market="XSHE", board="chinext", pool_slice=sl, slot_idx=7, horizon="60m",
+                        entry_side="buy", q_own_shares=int(tk // 1000) * 100, t_place_ns=BASE_T_PLACE,
+                        t_exit_ns=BASE_T_EXIT, send_lat_ns=DEFAULT_SEND_LAT_NS, pre_place_snapshot=pre,
+                        horizon_T_snapshot=t_s, timeout_sweep_snapshot=t_s, events=[],
+                        cond_state=_default_cs(pred_drift_bp=drift),
+                        ticket_rmb=tk, native_pool=sl.lower() if sl != "NON_INDEX_LIQUID" else "other",
+                        in_custom_basket=(sl in ("CSI500", "CSI2000")),
+                    ))
+    cal = calibrate_from_replay_records(recs, min_bin_obs=1, source_mode="test_multidim")
+    doc = cal.to_dict()
+    assert_zero_security_codes(doc)
+    assert set(doc["r7_by_ticket_rmb"].keys()) == {"20k", "30k", "50k", "100k"}
+    assert "60m" in doc["r7_by_horizon"]
+    assert set(MANDATORY_POOL_SLICES).issubset(doc["r7_by_slice"].keys())
+
+    reloaded = ConditionalExitCalibrationTable.from_dict(doc)
+    b_name, cell = reloaded.lookup(
+        market="XSHE", board="chinext", entry_side="buy", signed_exit_drift_bp=-10.0,
+        order_rmb=20_000.0, horizon="60m", pool_slice="CSI2000",
+    )
+    assert b_name == "adverse" and int(cell["n_obs"]) >= 1

@@ -77,6 +77,12 @@ from research.t0_exec_model.sliced_entry_impact import (
     load_stage0_latency_profile,
     resolve_book_group_keys,
 )
+from research.t0_exec_model.warmup_doris_calibrator import (
+    DEFAULT_EXIT_WINDOW_SPECS,
+    build_window_intervals,
+    parse_exit_window_specs,
+    run_warmup_doris_calibration,
+)
 from research.t0_track_b.panel_v2_schema import (
     DECISION_CUTOFFS_NS_V2,
     MINUTE_NS,
@@ -94,6 +100,7 @@ SYNTHETIC_WARMUP_DATES: tuple[str, ...] = (
 )
 VALID_TAUS_S = (60, 120)
 _PRE_ORDER_LOOKBACK_S = 75
+_PRE_SNAP_LOOKBACK_S = 15
 _TIMEOUT_SWEEP_LAG_S = 3
 
 
@@ -555,8 +562,9 @@ def build_warmup_doris_query_plan_summary(
             t_exit_s = h * 3600 + m * 60
             max_cont_s = PM_AUCTION_NS // SECOND_NS
             end_s = min(t_exit_s + _TIMEOUT_SWEEP_LAG_S, max_cont_s)
-            start_tc_s = max(9 * 3600 + 30 * 60, t_exit_s - int(tau_seconds))
-            start_ord_s = max(9 * 3600 + 30 * 60, t_exit_s - int(tau_seconds) - _PRE_ORDER_LOOKBACK_S)
+            floor_s = 9 * 3600 + 30 * 60 if t_exit_s < 12 * 3600 else 13 * 3600
+            start_tc_s = max(floor_s, t_exit_s - int(tau_seconds) - _PRE_SNAP_LOOKBACK_S)
+            start_ord_s = max(floor_s, t_exit_s - int(tau_seconds) - _PRE_ORDER_LOOKBACK_S)
             if start_tc_s >= end_s:
                 continue
 
@@ -565,7 +573,10 @@ def build_warmup_doris_query_plan_summary(
 
             intervals_order.append(DataTimeInterval(_fmt(start_ord_s), _fmt(end_s)))
             intervals_tc.append(DataTimeInterval(_fmt(start_tc_s), _fmt(end_s)))
-            window_labels.append(f"{hhmm}[-{tau_seconds}s,+{_TIMEOUT_SWEEP_LAG_S}s]")
+            window_labels.append(
+                f"{hhmm}|order=[-{int(tau_seconds) + _PRE_ORDER_LOOKBACK_S}s,+{_TIMEOUT_SWEEP_LAG_S}s]"
+                f"|tc=[-{int(tau_seconds) + _PRE_SNAP_LOOKBACK_S}s,+{_TIMEOUT_SWEEP_LAG_S}s]"
+            )
 
         plan = QueryPlan.for_research(
             d,
@@ -590,6 +601,16 @@ def build_warmup_doris_query_plan_summary(
             "code_count": len(plan.codes or ()),
             "order_interval_count": len(intervals_order),
             "trade_cancel_interval_count": len(intervals_tc),
+            "order_intervals": [
+                {"start": iv.start_inclusive, "end": iv.end_exclusive} for iv in intervals_order
+            ],
+            "trade_cancel_intervals": [
+                {"start": iv.start_inclusive, "end": iv.end_exclusive} for iv in intervals_tc
+            ],
+            "snapshot_intervals_default": [
+                {"start": s, "end": e}
+                for s, e in build_window_intervals(d, parse_exit_window_specs(DEFAULT_EXIT_WINDOW_SPECS), tau_seconds)[2]
+            ],
             "window_specs": window_labels,
             "code_range_page_size": plan.code_range_page_size,
             "adaptive_page_size": plan.adaptive_page_size,
@@ -602,6 +623,10 @@ def build_warmup_doris_query_plan_summary(
         "warmup_dates_sha256": dates_sha,
         "oof_label_days_touched": 0,
         "tau_seconds": int(tau_seconds),
+        "pre_snap_lookback_seconds": _PRE_SNAP_LOOKBACK_S,
+        "pre_order_lookback_seconds": _PRE_ORDER_LOOKBACK_S,
+        "snapshot_receive_time_col": "source_receive_time",
+        "snapshot_event_time_col": "source_event_time",
         "account_sql_limit_required": 2,
         "arrow_threads": 4,
         "raw_l2_parquet_cache_forbidden": True,
@@ -637,13 +662,21 @@ def build_parser() -> argparse.ArgumentParser:
     p_syn.add_argument("--seed", type=int, default=20261223)
     p_syn.add_argument("--out-json", type=Path, required=True)
 
-    p_doris = sub.add_parser("calibrate-warmup-doris", help="wenjie 解锁后预热期 (<=2024-06-28) Doris 分窗标定入口")
+    p_doris = sub.add_parser("calibrate-warmup-doris", help="wenjie 预热期 (<=2024-06-28) Doris 分窗流式标定入口")
     p_doris.add_argument("--book-json", type=Path, default=DEFAULT_BOOK_JSON)
-    p_doris.add_argument("--dates", type=str, required=True, help="逗号分隔预热交易日，严禁 >2024-06-28")
-    p_doris.add_argument("--codes-file", type=Path, default=None, help="抽样股票池文件（每行一个六位代码）")
+    p_doris.add_argument("--dates", type=str, default=None, help="逗号分隔预热交易日，严禁 >2024-06-28")
+    p_doris.add_argument("--auto-stratify-days", type=int, default=12, help="从预热期 117 日按波动率三等分自动抽取代表日数")
+    p_doris.add_argument("--speed-gate-2d", action="store_true", help="仅运行 1 高波 + 1 低波代表日速度门")
+    p_doris.add_argument("--stocks-per-stratum", type=int, default=10, help="4板块x5池每层抽取活跃股数")
+    p_doris.add_argument("--codes-file", type=Path, default=None, help="--dry-run-plan 必需的抽样股票池文件（每行一个六位代码）")
     p_doris.add_argument("--tau-seconds", type=int, default=60, choices=list(VALID_TAUS_S))
     p_doris.add_argument("--exit-cutoffs", type=str, default="09:40,10:35,14:45")
+    p_doris.add_argument("--min-bin-obs", type=int, default=10)
+    p_doris.add_argument("--arrow-threads", type=int, default=4)
+    p_doris.add_argument("--require-guard", action="store_true", help="强制断言运行在 run_guarded.py 0-swap scope 内")
     p_doris.add_argument("--dry-run-plan", action="store_true", help="仅生成并校验 QueryPlan 计划，不连接 Doris")
+    p_doris.add_argument("--r7-report-json", type=Path, default=None, help="输出独立 R7 偏差报告 JSON")
+    p_doris.add_argument("--run-receipt-json", type=Path, default=None, help="输出运行与 Doris 遥测回执 JSON")
     p_doris.add_argument("--out-json", type=Path, required=True)
     return parser
 
@@ -683,16 +716,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if args.command == "calibrate-warmup-doris":
-        dates = _parse_csv(args.dates)
-        validate_warmup_calibration_dates(dates)
-        if args.codes_file is not None:
-            codes = [line.strip().split(".", 1)[0] for line in args.codes_file.read_text(encoding="utf-8").splitlines() if line.strip()]
-        else:
-            codes = ["000001"]
-        cutoffs = _parse_csv(args.exit_cutoffs)
+        explicit_dates = _parse_csv(args.dates) if args.dates else None
+        if explicit_dates is not None:
+            validate_warmup_calibration_dates(explicit_dates)
         if args.dry_run_plan:
+            if not explicit_dates:
+                raise ValueError("--dry-run-plan 必须显式提供 --dates")
+            if args.codes_file is None:
+                raise ValueError("--dry-run-plan 必须显式提供 --codes-file，禁止静默退化为单股样本")
+            codes = [
+                line.strip().split(".", 1)[0]
+                for line in args.codes_file.read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+            if not codes:
+                raise ValueError("--codes-file 内容为空")
+            cutoffs = _parse_csv(args.exit_cutoffs)
             payload = build_warmup_doris_query_plan_summary(
-                dates=dates,
+                dates=explicit_dates,
                 sample_codes=codes,
                 tau_seconds=args.tau_seconds,
                 exit_cutoffs_hhmm=cutoffs,
@@ -700,9 +741,33 @@ def main(argv: Sequence[str] | None = None) -> int:
             _write_json_zero_codes(args.out_json, payload)
             print(json.dumps(payload, ensure_ascii=False, sort_keys=True), flush=True)
             return 0
-        raise RuntimeError(
-            "阶段 1 严禁连接 wenjie 或发起 Doris SQL；请待 wenjie 解锁并持有重任务锁后接入 iter_raw_day_by_code 流式标定。"
+
+        receipt = run_warmup_doris_calibration(
+            book_json_path=args.book_json,
+            out_json_path=args.out_json,
+            r7_report_json_path=args.r7_report_json,
+            run_receipt_json_path=args.run_receipt_json,
+            explicit_dates=explicit_dates,
+            n_stratified_days=args.auto_stratify_days,
+            speed_gate_2d=bool(args.speed_gate_2d),
+            stocks_per_stratum=args.stocks_per_stratum,
+            tau_seconds=args.tau_seconds,
+            require_guard=bool(args.require_guard),
+            arrow_threads=args.arrow_threads,
+            min_bin_obs=args.min_bin_obs,
         )
+        print(json.dumps({
+            "command": "calibrate-warmup-doris",
+            "status": "ok",
+            "speed_gate_2d": receipt["speed_gate_2d"],
+            "warmup_dates_count": receipt["warmup_dates_count"],
+            "max_calibration_date": receipt["max_calibration_date"],
+            "total_replay_records": receipt["total_replay_records"],
+            "total_wall_seconds": receipt["total_wall_seconds"],
+            "projected_12d_wall_seconds": receipt["projected_12d_wall_seconds"],
+            "calibration_json_sha256": receipt["calibration_json_sha256"],
+        }, ensure_ascii=False, sort_keys=True), flush=True)
+        return 0
 
     raise ValueError(f"未知子命令: {args.command}")
 

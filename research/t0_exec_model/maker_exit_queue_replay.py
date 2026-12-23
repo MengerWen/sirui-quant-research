@@ -39,6 +39,7 @@ from .sliced_entry_impact import (
     DEFAULT_SEND_LAT_NS,
     DEFAULT_TICK_SIZE_RMB,
     LatencyProfile,
+    MANDATORY_POOL_SLICES,
     SlicedBookImpactModel,
     normalize_market_board,
     size_sliced_t0_order,
@@ -238,6 +239,9 @@ class MakerExitReplayRecord:
     f5_settle_px: float | None
     cond_state: dict[str, float]
     diag: QueueReplayDiag = field(default_factory=QueueReplayDiag)
+    ticket_rmb: float = 0.0
+    native_pool: str = ""
+    in_custom_basket: bool = False
 
 
 @dataclass(slots=True)
@@ -321,6 +325,9 @@ def replay_maker_exit_window(
     intermediate_snapshots: Sequence[BookSnapshotState] = (),
     f5_settlement: F5SettlementInfo | None = None,
     timeout_sweep_lag_ns: int = 3 * SECOND_NS,
+    ticket_rmb: float = 0.0,
+    native_pool: str = "",
+    in_custom_basket: bool = False,
 ) -> MakerExitReplayRecord:
     """保守逐笔排队回放器：严格落实 R1（m_T 锚定）、R3（队尾/撤单/深市语义/部分成交/F5）与 R6（双侧对称）。"""
     d_checked = validate_iso_date(date)
@@ -343,6 +350,7 @@ def replay_maker_exit_window(
         raise CausalLeakageError("pre_place_snapshot 晚于 t_place_ns，违反因果约束")
 
     cs_clean = validate_cond_state(cond_state, t_place_ns=t_place_ns)
+    t_snap = int(pre_place_snapshot.event_time_ns)
     m_t_place = pre_place_snapshot.mid_price()
     own_l1 = pre_place_snapshot.valid_ask1() if entry_side == "buy" else pre_place_snapshot.valid_bid1()
     if m_t_place is None or own_l1 is None:
@@ -382,6 +390,7 @@ def replay_maker_exit_window(
         for (ch, oid), qty in ahead_order_ids.items():
             if oid > 0 and qty > 0:
                 ahead_orders[(int(ch), int(oid))] = int(qty)
+    explicit_ahead_keys = set(ahead_orders.keys())
 
     q_ahead = int(q_l1_init)
     if ahead_orders:
@@ -416,14 +425,14 @@ def replay_maker_exit_window(
             and ev.side == passive_side_char
             and abs(ev.price - p_lim) <= _PX_EPS
         ):
-            # 在 t_arr_ns 及以前抵达本方一档的限价单均排在我方之前
+            # (t_snap, t_arr_ns] 期间新挂入本方一档的限价单均排在我方之前，必须同步计入 q_ahead
             if key not in ahead_orders:
                 ahead_orders[key] = int(ev.qty)
-                if ev.event_time_ns > t_place_ns:
+                if ev.event_time_ns > t_snap:
                     nonlocal q_ahead
                     q_ahead += int(ev.qty)
 
-    def _handle_cancel(ev: L2TickEvent) -> None:
+    def _handle_cancel(ev: L2TickEvent, *, apply_to_q_ahead: bool = True) -> None:
         nonlocal q_ahead
         key = (ev.channel_no, ev.order_id)
         meta = order_table.get(key)
@@ -440,6 +449,12 @@ def replay_maker_exit_window(
                 # 深市 <1s 且发生过成交的残单撤单视为 FAK/IOC 自动撤单，严禁虚减队头
                 diag.fak_cancels_stripped += 1
                 return
+        if not apply_to_q_ahead:
+            # <= t_snap 的撤单已反映在 pre_place_snapshot 初始 q_l1_init 中，仅维护非显式先验单残量，不重复扣减 q_ahead
+            if ev.order_id > 0 and key in ahead_orders and key not in explicit_ahead_keys and ahead_orders[key] > 0:
+                dec = min(int(ev.qty), ahead_orders[key])
+                ahead_orders[key] -= dec
+            return
         if ev.order_id > 0 and key in ahead_orders and ahead_orders[key] > 0:
             dec = min(int(ev.qty), ahead_orders[key])
             ahead_orders[key] -= dec
@@ -493,14 +508,14 @@ def replay_maker_exit_window(
             if sm is not None:
                 last_mid = sm
 
-    # 第一阶段：<= t_arr_ns，建立订单映射与队头（我方尚未上簿，不产生成交）
+    # 第一阶段：<= t_arr_ns，建立订单映射与队头（我方尚未上簿，不产生成交；q_ahead 增减下界统一对齐 > t_snap）
     post_arr_events: list[L2TickEvent] = []
     for ev in clean_events:
         if ev.event_time_ns <= t_arr_ns:
             if ev.kind == "order":
                 _register_order(ev, can_be_ahead=True)
             elif ev.kind == "cancel":
-                _handle_cancel(ev)
+                _handle_cancel(ev, apply_to_q_ahead=(ev.event_time_ns > t_snap))
             elif ev.kind == "trade":
                 if ev.bid_id > 0:
                     m_b = order_table.get((ev.channel_no, ev.bid_id))
@@ -513,12 +528,18 @@ def replay_maker_exit_window(
                         m_a.traded_qty += int(ev.qty)
                         m_a.earliest_trade_e = min(m_a.earliest_trade_e, ev.event_time_ns)
                 passive_oid = ev.ask_id if entry_side == "buy" else ev.bid_id
-                if passive_oid > 0 and (ev.channel_no, passive_oid) in ahead_orders:
-                    dec_p = min(int(ev.qty), ahead_orders[(ev.channel_no, passive_oid)])
-                    ahead_orders[(ev.channel_no, passive_oid)] -= dec_p
-                agg = _infer_aggressive_side(ev)
-                if abs(ev.price - p_lim) <= _PX_EPS and agg == opp_agg_char:
-                    q_ahead = max(0, q_ahead - int(ev.qty))
+                passive_key = (ev.channel_no, passive_oid)
+                if (
+                    passive_oid > 0
+                    and passive_key in ahead_orders
+                    and not (ev.event_time_ns <= t_snap and passive_key in explicit_ahead_keys)
+                ):
+                    dec_p = min(int(ev.qty), ahead_orders[passive_key])
+                    ahead_orders[passive_key] -= dec_p
+                if ev.event_time_ns > t_snap:
+                    agg = _infer_aggressive_side(ev)
+                    if abs(ev.price - p_lim) <= _PX_EPS and agg == opp_agg_char:
+                        q_ahead = max(0, q_ahead - int(ev.qty))
         else:
             post_arr_events.append(ev)
 
@@ -683,6 +704,9 @@ def replay_maker_exit_window(
         f5_settle_px=f5_px,
         cond_state=cs_clean,
         diag=diag,
+        ticket_rmb=float(ticket_rmb),
+        native_pool=str(native_pool),
+        in_custom_basket=bool(in_custom_basket),
     )
 
 
@@ -782,6 +806,128 @@ def _build_cell_stats(
     }
 
 
+_TICKET_BUCKET_ANCHORS: tuple[tuple[float, str], ...] = (
+    (20_000.0, "20k"),
+    (30_000.0, "30k"),
+    (50_000.0, "50k"),
+    (100_000.0, "100k"),
+)
+
+
+def _ticket_bucket_label(order_rmb: float) -> str:
+    """将正名义金额映射到最近的 {20k, 30k, 50k, 100k} 分档标签。"""
+    val = float(order_rmb)
+    if not (math.isfinite(val) and val > 0.0):
+        raise ValueError(f"order_rmb 必须为有限正数: {order_rmb!r}")
+    return min(_TICKET_BUCKET_ANCHORS, key=lambda pair: abs(val - pair[0]))[1]
+
+
+def _slices_for_record(rec: MakerExitReplayRecord) -> list[str]:
+    """返回单条回放记录所属的 7 切片映射列表（含 CSI1800 并集与自定义篮子标记）。"""
+    out: list[str] = []
+    seen: set[str] = set()
+    p = str(rec.pool_slice).strip().upper()
+    candidates = [p]
+    if p in ("CSI500", "CSI1000"):
+        candidates.append("CSI1800")
+    if rec.in_custom_basket:
+        candidates.append("CUSTOM_VOL_DEPTH_TOP_BASKET")
+    for sl in candidates:
+        if sl and sl not in seen:
+            seen.add(sl)
+            out.append(sl)
+    return out
+
+
+def _compute_r7_audit(
+    recs: Sequence[MakerExitReplayRecord],
+    edges: Sequence[float],
+    cells_by_key: Mapping[str, Mapping[str, Any]],
+    fallback_by_sb: Mapping[str, Mapping[str, Any]],
+    global_by_bin: Mapping[str, Mapping[str, Any]],
+    min_bin_obs: int,
+) -> dict[str, Any]:
+    """定量证伪朴素无条件拼装成本 vs m_T 锚定不利分档条件成本。"""
+    p_bar = float(np.mean([r.fill_fraction for r in recs]))
+    mean_hs = float(np.mean([r.maker_half_spread_bp for r in recs]))
+    mean_taker = float(np.mean([r.taker_exit_cost_bp for r in recs]))
+    naive_unconditional_bp = p_bar * (-mean_hs) + (1.0 - p_bar) * mean_taker
+
+    always_maker_bp = float(np.mean([r.exit_cost_anchored_bp for r in recs]))
+    always_taker_bp = mean_taker
+    mean_nofill_adv = (
+        float(np.mean([r.nofill_adverse_drift_bp for r in recs if r.swept_rem_shares > 0]))
+        if any(r.swept_rem_shares > 0 for r in recs)
+        else 0.0
+    )
+    mean_early_opp = (
+        float(np.mean([r.early_fill_opportunity_bp for r in recs if r.filled_maker_shares > 0]))
+        if any(r.filled_maker_shares > 0 for r in recs)
+        else 0.0
+    )
+    f5_rate = float(np.mean([1.0 if r.is_f5_locked else 0.0 for r in recs]))
+
+    ex_ante_costs: list[float] = []
+    for r in recs:
+        sd = exit_side_sign(r.entry_side) * r.cond_state["pred_drift_bp"]
+        b_name = _classify_drift_bin(sd, edges)
+        stat = cells_by_key.get(f"{r.market}.{r.board}.{r.entry_side}.{b_name}")
+        if stat is None or int(stat["n_obs"]) < min_bin_obs:
+            stat = fallback_by_sb.get(f"{r.entry_side}.{b_name}", global_by_bin.get(b_name))
+        if stat is not None and stat["recommended_exit_mode"] == "maker_then_sweep":
+            ex_ante_costs.append(r.exit_cost_anchored_bp)
+        else:
+            ex_ante_costs.append(r.taker_exit_cost_bp)
+    ex_ante_policy_bp = float(np.mean(ex_ante_costs))
+
+    adv_recs = [
+        r for r in recs
+        if _classify_drift_bin(exit_side_sign(r.entry_side) * r.cond_state["pred_drift_bp"], edges) == "adverse"
+    ]
+    if adv_recs:
+        adv_maker_bp = float(np.mean([r.exit_cost_anchored_bp for r in adv_recs]))
+        adv_taker_bp = float(np.mean([r.taker_exit_cost_bp for r in adv_recs]))
+        adv_fill_prob = float(np.mean([r.fill_fraction for r in adv_recs]))
+        adv_unfilled = [r.nofill_adverse_drift_bp for r in adv_recs if r.swept_rem_shares > 0]
+        adv_nofill_bp = float(np.mean(adv_unfilled)) if adv_unfilled else 0.0
+        adv_gap_bp = adv_maker_bp - naive_unconditional_bp
+        adv_stat = global_by_bin.get("adverse")
+        if len(adv_recs) == len(recs) or adv_stat is None:
+            adv_disabled = adv_maker_bp >= adv_taker_bp
+        else:
+            adv_disabled = adv_stat["recommended_exit_mode"] == "taker_immediate"
+    else:
+        adv_maker_bp = always_maker_bp
+        adv_taker_bp = always_taker_bp
+        adv_fill_prob = p_bar
+        adv_nofill_bp = mean_nofill_adv
+        adv_gap_bp = 0.0
+        adv_disabled = True
+
+    return {
+        "n_records": len(recs),
+        "n_days": len({r.date for r in recs}),
+        "unconditional_fill_prob_p_bar": p_bar,
+        "mean_maker_half_spread_bp": mean_hs,
+        "naive_unconditional_cost_bp": naive_unconditional_bp,
+        "adverse_bin_n_obs": len(adv_recs),
+        "adverse_bin_fill_prob": adv_fill_prob,
+        "adverse_bin_nofill_adverse_drift_bp": adv_nofill_bp,
+        "adverse_bin_anchored_maker_cost_bp": adv_maker_bp,
+        "adverse_bin_taker_cost_bp": adv_taker_bp,
+        "adverse_bin_gap_vs_naive_bp": adv_gap_bp,
+        "adverse_bin_maker_auto_disabled": bool(adv_disabled),
+        "mean_nofill_adverse_drift_bp": mean_nofill_adv,
+        "mean_early_fill_opportunity_bp": mean_early_opp,
+        "f5_lock_rate": f5_rate,
+        "always_maker_cost_bp": always_maker_bp,
+        "always_taker_cost_bp": always_taker_bp,
+        "ex_ante_policy_cost_bp": ex_ante_policy_bp,
+        "ex_ante_saving_vs_always_maker_bp": always_maker_bp - ex_ante_policy_bp,
+        "ex_ante_saving_vs_always_taker_bp": always_taker_bp - ex_ante_policy_bp,
+    }
+
+
 @dataclass(frozen=True)
 class ConditionalExitCalibrationTable:
     """条件化平仓联合成本标定表（严格绑定 <=2024-06-28 预热期，零 OOF 标签泄漏）。"""
@@ -799,6 +945,15 @@ class ConditionalExitCalibrationTable:
     fallback_by_side_bin: dict[str, dict[str, Any]]
     global_by_bin: dict[str, dict[str, Any]]
     r7_falsification_audit: dict[str, Any]
+    cells_by_board_ticket_horizon: dict[str, dict[str, Any]] = field(default_factory=dict)
+    cells_by_board_ticket: dict[str, dict[str, Any]] = field(default_factory=dict)
+    cells_by_slice_ticket_horizon: dict[str, dict[str, Any]] = field(default_factory=dict)
+    cells_by_horizon: dict[str, dict[str, Any]] = field(default_factory=dict)
+    r7_by_ticket_rmb: dict[str, dict[str, Any]] = field(default_factory=dict)
+    r7_by_horizon: dict[str, dict[str, Any]] = field(default_factory=dict)
+    r7_by_slice: dict[str, dict[str, Any]] = field(default_factory=dict)
+    r7_by_market_board: dict[str, dict[str, Any]] = field(default_factory=dict)
+    calibration_metadata: dict[str, Any] = field(default_factory=dict)
 
     def lookup(
         self,
@@ -807,12 +962,34 @@ class ConditionalExitCalibrationTable:
         board: str,
         entry_side: str,
         signed_exit_drift_bp: float,
+        order_rmb: float | None = None,
+        horizon: str | None = None,
+        pool_slice: str | None = None,
     ) -> tuple[str, dict[str, Any]]:
         m_code, _, k_board = normalize_market_board(market, board)
         b_name = _classify_drift_bin(float(signed_exit_drift_bp), self.drift_bin_edges)
+        tk = _ticket_bucket_label(float(order_rmb)) if (order_rmb is not None and float(order_rmb) > 0.0) else None
+        h_key = str(horizon).strip() if horizon else None
+
+        if tk is not None and h_key is not None:
+            bth_key = f"{m_code}.{k_board}.{tk}.{h_key}.{entry_side}.{b_name}"
+            if bth_key in self.cells_by_board_ticket_horizon and int(self.cells_by_board_ticket_horizon[bth_key]["n_obs"]) >= self.min_bin_obs:
+                return b_name, self.cells_by_board_ticket_horizon[bth_key]
+        if tk is not None:
+            bt_key = f"{m_code}.{k_board}.{tk}.{entry_side}.{b_name}"
+            if bt_key in self.cells_by_board_ticket and int(self.cells_by_board_ticket[bt_key]["n_obs"]) >= self.min_bin_obs:
+                return b_name, self.cells_by_board_ticket[bt_key]
+        if pool_slice and tk is not None and h_key is not None:
+            sl_key = f"{str(pool_slice).strip().upper()}.{tk}.{h_key}.{entry_side}.{b_name}"
+            if sl_key in self.cells_by_slice_ticket_horizon and int(self.cells_by_slice_ticket_horizon[sl_key]["n_obs"]) >= self.min_bin_obs:
+                return b_name, self.cells_by_slice_ticket_horizon[sl_key]
         full_key = f"{m_code}.{k_board}.{entry_side}.{b_name}"
         if full_key in self.cells_by_key and int(self.cells_by_key[full_key]["n_obs"]) >= self.min_bin_obs:
             return b_name, self.cells_by_key[full_key]
+        if h_key is not None:
+            hb_key = f"{h_key}.{entry_side}.{b_name}"
+            if hb_key in self.cells_by_horizon and int(self.cells_by_horizon[hb_key]["n_obs"]) >= self.min_bin_obs:
+                return b_name, self.cells_by_horizon[hb_key]
         sb_key = f"{entry_side}.{b_name}"
         if sb_key in self.fallback_by_side_bin and int(self.fallback_by_side_bin[sb_key]["n_obs"]) >= self.min_bin_obs:
             return b_name, self.fallback_by_side_bin[sb_key]
@@ -834,9 +1011,18 @@ class ConditionalExitCalibrationTable:
             "ci_z": float(self.ci_z),
             "min_bin_obs": int(self.min_bin_obs),
             "cells_by_key": self.cells_by_key,
+            "cells_by_board_ticket_horizon": self.cells_by_board_ticket_horizon,
+            "cells_by_board_ticket": self.cells_by_board_ticket,
+            "cells_by_slice_ticket_horizon": self.cells_by_slice_ticket_horizon,
+            "cells_by_horizon": self.cells_by_horizon,
             "fallback_by_side_bin": self.fallback_by_side_bin,
             "global_by_bin": self.global_by_bin,
             "r7_falsification_audit": self.r7_falsification_audit,
+            "r7_by_ticket_rmb": self.r7_by_ticket_rmb,
+            "r7_by_horizon": self.r7_by_horizon,
+            "r7_by_slice": self.r7_by_slice,
+            "r7_by_market_board": self.r7_by_market_board,
+            "calibration_metadata": self.calibration_metadata,
         }
         assert_zero_security_codes(payload)
         return payload
@@ -865,6 +1051,15 @@ class ConditionalExitCalibrationTable:
             fallback_by_side_bin={str(k): dict(v) for k, v in doc["fallback_by_side_bin"].items()},
             global_by_bin={str(k): dict(v) for k, v in doc["global_by_bin"].items()},
             r7_falsification_audit=dict(doc["r7_falsification_audit"]),
+            cells_by_board_ticket_horizon={str(k): dict(v) for k, v in doc.get("cells_by_board_ticket_horizon", {}).items()},
+            cells_by_board_ticket={str(k): dict(v) for k, v in doc.get("cells_by_board_ticket", {}).items()},
+            cells_by_slice_ticket_horizon={str(k): dict(v) for k, v in doc.get("cells_by_slice_ticket_horizon", {}).items()},
+            cells_by_horizon={str(k): dict(v) for k, v in doc.get("cells_by_horizon", {}).items()},
+            r7_by_ticket_rmb={str(k): dict(v) for k, v in doc.get("r7_by_ticket_rmb", {}).items()},
+            r7_by_horizon={str(k): dict(v) for k, v in doc.get("r7_by_horizon", {}).items()},
+            r7_by_slice={str(k): dict(v) for k, v in doc.get("r7_by_slice", {}).items()},
+            r7_by_market_board={str(k): dict(v) for k, v in doc.get("r7_by_market_board", {}).items()},
+            calibration_metadata=dict(doc.get("calibration_metadata", {})),
         )
 
 
@@ -876,8 +1071,9 @@ def calibrate_from_replay_records(
     ci_z: float = LCB_UCB_Z_95,
     min_bin_obs: int = 10,
     source_mode: str = "warmup_replay",
+    calibration_metadata: Mapping[str, Any] | None = None,
 ) -> ConditionalExitCalibrationTable:
-    """将预热期逐笔回放记录按有符号预测漂移分 >=3 档标定，并生成 R7 证伪审计。"""
+    """将预热期逐笔回放记录按有符号预测漂移分 >=3 档标定，并生成全维 R7 证伪审计。"""
     if not records:
         raise ValueError("标定回放记录不能为空")
     norm_dates, dates_sha = validate_warmup_calibration_dates([r.date for r in records])
@@ -901,8 +1097,17 @@ def calibrate_from_replay_records(
         raise ValueError("标定分档边界必须至少含 2 个严格递增阈值（>= 3 档）")
 
     by_full: dict[str, list[MakerExitReplayRecord]] = defaultdict(list)
+    by_bth: dict[str, list[MakerExitReplayRecord]] = defaultdict(list)
+    by_bt: dict[str, list[MakerExitReplayRecord]] = defaultdict(list)
+    by_sl_th: dict[str, list[MakerExitReplayRecord]] = defaultdict(list)
+    by_horizon_bin: dict[str, list[MakerExitReplayRecord]] = defaultdict(list)
     by_sb: dict[str, list[MakerExitReplayRecord]] = defaultdict(list)
     by_global: dict[str, list[MakerExitReplayRecord]] = defaultdict(list)
+
+    r7_grp_ticket: dict[str, list[MakerExitReplayRecord]] = defaultdict(list)
+    r7_grp_horizon: dict[str, list[MakerExitReplayRecord]] = defaultdict(list)
+    r7_grp_slice: dict[str, list[MakerExitReplayRecord]] = defaultdict(list)
+    r7_grp_mb: dict[str, list[MakerExitReplayRecord]] = defaultdict(list)
 
     for r in records:
         sd = exit_side_sign(r.entry_side) * r.cond_state["pred_drift_bp"]
@@ -910,10 +1115,41 @@ def calibrate_from_replay_records(
         by_full[f"{r.market}.{r.board}.{r.entry_side}.{b_name}"].append(r)
         by_sb[f"{r.entry_side}.{b_name}"].append(r)
         by_global[b_name].append(r)
+        by_horizon_bin[f"{r.horizon}.{r.entry_side}.{b_name}"].append(r)
+
+        r7_grp_horizon[str(r.horizon)].append(r)
+        r7_grp_mb[f"{r.market}.{r.board}"].append(r)
+
+        tk_label = _ticket_bucket_label(r.ticket_rmb) if r.ticket_rmb > 0.0 else None
+        if tk_label is not None:
+            by_bth[f"{r.market}.{r.board}.{tk_label}.{r.horizon}.{r.entry_side}.{b_name}"].append(r)
+            by_bt[f"{r.market}.{r.board}.{tk_label}.{r.entry_side}.{b_name}"].append(r)
+            r7_grp_ticket[tk_label].append(r)
+
+        for sl in _slices_for_record(r):
+            r7_grp_slice[sl].append(r)
+            if tk_label is not None:
+                by_sl_th[f"{sl}.{tk_label}.{r.horizon}.{r.entry_side}.{b_name}"].append(r)
 
     cells_by_key = {
         k: _build_cell_stats(v, ci_z=ci_z, min_bin_obs=min_bin_obs)
         for k, v in sorted(by_full.items())
+    }
+    cells_by_bth = {
+        k: _build_cell_stats(v, ci_z=ci_z, min_bin_obs=min_bin_obs)
+        for k, v in sorted(by_bth.items())
+    }
+    cells_by_bt = {
+        k: _build_cell_stats(v, ci_z=ci_z, min_bin_obs=min_bin_obs)
+        for k, v in sorted(by_bt.items())
+    }
+    cells_by_sl_th = {
+        k: _build_cell_stats(v, ci_z=ci_z, min_bin_obs=min_bin_obs)
+        for k, v in sorted(by_sl_th.items())
+    }
+    cells_by_h = {
+        k: _build_cell_stats(v, ci_z=ci_z, min_bin_obs=min_bin_obs)
+        for k, v in sorted(by_horizon_bin.items())
     }
     fallback_by_sb = {
         k: _build_cell_stats(v, ci_z=ci_z, min_bin_obs=min_bin_obs)
@@ -924,56 +1160,27 @@ def calibrate_from_replay_records(
         for k, v in sorted(by_global.items())
     }
 
-    # R7：定量证伪朴素无条件拼装成本 vs m_T 锚定不利分档条件成本
-    p_bar = float(np.mean([r.fill_fraction for r in records]))
-    mean_hs = float(np.mean([r.maker_half_spread_bp for r in records]))
-    mean_taker = float(np.mean([r.taker_exit_cost_bp for r in records]))
-    naive_unconditional_bp = p_bar * (-mean_hs) + (1.0 - p_bar) * mean_taker
-
-    always_maker_bp = float(np.mean([r.exit_cost_anchored_bp for r in records]))
-    always_taker_bp = mean_taker
-
-    ex_ante_costs: list[float] = []
-    for r in records:
-        sd = exit_side_sign(r.entry_side) * r.cond_state["pred_drift_bp"]
-        b_name = _classify_drift_bin(sd, edges)
-        stat = cells_by_key.get(f"{r.market}.{r.board}.{r.entry_side}.{b_name}")
-        if stat is None or int(stat["n_obs"]) < min_bin_obs:
-            stat = fallback_by_sb.get(f"{r.entry_side}.{b_name}", global_by_bin[b_name])
-        if stat["recommended_exit_mode"] == "maker_then_sweep":
-            ex_ante_costs.append(r.exit_cost_anchored_bp)
-        else:
-            ex_ante_costs.append(r.taker_exit_cost_bp)
-    ex_ante_policy_bp = float(np.mean(ex_ante_costs))
-
-    adv_cell = global_by_bin.get("adverse")
-    if adv_cell is not None:
-        adv_maker_bp = float(adv_cell["maker_expected_cost_bp"])
-        adv_taker_bp = float(adv_cell["taker_expected_cost_bp"])
-        adv_gap_bp = adv_maker_bp - naive_unconditional_bp
-        adv_disabled = adv_cell["recommended_exit_mode"] == "taker_immediate"
-    else:
-        adv_maker_bp = always_maker_bp
-        adv_taker_bp = always_taker_bp
-        adv_gap_bp = 0.0
-        adv_disabled = True
-
-    r7_audit = {
-        "n_records": len(records),
-        "n_days": len(norm_dates),
-        "unconditional_fill_prob_p_bar": p_bar,
-        "mean_maker_half_spread_bp": mean_hs,
-        "naive_unconditional_cost_bp": naive_unconditional_bp,
-        "adverse_bin_anchored_maker_cost_bp": adv_maker_bp,
-        "adverse_bin_taker_cost_bp": adv_taker_bp,
-        "adverse_bin_gap_vs_naive_bp": adv_gap_bp,
-        "adverse_bin_maker_auto_disabled": bool(adv_disabled),
-        "always_maker_cost_bp": always_maker_bp,
-        "always_taker_cost_bp": always_taker_bp,
-        "ex_ante_policy_cost_bp": ex_ante_policy_bp,
-        "ex_ante_saving_vs_always_maker_bp": always_maker_bp - ex_ante_policy_bp,
-        "ex_ante_saving_vs_always_taker_bp": always_taker_bp - ex_ante_policy_bp,
+    r7_audit = _compute_r7_audit(records, edges, cells_by_key, fallback_by_sb, global_by_bin, min_bin_obs)
+    r7_by_ticket = {
+        k: _compute_r7_audit(v, edges, cells_by_key, fallback_by_sb, global_by_bin, min_bin_obs)
+        for k, v in sorted(r7_grp_ticket.items())
     }
+    r7_by_horizon = {
+        k: _compute_r7_audit(v, edges, cells_by_key, fallback_by_sb, global_by_bin, min_bin_obs)
+        for k, v in sorted(r7_grp_horizon.items())
+    }
+    r7_by_slice = {
+        k: _compute_r7_audit(v, edges, cells_by_key, fallback_by_sb, global_by_bin, min_bin_obs)
+        for k, v in sorted(r7_grp_slice.items())
+    }
+    r7_by_mb = {
+        k: _compute_r7_audit(v, edges, cells_by_key, fallback_by_sb, global_by_bin, min_bin_obs)
+        for k, v in sorted(r7_grp_mb.items())
+    }
+
+    meta_dict = dict(calibration_metadata) if calibration_metadata else {}
+    meta_dict.setdefault("mandatory_slices_expected", list(MANDATORY_POOL_SLICES))
+    meta_dict.setdefault("mandatory_slices_covered", sorted(r7_by_slice.keys()))
 
     return ConditionalExitCalibrationTable(
         schema="t0fp.wave3.conditional_exit_calibration.v1",
@@ -989,6 +1196,15 @@ def calibrate_from_replay_records(
         fallback_by_side_bin=fallback_by_sb,
         global_by_bin=global_by_bin,
         r7_falsification_audit=r7_audit,
+        cells_by_board_ticket_horizon=cells_by_bth,
+        cells_by_board_ticket=cells_by_bt,
+        cells_by_slice_ticket_horizon=cells_by_sl_th,
+        cells_by_horizon=cells_by_h,
+        r7_by_ticket_rmb=r7_by_ticket,
+        r7_by_horizon=r7_by_horizon,
+        r7_by_slice=r7_by_slice,
+        r7_by_market_board=r7_by_mb,
+        calibration_metadata=meta_dict,
     )
 
 
@@ -1103,6 +1319,9 @@ class AsymmetricExecCostModel:
                 board=board,
                 entry_side=side,
                 signed_exit_drift_bp=signed_exit_drift_bp,
+                order_rmb=eff_order_rmb,
+                horizon=str(horizon),
+                pool_slice=pool_slice,
             )
             maker_exp = float(cell["maker_expected_cost_bp"])
             maker_lcb = float(cell["maker_cost_lcb_bp"])
@@ -1139,7 +1358,7 @@ class AsymmetricExecCostModel:
             )
             fill_prob = 0.25 if drift_bin == "adverse" else (0.70 if drift_bin == "favorable" else 0.55)
             nofill_adv = max(0.0, -signed_exit_drift_bp) + (2.0 if drift_bin == "adverse" else 0.0)
-            early_opp = max(0.0, -0.25 * signed_exit_drift_bp)
+            early_opp = max(0.0, 0.25 * signed_exit_drift_bp)
             maker_exp = fill_prob * (-hs_bp + early_opp) + (1.0 - fill_prob) * (taker_exp + nofill_adv)
             maker_lcb = maker_exp - 2.5
             maker_ucb = maker_exp + 2.5
