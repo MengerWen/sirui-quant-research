@@ -107,3 +107,30 @@ def test_is_cmake_target_and_build_cmake_sanitize_steps(tmp_path: Path) -> None:
     )
     assert "-DSIRUI_BUILD_POLISH_SANITIZE=tsan" in cfg_t
     assert "-DDORIS_ARROW_SDK=/custom" in cfg_t
+
+
+def test_sanitize_cli_splits_cmake_arg_after_source_and_double_dash(monkeypatch, tmp_path: Path) -> None:
+    captured: dict[str, object] = {}
+
+    def _fake_sanitize(args) -> int:
+        captured["source"] = args.source
+        captured["cmake_arg"] = args.cmake_arg
+        captured["run_args"] = args.run_args
+        return 0
+
+    monkeypatch.setattr(dw, "cmd_sanitize", _fake_sanitize)
+    rc = dw.main([
+        "sanitize",
+        str(tmp_path),
+        "--cmake-arg",
+        "-DDORIS_STREAM_BUILD_LIVE=OFF",
+        "--",
+        "-R",
+        "contracts",
+    ])
+    assert rc == 0
+    assert captured == {
+        "source": tmp_path,
+        "cmake_arg": ["-DDORIS_STREAM_BUILD_LIVE=OFF"],
+        "run_args": ["-R", "contracts"],
+    }

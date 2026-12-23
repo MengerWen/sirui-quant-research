@@ -596,7 +596,7 @@ def main(argv: list[str] | None = None) -> int:
     p_sn.add_argument("--keep-bin", action="store_true")
     p_sn.add_argument("--cmake-arg", action="append", default=[], help="透传给 CMake 配置的额外参数（可重复）")
     p_sn.add_argument("source", type=Path)
-    p_sn.add_argument("run_args", nargs=argparse.REMAINDER)
+    p_sn.add_argument("run_args", nargs="*")
 
     p_hg = sub.add_parser("hang", help="免 ptrace 急救：读取线程状态/wchan/io 与 lsof 句柄")
     p_hg.add_argument("pid", type=int)
@@ -604,7 +604,36 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("sccache-stats", help="查看 sccache 缓存命中统计")
     sub.add_parser("sccache-stop", help="停止 sccache 后台服务")
 
-    args = parser.parse_args(argv)
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    # sanitize 支持 `--cmake-arg -DFOO=BAR`（避免 argparse 将 -D 误判为选项）与显式 `--` 后透传 ctest/a.out。
+    extra_run_args: list[str] = []
+    extra_cmake_args: list[str] = []
+    if raw_argv and raw_argv[0] == "sanitize":
+        if "--" in raw_argv:
+            sep = raw_argv.index("--")
+            extra_run_args = raw_argv[sep + 1 :]
+            raw_argv = raw_argv[:sep]
+        cleaned_argv: list[str] = []
+        idx = 0
+        while idx < len(raw_argv):
+            tok = raw_argv[idx]
+            if tok == "--cmake-arg":
+                if idx + 1 >= len(raw_argv):
+                    parser.error("--cmake-arg 需要一个参数值")
+                extra_cmake_args.append(raw_argv[idx + 1])
+                idx += 2
+                continue
+            if tok.startswith("--cmake-arg="):
+                extra_cmake_args.append(tok.split("=", 1)[1])
+                idx += 1
+                continue
+            cleaned_argv.append(tok)
+            idx += 1
+        raw_argv = cleaned_argv
+    args = parser.parse_args(raw_argv)
+    if args.cmd == "sanitize":
+        args.cmake_arg = [*args.cmake_arg, *extra_cmake_args]
+        args.run_args = [*args.run_args, *extra_run_args]
     if args.cmd == "doctor":
         return cmd_doctor()
     if args.cmd == "mem":

@@ -9,7 +9,7 @@
 | 速度门失败自动诊断桥（核数/内核态/外推内存 `> 85 GiB`） | `python scripts/verify_guard_efficiency.py --guard-json <guard.json> --gate-memory-units <n> --full-memory-units <N>`（`recommended_diagnostics` 直接给出 `chronon-aid` / `sirui-dev` 命令） |
 | Parquet / 原生 MinIO 秒查与对账（省 Token 紧凑表） | `sirui-duckdb schema\|inspect\|diff <uri>` 或 `sirui-duckdb query "<sql>"` |
 | 提交前 Python + C++ 防呆（自动由本地 `pre-commit` 触发） | `python scripts/check_guardrails.py --staged`（或 `--all`） |
-| C++ 越界 / 未定义行为 / 竞态检查（支持真实多文件 CMake CTest） | `sirui-dev sanitize <cmake_dir\|src.cpp> [--tsan] [--cmake-arg -D...] [-- <ctest_args...>]` |
+| C++ 越界 / 未定义行为 / 竞态检查（支持真实多文件 CMake CTest） | `sirui-dev sanitize [--tsan] [--cmake-arg -D...] <cmake_dir\|src.cpp> [-- <ctest_args...>]` |
 | 纯 C++ 二进制峰值内存剖析（自动 `addr2line` 反混淆） | `sirui-dev tcmalloc -- <cpp_bin> [args...]` |
 | 混合期 Python + `.so` 峰值内存火焰图（支持透传锁环境 `"$PY"`） | `sirui-dev mem [--follow-fork] -- "$PY" script.py [args...]` |
 | 0% CPU 假死现场免 `ptrace` 急救 | `sirui-dev hang <pid>`（guarded 任务再接 `chronon-aid inspect --pid <pid>`） |
