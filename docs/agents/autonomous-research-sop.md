@@ -36,7 +36,7 @@
    - **统计检验跑满全开发期 + 两轮跨零熔断**：通过速度门后，统计实证一律直接跑满全开发期（`Dev OOF <= 2025-09-30`），同时报告各成本档均值与 95% 置信区间下限；同一假说族若**连续 2 波全开发期实验净增量置信区间均跨零**，自动熔断该局部微调分支，转入 Carbon 异构挑战与 Astra 跨维度重审。
 3. **机制适配评估 + 成本阶梯 + 写码前规格左移**：
    - 按策略物理机制与信号半衰期选尺子（亚分钟快信号配实收下一快照真实十档扫单尺与短持有期，慢信号配被动切片尺且不重复满扣方向性点差；扩时点/扩覆盖主看日累计总净收益与新增边际，禁拿单笔均值触发熔断；双臂选股与空仓门控严格单变量对称；单票 `bp` 还原使用个股事前波动率并分离涨跌停锁死 Hazard 排雷项），统一输出 `0bp / 真实执行成本 / 压力成本` 阶梯，显式统计退出锁死占比。
-   - **写码前记忆预检、探索式盲审 + 新因子专线并行**：立项起草 `wave_spec` 时先运行 `E:/AI_State/NowledgeMem/contextual_memory.py preflight --workspace <仓库根> --spec <wave_spec.json>` 对齐历史硬裁决与已证伪死路（写入 `prior_memory_check`），并在重工程编码前由独立盲审会话审过 `wave_spec` 与评估公式（`precodeSpecAudited=true`）；多源正交新因子海选在纯净残差标签与独立 BH-FDR 台账上全程并行运转（`parallelFactorTrackActive=true`），不串行阻塞于下游时钟与账户分配波次。
+   - **写码前记忆预检、探索式盲审 + 新因子专线并行**：立项起草 `wave_spec` 时先运行 `E:/AI_State/NowledgeMem/contextual_memory.py preflight --workspace <仓库根> --spec <wave_spec.json>` 对齐历史硬裁决与已证伪死路（写入 `prior_memory_check`），并在重工程编码前由独立盲审会话审过 `wave_spec` 与评估公式（`precodeSpecAudited=true`）；净室盲审固定挂载 [沪深 T0 研究硬不变量标尺](hard-invariants.md) 作为确定性一票否决标尺，结合 `contextual_memory.py preflight` 语义召回历史反例；多源正交新因子海选在纯净残差标签与独立 BH-FDR 台账上全程并行运转（`parallelFactorTrackActive=true`），不串行阻塞于下游时钟与账户分配波次。
 4. **原始机读事实置顶**：所有报告与回执顶部固定为脚本生成的原始数字块（覆盖率、异常标志、各成本档指标、归因拆账与通过/淘汰判据），AI 文字解读置后，禁止包装或软化失败结论。
 5. **四级样本隔离与真实试错计数**：
    - `Dev OOF`（`<= 2025-09-30`）：允许探索与调参；

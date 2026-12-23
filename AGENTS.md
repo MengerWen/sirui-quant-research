@@ -8,6 +8,7 @@
 
 ## 研究方法、数据口径与 PIT 契约
 
+- 立项写 wave_spec、派发写码前盲审或评判回测口径前，逐条核对 [沪深 T0 研究硬不变量标尺](docs/agents/hard-invariants.md)。
 - 制定实验方案、按需取数、撰写回测评估或起草执行 prompt 前，执行 [研究方法与口径规约](docs/agents/research-conventions.md)。
 - 构造特征、标签、盘口撮合、行业中性化或接入沪深/Doris/米筐数据时，核对 [长期数据口径与 PIT 契约清单](docs/agents/data-contracts.md)。
 
