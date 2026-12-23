@@ -1645,11 +1645,69 @@ class DynamicT1RelayLedger:
         if self.futures_variation_cash_rmb < 0.0:
             need = -self.futures_variation_cash_rmb
             allow_m = self.intraday_margin_credit_rmb > 0.0
-            cash_pulled, margin_pulled = self._debit_cash_or_margin(need, allow_margin=allow_m)
-            margin_call_rmb = cash_pulled + margin_pulled
-            self.futures_variation_cash_rmb += margin_call_rmb
-            self.total_margin_calls_rmb += margin_call_rmb
-            self.margin_call_events += 1
+            if not allow_m and need > self.free_cash_rmb + _EPS_CASH:
+                # 自由现金不足追保时先划拨可用现金，再按 CFFEX 强平规则等比压降动态对冲头寸释放 IM
+                if self.free_cash_rmb > _EPS_CASH:
+                    cash_pulled, margin_pulled = self._debit_cash_or_margin(
+                        self.free_cash_rmb, allow_margin=False
+                    )
+                    pulled = cash_pulled + margin_pulled
+                    self.futures_variation_cash_rmb += pulled
+                    margin_call_rmb += pulled
+                    self.total_margin_calls_rmb += pulled
+                    self.margin_call_events += 1
+                slip_rate = self.dynamic_hedge_slippage_bp * 1e-4
+                fee_rate = self.dynamic_hedge_fee_rate
+                for attempt in range(2):
+                    if self.futures_variation_cash_rmb >= -_EPS_CASH or not self.dynamic_hedge_positions:
+                        break
+                    shortfall = -self.futures_variation_cash_rmb
+                    dyn_im_tot = math.fsum(
+                        abs(float(p.units)) * float(p.mark_px) * float(p.margin_rate)
+                        for p in self.dynamic_hedge_positions.values()
+                    )
+                    if dyn_im_tot <= 0.0:
+                        break
+                    liq_frac = 1.0 if attempt == 1 else min(1.0, (shortfall * 1.05) / max(dyn_im_tot * 0.95, 1e-6))
+                    for inst in list(self.dynamic_hedge_positions.keys()):
+                        pos = self.dynamic_hedge_positions[inst]
+                        cur_units = float(pos.units)
+                        ref_px = float(pos.mark_px)
+                        delta_units = -cur_units * liq_frac
+                        sign_d = 1.0 if delta_units > 0.0 else -1.0
+                        exec_px = ref_px * (1.0 + sign_d * slip_rate)
+                        slip_pnl = delta_units * (ref_px - exec_px)  # 恒 <= 0
+                        trade_notional = abs(delta_units) * exec_px
+                        fee = trade_notional * fee_rate
+                        new_units = cur_units + delta_units
+                        if abs(new_units) * ref_px < 1e-6 or liq_frac >= 1.0 - 1e-12:
+                            self.dynamic_hedge_positions.pop(inst, None)
+                        else:
+                            pos.units = new_units
+                        self.cum_dynamic_hedge_gross_mtm_rmb += slip_pnl
+                        self.cum_gross_mtm_pnl_rmb += slip_pnl
+                        self.cum_dynamic_hedge_slippage_rmb += -slip_pnl
+                        self.cum_dynamic_hedge_fees_rmb += fee
+                        self.cum_fees_rmb += fee
+                        self.futures_variation_cash_rmb += slip_pnl - fee
+                        self.dynamic_hedge_mtm_pnl_by_instrument[inst] = (
+                            self.dynamic_hedge_mtm_pnl_by_instrument.get(inst, 0.0) + slip_pnl
+                        )
+                        self.dynamic_hedge_trades_count += 1
+                        self.dynamic_hedge_notional_rmb += trade_notional
+                    new_target_im = self._combined_futures_target_im()
+                    rel_im_delta = new_target_im - self.futures_initial_margin_rmb
+                    self.futures_initial_margin_rmb += rel_im_delta
+                    self.futures_variation_cash_rmb -= rel_im_delta
+                    im_delta += rel_im_delta
+            if self.futures_variation_cash_rmb < -_EPS_CASH:
+                need = -self.futures_variation_cash_rmb
+                cash_pulled, margin_pulled = self._debit_cash_or_margin(need, allow_margin=allow_m)
+                pulled = cash_pulled + margin_pulled
+                self.futures_variation_cash_rmb += pulled
+                margin_call_rmb += pulled
+                self.total_margin_calls_rmb += pulled
+                self.margin_call_events += 1
 
         self._assert_invariants(ts_abs_ns)
         return {
@@ -1685,7 +1743,65 @@ class DynamicT1RelayLedger:
         tot_fees = 0.0
         tot_slip = 0.0
         trades_now = 0
+        pending_im_delta = self._combined_futures_target_im() - self.futures_initial_margin_rmb
 
+        def _live_avail_budget() -> float:
+            return (
+                self.futures_variation_cash_rmb
+                - pending_im_delta
+                + self.free_cash_rmb
+                + (self.available_margin_credit_rmb if allow_m else 0.0)
+            )
+
+        def _apply_dyn_trade(
+            inst: str,
+            ref_px: float,
+            pos: FuturesOverlayPosition | None,
+            cur_units: float,
+            delta_units: float,
+        ) -> None:
+            nonlocal pending_im_delta, tot_delta_notional, tot_fees, tot_slip, trades_now
+            sign_d = 1.0 if delta_units > 0.0 else -1.0
+            exec_px = ref_px * (1.0 + sign_d * slip_rate)
+            slip_pnl = delta_units * (ref_px - exec_px)  # 恒 <= 0
+            trade_notional = abs(delta_units) * exec_px
+            fee = trade_notional * fee_rate
+            old_im_inst = (
+                abs(cur_units) * float(pos.mark_px) * float(pos.margin_rate) if pos is not None else 0.0
+            )
+            new_units = cur_units + delta_units
+            if abs(new_units) * ref_px < 1e-6:
+                self.dynamic_hedge_positions.pop(inst, None)
+                new_im_inst = 0.0
+            elif pos is None:
+                self.dynamic_hedge_positions[inst] = FuturesOverlayPosition(
+                    instrument=inst, units=new_units, mark_px=ref_px, margin_rate=margin_rate
+                )
+                new_im_inst = abs(new_units) * ref_px * margin_rate
+            else:
+                pos.units = new_units
+                pos.mark_px = ref_px
+                new_im_inst = abs(new_units) * ref_px * float(pos.margin_rate)
+
+            pending_im_delta += new_im_inst - old_im_inst
+            self.cum_dynamic_hedge_gross_mtm_rmb += slip_pnl
+            self.cum_gross_mtm_pnl_rmb += slip_pnl
+            self.cum_dynamic_hedge_slippage_rmb += -slip_pnl
+            self.cum_dynamic_hedge_fees_rmb += fee
+            self.cum_fees_rmb += fee
+            self.futures_variation_cash_rmb += slip_pnl - fee
+            self.dynamic_hedge_mtm_pnl_by_instrument[inst] = (
+                self.dynamic_hedge_mtm_pnl_by_instrument.get(inst, 0.0) + slip_pnl
+            )
+            self.dynamic_hedge_trades_count += 1
+            self.dynamic_hedge_notional_rmb += trade_notional
+            tot_delta_notional += trade_notional
+            tot_fees += fee
+            tot_slip += -slip_pnl
+            trades_now += 1
+
+        candidates_red: list[tuple[str, float, FuturesOverlayPosition | None, float, float, float, float]] = []
+        candidates_exp: list[tuple[str, float, FuturesOverlayPosition | None, float, float, float, float]] = []
         for inst, weight in self.dynamic_hedge_instruments:
             ref_px = self._dynamic_hedge_ref_px.get(inst)
             if ref_px is None and inst in self.futures_positions:
@@ -1702,59 +1818,82 @@ class DynamicT1RelayLedger:
             if abs(raw_delta) * ref_px < 1.0:
                 continue
 
-            # 保证金与交易摩擦预算检查：扩仓时按可用预算等比限幅防穿仓；减仓释放保证金优先放行
-            new_abs = abs(cur_units + raw_delta)
             cur_abs = abs(cur_units)
-            extra_im_full = max(0.0, (new_abs - cur_abs) * ref_px * margin_rate)
-            est_fric_full = abs(raw_delta) * ref_px * (slip_rate + fee_rate * (1.0 + slip_rate))
-            avail_budget = (
-                self.futures_variation_cash_rmb
-                + self.free_cash_rmb
-                + (self.available_margin_credit_rmb if allow_m else 0.0)
+            new_abs = abs(cur_units + raw_delta)
+            item = (inst, ref_px, pos, cur_units, raw_delta, cur_abs, new_abs)
+            if new_abs <= cur_abs:
+                candidates_red.append(item)
+            else:
+                candidates_exp.append(item)
+
+        # Pass 1: 先执行减仓释放保证金，实时扣减 pending_im_delta，杜绝跨品种重复花用同一份自由现金
+        for inst, ref_px, pos, cur_units, raw_delta, cur_abs, new_abs in candidates_red:
+            old_im_inst = (
+                cur_abs * float(pos.mark_px) * float(pos.margin_rate) if pos is not None else 0.0
             )
+            eff_mr = float(pos.margin_rate) if pos is not None else margin_rate
+            im_release = max(0.0, old_im_inst - new_abs * ref_px * eff_mr)
+            est_fric = abs(raw_delta) * ref_px * (slip_rate + fee_rate * (1.0 + slip_rate))
+            avail_budget = _live_avail_budget()
             delta_units = raw_delta
-            need_full = extra_im_full + est_fric_full
-            if need_full > avail_budget and need_full > 0.0:
-                if new_abs <= cur_abs:
-                    delta_units = raw_delta
-                else:
-                    scale = max(0.0, (avail_budget * 0.99) / need_full)
-                    delta_units = raw_delta * scale
+            if est_fric > avail_budget + im_release:
+                if cur_units != 0.0 and cur_units * (cur_units + raw_delta) < 0.0:
+                    delta_units = -cur_units
                     if abs(delta_units) * ref_px < 1.0:
                         continue
+                else:
+                    continue
+            _apply_dyn_trade(inst, ref_px, pos, cur_units, delta_units)
 
-            sign_d = 1.0 if delta_units > 0.0 else -1.0
-            exec_px = ref_px * (1.0 + sign_d * slip_rate)
-            slip_pnl = delta_units * (ref_px - exec_px)  # 恒 <= 0
-            trade_notional = abs(delta_units) * exec_px
-            fee = trade_notional * fee_rate
-
-            new_units = cur_units + delta_units
-            if abs(new_units) * ref_px < 1e-6:
-                self.dynamic_hedge_positions.pop(inst, None)
-            elif pos is None:
-                self.dynamic_hedge_positions[inst] = FuturesOverlayPosition(
-                    instrument=inst, units=new_units, mark_px=ref_px, margin_rate=margin_rate
+        # Pass 2: 扩仓按全部扩仓品种联合需要与当前实时可用预算统一等比限幅，逐笔更新 pending_im_delta
+        if candidates_exp:
+            avail_budget = _live_avail_budget()
+            fric_per_unit = slip_rate + fee_rate * (1.0 + slip_rate)
+            total_exp_need = 0.0
+            exp_needs: list[float] = []
+            for _inst, ref_px, pos, _cur_units, raw_delta, cur_abs, new_abs in candidates_exp:
+                old_im_inst = (
+                    cur_abs * float(pos.mark_px) * float(pos.margin_rate) if pos is not None else 0.0
                 )
-            else:
-                pos.units = new_units
-                pos.mark_px = ref_px
+                eff_mr = float(pos.margin_rate) if pos is not None else margin_rate
+                extra_im = max(0.0, new_abs * ref_px * eff_mr - old_im_inst)
+                est_fric = abs(raw_delta) * ref_px * fric_per_unit
+                need_i = extra_im + est_fric
+                exp_needs.append(need_i)
+                total_exp_need += need_i
 
-            self.cum_dynamic_hedge_gross_mtm_rmb += slip_pnl
-            self.cum_gross_mtm_pnl_rmb += slip_pnl
-            self.cum_dynamic_hedge_slippage_rmb += -slip_pnl
-            self.cum_dynamic_hedge_fees_rmb += fee
-            self.cum_fees_rmb += fee
-            self.futures_variation_cash_rmb += slip_pnl - fee
-            self.dynamic_hedge_mtm_pnl_by_instrument[inst] = (
-                self.dynamic_hedge_mtm_pnl_by_instrument.get(inst, 0.0) + slip_pnl
-            )
-            self.dynamic_hedge_trades_count += 1
-            self.dynamic_hedge_notional_rmb += trade_notional
-            tot_delta_notional += trade_notional
-            tot_fees += fee
-            tot_slip += -slip_pnl
-            trades_now += 1
+            if total_exp_need > avail_budget and total_exp_need > 0.0:
+                if avail_budget <= 1.0:
+                    global_scale = 0.0
+                else:
+                    global_scale = max(0.0, (avail_budget * 0.99) / total_exp_need)
+            else:
+                global_scale = 1.0
+
+            if global_scale > 0.0:
+                for (inst, ref_px, pos, cur_units, raw_delta, cur_abs, _new_abs), _need_i in zip(
+                    candidates_exp, exp_needs
+                ):
+                    delta_units = raw_delta * global_scale
+                    if abs(delta_units) * ref_px < 1.0:
+                        continue
+                    live_avail = _live_avail_budget()
+                    old_im_inst = (
+                        cur_abs * float(pos.mark_px) * float(pos.margin_rate) if pos is not None else 0.0
+                    )
+                    eff_mr = float(pos.margin_rate) if pos is not None else margin_rate
+                    new_abs_d = abs(cur_units + delta_units)
+                    extra_im_d = max(0.0, new_abs_d * ref_px * eff_mr - old_im_inst)
+                    est_fric_d = abs(delta_units) * ref_px * fric_per_unit
+                    need_d = extra_im_d + est_fric_d
+                    cap_d = max(0.0, live_avail * 0.999)
+                    if need_d > cap_d and need_d > 0.0:
+                        if cap_d <= 1.0:
+                            continue
+                        delta_units *= cap_d / need_d
+                        if abs(delta_units) * ref_px < 1.0:
+                            continue
+                    _apply_dyn_trade(inst, ref_px, pos, cur_units, delta_units)
 
         target_im = self._combined_futures_target_im()
         im_delta = target_im - self.futures_initial_margin_rmb

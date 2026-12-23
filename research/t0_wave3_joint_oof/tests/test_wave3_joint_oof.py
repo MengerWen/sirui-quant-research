@@ -1199,3 +1199,114 @@ def test_100_zerocopy_row_indices_inplace_std_and_external_shm_parity() -> None:
             shared_memory.SharedMemory(name=alloc_name)
     with pytest.raises(FileNotFoundError):
         shared_memory.SharedMemory(name=x_spec[0])
+
+
+def test_101_arch4_multi_instrument_tight_cash_and_mtm_forced_delever_conservation() -> None:
+    """ARCH4 多品种动态对冲紧现金比例缩量 + 剧烈反向盯市 CFFEX 强平守恒验证。"""
+    day = "2024-06-28"
+    d_off = _offset(day)
+    t_dec = d_off + 9 * 3600 * SECOND_NS + 35 * 60 * SECOND_NS
+    code = "000001.SZ"
+    px = 10.0
+    base_shares = 40_000
+    base_mv = base_shares * px
+    free_cash_after_buy_target = 12_000.0
+    buy_qty = 24_000  # 240,000 RMB 名义 -> 15% 保证金需要 36,000 RMB > 12,000 RMB
+    buy_frozen = buy_qty * px * (1.0 + DEFAULT_BUY_FEE_RATE)
+    init_cash = free_cash_after_buy_target + buy_frozen
+    init_eq = base_mv + init_cash
+    marks_fut = {"IF": 3500.0, "IC": 5000.0, "IM": 5500.0}
+
+    ledger = DynamicT1RelayLedger(
+        current_date=day,
+        initial_equity_rmb=init_eq,
+        initial_free_cash_rmb=init_cash,
+        initial_settled_shares={code: base_shares},
+        initial_marks={code: px},
+        limit_up_prices={code: px * 1.1},
+        limit_down_prices={code: px * 0.9},
+        allow_intraday_futures_hedge=True,
+        intraday_margin_credit_rmb=0.0,
+        dynamic_hedge_instruments=[("IF", 0.3), ("IC", 0.3), ("IM", 0.4)],
+        dynamic_hedge_initial_marks=marks_fut,
+        dynamic_hedge_margin_rate=0.15,
+        ack_lag_ns=DEFAULT_ACK_LAG_NS,
+    )
+
+    ok, reason = ledger.submit_buy_first_entry(
+        order_id="o_b1",
+        leg_id="l_b1",
+        code=code,
+        qty=buy_qty,
+        order_limit_px=px,
+        t_decision_ns=t_dec,
+        t_order_send_ns=t_dec + 1_000_000,
+        beta_h=1.0,
+    )
+    assert ok, f"buy_first_entry failed: {reason}"
+    fill_ts = t_dec + 10_000_000
+    ack_ts = fill_ts + DEFAULT_ACK_LAG_NS
+    ledger.on_buy_first_entry_fill(
+        FillEvent(
+            order_id="o_b1",
+            leg_role="buy_first_entry",
+            code=code,
+            side="buy",
+            t_order_send_ns=t_dec + 1_000_000,
+            t_fill_exch_ns=fill_ts,
+            t_ack_ns=ack_ts,
+            filled_shares=buy_qty,
+            fill_px=px,
+            fee_rmb=buy_qty * px * DEFAULT_BUY_FEE_RATE,
+        )
+    )
+    ledger.on_buy_first_entry_ack("o_b1", ack_ts)
+    assert ledger.free_cash_rmb == pytest.approx(free_cash_after_buy_target, abs=1e-6)
+
+    # 1) 三个对冲品种联合 IM 需求 (~36,000) 远超自由现金 (12,000)，不得重复花费并触发 CashDeficitError
+    res_reb = ledger.rebalance_dynamic_hedge(ack_ts, futures_marks=marks_fut)
+    assert res_reb["traded"] is True
+    assert res_reb["trades_count"] == 3
+    assert set(ledger.dynamic_hedge_positions.keys()) == {"IF", "IC", "IM"}
+    assert ledger.free_cash_rmb >= 0.0
+    assert ledger.futures_initial_margin_rmb > 0.0
+    assert ledger.futures_initial_margin_rmb < free_cash_after_buy_target
+    snap_after_reb = ledger.snapshot()
+    assert abs(snap_after_reb.conservation_err_rmb) < EQUITY_CONSERVATION_TOL_RMB
+    assert ledger.assert_exact_spot_mv_audit() < EQUITY_CONSERVATION_TOL_RMB
+    assert abs(
+        sum(ledger.dynamic_hedge_mtm_pnl_by_instrument.values()) - ledger.cum_dynamic_hedge_gross_mtm_rmb
+    ) < EQUITY_CONSERVATION_TOL_RMB
+    assert snap_after_reb.dynamic_hedge_net_pnl_rmb == pytest.approx(
+        ledger.cum_dynamic_hedge_gross_mtm_rmb - ledger.cum_dynamic_hedge_fees_rmb, abs=1e-9
+    )
+
+    # 2) 空头动态对冲遭遇 +8% 剧烈反向跳升且自由现金几乎耗尽 -> CFFEX 等比强平释放 IM，不崩溃且守恒
+    prev_im = ledger.futures_initial_margin_rmb
+    prev_trades = ledger.dynamic_hedge_trades_count
+    prev_dyn_gross = ledger.cum_dynamic_hedge_gross_mtm_rmb
+    prev_dyn_slip = ledger.cum_dynamic_hedge_slippage_rmb
+    shock_marks = {k: v * 1.08 for k, v in marks_fut.items()}
+    res_mtm = ledger.mark_dynamic_hedge_futures(shock_marks, ack_ts + 60 * SECOND_NS, reanchor_initial_margin=True)
+    assert res_mtm["delta_mtm_rmb"] < 0.0
+    assert ledger.dynamic_hedge_trades_count > prev_trades
+    assert ledger.futures_initial_margin_rmb < prev_im
+    assert ledger.free_cash_rmb >= 0.0
+    assert ledger.futures_variation_cash_rmb >= -EQUITY_CONSERVATION_TOL_RMB
+
+    snap_after_mtm = ledger.snapshot()
+    assert abs(snap_after_mtm.conservation_err_rmb) < EQUITY_CONSERVATION_TOL_RMB
+    assert ledger.assert_exact_spot_mv_audit() < EQUITY_CONSERVATION_TOL_RMB
+    assert abs(
+        sum(ledger.dynamic_hedge_mtm_pnl_by_instrument.values()) - ledger.cum_dynamic_hedge_gross_mtm_rmb
+    ) < EQUITY_CONSERVATION_TOL_RMB
+    assert (ledger.cum_dynamic_hedge_gross_mtm_rmb - prev_dyn_gross) == pytest.approx(
+        res_mtm["delta_mtm_rmb"] - (ledger.cum_dynamic_hedge_slippage_rmb - prev_dyn_slip),
+        abs=EQUITY_CONSERVATION_TOL_RMB,
+    )
+    assert snap_after_mtm.dynamic_hedge_net_pnl_rmb == pytest.approx(
+        ledger.cum_dynamic_hedge_gross_mtm_rmb - ledger.cum_dynamic_hedge_fees_rmb, abs=1e-9
+    )
+    assert ledger.cum_dynamic_hedge_fees_rmb > 0.0
+    assert ledger.cum_dynamic_hedge_slippage_rmb > 0.0
+
