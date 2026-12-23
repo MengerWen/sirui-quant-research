@@ -1,6 +1,7 @@
 """轨道 B（wenjie 双市）全套单元回归与防错左移 v2 硬门禁测试。"""
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -19,17 +20,31 @@ from research.t0_eval_fixture.eval_kernel import (
     CausalLeakageError,
     SignalEvent,
     TrialLedger,
+    _barra_residualize_section,
     assert_individual_vol_scaling,
     assert_symmetric_arm_gating,
+    compute_clean_label,
     compute_stock_ex_ante_vol_bp,
     eval_kernel_sha256,
     evaluate_dual_anchor,
 )
+from research.t0_eval_fixture.factor_factory import evaluate_orthogonal_factor_batch
 from research.t0_track_b.dual_market_eval_v2 import (
     EXPECTED_V2_KERNEL_SHA256,
     TRACK_B_SYMMETRIC_GATING,
+    PrecomputedFoldAdmissionIndex,
+    _barra_residualize_section_fast,
+    _build_grid_valid_day_sections,
+    _build_market_section_indices,
     _evaluate_dual_with_exact_next_snap,
+    _evaluate_orthogonal_factor_batch_fast,
     _ex_ante_fold_admission,
+    _fit_predict_fold_models_fast,
+    _fit_predict_hazard_lock,
+    _fit_predict_ridge_plus_tree,
+    _online_pava_calibrate_stream,
+    _online_pava_calibrate_stream_reference,
+    compute_fast_clean_residuals,
     compute_fast_stock_ex_ante_vol_bp,
 )
 from research.t0_track_b.panel_v2_schema import (
@@ -262,3 +277,363 @@ def test_ex_ante_fold_admission_zero_future_leak_and_trial_ledger_counts(tmp_pat
     assert tl_sh.trial_count == 2
     assert_zero_security_codes(tl_sz.to_dict())
     assert_zero_security_codes(tl_sh.to_dict())
+
+
+def test_fwl_barra_residualize_and_fast_clean_residuals_match_frozen_kernel() -> None:
+    rng = np.random.default_rng(2026)
+    # 覆盖多行业、稀有行业(cnt<3)、NaN 市值、常量市值及共线市值等全部边界情形
+    for n, ind_mode, mcap_mode in (
+        (120, "normal", "normal"),
+        (60, "rare", "nan"),
+        (35, "single", "normal"),
+        (80, "normal", "const"),
+        (80, "normal", "collinear"),
+        (8, "normal", "normal"),
+    ):
+        y = rng.normal(0.0, 45.0, size=n)
+        if ind_mode == "normal":
+            ind = rng.integers(0, 6, size=n, dtype=np.int16)
+        elif ind_mode == "rare":
+            ind = rng.integers(0, 4, size=n, dtype=np.int16)
+            ind[:2] = 9  # 稀有行业 cnt=2 < 3
+            ind[2] = 10  # 稀有行业 cnt=1 < 3
+        else:
+            ind = np.zeros(n, dtype=np.int16)
+
+        if mcap_mode == "normal":
+            mcap = rng.normal(15.0, 1.5, size=n)
+        elif mcap_mode == "nan":
+            mcap = rng.normal(15.0, 1.5, size=n)
+            mcap[::7] = np.nan
+        elif mcap_mode == "const":
+            mcap = np.full(n, 15.0)
+        else:
+            # 市值与行业指示完全共线，测试 rcond 秩截断等价性
+            mcap = ind.astype(np.float64) * 2.0 + 10.0
+
+        ref = _barra_residualize_section(y, mcap, ind)
+        fast = _barra_residualize_section_fast(y, mcap, ind)
+        assert np.max(np.abs(fast - ref)) < 1e-12
+
+    # 全流程对比 compute_fast_clean_residuals vs frozen eval_kernel.compute_clean_label（含跨日 F5 延迟成熟）
+    n_days, n_stocks = 18, 25
+    days = [f"2024-07-{d + 1:02d}" for d in range(n_days)]
+    day_idx = np.repeat(np.arange(n_days, dtype=np.int16), n_stocks)
+    slot_id = np.zeros(len(day_idx), dtype=np.uint8)
+    is_grid = np.ones(len(day_idx), dtype=bool)
+    ind_id = np.tile(np.arange(n_stocks, dtype=np.int16) % 4, n_days)
+    log_mcap = rng.normal(16.0, 1.2, size=len(day_idx))
+    eb = rng.uniform(10.0, 50.0, size=len(day_idx))
+    ea = eb + 0.02
+    emid = 0.5 * (eb + ea)
+    gross = rng.normal(0.0, 40.0, size=len(day_idx))
+    xb = emid * (1.0 + gross / 1e4) - 0.01
+    xa = xb + 0.02
+    mat_idx = day_idx.astype(np.int32).copy()
+    # 模拟若干行锁死至 +2 日成熟
+    def_rows = np.array([3, 29, 77, 150], dtype=np.int64)
+    mat_idx[def_rows] = np.minimum(day_idx[def_rows] + 2, n_days - 1)
+    xb_in = xb.copy()
+    xa_in = xa.copy()
+    f5_px = emid * (1.0 + gross / 1e4)
+    f5_mat = [days[int(m)] for m in mat_idx]
+    xb_in[def_rows] = 0.0
+    xa_in[def_rows] = 0.0
+
+    ref_lbl = compute_clean_label(
+        dates=[days[i] for i in day_idx],
+        entry_bid1=eb, entry_ask1=ea,
+        exit_bid1=xb_in, exit_ask1=xa_in,
+        side="buy",
+        slot_keys=["s0"] * len(day_idx),
+        industry_codes=ind_id,
+        log_mcap=log_mcap,
+        f5_settlement_prices=f5_px,
+        f5_maturity_dates=f5_mat,
+    )
+    sec_map, _ = _build_market_section_indices(
+        day_idx=day_idx, slot_id=slot_id, is_grid=is_grid, n_days=n_days, n_slots=1,
+    )
+    f_res, f_vol, f_std = compute_fast_clean_residuals(
+        day_idx=day_idx, slot_id=slot_id, is_grid=is_grid,
+        gross_clean_bp=ref_lbl.gross_clean_bp, maturity_day_idx=mat_idx,
+        industry_id=ind_id, log_mcap=log_mcap,
+        n_days=n_days, n_slots=1, precomputed_sections=sec_map,
+    )
+    assert np.max(np.abs(f_res - ref_lbl.residual_bp)) < 1e-12
+    assert np.max(np.abs(f_vol - ref_lbl.hist20d_slot_vol_bp)) < 1e-12
+    assert np.max(np.abs(f_std - ref_lbl.standardized_label)) < 1e-12
+
+
+def test_precomputed_fold_admission_matches_reference_with_cross_fold_f5() -> None:
+    """严格断言加速版 PrecomputedFoldAdmissionIndex 在含跨折 F5 未成熟样本的多月折上与参考口逐位一致 (atol <= 1e-12)。"""
+    rng = np.random.default_rng(777)
+    n_days, n_slots, n_stocks = 45, 3, 32
+    days = [f"2024-{(6 + d // 15):02d}-{(d % 15) + 1:02d}" for d in range(n_days)]
+    rows_d, rows_s, rows_g = [], [], []
+    for d in range(n_days):
+        for s in range(n_slots):
+            for _ in range(n_stocks):
+                rows_d.append(d)
+                rows_s.append(s)
+                rows_g.append(True)
+        # 每日额外加 4 条唤醒行，验证仅网格行参与准入
+        for _ in range(4):
+            rows_d.append(d)
+            rows_s.append(1)
+            rows_g.append(False)
+
+    n = len(rows_d)
+    day_idx = np.array(rows_d, dtype=np.int16)
+    slot_id = np.array(rows_s, dtype=np.uint8)
+    is_grid = np.array(rows_g, dtype=bool)
+    base_valid = np.ones(n, dtype=bool)
+    base_valid[::37] = False  # 模拟停牌/ST 剔除
+
+    base_X = rng.normal(0.0, 1.0, size=(n, 5)).astype(np.float32)
+    base_X[::29, 2] = np.nan
+    y_res = rng.normal(0.0, 35.0, size=n)
+
+    # 6 个候选列：真信号、含 NaN 信号（共享 NaN 掩码）、纯噪声、极低覆盖率、跨折未成熟 F5 投毒列、仅未来有效列
+    cand_names = ("sig_full", "sig_nan_a", "sig_nan_b", "noise", "low_cov", "f5_cross_fold_poison")
+    cand_X = rng.normal(0.0, 1.0, size=(n, len(cand_names))).astype(np.float32)
+    cand_X[:, 0] = (0.04 * y_res + rng.normal(0.0, 0.5, size=n)).astype(np.float32)
+    nan_m = rng.random(n) < 0.25
+    cand_X[:, 1] = (0.035 * y_res + rng.normal(0.0, 0.5, size=n)).astype(np.float32)
+    cand_X[:, 2] = (-0.03 * y_res + rng.normal(0.0, 0.5, size=n)).astype(np.float32)
+    cand_X[nan_m, 1] = np.nan
+    cand_X[nan_m, 2] = np.nan
+    cand_X[:, 4] = np.nan
+    cand_X[:10, 4] = 1.0
+
+    # 构造跨折未成熟 F5 样本（例如 day 13, 14 成熟于 day 17 >= fd=15；day 28, 29 成熟于 day 33 >= fd=30；且有一整天完全未成熟！）
+    mat_day = day_idx.astype(np.int32).copy()
+    cross_1 = (day_idx == 14) & ((np.arange(n) % 3) == 0)
+    cross_2 = (day_idx == 13)  # 整天都未在 fd=15 成熟！
+    cross_3 = (day_idx == 29) & ((np.arange(n) % 2) == 0)
+    mat_day[cross_1] = 17
+    mat_day[cross_2] = 18
+    mat_day[cross_3] = 33
+    # 在未成熟行注入强相关，验证边界日精准过滤零泄漏
+    cand_X[cross_1 | cross_2 | cross_3, 5] = (y_res[cross_1 | cross_2 | cross_3] * 5.0).astype(np.float32)
+
+    day_all_rows, day_slot_rows = _build_grid_valid_day_sections(
+        day_idx=day_idx, slot_id=slot_id, base_grid_valid=(is_grid & base_valid),
+        n_days=n_days, n_slots=n_slots,
+    )
+    fold_fds = (15, 22, 30, 40)
+    idx_fast = PrecomputedFoldAdmissionIndex(
+        day_all_rows=day_all_rows,
+        day_slot_rows=day_slot_rows,
+        mat_day_both=mat_day,
+        base_X=base_X,
+        cand_X=cand_X,
+        cand_names=cand_names,
+        y_resid=y_res,
+        train_days_str=days,
+        max_fold_first_day_idx=max(fold_fds),
+    )
+
+    for fd in fold_fds:
+        tr_mask = (day_idx < fd) & (mat_day < fd) & base_valid
+        adm_ref, det_ref = _ex_ante_fold_admission(
+            day_idx=day_idx, slot_id=slot_id, is_grid=is_grid,
+            train_mask=tr_mask, base_X=base_X, cand_X=cand_X,
+            cand_names=cand_names, y_resid=y_res, train_days_str=days,
+        )
+        adm_fast, det_fast = idx_fast.admit_fold(fd)
+
+        assert adm_fast == adm_ref
+        assert det_fast["n_train_rows"] == det_ref["n_train_rows"]
+        assert det_fast["n_train_days"] == det_ref["n_train_days"]
+        assert det_fast["first_train_day"] == det_ref["first_train_day"]
+        assert det_fast["last_train_day"] == det_ref["last_train_day"]
+        for cname in cand_names:
+            cr = det_ref["candidates"][cname]
+            cf = det_fast["candidates"][cname]
+            assert cf["admitted"] == cr["admitted"]
+            assert cf.get("reason") == cr.get("reason")
+            for k_f in ("coverage", "orth_ic_mean", "orth_ic_t", "p_value", "fdr_q_value"):
+                assert abs(float(cf[k_f]) - float(cr[k_f])) < 1e-12
+
+
+def test_block_sorted_online_pava_matches_reference_exact() -> None:
+    """验证块有序 IEEE-754 精确分位在线 PAVA 与参考口完全等价 (atol <= 1e-12)，覆盖 0.0/-0.0/重复值/跨日 F5/双体制。"""
+    rng = np.random.default_rng(20261223)
+    n_days = 35
+    rows_per_day = 80
+    n = n_days * rows_per_day
+    day_idx = np.repeat(np.arange(n_days, dtype=np.int16), rows_per_day)
+    is_grid = rng.random(n) > 0.25
+    oof_mask = day_idx >= 10
+    mat_day = day_idx.astype(np.int32).copy()
+    delayed = rng.random(n) < 0.08
+    mat_day[delayed] = np.minimum(day_idx[delayed] + rng.integers(1, 5, size=int(delayed.sum())), n_days + 2)
+
+    raw_score = rng.normal(0.0, 1.2, size=n)
+    # 模拟 pre-OOF 全 0.0、少量 -0.0、重复极值与 NaN
+    raw_score[~oof_mask] = 0.0
+    raw_score[::53] = -0.0
+    raw_score[::41] = 0.5
+    raw_score[::97] = np.nan
+    y_std = 0.3 * np.nan_to_num(raw_score, nan=0.0) + rng.normal(0.0, 1.0, size=n)
+
+    ref = _online_pava_calibrate_stream_reference(
+        day_idx=day_idx, maturity_day_idx=mat_day, is_grid=is_grid,
+        raw_score=raw_score, y_std=y_std, oof_mask=oof_mask, n_days=n_days,
+    )
+    fast = _online_pava_calibrate_stream(
+        day_idx=day_idx, maturity_day_idx=mat_day, is_grid=is_grid,
+        raw_score=raw_score, y_std=y_std, oof_mask=oof_mask, n_days=n_days,
+    )
+    assert np.max(np.abs(fast - ref)) < 1e-12
+
+
+def test_fast_fold_models_match_reference_and_parallel_determinism() -> None:
+    """验证低内存分块正规方程+共享标准化单折模型与原独立调用逐位等价，且多线程并发执行完全确定。"""
+    rng = np.random.default_rng(999)
+    n_tr, n_te = 1200, 300
+    n_tot = n_tr + n_te
+    base_X = rng.normal(0.0, 1.0, size=(n_tot, 8)).astype(np.float32)
+    base_X[::23, 3] = np.nan
+    cand_X = rng.normal(0.0, 1.0, size=(n_tot, 4)).astype(np.float32)
+    cand_X[::19, 1] = np.nan
+    haz_extra = rng.normal(0.0, 1.0, size=(n_tot, 3)).astype(np.float32)
+    haz_base_idx = (0, 2, 5)
+    adm_idx = (0, 2)
+
+    y_std = (0.4 * np.nan_to_num(base_X[:, 0]) + 0.3 * np.nan_to_num(cand_X[:, 0]) + rng.normal(0.0, 1.0, size=n_tot)).astype(np.float64)
+    buy_f5 = (base_X[:, 0] + haz_extra[:, 0] + rng.normal(0.0, 1.5, size=n_tot)) > 1.8
+    sell_f5 = (-base_X[:, 2] + haz_extra[:, 1] + rng.normal(0.0, 1.5, size=n_tot)) > 1.8
+    buy_gross = rng.normal(-15.0, 60.0, size=n_tot)
+    sell_gross = rng.normal(-15.0, 60.0, size=n_tot)
+    tr_idx = np.arange(n_tr, dtype=np.int64)
+    te_idx = np.arange(n_tr, n_tot, dtype=np.int64)
+
+    # 强制 chunk_rows=173 充分覆盖多块累加路径
+    p0_f, p1_f, pb0_f, ps0_f, pb1_f, ps1_f, lb_f, ls_f = _fit_predict_fold_models_fast(
+        base_X=base_X, cand_X=cand_X, haz_extra_X=haz_extra,
+        haz_base_idx=haz_base_idx, adm_idx=adm_idx,
+        tr_idx=tr_idx, te_idx=te_idx, y_std=y_std,
+        buy_f5_def=buy_f5, sell_f5_def=sell_f5,
+        buy_gross_bp=buy_gross, sell_gross_bp=sell_gross,
+        chunk_rows=173,
+    )
+
+    p0_r = _fit_predict_ridge_plus_tree(base_X[tr_idx], y_std[tr_idx], base_X[te_idx])
+    p1_r = _fit_predict_ridge_plus_tree(
+        np.hstack([base_X[tr_idx], cand_X[tr_idx][:, adm_idx]]),
+        y_std[tr_idx],
+        np.hstack([base_X[te_idx], cand_X[te_idx][:, adm_idx]]),
+    )
+    haz_base_full = np.hstack([base_X[:, list(haz_base_idx)], haz_extra])
+    pb0_r, lb_r = _fit_predict_hazard_lock(haz_base_full[tr_idx], buy_f5[tr_idx], buy_gross[tr_idx], haz_base_full[te_idx])
+    ps0_r, ls_r = _fit_predict_hazard_lock(haz_base_full[tr_idx], sell_f5[tr_idx], sell_gross[tr_idx], haz_base_full[te_idx])
+    hb1_tr = np.hstack([haz_base_full[tr_idx], cand_X[tr_idx][:, adm_idx]])
+    hb1_te = np.hstack([haz_base_full[te_idx], cand_X[te_idx][:, adm_idx]])
+    pb1_r, _ = _fit_predict_hazard_lock(hb1_tr, buy_f5[tr_idx], buy_gross[tr_idx], hb1_te)
+    ps1_r, _ = _fit_predict_hazard_lock(hb1_tr, sell_f5[tr_idx], sell_gross[tr_idx], hb1_te)
+
+    assert np.max(np.abs(p0_f - p0_r)) < 1e-11
+    assert np.max(np.abs(p1_f - p1_r)) < 1e-11
+    assert np.max(np.abs(pb0_f - pb0_r)) < 1e-12
+    assert np.max(np.abs(ps0_f - ps0_r)) < 1e-12
+    assert np.max(np.abs(pb1_f - pb1_r)) < 1e-12
+    assert np.max(np.abs(ps1_f - ps1_r)) < 1e-12
+    assert abs(lb_f - lb_r) < 1e-12
+    assert abs(ls_f - ls_r) < 1e-12
+
+    # 校验 2 并发线程与 1 串行线程输出完全一致
+    def _run_once(_: int) -> np.ndarray:
+        out = _fit_predict_fold_models_fast(
+            base_X=base_X, cand_X=cand_X, haz_extra_X=haz_extra,
+            haz_base_idx=haz_base_idx, adm_idx=adm_idx,
+            tr_idx=tr_idx, te_idx=te_idx, y_std=y_std,
+            buy_f5_def=buy_f5, sell_f5_def=sell_f5,
+            buy_gross_bp=buy_gross, sell_gross_bp=sell_gross,
+            chunk_rows=173,
+        )
+        return out[1]
+
+    seq_res = [_run_once(i) for i in range(4)]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        par_res = list(pool.map(_run_once, range(4)))
+    for a, b in zip(seq_res, par_res):
+        assert np.array_equal(a, b)
+
+
+def test_fast_orthogonal_factor_batch_matches_frozen_factor_factory_exact() -> None:
+    """验证高速 _evaluate_orthogonal_factor_batch_fast 与冻结 factor_factory.evaluate_orthogonal_factor_batch 全字段等价 (atol <= 1e-12)。"""
+    rng = np.random.default_rng(31415)
+    n_days, n_slots, n_stocks = 12, 3, 35
+    days = [f"2024-07-{d + 1:02d}" for d in range(n_days)]
+    slot_names = ("09:35", "10:35", "14:45")
+    day_idx = np.repeat(np.arange(n_days, dtype=np.int16), n_slots * n_stocks)
+    slot_id = np.tile(np.repeat(np.arange(n_slots, dtype=np.uint8), n_stocks), n_days)
+    n = len(day_idx)
+    dec_ns = np.full(n, DECISION_CUTOFFS_NS_V2[1], dtype=np.int64)
+    avail_ns = dec_ns - SECOND_NS
+    base_X = rng.normal(0.0, 1.0, size=(n, 5))
+    base_X[::31, 1] = np.nan
+    y3 = rng.normal(0.0, 30.0, size=n)
+    y5 = 0.6 * y3 + rng.normal(0.0, 25.0, size=n)
+    half_sp = rng.uniform(5.0, 20.0, size=n)
+    liq = rng.uniform(2e5, 5e6, size=n)
+    locks = rng.random(n) < 0.08
+
+    f_full = 0.05 * y5 + rng.normal(0.0, 0.7, size=n)
+    f_nan_a = -0.04 * y3 + rng.normal(0.0, 0.7, size=n)
+    f_nan_b = rng.normal(0.0, 1.0, size=n)
+    nan_m = rng.random(n) < 0.2
+    f_nan_a[nan_m] = np.nan
+    f_nan_b[nan_m] = np.nan
+
+    cands = {"f_full": f_full, "f_nan_a": f_nan_a, "f_nan_b": f_nan_b}
+    y_by_h = {"3m": y3, "5m": y5}
+
+    ref = evaluate_orthogonal_factor_batch(
+        dates=np.array([days[d] for d in day_idx], dtype=object),
+        slot_keys=np.array([slot_names[s] for s in slot_id], dtype=object),
+        feature_available_at_ns=avail_ns,
+        decision_at_ns=dec_ns,
+        candidate_factors=cands,
+        clean_residual_bp_by_horizon=y_by_h,
+        arrival_half_spread_bp=half_sp,
+        prior_liquidity_rmb=liq,
+        base_factors=base_X,
+        f5_lock_flags=locks,
+        oof_dates=days,
+    )
+    fast = _evaluate_orthogonal_factor_batch_fast(
+        day_idx=day_idx,
+        slot_id=slot_id,
+        days=days,
+        feature_available_at_ns=avail_ns,
+        decision_at_ns=dec_ns,
+        candidate_factors=cands,
+        clean_residual_bp_by_horizon=y_by_h,
+        arrival_half_spread_bp=half_sp,
+        prior_liquidity_rmb=liq,
+        base_factors=base_X,
+        f5_lock_flags=locks,
+        oof_dates=days,
+    )
+    assert fast["admitted_orthogonal_factors"] == ref["admitted_orthogonal_factors"]
+    for fname in cands:
+        rf = ref["factors"][fname]
+        ff = fast["factors"][fname]
+        assert ff["natural_speed_class"] == rf["natural_speed_class"]
+        assert ff["peak_horizon"] == rf["peak_horizon"]
+        assert ff["recommended_anchor"] == rf["recommended_anchor"]
+        assert abs(ff["coverage_rate"] - rf["coverage_rate"]) < 1e-12
+        assert abs(ff["fdr_q_value_peak"] - rf["fdr_q_value_peak"]) < 1e-12
+        assert abs(ff["lock_hazard_auc_mean"] - rf["lock_hazard_auc_mean"]) < 1e-12
+        assert abs(ff["lock_top_decile_lift"] - rf["lock_top_decile_lift"]) < 1e-12
+        for h in y_by_h:
+            for k in (
+                "raw_rank_ic_mean", "raw_rank_ic_t", "orth_rank_ic_mean", "orth_rank_ic_t",
+                "orth_rank_ic_p", "waist_80pct_orth_ic_mean", "waist_80pct_orth_ic_t",
+                "top10pct_buy_gross_bp", "top10pct_sell_gross_bp", "arrival_half_spread_bp",
+                "buy_besm", "sell_besm",
+            ):
+                assert abs(float(ff["by_horizon"][h][k]) - float(rf["by_horizon"][h][k])) < 1e-12

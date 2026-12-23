@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import gc
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -40,12 +41,13 @@ def main() -> int:
     parser.add_argument(
         "stage",
         choices=("pilot-phase1", "full-phase1", "pilot-phase2", "full-phase2",
-                 "eval-xshe", "eval-xshg", "eval-dual", "full-all"),
+                 "benchmark-phase3", "eval-xshe", "eval-xshg", "eval-dual", "full-all"),
     )
     parser.add_argument("--bin-dir", type=Path, default=REPO_ROOT / "lv2_snapshot_workspace/native/t0_stage0/build")
     parser.add_argument("--work-dir", type=Path, required=True)
     parser.add_argument("--spec-path", type=Path, default=None)
     parser.add_argument("--book-json", type=Path, default=None)
+    parser.add_argument("--max-horizon-workers", type=int, default=2)
     args = parser.parse_args()
 
     rev = _git_rev(REPO_ROOT)
@@ -59,24 +61,96 @@ def main() -> int:
         mode = "pilot" if args.stage == "pilot-phase2" else "full"
         res = run_xshe_phase2_pipeline(bin_dir=args.bin_dir, work_dir=args.work_dir, git_revision=rev, mode=mode)
         print(json.dumps({"stage": args.stage, "status": "ok", "wall_s": res.get("wall_s")}, ensure_ascii=False), flush=True)
+    elif args.stage == "benchmark-phase3":
+        assert args.spec_path is not None and args.book_json is not None
+        xshe_b = run_xshe_eval_v2(
+            spec_path=args.spec_path,
+            book_json_path=args.book_json,
+            out_dir=args.work_dir,
+            max_horizon_workers=args.max_horizon_workers,
+            horizons_subset=("3m", "5m"),
+            benchmark_only=True,
+        )
+        gc.collect()
+        xshg_b = run_xshg_0sql_eval_v2(
+            book_json_path=args.book_json,
+            out_dir=args.work_dir,
+            max_horizon_workers=args.max_horizon_workers,
+            horizons_subset=("3m", "30m"),
+            benchmark_only=True,
+        )
+        gc.collect()
+        # 2 并发波次外推：XSHE 6 期限 = 3 波次 + 1 次全量加载 + 因子海选（实测 2 期限波次，6 期限按 3x 保守放大）；XSHG 4 期限 = 2 波次 + 1 次全量加载
+        proj_xshe_s = float(xshe_b["load_wall_s"]) + 3.0 * float(xshe_b["horizons_wall_s"]) + 3.0 * float(xshe_b["factor_batch_wall_s"])
+        proj_xshg_s = float(xshg_b["load_wall_s"]) + 2.0 * float(xshg_b["horizons_wall_s"])
+        proj_total_s = proj_xshe_s + proj_xshg_s
+        peak_rss_gib = max(float(xshe_b["peak_rss_gib"]), float(xshg_b["peak_rss_gib"]))
+        gate = {
+            "schema": "t0fp.trackb.phase3_speed_gate_receipt.v1",
+            "database_queries": 0,
+            "max_horizon_workers": int(args.max_horizon_workers),
+            "xshe_benchmark": xshe_b,
+            "xshg_benchmark": xshg_b,
+            "projected_xshe_wall_s": proj_xshe_s,
+            "projected_xshg_wall_s": proj_xshg_s,
+            "projected_eval_dual_wall_s": proj_total_s,
+            "wall_budget_s": 2400.0,
+            "peak_rss_gib": peak_rss_gib,
+            "rss_budget_gib": 85.0,
+            "passed": (proj_total_s <= 2400.0) and (peak_rss_gib <= 85.0),
+        }
+        assert_zero_security_codes(gate)
+        gate_path = args.work_dir / "phase3_speed_gate_receipt.json"
+        gate_path.write_text(json.dumps(gate, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(json.dumps(gate, ensure_ascii=False), flush=True)
+        if not gate["passed"]:
+            raise RuntimeError(f"Phase 3 速度/内存门未通过: proj={proj_total_s:.1f}s, rss={peak_rss_gib:.2f}GiB")
+        return 0
     elif args.stage == "eval-xshe":
         assert args.spec_path is not None and args.book_json is not None
-        res = run_xshe_eval_v2(spec_path=args.spec_path, book_json_path=args.book_json, out_dir=args.work_dir)
+        res = run_xshe_eval_v2(
+            spec_path=args.spec_path,
+            book_json_path=args.book_json,
+            out_dir=args.work_dir,
+            max_horizon_workers=args.max_horizon_workers,
+        )
         print(json.dumps({"stage": args.stage, "status": "ok", "wall_s": res.get("wall_s")}, ensure_ascii=False), flush=True)
     elif args.stage == "eval-xshg":
         assert args.book_json is not None
-        res = run_xshg_0sql_eval_v2(book_json_path=args.book_json, out_dir=args.work_dir)
+        res = run_xshg_0sql_eval_v2(
+            book_json_path=args.book_json,
+            out_dir=args.work_dir,
+            max_horizon_workers=args.max_horizon_workers,
+        )
         print(json.dumps({"stage": args.stage, "status": "ok", "wall_s": res.get("wall_s")}, ensure_ascii=False), flush=True)
     elif args.stage == "eval-dual":
         assert args.spec_path is not None and args.book_json is not None
-        run_xshe_eval_v2(spec_path=args.spec_path, book_json_path=args.book_json, out_dir=args.work_dir)
-        run_xshg_0sql_eval_v2(book_json_path=args.book_json, out_dir=args.work_dir)
+        res_sz = run_xshe_eval_v2(
+            spec_path=args.spec_path,
+            book_json_path=args.book_json,
+            out_dir=args.work_dir,
+            max_horizon_workers=args.max_horizon_workers,
+        )
+        gc.collect()
+        res_sh = run_xshg_0sql_eval_v2(
+            book_json_path=args.book_json,
+            out_dir=args.work_dir,
+            max_horizon_workers=args.max_horizon_workers,
+        )
+        gc.collect()
+        print(json.dumps({
+            "stage": args.stage,
+            "status": "ok",
+            "xshe_wall_s": res_sz.get("wall_s"),
+            "xshg_wall_s": res_sh.get("wall_s"),
+        }, ensure_ascii=False), flush=True)
     elif args.stage == "full-all":
         assert args.spec_path is not None and args.book_json is not None
         run_xshe_phase1_pipeline(bin_dir=args.bin_dir, work_dir=args.work_dir, git_revision=rev, mode="full")
         run_xshe_phase2_pipeline(bin_dir=args.bin_dir, work_dir=args.work_dir, git_revision=rev, mode="full")
-        run_xshe_eval_v2(spec_path=args.spec_path, book_json_path=args.book_json, out_dir=args.work_dir)
-        run_xshg_0sql_eval_v2(book_json_path=args.book_json, out_dir=args.work_dir)
+        run_xshe_eval_v2(spec_path=args.spec_path, book_json_path=args.book_json, out_dir=args.work_dir, max_horizon_workers=args.max_horizon_workers)
+        gc.collect()
+        run_xshg_0sql_eval_v2(book_json_path=args.book_json, out_dir=args.work_dir, max_horizon_workers=args.max_horizon_workers)
 
     sums = write_sha256sums_and_audit_zero_codes(args.work_dir)
     print(f"SHA256SUMS written: {sums}", flush=True)

@@ -3,12 +3,19 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+import gc
 from hashlib import sha256
 import json
 import math
+import os
 from pathlib import Path
 import time
 from typing import Any, Callable, Mapping, Sequence
+
+try:
+    import resource as _resource
+except ImportError:  # Windows
+    _resource = None  # type: ignore[assignment]
 
 import numpy as np
 import pandas as pd
@@ -44,9 +51,18 @@ from research.t0_eval_fixture.eval_kernel import (
 from research.t0_eval_fixture.execution import FEE_BP
 from research.t0_eval_fixture.factor_factory import (
     FactorScreenLedger,
+    OrthogonalFactorEval,
+    _binary_auc_1d,
     benjamini_hochberg_fdr,
+    classify_signal_half_life,
     evaluate_orthogonal_factor_batch,
 )
+from research.t0_eval_fixture.eval_kernel import (
+    CausalLeakageError,
+    _as_int64_timestamps,
+    summarize_daily_series,
+)
+from research.t0_eval_fixture.execution import dev as _dev_date_guard
 from research.t0_eval_fixture.gates import OOF
 from research.t0_eval_fixture.wave_spec_schema import WaveSpec, load_and_validate_wave_spec
 from research.t0_wave1_xshg.features_and_models import (
@@ -165,6 +181,148 @@ def _encode_json(obj: Any) -> bytes:
     return (json.dumps(obj, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
 
 
+def _peak_rss_gib() -> float:
+    """读取进程峰值物理内存 (GiB)；Linux ru_maxrss 单位为 KiB，Windows 返回 0.0。"""
+    if _resource is None or os.name != "posix":
+        return 0.0
+    return float(_resource.getrusage(_resource.RUSAGE_SELF).ru_maxrss) / (1024.0 * 1024.0)
+
+
+def _barra_residualize_section_fast(
+    y_bp: np.ndarray,
+    log_mcap: np.ndarray | None,
+    industry_id: np.ndarray | None,
+) -> np.ndarray:
+    """基于 Frisch-Waugh-Lovell 定理的 O(N) 行业+市值截面残差化，与冻结 _barra_residualize_section 逐位等价 (atol <= 1e-12)。"""
+    n = len(y_bp)
+    if n == 0:
+        return y_bp.copy()
+    y = np.asarray(y_bp, dtype=np.float64)
+    if industry_id is None and log_mcap is None:
+        return y - float(np.mean(y))
+
+    has_s = False
+    s_norm: np.ndarray | None = None
+    if log_mcap is not None:
+        s = np.asarray(log_mcap, dtype=np.float64)
+        fin_s = np.isfinite(s)
+        med = float(np.median(s[fin_s])) if fin_s.any() else 0.0
+        if not fin_s.all():
+            s = np.where(fin_s, s, med)
+        s_std = float(np.std(s))
+        if s_std > 1e-9:
+            has_s = True
+            s_norm = (s - float(np.mean(s))) / s_std
+
+    n_base_cols = 2 if has_s else 1
+    use_ind = False
+    g_ids: np.ndarray | None = None
+    n_groups = 0
+
+    if industry_id is not None:
+        ind_arr = np.asarray(industry_id)
+        if np.issubdtype(ind_arr.dtype, np.integer) and int(ind_arr.min()) >= 0 and int(ind_arr.max()) < 4096:
+            max_id = int(ind_arr.max())
+            counts = np.bincount(ind_arr, minlength=max_id + 1)
+            valid_ks = np.flatnonzero(counts >= 3)
+            if len(valid_ks) > 1 and n > n_base_cols + len(valid_ks) + 2:
+                use_ind = True
+                # 将 ref_k 及所有样本数 < 3 的稀有行业共同映射至参考组 0，其余有效行业映射到 1..G-1
+                ref_pos = int(np.argmax(counts[valid_ks]))
+                ref_k = int(valid_ks[ref_pos])
+                grp_lut = np.zeros(max_id + 1, dtype=np.int32)
+                nxt = 1
+                for k_val in valid_ks.tolist():
+                    if k_val != ref_k:
+                        grp_lut[k_val] = nxt
+                        nxt += 1
+                g_ids = grp_lut[ind_arr]
+                n_groups = nxt
+        else:
+            _, inv, counts = np.unique(ind_arr.astype(object), return_inverse=True, return_counts=True)
+            valid_ks = np.flatnonzero(counts >= 3)
+            if len(valid_ks) > 1 and n > n_base_cols + len(valid_ks) + 2:
+                use_ind = True
+                ref_pos = int(np.argmax(counts[valid_ks]))
+                ref_k = int(valid_ks[ref_pos])
+                grp_lut = np.zeros(len(counts), dtype=np.int32)
+                nxt = 1
+                for k_val in valid_ks.tolist():
+                    if k_val != ref_k:
+                        grp_lut[k_val] = nxt
+                        nxt += 1
+                g_ids = grp_lut[inv]
+                n_groups = nxt
+
+    if use_ind and g_ids is not None:
+        g_cnt = np.bincount(g_ids, minlength=n_groups).astype(np.float64)
+        y_dm = y - (np.bincount(g_ids, weights=y, minlength=n_groups) / g_cnt)[g_ids]
+        if has_s and s_norm is not None:
+            s_dm = s_norm - (np.bincount(g_ids, weights=s_norm, minlength=n_groups) / g_cnt)[g_ids]
+            denom = float(np.dot(s_dm, s_dm))
+            # 匹配 np.linalg.lstsq(..., rcond=1e-8) 秩截断（最大奇异值量级 <= sqrt(n)）
+            if denom > 1e-16 * float(n):
+                beta = float(np.dot(s_dm, y_dm)) / denom
+                resid = y_dm - beta * s_dm
+            else:
+                resid = y_dm
+        else:
+            resid = y_dm
+    else:
+        y_dm = y - float(np.mean(y))
+        if has_s and s_norm is not None:
+            denom = float(np.dot(s_norm, s_norm))
+            beta = float(np.dot(s_norm, y_dm)) / denom if denom > 1e-16 * float(n) else 0.0
+            resid = y_dm - beta * s_norm
+        else:
+            resid = y_dm
+
+    return resid - float(np.mean(resid))
+
+
+def _build_market_section_indices(
+    *,
+    day_idx: np.ndarray,
+    slot_id: np.ndarray,
+    is_grid: np.ndarray,
+    n_days: int,
+    n_slots: int,
+) -> tuple[dict[tuple[int, int, int], np.ndarray], list[np.ndarray]]:
+    """一次性按 (is_w, day_idx, slot_id) 稳定排序建立全部截面索引，彻底消除每期限数百次全数组扫描。"""
+    n = len(day_idx)
+    if n == 0:
+        return {}, [np.empty(0, dtype=np.int64) for _ in range(n_slots)]
+    is_w = (~is_grid).astype(np.int8)
+    # 构造复合单调键 key = ((is_w * n_days + d) * n_slots + s)，一次 stable argsort 分桶
+    keys = (is_w.astype(np.int64) * int(n_days) + day_idx.astype(np.int64)) * int(n_slots) + slot_id.astype(np.int64)
+    order = np.argsort(keys, kind="mergesort")
+    sorted_keys = keys[order]
+    change = np.flatnonzero(np.diff(sorted_keys) != 0) + 1
+    starts = np.concatenate(([0], change))
+    ends = np.concatenate((change, [n]))
+
+    section_map: dict[tuple[int, int, int], np.ndarray] = {}
+    grid_slot_parts: list[list[np.ndarray]] = [[] for _ in range(n_slots)]
+    stride_d = int(n_slots)
+    stride_w = int(n_days) * int(n_slots)
+    for st, en in zip(starts.tolist(), ends.tolist()):
+        kv = int(sorted_keys[st])
+        w_v = kv // stride_w
+        rem = kv - w_v * stride_w
+        d_v = rem // stride_d
+        s_v = rem - d_v * stride_d
+        idx_arr = order[st:en]
+        section_map[(w_v, d_v, s_v)] = idx_arr
+        if w_v == 0 and 0 <= s_v < n_slots:
+            grid_slot_parts[s_v].append(idx_arr)
+
+    grid_by_slot = [
+        (np.concatenate(parts) if parts else np.empty(0, dtype=np.int64))
+        for parts in grid_slot_parts
+    ]
+    return section_map, grid_by_slot
+
+
 def verify_track_b_frozen_contracts(
     spec_path: str | Path,
     book_json_path: str | Path,
@@ -214,13 +372,18 @@ def compute_fast_stock_ex_ante_vol_bp(
     prior_shrinkage_obs: float = 2.0,
     initial_vol_bp: float = 100.0,
     vol_floor_bp: float = 3.0,
+    precomputed_grid_by_slot: Sequence[np.ndarray] | None = None,
 ) -> np.ndarray:
     """与 eval_kernel.compute_stock_ex_ante_vol_bp 逐位等价的向量化实现（仅网格行估波，唤醒行严格向后锚定到 grid_k）。"""
     grid_vol = np.full((n_days, n_slots, n_codes), float(initial_vol_bp), dtype=np.float64)
-    g_mask = is_grid.astype(bool)
+    g_mask = is_grid.astype(bool) if precomputed_grid_by_slot is None else None
 
     for s in range(n_slots):
-        s_idx = np.flatnonzero(g_mask & (slot_id == s))
+        if precomputed_grid_by_slot is not None:
+            s_idx = precomputed_grid_by_slot[s]
+        else:
+            assert g_mask is not None
+            s_idx = np.flatnonzero(g_mask & (slot_id == s))
         if len(s_idx) == 0:
             continue
         # 填充 (n_days, n_codes) 稀疏矩阵：单 (d, s, c) 至多一行
@@ -232,7 +395,8 @@ def compute_fast_stock_ex_ante_vol_bp(
         # 预计算全熟情形（绝大多数日所有样本当日成熟 maturity == d）
         day_has_obs = np.any(np.isfinite(y_mat), axis=1)
         day_all_same_day = np.zeros(n_days, dtype=bool)
-        day_centered_full = np.full((n_days, n_codes), np.nan, dtype=np.float64)
+        day_sq_full = np.zeros((n_days, n_codes), dtype=np.float64)
+        day_ok_full = np.zeros((n_days, n_codes), dtype=np.float64)
         day_std_full = np.full(n_days, np.nan, dtype=np.float64)
         for d in range(n_days):
             if not day_has_obs[d]:
@@ -242,9 +406,9 @@ def compute_fast_stock_ex_ante_vol_bp(
             if int(fin.sum()) >= 2 and np.array_equal(fin, same_d):
                 day_all_same_day[d] = True
                 yv = y_mat[d, fin]
-                med = float(np.median(yv))
-                yc = yv - med
-                day_centered_full[d, fin] = yc
+                yc = yv - float(np.median(yv))
+                day_sq_full[d, fin] = yc * yc
+                day_ok_full[d, fin] = 1.0
                 day_std_full[d] = float(np.std(yc, ddof=1))
 
         for d_cur in range(n_days):
@@ -259,10 +423,8 @@ def compute_fast_stock_ex_ante_vol_bp(
                     continue
                 if day_all_same_day[d_prev]:
                     slot_stds.append(float(day_std_full[d_prev]))
-                    yc_row = day_centered_full[d_prev]
-                    ok = np.isfinite(yc_row)
-                    sum_sq[ok] += yc_row[ok] * yc_row[ok]
-                    cnt_obs[ok] += 1.0
+                    sum_sq += day_sq_full[d_prev]
+                    cnt_obs += day_ok_full[d_prev]
                     collected += 1
                 else:
                     mat = np.isfinite(y_mat[d_prev]) & (m_mat[d_prev] < d_cur)
@@ -306,31 +468,28 @@ def compute_fast_clean_residuals(
     lookback_days: int = 20,
     initial_vol_bp: float = 100.0,
     vol_floor_bp: float = 1.0,
+    precomputed_sections: Mapping[tuple[int, int, int], np.ndarray] | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """与 eval_kernel.compute_clean_label 数学等价的高速截面行业+市值残差化及事前 20 日时段标准差标准化。"""
     n = len(day_idx)
     residual_bp = np.zeros(n, dtype=np.float64)
-    hist_vol = np.full(n, float(initial_vol_bp), dtype=np.float64)
-    section_map: dict[tuple[int, int, int], np.ndarray] = {}
+    if precomputed_sections is None:
+        section_map, _ = _build_market_section_indices(
+            day_idx=day_idx, slot_id=slot_id, is_grid=is_grid, n_days=n_days, n_slots=n_slots,
+        )
+    else:
+        section_map = precomputed_sections
 
-    for is_w in (0, 1):
-        w_mask = (~is_grid) if is_w else is_grid
-        for d in range(n_days):
-            d_rows = np.flatnonzero(w_mask & (day_idx == d))
-            if len(d_rows) == 0:
-                continue
-            for s in np.unique(slot_id[d_rows]):
-                s_i = int(s)
-                idx = d_rows[slot_id[d_rows] == s_i]
-                section_map[(is_w, d, s_i)] = idx
-                if len(idx) >= 5:
-                    residual_bp[idx] = _barra_residualize_section(
-                        gross_clean_bp[idx],
-                        log_mcap[idx],
-                        industry_id[idx],
-                    )
-                else:
-                    residual_bp[idx] = gross_clean_bp[idx] - float(np.mean(gross_clean_bp[idx]))
+    for idx in section_map.values():
+        if len(idx) >= 5:
+            residual_bp[idx] = _barra_residualize_section_fast(
+                gross_clean_bp[idx],
+                log_mcap[idx],
+                industry_id[idx],
+            )
+        else:
+            y_sub = gross_clean_bp[idx]
+            residual_bp[idx] = y_sub - float(np.mean(y_sub))
 
     # 仅按网格 (d, s) 的事前已成熟过去 20 日截面残差标准差标准化，唤醒行继承同日同 slot_id 的因果网格标准差
     slot_vol_grid = np.full((n_days, n_slots), float(initial_vol_bp), dtype=np.float64)
@@ -352,7 +511,7 @@ def compute_fast_clean_residuals(
                         continue
                     mat = p_idx[maturity_day_idx[p_idx] < d_cur]
                     if len(mat) >= 2:
-                        mr = _barra_residualize_section(gross_clean_bp[mat], log_mcap[mat], industry_id[mat])
+                        mr = _barra_residualize_section_fast(gross_clean_bp[mat], log_mcap[mat], industry_id[mat])
                         prior_vols.append(float(np.std(mr, ddof=1)))
                 if len(prior_vols) >= lookback_days:
                     break
@@ -361,6 +520,370 @@ def compute_fast_clean_residuals(
     hist_vol = slot_vol_grid[day_idx, slot_id]
     standardized = residual_bp / hist_vol
     return residual_bp, hist_vol, standardized
+
+
+def _build_section_q_basis(b_sub: np.ndarray) -> np.ndarray:
+    """构造单截面上基座特征的正交基 Q（用于一次性投影残差化全部候选列）。"""
+    n_rows = b_sub.shape[0]
+    cols = [np.ones(n_rows, dtype=np.float64)]
+    for j in range(b_sub.shape[1]):
+        col = b_sub[:, j]
+        fin = np.isfinite(col)
+        if int(fin.sum()) < 10:
+            continue
+        med = float(np.median(col[fin]))
+        col_f = col if fin.all() else np.where(fin, col, med)
+        sd = float(np.std(col_f))
+        if sd > 1e-9:
+            cols.append((col_f - float(np.mean(col_f))) / sd)
+    mat = np.column_stack(cols)
+    q_basis, _ = np.linalg.qr(mat, mode="reduced")
+    return q_basis
+
+
+def _accumulate_section_orth_rankic(
+    *,
+    s_rows: np.ndarray,
+    base_X: np.ndarray,
+    cand_X: np.ndarray,
+    y_resid: np.ndarray,
+    day_ic_row: np.ndarray,
+    day_cnt_row: np.ndarray,
+) -> None:
+    """在单截面 (d, s) 上批量正交化并累加各候选列的 RankIC（与原逐列实现数学逐位等价 atol <= 1e-12）。"""
+    n_s = len(s_rows)
+    if n_s < 20:
+        return
+    q_basis = _build_section_q_basis(base_X[s_rows].astype(np.float64, copy=False))
+    f_sec = cand_X[s_rows].astype(np.float64, copy=False)
+    y_sec = y_resid[s_rows]
+    n_cand = f_sec.shape[1]
+
+    fin_mat = np.isfinite(f_sec)
+    all_fin_cols = np.flatnonzero(np.all(fin_mat, axis=0))
+
+    # 1. 全有限列：一次性批量 BLAS 投影 + 共享完整截面 ry 秩向量
+    if len(all_fin_cols) > 0:
+        ry_full = rankdata(y_sec, method="average")
+        ry_fc = ry_full - float(np.mean(ry_full))
+        ry_fnorm = float(np.linalg.norm(ry_fc))
+        if ry_fnorm > 1e-12 * math.sqrt(n_s):
+            f_sub_all = f_sec[:, all_fin_cols]
+            stds_all = np.std(f_sub_all, axis=0)
+            active_pos = np.flatnonzero(stds_all > 1e-12)
+            if len(active_pos) > 0:
+                cols_act = all_fin_cols[active_pos]
+                f_act = f_sub_all[:, active_pos]
+                f_orth_all = f_act - q_basis @ (q_basis.T @ f_act)
+                for k_i, j_col in enumerate(cols_act.tolist()):
+                    fo = f_orth_all[:, k_i]
+                    if float(np.std(fo)) <= 1e-12:
+                        continue
+                    rf = rankdata(fo, method="average")
+                    rf_c = rf - float(np.mean(rf))
+                    rf_norm = float(np.linalg.norm(rf_c))
+                    if rf_norm > 1e-12 * math.sqrt(n_s):
+                        ic = float(np.dot(rf_c, ry_fc) / (rf_norm * ry_fnorm))
+                        if math.isfinite(ic):
+                            day_ic_row[j_col] += ic
+                            day_cnt_row[j_col] += 1
+
+    # 2. 含 NaN 候选列：按有限掩码缓存 ry 秩向量（同类 L2/竞价列共享一次 rankdata(y)）
+    partial_cols = np.flatnonzero(~np.all(fin_mat, axis=0))
+    if len(partial_cols) > 0:
+        ry_cache: dict[bytes, tuple[np.ndarray, float] | None] = {}
+        for j_col in partial_cols.tolist():
+            fin = fin_mat[:, j_col]
+            n_fin = int(fin.sum())
+            if n_fin < 20:
+                continue
+            fv = f_sec[:, j_col]
+            f_med = float(np.median(fv[fin]))
+            f_fill = np.where(fin, fv, f_med)
+            if float(np.std(f_fill)) <= 1e-12:
+                continue
+            f_orth = f_fill - q_basis @ (q_basis.T @ f_fill)
+            fo_fin = f_orth[fin]
+            if float(np.std(fo_fin)) <= 1e-12:
+                continue
+            rf = rankdata(fo_fin, method="average")
+            rf_c = rf - float(np.mean(rf))
+            rf_norm = float(np.linalg.norm(rf_c))
+            if rf_norm <= 1e-12 * math.sqrt(n_fin):
+                continue
+            key_b = fin.tobytes()
+            if key_b not in ry_cache:
+                ry = rankdata(y_sec[fin], method="average")
+                ry_c = ry - float(np.mean(ry))
+                ry_norm = float(np.linalg.norm(ry_c))
+                ry_cache[key_b] = (ry_c, ry_norm) if ry_norm > 1e-12 * math.sqrt(n_fin) else None
+            cached_ry = ry_cache[key_b]
+            if cached_ry is not None:
+                ry_c, ry_norm = cached_ry
+                ic = float(np.dot(rf_c, ry_c) / (rf_norm * ry_norm))
+                if math.isfinite(ic):
+                    day_ic_row[j_col] += ic
+                    day_cnt_row[j_col] += 1
+
+
+def _finalize_admission_from_day_stats(
+    *,
+    tr_days_unique: list[int],
+    n_train_rows: int,
+    fin_cnt_total: np.ndarray,
+    day_ic: np.ndarray,
+    day_cnt: np.ndarray,
+    cand_names: Sequence[str],
+    train_days_str: Sequence[str],
+    q_threshold: float = 0.05,
+    t_threshold: float = 2.0,
+    min_coverage: float = 0.05,
+) -> tuple[list[str], dict[str, Any]]:
+    """按日聚类 Newey-West HAC(lag=5) + BH-FDR 事前准入裁决（与参考 _ex_ante_fold_admission 逐位等价）。"""
+    n_td = len(tr_days_unique)
+    if n_train_rows < 500 or len(cand_names) == 0 or n_td < 10:
+        return [], {"n_train_rows": int(n_train_rows), "admitted": [], "candidates": {}}
+    td_strs = [train_days_str[d] for d in tr_days_unique]
+
+    cand_stats: dict[str, dict[str, Any]] = {}
+    p_vals: list[float] = []
+    c_order: list[str] = []
+
+    for j, name in enumerate(cand_names):
+        cov = float(fin_cnt_total[j]) / float(n_train_rows)
+        if cov < min_coverage:
+            cand_stats[str(name)] = {
+                "coverage": cov,
+                "orth_ic_mean": 0.0,
+                "orth_ic_t": 0.0,
+                "p_value": 1.0,
+                "admitted": False,
+                "reason": "below_min_coverage",
+            }
+            p_vals.append(1.0)
+            c_order.append(str(name))
+            continue
+
+        cnt_j = day_cnt[:, j]
+        act = cnt_j > 0
+        if int(act.sum()) < 10:
+            cand_stats[str(name)] = {
+                "coverage": cov,
+                "orth_ic_mean": 0.0,
+                "orth_ic_t": 0.0,
+                "p_value": 1.0,
+                "admitted": False,
+                "reason": "insufficient_active_days",
+            }
+            p_vals.append(1.0)
+            c_order.append(str(name))
+            continue
+
+        ic_series = np.divide(day_ic[:, j], cnt_j, out=np.zeros(n_td, dtype=np.float64), where=act)
+        mean_ic = float(np.mean(ic_series))
+        centered = ic_series - mean_ic
+        eff_lag = min(5, n_td - 1)
+        gamma0 = float(np.dot(centered, centered) / n_td)
+        lrv = gamma0
+        for lag in range(1, eff_lag + 1):
+            w_bart = 1.0 - lag / float(eff_lag + 1)
+            gam = float(np.dot(centered[lag:], centered[:-lag]) / n_td)
+            lrv += 2.0 * w_bart * gam
+        se = math.sqrt(max(lrv, 1e-18) / n_td)
+        t_val = mean_ic / se if se > 0 else 0.0
+        p_val = float(2.0 * norm.sf(abs(t_val)))
+        cand_stats[str(name)] = {
+            "coverage": cov,
+            "active_days": int(act.sum()),
+            "orth_ic_mean": mean_ic,
+            "orth_ic_t": t_val,
+            "p_value": p_val,
+            "admitted": False,
+        }
+        p_vals.append(p_val)
+        c_order.append(str(name))
+
+    q_vals = benjamini_hochberg_fdr(p_vals)
+    admitted: list[str] = []
+    for name, qv in zip(c_order, q_vals):
+        st = cand_stats[name]
+        st["fdr_q_value"] = float(qv)
+        if float(qv) <= q_threshold and abs(float(st["orth_ic_t"])) >= t_threshold and st.get("reason") is None:
+            st["admitted"] = True
+            admitted.append(name)
+
+    return admitted, {
+        "n_train_rows": int(n_train_rows),
+        "n_train_days": n_td,
+        "first_train_day": td_strs[0],
+        "last_train_day": td_strs[-1],
+        "admitted_count": len(admitted),
+        "admitted": admitted,
+        "candidates": cand_stats,
+    }
+
+
+def _build_grid_valid_day_sections(
+    *,
+    day_idx: np.ndarray,
+    slot_id: np.ndarray,
+    base_grid_valid: np.ndarray,
+    n_days: int,
+    n_slots: int,
+) -> tuple[list[np.ndarray], list[list[np.ndarray]]]:
+    """一次性预构建有效网格行按 (day, slot) 稳定分桶索引（跨全部持有期与全部月折复用）。"""
+    g_idx = np.flatnonzero(base_grid_valid)
+    day_all_rows: list[np.ndarray] = [np.empty(0, dtype=np.int64) for _ in range(n_days)]
+    day_slot_rows: list[list[np.ndarray]] = [[] for _ in range(n_days)]
+    if len(g_idx) == 0:
+        return day_all_rows, day_slot_rows
+    keys = day_idx[g_idx].astype(np.int64) * int(n_slots) + slot_id[g_idx].astype(np.int64)
+    order = np.argsort(keys, kind="mergesort")
+    g_sorted = g_idx[order]
+    k_sorted = keys[order]
+    change = np.flatnonzero(np.diff(k_sorted) != 0) + 1
+    starts = np.concatenate(([0], change))
+    ends = np.concatenate((change, [len(g_sorted)]))
+
+    day_parts: list[list[np.ndarray]] = [[] for _ in range(n_days)]
+    stride_d = int(n_slots)
+    for st, en in zip(starts.tolist(), ends.tolist()):
+        d_v = int(k_sorted[st]) // stride_d
+        seg = g_sorted[st:en]
+        day_parts[d_v].append(seg)
+        day_slot_rows[d_v].append(seg)
+    for d_v in range(n_days):
+        if day_parts[d_v]:
+            day_all_rows[d_v] = np.concatenate(day_parts[d_v])
+    return day_all_rows, day_slot_rows
+
+
+class PrecomputedFoldAdmissionIndex:
+    """A10 数学逐位等价加速版事前准入索引：
+    单持有期内仅对所有历史日 (d < max_fd) 执行 1 遍正交 RankIC 预计算；
+    对任一月折 fd，绝大多数已完全成熟的训练日 (day_max_mat[d] < fd) 直接 O(1) 复用，
+    仅对极少数含跨折未成熟 F5 样本的边界日 (day_max_mat[d] >= fd) 局部精确重算，零泄漏、零近似。
+    """
+
+    def __init__(
+        self,
+        *,
+        day_all_rows: Sequence[np.ndarray],
+        day_slot_rows: Sequence[Sequence[np.ndarray]],
+        mat_day_both: np.ndarray,
+        base_X: np.ndarray,
+        cand_X: np.ndarray,
+        cand_names: Sequence[str],
+        y_resid: np.ndarray,
+        train_days_str: Sequence[str],
+        max_fold_first_day_idx: int,
+        q_threshold: float = 0.05,
+        t_threshold: float = 2.0,
+        min_coverage: float = 0.05,
+    ) -> None:
+        self.day_all_rows = day_all_rows
+        self.day_slot_rows = day_slot_rows
+        self.mat_day_both = mat_day_both
+        self.base_X = base_X
+        self.cand_X = cand_X
+        self.cand_names = tuple(str(c) for c in cand_names)
+        self.y_resid = y_resid
+        self.train_days_str = train_days_str
+        self.q_threshold = q_threshold
+        self.t_threshold = t_threshold
+        self.min_coverage = min_coverage
+
+        n_cand = len(self.cand_names)
+        self.n_pre_days = max(0, int(max_fold_first_day_idx))
+        self.day_row_cnt = np.zeros(self.n_pre_days, dtype=np.int64)
+        self.day_max_mat = np.full(self.n_pre_days, -1, dtype=np.int32)
+        self.day_fin_cnt = np.zeros((self.n_pre_days, n_cand), dtype=np.int64)
+        self.day_ic_full = np.zeros((self.n_pre_days, n_cand), dtype=np.float64)
+        self.day_cnt_full = np.zeros((self.n_pre_days, n_cand), dtype=np.int64)
+
+        if n_cand == 0 or self.n_pre_days == 0:
+            return
+
+        for d in range(self.n_pre_days):
+            d_rows = day_all_rows[d]
+            if len(d_rows) == 0:
+                continue
+            self.day_row_cnt[d] = len(d_rows)
+            self.day_max_mat[d] = int(mat_day_both[d_rows].max())
+            self.day_fin_cnt[d] = np.sum(np.isfinite(cand_X[d_rows]), axis=0)
+            for s_rows in day_slot_rows[d]:
+                if len(s_rows) >= 20:
+                    _accumulate_section_orth_rankic(
+                        s_rows=s_rows,
+                        base_X=base_X,
+                        cand_X=cand_X,
+                        y_resid=y_resid,
+                        day_ic_row=self.day_ic_full[d],
+                        day_cnt_row=self.day_cnt_full[d],
+                    )
+
+    def admit_fold(self, fd: int) -> tuple[list[str], dict[str, Any]]:
+        n_cand = len(self.cand_names)
+        limit_d = min(int(fd), self.n_pre_days)
+        if limit_d <= 0 or n_cand == 0:
+            return [], {"n_train_rows": 0, "admitted": [], "candidates": {}}
+
+        tr_days_unique: list[int] = []
+        ic_rows: list[np.ndarray] = []
+        cnt_rows: list[np.ndarray] = []
+        fin_cnt_total = np.zeros(n_cand, dtype=np.int64)
+        n_train_rows = 0
+
+        for d in range(limit_d):
+            if self.day_row_cnt[d] == 0:
+                continue
+            if self.day_max_mat[d] < fd:
+                # 全日有效网格样本均已在 fd 前成熟：O(1) 精确复用预计算日统计量
+                tr_days_unique.append(d)
+                n_train_rows += int(self.day_row_cnt[d])
+                fin_cnt_total += self.day_fin_cnt[d]
+                ic_rows.append(self.day_ic_full[d])
+                cnt_rows.append(self.day_cnt_full[d])
+            else:
+                # 罕见跨折 F5 边界日：严格过滤 mat_day_both < fd 后局部精确重算（A10 零妥协）
+                d_rows = self.day_all_rows[d]
+                d_rows_m = d_rows[self.mat_day_both[d_rows] < fd]
+                if len(d_rows_m) == 0:
+                    continue
+                tr_days_unique.append(d)
+                n_train_rows += len(d_rows_m)
+                fin_cnt_total += np.sum(np.isfinite(self.cand_X[d_rows_m]), axis=0)
+                b_ic = np.zeros(n_cand, dtype=np.float64)
+                b_cnt = np.zeros(n_cand, dtype=np.int64)
+                for s_rows in self.day_slot_rows[d]:
+                    s_m = s_rows[self.mat_day_both[s_rows] < fd]
+                    if len(s_m) >= 20:
+                        _accumulate_section_orth_rankic(
+                            s_rows=s_m,
+                            base_X=self.base_X,
+                            cand_X=self.cand_X,
+                            y_resid=self.y_resid,
+                            day_ic_row=b_ic,
+                            day_cnt_row=b_cnt,
+                        )
+                ic_rows.append(b_ic)
+                cnt_rows.append(b_cnt)
+
+        if not tr_days_unique:
+            return [], {"n_train_rows": 0, "admitted": [], "candidates": {}}
+
+        return _finalize_admission_from_day_stats(
+            tr_days_unique=tr_days_unique,
+            n_train_rows=n_train_rows,
+            fin_cnt_total=fin_cnt_total,
+            day_ic=np.vstack(ic_rows),
+            day_cnt=np.vstack(cnt_rows),
+            cand_names=self.cand_names,
+            train_days_str=self.train_days_str,
+            q_threshold=self.q_threshold,
+            t_threshold=self.t_threshold,
+            min_coverage=self.min_coverage,
+        )
 
 
 def _ex_ante_fold_admission(
@@ -378,7 +901,7 @@ def _ex_ante_fold_admission(
     t_threshold: float = 2.0,
     min_coverage: float = 0.05,
 ) -> tuple[list[str], dict[str, Any]]:
-    """A10 硬实现：严格在 train_mask (date < first_day_k && maturity_date < first_day_k) 内做正交 RankIC + BH-FDR 事前准入。"""
+    """A10 硬实现参考口（独立供单测做数学等价性对拍基准）：严格在 train_mask 内做正交 RankIC + BH-FDR 事前准入。"""
     g_tr = train_mask & is_grid
     tr_idx = np.flatnonzero(g_tr)
     if len(tr_idx) < 500 or cand_X.shape[1] == 0:
@@ -389,10 +912,8 @@ def _ex_ante_fold_admission(
         return [], {"n_train_rows": int(len(tr_idx)), "admitted": [], "candidates": {}}
     d_to_pos = {d: i for i, d in enumerate(tr_days_unique)}
     n_td = len(tr_days_unique)
-    # 构造仅用于 HAC 日历对齐的有序开发日标签（严格使用实际训练日）
     td_strs = [train_days_str[d] for d in tr_days_unique]
 
-    # 预构建 (day, slot) 截面并抽样加速（每截面全股参与，仅跨日算单遍 QR 投影基）
     sections: list[tuple[int, np.ndarray, np.ndarray]] = []
     for d in tr_days_unique:
         d_rows = tr_idx[day_idx[tr_idx] == d]
@@ -400,21 +921,7 @@ def _ex_ante_fold_admission(
             s_rows = d_rows[slot_id[d_rows] == s]
             if len(s_rows) < 20:
                 continue
-            b_sub = base_X[s_rows].astype(np.float64, copy=False)
-            # 构造截面上基座特征的正交基 Q（用于一次性投影残差化所有候选列）
-            cols = [np.ones(len(s_rows), dtype=np.float64)]
-            for j in range(b_sub.shape[1]):
-                col = b_sub[:, j]
-                fin = np.isfinite(col)
-                if int(fin.sum()) < 10:
-                    continue
-                med = float(np.median(col[fin]))
-                col_f = np.where(fin, col, med)
-                sd = float(np.std(col_f))
-                if sd > 1e-9:
-                    cols.append((col_f - float(np.mean(col_f))) / sd)
-            mat = np.column_stack(cols)
-            q_basis, _ = np.linalg.qr(mat, mode="reduced")
+            q_basis = _build_section_q_basis(base_X[s_rows].astype(np.float64, copy=False))
             sections.append((d_to_pos[d], s_rows, q_basis))
 
     cand_stats: dict[str, dict[str, Any]] = {}
@@ -476,7 +983,6 @@ def _ex_ante_fold_admission(
             continue
 
         ic_series = np.divide(day_ic, day_cnt, out=np.zeros(n_td), where=act)
-        # 用 Newey-West HAC(lag=5) 直接对训练日序列计算正交 IC 均值与双侧 p 值（允许早于 2024-07-01 的预热训练日）
         mean_ic = float(np.mean(ic_series))
         centered = ic_series - mean_ic
         eff_lag = min(5, n_td - 1)
@@ -520,6 +1026,245 @@ def _ex_ante_fold_admission(
     }
 
 
+def _compute_col_med_sd_lowmem(
+    X_full: np.ndarray,
+    tr_idx: np.ndarray,
+    col_indices: Sequence[int] | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """逐列计算训练折稳健中位数与标准差，零全矩阵 float64 副本，与 np.nanmedian+np.std 数学等价。"""
+    cols = list(range(X_full.shape[1])) if col_indices is None else list(col_indices)
+    p = len(cols)
+    med = np.zeros(p, dtype=np.float64)
+    sd = np.ones(p, dtype=np.float64)
+    n_tr = len(tr_idx)
+    if n_tr == 0 or p == 0:
+        return med, sd
+    for out_j, src_j in enumerate(cols):
+        col = X_full[tr_idx, src_j]
+        fin = np.isfinite(col)
+        if fin.any():
+            m_val = float(np.median(col[fin]))
+            med[out_j] = m_val
+            col64 = col.astype(np.float64, copy=False) if fin.all() else np.where(fin, col, m_val).astype(np.float64, copy=False)
+        else:
+            col64 = np.zeros(n_tr, dtype=np.float64)
+        s_val = float(np.std(col64))
+        sd[out_j] = s_val if s_val > 1e-8 else 1.0
+    return med, sd
+
+
+def _standardize_slice(
+    X_full: np.ndarray,
+    row_idx: np.ndarray,
+    med: np.ndarray,
+    sd: np.ndarray,
+    col_indices: Sequence[int] | None = None,
+) -> np.ndarray:
+    sub = X_full[row_idx] if col_indices is None else X_full[row_idx][:, col_indices]
+    x64 = np.where(np.isfinite(sub), sub, med).astype(np.float64, copy=False)
+    return np.clip((x64 - med) / sd, -5.0, 5.0)
+
+
+def _fit_hazard_from_standardized(
+    Xt_z_sub: np.ndarray,
+    Xp_z: np.ndarray,
+    y_lock_all: np.ndarray,
+    y_lock_sub: np.ndarray,
+    y_loss_bp_all: np.ndarray,
+) -> tuple[np.ndarray, float]:
+    n_tr = len(y_lock_all)
+    p = Xt_z_sub.shape[1]
+    y_bin_all = y_lock_all.astype(bool)
+    n_pos = int(y_bin_all.sum())
+    if n_tr < 200 or p == 0 or n_pos < 10 or n_pos == n_tr:
+        base_p = float(n_pos) / max(1, n_tr)
+        cond_loss = float(np.mean(np.maximum(0.0, -y_loss_bp_all[y_bin_all]))) if n_pos > 0 else 0.0
+        return np.full(len(Xp_z), np.clip(base_p, 0.0, 1.0), dtype=np.float64), cond_loss
+
+    cond_loss = float(np.mean(np.maximum(0.0, -y_loss_bp_all[y_bin_all])))
+    yb_fit = y_lock_sub.astype(bool)
+    if int(yb_fit.sum()) < 5 or int(yb_fit.sum()) == len(yb_fit):
+        base_p = float(n_pos) / float(n_tr)
+        return np.full(len(Xp_z), np.clip(base_p, 0.0, 1.0), dtype=np.float64), cond_loss
+
+    clf = LogisticRegression(C=0.2, max_iter=100, solver="lbfgs")
+    clf.fit(Xt_z_sub, yb_fit.astype(np.int32))
+    raw_tr = clf.predict_proba(Xt_z_sub)[:, 1]
+    iso = IsotonicRegression(y_min=0.0, y_max=1.0, out_of_bounds="clip")
+    iso.fit(raw_tr, yb_fit.astype(np.float64))
+    raw_te = clf.predict_proba(Xp_z)[:, 1]
+    return np.clip(iso.predict(raw_te), 0.0, 1.0), cond_loss
+
+
+def _fit_predict_fold_models_fast(
+    *,
+    base_X: np.ndarray,
+    cand_X: np.ndarray,
+    haz_extra_X: np.ndarray,
+    haz_base_idx: Sequence[int],
+    adm_idx: Sequence[int],
+    tr_idx: np.ndarray,
+    te_idx: np.ndarray,
+    y_std: np.ndarray,
+    buy_f5_def: np.ndarray,
+    sell_f5_def: np.ndarray,
+    buy_gross_bp: np.ndarray,
+    sell_gross_bp: np.ndarray,
+    ridge_alpha: float = 100.0,
+    tree_weight: float = 0.40,
+    max_tree_train_rows: int = 350_000,
+    max_hazard_train_rows: int = 300_000,
+    chunk_rows: int = 500_000,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, float, float]:
+    """低内存分块精确正规方程 + 共享标准化统计量的单折双臂 Ridge/浅树与双向 Hazard 拟合（与原独立调用逐位等价）。"""
+    n_tr = len(tr_idx)
+    n_te = len(te_idx)
+    p_base = base_X.shape[1]
+    p_adm = len(adm_idx)
+
+    # 1. 共享各列训练折 med/sd（一次计算供 B0、B1 与四路 Hazard 复用，零 4GB 全矩阵副本！）
+    med_b, sd_b = _compute_col_med_sd_lowmem(base_X, tr_idx)
+    med_a, sd_a = _compute_col_med_sd_lowmem(cand_X, tr_idx, adm_idx) if p_adm > 0 else (np.zeros(0), np.ones(0))
+    med_hx, sd_hx = _compute_col_med_sd_lowmem(haz_extra_X, tr_idx)
+
+    # 2. 分块精确累计 Ridge 正规方程 (gram_BB, gram_BA, gram_AA, rhs_B, rhs_A)
+    y_tr_all = np.clip(y_std[tr_idx].astype(np.float64, copy=False), -6.0, 6.0)
+    y_mean = float(np.mean(y_tr_all))
+    reg = float(ridge_alpha) * max(1.0, float(n_tr) / 10_000.0)
+
+    gram_bb = np.zeros((p_base, p_base), dtype=np.float64)
+    rhs_b = np.zeros(p_base, dtype=np.float64)
+    gram_ba = np.zeros((p_base, p_adm), dtype=np.float64) if p_adm > 0 else None
+    gram_aa = np.zeros((p_adm, p_adm), dtype=np.float64) if p_adm > 0 else None
+    rhs_a = np.zeros(p_adm, dtype=np.float64) if p_adm > 0 else None
+
+    for st in range(0, n_tr, chunk_rows):
+        en = min(n_tr, st + chunk_rows)
+        c_idx = tr_idx[st:en]
+        zb = _standardize_slice(base_X, c_idx, med_b, sd_b)
+        yc = y_tr_all[st:en] - y_mean
+        gram_bb += zb.T @ zb
+        rhs_b += zb.T @ yc
+        if p_adm > 0 and gram_ba is not None and gram_aa is not None and rhs_a is not None:
+            za = _standardize_slice(cand_X, c_idx, med_a, sd_a, adm_idx)
+            gram_ba += zb.T @ za
+            gram_aa += za.T @ za
+            rhs_a += za.T @ yc
+
+    # 解 Arm 0 Ridge
+    gram_0 = gram_bb.copy()
+    gram_0[np.diag_indices(p_base)] += reg
+    try:
+        w0 = np.linalg.solve(gram_0, rhs_b)
+    except np.linalg.LinAlgError:
+        w0, *_ = np.linalg.lstsq(gram_0, rhs_b, rcond=1e-8)
+
+    # 构造测试折标准化矩阵（仅单月 ~1.2M 行）
+    zp_b = _standardize_slice(base_X, te_idx, med_b, sd_b)
+    pred_te_r0 = y_mean + zp_b @ w0
+
+    # 确定性等距抽样拟合浅树残差（与 _fit_predict_ridge_plus_tree 抽样下标 100% 一致）
+    if n_tr > max_tree_train_rows:
+        step_t = max(1, n_tr // max_tree_train_rows)
+        sub_pos_t = np.arange(0, n_tr, step_t, dtype=np.int64)[:max_tree_train_rows]
+    else:
+        sub_pos_t = np.arange(0, n_tr, dtype=np.int64)
+    sub_idx_t = tr_idx[sub_pos_t]
+    zb_sub = _standardize_slice(base_X, sub_idx_t, med_b, sd_b)
+    y_sub_t = y_tr_all[sub_pos_t]
+    r_tree_0 = y_sub_t - (y_mean + zb_sub @ w0)
+
+    tree0 = HistGradientBoostingRegressor(
+        max_depth=3,
+        max_leaf_nodes=8,
+        min_samples_leaf=200,
+        l2_regularization=50.0,
+        learning_rate=0.06,
+        max_iter=40,
+        max_bins=128,
+        early_stopping=False,
+        random_state=42,
+    )
+    tree0.fit(zb_sub.astype(np.float32, copy=False), r_tree_0)
+    pred_0 = pred_te_r0 + float(tree_weight) * tree0.predict(zp_b.astype(np.float32, copy=False))
+
+    # 解 Arm 1 Ridge + 浅树
+    zp_a: np.ndarray | None = None
+    if p_adm > 0 and gram_ba is not None and gram_aa is not None and rhs_a is not None:
+        p_tot = p_base + p_adm
+        gram_1 = np.empty((p_tot, p_tot), dtype=np.float64)
+        gram_1[:p_base, :p_base] = gram_bb
+        gram_1[:p_base, p_base:] = gram_ba
+        gram_1[p_base:, :p_base] = gram_ba.T
+        gram_1[p_base:, p_base:] = gram_aa
+        gram_1[np.diag_indices(p_tot)] += reg
+        rhs_1 = np.concatenate([rhs_b, rhs_a])
+        try:
+            w1 = np.linalg.solve(gram_1, rhs_1)
+        except np.linalg.LinAlgError:
+            w1, *_ = np.linalg.lstsq(gram_1, rhs_1, rcond=1e-8)
+
+        zp_a = _standardize_slice(cand_X, te_idx, med_a, sd_a, adm_idx)
+        zp_1 = np.hstack([zp_b, zp_a])
+        pred_te_r1 = y_mean + zp_1 @ w1
+
+        za_sub = _standardize_slice(cand_X, sub_idx_t, med_a, sd_a, adm_idx)
+        z1_sub = np.hstack([zb_sub, za_sub])
+        r_tree_1 = y_sub_t - (y_mean + z1_sub @ w1)
+        tree1 = HistGradientBoostingRegressor(
+            max_depth=3,
+            max_leaf_nodes=8,
+            min_samples_leaf=200,
+            l2_regularization=50.0,
+            learning_rate=0.06,
+            max_iter=40,
+            max_bins=128,
+            early_stopping=False,
+            random_state=42,
+        )
+        tree1.fit(z1_sub.astype(np.float32, copy=False), r_tree_1)
+        pred_1 = pred_te_r1 + float(tree_weight) * tree1.predict(zp_1.astype(np.float32, copy=False))
+        del zp_1, za_sub, z1_sub
+    else:
+        pred_1 = pred_0.copy()
+    del zb_sub
+
+    # 3. 四路尾部锁死 Hazard（仅提取 300k 确定性抽样行 + 共享 med/sd，零 14M 行复制！）
+    if n_tr > max_hazard_train_rows:
+        step_h = max(1, n_tr // max_hazard_train_rows)
+        sub_pos_h = np.arange(0, n_tr, step_h, dtype=np.int64)[:max_hazard_train_rows]
+    else:
+        sub_pos_h = np.arange(0, n_tr, dtype=np.int64)
+    sub_idx_h = tr_idx[sub_pos_h]
+
+    hz_b_sub = np.hstack([
+        _standardize_slice(base_X, sub_idx_h, med_b[list(haz_base_idx)], sd_b[list(haz_base_idx)], haz_base_idx),
+        _standardize_slice(haz_extra_X, sub_idx_h, med_hx, sd_hx),
+    ])
+    hz_b_te = np.hstack([
+        zp_b[:, list(haz_base_idx)],
+        _standardize_slice(haz_extra_X, te_idx, med_hx, sd_hx),
+    ])
+
+    y_buy_all = buy_f5_def[tr_idx]
+    y_sell_all = sell_f5_def[tr_idx]
+    g_buy_all = buy_gross_bp[tr_idx]
+    g_sell_all = sell_gross_bp[tr_idx]
+
+    p0_b, lb = _fit_hazard_from_standardized(hz_b_sub, hz_b_te, y_buy_all, y_buy_all[sub_pos_h], g_buy_all)
+    p0_s, ls = _fit_hazard_from_standardized(hz_b_sub, hz_b_te, y_sell_all, y_sell_all[sub_pos_h], g_sell_all)
+
+    if p_adm > 0 and zp_a is not None:
+        hz_1_sub = np.hstack([hz_b_sub, _standardize_slice(cand_X, sub_idx_h, med_a, sd_a, adm_idx)])
+        hz_1_te = np.hstack([hz_b_te, zp_a])
+        p1_b, _ = _fit_hazard_from_standardized(hz_1_sub, hz_1_te, y_buy_all, y_buy_all[sub_pos_h], g_buy_all)
+        p1_s, _ = _fit_hazard_from_standardized(hz_1_sub, hz_1_te, y_sell_all, y_sell_all[sub_pos_h], g_sell_all)
+    else:
+        p1_b, p1_s = p0_b, p0_s
+
+    return pred_0, pred_1, p0_b, p0_s, p1_b, p1_s, lb, ls
+
+
 def _fit_predict_ridge_plus_tree(
     X_train: np.ndarray,
     y_train: np.ndarray,
@@ -529,12 +1274,11 @@ def _fit_predict_ridge_plus_tree(
     tree_weight: float = 0.40,
     max_tree_train_rows: int = 350_000,
 ) -> np.ndarray:
-    """严格训练折内标准化 + Ridge 线性主干 + 正则化浅树残差（Arm B0/B1 与 S0/S1 完全同构）。"""
+    """严格训练折内标准化 + Ridge 线性主干 + 正则化浅树残差（参考口，供单测等价性对拍）。"""
     n_tr, p = X_train.shape
     if n_tr < 50 or p == 0:
         return np.zeros(len(X_pred), dtype=np.float64)
 
-    # 1. 仅从训练集估计稳健中位数与标准差，winsorize [-5, 5]
     med = np.nanmedian(X_train, axis=0)
     med = np.where(np.isfinite(med), med, 0.0)
     Xt = np.where(np.isfinite(X_train), X_train, med).astype(np.float64, copy=False)
@@ -549,7 +1293,6 @@ def _fit_predict_ridge_plus_tree(
     y_mean = float(np.mean(y_tr))
     yc = y_tr - y_mean
 
-    # 2. 解析 Ridge 正规方程 (X^T X + alpha * n_scale * I) w = X^T y
     gram = Xt_z.T @ Xt_z
     reg = float(ridge_alpha) * max(1.0, float(n_tr) / 10_000.0)
     gram[np.diag_indices(p)] += reg
@@ -562,7 +1305,6 @@ def _fit_predict_ridge_plus_tree(
     pred_tr_ridge = y_mean + Xt_z @ w
     pred_te_ridge = y_mean + Xp_z @ w
 
-    # 3. 正则化浅树拟合线性残差（大样本时采用确定性等距抽样，零随机泄漏）
     resid_tr = y_tr - pred_tr_ridge
     if n_tr > max_tree_train_rows:
         step = max(1, n_tr // max_tree_train_rows)
@@ -597,7 +1339,7 @@ def _fit_predict_hazard_lock(
     *,
     max_train_rows: int = 300_000,
 ) -> tuple[np.ndarray, float]:
-    """L2 Logistic + Isotonic PAVA 涨跌停锁死概率及事前条件尾部损失模型（完全在 < first_day_k 内拟合）。"""
+    """L2 Logistic + Isotonic PAVA 涨跌停锁死概率及事前条件尾部损失模型（参考口，供单测等价性对拍）。"""
     n_tr, p = X_train.shape
     y_bin = y_lock_train.astype(bool)
     n_pos = int(y_bin.sum())
@@ -637,7 +1379,81 @@ def _fit_predict_hazard_lock(
     return p_te, cond_loss
 
 
-def _online_pava_calibrate_stream(
+_SIGN_MASK_U64 = np.uint64(0x8000000000000000)
+_ALL_ONES_U64 = np.uint64(0xFFFFFFFFFFFFFFFF)
+
+
+def _float64_to_sortable_uint64(x: np.ndarray) -> np.ndarray:
+    """将有限 float64 双射保序映射到 uint64（先将 -0.0 规范化为 +0.0）。"""
+    xc = np.ascontiguousarray(x + 0.0, dtype=np.float64)
+    u = xc.view(np.uint64)
+    mask = np.where((u & _SIGN_MASK_U64) != 0, _ALL_ONES_U64, _SIGN_MASK_U64)
+    return u ^ mask
+
+
+def _sortable_uint64_to_float64(s: np.ndarray) -> np.ndarray:
+    sc = np.ascontiguousarray(s, dtype=np.uint64)
+    mask = np.where((sc & _SIGN_MASK_U64) != 0, _SIGN_MASK_U64, _ALL_ONES_U64)
+    return (sc ^ mask).view(np.float64)
+
+
+def _make_sorted_block(hs: np.ndarray, hy: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    order = np.argsort(hs, kind="mergesort")
+    sx = np.ascontiguousarray(hs[order] + 0.0, dtype=np.float64)
+    sy = np.ascontiguousarray(hy[order], dtype=np.float64)
+    cs_x = np.empty(len(sx) + 1, dtype=np.float64)
+    cs_x[0] = 0.0
+    np.cumsum(sx, out=cs_x[1:])
+    cs_y = np.empty(len(sy) + 1, dtype=np.float64)
+    cs_y[0] = 0.0
+    np.cumsum(sy, out=cs_y[1:])
+    return sx, cs_x, cs_y
+
+
+def _exact_quantiles_from_sorted_blocks(
+    blocks: Sequence[tuple[np.ndarray, np.ndarray, np.ndarray]],
+    qs: np.ndarray,
+    total_n: int,
+) -> np.ndarray:
+    """在 M 个已排序数组块上经 IEEE-754 保序 uint64 并行二分求精确分位点（与 np.quantile 0-ULP 等价）。"""
+    v_idx = qs * float(total_n - 1)
+    lo_k = np.floor(v_idx).astype(np.int64)
+    hi_k = np.ceil(v_idx).astype(np.int64)
+    frac = v_idx - lo_k
+
+    needed_ks, inv_all = np.unique(np.concatenate([lo_k, hi_k]), return_inverse=True)
+    n_k = len(needed_ks)
+    min_f = min(float(b[0][0]) for b in blocks)
+    max_f = max(float(b[0][-1]) for b in blocks)
+    if min_f == max_f:
+        vals = np.full(n_k, min_f, dtype=np.float64)
+    else:
+        min_u = _float64_to_sortable_uint64(np.array([min_f], dtype=np.float64))[0]
+        max_u = _float64_to_sortable_uint64(np.array([max_f], dtype=np.float64))[0]
+        lo_u = np.full(n_k, min_u, dtype=np.uint64)
+        hi_u = np.full(n_k, max_u, dtype=np.uint64)
+        for _ in range(64):
+            active = lo_u < hi_u
+            if not np.any(active):
+                break
+            act_idx = np.flatnonzero(active)
+            mid_u = lo_u[act_idx] + ((hi_u[act_idx] - lo_u[act_idx]) >> np.uint64(1))
+            mid_f = _sortable_uint64_to_float64(mid_u)
+            cnt = np.zeros(len(act_idx), dtype=np.int64)
+            for bx, _, _ in blocks:
+                cnt += np.searchsorted(bx, mid_f, side="right")
+            go_left = cnt > needed_ks[act_idx]
+            hi_u[act_idx[go_left]] = mid_u[go_left]
+            lo_u[act_idx[~go_left]] = mid_u[~go_left] + np.uint64(1)
+        vals = _sortable_uint64_to_float64(lo_u) + 0.0
+
+    m = len(qs)
+    v_lo = vals[inv_all[:m]]
+    v_hi = vals[inv_all[m:]]
+    return np.where(lo_k == hi_k, v_lo, v_lo + frac * (v_hi - v_lo))
+
+
+def _online_pava_calibrate_stream_reference(
     *,
     day_idx: np.ndarray,
     maturity_day_idx: np.ndarray,
@@ -649,11 +1465,10 @@ def _online_pava_calibrate_stream(
     n_bins: int = 80,
     min_history: int = 200,
 ) -> np.ndarray:
-    """分 grid / wakeup 体制独立在线因果 PAVA 校准（仅用 maturity_day_idx < d_cur 的严格已成熟历史拟合）。"""
+    """分 grid / wakeup 体制独立在线因果 PAVA 校准参考口（供单测等价性对拍基准）。"""
     out = np.zeros(len(day_idx), dtype=np.float64)
     for regime_grid in (True, False):
         r_mask = (is_grid == regime_grid) & np.isfinite(raw_score)
-        # 收集每个 OOF 日前所有已成熟历史（用 80 分箱压缩至 O(n_bins) 在线保序回归，毫秒级！）
         oof_days = sorted({int(d) for d in day_idx[r_mask & oof_mask]})
         if not oof_days:
             continue
@@ -688,6 +1503,477 @@ def _online_pava_calibrate_stream(
             iso.fit(bx, by, sample_weight=bw)
             out[cur_idx] = iso.predict(raw_score[cur_idx])
     return out
+
+
+def _online_pava_calibrate_stream(
+    *,
+    day_idx: np.ndarray,
+    maturity_day_idx: np.ndarray,
+    is_grid: np.ndarray,
+    raw_score: np.ndarray,
+    y_std: np.ndarray,
+    oof_mask: np.ndarray,
+    n_days: int,
+    n_bins: int = 80,
+    min_history: int = 200,
+) -> np.ndarray:
+    """分 grid / wakeup 体制独立在线因果 PAVA 校准（按有效成熟日排序 + 分块有序前缀和，与参考口逐位等价 atol <= 1e-12）。"""
+    out = np.zeros(len(day_idx), dtype=np.float64)
+    qs = np.linspace(0.0, 1.0, n_bins + 1)
+    super_block_rows = 1_000_000
+    max_tail_blocks = 14
+
+    for regime_grid in (True, False):
+        r_mask = (is_grid == regime_grid) & np.isfinite(raw_score)
+        r_idx = np.flatnonzero(r_mask)
+        if len(r_idx) == 0:
+            continue
+        oof_r_idx = np.flatnonzero(r_mask & oof_mask)
+        if len(oof_r_idx) == 0:
+            continue
+
+        # 一次性按 day_idx 稳定分桶 OOF 当日索引
+        ord_oof = np.argsort(day_idx[oof_r_idx], kind="mergesort")
+        oof_sorted_idx = oof_r_idx[ord_oof]
+        oof_sorted_days = day_idx[oof_sorted_idx]
+        u_oof_days, u_starts = np.unique(oof_sorted_days, return_index=True)
+        u_ends = np.append(u_starts[1:], len(oof_sorted_idx))
+
+        # (day_idx < d_cur) & (maturity_day_idx < d_cur) 等价于 max(day_idx, maturity_day_idx) < d_cur
+        eff_mat = np.maximum(day_idx[r_idx].astype(np.int32), maturity_day_idx[r_idx].astype(np.int32))
+        ord_m = np.argsort(eff_mat, kind="mergesort")
+        eff_sorted = eff_mat[ord_m]
+        r_sorted = r_idx[ord_m]
+        hs_all = raw_score[r_sorted]
+        hy_all = y_std[r_sorted]
+
+        super_blocks: list[tuple[np.ndarray, np.ndarray, np.ndarray]] = []
+        tail_blocks: list[tuple[np.ndarray, np.ndarray, np.ndarray]] = []
+        tail_rows = 0
+        tail_start_pos = 0
+        prev_hist_end = 0
+
+        for k_d, d_cur_i in enumerate(u_oof_days.tolist()):
+            cur_idx = oof_sorted_idx[int(u_starts[k_d]):int(u_ends[k_d])]
+            if len(cur_idx) == 0:
+                continue
+            hist_end = int(np.searchsorted(eff_sorted, d_cur_i, side="left"))
+            if hist_end > prev_hist_end:
+                new_n = hist_end - prev_hist_end
+                if new_n >= super_block_rows:
+                    # 一次性跨入大块（如首日 OOF 前的全部预热期），连同当前尾部压实为一个超块
+                    super_blocks.append(_make_sorted_block(hs_all[tail_start_pos:hist_end], hy_all[tail_start_pos:hist_end]))
+                    tail_blocks.clear()
+                    tail_rows = 0
+                    tail_start_pos = hist_end
+                else:
+                    tail_blocks.append(_make_sorted_block(hs_all[prev_hist_end:hist_end], hy_all[prev_hist_end:hist_end]))
+                    tail_rows += new_n
+                    if tail_rows >= super_block_rows or len(tail_blocks) >= max_tail_blocks:
+                        super_blocks.append(_make_sorted_block(hs_all[tail_start_pos:hist_end], hy_all[tail_start_pos:hist_end]))
+                        tail_blocks.clear()
+                        tail_rows = 0
+                        tail_start_pos = hist_end
+                prev_hist_end = hist_end
+
+            if hist_end < min_history:
+                out[cur_idx] = raw_score[cur_idx]
+                continue
+
+            active_blocks = super_blocks + tail_blocks
+            q_vals = _exact_quantiles_from_sorted_blocks(active_blocks, qs, hist_end)
+            edges = np.unique(q_vals)
+            if len(edges) < 3:
+                y_tot = sum(float(b[2][-1]) for b in active_blocks)
+                out[cur_idx] = y_tot / float(hist_end)
+                continue
+
+            inner_edges = edges[1:-1]
+            n_b = len(edges) - 1
+            b_cnt = np.zeros(n_b, dtype=np.float64)
+            b_sum = np.zeros(n_b, dtype=np.float64)
+            b_xsum = np.zeros(n_b, dtype=np.float64)
+            for bx, cs_x, cs_y in active_blocks:
+                # 严格对偶：参考口 searchsorted(inner_edges, x, side="right") 令 x < e_k 落入左侧分箱、x >= e_k 落入右侧分箱，对应 bx 上 side="left"！
+                cuts = np.searchsorted(bx, inner_edges, side="left")
+                # 0, cuts..., len(bx) 对应各分箱边界在有序块内的精确切片
+                n_blk = len(bx)
+                if len(cuts) == 1:
+                    c0 = int(cuts[0])
+                    b_cnt[0] += c0
+                    b_cnt[1] += n_blk - c0
+                    b_xsum[0] += cs_x[c0]
+                    b_xsum[1] += cs_x[n_blk] - cs_x[c0]
+                    b_sum[0] += cs_y[c0]
+                    b_sum[1] += cs_y[n_blk] - cs_y[c0]
+                else:
+                    bounds = np.empty(n_b + 1, dtype=np.int64)
+                    bounds[0] = 0
+                    bounds[1:-1] = cuts
+                    bounds[-1] = n_blk
+                    b_cnt += np.diff(bounds)
+                    b_xsum += np.diff(cs_x[bounds])
+                    b_sum += np.diff(cs_y[bounds])
+
+            nz = b_cnt > 0
+            if int(nz.sum()) < 2:
+                y_tot = sum(float(b[2][-1]) for b in active_blocks)
+                out[cur_idx] = y_tot / float(hist_end)
+                continue
+
+            bx_fit = b_xsum[nz] / b_cnt[nz]
+            by_fit = b_sum[nz] / b_cnt[nz]
+            bw_fit = b_cnt[nz]
+            iso = IsotonicRegression(out_of_bounds="clip")
+            iso.fit(bx_fit, by_fit, sample_weight=bw_fit)
+            out[cur_idx] = iso.predict(raw_score[cur_idx])
+    return out
+
+
+def _evaluate_orthogonal_factor_batch_fast(
+    *,
+    day_idx: np.ndarray,
+    slot_id: np.ndarray,
+    days: Sequence[str],
+    feature_available_at_ns: np.ndarray,
+    decision_at_ns: np.ndarray,
+    candidate_factors: Mapping[str, np.ndarray],
+    clean_residual_bp_by_horizon: Mapping[str, np.ndarray],
+    arrival_half_spread_bp: np.ndarray,
+    prior_liquidity_rmb: np.ndarray,
+    base_factors: np.ndarray | None,
+    f5_lock_flags: np.ndarray | None,
+    oof_dates: Sequence[str],
+    min_coverage_rate: float = 0.05,
+) -> dict[str, Any]:
+    """与冻结 factor_factory.evaluate_orthogonal_factor_batch 逐位等价的高速实现 (atol <= 1e-12)：
+    - O(N log N) 一次稳定排序建截面（消除 O(D*S*N) 字符串全数组扫描）；
+    - 每截面按唯一有限掩码缓存 SVD 正交基 Q（rcond=1e-8）并在全部 6 期限间复用 f_orth / rankdata / argsort；
+    - 全部统计检验与格式校验直接调用冻结 eval_kernel / factor_factory 算子。
+    """
+    if not candidate_factors:
+        raise ValueError("candidate_factors 不能为空")
+    if not clean_residual_bp_by_horizon:
+        raise ValueError("clean_residual_bp_by_horizon 至少需提供一个预测期限")
+
+    n = len(day_idx)
+    if n == 0:
+        raise ValueError("样本行数不能为空")
+    checked_oof = tuple(_dev_date_guard(str(d)) for d in oof_dates)
+    if len(checked_oof) < 2 or list(checked_oof) != sorted(set(checked_oof)):
+        raise ValueError("oof_dates 必须为至少 2 个严格递增且无重复的 OOF 交易日")
+    oof_to_pos = {d: i for i, d in enumerate(checked_oof)}
+    day_to_oof_pos = np.full(len(days), -1, dtype=np.int32)
+    for di, ds in enumerate(days):
+        if ds < OOF:
+            continue
+        if ds in oof_to_pos:
+            day_to_oof_pos[di] = oof_to_pos[ds]
+    row_oof_pos = day_to_oof_pos[day_idx]
+    if np.any(row_oof_pos < 0):
+        raise ValueError("因子正式折外筛选序列不得混入 < 2024-07-01 或不在 oof_dates 中的样本")
+
+    t_feat = _as_int64_timestamps(feature_available_at_ns, "feature_available_at_ns")
+    t_dec = _as_int64_timestamps(decision_at_ns, "decision_at_ns")
+    t_feat_b, t_dec_b = np.broadcast_arrays(t_feat, t_dec)
+    if len(t_feat_b) != n:
+        raise ValueError("时戳数组长度与样本行数不一致")
+    bad = np.flatnonzero(t_feat_b > t_dec_b)
+    if len(bad):
+        i = int(bad[0])
+        raise CausalLeakageError(
+            f"新因子可用时戳越过决策时点 (row={i}: {int(t_feat_b[i])} > {int(t_dec_b[i])})"
+        )
+
+    half_sp = np.asarray(arrival_half_spread_bp, dtype=np.float64)
+    liq = np.asarray(prior_liquidity_rmb, dtype=np.float64)
+    y_names = list(clean_residual_bp_by_horizon.keys())
+    y_vecs = [np.asarray(clean_residual_bp_by_horizon[h], dtype=np.float64) for h in y_names]
+    for h, y in zip(y_names, y_vecs):
+        if y.shape != (n,) or not np.isfinite(y).all():
+            raise ValueError(f"期限 {h!r} 的纯净残差标签长度不符或含 NaN/Inf")
+    n_h = len(y_names)
+
+    base_mat: np.ndarray | None = None
+    if base_factors is not None:
+        b_raw = np.asarray(base_factors, dtype=np.float64)
+        base_mat = b_raw[:, None] if b_raw.ndim == 1 else b_raw
+        if base_mat.shape[0] != n:
+            raise ValueError("base_factors 行数与样本行数不一致")
+    lock_arr = None if f5_lock_flags is None else np.asarray(f5_lock_flags, dtype=bool)
+    n_days = len(checked_oof)
+
+    cand_names = [str(k) for k in candidate_factors.keys()]
+    cand_arrays: list[np.ndarray] = []
+    cand_covs: list[float] = []
+    for f_name in cand_names:
+        f_arr = np.asarray(candidate_factors[f_name], dtype=np.float64)
+        if f_arr.shape != (n,):
+            raise ValueError(f"候选因子 {f_name!r} 长度 {f_arr.shape} != {(n,)}")
+        cov = float(np.mean(np.isfinite(f_arr)))
+        if cov < min_coverage_rate:
+            raise ValueError(
+                f"候选因子 {f_name!r} 有效覆盖率 {cov:.3f} < 最低门禁 {min_coverage_rate:.3f}（禁止静默零填充）"
+            )
+        cand_arrays.append(f_arr)
+        cand_covs.append(cov)
+    n_c = len(cand_names)
+
+    # 一次性稳定按 (row_oof_pos, slot_id) 分桶截面
+    max_slot = int(slot_id.max()) + 1 if n > 0 else 1
+    sec_keys = row_oof_pos.astype(np.int64) * max_slot + slot_id.astype(np.int64)
+    order = np.argsort(sec_keys, kind="mergesort")
+    k_sorted = sec_keys[order]
+    change = np.flatnonzero(np.diff(k_sorted) != 0) + 1
+    starts = np.concatenate(([0], change))
+    ends = np.concatenate((change, [n]))
+
+    day_raw_ic = np.zeros((n_c, n_h, n_days), dtype=np.float64)
+    day_orth_ic = np.zeros((n_c, n_h, n_days), dtype=np.float64)
+    day_waist_orth_ic = np.zeros((n_c, n_h, n_days), dtype=np.float64)
+    day_buy_top10 = np.zeros((n_c, n_h, n_days), dtype=np.float64)
+    day_sell_top10 = np.zeros((n_c, n_h, n_days), dtype=np.float64)
+    day_top_half_sp = np.zeros((n_c, n_h, n_days), dtype=np.float64)
+    day_sec_cnt = np.zeros((n_c, n_h, n_days), dtype=np.int64)
+    lock_aucs: list[list[float]] = [[] for _ in range(n_c)]
+    lock_lifts: list[list[float]] = [[] for _ in range(n_c)]
+
+    def _svd_projector(b_sub: np.ndarray | None, n_sub: int) -> np.ndarray | None:
+        if b_sub is None or b_sub.size == 0:
+            return None
+        valid_cols = []
+        for j_b in range(b_sub.shape[1]):
+            col = b_sub[:, j_b]
+            fin_b = np.isfinite(col)
+            if fin_b.all():
+                col_c = col
+            elif fin_b.any():
+                col_c = np.where(fin_b, col, float(np.median(col[fin_b])))
+            else:
+                col_c = np.zeros(n_sub, dtype=np.float64)
+            std_b = float(np.std(col_c))
+            if std_b > 1e-10:
+                valid_cols.append((col_c - float(np.mean(col_c))) / std_b)
+        if not valid_cols:
+            return None
+        design = np.column_stack([np.ones(n_sub, dtype=np.float64), *valid_cols])
+        if n_sub <= design.shape[1] + 2:
+            return None
+        u_mat, s_vals, _ = np.linalg.svd(design, full_matrices=False)
+        keep = s_vals > (1e-8 * float(s_vals[0]))
+        return u_mat[:, keep]
+
+    def _rank_z(arr: np.ndarray) -> tuple[np.ndarray, float] | None:
+        if len(arr) < 5:
+            return None
+        r = rankdata(arr, method="average")
+        rc = r - float(np.mean(r))
+        rn = float(np.linalg.norm(rc))
+        if rn <= 1e-12 * math.sqrt(len(arr)):
+            return None
+        return rc, rn
+
+    for st, en in zip(starts.tolist(), ends.tolist()):
+        idx = order[st:en]
+        n_sec = len(idx)
+        d_pos = int(k_sorted[st]) // max_slot
+        if n_sec >= 10:
+            liq_sec = liq[idx]
+            pct = (rankdata(np.where(np.isfinite(liq_sec), liq_sec, 0.0), method="average") - 0.5) / n_sec
+            w_local = (pct >= 0.10) & (pct < 0.90)
+        else:
+            w_local = np.ones(n_sec, dtype=bool)
+
+        sp_sec = half_sp[idx]
+        b_sec = None if base_mat is None else base_mat[idx]
+        y_secs = [yv[idx] for yv in y_vecs]
+        l_sec = None if lock_arr is None else lock_arr[idx]
+
+        # 单截面内按有限掩码缓存 SVD 正交投影基与全部期限 y 秩向量
+        q_cache: dict[bytes, np.ndarray | None] = {}
+        ry_full_cache: dict[bytes, list[tuple[np.ndarray, float] | None]] = {}
+        ry_waist_cache: dict[bytes, list[tuple[np.ndarray, float] | None]] = {}
+
+        for ci in range(n_c):
+            f_sec = cand_arrays[ci][idx]
+            valid = np.isfinite(f_sec)
+            n_val = int(valid.sum())
+            if n_val < 10:
+                continue
+            all_v = n_val == n_sec
+            f_sub = f_sec if all_v else f_sec[valid]
+
+            # 锁死排雷统计（按 factor_factory.py 第 329-340 行口径，不受 std(f_sub) 过滤前的分支外影响）
+            if l_sec is not None:
+                l_sub = l_sec if all_v else l_sec[valid]
+                base_rate = float(np.mean(l_sub))
+                if 0.0 < base_rate < 1.0:
+                    auc_v = _binary_auc_1d(f_sub, l_sub)
+                    if math.isfinite(auc_v):
+                        lock_aucs[ci].append(auc_v)
+                    k_t = max(1, n_val // 10)
+                    top_l = np.argsort(f_sub)[-k_t:]
+                    lock_lifts[ci].append(float(np.mean(l_sub[top_l])) / base_rate)
+
+            if float(np.std(f_sub)) <= 1e-12:
+                continue
+
+            mask_key = b"ALL" if all_v else valid.tobytes()
+            if mask_key not in q_cache:
+                b_sub = b_sec if (b_sec is None or all_v) else b_sec[valid]
+                q_cache[mask_key] = _svd_projector(b_sub, n_val)
+            q_proj = q_cache[mask_key]
+
+            f_clean = f_sub - float(np.mean(f_sub))
+            f_orth = f_clean if q_proj is None else (f_clean - q_proj @ (q_proj.T @ f_clean))
+
+            rf_raw = _rank_z(f_sub)
+            rf_orth = _rank_z(f_orth)
+
+            w_valid = w_local if all_v else w_local[valid]
+            n_wv = int(w_valid.sum())
+            rf_waist = _rank_z(f_orth[w_valid]) if n_wv >= 8 else None
+
+            k_tail = max(1, n_val // 10)
+            ord_orth = np.argsort(f_orth)
+            top_hi = ord_orth[-k_tail:]
+            top_lo = ord_orth[:k_tail]
+            sp_sub = sp_sec if all_v else sp_sec[valid]
+            sp_tail = float(0.5 * (np.mean(sp_sub[top_hi]) + np.mean(sp_sub[top_lo])))
+
+            if mask_key not in ry_full_cache:
+                ry_f_list: list[tuple[np.ndarray, float] | None] = []
+                ry_w_list: list[tuple[np.ndarray, float] | None] = []
+                for hi in range(n_h):
+                    ys = y_secs[hi] if all_v else y_secs[hi][valid]
+                    ry_f_list.append(_rank_z(ys))
+                    ry_w_list.append(_rank_z(ys[w_valid]) if n_wv >= 8 else None)
+                ry_full_cache[mask_key] = ry_f_list
+                ry_waist_cache[mask_key] = ry_w_list
+
+            ry_f_list = ry_full_cache[mask_key]
+            ry_w_list = ry_waist_cache[mask_key]
+
+            for hi in range(n_h):
+                ry_f = ry_f_list[hi]
+                ric = 0.0 if (rf_raw is None or ry_f is None) else float(np.dot(rf_raw[0], ry_f[0]) / (rf_raw[1] * ry_f[1]))
+                oic = 0.0 if (rf_orth is None or ry_f is None) else float(np.dot(rf_orth[0], ry_f[0]) / (rf_orth[1] * ry_f[1]))
+                if not (math.isfinite(ric) and math.isfinite(oic)):
+                    continue
+                if n_wv >= 8:
+                    ry_w = ry_w_list[hi]
+                    wic = 0.0 if (rf_waist is None or ry_w is None) else float(np.dot(rf_waist[0], ry_w[0]) / (rf_waist[1] * ry_w[1]))
+                else:
+                    wic = oic
+
+                ys = y_secs[hi] if all_v else y_secs[hi][valid]
+                day_raw_ic[ci, hi, d_pos] += ric
+                day_orth_ic[ci, hi, d_pos] += oic
+                day_waist_orth_ic[ci, hi, d_pos] += wic if math.isfinite(wic) else 0.0
+                day_buy_top10[ci, hi, d_pos] += float(np.mean(ys[top_hi]))
+                day_sell_top10[ci, hi, d_pos] += float(-np.mean(ys[top_lo]))
+                day_top_half_sp[ci, hi, d_pos] += sp_tail
+                day_sec_cnt[ci, hi, d_pos] += 1
+
+    raw_evals: list[OrthogonalFactorEval] = []
+    peak_p_values: list[float] = []
+    zeros_d = np.zeros(n_days, dtype=np.float64)
+
+    for ci, f_name in enumerate(cand_names):
+        by_h_out: dict[str, dict[str, Any]] = {}
+        orth_t_map: dict[str, float] = {}
+        best_p = 1.0
+        for hi, h_name in enumerate(y_names):
+            cnt_h = day_sec_cnt[ci, hi]
+            act = cnt_h > 0
+            raw_series = np.divide(day_raw_ic[ci, hi], cnt_h, out=np.zeros(n_days), where=act)
+            orth_series = np.divide(day_orth_ic[ci, hi], cnt_h, out=np.zeros(n_days), where=act)
+            waist_series = np.divide(day_waist_orth_ic[ci, hi], cnt_h, out=np.zeros(n_days), where=act)
+            buy_series = np.divide(day_buy_top10[ci, hi], cnt_h, out=np.zeros(n_days), where=act)
+            sell_series = np.divide(day_sell_top10[ci, hi], cnt_h, out=np.zeros(n_days), where=act)
+            sp_mean = float(np.mean(day_top_half_sp[ci, hi, act] / cnt_h[act])) if act.any() else 0.0
+
+            orth_hac = paired_daily_hac(checked_oof, zeros_d, orth_series)
+            waist_hac = paired_daily_hac(checked_oof, zeros_d, waist_series)
+            raw_hac = paired_daily_hac(checked_oof, zeros_d, raw_series)
+
+            sign = 1.0 if orth_hac["mean_delta_bp"] >= 0.0 else -1.0
+            dir_buy_mean = float(np.mean(buy_series[act])) if sign >= 0 else float(-np.mean(sell_series[act]))
+            dir_sell_mean = float(np.mean(sell_series[act])) if sign >= 0 else float(-np.mean(buy_series[act]))
+
+            t_val = 0.0 if orth_hac["t_stat"] is None else float(orth_hac["t_stat"])
+            p_val = 1.0 if orth_hac["p_value_two_sided"] is None else float(orth_hac["p_value_two_sided"])
+            orth_t_map[h_name] = t_val
+            best_p = min(best_p, p_val)
+
+            by_h_out[h_name] = {
+                "raw_rank_ic_mean": float(raw_hac["mean_delta_bp"]),
+                "raw_rank_ic_t": raw_hac["t_stat"],
+                "orth_rank_ic_mean": float(orth_hac["mean_delta_bp"]),
+                "orth_rank_ic_t": orth_hac["t_stat"],
+                "orth_rank_ic_p": p_val,
+                "waist_80pct_orth_ic_mean": float(waist_hac["mean_delta_bp"]),
+                "waist_80pct_orth_ic_t": waist_hac["t_stat"],
+                "top10pct_buy_gross_bp": dir_buy_mean,
+                "top10pct_sell_gross_bp": dir_sell_mean,
+                "arrival_half_spread_bp": sp_mean,
+                "buy_besm": (dir_buy_mean / sp_mean) if sp_mean > 0 else None,
+                "sell_besm": (dir_sell_mean / sp_mean) if sp_mean > 0 else None,
+                "buy_daily_hac": summarize_daily_series(checked_oof, buy_series if sign >= 0 else -sell_series),
+                "sell_daily_hac": summarize_daily_series(checked_oof, sell_series if sign >= 0 else -buy_series),
+            }
+
+        auc_mean = float(np.mean(lock_aucs[ci])) if lock_aucs[ci] else None
+        lift_mean = float(np.mean(lock_lifts[ci])) if lock_lifts[ci] else None
+        speed_cls, peak_h, rec_anchor = classify_signal_half_life(orth_t_map)
+        raw_evals.append(
+            OrthogonalFactorEval(
+                factor_name=f_name,
+                coverage_rate=cand_covs[ci],
+                natural_speed_class=speed_cls,
+                peak_horizon=peak_h,
+                recommended_anchor=rec_anchor,
+                by_horizon=by_h_out,
+                lock_hazard_auc_mean=auc_mean,
+                lock_top_decile_lift=lift_mean,
+            )
+        )
+        peak_p_values.append(best_p)
+
+    q_vals = benjamini_hochberg_fdr(peak_p_values)
+    final_evals = [
+        OrthogonalFactorEval(
+            factor_name=ev.factor_name,
+            coverage_rate=ev.coverage_rate,
+            natural_speed_class=ev.natural_speed_class,
+            peak_horizon=ev.peak_horizon,
+            recommended_anchor=ev.recommended_anchor,
+            by_horizon=ev.by_horizon,
+            lock_hazard_auc_mean=ev.lock_hazard_auc_mean,
+            lock_top_decile_lift=ev.lock_top_decile_lift,
+            fdr_q_value_peak=float(q_v),
+        )
+        for ev, q_v in zip(raw_evals, q_vals)
+    ]
+    admitted = [
+        ev.factor_name
+        for ev in final_evals
+        if ev.fdr_q_value_peak is not None
+        and ev.fdr_q_value_peak <= 0.05
+        and abs(float(ev.by_horizon[ev.peak_horizon]["orth_rank_ic_t"] or 0.0)) >= 2.0
+    ]
+    report = {
+        "schema": "t0fp.orthogonal_factor_batch.v1",
+        "kernel_sha256": eval_kernel_sha256(),
+        "database_queries": 0,
+        "max_date": max(checked_oof) if checked_oof else DEV_MAX_DATE,
+        "oof_days": n_days,
+        "n_candidates": len(final_evals),
+        "admitted_orthogonal_factors": admitted,
+        "factors": {ev.factor_name: ev.to_dict() for ev in final_evals},
+    }
+    assert_zero_security_codes(report)
+    return report
 
 
 def _evaluate_dual_with_exact_next_snap(
@@ -976,6 +2262,9 @@ def run_xshe_eval_v2(
     spec_path: Path,
     book_json_path: Path,
     out_dir: Path,
+    max_horizon_workers: int = 2,
+    horizons_subset: Sequence[str] | None = None,
+    benchmark_only: bool = False,
 ) -> dict[str, Any]:
     """Phase 3A: 深市 XSHE 425 日新底座 + Phase 2 逐笔特征对称实证 (Arm B0 vs Arm B1, 6 期限 × 双仓位 × 全锚点 + 独立因子台账)。"""
     from t0_stage0_contracts import calendar_check
@@ -992,8 +2281,10 @@ def run_xshe_eval_v2(
     day_to_idx = {d: i for i, d in enumerate(days)}
     n_days = len(days)
 
-    # 1. 并行零 SQL 读取 425 日封存 Phase 1 Panel v2 与 Phase 2 Cutoff L2（100% 经 DevSealedCatalog）
+    # 1. 流式分批零 SQL 读取 425 日封存 Phase 1 Panel v2 与 Phase 2 Cutoff L2（即读即转紧凑数组并释放 DataFrame，峰值内存直降 4x）
     cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
+    ref_by_dc, _, ind_list = _load_daily_ref_and_barra(store, days, "XSHE")
+    ind_to_id = {ind: i for i, ind in enumerate(ind_list)}
 
     def _read_day_pair(d: str) -> tuple[str, pd.DataFrame, pd.DataFrame]:
         p1_raw = store.get(f"{XSHE_PANEL_S3_PREFIX}{d}.parquet")
@@ -1004,159 +2295,196 @@ def run_xshe_eval_v2(
         df2 = read_sealed_parquet_bytes(cat, p2_raw, day=d, source_label=f"xshe_p2_{d}").to_pandas()
         return d, df1, df2
 
-    p1_by_day: dict[str, pd.DataFrame] = {}
-    p2_by_day: dict[str, pd.DataFrame] = {}
-    with ThreadPoolExecutor(max_workers=12) as pool:
-        for d, df1, df2 in pool.map(_read_day_pair, days):
-            p1_by_day[d] = df1
-            p2_by_day[d] = df2
+    n_slots = len(DECISION_CUTOFFS_NS_V2)
+    probe_set = set(PROBES)
+    probe_p1: dict[str, pd.DataFrame] = {}
+    probe_p2: dict[str, pd.DataFrame] = {}
+    tmp_code_to_id: dict[str, int] = {}
+    tmp_codes: list[str] = []
 
-    # 2. 构建全局股票表、daily_ref、复权因子与 T-1 Barra
-    all_codes = sorted({str(c) for d in days for c in p1_by_day[d]["code"].astype(str).unique()})
+    def _intern_codes(code_strs: np.ndarray) -> np.ndarray:
+        out_c = np.empty(len(code_strs), dtype=np.int32)
+        for i_c, cs in enumerate(code_strs.tolist()):
+            cid = tmp_code_to_id.get(cs)
+            if cid is None:
+                cid = len(tmp_codes)
+                tmp_code_to_id[cs] = cid
+                tmp_codes.append(cs)
+            out_c[i_c] = cid
+        return out_c
+
+    chunks: list[dict[str, np.ndarray]] = []
+    day_grid_meta: list[tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = []
+    wakeup_l2_nan_violations = 0
+    batch_days = 24
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for b_lo in range(0, n_days, batch_days):
+            b_days = days[b_lo:min(n_days, b_lo + batch_days)]
+            for offset_d, (d, df1, df2) in enumerate(pool.map(_read_day_pair, b_days)):
+                t_d = b_lo + offset_d
+                if d in probe_set:
+                    probe_p1[d] = df1
+                    probe_p2[d] = df2
+
+                codes_1 = df1["code"].astype(str).to_numpy()
+                c_ids = _intern_codes(codes_1)
+                trig = df1["trigger_kind"].to_numpy(np.uint8)
+                slot = df1["slot_id"].to_numpy(np.uint8)
+                dec_ns = df1["decision_at_ns"].to_numpy(np.int64)
+                avail_ns = df1["max_feature_available_at_ns"].to_numpy(np.int64)
+                nx_avail_ns = df1["entry_next_snap_avail_ns"].to_numpy(np.int64)
+                board = df1["market_board"].to_numpy(np.uint8)
+                s_flags = df1["state_flags"].to_numpy(np.uint8)
+                ex_flags = df1["exit_lock_flags"].to_numpy(np.uint32)
+                pre_b1 = df1["pre_bid1"].to_numpy(np.float32)
+                pre_a1 = df1["pre_ask1"].to_numpy(np.float32)
+                t3m = df1["turnover_3m_rmb"].to_numpy(np.float32)
+                is_grid_row = trig == 0
+
+                g_idx = np.flatnonzero(is_grid_row)
+                c1456_b = df1["close_1456_bid1"].to_numpy(np.float32)
+                c1456_a = df1["close_1456_ask1"].to_numpy(np.float32)
+                halted_row = (s_flags & FLAG_L1_HALTED) != 0
+                day_grid_meta.append((
+                    c_ids[g_idx].copy(),
+                    slot[g_idx].copy(),
+                    pre_b1[g_idx].copy(),
+                    pre_a1[g_idx].copy(),
+                    c1456_b[g_idx].copy(),
+                    c1456_a[g_idx].copy(),
+                    halted_row[g_idx].copy(),
+                    t3m[g_idx].copy(),
+                ))
+
+                # 按 (code_id, slot_id) 严格仅向 trigger_kind==0 对齐 Phase 2 L2 特征（唤醒行硬置 valid_mask=0 / NaN！）
+                c2_ids = _intern_codes(df2["code"].astype(str).to_numpy())
+                s2 = df2["slot_id"].to_numpy(np.uint8)
+                n_tmp_c = len(tmp_codes)
+                l2_key_map = np.full((n_tmp_c, n_slots), -1, dtype=np.int32)
+                l2_key_map[c2_ids, s2] = np.arange(len(df2), dtype=np.int32)
+
+                n_r = len(df1)
+                l2_valid = np.zeros(n_r, dtype=np.uint8)
+                l2_mat = np.full((n_r, len(CUTOFF_L2_FEATURE_COLS)), np.nan, dtype=np.float32)
+                l2_src_valid = df2["valid_mask"].to_numpy(np.uint8)
+                l2_src_avail = df2["max_l2_available_at_ns"].to_numpy(np.int64)
+                l2_src_mat = np.column_stack([df2[c].to_numpy(np.float32) for c in CUTOFF_L2_FEATURE_COLS])
+
+                matched_l2_idx = l2_key_map[c_ids[g_idx], slot[g_idx]]
+                ok_m = matched_l2_idx >= 0
+                g_ok = g_idx[ok_m]
+                m_ok = matched_l2_idx[ok_m]
+                l2_valid[g_ok] = l2_src_valid[m_ok]
+                l2_mat[g_ok] = l2_src_mat[m_ok]
+                v_mask_g = l2_src_valid[m_ok] > 0
+                avail_ns[g_ok[v_mask_g]] = np.maximum(avail_ns[g_ok[v_mask_g]], l2_src_avail[m_ok[v_mask_g]])
+                if np.any(avail_ns > dec_ns):
+                    raise RuntimeError(f"{d} Phase 1+2 拼接后出现 max_feature_available_at_ns > decision_at_ns")
+
+                w_idx = np.flatnonzero(~is_grid_row)
+                if len(w_idx) > 0 and (np.any(l2_valid[w_idx] != 0) or np.any(np.isfinite(l2_mat[w_idx]))):
+                    wakeup_l2_nan_violations += 1
+
+                ind_arr = np.array([ind_to_id.get(ref_by_dc.get((d, c), {}).get("industry", "OTHER"), 0) for c in codes_1], dtype=np.int16)
+                log_mc = np.array([math.log1p(max(0.0, ref_by_dc.get((d, c), {}).get("total_turnover", 0.0))) for c in codes_1], dtype=np.float32)
+
+                base_mat = np.column_stack([df1[c].to_numpy(np.float32) for c in BASE_SNAPSHOT_V2_COLS])
+                auc_mat = np.column_stack([df1[c].to_numpy(np.float32) for c in AUCTION_TWO_SEG_COLS])
+                etf_mat = np.column_stack([df1[c].to_numpy(np.float32) for c in ETF_159_LEAD_COLS])
+
+                row_chunk: dict[str, np.ndarray] = {
+                    "day_idx": np.full(n_r, t_d, dtype=np.int16),
+                    "code_id": c_ids,
+                    "market_board": board,
+                    "trigger_kind": trig,
+                    "slot_id": slot,
+                    "state_flags": s_flags,
+                    "exit_lock_flags": ex_flags,
+                    "decision_at_ns": dec_ns,
+                    "avail_ns": avail_ns,
+                    "entry_next_avail_ns": nx_avail_ns,
+                    "pre_bid1": pre_b1,
+                    "pre_ask1": pre_a1,
+                    "entry_1m_vwap": df1["entry_1m_vwap"].to_numpy(np.float32),
+                    "entry_1m_volume": df1["entry_1m_volume"].to_numpy(np.float32),
+                    "entry_next_bid1": df1["entry_next_snap_bid1"].to_numpy(np.float32),
+                    "entry_next_ask1": df1["entry_next_snap_ask1"].to_numpy(np.float32),
+                    "entry_buy_sweep_extra_bp": df1["entry_buy_sweep_extra_bp"].to_numpy(np.float32),
+                    "entry_sell_sweep_extra_bp": df1["entry_sell_sweep_extra_bp"].to_numpy(np.float32),
+                    "ind_id": ind_arr,
+                    "log_mcap": log_mc,
+                    "base_X": base_mat,
+                    "auc_X": auc_mat,
+                    "etf_X": etf_mat,
+                    "l2_X": l2_mat,
+                    "l2_valid": l2_valid,
+                }
+                for h_name in HORIZON_NAMES_V2:
+                    for suf in ("bid1", "ask1", "vwap_1m", "vol_1m", "next_bid1", "next_ask1",
+                                "next_buy_sweep_extra_bp", "next_sell_sweep_extra_bp"):
+                        row_chunk[f"exit_{h_name}_{suf}"] = df1[f"exit_{h_name}_{suf}"].to_numpy(np.float32)
+                chunks.append(row_chunk)
+
+    if wakeup_l2_nan_violations > 0:
+        raise RuntimeError("A5 违约：唤醒行被写入了非 NaN 的 Phase 2 L2 特征")
+
+    # 2. 规范化全局有序股票表并原位重映射 code_id
+    all_codes = sorted(tmp_codes)
     code_to_j = {c: i for i, c in enumerate(all_codes)}
     n_codes = len(all_codes)
-    ref_by_dc, _, ind_list = _load_daily_ref_and_barra(store, days, "XSHE")
-    ind_to_id = {ind: i for i, ind in enumerate(ind_list)}
+    code_remap = np.array([code_to_j[c] for c in tmp_codes], dtype=np.int32)
+    for ch in chunks:
+        ch["code_id"] = code_remap[ch["code_id"]]
+
     cum_adj, terminal_mark = _compute_cum_adj_matrix(days, all_codes, ref_by_dc)
+    ref_by_dc.clear()
 
-    # 3. 运行 3 代表日因果不变性证明（早/中/尾含 14:45/14:50）
-    out_dir.mkdir(parents=True, exist_ok=True)
-    causal_proof = run_xshe_3day_causal_invariance_proof(
-        panel_by_probe_day={d: p1_by_day[d] for d in PROBES},
-        l2_by_probe_day={d: p2_by_day[d] for d in PROBES},
-        code_to_j=code_to_j,
-    )
-    (out_dir / "xshe_causal_invariance_proof.json").write_bytes(_encode_json(causal_proof))
+    # 3. 运行 3 代表日因果不变性证明（早/中/尾含 14:45/14:50）后立即释放 3 日探针 DataFrame
+    if not benchmark_only:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        causal_proof = run_xshe_3day_causal_invariance_proof(
+            panel_by_probe_day=probe_p1,
+            l2_by_probe_day=probe_p2,
+            code_to_j=code_to_j,
+        )
+        (out_dir / "xshe_causal_invariance_proof.json").write_bytes(_encode_json(causal_proof))
+    probe_p1.clear()
+    probe_p2.clear()
 
-    # 4. 构建 425 日紧凑数组（拼接 Phase 2 仅限 trigger_kind==0，唤醒行显式 l2_valid_mask=0 / NaN！）
-    n_slots = len(DECISION_CUTOFFS_NS_V2)
+    # 4. 填充 F5 检查点网格与事前 20 日同时段 3m 成交额中位数
     ckpt_times_ns = np.array([*DECISION_CUTOFFS_NS_V2, PM_EXIT_SESS_NS], dtype=np.int64)
     n_ckpts = len(ckpt_times_ns)
     ckpt_bid1 = np.zeros((n_days, n_ckpts, n_codes), dtype=np.float64)
     ckpt_ask1 = np.zeros((n_days, n_ckpts, n_codes), dtype=np.float64)
     ckpt_halted = np.ones((n_days, n_codes), dtype=bool)
-
-    # 事前 20 日同时段 3m 成交额中位数缓存 (n_days, n_slots, n_codes)
     turn3m_grid = np.full((n_days, n_slots, n_codes), np.nan, dtype=np.float64)
     prior20_turn3m = np.full((n_days, n_slots, n_codes), 500_000.0, dtype=np.float64)
 
-    # 收集全期紧凑行数组
-    chunks: list[dict[str, np.ndarray]] = []
-    wakeup_l2_nan_violations = 0
-    for t_d, d in enumerate(days):
-        df1 = p1_by_day[d]
-        df2 = p2_by_day[d]
-        codes_1 = df1["code"].astype(str).to_numpy()
-        c_ids = np.array([code_to_j[c] for c in codes_1], dtype=np.int32)
-        trig = df1["trigger_kind"].to_numpy(np.uint8)
-        slot = df1["slot_id"].to_numpy(np.uint8)
-        dec_ns = df1["decision_at_ns"].to_numpy(np.int64)
-        avail_ns = df1["max_feature_available_at_ns"].to_numpy(np.int64)
-        nx_avail_ns = df1["entry_next_snap_avail_ns"].to_numpy(np.int64)
-        board = df1["market_board"].to_numpy(np.uint8)
-        s_flags = df1["state_flags"].to_numpy(np.uint8)
-        ex_flags = df1["exit_lock_flags"].to_numpy(np.uint32)
-        pre_b1 = df1["pre_bid1"].to_numpy(np.float32)
-        pre_a1 = df1["pre_ask1"].to_numpy(np.float32)
-        t3m = df1["turnover_3m_rmb"].to_numpy(np.float32)
-        is_grid_row = trig == 0
+    for t_d, (gc_tmp, gs, gb1, ga1, g1456b, g1456a, ghalt, gt3m) in enumerate(day_grid_meta):
+        gc = code_remap[gc_tmp]
+        ckpt_bid1[t_d, gs, gc] = gb1
+        ckpt_ask1[t_d, gs, gc] = ga1
+        ckpt_bid1[t_d, n_ckpts - 1, gc] = g1456b
+        ckpt_ask1[t_d, n_ckpts - 1, gc] = g1456a
+        ckpt_halted[t_d, gc] = ghalt
+        turn3m_grid[t_d, gs, gc] = np.where(np.isfinite(gt3m), gt3m, np.nan)
+    day_grid_meta.clear()
 
-        # 填充当日 F5 检查点网格 (18 截点 + 14:56 收盘)
-        g_idx = np.flatnonzero(is_grid_row)
-        ckpt_bid1[t_d, slot[g_idx], c_ids[g_idx]] = pre_b1[g_idx]
-        ckpt_ask1[t_d, slot[g_idx], c_ids[g_idx]] = pre_a1[g_idx]
-        c1456_b = df1["close_1456_bid1"].to_numpy(np.float32)
-        c1456_a = df1["close_1456_ask1"].to_numpy(np.float32)
-        ckpt_bid1[t_d, n_ckpts - 1, c_ids[g_idx]] = c1456_b[g_idx]
-        ckpt_ask1[t_d, n_ckpts - 1, c_ids[g_idx]] = c1456_a[g_idx]
-        halted_row = (s_flags & FLAG_L1_HALTED) != 0
-        ckpt_halted[t_d, c_ids[g_idx]] = halted_row[g_idx]
-        turn3m_grid[t_d, slot[g_idx], c_ids[g_idx]] = np.where(np.isfinite(t3m[g_idx]), t3m[g_idx], np.nan)
-
-        # 按 (code_id, slot_id) 严格仅向 trigger_kind==0 对齐 Phase 2 L2 特征（唤醒行硬置 valid_mask=0 / NaN！）
-        c2_ids = np.array([code_to_j[str(c)] for c in df2["code"].astype(str)], dtype=np.int32)
-        s2 = df2["slot_id"].to_numpy(np.uint8)
-        l2_key_map = np.full((n_codes, n_slots), -1, dtype=np.int32)
-        l2_key_map[c2_ids, s2] = np.arange(len(df2), dtype=np.int32)
-
-        n_r = len(df1)
-        l2_valid = np.zeros(n_r, dtype=np.uint8)
-        l2_mat = np.full((n_r, len(CUTOFF_L2_FEATURE_COLS)), np.nan, dtype=np.float32)
-        l2_src_valid = df2["valid_mask"].to_numpy(np.uint8)
-        l2_src_avail = df2["max_l2_available_at_ns"].to_numpy(np.int64)
-        l2_src_mat = np.column_stack([df2[c].to_numpy(np.float32) for c in CUTOFF_L2_FEATURE_COLS])
-
-        matched_l2_idx = l2_key_map[c_ids[g_idx], slot[g_idx]]
-        ok_m = matched_l2_idx >= 0
-        g_ok = g_idx[ok_m]
-        m_ok = matched_l2_idx[ok_m]
-        l2_valid[g_ok] = l2_src_valid[m_ok]
-        l2_mat[g_ok] = l2_src_mat[m_ok]
-        # 更新 max_feature_available_at_ns（仅对 valid_mask==1 的网格行）
-        v_mask_g = l2_src_valid[m_ok] > 0
-        avail_ns[g_ok[v_mask_g]] = np.maximum(avail_ns[g_ok[v_mask_g]], l2_src_avail[m_ok[v_mask_g]])
-        if np.any(avail_ns > dec_ns):
-            raise RuntimeError(f"{d} Phase 1+2 拼接后出现 max_feature_available_at_ns > decision_at_ns")
-
-        # 断言所有唤醒行 l2_valid==0 且 5 列全 NaN (A5)
-        w_idx = np.flatnonzero(~is_grid_row)
-        if len(w_idx) > 0 and (np.any(l2_valid[w_idx] != 0) or np.any(np.isfinite(l2_mat[w_idx]))):
-            wakeup_l2_nan_violations += 1
-
-        ind_arr = np.array([ind_to_id.get(ref_by_dc.get((d, c), {}).get("industry", "OTHER"), 0) for c in codes_1], dtype=np.int16)
-        log_mc = np.array([math.log1p(max(0.0, ref_by_dc.get((d, c), {}).get("total_turnover", 0.0))) for c in codes_1], dtype=np.float32)
-
-        base_mat = np.column_stack([df1[c].to_numpy(np.float32) for c in BASE_SNAPSHOT_V2_COLS])
-        auc_mat = np.column_stack([df1[c].to_numpy(np.float32) for c in AUCTION_TWO_SEG_COLS])
-        etf_mat = np.column_stack([df1[c].to_numpy(np.float32) for c in ETF_159_LEAD_COLS])
-
-        row_chunk: dict[str, np.ndarray] = {
-            "day_idx": np.full(n_r, t_d, dtype=np.int16),
-            "code_id": c_ids,
-            "market_board": board,
-            "trigger_kind": trig,
-            "slot_id": slot,
-            "state_flags": s_flags,
-            "exit_lock_flags": ex_flags,
-            "decision_at_ns": dec_ns,
-            "avail_ns": avail_ns,
-            "entry_next_avail_ns": nx_avail_ns,
-            "pre_bid1": pre_b1,
-            "pre_ask1": pre_a1,
-            "entry_1m_vwap": df1["entry_1m_vwap"].to_numpy(np.float32),
-            "entry_1m_volume": df1["entry_1m_volume"].to_numpy(np.float32),
-            "entry_next_bid1": df1["entry_next_snap_bid1"].to_numpy(np.float32),
-            "entry_next_ask1": df1["entry_next_snap_ask1"].to_numpy(np.float32),
-            "entry_buy_sweep_extra_bp": df1["entry_buy_sweep_extra_bp"].to_numpy(np.float32),
-            "entry_sell_sweep_extra_bp": df1["entry_sell_sweep_extra_bp"].to_numpy(np.float32),
-            "ind_id": ind_arr,
-            "log_mcap": log_mc,
-            "base_X": base_mat,
-            "auc_X": auc_mat,
-            "etf_X": etf_mat,
-            "l2_X": l2_mat,
-            "l2_valid": l2_valid,
-        }
-        for h_name in HORIZON_NAMES_V2:
-            for suf in ("bid1", "ask1", "vwap_1m", "vol_1m", "next_bid1", "next_ask1",
-                        "next_buy_sweep_extra_bp", "next_sell_sweep_extra_bp"):
-                row_chunk[f"exit_{h_name}_{suf}"] = df1[f"exit_{h_name}_{suf}"].to_numpy(np.float32)
-        chunks.append(row_chunk)
-
-    if wakeup_l2_nan_violations > 0:
-        raise RuntimeError("A5 违约：唤醒行被写入了非 NaN 的 Phase 2 L2 特征")
-    p1_by_day.clear()
-    p2_by_day.clear()
-
-    # 事前过去 20 日同时段 3m 成交额中位数（零当期前视）
     for t_d in range(1, n_days):
         lo = max(0, t_d - 20)
         med = np.nanmedian(turn3m_grid[lo:t_d], axis=0)
         prior20_turn3m[t_d] = np.where(np.isfinite(med) & (med > 0.0), med, 500_000.0)
+    del turn3m_grid
 
-    # 拼接紧凑全局数组
-    data = {k: np.concatenate([ch[k] for ch in chunks], axis=0) for k in chunks[0]}
+    # 逐键 pop 拼接紧凑全局数组（严禁 2x 峰值内存复制！）
+    chunk_keys = list(chunks[0].keys())
+    data: dict[str, np.ndarray] = {}
+    for k in chunk_keys:
+        data[k] = np.concatenate([ch.pop(k) for ch in chunks], axis=0)
     del chunks
+    gc.collect()
+    t_load_s = time.monotonic() - t_start
+    print(f"[XSHE Load] 425d compact arrays built in {t_load_s:.1f}s (rows={len(data['day_idx'])}, rss_peak={_peak_rss_gib():.2f}GiB)", flush=True)
 
     day_idx = data["day_idx"]
     code_id = data["code_id"]
@@ -1170,50 +2498,76 @@ def run_xshe_eval_v2(
     book_valid = ((data["state_flags"] & FLAG_BOOK_VALID) != 0) & np.isfinite(pre_mid) & (pre_mid > 0.0)
     halted_f = (data["state_flags"] & FLAG_L1_HALTED) != 0
     st_f = (data["state_flags"] & FLAG_IS_ST) != 0
+    base_valid_mask = book_valid & (~halted_f) & (~st_f)
     prior_liq = prior20_turn3m[day_idx, slot_id, code_id]
+    del prior20_turn3m
     oof_day_start = day_to_idx[oof_dates[0]]
     oof_mask = day_idx >= oof_day_start
 
-    # 构造 F5 顺延表
+    # 一次性构建 F5 顺延表、全局截面索引、月折整数编码与整型 section_code（消除千万级 f-string 分配）
     f5_tables = build_f5_forward_checkpoint_tables(
         days, ckpt_times_ns, ckpt_bid1, ckpt_ask1, ckpt_halted, cum_adj, terminal_mark
     )
+    section_map, grid_by_slot = _build_market_section_indices(
+        day_idx=day_idx, slot_id=slot_id, is_grid=is_grid, n_days=n_days, n_slots=n_slots,
+    )
+    grid_day_all_rows, grid_day_slot_rows = _build_grid_valid_day_sections(
+        day_idx=day_idx, slot_id=slot_id, base_grid_valid=(is_grid & base_valid_mask), n_days=n_days, n_slots=n_slots,
+    )
 
-    # 准备 15 个月度滚动 OOF 折
     oof_months = sorted({d[:7] for d in oof_dates})
     month_first_day_idx = {ym: day_to_idx[min(d for d in oof_dates if d[:7] == ym)] for ym in oof_months}
-    day_ym = np.array([days[d][:7] for d in day_idx], dtype=object)
+    max_fd_idx = max(month_first_day_idx.values())
+    ym_to_id = {ym: i for i, ym in enumerate(oof_months)}
+    day_ym_id = np.array([ym_to_id.get(d[:7], -1) for d in days], dtype=np.int16)
+    row_ym_id = day_ym_id[day_idx]
+    sec_code_all = (day_idx.astype(np.int32) * 32 + slot_id.astype(np.int32))
 
-    # 5. 逐 6 期限对称评估 Arm B0 vs Arm B1（同时收集全 6 期限残差供独立 308 日 FactorScreenLedger 使用）
-    horizons_summary: dict[str, Any] = {}
-    fold_admission_audit_all: dict[str, Any] = {}
-    oof_grid_mask = oof_mask & is_grid & book_valid & (~halted_f) & (~st_f)
-    clean_resid_by_h_oof_grid: dict[str, np.ndarray] = {}
-    lock_flag_primary_oof_grid: np.ndarray | None = None
-
+    # 预先构建跨期限只读常量列与事件资格索引
+    oof_grid_mask = oof_mask & is_grid & base_valid_mask
     spread_bp = data["base_X"][:, BASE_SNAPSHOT_V2_COLS.index("snap_spread_bp")].astype(np.float64)
     dist_up_bp = data["base_X"][:, BASE_SNAPSHOT_V2_COLS.index("dist_to_limit_up_bp")].astype(np.float64)
     dist_dn_bp = data["base_X"][:, BASE_SNAPSHOT_V2_COLS.index("dist_to_limit_down_bp")].astype(np.float64)
     l10_imb = data["base_X"][:, BASE_SNAPSHOT_V2_COLS.index("snap_l10_imb")].astype(np.float64)
-    # 1 分钱 Tick 地板有效半价差：max(0.5 * snap_spread_bp, 50.0 / mid_px)
     half_tick_bp = 50.0 / np.maximum(np.where(np.isfinite(pre_mid), pre_mid, 10.0), 0.1)
     eff_half_spread_bp = np.maximum(0.5 * np.nan_to_num(spread_bp, nan=100.0), half_tick_bp)
     late_pm_imb = np.where(dec_ns >= (14 * 60 + 35) * MINUTE_NS, np.nan_to_num(l10_imb, nan=0.0), 0.0).astype(np.float32)
 
-    base_hazard_idx = [
+    base_hazard_idx = tuple(
         BASE_SNAPSHOT_V2_COLS.index(c)
         for c in ("dist_to_limit_up_bp", "dist_to_limit_down_bp", "ret_from_open_bp",
                   "snap_l1_imb", "snap_l10_imb", "snap_flow_signed_60s", "snap_spread_bp")
-    ]
+    )
     board_is_chi = (data["market_board"] == 3).astype(np.float32)
     max_spread_cap = np.where(data["market_board"] == 3, 55.0, 35.0)
-    eligible_gate_base = book_valid & (~halted_f) & (~st_f) & np.isfinite(spread_bp) & (spread_bp <= max_spread_cap)
+    eligible_gate_base = base_valid_mask & np.isfinite(spread_bp) & (spread_bp <= max_spread_cap)
+    elig_oof_idx = np.flatnonzero(oof_mask & eligible_gate_base)
+    sec_code_elig = sec_code_all[elig_oof_idx]
+    eff_half_spread_elig = eff_half_spread_bp[elig_oof_idx]
+    e_in_b_lock = (data["state_flags"] & FLAG_ENTRY_1M_BUY_LOCKED) != 0
+    e_in_s_lock = (data["state_flags"] & FLAG_ENTRY_1M_SELL_LOCKED) != 0
+    e_nx_b_lock = (data["state_flags"] & FLAG_ENTRY_NEXT_BUY_LOCKED) != 0
+    e_nx_s_lock = (data["state_flags"] & FLAG_ENTRY_NEXT_SELL_LOCKED) != 0
+    min_dist_lim_bp = np.minimum(
+        np.nan_to_num(dist_up_bp, nan=NO_LIMIT_DIST_BP),
+        np.nan_to_num(dist_dn_bp, nan=NO_LIMIT_DIST_BP),
+    )
+    probe_sec = np.flatnonzero(oof_grid_mask & (day_idx == oof_day_start) & (slot_id == 1))
 
-    primary_b0_s3: DualAnchorReport | None = None
-    primary_b1_s3: DualAnchorReport | None = None
-    primary_cmp_s3: dict[str, Any] | None = None
+    # 预先预索引各月折测试下标（跨 6 期限复用）
+    fold_te_indices: dict[str, np.ndarray] = {
+        ym: np.flatnonzero((row_ym_id == ym_to_id[ym]) & base_valid_mask)
+        for ym in oof_months
+    }
+    base_X = data["base_X"]
+    static_cand_X = np.hstack([data["auc_X"], data["etf_X"], data["l2_X"]])
+    cand_name_to_idx = {c: i for i, c in enumerate(XSHE_CANDIDATE_INCREMENTAL_COLS)}
 
-    for h_i, h_name in enumerate(HORIZON_NAMES_V2):
+    selected_horizons = tuple(HORIZON_NAMES_V2) if horizons_subset is None else tuple(horizons_subset)
+    horizon_pairs = [(HORIZON_NAMES_V2.index(h), h) for h in selected_horizons]
+
+    def _eval_one_xshe_horizon(h_pair: tuple[int, str]) -> dict[str, Any]:
+        h_i, h_name = h_pair
         t_h0 = time.monotonic()
         t_exit_ns = exit_decision_ns_v2(dec_ns, h_i)
         ex_b1 = data[f"exit_{h_name}_bid1"].astype(np.float64)
@@ -1230,7 +2584,6 @@ def run_xshe_eval_v2(
         ex_nx_buy_lock = (data["exit_lock_flags"] & exit_next_buy_bit(h_i)) != 0
         ex_nx_sell_lock = (data["exit_lock_flags"] & exit_next_sell_bit(h_i)) != 0
 
-        # 计算双向无摩擦纯净收益率与 F5 顺延清算（零 NaN 幸存者偏差）
         ex_both_ok = np.isfinite(ex_b1) & np.isfinite(ex_a1) & (ex_b1 > 0.0) & (ex_a1 >= ex_b1)
         ex_mid = np.where(ex_both_ok, 0.5 * (ex_b1 + ex_a1), np.nan)
 
@@ -1243,7 +2596,6 @@ def run_xshe_eval_v2(
             ckpt_times_ns=ckpt_times_ns, cum_adj=cum_adj, terminal_mark_unadj=terminal_mark,
         )
 
-        # 买侧干净平仓价（优先中价 -> bid1 -> F5）
         buy_imm_ok = (ex_b1 > 0.0) & np.isfinite(ex_b1)
         buy_clean_px = np.where(ex_both_ok, ex_mid, np.where(buy_imm_ok, ex_b1, f5_b_clean))
         buy_gross_bp = np.where(
@@ -1254,7 +2606,6 @@ def run_xshe_eval_v2(
         buy_mat_day = np.where(buy_imm_ok, day_idx, f5_b_day).astype(np.int32)
         buy_f5_def = (~buy_imm_ok) | ex_nx_buy_lock
 
-        # 卖侧干净平仓价（优先中价 -> ask1 -> F5）
         sell_imm_ok = (ex_a1 > 0.0) & np.isfinite(ex_a1)
         sell_clean_px = np.where(ex_both_ok, ex_mid, np.where(sell_imm_ok, ex_a1, f5_s_clean))
         sell_gross_bp = np.where(
@@ -1265,38 +2616,46 @@ def run_xshe_eval_v2(
         sell_mat_day = np.where(sell_imm_ok, day_idx, f5_s_day).astype(np.int32)
         sell_f5_def = (~sell_imm_ok) | ex_nx_sell_lock
 
-        # 统一方向纯净残差（买侧标准残差 = +resid，卖侧 = -resid，保证买卖双向用同一个股事前波动率尺度！）
         mat_day_both = np.maximum(buy_mat_day, sell_mat_day)
         resid_bp, _, y_std = compute_fast_clean_residuals(
             day_idx=day_idx, slot_id=slot_id, is_grid=is_grid,
             gross_clean_bp=buy_gross_bp, maturity_day_idx=mat_day_both,
             industry_id=data["ind_id"], log_mcap=data["log_mcap"],
             n_days=n_days, n_slots=n_slots,
+            precomputed_sections=section_map,
         )
         stock_vol_bp = compute_fast_stock_ex_ante_vol_bp(
             day_idx=day_idx, code_id=code_id, slot_id=slot_id, is_grid=is_grid,
             gross_clean_bp=buy_gross_bp, maturity_day_idx=mat_day_both,
             n_days=n_days, n_codes=n_codes, n_slots=n_slots,
+            precomputed_grid_by_slot=grid_by_slot,
         )
-        # 用 eval_kernel 硬断言个股事前波动率具有真实跨股离散度（绝非全截面常数！）
-        probe_sec = np.flatnonzero(oof_grid_mask & (day_idx == oof_day_start) & (slot_id == 1))
         if len(probe_sec) >= 5:
             assert_individual_vol_scaling(stock_vol_bp[probe_sec], np.full(len(probe_sec), "probe_sec", dtype=object))
 
-        clean_resid_by_h_oof_grid[h_name] = resid_bp[oof_grid_mask].astype(np.float64, copy=True)
-        if h_name == "5m":
-            lock_flag_primary_oof_grid = (buy_f5_def | sell_f5_def)[oof_grid_mask].copy()
+        oof_resid_copy = resid_bp[oof_grid_mask].astype(np.float64, copy=True)
+        oof_lock_copy = (buy_f5_def | sell_f5_def)[oof_grid_mask].copy() if h_name == "5m" else None
 
-        # 构造衍生 v2 特征（与 stock_vol_bp 严格因果对齐）
         tick_burden = (half_tick_bp / np.maximum(stock_vol_bp, 3.0)).astype(np.float32)
-        signed_lim_vol = (np.minimum(np.nan_to_num(dist_up_bp, nan=NO_LIMIT_DIST_BP),
-                                     np.nan_to_num(dist_dn_bp, nan=NO_LIMIT_DIST_BP)) / np.maximum(stock_vol_bp, 3.0)).astype(np.float32)
-        derived_X = np.column_stack([tick_burden, late_pm_imb, signed_lim_vol])
-        cand_X = np.hstack([data["auc_X"], data["etf_X"], data["l2_X"], derived_X])
-        base_X = data["base_X"]
-        haz_base_X = np.column_stack([base_X[:, base_hazard_idx], tick_burden, signed_lim_vol, board_is_chi])
+        signed_lim_vol = (min_dist_lim_bp / np.maximum(stock_vol_bp, 3.0)).astype(np.float32)
+        cand_X = np.hstack([static_cand_X, np.column_stack([tick_burden, late_pm_imb, signed_lim_vol])])
+        haz_extra_X = np.column_stack([tick_burden, signed_lim_vol, board_is_chi])
 
-        # 按月折滚动训练（< first_day_k + 跨折 F5 截断 maturity_day_idx < first_day_k）
+        # 单遍预计算全部历史日正交 RankIC（按月折 O(1) 复用，仅跨折 F5 边界日局部精确重算）
+        t_adm0 = time.monotonic()
+        adm_index = PrecomputedFoldAdmissionIndex(
+            day_all_rows=grid_day_all_rows,
+            day_slot_rows=grid_day_slot_rows,
+            mat_day_both=mat_day_both,
+            base_X=base_X,
+            cand_X=cand_X,
+            cand_names=XSHE_CANDIDATE_INCREMENTAL_COLS,
+            y_resid=resid_bp,
+            train_days_str=days,
+            max_fold_first_day_idx=max_fd_idx,
+        )
+        t_adm_pre_s = time.monotonic() - t_adm0
+
         pred_b0 = np.zeros(len(day_idx), dtype=np.float64)
         pred_b1 = np.zeros(len(day_idx), dtype=np.float64)
         p_lock_b0_buy = np.zeros(len(day_idx), dtype=np.float64)
@@ -1307,59 +2666,48 @@ def run_xshe_eval_v2(
         loss_sell_arr = np.zeros(len(day_idx), dtype=np.float64)
 
         fold_audit_h: list[dict[str, Any]] = []
+        t_fit0 = time.monotonic()
         for ym in oof_months:
             fd = month_first_day_idx[ym]
-            te_mask = (day_ym == ym) & book_valid & (~halted_f) & (~st_f)
-            # A10 跨折 F5 硬截断：仅用 date < first_day_k 且 maturity_date < first_day_k 且非 open 的成熟样本！
-            tr_mask = (day_idx < fd) & (mat_day_both < fd) & book_valid & (~halted_f) & (~st_f)
-            tr_idx = np.flatnonzero(tr_mask)
-            te_idx = np.flatnonzero(te_mask)
+            te_idx = fold_te_indices[ym]
+            tr_mask_full = (day_idx < fd) & base_valid_mask
+            tr_mature = tr_mask_full & (mat_day_both < fd)
+            tr_idx = np.flatnonzero(tr_mature)
             if len(te_idx) == 0 or len(tr_idx) < 500:
                 continue
 
-            # 折内 < first_day_k 严格事前准入（仅看训练期，零折外偷看！）
-            admitted_cols, adm_detail = _ex_ante_fold_admission(
-                day_idx=day_idx, slot_id=slot_id, is_grid=is_grid,
-                train_mask=tr_mask, base_X=base_X, cand_X=cand_X,
-                cand_names=XSHE_CANDIDATE_INCREMENTAL_COLS,
-                y_resid=resid_bp, train_days_str=days,
-            )
-            adm_idx = [XSHE_CANDIDATE_INCREMENTAL_COLS.index(c) for c in admitted_cols]
+            admitted_cols, adm_detail = adm_index.admit_fold(fd)
+            adm_idx = [cand_name_to_idx[c] for c in admitted_cols]
             fold_audit_h.append({
                 "fold_month": ym,
                 "first_day_k": days[fd],
-                "cross_fold_f5_truncated_rows": int(np.sum((day_idx < fd) & (mat_day_both >= fd) & book_valid & (~halted_f) & (~st_f))),
+                "cross_fold_f5_truncated_rows": int(np.sum(tr_mask_full & (mat_day_both >= fd))),
                 **adm_detail,
             })
 
-            # Arm B0：基础快照特征
-            pred_b0[te_idx] = _fit_predict_ridge_plus_tree(base_X[tr_idx], y_std[tr_idx], base_X[te_idx])
-
-            # Arm B1：基础 + 严格 <first_day_k 准入的增量特征（若本折准入 0 列则自动退化为 B0）
-            if adm_idx:
-                X_b1_tr = np.hstack([base_X[tr_idx], cand_X[tr_idx][:, adm_idx]])
-                X_b1_te = np.hstack([base_X[te_idx], cand_X[te_idx][:, adm_idx]])
-                pred_b1[te_idx] = _fit_predict_ridge_plus_tree(X_b1_tr, y_std[tr_idx], X_b1_te)
-            else:
-                pred_b1[te_idx] = pred_b0[te_idx]
-
-            # 尾部锁死 Hazard 模型（B0 基础 vs B1 叠加折内准入特征）
-            pb0_b, lb_b = _fit_predict_hazard_lock(haz_base_X[tr_idx], buy_f5_def[tr_idx], buy_gross_bp[tr_idx], haz_base_X[te_idx])
-            pb0_s, lb_s = _fit_predict_hazard_lock(haz_base_X[tr_idx], sell_f5_def[tr_idx], sell_gross_bp[tr_idx], haz_base_X[te_idx])
+            p0, p1, pb0_b, pb0_s, pb1_b, pb1_s, lb_b, lb_s = _fit_predict_fold_models_fast(
+                base_X=base_X,
+                cand_X=cand_X,
+                haz_extra_X=haz_extra_X,
+                haz_base_idx=base_hazard_idx,
+                adm_idx=adm_idx,
+                tr_idx=tr_idx,
+                te_idx=te_idx,
+                y_std=y_std,
+                buy_f5_def=buy_f5_def,
+                sell_f5_def=sell_f5_def,
+                buy_gross_bp=buy_gross_bp,
+                sell_gross_bp=sell_gross_bp,
+            )
+            pred_b0[te_idx] = p0
+            pred_b1[te_idx] = p1
             p_lock_b0_buy[te_idx], p_lock_b0_sell[te_idx] = pb0_b, pb0_s
+            p_lock_b1_buy[te_idx], p_lock_b1_sell[te_idx] = pb1_b, pb1_s
             loss_buy_arr[te_idx], loss_sell_arr[te_idx] = lb_b, lb_s
+        t_fit_s = time.monotonic() - t_fit0
+        del cand_X, haz_extra_X, adm_index
 
-            if adm_idx:
-                hb1_tr = np.hstack([haz_base_X[tr_idx], cand_X[tr_idx][:, adm_idx]])
-                hb1_te = np.hstack([haz_base_X[te_idx], cand_X[te_idx][:, adm_idx]])
-                p_lock_b1_buy[te_idx], _ = _fit_predict_hazard_lock(hb1_tr, buy_f5_def[tr_idx], buy_gross_bp[tr_idx], hb1_te)
-                p_lock_b1_sell[te_idx], _ = _fit_predict_hazard_lock(hb1_tr, sell_f5_def[tr_idx], sell_gross_bp[tr_idx], hb1_te)
-            else:
-                p_lock_b1_buy[te_idx], p_lock_b1_sell[te_idx] = pb0_b, pb0_s
-
-        fold_admission_audit_all[h_name] = fold_audit_h
-
-        # 分 grid/wakeup 体制独立在线因果 PAVA 校准
+        t_pava0 = time.monotonic()
         cal_b0 = _online_pava_calibrate_stream(
             day_idx=day_idx, maturity_day_idx=mat_day_both, is_grid=is_grid,
             raw_score=pred_b0, y_std=y_std, oof_mask=oof_mask, n_days=n_days,
@@ -1368,124 +2716,161 @@ def run_xshe_eval_v2(
             day_idx=day_idx, maturity_day_idx=mat_day_both, is_grid=is_grid,
             raw_score=pred_b1, y_std=y_std, oof_mask=oof_mask, n_days=n_days,
         )
+        t_pava_s = time.monotonic() - t_pava0
 
-        # 构造对称正边际触发事件（完全通过 eval_kernel.restore_stock_net_edge_bp 与 assert_symmetric_arm_gating！）
+        stock_vol_elig = stock_vol_bp[elig_oof_idx]
+        loss_b_elig = loss_buy_arr[elig_oof_idx]
+        loss_s_elig = loss_sell_arr[elig_oof_idx]
+
         def _build_arm_events(
             cal_z: np.ndarray,
             p_l_buy: np.ndarray,
             p_l_sell: np.ndarray,
         ) -> tuple[list[SignalEvent], list[SignalEvent]]:
-            elig = np.flatnonzero(oof_mask & eligible_gate_base)
-            if len(elig) == 0:
+            if len(elig_oof_idx) == 0:
                 return [], []
-            sec_keys = np.array([f"{day_idx[i]}_{slot_id[i]}" for i in elig], dtype=object)
+            cz = cal_z[elig_oof_idx]
             e_buy = restore_stock_net_edge_bp(
-                cal_z[elig], stock_vol_bp[elig], sec_keys,
-                fee_bp=FEE_BP, half_spread_bp=eff_half_spread_bp[elig],
-                lock_prob=p_l_buy[elig], lock_cond_loss_bp=loss_buy_arr[elig],
+                cz, stock_vol_elig, sec_code_elig,
+                fee_bp=FEE_BP, half_spread_bp=eff_half_spread_elig,
+                lock_prob=p_l_buy[elig_oof_idx], lock_cond_loss_bp=loss_b_elig,
             )
             e_sell = restore_stock_net_edge_bp(
-                -cal_z[elig], stock_vol_bp[elig], sec_keys,
-                fee_bp=FEE_BP, half_spread_bp=eff_half_spread_bp[elig],
-                lock_prob=p_l_sell[elig], lock_cond_loss_bp=loss_sell_arr[elig],
+                -cz, stock_vol_elig, sec_code_elig,
+                fee_bp=FEE_BP, half_spread_bp=eff_half_spread_elig,
+                lock_prob=p_l_sell[elig_oof_idx], lock_cond_loss_bp=loss_s_elig,
             )
             best_edge = np.maximum(e_buy, e_sell)
             pick = best_edge > 0.0
-            sel = elig[pick]
-            side_is_buy = e_buy[pick] >= e_sell[pick]
-            sel_edge = best_edge[pick]
+            sel = elig_oof_idx[pick]
+            if len(sel) == 0:
+                return [], []
+            side_is_buy_l = (e_buy[pick] >= e_sell[pick]).tolist()
+            sel_edge_l = best_edge[pick].tolist()
+
+            d_l = day_idx[sel].tolist()
+            c_l = code_id[sel].tolist()
+            b_l = data["market_board"][sel].tolist()
+            dec_l = dec_ns[sel].tolist()
+            av_l = avail_ns[sel].tolist()
+            ex_ns_l = t_exit_ns[sel].tolist()
+            pb1_l = pre_b1[sel].tolist()
+            pa1_l = pre_a1[sel].tolist()
+            pmid_l = pre_mid[sel].tolist()
+            pliq_l = prior_liq[sel].tolist()
+            e1v_l = data["entry_1m_vwap"][sel].tolist()
+            e1vol_l = data["entry_1m_volume"][sel].tolist()
+            exv_l = ex_vwap[sel].tolist()
+            exvol_l = ex_vol[sel].tolist()
+            exb1_l = ex_b1[sel].tolist()
+            exa1_l = ex_a1[sel].tolist()
+            exnxb1_l = ex_nx_b1[sel].tolist()
+            exnxa1_l = ex_nx_a1[sel].tolist()
+            exnxbsw_l = ex_nx_b_sw[sel].tolist()
+            exnxssw_l = ex_nx_s_sw[sel].tolist()
+            enxav_l = data["entry_next_avail_ns"][sel].tolist()
+            enxb1_l = data["entry_next_bid1"][sel].tolist()
+            enxa1_l = data["entry_next_ask1"][sel].tolist()
+            enxbsw_l = data["entry_buy_sweep_extra_bp"][sel].tolist()
+            enxssw_l = data["entry_sell_sweep_extra_bp"][sel].tolist()
+            einb_l = e_in_b_lock[sel].tolist()
+            eins_l = e_in_s_lock[sel].tolist()
+            enxb_l = e_nx_b_lock[sel].tolist()
+            enxs_l = e_nx_s_lock[sel].tolist()
+            ex1b_l = ex_1m_buy_lock[sel].tolist()
+            ex1s_l = ex_1m_sell_lock[sel].tolist()
+            exnb_l = ex_nx_buy_lock[sel].tolist()
+            exns_l = ex_nx_sell_lock[sel].tolist()
+            f5bd_l = f5_b_day[sel].tolist()
+            f5sd_l = f5_s_day[sel].tolist()
+            f5bc_l = f5_b_clk[sel].tolist()
+            f5sc_l = f5_s_clk[sel].tolist()
+            f5be_l = f5_b_exec[sel].tolist()
+            f5se_l = f5_s_exec[sel].tolist()
+            tm_l = terminal_mark[day_idx[sel], code_id[sel]].tolist()
 
             ev_std: list[SignalEvent] = []
             ev_nx: list[SignalEvent] = []
-            e_in_b_lock = (data["state_flags"] & FLAG_ENTRY_1M_BUY_LOCKED) != 0
-            e_in_s_lock = (data["state_flags"] & FLAG_ENTRY_1M_SELL_LOCKED) != 0
-            e_nx_b_lock = (data["state_flags"] & FLAG_ENTRY_NEXT_BUY_LOCKED) != 0
-            e_nx_s_lock = (data["state_flags"] & FLAG_ENTRY_NEXT_SELL_LOCKED) != 0
-
-            for k_p, idx in enumerate(sel.tolist()):
-                is_b = bool(side_is_buy[k_p])
+            for k_p in range(len(sel)):
+                is_b = bool(side_is_buy_l[k_p])
                 side_s = "buy" if is_b else "sell"
-                d_str = days[int(day_idx[idx])]
-                c_str = all_codes[int(code_id[idx])]
-                b_str = BOARD_CODES_V2[int(data["market_board"][idx])]
-                t_d_ns = int(dec_ns[idx])
-                t_av_ns = int(avail_ns[idx])
-                t_ex_ns = int(t_exit_ns[idx])
+                d_str = days[d_l[k_p]]
+                c_str = all_codes[c_l[k_p]]
+                b_str = BOARD_CODES_V2[b_l[k_p]]
+                t_d_ns = dec_l[k_p]
+                t_av_ns = av_l[k_p]
+                t_ex_ns = ex_ns_l[k_p]
+                sc_v = float(sel_edge_l[k_p])
 
-                f5_d_i = int(f5_b_day[idx] if is_b else f5_s_day[idx])
+                f5_d_i = f5bd_l[k_p] if is_b else f5sd_l[k_p]
                 f5_d_str = "open" if f5_d_i >= n_days else days[f5_d_i]
-                f5_clk_i = int(f5_b_clk[idx] if is_b else f5_s_clk[idx])
-                f5_px_val = float(f5_b_exec[idx] if is_b else f5_s_exec[idx])
-                tm_px = float(terminal_mark[int(day_idx[idx]), int(code_id[idx])])
+                f5_clk_i = f5bc_l[k_p] if is_b else f5sc_l[k_p]
+                f5_px_val = float(f5be_l[k_p] if is_b else f5se_l[k_p])
+                tm_px = float(tm_l[k_p])
                 if not (math.isfinite(tm_px) and tm_px > 0.0):
-                    tm_px = float(pre_mid[idx])
+                    tm_px = float(pmid_l[k_p])
                 f5_px_clean = f5_px_val if (math.isfinite(f5_px_val) and f5_px_val > 0.0) else tm_px
 
-                # 标准锚点事件（neutral_vwap / pessimistic_touch / passive_vwap_unpenalized）
                 ev_std.append(SignalEvent(
-                    date=d_str, code=c_str, side=side_s, score=float(sel_edge[k_p]),
+                    date=d_str, code=c_str, side=side_s, score=sc_v,
                     max_feature_available_at_ns=t_av_ns,
                     decision_at_ns=t_d_ns,
                     exec_window_start_ns=t_d_ns + 1,
                     exec_window_end_ns=t_d_ns + 60 * SECOND_NS,
                     exit_decision_at_ns=t_ex_ns,
-                    pre_bid1=float(pre_b1[idx]), pre_ask1=float(pre_a1[idx]),
-                    prior_20d_3m_turnover_median_rmb=float(prior_liq[idx]),
+                    pre_bid1=float(pb1_l[k_p]), pre_ask1=float(pa1_l[k_p]),
+                    prior_20d_3m_turnover_median_rmb=float(pliq_l[k_p]),
                     pre_halted=False, board=b_str,
-                    entry_1m_vwap=float(data["entry_1m_vwap"][idx]),
-                    entry_1m_volume=float(data["entry_1m_volume"][idx]),
-                    entry_1m_locked=bool(e_in_b_lock[idx] if is_b else e_in_s_lock[idx]),
-                    exit_1m_vwap=float(ex_vwap[idx]),
-                    exit_1m_volume=float(ex_vol[idx]),
-                    exit_1m_locked=bool(ex_1m_buy_lock[idx] if is_b else ex_1m_sell_lock[idx]),
-                    exit_bid1=float(ex_b1[idx]), exit_ask1=float(ex_a1[idx]),
+                    entry_1m_vwap=float(e1v_l[k_p]),
+                    entry_1m_volume=float(e1vol_l[k_p]),
+                    entry_1m_locked=bool(einb_l[k_p] if is_b else eins_l[k_p]),
+                    exit_1m_vwap=float(exv_l[k_p]),
+                    exit_1m_volume=float(exvol_l[k_p]),
+                    exit_1m_locked=bool(ex1b_l[k_p] if is_b else ex1s_l[k_p]),
+                    exit_bid1=float(exb1_l[k_p]), exit_ask1=float(exa1_l[k_p]),
                     exit_halted=False,
                     adj_ratio=1.0,
                     f5_exit_price=f5_px_clean, f5_exit_date=f5_d_str, f5_exit_clock_ns=f5_clk_i,
                     delisted=False, terminal_mark_price=tm_px,
                 ))
 
-                # A7/A9 精确 causal_next_snap_taker 事件（入场 e_next>t_dec&&r_next>t_dec + 出场 next_snap + 10万十档 sweep，无双扣！）
-                nx_av = int(data["entry_next_avail_ns"][idx])
-                nx_locked_side = bool(e_nx_b_lock[idx] if is_b else e_nx_s_lock[idx])
-                # 若 next_snap 无帧或锁死，仍显式传合法 next_snap_avail_ns + next_snap_locked=True 令 eval_kernel 计 blocked_entry_lock_count
+                nx_av = enxav_l[k_p]
+                nx_locked_side = bool(enxb_l[k_p] if is_b else enxs_l[k_p])
                 if nx_av <= t_d_ns or nx_av >= t_ex_ns:
                     nx_av = t_d_ns + 3 * SECOND_NS
                     nx_locked_side = True
-                ex_nx_locked_side = bool(ex_nx_buy_lock[idx] if is_b else ex_nx_sell_lock[idx])
+                ex_nx_locked_side = bool(exnb_l[k_p] if is_b else exns_l[k_p])
                 ev_nx.append(SignalEvent(
-                    date=d_str, code=c_str, side=side_s, score=float(sel_edge[k_p]),
+                    date=d_str, code=c_str, side=side_s, score=sc_v,
                     max_feature_available_at_ns=t_av_ns,
                     decision_at_ns=t_d_ns,
                     exec_window_start_ns=t_d_ns + 1,
                     exec_window_end_ns=t_d_ns + 60 * SECOND_NS,
                     exit_decision_at_ns=t_ex_ns,
-                    pre_bid1=float(pre_b1[idx]), pre_ask1=float(pre_a1[idx]),
-                    prior_20d_3m_turnover_median_rmb=float(prior_liq[idx]),
+                    pre_bid1=float(pb1_l[k_p]), pre_ask1=float(pa1_l[k_p]),
+                    prior_20d_3m_turnover_median_rmb=float(pliq_l[k_p]),
                     pre_halted=False, board=b_str,
-                    exit_bid1=0.0 if (is_b and ex_nx_locked_side) else float(ex_nx_b1[idx]),
-                    exit_ask1=0.0 if ((not is_b) and ex_nx_locked_side) else float(ex_nx_a1[idx]),
+                    exit_bid1=0.0 if (is_b and ex_nx_locked_side) else float(exnxb1_l[k_p]),
+                    exit_ask1=0.0 if ((not is_b) and ex_nx_locked_side) else float(exnxa1_l[k_p]),
                     exit_halted=False,
                     next_snap_avail_ns=nx_av,
-                    next_snap_bid1=float(data["entry_next_bid1"][idx]),
-                    next_snap_ask1=float(data["entry_next_ask1"][idx]),
+                    next_snap_bid1=float(enxb1_l[k_p]),
+                    next_snap_ask1=float(enxa1_l[k_p]),
                     next_snap_locked=nx_locked_side,
-                    entry_book_sweep_extra_bp=float(
-                        data["entry_buy_sweep_extra_bp"][idx] if is_b else data["entry_sell_sweep_extra_bp"][idx]
-                    ),
-                    exit_book_sweep_extra_bp=float(
-                        ex_nx_s_sw[idx] if is_b else ex_nx_b_sw[idx]
-                    ),
+                    entry_book_sweep_extra_bp=float(enxbsw_l[k_p] if is_b else enxssw_l[k_p]),
+                    exit_book_sweep_extra_bp=float(exnxssw_l[k_p] if is_b else exnxbsw_l[k_p]),
                     adj_ratio=1.0,
                     f5_exit_price=f5_px_clean, f5_exit_date=f5_d_str, f5_exit_clock_ns=f5_clk_i,
                     delisted=False, terminal_mark_price=tm_px,
                 ))
             return ev_std, ev_nx
 
+        t_ev0 = time.monotonic()
         b0_std, b0_nx = _build_arm_events(cal_b0, p_lock_b0_buy, p_lock_b0_sell)
         b1_std, b1_nx = _build_arm_events(cal_b1, p_lock_b1_buy, p_lock_b1_sell)
 
         mode_results: dict[str, Any] = {}
+        primary_cmp_local: dict[str, Any] | None = None
         for p_mode in ("stage3_100k_compromise", "stage2_unit"):
             rep_b0 = _evaluate_dual_with_exact_next_snap(
                 events_standard=b0_std, events_next_snap=b0_nx,
@@ -1501,7 +2886,6 @@ def run_xshe_eval_v2(
                 candidate_gating=TRACK_B_SYMMETRIC_GATING,
                 varied_dimension="features",
             )
-            # 补充 stage3_100k_compromise 整户日总净收益增量 (account_daily_pnl_bp delta) 显式键
             if p_mode == "stage3_100k_compromise":
                 assert rep_b0.causal_next_snap_taker is not None and rep_b1.causal_next_snap_taker is not None
                 cmp["causal_next_snap_taker_account_daily_pnl_delta"] = paired_daily_hac(
@@ -1515,16 +2899,52 @@ def run_xshe_eval_v2(
                 "paired_delta": cmp,
             }
             if h_name == "5m" and p_mode == "stage3_100k_compromise":
-                primary_b0_s3, primary_b1_s3, primary_cmp_s3 = rep_b0, rep_b1, cmp
+                primary_cmp_local = cmp
 
-        horizons_summary[h_name] = {
-            "horizon": h_name,
-            "eval_wall_s": time.monotonic() - t_h0,
-            "modes": mode_results,
+        t_ev_s = time.monotonic() - t_ev0
+        wall_h = time.monotonic() - t_h0
+        print(
+            f"[XSHE Eval] horizon={h_name} finished in {wall_h:.1f}s "
+            f"(adm_pre={t_adm_pre_s:.1f}s, fit={t_fit_s:.1f}s, pava={t_pava_s:.1f}s, ev={t_ev_s:.1f}s, "
+            f"b0={len(b0_std)}, b1={len(b1_std)}, rss_peak={_peak_rss_gib():.2f}GiB)",
+            flush=True,
+        )
+        return {
+            "h_name": h_name,
+            "summary": {"horizon": h_name, "eval_wall_s": wall_h, "modes": mode_results},
+            "fold_audit": fold_audit_h,
+            "oof_resid": oof_resid_copy,
+            "oof_lock": oof_lock_copy,
+            "primary_cmp": primary_cmp_local,
         }
-        print(f"[XSHE Eval] horizon={h_name} finished in {time.monotonic()-t_h0:.1f}s (b0={len(b0_std)}, b1={len(b1_std)})", flush=True)
+
+    eff_workers = max(1, min(int(max_horizon_workers), len(horizon_pairs)))
+    t_all_h0 = time.monotonic()
+    if eff_workers == 1:
+        h_outputs = [_eval_one_xshe_horizon(hp) for hp in horizon_pairs]
+    else:
+        with ThreadPoolExecutor(max_workers=eff_workers) as h_pool:
+            h_outputs = list(h_pool.map(_eval_one_xshe_horizon, horizon_pairs))
+    t_all_h_s = time.monotonic() - t_all_h0
+
+    horizons_summary: dict[str, Any] = {}
+    fold_admission_audit_all: dict[str, Any] = {}
+    clean_resid_by_h_oof_grid: dict[str, np.ndarray] = {}
+    lock_flag_primary_oof_grid: np.ndarray | None = None
+    primary_cmp_s3: dict[str, Any] | None = None
+    for ho in h_outputs:
+        hn = ho["h_name"]
+        horizons_summary[hn] = ho["summary"]
+        fold_admission_audit_all[hn] = ho["fold_audit"]
+        clean_resid_by_h_oof_grid[hn] = ho["oof_resid"]
+        if ho["oof_lock"] is not None:
+            lock_flag_primary_oof_grid = ho["oof_lock"]
+        if ho["primary_cmp"] is not None:
+            primary_cmp_s3 = ho["primary_cmp"]
+    del h_outputs
 
     # 6. 独立全 308 日正交因子海选台账 (FactorScreenLedger -> factor_screen_ledger_xshe_rclock.json)
+    t_fb0 = time.monotonic()
     og_idx = np.flatnonzero(oof_grid_mask)
     cand_dict_oof = {
         **{c: data["auc_X"][og_idx, i] for i, c in enumerate(AUCTION_TWO_SEG_COLS)},
@@ -1532,9 +2952,10 @@ def run_xshe_eval_v2(
         **{c: data["l2_X"][og_idx, i] for i, c in enumerate(CUTOFF_L2_FEATURE_COLS)},
         "late_pm_1435_1450_book_imbalance": late_pm_imb[og_idx],
     }
-    factor_batch_report = evaluate_orthogonal_factor_batch(
-        dates=np.array([days[d] for d in day_idx[og_idx]], dtype=object),
-        slot_keys=np.array([DECISION_CUTOFFS_HHMM_V2[int(s)] for s in slot_id[og_idx]], dtype=object),
+    factor_batch_report = _evaluate_orthogonal_factor_batch_fast(
+        day_idx=day_idx[og_idx],
+        slot_id=slot_id[og_idx],
+        days=days,
         feature_available_at_ns=avail_ns[og_idx],
         decision_at_ns=dec_ns[og_idx],
         candidate_factors=cand_dict_oof,
@@ -1545,6 +2966,23 @@ def run_xshe_eval_v2(
         f5_lock_flags=lock_flag_primary_oof_grid,
         oof_dates=oof_dates,
     )
+    t_fb_s = time.monotonic() - t_fb0
+    print(f"[XSHE FactorBatch] 308d x 18 slots x {len(cand_dict_oof)} factors finished in {t_fb_s:.1f}s (rss_peak={_peak_rss_gib():.2f}GiB)", flush=True)
+
+    if benchmark_only:
+        return {
+            "schema": "t0fp.trackb.xshe_phase3_benchmark.v1",
+            "database_queries": 0,
+            "load_wall_s": t_load_s,
+            "horizons_evaluated": list(selected_horizons),
+            "horizons_wall_s": t_all_h_s,
+            "factor_batch_wall_s": t_fb_s,
+            "total_wall_s": time.monotonic() - t_start,
+            "peak_rss_gib": _peak_rss_gib(),
+            "max_horizon_workers": eff_workers,
+            "per_horizon_wall_s": {hn: horizons_summary[hn]["eval_wall_s"] for hn in selected_horizons},
+        }
+
     fsl_path = out_dir / "factor_screen_ledger_xshe_rclock.json"
     if fsl_path.exists():
         fsl_path.unlink()
@@ -1600,6 +3038,7 @@ def run_xshe_eval_v2(
         "xshg_immutability_before": xshg_before,
         "xshg_immutability_after": xshg_after,
         "wall_s": time.monotonic() - t_start,
+        "peak_rss_gib": _peak_rss_gib(),
         "horizons": horizons_summary,
     }
     assert_zero_security_codes(out_report)
@@ -1700,6 +3139,9 @@ def run_xshg_0sql_eval_v2(
     *,
     book_json_path: Path,
     out_dir: Path,
+    max_horizon_workers: int = 2,
+    horizons_subset: Sequence[str] | None = None,
+    benchmark_only: bool = False,
 ) -> dict[str, Any]:
     """Phase 3B: 零 SQL 复算已封存沪市 XSHG 425 日面板 + wenjie 签收 SSE+ 扩展列 + T-1 Barra（Arm S0 vs Arm S1，trial 1->2）。"""
     from t0_stage0_contracts import calendar_check
@@ -1723,6 +3165,8 @@ def run_xshg_0sql_eval_v2(
     n_days = len(days)
 
     cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
+    ref_by_dc, barra_t1_by_dc, ind_list = _load_daily_ref_and_barra(store, days, "XSHG")
+    ind_to_id = {ind: i for i, ind in enumerate(ind_list)}
 
     def _read_xshg_day(d: str) -> tuple[str, pd.DataFrame]:
         raw = store.get(f"{XSHG_SEALED_PREFIX}{d}.parquet")
@@ -1730,28 +3174,128 @@ def run_xshg_0sql_eval_v2(
             raise FileNotFoundError(f"原沪市封存缺失 {d}")
         return d, read_xshg_v1_parquet_bytes(cat, raw, day=d).to_pandas()
 
-    p_by_day: dict[str, pd.DataFrame] = {}
-    with ThreadPoolExecutor(max_workers=12) as pool:
-        for d, df in pool.map(_read_xshg_day, days):
-            p_by_day[d] = df
+    n_slots = len(XSHG_V1_CUTOFFS_NS)
+    xshg_base_snap_cols = tuple(c for c in XSHG_V1_SNAP_COLS if not c.startswith("snap_cancel_asym_"))
+    tmp_code_to_id: dict[str, int] = {}
+    tmp_codes: list[str] = []
 
-    all_codes = sorted({str(c) for d in days for c in p_by_day[d]["code"].astype(str).unique()})
+    def _intern_xshg_codes(code_strs: np.ndarray) -> np.ndarray:
+        out_c = np.empty(len(code_strs), dtype=np.int32)
+        for i_c, cs in enumerate(code_strs.tolist()):
+            cid = tmp_code_to_id.get(cs)
+            if cid is None:
+                cid = len(tmp_codes)
+                tmp_code_to_id[cs] = cid
+                tmp_codes.append(cs)
+            out_c[i_c] = cid
+        return out_c
+
+    chunks: list[dict[str, np.ndarray]] = []
+    day_grid_meta: list[tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = []
+    batch_days = 24
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for b_lo in range(0, n_days, batch_days):
+            b_days = days[b_lo:min(n_days, b_lo + batch_days)]
+            for offset_d, (d, df) in enumerate(pool.map(_read_xshg_day, b_days)):
+                t_d = b_lo + offset_d
+                codes_1 = df["code"].astype(str).to_numpy()
+                c_ids = _intern_xshg_codes(codes_1)
+                trig = df["trigger_kind"].to_numpy(np.uint8)
+                slot = df["slot_id"].to_numpy(np.uint8)
+                dec_ns = df["decision_at_ns"].to_numpy(np.int64)
+                avail_ns = df["max_feature_available_at_ns"].to_numpy(np.int64)
+                board = df["market_board"].to_numpy(np.uint8)
+                s_flags = df["state_flags"].to_numpy(np.uint8)
+                ex_flags = df["exit_lock_flags"].to_numpy(np.uint16)
+                pre_b1 = df["pre_bid1"].to_numpy(np.float32)
+                pre_a1 = df["pre_ask1"].to_numpy(np.float32)
+                t3m = df["turnover_3m_rmb"].to_numpy(np.float32)
+                is_g = trig == 0
+
+                g_idx = np.flatnonzero(is_g)
+                day_grid_meta.append((
+                    c_ids[g_idx].copy(),
+                    slot[g_idx].copy(),
+                    pre_b1[g_idx].copy(),
+                    pre_a1[g_idx].copy(),
+                    df["close_1456_bid1"].to_numpy(np.float32)[g_idx].copy(),
+                    df["close_1456_ask1"].to_numpy(np.float32)[g_idx].copy(),
+                    ((s_flags & V1_FLAG_L1_HALTED) != 0)[g_idx].copy(),
+                    t3m[g_idx].copy(),
+                ))
+
+                barra_row = np.full((len(df), len(BARRA_STYLE_COLS)), np.nan, dtype=np.float32)
+                for i_r, cs in enumerate(codes_1.tolist()):
+                    bv = barra_t1_by_dc.get((d, cs))
+                    if bv is not None:
+                        barra_row[i_r] = bv
+
+                ind_arr = np.array([ind_to_id.get(ref_by_dc.get((d, c), {}).get("industry", "OTHER"), 0) for c in codes_1], dtype=np.int16)
+                log_mc = np.array([math.log1p(max(0.0, ref_by_dc.get((d, c), {}).get("total_turnover", 0.0))) for c in codes_1], dtype=np.float32)
+
+                base_snap_mat = np.column_stack([df[c].to_numpy(np.float32) for c in xshg_base_snap_cols])
+                ch: dict[str, np.ndarray] = {
+                    "day_idx": np.full(len(df), t_d, dtype=np.int16),
+                    "code_id": c_ids,
+                    "market_board": board,
+                    "trigger_kind": trig,
+                    "slot_id": slot,
+                    "state_flags": s_flags,
+                    "exit_lock_flags": ex_flags,
+                    "decision_at_ns": dec_ns,
+                    "avail_ns": avail_ns,
+                    "pre_bid1": pre_b1,
+                    "pre_ask1": pre_a1,
+                    "entry_1m_vwap": df["entry_1m_vwap"].to_numpy(np.float32),
+                    "entry_1m_volume": df["entry_1m_volume"].to_numpy(np.float32),
+                    "ind_id": ind_arr,
+                    "log_mcap": log_mc,
+                    "base_snap_X": base_snap_mat,
+                    "barra_row": barra_row,
+                }
+                for h_name in XSHG_V1_HORIZON_NAMES:
+                    for suf in ("bid1", "ask1", "vwap_1m", "vol_1m"):
+                        ch[f"exit_{h_name}_{suf}"] = df[f"exit_{h_name}_{suf}"].to_numpy(np.float32)
+                chunks.append(ch)
+    barra_t1_by_dc.clear()
+
+    all_codes = sorted(tmp_codes)
     code_to_j = {c: i for i, c in enumerate(all_codes)}
     n_codes = len(all_codes)
-
-    ref_by_dc, barra_t1_by_dc, ind_list = _load_daily_ref_and_barra(store, days, "XSHG")
-    ind_to_id = {ind: i for i, ind in enumerate(ind_list)}
+    code_remap = np.array([code_to_j[c] for c in tmp_codes], dtype=np.int32)
     cum_adj, terminal_mark = _compute_cum_adj_matrix(days, all_codes, ref_by_dc)
+    ref_by_dc.clear()
 
     # 加载 SSE340 日前验分 + wenjie 本桶签收 SSE+ 股票级扩展列（严格物理截断 <= 2025-09-30，零 SQL）
     byte_reader = make_wenjie_s3_byte_reader(store)
-    sse340_by_day, _ = load_sse340_dev_factor_cube(
-        cat, byte_reader, days, all_codes,
-    )
+    sse340_by_day, _ = load_sse340_dev_factor_cube(cat, byte_reader, days, all_codes)
     sse_plus_mats, sse_plus_audit = _load_wenjie_signed_sse_plus_stock_cols(store, days, code_to_j)
     sse_plus_names = sorted(sse_plus_mats)
 
-    n_slots = len(XSHG_V1_CUTOFFS_NS)
+    # 重映射 code_id 并原位注入 SSE340 先验与 SSE+ 扩展列
+    for t_d, d in enumerate(days):
+        ch = chunks[t_d]
+        c_ids = code_remap[ch["code_id"]]
+        ch["code_id"] = c_ids
+        dec_ns_d = ch["decision_at_ns"]
+        after_093505 = dec_ns_d >= SSE340_ARM1B_AVAILABLE_AT_NS
+        ch["avail_ns"] = np.where(after_093505, np.maximum(ch["avail_ns"], SSE340_ARM1B_AVAILABLE_AT_NS), ch["avail_ns"])
+
+        sse_cids, sse_mat = sse340_by_day[d]
+        sse_proxy = np.zeros(n_codes, dtype=np.float64)
+        if len(sse_cids):
+            sse_proxy[sse_cids] = np.nan_to_num(np.nanmean(sse_mat[:, :16].astype(np.float64), axis=1), nan=0.0)
+        sse_decayed = compute_decayed_sse340_prior(dec_ns_d, sse_proxy[c_ids], available_at_ns=SSE340_ARM1B_AVAILABLE_AT_NS).astype(np.float32)
+        ch["base_X"] = np.column_stack([ch.pop("base_snap_X"), sse_decayed])
+
+        sse_plus_row = np.full((len(c_ids), len(sse_plus_names)), np.nan, dtype=np.float32)
+        for j_sp, sp_name in enumerate(sse_plus_names):
+            vals = sse_plus_mats[sp_name][t_d, c_ids]
+            sse_plus_row[:, j_sp] = np.where(after_093505, vals, np.nan)
+        ch["cand_raw_X"] = np.hstack([sse_plus_row, ch.pop("barra_row")])
+    sse340_by_day.clear()
+    sse_plus_mats.clear()
+
     ckpt_times_ns = np.array([*XSHG_V1_CUTOFFS_NS, PM_EXIT_SESS_NS], dtype=np.int64)
     n_ckpts = len(ckpt_times_ns)
     ckpt_bid1 = np.zeros((n_days, n_ckpts, n_codes), dtype=np.float64)
@@ -1760,95 +3304,30 @@ def run_xshg_0sql_eval_v2(
     turn3m_grid = np.full((n_days, n_slots, n_codes), np.nan, dtype=np.float64)
     prior20_turn3m = np.full((n_days, n_slots, n_codes), 500_000.0, dtype=np.float64)
 
-    # 剔除恒空死列 snap_cancel_asym_15s / 60s
-    xshg_base_snap_cols = tuple(c for c in XSHG_V1_SNAP_COLS if not c.startswith("snap_cancel_asym_"))
-
-    chunks: list[dict[str, np.ndarray]] = []
-    for t_d, d in enumerate(days):
-        df = p_by_day[d]
-        codes_1 = df["code"].astype(str).to_numpy()
-        c_ids = np.array([code_to_j[c] for c in codes_1], dtype=np.int32)
-        trig = df["trigger_kind"].to_numpy(np.uint8)
-        slot = df["slot_id"].to_numpy(np.uint8)
-        dec_ns = df["decision_at_ns"].to_numpy(np.int64)
-        avail_ns = df["max_feature_available_at_ns"].to_numpy(np.int64)
-        board = df["market_board"].to_numpy(np.uint8)
-        s_flags = df["state_flags"].to_numpy(np.uint8)
-        ex_flags = df["exit_lock_flags"].to_numpy(np.uint16)
-        pre_b1 = df["pre_bid1"].to_numpy(np.float32)
-        pre_a1 = df["pre_ask1"].to_numpy(np.float32)
-        t3m = df["turnover_3m_rmb"].to_numpy(np.float32)
-        is_g = trig == 0
-
-        g_idx = np.flatnonzero(is_g)
-        ckpt_bid1[t_d, slot[g_idx], c_ids[g_idx]] = pre_b1[g_idx]
-        ckpt_ask1[t_d, slot[g_idx], c_ids[g_idx]] = pre_a1[g_idx]
-        ckpt_bid1[t_d, n_ckpts - 1, c_ids[g_idx]] = df["close_1456_bid1"].to_numpy(np.float32)[g_idx]
-        ckpt_ask1[t_d, n_ckpts - 1, c_ids[g_idx]] = df["close_1456_ask1"].to_numpy(np.float32)[g_idx]
-        ckpt_halted[t_d, c_ids[g_idx]] = ((s_flags & V1_FLAG_L1_HALTED) != 0)[g_idx]
-        turn3m_grid[t_d, slot[g_idx], c_ids[g_idx]] = np.where(np.isfinite(t3m[g_idx]), t3m[g_idx], np.nan)
-
-        # SSE340 晨间先验（严格 09:35:05 因果可用并指数衰减）
-        sse_cids, sse_mat = sse340_by_day[d]
-        sse_proxy = np.zeros(n_codes, dtype=np.float64)
-        if len(sse_cids):
-            sse_proxy[sse_cids] = np.nan_to_num(np.nanmean(sse_mat[:, :16].astype(np.float64), axis=1), nan=0.0)
-        sse_decayed = compute_decayed_sse340_prior(dec_ns, sse_proxy[c_ids], available_at_ns=SSE340_ARM1B_AVAILABLE_AT_NS).astype(np.float32)
-        after_093505 = dec_ns >= SSE340_ARM1B_AVAILABLE_AT_NS
-        avail_ns = np.where(after_093505, np.maximum(avail_ns, SSE340_ARM1B_AVAILABLE_AT_NS), avail_ns)
-
-        # SSE+ wenjie 股票级扩展列（同样严格 09:35:05 可用门禁，09:31 / 09:35:00 置 NaN 零前视！）
-        sse_plus_row = np.full((len(df), len(sse_plus_names)), np.nan, dtype=np.float32)
-        for j_sp, sp_name in enumerate(sse_plus_names):
-            vals = sse_plus_mats[sp_name][t_d, c_ids]
-            sse_plus_row[:, j_sp] = np.where(after_093505, vals, np.nan)
-
-        # T-1 PIT Barra 暴露（盘前已确定，available_at_ns = 0）
-        barra_row = np.full((len(df), len(BARRA_STYLE_COLS)), np.nan, dtype=np.float32)
-        for i_r, cs in enumerate(codes_1.tolist()):
-            bv = barra_t1_by_dc.get((d, cs))
-            if bv is not None:
-                barra_row[i_r] = bv
-
-        ind_arr = np.array([ind_to_id.get(ref_by_dc.get((d, c), {}).get("industry", "OTHER"), 0) for c in codes_1], dtype=np.int16)
-        log_mc = np.array([math.log1p(max(0.0, ref_by_dc.get((d, c), {}).get("total_turnover", 0.0))) for c in codes_1], dtype=np.float32)
-
-        base_mat = np.column_stack([
-            *[df[c].to_numpy(np.float32) for c in xshg_base_snap_cols],
-            sse_decayed,
-        ])
-        ch: dict[str, np.ndarray] = {
-            "day_idx": np.full(len(df), t_d, dtype=np.int16),
-            "code_id": c_ids,
-            "market_board": board,
-            "trigger_kind": trig,
-            "slot_id": slot,
-            "state_flags": s_flags,
-            "exit_lock_flags": ex_flags,
-            "decision_at_ns": dec_ns,
-            "avail_ns": avail_ns,
-            "pre_bid1": pre_b1,
-            "pre_ask1": pre_a1,
-            "entry_1m_vwap": df["entry_1m_vwap"].to_numpy(np.float32),
-            "entry_1m_volume": df["entry_1m_volume"].to_numpy(np.float32),
-            "ind_id": ind_arr,
-            "log_mcap": log_mc,
-            "base_X": base_mat,
-            "cand_raw_X": np.hstack([sse_plus_row, barra_row]),
-        }
-        for h_name in XSHG_V1_HORIZON_NAMES:
-            for suf in ("bid1", "ask1", "vwap_1m", "vol_1m"):
-                ch[f"exit_{h_name}_{suf}"] = df[f"exit_{h_name}_{suf}"].to_numpy(np.float32)
-        chunks.append(ch)
-    p_by_day.clear()
+    for t_d, (gc_tmp, gs, gb1, ga1, g1456b, g1456a, ghalt, gt3m) in enumerate(day_grid_meta):
+        gc = code_remap[gc_tmp]
+        ckpt_bid1[t_d, gs, gc] = gb1
+        ckpt_ask1[t_d, gs, gc] = ga1
+        ckpt_bid1[t_d, n_ckpts - 1, gc] = g1456b
+        ckpt_ask1[t_d, n_ckpts - 1, gc] = g1456a
+        ckpt_halted[t_d, gc] = ghalt
+        turn3m_grid[t_d, gs, gc] = np.where(np.isfinite(gt3m), gt3m, np.nan)
+    day_grid_meta.clear()
 
     for t_d in range(1, n_days):
         lo = max(0, t_d - 20)
         med = np.nanmedian(turn3m_grid[lo:t_d], axis=0)
         prior20_turn3m[t_d] = np.where(np.isfinite(med) & (med > 0.0), med, 500_000.0)
+    del turn3m_grid
 
-    data = {k: np.concatenate([ch[k] for ch in chunks], axis=0) for k in chunks[0]}
+    chunk_keys = list(chunks[0].keys())
+    data: dict[str, np.ndarray] = {}
+    for k in chunk_keys:
+        data[k] = np.concatenate([ch.pop(k) for ch in chunks], axis=0)
     del chunks
+    gc.collect()
+    t_load_s = time.monotonic() - t_start
+    print(f"[XSHG Load] 425d compact arrays built in {t_load_s:.1f}s (rows={len(data['day_idx'])}, rss_peak={_peak_rss_gib():.2f}GiB)", flush=True)
 
     day_idx = data["day_idx"]
     code_id = data["code_id"]
@@ -1862,16 +3341,29 @@ def run_xshg_0sql_eval_v2(
     book_valid = ((data["state_flags"] & V1_FLAG_BOOK_VALID) != 0) & np.isfinite(pre_mid) & (pre_mid > 0.0)
     halted_f = (data["state_flags"] & V1_FLAG_L1_HALTED) != 0
     st_f = (data["state_flags"] & V1_FLAG_IS_ST) != 0
+    base_valid_mask = book_valid & (~halted_f) & (~st_f)
     prior_liq = prior20_turn3m[day_idx, slot_id, code_id]
+    del prior20_turn3m
     oof_day_start = day_to_idx[oof_dates[0]]
     oof_mask = day_idx >= oof_day_start
 
     f5_tables = build_f5_forward_checkpoint_tables(
         days, ckpt_times_ns, ckpt_bid1, ckpt_ask1, ckpt_halted, cum_adj, terminal_mark
     )
+    section_map, grid_by_slot = _build_market_section_indices(
+        day_idx=day_idx, slot_id=slot_id, is_grid=is_grid, n_days=n_days, n_slots=n_slots,
+    )
+    grid_day_all_rows, grid_day_slot_rows = _build_grid_valid_day_sections(
+        day_idx=day_idx, slot_id=slot_id, base_grid_valid=(is_grid & base_valid_mask), n_days=n_days, n_slots=n_slots,
+    )
+
     oof_months = sorted({d[:7] for d in oof_dates})
     month_first_day_idx = {ym: day_to_idx[min(d for d in oof_dates if d[:7] == ym)] for ym in oof_months}
-    day_ym = np.array([days[d][:7] for d in day_idx], dtype=object)
+    max_fd_idx = max(month_first_day_idx.values())
+    ym_to_id = {ym: i for i, ym in enumerate(oof_months)}
+    day_ym_id = np.array([ym_to_id.get(d[:7], -1) for d in days], dtype=np.int16)
+    row_ym_id = day_ym_id[day_idx]
+    sec_code_all = (day_idx.astype(np.int32) * 32 + slot_id.astype(np.int32))
 
     spread_bp = data["base_X"][:, xshg_base_snap_cols.index("snap_spread_bp")].astype(np.float64)
     dist_up_bp = data["base_X"][:, xshg_base_snap_cols.index("dist_to_limit_up_bp")].astype(np.float64)
@@ -1880,21 +3372,37 @@ def run_xshg_0sql_eval_v2(
     eff_half_spread_bp = np.maximum(0.5 * np.nan_to_num(spread_bp, nan=100.0), half_tick_bp)
     board_is_star = (data["market_board"] == 1).astype(np.float32)
     max_spread_cap = np.where(data["market_board"] == 1, 55.0, 35.0)
-    eligible_gate_base = book_valid & (~halted_f) & (~st_f) & np.isfinite(spread_bp) & (spread_bp <= max_spread_cap)
+    eligible_gate_base = base_valid_mask & np.isfinite(spread_bp) & (spread_bp <= max_spread_cap)
+    elig_oof_idx = np.flatnonzero(oof_mask & eligible_gate_base)
+    sec_code_elig = sec_code_all[elig_oof_idx]
+    eff_half_spread_elig = eff_half_spread_bp[elig_oof_idx]
+    e_in_b_lock = (data["state_flags"] & V1_FLAG_ENTRY_1M_BUY_LOCKED) != 0
+    e_in_s_lock = (data["state_flags"] & V1_FLAG_ENTRY_1M_SELL_LOCKED) != 0
+    min_dist_lim_bp = np.minimum(
+        np.nan_to_num(dist_up_bp, nan=NO_LIMIT_DIST_BP),
+        np.nan_to_num(dist_dn_bp, nan=NO_LIMIT_DIST_BP),
+    )
 
     cand_names_xshg = tuple([*sse_plus_names, *[f"barra_t1_{c}" for c in BARRA_STYLE_COLS],
                              "min_tick_spread_burden_ratio", "signed_dist_to_adverse_limit_vol_units"])
-    haz_base_idx = [
+    cand_name_to_idx = {c: i for i, c in enumerate(cand_names_xshg)}
+    haz_base_idx = tuple(
         xshg_base_snap_cols.index(c)
         for c in ("dist_to_limit_up_bp", "dist_to_limit_down_bp", "ret_from_open_bp",
                   "snap_l1_imb", "snap_l10_imb", "snap_flow_signed_60s", "snap_spread_bp")
-    ]
+    )
+    fold_te_indices: dict[str, np.ndarray] = {
+        ym: np.flatnonzero((row_ym_id == ym_to_id[ym]) & base_valid_mask)
+        for ym in oof_months
+    }
+    base_X = data["base_X"]
+    cand_raw_X = data["cand_raw_X"]
 
-    horizons_summary: dict[str, Any] = {}
-    fold_admission_audit_all: dict[str, Any] = {}
-    primary_cmp_s3: dict[str, Any] | None = None
+    selected_horizons = tuple(XSHG_V1_HORIZON_NAMES) if horizons_subset is None else tuple(horizons_subset)
+    horizon_pairs = [(XSHG_V1_HORIZON_NAMES.index(h), h) for h in selected_horizons]
 
-    for h_i, h_name in enumerate(XSHG_V1_HORIZON_NAMES):
+    def _eval_one_xshg_horizon(h_pair: tuple[int, str]) -> dict[str, Any]:
+        h_i, h_name = h_pair
         t_h0 = time.monotonic()
         t_exit_ns = exit_decision_ns_v1(dec_ns, h_i)
         ex_b1 = data[f"exit_{h_name}_bid1"].astype(np.float64)
@@ -1936,19 +3444,33 @@ def run_xshg_0sql_eval_v2(
             gross_clean_bp=buy_gross_bp, maturity_day_idx=mat_day_both,
             industry_id=data["ind_id"], log_mcap=data["log_mcap"],
             n_days=n_days, n_slots=n_slots,
+            precomputed_sections=section_map,
         )
         stock_vol_bp = compute_fast_stock_ex_ante_vol_bp(
             day_idx=day_idx, code_id=code_id, slot_id=slot_id, is_grid=is_grid,
             gross_clean_bp=buy_gross_bp, maturity_day_idx=mat_day_both,
             n_days=n_days, n_codes=n_codes, n_slots=n_slots,
+            precomputed_grid_by_slot=grid_by_slot,
         )
 
         tick_burden = (half_tick_bp / np.maximum(stock_vol_bp, 3.0)).astype(np.float32)
-        signed_lim_vol = (np.minimum(np.nan_to_num(dist_up_bp, nan=NO_LIMIT_DIST_BP),
-                                     np.nan_to_num(dist_dn_bp, nan=NO_LIMIT_DIST_BP)) / np.maximum(stock_vol_bp, 3.0)).astype(np.float32)
-        base_X = data["base_X"]
-        cand_X = np.hstack([data["cand_raw_X"], np.column_stack([tick_burden, signed_lim_vol])])
-        haz_base_X = np.column_stack([base_X[:, haz_base_idx], tick_burden, signed_lim_vol, board_is_star])
+        signed_lim_vol = (min_dist_lim_bp / np.maximum(stock_vol_bp, 3.0)).astype(np.float32)
+        cand_X = np.hstack([cand_raw_X, np.column_stack([tick_burden, signed_lim_vol])])
+        haz_extra_X = np.column_stack([tick_burden, signed_lim_vol, board_is_star])
+
+        t_adm0 = time.monotonic()
+        adm_index = PrecomputedFoldAdmissionIndex(
+            day_all_rows=grid_day_all_rows,
+            day_slot_rows=grid_day_slot_rows,
+            mat_day_both=mat_day_both,
+            base_X=base_X,
+            cand_X=cand_X,
+            cand_names=cand_names_xshg,
+            y_resid=resid_bp,
+            train_days_str=days,
+            max_fold_first_day_idx=max_fd_idx,
+        )
+        t_adm_pre_s = time.monotonic() - t_adm0
 
         pred_s0 = np.zeros(len(day_idx), dtype=np.float64)
         pred_s1 = np.zeros(len(day_idx), dtype=np.float64)
@@ -1960,52 +3482,47 @@ def run_xshg_0sql_eval_v2(
         loss_s_arr = np.zeros(len(day_idx), dtype=np.float64)
 
         fold_audit_h: list[dict[str, Any]] = []
+        t_fit0 = time.monotonic()
         for ym in oof_months:
             fd = month_first_day_idx[ym]
-            te_mask = (day_ym == ym) & book_valid & (~halted_f) & (~st_f)
-            tr_mask = (day_idx < fd) & (mat_day_both < fd) & book_valid & (~halted_f) & (~st_f)
-            tr_idx = np.flatnonzero(tr_mask)
-            te_idx = np.flatnonzero(te_mask)
+            te_idx = fold_te_indices[ym]
+            tr_mask_full = (day_idx < fd) & base_valid_mask
+            tr_idx = np.flatnonzero(tr_mask_full & (mat_day_both < fd))
             if len(te_idx) == 0 or len(tr_idx) < 500:
                 continue
 
-            adm_cols, adm_detail = _ex_ante_fold_admission(
-                day_idx=day_idx, slot_id=slot_id, is_grid=is_grid,
-                train_mask=tr_mask, base_X=base_X, cand_X=cand_X,
-                cand_names=cand_names_xshg, y_resid=resid_bp, train_days_str=days,
-            )
-            adm_idx = [cand_names_xshg.index(c) for c in adm_cols]
+            adm_cols, adm_detail = adm_index.admit_fold(fd)
+            adm_idx = [cand_name_to_idx[c] for c in adm_cols]
             fold_audit_h.append({
                 "fold_month": ym,
                 "first_day_k": days[fd],
-                "cross_fold_f5_truncated_rows": int(np.sum((day_idx < fd) & (mat_day_both >= fd) & book_valid & (~halted_f) & (~st_f))),
+                "cross_fold_f5_truncated_rows": int(np.sum(tr_mask_full & (mat_day_both >= fd))),
                 **adm_detail,
             })
 
-            pred_s0[te_idx] = _fit_predict_ridge_plus_tree(base_X[tr_idx], y_std[tr_idx], base_X[te_idx])
-            if adm_idx:
-                pred_s1[te_idx] = _fit_predict_ridge_plus_tree(
-                    np.hstack([base_X[tr_idx], cand_X[tr_idx][:, adm_idx]]),
-                    y_std[tr_idx],
-                    np.hstack([base_X[te_idx], cand_X[te_idx][:, adm_idx]]),
-                )
-            else:
-                pred_s1[te_idx] = pred_s0[te_idx]
-
-            p0b, lb = _fit_predict_hazard_lock(haz_base_X[tr_idx], buy_f5_def[tr_idx], buy_gross_bp[tr_idx], haz_base_X[te_idx])
-            p0s, ls = _fit_predict_hazard_lock(haz_base_X[tr_idx], sell_f5_def[tr_idx], sell_gross_bp[tr_idx], haz_base_X[te_idx])
+            p0, p1, p0b, p0s, p1b, p1s, lb, ls = _fit_predict_fold_models_fast(
+                base_X=base_X,
+                cand_X=cand_X,
+                haz_extra_X=haz_extra_X,
+                haz_base_idx=haz_base_idx,
+                adm_idx=adm_idx,
+                tr_idx=tr_idx,
+                te_idx=te_idx,
+                y_std=y_std,
+                buy_f5_def=buy_f5_def,
+                sell_f5_def=sell_f5_def,
+                buy_gross_bp=buy_gross_bp,
+                sell_gross_bp=sell_gross_bp,
+            )
+            pred_s0[te_idx] = p0
+            pred_s1[te_idx] = p1
             pl0_b[te_idx], pl0_s[te_idx] = p0b, p0s
+            pl1_b[te_idx], pl1_s[te_idx] = p1b, p1s
             loss_b_arr[te_idx], loss_s_arr[te_idx] = lb, ls
-            if adm_idx:
-                h1_tr = np.hstack([haz_base_X[tr_idx], cand_X[tr_idx][:, adm_idx]])
-                h1_te = np.hstack([haz_base_X[te_idx], cand_X[te_idx][:, adm_idx]])
-                pl1_b[te_idx], _ = _fit_predict_hazard_lock(h1_tr, buy_f5_def[tr_idx], buy_gross_bp[tr_idx], h1_te)
-                pl1_s[te_idx], _ = _fit_predict_hazard_lock(h1_tr, sell_f5_def[tr_idx], sell_gross_bp[tr_idx], h1_te)
-            else:
-                pl1_b[te_idx], pl1_s[te_idx] = p0b, p0s
+        t_fit_s = time.monotonic() - t_fit0
+        del cand_X, haz_extra_X, adm_index
 
-        fold_admission_audit_all[h_name] = fold_audit_h
-
+        t_pava0 = time.monotonic()
         cal_s0 = _online_pava_calibrate_stream(
             day_idx=day_idx, maturity_day_idx=mat_day_both, is_grid=is_grid,
             raw_score=pred_s0, y_std=y_std, oof_mask=oof_mask, n_days=n_days,
@@ -2014,66 +3531,98 @@ def run_xshg_0sql_eval_v2(
             day_idx=day_idx, maturity_day_idx=mat_day_both, is_grid=is_grid,
             raw_score=pred_s1, y_std=y_std, oof_mask=oof_mask, n_days=n_days,
         )
+        t_pava_s = time.monotonic() - t_pava0
+
+        stock_vol_elig = stock_vol_bp[elig_oof_idx]
+        loss_b_elig = loss_b_arr[elig_oof_idx]
+        loss_s_elig = loss_s_arr[elig_oof_idx]
 
         def _build_xshg_events(cal_z: np.ndarray, pl_b: np.ndarray, pl_s: np.ndarray) -> list[SignalEvent]:
-            elig = np.flatnonzero(oof_mask & eligible_gate_base)
-            if len(elig) == 0:
+            if len(elig_oof_idx) == 0:
                 return []
-            sec_keys = np.array([f"{day_idx[i]}_{slot_id[i]}" for i in elig], dtype=object)
+            cz = cal_z[elig_oof_idx]
             e_buy = restore_stock_net_edge_bp(
-                cal_z[elig], stock_vol_bp[elig], sec_keys,
-                fee_bp=FEE_BP, half_spread_bp=eff_half_spread_bp[elig],
-                lock_prob=pl_b[elig], lock_cond_loss_bp=loss_b_arr[elig],
+                cz, stock_vol_elig, sec_code_elig,
+                fee_bp=FEE_BP, half_spread_bp=eff_half_spread_elig,
+                lock_prob=pl_b[elig_oof_idx], lock_cond_loss_bp=loss_b_elig,
             )
             e_sell = restore_stock_net_edge_bp(
-                -cal_z[elig], stock_vol_bp[elig], sec_keys,
-                fee_bp=FEE_BP, half_spread_bp=eff_half_spread_bp[elig],
-                lock_prob=pl_s[elig], lock_cond_loss_bp=loss_s_arr[elig],
+                -cz, stock_vol_elig, sec_code_elig,
+                fee_bp=FEE_BP, half_spread_bp=eff_half_spread_elig,
+                lock_prob=pl_s[elig_oof_idx], lock_cond_loss_bp=loss_s_elig,
             )
             best_edge = np.maximum(e_buy, e_sell)
             pick = best_edge > 0.0
-            sel = elig[pick]
-            side_is_buy = e_buy[pick] >= e_sell[pick]
-            sel_edge = best_edge[pick]
+            sel = elig_oof_idx[pick]
+            if len(sel) == 0:
+                return []
+            side_is_buy_l = (e_buy[pick] >= e_sell[pick]).tolist()
+            sel_edge_l = best_edge[pick].tolist()
 
-            e_in_b_lock = (data["state_flags"] & V1_FLAG_ENTRY_1M_BUY_LOCKED) != 0
-            e_in_s_lock = (data["state_flags"] & V1_FLAG_ENTRY_1M_SELL_LOCKED) != 0
+            d_l = day_idx[sel].tolist()
+            c_l = code_id[sel].tolist()
+            b_l = data["market_board"][sel].tolist()
+            dec_l = dec_ns[sel].tolist()
+            av_l = avail_ns[sel].tolist()
+            ex_ns_l = t_exit_ns[sel].tolist()
+            pb1_l = pre_b1[sel].tolist()
+            pa1_l = pre_a1[sel].tolist()
+            pmid_l = pre_mid[sel].tolist()
+            pliq_l = prior_liq[sel].tolist()
+            e1v_l = data["entry_1m_vwap"][sel].tolist()
+            e1vol_l = data["entry_1m_volume"][sel].tolist()
+            exv_l = ex_vwap[sel].tolist()
+            exvol_l = ex_vol[sel].tolist()
+            exb1_l = ex_b1[sel].tolist()
+            exa1_l = ex_a1[sel].tolist()
+            einb_l = e_in_b_lock[sel].tolist()
+            eins_l = e_in_s_lock[sel].tolist()
+            ex1b_l = ex_1m_buy_lock[sel].tolist()
+            ex1s_l = ex_1m_sell_lock[sel].tolist()
+            f5bd_l = f5_b_day[sel].tolist()
+            f5sd_l = f5_s_day[sel].tolist()
+            f5bc_l = f5_b_clk[sel].tolist()
+            f5sc_l = f5_s_clk[sel].tolist()
+            f5be_l = f5_b_exec[sel].tolist()
+            f5se_l = f5_s_exec[sel].tolist()
+            tm_l = terminal_mark[day_idx[sel], code_id[sel]].tolist()
+
             evs: list[SignalEvent] = []
-            for k_p, idx in enumerate(sel.tolist()):
-                is_b = bool(side_is_buy[k_p])
-                d_str = days[int(day_idx[idx])]
-                c_str = all_codes[int(code_id[idx])]
-                b_str = BOARD_CODES_V2[int(data["market_board"][idx])]
-                t_d_ns = int(dec_ns[idx])
-                t_av_ns = int(avail_ns[idx])
-                t_ex_ns = int(t_exit_ns[idx])
+            for k_p in range(len(sel)):
+                is_b = bool(side_is_buy_l[k_p])
+                d_str = days[d_l[k_p]]
+                c_str = all_codes[c_l[k_p]]
+                b_str = BOARD_CODES_V2[b_l[k_p]]
+                t_d_ns = dec_l[k_p]
+                t_av_ns = av_l[k_p]
+                t_ex_ns = ex_ns_l[k_p]
 
-                f5_d_i = int(f5_b_day[idx] if is_b else f5_s_day[idx])
+                f5_d_i = f5bd_l[k_p] if is_b else f5sd_l[k_p]
                 f5_d_str = "open" if f5_d_i >= n_days else days[f5_d_i]
-                f5_clk_i = int(f5_b_clk[idx] if is_b else f5_s_clk[idx])
-                f5_px_val = float(f5_b_exec[idx] if is_b else f5_s_exec[idx])
-                tm_px = float(terminal_mark[int(day_idx[idx]), int(code_id[idx])])
+                f5_clk_i = f5bc_l[k_p] if is_b else f5sc_l[k_p]
+                f5_px_val = float(f5be_l[k_p] if is_b else f5se_l[k_p])
+                tm_px = float(tm_l[k_p])
                 if not (math.isfinite(tm_px) and tm_px > 0.0):
-                    tm_px = float(pre_mid[idx])
+                    tm_px = float(pmid_l[k_p])
                 f5_px_clean = f5_px_val if (math.isfinite(f5_px_val) and f5_px_val > 0.0) else tm_px
 
                 evs.append(SignalEvent(
-                    date=d_str, code=c_str, side=("buy" if is_b else "sell"), score=float(sel_edge[k_p]),
+                    date=d_str, code=c_str, side=("buy" if is_b else "sell"), score=float(sel_edge_l[k_p]),
                     max_feature_available_at_ns=t_av_ns,
                     decision_at_ns=t_d_ns,
                     exec_window_start_ns=t_d_ns + 1,
                     exec_window_end_ns=t_d_ns + 60 * SECOND_NS,
                     exit_decision_at_ns=t_ex_ns,
-                    pre_bid1=float(pre_b1[idx]), pre_ask1=float(pre_a1[idx]),
-                    prior_20d_3m_turnover_median_rmb=float(prior_liq[idx]),
+                    pre_bid1=float(pb1_l[k_p]), pre_ask1=float(pa1_l[k_p]),
+                    prior_20d_3m_turnover_median_rmb=float(pliq_l[k_p]),
                     pre_halted=False, board=b_str,
-                    entry_1m_vwap=float(data["entry_1m_vwap"][idx]),
-                    entry_1m_volume=float(data["entry_1m_volume"][idx]),
-                    entry_1m_locked=bool(e_in_b_lock[idx] if is_b else e_in_s_lock[idx]),
-                    exit_1m_vwap=float(ex_vwap[idx]),
-                    exit_1m_volume=float(ex_vol[idx]),
-                    exit_1m_locked=bool(ex_1m_buy_lock[idx] if is_b else ex_1m_sell_lock[idx]),
-                    exit_bid1=float(ex_b1[idx]), exit_ask1=float(ex_a1[idx]),
+                    entry_1m_vwap=float(e1v_l[k_p]),
+                    entry_1m_volume=float(e1vol_l[k_p]),
+                    entry_1m_locked=bool(einb_l[k_p] if is_b else eins_l[k_p]),
+                    exit_1m_vwap=float(exv_l[k_p]),
+                    exit_1m_volume=float(exvol_l[k_p]),
+                    exit_1m_locked=bool(ex1b_l[k_p] if is_b else ex1s_l[k_p]),
+                    exit_bid1=float(exb1_l[k_p]), exit_ask1=float(exa1_l[k_p]),
                     exit_halted=False,
                     adj_ratio=1.0,
                     f5_exit_price=f5_px_clean, f5_exit_date=f5_d_str, f5_exit_clock_ns=f5_clk_i,
@@ -2081,10 +3630,12 @@ def run_xshg_0sql_eval_v2(
                 ))
             return evs
 
+        t_ev0 = time.monotonic()
         s0_evs = _build_xshg_events(cal_s0, pl0_b, pl0_s)
         s1_evs = _build_xshg_events(cal_s1, pl1_b, pl1_s)
 
         mode_results: dict[str, Any] = {}
+        primary_cmp_local: dict[str, Any] | None = None
         for p_mode in ("stage3_100k_compromise", "stage2_unit"):
             rep_s0 = evaluate_dual_anchor(s0_evs, oof_dates=oof_dates, book_depth=book_depth, position_mode=p_mode)
             rep_s1 = evaluate_dual_anchor(s1_evs, oof_dates=oof_dates, book_depth=book_depth, position_mode=p_mode)
@@ -2100,14 +3651,55 @@ def run_xshg_0sql_eval_v2(
                 "paired_delta": cmp,
             }
             if h_name == "30m" and p_mode == "stage3_100k_compromise":
-                primary_cmp_s3 = cmp
+                primary_cmp_local = cmp
 
-        horizons_summary[h_name] = {
-            "horizon": h_name,
-            "eval_wall_s": time.monotonic() - t_h0,
-            "modes": mode_results,
+        t_ev_s = time.monotonic() - t_ev0
+        wall_h = time.monotonic() - t_h0
+        print(
+            f"[XSHG 0-SQL Eval] horizon={h_name} finished in {wall_h:.1f}s "
+            f"(adm_pre={t_adm_pre_s:.1f}s, fit={t_fit_s:.1f}s, pava={t_pava_s:.1f}s, ev={t_ev_s:.1f}s, "
+            f"s0={len(s0_evs)}, s1={len(s1_evs)}, rss_peak={_peak_rss_gib():.2f}GiB)",
+            flush=True,
+        )
+        return {
+            "h_name": h_name,
+            "summary": {"horizon": h_name, "eval_wall_s": wall_h, "modes": mode_results},
+            "fold_audit": fold_audit_h,
+            "primary_cmp": primary_cmp_local,
         }
-        print(f"[XSHG 0-SQL Eval] horizon={h_name} finished in {time.monotonic()-t_h0:.1f}s (s0={len(s0_evs)}, s1={len(s1_evs)})", flush=True)
+
+    eff_workers = max(1, min(int(max_horizon_workers), len(horizon_pairs)))
+    t_all_h0 = time.monotonic()
+    if eff_workers == 1:
+        h_outputs = [_eval_one_xshg_horizon(hp) for hp in horizon_pairs]
+    else:
+        with ThreadPoolExecutor(max_workers=eff_workers) as h_pool:
+            h_outputs = list(h_pool.map(_eval_one_xshg_horizon, horizon_pairs))
+    t_all_h_s = time.monotonic() - t_all_h0
+
+    horizons_summary: dict[str, Any] = {}
+    fold_admission_audit_all: dict[str, Any] = {}
+    primary_cmp_s3: dict[str, Any] | None = None
+    for ho in h_outputs:
+        hn = ho["h_name"]
+        horizons_summary[hn] = ho["summary"]
+        fold_admission_audit_all[hn] = ho["fold_audit"]
+        if ho["primary_cmp"] is not None:
+            primary_cmp_s3 = ho["primary_cmp"]
+    del h_outputs
+
+    if benchmark_only:
+        return {
+            "schema": "t0fp.trackb.xshg_phase3_benchmark.v1",
+            "database_queries": 0,
+            "load_wall_s": t_load_s,
+            "horizons_evaluated": list(selected_horizons),
+            "horizons_wall_s": t_all_h_s,
+            "total_wall_s": time.monotonic() - t_start,
+            "peak_rss_gib": _peak_rss_gib(),
+            "max_horizon_workers": eff_workers,
+            "per_horizon_wall_s": {hn: horizons_summary[hn]["eval_wall_s"] for hn in selected_horizons},
+        }
 
     assert primary_cmp_s3 is not None
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -2156,6 +3748,7 @@ def run_xshg_0sql_eval_v2(
         "xshg_immutability_before": xshg_before,
         "xshg_immutability_after": xshg_after,
         "wall_s": time.monotonic() - t_start,
+        "peak_rss_gib": _peak_rss_gib(),
         "horizons": horizons_summary,
     }
     assert_zero_security_codes(out_report)
