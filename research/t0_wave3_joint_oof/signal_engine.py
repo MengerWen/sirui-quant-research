@@ -471,23 +471,34 @@ def generate_market_signals_for_schedule(
     mkt_y_sub = mkt_ret_h[row_idx_orig]
     bm_sub = bm_arr[row_idx_orig]
 
+    bm_to_int = {BENCHMARK_IF_300: 0, BENCHMARK_IC_500: 1, BENCHMARK_IM_1000_2000: 2}
+    bm_int_sub = np.fromiter((bm_to_int[str(x)] for x in bm_sub), dtype=np.int8, count=len(bm_sub))
     for f_i, fd in enumerate(fold_day_indices):
         fd_next = fold_day_indices[f_i + 1] if (f_i + 1) < len(fold_day_indices) else (n_d + 1)
         strict_lim = fd - 1
         tr_m = (d_sub < strict_lim) & (m_sub < strict_lim)
         te_m = (d_sub >= fd) & (d_sub < fd_next)
-        if not np.any(te_m) or int(np.count_nonzero(tr_m)) < 30:
+        if not np.any(te_m):
+            continue
+        # 按唯一 (day_idx, decision_at_ns, benchmark_id) 市场 bar 去重后再拟合，防止 2500x 股票克隆压垮 Ridge 正则
+        tr_idx = np.flatnonzero(tr_m)
+        if len(tr_idx) == 0:
+            continue
+        bar_keys = np.rec.fromarrays([d_sub[tr_idx], dec_sub[tr_idx], bm_int_sub[tr_idx]])
+        _, uniq_pos = np.unique(bar_keys, return_index=True)
+        tr_u = tr_idx[uniq_pos]
+        if len(tr_u) < 15:
             continue
         mdh = MarketDriftHead(purge_days=1, ridge_alpha=5.0, default_se_bp=5.0)
         mdh.fit(
-            mkt_X=mkt_X_sub[tr_m],
-            mkt_ret_h_bp=mkt_y_sub[tr_m],
-            benchmark_id=bm_sub[tr_m],
-            day_idx=d_sub[tr_m],
-            maturity_day_idx=m_sub[tr_m],
+            mkt_X=mkt_X_sub[tr_u],
+            mkt_ret_h_bp=mkt_y_sub[tr_u],
+            benchmark_id=bm_sub[tr_u],
+            day_idx=d_sub[tr_u],
+            maturity_day_idx=m_sub[tr_u],
             first_day_k=fd,
-            mkt_feat_avail_ns=mkt_av_sub[tr_m],
-            decision_at_ns=dec_sub[tr_m],
+            mkt_feat_avail_ns=mkt_av_sub[tr_u],
+            decision_at_ns=dec_sub[tr_u],
         )
         pr = mdh.predict(
             mkt_X=mkt_X_sub[te_m],
@@ -531,16 +542,19 @@ def generate_market_signals_for_schedule(
     lot_telemetry: dict[str, dict[str, dict[str, int]]] = {}
     n_cost_evaluated = 0
     n_fee_floor_skipped = 0
+    n_nonpos_resid_skipped = 0
     n_entry_locked_skipped = 0
 
     for side_tag, raw_pred_arr, raw_lcb_arr, g_lcb_arr, wake_ok_arr in (
         ("buy", pb, pbl, gross_buy_lcb, allow_buy_wake[row_idx_orig]),
         ("sell", ps, psl, gross_sell_lcb, allow_sell_wake[row_idx_orig]),
     ):
+        pos_resid_ok = np.isfinite(raw_lcb_arr) & (raw_lcb_arr > 0.0)
         cand_pos = np.flatnonzero(
-            ev_mask & np.isfinite(g_lcb_arr) & (g_lcb_arr > FEE_BP)
+            ev_mask & pos_resid_ok & np.isfinite(g_lcb_arr) & (g_lcb_arr > FEE_BP)
         )
-        n_fee_floor_skipped += int(np.count_nonzero(ev_mask & (g_lcb_arr <= FEE_BP)))
+        n_nonpos_resid_skipped += int(np.count_nonzero(ev_mask & (~pos_resid_ok)))
+        n_fee_floor_skipped += int(np.count_nonzero(ev_mask & ((~pos_resid_ok) | (g_lcb_arr <= FEE_BP))))
         for k_pos in cand_pos.tolist():
             orig_i = int(row_idx_orig[k_pos])
             di = int(d_sub[k_pos])
@@ -747,6 +761,7 @@ def generate_market_signals_for_schedule(
         "n_valid_rows": int(len(row_idx_orig)),
         "n_evaluated_rows": int(np.count_nonzero(ev_mask)),
         "n_cost_evaluated_candidates": int(n_cost_evaluated),
+        "n_nonpos_resid_skipped": int(n_nonpos_resid_skipped),
         "n_fee_floor_skipped": int(n_fee_floor_skipped),
         "n_entry_locked_skipped": int(n_entry_locked_skipped),
         "signals_emitted": len(signals),

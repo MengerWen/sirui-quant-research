@@ -183,7 +183,7 @@ class MarketDriftHead:
         self.ridge_alpha = float(ridge_alpha)
         self.lcb_z = float(lcb_z)
         self.default_se_bp = float(default_se_bp)
-        self._models: dict[str, tuple[np.ndarray, float, float, np.ndarray, np.ndarray]] = {}
+        self._models: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
 
     @staticmethod
     def _assert_plus5s_causal(mkt_feat_avail_ns: np.ndarray, decision_at_ns: np.ndarray, ctx: str) -> None:
@@ -231,10 +231,11 @@ class MarketDriftHead:
             n_b = int(np.sum(bm))
             p = X_arr.shape[1]
             if n_b < 5:
+                v0 = np.zeros((p + 1, p + 1), dtype=np.float64)
+                v0[0, 0] = self.default_se_bp ** 2
                 self._models[b_id] = (
-                    np.zeros(p, dtype=np.float64),
-                    0.0,
-                    self.default_se_bp,
+                    np.zeros(p + 1, dtype=np.float64),
+                    v0,
                     np.zeros(p, dtype=np.float64),
                     np.ones(p, dtype=np.float64),
                 )
@@ -248,29 +249,33 @@ class MarketDriftHead:
             sd = np.std(Xf, axis=0)
             sd = np.where(sd > 1e-8, sd, 1.0)
             Z = np.clip((Xf - med[None, :]) / sd[None, :], -5.0, 5.0)
+            Zt = np.column_stack([np.ones(n_b, dtype=np.float64), Z])
 
-            intercept = float(np.mean(yb))
-            yc = yb - intercept
-            gram = Z.T @ Z
-            gram[np.diag_indices(p)] += self.ridge_alpha
-            try:
-                w = np.linalg.solve(gram, Z.T @ yc)
-            except np.linalg.LinAlgError:
-                w, *_ = np.linalg.lstsq(gram, Z.T @ yc, rcond=1e-8)
-            resid = yb - (Z @ w + intercept)
-            # 按日聚类计算残差均值标准误，防止日内同截点相关性低估区间宽度
+            # 仅对斜率项施加 Ridge 惩罚，不对截距项施加惩罚
+            A = Zt.T @ Zt
+            A[0, 0] += 1e-12
+            for j in range(1, p + 1):
+                A[j, j] += self.ridge_alpha
+            A_inv = np.linalg.pinv(A, rcond=1e-10)
+            theta = A_inv @ (Zt.T @ yb)
+            resid = yb - Zt @ theta
+
+            # Liang-Zeger 按日聚类三明治协方差：常态 bar 保持紧致，极端外推 bar 随杠杆自动放宽 SE
             u_d, inv = np.unique(db, return_inverse=True)
-            if len(u_d) >= 3:
-                cnt = np.bincount(inv).astype(np.float64)
-                sm = np.bincount(inv, weights=resid)
-                se_bp = float(np.std(sm / np.maximum(cnt, 1.0), ddof=1) / math.sqrt(float(len(u_d))))
+            G = len(u_d)
+            if G >= 3:
+                meat = np.zeros((p + 1, p + 1), dtype=np.float64)
+                for g in range(G):
+                    gm = inv == g
+                    ug = Zt[gm].T @ resid[gm]
+                    meat += np.outer(ug, ug)
+                V_cov = (float(G) / float(G - 1)) * (A_inv @ meat @ A_inv)
+                V_cov = 0.5 * (V_cov + V_cov.T)
             else:
-                se_bp = (
-                    float(np.std(resid, ddof=1) / math.sqrt(float(len(resid))))
-                    if len(resid) > 1
-                    else self.default_se_bp
-                )
-            self._models[b_id] = (w, intercept, max(0.0, se_bp), med, sd)
+                s2 = float(np.var(resid, ddof=1)) if len(resid) > 1 else (self.default_se_bp ** 2)
+                V_cov = s2 * (A_inv @ (Zt.T @ Zt) @ A_inv)
+                V_cov = 0.5 * (V_cov + V_cov.T)
+            self._models[b_id] = (theta, V_cov, med, sd)
         return self
 
     def predict(
@@ -295,12 +300,14 @@ class MarketDriftHead:
             model = self._models.get(b_id)
             if model is None:
                 continue
-            w, intercept, se_bp, med, sd = model
+            theta, V_cov, med, sd = model
             Xb = X_arr[bm]
             Xf = np.where(np.isfinite(Xb), Xb, med[None, :])
             Z = np.clip((Xf - med[None, :]) / sd[None, :], -5.0, 5.0)
-            mu[bm] = Z @ w + intercept
-            se[bm] = se_bp
+            Zt = np.column_stack([np.ones(len(Xb), dtype=np.float64), Z])
+            mu[bm] = Zt @ theta
+            var_i = np.einsum("ij,jk,ik->i", Zt, V_cov, Zt)
+            se[bm] = np.sqrt(np.maximum(0.0, var_i))
 
         lcb = mu - self.lcb_z * se
         ucb = mu + self.lcb_z * se

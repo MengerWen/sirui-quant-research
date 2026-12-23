@@ -587,36 +587,56 @@ def _execute_stage(
     signal_audits: dict[str, dict[str, Any]] = {}
     panel_audits: dict[str, dict[str, Any]] = {}
 
-    # 严格物理隔离且串行释放内存：先 XSHE 后 XSHG（长阶段按市场写临时断点防账簿/末段意外重算）
+    # 严格物理隔离且串行释放内存：先 XSHE 后 XSHG（长阶段按市场元数据 + 单期限写版本化临时断点防重算）
+    checkpoint_ver = "v2_lz_dedup_respos"
     enable_mkt_ckpt = stage in ("step4-a-warmup-curves", "step4-b-joint-oof")
     for mkt, m_horizons in (("XSHE", horizons_xshe), ("XSHG", horizons_xshg)):
-        ckpt_path = cache_dir / f"{stage}_{len(load_dates)}d_{mkt}.pkl"
-        if enable_mkt_ckpt and ckpt_path.is_file():
-            with ckpt_path.open("rb") as fh:
-                ck = pickle.load(fh)
+        meta_ckpt = cache_dir / f"{stage}_{len(load_dates)}d_{mkt}_meta_{checkpoint_ver}.pkl"
+        h_ckpts = {h: cache_dir / f"{stage}_{len(load_dates)}d_{mkt}_{h}_{checkpoint_ver}.pkl" for h in m_horizons}
+        if enable_mkt_ckpt and meta_ckpt.is_file() and all(p.is_file() for p in h_ckpts.values()):
+            with meta_ckpt.open("rb") as fh:
+                mk = pickle.load(fh)
             if (
-                ck.get("stage") == stage
-                and ck.get("n_load_dates") == len(load_dates)
-                and ck.get("market") == mkt
-                and tuple(ck.get("horizons", ())) == tuple(m_horizons)
+                mk.get("checkpoint_ver") == checkpoint_ver
+                and mk.get("stage") == stage
+                and mk.get("n_load_dates") == len(load_dates)
+                and mk.get("market") == mkt
             ):
-                panel_audits[mkt] = ck["panel_audit"]
-                _merge_market_dicts(close_marks, ck["close_marks"])
-                _merge_market_dicts(turnover_3m, ck["turnover_3m"])
-                _merge_market_dicts(vol_bp, ck["vol_bp"])
-                _merge_market_dicts(depth_rmb, ck["depth_rmb"])
-                code_market_map.update(ck["code_market_map"])
-                code_board_map.update(ck["code_board_map"])
-                code_beta20_map.update(ck["code_beta20_map"])
-                for h_k, h_sigs in ck["signals_by_h"].items():
-                    signals_by_h[h_k].extend(h_sigs)
-                signal_audits.update(ck["signal_audits"])
-                print(
-                    f"[{stage}] {mkt} loaded from checkpoint {ckpt_path.name} "
-                    f"(signals={ {h: len(v) for h, v in ck['signals_by_h'].items()} })",
-                    flush=True,
-                )
-                continue
+                loaded_ok = True
+                cached_h: dict[str, tuple[list[CandidateSignal], dict[str, Any]]] = {}
+                for h in m_horizons:
+                    with h_ckpts[h].open("rb") as fh_h:
+                        hk = pickle.load(fh_h)
+                    if (
+                        hk.get("checkpoint_ver") == checkpoint_ver
+                        and hk.get("stage") == stage
+                        and hk.get("n_load_dates") == len(load_dates)
+                        and hk.get("market") == mkt
+                        and hk.get("horizon") == h
+                    ):
+                        cached_h[h] = (hk["signals"], hk["signal_audit"])
+                    else:
+                        loaded_ok = False
+                        break
+                if loaded_ok:
+                    panel_audits[mkt] = mk["panel_audit"]
+                    _merge_market_dicts(close_marks, mk["close_marks"])
+                    _merge_market_dicts(turnover_3m, mk["turnover_3m"])
+                    _merge_market_dicts(vol_bp, mk["vol_bp"])
+                    _merge_market_dicts(depth_rmb, mk["depth_rmb"])
+                    code_market_map.update(mk["code_market_map"])
+                    code_board_map.update(mk["code_board_map"])
+                    code_beta20_map.update(mk["code_beta20_map"])
+                    for h in m_horizons:
+                        h_sigs, h_aud = cached_h[h]
+                        signals_by_h[h].extend(h_sigs)
+                        signal_audits[f"{mkt}_{h}"] = h_aud
+                    print(
+                        f"[{stage}] {mkt} loaded from v2 checkpoints "
+                        f"(signals={ {h: len(cached_h[h][0]) for h in m_horizons} })",
+                        flush=True,
+                    )
+                    continue
 
         t_load = time.monotonic()
         bundle = load_market_panel_compact(
@@ -650,32 +670,46 @@ def _execute_stage(
         code_board_map.update(mkt_code_board)
         code_beta20_map.update(mkt_code_beta20)
 
+        if enable_mkt_ckpt:
+            tmp_meta = meta_ckpt.with_suffix(".pkl.tmp")
+            with tmp_meta.open("wb") as fh:
+                pickle.dump({
+                    "checkpoint_ver": checkpoint_ver,
+                    "stage": stage,
+                    "n_load_dates": len(load_dates),
+                    "market": mkt,
+                    "panel_audit": bundle.audit,
+                    "close_marks": bundle.daily_close_marks,
+                    "turnover_3m": bundle.daily_turnover_3m,
+                    "vol_bp": bundle.daily_vol_bp,
+                    "depth_rmb": bundle.daily_depth_proxy_rmb,
+                    "code_market_map": mkt_code_market,
+                    "code_board_map": mkt_code_board,
+                    "code_beta20_map": mkt_code_beta20,
+                }, fh, protocol=pickle.HIGHEST_PROTOCOL)
+            os.replace(tmp_meta, meta_ckpt)
+
         # 需要限价表用于 F5 结算
         tmp_lu, tmp_ld = build_daily_limit_maps(
             dates=load_dates,
             combined_close_marks=bundle.daily_close_marks,
             code_meta={c: {"board": mkt_code_board[c]} for c in bundle.codes_vocab},
         )
-        mkt_sigs_by_h: dict[str, list[CandidateSignal]] = {}
-        mkt_sig_audits: dict[str, dict[str, Any]] = {}
         for h in m_horizons:
-            h_ckpt_path = cache_dir / f"{stage}_{len(load_dates)}d_{mkt}_{h}.pkl"
-            if enable_mkt_ckpt and h_ckpt_path.is_file():
-                with h_ckpt_path.open("rb") as fh:
-                    h_ck = pickle.load(fh)
+            h_ck = h_ckpts[h]
+            if enable_mkt_ckpt and h_ck.is_file():
+                with h_ck.open("rb") as fh_h:
+                    hk = pickle.load(fh_h)
                 if (
-                    h_ck.get("stage") == stage
-                    and h_ck.get("n_load_dates") == len(load_dates)
-                    and h_ck.get("market") == mkt
-                    and h_ck.get("horizon") == h
+                    hk.get("checkpoint_ver") == checkpoint_ver
+                    and hk.get("stage") == stage
+                    and hk.get("n_load_dates") == len(load_dates)
+                    and hk.get("market") == mkt
+                    and hk.get("horizon") == h
                 ):
-                    sigs = h_ck["signals"]
-                    s_aud = h_ck["signal_audit"]
-                    print(f"[{stage}] {mkt}/{h} loaded from checkpoint {h_ckpt_path.name} (signals={len(sigs)})", flush=True)
-                    signals_by_h[h].extend(sigs)
-                    signal_audits[f"{mkt}_{h}"] = s_aud
-                    mkt_sigs_by_h[h] = sigs
-                    mkt_sig_audits[f"{mkt}_{h}"] = s_aud
+                    signals_by_h[h].extend(hk["signals"])
+                    signal_audits[f"{mkt}_{h}"] = hk["signal_audit"]
+                    print(f"[{stage}] {mkt}/{h} reused checkpoint signals={len(hk['signals'])}", flush=True)
                     continue
 
             t_sig = time.monotonic()
@@ -704,44 +738,23 @@ def _execute_stage(
                 f"in {s_aud['elapsed_seconds']}s (rss={_peak_rss_gib():.2f}GiB)",
                 flush=True,
             )
+            signals_by_h[h].extend(sigs)
+            signal_audits[f"{mkt}_{h}"] = s_aud
+
             if enable_mkt_ckpt:
-                tmp_h_ck = h_ckpt_path.with_suffix(".pkl.tmp")
-                with tmp_h_ck.open("wb") as fh:
+                tmp_h = h_ck.with_suffix(".pkl.tmp")
+                with tmp_h.open("wb") as fh_h:
                     pickle.dump({
+                        "checkpoint_ver": checkpoint_ver,
                         "stage": stage,
                         "n_load_dates": len(load_dates),
                         "market": mkt,
                         "horizon": h,
                         "signals": sigs,
                         "signal_audit": s_aud,
-                    }, fh, protocol=pickle.HIGHEST_PROTOCOL)
-                os.replace(tmp_h_ck, h_ckpt_path)
-            signals_by_h[h].extend(sigs)
-            signal_audits[f"{mkt}_{h}"] = s_aud
-            mkt_sigs_by_h[h] = sigs
-            mkt_sig_audits[f"{mkt}_{h}"] = s_aud
-
-        if enable_mkt_ckpt:
-            tmp_ck = ckpt_path.with_suffix(".pkl.tmp")
-            with tmp_ck.open("wb") as fh:
-                pickle.dump({
-                    "stage": stage,
-                    "n_load_dates": len(load_dates),
-                    "market": mkt,
-                    "horizons": tuple(m_horizons),
-                    "panel_audit": bundle.audit,
-                    "close_marks": bundle.daily_close_marks,
-                    "turnover_3m": bundle.daily_turnover_3m,
-                    "vol_bp": bundle.daily_vol_bp,
-                    "depth_rmb": bundle.daily_depth_proxy_rmb,
-                    "code_market_map": mkt_code_market,
-                    "code_board_map": mkt_code_board,
-                    "code_beta20_map": mkt_code_beta20,
-                    "signals_by_h": mkt_sigs_by_h,
-                    "signal_audits": mkt_sig_audits,
-                }, fh, protocol=pickle.HIGHEST_PROTOCOL)
-            os.replace(tmp_ck, ckpt_path)
-            print(f"[{stage}] {mkt} checkpoint saved: {ckpt_path.name}", flush=True)
+                    }, fh_h, protocol=pickle.HIGHEST_PROTOCOL)
+                os.replace(tmp_h, h_ck)
+                print(f"[{stage}] {mkt}/{h} checkpoint saved: {h_ck.name}", flush=True)
 
         del bundle, tmp_lu, tmp_ld
         gc.collect()

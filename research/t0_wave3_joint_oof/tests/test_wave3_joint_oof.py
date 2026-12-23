@@ -989,3 +989,44 @@ def test_14_fold_parallel_workers1_vs_workers2_end_to_end_parity_and_shm_cleanup
             assert max_d < 1e-12, f"26 列信号流 {col} max_diff={max_d:.3e}"
         else:
             assert c1.to_pylist() == c2.to_pylist(), f"26 列信号流非浮点列 {col} 不一致"
+
+
+def test_99_market_drift_liang_zeger_leverage_se() -> None:
+    """Liang-Zeger 按日聚类三明治 SE：常态 bar 紧致 (~8bp)，极端 4σ 外推 bar 杠杆自动放宽 (>2x)。"""
+    rng = np.random.default_rng(20261227)
+    n_days = 25
+    bpd = 16
+    n = n_days * bpd
+    d_idx = np.repeat(np.arange(n_days, dtype=np.int64), bpd)
+    # 模拟真实日内同向期指波动（日内特征正相关，触发按日聚类杠杆放大效应）
+    day_x = rng.normal(0.0, 1.0, size=(n_days, 3))
+    mkt_X = 0.75 * day_x[d_idx] + 0.65 * rng.normal(0.0, 1.0, size=(n, 3))
+    day_shocks = rng.normal(0.0, 40.0, size=n_days)
+    y = 3.0 * mkt_X[:, 0] + day_shocks[d_idx] + rng.normal(0.0, 5.0, size=n)
+    bm = np.full(n, "IM_CSI1000_2000", dtype=object)
+    dec_ns = np.full(n, 10 * 3600 * SECOND_NS, dtype=np.int64)
+
+    mdh = MarketDriftHead(purge_days=1, ridge_alpha=5.0).fit(
+        mkt_X=mkt_X,
+        mkt_ret_h_bp=y,
+        benchmark_id=bm,
+        day_idx=d_idx,
+        maturity_day_idx=d_idx,
+        first_day_k=n_days + 1,
+        mkt_feat_avail_ns=dec_ns,
+        decision_at_ns=dec_ns,
+    )
+    X_probe = np.array([
+        [0.0, 0.0, 0.0],
+        [4.5, -4.5, 4.5],
+    ], dtype=np.float64)
+    pr = mdh.predict(
+        mkt_X=X_probe,
+        benchmark_id=bm[:2],
+        mkt_feat_avail_ns=dec_ns[:2],
+        decision_at_ns=dec_ns[:2],
+    )
+    se_calm = float(pr.mkt_drift_se_bp[0])
+    se_ext = float(pr.mkt_drift_se_bp[1])
+    assert 4.0 <= se_calm <= 14.0, f"expected calm SE ~8bp, got {se_calm:.2f}"
+    assert se_ext > 2.0 * se_calm, f"expected extreme leverage SE > 2x calm, got {se_ext:.2f} vs {se_calm:.2f}"
