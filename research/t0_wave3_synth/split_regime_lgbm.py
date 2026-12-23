@@ -2688,9 +2688,14 @@ class RegimeLGBMModel:
                 ),
                 residual_se_bp=float(np.std(y_arr, ddof=1)) if len(y_arr) > 1 else 0.0,
                 fold_audit={
+                    "skipped": True,
+                    "skip_reason": "empty_admitted_features",
+                    "admitted_count": 0,
                     "admission": adm_audit,
                     "booster_num_feature": 0,
                     "empty_admitted_fallback": True,
+                    "pava_calibration_source": "skipped_empty_admitted",
+                    "pava_uses_insample_tr_pred": False,
                     "preserve_nan": True,
                     "max_intra_corr": float(self.max_intra_corr),
                     "feature_fraction": float(self.feature_fraction),
@@ -3482,10 +3487,21 @@ class SplitRegimeSynthPipeline:
                 n_tr = int(np.count_nonzero(tr_base & reg_mask))
                 te_idx = np.flatnonzero(te_base & reg_mask)
                 if len(te_idx) == 0:
-                    f_rec[reg_tag] = {"skipped": True, "reason": "no_test_rows"}
+                    f_rec[reg_tag] = {
+                        "skipped": True,
+                        "reason": "no_test_rows",
+                        "pava_calibration_source": "skipped_no_fit",
+                        "pava_uses_insample_tr_pred": False,
+                    }
                     continue
                 if n_tr < 30:
-                    f_rec[reg_tag] = {"skipped": True, "reason": "insufficient_mature_train", "n_train": n_tr}
+                    f_rec[reg_tag] = {
+                        "skipped": True,
+                        "reason": "insufficient_mature_train",
+                        "n_train": n_tr,
+                        "pava_calibration_source": "skipped_no_fit",
+                        "pava_uses_insample_tr_pred": False,
+                    }
                     continue
                 te_idx_by_key[(f_i, reg_tag)] = te_idx
                 exec_tasks.append((f_i, reg_tag, fd, fd_next, strict_limit, self.seed + f_i * 13, n_tr))

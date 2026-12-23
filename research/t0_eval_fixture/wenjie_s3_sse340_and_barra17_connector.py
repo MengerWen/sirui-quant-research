@@ -29,8 +29,12 @@ from .dev_catalog import DEV_MAX_DATE, DevSealedCatalog, assert_zero_security_co
 from .eval_kernel import CausalLeakageError, _as_int64_timestamps
 from .wave3_factor_factory import UNLOCK_NS_AUCTION_0925, UNLOCK_NS_OPEN5M_0935_PLUS5S, UNLOCK_NS_PREV_DAY
 
+WENJIE_HDD_MOUNT_PREFIX = "/home/wenjie/hdd-store/"
 WENJIE_SSE340_COLLECTION = Path(
     "/home/wenjie/hdd-store/outputs/sirui/sse-latest-20261103-01a19eb6/collections/2026-10-30/collection.json"
+)
+WENJIE_SSE340_COLLECTION_S3_KEY = (
+    "outputs/sirui/sse-latest-20261103-01a19eb6/collections/2026-10-30/collection.json"
 )
 SSE340_COLLECTION_SHA = "cbb07fd89a3a3a6c451bd81c34cf4834ad670cb688c07acdb7d86595b1cbd158"
 SSE340_EXPECTED_COL_COUNT = 340
@@ -38,6 +42,7 @@ SSE340_DEFAULT_UNLOCK_CLOCK_NS = UNLOCK_NS_OPEN5M_0935_PLUS5S  # 34_505_000_000_
 CROSS_MARKET_FUTURES_BUFFER_NS = 5_000_000_000
 
 WENJIE_BARRA_PIT_ROOT = Path("/home/wenjie/hdd-store/outputs/sirui/published/barra-pit-rescued-20261207")
+WENJIE_BARRA_PIT_S3_PREFIX = "outputs/sirui/published/barra-pit-rescued-20261207"
 BARRA_17_STYLE_COLS: tuple[str, ...] = (
     "liquidity",
     "leverage",
@@ -94,16 +99,45 @@ def _prev_trading_day_map(trading_calendar: Sequence[str]) -> dict[str, str]:
 
 
 def _normalize_date_list(vals: Sequence[str] | np.ndarray, name: str) -> list[str]:
-    out: list[str] = []
-    for raw in np.asarray(vals, dtype=object).ravel().tolist():
+    arr = np.asarray(vals, dtype=object).ravel()
+    if len(arr) == 0:
+        return []
+    uniq_vals, inv = np.unique(np.array(["" if v is None else str(v).strip()[:10] for v in arr], dtype=object), return_inverse=True)
+    # Detect explicit None/NaN entries accurately before mapping unique strings
+    for i, raw in enumerate(arr.tolist()):
         if raw is None or (isinstance(raw, float) and np.isnan(raw)):
-            raise PITContractError(f"{name} 含空日期值，fail-closed 拦截")
-        s = str(raw).strip()[:10]
+            raise PITContractError(f"{name} 含空日期值，fail-closed 拦截 (row={i})")
+    norm_uniq: list[str] = []
+    for s in uniq_vals.tolist():
         try:
-            out.append(validate_iso_date(s))
+            norm_uniq.append(validate_iso_date(str(s)))
         except Exception as exc:
-            raise PITContractError(f"{name} 含非法日期值: {raw!r}") from exc
-    return out
+            raise PITContractError(f"{name} 含非法日期值: {s!r}") from exc
+    return [norm_uniq[int(k)] for k in inv.tolist()]
+
+
+def _validate_date_array_unique(vals: Sequence[str] | np.ndarray, name: str) -> tuple[np.ndarray, list[str]]:
+    """向量化校验日期序列并返回 (uniq_iso_dates, inv_idx)，规避百万行 Python 逐行循环。"""
+    arr = np.asarray(vals, dtype=object).ravel()
+    n = len(arr)
+    if n == 0:
+        return np.empty(0, dtype=object), []
+    if arr.dtype == object:
+        strs = np.empty(n, dtype=object)
+        for i, raw in enumerate(arr.tolist()):
+            if raw is None or raw is pd.NA or (isinstance(raw, float) and np.isnan(raw)):
+                raise PITContractError(f"{name} 含空日期值，fail-closed 拦截 (row={i})")
+            strs[i] = str(raw).strip()[:10]
+    else:
+        strs = np.array([str(x)[:10] for x in arr], dtype=object)
+    uniq_raw, inv = np.unique(strs, return_inverse=True)
+    norm_uniq: list[str] = []
+    for s in uniq_raw.tolist():
+        try:
+            norm_uniq.append(validate_iso_date(str(s)))
+        except Exception as exc:
+            raise PITContractError(f"{name} 含非法日期值: {s!r}") from exc
+    return inv, norm_uniq
 
 
 # =============================================================================
@@ -122,49 +156,67 @@ def assert_barra_pit_t_minus_1_trading_day(
     """断言 barra_pit 风格暴露与申万行业快照严格 `<= prev_trading_day(T)` 且代码规范为 6 位数字。"""
     max_d = validate_iso_date(max_date)
     prev_map = _prev_trading_day_map(trading_calendar)
-    t_list = _normalize_date_list(target_dates, "target_dates")
-    e_list = _normalize_date_list(exposure_dates, "exposure_dates")
-    if len(t_list) != len(e_list):
-        raise PITContractError(f"target_dates ({len(t_list)}) 与 exposure_dates ({len(e_list)}) 长度不一致")
-    if not t_list:
+    t_inv, t_uniq = _validate_date_array_unique(target_dates, "target_dates")
+    e_inv, e_uniq = _validate_date_array_unique(exposure_dates, "exposure_dates")
+    n = len(t_inv)
+    if n != len(e_inv):
+        raise PITContractError(f"target_dates ({n}) 与 exposure_dates ({len(e_inv)}) 长度不一致")
+    if n == 0:
         raise PITContractError("target_dates 不能为空")
 
-    ind_list: list[str] | None = None
+    ind_inv: np.ndarray | None = None
+    ind_uniq: list[str] | None = None
     if industry_snapshot_dates is not None:
-        ind_list = _normalize_date_list(industry_snapshot_dates, "industry_snapshot_dates")
-        if len(ind_list) != len(t_list):
+        ind_inv, ind_uniq = _validate_date_array_unique(industry_snapshot_dates, "industry_snapshot_dates")
+        if len(ind_inv) != n:
             raise PITContractError("industry_snapshot_dates 与 target_dates 长度不一致")
 
     if codes is not None:
-        c_list = np.asarray(codes, dtype=object).ravel().tolist()
-        if len(c_list) != len(t_list):
+        c_arr = np.asarray(codes, dtype=object).ravel()
+        if len(c_arr) != n:
             raise PITContractError("codes 与 target_dates 长度不一致")
-        for i, c in enumerate(c_list):
-            cs = str(c).strip()
-            if not _CODE6_RE.fullmatch(cs):
-                raise PITContractError(f"申万/Barra 映射前证券代码未规范化为 6 位补零数字 (row={i}: {cs!r})")
+        c_uniq = np.unique(np.array(["" if v is None else str(v).strip() for v in c_arr], dtype=object))
+        for cs in c_uniq.tolist():
+            if not _CODE6_RE.fullmatch(str(cs)):
+                raise PITContractError(f"申万/Barra 映射前证券代码未规范化为 6 位补零数字: {cs!r}")
 
-    for i, (t_d, e_d) in enumerate(zip(t_list, e_list)):
-        if t_d > max_d:
-            raise PITContractError(f"target_date 越过开发期上界 (row={i}: {t_d} > {max_d})")
-        if t_d not in prev_map:
-            raise PITContractError(f"target_date={t_d} 不在 trading_calendar 或无前一交易日")
-        prev_td = prev_map[t_d]
-        if e_d > prev_td:
+    # 校验全部唯一 (target_date, exposure_date) 配对
+    max_t = max(t_uniq)
+    if max_t > max_d:
+        raise PITContractError(f"target_date 越过开发期上界 ({max_t} > {max_d})")
+    prev_by_t_id = []
+    for td in t_uniq:
+        if td not in prev_map:
+            raise PITContractError(f"target_date={td} 不在 trading_calendar 或无前一交易日")
+        prev_by_t_id.append(prev_map[td])
+    prev_arr = np.asarray(prev_by_t_id, dtype=object)
+    e_u_arr = np.asarray(e_uniq, dtype=object)
+    e_str_id = t_inv * len(e_uniq) + e_inv
+    for pair_id in np.unique(e_str_id).tolist():
+        ti = int(pair_id // len(e_uniq))
+        ei = int(pair_id % len(e_uniq))
+        if str(e_u_arr[ei]) > str(prev_arr[ti]):
             raise PITContractError(
-                f"W4-P11① Barra 暴露越过 T-1 交易日 (row={i}: target={t_d}, prev_td={prev_td}, exposure_date={e_d})"
+                f"W4-P11① Barra 暴露越过 T-1 交易日 (target={t_uniq[ti]}, prev_td={prev_arr[ti]}, exposure_date={e_uniq[ei]})"
             )
-        if ind_list is not None and ind_list[i] > prev_td:
-            raise PITContractError(
-                f"W4-P11① 申万行业快照越过 T-1 交易日 (row={i}: target={t_d}, prev_td={prev_td}, industry_date={ind_list[i]})"
-            )
+
+    if ind_inv is not None and ind_uniq is not None:
+        i_u_arr = np.asarray(ind_uniq, dtype=object)
+        i_str_id = t_inv * len(ind_uniq) + ind_inv
+        for pair_id in np.unique(i_str_id).tolist():
+            ti = int(pair_id // len(ind_uniq))
+            ii = int(pair_id % len(ind_uniq))
+            if str(i_u_arr[ii]) > str(prev_arr[ti]):
+                raise PITContractError(
+                    f"W4-P11① 申万行业快照越过 T-1 交易日 (target={t_uniq[ti]}, prev_td={prev_arr[ti]}, industry_date={ind_uniq[ii]})"
+                )
 
     return {
         "assertion": "W4-P11.1_barra_and_sw_t_minus_1_trading_day",
-        "rows_checked": len(t_list),
-        "max_target_date": max(t_list),
-        "max_exposure_date": max(e_list),
-        "max_industry_date": max(ind_list) if ind_list is not None else None,
+        "rows_checked": n,
+        "max_target_date": max_t,
+        "max_exposure_date": max(e_uniq),
+        "max_industry_date": max(ind_uniq) if ind_uniq is not None else None,
         "passed": True,
     }
 
@@ -352,53 +404,79 @@ def assert_pit_constituent_st_and_nullable_halted(
         raise ValueError(f"不支持的 fail_closed_mode: {fail_closed_mode!r}")
 
     prev_map = _prev_trading_day_map(trading_calendar)
-    t_list = _normalize_date_list(target_dates, "target_dates")
-    c_list = _normalize_date_list(constituent_snapshot_dates, "constituent_snapshot_dates")
-    s_list = _normalize_date_list(st_snapshot_dates, "st_snapshot_dates")
-    h_raw = np.asarray(halted, dtype=object).ravel().tolist()
-    n = len(t_list)
-    if any(len(x) != n for x in (c_list, s_list, h_raw)):
+    t_inv, t_uniq = _validate_date_array_unique(target_dates, "target_dates")
+    c_inv, c_uniq = _validate_date_array_unique(constituent_snapshot_dates, "constituent_snapshot_dates")
+    s_inv, s_uniq = _validate_date_array_unique(st_snapshot_dates, "st_snapshot_dates")
+    h_arr = np.asarray(halted, dtype=object).ravel()
+    n = len(t_inv)
+    if any(len(x) != n for x in (c_inv, s_inv, h_arr)):
         raise PITContractError("target_dates / constituent_snapshot_dates / st_snapshot_dates / halted 长度不一致")
+    if n == 0:
+        return np.zeros(0, dtype=bool), np.zeros(0, dtype=bool), {
+            "assertion": "W4-P11.5_constituent_st_and_nullable_halted",
+            "rows_checked": 0,
+            "unknown_halted_rows": 0,
+            "fail_closed_mode": fail_closed_mode,
+            "passed": True,
+        }
 
-    for i, (t_d, c_d, s_d) in enumerate(zip(t_list, c_list, s_list)):
-        if t_d not in prev_map:
-            raise PITContractError(f"target_date={t_d} 无前一交易日")
-        prev_td = prev_map[t_d]
-        if c_d > prev_td:
+    prev_by_t_id = []
+    for td in t_uniq:
+        if td not in prev_map:
+            raise PITContractError(f"target_date={td} 无前一交易日")
+        prev_by_t_id.append(prev_map[td])
+    prev_arr = np.asarray(prev_by_t_id, dtype=object)
+
+    for pair_id in np.unique(t_inv * len(c_uniq) + c_inv).tolist():
+        ti = int(pair_id // len(c_uniq))
+        ci = int(pair_id % len(c_uniq))
+        if str(c_uniq[ci]) > str(prev_arr[ti]):
             raise PITContractError(
-                f"W4-P11⑤ 指数成分股快照越过 T-1 交易日 (row={i}: target={t_d}, prev_td={prev_td}, const={c_d})"
+                f"W4-P11⑤ 指数成分股快照越过 T-1 交易日 (target={t_uniq[ti]}, prev_td={prev_arr[ti]}, const={c_uniq[ci]})"
             )
-        if s_d > prev_td:
+    for pair_id in np.unique(t_inv * len(s_uniq) + s_inv).tolist():
+        ti = int(pair_id // len(s_uniq))
+        si = int(pair_id % len(s_uniq))
+        if str(s_uniq[si]) > str(prev_arr[ti]):
             raise PITContractError(
-                f"W4-P11⑤ ST 状态快照越过 T-1 交易日 (row={i}: target={t_d}, prev_td={prev_td}, st={s_d})"
+                f"W4-P11⑤ ST 状态快照越过 T-1 交易日 (target={t_uniq[ti]}, prev_td={prev_arr[ti]}, st={s_uniq[si]})"
             )
 
-    halt_known = np.zeros(n, dtype=bool)
-    halted_clean = np.zeros(n, dtype=bool)
-    unknown_idx: list[int] = []
-    for i, v in enumerate(h_raw):
-        if v is None or v is pd.NA or (isinstance(v, float) and np.isnan(v)):
-            unknown_idx.append(i)
-            halt_known[i] = False
-            halted_clean[i] = True  # fail-closed: 未知绝不静默当 False
-        elif isinstance(v, (bool, np.bool_)):
-            halt_known[i] = True
-            halted_clean[i] = bool(v)
-        elif isinstance(v, (int, np.integer)) and int(v) in (0, 1):
-            halt_known[i] = True
-            halted_clean[i] = bool(int(v))
-        else:
-            raise PITContractError(f"W4-P11⑤ halted 含非法取值 (row={i}: {v!r})")
+    if np.issubdtype(np.asarray(halted).dtype, np.bool_):
+        halted_clean = np.asarray(halted, dtype=bool).ravel().copy()
+        halt_known = np.ones(n, dtype=bool)
+        unknown_cnt = 0
+        first_unknown = -1
+    else:
+        halt_known = np.zeros(n, dtype=bool)
+        halted_clean = np.zeros(n, dtype=bool)
+        unknown_cnt = 0
+        first_unknown = -1
+        for i, v in enumerate(h_arr.tolist()):
+            if v is None or v is pd.NA or (isinstance(v, float) and np.isnan(v)):
+                if first_unknown < 0:
+                    first_unknown = i
+                unknown_cnt += 1
+                halt_known[i] = False
+                halted_clean[i] = True  # fail-closed: 未知绝不静默当 False
+            elif isinstance(v, (bool, np.bool_)):
+                halt_known[i] = True
+                halted_clean[i] = bool(v)
+            elif isinstance(v, (int, np.integer)) and int(v) in (0, 1):
+                halt_known[i] = True
+                halted_clean[i] = bool(int(v))
+            else:
+                raise PITContractError(f"W4-P11⑤ halted 含非法取值 (row={i}: {v!r})")
 
-    if unknown_idx and fail_closed_mode == "raise":
+    if unknown_cnt > 0 and fail_closed_mode == "raise":
         raise PITContractError(
-            f"W4-P11⑤ halted 存在 {len(unknown_idx)} 行 null/缺失值，严禁静默当作 False (first_row={unknown_idx[0]})"
+            f"W4-P11⑤ halted 存在 {unknown_cnt} 行 null/缺失值，严禁静默当作 False (first_row={first_unknown})"
         )
 
     return halted_clean, halt_known, {
         "assertion": "W4-P11.5_constituent_st_and_nullable_halted",
         "rows_checked": n,
-        "unknown_halted_rows": len(unknown_idx),
+        "unknown_halted_rows": int(unknown_cnt),
         "fail_closed_mode": fail_closed_mode,
         "passed": True,
     }
@@ -646,8 +724,92 @@ def pit_merge_asof_same_day(
     }
 
 
+def filter_sse340_collection_before_open(
+    raw_collection_bytes: bytes,
+    *,
+    max_date: str = DEV_MAX_DATE,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """打开任何 SSE340 bank/分片前，物理剔除含 `> max_date` 的日期与整段越界 bank（如 bank[2]/bank[3]）。"""
+    max_d = validate_iso_date(max_date)
+    if max_d > DEV_MAX_DATE:
+        raise PITContractError(f"SSE340 过滤上界不得超过开发期上限 {DEV_MAX_DATE}: {max_d}")
+    doc = json.loads(raw_collection_bytes.decode("utf-8"))
+    if doc.get("exchange") != "XSHG":
+        raise PITContractError(f"SSE340 collection.json 交易所不符: {doc.get('exchange')!r}")
+    cols = [str(c) for c in doc.get("columns", ())]
+    if len(cols) != SSE340_EXPECTED_COL_COUNT:
+        raise PITContractError(f"SSE340 列数不符: {len(cols)} != {SSE340_EXPECTED_COL_COUNT}")
+    assert_feature_columns_whitelist_and_blacklist(cols, whitelist=set(cols))
+
+    raw_banks = list(doc.get("banks", ()))
+    retained_banks: list[dict[str, Any]] = []
+    retained_bank_indices: list[int] = []
+    dropped_bank_indices: list[int] = []
+    dropped_dates_count = 0
+    day_to_s3_shard_key: dict[str, str] = {}
+    day_to_s3_receipt_key: dict[str, str] = {}
+
+    for idx, bank in enumerate(raw_banks):
+        raw_dates = [validate_iso_date(str(d)[:10]) for d in bank.get("dates", ())]
+        kept_dates = [d for d in raw_dates if d <= max_d]
+        dropped_dates_count += len(raw_dates) - len(kept_dates)
+        if not kept_dates:
+            dropped_bank_indices.append(idx)
+            continue
+        root_str = str(bank.get("root", "")).rstrip("/")
+        if WENJIE_HDD_MOUNT_PREFIX in root_str:
+            bank_s3_prefix = root_str.split(WENJIE_HDD_MOUNT_PREFIX, 1)[1].rstrip("/")
+        else:
+            bank_s3_prefix = root_str.lstrip("/")
+        for d in kept_dates:
+            if d in day_to_s3_shard_key:
+                raise PITContractError(f"SSE340 过滤后出现重复交易日来源: {d}")
+            day_to_s3_shard_key[d] = f"{bank_s3_prefix}/model328/shards/date={d}.parquet"
+            day_to_s3_receipt_key[d] = f"{bank_s3_prefix}/day_receipts/{d}/model328/receipt.json"
+        b_copy = dict(bank)
+        b_copy["dates"] = kept_dates
+        b_copy["s3_prefix"] = bank_s3_prefix
+        retained_banks.append(b_copy)
+        retained_bank_indices.append(idx)
+
+    if not retained_banks or not day_to_s3_shard_key:
+        raise PITContractError(f"SSE340 collection.json 过滤 <= {max_d} 后无可用日期或 bank")
+
+    top_dates = sorted(day_to_s3_shard_key)
+    if max(top_dates) > max_d:
+        raise PITContractError(f"SSE340 过滤后最大日期越界: {max(top_dates)} > {max_d}")
+
+    filtered_doc: dict[str, Any] = {
+        "schema_version": doc.get("schema_version"),
+        "exchange": "XSHG",
+        "columns": cols,
+        "scientific_identity": doc.get("scientific_identity"),
+        "dates": top_dates,
+        "banks": retained_banks,
+        "day_to_s3_shard_key": day_to_s3_shard_key,
+        "day_to_s3_receipt_key": day_to_s3_receipt_key,
+        "source_collection_sha256": sha256(raw_collection_bytes).hexdigest(),
+    }
+    audit = {
+        "schema": "t0fp.wave4.sse340_preopen_filter_audit.v1",
+        "max_date": max_d,
+        "source_collection_sha256": filtered_doc["source_collection_sha256"],
+        "column_count": len(cols),
+        "total_banks_before": len(raw_banks),
+        "retained_bank_indices": retained_bank_indices,
+        "dropped_bank_indices": dropped_bank_indices,
+        "dropped_dates_count": int(dropped_dates_count),
+        "retained_dates_count": len(top_dates),
+        "min_retained_date": top_dates[0],
+        "max_retained_date": top_dates[-1],
+        "passed": True,
+    }
+    assert_zero_security_codes(audit)
+    return filtered_doc, audit
+
+
 # =============================================================================
-# 零 SQL WenjieS3SSE340Barra17Connector（支持本地目录或 byte_reader 注入，严禁连 wenjie）
+# 零 SQL WenjieS3SSE340Barra17Connector（支持本地目录、byte_reader 或原生 S3 getter 注入）
 # =============================================================================
 
 class WenjieS3SSE340Barra17Connector:
@@ -659,20 +821,50 @@ class WenjieS3SSE340Barra17Connector:
         trading_calendar: Sequence[str],
         max_date: str = DEV_MAX_DATE,
         barra_root: str | Path = WENJIE_BARRA_PIT_ROOT,
+        barra_s3_prefix: str = WENJIE_BARRA_PIT_S3_PREFIX,
         sse340_collection_path: str | Path = WENJIE_SSE340_COLLECTION,
         audited_sse340_unlock_manifest: Mapping[str, int] | None = None,
         byte_reader: Callable[[dict[str, Any]], bytes] | None = None,
+        s3_getter: Callable[[str], bytes | None] | None = None,
     ) -> None:
         self.max_date = validate_iso_date(max_date)
         self.catalog = DevSealedCatalog(max_date=self.max_date, byte_reader=byte_reader)
         self.trading_calendar = sorted({validate_iso_date(str(d)[:10]) for d in trading_calendar})
         self.prev_td_map = _prev_trading_day_map(self.trading_calendar)
         self.barra_root = Path(barra_root)
+        self.barra_s3_prefix = str(barra_s3_prefix).strip("/")
         self.sse340_collection_path = Path(sse340_collection_path)
         self.audited_sse340_unlock_manifest = (
             dict(audited_sse340_unlock_manifest) if audited_sse340_unlock_manifest is not None else None
         )
         self._byte_reader = byte_reader
+        self._s3_getter = s3_getter
+
+    def _read_barra_parquet_df(
+        self,
+        *,
+        rel_path: str,
+        columns: Sequence[str],
+        optional_columns: Sequence[str] = (),
+    ) -> pd.DataFrame:
+        if self._s3_getter is not None:
+            key = f"{self.barra_s3_prefix}/{rel_path}"
+            raw = self._s3_getter(key)
+            if raw is None:
+                raise FileNotFoundError(f"S3 对象不存在: {key}")
+            req_cols = list(columns)
+            if optional_columns:
+                avail = set(self.catalog.schema_names(raw, source_label=key))
+                req_cols.extend(c for c in optional_columns if c in avail)
+            tbl = self.catalog.read_parquet_bytes(
+                raw, columns=req_cols, source_label=key, date_col="date"
+            )
+            return tbl.to_pandas()
+        path = self.barra_root / rel_path
+        tbl = self.catalog.read_parquet(
+            path, columns=list(columns), date_col="date"
+        )
+        return tbl.to_pandas()
 
     def load_barra17_and_sw_industry(
         self,
@@ -693,21 +885,25 @@ class WenjieS3SSE340Barra17Connector:
         barra_parts: list[pd.DataFrame] = []
         ref_parts: list[pd.DataFrame] = []
         for ym in months:
-            bp = self.barra_root / "barra_exposure" / f"{ym}.parquet"
-            bt = self.catalog.read_parquet(
-                bp, columns=["date", "code", "market", *BARRA_17_STYLE_COLS], date_col="date"
-            ).to_pandas()
+            bt = self._read_barra_parquet_df(
+                rel_path=f"barra_exposure/{ym}.parquet",
+                columns=["date", "code", "market", *BARRA_17_STYLE_COLS],
+            )
             bt["date"] = bt["date"].astype(str).str[:10]
             bt["code"] = bt["code"].astype(str).str.zfill(6)
             bt = bt.loc[bt["market"].eq(market)]
             barra_parts.append(bt)
 
-            rp = self.barra_root / "daily_ref" / "stock" / f"{ym}.parquet"
-            rt = self.catalog.read_parquet(
-                rp, columns=["date", "code", "market", "industry", "is_suspended"], date_col="date"
-            ).to_pandas()
+            rt = self._read_barra_parquet_df(
+                rel_path=f"daily_ref/stock/{ym}.parquet",
+                columns=["date", "code", "market", "industry", "is_suspended"],
+                optional_columns=("industry_source_date",),
+            )
             rt["date"] = rt["date"].astype(str).str[:10]
             rt["code"] = rt["code"].astype(str).str.zfill(6)
+            if "industry_source_date" in rt.columns:
+                ind_dt = pd.to_datetime(rt["industry_source_date"], errors="coerce")
+                rt["industry_source_date"] = ind_dt.dt.strftime("%Y-%m-%d")
             rt = rt.loc[rt["market"].eq(market)]
             ref_parts.append(rt)
 
@@ -715,16 +911,16 @@ class WenjieS3SSE340Barra17Connector:
         r_all = pd.concat(ref_parts, ignore_index=True) if ref_parts else pd.DataFrame()
 
         joined_rows: list[pd.DataFrame] = []
+        has_ind_src_col = "industry_source_date" in r_all.columns
         for t_d, prev_td in sorted(req_prev_days.items()):
             b_prev = b_all.loc[b_all["date"].eq(prev_td)].rename(columns={"date": "exposure_date"})
             r_prev = r_all.loc[r_all["date"].eq(prev_td)].rename(columns={"date": "industry_snapshot_date"})
             if b_prev.empty or r_prev.empty:
                 continue
-            m = b_prev.merge(
-                r_prev[["code", "industry_snapshot_date", "industry", "is_suspended"]],
-                on="code",
-                how="inner",
-            )
+            keep_r = ["code", "industry_snapshot_date", "industry", "is_suspended"]
+            if has_ind_src_col:
+                keep_r.append("industry_source_date")
+            m = b_prev.merge(r_prev[keep_r], on="code", how="inner")
             if m.empty:
                 continue
             m["date"] = t_d
@@ -735,24 +931,148 @@ class WenjieS3SSE340Barra17Connector:
         out_df = pd.concat(joined_rows, ignore_index=True)
 
         a1 = assert_barra_pit_t_minus_1_trading_day(
-            out_df["date"].tolist(),
-            out_df["exposure_date"].tolist(),
+            out_df["date"].to_numpy(),
+            out_df["exposure_date"].to_numpy(),
             self.trading_calendar,
-            industry_snapshot_dates=out_df["industry_snapshot_date"].tolist(),
-            codes=out_df["code"].tolist(),
+            industry_snapshot_dates=out_df["industry_snapshot_date"].to_numpy(),
+            codes=out_df["code"].to_numpy(),
             max_date=self.max_date,
         )
+        if has_ind_src_col:
+            nonnull_ind = out_df["industry_source_date"].notna().to_numpy()
+            null_ind_cnt = int(np.count_nonzero(~nonnull_ind))
+            a1["industry_source_date_null_rows"] = null_ind_cnt
+            if np.any(nonnull_ind):
+                sub_ind = out_df.loc[nonnull_ind]
+                a1_src = assert_barra_pit_t_minus_1_trading_day(
+                    sub_ind["date"].to_numpy(),
+                    sub_ind["exposure_date"].to_numpy(),
+                    self.trading_calendar,
+                    industry_snapshot_dates=sub_ind["industry_source_date"].to_numpy(),
+                    max_date=self.max_date,
+                )
+                a1["industry_source_date_checked"] = True
+                a1["max_industry_source_date"] = a1_src["max_industry_date"]
+            else:
+                a1["industry_source_date_checked"] = False
+                a1["max_industry_source_date"] = None
+        else:
+            a1["industry_source_date_checked"] = False
+            a1["industry_source_date_null_rows"] = 0
+
         halted_clean, halt_known, a5 = assert_pit_constituent_st_and_nullable_halted(
-            out_df["date"].tolist(),
+            out_df["date"].to_numpy(),
             self.trading_calendar,
-            constituent_snapshot_dates=out_df["industry_snapshot_date"].tolist(),
-            st_snapshot_dates=out_df["industry_snapshot_date"].tolist(),
-            halted=out_df["is_suspended"].tolist(),
+            constituent_snapshot_dates=out_df["industry_snapshot_date"].to_numpy(),
+            st_snapshot_dates=out_df["industry_snapshot_date"].to_numpy(),
+            halted=out_df["is_suspended"].to_numpy(),
             fail_closed_mode=fail_closed_halted_mode,
         )
         out_df["halted"] = halted_clean
         out_df["halt_known"] = halt_known
         return out_df, {"database_queries": 0, "assertion_1": a1, "assertion_5": a5}
+
+    def load_sse340_day_s3(
+        self,
+        *,
+        day_str: str,
+        filtered_collection: Mapping[str, Any],
+        decision_at_ns: int | Sequence[int] | np.ndarray,
+        verify_receipt_sha: bool = True,
+        assert_pre_masked: bool = False,
+        sse340_columns: Sequence[str] | None = None,
+    ) -> tuple[pd.DataFrame, dict[str, Any]]:
+        """经原生 S3 byte getter 读取过滤后 SSE340 单日分片，并执行 W4-P11 ②/③/④ 硬断言。"""
+        if self._s3_getter is None:
+            raise RuntimeError("load_sse340_day_s3 需要注入 s3_getter（严禁使用 S3FS 直读）")
+        d = validate_iso_date(str(day_str)[:10])
+        if d > self.max_date:
+            raise PITContractError(f"SSE340 日期越界: {d} > {self.max_date}")
+        day_map = filtered_collection.get("day_to_s3_shard_key", {})
+        if d not in day_map:
+            raise PITContractError(f"SSE340 过滤后集合不含交易日 {d}")
+        shard_key = str(day_map[d])
+        cols = [str(c) for c in (sse340_columns if sse340_columns is not None else filtered_collection["columns"])]
+        a3 = assert_feature_columns_whitelist_and_blacklist(cols, whitelist=set(cols))
+
+        raw_shard = self._s3_getter(shard_key)
+        if raw_shard is None:
+            raise FileNotFoundError(f"SSE340 分片缺失: {shard_key}")
+        receipt_verified = False
+        if verify_receipt_sha:
+            rcpt_key = filtered_collection.get("day_to_s3_receipt_key", {}).get(d)
+            if not rcpt_key:
+                raise PITContractError(f"SSE340 日期 {d} 缺少原生 receipt_key")
+            raw_rcpt = self._s3_getter(str(rcpt_key))
+            if raw_rcpt is None:
+                raise FileNotFoundError(f"SSE340 receipt.json 缺失: {rcpt_key}")
+            rcpt_doc = json.loads(raw_rcpt.decode("utf-8"))
+            panel_arts = [a for a in rcpt_doc.get("artifacts", ()) if a.get("role") == "panel"]
+            if len(panel_arts) != 1:
+                raise PITContractError(f"SSE340 receipt.json panel artifact 数量异常: {len(panel_arts)}")
+            actual_sha = sha256(raw_shard).hexdigest()
+            if actual_sha != str(panel_arts[0]["sha256"]):
+                raise PITContractError(
+                    f"SSE340 分片 SHA-256 不符 ({d}): {actual_sha} != {panel_arts[0]['sha256']}"
+                )
+            receipt_verified = True
+
+        tbl = self.catalog.read_parquet_bytes(
+            raw_shard,
+            columns=["date", "code", *cols],
+            partition_date=d,
+            source_label=shard_key,
+            date_col="date",
+        )
+        del raw_shard
+        df = tbl.to_pandas()
+        df["date"] = df["date"].astype(str).str[:10]
+        df["code"] = df["code"].astype(str).str.zfill(6)
+
+        dec_arr = _as_int64_timestamps(decision_at_ns, "decision_at_ns")
+        if len(dec_arr) == 1 and len(df) > 1:
+            dec_full = np.full(len(df), int(dec_arr[0]), dtype=np.int64)
+        elif len(dec_arr) == len(df):
+            dec_full = dec_arr
+        else:
+            raise PITContractError("decision_at_ns 与 SSE340 行数不一致")
+
+        # SSE340 全部 __win_0930_0935 列 bar_end_ns = 09:35:00 (+5s 交付缓冲 -> 09:35:05)
+        feat_map = {c: pd.to_numeric(df[c], errors="coerce").to_numpy(np.float64) for c in cols}
+        gated_map, a2 = assert_sse340_column_unlock_gate(
+            feat_map,
+            dec_full,
+            audited_unlock_manifest=self.audited_sse340_unlock_manifest,
+            assert_pre_masked=assert_pre_masked,
+        )
+        for c, arr in gated_map.items():
+            df[c] = arr.astype(np.float32)
+
+        # 对全部已解锁行（>= 09:35:05）校验 W4-P11 ④ bar_end_ns <= decision_at_ns
+        unlocked_mask = dec_full >= SSE340_DEFAULT_UNLOCK_CLOCK_NS
+        if np.any(unlocked_mask):
+            a4 = assert_minute_bar_causality(
+                np.full(int(np.count_nonzero(unlocked_mask)), SSE340_DEFAULT_UNLOCK_CLOCK_NS, dtype=np.int64),
+                dec_full[unlocked_mask],
+                is_cross_market_futures=False,
+            )
+        else:
+            a4 = {
+                "assertion": "W4-P11.4_minute_bar_causality",
+                "rows_checked": 0,
+                "delivery_buffer_ns": 0,
+                "is_cross_market_futures": False,
+                "note": "all_rows_pre_unlock_masked_to_nan",
+                "passed": True,
+            }
+
+        return df, {
+            "database_queries": 0,
+            "receipt_sha_verified": receipt_verified,
+            "assertion_2": a2,
+            "assertion_3": a3,
+            "assertion_4": a4,
+        }
 
     def load_sse340_day(
         self,

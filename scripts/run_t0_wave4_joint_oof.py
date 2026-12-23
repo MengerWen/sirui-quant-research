@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""CLI 入口：波次 4 阶段 A（轨 2 wenjie 零 SQL 挂载、4 日速度门、117 日预热就绪与压测）及受门控 Step 4.B。"""
+from __future__ import annotations
+
+import os
+import sys
+
+
+def _preinit_c_runtime_thread_caps(argv: list[str]) -> int:
+    """早于 numpy/pyarrow/scipy/lightgbm 导入写入 C 运行时线程上限并禁用进程级 THP。"""
+    tpw = 4
+    for idx, tok in enumerate(argv):
+        if tok == "--threads-per-worker" and idx + 1 < len(argv):
+            try:
+                tpw = int(argv[idx + 1])
+            except ValueError:
+                pass
+        elif tok.startswith("--threads-per-worker="):
+            try:
+                tpw = int(tok.split("=", 1)[1])
+            except ValueError:
+                pass
+    tpw = max(1, min(16, tpw))
+    os.environ["OMP_WAIT_POLICY"] = "PASSIVE"
+    os.environ["GOMP_SPINCOUNT"] = "0"
+    os.environ["OPENBLAS_NUM_THREADS"] = "1"
+    os.environ["MKL_NUM_THREADS"] = "1"
+    os.environ["NUMEXPR_NUM_THREADS"] = "1"
+    os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
+    os.environ["OMP_NUM_THREADS"] = str(tpw)
+    if sys.platform.startswith("linux"):
+        try:
+            import ctypes as _ctypes
+
+            _ctypes.CDLL("libc.so.6").prctl(41, 1, 0, 0, 0)  # PR_SET_THP_DISABLE
+        except Exception:
+            pass
+    try:
+        import pyarrow as _pa
+
+        _pa.set_cpu_count(1)
+        _pa.set_io_thread_count(2)
+    except Exception:
+        pass
+    return tpw
+
+
+_preinit_c_runtime_thread_caps(sys.argv[1:])
+
+import argparse
+import json
+from pathlib import Path
+import subprocess
+from typing import Sequence
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+ALGOBENCH_SRC = REPO_ROOT / "因子" / "algobench" / "src"
+if ALGOBENCH_SRC.is_dir() and str(ALGOBENCH_SRC) not in sys.path:
+    sys.path.insert(0, str(ALGOBENCH_SRC))
+
+from research.t0_wave3_synth.split_regime_lgbm import (
+    DEFAULT_THREADS_PER_WORKER,
+    DEFAULT_WORKERS,
+    MAX_ACCOUNT_CORES,
+    configure_worker_thread_env,
+    validate_core_budget,
+)
+from research.t0_wave4_joint_oof.orchestrator import (
+    MIN_STEP4B_WATCH_MAX_HOURS,
+    execute_wave4_stage,
+)
+from scripts.verify_guard_efficiency import verify_guard_efficiency
+
+
+def _detect_git_revision() -> str:
+    try:
+        return subprocess.check_output(
+            ["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"],
+            text=True,
+            timeout=5,
+        ).strip()
+    except Exception:
+        return "unknown"
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_val = sub.add_parser("validate-contracts", help="校验 4 冻结哈希、AST 零裸读、零 SQL 与继承 TrialLedger (8/3)")
+    p_val.add_argument("--inputs-dir", type=Path, required=True)
+
+    for cmd_name in (
+        "mount-track2-warmup",
+        "phase-a-speed-gate",
+        "phase-a-warmup-readiness",
+        "step4-b-joint-oof",
+    ):
+        sp = sub.add_parser(cmd_name)
+        sp.add_argument("--inputs-dir", type=Path, required=True)
+        sp.add_argument("--out-dir", type=Path, required=True)
+        sp.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
+        sp.add_argument("--threads-per-worker", type=int, default=DEFAULT_THREADS_PER_WORKER)
+        sp.add_argument("--prefetch-workers", type=int, default=8)
+        sp.add_argument("--git-revision", type=str, default=None)
+        if cmd_name == "step4-b-joint-oof":
+            sp.add_argument("--authorize-step4b-exam", action="store_true", default=False)
+            sp.add_argument("--watch-max-hours", type=float, default=MIN_STEP4B_WATCH_MAX_HOURS)
+
+    p_guard = sub.add_parser("verify-guard", help="调用 verify_guard_efficiency 自检 guard_*.json")
+    p_guard.add_argument("--guard-json", type=Path, required=True)
+    p_guard.add_argument("--mode", choices=("pure_cpu", "doris_io"), default="pure_cpu")
+    p_guard.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
+    p_guard.add_argument("--threads-per-worker", type=int, default=DEFAULT_THREADS_PER_WORKER)
+    p_guard.add_argument("--target-wall-seconds", type=float, default=None)
+    p_guard.add_argument("--projected-full-wall-seconds", type=float, default=None)
+    p_guard.add_argument("--max-memory-gib", type=float, default=85.0)
+    p_guard.add_argument("--memory-scaling", type=str, default="streaming_bounded")
+    p_guard.add_argument("--watch-max-hours", type=float, default=None)
+    p_guard.add_argument("--out-json", type=Path, default=None)
+
+    args = parser.parse_args(argv)
+    if hasattr(args, "workers") and hasattr(args, "threads_per_worker"):
+        eff_w, eff_tpw = validate_core_budget(args.workers, args.threads_per_worker)
+        configure_worker_thread_env(eff_tpw)
+    else:
+        eff_w, eff_tpw = 1, 1
+        configure_worker_thread_env(1)
+
+    if args.cmd == "verify-guard":
+        gd = json.loads(args.guard_json.read_text(encoding="utf-8"))
+        rep = verify_guard_efficiency(
+            gd,
+            mode=args.mode,
+            workers=eff_w,
+            threads_per_worker=eff_tpw,
+            max_cores_quota=MAX_ACCOUNT_CORES,
+            projected_full_wall_seconds=args.projected_full_wall_seconds,
+            target_wall_seconds=args.target_wall_seconds,
+            max_memory_gib=args.max_memory_gib,
+            memory_scaling=args.memory_scaling,
+            watch_max_hours=args.watch_max_hours,
+            has_stage_checkpoint=True,
+        )
+        txt = json.dumps(rep, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+        if args.out_json is not None:
+            args.out_json.parent.mkdir(parents=True, exist_ok=True)
+            args.out_json.write_text(txt, encoding="utf-8")
+        print(txt)
+        return 0 if rep["passed"] else 2
+
+    if args.cmd == "validate-contracts":
+        res = execute_wave4_stage(
+            stage="validate-contracts",
+            inputs_dir=args.inputs_dir,
+            out_dir=Path("."),
+            workers=1,
+            threads_per_worker=1,
+        )
+        print(json.dumps(res, ensure_ascii=False, indent=2, sort_keys=True))
+        return 0
+
+    git_rev = args.git_revision or _detect_git_revision()
+    res = execute_wave4_stage(
+        stage=args.cmd,
+        inputs_dir=args.inputs_dir,
+        out_dir=args.out_dir,
+        workers=eff_w,
+        threads_per_worker=eff_tpw,
+        git_revision=git_rev,
+        authorize_step4b_exam=bool(getattr(args, "authorize_step4b_exam", False)),
+        watch_max_hours=getattr(args, "watch_max_hours", None),
+        prefetch_workers=int(args.prefetch_workers),
+    )
+    print(json.dumps({
+        "stage": args.cmd,
+        "git_revision": git_rev,
+        "passed": bool(res.get("passed", False)),
+        "oof_days_touched": int(res.get("oof_days_touched", 0)),
+        "database_queries": int(res.get("database_queries", 0)),
+        "wall_seconds": res.get("wall_seconds"),
+        "peak_rss_gib": res.get("peak_rss_gib"),
+    }, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0 if res.get("passed", False) else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

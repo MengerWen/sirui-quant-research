@@ -1,0 +1,844 @@
+"""AC1 / W4-P1 / W4-P2 / W4-P10 / W4-P14 / W4-P16：双锚点 7 期限衰减曲线、Dataset 直方图复用与 D_val 校准引擎。"""
+from __future__ import annotations
+
+import math
+from typing import Any, Mapping, Sequence
+
+import numpy as np
+
+from research.t0_eval_fixture.eval_kernel import CausalLeakageError
+from research.t0_eval_fixture.execution import FEE_BP
+from research.t0_wave2.dual_base_synthesis_v1 import fit_pava_block_hac_lcb
+from research.t0_wave3_synth.split_regime_lgbm import (
+    CUTOFF_L2_PREFIX,
+    DEFAULT_ENSEMBLE_SPECS,
+    DEFAULT_LGBM_EARLY_STOPPING_ROUNDS,
+    DEFAULT_LGBM_NUM_BOOST_ROUND,
+    DEFAULT_PURGE_DAYS,
+    _make_lgb_params,
+    _pairwise_abs_corr_matrix,
+)
+
+from .continuous_sizing import compute_xshg_conservative_entry_px
+from .km_censoring import (
+    StratifiedKMF5Prior,
+    censor_immature_f5_targets,
+    fit_stratified_km_f5_tail_prior,
+)
+
+WAVE4_HORIZONS: tuple[str, ...] = ("1m", "3m", "5m", "15m", "30m", "60m", "session_end")
+SIDAK_Z_K7 = 2.44
+KBAR_SUBSTITUTE_SOURCES = frozenset({"1m_kbar_vwap", "1m_kbar_close", "kbar_vwap", "kbar_close"})
+
+
+def build_dual_anchor_horizon_targets(
+    *,
+    market: str,
+    side: str,
+    pre_bid1: np.ndarray,
+    pre_ask1: np.ndarray,
+    entry_next_bid1: np.ndarray,
+    entry_next_ask1: np.ndarray,
+    entry_buy_sweep_extra_bp: np.ndarray,
+    entry_sell_sweep_extra_bp: np.ndarray,
+    entry_1m_vwap: np.ndarray,
+    spread_bp: np.ndarray,
+    limit_down_px: np.ndarray,
+    limit_up_px: np.ndarray,
+    exit_by_horizon: Mapping[str, Mapping[str, np.ndarray]],
+    horizon_source_types: Mapping[str, str],
+    day_idx: np.ndarray,
+    f5_settle_day_idx: np.ndarray,
+    is_f5_locked: np.ndarray,
+    cutoff_limit_ret_bp: np.ndarray,
+    realized_f5_ret_bp: np.ndarray,
+    markets: Sequence[str] | np.ndarray,
+    boards: Sequence[str] | np.ndarray,
+    boundary_day_idx: int,
+    purge_days: int = DEFAULT_PURGE_DAYS,
+    r7_by_market_board: Mapping[str, Mapping[str, Any]] | None = None,
+    fee_bp: float = FEE_BP,
+    split_name: str = "D_core",
+    km_prior: Any | None = None,
+) -> dict[str, Any]:
+    """构建双锚点 7 期限训练标签（entry 扫单锚点 + cont_mid 无沉没成本延续锚点 + hazard 封板风险率）。
+
+    硬防线：
+    - 1m 及沪市 1m/3m/5m 严禁用 1m K 线 VWAP/收盘价充当 R-clock L10 尺（违规立即抛 `CausalLeakageError`）；
+    - 对 `D_core` 与 `D_val` 均强制执行 W4-P10 分层 Kaplan-Meier 右截尾，零删行不跨界泄漏；
+    - 沪市缺失 `t0+3s` 十档价时，强制调用 W4-P16 `compute_xshg_conservative_entry_px` 叠加保守时延摩擦。
+    """
+    mkt = str(market).strip().upper()
+    if mkt not in ("XSHE", "XSHG"):
+        raise ValueError(f"未知市场: {market!r}")
+    if side not in ("buy", "sell"):
+        raise ValueError(f"非法方向 side={side!r}")
+
+    n = len(pre_bid1)
+    pb = np.asarray(pre_bid1, dtype=np.float64)
+    pa_q = np.asarray(pre_ask1, dtype=np.float64)
+    mid_t = 0.5 * (pb + pa_q)
+    sp = np.asarray(spread_bp, dtype=np.float64)
+    ld = np.asarray(limit_down_px, dtype=np.float64)
+    lu = np.asarray(limit_up_px, dtype=np.float64)
+    en_b = np.asarray(entry_next_bid1, dtype=np.float64)
+    en_a = np.asarray(entry_next_ask1, dtype=np.float64)
+    ex_buy = np.asarray(entry_buy_sweep_extra_bp, dtype=np.float64)
+    ex_sell = np.asarray(entry_sell_sweep_extra_bp, dtype=np.float64)
+    v1m = np.asarray(entry_1m_vwap, dtype=np.float64)
+    br_arr = np.asarray(boards, dtype=object)
+
+    # 1. 入场锚定 > t0+3s 扫单成交价（沪市强制叠加 W4-P16 保守时延摩擦）
+    entry_px = np.full(n, np.nan, dtype=np.float64)
+    if mkt == "XSHE":
+        ok_next = np.isfinite(en_b) & np.isfinite(en_a) & (en_b > 0.0) & (en_a > 0.0)
+        if side == "buy":
+            extra = np.where(np.isfinite(ex_buy), np.maximum(0.0, ex_buy), 0.0)
+            entry_px[ok_next] = en_a[ok_next] * (1.0 + extra[ok_next] * 1e-4)
+        else:
+            extra = np.where(np.isfinite(ex_sell), np.maximum(0.0, ex_sell), 0.0)
+            entry_px[ok_next] = en_b[ok_next] * (1.0 - extra[ok_next] * 1e-4)
+        entry_px = np.where(np.isfinite(entry_px), np.clip(entry_px, ld, lu), np.nan)
+    else:
+        for i in range(n):
+            if math.isfinite(pb[i]) and math.isfinite(pa_q[i]) and pb[i] > 0.0 and pa_q[i] > 0.0:
+                px_i, _ = compute_xshg_conservative_entry_px(
+                    board=str(br_arr[i]),
+                    side=side,
+                    pre_bid1=float(pb[i]),
+                    pre_ask1=float(pa_q[i]),
+                    entry_1m_vwap=float(v1m[i]) if math.isfinite(v1m[i]) else 0.0,
+                    limit_down_px=float(ld[i]),
+                    limit_up_px=float(lu[i]),
+                    r7_by_market_board=r7_by_market_board,
+                )
+                entry_px[i] = px_i
+
+    # 2. 成本反比权重 w = 1 / (1 + spread_bp / 10)
+    cost_weights = 1.0 / (1.0 + np.maximum(0.0, np.where(np.isfinite(sp), sp, 0.0)) / 10.0)
+
+    # 3. 拟合或复用分层 KM 先验（严格仅使用 f5_settle_day_idx < prior.boundary_day_idx - purge_days）
+    eff_prior = km_prior
+    if eff_prior is None:
+        eff_prior = fit_stratified_km_f5_tail_prior(
+            day_idx=day_idx,
+            f5_settle_day_idx=f5_settle_day_idx,
+            is_f5_locked=is_f5_locked,
+            cutoff_limit_ret_bp=cutoff_limit_ret_bp,
+            realized_f5_ret_bp=realized_f5_ret_bp,
+            markets=markets,
+            boards=boards,
+            boundary_day_idx=boundary_day_idx,
+            purge_days=purge_days,
+            side=side,
+        )
+    elif int(eff_prior.boundary_day_idx) < int(boundary_day_idx):
+        # 复用更早折边界 fitted 的 KM 先验（如 D_core -> D_val）时，仅抬升样本日截断边界而不重读未来标签
+        eff_prior = StratifiedKMF5Prior(
+            boundary_day_idx=int(boundary_day_idx),
+            purge_days=int(purge_days),
+            strict_mature_limit_day_idx=int(boundary_day_idx) - int(purge_days),
+            side=eff_prior.side,
+            prior_by_stratum_bp=dict(eff_prior.prior_by_stratum_bp),
+            counts_by_stratum=dict(eff_prior.counts_by_stratum),
+            global_fallback_bp=float(eff_prior.global_fallback_bp),
+            default_board_prior_bp=dict(eff_prior.default_board_prior_bp),
+        )
+
+    entry_targets: dict[str, np.ndarray] = {}
+    cont_mid_targets: dict[str, np.ndarray] = {}
+    hazard_targets: dict[str, np.ndarray] = {}
+    available_mask: dict[str, bool] = {}
+    km_audits: dict[str, Any] = {}
+    censored_masks: dict[str, np.ndarray] = {}
+
+    for h in WAVE4_HORIZONS:
+        src = str(horizon_source_types.get(h, "unavailable")).strip().lower()
+        strict_rclock_req = (h == "1m") or (mkt == "XSHG" and h in ("1m", "3m", "5m"))
+        if strict_rclock_req and src in KBAR_SUBSTITUTE_SOURCES:
+            raise CausalLeakageError(
+                f"W4 成交尺防线违约：{mkt} {h} 严禁以 {src!r} 充当 R-clock 十档成交尺"
+            )
+        if h not in exit_by_horizon or src == "unavailable":
+            entry_targets[h] = np.full(n, np.nan, dtype=np.float64)
+            cont_mid_targets[h] = np.full(n, np.nan, dtype=np.float64)
+            hazard_targets[h] = np.full(n, np.nan, dtype=np.float64)
+            available_mask[h] = False
+            continue
+
+        hd = exit_by_horizon[h]
+        ex_b = np.asarray(hd["bid1"], dtype=np.float64)
+        ex_a = np.asarray(hd["ask1"], dtype=np.float64)
+        mid_h = 0.5 * (ex_b + ex_a)
+        lck_h = np.asarray(hd.get("locked", np.zeros(n, dtype=bool)), dtype=bool)
+        if side == "buy":
+            raw_entry = np.where(
+                np.isfinite(entry_px) & np.isfinite(ex_b) & (entry_px > 0.0) & (ex_b > 0.0),
+                (ex_b / entry_px - 1.0) * 1e4 - float(fee_bp),
+                np.nan,
+            )
+            # W4-P1：延续锚点严禁重扣沉没进场点差与手续费，严格使用 mid_t -> mid_{t+h}
+            raw_cont = np.where(
+                np.isfinite(mid_t) & np.isfinite(mid_h) & (mid_t > 0.0) & (mid_h > 0.0),
+                (mid_h / mid_t - 1.0) * 1e4,
+                np.nan,
+            )
+        else:
+            raw_entry = np.where(
+                np.isfinite(entry_px) & np.isfinite(ex_a) & (entry_px > 0.0) & (ex_a > 0.0),
+                (1.0 - ex_a / entry_px) * 1e4 - float(fee_bp),
+                np.nan,
+            )
+            raw_cont = np.where(
+                np.isfinite(mid_t) & np.isfinite(mid_h) & (mid_t > 0.0) & (mid_h > 0.0),
+                (1.0 - mid_h / mid_t) * 1e4,
+                np.nan,
+            )
+
+        # W4-P10：对 D_core 与 D_val 均执行 KM 右截尾（零删行、不读取越界重开价）
+        y_ent_c, cm_e, ka_e = censor_immature_f5_targets(
+            raw_target_bp=raw_entry,
+            cutoff_limit_ret_bp=cutoff_limit_ret_bp,
+            day_idx=day_idx,
+            f5_settle_day_idx=f5_settle_day_idx,
+            is_f5_locked=is_f5_locked | lck_h,
+            markets=markets,
+            boards=boards,
+            prior=eff_prior,
+            split_name=f"{split_name}.entry.{h}",
+        )
+        y_cnt_c, _, _ = censor_immature_f5_targets(
+            raw_target_bp=raw_cont,
+            cutoff_limit_ret_bp=cutoff_limit_ret_bp,
+            day_idx=day_idx,
+            f5_settle_day_idx=f5_settle_day_idx,
+            is_f5_locked=is_f5_locked | lck_h,
+            markets=markets,
+            boards=boards,
+            prior=eff_prior,
+            split_name=f"{split_name}.cont_mid.{h}",
+        )
+        haz = (lck_h | np.asarray(is_f5_locked, dtype=bool)).astype(np.float64)
+        valid_h = np.isfinite(y_ent_c) & np.isfinite(y_cnt_c)
+        available_mask[h] = bool(np.any(valid_h))
+        entry_targets[h] = y_ent_c
+        cont_mid_targets[h] = y_cnt_c
+        hazard_targets[h] = haz
+        km_audits[h] = ka_e
+        censored_masks[h] = cm_e
+
+    return {
+        "market": mkt,
+        "side": side,
+        "entry_px": entry_px,
+        "cost_weights": cost_weights,
+        "entry_targets": entry_targets,
+        "cont_mid_targets": cont_mid_targets,
+        "hazard_targets": hazard_targets,
+        "available_horizon_mask": available_mask,
+        "km_prior": eff_prior,
+        "km_audits": km_audits,
+        "censored_masks": censored_masks,
+    }
+
+
+def _apply_sidak_fallback_lcb(y_vals: np.ndarray, *, sidak_z: float) -> tuple[float, float, float]:
+    n_obs = len(y_vals)
+    if n_obs >= 2:
+        mu = float(np.mean(y_vals))
+        se = float(np.std(y_vals, ddof=1) / math.sqrt(float(n_obs)))
+        lcb = mu - float(sidak_z) * se
+        return mu, se, lcb
+    return 0.0, 0.0, -1e-6
+
+
+def calibrate_post_selection_horizon_d_val(
+    *,
+    val_raw_pred_by_h: Mapping[str, np.ndarray],
+    val_true_by_h: Mapping[str, np.ndarray],
+    val_dates: Sequence[str] | np.ndarray,
+    selected_horizon_per_row: Sequence[str] | np.ndarray | None = None,
+    min_bin_obs: int = 30,
+    sidak_z: float = SIDAK_Z_K7,
+) -> dict[str, Any]:
+    """W4-P2：严格在净化后折外 `D_val` 上执行选定期限后 PAVA-HAC 校准，稀疏箱强制退回 Šidák z=2.44。
+
+    严禁使用样本内 `tr_pred`，始终显式输出 `pava_uses_insample_tr_pred=False`。
+    """
+    avail_hs = [h for h in WAVE4_HORIZONS if h in val_raw_pred_by_h and h in val_true_by_h]
+    if not avail_hs:
+        return {
+            "pava_calibration_source": "skipped_no_horizons",
+            "pava_uses_insample_tr_pred": False,
+            "sidak_z": float(sidak_z),
+            "used_sidak_fallback": False,
+            "per_horizon": {},
+            "post_selection_model": None,
+            "per_horizon_models": {},
+        }
+    d_raw = np.asarray([str(d)[:10] for d in val_dates], dtype=object)
+    _, d_idx_all = np.unique(d_raw, return_inverse=True)
+    d_idx_all = d_idx_all.astype(np.int64, copy=False)
+
+    # 确定每行最优期限 h*_val[i] = argmax_h pred_entry_val[h][i]（用于真正的选后联合校准）
+    n_val = len(d_raw)
+    pred_mat = np.column_stack([
+        np.asarray(val_raw_pred_by_h[h], dtype=np.float64) for h in avail_hs
+    ])
+    true_mat = np.column_stack([
+        np.asarray(val_true_by_h[h], dtype=np.float64) for h in avail_hs
+    ])
+    pred_safe = np.where(np.isfinite(pred_mat), pred_mat, -np.inf)
+    has_any_pred = np.any(np.isfinite(pred_mat), axis=1)
+    best_h_col = np.argmax(pred_safe, axis=1)
+    row_idx_all = np.arange(n_val)
+    score_star = np.where(has_any_pred, pred_mat[row_idx_all, best_h_col], np.nan)
+    y_star = np.where(has_any_pred, true_mat[row_idx_all, best_h_col], np.nan)
+
+    sel_arr = (
+        np.asarray(selected_horizon_per_row, dtype=object)
+        if selected_horizon_per_row is not None
+        else np.array([avail_hs[int(k)] if has_any_pred[i] else "" for i, k in enumerate(best_h_col)], dtype=object)
+    )
+
+    m_ps = np.isfinite(score_star) & np.isfinite(y_star)
+    n_ps = int(np.count_nonzero(m_ps))
+    ps_model = None
+    ps_fallback = True
+    if n_ps >= min_bin_obs:
+        ps_model = fit_pava_block_hac_lcb(
+            hist_scores=score_star[m_ps],
+            hist_y_std=y_star[m_ps],
+            hist_day_idx=d_idx_all[m_ps],
+            n_bins=min(8, max(3, n_ps // max(10, min_bin_obs))),
+            min_history=int(min_bin_obs),
+            min_block_days=3,
+            hac_lag=5,
+            lcb_z=float(sidak_z),
+        )
+        ps_fallback = bool(ps_model.is_fallback)
+
+    per_h: dict[str, dict[str, Any]] = {}
+    per_h_models: dict[str, Any] = {}
+    used_sidak = ps_fallback
+
+    for h in avail_hs:
+        p = np.asarray(val_raw_pred_by_h[h], dtype=np.float64)
+        y = np.asarray(val_true_by_h[h], dtype=np.float64)
+        m = np.isfinite(p) & np.isfinite(y)
+        if len(sel_arr) == len(p):
+            m_sel = m & (sel_arr == h)
+            if int(np.count_nonzero(m_sel)) >= min_bin_obs:
+                m = m_sel
+        n_obs = int(np.count_nonzero(m))
+        if n_obs < min_bin_obs:
+            used_sidak = True
+            mu, se, lcb = _apply_sidak_fallback_lcb(y[m], sidak_z=float(sidak_z))
+            per_h[h] = {
+                "n_obs": n_obs,
+                "calibration_mode": "sidak_z_2_44_fallback",
+                "sidak_z": float(sidak_z),
+                "mean_true_bp": mu,
+                "se_bp": se,
+                "lcb_floor_bp": lcb,
+                "bias_offset_bp": 0.0,
+            }
+            per_h_models[h] = None
+            continue
+
+        p_m, y_m, d_m = p[m], y[m], d_idx_all[m]
+        cal_model = fit_pava_block_hac_lcb(
+            hist_scores=p_m,
+            hist_y_std=y_m,
+            hist_day_idx=d_m,
+            n_bins=min(8, max(3, n_obs // max(10, min_bin_obs))),
+            min_history=int(min_bin_obs),
+            min_block_days=3,
+            hac_lag=5,
+            lcb_z=float(sidak_z),
+        )
+        per_h_models[h] = cal_model
+        mu_f, se_f, lcb_f = _apply_sidak_fallback_lcb(y_m, sidak_z=float(sidak_z))
+        h_fallback = bool(cal_model.is_fallback)
+        if h_fallback:
+            used_sidak = True
+        per_h[h] = {
+            "n_obs": n_obs,
+            "calibration_mode": ("sidak_z_2_44_fallback" if h_fallback else "purged_out_of_core_d_val"),
+            "sidak_z": float(sidak_z),
+            "mean_true_bp": float(np.mean(y_m)),
+            "se_bp": se_f,
+            "lcb_floor_bp": lcb_f,
+            "bias_offset_bp": float(np.mean(y_m - p_m)),
+            "n_pava_blocks": int(len(cal_model.block_mu)),
+            "is_fallback": h_fallback,
+        }
+
+    src = "sidak_z_2_44_fallback" if used_sidak else "purged_out_of_core_d_val"
+    return {
+        "pava_calibration_source": src,
+        "pava_uses_insample_tr_pred": False,
+        "sidak_z": float(sidak_z),
+        "used_sidak_fallback": bool(used_sidak),
+        "post_selection_n_obs": n_ps,
+        "post_selection_is_fallback": bool(ps_fallback),
+        "per_horizon": per_h,
+        "post_selection_model": ps_model,
+        "per_horizon_models": per_h_models,
+    }
+
+
+def _standardize_core_keep_nan(
+    X_core: np.ndarray,
+    X_val: np.ndarray,
+    X_test: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """仅用 core 折统计量做 nanmedian/nanstd 标准化，严格保留原生 np.nan。"""
+    p = X_core.shape[1]
+    med = np.zeros(p, dtype=np.float32)
+    sd = np.ones(p, dtype=np.float32)
+    for j in range(p):
+        col = X_core[:, j]
+        fin = np.isfinite(col)
+        if np.any(fin):
+            med[j] = float(np.nanmedian(col[fin]))
+            s_v = float(np.nanstd(col[fin]))
+            sd[j] = s_v if (math.isfinite(s_v) and s_v > 1e-8) else 1.0
+
+    def _tr(mat: np.ndarray) -> np.ndarray:
+        if mat.shape[0] == 0:
+            return np.zeros((0, p), dtype=np.float32)
+        return ((mat - med[None, :]) / sd[None, :]).astype(np.float32, copy=False)
+
+    return _tr(X_core), _tr(X_val), _tr(X_test), med, sd
+
+
+def _select_clusters_no_clone(
+    Z_core: np.ndarray,
+    feature_names: Sequence[str],
+    y_ref: np.ndarray,
+    *,
+    clone_threshold: float = 0.95,
+    max_corr_sample_rows: int = 8000,
+) -> tuple[list[int], dict[str, Any]]:
+    """同 worker 内跨期限复用的轻量化去克隆簇准入（按核心折相关性连通簇保留簇内信号最强代表）。"""
+    p = Z_core.shape[1]
+    if p == 0:
+        return [], {"input_features": 0, "admitted_count": 0, "cluster_count": 0}
+    n_c = Z_core.shape[0]
+    if n_c > max_corr_sample_rows:
+        step = max(1, n_c // max_corr_sample_rows)
+        sub_Z = Z_core[::step][:max_corr_sample_rows]
+    else:
+        sub_Z = Z_core
+    abs_corr = _pairwise_abs_corr_matrix(sub_Z)
+    std_ok = np.array([bool(np.any(np.isfinite(Z_core[:, j])) and float(np.nanstd(Z_core[:, j])) > 1e-8) for j in range(p)])
+    alive = [j for j in range(p) if std_ok[j]]
+    if not alive:
+        return [], {"input_features": p, "admitted_count": 0, "cluster_count": 0}
+    sub_corr = abs_corr[np.ix_(alive, alive)]
+    m_alive = len(alive)
+    parent = list(range(m_alive))
+
+    def _uf_find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for i_u in range(m_alive):
+        for j_u in range(i_u + 1, m_alive):
+            rv = sub_corr[i_u, j_u]
+            if math.isfinite(float(rv)) and float(rv) >= float(clone_threshold):
+                ra, rb = _uf_find(i_u), _uf_find(j_u)
+                if ra != rb:
+                    parent[rb] = ra
+    cl_map: dict[int, list[int]] = {}
+    for i_u in range(m_alive):
+        cl_map.setdefault(_uf_find(i_u), []).append(i_u)
+    clusters = list(cl_map.values())
+    fin_y = np.isfinite(y_ref)
+    admitted: list[int] = []
+    for cl in clusters:
+        members = [alive[k] for k in cl]
+        if len(members) == 1:
+            admitted.append(members[0])
+            continue
+        best_j = members[0]
+        best_sc = -1.0
+        for j in members:
+            xj = Z_core[:, j]
+            m = fin_y & np.isfinite(xj)
+            if int(np.count_nonzero(m)) >= 20:
+                sx = float(np.std(xj[m]))
+                sy = float(np.std(y_ref[m]))
+                if sx > 1e-8 and sy > 1e-8:
+                    sc = abs(float(np.corrcoef(xj[m], y_ref[m])[0, 1]))
+                else:
+                    sc = 0.0
+            else:
+                sc = 0.0
+            if sc > best_sc:
+                best_sc = sc
+                best_j = j
+        admitted.append(best_j)
+    admitted = sorted(set(admitted))
+    return admitted, {
+        "input_features": p,
+        "alive_features": len(alive),
+        "admitted_count": len(admitted),
+        "cluster_count": len(clusters),
+        "clone_threshold": float(clone_threshold),
+        "admitted_names": [str(feature_names[j]) for j in admitted],
+    }
+
+
+def _apply_lcb_calibration(
+    raw_pred: np.ndarray,
+    h_meta: Mapping[str, Any],
+    model: Any | None,
+) -> np.ndarray:
+    if len(raw_pred) == 0:
+        return np.empty(0, dtype=np.float64)
+    if model is not None and not bool(getattr(model, "is_fallback", True)):
+        return np.asarray(model.predict_lcb(raw_pred), dtype=np.float64)
+    # 稀疏箱保守退回：扣除 Šidák z=2.44 * se 截断至样本均值下界
+    floor_v = float(h_meta.get("lcb_floor_bp", 0.0))
+    se_v = float(h_meta.get("se_bp", 0.0))
+    sz = float(h_meta.get("sidak_z", SIDAK_Z_K7))
+    return np.where(np.isfinite(raw_pred), np.minimum(raw_pred - sz * se_v, np.maximum(raw_pred - sz * se_v, floor_v)), np.nan)
+
+
+def fit_predict_wave4_asymmetric_fold(
+    *,
+    market: str,
+    regime: str,
+    side: str,
+    feature_names: Sequence[str],
+    X_core: np.ndarray,
+    X_val: np.ndarray,
+    X_test: np.ndarray,
+    targets_core: Mapping[str, Any],
+    targets_val: Mapping[str, Any],
+    val_dates: Sequence[str] | np.ndarray,
+    admitted_col_indices: Sequence[int] | None = None,
+    threads_per_worker: int = 4,
+    num_boost_round: int = DEFAULT_LGBM_NUM_BOOST_ROUND,
+    early_stopping_rounds: int = DEFAULT_LGBM_EARLY_STOPPING_ROUNDS,
+    ensemble_specs: Sequence[tuple[int, int, int]] = DEFAULT_ENSEMBLE_SPECS,
+    max_bin: int = 255,
+    min_train_rows: int = 40,
+    min_bin_obs: int = 30,
+    clone_threshold: float = 0.95,
+) -> dict[str, Any]:
+    """物理分拆 `{market} × {grid18, confirmed_wakeup} × {buy, sell}` 并在单 worker 内复用 Dataset 直方图。
+
+    - `confirmed_wakeup` 物理剔除全部 `l2_pre60s_*` 列；
+    - 支持 AC4 3-seed 集成（默认 `DEFAULT_ENSEMBLE_SPECS`）与 `max_bin=255`；
+    - 跨期限、跨锚点、跨 seed 复用 `Z_core`/`Z_val`/`Z_test`、簇准入与单个预分箱 LightGBM `Dataset`；
+    - W4-P14：空准入或样本不足折显式写出 `skipped: True`、`pava_calibration_source: "skipped_empty_admitted"`、`pava_uses_insample_tr_pred: False`。
+    """
+    mkt = str(market).strip().upper()
+    reg = str(regime).strip().lower()
+    sd = str(side).strip().lower()
+    if reg not in ("grid18", "confirmed_wakeup"):
+        raise ValueError(f"未知机制 regime={regime!r}")
+    if sd not in ("buy", "sell"):
+        raise ValueError(f"非法方向 side={side!r}")
+    if not ensemble_specs:
+        raise ValueError("ensemble_specs 不能为空")
+
+    names = [str(c) for c in feature_names]
+    if reg == "confirmed_wakeup":
+        keep_cols = [i for i, c in enumerate(names) if not c.startswith(CUTOFF_L2_PREFIX)]
+        names = [names[i] for i in keep_cols]
+        Xc = np.asarray(X_core[:, keep_cols], dtype=np.float32)
+        Xv = np.asarray(X_val[:, keep_cols], dtype=np.float32)
+        Xt = np.asarray(X_test[:, keep_cols], dtype=np.float32)
+    else:
+        Xc = np.asarray(X_core, dtype=np.float32)
+        Xv = np.asarray(X_val, dtype=np.float32)
+        Xt = np.asarray(X_test, dtype=np.float32)
+
+    n_core, n_val, n_test = Xc.shape[0], Xv.shape[0], Xt.shape[0]
+    avail_hs = [
+        h for h in WAVE4_HORIZONS
+        if bool(targets_core["available_horizon_mask"].get(h, False))
+        and bool(targets_val["available_horizon_mask"].get(h, False))
+    ]
+    empty_res = {
+        "market": mkt,
+        "regime": reg,
+        "side": sd,
+        "pred_entry_val": {},
+        "pred_entry_test": {},
+        "pred_entry_lcb_test": {},
+        "pred_cont_mid_test": {},
+        "pred_cont_mid_lcb_test": {},
+        "pred_hazard_test": {},
+        "calibration": {
+            "pava_calibration_source": "skipped_empty_admitted",
+            "pava_uses_insample_tr_pred": False,
+            "per_horizon": {},
+        },
+    }
+    if n_core < min_train_rows or n_val < 10 or not avail_hs:
+        empty_res["fold_audit"] = {
+            "skipped": True,
+            "skip_reason": "insufficient_rows_or_horizons",
+            "admitted_count": 0,
+            "pava_calibration_source": "skipped_empty_admitted",
+            "pava_uses_insample_tr_pred": False,
+            "dataset_reused_count": 0,
+            "ensemble_size": len(ensemble_specs),
+        }
+        return empty_res
+
+    # 1. 同 worker 复用标准化矩阵 Z_core / Z_val / Z_test（保留原生 NaN）
+    Zc, Zv, Zt, _, _ = _standardize_core_keep_nan(Xc, Xv, Xt)
+
+    # 2. 同 worker 复用去克隆簇准入
+    ref_h = avail_hs[-1]
+    if admitted_col_indices is not None:
+        adm_idx = [int(i) for i in admitted_col_indices if 0 <= int(i) < Zc.shape[1]]
+        adm_audit = {"input_features": Zc.shape[1], "admitted_count": len(adm_idx), "source": "external"}
+    else:
+        adm_idx, adm_audit = _select_clusters_no_clone(
+            Zc, names, targets_core["entry_targets"][ref_h], clone_threshold=clone_threshold
+        )
+
+    if not adm_idx:
+        empty_res["fold_audit"] = {
+            "skipped": True,
+            "skip_reason": "empty_admitted_features",
+            "admitted_count": 0,
+            "pava_calibration_source": "skipped_empty_admitted",
+            "pava_uses_insample_tr_pred": False,
+            "dataset_reused_count": 0,
+            "ensemble_size": len(ensemble_specs),
+        }
+        return empty_res
+
+    import lightgbm as lgb
+
+    Zc_a = np.ascontiguousarray(Zc[:, adm_idx], dtype=np.float32)
+    Zv_a = np.ascontiguousarray(Zv[:, adm_idx], dtype=np.float32)
+    Zt_a = np.ascontiguousarray(Zt[:, adm_idx], dtype=np.float32)
+    w_core_base = np.asarray(targets_core["cost_weights"], dtype=np.float64)
+    w_val_base = np.asarray(targets_val["cost_weights"], dtype=np.float64)
+
+    # 3. 预构建唯一可复用直方图 Dataset（max_bin=255, free_raw_data=False），跨期限/锚点/seed 共享
+    ds_params = _make_lgb_params(
+        num_threads=threads_per_worker,
+        seed=int(ensemble_specs[0][0]),
+        n_samples=n_core,
+        num_leaves=int(ensemble_specs[0][1]),
+        max_depth=int(ensemble_specs[0][2]),
+        max_bin_override=int(max_bin),
+    )
+    ds_params["verbose"] = -1
+    ds_params["force_col_wise"] = True
+    ds_params["max_bin"] = int(max_bin)
+
+    y_init = np.nan_to_num(np.asarray(targets_core["entry_targets"][ref_h], dtype=np.float64), nan=0.0)
+    yv_init = np.nan_to_num(np.asarray(targets_val["entry_targets"][ref_h], dtype=np.float64), nan=0.0)
+    ds_core = lgb.Dataset(Zc_a, label=y_init, weight=w_core_base, params=ds_params, free_raw_data=False).construct()
+    ds_val = lgb.Dataset(Zv_a, label=yv_init, weight=w_val_base, reference=ds_core, params=ds_params, free_raw_data=False).construct()
+
+    pred_entry_val: dict[str, np.ndarray] = {}
+    pred_entry_test: dict[str, np.ndarray] = {}
+    pred_cont_val: dict[str, np.ndarray] = {}
+    pred_cont_test: dict[str, np.ndarray] = {}
+    pred_haz_test: dict[str, np.ndarray] = {}
+    ds_reuse_cnt = 0
+
+    def _fit_ensemble_one(
+        y_c: np.ndarray,
+        y_v: np.ndarray,
+        *,
+        is_binary: bool,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        nonlocal ds_reuse_cnt
+        fin_c = np.isfinite(y_c)
+        fin_v = np.isfinite(y_v)
+        if int(np.count_nonzero(fin_c)) < min_train_rows or int(np.count_nonzero(fin_v)) < 5:
+            return np.full(n_val, np.nan, dtype=np.float64), np.full(n_test, np.nan, dtype=np.float64)
+        if is_binary:
+            u_c = np.unique(y_c[fin_c])
+            if len(u_c) < 2:
+                const_p = float(np.clip(np.mean(y_c[fin_c]), 0.0, 1.0))
+                return np.full(n_val, const_p, dtype=np.float64), np.full(n_test, const_p, dtype=np.float64)
+        if np.all(fin_c):
+            d_tr = ds_core
+            d_tr.set_label(y_c)
+            d_tr.set_weight(w_core_base)
+        else:
+            d_tr = ds_core.subset(np.flatnonzero(fin_c)).construct()
+            d_tr.set_label(y_c[fin_c])
+            d_tr.set_weight(w_core_base[fin_c])
+        if np.all(fin_v):
+            d_va = ds_val
+            d_va.set_label(y_v)
+            d_va.set_weight(w_val_base)
+        else:
+            d_va = ds_val.subset(np.flatnonzero(fin_v)).construct()
+            d_va.set_label(y_v[fin_v])
+            d_va.set_weight(w_val_base[fin_v])
+
+        pv_sum = np.zeros(n_val, dtype=np.float64)
+        pt_sum = np.zeros(n_test, dtype=np.float64)
+        for s_seed, s_leaves, s_depth in ensemble_specs:
+            p_run = _make_lgb_params(
+                num_threads=threads_per_worker,
+                seed=int(s_seed),
+                n_samples=int(np.count_nonzero(fin_c)),
+                num_leaves=int(s_leaves),
+                max_depth=int(s_depth),
+                max_bin_override=int(max_bin),
+            )
+            p_run["verbose"] = -1
+            p_run["force_col_wise"] = True
+            p_run["max_bin"] = int(max_bin)
+            if is_binary:
+                p_run["objective"] = "binary"
+                p_run["metric"] = "binary_logloss"
+            ds_reuse_cnt += 1
+            booster = lgb.train(
+                p_run,
+                d_tr,
+                num_boost_round=int(num_boost_round),
+                valid_sets=[d_va],
+                callbacks=[lgb.early_stopping(int(early_stopping_rounds), verbose=False)],
+            )
+            if n_val > 0:
+                pv_sum += np.asarray(booster.predict(Zv_a, num_iteration=booster.best_iteration), dtype=np.float64)
+            if n_test > 0:
+                pt_sum += np.asarray(booster.predict(Zt_a, num_iteration=booster.best_iteration), dtype=np.float64)
+        inv_k = 1.0 / float(len(ensemble_specs))
+        return pv_sum * inv_k, pt_sum * inv_k
+
+    for h in avail_hs:
+        pv_e, pt_e = _fit_ensemble_one(
+            np.asarray(targets_core["entry_targets"][h], dtype=np.float64),
+            np.asarray(targets_val["entry_targets"][h], dtype=np.float64),
+            is_binary=False,
+        )
+        pred_entry_val[h] = pv_e
+        pred_entry_test[h] = pt_e
+
+        pv_c, pt_c = _fit_ensemble_one(
+            np.asarray(targets_core["cont_mid_targets"][h], dtype=np.float64),
+            np.asarray(targets_val["cont_mid_targets"][h], dtype=np.float64),
+            is_binary=False,
+        )
+        pred_cont_val[h] = pv_c
+        pred_cont_test[h] = pt_c
+
+        _, pt_h = _fit_ensemble_one(
+            np.asarray(targets_core["hazard_targets"][h], dtype=np.float64),
+            np.asarray(targets_val["hazard_targets"][h], dtype=np.float64),
+            is_binary=True,
+        )
+        pred_haz_test[h] = np.clip(pt_h, 0.0, 1.0)
+
+    # 4. W4-P2：严格在净化折外 D_val 上校准 entry 与 cont_mid（含 Šidák z=2.44 稀疏箱兜底）
+    cal_entry = calibrate_post_selection_horizon_d_val(
+        val_raw_pred_by_h=pred_entry_val,
+        val_true_by_h={h: targets_val["entry_targets"][h] for h in avail_hs},
+        val_dates=val_dates,
+        min_bin_obs=min_bin_obs,
+        sidak_z=SIDAK_Z_K7,
+    )
+    cal_cont = calibrate_post_selection_horizon_d_val(
+        val_raw_pred_by_h=pred_cont_val,
+        val_true_by_h={h: targets_val["cont_mid_targets"][h] for h in avail_hs},
+        val_dates=val_dates,
+        min_bin_obs=min_bin_obs,
+        sidak_z=SIDAK_Z_K7,
+    )
+    pred_entry_lcb_test = {
+        h: _apply_lcb_calibration(
+            pred_entry_test[h],
+            cal_entry["per_horizon"].get(h, {}),
+            cal_entry["per_horizon_models"].get(h),
+        )
+        for h in avail_hs
+    }
+    pred_cont_mid_lcb_test = {
+        h: _apply_lcb_calibration(
+            pred_cont_test[h],
+            cal_cont["per_horizon"].get(h, {}),
+            cal_cont["per_horizon_models"].get(h),
+        )
+        for h in avail_hs
+    }
+
+    # 剔除不可直接 JSON 序列化的模型对象后再放入摘要
+    cal_summary = {
+        k: v for k, v in cal_entry.items()
+        if k not in ("post_selection_model", "per_horizon_models")
+    }
+    fold_audit = {
+        "skipped": False,
+        "skip_reason": None,
+        "market": mkt,
+        "regime": reg,
+        "side": sd,
+        "admitted_count": len(adm_idx),
+        "available_horizons": list(avail_hs),
+        "dataset_reused_count": int(ds_reuse_cnt),
+        "ensemble_size": len(ensemble_specs),
+        "max_bin": int(max_bin),
+        "l2_pre60s_physically_dropped": (reg == "confirmed_wakeup"),
+        "admission_audit": adm_audit,
+        "pava_calibration_source": str(cal_entry["pava_calibration_source"]),
+        "pava_uses_insample_tr_pred": False,
+        "sidak_z": float(SIDAK_Z_K7),
+    }
+    return {
+        "market": mkt,
+        "regime": reg,
+        "side": sd,
+        "fold_audit": fold_audit,
+        "pred_entry_val": pred_entry_val,
+        "pred_entry_test": pred_entry_test,
+        "pred_entry_lcb_test": pred_entry_lcb_test,
+        "pred_cont_mid_test": pred_cont_test,
+        "pred_cont_mid_lcb_test": pred_cont_mid_lcb_test,
+        "pred_hazard_test": pred_haz_test,
+        "calibration": cal_summary,
+    }
+
+
+def aggregate_w4_p14_fold_audits(fold_audits: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """W4-P14：严格汇总各折审计字段；若任何折缺失或含样本内 tr_pred PAVA 立即抛错。"""
+    valid_sources = frozenset({
+        "purged_out_of_core_d_val",
+        "sidak_z_2_44_fallback",
+        "skipped_empty_admitted",
+        "skipped_no_horizons",
+    })
+    skipped_cnt = 0
+    active_cnt = 0
+    for idx, fa in enumerate(fold_audits):
+        if "pava_uses_insample_tr_pred" not in fa:
+            raise ValueError(f"W4-P14 折 {idx} 缺少 pava_uses_insample_tr_pred 字段")
+        if fa["pava_uses_insample_tr_pred"] is not False:
+            raise CausalLeakageError(
+                f"W4-P14 违约：折 {idx} 启用了样本内 tr_pred PAVA ({fa['pava_uses_insample_tr_pred']!r})"
+            )
+        src = str(fa.get("pava_calibration_source", ""))
+        if src not in valid_sources:
+            raise ValueError(f"W4-P14 折 {idx} pava_calibration_source 非法: {src!r}")
+        if fa.get("skipped", False):
+            skipped_cnt += 1
+        else:
+            active_cnt += 1
+    return {
+        "schema": "t0fp.wave4.w4_p14_fold_audit_summary.v1",
+        "total_folds": len(fold_audits),
+        "active_folds": int(active_cnt),
+        "skipped_folds": int(skipped_cnt),
+        "any_insample_tr_pred_pava": False,
+        "passed": True,
+    }
