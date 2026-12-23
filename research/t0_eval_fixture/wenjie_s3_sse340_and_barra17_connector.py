@@ -80,7 +80,9 @@ FORBIDDEN_EXACT_COLS: frozenset[str] = frozenset({
     "realized_return",
 })
 _FORBIDDEN_SUBSTR_RE = re.compile(
-    r"(?:label|fwd|forward|target|future|realized|next_|no_long|no_short|selection_eligible|raw_return|short_return|mid_return)",
+    r"(?:label|fwd|forward|future|next_|no_long|no_short|selection_eligible|raw_return|short_return|mid_return"
+    r"|(?:^|_)target(?!repair)(?:_|$)"
+    r"|(?:^|_)realized_(?!semivariance(?:_|$)|volatility(?:_|$)))",
     re.IGNORECASE,
 )
 _OPEN5M_HINT_RE = re.compile(r"(?:open5m|0935|0931|09_35|09_31|09:35|09:31|intraday_open)", re.IGNORECASE)

@@ -403,6 +403,15 @@ def test_w4_p11_sse340_preopen_filter_and_all_7_assertions() -> None:
 
     with pytest.raises(PITContractError):
         assert_feature_columns_whitelist_and_blacklist(["raw_return"], whitelist={"raw_return"})
+    for bad_c in ("target_bp", "target", "y_target", "realized_return", "realized_pnl", "f_realized_ret", "fwd_5m", "my_label"):
+        with pytest.raises(PITContractError):
+            assert_feature_columns_whitelist_and_blacklist([bad_c], whitelist={bad_c})
+    legit_sse_cols = [
+        "f42_bq_own_targetrepair_c__side_buy__den_all_orders__win_0930_0935",
+        "f88_algo_realized_semivariance_balance__side_buy__den_all_orders__win_0930_0935",
+        "f93_algo_spread_normalized_realized_volatility__side_buy__den_all_orders__win_0930_0935",
+    ]
+    assert assert_feature_columns_whitelist_and_blacklist(legit_sse_cols, whitelist=set(legit_sse_cols))["passed"]
 
     with pytest.raises(PITContractError):
         assert_minute_bar_causality([10_000_000_000], [14_000_000_000], is_cross_market_futures=True)
@@ -496,7 +505,7 @@ def test_w4_p12_streaming_corr_parity_and_clone_dedup() -> None:
 # W4-P13 / W4-P18 / W4-P15 / W4-P16 / W4-P17 / W4-P19
 # =============================================================================
 
-def test_w4_p13_p18_non_resetting_streak_and_pure_t0_metric_lock() -> None:
+def test_w4_p13_p18_non_resetting_streak_and_pure_t0_metric_lock(tmp_path: Path) -> None:
     dates = [f"2024-07-{d:02d}" for d in range(1, 21)]
     w3 = {"arm_a": [1.0] * 20}
     w4 = {"arm_a": [0.9] * 20}
@@ -516,12 +525,22 @@ def test_w4_p13_p18_non_resetting_streak_and_pure_t0_metric_lock() -> None:
     assert gate["stagnation_circuit_breaker"] is True
     assert gate["hard_stop_before_wave5"] is True
 
-    replayer = replay_frozen_wave3_60m_baseline(dry_run=True)
+    w3_summary_p = tmp_path / "wave3_summary.json"
+    w3_summary_p.write_text(
+        json.dumps({
+            "primary_selection_horizon": "60m",
+            "n_oof_days": 308,
+            "arms": {"arm_a": {"daily_mean_pure_t0_net_bp": 0.5}},
+        }),
+        encoding="utf-8",
+    )
+    replayer = replay_frozen_wave3_60m_baseline(dry_run=True, wave3_summary_path=w3_summary_p)
     assert replayer["dry_run"] is True and replayer["oof_executed"] is False
     with pytest.raises(PermissionError):
-        replay_frozen_wave3_60m_baseline(dry_run=False)
+        replay_frozen_wave3_60m_baseline(dry_run=False, wave3_summary_path=w3_summary_p)
     live_rep = replay_frozen_wave3_60m_baseline(
         dry_run=False,
+        wave3_summary_path=w3_summary_p,
         authorize_step4b_exam=True,
         dates=dates,
         wave4_pure_t0_daily_bp_by_arm=w4,
