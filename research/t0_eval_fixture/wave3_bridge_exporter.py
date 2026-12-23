@@ -45,7 +45,7 @@ from .dev_catalog import (
 from .eval_kernel import compute_clean_label, eval_kernel_sha256
 from .execution import END, START, dev
 from .experiment import _open_native_collection
-from .inputs import PILOT, ROOT, bars_for, calendar, daily_bytes, read_bytes
+from .inputs import PILOT, ROOT, bars_for, calendar, daily_bytes, read_bytes, verify
 from .stages234 import _load_pit_industries, _load_pit_pools, barra_residualize_day
 from .terrain import CLOCK, POOLS, decode_l2
 from .track_c_xshe import (
@@ -1089,6 +1089,30 @@ def build_w3_daily_priors_table(
     }
 
 
+def _read_verified_object_bytes(
+    record: Mapping[str, Any],
+    *,
+    max_bytes: int = 256 * 1024**2,
+) -> bytes:
+    """仅 GET 读取已登记对象（上限 256 MiB，兼容 batch1a 年度宽表），先核 SHA256 再交给解码器。"""
+    from algobench.artifact_io import ObjectPublication
+
+    path = Path(record["path"])
+    publisher = ObjectPublication.for_path(path)
+    if publisher is None:
+        raise ValueError("未登记的对象路径")
+    reader = publisher._native_reader()
+    key = reader.key(path)
+    with reader.objects.request("GET", f"/{reader.bucket}/{key}") as response:
+        n = int(response.headers["Content-Length"])
+        if response.status != 200 or not 0 < n <= int(max_bytes):
+            raise ValueError(f"对象长度或状态异常: status={response.status}, bytes={n}, max={max_bytes}")
+        data = response.read(n + 1)
+        if len(data) != n or record.get("bytes", n) != n:
+            raise ValueError(f"对象读取长度不符: read={len(data)}, header={n}")
+    return verify(data, record["sha256"])
+
+
 def _resolve_manifest_backed_objects(
     source_entry: Mapping[str, Any],
     scope: str,
@@ -1121,7 +1145,7 @@ def materialize_wangly_130col_dev_sealed(
     if market not in SUPPORTED_MARKETS:
         raise ValueError(f"不支持的市场: {market!r}")
     inv_market = "sse" if market == "XSHG" else "szse"
-    reader = byte_reader if byte_reader is not None else read_bytes
+    reader = byte_reader if byte_reader is not None else _read_verified_object_bytes
 
     out_root = Path(out_dir).resolve() / inv_market
     out_root.mkdir(parents=True, exist_ok=True)
