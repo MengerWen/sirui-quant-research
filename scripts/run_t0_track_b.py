@@ -48,7 +48,7 @@ def main() -> int:
     parser.add_argument("--spec-path", type=Path, default=None)
     parser.add_argument("--book-json", type=Path, default=None)
     parser.add_argument("--max-horizon-workers", type=int, default=1)
-    parser.add_argument("--max-fold-workers", type=int, default=8)
+    parser.add_argument("--max-fold-workers", type=int, default=12)
     args = parser.parse_args()
 
     rev = _git_rev(REPO_ROOT)
@@ -96,8 +96,8 @@ def main() -> int:
             benchmark_only=True,
         )
         gc.collect()
-        # 单持有期线性外推（深市 6 期限 + 6x 因子海选保守外推；沪市 4 期限），零 SQL，核对 <= 2400s & RSS <= 85 GiB
-        proj_xshe_s = float(xshe_b["load_wall_s"]) + 6.0 * float(xshe_b["horizons_wall_s"]) + 6.0 * float(xshe_b["factor_batch_wall_s"])
+        # 单持有期线性外推（深市 6 期限 + 因子海选 SVD 仅算 1 遍故按 2.5x 保守外推；沪市 4 期限），零 SQL，核对 <= 2400s & RSS <= 85 GiB
+        proj_xshe_s = float(xshe_b["load_wall_s"]) + 6.0 * float(xshe_b["horizons_wall_s"]) + 2.5 * float(xshe_b["factor_batch_wall_s"])
         proj_xshg_s = float(xshg_b["load_wall_s"]) + 4.0 * float(xshg_b["horizons_wall_s"])
         proj_total_s = proj_xshe_s + proj_xshg_s
         peak_rss_gib = max(float(xshe_b["peak_rss_gib"]), float(xshg_b["peak_rss_gib"]))
@@ -111,6 +111,7 @@ def main() -> int:
             "projected_xshe_wall_s": proj_xshe_s,
             "projected_xshg_wall_s": proj_xshg_s,
             "projected_eval_dual_wall_s": proj_total_s,
+            "projected_eval_dual_wall_conservative_6xfb_s": float(xshe_b["load_wall_s"]) + 6.0 * float(xshe_b["horizons_wall_s"]) + 6.0 * float(xshe_b["factor_batch_wall_s"]) + proj_xshg_s,
             "wall_budget_s": 2400.0,
             "peak_rss_gib": peak_rss_gib,
             "rss_budget_gib": 85.0,

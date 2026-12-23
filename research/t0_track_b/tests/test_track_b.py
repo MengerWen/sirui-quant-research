@@ -33,9 +33,11 @@ from research.t0_track_b.dual_market_eval_v2 import (
     EXPECTED_V2_KERNEL_SHA256,
     TRACK_B_SYMMETRIC_GATING,
     PrecomputedFoldAdmissionIndex,
+    _MonthlyBucketMedSdCache,
     _barra_residualize_section_fast,
     _build_grid_valid_day_sections,
     _build_market_section_indices,
+    _eval_dual_anchor_jobs_parallel,
     _evaluate_dual_with_exact_next_snap,
     _evaluate_orthogonal_factor_batch_fast,
     _ex_ante_fold_admission,
@@ -43,6 +45,7 @@ from research.t0_track_b.dual_market_eval_v2 import (
     _fit_predict_hazard_lock,
     _fit_predict_ridge_plus_tree,
     _monthly_fold_pava_calibrate_stream,
+    _monthly_fold_pava_calibrate_stream_reference,
     _online_pava_calibrate_stream,
     _online_pava_calibrate_stream_reference,
     _precompute_exact_med_sd_by_fold,
@@ -739,3 +742,140 @@ def test_monthly_fold_pava_zero_leak_and_cross_fold_f5_truncation() -> None:
         raw_score=raw_score, y_std=y_wake_poison, oof_mask=oof_mask,
     )
     assert np.max(np.abs(cal_wp[is_grid] - cal_base[is_grid])) == 0.0
+
+    # 4. 严格断言高速按月分块排序 PAVA 与朴素 np.quantile 参考口逐位等价（含重复值、-0.0、跨折 F5 延迟成熟）
+    raw_tied = raw_score.copy()
+    raw_tied[::13] = 0.0
+    raw_tied[::17] = -0.0
+    raw_tied[::23] = 0.75
+    cal_fast_t = _monthly_fold_pava_calibrate_stream(
+        day_idx=day_idx, row_ym_id=row_ym_id, month_first_day_pairs=month_pairs,
+        maturity_day_idx=mat_day, is_grid=is_grid,
+        raw_score=raw_tied, y_std=y_std, oof_mask=oof_mask,
+    )
+    cal_ref_t = _monthly_fold_pava_calibrate_stream_reference(
+        day_idx=day_idx, row_ym_id=row_ym_id, month_first_day_pairs=month_pairs,
+        maturity_day_idx=mat_day, is_grid=is_grid,
+        raw_score=raw_tied, y_std=y_std, oof_mask=oof_mask,
+    )
+    assert np.max(np.abs(cal_fast_t - cal_ref_t)) < 1e-11
+
+
+def test_inplace_chunked_fold_models_and_static_cache_exact_equivalence() -> None:
+    """验证 L3 就地分块 Ridge+浅树+Hazard 单遍测试打分 (chunk_rows=173) 与 _MonthlyBucketMedSdCache 跨期限复用的严格等价性。"""
+    rng = np.random.default_rng(20261223)
+    n_tr, n_te = 900, 350
+    n = n_tr + n_te
+    base_X = rng.normal(0.0, 1.5, size=(n, 8)).astype(np.float32)
+    cand_X = rng.normal(1.0, 2.0, size=(n, 5)).astype(np.float32)
+    haz_extra_X = rng.normal(-0.5, 1.0, size=(n, 3)).astype(np.float32)
+    base_X[::19, 2] = np.nan
+    cand_X[::17, 1] = np.nan
+    haz_extra_X[::23, 0] = np.nan
+
+    tr_idx = np.arange(n_tr, dtype=np.int64)
+    te_idx = np.arange(n_tr, n, dtype=np.int64)
+    y_std = 0.3 * np.nan_to_num(base_X[:, 0]) - 0.25 * np.nan_to_num(cand_X[:, 1]) + rng.normal(0.0, 0.7, size=n)
+    buy_f5 = rng.random(n) < 0.08
+    sell_f5 = rng.random(n) < 0.07
+    buy_gbp = rng.normal(0.0, 45.0, size=n)
+    sell_gbp = rng.normal(0.0, 45.0, size=n)
+
+    # 跨期限缓存复用测试（两个不同 excl_by_fold）
+    buckets = [tr_idx[:450], tr_idx[450:]]
+    excl_h1 = [np.array([], dtype=np.int64), np.array([10, 25, 100], dtype=np.int64)]
+    excl_h2 = [np.array([5], dtype=np.int64), np.array([10, 25, 449, 899], dtype=np.int64)]
+    cache_b = _MonthlyBucketMedSdCache(base_X, buckets, n_workers=4)
+    mb1, sb1 = cache_b.query_by_excl(base_X, excl_h1, n_workers=4)
+    mb2, sb2 = cache_b.query_by_excl(base_X, excl_h2, n_workers=4)
+    mb1_ref, sb1_ref = _precompute_exact_med_sd_by_fold(base_X, buckets, excl_h1, n_workers=1)
+    mb2_ref, sb2_ref = _precompute_exact_med_sd_by_fold(base_X, buckets, excl_h2, n_workers=1)
+    assert np.max(np.abs(mb1 - mb1_ref)) == 0.0
+    assert np.max(np.abs(sb1 - sb1_ref)) < 1e-12
+    assert np.max(np.abs(mb2 - mb2_ref)) == 0.0
+    assert np.max(np.abs(sb2 - sb2_ref)) < 1e-12
+
+    adm_idx = [1, 3, 4]
+    haz_base_idx = (0, 2, 4)
+    p0, p1, pb0_b, pb0_s, pb1_b, pb1_s, lb, ls = _fit_predict_fold_models_fast(
+        base_X=base_X, cand_X=cand_X, haz_extra_X=haz_extra_X,
+        haz_base_idx=haz_base_idx, adm_idx=adm_idx,
+        tr_idx=tr_idx, te_idx=te_idx, y_std=y_std,
+        buy_f5_def=buy_f5, sell_f5_def=sell_f5,
+        buy_gross_bp=buy_gbp, sell_gross_bp=sell_gbp,
+        chunk_rows=173,
+    )
+    p0_ref = _fit_predict_ridge_plus_tree(base_X[tr_idx], y_std[tr_idx], base_X[te_idx])
+    p1_ref = _fit_predict_ridge_plus_tree(
+        np.hstack([base_X[tr_idx], cand_X[tr_idx][:, adm_idx]]),
+        y_std[tr_idx],
+        np.hstack([base_X[te_idx], cand_X[te_idx][:, adm_idx]]),
+    )
+    hz0_tr = np.hstack([base_X[tr_idx][:, list(haz_base_idx)], haz_extra_X[tr_idx]])
+    hz0_te = np.hstack([base_X[te_idx][:, list(haz_base_idx)], haz_extra_X[te_idx]])
+    pb0_b_ref, lb_ref = _fit_predict_hazard_lock(hz0_tr, buy_f5[tr_idx], buy_gbp[tr_idx], hz0_te)
+    pb0_s_ref, ls_ref = _fit_predict_hazard_lock(hz0_tr, sell_f5[tr_idx], sell_gbp[tr_idx], hz0_te)
+    hz1_tr = np.hstack([hz0_tr, cand_X[tr_idx][:, adm_idx]])
+    hz1_te = np.hstack([hz0_te, cand_X[te_idx][:, adm_idx]])
+    pb1_b_ref, _ = _fit_predict_hazard_lock(hz1_tr, buy_f5[tr_idx], buy_gbp[tr_idx], hz1_te)
+    pb1_s_ref, _ = _fit_predict_hazard_lock(hz1_tr, sell_f5[tr_idx], sell_gbp[tr_idx], hz1_te)
+
+    assert np.max(np.abs(p0 - p0_ref)) < 1e-11
+    assert np.max(np.abs(p1 - p1_ref)) < 1e-11
+    assert np.max(np.abs(pb0_b - pb0_b_ref)) < 1e-11
+    assert np.max(np.abs(pb0_s - pb0_s_ref)) < 1e-11
+    assert np.max(np.abs(pb1_b - pb1_b_ref)) < 1e-11
+    assert np.max(np.abs(pb1_s - pb1_s_ref)) < 1e-11
+    assert abs(lb - lb_ref) < 1e-12
+    assert abs(ls - ls_ref) < 1e-12
+
+
+def test_dev_sealed_catalog_uses_explicit_byte_reader_and_eval_parallel_parity() -> None:
+    """回归验证 DevSealedCatalog(byte_reader=...) 不触发缺失 .inputs 导入，且并行 evaluate_dual_anchor 与串行逐位等价。"""
+    import io
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    tbl_in = pa.table({"date": ["2024-07-01", "2024-07-02"], "code": ["600000", "600000"], "v": [1.0, 2.0]})
+    buf = io.BytesIO()
+    pq.write_table(tbl_in, buf)
+    raw_bytes = buf.getvalue()
+    called: list[str] = []
+
+    def _reader(art: dict) -> bytes:
+        called.append(str(art["path"]))
+        return raw_bytes
+
+    cat = DevSealedCatalog(max_date=DEV_MAX_DATE, byte_reader=_reader)
+    tbl_out = cat.read_parquet(
+        {"path": "/nonexistent/s3/sse340/2024-07-02/panel.parquet"},
+        columns=["code", "v"],
+        partition_date="2024-07-02",
+    )
+    assert called == ["/nonexistent/s3/sse340/2024-07-02/panel.parquet"]
+    assert tbl_out.num_rows == 2
+
+    # 校验 _eval_dual_anchor_jobs_parallel(allow_fork=True vs False) 一致性
+    oof = ("2024-07-01", "2024-07-02")
+    bd = BookDepthTable.from_mapping({"60": {"09:35": 25.0}})
+    evs: list[SignalEvent] = []
+    for k in range(30):
+        t_d = (9 * 60 + 35 + (k % 10)) * MINUTE_NS
+        evs.append(SignalEvent(
+            date=oof[k % 2], code=f"{600000 + (k % 5):06d}", side=("buy" if k % 2 == 0 else "sell"),
+            score=10.0 + k * 0.1,
+            max_feature_available_at_ns=t_d, decision_at_ns=t_d,
+            exec_window_start_ns=t_d + 1, exec_window_end_ns=t_d + 60 * SECOND_NS,
+            exit_decision_at_ns=t_d + 5 * MINUTE_NS,
+            pre_bid1=10.0, pre_ask1=10.01, prior_20d_3m_turnover_median_rmb=1_000_000.0,
+            pre_halted=False, board="60",
+            entry_1m_vwap=10.005, entry_1m_volume=10000.0, entry_1m_locked=False,
+            exit_1m_vwap=10.02, exit_1m_volume=10000.0, exit_1m_locked=False,
+            exit_bid1=10.01, exit_ask1=10.02, exit_halted=False,
+            adj_ratio=1.0, f5_exit_price=10.01, f5_exit_date=oof[k % 2], f5_exit_clock_ns=t_d + 5 * MINUTE_NS,
+            delisted=False, terminal_mark_price=10.01,
+        ))
+    jobs = [(evs, "stage3_100k_compromise"), (evs, "stage2_unit")]
+    r_seq = _eval_dual_anchor_jobs_parallel(jobs, oof_dates=oof, book_depth=bd, allow_fork=False)
+    r_par = _eval_dual_anchor_jobs_parallel(jobs, oof_dates=oof, book_depth=bd, allow_fork=True, min_fork_events=1)
+    assert [r.to_dict() for r in r_par] == [r.to_dict() for r in r_seq]
