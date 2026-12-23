@@ -20,6 +20,7 @@ def _guard_payload(
     cpu_system_seconds: float,
     cpu_throttled_seconds: float = 0.0,
     average_effective_cores: float | None = None,
+    memory_peak_bytes: int = 18_275_921_920,
 ) -> dict:
     avg_c = (
         average_effective_cores
@@ -34,7 +35,7 @@ def _guard_payload(
             "cpu_system_seconds": cpu_system_seconds,
             "cpu_throttled_seconds": cpu_throttled_seconds,
             "average_effective_cores": avg_c,
-            "memory_peak_bytes": 18_275_921_920,
+            "memory_peak_bytes": memory_peak_bytes,
             "swap_peak_bytes": 0,
         },
     }
@@ -266,6 +267,7 @@ def test_swap_and_cgroup_oom_events_blocked() -> None:
     codes = _codes(rep)
     assert "swap_peak_nonzero" in codes
     assert "cgroup_oom_or_max_event" in codes
+    assert any("sirui-dev mem -- <$PY>" in d for d in rep["recommended_diagnostics"])
 
 
 def test_bounded_io_load_deduction_and_excessive_serial_io_guard() -> None:
@@ -306,3 +308,78 @@ def test_bounded_io_load_deduction_and_excessive_serial_io_guard() -> None:
     )
     assert rep_bad["passed"] is False
     assert "excessive_serial_io_share" in _codes(rep_bad)
+    assert any("chronon-aid record" in d for d in rep_bad["recommended_diagnostics"])
+
+
+def test_step4a_to_4b_memory_extrapolation_and_diagnostics_bridge() -> None:
+    guard = _guard_payload(
+        wall_seconds=959.4,
+        cpu_usage_seconds=3938.62,
+        cpu_system_seconds=1565.44,
+        average_effective_cores=4.11,
+        memory_peak_bytes=int(32.3 * (1024 ** 3)),
+    )
+    rep = vge.verify_guard_efficiency(
+        guard,
+        workers=4,
+        threads_per_worker=4,
+        projected_full_wall_seconds=12600.0,
+        has_stage_checkpoint=True,
+        watch_max_hours=8.0,
+        gate_memory_units=117.0,
+        full_memory_units=425.0,
+        runtime_kind="python_mixed",
+    )
+    assert rep["passed"] is False
+    codes = _codes(rep)
+    assert "projected_memory_peak_exceeded" in codes
+    assert "low_effective_cores" in codes
+    assert "high_kernel_sys_ratio" in codes
+    diags = rep["recommended_diagnostics"]
+    assert any("chronon-aid record" in d and "chronon-aid analyze" in d for d in diags)
+    assert any("sirui-dev mem -- <$PY>" in d for d in diags)
+    assert rep["metrics"]["projected_peak_memory_gib"] > 110.0
+
+    # 纯 C++ 内存外推超限推荐 sirui-dev tcmalloc
+    rep_cpp = vge.verify_guard_efficiency(
+        _guard_payload(
+            wall_seconds=300.0,
+            cpu_usage_seconds=3600.0,
+            cpu_system_seconds=150.0,
+            average_effective_cores=12.0,
+            memory_peak_bytes=int(30.0 * (1024 ** 3)),
+        ),
+        workers=4,
+        threads_per_worker=4,
+        projected_full_wall_seconds=1800.0,
+        has_stage_checkpoint=True,
+        watch_max_hours=2.0,
+        gate_memory_units=10.0,
+        full_memory_units=30.0,
+        runtime_kind="pure_cpp",
+    )
+    assert rep_cpp["passed"] is False
+    assert "projected_memory_peak_exceeded" in _codes(rep_cpp)
+    assert rep_cpp["recommended_diagnostics"] == [
+        "~/.local/bin/sirui-dev tcmalloc -- <cpp_bin> <small_sample_args>"
+    ]
+
+    # 安全内存外推放行且 recommended_diagnostics 为空
+    rep_safe = vge.verify_guard_efficiency(
+        _guard_payload(
+            wall_seconds=300.0,
+            cpu_usage_seconds=3600.0,
+            cpu_system_seconds=150.0,
+            average_effective_cores=12.0,
+            memory_peak_bytes=int(15.0 * (1024 ** 3)),
+        ),
+        workers=4,
+        threads_per_worker=4,
+        projected_full_wall_seconds=1800.0,
+        has_stage_checkpoint=True,
+        watch_max_hours=2.0,
+        gate_memory_units=117.0,
+        full_memory_units=425.0,
+    )
+    assert rep_safe["passed"] is True, rep_safe
+    assert rep_safe["recommended_diagnostics"] == []

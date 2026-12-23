@@ -28,6 +28,20 @@ snapshots:
       style: secondary
       start: 19
       end: 21
+  "env = {\"OMP_NUM_THREADS\": \"24\"}\n":
+    labels:
+    - source: "\"OMP_NUM_THREADS\": \"24\""
+      style: primary
+      start: 7
+      end: 30
+    - source: "\"OMP_NUM_THREADS\""
+      style: secondary
+      start: 7
+      end: 24
+    - source: "\"24\""
+      style: secondary
+      start: 26
+      end: 30
   "fit_model(num_threads=24)\n":
     labels:
     - source: num_threads=24
@@ -42,3 +56,79 @@ snapshots:
       style: secondary
       start: 22
       end: 24
+  "os.environ[\"OMP_NUM_THREADS\"] = \"24\"\n":
+    labels:
+    - source: os.environ["OMP_NUM_THREADS"] = "24"
+      style: primary
+      start: 0
+      end: 36
+    - source: "\"OMP_NUM_THREADS\""
+      style: secondary
+      start: 11
+      end: 28
+    - source: os.environ["OMP_NUM_THREADS"]
+      style: secondary
+      start: 0
+      end: 29
+    - source: "\"24\""
+      style: secondary
+      start: 32
+      end: 36
+  "params = {\"num_threads\": 24, \"n_jobs\": -1}\n":
+    labels:
+    - source: "\"num_threads\": 24"
+      style: primary
+      start: 10
+      end: 27
+    - source: "\"num_threads\""
+      style: secondary
+      start: 10
+      end: 23
+    - source: "24"
+      style: secondary
+      start: 25
+      end: 27
+  "parser.add_argument(\"--max_workers\", type=int, default=-1)\n":
+    labels:
+    - source: parser.add_argument("--max_workers", type=int, default=-1)
+      style: primary
+      start: 0
+      end: 58
+    - source: "\"--max_workers\""
+      style: secondary
+      start: 20
+      end: 35
+    - source: default
+      style: secondary
+      start: 47
+      end: 54
+    - source: "-1"
+      style: secondary
+      start: 55
+      end: 57
+    - source: default=-1
+      style: secondary
+      start: 47
+      end: 57
+  "parser.add_argument(\"--num-threads\", type=int, default=24)\n":
+    labels:
+    - source: parser.add_argument("--num-threads", type=int, default=24)
+      style: primary
+      start: 0
+      end: 58
+    - source: "\"--num-threads\""
+      style: secondary
+      start: 20
+      end: 35
+    - source: default
+      style: secondary
+      start: 47
+      end: 54
+    - source: "24"
+      style: secondary
+      start: 55
+      end: 57
+    - source: default=24
+      style: secondary
+      start: 47
+      end: 57

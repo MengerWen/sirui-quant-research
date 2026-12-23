@@ -1,14 +1,19 @@
 id: no-research-fork-context
 language: python
 severity: error
-message: research/ 流水线会跨模块传递加载 PyArrow/LightGBM/OpenMP，禁止使用 POSIX fork 上下文以防子进程死锁；请改用 forkserver 或 spawn。
+message: research/ 流水线会跨模块传递加载 PyArrow/LightGBM/OpenMP，禁止使用 POSIX fork 上下文或裸 multiprocessing.Pool 以防子进程死锁；请改用 forkserver 或 spawn（配合 SharedMemory）。
 note: 依据 2026-12-23 波次 2 wangly 死锁及跨模块传递导入漏洞。
 files:
   - "research/**/*.py"
 ignores:
   - "**/tests/**"
 rule:
-  pattern: $MP.get_context($CTX)
-constraints:
-  CTX:
-    regex: "^[\"']fork[\"']$"
+  any:
+    - all:
+        - pattern: $MP.get_context($CTX)
+        - has:
+            stopBy: end
+            kind: string
+            regex: "^[\"']fork[\"']$"
+    - pattern: multiprocessing.Pool($$$ARGS)
+    - pattern: mp.Pool($$$ARGS)

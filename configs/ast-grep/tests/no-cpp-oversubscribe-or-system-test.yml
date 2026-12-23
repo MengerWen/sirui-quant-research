@@ -1,0 +1,17 @@
+id: no-cpp-oversubscribe-or-system
+valid:
+  - |
+    void f() { omp_set_num_threads(4); }
+  - |
+    void f() { omp_set_num_threads(16); }
+  - |
+    void f(Foo& obj) { obj.system("ok"); }
+  - |
+    void f(Foo* obj) { obj->system("ok"); }
+invalid:
+  - |
+    void f() { omp_set_num_threads(24); }
+  - |
+    void f() { std::system("ls"); }
+  - |
+    void f() { system("ls"); }

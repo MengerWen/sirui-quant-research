@@ -51,3 +51,59 @@ def test_doctor_runs_cleanly(capsys) -> None:
     out = capsys.readouterr().out
     assert "=== TOOLS ===" in out
     assert "=== NATIVE LIBS ===" in out
+
+
+def test_split_python_launcher_prefix() -> None:
+    assert dw.split_python_launcher_prefix(
+        ["/tmp/venv/bin/python", "-B", "script.py", "--a", "1"]
+    ) == ("/tmp/venv/bin/python", ["script.py", "--a", "1"])
+    assert dw.split_python_launcher_prefix(
+        ["/usr/bin/python3.14", "-m", "pkg.mod", "arg"]
+    ) == ("/usr/bin/python3.14", ["-m", "pkg.mod", "arg"])
+    assert dw.split_python_launcher_prefix(
+        [r"D:\DevEnv\Python\python.exe", "-B", "-u", "run.py"]
+    ) == (r"D:\DevEnv\Python\python.exe", ["run.py"])
+    assert dw.split_python_launcher_prefix(["script.py", "--x", "1"]) == (
+        None,
+        ["script.py", "--x", "1"],
+    )
+    assert dw.split_python_launcher_prefix(["python3"]) == (None, ["python3"])
+
+
+def test_is_cmake_target_and_build_cmake_sanitize_steps(tmp_path: Path) -> None:
+    cm_dir = tmp_path / "proj"
+    cm_dir.mkdir()
+    cm_file = cm_dir / "CMakeLists.txt"
+    cm_file.write_text("cmake_minimum_required(VERSION 3.19)\n", encoding="utf-8")
+    assert dw.is_cmake_target(cm_dir) == cm_dir
+    assert dw.is_cmake_target(cm_file) == cm_dir
+    plain = tmp_path / "a.cpp"
+    plain.write_text("int main(){}\n", encoding="utf-8")
+    assert dw.is_cmake_target(plain) is None
+
+    cfg_a, bld_a, tst_a = dw.build_cmake_sanitize_steps(
+        cm_dir,
+        tmp_path / "build",
+        tsan=False,
+        extra_cmake_args=["-DDORIS_STREAM_BUILD_LIVE=OFF"],
+        ctest_args=["-R", "contracts"],
+        cmake_bin="/sys/cmake",
+        ctest_bin="/sys/ctest",
+        sysroot_env={
+            "DORIS_ARROW_SDK": "/sdk/arrow",
+            "SIRUI_ARROW_ROOT": "/sdk/arrow",
+            "SIRUI_CPP_BUILD_RPATH": "/sdk/lib;/sdk/arrow/lib",
+        },
+    )
+    assert "-DSIRUI_BUILD_POLISH_SANITIZE=asan" in cfg_a
+    assert "-DDORIS_STREAM_BUILD_LIVE=OFF" in cfg_a
+    assert "-DDORIS_ARROW_SDK=/sdk/arrow" in cfg_a
+    assert "-DCMAKE_BUILD_RPATH=/sdk/lib;/sdk/arrow/lib" in cfg_a
+    assert bld_a == ["/sys/cmake", "--build", str(tmp_path / "build"), "-j", "4"]
+    assert tst_a == ["/sys/ctest", "--test-dir", str(tmp_path / "build"), "--output-on-failure", "-R", "contracts"]
+
+    cfg_t, _bld_t, _tst_t = dw.build_cmake_sanitize_steps(
+        cm_dir, tmp_path / "build_t", tsan=True, extra_cmake_args=["-DDORIS_ARROW_SDK=/custom"]
+    )
+    assert "-DSIRUI_BUILD_POLISH_SANITIZE=tsan" in cfg_t
+    assert "-DDORIS_ARROW_SDK=/custom" in cfg_t

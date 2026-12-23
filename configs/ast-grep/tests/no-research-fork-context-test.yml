@@ -13,3 +13,9 @@ invalid:
   - |
     import multiprocessing
     ctx = multiprocessing.get_context('fork')
+  - |
+    import multiprocessing
+    pool = multiprocessing.Pool(4)
+  - |
+    import multiprocessing as mp
+    pool = mp.Pool(processes=4)

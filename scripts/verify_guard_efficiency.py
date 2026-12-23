@@ -109,17 +109,24 @@ def verify_guard_efficiency(
     fixed_memory_bytes: float = 0.0,
     io_load_seconds: float = 0.0,
     max_serial_io_wall_ratio: float = 0.35,
+    runtime_kind: str = "python_mixed",
 ) -> dict[str, Any]:
     """对 run_guarded.py 回执执行 6 道 fail-closed 硬件效率、内存准入与工程防呆检查。"""
     if mode not in ("pure_cpu", "doris_io"):
         raise ValueError(f"mode 仅支持 pure_cpu / doris_io，收到: {mode!r}")
+    if runtime_kind not in ("python_mixed", "pure_cpp"):
+        raise ValueError(f"runtime_kind 仅支持 python_mixed / pure_cpp，收到: {runtime_kind!r}")
     if float(io_load_seconds) < 0.0:
         raise ValueError(f"io_load_seconds 不能为负，收到: {io_load_seconds!r}")
+    if not (math.isfinite(float(max_memory_gib)) and float(max_memory_gib) > 0.0):
+        raise ValueError(f"max_memory_gib 必须为正有限数，收到: {max_memory_gib!r}")
     if (gate_memory_units is None) != (full_memory_units is None):
         raise ValueError("gate_memory_units 与 full_memory_units 必须同时提供或同时省略")
     if gate_memory_units is not None and full_memory_units is not None:
-        if gate_memory_units <= 0.0 or full_memory_units <= 0.0:
-            raise ValueError("gate_memory_units 与 full_memory_units 必须 > 0")
+        if not (math.isfinite(float(gate_memory_units)) and float(gate_memory_units) > 0.0):
+            raise ValueError(f"gate_memory_units 必须为正有限数，收到: {gate_memory_units!r}")
+        if not (math.isfinite(float(full_memory_units)) and float(full_memory_units) > 0.0):
+            raise ValueError(f"full_memory_units 必须为正有限数，收到: {full_memory_units!r}")
 
     m = _extract_guard_metrics(guard_data)
     wall_s = m["wall_seconds"]
@@ -128,7 +135,22 @@ def verify_guard_efficiency(
     cpu_throttled_s = m["cpu_throttled_seconds"]
     avg_cores = m["average_effective_cores"]
 
+    cpu_diag_cmd = (
+        "~/.local/bin/chronon-aid record -o /tmp/$USER-gate-prof.bin -- <$PY> <script.py> <small_sample_args> "
+        "&& ~/.local/bin/chronon-aid analyze /tmp/$USER-gate-prof.bin --json --budget 4000"
+    )
+    mem_diag_cmd = (
+        "~/.local/bin/sirui-dev tcmalloc -- <cpp_bin> <small_sample_args>"
+        if runtime_kind == "pure_cpp"
+        else "~/.local/bin/sirui-dev mem -- <$PY> <script.py> <small_sample_args>"
+    )
+
     violations: list[dict[str, Any]] = []
+    recommended_diagnostics: list[str] = []
+
+    def _add_diag(cmd: str) -> None:
+        if cmd not in recommended_diagnostics:
+            recommended_diagnostics.append(cmd)
 
     # 1. 账户 16 核配额与 CFS 限流检查
     requested_cores = int(workers) * int(threads_per_worker)
@@ -152,6 +174,7 @@ def verify_guard_efficiency(
 
     throttle_ratio = cpu_throttled_s / max(wall_s, 1.0)
     if throttle_ratio > float(max_throttle_ratio):
+        _add_diag(cpu_diag_cmd)
         violations.append({
             "check": "quota_16_cores",
             "code": "cpu_throttle_excessive",
@@ -160,6 +183,7 @@ def verify_guard_efficiency(
             ),
             "throttle_ratio": round(throttle_ratio, 6),
             "limit": float(max_throttle_ratio),
+            "diagnostic_action": cpu_diag_cmd,
         })
 
     # 2. 扩展折非线性工作量外推检查
@@ -209,6 +233,7 @@ def verify_guard_efficiency(
     )
     if mode == "pure_cpu" and wall_s >= 45.0 and eff_projected_s >= 900.0:
         if io_load_s > 0.0 and io_wall_ratio > float(max_serial_io_wall_ratio):
+            _add_diag(cpu_diag_cmd)
             violations.append({
                 "check": "effective_cores_floor",
                 "code": "excessive_serial_io_share",
@@ -218,6 +243,7 @@ def verify_guard_efficiency(
                 ),
                 "io_wall_ratio": round(io_wall_ratio, 6),
                 "max_serial_io_wall_ratio": float(max_serial_io_wall_ratio),
+                "diagnostic_action": cpu_diag_cmd,
             })
         eff_cores_for_gate = (
             compute_effective_cores
@@ -225,6 +251,7 @@ def verify_guard_efficiency(
             else avg_cores
         )
         if eff_cores_for_gate < float(min_effective_cores):
+            _add_diag(cpu_diag_cmd)
             violations.append({
                 "check": "effective_cores_floor",
                 "code": "low_effective_cores",
@@ -234,11 +261,14 @@ def verify_guard_efficiency(
                 "average_effective_cores": round(avg_cores, 4),
                 "compute_effective_cores": round(compute_effective_cores, 4),
                 "min_effective_cores": float(min_effective_cores),
+                "diagnostic_action": cpu_diag_cmd,
             })
 
     # 4. 内核态 sys CPU 占比上限检查（拦截缺页拷贝风暴与 OpenMP 忙等自旋）
     sys_cpu_ratio = (cpu_system_s / cpu_usage_s) if cpu_usage_s > 0.0 else 0.0
     if cpu_usage_s >= 45.0 and sys_cpu_ratio > float(max_sys_cpu_ratio):
+        _add_diag(cpu_diag_cmd)
+        _add_diag(mem_diag_cmd)
         violations.append({
             "check": "kernel_sys_thrash_ceiling",
             "code": "high_kernel_sys_ratio",
@@ -248,6 +278,7 @@ def verify_guard_efficiency(
             ),
             "sys_cpu_ratio": round(sys_cpu_ratio, 6),
             "max_sys_cpu_ratio": float(max_sys_cpu_ratio),
+            "diagnostic_action": cpu_diag_cmd,
         })
 
     # 5. 长任务阶段断点与远端监听超时裕度检查
@@ -280,6 +311,7 @@ def verify_guard_efficiency(
 
     # 6. 全 cgroup 峰值内存、swap 与 OOM/max 事件准入检查
     max_memory_bytes = float(max_memory_gib) * (1024.0 ** 3)
+    peak_memory_gib = m["memory_peak_bytes"] / (1024.0 ** 3)
     memory_scale_factor = (
         (float(full_memory_units) / float(gate_memory_units))
         if (gate_memory_units is not None and full_memory_units is not None)
@@ -291,14 +323,18 @@ def verify_guard_efficiency(
         if memory_scale_factor > 1.0
         else m["memory_peak_bytes"]
     )
+    projected_peak_memory_gib = projected_memory_peak_bytes / (1024.0 ** 3)
     if m["swap_peak_bytes"] > 0.0:
+        _add_diag(mem_diag_cmd)
         violations.append({
             "check": "cgroup_memory_and_swap_admission",
             "code": "swap_peak_nonzero",
             "message": f"检测到非零 swap 峰值 {m['swap_peak_bytes']:.0f} B（严禁使用 swap）",
             "swap_peak_bytes": m["swap_peak_bytes"],
+            "diagnostic_action": mem_diag_cmd,
         })
     if m["scope_max_events"] > 0 or m["scope_oom_events"] > 0 or m["parent_oom_events"] > 0:
+        _add_diag(mem_diag_cmd)
         violations.append({
             "check": "cgroup_memory_and_swap_admission",
             "code": "cgroup_oom_or_max_event",
@@ -309,36 +345,42 @@ def verify_guard_efficiency(
             "scope_max_events": m["scope_max_events"],
             "scope_oom_events": m["scope_oom_events"],
             "parent_oom_events": m["parent_oom_events"],
+            "diagnostic_action": mem_diag_cmd,
         })
     if m["memory_peak_bytes"] > max_memory_bytes:
+        _add_diag(mem_diag_cmd)
         violations.append({
             "check": "cgroup_memory_and_swap_admission",
             "code": "memory_peak_exceeded",
             "message": (
-                f"实测 cgroup 峰值内存 {m['memory_peak_bytes'] / (1024.0 ** 3):.2f} GiB "
+                f"实测 cgroup 峰值内存 {peak_memory_gib:.2f} GiB "
                 f"超过准入上限 {float(max_memory_gib):.2f} GiB"
             ),
             "memory_peak_bytes": m["memory_peak_bytes"],
             "max_memory_bytes": max_memory_bytes,
+            "diagnostic_action": mem_diag_cmd,
         })
     elif projected_memory_peak_bytes > max_memory_bytes:
+        _add_diag(mem_diag_cmd)
         violations.append({
             "check": "cgroup_memory_and_swap_admission",
             "code": "projected_memory_peak_exceeded",
             "message": (
-                f"外推全期 cgroup 峰值内存 {projected_memory_peak_bytes / (1024.0 ** 3):.2f} GiB "
+                f"外推全期 cgroup 峰值内存 {projected_peak_memory_gib:.2f} GiB "
                 f"({memory_scale_factor:.2f}×) 超过准入上限 {float(max_memory_gib):.2f} GiB"
             ),
             "memory_peak_bytes": m["memory_peak_bytes"],
             "projected_memory_peak_bytes": round(projected_memory_peak_bytes, 1),
             "memory_scale_factor": round(memory_scale_factor, 4),
             "max_memory_bytes": max_memory_bytes,
+            "diagnostic_action": mem_diag_cmd,
         })
 
     return {
         "passed": len(violations) == 0,
         "mode": mode,
         "violations": violations,
+        "recommended_diagnostics": recommended_diagnostics,
         "metrics": {
             **m,
             "requested_cores": requested_cores,
@@ -351,7 +393,9 @@ def verify_guard_efficiency(
             "required_watch_seconds": (
                 round(required_watch_s, 3) if required_watch_s is not None else None
             ),
+            "peak_memory_gib": round(peak_memory_gib, 4),
             "memory_scale_factor": round(memory_scale_factor, 4),
+            "projected_peak_memory_gib": round(projected_peak_memory_gib, 4),
             "projected_memory_peak_bytes": round(projected_memory_peak_bytes, 1),
             "max_memory_bytes": round(max_memory_bytes, 1),
             "min_safe_eps_1e8_rmb": min_safe_float64_eps(1e8),
@@ -386,6 +430,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--fixed-memory-bytes", type=float, default=0.0)
     parser.add_argument("--io-load-seconds", type=float, default=0.0)
     parser.add_argument("--max-serial-io-wall-ratio", type=float, default=0.35)
+    parser.add_argument("--runtime-kind", choices=("python_mixed", "pure_cpp"), default="python_mixed")
     return parser
 
 
@@ -416,6 +461,7 @@ def main(argv: list[str] | None = None) -> int:
         fixed_memory_bytes=args.fixed_memory_bytes,
         io_load_seconds=args.io_load_seconds,
         max_serial_io_wall_ratio=args.max_serial_io_wall_ratio,
+        runtime_kind=args.runtime_kind,
     )
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["passed"] else 2

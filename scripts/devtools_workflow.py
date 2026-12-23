@@ -22,6 +22,108 @@ MAP_LINE_RE = re.compile(
     r"^([0-9a-fA-F]+)-([0-9a-fA-F]+)\s+([rwxps-]{4})\s+([0-9a-fA-F]+)\s+\S+\s+\d+\s+(\S.*)$"
 )
 QUOTA_RE = re.compile(r"^\s*\S+\s+(\d+)M\s+(\d+)M\s+(\d+)M", re.MULTILINE)
+PYTHON_EXE_RE = re.compile(r"^python(?:3(?:\.\d+)?)?(?:\.exe)?$", re.IGNORECASE)
+_PYTHON_STRIP_FLAGS = frozenset({"-B", "-I", "-u", "-s", "-S", "-E", "-O", "-OO"})
+
+
+def split_python_launcher_prefix(target: list[str]) -> tuple[str | None, list[str]]:
+    """Strip leading Python executable and interpreter-only flags for memray/viztracer wrappers."""
+    if not target:
+        return None, target
+    base = re.split(r"[/\\]", target[0])[-1]
+    if not PYTHON_EXE_RE.match(base):
+        return None, target
+    idx = 1
+    while idx < len(target) and target[idx] in _PYTHON_STRIP_FLAGS:
+        idx += 1
+    rest = target[idx:]
+    if not rest:
+        return None, target
+    return target[0], rest
+
+
+def is_cmake_target(path: Path) -> Path | None:
+    """Return the CMake source directory if path points to a CMake project dir or CMakeLists.txt."""
+    if path.is_dir() and (path / "CMakeLists.txt").is_file():
+        return path
+    if path.is_file() and path.name == "CMakeLists.txt":
+        return path.parent
+    return None
+
+
+def _load_linux_sysroot_env(base_env: dict[str, str] | None = None) -> dict[str, str]:
+    env = dict(os.environ if base_env is None else base_env)
+    if not sys.platform.startswith("linux"):
+        return env
+    env_sh = Path.home() / "src" / "sirui-cpp-sysroot" / "env.sh"
+    if not env_sh.is_file():
+        return env
+    proc = subprocess.run(
+        ["bash", "-c", 'source "$1" >/dev/null 2>&1 && env -0', "_", str(env_sh)],
+        env=env,
+        capture_output=True,
+    )
+    if proc.returncode != 0:
+        return env
+    loaded = dict(env)
+    for item in proc.stdout.split(b"\0"):
+        if not item or b"=" not in item:
+            continue
+        raw_k, raw_v = item.split(b"=", 1)
+        loaded[raw_k.decode("utf-8", errors="surrogateescape")] = raw_v.decode(
+            "utf-8", errors="surrogateescape"
+        )
+    return loaded
+
+
+def build_cmake_sanitize_steps(
+    src_dir: Path,
+    build_dir: Path,
+    *,
+    tsan: bool = False,
+    extra_cmake_args: list[str] | None = None,
+    ctest_args: list[str] | None = None,
+    cmake_bin: str = "cmake",
+    ctest_bin: str = "ctest",
+    sysroot_env: dict[str, str] | None = None,
+) -> tuple[list[str], list[str], list[str]]:
+    extra = list(extra_cmake_args or [])
+    existing_keys = {
+        arg.split("=", 1)[0][2:]
+        for arg in extra
+        if arg.startswith("-D") and "=" in arg
+    }
+    sysroot_defs: list[str] = []
+    if sysroot_env:
+        for key in ("DORIS_ARROW_SDK", "SIRUI_ARROW_ROOT"):
+            val = sysroot_env.get(key)
+            if val and key not in existing_keys:
+                sysroot_defs.append(f"-D{key}={val}")
+        rpath = sysroot_env.get("SIRUI_CPP_BUILD_RPATH")
+        if rpath and "CMAKE_BUILD_RPATH" not in existing_keys:
+            sysroot_defs.append(f"-DCMAKE_BUILD_RPATH={rpath}")
+    preset = "tsan" if tsan else "asan"
+    configure_cmd = [
+        cmake_bin,
+        "-S",
+        str(src_dir),
+        "-B",
+        str(build_dir),
+        "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
+        f"-DSIRUI_BUILD_POLISH_SANITIZE={preset}",
+        "-DBUILD_TESTING=ON",
+        *sysroot_defs,
+        *extra,
+    ]
+    build_cmd = [cmake_bin, "--build", str(build_dir), "-j", "4"]
+    ctest_cmd = [
+        ctest_bin,
+        "--test-dir",
+        str(build_dir),
+        "--output-on-failure",
+        *list(ctest_args or []),
+    ]
+    return configure_cmd, build_cmd, ctest_cmd
 
 
 @dataclass(frozen=True)
@@ -285,6 +387,10 @@ def cmd_mem(args: argparse.Namespace) -> int:
     memray_bin = _tool_path("memray")
     if not memray_bin:
         raise FileNotFoundError("未找到 memray")
+    py_override, rest = split_python_launcher_prefix(target)
+    env = os.environ.copy()
+    if py_override:
+        env["SIRUI_MEMRAY_PYTHON"] = py_override
     out_dir = args.out_dir or Path(f"/tmp/{_default_user()}-diag-mem-{_ts_tag()}")
     out_dir.mkdir(parents=True, exist_ok=True)
     bin_path = out_dir / "mem.bin"
@@ -294,12 +400,14 @@ def cmd_mem(args: argparse.Namespace) -> int:
         run_cmd.append("--native")
     if args.follow_fork:
         run_cmd.append("--follow-fork")
-    run_cmd.extend(["-o", str(bin_path), *target])
-    rc = subprocess.run(run_cmd).returncode
+    run_cmd.extend(["-o", str(bin_path), *rest])
+    rc = subprocess.run(run_cmd, env=env).returncode
+    if rc != 0:
+        print(f"WARN: target exited with rc={rc}", file=sys.stderr)
     if bin_path.is_file():
         print("=== MEMRAY STATS ===")
-        subprocess.run([memray_bin, "stats", str(bin_path)])
-        subprocess.run([memray_bin, "flamegraph", "-f", "-o", str(html_path), str(bin_path)])
+        subprocess.run([memray_bin, "stats", str(bin_path)], env=env)
+        subprocess.run([memray_bin, "flamegraph", "-f", "-o", str(html_path), str(bin_path)], env=env)
         print(f"ARTIFACT_BIN={bin_path}")
         print(f"ARTIFACT_HTML={html_path}")
         print(f"CLEANUP=rm -rf {out_dir}")
@@ -313,13 +421,17 @@ def cmd_trace(args: argparse.Namespace) -> int:
     viz_bin = _tool_path("viztracer")
     if not viz_bin:
         raise FileNotFoundError("未找到 viztracer")
+    py_override, rest = split_python_launcher_prefix(target)
+    env = os.environ.copy()
+    if py_override:
+        env["SIRUI_VIZTRACER_PYTHON"] = py_override
     out_path = args.out or Path(f"/tmp/{_default_user()}-diag-trace-{_ts_tag()}.json")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     cmd = [viz_bin, "--min_duration", args.min_duration]
     if args.max_stack_depth > 0:
         cmd.extend(["--max_stack_depth", str(args.max_stack_depth)])
-    cmd.extend(["-o", str(out_path), "--", *target])
-    rc = subprocess.run(cmd).returncode
+    cmd.extend(["-o", str(out_path), "--", *rest])
+    rc = subprocess.run(cmd, env=env).returncode
     if out_path.is_file():
         data = json.loads(out_path.read_text(encoding="utf-8"))
         events = data.get("traceEvents", [])
@@ -367,8 +479,30 @@ def cmd_sanitize(args: argparse.Namespace) -> int:
     run_args = _strip_double_dash(args.run_args)
     out_dir = Path(f"/tmp/{_default_user()}-diag-san-{_ts_tag()}")
     out_dir.mkdir(parents=True, exist_ok=True)
-    out_bin = out_dir / "a.out"
     try:
+        cmake_dir = is_cmake_target(src)
+        if cmake_dir is not None:
+            env = _load_linux_sysroot_env()
+            cmake_bin = shutil.which("cmake", path=env.get("PATH")) or "cmake"
+            ctest_bin = shutil.which("ctest", path=env.get("PATH")) or "ctest"
+            configure_cmd, build_cmd, ctest_cmd = build_cmake_sanitize_steps(
+                cmake_dir,
+                out_dir / "build",
+                tsan=args.tsan,
+                extra_cmake_args=args.cmake_arg,
+                ctest_args=run_args,
+                cmake_bin=cmake_bin,
+                ctest_bin=ctest_bin,
+                sysroot_env=env,
+            )
+            if not args.tsan:
+                env.setdefault("ASAN_OPTIONS", "detect_leaks=0")
+            for step_cmd in (configure_cmd, build_cmd, ctest_cmd):
+                step_rc = subprocess.run(step_cmd, env=env).returncode
+                if step_rc != 0:
+                    return step_rc
+            return 0
+        out_bin = out_dir / "a.out"
         comp = build_sanitize_compile_cmd(src, out_bin, tsan=args.tsan, std=args.std)
         comp_rc = subprocess.run(comp).returncode
         if comp_rc != 0:
@@ -456,10 +590,11 @@ def main(argv: list[str] | None = None) -> int:
     p_tc.add_argument("--top", type=int, default=15)
     p_tc.add_argument("command", nargs=argparse.REMAINDER)
 
-    p_sn = sub.add_parser("sanitize", help="用预装 ASan+UBSan（或 TSan）检查单文件 C++")
+    p_sn = sub.add_parser("sanitize", help="用预装 ASan+UBSan（或 TSan）检查 CMake 工程目录或单文件 C++")
     p_sn.add_argument("--tsan", action="store_true")
     p_sn.add_argument("--std", default="c++20")
     p_sn.add_argument("--keep-bin", action="store_true")
+    p_sn.add_argument("--cmake-arg", action="append", default=[], help="透传给 CMake 配置的额外参数（可重复）")
     p_sn.add_argument("source", type=Path)
     p_sn.add_argument("run_args", nargs=argparse.REMAINDER)
 

@@ -41,5 +41,5 @@
 
 - **定位与验收**：C++ 迁移前或端到端差距超 3× 时，用 `chronon-aid record -o <out.bin> --svg <out.svg> -- <命令>` 录制混合栈与多进程树（默认 `--mode all --native --syscalls --subprocesses --merge`）；优化前后用 `chronon-aid diff <before.bin> <after.bin> --budget 8000` 配对核对热点占比变化。
 - **线上热诊断**：对 `run_guarded.py` 启动的卡顿/长尾任务，直接执行 `chronon-aid inspect --latest-guard --sample-secs 10`（依赖 `_guard_sentinel.py` 自动预加载同 UID 授权库 `libchronon_ptracer.so`），无需重启即可获取局部变量、C++ 栈与阻塞系统调用。
-- **C++ 编译标志**：构建 `.so` 或原生二进制时默认附加 `-O3 -g1`（非加载段 `.debug_line`，实测 `.text` 机器码与 `-O3` 逐字节一致且不占运行内存），以便在混合/原生栈中解析 C++ 源码行号与内联函数。
+- **C++ 编译标志**：`因子/algobench/cmake/SiruiBuildPolish.cmake` 已默认开启 `SIRUI_BUILD_POLISH_DEBUG_LINE=ON`（非 Debug 构建自动附 `-g1` 非加载段 `.debug_line`，实测 `.text` 机器码与 `-O3` 逐字节一致且不占运行内存），直接支持在混合/原生栈中解析 C++ 源码行号与内联函数；手工裸编 `.so` 时同样附 `-O3 -g1`。
 - **内核边界**：服务器 `perf_event_paranoid=4` 禁用 `--perf` 内核态采样；日常归因统一采用 `--mode all --syscalls` 加 `--native`。

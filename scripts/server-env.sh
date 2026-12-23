@@ -43,7 +43,8 @@ export SIRUI_MEM_QUOTA_GIB="${SIRUI_MEM_QUOTA_GIB:-120}"
 
 # Keep package caches separate from research scratch data.
 export PATH="${HOME}/.local/bin:${PATH}"
-if [[ "${SIRUI_USE_SCCACHE:-1}" != "0" && -x "${HOME}/.local/bin/sccache" ]]; then
+# sccache 仅在同一检出目录重复编译时命中（跨 /tmp/<user>-<task> 临时路径命中率为 0%），按需显式开启。
+if [[ "${SIRUI_USE_SCCACHE:-0}" == "1" && -x "${HOME}/.local/bin/sccache" ]]; then
   export CMAKE_CXX_COMPILER_LAUNCHER="${CMAKE_CXX_COMPILER_LAUNCHER:-${HOME}/.local/bin/sccache}"
   export CMAKE_C_COMPILER_LAUNCHER="${CMAKE_C_COMPILER_LAUNCHER:-${HOME}/.local/bin/sccache}"
 fi

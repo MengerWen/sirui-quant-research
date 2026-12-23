@@ -7,6 +7,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -18,6 +19,10 @@ if str(SCRIPT_DIR) not in sys.path:
 import check_report_artifacts  # noqa: E402
 
 RUFF_FATAL_SELECT = "E9,F63,F7,F82"
+CPP_SUFFIXES = frozenset({".cpp", ".hpp", ".cc", ".cxx", ".h", ".hh"})
+SCRIPT_ADDED_FORK_RE = re.compile(
+    r"""get_context\(\s*['"]fork['"]\s*\)|\b(?:mp|multiprocessing)\.Pool\("""
+)
 MAX_WARNINGS_SHOWN = 10
 BATCH_SIZE = 100
 
@@ -77,7 +82,7 @@ def check_staged_reports(repo_root: Path) -> list[str]:
     return errors
 
 
-def collect_staged_python_files(repo_root: Path) -> list[Path]:
+def collect_staged_source_files(repo_root: Path) -> tuple[list[Path], list[Path]]:
     raw = _git_bytes(
         repo_root,
         "diff",
@@ -86,16 +91,57 @@ def collect_staged_python_files(repo_root: Path) -> list[Path]:
         "--diff-filter=ACMR",
         "-z",
     )
-    files: list[Path] = []
+    py_files: list[Path] = []
+    cpp_files: list[Path] = []
     for item in raw.split(b"\0"):
         if not item:
             continue
         rel = item.decode("utf-8")
-        if rel.endswith(".py"):
-            path = repo_root / rel
-            if path.is_file():
-                files.append(path)
-    return files
+        path = repo_root / rel
+        if not path.is_file():
+            continue
+        if path.suffix == ".py":
+            py_files.append(path)
+        elif path.suffix.lower() in CPP_SUFFIXES:
+            cpp_files.append(path)
+    return py_files, cpp_files
+
+
+def collect_staged_python_files(repo_root: Path) -> list[Path]:
+    py_files, _cpp_files = collect_staged_source_files(repo_root)
+    return py_files
+
+
+def check_staged_added_fork_in_scripts(repo_root: Path) -> list[str]:
+    """仅拦截 scripts/ 非测试文件中本次暂存新增的 fork/Pool 调用，不干扰历史存量脚本。"""
+    raw = _git_bytes(repo_root, "diff", "--cached", "-U0", "--", "scripts/")
+    diff_text = raw.decode("utf-8", errors="replace")
+    errors: list[str] = []
+    current_rel = ""
+    skip_file = False
+    for line in diff_text.splitlines():
+        if line.startswith("+++ "):
+            target = line[4:].strip()
+            if target == "/dev/null":
+                current_rel = ""
+                skip_file = True
+                continue
+            current_rel = target[2:] if target.startswith("b/") else target
+            skip_file = (
+                not current_rel.endswith(".py")
+                or "/tests/" in current_rel.replace("\\", "/")
+            )
+            continue
+        if skip_file or not line.startswith("+"):
+            continue
+        added = line[1:]
+        if added.lstrip().startswith("#"):
+            continue
+        if SCRIPT_ADDED_FORK_RE.search(added):
+            errors.append(
+                f"[guardrails] {current_rel}: 禁止新增 fork 多进程上下文或裸 Pool（请改用 forkserver 或 spawn）：{added.strip()}"
+            )
+    return errors
 
 
 def _resolve_sgconfig(repo_root: Path) -> Path | None:
@@ -262,18 +308,24 @@ def main(argv: list[str] | None = None) -> int:
     errors: list[str] = []
     if use_staged:
         errors.extend(check_staged_reports(repo_root))
-        py_files: list[Path] | None = collect_staged_python_files(repo_root)
+        errors.extend(check_staged_added_fork_in_scripts(repo_root))
+        py_files, cpp_files = collect_staged_source_files(repo_root)
+        ag_files: list[Path] | None = [*py_files, *cpp_files]
     elif args.files:
-        py_files = [
+        resolved = [
             (p if p.is_absolute() else (Path.cwd() / p)).resolve()
             for p in args.files
-            if p.suffix == ".py" and (p if p.is_absolute() else (Path.cwd() / p)).is_file()
+            if (p if p.is_absolute() else (Path.cwd() / p)).is_file()
         ]
+        py_files = [p for p in resolved if p.suffix == ".py"]
+        cpp_files = [p for p in resolved if p.suffix.lower() in CPP_SUFFIXES]
+        ag_files = [*py_files, *cpp_files]
     else:
         py_files = None
+        ag_files = None
 
     ag_errors, ag_warnings = run_ast_grep(
-        repo_root, py_files, strict_tools=args.strict_tools
+        repo_root, ag_files, strict_tools=args.strict_tools
     )
     errors.extend(ag_errors)
     errors.extend(

@@ -6,9 +6,29 @@ snapshots:
       style: primary
       start: 29
       end: 64
+    - source: "'fork'"
+      style: secondary
+      start: 57
+      end: 63
+  "import multiprocessing\npool = multiprocessing.Pool(4)\n":
+    labels:
+    - source: multiprocessing.Pool(4)
+      style: primary
+      start: 30
+      end: 53
   "import multiprocessing as mp\nctx = mp.get_context(\"fork\")\n":
     labels:
     - source: mp.get_context("fork")
       style: primary
       start: 35
       end: 57
+    - source: "\"fork\""
+      style: secondary
+      start: 50
+      end: 56
+  "import multiprocessing as mp\npool = mp.Pool(processes=4)\n":
+    labels:
+    - source: mp.Pool(processes=4)
+      style: primary
+      start: 36
+      end: 56

@@ -8,6 +8,12 @@ valid:
     clf = Model(n_jobs=4)
   - |
     fit_model(num_threads=n_workers)
+  - |
+    params = {"num_threads": 4, "n_jobs": 1}
+  - |
+    parser.add_argument("--num-threads", type=int, default=4)
+  - |
+    os.environ["OMP_NUM_THREADS"] = "4"
 invalid:
   - |
     clf = Model(n_jobs=-1)
@@ -15,3 +21,13 @@ invalid:
     fit_model(num_threads=24)
   - |
     ProcessPoolExecutor(max_workers=32)
+  - |
+    params = {"num_threads": 24, "n_jobs": -1}
+  - |
+    env = {"OMP_NUM_THREADS": "24"}
+  - |
+    parser.add_argument("--num-threads", type=int, default=24)
+  - |
+    parser.add_argument("--max_workers", type=int, default=-1)
+  - |
+    os.environ["OMP_NUM_THREADS"] = "24"
