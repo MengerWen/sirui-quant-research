@@ -1085,37 +1085,92 @@ def _w4_fold_worker_run(task: Mapping[str, Any], *, direct_X: np.ndarray | None 
     }
 
 
+def _collect_active_dc_keys_for_side(
+    task_results_side: Sequence[Mapping[str, Any]],
+    bundle: Any,
+    base_valid: np.ndarray,
+    n_codes: int,
+) -> np.ndarray:
+    """收集该方向存在任意 base_valid 且 best_lcb > 0 候选入场行的 (day_idx, code_id) 打包键。"""
+    parts: list[np.ndarray] = []
+    day_arr = bundle.day_idx.astype(np.int64, copy=False)
+    cid_arr = bundle.code_id.astype(np.int64, copy=False)
+    for tr in task_results_side:
+        idx_te = tr["idx_test"]
+        lcb_map = tr.get("pred_entry_lcb_test") or {}
+        avail_hs = [h for h in WAVE4_HORIZONS if h in lcb_map]
+        if len(idx_te) == 0 or not avail_hs:
+            continue
+        lcb_mat = np.column_stack([np.asarray(lcb_map[h], dtype=np.float64) for h in avail_hs])
+        lcb_safe = np.where(np.isfinite(lcb_mat), lcb_mat, -np.inf)
+        best_lcb = np.max(lcb_safe, axis=1)
+        cand = idx_te[best_lcb > 0.0]
+        if len(cand) == 0:
+            continue
+        cand = cand[base_valid[cand]]
+        if len(cand) == 0:
+            continue
+        parts.append(day_arr[cand] * int(n_codes) + cid_arr[cand])
+    if not parts:
+        return np.empty(0, dtype=np.int64)
+    return np.unique(np.concatenate(parts))
+
+
 def _build_trajectory_index_for_side(
     task_results_side: Sequence[Mapping[str, Any]],
     bundle: Any,
+    *,
+    active_dc_keys: np.ndarray | None = None,
+    n_codes: int | None = None,
 ) -> dict[tuple[int, int], list[tuple[int, int, str, dict[str, float], float]]]:
     """按 (day_idx, code_id) 升序聚合该方向全部 Grid18/ConfirmedWakeup 因果预测轨迹。"""
+    if active_dc_keys is not None and len(active_dc_keys) == 0:
+        return {}
     traj: dict[tuple[int, int], list[tuple[int, int, str, dict[str, float], float]]] = {}
     day_arr = bundle.day_idx
     cid_arr = bundle.code_id
     dec_arr = bundle.decision_at_ns
+    nc = int(n_codes) if n_codes is not None else len(bundle.codes_vocab)
     for tr in task_results_side:
         idx_te = tr["idx_test"]
         cont_map = tr.get("pred_cont_mid_lcb_test") or {}
         haz_map = tr.get("pred_hazard_test") or {}
         if len(idx_te) == 0 or not cont_map:
             continue
+        if active_dc_keys is not None:
+            dc_te = day_arr[idx_te].astype(np.int64, copy=False) * nc + cid_arr[idx_te].astype(np.int64, copy=False)
+            keep_pos = np.flatnonzero(np.isin(dc_te, active_dc_keys, assume_unique=False))
+            if len(keep_pos) == 0:
+                continue
+        else:
+            keep_pos = np.arange(len(idx_te), dtype=np.int64)
         reg = str(tr["regime"])
         cont_hs = list(cont_map.keys())
         haz_hs = list(haz_map.keys())
-        haz_mat = np.column_stack([np.asarray(haz_map[h], dtype=np.float64) for h in haz_hs]) if haz_hs else None
-        cont_cols = {h: np.asarray(cont_map[h], dtype=np.float64) for h in cont_hs}
-        for pos in range(len(idx_te)):
-            ri = int(idx_te[pos])
-            key = (int(day_arr[ri]), int(cid_arr[ri]))
-            mu_d = {h: float(cont_cols[h][pos]) for h in cont_hs if math.isfinite(float(cont_cols[h][pos]))}
-            if haz_mat is not None:
-                row_h = haz_mat[pos]
-                fin_h = row_h[np.isfinite(row_h)]
-                h_max = float(np.max(fin_h)) if len(fin_h) else 0.0
-            else:
-                h_max = 0.0
-            traj.setdefault(key, []).append((ri, int(dec_arr[ri]), reg, mu_d, h_max))
+        cont_cols = {h: np.asarray(cont_map[h], dtype=np.float64)[keep_pos] for h in cont_hs}
+        if haz_hs:
+            haz_mat = np.column_stack([np.asarray(haz_map[h], dtype=np.float64)[keep_pos] for h in haz_hs])
+            has_fin = np.any(np.isfinite(haz_mat), axis=1)
+            h_max_arr = np.zeros(len(keep_pos), dtype=np.float64)
+            if np.any(has_fin):
+                h_max_arr[has_fin] = np.nanmax(haz_mat[has_fin], axis=1)
+        else:
+            h_max_arr = np.zeros(len(keep_pos), dtype=np.float64)
+        sub_ri_arr = idx_te[keep_pos]
+        sub_day = day_arr[sub_ri_arr].tolist()
+        sub_cid = cid_arr[sub_ri_arr].tolist()
+        sub_dec = dec_arr[sub_ri_arr].tolist()
+        sub_ri_l = sub_ri_arr.tolist()
+        h_max_l = h_max_arr.tolist()
+        cont_lists = {h: cont_cols[h].tolist() for h in cont_hs}
+        for i_k in range(len(sub_ri_l)):
+            key = (int(sub_day[i_k]), int(sub_cid[i_k]))
+            mu_d = {
+                h: v
+                for h in cont_hs
+                if math.isfinite(v := cont_lists[h][i_k])
+            }
+            traj.setdefault(key, []).append((int(sub_ri_l[i_k]), int(sub_dec[i_k]), reg, mu_d, float(h_max_l[i_k])))
     for v_list in traj.values():
         v_list.sort(key=lambda t: (t[1], t[0]))
     return traj
@@ -1376,9 +1431,14 @@ def _run_market_wave4_engine(
         total_ds_reused += int(fa.get("dataset_reused_count", 0))
         pkl_paths.append(Path(tr["pkl_path"]))
 
-    # 按买卖方向构建合并 Grid18 + ConfirmedWakeup 的因果轨迹索引并生成全量信号
-    traj_buy = _build_trajectory_index_for_side([r for r in task_results if r["side"] == "buy"], bundle)
-    traj_sell = _build_trajectory_index_for_side([r for r in task_results if r["side"] == "sell"], bundle)
+    # 按买卖方向预筛有候选入场行的 (day_idx, code_id) 再聚合 Grid18 + ConfirmedWakeup 因果轨迹
+    tr_buy = [r for r in task_results if r["side"] == "buy"]
+    tr_sell = [r for r in task_results if r["side"] == "sell"]
+    n_codes_m = len(bundle.codes_vocab)
+    active_buy_dc = _collect_active_dc_keys_for_side(tr_buy, bundle, base_valid, n_codes_m)
+    active_sell_dc = _collect_active_dc_keys_for_side(tr_sell, bundle, base_valid, n_codes_m)
+    traj_buy = _build_trajectory_index_for_side(tr_buy, bundle, active_dc_keys=active_buy_dc, n_codes=n_codes_m)
+    traj_sell = _build_trajectory_index_for_side(tr_sell, bundle, active_dc_keys=active_sell_dc, n_codes=n_codes_m)
 
     sigs_mkt: list[CandidateSignal] = []
     marg_caps_mkt: list[float] = []
@@ -1763,6 +1823,62 @@ def _run_real_panel_continuous_engine(
     }
 
 
+_DEADBAND_WORKER_CTX: dict[str, Any] = {}
+
+
+def _init_deadband_worker(ctx: dict[str, Any]) -> None:
+    global _DEADBAND_WORKER_CTX
+    _DEADBAND_WORKER_CTX = ctx
+
+
+def _eval_deadband_candidate(ctx: Mapping[str, Any], idx: int, db_f: float) -> tuple[int, dict[str, Any]]:
+    from research.t0_relay_ledger.portfolio_templates import CapitalStructureConfig
+
+    warmup_dates = ctx["warmup_dates"]
+    cfg = CapitalStructureConfig.dynamic_futures_etf_hedge(dynamic_hedge_min_deadband_rmb=float(db_f))
+    tpl = build_portfolio_template(
+        slice_name=str(ctx["s_name"]),
+        cash_regime=cfg.name,
+        as_of_date=warmup_dates[0],
+        weights=ctx["s_w"],
+        prev_close_prices=ctx["init_px"],
+        constituent_meta=ctx["code_meta"],
+        futures_marks=ctx["init_fut"],
+        capital_config=cfg,
+    )
+    ld = tpl.make_ledger()
+    res = ld.run_signal_stream(
+        trading_dates=warmup_dates,
+        signals=ctx["s_sigs"],
+        daily_close_marks=ctx["close_marks"],
+        daily_limit_ups=ctx["daily_lu"],
+        daily_limit_downs=ctx["daily_ld"],
+        daily_futures_marks=ctx["daily_fut_marks"],
+        daily_spot_index_marks=ctx["spot_idx_marks"],
+        initial_spot_index_marks=ctx["init_spot"],
+        intraday_futures_marks=ctx["intraday_fut_marks"],
+        target_ticket_rmb=None,
+        min_notional_mode="continuous_q_star",
+        strict_audit_each_day=True,
+        enable_w4_rmb_replacement=True,
+        w4_switch_hysteresis_rmb=float(ctx["switch_hysteresis_rmb"]),
+    )
+    sm = res["summary"]
+    return idx, {
+        "dynamic_hedge_min_deadband_rmb": float(db_f),
+        "pure_t0_net_bp": float(sm["pure_t0_net_bp"]),
+        "dynamic_hedge_trades_count": int(sm["dynamic_hedge_trades_count"]),
+        "dynamic_hedge_deadband_skips": int(sm["dynamic_hedge_deadband_skips"]),
+        "dynamic_hedge_fees_rmb": float(sm["dynamic_hedge_fees_rmb"]),
+        "max_conservation_err_rmb": float(sm["max_conservation_err_rmb"]),
+    }
+
+
+def _run_deadband_candidate_task(task: tuple[int, float]) -> tuple[int, dict[str, Any]]:
+    idx, db_f = task
+    return _eval_deadband_candidate(_DEADBAND_WORKER_CTX, idx, db_f)
+
+
 def _lock_arch4_deadband_on_warmup(
     *,
     warmup_dates: Sequence[str],
@@ -1777,6 +1893,7 @@ def _lock_arch4_deadband_on_warmup(
     intraday_fut_marks: Mapping[tuple[str, int], Mapping[str, float]] | None,
     switch_hysteresis_rmb: float,
     candidates_rmb: Sequence[float] = DEFAULT_DEADBAND_CANDIDATES_RMB,
+    max_workers: int = 1,
 ) -> dict[str, Any]:
     """在 117 日预热期（<= 2024-06-28, 0 OOF）按 pure_t0_net_bp 唯一锁定 ARCH4 动态对冲最小死区。"""
     s_name = "CSI1800" if "CSI1800" in slice_weights else next(iter(slice_weights))
@@ -1787,51 +1904,41 @@ def _lock_arch4_deadband_on_warmup(
     init_fut = dict(daily_fut_marks[warmup_dates[0]]) if (daily_fut_marks and warmup_dates[0] in daily_fut_marks) else {"IF": 3800.0, "IC": 5500.0, "IM": 5800.0}
     init_spot = dict(spot_idx_marks[warmup_dates[0]]) if (spot_idx_marks and warmup_dates[0] in spot_idx_marks) else None
 
+    ctx: dict[str, Any] = {
+        "warmup_dates": list(warmup_dates),
+        "s_name": s_name,
+        "s_w": s_w,
+        "s_sigs": s_sigs,
+        "init_px": init_px,
+        "code_meta": code_meta,
+        "init_fut": init_fut,
+        "close_marks": close_marks,
+        "daily_lu": daily_lu,
+        "daily_ld": daily_ld,
+        "daily_fut_marks": daily_fut_marks,
+        "spot_idx_marks": spot_idx_marks,
+        "init_spot": init_spot,
+        "intraday_fut_marks": intraday_fut_marks,
+        "switch_hysteresis_rmb": float(switch_hysteresis_rmb),
+    }
+    tasks = [(i, float(db)) for i, db in enumerate(candidates_rmb)]
+    if int(max_workers) > 1 and len(tasks) > 1:
+        eff_dw = min(4, max(1, int(max_workers)), len(tasks))
+        mp_ctx = get_safe_fold_mp_context()
+        with ProcessPoolExecutor(
+            max_workers=eff_dw,
+            mp_context=mp_ctx,
+            initializer=_init_deadband_worker,
+            initargs=(ctx,),
+        ) as ex:
+            results = list(ex.map(_run_deadband_candidate_task, tasks))
+    else:
+        results = [_eval_deadband_candidate(ctx, i, db_f) for i, db_f in tasks]
+
+    results.sort(key=lambda r: r[0])
     rows: list[dict[str, Any]] = []
     best_row: dict[str, Any] | None = None
-    from research.t0_relay_ledger.portfolio_templates import CapitalStructureConfig
-
-    for db in candidates_rmb:
-        db_f = float(db)
-        cfg = CapitalStructureConfig.dynamic_futures_etf_hedge(
-            dynamic_hedge_min_deadband_rmb=db_f,
-        )
-        tpl = build_portfolio_template(
-            slice_name=s_name,
-            cash_regime=cfg.name,
-            as_of_date=warmup_dates[0],
-            weights=s_w,
-            prev_close_prices=init_px,
-            constituent_meta=code_meta,
-            futures_marks=init_fut,
-            capital_config=cfg,
-        )
-        ld = tpl.make_ledger()
-        res = ld.run_signal_stream(
-            trading_dates=warmup_dates,
-            signals=s_sigs,
-            daily_close_marks=close_marks,
-            daily_limit_ups=daily_lu,
-            daily_limit_downs=daily_ld,
-            daily_futures_marks=daily_fut_marks,
-            daily_spot_index_marks=spot_idx_marks,
-            initial_spot_index_marks=init_spot,
-            intraday_futures_marks=intraday_fut_marks,
-            target_ticket_rmb=None,
-            min_notional_mode="continuous_q_star",
-            strict_audit_each_day=True,
-            enable_w4_rmb_replacement=True,
-            w4_switch_hysteresis_rmb=switch_hysteresis_rmb,
-        )
-        sm = res["summary"]
-        row = {
-            "dynamic_hedge_min_deadband_rmb": db_f,
-            "pure_t0_net_bp": float(sm["pure_t0_net_bp"]),
-            "dynamic_hedge_trades_count": int(sm["dynamic_hedge_trades_count"]),
-            "dynamic_hedge_deadband_skips": int(sm["dynamic_hedge_deadband_skips"]),
-            "dynamic_hedge_fees_rmb": float(sm["dynamic_hedge_fees_rmb"]),
-            "max_conservation_err_rmb": float(sm["max_conservation_err_rmb"]),
-        }
+    for _i, row in results:
         rows.append(row)
         if best_row is None or (
             row["pure_t0_net_bp"] > best_row["pure_t0_net_bp"] + 1e-12
@@ -2819,6 +2926,7 @@ def execute_wave4_stage(
             curve_b_objective="pure_t0_net_bp",
             enable_w4_rmb_replacement=True,
             w4_switch_hysteresis_rmb=locked_stop_cfg.switch_hysteresis_rmb,
+            max_workers=min(12, eff_w * eff_tpw),
         )
         deadband_lock = _lock_arch4_deadband_on_warmup(
             warmup_dates=warmup_all,
@@ -2832,6 +2940,7 @@ def execute_wave4_stage(
             spot_idx_marks=spot_idx_marks,
             intraday_fut_marks=fut_bundle["intraday_futures_marks"],
             switch_hysteresis_rmb=locked_stop_cfg.switch_hysteresis_rmb,
+            max_workers=min(4, eff_w * eff_tpw),
         )
         curves["git_revision"] = git_revision
         curves["database_queries"] = 0

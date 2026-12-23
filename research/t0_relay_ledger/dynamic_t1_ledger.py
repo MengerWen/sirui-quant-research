@@ -934,8 +934,9 @@ class DynamicT1RelayLedger:
             else {}
         )
 
-        # 现金、两融信用、费用与三桶 MTM 账户
-        self.free_cash_rmb = max(0.0, float(initial_free_cash_rmb))
+        # 现金、两融信用、费用与三桶 MTM 账户（106-bit Neumaier 补偿累加防 5e7~1e8 尺度 ULP 累积漂移）
+        self._free_cash_hi_rmb: float = max(0.0, float(initial_free_cash_rmb))
+        self._free_cash_lo_rmb: float = 0.0
         self.initial_free_cash_rmb = self.free_cash_rmb
         self.margin_borrowed_principal_rmb = 0.0
         self._capitalized_interest_in_margin_rmb = 0.0
@@ -1139,6 +1140,29 @@ class DynamicT1RelayLedger:
     def total_equity_net_rmb(self) -> float:
         return self.initial_equity_rmb + self.cum_gross_mtm_pnl_rmb - self.cum_fees_rmb - self.cum_margin_interest_rmb
 
+    @property
+    def free_cash_rmb(self) -> float:
+        return self._free_cash_hi_rmb + self._free_cash_lo_rmb
+
+    @free_cash_rmb.setter
+    def free_cash_rmb(self, value: float) -> None:
+        self._free_cash_hi_rmb = float(value)
+        self._free_cash_lo_rmb = 0.0
+
+    def _add_free_cash(self, delta: float) -> None:
+        d = float(delta)
+        if d == 0.0:
+            return
+        hi = self._free_cash_hi_rmb
+        s = hi + d
+        if abs(hi) >= abs(d):
+            lo = self._free_cash_lo_rmb + ((hi - s) + d)
+        else:
+            lo = self._free_cash_lo_rmb + ((d - s) + hi)
+        s2 = s + lo
+        self._free_cash_lo_rmb = (s - s2) + lo
+        self._free_cash_hi_rmb = s2
+
     def _debit_cash_or_margin(
         self,
         amount_rmb: float,
@@ -1162,13 +1186,13 @@ class DynamicT1RelayLedger:
                 )
             if not allow_uncapped_margin and rem > self.available_margin_credit_rmb:
                 rem = self.available_margin_credit_rmb
-            self.free_cash_rmb -= cash_part
+            self._add_free_cash(-cash_part)
             self.margin_borrowed_principal_rmb += rem
             self.total_margin_drawn_rmb += rem
             if self.margin_borrowed_principal_rmb > self.peak_margin_borrowed_rmb:
                 self.peak_margin_borrowed_rmb = self.margin_borrowed_principal_rmb
             return cash_part, rem
-        self.free_cash_rmb -= cash_part
+        self._add_free_cash(-cash_part)
         return cash_part, 0.0
 
     def _credit_cash_and_repay_margin(self, amount_rmb: float) -> tuple[float, float]:
@@ -1187,7 +1211,7 @@ class DynamicT1RelayLedger:
             self.total_margin_repaid_rmb += repay
         cash_part = amt - repay
         if cash_part > 0.0:
-            self.free_cash_rmb += cash_part
+            self._add_free_cash(cash_part)
         return repay, cash_part
 
     def current_stock_t0_net_beta_notional_rmb(self) -> float:
@@ -1291,7 +1315,7 @@ class DynamicT1RelayLedger:
             ):
                 continue
             pull = min(leg.reserve_deficit_rmb, self.free_cash_rmb)
-            self.free_cash_rmb -= pull
+            self._add_free_cash(-pull)
             self.reserved_buyback_cash_rmb += pull
             leg.reserved_cash_rmb += pull
             leg.reserve_deficit_rmb -= pull
@@ -1312,7 +1336,9 @@ class DynamicT1RelayLedger:
 
     def _conservation_lhs_rhs(self) -> tuple[float, float, float]:
         lhs = math.fsum((
-            self.free_cash_rmb - self.margin_borrowed_principal_rmb,
+            self._free_cash_hi_rmb,
+            self._free_cash_lo_rmb,
+            -self.margin_borrowed_principal_rmb,
             self.pending_buy_frozen_cash_rmb,
             self.reserved_buyback_cash_rmb,
             self.underweight_recovery_cash_rmb,
@@ -1325,6 +1351,22 @@ class DynamicT1RelayLedger:
         ))
         rhs = self.initial_equity_rmb + self.cum_gross_mtm_pnl_rmb
         return lhs, rhs, abs(lhs - rhs)
+
+    def _resync_pending_buy_frozen_cash(self) -> None:
+        exact = math.fsum(
+            max(0.0, o.frozen_cash_rmb - o.consumed_cash_rmb)
+            for o in self._pending_buy_orders.values()
+        )
+        if abs(self.pending_buy_frozen_cash_rmb - exact) < self.conservation_tol_rmb:
+            self.pending_buy_frozen_cash_rmb = exact
+
+    def _resync_reserved_buyback_cash_if_empty(self) -> None:
+        if (
+            not self._pending_sell_entry_orders
+            and not any(leg.side == "sell" and not leg.closed for leg in self._open_legs.values())
+            and abs(self.reserved_buyback_cash_rmb) < self.conservation_tol_rmb
+        ):
+            self.reserved_buyback_cash_rmb = 0.0
 
     def _assert_invariants(self, ts_abs_ns: int) -> LedgerSnapshot:
         lhs, rhs, err = self._conservation_lhs_rhs()
@@ -1361,7 +1403,7 @@ class DynamicT1RelayLedger:
             if -_EPS_CASH < _bval < 0.0:
                 setattr(self, _bucket_attr, 0.0)
                 if self.free_cash_rmb >= -_bval:
-                    self.free_cash_rmb += _bval
+                    self._add_free_cash(_bval)
 
         self.event_count += 1
         self._last_ts_abs_ns = max(self._last_ts_abs_ns, int(ts_abs_ns))
@@ -2227,6 +2269,7 @@ class DynamicT1RelayLedger:
                 total_outlay = order.frozen_cash_rmb
             order.consumed_cash_rmb = total_outlay
             self.pending_buy_frozen_cash_rmb -= total_outlay
+            self._resync_pending_buy_frozen_cash()
             self.cum_fees_rmb += float(ev.fee_rmb)
             self.cum_stock_fees_rmb += float(ev.fee_rmb)
 
@@ -2289,6 +2332,7 @@ class DynamicT1RelayLedger:
         order.acked = True
         refund = max(0.0, order.frozen_cash_rmb - order.consumed_cash_rmb)
         self.pending_buy_frozen_cash_rmb -= refund
+        self._resync_pending_buy_frozen_cash()
         self._credit_cash_and_repay_margin(refund)
 
         unfilled = order.qty - order.filled_shares
@@ -2778,12 +2822,12 @@ class DynamicT1RelayLedger:
             self.underweight_recovery_cash_by_code.pop(c, None)
             if new_frozen > 0.0:
                 self.underweight_recovery_cash_rmb -= new_frozen
-                self.free_cash_rmb += new_frozen
+                self._add_free_cash(new_frozen)
 
         rem_outlay = outlay - used_frozen
         if rem_outlay > 0.0:
             free_pulled = min(rem_outlay, self.free_cash_rmb)
-            self.free_cash_rmb -= free_pulled
+            self._add_free_cash(-free_pulled)
             eps = rem_outlay - free_pulled
             if eps > 1e-6:
                 raise CashDeficitError(f"欠配回补资金不足: rem_outlay={rem_outlay:.6f}, free={self.free_cash_rmb:.6f}")
@@ -2885,7 +2929,7 @@ class DynamicT1RelayLedger:
                     free_pulled = 0.0
                     if leg.sell_first_mode == SELL_FIRST_MODE_STRICT:
                         free_pulled = min(rem_outlay, self.free_cash_rmb)
-                        self.free_cash_rmb -= free_pulled
+                        self._add_free_cash(-free_pulled)
                     unpaid_eps = rem_outlay - free_pulled
                     if unpaid_eps > 1e-6:
                         raise CashDeficitError(
@@ -2985,8 +3029,10 @@ class DynamicT1RelayLedger:
                     )
                     self.underweight_recovery_cash_rmb += rem_res
                 if order.last_fill_px > 0.0 and self.base_underweight_shares.get(c, 0) > 0:
+                    self._resync_reserved_buyback_cash_if_empty()
                     self.recover_underweight_shares(c, order.last_fill_px, int(t_ack_ns), use_free_cash=False)
                     return 0.0
+                self._resync_reserved_buyback_cash_if_empty()
                 self._assert_invariants(int(t_ack_ns))
                 return 0.0
 
@@ -3001,6 +3047,7 @@ class DynamicT1RelayLedger:
                     self.sell_first_surplus_released_rmb += released_surplus
                     self._last_relay_release_ack_ns = max(self._last_relay_release_ack_ns, int(t_ack_ns))
 
+        self._resync_reserved_buyback_cash_if_empty()
         self._assert_invariants(int(t_ack_ns))
         return released_surplus
 
@@ -3154,7 +3201,7 @@ class DynamicT1RelayLedger:
         # 日终自动用残留自由现金冲抵两融借款本金（确保当日平仓回款归还后精确 0 过夜息）
         if self.free_cash_rmb > 0.0 and self.margin_borrowed_principal_rmb > 0.0:
             offset_amt = min(self.free_cash_rmb, self.margin_borrowed_principal_rmb)
-            self.free_cash_rmb -= offset_amt
+            self._add_free_cash(-offset_amt)
             self.margin_borrowed_principal_rmb -= offset_amt
             if self.margin_borrowed_principal_rmb < _EPS_CASH:
                 self.margin_borrowed_principal_rmb = 0.0
@@ -3259,7 +3306,7 @@ class DynamicT1RelayLedger:
                     need = new_target - leg.reserved_cash_rmb
                     pull = min(need, self.free_cash_rmb)
                     if pull > 0.0:
-                        self.free_cash_rmb -= pull
+                        self._add_free_cash(-pull)
                         self.reserved_buyback_cash_rmb += pull
                         leg.reserved_cash_rmb += pull
                         reserve_topup_rmb += pull

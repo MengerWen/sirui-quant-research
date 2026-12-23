@@ -17,6 +17,7 @@
 """
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from hashlib import sha256
 import json
@@ -1398,6 +1399,173 @@ def _assert_warmup_only(dates_sorted: Sequence[str], signals: Sequence[Candidate
 # P10-2 预热期两条物理诊断拐点曲线扫描器 (<= 2024-06-28, 0 OOF)
 # =============================================================================
 
+_CURVE_WORKER_CTX: dict[str, Any] = {}
+
+
+def _init_warmup_curve_worker(ctx: dict[str, Any]) -> None:
+    global _CURVE_WORKER_CTX
+    _CURVE_WORKER_CTX = ctx
+
+
+def _eval_warmup_curve_point(
+    ctx: Mapping[str, Any],
+    slice_idx: int,
+    s_name: str,
+    curve_kind: str,
+    grid_idx: int,
+    param_val: float,
+) -> tuple[int, str, int, dict[str, Any], float, float, float]:
+    dates_sorted = ctx["dates_sorted"]
+    universe = ctx["universe"]
+    s_weights = ctx["slice_weights"][s_name]
+    slice_signals = ctx["signals_by_slice"][s_name]
+    init_px = ctx["init_px"]
+    init_fut_marks = ctx["init_fut_marks"]
+    init_spot_idx = ctx["init_spot_idx"]
+    initial_equity_rmb = float(ctx["initial_equity_rmb"])
+
+    if curve_kind == "A":
+        f_val = float(param_val)
+        cfg = CapitalStructureConfig.futures_substitution(
+            f_val,
+            margin_rate=float(ctx["margin_rate"]),
+            var_buffer_ratio=float(ctx["var_buffer_ratio"]),
+        )
+        tpl = build_portfolio_template(
+            slice_name=s_name,
+            cash_regime=cfg.name,
+            as_of_date=dates_sorted[0],
+            weights=s_weights,
+            prev_close_prices=init_px,
+            constituent_meta=universe,
+            initial_equity_rmb=initial_equity_rmb,
+            futures_marks=init_fut_marks,
+            exact_zero_cash_diagnostic=(f_val == 0.0),
+            capital_config=cfg,
+        )
+        ledger = tpl.make_ledger(
+            ack_lag_ns=int(ctx["ack_lag_ns"]),
+            send_lag_ns=int(ctx["send_lag_ns"]),
+        )
+        res = ledger.run_signal_stream(
+            trading_dates=dates_sorted,
+            signals=slice_signals,
+            daily_close_marks=ctx["daily_close_marks"],
+            daily_limit_ups=ctx["daily_limit_ups"],
+            daily_limit_downs=ctx["daily_limit_downs"],
+            daily_futures_marks=ctx["daily_futures_marks"],
+            daily_spot_index_marks=ctx["daily_spot_index_marks"],
+            initial_spot_index_marks=init_spot_idx,
+            target_ticket_rmb=ctx["target_ticket_rmb"],
+            min_notional_mode=str(ctx["min_notional_mode"]),
+            strict_audit_each_day=True,
+            enable_w4_rmb_replacement=bool(ctx["enable_w4_rmb_replacement"]),
+            w4_switch_hysteresis_rmb=float(ctx["w4_switch_hysteresis_rmb"]),
+        )
+        sm = res["summary"]
+        cons_err = float(sm["max_conservation_err_rmb"])
+        four_col_err = max(
+            float(sm["four_column_reconciliation_err_rmb"]),
+            float(sm["account_total_four_col_reconciliation_err_rmb"]),
+        )
+        pure_bp = float(sm["pure_t0_net_bp"])
+        pt = {
+            "f_fut": f_val,
+            "spot_ratio": float(cfg.spot_ratio),
+            "initial_free_cash_rmb": float(tpl.free_cash_rmb),
+            "initial_futures_im_rmb": float(tpl.futures_initial_margin_rmb),
+            "initial_futures_var_rmb": float(tpl.futures_variation_cash_rmb),
+            "sell_first_mode": sm["sell_first_mode"],
+            "pure_t0_net_pnl_rmb": float(sm["pure_t0_net_pnl_rmb"]),
+            "pure_t0_net_bp": pure_bp,
+            "futures_overlay_basis_pnl_rmb": float(sm["futures_overlay_basis_pnl_rmb"]),
+            "futures_overlay_basis_bp": float(sm["futures_overlay_basis_bp"]),
+            "sellable_inventory_insufficiency_rate": float(sm["sellable_inventory_insufficiency_rate"]),
+            "sellable_inventory_binding_rate": float(sm["sellable_inventory_binding_rate"]),
+            "filled_entries": int(sm["filled_entries"]),
+            "daily_turnover_multiple": float(sm["daily_turnover_multiple"]),
+            "max_conservation_err_rmb": cons_err,
+            "four_column_reconciliation_err_rmb": float(sm["four_column_reconciliation_err_rmb"]),
+        }
+        return slice_idx, "A", grid_idx, pt, pure_bp, cons_err, four_col_err
+
+    c_val = float(param_val)
+    cfg_b = CapitalStructureConfig.margin_intraday_credit(
+        c_val,
+        spot_ratio=float(ctx["curve_b_spot_ratio"]),
+        overnight_borrow_apr=float(ctx["overnight_borrow_apr"]),
+    )
+    tpl_b = build_portfolio_template(
+        slice_name=s_name,
+        cash_regime=cfg_b.name,
+        as_of_date=dates_sorted[0],
+        weights=s_weights,
+        prev_close_prices=init_px,
+        constituent_meta=universe,
+        initial_equity_rmb=initial_equity_rmb,
+        futures_marks=init_fut_marks,
+        capital_config=cfg_b,
+    )
+    ledger_b = tpl_b.make_ledger(
+        ack_lag_ns=int(ctx["ack_lag_ns"]),
+        send_lag_ns=int(ctx["send_lag_ns"]),
+    )
+    res_b = ledger_b.run_signal_stream(
+        trading_dates=dates_sorted,
+        signals=slice_signals,
+        daily_close_marks=ctx["daily_close_marks"],
+        daily_limit_ups=ctx["daily_limit_ups"],
+        daily_limit_downs=ctx["daily_limit_downs"],
+        daily_futures_marks=ctx["daily_futures_marks"],
+        daily_spot_index_marks=ctx["daily_spot_index_marks"],
+        initial_spot_index_marks=init_spot_idx,
+        target_ticket_rmb=ctx["target_ticket_rmb"],
+        min_notional_mode=str(ctx["min_notional_mode"]),
+        strict_audit_each_day=True,
+        enable_w4_rmb_replacement=bool(ctx["enable_w4_rmb_replacement"]),
+        w4_switch_hysteresis_rmb=float(ctx["w4_switch_hysteresis_rmb"]),
+    )
+    sm_b = res_b["summary"]
+    cons_err = float(sm_b["max_conservation_err_rmb"])
+    four_col_err = max(
+        float(sm_b["four_column_reconciliation_err_rmb"]),
+        float(sm_b["account_total_four_col_reconciliation_err_rmb"]),
+    )
+    net_after_int_bp = (
+        float(sm_b["pure_t0_net_pnl_rmb"]) - float(sm_b["cum_margin_interest_rmb"])
+    ) / initial_equity_rmb * 1e4
+    obj_b = (
+        float(sm_b["pure_t0_net_bp"])
+        if str(ctx["curve_b_objective"]) == "pure_t0_net_bp"
+        else net_after_int_bp
+    )
+    pt_b = {
+        "intraday_margin_credit_rmb": c_val,
+        "spot_ratio": float(cfg_b.spot_ratio),
+        "daily_turnover_multiple": float(sm_b["daily_turnover_multiple"]),
+        "filled_entries": int(sm_b["filled_entries"]),
+        "margin_funded_buys_count": int(sm_b["margin_funded_buys_count"]),
+        "peak_margin_borrowed_rmb": float(sm_b["peak_margin_borrowed_rmb"]),
+        "peak_overnight_margin_borrowed_rmb": float(sm_b["peak_overnight_margin_borrowed_rmb"]),
+        "overnight_margin_carry_events": int(sm_b["overnight_margin_carry_events"]),
+        "pure_t0_net_pnl_rmb": float(sm_b["pure_t0_net_pnl_rmb"]),
+        "pure_t0_net_bp": float(sm_b["pure_t0_net_bp"]),
+        "cum_margin_interest_rmb": float(sm_b["cum_margin_interest_rmb"]),
+        "f5_interest_drag_bp": float(sm_b["cum_margin_interest_bp"]),
+        "net_after_interest_bp": net_after_int_bp,
+        "max_conservation_err_rmb": cons_err,
+        "four_column_reconciliation_err_rmb": float(sm_b["four_column_reconciliation_err_rmb"]),
+    }
+    return slice_idx, "B", grid_idx, pt_b, obj_b, cons_err, four_col_err
+
+
+def _run_warmup_curve_point_task(
+    task: tuple[int, str, str, int, float],
+) -> tuple[int, str, int, dict[str, Any], float, float, float]:
+    slice_idx, s_name, curve_kind, grid_idx, param_val = task
+    return _eval_warmup_curve_point(_CURVE_WORKER_CTX, slice_idx, s_name, curve_kind, grid_idx, param_val)
+
+
 def scan_warmup_capital_curves(
     *,
     dates: Sequence[str],
@@ -1427,6 +1595,7 @@ def scan_warmup_capital_curves(
     curve_b_objective: str = "net_after_interest_bp",
     enable_w4_rmb_replacement: bool = False,
     w4_switch_hysteresis_rmb: float = 50.0,
+    max_workers: int = 1,
 ) -> dict[str, Any]:
     """严格锁死 <= 2024-06-28 的两条预热期物理诊断拐点曲线扫描器（零人工干预确定性锁拐点）。"""
     dates_sorted = [validate_iso_date(str(d)) for d in dates]
@@ -1453,82 +1622,85 @@ def scan_warmup_capital_curves(
         init_spot_idx.update(daily_spot_index_marks[dates_sorted[0]])
     init_px = {str(c): float(info["init_px"]) for c, info in universe.items()}
 
+    signals_by_slice: dict[str, list[CandidateSignal]] = {}
+    tasks: list[tuple[int, str, str, int, float]] = []
+    for s_idx, s_name in enumerate(slices):
+        s_codes = set(slice_weights[s_name].keys())
+        signals_by_slice[s_name] = [sig for sig in signals if sig.code in s_codes]
+        for g_idx, f_fut in enumerate(f_fut_grid):
+            tasks.append((s_idx, s_name, "A", g_idx, float(f_fut)))
+        for g_idx, cred in enumerate(credit_grid_rmb):
+            tasks.append((s_idx, s_name, "B", g_idx, float(cred)))
+
+    shared_ctx: dict[str, Any] = {
+        "dates_sorted": dates_sorted,
+        "universe": universe,
+        "slice_weights": {s_name: slice_weights[s_name] for s_name in slices},
+        "signals_by_slice": signals_by_slice,
+        "daily_close_marks": daily_close_marks,
+        "daily_limit_ups": daily_limit_ups,
+        "daily_limit_downs": daily_limit_downs,
+        "daily_futures_marks": daily_futures_marks,
+        "daily_spot_index_marks": daily_spot_index_marks,
+        "init_fut_marks": init_fut_marks,
+        "init_spot_idx": init_spot_idx,
+        "init_px": init_px,
+        "margin_rate": float(margin_rate),
+        "var_buffer_ratio": float(var_buffer_ratio),
+        "curve_b_spot_ratio": float(curve_b_spot_ratio),
+        "overnight_borrow_apr": float(overnight_borrow_apr),
+        "ack_lag_ns": int(ack_lag_ns),
+        "send_lag_ns": int(send_lag_ns),
+        "target_ticket_rmb": target_ticket_rmb,
+        "min_notional_mode": str(min_notional_mode),
+        "initial_equity_rmb": float(initial_equity_rmb),
+        "curve_b_objective": str(curve_b_objective),
+        "enable_w4_rmb_replacement": bool(enable_w4_rmb_replacement),
+        "w4_switch_hysteresis_rmb": float(w4_switch_hysteresis_rmb),
+    }
+
+    if int(max_workers) > 1 and len(tasks) > 1:
+        from scripts._mp_safety import safe_mp_context
+
+        eff_w = min(12, max(1, int(max_workers)), len(tasks))
+        mp_ctx = safe_mp_context("forkserver")
+        with ProcessPoolExecutor(
+            max_workers=eff_w,
+            mp_context=mp_ctx,
+            initializer=_init_warmup_curve_worker,
+            initargs=(shared_ctx,),
+        ) as ex:
+            results = list(ex.map(_run_warmup_curve_point_task, tasks))
+    else:
+        results = [
+            _eval_warmup_curve_point(shared_ctx, s_idx, s_name, ck, g_idx, pv)
+            for s_idx, s_name, ck, g_idx, pv in tasks
+        ]
+
+    results.sort(key=lambda r: (r[0], r[1], r[2]))
+    pts_a_map: dict[str, list[dict[str, Any]]] = {s: [] for s in slices}
+    objs_a_map: dict[str, list[float]] = {s: [] for s in slices}
+    pts_b_map: dict[str, list[dict[str, Any]]] = {s: [] for s in slices}
+    objs_b_map: dict[str, list[float]] = {s: [] for s in slices}
+    max_cons_err = 0.0
+    max_four_col_err = 0.0
+    for s_idx, ck, _g_idx, pt, obj_v, cons_err, four_col_err in results:
+        s_name = slices[s_idx]
+        max_cons_err = max(max_cons_err, cons_err)
+        max_four_col_err = max(max_four_col_err, four_col_err)
+        if ck == "A":
+            pts_a_map[s_name].append(pt)
+            objs_a_map[s_name].append(obj_v)
+        else:
+            pts_b_map[s_name].append(pt)
+            objs_b_map[s_name].append(obj_v)
+
     curve_a_by_slice: dict[str, Any] = {}
     curve_b_by_slice: dict[str, Any] = {}
     locked_knees: dict[str, dict[str, Any]] = {}
-    max_cons_err = 0.0
-    max_four_col_err = 0.0
-
     for s_name in slices:
-        s_weights = slice_weights[s_name]
-        s_codes = set(s_weights.keys())
-        slice_signals = [sig for sig in signals if sig.code in s_codes]
-
-        # 曲线 A：期指等敞口替代比 f_fut in [0.00, 0.10, 0.20, 0.30, 0.40]
-        pts_a: list[dict[str, Any]] = []
-        objs_a: list[float] = []
-        for f_fut in f_fut_grid:
-            f_val = float(f_fut)
-            cfg_a = CapitalStructureConfig.futures_substitution(
-                f_val,
-                margin_rate=margin_rate,
-                var_buffer_ratio=var_buffer_ratio,
-            )
-            tpl_a = build_portfolio_template(
-                slice_name=s_name,
-                cash_regime=cfg_a.name,
-                as_of_date=dates_sorted[0],
-                weights=s_weights,
-                prev_close_prices=init_px,
-                constituent_meta=universe,
-                initial_equity_rmb=initial_equity_rmb,
-                futures_marks=init_fut_marks,
-                exact_zero_cash_diagnostic=(f_val == 0.0),
-                capital_config=cfg_a,
-            )
-            ledger_a = tpl_a.make_ledger(ack_lag_ns=ack_lag_ns, send_lag_ns=send_lag_ns)
-            res_a = ledger_a.run_signal_stream(
-                trading_dates=dates_sorted,
-                signals=slice_signals,
-                daily_close_marks=daily_close_marks,
-                daily_limit_ups=daily_limit_ups,
-                daily_limit_downs=daily_limit_downs,
-                daily_futures_marks=daily_futures_marks,
-                daily_spot_index_marks=daily_spot_index_marks,
-                initial_spot_index_marks=init_spot_idx,
-                target_ticket_rmb=target_ticket_rmb,
-                min_notional_mode=min_notional_mode,
-                strict_audit_each_day=True,
-                enable_w4_rmb_replacement=enable_w4_rmb_replacement,
-                w4_switch_hysteresis_rmb=w4_switch_hysteresis_rmb,
-            )
-            sm_a = res_a["summary"]
-            max_cons_err = max(max_cons_err, float(sm_a["max_conservation_err_rmb"]))
-            max_four_col_err = max(
-                max_four_col_err,
-                float(sm_a["four_column_reconciliation_err_rmb"]),
-                float(sm_a["account_total_four_col_reconciliation_err_rmb"]),
-            )
-            pure_bp = float(sm_a["pure_t0_net_bp"])
-            objs_a.append(pure_bp)
-            pts_a.append({
-                "f_fut": f_val,
-                "spot_ratio": float(cfg_a.spot_ratio),
-                "initial_free_cash_rmb": float(tpl_a.free_cash_rmb),
-                "initial_futures_im_rmb": float(tpl_a.futures_initial_margin_rmb),
-                "initial_futures_var_rmb": float(tpl_a.futures_variation_cash_rmb),
-                "sell_first_mode": sm_a["sell_first_mode"],
-                "pure_t0_net_pnl_rmb": float(sm_a["pure_t0_net_pnl_rmb"]),
-                "pure_t0_net_bp": pure_bp,
-                "futures_overlay_basis_pnl_rmb": float(sm_a["futures_overlay_basis_pnl_rmb"]),
-                "futures_overlay_basis_bp": float(sm_a["futures_overlay_basis_bp"]),
-                "sellable_inventory_insufficiency_rate": float(sm_a["sellable_inventory_insufficiency_rate"]),
-                "sellable_inventory_binding_rate": float(sm_a["sellable_inventory_binding_rate"]),
-                "filled_entries": int(sm_a["filled_entries"]),
-                "daily_turnover_multiple": float(sm_a["daily_turnover_multiple"]),
-                "max_conservation_err_rmb": float(sm_a["max_conservation_err_rmb"]),
-                "four_column_reconciliation_err_rmb": float(sm_a["four_column_reconciliation_err_rmb"]),
-            })
+        pts_a = pts_a_map[s_name]
+        objs_a = objs_a_map[s_name]
         knee_a = _select_deterministic_knee([float(x) for x in f_fut_grid], objs_a, saturation_frac=saturation_frac)
         pt_a_star = pts_a[knee_a["knee_index"]]
         curve_a_by_slice[s_name] = {
@@ -1541,75 +1713,8 @@ def scan_warmup_capital_curves(
             "sellable_inventory_insufficiency_rate_at_star": float(pt_a_star["sellable_inventory_insufficiency_rate"]),
         }
 
-        # 曲线 B：两融日内信用额度 [0, 15M, 30M, 50M]（95%-100% 现货，日内 0 息，仅 F5 隔夜计息）
-        pts_b: list[dict[str, Any]] = []
-        objs_b: list[float] = []
-        for cred in credit_grid_rmb:
-            c_val = float(cred)
-            cfg_b = CapitalStructureConfig.margin_intraday_credit(
-                c_val,
-                spot_ratio=float(curve_b_spot_ratio),
-                overnight_borrow_apr=overnight_borrow_apr,
-            )
-            tpl_b = build_portfolio_template(
-                slice_name=s_name,
-                cash_regime=cfg_b.name,
-                as_of_date=dates_sorted[0],
-                weights=s_weights,
-                prev_close_prices=init_px,
-                constituent_meta=universe,
-                initial_equity_rmb=initial_equity_rmb,
-                futures_marks=init_fut_marks,
-                capital_config=cfg_b,
-            )
-            ledger_b = tpl_b.make_ledger(ack_lag_ns=ack_lag_ns, send_lag_ns=send_lag_ns)
-            res_b = ledger_b.run_signal_stream(
-                trading_dates=dates_sorted,
-                signals=slice_signals,
-                daily_close_marks=daily_close_marks,
-                daily_limit_ups=daily_limit_ups,
-                daily_limit_downs=daily_limit_downs,
-                daily_futures_marks=daily_futures_marks,
-                daily_spot_index_marks=daily_spot_index_marks,
-                initial_spot_index_marks=init_spot_idx,
-                target_ticket_rmb=target_ticket_rmb,
-                min_notional_mode=min_notional_mode,
-                strict_audit_each_day=True,
-                enable_w4_rmb_replacement=enable_w4_rmb_replacement,
-                w4_switch_hysteresis_rmb=w4_switch_hysteresis_rmb,
-            )
-            sm_b = res_b["summary"]
-            max_cons_err = max(max_cons_err, float(sm_b["max_conservation_err_rmb"]))
-            max_four_col_err = max(
-                max_four_col_err,
-                float(sm_b["four_column_reconciliation_err_rmb"]),
-                float(sm_b["account_total_four_col_reconciliation_err_rmb"]),
-            )
-            net_after_int_bp = (
-                float(sm_b["pure_t0_net_pnl_rmb"]) - float(sm_b["cum_margin_interest_rmb"])
-            ) / float(initial_equity_rmb) * 1e4
-            objs_b.append(
-                float(sm_b["pure_t0_net_bp"])
-                if str(curve_b_objective) == "pure_t0_net_bp"
-                else net_after_int_bp
-            )
-            pts_b.append({
-                "intraday_margin_credit_rmb": c_val,
-                "spot_ratio": float(cfg_b.spot_ratio),
-                "daily_turnover_multiple": float(sm_b["daily_turnover_multiple"]),
-                "filled_entries": int(sm_b["filled_entries"]),
-                "margin_funded_buys_count": int(sm_b["margin_funded_buys_count"]),
-                "peak_margin_borrowed_rmb": float(sm_b["peak_margin_borrowed_rmb"]),
-                "peak_overnight_margin_borrowed_rmb": float(sm_b["peak_overnight_margin_borrowed_rmb"]),
-                "overnight_margin_carry_events": int(sm_b["overnight_margin_carry_events"]),
-                "pure_t0_net_pnl_rmb": float(sm_b["pure_t0_net_pnl_rmb"]),
-                "pure_t0_net_bp": float(sm_b["pure_t0_net_bp"]),
-                "cum_margin_interest_rmb": float(sm_b["cum_margin_interest_rmb"]),
-                "f5_interest_drag_bp": float(sm_b["cum_margin_interest_bp"]),
-                "net_after_interest_bp": net_after_int_bp,
-                "max_conservation_err_rmb": float(sm_b["max_conservation_err_rmb"]),
-                "four_column_reconciliation_err_rmb": float(sm_b["four_column_reconciliation_err_rmb"]),
-            })
+        pts_b = pts_b_map[s_name]
+        objs_b = objs_b_map[s_name]
         knee_b = _select_deterministic_knee([float(x) for x in credit_grid_rmb], objs_b, saturation_frac=saturation_frac)
         pt_b_star = pts_b[knee_b["knee_index"]]
         curve_b_by_slice[s_name] = {

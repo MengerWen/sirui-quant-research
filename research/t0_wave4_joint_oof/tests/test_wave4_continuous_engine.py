@@ -1348,3 +1348,109 @@ def test_g5_mock_step4b_full_pipeline_offline(tmp_path: Path) -> None:
             stage="step4-b-joint-oof", inputs_dir=stage_in, out_dir=stage_out,
             authorize_step4b_exam=True, watch_max_hours=6.0,
         )
+
+
+def test_pending_buy_frozen_cash_zero_drift_high_volume() -> None:
+    """高频并发买先冻结/成交/确认循环（含小数股价）后，pending_buy_frozen_cash_rmb 必须精确归零且无 CashDeficitError。"""
+    t0 = 9 * 3600 * 1_000_000_000 + 35 * 60 * 1_000_000_000
+    codes = ("000001", "000002", "000003", "000004")
+    prices = (13.37, 27.83, 41.19, 17.61)
+    ld = DynamicT1RelayLedger(
+        current_date="2024-06-27",
+        initial_equity_rmb=150_000_000.0,
+        initial_free_cash_rmb=50_000_000.0,
+        initial_settled_shares={c: 1_000_000 for c in codes},
+        initial_marks={c: p for c, p in zip(codes, prices)},
+        limit_up_prices={c: round(p * 1.10, 2) for c, p in zip(codes, prices)},
+        limit_down_prices={c: round(p * 0.90, 2) for c, p in zip(codes, prices)},
+        code_boards={c: "00" for c in codes},
+    )
+    for batch in range(650):
+        batch_orders: list[tuple[str, str, str, float, float, int]] = []
+        ts = t0 + batch * 1_000_000
+        for idx, (c, px) in enumerate(zip(codes, prices)):
+            k = batch * len(codes) + idx
+            lim = round(px * 1.02, 2)
+            oid = f"bf_{k}"
+            lid = f"lg_{k}"
+            ok, rsn = ld.submit_buy_first_entry(
+                order_id=oid, leg_id=lid, code=c, qty=300,
+                order_limit_px=lim, t_decision_ns=ts, t_order_send_ns=ts, ref_px=px,
+            )
+            assert ok, rsn
+            fill_px = round(px + (0.01 if k % 3 == 0 else -0.01), 2)
+            batch_orders.append((oid, lid, c, px, fill_px, k))
+        assert ld.pending_buy_frozen_cash_rmb > 0.0
+        for oid, lid, c, _px, fill_px, _k in batch_orders:
+            ld.on_buy_first_entry_fill(
+                FillEvent(
+                    order_id=oid, leg_role="buy_first_entry", code=c, side="buy",
+                    t_order_send_ns=ts, t_fill_exch_ns=ts + 100_000, t_ack_ns=ts + 200_000,
+                    filled_shares=300, fill_px=fill_px, fee_rmb=300.0 * fill_px * ld.buy_fee_rate,
+                )
+            )
+        for oid, _lid, _c, _px, _fill_px, _k in batch_orders:
+            ld.on_buy_first_entry_ack(oid, ts + 200_000)
+        assert ld.pending_buy_frozen_cash_rmb == 0.0
+        for _oid, lid, c, px, fill_px, k in batch_orders:
+            ex_oid = f"bx_{k}"
+            ok_x, rsn_x = ld.submit_buy_first_exit(
+                order_id=ex_oid, leg_id=lid, qty=300, t_order_send_ns=ts + 300_000, ref_px=fill_px,
+            )
+            assert ok_x, rsn_x
+            ld.on_buy_first_exit_fill(
+                FillEvent(
+                    order_id=ex_oid, leg_role="buy_first_exit", code=c, side="sell",
+                    t_order_send_ns=ts + 300_000, t_fill_exch_ns=ts + 400_000, t_ack_ns=ts + 500_000,
+                    filled_shares=300, fill_px=px, fee_rmb=300.0 * px * ld.sell_fee_rate,
+                )
+            )
+            ld.on_buy_first_exit_ack(ex_oid, ts + 500_000)
+    assert ld.pending_buy_frozen_cash_rmb == 0.0
+    assert ld.max_conservation_err_rmb < EQUITY_CONSERVATION_TOL_RMB
+
+
+def test_scan_warmup_capital_curves_parallel_parity() -> None:
+    """scan_warmup_capital_curves(max_workers=2) 与 max_workers=1 产出逐点一致。"""
+    from research.t0_relay_ledger.dynamic_t1_ledger import CandidateSignal
+    from research.t0_relay_ledger.portfolio_templates import scan_warmup_capital_curves
+
+    dates = ("2024-06-24", "2024-06-25")
+    codes = ("000001", "600000")
+    meta = {
+        "000001": {"market": "XSHE", "board": "00", "init_px": 10.0, "beta_20d_mkt": 1.0, "native_pool": "csi300"},
+        "600000": {"market": "XSHG", "board": "60", "init_px": 8.0, "beta_20d_mkt": 1.0, "native_pool": "csi300"},
+    }
+    sw = {"CSI300": {"000001": 0.5, "600000": 0.5}, "CSI1800": {"000001": 0.5, "600000": 0.5}}
+    cm = {d: {"000001": 10.0, "600000": 8.0} for d in dates}
+    lu = {d: {"000001": 11.0, "600000": 8.8} for d in dates}
+    ld = {d: {"000001": 9.0, "600000": 7.2} for d in dates}
+    fm = {d: {"IF": 3800.0, "IC": 5500.0, "IM": 5800.0} for d in dates}
+    t0 = 10 * 3600 * 1_000_000_000
+    sigs = [
+        CandidateSignal(
+            date="2024-06-24", decision_at_ns=t0, info_available_at_ns=t0 - 1_000_000_000,
+            exit_at_ns=t0 + 900_000_000_000, horizon_tag="15m", code="000001", market="XSHE",
+            board="00", pool_slice="CSI300", regime_source="grid18", side="buy",
+            resid_edge_bp=20.0, resid_edge_lcb_bp=18.0, beta_h=1.0, beta_20d_mkt=1.0,
+            mkt_drift_bp=0.0, mkt_drift_lcb_bp=0.0, mkt_drift_ucb_bp=0.0,
+            gross_edge_lcb_bp=18.0, exec_mode="ioc_sweep", cost_est_bp=8.0, cost_ucb_bp=8.0,
+            net_edge_lcb_bp=10.0, prior_20d_3m_turnover_med_rmb=2_000_000.0,
+            pre_opp_l2_depth_rmb=300_000.0, suggested_order_rmb=30_000.0,
+            ref_price=10.0, entry_exec_px=10.0, exit_exec_px=10.04, exit_ref_price=10.04,
+        )
+    ]
+    kw: dict[str, Any] = {
+        "dates": dates, "universe": meta, "slice_weights": sw, "signals": sigs,
+        "daily_close_marks": cm, "daily_limit_ups": lu, "daily_limit_downs": ld,
+        "daily_futures_marks": fm, "daily_spot_index_marks": fm,
+        "slices": ("CSI300", "CSI1800"),
+        "target_ticket_rmb": None, "min_notional_mode": "continuous_q_star",
+        "curve_b_objective": "pure_t0_net_bp", "enable_w4_rmb_replacement": True,
+    }
+    r1 = scan_warmup_capital_curves(**kw, max_workers=1)
+    r2 = scan_warmup_capital_curves(**kw, max_workers=2)
+    assert r1["locked_oof_knees_by_slice"] == r2["locked_oof_knees_by_slice"]
+    assert r1["curve_a_futures_substitution"] == r2["curve_a_futures_substitution"]
+    assert r1["curve_b_margin_intraday_credit"] == r2["curve_b_margin_intraday_credit"]
+    assert r2["max_conservation_err_rmb"] < EQUITY_CONSERVATION_TOL_RMB

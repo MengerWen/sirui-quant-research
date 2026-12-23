@@ -264,6 +264,9 @@ def calibrate_phi_by_signal_tercile(
     }
 
 
+_MAP_CONSTITUENT_FN: Any = None
+
+
 def extract_book_impact_curve(
     book_model: Any,
     *,
@@ -276,21 +279,36 @@ def extract_book_impact_curve(
     slice_name: str | None = None,
 ) -> tuple[np.ndarray, np.ndarray] | None:
     """从冻结 BookSliceImpactModel 提取单调冲击曲线 (q_rmb_xs, impact_bp_ys) 供 q* 向量化枚举。"""
-    if book_model is None:
+    global _MAP_CONSTITUENT_FN
+    if book_model is None or side not in ("buy", "sell"):
         return None
-    from research.t0_relay_ledger.portfolio_templates import map_constituent_to_book_group
+    if _MAP_CONSTITUENT_FN is None:
+        from research.t0_relay_ledger.portfolio_templates import map_constituent_to_book_group
 
-    g_key = map_constituent_to_book_group(market, board, native_pool, slice_name=slice_name)
+        _MAP_CONSTITUENT_FN = map_constituent_to_book_group
+
+    g_key = _MAP_CONSTITUENT_FN(market, board, native_pool, slice_name=slice_name)
     g_entry = book_model._data.get(g_key)
-    if g_entry is None or side not in ("buy", "sell"):
+    if g_entry is None:
         return None
     pos = int(np.searchsorted(book_model.cutoffs_ns, int(clock_ns), side="left"))
     pos = min(max(pos, 0), len(book_model.cutoffs_ns) - 1)
-    hs_bp = float(g_entry["half_spread_bp"][pos])
+    cache = getattr(book_model, "_w4_curve_cache", None)
+    if cache is None:
+        cache = {}
+        setattr(book_model, "_w4_curve_cache", cache)
+    ck = (g_key, side, pos)
+    cached = cache.get(ck)
+    if cached is None:
+        hs_bp = float(g_entry["half_spread_bp"][pos])
+        xs = np.concatenate(([0.0], book_model.q_yuan))
+        raw_ys = np.concatenate(([hs_bp], g_entry[side][pos]))
+        cached = (xs, raw_ys, hs_bp)
+        cache[ck] = cached
+    xs, raw_ys, hs_bp = cached
     tick_floor_bp = 0.5 * TICK_SIZE_RMB / max(float(ref_price), TICK_SIZE_RMB) * 1e4
     base_floor = max(hs_bp, tick_floor_bp)
-    xs = np.concatenate(([0.0], book_model.q_yuan))
-    ys = np.concatenate(([base_floor], np.maximum(base_floor, g_entry[side][pos])))
+    ys = np.maximum(base_floor, raw_ys)
     return xs, ys
 
 
