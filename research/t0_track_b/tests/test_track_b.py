@@ -42,8 +42,10 @@ from research.t0_track_b.dual_market_eval_v2 import (
     _fit_predict_fold_models_fast,
     _fit_predict_hazard_lock,
     _fit_predict_ridge_plus_tree,
+    _monthly_fold_pava_calibrate_stream,
     _online_pava_calibrate_stream,
     _online_pava_calibrate_stream_reference,
+    _precompute_exact_med_sd_by_fold,
     compute_fast_clean_residuals,
     compute_fast_stock_ex_ante_vol_bp,
 )
@@ -645,3 +647,95 @@ def test_fast_orthogonal_factor_batch_matches_frozen_factor_factory_exact() -> N
                 "buy_besm", "sell_besm",
             ):
                 assert abs(float(ff["by_horizon"][h][k]) - float(rf["by_horizon"][h][k])) < 1e-12
+
+
+def test_precompute_exact_med_sd_by_fold_matches_reference_exact() -> None:
+    """严格断言 32 位保序月桶中位数 + 平移双精度方差预计算在含 NaN/-0.0/重复值/跨折排除行下与 np.nanmedian+np.std 逐位等价。"""
+    rng = np.random.default_rng(202612)
+    n_days, rows_per_day = 40, 90
+    n = n_days * rows_per_day
+    day_idx = np.repeat(np.arange(n_days, dtype=np.int16), rows_per_day)
+    base_valid = np.ones(n, dtype=bool)
+    base_valid[::29] = False
+    mat_day = day_idx.astype(np.int32).copy()
+    mat_day[::17] = np.minimum(day_idx[::17] + 6, n_days + 1)
+
+    X = rng.normal(12.5, 4.2, size=(n, 6)).astype(np.float32)
+    X[::11, 1] = np.nan
+    X[:, 2] = np.nan  # 全 NaN 列边界
+    X[::5, 3] = 0.0
+    X[::13, 3] = -0.0
+    X[:, 4] = 3.25  # 常量列边界
+    X[::7, 5] = -100.5  # 负重复值边界
+
+    fold_fds = [12, 20, 28, 36]
+    buckets: list[np.ndarray] = []
+    prev_fd = -1
+    for fd in fold_fds:
+        bm = (day_idx < fd) & base_valid if prev_fd < 0 else (day_idx >= prev_fd) & (day_idx < fd) & base_valid
+        buckets.append(np.flatnonzero(bm))
+        prev_fd = fd
+    excl_by_fold = [np.flatnonzero((day_idx < fd) & base_valid & (mat_day >= fd)) for fd in fold_fds]
+
+    med_fast, sd_fast = _precompute_exact_med_sd_by_fold(X, buckets, excl_by_fold, n_workers=4)
+    for kf, fd in enumerate(fold_fds):
+        tr_idx = np.flatnonzero((day_idx < fd) & base_valid & (mat_day < fd))
+        X_tr = X[tr_idx]
+        med_ref = np.nanmedian(X_tr, axis=0)
+        med_ref = np.where(np.isfinite(med_ref), med_ref, 0.0).astype(np.float64)
+        Xt = np.where(np.isfinite(X_tr), X_tr, med_ref).astype(np.float64)
+        sd_ref = np.std(Xt, axis=0)
+        sd_ref = np.where(sd_ref > 1e-8, sd_ref, 1.0)
+        assert np.max(np.abs(med_fast[kf] - med_ref)) < 1e-12
+        assert np.max(np.abs(sd_fast[kf] - sd_ref)) < 1e-11
+
+
+def test_monthly_fold_pava_zero_leak_and_cross_fold_f5_truncation() -> None:
+    """验证按月折分 grid/wakeup 因果 PAVA：首月透传、零未来月泄漏、严格截断跨折未成熟 F5 样本与双体制隔离。"""
+    rng = np.random.default_rng(8888)
+    n_days, rows_per_day = 50, 60
+    n = n_days * rows_per_day
+    day_idx = np.repeat(np.arange(n_days, dtype=np.int16), rows_per_day)
+    # day 0..9 为预热期 (oof_mask=False)，day 10..49 拆成 4 个 OOF 月 (ym=0,1,2,3)
+    oof_mask = day_idx >= 10
+    row_ym_id = np.where(oof_mask, (day_idx - 10) // 10, -1).astype(np.int16)
+    month_pairs = [(0, 10), (1, 20), (2, 30), (3, 40)]
+    is_grid = (np.arange(n) % 4) != 0
+    mat_day = day_idx.astype(np.int32).copy()
+    # 构造一批在 ym=0 (day 18) 建仓但到 day 25 (>= fd=20) 才成熟的跨折 F5 样本
+    cross_f5 = (day_idx == 18) & is_grid
+    mat_day[cross_f5] = 25
+
+    raw_score = rng.normal(0.0, 1.0, size=n)
+    raw_score[~oof_mask] = 0.0
+    y_std = 0.4 * raw_score + rng.normal(0.0, 0.8, size=n)
+
+    cal_base = _monthly_fold_pava_calibrate_stream(
+        day_idx=day_idx, row_ym_id=row_ym_id, month_first_day_pairs=month_pairs,
+        maturity_day_idx=mat_day, is_grid=is_grid,
+        raw_score=raw_score, y_std=y_std, oof_mask=oof_mask,
+    )
+    # 1. 首月 (ym=0) 历史不足 min_history，原样透传 raw_score（不被预热期 0.0 坍缩）
+    m0 = row_ym_id == 0
+    assert np.array_equal(cal_base[m0], raw_score[m0])
+
+    # 2. 投毒跨折未成熟 F5 样本与未来月 (ym>=1) 的 y_std，断言 ym=1 校准结果精确零变化！
+    y_poison = y_std.copy()
+    y_poison[cross_f5] = 1e6
+    y_poison[row_ym_id >= 1] = -1e6
+    cal_poison = _monthly_fold_pava_calibrate_stream(
+        day_idx=day_idx, row_ym_id=row_ym_id, month_first_day_pairs=month_pairs,
+        maturity_day_idx=mat_day, is_grid=is_grid,
+        raw_score=raw_score, y_std=y_poison, oof_mask=oof_mask,
+    )
+    assert np.max(np.abs(cal_poison[row_ym_id == 1] - cal_base[row_ym_id == 1])) == 0.0
+
+    # 3. 投毒 wakeup 体制历史 y_std，断言 grid 体制校准结果精确零变化（双体制严格隔离）
+    y_wake_poison = y_std.copy()
+    y_wake_poison[~is_grid] = 1e5
+    cal_wp = _monthly_fold_pava_calibrate_stream(
+        day_idx=day_idx, row_ym_id=row_ym_id, month_first_day_pairs=month_pairs,
+        maturity_day_idx=mat_day, is_grid=is_grid,
+        raw_score=raw_score, y_std=y_wake_poison, oof_mask=oof_mask,
+    )
+    assert np.max(np.abs(cal_wp[is_grid] - cal_base[is_grid])) == 0.0

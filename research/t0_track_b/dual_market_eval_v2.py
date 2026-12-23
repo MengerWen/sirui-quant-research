@@ -134,7 +134,7 @@ EXPECTED_V2_WAVE_SPEC_SHA256 = "89dd32f37ef3ce0f15505067f18adf17671be6c3b582fa44
 EXPECTED_BOOK_SHA256 = "de830979fc4de7cbc0f0aca21ed5be1f1572a8b37e95f26b6cc93056e6540682"
 
 TRACK_B_SYMMETRIC_GATING: dict[str, Any] = {
-    "calibration": "separate_grid_wakeup_causal_online_pava",
+    "calibration": "separate_grid_wakeup_causal_monthly_fold_pava",
     "model_family": "ridge_plus_shallow_hgb_residual",
     "require_positive_edge": True,
     "min_net_edge_bp": 0.0,
@@ -1301,6 +1301,208 @@ def _fit_hazard_from_standardized(
     return np.clip(iso.predict(raw_te), 0.0, 1.0), cond_loss
 
 
+_SIGN_MASK_U32 = np.uint32(0x80000000)
+_ALL_ONES_U32 = np.uint32(0xFFFFFFFF)
+
+
+def _float32_to_sortable_uint32(x: np.ndarray) -> np.ndarray:
+    xc = np.ascontiguousarray(x + np.float32(0.0), dtype=np.float32)
+    u = xc.view(np.uint32)
+    mask = np.where((u & _SIGN_MASK_U32) != 0, _ALL_ONES_U32, _SIGN_MASK_U32)
+    return u ^ mask
+
+
+def _sortable_uint32_to_float32(s: np.ndarray) -> np.ndarray:
+    sc = np.ascontiguousarray(s, dtype=np.uint32)
+    mask = np.where((sc & _SIGN_MASK_U32) != 0, _SIGN_MASK_U32, _ALL_ONES_U32)
+    return (sc ^ mask).view(np.float32)
+
+
+def _exact_f32_kth_from_sorted_minus_excl(
+    sorted_buckets: Sequence[np.ndarray],
+    excl_sorted: np.ndarray,
+    ks: Sequence[int],
+) -> np.ndarray:
+    """在已排序 float32 月块集合（扣除少量跨折未成熟排除行 excl_sorted）上经 32 位保序二分求 0-ULP 精确序统计量。"""
+    non_empty = [b for b in sorted_buckets if len(b) > 0]
+    n_k = len(ks)
+    ks_arr = np.asarray(ks, dtype=np.int64)
+    min_f = min(np.float32(b[0]) for b in non_empty)
+    max_f = max(np.float32(b[-1]) for b in non_empty)
+    if min_f == max_f:
+        return np.full(n_k, min_f, dtype=np.float32)
+    min_u = _float32_to_sortable_uint32(np.array([min_f], dtype=np.float32))[0]
+    max_u = _float32_to_sortable_uint32(np.array([max_f], dtype=np.float32))[0]
+    lo_u = np.full(n_k, min_u, dtype=np.uint32)
+    hi_u = np.full(n_k, max_u, dtype=np.uint32)
+    has_excl = len(excl_sorted) > 0
+    for _ in range(32):
+        active = lo_u < hi_u
+        if not np.any(active):
+            break
+        act_idx = np.flatnonzero(active)
+        mid_u = lo_u[act_idx] + ((hi_u[act_idx] - lo_u[act_idx]) >> np.uint32(1))
+        mid_f = _sortable_uint32_to_float32(mid_u)
+        cnt = np.zeros(len(act_idx), dtype=np.int64)
+        for b in non_empty:
+            cnt += np.searchsorted(b, mid_f, side="right")
+        if has_excl:
+            cnt -= np.searchsorted(excl_sorted, mid_f, side="right")
+        go_left = cnt > ks_arr[act_idx]
+        hi_u[act_idx[go_left]] = mid_u[go_left]
+        lo_u[act_idx[~go_left]] = mid_u[~go_left] + np.uint32(1)
+    return _sortable_uint32_to_float32(lo_u) + np.float32(0.0)
+
+
+def _precompute_exact_med_sd_by_fold(
+    X_mat: np.ndarray,
+    bucket_indices: Sequence[np.ndarray],
+    excl_indices_by_fold: Sequence[np.ndarray],
+    *,
+    n_workers: int = 8,
+) -> tuple[np.ndarray, np.ndarray]:
+    """一次按月桶排序 + 平移双精度方差预计算全部月折的精确 (med, sd)（0-ULP 匹配 np.median，atol<1e-12 匹配 np.std，零常驻内存）。"""
+    n_folds = len(bucket_indices)
+    p = X_mat.shape[1]
+    med_all = np.zeros((n_folds, p), dtype=np.float64)
+    sd_all = np.ones((n_folds, p), dtype=np.float64)
+    if n_folds == 0 or p == 0:
+        return med_all, sd_all
+
+    def _solve_one_col(j: int) -> tuple[int, np.ndarray, np.ndarray]:
+        col_f32 = np.ascontiguousarray(X_mat[:, j], dtype=np.float32)
+        s_buckets: list[np.ndarray] = []
+        b_n_tot = np.zeros(n_folds, dtype=np.int64)
+        b_n_fin = np.zeros(n_folds, dtype=np.int64)
+        b_sum_d = np.zeros(n_folds, dtype=np.float64)
+        b_sum_d2 = np.zeros(n_folds, dtype=np.float64)
+
+        shift_c = 0.0
+        shift_set = False
+        for b_i, b_idx in enumerate(bucket_indices):
+            b_n_tot[b_i] = len(b_idx)
+            if len(b_idx) == 0:
+                s_buckets.append(np.empty(0, dtype=np.float32))
+                continue
+            vals = col_f32[b_idx]
+            fin = np.isfinite(vals)
+            v_fin = vals[fin] + np.float32(0.0) if not fin.all() else (vals + np.float32(0.0))
+            if len(v_fin) == 0:
+                s_buckets.append(np.empty(0, dtype=np.float32))
+                continue
+            sv = np.sort(v_fin)
+            s_buckets.append(sv)
+            b_n_fin[b_i] = len(sv)
+            if not shift_set:
+                shift_c = float(sv[len(sv) // 2])
+                shift_set = True
+            d64 = sv.astype(np.float64) - shift_c
+            b_sum_d[b_i] = float(np.sum(d64))
+            b_sum_d2[b_i] = float(np.dot(d64, d64))
+
+        cum_tot = np.cumsum(b_n_tot)
+        cum_fin = np.cumsum(b_n_fin)
+        cum_d = np.cumsum(b_sum_d)
+        cum_d2 = np.cumsum(b_sum_d2)
+
+        med_col = np.zeros(n_folds, dtype=np.float64)
+        sd_col = np.ones(n_folds, dtype=np.float64)
+        for k_f in range(n_folds):
+            e_idx = excl_indices_by_fold[k_f]
+            if len(e_idx) > 0:
+                ev = col_f32[e_idx]
+                efin = np.isfinite(ev)
+                ev_fin = np.sort(ev[efin] + np.float32(0.0)) if efin.any() else np.empty(0, dtype=np.float32)
+                e_tot = len(e_idx)
+            else:
+                ev_fin = np.empty(0, dtype=np.float32)
+                e_tot = 0
+
+            n_tot = int(cum_tot[k_f]) - e_tot
+            n_fin = int(cum_fin[k_f]) - len(ev_fin)
+            if n_tot <= 0 or n_fin <= 0:
+                med_col[k_f] = 0.0
+                sd_col[k_f] = 1.0
+                continue
+
+            if n_fin % 2 == 1:
+                mv_f32 = _exact_f32_kth_from_sorted_minus_excl(s_buckets[:k_f + 1], ev_fin, [n_fin // 2])[0]
+                m_val = float(mv_f32)
+            else:
+                pair = _exact_f32_kth_from_sorted_minus_excl(s_buckets[:k_f + 1], ev_fin, [n_fin // 2 - 1, n_fin // 2])
+                # 严格匹配 float(np.median(float32_array)) 的 float32 偶数均值舍入
+                m_val = float((pair[0] + pair[1]) * np.float32(0.5))
+
+            if len(ev_fin) > 0:
+                ed = ev_fin.astype(np.float64) - shift_c
+                s_d = float(cum_d[k_f]) - float(np.sum(ed))
+                s_d2 = float(cum_d2[k_f]) - float(np.dot(ed, ed))
+            else:
+                s_d = float(cum_d[k_f])
+                s_d2 = float(cum_d2[k_f])
+
+            n_nan = n_tot - n_fin
+            md = m_val - shift_c
+            tot_d = s_d + float(n_nan) * md
+            tot_d2 = s_d2 + float(n_nan) * (md * md)
+            mean_d = tot_d / float(n_tot)
+            var = max(0.0, tot_d2 / float(n_tot) - mean_d * mean_d)
+            s_val = math.sqrt(var)
+            med_col[k_f] = m_val
+            sd_col[k_f] = s_val if s_val > 1e-8 else 1.0
+
+        return j, med_col, sd_col
+
+    eff_w = max(1, min(int(n_workers), p))
+    if eff_w == 1:
+        res = [_solve_one_col(j) for j in range(p)]
+    else:
+        with ThreadPoolExecutor(max_workers=eff_w) as pool:
+            res = list(pool.map(_solve_one_col, range(p)))
+    for j, mc, sc in res:
+        med_all[:, j] = mc
+        sd_all[:, j] = sc
+    return med_all, sd_all
+
+
+def _lookup_f5_settlement_sparse(
+    f5_tables: Any,
+    *,
+    side_tag: str,
+    need_mask: np.ndarray,
+    day_idx: np.ndarray,
+    t_exit_ns: np.ndarray,
+    code_id: np.ndarray,
+    default_px: np.ndarray,
+    ckpt_times_ns: np.ndarray,
+    cum_adj: np.ndarray,
+    terminal_mark_unadj: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """仅对真正需要 F5 顺延清算的稀疏锁死/无量行 (~2-4%) 调用 lookup_f5_settlement，避免 3,100 万行全量查表。"""
+    n = len(day_idx)
+    out_day = day_idx.astype(np.int32, copy=True)
+    out_clk = t_exit_ns.astype(np.int64, copy=True)
+    out_clean = default_px.astype(np.float64, copy=True)
+    out_exec = default_px.astype(np.float64, copy=True)
+    idx = np.flatnonzero(need_mask)
+    if len(idx) > 0:
+        d_s, c_s, cl_s, ex_s = lookup_f5_settlement(
+            f5_tables,
+            side_tag=side_tag,
+            day_idx=day_idx[idx],
+            t_exit_ns=t_exit_ns[idx],
+            code_id=code_id[idx],
+            ckpt_times_ns=ckpt_times_ns,
+            cum_adj=cum_adj,
+            terminal_mark_unadj=terminal_mark_unadj,
+        )
+        out_day[idx] = d_s
+        out_clk[idx] = c_s
+        out_clean[idx] = cl_s
+        out_exec[idx] = ex_s
+    return out_day, out_clk, out_clean, out_exec
+
+
 def _fit_predict_fold_models_fast(
     *,
     base_X: np.ndarray,
@@ -1320,6 +1522,7 @@ def _fit_predict_fold_models_fast(
     max_tree_train_rows: int = 350_000,
     max_hazard_train_rows: int = 300_000,
     chunk_rows: int = 500_000,
+    precomputed_med_sd: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None = None,
     timings: dict[str, float] | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, float, float]:
     """低内存分块精确正规方程 + 共享标准化统计量的单折双臂 Ridge/浅树与双向 Hazard 拟合（与原独立调用逐位等价）。"""
@@ -1328,11 +1531,16 @@ def _fit_predict_fold_models_fast(
     p_base = base_X.shape[1]
     p_adm = len(adm_idx)
 
-    # 1. 共享各列训练折 med/sd（一次多线程计算供 B0、B1 与四路 Hazard 复用，零 4GB 全矩阵副本！）
+    # 1. 优先复用预计算的 0-ULP 精确月桶 (med, sd)，否则回退逐列低内存计算
     _t0 = time.monotonic()
-    med_b, sd_b = _compute_col_med_sd_lowmem(base_X, tr_idx)
-    med_a, sd_a = _compute_col_med_sd_lowmem(cand_X, tr_idx, adm_idx) if p_adm > 0 else (np.zeros(0), np.ones(0))
-    med_hx, sd_hx = _compute_col_med_sd_lowmem(haz_extra_X, tr_idx)
+    if precomputed_med_sd is not None:
+        med_b, sd_b, med_cand_all, sd_cand_all, med_hx, sd_hx = precomputed_med_sd
+        med_a = med_cand_all[list(adm_idx)] if p_adm > 0 else np.zeros(0, dtype=np.float64)
+        sd_a = sd_cand_all[list(adm_idx)] if p_adm > 0 else np.ones(0, dtype=np.float64)
+    else:
+        med_b, sd_b = _compute_col_med_sd_lowmem(base_X, tr_idx)
+        med_a, sd_a = _compute_col_med_sd_lowmem(cand_X, tr_idx, adm_idx) if p_adm > 0 else (np.zeros(0), np.ones(0))
+        med_hx, sd_hx = _compute_col_med_sd_lowmem(haz_extra_X, tr_idx)
     if timings is not None:
         timings["med_sd"] = timings.get("med_sd", 0.0) + (time.monotonic() - _t0)
 
@@ -1844,6 +2052,70 @@ def _online_pava_calibrate_stream(
             bw_fit = b_cnt[nz]
             iso = IsotonicRegression(out_of_bounds="clip")
             iso.fit(bx_fit, by_fit, sample_weight=bw_fit)
+            out[cur_idx] = iso.predict(raw_score[cur_idx])
+    return out
+
+
+def _monthly_fold_pava_calibrate_stream(
+    *,
+    day_idx: np.ndarray,
+    row_ym_id: np.ndarray,
+    month_first_day_pairs: Sequence[tuple[int, int]],
+    maturity_day_idx: np.ndarray,
+    is_grid: np.ndarray,
+    raw_score: np.ndarray,
+    y_std: np.ndarray,
+    oof_mask: np.ndarray,
+    n_bins: int = 80,
+    min_history: int = 200,
+) -> np.ndarray:
+    """主控批准的按 15 个月度 OOF 折分 grid/wakeup 体制独立因果 PAVA 校准：
+    - 仅使用 < first_day_k 且 maturity_day_idx < first_day_k 的真实折外历史预测（排除预热期零占位行，零跨折 F5 泄漏、零月内漂移）；
+    - 首月历史不足 min_history 时原样透传 raw_score，80 分箱加权 IsotonicRegression 与轨道 C 对齐，耗时 < 2s。
+    """
+    out = np.zeros(len(day_idx), dtype=np.float64)
+    qs = np.linspace(0.0, 1.0, n_bins + 1)
+
+    for regime_grid in (True, False):
+        r_mask = (is_grid == regime_grid) & oof_mask & np.isfinite(raw_score)
+        r_idx = np.flatnonzero(r_mask)
+        if len(r_idx) == 0:
+            continue
+
+        # 按有效成熟日 max(day_idx, maturity_day_idx) 一次排序，使每个月折的历史均为 O(log N) 连续前缀切片
+        eff_mat = np.maximum(day_idx[r_idx].astype(np.int32), maturity_day_idx[r_idx].astype(np.int32))
+        ord_m = np.argsort(eff_mat, kind="mergesort")
+        eff_sorted = eff_mat[ord_m]
+        r_sorted = r_idx[ord_m]
+        hs_sorted = raw_score[r_sorted]
+        hy_sorted = y_std[r_sorted]
+
+        r_ym = row_ym_id[r_idx]
+        for ym_id, fd in month_first_day_pairs:
+            cur_idx = r_idx[r_ym == ym_id]
+            if len(cur_idx) == 0:
+                continue
+            hist_end = int(np.searchsorted(eff_sorted, int(fd), side="left"))
+            if hist_end < min_history:
+                out[cur_idx] = raw_score[cur_idx]
+                continue
+            hs = hs_sorted[:hist_end]
+            hy = hy_sorted[:hist_end]
+            edges = np.unique(np.quantile(hs, qs))
+            if len(edges) < 3:
+                out[cur_idx] = float(np.mean(hy))
+                continue
+            bin_id = np.clip(np.searchsorted(edges[1:-1], hs, side="right"), 0, len(edges) - 2)
+            n_b = len(edges) - 1
+            b_cnt = np.bincount(bin_id, minlength=n_b).astype(np.float64)
+            b_sum = np.bincount(bin_id, weights=hy, minlength=n_b)
+            b_xsum = np.bincount(bin_id, weights=hs, minlength=n_b)
+            nz = b_cnt > 0
+            if int(nz.sum()) < 2:
+                out[cur_idx] = float(np.mean(hy))
+                continue
+            iso = IsotonicRegression(out_of_bounds="clip")
+            iso.fit(b_xsum[nz] / b_cnt[nz], b_sum[nz] / b_cnt[nz], sample_weight=b_cnt[nz])
             out[cur_idx] = iso.predict(raw_score[cur_idx])
     return out
 
@@ -2480,7 +2752,8 @@ def run_xshe_eval_v2(
     spec_path: Path,
     book_json_path: Path,
     out_dir: Path,
-    max_horizon_workers: int = 2,
+    max_horizon_workers: int = 1,
+    max_fold_workers: int = 8,
     horizons_subset: Sequence[str] | None = None,
     benchmark_only: bool = False,
 ) -> dict[str, Any]:
@@ -2786,14 +3059,21 @@ def run_xshe_eval_v2(
     )
     probe_sec = np.flatnonzero(oof_grid_mask & (day_idx == oof_day_start) & (slot_id == 1))
 
-    # 预先预索引各月折测试下标（跨 6 期限复用）与 Fortran 列主序只读特征矩阵
+    # 预先预索引各月折测试下标与月度训练桶（保持 C-order 零复制，供精确月桶 med/sd 与并发 15 折复用）
     fold_te_indices: dict[str, np.ndarray] = {
         ym: np.flatnonzero((row_ym_id == ym_to_id[ym]) & base_valid_mask)
         for ym in oof_months
     }
     fold_fds_sorted = sorted(month_first_day_idx.values())
-    base_X = np.asfortranarray(data["base_X"])
-    data["base_X"] = base_X
+    month_first_day_pairs = [(ym_to_id[ym], month_first_day_idx[ym]) for ym in oof_months]
+    fold_bucket_indices: list[np.ndarray] = []
+    prev_fd = -1
+    for fd in fold_fds_sorted:
+        b_mask = (day_idx < fd) & base_valid_mask if prev_fd < 0 else (day_idx >= prev_fd) & (day_idx < fd) & base_valid_mask
+        fold_bucket_indices.append(np.flatnonzero(b_mask))
+        prev_fd = fd
+
+    base_X = data["base_X"]
     static_cand_X = np.hstack([data["auc_X"], data["etf_X"], data["l2_X"]])
     cand_name_to_idx = {c: i for i, c in enumerate(XSHE_CANDIDATE_INCREMENTAL_COLS)}
 
@@ -2820,19 +3100,27 @@ def run_xshe_eval_v2(
 
         ex_both_ok = np.isfinite(ex_b1) & np.isfinite(ex_a1) & (ex_b1 > 0.0) & (ex_a1 >= ex_b1)
         ex_mid = np.where(ex_both_ok, 0.5 * (ex_b1 + ex_a1), np.nan)
+        buy_imm_ok = (ex_b1 > 0.0) & np.isfinite(ex_b1)
+        sell_imm_ok = (ex_a1 > 0.0) & np.isfinite(ex_a1)
+        ex_1m_no_vol = ~(np.isfinite(ex_vol) & (ex_vol > 0.0) & np.isfinite(ex_vwap) & (ex_vwap > 0.0))
+        need_f5_b = (~buy_imm_ok) | ex_1m_buy_lock | ex_nx_buy_lock | ex_1m_no_vol | (~(np.isfinite(ex_nx_b1) & (ex_nx_b1 > 0.0)))
+        need_f5_s = (~sell_imm_ok) | ex_1m_sell_lock | ex_nx_sell_lock | ex_1m_no_vol | (~(np.isfinite(ex_nx_a1) & (ex_nx_a1 > 0.0)))
 
         t_f50 = time.monotonic()
-        f5_b_day, f5_b_clk, f5_b_clean, f5_b_exec = lookup_f5_settlement(
-            f5_tables, side_tag="buy", day_idx=day_idx, t_exit_ns=t_exit_ns, code_id=code_id,
+        f5_b_day, f5_b_clk, f5_b_clean, f5_b_exec = _lookup_f5_settlement_sparse(
+            f5_tables, side_tag="buy", need_mask=need_f5_b,
+            day_idx=day_idx, t_exit_ns=t_exit_ns, code_id=code_id,
+            default_px=np.where(buy_imm_ok, ex_b1, pre_mid),
             ckpt_times_ns=ckpt_times_ns, cum_adj=cum_adj, terminal_mark_unadj=terminal_mark,
         )
-        f5_s_day, f5_s_clk, f5_s_clean, f5_s_exec = lookup_f5_settlement(
-            f5_tables, side_tag="sell", day_idx=day_idx, t_exit_ns=t_exit_ns, code_id=code_id,
+        f5_s_day, f5_s_clk, f5_s_clean, f5_s_exec = _lookup_f5_settlement_sparse(
+            f5_tables, side_tag="sell", need_mask=need_f5_s,
+            day_idx=day_idx, t_exit_ns=t_exit_ns, code_id=code_id,
+            default_px=np.where(sell_imm_ok, ex_a1, pre_mid),
             ckpt_times_ns=ckpt_times_ns, cum_adj=cum_adj, terminal_mark_unadj=terminal_mark,
         )
         t_f5_s = time.monotonic() - t_f50
 
-        buy_imm_ok = (ex_b1 > 0.0) & np.isfinite(ex_b1)
         buy_clean_px = np.where(ex_both_ok, ex_mid, np.where(buy_imm_ok, ex_b1, f5_b_clean))
         buy_gross_bp = np.where(
             np.isfinite(pre_mid) & (pre_mid > 0.0) & np.isfinite(buy_clean_px) & (buy_clean_px > 0.0),
@@ -2842,7 +3130,6 @@ def run_xshe_eval_v2(
         buy_mat_day = np.where(buy_imm_ok, day_idx, f5_b_day).astype(np.int32)
         buy_f5_def = (~buy_imm_ok) | ex_nx_buy_lock
 
-        sell_imm_ok = (ex_a1 > 0.0) & np.isfinite(ex_a1)
         sell_clean_px = np.where(ex_both_ok, ex_mid, np.where(sell_imm_ok, ex_a1, f5_s_clean))
         sell_gross_bp = np.where(
             np.isfinite(pre_mid) & (pre_mid > 0.0) & np.isfinite(sell_clean_px) & (sell_clean_px > 0.0),
@@ -2879,12 +3166,12 @@ def run_xshe_eval_v2(
 
         tick_burden = (half_tick_bp / np.maximum(stock_vol_bp, 3.0)).astype(np.float32)
         signed_lim_vol = (min_dist_lim_bp / np.maximum(stock_vol_bp, 3.0)).astype(np.float32)
-        cand_X = np.asfortranarray(np.hstack([static_cand_X, np.column_stack([tick_burden, late_pm_imb, signed_lim_vol])]))
-        haz_extra_X = np.asfortranarray(np.column_stack([tick_burden, signed_lim_vol, board_is_chi]))
+        cand_X = np.hstack([static_cand_X, np.column_stack([tick_burden, late_pm_imb, signed_lim_vol])])
+        haz_extra_X = np.column_stack([tick_burden, signed_lim_vol, board_is_chi])
 
         print(
-            f"[XSHE Stage h={h_name}] prep done: f5={t_f5_s:.1f}s clean_resid={t_cr_s:.1f}s "
-            f"stock_vol={t_sv_s:.1f}s rss_peak={_peak_rss_gib():.2f}GiB",
+            f"[XSHE Stage h={h_name}] prep done: f5={t_f5_s:.1f}s (b={int(need_f5_b.sum())} s={int(need_f5_s.sum())}) "
+            f"clean_resid={t_cr_s:.1f}s stock_vol={t_sv_s:.1f}s rss_peak={_peak_rss_gib():.2f}GiB",
             flush=True,
         )
 
@@ -2900,14 +3187,26 @@ def run_xshe_eval_v2(
             y_resid=resid_bp,
             train_days_str=days,
             fold_first_day_indices=fold_fds_sorted,
-            n_workers=8,
+            n_workers=10,
         )
         t_adm_pre_s = time.monotonic() - t_adm0
+
+        # 一次性精确月桶预计算全部 15 折 (med, sd)（0-ULP 精确匹配 np.median + 双精度 std，耗时 ~5s，零常驻内存）
+        t_ms0 = time.monotonic()
+        excl_by_fold = [
+            np.flatnonzero((day_idx < fd) & base_valid_mask & (mat_day_both >= fd))
+            for fd in fold_fds_sorted
+        ]
+        med_b_all, sd_b_all = _precompute_exact_med_sd_by_fold(base_X, fold_bucket_indices, excl_by_fold, n_workers=10)
+        med_c_all, sd_c_all = _precompute_exact_med_sd_by_fold(cand_X, fold_bucket_indices, excl_by_fold, n_workers=10)
+        med_hx_all, sd_hx_all = _precompute_exact_med_sd_by_fold(haz_extra_X, fold_bucket_indices, excl_by_fold, n_workers=3)
+        t_med_pre_s = time.monotonic() - t_ms0
+
         print(
-            f"[XSHE Stage h={h_name}] adm_pre={t_adm_pre_s:.1f}s "
+            f"[XSHE Stage h={h_name}] adm_pre={t_adm_pre_s:.1f}s med_sd_pre={t_med_pre_s:.1f}s "
             f"(secs={adm_index.total_sections_seen}, static={adm_index.static_sections_computed}, "
-            f"dyn_secs={adm_index.dynamic_sections_computed}, dyn_subs={adm_index.dynamic_subsets_computed}, "
-            f"open_filtered={adm_index.open_rows_filtered}, rss_peak={_peak_rss_gib():.2f}GiB)",
+            f"dyn_secs={adm_index.dynamic_sections_computed}, open_filtered={adm_index.open_rows_filtered}, "
+            f"rss_peak={_peak_rss_gib():.2f}GiB)",
             flush=True,
         )
 
@@ -2920,30 +3219,34 @@ def run_xshe_eval_v2(
         loss_buy_arr = np.zeros(len(day_idx), dtype=np.float64)
         loss_sell_arr = np.zeros(len(day_idx), dtype=np.float64)
 
-        fold_audit_h: list[dict[str, Any]] = []
-        fit_timings: dict[str, float] = {"med_sd": 0.0, "ridge": 0.0, "tree": 0.0, "hazard": 0.0}
-        t_admit_q_s = 0.0
-        t_fit0 = time.monotonic()
-        for ym in oof_months:
+        # 先瞬时查询全部 15 折准入集（~0.02s），再多线程并行拟合 15 个互不相交月折！
+        fold_jobs: list[tuple[int, str, int, np.ndarray, np.ndarray, list[int], dict[str, Any]]] = []
+        t_aq0 = time.monotonic()
+        for k_f, ym in enumerate(oof_months):
             fd = month_first_day_idx[ym]
             te_idx = fold_te_indices[ym]
             tr_mask_full = (day_idx < fd) & base_valid_mask
-            tr_mature = tr_mask_full & (mat_day_both < fd)
-            tr_idx = np.flatnonzero(tr_mature)
+            tr_idx = np.flatnonzero(tr_mask_full & (mat_day_both < fd))
             if len(te_idx) == 0 or len(tr_idx) < 500:
                 continue
-
-            _ta0 = time.monotonic()
             admitted_cols, adm_detail = adm_index.admit_fold(fd)
-            t_admit_q_s += time.monotonic() - _ta0
             adm_idx = [cand_name_to_idx[c] for c in admitted_cols]
-            fold_audit_h.append({
+            audit_entry = {
                 "fold_month": ym,
                 "first_day_k": days[fd],
-                "cross_fold_f5_truncated_rows": int(np.sum(tr_mask_full & (mat_day_both >= fd))),
+                "cross_fold_f5_truncated_rows": int(len(excl_by_fold[k_f])),
                 **adm_detail,
-            })
+            }
+            fold_jobs.append((k_f, ym, fd, tr_idx, te_idx, adm_idx, audit_entry))
+        t_admit_q_s = time.monotonic() - t_aq0
+        adm_hits = adm_index.admit_cache_hit_folds
+        adm_fb = adm_index.admit_fallback_folds
+        fold_audit_h = [job[6] for job in fold_jobs]
+        del adm_index
 
+        def _run_one_xshe_fold(job: tuple[int, str, int, np.ndarray, np.ndarray, list[int], dict[str, Any]]) -> dict[str, float]:
+            k_f, _, _, tr_idx, te_idx, adm_idx, _ = job
+            lt: dict[str, float] = {"med_sd": 0.0, "ridge": 0.0, "tree": 0.0, "hazard": 0.0}
             p0, p1, pb0_b, pb0_s, pb1_b, pb1_s, lb_b, lb_s = _fit_predict_fold_models_fast(
                 base_X=base_X,
                 cand_X=cand_X,
@@ -2957,33 +3260,46 @@ def run_xshe_eval_v2(
                 sell_f5_def=sell_f5_def,
                 buy_gross_bp=buy_gross_bp,
                 sell_gross_bp=sell_gross_bp,
-                timings=fit_timings,
+                precomputed_med_sd=(med_b_all[k_f], sd_b_all[k_f], med_c_all[k_f], sd_c_all[k_f], med_hx_all[k_f], sd_hx_all[k_f]),
+                timings=lt,
             )
             pred_b0[te_idx] = p0
             pred_b1[te_idx] = p1
             p_lock_b0_buy[te_idx], p_lock_b0_sell[te_idx] = pb0_b, pb0_s
             p_lock_b1_buy[te_idx], p_lock_b1_sell[te_idx] = pb1_b, pb1_s
             loss_buy_arr[te_idx], loss_sell_arr[te_idx] = lb_b, lb_s
+            return lt
+
+        t_fit0 = time.monotonic()
+        eff_fw = max(1, min(int(max_fold_workers), len(fold_jobs))) if fold_jobs else 1
+        if eff_fw == 1:
+            fold_t_list = [_run_one_xshe_fold(j) for j in fold_jobs]
+        else:
+            with ThreadPoolExecutor(max_workers=eff_fw) as f_pool:
+                fold_t_list = list(f_pool.map(_run_one_xshe_fold, fold_jobs))
         t_fit_s = time.monotonic() - t_fit0
-        adm_hits = adm_index.admit_cache_hit_folds
-        adm_fb = adm_index.admit_fallback_folds
-        del cand_X, haz_extra_X, adm_index
+        fit_timings = {
+            k: sum(d[k] for d in fold_t_list)
+            for k in ("med_sd", "ridge", "tree", "hazard")
+        }
+        del cand_X, haz_extra_X, fold_jobs, excl_by_fold
         print(
-            f"[XSHE Stage h={h_name}] 15-fold done in {t_fit_s:.1f}s "
-            f"(admit_q={t_admit_q_s:.2f}s hits={adm_hits} fb={adm_fb}, "
-            f"med_sd={fit_timings['med_sd']:.1f}s, ridge={fit_timings['ridge']:.1f}s, "
-            f"tree={fit_timings['tree']:.1f}s, hazard={fit_timings['hazard']:.1f}s, rss_peak={_peak_rss_gib():.2f}GiB)",
+            f"[XSHE Stage h={h_name}] 15-fold wall={t_fit_s:.1f}s (workers={eff_fw}, admit_q={t_admit_q_s:.2f}s hits={adm_hits} fb={adm_fb}, "
+            f"cpu_sum: ridge={fit_timings['ridge']:.1f}s tree={fit_timings['tree']:.1f}s hazard={fit_timings['hazard']:.1f}s, "
+            f"rss_peak={_peak_rss_gib():.2f}GiB)",
             flush=True,
         )
 
         t_pava0 = time.monotonic()
-        cal_b0 = _online_pava_calibrate_stream(
-            day_idx=day_idx, maturity_day_idx=mat_day_both, is_grid=is_grid,
-            raw_score=pred_b0, y_std=y_std, oof_mask=oof_mask, n_days=n_days,
+        cal_b0 = _monthly_fold_pava_calibrate_stream(
+            day_idx=day_idx, row_ym_id=row_ym_id, month_first_day_pairs=month_first_day_pairs,
+            maturity_day_idx=mat_day_both, is_grid=is_grid,
+            raw_score=pred_b0, y_std=y_std, oof_mask=oof_mask,
         )
-        cal_b1 = _online_pava_calibrate_stream(
-            day_idx=day_idx, maturity_day_idx=mat_day_both, is_grid=is_grid,
-            raw_score=pred_b1, y_std=y_std, oof_mask=oof_mask, n_days=n_days,
+        cal_b1 = _monthly_fold_pava_calibrate_stream(
+            day_idx=day_idx, row_ym_id=row_ym_id, month_first_day_pairs=month_first_day_pairs,
+            maturity_day_idx=mat_day_both, is_grid=is_grid,
+            raw_score=pred_b1, y_std=y_std, oof_mask=oof_mask,
         )
         t_pava_s = time.monotonic() - t_pava0
 
@@ -3416,7 +3732,8 @@ def run_xshg_0sql_eval_v2(
     *,
     book_json_path: Path,
     out_dir: Path,
-    max_horizon_workers: int = 2,
+    max_horizon_workers: int = 1,
+    max_fold_workers: int = 8,
     horizons_subset: Sequence[str] | None = None,
     benchmark_only: bool = False,
 ) -> dict[str, Any]:
@@ -3684,8 +4001,15 @@ def run_xshg_0sql_eval_v2(
         for ym in oof_months
     }
     fold_fds_sorted = sorted(month_first_day_idx.values())
-    base_X = np.asfortranarray(data["base_X"])
-    data["base_X"] = base_X
+    month_first_day_pairs = [(ym_to_id[ym], month_first_day_idx[ym]) for ym in oof_months]
+    fold_bucket_indices: list[np.ndarray] = []
+    prev_fd = -1
+    for fd in fold_fds_sorted:
+        b_mask = (day_idx < fd) & base_valid_mask if prev_fd < 0 else (day_idx >= prev_fd) & (day_idx < fd) & base_valid_mask
+        fold_bucket_indices.append(np.flatnonzero(b_mask))
+        prev_fd = fd
+
+    base_X = data["base_X"]
     cand_raw_X = data["cand_raw_X"]
 
     selected_horizons = tuple(XSHG_V1_HORIZON_NAMES) if horizons_subset is None else tuple(horizons_subset)
@@ -3704,26 +4028,33 @@ def run_xshg_0sql_eval_v2(
 
         ex_both_ok = np.isfinite(ex_b1) & np.isfinite(ex_a1) & (ex_b1 > 0.0) & (ex_a1 >= ex_b1)
         ex_mid = np.where(ex_both_ok, 0.5 * (ex_b1 + ex_a1), np.nan)
+        buy_imm_ok = (ex_b1 > 0.0) & np.isfinite(ex_b1)
+        sell_imm_ok = (ex_a1 > 0.0) & np.isfinite(ex_a1)
+        ex_1m_no_vol = ~(np.isfinite(ex_vol) & (ex_vol > 0.0) & np.isfinite(ex_vwap) & (ex_vwap > 0.0))
+        need_f5_b = (~buy_imm_ok) | ex_1m_buy_lock | ex_1m_no_vol
+        need_f5_s = (~sell_imm_ok) | ex_1m_sell_lock | ex_1m_no_vol
 
         t_f50 = time.monotonic()
-        f5_b_day, f5_b_clk, f5_b_clean, f5_b_exec = lookup_f5_settlement(
-            f5_tables, side_tag="buy", day_idx=day_idx, t_exit_ns=t_exit_ns, code_id=code_id,
+        f5_b_day, f5_b_clk, f5_b_clean, f5_b_exec = _lookup_f5_settlement_sparse(
+            f5_tables, side_tag="buy", need_mask=need_f5_b,
+            day_idx=day_idx, t_exit_ns=t_exit_ns, code_id=code_id,
+            default_px=np.where(buy_imm_ok, ex_b1, pre_mid),
             ckpt_times_ns=ckpt_times_ns, cum_adj=cum_adj, terminal_mark_unadj=terminal_mark,
         )
-        f5_s_day, f5_s_clk, f5_s_clean, f5_s_exec = lookup_f5_settlement(
-            f5_tables, side_tag="sell", day_idx=day_idx, t_exit_ns=t_exit_ns, code_id=code_id,
+        f5_s_day, f5_s_clk, f5_s_clean, f5_s_exec = _lookup_f5_settlement_sparse(
+            f5_tables, side_tag="sell", need_mask=need_f5_s,
+            day_idx=day_idx, t_exit_ns=t_exit_ns, code_id=code_id,
+            default_px=np.where(sell_imm_ok, ex_a1, pre_mid),
             ckpt_times_ns=ckpt_times_ns, cum_adj=cum_adj, terminal_mark_unadj=terminal_mark,
         )
         t_f5_s = time.monotonic() - t_f50
 
-        buy_imm_ok = (ex_b1 > 0.0) & np.isfinite(ex_b1)
         buy_clean_px = np.where(ex_both_ok, ex_mid, np.where(buy_imm_ok, ex_b1, f5_b_clean))
         buy_gross_bp = np.where(np.isfinite(pre_mid) & (pre_mid > 0.0) & np.isfinite(buy_clean_px) & (buy_clean_px > 0.0),
                                 (buy_clean_px / pre_mid - 1.0) * 1e4, 0.0)
         buy_mat_day = np.where(buy_imm_ok, day_idx, f5_b_day).astype(np.int32)
         buy_f5_def = (~buy_imm_ok) | ex_1m_buy_lock
 
-        sell_imm_ok = (ex_a1 > 0.0) & np.isfinite(ex_a1)
         sell_clean_px = np.where(ex_both_ok, ex_mid, np.where(sell_imm_ok, ex_a1, f5_s_clean))
         sell_gross_bp = np.where(np.isfinite(pre_mid) & (pre_mid > 0.0) & np.isfinite(sell_clean_px) & (sell_clean_px > 0.0),
                                  (pre_mid / sell_clean_px - 1.0) * 1e4, 0.0)
@@ -3752,8 +4083,8 @@ def run_xshg_0sql_eval_v2(
 
         tick_burden = (half_tick_bp / np.maximum(stock_vol_bp, 3.0)).astype(np.float32)
         signed_lim_vol = (min_dist_lim_bp / np.maximum(stock_vol_bp, 3.0)).astype(np.float32)
-        cand_X = np.asfortranarray(np.hstack([cand_raw_X, np.column_stack([tick_burden, signed_lim_vol])]))
-        haz_extra_X = np.asfortranarray(np.column_stack([tick_burden, signed_lim_vol, board_is_star]))
+        cand_X = np.hstack([cand_raw_X, np.column_stack([tick_burden, signed_lim_vol])])
+        haz_extra_X = np.column_stack([tick_burden, signed_lim_vol, board_is_star])
 
         t_adm0 = time.monotonic()
         adm_index = PrecomputedFoldAdmissionIndex(
@@ -3766,11 +4097,22 @@ def run_xshg_0sql_eval_v2(
             y_resid=resid_bp,
             train_days_str=days,
             fold_first_day_indices=fold_fds_sorted,
-            n_workers=8,
+            n_workers=10,
         )
         t_adm_pre_s = time.monotonic() - t_adm0
+
+        t_ms0 = time.monotonic()
+        excl_by_fold = [
+            np.flatnonzero((day_idx < fd) & base_valid_mask & (mat_day_both >= fd))
+            for fd in fold_fds_sorted
+        ]
+        med_b_all, sd_b_all = _precompute_exact_med_sd_by_fold(base_X, fold_bucket_indices, excl_by_fold, n_workers=10)
+        med_c_all, sd_c_all = _precompute_exact_med_sd_by_fold(cand_X, fold_bucket_indices, excl_by_fold, n_workers=10)
+        med_hx_all, sd_hx_all = _precompute_exact_med_sd_by_fold(haz_extra_X, fold_bucket_indices, excl_by_fold, n_workers=3)
+        t_med_pre_s = time.monotonic() - t_ms0
         print(
-            f"[XSHG Stage h={h_name}] f5={t_f5_s:.1f}s cr={t_cr_s:.1f}s sv={t_sv_s:.1f}s adm_pre={t_adm_pre_s:.1f}s "
+            f"[XSHG Stage h={h_name}] f5={t_f5_s:.1f}s cr={t_cr_s:.1f}s sv={t_sv_s:.1f}s "
+            f"adm_pre={t_adm_pre_s:.1f}s med_sd_pre={t_med_pre_s:.1f}s "
             f"(static={adm_index.static_sections_computed}, dyn={adm_index.dynamic_sections_computed}, "
             f"open_filtered={adm_index.open_rows_filtered}, rss_peak={_peak_rss_gib():.2f}GiB)",
             flush=True,
@@ -3785,26 +4127,29 @@ def run_xshg_0sql_eval_v2(
         loss_b_arr = np.zeros(len(day_idx), dtype=np.float64)
         loss_s_arr = np.zeros(len(day_idx), dtype=np.float64)
 
-        fold_audit_h: list[dict[str, Any]] = []
-        fit_timings: dict[str, float] = {"med_sd": 0.0, "ridge": 0.0, "tree": 0.0, "hazard": 0.0}
-        t_fit0 = time.monotonic()
-        for ym in oof_months:
+        fold_jobs: list[tuple[int, str, int, np.ndarray, np.ndarray, list[int], dict[str, Any]]] = []
+        for k_f, ym in enumerate(oof_months):
             fd = month_first_day_idx[ym]
             te_idx = fold_te_indices[ym]
             tr_mask_full = (day_idx < fd) & base_valid_mask
             tr_idx = np.flatnonzero(tr_mask_full & (mat_day_both < fd))
             if len(te_idx) == 0 or len(tr_idx) < 500:
                 continue
-
             adm_cols, adm_detail = adm_index.admit_fold(fd)
             adm_idx = [cand_name_to_idx[c] for c in adm_cols]
-            fold_audit_h.append({
+            audit_entry = {
                 "fold_month": ym,
                 "first_day_k": days[fd],
-                "cross_fold_f5_truncated_rows": int(np.sum(tr_mask_full & (mat_day_both >= fd))),
+                "cross_fold_f5_truncated_rows": int(len(excl_by_fold[k_f])),
                 **adm_detail,
-            })
+            }
+            fold_jobs.append((k_f, ym, fd, tr_idx, te_idx, adm_idx, audit_entry))
+        fold_audit_h = [job[6] for job in fold_jobs]
+        del adm_index
 
+        def _run_one_xshg_fold(job: tuple[int, str, int, np.ndarray, np.ndarray, list[int], dict[str, Any]]) -> dict[str, float]:
+            k_f, _, _, tr_idx, te_idx, adm_idx, _ = job
+            lt: dict[str, float] = {"med_sd": 0.0, "ridge": 0.0, "tree": 0.0, "hazard": 0.0}
             p0, p1, p0b, p0s, p1b, p1s, lb, ls = _fit_predict_fold_models_fast(
                 base_X=base_X,
                 cand_X=cand_X,
@@ -3818,30 +4163,46 @@ def run_xshg_0sql_eval_v2(
                 sell_f5_def=sell_f5_def,
                 buy_gross_bp=buy_gross_bp,
                 sell_gross_bp=sell_gross_bp,
-                timings=fit_timings,
+                precomputed_med_sd=(med_b_all[k_f], sd_b_all[k_f], med_c_all[k_f], sd_c_all[k_f], med_hx_all[k_f], sd_hx_all[k_f]),
+                timings=lt,
             )
             pred_s0[te_idx] = p0
             pred_s1[te_idx] = p1
             pl0_b[te_idx], pl0_s[te_idx] = p0b, p0s
             pl1_b[te_idx], pl1_s[te_idx] = p1b, p1s
             loss_b_arr[te_idx], loss_s_arr[te_idx] = lb, ls
+            return lt
+
+        t_fit0 = time.monotonic()
+        eff_fw = max(1, min(int(max_fold_workers), len(fold_jobs))) if fold_jobs else 1
+        if eff_fw == 1:
+            fold_t_list = [_run_one_xshg_fold(j) for j in fold_jobs]
+        else:
+            with ThreadPoolExecutor(max_workers=eff_fw) as f_pool:
+                fold_t_list = list(f_pool.map(_run_one_xshg_fold, fold_jobs))
         t_fit_s = time.monotonic() - t_fit0
-        del cand_X, haz_extra_X, adm_index
+        fit_timings = {
+            k: sum(d[k] for d in fold_t_list)
+            for k in ("med_sd", "ridge", "tree", "hazard")
+        }
+        del cand_X, haz_extra_X, fold_jobs, excl_by_fold
         print(
-            f"[XSHG Stage h={h_name}] 15-fold={t_fit_s:.1f}s "
-            f"(med_sd={fit_timings['med_sd']:.1f}s, ridge={fit_timings['ridge']:.1f}s, "
-            f"tree={fit_timings['tree']:.1f}s, hazard={fit_timings['hazard']:.1f}s)",
+            f"[XSHG Stage h={h_name}] 15-fold wall={t_fit_s:.1f}s (workers={eff_fw}, "
+            f"cpu_sum: ridge={fit_timings['ridge']:.1f}s tree={fit_timings['tree']:.1f}s hazard={fit_timings['hazard']:.1f}s, "
+            f"rss_peak={_peak_rss_gib():.2f}GiB)",
             flush=True,
         )
 
         t_pava0 = time.monotonic()
-        cal_s0 = _online_pava_calibrate_stream(
-            day_idx=day_idx, maturity_day_idx=mat_day_both, is_grid=is_grid,
-            raw_score=pred_s0, y_std=y_std, oof_mask=oof_mask, n_days=n_days,
+        cal_s0 = _monthly_fold_pava_calibrate_stream(
+            day_idx=day_idx, row_ym_id=row_ym_id, month_first_day_pairs=month_first_day_pairs,
+            maturity_day_idx=mat_day_both, is_grid=is_grid,
+            raw_score=pred_s0, y_std=y_std, oof_mask=oof_mask,
         )
-        cal_s1 = _online_pava_calibrate_stream(
-            day_idx=day_idx, maturity_day_idx=mat_day_both, is_grid=is_grid,
-            raw_score=pred_s1, y_std=y_std, oof_mask=oof_mask, n_days=n_days,
+        cal_s1 = _monthly_fold_pava_calibrate_stream(
+            day_idx=day_idx, row_ym_id=row_ym_id, month_first_day_pairs=month_first_day_pairs,
+            maturity_day_idx=mat_day_both, is_grid=is_grid,
+            raw_score=pred_s1, y_std=y_std, oof_mask=oof_mask,
         )
         t_pava_s = time.monotonic() - t_pava0
 

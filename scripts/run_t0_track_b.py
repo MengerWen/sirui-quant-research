@@ -47,7 +47,8 @@ def main() -> int:
     parser.add_argument("--work-dir", type=Path, required=True)
     parser.add_argument("--spec-path", type=Path, default=None)
     parser.add_argument("--book-json", type=Path, default=None)
-    parser.add_argument("--max-horizon-workers", type=int, default=2)
+    parser.add_argument("--max-horizon-workers", type=int, default=1)
+    parser.add_argument("--max-fold-workers", type=int, default=8)
     args = parser.parse_args()
 
     rev = _git_rev(REPO_ROOT)
@@ -68,6 +69,7 @@ def main() -> int:
             book_json_path=args.book_json,
             out_dir=args.work_dir,
             max_horizon_workers=1,
+            max_fold_workers=args.max_fold_workers,
             horizons_subset=("5m",),
             benchmark_only=True,
         )
@@ -80,7 +82,8 @@ def main() -> int:
             book_json_path=args.book_json,
             out_dir=args.work_dir,
             max_horizon_workers=args.max_horizon_workers,
-            horizons_subset=("3m", "5m"),
+            max_fold_workers=args.max_fold_workers,
+            horizons_subset=("5m",),
             benchmark_only=True,
         )
         gc.collect()
@@ -88,19 +91,21 @@ def main() -> int:
             book_json_path=args.book_json,
             out_dir=args.work_dir,
             max_horizon_workers=args.max_horizon_workers,
-            horizons_subset=("3m", "30m"),
+            max_fold_workers=args.max_fold_workers,
+            horizons_subset=("30m",),
             benchmark_only=True,
         )
         gc.collect()
-        # 2 并发波次外推：XSHE 6 期限 = 3 波次 + 1 次全量加载 + 因子海选（实测 2 期限波次，6 期限按 3x 保守放大）；XSHG 4 期限 = 2 波次 + 1 次全量加载
-        proj_xshe_s = float(xshe_b["load_wall_s"]) + 3.0 * float(xshe_b["horizons_wall_s"]) + 3.0 * float(xshe_b["factor_batch_wall_s"])
-        proj_xshg_s = float(xshg_b["load_wall_s"]) + 2.0 * float(xshg_b["horizons_wall_s"])
+        # 单持有期线性外推（深市 6 期限 + 6x 因子海选保守外推；沪市 4 期限），零 SQL，核对 <= 2400s & RSS <= 85 GiB
+        proj_xshe_s = float(xshe_b["load_wall_s"]) + 6.0 * float(xshe_b["horizons_wall_s"]) + 6.0 * float(xshe_b["factor_batch_wall_s"])
+        proj_xshg_s = float(xshg_b["load_wall_s"]) + 4.0 * float(xshg_b["horizons_wall_s"])
         proj_total_s = proj_xshe_s + proj_xshg_s
         peak_rss_gib = max(float(xshe_b["peak_rss_gib"]), float(xshg_b["peak_rss_gib"]))
         gate = {
             "schema": "t0fp.trackb.phase3_speed_gate_receipt.v1",
             "database_queries": 0,
             "max_horizon_workers": int(args.max_horizon_workers),
+            "max_fold_workers": int(args.max_fold_workers),
             "xshe_benchmark": xshe_b,
             "xshg_benchmark": xshg_b,
             "projected_xshe_wall_s": proj_xshe_s,
@@ -125,6 +130,7 @@ def main() -> int:
             book_json_path=args.book_json,
             out_dir=args.work_dir,
             max_horizon_workers=args.max_horizon_workers,
+            max_fold_workers=args.max_fold_workers,
         )
         print(json.dumps({"stage": args.stage, "status": "ok", "wall_s": res.get("wall_s")}, ensure_ascii=False), flush=True)
     elif args.stage == "eval-xshg":
@@ -133,6 +139,7 @@ def main() -> int:
             book_json_path=args.book_json,
             out_dir=args.work_dir,
             max_horizon_workers=args.max_horizon_workers,
+            max_fold_workers=args.max_fold_workers,
         )
         print(json.dumps({"stage": args.stage, "status": "ok", "wall_s": res.get("wall_s")}, ensure_ascii=False), flush=True)
     elif args.stage == "eval-dual":
@@ -142,12 +149,14 @@ def main() -> int:
             book_json_path=args.book_json,
             out_dir=args.work_dir,
             max_horizon_workers=args.max_horizon_workers,
+            max_fold_workers=args.max_fold_workers,
         )
         gc.collect()
         res_sh = run_xshg_0sql_eval_v2(
             book_json_path=args.book_json,
             out_dir=args.work_dir,
             max_horizon_workers=args.max_horizon_workers,
+            max_fold_workers=args.max_fold_workers,
         )
         gc.collect()
         print(json.dumps({
