@@ -43,6 +43,10 @@ export SIRUI_MEM_QUOTA_GIB="${SIRUI_MEM_QUOTA_GIB:-120}"
 
 # Keep package caches separate from research scratch data.
 export PATH="${HOME}/.local/bin:${PATH}"
+if [[ "${SIRUI_USE_SCCACHE:-1}" != "0" && -x "${HOME}/.local/bin/sccache" ]]; then
+  export CMAKE_CXX_COMPILER_LAUNCHER="${CMAKE_CXX_COMPILER_LAUNCHER:-${HOME}/.local/bin/sccache}"
+  export CMAKE_C_COMPILER_LAUNCHER="${CMAKE_C_COMPILER_LAUNCHER:-${HOME}/.local/bin/sccache}"
+fi
 export UV_CACHE_DIR="${UV_CACHE_DIR:-${HOME}/.cache/uv}"
 export UV_LINK_MODE="${UV_LINK_MODE:-copy}"
 export SIRUI_PIP_INDEX_URL="${SIRUI_PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}"

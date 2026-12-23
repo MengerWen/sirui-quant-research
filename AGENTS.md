@@ -39,3 +39,7 @@ python scripts/run_windows_pytest.py --log <唯一日志路径> --timeout 300 --
 2. **按风险分流**：低风险单点改动（文档、规则、本地可完验小改且无并发冲突）直接在主目录 `main` 推进；需 Linux 实测或多 agent 并行开发在 `D:/Staging/sirui-worktrees/<任务>` 建短命分支（如 `wip/<任务>` 或 `t3/<任务>`），推临时分支到服务器独立临时目录验证，不动正式运行副本的 `main`。
 3. **收敛与清理**：验收通过整理为干净最小 commit 合入 `main` 推送，确认 `origin/main` 含目标 SHA 后删临时分支与 worktree；失败则留复盘直接删。删 worktree 前核对无未保存修改、无独有成果、无运行引用，有残留则报告不强删。
 4. **并发与交付闭环**：触及共享文件（`AGENTS.md`、`Makefile`/`CMakeLists.txt` 等）串行协调并只暂存本项改动；源码一律经 GitHub 分发（见 `AGENT.md`），服务器交付分别核对本地提交、GitHub 推送、服务器同步与业务运行四态，同步前确认无在途任务依赖旧检出。
+
+## 开发诊断、数据抽检与提交护栏
+
+Parquet/原生 MinIO 秒查（`sirui-duckdb`）、提交前架构防呆（`scripts/check_guardrails.py`、`ast-grep`、`ruff`）、C++ 编译缓存与越界/堆剖析（`sccache`、`sirui-dev sanitize/tcmalloc`）以及混合期内存/多进程时间轴（`sirui-dev mem/trace/hang`），按需执行 [开发工具与诊断工作流](docs/agents/devtools-workflow.md)。

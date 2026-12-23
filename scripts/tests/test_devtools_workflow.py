@@ -1,0 +1,53 @@
+"""devtools_workflow.py 的 tcmalloc 堆快照解析与编译参数测试。"""
+
+from __future__ import annotations
+
+from pathlib import Path
+import sys
+
+SCRIPT_DIR = Path(__file__).resolve().parents[1]
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import devtools_workflow as dw  # noqa: E402
+
+SAMPLE_HEAP = """heap profile:      1:     4096 [     2: 33558528] @ heapprofile
+     1:     4096 [     1:     4096] @ 0x7f09ab2b10a8 0x63ddf42e1191 0x63ddf42e11f5
+     0:        0 [     1: 33554432] @ 0x7f09ab2b10a8 0x63ddf42e1141 0x63ddf42e11f5
+
+MAPPED_LIBRARIES:
+63ddf42e0000-63ddf42e1000 r--p 00000000 00:00 126739006 /tmp/wenjie-toolkit-smoke/tcm_test
+63ddf42e1000-63ddf42e2000 r-xp 00001000 00:00 126739006 /tmp/wenjie-toolkit-smoke/tcm_test
+7f09ab2a0000-7f09ab2c0000 r-xp 00000000 00:00 12345 /usr/lib/x86_64-linux-gnu/libtcmalloc.so.4
+"""
+
+
+def test_parse_tcmalloc_heap_and_pie_offset() -> None:
+    entries, mappings = dw.parse_tcmalloc_heap(SAMPLE_HEAP)
+    assert len(entries) == 2
+    assert entries[1].alloc_bytes == 33554432
+    assert entries[1].inuse_bytes == 0
+    assert len(mappings) == 3
+
+    seg = dw.find_segment(0x63ddf42e1141, mappings)
+    assert seg is not None
+    assert seg.path == "/tmp/wenjie-toolkit-smoke/tcm_test"
+    assert seg.file_offset_for(0x63ddf42e1141) == 0x1141
+
+    tcm_seg = dw.find_segment(0x7f09ab2b10a8, mappings)
+    assert tcm_seg is not None and dw._is_noise_lib(tcm_seg.path)
+
+
+def test_build_sanitize_compile_cmd() -> None:
+    asan_cmd = dw.build_sanitize_compile_cmd(Path("a.cpp"), Path("a.out"), tsan=False)
+    assert "-fsanitize=address,undefined" in asan_cmd
+    assert "-fno-omit-frame-pointer" in asan_cmd
+    tsan_cmd = dw.build_sanitize_compile_cmd(Path("a.cpp"), Path("a.out"), tsan=True)
+    assert "-fsanitize=thread" in tsan_cmd
+
+
+def test_doctor_runs_cleanly(capsys) -> None:
+    assert dw.cmd_doctor() == 0
+    out = capsys.readouterr().out
+    assert "=== TOOLS ===" in out
+    assert "=== NATIVE LIBS ===" in out
