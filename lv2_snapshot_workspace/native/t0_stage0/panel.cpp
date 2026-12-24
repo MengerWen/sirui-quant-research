@@ -564,6 +564,7 @@ EtfRefSeries build_etf_ref_series(const std::string& code, const std::vector<Etf
     return out;
 }
 
+namespace {
 template <typename RowT, bool EnableDefensive>
 void extract_stock_panel_impl(const Stock& stock, std::uint32_t code_idx, bool l1_halted,
                               const std::vector<PanelSnapshot>& raw_rows,
