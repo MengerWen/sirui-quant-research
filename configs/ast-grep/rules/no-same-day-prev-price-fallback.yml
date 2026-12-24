@@ -1,0 +1,14 @@
+id: no-same-day-prev-price-fallback
+language: python
+severity: error
+message: 严禁使用同日价格作为昨日收盘/前价缺失时的兜底回退（prev_*.get(k, cur_px) 会导致涨跌停/复权前视泄漏）。
+note: 请改用严格 < T 的 last_known_close 或权威 PIT prev_close/limit_up/limit_down；仅冻结对拍代码允许单行显式 # ast-grep-ignore。
+ignores:
+  - "**/tests/**"
+rule:
+  pattern: $MAP.get($KEY, $FB)
+constraints:
+  MAP:
+    regex: "(?i)^prev_.*(?:close|px|price|cm|mark|quote)"
+  FB:
+    regex: "(?i)^(?:px|cur_px|close|cur_close|last_px|last_price|mid|mid_px|price|ref_px|cur_price|today_px|today_close|cur_cm\\[.+\\])$"

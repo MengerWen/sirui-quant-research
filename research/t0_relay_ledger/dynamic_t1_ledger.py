@@ -237,6 +237,12 @@ class W4ConcaveSizingSpec:
     lambda_t_bp_per_min: float = 0.0
     order_type: str = "limit"
     clip_exec_prices_to_limits: bool = True
+    bid1: float | None = None
+    ask1: float | None = None
+    last_px: float | None = None
+    realized_entry_base_px: float | None = None
+    realized_entry_sweep_extra_bp: float | None = None
+    realized_exit_sweep_extra_bp: float | None = None
 
 
 @dataclass(frozen=True)
@@ -3548,6 +3554,7 @@ class DynamicT1RelayLedger:
         futures_marks: Mapping[str, float] | None = None,
         futures_limit_states: Mapping[str, Mapping[str, bool]] | None = None,
         reanchor_futures_margin: bool = True,
+        corp_actions: Mapping[str, Mapping[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """日终 T+1 结转：解锁当日买入股、对 F5 跌停跨夜买先融资按自然日计提过夜息、保留跨夜 F5 持仓锁与准备金追补。"""
         validate_iso_date(next_date)
@@ -3609,6 +3616,77 @@ class DynamicT1RelayLedger:
         self._settled_live_mv_cs.add(self._intraday_bought_locked_mv_cs.hi)
         self._settled_live_mv_cs.add(self._intraday_bought_locked_mv_cs.lo)
         self._intraday_bought_locked_mv_cs.set(0.0)
+
+        # P0-11：除权除息因果复权（在 next_marks 与跨夜 F5 准备金追补前执行，维持十项权益守恒）
+        corp_actions_applied = 0
+        if corp_actions:
+            for c, ca in corp_actions.items():
+                share_mult = float(ca.get("share_mult", 1.0))
+                cash_div_ps = float(ca.get("cash_div_per_share", 0.0))
+                if not (math.isfinite(share_mult) and share_mult > 0.0):
+                    continue
+                if not (math.isfinite(cash_div_ps) and cash_div_ps >= 0.0):
+                    continue
+                if abs(share_mult - 1.0) <= 1e-6 and cash_div_ps <= 0.0:
+                    continue
+                old_px = self.last_mark_px.get(c)
+                if old_px is None or not (math.isfinite(float(old_px)) and float(old_px) > 0.0):
+                    continue
+                old_px_f = float(old_px)
+                new_px = max(TICK_SIZE_RMB, (old_px_f - cash_div_ps) / share_mult)
+                corp_actions_applied += 1
+
+                for leg in self._open_legs.values():
+                    if leg.code == c and not leg.closed and leg.remaining_shares > 0:
+                        leg.remaining_shares = int(math.floor(float(leg.remaining_shares) * share_mult + 1e-9))
+                        leg.filled_shares = int(math.floor(float(leg.filled_shares) * share_mult + 1e-9))
+                        leg.entry_avg_px = max(TICK_SIZE_RMB, (float(leg.entry_avg_px) - cash_div_ps) / share_mult)
+                new_res_q = sum(
+                    leg.remaining_shares
+                    for leg in self._open_legs.values()
+                    if leg.code == c and leg.side == "buy" and not leg.closed and leg.remaining_shares > 0
+                )
+                if new_res_q > 0:
+                    self.reserved_buy_first_exit_shares[c] = int(new_res_q)
+                else:
+                    self.reserved_buy_first_exit_shares.pop(c, None)
+
+                old_live = self.settled_live_shares.get(c, 0)
+                if old_live > 0:
+                    new_live = int(math.floor(float(old_live) * share_mult + 1e-9))
+                    old_mv = float(old_live) * old_px_f
+                    new_mv = float(new_live) * new_px
+                    if new_live > 0:
+                        self.settled_live_shares[c] = new_live
+                    else:
+                        self.settled_live_shares.pop(c, None)
+                    self._settled_live_mv_cs.add(new_mv)
+                    self._settled_live_mv_cs.add(-old_mv)
+                    adj_cash = old_mv - new_mv
+                    if adj_cash >= 0.0:
+                        self._add_free_cash(adj_cash)
+                    else:
+                        # 仅极端低价股触及 TICK_SIZE_RMB 地板时避免现金变负
+                        self._cum_spot_gross_mtm_cs.add(-adj_cash)
+                        self._cum_gross_mtm_cs.add(-adj_cash)
+
+                uw_q = self.base_underweight_shares.get(c, 0)
+                if uw_q > 0:
+                    new_uw = int(math.floor(float(uw_q) * share_mult + 1e-9))
+                    self.base_underweight_shares[c] = new_uw
+                    self._base_underweight_mv_rmb += float(new_uw) * new_px - float(uw_q) * old_px_f
+
+                rb_q = self.rebalance_pending_shares.get(c, 0)
+                if rb_q != 0:
+                    new_rb = int(math.trunc(float(rb_q) * share_mult))
+                    self.rebalance_pending_shares[c] = new_rb
+                    self._rebalance_pending_mv_rmb += float(new_rb) * new_px - float(rb_q) * old_px_f
+
+                if c in self.limit_up_px and (not next_limit_ups or c not in next_limit_ups):
+                    self.limit_up_px[c] = max(TICK_SIZE_RMB, (float(self.limit_up_px[c]) - cash_div_ps) / share_mult)
+                if c in self.limit_down_px and (not next_limit_downs or c not in next_limit_downs):
+                    self.limit_down_px[c] = max(TICK_SIZE_RMB, (float(self.limit_down_px[c]) - cash_div_ps) / share_mult)
+                self.last_mark_px[c] = new_px
 
         # T+1 新一日可卖硬顶重置为昨日结转后实时持仓
         self.t0_settled_shares = {c: q for c, q in self.settled_live_shares.items() if q > 0}
@@ -3719,7 +3797,86 @@ class DynamicT1RelayLedger:
             "rolled_shares_total": rolled_shares_total,
             "reserve_topup_rmb": reserve_topup_rmb,
             "total_reserve_deficit_rmb": total_deficit,
+            "corp_actions_applied": int(corp_actions_applied),
             "futures_settlement": fut_info,
+        }
+
+    def apply_monthly_pit_base_rebalance(
+        self,
+        *,
+        delta_shares: Mapping[str, int],
+        ref_marks: Mapping[str, float],
+        ts_abs_ns: int,
+    ) -> dict[str, Any]:
+        """P0-17(c)：零 T0 盈亏跳变的月度 PIT 自由底仓同步调仓（先减后加、不动锁仓、绝不透支现金）。"""
+        applied: dict[str, int] = {}
+        sell_notional = 0.0
+        buy_notional = 0.0
+
+        # 第一阶段：先减仓（严格保护 buy-first 预留与在途卖单锁仓）
+        for c in sorted(delta_shares.keys()):
+            dq = int(delta_shares[c])
+            if dq >= 0:
+                continue
+            px_raw = ref_marks.get(c, self.last_mark_px.get(c, 0.0))
+            px = float(px_raw)
+            if not (math.isfinite(px) and px > 0.0):
+                continue
+            if c in self.last_mark_px and self.last_mark_px[c] != px:
+                self.mark_stock_price(c, px, int(ts_abs_ns))
+            elif c not in self.last_mark_px:
+                self.last_mark_px[c] = px
+            cur_live = self.settled_live_shares.get(c, 0)
+            locked = self.reserved_buy_first_exit_shares.get(c, 0) + self.pending_sell_order_shares.get(c, 0)
+            max_sell = max(0, cur_live - locked)
+            sell_q = min(-dq, max_sell)
+            if sell_q <= 0:
+                continue
+            mv_dec = float(sell_q) * px
+            new_q = cur_live - sell_q
+            if new_q > 0:
+                self.settled_live_shares[c] = new_q
+                self.t0_settled_shares[c] = new_q
+            else:
+                self.settled_live_shares.pop(c, None)
+                self.t0_settled_shares.pop(c, None)
+            self._settled_live_mv_cs.add(-mv_dec)
+            self._add_free_cash(mv_dec)
+            applied[c] = -sell_q
+            sell_notional += mv_dec
+
+        # 第二阶段：再加仓（按可用自由现金封顶，严禁造成现金缺口）
+        for c in sorted(delta_shares.keys()):
+            dq = int(delta_shares[c])
+            if dq <= 0:
+                continue
+            px_raw = ref_marks.get(c, self.last_mark_px.get(c, 0.0))
+            px = float(px_raw)
+            if not (math.isfinite(px) and px > 0.0):
+                continue
+            if c in self.last_mark_px and self.last_mark_px[c] != px:
+                self.mark_stock_price(c, px, int(ts_abs_ns))
+            elif c not in self.last_mark_px:
+                self.last_mark_px[c] = px
+            max_buy_q = int(math.floor(max(0.0, self.free_cash_rmb) / px))
+            buy_q = min(dq, max_buy_q)
+            if buy_q <= 0:
+                continue
+            mv_inc = float(buy_q) * px
+            new_q = self.settled_live_shares.get(c, 0) + buy_q
+            self.settled_live_shares[c] = new_q
+            self.t0_settled_shares[c] = new_q
+            self._settled_live_mv_cs.add(mv_inc)
+            self._add_free_cash(-mv_inc)
+            applied[c] = applied.get(c, 0) + buy_q
+            buy_notional += mv_inc
+
+        self._assert_invariants(int(ts_abs_ns))
+        return {
+            "applied_deltas": applied,
+            "sell_notional_rmb": float(sell_notional),
+            "buy_notional_rmb": float(buy_notional),
+            "residual_free_cash_rmb": float(self.free_cash_rmb),
         }
 
     # -------------------------------------------------------------------------
@@ -3748,6 +3905,10 @@ class DynamicT1RelayLedger:
         enable_w4_rmb_replacement: bool = False,
         w4_switch_hysteresis_rmb: float = 50.0,
         enable_w4_waterfilling_q_star: bool = False,
+        intraday_panel_quotes: Mapping[tuple[str, str], Mapping[str, np.ndarray]] | None = None,
+        daily_corp_actions: Mapping[str, Mapping[str, Mapping[str, Any]]] | None = None,
+        monthly_pit_rebalance: bool = False,
+        monthly_target_weights_by_date: Mapping[str, Mapping[str, float]] | None = None,
     ) -> dict[str, Any]:
         """按纳秒因果优先队列回放标准化 26 列信号流，严格四分列剥离纯 T0、期指贴水基差、动态对冲净损益与两融过夜息。"""
         if not trading_dates:
@@ -3878,22 +4039,121 @@ class DynamicT1RelayLedger:
         w4_rep_executed = 0
         w4_rep_blocked_lock = 0
         w4_rep_rejected_hyst = 0
+        w4_rep_skipped_stale_quote = 0
         w4_eval_rep_fn: Any = None
-        if enable_w4_rmb_replacement:
-            from research.t0_wave4_joint_oof.stopping_and_replacement import evaluate_rmb_replacement as _eval_rep
-            w4_eval_rep_fn = _eval_rep
         w4_wf_batches = 0
         w4_wf_pos_lambda_batches = 0
         w4_wf_lambdas: list[float] = []
         w4_wf_eval_fn: Any = None
         w4_wf_solve_fn: Any = None
-        if enable_w4_waterfilling_q_star:
+        w4_solve_q_star_fn: Any = None
+        if enable_w4_rmb_replacement:
+            from research.t0_wave4_joint_oof.stopping_and_replacement import evaluate_rmb_replacement as _eval_rep
+            w4_eval_rep_fn = _eval_rep
+        if enable_w4_waterfilling_q_star or enable_w4_rmb_replacement:
             from research.t0_wave4_joint_oof.continuous_sizing import (
                 evaluate_q_execution_and_objective as _eval_q_obj,
                 solve_batch_waterfilling_q_star as _solve_wf,
+                solve_optimal_order_shares_q_star as _solve_q_star,
             )
             w4_wf_eval_fn = _eval_q_obj
             w4_wf_solve_fn = _solve_wf
+            w4_solve_q_star_fn = _solve_q_star
+        monthly_rebalance_events = 0
+        corp_actions_total_applied = 0
+
+        def _lookup_causal_panel_quote(
+            d_q: str,
+            c_q: str,
+            target_ns: int,
+            *,
+            max_staleness_ns: int = 15 * SECOND,
+        ) -> dict[str, float | int] | None:
+            if not intraday_panel_quotes:
+                return None
+            rec = intraday_panel_quotes.get((d_q, c_q))
+            if rec is None:
+                return None
+            ts_arr = rec.get("decision_at_ns")
+            if ts_arr is None or len(ts_arr) == 0:
+                return None
+            idx = int(np.searchsorted(ts_arr, int(target_ns), side="right")) - 1
+            if idx < 0:
+                return None
+            t_obs = int(ts_arr[idx])
+            if int(target_ns) - t_obs > int(max_staleness_ns):
+                return None
+            pb = float(rec["pre_bid1"][idx])
+            pa_q = float(rec["pre_ask1"][idx])
+            if not (math.isfinite(pb) and math.isfinite(pa_q) and pb > 0.0 and pa_q > 0.0):
+                return None
+            en_b = float(rec["entry_next_bid1"][idx]) if "entry_next_bid1" in rec else math.nan
+            en_a = float(rec["entry_next_ask1"][idx]) if "entry_next_ask1" in rec else math.nan
+            buy_sw = float(rec["entry_buy_sweep_extra_bp"][idx]) if "entry_buy_sweep_extra_bp" in rec else math.nan
+            sell_sw = float(rec["entry_sell_sweep_extra_bp"][idx]) if "entry_sell_sweep_extra_bp" in rec else math.nan
+            sf_v = int(rec["state_flags"][idx]) if "state_flags" in rec else 0
+            d10a = float(rec["pre_d10_ask_rmb"][idx]) if "pre_d10_ask_rmb" in rec else math.nan
+            d10b = float(rec["pre_d10_bid_rmb"][idx]) if "pre_d10_bid_rmb" in rec else math.nan
+            return {
+                "decision_at_ns": t_obs,
+                "pre_bid1": pb,
+                "pre_ask1": pa_q,
+                "entry_next_bid1": en_b,
+                "entry_next_ask1": en_a,
+                "entry_buy_sweep_extra_bp": buy_sw,
+                "entry_sell_sweep_extra_bp": sell_sw,
+                "state_flags": sf_v,
+                "pre_d10_ask_rmb": d10a,
+                "pre_d10_bid_rmb": d10b,
+            }
+
+        def _resolve_inline_f5_from_panel(
+            d_start: str,
+            c_q: str,
+            exit_side_q: str,
+            exit_ns_q: int,
+        ) -> tuple[str | None, int | None, float | None]:
+            if not intraday_panel_quotes:
+                return None, None, None
+            start_i = date_to_idx.get(d_start, -1)
+            if start_i < 0:
+                return None, None, None
+            for di2 in range(start_i, len(dates_sorted)):
+                d2 = dates_sorted[di2]
+                rec = intraday_panel_quotes.get((d2, c_q))
+                if rec is None:
+                    continue
+                ts_arr = rec.get("decision_at_ns")
+                if ts_arr is None or len(ts_arr) == 0:
+                    continue
+                j0 = int(np.searchsorted(ts_arr, int(exit_ns_q), side="right")) if di2 == start_i else 0
+                en_b_arr = rec.get("entry_next_bid1")
+                en_a_arr = rec.get("entry_next_ask1")
+                sf_arr = rec.get("state_flags")
+                ld_d2 = float(daily_limit_downs.get(d2, {}).get(c_q, self.limit_down_px.get(c_q, 0.0))) if daily_limit_downs else float(self.limit_down_px.get(c_q, 0.0))
+                lu_d2 = float(daily_limit_ups.get(d2, {}).get(c_q, self.limit_up_px.get(c_q, math.inf))) if daily_limit_ups else float(self.limit_up_px.get(c_q, math.inf))
+                for j in range(j0, len(ts_arr)):
+                    sf_j = int(sf_arr[j]) if sf_arr is not None else 0
+                    if (sf_j & (1 << 2)) != 0:  # FLAG_L1_HALTED
+                        continue
+                    if exit_side_q == "sell":
+                        if (sf_j & (1 << 6)) != 0:  # FLAG_ENTRY_NEXT_SELL_LOCKED
+                            continue
+                        px_j = float(en_b_arr[j]) if en_b_arr is not None else math.nan
+                        if not (math.isfinite(px_j) and px_j > 0.0):
+                            continue
+                        if ld_d2 > 0.0 and px_j <= ld_d2 + 1e-4:
+                            continue
+                    else:
+                        if (sf_j & (1 << 5)) != 0:  # FLAG_ENTRY_NEXT_BUY_LOCKED
+                            continue
+                        px_j = float(en_a_arr[j]) if en_a_arr is not None else math.nan
+                        if not (math.isfinite(px_j) and px_j > 0.0):
+                            continue
+                        if math.isfinite(lu_d2) and px_j >= lu_d2 - 1e-4:
+                            continue
+                    return d2, min(CLOSE_PM, int(ts_arr[j]) + 3 * SECOND), float(px_j)
+            return None, None, None
 
         # 惰性导入波次 2 U4 离散 Beta 配平算子（仅 legacy 对照臂使用，避免模块循环导入）
         u4_pair_cls: Any = None
@@ -3939,9 +4199,9 @@ class DynamicT1RelayLedger:
                     desired_shares_r: int,
                     cell_r: dict[str, int],
                 ) -> bool:
-                    nonlocal w4_rep_evals, w4_rep_blocked_lock, w4_rep_triggered, w4_rep_rejected_hyst
+                    nonlocal w4_rep_evals, w4_rep_blocked_lock, w4_rep_triggered, w4_rep_rejected_hyst, w4_rep_skipped_stale_quote
                     pending_exit_lids = {o.leg_id for o in self._pending_exit_orders.values()}
-                    inc_cands: list[tuple[float, Any, CandidateSignal, float, float, float, float, float, bool]] = []
+                    inc_cands: list[tuple[float, Any, CandidateSignal, dict[str, float | int], float, float, float, float, float, bool]] = []
                     for leg_a in self._open_legs.values():
                         if (
                             leg_a.closed
@@ -3955,27 +4215,90 @@ class DynamicT1RelayLedger:
                         sig_a = active_leg_signals.get(leg_a.leg_id)
                         if sig_a is None:
                             continue
-                        px_a = float(self.last_mark_px.get(leg_a.code, leg_a.entry_avg_px))
+                        # P0-8：强校验 [dec_ns-15s, dec_ns] 新鲜有效因果盘口（缺失或过期 fail-closed，严禁 last_mark_px 幽灵成交）
+                        q_a = _lookup_causal_panel_quote(d_str, leg_a.code, dec_ns, max_staleness_ns=15 * SECOND)
+                        if q_a is None:
+                            w4_rep_skipped_stale_quote += 1
+                            continue
+                        pre_b_a = float(q_a["pre_bid1"])
+                        pre_a_a = float(q_a["pre_ask1"])
+                        mid_a = 0.5 * (pre_b_a + pre_a_a)
+                        px_a = pre_b_a if leg_a.side == "buy" else pre_a_a
                         brd_a = self._board_for_code(leg_a.code)
-                        ld_a = float(self.limit_down_px.get(leg_a.code, compute_limit_prices(px_a, brd_a)[0]))
-                        lu_a = float(self.limit_up_px.get(leg_a.code, compute_limit_prices(px_a, brd_a)[1]))
+                        ld_a = float(self.limit_down_px.get(leg_a.code, compute_limit_prices(mid_a, brd_a)[0]))
+                        lu_a = float(self.limit_up_px.get(leg_a.code, compute_limit_prices(mid_a, brd_a)[1]))
                         dur_a = max(1, int(sig_a.exit_at_ns) - int(sig_a.decision_at_ns))
                         rem_frac = max(0.0, min(1.0, float(int(sig_a.exit_at_ns) - dec_ns) / float(dur_a))) if sig_a.date == d_str else 0.0
                         rem_hold_bp = max(0.0, float(sig_a.resid_edge_lcb_bp) * rem_frac)
                         roundtrip_fee_bp = (self.buy_fee_rate + self.sell_fee_rate) * 1e4
                         exit_ucb_bp = max(0.0, (float(sig_a.cost_ucb_bp) - roundtrip_fee_bp) * 0.5)
-                        not_a = float(leg_a.remaining_shares) * px_a
+                        not_a = float(leg_a.remaining_shares) * mid_a
+                        sf_a = int(q_a["state_flags"])
+                        a_halted = bool((sf_a & (1 << 2)) != 0)
                         a_lck = bool(
                             leg_a.f5_locked
-                            or sig_a.is_exit_f5_locked
-                            or (leg_a.side == "buy" and px_a <= ld_a + 1e-4)
-                            or (leg_a.side == "sell" and px_a >= lu_a - 1e-4)
+                            or a_halted
+                            or (leg_a.side == "buy" and pre_b_a <= ld_a + 1e-4)
+                            or (leg_a.side == "sell" and pre_a_a >= lu_a - 1e-4)
                         )
                         weak_key = (rem_hold_bp + exit_ucb_bp) * not_a * 1e-4
-                        inc_cands.append((weak_key, leg_a, sig_a, px_a, ld_a, lu_a, rem_hold_bp, exit_ucb_bp, a_lck))
+                        inc_cands.append((weak_key, leg_a, sig_a, q_a, px_a, ld_a, lu_a, rem_hold_bp, exit_ucb_bp, a_lck))
                     inc_cands.sort(key=lambda t: (t[0], t[1].leg_id))
-                    for _wk, leg_a, sig_a, px_a, ld_a, lu_a, rem_hold_bp, exit_ucb_bp, a_lck in inc_cands[:3]:
+                    for _wk, leg_a, sig_a, q_a, px_a, ld_a, lu_a, rem_hold_bp, exit_ucb_bp, a_lck in inc_cands[:3]:
                         w4_rep_evals += 1
+                        brd_a = self._board_for_code(leg_a.code)
+                        exit_side_a = "sell" if leg_a.side == "buy" else "buy"
+                        pre_b_a = float(q_a["pre_bid1"])
+                        pre_a_a = float(q_a["pre_ask1"])
+                        mid_a = 0.5 * (pre_b_a + pre_a_a)
+                        d10_opp_raw = float(q_a["pre_d10_bid_rmb"] if exit_side_a == "sell" else q_a["pre_d10_ask_rmb"])
+                        d10_opp_a = (
+                            d10_opp_raw
+                            if (math.isfinite(d10_opp_raw) and d10_opp_raw > 0.0)
+                            else max(1.0, float(sig_a.pre_opp_l2_depth_rmb))
+                        )
+                        half_sp_a = max(0.0, (pre_a_a - pre_b_a) / max(mid_a, 1e-6) * 0.5e4)
+                        base_spec_a = sig_a.w4_sizing_spec
+                        spec_a_ioc = W4ConcaveSizingSpec(
+                            board=brd_a,
+                            side=exit_side_a,
+                            ref_price=mid_a,
+                            limit_down_px=ld_a,
+                            limit_up_px=lu_a,
+                            gross_edge_lcb_bp=0.0,
+                            horizon_minutes=0.0,
+                            d10_opp_rmb=d10_opp_a,
+                            prior_20d_3m_turnover_med_rmb=max(1.0, float(sig_a.prior_20d_3m_turnover_med_rmb)),
+                            phi=(float(base_spec_a.phi) if base_spec_a is not None else 0.70),
+                            base_half_spread_bp=half_sp_a,
+                            exit_impact_base_ucb_bp=(float(base_spec_a.exit_impact_base_ucb_bp) if base_spec_a is not None else 6.0),
+                            exit_impact_slope_bp_per_util=(float(base_spec_a.exit_impact_slope_bp_per_util) if base_spec_a is not None else 12.0),
+                            calibrated_maker_cap_rmb=0.0,
+                            max_entry_notional_rmb=1_000_000.0,
+                            edge_is_base_spread_net=True,
+                            entry_base_px=px_a,
+                            book_entry_curve_xs=(base_spec_a.book_exit_curve_xs if base_spec_a is not None else None),
+                            book_entry_curve_ys=(base_spec_a.book_exit_curve_ys if base_spec_a is not None else None),
+                            book_exit_curve_xs=(base_spec_a.book_exit_curve_xs if base_spec_a is not None else None),
+                            book_exit_curve_ys=(base_spec_a.book_exit_curve_ys if base_spec_a is not None else None),
+                            bid1=pre_b_a,
+                            ask1=pre_a_a,
+                            last_px=mid_a,
+                        )
+                        ev_a_dec = w4_wf_eval_fn(
+                            spec=spec_a_ioc,
+                            qty=int(leg_a.remaining_shares),
+                            buy_fee_rate=self.buy_fee_rate,
+                            sell_fee_rate=self.sell_fee_rate,
+                            use_realized_entry_sweep=False,
+                            use_realized_exit_sweep=False,
+                        )
+                        est_exit_px_a = float(ev_a_dec.entry_exec_px)
+                        est_exit_ucb_bp = max(
+                            exit_ucb_bp,
+                            abs(est_exit_px_a - mid_a) / max(mid_a, 1e-6) * 1e4,
+                        )
+                        spec_r = sig_r.w4_sizing_spec
                         rep_res = w4_eval_rep_fn(
                             free_rmb=avail_bp_r,
                             challenger_side=sig_r.side,
@@ -3986,16 +4309,19 @@ class DynamicT1RelayLedger:
                             challenger_lu_px=lu_px_r,
                             challenger_net_edge_lcb_after_ack_bp=float(sig_r.net_edge_lcb_bp),
                             incumbent_side=leg_a.side,
-                            incumbent_notional_rmb=float(leg_a.remaining_shares) * px_a,
+                            incumbent_notional_rmb=float(leg_a.remaining_shares) * mid_a,
                             incumbent_filled_shares=int(leg_a.remaining_shares),
-                            incumbent_expected_exit_px=px_a,
+                            incumbent_expected_exit_px=est_exit_px_a,
                             incumbent_limit_up_px=lu_a,
                             incumbent_is_limit_locked=bool(a_lck),
                             incumbent_rem_hold_bp=float(rem_hold_bp),
-                            incumbent_exit_cost_ucb_bp=float(exit_ucb_bp),
+                            incumbent_exit_cost_ucb_bp=float(est_exit_ucb_bp),
                             switch_hysteresis_rmb=float(w4_switch_hysteresis_rmb),
                             buy_fee_rate=self.buy_fee_rate,
                             sell_fee_rate=self.sell_fee_rate,
+                            challenger_bid1=(spec_r.bid1 if spec_r is not None else None),
+                            challenger_ask1=(spec_r.ask1 if spec_r is not None else None),
+                            challenger_last_px=(spec_r.last_px if spec_r is not None else None),
                         )
                         if rep_res["reason"] == "incumbent_limit_locked_zero_release":
                             w4_rep_blocked_lock += 1
@@ -4006,45 +4332,63 @@ class DynamicT1RelayLedger:
                             pending_replacements[leg_a.leg_id] = (
                                 sig_r, board_r, ref_px_r, lu_px_r, ld_px_r, order_limit_px_r, tgt_ticket_r
                             )
-                            sw_px = (
-                                px_a * (1.0 - exit_ucb_bp * 1e-4)
-                                if leg_a.side == "buy"
-                                else px_a * (1.0 + exit_ucb_bp * 1e-4)
+                            # P0-8：实盘 IOC 成交按 dec_ns+3s 因果盘口与封板位独立裁决（决不反向污染 <= dec_ns 决定）
+                            t_sw_fill_local = min(CLOSE_PM, int(dec_ns) + 3 * SECOND)
+                            sf_exec_a = int(q_a["state_flags"])
+                            en_b_a = float(q_a["entry_next_bid1"])
+                            en_a_a = float(q_a["entry_next_ask1"])
+                            en_sw_bp_a = float(
+                                q_a["entry_sell_sweep_extra_bp"] if exit_side_a == "sell" else q_a["entry_buy_sweep_extra_bp"]
                             )
-                            sw_px = float(min(lu_a, max(ld_a, sw_px)))
-                            sig_a_sw = CandidateSignal(
-                                date=sig_a.date,
-                                decision_at_ns=sig_a.decision_at_ns,
-                                info_available_at_ns=sig_a.info_available_at_ns,
-                                exit_at_ns=sig_a.exit_at_ns,
-                                horizon_tag=sig_a.horizon_tag,
-                                code=sig_a.code,
-                                market=sig_a.market,
-                                board=sig_a.board,
-                                pool_slice=sig_a.pool_slice,
-                                regime_source=sig_a.regime_source,
-                                side=sig_a.side,
-                                resid_edge_bp=sig_a.resid_edge_bp,
-                                resid_edge_lcb_bp=sig_a.resid_edge_lcb_bp,
-                                beta_h=sig_a.beta_h,
-                                beta_20d_mkt=sig_a.beta_20d_mkt,
-                                mkt_drift_bp=sig_a.mkt_drift_bp,
-                                mkt_drift_lcb_bp=sig_a.mkt_drift_lcb_bp,
-                                mkt_drift_ucb_bp=sig_a.mkt_drift_ucb_bp,
-                                gross_edge_lcb_bp=sig_a.gross_edge_lcb_bp,
-                                exec_mode="ioc_sweep",
-                                cost_est_bp=sig_a.cost_est_bp,
-                                cost_ucb_bp=sig_a.cost_ucb_bp,
-                                net_edge_lcb_bp=sig_a.net_edge_lcb_bp,
-                                prior_20d_3m_turnover_med_rmb=sig_a.prior_20d_3m_turnover_med_rmb,
-                                pre_opp_l2_depth_rmb=sig_a.pre_opp_l2_depth_rmb,
-                                suggested_order_rmb=sig_a.suggested_order_rmb,
-                                ref_price=px_a,
-                                entry_exec_px=sig_a.entry_exec_px,
-                                exit_exec_px=sw_px,
-                                exit_ref_price=px_a,
-                                is_exit_f5_locked=False,
+                            en_base_a = en_b_a if exit_side_a == "sell" else en_a_a
+                            exec_lck_a = bool(
+                                ((sf_exec_a & (1 << 2)) != 0)
+                                or (exit_side_a == "sell" and (sf_exec_a & (1 << 6)) != 0)
+                                or (exit_side_a == "buy" and (sf_exec_a & (1 << 5)) != 0)
+                                or not (math.isfinite(en_base_a) and en_base_a > 0.0)
+                                or (exit_side_a == "sell" and en_base_a <= ld_a + 1e-4)
+                                or (exit_side_a == "buy" and en_base_a >= lu_a - 1e-4)
                             )
+                            if exec_lck_a:
+                                f5_d, f5_clk, f5_px = _resolve_inline_f5_from_panel(d_str, leg_a.code, exit_side_a, t_sw_fill_local)
+                                sig_a_sw = replace(
+                                    sig_a,
+                                    exec_mode="ioc_sweep",
+                                    ref_price=mid_a,
+                                    exit_ref_price=px_a,
+                                    exit_snap_ns=t_sw_fill_local,
+                                    is_exit_f5_locked=True,
+                                    f5_settle_date=f5_d,
+                                    f5_settle_clock_ns=f5_clk,
+                                    f5_settle_px=f5_px,
+                                )
+                            else:
+                                spec_a_exec = replace(
+                                    spec_a_ioc,
+                                    realized_entry_base_px=en_base_a,
+                                    realized_entry_sweep_extra_bp=(en_sw_bp_a if math.isfinite(en_sw_bp_a) else None),
+                                )
+                                ev_a_exec = w4_wf_eval_fn(
+                                    spec=spec_a_exec,
+                                    qty=int(leg_a.remaining_shares),
+                                    buy_fee_rate=self.buy_fee_rate,
+                                    sell_fee_rate=self.sell_fee_rate,
+                                    use_realized_entry_sweep=True,
+                                    use_realized_exit_sweep=False,
+                                )
+                                sw_px = float(min(lu_a, max(ld_a, float(ev_a_exec.entry_exec_px))))
+                                sig_a_sw = replace(
+                                    sig_a,
+                                    exec_mode="ioc_sweep",
+                                    ref_price=mid_a,
+                                    exit_exec_px=sw_px,
+                                    exit_ref_price=en_base_a,
+                                    exit_snap_ns=t_sw_fill_local,
+                                    is_exit_f5_locked=False,
+                                    f5_settle_date=None,
+                                    f5_settle_clock_ns=None,
+                                    f5_settle_px=None,
+                                )
                             t_sw_send = day_offset_ns + dec_ns + self.send_lag_ns
                             _push(t_sw_send, _PHASE_EXIT_SEND, "exit_send", (leg_a.leg_id, sig_a_sw, False))
                             cell_r["other_rejected"] += 1
@@ -4203,13 +4547,27 @@ class DynamicT1RelayLedger:
                                     sell_fee_rate=self.sell_fee_rate,
                                     lambda_cash_rmb_per_rmb=lam_val,
                                 )
-                            # 严格共用 evaluate_q_execution_and_objective 的入/平执行价与成本口径
+                            elif (
+                                spec_c.realized_exit_base_px is None
+                                and spec_c.realized_entry_base_px is not None
+                            ):
+                                ev_q = w4_wf_eval_fn(
+                                    spec=spec_c,
+                                    qty=q_alloc,
+                                    exit_base_px=None,
+                                    buy_fee_rate=self.buy_fee_rate,
+                                    sell_fee_rate=self.sell_fee_rate,
+                                    lambda_cash_rmb_per_rmb=lam_val,
+                                    use_realized_entry_sweep=True,
+                                )
+                            # 严格共用 evaluate_q_execution_and_objective 的入/平执行价、成本与超笼截断成交比例
                             eff_exit_px = (
                                 float(ev_q.exit_exec_px)
                                 if (spec_c.realized_exit_base_px is not None or sig_c.exit_exec_px is None)
                                 else float(sig_c.exit_exec_px)
                             )
                             eff_entry_px = float(ev_q.entry_exec_px)
+                            eff_fill_ratio = min(float(sig_c.entry_filled_ratio), float(ev_q.entry_filled_ratio))
                             eff_cost_est_bp = (
                                 (float(ev_q.entry_impact_rmb) + float(ev_q.exit_impact_rmb) + float(ev_q.total_fee_rmb))
                                 / max(float(ev_q.notional_rmb), 1e-6)
@@ -4223,6 +4581,7 @@ class DynamicT1RelayLedger:
                                 exit_ref_price=eff_exit_px,
                                 order_limit_px=float(ev_q.price_cage_limit_px),
                                 cost_est_bp=eff_cost_est_bp,
+                                entry_filled_ratio=eff_fill_ratio,
                                 marginal_t0_capacity_bp_per_rmb=float(alloc["marginal_net_per_rmb"]),
                             )
                             sized_wf = SizedOrderResult(
@@ -4567,33 +4926,113 @@ class DynamicT1RelayLedger:
                                 avail_b = self.free_cash_rmb + (
                                     self.available_margin_credit_rmb if self.intraday_margin_credit_rmb > 0.0 else 0.0
                                 )
-                                fc_b: float | None = None
-                                if sig_b.side == "buy":
-                                    fc_b = avail_b * ref_b / (ol_b * (1.0 + self.buy_fee_rate))
-                                elif self.sell_first_mode == SELL_FIRST_MODE_STRICT:
-                                    ps_top_b = max(0.0, lu_b * (1.0 + self.buy_fee_rate) - ol_b * (1.0 - self.sell_fee_rate))
-                                    if ps_top_b > 0.0:
-                                        fc_b = (avail_b / ps_top_b) * ref_b
-                                sized_b = size_sliced_t0_order(
-                                    board=brd_b,
-                                    side=sig_b.side,
-                                    ref_price=ref_b,
-                                    target_ticket_rmb=tgt_b,
-                                    prior_20d_3m_turnover_med_rmb=float(sig_b.prior_20d_3m_turnover_med_rmb),
-                                    pre_opp_l2_depth_rmb=float(sig_b.pre_opp_l2_depth_rmb),
-                                    inv_cap_rmb=float(uncomm_b) * ref_b,
-                                    sellable_shares=uncomm_b,
-                                    free_cash_cap_rmb=fc_b,
-                                    min_notional_mode=min_notional_mode,
-                                )
-                                if sized_b.shares > 0:
+                                shares_b = 0
+                                est_imp_b = 0.0
+                                fill_px_b = float(sig_b.entry_exec_px if sig_b.entry_exec_px is not None else ref_b)
+                                fill_ratio_b = float(sig_b.entry_filled_ratio)
+                                if sig_b.w4_sizing_spec is not None and w4_solve_q_star_fn is not None and w4_wf_eval_fn is not None:
+                                    sp_b = sig_b.w4_sizing_spec
+                                    q_res_b = w4_solve_q_star_fn(
+                                        board=sp_b.board,
+                                        side=sp_b.side,
+                                        ref_price=sp_b.ref_price,
+                                        limit_down_px=ld_b,
+                                        limit_up_px=lu_b,
+                                        gross_edge_lcb_bp=sp_b.gross_edge_lcb_bp,
+                                        horizon_minutes=sp_b.horizon_minutes,
+                                        lambda_t_bp_per_min=sp_b.lambda_t_bp_per_min,
+                                        d10_opp_rmb=sp_b.d10_opp_rmb,
+                                        prior_20d_3m_turnover_med_rmb=sp_b.prior_20d_3m_turnover_med_rmb,
+                                        phi=sp_b.phi,
+                                        buy_fee_rate=self.buy_fee_rate,
+                                        sell_fee_rate=self.sell_fee_rate,
+                                        free_cash_rmb=avail_b,
+                                        sellable_shares=uncomm_b,
+                                        base_half_spread_bp=sp_b.base_half_spread_bp,
+                                        exit_impact_base_ucb_bp=sp_b.exit_impact_base_ucb_bp,
+                                        exit_impact_slope_bp_per_util=sp_b.exit_impact_slope_bp_per_util,
+                                        book_entry_curve=(
+                                            (np.asarray(sp_b.book_entry_curve_xs), np.asarray(sp_b.book_entry_curve_ys))
+                                            if (sp_b.book_entry_curve_xs is not None and sp_b.book_entry_curve_ys is not None)
+                                            else None
+                                        ),
+                                        book_exit_curve=(
+                                            (np.asarray(sp_b.book_exit_curve_xs), np.asarray(sp_b.book_exit_curve_ys))
+                                            if (sp_b.book_exit_curve_xs is not None and sp_b.book_exit_curve_ys is not None)
+                                            else None
+                                        ),
+                                        maker_exit_curve=(
+                                            (np.asarray(sp_b.maker_exit_curve_xs), np.asarray(sp_b.maker_exit_curve_ys))
+                                            if (sp_b.maker_exit_curve_xs is not None and sp_b.maker_exit_curve_ys is not None)
+                                            else None
+                                        ),
+                                        order_type=sp_b.order_type,
+                                        max_entry_notional_rmb=sp_b.max_entry_notional_rmb,
+                                        calibrated_maker_cap_rmb=sp_b.calibrated_maker_cap_rmb,
+                                        edge_is_base_spread_net=sp_b.edge_is_base_spread_net,
+                                        entry_base_px=sp_b.entry_base_px,
+                                        clip_exec_prices_to_limits=sp_b.clip_exec_prices_to_limits,
+                                        bid1=sp_b.bid1,
+                                        ask1=sp_b.ask1,
+                                        last_px=sp_b.last_px,
+                                    )
+                                    shares_b = int(q_res_b.q_star)
+                                    if shares_b > 0:
+                                        ev_b = w4_wf_eval_fn(
+                                            spec=sp_b,
+                                            qty=shares_b,
+                                            exit_base_px=sp_b.realized_exit_base_px,
+                                            buy_fee_rate=self.buy_fee_rate,
+                                            sell_fee_rate=self.sell_fee_rate,
+                                            sell_first_mode=self.sell_first_mode,
+                                            use_realized_entry_sweep=(sp_b.realized_entry_base_px is not None),
+                                        )
+                                        ol_b = float(ev_b.price_cage_limit_px)
+                                        fill_px_b = float(ev_b.entry_exec_px)
+                                        fill_ratio_b = min(float(sig_b.entry_filled_ratio), float(ev_b.entry_filled_ratio))
+                                        est_imp_b = float(ev_b.entry_impact_rmb) + float(ev_b.exit_impact_rmb) + float(ev_b.total_fee_rmb)
+                                        sig_b = replace(
+                                            sig_b,
+                                            suggested_order_rmb=float(shares_b) * ref_b,
+                                            entry_exec_px=fill_px_b,
+                                            exit_exec_px=(
+                                                float(ev_b.exit_exec_px)
+                                                if (sp_b.realized_exit_base_px is not None or sig_b.exit_exec_px is None)
+                                                else float(sig_b.exit_exec_px)
+                                            ),
+                                            order_limit_px=ol_b,
+                                            entry_filled_ratio=fill_ratio_b,
+                                            marginal_t0_capacity_bp_per_rmb=float(q_res_b.marginal_t0_capacity_bp_per_rmb),
+                                        )
+                                else:
+                                    fc_b: float | None = None
+                                    if sig_b.side == "buy":
+                                        fc_b = avail_b * ref_b / (ol_b * (1.0 + self.buy_fee_rate))
+                                    elif self.sell_first_mode == SELL_FIRST_MODE_STRICT:
+                                        ps_top_b = max(0.0, lu_b * (1.0 + self.buy_fee_rate) - ol_b * (1.0 - self.sell_fee_rate))
+                                        if ps_top_b > 0.0:
+                                            fc_b = (avail_b / ps_top_b) * ref_b
+                                    sized_b = size_sliced_t0_order(
+                                        board=brd_b,
+                                        side=sig_b.side,
+                                        ref_price=ref_b,
+                                        target_ticket_rmb=tgt_b,
+                                        prior_20d_3m_turnover_med_rmb=float(sig_b.prior_20d_3m_turnover_med_rmb),
+                                        pre_opp_l2_depth_rmb=float(sig_b.pre_opp_l2_depth_rmb),
+                                        inv_cap_rmb=float(uncomm_b) * ref_b,
+                                        sellable_shares=uncomm_b,
+                                        free_cash_cap_rmb=fc_b,
+                                        min_notional_mode=min_notional_mode,
+                                    )
+                                    shares_b = int(sized_b.shares)
+                                    est_imp_b = float(sized_b.planned_notional_rmb) * max(0.0, float(sig_b.cost_est_bp)) * 1e-4
+                                if shares_b > 0:
                                     oid_b = _next_order_id("en")
                                     lid_b = _next_leg_id()
                                     t_send_b = ts_abs
-                                    est_imp_b = float(sized_b.planned_notional_rmb) * max(0.0, float(sig_b.cost_est_bp)) * 1e-4
                                     if sig_b.side == "buy":
                                         ok_b, _ = self.submit_buy_first_entry(
-                                            order_id=oid_b, leg_id=lid_b, code=sig_b.code, qty=sized_b.shares,
+                                            order_id=oid_b, leg_id=lid_b, code=sig_b.code, qty=shares_b,
                                             order_limit_px=ol_b, t_decision_ns=t_send_b, t_order_send_ns=t_send_b,
                                             ref_px=ref_b, estimated_impact_cost_rmb=est_imp_b,
                                             beta_h=float(sig_b.beta_h if math.isfinite(sig_b.beta_h) else 1.0),
@@ -4601,7 +5040,7 @@ class DynamicT1RelayLedger:
                                         )
                                     else:
                                         ok_b, _ = self.submit_sell_first_entry(
-                                            order_id=oid_b, leg_id=lid_b, code=sig_b.code, qty=sized_b.shares,
+                                            order_id=oid_b, leg_id=lid_b, code=sig_b.code, qty=shares_b,
                                             order_limit_px=ol_b, t_decision_ns=t_send_b, t_order_send_ns=t_send_b,
                                             ref_px=ref_b, estimated_impact_cost_rmb=est_imp_b,
                                             beta_h=float(sig_b.beta_h if math.isfinite(sig_b.beta_h) else 1.0),
@@ -4610,13 +5049,12 @@ class DynamicT1RelayLedger:
                                     if ok_b:
                                         t_fill_b = t_send_b + 1_000_000
                                         t_ack_b = t_fill_b + self.ack_lag_ns
-                                        fill_px_b = float(sig_b.entry_exec_px if sig_b.entry_exec_px is not None else ref_b)
                                         if sig_b.side == "buy" and fill_px_b > ol_b + _EPS_CASH:
                                             q_fb = 0
                                         elif sig_b.side == "sell" and fill_px_b < ol_b - _EPS_CASH:
                                             q_fb = 0
                                         else:
-                                            q_fb = int(math.floor(sized_b.shares * float(sig_b.entry_filled_ratio) + 1e-9))
+                                            q_fb = int(math.floor(shares_b * fill_ratio_b + 1e-9))
                                         if q_fb > 0:
                                             w4_rep_executed += 1
                                             if (
@@ -4672,10 +5110,12 @@ class DynamicT1RelayLedger:
                     continue
 
                 if sig.is_exit_f5_locked and not is_f5_retry:
-                    s_date = str(sig.f5_settle_date or self.current_date)
+                    s_date_opt = sig.f5_settle_date
                     s_clk = int(sig.f5_settle_clock_ns if sig.f5_settle_clock_ns is not None else CLOSE_PM)
                     s_px = float(sig.f5_settle_px if sig.f5_settle_px is not None else self.last_mark_px[leg.code])
                     t_fill_abs = ts_abs + 1_000_000
+                    if sig.exit_snap_ns is not None:
+                        t_fill_abs = max(t_fill_abs, _offset(sig.date) + int(sig.exit_snap_ns))
                     t_ack_abs = t_fill_abs + self.ack_lag_ns
                     fev = FillEvent(
                         order_id=oid,
@@ -4689,15 +5129,19 @@ class DynamicT1RelayLedger:
                         fill_px=0.0,
                         fee_rmb=0.0,
                         is_f5_locked=True,
-                        f5_settle_date=s_date,
+                        f5_settle_date=(str(s_date_opt) if s_date_opt is not None else None),
                         f5_settle_clock_ns=s_clk,
-                        f5_settle_px=s_px,
+                        f5_settle_px=(float(s_px) if s_date_opt is not None else None),
                     )
                     _push(t_fill_abs, _PHASE_FILL_EXCH, "fill", (fev, lid, sig))
                     _push(t_ack_abs, _PHASE_ACK, "ack", (oid, leg_role, lid, sig))
-                    if s_date in date_set and s_date >= self.current_date:
-                        retry_abs = max(t_ack_abs + self.send_lag_ns, _offset(s_date) + s_clk)
-                        _push(retry_abs, _PHASE_EXIT_SEND, "exit_send", (lid, sig, True))
+                    if s_date_opt is not None:
+                        s_date = str(s_date_opt)
+                        if s_date in date_set and s_date >= self.current_date:
+                            retry_abs = max(t_ack_abs + self.send_lag_ns, _offset(s_date) + s_clk)
+                            _push(retry_abs, _PHASE_EXIT_SEND, "exit_send", (lid, sig, True))
+                        else:
+                            pending_f5_retries[lid] = sig
                     else:
                         pending_f5_retries[lid] = sig
                 else:
@@ -4716,6 +5160,8 @@ class DynamicT1RelayLedger:
                                 else:
                                     exit_px = min(lu_c, exit_px * (1.0 + extra_bp * 1e-4))
                     t_fill_abs = ts_abs + 1_000_000
+                    if not is_f5_retry and sig.exit_snap_ns is not None:
+                        t_fill_abs = max(t_fill_abs, _offset(sig.date) + int(sig.exit_snap_ns))
                     t_ack_abs = t_fill_abs + self.ack_lag_ns
                     q_fill = leg.remaining_shares
                     fee_rmb = float(q_fill) * exit_px * fee_rate
@@ -4929,15 +5375,86 @@ class DynamicT1RelayLedger:
                 day_margin_calls_prev = self.margin_call_events
                 day_rejects_prev = cur_rejects_total
 
-                # 2) 若存在下一交易日，执行 T+1 日终结转（含 F5 跌停跨夜融资自然日计息与 W4-P17 锁板核查）
+                # 2) 若存在下一交易日，执行 T+1 日终结转（含除权复权、F5 跌停跨夜融资计息与自然月首日 PIT 调仓）
                 if d_idx + 1 < len(dates_sorted):
                     next_d = dates_sorted[d_idx + 1]
-                    self.end_of_day_rollover(
+                    ca_next = daily_corp_actions.get(next_d) if daily_corp_actions else None
+                    roll_info = self.end_of_day_rollover(
                         next_d,
                         next_limit_ups=(daily_limit_ups.get(next_d) if daily_limit_ups else None),
                         next_limit_downs=(daily_limit_downs.get(next_d) if daily_limit_downs else None),
                         futures_limit_states=(daily_futures_limit_states.get(next_d) if daily_futures_limit_states else None),
+                        corp_actions=ca_next,
                     )
+                    corp_actions_total_applied += int(roll_info.get("corp_actions_applied", 0))
+                    if ca_next:
+                        for c_ca, ca_rec in ca_next.items():
+                            sm_ca = float(ca_rec.get("share_mult", 1.0))
+                            cd_ca = float(ca_rec.get("cash_div_per_share", 0.0))
+                            if (
+                                not (math.isfinite(sm_ca) and sm_ca > 0.0)
+                                or not (math.isfinite(cd_ca) and cd_ca >= 0.0)
+                                or (abs(sm_ca - 1.0) <= 1e-6 and cd_ca <= 0.0)
+                            ):
+                                continue
+                            if c_ca in base_shares and base_shares[c_ca] > 0:
+                                old_bq = base_shares[c_ca]
+                                old_bp = float(base_marks.get(c_ca, self.last_mark_px.get(c_ca, 0.0)))
+                                if old_bp > 0.0:
+                                    new_bq = int(math.floor(float(old_bq) * sm_ca + 1e-9))
+                                    new_bp = max(TICK_SIZE_RMB, (old_bp - cd_ca) / sm_ca)
+                                    base_spot_prev += float(new_bq) * new_bp - float(old_bq) * old_bp
+                                    if new_bq > 0:
+                                        base_shares[c_ca] = new_bq
+                                    else:
+                                        base_shares.pop(c_ca, None)
+                                    base_marks[c_ca] = new_bp
+                    if monthly_pit_rebalance and monthly_target_weights_by_date and next_d[:7] != d_str[:7]:
+                        w_next = monthly_target_weights_by_date.get(next_d)
+                        if w_next:
+                            ref_m = {
+                                **base_marks,
+                                **(daily_close_marks.get(d_str, {}) if daily_close_marks else {}),
+                            }
+                            base_mv_cur = math.fsum(
+                                float(q_b) * float(ref_m.get(c_b, 0.0))
+                                for c_b, q_b in base_shares.items()
+                                if q_b > 0 and float(ref_m.get(c_b, 0.0)) > 0.0
+                            )
+                            if base_mv_cur > 0.0:
+                                delta_q_map: dict[str, int] = {}
+                                all_reb_codes = set(base_shares.keys()) | set(w_next.keys())
+                                for c_rb in sorted(all_reb_codes):
+                                    px_rb = float(ref_m.get(c_rb, 0.0))
+                                    if not (math.isfinite(px_rb) and px_rb > 0.0):
+                                        continue
+                                    wt_rb = max(0.0, float(w_next.get(c_rb, 0.0)))
+                                    brd_rb = self._board_for_code(c_rb)
+                                    if brd_rb == "688":
+                                        raw_t = int(math.floor(base_mv_cur * wt_rb / px_rb))
+                                        tgt_q = raw_t if raw_t >= 200 else 0
+                                    else:
+                                        tgt_q = (int(math.floor(base_mv_cur * wt_rb / px_rb)) // 100) * 100
+                                    dq_rb = tgt_q - int(base_shares.get(c_rb, 0))
+                                    if dq_rb != 0:
+                                        delta_q_map[c_rb] = dq_rb
+                                if delta_q_map:
+                                    reb_res = self.apply_monthly_pit_base_rebalance(
+                                        delta_shares=delta_q_map,
+                                        ref_marks=ref_m,
+                                        ts_abs_ns=_offset(next_d),
+                                    )
+                                    for c_ap, dq_ap in reb_res["applied_deltas"].items():
+                                        px_ap = float(ref_m[c_ap])
+                                        new_bq_ap = int(base_shares.get(c_ap, 0)) + int(dq_ap)
+                                        if new_bq_ap > 0:
+                                            base_shares[c_ap] = new_bq_ap
+                                        else:
+                                            base_shares.pop(c_ap, None)
+                                        base_marks[c_ap] = px_ap
+                                        base_spot_prev += float(dq_ap) * px_ap
+                                    if reb_res["applied_deltas"]:
+                                        monthly_rebalance_events += 1
 
         # 计算分层整手拒单率
         lot_reject_telemetry: dict[str, dict[str, dict[str, Any]]] = {}
@@ -5083,6 +5600,10 @@ class DynamicT1RelayLedger:
                 "w4_rmb_replacement_executed_count": int(w4_rep_executed),
                 "w4_rmb_replacement_blocked_limit_lock_count": int(w4_rep_blocked_lock),
                 "w4_rmb_replacement_rejected_hysteresis_count": int(w4_rep_rejected_hyst),
+                "w4_rmb_replacement_skipped_stale_quote_count": int(w4_rep_skipped_stale_quote),
+                "corp_actions_applied_count": int(corp_actions_total_applied),
+                "monthly_pit_rebalance_enabled": bool(monthly_pit_rebalance),
+                "monthly_pit_rebalance_events": int(monthly_rebalance_events),
                 "w4_waterfilling_enabled": bool(enable_w4_waterfilling_q_star),
                 "w4_waterfilling_batches_count": int(w4_wf_batches),
                 "w4_waterfilling_positive_lambda_batches": int(w4_wf_pos_lambda_batches),

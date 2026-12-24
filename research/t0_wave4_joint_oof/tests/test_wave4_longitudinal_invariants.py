@@ -111,6 +111,7 @@ from research.t0_wave4_joint_oof.orchestrator import (
     load_wave4_unlock_manifest_and_registry,
 )
 from research.t0_wave4_joint_oof.stopping_and_replacement import (
+    CLOSE_CUTOFF_NS_145657,
     HORIZON_MINUTES_GRID,
     StoppingAndReplacementConfig,
     evaluate_bellman_continuation_rmb,
@@ -788,6 +789,20 @@ def test_inv3_same_ns_batch_waterfilling_kkt_conservation_and_default_off() -> N
         limit_down_prices={"000001": 9.0, "000002": 9.0},
         code_boards={"000001": "00", "000002": "00"},
     )
+    causal_quotes_rep = {
+        ("2024-06-27", "000001"): {
+            "decision_at_ns": np.array([t0, t_late], dtype=np.int64),
+            "pre_bid1": np.array([10.0, 10.0], dtype=np.float32),
+            "pre_ask1": np.array([10.01, 10.01], dtype=np.float32),
+            "entry_next_bid1": np.array([10.0, 10.0], dtype=np.float32),
+            "entry_next_ask1": np.array([10.01, 10.01], dtype=np.float32),
+            "entry_buy_sweep_extra_bp": np.array([0.0, 0.0], dtype=np.float32),
+            "entry_sell_sweep_extra_bp": np.array([0.0, 0.0], dtype=np.float32),
+            "state_flags": np.array([FLAG_BOOK_VALID, FLAG_BOOK_VALID], dtype=np.uint8),
+            "pre_d10_ask_rmb": np.array([400_000.0, 400_000.0], dtype=np.float32),
+            "pre_d10_bid_rmb": np.array([400_000.0, 400_000.0], dtype=np.float32),
+        }
+    }
     r_wf_rep = ld_rep.run_signal_stream(
         trading_dates=["2024-06-27"], signals=[sig_weak, sig_strong],
         daily_close_marks={"2024-06-27": {"000001": 10.0, "000002": 10.0}},
@@ -796,6 +811,7 @@ def test_inv3_same_ns_batch_waterfilling_kkt_conservation_and_default_off() -> N
         enable_w4_waterfilling_q_star=True,
         enable_w4_rmb_replacement=True,
         w4_switch_hysteresis_rmb=50.0,
+        intraday_panel_quotes=causal_quotes_rep,
     )
     sm_wf_rep = r_wf_rep["summary"]
     assert sm_wf_rep["w4_rmb_replacement_executed_count"] == 1
@@ -925,7 +941,7 @@ def test_inv5_defensive_wakeup_horizons_snap_v3_and_cli() -> None:
     assert info["defensive_only_entry_blocked"] == 1
     assert info["defensive_wakeup_escape_count"] == 1
     assert info["bellman_escape_count"] == 1
-    assert len(sigs) == 1 and sigs[0].exit_at_ns == t2
+    assert len(sigs) == 1 and sigs[0].exit_at_ns == min(CLOSE_CUTOFF_NS_145657, t2 + 3_000_000_000)
 
     # 4) 合成 Snap v3 60 列 parquet 经 load_market_panel_compact 加载：XSHG 6 档且 entry_next_d10_* 零泄漏
     with pytest.raises(CausalLeakageError):
@@ -1389,6 +1405,17 @@ def test_inv7_w4_wakeup_zero_t0_plus_3s_sweep_leakage(tmp_path: Path) -> None:
         )
         results[label] = res
 
+    def _strip_post_t0_exec_fields(sig_dict: dict[str, Any]) -> dict[str, Any]:
+        cleaned = dict(sig_dict)
+        for k in ("entry_exec_px", "cost_est_bp", "cost_ucb_bp", "entry_filled_ratio"):
+            cleaned.pop(k, None)
+        sp = cleaned.get("w4_sizing_spec")
+        if isinstance(sp, dict):
+            sp_clean = dict(sp)
+            sp_clean.pop("realized_entry_sweep_extra_bp", None)
+            cleaned["w4_sizing_spec"] = sp_clean
+        return cleaned
+
     base_sigs = [asdict(s) for s in results["baseline"]["signals"]]
     p9999_sigs = [asdict(s) for s in results["poison_9999"]["signals"]]
     pnan_sigs = [asdict(s) for s in results["poison_nan"]["signals"]]
@@ -1396,10 +1423,19 @@ def test_inv7_w4_wakeup_zero_t0_plus_3s_sweep_leakage(tmp_path: Path) -> None:
     assert any(s["regime_source"] == "confirmed_wakeup" for s in base_sigs)
     assert results["baseline"]["wake_stats"] == results["poison_9999"]["wake_stats"]
     assert results["baseline"]["wake_stats"] == results["poison_nan"]["wake_stats"]
-    assert base_sigs == p9999_sigs
-    assert base_sigs == pnan_sigs
+    # P0-12(c)：<= t0 决策与定仓字段对 t0+3s sweep_extra_bp 投毒逐位不变；仅实盘成交价/成本/超笼截断反映 t0+3s 冲击
+    assert [_strip_post_t0_exec_fields(s) for s in base_sigs] == [_strip_post_t0_exec_fields(s) for s in p9999_sigs]
+    assert [_strip_post_t0_exec_fields(s) for s in base_sigs] == [_strip_post_t0_exec_fields(s) for s in pnan_sigs]
+    for sb, sp in zip(base_sigs, p9999_sigs):
+        lim_px = float(sp["order_limit_px"])
+        exec_px = float(sp["entry_exec_px"])
+        if sp["side"] == "buy":
+            assert exec_px <= lim_px + 1e-9
+        else:
+            assert exec_px >= lim_px - 1e-9
+        assert float(sp["entry_filled_ratio"]) < float(sb["entry_filled_ratio"])
 
-    # 3) _build_signals_from_predictions 全行投毒 entry_*_sweep_extra_bp 也逐位一致
+    # 3) _build_signals_from_predictions 全行投毒 entry_*_sweep_extra_bp 后 <= t0 决策字段同样逐位一致
     t1 = 10 * 3600 * 1_000_000_000
     sig_b = _make_panel_bundle(
         market="XSHE", codes=("000001",), board_ids=(2,),
@@ -1430,8 +1466,14 @@ def test_inv7_w4_wakeup_zero_t0_plus_3s_sweep_leakage(tmp_path: Path) -> None:
         )
         assert len(sigs_d) == 1
         direct_out[label] = [asdict(s) for s in sigs_d]
-    assert direct_out["baseline"] == direct_out["poison_9999"]
-    assert direct_out["baseline"] == direct_out["poison_nan"]
+    assert [_strip_post_t0_exec_fields(s) for s in direct_out["baseline"]] == [
+        _strip_post_t0_exec_fields(s) for s in direct_out["poison_9999"]
+    ]
+    assert [_strip_post_t0_exec_fields(s) for s in direct_out["baseline"]] == [
+        _strip_post_t0_exec_fields(s) for s in direct_out["poison_nan"]
+    ]
+    assert float(direct_out["poison_9999"][0]["entry_exec_px"]) <= float(direct_out["poison_9999"][0]["order_limit_px"]) + 1e-9
+    assert float(direct_out["poison_9999"][0]["entry_filled_ratio"]) < float(direct_out["baseline"][0]["entry_filled_ratio"])
 
 
 # =============================================================================
@@ -1621,7 +1663,7 @@ def test_inv8_w4_contrarian_low_liq_low_slope_offensive_wakeup_and_defensive_esc
     assert len(sigs_c) == 1
     assert sigs_c[0].regime_source == "confirmed_wakeup"
     assert sigs_c[0].suggested_order_rmb > 0.0 and sigs_c[0].w4_sizing_spec is not None
-    assert sig_c_exit_ok(sigs_c[0], t2)
+    assert sig_c_exit_ok(sigs_c[0], min(CLOSE_CUTOFF_NS_145657, t2 + 3_000_000_000))
     assert info_c["defensive_only_entry_blocked"] == 1
     assert info_c["defensive_wakeup_escape_count"] == 1
     assert info_c["bellman_escape_count"] == 1

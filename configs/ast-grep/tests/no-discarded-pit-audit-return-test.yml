@@ -1,0 +1,26 @@
+id: no-discarded-pit-audit-return
+valid:
+  - |
+    if int(registry.unlock_clock_of(col)) < 0:
+        raise ValueError("bad clock")
+  - |
+    _, a7_audit = pit_merge_asof_same_day(left, right)
+  - |
+    audit, _ = audit_minute_bars(frame)
+  - |
+    _, _, manifest, binding, selection = verify_selection(matrix)
+  - |
+    y_cnt_c, cm_c, ka_c = censor_immature_f5_targets(raw_target_bp=raw)
+  - |
+    _, book_depth, contract_summary = verify_wave2_frozen_contracts(a, b)
+invalid:
+  - |
+    _ = registry.unlock_clock_of(col)
+  - |
+    _ = verify_wave4_joint_contracts()
+  - |
+    df_m, _ = pit_merge_asof_same_day(left, right)
+  - |
+    y_cnt_c, _, _ = censor_immature_f5_targets(raw_target_bp=raw)
+  - |
+    y_cnt_c, cm_c, _ = censor_immature_f5_targets(raw_target_bp=raw)

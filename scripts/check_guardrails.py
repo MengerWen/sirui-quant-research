@@ -19,6 +19,10 @@ if str(SCRIPT_DIR) not in sys.path:
 import check_report_artifacts  # noqa: E402
 
 RUFF_FATAL_SELECT = "E9,F63,F7,F82"
+QUANT_STATIC_GUARDRAIL_RULES: tuple[str, ...] = (
+    "no-same-day-prev-price-fallback",
+    "no-discarded-pit-audit-return",
+)
 CPP_SUFFIXES = frozenset({".cpp", ".hpp", ".cc", ".cxx", ".h", ".hh"})
 SCRIPT_ADDED_FORK_RE = re.compile(
     r"""get_context\(\s*['"]fork['"]\s*\)|\b(?:mp|multiprocessing)\.Pool\("""
@@ -181,6 +185,33 @@ def run_ast_grep(
             return [f"[ast-grep] {msg}"], []
         print(f"提示：{msg}", file=sys.stderr)
         return [], []
+
+    if strict_tools:
+        rule_dirs: list[Path] = []
+        in_rule_dirs = False
+        for raw_line in sgconfig.read_text(encoding="utf-8").splitlines():
+            stripped = raw_line.strip()
+            if not stripped or stripped.startswith("#"):
+                continue
+            if stripped.startswith("ruleDirs:"):
+                in_rule_dirs = True
+                continue
+            if in_rule_dirs:
+                if stripped.startswith("-"):
+                    entry = stripped[1:].strip().strip("'\"")
+                    if entry:
+                        p = Path(entry)
+                        rule_dirs.append(p if p.is_absolute() else (sgconfig.parent / p))
+                elif not raw_line[:1].isspace():
+                    break
+        if not rule_dirs:
+            rule_dirs = [sgconfig.parent / "configs" / "ast-grep" / "rules"]
+        missing_rules = [
+            r for r in QUANT_STATIC_GUARDRAIL_RULES
+            if not any((d / f"{r}.yml").is_file() for d in rule_dirs)
+        ]
+        if missing_rules:
+            return [f"[ast-grep] 缺少必需量化静态护栏规则: {missing_rules}"], []
 
     if target_files is None:
         batches = [[]]

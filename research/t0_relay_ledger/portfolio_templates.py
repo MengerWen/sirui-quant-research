@@ -1518,6 +1518,18 @@ def _eval_warmup_curve_point(
             enable_w4_rmb_replacement=bool(ctx["enable_w4_rmb_replacement"]),
             w4_switch_hysteresis_rmb=float(ctx["w4_switch_hysteresis_rmb"]),
             enable_w4_waterfilling_q_star=bool(ctx.get("enable_w4_waterfilling_q_star", False)),
+            intraday_panel_quotes=ctx.get("intraday_panel_quotes"),
+            daily_corp_actions=ctx.get("daily_corp_actions"),
+            monthly_pit_rebalance=bool(ctx.get("monthly_pit_rebalance", False)),
+            monthly_target_weights_by_date=(
+                {
+                    d_k: w_map[s_name]
+                    for d_k, w_map in ctx["monthly_slice_weights_by_date"].items()
+                    if s_name in w_map
+                }
+                if ctx.get("monthly_slice_weights_by_date")
+                else None
+            ),
         )
         sm = res["summary"]
         cons_err = float(sm["max_conservation_err_rmb"])
@@ -1582,6 +1594,18 @@ def _eval_warmup_curve_point(
         enable_w4_rmb_replacement=bool(ctx["enable_w4_rmb_replacement"]),
         w4_switch_hysteresis_rmb=float(ctx["w4_switch_hysteresis_rmb"]),
         enable_w4_waterfilling_q_star=bool(ctx.get("enable_w4_waterfilling_q_star", False)),
+        intraday_panel_quotes=ctx.get("intraday_panel_quotes"),
+        daily_corp_actions=ctx.get("daily_corp_actions"),
+        monthly_pit_rebalance=bool(ctx.get("monthly_pit_rebalance", False)),
+        monthly_target_weights_by_date=(
+            {
+                d_k: w_map[s_name]
+                for d_k, w_map in ctx["monthly_slice_weights_by_date"].items()
+                if s_name in w_map
+            }
+            if ctx.get("monthly_slice_weights_by_date")
+            else None
+        ),
     )
     sm_b = res_b["summary"]
     cons_err = float(sm_b["max_conservation_err_rmb"])
@@ -1654,6 +1678,11 @@ def scan_warmup_capital_curves(
     enable_w4_rmb_replacement: bool = False,
     w4_switch_hysteresis_rmb: float = 50.0,
     enable_w4_waterfilling_q_star: bool = False,
+    arch2_min_f_fut: float = 0.0,
+    intraday_panel_quotes: Mapping[tuple[str, str], Mapping[str, np.ndarray]] | None = None,
+    daily_corp_actions: Mapping[str, Mapping[str, Mapping[str, Any]]] | None = None,
+    monthly_pit_rebalance: bool = False,
+    monthly_slice_weights_by_date: Mapping[str, Mapping[str, Mapping[str, float]]] | None = None,
     max_workers: int = 1,
 ) -> dict[str, Any]:
     """严格锁死 <= 2024-06-28 的两条预热期物理诊断拐点曲线扫描器（零人工干预确定性锁拐点）。"""
@@ -1717,6 +1746,10 @@ def scan_warmup_capital_curves(
         "enable_w4_rmb_replacement": bool(enable_w4_rmb_replacement),
         "w4_switch_hysteresis_rmb": float(w4_switch_hysteresis_rmb),
         "enable_w4_waterfilling_q_star": bool(enable_w4_waterfilling_q_star),
+        "intraday_panel_quotes": intraday_panel_quotes,
+        "daily_corp_actions": daily_corp_actions,
+        "monthly_pit_rebalance": bool(monthly_pit_rebalance),
+        "monthly_slice_weights_by_date": monthly_slice_weights_by_date,
     }
 
     if int(max_workers) > 1 and len(tasks) > 1:
@@ -1761,7 +1794,23 @@ def scan_warmup_capital_curves(
     for s_name in slices:
         pts_a = pts_a_map[s_name]
         objs_a = objs_a_map[s_name]
-        knee_a = _select_deterministic_knee([float(x) for x in f_fut_grid], objs_a, saturation_frac=saturation_frac)
+        grid_a_f = [float(x) for x in f_fut_grid]
+        elig_a = [i for i, fv in enumerate(grid_a_f) if fv >= float(arch2_min_f_fut) - 1e-12]
+        if float(arch2_min_f_fut) > 0.0 and elig_a:
+            sub_knee = _select_deterministic_knee(
+                [grid_a_f[i] for i in elig_a],
+                [objs_a[i] for i in elig_a],
+                saturation_frac=saturation_frac,
+            )
+            knee_a = {
+                **sub_knee,
+                "knee_index": int(elig_a[sub_knee["knee_index"]]),
+                "max_index": int(elig_a[sub_knee["max_index"]]),
+                "arch2_min_f_fut": float(arch2_min_f_fut),
+                "diagnostic_zero_excluded_from_selection": bool(any(fv < float(arch2_min_f_fut) - 1e-12 for fv in grid_a_f)),
+            }
+        else:
+            knee_a = _select_deterministic_knee(grid_a_f, objs_a, saturation_frac=saturation_frac)
         pt_a_star = pts_a[knee_a["knee_index"]]
         curve_a_by_slice[s_name] = {
             "points": pts_a,
@@ -1823,6 +1872,7 @@ def scan_warmup_capital_curves(
         ),
         "target_ticket_rmb": target_ticket_rmb,
         "min_notional_mode": min_notional_mode,
+        "arch2_min_f_fut": float(arch2_min_f_fut),
         "enable_w4_rmb_replacement": bool(enable_w4_rmb_replacement),
         "curve_a_futures_substitution": curve_a_by_slice,
         "curve_b_margin_intraday_credit": curve_b_by_slice,
@@ -2219,6 +2269,18 @@ def _eval_formal_matrix_arm(
         enable_w4_rmb_replacement=(False if is_legacy else bool(ctx["enable_w4_rmb_replacement"])),
         w4_switch_hysteresis_rmb=float(ctx["w4_switch_hysteresis_rmb"]),
         enable_w4_waterfilling_q_star=(False if is_legacy else bool(ctx.get("enable_w4_waterfilling_q_star", False))),
+        intraday_panel_quotes=(None if is_legacy else ctx.get("intraday_panel_quotes")),
+        daily_corp_actions=ctx.get("daily_corp_actions"),
+        monthly_pit_rebalance=(False if is_legacy else bool(ctx.get("monthly_pit_rebalance", False))),
+        monthly_target_weights_by_date=(
+            {
+                d_k: w_map[s_name]
+                for d_k, w_map in ctx["monthly_slice_weights_by_date"].items()
+                if s_name in w_map
+            }
+            if (not is_legacy and ctx.get("monthly_slice_weights_by_date"))
+            else None
+        ),
     )
     sm = res["summary"]
     bs = sm["by_side"]
@@ -2297,6 +2359,10 @@ def run_formal_oof_evaluation_matrix(
     enable_w4_rmb_replacement: bool = False,
     w4_switch_hysteresis_rmb: float = 50.0,
     enable_w4_waterfilling_q_star: bool = False,
+    intraday_panel_quotes: Mapping[tuple[str, str], Mapping[str, np.ndarray]] | None = None,
+    daily_corp_actions: Mapping[str, Mapping[str, Mapping[str, Any]]] | None = None,
+    monthly_pit_rebalance: bool = False,
+    monthly_slice_weights_by_date: Mapping[str, Mapping[str, Mapping[str, float]]] | None = None,
     dynamic_hedge_min_deadband_rmb: float = 0.0,
     expected_post_xshe_trials: int = 8,
     expected_post_xshg_trials: int = 3,
@@ -2369,6 +2435,10 @@ def run_formal_oof_evaluation_matrix(
         "enable_w4_rmb_replacement": bool(enable_w4_rmb_replacement),
         "w4_switch_hysteresis_rmb": float(w4_switch_hysteresis_rmb),
         "enable_w4_waterfilling_q_star": bool(enable_w4_waterfilling_q_star),
+        "intraday_panel_quotes": intraday_panel_quotes,
+        "daily_corp_actions": daily_corp_actions,
+        "monthly_pit_rebalance": bool(monthly_pit_rebalance),
+        "monthly_slice_weights_by_date": monthly_slice_weights_by_date,
     }
 
     if int(max_workers) > 1 and len(tasks) > 1 and legacy_taker_extra_slip_bp_by_code_or_fn is None:

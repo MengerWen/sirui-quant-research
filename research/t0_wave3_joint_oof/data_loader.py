@@ -73,6 +73,7 @@ from research.t0_wave3_synth.split_regime_lgbm import (
     FUTURES_BAR_LAG_STEP_NS,
     FeaturePluginRegistry,
     L2_PRE60S_VALID_MASK_COL,
+    UNLOCK_093505_NS,
     W3_MINUTE_PLUGIN_COLS,
     _malloc_trim_os,
     assert_minute_bridge_clock_gate,
@@ -118,6 +119,7 @@ S3_W3_TRACK_A_RAW130_V2 = "outputs/sirui/imported/wangly/t0fp-wave3/track-a-raw1
 S3_PRIOR_300_2000_JSON = "outputs/sirui/published/rqdata-index-components/t0fp-prior-300-2000-dev-20261222/prior_300_2000_dev.json"
 S3_RQ_COMPONENTS_PREFIX = "outputs/sirui/published/rqdata-index-components/rq-components-202312-202610-r01/index_components"
 S3_CSI2000_WEIGHTS_PREFIX = "outputs/sirui/published/barra-pit-rescued-20261207/daily_ref/csi2000_weights"
+S3_BARRA_PIT_DAILY_REF_STOCK = "outputs/sirui/published/barra-pit-rescued-20261207/daily_ref/stock"
 S3_FUTURES_ROOT = "outputs/sirui/published/rqdata-futures-contracts/rq-futures-contracts-20261102-r01"
 
 HORIZON_MINUTES_MAP: dict[str, int] = {
@@ -374,10 +376,18 @@ class _CompactDailyLookup:
         key: str,
         value_cols: Sequence[str],
         date_to_idx: Mapping[str, int],
+        *,
+        optional_cols: Sequence[str] = (),
     ) -> None:
         raw = s3.get_large(key, missing=False)
         assert raw is not None
-        req_cols = list(dict.fromkeys(["date", "code", *value_cols]))
+        opt_unique = [c for c in dict.fromkeys(optional_cols) if c not in value_cols]
+        present_opt: list[str] = []
+        if opt_unique:
+            avail_names = set(catalog.schema_names(raw, source_label=key))
+            present_opt = [c for c in opt_unique if c in avail_names]
+        all_target_cols = list(dict.fromkeys([*value_cols, *opt_unique]))
+        req_cols = list(dict.fromkeys(["date", "code", *value_cols, *present_opt]))
         tbl = catalog.read_parquet_bytes(
             raw,
             columns=req_cols,
@@ -395,16 +405,21 @@ class _CompactDailyLookup:
         d_idxs = d_target_map[d_vidx]
         keep_mask = d_idxs >= 0
         keep_pos = np.flatnonzero(keep_mask)
-        self.value_cols = tuple(value_cols)
+        self.value_cols = tuple(all_target_cols)
         if len(keep_pos) == 0:
-            self.mat = np.zeros((0, len(value_cols)), dtype=np.float32)
+            self.mat = np.zeros((0, len(all_target_cols)), dtype=np.float32)
             self.code_to_id: dict[str, int] = {}
             self.n_c = 1
             self.lut = np.full(len(date_to_idx), -1, dtype=np.int32)
         else:
+            tbl_col_set = set(tbl.schema.names)
             mat_cols = [
-                tbl[c].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)[keep_pos]
-                for c in value_cols
+                (
+                    tbl[c].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)[keep_pos]
+                    if c in tbl_col_set
+                    else np.full(len(keep_pos), np.nan, dtype=np.float32)
+                )
+                for c in all_target_cols
             ]
             self.mat = np.column_stack(mat_cols)
             d_keep = d_idxs[keep_pos].astype(np.int64, copy=False)
@@ -635,6 +650,7 @@ def load_market_panel_compact(
     x_reserve_extra_cols: int = 0,
     snap_prefix_override: str | None = None,
     cap_depth_proxy_at_400k: bool = True,
+    include_w2_szse344_prior: bool = False,
 ) -> MarketPanelBundle:
     """物理隔离加载单市场 (XSHE 或 XSHG) 全量或子期紧凑 float32 面板包。"""
     if int(x_reserve_extra_cols) < 0:
@@ -666,10 +682,18 @@ def load_market_panel_compact(
     ]
     w3_d_alpha_cols = [c for c in w3_d_cols_all if c in admitted_set or c == "overnight_gap_barra_resid_bp"]
     w3_d_load_cols = list(dict.fromkeys(["beta_20d_mkt", "beta_h_5m", "beta_h_15m", "beta_h_60m", *w3_d_alpha_cols]))
+    w3_d_opt_cols = list(dict.fromkeys(f"beta_h_{h}" for h in horizons if f"beta_h_{h}" not in w3_d_load_cols))
     w3_raw_alpha_cols = sorted(c for c in admitted_set if c.startswith("w3_raw130_"))
     w3_m_alpha_cols = [c for c in W3_MINUTE_PLUGIN_COLS if c in admitted_set]
 
-    lut_w3_d = _CompactDailyLookup(s3, catalog, w3_d_key, w3_d_load_cols, date_to_idx)
+    lut_w3_d = _CompactDailyLookup(
+        s3,
+        catalog,
+        w3_d_key,
+        w3_d_load_cols,
+        date_to_idx,
+        optional_cols=w3_d_opt_cols,
+    )
     lut_w3_r = _CompactDailyLookup(s3, catalog, w3_r_key, w3_raw_alpha_cols, date_to_idx) if w3_raw_alpha_cols else None
 
     snap_prefix = (
@@ -684,9 +708,24 @@ def load_market_panel_compact(
     )
     l2_prefix = S3_XSHE_L2_V2 if mkt == "XSHE" else S3_XSHG_L2_V2
 
+    use_w2_szse344 = bool(mkt == "XSHE" and include_w2_szse344_prior)
     if mkt == "XSHE":
-        w2_d_alpha_cols = [c for c in BRIDGE_DAILY_ALPHA_COLS if c != "morning_szse344_prior_score_decayed" and c != "overnight_gap_barra_resid_bp"]
-        lut_w2_d = _CompactDailyLookup(s3, catalog, f"{S3_W2_XSHE_BRIDGE}/daily_priors.parquet", w2_d_alpha_cols, date_to_idx)
+        w2_d_alpha_cols = [
+            c
+            for c in BRIDGE_DAILY_ALPHA_COLS
+            if c != "overnight_gap_barra_resid_bp"
+            and (use_w2_szse344 or c != "morning_szse344_prior_score_decayed")
+        ]
+        w2_req_cols = [c for c in w2_d_alpha_cols if c != "morning_szse344_prior_score_decayed"]
+        w2_opt_cols = ("morning_szse344_prior_score_raw",) if use_w2_szse344 else ()
+        lut_w2_d = _CompactDailyLookup(
+            s3,
+            catalog,
+            f"{S3_W2_XSHE_BRIDGE}/daily_priors.parquet",
+            w2_req_cols,
+            date_to_idx,
+            optional_cols=w2_opt_cols,
+        )
         w2_m_cols = [*BRIDGE_MINUTE_STOCK_COLS, *BRIDGE_MINUTE_FUTURES_COLS]
     else:
         w2_d_alpha_cols = []
@@ -716,7 +755,8 @@ def load_market_panel_compact(
     # 预验：所有列均已在权威 registry 登记，且绝不含 Snap v3 事后 entry_next_d10_* 列
     assert_no_post_entry_depth_leakage(feature_names)
     for col in feature_names:
-        _ = registry.unlock_clock_of(col)
+        if int(registry.unlock_clock_of(col)) < 0:
+            raise CausalLeakageError(f"特征 {col!r} 的解锁时钟非法 (< 0)")
 
     chunks_X: list[np.ndarray] = []
     chunks_vm: list[np.ndarray] = []
@@ -971,8 +1011,29 @@ def load_market_panel_compact(
 
             if mkt == "XSHE" and lut_w2_d is not None:
                 w2d_mat = lut_w2_d.lookup_day(di, codes)
-                for j, c in enumerate(w2_d_alpha_cols):
-                    blocks_d[c] = w2d_mat[:, j]
+                w2d_idx = {c: j for j, c in enumerate(lut_w2_d.value_cols)}
+                for c in w2_d_alpha_cols:
+                    if c == "morning_szse344_prior_score_decayed":
+                        raw_col = "morning_szse344_prior_score_raw"
+                        if raw_col in w2d_idx:
+                            from research.t0_wave1_xshg.features_and_models import compute_decayed_sse340_prior
+
+                            raw_344 = w2d_mat[:, w2d_idx[raw_col]].astype(np.float64, copy=False)
+                            dec_344 = compute_decayed_sse340_prior(
+                                dec,
+                                raw_344,
+                                available_at_ns=UNLOCK_093505_NS,
+                                halflife_min=45.0,
+                            )
+                            blocks_d[c] = np.where(
+                                (dec >= UNLOCK_093505_NS) & np.isfinite(raw_344),
+                                dec_344,
+                                np.nan,
+                            ).astype(np.float32)
+                        else:
+                            blocks_d[c] = np.full(n, np.nan, dtype=np.float32)
+                    else:
+                        blocks_d[c] = w2d_mat[:, w2d_idx[c]]
                 if pf_pool is None:
                     w2m_raw = s3.get_large(f"{S3_W2_XSHE_BRIDGE}/minute_features/{d_str}.parquet", missing=True)
                 if w2m_raw is not None:
@@ -999,15 +1060,16 @@ def load_market_panel_compact(
 
             # Wave 3 Track A daily priors + beta_h_*
             w3d_mat = lut_w3_d.lookup_day(di, codes)
-            w3d_idx = {c: j for j, c in enumerate(w3_d_load_cols)}
+            w3d_idx = {c: j for j, c in enumerate(lut_w3_d.value_cols)}
             for c in w3_d_alpha_cols:
                 blocks_d[c] = w3d_mat[:, w3d_idx[c]]
             b20_col = w3d_mat[:, w3d_idx["beta_20d_mkt"]]
-            chunks_b20.append(np.where(np.isfinite(b20_col), b20_col, np.float32(1.0)))
+            b20_fin = np.where(np.isfinite(b20_col), b20_col, np.float32(1.0))
+            chunks_b20.append(b20_fin)
             for h in horizons:
                 b_name = f"beta_h_{h}"
                 bv = w3d_mat[:, w3d_idx[b_name]] if b_name in w3d_idx else b20_col
-                chunks_bh[h].append(np.where(np.isfinite(bv), bv, np.float32(1.0)))
+                chunks_bh[h].append(np.where(np.isfinite(bv), bv, b20_fin))
 
             # Wave 3 Track A v2 raw130 sidecar
             if lut_w3_r is not None and w3_raw_alpha_cols:
@@ -1681,6 +1743,7 @@ def build_daily_limit_maps(
         lu_d: dict[str, float] = {}
         ld_d: dict[str, float] = {}
         for c, px in cur_cm.items():
+            # ast-grep-ignore: no-same-day-prev-price-fallback (frozen Wave 3 replay parity; Wave 4 uses load_authoritative_pit_daily_limits_and_adj)
             base_px = prev_cm.get(c, px)
             if not (math.isfinite(base_px) and base_px > 0.0):
                 continue
@@ -1692,3 +1755,311 @@ def build_daily_limit_maps(
         lim_dn[d] = ld_d
         prev_cm = cur_cm
     return lim_up, lim_dn
+
+
+def _prev_month_iso(ym: str) -> str:
+    yr, mo = int(ym[:4]), int(ym[5:7])
+    if mo == 1:
+        return f"{yr - 1:04d}-12"
+    return f"{yr:04d}-{mo - 1:02d}"
+
+
+def _parse_bool_flag(val: Any) -> bool:
+    if isinstance(val, (bool, np.bool_)):
+        return bool(val)
+    if val is None:
+        return False
+    if isinstance(val, (int, float, np.integer, np.floating)):
+        fv = float(val)
+        return math.isfinite(fv) and fv != 0.0
+    s = str(val).strip().lower()
+    return s in ("1", "true", "t", "yes", "y", "st", "*st")
+
+
+def _parse_pos_float(val: Any) -> float | None:
+    if val is None or isinstance(val, bool):
+        return None
+    fv = float(val)
+    if math.isfinite(fv) and fv > 0.0:
+        return fv
+    return None
+
+
+def _parse_nonneg_float(val: Any) -> float | None:
+    if val is None or isinstance(val, bool):
+        return None
+    fv = float(val)
+    if math.isfinite(fv) and fv >= 0.0:
+        return fv
+    return None
+
+
+def load_authoritative_pit_daily_limits_and_adj(
+    *,
+    s3: LargeObjectNativeS3 | Any,
+    catalog: DevSealedCatalog,
+    dates: Sequence[str],
+    code_meta: Mapping[str, Mapping[str, Any]] | None = None,
+    markets: Sequence[str] = ("XSHE", "XSHG"),
+    s3_prefix: str = S3_BARRA_PIT_DAILY_REF_STOCK,
+    max_date: str = DEV_MAX_DATE,
+) -> dict[str, Any]:
+    """零 SQL 读取权威 PIT daily_ref/stock/{ym}.parquet（含前置月种子）构造涨跌停/ST/除权复权。
+
+    硬不变量：
+    1. 全部月表经 DevSealedCatalog.read_parquet_bytes(..., has_verified_partition_bound=False, date_col='date') 读取；
+    2. 优先使用权威 limit_up/limit_down；缺省时仅用严格 < T 的 last_known_close[c] 或权威 prev_close 与真实 FLAG_IS_ST 推导，
+       绝不回退当日收盘价 cur_cm[c]；
+    3. 除权除息因子由严格 < T 的 last_known_close[c] 与权威除权前收 prev_close[T]（或可选复权/分红拆股列）因果推导。
+    """
+    max_d = validate_iso_date(max_date)
+    dates_sorted = sorted({validate_iso_date(str(d)[:10]) for d in dates})
+    if not dates_sorted:
+        raise ValueError("dates 不能为空")
+    if dates_sorted[-1] > max_d:
+        raise CausalLeakageError(
+            f"load_authoritative_pit_daily_limits_and_adj 拒绝越界日期: {dates_sorted[-1]} > {max_d}"
+        )
+    market_set = {str(m).strip().upper() for m in markets}
+    target_months = sorted({d[:7] for d in dates_sorted})
+    seed_month = _prev_month_iso(target_months[0])
+    all_months = sorted({seed_month, *target_months})
+    prefix_clean = s3_prefix.rstrip("/")
+
+    rows_by_day: dict[str, dict[str, dict[str, Any]]] = {}
+    schema_cols_seen: set[str] = set()
+    months_read: list[str] = []
+    seed_loaded = False
+
+    def _get_bytes(key_path: str, *, allow_missing: bool) -> bytes | None:
+        if hasattr(s3, "get_large"):
+            return s3.get_large(key_path, missing=allow_missing)
+        return s3.get(key_path)
+
+    for ym in all_months:
+        rk = f"{prefix_clean}/{ym}.parquet"
+        is_seed_only = ym < target_months[0]
+        raw = _get_bytes(rk, allow_missing=is_seed_only)
+        if raw is None:
+            if is_seed_only:
+                continue
+            raise FileNotFoundError(f"缺少权威 PIT daily_ref 月表: {rk}")
+        avail = set(catalog.schema_names(raw, source_label=rk))
+        schema_cols_seen.update(avail)
+        base_req = ["date", "code"]
+        opt_cands = [
+            "market",
+            "close",
+            "prev_close",
+            "limit_up",
+            "limit_down",
+            "is_suspended",
+            "is_st",
+            "st_flag",
+            "adj_factor",
+            "cum_adj_factor",
+            "split_ratio",
+            "cash_dividend",
+        ]
+        read_cols = list(dict.fromkeys([*base_req, *(c for c in opt_cands if c in avail)]))
+        tbl = catalog.read_parquet_bytes(
+            raw,
+            columns=read_cols,
+            has_verified_partition_bound=False,
+            source_label=rk,
+            date_col="date",
+        )
+        del raw
+        months_read.append(ym)
+        if is_seed_only:
+            seed_loaded = True
+        if tbl.num_rows == 0:
+            continue
+        col_dict = tbl.to_pydict()
+        n_r = tbl.num_rows
+        d_col = col_dict["date"]
+        c_col = col_dict["code"]
+        mkt_col = col_dict.get("market")
+        cl_col = col_dict.get("close")
+        pc_col = col_dict.get("prev_close")
+        lu_col = col_dict.get("limit_up")
+        ld_col = col_dict.get("limit_down")
+        susp_col = col_dict.get("is_suspended")
+        st_col = col_dict.get("is_st") if "is_st" in col_dict else col_dict.get("st_flag")
+        adj_col = col_dict.get("cum_adj_factor") if "cum_adj_factor" in col_dict else col_dict.get("adj_factor")
+        spl_col = col_dict.get("split_ratio")
+        div_col = col_dict.get("cash_dividend")
+
+        for i in range(n_r):
+            ds = _norm_date10(d_col[i])
+            if ds > max_d:
+                raise CausalLeakageError(f"daily_ref 实读日期越界: {ds} > {max_d}")
+            if mkt_col is not None:
+                mk_s = str(mkt_col[i]).strip().upper()
+                if mk_s and mk_s not in market_set:
+                    continue
+            cs = _norm_code6(c_col[i])
+            if not cs:
+                continue
+            rows_by_day.setdefault(ds, {})[cs] = {
+                "close": _parse_pos_float(cl_col[i]) if cl_col is not None else None,
+                "prev_close": _parse_pos_float(pc_col[i]) if pc_col is not None else None,
+                "limit_up": _parse_pos_float(lu_col[i]) if lu_col is not None else None,
+                "limit_down": _parse_pos_float(ld_col[i]) if ld_col is not None else None,
+                "is_suspended": _parse_bool_flag(susp_col[i]) if susp_col is not None else False,
+                "has_st": st_col is not None,
+                "is_st": _parse_bool_flag(st_col[i]) if st_col is not None else False,
+                "cum_adj": _parse_pos_float(adj_col[i]) if adj_col is not None else None,
+                "split_ratio": _parse_pos_float(spl_col[i]) if spl_col is not None else None,
+                "cash_dividend": _parse_nonneg_float(div_col[i]) if div_col is not None else None,
+            }
+
+    last_known_close: dict[str, float] = {}
+    last_known_cum_adj: dict[str, float] = {}
+    last_is_st: dict[str, bool] = {}
+
+    first_day = dates_sorted[0]
+    for ds in sorted(d for d in rows_by_day if d < first_day):
+        for cs, rec in rows_by_day[ds].items():
+            if not rec["is_suspended"] and rec["close"] is not None:
+                last_known_close[cs] = float(rec["close"])
+            if rec["has_st"]:
+                last_is_st[cs] = bool(rec["is_st"])
+            if rec["cum_adj"] is not None:
+                last_known_cum_adj[cs] = float(rec["cum_adj"])
+
+    lim_up: dict[str, dict[str, float]] = {}
+    lim_dn: dict[str, dict[str, float]] = {}
+    is_st_map: dict[str, dict[str, bool]] = {}
+    is_susp_map: dict[str, dict[str, bool]] = {}
+    daily_corp_actions: dict[str, dict[str, dict[str, Any]]] = {}
+    cum_adj_map: dict[str, dict[str, float]] = {}
+
+    auth_limit_hits = 0
+    derived_limit_hits = 0
+    missing_limit_rows_no_prev = 0
+    st_code_days = 0
+    corp_action_events = 0
+    suspended_carry_count = 0
+
+    for d in dates_sorted:
+        day_rows = rows_by_day.get(d, {})
+        all_codes_d = sorted(set(day_rows.keys()) | set(last_known_close.keys()))
+        lu_d: dict[str, float] = {}
+        ld_d: dict[str, float] = {}
+        st_d: dict[str, bool] = {}
+        susp_d: dict[str, bool] = {}
+        ca_d: dict[str, dict[str, Any]] = {}
+        adj_d: dict[str, float] = {}
+
+        for cs in all_codes_d:
+            rec = day_rows.get(cs)
+            prev_raw_close = last_known_close.get(cs)
+            prev_cum_adj = last_known_cum_adj.get(cs, 1.0)
+            st_flag = bool(rec["is_st"]) if (rec is not None and rec["has_st"]) else bool(last_is_st.get(cs, False))
+            susp_flag = True if rec is None else bool(rec["is_suspended"])
+            if susp_flag and prev_raw_close is not None:
+                suspended_carry_count += 1
+            st_d[cs] = st_flag
+            susp_d[cs] = susp_flag
+            if st_flag:
+                st_code_days += 1
+
+            ex_prev_close = rec["prev_close"] if rec is not None else None
+            explicit_split = rec["split_ratio"] if rec is not None else None
+            explicit_div = rec["cash_dividend"] if rec is not None else None
+            explicit_cum_adj = rec["cum_adj"] if rec is not None else None
+
+            step_adj = 1.0
+            if explicit_cum_adj is not None and cs in last_known_cum_adj and prev_cum_adj > 0.0:
+                cand_step = float(explicit_cum_adj) / float(prev_cum_adj)
+                if math.isfinite(cand_step) and cand_step > 0.0:
+                    step_adj = cand_step
+            elif prev_raw_close is not None and ex_prev_close is not None and ex_prev_close > 0.0:
+                ratio = float(prev_raw_close) / float(ex_prev_close)
+                if math.isfinite(ratio) and ratio > 0.0 and abs(ratio - 1.0) > 1e-4:
+                    step_adj = ratio
+
+            is_explicit = bool(explicit_split is not None or explicit_div is not None)
+            if is_explicit:
+                share_mult = float(explicit_split) if explicit_split is not None else 1.0
+                cash_div_ps = float(explicit_div) if explicit_div is not None else 0.0
+            else:
+                share_mult = float(step_adj) if abs(step_adj - 1.0) > 1e-4 else 1.0
+                cash_div_ps = 0.0
+
+            cur_cum_adj = float(explicit_cum_adj) if explicit_cum_adj is not None else (prev_cum_adj * step_adj)
+            adj_d[cs] = cur_cum_adj
+
+            if abs(share_mult - 1.0) > 1e-6 or cash_div_ps > 0.0 or abs(step_adj - 1.0) > 1e-4:
+                corp_action_events += 1
+                ca_d[cs] = {
+                    "step_adj_factor": float(step_adj),
+                    "share_mult": float(share_mult),
+                    "cash_div_per_share": float(cash_div_ps),
+                    "prev_raw_close": (float(prev_raw_close) if prev_raw_close is not None else None),
+                    "ex_prev_close": (float(ex_prev_close) if ex_prev_close is not None else None),
+                    "is_explicit_split_div": is_explicit,
+                }
+
+            auth_lu = rec["limit_up"] if rec is not None else None
+            auth_ld = rec["limit_down"] if rec is not None else None
+            if auth_lu is not None and auth_ld is not None and auth_lu >= auth_ld:
+                lu_d[cs] = float(auth_lu)
+                ld_d[cs] = float(auth_ld)
+                auth_limit_hits += 1
+            else:
+                ref_prev = ex_prev_close if ex_prev_close is not None else prev_raw_close
+                if ref_prev is not None and math.isfinite(ref_prev) and ref_prev > 0.0:
+                    board_c = (
+                        str(code_meta.get(cs, {}).get("board", infer_board(cs)))
+                        if code_meta is not None
+                        else infer_board(cs)
+                    )
+                    ld_val, lu_val = compute_limit_prices(float(ref_prev), board_c, is_st=st_flag)
+                    ld_d[cs] = float(ld_val)
+                    lu_d[cs] = float(lu_val)
+                    derived_limit_hits += 1
+                else:
+                    missing_limit_rows_no_prev += 1
+
+        lim_up[d] = lu_d
+        lim_dn[d] = ld_d
+        is_st_map[d] = st_d
+        is_susp_map[d] = susp_d
+        cum_adj_map[d] = adj_d
+        if ca_d:
+            daily_corp_actions[d] = ca_d
+
+        # 严格在当日涨跌停与除权因子计算完毕后，才用当日有效收盘更新 last_known_close
+        for cs, rec in day_rows.items():
+            if not rec["is_suspended"] and rec["close"] is not None:
+                last_known_close[cs] = float(rec["close"])
+            if rec["has_st"]:
+                last_is_st[cs] = bool(rec["is_st"])
+            if cs in adj_d:
+                last_known_cum_adj[cs] = float(adj_d[cs])
+
+    return {
+        "limit_up": lim_up,
+        "limit_down": lim_dn,
+        "is_st": is_st_map,
+        "is_suspended": is_susp_map,
+        "daily_corp_actions": daily_corp_actions,
+        "cum_adj_factor": cum_adj_map,
+        "audit": {
+            "s3_prefix": prefix_clean,
+            "months_read": months_read,
+            "prior_seed_month": seed_month,
+            "prior_seed_month_loaded": bool(seed_loaded),
+            "auth_limit_hits": int(auth_limit_hits),
+            "derived_limit_hits": int(derived_limit_hits),
+            "missing_limit_rows_no_prev": int(missing_limit_rows_no_prev),
+            "st_code_days": int(st_code_days),
+            "corp_action_events": int(corp_action_events),
+            "suspended_carry_count": int(suspended_carry_count),
+            "schema_cols_seen": sorted(schema_cols_seen),
+            "same_day_close_fallback_used": False,
+            "database_queries": 0,
+        },
+    }

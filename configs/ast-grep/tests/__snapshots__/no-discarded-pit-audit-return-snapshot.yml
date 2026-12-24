@@ -1,0 +1,88 @@
+id: no-discarded-pit-audit-return
+snapshots:
+  "_ = registry.unlock_clock_of(col)\n":
+    labels:
+    - source: _ = registry.unlock_clock_of(col)
+      style: primary
+      start: 0
+      end: 33
+    - source: _
+      style: secondary
+      start: 0
+      end: 1
+    - source: registry.unlock_clock_of(col)
+      style: secondary
+      start: 4
+      end: 33
+  "_ = verify_wave4_joint_contracts()\n":
+    labels:
+    - source: _ = verify_wave4_joint_contracts()
+      style: primary
+      start: 0
+      end: 34
+    - source: _
+      style: secondary
+      start: 0
+      end: 1
+    - source: verify_wave4_joint_contracts()
+      style: secondary
+      start: 4
+      end: 34
+  "df_m, _ = pit_merge_asof_same_day(left, right)\n":
+    labels:
+    - source: df_m, _ = pit_merge_asof_same_day(left, right)
+      style: primary
+      start: 0
+      end: 46
+    - source: df_m
+      style: secondary
+      start: 0
+      end: 4
+    - source: _
+      style: secondary
+      start: 6
+      end: 7
+    - source: df_m, _
+      style: secondary
+      start: 0
+      end: 7
+    - source: pit_merge_asof_same_day(left, right)
+      style: secondary
+      start: 10
+      end: 46
+  "y_cnt_c, _, _ = censor_immature_f5_targets(raw_target_bp=raw)\n":
+    labels:
+    - source: y_cnt_c, _, _ = censor_immature_f5_targets(raw_target_bp=raw)
+      style: primary
+      start: 0
+      end: 61
+    - source: _
+      style: secondary
+      start: 9
+      end: 10
+    - source: y_cnt_c, _, _
+      style: secondary
+      start: 0
+      end: 13
+    - source: censor_immature_f5_targets(raw_target_bp=raw)
+      style: secondary
+      start: 16
+      end: 61
+  "y_cnt_c, cm_c, _ = censor_immature_f5_targets(raw_target_bp=raw)\n":
+    labels:
+    - source: y_cnt_c, cm_c, _ = censor_immature_f5_targets(raw_target_bp=raw)
+      style: primary
+      start: 0
+      end: 64
+    - source: _
+      style: secondary
+      start: 15
+      end: 16
+    - source: y_cnt_c, cm_c, _
+      style: secondary
+      start: 0
+      end: 16
+    - source: censor_immature_f5_targets(raw_target_bp=raw)
+      style: secondary
+      start: 19
+      end: 64

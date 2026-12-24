@@ -1,0 +1,19 @@
+id: no-same-day-prev-price-fallback
+valid:
+  - |
+    base_px = prev_cm.get(c)
+  - |
+    base_px = prev_cm.get(c, None)
+  - |
+    base_px = prev_cm.get(c, last_known_close)
+  - |
+    base_px = auth_prev_close.get(c, 0.0)
+invalid:
+  - |
+    base_px = prev_cm.get(c, px)
+  - |
+    base_px = prev_close_map.get(code, cur_px)
+  - |
+    prev_p = prev_px.get(code, close)
+  - |
+    base_px = prev_cm.get(c, cur_cm[c])

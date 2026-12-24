@@ -307,17 +307,49 @@ def _norm_board_code(board: str) -> str:
 
 
 def select_cage_base_price(
+    side: str | None = None,
+    bid1: float | None = None,
+    ask1: float | None = None,
+    last_px: float | None = None,
     *,
     opposite_best: float | None = None,
     own_best: float | None = None,
     latest_trade: float | None = None,
     previous_close: float | None = None,
+    ref_price: float | None = None,
 ) -> float:
     """按 rules-2023.json base_priority 选取连续竞价价格笼子基准价。"""
-    for cand in (opposite_best, own_best, latest_trade, previous_close):
+    eff_opp = opposite_best
+    eff_own = own_best
+    eff_last = latest_trade if latest_trade is not None else last_px
+    if side is not None:
+        s = str(side).strip().lower()
+        if s == "buy":
+            if eff_opp is None:
+                eff_opp = ask1
+            if eff_own is None:
+                eff_own = bid1
+        elif s == "sell":
+            if eff_opp is None:
+                eff_opp = bid1
+            if eff_own is None:
+                eff_own = ask1
+        else:
+            raise ValueError(f"非法方向 side={side!r}")
+    for cand in (eff_opp, eff_own, eff_last, previous_close, ref_price):
         if cand is not None and math.isfinite(float(cand)) and float(cand) > 0.0:
             return float(cand)
-    raise ValueError("缺乏合法的价格笼子基准价（opposite/own/latest/prev_close 全无效）")
+    raise ValueError("缺乏合法的价格笼子基准价（opposite/own/latest/prev_close/ref_price 全无效）")
+
+
+def _spec_cage_base_price(spec: W4ConcaveSizingSpec) -> float:
+    return select_cage_base_price(
+        side=spec.side,
+        bid1=spec.bid1,
+        ask1=spec.ask1,
+        last_px=spec.last_px,
+        ref_price=spec.ref_price,
+    )
 
 
 def compute_continuous_price_cage(
@@ -621,6 +653,7 @@ class QExecutionEvaluation:
     unit_encumbered_rmb: float
     shadow_time_penalty_rmb: float
     shadow_cash_penalty_rmb: float
+    entry_filled_ratio: float = 1.0
 
 
 def _convexify_bp_curve_to_total_rmb(
@@ -817,6 +850,24 @@ def _unit_encumbered_capital_rmb(
     return max(0.0, float(limit_up_px) * (1.0 + float(buy_fee_rate)) - float(cage_px) * (1.0 - float(sell_fee_rate)))
 
 
+def expected_100k_entry_sweep_extra_bp(spec: W4ConcaveSizingSpec) -> float:
+    """计算事前冲击曲线在 100,000 RMB 名义额处的额外扫单滑点（bp，不含 base half-spread）。"""
+    ent_curve = (
+        (np.asarray(spec.book_entry_curve_xs, dtype=np.float64), np.asarray(spec.book_entry_curve_ys, dtype=np.float64))
+        if (spec.book_entry_curve_xs is not None and spec.book_entry_curve_ys is not None)
+        else None
+    )
+    imp_100k = _eval_entry_impact_rmb_vec(
+        np.array([MAX_CALIBRATION_NOTIONAL_RMB], dtype=np.float64),
+        d10_opp_rmb=spec.d10_opp_rmb,
+        phi=spec.phi,
+        base_half_spread_bp=spec.base_half_spread_bp,
+        book_entry_curve=ent_curve,
+        edge_is_base_spread_net=True,
+    )[0]
+    return float(imp_100k / MAX_CALIBRATION_NOTIONAL_RMB * 1e4)
+
+
 def _evaluate_q_grid_vectorized(
     *,
     spec: W4ConcaveSizingSpec,
@@ -826,6 +877,8 @@ def _evaluate_q_grid_vectorized(
     sell_fee_rate: float = DEFAULT_SELL_FEE_RATE,
     sell_first_mode: str = SELL_FIRST_MODE_STRICT,
     lambda_cash_rmb_per_rmb: float = 0.0,
+    use_realized_entry_sweep: bool | None = None,
+    use_realized_exit_sweep: bool | None = None,
 ) -> dict[str, np.ndarray | float]:
     """向量化共享成交/目标计价内核（供 single q*、water-filling 及 evaluate_q_execution_and_objective 共用）。"""
     b = _norm_board_code(spec.board)
@@ -833,7 +886,8 @@ def _evaluate_q_grid_vectorized(
     ld = float(spec.limit_down_px)
     lu = float(spec.limit_up_px)
     side = str(spec.side)
-    cage_px = compute_continuous_price_cage(px, side, b, ld, lu)
+    cage_base_px = _spec_cage_base_price(spec)
+    cage_px = compute_continuous_price_cage(cage_base_px, side, b, ld, lu)
     unit_enc = _unit_encumbered_capital_rmb(
         side=side,
         cage_px=cage_px,
@@ -880,11 +934,72 @@ def _evaluate_q_grid_vectorized(
         edge_is_base_spread_net=spec.edge_is_base_spread_net,
     )
 
-    entry_base = float(spec.entry_base_px) if spec.entry_base_px is not None else px
+    eff_use_real_entry = bool(exit_base_px is not None) if use_realized_entry_sweep is None else bool(use_realized_entry_sweep)
+    eff_use_real_exit = (
+        bool(exit_base_px is not None and spec.realized_exit_sweep_extra_bp is not None)
+        if use_realized_exit_sweep is None
+        else bool(use_realized_exit_sweep)
+    )
+
+    if eff_use_real_entry and spec.realized_entry_sweep_extra_bp is not None and math.isfinite(float(spec.realized_entry_sweep_extra_bp)):
+        real_bp = max(0.0, float(spec.realized_entry_sweep_extra_bp))
+        extra_ex_ante = (
+            ent_imp
+            if spec.edge_is_base_spread_net
+            else np.maximum(0.0, ent_imp - not_arr * float(spec.base_half_spread_bp) * 1e-4)
+        )
+        ref_100k_bp = expected_100k_entry_sweep_extra_bp(spec)
+        if ref_100k_bp > 1e-9:
+            scaled_extra = extra_ex_ante * (real_bp / ref_100k_bp)
+        else:
+            scaled_extra = not_arr * real_bp * 1e-4
+        ent_imp = (
+            scaled_extra
+            if spec.edge_is_base_spread_net
+            else (not_arr * float(spec.base_half_spread_bp) * 1e-4 + scaled_extra)
+        )
+
+    if eff_use_real_exit and spec.realized_exit_sweep_extra_bp is not None and math.isfinite(float(spec.realized_exit_sweep_extra_bp)):
+        real_ex_bp = max(0.0, float(spec.realized_exit_sweep_extra_bp))
+        ref_100k_ex_imp, _, _ = _eval_piecewise_hybrid_exit_impact_rmb(
+            np.array([MAX_CALIBRATION_NOTIONAL_RMB], dtype=np.float64),
+            d10_opp_rmb=spec.d10_opp_rmb,
+            phi=spec.phi,
+            base_half_spread_bp=spec.base_half_spread_bp,
+            exit_impact_base_ucb_bp=spec.exit_impact_base_ucb_bp,
+            exit_impact_slope_bp_per_util=spec.exit_impact_slope_bp_per_util,
+            calibrated_maker_cap_rmb=0.0,
+            maker_exit_curve=None,
+            book_exit_curve=ex_curve,
+            edge_is_base_spread_net=True,
+        )
+        ref_100k_ex_bp = float(ref_100k_ex_imp[0] / MAX_CALIBRATION_NOTIONAL_RMB * 1e4)
+        if float(spec.calibrated_maker_cap_rmb) <= 0.0:
+            ex_imp = ex_imp * (real_ex_bp / ref_100k_ex_bp) if ref_100k_ex_bp > 1e-9 else (not_arr * real_ex_bp * 1e-4)
+            ex_taker_imp = ex_imp
+        elif np.any(ex_taker_imp > 0.0):
+            ex_taker_imp = (
+                ex_taker_imp * (real_ex_bp / ref_100k_ex_bp)
+                if ref_100k_ex_bp > 1e-9
+                else (np.maximum(0.0, not_arr - float(spec.calibrated_maker_cap_rmb)) * real_ex_bp * 1e-4)
+            )
+            ex_imp = ex_maker_imp + ex_taker_imp
+
+    if (
+        eff_use_real_entry
+        and spec.realized_entry_base_px is not None
+        and math.isfinite(float(spec.realized_entry_base_px))
+        and float(spec.realized_entry_base_px) > 0.0
+    ):
+        entry_base = float(spec.realized_entry_base_px)
+    else:
+        entry_base = float(spec.entry_base_px) if spec.entry_base_px is not None else px
+
     if exit_base_px is not None:
         eff_exit_base = float(exit_base_px)
     else:
-        edge_delta_px = px * float(spec.gross_edge_lcb_bp) * 1e-4
+        edge_ref_px = entry_base if (spec.edge_is_base_spread_net and spec.entry_base_px is not None) else px
+        edge_delta_px = edge_ref_px * float(spec.gross_edge_lcb_bp) * 1e-4
         eff_exit_base = (entry_base + edge_delta_px) if side == "buy" else (entry_base - edge_delta_px)
 
     safe_q = np.where(qf > 0.0, qf, 1.0)
@@ -900,6 +1015,30 @@ def _evaluate_q_grid_vectorized(
         exit_px_arr = eff_exit_base + ex_slip_px
         entry_fr = float(sell_fee_rate)
         exit_fr = float(buy_fee_rate)
+
+    fill_ratio_arr = np.ones_like(qf, dtype=np.float64)
+    if side == "buy":
+        max_slip_px = max(0.0, float(cage_px) - entry_base)
+        if entry_base > float(cage_px) + 1e-12:
+            fill_ratio_arr = np.where(qf > 0.0, 0.0, 1.0)
+            entry_px_arr = np.where(qf > 0.0, float(cage_px), entry_px_arr)
+        else:
+            over_c = (qf > 0.0) & (entry_px_arr > float(cage_px) + 1e-12)
+            if np.any(over_c):
+                safe_slip = np.where(ent_slip_px > 1e-12, ent_slip_px, 1.0)
+                fill_ratio_arr = np.where(over_c, np.clip(max_slip_px / safe_slip, 0.0, 1.0), fill_ratio_arr)
+                entry_px_arr = np.where(over_c, float(cage_px), entry_px_arr)
+    else:
+        max_slip_px = max(0.0, entry_base - float(cage_px))
+        if entry_base < float(cage_px) - 1e-12:
+            fill_ratio_arr = np.where(qf > 0.0, 0.0, 1.0)
+            entry_px_arr = np.where(qf > 0.0, float(cage_px), entry_px_arr)
+        else:
+            over_c = (qf > 0.0) & (entry_px_arr < float(cage_px) - 1e-12)
+            if np.any(over_c):
+                safe_slip = np.where(ent_slip_px > 1e-12, ent_slip_px, 1.0)
+                fill_ratio_arr = np.where(over_c, np.clip(max_slip_px / safe_slip, 0.0, 1.0), fill_ratio_arr)
+                entry_px_arr = np.where(over_c, float(cage_px), entry_px_arr)
 
     if spec.clip_exec_prices_to_limits:
         entry_px_arr = np.minimum(lu, np.maximum(ld, entry_px_arr))
@@ -938,6 +1077,7 @@ def _evaluate_q_grid_vectorized(
         "shadow_time_penalty_rmb": time_pen,
         "shadow_cash_penalty_rmb": cash_pen,
         "objective_rmb": obj,
+        "entry_filled_ratio": fill_ratio_arr,
     }
 
 
@@ -950,6 +1090,8 @@ def evaluate_q_execution_and_objective(
     sell_fee_rate: float = DEFAULT_SELL_FEE_RATE,
     sell_first_mode: str = SELL_FIRST_MODE_STRICT,
     lambda_cash_rmb_per_rmb: float = 0.0,
+    use_realized_entry_sweep: bool | None = None,
+    use_realized_exit_sweep: bool | None = None,
 ) -> QExecutionEvaluation:
     """单一共享成交与目标计价函数：供 continuous_sizing 与 dynamic_t1_ledger 共用同一段代码。
 
@@ -964,6 +1106,8 @@ def evaluate_q_execution_and_objective(
         sell_fee_rate=sell_fee_rate,
         sell_first_mode=sell_first_mode,
         lambda_cash_rmb_per_rmb=lambda_cash_rmb_per_rmb,
+        use_realized_entry_sweep=use_realized_entry_sweep,
+        use_realized_exit_sweep=use_realized_exit_sweep,
     )
     return QExecutionEvaluation(
         qty=q_int,
@@ -985,6 +1129,7 @@ def evaluate_q_execution_and_objective(
         unit_encumbered_rmb=float(res["unit_enc"]),
         shadow_time_penalty_rmb=float(res["shadow_time_penalty_rmb"][0]),  # type: ignore[index]
         shadow_cash_penalty_rmb=float(res["shadow_cash_penalty_rmb"][0]),  # type: ignore[index]
+        entry_filled_ratio=float(res["entry_filled_ratio"][0]),  # type: ignore[index]
     )
 
 
@@ -1027,6 +1172,7 @@ class QStarSizingResult:
     exit_taker_excess_impact_rmb: float = 0.0
     entry_fee_rmb: float = 0.0
     exit_fee_rmb: float = 0.0
+    entry_filled_ratio: float = 1.0
 
 
 def solve_optimal_order_shares_q_star(
@@ -1064,6 +1210,9 @@ def solve_optimal_order_shares_q_star(
     lambda_cash_rmb_per_rmb: float = 0.0,
     entry_base_px: float | None = None,
     clip_exec_prices_to_limits: bool = True,
+    bid1: float | None = None,
+    ask1: float | None = None,
+    last_px: float | None = None,
 ) -> QStarSizingResult:
     """W4-P8 / P0-1 / P0-2：解除 100k 上限至 1,000,000 RMB，分段保守混合平仓计价，共享计价内核最大化 Π(q)。"""
     if decision_at_ns is not None and max_input_avail_ns is not None:
@@ -1078,7 +1227,14 @@ def solve_optimal_order_shares_q_star(
     if not (math.isfinite(px) and px > 0.0):
         raise ValueError(f"无效 ref_price: {ref_price!r}")
     eff_phi = max(0.05, min(1.0, float(phi)))
-    cage_px = compute_continuous_price_cage(px, side, b, limit_down_px, limit_up_px)
+    cage_base_px = select_cage_base_price(
+        side=side,
+        bid1=bid1,
+        ask1=ask1,
+        last_px=last_px,
+        ref_price=px,
+    )
+    cage_px = compute_continuous_price_cage(cage_base_px, side, b, limit_down_px, limit_up_px)
     order_cap = _single_order_share_cap(b, order_type=order_type)
     eff_entry_cap = float(max_calibration_cap_rmb) if max_calibration_cap_rmb is not None else float(max_entry_notional_rmb)
     eff_maker_cap = float(calibrated_maker_cap_rmb)
@@ -1158,9 +1314,18 @@ def solve_optimal_order_shares_q_star(
         lambda_t_bp_per_min=float(lambda_t_bp_per_min),
         order_type=order_type,
         clip_exec_prices_to_limits=bool(clip_exec_prices_to_limits),
+        bid1=bid1,
+        ask1=ask1,
+        last_px=last_px,
     )
 
     if l10_levels is not None:
+        in_cage_levels = [
+            (float(lp_x), int(lq_x))
+            for lp_x, lq_x in l10_levels
+            if (float(lp_x) <= cage_px + 1e-12 if side == "buy" else float(lp_x) >= cage_px - 1e-12)
+        ]
+        max_cage_q = sum(max(0, int(math.floor(float(lq_x) * eff_phi))) for _, lq_x in in_cage_levels)
         mk_curve_t = (
             (np.asarray(spec.maker_exit_curve_xs, dtype=np.float64), np.asarray(spec.maker_exit_curve_ys, dtype=np.float64))
             if (spec.maker_exit_curve_xs is not None and spec.maker_exit_curve_ys is not None)
@@ -1174,9 +1339,11 @@ def solve_optimal_order_shares_q_star(
         edge_net_before_imp_bp = float(gross_edge_lcb_bp) - float(lambda_t_bp_per_min) * max(0.0, float(horizon_minutes)) - float(fee_bp)
 
         def _eval_q_l10(q: int) -> tuple[float, float, float, float, float, float, float]:
+            if int(q) > max_cage_q:
+                return -math.inf, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
             notional = float(q) * px
             raw_entry_imp = _estimate_l10_sweep_impact_rmb(
-                q, px, d10_opp_rmb, eff_phi, l10_levels, base_half_spread_bp
+                q, px, d10_opp_rmb, eff_phi, in_cage_levels, base_half_spread_bp
             )
             entry_imp = (
                 max(0.0, raw_entry_imp - notional * float(base_half_spread_bp) * 1e-4)
@@ -1231,8 +1398,12 @@ def solve_optimal_order_shares_q_star(
             buy_fee_rate=buy_fee_rate,
             sell_fee_rate=sell_fee_rate,
             lambda_cash_rmb_per_rmb=lambda_cash_rmb_per_rmb,
+            use_realized_entry_sweep=False,
+            use_realized_exit_sweep=False,
         )
-        obj_arr = ev["objective_rmb"]  # type: ignore[assignment]
+        obj_raw = np.asarray(ev["objective_rmb"], dtype=np.float64)
+        fill_ok = np.asarray(ev["entry_filled_ratio"], dtype=np.float64) >= (1.0 - 1e-12)
+        obj_arr = np.where(fill_ok, obj_raw, -np.inf)
         eval_cnt = int(len(q_arr))
         if eval_cnt > 0:
             k_best = int(np.argmax(obj_arr))
@@ -1257,8 +1428,12 @@ def solve_optimal_order_shares_q_star(
                 buy_fee_rate=buy_fee_rate,
                 sell_fee_rate=sell_fee_rate,
                 lambda_cash_rmb_per_rmb=lambda_cash_rmb_per_rmb,
+                use_realized_entry_sweep=False,
+                use_realized_exit_sweep=False,
             )
-            of_arr = evf["objective_rmb"]  # type: ignore[assignment]
+            of_raw = np.asarray(evf["objective_rmb"], dtype=np.float64)
+            of_ok = np.asarray(evf["entry_filled_ratio"], dtype=np.float64) >= (1.0 - 1e-12)
+            of_arr = np.where(of_ok, of_raw, -np.inf)
             eval_cnt += int(len(qf_arr))
             kf = int(np.argmax(of_arr))
             if float(of_arr[kf]) > best_obj:
@@ -1281,6 +1456,8 @@ def solve_optimal_order_shares_q_star(
                     buy_fee_rate=buy_fee_rate,
                     sell_fee_rate=sell_fee_rate,
                     lambda_cash_rmb_per_rmb=lambda_cash_rmb_per_rmb,
+                    use_realized_entry_sweep=False,
+                    use_realized_exit_sweep=False,
                 ).expected_net_pnl_rmb
                 if q_lo > 0
                 else 0.0
@@ -1352,7 +1529,7 @@ def solve_batch_waterfilling_q_star(
         px = float(spec.ref_price)
         order_cap = _single_order_share_cap(b, order_type=spec.order_type)
         uncomm = max(0, int(item.get("uncommitted_sellable_shares", order_cap)))
-        cage_px = compute_continuous_price_cage(px, spec.side, b, spec.limit_down_px, spec.limit_up_px)
+        cage_px = compute_continuous_price_cage(_spec_cage_base_price(spec), spec.side, b, spec.limit_down_px, spec.limit_up_px)
         unit_enc = _unit_encumbered_capital_rmb(
             side=spec.side,
             cage_px=cage_px,
@@ -1397,9 +1574,13 @@ def solve_batch_waterfilling_q_star(
             sell_fee_rate=sell_fee_rate,
             sell_first_mode=sell_first_mode,
             lambda_cash_rmb_per_rmb=0.0,
+            use_realized_entry_sweep=False,
+            use_realized_exit_sweep=False,
         )
         # 目标用扣除时间影子惩罚后的净收益 Π_i(q) - λ_t*h*N，与资金影子价格 Λ_t * C_i(q) 正交分离
         pi_arr = np.asarray(ev["expected_net_pnl_rmb"], dtype=np.float64) - np.asarray(ev["shadow_time_penalty_rmb"], dtype=np.float64)
+        fill_ok = np.asarray(ev["entry_filled_ratio"], dtype=np.float64) >= (1.0 - 1e-12)
+        pi_arr = np.where(fill_ok, pi_arr, -np.inf)
         pi_arr[0] = 0.0
         c_arr = np.asarray(ev["encumbered_capital_rmb"], dtype=np.float64)
         c_arr[0] = 0.0

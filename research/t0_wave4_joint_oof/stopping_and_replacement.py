@@ -12,7 +12,7 @@ from research.t0_relay_ledger.dynamic_t1_ledger import (
     DEFAULT_SELL_FEE_RATE,
 )
 
-from .continuous_sizing import _norm_board_code, compute_continuous_price_cage
+from .continuous_sizing import _norm_board_code, compute_continuous_price_cage, select_cage_base_price
 
 CLOSE_CUTOFF_NS_145657 = ((14 * 60 + 56) * 60 + 57) * 1_000_000_000
 AM_CLOSE_NS = (11 * 60 + 30) * 60 * 1_000_000_000
@@ -371,10 +371,20 @@ def compute_encumbered_capital_rmb(
     limit_up_px: float,
     buy_fee_rate: float = DEFAULT_BUY_FEE_RATE,
     sell_fee_rate: float = DEFAULT_SELL_FEE_RATE,
+    bid1: float | None = None,
+    ask1: float | None = None,
+    last_px: float | None = None,
 ) -> tuple[float, float]:
     """W4-P4 / W4-P6：按 rules-2023.json 价格笼子计算新单所需冻结资金 C_B（返回 (C_B_rmb, cage_px)）。"""
     q = max(0, int(qty))
-    cage_px = compute_continuous_price_cage(base_price, side, board, limit_down_px, limit_up_px)
+    eff_base = select_cage_base_price(
+        side=side,
+        bid1=bid1,
+        ask1=ask1,
+        last_px=last_px,
+        ref_price=base_price,
+    )
+    cage_px = compute_continuous_price_cage(eff_base, side, board, limit_down_px, limit_up_px)
     if side == "buy":
         c_b = float(q) * cage_px * (1.0 + float(buy_fee_rate))
     else:
@@ -466,6 +476,9 @@ def evaluate_rmb_replacement(
     already_acked_release_rmb: float = 0.0,
     buy_fee_rate: float = DEFAULT_BUY_FEE_RATE,
     sell_fee_rate: float = DEFAULT_SELL_FEE_RATE,
+    challenger_bid1: float | None = None,
+    challenger_ask1: float | None = None,
+    challenger_last_px: float | None = None,
 ) -> dict[str, Any]:
     """W4-P4 / W4-P5 / W4-P6 / W4-P7：人民币计价换仓裁决与平仓方式选择。"""
     c_b_desired, cage_px_b = compute_encumbered_capital_rmb(
@@ -477,6 +490,9 @@ def evaluate_rmb_replacement(
         limit_up_px=challenger_lu_px,
         buy_fee_rate=buy_fee_rate,
         sell_fee_rate=sell_fee_rate,
+        bid1=challenger_bid1,
+        ask1=challenger_ask1,
+        last_px=challenger_last_px,
     )
     regime_info = compute_capital_regime_and_lambda(
         free_rmb=free_rmb,

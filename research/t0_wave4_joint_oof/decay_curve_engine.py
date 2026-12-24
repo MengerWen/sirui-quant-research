@@ -67,6 +67,7 @@ def build_dual_anchor_horizon_targets(
     beta_20d_mkt: np.ndarray | None = None,
     mkt_mid_ret_bp_by_horizon: Mapping[str, np.ndarray] | None = None,
     km_prior_by_horizon: Mapping[str, Any] | None = None,
+    beta_h_by_horizon: Mapping[str, np.ndarray] | None = None,
 ) -> dict[str, Any]:
     """构建双锚点 7 期限训练标签（entry 扫单锚点 + cont_mid 无沉没成本延续锚点 + hazard 封板风险率）。
 
@@ -95,16 +96,14 @@ def build_dual_anchor_horizon_targets(
     v1m = np.asarray(entry_1m_vwap, dtype=np.float64)
     br_arr = np.asarray(boards, dtype=object)
 
-    # 1. 入场锚定 > t0+3s 扫单成交价（双市优先使用真实 t0+3s 十档 quote；沪市旧 v1 缺失行回退 W4-P16 保守时延摩擦）
+    # 1. 入场锚定 > t0+3s 触碰价 en_a(买)/en_b(卖)（双市优先真实 t0+3s 报价；沪市缺失行回退 W4-P16 触碰延迟基线；不预扣 fee_bp 与 100k 扫单冲击）
     entry_px = np.full(n, np.nan, dtype=np.float64)
     ok_next = np.isfinite(en_b) & np.isfinite(en_a) & (en_b > 0.0) & (en_a > 0.0)
     if np.any(ok_next):
         if side == "buy":
-            extra = np.where(np.isfinite(ex_buy), np.maximum(0.0, ex_buy), 0.0)
-            entry_px[ok_next] = en_a[ok_next] * (1.0 + extra[ok_next] * 1e-4)
+            entry_px[ok_next] = en_a[ok_next]
         else:
-            extra = np.where(np.isfinite(ex_sell), np.maximum(0.0, ex_sell), 0.0)
-            entry_px[ok_next] = en_b[ok_next] * (1.0 - extra[ok_next] * 1e-4)
+            entry_px[ok_next] = en_b[ok_next]
         entry_px[ok_next] = np.clip(entry_px[ok_next], ld[ok_next], lu[ok_next])
     if mkt == "XSHG":
         ok_sh = (~ok_next) & np.isfinite(pb) & np.isfinite(pa_q) & (pb > 0.0) & (pa_q > 0.0)
@@ -172,14 +171,18 @@ def build_dual_anchor_horizon_targets(
     hazard_targets: dict[str, np.ndarray] = {}
     available_mask: dict[str, bool] = {}
     km_audits: dict[str, Any] = {}
+    km_audits_cont: dict[str, Any] = {}
     censored_masks: dict[str, np.ndarray] = {}
+    censored_masks_cont: dict[str, np.ndarray] = {}
     km_prior_by_h: dict[str, Any] = {}
 
-    beta_c: np.ndarray | None = None
+    beta_20_c: np.ndarray | None = None
     if beta_20d_mkt is not None:
         beta_raw = np.asarray(beta_20d_mkt, dtype=np.float64)
-        beta_c = np.clip(np.where(np.isfinite(beta_raw), beta_raw, 1.0), 0.2, 2.5)
+        beta_20_c = np.clip(np.where(np.isfinite(beta_raw), beta_raw, 1.0), 0.10, 3.50)
     sign_s = 1.0 if side == "buy" else -1.0
+    cut_bp_all = np.asarray(cutoff_limit_ret_bp, dtype=np.float64)
+    beta_used_by_h: dict[str, np.ndarray] = {}
 
     # 1m 探针及沪市 3m/5m 严禁用 1m K 线 VWAP/收盘价充当 R-clock L10 尺
     if str(horizon_source_types.get("1m", "unavailable")).strip().lower() in KBAR_SUBSTITUTE_SOURCES:
@@ -208,7 +211,7 @@ def build_dual_anchor_horizon_targets(
             ok_e = np.isfinite(entry_px) & np.isfinite(ex_b) & (entry_px > 0.0) & (ex_b > 0.0)
             raw_entry = np.full(n, np.nan, dtype=np.float64)
             np.divide(ex_b, entry_px, out=raw_entry, where=ok_e)
-            raw_entry = np.where(ok_e, (raw_entry - 1.0) * 1e4 - float(fee_bp), np.nan)
+            raw_entry = np.where(ok_e, (raw_entry - 1.0) * 1e4, np.nan)
             # W4-P1：延续锚点严禁重扣沉没进场点差与手续费，严格使用 mid_t -> mid_{t+h}
             ok_c = np.isfinite(mid_t) & np.isfinite(mid_h) & (mid_t > 0.0) & (mid_h > 0.0)
             raw_cont = np.full(n, np.nan, dtype=np.float64)
@@ -218,17 +221,25 @@ def build_dual_anchor_horizon_targets(
             ok_e = np.isfinite(entry_px) & np.isfinite(ex_a) & (entry_px > 0.0) & (ex_a > 0.0)
             raw_entry = np.full(n, np.nan, dtype=np.float64)
             np.divide(ex_a, entry_px, out=raw_entry, where=ok_e)
-            raw_entry = np.where(ok_e, (1.0 - raw_entry) * 1e4 - float(fee_bp), np.nan)
+            raw_entry = np.where(ok_e, (1.0 - raw_entry) * 1e4, np.nan)
             ok_c = np.isfinite(mid_t) & np.isfinite(mid_h) & (mid_t > 0.0) & (mid_h > 0.0)
             raw_cont = np.full(n, np.nan, dtype=np.float64)
             np.divide(mid_h, mid_t, out=raw_cont, where=ok_c)
             raw_cont = np.where(ok_c, (1.0 - raw_cont) * 1e4, np.nan)
 
+        beta_h_c: np.ndarray | None = beta_20_c
+        if beta_h_by_horizon is not None and h in beta_h_by_horizon:
+            bh_raw = np.asarray(beta_h_by_horizon[h], dtype=np.float64)
+            bh_fb = beta_20_c if beta_20_c is not None else 1.0
+            beta_h_c = np.clip(np.where(np.isfinite(bh_raw), bh_raw, bh_fb), 0.10, 3.50)
+        if beta_h_c is not None:
+            beta_used_by_h[h] = beta_h_c
+
         mkt_adj: np.ndarray | float = 0.0
-        if beta_c is not None and mkt_mid_ret_bp_by_horizon is not None and h in mkt_mid_ret_bp_by_horizon:
+        if beta_h_c is not None and mkt_mid_ret_bp_by_horizon is not None and h in mkt_mid_ret_bp_by_horizon:
             mkt_h = np.asarray(mkt_mid_ret_bp_by_horizon[h], dtype=np.float64)
             mkt_h_safe = np.where(np.isfinite(mkt_h), mkt_h, 0.0)
-            mkt_adj = sign_s * beta_c * mkt_h_safe
+            mkt_adj = sign_s * beta_h_c * mkt_h_safe
             raw_entry = raw_entry - mkt_adj
             raw_cont = raw_cont - mkt_adj
 
@@ -291,17 +302,30 @@ def build_dual_anchor_horizon_targets(
                 mkt_adj_e = mkt_adj[m_ent] if isinstance(mkt_adj, np.ndarray) else float(mkt_adj)
                 if side == "buy":
                     s_px_m = mid_t[m_ent] * (1.0 + real_f5_h[m_ent] * 1e-4)
-                    raw_entry[m_ent] = (s_px_m / entry_px[m_ent] - 1.0) * 1e4 - float(fee_bp) - mkt_adj_e
+                    raw_entry[m_ent] = (s_px_m / entry_px[m_ent] - 1.0) * 1e4 - mkt_adj_e
                 else:
                     s_px_m = mid_t[m_ent] * (1.0 - real_f5_h[m_ent] * 1e-4)
-                    raw_entry[m_ent] = (1.0 - s_px_m / entry_px[m_ent]) * 1e4 - float(fee_bp) - mkt_adj_e
+                    raw_entry[m_ent] = (1.0 - s_px_m / entry_px[m_ent]) * 1e4 - mkt_adj_e
 
         km_prior_by_h[h] = eff_prior_h
+
+        # P0-16(a)：KM 右截尾 cutoff_ret 对齐至同触碰锚点并扣除 sign * beta_h * mkt_mid_ret_bp（不预扣 fee_bp）
+        cut_cont_h = cut_bp_all - mkt_adj
+        cut_ent_h = cut_bp_all - mkt_adj
+        ok_re = np.isfinite(cut_bp_all) & np.isfinite(entry_px) & (entry_px > 0.0) & np.isfinite(mid_t) & (mid_t > 0.0)
+        if np.any(ok_re):
+            mkt_adj_re = mkt_adj[ok_re] if isinstance(mkt_adj, np.ndarray) else float(mkt_adj)
+            if side == "buy":
+                lim_px_re = mid_t[ok_re] * (1.0 + cut_bp_all[ok_re] * 1e-4)
+                cut_ent_h[ok_re] = (lim_px_re / entry_px[ok_re] - 1.0) * 1e4 - mkt_adj_re
+            else:
+                lim_px_re = mid_t[ok_re] * (1.0 - cut_bp_all[ok_re] * 1e-4)
+                cut_ent_h[ok_re] = (1.0 - lim_px_re / entry_px[ok_re]) * 1e4 - mkt_adj_re
 
         # W4-P10：对 D_core 与 D_val 均执行 KM 右截尾（零删行、不读取越界重开价）
         y_ent_c, cm_e, ka_e = censor_immature_f5_targets(
             raw_target_bp=raw_entry,
-            cutoff_limit_ret_bp=cutoff_limit_ret_bp,
+            cutoff_limit_ret_bp=cut_ent_h,
             day_idx=day_idx,
             f5_settle_day_idx=f5_s_h,
             is_f5_locked=lck_eff_h,
@@ -310,9 +334,9 @@ def build_dual_anchor_horizon_targets(
             prior=eff_prior_h,
             split_name=f"{split_name}.entry.{h}",
         )
-        y_cnt_c, _, _ = censor_immature_f5_targets(
+        y_cnt_c, cm_c, ka_c = censor_immature_f5_targets(
             raw_target_bp=raw_cont,
-            cutoff_limit_ret_bp=cutoff_limit_ret_bp,
+            cutoff_limit_ret_bp=cut_cont_h,
             day_idx=day_idx,
             f5_settle_day_idx=f5_s_h,
             is_f5_locked=lck_eff_h,
@@ -328,7 +352,9 @@ def build_dual_anchor_horizon_targets(
         cont_mid_targets[h] = y_cnt_c
         hazard_targets[h] = haz
         km_audits[h] = ka_e
+        km_audits_cont[h] = ka_c
         censored_masks[h] = cm_e
+        censored_masks_cont[h] = cm_c
 
     return {
         "market": mkt,
@@ -342,8 +368,12 @@ def build_dual_anchor_horizon_targets(
         "km_prior": eff_prior,
         "km_prior_by_horizon": km_prior_by_h,
         "km_audits": km_audits,
+        "km_audits_cont_mid": km_audits_cont,
         "censored_masks": censored_masks,
-        "beta_neutralized": bool(beta_c is not None and mkt_mid_ret_bp_by_horizon is not None),
+        "censored_masks_cont_mid": censored_masks_cont,
+        "beta_neutralized": bool(bool(beta_used_by_h) and mkt_mid_ret_bp_by_horizon is not None),
+        "entry_label_fee_pre_deducted": False,
+        "entry_label_100k_sweep_pre_deducted": False,
     }
 
 
@@ -802,6 +832,37 @@ def fit_predict_wave4_asymmetric_fold(
     w_core_base = np.asarray(targets_core["cost_weights"], dtype=np.float64)
     w_val_base = np.asarray(targets_val["cost_weights"], dtype=np.float64)
 
+    # P0-16(b)：按时间顺序切分 D_val -> D_val_es (前 40%) + 1 日 purge + D_val_cal (后 60%)
+    val_dates_arr = np.asarray([str(d)[:10] for d in val_dates], dtype=object)
+    uniq_val_days = sorted(set(val_dates_arr.tolist()))
+    use_purged_split = False
+    d_val_split_mode = "shared_fallback_lt6_days"
+    es_days: list[str] = list(uniq_val_days)
+    cal_days: list[str] = list(uniq_val_days)
+    es_mask = np.ones(n_val, dtype=bool)
+    cal_mask = np.ones(n_val, dtype=bool)
+    if len(uniq_val_days) >= 6:
+        n_es_days = max(1, min(len(uniq_val_days) - 2, int(math.floor(0.40 * len(uniq_val_days)))))
+        cand_es_days = uniq_val_days[:n_es_days]
+        cand_cal_days = uniq_val_days[n_es_days + 1 :]
+        cand_es_mask = np.isin(val_dates_arr, cand_es_days)
+        cand_cal_mask = np.isin(val_dates_arr, cand_cal_days)
+        if int(np.count_nonzero(cand_es_mask)) >= 5 and int(np.count_nonzero(cand_cal_mask)) >= 10:
+            use_purged_split = True
+            d_val_split_mode = "purged_40_1d_60"
+            es_days = cand_es_days
+            cal_days = cand_cal_days
+            es_mask = cand_es_mask
+            cal_mask = cand_cal_mask
+        else:
+            d_val_split_mode = "shared_fallback_sparse_rows"
+
+    n_val_cal = int(np.count_nonzero(cal_mask))
+    Zv_es = Zv_a if not use_purged_split else np.ascontiguousarray(Zv_a[es_mask], dtype=np.float32)
+    Zv_cal = Zv_a if not use_purged_split else np.ascontiguousarray(Zv_a[cal_mask], dtype=np.float32)
+    w_val_es = w_val_base if not use_purged_split else w_val_base[es_mask]
+    val_dates_cal = val_dates_arr if not use_purged_split else val_dates_arr[cal_mask]
+
     # 3. 预构建唯一可复用直方图 Dataset（max_bin=255, free_raw_data=False），跨期限/锚点/seed 共享
     ds_params = _make_lgb_params(
         num_threads=threads_per_worker,
@@ -818,8 +879,9 @@ def fit_predict_wave4_asymmetric_fold(
 
     y_init = np.nan_to_num(np.asarray(targets_core["entry_targets"][ref_h], dtype=np.float64), nan=0.0)
     yv_init = np.nan_to_num(np.asarray(targets_val["entry_targets"][ref_h], dtype=np.float64), nan=0.0)
+    yv_init_es = yv_init if not use_purged_split else yv_init[es_mask]
     ds_core = lgb.Dataset(Zc_a, label=y_init, weight=w_core_base, params=ds_params, free_raw_data=False).construct()
-    ds_val = lgb.Dataset(Zv_a, label=yv_init, weight=w_val_base, reference=ds_core, params=ds_params, free_raw_data=False).construct()
+    ds_val = lgb.Dataset(Zv_es, label=yv_init_es, weight=w_val_es, reference=ds_core, params=ds_params, free_raw_data=False).construct()
 
     pred_entry_val: dict[str, np.ndarray] = {}
     pred_entry_test: dict[str, np.ndarray] = {}
@@ -836,15 +898,16 @@ def fit_predict_wave4_asymmetric_fold(
         is_binary: bool,
     ) -> tuple[np.ndarray, np.ndarray]:
         nonlocal ds_reuse_cnt
+        y_v_es = y_v if not use_purged_split else y_v[es_mask]
         fin_c = np.isfinite(y_c)
-        fin_v = np.isfinite(y_v)
-        if int(np.count_nonzero(fin_c)) < min_train_rows or int(np.count_nonzero(fin_v)) < 5:
-            return np.full(n_val, np.nan, dtype=np.float64), np.full(n_test, np.nan, dtype=np.float64)
+        fin_v_es = np.isfinite(y_v_es)
+        if int(np.count_nonzero(fin_c)) < min_train_rows or int(np.count_nonzero(fin_v_es)) < 5:
+            return np.full(n_val_cal, np.nan, dtype=np.float64), np.full(n_test, np.nan, dtype=np.float64)
         if is_binary:
             u_c = np.unique(y_c[fin_c])
             if len(u_c) < 2:
                 const_p = float(np.clip(np.mean(y_c[fin_c]), 0.0, 1.0))
-                return np.full(n_val, const_p, dtype=np.float64), np.full(n_test, const_p, dtype=np.float64)
+                return np.full(n_val_cal, const_p, dtype=np.float64), np.full(n_test, const_p, dtype=np.float64)
         if np.all(fin_c):
             d_tr = ds_core
             d_tr.set_label(y_c)
@@ -853,16 +916,16 @@ def fit_predict_wave4_asymmetric_fold(
             d_tr = ds_core.subset(np.flatnonzero(fin_c)).construct()
             d_tr.set_label(y_c[fin_c])
             d_tr.set_weight(w_core_base[fin_c])
-        if np.all(fin_v):
+        if np.all(fin_v_es):
             d_va = ds_val
-            d_va.set_label(y_v)
-            d_va.set_weight(w_val_base)
+            d_va.set_label(y_v_es)
+            d_va.set_weight(w_val_es)
         else:
-            d_va = ds_val.subset(np.flatnonzero(fin_v)).construct()
-            d_va.set_label(y_v[fin_v])
-            d_va.set_weight(w_val_base[fin_v])
+            d_va = ds_val.subset(np.flatnonzero(fin_v_es)).construct()
+            d_va.set_label(y_v_es[fin_v_es])
+            d_va.set_weight(w_val_es[fin_v_es])
 
-        pv_sum = np.zeros(n_val, dtype=np.float64)
+        pv_sum = np.zeros(n_val_cal, dtype=np.float64)
         pt_sum = np.zeros(n_test, dtype=np.float64)
         trained: list[tuple[Any, int]] = []
         for s_seed, s_leaves, s_depth in ensemble_specs:
@@ -890,8 +953,8 @@ def fit_predict_wave4_asymmetric_fold(
                 callbacks=[lgb.early_stopping(int(early_stopping_rounds), verbose=False)],
             )
             bi = booster.best_iteration
-            if n_val > 0:
-                pv_sum += np.asarray(booster.predict(Zv_a, num_iteration=bi), dtype=np.float64)
+            if n_val_cal > 0:
+                pv_sum += np.asarray(booster.predict(Zv_cal, num_iteration=bi), dtype=np.float64)
             trained.append((booster, bi))
 
         if d_tr is not ds_core:
@@ -946,20 +1009,22 @@ def fit_predict_wave4_asymmetric_fold(
     ds_val = None
     Zc_a = None
     Zv_a = None
+    Zv_es = None
+    Zv_cal = None
     Zt_a = None
 
-    # 4. W4-P2：严格在净化折外 D_val 上校准 entry 与 cont_mid（含 Šidák z=2.44 稀疏箱兜底）
+    # 4. W4-P2 + P0-16(b)(c)：在未见 D_val_cal 上做分期限边际 60 箱 PAVA-HAC 校准（严禁错套 max_h post_selection_model）
     cal_entry = calibrate_post_selection_horizon_d_val(
         val_raw_pred_by_h=pred_entry_val,
-        val_true_by_h={h: targets_val["entry_targets"][h] for h in avail_hs},
-        val_dates=val_dates,
+        val_true_by_h={h: (targets_val["entry_targets"][h] if not use_purged_split else targets_val["entry_targets"][h][cal_mask]) for h in avail_hs},
+        val_dates=val_dates_cal,
         min_bin_obs=min_bin_obs,
         sidak_z=SIDAK_Z_K7,
     )
     cal_cont = calibrate_post_selection_horizon_d_val(
         val_raw_pred_by_h=pred_cont_val,
-        val_true_by_h={h: targets_val["cont_mid_targets"][h] for h in avail_hs},
-        val_dates=val_dates,
+        val_true_by_h={h: (targets_val["cont_mid_targets"][h] if not use_purged_split else targets_val["cont_mid_targets"][h][cal_mask]) for h in avail_hs},
+        val_dates=val_dates_cal,
         min_bin_obs=min_bin_obs,
         sidak_z=SIDAK_Z_K7,
     )
@@ -968,7 +1033,7 @@ def fit_predict_wave4_asymmetric_fold(
             pred_entry_test[h],
             cal_entry["per_horizon"].get(h, {}),
             cal_entry["per_horizon_models"].get(h),
-            post_selection_model=cal_entry["post_selection_model"],
+            post_selection_model=None,
         )
         for h in avail_hs
     }
@@ -977,7 +1042,7 @@ def fit_predict_wave4_asymmetric_fold(
             pred_cont_test[h],
             cal_cont["per_horizon"].get(h, {}),
             cal_cont["per_horizon_models"].get(h),
-            post_selection_model=cal_cont["post_selection_model"],
+            post_selection_model=None,
         )
         for h in avail_hs
     }
@@ -1003,6 +1068,14 @@ def fit_predict_wave4_asymmetric_fold(
         "pava_calibration_source": str(cal_entry["pava_calibration_source"]),
         "pava_uses_insample_tr_pred": False,
         "sidak_z": float(SIDAK_Z_K7),
+        "d_val_split_mode": d_val_split_mode,
+        "d_val_unique_days": len(uniq_val_days),
+        "d_val_es_days": len(es_days),
+        "d_val_purge_days": (1 if use_purged_split else 0),
+        "d_val_cal_days": len(cal_days),
+        "d_val_es_rows": int(np.count_nonzero(es_mask)),
+        "d_val_cal_rows": int(n_val_cal),
+        "pava_uses_marginal_per_horizon": True,
     }
     return {
         "market": mkt,

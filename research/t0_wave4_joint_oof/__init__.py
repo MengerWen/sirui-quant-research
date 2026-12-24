@@ -41,6 +41,8 @@ from .contracts import (
 )
 from .orchestrator import (
     WAVE4_IN_MEMORY_UNLOCK_OVERRIDES,
+    _resolve_w4_f5_settlement_per_horizon,
+    build_intraday_panel_quotes,
     compute_w4_unbiased_wakeup_masks,
     derive_daily_futures_limit_states,
     load_wave4_unlock_manifest_and_registry,
@@ -70,6 +72,13 @@ from .km_censoring import (
     StratifiedKMF5Prior,
     censor_immature_f5_targets,
     fit_stratified_km_f5_tail_prior,
+)
+from .physical_invariants_harness import (
+    SEAM_TABLE_SCHEMA,
+    build_wave4_seam_attribution_table,
+    run_blackbox_future_poisoning_invariance_check,
+    run_zero_alpha_single_ledger_identity_check,
+    write_wave4_seam_attribution_tables,
 )
 from .stopping_and_replacement import (
     CLOSE_CUTOFF_NS_145657,
@@ -101,6 +110,8 @@ __all__ = [
     "TRIGGER_KIND_GRID",
     "TRIGGER_KIND_OFFENSIVE_MASK",
     "build_gate_g2_preregistration_spec",
+    "build_intraday_panel_quotes",
+    "build_wave4_seam_attribution_table",
     "LegalCloseResult",
     "MAX_CALIBRATION_NOTIONAL_RMB",
     "MAX_ENTRY_SWEEP_NOTIONAL_RMB",
@@ -109,6 +120,7 @@ __all__ = [
     "S3_BARRA_PIT",
     "S3_SSE340_COLLECTION",
     "S3_W4_TRACK2",
+    "SEAM_TABLE_SCHEMA",
     "SIDAK_Z_K6",
     "SIDAK_Z_K7",
     "StoppingAndReplacementConfig",
@@ -154,6 +166,8 @@ __all__ = [
     "mount_and_screen_wenjie_track2_warmup",
     "remaining_valid_horizons",
     "replay_frozen_wave3_60m_baseline",
+    "run_blackbox_future_poisoning_invariance_check",
+    "run_zero_alpha_single_ledger_identity_check",
     "scan_zero_sql_imports",
     "select_cage_base_price",
     "solve_batch_waterfilling_q_star",
@@ -161,4 +175,5 @@ __all__ = [
     "verify_checkpoint_manifest",
     "verify_wave4_joint_contracts",
     "write_checkpoint_manifest",
+    "write_wave4_seam_attribution_tables",
 ]

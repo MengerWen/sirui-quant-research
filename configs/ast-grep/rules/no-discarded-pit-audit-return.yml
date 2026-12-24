@@ -1,0 +1,54 @@
+id: no-discarded-pit-audit-return
+language: python
+severity: error
+message: 严禁将 PIT/因果/解锁时钟审计返回值直接丢弃至 _，请显式校验或记录审计对象。
+note: 允许丢弃非审计槽位（如 _, a7_audit = pit_merge_asof_same_day(...) 或 audit, _ = audit_minute_bars(...)），但严禁丢弃审计返回值本身。
+ignores:
+  - "**/tests/**"
+rule:
+  any:
+    - kind: assignment
+      all:
+        - has:
+            field: left
+            kind: identifier
+            regex: "^_$"
+        - has:
+            field: right
+            pattern: $FN_SINGLE($$$)
+    - kind: assignment
+      all:
+        - has:
+            field: left
+            kind: pattern_list
+            all:
+              - has:
+                  kind: identifier
+                  nthChild: 1
+                  regex: "^[A-Za-z][A-Za-z0-9_]*$"
+              - has:
+                  kind: identifier
+                  nthChild: 2
+                  regex: "^_$"
+              - not:
+                  has:
+                    nthChild: 3
+        - has:
+            field: right
+            pattern: $FN_PAIR($$$)
+    - kind: assignment
+      all:
+        - has:
+            field: left
+            kind: pattern_list
+            has:
+              kind: identifier
+              regex: "^_$"
+        - has:
+            field: right
+            pattern: censor_immature_f5_targets($$$)
+constraints:
+  FN_SINGLE:
+    regex: "(?i)(?:unlock_clock_of|assert_.*|verify_.*|check_.*|pit_.*|audit_.*|validate_.*)$"
+  FN_PAIR:
+    regex: "(?i)(?:pit_merge_asof.*|verify_.*|check_.*)$"

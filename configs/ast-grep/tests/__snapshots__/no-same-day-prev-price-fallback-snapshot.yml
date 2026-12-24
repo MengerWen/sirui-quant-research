@@ -1,0 +1,26 @@
+id: no-same-day-prev-price-fallback
+snapshots:
+  "base_px = prev_close_map.get(code, cur_px)\n":
+    labels:
+    - source: prev_close_map.get(code, cur_px)
+      style: primary
+      start: 10
+      end: 42
+  "base_px = prev_cm.get(c, cur_cm[c])\n":
+    labels:
+    - source: prev_cm.get(c, cur_cm[c])
+      style: primary
+      start: 10
+      end: 35
+  "base_px = prev_cm.get(c, px)\n":
+    labels:
+    - source: prev_cm.get(c, px)
+      style: primary
+      start: 10
+      end: 28
+  "prev_p = prev_px.get(code, close)\n":
+    labels:
+    - source: prev_px.get(code, close)
+      style: primary
+      start: 9
+      end: 33
