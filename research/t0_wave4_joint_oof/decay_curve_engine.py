@@ -1,6 +1,7 @@
 """AC1 / W4-P1 / W4-P2 / W4-P10 / W4-P14 / W4-P16：双锚点 7 期限衰减曲线、Dataset 直方图复用与 D_val 校准引擎。"""
 from __future__ import annotations
 
+import gc
 import math
 from typing import Any, Mapping, Sequence
 
@@ -476,12 +477,7 @@ def calibrate_post_selection_horizon_d_val(
     }
 
 
-def _standardize_core_keep_nan(
-    X_core: np.ndarray,
-    X_val: np.ndarray,
-    X_test: np.ndarray,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """仅用 core 折统计量做 nanmedian/nanstd 标准化，严格保留原生 np.nan。"""
+def _compute_core_med_sd_f32(X_core: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     p = X_core.shape[1]
     med = np.zeros(p, dtype=np.float32)
     sd = np.ones(p, dtype=np.float32)
@@ -492,6 +488,39 @@ def _standardize_core_keep_nan(
             med[j] = float(np.nanmedian(col[fin]))
             s_v = float(np.nanstd(col[fin]))
             sd[j] = s_v if (math.isfinite(s_v) and s_v > 1e-8) else 1.0
+    return med, sd
+
+
+def _standardize_matrix_inplace_f32(
+    mat: np.ndarray,
+    med: np.ndarray,
+    sd: np.ndarray,
+    *,
+    chunk_rows: int = 32_768,
+) -> np.ndarray:
+    """按 32k 行分块原地标准化 float32 二维矩阵，保留原生 np.nan。"""
+    n = int(mat.shape[0])
+    if n == 0 or mat.shape[1] == 0:
+        return mat
+    med_r = med.astype(np.float32, copy=False)[None, :]
+    sd_r = sd.astype(np.float32, copy=False)[None, :]
+    step = max(4096, int(chunk_rows))
+    for s in range(0, n, step):
+        e = min(n, s + step)
+        blk = mat[s:e]
+        np.subtract(blk, med_r, out=blk)
+        np.divide(blk, sd_r, out=blk)
+    return mat
+
+
+def _standardize_core_keep_nan(
+    X_core: np.ndarray,
+    X_val: np.ndarray,
+    X_test: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """仅用 core 折统计量做 nanmedian/nanstd 标准化，严格保留原生 np.nan。"""
+    p = X_core.shape[1]
+    med, sd = _compute_core_med_sd_f32(X_core)
 
     def _tr(mat: np.ndarray) -> np.ndarray:
         if mat.shape[0] == 0:
@@ -627,12 +656,16 @@ def fit_predict_wave4_asymmetric_fold(
     min_train_rows: int = 40,
     min_bin_obs: int = 30,
     clone_threshold: float = 0.95,
+    X_test_src: np.ndarray | None = None,
+    idx_test: np.ndarray | None = None,
+    test_chunk_rows: int = 65_536,
 ) -> dict[str, Any]:
     """物理分拆 `{market} × {grid18, confirmed_wakeup} × {buy, sell}` 并在单 worker 内复用 Dataset 直方图。
 
     - `confirmed_wakeup` 物理剔除全部 `l2_pre60s_*` 列；
     - 支持 AC4 3-seed 集成（默认 `DEFAULT_ENSEMBLE_SPECS`）与 `max_bin=255`；
-    - 跨期限、跨锚点、跨 seed 复用 `Z_core`/`Z_val`/`Z_test`、簇准入与单个预分箱 LightGBM `Dataset`；
+    - 跨期限、跨锚点、跨 seed 复用原地标准化 `Zc_a`/`Zv_a`、簇准入与单个预分箱 LightGBM `Dataset`；
+    - 若传入 `X_test_src` 与 `idx_test`，按 `test_chunk_rows` 流式分块提取并原地标准化推理（零全量 `X_test/Z_test` 拷贝）；
     - W4-P14：空准入或样本不足折显式写出 `skipped: True`、`pava_calibration_source: "skipped_empty_admitted"`、`pava_uses_insample_tr_pred: False`。
     """
     mkt = str(market).strip().upper()
@@ -646,18 +679,30 @@ def fit_predict_wave4_asymmetric_fold(
         raise ValueError("ensemble_specs 不能为空")
 
     names = [str(c) for c in feature_names]
+    stream_test = X_test_src is not None and idx_test is not None
+    if stream_test:
+        if X_test_src.ndim != 2 or int(X_test_src.shape[1]) != len(names):  # type: ignore[union-attr]
+            raise ValueError(f"X_test_src 形状非法: {getattr(X_test_src, 'shape', None)}，预期 (*, {len(names)})")
+        idx_test_arr: np.ndarray | None = np.asarray(idx_test, dtype=np.int64)
+        n_test = int(len(idx_test_arr))
+    else:
+        idx_test_arr = None
+
     if reg == "confirmed_wakeup":
         keep_cols = [i for i, c in enumerate(names) if not c.startswith(CUTOFF_L2_PREFIX)]
         names = [names[i] for i in keep_cols]
         Xc = np.asarray(X_core[:, keep_cols], dtype=np.float32)
         Xv = np.asarray(X_val[:, keep_cols], dtype=np.float32)
-        Xt = np.asarray(X_test[:, keep_cols], dtype=np.float32)
+        Xt = None if stream_test else np.asarray(X_test[:, keep_cols], dtype=np.float32)
     else:
+        keep_cols = list(range(len(names)))
         Xc = np.asarray(X_core, dtype=np.float32)
         Xv = np.asarray(X_val, dtype=np.float32)
-        Xt = np.asarray(X_test, dtype=np.float32)
+        Xt = None if stream_test else np.asarray(X_test, dtype=np.float32)
 
-    n_core, n_val, n_test = Xc.shape[0], Xv.shape[0], Xt.shape[0]
+    n_core, n_val = int(Xc.shape[0]), int(Xv.shape[0])
+    if not stream_test:
+        n_test = int(Xt.shape[0])  # type: ignore[union-attr]
     avail_hs = [
         h for h in WAVE4_HORIZONS
         if bool(targets_core["available_horizon_mask"].get(h, False))
@@ -691,8 +736,21 @@ def fit_predict_wave4_asymmetric_fold(
         }
         return empty_res
 
-    # 1. 同 worker 复用标准化矩阵 Z_core / Z_val / Z_test（保留原生 NaN）
-    Zc, Zv, Zt, _, _ = _standardize_core_keep_nan(Xc, Xv, Xt)
+    # 1. 同 worker 原地标准化 Zc / Zv（保留原生 NaN，消除 X_core/X_val 双倍堆拷贝）
+    Zc = np.array(Xc, dtype=np.float32, copy=True)
+    Zv = np.array(Xv, dtype=np.float32, copy=True)
+    del Xc, Xv
+    med_v, sd_v = _compute_core_med_sd_f32(Zc)
+    _standardize_matrix_inplace_f32(Zc, med_v, sd_v)
+    _standardize_matrix_inplace_f32(Zv, med_v, sd_v)
+    Zt: np.ndarray | None = None
+    if not stream_test:
+        if Xt is not None and Xt.shape[0] > 0:
+            Zt = np.array(Xt, dtype=np.float32, copy=True)
+            _standardize_matrix_inplace_f32(Zt, med_v, sd_v)
+        else:
+            Zt = np.zeros((0, Zc.shape[1]), dtype=np.float32)
+        del Xt
 
     # 2. 同 worker 复用去克隆簇准入
     ref_h = avail_hs[-1]
@@ -718,9 +776,22 @@ def fit_predict_wave4_asymmetric_fold(
 
     import lightgbm as lgb
 
-    Zc_a = np.ascontiguousarray(Zc[:, adm_idx], dtype=np.float32)
-    Zv_a = np.ascontiguousarray(Zv[:, adm_idx], dtype=np.float32)
-    Zt_a = np.ascontiguousarray(Zt[:, adm_idx], dtype=np.float32)
+    adm_cols_orig = np.asarray([keep_cols[i] for i in adm_idx], dtype=np.int64)
+    med_a = med_v[adm_idx]
+    sd_a = sd_v[adm_idx]
+    if adm_idx == list(range(Zc.shape[1])) and Zc.flags.c_contiguous and Zv.flags.c_contiguous:
+        Zc_a = Zc
+        Zv_a = Zv
+    else:
+        Zc_a = np.ascontiguousarray(Zc[:, adm_idx], dtype=np.float32)
+        Zv_a = np.ascontiguousarray(Zv[:, adm_idx], dtype=np.float32)
+    del Zc, Zv
+    Zt_a: np.ndarray | None = None
+    if not stream_test:
+        Zt_a = np.ascontiguousarray(Zt[:, adm_idx], dtype=np.float32)  # type: ignore[index]
+        del Zt
+    if n_core >= 50_000:
+        gc.collect()
     w_core_base = np.asarray(targets_core["cost_weights"], dtype=np.float64)
     w_val_base = np.asarray(targets_val["cost_weights"], dtype=np.float64)
 
@@ -749,6 +820,7 @@ def fit_predict_wave4_asymmetric_fold(
     pred_cont_test: dict[str, np.ndarray] = {}
     pred_haz_test: dict[str, np.ndarray] = {}
     ds_reuse_cnt = 0
+    chunk_step = max(4096, int(test_chunk_rows))
 
     def _fit_ensemble_one(
         y_c: np.ndarray,
@@ -785,6 +857,7 @@ def fit_predict_wave4_asymmetric_fold(
 
         pv_sum = np.zeros(n_val, dtype=np.float64)
         pt_sum = np.zeros(n_test, dtype=np.float64)
+        trained: list[tuple[Any, int]] = []
         for s_seed, s_leaves, s_depth in ensemble_specs:
             p_run = _make_lgb_params(
                 num_threads=threads_per_worker,
@@ -809,10 +882,31 @@ def fit_predict_wave4_asymmetric_fold(
                 valid_sets=[d_va],
                 callbacks=[lgb.early_stopping(int(early_stopping_rounds), verbose=False)],
             )
+            bi = booster.best_iteration
             if n_val > 0:
-                pv_sum += np.asarray(booster.predict(Zv_a, num_iteration=booster.best_iteration), dtype=np.float64)
-            if n_test > 0:
-                pt_sum += np.asarray(booster.predict(Zt_a, num_iteration=booster.best_iteration), dtype=np.float64)
+                pv_sum += np.asarray(booster.predict(Zv_a, num_iteration=bi), dtype=np.float64)
+            trained.append((booster, bi))
+
+        if d_tr is not ds_core:
+            del d_tr
+        if d_va is not ds_val:
+            del d_va
+
+        if n_test > 0:
+            if stream_test:
+                for s in range(0, n_test, chunk_step):
+                    e = min(n_test, s + chunk_step)
+                    sub = X_test_src[idx_test_arr[s:e]]  # type: ignore[index]
+                    chunk = np.ascontiguousarray(sub[:, adm_cols_orig], dtype=np.float32)
+                    del sub
+                    _standardize_matrix_inplace_f32(chunk, med_a, sd_a)
+                    for bst, bi in trained:
+                        pt_sum[s:e] += np.asarray(bst.predict(chunk, num_iteration=bi), dtype=np.float64)
+                    del chunk
+            else:
+                for bst, bi in trained:
+                    pt_sum += np.asarray(bst.predict(Zt_a, num_iteration=bi), dtype=np.float64)
+        del trained
         inv_k = 1.0 / float(len(ensemble_specs))
         return pv_sum * inv_k, pt_sum * inv_k
 
@@ -839,6 +933,13 @@ def fit_predict_wave4_asymmetric_fold(
             is_binary=True,
         )
         pred_haz_test[h] = np.clip(pt_h, 0.0, 1.0)
+
+    del _fit_ensemble_one
+    ds_core = None
+    ds_val = None
+    Zc_a = None
+    Zv_a = None
+    Zt_a = None
 
     # 4. W4-P2：严格在净化折外 D_val 上校准 entry 与 cont_mid（含 Šidák z=2.44 稀疏箱兜底）
     cal_entry = calibrate_post_selection_horizon_d_val(

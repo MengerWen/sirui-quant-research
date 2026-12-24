@@ -865,10 +865,12 @@ def attach_wave4_track2_features_to_panel(
     keep_existing_base_causal_cols: bool = True,
     prefetch_workers: int = 8,
     x_shm_spec: tuple[str, tuple[int, ...], str] | None = None,
+    x_shm_view: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """将 Wave 4 卖侧 10 因子、Barra17 风格（<=T-1 PIT）与沪市去重后 SSE340（09:35:05 门禁）原地挂载到 float32 面板包。
 
     若传入 `x_shm_spec`，直接向预留列宽的单缓冲 `/dev/shm` 视图原地写入（零堆重叠、零二次拷贝）；
+    若同时传入可写 `x_shm_view`，复用父进程既有映射（零重复 mmap）。
     若传入 `merged_feature_manifest`，严格按 `markets[mkt].w4_p12_dedup` 排除 `dropped_clones` 并对齐 `kept_features`。
     """
     import threading
@@ -964,8 +966,20 @@ def attach_wave4_track2_features_to_panel(
             raise ValueError(
                 f"x_shm_spec 预留列宽不足: need={len(final_cols)} > alloc={alloc_cols_audit}"
             )
-        shm_h = _open_shm_readonly(s_name)
-        shm_full = np.ndarray(s_shape, dtype=np.dtype(s_dtype), buffer=shm_h.buf)
+        if x_shm_view is not None:
+            if (
+                tuple(int(v) for v in x_shm_view.shape) != tuple(int(v) for v in s_shape)
+                or x_shm_view.dtype != np.dtype(s_dtype)
+                or not x_shm_view.flags.writeable
+            ):
+                raise ValueError(
+                    f"x_shm_view 与 x_shm_spec 不一致或不可写: view=({x_shm_view.shape}, {x_shm_view.dtype}, writeable={x_shm_view.flags.writeable}), spec=({s_shape}, {s_dtype})"
+                )
+            shm_h = None
+            shm_full = x_shm_view
+        else:
+            shm_h = _open_shm_readonly(s_name)
+            shm_full = np.ndarray(s_shape, dtype=np.dtype(s_dtype), buffer=shm_h.buf)
         chunk_rows = 262_144
         if retained_orig != orig_names:
             src_idx = [orig_idx[c] for c in retained_orig]
@@ -1261,8 +1275,10 @@ def attach_wave4_track2_features_to_panel(
         ]
 
     finally:
+        if x_shm_spec is not None:
+            new_X = None  # type: ignore[assignment]
+            shm_full = None
         if shm_h is not None:
-            del new_X, shm_full
             try:
                 shm_h.close()
             except Exception:

@@ -2680,3 +2680,271 @@ def test_o7_sidak_dual_ruler_conjunction_and_standalone_non_degradation() -> Non
         standalone_w3_daily_mean_bp_by_market={"XSHE": 0.0, "XSHG": 0.0},
     )
     assert g_orig_fail["stagnation_circuit_breaker"] is True
+
+
+def test_streaming_chunked_test_prediction_matches_dense_path() -> None:
+    rng = np.random.default_rng(20261224)
+    n_tot = 220
+    fnames = ("l2_pre60s_imb", "snap_spread_bp", "snap_l10_imb", "w4_s1_price_vol_elasticity_5m")
+    X_full = rng.normal(size=(n_tot, len(fnames))).astype(np.float32)
+    X_full[::17, 1] = np.nan
+    idx_core = np.arange(0, 120, dtype=np.int64)
+    idx_val = np.arange(120, 175, dtype=np.int64)
+    idx_test = np.array([175, 176, 178, 180, 185, 186, 187, 190, 195, 200, 205, 210, 215, 218, 219], dtype=np.int64)
+
+    y_core = 8.0 * X_full[idx_core, 1] - 5.0 * X_full[idx_core, 2] + 3.0 * X_full[idx_core, 3] + rng.normal(0.0, 2.0, len(idx_core))
+    y_core = np.nan_to_num(y_core, nan=0.0)
+    y_val = 8.0 * X_full[idx_val, 1] - 5.0 * X_full[idx_val, 2] + 3.0 * X_full[idx_val, 3] + rng.normal(0.0, 2.0, len(idx_val))
+    y_val = np.nan_to_num(y_val, nan=0.0)
+    haz_c = (X_full[idx_core, 2] > 0.2).astype(np.float64)
+    haz_v = (X_full[idx_val, 2] > 0.2).astype(np.float64)
+
+    def _mk_targets(yc: np.ndarray, hc: np.ndarray) -> dict[str, Any]:
+        return {
+            "available_horizon_mask": {"15m": True, "60m": True},
+            "entry_targets": {"15m": yc, "60m": yc * 1.1},
+            "cont_mid_targets": {"15m": yc * 0.9, "60m": yc},
+            "hazard_targets": {"15m": hc, "60m": hc},
+            "cost_weights": np.ones(len(yc), dtype=np.float64),
+        }
+
+    tc = _mk_targets(y_core, haz_c)
+    tv = _mk_targets(y_val, haz_v)
+    val_dates = [f"2024-06-{(i // 10) + 10:02d}" for i in range(len(idx_val))]
+
+    for reg_name in ("grid18", "confirmed_wakeup"):
+        common_kw: dict[str, Any] = {
+            "market": "XSHE",
+            "regime": reg_name,
+            "side": "buy",
+            "feature_names": fnames,
+            "X_core": X_full[idx_core],
+            "X_val": X_full[idx_val],
+            "targets_core": tc,
+            "targets_val": tv,
+            "val_dates": val_dates,
+            "threads_per_worker": 1,
+            "num_boost_round": 12,
+            "early_stopping_rounds": 5,
+            "ensemble_specs": ((0, 7, 3), (101, 7, 3)),
+            "min_bin_obs": 15,
+        }
+        dense_out = fit_predict_wave4_asymmetric_fold(**common_kw, X_test=X_full[idx_test])
+        stream_out = fit_predict_wave4_asymmetric_fold(
+            **common_kw,
+            X_test=np.empty((0, len(fnames)), dtype=np.float32),
+            X_test_src=X_full,
+            idx_test=idx_test,
+            test_chunk_rows=7,
+        )
+        assert stream_out["fold_audit"]["admitted_count"] == dense_out["fold_audit"]["admitted_count"]
+        for key in ("pred_entry_lcb_test", "pred_cont_mid_lcb_test", "pred_hazard_test"):
+            assert set(stream_out[key].keys()) == set(dense_out[key].keys())
+            for h_k in dense_out[key]:
+                np.testing.assert_allclose(
+                    stream_out[key][h_k],
+                    dense_out[key][h_k],
+                    atol=1e-12,
+                    rtol=1e-12,
+                    equal_nan=True,
+                )
+
+
+def test_attach_wave4_track2_features_single_shm_view_no_buffer_error() -> None:
+    from research.t0_eval_fixture.dev_catalog import DevSealedCatalog
+    from research.t0_wave3_synth.split_regime_lgbm import _SharedArrayPool
+    from research.t0_wave4_joint_oof.feature_mount import (
+        S3_W4_TRACK2,
+        W4_DAILY_COLS,
+        W4_MINUTE_COLS,
+        attach_wave4_track2_features_to_panel,
+    )
+
+    dates = ("2024-06-26", "2024-06-27")
+    base_feats = ("snap_spread_bp", "snap_l10_imb")
+    bundle = _make_synthetic_bundle(
+        market="XSHE",
+        dates=dates,
+        codes=("000001",),
+        feature_names=base_feats,
+        decision_ns_list=(34_800_000_000_000,),
+    )
+    n_rows = int(bundle.X.shape[0])
+    alloc_cols = len(base_feats) + len(W4_DAILY_COLS) + len(W4_MINUTE_COLS)
+    shm_pool = _SharedArrayPool()
+    try:
+        shm_x, spec_x = shm_pool.allocate_empty("X", (n_rows, alloc_cols), np.float32)
+        shm_obj = shm_pool.get_shm("X")
+        assert shm_obj is shm_x
+        x_view = np.ndarray(spec_x[1], dtype=np.dtype(spec_x[2]), buffer=shm_obj.buf)
+        x_view[:, : len(base_feats)] = bundle.X
+        x_view[:, len(base_feats) :] = np.nan
+        bundle.X = np.empty((0, len(base_feats)), dtype=np.float32)
+
+        store = {
+            f"{S3_W4_TRACK2}/daily_priors_w4_xshe.parquet": _parquet_bytes(
+                pd.DataFrame([{"date": d, "code": "000001", **{c: 3.25 for c in W4_DAILY_COLS}} for d in dates])
+            ),
+            f"{S3_W4_TRACK2}/minute_features_w4_xshe/2024-06-26.parquet": _parquet_bytes(
+                pd.DataFrame([{"code": "000001", "bar_end_ns": 34_800_000_000_000, "fut_avail_ns": 34_800_000_000_000, **{c: 1.5 for c in W4_MINUTE_COLS}}])
+            ),
+            f"{S3_W4_TRACK2}/minute_features_w4_xshe/2024-06-27.parquet": _parquet_bytes(
+                pd.DataFrame([{"code": "000001", "bar_end_ns": 34_800_000_000_000, "fut_avail_ns": 34_800_000_000_000, **{c: 2.0 for c in W4_MINUTE_COLS}}])
+            ),
+        }
+
+        class _FakeS3:
+            bucket = "wenjie"
+            max_bytes = 256 * 1024 * 1024
+
+            def get_large(self, key: str, *, missing: bool = False) -> bytes | None:
+                return store.get(key)
+
+        manifest = {
+            "markets": {
+                "XSHE": {
+                    "w4_p12_dedup": {
+                        "kept_features": [*base_feats, *W4_DAILY_COLS, *W4_MINUTE_COLS],
+                        "dropped_clones": [],
+                    }
+                }
+            }
+        }
+        try:
+            aud = attach_wave4_track2_features_to_panel(
+                bundle,
+                s3=_FakeS3(),  # type: ignore[arg-type]
+                catalog=DevSealedCatalog(max_date="2024-06-28"),
+                max_date="2024-06-28",
+                merged_feature_manifest=manifest,
+                attach_barra17=False,
+                attach_sse340=False,
+                prefetch_workers=1,
+                x_shm_spec=spec_x,
+                x_shm_view=x_view,
+            )
+            assert aud["x_in_place_shm"] is True
+            assert aud["x_shm_used_cols"] == alloc_cols
+            j_d = bundle.feature_names.index(W4_DAILY_COLS[0])
+            j_m = bundle.feature_names.index(W4_MINUTE_COLS[0])
+            assert float(x_view[0, j_d]) == pytest.approx(3.25)
+            assert float(x_view[0, j_m]) == pytest.approx(1.5)
+        finally:
+            del x_view
+    finally:
+        shm_pool.close_and_unlink_all()
+        assert shm_pool.get_shm("X") is None
+
+
+def test_wave3_frozen_loco_constants_and_step4b_passthrough(tmp_path: Path) -> None:
+    from research.t0_relay_ledger.portfolio_templates import BookSliceImpactModel
+    from research.t0_wave4_joint_oof.orchestrator import (
+        WAVE3_FROZEN_LOCO_MAX_CORE_ROWS,
+        WAVE3_FROZEN_LOCO_MAX_VAL_ROWS,
+    )
+
+    assert WAVE3_FROZEN_LOCO_MAX_CORE_ROWS == 150_000
+    assert WAVE3_FROZEN_LOCO_MAX_VAL_ROWS == 75_000
+
+    if not (RUNTIME_ROOT / "wave4_specs" / "wave4_continuous_contracts.json").is_file():
+        pytest.skip("local runtime root unavailable")
+    s_in = tmp_path / "in"
+    s_out = tmp_path / "out"
+    s_in.mkdir()
+    s_out.mkdir()
+    for src in (
+        RUNTIME_ROOT / "wave4_specs" / "wave4_continuous_contracts.json",
+        RUNTIME_ROOT / "wave4-track2-factors" / "wave4_column_unlock_manifest.json",
+        RUNTIME_ROOT / "wave4-track2-factors" / "wenjie_import_receipt.json",
+        RUNTIME_ROOT / "wave3-track-b-exec" / "asymmetric_exec_cost_table_warmup117d.json",
+        RUNTIME_ROOT / "stage0-wenjie-doris" / "book.json",
+        RUNTIME_ROOT / "wave3-joint-oof-verdict" / "trial_ledger_xshe_wave3.json",
+        RUNTIME_ROOT / "wave3-joint-oof-verdict" / "trial_ledger_xshg_wave3.json",
+        RUNTIME_ROOT / "wave3-track-a-factors" / "factor_screen_ledger_w3_xshe_warmup_v2.json",
+        RUNTIME_ROOT / "wave3-track-a-factors" / "factor_screen_ledger_w3_xshg_warmup_v2.json",
+    ):
+        (s_in / src.name).write_bytes(src.read_bytes())
+    oof_d = ("2024-07-01", "2024-07-02", "2024-09-24", "2024-10-16", "2025-01-02", "2025-02-03", "2025-04-01")
+    all_d = ("2024-06-27", "2024-06-28", *oof_d)
+    (s_in / "wave3_joint_oof_308d_summary.json").write_text(
+        json.dumps({"primary_selection_horizon": "60m", "n_oof_days": len(oof_d), "arms": {}}),
+        encoding="utf-8",
+    )
+    (s_out / "wenjie_w4_phase_a_readiness_receipt.json").write_text(
+        json.dumps({"passed": True, "oof_days_touched": 0}), encoding="utf-8"
+    )
+    (s_out / "real_warmup117d_w4_capital_curves.json").write_text(
+        json.dumps({
+            "passed": True,
+            "oof_days_touched": 0,
+            "n_days": 117,
+            "locked_oof_knees_by_slice": {"CSI300": {"f_fut_star": 0.2, "credit_star_rmb": 15e6, "curve_b_spot_ratio": 0.95}},
+        }),
+        encoding="utf-8",
+    )
+    b_sz = _make_synthetic_bundle(market="XSHE", dates=all_d, codes=("000001",), board_ids=(2,))
+    b_sh = _make_synthetic_bundle(market="XSHG", dates=all_d, codes=("600000",), board_ids=(0,))
+    pit_m = {
+        "csi300_by_snap": {"2024-06-27": {"000001", "600000"}},
+        "csi500_by_snap": {"2024-06-27": set()},
+        "csi1000_by_snap": {"2024-06-27": set()},
+        "csi2000_by_snap": {"2024-06-27": set()},
+        "csi2000_weights_by_ym": {},
+    }
+    fb = {
+        "daily_futures_marks": {d: {"IF": 3800.0, "IC": 5500.0, "IM": 5800.0} for d in all_d},
+        "intraday_futures_marks": {},
+        "intraday_1m_series": {},
+    }
+    seen_w3_kw: list[dict[str, Any]] = []
+
+    def _cap_w3(**kw: Any) -> tuple[list[Any], dict[str, Any]]:
+        seen_w3_kw.append(dict(kw))
+        return [], {}
+
+    def _mk_r(**kw: Any) -> dict[str, Any]:
+        pk = kw["ckpt_dir"] / f"c_{kw['mkt'].lower()}.pkl"
+        pk.write_bytes(pickle.dumps({"ok": True}))
+        return {
+            "fit_seconds": 0.01,
+            "train_rows": 1,
+            "fold_audits": [{"skipped": False, "pava_calibration_source": "purged_out_of_core_d_val", "pava_uses_insample_tr_pred": False}],
+            "pkl_paths": [pk],
+            "dataset_reused_total": 0,
+            "signals": [],
+            "marginal_cap_samples": [],
+            "stop_and_q_telemetry": {},
+            "km_audit": {},
+        }
+
+    deps = {
+        "all_dates": all_d,
+        "oof_dates": oof_d,
+        "pit_members": pit_m,
+        "fut_bundle": fb,
+        "market_bundles": {"XSHE": b_sz, "XSHG": b_sh},
+        "book_slice_model": BookSliceImpactModel(json.loads((s_in / "book.json").read_text(encoding="utf-8"))),
+        "cost_adapter": object(),
+        "w3_signal_gen_fn": _cap_w3,
+        "w4_market_runner_fn": _mk_r,
+        "attach_fn": lambda bundle, **kw: {"attached_count": 0},
+        "slices": ("CSI300",),
+        "expected_w3_oof_days": len(oof_d),
+        "enforce_w3_parity": False,
+    }
+    rcpt = execute_wave4_stage(
+        stage="step4-b-joint-oof",
+        inputs_dir=s_in,
+        out_dir=s_out,
+        workers=1,
+        threads_per_worker=1,
+        git_revision="rev_loco",
+        authorize_step4b_exam=True,
+        watch_max_hours=9.0,
+        step4b_deps=deps,
+    )
+    assert rcpt["passed"] is True
+    assert len(seen_w3_kw) == 2
+    for kw in seen_w3_kw:
+        assert kw["loco_max_core_rows"] == 150_000
+        assert kw["loco_max_val_rows"] == 75_000

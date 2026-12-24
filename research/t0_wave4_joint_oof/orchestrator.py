@@ -169,6 +169,8 @@ from .stopping_and_replacement import (
 SPEED_GATE_DAYS = ("2024-06-24", "2024-06-25", "2024-06-26", "2024-06-27")
 MIN_STEP4B_WATCH_MAX_HOURS = 9.0
 WAVE3_STEP4B_60M_ML_BASELINE_SECONDS = 5601.0
+WAVE3_FROZEN_LOCO_MAX_CORE_ROWS = 150_000
+WAVE3_FROZEN_LOCO_MAX_VAL_ROWS = 75_000
 CLOSE_PM_1500_NS = 54_000_000_000_000
 STEP4B_START_LOCK_FILENAME = "step4b_exam_started_lock.json"
 WARMUP_CURVES_FILENAME = "real_warmup117d_w4_capital_curves.json"
@@ -1722,6 +1724,13 @@ def _w4_fold_worker_run(
         mkt_mid_ret_bp_by_horizon=v_mkt_ret,
         km_prior_by_horizon=t_c.get("km_prior_by_horizon"),
     )
+    del (
+        ex_c, ex_v,
+        c_pb, c_pa, c_enb, c_ena, c_esb, c_ess, c_v1m, c_sp, c_ld, c_lu, c_day, c_f5, c_lck, c_cut, c_mkt, c_brd, c_real_f5, c_beta,
+        v_pb, v_pa, v_enb, v_ena, v_esb, v_ess, v_v1m, v_sp, v_ld, v_lu, v_day, v_f5, v_lck, v_cut, v_mkt, v_brd, v_real_f5, v_beta,
+    )
+    if bool(task.get("zero_copy_shm", False)):
+        del c_mkt_ret, v_mkt_ret
     res = fit_predict_wave4_asymmetric_fold(
         market=mkt,
         regime=task["regime"],
@@ -1729,7 +1738,7 @@ def _w4_fold_worker_run(
         feature_names=task["feature_names"],
         X_core=x_mat[idx_core],
         X_val=x_mat[idx_val],
-        X_test=x_mat[idx_test],
+        X_test=np.empty((0, x_mat.shape[1]), dtype=np.float32),
         targets_core=t_c,
         targets_val=t_v,
         val_dates=val_dates,
@@ -1738,6 +1747,9 @@ def _w4_fold_worker_run(
         early_stopping_rounds=25,
         ensemble_specs=task["ensemble_specs"],
         max_bin=255,
+        X_test_src=x_mat,
+        idx_test=idx_test,
+        test_chunk_rows=65_536,
     )
     km_p = t_c["km_prior"]
     fa = dict(res["fold_audit"])
@@ -1760,6 +1772,12 @@ def _w4_fold_worker_run(
         )
     )
     tmp_p.replace(p_out)
+    pred_entry_f32 = {h: np.asarray(v, dtype=np.float32) for h, v in res["pred_entry_lcb_test"].items()}
+    pred_cont_f32 = {h: np.asarray(v, dtype=np.float32) for h, v in res["pred_cont_mid_lcb_test"].items()}
+    pred_haz_f32 = {h: np.asarray(v, dtype=np.float32) for h, v in res["pred_hazard_test"].items()}
+    del t_c, t_v, res
+    gc.collect()
+    _malloc_trim_os()
     return {
         "order_idx": int(task["order_idx"]),
         "market": task["market"],
@@ -1768,9 +1786,9 @@ def _w4_fold_worker_run(
         "fold_start": str(task["fold_start"]),
         "idx_test": idx_test,
         "fold_audit": fa,
-        "pred_entry_lcb_test": res["pred_entry_lcb_test"],
-        "pred_cont_mid_lcb_test": res["pred_cont_mid_lcb_test"],
-        "pred_hazard_test": res["pred_hazard_test"],
+        "pred_entry_lcb_test": pred_entry_f32,
+        "pred_cont_mid_lcb_test": pred_cont_f32,
+        "pred_hazard_test": pred_haz_f32,
         "pkl_path": str(p_out),
     }
 
@@ -1900,9 +1918,9 @@ def _run_market_wave4_engine(
         combined_close_marks=bundle.daily_close_marks,
         code_meta={c: {"board": code_boards_m[c]} for c in codes_vocab},
     )
-    # 向量化构造每行物理涨跌停价
-    ld_arr = np.full(n_rows, np.nan, dtype=np.float64)
-    lu_arr = np.full(n_rows, np.nan, dtype=np.float64)
+    # 向量化构造每行物理涨跌停价（紧凑 float32 控父进程常驻内存）
+    ld_arr = np.full(n_rows, np.nan, dtype=np.float32)
+    lu_arr = np.full(n_rows, np.nan, dtype=np.float32)
     pre_mid_arr = 0.5 * (bundle.pre_bid1.astype(np.float64) + bundle.pre_ask1.astype(np.float64))
     is_20_arr = (bundle.board_code == 1) | (bundle.board_code == 3)
     ld_fallback = pre_mid_arr * np.where(is_20_arr, 0.80, 0.90)
@@ -1919,13 +1937,13 @@ def _run_market_wave4_engine(
         lu_u = np.array([float(lu_map.get(codes_vocab[int(ci)], np.nan)) for ci in u_c], dtype=np.float64)
         ld_v = ld_u[u_inv]
         lu_v = lu_u[u_inv]
-        ld_arr[rows_d] = np.where(np.isfinite(ld_v), ld_v, ld_fallback[rows_d])
-        lu_arr[rows_d] = np.where(np.isfinite(lu_v), lu_v, lu_fallback[rows_d])
+        ld_arr[rows_d] = np.where(np.isfinite(ld_v), ld_v, ld_fallback[rows_d]).astype(np.float32, copy=False)
+        lu_arr[rows_d] = np.where(np.isfinite(lu_v), lu_v, lu_fallback[rows_d]).astype(np.float32, copy=False)
 
     ok_mid = np.isfinite(pre_mid_arr) & (pre_mid_arr > 0.0)
     safe_mid = np.where(ok_mid, pre_mid_arr, 1.0)
-    cutoff_ret_buy = np.where(ok_mid, np.clip((ld_arr / safe_mid - 1.0) * 1e4, -2500.0, 0.0), -250.0).astype(np.float32)
-    cutoff_ret_sell = np.where(ok_mid, np.clip((1.0 - lu_arr / safe_mid) * 1e4, -2500.0, 0.0), -250.0).astype(np.float32)
+    cutoff_ret_buy = np.where(ok_mid, np.clip((ld_arr.astype(np.float64) / safe_mid - 1.0) * 1e4, -2500.0, 0.0), -250.0).astype(np.float32)
+    cutoff_ret_sell = np.where(ok_mid, np.clip((1.0 - lu_arr.astype(np.float64) / safe_mid) * 1e4, -2500.0, 0.0), -250.0).astype(np.float32)
 
     # O1.2：跨期限共享单份紧凑 F5 结算数组 (int32/float32)，大幅削减常驻内存
     load_hs = _XSHE_LOAD_HORIZONS if mkt == "XSHE" else _XSHG_LOAD_HORIZONS
@@ -1954,16 +1972,17 @@ def _run_market_wave4_engine(
 
     # 对齐 signal_engine.py：行合法掩码 + 确认唤醒过滤 + 原生 pool_slice + 因果 20d 深度/成交额代理
     prior_t3m_mat = _compute_causal_prior_20d_3m_turnover(bundle.dates, bundle.daily_turnover_3m, codes_vocab)
-    prior_t3m_row = prior_t3m_mat[bundle.day_idx, bundle.code_id].astype(np.float64)
+    prior_t3m_row = prior_t3m_mat[bundle.day_idx, bundle.code_id].astype(np.float32, copy=False)
     prior_depth_mat = _compute_causal_prior_depth_proxy(
         bundle.dates, bundle.daily_depth_proxy_rmb, bundle.daily_turnover_3m, codes_vocab
     )
-    prior_depth_row = prior_depth_mat[bundle.day_idx, bundle.code_id].astype(np.float64)
+    prior_depth_row = prior_depth_mat[bundle.day_idx, bundle.code_id].astype(np.float32, copy=False)
+    del prior_t3m_mat, prior_depth_mat
     row_pool_arr, bm_arr, bm_int_arr = _build_row_native_pool_and_benchmark_arrays(
         bundle.dates, bundle.day_idx, bundle.code_id, codes_vocab, pit_members
     )
-    beta_raw_all = np.asarray(bundle.beta_20d_mkt, dtype=np.float64)
-    beta_c_all = np.clip(np.where(np.isfinite(beta_raw_all), beta_raw_all, 1.0), 0.2, 2.5)
+    beta_raw_all = np.asarray(bundle.beta_20d_mkt, dtype=np.float32)
+    beta_c_all = np.clip(np.where(np.isfinite(beta_raw_all), beta_raw_all, np.float32(1.0)), np.float32(0.2), np.float32(2.5)).astype(np.float32, copy=False)
 
     base_valid = (
         ((bundle.state_flags & FLAG_BOOK_VALID) != 0)
@@ -1971,15 +1990,19 @@ def _run_market_wave4_engine(
         & ((bundle.state_flags & FLAG_IS_ST) == 0)
         & ok_mid
     )
-    mkt_mid_ret_by_h = _compute_cross_sectional_mkt_mid_ret_bp(
-        market=mkt,
-        bundle=bundle,
-        avail_hs=avail_model_hs,
-        pre_mid_arr=pre_mid_arr,
-        base_valid=base_valid,
-        benchmark_ids=bm_arr,
-        intraday_1m_series=intraday_1m_series,
-    )
+    mkt_mid_ret_by_h = {
+        h_k: np.asarray(v_arr, dtype=np.float32)
+        for h_k, v_arr in _compute_cross_sectional_mkt_mid_ret_bp(
+            market=mkt,
+            bundle=bundle,
+            avail_hs=avail_model_hs,
+            pre_mid_arr=pre_mid_arr,
+            base_valid=base_valid,
+            benchmark_ids=bm_arr,
+            intraday_1m_series=intraday_1m_series,
+        ).items()
+    }
+    del ld_fallback, lu_fallback, safe_mid, pre_mid_arr, is_20_arr, beta_raw_all
     # 因果 +5s 大盘特征：仅在唯一 (day_idx, decision_at_ns, bm_int) 市场 bar 上计算再广播回全量行
     if intraday_1m_series and avail_model_hs and n_rows > 0:
         src0 = "session" if (mkt == "XSHG" and avail_model_hs[0] == "session_end") else avail_model_hs[0]
@@ -2021,6 +2044,7 @@ def _run_market_wave4_engine(
         prior_liq_rmb=prior_t3m_row,
         min_prior_liq_rmb=40_000.0,
     )
+    del esb_w, ess_w
 
     dates_tuple = tuple(str(d) for d in bundle.dates)
     d_to_i = {d: i for i, d in enumerate(bundle.dates)}
@@ -2148,13 +2172,22 @@ def _run_market_wave4_engine(
             gc.collect()
             _malloc_trim_os()
             mp_ctx = get_safe_fold_mp_context()
+            # 重轻交错调度：最多 2 个重型 grid18 worker 与 2 个轻量 confirmed_wakeup worker 并发，压低峰值内存
+            heavy_t = sorted([t for t in tasks if t["regime"] == "grid18"], key=lambda t: (-len(t["idx_core"]), t["order_idx"]))
+            light_t = sorted([t for t in tasks if t["regime"] != "grid18"], key=lambda t: (-len(t["idx_core"]), t["order_idx"]))
+            sched_tasks: list[dict[str, Any]] = []
+            for i_s in range(max(len(heavy_t), len(light_t))):
+                if i_s < len(heavy_t):
+                    sched_tasks.append(heavy_t[i_s])
+                if i_s < len(light_t):
+                    sched_tasks.append(light_t[i_s])
             with ProcessPoolExecutor(
                 max_workers=eff_pool_w,
                 mp_context=mp_ctx,
                 initializer=_w4_fold_worker_init,
                 initargs=(int(threads_per_worker), eff_x_spec, int(n_cols), aux_specs),
             ) as ex:
-                task_results = list(ex.map(_w4_fold_worker_run, tasks))
+                task_results = list(ex.map(_w4_fold_worker_run, sched_tasks))
         gc.collect()
         _malloc_trim_os()
     else:
@@ -2494,18 +2527,39 @@ def _run_real_panel_continuous_engine(
                 x_reserve_extra_cols=(extra_cols if use_shm_single else 0),
             )
             mkt_x_spec = mkt_x_shm.specs.get("X") if mkt_x_shm is not None else None
-            w4_att = attach_wave4_track2_features_to_panel(
-                bundle,
-                s3=s3,
-                catalog=catalog,
-                max_date=WARMUP_CUTOFF_DATE,
-                merged_feature_manifest=merged_feature_manifest,
-                attach_barra17=True,
-                attach_sse340=(mkt == "XSHG"),
-                keep_existing_base_causal_cols=True,
-                prefetch_workers=prefetch_workers,
-                x_shm_spec=mkt_x_spec,
-            )
+            if mkt_x_shm is not None and mkt_x_spec is not None:
+                shm_obj_x = mkt_x_shm.get_shm("X")
+                assert shm_obj_x is not None
+                x_view = np.ndarray(mkt_x_spec[1], dtype=np.dtype(mkt_x_spec[2]), buffer=shm_obj_x.buf)
+                try:
+                    w4_att = attach_wave4_track2_features_to_panel(
+                        bundle,
+                        s3=s3,
+                        catalog=catalog,
+                        max_date=WARMUP_CUTOFF_DATE,
+                        merged_feature_manifest=merged_feature_manifest,
+                        attach_barra17=True,
+                        attach_sse340=(mkt == "XSHG"),
+                        keep_existing_base_causal_cols=True,
+                        prefetch_workers=prefetch_workers,
+                        x_shm_spec=mkt_x_spec,
+                        x_shm_view=x_view,
+                    )
+                finally:
+                    del x_view
+            else:
+                w4_att = attach_wave4_track2_features_to_panel(
+                    bundle,
+                    s3=s3,
+                    catalog=catalog,
+                    max_date=WARMUP_CUTOFF_DATE,
+                    merged_feature_manifest=merged_feature_manifest,
+                    attach_barra17=True,
+                    attach_sse340=(mkt == "XSHG"),
+                    keep_existing_base_causal_cols=True,
+                    prefetch_workers=prefetch_workers,
+                    x_shm_spec=mkt_x_spec,
+                )
             load_s_m = time.monotonic() - t_l0
             load_total_s += load_s_m
             attach_audits[mkt] = {"load_and_attach_seconds": round(load_s_m, 2), **w4_att}
@@ -3406,8 +3460,8 @@ def _execute_phase_a_w3_warmup_parity(
                 target_ticket_rmb=30_000.0,
                 workers=eff_w,
                 threads_per_worker=eff_tpw,
-                loco_max_core_rows=300_000,
-                loco_max_val_rows=150_000,
+                loco_max_core_rows=WAVE3_FROZEN_LOCO_MAX_CORE_ROWS,
+                loco_max_val_rows=WAVE3_FROZEN_LOCO_MAX_VAL_ROWS,
                 x_shm_spec=mkt_x_spec,
                 seed=20261223,
             )
@@ -3786,6 +3840,8 @@ def _execute_step4b_joint_oof(
                 "daily_limit_downs": tmp_ld,
                 "workers": eff_w,
                 "threads_per_worker": eff_tpw,
+                "loco_max_core_rows": WAVE3_FROZEN_LOCO_MAX_CORE_ROWS,
+                "loco_max_val_rows": WAVE3_FROZEN_LOCO_MAX_VAL_ROWS,
             }
             if mkt_x_spec is not None:
                 w3_gen_kw["x_shm_spec"] = mkt_x_spec
@@ -3946,7 +4002,22 @@ def _execute_step4b_joint_oof(
                 }
                 if mkt_x_spec is not None:
                     att_kw["x_shm_spec"] = mkt_x_spec
-                w4_att = attach_fn(bundle, **att_kw)
+                if (
+                    mkt_x_shm is not None
+                    and mkt_x_spec is not None
+                    and attach_fn is attach_wave4_track2_features_to_panel
+                ):
+                    shm_obj_x = mkt_x_shm.get_shm("X")
+                    assert shm_obj_x is not None
+                    x_view = np.ndarray(mkt_x_spec[1], dtype=np.dtype(mkt_x_spec[2]), buffer=shm_obj_x.buf)
+                    try:
+                        att_kw["x_shm_view"] = x_view
+                        w4_att = attach_fn(bundle, **att_kw)
+                    finally:
+                        att_kw.pop("x_shm_view", None)
+                        del x_view
+                else:
+                    w4_att = attach_fn(bundle, **att_kw)
 
                 w4_run_kw: dict[str, Any] = {
                     "mkt": mkt,
@@ -4612,8 +4683,8 @@ def execute_wave4_stage(
             pit_members=pit_members,
             book_model=book_slice_model,
             intraday_1m_series=fut_bundle["intraday_1m_series"],
-            max_core_rows=80_000,
-            max_val_rows=40_000,
+            max_core_rows=300_000,
+            max_val_rows=150_000,
             max_test_rows=None,
             max_signals_per_fold=None,
             prefetch_workers=prefetch_workers,
@@ -4636,7 +4707,7 @@ def execute_wave4_stage(
             nl_proj=nl_proj,
             gate_ensemble_size=1,
             full_ensemble_size=len(DEFAULT_ENSEMBLE_SPECS),
-            gate_max_core_rows=80_000,
+            gate_max_core_rows=300_000,
             full_max_core_rows=300_000,
         )
         wall_s = time.monotonic() - t0

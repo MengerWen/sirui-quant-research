@@ -273,8 +273,12 @@ class _SharedArrayPool:
     def __init__(self, *, copy_chunk_bytes: int = 16 * 1024 * 1024) -> None:
         self._copy_chunk_bytes = max(1024 * 1024, int(copy_chunk_bytes))
         self._shms: list[shared_memory.SharedMemory] = []
+        self._shms_by_key: dict[str, shared_memory.SharedMemory] = {}
         self.specs: dict[str, tuple[str, tuple[int, ...], str]] = {}
         self.created_names: list[str] = []
+
+    def get_shm(self, key: str) -> shared_memory.SharedMemory | None:
+        return self._shms_by_key.get(str(key))
 
     def allocate_empty(
         self,
@@ -292,6 +296,7 @@ class _SharedArrayPool:
         nbytes = int(n_elem * dt.itemsize)
         shm = shared_memory.SharedMemory(create=True, size=max(1, nbytes))
         self._shms.append(shm)
+        self._shms_by_key[str(key)] = shm
         self.created_names.append(shm.name)
         spec = (shm.name, shp, dt.str)
         self.specs[key] = spec
@@ -306,6 +311,7 @@ class _SharedArrayPool:
         nbytes = int(src.nbytes)
         shm = shared_memory.SharedMemory(create=True, size=max(1, nbytes))
         self._shms.append(shm)
+        self._shms_by_key[str(key)] = shm
         self.created_names.append(shm.name)
         if nbytes > 0:
             view = np.ndarray(shape, dtype=src.dtype, buffer=shm.buf)
@@ -340,6 +346,7 @@ class _SharedArrayPool:
             except Exception:
                 pass
         self._shms.clear()
+        self._shms_by_key.clear()
 
     def __enter__(self) -> _SharedArrayPool:
         return self
