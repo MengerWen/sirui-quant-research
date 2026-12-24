@@ -37,6 +37,12 @@ from research.t0_eval_fixture.wave3_factor_factory import (
     align_wave3_minute_features_to_decisions,
 )
 from research.t0_relay_ledger.dynamic_t1_ledger import compute_limit_prices
+from research.t0_track_b.panel_v4_schema import (
+    AM_EXIT_SESS_NS,
+    AM_WAKE_MAX_NS,
+    PM_EXIT_SESS_NS,
+    exit_decision_ns_v4,
+)
 from research.t0_track_b.panel_v2_schema import (
     AUCTION_TWO_SEG_COLS,
     BASE_SNAPSHOT_V2_COLS,
@@ -104,7 +110,8 @@ AM_END_NS = 41_400_000_000_000  # 11:30:00
 PM_START_NS = 46_800_000_000_000  # 13:00:00
 PM_WAKE_MAX_V2_NS = 53_640_000_000_000  # 14:54:00
 PM_WAKE_MAX_V4_NS = 53_700_000_000_000  # 14:55:00
-PM_EXIT_SESS_V4_NS = 53_760_000_000_000  # 14:56:00
+AM_EXIT_SESS_V4_NS = AM_EXIT_SESS_NS  # 11:29:00
+PM_EXIT_SESS_V4_NS = PM_EXIT_SESS_NS  # 14:56:00
 LUNCH_GAP_NS = 5_400_000_000_000  # 90 minutes
 DEFAULT_W4_MINUTE_MAX_STALENESS_NS = 90_000_000_000  # 90 seconds
 
@@ -148,21 +155,9 @@ _HORIZON_V4_DELTA_NS: tuple[int, ...] = (
 
 
 def _exit_decision_ns_v4(t_dec_ns: np.ndarray, horizon_idx: int) -> np.ndarray:
-    """Snap v4 退出决策时钟（支持 14:55:00 pm_wake_max_ns，退出封顶 14:56:00）。"""
+    """Snap v4 退出决策时钟，严格逐分支镜像 panel_v4_schema.py::exit_decision_ns_v4 与 C++ panel.hpp::exit_decision_ns。"""
     t = np.asarray(t_dec_ns, dtype=np.int64)
-    in_am = (t >= OPEN_0930_NS) & (t <= AM_END_NS)
-    in_pm = (t >= PM_START_NS) & (t <= PM_WAKE_MAX_V4_NS)
-    if np.any(~(in_am | in_pm)):
-        bad = int(t[~(in_am | in_pm)][0])
-        raise ValueError(f"Snap v4 决策时刻超出连续竞价允许区间: {bad}")
-    if horizon_idx == 5:
-        return np.full_like(t, PM_EXIT_SESS_V4_NS)
-    delta = np.int64(_HORIZON_V4_DELTA_NS[horizon_idx])
-    raw = t + delta
-    am_cross = in_am & (raw > AM_END_NS)
-    am_out = np.where(am_cross, np.minimum(PM_EXIT_SESS_V4_NS, raw + np.int64(LUNCH_GAP_NS)), raw)
-    pm_out = np.minimum(np.int64(PM_EXIT_SESS_V4_NS), raw)
-    return np.where(in_am, am_out, pm_out).astype(np.int64, copy=False)
+    return np.asarray(exit_decision_ns_v4(t, int(horizon_idx)), dtype=np.int64)
 
 
 def _continuous_minutes_since_0930(dec_ns: np.ndarray) -> np.ndarray:

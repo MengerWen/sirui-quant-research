@@ -70,6 +70,7 @@ from research.t0_wave3_synth.split_regime_lgbm import (
 from research.t0_wave4_joint_oof.orchestrator import (
     MIN_STEP4B_WATCH_MAX_HOURS,
     execute_wave4_stage,
+    verify_v4_and_unlock_step4b,
 )
 from scripts.verify_guard_efficiency import verify_guard_efficiency
 
@@ -111,10 +112,54 @@ def main(argv: Sequence[str] | None = None) -> int:
         if cmd_name == "step4-b-joint-oof":
             sp.add_argument("--authorize-step4b-exam", action="store_true", default=False)
             sp.add_argument("--watch-max-hours", type=float, default=MIN_STEP4B_WATCH_MAX_HOURS)
+            sp.add_argument(
+                "--step4b-phase",
+                choices=("all", "signals-only", "ledgers-only"),
+                default="all",
+            )
+            sp.add_argument(
+                "--markets",
+                choices=("all", "XSHE", "XSHG"),
+                default="all",
+            )
+            sp.add_argument(
+                "--w3-markets",
+                choices=("all", "XSHE", "XSHG"),
+                default="all",
+            )
+            w3_sig_grp = sp.add_mutually_exclusive_group()
+            w3_sig_grp.add_argument(
+                "--include-w3-signals",
+                dest="include_w3_signals",
+                action="store_true",
+                default=True,
+            )
+            w3_sig_grp.add_argument(
+                "--skip-w3-signals",
+                dest="include_w3_signals",
+                action="store_false",
+            )
         if cmd_name == "phase-a-mem-point-60d":
             sp.add_argument("--max-warmup-days", type=int, default=60)
         if cmd_name == "phase-a-mem-point-90d":
             sp.add_argument("--max-warmup-days", type=int, default=90)
+
+    p_unlock = sub.add_parser(
+        "verify-v4-and-unlock-step4b",
+        help="无二次 LLM 盲审确定性验收解锁门：全绿即写 v4_deterministic_unlock_receipt.json (step4b_unlocked=true)",
+    )
+    p_unlock.add_argument("--inputs-dir", type=Path, required=True)
+    p_unlock.add_argument("--out-dir", type=Path, required=True)
+    p_unlock.add_argument("--repo-root", type=Path, default=REPO_ROOT)
+    p_unlock.add_argument("--readiness-receipt", type=Path, default=None)
+    p_unlock.add_argument("--warmup-curves", type=Path, default=None)
+    p_unlock.add_argument("--w3-parity-receipt", type=Path, default=None)
+    p_unlock.add_argument("--cgroup-shmem-bytes", type=int, default=None)
+    p_unlock.add_argument("--cgroup-peak-anon-bytes", type=int, default=None)
+    p_unlock.add_argument("--gate-days", type=int, default=117)
+    p_unlock.add_argument("--full-days", type=int, default=425)
+    p_unlock.add_argument("--limit-gib", type=float, default=85.0)
+    p_unlock.add_argument("--max-w3-parity-diff-bp", type=float, default=0.05)
 
     p_guard = sub.add_parser("verify-guard", help="调用 verify_guard_efficiency 自检 guard_*.json")
     p_guard.add_argument("--guard-json", type=Path, required=True)
@@ -126,13 +171,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_guard.add_argument("--max-memory-gib", type=float, default=85.0)
     p_guard.add_argument(
         "--memory-scaling",
-        choices=("resident_linear", "streaming_bounded"),
+        choices=("resident_linear", "streaming_bounded", "cgroup_component"),
         default="resident_linear",
     )
     p_guard.add_argument("--gate-memory-units", type=float, default=None)
     p_guard.add_argument("--full-memory-units", type=float, default=None)
     p_guard.add_argument("--second-gate-memory-bytes", type=float, default=None)
     p_guard.add_argument("--second-gate-memory-units", type=float, default=None)
+    p_guard.add_argument("--cgroup-shmem-bytes", type=float, default=None)
+    p_guard.add_argument("--cgroup-peak-anon-bytes", type=float, default=None)
     p_guard.add_argument("--fixed-memory-bytes", type=float, default=0.0)
     p_guard.add_argument("--watch-max-hours", type=float, default=None)
     p_guard.add_argument("--out-json", type=Path, default=None)
@@ -161,6 +208,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             full_memory_units=args.full_memory_units,
             second_gate_memory_bytes=args.second_gate_memory_bytes,
             second_gate_memory_units=args.second_gate_memory_units,
+            cgroup_shmem_bytes=args.cgroup_shmem_bytes,
+            cgroup_peak_anon_bytes=args.cgroup_peak_anon_bytes,
             fixed_memory_bytes=args.fixed_memory_bytes,
             watch_max_hours=args.watch_max_hours,
             has_stage_checkpoint=True,
@@ -171,6 +220,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.out_json.write_text(txt, encoding="utf-8")
         print(txt)
         return 0 if rep["passed"] else 2
+
+    if args.cmd == "verify-v4-and-unlock-step4b":
+        res_u = verify_v4_and_unlock_step4b(
+            inputs_dir=args.inputs_dir,
+            out_dir=args.out_dir,
+            repo_root=args.repo_root,
+            readiness_receipt_path=args.readiness_receipt,
+            warmup_curves_path=args.warmup_curves,
+            w3_parity_receipt_path=args.w3_parity_receipt,
+            cgroup_shmem_bytes=args.cgroup_shmem_bytes,
+            cgroup_peak_anon_bytes=args.cgroup_peak_anon_bytes,
+            gate_days=int(args.gate_days),
+            full_days=int(args.full_days),
+            limit_gib=float(args.limit_gib),
+            max_w3_parity_diff_bp=float(args.max_w3_parity_diff_bp),
+        )
+        print(json.dumps(res_u, ensure_ascii=False, indent=2, sort_keys=True))
+        return 0 if res_u["step4b_unlocked"] else 2
 
     if args.cmd == "validate-contracts":
         res = execute_wave4_stage(
@@ -195,6 +262,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         watch_max_hours=getattr(args, "watch_max_hours", None),
         prefetch_workers=int(args.prefetch_workers),
         max_warmup_days=getattr(args, "max_warmup_days", None),
+        step4b_phase=str(getattr(args, "step4b_phase", "all")),
+        step4b_markets=str(getattr(args, "markets", "all")),
+        include_w3_signals=bool(getattr(args, "include_w3_signals", True)),
+        step4b_w3_markets=str(getattr(args, "w3_markets", "all")),
     )
     print(json.dumps({
         "stage": args.cmd,

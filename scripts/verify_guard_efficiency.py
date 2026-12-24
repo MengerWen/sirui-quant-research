@@ -34,6 +34,141 @@ def min_safe_float64_eps(max_abs_scale: float, min_ulp_mult: float = 8.0) -> flo
     return math.ulp(scale) * mult
 
 
+def _parse_kv_int_file(path: Path) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        parts = raw_line.strip().split()
+        if len(parts) == 2:
+            try:
+                out[parts[0]] = int(parts[1])
+            except ValueError:
+                continue
+    return out
+
+
+def read_linux_cgroup_memory_stat(
+    cgroup_dir: str | Path | None = None,
+    *,
+    proc_cgroup_path: str | Path = "/proc/self/cgroup",
+    cgroup_root: str | Path = "/sys/fs/cgroup",
+) -> dict[str, Any]:
+    """读取 Linux cgroup v2 `memory.stat`（shmem / anon / file）及可选 memory.peak/current。"""
+    if cgroup_dir is None and not sys.platform.startswith("linux"):
+        return {
+            "available": False,
+            "platform": sys.platform,
+            "cgroup_path": None,
+            "shmem_bytes": None,
+            "anon_bytes": None,
+            "file_bytes": None,
+            "memory_peak_bytes": None,
+            "memory_current_bytes": None,
+        }
+    cg_path: Path | None = Path(cgroup_dir) if cgroup_dir is not None else None
+    if cg_path is None:
+        pcg = Path(proc_cgroup_path)
+        if not pcg.is_file():
+            return {
+                "available": False,
+                "platform": sys.platform,
+                "cgroup_path": None,
+                "shmem_bytes": None,
+                "anon_bytes": None,
+                "file_bytes": None,
+                "memory_peak_bytes": None,
+                "memory_current_bytes": None,
+            }
+        rel = ""
+        for line in pcg.read_text(encoding="utf-8").splitlines():
+            if line.startswith("0::"):
+                rel = line[3:].strip()
+                break
+        cg_path = Path(cgroup_root) / rel.lstrip("/")
+    stat_file = cg_path / "memory.stat"
+    if not stat_file.is_file():
+        return {
+            "available": False,
+            "platform": sys.platform,
+            "cgroup_path": str(cg_path),
+            "shmem_bytes": None,
+            "anon_bytes": None,
+            "file_bytes": None,
+            "memory_peak_bytes": None,
+            "memory_current_bytes": None,
+        }
+    kv = _parse_kv_int_file(stat_file)
+
+    def _read_opt_int(p: Path) -> int | None:
+        if not p.is_file():
+            return None
+        txt = p.read_text(encoding="utf-8").strip()
+        try:
+            return int(txt)
+        except ValueError:
+            return None
+
+    return {
+        "available": True,
+        "platform": sys.platform,
+        "cgroup_path": str(cg_path),
+        "shmem_bytes": int(kv.get("shmem", 0)),
+        "anon_bytes": int(kv.get("anon", 0)),
+        "file_bytes": int(kv.get("file", 0)),
+        "memory_peak_bytes": _read_opt_int(cg_path / "memory.peak"),
+        "memory_current_bytes": _read_opt_int(cg_path / "memory.current"),
+    }
+
+
+def evaluate_cgroup_component_memory_admission(
+    shmem_bytes: int | float,
+    peak_anon_bytes: int | float,
+    *,
+    gate_days: int | float = 117,
+    full_days: int | float = 425,
+    limit_gib: float = 85.0,
+) -> dict[str, Any]:
+    """Linux cgroup memory.stat 分项准入：`shmem * (full_days / gate_days) + peak_anon <= limit_gib`。"""
+    sh_b = float(shmem_bytes)
+    an_b = float(peak_anon_bytes)
+    g_d = float(gate_days)
+    f_d = float(full_days)
+    lim_g = float(limit_gib)
+    if not (math.isfinite(sh_b) and sh_b >= 0.0):
+        raise ValueError(f"shmem_bytes 必须为非负有限数，收到: {shmem_bytes!r}")
+    if not (math.isfinite(an_b) and an_b >= 0.0):
+        raise ValueError(f"peak_anon_bytes 必须为非负有限数，收到: {peak_anon_bytes!r}")
+    if not (math.isfinite(g_d) and g_d > 0.0):
+        raise ValueError(f"gate_days 必须为正有限数，收到: {gate_days!r}")
+    if not (math.isfinite(f_d) and f_d > 0.0):
+        raise ValueError(f"full_days 必须为正有限数，收到: {full_days!r}")
+    if not (math.isfinite(lim_g) and lim_g > 0.0):
+        raise ValueError(f"limit_gib 必须为正有限数，收到: {limit_gib!r}")
+
+    gib_div = 1024.0 ** 3
+    scale = f_d / g_d
+    proj_shmem_b = sh_b * scale
+    proj_total_b = proj_shmem_b + an_b
+    proj_total_gib = proj_total_b / gib_div
+    lim_b = lim_g * gib_div
+    return {
+        "schema": "t0fp.wave4.cgroup_component_memory_admission.v1",
+        "formula": "shmem * (full_days / gate_days) + peak_anon <= limit_gib",
+        "shmem_bytes": int(round(sh_b)),
+        "peak_anon_bytes": int(round(an_b)),
+        "shmem_gib": round(sh_b / gib_div, 4),
+        "peak_anon_gib": round(an_b / gib_div, 4),
+        "gate_days": int(g_d) if g_d.is_integer() else g_d,
+        "full_days": int(f_d) if f_d.is_integer() else f_d,
+        "shmem_scale_factor": round(scale, 6),
+        "projected_shmem_gib": round(proj_shmem_b / gib_div, 4),
+        "projected_total_bytes": int(round(proj_total_b)),
+        "projected_total_gib": round(proj_total_gib, 4),
+        "limit_gib": lim_g,
+        "headroom_gib": round(lim_g - proj_total_gib, 4),
+        "passed": bool(proj_total_b <= lim_b),
+    }
+
+
 def _extract_guard_metrics(guard_data: Mapping[str, Any]) -> dict[str, float]:
     usage = guard_data.get("resource_usage")
     if not isinstance(usage, Mapping):
@@ -125,6 +260,8 @@ def verify_guard_efficiency(
     memory_scaling: str = "resident_linear",
     second_gate_memory_bytes: float | None = None,
     second_gate_memory_units: float | None = None,
+    cgroup_shmem_bytes: float | None = None,
+    cgroup_peak_anon_bytes: float | None = None,
     target_wall_seconds: float | None = None,
 ) -> dict[str, Any]:
     """对 run_guarded.py 回执执行 6 道 fail-closed 硬件效率、内存准入与工程防呆检查。"""
@@ -132,9 +269,9 @@ def verify_guard_efficiency(
         raise ValueError(f"mode 仅支持 pure_cpu / doris_io，收到: {mode!r}")
     if runtime_kind not in ("python_mixed", "pure_cpp"):
         raise ValueError(f"runtime_kind 仅支持 python_mixed / pure_cpp，收到: {runtime_kind!r}")
-    if memory_scaling not in ("resident_linear", "streaming_bounded"):
+    if memory_scaling not in ("resident_linear", "streaming_bounded", "cgroup_component"):
         raise ValueError(
-            f"memory_scaling 仅支持 resident_linear / streaming_bounded，收到: {memory_scaling!r}"
+            f"memory_scaling 仅支持 resident_linear / streaming_bounded / cgroup_component，收到: {memory_scaling!r}"
         )
     if float(io_load_seconds) < 0.0:
         raise ValueError(f"io_load_seconds 不能为负，收到: {io_load_seconds!r}")
@@ -363,10 +500,47 @@ def verify_guard_efficiency(
     max_memory_bytes = float(max_memory_gib) * (1024.0 ** 3)
     peak_memory_gib = m["memory_peak_bytes"] / (1024.0 ** 3)
     memory_marginal_bytes_per_unit: float | None = None
+    cgroup_component_admission: dict[str, Any] | None = None
     if memory_scaling == "streaming_bounded":
         memory_scale_factor = 1.0
         memory_marginal_bytes_per_unit = 0.0
         projected_memory_peak_bytes = m["memory_peak_bytes"]
+    elif memory_scaling == "cgroup_component":
+        usage_obj = guard_data.get("resource_usage") if isinstance(guard_data.get("resource_usage"), Mapping) else {}
+        ms_obj = usage_obj.get("memory_stat") if isinstance(usage_obj.get("memory_stat"), Mapping) else {}
+        eff_sh = (
+            float(cgroup_shmem_bytes)
+            if cgroup_shmem_bytes is not None
+            else (
+                float(ms_obj["shmem_bytes"])
+                if ms_obj.get("shmem_bytes") is not None
+                else (float(ms_obj["shmem"]) if ms_obj.get("shmem") is not None else None)
+            )
+        )
+        eff_an = (
+            float(cgroup_peak_anon_bytes)
+            if cgroup_peak_anon_bytes is not None
+            else (
+                float(ms_obj["peak_anon_bytes"])
+                if ms_obj.get("peak_anon_bytes") is not None
+                else (float(ms_obj["anon"]) if ms_obj.get("anon") is not None else None)
+            )
+        )
+        if eff_sh is None or eff_an is None:
+            raise ValueError(
+                "memory_scaling='cgroup_component' 须提供 cgroup_shmem_bytes 与 cgroup_peak_anon_bytes（或在 resource_usage.memory_stat 中包含 shmem/anon）"
+            )
+        eff_gate_d = float(gate_memory_units) if gate_memory_units is not None else 117.0
+        eff_full_d = float(full_memory_units) if full_memory_units is not None else 425.0
+        cgroup_component_admission = evaluate_cgroup_component_memory_admission(
+            eff_sh,
+            eff_an,
+            gate_days=eff_gate_d,
+            full_days=eff_full_d,
+            limit_gib=float(max_memory_gib),
+        )
+        memory_scale_factor = float(cgroup_component_admission["shmem_scale_factor"])
+        projected_memory_peak_bytes = float(cgroup_component_admission["projected_total_bytes"])
     elif second_gate_memory_bytes is not None and second_gate_memory_units is not None:
         assert gate_memory_units is not None and full_memory_units is not None
         u1, b1 = float(gate_memory_units), float(m["memory_peak_bytes"])
@@ -493,6 +667,7 @@ def verify_guard_efficiency(
             "projected_peak_memory_gib": round(projected_peak_memory_gib, 4),
             "projected_memory_peak_bytes": round(projected_memory_peak_bytes, 1),
             "max_memory_bytes": round(max_memory_bytes, 1),
+            "cgroup_component_admission": cgroup_component_admission,
             "min_safe_eps_1e8_rmb": min_safe_float64_eps(1e8),
         },
     }
@@ -528,11 +703,13 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--runtime-kind", choices=("python_mixed", "pure_cpp"), default="python_mixed")
     parser.add_argument(
         "--memory-scaling",
-        choices=("resident_linear", "streaming_bounded"),
+        choices=("resident_linear", "streaming_bounded", "cgroup_component"),
         default="resident_linear",
     )
     parser.add_argument("--second-gate-memory-bytes", type=float, default=None)
     parser.add_argument("--second-gate-memory-units", type=float, default=None)
+    parser.add_argument("--cgroup-shmem-bytes", type=float, default=None)
+    parser.add_argument("--cgroup-peak-anon-bytes", type=float, default=None)
     parser.add_argument("--target-wall-seconds", type=float, default=None)
     parser.add_argument("--out-json", type=Path, default=None, help="可选原子写入机读准入回执 JSON 路径")
     return parser
@@ -571,6 +748,8 @@ def main(argv: list[str] | None = None) -> int:
         memory_scaling=args.memory_scaling,
         second_gate_memory_bytes=args.second_gate_memory_bytes,
         second_gate_memory_units=args.second_gate_memory_units,
+        cgroup_shmem_bytes=args.cgroup_shmem_bytes,
+        cgroup_peak_anon_bytes=args.cgroup_peak_anon_bytes,
         target_wall_seconds=args.target_wall_seconds,
     )
     rendered = json.dumps(report, ensure_ascii=False, indent=2)

@@ -546,3 +546,60 @@ def test_diagnostic_policy_distinguishes_literal_config_vs_blackbox_perf(tmp_pat
     saved = json.loads(out_path.read_text(encoding="utf-8"))
     assert saved["schema_version"] == "sirui-guard-efficiency-v1"
     assert saved["passed"] is True
+
+
+def test_cgroup_memory_stat_component_admission_and_reader(tmp_path: Path) -> None:
+    cg_dir = tmp_path / "cgroup"
+    cg_dir.mkdir()
+    (cg_dir / "memory.stat").write_text("anon 12884901888\nshmem 6442450944\nfile 2147483648\n", encoding="utf-8")
+    (cg_dir / "memory.peak").write_text("21474836480\n", encoding="utf-8")
+    stat = vge.read_linux_cgroup_memory_stat(cgroup_dir=cg_dir)
+    assert stat["available"] is True
+    assert stat["shmem_bytes"] == 6 * 1024 ** 3
+    assert stat["anon_bytes"] == 12 * 1024 ** 3
+    assert stat["file_bytes"] == 2 * 1024 ** 3
+
+    adm_pass = vge.evaluate_cgroup_component_memory_admission(
+        6 * 1024 ** 3, 12 * 1024 ** 3, gate_days=117, full_days=425, limit_gib=85.0,
+    )
+    assert adm_pass["passed"] is True
+    assert adm_pass["projected_total_gib"] == round(6.0 * (425.0 / 117.0) + 12.0, 4)
+
+    guard = _guard_payload(
+        wall_seconds=180.0,
+        cpu_usage_seconds=1800.0,
+        cpu_system_seconds=100.0,
+        average_effective_cores=10.0,
+        memory_peak_bytes=20 * 1024 ** 3,
+    )
+    rep_ok = vge.verify_guard_efficiency(
+        guard,
+        workers=4,
+        threads_per_worker=4,
+        projected_full_wall_seconds=1800.0,
+        has_stage_checkpoint=True,
+        watch_max_hours=2.0,
+        memory_scaling="cgroup_component",
+        gate_memory_units=117.0,
+        full_memory_units=425.0,
+        cgroup_shmem_bytes=6 * 1024 ** 3,
+        cgroup_peak_anon_bytes=12 * 1024 ** 3,
+    )
+    assert rep_ok["passed"] is True
+    assert rep_ok["metrics"]["cgroup_component_admission"]["passed"] is True
+
+    rep_fail = vge.verify_guard_efficiency(
+        guard,
+        workers=4,
+        threads_per_worker=4,
+        projected_full_wall_seconds=1800.0,
+        has_stage_checkpoint=True,
+        watch_max_hours=2.0,
+        memory_scaling="cgroup_component",
+        gate_memory_units=117.0,
+        full_memory_units=425.0,
+        cgroup_shmem_bytes=22 * 1024 ** 3,
+        cgroup_peak_anon_bytes=12 * 1024 ** 3,
+    )
+    assert rep_fail["passed"] is False
+    assert "projected_memory_peak_exceeded" in _codes(rep_fail)

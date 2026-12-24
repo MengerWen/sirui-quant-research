@@ -1424,13 +1424,13 @@ def build_wave4_seam_attribution_table() -> dict[str, Any]:
     """L0-3：构建 Wave 4 Route 1 P0 v4 单页接缝归因表（严格零证券代码、零合约代码）。"""
     rows = [
         {
-            "cost_or_timing_item": "Snap v4 面板 / L2 v3 精确连接 / 236m 1m 侧车 (R1-P0-1)",
+            "cost_or_timing_item": "Snap v4 面板 / L2 v3 精确连接 / 236m 1m 侧车与 11:29:00 退出对齐 (R1-P0-1 / A2.1)",
             "label_layer": "统一盘中单树 unified_intraday 保留 l2_pre60s_*、open_gap_rclock_bp、rclock_5m_* 与触发上下文列；0x38 仅防守禁训仅入测驱动 Bellman 逃生",
             "optimizer_layer": "_select_clusters_no_clone 按全部 avail_hs entry 与 hazard 最大 |corr| 选代表，防止硬编码长期限误删 3m/5m 特征",
-            "execution_ledger_layer": "L2 v3 按精确 (code, decision_at_ns) 连接全量 Grid18 U Wakeup；分钟侧车强制午休防火墙与 90s 新鲜度门；pm_wake_max_ns=14:55:00",
+            "execution_ledger_layer": "L2 v3 按精确 (code, decision_at_ns) 连接全量 Grid18 U Wakeup；分钟侧车强制午休防火墙与 90s 新鲜度门；data_loader._exit_decision_ns_v4 直接委托 panel_v4_schema.exit_decision_ns_v4 对齐 C++ panel.hpp（h==5 上午 11:29:00、(11:29, 11:30] 截齐 11:29:00、午后 14:56:00，pm_wake_max_ns=14:55:00）",
             "deducted_count": "时间因果硬门（非叠加扣费）",
-            "timestamp_rule": "max_l2_available_at_ns <= decision_at_ns；午后严禁配上午 bar 且 age <= 90s",
-            "owner_module": "data_loader.py / feature_mount.py / decay_curve_engine.py / orchestrator.py",
+            "timestamp_rule": "max_l2_available_at_ns <= decision_at_ns；午后严禁配上午 bar 且 age <= 90s；上午退出封顶 11:29:00",
+            "owner_module": "data_loader.py / panel_v4_schema.py / feature_mount.py / decay_curve_engine.py / orchestrator.py",
         },
         {
             "cost_or_timing_item": "收益锚点与薄盘口解耦 (R1-P0-2)",
@@ -1490,17 +1490,26 @@ def build_wave4_seam_attribution_table() -> dict[str, Any]:
             "cost_or_timing_item": "Layer-0 物理证伪器 L0-1..L0-5 (R1-P0-8)",
             "label_layer": "强化 L0-1（场景 B 多期限 w4_horizon_specs 注入 realized_* 99999.0 毒值 + 场景 C w4_bellman_checkpoints 执行字段 99999.0 毒值）、L0-2 零 Alpha 三方恒等式、L0-3 AST 零命中与 V5 接缝表",
             "optimizer_layer": "保留 L0-4 薄盘口永不误判 F5/hazard 与 L0-5 午休/90s 新鲜度/09:35:05 拥堵门/6 期限 beta_h，新增内联 Bellman 100% IOC 扫单同尺与未来不变性单测",
-            "execution_ledger_layer": "全量 6 套 pytest + ast-grep + check_guardrails --strict-tools + 7 冻结文件 SHA-256 零漂移验收",
+            "execution_ledger_layer": "全量 7 套 pytest + ast-grep 12/12 + check_guardrails --strict-tools + 7 冻结文件与父契约 SHA-256 零漂移验收",
             "deducted_count": "零容忍硬门控",
             "timestamp_rule": "I/O <= 2025-09-30；0 SQL / 0 SSH / 0 OOF",
             "owner_module": "physical_invariants_harness.py / test_wave4_longitudinal_invariants.py",
+        },
+        {
+            "cost_or_timing_item": "Gate G2 v3 三档分流 / 封顶工期外推 / memory.stat 准入 / 双机信号包拆分 (A2/A3/A4)",
+            "label_layer": "干净底座首轮归零 (clean_base_consecutive_nonpositive_entering=0)；废除研发淘汰门上 28 臂独立 Šidák 与双尺合取；移除已废除过渡尺 mat_w3_p16 54 臂全量重放",
+            "optimizer_layer": "配对增量唯一绑定 w3_w4_matched_entry_exit_ruler 上 pure_t0_net_bp，四档优先级 target_achieved_stop(MBB max-t) -> auto_advance_wave5 -> human_review_pause -> branch_circuit_break；单折 300k/150k 封顶拟合耗时按 15 折外推消除 10 倍双重计费",
+            "execution_ledger_layer": "Linux cgroup memory.stat 分项准入 shmem*(425/gate_days)+peak_anon <= 85 GiB 与 verify-v4-and-unlock-step4b 确定性解锁门；Step 4.B 支持 signals-only/ledgers-only 双机拆分（4 份信号包 SHA-256 验签，末步原子递增 TrialLedger 8->9/3->4）及邹哥汇报 --strict JSON 契约",
+            "deducted_count": "非扣费治理与门禁（TrialLedger 诚实单次递增）",
+            "timestamp_rule": "MBB 固定种子、默认 5 日块长、>=1000 次重抽样仅在 >=+4.1 bp/d 留出期审批启用",
+            "owner_module": "contracts.py / orchestrator.py / verify_guard_efficiency.py / run_t0_wave4_joint_oof.py",
         },
     ]
     payload: dict[str, Any] = {
         "schema": SEAM_TABLE_SCHEMA,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "wave": "wave4-route1-p0-v4",
-        "revision": "v2",
+        "wave": "wave4-route1-merged-a2-prep",
+        "revision": "v3_merged",
         "single_ledger_identity_tol_rmb": 1e-6,
         "conservation_tol_rmb": 1e-6,
         "ack_lag_ms_min": 50,
@@ -1530,14 +1539,16 @@ def write_wave4_seam_attribution_tables(out_dir: str | Path) -> tuple[Path, Path
     json_path.write_text(json_text, encoding="utf-8")
 
     md_lines = [
-        "# Wave 4 Route 1 P0 Engine v4 单页接缝归因表（V5 净室盲审基线）",
+        "# Wave 4 Route 1 合流版（A2/A3/A4）单页接缝归因表（V5 净室盲审基线）",
         "",
         f"- Schema: `{payload['schema']}`",
         f"- Wave: `{payload['wave']}` (`{payload['revision']}`)",
         "- 守恒与三方恒等式容差: `< 1e-6 RMB`",
         "- 最小回执延迟: `>= 50ms`；换仓盘口新鲜度硬窗: `[dec_ns - 15s, dec_ns]`；分钟侧车新鲜度上限: `90s`（同半日午休防火墙）",
         "- `D_val` 40%/1d/60% 切分门: `>= 18` 个唯一交易日（更短早期折固定 80 轮无早停复用）；早盘静态代表上限: `<= 24`",
-        "- `pm_wake_max_ns`: `14:55:00`；`FLAG_OPEN5M_RCLOCK_TIMELY = 128`（`0x80`）拥堵日屏蔽 `>=09:35:05` 静态 E-clock 列",
+        "- `pm_wake_max_ns`: `14:55:00`；上午 `h==5` 与 `(11:29, 11:30]` 严格对齐 `11:29:00`；`FLAG_OPEN5M_RCLOCK_TIMELY = 128`（`0x80`）",
+        "- Gate G2 v3: 干净底座首轮归零，废除研发淘汰门上 28 臂独立 Šidák 与双尺合取，移除 `mat_w3_p16` 54 臂重放，唯一绑定同尺 `pure_t0_net_bp`",
+        "- 工期与内存门: `300k/150k` 封顶按 15 折外推消除双重计费；Linux cgroup `memory.stat` `shmem*(425/gate_days)+peak_anon <= 85 GiB`",
         "",
         "| 接缝项目 | 标签层 | 优化器层 | 成交/账簿层 | 扣除次数 | 时间戳规则 | 责任模块 |",
         "| --- | --- | --- | --- | --- | --- | --- |",
