@@ -27,7 +27,10 @@ from .km_censoring import (
     fit_stratified_km_f5_tail_prior,
 )
 
-WAVE4_HORIZONS: tuple[str, ...] = ("1m", "3m", "5m", "15m", "30m", "60m", "session_end")
+WAVE4_HORIZONS: tuple[str, ...] = ("3m", "5m", "15m", "30m", "60m", "session_end")
+WAVE4_ENTRY_HORIZONS: tuple[str, ...] = WAVE4_HORIZONS
+WAVE4_PROBE_ONLY_HORIZONS: tuple[str, ...] = ("1m",)
+SIDAK_Z_K6 = 2.386
 SIDAK_Z_K7 = 2.44
 KBAR_SUBSTITUTE_SOURCES = frozenset({"1m_kbar_vwap", "1m_kbar_close", "kbar_vwap", "kbar_close"})
 
@@ -92,19 +95,19 @@ def build_dual_anchor_horizon_targets(
     v1m = np.asarray(entry_1m_vwap, dtype=np.float64)
     br_arr = np.asarray(boards, dtype=object)
 
-    # 1. 入场锚定 > t0+3s 扫单成交价（沪市强制叠加 W4-P16 保守时延摩擦）
+    # 1. 入场锚定 > t0+3s 扫单成交价（双市优先使用真实 t0+3s 十档 quote；沪市旧 v1 缺失行回退 W4-P16 保守时延摩擦）
     entry_px = np.full(n, np.nan, dtype=np.float64)
-    if mkt == "XSHE":
-        ok_next = np.isfinite(en_b) & np.isfinite(en_a) & (en_b > 0.0) & (en_a > 0.0)
+    ok_next = np.isfinite(en_b) & np.isfinite(en_a) & (en_b > 0.0) & (en_a > 0.0)
+    if np.any(ok_next):
         if side == "buy":
             extra = np.where(np.isfinite(ex_buy), np.maximum(0.0, ex_buy), 0.0)
             entry_px[ok_next] = en_a[ok_next] * (1.0 + extra[ok_next] * 1e-4)
         else:
             extra = np.where(np.isfinite(ex_sell), np.maximum(0.0, ex_sell), 0.0)
             entry_px[ok_next] = en_b[ok_next] * (1.0 - extra[ok_next] * 1e-4)
-        entry_px = np.where(np.isfinite(entry_px), np.clip(entry_px, ld, lu), np.nan)
-    else:
-        ok_sh = np.isfinite(pb) & np.isfinite(pa_q) & (pb > 0.0) & (pa_q > 0.0)
+        entry_px[ok_next] = np.clip(entry_px[ok_next], ld[ok_next], lu[ok_next])
+    if mkt == "XSHG":
+        ok_sh = (~ok_next) & np.isfinite(pb) & np.isfinite(pa_q) & (pb > 0.0) & (pa_q > 0.0)
         if np.any(ok_sh):
             u_b, u_inv = np.unique(br_arr, return_inverse=True)
             lat_u = np.empty(len(u_b), dtype=np.float64)
@@ -131,7 +134,7 @@ def build_dual_anchor_horizon_targets(
                 vwap_adv_bp = np.where(ok_v, np.maximum(0.0, (1.0 - v1m / safe_pb) * 1e4), 0.0)
                 px_raw = pb * (1.0 - (latency_friction_bp + 0.25 * vwap_adv_bp) * 1e-4)
             px_clip = np.maximum(TICK_SIZE_RMB, np.minimum(lu, np.maximum(ld, px_raw)))
-            entry_px = np.where(ok_sh, px_clip, np.nan)
+            entry_px = np.where(ok_sh, px_clip, entry_px)
 
     # 2. 成本反比权重 w = 1 / (1 + spread_bp / 10)
     cost_weights = 1.0 / (1.0 + np.maximum(0.0, np.where(np.isfinite(sp), sp, 0.0)) / 10.0)
@@ -178,9 +181,13 @@ def build_dual_anchor_horizon_targets(
         beta_c = np.clip(np.where(np.isfinite(beta_raw), beta_raw, 1.0), 0.2, 2.5)
     sign_s = 1.0 if side == "buy" else -1.0
 
+    # 1m 探针及沪市 3m/5m 严禁用 1m K 线 VWAP/收盘价充当 R-clock L10 尺
+    if str(horizon_source_types.get("1m", "unavailable")).strip().lower() in KBAR_SUBSTITUTE_SOURCES:
+        raise CausalLeakageError("W4 成交尺防线违约：1m 严禁以 K 线 VWAP/收盘价充当 R-clock 十档成交尺")
+
     for h in WAVE4_HORIZONS:
         src = str(horizon_source_types.get(h, "unavailable")).strip().lower()
-        strict_rclock_req = (h == "1m") or (mkt == "XSHG" and h in ("1m", "3m", "5m"))
+        strict_rclock_req = mkt == "XSHG" and h in ("3m", "5m")
         if strict_rclock_req and src in KBAR_SUBSTITUTE_SOURCES:
             raise CausalLeakageError(
                 f"W4 成交尺防线违约：{mkt} {h} 严禁以 {src!r} 充当 R-clock 十档成交尺"

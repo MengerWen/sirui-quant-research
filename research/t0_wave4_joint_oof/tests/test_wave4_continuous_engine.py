@@ -270,13 +270,29 @@ def test_w4_p8_q_star_continuous_sizing_and_phi_firewall() -> None:
     assert q_star.planned_notional_rmb <= min(0.25 * 400_000.0 * 0.70, 100_000.0) + 1e-6
     assert q_star.marginal_t0_capacity_bp_per_rmb != 0.0
 
-    q_cap = solve_optimal_order_shares_q_star(
+    q_cap_legacy = solve_optimal_order_shares_q_star(
+        board="688", side="buy", ref_price=2000.0, limit_down_px=1600.0, limit_up_px=2400.0,
+        gross_edge_lcb_bp=50.0, horizon_minutes=15.0, lambda_t_bp_per_min=0.0,
+        d10_opp_rmb=10_000_000.0, prior_20d_3m_turnover_med_rmb=10_000_000.0,
+        free_cash_rmb=5_000_000.0, phi=0.70, max_calibration_cap_rmb=100_000.0,
+    )
+    assert q_cap_legacy.q_star == 0 and q_cap_legacy.reason == "below_star_200_min_lot"
+
+    q_cap_unlocked = solve_optimal_order_shares_q_star(
         board="688", side="buy", ref_price=2000.0, limit_down_px=1600.0, limit_up_px=2400.0,
         gross_edge_lcb_bp=50.0, horizon_minutes=15.0, lambda_t_bp_per_min=0.0,
         d10_opp_rmb=10_000_000.0, prior_20d_3m_turnover_med_rmb=10_000_000.0,
         free_cash_rmb=5_000_000.0, phi=0.70,
     )
-    assert q_cap.q_star == 0 and q_cap.reason == "below_star_200_min_lot"
+    assert q_cap_unlocked.q_star >= 200 and q_cap_unlocked.planned_notional_rmb <= 1_000_000.0 + 1e-6
+
+    q_cap_6k = solve_optimal_order_shares_q_star(
+        board="688", side="buy", ref_price=6000.0, limit_down_px=4800.0, limit_up_px=7200.0,
+        gross_edge_lcb_bp=50.0, horizon_minutes=15.0, lambda_t_bp_per_min=0.0,
+        d10_opp_rmb=10_000_000.0, prior_20d_3m_turnover_med_rmb=10_000_000.0,
+        free_cash_rmb=5_000_000.0, phi=0.70,
+    )
+    assert q_cap_6k.q_star == 0 and q_cap_6k.reason == "below_star_200_min_lot"
 
 
 def test_w4_p9_legal_close_137_shares_and_ledger_rebalance_pending() -> None:
@@ -1055,8 +1071,16 @@ def test_g2_f5_direction_real_km_tail_loss_and_worker_nan_quarantine() -> None:
     assert sigs[0].is_exit_f5_locked is True
     assert sigs[0].f5_settle_date == "2024-06-26"
     assert sigs[0].f5_settle_px == pytest.approx(7.5)
-    exp_scale = min(1.5, (float(sigs[0].suggested_order_rmb) / 0.70) / 100_000.0)
-    assert sigs[0].entry_exec_px == pytest.approx(10.01 * (1.0 + exp_scale * 1.0e-4), abs=1e-6)  # ex-fee, q*-scaled!
+    from research.t0_wave4_joint_oof.continuous_sizing import evaluate_q_execution_and_objective
+
+    assert sigs[0].w4_sizing_spec is not None
+    q_ev_chk = evaluate_q_execution_and_objective(
+        spec=sigs[0].w4_sizing_spec,
+        qty=int(round(float(sigs[0].suggested_order_rmb) / float(sigs[0].ref_price))),
+        exit_base_px=sigs[0].w4_sizing_spec.realized_exit_base_px,
+    )
+    assert sigs[0].entry_exec_px == pytest.approx(q_ev_chk.entry_exec_px, abs=1e-9)
+    assert sigs[0].exit_exec_px == pytest.approx(q_ev_chk.exit_exec_px, abs=1e-9)
 
 
 def test_g3_stopping_trajectory_and_rmb_replacement_conservation() -> None:
@@ -1088,6 +1112,7 @@ def test_g3_stopping_trajectory_and_rmb_replacement_conservation() -> None:
         market="XSHE", side="buy", regime="grid18", test_rows=np.array([0]),
         bundle=bundle, pred_entry_lcb_by_h={"60m": np.array([25.0])}, pred_haz_by_h={"60m": np.array([0.01])},
         r7_by_market_board={}, lim_up=lim_u, lim_dn=lim_d, phi_val=0.70,
+        stopping_cfg=StoppingAndReplacementConfig(bellman_hysteresis_checks_m=2),
         traj_index_by_dc=traj_hyst,
     )
     assert info_hyst["hysteresis_stopping_exit_count"] == 1 and sigs_hyst[0].exit_at_ns == t3
@@ -1171,7 +1196,7 @@ def test_g4_continuous_q_star_high_price_no_cliff_and_legacy_100k_parity() -> No
         book_entry_curve=(np.array([0.0, 50_000.0, 200_000.0]), np.array([3.0, 6.0, 12.0])),
         book_exit_curve=(np.array([0.0, 50_000.0, 200_000.0]), np.array([3.0, 6.0, 12.0])),
     )
-    assert q_hi.q_star >= 100 and q_hi.planned_notional_rmb <= 100_000.0 + 1e-6
+    assert q_hi.q_star >= 100 and q_hi.planned_notional_rmb <= min(0.25 * 600_000.0 * 0.70, 1_000_000.0) + 1e-6
     assert q_hi.marginal_t0_capacity_bp_per_rmb != 0.0
 
     s_cont = size_sliced_t0_order(
@@ -2146,7 +2171,7 @@ def test_vectorized_xshg_entry_px_parity_exact() -> None:
     for side in ("buy", "sell"):
         res = build_dual_anchor_horizon_targets(
             market="XSHG", side=side, pre_bid1=pb, pre_ask1=pa,
-            entry_next_bid1=pb, entry_next_ask1=pa,
+            entry_next_bid1=np.full(n, np.nan), entry_next_ask1=np.full(n, np.nan),
             entry_buy_sweep_extra_bp=np.zeros(n), entry_sell_sweep_extra_bp=np.zeros(n),
             entry_1m_vwap=v1m, spread_bp=np.full(n, 10.0), limit_down_px=ld, limit_up_px=lu,
             exit_by_horizon={"15m": {"bid1": ex_b, "ask1": ex_a, "locked": np.zeros(n, dtype=bool)}},

@@ -96,6 +96,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "mount-track2-warmup",
         "phase-a-speed-gate",
         "phase-a-mem-point-60d",
+        "phase-a-mem-point-90d",
         "phase-a-warmup-readiness",
         "phase-a-w3-warmup-parity",
         "step4-b-joint-oof",
@@ -112,6 +113,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             sp.add_argument("--watch-max-hours", type=float, default=MIN_STEP4B_WATCH_MAX_HOURS)
         if cmd_name == "phase-a-mem-point-60d":
             sp.add_argument("--max-warmup-days", type=int, default=60)
+        if cmd_name == "phase-a-mem-point-90d":
+            sp.add_argument("--max-warmup-days", type=int, default=90)
 
     p_guard = sub.add_parser("verify-guard", help="调用 verify_guard_efficiency 自检 guard_*.json")
     p_guard.add_argument("--guard-json", type=Path, required=True)
@@ -191,7 +194,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         authorize_step4b_exam=bool(getattr(args, "authorize_step4b_exam", False)),
         watch_max_hours=getattr(args, "watch_max_hours", None),
         prefetch_workers=int(args.prefetch_workers),
-        max_warmup_days=int(getattr(args, "max_warmup_days", 60)),
+        max_warmup_days=getattr(args, "max_warmup_days", None),
     )
     print(json.dumps({
         "stage": args.cmd,

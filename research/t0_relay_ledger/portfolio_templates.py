@@ -243,6 +243,27 @@ class BookSliceImpactModel:
                 for q_i in range(1, len(self.q_yuan)):
                     curves[:, q_i] = np.maximum(curves[:, q_i], curves[:, q_i - 1])
                 entry[side] = curves
+
+                ins_rates = np.zeros((n_bins, len(self.q_yuan)), dtype=np.float64)
+                for q_i, q_val in enumerate(self.q_yuan):
+                    q_int = int(round(q_val))
+                    ir_k = f"{side}.insufficient_rate.{q_int}"
+                    if ir_k in col_idx:
+                        arr_ir = np.nan_to_num(vals[:, col_idx[ir_k]], nan=0.0)
+                    else:
+                        cnt_k = col_idx.get(f"{side}.count.{q_i}")
+                        ins_k = col_idx.get(f"{side}.insufficient.{q_i}")
+                        if cnt_k is not None and ins_k is not None:
+                            c_arr = np.nan_to_num(vals[:, cnt_k], nan=0.0)
+                            i_arr = np.nan_to_num(vals[:, ins_k], nan=0.0)
+                            tot_arr = c_arr + i_arr
+                            arr_ir = np.divide(i_arr, tot_arr, out=np.zeros(n_bins, dtype=np.float64), where=tot_arr > 0)
+                        else:
+                            arr_ir = np.zeros(n_bins, dtype=np.float64)
+                    ins_rates[:, q_i] = np.clip(self._fill_finite(arr_ir), 0.0, 1.0)
+                for q_i in range(1, len(self.q_yuan)):
+                    ins_rates[:, q_i] = np.maximum(ins_rates[:, q_i], ins_rates[:, q_i - 1])
+                entry[f"{side}_insufficient_rate"] = ins_rates
             self._data[str(g_key)] = entry
 
     @staticmethod
@@ -287,6 +308,40 @@ class BookSliceImpactModel:
         ys = np.concatenate(([base_floor], np.maximum(base_floor, g_entry[side][pos])))
         q_clamped = float(np.clip(float(order_rmb), 0.0, xs[-1]))
         return float(np.interp(q_clamped, xs, ys))
+
+    def lookup_group_d10_depth_proxy_rmb(
+        self,
+        *,
+        market: str,
+        board: str,
+        native_pool: str,
+        clock_ns: int,
+        side: str,
+        slice_name: str | None = None,
+        min_depth_rmb: float = 20_000.0,
+        max_extrap_depth_rmb: float = 10_000_000.0,
+    ) -> float:
+        """从 book.json insufficient_rate 分布反推板块池十档中位深度代理（无 400k 隐形死上限）。"""
+        g_key = map_constituent_to_book_group(market, board, native_pool, slice_name=slice_name)
+        if g_key not in self._data:
+            raise KeyError(f"book.json 缺失分组: {g_key}")
+        if side not in ("buy", "sell"):
+            raise ValueError(f"未知方向: {side!r}")
+        pos = int(np.searchsorted(self.cutoffs_ns, int(clock_ns), side="left"))
+        pos = min(max(pos, 0), len(self.cutoffs_ns) - 1)
+        rates = self._data[g_key].get(f"{side}_insufficient_rate")
+        if rates is None or len(self.q_yuan) == 0:
+            return float(max(min_depth_rmb, 200_000.0))
+        r_row = np.asarray(rates[pos], dtype=np.float64)
+        xs = np.concatenate(([0.0], self.q_yuan))
+        fs = np.concatenate(([0.0], np.clip(r_row, 0.0, 1.0)))
+        if float(fs[-1]) >= 0.50:
+            d_med = float(np.interp(0.50, fs, xs))
+        else:
+            # 超过 50% 采样时十档深度大于 1M RMB：保守按尾概率反比外推（严禁硬封顶 400k）
+            tail_p = max(0.10, 2.0 * float(fs[-1]))
+            d_med = min(float(max_extrap_depth_rmb), float(xs[-1]) / tail_p)
+        return float(max(float(min_depth_rmb), d_med))
 
 
 # =============================================================================
@@ -1462,6 +1517,7 @@ def _eval_warmup_curve_point(
             strict_audit_each_day=True,
             enable_w4_rmb_replacement=bool(ctx["enable_w4_rmb_replacement"]),
             w4_switch_hysteresis_rmb=float(ctx["w4_switch_hysteresis_rmb"]),
+            enable_w4_waterfilling_q_star=bool(ctx.get("enable_w4_waterfilling_q_star", False)),
         )
         sm = res["summary"]
         cons_err = float(sm["max_conservation_err_rmb"])
@@ -1525,6 +1581,7 @@ def _eval_warmup_curve_point(
         strict_audit_each_day=True,
         enable_w4_rmb_replacement=bool(ctx["enable_w4_rmb_replacement"]),
         w4_switch_hysteresis_rmb=float(ctx["w4_switch_hysteresis_rmb"]),
+        enable_w4_waterfilling_q_star=bool(ctx.get("enable_w4_waterfilling_q_star", False)),
     )
     sm_b = res_b["summary"]
     cons_err = float(sm_b["max_conservation_err_rmb"])
@@ -1596,6 +1653,7 @@ def scan_warmup_capital_curves(
     curve_b_objective: str = "net_after_interest_bp",
     enable_w4_rmb_replacement: bool = False,
     w4_switch_hysteresis_rmb: float = 50.0,
+    enable_w4_waterfilling_q_star: bool = False,
     max_workers: int = 1,
 ) -> dict[str, Any]:
     """严格锁死 <= 2024-06-28 的两条预热期物理诊断拐点曲线扫描器（零人工干预确定性锁拐点）。"""
@@ -1658,6 +1716,7 @@ def scan_warmup_capital_curves(
         "curve_b_objective": str(curve_b_objective),
         "enable_w4_rmb_replacement": bool(enable_w4_rmb_replacement),
         "w4_switch_hysteresis_rmb": float(w4_switch_hysteresis_rmb),
+        "enable_w4_waterfilling_q_star": bool(enable_w4_waterfilling_q_star),
     }
 
     if int(max_workers) > 1 and len(tasks) > 1:
@@ -2159,6 +2218,7 @@ def _eval_formal_matrix_arm(
         legacy_taker_extra_slip_bp_by_code_or_fn=eff_legacy_slip_fn,
         enable_w4_rmb_replacement=(False if is_legacy else bool(ctx["enable_w4_rmb_replacement"])),
         w4_switch_hysteresis_rmb=float(ctx["w4_switch_hysteresis_rmb"]),
+        enable_w4_waterfilling_q_star=(False if is_legacy else bool(ctx.get("enable_w4_waterfilling_q_star", False))),
     )
     sm = res["summary"]
     bs = sm["by_side"]
@@ -2236,6 +2296,7 @@ def run_formal_oof_evaluation_matrix(
     attach_degenerate_structural_refs: bool = False,
     enable_w4_rmb_replacement: bool = False,
     w4_switch_hysteresis_rmb: float = 50.0,
+    enable_w4_waterfilling_q_star: bool = False,
     dynamic_hedge_min_deadband_rmb: float = 0.0,
     expected_post_xshe_trials: int = 8,
     expected_post_xshg_trials: int = 3,
@@ -2307,6 +2368,7 @@ def run_formal_oof_evaluation_matrix(
         "book_model": book_model,
         "enable_w4_rmb_replacement": bool(enable_w4_rmb_replacement),
         "w4_switch_hysteresis_rmb": float(w4_switch_hysteresis_rmb),
+        "enable_w4_waterfilling_q_star": bool(enable_w4_waterfilling_q_star),
     }
 
     if int(max_workers) > 1 and len(tasks) > 1 and legacy_taker_extra_slip_bp_by_code_or_fn is None:

@@ -54,6 +54,7 @@ from research.t0_wave3_joint_oof.data_loader import (
     _arrow_col_dict_encode,
     _arrow_codes_to_vocab_and_idx,
     _vectorized_align_minute_table,
+    assert_no_post_entry_depth_leakage,
 )
 from research.t0_wave3_synth.split_regime_lgbm import (
     FUTURES_BAR_LAG_STEP_NS,
@@ -951,6 +952,7 @@ def attach_wave4_track2_features_to_panel(
     sse_cols_to_attach = [c for c in sse_cols_to_attach if c not in retained_set]
 
     final_cols = [*retained_orig, *w4_cols_to_attach, *barra_cols_to_attach, *sse_cols_to_attach]
+    assert_no_post_entry_depth_leakage(final_cols)
     col_pos = {c: j for j, c in enumerate(final_cols)}
 
     # 若启用单缓冲 SharedMemory，直接在预留列宽的 /dev/shm 视图原地挂载；否则维持堆路径兼容

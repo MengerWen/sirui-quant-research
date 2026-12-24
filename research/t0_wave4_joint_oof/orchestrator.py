@@ -131,11 +131,18 @@ from research.t0_wave3_synth.universe_slice_attrib import (
 )
 
 from .continuous_sizing import (
+    DEFAULT_CALIBRATED_MAKER_CAP_V1_RMB,
     DEFAULT_PHI_SYNTHETIC,
+    MAX_ENTRY_SWEEP_NOTIONAL_RMB,
+    StratifiedExecCostAndPhiTable,
+    W4ConcaveSizingSpec,
     calibrate_phi_by_signal_tercile,
+    classify_flow_regime,
     compute_xshg_conservative_entry_px,
+    evaluate_q_execution_and_objective,
     extract_book_impact_curve,
     legal_close_quantity,
+    load_exec_cost_and_phi_table,
     solve_optimal_order_shares_q_star,
 )
 from .contracts import (
@@ -162,8 +169,11 @@ from .stopping_and_replacement import (
     CLOSE_CUTOFF_NS_145657,
     StoppingAndReplacementConfig,
     _remaining_trading_minutes_to_cutoff,
+    default_expected_f5_tail_loss_bp,
+    evaluate_bellman_continuation_rmb,
     evaluate_continuation_decision,
     evaluate_rmb_replacement,
+    is_defensive_only_wakeup,
 )
 
 SPEED_GATE_DAYS = ("2024-06-24", "2024-06-25", "2024-06-26", "2024-06-27")
@@ -230,9 +240,8 @@ def compute_step4b_full_pipeline_projection(
         "recommended_watch_max_hours": float(rec_watch_h),
     }
 _XSHE_LOAD_HORIZONS: tuple[str, ...] = ("3m", "5m", "15m", "30m", "60m", "session_end")
-_XSHG_LOAD_HORIZONS: tuple[str, ...] = ("15m", "30m", "60m", "session")
+_XSHG_LOAD_HORIZONS: tuple[str, ...] = ("3m", "5m", "15m", "30m", "60m", "session_end")
 _HORIZON_TO_MINUTES: dict[str, float] = {
-    "1m": 1.0,
     "3m": 3.0,
     "5m": 5.0,
     "15m": 15.0,
@@ -240,6 +249,21 @@ _HORIZON_TO_MINUTES: dict[str, float] = {
     "60m": 60.0,
     "session_end": 120.0,
 }
+
+
+def _resolve_bundle_exit_key(
+    market: str,
+    horizon: str,
+    exit_data_by_horizon: Mapping[str, Any],
+) -> str | None:
+    """解析面板退场字典键：兼容 Snap v3 对称 6 档与旧 XSHG Snap v1（session_end -> session，缺 3m/5m）。"""
+    if horizon == "1m":
+        return None
+    if horizon in exit_data_by_horizon:
+        return horizon
+    if market == "XSHG" and horizon == "session_end" and "session" in exit_data_by_horizon:
+        return "session"
+    return None
 
 
 def _peak_rss_gib() -> float:
@@ -274,10 +298,12 @@ def _compute_causal_prior_depth_proxy(
     daily_depth_proxy: Mapping[str, Mapping[str, float]],
     daily_turnover_3m: Mapping[str, Mapping[str, float]],
     codes_vocab: Sequence[str],
+    *,
+    cap_at_400k: bool = False,
 ) -> np.ndarray:
     """严格用 <= T-1 ([max(0, di-20), di-1]) 计算因果盘口深度代理矩阵 (n_days, n_codes)。
 
-    优先使用 `bundle.daily_depth_proxy_rmb`（其定义 `min(400k, max(20k, 0.5 * t3m))`）；缺失时由 `daily_turnover_3m` 推导。
+    优先使用 `bundle.daily_depth_proxy_rmb`；默认不再硬封顶 400k（仅显式 `cap_at_400k=True` 时封顶）。
     """
     n_d = len(dates)
     n_c = len(codes_vocab)
@@ -289,11 +315,13 @@ def _compute_causal_prior_depth_proxy(
         for c, ci in c_to_id.items():
             dv = mp_d.get(c)
             if dv is not None and math.isfinite(float(dv)) and float(dv) > 0.0:
-                raw[di, ci] = float(min(400_000.0, max(20_000.0, float(dv))))
+                v_d = max(20_000.0, float(dv))
+                raw[di, ci] = float(min(400_000.0, v_d) if cap_at_400k else v_d)
             else:
                 tv = mp_t.get(c)
                 if tv is not None and math.isfinite(float(tv)) and float(tv) > 0.0:
-                    raw[di, ci] = float(min(400_000.0, max(20_000.0, 0.5 * float(tv))))
+                    v_t = max(20_000.0, 0.5 * float(tv))
+                    raw[di, ci] = float(min(400_000.0, v_t) if cap_at_400k else v_t)
     out = np.full((n_d, n_c), 20_000.0, dtype=np.float32)
     for di in range(1, n_d):
         lo = max(0, di - 20)
@@ -301,7 +329,10 @@ def _compute_causal_prior_depth_proxy(
         fin_cnt = np.sum(np.isfinite(win), axis=0)
         ok = fin_cnt > 0
         if np.any(ok):
-            out[di, ok] = np.clip(np.nanmedian(win[:, ok], axis=0), 20_000.0, 400_000.0).astype(np.float32)
+            med = np.maximum(20_000.0, np.nanmedian(win[:, ok], axis=0))
+            if cap_at_400k:
+                med = np.minimum(400_000.0, med)
+            out[di, ok] = med.astype(np.float32)
     return out
 
 
@@ -501,9 +532,9 @@ def _normalize_exit_map_for_bundle(
     out_exit: dict[str, dict[str, np.ndarray]] = {}
     lock_key = "sell_locked" if side == "buy" else "buy_locked"
     for h in WAVE4_HORIZONS:
-        # 严格禁止 1m K-bar VWAP 充当 R-clock L10；XSHG Snap v1 仅含 15m/30m/60m/session
-        src_k = "session" if (market == "XSHG" and h == "session_end") else h
-        if h == "1m" or (market == "XSHG" and h in ("3m", "5m")) or src_k not in bundle_exit:
+        # 严格禁止 1m K-bar VWAP 充当 R-clock L10；兼容 Snap v3 对称 6 档与旧 XSHG Snap v1
+        src_k = _resolve_bundle_exit_key(market, h, bundle_exit)
+        if src_k is None:
             h_src[h] = "unavailable"
             continue
         hd = bundle_exit[src_k]
@@ -664,8 +695,9 @@ def _compute_compact_f5_settlement_arrays(
         return bundle.day_idx.astype(np.int32, copy=True), np.full(n_rows, np.nan, dtype=np.float32)
 
     lock_list = [
-        np.asarray(bundle.exit_data_by_horizon["session" if (market == "XSHG" and h == "session_end") else h][lock_key], dtype=bool)
+        np.asarray(bundle.exit_data_by_horizon[src_k][lock_key], dtype=bool)
         for h in avail_hs
+        if (src_k := _resolve_bundle_exit_key(market, h, bundle.exit_data_by_horizon)) is not None
     ]
     any_lck = np.logical_or.reduce(lock_list)
     locked_pos = np.flatnonzero(any_lck)
@@ -730,7 +762,9 @@ def _compute_per_horizon_f5_settlement_arrays(
 
     is_lck_by_h: dict[str, np.ndarray] = {}
     for h in avail_hs:
-        src_k = "session" if (market == "XSHG" and h == "session_end") else h
+        src_k = _resolve_bundle_exit_key(market, h, bundle.exit_data_by_horizon)
+        if src_k is None:
+            continue
         is_lck_by_h[h] = np.asarray(bundle.exit_data_by_horizon[src_k][lock_key], dtype=bool)
 
     if not avail_hs or n_rows == 0 or n_c == 0:
@@ -811,7 +845,9 @@ def _compute_cross_sectional_mkt_mid_ret_bp(
 
     out: dict[str, np.ndarray] = {}
     for h in avail_hs:
-        src_k = "session" if (market == "XSHG" and h == "session_end") else h
+        src_k = _resolve_bundle_exit_key(market, h, bundle.exit_data_by_horizon)
+        if src_k is None:
+            continue
         hd = bundle.exit_data_by_horizon[src_k]
         ex_b = np.asarray(hd["bid1"], dtype=np.float64)
         ex_a = np.asarray(hd["ask1"], dtype=np.float64)
@@ -1014,6 +1050,7 @@ def _build_signals_from_predictions(
     lim_up: Mapping[str, Mapping[str, float]],
     lim_dn: Mapping[str, Mapping[str, float]],
     phi_val: float,
+    exec_cost_phi_table: StratifiedExecCostAndPhiTable | None = None,
     base_valid_mask: np.ndarray | None = None,
     allow_wake_mask: np.ndarray | None = None,
     row_pool_arr: np.ndarray | None = None,
@@ -1027,7 +1064,7 @@ def _build_signals_from_predictions(
     mkt_drift_by_h: Mapping[str, Mapping[str, np.ndarray]] | None = None,
     beta_c_arr: np.ndarray | None = None,
 ) -> tuple[list[CandidateSignal], dict[str, Any]]:
-    """G2/G3/G4：全量测试集信号生成（取消 2000 截断）、正确 F5 方向、Book 连续 q* 定仓与 AC2 停时/逃生轨迹。"""
+    """P0-1..P0-4：对称 6 期限池、无 7 万元暗上限、共享计价函数、统一 Bellman 逃生与防守唤醒隔离。"""
     avail_hs = [h for h in WAVE4_HORIZONS if h in pred_entry_lcb_by_h]
     empty_info = {
         "signals_emitted": 0,
@@ -1036,10 +1073,13 @@ def _build_signals_from_predictions(
         "entry_locked_skipped": 0,
         "base_invalid_skipped": 0,
         "wakeup_unconfirmed_skipped": 0,
+        "defensive_only_entry_blocked": 0,
         "hazard_entry_blocked": 0,
         "f5_locked_signals": 0,
         "hazard_escape_count": 0,
         "hysteresis_stopping_exit_count": 0,
+        "bellman_escape_count": 0,
+        "defensive_wakeup_escape_count": 0,
         "close_cutoff_145657_count": 0,
         "stopping_blocked_by_limit_lock": 0,
         "q_star_notional_sum": 0.0,
@@ -1049,6 +1089,11 @@ def _build_signals_from_predictions(
         return [], empty_info
 
     cfg = stopping_cfg if stopping_cfg is not None else StoppingAndReplacementConfig()
+    cal_maker_cap = (
+        float(exec_cost_phi_table.max_calibrated_maker_exit_notional_rmb)
+        if exec_cost_phi_table is not None
+        else DEFAULT_CALIBRATED_MAKER_CAP_V1_RMB
+    )
     lcb_mat = np.column_stack([np.asarray(pred_entry_lcb_by_h[h], dtype=np.float64) for h in avail_hs])
     lcb_safe = np.where(np.isfinite(lcb_mat), lcb_mat, -np.inf)
     best_k = np.argmax(lcb_safe, axis=1)
@@ -1058,29 +1103,57 @@ def _build_signals_from_predictions(
         top_ord = np.argsort(-best_lcb[cand_pos])[: int(max_signals_per_fold)]
         cand_pos = cand_pos[top_ord]
 
+    # 因果按 (day_idx, pool_slice) 计算板块池 20 日 3 分钟成交额中位数，供 book.json 深度代理放缩（严禁跨日未来信息）
+    pool_med_t3m_map: dict[tuple[int, str], float] = {}
+    if book_model is not None and prior_t3m_row is not None and len(cand_pos) > 0:
+        cand_days = sorted({int(bundle.day_idx[int(test_rows[pos])]) for pos in cand_pos.tolist()})
+        for di_c in cand_days:
+            rows_d = np.flatnonzero(bundle.day_idx == di_c)
+            if len(rows_d) == 0:
+                continue
+            vals_d = np.asarray(prior_t3m_row[rows_d], dtype=np.float64)
+            pools_d = row_pool_arr[rows_d] if row_pool_arr is not None else np.full(len(rows_d), "NON_INDEX_LIQUID", dtype=object)
+            for p_u in np.unique(pools_d):
+                p_str = str(p_u)
+                pv = vals_d[(pools_d == p_u) & np.isfinite(vals_d) & (vals_d > 0.0)]
+                if len(pv) > 0:
+                    pool_med_t3m_map[(di_c, p_str)] = float(np.median(pv))
+
     signals: list[CandidateSignal] = []
     marg_caps: list[float] = []
     q_eval = 0
     n_entry_lck = 0
     n_base_inv = 0
     n_wake_blk = 0
+    n_def_blk = 0
     n_haz_blk = 0
     n_f5_lck = 0
     n_haz_esc = 0
     n_hyst_exit = 0
+    n_bellman_esc = 0
+    n_def_wake_esc = 0
     n_cut_exit = 0
     n_stop_blk_lck = 0
     q_not_sum = 0.0
     q_gt100 = 0
     codes_vocab = bundle.codes_vocab
     f5_cache: dict[tuple[int, int, str], tuple[str, int, float]] = {}
+    pre_d10_arr = (
+        bundle.pre_d10_ask_rmb if side == "buy" else bundle.pre_d10_bid_rmb
+    )
+    maker_curve_cache: dict[tuple[str, str], tuple[np.ndarray, np.ndarray] | None] = {}
+    flow_arr = getattr(bundle, "snap_flow_signed_15s", None)
 
     for pos in cand_pos.tolist():
         ri = int(test_rows[pos])
         if base_valid_mask is not None and not bool(base_valid_mask[ri]):
             n_base_inv += 1
             continue
-        is_grid = int(bundle.trigger_kind[ri]) == 0
+        tk_ri = int(bundle.trigger_kind[ri])
+        if is_defensive_only_wakeup(tk_ri):
+            n_def_blk += 1
+            continue
+        is_grid = tk_ri == 0
         if (not is_grid) and allow_wake_mask is not None and not bool(allow_wake_mask[ri]):
             n_wake_blk += 1
             continue
@@ -1097,8 +1170,8 @@ def _build_signals_from_predictions(
         pool_s = str(row_pool_arr[ri]) if row_pool_arr is not None else "NON_INDEX_LIQUID"
         native_pool = "other" if pool_s == "NON_INDEX_LIQUID" else pool_s.lower()
         h_name = avail_hs[int(best_k[pos])]
-        src_k = "session" if (market == "XSHG" and h_name == "session_end") else h_name
-        if src_k not in bundle.exit_data_by_horizon:
+        src_k = _resolve_bundle_exit_key(market, h_name, bundle.exit_data_by_horizon)
+        if src_k is None:
             continue
         hd = bundle.exit_data_by_horizon[src_k]
         t_dec = int(bundle.decision_at_ns[ri])
@@ -1117,10 +1190,27 @@ def _build_signals_from_predictions(
             adv_3m = float(prior_t3m_row[ri])
         else:
             adv_3m = max(1.0, float(bundle.turnover_3m_rmb[ri])) if math.isfinite(float(bundle.turnover_3m_rmb[ri])) else 1_000_000.0
-        if prior_depth_row is not None and math.isfinite(float(prior_depth_row[ri])) and float(prior_depth_row[ri]) > 0.0:
-            d10_proxy = float(prior_depth_row[ri])
+
+        # P0-1：彻底移除 400k / 7 万元隐形死上限（Snap v3 pre_d10 -> book.json 放缩代理 -> 无封顶先验）
+        snap_d10_v = (
+            float(pre_d10_arr[ri])
+            if (pre_d10_arr is not None and math.isfinite(float(pre_d10_arr[ri])))
+            else 0.0
+        )
+        if snap_d10_v > 0.0:
+            d10_proxy = snap_d10_v
+        elif book_model is not None:
+            grp_d10 = book_model.lookup_group_d10_depth_proxy_rmb(
+                market=market, board=board, native_pool=native_pool,
+                clock_ns=t_dec, side=side, slice_name=pool_s,
+            )
+            pool_med_t3m = pool_med_t3m_map.get((di, pool_s), adv_3m)
+            scale_adv = min(20.0, max(0.05, adv_3m / max(pool_med_t3m, 1.0)))
+            d10_proxy = float(max(20_000.0, grp_d10 * scale_adv))
+        elif prior_depth_row is not None and math.isfinite(float(prior_depth_row[ri])) and float(prior_depth_row[ri]) > 0.0:
+            d10_proxy = float(max(20_000.0, float(prior_depth_row[ri])))
         else:
-            d10_proxy = float(min(400_000.0, max(20_000.0, 0.5 * adv_3m)))
+            d10_proxy = float(max(20_000.0, 0.5 * adv_3m))
 
         haz_p = float(pred_haz_by_h.get(h_name, np.zeros(len(test_rows)))[pos])
         if not math.isfinite(haz_p):
@@ -1129,7 +1219,25 @@ def _build_signals_from_predictions(
             n_haz_blk += 1
             continue
 
-        # 提取真实 BookSliceImpactModel 冲击曲线用于 q* 求解
+        # P0-1：分层 phi（v2 <board>__<flow_regime>__<tercile> -> fallback -> default）
+        if exec_cost_phi_table is not None:
+            fl_v = float(flow_arr[ri]) if (flow_arr is not None and math.isfinite(float(flow_arr[ri]))) else 0.0
+            flow_reg = classify_flow_regime(side, fl_v)
+            eff_phi = exec_cost_phi_table.lookup_phi(
+                board, flow_reg, signal_strength_abs=abs(float(gross_lcb))
+            )
+            close_side_k = "sell" if side == "buy" else "buy"
+            mk_key = (board, close_side_k)
+            if mk_key not in maker_curve_cache:
+                maker_curve_cache[mk_key] = exec_cost_phi_table.lookup_maker_exit_curve(
+                    market, board, close_side_k
+                )
+            maker_curve = maker_curve_cache[mk_key]
+        else:
+            eff_phi = max(0.05, min(1.0, float(phi_val)))
+            maker_curve = None
+
+        # 提取真实 BookSliceImpactModel 50k..1,000,000 RMB 扫单曲线用于 q* 求解与分段平仓定价
         ent_curve = extract_book_impact_curve(
             book_model, market=market, board=board, native_pool=native_pool,
             clock_ns=t_dec, side=side, ref_price=ref_px, slice_name=pool_s,
@@ -1139,6 +1247,29 @@ def _build_signals_from_predictions(
             clock_ns=t_exit, side=("sell" if side == "buy" else "buy"), ref_price=ref_px, slice_name=pool_s,
         )
         sp_bp = float(bundle.spread_bp[ri]) if math.isfinite(float(bundle.spread_bp[ri])) else 10.0
+
+        en_b = float(bundle.entry_next_snap_bid1[ri])
+        en_a = float(bundle.entry_next_snap_ask1[ri])
+        has_real_next_snap = math.isfinite(en_b) and math.isfinite(en_a) and en_b > 0.0 and en_a > 0.0
+        if market == "XSHG" and not has_real_next_snap:
+            in_px_base, xshg_diag = compute_xshg_conservative_entry_px(
+                board=board, side=side, pre_bid1=pb, pre_ask1=pa_q,
+                entry_1m_vwap=float(bundle.entry_1m_vwap[ri]),
+                limit_down_px=ld_px, limit_up_px=lu_px, r7_by_market_board=r7_by_market_board,
+            )
+            entry_base_px = float(in_px_base)
+            xshg_base_fric_bp = float(xshg_diag["total_extra_friction_bp"])
+        else:
+            if not has_real_next_snap:
+                continue
+            entry_base_px = float(en_a if side == "buy" else en_b)
+            xshg_base_fric_bp = 0.0
+
+        ex_px_base = float(hd["bid1"][ri] if side == "buy" else hd["ask1"][ri])
+        if not (math.isfinite(ex_px_base) and ex_px_base > 0.0):
+            continue
+
+        h_min = float(_HORIZON_TO_MINUTES.get(h_name, 15.0))
         q_res = solve_optimal_order_shares_q_star(
             board=board,
             side=side,
@@ -1146,71 +1277,105 @@ def _build_signals_from_predictions(
             limit_down_px=ld_px,
             limit_up_px=lu_px,
             gross_edge_lcb_bp=gross_lcb,
-            horizon_minutes=_HORIZON_TO_MINUTES.get(h_name, 15.0),
+            horizon_minutes=h_min,
             lambda_t_bp_per_min=0.0,
             d10_opp_rmb=d10_proxy,
             prior_20d_3m_turnover_med_rmb=adv_3m,
-            phi=phi_val,
+            phi=eff_phi,
             free_cash_rmb=5_000_000.0,
             base_half_spread_bp=max(0.5, 0.5 * sp_bp),
             book_entry_curve=ent_curve,
             book_exit_curve=ex_curve,
+            maker_exit_curve=maker_curve,
+            max_entry_notional_rmb=MAX_ENTRY_SWEEP_NOTIONAL_RMB,
+            calibrated_maker_cap_rmb=cal_maker_cap,
             edge_is_base_spread_net=True,
+            entry_base_px=entry_base_px,
+            clip_exec_prices_to_limits=True,
         )
         q_eval += 1
         if q_res.q_star <= 0:
             continue
         marg_caps.append(float(q_res.marginal_t0_capacity_bp_per_rmb))
 
-        # O2 / B2：严格不含 FEE_BP 的入场成交价，按 q*/phi 缩放超额扫盘冲击（与 Pi_rmb(q) 目标严格一致）
-        q_notional = float(q_res.planned_notional_rmb)
-        eff_phi = max(0.05, min(1.0, float(phi_val)))
-        if market == "XSHG":
-            in_px_base, xshg_diag = compute_xshg_conservative_entry_px(
-                board=board, side=side, pre_bid1=pb, pre_ask1=pa_q,
-                entry_1m_vwap=float(bundle.entry_1m_vwap[ri]),
-                limit_down_px=ld_px, limit_up_px=lu_px, r7_by_market_board=r7_by_market_board,
-            )
-            sh_extra_bp = max(
-                0.0,
-                _extra_book_impact_bp(ent_curve, q_notional / eff_phi)
-                - _extra_book_impact_bp(ent_curve, 30_000.0),
-            )
-            in_px = (in_px_base * (1.0 + sh_extra_bp * 1e-4)) if side == "buy" else (in_px_base * (1.0 - sh_extra_bp * 1e-4))
-            in_px = float(min(lu_px, max(ld_px, in_px)))
-            entry_actual_extra_bp = float(xshg_diag["total_extra_friction_bp"]) + sh_extra_bp
-        else:
-            en_b = float(bundle.entry_next_snap_bid1[ri])
-            en_a = float(bundle.entry_next_snap_ask1[ri])
-            ex_s = float(bundle.entry_buy_sweep_extra_bp[ri] if side == "buy" else bundle.entry_sell_sweep_extra_bp[ri])
-            if not (math.isfinite(en_b) and math.isfinite(en_a) and en_b > 0.0 and en_a > 0.0):
-                continue
-            ex_s = max(0.0, ex_s) if math.isfinite(ex_s) else 0.0
-            scale_q = _compute_xshe_q_sweep_scale(ent_curve, q_notional, eff_phi)
-            ex_s_scaled = ex_s * scale_q
-            in_px = (en_a * (1.0 + ex_s_scaled * 1e-4)) if side == "buy" else (en_b * (1.0 - ex_s_scaled * 1e-4))
-            in_px = float(min(lu_px, max(ld_px, in_px)))
-            entry_actual_extra_bp = ex_s_scaled
-
-        # O2 / B2：双市计划平仓价在顶档 bid1/ask1 基础上扣除 q* 平仓超额冲击（不含 FEE_BP，对 q 严格凹）
-        ex_px_base = float(hd["bid1"][ri] if side == "buy" else hd["ask1"][ri])
-        if not (math.isfinite(ex_px_base) and ex_px_base > 0.0):
-            continue
-        exit_impact_extra_bp = max(0.0, float(q_res.exit_impact_ucb_rmb) / max(q_notional, 1e-6) * 1e4)
-        ex_px = (
-            ex_px_base * (1.0 - exit_impact_extra_bp * 1e-4)
-            if side == "buy"
-            else ex_px_base * (1.0 + exit_impact_extra_bp * 1e-4)
+        # P0-2：唯一共享成交/目标计价函数，保证入场/分段平仓价格与优化目标严格同尺
+        sizing_spec = W4ConcaveSizingSpec(
+            board=board,
+            side=side,
+            ref_price=ref_px,
+            limit_down_px=ld_px,
+            limit_up_px=lu_px,
+            gross_edge_lcb_bp=gross_lcb,
+            horizon_minutes=h_min,
+            d10_opp_rmb=d10_proxy,
+            prior_20d_3m_turnover_med_rmb=adv_3m,
+            phi=eff_phi,
+            base_half_spread_bp=max(0.5, 0.5 * sp_bp),
+            calibrated_maker_cap_rmb=cal_maker_cap,
+            max_entry_notional_rmb=MAX_ENTRY_SWEEP_NOTIONAL_RMB,
+            edge_is_base_spread_net=True,
+            entry_base_px=entry_base_px,
+            realized_exit_base_px=ex_px_base,
+            book_entry_curve_xs=(tuple(float(x) for x in ent_curve[0]) if ent_curve is not None else None),
+            book_entry_curve_ys=(tuple(float(y) for y in ent_curve[1]) if ent_curve is not None else None),
+            book_exit_curve_xs=(tuple(float(x) for x in ex_curve[0]) if ex_curve is not None else None),
+            book_exit_curve_ys=(tuple(float(y) for y in ex_curve[1]) if ex_curve is not None else None),
+            maker_exit_curve_xs=(tuple(float(x) for x in maker_curve[0]) if maker_curve is not None else None),
+            maker_exit_curve_ys=(tuple(float(y) for y in maker_curve[1]) if maker_curve is not None else None),
+            lambda_t_bp_per_min=0.0,
+            clip_exec_prices_to_limits=True,
         )
-        ex_px = max(0.01, float(min(lu_px, max(ld_px, ex_px))))
+        q_ev = evaluate_q_execution_and_objective(
+            spec=sizing_spec, qty=q_res.q_star, exit_base_px=ex_px_base,
+        )
+        q_notional = float(q_ev.notional_rmb)
+        in_px = float(q_ev.entry_exec_px)
+        ex_px = max(0.01, float(q_ev.exit_exec_px))
+        entry_q_imp_bp = max(0.0, float(q_ev.entry_impact_rmb) / max(q_notional, 1e-6) * 1e4)
+        exit_impact_extra_bp = max(0.0, float(q_ev.exit_impact_rmb) / max(q_notional, 1e-6) * 1e4)
+        entry_actual_extra_bp = xshg_base_fric_bp + entry_q_imp_bp
         is_f5 = bool(hd["sell_locked"][ri]) if side == "buy" else bool(hd["buy_locked"][ri])
         early_stopped = False
 
-        # AC2：按同日同股 (day_idx, code_id) 真实因果 Grid18/ConfirmedWakeup 轨迹执行最优停时 / 剩余期限 p_hazard 逃生 / 14:56:57 截断
+        # P0-3：同日同股因果轨迹（含 Snap v3 防守型 3s 风险唤醒帧）统一人民币 Bellman 逃生方程
         if traj_index_by_dc is not None:
             traj_rows = traj_index_by_dc.get((di, ci))
             if traj_rows:
                 consec_neg = 0
+                c_maker_est_bp = 0.5 * sp_bp + exit_impact_extra_bp
+                # 统一用同一共享计价函数算当下 100% 主动扫单成本，避免 ex_curve=None 时 c_sweep < c_maker 倒挂
+                sweep_spec = W4ConcaveSizingSpec(
+                    board=sizing_spec.board,
+                    side=sizing_spec.side,
+                    ref_price=sizing_spec.ref_price,
+                    limit_down_px=sizing_spec.limit_down_px,
+                    limit_up_px=sizing_spec.limit_up_px,
+                    gross_edge_lcb_bp=sizing_spec.gross_edge_lcb_bp,
+                    horizon_minutes=sizing_spec.horizon_minutes,
+                    d10_opp_rmb=sizing_spec.d10_opp_rmb,
+                    prior_20d_3m_turnover_med_rmb=sizing_spec.prior_20d_3m_turnover_med_rmb,
+                    phi=sizing_spec.phi,
+                    base_half_spread_bp=sizing_spec.base_half_spread_bp,
+                    calibrated_maker_cap_rmb=0.0,
+                    max_entry_notional_rmb=sizing_spec.max_entry_notional_rmb,
+                    edge_is_base_spread_net=sizing_spec.edge_is_base_spread_net,
+                    entry_base_px=sizing_spec.entry_base_px,
+                    realized_exit_base_px=sizing_spec.realized_exit_base_px,
+                    book_entry_curve_xs=sizing_spec.book_entry_curve_xs,
+                    book_entry_curve_ys=sizing_spec.book_entry_curve_ys,
+                    book_exit_curve_xs=sizing_spec.book_exit_curve_xs,
+                    book_exit_curve_ys=sizing_spec.book_exit_curve_ys,
+                    maker_exit_curve_xs=None,
+                    maker_exit_curve_ys=None,
+                    lambda_t_bp_per_min=sizing_spec.lambda_t_bp_per_min,
+                    clip_exec_prices_to_limits=True,
+                )
+                sweep_extra_bp = max(
+                    0.0,
+                    float(evaluate_q_execution_and_objective(spec=sweep_spec, qty=q_res.q_star).exit_impact_rmb)
+                    / max(q_notional, 1e-6)
+                    * 1e4,
+                )
                 for sub_ri, sub_t_ns, sub_reg, sub_cont_map, sub_haz_info in traj_rows:
                     if sub_t_ns <= t_dec:
                         continue
@@ -1220,54 +1385,113 @@ def _build_signals_from_predictions(
                         break
                     if isinstance(sub_haz_info, Mapping):
                         rem_hold_min = _remaining_trading_minutes_to_cutoff(sub_t_ns, t_exit)
-                        elig_haz = [
-                            float(hv)
+                        elig_haz = {
+                            hh: float(hv)
                             for hh, hv in sub_haz_info.items()
                             if math.isfinite(float(hv))
                             and (
                                 (hh == "session_end" and h_name == "session_end")
                                 or (hh != "session_end" and _HORIZON_TO_MINUTES.get(hh, 1e9) <= rem_hold_min + 1e-9)
                             )
-                        ]
-                        sub_haz_max = max(elig_haz) if elig_haz else 0.0
+                        }
+                        p_lock_arg: Mapping[str, float] | float = elig_haz if elig_haz else 0.0
                     else:
-                        sub_haz_max = float(sub_haz_info)
-                    sig_dv_bp = max(1.0, float(bundle.spread_bp[sub_ri]) * 0.5) if math.isfinite(float(bundle.spread_bp[sub_ri])) else 5.0
-                    dec_res = evaluate_continuation_decision(
+                        p_lock_arg = float(sub_haz_info)
+                    sub_pb = float(bundle.pre_bid1[sub_ri])
+                    sub_pa = float(bundle.pre_ask1[sub_ri])
+                    sub_mark_px = (
+                        0.5 * (sub_pb + sub_pa)
+                        if (math.isfinite(sub_pb) and math.isfinite(sub_pa) and sub_pb > 0.0 and sub_pa > 0.0)
+                        else ref_px
+                    )
+                    sub_sp_bp = float(bundle.spread_bp[sub_ri]) if math.isfinite(float(bundle.spread_bp[sub_ri])) else sp_bp
+                    c_sweep_now_bp = max(c_maker_est_bp, 0.5 * sub_sp_bp + sweep_extra_bp)
+                    dec_res = evaluate_bellman_continuation_rmb(
                         now_ns=sub_t_ns,
                         clock_source=sub_reg,
+                        qty=q_res.q_star,
+                        mark_price=sub_mark_px,
+                        board=board,
                         mu_mid_lcb_by_horizon_bp=sub_cont_map,
-                        sigma_delta_v_bp=sig_dv_bp,
-                        p_hazard_adverse=sub_haz_max,
+                        p_lock_by_horizon=p_lock_arg,
+                        c_sweep_now_bp=c_sweep_now_bp,
+                        c_maker_by_horizon_bp=c_maker_est_bp,
+                        expected_f5_tail_loss_bp=default_expected_f5_tail_loss_bp(board, cfg),
+                        lambda_t_bp_per_min=0.0,
                         consecutive_neg_checks=consec_neg,
                         cfg=cfg,
                     )
                     consec_neg = int(dec_res["new_consecutive_neg_checks"])
                     if dec_res["action"] == "exit":
-                        # 提前平仓前核验 t_sub 反方向是否封板
                         sub_sf = int(bundle.state_flags[sub_ri])
                         close_side = "sell" if side == "buy" else "buy"
                         if _is_entry_locked_flag(sub_sf, market, close_side):
                             n_stop_blk_lck += 1
                             continue
-                        sub_px = _causal_sweep_exit_px(
-                            market=market, side=side, board=board, bundle=bundle,
-                            row_idx=sub_ri, ld_px=ld_px, lu_px=lu_px, r7_by_market_board=r7_by_market_board,
-                            q_notional_rmb=q_notional, phi_val=eff_phi, exit_book_curve=ex_curve,
+                        sub_en_b = float(bundle.entry_next_snap_bid1[sub_ri])
+                        sub_en_a = float(bundle.entry_next_snap_ask1[sub_ri])
+                        sub_has_next = (
+                            math.isfinite(sub_en_b) and math.isfinite(sub_en_a)
+                            and sub_en_b > 0.0 and sub_en_a > 0.0
                         )
-                        if sub_px is None:
+                        if market == "XSHG" and not sub_has_next:
+                            if not (math.isfinite(sub_pb) and math.isfinite(sub_pa) and sub_pb > 0.0 and sub_pa > 0.0):
+                                continue
+                            sub_px_base, _ = compute_xshg_conservative_entry_px(
+                                board=board, side=close_side, pre_bid1=sub_pb, pre_ask1=sub_pa,
+                                entry_1m_vwap=float(bundle.entry_1m_vwap[sub_ri]),
+                                limit_down_px=ld_px, limit_up_px=lu_px, r7_by_market_board=r7_by_market_board,
+                            )
+                        elif sub_has_next:
+                            sub_px_base = float(sub_en_b if close_side == "sell" else sub_en_a)
+                        else:
                             continue
+                        # 急逃生按 100% 主动扫单 UCB 定价并同步更新 sizing_spec 以保共享函数精确一致
+                        sizing_spec = W4ConcaveSizingSpec(
+                            board=sizing_spec.board,
+                            side=sizing_spec.side,
+                            ref_price=sizing_spec.ref_price,
+                            limit_down_px=sizing_spec.limit_down_px,
+                            limit_up_px=sizing_spec.limit_up_px,
+                            gross_edge_lcb_bp=sizing_spec.gross_edge_lcb_bp,
+                            horizon_minutes=sizing_spec.horizon_minutes,
+                            d10_opp_rmb=sizing_spec.d10_opp_rmb,
+                            prior_20d_3m_turnover_med_rmb=sizing_spec.prior_20d_3m_turnover_med_rmb,
+                            phi=sizing_spec.phi,
+                            base_half_spread_bp=sizing_spec.base_half_spread_bp,
+                            calibrated_maker_cap_rmb=0.0,
+                            max_entry_notional_rmb=sizing_spec.max_entry_notional_rmb,
+                            edge_is_base_spread_net=sizing_spec.edge_is_base_spread_net,
+                            entry_base_px=sizing_spec.entry_base_px,
+                            realized_exit_base_px=float(sub_px_base),
+                            book_entry_curve_xs=sizing_spec.book_entry_curve_xs,
+                            book_entry_curve_ys=sizing_spec.book_entry_curve_ys,
+                            book_exit_curve_xs=sizing_spec.book_exit_curve_xs,
+                            book_exit_curve_ys=sizing_spec.book_exit_curve_ys,
+                            maker_exit_curve_xs=None,
+                            maker_exit_curve_ys=None,
+                            lambda_t_bp_per_min=sizing_spec.lambda_t_bp_per_min,
+                            clip_exec_prices_to_limits=True,
+                        )
+                        q_ev_stop = evaluate_q_execution_and_objective(
+                            spec=sizing_spec, qty=q_res.q_star, exit_base_px=float(sub_px_base),
+                        )
                         t_exit = int(sub_t_ns)
-                        ex_px = float(sub_px)
+                        ex_px = max(0.01, float(q_ev_stop.exit_exec_px))
+                        exit_impact_extra_bp = max(0.0, float(q_ev_stop.exit_impact_rmb) / max(q_notional, 1e-6) * 1e4)
                         is_f5 = False
                         early_stopped = True
                         rsn = str(dec_res["reason"])
-                        if rsn == "hazard_escape":
-                            n_haz_esc += 1
-                        elif rsn == "hysteresis_stopping_exit":
-                            n_hyst_exit += 1
-                        elif rsn == "close_cutoff_145657":
+                        if rsn == "close_cutoff_145657":
                             n_cut_exit += 1
+                        else:
+                            n_bellman_esc += 1
+                            if sub_reg == "defensive_wakeup":
+                                n_def_wake_esc += 1
+                            if bool(dec_res.get("is_hazard_dominated", False)):
+                                n_haz_esc += 1
+                            else:
+                                n_hyst_exit += 1
                         break
         if (not early_stopped) and t_exit > cfg.close_cutoff_ns:
             t_exit = int(cfg.close_cutoff_ns)
@@ -1293,7 +1517,7 @@ def _build_signals_from_predictions(
                 f5_cache[ck] = f5_hit
             f5_d, f5_clk, f5_px = f5_hit
 
-        planned_rmb = min(100_000.0, float(q_res.planned_notional_rmb))
+        planned_rmb = min(MAX_ENTRY_SWEEP_NOTIONAL_RMB, float(q_res.planned_notional_rmb))
         q_not_sum += planned_rmb
         if ref_px > 100.0:
             q_gt100 += 1
@@ -1313,9 +1537,8 @@ def _build_signals_from_predictions(
             md_lcb_val = float(md_h["lcb"][pos])
             md_ucb_val = float(md_h["ucb"][pos])
 
-        entry_q_imp_bp = max(0.0, float(q_res.entry_impact_rmb) / max(q_notional, 1e-6) * 1e4)
         cost_est_bp = max(0.0, sp_bp) + entry_actual_extra_bp + exit_impact_extra_bp + FEE_BP
-        cost_ucb_bp = max(0.0, sp_bp) + max(entry_actual_extra_bp, entry_q_imp_bp) + exit_impact_extra_bp + FEE_BP
+        cost_ucb_bp = cost_est_bp
 
         signals.append(
             CandidateSignal(
@@ -1356,6 +1579,7 @@ def _build_signals_from_predictions(
                 f5_settle_clock_ns=f5_clk,
                 f5_settle_px=f5_px,
                 marginal_t0_capacity_bp_per_rmb=float(q_res.marginal_t0_capacity_bp_per_rmb),
+                w4_sizing_spec=sizing_spec,
             )
         )
     return signals, {
@@ -1365,10 +1589,13 @@ def _build_signals_from_predictions(
         "entry_locked_skipped": int(n_entry_lck),
         "base_invalid_skipped": int(n_base_inv),
         "wakeup_unconfirmed_skipped": int(n_wake_blk),
+        "defensive_only_entry_blocked": int(n_def_blk),
         "hazard_entry_blocked": int(n_haz_blk),
         "f5_locked_signals": int(n_f5_lck),
         "hazard_escape_count": int(n_haz_esc),
         "hysteresis_stopping_exit_count": int(n_hyst_exit),
+        "bellman_escape_count": int(n_bellman_esc),
+        "defensive_wakeup_escape_count": int(n_def_wake_esc),
         "close_cutoff_145657_count": int(n_cut_exit),
         "stopping_blocked_by_limit_lock": int(n_stop_blk_lck),
         "q_star_notional_sum": float(q_not_sum),
@@ -1447,6 +1674,7 @@ def _replay_pure_spot_ledger(
         strict_audit_each_day=True,
         enable_w4_rmb_replacement=enable_w4_rmb_replacement,
         w4_switch_hysteresis_rmb=switch_hysteresis_rmb,
+        enable_w4_waterfilling_q_star=bool(enable_w4_rmb_replacement),
     )
     s = res["summary"]
     daily_bp = [float(r["day_pure_t0_net_bp"]) for r in res["daily_records"]]
@@ -1838,6 +2066,7 @@ def _build_trajectory_index_for_side(
     day_arr = bundle.day_idx
     cid_arr = bundle.code_id
     dec_arr = bundle.decision_at_ns
+    tk_arr = bundle.trigger_kind
     nc = int(n_codes) if n_codes is not None else len(bundle.codes_vocab)
     for tr in task_results_side:
         idx_te = tr["idx_test"]
@@ -1861,9 +2090,11 @@ def _build_trajectory_index_for_side(
         sub_day = day_arr[sub_ri_arr].tolist()
         sub_cid = cid_arr[sub_ri_arr].tolist()
         sub_dec = dec_arr[sub_ri_arr].tolist()
+        sub_tk = tk_arr[sub_ri_arr].tolist()
         sub_ri_l = sub_ri_arr.tolist()
         for i_k in range(len(sub_ri_l)):
             key = (int(sub_day[i_k]), int(sub_cid[i_k]))
+            row_reg = "defensive_wakeup" if is_defensive_only_wakeup(int(sub_tk[i_k])) else reg
             mu_d = {
                 h: v
                 for h in cont_hs
@@ -1874,7 +2105,7 @@ def _build_trajectory_index_for_side(
                 for h in haz_hs
                 if math.isfinite(hv := haz_lists[h][i_k])
             }
-            traj.setdefault(key, []).append((int(sub_ri_l[i_k]), int(sub_dec[i_k]), reg, mu_d, haz_d))
+            traj.setdefault(key, []).append((int(sub_ri_l[i_k]), int(sub_dec[i_k]), row_reg, mu_d, haz_d))
     for v_list in traj.values():
         v_list.sort(key=lambda t: (t[1], t[0]))
     return traj
@@ -1896,6 +2127,7 @@ def _run_market_wave4_engine(
     ensemble_specs: Sequence[tuple[int, int, int]],
     stopping_cfg: StoppingAndReplacementConfig,
     phi_val: float,
+    exec_cost_phi_table: StratifiedExecCostAndPhiTable | None = None,
     intraday_1m_series: Mapping[str, Any] | None = None,
     max_core_rows: int = 100_000,
     max_val_rows: int = 50_000,
@@ -1945,16 +2177,22 @@ def _run_market_wave4_engine(
     cutoff_ret_buy = np.where(ok_mid, np.clip((ld_arr.astype(np.float64) / safe_mid - 1.0) * 1e4, -2500.0, 0.0), -250.0).astype(np.float32)
     cutoff_ret_sell = np.where(ok_mid, np.clip((1.0 - lu_arr.astype(np.float64) / safe_mid) * 1e4, -2500.0, 0.0), -250.0).astype(np.float32)
 
-    # O1.2：跨期限共享单份紧凑 F5 结算数组 (int32/float32)，大幅削减常驻内存
+    # O1.2 / P0-4：跨期限共享单份紧凑 F5 结算数组 (int32/float32)，对称 6 档并兼容旧 XSHG Snap v1
     load_hs = _XSHE_LOAD_HORIZONS if mkt == "XSHE" else _XSHG_LOAD_HORIZONS
     avail_model_hs = [
         h for h in WAVE4_HORIZONS
-        if h != "1m"
-        and not (mkt == "XSHG" and h in ("3m", "5m"))
-        and (("session" if (mkt == "XSHG" and h == "session_end") else h) in bundle.exit_data_by_horizon)
+        if _resolve_bundle_exit_key(mkt, h, bundle.exit_data_by_horizon) is not None
     ]
-    long_h_key = "60m" if "60m" in bundle.exit_data_by_horizon else load_hs[-1]
-    long_w4_h = "session_end" if long_h_key == "session" else long_h_key
+    long_h_key = (
+        "60m"
+        if "60m" in bundle.exit_data_by_horizon
+        else (
+            _resolve_bundle_exit_key(mkt, avail_model_hs[-1], bundle.exit_data_by_horizon)
+            if avail_model_hs
+            else load_hs[-1]
+        )
+    )
+    long_w4_h = "session_end" if long_h_key == "session" else str(long_h_key)
     row_s_di_buy, row_ret_buy = _compute_compact_f5_settlement_arrays(
         market=mkt, bundle=bundle, side="buy", avail_hs=avail_model_hs,
         pre_mid_arr=pre_mid_arr, lim_up_m=lim_up_m, lim_dn_m=lim_dn_m,
@@ -1974,7 +2212,8 @@ def _run_market_wave4_engine(
     prior_t3m_mat = _compute_causal_prior_20d_3m_turnover(bundle.dates, bundle.daily_turnover_3m, codes_vocab)
     prior_t3m_row = prior_t3m_mat[bundle.day_idx, bundle.code_id].astype(np.float32, copy=False)
     prior_depth_mat = _compute_causal_prior_depth_proxy(
-        bundle.dates, bundle.daily_depth_proxy_rmb, bundle.daily_turnover_3m, codes_vocab
+        bundle.dates, bundle.daily_depth_proxy_rmb, bundle.daily_turnover_3m, codes_vocab,
+        cap_at_400k=False,
     )
     prior_depth_row = prior_depth_mat[bundle.day_idx, bundle.code_id].astype(np.float32, copy=False)
     del prior_t3m_mat, prior_depth_mat
@@ -2005,7 +2244,7 @@ def _run_market_wave4_engine(
     del ld_fallback, lu_fallback, safe_mid, pre_mid_arr, is_20_arr, beta_raw_all
     # 因果 +5s 大盘特征：仅在唯一 (day_idx, decision_at_ns, bm_int) 市场 bar 上计算再广播回全量行
     if intraday_1m_series and avail_model_hs and n_rows > 0:
-        src0 = "session" if (mkt == "XSHG" and avail_model_hs[0] == "session_end") else avail_model_hs[0]
+        src0 = _resolve_bundle_exit_key(mkt, avail_model_hs[0], bundle.exit_data_by_horizon) or avail_model_hs[0]
         bar_key_all = day_arr * 1_000_000_000_000_000 + dec_arr_all * 4 + bm_int_arr.astype(np.int64, copy=False)
         _, uniq_idx, uniq_inv = np.unique(bar_key_all, return_index=True, return_inverse=True)
         mkt_X_u, mkt_av_u, _ = _compute_futures_features_and_targets(
@@ -2046,12 +2285,13 @@ def _run_market_wave4_engine(
     )
     del esb_w, ess_w
 
+    def_only_mask = np.asarray(is_defensive_only_wakeup(bundle.trigger_kind), dtype=bool)
     dates_tuple = tuple(str(d) for d in bundle.dates)
     d_to_i = {d: i for i, d in enumerate(bundle.dates)}
     h_src_common = {
         h: (
             "unavailable"
-            if (h == "1m" or (mkt == "XSHG" and h in ("3m", "5m")) or (("session" if (mkt == "XSHG" and h == "session_end") else h) not in bundle.exit_data_by_horizon))
+            if _resolve_bundle_exit_key(mkt, h, bundle.exit_data_by_horizon) is None
             else "r_clock_l10"
         )
         for h in WAVE4_HORIZONS
@@ -2069,17 +2309,23 @@ def _run_market_wave4_engine(
         val_start = max(2, int(b_test * 0.75))
         purge_d = 1
         for reg in ("grid18", "confirmed_wakeup"):
-            reg_mask = (bundle.trigger_kind == 0) if reg == "grid18" else ((bundle.trigger_kind != 0) & confirmed_mask)
+            if reg == "grid18":
+                reg_mask_train = bundle.trigger_kind == 0
+                reg_mask_test = bundle.trigger_kind == 0
+            else:
+                # P0-3：仅防守唤醒严禁混入进攻入场训练样本，但全量进入测试轨迹驱动 Bellman 逃生
+                reg_mask_train = (bundle.trigger_kind != 0) & confirmed_mask & (~def_only_mask)
+                reg_mask_test = (bundle.trigger_kind != 0) & (confirmed_mask | (base_valid & def_only_mask))
             idx_core = _subsample_indices(
-                np.flatnonzero(base_valid & reg_mask & (day_arr < max(1, val_start - purge_d))), max_core_rows
+                np.flatnonzero(base_valid & reg_mask_train & (day_arr < max(1, val_start - purge_d))), max_core_rows
             ).astype(np.int32, copy=False)
             idx_val = _subsample_indices(
-                np.flatnonzero(base_valid & reg_mask & (day_arr >= val_start) & (day_arr < max(val_start + 1, b_test - purge_d))),
+                np.flatnonzero(base_valid & reg_mask_train & (day_arr >= val_start) & (day_arr < max(val_start + 1, b_test - purge_d))),
                 max_val_rows,
             ).astype(np.int32, copy=False)
             # G3：严禁对 idx_test 降采样（max_test_rows 默认 None -> 100% 全量评估）
             idx_test = _subsample_indices(
-                np.flatnonzero(reg_mask & (day_arr >= b_test) & (day_arr < f_end)),
+                np.flatnonzero(reg_mask_test & (day_arr >= b_test) & (day_arr < f_end)),
                 max_test_rows,
             ).astype(np.int32, copy=False)
             mkt_train_rows += len(idx_core)
@@ -2146,7 +2392,9 @@ def _run_market_wave4_engine(
         "row_ret_sell": row_ret_sell,
     }
     for h_k in avail_model_hs:
-        src_k = "session" if (mkt == "XSHG" and h_k == "session_end") else h_k
+        src_k = _resolve_bundle_exit_key(mkt, h_k, bundle.exit_data_by_horizon)
+        if src_k is None:
+            continue
         hd_k = bundle.exit_data_by_horizon[src_k]
         aux_arrays[f"ex_{h_k}_bid1"] = np.asarray(hd_k["bid1"], dtype=np.float32)
         aux_arrays[f"ex_{h_k}_ask1"] = np.asarray(hd_k["ask1"], dtype=np.float32)
@@ -2336,10 +2584,13 @@ def _run_market_wave4_engine(
         "entry_locked_skipped": 0,
         "base_invalid_skipped": 0,
         "wakeup_unconfirmed_skipped": 0,
+        "defensive_only_entry_blocked": 0,
         "hazard_entry_blocked": 0,
         "f5_locked_signals": 0,
         "hazard_escape_count": 0,
         "hysteresis_stopping_exit_count": 0,
+        "bellman_escape_count": 0,
+        "defensive_wakeup_escape_count": 0,
         "close_cutoff_145657_count": 0,
         "stopping_blocked_by_limit_lock": 0,
         "q_star_notional_sum": 0.0,
@@ -2363,6 +2614,7 @@ def _run_market_wave4_engine(
             lim_up=lim_up_m,
             lim_dn=lim_dn_m,
             phi_val=phi_val,
+            exec_cost_phi_table=exec_cost_phi_table,
             base_valid_mask=base_valid,
             allow_wake_mask=(allow_buy_wake if sd_t == "buy" else allow_sell_wake),
             row_pool_arr=row_pool_arr,
@@ -2461,6 +2713,7 @@ def _run_real_panel_continuous_engine(
     pit_members: Mapping[str, Any] | None = None,
     book_model: BookSliceImpactModel | None = None,
     stopping_cfg: StoppingAndReplacementConfig | None = None,
+    exec_cost_phi_table: StratifiedExecCostAndPhiTable | None = None,
     intraday_1m_series: Mapping[str, Any] | None = None,
     max_core_rows: int = 120_000,
     max_val_rows: int = 60_000,
@@ -2525,6 +2778,7 @@ def _run_real_panel_continuous_engine(
                 spot_check_minute_align=False,
                 x_shm_pool=mkt_x_shm,
                 x_reserve_extra_cols=(extra_cols if use_shm_single else 0),
+                cap_depth_proxy_at_400k=False,
             )
             mkt_x_spec = mkt_x_shm.specs.get("X") if mkt_x_shm is not None else None
             if mkt_x_shm is not None and mkt_x_spec is not None:
@@ -2591,6 +2845,7 @@ def _run_real_panel_continuous_engine(
                 ensemble_specs=ensemble_specs,
                 stopping_cfg=eff_stop_cfg,
                 phi_val=phi_used,
+                exec_cost_phi_table=exec_cost_phi_table,
                 intraday_1m_series=intraday_1m_series,
                 max_core_rows=max_core_rows,
                 max_val_rows=max_val_rows,
@@ -2687,6 +2942,9 @@ def _run_real_panel_continuous_engine(
     ac2_stop_total: dict[str, int] = {
         "hazard_escape_count": sum(int(v["hazard_escape_count"]) for v in stop_telemetry_by_mkt.values()),
         "hysteresis_stopping_exit_count": sum(int(v["hysteresis_stopping_exit_count"]) for v in stop_telemetry_by_mkt.values()),
+        "bellman_escape_count": sum(int(v.get("bellman_escape_count", 0)) for v in stop_telemetry_by_mkt.values()),
+        "defensive_wakeup_escape_count": sum(int(v.get("defensive_wakeup_escape_count", 0)) for v in stop_telemetry_by_mkt.values()),
+        "defensive_only_entry_blocked": sum(int(v.get("defensive_only_entry_blocked", 0)) for v in stop_telemetry_by_mkt.values()),
         "close_cutoff_145657_count": sum(int(v["close_cutoff_145657_count"]) for v in stop_telemetry_by_mkt.values()),
         "stopping_blocked_by_limit_lock": sum(int(v["stopping_blocked_by_limit_lock"]) for v in stop_telemetry_by_mkt.values()),
         "hazard_entry_blocked": sum(int(v["hazard_entry_blocked"]) for v in stop_telemetry_by_mkt.values()),
@@ -2816,6 +3074,7 @@ def _eval_deadband_candidate(ctx: Mapping[str, Any], idx: int, db_f: float) -> t
         strict_audit_each_day=True,
         enable_w4_rmb_replacement=True,
         w4_switch_hysteresis_rmb=float(ctx["switch_hysteresis_rmb"]),
+        enable_w4_waterfilling_q_star=True,
     )
     sm = res["summary"]
     return idx, {
@@ -3622,9 +3881,13 @@ def _execute_step4b_joint_oof(
 
     if w3_adm is None:
         w3_adm = _load_w3_admitted_cols(inputs_dir)
+    exec_cost_phi_table = load_exec_cost_and_phi_table(
+        inputs_dir, warmup_cutoff_date=WARMUP_CUTOFF_DATE,
+    )
     if r7_mb is None:
-        tb_doc = json.loads((inputs_dir / "asymmetric_exec_cost_table_warmup117d.json").read_text(encoding="utf-8"))
-        r7_mb = tb_doc.get("r7_by_market_board", {})
+        r7_mb = exec_cost_phi_table.r7_by_market_board or json.loads(
+            (inputs_dir / "asymmetric_exec_cost_table_warmup117d.json").read_text(encoding="utf-8")
+        ).get("r7_by_market_board", {})
 
     stop_cfg_raw = curves_doc.get("locked_stopping_and_replacement_config") or ready_doc.get("locked_stopping_and_replacement_config") or {}
     locked_stop_cfg = StoppingAndReplacementConfig(
@@ -4042,6 +4305,8 @@ def _execute_step4b_joint_oof(
                 }
                 if mkt_x_spec is not None:
                     w4_run_kw["x_shm_spec"] = mkt_x_spec
+                if w4_market_runner_fn is _run_market_wave4_engine:
+                    w4_run_kw["exec_cost_phi_table"] = exec_cost_phi_table
                 m_res = w4_market_runner_fn(**w4_run_kw)
             finally:
                 if mkt_x_shm is not None:
@@ -4160,6 +4425,7 @@ def _execute_step4b_joint_oof(
         target_ticket_rmb=None, min_notional_mode="continuous_q_star",
         enable_w4_rmb_replacement=True,
         w4_switch_hysteresis_rmb=locked_stop_cfg.switch_hysteresis_rmb,
+        enable_w4_waterfilling_q_star=True,
         dynamic_hedge_min_deadband_rmb=locked_deadband,
         expected_post_xshe_trials=9, expected_post_xshg_trials=4,
         max_workers=matrix_workers,
@@ -4476,7 +4742,7 @@ def execute_wave4_stage(
     authorize_step4b_exam: bool = False,
     watch_max_hours: float | None = None,
     prefetch_workers: int = 8,
-    max_warmup_days: int = 60,
+    max_warmup_days: int | None = None,
     step4b_deps: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """统一执行入口：严格隔离阶段 A（真实面板 0 OOF / 0 SQL）与受门控 Step 4.B 终考。"""
@@ -4517,8 +4783,12 @@ def execute_wave4_stage(
         )
 
     w3_adm = _load_w3_admitted_cols(inputs_dir)
-    tb_doc = json.loads((inputs_dir / "asymmetric_exec_cost_table_warmup117d.json").read_text(encoding="utf-8"))
-    r7_mb = tb_doc.get("r7_by_market_board", {})
+    exec_cost_phi_table = load_exec_cost_and_phi_table(
+        inputs_dir, warmup_cutoff_date=WARMUP_CUTOFF_DATE,
+    )
+    r7_mb = exec_cost_phi_table.r7_by_market_board or json.loads(
+        (inputs_dir / "asymmetric_exec_cost_table_warmup117d.json").read_text(encoding="utf-8")
+    ).get("r7_by_market_board", {})
 
     book_doc = json.loads((inputs_dir / "book.json").read_text(encoding="utf-8"))
     book_slice_model = BookSliceImpactModel(book_doc)
@@ -4543,10 +4813,12 @@ def execute_wave4_stage(
             t0=t0,
         )
 
-    if stage == "phase-a-mem-point-60d":
-        n_sub = int(max_warmup_days)
+    if stage in ("phase-a-mem-point-60d", "phase-a-mem-point-90d"):
+        default_sub = 90 if stage == "phase-a-mem-point-90d" else 60
+        mem_tag = "mem90d" if stage == "phase-a-mem-point-90d" else "mem60d"
+        n_sub = int(max_warmup_days) if max_warmup_days is not None else default_sub
         if n_sub < 10 or n_sub > len(warmup_all):
-            raise ValueError(f"phase-a-mem-point-60d max_warmup_days 须在 [10, {len(warmup_all)}] 区间，实得 {n_sub}")
+            raise ValueError(f"{stage} max_warmup_days 须在 [10, {len(warmup_all)}] 区间，实得 {n_sub}")
         sub_dates = warmup_all[-n_sub:]
         manifest_p = out_dir / "wenjie_w4_merged_feature_manifest.json"
         if manifest_p.is_file():
@@ -4568,7 +4840,7 @@ def execute_wave4_stage(
             mount_s = time.monotonic() - t_mount0
         pit_members = load_pit_index_memberships(s3=s3, catalog=catalog, max_date=WARMUP_CUTOFF_DATE)
         fut_bundle = load_dominant_futures_and_intraday(
-            s3=s3, catalog=catalog, cache_dir=out_dir / "cache_mem60d", dates=sub_dates, max_date=WARMUP_CUTOFF_DATE,
+            s3=s3, catalog=catalog, cache_dir=out_dir / f"cache_{mem_tag}", dates=sub_dates, max_date=WARMUP_CUTOFF_DATE,
         )
         fold_starts_sub = _biweekly_warmup_fold_starts(
             sub_dates, seed_days=min(35, max(10, len(sub_dates) - 20)), step_days=20
@@ -4586,7 +4858,7 @@ def execute_wave4_stage(
             catalog=catalog,
             workers=eff_w,
             threads_per_worker=eff_tpw,
-            ckpt_dir=out_dir / "ckpt_mem60d",
+            ckpt_dir=out_dir / f"ckpt_{mem_tag}",
             git_revision=git_revision,
             config_obj={"stage": stage, "warmup_days": len(sub_dates), "fold_starts": fold_starts_sub, "w": eff_w, "tpw": eff_tpw},
             ensemble_specs=DEFAULT_ENSEMBLE_SPECS,
@@ -4594,6 +4866,7 @@ def execute_wave4_stage(
             pit_members=pit_members,
             book_model=book_slice_model,
             stopping_cfg=StoppingAndReplacementConfig(),
+            exec_cost_phi_table=exec_cost_phi_table,
             intraday_1m_series=fut_bundle["intraday_1m_series"],
             max_core_rows=300_000,
             max_val_rows=150_000,
@@ -4604,8 +4877,8 @@ def execute_wave4_stage(
         eng_s = time.monotonic() - t_eng0
         peak_gib = _peak_rss_gib()
         wall_s = time.monotonic() - t0
-        receipt_60 = {
-            "schema": "t0fp.wave4.phase_a_mem60d_receipt.v1",
+        receipt_mem = {
+            "schema": f"t0fp.wave4.phase_a_{mem_tag}_receipt.v1",
             "generated_at_utc": datetime.now(timezone.utc).isoformat(),
             "git_revision": git_revision,
             "stage": stage,
@@ -4641,8 +4914,8 @@ def execute_wave4_stage(
                 and peak_gib < 85.0
             ),
         }
-        _write_clean_json(out_dir / "wenjie_w4_phase_a_mem60d_receipt.json", receipt_60)
-        return receipt_60
+        _write_clean_json(out_dir / f"wenjie_w4_phase_a_{mem_tag}_receipt.json", receipt_mem)
+        return receipt_mem
 
     if stage == "phase-a-speed-gate":
         load_days = warmup_all[-31:-1]  # 30 real warmup days <= 2024-06-27
@@ -4682,6 +4955,7 @@ def execute_wave4_stage(
             merged_feature_manifest=manifest,
             pit_members=pit_members,
             book_model=book_slice_model,
+            exec_cost_phi_table=exec_cost_phi_table,
             intraday_1m_series=fut_bundle["intraday_1m_series"],
             max_core_rows=300_000,
             max_val_rows=150_000,
@@ -4700,8 +4974,8 @@ def execute_wave4_stage(
             oof_fold_mature_days=[117 + 21 * k for k in range(15)],
             n_full_load_days=425,
             n_oof_days=308,
-            gate_horizons_by_market={"XSHE": 6, "XSHG": 4},
-            full_horizons_by_market={"XSHE": 6, "XSHG": 4},
+            gate_horizons_by_market={"XSHE": len(_XSHE_LOAD_HORIZONS), "XSHG": len(_XSHG_LOAD_HORIZONS)},
+            full_horizons_by_market={"XSHE": 6, "XSHG": 6},
         )
         full_pipe_proj = compute_step4b_full_pipeline_projection(
             nl_proj=nl_proj,
@@ -4834,6 +5108,7 @@ def execute_wave4_stage(
             pit_members=pit_members,
             book_model=book_slice_model,
             stopping_cfg=locked_stop_cfg,
+            exec_cost_phi_table=exec_cost_phi_table,
             intraday_1m_series=fut_bundle["intraday_1m_series"],
             max_core_rows=300_000,
             max_val_rows=150_000,
@@ -4878,6 +5153,7 @@ def execute_wave4_stage(
             curve_b_objective="pure_t0_net_bp",
             enable_w4_rmb_replacement=True,
             w4_switch_hysteresis_rmb=locked_stop_cfg.switch_hysteresis_rmb,
+            enable_w4_waterfilling_q_star=True,
             max_workers=min(12, eff_w * eff_tpw),
         )
         deadband_lock = _lock_arch4_deadband_on_warmup(
@@ -4927,8 +5203,8 @@ def execute_wave4_stage(
             oof_fold_mature_days=[117 + 21 * k for k in range(15)],
             n_full_load_days=425,
             n_oof_days=308,
-            gate_horizons_by_market={"XSHE": 6, "XSHG": 4},
-            full_horizons_by_market={"XSHE": 6, "XSHG": 4},
+            gate_horizons_by_market={"XSHE": len(_XSHE_LOAD_HORIZONS), "XSHG": len(_XSHG_LOAD_HORIZONS)},
+            full_horizons_by_market={"XSHE": 6, "XSHG": 6},
         )
         full_pipe_proj_wu = compute_step4b_full_pipeline_projection(
             nl_proj=nl_proj_wu,

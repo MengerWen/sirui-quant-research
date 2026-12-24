@@ -5,37 +5,64 @@ from dataclasses import dataclass
 import math
 from typing import Any, Mapping, Sequence
 
+import numpy as np
+
 from research.t0_relay_ledger.dynamic_t1_ledger import (
     DEFAULT_BUY_FEE_RATE,
     DEFAULT_SELL_FEE_RATE,
 )
 
-from .continuous_sizing import compute_continuous_price_cage
+from .continuous_sizing import _norm_board_code, compute_continuous_price_cage
 
 CLOSE_CUTOFF_NS_145657 = ((14 * 60 + 56) * 60 + 57) * 1_000_000_000
 AM_CLOSE_NS = (11 * 60 + 30) * 60 * 1_000_000_000
 PM_OPEN_NS = (13 * 60 + 0) * 60 * 1_000_000_000
 MINUTE_NS = 60_000_000_000
 
+TRIGGER_KIND_GRID = 0
+TRIGGER_KIND_OFFENSIVE_MASK = 0x07
+TRIGGER_KIND_DEFENSIVE_MASK = 0x38
+
 HORIZON_MINUTES_GRID: tuple[tuple[str, float], ...] = (
-    ("1m", 1.0),
     ("3m", 3.0),
     ("5m", 5.0),
     ("15m", 15.0),
     ("30m", 30.0),
     ("60m", 60.0),
 )
+_HORIZON_MINUTES_MAP: dict[str, float] = dict(HORIZON_MINUTES_GRID)
+
+
+def is_defensive_only_wakeup(trigger_kind: int | np.ndarray) -> Any:
+    """Snap v3 防守型唤醒位判定：(tk != 0) & ((tk & 0x07) == 0) & ((tk & 0x38) != 0)。
+
+    仅防守位亮起时严禁开新仓（亦不混入进攻入场训练样本），但全量进入轨迹由无 L2 依赖的
+    ConfirmedWakeupModel + hazard head 评分驱动盘中 Bellman 逃生。
+    """
+    if isinstance(trigger_kind, np.ndarray):
+        tk = trigger_kind.astype(np.int64, copy=False)
+        return (tk != 0) & ((tk & TRIGGER_KIND_OFFENSIVE_MASK) == 0) & ((tk & TRIGGER_KIND_DEFENSIVE_MASK) != 0)
+    tk_i = int(trigger_kind)
+    return bool(
+        tk_i != 0
+        and (tk_i & TRIGGER_KIND_OFFENSIVE_MASK) == 0
+        and (tk_i & TRIGGER_KIND_DEFENSIVE_MASK) != 0
+    )
 
 
 @dataclass(frozen=True)
 class StoppingAndReplacementConfig:
-    """W4-P3 预热期预登记并锁定的停时迟滞、风险逃生与换仓参数。"""
+    """W4-P3 / P0-3 预热期预登记并锁定的停时迟滞、统一 Bellman 逃生缓冲与换仓参数。"""
 
     kappa: float = 0.75
     hysteresis_checks_m: int = 2
     theta_hazard_escape: float = 0.15
     switch_hysteresis_rmb: float = 50.0
     close_cutoff_ns: int = CLOSE_CUTOFF_NS_145657
+    waiting_option_buffer_rmb: float = 0.0
+    bellman_hysteresis_checks_m: int = 1
+    default_f5_tail_loss_bp_10pct: float = 350.0
+    default_f5_tail_loss_bp_20pct: float = 600.0
 
     def __post_init__(self) -> None:
         if not (math.isfinite(self.kappa) and self.kappa >= 0.0):
@@ -46,6 +73,24 @@ class StoppingAndReplacementConfig:
             raise ValueError(f"theta_hazard_escape 须位于 (0, 1]: {self.theta_hazard_escape}")
         if not (math.isfinite(self.switch_hysteresis_rmb) and self.switch_hysteresis_rmb >= 0.0):
             raise ValueError(f"switch_hysteresis_rmb 必须为非负有限数: {self.switch_hysteresis_rmb}")
+        if not (math.isfinite(self.waiting_option_buffer_rmb) and self.waiting_option_buffer_rmb >= 0.0):
+            raise ValueError(f"waiting_option_buffer_rmb 必须为非负有限数: {self.waiting_option_buffer_rmb}")
+        if int(self.bellman_hysteresis_checks_m) < 1:
+            raise ValueError(f"bellman_hysteresis_checks_m 必须 >= 1: {self.bellman_hysteresis_checks_m}")
+        if not (math.isfinite(self.default_f5_tail_loss_bp_10pct) and self.default_f5_tail_loss_bp_10pct >= 0.0):
+            raise ValueError("default_f5_tail_loss_bp_10pct 必须为非负有限数")
+        if not (math.isfinite(self.default_f5_tail_loss_bp_20pct) and self.default_f5_tail_loss_bp_20pct >= 0.0):
+            raise ValueError("default_f5_tail_loss_bp_20pct 必须为非负有限数")
+
+
+def default_expected_f5_tail_loss_bp(
+    board: str,
+    cfg: StoppingAndReplacementConfig | None = None,
+) -> float:
+    """按涨跌幅板块返回保守默认 F5 锁死尾损预期幅度 E[L_F5 | board] (bp, 正数)。"""
+    eff_cfg = cfg if cfg is not None else StoppingAndReplacementConfig()
+    b = _norm_board_code(board)
+    return float(eff_cfg.default_f5_tail_loss_bp_20pct if b in ("300", "688") else eff_cfg.default_f5_tail_loss_bp_10pct)
 
 
 def _remaining_trading_minutes_to_cutoff(now_ns: int, close_cutoff_ns: int = CLOSE_CUTOFF_NS_145657) -> float:
@@ -169,6 +214,149 @@ def evaluate_continuation_decision(
         "threshold_bp": thresh,
         "best_remaining_horizon": best_h,
         "new_consecutive_neg_checks": 0,
+        "model_reevaluated": True,
+    }
+
+
+def evaluate_bellman_continuation_rmb(
+    *,
+    now_ns: int,
+    clock_source: str,
+    qty: int,
+    mark_price: float,
+    board: str,
+    mu_mid_lcb_by_horizon_bp: Mapping[str, float],
+    p_lock_by_horizon: Mapping[str, float] | float,
+    c_sweep_now_bp: float,
+    c_maker_by_horizon_bp: Mapping[str, float] | float,
+    expected_f5_tail_loss_bp: float | None = None,
+    lambda_t_bp_per_min: float = 0.0,
+    consecutive_neg_checks: int = 0,
+    cfg: StoppingAndReplacementConfig | None = None,
+    sunk_entry_cost_bp_must_be_zero: float = 0.0,
+) -> dict[str, Any]:
+    """P0-3：统一人民币 Bellman 净延续价值方程（彻底消除 p_hazard >= 0.15 硬悬崖）：
+
+    ΔV_RMB(t, h) = q*P*1e-4 * [mu_mid_LCB(t->t+h) - p_lock(t->t+h)*E[L_F5|board]
+                               + (c_sweep(t) - c_maker(t+h)) - λ_t*h]
+    """
+    if clock_source not in ("grid18", "confirmed_wakeup", "defensive_wakeup", "3s_snapshot"):
+        raise ValueError(f"未知时钟源 clock_source={clock_source!r}")
+    if float(sunk_entry_cost_bp_must_be_zero) != 0.0:
+        raise ValueError(
+            f"W4-P1 违约：严禁将沉没进场成本 ({sunk_entry_cost_bp_must_be_zero} bp) 计入延续价值 ΔV_RMB"
+        )
+    eff_cfg = cfg if cfg is not None else StoppingAndReplacementConfig()
+    if int(now_ns) >= eff_cfg.close_cutoff_ns:
+        return {
+            "action": "exit",
+            "reason": "close_cutoff_145657",
+            "delta_v_rmb": 0.0,
+            "delta_v_by_horizon_rmb": {},
+            "best_remaining_horizon": None,
+            "threshold_rmb": -float(eff_cfg.waiting_option_buffer_rmb),
+            "new_consecutive_neg_checks": int(consecutive_neg_checks),
+            "is_hazard_dominated": False,
+            "model_reevaluated": False,
+        }
+    notional = max(0.0, float(qty) * float(mark_price))
+    e_f5_bp = (
+        max(0.0, float(expected_f5_tail_loss_bp))
+        if expected_f5_tail_loss_bp is not None and math.isfinite(float(expected_f5_tail_loss_bp))
+        else default_expected_f5_tail_loss_bp(board, eff_cfg)
+    )
+    rem_min = _remaining_trading_minutes_to_cutoff(now_ns, eff_cfg.close_cutoff_ns)
+    valid_hs = remaining_valid_horizons(now_ns, close_cutoff_ns=eff_cfg.close_cutoff_ns)
+    lam_bp_min = max(0.0, float(lambda_t_bp_per_min))
+    c_sw = float(c_sweep_now_bp)
+
+    dv_by_h: dict[str, float] = {}
+    meta_by_h: dict[str, tuple[float, float, float]] = {}
+    for h in valid_hs:
+        if h not in mu_mid_lcb_by_horizon_bp:
+            continue
+        mu_h = float(mu_mid_lcb_by_horizon_bp[h])
+        if not math.isfinite(mu_h):
+            continue
+        if isinstance(p_lock_by_horizon, Mapping):
+            raw_p = float(p_lock_by_horizon.get(h, 0.0))
+        else:
+            raw_p = float(p_lock_by_horizon)
+        p_h = min(1.0, max(0.0, raw_p if math.isfinite(raw_p) else 0.0))
+        if isinstance(c_maker_by_horizon_bp, Mapping):
+            raw_cm = float(c_maker_by_horizon_bp.get(h, 0.0))
+        else:
+            raw_cm = float(c_maker_by_horizon_bp)
+        cm_h = raw_cm if math.isfinite(raw_cm) else 0.0
+        h_min = rem_min if h == "session_end" else float(_HORIZON_MINUTES_MAP.get(h, rem_min))
+        net_bp = mu_h - p_h * e_f5_bp + (c_sw - cm_h) - lam_bp_min * h_min
+        dv_by_h[h] = notional * 1e-4 * net_bp
+        meta_by_h[h] = (mu_h, p_h, cm_h)
+
+    if not dv_by_h:
+        return {
+            "action": "hold",
+            "reason": "no_finite_remaining_horizon_curve",
+            "delta_v_rmb": 0.0,
+            "delta_v_by_horizon_rmb": {},
+            "best_remaining_horizon": None,
+            "threshold_rmb": -float(eff_cfg.waiting_option_buffer_rmb),
+            "new_consecutive_neg_checks": int(consecutive_neg_checks),
+            "is_hazard_dominated": False,
+            "model_reevaluated": True,
+        }
+
+    best_h, best_dv_rmb = max(dv_by_h.items(), key=lambda kv: kv[1])
+    best_mu_bp, best_p_lock, best_cm_bp = meta_by_h[best_h]
+    haz_term_bp = best_p_lock * e_f5_bp
+    is_haz_dom = bool(haz_term_bp >= max(1.0, abs(best_mu_bp)))
+    thresh_rmb = -float(eff_cfg.waiting_option_buffer_rmb)
+    if best_dv_rmb < thresh_rmb:
+        new_cnt = int(consecutive_neg_checks) + 1
+        if new_cnt >= int(eff_cfg.bellman_hysteresis_checks_m):
+            return {
+                "action": "exit",
+                "reason": "bellman_escape",
+                "delta_v_rmb": float(best_dv_rmb),
+                "delta_v_by_horizon_rmb": dv_by_h,
+                "best_remaining_horizon": best_h,
+                "best_mu_mid_lcb_bp": float(best_mu_bp),
+                "best_p_lock": float(best_p_lock),
+                "expected_f5_tail_loss_bp": float(e_f5_bp),
+                "exit_cost_diff_bp": float(c_sw - best_cm_bp),
+                "threshold_rmb": thresh_rmb,
+                "new_consecutive_neg_checks": new_cnt,
+                "is_hazard_dominated": is_haz_dom,
+                "model_reevaluated": True,
+            }
+        return {
+            "action": "hold",
+            "reason": "bellman_hysteresis_wait",
+            "delta_v_rmb": float(best_dv_rmb),
+            "delta_v_by_horizon_rmb": dv_by_h,
+            "best_remaining_horizon": best_h,
+            "best_mu_mid_lcb_bp": float(best_mu_bp),
+            "best_p_lock": float(best_p_lock),
+            "expected_f5_tail_loss_bp": float(e_f5_bp),
+            "exit_cost_diff_bp": float(c_sw - best_cm_bp),
+            "threshold_rmb": thresh_rmb,
+            "new_consecutive_neg_checks": new_cnt,
+            "is_hazard_dominated": is_haz_dom,
+            "model_reevaluated": True,
+        }
+    return {
+        "action": "hold",
+        "reason": "positive_bellman_continuation",
+        "delta_v_rmb": float(best_dv_rmb),
+        "delta_v_by_horizon_rmb": dv_by_h,
+        "best_remaining_horizon": best_h,
+        "best_mu_mid_lcb_bp": float(best_mu_bp),
+        "best_p_lock": float(best_p_lock),
+        "expected_f5_tail_loss_bp": float(e_f5_bp),
+        "exit_cost_diff_bp": float(c_sw - best_cm_bp),
+        "threshold_rmb": thresh_rmb,
+        "new_consecutive_neg_checks": 0,
+        "is_hazard_dominated": False,
         "model_reevaluated": True,
     }
 

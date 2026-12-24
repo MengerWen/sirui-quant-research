@@ -85,9 +85,33 @@ LARGE_S3_MAX_BYTES = 256 * 1024 * 1024
 
 # 已封存 wenjie S3 资产前缀（全部 <= 2025-09-30 或经物理截断）
 S3_XSHG_SNAP_V1 = "outputs/sirui/trials/t0fp-wave1-snap-20261222"
+S3_XSHG_SNAP_V3 = "outputs/sirui/trials/t0fp-wave4-xshg-snap-v3-20261224"
 S3_XSHG_L2_V2 = "outputs/sirui/trials/t0fp-wave3-xshg-l2-v2-20261223"
 S3_XSHE_SNAP_V2 = "outputs/sirui/trials/t0fp-trackb-xshe-snap-v2-20261223"
+S3_XSHE_SNAP_V3 = "outputs/sirui/trials/t0fp-wave4-xshe-snap-v3-20261224"
 S3_XSHE_L2_V2 = "outputs/sirui/trials/t0fp-trackb-xshe-l2-v2-20261223"
+
+SNAP_V3_CAUSAL_DEPTH_COLS: tuple[str, ...] = (
+    "pre_d10_ask_rmb",
+    "pre_d10_bid_rmb",
+)
+SNAP_V3_POST_ENTRY_FORBIDDEN_FEATURE_COLS: frozenset[str] = frozenset({
+    "entry_next_d10_ask_rmb",
+    "entry_next_d10_bid_rmb",
+})
+
+
+def assert_no_post_entry_depth_leakage(feature_names: Sequence[str]) -> None:
+    """严禁 Snap v3 事后 t0+3s 十档深度字段 entry_next_d10_* 进入决策特征矩阵 X。"""
+    leaked = [
+        str(c)
+        for c in feature_names
+        if str(c) in SNAP_V3_POST_ENTRY_FORBIDDEN_FEATURE_COLS or str(c).startswith("entry_next_d10_")
+    ]
+    if leaked:
+        raise CausalLeakageError(
+            f"Snap v3 事后深度泄漏违约：严禁 {leaked} 进入决策特征矩阵 X"
+        )
 S3_W2_XSHE_BRIDGE = "outputs/sirui/imported/wangly/t0fp-wave2/track-c-xshe-clean-bridge-20261223"
 S3_W3_TRACK_A = "outputs/sirui/imported/wangly/t0fp-wave3/track-a-factors-20261223"
 S3_W3_TRACK_A_RAW130_V2 = "outputs/sirui/imported/wangly/t0fp-wave3/track-a-raw130-v2-20261223"
@@ -460,6 +484,10 @@ class MarketPanelBundle:
     daily_vol_bp: dict[str, dict[str, float]]  # date -> code -> intraday_vol_bp
     daily_depth_proxy_rmb: dict[str, dict[str, float]]  # date -> code -> depth_proxy
     audit: dict[str, Any] = field(default_factory=dict)
+    pre_d10_ask_rmb: np.ndarray | None = None  # float32 (Snap v3 causal <= decision_at_ns)
+    pre_d10_bid_rmb: np.ndarray | None = None  # float32 (Snap v3 causal <= decision_at_ns)
+    entry_next_d10_ask_rmb: np.ndarray | None = None  # float32 (Snap v3 post-entry t0+3s; NEVER in X)
+    entry_next_d10_bid_rmb: np.ndarray | None = None  # float32 (Snap v3 post-entry t0+3s; NEVER in X)
 
 
 def _board_id_to_str(bid: int) -> str:
@@ -475,6 +503,10 @@ def _extract_day_close_and_stats(
     c1456_bid1: np.ndarray,
     c1456_ask1: np.ndarray,
     turnover_3m: np.ndarray,
+    *,
+    pre_d10_ask_rmb: np.ndarray | None = None,
+    pre_d10_bid_rmb: np.ndarray | None = None,
+    cap_depth_proxy_at_400k: bool = True,
 ) -> tuple[dict[str, float], dict[str, float], dict[str, float], dict[str, float]]:
     """从单日快照提取收盘盯市价、日内 3m 成交额中位、波动率 bp 与盘口深度代理（严格仅当日本日）。"""
     mid_pre = np.where(
@@ -496,6 +528,18 @@ def _extract_day_close_and_stats(
     mp_s = mid_pre[order]
     mc_s = mid_1456[order]
     t3_s = turnover_3m[order]
+    d10_avg_s: np.ndarray | None = None
+    if pre_d10_ask_rmb is not None and pre_d10_bid_rmb is not None:
+        da = np.asarray(pre_d10_ask_rmb, dtype=np.float64)[order]
+        db = np.asarray(pre_d10_bid_rmb, dtype=np.float64)[order]
+        ok_both = np.isfinite(da) & np.isfinite(db) & (da > 0.0) & (db > 0.0)
+        ok_a = np.isfinite(da) & (da > 0.0)
+        ok_b = np.isfinite(db) & (db > 0.0)
+        d10_avg_s = np.where(
+            ok_both,
+            0.5 * (da + db),
+            np.where(ok_a, da, np.where(ok_b, db, np.nan)),
+        )
     n = len(c_s)
     i = 0
     while i < n:
@@ -510,12 +554,21 @@ def _extract_day_close_and_stats(
             close_map[c] = float(mc_fin[-1])
         elif len(mp_fin):
             close_map[c] = float(mp_fin[-1])
+        has_real_d10 = False
+        if d10_avg_s is not None:
+            d10_seg = d10_avg_s[i:j]
+            d10_fin = d10_seg[np.isfinite(d10_seg) & (d10_seg > 0.0)]
+            if len(d10_fin):
+                depth_map[c] = float(max(20_000.0, float(np.median(d10_fin))))
+                has_real_d10 = True
         t3_fin = t3_s[i:j][np.isfinite(t3_s[i:j]) & (t3_s[i:j] > 0.0)]
         if len(t3_fin):
             med_t3 = float(np.median(t3_fin))
             t3m_map[c] = med_t3
-            # 保守盘口深度代理：无原生 RMB L10 深度列时取 3m 成交额中位数 0.5x，并封顶于 400k 防止高估
-            depth_map[c] = float(min(400_000.0, max(20_000.0, 0.5 * med_t3)))
+            if not has_real_d10:
+                raw_depth = max(20_000.0, 0.5 * med_t3)
+                # 仅在 Wave 3 对拍模式 (cap_depth_proxy_at_400k=True) 保留历史 400k 封顶；Wave 4 解除硬封顶
+                depth_map[c] = float(min(400_000.0, raw_depth) if cap_depth_proxy_at_400k else raw_depth)
         if len(mp_fin) >= 2:
             lo = float(np.min(mp_fin))
             hi = float(np.max(mp_fin))
@@ -580,6 +633,8 @@ def load_market_panel_compact(
     prefetch_workers: int = 4,
     x_shm_pool: Any | None = None,
     x_reserve_extra_cols: int = 0,
+    snap_prefix_override: str | None = None,
+    cap_depth_proxy_at_400k: bool = True,
 ) -> MarketPanelBundle:
     """物理隔离加载单市场 (XSHE 或 XSHG) 全量或子期紧凑 float32 面板包。"""
     if int(x_reserve_extra_cols) < 0:
@@ -643,7 +698,8 @@ def load_market_panel_compact(
     feature_names = list(dict.fromkeys(feature_names))
     daily_gate_cols = list(dict.fromkeys([*w2_d_alpha_cols, *w3_d_alpha_cols, *w3_raw_alpha_cols]))
 
-    # 预验：所有列均已在权威 registry 登记
+    # 预验：所有列均已在权威 registry 登记，且绝不含 Snap v3 事后 entry_next_d10_* 列
+    assert_no_post_entry_depth_leakage(feature_names)
     for col in feature_names:
         _ = registry.unlock_clock_of(col)
 
@@ -667,6 +723,14 @@ def load_market_panel_compact(
     chunks_enask: list[np.ndarray] = []
     chunks_esbuy: list[np.ndarray] = []
     chunks_essell: list[np.ndarray] = []
+    chunks_pre_d10_ask: list[np.ndarray] = []
+    chunks_pre_d10_bid: list[np.ndarray] = []
+    chunks_en_d10_ask: list[np.ndarray] = []
+    chunks_en_d10_bid: list[np.ndarray] = []
+    saw_pre_d10_ask = False
+    saw_pre_d10_bid = False
+    saw_en_d10_ask = False
+    saw_en_d10_bid = False
     chunks_b20: list[np.ndarray] = []
     chunks_bh: dict[str, list[np.ndarray]] = {h: [] for h in horizons}
     chunks_exit: dict[str, dict[str, list[np.ndarray]]] = {
@@ -686,8 +750,26 @@ def load_market_panel_compact(
     unlock_masked_totals: dict[str, int] = {}
     missing_days: list[str] = []
 
-    snap_prefix = S3_XSHE_SNAP_V2 if mkt == "XSHE" else S3_XSHG_SNAP_V1
+    snap_prefix = (
+        str(snap_prefix_override).rstrip("/")
+        if snap_prefix_override
+        else (S3_XSHE_SNAP_V2 if mkt == "XSHE" else S3_XSHG_SNAP_V1)
+    )
+    prefer_v3_layout = ("snap-v3" in snap_prefix.lower()) or snap_prefix.lower().endswith("-v3")
     l2_prefix = S3_XSHE_L2_V2 if mkt == "XSHE" else S3_XSHG_L2_V2
+
+    def _get_snap_bytes(cli_obj: Any, d_s: str) -> bytes | None:
+        p_flat = f"{snap_prefix}/{d_s}.parquet"
+        p_part = f"{snap_prefix}/day={d_s}/part-000.parquet"
+        if prefer_v3_layout:
+            raw = cli_obj.get_large(p_part, missing=True)
+            if raw is not None:
+                return raw
+            return cli_obj.get_large(p_flat, missing=True)
+        raw = cli_obj.get_large(p_flat, missing=True)
+        if raw is not None:
+            return raw
+        return cli_obj.get_large(p_part, missing=True)
     _snap1d_names = (
         "snap_spread_bp",
         "snap_l10_imb",
@@ -717,7 +799,7 @@ def load_market_panel_compact(
         if cli is None:
             cli = LargeObjectNativeS3(bucket=s3.bucket, max_bytes=s3.max_bytes)
             tls_s3.cli = cli
-        sr = cli.get_large(f"{snap_prefix}/{d_s}.parquet", missing=True)
+        sr = _get_snap_bytes(cli, d_s)
         if sr is None:
             return None, None, None, None
         lr = cli.get_large(f"{l2_prefix}/{d_s}.parquet", missing=True)
@@ -749,23 +831,29 @@ def load_market_panel_compact(
                 if next_pf < len(dates_sorted):
                     pf_futs[next_pf] = pf_pool.submit(_fetch_day_raw, dates_sorted[next_pf])
             else:
-                snap_raw = s3.get_large(f"{snap_prefix}/{d_str}.parquet", missing=True)
+                snap_raw = _get_snap_bytes(s3, d_str)
                 l2_raw = None
                 w2m_raw = None
                 w3m_raw = None
             if snap_raw is None:
                 missing_days.append(d_str)
                 continue
+            src_label_snap = (
+                f"{snap_prefix}/day={d_str}/part-000.parquet"
+                if prefer_v3_layout
+                else f"{snap_prefix}/{d_str}.parquet"
+            )
             snap_tbl = catalog.read_parquet_bytes(
                 snap_raw,
                 partition_date=d_str,
-                source_label=f"{snap_prefix}/{d_str}.parquet",
+                source_label=src_label_snap,
                 date_col="date",
             )
             del snap_raw
             n = snap_tbl.num_rows
             if n == 0:
                 continue
+            snap_col_names = set(snap_tbl.schema.names)
 
             sc_vocab, sc_vidx = _arrow_codes_to_vocab_and_idx(snap_tbl["code"])
             codes = np.asarray(sc_vocab, dtype=object)[sc_vidx]
@@ -785,18 +873,59 @@ def load_market_panel_compact(
             c1456_b = snap_tbl["close_1456_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
             c1456_a = snap_tbl["close_1456_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
 
-            if mkt == "XSHE":
+            if "entry_next_snap_bid1" in snap_col_names and "entry_next_snap_ask1" in snap_col_names:
                 enbid = snap_tbl["entry_next_snap_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
                 enask = snap_tbl["entry_next_snap_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
-                esbuy = snap_tbl["entry_buy_sweep_extra_bp"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
-                essell = snap_tbl["entry_sell_sweep_extra_bp"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                esbuy = (
+                    snap_tbl["entry_buy_sweep_extra_bp"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                    if "entry_buy_sweep_extra_bp" in snap_col_names
+                    else np.full(n, np.nan, dtype=np.float32)
+                )
+                essell = (
+                    snap_tbl["entry_sell_sweep_extra_bp"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                    if "entry_sell_sweep_extra_bp" in snap_col_names
+                    else np.full(n, np.nan, dtype=np.float32)
+                )
             else:
                 enbid = np.full(n, np.nan, dtype=np.float32)
                 enask = np.full(n, np.nan, dtype=np.float32)
                 esbuy = np.full(n, np.nan, dtype=np.float32)
                 essell = np.full(n, np.nan, dtype=np.float32)
 
-            cm, t3m, vm_d, dp_d = _extract_day_close_and_stats(codes, sl, pb, pa_q, lp, c1456_b, c1456_a, t3)
+            if "pre_d10_ask_rmb" in snap_col_names:
+                pd10a = snap_tbl["pre_d10_ask_rmb"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                saw_pre_d10_ask = True
+            else:
+                pd10a = np.full(n, np.nan, dtype=np.float32)
+            if "pre_d10_bid_rmb" in snap_col_names:
+                pd10b = snap_tbl["pre_d10_bid_rmb"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                saw_pre_d10_bid = True
+            else:
+                pd10b = np.full(n, np.nan, dtype=np.float32)
+            if "entry_next_d10_ask_rmb" in snap_col_names:
+                end10a = snap_tbl["entry_next_d10_ask_rmb"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                saw_en_d10_ask = True
+            else:
+                end10a = np.full(n, np.nan, dtype=np.float32)
+            if "entry_next_d10_bid_rmb" in snap_col_names:
+                end10b = snap_tbl["entry_next_d10_bid_rmb"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                saw_en_d10_bid = True
+            else:
+                end10b = np.full(n, np.nan, dtype=np.float32)
+
+            cm, t3m, vm_d, dp_d = _extract_day_close_and_stats(
+                codes,
+                sl,
+                pb,
+                pa_q,
+                lp,
+                c1456_b,
+                c1456_a,
+                t3,
+                pre_d10_ask_rmb=(pd10a if "pre_d10_ask_rmb" in snap_col_names else None),
+                pre_d10_bid_rmb=(pd10b if "pre_d10_bid_rmb" in snap_col_names else None),
+                cap_depth_proxy_at_400k=bool(cap_depth_proxy_at_400k),
+            )
             daily_close_marks[d_str] = cm
             daily_turnover_3m[d_str] = t3m
             daily_vol_bp[d_str] = vm_d
@@ -909,6 +1038,7 @@ def load_market_panel_compact(
                         blocks_d[c] = np.full(n, np.nan, dtype=np.float32)
 
             # 对全部日频先验与 raw130 特征即时施加权威解锁时钟硬闸（保持原生 float32 NaN）
+            assert_no_post_entry_depth_leakage(feature_names)
             X_day = np.column_stack([blocks_d[c] for c in feature_names]).astype(np.float32, copy=False)
             X_day, m_cnt = registry.apply_unlock_clock_gate(X_day, feature_names, decision_at_ns=dec, copy=False)
             for ck, cv in m_cnt.items():
@@ -916,27 +1046,45 @@ def load_market_panel_compact(
             for s_nm in _snap1d_names:
                 chunks_snap1d[s_nm].append(X_day[:, f_idx_early[s_nm]].copy())
 
-            # 提取目标期限退出数据
+            # 提取目标期限退出数据（动态兼容 Snap v2/v3 对称 6 期限与旧 XSHG Snap v1 4 期限）
+            has_v2_v3_layout = "exit_3m_bid1" in snap_col_names
             for h in horizons:
-                if mkt == "XSHE":
-                    hi = HORIZON_NAMES_V2.index(h)
-                    chunks_exit[h]["bid1"].append(snap_tbl[f"exit_{h}_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
-                    chunks_exit[h]["ask1"].append(snap_tbl[f"exit_{h}_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
-                    chunks_exit[h]["vwap_1m"].append(snap_tbl[f"exit_{h}_vwap_1m"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
-                    chunks_exit[h]["next_bid1"].append(snap_tbl[f"exit_{h}_next_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
-                    chunks_exit[h]["next_ask1"].append(snap_tbl[f"exit_{h}_next_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                if has_v2_v3_layout:
+                    h_src_name = "session_end" if (h == "session" and "exit_session_end_bid1" in snap_col_names) else h
+                    if h_src_name not in HORIZON_NAMES_V2 or f"exit_{h_src_name}_bid1" not in snap_col_names:
+                        continue
+                    hi = HORIZON_NAMES_V2.index(h_src_name)
+                    chunks_exit[h]["bid1"].append(snap_tbl[f"exit_{h_src_name}_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                    chunks_exit[h]["ask1"].append(snap_tbl[f"exit_{h_src_name}_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                    chunks_exit[h]["vwap_1m"].append(
+                        snap_tbl[f"exit_{h_src_name}_vwap_1m"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                        if f"exit_{h_src_name}_vwap_1m" in snap_col_names
+                        else np.full(n, np.nan, dtype=np.float32)
+                    )
+                    chunks_exit[h]["next_bid1"].append(
+                        snap_tbl[f"exit_{h_src_name}_next_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                        if f"exit_{h_src_name}_next_bid1" in snap_col_names
+                        else np.full(n, np.nan, dtype=np.float32)
+                    )
+                    chunks_exit[h]["next_ask1"].append(
+                        snap_tbl[f"exit_{h_src_name}_next_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                        if f"exit_{h_src_name}_next_ask1" in snap_col_names
+                        else np.full(n, np.nan, dtype=np.float32)
+                    )
                     b_lck = ((elf & exit_1m_buy_bit(hi)) != 0) | ((elf & exit_next_buy_bit(hi)) != 0)
                     s_lck = ((elf & exit_1m_sell_bit(hi)) != 0) | ((elf & exit_next_sell_bit(hi)) != 0)
                     chunks_exit[h]["buy_locked"].append(b_lck)
                     chunks_exit[h]["sell_locked"].append(s_lck)
                     chunks_exit[h]["exit_at_ns"].append(np.asarray(exit_decision_ns_v2(dec, hi), dtype=np.int64))
                 else:
-                    if h not in HORIZON_NAMES:
-                        raise ValueError(f"XSHG Snap v1 不含期限 {h!r}（仅支持 {HORIZON_NAMES}）")
-                    hi = HORIZON_NAMES.index(h)
-                    chunks_exit[h]["bid1"].append(snap_tbl[f"exit_{h}_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
-                    chunks_exit[h]["ask1"].append(snap_tbl[f"exit_{h}_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
-                    chunks_exit[h]["vwap_1m"].append(snap_tbl[f"exit_{h}_vwap_1m"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                    h_v1 = "session" if h == "session_end" else h
+                    if h_v1 not in HORIZON_NAMES or f"exit_{h_v1}_bid1" not in snap_col_names:
+                        # 旧 XSHG Snap v1 缺少 3m/5m，自动回退跳过（不阻塞对称 6 期限调用）
+                        continue
+                    hi = HORIZON_NAMES.index(h_v1)
+                    chunks_exit[h]["bid1"].append(snap_tbl[f"exit_{h_v1}_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                    chunks_exit[h]["ask1"].append(snap_tbl[f"exit_{h_v1}_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                    chunks_exit[h]["vwap_1m"].append(snap_tbl[f"exit_{h_v1}_vwap_1m"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
                     chunks_exit[h]["next_bid1"].append(np.full(n, np.nan, dtype=np.float32))
                     chunks_exit[h]["next_ask1"].append(np.full(n, np.nan, dtype=np.float32))
                     b_lck = (elf & (1 << (2 * hi))) != 0
@@ -965,6 +1113,10 @@ def load_market_panel_compact(
             chunks_enask.append(enask)
             chunks_esbuy.append(esbuy)
             chunks_essell.append(essell)
+            chunks_pre_d10_ask.append(pd10a)
+            chunks_pre_d10_bid.append(pd10b)
+            chunks_en_d10_ask.append(end10a)
+            chunks_en_d10_bid.append(end10b)
             del snap_tbl
             if (di + 1) % 25 == 0 or (di + 1) == len(dates_sorted):
                 print(f"[{mkt}] loaded {di+1}/{len(dates_sorted)} days ({_time.monotonic()-t_load_start:.1f}s)", flush=True)
@@ -1020,7 +1172,9 @@ def load_market_panel_compact(
     del chunks_vm, chunks_tk
     grid_mask_all = all_tk == 0
     exit_data_by_horizon = {
-        h: {k: np.concatenate(vs) for k, vs in d.items()} for h, d in chunks_exit.items()
+        h: {k: np.concatenate(vs) for k, vs in d.items()}
+        for h, d in chunks_exit.items()
+        if d["bid1"] and len(d["bid1"]) == len(chunks_d)
     }
     return MarketPanelBundle(
         market=mkt,
@@ -1062,8 +1216,17 @@ def load_market_panel_compact(
         daily_turnover_3m=daily_turnover_3m,
         daily_vol_bp=daily_vol_bp,
         daily_depth_proxy_rmb=daily_depth_proxy,
+        pre_d10_ask_rmb=(np.concatenate(chunks_pre_d10_ask) if saw_pre_d10_ask else None),
+        pre_d10_bid_rmb=(np.concatenate(chunks_pre_d10_bid) if saw_pre_d10_bid else None),
+        entry_next_d10_ask_rmb=(np.concatenate(chunks_en_d10_ask) if saw_en_d10_ask else None),
+        entry_next_d10_bid_rmb=(np.concatenate(chunks_en_d10_bid) if saw_en_d10_bid else None),
         audit={
             "market": mkt,
+            "snap_prefix": snap_prefix,
+            "snap_v3_depth_present": bool(saw_pre_d10_ask and saw_pre_d10_bid),
+            "snap_v3_post_entry_depth_present": bool(saw_en_d10_ask and saw_en_d10_bid),
+            "horizons_loaded": sorted(exit_data_by_horizon.keys()),
+            "cap_depth_proxy_at_400k": bool(cap_depth_proxy_at_400k),
             "n_rows": int(total_rows_x),
             "n_features": int(n_feat_x),
             "x_loaded_directly_to_shm": bool(x_loaded_directly_to_shm),

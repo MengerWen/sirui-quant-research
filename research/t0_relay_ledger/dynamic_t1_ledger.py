@@ -41,7 +41,7 @@
 from __future__ import annotations
 
 from bisect import bisect_right
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date as _date
 from decimal import Decimal, ROUND_HALF_UP
 import heapq
@@ -207,6 +207,39 @@ def _norm_board(code: str, board: str | None) -> str:
 
 
 @dataclass(frozen=True)
+class W4ConcaveSizingSpec:
+    """波次 4 实时注水分配 q*(Λ_t) 与单一共享成交/目标计价函数所需的因果凹参数契约。"""
+
+    board: str
+    side: str
+    ref_price: float
+    limit_down_px: float
+    limit_up_px: float
+    gross_edge_lcb_bp: float
+    horizon_minutes: float
+    d10_opp_rmb: float
+    prior_20d_3m_turnover_med_rmb: float
+    phi: float = 0.70
+    base_half_spread_bp: float = 5.0
+    exit_impact_base_ucb_bp: float = 6.0
+    exit_impact_slope_bp_per_util: float = 12.0
+    calibrated_maker_cap_rmb: float = 100_000.0
+    max_entry_notional_rmb: float = 1_000_000.0
+    edge_is_base_spread_net: bool = True
+    entry_base_px: float | None = None
+    realized_exit_base_px: float | None = None
+    book_entry_curve_xs: tuple[float, ...] | None = None
+    book_entry_curve_ys: tuple[float, ...] | None = None
+    book_exit_curve_xs: tuple[float, ...] | None = None
+    book_exit_curve_ys: tuple[float, ...] | None = None
+    maker_exit_curve_xs: tuple[float, ...] | None = None
+    maker_exit_curve_ys: tuple[float, ...] | None = None
+    lambda_t_bp_per_min: float = 0.0
+    order_type: str = "limit"
+    clip_exec_prices_to_limits: bool = True
+
+
+@dataclass(frozen=True)
 class CandidateSignal:
     """对齐轨 C standardized_signal_stream v1.1 的 26 列候选信号，附可选仿真成交价格字段。"""
 
@@ -252,8 +285,22 @@ class CandidateSignal:
     entry_futures_px: float | None = None
     exit_futures_px: float | None = None
     marginal_t0_capacity_bp_per_rmb: float = 0.0
+    w4_sizing_spec: W4ConcaveSizingSpec | None = None
 
     def __post_init__(self) -> None:
+        if isinstance(self.w4_sizing_spec, Mapping):
+            sd = dict(self.w4_sizing_spec)
+            for ck in (
+                "book_entry_curve_xs",
+                "book_entry_curve_ys",
+                "book_exit_curve_xs",
+                "book_exit_curve_ys",
+                "maker_exit_curve_xs",
+                "maker_exit_curve_ys",
+            ):
+                if ck in sd and sd[ck] is not None and not isinstance(sd[ck], tuple):
+                    sd[ck] = tuple(float(v) for v in sd[ck])
+            object.__setattr__(self, "w4_sizing_spec", W4ConcaveSizingSpec(**sd))
         validate_iso_date(str(self.date))
         t_info = _require_int_ns(self.info_available_at_ns, "info_available_at_ns")
         t_dec = _require_int_ns(self.decision_at_ns, "decision_at_ns")
@@ -3700,6 +3747,7 @@ class DynamicT1RelayLedger:
         legacy_taker_extra_slip_bp_by_code_or_fn: Callable[[CandidateSignal, float], float] | None = None,
         enable_w4_rmb_replacement: bool = False,
         w4_switch_hysteresis_rmb: float = 50.0,
+        enable_w4_waterfilling_q_star: bool = False,
     ) -> dict[str, Any]:
         """按纳秒因果优先队列回放标准化 26 列信号流，严格四分列剥离纯 T0、期指贴水基差、动态对冲净损益与两融过夜息。"""
         if not trading_dates:
@@ -3834,6 +3882,18 @@ class DynamicT1RelayLedger:
         if enable_w4_rmb_replacement:
             from research.t0_wave4_joint_oof.stopping_and_replacement import evaluate_rmb_replacement as _eval_rep
             w4_eval_rep_fn = _eval_rep
+        w4_wf_batches = 0
+        w4_wf_pos_lambda_batches = 0
+        w4_wf_lambdas: list[float] = []
+        w4_wf_eval_fn: Any = None
+        w4_wf_solve_fn: Any = None
+        if enable_w4_waterfilling_q_star:
+            from research.t0_wave4_joint_oof.continuous_sizing import (
+                evaluate_q_execution_and_objective as _eval_q_obj,
+                solve_batch_waterfilling_q_star as _solve_wf,
+            )
+            w4_wf_eval_fn = _eval_q_obj
+            w4_wf_solve_fn = _solve_wf
 
         # 惰性导入波次 2 U4 离散 Beta 配平算子（仅 legacy 对照臂使用，避免模块循环导入）
         u4_pair_cls: Any = None
@@ -3865,96 +3925,396 @@ class DynamicT1RelayLedger:
                         else:
                             self.last_mark_px[sig_m.code] = px_m
 
-                # 第一阶段：预校验与定量（供 U4 同刻 Beta 配平或直接发单）
-                prepared_items: list[tuple[CandidateSignal, str, float, float, float, float, SizedOrderResult, dict[str, int]]] = []
-                for sig in batch:
-                    c = sig.code
-                    board = _norm_board(c, sig.board)
-                    ref_px = float(sig.ref_price if sig.ref_price is not None else self.last_mark_px.get(c, 0.0))
-                    if not (math.isfinite(ref_px) and ref_px > 0.0):
-                        self._inc_reject("missing_ref_price")
-                        continue
-                    lu_px = float(self.limit_up_px.get(c, compute_limit_prices(ref_px, board)[1]))
-                    ld_px = float(self.limit_down_px.get(c, compute_limit_prices(ref_px, board)[0]))
-                    self.limit_up_px.setdefault(c, lu_px)
-                    self.limit_down_px.setdefault(c, ld_px)
-                    self.last_mark_px.setdefault(c, ref_px)
-
-                    order_limit_px = float(
-                        sig.order_limit_px
-                        if sig.order_limit_px is not None
-                        else compute_price_cage_limit(ref_px, sig.side, board, ld_px, lu_px)
-                    )
-                    tgt_ticket = float(
-                        target_ticket_rmb
-                        if target_ticket_rmb is not None
-                        else (
-                            min(100_000.0, float(sig.suggested_order_rmb))
-                            if min_notional_mode == "continuous_q_star"
-                            else float(sig.suggested_order_rmb)
+                # 第一阶段：预校验与定量（供 U4 同刻 Beta 配平、W4 注水分配或直接发单）
+                def _try_w4_rmb_replacement(
+                    *,
+                    sig_r: CandidateSignal,
+                    board_r: str,
+                    ref_px_r: float,
+                    lu_px_r: float,
+                    ld_px_r: float,
+                    order_limit_px_r: float,
+                    tgt_ticket_r: float,
+                    avail_bp_r: float,
+                    desired_shares_r: int,
+                    cell_r: dict[str, int],
+                ) -> bool:
+                    nonlocal w4_rep_evals, w4_rep_blocked_lock, w4_rep_triggered, w4_rep_rejected_hyst
+                    pending_exit_lids = {o.leg_id for o in self._pending_exit_orders.values()}
+                    inc_cands: list[tuple[float, Any, CandidateSignal, float, float, float, float, float, bool]] = []
+                    for leg_a in self._open_legs.values():
+                        if (
+                            leg_a.closed
+                            or leg_a.remaining_shares <= 0
+                            or leg_a.code == sig_r.code
+                            or leg_a.leg_id in replaced_leg_ids
+                            or leg_a.leg_id in pending_exit_lids
+                            or leg_a.leg_id in pending_replacements
+                        ):
+                            continue
+                        sig_a = active_leg_signals.get(leg_a.leg_id)
+                        if sig_a is None:
+                            continue
+                        px_a = float(self.last_mark_px.get(leg_a.code, leg_a.entry_avg_px))
+                        brd_a = self._board_for_code(leg_a.code)
+                        ld_a = float(self.limit_down_px.get(leg_a.code, compute_limit_prices(px_a, brd_a)[0]))
+                        lu_a = float(self.limit_up_px.get(leg_a.code, compute_limit_prices(px_a, brd_a)[1]))
+                        dur_a = max(1, int(sig_a.exit_at_ns) - int(sig_a.decision_at_ns))
+                        rem_frac = max(0.0, min(1.0, float(int(sig_a.exit_at_ns) - dec_ns) / float(dur_a))) if sig_a.date == d_str else 0.0
+                        rem_hold_bp = max(0.0, float(sig_a.resid_edge_lcb_bp) * rem_frac)
+                        roundtrip_fee_bp = (self.buy_fee_rate + self.sell_fee_rate) * 1e4
+                        exit_ucb_bp = max(0.0, (float(sig_a.cost_ucb_bp) - roundtrip_fee_bp) * 0.5)
+                        not_a = float(leg_a.remaining_shares) * px_a
+                        a_lck = bool(
+                            leg_a.f5_locked
+                            or sig_a.is_exit_f5_locked
+                            or (leg_a.side == "buy" and px_a <= ld_a + 1e-4)
+                            or (leg_a.side == "sell" and px_a >= lu_a - 1e-4)
                         )
-                    )
-                    cell = _tele_cell(sig.pool_slice, classify_price_bucket(ref_px))
-                    cell["attempts"] += 1
-                    total_signal_attempts += 1
+                        weak_key = (rem_hold_bp + exit_ucb_bp) * not_a * 1e-4
+                        inc_cands.append((weak_key, leg_a, sig_a, px_a, ld_a, lu_a, rem_hold_bp, exit_ucb_bp, a_lck))
+                    inc_cands.sort(key=lambda t: (t[0], t[1].leg_id))
+                    for _wk, leg_a, sig_a, px_a, ld_a, lu_a, rem_hold_bp, exit_ucb_bp, a_lck in inc_cands[:3]:
+                        w4_rep_evals += 1
+                        rep_res = w4_eval_rep_fn(
+                            free_rmb=avail_bp_r,
+                            challenger_side=sig_r.side,
+                            challenger_qty_desired=int(desired_shares_r),
+                            challenger_base_px=ref_px_r,
+                            challenger_board=board_r,
+                            challenger_ld_px=ld_px_r,
+                            challenger_lu_px=lu_px_r,
+                            challenger_net_edge_lcb_after_ack_bp=float(sig_r.net_edge_lcb_bp),
+                            incumbent_side=leg_a.side,
+                            incumbent_notional_rmb=float(leg_a.remaining_shares) * px_a,
+                            incumbent_filled_shares=int(leg_a.remaining_shares),
+                            incumbent_expected_exit_px=px_a,
+                            incumbent_limit_up_px=lu_a,
+                            incumbent_is_limit_locked=bool(a_lck),
+                            incumbent_rem_hold_bp=float(rem_hold_bp),
+                            incumbent_exit_cost_ucb_bp=float(exit_ucb_bp),
+                            switch_hysteresis_rmb=float(w4_switch_hysteresis_rmb),
+                            buy_fee_rate=self.buy_fee_rate,
+                            sell_fee_rate=self.sell_fee_rate,
+                        )
+                        if rep_res["reason"] == "incumbent_limit_locked_zero_release":
+                            w4_rep_blocked_lock += 1
+                            continue
+                        if rep_res["replace"]:
+                            w4_rep_triggered += 1
+                            replaced_leg_ids.add(leg_a.leg_id)
+                            pending_replacements[leg_a.leg_id] = (
+                                sig_r, board_r, ref_px_r, lu_px_r, ld_px_r, order_limit_px_r, tgt_ticket_r
+                            )
+                            sw_px = (
+                                px_a * (1.0 - exit_ucb_bp * 1e-4)
+                                if leg_a.side == "buy"
+                                else px_a * (1.0 + exit_ucb_bp * 1e-4)
+                            )
+                            sw_px = float(min(lu_a, max(ld_a, sw_px)))
+                            sig_a_sw = CandidateSignal(
+                                date=sig_a.date,
+                                decision_at_ns=sig_a.decision_at_ns,
+                                info_available_at_ns=sig_a.info_available_at_ns,
+                                exit_at_ns=sig_a.exit_at_ns,
+                                horizon_tag=sig_a.horizon_tag,
+                                code=sig_a.code,
+                                market=sig_a.market,
+                                board=sig_a.board,
+                                pool_slice=sig_a.pool_slice,
+                                regime_source=sig_a.regime_source,
+                                side=sig_a.side,
+                                resid_edge_bp=sig_a.resid_edge_bp,
+                                resid_edge_lcb_bp=sig_a.resid_edge_lcb_bp,
+                                beta_h=sig_a.beta_h,
+                                beta_20d_mkt=sig_a.beta_20d_mkt,
+                                mkt_drift_bp=sig_a.mkt_drift_bp,
+                                mkt_drift_lcb_bp=sig_a.mkt_drift_lcb_bp,
+                                mkt_drift_ucb_bp=sig_a.mkt_drift_ucb_bp,
+                                gross_edge_lcb_bp=sig_a.gross_edge_lcb_bp,
+                                exec_mode="ioc_sweep",
+                                cost_est_bp=sig_a.cost_est_bp,
+                                cost_ucb_bp=sig_a.cost_ucb_bp,
+                                net_edge_lcb_bp=sig_a.net_edge_lcb_bp,
+                                prior_20d_3m_turnover_med_rmb=sig_a.prior_20d_3m_turnover_med_rmb,
+                                pre_opp_l2_depth_rmb=sig_a.pre_opp_l2_depth_rmb,
+                                suggested_order_rmb=sig_a.suggested_order_rmb,
+                                ref_price=px_a,
+                                entry_exec_px=sig_a.entry_exec_px,
+                                exit_exec_px=sw_px,
+                                exit_ref_price=px_a,
+                                is_exit_f5_locked=False,
+                            )
+                            t_sw_send = day_offset_ns + dec_ns + self.send_lag_ns
+                            _push(t_sw_send, _PHASE_EXIT_SEND, "exit_send", (leg_a.leg_id, sig_a_sw, False))
+                            cell_r["other_rejected"] += 1
+                            return True
+                        w4_rep_rejected_hyst += 1
+                    return False
 
-                    # 检查模式硬限制、跨夜追保缺口与活跃锁先于拆单，避免误计为整手拒单
-                    if sig.side == "buy" and self.sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY:
-                        self._inc_reject("locked_proceeds_no_relay_forbids_buy_first")
-                        cell["other_rejected"] += 1
-                        continue
-                    if sig.side == "sell" and self.total_reserve_deficit_rmb > 1e-6:
-                        self._inc_reject("overnight_reserve_deficit_blocks_new_sell_first")
-                        cell["other_rejected"] += 1
-                        continue
-                    if (c, sig.side) in self._active_locks:
-                        self._inc_reject("overlap_active_lock")
-                        cell["other_rejected"] += 1
-                        continue
-
-                    uncommitted = self.uncommitted_sellable_shares(c)
-                    if uncommitted <= 0:
-                        self._inc_reject("no_t1_sellable_inventory")
-                        inventory_insufficient_rejects += 1
-                        cell["other_rejected"] += 1
-                        continue
-
-                    inv_cap_rmb = float(uncommitted) * ref_px
-                    free_cash_cap: float | None = None
-                    avail_bp = self.free_cash_rmb + (
+                prepared_items: list[tuple[CandidateSignal, str, float, float, float, float, SizedOrderResult, dict[str, int]]] = []
+                if enable_w4_waterfilling_q_star and not u4_same_timestamp_beta_pair:
+                    wf_candidates: list[dict[str, Any]] = []
+                    seen_batch_lock: set[tuple[str, str]] = set()
+                    uncomm_map: dict[str, int] = {}
+                    avail_bp_wf = self.free_cash_rmb + (
                         self.available_margin_credit_rmb if self.intraday_margin_credit_rmb > 0.0 else 0.0
                     )
-                    if sig.side == "buy":
-                        free_cash_cap = avail_bp * ref_px / (order_limit_px * (1.0 + self.buy_fee_rate))
-                    elif self.sell_first_mode == SELL_FIRST_MODE_STRICT:
-                        per_sh_topup = max(
-                            0.0,
-                            lu_px * (1.0 + self.buy_fee_rate) - order_limit_px * (1.0 - self.sell_fee_rate),
-                        )
-                        if per_sh_topup > 0.0:
-                            free_cash_cap = (avail_bp / per_sh_topup) * ref_px
+                    for sig in batch:
+                        c = sig.code
+                        board = _norm_board(c, sig.board)
+                        ref_px = float(sig.ref_price if sig.ref_price is not None else self.last_mark_px.get(c, 0.0))
+                        if not (math.isfinite(ref_px) and ref_px > 0.0):
+                            self._inc_reject("missing_ref_price")
+                            continue
+                        lu_px = float(self.limit_up_px.get(c, compute_limit_prices(ref_px, board)[1]))
+                        ld_px = float(self.limit_down_px.get(c, compute_limit_prices(ref_px, board)[0]))
+                        self.limit_up_px.setdefault(c, lu_px)
+                        self.limit_down_px.setdefault(c, ld_px)
+                        self.last_mark_px.setdefault(c, ref_px)
+                        cell = _tele_cell(sig.pool_slice, classify_price_bucket(ref_px))
+                        cell["attempts"] += 1
+                        total_signal_attempts += 1
 
-                    # 在 U4 配平模式下先不按余额提前剔除（或使用当前可用购买力上限），保持配平口径一致
-                    sized = size_sliced_t0_order(
-                        board=board,
-                        side=sig.side,
-                        ref_price=ref_px,
-                        target_ticket_rmb=tgt_ticket,
-                        prior_20d_3m_turnover_med_rmb=float(sig.prior_20d_3m_turnover_med_rmb),
-                        pre_opp_l2_depth_rmb=float(sig.pre_opp_l2_depth_rmb),
-                        inv_cap_rmb=inv_cap_rmb,
-                        sellable_shares=uncommitted,
-                        free_cash_cap_rmb=free_cash_cap,
-                        min_notional_mode=min_notional_mode,
-                    )
-                    # W4-P4/P5/P6/P7：满仓/资金受限体制下评估人民币净增益换仓（先触发 A 主动扫单，待 t_ack_A 释放回款再定量发 B）
-                    if (
-                        enable_w4_rmb_replacement
-                        and not u4_same_timestamp_beta_pair
-                        and sized.binding_cap == "free_cash_cap"
-                        and self._open_legs
-                    ):
-                        sized_full = size_sliced_t0_order(
+                        if sig.side == "buy" and self.sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY:
+                            self._inc_reject("locked_proceeds_no_relay_forbids_buy_first")
+                            cell["other_rejected"] += 1
+                            continue
+                        if sig.side == "sell" and self.total_reserve_deficit_rmb > 1e-6:
+                            self._inc_reject("overnight_reserve_deficit_blocks_new_sell_first")
+                            cell["other_rejected"] += 1
+                            continue
+                        if (c, sig.side) in self._active_locks or (c, sig.side) in seen_batch_lock:
+                            self._inc_reject("overlap_active_lock")
+                            cell["other_rejected"] += 1
+                            continue
+                        uncommitted = self.uncommitted_sellable_shares(c)
+                        if uncommitted <= 0:
+                            self._inc_reject("no_t1_sellable_inventory")
+                            inventory_insufficient_rejects += 1
+                            cell["other_rejected"] += 1
+                            continue
+                        uncomm_map[c] = int(uncommitted)
+                        seen_batch_lock.add((c, sig.side))
+                        order_limit_px = float(
+                            sig.order_limit_px
+                            if sig.order_limit_px is not None
+                            else compute_price_cage_limit(ref_px, sig.side, board, ld_px, lu_px)
+                        )
+                        if sig.w4_sizing_spec is not None:
+                            spec_use = sig.w4_sizing_spec
+                        else:
+                            h_min_fb = 15.0
+                            if sig.horizon_tag == "3m":
+                                h_min_fb = 3.0
+                            elif sig.horizon_tag == "5m":
+                                h_min_fb = 5.0
+                            elif sig.horizon_tag == "30m":
+                                h_min_fb = 30.0
+                            elif sig.horizon_tag == "60m":
+                                h_min_fb = 60.0
+                            elif sig.horizon_tag == "session_end":
+                                h_min_fb = 120.0
+                            spec_use = W4ConcaveSizingSpec(
+                                board=board,
+                                side=sig.side,
+                                ref_price=ref_px,
+                                limit_down_px=ld_px,
+                                limit_up_px=lu_px,
+                                gross_edge_lcb_bp=float(sig.gross_edge_lcb_bp),
+                                horizon_minutes=h_min_fb,
+                                d10_opp_rmb=max(1.0, float(sig.pre_opp_l2_depth_rmb)),
+                                prior_20d_3m_turnover_med_rmb=max(1.0, float(sig.prior_20d_3m_turnover_med_rmb)),
+                                phi=0.70,
+                                calibrated_maker_cap_rmb=100_000.0,
+                                max_entry_notional_rmb=1_000_000.0,
+                                edge_is_base_spread_net=True,
+                                entry_base_px=(float(sig.entry_exec_px) if sig.entry_exec_px is not None else ref_px),
+                                realized_exit_base_px=(float(sig.exit_exec_px) if sig.exit_exec_px is not None else None),
+                            )
+                        wf_candidates.append({
+                            "sig": sig,
+                            "spec": spec_use,
+                            "code": c,
+                            "board": board,
+                            "ref_px": ref_px,
+                            "lu_px": lu_px,
+                            "ld_px": ld_px,
+                            "order_limit_px": order_limit_px,
+                            "uncommitted_sellable_shares": int(uncommitted),
+                            "cell": cell,
+                        })
+
+                    if wf_candidates:
+                        wf_res = w4_wf_solve_fn(
+                            wf_candidates,
+                            avail_purchasing_power_rmb=avail_bp_wf,
+                            buy_fee_rate=self.buy_fee_rate,
+                            sell_fee_rate=self.sell_fee_rate,
+                            sell_first_mode=self.sell_first_mode,
+                            uncommitted_by_code=uncomm_map,
+                        )
+                        w4_wf_batches += 1
+                        lam_val = float(wf_res["lambda_t_rmb_per_rmb"])
+                        w4_wf_lambdas.append(lam_val)
+                        if lam_val > 0.0:
+                            w4_wf_pos_lambda_batches += 1
+                        for cand_item, alloc in zip(wf_candidates, wf_res["allocations"]):
+                            sig_c = cand_item["sig"]
+                            spec_c = cand_item["spec"]
+                            cell_c = cand_item["cell"]
+                            q_alloc = int(alloc["q_star"])
+                            q_uncon = int(alloc["unconstrained_q_star"])
+                            if (
+                                q_alloc < q_uncon
+                                and wf_res["cash_constrained"]
+                                and enable_w4_rmb_replacement
+                                and self._open_legs
+                                and _try_w4_rmb_replacement(
+                                    sig_r=sig_c,
+                                    board_r=cand_item["board"],
+                                    ref_px_r=cand_item["ref_px"],
+                                    lu_px_r=cand_item["lu_px"],
+                                    ld_px_r=cand_item["ld_px"],
+                                    order_limit_px_r=cand_item["order_limit_px"],
+                                    tgt_ticket_r=float(q_uncon) * cand_item["ref_px"],
+                                    avail_bp_r=avail_bp_wf,
+                                    desired_shares_r=q_uncon,
+                                    cell_r=cell_c,
+                                )
+                            ):
+                                continue
+                            if q_alloc <= 0:
+                                rsn_wf = str(alloc["reason"])
+                                self._inc_reject(rsn_wf)
+                                if q_uncon > 0 and wf_res["cash_constrained"]:
+                                    cash_insufficient_rejects += 1
+                                elif rsn_wf in _LOT_REJECT_REASONS:
+                                    cell_c["lot_rejected"] += 1
+                                cell_c["other_rejected"] += (0 if rsn_wf in _LOT_REJECT_REASONS else 1)
+                                continue
+                            ev_q = alloc["eval_result"]
+                            if ev_q is None:
+                                ev_q = w4_wf_eval_fn(
+                                    spec=spec_c,
+                                    qty=q_alloc,
+                                    exit_base_px=spec_c.realized_exit_base_px,
+                                    buy_fee_rate=self.buy_fee_rate,
+                                    sell_fee_rate=self.sell_fee_rate,
+                                    lambda_cash_rmb_per_rmb=lam_val,
+                                )
+                            # 严格共用 evaluate_q_execution_and_objective 的入/平执行价与成本口径
+                            eff_exit_px = (
+                                float(ev_q.exit_exec_px)
+                                if (spec_c.realized_exit_base_px is not None or sig_c.exit_exec_px is None)
+                                else float(sig_c.exit_exec_px)
+                            )
+                            eff_entry_px = float(ev_q.entry_exec_px)
+                            eff_cost_est_bp = (
+                                (float(ev_q.entry_impact_rmb) + float(ev_q.exit_impact_rmb) + float(ev_q.total_fee_rmb))
+                                / max(float(ev_q.notional_rmb), 1e-6)
+                                * 1e4
+                            )
+                            sig_upd = replace(
+                                sig_c,
+                                suggested_order_rmb=float(q_alloc) * cand_item["ref_px"],
+                                entry_exec_px=eff_entry_px,
+                                exit_exec_px=eff_exit_px,
+                                exit_ref_price=eff_exit_px,
+                                order_limit_px=float(ev_q.price_cage_limit_px),
+                                cost_est_bp=eff_cost_est_bp,
+                                marginal_t0_capacity_bp_per_rmb=float(alloc["marginal_net_per_rmb"]),
+                            )
+                            sized_wf = SizedOrderResult(
+                                shares=q_alloc,
+                                planned_notional_rmb=float(ev_q.notional_rmb),
+                                raw_budget_rmb=float(q_alloc) * cand_item["ref_px"],
+                                min_notional_rmb=0.0,
+                                price_bucket=classify_price_bucket(cand_item["ref_px"]),
+                                reason="ok",
+                                lot_rejected=False,
+                                binding_cap=("waterfilling_lambda_t" if lam_val > 0.0 else "w4_concave_q_star"),
+                            )
+                            prepared_items.append((
+                                sig_upd,
+                                cand_item["board"],
+                                cand_item["ref_px"],
+                                cand_item["lu_px"],
+                                cand_item["ld_px"],
+                                float(ev_q.price_cage_limit_px),
+                                sized_wf,
+                                cell_c,
+                            ))
+                else:
+                    for sig in batch:
+                        c = sig.code
+                        board = _norm_board(c, sig.board)
+                        ref_px = float(sig.ref_price if sig.ref_price is not None else self.last_mark_px.get(c, 0.0))
+                        if not (math.isfinite(ref_px) and ref_px > 0.0):
+                            self._inc_reject("missing_ref_price")
+                            continue
+                        lu_px = float(self.limit_up_px.get(c, compute_limit_prices(ref_px, board)[1]))
+                        ld_px = float(self.limit_down_px.get(c, compute_limit_prices(ref_px, board)[0]))
+                        self.limit_up_px.setdefault(c, lu_px)
+                        self.limit_down_px.setdefault(c, ld_px)
+                        self.last_mark_px.setdefault(c, ref_px)
+
+                        order_limit_px = float(
+                            sig.order_limit_px
+                            if sig.order_limit_px is not None
+                            else compute_price_cage_limit(ref_px, sig.side, board, ld_px, lu_px)
+                        )
+                        tgt_ticket = float(
+                            target_ticket_rmb
+                            if target_ticket_rmb is not None
+                            else (
+                                min(1_000_000.0, float(sig.suggested_order_rmb))
+                                if min_notional_mode == "continuous_q_star"
+                                else float(sig.suggested_order_rmb)
+                            )
+                        )
+                        cell = _tele_cell(sig.pool_slice, classify_price_bucket(ref_px))
+                        cell["attempts"] += 1
+                        total_signal_attempts += 1
+
+                        # 检查模式硬限制、跨夜追保缺口与活跃锁先于拆单，避免误计为整手拒单
+                        if sig.side == "buy" and self.sell_first_mode == SELL_FIRST_MODE_LOCKED_NO_RELAY:
+                            self._inc_reject("locked_proceeds_no_relay_forbids_buy_first")
+                            cell["other_rejected"] += 1
+                            continue
+                        if sig.side == "sell" and self.total_reserve_deficit_rmb > 1e-6:
+                            self._inc_reject("overnight_reserve_deficit_blocks_new_sell_first")
+                            cell["other_rejected"] += 1
+                            continue
+                        if (c, sig.side) in self._active_locks:
+                            self._inc_reject("overlap_active_lock")
+                            cell["other_rejected"] += 1
+                            continue
+
+                        uncommitted = self.uncommitted_sellable_shares(c)
+                        if uncommitted <= 0:
+                            self._inc_reject("no_t1_sellable_inventory")
+                            inventory_insufficient_rejects += 1
+                            cell["other_rejected"] += 1
+                            continue
+
+                        inv_cap_rmb = float(uncommitted) * ref_px
+                        free_cash_cap: float | None = None
+                        avail_bp = self.free_cash_rmb + (
+                            self.available_margin_credit_rmb if self.intraday_margin_credit_rmb > 0.0 else 0.0
+                        )
+                        if sig.side == "buy":
+                            free_cash_cap = avail_bp * ref_px / (order_limit_px * (1.0 + self.buy_fee_rate))
+                        elif self.sell_first_mode == SELL_FIRST_MODE_STRICT:
+                            per_sh_topup = max(
+                                0.0,
+                                lu_px * (1.0 + self.buy_fee_rate) - order_limit_px * (1.0 - self.sell_fee_rate),
+                            )
+                            if per_sh_topup > 0.0:
+                                free_cash_cap = (avail_bp / per_sh_topup) * ref_px
+
+                        # 在 U4 配平模式下先不按余额提前剔除（或使用当前可用购买力上限），保持配平口径一致
+                        sized = size_sliced_t0_order(
                             board=board,
                             side=sig.side,
                             ref_price=ref_px,
@@ -3963,141 +4323,60 @@ class DynamicT1RelayLedger:
                             pre_opp_l2_depth_rmb=float(sig.pre_opp_l2_depth_rmb),
                             inv_cap_rmb=inv_cap_rmb,
                             sellable_shares=uncommitted,
-                            free_cash_cap_rmb=None,
+                            free_cash_cap_rmb=free_cash_cap,
                             min_notional_mode=min_notional_mode,
                         )
-                        if sized_full.shares > sized.shares:
-                            pending_exit_lids = {o.leg_id for o in self._pending_exit_orders.values()}
-                            inc_cands: list[tuple[float, Any, CandidateSignal, float, float, float, float, float, bool]] = []
-                            for leg_a in self._open_legs.values():
-                                if (
-                                    leg_a.closed
-                                    or leg_a.remaining_shares <= 0
-                                    or leg_a.code == c
-                                    or leg_a.leg_id in replaced_leg_ids
-                                    or leg_a.leg_id in pending_exit_lids
-                                    or leg_a.leg_id in pending_replacements
-                                ):
-                                    continue
-                                sig_a = active_leg_signals.get(leg_a.leg_id)
-                                if sig_a is None:
-                                    continue
-                                px_a = float(self.last_mark_px.get(leg_a.code, leg_a.entry_avg_px))
-                                brd_a = self._board_for_code(leg_a.code)
-                                ld_a = float(self.limit_down_px.get(leg_a.code, compute_limit_prices(px_a, brd_a)[0]))
-                                lu_a = float(self.limit_up_px.get(leg_a.code, compute_limit_prices(px_a, brd_a)[1]))
-                                dur_a = max(1, int(sig_a.exit_at_ns) - int(sig_a.decision_at_ns))
-                                rem_frac = max(0.0, min(1.0, float(int(sig_a.exit_at_ns) - dec_ns) / float(dur_a))) if sig_a.date == d_str else 0.0
-                                rem_hold_bp = max(0.0, float(sig_a.resid_edge_lcb_bp) * rem_frac)
-                                roundtrip_fee_bp = (self.buy_fee_rate + self.sell_fee_rate) * 1e4
-                                exit_ucb_bp = max(0.0, (float(sig_a.cost_ucb_bp) - roundtrip_fee_bp) * 0.5)
-                                not_a = float(leg_a.remaining_shares) * px_a
-                                a_lck = bool(
-                                    leg_a.f5_locked
-                                    or sig_a.is_exit_f5_locked
-                                    or (leg_a.side == "buy" and px_a <= ld_a + 1e-4)
-                                    or (leg_a.side == "sell" and px_a >= lu_a - 1e-4)
+                        # W4-P4/P5/P6/P7：满仓/资金受限体制下评估人民币净增益换仓（先触发 A 主动扫单，待 t_ack_A 释放回款再定量发 B）
+                        if (
+                            enable_w4_rmb_replacement
+                            and not u4_same_timestamp_beta_pair
+                            and sized.binding_cap == "free_cash_cap"
+                            and self._open_legs
+                        ):
+                            sized_full = size_sliced_t0_order(
+                                board=board,
+                                side=sig.side,
+                                ref_price=ref_px,
+                                target_ticket_rmb=tgt_ticket,
+                                prior_20d_3m_turnover_med_rmb=float(sig.prior_20d_3m_turnover_med_rmb),
+                                pre_opp_l2_depth_rmb=float(sig.pre_opp_l2_depth_rmb),
+                                inv_cap_rmb=inv_cap_rmb,
+                                sellable_shares=uncommitted,
+                                free_cash_cap_rmb=None,
+                                min_notional_mode=min_notional_mode,
+                            )
+                            if (
+                                sized_full.shares > sized.shares
+                                and _try_w4_rmb_replacement(
+                                    sig_r=sig,
+                                    board_r=board,
+                                    ref_px_r=ref_px,
+                                    lu_px_r=lu_px,
+                                    ld_px_r=ld_px,
+                                    order_limit_px_r=order_limit_px,
+                                    tgt_ticket_r=tgt_ticket,
+                                    avail_bp_r=avail_bp,
+                                    desired_shares_r=int(sized_full.shares),
+                                    cell_r=cell,
                                 )
-                                weak_key = (rem_hold_bp + exit_ucb_bp) * not_a * 1e-4
-                                inc_cands.append((weak_key, leg_a, sig_a, px_a, ld_a, lu_a, rem_hold_bp, exit_ucb_bp, a_lck))
-                            inc_cands.sort(key=lambda t: (t[0], t[1].leg_id))
-                            triggered_rep = False
-                            for _wk, leg_a, sig_a, px_a, ld_a, lu_a, rem_hold_bp, exit_ucb_bp, a_lck in inc_cands[:3]:
-                                w4_rep_evals += 1
-                                rep_res = w4_eval_rep_fn(
-                                    free_rmb=avail_bp,
-                                    challenger_side=sig.side,
-                                    challenger_qty_desired=int(sized_full.shares),
-                                    challenger_base_px=ref_px,
-                                    challenger_board=board,
-                                    challenger_ld_px=ld_px,
-                                    challenger_lu_px=lu_px,
-                                    challenger_net_edge_lcb_after_ack_bp=float(sig.net_edge_lcb_bp),
-                                    incumbent_side=leg_a.side,
-                                    incumbent_notional_rmb=float(leg_a.remaining_shares) * px_a,
-                                    incumbent_filled_shares=int(leg_a.remaining_shares),
-                                    incumbent_expected_exit_px=px_a,
-                                    incumbent_limit_up_px=lu_a,
-                                    incumbent_is_limit_locked=bool(a_lck),
-                                    incumbent_rem_hold_bp=float(rem_hold_bp),
-                                    incumbent_exit_cost_ucb_bp=float(exit_ucb_bp),
-                                    switch_hysteresis_rmb=float(w4_switch_hysteresis_rmb),
-                                    buy_fee_rate=self.buy_fee_rate,
-                                    sell_fee_rate=self.sell_fee_rate,
-                                )
-                                if rep_res["reason"] == "incumbent_limit_locked_zero_release":
-                                    w4_rep_blocked_lock += 1
-                                    continue
-                                if rep_res["replace"]:
-                                    w4_rep_triggered += 1
-                                    replaced_leg_ids.add(leg_a.leg_id)
-                                    pending_replacements[leg_a.leg_id] = (
-                                        sig, board, ref_px, lu_px, ld_px, order_limit_px, tgt_ticket
-                                    )
-                                    # 主动扫单平仓价格（ex-fee，严格裁剪于 [ld_a, lu_a]）
-                                    sw_px = (
-                                        px_a * (1.0 - exit_ucb_bp * 1e-4)
-                                        if leg_a.side == "buy"
-                                        else px_a * (1.0 + exit_ucb_bp * 1e-4)
-                                    )
-                                    sw_px = float(min(lu_a, max(ld_a, sw_px)))
-                                    sig_a_sw = CandidateSignal(
-                                        date=sig_a.date,
-                                        decision_at_ns=sig_a.decision_at_ns,
-                                        info_available_at_ns=sig_a.info_available_at_ns,
-                                        exit_at_ns=sig_a.exit_at_ns,
-                                        horizon_tag=sig_a.horizon_tag,
-                                        code=sig_a.code,
-                                        market=sig_a.market,
-                                        board=sig_a.board,
-                                        pool_slice=sig_a.pool_slice,
-                                        regime_source=sig_a.regime_source,
-                                        side=sig_a.side,
-                                        resid_edge_bp=sig_a.resid_edge_bp,
-                                        resid_edge_lcb_bp=sig_a.resid_edge_lcb_bp,
-                                        beta_h=sig_a.beta_h,
-                                        beta_20d_mkt=sig_a.beta_20d_mkt,
-                                        mkt_drift_bp=sig_a.mkt_drift_bp,
-                                        mkt_drift_lcb_bp=sig_a.mkt_drift_lcb_bp,
-                                        mkt_drift_ucb_bp=sig_a.mkt_drift_ucb_bp,
-                                        gross_edge_lcb_bp=sig_a.gross_edge_lcb_bp,
-                                        exec_mode="ioc_sweep",
-                                        cost_est_bp=sig_a.cost_est_bp,
-                                        cost_ucb_bp=sig_a.cost_ucb_bp,
-                                        net_edge_lcb_bp=sig_a.net_edge_lcb_bp,
-                                        prior_20d_3m_turnover_med_rmb=sig_a.prior_20d_3m_turnover_med_rmb,
-                                        pre_opp_l2_depth_rmb=sig_a.pre_opp_l2_depth_rmb,
-                                        suggested_order_rmb=sig_a.suggested_order_rmb,
-                                        ref_price=px_a,
-                                        entry_exec_px=sig_a.entry_exec_px,
-                                        exit_exec_px=sw_px,
-                                        exit_ref_price=px_a,
-                                        is_exit_f5_locked=False,
-                                    )
-                                    t_sw_send = day_offset_ns + dec_ns + self.send_lag_ns
-                                    _push(t_sw_send, _PHASE_EXIT_SEND, "exit_send", (leg_a.leg_id, sig_a_sw, False))
-                                    cell["other_rejected"] += 1
-                                    triggered_rep = True
-                                    break
-                                w4_rep_rejected_hyst += 1
-                            if triggered_rep:
+                            ):
                                 continue
-                    if sized.shares <= 0:
-                        self._inc_reject(sized.reason)
+                        if sized.shares <= 0:
+                            self._inc_reject(sized.reason)
+                            if sized.binding_cap in ("inventory_cap", "t1_sellable_shares"):
+                                inventory_binding_count += 1
+                                if sized.reason in ("no_t1_sellable_inventory", "below_100_lot", "below_star_200_min_lot", "below_min_notional_budget"):
+                                    inventory_insufficient_rejects += 1
+                            elif sized.binding_cap == "free_cash_cap":
+                                cash_insufficient_rejects += 1
+                            if sized.lot_rejected:
+                                cell["lot_rejected"] += 1
+                            else:
+                                cell["other_rejected"] += 1
+                            continue
                         if sized.binding_cap in ("inventory_cap", "t1_sellable_shares"):
                             inventory_binding_count += 1
-                            if sized.reason in ("no_t1_sellable_inventory", "below_100_lot", "below_star_200_min_lot", "below_min_notional_budget"):
-                                inventory_insufficient_rejects += 1
-                        elif sized.binding_cap == "free_cash_cap":
-                            cash_insufficient_rejects += 1
-                        if sized.lot_rejected:
-                            cell["lot_rejected"] += 1
-                        else:
-                            cell["other_rejected"] += 1
-                        continue
-                    if sized.binding_cap in ("inventory_cap", "t1_sellable_shares"):
-                        inventory_binding_count += 1
-                    prepared_items.append((sig, board, ref_px, lu_px, ld_px, order_limit_px, sized, cell))
+                        prepared_items.append((sig, board, ref_px, lu_px, ld_px, order_limit_px, sized, cell))
 
                 # 若开启波次 2 U4 同刻跨股 Beta 配平：单边/异步唤醒直接 0 成交饿死
                 if u4_same_timestamp_beta_pair and prepared_items:
@@ -4804,6 +5083,12 @@ class DynamicT1RelayLedger:
                 "w4_rmb_replacement_executed_count": int(w4_rep_executed),
                 "w4_rmb_replacement_blocked_limit_lock_count": int(w4_rep_blocked_lock),
                 "w4_rmb_replacement_rejected_hysteresis_count": int(w4_rep_rejected_hyst),
+                "w4_waterfilling_enabled": bool(enable_w4_waterfilling_q_star),
+                "w4_waterfilling_batches_count": int(w4_wf_batches),
+                "w4_waterfilling_positive_lambda_batches": int(w4_wf_pos_lambda_batches),
+                "w4_waterfilling_max_lambda_rmb_per_rmb": (float(max(w4_wf_lambdas)) if w4_wf_lambdas else 0.0),
+                "w4_waterfilling_mean_lambda_rmb_per_rmb": (float(sum(w4_wf_lambdas) / len(w4_wf_lambdas)) if w4_wf_lambdas else 0.0),
+                "w4_waterfilling_last_lambda_rmb_per_rmb": (float(w4_wf_lambdas[-1]) if w4_wf_lambdas else 0.0),
                 "cffex_limit_lock_blocked_events": int(self.cffex_limit_lock_blocked_events),
                 "cffex_forced_carry_events": int(self.cffex_forced_carry_events),
                 "cffex_forced_carry_notional_rmb": float(self.cffex_forced_carry_notional_rmb),
