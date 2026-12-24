@@ -104,6 +104,115 @@ inline View physical_table_name(View table) {
     return table;
 }
 
+struct TimeIntervalSec {
+    int start_s{};
+    int end_s{};
+    bool operator==(const TimeIntervalSec&) const = default;
+};
+
+// Merge overlapping/touching [start_s, end_s) intervals while never bridging the 11:30..13:00 lunch gap.
+// Collapses a half-session to its enclosing span when coverage >= 85%, and greedily merges smallest
+// same-half gaps if needed to stay <= max_intervals (well under the 16 KiB prepared SQL ceiling).
+inline std::vector<TimeIntervalSec> merge_time_intervals_sec(std::vector<TimeIntervalSec> raw,
+                                                             std::size_t max_intervals = 48) {
+    constexpr int am_end_limit_s = 690 * 60;          // 11:30:00
+    constexpr int pm_start_floor_s = 780 * 60 - 75;   // 12:58:45 (allows 75s order lookback before 13:00)
+    auto is_am_iv = [](const TimeIntervalSec& iv) { return iv.end_s <= am_end_limit_s; };
+    auto same_half = [&](const TimeIntervalSec& a, const TimeIntervalSec& b) {
+        return (is_am_iv(a) && is_am_iv(b)) || (a.start_s >= pm_start_floor_s && b.start_s >= pm_start_floor_s);
+    };
+
+    raw.erase(std::remove_if(raw.begin(), raw.end(),
+                             [](const TimeIntervalSec& iv) { return iv.start_s >= iv.end_s; }),
+              raw.end());
+    if (raw.empty()) return {};
+
+    std::sort(raw.begin(), raw.end(), [](const TimeIntervalSec& a, const TimeIntervalSec& b) {
+        return std::tie(a.start_s, a.end_s) < std::tie(b.start_s, b.end_s);
+    });
+
+    std::vector<TimeIntervalSec> merged;
+    merged.reserve(raw.size());
+    for (const auto& iv : raw) {
+        if (!merged.empty() && iv.start_s <= merged.back().end_s && same_half(merged.back(), iv)) {
+            merged.back().end_s = std::max(merged.back().end_s, iv.end_s);
+        } else {
+            merged.push_back(iv);
+        }
+    }
+
+    auto collapse_half_if_dense = [](std::vector<TimeIntervalSec>& vec, std::size_t lo, std::size_t hi) {
+        if (hi - lo <= 1) return;
+        const int span = vec[hi - 1].end_s - vec[lo].start_s;
+        if (span <= 0) return;
+        long long cov = 0;
+        for (std::size_t i = lo; i < hi; ++i) cov += (vec[i].end_s - vec[i].start_s);
+        if (cov * 100LL >= static_cast<long long>(span) * 85LL) {
+            const TimeIntervalSec enclosing{vec[lo].start_s, vec[hi - 1].end_s};
+            vec.erase(vec.begin() + static_cast<std::ptrdiff_t>(lo) + 1,
+                      vec.begin() + static_cast<std::ptrdiff_t>(hi));
+            vec[lo] = enclosing;
+        }
+    };
+
+    std::size_t am_end_idx = 0;
+    while (am_end_idx < merged.size() && is_am_iv(merged[am_end_idx])) ++am_end_idx;
+    if (am_end_idx < merged.size()) {
+        collapse_half_if_dense(merged, am_end_idx, merged.size());
+    }
+    collapse_half_if_dense(merged, 0, am_end_idx);
+
+    while (merged.size() > max_intervals) {
+        std::size_t best_i = merged.size();
+        int best_gap = std::numeric_limits<int>::max();
+        for (std::size_t i = 0; i + 1 < merged.size(); ++i) {
+            if (!same_half(merged[i], merged[i + 1])) continue;
+            const int gap = merged[i + 1].start_s - merged[i].end_s;
+            if (gap < best_gap) {
+                best_gap = gap;
+                best_i = i;
+            }
+        }
+        if (best_i == merged.size()) break;
+        merged[best_i].end_s = std::max(merged[best_i].end_s, merged[best_i + 1].end_s);
+        merged.erase(merged.begin() + static_cast<std::ptrdiff_t>(best_i) + 1);
+    }
+    return merged;
+}
+
+inline std::vector<TimeIntervalSec> clamp_time_intervals_sec(std::span<const TimeIntervalSec> intervals,
+                                                             int from, int to) {
+    std::vector<TimeIntervalSec> out;
+    out.reserve(intervals.size());
+    for (const auto& iv : intervals) {
+        const int s = std::max(iv.start_s, from);
+        const int e = std::min(iv.end_s, to);
+        if (s < e) out.push_back(TimeIntervalSec{s, e});
+    }
+    return out;
+}
+
+inline Json spec_with_intervals(const std::string& day, View table, Pool stocks, int from, int to,
+                                std::span<const TimeIntervalSec> custom_intervals) {
+    validate_day(day);
+    require(!stocks.empty() && from >= start/sec && to <= close/sec+1 && from < to, "bad L2 page");
+    const auto clamped = clamp_time_intervals_sec(custom_intervals, from, to);
+    require(!clamped.empty(), "empty clamped L2 intervals");
+    std::vector<std::string> codes;
+    codes.reserve(stocks.size());
+    for (const auto& stock : stocks) codes.push_back(stock.code);
+    const View physical = physical_table_name(table);
+    Json intervals = Json::array();
+    for (const auto& iv : clamped) {
+        intervals.push_back({{"start_inclusive", day + " " + clock_text(iv.start_s)},
+                             {"end_exclusive", day + " " + clock_text(iv.end_s)}});
+    }
+    Json out = {{"date", day}, {"table", physical}, {"columns", projection(table)}, {"codes", codes},
+                {"code_range", {codes.front(), codes.back()}}, {"data_time_intervals", intervals}};
+    if (intervals.size() >= 2) out["interval_case_filter"] = true;
+    return out;
+}
+
 inline Json spec(const std::string& day, View table, Pool stocks, int from, int to) {
     validate_day(day);
     require(!stocks.empty() && from >= start/sec && to <= close/sec+1 && from < to, "bad L2 page");
@@ -308,7 +417,7 @@ inline std::size_t width(Pool pool, View table) {
                      table=="etf_snapshot" ? 52ULL*1024*1024 :
                      table=="snapshot_clock" ? 54ULL*1024*1024 :
                      table=="snapshot_book" ? 50ULL*1024*1024 :
-                     table=="snapshot_panel" ? 52ULL*1024*1024 : 48ULL*1024*1024;
+                     table=="snapshot_panel" ? 58ULL*1024*1024 : 48ULL*1024*1024;
     const std::size_t cap = table=="snapshot_book" ? 300 :
                             table=="cutoff_cancel" ? 1600 :
                             table=="cutoff_trade" ? 900 :
@@ -402,6 +511,64 @@ void load(const Gateway& gateway, const std::string& day, View table, Pool pool,
             if (to_stock.empty()) to_stock.swap(rows[i]);
             else to_stock.insert(to_stock.end(),rows[i].begin(),rows[i].end());
             metrics.max_stock_rows = std::max<U>(metrics.max_stock_rows,to_stock.size());
+        }
+    }
+    metrics.parse_s += elapsed(clock);
+}
+
+template<class Row, class Gateway, class IntervalFn>
+void load_with_intervals(const Gateway& gateway, const std::string& day, View table,
+                         std::size_t base_off, Pool pool,
+                         std::span<std::vector<Row>> destination, Metrics& metrics, int workers,
+                         int from, int to, IntervalFn&& interval_fn,
+                         std::size_t row_limit = max_stock_rows_limit) {
+    if (pool.empty() || from >= to) return;
+    const auto raw_iv = interval_fn(base_off, pool.size());
+    const auto clamped = clamp_time_intervals_sec(raw_iv, from, to);
+    if (clamped.empty()) return;
+    const auto page = gateway.read(spec_with_intervals(day, table, pool, from, to, clamped), metrics.sql);
+    if (page.exceeded) {
+        ++metrics.splits;
+        if (pool.size() > 1) {
+            const auto k = pool.size() / 2;
+            load_with_intervals<Row>(gateway, day, table, base_off, pool.first(k),
+                                     destination.first(k), metrics, workers, from, to, interval_fn, row_limit);
+            load_with_intervals<Row>(gateway, day, table, base_off + k, pool.subspan(k),
+                                     destination.subspan(k), metrics, workers, from, to, interval_fn, row_limit);
+        } else {
+            require(to - from > 1, "single-second L2 page exceeds budget");
+            const int cut = (from + to) / 2;
+            load_with_intervals<Row>(gateway, day, table, base_off, pool,
+                                     destination, metrics, workers, from, cut, interval_fn, row_limit);
+            load_with_intervals<Row>(gateway, day, table, base_off, pool,
+                                     destination, metrics, workers, cut, to, interval_fn, row_limit);
+        }
+        return;
+    }
+    const auto clock = Time::now();
+    const auto data = page.view();
+    std::vector<std::future<Buffers<Row>>> parts;
+    const int lanes = data.size() < 1024*1024 ? 1 : workers;
+    for (int i = 0; i < lanes; ++i) {
+        auto boundary = [&](int j) {
+            if (!j) return std::size_t{0};
+            const auto nl = data.find('\n', data.size() * j / lanes);
+            return nl == View::npos ? data.size() : nl + 1;
+        };
+        const auto begin = boundary(i), end = boundary(i + 1);
+        parts.emplace_back(std::async(lanes == 1 ? std::launch::deferred : std::launch::async,
+                                      parse<Row>, data.substr(begin, end - begin), View(day), table, pool));
+    }
+    for (auto& part : parts) {
+        auto rows = part.get();
+        for (std::size_t i = 0; i < rows.size(); ++i) {
+            auto& to_stock = destination[i];
+            const auto add_rows = rows[i].size();
+            check_stock_row_limit(day, table, to_stock.size(), add_rows, row_limit);
+            metrics.retained += add_rows;
+            if (to_stock.empty()) to_stock.swap(rows[i]);
+            else to_stock.insert(to_stock.end(), rows[i].begin(), rows[i].end());
+            metrics.max_stock_rows = std::max<U>(metrics.max_stock_rows, to_stock.size());
         }
     }
     metrics.parse_s += elapsed(clock);

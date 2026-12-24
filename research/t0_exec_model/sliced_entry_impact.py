@@ -41,6 +41,14 @@ EXPECTED_WAVE_SPEC_SCHEMA_SHA256 = "89dd32f37ef3ce0f15505067f18adf17671be6c3b582
 EXPECTED_BOOK_JSON_SHA256 = "de830979fc4de7cbc0f0aca21ed5be1f1572a8b37e95f26b6cc93056e6540682"
 
 TARGET_TICKET_BUCKETS_RMB: tuple[float, ...] = (20_000.0, 30_000.0, 50_000.0, 100_000.0)
+TARGET_TICKET_BUCKETS_V2_RMB: tuple[float, ...] = (
+    20_000.0,
+    30_000.0,
+    50_000.0,
+    100_000.0,
+    200_000.0,
+    300_000.0,
+)
 MIN_NOTIONAL_SLICED_RMB = 10_000.0
 MIN_NOTIONAL_LEGACY_RMB = 20_000.0
 PRIOR_TURNOVER_CAP_RATIO = 0.10
@@ -704,7 +712,7 @@ def _resolve_min_notional(
     if mode == "legacy_100k_parity":
         return MIN_NOTIONAL_LEGACY_RMB
     if mode == "auto":
-        return MIN_NOTIONAL_SLICED_RMB if float(target_ticket_rmb) <= 30_000.0 + 1e-9 else MIN_NOTIONAL_LEGACY_RMB
+        return MIN_NOTIONAL_SLICED_RMB if float(target_ticket_rmb) <= 30_000.0 + 1e-7 else MIN_NOTIONAL_LEGACY_RMB
     raise ValueError(f"未知 min_notional_mode: {min_notional_mode!r}")
 
 
@@ -791,7 +799,7 @@ def size_sliced_t0_order(
     )
     binding_cap, raw_budget = min(caps, key=lambda kv: kv[1])
 
-    if raw_budget + 1e-9 < min_not:
+    if raw_budget + 1e-7 < min_not:
         return SlicedOrderSizingResult(
             shares=0,
             planned_notional_rmb=0.0,
@@ -868,7 +876,7 @@ def size_sliced_t0_order(
                 )
 
     planned_notional = float(shares) * float(ref_price)
-    if planned_notional + 1e-9 < min_not:
+    if planned_notional + 1e-7 < min_not:
         return SlicedOrderSizingResult(
             shares=0,
             planned_notional_rmb=0.0,
@@ -988,6 +996,7 @@ __all__ = [
     "SlicedBookImpactModel",
     "SlicedOrderSizingResult",
     "TARGET_TICKET_BUCKETS_RMB",
+    "TARGET_TICKET_BUCKETS_V2_RMB",
     "extract_latency_quantile_ns",
     "load_stage0_latency_profile",
     "normalize_market_board",

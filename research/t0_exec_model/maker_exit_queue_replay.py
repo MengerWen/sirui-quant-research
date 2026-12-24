@@ -811,11 +811,13 @@ _TICKET_BUCKET_ANCHORS: tuple[tuple[float, str], ...] = (
     (30_000.0, "30k"),
     (50_000.0, "50k"),
     (100_000.0, "100k"),
+    (200_000.0, "200k"),
+    (300_000.0, "300k"),
 )
 
 
 def _ticket_bucket_label(order_rmb: float) -> str:
-    """将正名义金额映射到最近的 {20k, 30k, 50k, 100k} 分档标签。"""
+    """将正名义金额映射到最近的 {20k, 30k, 50k, 100k, 200k, 300k} 分档标签。"""
     val = float(order_rmb)
     if not (math.isfinite(val) and val > 0.0):
         raise ValueError(f"order_rmb 必须为有限正数: {order_rmb!r}")
@@ -954,6 +956,9 @@ class ConditionalExitCalibrationTable:
     r7_by_slice: dict[str, dict[str, Any]] = field(default_factory=dict)
     r7_by_market_board: dict[str, dict[str, Any]] = field(default_factory=dict)
     calibration_metadata: dict[str, Any] = field(default_factory=dict)
+    max_calibrated_maker_exit_notional_rmb: float | None = None
+    maker_exit_notional_buckets_rmb: tuple[int, ...] | None = None
+    stratified_phi_table: dict[str, Any] | None = None
 
     def lookup(
         self,
@@ -1024,6 +1029,17 @@ class ConditionalExitCalibrationTable:
             "r7_by_market_board": self.r7_by_market_board,
             "calibration_metadata": self.calibration_metadata,
         }
+        if self.max_calibrated_maker_exit_notional_rmb is not None:
+            payload["max_calibrated_maker_exit_notional_rmb"] = float(
+                self.max_calibrated_maker_exit_notional_rmb
+            )
+            payload["oof_days_touched"] = 0
+        if self.maker_exit_notional_buckets_rmb is not None:
+            payload["maker_exit_notional_buckets_rmb"] = [
+                int(x) for x in self.maker_exit_notional_buckets_rmb
+            ]
+        if self.stratified_phi_table is not None:
+            payload["stratified_phi_table"] = self.stratified_phi_table
         assert_zero_security_codes(payload)
         return payload
 
@@ -1034,9 +1050,14 @@ class ConditionalExitCalibrationTable:
             raise CatalogBoundaryError(f"拒绝加载越界标定表: max_calibration_date={max_d} > {WARMUP_CUTOFF_DATE}")
         if int(doc.get("oof_label_days_touched", -1)) != 0:
             raise CatalogBoundaryError("标定表 oof_label_days_touched 必须严格为 0")
+        if "oof_days_touched" in doc and int(doc["oof_days_touched"]) != 0:
+            raise CatalogBoundaryError("标定表 oof_days_touched 必须严格为 0")
         edges = tuple(float(x) for x in doc["drift_bin_edges"])
         if len(edges) < 2 or any(edges[i + 1] <= edges[i] for i in range(len(edges) - 1)):
             raise ValueError("drift_bin_edges 必须至少含 2 个严格递增边界以形成 >=3 档")
+        raw_max_cap = doc.get("max_calibrated_maker_exit_notional_rmb")
+        raw_buckets = doc.get("maker_exit_notional_buckets_rmb")
+        raw_phi = doc.get("stratified_phi_table")
         return cls(
             schema=str(doc["schema"]),
             source_mode=str(doc["source_mode"]),
@@ -1060,6 +1081,17 @@ class ConditionalExitCalibrationTable:
             r7_by_slice={str(k): dict(v) for k, v in doc.get("r7_by_slice", {}).items()},
             r7_by_market_board={str(k): dict(v) for k, v in doc.get("r7_by_market_board", {}).items()},
             calibration_metadata=dict(doc.get("calibration_metadata", {})),
+            max_calibrated_maker_exit_notional_rmb=(
+                float(raw_max_cap) if raw_max_cap is not None else None
+            ),
+            maker_exit_notional_buckets_rmb=(
+                tuple(int(round(float(x))) for x in raw_buckets)
+                if raw_buckets is not None
+                else None
+            ),
+            stratified_phi_table=(
+                dict(raw_phi) if isinstance(raw_phi, Mapping) else None
+            ),
         )
 
 
@@ -1072,6 +1104,10 @@ def calibrate_from_replay_records(
     min_bin_obs: int = 10,
     source_mode: str = "warmup_replay",
     calibration_metadata: Mapping[str, Any] | None = None,
+    schema: str = "t0fp.wave3.conditional_exit_calibration.v1",
+    max_calibrated_maker_exit_notional_rmb: float | None = None,
+    maker_exit_notional_buckets_rmb: Sequence[float] | None = None,
+    stratified_phi_table: Mapping[str, Any] | None = None,
 ) -> ConditionalExitCalibrationTable:
     """将预热期逐笔回放记录按有符号预测漂移分 >=3 档标定，并生成全维 R7 证伪审计。"""
     if not records:
@@ -1183,7 +1219,7 @@ def calibrate_from_replay_records(
     meta_dict.setdefault("mandatory_slices_covered", sorted(r7_by_slice.keys()))
 
     return ConditionalExitCalibrationTable(
-        schema="t0fp.wave3.conditional_exit_calibration.v1",
+        schema=str(schema),
         source_mode=str(source_mode),
         max_calibration_date=norm_dates[-1],
         warmup_dates_count=len(norm_dates),
@@ -1205,6 +1241,19 @@ def calibrate_from_replay_records(
         r7_by_slice=r7_by_slice,
         r7_by_market_board=r7_by_mb,
         calibration_metadata=meta_dict,
+        max_calibrated_maker_exit_notional_rmb=(
+            float(max_calibrated_maker_exit_notional_rmb)
+            if max_calibrated_maker_exit_notional_rmb is not None
+            else None
+        ),
+        maker_exit_notional_buckets_rmb=(
+            tuple(int(round(float(x))) for x in maker_exit_notional_buckets_rmb)
+            if maker_exit_notional_buckets_rmb is not None
+            else None
+        ),
+        stratified_phi_table=(
+            dict(stratified_phi_table) if stratified_phi_table is not None else None
+        ),
     )
 
 
