@@ -1,7 +1,9 @@
 #pragma once
 #include "physics.hpp"
+#include <cstddef>
 #include <cstring>
 #include <limits>
+#include <type_traits>
 #include <unordered_map>
 
 namespace t0 {
@@ -134,6 +136,13 @@ inline constexpr std::uint8_t trig_grid = 0u;
 inline constexpr std::uint8_t trig_wake_turnover = 1u << 0;
 inline constexpr std::uint8_t trig_wake_cancel = 1u << 1;
 inline constexpr std::uint8_t trig_wake_l10_imb = 1u << 2;
+inline constexpr std::uint8_t trig_offensive_mask = 0x07u;
+
+// Independent defensive 3s risk wakeup bitmasks (PanelRowV3 only; uint8 mask 0x38)
+inline constexpr std::uint8_t trig_def_near_limit = 1u << 3;
+inline constexpr std::uint8_t trig_def_adverse_30s = 1u << 4;
+inline constexpr std::uint8_t trig_def_depth_collapse = 1u << 5;
+inline constexpr std::uint8_t trig_defensive_mask = 0x38u;
 
 // Sentinel distance (bp) for stocks without daily price limits (e.g. first 5 trading days of IPO).
 inline constexpr float no_limit_dist_bp = 20000.0f;
@@ -222,6 +231,90 @@ struct alignas(8) PanelRow {
 };
 static_assert(sizeof(PanelRow) == 400, "PanelRow v2 binary ABI size changed");
 
+// Fixed-layout 416-byte binary record for Snap v3 (preserves exact 400B PanelRow prefix + 4 float32 L10 depth columns).
+struct alignas(8) PanelRowV3 {
+    std::int64_t decision_at_ns{};
+    std::int64_t max_feature_available_at_ns{};
+    std::int64_t entry_next_snap_avail_ns{};
+    std::uint32_t code_idx{};
+    std::uint32_t exit_lock_flags{};
+    std::uint8_t market_board{};
+    std::uint8_t trigger_kind{};
+    std::uint8_t slot_id{};
+    std::uint8_t state_flags{};
+    std::uint32_t reserved_pad{};
+
+    float pre_bid1{};
+    float pre_ask1{};
+    float turnover_1m_rmb{};
+    float turnover_3m_rmb{};
+    float last_price{};
+
+    float snap_l1_imb{};
+    float snap_l3_imb{};
+    float snap_l5_imb{};
+    float snap_l10_imb{};
+    float snap_book_slope_buy{};
+    float snap_book_slope_sell{};
+    float snap_total_qty_overhang{};
+    float snap_microprice_dev_bp{};
+    float snap_spread_bp{};
+    float snap_flow_signed_15s{};
+    float snap_flow_signed_60s{};
+    float snap_flow_signed_300s{};
+    float dist_to_limit_up_bp{};
+    float dist_to_limit_down_bp{};
+    float ret_1m_bp{};
+    float ret_3m_bp{};
+    float ret_5m_bp{};
+    float ret_15m_bp{};
+    float ret_from_open_bp{};
+    float vwap_dev_1m_bp{};
+
+    float auc_0915_0920_virtual_drift_bp{};
+    float auc_0920_0925_irrevocable_drift_bp{};
+    float auc_two_seg_divergence_bp{};
+    float auc_0925_unmatched_imbalance_ratio{};
+
+    float etf_159_broad_rclock_lead_15s_bp{};
+    float etf_159_broad_rclock_lead_60s_bp{};
+    float etf_159_sector_rclock_lead_60s_bp{};
+
+    float entry_1m_vwap{};
+    float entry_1m_volume{};
+    float entry_next_snap_bid1{};
+    float entry_next_snap_ask1{};
+    float entry_buy_sweep_extra_bp{};
+    float entry_sell_sweep_extra_bp{};
+
+    std::array<float, n_exit_horizons> exit_bid1{};
+    std::array<float, n_exit_horizons> exit_ask1{};
+    std::array<float, n_exit_horizons> exit_vwap_1m{};
+    std::array<float, n_exit_horizons> exit_vol_1m{};
+    std::array<float, n_exit_horizons> exit_next_bid1{};
+    std::array<float, n_exit_horizons> exit_next_ask1{};
+    std::array<float, n_exit_horizons> exit_next_buy_sweep_extra_bp{};
+    std::array<float, n_exit_horizons> exit_next_sell_sweep_extra_bp{};
+
+    float close_1456_bid1{};
+    float close_1456_ask1{};
+    float close_1456_next_bid1{};
+    float close_1456_next_ask1{};
+
+    // Appended Snap v3 10-level RMB notional depths (bytes 400..415)
+    float pre_d10_ask_rmb{};        // <= decision_at_ns causal R-clock ask L10 depth (0.0 if invalid/empty)
+    float pre_d10_bid_rmb{};        // <= decision_at_ns causal R-clock bid L10 depth (0.0 if invalid/empty)
+    float entry_next_d10_ask_rmb{}; // strictly post (e>t_dec && r>t_dec) calibration/diagnostic only
+    float entry_next_d10_bid_rmb{}; // strictly post (e>t_dec && r>t_dec) calibration/diagnostic only
+};
+static_assert(sizeof(PanelRowV3) == 416, "PanelRowV3 binary ABI size must be 416 bytes");
+static_assert(offsetof(PanelRowV3, pre_d10_ask_rmb) == sizeof(PanelRow), "PanelRowV3 prefix drifted from PanelRow");
+static_assert(offsetof(PanelRowV3, pre_d10_bid_rmb) == 404, "PanelRowV3 pre_d10_bid_rmb offset mismatch");
+static_assert(offsetof(PanelRowV3, entry_next_d10_ask_rmb) == 408, "PanelRowV3 entry_next_d10_ask_rmb offset mismatch");
+static_assert(offsetof(PanelRowV3, entry_next_d10_bid_rmb) == 412, "PanelRowV3 entry_next_d10_bid_rmb offset mismatch");
+static_assert(std::is_trivially_copyable_v<PanelRowV3> && std::is_standard_layout_v<PanelRowV3>,
+              "PanelRowV3 must remain standard-layout trivially copyable");
+
 struct PanelDiag {
     U raw_rows{};
     U r_null_dropped{};
@@ -237,6 +330,13 @@ struct PanelDiag {
     U wakeup_turnover{};
     U wakeup_cancel{};
     U wakeup_l10_imb{};
+    U wakeup_off_rows{};
+    U wakeup_def_rows{};
+    U wakeup_def_only_rows{};
+    U wakeup_merged_off_def_rows{};
+    U wakeup_def_near_limit{};
+    U wakeup_def_adverse_30s{};
+    U wakeup_def_depth_collapse{};
     U closing_auction_frames_excluded{};
     U auc_virtual_frames_used{};
     U next_snap_found_count{};
@@ -260,5 +360,11 @@ void extract_stock_panel(const Stock& stock, std::uint32_t code_idx, bool l1_hal
                          std::vector<PanelRow>& out_rows, PanelDiag& diag,
                          const EtfRefContext* etf_ctx = nullptr,
                          View sector_etf_code = {});
+
+void extract_stock_panel_v3(const Stock& stock, std::uint32_t code_idx, bool l1_halted,
+                            const std::vector<PanelSnapshot>& raw_rows,
+                            std::vector<PanelRowV3>& out_rows, PanelDiag& diag,
+                            const EtfRefContext* etf_ctx = nullptr,
+                            View sector_etf_code = {});
 
 } // namespace t0

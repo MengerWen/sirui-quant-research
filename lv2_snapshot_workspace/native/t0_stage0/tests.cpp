@@ -734,6 +734,222 @@ void xshg_cutoff_l2_contract() {
                                 0, false, {}, {}, {}, out, dg);
     });
 }
+
+void panel_v3_contract() {
+    // 1. ABI invariant: PanelRow stays 400B, PanelRowV3 is 416B with exact appended float32 offsets.
+    static_assert(sizeof(PanelRow) == 400);
+    static_assert(sizeof(PanelRowV3) == 416);
+    static_assert(offsetof(PanelRowV3, pre_d10_ask_rmb) == 400);
+    static_assert(offsetof(PanelRowV3, pre_d10_bid_rmb) == 404);
+    static_assert(offsetof(PanelRowV3, entry_next_d10_ask_rmb) == 408);
+    static_assert(offsetof(PanelRowV3, entry_next_d10_bid_rmb) == 412);
+    require(trig_offensive_mask == 0x07u && trig_defensive_mask == 0x38u &&
+            trig_def_near_limit == 8u && trig_def_adverse_30s == 16u &&
+            trig_def_depth_collapse == 32u,
+            "Snap v3 trigger bitmask contract");
+
+    auto make_flat_snap = [](I e, I r, double bid1, double ask1, double ask_qty, double bid_qty,
+                             double cum_turn, double cum_vol) {
+        PanelSnapshot s{};
+        s.e = e;
+        s.r = r;
+        s.open = 100 * scale;
+        s.last = static_cast<I>(std::llround(0.5 * (bid1 + ask1) * scale));
+        s.turnover = static_cast<I>(std::llround(cum_turn * scale));
+        s.volume = static_cast<I>(std::llround(cum_vol * scale));
+        double tot_a = 0.0, tot_b = 0.0;
+        for (int k = 0; k < 10; ++k) {
+            const double ap = ask1 + k * 0.01;
+            const double bp = bid1 - k * 0.01;
+            if (ask_qty > 0.0) {
+                s.levels[0][k] = {static_cast<I>(std::llround(ap * scale)),
+                                  static_cast<I>(std::llround(ask_qty * scale))};
+                tot_a += ask_qty;
+            }
+            if (bid_qty > 0.0 && bp > 0.0) {
+                s.levels[1][k] = {static_cast<I>(std::llround(bp * scale)),
+                                  static_cast<I>(std::llround(bid_qty * scale))};
+                tot_b += bid_qty;
+            }
+        }
+        s.total_qty = {static_cast<I>(std::llround(tot_a * scale)),
+                       static_cast<I>(std::llround(tot_b * scale))};
+        return s;
+    };
+
+    auto sum_expected_d10 = [](double l1_px, double qty, bool is_ask) {
+        double s = 0.0;
+        for (int k = 0; k < 10; ++k) s += (is_ask ? (l1_px + k * 0.01) : (l1_px - k * 0.01)) * qty;
+        return static_cast<float>(s);
+    };
+
+    // 2. Exact pre_d10 / entry_next_d10 with dual-clock rejection of delayed e<=t_dec<r, plus XSHG + 159 ETF.
+    {
+        const Stock sh_s{"600001", "XSHG.main", 1000, 110 * scale, 90 * scale, false};
+        std::vector<EtfSnapshot> etf_raw{
+            {573 * minute + 55 * sec, 573 * minute + 55 * sec + 10 * ms, 1000500, 999500, 1000 * scale, 1000 * scale},
+            {574 * minute + 55 * sec, 574 * minute + 55 * sec + 10 * ms, 1002500, 1001500, 1000 * scale, 1000 * scale},
+        };
+        EtfRefContext etf_ctx;
+        auto es = build_etf_ref_series("159922", etf_raw);
+        etf_ctx.broad_main.push_back(es);
+        etf_ctx.by_code.emplace("159922", es);
+
+        std::vector<PanelSnapshot> stream;
+        double ct = 100'000.0, cv = 1'000.0;
+        for (I t = 570 * minute; t < 575 * minute; t += 3 * sec) {
+            ct += 1'000.0;
+            cv += 10.0;
+            stream.push_back(make_flat_snap(t, t + 20 * ms, 99.95, 100.05, 50.0, 60.0, ct, cv));
+        }
+        // Delayed old-book frame (e <= 09:35 < r) must NOT be chosen as entry_next_d10!
+        stream.push_back(make_flat_snap(574 * minute + 59 * sec, 575 * minute + 500 * ms,
+                                        99.95, 100.05, 999.0, 999.0, ct + 100.0, cv + 1.0));
+        // True first dual-clock post-09:35 frame (e > 09:35 && r > 09:35)
+        stream.push_back(make_flat_snap(575 * minute + 3 * sec, 575 * minute + 3 * sec + 25 * ms,
+                                        99.95, 100.05, 120.0, 80.0, ct + 500.0, cv + 5.0));
+
+        std::vector<PanelRowV3> rows;
+        PanelDiag dg{};
+        extract_stock_panel_v3(sh_s, 0, false, stream, rows, dg, &etf_ctx, "159922");
+        auto it = std::find_if(rows.begin(), rows.end(),
+                               [](const PanelRowV3& r) { return r.trigger_kind == trig_grid && r.slot_id == 1; });
+        require(it != rows.end(), "v3 09:35 row present");
+        require(std::abs(it->pre_d10_ask_rmb - sum_expected_d10(100.05, 50.0, true)) < 1.0f &&
+                std::abs(it->pre_d10_bid_rmb - sum_expected_d10(99.95, 60.0, false)) < 1.0f,
+                "v3 pre_d10 ask/bid RMB exact");
+        require(std::abs(it->entry_next_d10_ask_rmb - sum_expected_d10(100.05, 120.0, true)) < 1.0f &&
+                std::abs(it->entry_next_d10_bid_rmb - sum_expected_d10(99.95, 80.0, false)) < 1.0f,
+                "v3 entry_next_d10 strictly dual-clock (delayed packet skipped)");
+        require(std::abs(it->etf_159_broad_rclock_lead_60s_bp - 20.0f) < 0.05f &&
+                std::abs(it->etf_159_sector_rclock_lead_60s_bp - 20.0f) < 0.05f,
+                "v3 XSHG causally populates 159xxx ETF lead-lag");
+
+        // Future truncation bit-identity on PanelRowV3 causal fields including pre_d10_*
+        std::vector<PanelSnapshot> trunc_stream;
+        for (const auto& s : stream) {
+            if (std::max(s.e, s.r) <= 575 * minute) trunc_stream.push_back(s);
+        }
+        std::vector<PanelRowV3> rows_tr;
+        PanelDiag dg_tr{};
+        extract_stock_panel_v3(sh_s, 0, false, trunc_stream, rows_tr, dg_tr, &etf_ctx, "159922");
+        auto it_tr = std::find_if(rows_tr.begin(), rows_tr.end(),
+                                  [](const PanelRowV3& r) { return r.trigger_kind == trig_grid && r.slot_id == 1; });
+        require(it_tr != rows_tr.end() &&
+                it_tr->pre_d10_ask_rmb == it->pre_d10_ask_rmb &&
+                it_tr->pre_d10_bid_rmb == it->pre_d10_bid_rmb &&
+                std::memcmp(&it_tr->snap_l1_imb, &it->snap_l1_imb, 27 * sizeof(float)) == 0,
+                "v3 future truncation bit-identity including pre_d10_*");
+    }
+
+    // 3. Invalid/locked/conflict side produces pre_d10_* == 0.0f (never NaN).
+    {
+        const Stock s0{"000001", "XSHE.main", 1000, 110 * scale, 90 * scale, false};
+        auto empty_ask = make_flat_snap(574 * minute + 57 * sec, 574 * minute + 57 * sec + 10 * ms,
+                                        100.00, 100.05, 0.0, 100.0, 1e5, 1e3);
+        std::vector<PanelRowV3> rows;
+        PanelDiag dg{};
+        extract_stock_panel_v3(s0, 0, false, {empty_ask}, rows, dg);
+        require(rows[1].pre_d10_ask_rmb == 0.0f && rows[1].pre_d10_bid_rmb > 0.0f,
+                "v3 empty ask side emits pre_d10_ask_rmb == 0.0");
+    }
+
+    // 4. All 3 defensive triggers, negative controls, and normal 60s vs urgent 15s cooldown.
+    {
+        const Stock lim_s{"000002", "XSHE.main", 1000, 110 * scale, 90 * scale, false};
+        const Stock nolim_s{"000003", "XSHE.main", 1000, missing, missing, false};
+        std::vector<PanelSnapshot> stream;
+        double ct = 100'000.0, cv = 1'000.0;
+        for (I t = 570 * minute; t <= 576 * minute; t += 3 * sec) {
+            ct += 1'000.0;
+            cv += 10.0;
+            // Calm mid=100.00 (1000bp from limits), depth per side ~10 * 100 * 50 = 50k (<100k floor)
+            stream.push_back(make_flat_snap(t, t + 10 * ms, 99.95, 100.05, 50.0, 50.0, ct, cv));
+        }
+        // Negative control 1: depth drops from 50k (<100k) to 10k at 09:36:03 -> must NOT fire!
+        stream.push_back(make_flat_snap(576 * minute + 3 * sec, 576 * minute + 3 * sec + 10 * ms,
+                                        99.95, 100.05, 10.0, 50.0, ct + 1000.0, cv + 10.0));
+        // Negative control 2: +75bp move (<=80bp) at 09:36:06 -> must NOT fire!
+        stream.push_back(make_flat_snap(576 * minute + 6 * sec, 576 * minute + 6 * sec + 10 * ms,
+                                        100.70, 100.80, 50.0, 50.0, ct + 2000.0, cv + 20.0));
+        // Trigger A: adverse_30s (>80bp) at 09:36:09 (+90bp)
+        stream.push_back(make_flat_snap(576 * minute + 9 * sec, 576 * minute + 9 * sec + 10 * ms,
+                                        100.85, 100.95, 50.0, 50.0, ct + 3000.0, cv + 30.0));
+        // Blocked by 60s normal cooldown at 09:36:39 (+30s) even though near_limit (<300bp, >120bp: mid=107.8 -> dist=204bp)
+        stream.push_back(make_flat_snap(576 * minute + 39 * sec, 576 * minute + 39 * sec + 10 * ms,
+                                        107.75, 107.85, 50.0, 50.0, ct + 4000.0, cv + 40.0));
+        // Allowed at 09:37:09 (+60s) -> near_limit (mid=107.8, dist=204bp < 300bp)
+        stream.push_back(make_flat_snap(577 * minute + 9 * sec, 577 * minute + 9 * sec + 10 * ms,
+                                        107.75, 107.85, 50.0, 50.0, ct + 5000.0, cv + 50.0));
+        // Setup deep book (>=100k RMB) at 09:37:15 (mid=109.0 -> dist=91.7bp < 120bp -> urgent 15s cooldown!)
+        stream.push_back(make_flat_snap(577 * minute + 15 * sec, 577 * minute + 15 * sec + 10 * ms,
+                                        108.95, 109.05, 150.0, 150.0, ct + 6000.0, cv + 60.0));
+        // Blocked by urgent 15s cooldown at 09:37:21 (+12s from 09:37:09)
+        stream.push_back(make_flat_snap(577 * minute + 21 * sec, 577 * minute + 21 * sec + 10 * ms,
+                                        108.95, 109.05, 150.0, 150.0, ct + 7000.0, cv + 70.0));
+        // Allowed by urgent 15s cooldown at 09:37:24 (+15s from 09:37:09) -> fires near_limit
+        stream.push_back(make_flat_snap(577 * minute + 24 * sec, 577 * minute + 24 * sec + 10 * ms,
+                                        108.95, 109.05, 150.0, 150.0, ct + 8000.0, cv + 80.0));
+        // Depth collapse at 09:37:48 (+24s >= 15s urgent cooldown): ask depth collapses 150 -> 50 (<50% of prior >=100k at 09:37:15)
+        stream.push_back(make_flat_snap(577 * minute + 48 * sec, 577 * minute + 48 * sec + 10 * ms,
+                                        108.95, 109.05, 50.0, 150.0, ct + 9000.0, cv + 90.0));
+
+        std::vector<PanelRowV3> rows;
+        PanelDiag dg{};
+        extract_stock_panel_v3(lim_s, 0, false, stream, rows, dg);
+        require(dg.wakeup_def_adverse_30s >= 1 && dg.wakeup_def_near_limit >= 2 &&
+                dg.wakeup_def_depth_collapse >= 1 && dg.wakeup_def_only_rows == 4,
+                "v3 all 3 defensive triggers + 60s normal vs 15s urgent cooldown exact");
+
+        // Negative control 3: stock without price limits never fires trig_def_near_limit
+        std::vector<PanelRowV3> rows_nl;
+        PanelDiag dg_nl{};
+        extract_stock_panel_v3(nolim_s, 0, false, stream, rows_nl, dg_nl);
+        require(dg_nl.wakeup_def_near_limit == 0, "v3 no-limit stock never fires near_limit");
+    }
+
+    // 5. Same-eff_k offensive + defensive OR merge produces ONE row (zero duplicates) & independent quotas (12 off + 10 def).
+    {
+        const Stock s_q{"300750", "XSHE.chinext", 5000, 110 * scale, 90 * scale, false};
+        std::vector<PanelSnapshot> stream;
+        double ct = 100'000.0, cv = 1'000.0;
+        for (I t = 570 * minute; t < 576 * minute; t += 3 * sec) {
+            ct += 1'000.0;
+            cv += 10.0;
+            stream.push_back(make_flat_snap(t, t + 10 * ms, 99.95, 100.05, 50.0, 50.0, ct, cv));
+        }
+        // At 09:36:03: simultaneous turnover spike (>600k) AND near_limit (mid=108.0 -> dist=185bp < 300bp) -> OR merge!
+        ct += 700'000.0;
+        cv += 6'500.0;
+        const I t_merge = 576 * minute + 3 * sec + 10 * ms;
+        stream.push_back(make_flat_snap(576 * minute + 3 * sec, t_merge, 107.95, 108.05, 50.0, 50.0, ct, cv));
+        // Exhaust remaining 11 offensive wakeups (every 185s) AND keep firing defensive wakeups independently
+        for (int i = 1; i <= 14; ++i) {
+            const I tb = 576 * minute + 3 * sec + i * 185 * sec;
+            if (tb > 684 * minute) break;
+            ct += 10'000.0;
+            cv += 90.0;
+            stream.push_back(make_flat_snap(tb - 3 * sec, tb - 3 * sec + 10 * ms, 107.95, 108.05, 50.0, 50.0, ct, cv));
+            ct += 700'000.0;
+            cv += 6'500.0;
+            stream.push_back(make_flat_snap(tb, tb + 10 * ms, 107.95, 108.05, 50.0, 50.0, ct, cv));
+        }
+        std::vector<PanelRowV3> rows;
+        PanelDiag dg{};
+        extract_stock_panel_v3(s_q, 3, false, stream, rows, dg);
+        auto it_m = std::find_if(rows.begin(), rows.end(),
+                                 [t_merge](const PanelRowV3& r) { return r.decision_at_ns == t_merge; });
+        require(it_m != rows.end() && it_m->trigger_kind == (trig_wake_turnover | trig_def_near_limit),
+                "v3 same eff_k merges offensive + defensive bitmask via OR");
+        require(dg.wakeup_off_rows == 12 && dg.wakeup_def_rows == 10 &&
+                dg.wakeup_merged_off_def_rows == 10 && dg.wakeup_rows == 12,
+                "v3 independent quotas (12 off + 10 def) merged cleanly without crowding out");
+        for (std::size_t i = 1; i < rows.size(); ++i) {
+            require(rows[i].decision_at_ns > rows[i - 1].decision_at_ns,
+                    "v3 zero duplicate (decision_at_ns, code_idx)");
+        }
+    }
+}
 }
 int main() {
     time_contract();
@@ -743,5 +959,6 @@ int main() {
     panel_contract();
     cutoff_l2_contract();
     xshg_cutoff_l2_contract();
-    std::cout<<"clock, book (1000 random ladders), SSE, gateway, fullday panel v2 and cutoff L2 (XSHE+XSHG) contracts passed\n";
+    panel_v3_contract();
+    std::cout<<"clock, book (1000 random ladders), SSE, gateway, fullday panel v2/v3 and cutoff L2 (XSHE+XSHG) contracts passed\n";
 }

@@ -1,0 +1,147 @@
+"""Route A P1-A unit tests: PanelRowV3 (416B) schema, duplicate checks, XSHG ETF request, & 4-prefix immutability."""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from research.t0_eval_fixture.dev_catalog import (
+    DEV_MAX_DATE,
+    DevSealedCatalog,
+    scan_ast_raw_parquet_violations,
+)
+from research.t0_track_b import snap_v3_runner as v3_runner
+from research.t0_track_b.panel_v2_schema import (
+    DECISION_CUTOFFS_NS_V2,
+    FLAG_BOOK_VALID,
+    PANEL_V2_ROW_DTYPE,
+    SECOND_NS,
+)
+from research.t0_track_b.panel_v3_schema import (
+    PANEL_V3_APPENDED_DEPTH_COLS,
+    PANEL_V3_ROW_DTYPE,
+    TRIG_DEF_ADVERSE_30S,
+    TRIG_DEF_DEPTH_COLLAPSE,
+    TRIG_DEF_NEAR_LIMIT,
+    TRIG_DEFENSIVE_MASK,
+    TRIG_OFFENSIVE_MASK,
+    TRIG_WAKE_TURNOVER,
+    assert_lossless_table_roundtrip,
+    binary_to_panel_v3_table,
+    encode_lossless_zstd3_parquet,
+    read_sealed_parquet_bytes,
+)
+from research.t0_track_b.xshe_panel_runner import SealedDayPartition, XSHE_REFERENCE_ETFS
+
+
+def test_snap_v3_abi_lossless_roundtrip_and_dev_cutoff() -> None:
+    assert PANEL_V2_ROW_DTYPE.itemsize == 400
+    assert PANEL_V3_ROW_DTYPE.itemsize == 416
+    assert TRIG_OFFENSIVE_MASK == 0x07
+    assert TRIG_DEFENSIVE_MASK == 0x38
+    assert (TRIG_DEF_NEAR_LIMIT | TRIG_DEF_ADVERSE_30S | TRIG_DEF_DEPTH_COLLAPSE) == TRIG_DEFENSIVE_MASK
+    assert PANEL_V3_APPENDED_DEPTH_COLS == (
+        "pre_d10_ask_rmb",
+        "pre_d10_bid_rmb",
+        "entry_next_d10_ask_rmb",
+        "entry_next_d10_bid_rmb",
+    )
+
+    rec = np.zeros(2, dtype=PANEL_V3_ROW_DTYPE)
+    rec["decision_at_ns"] = [DECISION_CUTOFFS_NS_V2[1], DECISION_CUTOFFS_NS_V2[1] + 3 * SECOND_NS]
+    rec["max_feature_available_at_ns"] = [DECISION_CUTOFFS_NS_V2[1] - SECOND_NS, DECISION_CUTOFFS_NS_V2[1] + 3 * SECOND_NS]
+    rec["code_idx"] = [0, 0]
+    rec["market_board"] = [0, 1]
+    rec["trigger_kind"] = [0, TRIG_WAKE_TURNOVER | TRIG_DEF_NEAR_LIMIT]
+    rec["slot_id"] = [1, 1]
+    rec["state_flags"] = [FLAG_BOOK_VALID, FLAG_BOOK_VALID]
+    rec["pre_d10_ask_rmb"] = [250_123.5, 0.0]
+    rec["pre_d10_bid_rmb"] = [310_456.25, 198_765.0]
+    rec["entry_next_d10_ask_rmb"] = [220_000.0, 0.0]
+    rec["entry_next_d10_bid_rmb"] = [295_000.75, 180_000.5]
+
+    tbl = binary_to_panel_v3_table("2025-09-30", ["600001", "688001"], rec.tobytes())
+    assert tbl.num_columns == 60 or "pre_d10_ask_rmb" in tbl.column_names
+    for col in PANEL_V3_APPENDED_DEPTH_COLS:
+        assert col in tbl.column_names
+
+    raw_pq = encode_lossless_zstd3_parquet(tbl)
+    cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
+    rt = read_sealed_parquet_bytes(cat, raw_pq, day="2025-09-30", source_label="snap_v3_test")
+    assert assert_lossless_table_roundtrip(tbl, rt) == 0.0
+
+    # Reject > 2025-09-30 holdout date
+    with pytest.raises(ValueError):
+        binary_to_panel_v3_table("2025-10-01", ["600001"], rec[:1].tobytes())
+
+    # Reject duplicate (decision_at_ns, code_idx)
+    dup = rec.copy()
+    dup["decision_at_ns"] = [DECISION_CUTOFFS_NS_V2[1], DECISION_CUTOFFS_NS_V2[1]]
+    dup["code_idx"] = [0, 0]
+    with pytest.raises(ValueError, match="重复"):
+        binary_to_panel_v3_table("2024-06-03", ["600001"], dup.tobytes())
+
+
+def test_xshg_snap_v3_request_includes_21_reference_etfs() -> None:
+    assert len(XSHE_REFERENCE_ETFS) == 21
+    l1 = [
+        {"code": "600001", "trades": 1000, "halted": False, "up": "11.0", "down": "9.0", "st": False, "sector_etf": "159887"},
+        {"code": "688001", "trades": 500, "halted": False, "up": "120.0", "down": "80.0", "st": False, "sector_etf": "159995"},
+    ]
+    req_b, codes = v3_runner.build_xshg_snap_v3_day_request("2024-06-03", l1, include_reference_etfs=True)
+    parsed = json.loads(req_b)
+    assert codes == ["600001", "688001"]
+    assert len(parsed["reference_etfs"]) == 21
+    assert all(e["is_reference_etf"] is True for e in parsed["reference_etfs"])
+
+    with pytest.raises(ValueError):
+        v3_runner.build_xshg_snap_v3_day_request(
+            "2024-06-03",
+            [{"code": "000001", "trades": 100, "halted": False, "up": "11.0", "down": "9.0", "st": False}],
+        )
+
+
+def test_verify_four_prior_sealed_prefixes_and_ast_zero_raw_parquet(tmp_path: Path) -> None:
+    assert len(v3_runner.ALL_FOUR_PRIOR_SEALED_PREFIXES) == 4
+    assert scan_ast_raw_parquet_violations("research/t0_track_b") == []
+
+    class _MockStore:
+        def __init__(self, blobs: dict[str, bytes]) -> None:
+            self.blobs = blobs
+        def get(self, key: str) -> bytes | None:
+            return self.blobs.get(key)
+
+    orig = dict(v3_runner.ALL_FOUR_PRIOR_SEALED_PREFIXES)
+    blobs: dict[str, bytes] = {}
+    patched: dict[str, tuple[str, str, str]] = {}
+    for name, (pfx, _, _) in orig.items():
+        lb = f'{{"prefix":"{name}"}}'.encode("utf-8")
+        kb = f"keys-{name}".encode("utf-8")
+        blobs[pfx + "_ledger.json"] = lb
+        blobs[pfx + "_keys.jsonl.gz"] = kb
+        patched[name] = (pfx, hashlib.sha256(lb).hexdigest(), hashlib.sha256(kb).hexdigest())
+
+    v3_runner.ALL_FOUR_PRIOR_SEALED_PREFIXES = patched
+    try:
+        res = v3_runner.verify_all_four_prior_sealed_prefixes_immutable(_MockStore(blobs))  # type: ignore[arg-type]
+        assert res["all_verified_unchanged"] is True
+        assert res["prefix_count"] == 4
+
+        # Mutate the 4th prefix (xshg_l2_v2) -> MUST raise RuntimeError
+        pfx4 = orig["xshg_l2_v2"][0]
+        blobs[pfx4 + "_ledger.json"] = b'{"tampered":true}'
+        with pytest.raises(RuntimeError, match="漂移"):
+            v3_runner.verify_all_four_prior_sealed_prefixes_immutable(_MockStore(blobs))  # type: ignore[arg-type]
+    finally:
+        v3_runner.ALL_FOUR_PRIOR_SEALED_PREFIXES = orig
+
+    # SealedDayPartition must refuse writing to ANY of the 4 prior sealed prefixes
+    for pfx in v3_runner.PROTECTED_PREFIX_TUPLE:
+        with pytest.raises(RuntimeError, match="严禁写入"):
+            SealedDayPartition(
+                _MockStore({}), pfx, "id", ["2024-06-03"], tmp_path, 1_000_000,  # type: ignore[arg-type]
+                protected_prefixes=v3_runner.PROTECTED_PREFIX_TUPLE,
+            )

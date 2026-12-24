@@ -68,6 +68,7 @@ from .sliced_entry_impact import (
     MANDATORY_POOL_SLICES,
     SlicedBookImpactModel,
     TARGET_TICKET_BUCKETS_RMB,
+    TARGET_TICKET_BUCKETS_V2_RMB,
     load_stage0_latency_profile,
     size_sliced_t0_order,
 )
@@ -111,10 +112,18 @@ _PRE_ORDER_LOOKBACK_S = 75
 _SNAP_PRE_COND_LOOKBACK_S = 60
 _TIMEOUT_SWEEP_LAG_S = 3
 _SNAP_POST_TIMEOUT_S = 9
+_NEXT_SNAP_MAX_WAIT_E_NS = 15 * SECOND_NS
+_NEXT_SNAP_MAX_WAIT_R_NS = 60 * SECOND_NS
 _AM_OPEN_S = 9 * 3600 + 30 * 60
 _PM_OPEN_S = 13 * 3600
 _MAX_CONT_S = PM_AUCTION_NS // SECOND_NS
 _PX_EPS = 1e-6
+
+PHI_BOARDS: tuple[str, ...] = ("00", "300", "60", "688")
+PHI_FLOW_REGIMES: tuple[str, ...] = ("momentum_chase", "contrarian_absorb")
+PHI_TERCILES: tuple[str, ...] = ("low", "mid", "high")
+DEFAULT_PHI_QUANTILE = 0.20
+DEFAULT_PHI_CLIP_RANGE: tuple[float, float] = (0.10, 1.00)
 
 SNAPSHOT_PROJECTION_COLS: tuple[str, ...] = (
     "code",
@@ -172,6 +181,317 @@ class ExitWindowSpec:
     slot_idx: int
     t_exit_s: int
     t_exit_ns: int
+
+
+@dataclass(frozen=True)
+class PhiObservation:
+    """Single causal D10_opp(t0+3s) / D10_opp(t0) retention observation on warmup days."""
+
+    date: str
+    board: str
+    entry_side: str
+    flow_regime: str
+    signal_strength: float
+    pre_d10_opp_rmb: float
+    next_d10_opp_rmb: float
+    raw_phi_ratio: float
+    clipped_phi: float
+
+
+def _l10_side_depth_rmb(levels: Sequence[tuple[float, int]]) -> float:
+    total = 0.0
+    for px_raw, qty_raw in levels[:10]:
+        px = float(px_raw)
+        qty = float(qty_raw)
+        if not (math.isfinite(px) and math.isfinite(qty) and px > 0.0 and qty > 0.0):
+            break
+        total += px * qty
+    return total
+
+
+def extract_phi_observations_for_stock(
+    date: str,
+    board: str,
+    stock_snaps: Sequence[BookSnapshotState],
+    window_specs: Sequence[ExitWindowSpec],
+    tau_seconds: int,
+    *,
+    clip_range: tuple[float, float] = DEFAULT_PHI_CLIP_RANGE,
+    step_seconds: int = 20,
+) -> list[PhiObservation]:
+    """Extract strictly dual-clock causal D10_opp(t0+3s)/D10_opp(t0) observations from loaded snapshots."""
+    d_checked = validate_iso_date(date)
+    if d_checked > WARMUP_CUTOFF_DATE:
+        raise CatalogBoundaryError(f"phi 标定禁止越过预热期: {d_checked}")
+    if board not in PHI_BOARDS:
+        raise ValueError(f"未知 phi 板块: {board!r}")
+    lo_clip, hi_clip = float(clip_range[0]), float(clip_range[1])
+    if not (0.0 < lo_clip <= hi_clip <= 1.0):
+        raise ValueError(f"非法 phi clip_range: {clip_range!r}")
+    if not stock_snaps:
+        return []
+
+    snap_times = [s.event_time_ns for s in stock_snaps]
+    seen_t: set[int] = set()
+    obs: list[PhiObservation] = []
+    step_ns = max(1, int(step_seconds)) * SECOND_NS
+
+    for w in window_specs:
+        floor_s = _AM_OPEN_S if w.t_exit_s < 12 * 3600 else _PM_OPEN_S
+        t_place_ns = max(floor_s, w.t_exit_s - int(tau_seconds)) * SECOND_NS
+        t_exit_ns = int(w.t_exit_ns)
+        cand_ts = [t_place_ns, t_place_ns + step_ns, t_place_ns + 2 * step_ns, t_exit_ns]
+        for t_dec in cand_ts:
+            if t_dec in seen_t or t_dec < floor_s * SECOND_NS or t_dec >= PM_AUCTION_NS:
+                continue
+            if t_dec > t_exit_ns:
+                continue
+            seen_t.add(t_dec)
+
+            p_end = bisect_right(snap_times, t_dec)
+            pre_snap: BookSnapshotState | None = None
+            for idx in range(p_end - 1, -1, -1):
+                cand = stock_snaps[idx]
+                if t_dec - cand.event_time_ns > _PRE_SNAP_LOOKBACK_S * SECOND_NS:
+                    break
+                if max(cand.event_time_ns, cand.receive_time_ns) <= t_dec:
+                    pre_snap = cand
+                    break
+            if pre_snap is None or pre_snap.mid_price() is None:
+                continue
+
+            # Strict Snap v3 dual-clock causality: e > t_dec AND r > t_dec, e <= t_dec + 15s, r <= t_dec + 60s.
+            n_start = bisect_right(snap_times, t_dec)
+            max_e = min(t_dec + _NEXT_SNAP_MAX_WAIT_E_NS, PM_AUCTION_NS - 1)
+            max_r = t_dec + _NEXT_SNAP_MAX_WAIT_R_NS
+            next_snap: BookSnapshotState | None = None
+            for idx in range(n_start, len(stock_snaps)):
+                cand = stock_snaps[idx]
+                if cand.event_time_ns > max_e:
+                    break
+                if cand.event_time_ns <= t_dec:
+                    continue
+                if cand.receive_time_ns <= t_dec or cand.receive_time_ns > max_r:
+                    continue
+                next_snap = cand
+                break
+            if next_snap is None:
+                continue
+
+            pre_cond_lo = bisect_left(snap_times, max(0, t_dec - _SNAP_PRE_COND_LOOKBACK_S * SECOND_NS))
+            pre_cond_snaps = [
+                s
+                for s in stock_snaps[pre_cond_lo:p_end]
+                if max(s.event_time_ns, s.receive_time_ns) <= t_dec
+            ]
+            cs = compute_causal_cond_state(
+                pre_cond_snaps,
+                pre_snap,
+                q_own_shares=100,
+                entry_side="buy",
+                tick_size=DEFAULT_TICK_SIZE_RMB,
+            )
+            pred_drift_bp = float(cs["pred_drift_bp"])
+            sig_strength = abs(pred_drift_bp)
+
+            for entry_side in ("buy", "sell"):
+                side_sign = 1.0 if entry_side == "buy" else -1.0
+                flow_regime = "momentum_chase" if (side_sign * pred_drift_bp > 0.0) else "contrarian_absorb"
+                pre_d10 = _l10_side_depth_rmb(
+                    pre_snap.ask_levels if entry_side == "buy" else pre_snap.bid_levels
+                )
+                if pre_d10 <= 0.0:
+                    continue
+                # Include locked/empty opposite book as 0.0 without survivorship dropping.
+                next_d10 = _l10_side_depth_rmb(
+                    next_snap.ask_levels if entry_side == "buy" else next_snap.bid_levels
+                )
+                raw_ratio = next_d10 / pre_d10
+                clipped = float(np.clip(raw_ratio, lo_clip, hi_clip))
+                obs.append(
+                    PhiObservation(
+                        date=d_checked,
+                        board=board,
+                        entry_side=entry_side,
+                        flow_regime=flow_regime,
+                        signal_strength=sig_strength,
+                        pre_d10_opp_rmb=float(pre_d10),
+                        next_d10_opp_rmb=float(next_d10),
+                        raw_phi_ratio=float(raw_ratio),
+                        clipped_phi=clipped,
+                    )
+                )
+    return obs
+
+
+def build_stratified_phi_table(
+    observations: Sequence[PhiObservation],
+    *,
+    quantile: float = DEFAULT_PHI_QUANTILE,
+    clip_range: tuple[float, float] = DEFAULT_PHI_CLIP_RANGE,
+    min_cell_obs: int = 10,
+) -> dict[str, Any]:
+    """Build Route A P1-B stratified phi table keyed by <board>__<flow_regime>__<tercile>."""
+    if not observations:
+        raise ValueError("phi 观测样本为空")
+    norm_dates, dates_sha = validate_warmup_calibration_dates([o.date for o in observations])
+    lo_clip, hi_clip = float(clip_range[0]), float(clip_range[1])
+    if not (0.0 < quantile < 1.0):
+        raise ValueError(f"非法 phi quantile: {quantile!r}")
+    if not (0.0 < lo_clip <= hi_clip <= 1.0):
+        raise ValueError(f"非法 phi clip_range: {clip_range!r}")
+
+    all_clipped = np.asarray([o.clipped_phi for o in observations], dtype=np.float64)
+    all_sig = np.asarray([o.signal_strength for o in observations], dtype=np.float64)
+    global_phi_p20 = float(np.clip(np.quantile(all_clipped, quantile), lo_clip, hi_clip))
+    gq1, gq2 = (float(x) for x in np.quantile(all_sig, [1.0 / 3.0, 2.0 / 3.0]))
+
+    by_board: dict[str, list[PhiObservation]] = {b: [] for b in PHI_BOARDS}
+    for o in observations:
+        if o.board not in by_board:
+            raise ValueError(f"未知 phi 板块: {o.board!r}")
+        if o.flow_regime not in PHI_FLOW_REGIMES:
+            raise ValueError(f"未知 phi flow_regime: {o.flow_regime!r}")
+        by_board[o.board].append(o)
+
+    tercile_edges_by_board: dict[str, list[float]] = {}
+    board_fallback: dict[str, float] = {}
+    board_fallback_details: dict[str, dict[str, Any]] = {}
+    cells: dict[str, dict[str, Any]] = {}
+
+    for b in PHI_BOARDS:
+        b_obs = by_board[b]
+        if b_obs:
+            b_clipped = np.asarray([o.clipped_phi for o in b_obs], dtype=np.float64)
+            b_raw = np.asarray([o.raw_phi_ratio for o in b_obs], dtype=np.float64)
+            b_sig = np.asarray([o.signal_strength for o in b_obs], dtype=np.float64)
+            b_phi = float(np.clip(np.quantile(b_clipped, quantile), lo_clip, hi_clip))
+            q33, q67 = (float(x) for x in np.quantile(b_sig, [1.0 / 3.0, 2.0 / 3.0]))
+            if q67 <= q33:
+                q33, q67 = gq1, gq2
+            board_fallback[b] = b_phi
+            board_fallback_details[b] = {
+                "phi_p20": b_phi,
+                "phi": b_phi,
+                "phi_p50": float(np.clip(np.quantile(b_clipped, 0.50), lo_clip, hi_clip)),
+                "phi_mean": float(np.mean(b_clipped)),
+                "raw_ratio_p20": float(np.quantile(b_raw, quantile)),
+                "locked_zero_rate": float(np.mean(b_raw <= 0.0)),
+                "n_obs": len(b_obs),
+                "n_days": len({o.date for o in b_obs}),
+                "fallback_to_global": False,
+            }
+        else:
+            b_phi = global_phi_p20
+            q33, q67 = gq1, gq2
+            board_fallback[b] = b_phi
+            board_fallback_details[b] = {
+                "phi_p20": b_phi,
+                "phi": b_phi,
+                "phi_p50": float(np.clip(np.quantile(all_clipped, 0.50), lo_clip, hi_clip)),
+                "phi_mean": float(np.mean(all_clipped)),
+                "raw_ratio_p20": float(np.quantile(all_clipped, quantile)),
+                "locked_zero_rate": 0.0,
+                "n_obs": 0,
+                "n_days": 0,
+                "fallback_to_global": True,
+            }
+        tercile_edges_by_board[b] = [q33, q67]
+
+        buckets: dict[tuple[str, str], list[PhiObservation]] = {
+            (fr, tc): [] for fr in PHI_FLOW_REGIMES for tc in PHI_TERCILES
+        }
+        for o in b_obs:
+            if o.signal_strength <= q33:
+                tc = "low"
+            elif o.signal_strength <= q67:
+                tc = "mid"
+            else:
+                tc = "high"
+            buckets[(o.flow_regime, tc)].append(o)
+
+        for fr in PHI_FLOW_REGIMES:
+            for tc in PHI_TERCILES:
+                key = f"{b}__{fr}__{tc}"
+                grp = buckets[(fr, tc)]
+                n_obs = len(grp)
+                if n_obs >= int(min_cell_obs):
+                    g_clip = np.asarray([o.clipped_phi for o in grp], dtype=np.float64)
+                    g_raw = np.asarray([o.raw_phi_ratio for o in grp], dtype=np.float64)
+                    phi_val = float(np.clip(np.quantile(g_clip, quantile), lo_clip, hi_clip))
+                    cells[key] = {
+                        "board": b,
+                        "flow_regime": fr,
+                        "tercile": tc,
+                        "phi_p20": phi_val,
+                        "phi": phi_val,
+                        "phi_p50": float(np.clip(np.quantile(g_clip, 0.50), lo_clip, hi_clip)),
+                        "phi_mean": float(np.mean(g_clip)),
+                        "raw_ratio_p20": float(np.quantile(g_raw, quantile)),
+                        "locked_zero_rate": float(np.mean(g_raw <= 0.0)),
+                        "n_obs": n_obs,
+                        "n_days": len({o.date for o in grp}),
+                        "fallback_used": False,
+                    }
+                else:
+                    g_clip = np.asarray([o.clipped_phi for o in grp], dtype=np.float64) if grp else None
+                    g_raw = np.asarray([o.raw_phi_ratio for o in grp], dtype=np.float64) if grp else None
+                    cells[key] = {
+                        "board": b,
+                        "flow_regime": fr,
+                        "tercile": tc,
+                        "phi_p20": b_phi,
+                        "phi": b_phi,
+                        "phi_p50": (
+                            float(np.clip(np.quantile(g_clip, 0.50), lo_clip, hi_clip))
+                            if g_clip is not None
+                            else board_fallback_details[b]["phi_p50"]
+                        ),
+                        "phi_mean": (
+                            float(np.mean(g_clip))
+                            if g_clip is not None
+                            else board_fallback_details[b]["phi_mean"]
+                        ),
+                        "raw_ratio_p20": (
+                            float(np.quantile(g_raw, quantile))
+                            if g_raw is not None
+                            else board_fallback_details[b]["raw_ratio_p20"]
+                        ),
+                        "locked_zero_rate": (
+                            float(np.mean(g_raw <= 0.0))
+                            if g_raw is not None
+                            else board_fallback_details[b]["locked_zero_rate"]
+                        ),
+                        "n_obs": n_obs,
+                        "n_days": len({o.date for o in grp}),
+                        "fallback_used": True,
+                    }
+
+    out = {
+        "schema": "t0fp.wave4.stratified_phi_table.v1",
+        "quantile": float(quantile),
+        "clip_range": [lo_clip, hi_clip],
+        "warmup_cutoff_date": WARMUP_CUTOFF_DATE,
+        "max_calibration_date": norm_dates[-1],
+        "warmup_dates_count": len(norm_dates),
+        "warmup_dates_sha256": dates_sha,
+        "oof_days_touched": 0,
+        "key_format": "<board>__<flow_regime>__<tercile>",
+        "boards": list(PHI_BOARDS),
+        "flow_regimes": list(PHI_FLOW_REGIMES),
+        "terciles": list(PHI_TERCILES),
+        "n_obs_total": len(observations),
+        "n_days": len(norm_dates),
+        "min_cell_obs": int(min_cell_obs),
+        "signal_definition": "abs(causal_pred_drift_bp); momentum_chase iff side_sign * pred_drift_bp > 0 else contrarian_absorb",
+        "global_phi_p20": global_phi_p20,
+        "tercile_edges_by_board": tercile_edges_by_board,
+        "board_fallback": board_fallback,
+        "board_fallback_details": board_fallback_details,
+        "cells": cells,
+    }
+    assert_zero_security_codes(out)
+    return out
 
 
 def parse_exit_window_specs(
@@ -1204,6 +1524,11 @@ def run_warmup_doris_calibration(
     arrow_threads: int = 4,
     min_bin_obs: int = 10,
     ticket_buckets_rmb: Sequence[float] = TARGET_TICKET_BUCKETS_RMB,
+    enable_stratified_phi: bool = False,
+    phi_quantile: float = DEFAULT_PHI_QUANTILE,
+    phi_clip_range: tuple[float, float] = DEFAULT_PHI_CLIP_RANGE,
+    min_large_ticket_fill_ratio: float = 0.70,
+    min_phi_cell_obs: int = 10,
 ) -> dict[str, Any]:
     """在 wenjie 上执行 <=2024-06-28 预热期实盘 Doris 逐笔分层标定并输出零证券代码 JSON。"""
     from research.t0_wave1_xshg.panel_runner import PayloadNativeS3, check_cgroup_zero_swap
@@ -1255,6 +1580,7 @@ def run_warmup_doris_calibration(
     window_specs = parse_exit_window_specs()
 
     all_records: list[MakerExitReplayRecord] = []
+    all_phi_obs: list[PhiObservation] = []
     lot_tel = LotRejectTelemetry()
     day_summaries: list[dict[str, Any]] = []
     skip_counters: dict[str, int] = defaultdict(int)
@@ -1343,6 +1669,18 @@ def run_warmup_doris_calibration(
             ev_times = [e.event_time_ns for e in events]
             f5_quotes = f5_quotes_by_code.get(code)
 
+            if enable_stratified_phi:
+                all_phi_obs.extend(
+                    extract_phi_observations_for_stock(
+                        d,
+                        st_meta.board,
+                        stock_snaps,
+                        window_specs,
+                        tau_seconds,
+                        clip_range=phi_clip_range,
+                    )
+                )
+
             for w in window_specs:
                 t_place_ns = (w.t_exit_s - int(tau_seconds)) * SECOND_NS
                 t_exit_ns = w.t_exit_ns
@@ -1419,6 +1757,12 @@ def run_warmup_doris_calibration(
 
                         if sizing.shares <= 0:
                             skip_counters["sizing_rejected"] += 1
+                            continue
+                        if (
+                            float(ticket_rmb) > 100_000.0
+                            and sizing.planned_notional_rmb < float(min_large_ticket_fill_ratio) * float(ticket_rmb)
+                        ):
+                            skip_counters["large_ticket_liquidity_capped"] += 1
                             continue
 
                         try:
@@ -1532,12 +1876,34 @@ def run_warmup_doris_calibration(
         },
     }
 
+    phi_table: dict[str, Any] | None = None
+    if enable_stratified_phi:
+        phi_table = build_stratified_phi_table(
+            all_phi_obs,
+            quantile=phi_quantile,
+            clip_range=phi_clip_range,
+            min_cell_obs=min_phi_cell_obs,
+        )
+
+    cal_schema = (
+        "t0fp.wave4.asymmetric_exec_cost_and_phi_calibration.v2"
+        if enable_stratified_phi
+        else "t0fp.wave3.conditional_exit_calibration.v1"
+    )
     cal_table = calibrate_from_replay_records(
         all_records,
         use_empirical_terciles=True,
         min_bin_obs=min_bin_obs,
         source_mode="wenjie_warmup_doris_l2_replay" if not speed_gate_2d else "wenjie_warmup_doris_speed_gate_2d",
         calibration_metadata=cal_meta,
+        schema=cal_schema,
+        max_calibrated_maker_exit_notional_rmb=(
+            float(max(ticket_buckets_rmb)) if enable_stratified_phi else None
+        ),
+        maker_exit_notional_buckets_rmb=(
+            [int(round(x)) for x in ticket_buckets_rmb] if enable_stratified_phi else None
+        ),
+        stratified_phi_table=phi_table,
     )
     cal_doc = cal_table.to_dict()
     assert_zero_security_codes(cal_doc)
@@ -1598,8 +1964,25 @@ def run_warmup_doris_calibration(
         "warmup_dates_count": cal_doc["warmup_dates_count"],
         "warmup_dates_sha256": cal_doc["warmup_dates_sha256"],
         "oof_label_days_touched": 0,
+        "oof_days_touched": 0,
         "calibration_json_sha256": cal_sha,
         "calibration_json_bytes": len(cal_text.encode("utf-8")),
+        "max_calibrated_maker_exit_notional_rmb": float(max(ticket_buckets_rmb)),
+        "maker_exit_notional_buckets_rmb": [int(round(x)) for x in ticket_buckets_rmb],
+        "stratified_phi_summary": (
+            {
+                "global_phi_p20": phi_table["global_phi_p20"],
+                "board_fallback": phi_table["board_fallback"],
+                "n_obs_total": phi_table["n_obs_total"],
+                "n_days": phi_table["n_days"],
+                "cells_count": len(phi_table["cells"]),
+                "fallback_cells_count": sum(
+                    1 for c in phi_table["cells"].values() if c["fallback_used"]
+                ),
+            }
+            if phi_table is not None
+            else None
+        ),
         "total_replay_records": len(all_records),
         "total_wall_seconds": float(total_wall_s),
         "mean_day_wall_seconds": mean_day_wall,
@@ -1620,3 +2003,68 @@ def run_warmup_doris_calibration(
         run_receipt_json_path.write_text(rec_text, encoding="utf-8")
 
     return run_receipt
+
+
+def _cli_main(argv: Sequence[str] | None = None) -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mode", choices=("v1", "v2_phi_300k"), default="v2_phi_300k")
+    parser.add_argument("--book-json", type=Path, required=True)
+    parser.add_argument("--out-json", type=Path, required=True)
+    parser.add_argument("--r7-report-json", type=Path, default=None)
+    parser.add_argument("--run-receipt-json", type=Path, default=None)
+    parser.add_argument("--dates", type=str, default=None)
+    parser.add_argument("--auto-stratify-days", type=int, default=12)
+    parser.add_argument("--speed-gate-2d", action="store_true")
+    parser.add_argument("--stocks-per-stratum", type=int, default=10)
+    parser.add_argument("--tau-seconds", type=int, default=60, choices=(60, 120))
+    parser.add_argument("--min-bin-obs", type=int, default=10)
+    parser.add_argument("--min-phi-cell-obs", type=int, default=10)
+    parser.add_argument("--min-large-ticket-fill-ratio", type=float, default=0.70)
+    parser.add_argument("--arrow-threads", type=int, default=4)
+    parser.add_argument("--require-guard", action="store_true")
+    args = parser.parse_args(argv)
+
+    explicit = [x.strip() for x in args.dates.split(",") if x.strip()] if args.dates else None
+    is_v2 = args.mode == "v2_phi_300k"
+    receipt = run_warmup_doris_calibration(
+        book_json_path=args.book_json,
+        out_json_path=args.out_json,
+        r7_report_json_path=args.r7_report_json,
+        run_receipt_json_path=args.run_receipt_json,
+        explicit_dates=explicit,
+        n_stratified_days=args.auto_stratify_days,
+        speed_gate_2d=bool(args.speed_gate_2d),
+        stocks_per_stratum=args.stocks_per_stratum,
+        tau_seconds=args.tau_seconds,
+        require_guard=bool(args.require_guard),
+        arrow_threads=args.arrow_threads,
+        min_bin_obs=args.min_bin_obs,
+        ticket_buckets_rmb=(TARGET_TICKET_BUCKETS_V2_RMB if is_v2 else TARGET_TICKET_BUCKETS_RMB),
+        enable_stratified_phi=is_v2,
+        min_large_ticket_fill_ratio=args.min_large_ticket_fill_ratio,
+        min_phi_cell_obs=args.min_phi_cell_obs,
+    )
+    print(
+        json.dumps(
+            {
+                "mode": args.mode,
+                "status": "ok",
+                "warmup_dates_count": receipt["warmup_dates_count"],
+                "max_calibration_date": receipt["max_calibration_date"],
+                "total_replay_records": receipt["total_replay_records"],
+                "total_wall_seconds": receipt["total_wall_seconds"],
+                "calibration_json_sha256": receipt["calibration_json_sha256"],
+                "stratified_phi_summary": receipt["stratified_phi_summary"],
+            },
+            ensure_ascii=False,
+            sort_keys=True,
+        ),
+        flush=True,
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(_cli_main())
