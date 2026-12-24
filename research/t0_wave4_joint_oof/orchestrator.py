@@ -13,6 +13,7 @@
 """
 from __future__ import annotations
 
+from bisect import bisect_right
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, replace
 from datetime import date as _dt_date, datetime, timedelta as _td, timezone
@@ -66,6 +67,7 @@ from research.t0_relay_ledger.portfolio_templates import (
     verify_inherited_trial_ledgers,
 )
 from scripts.verify_guard_efficiency import (
+    CgroupMemorySampler,
     evaluate_cgroup_component_memory_admission,
     read_linux_cgroup_memory_stat,
 )
@@ -98,6 +100,7 @@ from research.t0_wave3_joint_oof.data_loader import (
     _latest_before,
     build_authoritative_plugin_registry,
     build_daily_limit_maps,
+    make_wave4_readonly_s3,
     build_pit_slice_weights,
     compute_chained_spot_index_marks,
     list_trading_dates_from_s3,
@@ -1044,10 +1047,51 @@ def derive_daily_futures_limit_states(
     return out
 
 
-def build_intraday_panel_quotes(bundle: Any) -> dict[tuple[str, str], dict[str, np.ndarray]]:
-    """构建按 (date, code) 索引且按 decision_at_ns 升序排列的紧凑纯因果盘中行情表（P0-8）。"""
+def _is_unlocked_f5_snap(
+    *,
+    sf_j: int,
+    px_j: float,
+    exit_side: str,
+    lim_dn_px: float,
+    lim_up_px: float,
+) -> bool:
+    if (sf_j & (1 << 2)) != 0:  # FLAG_L1_HALTED
+        return False
+    if exit_side == "sell":
+        if (sf_j & (1 << 6)) != 0:  # FLAG_ENTRY_NEXT_SELL_LOCKED
+            return False
+        if not (math.isfinite(px_j) and px_j > 0.0):
+            return False
+        if lim_dn_px > 0.0 and px_j <= lim_dn_px + 1e-4:
+            return False
+        return True
+    if (sf_j & (1 << 5)) != 0:  # FLAG_ENTRY_NEXT_BUY_LOCKED
+        return False
+    if not (math.isfinite(px_j) and px_j > 0.0):
+        return False
+    if math.isfinite(lim_up_px) and px_j >= lim_up_px - 1e-4:
+        return False
+    return True
+
+
+def build_intraday_panel_quotes(
+    bundle: Any,
+    *,
+    signals: Sequence[Any] | None = None,
+    eval_dates_set: set[str] | frozenset[str] | None = None,
+    daily_limit_ups: Mapping[str, Mapping[str, float]] | None = None,
+    daily_limit_downs: Mapping[str, Mapping[str, float]] | None = None,
+) -> dict[tuple[str, str], dict[str, np.ndarray]]:
+    """构建按 (date, code) 索引且按 decision_at_ns 升序排列的紧凑纯因果盘中行情表（P0-8）。
+
+    当传入 `signals`（或 `eval_dates_set`）时，仅保留因果可达 `(date, code)` 子集并对切片 `.copy()`：
+    每个信号日自身必留；若当日发生停牌/涨跌停锁死或 `is_exit_f5_locked=True`，向后推进保留至首个合法开板交易日（含当日），
+    释放其余死内存并保持账簿 `_lookup_causal_panel_quote` / `_resolve_inline_f5_from_panel` 结果 0.0 RMB 逐比特恒等。
+    """
     n = len(bundle.decision_at_ns)
     if n == 0:
+        return {}
+    if signals is not None and len(signals) == 0:
         return {}
     order = np.lexsort((bundle.decision_at_ns, bundle.code_id, bundle.day_idx))
     d_s = bundle.day_idx[order]
@@ -1069,25 +1113,157 @@ def build_intraday_panel_quotes(bundle: Any) -> dict[tuple[str, str], dict[str, 
     chg = np.flatnonzero(np.diff(key) != 0) + 1
     starts = np.concatenate(([0], chg))
     ends = np.concatenate((chg, [n]))
-    out: dict[tuple[str, str], dict[str, np.ndarray]] = {}
     dates = bundle.dates
     vocab = bundle.codes_vocab
+
+    do_copy = signals is not None or eval_dates_set is not None
+    dc_ranges: dict[tuple[int, int], tuple[int, int]] = {}
+    days_by_code: dict[int, list[int]] = {}
+    if signals is not None:
+        code_to_ci = {str(c): ci for ci, c in enumerate(vocab)}
+        date_to_di = {str(d): di for di, d in enumerate(dates)}
+        for st, en in zip(starts.tolist(), ends.tolist()):
+            di = int(d_s[st])
+            ci = int(c_s[st])
+            dc_ranges[(di, ci)] = (st, en)
+            days_by_code.setdefault(ci, []).append(di)
+
+        def _day_has_unlock(di_chk: int, ci_chk: int, exit_side_chk: str, min_ts_exclusive: int | None = None) -> tuple[bool, bool]:
+            rng = dc_ranges.get((di_chk, ci_chk))
+            if rng is None:
+                return False, False
+            st_c, en_c = rng
+            d_chk = str(dates[di_chk])
+            c_chk = str(vocab[ci_chk])
+            ld_px = float(daily_limit_downs.get(d_chk, {}).get(c_chk, 0.0)) if daily_limit_downs else 0.0
+            lu_px = float(daily_limit_ups.get(d_chk, {}).get(c_chk, math.inf)) if daily_limit_ups else math.inf
+            ts_slice = dec_s[st_c:en_c]
+            sf_slice = sf_s[st_c:en_c]
+            px_slice = enb_s[st_c:en_c] if exit_side_chk == "sell" else ena_s[st_c:en_c]
+            j0 = int(np.searchsorted(ts_slice, int(min_ts_exclusive), side="right")) if min_ts_exclusive is not None else 0
+            any_lock_or_halt = False
+            any_unlock = False
+            for j in range(j0, len(ts_slice)):
+                sf_j = int(sf_slice[j])
+                px_j = float(px_slice[j])
+                ok_u = _is_unlocked_f5_snap(
+                    sf_j=sf_j, px_j=px_j, exit_side=exit_side_chk, lim_dn_px=ld_px, lim_up_px=lu_px,
+                )
+                if ok_u:
+                    any_unlock = True
+                else:
+                    any_lock_or_halt = True
+            return any_unlock, any_lock_or_halt
+
+        keep_di_ci: set[tuple[int, int]] = set()
+        sig_needs: dict[tuple[int, int], tuple[bool, bool, bool, bool, int]] = {}
+        for sig in signals:
+            c_sig = str(sig.code)
+            d_sig = str(sig.date)
+            if eval_dates_set is not None and d_sig not in eval_dates_set:
+                continue
+            ci_sig = code_to_ci.get(c_sig)
+            di_sig = date_to_di.get(d_sig)
+            if ci_sig is None or di_sig is None:
+                continue
+            exit_sd = "sell" if str(sig.side) == "buy" else "buy"
+            is_lck = bool(getattr(sig, "is_exit_f5_locked", False))
+            t_dec_sig = int(getattr(sig, "decision_at_ns", 0))
+            prev = sig_needs.get((di_sig, ci_sig))
+            if prev is None:
+                sig_needs[(di_sig, ci_sig)] = (
+                    exit_sd == "sell",
+                    exit_sd == "buy",
+                    (exit_sd == "sell" and is_lck),
+                    (exit_sd == "buy" and is_lck),
+                    t_dec_sig,
+                )
+            else:
+                sig_needs[(di_sig, ci_sig)] = (
+                    prev[0] or exit_sd == "sell",
+                    prev[1] or exit_sd == "buy",
+                    prev[2] or (exit_sd == "sell" and is_lck),
+                    prev[3] or (exit_sd == "buy" and is_lck),
+                    min(prev[4], t_dec_sig),
+                )
+
+        for (di_sig, ci_sig), (has_sell_ex, has_buy_ex, lck_sell, lck_buy, min_dec) in sig_needs.items():
+            if (di_sig, ci_sig) in dc_ranges:
+                keep_di_ci.add((di_sig, ci_sig))
+            need_fwd_sell = False
+            need_fwd_buy = False
+            if has_sell_ex:
+                u_s, lh_s = _day_has_unlock(di_sig, ci_sig, "sell", min_ts_exclusive=min_dec)
+                if lck_sell or lh_s or not u_s:
+                    need_fwd_sell = True
+            if has_buy_ex:
+                u_b, lh_b = _day_has_unlock(di_sig, ci_sig, "buy", min_ts_exclusive=min_dec)
+                if lck_buy or lh_b or not u_b:
+                    need_fwd_buy = True
+            if need_fwd_sell or need_fwd_buy:
+                d_list = days_by_code.get(ci_sig, [])
+                pos_d = bisect_right(d_list, di_sig)
+                rem_sell = need_fwd_sell
+                rem_buy = need_fwd_buy
+                for di2 in d_list[pos_d:]:
+                    keep_di_ci.add((di2, ci_sig))
+                    if rem_sell:
+                        u2_s, _lh2_s = _day_has_unlock(di2, ci_sig, "sell", min_ts_exclusive=None)
+                        if u2_s:
+                            rem_sell = False
+                    if rem_buy:
+                        u2_b, _lh2_b = _day_has_unlock(di2, ci_sig, "buy", min_ts_exclusive=None)
+                        if u2_b:
+                            rem_buy = False
+                    if not rem_sell and not rem_buy:
+                        break
+    else:
+        keep_di_ci = None
+
+    out: dict[tuple[str, str], dict[str, np.ndarray]] = {}
     for st, en in zip(starts.tolist(), ends.tolist()):
         di = int(d_s[st])
         ci = int(c_s[st])
-        out[(str(dates[di]), str(vocab[ci]))] = {
-            "decision_at_ns": dec_s[st:en],
-            "pre_bid1": pb_s[st:en],
-            "pre_ask1": pa_s[st:en],
-            "entry_next_bid1": enb_s[st:en],
-            "entry_next_ask1": ena_s[st:en],
-            "entry_buy_sweep_extra_bp": bsw_s[st:en],
-            "entry_sell_sweep_extra_bp": ssw_s[st:en],
-            "state_flags": sf_s[st:en],
-            "pre_d10_ask_rmb": pd10a_s[st:en],
-            "pre_d10_bid_rmb": pd10b_s[st:en],
+        d_str = str(dates[di])
+        if keep_di_ci is not None:
+            if (di, ci) not in keep_di_ci:
+                continue
+        elif eval_dates_set is not None and d_str not in eval_dates_set:
+            continue
+        def _sl(arr: np.ndarray) -> np.ndarray:
+            return arr[st:en].copy() if do_copy else arr[st:en]
+
+        out[(d_str, str(vocab[ci]))] = {
+            "decision_at_ns": _sl(dec_s),
+            "pre_bid1": _sl(pb_s),
+            "pre_ask1": _sl(pa_s),
+            "entry_next_bid1": _sl(enb_s),
+            "entry_next_ask1": _sl(ena_s),
+            "entry_buy_sweep_extra_bp": _sl(bsw_s),
+            "entry_sell_sweep_extra_bp": _sl(ssw_s),
+            "state_flags": _sl(sf_s),
+            "pre_d10_ask_rmb": _sl(pd10a_s),
+            "pre_d10_bid_rmb": _sl(pd10b_s),
         }
     return out
+
+
+def estimate_ledger_shared_ctx_bytes(
+    signals: Sequence[Any],
+    intraday_panel_quotes: Mapping[tuple[str, str], Mapping[str, np.ndarray]] | None,
+    *,
+    matrix_workers: int = 8,
+) -> int:
+    """估算账簿评估矩阵 forkserver 进程池下 (1 + workers) 份 shared_ctx 结构性私有内存下界（字节）。"""
+    q_bytes = 0
+    if intraday_panel_quotes:
+        for rec in intraday_panel_quotes.values():
+            q_bytes += 1024
+            for arr in rec.values():
+                q_bytes += int(getattr(arr, "nbytes", 0))
+    sig_bytes = len(signals) * 1536
+    copies = 1 + min(12, max(1, int(matrix_workers)))
+    return int((q_bytes + sig_bytes) * copies)
 
 
 class _W4IntradayPanelIndex:
@@ -3103,7 +3279,6 @@ def _run_market_wave4_engine(
     )
     long_w4_h = "session_end" if long_h_key == "session" else str(long_h_key)
     panel_index_m = _W4IntradayPanelIndex.from_bundle(bundle)
-    intraday_panel_quotes_m = build_intraday_panel_quotes(bundle)
     row_s_di_buy_by_h, row_ret_buy_by_h = _compute_w4_per_horizon_f5_arrays(
         market=mkt, bundle=bundle, side="buy", avail_hs=avail_model_hs,
         pre_mid_arr=pre_mid_arr, lim_up_m=lim_up_m, lim_dn_m=lim_dn_m,
@@ -3607,6 +3782,13 @@ def _run_market_wave4_engine(
     del row_s_di_buy, row_s_di_sell, row_ret_buy, row_ret_sell
     del is_f5_lock_buy_long, is_f5_lock_sell_long, mkt_mid_ret_by_h, mkt_X_all, mkt_avail_all
     gc.collect()
+    intraday_panel_quotes_m = build_intraday_panel_quotes(
+        bundle,
+        signals=sigs_mkt,
+        eval_dates_set=eval_dates_set,
+        daily_limit_ups=lim_up_m,
+        daily_limit_downs=lim_dn_m,
+    )
     return {
         "fit_seconds": float(fit_s),
         "train_rows": int(mkt_train_rows),
@@ -3668,6 +3850,7 @@ def _run_real_panel_continuous_engine(
     max_signals_per_fold: int | None = None,
     prefetch_workers: int = 8,
     snap_prefix_by_market: Mapping[str, str] | None = None,
+    cg_sampler: CgroupMemorySampler | None = None,
 ) -> dict[str, Any]:
     """在真实 wenjie 面板（含 W4 10 列 + Barra17 + 去重后 SSE340 257 列）上串行双市运行连续化引擎。"""
     unlock_p = inputs_dir / "column_unlock_manifest.json"
@@ -3712,61 +3895,70 @@ def _run_real_panel_continuous_engine(
     # load_market_panel_compact 需读取跨期单文件日频汇总表 (<= DEV_MAX_DATE)，仅传入严格 <= WARMUP_CUTOFF_DATE 的 load_dates
     panel_catalog = DevSealedCatalog(max_date=DEV_MAX_DATE)
 
-    cg_samples: list[dict[str, Any]] = []
-    cg_peak_shmem = 0
-    cg_peak_anon = 0
+    own_sampler = cg_sampler is None
+    eff_sampler = cg_sampler if cg_sampler is not None else CgroupMemorySampler(interval_s=0.5)
+    if own_sampler:
+        eff_sampler.start()
 
-    def _sample_cgroup_mem(tag: str) -> None:
-        nonlocal cg_peak_shmem, cg_peak_anon
-        st = read_linux_cgroup_memory_stat()
-        cg_samples.append({"tag": tag, **st})
-        if st.get("available"):
-            cg_peak_shmem = max(cg_peak_shmem, int(st.get("shmem_bytes") or 0))
-            cg_peak_anon = max(cg_peak_anon, int(st.get("anon_bytes") or 0))
-
-    _sample_cgroup_mem("engine_start")
-
-    for mkt, load_hs in (("XSHE", _XSHE_LOAD_HORIZONS), ("XSHG", _XSHG_LOAD_HORIZONS)):
-        t_l0 = time.monotonic()
-        extra_cols = estimate_wave4_attach_extra_cols(
-            mkt, merged_feature_manifest, attach_barra17=True, attach_sse340=(mkt == "XSHG")
-        )
-        use_shm_single = int(workers) > 1
-        mkt_x_shm: _SharedArrayPool | None = _SharedArrayPool() if use_shm_single else None
-        try:
-            mkt_snap_pref = (
-                str(snap_prefix_by_market[mkt])
-                if (snap_prefix_by_market and mkt in snap_prefix_by_market)
-                else (S3_XSHE_SNAP_V4 if mkt == "XSHE" else S3_XSHG_SNAP_V4)
+    try:
+        for mkt, load_hs in (("XSHE", _XSHE_LOAD_HORIZONS), ("XSHG", _XSHG_LOAD_HORIZONS)):
+            eff_sampler.set_phase("load_attach")
+            t_l0 = time.monotonic()
+            extra_cols = estimate_wave4_attach_extra_cols(
+                mkt, merged_feature_manifest, attach_barra17=True, attach_sse340=(mkt == "XSHG")
             )
-            mkt_l2_pref = S3_XSHE_L2_V3 if mkt == "XSHE" else S3_XSHG_L2_V3
-            bundle = load_market_panel_compact(
-                market=mkt,
-                dates=load_dates,
-                admitted_track_a_cols=w3_adm[mkt],
-                registry=registry,
-                s3=s3,
-                catalog=panel_catalog,
-                horizons=load_hs,
-                prefetch_workers=min(4, max(1, workers)),
-                spot_check_minute_align=False,
-                x_shm_pool=mkt_x_shm,
-                x_reserve_extra_cols=(extra_cols if use_shm_single else 0),
-                snap_prefix_override=mkt_snap_pref,
-                l2_prefix_override=mkt_l2_pref,
-                use_l2_decision_ns_join=True,
-                enforce_minute_same_half_day=True,
-                max_minute_staleness_ns=DEFAULT_W4_MINUTE_MAX_STALENESS_NS,
-                include_w4_unified_context_cols=True,
-                cap_depth_proxy_at_400k=False,
-                include_w2_szse344_prior=(mkt == "XSHE"),
-            )
-            mkt_x_spec = mkt_x_shm.specs.get("X") if mkt_x_shm is not None else None
-            if mkt_x_shm is not None and mkt_x_spec is not None:
-                shm_obj_x = mkt_x_shm.get_shm("X")
-                assert shm_obj_x is not None
-                x_view = np.ndarray(mkt_x_spec[1], dtype=np.dtype(mkt_x_spec[2]), buffer=shm_obj_x.buf)
-                try:
+            use_shm_single = int(workers) > 1
+            mkt_x_shm: _SharedArrayPool | None = _SharedArrayPool() if use_shm_single else None
+            try:
+                mkt_snap_pref = (
+                    str(snap_prefix_by_market[mkt])
+                    if (snap_prefix_by_market and mkt in snap_prefix_by_market)
+                    else (S3_XSHE_SNAP_V4 if mkt == "XSHE" else S3_XSHG_SNAP_V4)
+                )
+                mkt_l2_pref = S3_XSHE_L2_V3 if mkt == "XSHE" else S3_XSHG_L2_V3
+                bundle = load_market_panel_compact(
+                    market=mkt,
+                    dates=load_dates,
+                    admitted_track_a_cols=w3_adm[mkt],
+                    registry=registry,
+                    s3=s3,
+                    catalog=panel_catalog,
+                    horizons=load_hs,
+                    prefetch_workers=min(4, max(1, workers)),
+                    spot_check_minute_align=False,
+                    x_shm_pool=mkt_x_shm,
+                    x_reserve_extra_cols=(extra_cols if use_shm_single else 0),
+                    snap_prefix_override=mkt_snap_pref,
+                    l2_prefix_override=mkt_l2_pref,
+                    use_l2_decision_ns_join=True,
+                    enforce_minute_same_half_day=True,
+                    max_minute_staleness_ns=DEFAULT_W4_MINUTE_MAX_STALENESS_NS,
+                    include_w4_unified_context_cols=True,
+                    cap_depth_proxy_at_400k=False,
+                    include_w2_szse344_prior=(mkt == "XSHE"),
+                )
+                mkt_x_spec = mkt_x_shm.specs.get("X") if mkt_x_shm is not None else None
+                if mkt_x_shm is not None and mkt_x_spec is not None:
+                    shm_obj_x = mkt_x_shm.get_shm("X")
+                    assert shm_obj_x is not None
+                    x_view = np.ndarray(mkt_x_spec[1], dtype=np.dtype(mkt_x_spec[2]), buffer=shm_obj_x.buf)
+                    try:
+                        w4_att = attach_wave4_track2_features_to_panel(
+                            bundle,
+                            s3=s3,
+                            catalog=catalog,
+                            max_date=WARMUP_CUTOFF_DATE,
+                            merged_feature_manifest=merged_feature_manifest,
+                            attach_barra17=True,
+                            attach_sse340=(mkt == "XSHG"),
+                            keep_existing_base_causal_cols=True,
+                            prefetch_workers=prefetch_workers,
+                            x_shm_spec=mkt_x_spec,
+                            x_shm_view=x_view,
+                        )
+                    finally:
+                        del x_view
+                else:
                     w4_att = attach_wave4_track2_features_to_panel(
                         bundle,
                         s3=s3,
@@ -3778,214 +3970,211 @@ def _run_real_panel_continuous_engine(
                         keep_existing_base_causal_cols=True,
                         prefetch_workers=prefetch_workers,
                         x_shm_spec=mkt_x_spec,
-                        x_shm_view=x_view,
                     )
-                finally:
-                    del x_view
-            else:
-                w4_att = attach_wave4_track2_features_to_panel(
-                    bundle,
-                    s3=s3,
-                    catalog=catalog,
-                    max_date=WARMUP_CUTOFF_DATE,
-                    merged_feature_manifest=merged_feature_manifest,
-                    attach_barra17=True,
-                    attach_sse340=(mkt == "XSHG"),
-                    keep_existing_base_causal_cols=True,
-                    prefetch_workers=prefetch_workers,
+                load_s_m = time.monotonic() - t_l0
+                load_total_s += load_s_m
+                attach_audits[mkt] = {"load_and_attach_seconds": round(load_s_m, 2), **w4_att}
+                eff_sampler.record_post_attach(f"{mkt}_post_attach_shm_live")
+
+                _merge_market_dicts(all_close_marks, bundle.daily_close_marks)
+                _merge_market_dicts(all_turnover_3m, bundle.daily_turnover_3m)
+                _merge_market_dicts(all_vol_bp, bundle.daily_vol_bp)
+                _merge_market_dicts(all_depth_rmb, bundle.daily_depth_proxy_rmb)
+                for ci, code_s in enumerate(bundle.codes_vocab):
+                    all_code_market[code_s] = mkt
+                    all_code_boards[code_s] = infer_board(code_s)
+                    m_c = bundle.code_id == ci
+                    if np.any(m_c):
+                        bv = float(np.nanmedian(bundle.beta_20d_mkt[m_c]))
+                        all_code_beta20[code_s] = bv if math.isfinite(bv) else 1.0
+
+                eff_sampler.set_phase("fold_fit")
+                m_res = _run_market_wave4_engine(
+                    mkt=mkt,
+                    bundle=bundle,
+                    fold_starts=fold_starts,
+                    eval_dates_set=eval_set,
+                    stage=stage,
+                    r7_mb=r7_mb,
+                    pit_members=pit_members,
+                    book_model=book_model,
+                    workers=workers,
+                    threads_per_worker=threads_per_worker,
+                    ckpt_dir=ckpt_dir,
+                    ensemble_specs=ensemble_specs,
+                    stopping_cfg=eff_stop_cfg,
+                    phi_val=phi_used,
+                    exec_cost_phi_table=exec_cost_phi_table,
+                    intraday_1m_series=intraday_1m_series,
+                    max_core_rows=max_core_rows,
+                    max_val_rows=max_val_rows,
+                    max_test_rows=max_test_rows,
+                    max_signals_per_fold=max_signals_per_fold,
                     x_shm_spec=mkt_x_spec,
+                    s3=s3,
+                    catalog=panel_catalog,
                 )
-            load_s_m = time.monotonic() - t_l0
-            load_total_s += load_s_m
-            attach_audits[mkt] = {"load_and_attach_seconds": round(load_s_m, 2), **w4_att}
-            _sample_cgroup_mem(f"{mkt}_post_attach_shm_live")
+                fit_s_by_mkt[mkt] = m_res["fit_seconds"]
+                train_rows_by_mkt[mkt] = m_res["train_rows"]
+                signals_by_fold_by_mkt[mkt] = m_res["signals_by_fold_start"]
+                mkt_drift_audit_by_mkt[mkt] = m_res["mkt_drift_audit"]
+                fold_audits.extend(m_res["fold_audits"])
+                pkl_paths.extend(m_res["pkl_paths"])
+                total_ds_reused += int(m_res["dataset_reused_total"])
+                all_signals.extend(m_res["signals"])
+                marg_cap_all.extend(m_res["marginal_cap_samples"])
+                km_audits_by_mkt[mkt] = m_res["km_audit"]
+                stop_telemetry_by_mkt[mkt] = m_res["stop_and_q_telemetry"]
+                all_intraday_panel_quotes.update(m_res.get("intraday_panel_quotes") or {})
+                _merge_market_dicts(all_daily_corp_actions, m_res.get("daily_corp_actions") or {})
+                _merge_market_dicts(all_pit_lim_up, m_res.get("limit_up") or {})
+                _merge_market_dicts(all_pit_lim_dn, m_res.get("limit_down") or {})
+                eff_sampler.sample(f"{mkt}_post_fit")
+                del bundle, m_res
+            finally:
+                if mkt_x_shm is not None:
+                    mkt_x_shm.close_and_unlink_all()
+                gc.collect()
+                _malloc_trim_os()
 
-            _merge_market_dicts(all_close_marks, bundle.daily_close_marks)
-            _merge_market_dicts(all_turnover_3m, bundle.daily_turnover_3m)
-            _merge_market_dicts(all_vol_bp, bundle.daily_vol_bp)
-            _merge_market_dicts(all_depth_rmb, bundle.daily_depth_proxy_rmb)
-            for ci, code_s in enumerate(bundle.codes_vocab):
-                all_code_market[code_s] = mkt
-                all_code_boards[code_s] = infer_board(code_s)
-                m_c = bundle.code_id == ci
-                if np.any(m_c):
-                    bv = float(np.nanmedian(bundle.beta_20d_mkt[m_c]))
-                    all_code_beta20[code_s] = bv if math.isfinite(bv) else 1.0
-
-            m_res = _run_market_wave4_engine(
-                mkt=mkt,
-                bundle=bundle,
-                fold_starts=fold_starts,
-                eval_dates_set=eval_set,
-                stage=stage,
-                r7_mb=r7_mb,
-                pit_members=pit_members,
-                book_model=book_model,
-                workers=workers,
-                threads_per_worker=threads_per_worker,
-                ckpt_dir=ckpt_dir,
-                ensemble_specs=ensemble_specs,
-                stopping_cfg=eff_stop_cfg,
-                phi_val=phi_used,
-                exec_cost_phi_table=exec_cost_phi_table,
-                intraday_1m_series=intraday_1m_series,
-                max_core_rows=max_core_rows,
-                max_val_rows=max_val_rows,
-                max_test_rows=max_test_rows,
-                max_signals_per_fold=max_signals_per_fold,
-                x_shm_spec=mkt_x_spec,
-                s3=s3,
-                catalog=panel_catalog,
+        eff_sampler.set_phase("ledger_curves")
+        t_led0 = time.monotonic()
+        if all_pit_lim_up and all_pit_lim_dn:
+            lim_up_all = {d: dict(all_pit_lim_up.get(d, {})) for d in eval_dates}
+            lim_dn_all = {d: dict(all_pit_lim_dn.get(d, {})) for d in eval_dates}
+        else:
+            lim_up_all, lim_dn_all = build_daily_limit_maps(
+                dates=eval_dates,
+                combined_close_marks=all_close_marks,
+                code_meta={c: {"board": all_code_boards[c]} for c in all_code_boards},
             )
-            fit_s_by_mkt[mkt] = m_res["fit_seconds"]
-            train_rows_by_mkt[mkt] = m_res["train_rows"]
-            signals_by_fold_by_mkt[mkt] = m_res["signals_by_fold_start"]
-            mkt_drift_audit_by_mkt[mkt] = m_res["mkt_drift_audit"]
-            fold_audits.extend(m_res["fold_audits"])
-            pkl_paths.extend(m_res["pkl_paths"])
-            total_ds_reused += int(m_res["dataset_reused_total"])
-            all_signals.extend(m_res["signals"])
-            marg_cap_all.extend(m_res["marginal_cap_samples"])
-            km_audits_by_mkt[mkt] = m_res["km_audit"]
-            stop_telemetry_by_mkt[mkt] = m_res["stop_and_q_telemetry"]
-            all_intraday_panel_quotes.update(m_res.get("intraday_panel_quotes") or {})
-            _merge_market_dicts(all_daily_corp_actions, m_res.get("daily_corp_actions") or {})
-            _merge_market_dicts(all_pit_lim_up, m_res.get("limit_up") or {})
-            _merge_market_dicts(all_pit_lim_dn, m_res.get("limit_down") or {})
-            _sample_cgroup_mem(f"{mkt}_post_fit")
-            del bundle, m_res
-        finally:
-            if mkt_x_shm is not None:
-                mkt_x_shm.close_and_unlink_all()
-            gc.collect()
-            _malloc_trim_os()
-
-    t_led0 = time.monotonic()
-    if all_pit_lim_up and all_pit_lim_dn:
-        lim_up_all = {d: dict(all_pit_lim_up.get(d, {})) for d in eval_dates}
-        lim_dn_all = {d: dict(all_pit_lim_dn.get(d, {})) for d in eval_dates}
-    else:
-        lim_up_all, lim_dn_all = build_daily_limit_maps(
-            dates=eval_dates,
-            combined_close_marks=all_close_marks,
-            code_meta={c: {"board": all_code_boards[c]} for c in all_code_boards},
+        ledger_res = _replay_pure_spot_ledger(
+            eval_dates=eval_dates,
+            signals=all_signals,
+            close_marks=all_close_marks,
+            lim_up=lim_up_all,
+            lim_dn=lim_dn_all,
+            code_boards=all_code_boards,
+            enable_w4_rmb_replacement=True,
+            switch_hysteresis_rmb=eff_stop_cfg.switch_hysteresis_rmb,
+            intraday_panel_quotes=all_intraday_panel_quotes,
+            daily_corp_actions=all_daily_corp_actions,
         )
-    ledger_res = _replay_pure_spot_ledger(
-        eval_dates=eval_dates,
-        signals=all_signals,
-        close_marks=all_close_marks,
-        lim_up=lim_up_all,
-        lim_dn=lim_dn_all,
-        code_boards=all_code_boards,
-        enable_w4_rmb_replacement=True,
-        switch_hysteresis_rmb=eff_stop_cfg.switch_hysteresis_rmb,
-        intraday_panel_quotes=all_intraday_panel_quotes,
-        daily_corp_actions=all_daily_corp_actions,
-    )
-    ledger_s = time.monotonic() - t_led0
+        ledger_s = time.monotonic() - t_led0
 
-    p14_summary = aggregate_w4_p14_fold_audits(fold_audits)
-    ckpt_manifest_path = ckpt_dir / "checkpoint_manifest.json"
-    ckpt_manifest = write_checkpoint_manifest(
-        ckpt_manifest_path, git_revision=git_revision, config_obj=config_obj, pkl_paths=pkl_paths, stage=stage,
-    )
-    ckpt_verify = verify_checkpoint_manifest(
-        ckpt_manifest_path, pkl_dir=ckpt_dir, expected_git_revision=git_revision
-    )
-    corrupt_rejected = False
-    if pkl_paths:
-        with tempfile.TemporaryDirectory() as td:
-            tmp_p = Path(td)
-            sample_pkl = pkl_paths[0]
-            (tmp_p / sample_pkl.name).write_bytes(sample_pkl.read_bytes() + b"X")
-            try:
-                verify_checkpoint_manifest(ckpt_manifest_path, pkl_dir=tmp_p)
-            except CheckpointIntegrityError:
-                corrupt_rejected = True
-    if pkl_paths and not corrupt_rejected:
-        raise RuntimeError("W4-P15 篡改断点文件未被 SHA-256 校验拦截")
+        p14_summary = aggregate_w4_p14_fold_audits(fold_audits)
+        ckpt_manifest_path = ckpt_dir / "checkpoint_manifest.json"
+        ckpt_manifest = write_checkpoint_manifest(
+            ckpt_manifest_path, git_revision=git_revision, config_obj=config_obj, pkl_paths=pkl_paths, stage=stage,
+        )
+        ckpt_verify = verify_checkpoint_manifest(
+            ckpt_manifest_path, pkl_dir=ckpt_dir, expected_git_revision=git_revision
+        )
+        corrupt_rejected = False
+        if pkl_paths:
+            with tempfile.TemporaryDirectory() as td:
+                tmp_p = Path(td)
+                sample_pkl = pkl_paths[0]
+                (tmp_p / sample_pkl.name).write_bytes(sample_pkl.read_bytes() + b"X")
+                try:
+                    verify_checkpoint_manifest(ckpt_manifest_path, pkl_dir=tmp_p)
+                except CheckpointIntegrityError:
+                    corrupt_rejected = True
+        if pkl_paths and not corrupt_rejected:
+            raise RuntimeError("W4-P15 篡改断点文件未被 SHA-256 校验拦截")
 
-    phi_cal = calibrate_phi_by_signal_tercile(
-        dates=eval_dates,
-        signal_strength=[float(s.net_edge_lcb_bp) for s in all_signals] or [1.0, 2.0, 3.0],
-        depth_retention_ratio=None,
-        warmup_cutoff_date=WARMUP_CUTOFF_DATE,
-    )
-    stress_res = _run_w4_p15_extreme_stress_suite(warmup_end_date=eval_dates[-1])
-    stop_smoke = evaluate_continuation_decision(
-        now_ns=10 * 3600 * 1_000_000_000,
-        clock_source="grid18",
-        mu_mid_lcb_by_horizon_bp={"5m": 4.0, "15m": 6.5, "60m": 3.0},
-        sigma_delta_v_bp=2.0,
-        p_hazard_adverse=0.01,
-        consecutive_neg_checks=0,
-        cfg=eff_stop_cfg,
-    )
-    rep_smoke = evaluate_rmb_replacement(
-        free_rmb=10_000.0,
-        challenger_side="buy", challenger_qty_desired=5_000,
-        challenger_base_px=10.0, challenger_board="00",
-        challenger_ld_px=9.0, challenger_lu_px=11.0,
-        challenger_net_edge_lcb_after_ack_bp=25.0,
-        incumbent_side="sell", incumbent_notional_rmb=50_000.0,
-        incumbent_filled_shares=5_000, incumbent_expected_exit_px=10.0,
-        incumbent_limit_up_px=11.0, incumbent_is_limit_locked=False,
-        incumbent_rem_hold_bp=2.0, incumbent_exit_cost_ucb_bp=3.0,
-    )
+        phi_cal = calibrate_phi_by_signal_tercile(
+            dates=eval_dates,
+            signal_strength=[float(s.net_edge_lcb_bp) for s in all_signals] or [1.0, 2.0, 3.0],
+            depth_retention_ratio=None,
+            warmup_cutoff_date=WARMUP_CUTOFF_DATE,
+        )
+        stress_res = _run_w4_p15_extreme_stress_suite(warmup_end_date=eval_dates[-1])
+        stop_smoke = evaluate_continuation_decision(
+            now_ns=10 * 3600 * 1_000_000_000,
+            clock_source="grid18",
+            mu_mid_lcb_by_horizon_bp={"5m": 4.0, "15m": 6.5, "60m": 3.0},
+            sigma_delta_v_bp=2.0,
+            p_hazard_adverse=0.01,
+            consecutive_neg_checks=0,
+            cfg=eff_stop_cfg,
+        )
+        rep_smoke = evaluate_rmb_replacement(
+            free_rmb=10_000.0,
+            challenger_side="buy", challenger_qty_desired=5_000,
+            challenger_base_px=10.0, challenger_board="00",
+            challenger_ld_px=9.0, challenger_lu_px=11.0,
+            challenger_net_edge_lcb_after_ack_bp=25.0,
+            incumbent_side="sell", incumbent_notional_rmb=50_000.0,
+            incumbent_filled_shares=5_000, incumbent_expected_exit_px=10.0,
+            incumbent_limit_up_px=11.0, incumbent_is_limit_locked=False,
+            incumbent_rem_hold_bp=2.0, incumbent_exit_cost_ucb_bp=3.0,
+        )
 
-    # 汇总跨双市 AC2 停时/逃生 与 AC3 q* 遥测
-    ac2_stop_total: dict[str, int] = {
-        "hazard_escape_count": sum(int(v["hazard_escape_count"]) for v in stop_telemetry_by_mkt.values()),
-        "hysteresis_stopping_exit_count": sum(int(v["hysteresis_stopping_exit_count"]) for v in stop_telemetry_by_mkt.values()),
-        "bellman_escape_count": sum(int(v.get("bellman_escape_count", 0)) for v in stop_telemetry_by_mkt.values()),
-        "defensive_wakeup_escape_count": sum(int(v.get("defensive_wakeup_escape_count", 0)) for v in stop_telemetry_by_mkt.values()),
-        "defensive_only_entry_blocked": sum(int(v.get("defensive_only_entry_blocked", 0)) for v in stop_telemetry_by_mkt.values()),
-        "close_cutoff_145657_count": sum(int(v["close_cutoff_145657_count"]) for v in stop_telemetry_by_mkt.values()),
-        "stopping_blocked_by_limit_lock": sum(int(v["stopping_blocked_by_limit_lock"]) for v in stop_telemetry_by_mkt.values()),
-        "hazard_entry_blocked": sum(int(v["hazard_entry_blocked"]) for v in stop_telemetry_by_mkt.values()),
-    }
-    q_eval_tot = sum(int(v["q_star_evaluated"]) for v in stop_telemetry_by_mkt.values())
-    q_not_tot = sum(float(v["q_star_notional_sum"]) for v in stop_telemetry_by_mkt.values())
-    ac3_q_total = {
-        "q_star_evaluated": int(q_eval_tot),
-        "signals_emitted": len(all_signals),
-        "mean_planned_notional_rmb": (q_not_tot / float(len(all_signals))) if all_signals else 0.0,
-        "high_px_gt100_emitted": sum(int(v["q_star_high_px_gt100_emitted"]) for v in stop_telemetry_by_mkt.values()),
-        "f5_locked_signals": sum(int(v["f5_locked_signals"]) for v in stop_telemetry_by_mkt.values()),
-        "entry_locked_skipped": sum(int(v["entry_locked_skipped"]) for v in stop_telemetry_by_mkt.values()),
-        "wakeup_unconfirmed_skipped": sum(int(v["wakeup_unconfirmed_skipped"]) for v in stop_telemetry_by_mkt.values()),
-        "base_invalid_skipped": sum(int(v["base_invalid_skipped"]) for v in stop_telemetry_by_mkt.values()),
-    }
+        # 汇总跨双市 AC2 停时/逃生 与 AC3 q* 遥测
+        ac2_stop_total: dict[str, int] = {
+            "hazard_escape_count": sum(int(v["hazard_escape_count"]) for v in stop_telemetry_by_mkt.values()),
+            "hysteresis_stopping_exit_count": sum(int(v["hysteresis_stopping_exit_count"]) for v in stop_telemetry_by_mkt.values()),
+            "bellman_escape_count": sum(int(v.get("bellman_escape_count", 0)) for v in stop_telemetry_by_mkt.values()),
+            "defensive_wakeup_escape_count": sum(int(v.get("defensive_wakeup_escape_count", 0)) for v in stop_telemetry_by_mkt.values()),
+            "defensive_only_entry_blocked": sum(int(v.get("defensive_only_entry_blocked", 0)) for v in stop_telemetry_by_mkt.values()),
+            "close_cutoff_145657_count": sum(int(v["close_cutoff_145657_count"]) for v in stop_telemetry_by_mkt.values()),
+            "stopping_blocked_by_limit_lock": sum(int(v["stopping_blocked_by_limit_lock"]) for v in stop_telemetry_by_mkt.values()),
+            "hazard_entry_blocked": sum(int(v["hazard_entry_blocked"]) for v in stop_telemetry_by_mkt.values()),
+        }
+        q_eval_tot = sum(int(v["q_star_evaluated"]) for v in stop_telemetry_by_mkt.values())
+        q_not_tot = sum(float(v["q_star_notional_sum"]) for v in stop_telemetry_by_mkt.values())
+        ac3_q_total = {
+            "q_star_evaluated": int(q_eval_tot),
+            "signals_emitted": len(all_signals),
+            "mean_planned_notional_rmb": (q_not_tot / float(len(all_signals))) if all_signals else 0.0,
+            "high_px_gt100_emitted": sum(int(v["q_star_high_px_gt100_emitted"]) for v in stop_telemetry_by_mkt.values()),
+            "f5_locked_signals": sum(int(v["f5_locked_signals"]) for v in stop_telemetry_by_mkt.values()),
+            "entry_locked_skipped": sum(int(v["entry_locked_skipped"]) for v in stop_telemetry_by_mkt.values()),
+            "wakeup_unconfirmed_skipped": sum(int(v["wakeup_unconfirmed_skipped"]) for v in stop_telemetry_by_mkt.values()),
+            "base_invalid_skipped": sum(int(v["base_invalid_skipped"]) for v in stop_telemetry_by_mkt.values()),
+        }
 
-    l_sum = ledger_res["summary"]
-    w4_p19_telemetry = {
-        "inventory_insufficient_rejects": int(l_sum["inventory_insufficient_rejects"]),
-        "cash_insufficient_rejects": int(l_sum["cash_insufficient_rejects"]),
-        "sellable_inventory_insufficiency_rate": float(l_sum["sellable_inventory_insufficiency_rate"]),
-        "odd_lot_residual_shares": int(l_sum["odd_lot_residual_shares"]),
-        "regime_breakdown": {
-            "PURE_SPOT_100_0": {
-                "n_days": len(eval_dates),
-                "mean_pure_t0_net_bp": float(np.mean(ledger_res["daily_pure_t0_net_bp"])) if ledger_res["daily_pure_t0_net_bp"] else 0.0,
-                "sum_pure_t0_net_bp": float(l_sum["pure_t0_net_bp"]),
-                "filled_entries": int(l_sum.get("filled_entries", 0)),
-                "max_conservation_err_rmb": float(l_sum["max_conservation_err_rmb"]),
-            }
-        },
-        "daily_pure_t0_net_bp": ledger_res["daily_pure_t0_net_bp"],
-        "daily_dates": ledger_res["daily_dates"],
-        "marginal_t0_capacity_bp_per_rmb_summary": (
-            {
-                "count": len(marg_cap_all),
-                "p50": float(np.percentile(marg_cap_all, 50)),
-                "p90": float(np.percentile(marg_cap_all, 90)),
-                "mean": float(np.mean(marg_cap_all)),
-            }
-            if marg_cap_all
-            else {"count": 0, "p50": 0.0, "p90": 0.0, "mean": 0.0}
-        ),
-    }
+        l_sum = ledger_res["summary"]
+        w4_p19_telemetry = {
+            "inventory_insufficient_rejects": int(l_sum["inventory_insufficient_rejects"]),
+            "cash_insufficient_rejects": int(l_sum["cash_insufficient_rejects"]),
+            "sellable_inventory_insufficiency_rate": float(l_sum["sellable_inventory_insufficiency_rate"]),
+            "odd_lot_residual_shares": int(l_sum["odd_lot_residual_shares"]),
+            "regime_breakdown": {
+                "PURE_SPOT_100_0": {
+                    "n_days": len(eval_dates),
+                    "mean_pure_t0_net_bp": float(np.mean(ledger_res["daily_pure_t0_net_bp"])) if ledger_res["daily_pure_t0_net_bp"] else 0.0,
+                    "sum_pure_t0_net_bp": float(l_sum["pure_t0_net_bp"]),
+                    "filled_entries": int(l_sum.get("filled_entries", 0)),
+                    "max_conservation_err_rmb": float(l_sum["max_conservation_err_rmb"]),
+                }
+            },
+            "daily_pure_t0_net_bp": ledger_res["daily_pure_t0_net_bp"],
+            "daily_dates": ledger_res["daily_dates"],
+            "marginal_t0_capacity_bp_per_rmb_summary": (
+                {
+                    "count": len(marg_cap_all),
+                    "p50": float(np.percentile(marg_cap_all, 50)),
+                    "p90": float(np.percentile(marg_cap_all, 90)),
+                    "mean": float(np.mean(marg_cap_all)),
+                }
+                if marg_cap_all
+                else {"count": 0, "p50": 0.0, "p90": 0.0, "mean": 0.0}
+            ),
+        }
 
+    finally:
+        if own_sampler:
+            eff_sampler.stop()
+
+    cg_stat_out = eff_sampler.summary()
+    cg_stat_out["structural_ledger_ctx_bytes"] = estimate_ledger_shared_ctx_bytes(
+        all_signals, all_intraday_panel_quotes, matrix_workers=8,
+    )
+    cg_stat_out["gate_eval_days"] = len(eval_dates)
+    cg_stat_out["full_oof_days"] = 308
+    cg_stat_out["signal_sets_k"] = 3
     return {
         "load_total_seconds": round(load_total_s, 3),
         "fit_seconds_by_market": {k: round(v, 3) for k, v in fit_s_by_mkt.items()},
@@ -4030,12 +4219,7 @@ def _run_real_panel_continuous_engine(
         "w4_p15_stress_suite": stress_res,
         "ledger_summary": l_sum,
         "w4_p19_telemetry": w4_p19_telemetry,
-        "cgroup_memory_stat": {
-            "available": any(bool(s.get("available")) for s in cg_samples),
-            "shmem_bytes": (int(cg_peak_shmem) if any(bool(s.get("available")) for s in cg_samples) else None),
-            "peak_anon_bytes": (int(cg_peak_anon) if any(bool(s.get("available")) for s in cg_samples) else None),
-            "samples_count": len(cg_samples),
-        },
+        "cgroup_memory_stat": cg_stat_out,
     }
 
 
@@ -4844,8 +5028,9 @@ def _merge_pit_limits_with_fallback(
 
 def _extract_physical_metrics_for_gate(
     mat_w4_arms: Mapping[str, Mapping[str, Any]],
+    mat_w3_matched_arms: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """从 mat_w4 优选可部署臂提取 Gate G2 v3 四项物理短板拆账所需指标。"""
+    """从 mat_w4 优选可部署臂及同尺基线提取 Gate G2 v3 四项物理短板与改善/恶化判定字段。"""
     dep_keys = [k for k in sorted(mat_w4_arms) if not _is_non_selecting_diagnostic_arm(k)]
     if not dep_keys:
         return {}
@@ -4866,6 +5051,31 @@ def _extract_physical_metrics_for_gate(
     pre_fee_gross_bp = ((pure_pnl + stock_fees) / half_notional * 1e4) if (filled_entries > 0 and half_notional > 0.0) else None
     avg_fee_bp = (stock_fees / half_notional * 1e4) if (filled_entries > 0 and half_notional > 0.0) else None
     f5_share = (float(f5_locked) / float(filled_entries)) if filled_entries > 0 else None
+    inv_insuff_rate = float(sm.get("sellable_inventory_insufficiency_rate", 0.0))
+
+    w3_f5_share: float | None = None
+    w3_inv_insuff_rate: float | None = None
+    f5_improved: bool | None = None
+    inv_improved: bool | None = None
+    core_improved: bool | None = None
+    core_worsened = False
+    if mat_w3_matched_arms and best_k in mat_w3_matched_arms:
+        w3_sm = mat_w3_matched_arms[best_k].get("summary") or {}
+        w3_entries = int(w3_sm.get("filled_entries", 0))
+        w3_f5_locked = int(w3_sm.get("f5_locked_events", 0))
+        w3_f5_share = (float(w3_f5_locked) / float(w3_entries)) if w3_entries > 0 else None
+        if w3_sm.get("sellable_inventory_insufficiency_rate") is not None:
+            w3_inv_insuff_rate = float(w3_sm["sellable_inventory_insufficiency_rate"])
+        if f5_share is not None and w3_f5_share is not None:
+            f5_improved = bool(f5_share < w3_f5_share)
+        if w3_inv_insuff_rate is not None:
+            inv_improved = bool(inv_insuff_rate < w3_inv_insuff_rate)
+        if f5_improved is not None or inv_improved is not None:
+            core_improved = bool(f5_improved is True or inv_improved is True)
+        f5_worsened = bool(f5_share is not None and w3_f5_share is not None and f5_share > w3_f5_share + 0.02)
+        inv_worsened = bool(w3_inv_insuff_rate is not None and inv_insuff_rate > w3_inv_insuff_rate + 0.05)
+        core_worsened = bool(f5_worsened or inv_worsened)
+
     return {
         "source_arm": best_k,
         "filled_entries": filled_entries,
@@ -4874,7 +5084,13 @@ def _extract_physical_metrics_for_gate(
         "avg_fee_bp_per_trade": avg_fee_bp,
         "f5_locked_events": f5_locked,
         "f5_tail_loss_share": f5_share,
-        "sellable_inventory_insufficiency_rate": float(sm.get("sellable_inventory_insufficiency_rate", 0.0)),
+        "w3_f5_tail_loss_share": w3_f5_share,
+        "f5_improved_vs_baseline": f5_improved,
+        "sellable_inventory_insufficiency_rate": inv_insuff_rate,
+        "w3_sellable_inventory_insufficiency_rate": w3_inv_insuff_rate,
+        "inventory_improved_vs_baseline": inv_improved,
+        "core_physical_mechanism_improved": core_improved,
+        "core_physical_mechanism_worsened": core_worsened,
         "inventory_insufficient_rejects": int(sm.get("inventory_insufficient_rejects", 0)),
         "cash_insufficient_rejects": int(sm.get("cash_insufficient_rejects", 0)),
         "daily_turnover_multiple": float(sm.get("daily_turnover_multiple", 0.0)),
@@ -4901,6 +5117,7 @@ def _execute_step4b_joint_oof(
     step4b_markets: str = "all",
     include_w3_signals: bool = True,
     step4b_w3_markets: str = "all",
+    local_s3_root: Path | None = None,
 ) -> dict[str, Any]:
     """G5 + O3.2 + A4：受前置门与启动锁保护的波次 4 308 日联合 OOF 流水线（支持 all / signals-only / ledgers-only 双机拆分）。"""
     if step4b_phase not in ("all", "signals-only", "ledgers-only"):
@@ -4926,6 +5143,7 @@ def _execute_step4b_joint_oof(
     ready_doc = json.loads(ready_p.read_text(encoding="utf-8"))
     if not ready_doc.get("passed", False) or int(ready_doc.get("oof_days_touched", -1)) != 0:
         raise ValueError("阶段 A 预热就绪回执未通过验收")
+    ready_sha_bind = file_sha256(ready_p)
     proj_doc = ready_doc.get("step4b_full_pipeline_projection") or {}
     proj_total_s = proj_doc.get("projected_total_step4b_seconds")
     validate_step4b_watch_max_hours(
@@ -4942,11 +5160,30 @@ def _execute_step4b_joint_oof(
         or int(curves_doc.get("n_days", -1)) != 117
     ):
         raise ValueError("117 日预热拐点锁定文件未通过防火墙校验")
+    curves_sha_bind = file_sha256(curves_p)
     # 前置门 4：TrialLedger 尚未递增（确保唯一一次 308d OOF）
     tl_xshe_out = out_dir / "trial_ledger_xshe_wave4.json"
     tl_xshg_out = out_dir / "trial_ledger_xshg_wave4.json"
     if tl_xshe_out.exists() or tl_xshg_out.exists():
         raise RuntimeError("Step 4.B TrialLedger 输出已存在；波次 4 308 日联合 OOF 严禁重复运行！")
+    unlock_p_v4 = out_dir / "v4_deterministic_unlock_receipt.json"
+    if step4b_deps is None or unlock_p_v4.is_file():
+        if not unlock_p_v4.is_file():
+            raise FileNotFoundError(f"Step 4.B 真实运行缺少确定性解锁回执: {unlock_p_v4}")
+        unlock_doc_v4 = json.loads(unlock_p_v4.read_text(encoding="utf-8"))
+        if unlock_doc_v4.get("step4b_unlocked") is not True:
+            raise PermissionError("v4_deterministic_unlock_receipt.json 未解锁 (step4b_unlocked != true)")
+        u_rev = str(unlock_doc_v4.get("git_revision") or "")
+        if not u_rev or u_rev == "unknown" or u_rev != str(git_revision):
+            raise RuntimeError(
+                f"v4_deterministic_unlock_receipt.json git_revision 不匹配当前 HEAD: {u_rev!r} != {git_revision!r}"
+            )
+    if step4b_deps is None:
+        rr_rev_chk = str(ready_doc.get("git_revision") or "")
+        if not rr_rev_chk or rr_rev_chk == "unknown" or rr_rev_chk != str(git_revision):
+            raise RuntimeError(
+                f"阶段 A 预热就绪回执 git_revision 不匹配当前 HEAD: {rr_rev_chk!r} != {git_revision!r}"
+            )
 
     # 前置门 5：崩溃安全原子启动锁（同 git_revision 未落定可断点续跑，异版本或已落定严拒）
     lock_p = out_dir / STEP4B_START_LOCK_FILENAME
@@ -5047,7 +5284,7 @@ def _execute_step4b_joint_oof(
         enforce_w3_parity = bool(deps.get("enforce_w3_parity", True))
         ensemble_specs_use = tuple(deps.get("ensemble_specs", DEFAULT_ENSEMBLE_SPECS))
     else:
-        s3 = LargeObjectNativeS3("wenjie", max_bytes=256 * 1024 * 1024)
+        s3 = make_wave4_readonly_s3(local_s3_root, bucket="wenjie", max_bytes=256 * 1024 * 1024)
         catalog = DevSealedCatalog(max_date=DEV_MAX_DATE)
         all_dates = list_trading_dates_from_s3(s3, max_date=DEV_MAX_DATE)
         oof_dates = [d for d in all_dates if OOF_START_DATE <= d <= DEV_MAX_DATE]
@@ -5146,16 +5383,37 @@ def _execute_step4b_joint_oof(
             "code_beta20_map": b20_mkt_m,
         }
 
-    # ledgers-only：强制先验签全部 4 份信号包清单 SHA-256（W4-P15 fail-closed，零模型拟合）
+    def _bundle_cfg_obj(stage_tag: str, mkt_tag: str) -> dict[str, Any]:
+        return {
+            "stage": stage_tag,
+            "market": mkt_tag,
+            "oof_dates": [oof_dates[0], oof_dates[-1], len(oof_dates)],
+            "readiness_sha256": ready_sha_bind,
+            "warmup_curves_sha256": curves_sha_bind,
+        }
+
+    def _bundle_cfg_sha(stage_tag: str, mkt_tag: str) -> str:
+        raw = json.dumps(
+            _bundle_cfg_obj(stage_tag, mkt_tag),
+            ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+        ).encode("utf-8")
+        return sha256(raw).hexdigest()
+
+    # ledgers-only：强制先验签全部 4 份信号包清单 SHA-256 及 readiness/curves 配置绑定（W4-P15 fail-closed，零模型拟合）
     if step4b_phase == "ledgers-only":
-        required_4_manifests = (
-            ckpt_dir / "step4b_xshe_w3_signals_bundle_manifest.json",
-            ckpt_dir / "step4b_xshg_w3_signals_bundle_manifest.json",
-            ckpt_dir / "step4b_xshe_signals_bundle_manifest.json",
-            ckpt_dir / "step4b_xshg_signals_bundle_manifest.json",
-        )
-        for mp_req in required_4_manifests:
-            verify_checkpoint_manifest(mp_req, pkl_dir=ckpt_dir, expected_git_revision=git_revision)
+        for mkt_chk in ("XSHE", "XSHG"):
+            verify_checkpoint_manifest(
+                ckpt_dir / f"step4b_{mkt_chk.lower()}_w3_signals_bundle_manifest.json",
+                pkl_dir=ckpt_dir,
+                expected_git_revision=git_revision,
+                expected_config_sha256=_bundle_cfg_sha("step4-b-w3-signals-bundle", mkt_chk),
+            )
+            verify_checkpoint_manifest(
+                ckpt_dir / f"step4b_{mkt_chk.lower()}_signals_bundle_manifest.json",
+                pkl_dir=ckpt_dir,
+                expected_git_revision=git_revision,
+                expected_config_sha256=_bundle_cfg_sha("step4-b-signals-bundle", mkt_chk),
+            )
         for mkt in ("XSHE", "XSHG"):
             w3_bundle_p = ckpt_dir / f"step4b_{mkt.lower()}_w3_signals_bundle.pkl"
             w3_manifest_p = ckpt_dir / f"step4b_{mkt.lower()}_w3_signals_bundle_manifest.json"
@@ -5309,11 +5567,16 @@ def _execute_step4b_joint_oof(
                 write_checkpoint_manifest(
                     w3_manifest_p,
                     git_revision=git_revision,
-                    config_obj={"stage": "step4-b-w3-signals-bundle", "market": mkt, "oof_dates": [oof_dates[0], oof_dates[-1], len(oof_dates)]},
+                    config_obj=_bundle_cfg_obj("step4-b-w3-signals-bundle", mkt),
                     pkl_paths=[w3_bundle_p],
                     stage=f"step4-b-w3-signals-bundle-{mkt.lower()}",
                 )
-                verify_checkpoint_manifest(w3_manifest_p, pkl_dir=ckpt_dir, expected_git_revision=git_revision)
+                verify_checkpoint_manifest(
+                    w3_manifest_p,
+                    pkl_dir=ckpt_dir,
+                    expected_git_revision=git_revision,
+                    expected_config_sha256=_bundle_cfg_sha("step4-b-w3-signals-bundle", mkt),
+                )
                 sig_bundle_manifest_files.append(w3_manifest_p.name)
                 written_manifests_signals_only[f"{mkt}_w3"] = file_sha256(w3_manifest_p)
                 w3_by_mkt[mkt] = wb_doc
@@ -5379,6 +5642,8 @@ def _execute_step4b_joint_oof(
                 w3_parity_diffs[ak] = abs(got_m - ref_m)
         max_w3_parity_err_bp = max(w3_parity_diffs.values()) if w3_parity_diffs else 0.0
         w3_parity_soft_warning = bool(w3_parity_diffs and max_w3_parity_err_bp >= 1e-4)
+        if enforce_w3_parity and not w3_parity_diffs:
+            raise RuntimeError("冻结波次 3 原尺重放与 summary.json 无任何匹配臂名，拒绝空跑通过")
         if enforce_w3_parity and w3_parity_diffs and max_w3_parity_err_bp >= 0.05:
             raise RuntimeError(
                 f"冻结波次 3 原尺重放均值偏离 summary.json >= 0.05 bp: max_diff={max_w3_parity_err_bp:.6e}"
@@ -5549,11 +5814,16 @@ def _execute_step4b_joint_oof(
             write_checkpoint_manifest(
                 sig_manifest_p,
                 git_revision=git_revision,
-                config_obj={"stage": "step4-b-signals-bundle", "market": mkt, "oof_dates": [oof_dates[0], oof_dates[-1], len(oof_dates)]},
+                config_obj=_bundle_cfg_obj("step4-b-signals-bundle", mkt),
                 pkl_paths=[sig_bundle_p],
                 stage=f"step4-b-signals-bundle-{mkt.lower()}",
             )
-            verify_checkpoint_manifest(sig_manifest_p, pkl_dir=ckpt_dir, expected_git_revision=git_revision)
+            verify_checkpoint_manifest(
+                sig_manifest_p,
+                pkl_dir=ckpt_dir,
+                expected_git_revision=git_revision,
+                expected_config_sha256=_bundle_cfg_sha("step4-b-signals-bundle", mkt),
+            )
             sig_sha = file_sha256(sig_manifest_p)
             signals_bundle_manifests[mkt] = sig_sha
             written_manifests_signals_only[f"{mkt}_w4"] = sig_sha
@@ -5728,7 +5998,7 @@ def _execute_step4b_joint_oof(
     for reg_name, reg_doc in regime_breakdown.items():
         for ak, arm_reg_doc in reg_doc["arms"].items():
             regime_breakdown_by_arm.setdefault(ak, {})[reg_name] = arm_reg_doc
-    physical_metrics = _extract_physical_metrics_for_gate(mat_w4["arms"])
+    physical_metrics = _extract_physical_metrics_for_gate(mat_w4["arms"], mat_w3_matched["arms"])
 
     # 双口径披露 + Gate G2 v3（唯一绑定同尺 w3_w4_matched_entry_exit_ruler 三档分流）
     w4_daily_by_arm = {k: v["daily_pure_t0_net_bp"] for k, v in mat_w4["arms"].items()}
@@ -6107,7 +6377,7 @@ def verify_v4_and_unlock_step4b(
             ["git", "-C", str(eff_repo), "rev-parse", "HEAD"], text=True, timeout=10,
         ).strip()
     rr_rev = str(readiness_doc.get("git_revision") or "")
-    rev_match = (not rr_rev) or rr_rev == "unknown" or (rr_rev == head_rev)
+    rev_match = bool(rr_rev) and rr_rev != "unknown" and (rr_rev == head_rev)
     git_clean_ok = (porcelain == "") and rev_match
     checks["zero_git_diff"] = {"passed": git_clean_ok, "porcelain_empty": (porcelain == ""), "head_revision": head_rev, "readiness_git_revision": rr_rev, "revision_match": rev_match}
     if not git_clean_ok:
@@ -6225,7 +6495,48 @@ def verify_v4_and_unlock_step4b(
         violations.append({"check": "cgroup_memory_stat_le_85_gib", "message": "缺少 Linux cgroup memory.stat (shmem/peak_anon)"})
     else:
         mem_adm = evaluate_cgroup_component_memory_admission(
-            eff_shmem, eff_anon, gate_days=gate_days, full_days=full_days, limit_gib=limit_gib,
+            eff_shmem,
+            eff_anon,
+            gate_days=gate_days,
+            full_days=full_days,
+            limit_gib=limit_gib,
+            baseline_anon_bytes=(
+                rr_cg_adm.get("baseline_anon_bytes")
+                if rr_cg_adm.get("baseline_anon_bytes") is not None
+                else rr_cg_stat.get("baseline_anon_bytes")
+            ),
+            resident_panel_anon_delta_bytes=(
+                rr_cg_adm.get("resident_panel_anon_delta_bytes")
+                if rr_cg_adm.get("resident_panel_anon_delta_bytes") is not None
+                else rr_cg_stat.get("resident_panel_anon_delta_bytes")
+            ),
+            fit_transient_anon_bytes=(
+                rr_cg_adm.get("fit_transient_anon_bytes")
+                if rr_cg_adm.get("fit_transient_anon_bytes") is not None
+                else rr_cg_stat.get("fit_transient_anon_bytes")
+            ),
+            ledger_baseline_anon_bytes=(
+                rr_cg_adm.get("ledger_baseline_anon_bytes")
+                if rr_cg_adm.get("ledger_baseline_anon_bytes") is not None
+                else rr_cg_stat.get("ledger_baseline_anon_bytes")
+            ),
+            ledger_phase_anon_delta_bytes=(
+                rr_cg_adm.get("ledger_phase_anon_delta_bytes")
+                if rr_cg_adm.get("ledger_phase_anon_delta_bytes") is not None
+                else rr_cg_stat.get("ledger_phase_anon_delta_bytes")
+            ),
+            structural_ledger_ctx_bytes=(
+                rr_cg_adm.get("structural_ledger_ctx_bytes")
+                if rr_cg_adm.get("structural_ledger_ctx_bytes") is not None
+                else rr_cg_stat.get("structural_ledger_ctx_bytes")
+            ),
+            gate_eval_days=(
+                rr_cg_stat.get("gate_eval_days")
+                if rr_cg_stat.get("gate_eval_days") is not None
+                else gate_days
+            ),
+            full_oof_days=float(rr_cg_stat.get("full_oof_days", 308)),
+            signal_sets_k=float(rr_cg_stat.get("signal_sets_k", 3)),
         )
         if not mem_adm["passed"]:
             violations.append({
@@ -6269,6 +6580,7 @@ def execute_wave4_stage(
     step4b_markets: str = "all",
     include_w3_signals: bool = True,
     step4b_w3_markets: str = "all",
+    local_s3_root: Path | None = None,
 ) -> dict[str, Any]:
     """统一执行入口：严格隔离阶段 A（真实面板 0 OOF / 0 SQL）与受门控 Step 4.B 终考。"""
     t0 = time.monotonic()
@@ -6310,6 +6622,7 @@ def execute_wave4_stage(
             step4b_markets=step4b_markets,
             include_w3_signals=include_w3_signals,
             step4b_w3_markets=step4b_w3_markets,
+            local_s3_root=local_s3_root,
         )
 
     w3_adm = _load_w3_admitted_cols(inputs_dir)
@@ -6322,7 +6635,7 @@ def execute_wave4_stage(
 
     book_doc = json.loads((inputs_dir / "book.json").read_text(encoding="utf-8"))
     book_slice_model = BookSliceImpactModel(book_doc)
-    s3 = LargeObjectNativeS3("wenjie", max_bytes=256 * 1024 * 1024)
+    s3 = make_wave4_readonly_s3(local_s3_root, bucket="wenjie", max_bytes=256 * 1024 * 1024)
     catalog = DevSealedCatalog(max_date=WARMUP_CUTOFF_DATE)
     all_dates = list_trading_dates_from_s3(s3, max_date=WARMUP_CUTOFF_DATE)
     warmup_all = [d for d in all_dates if WARMUP_START_DATE <= d <= WARMUP_END_DATE]
@@ -6451,50 +6764,58 @@ def execute_wave4_stage(
     if stage == "phase-a-speed-gate":
         load_days = warmup_all[-31:-1]  # 30 real warmup days <= 2024-06-27
         gate_days = warmup_all[-5:-1]   # 4 real eval days (2024-06-24..2024-06-27)
-        t_mount0 = time.monotonic()
-        manifest = mount_and_screen_wenjie_track2_warmup(
-            s3_get_large=s3.get_large,
-            warmup_dates=gate_days,
-            w4_unlock_manifest_path=inputs_dir / "wave4_column_unlock_manifest.json",
-            w3_admitted_by_market=w3_adm,
-            max_date=WARMUP_CUTOFF_DATE,
-            warmup_cutoff_date=WARMUP_CUTOFF_DATE,
-            prefetch_workers=prefetch_workers,
-            min_corr_overlap=10,
-        )
-        mount_s = time.monotonic() - t_mount0
-        pit_members = load_pit_index_memberships(s3=s3, catalog=catalog, max_date=WARMUP_CUTOFF_DATE)
-        fut_bundle = load_dominant_futures_and_intraday(
-            s3=s3, catalog=catalog, cache_dir=out_dir / "cache_speed_gate", dates=load_days, max_date=WARMUP_CUTOFF_DATE,
-        )
-        eng_res = _run_real_panel_continuous_engine(
-            stage=stage,
-            load_dates=load_days,
-            eval_dates=gate_days,
-            fold_starts=[gate_days[0]],
-            inputs_dir=inputs_dir,
-            w3_adm=w3_adm,
-            r7_mb=r7_mb,
-            s3=s3,
-            catalog=catalog,
-            workers=eff_w,
-            threads_per_worker=eff_tpw,
-            ckpt_dir=out_dir / "ckpt_speed_gate",
-            git_revision=git_revision,
-            config_obj={"stage": stage, "load_days": len(load_days), "eval_days": gate_days, "w": eff_w, "tpw": eff_tpw},
-            ensemble_specs=((0, 15, 4),),
-            merged_feature_manifest=manifest,
-            pit_members=pit_members,
-            book_model=book_slice_model,
-            exec_cost_phi_table=exec_cost_phi_table,
-            intraday_1m_series=fut_bundle["intraday_1m_series"],
-            max_core_rows=300_000,
-            max_val_rows=150_000,
-            max_test_rows=None,
-            max_signals_per_fold=None,
-            prefetch_workers=prefetch_workers,
-            snap_prefix_by_market=snap_prefix_by_market,
-        )
+        with CgroupMemorySampler(interval_s=0.5) as cg_sampler_sg:
+            t_mount0 = time.monotonic()
+            manifest = mount_and_screen_wenjie_track2_warmup(
+                s3_get_large=s3.get_large,
+                warmup_dates=gate_days,
+                w4_unlock_manifest_path=inputs_dir / "wave4_column_unlock_manifest.json",
+                w3_admitted_by_market=w3_adm,
+                max_date=WARMUP_CUTOFF_DATE,
+                warmup_cutoff_date=WARMUP_CUTOFF_DATE,
+                prefetch_workers=prefetch_workers,
+                min_corr_overlap=10,
+            )
+            mount_s = time.monotonic() - t_mount0
+            pit_members = load_pit_index_memberships(s3=s3, catalog=catalog, max_date=WARMUP_CUTOFF_DATE)
+            fut_bundle = load_dominant_futures_and_intraday(
+                s3=s3, catalog=catalog, cache_dir=out_dir / "cache_speed_gate", dates=load_days, max_date=WARMUP_CUTOFF_DATE,
+            )
+            eng_res = _run_real_panel_continuous_engine(
+                stage=stage,
+                load_dates=load_days,
+                eval_dates=gate_days,
+                fold_starts=[gate_days[0]],
+                inputs_dir=inputs_dir,
+                w3_adm=w3_adm,
+                r7_mb=r7_mb,
+                s3=s3,
+                catalog=catalog,
+                workers=eff_w,
+                threads_per_worker=eff_tpw,
+                ckpt_dir=out_dir / "ckpt_speed_gate",
+                git_revision=git_revision,
+                config_obj={"stage": stage, "load_days": len(load_days), "eval_days": gate_days, "w": eff_w, "tpw": eff_tpw},
+                ensemble_specs=((0, 15, 4),),
+                merged_feature_manifest=manifest,
+                pit_members=pit_members,
+                book_model=book_slice_model,
+                exec_cost_phi_table=exec_cost_phi_table,
+                intraday_1m_series=fut_bundle["intraday_1m_series"],
+                max_core_rows=300_000,
+                max_val_rows=150_000,
+                max_test_rows=None,
+                max_signals_per_fold=None,
+                prefetch_workers=prefetch_workers,
+                snap_prefix_by_market=snap_prefix_by_market,
+                cg_sampler=cg_sampler_sg,
+            )
+        cg_stat_sg = cg_sampler_sg.summary()
+        eng_cg_sg = eng_res.get("cgroup_memory_stat") or {}
+        cg_stat_sg["structural_ledger_ctx_bytes"] = eng_cg_sg.get("structural_ledger_ctx_bytes", 0)
+        cg_stat_sg["gate_eval_days"] = len(gate_days)
+        cg_stat_sg["full_oof_days"] = 308
+        cg_stat_sg["signal_sets_k"] = 3
         nl_proj = compute_wave4_capped_308d_oof_projection(
             load_seconds=float(eng_res["load_total_seconds"]),
             ledger_replay_seconds=float(eng_res["ledger_replay_seconds"]),
@@ -6526,7 +6847,6 @@ def execute_wave4_stage(
             full_n_folds=FORMAL_OOF_FOLD_COUNT,
             n_eval_matrices=3,
         )
-        cg_stat_sg = eng_res.get("cgroup_memory_stat") or {"available": False}
         if cg_stat_sg.get("available") and cg_stat_sg.get("shmem_bytes") is not None and cg_stat_sg.get("peak_anon_bytes") is not None:
             cg_adm_sg: dict[str, Any] = evaluate_cgroup_component_memory_admission(
                 cg_stat_sg["shmem_bytes"],
@@ -6534,6 +6854,15 @@ def execute_wave4_stage(
                 gate_days=len(load_days),
                 full_days=425,
                 limit_gib=85.0,
+                baseline_anon_bytes=cg_stat_sg.get("baseline_anon_bytes"),
+                resident_panel_anon_delta_bytes=cg_stat_sg.get("resident_panel_anon_delta_bytes"),
+                fit_transient_anon_bytes=cg_stat_sg.get("fit_transient_anon_bytes"),
+                ledger_baseline_anon_bytes=cg_stat_sg.get("ledger_baseline_anon_bytes"),
+                ledger_phase_anon_delta_bytes=cg_stat_sg.get("ledger_phase_anon_delta_bytes"),
+                structural_ledger_ctx_bytes=cg_stat_sg.get("structural_ledger_ctx_bytes"),
+                gate_eval_days=len(gate_days),
+                full_oof_days=308,
+                signal_sets_k=3,
             )
             cg_mem_ok_sg = bool(cg_adm_sg["passed"])
         else:
@@ -6638,121 +6967,124 @@ def execute_wave4_stage(
         fold_starts = _biweekly_warmup_fold_starts(warmup_all, seed_days=35, step_days=20)
         locked_stop_cfg = StoppingAndReplacementConfig()
 
-        t_eng0 = time.monotonic()
-        eng_res = _run_real_panel_continuous_engine(
-            stage=stage,
-            load_dates=warmup_all,
-            eval_dates=warmup_all,
-            fold_starts=fold_starts,
-            inputs_dir=inputs_dir,
-            w3_adm=w3_adm,
-            r7_mb=r7_mb,
-            s3=s3,
-            catalog=catalog,
-            workers=eff_w,
-            threads_per_worker=eff_tpw,
-            ckpt_dir=out_dir / "ckpt_phase_a",
-            git_revision=git_revision,
-            config_obj={
-                "stage": stage,
-                "warmup_days": len(warmup_all),
-                "fold_starts": fold_starts,
-                "w": eff_w,
-                "tpw": eff_tpw,
-                "merged_manifest_sha256": manifest_sha,
-            },
-            ensemble_specs=DEFAULT_ENSEMBLE_SPECS,
-            merged_feature_manifest=manifest,
-            pit_members=pit_members,
-            book_model=book_slice_model,
-            stopping_cfg=locked_stop_cfg,
-            exec_cost_phi_table=exec_cost_phi_table,
-            intraday_1m_series=fut_bundle["intraday_1m_series"],
-            max_core_rows=300_000,
-            max_val_rows=150_000,
-            max_test_rows=None,
-            max_signals_per_fold=None,
-            prefetch_workers=prefetch_workers,
-            snap_prefix_by_market=snap_prefix_by_market,
-        )
-        eng_s = time.monotonic() - t_eng0
+        with CgroupMemorySampler(interval_s=0.5) as cg_sampler_wu:
+            t_eng0 = time.monotonic()
+            eng_res = _run_real_panel_continuous_engine(
+                stage=stage,
+                load_dates=warmup_all,
+                eval_dates=warmup_all,
+                fold_starts=fold_starts,
+                inputs_dir=inputs_dir,
+                w3_adm=w3_adm,
+                r7_mb=r7_mb,
+                s3=s3,
+                catalog=catalog,
+                workers=eff_w,
+                threads_per_worker=eff_tpw,
+                ckpt_dir=out_dir / "ckpt_phase_a",
+                git_revision=git_revision,
+                config_obj={
+                    "stage": stage,
+                    "warmup_days": len(warmup_all),
+                    "fold_starts": fold_starts,
+                    "w": eff_w,
+                    "tpw": eff_tpw,
+                    "merged_manifest_sha256": manifest_sha,
+                },
+                ensemble_specs=DEFAULT_ENSEMBLE_SPECS,
+                merged_feature_manifest=manifest,
+                pit_members=pit_members,
+                book_model=book_slice_model,
+                stopping_cfg=locked_stop_cfg,
+                exec_cost_phi_table=exec_cost_phi_table,
+                intraday_1m_series=fut_bundle["intraday_1m_series"],
+                max_core_rows=300_000,
+                max_val_rows=150_000,
+                max_test_rows=None,
+                max_signals_per_fold=None,
+                prefetch_workers=prefetch_workers,
+                snap_prefix_by_market=snap_prefix_by_market,
+                cg_sampler=cg_sampler_wu,
+            )
+            eng_s = time.monotonic() - t_eng0
 
-        # G5：在 117 日预热期（<= 2024-06-28, 0 OOF）唯一按 pure_t0_net_bp 锁定 7 切片资金拐点与 ARCH4 死区
-        t_cur0 = time.monotonic()
-        code_meta, slice_weights, daily_lu, daily_ld = _build_universe_and_reference(
-            all_dates=warmup_all,
-            eval_first_date=warmup_all[0],
-            close_marks=eng_res["all_close_marks"],
-            turnover_3m=eng_res["all_turnover_3m"],
-            vol_bp=eng_res["all_vol_bp"],
-            depth_rmb=eng_res["all_depth_rmb"],
-            pit_members=pit_members,
-            code_market_map=eng_res["all_code_market"],
-            code_board_map=eng_res["all_code_boards"],
-            code_beta20_map=eng_res["all_code_beta20"],
-        )
-        spot_idx_marks = compute_chained_spot_index_marks(
-            dates=warmup_all, combined_close_marks=eng_res["all_close_marks"], pit_members=pit_members,
-        )
-        warmup_monthly_sw = _build_monthly_slice_weights_by_date(
-            dates_all=warmup_all,
-            eval_dates=warmup_all,
-            close_marks=eng_res["all_close_marks"],
-            turnover_3m=eng_res["all_turnover_3m"],
-            vol_bp=eng_res["all_vol_bp"],
-            depth_rmb=eng_res["all_depth_rmb"],
-            pit_members=pit_members,
-            code_meta=code_meta,
-        )
-        warmup_intraday_q = eng_res.get("all_intraday_panel_quotes") or {}
-        warmup_corp_act = eng_res.get("all_daily_corp_actions") or {}
-        w4_daily_lu = _merge_pit_limits_with_fallback(eng_res.get("all_pit_limit_up"), daily_lu)
-        w4_daily_ld = _merge_pit_limits_with_fallback(eng_res.get("all_pit_limit_down"), daily_ld)
-        curves = scan_warmup_capital_curves(
-            dates=warmup_all,
-            universe=code_meta,
-            slice_weights=slice_weights,
-            signals=eng_res["all_signals"],
-            daily_close_marks=eng_res["all_close_marks"],
-            daily_limit_ups=w4_daily_lu,
-            daily_limit_downs=w4_daily_ld,
-            daily_futures_marks=fut_bundle["daily_futures_marks"],
-            daily_spot_index_marks=spot_idx_marks,
-            slices=MANDATORY_PORTFOLIO_SLICES,
-            target_ticket_rmb=None,
-            min_notional_mode="continuous_q_star",
-            data_source="wenjie_real_warmup_117d",
-            require_real_117d_warmup=True,
-            curve_b_objective="pure_t0_net_bp",
-            enable_w4_rmb_replacement=True,
-            w4_switch_hysteresis_rmb=locked_stop_cfg.switch_hysteresis_rmb,
-            enable_w4_waterfilling_q_star=True,
-            arch2_min_f_fut=0.10,
-            intraday_panel_quotes=warmup_intraday_q,
-            daily_corp_actions=warmup_corp_act,
-            monthly_pit_rebalance=True,
-            monthly_slice_weights_by_date=warmup_monthly_sw,
-            max_workers=min(12, eff_w * eff_tpw),
-        )
-        deadband_lock = _lock_arch4_deadband_on_warmup(
-            warmup_dates=warmup_all,
-            code_meta=code_meta,
-            slice_weights=slice_weights,
-            signals=eng_res["all_signals"],
-            close_marks=eng_res["all_close_marks"],
-            daily_lu=w4_daily_lu,
-            daily_ld=w4_daily_ld,
-            daily_fut_marks=fut_bundle["daily_futures_marks"],
-            spot_idx_marks=spot_idx_marks,
-            intraday_fut_marks=fut_bundle["intraday_futures_marks"],
-            daily_futures_limit_states=warmup_fut_limit_states,
-            switch_hysteresis_rmb=locked_stop_cfg.switch_hysteresis_rmb,
-            max_workers=min(4, eff_w * eff_tpw),
-            intraday_panel_quotes=warmup_intraday_q,
-            daily_corp_actions=warmup_corp_act,
-            monthly_pit_rebalance=True,
-            monthly_slice_weights_by_date=warmup_monthly_sw,
-        )
+            # G5：在 117 日预热期（<= 2024-06-28, 0 OOF）唯一按 pure_t0_net_bp 锁定 7 切片资金拐点与 ARCH4 死区
+            cg_sampler_wu.set_phase("ledger_curves")
+            t_cur0 = time.monotonic()
+            code_meta, slice_weights, daily_lu, daily_ld = _build_universe_and_reference(
+                all_dates=warmup_all,
+                eval_first_date=warmup_all[0],
+                close_marks=eng_res["all_close_marks"],
+                turnover_3m=eng_res["all_turnover_3m"],
+                vol_bp=eng_res["all_vol_bp"],
+                depth_rmb=eng_res["all_depth_rmb"],
+                pit_members=pit_members,
+                code_market_map=eng_res["all_code_market"],
+                code_board_map=eng_res["all_code_boards"],
+                code_beta20_map=eng_res["all_code_beta20"],
+            )
+            spot_idx_marks = compute_chained_spot_index_marks(
+                dates=warmup_all, combined_close_marks=eng_res["all_close_marks"], pit_members=pit_members,
+            )
+            warmup_monthly_sw = _build_monthly_slice_weights_by_date(
+                dates_all=warmup_all,
+                eval_dates=warmup_all,
+                close_marks=eng_res["all_close_marks"],
+                turnover_3m=eng_res["all_turnover_3m"],
+                vol_bp=eng_res["all_vol_bp"],
+                depth_rmb=eng_res["all_depth_rmb"],
+                pit_members=pit_members,
+                code_meta=code_meta,
+            )
+            warmup_intraday_q = eng_res.get("all_intraday_panel_quotes") or {}
+            warmup_corp_act = eng_res.get("all_daily_corp_actions") or {}
+            w4_daily_lu = _merge_pit_limits_with_fallback(eng_res.get("all_pit_limit_up"), daily_lu)
+            w4_daily_ld = _merge_pit_limits_with_fallback(eng_res.get("all_pit_limit_down"), daily_ld)
+            curves = scan_warmup_capital_curves(
+                dates=warmup_all,
+                universe=code_meta,
+                slice_weights=slice_weights,
+                signals=eng_res["all_signals"],
+                daily_close_marks=eng_res["all_close_marks"],
+                daily_limit_ups=w4_daily_lu,
+                daily_limit_downs=w4_daily_ld,
+                daily_futures_marks=fut_bundle["daily_futures_marks"],
+                daily_spot_index_marks=spot_idx_marks,
+                slices=MANDATORY_PORTFOLIO_SLICES,
+                target_ticket_rmb=None,
+                min_notional_mode="continuous_q_star",
+                data_source="wenjie_real_warmup_117d",
+                require_real_117d_warmup=True,
+                curve_b_objective="pure_t0_net_bp",
+                enable_w4_rmb_replacement=True,
+                w4_switch_hysteresis_rmb=locked_stop_cfg.switch_hysteresis_rmb,
+                enable_w4_waterfilling_q_star=True,
+                arch2_min_f_fut=0.10,
+                intraday_panel_quotes=warmup_intraday_q,
+                daily_corp_actions=warmup_corp_act,
+                monthly_pit_rebalance=True,
+                monthly_slice_weights_by_date=warmup_monthly_sw,
+                max_workers=min(12, eff_w * eff_tpw),
+            )
+            deadband_lock = _lock_arch4_deadband_on_warmup(
+                warmup_dates=warmup_all,
+                code_meta=code_meta,
+                slice_weights=slice_weights,
+                signals=eng_res["all_signals"],
+                close_marks=eng_res["all_close_marks"],
+                daily_lu=w4_daily_lu,
+                daily_ld=w4_daily_ld,
+                daily_fut_marks=fut_bundle["daily_futures_marks"],
+                spot_idx_marks=spot_idx_marks,
+                intraday_fut_marks=fut_bundle["intraday_futures_marks"],
+                daily_futures_limit_states=warmup_fut_limit_states,
+                switch_hysteresis_rmb=locked_stop_cfg.switch_hysteresis_rmb,
+                max_workers=min(4, eff_w * eff_tpw),
+                intraday_panel_quotes=warmup_intraday_q,
+                daily_corp_actions=warmup_corp_act,
+                monthly_pit_rebalance=True,
+                monthly_slice_weights_by_date=warmup_monthly_sw,
+            )
         curves["git_revision"] = git_revision
         curves["database_queries"] = 0
         curves["s3fs_used"] = False
@@ -6805,7 +7137,12 @@ def execute_wave4_stage(
             full_n_folds=FORMAL_OOF_FOLD_COUNT,
             n_eval_matrices=3,
         )
-        cg_stat_wu = eng_res.get("cgroup_memory_stat") or {"available": False}
+        cg_stat_wu = cg_sampler_wu.summary()
+        eng_cg_wu = eng_res.get("cgroup_memory_stat") or {}
+        cg_stat_wu["structural_ledger_ctx_bytes"] = eng_cg_wu.get("structural_ledger_ctx_bytes", 0)
+        cg_stat_wu["gate_eval_days"] = len(warmup_all)
+        cg_stat_wu["full_oof_days"] = 308
+        cg_stat_wu["signal_sets_k"] = 3
         if cg_stat_wu.get("available") and cg_stat_wu.get("shmem_bytes") is not None and cg_stat_wu.get("peak_anon_bytes") is not None:
             cg_adm_wu: dict[str, Any] = evaluate_cgroup_component_memory_admission(
                 cg_stat_wu["shmem_bytes"],
@@ -6813,6 +7150,15 @@ def execute_wave4_stage(
                 gate_days=len(warmup_all),
                 full_days=425,
                 limit_gib=85.0,
+                baseline_anon_bytes=cg_stat_wu.get("baseline_anon_bytes"),
+                resident_panel_anon_delta_bytes=cg_stat_wu.get("resident_panel_anon_delta_bytes"),
+                fit_transient_anon_bytes=cg_stat_wu.get("fit_transient_anon_bytes"),
+                ledger_baseline_anon_bytes=cg_stat_wu.get("ledger_baseline_anon_bytes"),
+                ledger_phase_anon_delta_bytes=cg_stat_wu.get("ledger_phase_anon_delta_bytes"),
+                structural_ledger_ctx_bytes=cg_stat_wu.get("structural_ledger_ctx_bytes"),
+                gate_eval_days=len(warmup_all),
+                full_oof_days=308,
+                signal_sets_k=3,
             )
             cg_mem_ok_wu = bool(cg_adm_wu["passed"])
         else:

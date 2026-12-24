@@ -321,6 +321,7 @@ def evaluate_correlated_arm_mbb_max_t(
     *,
     dates: Sequence[str],
     delta_daily_bp_by_arm: Mapping[str, Sequence[float]],
+    candidate_arms: Sequence[str] | None = None,
     block_length_days: int = DEFAULT_MBB_BLOCK_LENGTH_DAYS,
     n_resamples: int = DEFAULT_MBB_MIN_RESAMPLES,
     seed: int = DEFAULT_MBB_SEED,
@@ -360,6 +361,12 @@ def evaluate_correlated_arm_mbb_max_t(
 
     obs_se = np.zeros(n_arms, dtype=np.float64)
     per_arm_t: dict[str, float | None] = {}
+    per_arm_zero_var_pos: dict[str, bool] = {}
+    cand_set = (
+        {str(x) for x in candidate_arms if str(x) in arm_keys}
+        if candidate_arms is not None
+        else set(arm_keys)
+    )
     best_arm: str | None = None
     obs_max_t_finite: float | None = None
     any_zero_var_pos = False
@@ -369,19 +376,23 @@ def evaluate_correlated_arm_mbb_max_t(
         se_d = float(hac["se_bp"])
         obs_se[j] = se_d
         raw_t = hac["t_stat"]
+        is_cand = ak in cand_set
         if se_d <= 1e-12:
-            if mean_d > 0.0:
+            zv_pos = bool(mean_d > 0.0)
+            per_arm_zero_var_pos[ak] = zv_pos
+            if is_cand and zv_pos:
                 any_zero_var_pos = True
                 if best_arm is None:
                     best_arm = ak
             per_arm_t[ak] = None if (raw_t is None or not math.isfinite(float(raw_t))) else float(raw_t)
             continue
+        per_arm_zero_var_pos[ak] = False
         t_val = mean_d / se_d if raw_t is None else float(raw_t)
         if not math.isfinite(t_val):
             per_arm_t[ak] = None
             continue
         per_arm_t[ak] = float(t_val)
-        if obs_max_t_finite is None or t_val > obs_max_t_finite:
+        if is_cand and (obs_max_t_finite is None or t_val > obs_max_t_finite):
             obs_max_t_finite = float(t_val)
             if not any_zero_var_pos:
                 best_arm = ak
@@ -415,6 +426,12 @@ def evaluate_correlated_arm_mbb_max_t(
     crit_two = float(max(float(NOMINAL_95_Z), raw_crit_two))
     crit_one = float(np.quantile(max_pos_t_boot, 1.0 - float(alpha)))
 
+    passed_candidate_arms = sorted(
+        ak
+        for ak in cand_set
+        if per_arm_zero_var_pos.get(ak, False)
+        or (per_arm_t.get(ak) is not None and float(per_arm_t[ak]) > crit_two)
+    )
     if any_zero_var_pos:
         passed = True
         p_val_two = 1.0 / float(n_rep + 1)
@@ -430,6 +447,8 @@ def evaluate_correlated_arm_mbb_max_t(
         "applied": True,
         "n_days": int(n_days),
         "n_arms": int(n_arms),
+        "candidate_arms": sorted(cand_set),
+        "passed_candidate_arms": passed_candidate_arms,
         "block_length_days": int(eff_block),
         "n_resamples": int(n_rep),
         "seed": int(seed),
@@ -720,6 +739,7 @@ def evaluate_w4_p13_stagnation_gate(
         mbb_audit = evaluate_correlated_arm_mbb_max_t(
             dates=dates,
             delta_daily_bp_by_arm=deployable_matched_deltas,
+            candidate_arms=target_candidates,
             block_length_days=int(mbb_block_length_days),
             n_resamples=int(mbb_n_resamples),
             seed=int(mbb_seed),
@@ -732,6 +752,7 @@ def evaluate_w4_p13_stagnation_gate(
             "reason": "target_daily_bp_threshold_not_reached",
             "threshold_bp": float(target_daily_bp),
             "best_deployable_mean_pure_t0_net_bp": float(best_w4_mean_bp),
+            "passed_candidate_arms": [],
             "passed": False,
         }
 
@@ -745,10 +766,11 @@ def evaluate_w4_p13_stagnation_gate(
     if physical_falsified_gross_below_fee:
         branch_break_reasons.append("pre_fee_gross_below_rigid_fee_without_mechanism_improvement")
 
-    if target_candidates and bool(mbb_audit.get("passed", False)):
+    passed_cands = set(mbb_audit.get("passed_candidate_arms") or ())
+    if target_candidates and bool(mbb_audit.get("passed", False)) and passed_cands:
         decision = "target_achieved_stop"
         for ak in target_candidates:
-            per_arm[ak]["target_achieved"] = True
+            per_arm[ak]["target_achieved"] = bool(ak in passed_cands)
     elif any_nom_sig_pos and not single_market_collapse and not core_mech_worsened:
         decision = "auto_advance_wave5"
     elif branch_break_reasons:

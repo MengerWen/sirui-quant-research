@@ -3241,7 +3241,7 @@ def test_p0_v3_pit_limits_corp_action_rollover_arch2_and_seam_table() -> None:
     # 5) L0-3 接缝表零证券代码校验
     seam_doc = build_wave4_seam_attribution_table()
     assert len(seam_doc["rows"]) == 9
-    assert seam_doc["revision"] == "v3_merged"
+    assert seam_doc["revision"] == "v4_merged_b1_fix"
     assert_zero_security_codes(seam_doc)
 
 
@@ -3763,3 +3763,241 @@ def test_a4_step4b_dual_server_split_roundtrip_matches_all(tmp_path: Path) -> No
     assert sum_m["primary_arms_csi1800"] == sum_all["primary_arms_csi1800"]
     assert sum_m["max_conservation_err_rmb"] == sum_all["max_conservation_err_rmb"]
     assert sum_m["trial_counts"] == {"XSHE": 9, "XSHG": 4}
+
+
+def test_b1_reachable_panel_quotes_pruning_matches_full_quotes_across_f5_lock() -> None:
+    from research.t0_relay_ledger.dynamic_t1_ledger import CandidateSignal
+    from research.t0_wave4_joint_oof.orchestrator import (
+        _replay_pure_spot_ledger,
+        build_intraday_panel_quotes,
+        estimate_ledger_shared_ctx_bytes,
+    )
+
+    dates = ("2024-06-24", "2024-06-25", "2024-06-26", "2024-06-27")
+    codes = ("000001", "000002", "000003")
+    bundle = _make_synthetic_bundle(market="XSHE", dates=dates, codes=codes, board_ids=(2, 2, 2))
+    # 让 000001 在 day 0 与 day 1 跌停锁死，day 2 开板，day 3 无需再保留
+    mask_01 = bundle.code_id == 0
+    for di_lck in (0, 1):
+        m_d = mask_01 & (bundle.day_idx == di_lck)
+        bundle.state_flags[m_d] |= np.uint8(1 << 6)
+        bundle.entry_next_snap_bid1[m_d] = np.float32(9.00)
+        bundle.pre_bid1[m_d] = np.float32(9.00)
+        bundle.pre_ask1[m_d] = np.float32(9.00)
+    m_d2 = mask_01 & (bundle.day_idx == 2)
+    bundle.state_flags[m_d2] &= np.uint8(0xFF ^ (1 << 6))
+    bundle.entry_next_snap_bid1[m_d2] = np.float32(9.35)
+    bundle.pre_bid1[m_d2] = np.float32(9.35)
+    bundle.pre_ask1[m_d2] = np.float32(9.36)
+
+    lim_up = {d: {c: 11.00 for c in codes} for d in dates}
+    lim_dn = {d: {c: 9.00 for c in codes} for d in dates}
+    close_marks = {d: {c: 10.00 for c in codes} for d in dates}
+    close_marks["2024-06-24"]["000001"] = 9.00
+    close_marks["2024-06-25"]["000001"] = 9.00
+    close_marks["2024-06-26"]["000001"] = 9.35
+    t0 = 36_000_000_000_000
+    sigs = [
+        CandidateSignal(
+            date="2024-06-24", decision_at_ns=t0, info_available_at_ns=t0 - 1_000_000_000,
+            exit_at_ns=t0 + 900_000_000_000, horizon_tag="15m", code="000001", market="XSHE",
+            board="00", pool_slice="CSI1800", regime_source="grid18",
+            side="buy", resid_edge_bp=27.0, resid_edge_lcb_bp=25.0, beta_h=1.0, beta_20d_mkt=1.0,
+            mkt_drift_bp=0.0, mkt_drift_lcb_bp=0.0, mkt_drift_ucb_bp=0.0,
+            gross_edge_lcb_bp=25.0, exec_mode="ioc_sweep", cost_est_bp=8.0, cost_ucb_bp=8.0,
+            net_edge_lcb_bp=17.0, prior_20d_3m_turnover_med_rmb=2_000_000.0,
+            pre_opp_l2_depth_rmb=300_000.0, suggested_order_rmb=50_000.0,
+            ref_price=9.05, entry_exec_px=9.05, exit_exec_px=9.00, exit_ref_price=9.00,
+            is_exit_f5_locked=True,
+            f5_settle_date="2024-06-26",
+            f5_settle_clock_ns=34_200_000_000_000,
+            f5_settle_px=9.35,
+        ),
+        CandidateSignal(
+            date="2024-06-24", decision_at_ns=t0, info_available_at_ns=t0 - 1_000_000_000,
+            exit_at_ns=t0 + 900_000_000_000, horizon_tag="15m", code="000002", market="XSHE",
+            board="00", pool_slice="CSI1800", regime_source="grid18",
+            side="buy", resid_edge_bp=22.0, resid_edge_lcb_bp=20.0, beta_h=1.0, beta_20d_mkt=1.0,
+            mkt_drift_bp=0.0, mkt_drift_lcb_bp=0.0, mkt_drift_ucb_bp=0.0,
+            gross_edge_lcb_bp=20.0, exec_mode="ioc_sweep", cost_est_bp=8.0, cost_ucb_bp=8.0,
+            net_edge_lcb_bp=12.0, prior_20d_3m_turnover_med_rmb=2_000_000.0,
+            pre_opp_l2_depth_rmb=300_000.0, suggested_order_rmb=30_000.0,
+            ref_price=10.00, entry_exec_px=10.00, exit_exec_px=10.03, exit_ref_price=10.03,
+            is_exit_f5_locked=False,
+        ),
+    ]
+    full_q = build_intraday_panel_quotes(bundle)
+    pruned_q = build_intraday_panel_quotes(
+        bundle, signals=sigs, eval_dates_set=set(dates), daily_limit_ups=lim_up, daily_limit_downs=lim_dn,
+    )
+    assert len(pruned_q) < len(full_q)
+    assert ("2024-06-24", "000001") in pruned_q
+    assert ("2024-06-25", "000001") in pruned_q
+    assert ("2024-06-26", "000001") in pruned_q
+    assert ("2024-06-27", "000001") not in pruned_q
+    assert ("2024-06-24", "000003") not in pruned_q
+    assert all(arr.base is None for rec in pruned_q.values() for arr in rec.values())
+    assert estimate_ledger_shared_ctx_bytes(sigs, pruned_q, matrix_workers=8) < estimate_ledger_shared_ctx_bytes(sigs, full_q, matrix_workers=8)
+
+    r_full = _replay_pure_spot_ledger(
+        eval_dates=dates, signals=sigs, close_marks=close_marks, lim_up=lim_up, lim_dn=lim_dn,
+        code_boards={c: "00" for c in codes}, enable_w4_rmb_replacement=True,
+        switch_hysteresis_rmb=50.0, intraday_panel_quotes=full_q,
+    )
+    r_pruned = _replay_pure_spot_ledger(
+        eval_dates=dates, signals=sigs, close_marks=close_marks, lim_up=lim_up, lim_dn=lim_dn,
+        code_boards={c: "00" for c in codes}, enable_w4_rmb_replacement=True,
+        switch_hysteresis_rmb=50.0, intraday_panel_quotes=pruned_q,
+    )
+    assert r_pruned["daily_pure_t0_net_bp"] == r_full["daily_pure_t0_net_bp"]
+    assert r_pruned["summary"]["pure_t0_net_pnl_rmb"] == r_full["summary"]["pure_t0_net_pnl_rmb"]
+    assert r_pruned["summary"]["max_conservation_err_rmb"] == r_full["summary"]["max_conservation_err_rmb"]
+
+
+def test_a4_local_mirror_native_s3_roundtrip_and_traversal_blocked(tmp_path: Path) -> None:
+    from research.t0_wave3_joint_oof.data_loader import LocalMirrorNativeS3, make_wave4_readonly_s3
+
+    p1 = tmp_path / "outputs" / "sirui" / "trials" / "demo" / "2024-06-24.parquet"
+    p1.parent.mkdir(parents=True)
+    p1.write_bytes(b"PAR1DEMO")
+    (p1.parent / "_ledger.json").write_bytes(b"{}")
+
+    cli = make_wave4_readonly_s3(tmp_path)
+    assert isinstance(cli, LocalMirrorNativeS3)
+    assert cli.get_large("outputs/sirui/trials/demo/2024-06-24.parquet") == b"PAR1DEMO"
+    assert cli.get("outputs/sirui/trials/demo/missing.parquet", missing=True) is None
+    hd = cli.head("outputs/sirui/trials/demo/2024-06-24.parquet")
+    assert hd is not None and hd["bytes"] == 8
+    files, dirs, tok = cli.list_level("outputs/sirui/trials/demo/")
+    assert tok is None and dirs == []
+    assert "outputs/sirui/trials/demo/2024-06-24.parquet" in files
+    assert cli.list_all_parquet_keys("outputs/sirui/trials/demo/") == ["outputs/sirui/trials/demo/2024-06-24.parquet"]
+    with pytest.raises(ValueError):
+        cli.get("../outside.bin")
+
+
+def test_obs3_mbb_max_t_checks_candidate_arms_only() -> None:
+    from research.t0_wave4_joint_oof.contracts import evaluate_correlated_arm_mbb_max_t
+
+    n_d = 120
+    dates = pd.bdate_range("2024-07-01", periods=n_d).strftime("%Y-%m-%d").tolist()
+    rng = np.random.default_rng(7)
+    noise = rng.normal(0.0, 1.0, size=n_d)
+    # 非候选臂有极大 t 与零方差正序列，但候选臂本身仅微弱正向 (t<crit)
+    res_weak = evaluate_correlated_arm_mbb_max_t(
+        dates=dates,
+        delta_daily_bp_by_arm={
+            "CSI1800__ARCH1_PURE_SPOT_BASE": 0.10 + noise,
+            "CSI1800__ARCH2_FUTURES_CUSHION_KNEE": 5.0 + 0.1 * noise,
+            "CSI1800__ARCH3_MARGIN_INTRADAY_CREDIT": [1.0] * n_d,
+        },
+        candidate_arms=["CSI1800__ARCH1_PURE_SPOT_BASE"],
+        block_length_days=5,
+        n_resamples=1000,
+        seed=42,
+    )
+    assert res_weak["passed"] is False
+    assert res_weak["passed_candidate_arms"] == []
+    assert res_weak["zero_variance_positive_arm"] is False
+
+    res_strong = evaluate_correlated_arm_mbb_max_t(
+        dates=dates,
+        delta_daily_bp_by_arm={
+            "CSI1800__ARCH1_PURE_SPOT_BASE": 0.10 + noise,
+            "CSI1800__ARCH2_FUTURES_CUSHION_KNEE": 5.0 + 0.1 * noise,
+        },
+        candidate_arms=["CSI1800__ARCH2_FUTURES_CUSHION_KNEE"],
+        block_length_days=5,
+        n_resamples=1000,
+        seed=42,
+    )
+    assert res_strong["passed"] is True
+    assert res_strong["passed_candidate_arms"] == ["CSI1800__ARCH2_FUTURES_CUSHION_KNEE"]
+
+
+def test_obs2_extract_physical_metrics_baseline_comparison() -> None:
+    from research.t0_wave4_joint_oof.orchestrator import _extract_physical_metrics_for_gate
+
+    w4_good = {
+        "CSI1800__ARCH1_PURE_SPOT_BASE": {
+            "daily_pure_t0_net_bp": [1.0, 2.0],
+            "summary": {
+                "filled_entries": 100, "filled_exits": 100, "f5_locked_events": 2,
+                "total_notional_rmb": 2_000_000.0, "pure_t0_net_pnl_rmb": 500.0,
+                "cum_stock_fees_rmb": 680.0, "sellable_inventory_insufficiency_rate": 0.05,
+            },
+        }
+    }
+    w3_base = {
+        "CSI1800__ARCH1_PURE_SPOT_BASE": {
+            "daily_pure_t0_net_bp": [0.5, 0.5],
+            "summary": {
+                "filled_entries": 100, "filled_exits": 100, "f5_locked_events": 10,
+                "sellable_inventory_insufficiency_rate": 0.15,
+            },
+        }
+    }
+    pm_imp = _extract_physical_metrics_for_gate(w4_good, w3_base)
+    assert pm_imp["f5_improved_vs_baseline"] is True
+    assert pm_imp["core_physical_mechanism_improved"] is True
+    assert pm_imp["core_physical_mechanism_worsened"] is False
+
+    w4_bad = {
+        "CSI1800__ARCH1_PURE_SPOT_BASE": {
+            "daily_pure_t0_net_bp": [0.1, 0.1],
+            "summary": {
+                "filled_entries": 100, "filled_exits": 100, "f5_locked_events": 20,
+                "total_notional_rmb": 2_000_000.0, "pure_t0_net_pnl_rmb": 100.0,
+                "cum_stock_fees_rmb": 680.0, "sellable_inventory_insufficiency_rate": 0.25,
+            },
+        }
+    }
+    pm_wor = _extract_physical_metrics_for_gate(w4_bad, w3_base)
+    assert pm_wor["f5_improved_vs_baseline"] is False
+    assert pm_wor["core_physical_mechanism_improved"] is False
+    assert pm_wor["core_physical_mechanism_worsened"] is True
+
+
+def test_obs1_obs5_obs7_unlock_unknown_rev_and_bundle_binding_rejected(tmp_path: Path) -> None:
+    from research.t0_wave4_joint_oof.orchestrator import execute_wave4_stage, verify_v4_and_unlock_step4b
+
+    if not (RUNTIME_ROOT / "wave4_specs" / "wave4_continuous_contracts.json").is_file():
+        pytest.skip("local runtime root unavailable")
+
+    s_in = tmp_path / "in"
+    s_out = tmp_path / "out"
+    s_in.mkdir()
+    s_out.mkdir()
+    for fn in ("trial_ledger_xshe_wave3.json", "trial_ledger_xshg_wave3.json"):
+        (s_in / fn).write_bytes((RUNTIME_ROOT / "wave3-joint-oof-verdict" / fn).read_bytes())
+    (s_out / "wenjie_w4_phase_a_readiness_receipt.json").write_text(json.dumps({
+        "git_revision": "unknown", "passed": True, "oof_days_touched": 0,
+        "warmup_capital_curves_passed": True,
+        "trial_counts_untouched": {"XSHE": 8, "XSHG": 3},
+        "ledger_summary": {"max_conservation_err_rmb": 1e-10},
+        "cgroup_component_memory_admission": {"shmem_bytes": 4 * 1024 ** 3, "peak_anon_bytes": 4 * 1024 ** 3},
+    }), encoding="utf-8")
+    (s_out / "real_warmup117d_w4_capital_curves.json").write_text(json.dumps({
+        "passed": True, "oof_days_touched": 0, "n_days": 117, "max_conservation_err_rmb": 1e-10,
+    }), encoding="utf-8")
+    (s_out / "wenjie_w4_phase_a_w3_warmup_parity_receipt.json").write_text(json.dumps({
+        "passed": True, "oof_days_touched": 0, "max_conservation_err_rmb": 1e-10,
+        "max_abs_pure_t0_bp_diff": 0.001, "max_abs_curve_b_bp_diff": 0.001,
+    }), encoding="utf-8")
+    res_unk = verify_v4_and_unlock_step4b(
+        inputs_dir=s_in, out_dir=s_out,
+        git_status_fn=lambda: "", git_head_fn=lambda: "abc123",
+    )
+    assert res_unk["step4b_unlocked"] is False
+    assert res_unk["checks"]["zero_git_diff"]["passed"] is False
+
+    # Step 4.B 若存在未解锁回执则必须拒止
+    in_b, out_b, d_b = _stage_mock_step4b_env(tmp_path, "unlock_gate")
+    (out_b / "v4_deterministic_unlock_receipt.json").write_text(
+        json.dumps({"step4b_unlocked": False, "git_revision": "rev_x"}), encoding="utf-8"
+    )
+    with pytest.raises(PermissionError):
+        execute_wave4_stage(
+            stage="step4-b-joint-oof", inputs_dir=in_b, out_dir=out_b, workers=1, threads_per_worker=1,
+            git_revision="rev_x", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=d_b,
+        )

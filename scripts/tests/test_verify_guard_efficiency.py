@@ -603,3 +603,114 @@ def test_cgroup_memory_stat_component_admission_and_reader(tmp_path: Path) -> No
     )
     assert rep_fail["passed"] is False
     assert "projected_memory_peak_exceeded" in _codes(rep_fail)
+
+
+def test_b1_cgroup_sampler_and_two_phase_private_scaling_catches_underestimation() -> None:
+    import time as _time
+
+    gib = 1024 ** 3
+    # 1) 私有常驻内存随天数线性放大：naive 公式算出 15*(425/117)+17=71.49 GiB (<=85G 假绿)，
+    #    两阶段公式算出 15*(425/117)+10*(425/117)+2+5=97.81 GiB (>85G 正确拦截)
+    naive = vge.evaluate_cgroup_component_memory_admission(
+        15 * gib, 17 * gib, gate_days=117, full_days=425, limit_gib=85.0,
+    )
+    assert naive["passed"] is True
+    assert naive["phase_decomposition_applied"] is False
+    two_phase_fail = vge.evaluate_cgroup_component_memory_admission(
+        15 * gib,
+        17 * gib,
+        gate_days=117,
+        full_days=425,
+        limit_gib=85.0,
+        baseline_anon_bytes=2 * gib,
+        resident_panel_anon_delta_bytes=10 * gib,
+        fit_transient_anon_bytes=5 * gib,
+        ledger_baseline_anon_bytes=2 * gib,
+        ledger_phase_anon_delta_bytes=1 * gib,
+        gate_eval_days=117,
+        full_oof_days=308,
+        signal_sets_k=3,
+    )
+    assert two_phase_fail["passed"] is False
+    assert two_phase_fail["phase_decomposition_applied"] is True
+    assert two_phase_fail["dominant_phase"] == "load_fit"
+    assert two_phase_fail["projected_load_fit_gib"] > 85.0
+
+    # 2) 仅在 worker 池存续短窗口内出现的 shmem/anon 峰值须被后台采样线程捕获
+    state = {"shmem": 2 * gib, "anon": 2 * gib, "peak": 4 * gib}
+
+    def _fake_reader() -> dict[str, object]:
+        return {
+            "available": True,
+            "shmem_bytes": state["shmem"],
+            "anon_bytes": state["anon"],
+            "memory_peak_bytes": state["peak"],
+        }
+
+    with vge.CgroupMemorySampler(interval_s=0.02, reader_fn=_fake_reader) as sampler:
+        sampler.set_phase("load_attach")
+        state["shmem"] = 8 * gib
+        state["anon"] = 10 * gib
+        state["peak"] = 18 * gib
+        sampler.record_post_attach("XSHG_post_attach")
+        sampler.set_phase("fold_fit")
+        # 模拟 worker 池存活短暂窗口内 aux SHM + 4 workers 瞬时飙升，退出前跌回低位
+        state["shmem"] = 18 * gib
+        state["anon"] = 24 * gib
+        state["peak"] = 42 * gib
+        _time.sleep(0.10)
+        state["shmem"] = 8 * gib
+        state["anon"] = 10 * gib
+        sampler.sample("after_pool_exit")
+        sampler.set_phase("ledger_curves")
+        state["anon"] = 11 * gib
+        _time.sleep(0.06)
+
+    sm = sampler.summary()
+    assert sm["available"] is True
+    assert sm["peak_shmem_bytes"] == 18 * gib
+    assert sm["peak_anon_bytes"] == 24 * gib
+    assert sm["baseline_anon_bytes"] == 2 * gib
+    assert sm["resident_panel_anon_delta_bytes"] == 8 * gib
+    assert sm["fit_transient_anon_bytes"] == 14 * gib
+    guard = _guard_payload(
+        wall_seconds=180.0,
+        cpu_usage_seconds=1800.0,
+        cpu_system_seconds=100.0,
+        average_effective_cores=10.0,
+        memory_peak_bytes=42 * gib,
+    )
+    guard["resource_usage"]["memory_stat"] = sm
+    rep_spike = vge.verify_guard_efficiency(
+        guard,
+        workers=4,
+        threads_per_worker=4,
+        projected_full_wall_seconds=1800.0,
+        has_stage_checkpoint=True,
+        watch_max_hours=2.0,
+        memory_scaling="cgroup_component",
+        gate_memory_units=117.0,
+        full_memory_units=425.0,
+    )
+    assert rep_spike["passed"] is False
+    assert "projected_memory_peak_exceeded" in _codes(rep_spike)
+
+    # 3) 账簿阶段 anon 增量按 (308/117)*k 放大超限须被拦下
+    led_fail = vge.evaluate_cgroup_component_memory_admission(
+        4 * gib,
+        12 * gib,
+        gate_days=117,
+        full_days=425,
+        limit_gib=85.0,
+        baseline_anon_bytes=2 * gib,
+        resident_panel_anon_delta_bytes=2 * gib,
+        fit_transient_anon_bytes=2 * gib,
+        ledger_baseline_anon_bytes=4 * gib,
+        ledger_phase_anon_delta_bytes=12 * gib,
+        gate_eval_days=117,
+        full_oof_days=308,
+        signal_sets_k=3,
+    )
+    assert led_fail["passed"] is False
+    assert led_fail["dominant_phase"] == "ledger_curves"
+    assert led_fail["projected_ledger_gib"] > 85.0

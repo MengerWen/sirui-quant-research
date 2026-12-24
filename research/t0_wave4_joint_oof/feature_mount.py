@@ -49,6 +49,7 @@ from research.t0_wave3_joint_oof.data_loader import (
     DEFAULT_W4_MINUTE_MAX_STALENESS_NS,
     FLAG_OPEN5M_RCLOCK_TIMELY,
     LargeObjectNativeS3,
+    LocalMirrorNativeS3,
     MarketPanelBundle,
     S3_W3_TRACK_A,
     S3_W3_TRACK_A_RAW130_V2,
@@ -1151,7 +1152,7 @@ def attach_wave4_track2_features_to_panel(
         use_prefetch = (
             int(prefetch_workers) > 1
             and len(bundle.dates) >= 4
-            and type(s3) is LargeObjectNativeS3
+            and type(s3) in (LargeObjectNativeS3, LocalMirrorNativeS3)
             and (bool(w4_min_needed) or bool(sse_cols_to_attach))
         )
         tls_s3 = threading.local()
@@ -1159,7 +1160,11 @@ def attach_wave4_track2_features_to_panel(
         def _fetch_day(d_str: str) -> tuple[str, bytes | None, bytes | None, bytes | None]:
             cli = getattr(tls_s3, "cli", None)
             if cli is None:
-                cli = LargeObjectNativeS3(bucket=s3.bucket, max_bytes=s3.max_bytes) if use_prefetch else s3
+                cli = (
+                    LargeObjectNativeS3(bucket=s3.bucket, max_bytes=s3.max_bytes)
+                    if (use_prefetch and type(s3) is LargeObjectNativeS3)
+                    else s3
+                )
                 tls_s3.cli = cli
             b_w4m = cli.get_large(f"{t2_prefix}/minute_features_w4_{mkt_l}/{d_str}.parquet", missing=False) if w4_min_needed else None
             b_sse = None

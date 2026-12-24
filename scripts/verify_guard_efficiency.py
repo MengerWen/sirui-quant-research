@@ -8,6 +8,7 @@ import json
 import math
 from pathlib import Path
 import sys
+import threading
 from typing import Any, Mapping
 
 
@@ -119,6 +120,164 @@ def read_linux_cgroup_memory_stat(
     }
 
 
+class CgroupMemorySampler:
+    """后台守护线程持续采样 Linux cgroup v2 `memory.stat` 与 `memory.peak`，覆盖加载、拟合进程池与账簿扫描全期。"""
+
+    def __init__(
+        self,
+        *,
+        interval_s: float = 0.5,
+        cgroup_dir: str | Path | None = None,
+        reader_fn: Any = None,
+    ) -> None:
+        self._interval_s = max(0.01, float(interval_s))
+        self._cgroup_dir = cgroup_dir
+        self._reader_fn = reader_fn
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._phase = "init"
+        self._available = False
+        self._samples_count = 0
+        self._peak_shmem = 0
+        self._peak_anon = 0
+        self._peak_mem = 0
+        self._baseline_anon: int | None = None
+        self._resident_panel_anon_delta = 0
+        self._phase_post_attach_anon: int | None = None
+        self._fit_transient_anon = 0
+        self._ledger_baseline_anon: int | None = None
+        self._ledger_phase_anon_delta = 0
+        self._last_anon: int | None = None
+
+    def _read_stat(self) -> dict[str, Any]:
+        if self._reader_fn is not None:
+            return dict(self._reader_fn())
+        return read_linux_cgroup_memory_stat(cgroup_dir=self._cgroup_dir)
+
+    def _record_unlocked(self, st: Mapping[str, Any]) -> None:
+        self._samples_count += 1
+        if not bool(st.get("available")):
+            return
+        self._available = True
+        sh = max(0, int(st.get("shmem_bytes") or 0))
+        an = max(0, int(st.get("anon_bytes") or 0))
+        mp = max(0, int(st.get("memory_peak_bytes") or 0))
+        self._last_anon = an
+        self._peak_shmem = max(self._peak_shmem, sh)
+        self._peak_anon = max(self._peak_anon, an)
+        self._peak_mem = max(self._peak_mem, mp, sh + an)
+        if self._baseline_anon is None:
+            self._baseline_anon = an
+        if self._phase == "load_attach" and self._baseline_anon is not None:
+            self._resident_panel_anon_delta = max(
+                self._resident_panel_anon_delta, max(0, an - self._baseline_anon)
+            )
+        elif self._phase == "fold_fit":
+            ref_an = self._phase_post_attach_anon if self._phase_post_attach_anon is not None else self._baseline_anon
+            if ref_an is not None:
+                self._fit_transient_anon = max(self._fit_transient_anon, max(0, an - ref_an))
+        elif self._phase == "ledger_curves":
+            if self._ledger_baseline_anon is None:
+                self._ledger_baseline_anon = an
+            self._ledger_phase_anon_delta = max(
+                self._ledger_phase_anon_delta, max(0, an - self._ledger_baseline_anon)
+            )
+
+    def sample(self, _tag: str = "manual") -> dict[str, Any]:
+        st = self._read_stat()
+        with self._lock:
+            self._record_unlocked(st)
+        return st
+
+    def set_phase(self, phase: str) -> None:
+        st = self._read_stat()
+        with self._lock:
+            self._record_unlocked(st)
+            self._phase = str(phase)
+            if phase == "load_attach":
+                self._phase_post_attach_anon = None
+            elif phase == "fold_fit" and self._phase_post_attach_anon is None and self._last_anon is not None:
+                self._phase_post_attach_anon = self._last_anon
+            elif phase == "ledger_curves" and self._last_anon is not None:
+                self._ledger_baseline_anon = self._last_anon
+
+    def record_post_attach(self, _tag: str = "post_attach") -> None:
+        st = self._read_stat()
+        with self._lock:
+            self._record_unlocked(st)
+            if bool(st.get("available")) and self._last_anon is not None:
+                self._phase_post_attach_anon = self._last_anon
+                if self._baseline_anon is not None:
+                    self._resident_panel_anon_delta = max(
+                        self._resident_panel_anon_delta, max(0, self._last_anon - self._baseline_anon)
+                    )
+
+    def _run_loop(self) -> None:
+        while not self._stop.wait(self._interval_s):
+            try:
+                st = self._read_stat()
+                with self._lock:
+                    self._record_unlocked(st)
+            except Exception:
+                continue
+
+    def start(self) -> "CgroupMemorySampler":
+        self.sample("start")
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._run_loop, name="cgroup-mem-sampler", daemon=True)
+        self._thread.start()
+        return self
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=max(1.0, self._interval_s * 3.0))
+            self._thread = None
+        try:
+            self.sample("stop")
+        except Exception:
+            pass
+
+    def __enter__(self) -> "CgroupMemorySampler":
+        return self.start()
+
+    def __exit__(self, _exc_type: Any, _exc: Any, _tb: Any) -> None:
+        self.stop()
+
+    def summary(self) -> dict[str, Any]:
+        with self._lock:
+            if not self._available:
+                return {
+                    "available": False,
+                    "samples_count": int(self._samples_count),
+                    "shmem_bytes": None,
+                    "peak_shmem_bytes": None,
+                    "peak_anon_bytes": None,
+                    "memory_peak_bytes": None,
+                    "baseline_anon_bytes": None,
+                    "resident_panel_anon_delta_bytes": None,
+                    "fit_transient_anon_bytes": None,
+                    "ledger_baseline_anon_bytes": None,
+                    "ledger_phase_anon_delta_bytes": None,
+                }
+            return {
+                "available": True,
+                "samples_count": int(self._samples_count),
+                "shmem_bytes": int(self._peak_shmem),
+                "peak_shmem_bytes": int(self._peak_shmem),
+                "peak_anon_bytes": int(self._peak_anon),
+                "memory_peak_bytes": int(self._peak_mem),
+                "baseline_anon_bytes": int(self._baseline_anon or 0),
+                "resident_panel_anon_delta_bytes": int(self._resident_panel_anon_delta),
+                "fit_transient_anon_bytes": int(self._fit_transient_anon),
+                "ledger_baseline_anon_bytes": int(
+                    self._ledger_baseline_anon if self._ledger_baseline_anon is not None else (self._baseline_anon or 0)
+                ),
+                "ledger_phase_anon_delta_bytes": int(self._ledger_phase_anon_delta),
+            }
+
+
 def evaluate_cgroup_component_memory_admission(
     shmem_bytes: int | float,
     peak_anon_bytes: int | float,
@@ -126,8 +285,17 @@ def evaluate_cgroup_component_memory_admission(
     gate_days: int | float = 117,
     full_days: int | float = 425,
     limit_gib: float = 85.0,
+    baseline_anon_bytes: int | float | None = None,
+    resident_panel_anon_delta_bytes: int | float | None = None,
+    fit_transient_anon_bytes: int | float | None = None,
+    ledger_baseline_anon_bytes: int | float | None = None,
+    ledger_phase_anon_delta_bytes: int | float | None = None,
+    structural_ledger_ctx_bytes: int | float | None = None,
+    gate_eval_days: int | float | None = None,
+    full_oof_days: int | float = 308,
+    signal_sets_k: int | float = 3,
 ) -> dict[str, Any]:
-    """Linux cgroup memory.stat 分项准入：`shmem * (full_days / gate_days) + peak_anon <= limit_gib`。"""
+    """Linux cgroup memory.stat 分项准入（向后兼容原公式，提供阶段分项时按加载拟合/账簿两阶段取最大外推）。"""
     sh_b = float(shmem_bytes)
     an_b = float(peak_anon_bytes)
     g_d = float(gate_days)
@@ -147,20 +315,88 @@ def evaluate_cgroup_component_memory_admission(
     gib_div = 1024.0 ** 3
     scale = f_d / g_d
     proj_shmem_b = sh_b * scale
-    proj_total_b = proj_shmem_b + an_b
+    naive_total_b = proj_shmem_b + an_b
+    phase_inputs = (
+        baseline_anon_bytes,
+        resident_panel_anon_delta_bytes,
+        fit_transient_anon_bytes,
+        ledger_baseline_anon_bytes,
+        ledger_phase_anon_delta_bytes,
+        structural_ledger_ctx_bytes,
+    )
+    phase_decomp = any(x is not None for x in phase_inputs)
+
+    if phase_decomp:
+        base_an = max(0.0, float(baseline_anon_bytes or 0.0))
+        res_panel_an = max(0.0, float(resident_panel_anon_delta_bytes or 0.0))
+        fit_trans_an = max(0.0, float(fit_transient_anon_bytes or 0.0))
+        proj_load_fit_b = max(naive_total_b, proj_shmem_b + res_panel_an * scale + base_an + fit_trans_an)
+
+        eff_eval_d = float(gate_eval_days) if (gate_eval_days is not None and float(gate_eval_days) > 0.0) else g_d
+        r_oof = max(1.0, float(full_oof_days) / eff_eval_d)
+        k_sets = max(1.0, float(signal_sets_k))
+        led_base_an = max(
+            0.0,
+            float(ledger_baseline_anon_bytes if ledger_baseline_anon_bytes is not None else base_an),
+        )
+        led_delta_an = max(
+            0.0,
+            float(ledger_phase_anon_delta_bytes or 0.0),
+            float(structural_ledger_ctx_bytes or 0.0),
+        )
+        proj_ledger_b = led_base_an + led_delta_an * r_oof * k_sets
+        proj_total_b = max(proj_load_fit_b, proj_ledger_b)
+        dominant_phase = "ledger_curves" if proj_ledger_b > proj_load_fit_b else "load_fit"
+        formula = (
+            "max(shmem*(full_days/gate_days) + res_panel_anon*(full_days/gate_days) + base_anon + fit_transient_anon, "
+            "ledger_base_anon + max(ledger_delta_anon, structural_ctx)*(full_oof_days/gate_eval_days)*k) <= limit_gib"
+        )
+        schema_nm = "t0fp.wave4.cgroup_component_memory_admission.v2"
+    else:
+        proj_load_fit_b = naive_total_b
+        proj_ledger_b = 0.0
+        proj_total_b = naive_total_b
+        dominant_phase = "naive_shmem_only"
+        formula = "shmem * (full_days / gate_days) + peak_anon <= limit_gib"
+        schema_nm = "t0fp.wave4.cgroup_component_memory_admission.v1"
+
     proj_total_gib = proj_total_b / gib_div
     lim_b = lim_g * gib_div
     return {
-        "schema": "t0fp.wave4.cgroup_component_memory_admission.v1",
-        "formula": "shmem * (full_days / gate_days) + peak_anon <= limit_gib",
+        "schema": schema_nm,
+        "formula": formula,
+        "phase_decomposition_applied": phase_decomp,
+        "dominant_phase": dominant_phase,
         "shmem_bytes": int(round(sh_b)),
         "peak_anon_bytes": int(round(an_b)),
         "shmem_gib": round(sh_b / gib_div, 4),
         "peak_anon_gib": round(an_b / gib_div, 4),
+        "baseline_anon_bytes": (None if baseline_anon_bytes is None else int(round(max(0.0, float(baseline_anon_bytes))))),
+        "resident_panel_anon_delta_bytes": (
+            None
+            if resident_panel_anon_delta_bytes is None
+            else int(round(max(0.0, float(resident_panel_anon_delta_bytes))))
+        ),
+        "fit_transient_anon_bytes": (
+            None if fit_transient_anon_bytes is None else int(round(max(0.0, float(fit_transient_anon_bytes))))
+        ),
+        "ledger_baseline_anon_bytes": (
+            None if ledger_baseline_anon_bytes is None else int(round(max(0.0, float(ledger_baseline_anon_bytes))))
+        ),
+        "ledger_phase_anon_delta_bytes": (
+            None
+            if ledger_phase_anon_delta_bytes is None
+            else int(round(max(0.0, float(ledger_phase_anon_delta_bytes))))
+        ),
+        "structural_ledger_ctx_bytes": (
+            None if structural_ledger_ctx_bytes is None else int(round(max(0.0, float(structural_ledger_ctx_bytes))))
+        ),
         "gate_days": int(g_d) if g_d.is_integer() else g_d,
         "full_days": int(f_d) if f_d.is_integer() else f_d,
         "shmem_scale_factor": round(scale, 6),
         "projected_shmem_gib": round(proj_shmem_b / gib_div, 4),
+        "projected_load_fit_gib": round(proj_load_fit_b / gib_div, 4),
+        "projected_ledger_gib": round(proj_ledger_b / gib_div, 4),
         "projected_total_bytes": int(round(proj_total_b)),
         "projected_total_gib": round(proj_total_gib, 4),
         "limit_gib": lim_g,
@@ -514,7 +750,11 @@ def verify_guard_efficiency(
             else (
                 float(ms_obj["shmem_bytes"])
                 if ms_obj.get("shmem_bytes") is not None
-                else (float(ms_obj["shmem"]) if ms_obj.get("shmem") is not None else None)
+                else (
+                    float(ms_obj["peak_shmem_bytes"])
+                    if ms_obj.get("peak_shmem_bytes") is not None
+                    else (float(ms_obj["shmem"]) if ms_obj.get("shmem") is not None else None)
+                )
             )
         )
         eff_an = (
@@ -538,6 +778,15 @@ def verify_guard_efficiency(
             gate_days=eff_gate_d,
             full_days=eff_full_d,
             limit_gib=float(max_memory_gib),
+            baseline_anon_bytes=ms_obj.get("baseline_anon_bytes"),
+            resident_panel_anon_delta_bytes=ms_obj.get("resident_panel_anon_delta_bytes"),
+            fit_transient_anon_bytes=ms_obj.get("fit_transient_anon_bytes"),
+            ledger_baseline_anon_bytes=ms_obj.get("ledger_baseline_anon_bytes"),
+            ledger_phase_anon_delta_bytes=ms_obj.get("ledger_phase_anon_delta_bytes"),
+            structural_ledger_ctx_bytes=ms_obj.get("structural_ledger_ctx_bytes"),
+            gate_eval_days=ms_obj.get("gate_eval_days"),
+            full_oof_days=float(ms_obj.get("full_oof_days", 308)),
+            signal_sets_k=float(ms_obj.get("signal_sets_k", 3)),
         )
         memory_scale_factor = float(cgroup_component_admission["shmem_scale_factor"])
         projected_memory_peak_bytes = float(cgroup_component_admission["projected_total_bytes"])

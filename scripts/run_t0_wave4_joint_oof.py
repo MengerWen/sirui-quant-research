@@ -109,6 +109,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         sp.add_argument("--threads-per-worker", type=int, default=DEFAULT_THREADS_PER_WORKER)
         sp.add_argument("--prefetch-workers", type=int, default=8)
         sp.add_argument("--git-revision", type=str, default=None)
+        sp.add_argument(
+            "--local-s3-root",
+            type=Path,
+            default=None,
+            help="只读本地 S3 目录镜像根路径（供无 wenjie 凭据节点执行 signals-only / 离线演练）",
+        )
         if cmd_name == "step4-b-joint-oof":
             sp.add_argument("--authorize-step4b-exam", action="store_true", default=False)
             sp.add_argument("--watch-max-hours", type=float, default=MIN_STEP4B_WATCH_MAX_HOURS)
@@ -266,6 +272,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         step4b_markets=str(getattr(args, "markets", "all")),
         include_w3_signals=bool(getattr(args, "include_w3_signals", True)),
         step4b_w3_markets=str(getattr(args, "w3_markets", "all")),
+        local_s3_root=getattr(args, "local_s3_root", None),
     )
     print(json.dumps({
         "stage": args.cmd,

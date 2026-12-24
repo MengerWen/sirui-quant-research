@@ -318,6 +318,100 @@ class LargeObjectNativeS3(PayloadNativeS3):
         return sorted(set(out))
 
 
+class LocalMirrorNativeS3:
+    """只读本地目录镜像适配器（供 wangly 等无 wenjie S3 凭据节点按 --local-s3-root 零外发读取字节流）。"""
+
+    def __init__(
+        self,
+        root_dir: str | Path,
+        *,
+        bucket: str = "local_mirror",
+        max_bytes: int = LARGE_S3_MAX_BYTES,
+    ) -> None:
+        root_p = Path(root_dir).resolve()
+        if not root_p.is_dir():
+            raise FileNotFoundError(f"local_s3_root 目录不存在: {root_p}")
+        self.root_dir = root_p
+        self.bucket = str(bucket)
+        self.max_bytes = int(max_bytes)
+
+    def _resolve_key(self, key: str) -> Path:
+        raw = str(key).replace("\\", "/").lstrip("/")
+        parts = [p for p in raw.split("/") if p]
+        if any(p == ".." for p in parts):
+            raise ValueError(f"非法 S3 key 路径穿越: {key!r}")
+        cand = (self.root_dir / "/".join(parts)).resolve()
+        try:
+            cand.relative_to(self.root_dir)
+        except ValueError as exc:
+            raise ValueError(f"非法 S3 key 逃逸 root_dir: {key!r}") from exc
+        return cand
+
+    def get(self, key: str, *, missing: bool = False) -> bytes | None:
+        p = self._resolve_key(key)
+        if not p.is_file():
+            if missing:
+                return None
+            raise FileNotFoundError(f"LocalMirrorNativeS3 缺少对象: {key}")
+        sz = int(p.stat().st_size)
+        if sz > self.max_bytes:
+            raise ValueError(f"对象 {key} 大小 {sz} 超过 max_bytes={self.max_bytes}")
+        return p.read_bytes()
+
+    def get_large(self, key: str, *, missing: bool = False) -> bytes | None:
+        return self.get(key, missing=missing)
+
+    def head(self, key: str) -> dict[str, Any] | None:
+        p = self._resolve_key(key)
+        if not p.is_file():
+            return None
+        sz = int(p.stat().st_size)
+        return {"key": str(key).replace("\\", "/").lstrip("/"), "bytes": sz, "etag": f"local-{sz}"}
+
+    def list_level(self, prefix: str, limit: int = 1000) -> tuple[list[str], list[str], str | None]:
+        norm = str(prefix).replace("\\", "/").lstrip("/")
+        target = self._resolve_key(norm.rstrip("/")) if norm.rstrip("/") else self.root_dir
+        if not target.is_dir():
+            return [], [], None
+        files: list[str] = []
+        dirs: list[str] = []
+        base_prefix = norm.rstrip("/")
+        for child in sorted(target.iterdir(), key=lambda x: x.name):
+            rel = f"{base_prefix}/{child.name}" if base_prefix else child.name
+            if child.is_dir():
+                dirs.append(rel + "/")
+            elif child.is_file():
+                files.append(rel)
+            if len(files) + len(dirs) >= int(limit):
+                break
+        return files, dirs, None
+
+    def list_all_parquet_keys(self, prefix: str) -> list[str]:
+        norm = str(prefix).replace("\\", "/").lstrip("/").rstrip("/")
+        target = self._resolve_key(norm) if norm else self.root_dir
+        if not target.is_dir():
+            return []
+        out: list[str] = []
+        for p in sorted(target.rglob("*.parquet")):
+            if p.is_file():
+                out.append(p.resolve().relative_to(self.root_dir).as_posix())
+        return sorted(set(out))
+
+
+def make_wave4_readonly_s3(
+    local_s3_root: str | Path | None = None,
+    *,
+    bucket: str = "wenjie",
+    max_bytes: int = LARGE_S3_MAX_BYTES,
+) -> LargeObjectNativeS3 | LocalMirrorNativeS3:
+    import os as _os
+
+    eff_root = local_s3_root if local_s3_root is not None else (_os.environ.get("SIRUI_LOCAL_S3_ROOT") or None)
+    if eff_root:
+        return LocalMirrorNativeS3(eff_root, bucket=str(bucket), max_bytes=int(max_bytes))
+    return LargeObjectNativeS3(str(bucket), max_bytes=int(max_bytes))
+
+
 def list_trading_dates_from_s3(
     s3: LargeObjectNativeS3,
     *,
@@ -1122,14 +1216,14 @@ def load_market_panel_compact(
     use_prefetch = (
         int(prefetch_workers) > 1
         and len(dates_sorted) >= 4
-        and type(s3) is LargeObjectNativeS3
+        and type(s3) in (LargeObjectNativeS3, LocalMirrorNativeS3)
     )
     tls_s3 = threading.local()
 
     def _fetch_day_raw(d_s: str) -> tuple[bytes | None, str | None, bytes | None, bytes | None, bytes | None]:
         cli = getattr(tls_s3, "cli", None)
         if cli is None:
-            cli = LargeObjectNativeS3(bucket=s3.bucket, max_bytes=s3.max_bytes)
+            cli = LargeObjectNativeS3(bucket=s3.bucket, max_bytes=s3.max_bytes) if type(s3) is LargeObjectNativeS3 else s3
             tls_s3.cli = cli
         sr, src_lbl = _get_snap_bytes(cli, d_s)
         if sr is None:
