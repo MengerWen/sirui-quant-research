@@ -3211,6 +3211,7 @@ def test_p0_v3_pit_limits_corp_action_rollover_arch2_and_seam_table() -> None:
     assert ld.settled_live_shares["000002"] == 40_000
     assert ld.last_mark_px["000002"] == pytest.approx(10.0)
     assert ld.max_conservation_err_rmb < 1e-6
+    assert ld.assert_exact_spot_mv_audit() < 1e-6
     eq_before_reb = ld.total_equity_net_rmb
     ld.apply_monthly_pit_base_rebalance(
         delta_shares={"000001": -10_000, "000002": 10_000},
@@ -3219,6 +3220,7 @@ def test_p0_v3_pit_limits_corp_action_rollover_arch2_and_seam_table() -> None:
     )
     assert abs(ld.total_equity_net_rmb - eq_before_reb) < 1e-6
     assert ld.max_conservation_err_rmb < 1e-6
+    assert ld.assert_exact_spot_mv_audit() < 1e-6
 
     # 4) P0-10 F5 窗口末仍封死返回 s_di = n_d（严禁 min(di+1, n_d-1) 截断）
     t_ex = 10 * 3600 * 1_000_000_000
@@ -4001,3 +4003,284 @@ def test_obs1_obs5_obs7_unlock_unknown_rev_and_bundle_binding_rejected(tmp_path:
             stage="step4-b-joint-oof", inputs_dir=in_b, out_dir=out_b, workers=1, threads_per_worker=1,
             git_revision="rev_x", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=d_b,
         )
+
+
+def test_corp_actions_and_monthly_rebalance_exact_share_and_side_conservation() -> None:
+    from research.t0_relay_ledger.dynamic_t1_ledger import CandidateSignal, SECOND, _offset
+
+    def _mk_sig(
+        *,
+        date: str,
+        code: str,
+        side: str,
+        f5_settle_date: str,
+        f5_settle_px: float,
+        suggested_rmb: float = 20_000.0,
+    ) -> CandidateSignal:
+        t_dec = 10 * 3600 * SECOND
+        return CandidateSignal(
+            date=date,
+            decision_at_ns=t_dec,
+            info_available_at_ns=t_dec,
+            exit_at_ns=t_dec + 1800 * SECOND,
+            horizon_tag="30m",
+            code=code,
+            market="XSHE",
+            board="00",
+            pool_slice="CSI1000",
+            regime_source="grid18",
+            side=side,
+            resid_edge_bp=25.0,
+            resid_edge_lcb_bp=25.0,
+            beta_h=1.0,
+            beta_20d_mkt=1.0,
+            mkt_drift_bp=0.0,
+            mkt_drift_lcb_bp=0.0,
+            mkt_drift_ucb_bp=0.0,
+            gross_edge_lcb_bp=25.0,
+            exec_mode="ioc_sweep",
+            cost_est_bp=5.0,
+            cost_ucb_bp=5.0,
+            net_edge_lcb_bp=20.0,
+            prior_20d_3m_turnover_med_rmb=10_000_000.0,
+            pre_opp_l2_depth_rmb=10_000_000.0,
+            suggested_order_rmb=suggested_rmb,
+            ref_price=10.0,
+            entry_exec_px=10.0,
+            exit_exec_px=10.0,
+            order_limit_px=(10.20 if side == "buy" else 9.80),
+            exit_ref_price=f5_settle_px,
+            is_exit_f5_locked=True,
+            f5_settle_date=f5_settle_date,
+            f5_settle_clock_ns=10 * 3600 * SECOND,
+            f5_settle_px=f5_settle_px,
+        )
+
+    # (i) 非整数 share_mult=1.0106 + 现金分红下同时承载 F5 买先/卖先跨夜腿、欠配股、多空零股残余
+    codes5 = ("000001", "000002", "000003", "000004", "000005")
+    ld = DynamicT1RelayLedger(
+        current_date="2024-06-24",
+        initial_equity_rmb=530_000.0,
+        initial_free_cash_rmb=30_000.0,
+        initial_settled_shares={c: 10_000 for c in codes5},
+        initial_marks={c: 10.0 for c in codes5},
+        limit_up_prices={c: 11.0 for c in codes5},
+        limit_down_prices={c: 9.0 for c in codes5},
+        code_boards={c: "00" for c in codes5},
+    )
+    t_pre = _offset("2024-06-24") + (9 * 3600 + 35 * 60) * SECOND
+    ok, rsn = ld.submit_buy_first_entry(
+        order_id="rb_b_e", leg_id="rb_b_l", code="000004", qty=200,
+        order_limit_px=10.20, t_decision_ns=t_pre, t_order_send_ns=t_pre + 1_000_000,
+    )
+    assert ok, rsn
+    ld.on_buy_first_entry_fill(
+        FillEvent(
+            order_id="rb_b_e", leg_role="buy_first_entry", code="000004", side="buy",
+            t_order_send_ns=t_pre + 1_000_000, t_fill_exch_ns=t_pre + 2_000_000,
+            t_ack_ns=t_pre + 52_000_000, filled_shares=137, fill_px=10.0, fee_rmb=0.0,
+        )
+    )
+    ld.on_buy_first_entry_ack("rb_b_e", t_pre + 52_000_000)
+    ok, rsn = ld.submit_buy_first_exit(order_id="rb_b_x", leg_id="rb_b_l", qty=100, t_order_send_ns=t_pre + 60 * SECOND)
+    assert ok, rsn
+    ld.on_buy_first_exit_fill(
+        FillEvent(
+            order_id="rb_b_x", leg_role="buy_first_exit", code="000004", side="sell",
+            t_order_send_ns=t_pre + 60 * SECOND, t_fill_exch_ns=t_pre + 60 * SECOND + 1_000_000,
+            t_ack_ns=t_pre + 60 * SECOND + 51_000_000, filled_shares=100, fill_px=10.0, fee_rmb=0.0,
+        )
+    )
+    ld.on_buy_first_exit_ack("rb_b_x", t_pre + 60 * SECOND + 51_000_000)
+    ld.route_odd_lot_residual_to_rebalance_pending("rb_b_l", 37, t_pre + 60 * SECOND + 51_000_000)
+
+    ok, rsn = ld.submit_sell_first_entry(
+        order_id="rb_s_e", leg_id="rb_s_l", code="000005", qty=200,
+        order_limit_px=9.80, t_decision_ns=t_pre, t_order_send_ns=t_pre + 1_000_000,
+    )
+    assert ok, rsn
+    ld.on_sell_first_entry_fill(
+        FillEvent(
+            order_id="rb_s_e", leg_role="sell_first_entry", code="000005", side="sell",
+            t_order_send_ns=t_pre + 1_000_000, t_fill_exch_ns=t_pre + 2_000_000,
+            t_ack_ns=t_pre + 52_000_000, filled_shares=137, fill_px=10.0, fee_rmb=0.0,
+        )
+    )
+    ld.on_sell_first_entry_ack("rb_s_e", t_pre + 52_000_000)
+    ok, rsn = ld.submit_sell_first_exit(order_id="rb_s_x", leg_id="rb_s_l", qty=100, t_order_send_ns=t_pre + 60 * SECOND)
+    assert ok, rsn
+    ld.on_sell_first_exit_fill(
+        FillEvent(
+            order_id="rb_s_x", leg_role="sell_first_exit", code="000005", side="buy",
+            t_order_send_ns=t_pre + 60 * SECOND, t_fill_exch_ns=t_pre + 60 * SECOND + 1_000_000,
+            t_ack_ns=t_pre + 60 * SECOND + 51_000_000, filled_shares=100, fill_px=10.0, fee_rmb=0.0,
+        )
+    )
+    ld.on_sell_first_exit_ack("rb_s_x", t_pre + 60 * SECOND + 51_000_000)
+    ld.route_odd_lot_residual_to_rebalance_pending("rb_s_l", 37, t_pre + 60 * SECOND + 51_000_000)
+
+    dates4 = ["2024-06-24", "2024-06-25", "2024-06-26", "2024-06-27"]
+    sigs = [
+        _mk_sig(date="2024-06-24", code="000001", side="buy", f5_settle_date="2024-06-27", f5_settle_px=10.15),
+        _mk_sig(date="2024-06-24", code="000002", side="sell", f5_settle_date="2024-06-27", f5_settle_px=9.85),
+        _mk_sig(date="2024-06-24", code="000003", side="sell", f5_settle_date="2024-06-25", f5_settle_px=28.0),
+    ]
+    res = ld.run_signal_stream(
+        trading_dates=dates4,
+        signals=sigs,
+        daily_close_marks={
+            "2024-06-24": {"000001": 10.05, "000002": 9.95, "000003": 10.20, "000004": 10.10, "000005": 9.90},
+            "2024-06-25": {"000001": 10.10, "000002": 9.90, "000003": 10.40, "000004": 10.15, "000005": 9.85},
+            "2024-06-26": {"000001": 10.00, "000002": 9.80, "000003": 10.30, "000004": 10.02, "000005": 9.75},
+            "2024-06-27": {"000001": 10.18, "000002": 9.82, "000003": 10.25, "000004": 10.08, "000005": 9.70},
+        },
+        daily_limit_ups={d: {c: 11.0 for c in codes5} for d in dates4},
+        daily_limit_downs={d: {c: 9.0 for c in codes5} for d in dates4},
+        daily_corp_actions={
+            "2024-06-26": {c: {"share_mult": 1.0106, "cash_div_per_share": 0.05} for c in codes5}
+        },
+        strict_audit_each_day=True,
+    )
+    assert ld.base_underweight_shares.get("000003", 0) > 0
+    assert ld.rebalance_pending_shares.get("000004", 0) > 0
+    assert ld.rebalance_pending_shares.get("000005", 0) < 0
+    assert res["summary"]["corp_actions_applied_count"] == 5
+    assert ld.assert_exact_spot_mv_audit() < 1e-6
+    assert res["summary"]["max_conservation_err_rmb"] < 1e-6
+    assert res["summary"]["four_column_reconciliation_err_rmb"] < 1e-6
+    assert res["summary"]["account_total_four_col_reconciliation_err_rmb"] < 1e-6
+    assert res["summary"]["by_side"]["d1_summary"]["side_reconciliation_err_rmb"] < 1e-6
+
+    # 直接跨除权后显式调用 submit_buy_first_exit 不报预留股不足
+    ld2 = DynamicT1RelayLedger(
+        current_date="2024-06-24",
+        initial_equity_rmb=130_000.0,
+        initial_free_cash_rmb=30_000.0,
+        initial_settled_shares={"000001": 10_000},
+        initial_marks={"000001": 10.0},
+        limit_up_prices={"000001": 11.0},
+        limit_down_prices={"000001": 9.0},
+        code_boards={"000001": "00"},
+    )
+    t2 = _offset("2024-06-24") + 10 * 3600 * SECOND
+    ok2, rsn2 = ld2.submit_buy_first_entry(
+        order_id="b2", leg_id="l2", code="000001", qty=1_000,
+        order_limit_px=10.20, t_decision_ns=t2, t_order_send_ns=t2 + 1_000_000,
+    )
+    assert ok2, rsn2
+    ld2.on_buy_first_entry_fill(
+        FillEvent(
+            order_id="b2", leg_role="buy_first_entry", code="000001", side="buy",
+            t_order_send_ns=t2 + 1_000_000, t_fill_exch_ns=t2 + 2_000_000,
+            t_ack_ns=t2 + 52_000_000, filled_shares=1_000, fill_px=10.0, fee_rmb=0.9,
+        )
+    )
+    ld2.on_buy_first_entry_ack("b2", t2 + 52_000_000)
+    ld2.end_of_day_rollover(
+        "2024-06-25",
+        corp_actions={"000001": {"share_mult": 1.0106, "cash_div_per_share": 0.0}},
+    )
+    ok_ex, rsn_ex = ld2.submit_buy_first_exit(
+        order_id="b2_x", leg_id="l2", t_order_send_ns=_offset("2024-06-25") + 10 * 3600 * SECOND,
+    )
+    assert (ok_ex, rsn_ex) == (True, "ok")
+    assert ld2.assert_exact_spot_mv_audit() < 1e-6
+
+    # 零现金诊断臂（free_cash_rmb + adj_cash < 0）在非整数复权 + 欠配股下保持四项守恒
+    ld_zc = DynamicT1RelayLedger(
+        current_date="2024-06-24",
+        initial_equity_rmb=100_000.0,
+        initial_free_cash_rmb=0.0,
+        initial_settled_shares={"000001": 10_000},
+        initial_marks={"000001": 10.0},
+        limit_up_prices={"000001": 11.0},
+        limit_down_prices={"000001": 9.0},
+        code_boards={"000001": "00"},
+        sell_first_mode="locked_proceeds_no_relay",
+    )
+    t_zc = _offset("2024-06-24") + 10 * 3600 * SECOND
+    ok_s, rsn_s = ld_zc.submit_sell_first_entry(
+        order_id="zc_e", leg_id="zc_l", code="000001", qty=5_000,
+        order_limit_px=9.80, t_decision_ns=t_zc, t_order_send_ns=t_zc + 1_000_000,
+    )
+    assert ok_s, rsn_s
+    ld_zc.on_sell_first_entry_fill(
+        FillEvent(
+            order_id="zc_e", leg_role="sell_first_entry", code="000001", side="sell",
+            t_order_send_ns=t_zc + 1_000_000, t_fill_exch_ns=t_zc + 2_000_000,
+            t_ack_ns=t_zc + 52_000_000, filled_shares=5_000, fill_px=10.0, fee_rmb=0.0,
+        )
+    )
+    ld_zc.on_sell_first_entry_ack("zc_e", t_zc + 52_000_000)
+    ok_sx, rsn_sx = ld_zc.submit_sell_first_exit(
+        order_id="zc_x", leg_id="zc_l", t_order_send_ns=t_zc + 60 * SECOND,
+    )
+    assert ok_sx, rsn_sx
+    ld_zc.on_sell_first_exit_fill(
+        FillEvent(
+            order_id="zc_x", leg_role="sell_first_exit", code="000001", side="buy",
+            t_order_send_ns=t_zc + 60 * SECOND, t_fill_exch_ns=t_zc + 60 * SECOND + 1_000_000,
+            t_ack_ns=t_zc + 60 * SECOND + 51_000_000, filled_shares=5_000, fill_px=20.0, fee_rmb=0.0,
+        )
+    )
+    ld_zc.on_sell_first_exit_ack("zc_x", t_zc + 60 * SECOND + 51_000_000)
+    assert ld_zc.base_underweight_shares.get("000001", 0) > 0
+    assert ld_zc.free_cash_rmb == 0.0
+    ld_zc.end_of_day_rollover(
+        "2024-06-25",
+        corp_actions={"000001": {"share_mult": 1.0106, "cash_div_per_share": 0.0}},
+    )
+    assert ld_zc.assert_exact_spot_mv_audit() < 1e-6
+    assert ld_zc.max_conservation_err_rmb < 1e-6
+    assert ld_zc.get_by_side_breakdown(
+        total_t0_excess_pnl_rmb=ld_zc.total_equity_net_rmb - ld_zc.initial_equity_rmb
+    )["d1_summary"]["side_reconciliation_err_rmb"] < 1e-6
+
+    # (ii) 自然月切换同日发生 2.0x 除权 + monthly_pit_rebalance（减持旧股 + 调入除权新股），零虚假 MTM 跳变
+    ld_m = DynamicT1RelayLedger(
+        current_date="2024-06-28",
+        initial_equity_rmb=1_000_000.0,
+        initial_free_cash_rmb=200_000.0,
+        initial_settled_shares={"000001": 20_000, "000002": 40_000},
+        initial_marks={"000001": 20.0, "000002": 10.0},
+        limit_up_prices={"000001": 22.0, "000002": 11.0},
+        limit_down_prices={"000001": 18.0, "000002": 9.0},
+        code_boards={"000001": "00", "000002": "00", "000003": "00"},
+    )
+    res2 = ld_m.run_signal_stream(
+        trading_dates=["2024-06-28", "2024-07-01"],
+        signals=[],
+        daily_close_marks={
+            "2024-06-28": {"000001": 20.0, "000002": 10.0, "000003": 20.0},
+            "2024-07-01": {"000001": 10.0, "000002": 10.0, "000003": 10.0},
+        },
+        daily_limit_ups={
+            "2024-06-28": {"000001": 22.0, "000002": 11.0, "000003": 22.0},
+            "2024-07-01": {"000001": 11.0, "000002": 11.0, "000003": 11.0},
+        },
+        daily_limit_downs={
+            "2024-06-28": {"000001": 18.0, "000002": 9.0, "000003": 18.0},
+            "2024-07-01": {"000001": 9.0, "000002": 9.0, "000003": 9.0},
+        },
+        daily_corp_actions={
+            "2024-07-01": {
+                "000001": {"share_mult": 2.0, "cash_div_per_share": 0.0},
+                "000003": {"share_mult": 2.0, "cash_div_per_share": 0.0},
+            }
+        },
+        monthly_pit_rebalance=True,
+        monthly_target_weights_by_date={
+            "2024-07-01": {"000001": 0.4, "000002": 0.2, "000003": 0.4}
+        },
+        strict_audit_each_day=True,
+    )
+    assert res2["summary"]["monthly_pit_rebalance_events"] == 1
+    assert ld_m.settled_live_shares.get("000003", 0) > 0
+    assert ld_m.last_mark_px["000003"] == pytest.approx(10.0)
+    assert abs(res2["daily_records"][1]["day_total_pnl_rmb"]) < 1e-6
+    assert abs(res2["daily_records"][1]["day_pure_t0_net_pnl_rmb"]) < 1e-6
+    assert ld_m.assert_exact_spot_mv_audit() < 1e-6
+    assert res2["summary"]["max_conservation_err_rmb"] < 1e-6
+    assert res2["summary"]["four_column_reconciliation_err_rmb"] < 1e-6
+    assert res2["summary"]["account_total_four_col_reconciliation_err_rmb"] < 1e-6
+    assert res2["summary"]["by_side"]["d1_summary"]["side_reconciliation_err_rmb"] < 1e-6

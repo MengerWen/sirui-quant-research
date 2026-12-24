@@ -3660,13 +3660,99 @@ class DynamicT1RelayLedger:
                 new_px = max(TICK_SIZE_RMB, (old_px_f - cash_div_ps) / share_mult)
                 corp_actions_applied += 1
 
+                # 与 run_signal_stream 影子 base_shares 逐比特同步缩放 _initial_base_shares
+                old_base = self._initial_base_shares.get(c, 0)
+                new_base = int(math.floor(float(old_base) * share_mult + 1e-9)) if old_base > 0 else 0
+                if new_base > 0:
+                    self._initial_base_shares[c] = new_base
+                else:
+                    self._initial_base_shares.pop(c, None)
+
+                open_buy_q = 0
+                open_sell_q = 0
                 for leg in self._open_legs.values():
-                    if leg.code == c and not leg.closed and leg.remaining_shares > 0:
-                        leg.remaining_shares = int(math.floor(float(leg.remaining_shares) * share_mult + 1e-9))
-                        leg.filled_shares = int(math.floor(float(leg.filled_shares) * share_mult + 1e-9))
-                        leg.entry_avg_px = max(TICK_SIZE_RMB, (float(leg.entry_avg_px) - cash_div_ps) / share_mult)
+                    if leg.code != c or leg.closed or leg.remaining_shares <= 0:
+                        continue
+                    old_rem = int(leg.remaining_shares)
+                    old_ent_px = float(leg.entry_avg_px)
+                    new_rem = int(math.floor(float(old_rem) * share_mult + 1e-9))
+                    leg.entry_filled_shares = int(math.floor(float(leg.entry_filled_shares) * share_mult + 1e-9))
+                    if new_rem > 0:
+                        # 按股数缩放后精确保持除权前后未实现毛损益不变，避免非整数复权截断破坏 D1 对账
+                        leg.entry_avg_px = new_px - (float(old_rem) / float(new_rem)) * (old_px_f - old_ent_px)
+                        leg.remaining_shares = new_rem
+                        if leg.side == "buy":
+                            leg_pend_exit_q = 0
+                            for po in self._pending_exit_orders.values():
+                                if (
+                                    po.leg_id == leg.leg_id
+                                    and po.leg_role == "buy_first_exit"
+                                    and not po.acked
+                                    and not po.fill_received
+                                ):
+                                    old_po_q = int(po.qty)
+                                    new_po_q = min(new_rem, int(math.floor(float(old_po_q) * share_mult + 1e-9)))
+                                    po.qty = new_po_q
+                                    nxt_pend_q = max(
+                                        0, self.pending_sell_order_shares.get(c, 0) + (new_po_q - old_po_q)
+                                    )
+                                    if nxt_pend_q > 0:
+                                        self.pending_sell_order_shares[c] = nxt_pend_q
+                                    else:
+                                        self.pending_sell_order_shares.pop(c, None)
+                                    leg_pend_exit_q += new_po_q
+                            if leg_pend_exit_q > 0:
+                                leg.reserved_exit_shares = max(0, new_rem - leg_pend_exit_q)
+                            elif leg.reserved_exit_shares > 0:
+                                leg.reserved_exit_shares = new_rem
+                            open_buy_q += new_rem
+                        else:
+                            open_sell_q += new_rem
+                    else:
+                        if leg.side == "buy":
+                            res_pnl = float(old_rem) * (old_px_f - old_ent_px)
+                            self._side_realized_cs["buy_first"].add(res_pnl)
+                            if leg.had_f5_lock:
+                                self._side_f5_realized_cs["buy_first"].add(res_pnl)
+                            for po in self._pending_exit_orders.values():
+                                if (
+                                    po.leg_id == leg.leg_id
+                                    and po.leg_role == "buy_first_exit"
+                                    and not po.acked
+                                    and not po.fill_received
+                                ):
+                                    old_po_q = int(po.qty)
+                                    po.qty = 0
+                                    nxt_pend_q = self.pending_sell_order_shares.get(c, 0) - old_po_q
+                                    if nxt_pend_q > 0:
+                                        self.pending_sell_order_shares[c] = nxt_pend_q
+                                    else:
+                                        self.pending_sell_order_shares.pop(c, None)
+                            leg.reserved_exit_shares = 0
+                            leg.remaining_shares = 0
+                            leg.closed = True
+                            leg.f5_locked = False
+                            self._active_locks.discard((c, "buy"))
+                        else:
+                            res_pnl = float(old_rem) * (old_ent_px - old_px_f)
+                            self._side_realized_cs["sell_first"].add(res_pnl)
+                            if leg.had_f5_lock:
+                                self._side_f5_realized_cs["sell_first"].add(res_pnl)
+                            rem_res = max(0.0, float(leg.reserved_cash_rmb))
+                            if rem_res > 0.0:
+                                self._reserved_buyback_cs.add(-rem_res)
+                                leg.reserved_cash_rmb = 0.0
+                                self._credit_cash_and_repay_margin(rem_res)
+                            leg.reserve_deficit_rmb = 0.0
+                            leg.remaining_shares = 0
+                            leg.closed = True
+                            leg.f5_locked = False
+                            self._active_locks.discard((c, "sell"))
+                            self._recompute_total_reserve_deficit()
+                            self._resync_reserved_buyback_cash_if_empty()
+
                 new_res_q = sum(
-                    leg.remaining_shares
+                    leg.reserved_exit_shares
                     for leg in self._open_legs.values()
                     if leg.code == c and leg.side == "buy" and not leg.closed and leg.remaining_shares > 0
                 )
@@ -3675,9 +3761,127 @@ class DynamicT1RelayLedger:
                 else:
                     self.reserved_buy_first_exit_shares.pop(c, None)
 
+                await_se_q = 0
+                for lot in self._awaiting_ack_sold_lots.values():
+                    if lot.code != c or lot.leg_role != "sell_first_entry" or lot.filled_shares <= 0:
+                        continue
+                    old_aq = int(lot.filled_shares)
+                    old_afp = float(lot.fill_px)
+                    new_aq = int(math.floor(float(old_aq) * share_mult + 1e-9))
+                    if new_aq > 0:
+                        lot.fill_px = new_px - (float(old_aq) / float(new_aq)) * (old_px_f - old_afp)
+                        lot.filled_shares = new_aq
+                        await_se_q += new_aq
+                    else:
+                        self._side_realized_cs["sell_first"].add(float(old_aq) * (old_afp - old_px_f))
+                        lot.filled_shares = 0
+
+                uw_q = self.base_underweight_shares.get(c, 0)
+                new_uw = int(math.floor(float(uw_q) * share_mult + 1e-9)) if uw_q > 0 else 0
+                if uw_q > 0:
+                    if new_uw > 0:
+                        self.base_underweight_shares[c] = new_uw
+                    else:
+                        self.base_underweight_shares.pop(c, None)
+                    self._base_underweight_mv_rmb += float(new_uw) * new_px - float(uw_q) * old_px_f
+
+                rb_l_old = self._rb_long_shares.get(c, 0)
+                rb_l_new = int(math.floor(float(rb_l_old) * share_mult + 1e-9)) if rb_l_old > 0 else 0
+                if rb_l_old > 0:
+                    self._rb_long_cost_basis_rmb += float(rb_l_new) * new_px - float(rb_l_old) * old_px_f
+                    if rb_l_new > 0:
+                        self._rb_long_shares[c] = rb_l_new
+                    else:
+                        self._rb_long_shares.pop(c, None)
+
+                rb_s_old = self._rb_short_shares.get(c, 0)
+                rb_s_new = int(math.floor(float(rb_s_old) * share_mult + 1e-9)) if rb_s_old > 0 else 0
+                if rb_s_old > 0:
+                    self._rb_short_proceeds_basis_rmb += float(rb_s_new) * new_px - float(rb_s_old) * old_px_f
+                    if rb_s_new > 0:
+                        self._rb_short_shares[c] = rb_s_new
+                    else:
+                        self._rb_short_shares.pop(c, None)
+
+                old_rb = self.rebalance_pending_shares.get(c, 0)
+                if rb_l_old > 0 or rb_s_old > 0:
+                    new_rb = rb_l_new - rb_s_new
+                elif old_rb != 0:
+                    new_rb = int(math.trunc(float(old_rb) * share_mult))
+                else:
+                    new_rb = 0
+                if old_rb != 0 or new_rb != 0:
+                    if new_rb != 0:
+                        self.rebalance_pending_shares[c] = new_rb
+                    else:
+                        self.rebalance_pending_shares.pop(c, None)
+                    self._rebalance_pending_mv_rmb += float(new_rb) * new_px - float(old_rb) * old_px_f
+
                 old_live = self.settled_live_shares.get(c, 0)
-                if old_live > 0:
+                new_live = new_base + open_buy_q - open_sell_q - await_se_q - new_uw + new_rb
+                if new_live < 0 and old_base == 0:
                     new_live = int(math.floor(float(old_live) * share_mult + 1e-9))
+                elif new_live < 0:
+                    # 多桶 floor 次可加性致极端负残余时按欠配 -> 零股空头 -> 卖先腿顺序消缺，保非负与精确股份守恒
+                    def_q = -new_live
+                    if new_uw > 0 and def_q > 0:
+                        take_uw = min(new_uw, def_q)
+                        new_uw -= take_uw
+                        def_q -= take_uw
+                        if new_uw > 0:
+                            self.base_underweight_shares[c] = new_uw
+                        else:
+                            self.base_underweight_shares.pop(c, None)
+                        self._base_underweight_mv_rmb -= float(take_uw) * new_px
+                    if rb_s_new > 0 and def_q > 0:
+                        take_rbs = min(rb_s_new, def_q)
+                        rb_s_new -= take_rbs
+                        def_q -= take_rbs
+                        self._rb_short_proceeds_basis_rmb -= float(take_rbs) * new_px
+                        if rb_s_new > 0:
+                            self._rb_short_shares[c] = rb_s_new
+                        else:
+                            self._rb_short_shares.pop(c, None)
+                        new_rb = rb_l_new - rb_s_new
+                        if new_rb != 0:
+                            self.rebalance_pending_shares[c] = new_rb
+                        else:
+                            self.rebalance_pending_shares.pop(c, None)
+                        self._rebalance_pending_mv_rmb += float(take_rbs) * new_px
+                    if def_q > 0:
+                        for leg in self._open_legs.values():
+                            if def_q <= 0:
+                                break
+                            if leg.code == c and leg.side == "sell" and not leg.closed and leg.remaining_shares > 0:
+                                take_s = min(leg.remaining_shares, def_q)
+                                cur_r = leg.remaining_shares
+                                cur_ep = leg.entry_avg_px
+                                nxt_r = cur_r - take_s
+                                open_sell_q -= take_s
+                                def_q -= take_s
+                                if nxt_r > 0:
+                                    leg.entry_avg_px = new_px - (float(cur_r) / float(nxt_r)) * (new_px - cur_ep)
+                                    leg.remaining_shares = nxt_r
+                                else:
+                                    res_p = float(cur_r) * (cur_ep - new_px)
+                                    self._side_realized_cs["sell_first"].add(res_p)
+                                    if leg.had_f5_lock:
+                                        self._side_f5_realized_cs["sell_first"].add(res_p)
+                                    rem_res = max(0.0, float(leg.reserved_cash_rmb))
+                                    if rem_res > 0.0:
+                                        self._reserved_buyback_cs.add(-rem_res)
+                                        leg.reserved_cash_rmb = 0.0
+                                        self._credit_cash_and_repay_margin(rem_res)
+                                    leg.reserve_deficit_rmb = 0.0
+                                    leg.remaining_shares = 0
+                                    leg.closed = True
+                                    leg.f5_locked = False
+                                    self._active_locks.discard((c, "sell"))
+                                    self._recompute_total_reserve_deficit()
+                                    self._resync_reserved_buyback_cash_if_empty()
+                    new_live = max(0, new_base + open_buy_q - open_sell_q - await_se_q - new_uw + new_rb)
+
+                if old_live > 0 or new_live > 0:
                     old_mv = float(old_live) * old_px_f
                     new_mv = float(new_live) * new_px
                     if new_live > 0:
@@ -3687,24 +3891,23 @@ class DynamicT1RelayLedger:
                     self._settled_live_mv_cs.add(new_mv)
                     self._settled_live_mv_cs.add(-old_mv)
                     adj_cash = old_mv - new_mv
-                    if adj_cash >= 0.0:
+                    if adj_cash >= 0.0 or self.free_cash_rmb + adj_cash >= 0.0:
                         self._add_free_cash(adj_cash)
                     else:
-                        # 仅极端低价股触及 TICK_SIZE_RMB 地板时避免现金变负
-                        self._cum_spot_gross_mtm_cs.add(-adj_cash)
-                        self._cum_gross_mtm_cs.add(-adj_cash)
-
-                uw_q = self.base_underweight_shares.get(c, 0)
-                if uw_q > 0:
-                    new_uw = int(math.floor(float(uw_q) * share_mult + 1e-9))
-                    self.base_underweight_shares[c] = new_uw
-                    self._base_underweight_mv_rmb += float(new_uw) * new_px - float(uw_q) * old_px_f
-
-                rb_q = self.rebalance_pending_shares.get(c, 0)
-                if rb_q != 0:
-                    new_rb = int(math.trunc(float(rb_q) * share_mult))
-                    self.rebalance_pending_shares[c] = new_rb
-                    self._rebalance_pending_mv_rmb += float(new_rb) * new_px - float(rb_q) * old_px_f
+                        avail_fc = max(0.0, self.free_cash_rmb)
+                        if avail_fc > 0.0:
+                            self._add_free_cash(-avail_fc)
+                        rem_neg = (-adj_cash) - avail_fc
+                        if rem_neg > 0.0:
+                            # 零现金诊断臂无法由自由现金冲抵微小负差额时，以正值 rem_neg 同步入总/现货/分侧损益保持四项对账
+                            self._cum_spot_gross_mtm_cs.add(rem_neg)
+                            self._cum_gross_mtm_cs.add(rem_neg)
+                            side_k = (
+                                "sell_first"
+                                if (open_sell_q > 0 or await_se_q > 0 or new_uw > 0 or rb_s_new > 0)
+                                else "buy_first"
+                            )
+                            self._side_realized_cs[side_k].add(rem_neg)
 
                 if c in self.limit_up_px and (not next_limit_ups or c not in next_limit_ups):
                     self.limit_up_px[c] = max(TICK_SIZE_RMB, (float(self.limit_up_px[c]) - cash_div_ps) / share_mult)
@@ -3851,8 +4054,9 @@ class DynamicT1RelayLedger:
             elif c not in self.last_mark_px:
                 self.last_mark_px[c] = px
             cur_live = self.settled_live_shares.get(c, 0)
+            cur_base = self._initial_base_shares.get(c, 0)
             locked = self.reserved_buy_first_exit_shares.get(c, 0) + self.pending_sell_order_shares.get(c, 0)
-            max_sell = max(0, cur_live - locked)
+            max_sell = max(0, min(cur_live - locked, cur_base))
             sell_q = min(-dq, max_sell)
             if sell_q <= 0:
                 continue
@@ -3864,6 +4068,11 @@ class DynamicT1RelayLedger:
             else:
                 self.settled_live_shares.pop(c, None)
                 self.t0_settled_shares.pop(c, None)
+            new_base = cur_base - sell_q
+            if new_base > 0:
+                self._initial_base_shares[c] = new_base
+            else:
+                self._initial_base_shares.pop(c, None)
             self._settled_live_mv_cs.add(-mv_dec)
             self._add_free_cash(mv_dec)
             applied[c] = -sell_q
@@ -3890,6 +4099,7 @@ class DynamicT1RelayLedger:
             new_q = self.settled_live_shares.get(c, 0) + buy_q
             self.settled_live_shares[c] = new_q
             self.t0_settled_shares[c] = new_q
+            self._initial_base_shares[c] = self._initial_base_shares.get(c, 0) + buy_q
             self._settled_live_mv_cs.add(mv_inc)
             self._add_free_cash(-mv_inc)
             applied[c] = applied.get(c, 0) + buy_q
@@ -5718,6 +5928,8 @@ class DynamicT1RelayLedger:
                             c in self.settled_live_shares
                             or c in self.intraday_bought_shares
                             or c in self.base_underweight_shares
+                            or c in self.rebalance_pending_shares
+                            or c in self._initial_base_shares
                             or c in open_leg_codes
                         ):
                             self.mark_stock_price(c, float(px), ts_abs)
@@ -5938,9 +6150,31 @@ class DynamicT1RelayLedger:
                     if monthly_pit_rebalance and monthly_target_weights_by_date and next_d[:7] != d_str[:7]:
                         w_next = monthly_target_weights_by_date.get(next_d)
                         if w_next:
+                            raw_prev_close = (
+                                dict(daily_close_marks.get(d_str, {})) if daily_close_marks else {}
+                            )
+                            if ca_next:
+                                for c_ca, ca_rec in ca_next.items():
+                                    if c_ca in base_marks or c_ca in self.last_mark_px:
+                                        continue
+                                    old_p_raw = raw_prev_close.get(c_ca)
+                                    if old_p_raw is None:
+                                        continue
+                                    old_p = float(old_p_raw)
+                                    sm_ca = float(ca_rec.get("share_mult", 1.0))
+                                    cd_ca = float(ca_rec.get("cash_div_per_share", 0.0))
+                                    if (
+                                        not (math.isfinite(old_p) and old_p > 0.0)
+                                        or not (math.isfinite(sm_ca) and sm_ca > 0.0)
+                                        or not (math.isfinite(cd_ca) and cd_ca >= 0.0)
+                                        or (abs(sm_ca - 1.0) <= 1e-6 and cd_ca <= 0.0)
+                                    ):
+                                        continue
+                                    raw_prev_close[c_ca] = max(TICK_SIZE_RMB, (old_p - cd_ca) / sm_ca)
                             ref_m = {
+                                **raw_prev_close,
+                                **self.last_mark_px,
                                 **base_marks,
-                                **(daily_close_marks.get(d_str, {}) if daily_close_marks else {}),
                             }
                             base_mv_cur = math.fsum(
                                 float(q_b) * float(ref_m.get(c_b, 0.0))
